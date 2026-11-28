@@ -1,4 +1,4 @@
-{ "reviewed": "70b6876ddd02b1e84848883cd471e5da26747cd5",
+{ "reviewed": "409d26c8256313628d9c268b5563f7e76e680a89",
   "date": "2026-11-28",
   "behaviours": [
     {"file": "crates/l2-game/src/net/live/seats.rs", "line": 23, "address": "0x0043EAC1", "verdict": "departure", "note": "bound connection may send only its bound seat; Net_ApplyPacket keeps sender id (DAT_00515b28) only for replies, handlers read the lord from the payload; netcode exception per CLAUDE.md"},
