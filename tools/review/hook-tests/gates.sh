@@ -33,6 +33,7 @@ git pull -q --rebase 2>/dev/null
 run "$P && git push" push-gate.js 0 "after a rebase the patch-id carries the reviews"
 echo c > crates/k/src/lib.rs; git commit -qam "rule after rebase"
 run "$P && git push" push-gate.js 2 "a new unreviewed change after the rebase"
+run "cd /tmp && cd $T/w; git status; git push" push-gate.js 2 "cd ending in ; then another command still finds the repo"
 run "$P && git push origin HEAD:main" push-gate.js 2 "explicit refspec to main"
 run "$P && git push --all" push-gate.js 2 "--all"
 run "$P && git push --dry-run" push-gate.js 0 "dry run"
@@ -73,6 +74,15 @@ run "$P && gh issue edit 5 --add-label bug" copy-gate.js 0 "label only"
 run "$P && gh api repos/x/y/issues/5/comments -f body=hi" copy-gate.js 2 "gh api body"
 run "$P && echo 'gh issue create --body x'" copy-gate.js 0 "quoted mention"
 node $R/tools/review/mark.js copy body.md --summary "read cold, cut one claim" >/dev/null
+run "cd $T/w; gh issue create --title t --body-file $T/w/body.md" copy-gate.js 0 "cd ending in ; finds the marks"
+run "cd $T/w&&gh issue create --title t --body-file $T/w/body.md" copy-gate.js 0 "cd with no space before && finds the marks"
+echo "unmarked" > u.md
+run "cd /tmp && cd $T/w && gh issue create --title t --body-file u.md" copy-gate.js 2 "the last cd before the post is used"
+run "(cd $T/w && gh issue create --title t --body-file body.md)" copy-gate.js 0 "a subshell's ) is not part of the file name"
+run "cd ~ && cd $T/w && gh issue create --title t --body-file body.md" copy-gate.js 0 "a cd to ~ before the last cd is fine"
+HOME=$T/w run "cd ~ && gh issue create --title t --body-file body.md" copy-gate.js 0 "a cd to ~ is expanded to HOME"
+run 'cd "$WT" && gh issue create --title t --body-file body.md' copy-gate.js 2 "a cd to a variable is refused, not guessed"
+run "cd $T/nowhere; gh issue create --title t --body-file body.md" copy-gate.js 2 "a body file that cannot be found is refused"
 run "$P && gh issue create --title t --body-file body.md" copy-gate.js 0 "marked body file"
 run "$P && gh issue comment 5 -F body.md" copy-gate.js 0 "marked, -F"
 echo "edited" >> body.md
