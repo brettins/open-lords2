@@ -19,12 +19,11 @@ pub fn name_of(game: &Game, slot: PlayerSlot) -> String {
 /// #28: a joiner speaks only for the seat the host gave its connection (`seat_peers`,
 /// a rejoin), never the one its packet names. `Net_ApplyPacket` (`0x0043EAC1`) takes
 /// the lord from the payload; netcode is the exception (`docs/netcode.md`).
-/// `open`: a joiner's seat in this game that no player holds or is awaited in.
-pub(super) fn admit_sender(peers: &mut Vec<(PeerId, PlayerSlot)>, peer: PeerId, from: PlayerSlot, open: bool) -> bool {
+pub(super) fn admit_sender(peers: &mut Vec<(PeerId, PlayerSlot)>, peer: PeerId, from: PlayerSlot) -> bool {
     if let Some(&(_, bound)) = peers.iter().find(|&&(p, _)| p == peer) {
         return bound == from;
     }
-    if !open || peers.iter().any(|&(_, s)| s == from) {
+    if peers.iter().any(|&(_, s)| s == from) {
         return false;
     }
     peers.push((peer, from));
@@ -280,9 +279,9 @@ mod tests {
     #[test]
     fn a_joiner_cannot_send_as_another_seat() {
         let mut peers = bound();
-        assert!(admit_sender(&mut peers, PeerId(1), PlayerSlot::new(1), true), "its own seat passes");
-        assert!(!admit_sender(&mut peers, PeerId(1), PlayerSlot::new(2), true), "another joiner's seat is refused");
-        assert!(!admit_sender(&mut peers, PeerId(1), PlayerSlot::new(3), true), "an unheld seat is refused too");
+        assert!(admit_sender(&mut peers, PeerId(1), PlayerSlot::new(1)), "its own seat passes");
+        assert!(!admit_sender(&mut peers, PeerId(1), PlayerSlot::new(2)), "another joiner's seat is refused");
+        assert!(!admit_sender(&mut peers, PeerId(1), PlayerSlot::new(3)), "an unheld seat is refused too");
         assert_eq!(peers, bound(), "a refusal binds nothing");
     }
 
@@ -290,16 +289,8 @@ mod tests {
     #[test]
     fn an_unbound_connection_cannot_claim_a_held_seat() {
         let mut peers = bound();
-        assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(2), true));
-        assert!(admit_sender(&mut peers, PeerId(9), PlayerSlot::new(3), true), "a free seat binds");
-        assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(1), true), "and holds it from then on");
-    }
-
-    /// #28. Ablation: `!open ||` in `admit_sender`.
-    #[test]
-    fn an_unbound_connection_cannot_claim_a_seat_that_is_not_open() {
-        let mut peers = bound();
-        assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(0), false), "the host's, or one awaited");
-        assert_eq!(peers, bound(), "a refusal binds nothing");
+        assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(2)));
+        assert!(admit_sender(&mut peers, PeerId(9), PlayerSlot::new(3)), "a free seat binds");
+        assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(1)), "and holds it from then on");
     }
 }

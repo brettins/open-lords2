@@ -79,7 +79,7 @@ pub struct Live {
 
 impl Live {
     /// Every seat in `game.seats` plays; this peer is `game.net.me`.
-    pub fn new(transport: TcpTransport, game: &mut Game, seed: u64) -> Option<Live> {
+    pub fn new(mut transport: TcpTransport, game: &mut Game, seed: u64) -> Option<Live> {
         let me = game.net.me?;
         let slots: Vec<PlayerSlot> = game.seats.iter().map(|&(s, _)| s).collect();
         game.net.lockstep = true;
@@ -95,8 +95,14 @@ impl Live {
         if let Some(h) = host.filter(|h| slots.contains(h)) {
             session.set_authority(h);
         }
+        let joined = transport.take_joined();
         let mut live = Live::with(session, transport, malformed, origin);
         live.peers = game.net.seat_peers.clone();
+        // #28: a lobby connection the room never seated is a stranger. `[D]` a world
+        // built without the lobby (tests) has no seats and binds by first packet.
+        if game.net.hosting && !live.peers.is_empty() {
+            live.strangers = joined.into_iter().filter(|p| !live.peers.iter().any(|&(q, _)| q == *p)).collect();
+        }
         Some(live)
     }
 
@@ -226,9 +232,7 @@ impl Live {
     fn from_joiner(&mut self, game: &mut Game, peer: PeerId, message: Message, bytes: &[u8]) {
         match message {
             Message::Tick(packet) if self.is_seated(peer) => {
-                let s = &self.session;
-                let open = packet.from != s.local_slot() && s.slots().contains(&packet.from) && !self.waiting.contains(&packet.from);
-                if !seats::admit_sender(&mut self.peers, peer, packet.from, open) {
+                if !seats::admit_sender(&mut self.peers, peer, packet.from) {
                     if !self.refused.contains(&peer) {
                         self.refused.push(peer);
                         eprintln!("network: {peer:?} sent a packet as {:?}; refused (#28)", packet.from);
@@ -242,7 +246,7 @@ impl Live {
                     Err(e) => self.session.halt(HaltReason::Protocol { detail: e.to_string() }),
                 }
             }
-            Message::Halt(reason @ HaltReason::Protocol { .. }) => self.session.halt(reason),
+            Message::Halt(reason @ HaltReason::Protocol { .. }) if self.is_seated(peer) => self.session.halt(reason),
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving => self.leaving(game, peer),
             _ => {}
