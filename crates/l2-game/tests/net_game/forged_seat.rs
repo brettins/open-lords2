@@ -1,13 +1,14 @@
-//! #28: a connection the lobby never seated sends a tick packet as the host's seat
-//! after Start. The host refuses it and every seat plays on. Real TCP on 127.0.0.1.
+//! #28: a connection the lobby never seated sends a tick packet as the host's seat,
+//! and a protocol halt, after Start. The host ignores both and every seat plays on.
+//! Real TCP on 127.0.0.1.
 
 use crate::kit::{self, Seat};
 use crate::seats::assets;
-use l2_net::{Canonical, Message, PeerId, TcpTransport, Tick, TickPacket, Transport};
+use l2_net::{Canonical, HaltReason, Message, PeerId, TcpTransport, Tick, TickPacket, Transport};
 use std::time::Duration;
 
-/// Ablations: the `return` after `admit_sender` in `Live::from_joiner` (the host
-/// receives its own seat's packet and halts every seat); `!open ||` in `admit_sender`.
+/// Ablations: the `live.strangers` filter in `Live::new` (the host receives its own
+/// seat's packet and halts every seat); `if self.is_seated(peer)` on the `Halt` arm.
 #[test]
 fn an_unseated_connection_cannot_send_as_the_host() {
     kit::big_stack(forged);
@@ -28,6 +29,8 @@ fn forged() {
         let packet = TickPacket { tick: Tick(t + 3), from: me, commands: Vec::new(), acks: Vec::new() };
         raw.send(PeerId(0), &Canonical::bytes_of(&Message::Tick(packet))).expect("sent");
     }
+    let halt = Message::Halt(HaltReason::Protocol { detail: "forged".into() });
+    raw.send(PeerId(0), &Canonical::bytes_of(&halt)).expect("sent");
     let _ = raw.flush();
     kit::until(&mut seats, &assets, "both seats run on", |s| s.iter().all(|seat| seat.tick() > at + 200));
     for (i, seat) in seats.iter().enumerate() {
