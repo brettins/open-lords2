@@ -40,19 +40,24 @@ function repoDir(command, at) {
   return tryGit(dir, 'rev-parse', '--show-toplevel');
 }
 
-// `git push [remote] [src[:dst]]`: the tip sent and the remote ref it lands on.
+// `git push [remote] [src[:dst]]`: the tip sent, the remote ref it lands on,
+// and that ref's branch name.
 function range(repo, args) {
   const words = args.trim().split(/\s+/).filter((w) => w && !w.startsWith('-'));
   const [remote, spec] = words;
+  const current = tryGit(repo, 'symbolic-ref', '--short', '-q', 'HEAD');
   let tip = 'HEAD';
   let up = null;
+  let dest = null;
   if (remote && spec) {
     const [src, dst] = spec.replace(/^\+/, '').split(':');
     if (src) tip = src;
-    const name = (dst || src || '').replace(/^refs\/heads\//, '');
-    up = tryGit(repo, 'rev-parse', '--verify', '-q', `refs/remotes/${remote}/${name}`);
+    dest = (dst || (src === 'HEAD' ? current : src) || '').replace(/^refs\/heads\//, '');
+    up = tryGit(repo, 'rev-parse', '--verify', '-q', `refs/remotes/${remote}/${dest}`);
   } else {
     up = tryGit(repo, 'rev-parse', '--verify', '-q', '@{u}');
+    const merge = current && tryGit(repo, 'config', `branch.${current}.merge`);
+    dest = merge ? merge.replace(/^refs\/heads\//, '') : current;
   }
   up = up || tryGit(repo, 'rev-parse', '--verify', '-q', 'origin/main');
   tip = tryGit(repo, 'rev-parse', '--verify', '-q', `${tip}^{commit}`);
@@ -61,7 +66,7 @@ function range(repo, args) {
   const commits = lines(base
     ? git(repo, 'rev-list', '--reverse', `${base}..${tip}`)
     : git(repo, 'rev-list', '--reverse', tip, '--not', '--remotes'));
-  return { base, tip, commits };
+  return { base, tip, commits, dest };
 }
 
 const touched = (repo, c) => lines(git(repo, 'diff-tree', '--root', '--no-commit-id', '--name-only', '-r', '-m', '--first-parent', c));
@@ -118,6 +123,17 @@ function main(command) {
   const repo = push[1] ? tryGit(unquote(push[1]), 'rev-parse', '--show-toplevel') : repoDir(command, push.index);
   if (!repo) return 0;
   const r = range(repo, push[0].replace(/^[\s\S]*?\bpush\b/, ''));
+  if (/\s--(all|mirror)\b/.test(push[0]) || (r && r.commits.length && /^(main|master)$/.test(r.dest || ''))) {
+    process.stderr.write(
+      'Blocked: our own work does not go to main directly (docs/agents.md *Before a push*).\n\n' +
+        'Push a branch and open a pull request:\n' +
+        '    git switch -c <topic>          (commits made on main: git branch <topic>, then\n' +
+        '                                    git reset --keep origin/main on main)\n' +
+        '    git push -u origin <topic>\n' +
+        '    gh pr create --title "..." --body-file <reviewed file>\n'
+    );
+    return 2;
+  }
   if (!r || r.commits.length === 0) return 0;
   const missing = [
     ...gate(repo, r, 'an oracle check', BEHAVIOUR, oracleRecords(repo, r.tip), 'Oracle-check'),
