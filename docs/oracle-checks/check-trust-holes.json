@@ -1,4 +1,4 @@
-{ "reviewed": "f75f36386856ca5dbb0db22b0db3bb838d8958d6",
+{ "reviewed": "abfd0b09683f9824ad2abdf6212e16a9df5cd935",
   "date": "2026-11-28",
   "behaviours": [
     { "file": "crates/l2-game/src/command/run.rs", "line": 233,
@@ -11,8 +11,8 @@
       "address": "0x00445960", "verdict": "match",
       "note": "" },
     { "file": "crates/l2-kingdom/src/diplomacy/inbox.rs", "line": 52,
-      "address": "0x00448339", "verdict": "mismatch",
-      "note": "fixed in 6a55e780: gold < 0 now. Was: gold <= 0 refused a 0-crown gift reply; NetAct_DiploReply passes 0 <= gold and writes +0x8C + from*0x10 = 0; compose clamps the gift to [0, purse] and Diplo_SendClicked sends 0" },
+      "address": "0x00448339", "verdict": "match",
+      "note": "" },
     { "file": "crates/l2-kingdom/src/diplomacy/inbox.rs", "line": 52,
       "address": "0x00448339", "verdict": "departure",
       "note": "#29 gold > offered refusal and spend; the original's 0x2B checks no offer; netcode exception" },
