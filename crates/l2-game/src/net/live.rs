@@ -73,6 +73,8 @@ pub struct Live {
     waiting: Vec<PlayerSlot>,
     /// C262: seats silent past [`QUIET`] whose connection is still open.
     quiet: Vec<PlayerSlot>,
+    /// #28: joiners already reported for a packet naming another seat.
+    refused: Vec<PeerId>,
 }
 
 impl Live {
@@ -121,6 +123,7 @@ impl Live {
             rejoining: Vec::new(),
             waiting: Vec::new(),
             quiet: Vec::new(),
+            refused: Vec::new(),
         }
     }
 
@@ -224,6 +227,10 @@ impl Live {
         match message {
             Message::Tick(packet) if self.is_seated(peer) => {
                 if !seats::admit_sender(&mut self.peers, peer, packet.from) {
+                    if !self.refused.contains(&peer) {
+                        self.refused.push(peer);
+                        eprintln!("network: {peer:?} sent a packet as {:?}; refused (#28)", packet.from);
+                    }
                     return;
                 }
                 let retired = self.session.is_retired(packet.from, packet.tick);
