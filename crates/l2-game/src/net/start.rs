@@ -10,12 +10,18 @@ use l2_kingdom::tables::Tables;
 use l2_kingdom::Quirks;
 use l2_net::{Canonical, Hello, PlayerSlot, Start, PROTOCOL_VERSION};
 
+/// #29: `l2_kingdom::save` is the digest's kingdom half; `crate::save` is what a resync ships.
+pub fn engine() -> String {
+    format!("lords2 {} save {}.{}", env!("CARGO_PKG_VERSION"), l2_kingdom::save::VERSION, crate::save::VERSION)
+}
+
 /// What two peers must hold identically, refused on mismatch (D-12).
 /// `[I]` the ruleset is the resolved `Tables`, which is where a mod lands.
 pub fn hello(settings: &Settings, tables: &Tables, seed: u64, slot: PlayerSlot) -> Hello {
     Hello {
         protocol: PROTOCOL_VERSION,
-        engine: concat!("lords2 ", env!("CARGO_PKG_VERSION")).to_string(),
+        // #29: the digest and a resync are the save encodings, so their versions are the build's.
+        engine: engine(),
         ruleset_hash: Canonical::hash_of(tables),
         quirks: settings.kingdom_options().quirks.bits(),
         seed,
@@ -86,5 +92,16 @@ fn name_the_lords(game: &mut Game, assets: &Assets, start: &Start, seats: &[(Pla
             }
         };
         game.player_names[realm] = PlayerName::new(&name);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// #29. Ablation: either save `VERSION` in `engine`.
+    #[test]
+    fn builds_with_different_save_formats_do_not_share_a_lobby() {
+        let e = super::engine();
+        let want = format!(" save {}.{}", l2_kingdom::save::VERSION, crate::save::VERSION);
+        assert!(e.ends_with(&want), "{e}");
     }
 }

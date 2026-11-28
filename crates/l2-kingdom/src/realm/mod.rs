@@ -81,6 +81,9 @@ pub struct Pair {
     /// `+0x0D` — starts at **1** and rises by one every time `me` is paid to
     /// help `them`, so the price of help doubles, trebles, quadruples. §3.5.
     pub help_price_multiple: u8,
+    /// #29 `[D]` ours, no original offset: gold `them` has offered `me` in a
+    /// letter (`SendLetter` kind 0) that no `GiftReply` has paid yet.
+    pub gift_offered: i32,
 }
 
 impl Default for Pair {
@@ -101,6 +104,7 @@ impl Pair {
             best_gift: 0,
             has_mail: false,
             help_price_multiple: 1,
+            gift_offered: 0,
         }
     }
 }

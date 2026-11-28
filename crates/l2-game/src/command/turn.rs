@@ -101,6 +101,7 @@ impl Order for ToComputer {
         if let Some(r) = game.kingdom.realms.get_mut(self.realm as usize) {
             r.is_human = false;
         }
+        l2_kingdom::diplomacy::forget_offers(&mut game.kingdom.realms, self.realm);
         for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == self.realm) {
             u.owner_is_human = false;
         }

@@ -231,6 +231,7 @@ impl Scenario {
                             best_gift: f.best_gift,
                             has_mail: f.has_mail,
                             help_price_multiple: f.help_price_multiple,
+                            gift_offered: 0,
                         };
                     }
                     p
