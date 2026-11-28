@@ -40,33 +40,47 @@ function repoDir(command, at) {
   return tryGit(dir, 'rev-parse', '--show-toplevel');
 }
 
-// `git push [remote] [src[:dst]]`: the tip sent, the remote ref it lands on,
-// and that ref's branch name.
-function range(repo, args) {
-  const words = args.trim().split(/\s+/).filter((w) => w && !w.startsWith('-'));
-  const [remote, spec] = words;
-  const current = tryGit(repo, 'symbolic-ref', '--short', '-q', 'HEAD');
-  let tip = 'HEAD';
-  let up = null;
-  let dest = null;
-  if (remote && spec) {
-    const [src, dst] = spec.replace(/^\+/, '').split(':');
-    if (src) tip = src;
-    dest = (dst || (src === 'HEAD' ? current : src) || '').replace(/^refs\/heads\//, '');
-    up = tryGit(repo, 'rev-parse', '--verify', '-q', `refs/remotes/${remote}/${dest}`);
-  } else {
-    up = tryGit(repo, 'rev-parse', '--verify', '-q', '@{u}');
-    const merge = current && tryGit(repo, 'config', `branch.${current}.merge`);
-    dest = merge ? merge.replace(/^refs\/heads\//, '') : current;
+const VALUED = /^(-o|--push-option|--repo|--receive-pack|--exec)$/;
+const short = (ref) => (ref || '').replace(/^refs\/heads\//, '');
+
+// `git push [remote] [refspec…]`: per refspec, the tip sent, the remote ref it
+// lands on, and that ref's branch name. A bare push asks git for @{push}.
+function targets(repo, args) {
+  const words = [];
+  const toks = args.trim().split(/\s+/).filter(Boolean);
+  for (let i = 0; i < toks.length; i++) {
+    if (VALUED.test(toks[i])) i++;
+    else if (!toks[i].startsWith('-')) words.push(toks[i]);
   }
-  up = up || tryGit(repo, 'rev-parse', '--verify', '-q', 'origin/main');
-  tip = tryGit(repo, 'rev-parse', '--verify', '-q', `${tip}^{commit}`);
+  const [remote, ...specs] = words;
+  const current = tryGit(repo, 'symbolic-ref', '--short', '-q', 'HEAD');
+  if (!remote || specs.length === 0) {
+    const pushRef = tryGit(repo, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{push}');
+    const merge = current && tryGit(repo, 'config', `branch.${current}.merge`);
+    const dest = pushRef ? pushRef.replace(/^[^/]+\//, '') : merge ? short(merge) : current;
+    const up = tryGit(repo, 'rev-parse', '--verify', '-q', '@{push}') || tryGit(repo, 'rev-parse', '--verify', '-q', '@{u}');
+    return [{ tip: 'HEAD', up, dest, deletion: false }];
+  }
+  if (/\s(--delete|-d)\b/.test(' ' + args)) {
+    return specs.map((spec) => ({ tip: 'HEAD', up: null, dest: short(spec), deletion: true }));
+  }
+  return specs.map((spec) => {
+    const [src, dst] = spec.replace(/^\+/, '').split(':');
+    const dest = short(dst || (src === 'HEAD' ? current : src));
+    const up = tryGit(repo, 'rev-parse', '--verify', '-q', `refs/remotes/${remote}/${dest}`);
+    return { tip: src || 'HEAD', up, dest, deletion: spec.includes(':') && !src };
+  });
+}
+
+function span(repo, t) {
+  const up = t.up || tryGit(repo, 'rev-parse', '--verify', '-q', 'origin/main');
+  const tip = tryGit(repo, 'rev-parse', '--verify', '-q', `${t.tip}^{commit}`);
   if (!up || !tip) return null;
   const base = tryGit(repo, 'merge-base', tip, up);
   const commits = lines(base
     ? git(repo, 'rev-list', '--reverse', `${base}..${tip}`)
     : git(repo, 'rev-list', '--reverse', tip, '--not', '--remotes'));
-  return { base, tip, commits, dest };
+  return { base, tip, commits, dest: t.dest };
 }
 
 const touched = (repo, c) => lines(git(repo, 'diff-tree', '--root', '--no-commit-id', '--name-only', '-r', '-m', '--first-parent', c));
@@ -119,26 +133,30 @@ function gate(repo, r, kind, needs, reviews, key) {
 
 function main(command) {
   const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)\s+)?push\b[^;&|\n]*/.exec(command);
-  if (!push || /--dry-run|\s-n(\s|$)|--delete|\s--tags\b/.test(push[0])) return 0;
+  if (!push || /--dry-run|\s-n(\s|$)|\s--tags\b/.test(push[0])) return 0;
   const repo = push[1] ? tryGit(unquote(push[1]), 'rev-parse', '--show-toplevel') : repoDir(command, push.index);
   if (!repo) return 0;
-  const r = range(repo, push[0].replace(/^[\s\S]*?\bpush\b/, ''));
-  if (/\s--(all|mirror)\b/.test(push[0]) || (r && r.commits.length && /^(main|master)$/.test(r.dest || ''))) {
+  const ts = targets(repo, push[0].replace(/^[\s\S]*?\bpush\b/, ''));
+  const protectedBranch = (d) => /^(main|master)$/.test(d || '');
+  const spans = ts.filter((t) => !t.deletion).map((t) => span(repo, t)).filter(Boolean);
+  if (/\s--(all|mirror)\b/.test(push[0]) || ts.some((t) => t.deletion && protectedBranch(t.dest)) ||
+      spans.some((r) => r.commits.length && protectedBranch(r.dest))) {
     process.stderr.write(
       'Blocked: our own work does not go to main directly (docs/agents.md *Before a push*).\n\n' +
-        'Push a branch and open a pull request:\n' +
-        '    git switch -c <topic>          (commits made on main: git branch <topic>, then\n' +
-        '                                    git reset --keep origin/main on main)\n' +
+        'Push a branch from a worktree of your own and open a pull request:\n' +
+        '    git worktree add -b <topic> <path> origin/main    (other agents share this checkout)\n' +
         '    git push -u origin <topic>\n' +
-        '    gh pr create --title "..." --body-file <reviewed file>\n'
+        '    gh pr create --title "..." --body-file <reviewed file>\n' +
+        'Commits already made on main: cherry-pick them in the worktree.\n'
     );
     return 2;
   }
-  if (!r || r.commits.length === 0) return 0;
-  const missing = [
-    ...gate(repo, r, 'an oracle check', BEHAVIOUR, oracleRecords(repo, r.tip), 'Oracle-check'),
-    ...gate(repo, r, 'a code review', CODE, codeMarkers(repo), 'Code-review'),
-  ];
+  const r = spans.find((x) => x.commits.length);
+  if (!r) return 0;
+  const missing = spans.flatMap((x) => [
+    ...gate(repo, x, 'an oracle check', BEHAVIOUR, oracleRecords(repo, x.tip), 'Oracle-check'),
+    ...gate(repo, x, 'a code review', CODE, codeMarkers(repo), 'Code-review'),
+  ]);
   if (missing.length === 0) return 0;
   process.stderr.write(
     'Blocked: this push sends commits nobody has reviewed (docs/agents.md *Before a push*).\n\n' +

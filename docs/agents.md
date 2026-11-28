@@ -165,7 +165,8 @@ report"`: verdict level only, taken from the branch diffs, nothing re-read (C234
 
 Our own work goes to a topic branch and a pull request, never straight to `main`.
 `push-gate.js` refuses a push that lands on `main` or `master`, and `--all`/`--mirror`.
-Commits already made on `main`: `git branch <topic>`, then `git reset --keep origin/main`.
+Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
+other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
 
 Two hooks enforce the reviews; neither trusts memory.
 
