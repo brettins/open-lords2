@@ -80,6 +80,7 @@ echo "unmarked" > u.md
 run "cd /tmp && cd $T/w && gh issue create --title t --body-file u.md" copy-gate.js 2 "the last cd before the post is used"
 run "(cd $T/w && gh issue create --title t --body-file body.md)" copy-gate.js 0 "a subshell's ) is not part of the file name"
 run "cd ~ && cd $T/w && gh issue create --title t --body-file body.md" copy-gate.js 0 "a cd to ~ before the last cd is fine"
+HOME=$T/w run "cd ~ && gh issue create --title t --body-file body.md" copy-gate.js 0 "a cd to ~ is expanded to HOME"
 run 'cd "$WT" && gh issue create --title t --body-file body.md' copy-gate.js 2 "a cd to a variable is refused, not guessed"
 run "cd $T/nowhere; gh issue create --title t --body-file body.md" copy-gate.js 2 "a body file that cannot be found is refused"
 run "$P && gh issue create --title t --body-file body.md" copy-gate.js 0 "marked body file"
