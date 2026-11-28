@@ -15,7 +15,8 @@ use l2_net::{Canonical, Hello, PlayerSlot, Start, PROTOCOL_VERSION};
 pub fn hello(settings: &Settings, tables: &Tables, seed: u64, slot: PlayerSlot) -> Hello {
     Hello {
         protocol: PROTOCOL_VERSION,
-        engine: concat!("lords2 ", env!("CARGO_PKG_VERSION")).to_string(),
+        // #29: the digest is the save encoding, so its version is part of the build's.
+        engine: format!("lords2 {} save {}", env!("CARGO_PKG_VERSION"), l2_kingdom::save::VERSION),
         ruleset_hash: Canonical::hash_of(tables),
         quirks: settings.kingdom_options().quirks.bits(),
         seed,
