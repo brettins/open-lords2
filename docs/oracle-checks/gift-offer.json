@@ -1,4 +1,4 @@
-{ "reviewed": "9d78ae632ac442859c07532a28f69749963a5f1e",
+{ "reviewed": "8b15d72a8a747e54199d83ecb71c34ff561bacdd",
   "date": "2026-11-28",
   "behaviours": [
     { "file": "crates/l2-kingdom/src/diplomacy/inbox.rs", "line": 56,
