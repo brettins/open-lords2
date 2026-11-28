@@ -223,8 +223,8 @@ impl Live {
     fn from_joiner(&mut self, game: &mut Game, peer: PeerId, message: Message, bytes: &[u8]) {
         match message {
             Message::Tick(packet) if self.is_seated(peer) => {
-                if !self.peers.iter().any(|&(p, _)| p == peer) {
-                    self.peers.push((peer, packet.from));
+                if !seats::admit_sender(&mut self.peers, peer, packet.from) {
+                    return;
                 }
                 let retired = self.session.is_retired(packet.from, packet.tick);
                 match self.session.receive(packet) {
