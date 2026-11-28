@@ -54,6 +54,7 @@ function targets(repo, args) {
   }
   const [remote, ...specs] = words;
   const current = tryGit(repo, 'symbolic-ref', '--short', '-q', 'HEAD');
+  if (specs.length === 0 && /\s--tags\b/.test(' ' + args)) return [];
   if (!remote || specs.length === 0) {
     const pushRef = tryGit(repo, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{push}');
     const merge = current && tryGit(repo, 'config', `branch.${current}.merge`);
@@ -133,7 +134,7 @@ function gate(repo, r, kind, needs, reviews, key) {
 
 function main(command) {
   const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)\s+)?push\b[^;&|\n]*/.exec(command);
-  if (!push || /--dry-run|\s-n(\s|$)|\s--tags\b/.test(push[0])) return 0;
+  if (!push || /--dry-run|\s-n(\s|$)/.test(push[0])) return 0;
   const repo = push[1] ? tryGit(unquote(push[1]), 'rev-parse', '--show-toplevel') : repoDir(command, push.index);
   if (!repo) return 0;
   const ts = targets(repo, push[0].replace(/^[\s\S]*?\bpush\b/, ''));
