@@ -226,7 +226,9 @@ impl Live {
     fn from_joiner(&mut self, game: &mut Game, peer: PeerId, message: Message, bytes: &[u8]) {
         match message {
             Message::Tick(packet) if self.is_seated(peer) => {
-                if !seats::admit_sender(&mut self.peers, peer, packet.from) {
+                let s = &self.session;
+                let open = packet.from != s.local_slot() && s.slots().contains(&packet.from) && !self.waiting.contains(&packet.from);
+                if !seats::admit_sender(&mut self.peers, peer, packet.from, open) {
                     if !self.refused.contains(&peer) {
                         self.refused.push(peer);
                         eprintln!("network: {peer:?} sent a packet as {:?}; refused (#28)", packet.from);
