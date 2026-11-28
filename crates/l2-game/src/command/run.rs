@@ -229,6 +229,9 @@ impl Order for SendLetter {
         }
         // `Net_ReadField(&g_diploLetter + from * 0xCA, 0xCA)`; `FUN_0040210C(draft, 199)`.
         letters[usize::from(from)] = self.text.chars().take(199).collect();
+        if self.kind == 0 {
+            l2_kingdom::diplomacy::offer_gift(&mut game.kingdom.realms, from, self.to, self.gold);
+        }
         if self.kind > 0x0C {
             return;
         }
