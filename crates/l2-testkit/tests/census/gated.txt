@@ -123,6 +123,7 @@ crates/l2-game/tests/movies/triggers/validation.rs install 1
 crates/l2-game/tests/net_game/custom_map_tcp.rs other 3
 crates/l2-game/tests/net_game/diplomacy.rs other 3
 crates/l2-game/tests/net_game/drop_early.rs install 1
+crates/l2-game/tests/net_game/forged_seat.rs install 1
 crates/l2-game/tests/net_game/halt_box.rs install 3
 crates/l2-game/tests/net_game/host_saves.rs install 1
 crates/l2-game/tests/net_game/host_saves.rs other 3
