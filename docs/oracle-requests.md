@@ -385,3 +385,15 @@ castle row does), and once the battlefield is up read the eight 4-byte values at
 layout disagrees with our `castle::tables()` on lane 0 (level 0: raw `(51, 78)` against ours
 `(9, 41)`). The live table is the tie-breaker: whichever it matches is right, and
 `Battlefield_BuildCastle` (`00470000.c:5325-5326`) reads that pair to pick the siege layout.
+## 14. A two-player LAN game in which one player leaves — needs two PCs and Wolfe's `dplayx.dll`
+
+**For whoever runs the original's multiplayer under Matthew Wolfe's LotR2 Fix `dplayx.dll`**
+(`docs/netcode.md` §*The original's multiplayer*), with `mpfix=0` in `lotr2net.ini` so his
+victory and timing patches are off. Two humans, no computer lords. One player quits the game
+(closes it) during a season. On the other PC, write down whether a victory screen comes:
+at once, at the end of that season, or never.
+
+**Why.** `docs/bugs.md` B282. `Realm_Eliminate` from `Net_OnSessionEvent` does not call
+`Score_RankRealms`, so the *"has left the game"* letter cannot end the game. We read
+`Turn_Tick`'s phase-7 `Score_RankRealms` as crowning the survivor at the season's end; Wolfe
+reports no victory at all. One game settles which.
