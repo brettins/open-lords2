@@ -49,7 +49,7 @@ pub fn gift_reply(realms: &mut [Realm], to: u8, from: u8, gold: i32) -> bool {
         return false;
     }
     let offered = &mut realms[to].pair_mut(from as u8).gift_offered;
-    if gold <= 0 || gold > *offered {
+    if gold < 0 || gold > *offered {
         return false;
     }
     *offered -= gold;
@@ -154,7 +154,8 @@ mod gift_reply_tests {
         assert_eq!((realms[1].gold, realms[2].gold, realms[3].gold), (900, 100, 0));
     }
 
-    /// #29. Ablation: `gold <= 0` in `gift_reply`, or `gold > 0` in `offer_gift`.
+    /// #29. Ablation: `gold < 0` in `gift_reply`, or `gold > 0` in `offer_gift`.
+    /// A 0-crown gift still lands: `NetAct_DiploReply` 00440000.c:6227-6230.
     #[test]
     fn no_gift_moves_gold_backwards() {
         let mut realms = vec![Realm::new(); MAX_REALMS];
@@ -163,6 +164,9 @@ mod gift_reply_tests {
         assert_eq!(realms[2].pair(1).gift_offered, 0);
         assert!(!gift_reply(&mut realms, 2, 1, -400));
         assert_eq!((realms[1].gold, realms[2].gold), (0, 500));
+        realms[2].pair_mut(1).best_gift = 70;
+        assert!(gift_reply(&mut realms, 2, 1, 0), "an empty purse's gift");
+        assert_eq!(realms[2].pair(1).best_gift, 0, "overwritten, as `+0x8C + from * 0x10`");
     }
 }
 
