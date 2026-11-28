@@ -36,7 +36,7 @@ const lines = (s) => (s ? s.split('\n').filter(Boolean) : []);
 const unquote = (s) => s.replace(/^["']|["']$/g, '');
 
 function repoDir(command, at) {
-  const cds = [...command.slice(0, at).matchAll(/(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|\S+)/g)];
+  const cds = [...command.slice(0, at).matchAll(/(?:^|[;&|(\n])\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|)]+)/g)];
   const dir = cds.length ? unquote(cds[cds.length - 1][1]) : process.env.CLAUDE_PROJECT_DIR || process.cwd();
   return tryGit(dir, 'rev-parse', '--show-toplevel');
 }

@@ -13,7 +13,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const POSTS = /(?:^|[;&|(\n])\s*gh\s+(?:(?:issue|pr)\s+(?:create|comment|edit|review|close)|release\s+(?:create|edit))\b[^;&|\n]*/;
-const FILE = /(?:--body-file|--notes-file|(?:^|\s)-F)[=\s]+("[^"]+"|'[^']+'|\S+)/;
+const FILE = /(?:--body-file|--notes-file|(?:^|\s)-F)[=\s]+("[^"]+"|'[^']+'|[^\s;&|)]+)/;
 const INLINE = /(?:--body|--comment|--notes|(?:^|\s)-[bcn])(?:[=\s]+|$)/;
 const API_BODY = /(?:^|[;&|(\n])\s*gh\s+api\b[^;&|\n]*\s-[fF]\s+body=/;
 
@@ -50,10 +50,13 @@ function main(command) {
   }
   const name = file[1].replace(/^["']|["']$/g, '');
   if (name === '-') block('the body comes from stdin, so it cannot be matched to a review.');
-  const cd = /(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|\S+)/.exec(command);
-  const dir = cd ? cd[1].replace(/^["']|["']$/g, '') : process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  // Issue #38: the last `cd` before the post; an unquoted path stops at ; & | and ).
+  const cds = [...command.slice(0, post.index).matchAll(/(?:^|[;&|(\n])\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|)]+)/g)];
+  let dir = cds.length ? cds[cds.length - 1][1].replace(/^["']|["']$/g, '') : process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  dir = dir.replace(/^~(?=\/|$)/, process.env.HOME || '~');
+  if (dir.includes('$')) block(`cannot resolve ${dir}, so the body's mark cannot be checked. Use an absolute path.`);
   const full = path.resolve(dir, name);
-  if (!fs.existsSync(full)) return; // gh will refuse it itself
+  if (!fs.existsSync(full)) block(`${full} does not exist, so its mark cannot be checked (a \`cd\` that failed?).`);
   const sha = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex');
   const store = markers(dir);
   if (!store || !fs.existsSync(path.join(store, `copy-${sha}.json`))) {
