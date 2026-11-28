@@ -71,6 +71,13 @@ pub fn offer_gift(realms: &mut [Realm], from: u8, to: u8, gold: i32) {
     }
 }
 
+/// #29: no reply to `to`'s offers is coming once its seat goes or the game is resumed.
+pub fn forget_offers(realms: &mut [Realm], to: u8) {
+    if let Some(r) = realms.get_mut(usize::from(to)) {
+        r.pairs.iter_mut().for_each(|p| p.gift_offered = 0);
+    }
+}
+
 /// **AI turn step 1** — `Diplo_AnswerInbox` (`0x004A277D`).
 ///
 /// Because a human realm's AI turn is skipped entirely (`realm +0x05`), a
