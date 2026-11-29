@@ -1,0 +1,16 @@
+{ "reviewed": "25b62d5983a09c176b767589c822c0ef97559d20",
+  "date": "2026-11-28",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/orders/missiles.rs", "line": 168,
+      "address": "0x00492C8B", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/missiles.rs", "line": 168,
+      "address": "0x00492C8B", "verdict": "mismatch",
+      "note": "state: the original also ORs 0x80 into a siege engine's 3x3 at BattleUnit_Create and every step (FUN_0049207E, 00490000.c:879, 00480000.c:228), never cleared outside Sync_Rollback; no crate writes it, so missiles over those cells are never blocked" },
+    { "file": "crates/l2-sim/src/runner/orders/missiles.rs", "line": 167,
+      "address": "0x00492C8B", "verdict": "mismatch",
+      "note": "trigger: the original tests once per frame on the start-of-frame cell, before the +0x136 range count (:1260) and the sub-step loop (:1269), with no +0x3C gate; ours runs after every sub-step, after the range count, and skips while ttl != 0 (line 139)" },
+    { "file": "crates/l2-sim/src/runner/orders/missiles.rs", "line": 177,
+      "address": "0x00492C8B", "verdict": "match",
+      "note": "" }
+  ] }
