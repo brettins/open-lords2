@@ -656,10 +656,8 @@ model's 2-seat column reads 400, 300, 200, 120, 86, 46, 30 %. Its after column i
    allow. It runs more, up to `CATCH_UP` = 2 a pump, only while more than `KEEP` = 1 tick
    stands ready. That is how a seat left behind catches up to the others, and the one
    tick in hand keeps a frame of jitter from stepping it 0 and then 2. Steady state is one
-   tick per frame; a pump that catches up runs at most 2×.
-   - This is the defect Wolfe's multiplayer fix found in the original: catch-up that fired
-     in steady state ran every MP game at 2× (`FUN_0043DE70`, his `patch_pace`).
-     [W] his measurement, read by our *Wolfe's source code review* session.
+   tick per frame; a pump that catches up runs at most 2×. [D] The cap bounds how fast
+   a joiner visibly catches up: a brief speed-up, never a jump.
 3. **The host sets one input delay for every seat** from what it sees: `Pace::pumped`,
    `arrived`, and `judge` every `PERIOD` = 16 pumps (256 ms).
    - A stall that ends within `HITCH` = 32 pumps was latency the delay did not cover. It

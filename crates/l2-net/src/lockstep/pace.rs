@@ -1,8 +1,8 @@
 //! `[D]` ours, #26 (`docs/netcode.md` §4 *Pacing*): the host is the clock and sets every
 //! seat's input delay.
 
-/// Ticks one pump may run. `[D]` ours: 2×, the cap Wolfe's MP fix puts on the
-/// original's catch-up (`patch_pace`, `FUN_0043DE70`), which ran 2× in steady state.
+/// Ticks one pump may run. `[D]` ours: a joiner behind the host catches up at 2× at
+/// most, so the catch-up shows as a brief speed-up, not a jump.
 pub const CATCH_UP: u32 = 2;
 /// `[D]` ours: past its first tick a joiner keeps this many in hand, so a frame of
 /// jitter does not step it 0 then 2.

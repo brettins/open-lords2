@@ -12902,8 +12902,7 @@ Now:
 - The host runs one tick per pump and owes its clock at most `DEBT` = 3. A stall is not
   replayed.
 - Joiners have no clock. They follow the host's packets one tick per pump, keep one tick in
-  hand, and catch up at 2× at most. Wolfe's MP fix found steady-state catch-up running the
-  original at 2× `[W]`.
+  hand, and catch up at 2× at most, so a catch-up shows as a brief speed-up, never a jump.
 - The host adapts one delay, 2…24 ticks, from stalls and arrival margins it sees itself, and
   broadcasts it in `Message::Delay` (`PROTOCOL_VERSION` 7). It raises fast and lowers after
   5 s of calm, per AoE's *1500 Archers*. A delay it stepped down to that then stalls is
