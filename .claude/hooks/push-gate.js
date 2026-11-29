@@ -35,10 +35,12 @@ const lines = (s) => (s ? s.split('\n').filter(Boolean) : []);
 
 const unquote = (s) => s.replace(/^["']|["']$/g, '');
 
-function repoDir(command, at) {
-  const cds = [...command.slice(0, at).matchAll(/(?:^|[;&|(\n])\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|)]+)/g)];
-  const dir = cds.length ? unquote(cds[cds.length - 1][1]) : process.env.CLAUDE_PROJECT_DIR || process.cwd();
-  return tryGit(dir, 'rev-parse', '--show-toplevel');
+const home = (d) => d.replace(/^~(?=\/|$)/, process.env.HOME || '~');
+
+function pushDir(command, push) {
+  if (push[1]) return home(unquote(push[1]));
+  const cds = [...command.slice(0, push.index).matchAll(/(?:^|[;&|(\n])\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|)]+)/g)];
+  return cds.length ? home(unquote(cds[cds.length - 1][1])) : process.env.CLAUDE_PROJECT_DIR || process.cwd();
 }
 
 const VALUED = /^(-o|--push-option|--repo|--receive-pack|--exec)$/;
@@ -146,8 +148,18 @@ function gate(repo, r, kind, needs, reviews, key) {
 function main(command) {
   const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)\s+)?push\b[^;&|\n]*/.exec(command);
   if (!push || /--dry-run|\s-n(\s|$)/.test(push[0])) return 0;
-  const repo = push[1] ? tryGit(unquote(push[1]), 'rev-parse', '--show-toplevel') : repoDir(command, push.index);
-  if (!repo) return 0;
+  const dir = pushDir(command, push);
+  const repo = tryGit(dir, 'rev-parse', '--show-toplevel');
+  // Issue #39. Ablation: this block; four gates.sh cases want 2.
+  if (!repo) {
+    process.stderr.write(
+      `Blocked: no git repository at ${dir}, so this push cannot be checked (docs/agents.md *Before a push*).\n` +
+        "The hook reads the command before the shell runs it: $VARs stay unexpanded. Give the repository's absolute path:\n" +
+        '    cd /abs/path/to/repository && git push\n' +
+        '    git -C /abs/path/to/repository push\n'
+    );
+    return 2;
+  }
   const ts = targets(repo, push[0].replace(/^[\s\S]*?\bpush\b/, ''));
   const protectedBranch = (d) => /^(main|master)$/.test(d || '');
   const spans = ts.filter((t) => !t.deletion).map((t) => span(repo, t)).filter(Boolean);

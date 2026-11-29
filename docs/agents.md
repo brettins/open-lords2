@@ -175,7 +175,7 @@ Three hooks enforce the branch, issue and review rules; none trusts memory.
 
 | hook | when | needs |
 |---|---|---|
-| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker |
+| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository found at its `cd` or `-C` target |
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
 | `.claude/hooks/review-reuse.js` | spawning `standards-reviewer`, `copy-reviewer` or `oracle-check` | a second spawn for the same worktree in the same session is refused; the first reviewer is resumed instead |
 
