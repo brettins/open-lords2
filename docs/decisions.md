@@ -13027,7 +13027,8 @@ Now:
   original at 2× `[W]`.
 - The host adapts one delay, 2…24 ticks, from stalls and arrival margins it sees itself, and
   broadcasts it in `Message::Delay` (`PROTOCOL_VERSION` 7). It raises fast and lowers after
-  5 s of calm, per AoE's *1500 Archers*.
+  5 s of calm, per AoE's *1500 Archers*. A delay it stepped down to that then stalls is
+  held off for 60 s; without that, a 4-seat 50 ms star cycled through a stall every 15 s.
 
 Why this design:
 - The delay is local to each seat; packets carry their tick, so no tick of change is agreed.
