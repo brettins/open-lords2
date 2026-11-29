@@ -34,6 +34,11 @@ run "$P && git push" push-gate.js 0 "after a rebase the patch-id carries the rev
 echo c > crates/k/src/lib.rs; git commit -qam "rule after rebase"
 run "$P && git push" push-gate.js 2 "a new unreviewed change after the rebase"
 run "cd /tmp && cd $T/w; git status; git push" push-gate.js 2 "cd ending in ; then another command still finds the repo"
+# Issue #39. Ablation: the no-repo block in push-gate.js.
+HOME=$T/w run "cd ~/lords2; git push" push-gate.js 2 "cd ~/lords2 with no repo there"
+run 'cd "$WT"; git push' push-gate.js 2 "cd to an unexpanded variable"
+run "cd /nonexistent; git push" push-gate.js 2 "cd to a missing directory"
+run 'git -C "$WT" push' push-gate.js 2 "git -C to an unexpanded variable"
 run "$P && git push origin HEAD:main" push-gate.js 2 "explicit refspec to main"
 run "$P && git push --all" push-gate.js 2 "--all"
 run "$P && git push --dry-run" push-gate.js 0 "dry run"
@@ -44,6 +49,9 @@ git commit -q --amend -m "rule after rebase
 Oracle-check: skip test of the trailer
 Code-review: skip test of the trailer"
 run "$P && git push" push-gate.js 0 "skip trailers"
+# Issue #39. Ablation: the `home` call on each path in push-gate.js.
+HOME=$T/w run "cd ~ && git push" push-gate.js 0 "cd ~ expands to HOME, reviewed"
+HOME=$T/w run "git -C ~ push" push-gate.js 0 "git -C ~ expands to HOME, reviewed"
 git push -q 2>/dev/null
 run "$P && git push origin HEAD:main" push-gate.js 2 "reviewed t/1-work, but onto main"
 run "$P && git push origin t/1-work:refs/heads/main" push-gate.js 2 "full ref to main"
