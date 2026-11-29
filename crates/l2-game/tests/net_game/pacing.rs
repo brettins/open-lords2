@@ -46,7 +46,8 @@ fn host_clock() {
     assert!(ran >= 150, "the game stalled: {ran} ticks in 300 pumps");
 
     passes(&mut seats, &assets, 120, 1);
-    assert!(seats[0].tick() < seats[1].tick() + 8, "the host waited for its joiner");
+    let lead = delay(&seats[0]) + 1;
+    assert!(seats[0].tick() <= seats[1].tick() + lead, "the host waited for its joiner");
     let h1 = seats[0].tick();
     passes(&mut seats, &assets, 60, 2);
     let after = seats[0].tick() - h1;
@@ -63,7 +64,7 @@ fn settled(n: u8, one_way_ms: u64) -> (f64, u32, Vec<u32>) {
     let r = slow_link::frames(&mut seats, &assets, 125);
     let delays = seats.iter().map(delay).collect();
     let t = kit::common_tick(&seats);
-    assert!(seats.iter().all(|s| s.hash_at(t) == seats[0].hash_at(t)), "the worlds agree at {t:?}");
+    assert!(seats[0].hash_at(t).is_some() && seats.iter().all(|s| s.hash_at(t) == seats[0].hash_at(t)), "the worlds agree at {t:?}");
     (r.speed(0), delay(&seats[0]), delays)
 }
 

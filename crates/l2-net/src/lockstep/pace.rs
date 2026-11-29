@@ -18,7 +18,11 @@ pub const PERIOD: u32 = 16;
 /// `[D]` ours: a stall longer than this, 512 ms, is a hitch or a drop, not latency.
 pub const HITCH: u32 = 32;
 /// `[I]` a joiner's margin moves 2 ticks per delay step, 3 on a two-hop path: 5 stays ≥ 2.
+/// Measured not to hold on a 4-seat 50 ms star, hence [`FORGET`].
 pub const LOWER_AT: u32 = 5;
+/// `[D]` ours: periods, 60 s, before a delay stepped down to that then stalled is tried again.
+/// Without it a 4-seat 50 ms star went 9, 8, 7, 6, stalled, 8, every 15 s (measured).
+pub const FORGET: u32 = 234;
 /// `[D]` ours: periods of margin ≥ [`LOWER_AT`] before a step down, 5 s.
 pub const CALM: u32 = 20;
 /// `[D]` ours: the most one judgement raises.
@@ -33,6 +37,9 @@ pub struct Pace {
     margin: Option<u32>,
     pumps: u32,
     calm: u32,
+    floor: u32,
+    since: u32,
+    lowered: bool,
 }
 
 impl Default for Pace {
@@ -43,7 +50,7 @@ impl Default for Pace {
 
 impl Pace {
     pub fn new(delay: u32) -> Pace {
-        Pace { owed: 0, delay: delay.clamp(MIN_DELAY, MAX_DELAY), stall: 0, late: 0, margin: None, pumps: 0, calm: 0 }
+        Pace { owed: 0, delay: delay.clamp(MIN_DELAY, MAX_DELAY), stall: 0, late: 0, margin: None, pumps: 0, calm: 0, floor: MIN_DELAY, since: 0, lowered: false }
     }
 
     pub fn delay(&self) -> u32 {
@@ -84,13 +91,23 @@ impl Pace {
         }
         self.pumps = 0;
         let old = self.delay;
+        self.since += 1;
+        if self.since >= FORGET {
+            self.floor = MIN_DELAY;
+        }
         if self.late > 0 {
+            if self.lowered {
+                self.floor = (old + 1).min(MAX_DELAY);
+                self.since = 0;
+            }
+            self.lowered = false;
             self.delay = (self.delay + self.late.div_ceil(2).min(MAX_RAISE)).min(MAX_DELAY);
             self.calm = 0;
         } else if self.margin.is_some_and(|m| m >= LOWER_AT) {
             self.calm += 1;
-            if self.calm >= CALM {
+            if self.calm >= CALM && self.delay > self.floor {
                 self.delay = (self.delay - 1).max(MIN_DELAY);
+                self.lowered = true;
                 self.calm = 0;
             }
         } else {
