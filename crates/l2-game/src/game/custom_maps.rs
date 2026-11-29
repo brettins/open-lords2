@@ -50,7 +50,7 @@ impl CustomMap {
     }
 }
 
-/// Where a player puts `.l2map` files: beside `saves/`.
+/// [D] ours: beside `saves/`, as `replays/` is (`net/replay.rs`).
 pub fn user_dir() -> Option<PathBuf> {
     Some(crate::saves::dir()?.parent()?.join("maps"))
 }
@@ -68,8 +68,7 @@ pub struct Parsed {
     pub refused: Vec<String>,
 }
 
-/// Same bytes twice is one map; the order is by name, then file, so it does not hang on
-/// the folder's listing order.
+/// [D] ours: one map per xxhash64; slots by name then file, never the folder's order.
 pub fn parse_all(files: Vec<(String, Vec<u8>)>, first_slot: usize, known: &[u64]) -> Parsed {
     let mut refused = Vec::new();
     let mut maps: Vec<(CustomMap, L2Map)> = Vec::new();
@@ -97,6 +96,18 @@ pub fn parse_all(files: Vec<(String, Vec<u8>)>, first_slot: usize, known: &[u64]
     maps.sort_by(|(a, _), (b, _)| {
         (a.name.to_lowercase(), &a.file).cmp(&(b.name.to_lowercase(), &b.file))
     });
+    let shown: Vec<String> = (0..maps.len())
+        .map(|i| {
+            let (c, _) = &maps[i];
+            let twin = (0..maps.len()).any(|j| j != i && maps[j].0.name.eq_ignore_ascii_case(&c.name));
+            let stem = c.file.rsplit_once('.').map_or(c.file.as_str(), |(s, _)| s);
+            if twin { format!("{} ({stem})", c.name) } else { c.name.clone() }
+        })
+        .collect();
+    for ((c, m), name) in maps.iter_mut().zip(shown) {
+        m.name = name.clone();
+        c.name = name;
+    }
     let room = MAX_CUSTOM.saturating_sub(first_slot - FIRST_CUSTOM_SLOT);
     for (file, _) in maps.iter().skip(room).map(|(c, l)| (c.file.clone(), l)) {
         refused.push(format!("{file}: more than {MAX_CUSTOM} custom maps"));
@@ -108,8 +119,7 @@ pub fn parse_all(files: Vec<(String, Vec<u8>)>, first_slot: usize, known: &[u64]
     Parsed { maps, refused }
 }
 
-/// `L2_maps.dat` cut or padded to `slots` whole slots: the Windows file's blank 60..79
-/// give way to custom maps, the DOS file's 40 grow to 60.
+/// [V] `maps.md` §1.2: the Windows file's 60..79 are blank and unnamed; the DOS file has 40.
 pub fn resize_slots(maps: &mut Vec<u8>, slots: usize) {
     maps.resize(slots * SLOT_LEN, 0);
 }

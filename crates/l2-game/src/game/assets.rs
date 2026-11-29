@@ -100,12 +100,13 @@ impl Assets {
         Ok(assets)
     }
 
-    /// Returns what it refused, one line per file.
     pub fn add_custom_maps(&mut self, files: Vec<(String, Vec<u8>)>) -> Vec<String> {
         let first = FIRST_CUSTOM_SLOT + self.custom.len();
         let known: Vec<u64> = self.custom.iter().map(|c| c.id).collect();
         let parsed = custom_maps::parse_all(files, first, &known);
-        custom_maps::resize_slots(&mut self.maps, first);
+        if !parsed.maps.is_empty() {
+            custom_maps::resize_slots(&mut self.maps, first);
+        }
         for (c, m) in parsed.maps {
             self.maps.extend_from_slice(m.slot_bytes());
             if let Some(eng) = self.shell.eng.as_mut() {

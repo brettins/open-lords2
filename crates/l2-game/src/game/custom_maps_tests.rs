@@ -108,3 +108,10 @@ fn a_built_in_save_past_slot_59_is_still_refused() {
         Some(crate::save::LoadError::MapSlot(FIRST_CUSTOM_SLOT as u32))
     );
 }
+
+#[test]
+fn two_files_with_one_map_name_are_told_apart_by_file() {
+    let p = parse_all(vec![file("Patches", 1), ("Patches (1).l2map".into(), l2map("Patches", 2))], FIRST_CUSTOM_SLOT, &[]);
+    let names: Vec<_> = p.maps.iter().map(|(c, m)| (c.name.as_str(), m.name.as_str())).collect();
+    assert_eq!(names, vec![("Patches (Patches (1))", "Patches (Patches (1))"), ("Patches (Patches)", "Patches (Patches)")]);
+}
