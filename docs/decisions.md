@@ -12892,3 +12892,30 @@ and cites this entry. Stances follow StarCraft II (Q271 `sc2`): Move and Hold ar
 original's player behaviour; idle, Stop and attack-move engage on a touch, a hit (unit `+0x0A`)
 or an enemy unit within 8 cells (foot) or 9 (melee). The battle AI is unchanged. Plan:
 `docs/battle-controls.md`.
+
+**CNEW-net-pacing — The host is the network game's clock, and it sets one input delay for every seat (#26).**
+Before this, `Live::pump` ran up to four session ticks whenever packets were in hand. The
+network set the game's speed: 400 % on a LAN and 43 % at 100 ms one-way, measured over real
+TCP (`docs/netcode.md` §4 *Pacing*).
+
+Now:
+- The host runs one tick per pump and owes its clock at most `DEBT` = 3. A stall is not
+  replayed.
+- Joiners have no clock. They follow the host's packets one tick per pump, keep one tick in
+  hand, and catch up at 2× at most. Wolfe's MP fix found steady-state catch-up running the
+  original at 2× `[W]`.
+- The host adapts one delay, 2…24 ticks, from stalls and arrival margins it sees itself, and
+  broadcasts it in `Message::Delay` (`PROTOCOL_VERSION` 7). It raises fast and lowers after
+  5 s of calm, per AoE's *1500 Archers*.
+
+Why this design:
+- The delay is local to each seat; packets carry their tick, so no tick of change is agreed.
+- Joiner reports were dropped from the approved plan: the host sees every joiner's lateness as
+  late packets, and nothing a joiner says can move the delay.
+
+Rejected:
+- A fixed larger delay: wrong for a LAN, or too small for five seats on the internet.
+- Slowing the seat that is ahead (OpenRA #19752, GGPO): deferred. The measured steady-state
+  stall frames are about 0.
+
+A side effect fixed here: the host's `ResyncAt` now follows its acks (C256's joiner dump).
