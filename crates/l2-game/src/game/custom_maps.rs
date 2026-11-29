@@ -1,6 +1,7 @@
 //! Custom maps: `.l2map` files as slots 60.. — #47, `docs/formats/l2map.md`.
 //! [D] ours: `Lords2.exe` reads no such file; its slots come only from `L2_maps.dat` through
-//! `Map_LoadLattice` (`0x00467770`) and `Minimap_Load` (`0x0046A037`), which these feed.
+//! `Map_LoadPlanes` (`0x00467770`), `Map_LoadLattice` (`0x0046797D`) and `Minimap_Load`
+//! (`0x0046A037`), which these feed.
 
 use std::path::{Path, PathBuf};
 
@@ -8,13 +9,13 @@ use l2_formats::maps::SLOT_LEN;
 use l2_formats::L2Map;
 use l2_view::chrome::Minimap;
 
-/// `L2.eng` group 101 names slots 0..59 (`maps-layers.md` §6).
+/// `FUN_0046A101` lists slots `local_8 < 0x3c` (`00460000.c:6428`); group 101 names those 60.
 pub const FIRST_CUSTOM_SLOT: usize = 60;
 /// `net::Setup::map` is a `u8`.
 pub const MAX_CUSTOM: usize = 256 - FIRST_CUSTOM_SLOT;
 pub const GROUP_COUNTY: usize = 100;
 pub const GROUP_MAP: usize = 101;
-/// Group 100 is `slot * 20 + county` (`docs/formats/eng.md` §5, group 100).
+/// `Eng_DrawString(100, g_scenarioIndex * 0x14 + g_selectedCounty, …)` (`00410000.c:412`).
 pub const COUNTY_STRIDE: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

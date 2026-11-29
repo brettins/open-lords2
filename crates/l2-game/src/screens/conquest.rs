@@ -231,6 +231,7 @@ impl Screen for ConquestScreen {
         // record of it, which this workspace does not keep; the map the
         // scenario loaded is the closest true thing to show, and it is the
         // same lookup — group 101 indexed by a map slot.
+        // [D] ours, #47: a custom slot names itself; 59 is the built-in clamp.
         let map = match ctx.assets.custom_map(ctx.game.map_slot) {
             Some(c) => c.slot,
             None => ctx.game.map_slot.min(MAX_MAP),
