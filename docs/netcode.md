@@ -635,7 +635,7 @@ link. Measured 2026-11-28 over real TCP, with joiners behind a delay proxy
 | 32 ms | 100 % | 100 % | 50 % | 100 % |
 | 50 ms | 75 % | 100 % | 38 % | 100 % |
 | 100 ms | 43 % | 100 % | 22 % | 100 % |
-| 150 ms | 30 % | 100 % | — | AFTER4_150 |
+| 150 ms | 30 % | 100 % | — | 100 % |
 
 The old speed depends on frame phase, which nobody controls. It moves in steps of
 3 ticks per k frames. `crates/l2-net/tests/latency.rs` replays `Live::pump` over a model
@@ -667,6 +667,12 @@ model's 2-seat column reads 400, 300, 200, 120, 86, 46, 30 %. Its after column i
    - A longer stall is a hitch or a drop, and raises nothing.
    - The delay comes down by one only after `CALM` = 20 periods (5 s) in which every
      joiner's packet arrived at least `LOWER_AT` = 5 ticks early.
+   - A delay it stepped down to that then stalled is not tried again for `FORGET`
+     (60 s). The early margin did not predict it: a 4-seat 50 ms star went 9, 8, 7, 6,
+     stalled, 8, every 15 s (measured). With `FORGET`, it stalled once at 6, then held 8
+     with no stall (32 s run). That is at most one stall a minute.
+   - A single stall of 8 pumps or more, such as one TCP retransmit, raises the delay by
+     `MAX_RAISE` = 4. Coming back down takes about 20 s. [D] raise fast; accepted.
    - It is clamped to 2…24 ticks (32–384 ms). Raise fast, lower slowly, as AoE did
      (*1500 Archers*, GDC 2001).
    - The host sends `Message::Delay` when the delay changes. A rejoining seat starts on it
@@ -678,11 +684,15 @@ Why the host alone can judge:
 - In steady state a joiner leads the host by about D − L ticks (L being one-way latency in
   ticks). A host-to-joiner link needs D ≥ L, plus a frame of pump phase.
 - A joiner-to-joiner path crosses the host, so it needs about twice that.
-- The delays it settled on, at 0 / 8 / 16 / 32 / 50 / 100 / 150 ms one-way: 2, 4, 5, 5, 5,
-  10, 13 for 2 seats; 2, 5, 5, 6, 8, 17, 22 for 4 seats. Five seats much past 150 ms reach the
-  24-tick clamp, and are slow again.
-- "After" is the host's speed over 250 frames, once 190 frames have settled. Joiners match it
-  to within one uneven frame in each row but the last.
+- The delays it settled on, at 0 / 8 / 16 / 32 / 50 / 100 / 150 ms one-way, after 190
+  frames: 2, 5, 5, 4, 5, 10, 13 for 2 seats; 2, 5, 5, 6, 8, 17, 22 for 4 seats. Over 32 s,
+  the 4-seat 16 ms star stepped down to 3. Five seats much past 150 ms reach the 24-tick
+  clamp, and are slow again.
+- "After" is the speed over 250 frames, once 190 frames have settled. Every seat matches the
+  host, with at most 2 frames that did not step exactly once.
+  - The exception is 4 seats at 150 ms. After 190 frames its delay was still rising, and
+    joiners ran 106–107 % while they caught up at 2× to each new delay. After 600 frames it
+    was 100 %.
 
 ### Input delay, not rollback
 
