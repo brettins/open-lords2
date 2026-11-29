@@ -41,6 +41,7 @@ mod army_size;
 mod quaintville;
 mod realm_fields;
 mod load_page;
+mod custom_maps;
 
 pub(crate) fn click(screen: &mut SetupScreen, game: &mut Game, assets: &Assets, x: i32, y: i32) -> Transition {
     let mut ctx = Ctx { game, assets };

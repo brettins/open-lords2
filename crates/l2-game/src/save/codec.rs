@@ -15,6 +15,11 @@ pub(super) fn encode_prefix(game: &Game, out: &mut Canonical) {
     out.section("player");
     out.u8(game.player);
     out.u32(game.map_slot as u32);
+    out.bool(game.custom_map.is_some());
+    if let Some(m) = &game.custom_map {
+        out.u64(m.id);
+        out.str(&m.name);
+    }
     out.u8(game.selected);
     out.u32(game.turns_played);
     // **Block 174, `DAT_005440C8`** — the turn clock's whole seconds, and the
@@ -181,7 +186,11 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         return Err(LoadError::Player(player));
     }
     let map_slot = input.u32()?;
-    if map_slot as usize >= MAP_COUNT {
+    let custom_map = match input.bool()? {
+        true => Some(crate::game::custom_maps::MapRef { id: input.u64()?, name: input.str()?.to_string() }),
+        false => None,
+    };
+    if custom_map.is_none() && map_slot as usize >= MAP_COUNT {
         return Err(LoadError::MapSlot(map_slot));
     }
     let selected = input.u8()?;
@@ -280,6 +289,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         turn_clock,
         unit_frames: crate::game::UnitFrames::default(),
         map_slot: map_slot as usize,
+        custom_map,
         realm_colour,
         player_names,
         selected,

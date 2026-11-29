@@ -1,0 +1,132 @@
+//! Custom maps: `.l2map` files as slots 60.. — #47, `docs/formats/l2map.md`.
+//! [D] ours: `Lords2.exe` reads no such file; its slots come only from `L2_maps.dat` through
+//! `Map_LoadLattice` (`0x00467770`) and `Minimap_Load` (`0x0046A037`), which these feed.
+
+use std::path::{Path, PathBuf};
+
+use l2_formats::maps::SLOT_LEN;
+use l2_formats::L2Map;
+use l2_view::chrome::Minimap;
+
+/// `L2.eng` group 101 names slots 0..59 (`maps-layers.md` §6).
+pub const FIRST_CUSTOM_SLOT: usize = 60;
+/// `net::Setup::map` is a `u8`.
+pub const MAX_CUSTOM: usize = 256 - FIRST_CUSTOM_SLOT;
+pub const GROUP_COUNTY: usize = 100;
+pub const GROUP_MAP: usize = 101;
+/// Group 100 is `slot * 20 + county` (`docs/formats/eng.md` §5, group 100).
+pub const COUNTY_STRIDE: usize = 20;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MapRef {
+    pub id: u64,
+    pub name: String,
+}
+
+/// A save names its custom map by hash; the slot is wherever this machine put it.
+pub fn bind(game: &mut crate::Game, maps: &[CustomMap]) -> Result<(), crate::save::LoadError> {
+    let Some(want) = &game.custom_map else { return Ok(()) };
+    let found = maps.iter().find(|m| m.id == want.id);
+    game.map_slot = found.ok_or_else(|| crate::save::LoadError::MissingMap(want.name.clone()))?.slot;
+    Ok(())
+}
+
+pub struct CustomMap {
+    pub file: String,
+    pub id: u64,
+    pub name: String,
+    pub slot: usize,
+    counties: Vec<u8>,
+    shades: Vec<u8>,
+}
+
+impl CustomMap {
+    pub fn map_ref(&self) -> MapRef {
+        MapRef { id: self.id, name: self.name.clone() }
+    }
+
+    pub fn minimap(&self) -> Minimap {
+        Minimap { counties: self.counties.clone(), shades: self.shades.clone() }
+    }
+}
+
+/// Where a player puts `.l2map` files: beside `saves/`.
+pub fn user_dir() -> Option<PathBuf> {
+    Some(crate::saves::dir()?.parent()?.join("maps"))
+}
+
+pub fn read_dir(dir: &Path) -> Vec<(String, Vec<u8>)> {
+    let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
+    rd.filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("l2map")))
+        .filter_map(|p| Some((p.file_name()?.to_string_lossy().into_owned(), std::fs::read(&p).ok()?)))
+        .collect()
+}
+
+pub struct Parsed {
+    pub maps: Vec<(CustomMap, L2Map)>,
+    pub refused: Vec<String>,
+}
+
+/// Same bytes twice is one map; the order is by name, then file, so it does not hang on
+/// the folder's listing order.
+pub fn parse_all(files: Vec<(String, Vec<u8>)>, first_slot: usize, known: &[u64]) -> Parsed {
+    let mut refused = Vec::new();
+    let mut maps: Vec<(CustomMap, L2Map)> = Vec::new();
+    for (file, bytes) in files {
+        let id = l2_net::hash::xxhash64(&bytes, 0);
+        if known.contains(&id) || maps.iter().any(|(m, _)| m.id == id) {
+            continue;
+        }
+        match L2Map::parse(&bytes) {
+            Ok(m) if m.slot().is_empty() => refused.push(format!("{file}: the map is empty")),
+            Ok(m) => maps.push((
+                CustomMap {
+                    file,
+                    id,
+                    name: m.name.clone(),
+                    slot: 0,
+                    counties: m.minimap_counties.clone(),
+                    shades: m.minimap_shades.clone(),
+                },
+                m,
+            )),
+            Err(e) => refused.push(format!("{file}: {e}")),
+        }
+    }
+    maps.sort_by(|(a, _), (b, _)| {
+        (a.name.to_lowercase(), &a.file).cmp(&(b.name.to_lowercase(), &b.file))
+    });
+    let room = MAX_CUSTOM.saturating_sub(first_slot - FIRST_CUSTOM_SLOT);
+    for (file, _) in maps.iter().skip(room).map(|(c, l)| (c.file.clone(), l)) {
+        refused.push(format!("{file}: more than {MAX_CUSTOM} custom maps"));
+    }
+    maps.truncate(room);
+    for (i, (c, _)) in maps.iter_mut().enumerate() {
+        c.slot = first_slot + i;
+    }
+    Parsed { maps, refused }
+}
+
+/// `L2_maps.dat` cut or padded to `slots` whole slots: the Windows file's blank 60..79
+/// give way to custom maps, the DOS file's 40 grow to 60.
+pub fn resize_slots(maps: &mut Vec<u8>, slots: usize) {
+    maps.resize(slots * SLOT_LEN, 0);
+}
+
+/// Strings for `L2.eng` groups 101 and 100 at this slot, all twenty county indices.
+pub fn names(slot: usize, m: &L2Map) -> Vec<(usize, usize, String)> {
+    let mut out = vec![(GROUP_MAP, slot, m.name.clone())];
+    for c in 0..COUNTY_STRIDE {
+        let text = match c {
+            0 => m.outside.clone(),
+            n => m.counties.get(n - 1).cloned().unwrap_or_default(),
+        };
+        out.push((GROUP_COUNTY, slot * COUNTY_STRIDE + c, text));
+    }
+    out
+}
+
+#[cfg(test)]
+#[path = "custom_maps_tests.rs"]
+mod tests;

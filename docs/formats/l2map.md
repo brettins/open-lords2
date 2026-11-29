@@ -44,8 +44,8 @@ no string here.
 
 ## What the files do that shipped maps do not
 
-Every one of the 26 distinct maps passes `l2_scenario::newgame::build`. Two break
-invariants the 44 shipped maps keep (ledger `custom-maps-odd-data`):
+Every one of the 24 distinct maps (the 21 files, and Britannia, Gauntlet and InnerRealm from the pack) passes `l2_scenario::newgame::build`. Two break
+invariants the 44 shipped maps keep (#49):
 
 * InnerRealm: county 8 has no castle plot.
 * Patches V2: counties with 3 or 5 `0x10` dwelling plots instead of 4.
