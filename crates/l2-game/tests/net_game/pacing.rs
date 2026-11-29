@@ -8,19 +8,23 @@ use l2_net::lockstep::DEBT;
 use std::time::Duration;
 
 /// `[D]` ticks per pump, no wall-clock claim: `relay_play`'s 10 s deadline failed 3 of 12 loaded runs.
-fn passes(seats: &mut [Seat], assets: &Assets, n: u32, who: usize) {
+fn passes(seats: &mut [Seat], assets: &Assets, n: u32, who: usize) -> u32 {
+    let mut uneven = 0;
     for _ in 0..n {
-        for s in seats.iter_mut().take(who) {
+        for (i, s) in seats.iter_mut().take(who).enumerate() {
+            let before = s.tick();
             s.play();
             s.pump(assets);
+            uneven += (i == 1 && s.tick() != before + 1) as u32;
         }
         std::thread::sleep(Duration::from_millis(1));
     }
+    uneven
 }
 
 /// Ablation: `self.pace.owe().min(CATCH_UP)` in `Live::pump` (the host runs
 /// `CATCH_UP` a pump); `.min(DEBT)` in `Pace::owe` (the stall is replayed at 2×);
-/// the `ready() <= KEEP` break in `Live::pump` (the joiner stays behind).
+/// a joiner's `CATCH_UP` budget as 1 (the joiner stays behind).
 #[test]
 fn the_host_runs_a_tick_a_pump_and_a_stall_is_not_replayed() {
     kit::big_stack(host_clock);
@@ -35,8 +39,9 @@ fn host_clock() {
     passes(&mut seats, &assets, 60, 2);
 
     let h0 = seats[0].tick();
-    passes(&mut seats, &assets, 300, 2);
+    let uneven = passes(&mut seats, &assets, 300, 2);
     let ran = seats[0].tick() - h0;
+    assert!(uneven <= 30, "the joiner stepped other than once in {uneven} of 300 pumps");
     assert!(ran <= 300 + DEBT, "the host ran {ran} ticks in 300 pumps");
     assert!(ran >= 150, "the game stalled: {ran} ticks in 300 pumps");
 
@@ -96,4 +101,18 @@ fn four_seats_on_a_50_ms_star_run_in_real_time() {
         .unwrap();
     assert!(speed >= 0.8, "{:.0} % of real time on delay {d}", speed * 100.0);
     assert!(delays.iter().all(|&x| x == d), "every seat on the host's delay: {delays:?}");
+}
+
+/// Ablation: the `ready() <= KEEP` break in `Live::pump` (half the joiner's frames step
+/// 0 then 2). `[D]` 25 %, not 0: a loaded runner's late frames.
+#[test]
+fn on_a_lan_a_joiner_steps_once_a_frame() {
+    kit::big_stack(|| {
+        let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+        let _scope = kit::scope("even");
+        let mut seats = slow_link::game(&assets, 2, 0);
+        slow_link::frames(&mut seats, &assets, 60);
+        let r = slow_link::frames(&mut seats, &assets, 125);
+        assert!(r.uneven[1] <= 31, "the joiner stepped other than once in {} of 125 frames", r.uneven[1]);
+    });
 }
