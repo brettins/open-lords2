@@ -1,6 +1,6 @@
 //! `[D]` #26 on scripted pump schedules, not wall time: `relay_play`'s 10 s deadline failed 3 of 12 loaded runs.
 
-use l2_net::lockstep::{CALM, DEBT, HITCH, LOWER_AT, PERIOD};
+use l2_net::lockstep::{CALM, DEBT, FORGET, HITCH, LOWER_AT, PERIOD};
 use l2_net::{Pace, MAX_DELAY, MIN_DELAY};
 
 fn pump(p: &mut Pace, have: u32) -> (u32, Option<u32>) {
@@ -87,4 +87,42 @@ fn a_thin_margin_holds_the_delay() {
         pump(&mut p, 1);
     }
     assert_eq!(p.delay(), 8);
+}
+
+fn calm(p: &mut Pace, periods: u32) {
+    for _ in 0..PERIOD * periods {
+        p.arrived(100 + LOWER_AT, 100);
+        pump(p, 1);
+    }
+}
+
+fn late(p: &mut Pace) {
+    for i in 0..PERIOD {
+        pump(p, if i == 3 { 0 } else { 1 });
+    }
+}
+
+/// Ablation: `self.delay > self.floor` in `Pace::judge` (it steps back down to the
+/// delay that stalled, and stalls again every 15 s).
+#[test]
+fn a_delay_that_stalled_is_not_stepped_down_to_for_a_minute() {
+    let mut p = Pace::new(6);
+    calm(&mut p, CALM);
+    assert_eq!(p.delay(), 5);
+    late(&mut p);
+    assert_eq!(p.delay(), 6);
+    calm(&mut p, CALM * 3);
+    assert_eq!(p.delay(), 6, "5 stalled; it waits out FORGET");
+    calm(&mut p, FORGET);
+    assert!(p.delay() < 6, "and then tries again");
+}
+
+/// Ablation: `if self.lowered` in `Pace::judge` (the start's stall holds the delay up a minute).
+#[test]
+fn a_raise_not_after_a_step_down_sets_no_floor() {
+    let mut p = Pace::new(5);
+    late(&mut p);
+    assert_eq!(p.delay(), 6);
+    calm(&mut p, CALM);
+    assert_eq!(p.delay(), 5);
 }

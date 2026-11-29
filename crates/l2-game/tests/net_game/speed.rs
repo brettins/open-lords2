@@ -23,7 +23,7 @@ fn table() {
         let _scope = kit::scope(&format!("speed{ms}"));
         let mut seats = slow_link::game(&assets, n, ms);
         slow_link::frames(&mut seats, &assets, settle);
-        let r = slow_link::frames(&mut seats, &assets, 250);
+        let r = slow_link::frames(&mut seats, &assets, env("L2_SPEED_FRAMES", "250").parse().unwrap());
         let speed: Vec<String> = (0..seats.len()).map(|i| format!("{:.0}%", r.speed(i) * 100.0)).collect();
         println!(
             "seats {n} one-way {ms:>3} ms: speed {speed:?} idle {:?} uneven {:?} delay {}",

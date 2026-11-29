@@ -92,7 +92,7 @@ fn a_rejoined_seat_runs_from_the_hosts_tick_and_agrees() {
     };
     let sim = host.sim.clone();
     let mut back = Seat { session: Session::rejoin(Config::battle(), &r, &sim), sim, hashes: Vec::new() };
-    // Ablation: `input_delay: r.delay.into()` in `Session::rejoin` (#26).
+    // Ablation: `input_delay: ..r.delay..` in `Session::rejoin` (#26).
     assert_eq!(back.session.config().input_delay, 5, "a rejoined seat starts on the host's delay");
     for p in seats[0].session.unsimulated(PlayerSlot::new(1)) {
         back.session.receive(p).unwrap();
