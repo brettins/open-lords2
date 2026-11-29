@@ -24,6 +24,9 @@ mod rejoin_tcp;
 mod start_burst;
 mod resume_tcp;
 mod drop_early;
+mod slow_link;
+mod pacing;
+mod speed;
 
 use l2_game::net::NetGame;
 use l2_kingdom::tables::Tables;
