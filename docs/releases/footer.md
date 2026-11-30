@@ -1,8 +1,10 @@
 
 ### Download
 
-- **Windows:** the `.zip`. Unpack it and run `l2-game.exe`.
-- **Linux:** the `-linux.tar.gz`. Unpack it and run `l2-game`.
+- **Windows:** `open-lords2-…-setup.exe`. Run it; it adds open-lords2 to the Start menu.
+  No installer wanted? The `-windows-portable.zip` runs from any folder.
+- **Linux:** `open-lords2-…-x86_64.AppImage`. Mark it executable (right-click → Properties →
+  Permissions, or `chmod +x`), then double-click it.
 
 You need your own copy of Lords of the Realm II (the GOG and Steam editions work).
 open-lords2 contains none of the original game's art, sound or data. It finds most

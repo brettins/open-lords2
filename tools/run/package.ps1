@@ -1,16 +1,19 @@
 <#
-  package.ps1 - build a release and zip it for players.
+  package.ps1 - build a release as a setup .exe and a portable zip (#53).
 
-    powershell -File tools/run/package.ps1              # -> dist/open-lords2-<build>.zip
-    powershell -File tools/run/package.ps1 -NoBuild
+    powershell -File tools/run/package.ps1     # -> dist/open-lords2-<build>-setup.exe
+                                               #    dist/open-lords2-<build>-windows-portable.zip
+    powershell -File tools/run/package.ps1 -NoBuild -NoSetup
 
-  The zip holds exactly the files listed between `files:begin` and `files:end`.
+  Both hold exactly the files listed between `files:begin` and `files:end`;
+  tools/run/setup.iss installs the staged folder. The setup needs Inno Setup 6
+  (ISCC.exe); -NoSetup makes the zip alone.
   CLAUDE.md rule 1: no game asset ever goes in it, and
   crates/l2-testkit/tests/package_contents.rs fails if the list names one.
   The .pdb stays in the target dir, beside the zip's build, to symbolise a
   crash log's backtrace.
 #>
-param([switch]$NoBuild)
+param([switch]$NoBuild, [switch]$NoSetup)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -30,6 +33,7 @@ $files = [ordered]@{
   'LICENSE' = 'LICENSE.txt'
   'NOTICE' = 'NOTICE.txt'
   'tools/run/README-player.txt' = 'README.txt'
+  'tools/run/icon/open-lords2.ico' = 'open-lords2.ico'
   # files:end
 }
 
@@ -42,8 +46,16 @@ foreach ($src in $files.Keys) {
   if (-not (Test-Path $src)) { throw "missing: $src" }
   Copy-Item $src (Join-Path $stage $files[$src])
 }
-$zip = "$stage.zip"
+$zip = Join-Path $dist "open-lords2-$build-windows-portable.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
-Remove-Item -Recurse -Force $stage
 Write-Host "wrote $zip"
+if (-not $NoSetup) {
+  $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+  if (-not $iscc) { $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
+  if (-not (Test-Path $iscc)) { throw 'ISCC.exe (Inno Setup 6) not found; install it or pass -NoSetup' }
+  & $iscc /Q "/DStage=$stage" "/DBuild=$build" "/DOutDir=$dist" (Join-Path $root 'tools\run\setup.iss')
+  if ($LASTEXITCODE -ne 0) { throw 'setup build failed' }
+  Write-Host "wrote $(Join-Path $dist "open-lords2-$build-setup.exe")"
+}
+Remove-Item -Recurse -Force $stage

@@ -1,5 +1,6 @@
-//! CLAUDE.md rule 1 for the player zip: `tools/run/package.ps1`'s file list
-//! names no game asset, and its one executable is ours.
+//! CLAUDE.md rule 1 for the player downloads: the file lists of
+//! `tools/run/package.ps1` (zip and setup) and `package.sh` (AppImage) name no
+//! game asset, and their one executable is ours.
 
 use std::path::{Path, PathBuf};
 
@@ -43,10 +44,10 @@ fn violations(list: &[(String, String)]) -> Vec<String> {
 
 #[test]
 fn the_package_list_holds_no_game_asset() {
-    for (script, exe) in [("tools/run/package.ps1", "l2-game.exe"), ("tools/run/package.sh", "l2-game")] {
+    for (script, exe, n) in [("tools/run/package.ps1", "l2-game.exe", 5), ("tools/run/package.sh", "l2-game", 6)] {
         let text = std::fs::read_to_string(root().join(script)).unwrap();
         let list = entries(&text);
-        assert_eq!(list.len(), 4, "{script}: exe, LICENSE, NOTICE, README: {list:?}");
+        assert_eq!(list.len(), n, "{script}: exe, LICENSE, NOTICE, README, icon (+ desktop entry): {list:?}");
         assert!(list.iter().any(|(_, n)| n == exe), "{script}: {list:?}");
         assert_eq!(violations(&list), Vec::<String>::new(), "{script}");
     }
