@@ -108,10 +108,14 @@ pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: &l2_game::game::Prefs) ->
         return remembered(d, prefs);
     }
     let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
-    // [D] an AppImage's exe is in its read-only mount; `APPIMAGE` is the file.
+    // [D] an AppImage's exe is in its read-only mount `APPDIR`; `APPIMAGE` is the
+    // file. Both are inherited by children, so only when the exe is in that mount.
+    let current = std::env::current_exe().ok();
+    let in_appdir = env("APPDIR").is_some_and(|d| current.as_ref().is_some_and(|e| e.starts_with(d)));
     let exe = env("APPIMAGE")
+        .filter(|_| in_appdir)
         .map(PathBuf::from)
-        .or_else(|| std::env::current_exe().ok())
+        .or(current)
         .and_then(|e| e.parent().map(PathBuf::from));
     let drive = env("SystemDrive").unwrap_or_else(|| "C:".into());
     let mut c: Vec<(Source, PathBuf)> = Vec::new();

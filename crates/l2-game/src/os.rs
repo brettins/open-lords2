@@ -107,21 +107,27 @@ mod imp {
         if kde { ["kdialog", "zenity"] } else { ["zenity", "kdialog"] }
     }
 
-    /// The first tool that runs; `None` when neither is installed.
+    /// The first tool that answers 0 (OK) or 1 (Cancel); any other exit, e.g.
+    /// no display, tries the next.
     fn run(args: impl Fn(&str) -> Vec<String>) -> Option<Output> {
-        tools().into_iter().find_map(|t| Command::new(t).args(args(t)).output().ok())
+        tools().into_iter().find_map(|t| {
+            let o = Command::new(t).args(args(t)).output().ok()?;
+            matches!(o.status.code(), Some(0 | 1)).then_some(o)
+        })
     }
 
     fn s(v: &[&str]) -> Vec<String> {
         v.iter().map(|a| a.to_string()).collect()
     }
 
+    /// Not waited on: a crash or fatal error exits at once and the box outlives it.
     pub fn error(title: &str, text: &str) {
         eprintln!("{title}: {text}");
-        run(|t| match t {
+        let args = |t: &str| match t {
             "kdialog" => s(&["--title", title, "--error", text]),
             _ => s(&["--error", "--no-wrap", "--title", title, "--text", text]),
-        });
+        };
+        tools().into_iter().find(|t| Command::new(t).args(args(t)).spawn().is_ok());
     }
 
     pub fn ask(title: &str, text: &str) -> bool {

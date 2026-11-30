@@ -4,8 +4,8 @@
 ; Per-user, no admin prompt; saves stay in %APPDATA%\open-lords2 and outlive
 ; an uninstall.
 
-#ifndef Stage
-  #error Pass /DStage=<staged folder>
+#if !Defined(Stage) || !Defined(Build) || !Defined(OutDir)
+  #error Pass /DStage=<folder> /DBuild=<commit> /DOutDir=<folder>; package.ps1 does
 #endif
 
 [Setup]
