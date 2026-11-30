@@ -12910,3 +12910,25 @@ always fixed online. The mod key `birth_rate.up_to` is now `below`; `up_to` stil
 Reported by a player via issue #16. Process: `docs/agents.md` *A number that agrees is not a
 reading*. Tests: `health.rs` `every_threshold_belongs_to_the_band_above_it`, the B274 pair,
 `an_empty_ai_county_resets_to_fifty…`, `deck.rs` plague, `core.rs` up_to alias; each ablated.
+
+**C282 — Widescreen: the frame grows wider, never taller; the campaign map widens leftwards.**
+Issue #55, the maintainer's request (Q281: build as proposed). Prior art: skaldic/lords2-hd, a
+`ddraw.dll` proxy on the GOG exe, PolyForm Noncommercial; facts only (rule 3, D5). Its design,
+`[I]` from its README and NOTES.md: the frame stays 480 lines and widens to the monitor's shape,
+640 to 2560; unwidened screens are shown centred; the county map's extra columns go left of the
+original x 0, the panel staying at the right; yes/no boxes, opened at (160, 160) by every
+`Ui_OpenConfirm` (`0x0040E6F2`) caller, are re-centred. Its widened paintings are AI art from the
+game's own and are never shipped (rule 1): paintings stay 640 with dark sides.
+**Ours.** The scale is the 640 x 480 whole-number scale (`input::window::scale`); the frame is as
+wide as the window at that scale, clamped 640..2560 (3840 x 2160: 4x, 960; 2560 x 1440: 3x, 853).
+`Canvas::origin` is where a screen's x 0 lands, so every screen draws in its own coordinates and
+a 640-wide canvas with origin 0 is the old canvas: pixel tests and oracle comparisons unchanged.
+`Screen::frame` places each screen: `Inherit` (a page centred; an overlay where the screen under
+it is), `Centred`, `Covers`, `Wide`. The machine shifts pointer events into each screen's x and
+holds them inside the shown columns, as the window border was held to the canvas edge; the
+presenter darkens the rest. The map (`Frame::Wide`) widens its `Zoom` by whole tiles
+(`Zoom::widened`), so the original 480 columns draw exactly what they did for a viewport
+`Zoom::shift` columns further east; a zoom that would pass the map's 64 columns shows them all,
+centred (the far zoom from 960 up). Presentation only: not in the digest or on the wire; two
+seats may differ. `Wide=` in prefs.ini, on by default as lords2-hd. Battlefield next (#55).
+Tests: `map/tests/wide.rs` (each ablated), `input` `a_wide_frame_keeps_the_four_by_three_scale…`.
