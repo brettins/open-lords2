@@ -12,11 +12,12 @@ impl MapScreen {
         if self.zoom.id == NEAR.id {
             self.saved = self.view;
             self.set_zoom(ctx, FAR);
-            self.view = Viewport::new(0x0C, 0x0E).clamped(&FAR);
+            let shift = self.zoom.shift(&FAR);
+            self.view = Viewport::new(0x0C, 0x0E - shift).clamped(&self.zoom);
             self.status = "ZOOMED OUT".into();
         } else {
             self.set_zoom(ctx, NEAR);
-            self.view = self.saved.clamped(&NEAR);
+            self.view = self.saved.clamped(&self.zoom);
             self.status = "ZOOMED IN".into();
         }
     }
@@ -29,7 +30,7 @@ impl MapScreen {
     /// to be somewhere they can see, and a projection written at the one write
     /// site cannot drift from the thing it projects.
     pub(super) fn set_zoom(&mut self, ctx: &mut Ctx, zoom: Zoom) {
-        self.zoom = zoom;
+        self.zoom = zoom.widened(self.frame_w - CANVAS_W);
         ctx.game.map_zoom_far = zoom.id == FAR.id;
     }
 
@@ -42,7 +43,7 @@ impl MapScreen {
             return None;
         }
         let (x, y) = self.pointer;
-        let west = x <= 0;
+        let west = x <= self.left();
         let east = x >= CANVAS_W - 1;
         let north = y <= 0;
         let south = y >= CANVAS_H - 1;

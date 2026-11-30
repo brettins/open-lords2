@@ -88,6 +88,14 @@ impl Chrome {
         self.draw_strip(canvas, 0x250, 0, 2);
     }
 
+    /// #55: the bar's strips carried left of x 0 to the frame's edge.
+    pub fn draw_menu_bar_left(&self, canvas: &mut Canvas) {
+        let cells = (-canvas.left() + panels::STRIP_CELL - 1) / panels::STRIP_CELL;
+        if cells > 0 {
+            self.draw_strip(canvas, -cells * panels::STRIP_CELL, 0, cells);
+        }
+    }
+
     /// **The offset applies to the border and not to the interior.** `set` is
     /// `Ui_DrawBoxBorder`'s first argument and `Ui_DrawBoxInterior` has no such
     /// argument at all — `FUN_004093E0` is literally

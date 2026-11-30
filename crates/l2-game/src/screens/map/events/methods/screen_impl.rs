@@ -22,6 +22,10 @@ impl Screen for MapScreen {
         Some(self.minimap_mode as u8)
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Wide
+    }
+
     fn title(&self, ctx: &Ctx) -> String {
         format!(
             "Lords of the Realm II - {} {}",
@@ -31,6 +35,7 @@ impl Screen for MapScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        self.fit(ctx.assets.frame_w);
         // Screen_FrameInput 00420000.c:6795 gate, open after End Turn in single player: a phase-6
         // county-strip click opened 0x14 in the trace [V]; Turn_Tick 0x0049A010 phases 1-3 likewise.
         // C249.
@@ -412,6 +417,7 @@ impl Screen for MapScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        self.fit(ctx.assets.frame_w);
         if let Some(unit) = ctx.game.begin_move_order.take() {
             // Map_BeginMoveSelection 00430000.c:4033 `Move_BuildCostMap();` [V], on every seat.
             ctx.issue(crate::command::BeginMove {});
@@ -512,6 +518,7 @@ impl Screen for MapScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        self.fit(ctx.assets.frame_w);
         self.ensure(ctx);
         self.ensure_minimap(ctx);
         // `Screen_DrawWidgets` (`0x004BA26E`)'s `0x10` arm calls
@@ -598,9 +605,11 @@ impl Screen for MapScreen {
         // the decompilation implies, like `draw_menu_bar` two hundred lines
         // below. `docs/decisions.md` C61 — the same confusion, seven times.
         if self.zoom.id == FAR.id {
+            // #55: the box and its first words from the frame's left edge, in whole cells.
+            let dx = -((-self.left() + 15) / 16 * 16);
             match &ctx.assets.chrome {
-                Some(c) => c.draw_box(canvas, 0, 412, 30, 4, 0),
-                None => widget::panel(canvas, ink, Rect::new(0, 412, 480, 64)),
+                Some(c) => c.draw_box(canvas, dx, 412, 30 - dx / 16, 4, 0),
+                None => widget::panel(canvas, ink, Rect::new(dx, 412, 480 - dx, 64)),
             }
             let pen = crate::shell::Pen {
                 assets: &ctx.assets.shell,
@@ -613,11 +622,11 @@ impl Screen for MapScreen {
             let caps = pen.drop_caps();
             let face = crate::shell::Face::Heading;
             let name = map_name(ctx);
-            let after_name = caps.text_in(face, canvas, FAR_BOX_NAME_X, FAR_BOX_Y, &name, font::TEXT);
+            let after_name = caps.text_in(face, canvas, dx + FAR_BOX_NAME_X, FAR_BOX_Y, &name, font::TEXT);
             let after_year_label = caps.text_in(
                 face,
                 canvas,
-                after_name - FAR_BOX_NAME_X + FAR_BOX_YEAR_LABEL_X,
+                after_name - (dx + FAR_BOX_NAME_X) + dx + FAR_BOX_YEAR_LABEL_X,
                 FAR_BOX_Y,
                 &far_box_text(ctx, FAR_BOX_YEAR_LABEL),
                 font::TEXT,
@@ -633,7 +642,7 @@ impl Screen for MapScreen {
             // `DAT_0058FE2C = 0` again.
             pen.body(
                 canvas,
-                FAR_BOX_ADVICE_X,
+                dx + FAR_BOX_ADVICE_X,
                 FAR_BOX_ADVICE_Y,
                 &far_box_text(ctx, FAR_BOX_ADVICE),
                 font::TEXT,

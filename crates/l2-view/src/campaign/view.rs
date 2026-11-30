@@ -130,7 +130,34 @@ impl Zoom {
     }
 
     pub const fn max_col(&self) -> i32 {
-        64 - self.cols
+        let m = 64 - self.cols;
+        if m < 0 { 0 } else { m }
+    }
+
+    /// #55: the zoom over a frame `extra` columns wider, those columns at
+    /// negative x. Whole columns, so the original 480 columns draw as they did
+    /// for a viewport [`Zoom::shift`] columns further right. A zoom that would
+    /// pass the map's 64 columns shows all of them, centred.
+    pub const fn widened(self, extra: i32) -> Zoom {
+        if extra <= 0 {
+            return self;
+        }
+        let n = (extra + self.pitch - 1) / self.pitch;
+        if self.cols + n <= 64 {
+            return Zoom { view_x: self.view_x - n * self.pitch, cols: self.cols + n, ..self };
+        }
+        let area = self.right() + extra;
+        Zoom { view_x: -extra + (area - 64 * self.pitch) / 2, cols: 64, ..self }
+    }
+
+    /// #55: the original zoom this one widens.
+    pub const fn base(&self) -> Zoom {
+        if self.id == FAR.id { FAR } else { NEAR }
+    }
+
+    /// #55: how many columns [`Zoom::widened`] added on the left.
+    pub const fn shift(&self, base: &Zoom) -> i32 {
+        (base.view_x - self.view_x + self.pitch - 1) / self.pitch
     }
 
     pub const fn max_row(&self) -> i32 {
@@ -202,7 +229,9 @@ impl Viewport {
     }
 
     pub fn centred_on_cell(row: i32, col: i32, zoom: &Zoom) -> Viewport {
-        Viewport { row: (row & !1) - 12, col: col - 4 }.clamped(zoom)
+        // #55: the four is the original's; a widened zoom adds half its extra.
+        let wider = zoom.cols - zoom.base().cols;
+        Viewport { row: (row & !1) - 12, col: col - 4 - wider / 2 }.clamped(zoom)
     }
 
     pub fn centred_on_tile(x: usize, y: usize, zoom: &Zoom) -> Viewport {
