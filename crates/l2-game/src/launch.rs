@@ -97,8 +97,8 @@ pub(crate) fn fatal(text: &str) -> ! {
     std::process::exit(1)
 }
 
-/// Argument, `LORDS2_DIR`, the remembered path, beside the exe, GOG's registry
-/// key, the common folders, then the picker. An argument that is not an
+/// Argument, `LORDS2_DIR`, the remembered path, beside the exe (or AppImage),
+/// GOG's registry key, the common folders, then the picker. An argument that is not an
 /// install is an error, not a fall-through: the player named it.
 pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: &l2_game::game::Prefs) -> PathBuf {
     if let Some(d) = arg {
@@ -108,7 +108,11 @@ pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: &l2_game::game::Prefs) ->
         return remembered(d, prefs);
     }
     let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
-    let exe = std::env::current_exe().ok().and_then(|e| e.parent().map(PathBuf::from));
+    // [D] an AppImage's exe is in its read-only mount; `APPIMAGE` is the file.
+    let exe = env("APPIMAGE")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_exe().ok())
+        .and_then(|e| e.parent().map(PathBuf::from));
     let drive = env("SystemDrive").unwrap_or_else(|| "C:".into());
     let mut c: Vec<(Source, PathBuf)> = Vec::new();
     c.extend(env(install::DIR_VAR).map(|d| (Source::Environment, d.into())));
@@ -120,6 +124,10 @@ pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: &l2_game::game::Prefs) ->
     c.extend(os::registry_path(install::GOG_KEY, "path").map(|d| (Source::Store, d)));
     let pf86 = env("ProgramFiles(x86)");
     c.extend(install::common(pf86.as_deref(), &drive).into_iter().map(|d| (Source::Common, d)));
+    if cfg!(not(windows)) {
+        let home = env("HOME").map(PathBuf::from);
+        c.extend(home.iter().flat_map(|h| install::common_linux(h)).map(|d| (Source::Common, d)));
+    }
     if let Some((_, d)) = install::first(c) {
         return remembered(d, prefs);
     }
