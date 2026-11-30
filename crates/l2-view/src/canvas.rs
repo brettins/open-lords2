@@ -47,7 +47,7 @@ pub struct Tags {
     pub width: usize,
     pub height: usize,
     pub ids: Vec<u8>,
-    /// #55: the buffer column logical x 0 lands on, as [`Canvas::origin`].
+    /// C282: the buffer column logical x 0 lands on, as [`Canvas::origin`].
     pub origin: i32,
 }
 
@@ -112,7 +112,7 @@ pub struct Canvas {
     pub pixels: Vec<u8>,
     /// C259: `None` unless the sharp-text setting is on.
     pub sharp: Option<Box<crate::sharp::Sharp>>,
-    /// #55: the buffer column logical x 0 lands on. 0 at 640 wide; a wide frame
+    /// C282: the buffer column logical x 0 lands on. 0 at 640 wide; a wide frame
     /// moves it so a 640 x 480 screen draws in its own coordinates.
     pub origin: i32,
 }

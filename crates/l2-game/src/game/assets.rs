@@ -25,7 +25,7 @@ pub struct Assets {
     pub map: MapAssets,
     pub quirks: Quirks,
     pub wall_clock: Option<i64>,
-    /// #55: the frame's width, 640 or wider. Presentation; not in the digest.
+    /// C282: the frame's width, 640 or wider. Presentation; not in the digest.
     pub frame_w: i32,
     pub chrome: Option<Chrome>,
     pub village: Option<VillageArt>,
@@ -58,7 +58,7 @@ impl Assets {
         Ok(assets)
     }
 
-    /// The pictures alone: the castle and field sheets are process globals, and
+    /// C282: the pictures alone; the castle and field sheets are process globals, and
     /// a test that set them would race a parallel one that reads them unset.
     pub(crate) fn art(vfs: &Vfs) -> Result<Assets, String> {
         let maps = vfs.read("L2_maps.dat").map_err(|e| format!("L2_maps.dat: {e}"))?;

@@ -1,0 +1,48 @@
+{
+  "reviewed": "163ce1c5c2ffe8276cfd2144e5a528496e836d52",
+  "date": "2026-11-29",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/screens/map/paint/ui.rs",
+      "line": 73,
+      "address": "0x00419C78",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/paint/ui.rs",
+      "line": 69,
+      "address": "0x00419C78",
+      "verdict": "departure",
+      "note": "strips left of x 0 beyond Ui_DrawTileStrip(0,0,0x19,1)/(0x250,0,2,1) (00410000.c:3695); no-op at 640; site says #55, not [D] or C282"
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs",
+      "line": 611,
+      "address": "0x0040F5FD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs",
+      "line": 625,
+      "address": "0x0040F5FD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs",
+      "line": 645,
+      "address": "0x0040F5FD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/confirm.rs",
+      "line": 188,
+      "address": "0x0040E6F2",
+      "verdict": "match",
+      "note": "all 14 Ui_OpenConfirm call sites pass (0xa0,0xa0): the (160,160) fact is verified, the comment carries no [V]"
+    }
+  ]
+}

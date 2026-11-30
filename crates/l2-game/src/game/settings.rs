@@ -117,7 +117,7 @@ pub struct Prefs {
     pub full_screen: bool,
     /// C259, `[D]` ours: body text in the heading face on a 3x plane. Off by default.
     pub sharp_text: bool,
-    /// #55, `[D]` ours: a frame as wide as the window. On by default, as lords2-hd.
+    /// C282, `[D]` ours: a frame as wide as the window. On by default, as lords2-hd.
     pub wide: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,

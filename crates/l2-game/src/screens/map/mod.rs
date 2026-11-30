@@ -219,7 +219,7 @@ pub struct MapScreen {
     saved: Viewport,
     base: Canvas,
     tags: Tags,
-    /// #55: the frame width [`MapScreen::fit`] last fitted.
+    /// C282: the frame width [`MapScreen::fit`] last fitted.
     frame_w: i32,
     built: Option<(usize, u8, Viewport, u32, u8, u64, u64, u64, u64)>,
     industry_sites: Vec<IndustrySite>,

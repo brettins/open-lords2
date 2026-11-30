@@ -110,7 +110,7 @@ pub trait Screen {
         false
     }
 
-    /// #55: where this screen's 640 x 480 sits in a wider frame.
+    /// C282: where this screen's 640 x 480 sits in a wider frame.
     fn frame(&self) -> Frame {
         Frame::Inherit
     }
@@ -118,19 +118,19 @@ pub trait Screen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas);
 }
 
-/// #55 `[D]` ours: the original's frame is 640 wide. lords2-hd widens it and
+/// C282 `[D]` ours: the original's frame is 640 wide. lords2-hd widens it and
 /// shows unwidened screens centred; facts only, its code is not ours (rule 3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Frame {
-    /// A page: centred, the frame either side dark. An overlay: where the
+    /// `[D]` A page: centred, the frame either side dark. An overlay: where the
     /// screen beneath it is, so it keeps the original's place over that screen.
     Inherit,
-    /// A box re-centred on the frame, the screen beneath still showing.
+    /// `[D]` A box re-centred on the frame, the screen beneath still showing.
     /// lords2-hd: every `Ui_OpenConfirm` (`0x0040E6F2`) caller opens at (160, 160).
     Centred,
-    /// A painting over the whole 640 x 480: centred, the frame either side dark.
+    /// `[D]` A painting over the whole 640 x 480: centred, the frame either side dark.
     Covers,
-    /// Draws the whole frame; its own 640 columns at the right edge, the extra
+    /// `[D]` Draws the whole frame; its own 640 columns at the right edge, the extra
     /// ones at negative x. lords2-hd: the county map's extra columns go left.
     Wide,
 }

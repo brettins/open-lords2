@@ -164,7 +164,7 @@ impl Screen for MessageScreen {
         true
     }
 
-    /// #55: lords2-hd centres message scrolls over the map or battlefield. `[I]` its README.
+    /// C282: lords2-hd centres message scrolls over the map or battlefield. `[I]` its README.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred
     }

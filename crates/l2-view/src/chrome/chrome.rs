@@ -88,7 +88,7 @@ impl Chrome {
         self.draw_strip(canvas, 0x250, 0, 2);
     }
 
-    /// #55: the bar's strips carried left of x 0 to the frame's edge.
+    /// C282: the bar's strips carried left of x 0 to the frame's edge.
     pub fn draw_menu_bar_left(&self, canvas: &mut Canvas) {
         let cells = (-canvas.left() + panels::STRIP_CELL - 1) / panels::STRIP_CELL;
         if cells > 0 {

@@ -1,4 +1,4 @@
-//! #55: the campaign map over a frame wider than 640. lords2-hd puts the extra
+//! C282: the campaign map over a frame wider than 640. lords2-hd puts the extra
 //! columns left of the original x 0 and keeps the panel at the right edge;
 //! facts only, its code is not ours (rule 3).
 
@@ -6,7 +6,7 @@ use super::*;
 use l2_view::canvas::HEIGHT;
 
 impl MapScreen {
-    /// #55: the zoom, viewport and caches for a frame `fw` wide. The original
+    /// C282: the zoom, viewport and caches for a frame `fw` wide. The original
     /// 480 columns keep showing what they showed; the new ones are to their left.
     pub(crate) fn fit(&mut self, fw: i32) {
         if fw == self.frame_w {
@@ -27,7 +27,7 @@ impl MapScreen {
         self.frame_w = fw;
     }
 
-    /// #55: the frame's left edge, 0 at 640 wide.
+    /// C282: the frame's left edge, 0 at 640 wide.
     pub(crate) fn left(&self) -> i32 {
         CANVAS_W - self.frame_w
     }

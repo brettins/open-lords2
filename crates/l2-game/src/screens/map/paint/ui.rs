@@ -66,10 +66,12 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
     match &ctx.assets.chrome {
         Some(c) => {
             c.draw_menu_bar_background(canvas);
-            c.draw_menu_bar_left(canvas);
             // `Screen_DrawMenuBar`: `Ui_DrawBevelRect(0, 0, 0x280, 0x18)` after the strips.
-            // #55: from the frame's left edge.
-            let left = canvas.left().min(0);
+            // C282: the map's bar runs to the frame's left edge; the battlefield is a page.
+            let left = if battle { 0 } else { canvas.left().min(0) };
+            if !battle {
+                c.draw_menu_bar_left(canvas);
+            }
             crate::screens::siege::bevel_rect(canvas, left, 0, 0x280 - left, 0x18);
             // `Screen_DrawMenuBar` (`0x00419C78`): realms 1..=5 under
             // `strength != 0 && aiStep < 999`, banner at 270 + 16 * slot.

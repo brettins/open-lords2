@@ -75,7 +75,7 @@ const KEYS: &[(&str, &str)] = &[
     ("FullScreen", "g_optFullScreen 0x0053F228"),
     // [D] ours: C259 sharp text.
     ("SharpText", "ours"),
-    // [D] ours: #55 widescreen.
+    // [D] ours: C282 widescreen.
     ("Wide", "ours"),
 ];
 

@@ -3,14 +3,14 @@ pub mod window {
     pub const CANVAS_W: u32 = 640;
     pub const CANVAS_H: u32 = 480;
 
-    /// #55: lords2-hd's widest frame, 32:9 at 480 lines. `[I]` its source.
+    /// C282: lords2-hd's widest frame, 32:9 at 480 lines. `[I]` its source.
     pub const MAX_W: u32 = 2560;
 
     pub fn scale(window_w: u32, window_h: u32) -> u32 {
         (window_w / CANVAS_W).min(window_h / CANVAS_H).max(1)
     }
 
-    /// #55: the frame's width. The scale is the 640 x 480 one, so widening never
+    /// C282: the frame's width. The scale is the 640 x 480 one, so widening never
     /// shrinks the picture; the width is what the window holds at that scale.
     pub fn frame_w(window_w: u32, window_h: u32, wide: bool) -> u32 {
         if !wide {
@@ -42,7 +42,7 @@ pub mod window {
 }
 
 impl Event {
-    /// #55: the pointer moved `dx` columns, from frame to a screen's own x.
+    /// C282: the pointer moved `dx` columns, from frame to a screen's own x.
     pub fn shifted(self, dx: i32) -> Event {
         match self {
             Event::Pointer { x, y } => Event::Pointer { x: x + dx, y },
@@ -328,7 +328,7 @@ mod tests {
         assert!(seen_x.iter().all(|&s| s), "every canvas column is reachable");
     }
 
-    /// #55. Ablation, run: scale by the frame's own width (`w / 640` gone) and
+    /// C282. Ablation, run: scale by the frame's own width (`w / 640` gone) and
     /// 3840 x 2160 widens to 1280 at 3x, a smaller picture than 4:3 at 4x.
     #[test]
     fn a_wide_frame_keeps_the_four_by_three_scale_and_fills_the_width() {

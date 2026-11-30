@@ -12,6 +12,7 @@ impl MapScreen {
         if self.zoom.id == NEAR.id {
             self.saved = self.view;
             self.set_zoom(ctx, FAR);
+            // `Map_ZoomOut` (`0x00434FD5`) 00430000.c:2453: (0x0C, 0x0E); C282 shifts it by the added columns.
             let shift = self.zoom.shift(&FAR);
             self.view = Viewport::new(0x0C, 0x0E - shift).clamped(&self.zoom);
             self.status = "ZOOMED OUT".into();
@@ -43,6 +44,7 @@ impl MapScreen {
             return None;
         }
         let (x, y) = self.pointer;
+        // `Map_EdgeScroll` (`0x00432221`) 00430000.c:131: `x <= 0`; C282 moves it to the frame's edge.
         let west = x <= self.left();
         let east = x >= CANVAS_W - 1;
         let north = y <= 0;

@@ -25,7 +25,7 @@ impl ApplicationHandler for App {
         }
         let attrs = Window::default_attributes()
             .with_title("Lords of the Realm II")
-            // #55: a wide frame opens 16:9; the original's window is 640 x 480.
+            // C282: a wide frame opens 16:9; the original's window is 640 x 480.
             .with_inner_size(winit::dpi::LogicalSize::new(
                 if self.game.prefs.wide { CANVAS_H as f64 * 16.0 / 9.0 } else { CANVAS_W as f64 },
                 CANVAS_H as f64,

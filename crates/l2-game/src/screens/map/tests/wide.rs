@@ -1,4 +1,4 @@
-//! #55: the campaign map over a frame wider than 640.
+//! C282: the campaign map over a frame wider than 640.
 
 use super::super::*;
 use l2_view::canvas::HEIGHT;
@@ -17,7 +17,7 @@ macro_rules! world {
     }};
 }
 
-/// As `Machine::draw` places a `Frame::Wide` screen: its 640 at the right edge.
+/// C282: as `Machine::draw` places a `Frame::Wide` screen: its 640 at the right edge.
 fn paint(s: &mut MapScreen, game: &mut crate::Game, assets: &crate::game::Assets) -> Canvas {
     let fw = assets.frame_w;
     let mut c = Canvas::new(fw as usize, HEIGHT);
@@ -26,7 +26,7 @@ fn paint(s: &mut MapScreen, game: &mut crate::Game, assets: &crate::game::Assets
     c
 }
 
-/// Ablation, run: drop `moved` from `MapScreen::fit` and the right 640 columns
+/// C282. Ablation, run: drop `moved` from `MapScreen::fit` and the right 640 columns
 /// show the map six columns further west.
 #[test]
 fn widening_keeps_the_original_columns_and_adds_map_to_their_left() {
@@ -59,7 +59,7 @@ fn widening_keeps_the_original_columns_and_adds_map_to_their_left() {
     }
 }
 
-/// The new columns pick counties: a wide view at column `c` holds, 60 * shift
+/// C282: the new columns pick counties: a wide view at column `c` holds, 60 * shift
 /// pixels further left, what a 640 view at column `c` holds.
 #[test]
 fn a_county_in_the_new_columns_is_the_one_a_narrow_view_has_there() {
@@ -85,7 +85,7 @@ fn a_county_in_the_new_columns_is_the_one_a_narrow_view_has_there() {
     assert!(counties > 100, "the new columns hold counties: {counties} picks");
 }
 
-/// The pointer at the frame's left edge scrolls west, as at x 0 in 640, and one
+/// C282: the pointer at the frame's left edge scrolls west, as at x 0 in 640, and one
 /// column inside it does not. Ablation, run: `west` back to `x <= 0` and every
 /// new column scrolls.
 #[test]

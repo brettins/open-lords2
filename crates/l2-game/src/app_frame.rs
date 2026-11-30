@@ -30,7 +30,7 @@ impl App {
         }
     }
 
-    /// #55: the frame as wide as the window allows, and the buffer to match.
+    /// C282: the frame as wide as the window allows, and the buffer to match.
     pub(super) fn fit_frame(&mut self) {
         let Some(w) = self.window.clone() else { return };
         let size = w.inner_size();

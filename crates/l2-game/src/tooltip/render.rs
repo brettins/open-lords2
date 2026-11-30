@@ -128,7 +128,7 @@ pub fn draw(ctx: &Ctx, tips: &Tooltips, canvas: &mut Canvas) {
 /// extent clipped to the screen first.
 fn outline(canvas: &mut Canvas, mut x: i32, mut y: i32, mut w: i32, mut h: i32, c: u8) {
     l2_net::trace_leaf!("draw", 0x00403CF4, "Ui_DrawRectOutline", x = x, y = y, w = w, h = h, colour = c; ());
-    let (sw, sh) = (canvas.width as i32, canvas.height as i32);
+    let (sw, sh) = (l2_view::canvas::WIDTH as i32, l2_view::canvas::HEIGHT as i32);
     if x < 1 {
         x = 0;
     }
