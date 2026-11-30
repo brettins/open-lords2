@@ -52,6 +52,15 @@ pub struct Assets {
 
 impl Assets {
     pub fn load(vfs: &Vfs) -> Result<Assets, String> {
+        let assets = Assets::art(vfs)?;
+        crate::castle::publish_from(|name| vfs.read(name).ok());
+        crate::batfield::publish_from(|name| vfs.read(name).ok());
+        Ok(assets)
+    }
+
+    /// The pictures alone: the castle and field sheets are process globals, and
+    /// a test that set them would race a parallel one that reads them unset.
+    pub(crate) fn art(vfs: &Vfs) -> Result<Assets, String> {
         let maps = vfs.read("L2_maps.dat").map_err(|e| format!("L2_maps.dat: {e}"))?;
         MapSet::parse(&maps).map_err(|e| format!("L2_maps.dat: {e}"))?;
         let palette = vfs
@@ -71,8 +80,6 @@ impl Assets {
         let minimap_files = (0..16)
             .map(|n| vfs.read(&Minimap::file_for_slot(n * 4)).ok())
             .collect();
-        crate::castle::publish_from(|name| vfs.read(name).ok());
-        crate::batfield::publish_from(|name| vfs.read(name).ok());
         Ok(Assets {
             ink: Ink::for_palette(&palette),
             quirks: Quirks::default(),

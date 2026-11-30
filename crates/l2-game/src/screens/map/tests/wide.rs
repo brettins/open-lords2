@@ -9,7 +9,7 @@ macro_rules! world {
             l2_testkit::skip!("no game install, so there are no assets to draw with");
         };
         let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
-        let assets = crate::game::Assets::load(&platform.vfs).expect("assets load");
+        let assets = crate::game::Assets::art(&platform.vfs).expect("assets load");
         let save = l2_testkit::england!();
         let game = crate::scenario::from_save(&save, l2_kingdom::tables::Tables::DEFAULT)
             .expect("the fixture loads");
