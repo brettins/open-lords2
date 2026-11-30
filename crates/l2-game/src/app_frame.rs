@@ -30,6 +30,30 @@ impl App {
         }
     }
 
+    /// #55: the frame as wide as the window allows, and the buffer to match.
+    pub(super) fn fit_frame(&mut self) {
+        let Some(w) = self.window.clone() else { return };
+        let size = w.inner_size();
+        let (ww, wh) = (size.width.max(1), size.height.max(1));
+        let fw = window::frame_w(ww, wh, self.game.prefs.wide) as usize;
+        if fw != self.canvas.width {
+            let sharp = self.canvas.is_sharp();
+            self.canvas = Canvas::new(fw, l2_view::canvas::HEIGHT);
+            if sharp {
+                self.canvas.enable_sharp();
+            }
+        }
+        self.assets.frame_w = fw as i32;
+        let k = self.buffer_scale(ww, wh) as usize;
+        let (bw, bh) = ((fw * k) as u32, (l2_view::canvas::HEIGHT * k) as u32);
+        if let Some(p) = self.pixels.as_mut().filter(|p| (p.texture().width(), p.texture().height()) != (bw, bh)) {
+            if let Err(e) = p.resize_buffer(bw, bh) {
+                eprintln!("resize failed: {e}");
+            }
+        }
+        self.machine.mark_dirty();
+    }
+
     /// C259: a sharp canvas presents at the window's whole scale; a plain one at 1.
     pub(super) fn buffer_scale(&self, w: u32, h: u32) -> u32 {
         if self.canvas.is_sharp() { window::scale(w.max(1), h.max(1)) } else { 1 }
@@ -126,7 +150,7 @@ impl App {
         match self.window.as_ref() {
             Some(w) => {
                 let size = w.inner_size();
-                window::to_canvas(size.width.max(1), size.height.max(1), x, y)
+                window::to_canvas(size.width.max(1), size.height.max(1), self.canvas.width as u32, x, y)
             }
             None => (x as i32, y as i32),
         }
@@ -135,7 +159,7 @@ impl App {
     pub(super) fn snap_to_whole_scale(&mut self) {
         let Some(w) = self.window.clone() else { return };
         let size = w.inner_size();
-        let (ww, wh) = window::snapped(size.width.max(1), size.height.max(1));
+        let (ww, wh) = window::snapped(size.width.max(1), size.height.max(1), self.canvas.width as u32);
         let want = winit::dpi::PhysicalSize::new(ww, wh);
         if want == size {
             return;

@@ -108,14 +108,8 @@ impl super::App {
         } else {
             self.canvas.sharp = None;
         }
-        if let Some(w) = self.window.clone() {
-            let size = w.inner_size();
-            let k = self.buffer_scale(size.width, size.height);
-            if let Some(p) = self.pixels.as_mut() {
-                if let Err(e) = p.resize_buffer(CANVAS_W * k, CANVAS_H * k) {
-                    eprintln!("resize failed: {e}");
-                }
-            }
+        self.fit_frame();
+        if let Some(w) = &self.window {
             w.request_redraw();
         }
         self.machine.mark_dirty();

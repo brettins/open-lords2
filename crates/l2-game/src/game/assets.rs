@@ -25,6 +25,8 @@ pub struct Assets {
     pub map: MapAssets,
     pub quirks: Quirks,
     pub wall_clock: Option<i64>,
+    /// #55: the frame's width, 640 or wider. Presentation; not in the digest.
+    pub frame_w: i32,
     pub chrome: Option<Chrome>,
     pub village: Option<VillageArt>,
     /// `T32_bat1.pl8`, its palette and six colours of seven troop sheets — the
@@ -75,6 +77,7 @@ impl Assets {
             ink: Ink::for_palette(&palette),
             quirks: Quirks::default(),
             wall_clock: None,
+            frame_w: l2_view::canvas::WIDTH as i32,
             palette,
             map,
             chrome,
@@ -125,6 +128,7 @@ impl Assets {
             ink: Ink::for_palette(&palette),
             quirks: Quirks::default(),
             wall_clock: None,
+            frame_w: l2_view::canvas::WIDTH as i32,
             palette,
             map,
             chrome: None,

@@ -75,6 +75,8 @@ const KEYS: &[(&str, &str)] = &[
     ("FullScreen", "g_optFullScreen 0x0053F228"),
     // [D] ours: C259 sharp text.
     ("SharpText", "ours"),
+    // [D] ours: #55 widescreen.
+    ("Wide", "ours"),
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -199,6 +201,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "DebugOverlay" => i32::from(p.debug_overlay),
         "FullScreen" => i32::from(p.full_screen),
         "SharpText" => i32::from(p.sharp_text),
+        "Wide" => i32::from(p.wide),
         _ => 0,
     }
 }
@@ -216,6 +219,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "DebugOverlay" => p.debug_overlay = v != 0,
         "FullScreen" => p.full_screen = v != 0,
         "SharpText" => p.sharp_text = v != 0,
+        "Wide" => p.wide = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => {
             p.kept.campaign_track =
@@ -343,6 +347,7 @@ mod tests {
             debug_overlay: true,
             full_screen: false,
             sharp_text: true,
+            wide: false,
             battle_controls: crate::game::BattleControls::Modern,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),

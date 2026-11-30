@@ -184,6 +184,11 @@ impl Screen for ConfirmScreen {
         true
     }
 
+    /// #55: lords2-hd re-centres it; every `Ui_OpenConfirm` (`0x0040E6F2`) caller opens it at (160, 160).
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     // [V] Screen_HandleInput 0x004BA9C8 `004b0000.c:7311` runs Widget_Test over g_confirmWidgets; kind 5
     // plays Sound_RestartSlot(1) (`00400000.c:7627`), Press::press_delayed's click.
     fn take_clicks(&mut self) -> u8 {

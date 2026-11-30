@@ -23,7 +23,7 @@ impl Canvas {
     }
 
     fn clipped(&self, x0: i32, y0: i32, x1: i32, y1: i32) -> (usize, usize, usize, usize) {
-        let cx = |v: i32| v.clamp(0, self.width as i32) as usize;
+        let cx = |v: i32| (v + self.origin).clamp(0, self.width as i32) as usize;
         let cy = |v: i32| v.clamp(0, self.height as i32) as usize;
         (cx(x0), cy(y0), cx(x1), cy(y1))
     }
@@ -60,6 +60,7 @@ impl Canvas {
     pub fn sharp_set(&mut self, px: i32, py: i32, index: u8) {
         let w = self.width;
         let (pw, ph) = ((w * SCALE) as i32, (self.height * SCALE) as i32);
+        let px = px + self.origin * SCALE as i32;
         let Some(s) = self.sharp.as_mut() else { return };
         if px < 0 || py < 0 || px >= pw || py >= ph {
             return;
