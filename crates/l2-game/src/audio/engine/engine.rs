@@ -142,7 +142,8 @@ impl Audio {
 
     /// `Music_StartCampaign` (`0x00499ACA`) runs only from its eight callers: arriving on the
     /// campaign (new game, battle, film, music on) or a new cue. A share that moves between
-    /// them keeps the bed. [V] #57
+    /// them keeps the bed. [V] #57. [I] that leaving `Scene::Conquest` or `Scene::Sheet` for
+    /// the map reaches one of them; no caller is traced to those exits.
     pub fn follow(&mut self, scene: Scene) {
         // **`Music_StartBattle` (`0x00477B2F`), its first two statements:**
         //
