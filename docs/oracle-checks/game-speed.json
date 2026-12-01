@@ -1,5 +1,5 @@
 {
-  "reviewed": "59fd99069fbbb08f52c3f6b7dbbbd5127bfc3db9",
+  "reviewed": "8f5014079aa83a6302ad911fbb32ada3969d5347",
   "date": "2026-12-01",
   "behaviours": [
     {
@@ -49,7 +49,7 @@
       "line": 81,
       "address": "0x004B99C0",
       "verdict": "departure",
-      "note": "[D] extra steps stand in for the original's extra frames: each re-asks ticks_withheld (DAT_004E31B0 and g_messageGroup, 7641-7656) and runs Tip_Update/Msg_Pump/Event_Post (6783-6867) after it; with no step they still run once, as the original's every frame does. Screen_FrameInput (6871) and the screen's update still run once per 16 ms frame."
+      "note": "[D] extra steps stand in for the original's extra frames: each re-asks ticks_withheld (DAT_004E31B0 and g_messageGroup, 7641-7656) and runs Tip_Update/Msg_Pump/Event_Post (6783-6867) after it; with no step they still run once, as the original's every frame does. Screen_FrameInput (6871) and the screen's update still run once per 16 ms frame. 8f501407: extra steps stop while the campaign fade() is Some, so tick_fade runs once a frame as Season_FinishFade (6711) does after the tick loop; during a fade that leaves one step a frame."
     },
     {
       "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs",
