@@ -2,6 +2,9 @@
 //
 //   node tools/figures/figures.js            rewrite the marked figures in place
 //   node tools/figures/figures.js --check    exit 1 if any quoted figure is stale
+//   node tools/figures/figures.js --check --warn-stale
+//                                            stale figures are warnings; bad markers still fail.
+//                                            CI's mode: main's figures are refreshed by CI, #71
 //
 // Why this exists. A document that states a measurement nothing recomputes is a
 // test that cannot fail. README said "958 tests" when there were 1,221;
@@ -34,6 +37,7 @@ const { execFileSync } = require('child_process');
 
 const repo = path.resolve(__dirname, '..', '..');
 const check = process.argv.includes('--check');
+const warnStale = process.argv.includes('--warn-stale');
 
 const fail = m => { console.error('figures: ' + m); process.exit(1); };
 
@@ -321,6 +325,7 @@ const values = figures();
 let stale = [];
 let counted = 0;
 const used = new Set();
+const writes = [];
 
 // An HTML comment inside an attribute value is not a comment - it is literal
 // text - so status.html's progress bar cannot carry a marker. It gets the one
@@ -350,21 +355,31 @@ for (const rel of TARGETS) {
     if (current !== want) stale.push({ rel, name: 'functions-pct (bar width)', current: current + '%', want: want + '%' });
     return head + want + tail;
   });
-  if (!check && after !== before) fs.writeFileSync(p, after);
+  writes.push([p, before, after]);
 }
+
+// A new day alone is no reason to rewrite: the bot commit on main (#71) would fire daily.
+if (!check && !stale.some(s => s.name !== 'updated')) stale = [];
+if (!check && stale.length)
+  for (const [p, before, after] of writes) if (after !== before) fs.writeFileSync(p, after);
 
 for (const name of Object.keys(values))
   if (!used.has(name)) fail(`figure "${name}" is computed but quoted nowhere - remove it or use it`);
 
 if (check) {
-  if (stale.length) {
+  if (stale.length && warnStale) {
+    for (const s of stale)
+      console.log(`::warning file=${s.rel},title=stale figure::${s.name} says ${s.current || '(empty)'}, should be ${s.want}; CI refreshes main after merge (#71)`);
+    console.log(`figures: ${stale.length} quoted figure(s) are stale - warning only`);
+  } else if (stale.length) {
     console.error(`figures: ${stale.length} quoted figure(s) are stale.\n`);
     for (const s of stale)
       console.error(`  ${s.rel}  ${s.name}:  says ${s.current || '(empty)'}, should be ${s.want}`);
     console.error('\nRun:  node tools/figures/figures.js');
     process.exit(1);
+  } else {
+    console.log(`figures: ${counted} quoted figures are current (${values.tests} tests, ${values.functions} functions, ${values.globals} globals)`);
   }
-  console.log(`figures: ${counted} quoted figures are current (${values.tests} tests, ${values.functions} functions, ${values.globals} globals)`);
 } else if (stale.length) {
   console.log(`figures: updated ${stale.length} of ${counted}`);
   for (const s of stale) console.log(`  ${s.rel}  ${s.name}:  ${s.current || '(empty)'} -> ${s.want}`);

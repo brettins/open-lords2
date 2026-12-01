@@ -106,6 +106,8 @@ jobs:
     name: test (linux)
     needs: changes
     runs-on: ubuntu-latest
+    outputs:
+      stale: ${{ steps.figures.outputs.stale }}
     steps:
       - uses: actions/checkout@v4
 
@@ -150,11 +152,29 @@ jobs:
       # checked here. The workspace count is read from the Test step's log;
       # re-running the suite here cost three minutes.
       # A prose-only push ran no tests, so the test count is skipped then.
+      # A stale figure warns: on a PR it is usually another PR's merge (#71). Main's
+      # figures are rewritten here and pushed by the `figures` job below.
       - name: Documented figures are current
+        id: figures
         env:
           FIGURES_TEST_LOG: ${{ needs.changes.outputs.code == 'true' && 'test.log' || '' }}
           FIGURES_SKIP_TESTS: ${{ needs.changes.outputs.code != 'true' && '1' || '' }}
-        run: node tools/figures/figures.js --check
+        run: |
+          if [ "${{ github.event_name }}" = push ] && [ "${{ github.ref }}" = refs/heads/main ]; then
+            node tools/figures/figures.js
+            git diff --binary > figures.patch
+            if [ -s figures.patch ]; then echo stale=true >> "$GITHUB_OUTPUT"; fi
+          else
+            node tools/figures/figures.js --check --warn-stale
+          fi
+
+      - name: Keep the regenerated figures
+        if: steps.figures.outputs.stale == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: figures-patch
+          path: figures.patch
+          retention-days: 1
 
       # symbols.md is generated from symbols.json the same way, and for the same
       # reason. Four agents can append to the database in an afternoon.
@@ -181,3 +201,41 @@ jobs:
       # The git half is for the lead's machine, where the branches are.
       - name: Work ledger is well-formed
         run: node tools/pm/work.js --check
+
+  # The figures `linux` rewrote on main, pushed as one commit (#71). The key lives in
+  # the `figures` environment, which only main may use, and is on the ruleset's bypass
+  # list. The commit is prose only, so its own run skips the build and finds nothing.
+  figures:
+    name: refresh figures on main
+    needs: linux
+    if: needs.linux.outputs.stale == 'true'
+    runs-on: ubuntu-latest
+    environment: figures
+    steps:
+      - name: Deploy key is set
+        env:
+          KEY: ${{ secrets.FIGURES_DEPLOY_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::FIGURES_DEPLOY_KEY is not set in the figures environment; main's figures stay stale (#71)"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          ssh-key: ${{ secrets.FIGURES_DEPLOY_KEY }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: figures-patch
+          path: ${{ runner.temp }}
+
+      # A later merge supersedes this run, and its own run refreshes the figures.
+      - name: Commit and push
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::notice::main moved past $GITHUB_SHA; its own run refreshes the figures"; exit 0
+          fi
+          git apply "$RUNNER_TEMP/figures.patch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qam "Documented figures for ${GITHUB_SHA::9}" -m "Written by node tools/figures/figures.js in CI (#71)."
+          git push origin HEAD:main
