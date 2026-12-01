@@ -160,16 +160,28 @@ pub fn write(name: &str, game: &Game) -> Result<PathBuf, Error> {
 /// [`write`] of a world already encoded, as the host's season save is (C257).
 pub fn write_bytes(name: &str, bytes: &[u8]) -> Result<PathBuf, Error> {
     let path = path_for(name)?;
-    let dir = path.parent().expect("path_for joins a directory").to_path_buf();
-    std::fs::create_dir_all(&dir).map_err(|e| io(&dir, e))?;
-
-    let temp = path.with_extension(format!("{EXTENSION}.part"));
-    std::fs::write(&temp, bytes).map_err(|e| io(&temp, e))?;
-    std::fs::rename(&temp, &path).map_err(|e| {
-        let _ = std::fs::remove_file(&temp);
-        io(&path, e)
-    })?;
+    replace(&path, bytes)?;
     Ok(path)
+}
+
+/// [D] ours: written to `<file>.part`, flushed, renamed over `path`, so a crash
+/// mid-write leaves the old file whole. Saves and `prefs.ini` (C238, #67).
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    use std::io::Write;
+    let dir = path.parent().expect("a file path has a directory");
+    std::fs::create_dir_all(dir).map_err(|e| io(dir, e))?;
+    let mut temp = path.as_os_str().to_owned();
+    temp.push(".part");
+    let temp = PathBuf::from(temp);
+    let written = std::fs::File::create(&temp).and_then(|mut f| {
+        f.write_all(bytes)?;
+        f.sync_all()
+    });
+    written.map_err(|e| io(&temp, e))?;
+    std::fs::rename(&temp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&temp);
+        io(path, e)
+    })
 }
 
 pub fn read(name: &str, tables: Tables) -> Result<Game, Error> {
