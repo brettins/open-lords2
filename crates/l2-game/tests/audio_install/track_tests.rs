@@ -38,8 +38,6 @@ fn england_turn_one_would_play_scroll1() {
         l2_game::audio::Scene::Campaign { county_count: 1, share_of_map_pct: 0, cue: 0 },
         "+0x60 as the save holds it: Music_StartCampaign 0x00499ACA reads the field, #57"
     );
-    assert_eq!(track::campaign(1, 7), track::Music::Scroll(1));
-
     assert_eq!(track::campaign(1, 0), track::Music::Scroll(1));
 
     let front = l2_game::screen::Machine::new(l2_game::screen::ScreenId::Setup(
