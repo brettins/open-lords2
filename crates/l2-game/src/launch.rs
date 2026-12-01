@@ -97,7 +97,7 @@ pub(crate) fn fatal(text: &str) -> ! {
     std::process::exit(1)
 }
 
-/// Argument, `LORDS2_DIR`, the remembered path, beside the exe (or AppImage),
+/// [D] C238: argument, `LORDS2_DIR`, the remembered path, beside the exe or AppImage,
 /// GOG's registry key, the common folders, then the picker. An argument that is not an
 /// install is an error, not a fall-through: the player named it.
 pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: &l2_game::game::Prefs) -> PathBuf {

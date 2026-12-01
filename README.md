@@ -83,6 +83,29 @@ The most valuable thing anyone can offer is **memory of playing the game**:
 If you remember a mechanic it does not list, or something plays differently from the game
 you remember, please open an issue. For code, start at [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). (Applied for, #62; until it is granted the
+Windows downloads are unsigned.)
+
+Only numbered releases are signed, each one after a manual approval. Nightlies are not
+signed. Signed files will be built by [`release.yml`](.github/workflows/release.yml) on
+GitHub's runners from this repository's source; its signing steps follow approval.
+
+- Committers and reviewers: [brettins](https://github.com/brettins). Changes from anyone
+  else arrive as pull requests the maintainer reviews.
+- Approvers: [brettins](https://github.com/brettins).
+
+## Privacy
+
+open-lords2 sends nothing anywhere while you play alone: no telemetry, no update check, and
+crash reports stay on your computer. Hosting, or joining by code, connects to the project's
+join-code service, which sees your IP address and the unencrypted game traffic and logs the
+code and the host's IP address; hosting also asks your router to open the game's port. The
+setup can turn join codes off. [`tools/run/privacy.txt`](tools/run/privacy.txt), shipped as
+`PRIVACY.txt`, is the full statement.
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE).

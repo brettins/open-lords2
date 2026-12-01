@@ -11,5 +11,10 @@ open-lords2 contains none of the original game's art, sound or data. It finds mo
 installs by itself and asks for the folder otherwise; `README.txt` in the download says
 where saves and settings go and lists the keys.
 
+[Code signing policy](https://github.com/brettins/open-lords2#code-signing-policy): free code
+signing provided by SignPath.io, certificate by SignPath Foundation (applied for). Nightlies are
+unsigned. [Privacy](https://github.com/brettins/open-lords2#privacy): nothing is sent while you
+play alone; join codes use our relay, and the setup can turn them off.
+
 Something wrong, or do you remember the original differently?
 [Open an issue](https://github.com/brettins/open-lords2/issues/new/choose).

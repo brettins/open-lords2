@@ -56,7 +56,8 @@ Codes go through our join-code service, which only pairs the two
 connections; no ports to open. Without it, "use an address instead" on the
 join page takes the host's address (TCP port 4712 by default; the game asks
 the host's router to open it, or forward it by hand). --relay host:port or
-LORDS2_RELAY picks another service.
+LORDS2_RELAY picks another service; PRIVACY.txt says what it sees and how
+to turn it off.
 
 Both players need the same build of this engine and their own copy of the game.
 

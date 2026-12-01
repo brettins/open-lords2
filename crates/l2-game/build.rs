@@ -4,6 +4,7 @@ use std::process::Command;
 
 fn main() {
     make_room_for_the_link();
+    version_resource();
     println!("cargo:rustc-env=L2_BUILD_ID={}", stamp());
 
     println!("cargo:rerun-if-env-changed=L2_ALWAYS_UNLOCK");
@@ -62,6 +63,24 @@ fn stamp() -> String {
         tag
     )
 }
+
+/// [D] #62: SignPath's artifact configuration checks ProductName and the version.
+#[cfg(windows)]
+fn version_resource() {
+    println!("cargo:rerun-if-changed=../../tools/run/icon/open-lords2.ico");
+    let mut res = winresource::WindowsResource::new();
+    res.set_icon("../../tools/run/icon/open-lords2.ico")
+        .set("ProductName", "open-lords2")
+        .set("FileDescription", "open-lords2")
+        .set("CompanyName", "open-lords2 contributors")
+        .set("LegalCopyright", "MIT licence; see LICENSE.txt");
+    if let Err(e) = res.compile() {
+        panic!("version resource: {e}");
+    }
+}
+
+#[cfg(not(windows))]
+fn version_resource() {}
 
 fn git_dir() -> Option<PathBuf> {
     git(&["rev-parse", "--absolute-git-dir"]).map(PathBuf::from)

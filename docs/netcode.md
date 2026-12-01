@@ -1169,8 +1169,9 @@ does. The binary logs one line per event, `code issued`, `join`, `pair`, `close`
 code and the host's IP; never a token, never a game byte.
 
 **The game's side** (`l2-game/src/net/relay.rs`, `Driver`). The relay address is `--relay
-host:port`, else `LORDS2_RELAY`, else `l2_game::net::DEFAULT_RELAY`, which is `""` until one
-is deployed; empty is "no code service", and nothing below runs. `Driver::host` listens as
+host:port`, else `LORDS2_RELAY`, else `relay=` in `network.ini` beside the exe (the setup's
+opt-out, #62), else `l2_game::net::DEFAULT_RELAY`. The first one present wins; empty is "no
+code service", and nothing below runs. `Driver::host` listens as
 before and, on a thread, opens the control connection and sends `HOST 1`; the lobby shows
 `Join code: ABCDEF` above the address lines once `CODE` comes back. `pump` reads the control
 connection without blocking (D-5): `PING` is answered, `JOIN <token>` starts a thread that
