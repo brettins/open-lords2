@@ -160,6 +160,7 @@ fn a_battle_runs_at_the_game_speed() {
     let mut canvas = Canvas::screen();
     let mut run = |speed| {
         let (mut g, mut m) = skirmish();
+        m.pace_by_speed = true;
         g.prefs.game_speed = speed;
         let before = live(&g).runner.tick;
         for _ in 0..40 {
@@ -167,8 +168,9 @@ fn a_battle_runs_at_the_game_speed() {
         }
         live(&g).runner.tick - before
     };
-    let (fast, slow, stopped) = (run(90), run(50), run(0));
-    assert!(fast >= 30, "speed 90 is a pass a frame: {fast}");
-    assert!(slow > 0 && slow <= fast * 16 / 52 + 2, "speed 50 is 52 ms: {slow} of {fast}");
+    let (top, fast, slow, stopped) = (run(100), run(90), run(50), run(0));
+    assert!((50..=54).contains(&fast), "speed 90 is 12 ms, 53 passes in 40 frames: {fast}");
+    assert!(top >= 300, "speed 100 is 2 ms, eight a frame: {top}");
+    assert!((11..=13).contains(&slow), "speed 50 is 52 ms: {slow}");
     assert_eq!(stopped, 0, "speed 0: local_10 = 0");
 }

@@ -5,6 +5,7 @@ fn turn_ticks(mut game: l2_game::Game, speed: i32, frames: u32) -> u32 {
     game.prefs.tip_screens = false;
     game.prefs.game_speed = speed;
     let mut machine = Machine::new(ScreenId::Campaign);
+    machine.pace_by_speed = true;
     let assets = Assets::placeholder();
     {
         let mut ctx = Ctx { game: &mut game, assets: &assets };

@@ -386,7 +386,7 @@ pub struct Game {
     /// FUN_004BB978's clock half: whether this frame's ticks are due under `g_optGameSpeed`.
     ///
     /// not-encoded: per seat, one frame's pacing; a network game ignores it.
-    pub pace: crate::screen::tick_gate::Pace,
+    pub pace: crate::screen::pace::Pace,
 
     /// **The frame each unit's tick handler wrote before it stepped** —
     /// `+0x07`, which `Map_DrawArmies` draws. See [`UnitFrames`].

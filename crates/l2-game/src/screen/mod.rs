@@ -10,6 +10,7 @@ pub use machine_struct::*;
 
 mod machine;
 pub mod tick_gate;
+pub mod pace;
 
 
 
