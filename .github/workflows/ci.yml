@@ -162,7 +162,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = push ] && [ "${{ github.ref }}" = refs/heads/main ]; then
             node tools/figures/figures.js
-            git diff --binary > figures.patch
+            git diff -- README.md CLAUDE.md docs/status.html docs/method.md docs/plan.md > figures.patch
             if [ -s figures.patch ]; then echo stale=true >> "$GITHUB_OUTPUT"; fi
           else
             node tools/figures/figures.js --check --warn-stale
@@ -228,7 +228,6 @@ jobs:
           name: figures-patch
           path: ${{ runner.temp }}
 
-      # A later merge supersedes this run, and its own run refreshes the figures.
       - name: Commit and push
         run: |
           if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
@@ -238,4 +237,8 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -qam "Documented figures for ${GITHUB_SHA::9}" -m "Written by node tools/figures/figures.js in CI (#71)."
-          git push origin HEAD:main
+          git push origin HEAD:main || {
+            git fetch -q origin main
+            [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ] || exit 1
+            echo "::notice::main moved past $GITHUB_SHA during the push; its own run refreshes the figures"
+          }

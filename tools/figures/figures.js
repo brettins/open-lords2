@@ -368,7 +368,7 @@ for (const name of Object.keys(values))
 
 if (check) {
   if (stale.length && warnStale) {
-    for (const s of stale)
+    for (const s of new Map(stale.map(s => [s.rel + s.name + s.current, s])).values())
       console.log(`::warning file=${s.rel},title=stale figure::${s.name} says ${s.current || '(empty)'}, should be ${s.want}; CI refreshes main after merge (#71)`);
     console.log(`figures: ${stale.length} quoted figure(s) are stale - warning only`);
   } else if (stale.length) {
