@@ -45,7 +45,8 @@ impl Page {
 
     /// `Ui_DrawBox(x, y, cols, rows)` in cells of sixteen pixels, and the border
     /// set — all four panels use `FUN_004093E0`, which is set 1.
-    /// [D] C283: a page with rows of ours grows two cells for each.
+    /// [D] C283: a page with rows of ours grows two cells for each, past the
+    /// painters' `FUN_004093E0` rows (Screen_AdvancedOptions 0x00414F68, Screen_DisplayOptions 0x004152EA).
     pub fn window(self) -> (i32, i32, i32, i32, usize) {
         let ours = self.ours_rows() * 2;
         match self {
@@ -68,7 +69,8 @@ impl Page {
         }
     }
 
-    /// [D] C283: moved down by the rows of ours.
+    /// [D] C283: `Ui_OkButton`'s literal in Screen_AdvancedOptions 0x00414F68 and
+    /// Screen_DisplayOptions 0x004152EA, moved down by the rows of ours.
     pub fn close_at(self) -> (i32, i32) {
         let ours = self.ours_rows() * OURS_ROW_H;
         match self {
@@ -125,6 +127,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::Animations => ctx.game.prefs.animations,
         Setting::TipScreens => ctx.game.prefs.tip_screens,
         Setting::ToolTips => ctx.game.prefs.tool_tips,
+        // g_optFullScreen 0x0053F228, read by Screen_DisplayOptions 0x004152EA.
         Setting::FullScreen => ctx.game.prefs.full_screen,
         Setting::Wide => ctx.game.prefs.wide,
         Setting::SharpText => ctx.game.prefs.sharp_text,
@@ -171,6 +174,7 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             ctx.game.tips.reset();
         }
         Setting::ToolTips => ctx.game.prefs.tool_tips = !on,
+        // Opt_ToggleFullScreen 0x00434B10: `g_optFullScreen = (g_optFullScreen == 0)`.
         Setting::FullScreen => ctx.game.prefs.full_screen = !on,
         Setting::Wide => ctx.game.prefs.wide = !on,
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,

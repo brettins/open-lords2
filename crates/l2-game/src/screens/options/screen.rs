@@ -230,7 +230,7 @@ impl OptionsScreen {
             }
         }
 
-        // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note.
+        // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note, colour 0x3f (00410000.c:1947).
         if self.page == Page::Display && !ctx.game.prefs.full_screen {
             let note = a.text(group, DISPLAY_F5_NOTE).to_string();
             pen.body(
@@ -238,7 +238,7 @@ impl OptionsScreen {
                 DISPLAY_F5_NOTE_AT.0,
                 DISPLAY_F5_NOTE_AT.1,
                 &note,
-                font::DISABLED,
+                font::TEXT,
             );
         }
     }
