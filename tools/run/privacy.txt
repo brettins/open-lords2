@@ -1,5 +1,5 @@
 Privacy
-=======
+-------
 
 open-lords2 sends nothing anywhere while you play alone. It has no
 telemetry and no update check. Crash reports stay on your computer
