@@ -110,6 +110,7 @@ pub fn garrison_apply(
     county: u8,
 ) -> Option<usize> {
     let sitting = counties.get(county as usize)?.garrison_unit;
+    // [D] C85: 0x004A79A3 has no guard and would Army_Combine(unit, unit).
     if sitting != 0 && sitting == army {
         return Some(army);
     }
@@ -156,3 +157,30 @@ pub fn garrison_apply(
     Some(slot)
 }
 
+
+/// [D] ours, #59: a save written while `garrison_apply` dropped `+0x1A = 5` holds garrisons the
+/// AI walked off the castle with both links standing. On the castle tile: mission 5. Off it: both
+/// links cleared, the state `FUN_00437535` leaves. A save from a fixed build has none.
+pub fn repair_garrison_missions(
+    map: &CampaignMap,
+    counties: &mut [County; MAX_COUNTIES],
+    realms: &[Realm; MAX_REALMS],
+    units: &mut Units,
+    county_count: usize,
+) {
+    for id in 1..=county_count.min(MAX_COUNTIES - 1) {
+        let g = counties[id].garrison_unit;
+        let Some(u) = units.get_mut(g) else { continue };
+        if u.garrison_county != id as u8 || u.mission == crate::ai_army::Mission::GARRISON {
+            continue;
+        }
+        let castle = crate::map::castle_tile(map, id as u8).map(crate::map::coords);
+        if castle == Some(u.tile()) {
+            u.mission = crate::ai_army::Mission::GARRISON;
+        } else {
+            u.garrison_county = 0;
+            counties[id].garrison_unit = 0;
+        }
+    }
+    units.recount_county_troops(counties, realms);
+}
