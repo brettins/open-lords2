@@ -1,48 +1,55 @@
 {
-  "reviewed": "8491bd44d7f267fa666a756863a3577c8389467f",
+  "reviewed": "59fd99069fbbb08f52c3f6b7dbbbd5127bfc3db9",
   "date": "2026-12-01",
   "behaviours": [
     {
-      "file": "crates/l2-game/src/screen/tick_gate.rs",
-      "line": 64,
+      "file": "crates/l2-game/src/screen/pace.rs",
+      "line": 39,
       "address": "0x004BB978",
       "verdict": "match",
       "note": ""
     },
     {
-      "file": "crates/l2-game/src/screen/tick_gate.rs",
-      "line": 48,
+      "file": "crates/l2-game/src/screen/pace.rs",
+      "line": 12,
       "address": "0x0043DE70",
       "verdict": "match",
       "note": ""
     },
     {
-      "file": "crates/l2-game/src/screen/tick_gate.rs",
-      "line": 73,
+      "file": "crates/l2-game/src/screen/pace.rs",
+      "line": 52,
       "address": "0x004BB978",
-      "verdict": "departure",
-      "note": "[D] carry of a sub-period remainder; the original sets DVar1 = DVar2 (now) on a tick, 004b0000.c:7657. The stated arithmetic (speed 80 at 16 ms frames gives 32 ms, speed 70's period) holds."
-    },
-    {
-      "file": "crates/l2-game/src/screen/tick_gate.rs",
-      "line": 73,
-      "address": "0x004BB978",
-      "verdict": "match",
-      "note": "fixed in 8491bd44: turns.rs:62 passes LiveBattle::paused (ops.rs:118, FUN_0043B9A1 toggle of DAT_0053F238) as withheld; was a mismatch at 1f0bca79, the pause word at 004b0000.c:7640 returning 0 unstamped was not fed to Pace."
-    },
-    {
-      "file": "crates/l2-game/src/screen/machine/turns.rs",
-      "line": 60,
-      "address": "0x004B99C0",
       "verdict": "match",
       "note": ""
     },
     {
-      "file": "crates/l2-game/src/screen/machine/turns.rs",
-      "line": 60,
+      "file": "crates/l2-game/src/screen/pace.rs",
+      "line": 52,
       "address": "0x004BB978",
       "verdict": "departure",
-      "note": "[D] network games ignore the setting; the original does pace each seat in multiplayer (7657 only skips the period check at iVar3 == 0), so the reason is ours (lockstep), not the original's."
+      "note": "[D] up to MAX_STEPS a 16 ms frame with the remainder carried, where the original runs one per its own frame and stamps now (7657); a gap of a frame plus a period gives one step and a restamp, as the original. Reason holds: the measured 2 ms gaps at speed 100 put the original's loop above 500 frames/s (measured on the map only; the battle's loop rate is unmeasured)."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/turns.rs",
+      "line": 66,
+      "address": "0x004BB978",
+      "verdict": "match",
+      "note": "pause word DAT_0053F238 (004b0000.c:7640): a mismatch at 1f0bca79 (Pace never told of the pause), fixed in 8491bd44 by passing LiveBattle::paused (ops.rs:118, FUN_0043B9A1's toggle) as withheld; still passed here."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/turns.rs",
+      "line": 63,
+      "address": "0x004BB978",
+      "verdict": "departure",
+      "note": "[D] network games ignore the setting; the original does pace each seat in multiplayer (7657 skips the period check only at iVar3 == 0), so the reason is our lockstep, not the original."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/turns.rs",
+      "line": 81,
+      "address": "0x004B99C0",
+      "verdict": "departure",
+      "note": "[D] extra steps stand in for the original's extra frames: each re-asks ticks_withheld (DAT_004E31B0 and g_messageGroup, 7641-7656) and runs Tip_Update/Msg_Pump/Event_Post (6783-6867) after it; with no step they still run once, as the original's every frame does. Screen_FrameInput (6871) and the screen's update still run once per 16 ms frame."
     },
     {
       "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs",
