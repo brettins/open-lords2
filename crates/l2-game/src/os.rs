@@ -107,8 +107,7 @@ mod imp {
         if kde { ["kdialog", "zenity"] } else { ["zenity", "kdialog"] }
     }
 
-    /// The first tool that answers 0 (OK) or 1 (Cancel); any other exit, e.g.
-    /// no display, tries the next.
+    /// [D] exit 0 is OK, 1 Cancel; any other (no display) tries the next tool.
     fn run(args: impl Fn(&str) -> Vec<String>) -> Option<Output> {
         tools().into_iter().find_map(|t| {
             let o = Command::new(t).args(args(t)).output().ok()?;

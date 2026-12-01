@@ -27,9 +27,8 @@ pub fn configure(address: &str) {
     let _ = FLAG.set(address.trim().to_string());
 }
 
-/// `--relay`, then `LORDS2_RELAY`, then `relay=` in [`INI`] beside the exe, then
-/// [`DEFAULT_RELAY`]; the first one present wins and empty means none (C254).
-/// Skipping empties let `--relay ""` fall through to the default (#62).
+/// [D] C254, #62: `--relay`, `LORDS2_RELAY`, `relay=` in [`INI`] beside the exe,
+/// [`DEFAULT_RELAY`]; the first present wins, empty is none.
 pub fn configured() -> Option<String> {
     let ini = std::env::current_exe()
         .ok()
@@ -38,11 +37,14 @@ pub fn configured() -> Option<String> {
     pick(FLAG.get().cloned(), std::env::var(RELAY_VAR).ok(), ini)
 }
 
-/// #62: the setup writes `relay=` here when the player turns join codes off.
+/// [D] #62: the setup's join-code opt-out.
 pub const INI: &str = "network.ini";
 
 fn ini_relay(text: &str) -> Option<String> {
-    text.lines().find_map(|l| l.trim().strip_prefix("relay=").map(str::to_string))
+    text.lines()
+        .filter_map(|l| l.split_once('='))
+        .find(|(k, _)| k.trim() == "relay")
+        .map(|(_, v)| v.trim().to_string())
 }
 
 fn pick(flag: Option<String>, env: Option<String>, ini: Option<String>) -> Option<String> {
@@ -233,5 +235,6 @@ mod tests {
         assert_eq!(ini_relay("[net]\r\nrelay=\r\n").as_deref(), Some(""));
         assert_eq!(ini_relay("[net]\nrelay=h:1\n").as_deref(), Some("h:1"));
         assert_eq!(ini_relay("[net]\n"), None);
+        assert_eq!(ini_relay("relay = \n").as_deref(), Some(""), "typed by hand");
     }
 }

@@ -90,8 +90,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 Windows downloads are unsigned.)
 
 Only numbered releases are signed, each one after a manual approval. Nightlies are not
-signed. Signed files are built by [`release.yml`](.github/workflows/release.yml) on GitHub's
-runners from this repository's source.
+signed. Signed files will be built by [`release.yml`](.github/workflows/release.yml) on
+GitHub's runners from this repository's source; its signing steps follow approval.
 
 - Committers and reviewers: [brettins](https://github.com/brettins). Changes from anyone
   else arrive as pull requests the maintainer reviews.

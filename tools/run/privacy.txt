@@ -19,5 +19,6 @@ setup, or put the line
 
   relay=
 
-in network.ini beside l2-game.exe (or start the game with --relay "").
+in network.ini beside l2-game.exe. Anywhere, the AppImage too: start the
+game with --relay "" or with LORDS2_RELAY set to nothing.
 You can still play by typing the host's address.

@@ -64,8 +64,7 @@ fn stamp() -> String {
     )
 }
 
-/// #62: product name, version and icon in `l2-game.exe`; SignPath's artifact
-/// configuration checks the first two.
+/// [D] #62: SignPath's artifact configuration checks ProductName and the version.
 #[cfg(windows)]
 fn version_resource() {
     println!("cargo:rerun-if-changed=../../tools/run/icon/open-lords2.ico");
