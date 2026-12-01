@@ -42,7 +42,11 @@ pub const GROUP_ON_OFF: usize = 19;
 pub const FULL_SCREEN_REFUSAL: u16 = 0x104;
 
 pub const DISPLAY_F5_NOTE: usize = 3;
-pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108);
+/// `(0x48, 0x108)` in `Screen_DisplayOptions`, moved below C283's two rows.
+pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108 + OURS_ROW_H * 2);
+
+/// [D] C283: a row of ours is the originals' pitch, 0x20.
+pub const OURS_ROW_H: i32 = 0x20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Setting {
@@ -71,7 +75,7 @@ pub enum Setting {
     /// (`0x00434AD5`).
     Animations,
     /// `g_optFullScreen` (`0x0053F228`), `Opt_ToggleFullScreen`
-    /// (`0x00434B10`). **Not honoured** — see [`Row::supported`].
+    /// (`0x00434B10`), its mode-switch branch: C283.
     FullScreen,
     /// `g_optTipScreens` (`0x0053F24C`), `Opt_ToggleTipScreens`
     /// (`0x00434787`).
@@ -81,13 +85,28 @@ pub enum Setting {
     /// `Opt_GameHelpContents` (`0x00434942`) — `WinHelpA(hwnd, "l2help.hlp",
     /// HELP_CONTENTS, 1)`. **A button, not a toggle**; ours opens [`crate::screens::help`] [D].
     StartGameHelp,
+    /// [D] ours, C282 / C283: `Prefs::wide`.
+    Wide,
+    /// [D] ours, C259 / C283: `Prefs::sharp_text`.
+    SharpText,
+    /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
+    BattleControls,
+    /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
+    OriginalBugs,
+}
+
+/// A row's label: an index into the page's `L2.eng` group, or ours where the
+/// original has no such row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Label {
+    Eng(usize),
+    Ours(&'static str),
 }
 
 #[derive(Debug, Clone, Copy)]
 pub struct Row {
-    /// The `L2.eng` index within the page's group. Index 0 is the heading, so a
-    /// row is never 0.
-    pub label: usize,
+    /// Index 0 is the heading, so an `Eng` row is never 0.
+    pub label: Label,
     pub label_at: (i32, i32),
     pub state_x: i32,
     pub widget_at: (i32, i32),
@@ -111,12 +130,13 @@ impl Row {
         Widget::new(self.hit(), self.kind)
     }
 
-    /// One cannot, and it is drawn anyway. *Full screen* is a DirectDraw
-    /// mode switch in a program that is a `winit` window — and in the original
-    /// it is already a permanent *Yes* on any desktop that is not 8bpp, because
-    /// `Display_Init` (`0x0042E5C0`) forces it.
-    pub fn supported(&self) -> bool {
-        self.setting != Setting::FullScreen
+    pub fn is_ours(&self) -> bool {
+        matches!(self.label, Label::Ours(_))
+    }
+
+    /// A button opens something and shows no state word.
+    pub fn is_button(&self) -> bool {
+        matches!(self.setting, Setting::StartGameHelp | Setting::OriginalBugs)
     }
 }
 
@@ -133,10 +153,10 @@ pub const WIDGET_FRAME: usize = 25;
 /// table `g_advancedOptWidgets` holds **four** records. *"Fight humans only?"*
 /// is the fourth, it is on this panel, and it changes a rule
 /// (`FUN_004A6A30` auto-resolves a battle the local player is not in when the
-/// byte is 0). `[V]`, both counts.
+/// byte is 0). `[V]`, both counts. The two rows after them are ours, C283.
 const ADVANCED: &[Row] = &[
     Row {
-        label: 1,
+        label: Label::Eng(1),
         label_at: (0x60, 0xA0),
         state_x: 0x140,
         widget_at: (280, 156),
@@ -145,7 +165,7 @@ const ADVANCED: &[Row] = &[
         setting: Setting::AdvancedFarming,
     },
     Row {
-        label: 2,
+        label: Label::Eng(2),
         label_at: (0x60, 0xC0),
         state_x: 0x140,
         widget_at: (280, 188),
@@ -154,7 +174,7 @@ const ADVANCED: &[Row] = &[
         setting: Setting::ArmyForaging,
     },
     Row {
-        label: 3,
+        label: Label::Eng(3),
         label_at: (0x60, 0xE0),
         state_x: 0x140,
         widget_at: (280, 220),
@@ -163,13 +183,31 @@ const ADVANCED: &[Row] = &[
         setting: Setting::Exploration,
     },
     Row {
-        label: 4,
+        label: Label::Eng(4),
         label_at: (0x60, 0x100),
         state_x: 0x140,
         widget_at: (280, 252),
         kind: crate::arm!("0x0043470D/opt-fight-humans-only", Delayed),
         words: Words::YesNo,
         setting: Setting::FightHumansOnly,
+    },
+    Row {
+        label: Label::Ours("Battle controls"),
+        label_at: (0x60, 0x100 + OURS_ROW_H),
+        state_x: 0x140,
+        widget_at: (280, 252 + OURS_ROW_H),
+        kind: crate::arm!("ours/opt-battle-controls", Delayed),
+        words: Words::Controls,
+        setting: Setting::BattleControls,
+    },
+    Row {
+        label: Label::Ours("The original's bugs"),
+        label_at: (0x60, 0x100 + OURS_ROW_H * 2),
+        state_x: 0x140,
+        widget_at: (280, 252 + OURS_ROW_H * 2),
+        kind: crate::arm!("ours/opt-original-bugs", Delayed),
+        words: Words::YesNo,
+        setting: Setting::OriginalBugs,
     },
 ];
 
@@ -186,7 +224,7 @@ const ADVANCED: &[Row] = &[
 /// `[V]`
 const SOUND: &[Row] = &[
     Row {
-        label: 1,
+        label: Label::Eng(1),
         label_at: (0x60, 0xA0),
         state_x: 0x140,
         widget_at: (280, 156),
@@ -195,7 +233,7 @@ const SOUND: &[Row] = &[
         setting: Setting::Music,
     },
     Row {
-        label: 2,
+        label: Label::Eng(2),
         label_at: (0x60, 0xC0),
         state_x: 0x140,
         widget_at: (280, 188),
@@ -204,7 +242,7 @@ const SOUND: &[Row] = &[
         setting: Setting::SoundEffects,
     },
     Row {
-        label: 3,
+        label: Label::Eng(3),
         label_at: (0x60, 0xE0),
         state_x: 0x140,
         widget_at: (280, 220),
@@ -219,10 +257,10 @@ const SOUND: &[Row] = &[
 /// Two rows **and two different word pairs**: *Animations* is On/Off (group 19)
 /// and *Full screen* is Yes/No (group 18), on the same panel. Group 52 index 3,
 /// *"(F5 key re-sizes window to 640x480)"*, is drawn only while the game is
-/// windowed. `[V]`
+/// windowed. `[V]` The two rows after them are ours, C283.
 const DISPLAY: &[Row] = &[
     Row {
-        label: 1,
+        label: Label::Eng(1),
         label_at: (0x60, 0xD0),
         state_x: 0x140,
         widget_at: (280, 204),
@@ -231,13 +269,31 @@ const DISPLAY: &[Row] = &[
         setting: Setting::Animations,
     },
     Row {
-        label: 2,
+        label: Label::Eng(2),
         label_at: (0x60, 0xF0),
         state_x: 0x140,
         widget_at: (280, 236),
         kind: crate::arm!("0x00434B10/opt-full-screen", Delayed),
         words: Words::YesNo,
         setting: Setting::FullScreen,
+    },
+    Row {
+        label: Label::Ours("Wide screen"),
+        label_at: (0x60, 0xF0 + OURS_ROW_H),
+        state_x: 0x140,
+        widget_at: (280, 236 + OURS_ROW_H),
+        kind: crate::arm!("ours/opt-wide", Delayed),
+        words: Words::YesNo,
+        setting: Setting::Wide,
+    },
+    Row {
+        label: Label::Ours("Sharp text"),
+        label_at: (0x60, 0xF0 + OURS_ROW_H * 2),
+        state_x: 0x140,
+        widget_at: (280, 236 + OURS_ROW_H * 2),
+        kind: crate::arm!("ours/opt-sharp-text", Delayed),
+        words: Words::OnOff,
+        setting: Setting::SharpText,
     },
 ];
 
@@ -248,7 +304,7 @@ const DISPLAY: &[Row] = &[
 /// from the two above it because it is not in the state column.
 const HELP: &[Row] = &[
     Row {
-        label: 1,
+        label: Label::Eng(1),
         label_at: (0x80, 0xC0),
         state_x: 0x120,
         widget_at: (240, 188),
@@ -257,7 +313,7 @@ const HELP: &[Row] = &[
         setting: Setting::TipScreens,
     },
     Row {
-        label: 2,
+        label: Label::Eng(2),
         label_at: (0x80, 0xE0),
         state_x: 0x120,
         widget_at: (240, 220),
@@ -266,7 +322,7 @@ const HELP: &[Row] = &[
         setting: Setting::ToolTips,
     },
     Row {
-        label: 3,
+        label: Label::Eng(3),
         label_at: (0x80, 0x100),
         state_x: 0x120,
         widget_at: (288, 252),

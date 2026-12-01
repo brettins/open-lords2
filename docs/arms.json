@@ -1721,9 +1721,9 @@
       "screen": "0x43",
       "gesture": "left-press-delayed",
       "addr": "0x00434B10",
-      "what": "Display options row 2: record 1 (0x004DDCD0) at (280, 236), kind 5. Opt_ToggleFullScreen leaves the panel FIRST (g_screenId = 0 on the campaign, 0x29 in a battle), then: g_optFullScreen == 1 on a desktop that is not 8bpp -> Msg_Enqueue(0, g_localPlayer, 0x104), L2.eng group 260, 'Cannot change display.'. The low-resolution warning and the mode switch are the other two branches.",
-      "note": "Reproduced for the desktop this engine runs on, which is every modern one: Display_Init forces g_optFullScreen to 1 on any desktop that is not 8bpp, so the original takes this same branch there. Ours did nothing -- not even close the panel. The row is still drawn dimmed, which is our presentation and not this arm.",
-      "ours": "crates/l2-game/src/screens/options/mod.rs",
+      "what": "Display options row 2: record 1 (0x004DDCD0) at (280, 236), kind 5. Opt_ToggleFullScreen leaves the panel FIRST (g_screenId = 0 on the campaign, 0x29 in a battle), then one of three branches: g_optFullScreen == 1 on a desktop that is not 8bpp -> message 0x104, 'Cannot change display.'; windowed on a screen under 641 wide -> message 299, once; else the mode switch, g_optFullScreen flipped and Gfx_Restart.",
+      "note": "[D] C283: ours always takes the third branch, the mode switch, because this engine can switch on any desktop; the panel still closes first. Before C283 it took the first (C238), which left a player no way to leave full screen but Alt+Enter.",
+      "ours": "crates/l2-game/src/screens/options/screen.rs",
       "evidence": "V"
     },
     {
@@ -3840,6 +3840,54 @@
       "what": "Escape or Enter closes the message scroll.",
       "why": "Msg_HandleInput tests no key, and the window procedure (0x004B29BE) has no arm that reaches the message system either -- its WM_KEYDOWN cases are the seven editing keys and the control-group digits.",
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/opt-battle-controls",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options row 5, 'Battle controls' Classic/Modern: Prefs::battle_controls, per seat, out of the digest.",
+      "why": "C283: C272's scheme had only BattleControls= in prefs.ini.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-original-bugs",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options row 6, 'The original's bugs': a button that opens the quirks page (ours/options-quirks-page) over the panel.",
+      "why": "C283: the quirks page was reachable only from the developer index. The original's five-item Options menu (g_menuBarItems 0x004DC428) is left as it is.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-sharp-text",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 4, 'Sharp text' On/Off: Prefs::sharp_text, the same switch as F9 (ours/sharp-text-toggle).",
+      "why": "C283: F9 alone is a hidden key; the setting needs a row.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-wide",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 3, 'Wide screen' Yes/No: Prefs::wide, twenty frames after the press like the original rows. In a window the window reshapes to 16:9 or 4:3.",
+      "why": "C283: every setting a player can change is in the interface. C282's Wide= had only prefs.ini.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
     },
     {
       "id": "ours/options-keyboard-close",
