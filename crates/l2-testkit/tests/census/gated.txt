@@ -35,7 +35,7 @@ crates/l2-game/tests/audio_install/exe_tables.rs install 2
 crates/l2-game/tests/audio_install/format_tests.rs executable 1
 crates/l2-game/tests/audio_install/format_tests.rs install 2
 crates/l2-game/tests/audio_install/track_tests.rs england 1
-crates/l2-game/tests/audio_install/track_tests.rs install 2
+crates/l2-game/tests/audio_install/track_tests.rs install 3
 crates/l2-game/tests/audio_install/voice_tests.rs install 4
 crates/l2-game/tests/audio_screens/audio_behavior.rs install 1
 crates/l2-game/tests/audio_screens/screens/panels_and_sites.rs install 3

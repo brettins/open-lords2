@@ -154,6 +154,12 @@ pub fn change_owner(
     restore: Restore,
 ) -> Capture {
     explored.reveal_county(new_owner, map, county);
+    // `Realm_UpdateTotals(newOwner)` (`0x0049D1E0`), `004a0000.c:3039`, before the owner
+    // write: `+0x60` is the share without this county until the next recount. [V] #57
+    let (armies, total_men) = units.realm_totals(new_owner);
+    if let Some(r) = realms.get_mut(new_owner as usize) {
+        crate::ai::update_realm_totals(r, &counties[..], restore.county_count, new_owner, armies, total_men);
+    }
     let is_human = realms.get(new_owner as usize).is_some_and(|r| r.is_human);
     let held_before = counties
         .iter()

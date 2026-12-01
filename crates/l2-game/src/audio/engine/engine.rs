@@ -140,10 +140,9 @@ impl Audio {
         }
     }
 
-    /// The campaign ladder is re-evaluated every call, so taking a county that
-    /// crosses a threshold changes the bed at the moment it happens — which is
-    /// what the original does too, since `FUN_00499ACA` is called on every
-    /// return to the campaign map.
+    /// `Music_StartCampaign` (`0x00499ACA`) runs only from its eight callers: arriving on the
+    /// campaign (new game, battle, film, music on) or a new cue. A share that moves between
+    /// them keeps the bed. [V] #57
     pub fn follow(&mut self, scene: Scene) {
         // **`Music_StartBattle` (`0x00477B2F`), its first two statements:**
         //
@@ -196,7 +195,14 @@ impl Audio {
                 self.scene = Some(scene);
                 return;
             }
-            Scene::Campaign { county_count, share_of_map_pct } => {
+            Scene::Campaign { county_count, share_of_map_pct, cue } => {
+                if matches!(self.scene, Some(Scene::Campaign { cue: was, .. }) if was == cue) {
+                    self.scene = Some(scene);
+                    return;
+                }
+                // Music_Play `0x004263AD`: `Music_Stop(channel)` before the open, so a re-pick
+                // of the same track restarts it. [V]
+                self.stop_music();
                 Some(track::campaign(county_count, share_of_map_pct))
             }
             // `Screen_DrawConquest` (`0x0041E1DD`)'s first statement after its

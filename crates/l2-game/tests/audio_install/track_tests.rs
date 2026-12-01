@@ -35,12 +35,12 @@ fn england_turn_one_would_play_scroll1() {
     let scene = l2_game::audio::scene(&machine, &game);
     assert_eq!(
         scene,
-        l2_game::audio::Scene::Campaign { county_count: 1, share_of_map_pct: 7 },
-        "PctOf(1, 14)"
+        l2_game::audio::Scene::Campaign { county_count: 1, share_of_map_pct: 0, cue: 0 },
+        "+0x60 as the save holds it: Music_StartCampaign 0x00499ACA reads the field, #57"
     );
     assert_eq!(track::campaign(1, 7), track::Music::Scroll(1));
 
-    assert_eq!(realm.share_of_map_pct, 0, "the derived field is not populated on import");
+    assert_eq!(track::campaign(1, 0), track::Music::Scroll(1));
 
     let front = l2_game::screen::Machine::new(l2_game::screen::ScreenId::Setup(
         l2_game::screens::setup::SetupPage::Title,
@@ -73,3 +73,27 @@ fn a_real_track_comes_out_of_the_mixer_audible() {
     assert!(peak > 0.001, "went silent partway through (peak {peak})");
 }
 
+
+/// #57: `Music_StartCampaign` (`0x00499ACA`) runs only from its callers, so a share that moves
+/// on the map keeps the bed until a cue or an arrival. Ablation: delete the `was == cue`
+/// early return in `Audio::follow` and the first assertion after the recount goes red.
+#[test]
+fn the_campaign_bed_moves_only_when_a_caller_asks() {
+    use l2_game::audio::{Audio, Scene};
+    let Some(dir) = l2_testkit::install_dir() else {
+        l2_testkit::skip!("no game install, so nothing to open");
+    };
+    let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
+    let mut audio = Audio::headless(&platform.vfs);
+    let at = |count, share, cue| Scene::Campaign { county_count: count, share_of_map_pct: share, cue };
+    audio.follow(Scene::FrontEnd);
+    audio.follow(at(2, 7, 0));
+    assert_eq!(audio.music_name().as_deref(), Some("scroll1.wav"), "Game_NewGame");
+    audio.follow(at(2, 15, 0));
+    assert_eq!(audio.music_name().as_deref(), Some("scroll1.wav"), "a recount calls nothing");
+    audio.follow(at(3, 15, 1));
+    assert_eq!(audio.music_name().as_deref(), Some("scroll3.wav"), "County_ChangeOwner#1");
+    audio.follow(Scene::Film { over_battle: false });
+    audio.follow(at(3, 29, 1));
+    assert_eq!(audio.music_name().as_deref(), Some("scroll4.wav"), "CastleBuild_Confirm after its film");
+}

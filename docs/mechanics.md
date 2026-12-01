@@ -768,7 +768,12 @@ sites *"a limit of the design"*: a sword swing is an event inside a
   758: always played in the first map right away"*; both halves hold, and the **first** clause
   is why the second is *almost* always — one county is `Scroll1` at any map size, and only
   from the second does the percentage decide.
-  is the whole management surface.
+
+  **[V] It is checked only at eight moments**, not continuously: a new game, a load, music
+  switched on, a battle's end, any film's end over the map (the castle order's included), and
+  the player taking a county. That last check reads the share **before** the county just
+  taken (`docs/bugs.md` B293), so the step up is heard at the next of the others — usually a
+  castle order. Issue #57.
 
   **[V] The battle music alternates in pairs**, it does not choose. `Music_StartBattle`
   (`0x00477B2F`) keeps two 0/1 toggles: a field battle flips `DAT_00553D28` between

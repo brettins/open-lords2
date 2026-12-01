@@ -173,15 +173,15 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_six_more() {
     assert_eq!(audio.file_count(), 771, "the install's sound count moved");
 
     audio.follow(Scene::FrontEnd);
-    for (counties, share) in [(1, 7), (2, 7), (2, 8), (2, 15), (2, 29), (2, 43)] {
-        audio.follow(Scene::Campaign { county_count: counties, share_of_map_pct: share });
+    for (cue, (counties, share)) in [(1, 7), (2, 7), (2, 8), (2, 15), (2, 29), (2, 43)].into_iter().enumerate() {
+        audio.follow(Scene::Campaign { county_count: counties, share_of_map_pct: share, cue: cue as u32 });
     }
     for _ in 0..2 {
         for kind in [
             l2_game::audio::track::BattleKind::Field,
             l2_game::audio::track::BattleKind::Siege,
         ] {
-            audio.follow(Scene::Campaign { county_count: 1, share_of_map_pct: 7 });
+            audio.follow(Scene::Campaign { county_count: 1, share_of_map_pct: 7, cue: 0 });
             audio.follow(Scene::Battle(kind));
         }
     }

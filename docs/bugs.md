@@ -543,6 +543,19 @@ the defeat fanfare sounds when the local player loses, field or siege, and a win
 earlier reading took `g_battleLoser` at its name and played it on a win instead: our
 `field-battle-manual` trace showed `bat_win1.smk`, then `ff_lose.wav`.
 
+### B293 — Taking a county moves the campaign music one county late
+
+`County_ChangeOwner` (`0x004A72FE`) calls `Realm_UpdateTotals(newOwner)` (`004a0000.c:3039`)
+before it writes the owner, bumps `+0x29` by hand and leaves `+0x60` alone; its
+`Music_StartCampaign` (`:3045`) then reads the share **without** the county just taken. The
+county that crosses 8/15/29/43 % does not change the bed. The next recount fixes `+0x60`, and the
+next of `Music_StartCampaign`'s eight callers plays it — a castle order's film is the one a
+player hears (issue #57). The capture letter's share rungs (`0x77`–`0x7D`) read the same stale
+value. [V] on the code; [I] that the order is a slip.
+
+Reproduced: `conquest::change_owner` runs the recount first, `audio::Audio::follow` re-picks
+only on a caller. No quirk yet.
+
 ## 2.10 Screens and navigation
 
 ### B79 — Typing your name over the default one leaves the tail of it behind
