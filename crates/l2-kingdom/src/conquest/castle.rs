@@ -128,6 +128,9 @@ pub fn garrison_apply(
     let slot = if sitting == 0 {
         let tile = crate::map::castle_tile(map, county);
         let u = units.get_mut(army)?;
+        // 0x004A79A3 `g_units[unit].field_0x1a = 5;` — dropped, an AI garrison kept its old mission
+        // and Ai_AdvanceArmies marched it out next turn (#59) [V].
+        u.mission = crate::ai_army::Mission::GARRISON;
         u.garrison_county = county;
         if let Some(tile) = tile {
             let (x, y) = crate::map::coords(tile);
