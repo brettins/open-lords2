@@ -61,6 +61,9 @@ pub struct Quirks {
 /// met, so the comment standing in this space said *"no
     /// presentation quirk has landed yet"* and named this one as the first.
     pub grey_county_name: bool,
+    /// B293: the campaign music counts the county just taken. Fixed reads
+    /// `PctOf(+0x29, g_countyCount)` at the re-pick instead of the stale `+0x60`.
+    pub music_hears_new_county: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -71,7 +74,7 @@ pub struct Quirks {
 /// stale: `quirks_catalogue.rs` fails if a field is missing from it, if a row
 /// names a field that does not exist, or if a row cites an entry `docs/bugs.md`
 /// does not have.
-pub const PRESENTATION: &[(&str, &str)] = &[("grey_county_name", "B64")];
+pub const PRESENTATION: &[(&str, &str)] = &[("grey_county_name", "B64"), ("music_hears_new_county", "B293")];
 
 impl Quirks {
     /// Whether this defect is **fixed** — the field's own sense, and the
@@ -87,6 +90,7 @@ impl Quirks {
 // can have — so it is asserted.
         match field {
             "grey_county_name" => self.grey_county_name,
+            "music_hears_new_county" => self.music_hears_new_county,
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _)| *f == other),
@@ -104,6 +108,7 @@ impl Quirks {
     pub fn set_fixed(&mut self, field: &str, fixed: bool) {
         match field {
             "grey_county_name" => self.grey_county_name = fixed,
+            "music_hears_new_county" => self.music_hears_new_county = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"

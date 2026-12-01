@@ -554,7 +554,9 @@ player hears (issue #57). The capture letter's share rungs (`0x77`–`0x7D`) rea
 value. [V] on the code; [I] that the order is a slip.
 
 Reproduced: `conquest::change_owner` runs the recount first, `audio::Audio::follow` re-picks
-only on a caller. No quirk yet.
+only on a caller. Presentation switch `l2_game::game::Quirks::music_hears_new_county`: fixed,
+the music reads the share with the new county; the stored `+0x60` the AI and the letter read
+is unchanged.
 
 ## 2.10 Screens and navigation
 

@@ -72,9 +72,15 @@ pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
         return Scene::Conquest { ended: game.prefs.kept.campaign_map >= crate::victory::CAMPAIGN_LENGTH };
     }
     let realm = game.kingdom.realms.get(game.player as usize);
+    let county_count = realm.map_or(0, |r| r.county_count);
+    let share_of_map_pct = match game.presentation_quirks.music_hears_new_county {
+        // B293 fixed: the share with the county just taken.
+        true => l2_kingdom::industry::pct_of(county_count as i32, game.kingdom.county_count as i32),
+        false => realm.map_or(0, |r| r.share_of_map_pct),
+    };
     Scene::Campaign {
-        county_count: realm.map_or(0, |r| r.county_count),
-        share_of_map_pct: realm.map_or(0, |r| r.share_of_map_pct),
+        county_count,
+        share_of_map_pct,
         cue: game.music_cues,
     }
 }

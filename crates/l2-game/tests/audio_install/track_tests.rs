@@ -95,3 +95,23 @@ fn the_campaign_bed_moves_only_when_a_caller_asks() {
     audio.follow(at(3, 29, 1));
     assert_eq!(audio.music_name().as_deref(), Some("scroll4.wav"), "CastleBuild_Confirm after its film");
 }
+
+/// B293's presentation switch: off, the scene carries the stored `+0x60`; on, the share with
+/// the county just taken. Ablation: make the `true` arm in `audio::scene` read the stored field.
+#[test]
+fn the_b293_switch_lets_the_music_count_the_new_county() {
+    let save = l2_testkit::england!();
+    let mut game = l2_game::scenario::from_save(&save, l2_kingdom::tables::Tables::DEFAULT)
+        .expect("the fixture loads");
+    let me = game.player as usize;
+    game.kingdom.realms[me].county_count = 3;
+    game.kingdom.realms[me].share_of_map_pct = 14;
+    let machine = l2_game::screen::Machine::new(l2_game::screen::ScreenId::Campaign);
+    let share = |g: &l2_game::Game| match l2_game::audio::scene(&machine, g) {
+        l2_game::audio::Scene::Campaign { share_of_map_pct, .. } => share_of_map_pct,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(share(&game), 14, "the original: two counties of fourteen, as stored");
+    game.presentation_quirks.music_hears_new_county = true;
+    assert_eq!(share(&game), 21, "fixed: PctOf(3, 14)");
+}

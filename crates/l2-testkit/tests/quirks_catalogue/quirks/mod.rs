@@ -136,7 +136,7 @@ fn sources(root: &Path) -> Vec<(String, String)> {
 }
 
 fn presentation(root: &Path) -> (Vec<(String, String)>, Vec<String>) {
-    let src = read(root, "crates/l2-game/src/game/mod.rs");
+    let src = read(root, "crates/l2-game/src/game/quirk_set.rs");
 
     let table = src
         .split("pub const PRESENTATION: &[(&str, &str)] = &[")
