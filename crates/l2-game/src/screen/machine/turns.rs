@@ -82,7 +82,9 @@ impl Machine {
             // [D] pace.rs: each of the original's ticks has a frame of its own, so the gate is asked again.
             if step > 0 {
                 let battle = ctx.game.battle.is_some() || self.stack.iter().any(|s| s.id() == ScreenId::Battlefield);
-                if wound || battle || self.ticks_withheld(ctx.game) {
+                // Season_FinishFade 004b0000.c:6711 sits after the tick loop: once a frame.
+                let fading = self.stack.iter().any(|s| s.id() == ScreenId::Campaign && s.fade().is_some());
+                if wound || battle || fading || self.ticks_withheld(ctx.game) {
                     break;
                 }
                 wound = self.wind_turn(ctx, false);

@@ -36,3 +36,21 @@ fn game_speed_paces_the_turn() {
     assert!(slow > 0, "and still ticks");
     assert_eq!(stopped, 0, "speed 0: local_10 = 0");
 }
+
+/// FUN_004BB978 at speed 100 is 2 ms, so our 16 ms frame runs eight of the original's ticks.
+/// Ablation: the extra-step loop in `Machine::update_screens`.
+#[test]
+fn speed_one_hundred_runs_a_turn_in_an_eighth_of_the_frames() {
+    let game = england!();
+    let frames = |paced: bool| {
+        let mut game = game.clone();
+        game.prefs.tip_screens = false;
+        game.prefs.game_speed = 100;
+        let mut machine = Machine::new(ScreenId::Campaign);
+        second_turn(&mut game, &mut machine);
+        machine.pace_by_speed = paced;
+        watch_a_turn(&mut game, &mut machine)[0].len()
+    };
+    let (one, eight) = (frames(false), frames(true));
+    assert!(eight * 4 < one, "{eight} frames paced against {one} at a tick a frame");
+}

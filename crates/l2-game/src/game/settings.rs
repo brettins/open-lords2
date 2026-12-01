@@ -90,7 +90,7 @@ pub struct Prefs {
     pub scroll_speed: i32,
     /// `g_optGameSpeed` (`0x0053F230`) — the same eleven settings and the same
     /// spinner, default **90**. FUN_004BB978 reads it at `0x004BBAC3` [V]:
-    /// [`crate::screen::tick_gate::Pace`].
+    /// [`crate::screen::pace::Pace`].
     pub game_speed: i32,
     /// **Ours: the debug overlay** — every marker, outline and line of our own
     /// 5 × 7 text that the original does not draw, on every screen. **Off by
