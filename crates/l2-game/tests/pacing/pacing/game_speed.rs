@@ -1,6 +1,6 @@
 use super::*;
 
-/// Frames out of `frames` on which `Turn_Tick` moved the turn, after End Turn at `speed`.
+/// Frames on which Turn_Tick 0x0049A010 moved the turn.
 fn turn_ticks(mut game: l2_game::Game, speed: i32, frames: u32) -> u32 {
     game.prefs.tip_screens = false;
     game.prefs.game_speed = speed;
