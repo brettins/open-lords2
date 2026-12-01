@@ -54,6 +54,10 @@ impl Machine {
         // FUN_00476E21 0x00476E21 restored g_screenId at the dismissal, before this gate [V].
         self.seat_tip_host(ctx.game);
         let withheld = self.ticks_withheld(ctx.game);
+        let net = ctx.game.multiplayer || ctx.game.net.lockstep;
+        let speed = ctx.game.prefs.game_speed;
+        // FUN_004BB978 004b0000.c:7638 g_optGameSpeed [V]; [D] netcode: one seat's speed cannot pace a shared world.
+        let withheld = if net { withheld } else { !ctx.game.pace.frame(speed, withheld) };
         // Turn_Tick 0x0049A010 00490000.c:4787 counts DAT_005440C8 down inside the tick [V].
         // A network game's clock is `net::frame`'s, on the session's tick.
         if !ctx.game.net.lockstep {

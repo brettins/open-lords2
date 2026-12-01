@@ -13327,7 +13327,7 @@
       "name": "g_optGameSpeed",
       "section": "ui",
       "confidence": "verified",
-      "comment": "Options > Game Speed. The slider dialog edits it with step 10 over 0..100 and displays it divided by ten. [V] It lives at +0x50 of the persisted settings block g_options, and its default is 90, written by Options_SetDefaults. A throttle at 0x004BBAC3 reads it with arithmetic exactly parallel to Map_ScrollThrottle's; [I] that this is what produces the main loop's ticksDue - the bytes were decoded, the link to the loop was not traced."
+      "comment": "Options > Game Speed. The slider dialog edits it with step 10 over 0..100 and displays it divided by ten. [V] It lives at +0x50 of the persisted settings block g_options, and its default is 90, written by Options_SetDefaults. [V] FUN_004BB978 reads it at 0x004BBAC3 (004b0000.c:7638): q = (100 - speed) / 10, no tick at q >= 10, else one tick once timeGetTime has moved q * 10 + 2 ms past the last tick's stamp. Battle_Frame takes the return as local_c (6707) and runs Turn_Tick/Units_Tick or the battle's passes that many times. Speed 0 stops the world. Ours: tick_gate::Pace (#58)."
     },
     {
       "addr": "0x0053F234",

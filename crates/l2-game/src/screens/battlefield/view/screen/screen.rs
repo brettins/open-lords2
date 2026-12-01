@@ -237,6 +237,7 @@ impl Screen for BattlefieldScreen {
         }
         let speed = ctx.game.prefs.scroll_speed;
         let scheme = ctx.game.prefs.battle_controls;
+        let due = ctx.game.pace.due() || ctx.game.multiplayer || ctx.game.net.lockstep;
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         live.latch_controls(scheme);
         live.announce_modern();
@@ -245,7 +246,8 @@ impl Screen for BattlefieldScreen {
         }
         live.edge_scroll(speed);
         // In a network game `net::frame` steps the battle on its tick.
-        for _ in 0..live.ticks_this_frame() {
+        // Battle_Frame 004b0000.c:6940 runs the passes ticksDue times, FUN_004BB978 [V].
+        for _ in 0..if due { live.ticks_this_frame() } else { 0 } {
             if !live.deferred {
                 live.tick();
             }

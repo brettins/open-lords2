@@ -149,3 +149,26 @@ fn the_battle_column_is_two_pixels_narrower_than_the_campaign_one() {
     );
 }
 
+
+/// Battle_Frame 004b0000.c:6940 runs the battle's passes ticksDue times; FUN_004BB978 reads
+/// g_optGameSpeed (#58). Ablation: `due` in `BattlefieldScreen::update`.
+#[test]
+fn a_battle_runs_at_the_game_speed() {
+    let Some((assets, _p)) = install() else {
+        l2_testkit::skip!("no game install");
+    };
+    let mut canvas = Canvas::screen();
+    let mut run = |speed| {
+        let (mut g, mut m) = skirmish();
+        g.prefs.game_speed = speed;
+        let before = live(&g).runner.tick;
+        for _ in 0..40 {
+            frame(&mut m, &mut g, &assets, &mut canvas);
+        }
+        live(&g).runner.tick - before
+    };
+    let (fast, slow, stopped) = (run(90), run(50), run(0));
+    assert!(fast >= 30, "speed 90 is a pass a frame: {fast}");
+    assert!(slow > 0 && slow <= fast * 16 / 52 + 2, "speed 50 is 52 ms: {slow} of {fast}");
+    assert_eq!(stopped, 0, "speed 0: local_10 = 0");
+}
