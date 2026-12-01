@@ -10,8 +10,8 @@
 //!
 //! `local_8` is `timeGetTime() - _DAT_004E5B0C`, restamped only on a tick. Single player
 //! `FUN_0043DE70` returns 1 and row 0 of `DAT_004E3260` is 160 ones [V], so neither withholds.
-//! [V] measured, Wine 11.22, `_DAT_004E5B0C` sampled 3 s on the England map: 83.7 ticks/s at
-//! speed 90 (every gap 12 ms), 500.3 at 100 (2 ms), 19.7 at 50 (52 ms), none at 0. The loop
+//! [V] measured, Wine 11.22, `_DAT_004E5B0C` sampled 3 s on the England map: every gap 12 ms at
+//! speed 90 (83.3 ticks/s), 2 ms at 100 (500), 52 ms at 50 (19.2), no tick at 0. The loop
 //! is never the limit. Per seat, never in the digest.
 
 const TICK_US: u32 = crate::TICK_MS * 1000;
@@ -95,9 +95,9 @@ mod tests {
     #[test]
     fn the_original_speeds_are_its_measured_rates() {
         let per_s = |speed| steps(speed, false, 6250).div_ceil(100);
-        assert_eq!(per_s(90), 84, "12 ms: 83.3, as measured 83.7");
+        assert_eq!(per_s(90), 84, "12 ms: 83.3/s");
         assert_eq!(per_s(100), 500, "2 ms: eight a frame");
-        assert_eq!(per_s(50), 20, "52 ms: 19.2, as measured 19.7");
+        assert_eq!(per_s(50), 20, "52 ms: 19.2/s");
         assert_eq!(steps(0, false, 1000), 0, "iVar3 = 10: local_10 = 0");
     }
 
