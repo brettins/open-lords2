@@ -36,11 +36,6 @@ pub const GROUP_YES_NO: usize = 18;
 /// index 2 is unused here.
 pub const GROUP_ON_OFF: usize = 19;
 
-/// `L2.eng` group 260 — message `0x104`, *"Cannot change display."* — which
-/// `Opt_ToggleFullScreen` enqueues when the flag is 1 and the desktop is not
-/// 8bpp. `docs/formats/eng.md` §5 names that function as its consumer.
-pub const FULL_SCREEN_REFUSAL: u16 = 0x104;
-
 pub const DISPLAY_F5_NOTE: usize = 3;
 /// `(0x48, 0x108)` in `Screen_DisplayOptions`, moved below C283's two rows.
 pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108 + OURS_ROW_H * 2);

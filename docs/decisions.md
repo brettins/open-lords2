@@ -12949,4 +12949,5 @@ C238 kept the first because the original takes it on a modern desktop; ours can 
 so it takes the third, and the panel still closes. The F5 note is drawn only while windowed, as
 the painter's `if (!fullScreen)`. Every display change, by key or by row, lands in
 `App::apply_display` on the frame it is saved; a *Wide screen* click in a window reshapes it to
-16:9 or 4:3 so the click shows. Tests: `options/widget_tests/ours_rows_tests.rs`, each ablated.
+16:9 or 4:3 so the click shows. A battle latches its scheme when it opens
+(`latch_controls`), so a *Battle controls* click during one applies from the next. Tests: `options/widget_tests/ours_rows_tests.rs`, each ablated.

@@ -378,7 +378,8 @@ gauntlets. Ours changed it on the click. `docs/arms.json` group `options-panels`
 - ✅ **Tool tips** (Help options) — the tooltip layer is built. C167; a nudged tip returns
   without the one-second rest, `docs/bugs.md` B107.
 - ✅ **Full screen** — on any desktop that is not 256 colours the original closes the panel and
-  says *"Cannot change display."*, and so does ours. ✅ **Start game help** opens our own help
+  says *"Cannot change display."*; ours closes it and switches, the function's third branch
+  (C283). ✅ **Start game help** opens our own help
   window over `L2help.hlp`'s contents topic — chapter links, Back, scroll arrows, OK — where
   the original called `WinHelpA` (`Opt_GameHelpContents`, `0x00434942`). C241.
 
