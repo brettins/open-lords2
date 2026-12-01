@@ -229,6 +229,8 @@ impl SaveLoadScreen {
                         let prefs = ctx.game.prefs;
                         // FUN_0049C995 0x0049C995 :5760. [I] whether g_saveBlocks holds 0x0053F278.
                         let chosen = ctx.game.chosen_gold;
+                        // FUN_004976A1 `00490000.c:3149`: a load re-picks the campaign bed. [V]
+                        let cues = ctx.game.music_cues.wrapping_add(1);
                         // g_battleCounty is .bss and Save_Read 0x004ADFE6 does not read it [I].
                         game.kingdom.campaign.battle_county = ctx.game.kingdom.campaign.battle_county;
                         // g_moveCost 0x004F4080 is .bss and in no Save_Write block: a load keeps the last game's [V].
@@ -236,6 +238,7 @@ impl SaveLoadScreen {
                         *ctx.game = game;
                         ctx.game.tips = tips;
                         ctx.game.chosen_gold = chosen;
+                        ctx.game.music_cues = cues;
                         ctx.game.prefs = prefs;
                         if front {
                             return Transition::Push(ScreenId::Campaign);
