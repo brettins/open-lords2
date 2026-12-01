@@ -82,7 +82,7 @@
 //!       third pass — see [`ai_army::Evacuation`];
 //!     * `Army_BeginSiege` from the mover: an army sent at somebody else's
 //!       castle arrives and stops. The garrison half of the same tile is
-//!       [`Kingdom::garrison_army`]; `docs/decisions.md` C61.
+//!       [`conquest::garrison_apply`]; `docs/decisions.md` C61.
 //!
 //! 13. **`Score_RankRealms` is not in the `Season_Advance` pipeline** that
 //! §3.4 lists it in, and realm `+0x04` is a strength count
