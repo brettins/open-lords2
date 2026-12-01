@@ -33,6 +33,7 @@ $files = [ordered]@{
   'LICENSE' = 'LICENSE.txt'
   'NOTICE' = 'NOTICE.txt'
   'tools/run/README-player.txt' = 'README.txt'
+  'tools/run/privacy.txt' = 'PRIVACY.txt'
   'tools/run/icon/open-lords2.ico' = 'open-lords2.ico'
   # files:end
 }
@@ -54,7 +55,9 @@ if (-not $NoSetup) {
   $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
   if (-not $iscc) { $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
   if (-not (Test-Path $iscc)) { throw 'ISCC.exe (Inno Setup 6) not found; install it or pass -NoSetup' }
-  & $iscc /Q "/DStage=$stage" "/DBuild=$build" "/DOutDir=$dist" (Join-Path $root 'tools\run\setup.iss')
+  # #62: the crate's version, numeric as Windows version info needs.
+  $version = (Select-String -Path 'crates/l2-game/Cargo.toml' -Pattern '^version = "([0-9.]+)"').Matches[0].Groups[1].Value
+  & $iscc /Q "/DStage=$stage" "/DBuild=$build" "/DVersion=$version" "/DOutDir=$dist" (Join-Path $root 'tools\run\setup.iss')
   if ($LASTEXITCODE -ne 0) { throw 'setup build failed' }
   Write-Host "wrote $(Join-Path $dist "open-lords2-$build-setup.exe")"
 }

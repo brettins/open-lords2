@@ -27,15 +27,27 @@ pub fn configure(address: &str) {
     let _ = FLAG.set(address.trim().to_string());
 }
 
-/// `--relay`, then `LORDS2_RELAY`, then [`DEFAULT_RELAY`]; empty means none (C254).
+/// `--relay`, then `LORDS2_RELAY`, then `relay=` in [`INI`] beside the exe, then
+/// [`DEFAULT_RELAY`]; the first one present wins and empty means none (C254).
+/// Skipping empties let `--relay ""` fall through to the default (#62).
 pub fn configured() -> Option<String> {
-    let flag = FLAG.get().cloned();
-    let env = std::env::var(RELAY_VAR).ok();
-    [flag, env, Some(DEFAULT_RELAY.to_string())]
-        .into_iter()
-        .flatten()
-        .map(|s| s.trim().to_string())
-        .find(|s| !s.is_empty())
+    let ini = std::env::current_exe()
+        .ok()
+        .and_then(|e| std::fs::read_to_string(e.with_file_name(INI)).ok())
+        .and_then(|t| ini_relay(&t));
+    pick(FLAG.get().cloned(), std::env::var(RELAY_VAR).ok(), ini)
+}
+
+/// #62: the setup writes `relay=` here when the player turns join codes off.
+pub const INI: &str = "network.ini";
+
+fn ini_relay(text: &str) -> Option<String> {
+    text.lines().find_map(|l| l.trim().strip_prefix("relay=").map(str::to_string))
+}
+
+fn pick(flag: Option<String>, env: Option<String>, ini: Option<String>) -> Option<String> {
+    let s = flag.or(env).or(ini).unwrap_or_else(|| DEFAULT_RELAY.to_string());
+    Some(s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
 /// The joiner's thread: `JOIN 1 <code>` and the wait for `OK` (C254).
@@ -197,5 +209,29 @@ impl Host {
             let _ = tx.send(client::accept(&relay, &token, CONNECT));
         });
         self.accepting.push(rx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn o(s: &str) -> Option<String> {
+        Some(s.to_string())
+    }
+
+    #[test]
+    fn the_first_source_present_wins_and_empty_means_none() {
+        assert_eq!(pick(None, None, None).as_deref(), Some(DEFAULT_RELAY));
+        assert_eq!(pick(o(""), o("env:1"), None), None, "--relay \"\" turns it off");
+        assert_eq!(pick(None, o("env:1"), o("")).as_deref(), Some("env:1"));
+        assert_eq!(pick(None, None, o("")), None, "the setup's opt-out");
+        assert_eq!(pick(None, None, o(" ini:2 ")).as_deref(), Some("ini:2"));
+    }
+
+    #[test]
+    fn the_ini_line_is_read_with_or_without_a_value() {
+        assert_eq!(ini_relay("[net]\r\nrelay=\r\n").as_deref(), Some(""));
+        assert_eq!(ini_relay("[net]\nrelay=h:1\n").as_deref(), Some("h:1"));
+        assert_eq!(ini_relay("[net]\n"), None);
     }
 }

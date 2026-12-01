@@ -27,6 +27,7 @@ files='
   "LICENSE" = "LICENSE.txt"
   "NOTICE" = "NOTICE.txt"
   "tools/run/README-player.txt" = "README.txt"
+  "tools/run/privacy.txt" = "PRIVACY.txt"
   "tools/run/open-lords2.desktop" = "open-lords2.desktop"
   "tools/run/icon/open-lords2.svg" = "open-lords2.svg"
   # files:end

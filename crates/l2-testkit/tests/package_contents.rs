@@ -44,10 +44,10 @@ fn violations(list: &[(String, String)]) -> Vec<String> {
 
 #[test]
 fn the_package_list_holds_no_game_asset() {
-    for (script, exe, n) in [("tools/run/package.ps1", "l2-game.exe", 5), ("tools/run/package.sh", "l2-game", 6)] {
+    for (script, exe, n) in [("tools/run/package.ps1", "l2-game.exe", 6), ("tools/run/package.sh", "l2-game", 7)] {
         let text = std::fs::read_to_string(root().join(script)).unwrap();
         let list = entries(&text);
-        assert_eq!(list.len(), n, "{script}: exe, LICENSE, NOTICE, README, icon (+ desktop entry): {list:?}");
+        assert_eq!(list.len(), n, "{script}: exe, LICENSE, NOTICE, README, PRIVACY, icon (+ desktop entry): {list:?}");
         assert!(list.iter().any(|(_, n)| n == exe), "{script}: {list:?}");
         assert_eq!(violations(&list), Vec::<String>::new(), "{script}");
     }
