@@ -1,5 +1,5 @@
 {
-  "reviewed": "1f0bca79c51da78ee20105815f64c70b1a45a0c7",
+  "reviewed": "8491bd44d7f267fa666a756863a3577c8389467f",
   "date": "2026-12-01",
   "behaviours": [
     {
@@ -27,8 +27,8 @@
       "file": "crates/l2-game/src/screen/tick_gate.rs",
       "line": 73,
       "address": "0x004BB978",
-      "verdict": "mismatch",
-      "note": "Guard DAT_0053F238 (battle pause word) at 004b0000.c:7640 returns 0 without restamping; Pace is never told of the pause, keeps restamping, so the first tick after unpause can wait up to one period instead of running at once. Fixed in 8491bd44: turns.rs passes the battle's pause flag to Pace::frame as withheld."
+      "verdict": "match",
+      "note": "fixed in 8491bd44: turns.rs:62 passes LiveBattle::paused (ops.rs:118, FUN_0043B9A1 toggle of DAT_0053F238) as withheld; was a mismatch at 1f0bca79, the pause word at 004b0000.c:7640 returning 0 unstamped was not fed to Pace."
     },
     {
       "file": "crates/l2-game/src/screen/machine/turns.rs",
