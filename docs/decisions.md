@@ -4040,7 +4040,7 @@ because an army already sitting in a castle has no orders to give.
 It became reachable here the moment diplomacy started aiming armies, and it arrived as a
 panic in `unit::combine` — `units.remove(from)` followed by `get_mut(into)` on the slot just
 emptied. **Refused rather than reproduced**, in `conquest::reach_castle_building` and
-`Kingdom::garrison_army`: reproducing this one means reproducing a use-after-free, and the
+`conquest::garrison_apply` (`Kingdom::garrison_army`, a second port, deleted for #59): reproducing this one means reproducing a use-after-free, and the
 behaviour it would produce in the original is not a rule anybody could have observed.
 
 Worth recording for one reason beyond the fix: **it was found by a behaviour change three

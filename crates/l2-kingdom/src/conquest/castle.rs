@@ -127,17 +127,14 @@ pub fn garrison_apply(
         return None;
     }
     let slot = if sitting == 0 {
-        let tile = crate::map::castle_tile(map, county);
+        let (x, y) = garrison_tile(map, counties, county);
         let u = units.get_mut(army)?;
         // 0x004A79A3 `g_units[unit].field_0x1a = 5;` — dropped, an AI garrison kept its old mission
         // and Ai_AdvanceArmies marched it out next turn (#59) [V].
         u.mission = crate::ai_army::Mission::GARRISON;
         u.garrison_county = county;
-        if let Some(tile) = tile {
-            let (x, y) = crate::map::coords(tile);
-            u.x = x;
-            u.y = y;
-        }
+        u.x = x;
+        u.y = y;
         u.path.clear();
         u.moving = false;
         u.needs_destination = true;
@@ -174,8 +171,7 @@ pub fn repair_garrison_missions(
         if u.garrison_county != id as u8 || u.mission == crate::ai_army::Mission::GARRISON {
             continue;
         }
-        let castle = crate::map::castle_tile(map, id as u8).map(crate::map::coords);
-        if castle == Some(u.tile()) {
+        if garrison_tile(map, counties, id as u8) == u.tile() {
             u.mission = crate::ai_army::Mission::GARRISON;
         } else {
             u.garrison_county = 0;
@@ -183,4 +179,12 @@ pub fn repair_garrison_missions(
         }
     }
     units.recount_county_troops(counties, realms);
+}
+
+/// County `+0x74`/`+0x75`, which 0x004A79A3 always writes: [`crate::map::castle_tile`]; with no
+/// castle terrain, the county anchor [I].
+fn garrison_tile(map: &CampaignMap, counties: &[County; MAX_COUNTIES], county: u8) -> (u8, u8) {
+    crate::map::castle_tile(map, county).map(crate::map::coords).unwrap_or_else(|| {
+        counties.get(county as usize).map_or((0, 0), |c| (c.anchor_x, c.anchor_y))
+    })
 }

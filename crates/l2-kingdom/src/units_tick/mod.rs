@@ -65,15 +65,6 @@ pub enum Contact {
     Blocked { mover: usize, occupant: usize },
 }
 
-/// What became of an army that walked onto its own castle — the three arms of
-/// `Army_GarrisonApply` (`0x004A79A3`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Garrison {
-    Took,
-    Joined { into: usize },
-    TooMany,
-}
-
 /// **An army crossed into a county its owner does not own** — the comparison
 /// `Unit_EnterCounty` (`0x004ABB36`) makes on every border crossing:
 ///
@@ -133,7 +124,6 @@ impl UnitsTick {
     }
 }
 
-pub const GARRISON_MOVE_COST: i32 = 5;
 
 pub const OWNERLESS: u8 = 6;
 
