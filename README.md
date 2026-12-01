@@ -12,8 +12,10 @@ see [NOTICE](NOTICE). The engine reads an installation you supply and never writ
 1. Install Lords of the Realm II (the GOG and Steam editions both work).
 2. Download open-lords2 from [Releases](https://github.com/brettins/open-lords2/releases): a numbered release, or
    **Nightly**, rebuilt each night from the newest code that passed its tests.
-3. Unpack it and run `l2-game` (`l2-game.exe` on Windows). It finds most installs by
-   itself and asks for the folder otherwise.
+3. **Windows:** run `open-lords2-…-setup.exe`; it adds open-lords2 to the Start menu
+   (the `-windows-portable.zip` runs from any folder instead). **Linux:** mark
+   `open-lords2-…-x86_64.AppImage` executable and double-click it. It finds most installs
+   by itself and asks for the folder otherwise.
 
 `README.txt` in the download says where saves, settings and crash logs go, and lists the
 keys. Saves live in `%APPDATA%\open-lords2\saves` on Windows and
