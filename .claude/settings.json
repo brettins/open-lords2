@@ -17,6 +17,15 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/copy-gate.js\""
           }
         ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/review-reuse.js\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -34,6 +43,15 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/comment-lint.js\""
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/review-reuse.js\""
           }
         ]
       }
