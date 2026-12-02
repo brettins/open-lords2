@@ -223,3 +223,16 @@ fn taking_a_county_lifts_the_losers_garrison() {
     assert_eq!(units.get(g).map(|u| (u.owner, u.garrison_county)), Some((2, 0)));
 }
 
+
+/// #57: `Realm_UpdateTotals(newOwner)` runs before the owner write (`004a0000.c:3039`), so
+/// the taker's `+0x60` leaves out the county just taken. Ablation: delete the
+/// `update_realm_totals` call in `change_owner` and the share stays at 0.
+#[test]
+fn the_takers_share_is_recounted_without_the_county_it_takes() {
+    let (mut counties, mut realms) = world();
+    let mut units = Units::new();
+    let restore = Restore { county_count: 10, ..Restore::NEUTRAL };
+    change_owner(T, &mut counties, &mut realms, &mut units, 1, 2, 0, &CampaignMap::empty(), &mut Explored::new(), restore);
+    assert_eq!(realms[1].county_count, 2);
+    assert_eq!(realms[1].share_of_map_pct, crate::industry::pct_of(1, 10), "one county of ten, not two");
+}

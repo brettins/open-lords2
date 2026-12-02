@@ -446,6 +446,11 @@ pub struct Game {
     /// not-encoded: presentation, and one tick of it. What a screen asked the
     /// narrator for cannot change a number in the world.
     pub spoken: (u32, &'static str),
+    /// `Music_StartCampaign` (`0x00499ACA`) calls that no scene change shows: `County_ChangeOwner`
+    /// (`004a0000.c:3045`) and `FUN_004976A1`'s load (`00490000.c:3149`). Monotone. #57
+    ///
+    /// not-encoded: presentation.
+    pub music_cues: u32,
     /// **The Battle Master's book** — `DAT_0051FBC0`, `DAT_0051FD00`,
     /// `DAT_0051FD28`, `DAT_0053E9E0`, `DAT_00568988`, `DAT_00568214` and the
     /// last skirmish's two scores. Screens `0x2E` and `0x2F` read it and

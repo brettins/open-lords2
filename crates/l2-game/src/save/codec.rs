@@ -299,6 +299,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         pace: Default::default(),
         nobles_category: 0,
         nobles_spoken: 0,
+        music_cues: 0,
         spoken: (0, ""),
     })
 }

@@ -64,6 +64,9 @@ pub struct Quirks {
     /// B280: Game Speed on an even scale, 12 ms at 90 and times 2^(1/3) a notch, 0 the slowest,
     /// where the original's runs 2 ms at 100 and stops at 0. [`crate::screen::pace::Pace`].
     pub even_game_speed: bool,
+    /// B293: the campaign music counts the county just taken. Fixed reads
+    /// `PctOf(+0x29, g_countyCount)` at the re-pick instead of the stale `+0x60`.
+    pub music_hears_new_county: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -74,7 +77,11 @@ pub struct Quirks {
 /// stale: `quirks_catalogue.rs` fails if a field is missing from it, if a row
 /// names a field that does not exist, or if a row cites an entry `docs/bugs.md`
 /// does not have.
-pub const PRESENTATION: &[(&str, &str)] = &[("grey_county_name", "B64"), ("even_game_speed", "B280")];
+pub const PRESENTATION: &[(&str, &str)] = &[
+    ("grey_county_name", "B64"),
+    ("even_game_speed", "B280"),
+    ("music_hears_new_county", "B293"),
+];
 
 impl Quirks {
     /// Whether this defect is **fixed** — the field's own sense, and the
@@ -91,6 +98,7 @@ impl Quirks {
         match field {
             "grey_county_name" => self.grey_county_name,
             "even_game_speed" => self.even_game_speed,
+            "music_hears_new_county" => self.music_hears_new_county,
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _)| *f == other),
@@ -109,6 +117,7 @@ impl Quirks {
         match field {
             "grey_county_name" => self.grey_county_name = fixed,
             "even_game_speed" => self.even_game_speed = fixed,
+            "music_hears_new_county" => self.music_hears_new_county = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
