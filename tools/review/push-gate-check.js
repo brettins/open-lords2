@@ -19,8 +19,9 @@ const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(repo, f)), { recur
 const commit = (f, s, msg) => { write(f, s); git('add', '-A'); git('commit', '-qm', msg); };
 
 function flagged(args) {
-  const input = JSON.stringify({ tool_input: { command: `git -C ${repo} push ${args}` } });
+  const input = JSON.stringify({ tool_input: { command: `git -C "${repo}" push ${args}` } });
   const r = spawnSync('node', [hook], { input, env, encoding: 'utf8' });
+  if (/^push-gate:/m.test(r.stderr) || ![0, 2].includes(r.status)) throw new Error(`hook failed: ${r.stderr}`);
   return [...new Set([...r.stderr.matchAll(/^ {2}[0-9a-f]{9} (.+?) {2}\(needs/gm)].map((m) => m[1]))].sort();
 }
 

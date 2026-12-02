@@ -182,7 +182,6 @@ jobs:
       - name: Work ledger is well-formed
         run: node tools/pm/work.js --check
 
-      # push-gate.js once flagged main's own merge commits after main was merged
-      # into a PR branch; this replays that history in a throwaway repo.
+      # PR #63: main merged in, #65 #66 #30 #70 flagged.
       - name: push-gate flags only a branch's own commits
         run: node tools/review/push-gate-check.js

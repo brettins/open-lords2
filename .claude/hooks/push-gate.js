@@ -8,8 +8,9 @@
 //                                           tools/review/mark.js code
 //
 // Commits already in origin/main are never asked for, and a merge only for
-// what it resolved. A record or marker at commit R covers every commit up to R, and after a
-// rebase every commit whose patch-id matches one of them. A commit may instead carry the trailer
+// what it resolved. A record or marker at commit R covers every commit up to
+// R, and after a rebase every commit whose patch-id matches one of them. A
+// commit may instead carry the trailer
 // `Oracle-check: skip <reason>` or `Code-review: skip <reason>`, which stays in
 // the public history. Exit 2 blocks the call and sends stderr to the model.
 
@@ -92,7 +93,7 @@ function touched(repo, c) {
   if (!tryGit(repo, 'rev-parse', '-q', '--verify', `${c}^2`)) {
     return lines(git(repo, 'diff-tree', '--root', '--no-commit-id', '--name-only', '-r', c));
   }
-  const cc = execFileSync('git', ['diff-tree', '--cc', '--no-commit-id', '-r', c], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const cc = execFileSync('git', ['-c', 'core.quotepath=false', 'diff-tree', '--cc', '--no-commit-id', '-r', c], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
   return [...cc.matchAll(/^diff --(?:cc|combined) (.+)$/gm)].map((m) => unquote(m[1]));
 }
 
@@ -144,7 +145,7 @@ function gate(repo, r, kind, needs, reviews, key) {
 
 function main(command) {
   const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)\s+)?push\b([^;&|\n]*)/.exec(command);
-  if (!push || /--dry-run|\s-n(\s|$)/.test(push[0])) return 0;
+  if (!push || /--dry-run|(^|\s)-n(\s|$)/.test(push[2])) return 0;
   const repo = push[1] ? tryGit(unquote(push[1]), 'rev-parse', '--show-toplevel') : repoDir(command, push.index);
   if (!repo) return 0;
   const ts = targets(repo, push[2]);
