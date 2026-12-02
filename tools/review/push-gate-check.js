@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+// Scripted check of .claude/hooks/push-gate.js against a throwaway repo:
+// merging origin/main into a pushed PR branch flags only the branch's own
+// commits. `node tools/review/push-gate-check.js [hook]`; exit 1 on a mismatch.
+
+'use strict';
+
+const { execFileSync, spawnSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const hook = path.resolve(process.argv[2] || path.join(__dirname, '../../.claude/hooks/push-gate.js'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'push-gate-'));
+const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t', GIT_CONFIG_GLOBAL: '/dev/null' };
+const repo = path.join(tmp, 'work');
+const git = (...a) => execFileSync('git', a, { cwd: repo, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true }); fs.writeFileSync(path.join(repo, f), s); };
+const commit = (f, s, msg) => { write(f, s); git('add', '-A'); git('commit', '-qm', msg); };
+
+function flagged(args) {
+  const input = JSON.stringify({ tool_input: { command: `git -C ${repo} push ${args}` } });
+  const r = spawnSync('node', [hook], { input, env, encoding: 'utf8' });
+  return [...new Set([...r.stderr.matchAll(/^ {2}[0-9a-f]{9} (.+?) {2}\(needs/gm)].map((m) => m[1]))].sort();
+}
+
+let failed = 0;
+function expect(name, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify([...want].sort());
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `\n     got  ${JSON.stringify(got)}\n     want ${JSON.stringify(want)}`}`);
+}
+
+try {
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', path.join(tmp, 'origin.git')], { env });
+  execFileSync('git', ['clone', '-q', path.join(tmp, 'origin.git'), repo], { env, stdio: 'ignore' });
+  commit('crates/a/src/lib.rs', 'fn a() {}\n', 'init');
+  git('push', '-q', 'origin', 'main');
+
+  git('checkout', '-qb', 'pr');
+  commit('crates/a/src/pr.rs', 'fn pr() {}\n', 'pr: own work');
+  expect('new branch flags its own commit', flagged('-u origin pr'), ['pr: own work']);
+  git('push', '-qu', 'origin', 'pr');
+
+  git('checkout', '-q', 'main');
+  commit('crates/a/src/main.rs', 'fn m() {}\n', 'main: direct');
+  git('checkout', '-qb', 'other');
+  commit('crates/a/src/other.rs', 'fn o() {}\n', 'other: work');
+  git('checkout', '-q', 'main');
+  git('merge', '-q', '--no-ff', 'other', '-m', 'Merge pull request #65');
+  commit('crates/a/src/lib.rs', 'fn a() { 1 }\n', 'main: edits lib');
+  git('push', '-q', 'origin', 'main');
+
+  git('checkout', '-q', 'pr');
+  git('merge', '-q', '--no-edit', 'origin/main');
+  expect('clean merge of main flags nothing', flagged('origin pr'), []);
+
+  commit('crates/a/src/pr.rs', 'fn pr() { 2 }\n', 'pr: after merge');
+  expect('own commit after the merge is flagged, main is not', flagged('origin pr'), ['pr: after merge']);
+  git('push', '-q', 'origin', 'pr');
+
+  git('checkout', '-q', 'main');
+  commit('crates/a/src/lib.rs', 'fn a() { 3 }\n', 'main: conflicts');
+  git('push', '-q', 'origin', 'main');
+  git('checkout', '-q', 'pr');
+  commit('crates/a/src/lib.rs', 'fn a() { 4 }\n', 'pr: conflicts');
+  git('push', '-q', 'origin', 'pr');
+  try { git('merge', '-q', '--no-edit', 'origin/main'); } catch { /* conflict expected */ }
+  write('crates/a/src/lib.rs', 'fn a() { 34 }\n');
+  git('add', '-A');
+  git('commit', '-qm', 'pr: resolve main');
+  expect('merge with a conflict resolution is flagged', flagged('origin pr'), ['pr: resolve main']);
+} finally {
+  if (!process.env.KEEP) fs.rmSync(tmp, { recursive: true, force: true }); else console.log(tmp);
+}
+process.exit(failed ? 1 : 0);

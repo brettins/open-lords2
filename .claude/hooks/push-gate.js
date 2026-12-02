@@ -7,7 +7,8 @@
 //   code       any source file              a code-review marker from
 //                                           tools/review/mark.js code
 //
-// A record or marker at commit R covers every commit up to R, and after a
+// Commits already in origin/main are never asked for, and a merge only for
+// what it resolved. A record or marker at commit R covers every commit up to R, and after a
 // rebase every commit whose patch-id matches one of them. A commit may instead carry the trailer
 // `Oracle-check: skip <reason>` or `Code-review: skip <reason>`, which stays in
 // the public history. Exit 2 blocks the call and sends stderr to the model.
@@ -78,13 +79,22 @@ function span(repo, t) {
   const tip = tryGit(repo, 'rev-parse', '--verify', '-q', `${t.tip}^{commit}`);
   if (!up || !tip) return null;
   const base = tryGit(repo, 'merge-base', tip, up);
+  const main = tryGit(repo, 'rev-parse', '--verify', '-q', 'refs/remotes/origin/main');
   const commits = lines(base
-    ? git(repo, 'rev-list', '--reverse', `${base}..${tip}`)
+    ? git(repo, 'rev-list', '--reverse', `${base}..${tip}`, ...(main ? ['--not', main] : []))
     : git(repo, 'rev-list', '--reverse', tip, '--not', '--remotes'));
   return { base, tip, commits, dest: t.dest };
 }
 
-const touched = (repo, c) => lines(git(repo, 'diff-tree', '--root', '--no-commit-id', '--name-only', '-r', '-m', '--first-parent', c));
+// A merge touches only what it resolved: `--cc` drops every hunk taken whole
+// from one parent, so merging main in shows nothing unless a conflict was edited.
+function touched(repo, c) {
+  if (!tryGit(repo, 'rev-parse', '-q', '--verify', `${c}^2`)) {
+    return lines(git(repo, 'diff-tree', '--root', '--no-commit-id', '--name-only', '-r', c));
+  }
+  const cc = execFileSync('git', ['diff-tree', '--cc', '--no-commit-id', '-r', c], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
+  return [...cc.matchAll(/^diff --(?:cc|combined) (.+)$/gm)].map((m) => unquote(m[1]));
+}
 
 function patchId(repo, c) {
   const diff = execFileSync('git', ['show', '--format=', c], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -133,11 +143,11 @@ function gate(repo, r, kind, needs, reviews, key) {
 }
 
 function main(command) {
-  const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)\s+)?push\b[^;&|\n]*/.exec(command);
+  const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)\s+)?push\b([^;&|\n]*)/.exec(command);
   if (!push || /--dry-run|\s-n(\s|$)/.test(push[0])) return 0;
   const repo = push[1] ? tryGit(unquote(push[1]), 'rev-parse', '--show-toplevel') : repoDir(command, push.index);
   if (!repo) return 0;
-  const ts = targets(repo, push[0].replace(/^[\s\S]*?\bpush\b/, ''));
+  const ts = targets(repo, push[2]);
   const protectedBranch = (d) => /^(main|master)$/.test(d || '');
   const spans = ts.filter((t) => !t.deletion).map((t) => span(repo, t)).filter(Boolean);
   if (/\s--(all|mirror)\b/.test(push[0]) || ts.some((t) => t.deletion && protectedBranch(t.dest)) ||
