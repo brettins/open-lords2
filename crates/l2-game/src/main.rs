@@ -134,6 +134,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let mut machine = Machine::new(ScreenId::Setup(SetupPage::Title));
+    machine.pace_by_speed = true;
     // **And over it, the intro** — `App_WinMain`'s `FUN_004B3571(0)`, which
     // chains to the Impressions logo and the credits before the title page is
     // seen. A missing film goes straight to the title page.

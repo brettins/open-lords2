@@ -9,6 +9,9 @@ use crate::input::Event;
 
 pub struct Machine {
     pub(crate) stack: Vec<Box<dyn Screen>>,
+    /// [D] ours: steps follow g_optGameSpeed's clock (`crate::screen::pace`) only where the app
+    /// sets this; a test's machine runs one step a frame, so its frame numbers are tick numbers.
+    pub pace_by_speed: bool,
     pub(crate) quit: bool,
     pub(crate) dirty: bool,
     pub(crate) clicks: u32,
