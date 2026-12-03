@@ -148,6 +148,9 @@ pub fn service_adopting(
         return rejoined(driver, game, assets, tables);
     };
     let adopted = super::start::adopt_map(assets, &start);
+    if let (Ok(()), Some(file)) = (&adopted, Setup::map_file(&start.setup)) {
+        crate::game::custom_maps::keep(file);
+    }
     started(driver, game, assets, start, adopted, tables)
 }
 

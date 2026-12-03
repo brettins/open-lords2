@@ -66,6 +66,25 @@ pub fn user_dir() -> Option<PathBuf> {
     Some(crate::saves::dir()?.parent()?.join("maps"))
 }
 
+/// [D] ours, #48: a map a host sent stays in the player's folder, so a restarted seat can
+/// rejoin and a later game can pick it. Nothing is written when a file with its bytes is there.
+pub fn keep(file: &[u8]) -> Option<PathBuf> {
+    let dir = user_dir()?;
+    if read_dir(&dir).iter().any(|(_, b)| id_of(b) == id_of(file)) {
+        return None;
+    }
+    let name = L2Map::parse(file).ok()?.name;
+    let safe: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || " -_".contains(*c)).collect();
+    let stem = if safe.trim().is_empty() { "map".to_string() } else { safe.trim().to_string() };
+    let mut path = dir.join(format!("{stem}.l2map"));
+    if path.exists() {
+        path = dir.join(format!("{stem} {:08x}.l2map", id_of(file) as u32));
+    }
+    std::fs::create_dir_all(&dir).ok()?;
+    std::fs::write(&path, file).ok()?;
+    Some(path)
+}
+
 pub fn read_dir(dir: &Path) -> Vec<(String, Vec<u8>)> {
     let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
     rd.filter_map(|e| e.ok().map(|e| e.path()))
