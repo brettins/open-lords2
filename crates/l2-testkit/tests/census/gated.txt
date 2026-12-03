@@ -2,6 +2,7 @@ crates/l2-formats/src/cursors_tests.rs install 1
 crates/l2-formats/tests/battle_fixtures.rs fixture 3
 crates/l2-formats/tests/corpus.rs install 5
 crates/l2-formats/tests/hlp.rs install 2
+crates/l2-formats/tests/l2map.rs fixture 2
 crates/l2-formats/tests/maps.rs install 6
 crates/l2-formats/tests/save/realms_and_counties/county_records.rs saves 3
 crates/l2-formats/tests/save/realms_and_counties/realms_and_map.rs saves 6
@@ -142,6 +143,7 @@ crates/l2-game/tests/net_game/two_seats.rs install 1
 crates/l2-game/tests/newgame/army_size.rs other 1
 crates/l2-game/tests/newgame/campaign.rs install 1
 crates/l2-game/tests/newgame/campaign.rs other 6
+crates/l2-game/tests/newgame/custom_maps.rs fixture 2
 crates/l2-game/tests/newgame/heraldry.rs other 4
 crates/l2-game/tests/newgame/load_page.rs other 3
 crates/l2-game/tests/newgame/quaintville.rs other 2
