@@ -50,7 +50,7 @@ function main(command) {
   }
   const name = file[1].replace(/^["']|["']$/g, '');
   if (name === '-') block('the body comes from stdin, so it cannot be matched to a review.');
-  const cd = /(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|\S+)/.exec(command);
+  const cd = /(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)/.exec(command);
   const dir = cd ? cd[1].replace(/^["']|["']$/g, '') : process.env.CLAUDE_PROJECT_DIR || process.cwd();
   const full = path.resolve(dir, name);
   if (!fs.existsSync(full)) return; // gh will refuse it itself

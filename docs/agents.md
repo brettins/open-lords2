@@ -177,7 +177,9 @@ Two hooks enforce the reviews; neither trusts memory.
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
 
 A record or marker at commit R covers R and everything before it; after a rebase, a commit
-whose patch is unchanged keeps its review. Only committed records count. Order of work:
+whose patch is unchanged keeps its review. Only committed records count. Commits already in
+`origin/main` are never asked for, so merging main into a branch asks only for the merge's
+own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
 
 1. Oracle check: point `refs/heads/check/<name>` at HEAD and run the `oracle-check` agent
    with that branch and the base the hook names. Fix or file each mismatch, commit the record.
