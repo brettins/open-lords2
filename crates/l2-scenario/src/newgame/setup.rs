@@ -17,14 +17,14 @@ use l2_kingdom::Options;
 use crate::{Clock, CountyState, IndustryState, RealmState, Scenario};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Assignment {
+pub struct Assignment {
     /// Realm `+0x0A`, `shieldIndex`, 1 … 5. **Zero means the walk gave this
     /// realm nothing** — it is above the lord count — and the caller falls back
 /// to `FUN_0049C995`'s seed.
-    pub(crate) shield: [u8; MAX_REALMS],
+    pub shield: [u8; MAX_REALMS],
     /// Realm `+0x28`, the lord id. Zero for a human and for a realm out of
     /// play, which is what the original writes at the top of every iteration.
-    pub(crate) lord: [u8; MAX_REALMS],
+    pub lord: [u8; MAX_REALMS],
 }
 
 /// `Realms_AssignLords` (`0x0049CAAA`) — **the shield first, by position, and
@@ -48,7 +48,7 @@ pub(crate) struct Assignment {
 /// Group: `DAT_0055302C == 1` (the campaign) reads group 0, else
 /// `g_scenarioIndex & 3`; `00490000.c` `Realms_AssignLords`. [V] live, C269.
 /// Not reproduced: `g_multiplayer != 0` also reads group 0 [D].
-pub(crate) fn assign_lords(setup: &NewGame, lords: usize) -> Assignment {
+pub fn assign_lords(setup: &NewGame, lords: usize) -> Assignment {
     let group = if setup.campaign { 0 } else { setup.slot & 3 };
     let human = setup.local_player as usize;
     let mut a = Assignment { shield: [0; MAX_REALMS], lord: [0; MAX_REALMS] };
