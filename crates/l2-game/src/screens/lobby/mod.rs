@@ -108,7 +108,7 @@ impl LobbyScreen {
         let name = prefs.kept.player_name.as_str().to_string();
         let name = if name.trim().is_empty() { crate::text::DEFAULT_PLAYER_NAME.to_string() } else { name };
         let setup = crate::net::Setup { map: 0, options: prefs.kept.setup };
-        ctx.game.net.identity = Some(crate::net::Identity { name, shield, setup });
+        ctx.game.net.identity = Some(crate::net::Identity { name, shield, setup, map_file: None });
         let addr = Request::every_interface(crate::net::DEFAULT_PORT);
         ctx.game.net.requests.push(Request::Host { addr });
         self.host = true;

@@ -55,6 +55,8 @@ pub struct Identity {
     pub name: String,
     pub shield: u8,
     pub setup: Setup,
+    /// #48: the chosen custom map's file, sent to every seat in `Start::setup`.
+    pub map_file: Option<std::sync::Arc<[u8]>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -130,9 +132,38 @@ pub fn service(
     tables: Tables,
 ) -> Option<Game> {
     let Some(start) = lobby(driver, game, assets.wall_clock, tables) else {
-        return rejoined(driver, game, tables);
+        return rejoined(driver, game, assets, tables);
     };
-    let built = driver.as_ref()?.build(assets, &start, tables);
+    started(driver, game, assets, start, Ok(()), tables)
+}
+
+/// [`service`], and the host's custom map (#48) joins `assets` first.
+pub fn service_adopting(
+    driver: &mut Option<Driver>,
+    game: &mut Game,
+    assets: &mut Assets,
+    tables: Tables,
+) -> Option<Game> {
+    let Some(start) = lobby(driver, game, assets.wall_clock, tables) else {
+        return rejoined(driver, game, assets, tables);
+    };
+    let adopted = super::start::adopt_map(assets, &start);
+    if let (Ok(()), Some(file)) = (&adopted, Setup::map_file(&start.setup)) {
+        crate::game::custom_maps::keep(file);
+    }
+    started(driver, game, assets, start, adopted, tables)
+}
+
+fn started(
+    driver: &mut Option<Driver>,
+    game: &mut Game,
+    assets: &Assets,
+    start: Start,
+    adopted: Result<(), String>,
+    tables: Tables,
+) -> Option<Game> {
+    let d = driver.as_ref()?;
+    let built = adopted.and_then(|()| d.build(assets, &start, tables));
     let seat_peers = driver.as_ref()?.lobby().seats().to_vec();
     match built {
         Ok(mut world) => {
@@ -152,9 +183,13 @@ pub fn service(
 }
 
 /// C260: the host took this seat back; its world is the host's, from the `Rejoin`.
-fn rejoined(driver: &mut Option<Driver>, game: &mut Game, tables: Tables) -> Option<Game> {
+fn rejoined(driver: &mut Option<Driver>, game: &mut Game, assets: &Assets, tables: Tables) -> Option<Game> {
     let r = driver.as_mut()?.take_rejoin()?;
-    match super::resync::rebuild(&r, tables) {
+    let rebuilt = super::resync::rebuild(&r, tables).and_then(|mut w| {
+        crate::game::custom_maps::bind(&mut w, assets.custom_maps()).map_err(|e| e.to_string())?;
+        Ok(w)
+    });
+    match rebuilt {
         Ok(mut world) => {
             let roster = r.roster.clone();
             world.net = Link { phase: Phase::Started, requests: Vec::new(), roster, rejoin: Some(r), ..game.net.clone() };
@@ -192,7 +227,9 @@ pub fn lobby(
                 let gold = game.chosen_gold;
                 let install = game.prefs.install;
                 let resume = link.resume.take();
-                Driver::host(addr, hello, &id.name, id.shield, &id.setup, gold, quirks).map(|d| {
+                let file = resume.as_ref().map_or(id.map_file.clone(), |r| r.map_file.clone());
+                let setup = id.setup.encode_with(file.as_deref());
+                Driver::host(addr, hello, &id.name, id.shield, &setup, gold, quirks).map(|d| {
                     let d = d.with_install(install).with_relay(super::relay::configured());
                     *driver = Some(match resume {
                         Some(r) => d.with_save(*r),

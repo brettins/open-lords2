@@ -226,7 +226,7 @@ impl SetupScreen {
             );
         }
         // ScenarioList_Draw 0x0041F98B: DAT_0050A460[DAT_0053E90C + n], lit on n == DAT_0057CACC. [V]
-        let slots = self.listed_slots(ctx);
+        let slots = ctx.assets.scenario_slots();
         for row in 0..MAP_LIST_ROWS {
             let slot = slots.get(self.map_top + row).copied().unwrap_or(0);
             let y = MAP_LIST_Y + row as i32 * MAP_LIST_ROW;

@@ -175,7 +175,7 @@ impl SetupScreen {
             }
             Action::MapScroll(d) => {
                 // FUN_004337B4 0x004337B4: -1 while top > 0, 1 while top < count - 5. [V]
-                let count = self.listed_slots(ctx).len() as i32;
+                let count = ctx.assets.scenario_slots().len() as i32;
                 let top = self.map_top as i32;
                 if (d < 0 && top > 0) || (d > 0 && top < count - MAP_LIST_ROWS as i32) {
                     self.map_top = (top + d) as usize;
@@ -190,7 +190,7 @@ impl SetupScreen {
     /// `DAT_0050A460[DAT_0057CACC + DAT_0053E90C]`, zero past the count
     /// (`FUN_0046A101` clears all sixty). [V]
     fn pick_listed(&mut self, ctx: &Ctx) {
-        let slots = self.listed_slots(ctx);
+        let slots = ctx.assets.scenario_slots();
         self.map = slots.get(self.map_top + self.map_row).copied().unwrap_or(0);
         self.read_map(ctx);
     }
