@@ -914,7 +914,8 @@ with a symptom that points nowhere.
 would cover it properly; hashing the mod list is the cheap proxy that catches
 "you have a mod I do not" and misses "we have the same mod list but your copy
 of one mod has a different `.skr` in it". Worth doing when mods are distributed
-— the same trigger as signing (§13).
+— the same trigger as signing (§13). A custom map is outside the gap: the host sends
+its file in `Start` (#48), so every peer plays the same bytes.
 
 A known-answer test pins the byte stream over a document that will never
 change. If that value ever moves, every previously recorded digest is wrong and

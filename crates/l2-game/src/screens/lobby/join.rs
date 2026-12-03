@@ -158,7 +158,7 @@ impl JoinPage {
         if name.trim().is_empty() {
             name = text::DEFAULT_PLAYER_NAME.to_string();
         }
-        Identity { name, shield: self.shield, setup: Setup { map: 0, options: prefs.kept.setup } }
+        Identity { name, shield: self.shield, setup: Setup { map: 0, options: prefs.kept.setup }, map_file: None }
     }
 
     pub(super) fn items(&self, link: &Link) -> Vec<Item> {

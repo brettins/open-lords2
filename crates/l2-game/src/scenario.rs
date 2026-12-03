@@ -232,8 +232,11 @@ fn build(
     // `Setup_CommitOptions` keeps `DAT_0053F268 = nobles - humanPlayers`, so the
     // number of realms with a lord is that plus the people.
     let lords = (settings.ai_lords.max(0) as usize + human_players).clamp(1, MAX_REALMS - 1);
+    // [D] ours, #48: `Realms_AssignLords` reads `g_scenarioIndex & 3`; a custom map's slot
+    // is per machine, so the file's hash stands in and every peer deals the same lords.
+    let index = assets.custom_map(slot).map_or(slot, |c| (c.id & 3) as usize);
     let setup = NewGame {
-        slot,
+        slot: index,
         options: settings.kingdom_options(),
         lords,
         local_player: local,
