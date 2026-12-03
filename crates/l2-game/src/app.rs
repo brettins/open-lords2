@@ -63,8 +63,9 @@ pub(crate) fn usage() -> ! {
     eprintln!("  --host [port]  open the lobby hosting on every interface (default port 4712).");
     eprintln!("  --join <addr|code>  open the lobby and join the host at host:port, or by");
     eprintln!("               its six-letter join code.");
-    eprintln!("  --relay <host:port>  the join-code service (else LORDS2_RELAY, else the");
-    eprintln!("               build's default); a host shows a code, a joiner may type one.");
+    eprintln!("  --relay <host:port>  the join-code service (else LORDS2_RELAY, else relay=");
+    eprintln!("               in network.ini beside the exe, else the build's default);");
+    eprintln!("               empty turns codes off. A host shows a code, a joiner may type one.");
     eprintln!("  --players <n>  a host presses Start when n seats are ready; a joiner");
     eprintln!("               presses Ready at once.");
     eprintln!("  --name, --shield  this seat's name and shield (1-5); else the preferences'.");
@@ -156,7 +157,8 @@ pub(crate) fn verify_replay(dir: PathBuf, mods: Option<PathBuf>, path: PathBuf) 
     let run = move || -> Result<String, String> {
         let platform = platform(&dir, mods.as_deref()).map_err(|e| e.to_string())?;
         let tables = platform.kingdom_tables().map_err(|e| e.to_string())?;
-        let assets = Assets::load(&platform.vfs).map_err(|e| e.to_string())?;
+        let mut assets = Assets::load(&platform.vfs).map_err(|e| e.to_string())?;
+        super::add_user_maps(&mut assets);
         l2_game::net::replay::verify_file(&assets, &path, tables)
     };
     // A debug build's `Game` moves overflow the main thread's 1 MB stack.

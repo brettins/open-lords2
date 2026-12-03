@@ -14,10 +14,10 @@ that folder and never writes to it. It looks, in order, at:
   1. a folder given on the command line: l2-game.exe "D:\Games\Lords of the Realm II"
   2. the LORDS2_DIR environment variable
   3. the folder it found last time
-  4. its own folder, and the folder above it
+  4. its own folder, and the folder above it (on Linux: the AppImage's)
   5. the GOG install recorded in the registry
   6. C:\GOG Games\Lords of the Realm II, GOG Galaxy's and Steam's game folders,
-     C:\SIERRA\LORDS2
+     C:\SIERRA\LORDS2; on Linux, Steam's, Heroic's and Lutris's folders
   7. otherwise it asks you to choose the folder
 
 A folder counts if it holds L2_maps.dat and Lords2.exe (or L2.eng).
@@ -56,7 +56,8 @@ Codes go through our join-code service, which only pairs the two
 connections; no ports to open. Without it, "use an address instead" on the
 join page takes the host's address (TCP port 4712 by default; the game asks
 the host's router to open it, or forward it by hand). --relay host:port or
-LORDS2_RELAY picks another service.
+LORDS2_RELAY picks another service; PRIVACY.txt says what it sees and how
+to turn it off.
 
 Both players need the same build of this engine and their own copy of the game.
 
@@ -72,9 +73,12 @@ Command line
   seats are ready and a joiner presses Ready at once, so a shortcut can carry
   a friend straight in.
 
-On Linux the binary is l2-game; give it the game folder the same way:
+On Linux the AppImage takes the same arguments:
 
-  ./l2-game "/path/to/Lords of the Realm II"
+  ./open-lords2-<build>-x86_64.AppImage "/path/to/Lords of the Realm II"
+
+It finds Steam's, Heroic's and Lutris's default folders by itself and
+asks for the folder otherwise (through kdialog or zenity).
 
 Licence
 -------

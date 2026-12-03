@@ -108,6 +108,7 @@ fn the_narrator_reads_a_capture_over_its_film_and_the_bed_starts_over_after_it()
     let mut director = audio::Director::welcomed();
     let (mut g, _, mut m) = capture_world();
     march_on_the_town(&mut g);
+    let cues = g.music_cues;
 
     tick_and_listen(&mut m, &mut g, &a, &mut audio, &mut director);
     let before = audio.music_name().expect("the campaign bed");
@@ -124,6 +125,8 @@ fn the_narrator_reads_a_capture_over_its_film_and_the_bed_starts_over_after_it()
         assert_ne!(m.top_id(), Some(ScreenId::Message), "the letter stayed an ordinary window");
     };
     let Film::Capture { record, .. } = film else { panic!("{film:?}") };
+    // #57, County_ChangeOwner#1. Ablation: the `music_cues` bump in `arrival::post_capture`.
+    assert_eq!(g.music_cues, cues + 1, "the capture is one Music_StartCampaign call");
     assert_eq!(audio.film_name().as_deref(), Some(film.file()), "the film's own track");
     assert_eq!(audio.music_name(), None, "Music_Stop(0) before Smk_Play");
 

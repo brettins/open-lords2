@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=open-lords2
+Comment=Lords of the Realm II on a new engine; needs your own copy of the game
+Exec=l2-game
+Icon=open-lords2
+Categories=Game;StrategyGame;
+Terminal=false

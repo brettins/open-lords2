@@ -54,6 +54,20 @@ impl Machine {
         // FUN_00476E21 0x00476E21 restored g_screenId at the dismissal, before this gate [V].
         self.seat_tip_host(ctx.game);
         let withheld = self.ticks_withheld(ctx.game);
+        let net = ctx.game.multiplayer || ctx.game.net.lockstep;
+        let speed = ctx.game.prefs.game_speed;
+        // FUN_004BB978 004b0000.c:7638 g_optGameSpeed [V]; [D] netcode: one seat's speed cannot pace a shared world.
+        // 004b0000.c:7640 `if (DAT_0053f238 == 0)`: the battle's pause word withholds, unstamped [V].
+        let paused = ctx.game.battle.as_deref().is_some_and(|b| b.paused);
+        let even = ctx.game.presentation_quirks.even_game_speed;
+        let steps = if net {
+            u32::from(!withheld)
+        } else if self.pace_by_speed {
+            ctx.game.pace.frame(speed, withheld || paused, even)
+        } else {
+            ctx.game.pace.one(withheld || paused)
+        };
+        let withheld = steps == 0;
         // Turn_Tick 0x0049A010 00490000.c:4787 counts DAT_005440C8 down inside the tick [V].
         // A network game's clock is `net::frame`'s, on the session's tick.
         if !ctx.game.net.lockstep {
@@ -63,11 +77,23 @@ impl Machine {
             self.dirty |= crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen);
             self.dirty |= tick_gate::close_on_turn_end(&mut self.stack, ctx.game);
         }
-        let wound = self.join_battle(ctx) || self.wind_turn(ctx, withheld);
-        self.run_tips(ctx);
-        self.pump_messages(ctx);
-        // Event_Post(g_selectedCounty) 004b0000.c:6867 after Msg_Pump: its letter leaves the ring next frame [V].
-        crate::message::post_event(ctx.game);
+        let mut wound = self.join_battle(ctx) || self.wind_turn(ctx, withheld);
+        for step in 0..steps.max(1) {
+            // [D] pace.rs: each of the original's ticks has a frame of its own, so the gate is asked again.
+            if step > 0 {
+                let battle = ctx.game.battle.is_some() || self.stack.iter().any(|s| s.id() == ScreenId::Battlefield);
+                // Season_FinishFade 004b0000.c:6711 sits after the tick loop: once a frame.
+                let fading = self.stack.iter().any(|s| s.id() == ScreenId::Campaign && s.fade().is_some());
+                if wound || battle || fading || self.ticks_withheld(ctx.game) {
+                    break;
+                }
+                wound = self.wind_turn(ctx, false);
+            }
+            self.run_tips(ctx);
+            self.pump_messages(ctx);
+            // Event_Post(g_selectedCounty) 004b0000.c:6867 after Msg_Pump: its letter leaves the ring next frame [V].
+            crate::message::post_event(ctx.game);
+        }
         if wound {
             self.run_tooltips(ctx);
             return;

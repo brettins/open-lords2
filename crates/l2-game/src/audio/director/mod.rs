@@ -34,9 +34,8 @@ use wav::Sound;
 /// `Sound_LoadBattleBank(); Music_StartBattle();` and `Game_NewGame` ends with
 /// `Sound_LoadKingdomBank(); Gfx_LoadCountyMode(); …; Music_StartCampaign();`.
 ///
-/// The original reads `Realm +0x60`, a byte `FUN_0049D1E0` rebuilds once a
-/// season. We compute `PctOf(county_count, kingdom.county_count)` — the same
-/// arithmetic, from the same two numbers — for two reasons.
+/// `Music_StartCampaign` reads realm `+0x29` and `+0x60` as stored, so the share is as stale as
+/// the last `Realm_UpdateTotals` (`0x0049D1E0`). [V] #57
 pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
     use crate::screen::ScreenId;
     let ids = machine.ids();
@@ -72,18 +71,17 @@ pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
     if matches!(machine.top_id(), Some(ScreenId::Conquest)) {
         return Scene::Conquest { ended: game.prefs.kept.campaign_map >= crate::victory::CAMPAIGN_LENGTH };
     }
-    let county_count = game
-        .kingdom
-        .realms
-        .get(game.player as usize)
-        .map(|r| r.county_count)
-        .unwrap_or(0);
+    let realm = game.kingdom.realms.get(game.player as usize);
+    let county_count = realm.map_or(0, |r| r.county_count);
+    let share_of_map_pct = match game.presentation_quirks.music_hears_new_county {
+        // B293 fixed: the share with the county just taken.
+        true => l2_kingdom::industry::pct_of(county_count as i32, game.kingdom.county_count as i32),
+        false => realm.map_or(0, |r| r.share_of_map_pct),
+    };
     Scene::Campaign {
         county_count,
-        share_of_map_pct: l2_kingdom::industry::pct_of(
-            county_count as i32,
-            game.kingdom.county_count as i32,
-        ),
+        share_of_map_pct,
+        cue: game.music_cues,
     }
 }
 
@@ -174,7 +172,7 @@ fn back_to_the_title_keeps_the_skirmish_bed_and_a_campaign_return_does_not() {
     let s3 = Some(names::MUSIC_SETUP3);
     assert!(front_end_keeps(Some(Scene::Skirmish), s3), "FUN_0043D649 plays nothing");
     assert!(front_end_keeps(Some(Scene::FrontEnd), s3));
-    let campaign = Some(Scene::Campaign { county_count: 1, share_of_map_pct: 5 });
+    let campaign = Some(Scene::Campaign { county_count: 1, share_of_map_pct: 5, cue: 0 });
     assert!(!front_end_keeps(campaign, s3), "FUN_00497a34#2 plays setup.wav");
     assert!(!front_end_keeps(Some(Scene::Skirmish), Some(names::MUSIC_SETUP)));
 }

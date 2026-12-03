@@ -181,3 +181,7 @@ jobs:
       # The git half is for the lead's machine, where the branches are.
       - name: Work ledger is well-formed
         run: node tools/pm/work.js --check
+
+      # PR #63: main merged in, #65 #66 #30 #70 flagged.
+      - name: push-gate flags only a branch's own commits
+        run: node tools/review/push-gate-check.js

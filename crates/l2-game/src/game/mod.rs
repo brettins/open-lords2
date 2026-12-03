@@ -23,6 +23,7 @@ pub use quirk_set::*;
 
 mod assets;
 pub use assets::*;
+pub mod custom_maps;
 
 mod unit_frames;
 pub use unit_frames::*;
@@ -70,6 +71,8 @@ pub struct Game {
     /// not — the season is its own global, and the low two bits pick which of
     /// four map slots inside a `MAPnn.PL8` the minimap comes from.
     pub map_slot: usize,
+    /// #47: which custom map `map_slot` holds, for a save to find it again.
+    pub custom_map: Option<custom_maps::MapRef>,
     /// Realm `+0x0A`, **raw**: which colour a realm flies. It picks the banner
     /// in the menu bar and the ramp the minimap tints a county with.
     ///
@@ -383,6 +386,10 @@ pub struct Game {
     /// not-encoded: presentation. Neither counter is in any of the original's
     /// save blocks and neither changes anything but which picture is shown.
     pub films: crate::movie::Reel,
+    /// FUN_004BB978's clock half: whether this frame's ticks are due under `g_optGameSpeed`.
+    ///
+    /// not-encoded: per seat, one frame's pacing; a network game ignores it.
+    pub pace: crate::screen::pace::Pace,
 
     /// **The frame each unit's tick handler wrote before it stepped** —
     /// `+0x07`, which `Map_DrawArmies` draws. See [`UnitFrames`].
@@ -442,6 +449,11 @@ pub struct Game {
     /// not-encoded: presentation, and one tick of it. What a screen asked the
     /// narrator for cannot change a number in the world.
     pub spoken: (u32, &'static str),
+    /// `Music_StartCampaign` (`0x00499ACA`) calls that no scene change shows: `County_ChangeOwner`
+    /// (`004a0000.c:3045`) and `FUN_004976A1`'s load (`00490000.c:3149`). Monotone. #57
+    ///
+    /// not-encoded: presentation.
+    pub music_cues: u32,
     /// **The Battle Master's book** — `DAT_0051FBC0`, `DAT_0051FD00`,
     /// `DAT_0051FD28`, `DAT_0053E9E0`, `DAT_00568988`, `DAT_00568214` and the
     /// last skirmish's two scores. Screens `0x2E` and `0x2F` read it and

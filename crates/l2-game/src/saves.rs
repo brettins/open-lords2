@@ -160,21 +160,41 @@ pub fn write(name: &str, game: &Game) -> Result<PathBuf, Error> {
 /// [`write`] of a world already encoded, as the host's season save is (C257).
 pub fn write_bytes(name: &str, bytes: &[u8]) -> Result<PathBuf, Error> {
     let path = path_for(name)?;
-    let dir = path.parent().expect("path_for joins a directory").to_path_buf();
-    std::fs::create_dir_all(&dir).map_err(|e| io(&dir, e))?;
-
-    let temp = path.with_extension(format!("{EXTENSION}.part"));
-    std::fs::write(&temp, bytes).map_err(|e| io(&temp, e))?;
-    std::fs::rename(&temp, &path).map_err(|e| {
-        let _ = std::fs::remove_file(&temp);
-        io(&path, e)
-    })?;
+    replace(&path, bytes)?;
     Ok(path)
+}
+
+/// [D] ours: written to `<file>.part`, flushed, renamed over `path`, so a crash
+/// mid-write leaves the old file whole. Saves and `prefs.ini` (C238, #67).
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    use std::io::Write;
+    let dir = path.parent().expect("a file path has a directory");
+    std::fs::create_dir_all(dir).map_err(|e| io(dir, e))?;
+    let mut temp = path.as_os_str().to_owned();
+    temp.push(".part");
+    let temp = PathBuf::from(temp);
+    let written = std::fs::File::create(&temp).and_then(|mut f| {
+        f.write_all(bytes)?;
+        f.sync_all()
+    });
+    written.map_err(|e| io(&temp, e))?;
+    std::fs::rename(&temp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&temp);
+        io(path, e)
+    })
 }
 
 pub fn read(name: &str, tables: Tables) -> Result<Game, Error> {
     let path = path_for(name)?;
     read_path(&path, tables)
+}
+
+/// [`read_path`], then the save's custom map found among `maps` (#47).
+pub fn read_path_with(path: &Path, tables: Tables, maps: &[crate::game::custom_maps::CustomMap]) -> Result<Game, Error> {
+    let mut game = read_path(path, tables)?;
+    let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+    crate::game::custom_maps::bind(&mut game, maps).map_err(|detail| Error::Load { name, detail })?;
+    Ok(game)
 }
 
 pub fn read_path(path: &Path, tables: Tables) -> Result<Game, Error> {
@@ -185,6 +205,11 @@ pub fn read_path(path: &Path, tables: Tables) -> Result<Game, Error> {
     // `004a0000.c:5952-5956`. The blocks are the codec; this is the loader.
     save::resume(&mut game);
     alone(&mut game);
+    let k = &mut game.kingdom;
+    let n = k.county_count;
+    let l2_kingdom::Kingdom { counties, realms, campaign, .. } = k;
+    // #59: saves from before the garrison_apply fix; see repair_garrison_missions.
+    l2_kingdom::conquest::repair_garrison_missions(&campaign.map, counties, realms, &mut campaign.units, n);
     Ok(game)
 }
 

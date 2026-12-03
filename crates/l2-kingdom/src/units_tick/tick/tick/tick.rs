@@ -12,66 +12,6 @@ use crate::phase::Phase;
 use crate::unit::{UnitKind, Units};
 
 impl Kingdom {
-    /// `Army_GarrisonApply` (`0x004A79A3`) — put an army inside its own
-    /// county's castle.
-    ///
-    /// * **It is a teleport, not a step.** The army does not walk onto the
-    ///   castle tile; it is placed on it and charged five moves. The tile it
-    ///   was walking to is `County_FindCastleTile`'s `+0x74`/`+0x75`, which
-    ///   this crate does not store — [`crate::ai_army::aim_tile`] recomputes it
-    ///   off the map, which is what wrote that pair in the first place. `[I]`
-    ///   on the substitution and `[V]` on there being one tile to find:
-    pub fn garrison_army(&mut self, unit: usize, county: u8) -> Garrison {
-        if let Some(u) = self.campaign.units.get_mut(unit) {
-            u.needs_destination = true;
-        }
-        let Some(c) = self.counties.get(county as usize) else { return Garrison::TooMany };
-        let (castle_type, sitting_slot) = (c.castle_type, c.garrison_unit);
-        let sitting = self.campaign.units.get(sitting_slot).map_or(0, |u| u.men);
-        let arriving = self.campaign.units.get(unit).map_or(0, |u| u.men);
-        if arriving + sitting > crate::industry::garrison_cap(&self.tables, castle_type) {
-            if let Some(u) = self.campaign.units.get_mut(unit) {
-                u.mission = crate::ai_army::Mission::SEEK_ENEMY;
-                u.moving = false;
-            }
-            return Garrison::TooMany;
-        }
-        if sitting_slot == unit {
-            return Garrison::Joined { into: sitting_slot };
-        }
-        if sitting_slot != 0 {
-            let _ = crate::unit::combine(&mut self.campaign.units, sitting_slot, unit);
-            let realms = self.realms.clone();
-            self.campaign.units.recount_county_troops(&mut self.counties, &realms);
-            return Garrison::Joined { into: sitting_slot };
-        }
-        let from = self.campaign.units.get(unit).map_or((0, 0), |u| u.tile());
-        let (x, y) = crate::ai_army::aim_tile(
-            &self.campaign.map,
-            &self.counties,
-            from,
-            county,
-            crate::ai_army::Aim::Castle,
-        );
-        self.counties[county as usize].garrison_unit = unit;
-        if let Some(u) = self.campaign.units.get_mut(unit) {
-            u.mission = crate::ai_army::Mission::GARRISON;
-            u.garrison_county = county;
-            u.x = x;
-            u.y = y;
-            u.county = county;
-            u.moving = false;
-            u.path.clear();
-            u.player_driven = true;
-            u.moves_used += GARRISON_MOVE_COST;
-            u.dest_county = county;
-            u.dest = Some((x, y));
-        }
-        let realms = self.realms.clone();
-        self.campaign.units.recount_county_troops(&mut self.counties, &realms);
-        Garrison::Took
-    }
-
     /// `Units_Tick` (`0x004650B0`) — one step for every unit that is walking.
     ///
     /// The sweep **stops at the first battle**, which is the original's

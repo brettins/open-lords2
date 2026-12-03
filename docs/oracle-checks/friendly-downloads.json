@@ -1,0 +1,7 @@
+{ "reviewed": "e8bcd7769a4fc1d7c2b65b3420615901a23a02f5",
+  "date": "2026-11-29",
+  "behaviours": [
+    { "file": "crates/l2-game/src/install.rs", "line": 50,
+      "address": "0x0040ECC4", "verdict": "departure",
+      "note": "[I] Linux default folders; [D] header: Ini_ReadConfig reads l2.ini/sierra.ini for CD drive and hardware keys, never an install path (00400000.c:8355-8410), C238" }
+  ] }

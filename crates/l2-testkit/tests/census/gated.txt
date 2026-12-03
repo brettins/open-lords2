@@ -2,6 +2,7 @@ crates/l2-formats/src/cursors_tests.rs install 1
 crates/l2-formats/tests/battle_fixtures.rs fixture 3
 crates/l2-formats/tests/corpus.rs install 5
 crates/l2-formats/tests/hlp.rs install 2
+crates/l2-formats/tests/l2map.rs fixture 2
 crates/l2-formats/tests/maps.rs install 6
 crates/l2-formats/tests/save/realms_and_counties/county_records.rs saves 3
 crates/l2-formats/tests/save/realms_and_counties/realms_and_map.rs saves 6
@@ -35,8 +36,8 @@ crates/l2-game/tests/audio_battle/events.rs install 1
 crates/l2-game/tests/audio_install/exe_tables.rs install 2
 crates/l2-game/tests/audio_install/format_tests.rs executable 1
 crates/l2-game/tests/audio_install/format_tests.rs install 2
-crates/l2-game/tests/audio_install/track_tests.rs england 1
-crates/l2-game/tests/audio_install/track_tests.rs install 2
+crates/l2-game/tests/audio_install/track_tests.rs england 2
+crates/l2-game/tests/audio_install/track_tests.rs install 3
 crates/l2-game/tests/audio_install/voice_tests.rs install 4
 crates/l2-game/tests/audio_screens/audio_behavior.rs install 1
 crates/l2-game/tests/audio_screens/screens/panels_and_sites.rs install 3
@@ -61,7 +62,7 @@ crates/l2-game/tests/battle_picture/plates.rs install 3
 crates/l2-game/tests/battle_picture/render.rs install 3
 crates/l2-game/tests/battle_picture/sheets.rs install 1
 crates/l2-game/tests/battle_picture/ui/battle_events.rs install 3
-crates/l2-game/tests/battle_picture/ui/menu_bar.rs install 3
+crates/l2-game/tests/battle_picture/ui/menu_bar.rs install 4
 crates/l2-game/tests/cattle_shortage.rs england 2
 crates/l2-game/tests/chrome_text/county_and_units/foraging_and_shoot.rs england 2
 crates/l2-game/tests/chrome_text/county_and_units/garrison_and_mercenaries.rs england 2
@@ -143,6 +144,7 @@ crates/l2-game/tests/net_game/two_seats.rs install 1
 crates/l2-game/tests/newgame/army_size.rs other 1
 crates/l2-game/tests/newgame/campaign.rs install 1
 crates/l2-game/tests/newgame/campaign.rs other 6
+crates/l2-game/tests/newgame/custom_maps.rs fixture 2
 crates/l2-game/tests/newgame/heraldry.rs other 4
 crates/l2-game/tests/newgame/load_page.rs other 3
 crates/l2-game/tests/newgame/quaintville.rs other 2
@@ -151,6 +153,7 @@ crates/l2-game/tests/newgame/start_game.rs install 2
 crates/l2-game/tests/newgame/start_game.rs other 3
 crates/l2-game/tests/overlay_palette/overlay_palette.rs install 2
 crates/l2-game/tests/pacing/pacing/frame_order.rs england 1
+crates/l2-game/tests/pacing/pacing/game_speed.rs england 2
 crates/l2-game/tests/pacing/pacing/pacing_tests.rs england 5
 crates/l2-game/tests/placeholders/main.rs england 1
 crates/l2-game/tests/press.rs executable 1

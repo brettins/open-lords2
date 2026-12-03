@@ -4040,7 +4040,7 @@ because an army already sitting in a castle has no orders to give.
 It became reachable here the moment diplomacy started aiming armies, and it arrived as a
 panic in `unit::combine` — `units.remove(from)` followed by `get_mut(into)` on the slot just
 emptied. **Refused rather than reproduced**, in `conquest::reach_castle_building` and
-`Kingdom::garrison_army`: reproducing this one means reproducing a use-after-free, and the
+`conquest::garrison_apply` (`Kingdom::garrison_army`, a second port, deleted for #59): reproducing this one means reproducing a use-after-free, and the
 behaviour it would produce in the original is not a rule anybody could have observed.
 
 Worth recording for one reason beyond the fix: **it was found by a behaviour change three
@@ -12594,6 +12594,10 @@ alphabet), `l2-net` `an_added_stream_is_a_peer_like_an_accepted_one`, `net_game`
 (host gets a code, joiner by code reaches Start with it; no relay configured; a wrong code;
 a relay that is down leaves the host hosting by address; the code line is the host's and
 comes first).
+*2026-12-01, #62:* the order is now `--relay`, `LORDS2_RELAY`, `relay=` in `network.ini`
+beside the exe (the setup's opt-out, for SignPath's privacy rule), then `DEFAULT_RELAY`, which
+is set. The first source present wins and empty means none; before, an empty value fell
+through, so `--relay ""` reached the default.
 
 **C255 — The lobby is three pages: an entry page, a join page with a six-symbol code box,
 and a room.** Ours; no `L2.eng` group covers a lobby (`docs/formats/eng.md` §5: the original's

@@ -16,6 +16,7 @@ use l2_view::chrome::{Chrome, Minimap};
 use l2_view::village::VillageArt;
 use l2_view::Ink;
 use crate::shell::ShellAssets;
+use super::custom_maps::{self, CustomMap, FIRST_CUSTOM_SLOT};
 use l2_kingdom::tables::MAX_TAX_RATE;
 use l2_kingdom::county::MAX_RATION_SPLIT;
 
@@ -48,6 +49,7 @@ pub struct Assets {
     pub help: Option<l2_formats::hlp::Hlp>,
     maps: Vec<u8>,
     minimap_files: Vec<Option<Vec<u8>>>,
+    custom: Vec<CustomMap>,
 }
 
 impl Assets {
@@ -80,7 +82,12 @@ impl Assets {
         let minimap_files = (0..16)
             .map(|n| vfs.read(&Minimap::file_for_slot(n * 4)).ok())
             .collect();
-        Ok(Assets {
+        let mod_maps: Vec<(String, Vec<u8>)> = vfs
+            .entries_with_extension("l2map")
+            .into_iter()
+            .filter_map(|n| Some((n.to_string(), vfs.read(n).ok()?)))
+            .collect();
+        let mut assets = Assets {
             ink: Ink::for_palette(&palette),
             quirks: Quirks::default(),
             wall_clock: None,
@@ -95,7 +102,39 @@ impl Assets {
             help: vfs.read("L2help.hlp").ok().and_then(|b| l2_formats::hlp::Hlp::parse(&b)),
             maps,
             minimap_files,
-        })
+            custom: Vec::new(),
+        };
+        for problem in assets.add_custom_maps(mod_maps) {
+            eprintln!("custom map refused: {problem}");
+        }
+        Ok(assets)
+    }
+
+    pub fn add_custom_maps(&mut self, files: Vec<(String, Vec<u8>)>) -> Vec<String> {
+        let first = FIRST_CUSTOM_SLOT + self.custom.len();
+        let known: Vec<u64> = self.custom.iter().map(|c| c.id).collect();
+        let parsed = custom_maps::parse_all(files, first, &known);
+        if !parsed.maps.is_empty() {
+            custom_maps::resize_slots(&mut self.maps, first);
+        }
+        for (c, m) in parsed.maps {
+            self.maps.extend_from_slice(m.slot_bytes());
+            if let Some(eng) = self.shell.eng.as_mut() {
+                for (group, index, text) in custom_maps::names(c.slot, &m) {
+                    eng.set_extra(group, index, text);
+                }
+            }
+            self.custom.push(c);
+        }
+        parsed.refused
+    }
+
+    pub fn custom_maps(&self) -> &[CustomMap] {
+        &self.custom
+    }
+
+    pub fn custom_map(&self, slot: usize) -> Option<&CustomMap> {
+        self.custom.get(slot.checked_sub(FIRST_CUSTOM_SLOT)?)
     }
 
     pub fn slot(&self, index: usize) -> Option<MapSlot<'_>> {
@@ -105,10 +144,16 @@ impl Assets {
     /// `FUN_0046A101` `0x0046A101`: the slots whose `MAPnn.PL8` opens, packed
     /// into `DAT_0050A460`; its length is `DAT_00554018`. [V]
     pub fn scenario_slots(&self) -> Vec<usize> {
-        (0..60).filter(|s| matches!(self.minimap_files.get(s >> 2), Some(Some(_)))).collect()
+        (0..FIRST_CUSTOM_SLOT)
+            .filter(|s| matches!(self.minimap_files.get(s >> 2), Some(Some(_))))
+            .chain(self.custom.iter().map(|c| c.slot))
+            .collect()
     }
 
     pub fn minimap(&self, slot: usize) -> Option<Minimap> {
+        if slot >= FIRST_CUSTOM_SLOT {
+            return self.custom_map(slot).map(CustomMap::minimap);
+        }
         let bytes = self.minimap_files.get(slot >> 2)?.as_ref()?;
         Minimap::load(bytes, slot).ok()
     }
@@ -146,6 +191,7 @@ impl Assets {
             help: None,
             maps: vec![0u8; l2_formats::maps::SLOT_LEN],
             minimap_files: vec![None; 16],
+            custom: Vec::new(),
         }
     }
 }

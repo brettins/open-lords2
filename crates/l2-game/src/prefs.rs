@@ -321,15 +321,11 @@ pub fn remember_install(p: &Prefs, dir: &Path) -> Result<PathBuf, crate::saves::
 
 fn write(p: &Prefs, install: Option<&Path>) -> Result<PathBuf, crate::saves::Error> {
     let path = path().ok_or(crate::saves::Error::NoDirectory)?;
-    let dir = path.parent().expect("path joins a directory").to_path_buf();
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| crate::saves::Error::Io { path: dir, detail: e.to_string() })?;
     let mut text = encode(p);
     if let Some(d) = install {
         text.push_str(&format!("{INSTALL_KEY}={}\n", d.display()));
     }
-    std::fs::write(&path, text)
-        .map_err(|e| crate::saves::Error::Io { path: path.clone(), detail: e.to_string() })?;
+    crate::saves::replace(&path, text.as_bytes())?;
     Ok(path)
 }
 
@@ -441,6 +437,18 @@ mod tests {
         assert_eq!(load(), flipped());
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(load(), Prefs::default(), "a missing file leaves the defaults");
+    }
+
+    /// #67. Ablate `saves::replace` in `write` for `std::fs::write`: the new block lands.
+    #[test]
+    fn a_write_that_fails_leaves_the_previous_file_whole() {
+        let dir = std::env::temp_dir().join(format!("l2-prefs-torn-{}", std::process::id()));
+        let _scope = crate::saves::scoped_dir(&dir);
+        save(&flipped()).unwrap();
+        std::fs::create_dir_all(dir.join(format!("{FILE}.part"))).unwrap();
+        assert!(save(&Prefs::default()).is_err(), "the blocked temp file let the write through");
+        assert_eq!(load(), flipped(), "a failed write disturbed prefs.ini");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

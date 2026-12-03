@@ -15,7 +15,19 @@ impl SetupScreen {
         self.network
     }
 
+    /// `FUN_0046A101`'s list, without custom maps in a network game: #48.
+    pub(crate) fn listed_slots(&self, ctx: &Ctx) -> Vec<usize> {
+        let mut slots = ctx.assets.scenario_slots();
+        if self.network {
+            slots.retain(|&s| s < crate::game::custom_maps::FIRST_CUSTOM_SLOT);
+        }
+        slots
+    }
+
     pub(crate) fn open_lobby(&mut self, ctx: &mut Ctx) -> Transition {
+        if !self.listed_slots(ctx).contains(&self.map) {
+            self.map = self.listed_slots(ctx).first().copied().unwrap_or(0);
+        }
         ctx.game.net.identity = Some(Identity {
             name: self.name.commit(text::PLAYER_NAME_LEN),
             shield: self.shield(),

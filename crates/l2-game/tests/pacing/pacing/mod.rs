@@ -2,6 +2,7 @@
 
 mod pacing_tests;
 mod frame_order;
+mod game_speed;
 pub use pacing_tests::*;
 
 use super::*;

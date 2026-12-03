@@ -12,6 +12,7 @@ impl Machine {
     pub fn new(root: ScreenId) -> Machine {
         Machine {
             stack: vec![root.build()],
+            pace_by_speed: false,
             quit: false,
             dirty: true,
             clicks: 0,

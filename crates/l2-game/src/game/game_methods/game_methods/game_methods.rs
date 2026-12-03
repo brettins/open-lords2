@@ -26,6 +26,7 @@ impl Game {
             kingdom: Kingdom::new(seed),
             player: 1,
             map_slot: 0,
+            custom_map: None,
             realm_colour: [0; MAX_REALMS],
             player_names: [crate::text::PlayerName::EMPTY; MAX_REALMS],
             selected: 0,
@@ -62,12 +63,14 @@ impl Game {
             net: Default::default(),
             turn_clock: crate::turn_clock::TurnClock::default(),
             films: crate::movie::Reel::default(),
+            pace: Default::default(),
             unit_frames: UnitFrames::default(),
             // `Game_NewGame` (`0x00497CED`) writes 0 into `DAT_0055CE7C`,
             // new game opens the standings on *"Most counties,"*.
             nobles_category: 0,
             nobles_spoken: 0,
             spoken: (0, ""),
+            music_cues: 0,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
     }
