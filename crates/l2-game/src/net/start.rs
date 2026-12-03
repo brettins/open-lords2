@@ -89,7 +89,7 @@ pub fn adopt_map(assets: &mut Assets, start: &Start) -> Result<(), String> {
     if host_map(assets, file).is_ok() {
         return Ok(());
     }
-    let refused = assets.add_custom_maps(vec![("the host's map.l2map".into(), file.to_vec())]);
+    let refused = assets.add_custom_maps(vec![("from the host.l2map".into(), file.to_vec())]);
     match refused.first() {
         Some(why) => Err(format!("The host's map could not be loaded: {why}")),
         None => Ok(()),

@@ -64,7 +64,7 @@ fn run(mut game: Game, mut assets: Assets, port: Option<mpsc::Sender<u16>>) -> R
 type Peer = Result<(Game, Assets), String>;
 
 /// The host plays Venice from its own maps; the client starts with `client_maps`.
-fn two_peers(client_maps: &'static [&'static str]) -> Option<(Peer, Peer)> {
+fn two_peers(tag: &'static str, client_maps: &'static [&'static str]) -> Option<(Peer, Peer)> {
     assets_with(&["Venice.l2map"])?;
     let (tx, rx) = mpsc::channel();
     let host = std::thread::spawn(move || {
@@ -79,6 +79,7 @@ fn two_peers(client_maps: &'static [&'static str]) -> Option<(Peer, Peer)> {
     });
     let port = rx.recv_timeout(PATIENCE).expect("the host listens");
     let client = std::thread::spawn(move || {
+        let _scope = crate::kit::scope(tag);
         let a = assets_with(client_maps).unwrap();
         let mut game = Game::new(1);
         let address = format!("127.0.0.1:{port}");
@@ -103,7 +104,7 @@ fn one_world((host, host_assets): &(Game, Assets), (client, client_assets): &(Ga
 
 #[test]
 fn a_client_without_the_map_receives_it_and_builds_the_hosts_world() {
-    let Some((host, client)) = two_peers(&[]) else {
+    let Some((host, client)) = two_peers("custom-map-receives", &[]) else {
         l2_testkit::skip!("no install, or no $LORDS2_FIXTURES/l2map");
     };
     let (host, client) = (host.expect("the host's world"), client.expect("the client's world"));
@@ -111,9 +112,23 @@ fn a_client_without_the_map_receives_it_and_builds_the_hosts_world() {
     one_world(&host, &client);
 }
 
+/// The received map stays in the client's own folder, so a restarted seat still has it.
+#[test]
+fn a_received_map_is_kept_in_the_clients_maps_folder() {
+    let Some((host, _)) = two_peers("custom-map-kept", &[]) else {
+        l2_testkit::skip!("no install, or no $LORDS2_FIXTURES/l2map");
+    };
+    let id = venice(&host.expect("the host's world").1).id;
+    let dir = std::env::temp_dir().join(format!("l2-c260-custom-map-kept-{}", std::process::id())).join("maps");
+    let kept = custom_maps::read_dir(&dir);
+    assert_eq!(kept.len(), 1, "{dir:?}");
+    assert_eq!(custom_maps::id_of(&kept[0].1), id);
+    assert_eq!(kept[0].0, "Venice.l2map");
+}
+
 #[test]
 fn a_client_holding_the_map_at_another_slot_plays_it_there() {
-    let Some((host, client)) = two_peers(&["Austira.l2map", "Venice.l2map"]) else {
+    let Some((host, client)) = two_peers("custom-map-holds", &["Austira.l2map", "Venice.l2map"]) else {
         l2_testkit::skip!("no install, or no $LORDS2_FIXTURES/l2map");
     };
     let (host, client) = (host.expect("the host's world"), client.expect("the client's world"));
