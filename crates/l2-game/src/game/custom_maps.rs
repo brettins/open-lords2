@@ -27,9 +27,17 @@ pub struct MapRef {
 /// A save names its custom map by hash; the slot is wherever this machine put it.
 pub fn bind(game: &mut crate::Game, maps: &[CustomMap]) -> Result<(), crate::save::LoadError> {
     let Some(want) = &game.custom_map else { return Ok(()) };
-    let found = maps.iter().find(|m| m.id == want.id);
+    let found = by_id(maps, want.id);
     game.map_slot = found.ok_or_else(|| crate::save::LoadError::MissingMap(want.name.clone()))?.slot;
     Ok(())
+}
+
+pub fn by_id(maps: &[CustomMap], id: u64) -> Option<&CustomMap> {
+    maps.iter().find(|m| m.id == id)
+}
+
+pub fn id_of(file: &[u8]) -> u64 {
+    l2_net::hash::xxhash64(file, 0)
 }
 
 pub struct CustomMap {
@@ -39,6 +47,8 @@ pub struct CustomMap {
     pub slot: usize,
     counties: Vec<u8>,
     shades: Vec<u8>,
+    /// #48: the whole file, which a host sends in `Start::setup`.
+    pub bytes: std::sync::Arc<[u8]>,
 }
 
 impl CustomMap {
@@ -74,7 +84,7 @@ pub fn parse_all(files: Vec<(String, Vec<u8>)>, first_slot: usize, known: &[u64]
     let mut refused = Vec::new();
     let mut maps: Vec<(CustomMap, L2Map)> = Vec::new();
     for (file, bytes) in files {
-        let id = l2_net::hash::xxhash64(&bytes, 0);
+        let id = id_of(&bytes);
         if known.contains(&id) || maps.iter().any(|(m, _)| m.id == id) {
             continue;
         }
@@ -88,6 +98,7 @@ pub fn parse_all(files: Vec<(String, Vec<u8>)>, first_slot: usize, known: &[u64]
                     slot: 0,
                     counties: m.minimap_counties.clone(),
                     shades: m.minimap_shades.clone(),
+                    bytes: bytes.as_slice().into(),
                 },
                 m,
             )),

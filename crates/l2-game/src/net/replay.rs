@@ -83,12 +83,13 @@ pub fn rebuild(assets: &Assets, record: &Recording, tables: Tables) -> Result<Ga
 }
 
 /// `--verify-replay`: `Ok` names the last tick that matched.
-pub fn verify_file(assets: &Assets, path: &Path, tables: Tables) -> Result<String, String> {
+pub fn verify_file(assets: &mut Assets, path: &Path, tables: Tables) -> Result<String, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let record = decode_all::<Recording>(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
     if record.tables != Canonical::hash_of(&tables) {
         return Err("the replay was recorded under another mod set".into());
     }
+    super::start::adopt_map(assets, &record.origin.start)?;
     let mut game = rebuild(assets, &record, tables)?;
     let mut malformed = 0;
     let mut sim = Stepper { game: &mut game, malformed: &mut malformed };

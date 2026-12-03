@@ -81,6 +81,7 @@ pub(crate) fn open_lobby(game: &mut l2_game::Game, flags: &NetFlags) {
         name,
         shield: flags.shield.unwrap_or(1),
         setup: Setup { map: 0, options: game.prefs.kept.setup },
+        map_file: None,
     });
     game.net.auto = flags.players;
     let request = match (&flags.host, &flags.join) {

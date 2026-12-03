@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 fn joiner(address: String) -> Game {
     let mut game = Game::new(1);
-    game.net.identity = Some(Identity { name: "Matilda".into(), shield: 4, setup: setup() });
+    game.net.identity = Some(Identity { name: "Matilda".into(), shield: 4, setup: setup(), map_file: None });
     game.net.requests.push(Request::Join { address });
     game
 }
@@ -65,7 +65,7 @@ fn a_join_to_something_that_is_not_an_address_says_how_to_type_one() {
 #[test]
 fn a_host_is_shown_the_address_others_type() {
     let mut game = Game::new(1);
-    game.net.identity = Some(Identity { name: "Richard".into(), shield: 4, setup: setup() });
+    game.net.identity = Some(Identity { name: "Richard".into(), shield: 4, setup: setup(), map_file: None });
     game.net.requests.push(Request::Host { addr: crate::loopback::ANY_PORT });
     let mut driver: Option<Driver> = None;
     let _ = net::lobby(&mut driver, &mut game, None, Tables::DEFAULT);
@@ -103,14 +103,14 @@ fn a_host_is_told_what_its_router_did_with_the_port() {
 #[test]
 fn players_n_readies_a_joiner_and_starts_the_host_at_n_seats() {
     let mut host = Game::new(1);
-    host.net.identity = Some(Identity { name: "Richard".into(), shield: 4, setup: setup() });
+    host.net.identity = Some(Identity { name: "Richard".into(), shield: 4, setup: setup(), map_file: None });
     host.net.auto = Some(2);
     host.net.requests.push(Request::Host { addr: crate::loopback::ANY_PORT });
     let mut hd: Option<Driver> = None;
     let _ = net::lobby(&mut hd, &mut host, None, Tables::DEFAULT);
     let bound = hd.as_ref().and_then(|d| d.local_addr()).expect("listening");
     let mut joiner = Game::new(1);
-    joiner.net.identity = Some(Identity { name: "John".into(), shield: 2, setup: setup() });
+    joiner.net.identity = Some(Identity { name: "John".into(), shield: 2, setup: setup(), map_file: None });
     joiner.net.auto = Some(1);
     joiner.net.requests.push(Request::Join { address: bound.to_string() });
     let mut jd: Option<Driver> = None;

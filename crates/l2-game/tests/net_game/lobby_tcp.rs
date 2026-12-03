@@ -13,7 +13,7 @@ const PATIENCE: Duration = Duration::from_secs(20);
 
 fn seat(name: &str, shield: u8, first: Request) -> Game {
     let mut game = Game::new(1);
-    game.net.identity = Some(Identity { name: name.into(), shield, setup: setup() });
+    game.net.identity = Some(Identity { name: name.into(), shield, setup: setup(), map_file: None });
     game.net.requests.push(first);
     game
 }
