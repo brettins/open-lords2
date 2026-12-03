@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Scripted check of .claude/hooks/push-gate.js against a throwaway repo:
 // merging origin/main into a pushed PR branch flags only the branch's own
-// commits. `node tools/review/push-gate-check.js [hook]`; exit 1 on a mismatch.
+// commits. Also `cd <repo>; …` in push-gate and copy-gate.
+// `node tools/review/push-gate-check.js [hook]`; exit 1 on a mismatch.
 
 'use strict';
 
@@ -18,8 +19,9 @@ const git = (...a) => execFileSync('git', a, { cwd: repo, env, encoding: 'utf8',
 const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true }); fs.writeFileSync(path.join(repo, f), s); };
 const commit = (f, s, msg) => { write(f, s); git('add', '-A'); git('commit', '-qm', msg); };
 
-function flagged(args) {
-  const input = JSON.stringify({ tool_input: { command: `git -C "${repo}" push ${args}` } });
+function flagged(args, viaCd) {
+  const command = viaCd ? `cd ${repo}; git push ${args}` : `git -C "${repo}" push ${args}`;
+  const input = JSON.stringify({ tool_input: { command } });
   const r = spawnSync('node', [hook], { input, env, encoding: 'utf8' });
   if (/^push-gate:/m.test(r.stderr) || ![0, 2].includes(r.status)) throw new Error(`hook failed: ${r.stderr}`);
   return [...new Set([...r.stderr.matchAll(/^ {2}[0-9a-f]{9} (.+?) {2}\(needs/gm)].map((m) => m[1]))].sort();
@@ -41,6 +43,18 @@ try {
   git('checkout', '-qb', 'pr');
   commit('crates/a/src/pr.rs', 'fn pr() {}\n', 'pr: own work');
   expect('new branch flags its own commit', flagged('-u origin pr'), ['pr: own work']);
+  expect('`cd <repo>;` finds the repo', flagged('-u origin pr', true), ['pr: own work']);
+
+  const copyGate = path.join(path.dirname(hook), 'copy-gate.js');
+  const posted = () => spawnSync('node', [copyGate], { env, encoding: 'utf8',
+    input: JSON.stringify({ tool_input: { command: `cd ${repo}; gh pr create --title t --body-file body.md` } }) }).status;
+  write('body.md', 'body\n');
+  expect('copy-gate: unmarked body is blocked', [posted()], [2]);
+  const sha = require('crypto').createHash('sha256').update('body\n').digest('hex');
+  fs.mkdirSync(path.join(repo, '.git/l2-reviews'), { recursive: true });
+  fs.writeFileSync(path.join(repo, `.git/l2-reviews/copy-${sha}.json`), '{}');
+  expect('copy-gate: `cd <repo>;` finds the mark', [posted()], [0]);
+  fs.rmSync(path.join(repo, 'body.md'));
   git('push', '-qu', 'origin', 'pr');
 
   git('checkout', '-q', 'main');
