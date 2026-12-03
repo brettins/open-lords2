@@ -16,7 +16,7 @@
 // The markers are HTML comments, so they are invisible in rendered Markdown and
 // in the browser:
 //
-//     <!--fig:tests-->1,221<!--/fig-->
+//     <!--fig:functions-->1,464<!--/fig-->
 //
 // A figure inside a fenced code block cannot be marked this way - the comment
 // would be shown literally - so code samples must not quote counts. If you want
@@ -58,42 +58,6 @@ function fromSymbols() {
 // the record against the tree and prints the sum on every run; docs/environment.md used to restate it
 // and now points at the census instead. A number with one home does not need a
 // generator.
-
-// The suite is measured by running it, not by counting `#[test]` in the source.
-// The two differ - doc-tests, `#[ignore]`, tests behind a cfg - and the claim
-// these documents make is "this many pass", which is a claim about a run.
-//
-// Deliberately scrubbed of LORDS2_DIR and LORDS2_FIXTURES: the figure quoted is
-// what a reader with no copy of the game gets, which is also what CI gets.
-function fromCargo() {
-  if (process.env.FIGURES_SKIP_TESTS) return { tests: null, testsKingdom: null };
-  const env = { ...process.env };
-  delete env.LORDS2_DIR;
-  delete env.LORDS2_FIXTURES;
-
-  const run = (args, log) => {
-    let out;
-    if (log) out = fs.readFileSync(log, 'utf8');
-    else try {
-      out = execFileSync('cargo', args, { cwd: repo, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
-    } catch (e) {
-      // A failing suite still prints its results; a missing cargo does not.
-      if (e.stdout === undefined) fail(`could not run "cargo ${args.join(' ')}": ${e.message}`);
-      out = e.stdout;
-    }
-    let passed = 0, failed = 0, seen = 0;
-    for (const m of out.matchAll(/^test result: \w+\. (\d+) passed; (\d+) failed/gm)) {
-      passed += Number(m[1]); failed += Number(m[2]); seen++;
-    }
-    if (!seen) fail(`"cargo ${args.join(' ')}" produced no test results`);
-    return { passed, failed };
-  };
-
-  const all = run(['test', '--workspace'], process.env.FIGURES_TEST_LOG);
-  if (all.failed) fail(`the suite is red (${all.failed} failing) - fix that before regenerating figures`);
-  const kingdom = run(['test', '-p', 'l2-kingdom']);
-  return { tests: all.passed, testsKingdom: kingdom.passed };
-}
 
 // ---- the figures -----------------------------------------------------------
 
@@ -235,15 +199,12 @@ function fromScreenDraws() {
 
 function figures() {
   const sym = fromSymbols();
-  const cargo = fromCargo();
   const arms = fromArms();
   const mapDraws = fromMapDraws();
   const draws = fromScreenDraws();
   const shells = fromShells();
   const pct = Math.round((sym.functions / BINARY_FUNCTIONS) * 100);
   return {
-    tests: cargo.tests === null ? SKIPPED : group(cargo.tests),
-    'tests-l2-kingdom': cargo.testsKingdom === null ? SKIPPED : group(cargo.testsKingdom),
     functions: group(sym.functions),
     globals: group(sym.globals),
     'functions-pct': String(pct),
@@ -316,7 +277,6 @@ if (require.main !== module) {
   return;
 }
 
-const SKIPPED = 'skipped';
 const values = figures();
 let stale = [];
 let counted = 0;
@@ -336,7 +296,6 @@ for (const rel of TARGETS) {
     used.add(name);
     if (!(name in values)) fail(`${rel} marks an unknown figure "${name}" - known: ${Object.keys(values).join(', ')}`);
     const want = values[name];
-    if (want === SKIPPED) return whole;
     // `updated` is the clock's date, so --check failed every later day and in UTC
     // after 18:00 MDT (CI run 38196561820); regeneration still stamps it.
     if (current !== want && !(check && name === 'updated')) stale.push({ rel, name, current, want });
@@ -364,7 +323,7 @@ if (check) {
     console.error('\nRun:  node tools/figures/figures.js');
     process.exit(1);
   }
-  console.log(`figures: ${counted} quoted figures are current (${values.tests} tests, ${values.functions} functions, ${values.globals} globals)`);
+  console.log(`figures: ${counted} quoted figures are current (${values.functions} functions, ${values.globals} globals)`);
 } else if (stale.length) {
   console.log(`figures: updated ${stale.length} of ${counted}`);
   for (const s of stale) console.log(`  ${s.rel}  ${s.name}:  ${s.current || '(empty)'} -> ${s.want}`);
