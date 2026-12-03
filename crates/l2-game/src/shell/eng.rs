@@ -39,6 +39,8 @@ pub struct Eng {
     /// and all nine read as missing, and `group(295)` stopped at two.
     decoded: String,
     starts: Vec<u32>,
+    /// #47: group 100/101 strings for slots 60.., read before the file.
+    extra: std::collections::BTreeMap<(usize, usize), String>,
 }
 
 impl Eng {
@@ -66,7 +68,7 @@ impl Eng {
             decoded.push(char::from(b));
         }
         starts.push(decoded.len() as u32);
-        Ok(Eng { bytes, offsets, decoded, starts })
+        Ok(Eng { bytes, offsets, decoded, starts, extra: Default::default() })
     }
 
     pub fn count(&self) -> usize {
@@ -85,7 +87,14 @@ impl Eng {
         Some((start, &self.bytes[start..end]))
     }
 
+    pub fn set_extra(&mut self, group: usize, index: usize, text: String) {
+        self.extra.insert((group, index), text);
+    }
+
     pub fn get(&self, group: usize, index: usize) -> Option<&str> {
+        if let Some(s) = self.extra.get(&(group, index)) {
+            return Some(s);
+        }
         let (start, run) = self.group_bytes(group)?;
         let mut p = 0usize;
         for _ in 0..index {

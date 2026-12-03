@@ -75,6 +75,18 @@ struct App {
     remote: Option<remote::Remote>,
 }
 
+/// #47: the player's own `.l2map` files, after any a mod ships.
+fn add_user_maps(assets: &mut Assets) {
+    use l2_game::game::custom_maps;
+    let Some(dir) = custom_maps::user_dir() else { return };
+    for problem in assets.add_custom_maps(custom_maps::read_dir(&dir)) {
+        eprintln!("custom map refused: {problem}");
+    }
+    if !assets.custom_maps().is_empty() {
+        println!("custom maps: {} from {}", assets.custom_maps().len(), dir.display());
+    }
+}
+
 fn main() {
     launch::panic_hook();
     if let Err(e) = run() {
@@ -97,7 +109,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let tables = platform.kingdom_tables()?;
 
-    let assets = Assets::load(&platform.vfs)?;
+    let mut assets = Assets::load(&platform.vfs)?;
+    add_user_maps(&mut assets);
     // The front end is up from the first frame and `Setup`'s own *Start* builds
     // the real game
     // until then. `docs/decisions.md` C117.

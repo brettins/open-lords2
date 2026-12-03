@@ -20,7 +20,7 @@ use crate::screens::setup::MAP_COUNT;
 
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
-pub const VERSION: u32 = 11;
+pub const VERSION: u32 = 12;
 
 /// The oldest version this build reads. [D] ours, C239: raised to `VERSION` unless the
 /// change is a pure addition with defaults and the previous release's reader is kept.
@@ -41,6 +41,8 @@ pub enum LoadError {
     Player(u8),
     /// A map slot outside the sixty `L2.eng` group 101 names.
     MapSlot(u32),
+    /// #47: the custom map the save names is not loaded.
+    MissingMap(String),
     Selected(u8),
     BadPass(u32),
     BadMessage(u8),
@@ -69,6 +71,7 @@ impl core::fmt::Display for LoadError {
                 write!(f, "realm {p} drives this game, and there are {MAX_REALMS} realm slots")
             }
             LoadError::MapSlot(s) => write!(f, "map slot {s}, and there are {MAP_COUNT}"),
+            LoadError::MissingMap(name) => write!(f, "it needs the custom map {name}, which is not in the maps folder"),
             LoadError::Selected(c) => {
                 write!(f, "county {c} is selected and it is not a county on this map")
             }

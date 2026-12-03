@@ -142,7 +142,8 @@ pub(crate) fn verify_replay(dir: PathBuf, mods: Option<PathBuf>, path: PathBuf) 
     let run = move || -> Result<String, String> {
         let platform = platform(&dir, mods.as_deref()).map_err(|e| e.to_string())?;
         let tables = platform.kingdom_tables().map_err(|e| e.to_string())?;
-        let assets = Assets::load(&platform.vfs).map_err(|e| e.to_string())?;
+        let mut assets = Assets::load(&platform.vfs).map_err(|e| e.to_string())?;
+        super::add_user_maps(&mut assets);
         l2_game::net::replay::verify_file(&assets, &path, tables)
     };
     // A debug build's `Game` moves overflow the main thread's 1 MB stack.

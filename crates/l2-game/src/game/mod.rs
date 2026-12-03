@@ -23,6 +23,7 @@ pub use quirk_set::*;
 
 mod assets;
 pub use assets::*;
+pub mod custom_maps;
 
 mod unit_frames;
 pub use unit_frames::*;
@@ -70,6 +71,8 @@ pub struct Game {
     /// not — the season is its own global, and the low two bits pick which of
     /// four map slots inside a `MAPnn.PL8` the minimap comes from.
     pub map_slot: usize,
+    /// #47: which custom map `map_slot` holds, for a save to find it again.
+    pub custom_map: Option<custom_maps::MapRef>,
     /// Realm `+0x0A`, **raw**: which colour a realm flies. It picks the banner
     /// in the menu bar and the ramp the minimap tints a county with.
     ///

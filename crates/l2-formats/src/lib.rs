@@ -2,6 +2,7 @@
 pub mod battles;
 pub mod cursors;
 pub mod hlp;
+pub mod l2map;
 pub mod maps;
 pub mod palette;
 pub mod pl8;
@@ -10,6 +11,7 @@ pub mod skr;
 pub mod troops;
 
 pub use maps::{MapSet, MapSlot, Plane};
+pub use l2map::L2Map;
 pub use save::{County, Layout, Save, SaveError};
 pub use palette::Palette;
 pub use skr::{Army, ScenarioText, Side, Skr, Troop};
