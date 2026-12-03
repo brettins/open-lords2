@@ -1,4 +1,4 @@
-{ "reviewed": "d39b36d7c60e69c1cc918ead09264181876bfbb6",
+{ "reviewed": "eb442b97d5c0d465c53ce75d6846ddfbffb96465",
   "date": "2026-12-03",
   "behaviours": [
     { "file": "crates/l2-game/src/scenario.rs", "line": 237,
@@ -6,5 +6,5 @@
       "note": "" },
     { "file": "crates/l2-game/src/scenario.rs", "line": 237,
       "address": "0x0049CAAA", "verdict": "departure",
-      "note": "[D] #48: custom slot >= 60 feeds id & 3 as the group; comment names Realms_AssignLords without its address; the original's g_multiplayer != 0 arm (00490000.c:5870) reads group 0, already a [D] in setup.rs assign_lords" }
+      "note": "[D] #48: custom slot >= 60 feeds id & 3 as the group; the original's g_multiplayer != 0 arm (00490000.c:5870) reads group 0, already a [D] in setup.rs assign_lords" }
   ] }
