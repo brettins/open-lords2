@@ -259,7 +259,7 @@ crates/l2-kingdom/src/land/herd.rs	C187	e08700680e4f	55fad83033cd
 crates/l2-kingdom/src/land/tests/fertility_tests.rs	C10	184b51edc618	68e4eb2d2a1f
 crates/l2-kingdom/src/levy/raise.rs	C47	7a585921e1bb	ed7ea7df1f23
 crates/l2-kingdom/src/lib.rs	C11	55ff7a72422e	07dfad15821c
-crates/l2-kingdom/src/lib.rs	C61	bb57758ac918	60611046b40d
+crates/l2-kingdom/src/lib.rs	C61	74cfa96285f4	60611046b40d
 crates/l2-kingdom/src/lib.rs	C62	76bef93b5443	ebb6a7ec3711
 crates/l2-kingdom/src/lib.rs	C62	d464bdf5a938	ebb6a7ec3711
 crates/l2-kingdom/src/lib.rs	C90	ec965888850c	f1599ed23aee

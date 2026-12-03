@@ -1,0 +1,24 @@
+Privacy
+-------
+
+open-lords2 sends nothing anywhere while you play alone. It has no
+telemetry and no update check. Crash reports stay on your computer
+until you attach one to a bug report yourself.
+
+Multiplayer join codes use the project's join-code service
+(37.16.14.84:4714). Only when you host a game, or join one by code, the
+game connects to it. The service then sees your IP address and the
+game's traffic, which is not encrypted. It keeps nothing on disk; its
+log holds the code and the host's IP address.
+
+Hosting also asks your router (NAT-PMP, then UPnP) to open the game's
+port.
+
+To turn join codes off: untick "Use the join-code service" in the
+setup, or put the line
+
+  relay=
+
+in network.ini beside l2-game.exe. Anywhere, the AppImage too: start the
+game with --relay "" or with LORDS2_RELAY set to nothing.
+You can still play by typing the host's address.

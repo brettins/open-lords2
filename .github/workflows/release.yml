@@ -1,7 +1,8 @@
 name: Release
 
-# Player downloads for a friend on either OS. A tag `v*` publishes a GitHub
-# release; "Run workflow" builds the same archives as artifacts without one.
+# Player downloads for a friend on either OS: a setup .exe and a portable zip,
+# and a Linux AppImage (#53). A tag `v*` publishes a GitHub release; "Run
+# workflow" builds the same files as artifacts without one.
 # Every night, if main has moved and CI passed on it, the `nightly` pre-release
 # is replaced with a build of main.
 on:
@@ -50,12 +51,14 @@ jobs:
           - name: windows
             os: windows-latest
             package: powershell -File tools/run/package.ps1
-            pattern: dist/*.zip
+            pattern: |
+              dist/*-setup.exe
+              dist/*.zip
           # 22.04 for its older glibc: a binary built here runs on anything newer.
           - name: linux
             os: ubuntu-22.04
             package: sh tools/run/package.sh
-            pattern: dist/*.tar.gz
+            pattern: dist/*.AppImage
     steps:
       - uses: actions/checkout@v4
 
@@ -68,6 +71,22 @@ jobs:
       - name: Linux build dependencies
         if: matrix.name == 'linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev pkg-config
+
+      # #53: the setup .exe needs Inno Setup, the AppImage appimagetool.
+      - name: Inno Setup
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: appimagetool
+        if: matrix.name == 'linux'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $RUNNER_TEMP/appimagetool" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
+          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
       - name: Build and package
         run: ${{ matrix.package }}
