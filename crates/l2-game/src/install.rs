@@ -47,6 +47,23 @@ pub fn common(program_files_x86: Option<&str>, drive: &str) -> Vec<PathBuf> {
     ]
 }
 
+/// [I] Linux defaults, none read from a launcher's config: Steam (Proton),
+/// Heroic's and Lutris's default game folders, and a GOG install in the default
+/// Wine prefix.
+pub fn common_linux(home: &Path) -> Vec<PathBuf> {
+    const NAME: &str = "Lords of the Realm II";
+    let steam = |root: &str| home.join(root).join("steamapps").join("common").join(NAME);
+    vec![
+        steam(".local/share/Steam"),
+        steam(".steam/steam"),
+        steam(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+        home.join("Games").join("Heroic").join(NAME),
+        home.join("Games").join("lords-of-the-realm-ii").join("drive_c").join("GOG Games").join(NAME),
+        home.join(".wine").join("drive_c").join("GOG Games").join(NAME),
+        home.join("GOG Games").join(NAME),
+    ]
+}
+
 /// The first candidate that [`is_install`]; order is the caller's.
 pub fn first(candidates: impl IntoIterator<Item = (Source, PathBuf)>) -> Option<(Source, PathBuf)> {
     candidates.into_iter().find(|(_, d)| is_install(d))
@@ -95,6 +112,14 @@ mod tests {
         for d in [a, b, bad] {
             let _ = std::fs::remove_dir_all(d);
         }
+    }
+
+    #[test]
+    fn the_linux_list_is_under_home_and_names_steam_and_heroic() {
+        let c = common_linux(Path::new("/home/p"));
+        assert!(c.iter().all(|d| d.starts_with("/home/p")));
+        assert!(c.contains(&PathBuf::from("/home/p/.local/share/Steam/steamapps/common/Lords of the Realm II")));
+        assert!(c.contains(&PathBuf::from("/home/p/Games/Heroic/Lords of the Realm II")));
     }
 
     // Windows paths: on Linux `PathBuf::from(r"D:\PF86\Steam")` is one component.

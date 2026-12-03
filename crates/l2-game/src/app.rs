@@ -63,8 +63,9 @@ pub(crate) fn usage() -> ! {
     eprintln!("  --host [port]  open the lobby hosting on every interface (default port 4712).");
     eprintln!("  --join <addr|code>  open the lobby and join the host at host:port, or by");
     eprintln!("               its six-letter join code.");
-    eprintln!("  --relay <host:port>  the join-code service (else LORDS2_RELAY, else the");
-    eprintln!("               build's default); a host shows a code, a joiner may type one.");
+    eprintln!("  --relay <host:port>  the join-code service (else LORDS2_RELAY, else relay=");
+    eprintln!("               in network.ini beside the exe, else the build's default);");
+    eprintln!("               empty turns codes off. A host shows a code, a joiner may type one.");
     eprintln!("  --players <n>  a host presses Start when n seats are ready; a joiner");
     eprintln!("               presses Ready at once.");
     eprintln!("  --name, --shield  this seat's name and shield (1-5); else the preferences'.");

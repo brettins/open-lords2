@@ -12,8 +12,10 @@ see [NOTICE](NOTICE). The engine reads an installation you supply and never writ
 1. Install Lords of the Realm II (the GOG and Steam editions both work).
 2. Download open-lords2 from [Releases](https://github.com/brettins/open-lords2/releases): a numbered release, or
    **Nightly**, rebuilt each night from the newest code that passed its tests.
-3. Unpack it and run `l2-game` (`l2-game.exe` on Windows). It finds most installs by
-   itself and asks for the folder otherwise.
+3. **Windows:** run `open-lords2-…-setup.exe`; it adds open-lords2 to the Start menu
+   (the `-windows-portable.zip` runs from any folder instead). **Linux:** mark
+   `open-lords2-…-x86_64.AppImage` executable and double-click it. It finds most installs
+   by itself and asks for the folder otherwise.
 
 `README.txt` in the download says where saves, settings and crash logs go, and lists the
 keys. Saves live in `%APPDATA%\open-lords2\saves` on Windows and
@@ -80,6 +82,29 @@ The most valuable thing anyone can offer is **memory of playing the game**:
 [`docs/mechanics.md`](docs/mechanics.md) exists to be read by a player and contradicted.
 If you remember a mechanic it does not list, or something plays differently from the game
 you remember, please open an issue. For code, start at [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). (Applied for, #62; until it is granted the
+Windows downloads are unsigned.)
+
+Only numbered releases are signed, each one after a manual approval. Nightlies are not
+signed. Signed files will be built by [`release.yml`](.github/workflows/release.yml) on
+GitHub's runners from this repository's source; its signing steps follow approval.
+
+- Committers and reviewers: [brettins](https://github.com/brettins). Changes from anyone
+  else arrive as pull requests the maintainer reviews.
+- Approvers: [brettins](https://github.com/brettins).
+
+## Privacy
+
+open-lords2 sends nothing anywhere while you play alone: no telemetry, no update check, and
+crash reports stay on your computer. Hosting, or joining by code, connects to the project's
+join-code service, which sees your IP address and the unencrypted game traffic and logs the
+code and the host's IP address; hosting also asks your router to open the game's port. The
+setup can turn join codes off. [`tools/run/privacy.txt`](tools/run/privacy.txt), shipped as
+`PRIVACY.txt`, is the full statement.
 
 ## Licence
 

@@ -1,4 +1,4 @@
-//! The three things only Windows can answer. [D] ours: the original's own
+//! Message boxes, the folder picker and the registry. [D] ours: the original's own
 //! message boxes are its DirectDraw failures, not these.
 
 #[cfg(windows)]
@@ -95,18 +95,58 @@ mod imp {
     }
 }
 
+/// [D] ours: the desktop's own dialog tool, `kdialog` first under KDE, else
+/// `zenity` first. Neither installed: stderr, as before (#53).
 #[cfg(not(windows))]
 mod imp {
     use std::path::PathBuf;
+    use std::process::{Command, Output};
+
+    fn tools() -> [&'static str; 2] {
+        let kde = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.to_ascii_uppercase().contains("KDE"));
+        if kde { ["kdialog", "zenity"] } else { ["zenity", "kdialog"] }
+    }
+
+    /// [D] exit 0 is OK, 1 Cancel; any other (no display) tries the next tool.
+    fn run(args: impl Fn(&str) -> Vec<String>) -> Option<Output> {
+        tools().into_iter().find_map(|t| {
+            let o = Command::new(t).args(args(t)).output().ok()?;
+            matches!(o.status.code(), Some(0 | 1)).then_some(o)
+        })
+    }
+
+    fn s(v: &[&str]) -> Vec<String> {
+        v.iter().map(|a| a.to_string()).collect()
+    }
+
+    /// Not waited on: a crash or fatal error exits at once and the box outlives it.
     pub fn error(title: &str, text: &str) {
         eprintln!("{title}: {text}");
+        let args = |t: &str| match t {
+            "kdialog" => s(&["--title", title, "--error", text]),
+            _ => s(&["--error", "--no-wrap", "--title", title, "--text", text]),
+        };
+        tools().into_iter().find(|t| Command::new(t).args(args(t)).spawn().is_ok());
     }
-    pub fn ask(_: &str, _: &str) -> bool {
-        false
+
+    pub fn ask(title: &str, text: &str) -> bool {
+        let out = run(|t| match t {
+            "kdialog" => s(&["--title", title, "--continuecancel", text]),
+            _ => s(&["--question", "--no-wrap", "--title", title, "--text", text, "--ok-label", "OK", "--cancel-label", "Cancel"]),
+        });
+        out.is_some_and(|o| o.status.success())
     }
-    pub fn pick_folder(_: &str) -> Option<PathBuf> {
-        None
+
+    pub fn pick_folder(title: &str) -> Option<PathBuf> {
+        let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
+        let out = run(|t| match t {
+            "kdialog" => s(&["--title", title, "--getexistingdirectory", &home]),
+            _ => s(&["--file-selection", "--directory", "--title", title]),
+        })?;
+        let path = String::from_utf8_lossy(&out.stdout).trim_end_matches('\n').to_string();
+        (out.status.success() && !path.is_empty()).then(|| PathBuf::from(path))
     }
+
     pub fn registry_path(_: &str, _: &str) -> Option<PathBuf> {
         None
     }
