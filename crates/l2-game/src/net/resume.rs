@@ -12,6 +12,8 @@ use l2_net::{PlayerSlot, SavedRealm, Start};
 pub struct Resume {
     pub saved: Vec<SavedRealm>,
     pub save: Vec<u8>,
+    /// #48: the save's custom map, sent as a new game's is.
+    pub map_file: Option<std::sync::Arc<[u8]>>,
 }
 
 impl Resume {
@@ -25,7 +27,7 @@ impl Resume {
                 SavedRealm { realm: i as u8, name: game.player_names[i].as_str().to_string(), shield: r.shield_index, owner }
             })
             .collect();
-        Resume { saved, save }
+        Resume { saved, save, map_file: None }
     }
 
     /// The realm this install played, for the host's own seat.
@@ -41,9 +43,10 @@ pub fn seats(start: &Start) -> Vec<(PlayerSlot, u8)> {
 
 /// `saves::read_path`'s load on every peer, then the seats: a seated realm is a
 /// person's, every other the computer's (C240's rule for an empty seat).
-pub fn build(start: &Start, me: PlayerSlot, tables: Tables) -> Result<Game, Error> {
+pub fn build(assets: &crate::game::Assets, start: &Start, me: PlayerSlot, tables: Tables) -> Result<Game, Error> {
     let missing = |detail: String| Error::Missing { name: "the host's save".into(), detail };
     let mut game = crate::save::decode(&start.save, tables).map_err(|e| missing(e.to_string()))?;
+    crate::game::custom_maps::bind(&mut game, assets.custom_maps()).map_err(|e| missing(e.to_string()))?;
     crate::save::resume(&mut game);
     game.kingdom.options.quirks = game.kingdom.options.quirks.online();
     let seats = seats(start);

@@ -17,11 +17,20 @@ impl Setup {
         out
     }
 
+    /// #48: a custom map's whole `.l2map` follows the options; `map` is then the host's own slot.
+    pub fn encode_with(&self, map_file: Option<&[u8]>) -> Vec<u8> {
+        let mut out = self.encode();
+        out.extend_from_slice(map_file.unwrap_or_default());
+        out
+    }
+
+    pub fn map_file(bytes: &[u8]) -> Option<&[u8]> {
+        bytes.get(1 + OPTION_COUNT..).filter(|f| !f.is_empty())
+    }
+
     pub fn decode(bytes: &[u8]) -> Option<Setup> {
         let (&map, rest) = bytes.split_first()?;
-        if rest.len() != OPTION_COUNT {
-            return None;
-        }
+        let rest = rest.get(..OPTION_COUNT)?;
         let mut options = SetupOptions::new();
         for (i, &v) in rest.iter().enumerate() {
             options.set(i, v as usize);

@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 fn seat(name: &str, shield: u8, auto: Option<u8>) -> Game {
     let mut game = Game::new(1);
-    game.net.identity = Some(Identity { name: name.into(), shield, setup: setup() });
+    game.net.identity = Some(Identity { name: name.into(), shield, setup: setup(), map_file: None });
     game.net.auto = auto;
     game
 }

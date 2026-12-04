@@ -22,7 +22,7 @@ fn relay_at() -> String {
 
 fn seat(name: &str, shield: u8, auto: Option<u8>) -> (Game, Identity) {
     let mut game = Game::new(1);
-    let id = Identity { name: name.into(), shield, setup: setup() };
+    let id = Identity { name: name.into(), shield, setup: setup(), map_file: None };
     game.net.identity = Some(id.clone());
     game.net.auto = auto;
     (game, id)
@@ -36,7 +36,7 @@ fn hello(id: &Identity, seed: u64) -> l2_net::Hello {
 fn host_driver(id: &Identity, gold: i32, relay: Option<String>) -> Driver {
     let hello = hello(id, 0x1025);
     let q = Quirks::default();
-    Driver::host(crate::loopback::ANY_PORT, hello, &id.name, id.shield, &id.setup, gold, q)
+    Driver::host(crate::loopback::ANY_PORT, hello, &id.name, id.shield, &id.setup.encode(), gold, q)
         .expect("listening")
         .with_relay(relay)
 }

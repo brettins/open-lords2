@@ -199,7 +199,7 @@ impl App {
             (l.phase.clone(), l.roster.clone(), l.me, l.hosting, l.reach.clone(), l.port.clone(), l.code.clone(), l.relay.clone())
         };
         let before = shown(&game.net);
-        let started = l2_game::net::service(&mut self.net, game, &self.assets, tables);
+        let started = l2_game::net::service_adopting(&mut self.net, game, &mut self.assets, tables);
         if shown(&game.net) != before {
             self.machine.mark_dirty();
             let l = &game.net;
