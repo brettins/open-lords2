@@ -1,0 +1,7 @@
+{ "reviewed": "055866142a8aee5040a20bf51a59818f01e76f67",
+  "date": "2026-12-03",
+  "behaviours": [
+    { "file": "crates/l2-game/src/game/assets.rs", "line": 146,
+      "address": "0x0046A101", "verdict": "departure",
+      "note": "stock range 0..0x3c, file index slot>>2 as FUN_0046a101 (00460000.c:6430); custom slots chained after are the [D] of custom_maps.rs:2 (#47), unchanged by the merge" }
+  ] }
