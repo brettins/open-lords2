@@ -1,8 +1,8 @@
 <#
   package.ps1 - build a release as a setup .exe and a portable zip (#53).
 
-    powershell -File tools/run/package.ps1     # -> dist/open-lords2-<build>-setup.exe
-                                               #    dist/open-lords2-<build>-windows-portable.zip
+    powershell -File tools/run/package.ps1     # -> dist/open-lords2-<tag or commit>-setup.exe
+                                               #    dist/open-lords2-<tag or commit>-windows-portable.zip
     powershell -File tools/run/package.ps1 -NoBuild -NoSetup
 
   Both hold exactly the files listed between `files:begin` and `files:end`;
@@ -38,7 +38,14 @@ $files = [ordered]@{
   # files:end
 }
 
-$build = (git rev-parse --short HEAD).Trim()
+# #88: a v* tag names the files; nightlies and local builds keep the commit.
+if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -clike 'v*') {
+  $build = $env:GITHUB_REF_NAME
+} else {
+  $build = @(git tag --points-at HEAD --list 'v*')[0]
+  if (-not $build) { $build = git rev-parse --short HEAD }
+  $build = $build.Trim()
+}
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist "open-lords2-$build"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
@@ -57,7 +64,7 @@ if (-not $NoSetup) {
   if (-not (Test-Path $iscc)) { throw 'ISCC.exe (Inno Setup 6) not found; install it or pass -NoSetup' }
   # #62: the crate's version, numeric as Windows version info needs.
   $version = (Select-String -Path 'crates/l2-game/Cargo.toml' -Pattern '^version = "([0-9.]+)"').Matches[0].Groups[1].Value
-  & $iscc /Q "/DStage=$stage" "/DBuild=$build" "/DVersion=$version" "/DOutDir=$dist" (Join-Path $root 'tools\run\setup.iss')
+  & $iscc /Q "/DStage=$stage" "/DBuild=$build" "/DCommit=$((git rev-parse --short HEAD).Trim())" "/DVersion=$version" "/DOutDir=$dist" (Join-Path $root 'tools\run\setup.iss')
   if ($LASTEXITCODE -ne 0) { throw 'setup build failed' }
   Write-Host "wrote $(Join-Path $dist "open-lords2-$build-setup.exe")"
 }
