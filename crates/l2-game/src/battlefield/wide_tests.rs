@@ -51,7 +51,7 @@ fn the_west_edge_scroll_is_the_frames_left_pixel() {
     b.pointer = (b.wide.left, 200);
     assert_eq!(b.edge_direction(), Some(ScrollDir::W));
     b.fit(640);
-    b.pointer = (0, 200);
+    (b.pointer, b.pointer_in) = ((0, 200), true);
     assert_eq!(b.edge_direction(), Some(ScrollDir::W), "640 as the original");
 }
 
@@ -80,4 +80,18 @@ fn a_drag_box_runs_past_the_view_to_the_fields_edge() {
     b.cam = (30, 30);
     let (_, hi) = b.box_corners((400, 100), (630, 479));
     assert_eq!((hi.0 as i32, hi.1 as i32), (30 + 19, 30 + 13));
+}
+
+/// C286: Wide screen turned off from a box mid-battle; the pointer the battle last saw
+/// was in the wide frame's x, and must not count as the new west edge.
+/// Ablation, run: drop `pointer_in = false` from `fit` and the field scrolls west.
+#[test]
+fn a_narrower_frame_does_not_scroll_on_a_pointer_from_the_wider_one() {
+    let mut b = battle();
+    b.fit(853);
+    b.pointer_in = true;
+    b.pointer = (-99, 12);
+    assert_eq!(b.edge_direction(), None);
+    b.fit(640);
+    assert_eq!(b.edge_direction(), None);
 }

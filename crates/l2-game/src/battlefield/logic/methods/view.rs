@@ -161,6 +161,8 @@ impl LiveBattle {
         if wide != self.wide {
             self.wide = wide;
             self.drag = None;
+            // Its x was in the old width; held, it would edge-scroll until the pointer moves.
+            self.pointer_in = false;
             self.clamp_cam();
             self.redraw = true;
         }
