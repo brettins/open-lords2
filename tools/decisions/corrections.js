@@ -459,7 +459,9 @@ function readBase(rev) {
     out = execFileSync(process.execPath, [__filename, '--root', tree, '--at', rev, '--fingerprints'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
   } catch (e) {
-    fail(`--base ${rev}: could not read that commit: ${String(e.stderr || e.message).trim()}`);
+    // A force-pushed main leaves `before` unreadable; rules 3 and 5 skip, the rest still run.
+    console.error(`corrections: --base ${rev} unreadable, rules 3 and 5 skipped: ${String(e.stderr || e.message).trim()}`);
+    return null;
   }
   const number = new Map();
   const headAt = new Map();
@@ -480,7 +482,12 @@ function printFingerprints(A) {
 }
 
 // Where each heading's entry sits in this tree, by the heading's fingerprint.
-const numberOfEntry = A => new Map([...A.headingFp].map(([n, fp]) => [fp, n]));
+// A heading text two entries share names neither.
+function numberOfEntry(A) {
+  const m = new Map();
+  for (const [n, fp] of A.headingFp) m.set(fp, m.has(fp) ? null : n);
+  return m;
+}
 
 // ---- rule 3: a citation dragged by a renumber -------------------------------
 //
@@ -496,7 +503,7 @@ const numberOfEntry = A => new Map([...A.headingFp].map(([n, fp]) => [fp, n]));
 // entry: outside a renumber, a changed number is somebody fixing a citation.
 function findDragged(A, base) {
   const now = numberOfEntry(A);
-  const renumbered = [...base.headAt].some(([n, fp]) => now.has(fp) && now.get(fp) !== n);
+  const renumbered = [...base.headAt].some(([n, fp]) => now.get(fp) != null && now.get(fp) !== n);
   if (!renumbered) return [];
   const dragged = [];
   for (const c of A.citations) {
