@@ -36,6 +36,12 @@ impl Screen for InfoScreen {
         true
     }
 
+    /// #81, C282 `[D]`: `HEADING_X` 0x28: x 40..424, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     /// **`Widget_Test`'s countdown over `DAT_004DD640`**, which runs the garrison
     /// widget's pressed picture back up.
     ///

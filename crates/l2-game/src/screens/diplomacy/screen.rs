@@ -82,6 +82,12 @@ impl Screen for DiplomacyScreen {
         true
     }
 
+    /// #81, C282 `[D]`: `MENU_INSET_X` 0xD0, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         for slot in self.press.tick() {
             let Some(row) = self.pending_rows.get_mut(slot).and_then(Option::take) else {

@@ -189,6 +189,12 @@ impl Screen for CourtScreen {
         true
     }
 
+    /// #81, C282 `[D]`: `BOX` 0x40, 0x18 cols: x 64..448, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         if self.press.tick().next().is_some() {
             return self.open_the_standings(ctx);

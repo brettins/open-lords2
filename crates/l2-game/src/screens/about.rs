@@ -84,6 +84,12 @@ impl Screen for AboutScreen {
         true
     }
 
+    /// #81, C282 `[D]`: `BOX_X` 0x60, 0x16 cols: x 96..448, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {
         match event {
             // arm: 0x0042FF10/about-ok left-release

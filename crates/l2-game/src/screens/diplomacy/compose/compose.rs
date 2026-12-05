@@ -179,6 +179,12 @@ impl Screen for ComposeScreen {
         true
     }
 
+    /// #81, C282 `[D]`: opened over the diplomacy box, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         // arm: 0x0042FF10/compose-letter-text type
         // arm: 0x004BA9C8/diplo-letter key

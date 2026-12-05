@@ -110,6 +110,12 @@ impl Screen for SuppliesScreen {
         true
     }
 
+    /// #81, C282 `[D]`: `BOX` 0x40, 0x16 cols: x 64..416, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         // arm: 0x0042FF10/minimap-under-supplies left-press
         if let Event::Click { x, y } = event {
