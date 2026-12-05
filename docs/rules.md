@@ -353,7 +353,8 @@ other two are just as capable of losing you the harvest:
   mid-year does nothing at all until the next sowing. The map still draws such a field at the
   stage of the sown ones, so it looks as if it grows, but it yields nothing and takes no extra
   farmers. With *Advanced Farming* on it costs fertility like any grain field. `docs/bugs.md`
-  B294.
+  B294. The list of the original's bugs (Options, Advanced, *The original's bugs*) can turn
+  this off.
 
 None of this shows up if you leave the labour dials alone, because the game recomputes how
 many farmers the fields can use and reassigns people to them every single season. It shows

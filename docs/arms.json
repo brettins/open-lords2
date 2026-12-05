@@ -3907,7 +3907,7 @@
       "group": "options-panels",
       "screen": "ours",
       "gesture": "left-press",
-      "what": "The fifth page: a tri-state parent check box and one box per switchable defect across both homes, answered on the press, with a hover highlight.",
+      "what": "The fifth page: a tri-state parent check box and one box per switchable defect across both homes, answered on the press, with a hover highlight. Eighteen rows show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll the list a row at a time.",
       "note": "KEPT. The original has no such page and could not -- to it these are not settings. docs/decisions.md C62. Counted so that the markers in options.rs describe the whole module.",
       "removed": false,
       "ours": "crates/l2-game/src/screens/options/mod.rs",

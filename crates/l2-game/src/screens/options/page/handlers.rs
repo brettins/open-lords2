@@ -78,7 +78,8 @@ impl Page {
             Page::Sound => (0x188, 0xF0),
             Page::Display => (0x188, 0x100 + ours),
             Page::Help => (0x194, 0x106),
-            Page::Quirks => (0x228, 0x1B0),
+            // [D] C283: 16 right of the edge and 24 above the bottom, as Sound's (0x188, 0xF0).
+            Page::Quirks => (0x248, 0x190),
         }
     }
 
@@ -102,6 +103,12 @@ impl Page {
     }
 
     pub fn widgets(self) -> Vec<Widget> {
+        if self.is_ours() {
+            return QUIRK_SCROLL
+                .iter()
+                .map(|&(x, y, _)| Widget::new(Rect::new(x, y, WIDGET, WIDGET), Kind::Repeat))
+                .collect();
+        }
         self.rows().iter().map(Row::widget).collect()
     }
 

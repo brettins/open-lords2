@@ -1,0 +1,69 @@
+use super::*;
+use l2_kingdom::field::FieldType;
+use l2_kingdom::map::{flags, index};
+use l2_kingdom::report::SeasonReport;
+use l2_kingdom::Pass;
+
+const A: (u8, u8) = (20, 20);
+const C: (u8, u8) = (21, 20);
+
+fn two_fields(quirks: Quirks, a: u8, c: u8) -> Kingdom {
+    let mut k = furnished_kingdom(11);
+    k.options.quirks = quirks;
+    for ((x, y), terrain) in [(A, a), (C, c)] {
+        k.campaign.map.set_county(x, y, 3);
+        k.campaign.map.set_flags(x, y, flags::FARMLAND);
+        k.campaign.map.set_terrain(x, y, terrain);
+    }
+    k
+}
+
+fn tick(k: &mut Kingdom, season: u8) -> (u8, u8) {
+    (k.season, k.season_next) = (season, season + 1);
+    k.run_pass(Pass::GrainSeasonTick, &mut SeasonReport::new());
+    (k.campaign.map.terrain_at(A.0, A.1), k.campaign.map.terrain_at(C.0, C.1))
+}
+
+fn summer_after_a_late_paint(quirks: Quirks) -> (u8, u8) {
+    let mut k = two_fields(quirks, 11, 2);
+    let c = &mut k.counties[3];
+    (c.crop, c.fields_grain, c.fields_grain_sown, c.fields_grain_standing) = ([10, 120, 0], 2, 1, 1);
+    tick(&mut k, 2)
+}
+
+/// Ablation: seasonal.rs passing Quirks::FAITHFUL to grain_repaint_fields.
+#[test]
+fn b294_a_field_painted_after_the_sowing_grows_on_the_map_only_while_reproduced() {
+    let (faithful, fixed) = pair(Quirk::UnsownFieldLooksSown);
+    assert_eq!(summer_after_a_late_paint(faithful), (11, 11), "reproduced");
+    assert_eq!(summer_after_a_late_paint(fixed), (11, 2), "fixed");
+}
+
+/// Ablation: dropping the season == Spring arm of the first-terrain choice.
+#[test]
+fn b294_the_sowing_stages_every_grain_field_either_way() {
+    let (faithful, fixed) = pair(Quirk::UnsownFieldLooksSown);
+    for quirks in [faithful, fixed] {
+        let mut k = two_fields(quirks, 2, 2);
+        k.counties[3].fields_grain = 2;
+        let (a, c) = tick(&mut k, 1);
+        assert_eq!(c, a, "{quirks:?}");
+        assert_ne!(c, 2, "{quirks:?}");
+    }
+}
+
+fn brushed_sown_field(quirks: Quirks) -> u8 {
+    let mut k = two_fields(quirks, 11, 2);
+    let tile = index(A.0, A.1);
+    k.counties[3].set_field_tile(0, Some(tile));
+    k.paint_field(3, tile, FieldType::Grain).unwrap();
+    k.campaign.map.terrain_at(A.0, A.1)
+}
+
+/// Ablation: removing the B294 skip in field::set_type.
+#[test]
+fn b294_the_grain_brush_keeps_a_sown_fields_stage_only_when_fixed() {
+    let (faithful, fixed) = pair(Quirk::UnsownFieldLooksSown);
+    assert_eq!(brushed_sown_field(faithful), 2, "reproduced");
+    assert_eq!(brushed_sown_field(fixed), 11, "fixed");
+}

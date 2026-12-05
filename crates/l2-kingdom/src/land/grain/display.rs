@@ -19,8 +19,9 @@ use super::*;
 /// in index order and calls `Terrain_Set(tile, terrain, variant)` on every tile
 /// of that county carrying plane-0 bit `0x20` whose current `content` is in
 /// `lo ..= hi`. So every tile painted grain takes the crop's stage, sown or
-/// not — a field painted after the sowing looks grown (`docs/bugs.md`
-/// B294) — and a fallow or a pasture tile is untouched.
+/// not (`docs/bugs.md` B294). With `Quirk::UnsownFieldLooksSown` fixed, the
+/// Summer, Autumn and Winter sweeps start at 3, so only a tile the sowing staged
+/// is restaged. A fallow or a pasture tile is untouched.
 ///
 /// `sowShortfall` is `Grain_Sow`'s *"could not afford one sack a field and fell
 /// back to a token handful"* flag. When it is set, **the first grain tile in
@@ -32,9 +33,11 @@ pub fn grain_repaint_fields(
     county_id: usize,
     county: &County,
     season: Season,
+    quirks: Quirks,
     map: &mut crate::map::CampaignMap,
 ) {
     let band = grain_stage_band(county, season);
+    let first = if season == Season::Spring || quirks.reproduces(Quirk::UnsownFieldLooksSown) { 2 } else { 3 };
     let mut seen = false;
     for tile in 0..map.terrain.len() {
         if map.county[tile] as usize != county_id {
@@ -43,7 +46,7 @@ pub fn grain_repaint_fields(
         if map.flags[tile] & crate::map::flags::FARMLAND == 0 {
             continue;
         }
-        if !(2..=0x0E).contains(&map.terrain[tile]) {
+        if !(first..=0x0E).contains(&map.terrain[tile]) {
             continue;
         }
         let painted = if county.sow_shortfall && seen { 2 } else { band };
