@@ -137,6 +137,12 @@ impl Assets {
         self.custom.get(slot.checked_sub(FIRST_CUSTOM_SLOT)?)
     }
 
+    /// [D] ours, #48: `Realms_AssignLords` (`0x0049CAAA`) reads `g_scenarioIndex & 3`; a custom map's slot
+    /// is per machine, so the file's hash stands in and every peer deals the same lords.
+    pub fn deal_index(&self, slot: usize) -> usize {
+        self.custom_map(slot).map_or(slot, |c| (c.id & 3) as usize)
+    }
+
     pub fn slot(&self, index: usize) -> Option<MapSlot<'_>> {
         MapSet::parse(&self.maps).ok()?.slot(index).ok()
     }

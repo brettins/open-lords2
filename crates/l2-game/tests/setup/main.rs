@@ -33,6 +33,7 @@ macro_rules! world {
 }
 
 mod setup_tests;
+mod custom_page_tests;
 mod skirmish_draw_tests;
 mod skirmish_file_tests;
 mod skirmish_tests;

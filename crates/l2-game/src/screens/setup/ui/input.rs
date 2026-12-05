@@ -216,7 +216,11 @@ impl SetupScreen {
         // offset — so the plate is a frame round a live minimap and not a
         // picture of one. County 0 is passed, so nothing is highlighted.
         if let Some(m) = ctx.assets.minimap(self.map) {
-            let owner = |c: u8| ctx.game.kingdom.counties.get(c as usize).map_or(0, |c| c.owner);
+            // Minimap_DrawOverlay 0x00410CBD tints by the owner's realm colour, as on the map. [D]
+            let owner = |c: u8| match ctx.game.kingdom.counties.get(c as usize).map_or(0, |c| c.owner) {
+                0 => 0,
+                realm => l2_view::chrome::realm_colour(ctx.game.realm_colour[realm as usize]),
+            };
             l2_view::chrome::draw_minimap_at(
                 canvas,
                 &m,
@@ -264,32 +268,14 @@ impl SetupScreen {
             pen.body_centred(canvas, x + 1, boxy + 16, 0x60, &value, font::HIGHLIGHT);
         }
         let n = if page == SetupPage::Custom { 3 } else { 4 };
-        for (i, (x, s)) in CUSTOM_BUTTONS.iter().take(n).enumerate() {
-            pen.eng_centred(
-                canvas,
-                GROUP,
-                *s,
-                *x,
-                CUSTOM_BUTTON_Y,
-                CUSTOM_BUTTON_W,
-                self.colour(12 + MAP_LIST_ROWS + i),
-            );
+        // FUN_0041F6C7 and FUN_0041F77A push ink 0x3F for every caption, hovered or not. [D]
+        // [V] l2h 2026-12-03: pointer (200, 200) on Cancel, all three captions stay 0x3F.
+        for (x, s) in CUSTOM_BUTTONS.iter().take(n) {
+            pen.eng_centred(canvas, GROUP, *s, *x, CUSTOM_BUTTON_Y, CUSTOM_BUTTON_W, font::TEXT);
         }
-        // This comment used to say page 8; `FUN_0041F6C7` — page 7's painter —
-        // calls `FUN_0041FBCB` with no guard
-        // The card is `misc_sel` frame `2 * shieldIndex - 2` at (10, 94n + 6),
-        // the lord's portrait frame `lord + 9` (14 for a human) at (84, 94n +
-        // 10), and the name centred in 160 pixels at y = 94n + 80 in the
-        // realm's own palette byte. `Realms_AssignLords` runs *inside* the
-        // painter, so the cards are the assignment as much as a picture of it.
-        //
-        // Not drawn: the front end has not assigned lords in this workspace and
-        // a card built from `Realm::default()` would be five copies of one
-        // face. The chat log (`FUN_0041FF75`) and the chat input line
-        // (`FUN_00420147`) are **multiplayer only** — both open with
-        // `if (g_multiplayer != 0)` — so on page 7 the original draws nothing
-        // for them either, and that is four call sites correctly absent rather
-        // than missing.
+        // FUN_0041F6C7 0x0041F6C7 calls FUN_0041FBCB with no guard. [D]
+        self.paint_cards(ctx, canvas, pen, page);
+        // FUN_0041FF75 and FUN_00420147 open `if (g_multiplayer != 0)`: page 7 draws no chat. [D]
         self.paint_gaps(canvas, pen, ctx.game.prefs.debug_overlay);
     }
 
