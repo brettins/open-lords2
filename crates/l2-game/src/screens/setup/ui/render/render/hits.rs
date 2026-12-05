@@ -120,17 +120,6 @@ impl SetupScreen {
             .map(|(i, (_, a))| (i, a))
     }
 
-    pub(crate) fn count(&self) -> usize {
-        self.hotspots().len()
-    }
-
-    pub(crate) fn activate(&mut self, ctx: &mut Ctx) -> Transition {
-        let Some(&(_, action)) = self.hotspots().get(self.selected) else {
-            return Transition::Stay;
-        };
-        self.act(action, ctx)
-    }
-
     /// The page graph, read out of `FUN_00432B05` (page 1) and `FUN_00432CC8`
     /// (page 2).
     ///

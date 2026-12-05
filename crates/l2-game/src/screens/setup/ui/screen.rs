@@ -56,6 +56,12 @@ impl Screen for SetupScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        // [V] App_WndProc 0x004B29BE `case 0x1b: ... else g_quitRequest = 1;` runs before any page
+        // reads the key (g_appPhase 2), the name and load fields included. #96. Its arm marker is
+        // in screen/machine/state.rs.
+        if event == Event::KeyDown(Key::Escape) {
+            return Transition::Quit;
+        }
         self.read_prefs(ctx);
         // arm: 0x004BA9C8/setup-load-name key
         let t = if self.page == SetupPage::Load {
@@ -101,7 +107,6 @@ impl SetupScreen {
     }
 
     fn handle_page(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        let n = self.count().max(1);
         // `Screen_HandleInput`'s page-4 arm is the one that sets `g_editActive`
         // (`0x005AEB78`), and that flag is what decides whether a keystroke
         // reaches the buffer at all — so on every other page of the front end
@@ -146,27 +151,11 @@ impl SetupScreen {
                 _ => {}
             }
         }
+        // #96: no Screen_HandleInput setup arm tests a key, so Up, Down, Enter and Space do nothing here.
         match event {
-            // arm: ours/setup-key-up key
-            Event::KeyDown(Key::Up) => self.selected = (self.selected + n - 1) % n,
-            // arm: ours/setup-key-down key
-            Event::KeyDown(Key::Down) => self.selected = (self.selected + 1) % n,
-            // arm: ours/setup-key-activate key
-            Event::KeyDown(Key::Enter) | Event::KeyDown(Key::Space) => return self.activate(ctx),
             // [D] developer page, not the original's: C242. App_WndProc 0x004B29BE binds no Ctrl key [I].
             // arm: ours/setup-key-index key
             Event::KeyDown(Key::CtrlChar('D')) => return Transition::Push(ScreenId::Index),
-            // arm: ours/setup-key-escape key
-            Event::KeyDown(Key::Escape) => {
-                return match self.page {
-                    SetupPage::Title => Transition::Pop,
-                    SetupPage::Dropdown => {
-                        self.page = self.under;
-                        Transition::Stay
-                    }
-                    _ => self.go(SetupPage::Title),
-                };
-            }
             Event::Pointer { x, y } => {
                 if let Some((i, _)) = self.at(x, y) {
                     self.selected = i;
