@@ -36,6 +36,12 @@ impl Screen for InfoScreen {
         true
     }
 
+    /// #81, C285 `[D]`: `UnitPanel_Draw` 0x0041B19D `Ui_DrawBox(8, …, 0x1c)`: x 8..456, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     /// **`Widget_Test`'s countdown over `DAT_004DD640`**, which runs the garrison
     /// widget's pressed picture back up.
     ///

@@ -12955,3 +12955,23 @@ the painter's `if (!fullScreen)`. Every display change, by key or by row, lands 
 `App::apply_display` on the frame it is saved; a *Wide screen* click in a window reshapes it to
 16:9 or 4:3 so the click shows. A battle latches its scheme when it opens
 (`latch_controls`), so a *Battle controls* click during one applies from the next. Tests: `options/widget_tests/ours_rows_tests.rs`, each ablated.
+
+**C285 — Over a wide frame, boxes centre on the map area and the menu titles start at its left edge.**
+Issue #81, found reading #56. An `Inherit` overlay kept its 640 place over the map's right-hand
+640, and the original centres most boxes on its 480-wide map area (x 240), so on a wide map they
+sat beside the panel. `Frame::Centred` puts a box's 640 at `(fw − 640)/2`; a box centred at x 240
+then lands at `fw/2 − 80`, the centre of the widened area `0..fw − 160`, and at 640 nothing moves
+`[D]`. Twenty map-area overlays are `Centred` (the options pages, save/load, help, about, leave,
+the battle prompt and result, the films over a screen, net wait and halt, diplomacy and its
+letter, info, job, divide, siege, supplies, court, slider, tip); the county panels and the village
+stay `Inherit`, drawing into the panel's column, as do the dropdowns and the armoury rack. As a
+side effect *Wide screen* no longer moves the Options box on the monitor. `menubar::bar_left` puts
+*File · Options · Help* at the frame's left edge, the dropdowns following; the banners, year and
+treasury stay by the panel. A battle keeps its 640 bar until the battlefield widens (#55); a
+bystander seat, on its map through others' battle (`command::concerns`), keeps the wide bar.
+The frame-wide marks no longer follow the box on top (`Machine::marks`): the turn countdown
+draws on the base screen, by End turn; the net boxes centre on the frame; the wait glyph and
+heartbeat keep its left edge, the glyph under *File*.
+The pointer clamp into a page's columns stays: no page has a widget at x 0 or 639 but whole-page
+"click to continue" targets, where a click in the dark side acting is wanted. Tests:
+`menubar/wide_tests.rs`, each ablated; seen headless at 853.

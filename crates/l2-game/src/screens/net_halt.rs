@@ -97,6 +97,12 @@ impl Screen for NetHaltScreen {
         true
     }
 
+    /// #81, C285 `[D]`: `X` 0xA0, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
             Event::Click { x, y } => match NetHaltScreen::buttons(ctx).iter().position(|r| r.contains(x, y)) {

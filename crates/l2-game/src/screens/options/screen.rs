@@ -92,6 +92,12 @@ impl Screen for OptionsScreen {
         true
     }
 
+    /// #81, C285 `[D]`: x 48..432, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     fn take_clicks(&mut self) -> u8 {
         self.press.take_clicks()
     }

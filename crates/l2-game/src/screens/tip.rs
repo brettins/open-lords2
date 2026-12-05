@@ -69,6 +69,12 @@ impl Screen for TipScreen {
         true
     }
 
+    /// #81, C285 `[D]`: `Tip_Show` (`0x00476DA9`) opens the message scroll, itself `Centred`, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     /// `FUN_004323FE` → `Minimap_Click` (`0x0043253A`) picks the county under
     /// the pointer and recentres the map on it before the byte is dropped. That
     /// needs the county raster, which belongs to `MapScreen` and is not reachable

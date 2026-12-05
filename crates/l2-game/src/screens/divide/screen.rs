@@ -205,6 +205,12 @@ impl Screen for DivideScreen {
         true
     }
 
+    /// #81, C285 `[D]`: `Screen_ArmyDivision` `Ui_DrawBox(8, 0x30, 0x1c, 0x1a)`: x 8..456, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         {
             let read = Ctx { game: ctx.game, assets: ctx.assets };
