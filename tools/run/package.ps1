@@ -39,7 +39,7 @@ $files = [ordered]@{
 }
 
 # #88: a v* tag names the files; nightlies and local builds keep the commit.
-if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -like 'v*') {
+if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -clike 'v*') {
   $build = $env:GITHUB_REF_NAME
 } else {
   $build = @(git tag --points-at HEAD --list 'v*')[0]
@@ -64,7 +64,7 @@ if (-not $NoSetup) {
   if (-not (Test-Path $iscc)) { throw 'ISCC.exe (Inno Setup 6) not found; install it or pass -NoSetup' }
   # #62: the crate's version, numeric as Windows version info needs.
   $version = (Select-String -Path 'crates/l2-game/Cargo.toml' -Pattern '^version = "([0-9.]+)"').Matches[0].Groups[1].Value
-  & $iscc /Q "/DStage=$stage" "/DBuild=$build" "/DVersion=$version" "/DOutDir=$dist" (Join-Path $root 'tools\run\setup.iss')
+  & $iscc /Q "/DStage=$stage" "/DBuild=$build" "/DCommit=$((git rev-parse --short HEAD).Trim())" "/DVersion=$version" "/DOutDir=$dist" (Join-Path $root 'tools\run\setup.iss')
   if ($LASTEXITCODE -ne 0) { throw 'setup build failed' }
   Write-Host "wrote $(Join-Path $dist "open-lords2-$build-setup.exe")"
 }

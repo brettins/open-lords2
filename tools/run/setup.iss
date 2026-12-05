@@ -1,17 +1,17 @@
 ; setup.iss - the Windows installer (#53). package.ps1 runs it on its staged
 ; folder, so the installer holds exactly package.ps1's file list:
-;   ISCC /DStage=<folder> /DBuild=<tag or commit> /DOutDir=<folder> tools\run\setup.iss
+;   ISCC /DStage=<folder> /DBuild=<tag or commit> /DCommit=<commit> /DOutDir=<folder> tools\run\setup.iss
 ; Per-user, no admin prompt; saves stay in %APPDATA%\open-lords2 and outlive
 ; an uninstall.
 
-#if !Defined(Stage) || !Defined(Build) || !Defined(Version) || !Defined(OutDir)
-  #error Pass /DStage= /DBuild=<tag or commit> /DVersion=<x.y.z> /DOutDir=; package.ps1 does
+#if !Defined(Stage) || !Defined(Build) || !Defined(Commit) || !Defined(Version) || !Defined(OutDir)
+  #error Pass /DStage= /DBuild=<tag or commit> /DCommit=<commit> /DVersion=<x.y.z> /DOutDir=; package.ps1 does
 #endif
 
 [Setup]
 AppId={{8F1B7C52-5E7A-4F0B-9A43-6C2D7E0B1A11}
 AppName=open-lords2
-AppVersion={#Version} ({#Build})
+AppVersion={#Version} ({#Commit})
 VersionInfoVersion={#Version}
 VersionInfoProductName=open-lords2
 VersionInfoDescription=open-lords2 setup
