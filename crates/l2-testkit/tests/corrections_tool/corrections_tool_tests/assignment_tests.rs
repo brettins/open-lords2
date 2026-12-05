@@ -16,7 +16,7 @@ fn a_duplicate_in_any_series_is_an_error() {
 }
 
 #[test]
-fn assign_numbers_a_correction_across_the_tree_and_relocks() {
+fn assign_numbers_a_correction_across_the_tree() {
     let Some(tree) = Tree::new("assign") else { return };
     let (one, two) = (tag('C', "slug"), tag('C', "slug-two"));
     tree.append(
@@ -25,7 +25,6 @@ fn assign_numbers_a_correction_across_the_tree_and_relocks() {
     );
     tree.write("crates/x/src/new.rs", format!("// docs/decisions.md {one}; and {two}.\n"));
     tree.write("docs/data.json", format!("{{\"note\": \"correction {one}\"}}\n"));
-    tree.relock();
 
     let out = tree.run(&["--assign", &one]);
     assert!(out.status.success(), "--assign {one} failed:\n{}", err(&out));
@@ -49,7 +48,6 @@ fn assign_numbers_a_dead_code_entry_in_its_own_series() {
     let t = tag('D', "slider-widget");
     tree.append("docs/bugs.md", &format!("| **{t}** | A slider widget nothing instantiates. | [V] |\n"));
     tree.write("crates/x/tests/sfx.rs", format!("const DEAD: &str = \"{t}\";\n"));
-    tree.relock();
 
     let out = tree.run(&["--assign", &t]);
     assert!(out.status.success(), "--assign {t} failed:\n{}", err(&out));
@@ -71,7 +69,6 @@ fn assign_changes_only_the_tag_bytes() {
         b
     };
     tree.write("notes/crlf.txt", original(&t));
-    tree.relock();
 
     let out = tree.run(&["--assign", &t]);
     assert!(out.status.success(), "--assign {t} failed:\n{}", err(&out));
@@ -94,7 +91,6 @@ fn assign_refuses_and_changes_nothing() {
     let t = tag('C', "real");
     tree.append("docs/decisions.md", &format!("\n**{t} — A real placeholder.**\n"));
     tree.append("crates/x/src/lib.rs", &format!("// {}\n", tag('C', "cited-only")));
-    tree.relock();
 
     let refusals: [(Vec<String>, &str); 4] = [
         (vec!["--assign".into(), tag('C', "absent")], "is not in the tree"),
