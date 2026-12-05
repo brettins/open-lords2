@@ -201,8 +201,10 @@ impl LiveBattle {
         };
         let lx = self.cam.0 + near(x0, self.wide.x(0), self.wide.first());
         let ly = self.cam.1 + near(y0, VIEW.y, 0);
-        let hx = self.cam.0 + far(x1, self.wide.x(0), self.wide.last() + 1);
-        let hy = self.cam.1 + far(y1, VIEW.y, VIEW_ROWS);
+        // FUN_004BC346 / FUN_004BC40D cap at the field's 0x50 (DAT_004e6578, DAT_004e6570),
+        // not the view's: a box dragged over the panel reaches the camera's column + 19.
+        let hx = self.cam.0 + far(x1, self.wide.x(0), DIM as i32);
+        let hy = self.cam.1 + far(y1, VIEW.y, DIM as i32);
         let c = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
         ((c(lx), c(ly)), (c(hx), c(hy)))
     }

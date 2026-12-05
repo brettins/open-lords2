@@ -69,3 +69,15 @@ fn the_battle_film_lands_on_the_outcome_window_over_a_wide_field() {
         assert_eq!(at[1], (fw - 640) / 2, "{fw}: the film where the outcome window is");
     }
 }
+
+/// #91: `FUN_004BC346` / `FUN_004BC40D` cap a box's far corner at the field's 80, so a
+/// box dragged over the panel reaches the camera's column + 19. The 8-pixel strip is under
+/// a quarter tile, so rows still end at + 13.
+/// Ablation, run: the far bound `VIEW_COLS` stops it at column + 14.
+#[test]
+fn a_drag_box_runs_past_the_view_to_the_fields_edge() {
+    let mut b = battle();
+    b.cam = (30, 30);
+    let (_, hi) = b.box_corners((400, 100), (630, 479));
+    assert_eq!((hi.0 as i32, hi.1 as i32), (30 + 19, 30 + 13));
+}
