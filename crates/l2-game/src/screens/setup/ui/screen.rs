@@ -151,6 +151,17 @@ impl SetupScreen {
                 _ => {}
             }
         }
+        // Screen_HandleInput 0x004BA9C8 004b0000.c:7442 (a left press off the rows and boxes) and
+        // Screen_FrameInput 0x0042FF10 00420000.c:7456 (a right release): `g_setupPage = DAT_00553e5c`. [V]
+        if self.page == SetupPage::Dropdown {
+            let off = matches!(event, Event::Click { x, y } if self.at(x, y).is_none());
+            // arm: 0x004BA9C8/setup-dropdown-close left-press
+            // arm: 0x0042FF10/setup-dropdown-right right-release
+            if off || matches!(event, Event::RightClick { .. }) {
+                self.page = self.under;
+                return Transition::Stay;
+            }
+        }
         // #96: no Screen_HandleInput 0x004BA9C8 setup arm tests a key; Up, Down, Enter and Space do nothing.
         match event {
             // [D] developer page, not the original's: C242. App_WndProc 0x004B29BE binds no Ctrl key [I].

@@ -1524,6 +1524,29 @@
       "evidence": "V"
     },
     {
+      "id": "0x004BA9C8/setup-dropdown-close",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "addr": "0x004BA9C8",
+      "what": "Setup page 9, an open option list. Screen_HandleInput 004b0000.c:7432-7445: a left press on a row is FUN_00433A23 (choose); else Hotspot_Test(&DAT_004dce30, 0xc), page 7's twelve option boxes, opens that box's list; else any left press sets g_setupPage = DAT_00553e5c, closing the list unchanged.",
+      "ours": "crates/l2-game/src/screens/setup/ui/screen.rs",
+      "evidence": "V",
+      "note": "Built 2026-12-05 (#96): our invented Escape had stood in for it, and removing that left an open list with no way to close it but choosing a row."
+    },
+    {
+      "id": "0x0042FF10/setup-dropdown-right",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "right-release",
+      "addr": "0x0042FF10",
+      "what": "Setup page 9: Screen_FrameInput 00420000.c:7456, `g_setupPage == 9 && g_mouseRightReleased` sets g_setupPage = DAT_00553e5c, closing the open list unchanged.",
+      "ours": "crates/l2-game/src/screens/setup/ui/screen.rs",
+      "evidence": "V"
+    },
+    {
       "id": "0x00434174/skirmish-pick-file",
       "status": "reproduced",
       "group": "front-end",

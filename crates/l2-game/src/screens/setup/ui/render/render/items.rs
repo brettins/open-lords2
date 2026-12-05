@@ -174,7 +174,7 @@ impl SetupScreen {
     ///
     /// `docs/decisions.md` C117.
     pub(crate) fn go(&mut self, page: SetupPage) -> Transition {
-        // [D] C255: the host path's Back and Escape return to the lobby's entry page, not page 1.
+        // [D] C255: the host path's Back returns to the lobby's entry page, not page 1.
         if page == SetupPage::Title && self.network {
             return Transition::Replace(ScreenId::Lobby);
         }
