@@ -47,11 +47,13 @@ pub struct Tags {
     pub width: usize,
     pub height: usize,
     pub ids: Vec<u8>,
+    /// C282: the buffer column logical x 0 lands on, as [`Canvas::origin`].
+    pub origin: i32,
 }
 
 impl Tags {
     pub fn new(width: usize, height: usize) -> Self {
-        Tags { width, height, ids: vec![0; width * height] }
+        Tags { width, height, ids: vec![0; width * height], origin: 0 }
     }
 
     pub fn screen() -> Self {
@@ -64,6 +66,7 @@ impl Tags {
 
     #[inline]
     pub fn at(&self, x: i32, y: i32) -> u8 {
+        let x = x + self.origin;
         if x < 0 || y < 0 || x as usize >= self.width || y as usize >= self.height {
             return 0;
         }
@@ -112,11 +115,14 @@ pub struct Canvas {
     pub pixels: Vec<u8>,
     /// C259: `None` unless the sharp-text setting is on.
     pub sharp: Option<Box<crate::sharp::Sharp>>,
+    /// C282: the buffer column logical x 0 lands on. 0 at 640 wide; a wide frame
+    /// moves it so a 640 x 480 screen draws in its own coordinates.
+    pub origin: i32,
 }
 
 impl Canvas {
     pub fn new(width: usize, height: usize) -> Self {
-        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None }
+        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None, origin: 0 }
     }
 
     pub fn screen() -> Self {
@@ -130,17 +136,36 @@ impl Canvas {
         }
     }
 
+    pub fn left(&self) -> i32 {
+        -self.origin
+    }
+
+    pub fn right(&self) -> i32 {
+        self.width as i32 - self.origin
+    }
+
+    pub fn contains(&self, x: i32, y: i32) -> bool {
+        x >= self.left() && x < self.right() && y >= 0 && y < self.height as i32
+    }
+
     #[inline]
     pub fn at(&self, x: usize, y: usize) -> u8 {
-        self.pixels[y * self.width + x]
+        self.pixels[y * self.width + (x as i32 + self.origin) as usize]
     }
 
     #[inline]
     pub fn set(&mut self, x: usize, y: usize, index: u8) {
+        self.put(x as i32, y as i32, index);
+    }
+
+    #[inline]
+    pub fn put(&mut self, x: i32, y: i32, index: u8) {
         let (w, h) = (self.width, self.height);
-        if x < w && y < h {
-            self.pixels[y * w + x] = index;
-            self.touch(y * w + x);
+        let x = x + self.origin;
+        if x >= 0 && y >= 0 && (x as usize) < w && (y as usize) < h {
+            let i = y as usize * w + x as usize;
+            self.pixels[i] = index;
+            self.touch(i);
         }
     }
 
@@ -196,6 +221,7 @@ impl Canvas {
         if width == 0 || y_scale == 0 {
             return;
         }
+        let ox = ox + self.origin;
         let rows = pixels.len() / width;
         for row in 0..rows {
             let src = &pixels[row * width..(row + 1) * width];
@@ -270,8 +296,9 @@ impl Canvas {
                 continue;
             }
             for x in 0..fw {
-                let cx = ox + x;
-                if cx < 0 || cx >= self.width as i32 || cx < clip.x0 || cx >= clip.x1 {
+                let lx = ox + x;
+                let cx = lx + self.origin;
+                if cx < 0 || cx >= self.width as i32 || lx < clip.x0 || lx >= clip.x1 {
                     continue;
                 }
                 let src = (y * fw + x) as usize;
@@ -282,8 +309,9 @@ impl Canvas {
                 self.touch(cy as usize * self.width + cx as usize);
                 if let Some((tags, id)) = tags.as_mut() {
                     let (tw, th) = (tags.width, tags.height);
-                    if (cx as usize) < tw && (cy as usize) < th {
-                        tags.ids[cy as usize * tw + cx as usize] = *id;
+                    let tx = lx + tags.origin;
+                    if tx >= 0 && (tx as usize) < tw && (cy as usize) < th {
+                        tags.ids[cy as usize * tw + tx as usize] = *id;
                     }
                 }
             }
@@ -291,6 +319,7 @@ impl Canvas {
     }
 
     pub fn fill_rect(&mut self, x: i32, y: i32, w: i32, h: i32, index: u8) {
+        let x = x + self.origin;
         for yy in y.max(0)..(y + h).min(self.height as i32) {
             for xx in x.max(0)..(x + w).min(self.width as i32) {
                 self.pixels[yy as usize * self.width + xx as usize] = index;

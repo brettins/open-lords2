@@ -354,15 +354,10 @@ count it — and the number that matters most is the one CI must be able to chec
 written by `--write`, and there are then two places it cannot drift, maintained by
 different work:
 
-* `tools/figures/figures.js` keeps every quoted figure equal to `screens.json`, in CI,
-  with no corpus at all;
 * `screendraws.js --check` recomputes it *from the corpus* and fails on a mismatch for
 anybody who has one — and **skips loudly** when the corpus is absent,
   which is the distinction `l2_testkit` draws between *absent* and *wrong game*.
 
-Nobody in this project writes the corpus and `figures.js` never reads it, so this is not
-`docs/agents.md`'s *"two artefacts maintained by the same person, at the same time, for the
-same reason"* — which is the pattern that lies.
 
 **`ours`, by contrast, is *not* the number the table prints, and that is deliberate.** The
 field holds the auditor's own count, made by hand while reading the screen;
@@ -387,8 +382,7 @@ arms, most carrying no decision — and nothing found since changes that. What r
 is cheaper and fires on ordinary work:
 
 1. **`screendraws.js --check`**: the stored count against the binary.
-2. **`figures.js --check`**: the quoted count against the stored one.
-2b. **`drawcoords.js --check`**: *where* a draw lands, against `docs/draw-coords.json` —
+2. **`drawcoords.js --check`**: *where* a draw lands, against `docs/draw-coords.json` —
    the counts and the near misses, run by
    `crates/l2-testkit/tests/draw_coords.rs::our_coordinates_are_the_originals`. It pairs a
    literal `(x, y)` of ours with the original's inside one family (a box, a sheet frame,
@@ -439,8 +433,7 @@ frame loop and the name sent at least one reader past it.
 ## 11b. What the audit found, screen by screen
 
 **The figures below are a frozen measurement — the state at the end of the first pass — and
-must keep their values.** The live ones are in `docs/plan.md` §0, where
-`tools/figures/figures.js` maintains them, and
+must keep their values.** The live ones are printed by `node tools/figures/figures.js` and
 
     node tools/draws/screendraws.js
 

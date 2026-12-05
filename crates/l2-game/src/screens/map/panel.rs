@@ -9,6 +9,7 @@ impl MapScreen {
             saved: view,
             base: Canvas::screen(),
             tags: Tags::screen(),
+            frame_w: CANVAS_W,
             built: None,
             industry_sites: Vec::new(),
             industry_slot: None,

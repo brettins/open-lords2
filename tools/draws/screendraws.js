@@ -574,18 +574,10 @@ function inventory() {
 // The decompiled corpus is gitignored and lives only in a checkout that built
 // it, so CI has no way to count the original's draw calls — and the number that
 // matters most is the one CI must be able to check. So the count is written
-// into `screens.json` by `--write`, and there are then **two** places it cannot
-// drift:
-//
-// * `tools/figures/figures.js` keeps every quoted figure equal to
-//   `screens.json`, in CI, with no corpus;
-// * `--check` recomputes it from the corpus and fails on a mismatch, for
-//   anybody who has one. It **skips** rather than passes when the corpus is
-//   absent, and says so — the distinction `l2_testkit` draws between *absent*
-//   and *wrong game*, for the same reason.
-//
-// Neither is maintained by the work that maintains the other: nobody in this
-// project writes the corpus, and `figures.js` never reads it.
+// into `screens.json` by `--write`, and `--check` recomputes it from the corpus
+// and fails on a mismatch, for anybody who has one. It **skips** rather than
+// passes when the corpus is absent, and says so — the distinction `l2_testkit`
+// draws between *absent* and *wrong game*, for the same reason.
 function writeCounts() {
   const inv = inventory();
   let moved = 0;

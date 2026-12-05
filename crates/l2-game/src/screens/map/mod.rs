@@ -219,6 +219,8 @@ pub struct MapScreen {
     saved: Viewport,
     base: Canvas,
     tags: Tags,
+    /// C282: the frame width [`MapScreen::fit`] last fitted.
+    frame_w: i32,
     built: Option<(usize, u8, Viewport, u32, u8, u64, u64, u64, u64)>,
     industry_sites: Vec<IndustrySite>,
     industry_slot: Option<usize>,
@@ -297,6 +299,7 @@ mod panel;
 mod reselect;
 mod terrain;
 mod units;
+mod wide;
 pub(crate) mod garrison;
 
 #[cfg(test)]

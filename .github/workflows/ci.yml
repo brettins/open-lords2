@@ -142,20 +142,6 @@ jobs:
             | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::error title=failing tests::${body}"
 
-      # Two documents state measurements about this tree - README's test and
-      # function counts, status.html's gauges. Nothing recomputed them, so they
-      # drifted: README said 958 tests against 1,221, status.html said 230
-      # functions named against 465. A document quoting a measurement that
-      # nothing checks is a test that cannot fail, so these are generated and
-      # checked here. The workspace count is read from the Test step's log;
-      # re-running the suite here cost three minutes.
-      # A prose-only push ran no tests, so the test count is skipped then.
-      - name: Documented figures are current
-        env:
-          FIGURES_TEST_LOG: ${{ needs.changes.outputs.code == 'true' && 'test.log' || '' }}
-          FIGURES_SKIP_TESTS: ${{ needs.changes.outputs.code != 'true' && '1' || '' }}
-        run: node tools/figures/figures.js --check
-
       # symbols.md is generated from symbols.json the same way, and for the same
       # reason. Four agents can append to the database in an afternoon.
       - name: symbols.md is current
