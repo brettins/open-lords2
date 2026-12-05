@@ -37,6 +37,8 @@ mod tests;
 mod landing_tests;
 #[cfg(test)]
 mod modern_tests;
+#[cfg(test)]
+mod wide_tests;
 
 use l2_sim::runner::{BattleRunner, Conclusion};
 
@@ -310,6 +312,9 @@ pub struct LiveBattle {
     pub paused: bool,
     /// `DAT_0055CE70` / `DAT_005678A0`, seeded `(0x20, 0x21)` by `Battle_Start`.
     pub cam: (i32, i32),
+    /// C286: the field's columns at this seat's frame width; presentation, out of
+    /// the digest and the save, refitted by the screen each frame.
+    pub wide: l2_view::scene::Wide,
     pub mode: Mode,
     pub drag: Option<Drag>,
     pub hover: Hover,

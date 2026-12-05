@@ -25,7 +25,7 @@ fn the_cell_selector_moves_a_tile_between_the_two_sheets() {
     let two = l2_view::sheet::Sheet::new(read("T32_stn2.pl8").expect("stn2")).expect("stn2");
 
     let mut field = l2_sim::siege::our_castle(4);
-    let cam = scene::Camera { x: 30, y: 20 };
+    let cam = scene::Camera { x: 30, y: 20, ..Default::default() };
     let cell = (cam.y + 5) * DIM + (cam.x + 5);
     let (px, py) = (scene::ORIGIN_X + 5 * scene::TILE, scene::ORIGIN_Y + 5 * scene::TILE);
 
@@ -62,7 +62,7 @@ fn a_raised_cell_takes_a_second_blit_from_the_second_sheet() {
     let two = l2_view::sheet::Sheet::new(read("T32_stn2.pl8")).expect("stn2");
 
     let mut field = l2_sim::siege::our_castle(4);
-    let cam = scene::Camera { x: 30, y: 20 };
+    let cam = scene::Camera { x: 30, y: 20, ..Default::default() };
     let cell = (cam.y + 6) * DIM + (cam.x + 6);
     field.cells[cell].flags2 = 0;
     field.cells[cell].gfx = 0xAC;
