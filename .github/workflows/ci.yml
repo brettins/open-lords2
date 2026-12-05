@@ -142,16 +142,6 @@ jobs:
             | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::error title=failing tests::${body}"
 
-      # Two documents state measurements about this tree - README's test and
-      # function counts, status.html's gauges. Nothing recomputed them, so they
-      # drifted: README said 958 tests against 1,221, status.html said 230
-      # functions named against 465. A document quoting a measurement that
-      # nothing checks is a test that cannot fail, so these are generated and
-      # checked here. The test count is no longer quoted: it went stale on
-      # nearly every merge and turned main red (#76).
-      - name: Documented figures are current
-        run: node tools/figures/figures.js --check
-
       # symbols.md is generated from symbols.json the same way, and for the same
       # reason. Four agents can append to the database in an afternoon.
       - name: symbols.md is current

@@ -18,12 +18,10 @@ agent, so it stays short. Read the linked document before working in that area.
    *A number that agrees is not a reading*, C273).
 5. **If we implement a feature, find its equivalent in the binary's functions**, and name
    it in the code beside the behaviour. *"We could not find it"* is a finding, not a licence
-   to invent. Measured, generated not typed: we reproduce
-   **<!--fig:arms-reproduced-->267<!--/fig--> of <!--fig:arms-live-->278<!--/fig-->** live
-   input arms (C61, `docs/arms.json`). That counts *which* controls a screen answers, not
-   *how*: the original's input model is one kind byte at `+0x0F` of a 24-byte record, all
-   <!--fig:gesture-kinds-->5<!--/fig--> gesture kinds built over
-   <!--fig:arms-kinded-->176<!--/fig--> kinded arms. `docs/input.md` is the model,
+   to invent. `node tools/figures/figures.js` prints how many live input arms we reproduce
+   (C61, `docs/arms.json`). That counts *which* controls a screen answers, not
+   *how*: the original's input model is one kind byte at `+0x0F` of a 24-byte record.
+   `docs/input.md` is the model,
    `node tools/oracle/kinds.js` the original's side; say which measurement you quote.
 6. **A screen's strings are part of its specification.** A `L2.eng` group with one consumer
    *is* that screen's vocabulary; draw its words from the group, with our transcription as
