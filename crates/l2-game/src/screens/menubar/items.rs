@@ -155,9 +155,11 @@ pub fn titles(ctx: &Ctx) -> [Rect; 3] {
 }
 
 /// #81, C282: the frame's left edge in the bar's own x. The map draws the whole
-/// frame with its 640 at the right edge; the battlefield is still a page.
+/// frame with its 640 at the right edge; the battlefield is still a page. A
+/// bystander seat stays on the map through others' battle (`command::concerns`).
 pub fn bar_left(ctx: &Ctx) -> i32 {
-    if ctx.game.battle.is_some() {
+    let g = &*ctx.game;
+    if g.battle.is_some() && crate::command::concerns(g, crate::command::battle_sides(g)) {
         0
     } else {
         l2_view::canvas::WIDTH as i32 - ctx.assets.frame_w
