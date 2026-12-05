@@ -18,9 +18,9 @@ use super::*;
 /// `FUN_00469D21(county, terrain, variant, lo, hi)` sweeps the whole tile array
 /// in index order and calls `Terrain_Set(tile, terrain, variant)` on every tile
 /// of that county carrying plane-0 bit `0x20` whose current `content` is in
-/// `lo ..= hi`. So the repaint is bounded to tiles that are *already* growing
-/// grain — a fallow or a pasture tile in the same county is untouched — and the
-/// crop's stage is written onto the map.
+/// `lo ..= hi`. So every tile painted grain takes the crop's stage, sown or
+/// not — a field painted after the sowing looks grown (`docs/bugs.md`
+/// B294) — and a fallow or a pasture tile is untouched.
 ///
 /// `sowShortfall` is `Grain_Sow`'s *"could not afford one sack a field and fell
 /// back to a token handful"* flag. When it is set, **the first grain tile in

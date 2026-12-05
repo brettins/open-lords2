@@ -350,7 +350,10 @@ other two are just as capable of losing you the harvest:
   fallow field per two grain fields is exactly break-even, and cattle fields do not count.
 - **Ploughing a wheat field under in midsummer costs you a share of that year's crop**, in
   proportion to the fields you have left against the fields you sowed. Painting *more* grain
-  mid-year does nothing at all until the next sowing.
+  mid-year does nothing at all until the next sowing. The map still draws such a field at the
+  stage of the sown ones, so it looks as if it grows, but it yields nothing and takes no extra
+  farmers. With *Advanced Farming* on it costs fertility like any grain field. `docs/bugs.md`
+  B294.
 
 None of this shows up if you leave the labour dials alone, because the game recomputes how
 many farmers the fields can use and reassigns people to them every single season. It shows
