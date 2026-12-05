@@ -108,6 +108,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -152,12 +154,13 @@ jobs:
       # other half: a citation of a correction that does not exist, which is
       # what `l2-kingdom` carried for weeks until C26 exposed it by accident.
       # Three rules: no duplicate correction number, every citation resolves, and
-      # no citation changed number while the words around it did not. That last one
-      # is a lockfile - tools/decisions/citations.lock - because the first two pass
-      # happily on a citation dragged along by a renumber, which happened four times
-      # in one session. Regenerate with: node tools/decisions/corrections.js --relock
+      # no renumber dragged or stranded a citation. That last one compares with the
+      # base commit (#93), because the first two pass happily on a citation dragged
+      # along by a renumber, which happened four times in one session.
       - name: Correction numbers are unique, resolve, and were not dragged
-        run: node tools/decisions/corrections.js --check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tools/decisions/corrections.js --check ${BASE:+--base "$BASE"}
 
       # The work ledger. `docs/plan.md`'s in-flight lists read as current long
       # after they were not, so live work is rows in docs/work.json and this
