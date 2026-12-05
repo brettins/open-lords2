@@ -2,6 +2,7 @@ crates/l2-formats/src/cursors_tests.rs install 1
 crates/l2-formats/tests/battle_fixtures.rs fixture 3
 crates/l2-formats/tests/corpus.rs install 5
 crates/l2-formats/tests/hlp.rs install 2
+crates/l2-formats/tests/l2map.rs fixture 2
 crates/l2-formats/tests/maps.rs install 6
 crates/l2-formats/tests/save/realms_and_counties/county_records.rs saves 3
 crates/l2-formats/tests/save/realms_and_counties/realms_and_map.rs saves 6
@@ -16,6 +17,7 @@ crates/l2-game/src/audio/mod.rs install 1
 crates/l2-game/src/prefs.rs install 2
 crates/l2-game/src/screens/map/tests/loaded_view.rs fixture 2
 crates/l2-game/src/screens/map/tests/reselect.rs fixture 7
+crates/l2-game/src/screens/map/tests/wide.rs england 3
 crates/l2-game/src/screens/menubar/tests_part.rs install 2
 crates/l2-game/tests/ai_first_year.rs england 3
 crates/l2-game/tests/ai_war/simulation.rs england 2
@@ -117,6 +119,7 @@ crates/l2-game/tests/movies/playback/input_and_drawing.rs install 3
 crates/l2-game/tests/movies/playback/timing_and_sound.rs install 4
 crates/l2-game/tests/movies/triggers/gameplay.rs install 3
 crates/l2-game/tests/movies/triggers/validation.rs install 1
+crates/l2-game/tests/net_game/custom_map_tcp.rs other 3
 crates/l2-game/tests/net_game/diplomacy.rs other 3
 crates/l2-game/tests/net_game/drop_early.rs install 1
 crates/l2-game/tests/net_game/halt_box.rs install 3
@@ -142,6 +145,7 @@ crates/l2-game/tests/net_game/two_seats.rs install 1
 crates/l2-game/tests/newgame/army_size.rs other 1
 crates/l2-game/tests/newgame/campaign.rs install 1
 crates/l2-game/tests/newgame/campaign.rs other 6
+crates/l2-game/tests/newgame/custom_maps.rs fixture 2
 crates/l2-game/tests/newgame/heraldry.rs other 4
 crates/l2-game/tests/newgame/load_page.rs other 3
 crates/l2-game/tests/newgame/quaintville.rs other 2

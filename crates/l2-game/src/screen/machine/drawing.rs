@@ -11,13 +11,45 @@ use crate::input::Event;
 impl Machine {
     pub fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let from = self.base();
-        for screen in &mut self.stack[from..] {
+        let (at, _) = self.placed(canvas.width as i32);
+        for (screen, &origin) in self.stack[from..].iter_mut().zip(&at[from..]) {
+            canvas.origin = origin;
             screen.draw(ctx, canvas);
         }
+        canvas.origin = at.last().copied().unwrap_or(0);
         self.draw_turn_timer(ctx, canvas);
+        canvas.origin = self.tip_origin(canvas.width as i32);
         // `FUN_00476E95` comes after `FUN_0041A639` in `Battle_Frame`.
         crate::tooltip::draw(ctx, &self.tooltips, canvas);
+        canvas.origin = at.last().copied().unwrap_or(0);
         crate::net::draw_status(ctx, canvas);
+    }
+
+    /// C282: each stacked screen's origin in a frame `fw` wide, and the columns
+    /// `[from, to)` the frame shows; the rest is presented dark.
+    pub(crate) fn placed(&self, fw: i32) -> (Vec<i32>, (i32, i32)) {
+        let side = fw - l2_view::canvas::WIDTH as i32;
+        let page = (side / 2, side / 2 + l2_view::canvas::WIDTH as i32);
+        let (mut origin, mut live) = (page.0, page);
+        let mut at = Vec::with_capacity(self.stack.len());
+        for s in &self.stack {
+            match (s.is_overlay(), s.frame()) {
+                (_, Frame::Wide) => (origin, live) = (side, (0, fw)),
+                (false, _) | (true, Frame::Covers) => (origin, live) = (page.0, page),
+                (true, Frame::Centred) => origin = page.0,
+                (true, Frame::Inherit) => {}
+            }
+            at.push(origin);
+        }
+        (at, live)
+    }
+
+    /// C282: the origin of the screen the tooltip ladder reads, the top one
+    /// that is not a message (`run_tooltips`).
+    pub(crate) fn tip_origin(&self, fw: i32) -> i32 {
+        let (at, _) = self.placed(fw);
+        let i = self.stack.iter().rposition(|s| s.id() != ScreenId::Message);
+        i.map_or(0, |i| at[i])
     }
 
     fn base(&self) -> usize {
@@ -73,6 +105,18 @@ impl Machine {
         match (canvas.is_sharp(), k) {
             (false, 1) => canvas.to_rgba(faded.as_ref().unwrap_or(palette), rgba),
             _ => canvas.to_rgba_at(faded.as_ref().unwrap_or(palette), k, rgba),
+        }
+        let (_, (from, to)) = self.placed(canvas.width as i32);
+        let (from, to, row) = (from as usize * k, to as usize * k, canvas.width * k);
+        if from == 0 && to == row {
+            return;
+        }
+        for line in rgba.chunks_exact_mut(row * 4) {
+            let (left, rest) = line.split_at_mut(from * 4);
+            let right = &mut rest[(to - from) * 4..];
+            for px in left.chunks_exact_mut(4).chain(right.chunks_exact_mut(4)) {
+                px.copy_from_slice(&[0, 0, 0, 0xff]);
+            }
         }
     }
 

@@ -67,7 +67,12 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
         Some(c) => {
             c.draw_menu_bar_background(canvas);
             // `Screen_DrawMenuBar`: `Ui_DrawBevelRect(0, 0, 0x280, 0x18)` after the strips.
-            crate::screens::siege::bevel_rect(canvas, 0, 0, 0x280, 0x18);
+            // C282: the map's bar runs to the frame's left edge; the battlefield is a page.
+            let left = if battle { 0 } else { canvas.left().min(0) };
+            if !battle {
+                c.draw_menu_bar_left(canvas);
+            }
+            crate::screens::siege::bevel_rect(canvas, left, 0, 0x280 - left, 0x18);
             // `Screen_DrawMenuBar` (`0x00419C78`): realms 1..=5 under
             // `strength != 0 && aiStep < 999`, banner at 270 + 16 * slot.
             let mut slot = 0;
@@ -84,7 +89,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
                 slot += 1;
             }
         }
-        None => widget::panel(canvas, ink, Rect::new(0, 0, canvas.width as i32, TOP_BAR)),
+        None => widget::panel(canvas, ink, Rect::new(canvas.left(), 0, canvas.width as i32, TOP_BAR)),
     }
 
     // `Screen_DrawMenuBar` touches neither `DAT_005AEA40` nor `DAT_0058FE2C`

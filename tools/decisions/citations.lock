@@ -48,7 +48,8 @@ crates/l2-game/src/scenario.rs	C161	2751fdef4b4e	8b6af36909ef
 crates/l2-game/src/scenario.rs	C198	0c9e0893ac19	c8727929c911
 crates/l2-game/src/scenario.rs	C83	2cebb296bf47	88ac11ea6de0
 crates/l2-game/src/screen/machine/drawing.rs	C178	7ecdd53d78ff	b903c3f9550e
-crates/l2-game/src/screen/screen.rs	C22	e72ae3be53c7	0364b53a921d
+crates/l2-game/src/screen/screen.rs	C22	d02f306e06b4	0364b53a921d
+crates/l2-game/src/screen/screen.rs	C282	3845f6529e3e	a17834c03f72
 crates/l2-game/src/screens/armoury/screen/mod.rs	C179	1a4457f51679	852ec3e69f4e
 crates/l2-game/src/screens/army/mod.rs	C45	23bc1a57e5ef	4d770bef92bd
 crates/l2-game/src/screens/battle/prompt.rs	C21	cd58ecd512b2	f7bf296341ff
@@ -81,7 +82,8 @@ crates/l2-game/src/screens/job/mod.rs	C61	ed7b76d07834	60611046b40d
 crates/l2-game/src/screens/map/camera.rs	C22	9269ad59f313	0364b53a921d
 crates/l2-game/src/screens/map/events/methods/screen_impl.rs	C199	529721b676c6	f4bda256f5f1
 crates/l2-game/src/screens/map/events/methods/screen_impl.rs	C61	51a8c286c458	60611046b40d
-crates/l2-game/src/screens/map/events/methods/screen_impl.rs	C61	8273bcd877f2	60611046b40d
+crates/l2-game/src/screens/map/far_box.rs	C282	b7066a135021	a17834c03f72
+crates/l2-game/src/screens/map/far_box.rs	C61	7819df626c56	60611046b40d
 crates/l2-game/src/screens/map/mod.rs	C132	053d646cd798	84bc50c0ddbe
 crates/l2-game/src/screens/map/mod.rs	C138	181a488e38c6	7724e6665b90
 crates/l2-game/src/screens/map/mod.rs	C45	eb687238ab2a	4d770bef92bd
@@ -798,6 +800,7 @@ docs/decisions.md	C22	e2c2d7647114	0364b53a921d
 docs/decisions.md	C221	1eae9de6abcd	f24ff4b039ef
 docs/decisions.md	C221	c895407b0407	f24ff4b039ef
 docs/decisions.md	C23	99e73b072814	6ac2f322c3bd
+docs/decisions.md	C238	bb7fa00d823e	91125678421c
 docs/decisions.md	C24	b6deda781733	52e202e041ab
 docs/decisions.md	C240	15f4473cd76e	838388e6b50b
 docs/decisions.md	C240	6e7239337abc	838388e6b50b
@@ -830,6 +833,7 @@ docs/decisions.md	C254	8918e6a186de	e5553d10ca00
 docs/decisions.md	C254	ed833281c980	e5553d10ca00
 docs/decisions.md	C255	5cae7506a7f1	5828b98be06b
 docs/decisions.md	C256	ab1b446c3a98	857f3fc4489c
+docs/decisions.md	C259	17ba00eb2aad	86862dfae5fc
 docs/decisions.md	C26	1824d81774d5	e8179d1f76a8
 docs/decisions.md	C26	5357aea2a649	e8179d1f76a8
 docs/decisions.md	C26	8f6a35ed9d62	e8179d1f76a8
@@ -841,12 +845,15 @@ docs/decisions.md	C27	6c197dcf7e68	1db64332cb22
 docs/decisions.md	C27	882e89b25671	1db64332cb22
 docs/decisions.md	C27	95bf59280ccd	1db64332cb22
 docs/decisions.md	C27	d8fd9b6745ad	1db64332cb22
+docs/decisions.md	C272	c99650df36a5	d45271b842ae
 docs/decisions.md	C28	00019dccea9a	df5936ad8492
 docs/decisions.md	C28	86890c8b2fbc	df5936ad8492
 docs/decisions.md	C28	8a45d173ac29	df5936ad8492
 docs/decisions.md	C28	a1984c5fe2fb	df5936ad8492
 docs/decisions.md	C28	aa16a345c654	df5936ad8492
 docs/decisions.md	C28	d54a0560329e	df5936ad8492
+docs/decisions.md	C282	61f9e9ff04cd	a17834c03f72
+docs/decisions.md	C283	9272d7434cbf	51b9546ff739
 docs/decisions.md	C29	3a43aa0e9083	405b63debb8e
 docs/decisions.md	C29	6ba0c8d5c8ee	405b63debb8e
 docs/decisions.md	C29	ac62d93dca68	405b63debb8e
@@ -957,6 +964,7 @@ docs/decisions.md	C61	f6aa494f4261	60611046b40d
 docs/decisions.md	C62	789a08c82088	ebb6a7ec3711
 docs/decisions.md	C62	8a50d8f3e009	ebb6a7ec3711
 docs/decisions.md	C62	caa3cf750af3	ebb6a7ec3711
+docs/decisions.md	C62	ee6ad54e7bb9	ebb6a7ec3711
 docs/decisions.md	C62	f35d8bee3341	ebb6a7ec3711
 docs/decisions.md	C63	93cf83b910a5	34cab2e30849
 docs/decisions.md	C63	d00f4e770141	34cab2e30849

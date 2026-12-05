@@ -218,7 +218,7 @@ impl SaveLoadScreen {
                 // half-read world is not safe, so a failed read keeps the box up with 40/4.
                 let front = self.is_front_end();
                 let tables = ctx.game.kingdom.tables;
-                match saves::read_path(&self.entries[i].path, tables) {
+                match saves::read_path_with(&self.entries[i].path, tables, ctx.assets.custom_maps()) {
                     Ok(mut game) => {
                         let tips = ctx.game.tips;
                         // A preference is the machine's, never the world's
@@ -289,10 +289,12 @@ impl SaveLoadScreen {
         let Some(path) = self.entries.iter().find(|e| e.name == name).map(|e| e.path.clone()) else {
             return Transition::Pop;
         };
-        let read = saves::read_path(&path, ctx.game.kingdom.tables);
+        let read = saves::read_path_with(&path, ctx.game.kingdom.tables, ctx.assets.custom_maps());
         match (read, std::fs::read(&path)) {
             (Ok(game), Ok(bytes)) => {
-                ctx.game.net.resume = Some(Box::new(crate::net::Resume::of(&game, bytes)));
+                let mut resume = crate::net::Resume::of(&game, bytes);
+                resume.map_file = ctx.assets.custom_map(game.map_slot).map(|c| c.bytes.clone());
+                ctx.game.net.resume = Some(Box::new(resume));
                 Transition::Pop
             }
             (Err(e), _) => {

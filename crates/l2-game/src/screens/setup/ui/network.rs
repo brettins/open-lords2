@@ -20,6 +20,7 @@ impl SetupScreen {
             name: self.name.commit(text::PLAYER_NAME_LEN),
             shield: self.shield(),
             setup: Setup { map: self.map as u8, options: self.options },
+            map_file: ctx.assets.custom_map(self.map).map(|c| c.bytes.clone()),
         });
         ctx.game.net.requests.push(Request::Host { addr: Request::every_interface(DEFAULT_PORT) });
         Transition::Push(ScreenId::Lobby)

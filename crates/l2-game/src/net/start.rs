@@ -44,7 +44,7 @@ pub fn new_game(
     tables: Tables,
 ) -> Result<Game, Error> {
     if !start.save.is_empty() {
-        return super::resume::build(start, me, tables);
+        return super::resume::build(assets, start, me, tables);
     }
     let setup = Setup::decode(&start.setup).ok_or_else(|| Error::Missing {
         name: "Start".into(),
@@ -58,7 +58,10 @@ pub fn new_game(
     }
     let local = seats.iter().find(|(s, _)| *s == me).map_or(1, |&(_, r)| r);
     let seed = scenario::new_game_seed(assets.wall_clock, Some(start));
-    let map = setup.map as usize;
+    let map = match Setup::map_file(&start.setup) {
+        Some(file) => host_map(assets, file)?.slot,
+        None => setup.map as usize,
+    };
     let mut game = scenario::new_seated_game(assets, map, &settings, &people, local, seed, tables)?;
     // FUN_0049C995 0x0049C995 :5760-5763, from the host's process, not this one's.
     crate::setup::carry_chosen_gold(&mut game, start.unseated_gold, settings.gold);
@@ -69,6 +72,28 @@ pub fn new_game(
     game.seats = seats;
     game.multiplayer = true;
     Ok(game)
+}
+
+/// #48: the map file in `Start::setup`, which [`adopt_map`] has loaded on this peer.
+fn host_map<'a>(assets: &'a Assets, file: &[u8]) -> Result<&'a crate::game::custom_maps::CustomMap, Error> {
+    use crate::game::custom_maps::{by_id, id_of};
+    by_id(assets.custom_maps(), id_of(file)).ok_or_else(|| Error::Missing {
+        name: "Start".into(),
+        detail: "the host's custom map is not loaded".into(),
+    })
+}
+
+/// #48: the host's custom map joins this peer's maps before the world is built from it.
+pub fn adopt_map(assets: &mut Assets, start: &Start) -> Result<(), String> {
+    let Some(file) = Setup::map_file(&start.setup) else { return Ok(()) };
+    if host_map(assets, file).is_ok() {
+        return Ok(());
+    }
+    let refused = assets.add_custom_maps(vec![("from the host.l2map".into(), file.to_vec())]);
+    match refused.first() {
+        Some(why) => Err(format!("The host's map could not be loaded: {why}")),
+        None => Ok(()),
+    }
 }
 
 /// `Player_SetHuman` (`0x0049BAE9`) per seat, with its roster name; the rest

@@ -189,6 +189,14 @@ pub fn read(name: &str, tables: Tables) -> Result<Game, Error> {
     read_path(&path, tables)
 }
 
+/// [`read_path`], then the save's custom map found among `maps` (#47).
+pub fn read_path_with(path: &Path, tables: Tables, maps: &[crate::game::custom_maps::CustomMap]) -> Result<Game, Error> {
+    let mut game = read_path(path, tables)?;
+    let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+    crate::game::custom_maps::bind(&mut game, maps).map_err(|detail| Error::Load { name, detail })?;
+    Ok(game)
+}
+
 pub fn read_path(path: &Path, tables: Tables) -> Result<Game, Error> {
     let bytes = std::fs::read(path).map_err(|e| io(path, e))?;
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();

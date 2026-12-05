@@ -1,0 +1,76 @@
+{
+  "reviewed": "2e165d935aee228e6391a96d96b3b8b930f52564",
+  "date": "2026-11-29",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/screens/map/paint/ui.rs",
+      "line": 75,
+      "address": "0x00419C78",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/paint/ui.rs",
+      "line": 73,
+      "address": "0x00419C78",
+      "verdict": "departure",
+      "note": "C282: map bar strips left of x 0 beyond Ui_DrawTileStrip(0,0,0x19,1)/(0x250,0,2,1) (00410000.c:3695); battle and 640 draw none"
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/far_box.rs",
+      "line": 95,
+      "address": "0x0040F5FD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/far_box.rs",
+      "line": 109,
+      "address": "0x0040F5FD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/far_box.rs",
+      "line": 129,
+      "address": "0x0040F5FD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/confirm.rs",
+      "line": 189,
+      "address": "0x0040E6F2",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/camera.rs",
+      "line": 16,
+      "address": "0x00434FD5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/camera.rs",
+      "line": 48,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/campaign/view.rs",
+      "line": 234,
+      "address": "0x0043278B",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/tooltip/render.rs",
+      "line": 131,
+      "address": "0x00403CF4",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

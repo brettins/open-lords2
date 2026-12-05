@@ -1,7 +1,7 @@
 //! The lobby over TCP, pumped by the app loop between ticks, never inside one
 //! (`docs/netcode.md` §7, D-5). Ours: the original's DirectPlay lobby is absent.
 
-use super::{new_game, Setup};
+use super::new_game;
 use crate::game::{Assets, Game};
 use l2_kingdom::tables::Tables;
 use l2_kingdom::Quirks;
@@ -50,7 +50,7 @@ impl Driver {
         hello: Hello,
         name: &str,
         shield: u8,
-        setup: &Setup,
+        setup: &[u8],
         unseated_gold: i32,
         quirks: Quirks,
     ) -> Result<Driver, String> {
@@ -59,7 +59,7 @@ impl Driver {
         let reach = bound.map_or_else(Vec::new, reach_of);
         let lobby = Lobby::host(hello, name).map_err(|e| e.to_string())?;
         let lobby = lobby.with_shield(shield).with_unseated_gold(unseated_gold);
-        let lobby = lobby.with_setup(setup.encode());
+        let lobby = lobby.with_setup(setup.to_vec());
         let mut d = Driver {
             transport: Some(transport),
             connecting: None,

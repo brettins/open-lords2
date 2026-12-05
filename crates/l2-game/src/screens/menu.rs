@@ -108,7 +108,7 @@ impl Screen for MenuScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let ink = &ctx.assets.ink;
         canvas.clear(ink.background);
-        let mid = canvas.width as i32 / 2;
+        let mid = l2_view::canvas::WIDTH as i32 / 2;
 
         // **The game's own title, in the game's own font**, where the install
         // has one. This drew `"LORDS OF THE REALM II"` in our 5 x 7 font, which
@@ -124,7 +124,7 @@ impl Screen for MenuScreen {
         if title.is_empty() {
             text::draw_centred(canvas, mid, 150, TITLE_FALLBACK, ink.dim);
         } else {
-            pen.heading_centred(canvas, 0, 140, canvas.width as i32, &title, font::TEXT);
+            pen.heading_centred(canvas, 0, 140, l2_view::canvas::WIDTH as i32, &title, font::TEXT);
         }
 
         text::draw_centred(canvas, mid, 172, "AN OPEN REIMPLEMENTATION", ink.dim);

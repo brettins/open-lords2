@@ -150,6 +150,18 @@ impl Machine {
             let screen = self.traced_screen_byte(ctx.game);
             crate::debug_keys::key_down(ctx.game, k, screen);
         }
+        // C282: held inside the columns the frame shows, as the window border is
+        // held to the canvas edge; `self.pointer` stays in frame columns.
+        let (at, (from, to)) = self.placed(ctx.assets.frame_w);
+        let event = match event {
+            Event::Pointer { x, y } => Event::Pointer { x: x.clamp(from, to - 1), y },
+            Event::Click { x, y } => Event::Click { x: x.clamp(from, to - 1), y },
+            Event::RightClick { x, y } => Event::RightClick { x: x.clamp(from, to - 1), y },
+            Event::DoubleClick { x, y } => Event::DoubleClick { x: x.clamp(from, to - 1), y },
+            Event::Release { x, y } => Event::Release { x: x.clamp(from, to - 1), y },
+            Event::RightPress { x, y } => Event::RightPress { x: x.clamp(from, to - 1), y },
+            e => e,
+        };
         // `FUN_004B191E`'s `g_mouseInputChanged`: the position moved, or either
         // button went down or up. A key does not set it.
         match event {
@@ -170,7 +182,7 @@ impl Machine {
             Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft => {}
         }
         for depth in (0..self.stack.len()).rev() {
-            let t = self.stack[depth].handle(event, ctx);
+            let t = self.stack[depth].handle(event.shifted(-at[depth]), ctx);
             let clicked = self.stack[depth].take_clicks();
             self.clicks = self.clicks.wrapping_add(clicked as u32);
             self.autosave |= self.stack[depth].take_autosave();

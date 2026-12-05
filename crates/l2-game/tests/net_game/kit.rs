@@ -29,7 +29,7 @@ impl Seat {
     fn new(name: &str, install: InstallId, first: Request, patience: u32) -> Seat {
         let mut game = Game::new(1);
         game.prefs.install = install;
-        game.net.identity = Some(Identity { name: name.into(), shield: 2, setup: setup() });
+        game.net.identity = Some(Identity { name: name.into(), shield: 2, setup: setup(), map_file: None });
         game.net.requests.push(first);
         Seat { game, driver: None, live: None, idle: 0, patience }
     }

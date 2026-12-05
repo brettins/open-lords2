@@ -169,7 +169,7 @@ countable: `docs/arms.json` is the inventory of the original's input
    **<!--fig:arms-missing-->11<!--/fig-->** gestures a player can make get no answer — with
    **<!--fig:arms-dead-->9<!--/fig-->** more arms that are in the binary and cannot run.
 171: 2. **We do something the original does not.** The other direction, and the half nobody was
-   counting: **<!--fig:arms-inventions-->48<!--/fig-->** inventions are on file. An invention is
+   counting: **<!--fig:arms-inventions-->52<!--/fig-->** inventions are on file. An invention is
    worse than an omission, because nothing looks broken.
 3. **A screen shows something the original does not, or fails to show something it does.**
    **This row has two instruments now, built independently by two agents who did not read
@@ -182,7 +182,7 @@ countable: `docs/arms.json` is the inventory of the original's input
 
    **The other <!--fig:draws-screens-->52<!--/fig--> screens** make
    <!--fig:draws-original-->1,080<!--/fig--> draw calls and we make
-   <!--fig:draws-ours-->712<!--/fig-->: <!--fig:draws-pct-->66<!--/fig-->%.
+   <!--fig:draws-ours-->710<!--/fig-->: <!--fig:draws-pct-->66<!--/fig-->%.
    <!--fig:draws-missing-->41<!--/fig--> things the original draws are enumerated as missing,
    and **<!--fig:draws-inventions-->25<!--/fig--> things we draw that it does not** — the
 figure that answers row 2 for pictures, not gestures; the one nobody had.
@@ -198,10 +198,10 @@ figure that answers row 2 for pictures, not gestures; the one nobody had.
    them?"*, *"the title screen is illegible"* — **none of which is an arm.**
 
    200: **And the half a call count cannot see.** Of our marks on those 51 screens,
-   <!--fig:draws-real-->732<!--/fig--> go through the game's own artwork and
-   <!--fig:draws-placeholder-->72<!--/fig--> are our 5 × 7 debug font and our own rectangles
+   <!--fig:draws-real-->730<!--/fig--> go through the game's own artwork and
+   <!--fig:draws-placeholder-->71<!--/fig--> are our 5 × 7 debug font and our own rectangles
    — <!--fig:draws-real-pct-->91<!--/fig-->% real — with
-   <!--fig:draws-literals-->15<!--/fig--> English captions written in our own source where the
+   <!--fig:draws-literals-->14<!--/fig--> English captions written in our own source where the
    original fetches an `L2.eng` string. Six modules drew **nothing at all** through the game's
    fonts or artwork. **A screen can reproduce every draw call and still be entirely
    placeholder**, and until this audit nothing was counting that. `docs/draws.md` §8.

@@ -164,6 +164,11 @@ impl Screen for MessageScreen {
         true
     }
 
+    /// C282: lords2-hd centres message scrolls over the map or battlefield. `[I]` its README.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     /// **`Msg_HandleInput` (`0x0047685D`), in its own order.**
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         let Some(record) = MessageScreen::record(ctx) else { return Transition::Pop };

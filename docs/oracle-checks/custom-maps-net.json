@@ -1,0 +1,10 @@
+{ "reviewed": "eb442b97d5c0d465c53ce75d6846ddfbffb96465",
+  "date": "2026-12-03",
+  "behaviours": [
+    { "file": "crates/l2-game/src/scenario.rs", "line": 237,
+      "address": "0x0049CAAA", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/scenario.rs", "line": 237,
+      "address": "0x0049CAAA", "verdict": "departure",
+      "note": "[D] #48: custom slot >= 60 feeds id & 3 as the group; the original's g_multiplayer != 0 arm (00490000.c:5870) reads group 0, already a [D] in setup.rs assign_lords" }
+  ] }

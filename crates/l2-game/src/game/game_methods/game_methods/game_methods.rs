@@ -26,6 +26,7 @@ impl Game {
             kingdom: Kingdom::new(seed),
             player: 1,
             map_slot: 0,
+            custom_map: None,
             realm_colour: [0; MAX_REALMS],
             player_names: [crate::text::PlayerName::EMPTY; MAX_REALMS],
             selected: 0,
