@@ -1,0 +1,10 @@
+{ "reviewed": "44f5945473e768b64ead7f02f935ebebf70b5f05",
+  "date": "2026-12-05",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 62,
+      "address": "0x004B29BE", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 154,
+      "address": "0x004BA9C8", "verdict": "match",
+      "note": "address only on the arm marker at :66, not beside the #96 line; Enter's only setup readers are pages 8/0xB chat (Screen_FrameInput 00420000.c:7485-7492), not menu activation" }
+  ] }
