@@ -1,22 +1,146 @@
-{ "reviewed": "23504a0ac5681a7a97232e3c2598ca00d557f60e",
-  "date": "2026-12-05",
-  "behaviours": [
-    { "file": "crates/l2-game/src/screens/about.rs", "line": 89, "address": "0x004093E0", "verdict": "departure", "note": "Centred [D]; box (0x60,0xE0,0x16,9) x 96..448 at 00410000.c:1978" },
-    { "file": "crates/l2-game/src/screens/battle/mod.rs", "line": 155, "address": "0x004093E0", "verdict": "departure", "note": "prompt.rs:94 Centred [D]; box (0x20,0x30,0x1A,0x19) x 32..448 at 00420000.c:862" },
-    { "file": "crates/l2-game/src/screens/battle/mod.rs", "line": 155, "address": "0x004093E0", "verdict": "departure", "note": "result.rs:47 Centred [D]; box (0x20,0x30,0x1A,0x19) x 32..448 at 00420000.c:924" },
-    { "file": "crates/l2-game/src/screens/court.rs", "line": 194, "address": "0x004093E0", "verdict": "departure", "note": "Centred [D]; box (0x40,0x30,0x18,0x16) x 64..448 at 00410000.c:2613" },
-    { "file": "crates/l2-game/src/screens/diplomacy/screen.rs", "line": 87, "address": "0x00416CF3", "verdict": "departure", "note": "Centred [D]; Diplo_DrawScreen box (0x10,0x20,0x1C,0x1B) x 16..464" },
-    { "file": "crates/l2-game/src/screens/diplomacy/mod.rs", "line": 38, "address": "0x00417AEF", "verdict": "departure", "note": "compose.rs:184 Centred [D]; Diplo_DrawLetter box (0x10,0x90,0x1C,0xD) x 16..464" },
-    { "file": "crates/l2-game/src/screens/divide/mod.rs", "line": 1, "address": "0x004192B1", "verdict": "departure", "note": "divide/screen.rs:210 Centred [D]; Screen_ArmyDivision Ui_DrawBox(8,0x30,0x1C,0x1A) x 8..456" },
-    { "file": "crates/l2-game/src/screens/help/mod.rs", "line": 149, "address": "0x00434942", "verdict": "departure", "note": "C241: original is WinHelpA, no box; ours 32..608 centred on the screen (x 320)" },
-    { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 41, "address": "0x0041B19D", "verdict": "departure", "note": "Centred [D]; UnitPanel_Draw box Ui_DrawBox(8,..,0x1C,..) x 8..456" },
-    { "file": "crates/l2-game/src/screens/job/screen.rs", "line": 65, "address": "0x00412B33", "verdict": "departure", "note": "Centred [D]; Panel_JobDetail Ui_DrawBox(0x30,0x60,0x19,rows) x 48..448 (00410000.c:1003,1019)" },
-    { "file": "crates/l2-game/src/screens/leave.rs", "line": 141, "address": "0x00414790", "verdict": "departure", "note": "Centred [D]; ExitConfirm_Draw FUN_0040914b(0x80,0xA0,0x12,9) x 128..416" },
-    { "file": "crates/l2-game/src/screens/net_wait.rs", "line": 146, "address": "0x00414790", "verdict": "departure", "note": "ours [D] built on ExitConfirm_Draw's box at x 0x80; Centred" },
-    { "file": "crates/l2-game/src/screens/net_halt.rs", "line": 102, "address": "0x0040E6F2", "verdict": "departure", "note": "ours [D] at Ui_OpenConfirm's (160,160), not read; Centred" },
-    { "file": "crates/l2-game/src/screens/slider.rs", "line": 94, "address": "0x0040CD58", "verdict": "departure", "note": "Centred [D]; Screen_SliderBox Ui_DrawBox(g_sliderX-0x10,..,0xF,7) at 0xA0: x 144..384" },
-    { "file": "crates/l2-game/src/screens/supplies/mod.rs", "line": 112, "address": "0x004093E0", "verdict": "departure", "note": "supplies/screen.rs:115 Centred [D]; box (0x40,0x30,0x16,0x16) x 64..416 at 00410000.c:4030" },
-    { "file": "crates/l2-game/src/screens/tip.rs", "line": 74, "address": "0x00476DA9", "verdict": "departure", "note": "Centred [D]; Tip_Show only Msg_Enqueue's the tip into the message scroll" },
-    { "file": "crates/l2-game/src/screens/menubar/items.rs", "line": 147, "address": "0x0040C5B0", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/menubar/items.rs", "line": 160, "address": "0x0040C5B0", "verdict": "departure", "note": "bar_left 0 at 640 in both arms; seat-on-field gate is ours [D] C285" }
-  ] }
+{
+ "reviewed": "777ce419927ca125ae1a2ea5d496a62a38ad8065",
+ "date": "2026-12-05",
+ "behaviours": [
+  {
+   "file": "crates/l2-game/src/screens/about.rs",
+   "line": 89,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "Centred [D]; box (0x60,0xE0,0x16,9) x 96..448 at 00410000.c:1978"
+  },
+  {
+   "file": "crates/l2-game/src/screens/battle/mod.rs",
+   "line": 155,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "prompt.rs:94 Centred [D]; box (0x20,0x30,0x1A,0x19) x 32..448 at 00420000.c:862"
+  },
+  {
+   "file": "crates/l2-game/src/screens/battle/mod.rs",
+   "line": 155,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "result.rs:47 Centred [D]; box (0x20,0x30,0x1A,0x19) x 32..448 at 00420000.c:924"
+  },
+  {
+   "file": "crates/l2-game/src/screens/court.rs",
+   "line": 194,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "Centred [D]; box (0x40,0x30,0x18,0x16) x 64..448 at 00410000.c:2613"
+  },
+  {
+   "file": "crates/l2-game/src/screens/diplomacy/screen.rs",
+   "line": 87,
+   "address": "0x00416CF3",
+   "verdict": "departure",
+   "note": "Centred [D]; Diplo_DrawScreen box (0x10,0x20,0x1C,0x1B) x 16..464"
+  },
+  {
+   "file": "crates/l2-game/src/screens/diplomacy/mod.rs",
+   "line": 38,
+   "address": "0x00417AEF",
+   "verdict": "departure",
+   "note": "compose.rs:184 Centred [D]; Diplo_DrawLetter box (0x10,0x90,0x1C,0xD) x 16..464"
+  },
+  {
+   "file": "crates/l2-game/src/screens/divide/mod.rs",
+   "line": 1,
+   "address": "0x004192B1",
+   "verdict": "departure",
+   "note": "divide/screen.rs:210 Centred [D]; Screen_ArmyDivision Ui_DrawBox(8,0x30,0x1C,0x1A) x 8..456"
+  },
+  {
+   "file": "crates/l2-game/src/screens/help/mod.rs",
+   "line": 149,
+   "address": "0x00434942",
+   "verdict": "departure",
+   "note": "C241: original is WinHelpA, no box; ours 32..608 centred on the screen (x 320)"
+  },
+  {
+   "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
+   "line": 41,
+   "address": "0x0041B19D",
+   "verdict": "departure",
+   "note": "Centred [D]; UnitPanel_Draw box Ui_DrawBox(8,..,0x1C,..) x 8..456"
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 65,
+   "address": "0x00412B33",
+   "verdict": "departure",
+   "note": "Centred [D]; Panel_JobDetail Ui_DrawBox(0x30,0x60,0x19,rows) x 48..448 (00410000.c:1003,1019)"
+  },
+  {
+   "file": "crates/l2-game/src/screens/leave.rs",
+   "line": 141,
+   "address": "0x00414790",
+   "verdict": "departure",
+   "note": "Centred [D]; ExitConfirm_Draw FUN_0040914b(0x80,0xA0,0x12,9) x 128..416"
+  },
+  {
+   "file": "crates/l2-game/src/screens/net_wait.rs",
+   "line": 146,
+   "address": "0x00414790",
+   "verdict": "departure",
+   "note": "ours [D] built on ExitConfirm_Draw's box at x 0x80; Centred"
+  },
+  {
+   "file": "crates/l2-game/src/screens/net_halt.rs",
+   "line": 102,
+   "address": "0x0040E6F2",
+   "verdict": "departure",
+   "note": "ours [D] at Ui_OpenConfirm's (160,160), not read; Centred"
+  },
+  {
+   "file": "crates/l2-game/src/screens/slider.rs",
+   "line": 94,
+   "address": "0x0040CD58",
+   "verdict": "departure",
+   "note": "Centred [D]; Screen_SliderBox Ui_DrawBox(g_sliderX-0x10,..,0xF,7) at 0xA0: x 144..384"
+  },
+  {
+   "file": "crates/l2-game/src/screens/supplies/mod.rs",
+   "line": 112,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "supplies/screen.rs:115 Centred [D]; box (0x40,0x30,0x16,0x16) x 64..416 at 00410000.c:4030"
+  },
+  {
+   "file": "crates/l2-game/src/screens/tip.rs",
+   "line": 74,
+   "address": "0x00476DA9",
+   "verdict": "departure",
+   "note": "Centred [D]; Tip_Show only Msg_Enqueue's the tip into the message scroll"
+  },
+  {
+   "file": "crates/l2-game/src/screens/menubar/items.rs",
+   "line": 147,
+   "address": "0x0040C5B0",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/menubar/items.rs",
+   "line": 160,
+   "address": "0x0040C5B0",
+   "verdict": "departure",
+   "note": "bar_left 0 at 640 in both arms; seat-on-field gate is ours [D] C285"
+  },
+  {
+   "file": "crates/l2-game/src/net/status.rs",
+   "line": 92,
+   "address": "0x0042476B",
+   "verdict": "departure",
+   "note": "[D] C285: x + left, the frame left edge; left = 0 at 640 so (10,30) unchanged"
+  },
+  {
+   "file": "crates/l2-game/src/net/status.rs",
+   "line": 101,
+   "address": "0x0041A844",
+   "verdict": "departure",
+   "note": "[D] C285: x + left; left = 0 at 640 so (2,476) unchanged"
+  }
+ ]
+}
