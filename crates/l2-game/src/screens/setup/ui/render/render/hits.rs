@@ -145,6 +145,7 @@ impl SetupScreen {
         match action {
             Action::Item(i) => self.item(i, ctx),
             Action::Open(i) => {
+                // FUN_00433998 0x00433998 00430000.c:1054: `if (g_setupPage != 9) DAT_00553e5c = g_setupPage`. [V]
                 if self.page != SetupPage::Dropdown {
                     self.under = self.page;
                 }
