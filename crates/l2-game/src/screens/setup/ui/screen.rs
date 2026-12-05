@@ -155,7 +155,7 @@ impl SetupScreen {
                 _ => {}
             }
         }
-        // #96: no Screen_HandleInput setup arm tests a key, so Up, Down, Enter and Space do nothing here.
+        // #96: no Screen_HandleInput 0x004BA9C8 setup arm tests a key; Up, Down, Enter and Space do nothing.
         match event {
             // [D] developer page, not the original's: C242. App_WndProc 0x004B29BE binds no Ctrl key [I].
             // arm: ours/setup-key-index key
