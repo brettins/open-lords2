@@ -174,7 +174,7 @@
     "front-end-keys": {
       "what": "The keyboard on setup screen 0x1F and the save/load box 0x35/0x36",
       "complete": true,
-      "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention; the `ours/setup-*` ones are KEPT (the `ours/saveload-*` ones were removed 2026-09-23) rather than removed -- a menu a person cannot drive from the keyboard is worse, not more faithful. They are here so the count is honest, which is the whole point of the `invention` status."
+      "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention; the `ours/saveload-*` ones were removed 2026-09-23 and the `ours/setup-*` navigation 2026-12-05 (#96); only ours/setup-key-index, the developer page (C242), remains. They are here so the count is honest, which is the whole point of the `invention` status."
     },
     "management-screens": {
       "what": "0x04 and the close arms of 0x08 .. 0x13",
@@ -1521,6 +1521,29 @@
       "addr": "0x004337B4",
       "what": "Setup page 7/8, records 0x004DCD88 and 0x004DCDA0 (kind 2, rects (603,140)-(624,160) and (603,209)-(624,229)), hotspot -1 / 1. FUN_004337B4 00430000.c:990-1022: DAT_0053E90C steps while 0 < top / top < DAT_00554018 - 5, and g_scenarioIndex = DAT_0050A460[top + DAT_0057CACC] is reloaded.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x004BA9C8/setup-dropdown-close",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "addr": "0x004BA9C8",
+      "what": "Setup page 9, an open option list. Screen_HandleInput 004b0000.c:7432-7445: a left press on a row is FUN_00433A23 (choose); else Hotspot_Test(&DAT_004dce30, 0xc), page 7's twelve option boxes, opens that box's list; else any left press sets g_setupPage = DAT_00553e5c, closing the list unchanged.",
+      "ours": "crates/l2-game/src/screens/setup/ui/screen.rs",
+      "evidence": "V",
+      "note": "Built 2026-12-05 (#96): our invented Escape had stood in for it, and removing that left an open list with no way to close it but choosing a row."
+    },
+    {
+      "id": "0x0042FF10/setup-dropdown-right",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "right-release",
+      "addr": "0x0042FF10",
+      "what": "Setup page 9: Screen_FrameInput 00420000.c:7456, `g_setupPage == 9 && g_mouseRightReleased` sets g_setupPage = DAT_00553e5c, closing the open list unchanged.",
+      "ours": "crates/l2-game/src/screens/setup/ui/screen.rs",
       "evidence": "V"
     },
     {
@@ -3363,7 +3386,7 @@
       "addr": "0x004B29BE",
       "what": "App_WndProc's VK_ESCAPE case: `if (g_appPhase == 3) Menu_Quit(); else g_quitRequest = 1; return 0;`. g_appPhase is 1 through the start-up films and 2 on the front end, so Escape during the intro QUITS THE PROGRAM -- after setting DAT_004EABB4, which would otherwise have skipped the film.",
       "ours": "crates/l2-game/src/screen/machine.rs",
-      "note": "The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is not. Filed here because a film is where a player meets it first, and not built because it is not a film arm: it is every front-end screen's Escape, and those carry inventions of their own (ours/setup-key-escape and its neighbours). Ours skips the film on Escape as on any key.",
+      "note": "The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is built on the setup pages 2026-12-05 (#96, screens/setup/ui/screen.rs) and not during the films: ours skips the film on Escape as on any key.",
       "evidence": "V"
     },
     {
@@ -4032,7 +4055,8 @@
     {
       "id": "ours/setup-key-activate",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): as ours/setup-key-up. With #80 drawing the captions in the original's fixed ink, a keyboard selection had no highlight at all.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4043,7 +4067,8 @@
     {
       "id": "ours/setup-key-down",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): as ours/setup-key-up.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4054,7 +4079,8 @@
     {
       "id": "ours/setup-key-escape",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): App_WndProc 0x004B29BE's VK_ESCAPE sets g_quitRequest = 1 outside a game, so Escape on any setup page quits; that is now 0x004B29BE/escape-quits-outside-the-game.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4076,7 +4102,8 @@
     {
       "id": "ours/setup-key-up",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): no Screen_HandleInput g_setupPage arm tests a key; the menus are driven by the mouse alone, as in the original.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
