@@ -86,6 +86,11 @@ impl SetupScreen {
                         Action::Choose(i),
                     ));
                 }
+                // Screen_HandleInput 0x004BA9C8, 004b0000.c:7438: `Hotspot_Test(&DAT_004dce30, 0xc)`,
+                // page 7's twelve boxes, so a press on another box opens its list. [V]
+                for (i, &(x, y, _)) in OPTION_CELLS.iter().enumerate() {
+                    v.push((Rect::new(x, y, OPTION_BOX_W, OPTION_BOX_H), Action::Open(i)));
+                }
             }
             SetupPage::SkirmishFile => self.skirmish_file_arms(&mut v),
             // Screen_HandleInput 0x004BA9C8, 004b0000.c:7355-7362: page 3 is the box's table. [V]
@@ -140,7 +145,9 @@ impl SetupScreen {
         match action {
             Action::Item(i) => self.item(i, ctx),
             Action::Open(i) => {
-                self.under = self.page;
+                if self.page != SetupPage::Dropdown {
+                    self.under = self.page;
+                }
                 self.open = i;
                 self.page = SetupPage::Dropdown;
                 self.selected = self.options.get(i);
