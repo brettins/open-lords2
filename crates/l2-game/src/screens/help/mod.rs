@@ -144,8 +144,8 @@ impl Screen for HelpScreen {
         true
     }
 
-    /// #81, C282 `[D]`: `BOX` 32, 36 cols: x 32..608, centred on the original's map area, so on the
-    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    /// #81, C285 `[D]`: ours, `BOX` x 32..608, centred on the screen; the original opens
+    /// WinHelp (C241). At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred
     }

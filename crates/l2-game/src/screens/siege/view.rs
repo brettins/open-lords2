@@ -85,7 +85,7 @@ impl Screen for SiegeScreen {
         true
     }
 
-    /// #81, C282 `[D]`: `BOX_X` 0x10, 0x1C cols: x 16..464, centred on the original's map area, so on the
+    /// #81, C285 `[D]`: `BOX_X` 0x10, 0x1C cols: x 16..464, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred

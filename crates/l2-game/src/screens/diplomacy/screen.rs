@@ -82,7 +82,7 @@ impl Screen for DiplomacyScreen {
         true
     }
 
-    /// #81, C282 `[D]`: `MENU_INSET_X` 0xD0, centred on the original's map area, so on the
+    /// #81, C285 `[D]`: `Diplo_DrawScreen` 0x00416CF3 box (0x10, 0x20, 0x1c): x 16..464, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred

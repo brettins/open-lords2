@@ -179,7 +179,7 @@ impl Screen for ComposeScreen {
         true
     }
 
-    /// #81, C282 `[D]`: opened over the diplomacy box, centred on the original's map area, so on the
+    /// #81, C285 `[D]`: opened over the diplomacy box, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred

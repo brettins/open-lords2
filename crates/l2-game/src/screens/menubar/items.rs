@@ -154,7 +154,7 @@ pub fn titles(ctx: &Ctx) -> [Rect; 3] {
     .map(|r| Rect::new(r.x + left, r.y, r.w, r.h))
 }
 
-/// #81, C282: the frame's left edge in the bar's own x. The map draws the whole
+/// #81, C285 `[D]` ours: the frame's left edge in the bar's own x. The map draws the whole
 /// frame with its 640 at the right edge; the battlefield is still a page. A
 /// bystander seat stays on the map through others' battle (`command::concerns`).
 pub fn bar_left(ctx: &Ctx) -> i32 {

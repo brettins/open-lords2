@@ -69,7 +69,7 @@ impl Screen for TipScreen {
         true
     }
 
-    /// #81, C282 `[D]`: `Tip_Show` (`0x00476DA9`) opens the message scroll, itself `Centred`, centred on the original's map area, so on the
+    /// #81, C285 `[D]`: `Tip_Show` (`0x00476DA9`) opens the message scroll, itself `Centred`, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred
