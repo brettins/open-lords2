@@ -124,3 +124,21 @@ fn the_options_box_keeps_its_place_on_the_monitor_when_wide_screen_toggles() {
         assert!(moved.abs() < s, "{w}x{h}: moved {moved} monitor pixels");
     }
 }
+
+/// #81: the countdown, net boxes, wait glyph and heartbeat do not follow the box on top.
+/// Ablation, run: `marks` returning `at.last()` for the countdown moves it 160 columns at 960.
+#[test]
+fn the_frame_wide_marks_stay_put_when_a_box_opens() {
+    for fw in WIDTHS {
+        let mut m = Machine::new(ScreenId::Campaign);
+        let bare = m.marks(fw);
+        m.push(ScreenId::Info(crate::screens::info::Target::Tile(0)));
+        assert_eq!(m.marks(fw), bare, "frame {fw}");
+        let (timer, net, left) = bare;
+        assert_eq!(timer, map_origin(fw), "frame {fw}: the countdown by End turn");
+        assert_eq!(net + left, 0, "frame {fw}: the glyph at the frame's left edge");
+    }
+    let mut page = Machine::new(ScreenId::Ratings);
+    page.push(ScreenId::Info(crate::screens::info::Target::Tile(0)));
+    assert_eq!(page.marks(960), (160, 160, 0), "a page: its own place");
+}

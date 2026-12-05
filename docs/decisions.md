@@ -12967,7 +12967,11 @@ letter, info, job, divide, siege, supplies, court, slider, tip); the county pane
 stay `Inherit`, drawing into the panel's column, as do the dropdowns and the armoury rack. As a
 side effect *Wide screen* no longer moves the Options box on the monitor. `menubar::bar_left` puts
 *File · Options · Help* at the frame's left edge, the dropdowns following; the banners, year and
-treasury stay by the panel. A battle keeps its 640 bar until the battlefield widens (#55).
+treasury stay by the panel. A battle keeps its 640 bar until the battlefield widens (#55); a
+bystander seat, on its map through others' battle (`command::concerns`), keeps the wide bar.
+The frame-wide marks no longer follow the box on top (`Machine::marks`): the turn countdown
+draws on the base screen, by End turn; the net boxes centre on the frame; the wait glyph and
+heartbeat keep its left edge, the glyph under *File*.
 The pointer clamp into a page's columns stays: no page has a widget at x 0 or 639 but whole-page
 "click to continue" targets, where a click in the dark side acting is wanted. Tests:
 `menubar/wide_tests.rs`, each ablated; seen headless at 853.

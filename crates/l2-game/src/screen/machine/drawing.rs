@@ -16,13 +16,24 @@ impl Machine {
             canvas.origin = origin;
             screen.draw(ctx, canvas);
         }
-        canvas.origin = at.last().copied().unwrap_or(0);
+        let (timer, net, left) = self.marks(canvas.width as i32);
+        canvas.origin = timer;
         self.draw_turn_timer(ctx, canvas);
         canvas.origin = self.tip_origin(canvas.width as i32);
         // `FUN_00476E95` comes after `FUN_0041A639` in `Battle_Frame`.
         crate::tooltip::draw(ctx, &self.tooltips, canvas);
-        canvas.origin = at.last().copied().unwrap_or(0);
-        crate::net::draw_status(ctx, canvas);
+        canvas.origin = net;
+        crate::net::draw_status(ctx, canvas, left);
+    }
+
+    /// #81, C285 `[D]`: the frame-wide marks stay put whichever box is on top. The
+    /// countdown is the base screen's, by End turn (`turn_clock::FRAME_X`); the net
+    /// boxes centre on the frame; the wait glyph and heartbeat keep its left edge,
+    /// `left` from the net origin. At 640 all three are 0.
+    pub(crate) fn marks(&self, fw: i32) -> (i32, i32, i32) {
+        let (at, (from, _)) = self.placed(fw);
+        let page = (fw - l2_view::canvas::WIDTH as i32) / 2;
+        (at.get(self.base()).copied().unwrap_or(0), page, from - page)
     }
 
     /// C282: each stacked screen's origin in a frame `fw` wide, and the columns
