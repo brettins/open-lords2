@@ -1,10 +1,19 @@
-{ "reviewed": "44f5945473e768b64ead7f02f935ebebf70b5f05",
+{ "reviewed": "4b5f1de5c52faf87db8c7a6637c011f143a5a2f0",
   "date": "2026-12-05",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 62,
       "address": "0x004B29BE", "verdict": "match",
       "note": "" },
-    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 154,
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 165,
       "address": "0x004BA9C8", "verdict": "match",
-      "note": "address only on the arm marker at :66, not beside the #96 line; Enter's only setup readers are pages 8/0xB chat (Screen_FrameInput 00420000.c:7485-7492), not menu activation" }
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 157,
+      "address": "0x004BA9C8", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 160,
+      "address": "0x0042FF10", "verdict": "mismatch",
+      "note": "right release on page 9 is gated in the original by DAT_0053f648 == DAT_00553114 (00420000.c:7447, hover index unchanged since last frame; FUN_00433998 resets it to -1 on open); ours closes on any RightClick. Filed as #97: the guard is missing from all four setup right-release arms." },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/hits.rs", "line": 89,
+      "address": "0x004BA9C8", "verdict": "match",
+      "note": "" }
   ] }
