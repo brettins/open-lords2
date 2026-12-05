@@ -16,9 +16,8 @@ behaviour the original has that we never noticed was not a failure because nothi
 makes both of those defects, and that reordering is most of this document.
 
 **A note on evidence, before anything else.** C13 governs the findings below: *an agent's summary
-is a lead, not a finding.* Every number in this file that describes the tree is **generated** by
-`tools/figures/figures.js` and checked in CI, because three separate briefs this month quoted
-stale counts as current — one of them mine. Numbers that are frozen measurements say so.
+is a lead, not a finding.* This file quotes no live count of the tree; `node tools/figures/figures.js`
+prints them (#86). Numbers that remain are frozen measurements and say so.
 
 ---
 
@@ -163,33 +162,25 @@ the goal is not met — not "mostly met".
 
 1. **A player performs a gesture the original responds to and ours does not.** This is now
 countable: `docs/arms.json` is the inventory of the original's input
-   arms and `crates/l2-game/tests/arms.rs` checks it against the code in both directions. Of the
-   arms enumerated so far we reproduce **<!--fig:arms-reproduced-->267<!--/fig--> of
-   <!--fig:arms-live-->278<!--/fig--> live arms (<!--fig:arms-pct-->96<!--/fig-->%)** — so
-   **<!--fig:arms-missing-->11<!--/fig-->** gestures a player can make get no answer — with
-   **<!--fig:arms-dead-->9<!--/fig-->** more arms that are in the binary and cannot run.
-171: 2. **We do something the original does not.** The other direction, and the half nobody was
-   counting: **<!--fig:arms-inventions-->52<!--/fig-->** inventions are on file. An invention is
+   arms and `crates/l2-game/tests/arms.rs` checks it against the code in both directions. It
+   counts the live arms we reproduce, the gestures a player can make that get no answer, and
+   the arms that are in the binary and cannot run.
+2. **We do something the original does not.** The other direction, and the half nobody was
+   counting: `docs/arms.json` lists every invention on file. An invention is
    worse than an omission, because nothing looks broken.
 3. **A screen shows something the original does not, or fails to show something it does.**
-   **This row has two instruments now, built independently by two agents who did not read
-   each other's work, and between them they carry the most alarming numbers in this file.**
+   **This row has two instruments, built independently by two agents who did not read
+   each other's work.**
 
-   **The campaign map**, the screen a player spends most of a session looking at, makes
-   **<!--fig:map-draws-->139<!--/fig--> draw calls, of which <!--fig:map-draws-live-->121<!--/fig-->
-   are live. We make <!--fig:map-draws-ours-->117<!--/fig--> of them:
-   <!--fig:map-draws-pct-->97<!--/fig-->%.** `docs/draws-map.md`, via `tools/draws/mapdraws.js`.
+   **The campaign map**, the screen a player spends most of a session looking at: its draw
+   calls, the live ones, and how many we make. `docs/draws-map.md`, via `tools/draws/mapdraws.js`.
 
-   **The other <!--fig:draws-screens-->52<!--/fig--> screens** make
-   <!--fig:draws-original-->1,080<!--/fig--> draw calls and we make
-   <!--fig:draws-ours-->710<!--/fig-->: <!--fig:draws-pct-->66<!--/fig-->%.
-   <!--fig:draws-missing-->41<!--/fig--> things the original draws are enumerated as missing,
-   and **<!--fig:draws-inventions-->25<!--/fig--> things we draw that it does not** — the
-figure that answers row 2 for pictures, not gestures; the one nobody had.
+   **The other screens**: the original's draw calls, ours, the things it draws that are
+   enumerated as missing, and the things we draw that it does not — the measurement that
+   answers row 2 for pictures, not gestures.
    `docs/draws.md`, via `tools/draws/screendraws.js` and `tools/draws/screens.json`.
 
-   Set either beside the input measurement, where `arms.json` marks
-   <!--fig:arms-pct-->96<!--/fig--> % of arms reproduced:
+   When the 1:1 goal was set, set beside the input measurement, these read:
 
    > **We answer four gestures in five and we draw two pictures in five.**
 
@@ -197,12 +188,10 @@ figure that answers row 2 for pictures, not gestures; the one nobody had.
    player's reports — *"placeholder shit everywhere"*, *"why do the pastures not have cows in
    them?"*, *"the title screen is illegible"* — **none of which is an arm.**
 
-   200: **And the half a call count cannot see.** Of our marks on those 51 screens,
-   <!--fig:draws-real-->730<!--/fig--> go through the game's own artwork and
-   <!--fig:draws-placeholder-->71<!--/fig--> are our 5 × 7 debug font and our own rectangles
-   — <!--fig:draws-real-pct-->91<!--/fig-->% real — with
-   <!--fig:draws-literals-->14<!--/fig--> English captions written in our own source where the
-   original fetches an `L2.eng` string. Six modules drew **nothing at all** through the game's
+   **And the half a call count cannot see.** Of our marks on those screens, some go through
+   the game's own artwork and some are our 5 × 7 debug font and our own rectangles, with
+   English captions written in our own source where the original fetches an `L2.eng` string.
+   `node tools/figures/figures.js` prints every one of these counts. Six modules drew **nothing at all** through the game's
    fonts or artwork. **A screen can reproduce every draw call and still be entirely
    placeholder**, and until this audit nothing was counting that. `docs/draws.md` §8.
 
@@ -293,9 +282,8 @@ A falsification condition that vanishes on acquiring a partial instrument has be
 weakened, and this list is the one place in the project where nothing else would
 catch that.
 
-**The honest caveat on the headline:** `arms.json` covers
-**<!--fig:arms-groups-done-->15<!--/fig--> of <!--fig:arms-groups-->21<!--/fig-->** enumerated
-298: groups, and those two are the battlefield and the battle seam. It is not yet the project's
+**The honest caveat on the headline:** `arms.json` does not yet cover every enumerated group
+(`node tools/figures/figures.js` prints how many it does). It is not yet the project's
 number. The wider, coarser measurement is `docs/decisions.md` C61's — **80 of 185 arms across
 three other screen groups, 43%** — taken by a different counting rule and superseded in detail by
 the arms file as each group is enumerated into it. Quote whichever you like, but say which.
@@ -650,8 +638,7 @@ Two findings in one evening say that gap is not theoretical, and they are the sa
 nothing is clicked to make a cow appear. No field is wrong — the herd count is right, and
 `docs/kingdom.md` has the arithmetic. No test could fail, because no test enumerated what the
 pasture tile is supposed to have on it. **Nothing is missing that anyone wrote down.** It is
-649: visible content in a dimension we have never counted, and the <!--fig:shells-->0<!--/fig-->
-remaining shells — which the same player summarised as *"placeholder everywhere"* without being
+visible content in a dimension we have never counted, and the remaining shells — which the same player summarised as *"placeholder everywhere"* without being
 651: told which screens were shells — are the same gap at a coarser grain. That his count and the
 shell table's agree is the only corroboration either has.
 
@@ -800,8 +787,7 @@ arms enumeration is the evidence that the technique works. Doing both at once wo
 half-inventories and no finished one.
 
 **The naming campaign is in flight and is not on the critical path.**
-<!--fig:functions-->1,464<!--/fig--> of <!--fig:binary-functions-->2,452<!--/fig-->
-(<!--fig:functions-pct-->60<!--/fig-->%) are named. Most of the rest is CRT, allocator, string and
+`node tools/figures/figures.js` prints how much is named. Most of the rest is CRT, allocator, string and
 DirectDraw glue, and naming it is not the goal — but under 1:1 the fraction matters more than it
 did, because an unnamed function is a behaviour nobody has looked for, and every miss this month
 was exactly that.
@@ -949,11 +935,9 @@ behind and asserts the count against a written-down inventory. Before that, `car
 --workspace` printed the same green number with the game present and absent, and **116 tests
 did not exist on CI and nothing said so.**
 
-**The figures are generated.** `tools/figures/figures.js` rewrites the marked numbers in
-`README.md`, `docs/status.html`, `docs/method.md` and this file, and `--check` fails CI on a
-stale one. Twelve stale figures were found in a day, one document claiming 542 tests against
-<!--fig:tests-->3,472<!--/fig-->. **Do not quote a count here that nothing recomputes**: mark
-it, or label it frozen and say what it records.
+**The figures are printed, not committed.** `node tools/figures/figures.js` prints the live
+counts; no document quotes them (#86). **Do not quote a live count in a document**: point to the
+command, or label the number frozen and say what it records.
 
 ---
 
@@ -1061,9 +1045,7 @@ settle in one sentence, as in C21 and C22. Ask before writing it down.
   every unit type shares, and England's fourteen counties are **one connected component** —
   checked by reading the neighbour lists out of the fixture and walking them, which no existing
   test does. Nothing on the map needs a boat to be reached.
-* **Naming more of the binary for its own sake.** <!--fig:functions-->1,464<!--/fig--> of
-  <!--fig:binary-functions-->2,452<!--/fig--> functions are named, about
-  <!--fig:functions-pct-->60<!--/fig-->%. The review measured that *"the rest is mostly CRT and
+* **Naming more of the binary for its own sake.** The review measured that *"the rest is mostly CRT and
   glue"* is **false** — 418 unnamed functions touch `g_counties`, `g_units` or `g_tiles` — and
 the conclusion survives: we are inventing our interface.
   cloning the original's. Name what a plan item needs, when it needs it.

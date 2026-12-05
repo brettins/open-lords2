@@ -1,41 +1,15 @@
-// The figures README.md and docs/status.html quote about the tree, generated.
+// The measurements of the tree the docs used to quote: input arms, draw calls,
+// functions named. Printed, never written into a file. #86: a number a script
+// can calculate is not committed to a text file.
 //
-//   node tools/figures/figures.js            rewrite the marked figures in place
-//   node tools/figures/figures.js --check    exit 1 if any quoted figure is stale
-//
-// Why this exists. A document that states a measurement nothing recomputes is a
-// test that cannot fail. README said "958 tests" when there were 1,221;
-// status.html said "230 functions named" when symbols.json held 465 and "542
-// tests" against the same 1,221. Nobody was careless - there is simply no
-// mechanism, and four agents appending to symbols.json in an afternoon move the
-// counts faster than anyone edits prose.
-//
-// This follows tools/symbols/symbols_md.js: one source of truth, a generated
-// region, and a --check that fails loudly in CI.
-//
-// The markers are HTML comments, so they are invisible in rendered Markdown and
-// in the browser:
-//
-//     <!--fig:tests-->1,221<!--/fig-->
-//
-// A figure inside a fenced code block cannot be marked this way - the comment
-// would be shown literally - so code samples must not quote counts. If you want
-// one there, write the command, not its output.
-//
-// NOT EVERY NUMBER IN THE DOCS BELONGS HERE. A frozen measurement - "932
-// passing tests" is the moment C26 describes, plan-review.md's 727-vs-711 is a
-// dated review whose subject is the discrepancy - records a past state and must
-// keep its old value. Marking one of those would destroy what it records. Only
-// present-tense claims about the tree as it stands go in here.
+//   node tools/figures/figures.js
 
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
 const repo = path.resolve(__dirname, '..', '..');
-const check = process.argv.includes('--check');
 
-const fail = m => { console.error('figures: ' + m); process.exit(1); };
 
 // The function count of Lords2.exe itself. Not derived from anything in the
 // tree because it is a property of the shipped binary, not of our work:
@@ -58,42 +32,6 @@ function fromSymbols() {
 // the record against the tree and prints the sum on every run; docs/environment.md used to restate it
 // and now points at the census instead. A number with one home does not need a
 // generator.
-
-// The suite is measured by running it, not by counting `#[test]` in the source.
-// The two differ - doc-tests, `#[ignore]`, tests behind a cfg - and the claim
-// these documents make is "this many pass", which is a claim about a run.
-//
-// Deliberately scrubbed of LORDS2_DIR and LORDS2_FIXTURES: the figure quoted is
-// what a reader with no copy of the game gets, which is also what CI gets.
-function fromCargo() {
-  if (process.env.FIGURES_SKIP_TESTS) return { tests: null, testsKingdom: null };
-  const env = { ...process.env };
-  delete env.LORDS2_DIR;
-  delete env.LORDS2_FIXTURES;
-
-  const run = (args, log) => {
-    let out;
-    if (log) out = fs.readFileSync(log, 'utf8');
-    else try {
-      out = execFileSync('cargo', args, { cwd: repo, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
-    } catch (e) {
-      // A failing suite still prints its results; a missing cargo does not.
-      if (e.stdout === undefined) fail(`could not run "cargo ${args.join(' ')}": ${e.message}`);
-      out = e.stdout;
-    }
-    let passed = 0, failed = 0, seen = 0;
-    for (const m of out.matchAll(/^test result: \w+\. (\d+) passed; (\d+) failed/gm)) {
-      passed += Number(m[1]); failed += Number(m[2]); seen++;
-    }
-    if (!seen) fail(`"cargo ${args.join(' ')}" produced no test results`);
-    return { passed, failed };
-  };
-
-  const all = run(['test', '--workspace'], process.env.FIGURES_TEST_LOG);
-  if (all.failed) fail(`the suite is red (${all.failed} failing) - fix that before regenerating figures`);
-  const kingdom = run(['test', '-p', 'l2-kingdom']);
-  return { tests: all.passed, testsKingdom: kingdom.passed };
-}
 
 // ---- the figures -----------------------------------------------------------
 
@@ -235,15 +173,12 @@ function fromScreenDraws() {
 
 function figures() {
   const sym = fromSymbols();
-  const cargo = fromCargo();
   const arms = fromArms();
   const mapDraws = fromMapDraws();
   const draws = fromScreenDraws();
   const shells = fromShells();
   const pct = Math.round((sym.functions / BINARY_FUNCTIONS) * 100);
   return {
-    tests: cargo.tests === null ? SKIPPED : group(cargo.tests),
-    'tests-l2-kingdom': cargo.testsKingdom === null ? SKIPPED : group(cargo.testsKingdom),
     functions: group(sym.functions),
     globals: group(sym.globals),
     'functions-pct': String(pct),
@@ -273,101 +208,18 @@ function figures() {
     'draws-placeholder': group(draws.placeholder),
     'draws-real-pct': String(draws.realPct),
     'draws-literals': group(draws.literals),
-    // A date that does not move while the content does is worse than no date,
-    // so the stamp is regenerated with everything else. Spelled out rather than
-    // taken from toLocaleDateString, which gives "Sept" on some ICU versions
-    // and "Sep" on others - a figure that changes with the Node build would
-    // defeat the point of checking it.
-    updated: (() => {
-      const d = new Date();
-      const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${d.getDate()} ${mon[d.getMonth()]} ${d.getFullYear()}`;
-    })(),
   };
 }
 
-// ---- rewriting -------------------------------------------------------------
+// ---- printing --------------------------------------------------------------
 
-const TARGETS = [
-  'README.md',
-  path.join('docs', 'status.html'),
-  path.join('docs', 'method.md'),
-  // docs/plan.md quotes the test count and the naming coverage as *present-tense*
-  // claims about the tree, so they belong here. Everything else in that file is a
-  // frozen measurement and says so - plan-review.md's numbers especially, which
-  // are the evidence for a dated review and must never be rewritten.
-  path.join('docs', 'plan.md'),
-  // **CLAUDE.md is loaded by every session and every subagent**, which makes a
-  // stale number in it the most widely believed number in the project. Rule 5
-  // quoted "80 of 185" arms with no marker on it — the measurement from the day
-  // C61 was written — long after the inventory had more than doubled. A figure
-  // in the most-read file is the last one anybody thinks to check.
-  'CLAUDE.md',
-];
-const MARKER = /<!--fig:([a-z0-9-]+)-->([\s\S]*?)<!--\/fig-->/g;
-
-// **Required rather than run.** `tools/pm/work.js` quotes the arms inventory in
-// its systems rollup, and a second copy of this counting rule there would be
-// the duplicate-rule failure `docs/agents.md` records twice. Node allows a
-// top-level `return` in a CommonJS module, so everything below -- which runs
-// the whole suite -- only runs when this file is the program.
+// `tools/pm/work.js` requires `fromArms`; a second copy of the counting rule
+// there would be the duplicate-rule failure `docs/agents.md` records twice.
 if (require.main !== module) {
   module.exports = { fromArms };
   return;
 }
 
-const SKIPPED = 'skipped';
 const values = figures();
-let stale = [];
-let counted = 0;
-const used = new Set();
-
-// An HTML comment inside an attribute value is not a comment - it is literal
-// text - so status.html's progress bar cannot carry a marker. It gets the one
-// special case in this file: the width of `id="fn-bar"` is the same percentage
-// the tile prints beside it, and is rewritten and checked the same way.
-const BAR = /(<i id="fn-bar" style="width:)(\d+)(%")/;
-
-for (const rel of TARGETS) {
-  const p = path.join(repo, rel);
-  const before = fs.readFileSync(p, 'utf8');
-  let after = before.replace(MARKER, (whole, name, current) => {
-    counted++;
-    used.add(name);
-    if (!(name in values)) fail(`${rel} marks an unknown figure "${name}" - known: ${Object.keys(values).join(', ')}`);
-    const want = values[name];
-    if (want === SKIPPED) return whole;
-    // `updated` is the clock's date, so --check failed every later day and in UTC
-    // after 18:00 MDT (CI run 38196561820); regeneration still stamps it.
-    if (current !== want && !(check && name === 'updated')) stale.push({ rel, name, current, want });
-    return `<!--fig:${name}-->${want}<!--/fig-->`;
-  });
-  if (rel.endsWith('status.html') && (before.match(new RegExp(BAR.source, 'g')) || []).length !== 1)
-    fail('docs/status.html must contain exactly one <i id="fn-bar" style="width:N%"> - the coverage bar');
-  after = after.replace(BAR, (whole, head, current, tail) => {
-    counted++;
-    const want = values['functions-pct'];
-    if (current !== want) stale.push({ rel, name: 'functions-pct (bar width)', current: current + '%', want: want + '%' });
-    return head + want + tail;
-  });
-  if (!check && after !== before) fs.writeFileSync(p, after);
-}
-
-for (const name of Object.keys(values))
-  if (!used.has(name)) fail(`figure "${name}" is computed but quoted nowhere - remove it or use it`);
-
-if (check) {
-  if (stale.length) {
-    console.error(`figures: ${stale.length} quoted figure(s) are stale.\n`);
-    for (const s of stale)
-      console.error(`  ${s.rel}  ${s.name}:  says ${s.current || '(empty)'}, should be ${s.want}`);
-    console.error('\nRun:  node tools/figures/figures.js');
-    process.exit(1);
-  }
-  console.log(`figures: ${counted} quoted figures are current (${values.tests} tests, ${values.functions} functions, ${values.globals} globals)`);
-} else if (stale.length) {
-  console.log(`figures: updated ${stale.length} of ${counted}`);
-  for (const s of stale) console.log(`  ${s.rel}  ${s.name}:  ${s.current || '(empty)'} -> ${s.want}`);
-} else {
-  console.log(`figures: all ${counted} already current`);
-}
+const width = Math.max(...Object.keys(values).map(k => k.length));
+for (const [name, value] of Object.entries(values)) console.log(`${name.padEnd(width)}  ${value}`);

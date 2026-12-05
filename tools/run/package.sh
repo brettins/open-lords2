@@ -1,7 +1,7 @@
 #!/bin/sh
 # package.sh - the Linux half of package.ps1: build a release as one AppImage (#53).
 #
-#   tools/run/package.sh [--no-build]        # -> dist/open-lords2-<build>-x86_64.AppImage
+#   tools/run/package.sh [--no-build]        # -> dist/open-lords2-<tag or commit>-x86_64.AppImage
 #
 # The AppImage holds exactly the files listed between `files:begin` and
 # `files:end`, in package.ps1's own `'src' = 'name'` form so that
@@ -33,7 +33,13 @@ files='
   # files:end
 '
 
-build=$(git rev-parse --short HEAD)
+# #88: a v* tag names the files; nightlies and local builds keep the commit.
+if [ "$GITHUB_REF_TYPE" = tag ] && case "$GITHUB_REF_NAME" in v*) true;; *) false;; esac; then
+  build=$GITHUB_REF_NAME
+else
+  build=$(git tag --points-at HEAD --list 'v*' | head -n 1)
+  [ -n "$build" ] || build=$(git rev-parse --short HEAD)
+fi
 stage="$root/dist/open-lords2.AppDir"
 out="$root/dist/open-lords2-$build-x86_64.AppImage"
 rm -rf "$stage"; mkdir -p "$stage"

@@ -72,9 +72,8 @@ On Linux, install the audio and windowing headers first (Debian/Ubuntu names):
 ## How it is built
 
 `Lords2.exe` is an oracle, not a target: we read the original binary to answer what the game
-does, and where it disagrees with us it is right. Of its
-<!--fig:binary-functions-->2,452<!--/fig--> functions we have named
-**<!--fig:functions-->1,464<!--/fig-->**, and **<!--fig:tests-->3,472<!--/fig--> tests pass**.
+does, and where it disagrees with us it is right. `node tools/figures/figures.js` prints how
+many of its functions we have named.
 
 ## Contributing
 
