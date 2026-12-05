@@ -26,6 +26,8 @@ pub struct Assets {
     pub map: MapAssets,
     pub quirks: Quirks,
     pub wall_clock: Option<i64>,
+    /// C282: the frame's width, 640 or wider. Presentation; not in the digest.
+    pub frame_w: i32,
     pub chrome: Option<Chrome>,
     pub village: Option<VillageArt>,
     /// `T32_bat1.pl8`, its palette and six colours of seven troop sheets — the
@@ -52,6 +54,15 @@ pub struct Assets {
 
 impl Assets {
     pub fn load(vfs: &Vfs) -> Result<Assets, String> {
+        let assets = Assets::art(vfs)?;
+        crate::castle::publish_from(|name| vfs.read(name).ok());
+        crate::batfield::publish_from(|name| vfs.read(name).ok());
+        Ok(assets)
+    }
+
+    /// C282: the pictures alone; the castle and field sheets are process globals, and
+    /// a test that set them would race a parallel one that reads them unset.
+    pub(crate) fn art(vfs: &Vfs) -> Result<Assets, String> {
         let maps = vfs.read("L2_maps.dat").map_err(|e| format!("L2_maps.dat: {e}"))?;
         MapSet::parse(&maps).map_err(|e| format!("L2_maps.dat: {e}"))?;
         let palette = vfs
@@ -71,8 +82,6 @@ impl Assets {
         let minimap_files = (0..16)
             .map(|n| vfs.read(&Minimap::file_for_slot(n * 4)).ok())
             .collect();
-        crate::castle::publish_from(|name| vfs.read(name).ok());
-        crate::batfield::publish_from(|name| vfs.read(name).ok());
         let mod_maps: Vec<(String, Vec<u8>)> = vfs
             .entries_with_extension("l2map")
             .into_iter()
@@ -82,6 +91,7 @@ impl Assets {
             ink: Ink::for_palette(&palette),
             quirks: Quirks::default(),
             wall_clock: None,
+            frame_w: l2_view::canvas::WIDTH as i32,
             palette,
             map,
             chrome,
@@ -170,6 +180,7 @@ impl Assets {
             ink: Ink::for_palette(&palette),
             quirks: Quirks::default(),
             wall_clock: None,
+            frame_w: l2_view::canvas::WIDTH as i32,
             palette,
             map,
             chrome: None,

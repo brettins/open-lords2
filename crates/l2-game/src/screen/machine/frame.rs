@@ -63,7 +63,8 @@ impl Machine {
             crate::tooltip::ladder::BATTLE => crate::tooltip::battle_tip(x, y),
             _ => 0,
         };
-        if self.tooltips.frame(enabled, changed, self.pointer, resolve) {
+        let at = (self.pointer.0 - self.tip_origin(ctx.assets.frame_w), self.pointer.1);
+        if self.tooltips.frame(enabled, changed, at, resolve) {
             self.dirty = true;
         }
     }

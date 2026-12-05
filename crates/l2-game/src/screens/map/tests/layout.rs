@@ -124,7 +124,7 @@ fn a_pointer_at_the_edge_scrolls_and_a_pointer_just_inside_it_does_not() {
     let run = |at: (f64, f64)| -> Viewport {
         let mut s = MapScreen::new();
         s.view = start;
-        let (x, y) = window::to_canvas(ww, wh, at.0, at.1);
+        let (x, y) = window::to_canvas(ww, wh, 640, at.0, at.1);
         let mut ctx = Ctx { game: &mut crate::Game::new(1), assets: &assets };
         s.handle(Event::Pointer { x, y }, &mut ctx);
         s.update(&mut ctx);

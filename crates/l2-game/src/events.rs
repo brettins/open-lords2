@@ -25,7 +25,11 @@ impl ApplicationHandler for App {
         }
         let attrs = Window::default_attributes()
             .with_title("Lords of the Realm II")
-            .with_inner_size(winit::dpi::LogicalSize::new(CANVAS_W as f64, CANVAS_H as f64))
+            // C282: a wide frame opens 16:9; the original's window is 640 x 480.
+            .with_inner_size(winit::dpi::LogicalSize::new(
+                if self.game.prefs.wide { CANVAS_H as f64 * 16.0 / 9.0 } else { CANVAS_W as f64 },
+                CANVAS_H as f64,
+            ))
             .with_fullscreen(self.fullscreen());
         // [D] ours: app_id / WM_CLASS = `saves::APP_DIR`, so a desktop entry and a
         // compositor rule can name the window. The original has one WndClass.
@@ -43,6 +47,7 @@ impl ApplicationHandler for App {
         let pixels = Pixels::new(CANVAS_W * k, CANVAS_H * k, surface).expect("create pixels");
         self.window = Some(window);
         self.pixels = Some(pixels);
+        self.fit_frame();
         self.build_cursors(event_loop);
         self.redraw();
     }
@@ -101,12 +106,7 @@ impl ApplicationHandler for App {
                         eprintln!("resize failed: {e}");
                     }
                 }
-                let k = self.buffer_scale(size.width, size.height);
-                if let Some(p) = self.pixels.as_mut().filter(|p| p.texture().width() != CANVAS_W * k) {
-                    if let Err(e) = p.resize_buffer(CANVAS_W * k, CANVAS_H * k) {
-                        eprintln!("resize failed: {e}");
-                    }
-                }
+                self.fit_frame();
                 self.build_cursors(event_loop);
                 self.machine.mark_dirty();
             }

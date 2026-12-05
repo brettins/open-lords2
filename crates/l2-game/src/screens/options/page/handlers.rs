@@ -45,11 +45,14 @@ impl Page {
 
     /// `Ui_DrawBox(x, y, cols, rows)` in cells of sixteen pixels, and the border
     /// set — all four panels use `FUN_004093E0`, which is set 1.
+    /// [D] C283: a page with rows of ours grows two cells for each, past the
+    /// painters' `FUN_004093E0` rows (Screen_AdvancedOptions 0x00414F68, Screen_DisplayOptions 0x004152EA).
     pub fn window(self) -> (i32, i32, i32, i32, usize) {
+        let ours = self.ours_rows() * 2;
         match self {
-            Page::Advanced => (0x30, 0x60, 0x18, 0x0D, 1),
+            Page::Advanced => (0x30, 0x60, 0x18, 0x0D + ours, 1),
             Page::Sound => (0x30, 0x60, 0x18, 0x0C, 1),
-            Page::Display => (0x30, 0x90, 0x18, 0x0A, 1),
+            Page::Display => (0x30, 0x90, 0x18, 0x0A + ours, 1),
             Page::Help => (0x60, 0x80, 0x16, 0x0B, 1),
             Page::Quirks => (0x10, 0x20, 0x26, 0x1A, 1),
         }
@@ -61,15 +64,19 @@ impl Page {
             Page::Sound => (0x40, 0x74),
             Page::Display => (0x40, 0xA4),
             Page::Help => (0x80, 0x94),
-            Page::Quirks => (0x20, 0x44),
+            // [D] C283: 0x14 under the box top, as the four originals, clear of the line below.
+            Page::Quirks => (0x20, 0x34),
         }
     }
 
+    /// [D] C283: `Ui_OkButton`'s literal in Screen_AdvancedOptions 0x00414F68 and
+    /// Screen_DisplayOptions 0x004152EA, moved down by the rows of ours.
     pub fn close_at(self) -> (i32, i32) {
+        let ours = self.ours_rows() * OURS_ROW_H;
         match self {
-            Page::Advanced => (0x188, 0x100),
+            Page::Advanced => (0x188, 0x100 + ours),
             Page::Sound => (0x188, 0xF0),
-            Page::Display => (0x188, 0x100),
+            Page::Display => (0x188, 0x100 + ours),
             Page::Help => (0x194, 0x106),
             Page::Quirks => (0x228, 0x1B0),
         }
@@ -88,6 +95,10 @@ impl Page {
             Page::Help => HELP,
             Page::Quirks => &[],
         }
+    }
+
+    pub fn ours_rows(self) -> i32 {
+        self.rows().iter().filter(|r| r.is_ours()).count() as i32
     }
 
     pub fn widgets(self) -> Vec<Widget> {
@@ -116,8 +127,12 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::Animations => ctx.game.prefs.animations,
         Setting::TipScreens => ctx.game.prefs.tip_screens,
         Setting::ToolTips => ctx.game.prefs.tool_tips,
-        Setting::FullScreen => true,
-        Setting::StartGameHelp => true,
+        // g_optFullScreen 0x0053F228, read by Screen_DisplayOptions 0x004152EA.
+        Setting::FullScreen => ctx.game.prefs.full_screen,
+        Setting::Wide => ctx.game.prefs.wide,
+        Setting::SharpText => ctx.game.prefs.sharp_text,
+        Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
+        Setting::StartGameHelp | Setting::OriginalBugs => true,
     }
 }
 
@@ -131,6 +146,8 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Animations | **nothing**. Five readers in the original, none built |
 /// | Tip screens | `tip::Tips` |
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
+/// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
+/// | Battle controls | the battlefield, `screen.rs` `scheme` |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };
@@ -157,7 +174,15 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             ctx.game.tips.reset();
         }
         Setting::ToolTips => ctx.game.prefs.tool_tips = !on,
-        Setting::FullScreen | Setting::StartGameHelp => {}
+        // Opt_ToggleFullScreen 0x00434B10: `g_optFullScreen = (g_optFullScreen == 0)`.
+        Setting::FullScreen => ctx.game.prefs.full_screen = !on,
+        Setting::Wide => ctx.game.prefs.wide = !on,
+        Setting::SharpText => ctx.game.prefs.sharp_text = !on,
+        Setting::BattleControls => {
+            use crate::game::BattleControls;
+            ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
+        }
+        Setting::StartGameHelp | Setting::OriginalBugs => {}
     }
 }
 

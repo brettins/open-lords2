@@ -3,29 +3,56 @@ pub mod window {
     pub const CANVAS_W: u32 = 640;
     pub const CANVAS_H: u32 = 480;
 
+    /// C282: lords2-hd's widest frame, 32:9 at 480 lines. `[I]` its source.
+    pub const MAX_W: u32 = 2560;
+
     pub fn scale(window_w: u32, window_h: u32) -> u32 {
         (window_w / CANVAS_W).min(window_h / CANVAS_H).max(1)
     }
 
-    pub fn origin(window_w: u32, window_h: u32) -> (i32, i32) {
+    /// C282: the frame's width. The scale is the 640 x 480 one, so widening never
+    /// shrinks the picture; the width is what the window holds at that scale.
+    pub fn frame_w(window_w: u32, window_h: u32, wide: bool) -> u32 {
+        if !wide {
+            return CANVAS_W;
+        }
+        (window_w / scale(window_w, window_h)).clamp(CANVAS_W, MAX_W)
+    }
+
+    pub fn origin(window_w: u32, window_h: u32, frame_w: u32) -> (i32, i32) {
         let s = scale(window_w, window_h) as i32;
         (
-            (window_w as i32 - CANVAS_W as i32 * s) / 2,
+            (window_w as i32 - frame_w as i32 * s) / 2,
             (window_h as i32 - CANVAS_H as i32 * s) / 2,
         )
     }
 
-    pub fn to_canvas(window_w: u32, window_h: u32, x: f64, y: f64) -> (i32, i32) {
+    pub fn to_canvas(window_w: u32, window_h: u32, frame_w: u32, x: f64, y: f64) -> (i32, i32) {
         let s = scale(window_w, window_h) as i32;
-        let (ox, oy) = origin(window_w, window_h);
+        let (ox, oy) = origin(window_w, window_h, frame_w);
         let px = (x.floor() as i32 - ox).div_euclid(s);
         let py = (y.floor() as i32 - oy).div_euclid(s);
-        (px.clamp(0, CANVAS_W as i32 - 1), py.clamp(0, CANVAS_H as i32 - 1))
+        (px.clamp(0, frame_w as i32 - 1), py.clamp(0, CANVAS_H as i32 - 1))
     }
 
-    pub fn snapped(window_w: u32, window_h: u32) -> (u32, u32) {
+    pub fn snapped(window_w: u32, window_h: u32, frame_w: u32) -> (u32, u32) {
         let s = scale(window_w, window_h);
-        (CANVAS_W * s, CANVAS_H * s)
+        (frame_w * s, CANVAS_H * s)
+    }
+}
+
+impl Event {
+    /// C282: the pointer moved `dx` columns, from frame to a screen's own x.
+    pub fn shifted(self, dx: i32) -> Event {
+        match self {
+            Event::Pointer { x, y } => Event::Pointer { x: x + dx, y },
+            Event::Click { x, y } => Event::Click { x: x + dx, y },
+            Event::RightClick { x, y } => Event::RightClick { x: x + dx, y },
+            Event::DoubleClick { x, y } => Event::DoubleClick { x: x + dx, y },
+            Event::Release { x, y } => Event::Release { x: x + dx, y },
+            Event::RightPress { x, y } => Event::RightPress { x: x + dx, y },
+            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft) => e,
+        }
     }
 }
 
@@ -251,20 +278,20 @@ mod tests {
         use window::*;
         let (w, h) = (1898u32, 1562u32);
         assert_eq!(scale(w, h), 2, "1898/640 is 2, and 1562/480 is 3");
-        assert_eq!(origin(w, h), (309, 301), "(1898 - 1280) / 2, (1562 - 960) / 2");
+        assert_eq!(origin(w, h, 640), (309, 301), "(1898 - 1280) / 2, (1562 - 960) / 2");
 
-        assert_eq!(to_canvas(w, h, 309.0, 781.0).0, 0, "the picture's left column");
-        assert_eq!(to_canvas(w, h, 1588.0, 781.0).0, 639, "and its right one");
+        assert_eq!(to_canvas(w, h, 640, 309.0, 781.0).0, 0, "the picture's left column");
+        assert_eq!(to_canvas(w, h, 640, 1588.0, 781.0).0, 639, "and its right one");
 
-        assert_eq!(to_canvas(w, h, 0.0, 781.0).0, 0, "the far left of the window");
-        assert_eq!(to_canvas(w, h, 1897.0, 781.0).0, 639, "the far right");
-        assert_eq!(to_canvas(w, h, 949.0, 0.0).1, 0, "the top");
-        assert_eq!(to_canvas(w, h, 949.0, 1561.0).1, 479, "the bottom");
+        assert_eq!(to_canvas(w, h, 640, 0.0, 781.0).0, 0, "the far left of the window");
+        assert_eq!(to_canvas(w, h, 640, 1897.0, 781.0).0, 639, "the far right");
+        assert_eq!(to_canvas(w, h, 640, 949.0, 0.0).1, 0, "the top");
+        assert_eq!(to_canvas(w, h, 640, 949.0, 1561.0).1, 479, "the bottom");
 
-        assert_eq!(to_canvas(w, h, 311.0, 781.0).0, 1);
-        assert_eq!(to_canvas(w, h, 1586.0, 781.0).0, 638);
+        assert_eq!(to_canvas(w, h, 640, 311.0, 781.0).0, 1);
+        assert_eq!(to_canvas(w, h, 640, 1586.0, 781.0).0, 638);
 
-        assert_eq!(to_canvas(w, h, 949.0, 781.0), (320, 240));
+        assert_eq!(to_canvas(w, h, 640, 949.0, 781.0), (320, 240));
     }
 
     #[test]
@@ -281,10 +308,10 @@ mod tests {
             (3840, 2160, 4),
         ] {
             assert_eq!(scale(w, h), want, "{w}x{h}");
-            let (sw, sh) = snapped(w, h);
+            let (sw, sh) = snapped(w, h, 640);
             assert_eq!((sw, sh), (640 * want, 480 * want));
-            assert_eq!(origin(sw, sh), (0, 0), "a snapped window has no border");
-            assert_eq!(snapped(sw, sh), (sw, sh), "and snapping it again changes nothing");
+            assert_eq!(origin(sw, sh, 640), (0, 0), "a snapped window has no border");
+            assert_eq!(snapped(sw, sh, 640), (sw, sh), "and snapping it again changes nothing");
         }
     }
 
@@ -294,11 +321,34 @@ mod tests {
         let (w, h) = (1898u32, 1562u32);
         let mut seen_x = vec![false; 640];
         for x in 0..w {
-            let (px, py) = to_canvas(w, h, x as f64, 781.0);
+            let (px, py) = to_canvas(w, h, 640, x as f64, 781.0);
             assert!((0..640).contains(&px) && (0..480).contains(&py), "window x {x} -> {px}");
             seen_x[px as usize] = true;
         }
         assert!(seen_x.iter().all(|&s| s), "every canvas column is reachable");
+    }
+
+    /// C282. Ablation, run: scale by the frame's own width (`w / 640` gone) and
+    /// 3840 x 2160 widens to 1280 at 3x, a smaller picture than 4:3 at 4x.
+    #[test]
+    fn a_wide_frame_keeps_the_four_by_three_scale_and_fills_the_width() {
+        use window::*;
+        for (w, h, wide, fw) in [
+            (3840, 2160, true, 960),  // 4K: 4x, bars top and bottom only
+            (2560, 1440, true, 853),  // 1440p: 3x, fills the screen
+            (1920, 1080, true, 960),  // 1080p: 2x
+            (1280, 720, true, 1280),  // 720p: 1x, so the whole width
+            (2560, 1920, true, 640),  // 4:3 stays 640
+            (5120, 1440, true, 1706), // 32:9 at 3x
+            (7680, 1080, true, 2560), // past lords2-hd's widest
+            (3840, 2160, false, 640),
+        ] {
+            assert_eq!(frame_w(w, h, wide), fw, "{w}x{h}");
+            let s = scale(w, h);
+            assert!(fw * s <= w, "{w}x{h}: the frame fits");
+            assert_eq!(to_canvas(w, h, fw, (w - 1) as f64, 0.0).0, fw as i32 - 1, "{w}x{h}: right edge");
+            assert_eq!(to_canvas(w, h, fw, 0.0, 0.0).0, 0, "{w}x{h}: left edge");
+        }
     }
 
     /// **Ablation, run:** make `released` return `Some` unconditionally — which

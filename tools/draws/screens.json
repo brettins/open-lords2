@@ -1230,10 +1230,9 @@
     },
     "missing": [],
     "invented": [
-      "the GREYED legend under the panel, in our own 5x7 font, naming the two rows this engine cannot honour"
+      "C283's rows of ours under the originals' on Display (Wide screen, Sharp text) and Advanced (Battle controls, The original's bugs), in the panels' own font"
     ],
     "literals_ours": [
-      "GREYED: THIS ENGINE IS A WINDOW, AND L2HELP.HLP IS WIN3.1 — ours, and honest: a diagnostic naming the two rows this engine cannot honour. Declared on this record for the whole of options.rs.",
       "OURS: THE ORIGINAL HAS NO SUCH PAGE. SEE DOCS/BUGS.MD — ours, and honest: the mark on the quirks page, which is ours and has no g_screenId."
     ],
     "excluded": "nothing; the painter is an overlay and clears nothing. Our pen.window is ONE call reproducing FUN_004093E0's Ui_DrawBoxBorder + Ui_DrawBoxInterior pair, which is the whole of the 9-vs-8 difference.",

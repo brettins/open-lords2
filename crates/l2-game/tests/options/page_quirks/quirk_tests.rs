@@ -83,17 +83,6 @@ fn army_foraging_re_runs_the_ration_pass_in_every_county() {
 }
 
 #[test]
-fn full_screen_leaves_the_panel_and_says_the_display_cannot_change() {
-    let (mut game, assets) = world();
-    let mut screen = OptionsScreen::new(Page::Display);
-    let row = Page::Display.rows().iter().find(|r| r.setting == Setting::FullScreen).unwrap();
-    let (x, y) = mid(row.hit());
-    assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Pop);
-    let posted: Vec<u16> = game.messages.waiting().iter().map(|r| r.group).collect();
-    assert_eq!(posted, vec![options::FULL_SCREEN_REFUSAL], "L2.eng group 260, 'Cannot change display.'");
-}
-
-#[test]
 /// Opt_GameHelpContents 0x00434942; C241. Ablate the `Push(ScreenId::Help)` arm and it stays.
 fn start_game_help_opens_the_help_viewer_twenty_frames_later() {
     let (mut game, assets) = world();

@@ -17,6 +17,7 @@ crates/l2-game/src/audio/mod.rs install 1
 crates/l2-game/src/prefs.rs install 2
 crates/l2-game/src/screens/map/tests/loaded_view.rs fixture 2
 crates/l2-game/src/screens/map/tests/reselect.rs fixture 7
+crates/l2-game/src/screens/map/tests/wide.rs england 3
 crates/l2-game/src/screens/menubar/tests_part.rs install 2
 crates/l2-game/tests/ai_first_year.rs england 3
 crates/l2-game/tests/ai_war/simulation.rs england 2

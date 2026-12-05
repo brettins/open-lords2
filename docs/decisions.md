@@ -12466,7 +12466,7 @@ Two more `[D]`, both outside the table, both found by the same check. `g_aiStren
 
 **C238 — Full screen by default, a window by Alt+Enter; settings saved on change; the install found without an argument.**
 
-`Display_Init` (`0x0042E5C0`) forces `g_optFullScreen` (`0x0053F228`) to 1 on any desktop that is not 8bpp, and `Opt_ToggleFullScreen` (`0x00434B10`) then refuses with message `0x104`: on every modern desktop the original is full screen and cannot leave it. Ours starts borderless full screen (`Prefs::full_screen`, `FullScreen=` in `prefs.ini`, default 1), the Display panel's row keeps the original's refusal, and **Alt+Enter toggling a window is ours `[D]`** (`docs/arms.json` `ours/windowed-toggle`), kept because a window is how a desktop player shares the screen with anything else. F5's snap acts only in the window.
+`Display_Init` (`0x0042E5C0`) forces `g_optFullScreen` (`0x0053F228`) to 1 on any desktop that is not 8bpp, and `Opt_ToggleFullScreen` (`0x00434B10`) then refuses with message `0x104`: on every modern desktop the original is full screen and cannot leave it. Ours starts borderless full screen (`Prefs::full_screen`, `FullScreen=` in `prefs.ini`, default 1), the Display panel's row kept the original's refusal (until C283, which makes it switch), and **Alt+Enter toggling a window is ours `[D]`** (`docs/arms.json` `ours/windowed-toggle`), kept because a window is how a desktop player shares the screen with anything else. F5's snap acts only in the window.
 
 `Options_Save` (`0x004AE15F`) runs once, after the message loop (`0x0040EBFE`), so a crash loses the session's settings. Ours writes `prefs.ini` whenever the block differs from what was last written `[D]`; the panic hook writes `crash-<UTC>.log` beside the saves and shows a box (`src/crash.rs`, `src/launch.rs`).
 
@@ -12914,3 +12914,44 @@ always fixed online. The mod key `birth_rate.up_to` is now `below`; `up_to` stil
 Reported by a player via issue #16. Process: `docs/agents.md` *A number that agrees is not a
 reading*. Tests: `health.rs` `every_threshold_belongs_to_the_band_above_it`, the B274 pair,
 `an_empty_ai_county_resets_to_fifty…`, `deck.rs` plague, `core.rs` up_to alias; each ablated.
+
+**C282 — Widescreen: the frame grows wider, never taller; the campaign map widens leftwards.**
+Issue #55, the maintainer's request (Q281: build as proposed). Prior art: skaldic/lords2-hd, a
+`ddraw.dll` proxy on the GOG exe, PolyForm Noncommercial; facts only (rule 3, D5). Its design,
+`[I]` from its README and NOTES.md: the frame stays 480 lines and widens to the monitor's shape,
+640 to 2560; unwidened screens are shown centred; the county map's extra columns go left of the
+original x 0, the panel staying at the right; yes/no boxes, opened at (160, 160) by every
+`Ui_OpenConfirm` (`0x0040E6F2`) caller, are re-centred. Its widened paintings are AI art from the
+game's own and are never shipped (rule 1): paintings stay 640 with dark sides.
+**Ours.** The scale is the 640 x 480 whole-number scale (`input::window::scale`); the frame is as
+wide as the window at that scale, clamped 640..2560 (3840 x 2160: 4x, 960; 2560 x 1440: 3x, 853).
+`Canvas::origin` is where a screen's x 0 lands, so every screen draws in its own coordinates and
+a 640-wide canvas with origin 0 is the old canvas: pixel tests and oracle comparisons unchanged.
+`Screen::frame` places each screen: `Inherit` (a page centred; an overlay where the screen under
+it is), `Centred`, `Covers`, `Wide`. The machine shifts pointer events into each screen's x and
+holds them inside the shown columns, as the window border was held to the canvas edge; the
+presenter darkens the rest. The map (`Frame::Wide`) widens its `Zoom` by whole tiles
+(`Zoom::widened`), so the original 480 columns draw exactly what they did for a viewport
+`Zoom::shift` columns further east; a zoom that would pass the map's 64 columns shows them all,
+centred (the far zoom from 960 up). Presentation only: not in the digest or on the wire; two
+seats may differ. `Wide=` in prefs.ini, on by default as lords2-hd. Battlefield next (#55).
+Tests: `map/tests/wide.rs` (each ablated), `input` `a_wide_frame_keeps_the_four_by_three_scale…`.
+
+**C283 — Every setting a player can change is in the interface; a file or a key is never the only way.**
+Issue #61, the maintainer's rule. Five failed it: `Wide=` (C282) and `BattleControls=` (C272) were
+prefs.ini only, sharp text (C259) was F9, full screen was Alt+Enter, and the quirks page (C62) was
+reachable only from the developer index. Now: Options ▸ Display gains *Wide screen* (Yes/No) and
+*Sharp text* (On/Off) under the original's two rows; Options ▸ Advanced gains *Battle controls*
+(Classic/Modern) and *The original's bugs*, a button that opens the quirks page, as *Start game
+help* opens the help on its panel. The original's rows keep their painter literals; ours go below
+at its pitch, 0x20, and the box and OK button move down by them. Labels of ours are our words: no
+`L2.eng` group names these. The original's five-item Options menu is left as it is.
+*Full screen* now switches. `Opt_ToggleFullScreen` (`0x00434B10`) sets `g_screenId` first, so every
+branch leaves the panel, then: refuse (0x104) when full screen on a desktop that is not 8bpp;
+warn (299) once when windowed under 641 wide; else flip `g_optFullScreen` and `Gfx_Restart` `[V]`.
+C238 kept the first because the original takes it on a modern desktop; ours can always switch,
+so it takes the third, and the panel still closes. The F5 note is drawn only while windowed, as
+the painter's `if (!fullScreen)`. Every display change, by key or by row, lands in
+`App::apply_display` on the frame it is saved; a *Wide screen* click in a window reshapes it to
+16:9 or 4:3 so the click shows. A battle latches its scheme when it opens
+(`latch_controls`), so a *Battle controls* click during one applies from the next. Tests: `options/widget_tests/ours_rows_tests.rs`, each ablated.

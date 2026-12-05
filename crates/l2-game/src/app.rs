@@ -78,6 +78,7 @@ impl super::App {
         if self.game.prefs == self.saved_prefs {
             return;
         }
+        self.apply_display();
         self.saved_prefs = self.game.prefs;
         if let Err(e) = l2_game::prefs::save(&self.game.prefs) {
             eprintln!("preferences: {e}");
@@ -90,13 +91,43 @@ impl super::App {
         self.game.prefs.full_screen.then_some(winit::window::Fullscreen::Borderless(None))
     }
 
+    /// C283: a display setting changed since the last save, by a key or by
+    /// Options ▸ Display, takes effect here.
+    fn apply_display(&mut self) {
+        let (now, was) = (self.game.prefs, self.saved_prefs);
+        if now.full_screen != was.full_screen {
+            if let Some(w) = &self.window {
+                w.set_fullscreen(self.fullscreen());
+            }
+        }
+        if now.sharp_text != was.sharp_text {
+            if now.sharp_text {
+                self.canvas.enable_sharp();
+            } else {
+                self.canvas.sharp = None;
+            }
+        }
+        // C282's opening shape, 16:9 wide and 4:3 not, so a click in a window shows.
+        if now.wide != was.wide && !now.full_screen {
+            if let Some(w) = &self.window {
+                let h = w.inner_size().height as f64;
+                let k = if now.wide { 16.0 / 9.0 } else { 4.0 / 3.0 };
+                let _ = w.request_inner_size(winit::dpi::PhysicalSize::new((h * k).round(), h));
+            }
+        }
+        if now.sharp_text != was.sharp_text || now.wide != was.wide {
+            self.fit_frame();
+            if let Some(w) = &self.window {
+                w.request_redraw();
+            }
+            self.machine.mark_dirty();
+        }
+    }
+
     // C238; App_WndProc 0x004B29BE WM_SYSKEYUP case 0xd is an empty break (004b0000.c:2083).
     // arm: ours/windowed-toggle key
     pub(super) fn toggle_full_screen(&mut self) {
         self.game.prefs.full_screen = !self.game.prefs.full_screen;
-        if let Some(w) = &self.window {
-            w.set_fullscreen(self.fullscreen());
-        }
         self.persist_prefs();
     }
 
@@ -104,22 +135,6 @@ impl super::App {
     // arm: ours/sharp-text-toggle key
     pub(super) fn toggle_sharp_text(&mut self) {
         self.game.prefs.sharp_text = !self.game.prefs.sharp_text;
-        if self.game.prefs.sharp_text {
-            self.canvas.enable_sharp();
-        } else {
-            self.canvas.sharp = None;
-        }
-        if let Some(w) = self.window.clone() {
-            let size = w.inner_size();
-            let k = self.buffer_scale(size.width, size.height);
-            if let Some(p) = self.pixels.as_mut() {
-                if let Err(e) = p.resize_buffer(CANVAS_W * k, CANVAS_H * k) {
-                    eprintln!("resize failed: {e}");
-                }
-            }
-            w.request_redraw();
-        }
-        self.machine.mark_dirty();
         self.persist_prefs();
     }
 }

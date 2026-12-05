@@ -181,11 +181,7 @@ impl Font {
                 if !frame.opaque[i] {
                     continue;
                 }
-                let (px, py) = (x + col, y + row);
-                if px < 0 || py < 0 || px >= canvas.width as i32 || py >= canvas.height as i32 {
-                    continue;
-                }
-                canvas.set(px as usize, py as usize, colour);
+                canvas.put(x + col, y + row, colour);
             }
         }
     }
