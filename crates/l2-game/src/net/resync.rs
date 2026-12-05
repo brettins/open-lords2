@@ -80,6 +80,7 @@ fn keep_view(mine: &mut LiveBattle, theirs: &mut LiveBattle) {
     }
     theirs.owner = mine.owner;
     theirs.cam = mine.cam;
+    theirs.wide = mine.wide;
     swap(&mut theirs.drag, &mut mine.drag);
     swap(&mut theirs.hover, &mut mine.hover);
     theirs.pointer = mine.pointer;

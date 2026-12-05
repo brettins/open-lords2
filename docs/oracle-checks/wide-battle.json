@@ -1,0 +1,104 @@
+{
+  "reviewed": "320d4b8f77e7e3af64086bb7bc4864dc2ab22327",
+  "date": "2026-12-05",
+  "behaviours": [
+    {
+      "file": "crates/l2-view/src/scene/render.rs",
+      "line": 24,
+      "address": "0x004BCBDC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/scene/render.rs",
+      "line": 120,
+      "address": "0x004BD938",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/scene/render.rs",
+      "line": 295,
+      "address": "0x004BD355",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/scene/render.rs",
+      "line": 328,
+      "address": "0x004BD355",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/scene/wide.rs",
+      "line": 57,
+      "address": "0x0047ED34",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 137,
+      "address": "0x0047ED34",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 174,
+      "address": "0x004BC2A5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 194,
+      "address": "0x004BC2E5",
+      "verdict": "departure",
+      "note": "C286: near column floored at first() not 0 on a wide frame; 0 at 640 as the original"
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 208,
+      "address": "0x004BC346",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 209,
+      "address": "0x004BC40D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 210,
+      "address": "0x004BC346",
+      "verdict": "mismatch",
+      "note": "#92: BattleMen_SelectInBox 0x00479B58 walks camX+19 (up to 84) unclamped through a linear cell offset, aliasing past column 79 into the next row; ours clamps to 79"
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 290,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 165,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "C286: fit drops pointer_in on a width change so a stale wide x is not the west edge; never fires at 640"
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/paint/ui.rs",
+      "line": 71,
+      "address": "0x00419C78",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

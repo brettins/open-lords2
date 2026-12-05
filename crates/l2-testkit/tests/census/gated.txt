@@ -63,6 +63,7 @@ crates/l2-game/tests/battle_picture/render.rs install 3
 crates/l2-game/tests/battle_picture/sheets.rs install 1
 crates/l2-game/tests/battle_picture/ui/battle_events.rs install 3
 crates/l2-game/tests/battle_picture/ui/menu_bar.rs install 4
+crates/l2-game/tests/battle_picture/wide.rs other 2
 crates/l2-game/tests/cattle_shortage.rs england 2
 crates/l2-game/tests/chrome_text/county_and_units/foraging_and_shoot.rs england 2
 crates/l2-game/tests/chrome_text/county_and_units/garrison_and_mercenaries.rs england 2
