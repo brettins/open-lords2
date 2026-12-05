@@ -3630,7 +3630,7 @@ between `0x00401984` and `0x0040210C` are the whole of it, over one 2,000-byte b
   `g_setupPage` arms tests a key, and the window procedure has no `0x1F` case. Our seven
   keyboard arms there are inventions; they are **kept** — a menu nobody can drive from the
   keyboard is worse, not more faithful — and recorded as `invention` with `removed: false`,
-  which is the first use of that combination the schema was written for.
+  which is the first use of that combination the schema was written for. *(The navigation arms were removed 2026-12-05, #96: nobody had decided to keep them, and Escape now quits as the original's does.)*
 
 The inventory is `docs/arms.json`, groups `text` and `front-end-keys`, 29 new records; the
 engine is `crates/l2-game/src/text/mod.rs`.

@@ -174,7 +174,7 @@
     "front-end-keys": {
       "what": "The keyboard on setup screen 0x1F and the save/load box 0x35/0x36",
       "complete": true,
-      "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention; the `ours/setup-*` ones are KEPT (the `ours/saveload-*` ones were removed 2026-09-23) rather than removed -- a menu a person cannot drive from the keyboard is worse, not more faithful. They are here so the count is honest, which is the whole point of the `invention` status."
+      "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention; the `ours/saveload-*` ones were removed 2026-09-23 and the `ours/setup-*` navigation 2026-12-05 (#96); only ours/setup-key-index, the developer page (C242), remains. They are here so the count is honest, which is the whole point of the `invention` status."
     },
     "management-screens": {
       "what": "0x04 and the close arms of 0x08 .. 0x13",
@@ -3363,7 +3363,7 @@
       "addr": "0x004B29BE",
       "what": "App_WndProc's VK_ESCAPE case: `if (g_appPhase == 3) Menu_Quit(); else g_quitRequest = 1; return 0;`. g_appPhase is 1 through the start-up films and 2 on the front end, so Escape during the intro QUITS THE PROGRAM -- after setting DAT_004EABB4, which would otherwise have skipped the film.",
       "ours": "crates/l2-game/src/screen/machine.rs",
-      "note": "The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is not. Filed here because a film is where a player meets it first, and not built because it is not a film arm: it is every front-end screen's Escape, and those carry inventions of their own (ours/setup-key-escape and its neighbours). Ours skips the film on Escape as on any key.",
+      "note": "The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is built on the setup pages 2026-12-05 (#96, screens/setup/ui/screen.rs) and not during the films: ours skips the film on Escape as on any key.",
       "evidence": "V"
     },
     {
@@ -4032,7 +4032,8 @@
     {
       "id": "ours/setup-key-activate",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): as ours/setup-key-up. With #80 drawing the captions in the original's fixed ink, a keyboard selection had no highlight at all.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4043,7 +4044,8 @@
     {
       "id": "ours/setup-key-down",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): as ours/setup-key-up.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4054,7 +4056,8 @@
     {
       "id": "ours/setup-key-escape",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): App_WndProc 0x004B29BE's VK_ESCAPE sets g_quitRequest = 1 outside a game, so Escape on any setup page quits; that is now 0x004B29BE/escape-quits-outside-the-game.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4076,7 +4079,8 @@
     {
       "id": "ours/setup-key-up",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): no Screen_HandleInput g_setupPage arm tests a key; the menus are driven by the mouse alone, as in the original.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",

@@ -72,3 +72,18 @@ fn start_answers_over_the_original_rectangle() {
     let t = click(&mut screen, &mut game, &assets, 250, 181);
     assert_eq!(t, Transition::Push(ScreenId::Campaign), "y 181 is its top row");
 }
+
+/// #96: no Screen_HandleInput setup arm tests a key. Ablate: restoring ours/setup-key-activate,
+/// whose Enter opens a page from the title.
+#[test]
+fn the_menus_take_no_keys_and_escape_quits() {
+    let (mut game, assets) = fresh!();
+    let mut screen = SetupScreen::new(SetupPage::Title);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    use l2_game::input::Key;
+    for k in [Key::Down, Key::Up, Key::Enter, Key::Space] {
+        assert_eq!(screen.handle(Event::KeyDown(k), &mut ctx), Transition::Stay, "{k:?}");
+        assert_eq!(screen.page(), SetupPage::Title, "{k:?} moved the page");
+    }
+    assert_eq!(screen.handle(Event::KeyDown(Key::Escape), &mut ctx), Transition::Quit);
+}

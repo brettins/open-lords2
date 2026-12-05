@@ -43,12 +43,13 @@ fn pressing_start_on_the_title_screen_makes_a_noise() {
     // `tests/audio_screens.rs`.
     assert_eq!(audio.music_name().as_deref(), Some("setup.wav"), "the front end's own bed");
 
-    send(&mut machine, &mut game, &assets, Event::KeyDown(Key::Enter));
+    let item = |i| {
+        let r = l2_game::screens::setup::item_rect(i);
+        Event::Click { x: r.x + 4, y: r.y + 4 }
+    };
+    send(&mut machine, &mut game, &assets, item(0));
     assert_eq!(machine.top_id(), Some(ScreenId::Setup(SetupPage::Options)));
-    for _ in 0..3 {
-        send(&mut machine, &mut game, &assets, Event::KeyDown(Key::Down));
-    }
-    send(&mut machine, &mut game, &assets, Event::KeyDown(Key::Enter));
+    send(&mut machine, &mut game, &assets, item(3));
     assert_eq!(machine.top_id(), Some(ScreenId::Setup(SetupPage::Shield)));
     let (x, y, _) = l2_game::screens::setup::SHIELD_BUTTONS[1];
     let at = (x + 20, y + l2_game::screens::setup::ITEM_H / 2);
