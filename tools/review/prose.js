@@ -23,7 +23,7 @@ if (args[0] === "--phrases") { console.log(PHRASES.join("\n")); process.exit(0);
 // written by an agent in one shot, applied here in one shot. Line numbers are from the
 // listing run against the same file revision. Refuses if a target line no longer matches
 // the listing regex (the file moved under it).
-// --commit then runs corrections.js --check (relocking if asked) and commits the file.
+// --commit then runs corrections.js --check and commits the file.
 if (args[0] === "--apply") {
   const [, file, repl] = args;
   const map = JSON.parse(fs.readFileSync(repl, "utf8"));
@@ -36,9 +36,8 @@ if (args[0] === "--apply") {
   console.log(`prose: applied ${Object.keys(map).length} replacement(s), ${dropped} line(s) dropped, in ${file}`);
   if (args[3] === "--commit") {
     const run = (c, a) => cp.spawnSync(c, a, { cwd: root, encoding: "utf8", shell: true });
-    let chk = run("node", ["tools/decisions/corrections.js", "--check"]);
+    const chk = run("node", ["tools/decisions/corrections.js", "--check"]);
     const paths = [file];
-    if (chk.status && /--relock/.test(chk.stdout + chk.stderr)) { run("node", ["tools/decisions/corrections.js", "--relock"]); paths.push("tools/decisions/citations.lock"); chk = run("node", ["tools/decisions/corrections.js", "--check"]); }
     if (chk.status) { console.error("prose: corrections.js --check is red, not committed:\n" + (chk.stdout + chk.stderr).slice(-600)); process.exit(1); }
     const msg = path.join(require("os").tmpdir(), "prose-msg.txt");
     fs.writeFileSync(msg, `${path.basename(file)}: ${Object.keys(map).length} lines stop arguing\n`);

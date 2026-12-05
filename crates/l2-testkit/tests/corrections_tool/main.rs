@@ -95,7 +95,6 @@ impl Tree {
         tree.write("docs/decisions.md", DECISIONS);
         tree.write("docs/bugs.md", BUGS);
         tree.write("crates/x/src/lib.rs", SOURCE);
-        tree.relock();
         Some(tree)
     }
 
@@ -127,11 +126,6 @@ impl Tree {
             .arg(&self.dir)
             .output()
             .expect("node ran once already")
-    }
-
-    fn relock(&self) {
-        let out = self.run(&["--relock"]);
-        assert!(out.status.success(), "--relock failed on a tree built to pass:\n{}", err(&out));
     }
 
     fn snapshot(&self) -> BTreeMap<PathBuf, Vec<u8>> {

@@ -96,7 +96,6 @@ fn prose_that_opens_with_an_id_is_not_a_heading() {
          | | ruleset? |\n|---|---|\n| **D1** gold bracket | yes |\n| **B1** harvest weather | no |\n\n\
          | **D1 →** | a pointer to §5, not an entry |\n",
     );
-    tree.relock();
     let out = tree.run(&["--check"]);
     assert!(out.status.success(), "--check flagged prose as a heading:\n{}", err(&out));
 }
@@ -127,7 +126,6 @@ fn every_placeholder_family_is_reported_with_the_number_it_would_take() {
         "crates/x/src/lib.rs",
         &format!("// {} and {}\n", tag('X', "stray"), tag('B', "orphan")),
     );
-    tree.relock();
 
     let out = tree.run(&["--check"]);
     let e = err(&out);
