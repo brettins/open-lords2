@@ -204,8 +204,7 @@ trim-prose.js` runs it on every doc an agent edits (Markdown only since 2026-09-
 Rust it cut clauses out of cited facts). Rust comments get `.claude/hooks/comment-lint.js`,
 which hands the lines back for the agent to restate in the shape below. Cost measured: about 2 s and 700 tokens per file by API, against 55-80k
 tokens per file when an agent did the same job; never give this to an agent. After a pass
-the lead runs `corrections.js --relock`, `cargo check --workspace --tests`, counts the
-`fig:` markers per doc, and commits.
+the lead runs `corrections.js --relock`, `cargo check --workspace --tests`, and commits.
 
 ### The comment shape
 
