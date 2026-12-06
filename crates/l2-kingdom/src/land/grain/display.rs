@@ -47,7 +47,7 @@ pub fn grain_repaint_fields(
 }
 
 /// B294 fixed. `Grain_FieldShare` (`0x0044D281`) cuts the crop only while
-/// `fieldsGrain < +0x202`, so `+0x202` fields are drawn growing, staged tiles first.
+/// `fieldsGrain < +0x202`, so `+0x202` fields are drawn growing, staged tiles first. [D]
 fn repaint_paid_fields(county_id: usize, county: &County, band: u8, map: &mut crate::map::CampaignMap) {
     let (staged, bare): (Vec<usize>, Vec<usize>) = grain_tiles(county_id, map)
         .into_iter()
