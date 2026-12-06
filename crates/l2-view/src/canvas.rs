@@ -112,6 +112,8 @@ pub struct Canvas {
     pub pixels: Vec<u8>,
     /// C259: `None` unless the sharp-text setting is on.
     pub sharp: Option<Box<crate::sharp::Sharp>>,
+    /// C291: `None` until a zoomed-out battlefield is drawn.
+    pub fine: Option<Box<crate::fine::Fine>>,
     /// C282: the buffer column logical x 0 lands on. 0 at 640 wide; a wide frame
     /// moves it so a 640 x 480 screen draws in its own coordinates.
     pub origin: i32,
@@ -119,7 +121,7 @@ pub struct Canvas {
 
 impl Canvas {
     pub fn new(width: usize, height: usize) -> Self {
-        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None, origin: 0 }
+        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None, fine: None, origin: 0 }
     }
 
     pub fn screen() -> Self {
@@ -130,6 +132,9 @@ impl Canvas {
         self.pixels.fill(index);
         if let Some(s) = self.sharp.as_mut() {
             s.on.fill(false);
+        }
+        if let Some(f) = self.fine.as_mut() {
+            f.on.fill(false);
         }
     }
 
@@ -251,6 +256,9 @@ impl Canvas {
         }
         if let Some(s) = self.sharp.as_mut() {
             s.hi.iter_mut().for_each(|p| *p = table[*p as usize]);
+        }
+        if let Some(f) = self.fine.as_mut() {
+            f.plane.remap(table);
         }
     }
 
