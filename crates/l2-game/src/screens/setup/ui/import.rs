@@ -1,5 +1,5 @@
 //! #100: page 7's Import plate and the box after it. [D] ours: page 7 tests three records of
-//! `0x4DCD28` (`FUN_0040E3EE(0, 0, table, 3)`) and draws three captions; the fourth plate is art.
+//! `0x004DCD28` (`FUN_0040E3EE(0, 0, table, 3)`, `004b0000.c:7388`) and draws three captions; the fourth plate is art.
 
 use std::sync::mpsc::{self, Receiver};
 

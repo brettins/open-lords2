@@ -273,6 +273,7 @@ impl SetupScreen {
         for (x, s) in CUSTOM_BUTTONS.iter().take(n) {
             pen.eng_centred(canvas, GROUP, *s, *x, CUSTOM_BUTTON_Y, CUSTOM_BUTTON_W, font::TEXT);
         }
+        // [D] #100: FUN_0041F6C7 draws captions 0xC..0xE only; the fourth plate is ours on page 7.
         if page == SetupPage::Custom {
             let x = CUSTOM_BUTTONS[3].0;
             pen.body_centred(canvas, x, CUSTOM_BUTTON_Y, CUSTOM_BUTTON_W, super::import::CAPTION, font::TEXT);

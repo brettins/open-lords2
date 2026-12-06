@@ -14,8 +14,9 @@ use crate::shell::Eng;
 
 /// [V] `l2map.md`: the pack's maps and nothing else differ from the shipped file.
 pub const PACK_SLOTS: std::ops::Range<usize> = 24..40;
-/// [V] `l2map.md`: 8 + 20 frames × 16, then slot `s` at `328 + (s & 3) × 49,345`.
-const PL8_HEADER: usize = 328;
+/// `Minimap_Load` (`0x0046A037`, `00460000.c:6407-6410`): frame `(s & 3) * 5` and the one after it,
+/// each `0x4000` bytes at the `u32` offset `0xC + frame * 0x10` names.
+const FRAME_LEN: usize = 0x4000;
 /// Map, county 0 and counties 1..16: the strings an `.l2map` carries.
 const STRINGS: usize = 18;
 
@@ -53,12 +54,11 @@ pub fn read(dat: &Path, installed: impl Fn(usize) -> Option<Vec<u8>>) -> Result<
         }
         differed = true;
         let pl8 = beside(dir, &minimap_file(s)).and_then(|p| std::fs::read(p).ok()).ok_or(PackError::Incomplete)?;
-        let at = PL8_HEADER + (s & 3) * QUARTER_LEN;
-        let quarter = pl8.get(at..at + QUARTER_LEN).ok_or(PackError::Incomplete)?;
+        let quarter = quarter(&pl8, s).ok_or(PackError::Incomplete)?;
         let strings: Vec<String> = std::iter::once(eng.text(GROUP_MAP, s).to_string())
             .chain((0..STRINGS - 1).map(|c| eng.text(GROUP_COUNTY, s * COUNTY_STRIDE + c).to_string()))
             .collect();
-        let file = l2map::build(slot, quarter, &strings);
+        let file = l2map::build(slot, &quarter, &strings);
         if L2Map::parse(&file).is_ok_and(|m| !m.slot().is_empty()) {
             maps.push((strings[0].clone(), file));
         }
@@ -67,6 +67,20 @@ pub fn read(dat: &Path, installed: impl Fn(usize) -> Option<Vec<u8>>) -> Result<
         return Err(if differed { PackError::Broken } else { PackError::Unchanged });
     }
     Ok(maps)
+}
+
+/// [D] the `.l2map` keeps all five frames; frames 2-4 follow frame 1 in every file `l2map.md` measured.
+fn quarter(pl8: &[u8], slot: usize) -> Option<Vec<u8>> {
+    let at = |frame: usize| -> Option<usize> {
+        let b = pl8.get(0xC + frame * 0x10..0x10 + frame * 0x10)?;
+        Some(u32::from_le_bytes(b.try_into().ok()?) as usize)
+    };
+    let (counties, shades) = (at((slot & 3) * 5)?, at((slot & 3) * 5 + 1)?);
+    let mut q = pl8.get(counties..counties + FRAME_LEN)?.to_vec();
+    q.extend_from_slice(pl8.get(shades..shades + FRAME_LEN)?);
+    let rest = pl8.get(shades + FRAME_LEN..).unwrap_or_default();
+    q.extend(rest.iter().copied().chain(std::iter::repeat(0)).take(QUARTER_LEN - 2 * FRAME_LEN));
+    Some(q)
 }
 
 /// The packs are DOS-era archives: `MAP07.PL8` and `map07.pl8` are one file.
