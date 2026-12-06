@@ -5,10 +5,10 @@
     { "file": "crates/l2-game/src/screens/confirm.rs", "line": 136, "address": "0x0040E6F2", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/screens/confirm.rs", "line": 169, "address": "0x0040CCFA", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 166, "address": "0x00437002", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 395, "address": "0x0041B19D", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 401, "address": "0x0041B19D", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 413, "address": "0x0041B19D", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 439, "address": "0x0041B19D", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 448, "address": "0x004224E7", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 463, "address": "0x004224E7", "verdict": "match", "note": "" }
+    { "file": "crates/l2-game/src/screens/info/painters/unit.rs", "line": 157, "address": "0x0041B19D", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/info/painters/unit.rs", "line": 163, "address": "0x0041B19D", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/info/painters/unit.rs", "line": 175, "address": "0x0041B19D", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/info/painters/unit.rs", "line": 199, "address": "0x0041B19D", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/info/painters/unit.rs", "line": 208, "address": "0x004224E7", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/info/painters/unit.rs", "line": 223, "address": "0x004224E7", "verdict": "match", "note": "" }
   ] }

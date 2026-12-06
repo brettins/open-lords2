@@ -156,7 +156,7 @@ impl Screen for HelpScreen {
         if ctx.assets.help.is_none() {
             return Transition::Pop;
         }
-        for w in self.press.tick() {
+        for w in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, w);
             if t != Transition::Stay {
                 return t;

@@ -135,8 +135,8 @@ impl Screen for BattlePromptScreen {
         }
     }
 
-    fn update(&mut self, _ctx: &mut Ctx) -> Transition {
-        let _ = self.press.tick();
+    fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        let _ = self.press.tick(&mut ctx.game.pulses);
         Transition::Stay
     }
 

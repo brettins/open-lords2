@@ -86,6 +86,42 @@ fn a_notices_corner_button_is_drawn_too() {
     assert_eq!(once.diff_count(&again), 0);
 }
 
+/// `Battle_Frame` (`0x004B99C0`, `004b0000.c:6718-6721`) runs `FUN_004050C0` on `g_screenId` 0
+/// with the tip up: a letter keeps the byte [V]. C284. Ablation: drop the `animate` call in
+/// `Machine::update_screens` and no frame under the tip asks for a repaint.
+#[test]
+fn the_map_keeps_animating_under_a_floating_tip() {
+    let (mut g, a, mut m) = world();
+    g.prefs.tool_tips = false;
+    g.prefs.tip_screens = false;
+    message::post_tip(&mut g, 0xE6, (200, 150));
+    open_the_scroll(&mut m, &mut g, &a);
+    m.take_dirty();
+    let mut repainted = false;
+    for _ in 0..16 {
+        tick(&mut m, &mut g, &a);
+        repainted |= m.take_dirty();
+    }
+    assert_eq!(m.top_id(), Some(ScreenId::Message), "the tip is still up");
+    assert!(repainted, "sixteen frames under the tip and the map's flag never moved");
+}
+
+/// `Msg_DrawWindow` (`0x0047309E`) places the category-4 box from `DAT_0053F0A0`/`DAT_0053F09C`,
+/// which only `Industry_ToggleFromMap` (`0x0043D309`) writes [V]. C284. Ablation: draw the tip
+/// at the pointer and the box moves with it.
+#[test]
+fn a_floating_tip_does_not_follow_the_pointer() {
+    let (mut g, a, mut m) = painted!();
+    let bare = painting(&mut g, &a, &mut m);
+    message::post_tip(&mut g, 0xE6, (200, 150));
+    open_the_scroll(&mut m, &mut g, &a);
+    let before = painting(&mut g, &a, &mut m);
+    assert!(before.diff_count(&bare) > 0, "the tip is on top of the map");
+    send(&mut m, &mut g, &a, Event::Pointer { x: 40, y: 400 });
+    let after = painting(&mut g, &a, &mut m);
+    assert_eq!(before.diff_count(&after), 0, "the tip stayed where the click was");
+}
+
 /// The probe is the window's own top edge — inside the border and outside every
 /// glyph and every button — so it is about `FUN_004093E0` and nothing else.
 ///

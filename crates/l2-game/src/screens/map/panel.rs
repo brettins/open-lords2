@@ -13,9 +13,6 @@ impl MapScreen {
             built: None,
             industry_sites: Vec::new(),
             industry_slot: None,
-            industry_tick: 0,
-            industry_gate_ms: 0,
-            damage_counter: 0,
             minimap: None,
             minimap_slot: None,
             focus: Focus::None,
@@ -92,14 +89,10 @@ impl MapScreen {
     ///
     /// options-defaults routine at `0x004AE310` is **60**, which is 50 ms,
     /// which is **20 tiles a second**. **[V]** — decoded from the binary.
+    /// Screen `0x10` is the move order, two rungs slower (C284).
     pub(super) fn scroll_interval_ticks(&self) -> u32 {
-        let speed = self.scroll_speed.clamp(0, 100);
-        let q = (100 - speed) / 10;
-        if q >= 10 {
-            return u32::MAX;
-        }
-        let ms = (q * 12 + 2) as u32;
-        ((ms + TICK_MS / 2) / TICK_MS).max(1)
+        let move_order = self.mode_screen_id() == Some(0x10);
+        crate::screen::pace::scroll_interval_ticks(self.scroll_speed, move_order)
     }
 
     /// One frame of the farm/industry slider: `FUN_00439122`'s body, once the

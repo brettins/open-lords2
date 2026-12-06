@@ -38,11 +38,9 @@ pub struct LevyOrder {
     ///
     /// `FUN_004AA90A` clears it whenever the basket is re-seeded.
     pub rack: u8,
-    /// **The armoury's animation state** — `DAT_005679D0`, `DAT_0056D630`,
-    /// `DAT_0052F008`, `DAT_0057CB10`, `DAT_005681F8`, `DAT_00568228` and the
-    /// two frame counters `Tick_Pulses` steps for the torches and the turning
-    /// weapon. Six more globals the armoury and the rack panel share,
-    /// exactly why they are here beside the other five.
-    pub anim: crate::screens::armoury::Anim,
+    /// **The armoury's walking soldier** — `DAT_005679D0`, `DAT_0056D630`,
+    /// `DAT_0052F008`, `DAT_0057CB10`, `DAT_005681F8`, `DAT_00568228`. Six more
+    /// globals the armoury and the rack panel share, beside the other five.
+    pub walker: crate::screens::armoury::Walker,
 }
 

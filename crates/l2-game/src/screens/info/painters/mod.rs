@@ -6,6 +6,8 @@ mod tiles;
 pub use tiles::*;
 mod reports;
 pub use reports::*;
+mod unit;
+pub use unit::*;
 
 use super::*;
 use super::types::*;

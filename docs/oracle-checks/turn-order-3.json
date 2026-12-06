@@ -24,15 +24,15 @@
    "note": ""
   },
   {
-   "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs",
-   "line": 252,
+   "file": "crates/l2-game/src/screens/map/map_click.rs",
+   "line": 23,
    "address": "0x0043CE1A",
    "verdict": "match",
    "note": "fixed: the zoom-in press returns without Msg_DismissUnlessQuestion; Map_Click :7770 swallows its release"
   },
   {
-   "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs",
-   "line": 258,
+   "file": "crates/l2-game/src/screens/map/map_click.rs",
+   "line": 34,
    "address": "0x0043CE1A",
    "verdict": "match",
    "note": ""

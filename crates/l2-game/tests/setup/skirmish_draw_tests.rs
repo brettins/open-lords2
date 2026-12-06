@@ -65,7 +65,7 @@ fn battles_eng_is_fifty_seven_whole_triples() {
 fn the_banner_steps_one_frame_per_hundred_milliseconds_and_wraps_at_twelve() {
     let (mut game, assets) = world!();
     let mut s = SetupScreen::new(SetupPage::Skirmish);
-    let per_frame = 100 / l2_game::press::TICK_MS + 1;
+    let per_frame = 100 / l2_game::TICK_MS + 1;
     assert_eq!(s.banner_frame(), 0, "DAT_004D31E8 starts at 0");
     for _ in 0..per_frame {
         tick(&mut s, &mut game, &assets);

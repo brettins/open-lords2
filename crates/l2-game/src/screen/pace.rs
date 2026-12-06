@@ -82,9 +82,32 @@ impl Pace {
     }
 }
 
+/// `Map_ScrollThrottle` (`0x004BBBE3`) in whole ticks: `q = (100 - speed) / 10`, never at
+/// `q >= 10`, `q += 2` on `g_screenId == 0x10`, then `q * 12 + 2` ms [V]. Its one caller,
+/// `Map_ScrollStep` (`0x00431F59`), moves the map or the battle. C284.
+pub fn scroll_interval_ticks(speed: i32, move_order: bool) -> u32 {
+    let q = (100 - speed.clamp(0, 100)) / 10;
+    if q >= 10 {
+        return u32::MAX;
+    }
+    let q = q + if move_order { 2 } else { 0 };
+    let ms = (q * 12 + 2) as u32;
+    ((ms + crate::TICK_MS / 2) / crate::TICK_MS).max(1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `if (DAT_004eac50 == '\x10') local_c = local_c + 2;` [V]. Ablation: drop the `+ 2`
+    /// and 5 becomes 3.
+    #[test]
+    fn the_move_order_screen_scrolls_two_rungs_slower() {
+        assert_eq!(scroll_interval_ticks(60, false), 3, "50 ms");
+        assert_eq!(scroll_interval_ticks(60, true), 5, "74 ms");
+        assert_eq!(scroll_interval_ticks(100, true), 2, "26 ms");
+        assert_eq!(scroll_interval_ticks(0, true), u32::MAX, "q >= 10 is tested before the + 2");
+    }
 
     fn steps(speed: i32, even: bool, frames: u32) -> u32 {
         let mut p = Pace::default();

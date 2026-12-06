@@ -12,7 +12,7 @@ fn loaded(view: (i32, i32)) -> Option<crate::Game> {
 
 /// Map_DrawFrame 0x004050F6 00400000.c:2844 runs on the first campaign frame after a load at
 /// zoom 0. battle-before.sav saves county 3; at (88, 29) county 4 fills the view.
-/// Ablation: drop `self.reselect_busiest(ctx)` in `update` and county 3 stays.
+/// Ablation: drop `self.reselect_busiest(ctx)` in `animate` and county 3 stays.
 #[test]
 fn a_load_whose_county_is_off_screen_reselects_on_the_first_frame() {
     let Some(mut game) = loaded((88, 29)) else { return };
@@ -21,6 +21,7 @@ fn a_load_whose_county_is_off_screen_reselects_on_the_first_frame() {
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     let mut s = MapScreen::new();
     s.update(&mut ctx);
+    s.animate(&mut ctx);
     assert_eq!(ctx.game.selected, 4);
 }
 
@@ -46,6 +47,7 @@ fn the_far_view_keeps_the_selection() {
     s.zoom = FAR;
     s.view = Viewport::new(0, 0);
     s.update(&mut ctx);
+    s.animate(&mut ctx);
     assert_eq!(ctx.game.selected, 3);
 }
 
@@ -85,7 +87,7 @@ fn a_village_click_reselects_before_the_village_opens() {
 }
 
 /// Battle_Frame 004b0000.c:6718-6721 runs FUN_004050c0 on g_screenId 0 while a letter is up.
-/// Ablation: drop the `under_letter` call in `Machine::update` and county 3 stays.
+/// Ablation: drop the `animate` call in `Machine::update_screens` and county 3 stays.
 #[test]
 fn the_map_reselects_under_a_letter() {
     let Some(mut game) = loaded((88, 29)) else { return };
@@ -119,15 +121,17 @@ fn a_village_click_centres_on_the_county_town_tile_whichever_tile_was_clicked() 
 }
 
 /// Battle_Frame 0x004B99C0 004b0000.c:6720: no Map_DrawFrame on the fade's screens 0x23/0x24.
-/// Ablation: move `reselect_busiest` above the `fading` return in `update` and county 4 wins.
+/// Ablation: drop the mode gate in `MapScreen::animate` and county 4 wins.
 #[test]
 fn the_map_does_not_reselect_during_the_end_of_turn_fade() {
     let Some(mut game) = loaded((88, 29)) else { return };
     let assets = crate::game::Assets::placeholder();
     let mut s = MapScreen::new();
     s.update(&mut Ctx { game: &mut game, assets: &assets });
+    s.animate(&mut Ctx { game: &mut game, assets: &assets });
     game.selected = 3;
     s.fading = Some(Fading { phase: 0, status: String::new(), over: false });
     s.update(&mut Ctx { game: &mut game, assets: &assets });
+    s.animate(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(game.selected, 3);
 }
