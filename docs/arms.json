@@ -3884,7 +3884,7 @@
       "group": "options-panels",
       "screen": "0x43",
       "gesture": "left-press-delayed",
-      "what": "Display options row 5, 'Zoomed-out battles (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key).",
+      "what": "Display options row 5, 'Battle zoom-out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key).",
       "why": "C291: a key alone is hidden; the setting needs a row, which names the key.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"

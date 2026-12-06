@@ -1,5 +1,5 @@
 //! `[D]` ours, C261: `LORDS2_REMOTE=<dir>` lets a script play a real process. It reads
-//! lines appended to `<dir>/in` (`click x y`, `rclick x y`, `key escape`, `text abc`,
+//! lines appended to `<dir>/in` (`click x y`, `rclick x y`, `key escape`, `key z`, `text abc`,
 //! `shot name`, `close`), writes `<dir>/status` each frame and appends `<dir>/hashes`
 //! every 25 ticks. Unset, nothing here runs.
 
@@ -50,6 +50,7 @@ fn key(name: &str) -> Option<Key> {
         "left" => Key::Left,
         "right" => Key::Right,
         "backspace" => Key::Backspace,
+        _ if name.chars().count() == 1 => Key::letter(name.chars().next()?),
         _ => return None,
     })
 }

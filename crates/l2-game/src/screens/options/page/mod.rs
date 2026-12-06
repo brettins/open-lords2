@@ -293,7 +293,7 @@ const DISPLAY: &[Row] = &[
         setting: Setting::SharpText,
     },
     Row {
-        label: Label::Ours("Zoomed-out battles (Z)"),
+        label: Label::Ours("Battle zoom-out (Z)"),
         label_at: (0x60, 0xF0 + OURS_ROW_H * 3),
         state_x: 0x140,
         widget_at: (280, 236 + OURS_ROW_H * 3),
