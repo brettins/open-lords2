@@ -243,7 +243,7 @@ impl Machine {
     /// `g_messageGroup` (`0x0053E910`); and `g_battlePhase == 0` read as no battlefield on this
     /// seat's stack `[I]`.
     pub(crate) fn scroll_dir(&self, game: &Game, fw: i32) -> Option<l2_view::campaign::Dir> {
-        let (_, shown) = self.placed(fw);
+        let shown = self.placed(fw).shown;
         let battle = self.stack.iter().any(|s| s.id() == ScreenId::Battlefield);
         crate::edge_scroll::dir(
             self.pointer_in.then_some(self.pointer),

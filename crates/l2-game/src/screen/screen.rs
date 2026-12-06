@@ -138,3 +138,42 @@ impl Frame {
     }
 }
 
+/// C282: each stacked screen's x 0 in frame columns, and the frame columns `[from, to)` shown;
+/// the presenter darkens the rest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Placement {
+    pub(crate) origins: Vec<i32>,
+    pub(crate) shown: (i32, i32),
+}
+
+impl Placement {
+    /// C282: a stack's frames, bottom first, in a frame `fw` wide.
+    pub(crate) fn of(frames: impl Iterator<Item = Frame>, fw: i32) -> Placement {
+        let side = Frame::wide_origin(fw);
+        let page = (side / 2, side / 2 + l2_view::canvas::WIDTH as i32);
+        let (mut origin, mut shown) = (page.0, page);
+        let mut origins = Vec::new();
+        for frame in frames {
+            match frame {
+                Frame::Wide => (origin, shown) = (side, (0, fw)),
+                Frame::Page => (origin, shown) = (page.0, page),
+                Frame::Centred => origin = page.0,
+                Frame::Inherit => {}
+            }
+            origins.push(origin);
+        }
+        Placement { origins, shown }
+    }
+
+    /// C282: the top screen's x 0.
+    pub(crate) fn top(&self) -> i32 {
+        self.origins.last().copied().unwrap_or(0)
+    }
+
+    /// C282: a pointer event held inside the shown columns, as the window border is held to the
+    /// canvas edge.
+    pub(crate) fn clamp(&self, event: Event) -> Event {
+        event.map_x(|x| x.clamp(self.shown.0, self.shown.1 - 1))
+    }
+}
+
