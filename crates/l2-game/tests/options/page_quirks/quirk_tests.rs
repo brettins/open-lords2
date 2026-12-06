@@ -159,7 +159,7 @@ fn the_parent_walks_all_three_states_and_back() {
 
     let rows = options::quirk_rows();
     for (i, row) in rows.iter().enumerate() {
-        let (cx, cy) = mid(OptionsScreen::quirk_hit(i));
+        let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
         click(&mut screen, &mut game, &assets, cx, cy);
         assert_eq!(options::quirk_group(&game), l2_net::Group::Mixed, "{} alone", row.entry);
         click(&mut screen, &mut game, &assets, cx, cy);
@@ -173,7 +173,7 @@ fn the_parent_walks_all_three_states_and_back() {
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
 
     for (i, row) in rows.iter().enumerate() {
-        let (cx, cy) = mid(OptionsScreen::quirk_hit(i));
+        let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
         click(&mut screen, &mut game, &assets, cx, cy);
         let expected = if i + 1 == rows.len() {
             l2_net::Group::AllReproduced
@@ -206,7 +206,7 @@ fn a_near_miss_on_the_quirks_page_changes_nothing() {
     let before = game.kingdom.options.quirks;
     let rows = options::quirk_rows().len();
 
-    for i in 0..rows {
+    for i in 0..options::QUIRK_ROWS.min(rows) {
         let r = OptionsScreen::quirk_hit(i);
         for (x, y) in [
             (r.x - 1, r.y + r.h / 2),
@@ -218,7 +218,7 @@ fn a_near_miss_on_the_quirks_page_changes_nothing() {
         }
     }
     click(&mut screen, &mut game, &assets, 400, 460);
-    click(&mut screen, &mut game, &assets, 600, 100);
+    click(&mut screen, &mut game, &assets, 600, 300);
     assert_eq!(game.kingdom.options.quirks, before, "a miss moved a quirk");
 }
 
@@ -243,7 +243,7 @@ fn a_presentation_quirk_is_written_to_the_session_not_to_the_world() {
     let mut screen = OptionsScreen::new(Page::Quirks);
     for (i, row) in options::quirk_rows().iter().enumerate() {
         if matches!(row.home, options::Home::Presentation(_)) {
-            let (x, y) = mid(OptionsScreen::quirk_hit(i));
+            let (x, y) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
             click(&mut screen, &mut game, &assets, x, y);
         }
     }

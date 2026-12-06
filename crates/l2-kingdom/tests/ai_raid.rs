@@ -61,7 +61,7 @@ fn a_county_about_to_be_sown() -> ([County; MAX_COUNTIES], CampaignMap) {
 
 fn tick(counties: &mut [County; MAX_COUNTIES], map: &mut CampaignMap, season: Season) {
     land::grain_season_tick(T, &mut counties[COUNTY as usize], season, true, Q);
-    land::grain_repaint_fields(COUNTY as usize, &counties[COUNTY as usize], season, map);
+    land::grain_repaint_fields(COUNTY as usize, &counties[COUNTY as usize], season, Q, map);
 }
 
 /// **The crop a county sows is a tile the raid finder accepts, in all four
@@ -129,7 +129,7 @@ fn trampling_a_field_steps_the_divisor_down_and_the_tile_out_of_the_finders_rang
         "terrain 0 is outside `2 < content`, so the next field is the nearest crop"
     );
 
-    land::grain_repaint_fields(COUNTY as usize, &counties[COUNTY as usize], Season::Summer, &mut map);
+    land::grain_repaint_fields(COUNTY as usize, &counties[COUNTY as usize], Season::Summer, Q, &mut map);
     for &(x, y) in &GRAIN[1..] {
         assert_eq!(map.terrain_at(x, y), 11, "605 over 5 is 121 a field");
     }
