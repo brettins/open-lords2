@@ -115,11 +115,11 @@ fn zoomed_out_past_the_map_the_bare_columns_are_not_field() {
     assert_eq!(b.view().x, b.wide.frame_left(), "zoomed in the field is all cells");
 }
 
-/// C291: zooming out at the top edge clamps the camera seven rows down; zooming
-/// back with the camera unmoved returns to the window the player left.
-/// Ablation, run: drop `zoom_return` from `fit` and the round trip lands on row 7.
+/// C291: a zoom keeps a field edge the view showed. Zoomed out at the top the camera
+/// sits seven rows down, and zooming back in returns to row 0, moved or not.
+/// Ablation, run: drop the `top != bottom` arm of `zoom_to` and the round trip lands on row 7.
 #[test]
-fn an_unmoved_zoom_round_trip_returns_to_the_same_window() {
+fn a_zoom_keeps_the_field_edge_the_view_showed() {
     let mut b = battle();
     b.cam = (30, 0);
     b.fit(640, false);
@@ -130,5 +130,32 @@ fn an_unmoved_zoom_round_trip_returns_to_the_same_window() {
     b.fit(640, true);
     b.cam.0 += 1;
     b.fit(640, false);
-    assert_eq!(b.cam, (31, 7), "a camera moved while zoomed out stays where it went");
+    assert_eq!(b.cam, (31, 0), "moved across, still at the top edge");
+}
+
+/// C291: the cell under the pointer stays under it across a zoom, both ways.
+/// Ablation, run: `zoom_to` anchoring on the view's middle moves the cell off the pointer.
+#[test]
+fn a_zoom_keeps_the_cell_under_the_pointer() {
+    let mut b = battle();
+    b.cam = (30, 30);
+    b.fit(640, false);
+    (b.pointer, b.pointer_in) = ((70, 90), true);
+    let cell = b.cell_at(70, 90);
+    b.fit(640, true);
+    assert_eq!(b.cell_at(70, 90), cell, "out");
+    b.fit(640, false);
+    assert_eq!(b.cell_at(70, 90), cell, "back in");
+}
+
+/// C291: `Map_ScrollStep`'s one-cell step is 32 frame pixels; zoomed out it is two cells.
+/// Ablation, run: without the scale the zoomed-out view scrolls one cell a step.
+#[test]
+fn zoomed_out_an_edge_scroll_step_is_two_cells() {
+    let mut b = battle();
+    b.cam = (30, 30);
+    b.fit(640, true);
+    (b.pointer, b.pointer_in) = ((300, 0), true);
+    assert!(b.edge_scroll(100));
+    assert_eq!(b.cam, (30, 28));
 }

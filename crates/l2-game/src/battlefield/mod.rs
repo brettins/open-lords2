@@ -318,9 +318,6 @@ pub struct LiveBattle {
     /// C291: and its zoom, `Prefs::battle_zoomed_out`.
     /// not-encoded: presentation, per seat; two seats may differ (C282).
     pub wide: l2_view::scene::Wide,
-    /// C291: `cam` before zooming out and as clamped there, so an unmoved zoom back restores it.
-    /// not-encoded: presentation, per seat, as `wide`.
-    pub zoom_return: Option<((i32, i32), (i32, i32))>,
     pub mode: Mode,
     pub drag: Option<Drag>,
     pub hover: Hover,

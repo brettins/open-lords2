@@ -163,7 +163,6 @@ impl Decode for LiveBattle {
             paused,
             cam,
             wide: l2_view::scene::Wide::NONE,
-            zoom_return: None,
             mode,
             drag,
             hover,

@@ -36,7 +36,6 @@ impl LiveBattle {
             paused: true,
             cam: (0x20, 0x21),
             wide: l2_view::scene::Wide::NONE,
-            zoom_return: None,
             mode: Mode::Field,
             drag: None,
             hover: Hover::default(),
@@ -162,6 +161,9 @@ impl LiveBattle {
         let wide = l2_view::scene::Wide::at(frame_w, far);
         if wide != self.wide {
             let resized = wide.frame_left() != self.wide.frame_left();
+            if wide.scale != self.wide.scale && !resized {
+                self.zoom_to(wide);
+            }
             self.wide = wide;
             self.drag = None;
             if self.mode == Mode::Drag {
@@ -169,18 +171,32 @@ impl LiveBattle {
             }
             // Its x was in the old width; held, it would edge-scroll until the pointer moves.
             self.pointer_in &= !resized;
-            // C291: a zoom out and back in, the camera unmoved, returns to the window it left.
-            let back = self.zoom_return.take().filter(|&(_, at)| !wide.is_far() && at == self.cam);
-            let before = self.cam;
             self.clamp_cam();
-            if wide.is_far() {
-                self.zoom_return = Some((before, self.cam));
-            } else if let Some((cam, _)) = back {
-                self.cam = cam;
-                self.clamp_cam();
-            }
             self.redraw = true;
         }
+    }
+
+    /// C291: a zoom keeps the cell under the pointer under it, or the view's middle
+    /// cell in the middle, and a field edge the view showed stays shown.
+    fn zoom_to(&mut self, to: l2_view::scene::Wide) {
+        let (from, v) = (self.wide, self.view());
+        let at = match self.pointer {
+            p if self.pointer_in && v.contains(p.0, p.1) => p,
+            _ => (v.x + v.w / 2, v.y + v.h / 2),
+        };
+        let (cx, cy) = self.cell_at(at.0, at.1);
+        let mut x = cx as i32 - (at.0 * to.scale - to.x(0)).div_euclid(TILE);
+        let mut y = cy as i32 - (at.1 * to.scale - to.y(0)).div_euclid(TILE);
+        let last = DIM as i32 - 1;
+        let (left, right) = (self.cam.0 + from.first() <= 0, self.cam.0 + from.last_whole() >= last);
+        let (top, bottom) = (self.cam.1 + from.first_row() <= 0, self.cam.1 + from.last_row() >= last);
+        if left != right {
+            x = if left { -to.first() } else { last - to.last_whole() };
+        }
+        if top != bottom {
+            y = if top { -to.first_row() } else { last - to.last_row() };
+        }
+        self.cam = (x, y);
     }
 
     /// The cell a viewport pixel lands on — `FUN_004BC2A5` / `FUN_004BC2C5`,
@@ -345,6 +361,8 @@ impl LiveBattle {
         // Map_ScrollStep 0x00431F59 in g_battlePhase 2 -> Map_ScrollThrottle 0x004BBBE3 reads g_optScrollSpeed.
         self.scroll_wait = scroll_interval_ticks(scroll_speed);
         let (dx, dy) = dir.delta();
+        // C291: a step is 32 frame pixels at either zoom, two cells zoomed out.
+        let (dx, dy) = (dx * self.wide.scale, dy * self.wide.scale);
         let before = self.cam;
         self.cam = (self.cam.0 + dx, self.cam.1 + dy);
         self.clamp_cam();
