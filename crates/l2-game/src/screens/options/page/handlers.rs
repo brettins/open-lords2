@@ -110,7 +110,7 @@ impl Page {
         }
     }
 
-    /// How far the box's foot and OK move down: past the divider and the rows of ours.
+    /// [D] C290: how far the box's foot and OK move down, past the divider and the rows of ours.
     pub fn ours_shift(self) -> i32 {
         let Some(y) = self.divider_y() else { return 0 };
         let last = self.rows().iter().filter(|r| !r.is_ours()).last().map_or(0, |r| r.label_at.1);
