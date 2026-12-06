@@ -24,6 +24,8 @@ pub use quirk_set::*;
 mod assets;
 pub use assets::*;
 pub mod custom_maps;
+pub mod map_import;
+mod map_pack;
 
 mod unit_frames;
 pub use unit_frames::*;
@@ -367,6 +369,8 @@ pub struct Game {
     pub shift_held: bool,
     /// not-encoded: the lobby screen's mailbox, presentation. [`crate::net::Link`].
     pub net: crate::net::Link,
+    /// not-encoded: #100, the custom-game page's Import; the app answers it.
+    pub map_import: map_import::Mailbox,
     /// **The turn timer** — `DAT_005440C8` and the three globals beside it. See
     /// [`crate::turn_clock`].
     ///

@@ -24,6 +24,7 @@ pub mod install;
 pub mod message;
 pub mod movie;
 pub mod net;
+pub mod os;
 pub mod prefs;
 pub mod press;
 pub mod save;

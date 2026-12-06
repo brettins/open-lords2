@@ -58,6 +58,7 @@ impl ApplicationHandler for App {
             return;
         }
         self.pump_net();
+        self.pump_imports();
         let owed = self.ticker.due(self.started.elapsed().as_nanos() as u64);
         if let Some(next) = self.ticker.next_ns() {
             let deadline = self.started + Duration::from_nanos(next);
