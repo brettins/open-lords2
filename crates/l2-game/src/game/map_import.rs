@@ -47,6 +47,7 @@ impl Reason {
     pub fn advice(self) -> Option<&'static str> {
         match self {
             Reason::Archive => Some("Open an archive first, then import the maps inside it."),
+            Reason::Full => Some("Delete maps you no longer play from the maps folder beside your saves, then import again."),
             Reason::PackIncomplete => {
                 Some("Import L2_maps.dat from the folder the pack was unpacked into, beside its L2.eng and map07.pl8 to map10.pl8.")
             }
@@ -113,12 +114,14 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
     let known: Vec<u64> = assets.custom_maps().iter().map(|c| c.id).collect();
     let room = custom_maps::MAX_CUSTOM.saturating_sub(known.len());
     let mut batch: Vec<u64> = Vec::new();
+    let mut existing: Option<usize> = None;
     let mut added: Vec<(String, Vec<u8>)> = Vec::new();
     let mut picked_of: Vec<(u64, String)> = Vec::new();
     for c in found {
         let id = id_of(&c.bytes);
         let label = if map_pack::is_pack(&c.picked) { format!("{} ({})", c.stem, c.picked) } else { c.picked.clone() };
         if known.contains(&id) {
+            existing = existing.or_else(|| assets.custom_maps().iter().find(|m| m.id == id).map(|m| m.slot));
             report.refused.push((label, Reason::Duplicate));
             continue;
         }
@@ -150,6 +153,7 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
         report.imported.push((c.name.clone(), picked));
         report.first_slot = Some(report.first_slot.map_or(c.slot, |s: usize| s.min(c.slot)));
     }
+    report.first_slot = report.first_slot.or(existing);
     report
 }
 

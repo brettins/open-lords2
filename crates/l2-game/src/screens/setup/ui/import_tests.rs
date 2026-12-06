@@ -106,3 +106,30 @@ fn thirty_refused_files_end_in_a_count_and_the_box_still_fits() {
     let two = layout(&Report { refused: vec![("a.rar".into(), Reason::Archive), ("b.rar".into(), Reason::Archive)], ..Report::default() }, &shell);
     assert!(!two.iter().any(|l| matches!(l, Line::Body(s, _) if s.starts_with("And "))), "two files fit whole");
 }
+
+#[test]
+fn while_the_file_window_is_open_the_page_waits() {
+    let assets = Assets::placeholder();
+    let mut game = Game::new(crate::scenario::SEED);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let mut screen = SetupScreen::new(SetupPage::Custom);
+    screen.import.picker = || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        Picked::Cancelled
+    };
+    screen.handle(plate(), &mut ctx);
+    let start = Event::Click { x: CUSTOM_BUTTONS[1].0 + 10, y: CUSTOM_HIT_Y + 10 };
+    assert_eq!(screen.handle(start, &mut ctx), Transition::Stay);
+    assert_eq!(screen.handle(Event::KeyDown(Key::Escape), &mut ctx), Transition::Stay, "Escape does not leave the page");
+    assert!(screen.import.picking.is_some());
+}
+
+#[test]
+fn a_map_name_with_a_space_stays_on_one_line() {
+    let shell = crate::shell::ShellAssets::empty();
+    let names = ["Arbitration", "Austria", "Britannia", "CompactTest", "Gauntlet", "GuerillaWar", "InnerRealm", "Islands", "Mid-Earth", "San Andreas", "Sunflower"];
+    let imported = names.iter().map(|n| (n.to_string(), "L2_maps.dat".to_string())).collect();
+    let lines = layout(&Report { imported, ..Report::default() }, &shell);
+    let bodies: Vec<&str> = lines.iter().filter_map(|l| if let Line::Body(s, _) = l { Some(s.as_str()) } else { None }).collect();
+    assert!(bodies.iter().any(|b| b.contains("San Andreas")), "{bodies:?}");
+}

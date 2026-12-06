@@ -9,7 +9,7 @@ mod imp {
     use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
     use windows_sys::Win32::UI::Shell::{BIF_NEWDIALOGSTYLE, BIF_RETURNONLYFSDIRS};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        MessageBoxW, IDOK, MB_ICONERROR, MB_ICONINFORMATION, MB_OK, MB_OKCANCEL,
+        GetForegroundWindow, MessageBoxW, IDOK, MB_ICONERROR, MB_ICONINFORMATION, MB_OK, MB_OKCANCEL,
     };
 
     // windows-sys 0.52 gates these behind a feature it does not publish.
@@ -118,6 +118,7 @@ mod imp {
         let mut buf = vec![0u16; 512 * 1024];
         let mut ofn: OPENFILENAMEW = unsafe { std::mem::zeroed() };
         ofn.lStructSize = std::mem::size_of::<OPENFILENAMEW>() as u32;
+        ofn.hwndOwner = unsafe { GetForegroundWindow() } as isize;
         ofn.lpstrFilter = filter.as_ptr();
         ofn.nFilterIndex = 1;
         ofn.lpstrFile = buf.as_mut_ptr();
@@ -205,10 +206,12 @@ mod imp {
 
     pub fn pick_files(title: &str) -> super::Picked {
         let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
+        let downloads = format!("{home}/Downloads");
+        let home = if std::path::Path::new(&downloads).is_dir() { downloads } else { home };
         let Some(out) = run(|t| match t {
             "kdialog" => s(&["--title", title, "--multiple", "--separate-output", "--getopenfilename", &home,
                 "*.l2map *.L2MAP L2_maps.dat L2_MAPS.DAT|Maps\n*|All files"]),
-            _ => s(&["--file-selection", "--multiple", "--separator=\n", "--title", title,
+            _ => s(&["--file-selection", "--multiple", "--separator=\n", "--title", title, &format!("--filename={home}/"),
                 "--file-filter=Maps | *.l2map *.L2MAP L2_maps.dat L2_MAPS.DAT", "--file-filter=All files | *"]),
         }) else {
             return super::Picked::NoPicker;

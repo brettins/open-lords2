@@ -14,6 +14,8 @@ use crate::shell::Pen;
 use l2_view::Canvas;
 
 pub(crate) const CAPTION: &str = "Import";
+/// The dialog is the desktop's own window and a full-screen game can cover it.
+const WAITING: &str = "Choose maps in the file window.";
 pub(crate) const PLATE: Rect = Rect::new(CUSTOM_BUTTONS[3].0, CUSTOM_HIT_Y, CUSTOM_BUTTON_W, CUSTOM_HIT_H);
 const BOX_X: i32 = 112;
 const BOX_COLS: i32 = 26;
@@ -51,6 +53,9 @@ impl SetupScreen {
     pub(crate) fn import_event(&mut self, event: Event, ctx: &mut Ctx) -> Option<Transition> {
         if self.page != SetupPage::Custom {
             return None;
+        }
+        if self.import.picking.is_some() {
+            return Some(Transition::Stay);
         }
         if let Some(r) = &self.import.report {
             let (ox, oy, _) = ok_at(&layout(r, &ctx.assets.shell));
@@ -104,8 +109,11 @@ impl SetupScreen {
     }
 
     pub(crate) fn paint_import(&self, canvas: &mut Canvas, pen: &Pen) {
-        let Some(r) = &self.import.report else { return };
-        let lines = layout(r, pen.assets);
+        let lines = match (&self.import.picking, &self.import.report) {
+            (Some(_), _) => vec![Line::Body(WAITING.into(), 0)],
+            (None, Some(r)) => layout(r, pen.assets),
+            (None, None) => return,
+        };
         let (ox, oy, top) = ok_at(&lines);
         pen.window(canvas, BOX_X, top, BOX_COLS, rows(&lines), 1);
         let style = Style { colour: font::TEXT, shadow: pen.shadow, caps: None };
@@ -126,7 +134,9 @@ impl SetupScreen {
             }
             y += height(line);
         }
-        pen.ok_button(canvas, ox, oy, 0);
+        if self.import.picking.is_none() {
+            pen.ok_button(canvas, ox, oy, 0);
+        }
     }
 }
 
@@ -163,13 +173,13 @@ fn ok_at(lines: &[Line]) -> (i32, i32, i32) {
 
 fn layout(r: &Report, shell: &crate::shell::ShellAssets) -> Vec<Line> {
     let width = |s: &str| shell.body.as_ref().map_or(s.len() as i32 * 7, |f| f.width(s));
-    let wrap = |s: &str, indent: i32| -> Vec<Line> {
+    let wrap_words = |words: Vec<String>, indent: i32| -> Vec<Line> {
         let mut out = Vec::new();
         let mut cur = String::new();
-        for word in s.split(' ') {
+        for word in words {
             let next = if cur.is_empty() { word.to_string() } else { format!("{cur} {word}") };
             if !cur.is_empty() && width(&next) > TEXT_W - indent {
-                out.push(Line::Body(std::mem::replace(&mut cur, word.to_string()), indent));
+                out.push(Line::Body(std::mem::replace(&mut cur, word), indent));
             } else {
                 cur = next;
             }
@@ -177,6 +187,7 @@ fn layout(r: &Report, shell: &crate::shell::ShellAssets) -> Vec<Line> {
         out.push(Line::Body(cur, indent));
         out
     };
+    let wrap = |s: &str, indent: i32| wrap_words(s.split(' ').map(String::from).collect(), indent);
     let mut lines = Vec::new();
     if r.no_picker {
         lines.extend(wrap("No file picker was found. Install kdialog or zenity, then press Import again.", 0));
@@ -195,7 +206,9 @@ fn layout(r: &Report, shell: &crate::shell::ShellAssets) -> Vec<Line> {
                 lines.push(Line::NameFile(one.into(), file.into()));
             } else {
                 lines.push(Line::Small(file.into(), INDENT));
-                lines.extend(wrap(&names.join(", "), 2 * INDENT));
+                let last = names.len() - 1;
+                let items = names.iter().enumerate().map(|(i, n)| if i < last { format!("{n},") } else { n.to_string() });
+                lines.extend(wrap_words(items.collect(), 2 * INDENT));
             }
         }
     }

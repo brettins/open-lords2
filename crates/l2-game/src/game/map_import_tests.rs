@@ -53,7 +53,7 @@ fn each_refused_file_is_named_with_its_reason() {
     ];
     let r = import(&mut assets, &picked, &d.join("maps"));
     assert!(r.imported.is_empty());
-    assert_eq!(r.first_slot, None);
+    assert_eq!(r.first_slot, Some(assets.custom_maps()[0].slot), "the copy already there is selected");
     let got: Vec<(&str, Reason)> = r.refused.iter().map(|(f, why)| (f.as_str(), *why)).collect();
     assert_eq!(
         got,
