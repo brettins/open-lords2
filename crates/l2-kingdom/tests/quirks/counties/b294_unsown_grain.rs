@@ -1,5 +1,5 @@
 use super::*;
-use l2_kingdom::field::FieldType;
+use l2_kingdom::field::{terrain, FieldType};
 use l2_kingdom::map::{flags, index};
 use l2_kingdom::report::SeasonReport;
 use l2_kingdom::Pass;
@@ -58,6 +58,36 @@ fn brushed_sown_field(quirks: Quirks) -> u8 {
     k.counties[3].set_field_tile(0, Some(tile));
     k.paint_field(3, tile, FieldType::Grain).unwrap();
     k.campaign.map.terrain_at(A.0, A.1)
+}
+
+fn summer_after_brushing(quirks: Quirks, strokes: &[((u8, u8), FieldType)]) -> (u8, u8) {
+    let mut k = two_fields(quirks, 11, terrain::FALLOW);
+    for (slot, (x, y)) in [A, C].into_iter().enumerate() {
+        k.counties[3].set_field_tile(slot, Some(index(x, y)));
+    }
+    let c = &mut k.counties[3];
+    (c.crop, c.fields_grain, c.fields_grain_sown, c.fields_grain_standing) = ([10, 120, 0], 1, 1, 1);
+    let farmers = k.counties[3].labour;
+    for &((x, y), brush) in strokes {
+        k.paint_field(3, index(x, y), brush).unwrap();
+    }
+    k.counties[3].labour = farmers;
+    tick(&mut k, 2)
+}
+
+/// `Grain_FieldShare` 0x0044D281 pays for a bare field while fieldsGrain < +0x202.
+/// Ablation: repaint_paid_fields leaving the bare tiles out, as a sweep from 3 does.
+#[test]
+fn b294_a_bare_field_the_crop_pays_for_is_drawn_growing_either_way() {
+    let (faithful, fixed) = pair(Quirk::UnsownFieldLooksSown);
+    let undo = [(A, FieldType::Fallow), (A, FieldType::Grain)];
+    let (grown, _) = summer_after_brushing(faithful, &undo);
+    assert_ne!(grown, 2, "reproduced");
+    assert_eq!(summer_after_brushing(fixed, &undo), (grown, terrain::FALLOW), "brushed away and back");
+
+    let swap = [(A, FieldType::Fallow), (C, FieldType::Grain)];
+    assert_eq!(summer_after_brushing(faithful, &swap), (terrain::FALLOW, grown), "reproduced");
+    assert_eq!(summer_after_brushing(fixed, &swap), (terrain::FALLOW, grown), "in place of a ploughed one");
 }
 
 /// Ablation: removing the B294 skip in field::set_type.

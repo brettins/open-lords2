@@ -19,9 +19,7 @@ use super::*;
 /// in index order and calls `Terrain_Set(tile, terrain, variant)` on every tile
 /// of that county carrying plane-0 bit `0x20` whose current `content` is in
 /// `lo ..= hi`. So every tile painted grain takes the crop's stage, sown or
-/// not (`docs/bugs.md` B294). With `Quirk::UnsownFieldLooksSown` fixed, the
-/// Summer, Autumn and Winter sweeps start at 3, so only a tile the sowing staged
-/// is restaged. A fallow or a pasture tile is untouched.
+/// not (`docs/bugs.md` B294). A fallow or a pasture tile is untouched.
 ///
 /// `sowShortfall` is `Grain_Sow`'s *"could not afford one sack a field and fell
 /// back to a token handful"* flag. When it is set, **the first grain tile in
@@ -37,22 +35,36 @@ pub fn grain_repaint_fields(
     map: &mut crate::map::CampaignMap,
 ) {
     let band = grain_stage_band(county, season);
-    let first = if season == Season::Spring || quirks.reproduces(Quirk::UnsownFieldLooksSown) { 2 } else { 3 };
+    if season != Season::Spring && quirks.is_fixed(Quirk::UnsownFieldLooksSown) {
+        return repaint_paid_fields(county_id, county, band, map);
+    }
     let mut seen = false;
-    for tile in 0..map.terrain.len() {
-        if map.county[tile] as usize != county_id {
-            continue;
-        }
-        if map.flags[tile] & crate::map::flags::FARMLAND == 0 {
-            continue;
-        }
-        if !(first..=0x0E).contains(&map.terrain[tile]) {
-            continue;
-        }
+    for tile in grain_tiles(county_id, map) {
         let painted = if county.sow_shortfall && seen { 2 } else { band };
         crate::field::paint_tile(map, tile, painted);
         seen = true;
     }
+}
+
+/// B294 fixed. `Grain_FieldShare` (`0x0044D281`) cuts the crop only while
+/// `fieldsGrain < +0x202`, so `+0x202` fields are drawn growing, staged tiles first.
+fn repaint_paid_fields(county_id: usize, county: &County, band: u8, map: &mut crate::map::CampaignMap) {
+    let (staged, bare): (Vec<usize>, Vec<usize>) = grain_tiles(county_id, map)
+        .into_iter()
+        .partition(|&t| map.terrain[t] > crate::field::terrain::GRAIN);
+    let paid = county.fields_grain_sown.max(0) as usize;
+    for (i, tile) in staged.into_iter().chain(bare).enumerate() {
+        crate::field::paint_tile(map, tile, if i < paid { band } else { 2 });
+    }
+}
+
+/// `FUN_00469D21`'s test: the county, plane-0 bit `0x20`, content `2 ..= 0x0E`.
+fn grain_tiles(county_id: usize, map: &crate::map::CampaignMap) -> Vec<usize> {
+    (0..map.terrain.len())
+        .filter(|&t| map.county[t] as usize == county_id)
+        .filter(|&t| map.flags[t] & crate::map::flags::FARMLAND != 0)
+        .filter(|&t| (crate::field::terrain::GRAIN..=crate::field::terrain::GRAIN_LAST).contains(&map.terrain[t]))
+        .collect()
 }
 
 /// **`Grain_LabourEstimate`'s tail (`0x0044D374`) — the grain row's forecast.**
