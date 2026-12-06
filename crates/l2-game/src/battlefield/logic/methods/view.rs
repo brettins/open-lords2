@@ -36,6 +36,7 @@ impl LiveBattle {
             paused: true,
             cam: (0x20, 0x21),
             wide: l2_view::scene::Wide::NONE,
+            zoom_return: None,
             mode: Mode::Field,
             drag: None,
             hover: Hover::default(),
@@ -146,13 +147,12 @@ impl LiveBattle {
     }
 
     /// C286: `VIEW` from the field's left edge, 0 at 640, for input at the fitted width.
+    /// C291: zoomed out past a 1440 frame, only the columns on the 80 cells.
     pub fn view(&self) -> Rect {
-        view_of(self.wide)
-    }
-
-    /// C286: `view` for a frame `frame_w` wide, for drawing.
-    pub fn view_at(&self, frame_w: i32) -> Rect {
-        view_of(l2_view::scene::Wide::of(frame_w))
+        let (r, w) = (view_of(self.wide), self.wide);
+        let x0 = r.x.max(w.x(-self.cam.0) / w.scale);
+        let x1 = (r.x + r.w).min(w.x(DIM as i32 - self.cam.0) / w.scale);
+        Rect::new(x0, r.y, x1 - x0, r.h)
     }
 
     /// C286: refit to a frame `frame_w` wide; the camera keeps the original
@@ -169,7 +169,16 @@ impl LiveBattle {
             }
             // Its x was in the old width; held, it would edge-scroll until the pointer moves.
             self.pointer_in &= !resized;
+            // C291: a zoom out and back in, the camera unmoved, returns to the window it left.
+            let back = self.zoom_return.take().filter(|&(_, at)| !wide.is_far() && at == self.cam);
+            let before = self.cam;
             self.clamp_cam();
+            if wide.is_far() {
+                self.zoom_return = Some((before, self.cam));
+            } else if let Some((cam, _)) = back {
+                self.cam = cam;
+                self.clamp_cam();
+            }
             self.redraw = true;
         }
     }

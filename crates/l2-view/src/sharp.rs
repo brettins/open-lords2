@@ -136,7 +136,7 @@ impl Canvas {
     }
 }
 
-/// Output `o` of a block spans `[s*o, s*o + s)`; source `j` spans `[k*j, k*j + k)`.
+/// C259's area weights, for any plane scale `s` (C291's is 2).
 fn taps(s: usize, k: usize) -> Vec<Vec<(usize, u32)>> {
     (0..k)
         .map(|o| {

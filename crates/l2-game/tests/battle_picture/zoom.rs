@@ -3,7 +3,6 @@
 use super::*;
 use l2_game::input::Key;
 
-/// The battle at 640, zoomed out or not, with men on the camera's window.
 fn painted(far: bool) -> Option<Canvas> {
     let (mut assets, _) = install()?;
     assets.frame_w = 640;

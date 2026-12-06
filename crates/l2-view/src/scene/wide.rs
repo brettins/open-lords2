@@ -7,7 +7,8 @@
 
 use super::*;
 
-/// The field's columns and rows on a frame `640 + extra` wide, in the battlefield's own x.
+/// The field's columns on a frame `640 + extra` wide, in the battlefield's own x;
+/// C291: and its rows, in the fine plane when zoomed out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Wide {
     /// The field's left edge: 0 at 640, `-extra` wider.
@@ -15,15 +16,12 @@ pub struct Wide {
     /// Where the camera's column starts: whole tiles right of `left`, so the
     /// first column is whole, and within half a tile of centring the window.
     pub shift: i32,
-    /// The field's right edge, the panel's left: [`FIELD_RIGHT`].
     pub right: i32,
-    /// The field's top: [`ORIGIN_Y`].
     pub top: i32,
-    /// Rows drawn: [`VIEW_ROWS`].
     pub rows: i32,
-    /// Where the camera's row starts below `top`: 0, or the window centred.
+    /// C291: where the camera's row starts below `top`, the 14 rows centred in 28.
     pub drop: i32,
-    /// Frame pixels to this space's: 1, or [`crate::fine::FINE`] zoomed out.
+    /// C291: 1, or [`crate::fine::FINE`] zoomed out.
     pub scale: i32,
 }
 
@@ -70,7 +68,6 @@ impl Wide {
         self.scale > 1
     }
 
-    /// The field's left edge on the frame.
     pub fn frame_left(self) -> i32 {
         self.left / self.scale
     }
@@ -90,7 +87,6 @@ impl Wide {
         (self.right - self.shift).div_euclid(TILE) - 1
     }
 
-    /// The first row drawn, from the camera's.
     pub fn first_row(self) -> i32 {
         -self.drop / TILE
     }
@@ -104,7 +100,6 @@ impl Wide {
         ORIGIN_X + self.shift + col * TILE
     }
 
-    /// Screen y of row `row` from the camera's.
     pub fn y(self, row: i32) -> i32 {
         self.top + self.drop + row * TILE
     }

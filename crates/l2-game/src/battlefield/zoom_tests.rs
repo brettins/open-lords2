@@ -96,3 +96,39 @@ fn zooming_keeps_the_pointer_and_drops_a_drag() {
     assert!(b.pointer_in);
     assert_eq!((b.mode, b.drag.is_none()), (Mode::Field, true));
 }
+
+/// C291: past a 1440 frame zoomed out the 80 cells sit centred with bare columns
+/// either side, and a pointer there is off the field.
+/// Ablation, run: `view` as `view_of(self.wide)` hovers cell 0 from the bare strip.
+#[test]
+fn zoomed_out_past_the_map_the_bare_columns_are_not_field() {
+    let mut b = battle();
+    b.fit(1706, true);
+    let v = b.view();
+    assert!(v.x > b.wide.frame_left() && v.x + v.w < 480, "{v:?}");
+    assert_eq!(b.cell_at(v.x, 300).0, 0);
+    assert_eq!(b.cell_at(v.x + v.w - 1, 300).0 as usize, DIM - 1);
+    (b.pointer, b.pointer_in) = ((v.x - 4, 300), true);
+    b.update_hover();
+    assert!(!b.hover.on_field);
+    b.fit(1706, false);
+    assert_eq!(b.view().x, b.wide.frame_left(), "zoomed in the field is all cells");
+}
+
+/// C291: zooming out at the top edge clamps the camera seven rows down; zooming
+/// back with the camera unmoved returns to the window the player left.
+/// Ablation, run: drop `zoom_return` from `fit` and the round trip lands on row 7.
+#[test]
+fn an_unmoved_zoom_round_trip_returns_to_the_same_window() {
+    let mut b = battle();
+    b.cam = (30, 0);
+    b.fit(640, false);
+    b.fit(640, true);
+    assert_eq!(b.cam, (30, 7));
+    b.fit(640, false);
+    assert_eq!(b.cam, (30, 0));
+    b.fit(640, true);
+    b.cam.0 += 1;
+    b.fit(640, false);
+    assert_eq!(b.cam, (31, 7), "a camera moved while zoomed out stays where it went");
+}

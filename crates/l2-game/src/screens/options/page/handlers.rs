@@ -149,7 +149,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
-/// | Battle zoom-out | the battlefield, `screen.rs` `fit` and `camera_at` |
+/// | Battle zoom-out | the battlefield, `screen.rs` `fit` and `camera_at`, C291 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };

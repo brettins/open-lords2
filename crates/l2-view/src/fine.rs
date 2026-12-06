@@ -14,7 +14,6 @@ pub struct Fine {
 }
 
 impl Canvas {
-    /// The plane to draw into, sized to this canvas and at its origin.
     pub fn fine_plane(&mut self) -> &mut Canvas {
         let (w, h) = (self.width * FINE, self.height * FINE);
         if self.fine.as_ref().is_none_or(|f| f.plane.width != w || f.plane.height != h) {
@@ -26,8 +25,7 @@ impl Canvas {
         &mut f.plane
     }
 
-    /// Every frame pixel in `r` presents from the plane; it holds the plane's
-    /// top-left pixel of its block, for what reads the frame alone.
+    /// C291: the frame keeps each block's top-left pixel for what reads it alone.
     pub fn fine_claim(&mut self, r: Clip) {
         let w = self.width;
         let (x0, x1) = ((r.x0 + self.origin).clamp(0, w as i32) as usize, (r.x1 + self.origin).clamp(0, w as i32) as usize);
@@ -41,12 +39,10 @@ impl Canvas {
         }
     }
 
-    /// Whether any block presents from the plane.
     pub fn has_fine(&self) -> bool {
         self.fine.as_ref().is_some_and(|f| f.on.contains(&true))
     }
 
-    /// The plane's `n` x `n` block for frame pixel `i`, if it is `on`.
     #[inline]
     pub(crate) fn fine_block(&self, i: usize) -> Option<(&Canvas, usize, usize)> {
         let f = self.fine.as_ref().filter(|f| f.on[i])?;
