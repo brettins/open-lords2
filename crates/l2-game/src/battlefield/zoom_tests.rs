@@ -1,0 +1,98 @@
+//! C291: the zoomed-out battlefield's camera and hit tests.
+
+use super::*;
+use l2_sim::terrain::DIM;
+
+fn battle() -> LiveBattle {
+    let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
+    let army = |owner| l2_sim::runner::Army { troops: &[(l2_sim::Troop::Peasants, 8u16)], owner, human: true };
+    let runner = l2_sim::runner::BattleRunner::deploy_armies(field, 0x5EED, army(1), army(2));
+    LiveBattle::new(runner, 0, 0, 0, None, 1, 1)
+}
+
+/// `FUN_004BC2A5` / `FUN_004BC2C5` at `DAT_004E656C == 0x10`: `(px − origin) / 16`
+/// from the frame pixel the camera's cell starts at.
+/// Ablation, run: `cell_at` without `* self.wide.scale` reads 32-pixel cells.
+#[test]
+fn zoomed_out_a_click_finds_its_cell_by_the_originals_16_pixel_division() {
+    for fw in [640, 853] {
+        let mut b = battle();
+        b.cam = (30, 30);
+        b.fit(fw, true);
+        let w = b.wide;
+        let (ox, oy) = (w.x(0) / 2, w.y(0) / 2);
+        for y in (w.top / 2..(w.top + w.rows * 32) / 2).step_by(3) {
+            for x in (w.frame_left()..480).step_by(5) {
+                let want = (b.cam.0 + (x - ox).div_euclid(16), b.cam.1 + (y - oy).div_euclid(16));
+                let got = b.cell_at(x, y);
+                assert_eq!((got.0 as i32, got.1 as i32), want, "{fw}: ({x}, {y})");
+            }
+        }
+    }
+}
+
+/// `FUN_004BC2E5` / `FUN_004BC346` at 16: a quarter tile is 4 pixels, so the near
+/// corner rounds up from 12 into a cell and the far corner down under 4.
+/// Ablation, run: `box_corners` without the scale snaps to other cells.
+#[test]
+fn zoomed_out_a_drag_box_snaps_with_a_quarter_of_a_16_pixel_cell() {
+    let mut b = battle();
+    b.cam = (30, 30);
+    b.fit(640, true);
+    let (ox, oy) = (b.wide.x(0) / 2, b.wide.y(0) / 2);
+    let cell = |x: i32, y: i32| (b.cam.0 + x, b.cam.1 + y);
+    let corners = |a: (i32, i32), z: (i32, i32)| {
+        let (lo, hi) = b.box_corners(a, z);
+        ((lo.0 as i32, lo.1 as i32), (hi.0 as i32, hi.1 as i32))
+    };
+    assert_eq!(corners((ox + 11, oy + 11), (ox + 16 + 4, oy + 16 + 4)), (cell(0, 0), cell(1, 1)));
+    assert_eq!(corners((ox + 12, oy + 12), (ox + 16 + 3, oy + 16 + 3)), (cell(1, 1), cell(0, 0)));
+}
+
+/// C291: zooming keeps the camera's window in the middle of the view, so the cell
+/// under the centre of the 15 x 14 window is under the centre of the zoomed-out one.
+/// Ablation, run: `Wide::span`'s `drop` 0 moves the window out of the middle.
+#[test]
+fn zooming_out_keeps_the_middle_cell_in_the_middle() {
+    let mut b = battle();
+    b.cam = (30, 30);
+    b.fit(640, false);
+    let middle = b.cell_at(240, 24 + 224);
+    b.fit(640, true);
+    assert_eq!(b.cam, (30, 30));
+    let w = b.wide;
+    let centre = ((w.left + w.right) / 4, (w.top + w.rows * 16) / 2);
+    let c = b.cell_at(centre.0, centre.1);
+    assert!((c.0 as i32 - middle.0 as i32).abs() <= 1 && c.1 == middle.1, "{c:?} against {middle:?}");
+}
+
+/// C291: zoomed out at a map edge, the camera is clamped so row 0 and cell 0 are
+/// the first drawn, and coming back keeps the window it was clamped to.
+/// Ablation, run: `Wide::camera` without `first_row` lets the view show seven rows above the map.
+#[test]
+fn zoomed_out_the_view_stays_on_the_map() {
+    let mut b = battle();
+    b.cam = (0, 0);
+    b.fit(640, true);
+    assert_eq!(b.cam.1 + b.wide.first_row(), 0);
+    assert_eq!(b.cam.0 as i32 + b.wide.first(), 0);
+    b.cam = (99, 99);
+    b.clamp_cam();
+    assert_eq!(b.cam.1 + b.wide.last_row(), DIM as i32 - 1);
+    b.fit(640, false);
+    assert!(b.cam.1 + 13 < DIM as i32);
+}
+
+/// C291: the zoom is not a resize; a pointer resting on the field still counts.
+/// Ablation, run: `fit`'s `pointer_in &= !resized` as `= false` drops it.
+#[test]
+fn zooming_keeps_the_pointer_and_drops_a_drag() {
+    let mut b = battle();
+    b.fit(640, false);
+    (b.pointer, b.pointer_in) = ((200, 200), true);
+    b.mode = Mode::Drag;
+    b.drag = Some(Drag { anchor_cell: (3, 3), anchor_px: (100, 100), px: (200, 200) });
+    b.fit(640, true);
+    assert!(b.pointer_in);
+    assert_eq!((b.mode, b.drag.is_none()), (Mode::Field, true));
+}

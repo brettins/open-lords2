@@ -39,6 +39,8 @@ mod landing_tests;
 mod modern_tests;
 #[cfg(test)]
 mod wide_tests;
+#[cfg(test)]
+mod zoom_tests;
 
 use l2_sim::runner::{BattleRunner, Conclusion};
 
@@ -312,7 +314,8 @@ pub struct LiveBattle {
     pub paused: bool,
     /// `DAT_0055CE70` / `DAT_005678A0`, seeded `(0x20, 0x21)` by `Battle_Start`.
     pub cam: (i32, i32),
-    /// C286: the field's columns at this seat's frame width, refitted by the screen.
+    /// C286: the field's columns at this seat's frame width, refitted by the screen;
+    /// C291: and its zoom, `Prefs::battle_zoomed_out`.
     /// not-encoded: presentation, per seat; two seats may differ (C282).
     pub wide: l2_view::scene::Wide,
     pub mode: Mode,
