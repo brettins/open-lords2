@@ -145,8 +145,8 @@ pub const WIDGET_FRAME: usize = 25;
 /// [D] C241: the help viewer's arrows, `System.pl8` 35/37 (`SaveLoad_Scroll`
 /// `0x00434346`), right of the heading and clear of every row.
 pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, 35), (0x248, 0x58, 37)];
-/// [D] C283: the rows that fit between y `0x70` and the OK at `0x190`.
-pub const QUIRK_ROWS: usize = 18;
+/// [D] C283: the rows that fit above the bottom frame; the last two run left of the OK.
+pub const QUIRK_ROWS: usize = 20;
 
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///

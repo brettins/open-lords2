@@ -33,7 +33,7 @@ fn quirk_scrolling_stops_at_both_ends() {
     assert_eq!(screen.quirk_top(), max);
 }
 
-/// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame.
+/// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame; QUIRK_ROWS at 18.
 #[test]
 fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
     let (x, y, cols, rows, _) = Page::Quirks.window();
@@ -48,6 +48,8 @@ fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
         assert!(inside(w.rect), "an arrow at {:?} is on the frame", w.rect);
     }
     let last = OptionsScreen::quirk_hit(options::QUIRK_ROWS - 1);
-    assert!(last.y + 16 <= ok.y, "the last row in view runs into the OK");
+    assert!(inside(last), "the last row in view at {last:?} is on the frame");
+    let next = OptionsScreen::quirk_hit(options::QUIRK_ROWS);
+    assert!(!inside(next), "a row the window has room for is hidden");
     assert!(arrows[1].rect.y + arrows[1].rect.h <= OptionsScreen::quirk_hit(0).y, "the down arrow reaches the first row");
 }
