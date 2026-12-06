@@ -33,7 +33,6 @@ impl OptionsScreen {
         OptionsScreen { page, hover: None, hover_parent: false, top: 0, press: Press::new() }
     }
 
-    /// The first quirk row in view.
     pub fn quirk_top(&self) -> usize {
         self.top
     }
@@ -82,12 +81,10 @@ impl OptionsScreen {
         Rect::new(QUIRK_PARENT.0, QUIRK_PARENT.1, QUIRK_BOX, QUIRK_BOX)
     }
 
-    /// The box of the row drawn in `slot`, counted from the top of the view.
     pub fn quirk_hit(slot: usize) -> Rect {
         Rect::new(QUIRK_BOX_X, QUIRK_LIST_Y + slot as i32 * QUIRK_ROW_H, QUIRK_BOX, QUIRK_BOX)
     }
 
-    /// The row under (x, y), with `top` the first row in view.
     pub fn quirk_at(top: usize, count: usize, x: i32, y: i32) -> Option<usize> {
         (0..QUIRK_ROWS.min(count.saturating_sub(top)))
             .find(|s| OptionsScreen::quirk_hit(*s).contains(x, y))

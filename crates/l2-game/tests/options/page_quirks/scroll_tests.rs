@@ -33,7 +33,6 @@ fn quirk_scrolling_stops_at_both_ends() {
     assert_eq!(screen.quirk_top(), max);
 }
 
-/// The OK and the arrows sit inside the frame cell, and no row in view reaches the OK.
 /// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame.
 #[test]
 fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {

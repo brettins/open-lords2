@@ -14,7 +14,6 @@ use l2_game::screens::options::{self, OptionsScreen, Page, Setting};
 use l2_game::Game;
 use l2_kingdom::{Quirk, Quirks};
 
-/// Presses an arrow and lets go, as a player does.
 pub(crate) fn arrow(screen: &mut OptionsScreen, game: &mut Game, assets: &Assets, down: bool) {
     let (x, y, _) = options::QUIRK_SCROLL[usize::from(down)];
     let (x, y) = (x + 12, y + 12);
@@ -23,7 +22,6 @@ pub(crate) fn arrow(screen: &mut OptionsScreen, game: &mut Game, assets: &Assets
     screen.handle(Event::Release { x, y }, &mut ctx);
 }
 
-/// Scrolls `row` into view with the arrows and returns its slot.
 pub(crate) fn reveal(screen: &mut OptionsScreen, game: &mut Game, assets: &Assets, row: usize) -> usize {
     loop {
         let top = screen.quirk_top();

@@ -103,6 +103,7 @@ impl Page {
     }
 
     pub fn widgets(self) -> Vec<Widget> {
+        // SaveLoad_Scroll 0x00434346: its arrows are kind 4, Repeat.
         if self.is_ours() {
             return QUIRK_SCROLL
                 .iter()
