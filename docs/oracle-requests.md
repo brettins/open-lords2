@@ -385,6 +385,7 @@ castle row does), and once the battlefield is up read the eight 4-byte values at
 layout disagrees with our `castle::tables()` on lane 0 (level 0: raw `(51, 78)` against ours
 `(9, 41)`). The live table is the tie-breaker: whichever it matches is right, and
 `Battlefield_BuildCastle` (`00470000.c:5325-5326`) reads that pair to pick the siege layout.
+
 ## 14. Wheat painted after the sowing — three things to watch, no save needed
 
 `docs/bugs.md` B294. All three are *"play it and tell me what you saw"*.

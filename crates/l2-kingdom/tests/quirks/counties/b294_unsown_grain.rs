@@ -2,7 +2,7 @@ use super::*;
 use l2_kingdom::field::{terrain, FieldType};
 use l2_kingdom::map::{flags, index};
 use l2_kingdom::report::SeasonReport;
-use l2_kingdom::Pass;
+use l2_kingdom::{land, Pass};
 
 const A: (u8, u8) = (20, 20);
 const C: (u8, u8) = (21, 20);
@@ -39,9 +39,9 @@ fn b294_a_field_painted_after_the_sowing_grows_on_the_map_only_while_reproduced(
     assert_eq!(summer_after_a_late_paint(fixed), (11, 2), "fixed");
 }
 
-/// Ablation: dropping the season == Spring arm of the first-terrain choice.
+/// Ablation: dropping `season != Season::Spring &&` in grain_repaint_fields.
 #[test]
-fn b294_the_sowing_stages_every_grain_field_either_way() {
+fn b294_the_sowing_is_drawn_as_the_original_draws_it_either_way() {
     let (faithful, fixed) = pair(Quirk::UnsownFieldLooksSown);
     for quirks in [faithful, fixed] {
         let mut k = two_fields(quirks, 2, 2);
@@ -49,6 +49,14 @@ fn b294_the_sowing_stages_every_grain_field_either_way() {
         let (a, c) = tick(&mut k, 1);
         assert_eq!(c, a, "{quirks:?}");
         assert_ne!(c, 2, "{quirks:?}");
+
+        let mut k = two_fields(quirks, 2, 11);
+        let county = &mut k.counties[3];
+        (county.crop, county.fields_grain_sown, county.fields_grain_standing, county.sow_shortfall) =
+            ([5, 60, 0], 1, 1, true);
+        land::grain_repaint_fields(3, &k.counties[3], Season::Spring, quirks, &mut k.campaign.map);
+        let short = (k.campaign.map.terrain_at(A.0, A.1), k.campaign.map.terrain_at(C.0, C.1));
+        assert_eq!(short, (7, 2), "{quirks:?}: a short sowing greens the first tile in index order");
     }
 }
 
