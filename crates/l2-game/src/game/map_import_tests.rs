@@ -77,3 +77,23 @@ fn the_mailbox_is_answered_once() {
     service(&mut mailbox, &mut assets);
     assert_eq!(mailbox, Mailbox::default(), "nothing picked, nothing done");
 }
+
+#[test]
+fn one_map_picked_twice_is_repeated_and_past_the_limit_is_full() {
+    let d = scratch("limit");
+    let mut assets = Assets::placeholder();
+    let many: Vec<(String, Vec<u8>)> =
+        (0..custom_maps::MAX_CUSTOM - 1).map(|i| (format!("m{i}.l2map"), l2map(&format!("M{i}"), (i % 250 + 1) as u8))).collect();
+    let many: Vec<_> = many.into_iter().enumerate().map(|(i, (f, mut b))| { b[1] = (i / 250) as u8; b[2] = i as u8; (f, b) }).collect();
+    assert!(assets.add_custom_maps(many).is_empty());
+    let picked = [
+        put(&d, "a.l2map", &l2map("A", 1)),
+        put(&d, "a copy.l2map", &l2map("A", 1)),
+        put(&d, "b.l2map", &l2map("B", 2)),
+    ];
+    let r = import(&mut assets, &picked, &d.join("maps"));
+    assert_eq!(r.imported, vec![("A".into(), "a.l2map".into())]);
+    let got: Vec<(&str, Reason)> = r.refused.iter().map(|(f, why)| (f.as_str(), *why)).collect();
+    assert_eq!(got, vec![("a copy.l2map", Reason::Repeated), ("b.l2map", Reason::Full)]);
+    assert_eq!(custom_maps::read_dir(&d.join("maps")).len(), 1, "nothing refused is left on disk");
+}

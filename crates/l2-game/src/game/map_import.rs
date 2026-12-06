@@ -19,6 +19,8 @@ pub struct Mailbox {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reason {
     Duplicate,
+    Repeated,
+    Full,
     Archive,
     NotAMap,
     PackIncomplete,
@@ -31,6 +33,8 @@ impl Reason {
     pub fn text(self) -> &'static str {
         match self {
             Reason::Duplicate => "Already in your maps.",
+            Reason::Repeated => "The same map as another file you picked.",
+            Reason::Full => "You have as many custom maps as the game can hold.",
             Reason::Archive => "An archive, which cannot be read.",
             Reason::NotAMap => "Not a map file.",
             Reason::PackIncomplete => "The pack's other files are missing.",
@@ -80,7 +84,6 @@ struct Candidate {
     bytes: Vec<u8>,
 }
 
-/// Reads `picked`, stores each new map in `dir` and adds it to `assets`.
 pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
     let mut report = Report::default();
     let mut found: Vec<Candidate> = Vec::new();
@@ -94,6 +97,7 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
                 Ok(maps) => found.extend(maps.into_iter().map(|(name, bytes)| Candidate { picked: file.clone(), stem: name, bytes })),
                 Err(PackError::Incomplete) => report.refused.push((file, Reason::PackIncomplete)),
                 Err(PackError::Unchanged) => report.refused.push((file, Reason::PackUnchanged)),
+                Err(PackError::Broken) => report.refused.push((file, Reason::NotAMap)),
             }
         } else {
             match std::fs::read(path) {
@@ -106,7 +110,9 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
             }
         }
     }
-    let mut known: Vec<u64> = assets.custom_maps().iter().map(|c| c.id).collect();
+    let known: Vec<u64> = assets.custom_maps().iter().map(|c| c.id).collect();
+    let room = custom_maps::MAX_CUSTOM.saturating_sub(known.len());
+    let mut batch: Vec<u64> = Vec::new();
     let mut added: Vec<(String, Vec<u8>)> = Vec::new();
     let mut picked_of: Vec<(u64, String)> = Vec::new();
     for c in found {
@@ -116,11 +122,19 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
             report.refused.push((label, Reason::Duplicate));
             continue;
         }
+        if batch.contains(&id) {
+            report.refused.push((label, Reason::Repeated));
+            continue;
+        }
+        if batch.len() >= room {
+            report.refused.push((label, Reason::Full));
+            continue;
+        }
         let Some(stored) = custom_maps::store(dir, &c.stem, &c.bytes) else {
             report.refused.push((label, Reason::Unsaved));
             continue;
         };
-        known.push(id);
+        batch.push(id);
         picked_of.push((id, c.picked));
         let name = stored.file_name().map_or_else(String::new, |f| f.to_string_lossy().into_owned());
         added.push((name, c.bytes));
@@ -128,6 +142,7 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
     let before = assets.custom_maps().len();
     for why in assets.add_custom_maps(added) {
         let file = why.split_once(':').map_or(why.as_str(), |(f, _)| f).to_string();
+        let _ = std::fs::remove_file(dir.join(&file));
         report.refused.push((file, Reason::NotAMap));
     }
     for c in &assets.custom_maps()[before..] {
@@ -138,7 +153,6 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
     report
 }
 
-/// The app's half: called once a frame with the page's mailbox and the assets.
 pub fn service(mailbox: &mut Mailbox, assets: &mut Assets) {
     let Some(picked) = mailbox.picked.take() else { return };
     let Some(dir) = custom_maps::user_dir() else {

@@ -14,7 +14,7 @@ use crate::shell::Pen;
 use l2_view::Canvas;
 
 pub(crate) const CAPTION: &str = "Import";
-const PLATE: Rect = Rect::new(CUSTOM_BUTTONS[3].0, CUSTOM_HIT_Y, CUSTOM_BUTTON_W, CUSTOM_HIT_H);
+pub(crate) const PLATE: Rect = Rect::new(CUSTOM_BUTTONS[3].0, CUSTOM_HIT_Y, CUSTOM_BUTTON_W, CUSTOM_HIT_H);
 const BOX_X: i32 = 112;
 const BOX_COLS: i32 = 26;
 const BOX_W: i32 = BOX_COLS * 16;
@@ -48,7 +48,6 @@ enum Line {
 }
 
 impl SetupScreen {
-    /// Every event while the box is up, and a press on the plate. `None` passes the event on.
     pub(crate) fn import_event(&mut self, event: Event, ctx: &mut Ctx) -> Option<Transition> {
         if self.page != SetupPage::Custom {
             return None;
@@ -65,21 +64,19 @@ impl SetupScreen {
             }
             return Some(Transition::Stay);
         }
-        match event {
-            Event::Click { x, y } if PLATE.contains(x, y) => {
-                if self.import.picking.is_none() {
-                    let (tx, rx) = mpsc::channel();
-                    let pick = self.import.picker;
-                    std::thread::spawn(move || tx.send(pick()));
-                    self.import.picking = Some(rx);
-                }
-                Some(Transition::Stay)
-            }
-            _ => None,
+        None
+    }
+
+    pub(crate) fn start_import(&mut self) {
+        if self.import.picking.is_none() {
+            let (tx, rx) = mpsc::channel();
+            let pick = self.import.picker;
+            std::thread::spawn(move || tx.send(pick()));
+            self.import.picking = Some(rx);
         }
     }
 
-    /// The picker's answer goes to the app (`map_import::service`); its report comes back here.
+    /// `map_import::service` answers in `app_frame.rs`.
     pub(crate) fn poll_import(&mut self, ctx: &mut Ctx) {
         if let Some(answer) = self.import.picking.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.import.picking = None;
@@ -157,7 +154,7 @@ fn rows(lines: &[Line]) -> i32 {
     ((h + PAD_TOP + PAD_BOTTOM + 15) / 16).min(MAX_ROWS)
 }
 
-/// The OK seal's corner and the box's top edge.
+/// `(x, y)` of the seal, then the box's top.
 fn ok_at(lines: &[Line]) -> (i32, i32, i32) {
     let h = rows(lines) * 16;
     let top = ((480 - h) / 2).max(8);

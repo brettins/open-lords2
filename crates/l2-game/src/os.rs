@@ -115,7 +115,7 @@ mod imp {
     pub fn pick_files(title: &str) -> super::Picked {
         let t = wide(title);
         let filter: Vec<u16> = "Maps\0*.l2map;L2_maps.dat\0All files\0*.*\0\0".encode_utf16().collect();
-        let mut buf = vec![0u16; 32 * 1024];
+        let mut buf = vec![0u16; 512 * 1024];
         let mut ofn: OPENFILENAMEW = unsafe { std::mem::zeroed() };
         ofn.lStructSize = std::mem::size_of::<OPENFILENAMEW>() as u32;
         ofn.lpstrFilter = filter.as_ptr();

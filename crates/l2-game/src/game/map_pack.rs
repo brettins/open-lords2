@@ -25,6 +25,8 @@ pub enum PackError {
     Incomplete,
     /// Every pack slot is the installed game's own.
     Unchanged,
+    /// Slots differ but none is a map.
+    Broken,
 }
 
 pub fn is_pack(file: &str) -> bool {
@@ -36,18 +38,20 @@ pub fn minimap_file(slot: usize) -> String {
     format!("map{:02}.pl8", slot / 4 + 1)
 }
 
-/// Each pack slot that differs from `installed(slot)`, as `(map name, .l2map bytes)`.
+/// `(map name, .l2map bytes)` per slot that differs from `installed(slot)`.
 pub fn read(dat: &Path, installed: impl Fn(usize) -> Option<Vec<u8>>) -> Result<Vec<(String, Vec<u8>)>, PackError> {
     let dir = dat.parent().unwrap_or(Path::new("."));
     let bytes = std::fs::read(dat).map_err(|_| PackError::Incomplete)?;
     let eng = beside(dir, "L2.eng").and_then(|p| std::fs::read(p).ok()).and_then(|b| Eng::parse(b).ok());
     let eng = eng.ok_or(PackError::Incomplete)?;
     let mut maps = Vec::new();
+    let mut differed = false;
     for s in PACK_SLOTS {
         let Some(slot) = bytes.get(s * SLOT_LEN..(s + 1) * SLOT_LEN) else { break };
         if slot.iter().all(|&b| b == 0) || installed(s).as_deref() == Some(slot) {
             continue;
         }
+        differed = true;
         let pl8 = beside(dir, &minimap_file(s)).and_then(|p| std::fs::read(p).ok()).ok_or(PackError::Incomplete)?;
         let at = PL8_HEADER + (s & 3) * QUARTER_LEN;
         let quarter = pl8.get(at..at + QUARTER_LEN).ok_or(PackError::Incomplete)?;
@@ -60,7 +64,7 @@ pub fn read(dat: &Path, installed: impl Fn(usize) -> Option<Vec<u8>>) -> Result<
         }
     }
     if maps.is_empty() {
-        return Err(PackError::Unchanged);
+        return Err(if differed { PackError::Broken } else { PackError::Unchanged });
     }
     Ok(maps)
 }

@@ -37,6 +37,8 @@ pub(crate) enum Action {
     /// `FUN_004337B4`, hotspot −1 and 1: the map list's arrows, kind 2.
     MapScroll(i32),
     Skirmish(SkirmishArm),
+    /// #100, ours: page 7's fourth plate.
+    Import,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

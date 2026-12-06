@@ -72,6 +72,9 @@ impl SetupScreen {
                         Action::Item(i),
                     ));
                 }
+                if self.page == SetupPage::Custom {
+                    v.push((super::super::super::import::PLATE, Action::Import));
+                }
             }
             SetupPage::Dropdown => {
                 let n = self.rows(self.open);
@@ -183,6 +186,10 @@ impl SetupScreen {
                 Transition::Stay
             }
             Action::Skirmish(arm) => self.skirmish_arm(arm, ctx),
+            Action::Import => {
+                self.start_import();
+                Transition::Stay
+            }
         }
     }
 
