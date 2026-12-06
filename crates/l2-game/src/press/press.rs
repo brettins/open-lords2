@@ -316,7 +316,8 @@ impl Press {
         }
         // `Hotspot_Test` 0x0040E3EE, `00400000.c:7877-7891`: a press zeroes
         // `DAT_0058feb0` and fires through its own pressed branch, so not again
-        // on its frame; a held frame fires on `DAT_0057d3c8` [V]. C284.
+        // on its frame; a held frame fires on `DAT_0057d3c8`, the 320 ms divider
+        // of `Tick_Pulses` (`0x004BBC80`, `004b0000.c:7763`) [V]. C284.
         if self.held_kind == Kind::Held {
             if !restarted && self.down && pulses.fired(Pulse::P320) {
                 fired.held = self.held;

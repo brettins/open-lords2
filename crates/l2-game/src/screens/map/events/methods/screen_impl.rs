@@ -104,7 +104,7 @@ impl Screen for MapScreen {
                         self.ensure(ctx);
                         self.set_zoom(ctx, NEAR);
                         self.centre_on_tile(tx as usize, ty as usize);
-                        // Map_ZoomInAtTile 00430000.c:2522 `DAT_0052afa4 = 1` [V]
+                        // Map_ZoomInAtTile 0x004350A1 00430000.c:2522 `DAT_0052afa4 = 1` [V]
                         ctx.game.map_click_latch = true;
                         return Transition::Stay;
                     }
@@ -164,7 +164,7 @@ impl Screen for MapScreen {
             Event::Release { x, y } => {
                 self.slider_held = false;
                 // Battle_Frame 004b0000.c:6742 `DAT_005533b0 = Map_PickTile(0)` gates Map_Click [V].
-                // Screen_FrameInput 00420000.c:6795 and Map_Click :7669: `DAT_00553fc8 == 0 &&
+                // Screen_FrameInput 00420000.c:6795 and Map_Click 0x0043CE1A :7669: `DAT_00553fc8 == 0 &&
                 // (DAT_0055403c == 0 || DAT_00553018 != 0)`, screen 0 only [V].
                 let closed = turn::map_input_shut(ctx.game)
                     || self.fading.is_some();
