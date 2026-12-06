@@ -14,6 +14,7 @@ crates/l2-formats/tests/save_england_turn1/globals.rs england 1
 crates/l2-formats/tests/save_england_turn1/main.rs england 1
 crates/l2-formats/tests/save_england_turn1/merchants.rs england 2
 crates/l2-game/src/audio/mod.rs install 1
+crates/l2-game/src/game/map_pack_tests.rs fixture 2
 crates/l2-game/src/prefs.rs install 2
 crates/l2-game/src/screens/map/tests/loaded_view.rs fixture 2
 crates/l2-game/src/screens/map/tests/reselect.rs fixture 7
