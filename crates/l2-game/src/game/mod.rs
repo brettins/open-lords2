@@ -390,6 +390,9 @@ pub struct Game {
     ///
     /// not-encoded: per seat, one frame's pacing; a network game ignores it.
     pub pace: crate::screen::pace::Pace,
+    /// `Tick_Pulses` (`0x004BBC80`) and `FUN_00451F1A`, `Battle_Frame`'s first calls each frame
+    /// on every screen [V]. C284. not-encoded: presentation, one frame of it.
+    pub pulses: l2_view::pulses::Pulses,
 
     /// **The frame each unit's tick handler wrote before it stepped** —
     /// `+0x07`, which `Map_DrawArmies` draws. See [`UnitFrames`].

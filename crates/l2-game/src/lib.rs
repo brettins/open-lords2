@@ -1,10 +1,9 @@
 
-/// It lives in the library because a screen that reproduces an animation whose
-/// rate is stated in *milliseconds* has to convert — the campaign map's
-/// industry wheels turn on `Tick_Pulses`' 80/160/320/640 ms rungs
-/// (`0x004BBC80`), and 640 ms is forty of these. Nothing below this crate may
-/// read a clock (`docs/netcode.md` D-12) and this is not one: it is the length
-/// of a tick, not the time.
+/// The length of one of our frames. `Battle_Frame` (`0x004B99C0`) is one frame,
+/// and `Tick_Pulses` (`0x004BBC80`) gates its 20 ms from it on `Game::pulses`
+/// (C179, C284), so no screen converts an animation's milliseconds. Nothing
+/// below this crate may read a clock (`docs/netcode.md` D-12) and this is not
+/// one: it is the length of a tick, not the time.
 pub const TICK_MS: u32 = 16;
 
 pub mod arrival;

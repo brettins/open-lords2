@@ -39,8 +39,10 @@ pub trait Screen {
         false
     }
 
-    /// Battle_Frame 0x004B99C0 004b0000.c:6718-6721 `FUN_004050c0()` each frame; a letter leaves g_screenId alone.
-    fn under_letter(&mut self, _ctx: &mut Ctx) {}
+    /// The per-frame presentation of the screen `g_screenId` names: `Battle_Frame` (`0x004B99C0`,
+    /// `004b0000.c:6718-6721`) runs it after `Tick_Pulses` [V]. A letter keeps `g_screenId`, so the
+    /// machine runs it for the top screen that is not [`ScreenId::Message`]. C284.
+    fn animate(&mut self, _ctx: &mut Ctx) {}
 
     /// **How many widget clicks this screen owes the audio layer**, taken and
     /// forgotten — `Widget_Test`'s (`0x0040DA1E`) `Sound_RestartSlot(1)`.

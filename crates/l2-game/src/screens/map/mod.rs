@@ -79,7 +79,6 @@ use l2_kingdom::industry;
 use l2_formats::maps::Plane;
 use l2_view::campaign::{self, Dir, Lattice, Viewport, Zoom, FAR, NEAR, PANEL_W, PANEL_X};
 use l2_view::chrome::{self, Minimap, MinimapMode, MinimapTint};
-use l2_view::village;
 use l2_view::{text, Canvas, Clip, Ink, Tags};
 
 use crate::input::{Event, Rect};
@@ -224,12 +223,6 @@ pub struct MapScreen {
     built: Option<(usize, u8, Viewport, u32, u8, u64, u64, u64, u64)>,
     industry_sites: Vec<IndustrySite>,
     industry_slot: Option<usize>,
-    industry_tick: u32,
-    /// Milliseconds since the last gate, zeroed on each — `Tick_Pulses`
-    /// (`0x004BBC80`) sets `stamp = now`. See [`l2_view::village::GATE_MS`].
-    industry_gate_ms: u32,
-    /// `DAT_0053E9A4`, stepped 0 … 15 on `g_pulse80` by `FUN_00451F1A`.
-    damage_counter: u8,
     minimap: Option<Minimap>,
     minimap_slot: Option<usize>,
     focus: Focus,
@@ -245,7 +238,7 @@ pub struct MapScreen {
     /// and then draws a frame,
     /// 16 × 16 ms
     /// (`main::TICK`) and nothing below this crate reads a clock, so the counter
-    /// is stepped by [`Screen::update`]
+    /// is stepped by [`Screen::animate`] (C284).
     flag_tick: u8,
     flag_phase: u8,
     /// `DAT_0057D388`, the map's **second** animation counter, and
@@ -295,6 +288,7 @@ pub struct MapScreen {
 mod camera;
 mod events;
 mod paint;
+mod map_click;
 mod panel;
 mod reselect;
 mod terrain;

@@ -70,13 +70,14 @@ fn the_soldier_and_the_torches_are_painted_where_the_animation_says() {
         .map(|s| s as u8 + 1)
         .expect("the fixture's realm has an armoury");
 
-    g.levy.anim.walker.latch(slot, 0);
-    assert!(g.levy.anim.walker.start(slot, 1));
+    g.levy.walker.latch(slot, 0);
+    assert!(g.levy.walker.start(slot, 1));
     for _ in 0..200 {
-        g.levy.anim.tick();
+        g.pulses.frame(l2_game::TICK_MS);
+        armoury::step_walker(&mut g);
     }
-    let w = g.levy.anim.walker;
-    let torch_phase = g.levy.anim.torch;
+    let w = g.levy.walker;
+    let torch_phase = g.pulses.torch;
     assert!(w.active && w.x > 0, "he is on the floor at x {}", w.x);
     assert!(torch_phase > 0, "and the torches have moved");
 
@@ -141,7 +142,7 @@ fn the_soldier_and_the_torches_are_painted_where_the_animation_says() {
             expect(
                 &c,
                 armoury::WEAPON_SHEETS[slot as usize - 1],
-                g.levy.anim.weapon as usize,
+                g.pulses.weapon as usize,
                 armoury::WEAPON_AT.0,
                 armoury::WEAPON_AT.1,
                 "the rack panel: the weapon in the well",
@@ -158,15 +159,15 @@ fn a_hundred_ticks_of_the_armoury_leave_the_kingdom_byte_identical() {
     g.open_levy(county);
 
     let mut m = Machine::new(ScreenId::Armoury(county));
-    g.levy.anim.walker.latch(1, 0);
-    g.levy.anim.walker.start(1, 1);
+    g.levy.walker.latch(1, 0);
+    g.levy.walker.start(1, 1);
 
     let before = l2_kingdom::save::encode(&g.kingdom);
     for _ in 0..100 {
         let mut ctx = Ctx { game: &mut g, assets: &a };
         m.update(&mut ctx);
     }
-    assert!(g.levy.anim.walker.x > armoury::WALKER_START_X, "the soldier moved");
+    assert!(g.levy.walker.x > armoury::WALKER_START_X, "the soldier moved");
     assert_eq!(before, l2_kingdom::save::encode(&g.kingdom), "and the world did not");
 }
 

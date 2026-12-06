@@ -5,12 +5,12 @@
 #![allow(unused_imports)]
 use super::*;
 use l2_game::input::Event;
-use l2_game::press::{HELD_PULSE_MS, TICK_MS};
 use l2_game::screen::{Ctx, Screen, Transition};
 use l2_game::screens::setup::{SetupPage, SetupScreen};
 
-/// How many [`TICK_MS`] ticks one pulse takes: 320 / 16.
-const PULSE_TICKS: u32 = HELD_PULSE_MS / TICK_MS;
+/// C179: a gate is two 16 ms ticks, `g_pulse80` four gates, `DAT_0057D3C8`
+/// four `g_pulse80`s.
+const PULSE_TICKS: u32 = 32;
 
 fn page12() -> SetupScreen {
     SetupScreen::new(SetupPage::Skirmish)
@@ -37,9 +37,9 @@ fn holding_the_scroll_arrow_repeats_after_320_ms() {
     click(&mut s, &mut game, &assets, 610, 276);
     assert_eq!(s.skirmish().top, 1, "the down edge acts once");
     ticks(&mut s, &mut game, &assets, PULSE_TICKS - 1);
-    assert_eq!(s.skirmish().top, 1, "304 ms is not a pulse");
+    assert_eq!(s.skirmish().top, 1, "one tick short of DAT_0057D3C8");
     ticks(&mut s, &mut game, &assets, 1);
-    assert_eq!(s.skirmish().top, 2, "the 320 ms pulse is the second call");
+    assert_eq!(s.skirmish().top, 2, "DAT_0057D3C8 is the second call");
     ticks(&mut s, &mut game, &assets, PULSE_TICKS);
     assert_eq!(s.skirmish().top, 3, "and it repeats flat, no ramp");
 }
@@ -102,7 +102,7 @@ fn a_press_begun_off_the_table_and_dragged_onto_an_arrow_pulses() {
     assert_eq!(s.skirmish().top, 0, "the background acts nothing");
     pointer(&mut s, &mut game, &assets, 610, 276);
     ticks(&mut s, &mut game, &assets, PULSE_TICKS);
-    assert_eq!(s.skirmish().top, 1, "the 320 ms pulse reaches the arrow");
+    assert_eq!(s.skirmish().top, 1, "DAT_0057D3C8 reaches the arrow");
 }
 
 /// `Hotspot_Test`'s kind-2 arm runs on `g_mouseLeftPressed ||

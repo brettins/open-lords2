@@ -93,12 +93,12 @@ pub fn page(ctx: &Ctx, canvas: &mut Canvas, buttons: bool) {
 ///
 /// The restore is [`walker_strip`] and is not called here; the racks and
 /// `FUN_00418E2D` are the rack panel's own repaint and are in [`RackScreen`].
-pub fn overlay(ctx: &Ctx, canvas: &mut Canvas, anim: &Anim) {
+pub fn overlay(ctx: &Ctx, canvas: &mut Canvas) {
     let a = &ctx.assets.shell;
 
     if let Some(sheet) = a.sheet(TORCH_SHEET) {
         for (i, &(x, y)) in TORCH_AT.iter().enumerate() {
-            let frame = anim.torch as usize + i * TORCH_SECOND;
+            let frame = ctx.game.pulses.torch as usize + i * TORCH_SECOND;
             if let Some(f) = sheet.frame(frame) {
                 canvas.blit(&f, x, y);
             }
@@ -108,7 +108,7 @@ pub fn overlay(ctx: &Ctx, canvas: &mut Canvas, anim: &Anim) {
     // `Armoury_DrawWalker` — the blit half. No centring: the original passes
     // `DAT_0056D630` straight to `Pl8_DrawFrameClipped`, and the negative x he
     // starts at is why the call is the clipped one.
-    let w = &anim.walker;
+    let w = &ctx.game.levy.walker;
     if !w.active {
         return;
     }

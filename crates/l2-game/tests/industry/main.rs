@@ -68,7 +68,9 @@ fn turns_of_each_wheel(
     for _ in 0..n {
         {
             let mut ctx = Ctx { game, assets };
+            ctx.game.pulses.frame(l2_game::TICK_MS);
             screen.update(&mut ctx);
+            screen.animate(&mut ctx);
         }
         for (tile, _, _, frame) in screen.industry_sites_for_test() {
             turns.entry(tile).or_insert(0);

@@ -22,7 +22,7 @@ impl VillageScreen {
             drag_count: 0,
             pending_click: None,
             status: String::new(),
-            clock: vill::AnimationClock::new(),
+            beats: vill::Beats::default(),
             animated: false,
         }
     }
@@ -277,8 +277,6 @@ impl VillageScreen {
     /// nineteen ticks is 304 ms.
     ///, and that delay is not an accident of ours: without it
     pub const CLICK_SETTLE_TICKS: u32 = 19;
-
-    pub const TICK_MS: u32 = 16;
 
     pub(super) fn belongs_to_the_sidebar(event: Event) -> bool {
         crate::screens::belongs_to_the_right_column(event)

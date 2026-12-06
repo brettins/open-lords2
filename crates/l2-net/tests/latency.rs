@@ -7,7 +7,7 @@ use common::{Order, ToySim};
 use l2_net::{Advance, Config, PlayerSlot, Session, TickPacket};
 use std::collections::VecDeque;
 
-/// `TICK_MS`, `l2-game/src/lib.rs:8`.
+/// `TICK_MS`, `l2-game/src/lib.rs:7`.
 const FRAME_US: u64 = 16_000;
 /// `CATCH_UP`, `l2-game/src/net/live.rs:26`.
 const CATCH_UP: u32 = 4;

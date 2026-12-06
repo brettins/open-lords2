@@ -2,6 +2,7 @@
 use super::*;
 use super::kind::*;
 use crate::input::{Event, Rect};
+use l2_view::pulses::{Pulse, Pulses};
 
 /// **One press timer per record, not one per table.** `+0x0D` is a byte of
 /// each 24-byte record, and the countdown loop at the top of `Widget_Test`
@@ -38,6 +39,9 @@ pub struct Press {
     /// (`0x004B29BE`) sets it on `0x201` and clears it on `0x202`, and `0x203`
     /// sets bit 0 of `DAT_004EADA1` instead (`004b0000.c:2115-2124`).
     down: bool,
+    /// `Hotspot_Test` (`0x0040E3EE`) zeroes `DAT_0058FEB0` on a kind-2 press;
+    /// [`Press::tick`] applies it to `Game::pulses` [V].
+    restart_p320: bool,
 }
 
 impl Default for Press {
@@ -58,6 +62,7 @@ impl Press {
             clicks: 0,
             redraw: false,
             down: false,
+            restart_p320: false,
         }
     }
 
@@ -218,7 +223,7 @@ impl Press {
         self.held = Some(w);
         self.held_kind = Kind::Held;
         self.step = 0;
-        self.since_step = 0;
+        self.restart_p320 = true;
         true
     }
 
@@ -281,7 +286,7 @@ impl Press {
         self.step = 0;
     }
 
-    pub fn tick(&mut self) -> Fired {
+    pub fn tick(&mut self, pulses: &mut Pulses) -> Fired {
         let mut fired = Fired::default();
         let mut came_up = false;
         for (i, t) in self.timers.iter_mut().enumerate() {
@@ -297,34 +302,30 @@ impl Press {
                 }
             }
         }
-        let fired = self.hold(fired);
+        let fired = self.hold(fired, pulses);
         if came_up || fired != Fired::default() {
             self.redraw = true;
         }
         fired
     }
 
-    fn hold(&mut self, mut fired: Fired) -> Fired {
-        // `Hotspot_Test`'s kind-2 arm consults `DAT_0057D3C8` — one of
-        // `Tick_Pulses`' (`0x004BBC80`) eight dividers, every fourth 80 ms pulse
-        // (`004b0000.c:7763`) — and there is no table, no ramp and no pressed
-        // picture in it. The divider is a global counted in `Tick_Pulses`, not
-        // in the record, so it runs on while the pointer is off the record and
-        // only `self.held` decides whether the pulse reaches a handler.
+    fn hold(&mut self, mut fired: Fired, pulses: &mut Pulses) -> Fired {
+        let restarted = core::mem::take(&mut self.restart_p320);
+        if restarted {
+            pulses.restart_p320();
+        }
+        // `Hotspot_Test` 0x0040E3EE, `00400000.c:7877-7891`: a press zeroes
+        // `DAT_0058feb0` and fires through its own pressed branch, so not again
+        // on its frame; a held frame fires on `DAT_0057d3c8` [V]. C284.
         if self.held_kind == Kind::Held {
-            if !self.down {
-                return fired;
-            }
-            self.since_step += TICK_MS;
-            if self.since_step >= HELD_PULSE_MS {
-                self.since_step = 0;
+            if !restarted && self.down && pulses.fired(Pulse::P320) {
                 fired.held = self.held;
             }
             return fired;
         }
         let Some(held) = self.held else { return fired };
         self.timers[held] = PRESS_FRAMES;
-        self.since_step += TICK_MS;
+        self.since_step += crate::TICK_MS;
         if self.since_step < REPEAT_STEP_MS {
             return fired;
         }
