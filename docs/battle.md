@@ -1240,6 +1240,16 @@ panel; 24 + 14 x 32 = 472 leaves 8 at the bottom.
 arguments, and it dispatches on the tile size: **16 and 32 are the two zoom
 levels**, with a parallel renderer for each. **[V]**
 
+**The 16 is never used, and has no art.** `FUN_004BC020` is the only writer of
+the size and both its callers pass `0x20`. At 16, `FUN_004BC8FC` blits the same
+sheet by the same cell byte `+3`, and figures are placed by the table at
+`0x004E3BF0` (centre `8 − w/2`, `+4`), half of `0x004E4030` except at `walking`
+16, which is never reached. `FUN_004BD233` and `FUN_004BE33F` step by a literal
+`0x20`. `T16_bat1.pl8` (360 frames, 281 empty outline squares, numbered unlike
+`T32_bat1`) is not named in the binary; the `a3` sheets are full-size men
+(§14.4). **[V]** Ours zooms out by drawing the 32-pixel art at half size in a
+plane at twice the frame's pixels: C291.
+
 ### 13.2 Cell byte `+3` is a PL8 frame index
 
 Section 3 lists byte `+3` as "graphic index" **[D]**. It is now **[V]**, and it

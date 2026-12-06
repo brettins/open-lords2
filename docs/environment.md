@@ -272,6 +272,9 @@ warning that a file of the install is missing, which a complete install never sh
 
 **F5** snaps the window to a whole multiple of 640 × 480; that key is the original's.
 
+**Z** on the battlefield zooms out to 16-pixel cells and back (C291); Options ▸ Display
+*Zoomed-out battles (Z)* is the same switch, kept in `prefs.ini` as `BattleZoomedOut=`.
+
 ## Gotchas
 
 - **Backslashes are eaten** by the shell layer inside `sed`, `awk` and inline `node -e`.
