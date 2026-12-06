@@ -176,24 +176,22 @@ impl LiveBattle {
         }
     }
 
-    /// C291: a zoom keeps the cell under the pointer under it, or the view's middle
-    /// cell in the middle, and a field edge the view showed stays shown.
+    /// C291: a zoom keeps the cell under the pointer under it; off the field, the
+    /// view's middle cell in the middle and any field edge the view showed.
     fn zoom_to(&mut self, to: l2_view::scene::Wide) {
         let (from, v) = (self.wide, self.view());
-        let at = match self.pointer {
-            p if self.pointer_in && v.contains(p.0, p.1) => p,
-            _ => (v.x + v.w / 2, v.y + v.h / 2),
-        };
+        let pointed = self.pointer_in && v.contains(self.pointer.0, self.pointer.1);
+        let at = if pointed { self.pointer } else { (v.x + v.w / 2, v.y + v.h / 2) };
         let (cx, cy) = self.cell_at(at.0, at.1);
         let mut x = cx as i32 - (at.0 * to.scale - to.x(0)).div_euclid(TILE);
         let mut y = cy as i32 - (at.1 * to.scale - to.y(0)).div_euclid(TILE);
         let last = DIM as i32 - 1;
         let (left, right) = (self.cam.0 + from.first() <= 0, self.cam.0 + from.last_whole() >= last);
         let (top, bottom) = (self.cam.1 + from.first_row() <= 0, self.cam.1 + from.last_row() >= last);
-        if left != right {
+        if left != right && !pointed {
             x = if left { -to.first() } else { last - to.last_whole() };
         }
-        if top != bottom {
+        if top != bottom && !pointed {
             y = if top { -to.first_row() } else { last - to.last_row() };
         }
         self.cam = (x, y);

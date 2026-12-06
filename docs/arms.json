@@ -4103,7 +4103,7 @@
       "group": "battlefield",
       "screen": "0x29, 0x2A, 0x2B",
       "gesture": "key",
-      "what": "Z zooms the battlefield out to 16-pixel cells, twice the field each way, and back, about the cell under the pointer (else the view's middle), keeping any field edge the view showed; Prefs::battle_zoomed_out (BattleZoomedOut= in prefs.ini) remembers it for the next battle.",
+      "what": "Z zooms the battlefield out to 16-pixel cells, twice the field each way, and back, about the cell under the pointer, or with the pointer off the field the view's middle cell and any field edge it showed; Prefs::battle_zoomed_out (BattleZoomedOut= in prefs.ini) remembers it for the next battle.",
       "why": "C291, issue #114. FUN_004BC142 (0x004BC142) draws 16- or 32-pixel cells and FUN_004BC020's two callers both pass 32, so the original never shows the 16. App_WndProc 0x004B29BE has no 0x5A arm in WM_KEYDOWN, and its WM_CHAR arm reads only H and V during a battle (004b0000.c:2066-2073) [V], so Z shadows nothing.",
       "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs"
     },

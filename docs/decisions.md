@@ -13021,7 +13021,7 @@ divide by 32, which is the original's `(px − origin) / 16` and its quarter-til
 `[V]` by test. Past a 1440 frame the zoomed-out view is wider than the 80 cells, and the clamp
 centres them. **The switch**: `Prefs::battle_zoomed_out` (`BattleZoomedOut=`, off), Z on the
 battlefield in either scheme (`App_WndProc` has no Z arm and its battle `WM_CHAR` reads only H and V
-`[V]`), and Options ▸ Display *Battle zoom-out (Z)*. A zoom keeps the cell under the pointer under it (else the view's middle cell), keeps any field edge the view showed, keeps the pointer and drops a drag box; zoomed out, `Map_ScrollStep`'s one-cell step is two cells, the same 32 frame pixels `[D]`.
+`[V]`), and Options ▸ Display *Battle zoom-out (Z)*. A zoom keeps the cell under the pointer under it; with the pointer off the field it keeps the view's middle cell and any field edge the view showed; keeps the pointer and drops a drag box; zoomed out, `Map_ScrollStep`'s one-cell step is two cells, the same 32 frame pixels `[D]`.
 Presentation only: out of the digest and the save, as C286's `wide`. At 32 pixels nothing changes.
 Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
 Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the

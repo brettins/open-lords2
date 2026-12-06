@@ -133,19 +133,24 @@ fn a_zoom_keeps_the_field_edge_the_view_showed() {
     assert_eq!(b.cam, (31, 0), "moved across, still at the top edge");
 }
 
-/// C291: the cell under the pointer stays under it across a zoom, both ways.
-/// Ablation, run: `zoom_to` anchoring on the view's middle moves the cell off the pointer.
+/// C291: the cell under the pointer stays under it across a zoom, both ways, and
+/// beats the field edge a zoomed-out view shows.
+/// Ablation, run: the edge arms without `!pointed` zoom in to row 0 under a pointer on row 20.
 #[test]
 fn a_zoom_keeps_the_cell_under_the_pointer() {
-    let mut b = battle();
-    b.cam = (30, 30);
-    b.fit(640, false);
-    (b.pointer, b.pointer_in) = ((70, 90), true);
-    let cell = b.cell_at(70, 90);
-    b.fit(640, true);
-    assert_eq!(b.cell_at(70, 90), cell, "out");
-    b.fit(640, false);
-    assert_eq!(b.cell_at(70, 90), cell, "back in");
+    for cam in [(30, 30), (30, 7)] {
+        let mut b = battle();
+        b.cam = cam;
+        b.fit(640, true);
+        let w = b.wide;
+        let p = ((w.x(0) + 32 * 4) / 2 + 3, (w.y(13) + 5) / 2);
+        (b.pointer, b.pointer_in) = (p, true);
+        let cell = b.cell_at(p.0, p.1);
+        b.fit(640, false);
+        assert_eq!(b.cell_at(p.0, p.1), cell, "{cam:?}: in");
+        b.fit(640, true);
+        assert_eq!(b.cell_at(p.0, p.1), cell, "{cam:?}: out again");
+    }
 }
 
 /// C291: `Map_ScrollStep`'s one-cell step is 32 frame pixels; zoomed out it is two cells.
