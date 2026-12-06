@@ -1,4 +1,4 @@
-{ "reviewed": "0635f733c1a9f41e5ddcab3bbae766d06e72e242",
+{ "reviewed": "112dc237b67772bb663fde9f9619243bdc250c2e",
   "date": "2026-12-05",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 53,
