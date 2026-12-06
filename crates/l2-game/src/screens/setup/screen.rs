@@ -111,6 +111,8 @@ pub struct SetupScreen {
     pub(crate) load_opener: SetupPage,
     /// FUN_0043400B(1) this frame: a left press on a listed file. [V]
     pub(crate) load_list_hit: bool,
+    /// #100: page 7's Import.
+    pub(crate) import: super::ui::Import,
 }
 
 impl SetupScreen {

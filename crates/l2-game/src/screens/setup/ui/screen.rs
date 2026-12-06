@@ -75,6 +75,7 @@ impl Screen for SetupScreen {
 
 impl SetupScreen {
     fn update_page(&mut self, ctx: &mut Ctx) -> Transition {
+        self.poll_import(ctx);
         if !self.map_read {
             self.read_map(ctx);
         }
@@ -101,6 +102,9 @@ impl SetupScreen {
     }
 
     fn handle_page(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        if let Some(t) = self.import_event(event, ctx) {
+            return t;
+        }
         let n = self.count().max(1);
         // `Screen_HandleInput`'s page-4 arm is the one that sets `g_editActive`
         // (`0x005AEB78`), and that flag is what decides whether a keystroke

@@ -58,6 +58,7 @@ impl Game {
             seats: Vec::new(),
             owners: Vec::new(),
             leaving: None,
+            map_import: Default::default(),
             season_save: None,
             shift_held: false,
             net: Default::default(),

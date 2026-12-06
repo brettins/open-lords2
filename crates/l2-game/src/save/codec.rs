@@ -261,6 +261,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         seats: Vec::new(),
         owners,
         leaving: None,
+        map_import: Default::default(),
         season_save: None,
         shift_held: false,
         net: Default::default(),

@@ -273,10 +273,17 @@ impl SetupScreen {
         for (x, s) in CUSTOM_BUTTONS.iter().take(n) {
             pen.eng_centred(canvas, GROUP, *s, *x, CUSTOM_BUTTON_Y, CUSTOM_BUTTON_W, font::TEXT);
         }
+        if page == SetupPage::Custom {
+            let x = CUSTOM_BUTTONS[3].0;
+            pen.body_centred(canvas, x, CUSTOM_BUTTON_Y, CUSTOM_BUTTON_W, super::import::CAPTION, font::TEXT);
+        }
         // FUN_0041F6C7 0x0041F6C7 calls FUN_0041FBCB with no guard. [D]
         self.paint_cards(ctx, canvas, pen, page);
         // FUN_0041FF75 and FUN_00420147 open `if (g_multiplayer != 0)`: page 7 draws no chat. [D]
         self.paint_gaps(canvas, pen, ctx.game.prefs.debug_overlay);
+        if page == SetupPage::Custom {
+            self.paint_import(canvas, pen);
+        }
     }
 
     /// **[V] with an empty list it is one full-length thumb**: `PctOf` returns
