@@ -45,10 +45,10 @@ impl Page {
 
     /// `Ui_DrawBox(x, y, cols, rows)` in cells of sixteen pixels, and the border
     /// set — all four panels use `FUN_004093E0`, which is set 1.
-    /// [D] C283: a page with rows of ours grows two cells for each, past the
+    /// [D] C283, C290: a page with rows of ours grows by [`Page::ours_shift`], past the
     /// painters' `FUN_004093E0` rows (Screen_AdvancedOptions 0x00414F68, Screen_DisplayOptions 0x004152EA).
     pub fn window(self) -> (i32, i32, i32, i32, usize) {
-        let ours = self.ours_rows() * 2;
+        let ours = self.ours_shift() / 16;
         match self {
             Page::Advanced => (0x30, 0x60, 0x18, 0x0D + ours, 1),
             Page::Sound => (0x30, 0x60, 0x18, 0x0C, 1),
@@ -72,7 +72,7 @@ impl Page {
     /// [D] C283: `Ui_OkButton`'s literal in Screen_AdvancedOptions 0x00414F68 and
     /// Screen_DisplayOptions 0x004152EA, moved down by the rows of ours.
     pub fn close_at(self) -> (i32, i32) {
-        let ours = self.ours_rows() * OURS_ROW_H;
+        let ours = self.ours_shift();
         match self {
             Page::Advanced => (0x188, 0x100 + ours),
             Page::Sound => (0x188, 0xF0),
@@ -99,6 +99,22 @@ impl Page {
 
     pub fn ours_rows(self) -> i32 {
         self.rows().iter().filter(|r| r.is_ours()).count() as i32
+    }
+
+    /// [D] C290: the slot's top, one pitch under the original's last row or Display's F5 note.
+    pub fn divider_y(self) -> Option<i32> {
+        match self {
+            Page::Advanced => Some(0x100 + OURS_ROW_H),
+            Page::Display => Some(DISPLAY_DIVIDER_Y),
+            _ => None,
+        }
+    }
+
+    /// How far the box's foot and OK move down: past the divider and the rows of ours.
+    pub fn ours_shift(self) -> i32 {
+        let Some(y) = self.divider_y() else { return 0 };
+        let last = self.rows().iter().filter(|r| !r.is_ours()).last().map_or(0, |r| r.label_at.1);
+        y - (last + OURS_ROW_H) + DIVIDER_H + self.ours_rows() * OURS_ROW_H
     }
 
     pub fn widgets(self) -> Vec<Widget> {
