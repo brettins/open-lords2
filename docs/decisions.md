@@ -13004,7 +13004,8 @@ frozen); the anchor in `Record::payload` (`+0x14` is not that field). Tests:
 **C290 — A captioned rule sets the rows of ours apart on the Options panels.**
 Issue #115. The maintainer: the original's options should not look the same as the ones we added. Display and
 Advanced mixed the two from C283, alike. Now one row slot (`DIVIDER_H`, the originals' pitch 0x20)
-under the original's part of the panel holds *"Not in the original game"*, centred between the label
+under the original's part of the panel holds *"OpenLords2 Enhancements"*, the maintainer's words (every row of ours improves on
+the original, each defaulting to its behaviour), centred between the label
 column and OK's right edge, a one-pixel rule either side in the text colour (`draw_divider`). Rows of
 ours, the box's foot and OK move down by it (`Page::ours_shift`). The original's heading, rows and
 words keep their painter literals, and so does Display's F5 note, `(0x48, 0x108)` in

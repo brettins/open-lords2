@@ -46,7 +46,7 @@ pub const OURS_ROW_H: i32 = 0x20;
 /// [D] C290: one row slot under the original's last row, holding [`OURS_CAPTION`].
 pub const DIVIDER_H: i32 = OURS_ROW_H;
 /// [D] C290: our words; no `L2.eng` group names the rows of ours.
-pub const OURS_CAPTION: &str = "Not in the original game";
+pub const OURS_CAPTION: &str = "OpenLords2 Enhancements";
 /// [D] C290: the divider's top on Display, a body line under the F5 note.
 pub const DISPLAY_DIVIDER_Y: i32 = DISPLAY_F5_NOTE_AT.1 + 0x18;
 /// [D] C290: Display's first row of ours; a painter's widget sits 4 above its label (0xF0, 236).
