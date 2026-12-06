@@ -24,6 +24,10 @@ impl Screen for BattlefieldScreen {
         ScreenId::Battlefield
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, ctx: &Ctx) -> String {
         match ctx.game.battle.as_ref().map(|b| b.mode) {
             Some(Mode::Outcome) => "The battle is over".into(),
@@ -240,6 +244,7 @@ impl Screen for BattlefieldScreen {
             ctx.game.films.finished = None;
         }
         let speed = ctx.game.prefs.scroll_speed;
+        let edge = ctx.game.scroll_dir;
         let scheme = ctx.game.prefs.battle_controls;
         let steps = if ctx.game.multiplayer || ctx.game.net.lockstep { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
@@ -248,7 +253,7 @@ impl Screen for BattlefieldScreen {
         if after_film {
             live.skip_outcome();
         }
-        live.edge_scroll(speed);
+        live.edge_scroll(edge, speed);
         // In a network game `net::frame` steps the battle on its tick.
         // Battle_Frame 004b0000.c:6940 runs the passes ticksDue times, FUN_004BB978 [V].
         for _ in 0..(0..steps).map(|_| live.ticks_this_frame()).sum::<u32>() {

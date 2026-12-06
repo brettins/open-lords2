@@ -197,6 +197,10 @@ impl Screen for TradeScreen {
         ScreenId::Trade(self.unit, self.good.id() as u8)
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, _ctx: &Ctx) -> String {
         format!("Trading {}", self.good.name())
     }

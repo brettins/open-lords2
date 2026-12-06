@@ -56,7 +56,6 @@ impl Screen for MapScreen {
             // Map_ScrollStep 0x00431F59 at the edge; the rest are clicks.
             Event::Pointer { x, y } => {
                 self.pointer = (x, y);
-                self.pointer_in = true;
                 self.update_hover_path(x, y);
                 if self.slider_held && SPLIT_SLIDER.contains(x, y) {
                     self.drag_split(ctx, x);
@@ -156,7 +155,6 @@ impl Screen for MapScreen {
                 return Transition::Push(ScreenId::Info(target));
             }
             Event::PointerLeft => {
-                self.pointer_in = false;
                 self.focus = Focus::None;
             }
             // `FUN_00439122` eats the release and does nothing with it — the
@@ -306,7 +304,7 @@ impl Screen for MapScreen {
         self.scroll_wait = self.scroll_wait.saturating_sub(1);
         // arm: 0x00432221/map-edge-scroll hover-at-edge
         if self.scroll_wait == 0 && every != u32::MAX {
-            if let Some(dir) = self.edge_direction() {
+            if let Some(dir) = ctx.game.scroll_dir {
                 self.scroll_wait = every;
                 if self.scroll(dir) {
                     self.scrolled = true;

@@ -51,6 +51,8 @@ impl Machine {
         self.trace_screen(ctx.game);
         // Battle_Frame 0x004B99C0: Tick_Pulses 0x004BBC80 and FUN_00451F1A 0x00451F1A first, every frame [V].
         ctx.game.pulses.frame(crate::TICK_MS);
+        // Map_EdgeScroll 0x00432221 runs only inside Screen_FrameInput 0x0042FF10 (6871): the top screen's update below, never wind_battle. C285.
+        ctx.game.scroll_dir = None;
         // Battle_Frame 004b0000.c:6707 ticksDue, the ticks (6940), then on loop exit
         // Tip_Update/Msg_Pump (6783-6784), Event_Post (6867), Screen_FrameInput (6871) [V].
         // FUN_00476E21 0x00476E21 restored g_screenId at the dismissal, before this gate [V].
@@ -100,6 +102,7 @@ impl Machine {
             self.run_tooltips(ctx);
             return;
         }
+        ctx.game.scroll_dir = self.scroll_dir(ctx.game, ctx.assets.frame_w);
         if let Some(top) = self.stack.last_mut() {
             let t = top.update(ctx);
             if top.take_redraw() {

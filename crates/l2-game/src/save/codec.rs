@@ -309,6 +309,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         films: crate::movie::Reel::default(),
         pace: Default::default(),
         pulses: Default::default(),
+        scroll_dir: None,
         nobles_category: 0,
         nobles_spoken: 0,
         music_cues: 0,

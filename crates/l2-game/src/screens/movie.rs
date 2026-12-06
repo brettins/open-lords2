@@ -127,8 +127,12 @@ impl Screen for MovieScreen {
         self.film.title().to_string()
     }
 
-    fn is_overlay(&self) -> bool {
-        self.film.is_over_a_screen()
+    fn frame(&self) -> crate::screen::Frame {
+        if self.film.is_over_a_screen() {
+            crate::screen::Frame::Inherit
+        } else {
+            crate::screen::Frame::Page
+        }
     }
 
     fn live_palette(&self) -> Option<l2_formats::Palette> {

@@ -31,8 +31,8 @@ impl Screen for RatingsScreen {
         Some(PALETTE)
     }
 
-    fn is_overlay(&self) -> bool {
-        false
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
     }
 
     fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {

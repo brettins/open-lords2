@@ -80,8 +80,8 @@ impl Screen for AboutScreen {
         "About — screen 0x25".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {

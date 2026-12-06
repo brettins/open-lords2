@@ -28,16 +28,16 @@ impl Machine {
     /// C282: each stacked screen's origin in a frame `fw` wide, and the columns
     /// `[from, to)` the frame shows; the rest is presented dark.
     pub(crate) fn placed(&self, fw: i32) -> (Vec<i32>, (i32, i32)) {
-        let side = fw - l2_view::canvas::WIDTH as i32;
+        let side = Frame::wide_origin(fw);
         let page = (side / 2, side / 2 + l2_view::canvas::WIDTH as i32);
         let (mut origin, mut live) = (page.0, page);
         let mut at = Vec::with_capacity(self.stack.len());
         for s in &self.stack {
-            match (s.is_overlay(), s.frame()) {
-                (_, Frame::Wide) => (origin, live) = (side, (0, fw)),
-                (false, _) | (true, Frame::Covers) => (origin, live) = (page.0, page),
-                (true, Frame::Centred) => origin = page.0,
-                (true, Frame::Inherit) => {}
+            match s.frame() {
+                Frame::Wide => (origin, live) = (side, (0, fw)),
+                Frame::Page => (origin, live) = (page.0, page),
+                Frame::Centred => origin = page.0,
+                Frame::Inherit => {}
             }
             at.push(origin);
         }
@@ -54,7 +54,7 @@ impl Machine {
 
     fn base(&self) -> usize {
         for i in (0..self.stack.len()).rev() {
-            if !self.stack[i].is_overlay() {
+            if !self.stack[i].frame().is_overlay() {
                 return i;
             }
         }
@@ -82,7 +82,7 @@ impl Machine {
             if let Some(name) = screen.palette() {
                 return Some(name);
             }
-            if !screen.is_overlay() {
+            if !screen.frame().is_overlay() {
                 return None;
             }
         }

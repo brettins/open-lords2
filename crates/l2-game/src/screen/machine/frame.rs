@@ -238,4 +238,18 @@ impl Machine {
         }
     }
 
+    /// `Map_EdgeScroll` (`0x00432221`) for this frame, C285: the pointer in frame columns against
+    /// the shown columns of [`Machine::placed`] (C282), which stand for `DAT_004E65A0`;
+    /// `g_messageGroup` (`0x0053E910`); and `g_battlePhase == 0` read as no battlefield on this
+    /// seat's stack `[I]`.
+    pub(crate) fn scroll_dir(&self, game: &Game, fw: i32) -> Option<l2_view::campaign::Dir> {
+        let (_, shown) = self.placed(fw);
+        let battle = self.stack.iter().any(|s| s.id() == ScreenId::Battlefield);
+        crate::edge_scroll::dir(
+            self.pointer_in.then_some(self.pointer),
+            shown,
+            game.messages.is_open(),
+            game.map_zoom_far && !battle,
+        )
+    }
 }

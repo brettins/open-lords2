@@ -159,10 +159,6 @@ impl Screen for MessageScreen {
         }
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
-
     /// C282: lords2-hd centres message scrolls over the map or battlefield. `[I]` its README.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred

@@ -93,8 +93,8 @@ impl Screen for NetHaltScreen {
         HEADING.into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {

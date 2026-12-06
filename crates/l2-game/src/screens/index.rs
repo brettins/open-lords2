@@ -136,6 +136,10 @@ impl Screen for IndexScreen {
         ScreenId::Index
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, _ctx: &Ctx) -> String {
         "open-lords2 — screen index (ours)".into()
     }

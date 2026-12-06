@@ -65,8 +65,8 @@ impl Screen for TipScreen {
         "Tip".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     /// `FUN_004323FE` → `Minimap_Click` (`0x0043253A`) picks the county under

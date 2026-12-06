@@ -206,8 +206,8 @@ impl Screen for VillageScreen {
         core::mem::take(&mut self.animated)
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {

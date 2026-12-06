@@ -35,8 +35,8 @@ impl Screen for NoblesScreen {
         Some(PALETTE)
     }
 
-    fn is_overlay(&self) -> bool {
-        false
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {

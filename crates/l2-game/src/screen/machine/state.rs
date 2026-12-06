@@ -17,6 +17,7 @@ impl Machine {
             dirty: true,
             clicks: 0,
             pointer: (0, 0),
+            pointer_in: false,
             pointer_changed: false,
             tooltips: crate::tooltip::Tooltips::new(),
             tooltip_screens: Vec::new(),
@@ -166,6 +167,7 @@ impl Machine {
         // button went down or up. A key does not set it.
         match event {
             Event::Pointer { x, y } => {
+                self.pointer_in = true;
                 if (x, y) != self.pointer {
                     self.pointer = (x, y);
                     self.pointer_changed = true;
@@ -176,10 +178,12 @@ impl Machine {
             | Event::DoubleClick { x, y }
             | Event::RightClick { x, y }
             | Event::RightPress { x, y } => {
+                self.pointer_in = true;
                 self.pointer = (x, y);
                 self.pointer_changed = true;
             }
-            Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft => {}
+            Event::PointerLeft => self.pointer_in = false,
+            Event::KeyDown(_) | Event::Text(_) => {}
         }
         for depth in (0..self.stack.len()).rev() {
             let t = self.stack[depth].handle(event.shifted(-at[depth]), ctx);

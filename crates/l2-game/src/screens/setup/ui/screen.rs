@@ -17,6 +17,10 @@ impl Screen for SetupScreen {
         ScreenId::Setup(self.page)
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, ctx: &Ctx) -> String {
         let name = ctx.assets.shell.text(GROUP, 0);
         if name.is_empty() {

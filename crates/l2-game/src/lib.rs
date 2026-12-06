@@ -17,6 +17,7 @@ pub mod command;
 pub mod crash;
 pub mod cursor;
 pub mod debug_keys;
+pub mod edge_scroll;
 pub mod engagement;
 pub mod game;
 pub mod input;

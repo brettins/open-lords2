@@ -99,23 +99,9 @@ pub trait Screen {
         None
     }
 
-    /// * a framed `Ui_DrawBox` window — the four county panels, the job popup;
-    /// * a raw blit with no frame and no clear — **the village**, which is
-    ///   `vill.pl8` frame 0, 363 × 320, dropped at (64, `g_villageTopY`) over a
-    ///   campaign map it repaints itself (`FUN_004050C0` → `FUN_004CFB08` →
-    ///   `Map_DrawFrame`).
-///
-    /// The village was modelled as a page until a player opened one and said it
-    /// was a dialogue with the map still showing round it. He was right;
-    /// `docs/decisions.md` C22 records why the decompiled reasoning was not.
-    fn is_overlay(&self) -> bool {
-        false
-    }
-
-    /// C282: where this screen's 640 x 480 sits in a wider frame.
-    fn frame(&self) -> Frame {
-        Frame::Inherit
-    }
+    /// C282, C286: where this screen's 640 sits in a wider frame, and whether it draws over the
+    /// screen beneath.
+    fn frame(&self) -> Frame;
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas);
 }
@@ -124,16 +110,31 @@ pub trait Screen {
 /// shows unwidened screens centred; facts only, its code is not ours (rule 3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Frame {
-    /// `[D]` A page: centred, the frame either side dark. An overlay: where the
-    /// screen beneath it is, so it keeps the original's place over that screen.
+    /// `[D]` A screen of its own: centred, the frame either side dark. `Machine::draw` starts at
+    /// the topmost one.
+    Page,
+    /// `[D]` An overlay where the screen beneath it is: a framed `Ui_DrawBox` window, or the
+    /// village's raw blit over the map (C22): `vill.pl8` frame 0, 363 x 320, at (64,
+    /// `g_villageTopY`), over a map it repaints itself (`FUN_004050C0` -> `FUN_004CFB08` ->
+    /// `Map_DrawFrame`).
     Inherit,
     /// `[D]` A box re-centred on the frame, the screen beneath still showing.
     /// lords2-hd: every `Ui_OpenConfirm` (`0x0040E6F2`) caller opens at (160, 160).
     Centred,
-    /// `[D]` A painting over the whole 640 x 480: centred, the frame either side dark.
-    Covers,
     /// `[D]` Draws the whole frame; its own 640 columns at the right edge, the extra
     /// ones at negative x. lords2-hd: the county map's extra columns go left.
     Wide,
+}
+
+impl Frame {
+    /// C286: drawn over the screen beneath, whose palette it keeps.
+    pub const fn is_overlay(self) -> bool {
+        matches!(self, Frame::Inherit | Frame::Centred)
+    }
+
+    /// C282: where a `Wide` screen's x 0 lands in a frame `fw` wide; its extra columns are left of it.
+    pub const fn wide_origin(fw: i32) -> i32 {
+        fw - l2_view::canvas::WIDTH as i32
+    }
 }
 

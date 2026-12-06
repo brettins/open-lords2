@@ -75,6 +75,10 @@ impl Screen for RankScreen {
         ScreenId::Rank
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, _ctx: &Ctx) -> String {
         "The skirmish masters — screen 0x2F".into()
     }

@@ -140,8 +140,8 @@ impl Screen for HelpScreen {
         }
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn take_clicks(&mut self) -> u8 {

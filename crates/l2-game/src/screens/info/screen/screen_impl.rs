@@ -32,8 +32,8 @@ impl Screen for InfoScreen {
         }
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     /// **`Widget_Test`'s countdown over `DAT_004DD640`**, which runs the garrison
@@ -45,6 +45,11 @@ impl Screen for InfoScreen {
     /// has no garrison widget — so nothing is done with it.
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         let _ = self.press.tick(&mut ctx.game.pulses);
+        // Screen_FrameInput 0x0042FF10, 0x04 arm: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }` [V]. C285.
+        // arm: 0x0042FF10/info-edge-scroll-closes hover-at-edge
+        if ctx.game.scroll_dir.is_some() {
+            return Transition::Pop;
+        }
         Transition::Stay
     }
 
@@ -57,21 +62,6 @@ impl Screen for InfoScreen {
             return match event {
                 // arm: 0x0042FF10/info-right-close right-release
                 Event::RightClick { .. } => Transition::Pop,
-                // ```c
-                // if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }
-                // ```
-                //
-                // `Map_EdgeScroll` (`0x00432221`) returns 0 **at the far zoom**
-                // — `if (g_battlePhase == 0 && g_mapZoom == 2) return 0;` — so
-// the gesture does nothing there, so this reads
-// [`crate::game::Game::map_zoom_far`]
-                // any edge. Its other refusal, a message scroll being up, is
-                // vacuous here: we have no message scroll.
-                //
-                // arm: 0x0042FF10/info-edge-scroll-closes pointer
-                Event::Pointer { x, y } if !ctx.game.map_zoom_far && at_screen_edge(x, y) => {
-                    Transition::Pop
-                }
                 // **A double click reaches the garrison widget and nothing else
                 // on this screen.** `0x04`'s arm runs `Ui_OkButtonClicked` and
                 // the brush (`Hotspot_Test` kind 3), both of which read
