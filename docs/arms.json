@@ -3878,6 +3878,18 @@
       "evidence": "V"
     },
     {
+      "id": "ours/opt-battle-zoom",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 5, 'Battle zoom-out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key).",
+      "why": "C291: a key alone is hidden; the setting needs a row, which names the key.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
       "id": "ours/opt-wide",
       "status": "invention",
       "removed": false,
@@ -4083,6 +4095,17 @@
       "what": "Up moves the highlight to the previous item.",
       "why": "The original's front end has no keyboard at all -- see the group note. KEPT: a menu a person cannot drive from the keyboard is worse, not more faithful.",
       "ours": "crates/l2-game/src/screens/setup/mod.rs"
+    },
+    {
+      "id": "ours/battle-zoom-key",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "0x29, 0x2A, 0x2B",
+      "gesture": "key",
+      "what": "Z zooms the battlefield out to 16-pixel cells, twice the field each way, and back, about the cell under the pointer, or with the pointer off the field the view's middle cell and any field edge it showed; Prefs::battle_zoomed_out (BattleZoomedOut= in prefs.ini) remembers it for the next battle.",
+      "why": "C291, issue #114. FUN_004BC142 (0x004BC142) draws 16- or 32-pixel cells and FUN_004BC020's two callers both pass 32, so the original never shows the 16. App_WndProc 0x004B29BE has no 0x5A arm in WM_KEYDOWN, and its WM_CHAR arm reads only H and V during a battle (004b0000.c:2066-2073) [V], so Z shadows nothing.",
+      "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs"
     },
     {
       "id": "ours/sharp-text-toggle",

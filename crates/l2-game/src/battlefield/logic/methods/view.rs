@@ -140,39 +140,72 @@ impl LiveBattle {
 
     /// C286: the camera for a frame `frame_w` wide. Drawing passes the canvas's
     /// width: under a box the battle is not refitted, so `wide` may be stale.
-    pub fn camera_at(&self, frame_w: i32) -> l2_view::scene::Camera {
-        l2_view::scene::Wide::of(frame_w).camera(self.cam.0, self.cam.1)
+    /// C291: `far` is the seat's zoom, read when drawing for the same reason.
+    pub fn camera_at(&self, frame_w: i32, far: bool) -> l2_view::scene::Camera {
+        l2_view::scene::Wide::at(frame_w, far).camera(self.cam.0, self.cam.1)
     }
 
     /// C286: `VIEW` from the field's left edge, 0 at 640, for input at the fitted width.
+    /// C291: zoomed out past a 1440 frame, only the columns on the 80 cells.
     pub fn view(&self) -> Rect {
-        view_of(self.wide)
-    }
-
-    /// C286: `view` for a frame `frame_w` wide, for drawing.
-    pub fn view_at(&self, frame_w: i32) -> Rect {
-        view_of(l2_view::scene::Wide::of(frame_w))
+        let (r, w) = (view_of(self.wide), self.wide);
+        let x0 = r.x.max(w.x(-self.cam.0) / w.scale);
+        let x1 = (r.x + r.w).min(w.x(DIM as i32 - self.cam.0) / w.scale);
+        Rect::new(x0, r.y, x1 - x0, r.h)
     }
 
     /// C286: refit to a frame `frame_w` wide; the camera keeps the original
-    /// window, so the cells under the screen's centre stay there.
-    pub fn fit(&mut self, frame_w: i32) {
-        let wide = l2_view::scene::Wide::of(frame_w);
+    /// window, so the cells under the screen's centre stay there. C291: so does
+    /// `far`, the seat's zoom.
+    pub fn fit(&mut self, frame_w: i32, far: bool) {
+        let wide = l2_view::scene::Wide::at(frame_w, far);
         if wide != self.wide {
+            let resized = wide.frame_left() != self.wide.frame_left();
+            if wide.scale != self.wide.scale && !resized {
+                self.zoom_to(wide);
+            }
             self.wide = wide;
             self.drag = None;
+            if self.mode == Mode::Drag {
+                self.mode = Mode::Field;
+            }
             // Its x was in the old width; held, it would edge-scroll until the pointer moves.
-            self.pointer_in = false;
+            self.pointer_in &= !resized;
             self.clamp_cam();
             self.redraw = true;
         }
     }
 
+    /// C291: a zoom keeps the cell under the pointer under it; off the field, the
+    /// view's middle cell in the middle and any field edge the view showed.
+    fn zoom_to(&mut self, to: l2_view::scene::Wide) {
+        let (from, v) = (self.wide, self.view());
+        let pointed = self.pointer_in && v.contains(self.pointer.0, self.pointer.1);
+        let at = if pointed { self.pointer } else { (v.x + v.w / 2, v.y + v.h / 2) };
+        let (cx, cy) = self.cell_at(at.0, at.1);
+        let mut x = cx as i32 - (at.0 * to.scale - to.x(0)).div_euclid(TILE);
+        let mut y = cy as i32 - (at.1 * to.scale - to.y(0)).div_euclid(TILE);
+        let last = DIM as i32 - 1;
+        let (left, right) = (self.cam.0 + from.first() <= 0, self.cam.0 + from.last_whole() >= last);
+        let (top, bottom) = (self.cam.1 + from.first_row() <= 0, self.cam.1 + from.last_row() >= last);
+        if left != right && !pointed {
+            x = if left { -to.first() } else { last - to.last_whole() };
+        }
+        if top != bottom && !pointed {
+            y = if top { -to.first_row() } else { last - to.last_row() };
+        }
+        self.cam = (x, y);
+    }
+
     /// The cell a viewport pixel lands on — `FUN_004BC2A5` / `FUN_004BC2C5`,
     /// which are `(px − origin) / tileSize` and nothing else.
+    ///
+    /// C291: zoomed out, in the plane at twice the frame's pixels, which is
+    /// `(px − origin) / 16` on the frame: `FUN_004BC142`'s other tile size.
     pub fn cell_at(&self, x: i32, y: i32) -> (u8, u8) {
+        let (x, y) = (x * self.wide.scale, y * self.wide.scale);
         let cx = (self.cam.0 + (x - self.wide.x(0)).div_euclid(TILE)).clamp(0, DIM as i32 - 1);
-        let cy = (self.cam.1 + (y - VIEW.y) / TILE).clamp(0, DIM as i32 - 1);
+        let cy = (self.cam.1 + (y - self.wide.y(0)).div_euclid(TILE)).clamp(0, DIM as i32 - 1);
         (cx as u8, cy as u8)
     }
 
@@ -183,8 +216,9 @@ impl LiveBattle {
     /// in (`FUN_004BC346`, `FUN_004BC40D`). So the box snaps to whole cells with
     /// a quarter-tile of tolerance at each edge. **[V]**
     pub(crate) fn box_corners(&self, a: (i32, i32), b: (i32, i32)) -> ((u8, u8), (u8, u8)) {
-        let (x0, x1) = (a.0.min(b.0), a.0.max(b.0));
-        let (y0, y1) = (a.1.min(b.1), a.1.max(b.1));
+        let s = self.wide.scale;
+        let (x0, x1) = (a.0.min(b.0) * s, a.0.max(b.0) * s);
+        let (y0, y1) = (a.1.min(b.1) * s, a.1.max(b.1) * s);
         let near = |p: i32, origin: i32, first: i32| {
             let d = p - origin;
             let mut c = d.div_euclid(TILE);
@@ -202,11 +236,11 @@ impl LiveBattle {
             c.min(bound - 1)
         };
         let lx = self.cam.0 + near(x0, self.wide.x(0), self.wide.first());
-        let ly = self.cam.1 + near(y0, VIEW.y, 0);
+        let ly = self.cam.1 + near(y0, self.wide.y(0), self.wide.first_row());
         // FUN_004BC346 / FUN_004BC40D cap at the field's 0x50 (DAT_004e6578, DAT_004e6570),
         // not the view's: a box dragged over the panel reaches the camera's column + 19.
         let hx = self.cam.0 + far(x1, self.wide.x(0), DIM as i32);
-        let hy = self.cam.1 + far(y1, VIEW.y, DIM as i32);
+        let hy = self.cam.1 + far(y1, self.wide.y(0), DIM as i32);
         let c = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
         ((c(lx), c(ly)), (c(hx), c(hy)))
     }
@@ -287,7 +321,7 @@ impl LiveBattle {
             return None;
         }
         let (x, y) = self.pointer;
-        let (w, e) = (x <= self.wide.left, x >= 639);
+        let (w, e) = (x <= self.wide.frame_left(), x >= 639);
         let (n, s) = (y <= 0, y >= 479);
         match (n, e, s, w) {
             (true, false, false, false) => Some(ScrollDir::N),
@@ -325,6 +359,8 @@ impl LiveBattle {
         // Map_ScrollStep 0x00431F59 in g_battlePhase 2 -> Map_ScrollThrottle 0x004BBBE3 reads g_optScrollSpeed.
         self.scroll_wait = scroll_interval_ticks(scroll_speed);
         let (dx, dy) = dir.delta();
+        // C291: a step is 32 frame pixels at either zoom, two cells zoomed out.
+        let (dx, dy) = (dx * self.wide.scale, dy * self.wide.scale);
         let before = self.cam;
         self.cam = (self.cam.0 + dx, self.cam.1 + dy);
         self.clamp_cam();
@@ -343,5 +379,5 @@ impl LiveBattle {
 }
 
 fn view_of(w: l2_view::scene::Wide) -> Rect {
-    Rect::new(VIEW.x + w.left, VIEW.y, VIEW.w - w.left, VIEW.h)
+    Rect::new(VIEW.x + w.frame_left(), VIEW.y, VIEW.w - w.frame_left(), VIEW.h)
 }

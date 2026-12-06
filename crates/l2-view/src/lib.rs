@@ -6,6 +6,7 @@ pub mod drawbow;
 pub mod engines;
 pub mod fade;
 pub mod figures;
+pub mod fine;
 pub mod ink;
 pub mod missiles;
 pub mod scene;

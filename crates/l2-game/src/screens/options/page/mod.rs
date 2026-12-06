@@ -37,8 +37,8 @@ pub const GROUP_YES_NO: usize = 18;
 pub const GROUP_ON_OFF: usize = 19;
 
 pub const DISPLAY_F5_NOTE: usize = 3;
-/// `(0x48, 0x108)` in `Screen_DisplayOptions`, moved below C283's two rows.
-pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108 + OURS_ROW_H * 2);
+/// `(0x48, 0x108)` in `Screen_DisplayOptions`, moved below C283's two rows and C291's one.
+pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108 + OURS_ROW_H * 3);
 
 /// [D] C283: a row of ours is the originals' pitch, 0x20.
 pub const OURS_ROW_H: i32 = 0x20;
@@ -84,6 +84,8 @@ pub enum Setting {
     Wide,
     /// [D] ours, C259 / C283: `Prefs::sharp_text`.
     SharpText,
+    /// [D] ours, C291: `Prefs::battle_zoomed_out`, the same switch as Z in a battle.
+    BattleZoom,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
     /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
@@ -289,6 +291,15 @@ const DISPLAY: &[Row] = &[
         kind: crate::arm!("ours/opt-sharp-text", Delayed),
         words: Words::OnOff,
         setting: Setting::SharpText,
+    },
+    Row {
+        label: Label::Ours("Battle zoom-out (Z)"),
+        label_at: (0x60, 0xF0 + OURS_ROW_H * 3),
+        state_x: 0x140,
+        widget_at: (280, 236 + OURS_ROW_H * 3),
+        kind: crate::arm!("ours/opt-battle-zoom", Delayed),
+        words: Words::YesNo,
+        setting: Setting::BattleZoom,
     },
 ];
 

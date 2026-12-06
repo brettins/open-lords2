@@ -118,6 +118,8 @@ pub struct Prefs {
     pub sharp_text: bool,
     /// C282, `[D]` ours: a frame as wide as the window. On by default, as lords2-hd.
     pub wide: bool,
+    /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
+    pub battle_zoomed_out: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
@@ -167,6 +169,7 @@ impl Default for Prefs {
             full_screen: true,
             sharp_text: false,
             wide: true,
+            battle_zoomed_out: false,
             battle_controls: BattleControls::Classic,
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,

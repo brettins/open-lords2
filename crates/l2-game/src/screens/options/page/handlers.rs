@@ -131,6 +131,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::FullScreen => ctx.game.prefs.full_screen,
         Setting::Wide => ctx.game.prefs.wide,
         Setting::SharpText => ctx.game.prefs.sharp_text,
+        Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::StartGameHelp | Setting::OriginalBugs => true,
     }
@@ -148,6 +149,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
+/// | Battle zoom-out | the battlefield, `screen.rs` `fit` and `camera_at`, C291 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };
@@ -178,6 +180,7 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::FullScreen => ctx.game.prefs.full_screen = !on,
         Setting::Wide => ctx.game.prefs.wide = !on,
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,
+        Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out = !on,
         Setting::BattleControls => {
             use crate::game::BattleControls;
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
