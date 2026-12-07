@@ -210,12 +210,13 @@ impl Screen for CourtScreen {
         self.press.take_redraw()
     }
 
+    // arm: 0x0042FF10/minimap-under-the-court left-press
+    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        (!right).then_some(Transition::Pass)
+    }
+
     fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {
         match event {
-            // arm: 0x0042FF10/minimap-under-the-court left-press
-            Event::Click { x, y } if l2_view::chrome::minimap_hit_area().contains(x, y) => {
-                Transition::Pass
-            }
             // `Widget_Test(0, 0, &g_courtWidgets, 1)` — the *Greatest nobles*
             // button, `FUN_004351C4`, which is `g_screenId = 0x20`.
             Event::Click { x, y } if NOBLES_BUTTON.contains(x, y) => {

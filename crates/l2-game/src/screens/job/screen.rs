@@ -66,12 +66,13 @@ impl Screen for JobScreen {
         crate::screen::Frame::Centred
     }
 
+    // arm: 0x0042FF10/minimap-under-the-job-popup left-press
+    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        (!right).then_some(Transition::Pass)
+    }
+
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
-            // arm: 0x0042FF10/minimap-under-the-job-popup left-press
-            Event::Click { x, y } if l2_view::chrome::minimap_hit_area().contains(x, y) => {
-                Transition::Pass
-            }
             // `Screen_FrameInput`'s `0x0F` arm: the corner picture **or** a right release
             // closes the popup, and it returns to whichever screen opened it —
             // the village when `DAT_005533F4` is zero, the campaign map's
