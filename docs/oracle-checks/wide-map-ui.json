@@ -1,6 +1,6 @@
 {
- "reviewed": "777ce419927ca125ae1a2ea5d496a62a38ad8065",
- "date": "2026-12-05",
+ "reviewed": "7f177a1bc72be6b0d50f0e76e4f70b4f0d5a6b71",
+ "date": "2026-12-07",
  "behaviours": [
   {
    "file": "crates/l2-game/src/screens/about.rs",
@@ -141,6 +141,97 @@
    "address": "0x0041A844",
    "verdict": "departure",
    "note": "[D] C285: x + left; left = 0 at 640 so (2,476) unchanged"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 13,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 14,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 28,
+   "address": "0x004323FE",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 31,
+   "address": "0x0042FF10",
+   "verdict": "departure",
+   "note": "[D] C285: raster tested in the map columns under an overlay"
+  },
+  {
+   "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
+   "line": 66,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 70,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/audio/director/engine/director.rs",
+   "line": 343,
+   "address": "0x0042FF10",
+   "verdict": "departure",
+   "note": "[D] Sound_StopOneShot on Job leaving the stack; FUN_0041438C not read"
+  },
+  {
+   "file": "crates/l2-game/src/screens/ratings/render.rs",
+   "line": 39,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/court.rs",
+   "line": 214,
+   "address": "0x0042FF10",
+   "verdict": "mismatch",
+   "note": "0x09 arm ends in an unconditional goto LAB_00431f25 (00420000.c:7027); epilogue never runs"
+  },
+  {
+   "file": "crates/l2-game/src/screens/supplies/screen.rs",
+   "line": 120,
+   "address": "0x0042FF10",
+   "verdict": "mismatch",
+   "note": "0x18 arm ends in an unconditional goto LAB_00431f25 (00420000.c:7204); epilogue never runs"
+  },
+  {
+   "file": "crates/l2-game/src/screens/nobles/view.rs",
+   "line": 43,
+   "address": "0x0042FF10",
+   "verdict": "mismatch",
+   "note": "0x20 arm ends in an unconditional goto LAB_00431f25 (00420000.c:6981); epilogue never runs"
+  },
+  {
+   "file": "crates/l2-game/src/screens/tip.rs",
+   "line": 93,
+   "address": "0x0043253A",
+   "verdict": "mismatch",
+   "note": "Minimap_Click returns 0 when g_mouseRightPressed != 0; ours unhosts on a right press too"
+  },
+  {
+   "file": "crates/l2-game/src/screens/tip.rs",
+   "line": 94,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
   }
  ]
 }
