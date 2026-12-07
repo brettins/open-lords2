@@ -869,13 +869,13 @@
       "status": "reproduced",
       "group": "panels",
       "screen": "0x04",
-      "gesture": "pointer",
+      "gesture": "hover-at-edge",
       "addr": "0x0042FF10",
       "what": "Map_EdgeScroll() returning non-zero CLOSES the panel. Holding the cursor at the edge of the screen with the information panel up puts you back on the map.",
-      "note": "Needed Game::map_zoom_far to be reproducible at all: Map_EdgeScroll returns 0 at the far zoom, so the gesture does nothing there, and an overlay in our stack cannot see MapScreen. Its other refusal -- g_messageGroup != 0 -- is vacuous until there is a message scroll.",
+      "note": "CNEW-edgescroll: Map_EdgeScroll is one port, edge_scroll::dir, which Machine::scroll_dir feeds once a frame through Game::scroll_dir. Both refusals, g_messageGroup and the far zoom, are in it.",
       "evidence": "V",
       "merged": "0x00432221/info-panel-edge-scroll-leaves (management-screens) was a second record for this arm and was folded in here. Its text: 0x04's arm runs Map_EdgeScroll SECOND, and a scroll CLOSES THE PANEL: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }`. Pushing the pointer into the edge of the screen with the information panel up dismisses it.",
-      "ours": "crates/l2-game/src/screens/info/mod.rs"
+      "ours": "crates/l2-game/src/screens/info/screen/screen_impl.rs"
     },
     {
       "id": "0x0042FF10/info-ok",

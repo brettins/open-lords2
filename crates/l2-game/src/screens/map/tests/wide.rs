@@ -21,7 +21,7 @@ macro_rules! world {
 fn paint(s: &mut MapScreen, game: &mut crate::Game, assets: &crate::game::Assets) -> Canvas {
     let fw = assets.frame_w;
     let mut c = Canvas::new(fw as usize, HEIGHT);
-    c.origin = fw - CANVAS_W;
+    c.origin = Frame::wide_origin(fw);
     s.draw(&Ctx { game, assets }, &mut c);
     c
 }
@@ -92,23 +92,17 @@ fn a_county_in_the_new_columns_is_the_one_a_narrow_view_has_there() {
     assert!(counties > 100, "the new columns hold counties: {counties} picks");
 }
 
-/// C282: the pointer at the frame's left edge scrolls west, as at x 0 in 640, and one
-/// column inside it does not. Ablation, run: `west` back to `x <= 0` and every
-/// new column scrolls.
+/// C282, CNEW-edgescroll: in a 960 frame the edges are columns 0 and 959, and the original x 0 (column 320)
+/// is not one. Ablation, run: `Machine::scroll_dir` passes `(fw - CANVAS_W, fw)` for `shown` and
+/// the column 1 row fails.
 #[test]
-fn the_frames_left_edge_scrolls_west() {
-    let (mut game, mut assets) = world!();
+fn the_frames_edges_are_the_only_edges() {
+    let mut game = crate::Game::new(1);
+    let mut assets = crate::game::Assets::placeholder();
     assets.frame_w = 960;
-    let mut s = MapScreen::new();
-    paint(&mut s, &mut game, &assets);
-    for (x, scrolls) in [(-320, true), (-319, false), (-100, false), (0, false)] {
-        s.view = Viewport::new(40, 20);
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        s.handle(Event::Pointer { x, y: 240 }, &mut ctx);
-        for _ in 0..8 {
-            s.update(&mut ctx);
-        }
-        assert_eq!(s.viewport().col < 20, scrolls, "x {x}: {:?}", s.viewport());
-        s.handle(Event::PointerLeft, &mut ctx);
+    let mut m = crate::screen::Machine::new(ScreenId::Campaign);
+    for (x, want) in [(0, Some(Dir::W)), (1, None), (320, None), (959, Some(Dir::E))] {
+        m.handle(Event::Pointer { x, y: 240 }, &mut Ctx { game: &mut game, assets: &assets });
+        assert_eq!(m.scroll_dir(&game, assets.frame_w), want, "frame column {x}");
     }
 }

@@ -28,7 +28,7 @@ impl Machine {
         if map == top || self.stack[map + 1..=top].iter().any(|s| s.id() == ScreenId::Battlefield) {
             return false;
         }
-        let base = (map..=top).rev().find(|&i| !self.stack[i].is_overlay()).unwrap_or(map);
+        let base = (map..=top).rev().find(|&i| !self.stack[i].frame().is_overlay()).unwrap_or(map);
         let mx = x - at[base];
         if !l2_view::chrome::minimap_hit_area().contains(mx, y) {
             return false;

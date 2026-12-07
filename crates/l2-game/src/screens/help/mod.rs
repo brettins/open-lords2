@@ -140,9 +140,6 @@ impl Screen for HelpScreen {
         }
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
 
     /// #81, C285 `[D]`: ours, `BOX` x 32..608, centred on the screen; the original opens
     /// WinHelp (C241). At 640 `Centred` and `Inherit` are the same origin.

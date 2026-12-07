@@ -106,9 +106,6 @@ impl Screen for SuppliesScreen {
         "Send supplies — screen 0x18".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
 
     /// #81, C285 `[D]`: `BOX` 0x40, 0x16 cols: x 64..416, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.

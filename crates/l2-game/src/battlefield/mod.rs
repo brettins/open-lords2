@@ -177,32 +177,18 @@ impl BannerLayout {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScrollDir {
-    N,
-    NE,
-    E,
-    SE,
-    S,
-    SW,
-    W,
-    NW,
-}
-
-impl ScrollDir {
-    /// `Map_ScrollStep` (`0x00431F59`)'s `g_battlePhase == 2` half: **one cell**
-    /// per step, against the campaign map's two rows and one column. **[V]**
-    pub fn delta(self) -> (i32, i32) {
-        match self {
-            ScrollDir::N => (0, -1),
-            ScrollDir::NE => (1, -1),
-            ScrollDir::E => (1, 0),
-            ScrollDir::SE => (1, 1),
-            ScrollDir::S => (0, 1),
-            ScrollDir::SW => (-1, 1),
-            ScrollDir::W => (-1, 0),
-            ScrollDir::NW => (-1, -1),
-        }
+/// `Map_ScrollStep` (`0x00431F59`)'s `g_battlePhase == 2` half: one cell per step [V].
+pub fn cell_step(dir: l2_view::campaign::Dir) -> (i32, i32) {
+    use l2_view::campaign::Dir;
+    match dir {
+        Dir::N => (0, -1),
+        Dir::NE => (1, -1),
+        Dir::E => (1, 0),
+        Dir::SE => (1, 1),
+        Dir::S => (0, 1),
+        Dir::SW => (-1, 1),
+        Dir::W => (-1, 0),
+        Dir::NW => (-1, -1),
     }
 }
 

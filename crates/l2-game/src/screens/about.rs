@@ -80,9 +80,6 @@ impl Screen for AboutScreen {
         "About — screen 0x25".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
 
     /// #81, C285 `[D]`: `BOX_X` 0x60, 0x16 cols: x 96..448, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.

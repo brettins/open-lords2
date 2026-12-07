@@ -16,6 +16,8 @@ pub struct Machine {
     pub(crate) dirty: bool,
     pub(crate) clicks: u32,
     pub(crate) pointer: (i32, i32),
+    /// CNEW-edgescroll: false after `Event::PointerLeft`.
+    pub(crate) pointer_in: bool,
     /// **`g_mouseInputChanged`** — the pointer moved or a button changed since
     /// the last tick. `FUN_004B191E` recomputes it once a frame, so it is taken
     /// once a tick, by [`Machine::run_tooltips`].

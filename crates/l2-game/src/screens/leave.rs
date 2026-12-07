@@ -132,9 +132,6 @@ impl Screen for LeaveScreen {
         "Leave the game".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
 
     /// #81, C285 `[D]`: `BOX` 0x80, 0x12 cols: x 128..416, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.

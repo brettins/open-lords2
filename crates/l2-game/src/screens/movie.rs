@@ -127,14 +127,14 @@ impl Screen for MovieScreen {
         self.film.title().to_string()
     }
 
-    fn is_overlay(&self) -> bool {
-        self.film.is_over_a_screen()
-    }
-
     /// #81, C285 `[D]`: the capture and ending windows, and the battle film in the
     /// outcome window's recess, sit on the original's map area. A page ignores it.
     fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Centred
+        if self.film.is_over_a_screen() {
+            crate::screen::Frame::Centred
+        } else {
+            crate::screen::Frame::Page
+        }
     }
 
     fn live_palette(&self) -> Option<l2_formats::Palette> {

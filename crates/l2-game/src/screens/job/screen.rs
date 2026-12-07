@@ -38,6 +38,11 @@ impl JobScreen {
         Rect::new(BOX_X, BOX_Y, BOX_COLS * 16, BOX_ROWS[job.min(JOB_COUNT - 1)] * 16)
     }
 
+    /// CNEW-placement: where this page's art starts in its own columns; only the blacksmith's moves.
+    fn art_x(&self, frame_w: i32) -> i32 {
+        if self.job == BLACKSMITH { art_x(frame_w) } else { 0 }
+    }
+
     pub fn ok_button(job: usize) -> Rect {
         let job = job.min(JOB_COUNT - 1);
         if job == BLACKSMITH {
@@ -56,9 +61,6 @@ impl Screen for JobScreen {
         format!("{} - county {}", JOB_NAMES[self.job], self.county)
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
 
     /// #81, C285 `[D]`: `BOX_X` 48, 25 cols: x 48..448, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
@@ -72,6 +74,7 @@ impl Screen for JobScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        let art = self.art_x(ctx.assets.frame_w);
         match event {
             // `Screen_FrameInput`'s `0x0F` arm: the corner picture **or** a right release
             // closes the popup, and it returns to whichever screen opened it —
@@ -81,7 +84,7 @@ impl Screen for JobScreen {
             //
             // arm: 0x0042FF10/job-popup-closes right-release
             Event::RightClick { .. } => Transition::Pop,
-            Event::Click { x, y } if JobScreen::ok_button(self.job).contains(x, y) => {
+            Event::Click { x, y } if JobScreen::ok_button(self.job).contains(x - art, y) => {
                 Transition::Pop
             }
             // `Screen_HandleInput`'s (`0x004BA9C8`) `0x0F` arm:
@@ -97,7 +100,7 @@ impl Screen for JobScreen {
             //
             // arm: 0x004BA9C8/blacksmith-weapon-choice left-press
             Event::Click { x, y } if self.job == BLACKSMITH => {
-                match weapon_at(x, y) {
+                match weapon_at(x - art, y) {
                     Some(w) => {
                         let county = self.county as usize;
                         ctx.issue(crate::command::SetWeaponType { county, weapon: w });
@@ -131,6 +134,18 @@ impl Screen for JobScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        if self.job == BLACKSMITH {
+            cover(ctx, canvas);
+        }
+        let art = self.art_x(ctx.assets.frame_w);
+        canvas.origin += art;
+        self.paint(ctx, canvas);
+        canvas.origin -= art;
+    }
+}
+
+impl JobScreen {
+    fn paint(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let ink = &ctx.assets.ink;
         let pen = Pen {
             assets: &ctx.assets.shell,

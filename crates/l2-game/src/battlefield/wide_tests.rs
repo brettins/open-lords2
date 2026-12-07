@@ -39,20 +39,19 @@ fn the_wide_camera_stops_with_the_fields_edge_at_the_frames() {
     assert_eq!(b.cam.0 + b.wide.last_whole(), DIM as i32 - 1, "cell 79 is the last whole column");
 }
 
-/// C286: `Map_EdgeScroll`'s west edge is the frame's left pixel.
-/// Ablation, run: `x <= 0` scrolls west from the middle of a 960 field.
+/// C286, CNEW-edgescroll: over a wide field `Map_EdgeScroll`'s west edge is the frame's
+/// left pixel, the field being `Frame::Wide` (`Machine::scroll_dir`).
+/// Ablation, run: `BattlefieldScreen::frame` as `Page` and frame x 100 scrolls west at 960.
 #[test]
 fn the_west_edge_scroll_is_the_frames_left_pixel() {
-    let mut b = battle();
-    b.fit(960, false);
-    b.pointer_in = true;
-    b.pointer = (0, 200);
-    assert_eq!(b.edge_direction(), None);
-    b.pointer = (b.wide.left, 200);
-    assert_eq!(b.edge_direction(), Some(ScrollDir::W));
-    b.fit(640, false);
-    (b.pointer, b.pointer_in) = ((0, 200), true);
-    assert_eq!(b.edge_direction(), Some(ScrollDir::W), "640 as the original");
+    use l2_view::campaign::Dir;
+    let game = crate::Game::new(1);
+    let mut m = crate::screen::Machine::new(crate::screen::ScreenId::Battlefield);
+    m.pointer_in = true;
+    for (fw, x, want) in [(960, 0, Some(Dir::W)), (960, 100, None), (640, 0, Some(Dir::W))] {
+        m.pointer = (x, 200);
+        assert_eq!(m.scroll_dir(&game, fw), want, "frame {fw}, x {x}");
+    }
 }
 
 /// C286: a battle box and the battle film over a wide field sit where a `Centred` box
@@ -63,7 +62,7 @@ fn the_battle_film_lands_on_the_outcome_window_over_a_wide_field() {
     for fw in [640, 960, 1706] {
         let mut m = crate::screen::Machine::new(crate::screen::ScreenId::Battlefield);
         m.push(crate::screen::ScreenId::Movie(crate::movie::Film::Battle { file: "battle" }));
-        let (at, live) = m.placed(fw);
+        let crate::screen::Placement { origins: at, shown: live } = m.placed(fw);
         assert_eq!(at[0], fw - 640, "{fw}: the field's 640 at the right edge");
         assert_eq!(live, (0, fw), "{fw}: the whole frame is the field's");
         assert_eq!(at[1], (fw - 640) / 2, "{fw}: the film where the outcome window is");
@@ -82,16 +81,3 @@ fn a_drag_box_runs_past_the_view_to_the_fields_edge() {
     assert_eq!((hi.0 as i32, hi.1 as i32), (30 + 19, 30 + 13));
 }
 
-/// C286: Wide screen turned off from a box mid-battle; the pointer the battle last saw
-/// was in the wide frame's x, and must not count as the new west edge.
-/// Ablation, run: drop `pointer_in = false` from `fit` and the field scrolls west.
-#[test]
-fn a_narrower_frame_does_not_scroll_on_a_pointer_from_the_wider_one() {
-    let mut b = battle();
-    b.fit(853, false);
-    b.pointer_in = true;
-    b.pointer = (-99, 12);
-    assert_eq!(b.edge_direction(), None);
-    b.fit(640, false);
-    assert_eq!(b.edge_direction(), None);
-}

@@ -46,5 +46,5 @@ fn the_spinner_leaves_on_the_right_release_or_the_corner_release() {
 fn the_two_speed_items_open_screen_0x21() {
     assert_eq!(Spin::GameSpeed.prompt(), 1);
     assert_eq!(Spin::ScrollSpeed.prompt(), 2);
-    assert!(ScreenId::Slider(Spin::GameSpeed).build().is_overlay());
+    assert!(ScreenId::Slider(Spin::GameSpeed).build().frame().is_overlay());
 }

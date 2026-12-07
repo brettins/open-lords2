@@ -312,30 +312,6 @@ impl LiveBattle {
     }
 
 
-    /// `Map_EdgeScroll` (`0x00432221`) — the pointer against the outermost pixel
-    /// of the screen. Unlike the campaign map's, the battle's is never disabled
-    /// by a zoom: the `g_mapZoom == 2` early-out is guarded on
-    /// `g_battlePhase == 0`.
-    pub fn edge_direction(&self) -> Option<ScrollDir> {
-        if !self.pointer_in {
-            return None;
-        }
-        let (x, y) = self.pointer;
-        let (w, e) = (x <= self.wide.frame_left(), x >= 639);
-        let (n, s) = (y <= 0, y >= 479);
-        match (n, e, s, w) {
-            (true, false, false, false) => Some(ScrollDir::N),
-            (true, true, false, false) => Some(ScrollDir::NE),
-            (false, true, false, false) => Some(ScrollDir::E),
-            (false, true, true, false) => Some(ScrollDir::SE),
-            (false, false, true, false) => Some(ScrollDir::S),
-            (false, false, true, true) => Some(ScrollDir::SW),
-            (false, false, false, true) => Some(ScrollDir::W),
-            (true, false, false, true) => Some(ScrollDir::NW),
-            _ => None,
-        }
-    }
-
     /// `Map_ScrollStep` (`0x00431F59`)'s battle half, through
     /// `Map_ScrollThrottle`'s interval.
     ///
@@ -347,8 +323,8 @@ impl LiveBattle {
     /// a second.
     ///
     /// // arm: 0x00432221/battle-edge-scroll hover-at-edge
-    pub fn edge_scroll(&mut self, scroll_speed: i32) -> bool {
-        let Some(dir) = self.edge_direction() else {
+    pub fn edge_scroll(&mut self, edge: Option<l2_view::campaign::Dir>, scroll_speed: i32) -> bool {
+        let Some(dir) = edge else {
             self.scroll_wait = 0;
             return false;
         };
@@ -359,7 +335,7 @@ impl LiveBattle {
         // Map_ScrollStep 0x00431F59 in g_battlePhase 2 -> Map_ScrollThrottle 0x004BBBE3 reads g_optScrollSpeed.
         // A battle is never screen 0x10, the map's move order [I].
         self.scroll_wait = crate::screen::pace::scroll_interval_ticks(scroll_speed, false);
-        let (dx, dy) = dir.delta();
+        let (dx, dy) = crate::battlefield::cell_step(dir);
         // C291: a step is 32 frame pixels at either zoom, two cells zoomed out.
         let (dx, dy) = (dx * self.wide.scale, dy * self.wide.scale);
         let before = self.cam;

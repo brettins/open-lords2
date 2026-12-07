@@ -142,8 +142,8 @@ fn a_popup_is_drawn_over_what_was_underneath() {
     // two graduated screens instead: the court, which paints over the map,
     // and the Battle Master ratings
     // The claim outlives its examples, which is what a claim is for.
-    assert!(CourtScreen::new().is_overlay(), "the court paints over what opened it");
-    assert!(!RatingsScreen::new().is_overlay(), "the ratings screen is a page of its own");
+    assert!(CourtScreen::new().frame().is_overlay(), "the court paints over what opened it");
+    assert!(!RatingsScreen::new().frame().is_overlay(), "the ratings screen is a page of its own");
 
     let mut m = Machine::new(ScreenId::Index);
     m.push(ScreenId::Court);

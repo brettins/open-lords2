@@ -18,7 +18,6 @@ impl MapScreen {
             focus: Focus::None,
             status: "CLICK A COUNTY".into(),
             pointer: (CANVAS_W / 2, CANVAS_H / 2),
-            pointer_in: false,
             scrolled: false,
             opened: false,
             flag_tick: 0,

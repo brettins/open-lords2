@@ -13084,3 +13084,58 @@ Presentation only: out of the digest and the save, as C286's `wide`. At 32 pixel
 Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
 Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
 battle screen itself.
+
+**CNEW-edgescroll — One `Map_EdgeScroll`: the machine reads the pointer against the shown frame, and the map, the battlefield and the information panel read `Game::scroll_dir`.**
+A player on a wide frame opened a field's information panel from the new columns, and it closed
+as the pointer moved toward it. `[V]`, Ghidra on the shipped `Lords2.exe`: `Map_EdgeScroll`
+(`0x00432221`) has one caller, `Screen_FrameInput` (`0x0042FF10`), at five sites. It returns 0
+when `g_messageGroup` (`0x0053E910`) is nonzero and when `g_battlePhase == 0 && g_mapZoom == 2`,
+tests the cursor against `0`, `DAT_004E65A0 - 1`, `0`, `DAT_004EA838 - 1`, writes
+`g_mapScrollDir` (`0x005533A4`, 0..7 from north clockwise, 8 none), calls `Map_ScrollStep`, and
+returns 1 at any edge. `Map_ScrollStep` (`0x00431F59`) has no zoom test: it steps the map, or one
+battle cell, by `g_battlePhase`, and reverts when `Map_ScrollThrottle` (`0x004BBBE3`) refuses.
+**The defect.** Ours had four pieces of one function. The map's edge test moved to the frame edge
+in C282. The panel's was `x <= 0` in its own columns, so every column left of the original x 0
+was an edge. The battlefield's used 639 and 479. The far refusal lived in `Viewport::scrolled` and
+in the panel, and two enums held `g_mapScrollDir`. The panel's note called the message refusal
+vacuous.
+**Now.** `edge_scroll::dir` is the test, with both refusals. `Machine::scroll_dir` feeds it the
+pointer in frame columns, the shown columns of `Machine::placed` for `DAT_004E65A0`,
+`g_messageGroup`, and the far zoom unless a battlefield is on the stack: `g_battlePhase == 0` read
+as no battlefield `[I]`. `Machine::update_screens` clears `Game::scroll_dir` after the pulses and
+writes it just before the top screen's `update`, so `wind_battle` under an overlay never scrolls.
+The map and the battlefield step on it, and the panel pops on it. `l2_view::campaign::Dir` is the
+one `g_mapScrollDir`, and `battlefield::cell_step` is the battle's step. The throttle stays C284's
+`pace::scroll_interval_ticks`.
+**Rejected.** `at_screen_edge` with `640 - frame_w` (three copies stay, and the battlefield breaks
+when it widens); a `Ctx` field (483 constructions); a per-screen placement hook; a per-frame
+`Event::Edge` (a resting pointer is state). Tests: `edge_scroll`
+`the_ladder_names_every_edge_of_the_shown_columns`, `a_message_or_the_far_campaign_refuses_the_edge`;
+`map/tests/wide.rs` `the_frames_edges_are_the_only_edges`; `screens_info/wide_frame.rs`
+`the_info_panel_over_a_wide_map_closes_only_at_the_frames_edge`; each ablated.
+
+**CNEW-placement — One required `Screen::frame`: four placements, one Wide origin, and the blacksmith page covers the map's view columns with its art centred in them.**
+`[V]` as `screens/job/mod.rs` records it: `Panel_JobBlacksmith` (`0x00413155`) paints the shop at
+(0, 24), a 480 x 56 strip at y 424, and the `Ui_DrawBox(0, 0x180, 0x1E, 6)` footer, 480 x 96. Its
+extents stop at x 480, so the map's menu bar and sidebar show round it `[I]`.
+**The defect.** On a wide frame the blacksmith page showed the campaign map in the new columns,
+where every other 4:3 page shows black. `JobScreen` got the default `Frame::Inherit` for all nine
+jobs. Placement was two optional methods with defaults, `is_overlay` and `frame`, and three of
+their pairs meant nothing. C282 declared `Frame::Covers`, but no screen returned it, and its arm
+re-centred the page away from the map's sidebar. The map and `Machine::placed` each computed the
+Wide origin.
+**Now.** `Screen::frame` is required and `is_overlay` is gone: `Frame` is `Page`, `Inherit`,
+`Centred` or `Wide`, and `Frame::is_overlay` derives the old question. All 41 screens state one,
+each the placement it had; `Covers` is gone. The blacksmith stays `Inherit` at the map's place, so
+the menu bar spans the frame and the sidebar stays at the right edge. `blacksmith_part::cover`
+paints the map's view columns black, the original's 480 and the ones C282 adds, and the page's art
+and weapons sit `art_x` columns left, centred in them. `Frame::wide_origin` is the one Wide origin:
+`Machine::placed`, `MapScreen::fit`, `left`, `set_zoom` and `art_x` call it.
+**Rejected.** `Frame::Covers` as it was (it splits the page from the sidebar); the page's 640 at
+the map's place with the frame round it dark (a player saw it against the right edge while other
+4:3 pages are centred, and a centred letter over it lost its left columns); the page and the map
+beneath it centred together (the sidebar would be the one piece of interface that moves); a
+separate screen for the blacksmith (one `g_screenId 0x0F`, one `Panel_JobDetail`); a placement
+hook (screen state would depend on call order); a pixel test of every overlay (it needs the
+install's art and a coverage heuristic). Tests: `job/mod.rs`
+`the_blacksmith_art_is_centred_in_the_map_columns_beside_the_sidebar`, ablated.

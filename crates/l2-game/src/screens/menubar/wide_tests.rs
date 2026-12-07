@@ -86,7 +86,7 @@ fn boxes_over_the_wide_map_centre_on_its_map_area() {
         let mut m = Machine::new(ScreenId::Campaign);
         m.push(id);
         for fw in WIDTHS {
-            let (at, _) = m.placed(fw);
+            let at = m.placed(fw).origins;
             assert_eq!(at[0], map_origin(fw), "{id:?} at {fw}: the map");
             let centre = at[1] + 240;
             assert!((centre - (fw - 160) / 2).abs() <= 1, "{id:?} at {fw}: centre {centre}");
@@ -105,7 +105,7 @@ fn the_options_box_keeps_its_place_on_the_monitor_when_wide_screen_toggles() {
         let s = window::scale(w, h) as i32;
         let monitor_x = |wide: bool| {
             let fw = window::frame_w(w, h, wide);
-            let (at, _) = m.placed(fw as i32);
+            let at = m.placed(fw as i32).origins;
             window::origin(w, h, fw).0 + at[1] * s
         };
         // An odd spare width (853 - 640) halves down: within one frame pixel.

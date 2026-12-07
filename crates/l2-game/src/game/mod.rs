@@ -397,6 +397,10 @@ pub struct Game {
     /// `Tick_Pulses` (`0x004BBC80`) and `FUN_00451F1A`, `Battle_Frame`'s first calls each frame
     /// on every screen [V]. C284. not-encoded: presentation, one frame of it.
     pub pulses: l2_view::pulses::Pulses,
+    /// `g_mapScrollDir` (`0x005533A4`) as `Map_EdgeScroll` (`0x00432221`) leaves it for the top
+    /// screen's `update`; `None` elsewhere. `Machine::update_screens` writes it. CNEW-edgescroll.
+    /// not-encoded: presentation, one frame of it.
+    pub scroll_dir: Option<l2_view::campaign::Dir>,
 
     /// **The frame each unit's tick handler wrote before it stepped** —
     /// `+0x07`, which `Map_DrawArmies` draws. See [`UnitFrames`].

@@ -88,9 +88,6 @@ impl Screen for OptionsScreen {
         }
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
 
     /// #81, C285 `[D]`: x 48..432, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.

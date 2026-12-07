@@ -15,7 +15,7 @@
 //! is `Map_DrawFrame()` behind a 16 ms throttle — **the campaign map beneath
 //! the inset, repainted every frame**. It is excluded from the counts below
 //! and from `tools/audit/draws-A.json`; our equivalent is
-//! [`Screen::is_overlay`] plus the map screen sitting under us on the stack.
+//! [`Frame::Inherit`](crate::screen::Frame::Inherit) plus the map screen sitting under us on the stack.
 //!
 //! ```text
 //! Panel_Population():                                           0x004110B1
@@ -202,7 +202,7 @@
 //! *(**Fixed.** This list used to carry a fourth entry: "what is behind the
 //! panels — the original has the campaign map there; the map screen is another
 //! file, so this one paints a flat ground." It no longer does. The panels are
-//! [overlays](crate::screen::Screen::is_overlay) and the machine paints the map
+//! [overlays](crate::screen::Frame::Inherit) and the machine paints the map
 //! screen beneath them, which is the same correction the village needed —
 //! `docs/decisions.md` C22.)*
 //!

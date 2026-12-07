@@ -175,9 +175,6 @@ impl Screen for ComposeScreen {
         "Dispatch a message".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
 
     /// #81, C285 `[D]`: opened over the diplomacy box, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
