@@ -33,6 +33,7 @@ macro_rules! world {
 }
 
 mod setup_tests;
+mod custom_page_tests;
 mod skirmish_draw_tests;
 mod skirmish_file_tests;
 mod skirmish_tests;
@@ -45,6 +46,8 @@ pub(crate) fn click(screen: &mut SetupScreen, game: &mut Game, assets: &Assets, 
 }
 
 fn tick(screen: &mut SetupScreen, game: &mut Game, assets: &Assets) {
+    // Battle_Frame 0x004B99C0 runs Tick_Pulses 0x004BBC80 before the screen [V], as Machine::update_screens.
+    game.pulses.frame(l2_game::TICK_MS);
     let mut ctx = Ctx { game, assets };
     screen.update(&mut ctx);
 }

@@ -6,7 +6,7 @@ use l2_game::game::{Assets, Game};
 use l2_game::input::{Event, Key};
 use l2_game::screen::{Ctx, Screen, Transition};
 use l2_game::screens::setup::{SetupPage, SetupScreen, NAME_PLATE_X, NAME_PLATE_Y, NAME_X};
-use l2_game::text::{FontMetrics, Kind, PlayerName, TextField, NAME_MAX_TYPED, PLAYER_NAME_LEN};
+use l2_game::text::{FontMetrics, Kind, PlayerName, TextField, PLAYER_NAME_LEN};
 use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::tables::Tables;
 use l2_view::Canvas;
@@ -51,7 +51,7 @@ fn the_name_field_stops_at_sixteen_characters() {
     let (mut game, assets) = bare();
     let mut m = name_page(&mut game, &assets);
     type_into(&mut m, &mut game, &assets, "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
-    assert_eq!(field_of(&m), "ABCDEFGHIJKLMNOP", "sixteen, and no message about the rest");
+    assert_eq!(field_of(&m), format!("{:<20}", "ABCDEFGHIJKLMNOP"), "sixteen; the default's last four spaces stay");
 
     let (mut game, assets) = bare();
     let mut m = name_page(&mut game, &assets);
@@ -60,10 +60,9 @@ fn the_name_field_stops_at_sixteen_characters() {
     type_into(&mut m, &mut game, &assets, "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
     assert_eq!(
         field_of(&m),
-        "ABCDEFGHIPlayer1",
-        "nine inserted in front of the seven-character seed, and the tenth refused",
+        l2_game::text::DEFAULT_PLAYER_NAME,
+        "the default is already twenty characters, so insert refuses all of them [V] l2h",
     );
-    assert_eq!(field_of(&m).len(), NAME_MAX_TYPED);
 }
 
 

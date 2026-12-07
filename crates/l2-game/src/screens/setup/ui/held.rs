@@ -47,7 +47,7 @@ impl SetupScreen {
 
     pub(crate) fn tick_held(&mut self, ctx: &mut Ctx) -> Transition {
         let mut transition = Transition::Stay;
-        for i in self.press.tick() {
+        for i in self.press.tick(&mut ctx.game.pulses) {
             let arm = self.held_table().get(i).map(|&(_, a)| a);
             match arm {
                 Some(a) => transition = self.act(a, ctx),

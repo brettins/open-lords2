@@ -84,7 +84,7 @@ pub struct VillageScreen {
     /// Closing the village and reopening it starts the loop again, which is
     /// also what the original does — `Village_Draw`'s reload path resets the
     /// counters through `FUN_004050C0`.
-    clock: vill::AnimationClock,
+    beats: vill::Beats,
     animated: bool,
 }
 

@@ -10,6 +10,7 @@ use l2_game::press::{self, Kind, Press, Widget};
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::county::{self, Panel};
 use l2_game::Game;
+use l2_view::pulses::Pulses;
 
 /// `Widget_Draw` (`0x0040CFD2`) is
 /// `if (kind == 4 || kind == 5) { frame = rec[0x04]; if (rec[0x0D]) frame++; }`.
@@ -42,19 +43,21 @@ fn a_kind_five_press_waits_twenty_ticks_with_the_picture_held_down() {
         Widget::new(Rect::new(48, 0, 32, 32), Kind::Delayed),
     ];
     let mut p = Press::new();
+    let mut pulses = Pulses::default();
     assert_eq!(p.event(&table, Event::Click { x: 60, y: 4 }), None, "the press does not act");
     assert!(p.is_pressed(1) && !p.is_pressed(0), "the gauntlet goes down at once, and only it");
     for t in 1..press::DELAYED_FRAMES as u32 {
-        assert_eq!(p.tick().next(), None, "nothing has happened at tick {t}");
+        assert_eq!(p.tick(&mut pulses).next(), None, "nothing has happened at tick {t}");
         assert!(p.is_pressed(1), "and it is still down");
     }
-    assert_eq!(p.tick().collect::<Vec<_>>(), vec![1], "the handler runs on the twentieth tick");
+    let fired: Vec<usize> = p.tick(&mut pulses).collect();
+    assert_eq!(fired, vec![1], "the handler runs on the twentieth tick");
     assert!(!p.any_pressed(), "and the picture comes back up");
 }
 
 /// `Hotspot_Test`'s kind-2 arm consults `DAT_0057D3C8` — one of `Tick_Pulses`'
 /// eight dividers, every fourth 80 ms pulse — and never touches the 48-byte
-/// table. So it fires at a constant [`press::HELD_PULSE_MS`] from the first
+/// table. So it fires at a constant `DAT_0057D3C8` from the first
 /// repeat to the last, where kind 4's first repeat is 240 ms after the press
 /// and its last is every 30 ms.
 ///
@@ -65,23 +68,21 @@ fn a_kind_five_press_waits_twenty_ticks_with_the_picture_held_down() {
 fn the_held_pulse_is_flat_where_the_repeat_ramp_accelerates() {
     let table = [Widget::new(Rect::new(0, 0, 24, 24), Kind::Held)];
     let mut p = Press::new();
+    let mut pulses = Pulses::default();
     assert_eq!(p.event(&table, Event::Click { x: 4, y: 4 }), Some(0), "kind 2 fires on the press");
     assert!(!p.any_pressed(), "a hotspot record has no picture");
 
     let mut at = Vec::new();
     for t in 1..=200u32 {
-        if p.tick().any(|w| w == 0) {
+        pulses.frame(l2_game::TICK_MS);
+        if p.tick(&mut pulses).any(|w| w == 0) {
             at.push(t);
         }
     }
     assert!(at.len() >= 3, "kind 2 must repeat: {at:?}");
     let gaps: Vec<u32> = at.windows(2).map(|w| w[1] - w[0]).collect();
     assert!(gaps.iter().all(|&g| g == gaps[0]), "the pulse must be FLAT, gaps {gaps:?}");
-    assert_eq!(
-        gaps[0] * press::TICK_MS,
-        press::HELD_PULSE_MS,
-        "and it must be the 320 ms one, not the 30 ms one",
-    );
+    assert_eq!(gaps[0], 32, "DAT_0057D3C8, 32 ticks at C179's 16 ms tick, not the 30 ms gate");
 }
 
 /// **Ablation, run: make the `Event::DoubleClick` arm of `Press::event` answer

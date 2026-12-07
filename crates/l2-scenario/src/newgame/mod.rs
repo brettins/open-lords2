@@ -36,6 +36,7 @@ mod fields;
 use fields::*;
 mod setup;
 use setup::*;
+pub use setup::{assign_lords, Assignment};
 mod scenario;
 mod tests_part;
 

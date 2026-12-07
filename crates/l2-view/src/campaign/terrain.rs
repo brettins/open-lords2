@@ -158,15 +158,16 @@ pub fn industry_step(commodity: usize, frame: u8) -> u8 {
 /// firing every 2, 4 and 8 of it. `g_pulse80` and `g_pulse160` are already
 /// named in `docs/symbols.json`; `DAT_0057D3C8` is the fourth counter and
 /// `DAT_0058FD08` the eighth, so 320 ms and 640 ms.
-pub fn industry_period_ms(output: i32) -> u32 {
+pub fn industry_pulse(output: i32) -> crate::pulses::Pulse {
+    use crate::pulses::Pulse;
     if output < 0x0A {
-        640
+        Pulse::P640
     } else if output < 0x19 {
-        320
+        Pulse::P320
     } else if output < 0x32 {
-        160
+        Pulse::P160
     } else {
-        80
+        Pulse::P80
     }
 }
 

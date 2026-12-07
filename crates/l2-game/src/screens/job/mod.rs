@@ -221,24 +221,16 @@ pub const WORKER_NOUN_STRIDE: usize = 2;
 
 #[derive(Debug, Default)]
 struct Forge {
-    acc_ms: u32,
-    div: u8,
     /// `DAT_004E59BC`, 0…10.
     frame: usize,
 }
 
 impl Forge {
-    pub(super) fn tick(&mut self) -> bool {
-        self.acc_ms += super::armoury::TICK_MS;
-        if self.acc_ms < super::armoury::PULSE_MS {
+    /// `FUN_00413526` (`0x00413526`) steps it on `g_pulse80`, `Tick_Pulses`' (`0x004BBC80`). C284.
+    pub(super) fn step(&mut self, pulses: &l2_view::pulses::Pulses) -> bool {
+        if !pulses.fired(l2_view::pulses::Pulse::P80) {
             return false;
         }
-        self.acc_ms = 0;
-        self.div += 1;
-        if self.div < super::armoury::PULSE80_DIVIDER {
-            return false;
-        }
-        self.div = 0;
         self.frame = (self.frame + 1) % FORGE_FRAMES;
         true
     }

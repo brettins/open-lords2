@@ -89,7 +89,7 @@ impl Screen for DiplomacyScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for slot in self.press.tick() {
+        for slot in self.press.tick(&mut ctx.game.pulses) {
             let Some(row) = self.pending_rows.get_mut(slot).and_then(Option::take) else {
                 continue;
             };

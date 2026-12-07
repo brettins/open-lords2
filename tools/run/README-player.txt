@@ -33,6 +33,15 @@ Saves, settings (prefs.ini) and crash reports (crash-<date>-<time>.log) are in
 Set LORDS2_SAVES to put them elsewhere. If the game stops unexpectedly, the
 crash report there is what to attach to a bug report.
 
+Community maps
+--------------
+
+On the Custom game page, press Import and pick .l2map files, or a map
+pack's L2_maps.dat (from the folder you unpacked the pack into). Open a
+.rar or .zip first. Imported maps are copied into the maps folder beside
+saves and appear in the map list straight away. To remove one, delete its
+file there.
+
 Keys
 ----
 

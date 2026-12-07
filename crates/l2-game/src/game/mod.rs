@@ -24,6 +24,8 @@ pub use quirk_set::*;
 mod assets;
 pub use assets::*;
 pub mod custom_maps;
+pub mod map_import;
+mod map_pack;
 
 mod unit_frames;
 pub use unit_frames::*;
@@ -367,6 +369,8 @@ pub struct Game {
     pub shift_held: bool,
     /// not-encoded: the lobby screen's mailbox, presentation. [`crate::net::Link`].
     pub net: crate::net::Link,
+    /// not-encoded: #100, the custom-game page's Import; the app answers it.
+    pub map_import: map_import::Mailbox,
     /// **The turn timer** — `DAT_005440C8` and the three globals beside it. See
     /// [`crate::turn_clock`].
     ///
@@ -390,6 +394,9 @@ pub struct Game {
     ///
     /// not-encoded: per seat, one frame's pacing; a network game ignores it.
     pub pace: crate::screen::pace::Pace,
+    /// `Tick_Pulses` (`0x004BBC80`) and `FUN_00451F1A`, `Battle_Frame`'s first calls each frame
+    /// on every screen [V]. C284. not-encoded: presentation, one frame of it.
+    pub pulses: l2_view::pulses::Pulses,
 
     /// **The frame each unit's tick handler wrote before it stepped** —
     /// `+0x07`, which `Map_DrawArmies` draws. See [`UnitFrames`].

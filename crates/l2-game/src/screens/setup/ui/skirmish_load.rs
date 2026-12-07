@@ -104,11 +104,11 @@ impl SetupScreen {
     ///
     /// **[D]** the original's clock is `timeGetTime()` and it stores the
     /// reading rather than adding 100, so its steps drift with the frame. Ours
-    /// counts `press::TICK_MS` ticks, which is deterministic — `docs/netcode.md`
+    /// counts [`crate::TICK_MS`] ticks, which is deterministic — `docs/netcode.md`
     /// — and lands on the first tick past 100 ms. Presentation only: the frame
     /// number reaches no digest.
     pub(crate) fn tick_banner(&mut self) {
-        self.banner_ms += crate::press::TICK_MS;
+        self.banner_ms += crate::TICK_MS;
         if self.banner_ms <= BANNER_MS {
             return;
         }

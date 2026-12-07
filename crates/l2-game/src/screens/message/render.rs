@@ -342,11 +342,14 @@ const EVENT_GROUP: usize = 77;
 const EVENT_NOUN_SACK: usize = 2;
 const EVENT_NOUN_ANIMAL: usize = 4;
 
-pub(super) fn draw_tip(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Record, pointer: (i32, i32)) {
+/// `Msg_DrawWindow`'s (`0x0047309E`) category-4 arm places the box from `DAT_0053F0A0`/
+/// `DAT_0053F09C`, latched at the click, not from the pointer [V]. C284.
+pub(super) fn draw_tip(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Record) {
     if record.category != category::TIP {
         return;
     }
-    let (mx, my) = pointer;
+    let (ax, ay) = ctx.game.messages.tip_at();
+    let (mx, my) = (ax - canvas.origin, ay);
     let x = if mx < 0xF1 { mx + 0x20 } else { mx - 0xA8 }.clamp(0x50, 0xF0);
     let y = if my < 0xF1 { my + 0x20 } else { my - 0x50 }.clamp(0x50, 0xF0);
     pen.window(canvas, x, y, 0xB, 3, BOX_SET);

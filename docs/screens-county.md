@@ -1289,9 +1289,9 @@ and `DAT_004D2948` (16 states, 80 ms) — with no other reader anywhere in the b
 `docs/bugs.md` B65.
 states as `villani1.pl8` has frames, and declines to make anything of it.
 
-**Drawn.** `l2_view::village::OVERLAYS` is the table, `AnimationClock` is the two pulses, and
-`VillageScreen` owns one. The clock is **display state**: it lives on the screen, not in
-`Game` or `Kingdom`, nothing in a save or the lockstep digest depends on it, and
+**Drawn.** `l2_view::village::OVERLAYS` is the table, `Beats` counts the two pulses, and
+`VillageScreen` owns one; the pulses are `Game::pulses`, `Tick_Pulses` stepped once a frame
+(C284). Both are **display state**: not in `Kingdom`, a save or the lockstep digest, and
 `the_village_animates_and_the_iron_mine_comes_out_of_villani1` asserts that a hundred ticks of
 it leave the kingdom byte-identical (`docs/netcode.md` D-12).
 

@@ -73,14 +73,18 @@ pub fn keep(file: &[u8]) -> Option<PathBuf> {
     if read_dir(&dir).iter().any(|(_, b)| id_of(b) == id_of(file)) {
         return None;
     }
-    let name = L2Map::parse(file).ok()?.name;
-    let safe: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || " -_".contains(*c)).collect();
+    store(&dir, &L2Map::parse(file).ok()?.name, file)
+}
+
+/// `<stem>.l2map` in `dir`, or `<stem> <hash>.l2map` when another file has the name.
+pub fn store(dir: &Path, stem: &str, file: &[u8]) -> Option<PathBuf> {
+    let safe: String = stem.chars().filter(|c| c.is_ascii_alphanumeric() || " -_.()".contains(*c)).collect();
     let stem = if safe.trim().is_empty() { "map".to_string() } else { safe.trim().to_string() };
     let mut path = dir.join(format!("{stem}.l2map"));
     if path.exists() {
         path = dir.join(format!("{stem} {:08x}.l2map", id_of(file) as u32));
     }
-    std::fs::create_dir_all(&dir).ok()?;
+    std::fs::create_dir_all(dir).ok()?;
     std::fs::write(&path, file).ok()?;
     Some(path)
 }
