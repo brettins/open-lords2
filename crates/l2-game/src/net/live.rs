@@ -73,11 +73,13 @@ pub struct Live {
     waiting: Vec<PlayerSlot>,
     /// C262: seats silent past [`QUIET`] whose connection is still open.
     quiet: Vec<PlayerSlot>,
+    /// #28: joiners already reported for a packet naming another seat.
+    refused: Vec<PeerId>,
 }
 
 impl Live {
     /// Every seat in `game.seats` plays; this peer is `game.net.me`.
-    pub fn new(transport: TcpTransport, game: &mut Game, seed: u64) -> Option<Live> {
+    pub fn new(mut transport: TcpTransport, game: &mut Game, seed: u64) -> Option<Live> {
         let me = game.net.me?;
         let slots: Vec<PlayerSlot> = game.seats.iter().map(|&(s, _)| s).collect();
         game.net.lockstep = true;
@@ -93,8 +95,14 @@ impl Live {
         if let Some(h) = host.filter(|h| slots.contains(h)) {
             session.set_authority(h);
         }
+        let joined = transport.take_joined();
         let mut live = Live::with(session, transport, malformed, origin);
         live.peers = game.net.seat_peers.clone();
+        // #28: a lobby connection the room never seated is a stranger. `[D]` a world
+        // built without the lobby (tests) has no seats and binds by first packet.
+        if game.net.hosting && !live.peers.is_empty() {
+            live.strangers = joined.into_iter().filter(|p| !live.peers.iter().any(|&(q, _)| q == *p)).collect();
+        }
         Some(live)
     }
 
@@ -121,6 +129,7 @@ impl Live {
             rejoining: Vec::new(),
             waiting: Vec::new(),
             quiet: Vec::new(),
+            refused: Vec::new(),
         }
     }
 
@@ -223,8 +232,12 @@ impl Live {
     fn from_joiner(&mut self, game: &mut Game, peer: PeerId, message: Message, bytes: &[u8]) {
         match message {
             Message::Tick(packet) if self.is_seated(peer) => {
-                if !self.peers.iter().any(|&(p, _)| p == peer) {
-                    self.peers.push((peer, packet.from));
+                if !seats::admit_sender(&mut self.peers, peer, packet.from) {
+                    if !self.refused.contains(&peer) {
+                        self.refused.push(peer);
+                        eprintln!("network: {peer:?} sent a packet as {:?}; refused (#28)", packet.from);
+                    }
+                    return;
                 }
                 let retired = self.session.is_retired(packet.from, packet.tick);
                 match self.session.receive(packet) {
@@ -233,7 +246,7 @@ impl Live {
                     Err(e) => self.session.halt(HaltReason::Protocol { detail: e.to_string() }),
                 }
             }
-            Message::Halt(reason @ HaltReason::Protocol { .. }) => self.session.halt(reason),
+            Message::Halt(reason @ HaltReason::Protocol { .. }) if self.is_seated(peer) => self.session.halt(reason),
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving => self.leaving(game, peer),
             _ => {}
