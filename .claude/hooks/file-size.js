@@ -21,7 +21,8 @@ if (require.main === module) {
   let input = ""; process.stdin.on("data", d => input += d).on("end", () => {
     let file; try { file = JSON.parse(input).tool_input?.file_path; } catch { return; }
     if (!file || !/[.]rs$/.test(file) || !fs.existsSync(file)) return;
-    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    // The file's own checkout: an agent's worktree sits under CLAUDE_PROJECT_DIR.
+    let root; try { root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: path.dirname(file), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { root = process.env.CLAUDE_PROJECT_DIR || process.cwd(); }
     const rel = path.relative(root, file).split(path.sep).join("/");
     if (rel.startsWith("..")) return;
     let head = null; try { head = execFileSync("git", ["show", `HEAD:${rel}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 }); } catch {}

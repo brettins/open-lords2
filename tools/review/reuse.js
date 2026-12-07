@@ -23,22 +23,41 @@ const TEST = /(^|\/)(tests?|examples|benches)(\/|\.rs$)|_tests?\.rs$|tests_part|
 const SRC = /^crates\/[^/]+\/src\/.+\.rs$/;
 const VIS = String.raw`(?:pub(?:\([^)]*\))?\s+)?`;
 const FN = new RegExp(String.raw`^\s*${VIS}(?:(?:const|unsafe|async)\s+)*fn\s+(\w+)`);
-const DATA = new RegExp(String.raw`^\s*${VIS}(const|static)\s+(?:mut\s+)?([A-Za-z_]\w*)\s*:\s*([^=;]*)(?:=\s*(.*))?`);
-const ADDRESS = /0x00[0-9A-Fa-f]{6}/;
+const DATA = new RegExp(String.raw`^\s*${VIS}(?:const|static)\s+(?:mut\s+)?([A-Za-z_]\w*)\s*:`);
+const ITEM = /^\s*(?:pub\b|fn\b|const\b|static\b|impl\b|mod\b|struct\b|enum\b|trait\b|use\b|#\[|\/\/\/)/;
+const ADDRESS = /0x(?:00)?(4[0-9A-Fa-f]{5})\b/;
 const GROUP = /L2\.eng`?\s+groups?\s+`?(0x[0-9A-Fa-f]+|\d+)/;
 const WIDTH = String.raw`(?:WIDTH|CANVAS_W|frame_w|640|480)`;
 const GEOMETRY = new RegExp(String.raw`[-+*/]\s*\(?(?:\w+::)*${WIDTH}\b|\b${WIDTH}\b(?:\s+as\s+\w+)?\)?\s*[-+*/](?!=)`);
 
-const code = (l) => l.replace(/\/\/.*$/, '').replace(/'(\\.|[^'\\])'/g, "''").replace(/"([^"\\]|\\.)*"/g, '""');
+// A line with its strings emptied, then its comments cut: what is left is code.
+const code = (l) => l.replace(/r(#*)".*?"\1/g, '""').replace(/"([^"\\]|\\.)*"/g, '""').replace(/'(\\.|[^'\\])'/g, "''")
+  .replace(/\/\*.*?\*\//g, '').replace(/\/\/.*$/, '');
 const squash = (s) => s.replace(/\s+/g, '');
+const indent = (l) => l.length - l.trimStart().length;
 
 // The citation a definition carries: the fact the item is, not one it mentions further down.
 function citation(doc) {
   const first = doc.slice(0, 2).join(' ');
   const a = first.match(ADDRESS);
-  if (a) return a[0].toLowerCase();
+  if (a) return `0x00${a[1].toLowerCase()}`;
   const g = first.match(GROUP);
   return g ? `L2.eng group ${Number(g[1])}` : null;
+}
+
+// The item starting at line `i`: its code lines, its last line, whether a `{` opened.
+// A string or comment `code` cannot read stops at the next item no deeper than this one.
+function extent(lines, i, braced) {
+  let depth = 0, started = false, end = i;
+  const body = [];
+  for (let j = i; j < lines.length; j++) {
+    if (j > i && lines[j].trim() && indent(lines[j]) <= indent(lines[i]) && ITEM.test(lines[j])) break;
+    const cl = code(lines[j]);
+    for (const ch of cl) { if ('{[('.includes(ch)) depth++; else if ('}])'.includes(ch)) depth--; if (ch === '{') started = true; }
+    body.push(cl.trim()); end = j;
+    if (depth <= 0 && ((braced && started) || /;\s*$/.test(cl))) break;
+  }
+  return { body, end, started };
 }
 
 // One file's definitions and its geometry lines. `rel` is the repo-relative path.
@@ -46,34 +65,34 @@ function parse(rel, text) {
   const lines = text.replace(/\r/g, '').split('\n');
   const test = TEST.test(rel) || !SRC.test(rel);
   const defs = [], geometry = [];
-  let doc = [], docStart = 0, inTest = test;
+  let doc = [], docStart = 0, cfgTest = false, testTo = -1;
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i], s = raw.trim();
-    if (s.includes('#[cfg(test)]')) inTest = true;
-    if (s.startsWith('///')) { if (!doc.length) docStart = i; doc.push(s); continue; }
-    if (s.startsWith('#[')) continue;
+    if (s.includes('#[cfg(test)]')) cfgTest = true;
+    if (s.startsWith('//') && !s.startsWith('//!')) { if (!doc.length) docStart = i; doc.push(s); continue; }
+    if (s.startsWith('#[') || !s) continue;
     const c = code(raw);
-    if (!inTest && !OWNERS.includes(rel) && !s.startsWith('//') && GEOMETRY.test(c)) geometry.push({ file: rel, line: i + 1, text: s });
+    // `#[cfg(test)]` covers the one item under it, a `mod tests { … }` to its brace.
+    if (cfgTest) { cfgTest = false; testTo = Math.max(testTo, extent(lines, i, /\{\s*$/.test(c)).end); }
+    const inTest = test || i <= testTo;
+    if (!inTest && !OWNERS.includes(rel) && GEOMETRY.test(c)) geometry.push({ file: rel, line: i + 1, text: s });
     const f = c.match(FN), d = f ? null : c.match(DATA);
     if (f || d) {
       const def = { file: rel, line: i + 1, from: (doc.length ? docStart : i) + 1, test: inTest, cite: citation(doc) };
-      let depth = 0, started = false, end = i;
-      const body = [];
-      for (let j = i; j < lines.length; j++) {
-        const cl = code(lines[j]);
-        for (const ch of cl) { if ('{[('.includes(ch)) depth++; else if ('}])'.includes(ch)) depth--; if (ch === '{') started = true; }
-        body.push(cl.trim()); end = j;
-        if (f ? (started && depth <= 0) || (!started && depth <= 0 && /;\s*$/.test(cl)) : depth <= 0 && /;\s*$/.test(cl)) break;
-      }
+      const { body, end, started } = extent(lines, i, !!f);
+      const all = body.join(' ');
       def.to = end + 1;
       if (f && started) {
-        const all = body.join(' '), open = all.indexOf('{');
-        Object.assign(def, { kind: 'fn', name: f[1], type: squash(all.slice(all.indexOf(f[1]) + f[1].length, open)),
+        const open = all.indexOf('{'), sig = all.match(/\bfn\s+\w+/);
+        Object.assign(def, { kind: 'fn', name: f[1], type: squash(all.slice(sig.index + sig[0].length, open)),
           body: squash(all.slice(open)), size: body.slice(1, -1).filter(Boolean).length });
         defs.push(def);
       } else if (d) {
-        const all = body.join(' ');
-        Object.assign(def, { kind: 'data', name: d[2], type: squash(d[3]), value: squash(all.slice(all.indexOf('=') + 1)) });
+        // The type runs to the `=` outside brackets: `[u8; 4]` holds a `;`.
+        const from = all.indexOf(':', all.indexOf(d[1])) + 1;
+        let eq = from, depth = 0;
+        for (; eq < all.length; eq++) { const ch = all[eq]; if ('[(<'.includes(ch)) depth++; else if ('])>'.includes(ch)) depth--; else if (ch === '=' && depth <= 0) break; }
+        Object.assign(def, { kind: 'data', name: d[1], type: squash(all.slice(from, eq)), value: squash(all.slice(eq + 1)) });
         defs.push(def);
       }
     }
@@ -143,20 +162,27 @@ function added(diff) {
   return by;
 }
 
-// Open PRs whose diff adds a definition one of `names` already has, and, when the diff
-// has geometry of its own (`geo`), their geometry lines.
+// Open PRs, the branch's own aside, whose diff adds a definition one of `names` already
+// has, and, when the diff has geometry of its own (`geo`), their geometry lines.
 function open(root, names, geo) {
-  const gh = (...a) => execFileSync('gh', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const sh = (cmd, ...a) => execFileSync(cmd, a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+  if (!names.size && !geo) return [];
   const out = [];
-  for (const pr of names.size || geo ? JSON.parse(gh('pr', 'list', '--json', 'number', '--limit', '100')) : []) {
+  let prs, branch = '';
+  try { branch = sh('git', 'rev-parse', '--abbrev-ref', 'HEAD').trim(); prs = JSON.parse(sh('gh', 'pr', 'list', '--json', 'number,headRefName', '--limit', '100')); }
+  catch { return ['open pull requests | not read: gh pr list failed']; }
+  for (const pr of prs) {
+    if (pr.headRefName === branch || branch === `pr-${pr.number}`) continue;
+    let diff;
+    try { diff = sh('gh', 'pr', 'diff', String(pr.number)); } catch { out.push(`#${pr.number} | not read: gh pr diff failed`); continue; }
     let file = null, n = 0;
-    for (const l of gh('pr', 'diff', String(pr.number)).split('\n')) {
+    for (const l of diff.split('\n')) {
       let m;
       if ((m = l.match(/^\+\+\+ b\/(.+)$/))) file = m[1];
       else if ((m = l.match(/^@@ -\S+ \+(\d+)/))) n = Number(m[1]) - 1;
       else if (l.startsWith('+')) {
         n++;
-        const c = code(l.slice(1)), d = c.match(FN) || c.match(DATA), name = d && (d[2] || d[1]);
+        const c = code(l.slice(1)), d = c.match(FN) || c.match(DATA), name = d && d[1];
         if (!file || !SRC.test(file) || TEST.test(file)) continue;
         if (name && names.has(name)) out.push(`#${pr.number} ${file}:${n} ${name} | open pull request defines the same name`);
         if (geo && !OWNERS.includes(file) && GEOMETRY.test(c)) out.push(`#${pr.number} ${file}:${n} | geometry in an open pull request | ${c.trim().slice(0, 100)}`);
@@ -178,7 +204,7 @@ function main(argv) {
   }
   if (tree) return console.log(report(defs, geometry).join('\n'));
   const from = execFileSync('git', ['merge-base', base, 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-  const lines = added(execFileSync('git', ['diff', '-U0', from, '--', 'crates'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }));
+  const lines = added(execFileSync('git', ['diff', '-U0', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', from, '--', 'crates'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }));
   const hit = (file, a, b) => { for (const n of lines[file] || []) if (n >= a && n <= b) return true; return false; };
   const picked = (d) => !d.test && SRC.test(d.file) && hit(d.file, d.from, d.to);
   const geo = geometry.filter((g) => hit(g.file, g.line, g.line));

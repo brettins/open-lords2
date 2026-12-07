@@ -91,3 +91,10 @@ test('with a diff, only pairs of a touched definition print', () => {
   const out = run(files, picked);
   assert.deepStrictEqual(out.slice(0, -1), [`${A}:2 pct_of | ${B}:2 percent | cites 0x00404dc1`]);
 });
+
+// Ablation: `testTo = Math.max(` in parse(): without it nothing under a `#[cfg(test)]` is test.
+test('#[cfg(test)] covers the item under it and nothing after', () => {
+  const { defs } = parse(A, '#[cfg(test)]\nmod tests {\n    const DIM: usize = 1;\n}\n#[cfg(test)]\nmod more;\n// `PctOf` (`0x404DC1`).\npub(crate) fn rate(v: i32) -> i32 {\n    v\n}\nconst T: [u8; 4] = [0; 4];\n');
+  assert.deepStrictEqual(defs.map((d) => [d.name, d.test, d.type, d.cite]), [
+    ['DIM', true, 'usize', null], ['rate', false, '(v:i32)->i32', '0x00404dc1'], ['T', false, '[u8;4]', null]]);
+});

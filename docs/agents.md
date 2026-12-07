@@ -482,7 +482,8 @@ constant or helper it needed beside the one we had (#120). Four standards, each 
    literal.
 3. **Geometry that is ours has one owner, and screens ask it.** No screen subtracts the
    canvas width, the panel width or the tile size from anything. Checked by `reuse.js`'s
-   `geometry` lines; the owner modules are its `OWNERS` list.
+   `geometry` lines for the canvas and frame width, outside its `OWNERS` list; the panel
+   and tile sizes, and `saturating_sub` forms, are the reviewer's.
 4. **A file is named for what it holds, and a split leaves the compiler able to see.** No
    `x/x/x.rs`, no `_part` or `_impl` name, no `#![allow(unused_imports)]`, no glob of a
    sibling. Checked by `.claude/hooks/file-size.js`, which warns on a new file under a
