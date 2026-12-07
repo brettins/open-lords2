@@ -183,9 +183,13 @@ own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
 
 1. Oracle check: point `refs/heads/check/<name>` at HEAD and run the `oracle-check` agent
    with that branch and the base the hook names. Fix or file each mismatch, commit the record.
-2. `/code-review` over the same commits. Fix or file the findings, then
+2. Reuse check, when a commit touches non-test `crates/*/src`: run the `reuse-check` agent
+   on the branch with the same base. Fix or file each duplicate, then
+   `node tools/review/mark.js reuse --summary "<its REUSE: line>"`. No hook asks for this
+   mark yet (*One fact, one definition*).
+3. `/code-review` over the same commits. Fix or file the findings, then
    `node tools/review/mark.js code --findings <n> --summary "<what you did>"`.
-3. Text for GitHub: write it to a file, have it read cold, then
+4. Text for GitHub: write it to a file, have it read cold, then
    `node tools/review/mark.js copy <file> --summary "<what changed>"`, post with `--body-file`.
 
 Run `mark.js` in its own call: the hook reads the command before any of it runs, so
@@ -464,6 +468,46 @@ by construction may not have; a check in CI does not. That is the general lesson
 worth applying to the next process rule this file gains: **prefer the version a machine
 enforces over the version an agent is asked to remember**, and if you write the second, plan
 to replace it with the first.
+
+## One fact, one definition
+
+Every review read the diff and none read the rest of the tree, so each agent wrote the
+constant or helper it needed beside the one we had (#120). Four standards, each with its check.
+
+1. **One fact, one definition.** A constant, table or function that cites an address, an
+   `L2.eng` group or a file offset is defined once in the workspace and imported everywhere
+   else. Checked by `tools/review/reuse.js` and the `reuse-check` agent.
+2. **A derived number is written as its derivation.** `300 / TICK_MS`, not `19` with the sum
+   in the comment. Checked by the code review: the tell is arithmetic in a comment above a
+   literal.
+3. **Geometry that is ours has one owner, and screens ask it.** No screen subtracts the
+   canvas width, the panel width or the tile size from anything. Checked by `reuse.js`'s
+   `geometry` lines; the owner modules are its `OWNERS` list.
+4. **A file is named for what it holds, and a split leaves the compiler able to see.** No
+   `x/x/x.rs`, no `_part` or `_impl` name, no `#![allow(unused_imports)]`, no glob of a
+   sibling. Checked by `.claude/hooks/file-size.js`, which warns on a new file under a
+   repeated directory and on a blanket allow the edit adds. `split-llm.js` no longer writes
+   the allow; it still writes sibling globs and `_part` names, and `prune-imports.js` removes
+   the globs nothing reads.
+
+**The test for one fact is the citation.** Same address, group or offset: one fact, however
+many screens draw it. Two addresses: two facts, even when the numbers are equal; both stay,
+each beside its own function. No citation because it is ours (`[D]`): one fact when a change
+to one would have to be made to the other (the tick, the frame width, the lookup with its
+fallback).
+
+`node tools/review/reuse.js <base>` prints, for each `const`, `static` and `fn` the diff
+touches under `crates/*/src`, one line per pair with the reason: the same citation, the same
+name and type, the same body, and arithmetic on the canvas or frame width outside the owner.
+`--tree` prints the backlog and its counts; `--open` adds open pull requests. The script
+lists and does not judge, so wrappers and per-screen names are in its output. The
+`reuse-check` agent (`.claude/agents/reuse-check.md`, Opus, 15-call budget, read-only) rules
+each pair `duplicate`, `wrapper` or `two facts`, reports the duplicates and ends with
+`REUSE: <d> duplicate, <w> wrapper, <t> two facts @ <sha>`. It is its own agent because a
+reviewer that has just read the diff is anchored on it. No hook asks for its mark until the
+backlog is down: `--tree` lists pairs on `main` today.
+
+`node --test tools/review/reuse.test.js tools/review/file-size.test.js` covers both.
 
 ## Ablate the line, or you have not tested anything
 
