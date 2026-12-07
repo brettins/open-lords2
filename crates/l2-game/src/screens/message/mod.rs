@@ -89,7 +89,6 @@ pub fn face_frame(lord: u8, is_human: bool, realm: u8) -> usize {
 }
 
 pub struct MessageScreen {
-    pointer: (i32, i32),
     /// **All five prompt tables are `Widget_Test` kind 4**, read out of `+0x0F`
     /// of `0x004DDA90`, `0x004DDAC0`, `0x004DDAF0`, `0x004DDB20` and
     /// `0x004DDB50` — the same pair of mailed hands as the yes/no box and a
@@ -126,7 +125,7 @@ fn prompt_widgets(prompt: Prompt) -> [Widget; 2] {
 
 impl MessageScreen {
     pub fn new() -> MessageScreen {
-        MessageScreen { pointer: (320, 240), press: Press::new() }
+        MessageScreen { press: Press::new() }
     }
 
     pub(crate) fn record(ctx: &Ctx) -> Option<Record> {
@@ -210,8 +209,7 @@ impl Screen for MessageScreen {
                 }
                 Transition::Pass
             }
-            Event::Pointer { x, y } => {
-                self.pointer = (x, y);
+            Event::Pointer { .. } => {
                 if let Some(prompt) = record.answer_widgets() {
                     self.press.event(&prompt_widgets(prompt), event);
                 }
@@ -226,7 +224,7 @@ impl Screen for MessageScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        let _ = self.press.tick();
+        let _ = self.press.tick(&mut ctx.game.pulses);
         if !ctx.game.messages.is_open() {
             return Transition::Pop;
         }
@@ -261,7 +259,7 @@ impl Screen for MessageScreen {
             // `Msg_DrawWindow` has no arm for. The tip is the only one of them
             // anything enqueues; the help window's four numbers now come out of
             // `g_helpWindowGeom` (`0x004D6EB8`) above.
-            draw_tip(&pen, ctx, canvas, &record, self.pointer);
+            draw_tip(&pen, ctx, canvas, &record);
             return;
         };
         pen.window(canvas, frame.x, frame.y, frame.w / 16, frame.h / 16, BOX_SET);

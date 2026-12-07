@@ -218,7 +218,7 @@ impl Screen for ConfirmScreen {
                 ctx.game.spoken = (ctx.game.spoken.0.wrapping_add(1), line);
             }
         }
-        if let Some(widget) = self.press.tick().next() {
+        if let Some(widget) = self.press.tick(&mut ctx.game.pulses).next() {
             self.redraw = true;
             return self.answer(ctx, widget == 0);
         }

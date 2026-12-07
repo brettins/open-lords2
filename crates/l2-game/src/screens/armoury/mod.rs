@@ -153,10 +153,11 @@
 //! * `Armoury_DrawWalker` (`0x004190DB`) with `FUN_004AABD8` (`0x004AABD8`) —
 //!   **the soldier who walks over and takes the weapon**, [`Walker`];
 //! * `DAT_005AEA48` — the weapon on `0x0D` turning through its 24 frames, which
-//!   is [`Anim::weapon`] and is drawn by [`RackScreen`].
+//!   is `Pulses::weapon` and is drawn by [`RackScreen`].
 //!
 //! All three run off `Tick_Pulses` (`0x004BBC80`) — a 20 ms gate feeding a
-//! chain of dividers — and the armoury takes the 20 ms pulse and the 80 ms one.
+//! chain of dividers, `Game::pulses` (C284) — and the armoury takes the 20 ms
+//! pulse and the 80 ms one.
 //!
 //! **`Armoury_RestoreWalkerStrip` (`0x00418FC5`) erases; it does not draw.**
 //!
@@ -353,34 +354,6 @@ pub fn button_box(i: usize) -> Rect {
 }
 
 
-pub const TICK_MS: u32 = 16;
-
-/// **`Tick_Pulses` (`0x004BBC80`) is the interface's animation clock**, and the
-/// armoury takes two of its eight pulses.
-///
-/// A 20 ms `timeGetTime` gate steps a counter; **every fourth step — 80 ms —
-/// sets `g_pulse80`** and advances six further dividers. The armoury reads the
-/// 20 ms pulse (`DAT_0058FCB0`) for the walking soldier's *position* and the
-/// 80 ms one for every frame index on either screen:
-///
-/// | counter | wrap | what it drives |
-/// |---|---|---|
-/// | `DAT_0057CB10` | 8 | the soldier's walk cycle |
-/// | `DAT_005AEA54` | 13 | the two torches, the second at `+13` |
-/// | `DAT_005AEA48` | 24 | the weapon turning in the rack panel's well |
-pub const PULSE_MS: u32 = 20;
-
-/// `if (3 < DAT_005AEB2C)` — four 20 ms steps make the 80 ms pulse.
-pub const PULSE80_DIVIDER: u8 = 4;
-
-/// `DAT_005AEA54`'s wrap: `if (0xC < n) n = 0`. `Armtorch.pl8` is 13 frames of
-/// 77 × 49 followed by 13 of 77 × 48 — the two torches, and the second's
-/// `+0x0D` is exactly the first block's length.
-pub const TORCH_FRAMES: u8 = 13;
-
-/// `DAT_005AEA48`'s wrap: `if (0x17 < n) n = 0`, and every `Arm_<weapon>.pl8`
-/// holds exactly 24 frames of 100 × 100.
-pub const WEAPON_FRAMES: u8 = 24;
 
 /// `Armoury_DrawTorches` (`0x00419243`): `armtorch.pl8` at these two positions,
 /// the second drawn at frame `+ TORCH_SECOND`.

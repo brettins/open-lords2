@@ -71,6 +71,7 @@ fn a_wrecked_industry_burns_from_its_third_shut_season() {
     let (mut game, assets) = world!();
     let mut screen = MapScreen::new();
     screen.update(&mut Ctx { game: &mut game, assets: &assets });
+    screen.animate(&mut Ctx { game: &mut game, assets: &assets });
     let (tile, county, commodity, _) = *screen
         .industry_sites_for_test()
         .iter()

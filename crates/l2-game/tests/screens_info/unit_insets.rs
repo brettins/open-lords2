@@ -6,7 +6,7 @@ use common::*;
 /// kinds 3, 2 `Ui_DrawInsetRect(0x20, R*0x10+0x38, 400, (0x18-R)*0x10)`,
 /// kind 4 `Ui_DrawInsetRect(0x20, R*0x10+0x50, 400, (0x16-R)*0x10)`.
 /// `Ui_DrawInsetRect` 0x00403DEB: right edge 0x10, left edge 0x1F.
-/// Ablation: drop the `pen.inset` arm in `screen_impl.rs` → both edges fail.
+/// Ablation: drop the `pen.inset` arm in `painters/unit.rs` → both edges fail.
 #[test]
 fn merchant_peasant_and_transport_panels_draw_their_inset() {
     use l2_game::screens::info::{InfoScreen, Target};

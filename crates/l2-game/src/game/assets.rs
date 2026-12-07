@@ -129,6 +129,14 @@ impl Assets {
         parsed.refused
     }
 
+    /// The install's own `L2_maps.dat` slot, before any custom map.
+    pub fn installed_slot(&self, slot: usize) -> Option<&[u8]> {
+        if slot >= FIRST_CUSTOM_SLOT {
+            return None;
+        }
+        self.maps.get(slot * l2_formats::maps::SLOT_LEN..(slot + 1) * l2_formats::maps::SLOT_LEN)
+    }
+
     pub fn custom_maps(&self) -> &[CustomMap] {
         &self.custom
     }

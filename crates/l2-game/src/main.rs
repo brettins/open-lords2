@@ -10,7 +10,7 @@ mod events;
 
 mod app;
 mod launch;
-mod os;
+use l2_game::os;
 mod remote;
 use app::*;
 

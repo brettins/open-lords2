@@ -10,6 +10,7 @@ use l2_game::press::{self, Kind, Press, Widget};
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::county::{self, Panel};
 use l2_game::Game;
+use l2_view::pulses::Pulses;
 
 /// `App_WndProc` (`0x004B29BE`) answers `WM_LBUTTONDBLCLK` (`0x203`) with
 /// `DAT_004EADA1 |= 1` and nothing else; only `0x201` sets the down bit. So
@@ -23,9 +24,14 @@ use l2_game::Game;
 fn a_double_click_on_a_repeating_button_fires_once_and_does_not_hold() {
     let r = Rect::new(0, 0, 24, 24);
     for kind in [Kind::Repeat, Kind::Held] {
-        let mut p = Press::new();
+        let (mut p, mut pulses) = (Press::new(), Pulses::default());
         assert_eq!(p.event(&[Widget::new(r, kind)], Event::DoubleClick { x: 4, y: 4 }), Some(0));
-        let repeats: usize = (0..200).map(|_| p.tick().count()).sum();
+        let repeats: usize = (0..200)
+            .map(|_| {
+                pulses.frame(l2_game::TICK_MS);
+                p.tick(&mut pulses).count()
+            })
+            .sum();
         assert_eq!(repeats, 0, "{kind:?}: a double click leaves g_mouseLeftDown clear");
     }
 }

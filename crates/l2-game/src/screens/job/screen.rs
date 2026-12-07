@@ -112,12 +112,11 @@ impl Screen for JobScreen {
     /// `if (g_jobPanelJob == 8) FUN_00413526()`. The fire steps on the
     /// blacksmith page and nowhere else, so every other job popup stops asking
     /// for frames the moment it has opened. Ours ticked the forge on all nine.
-    fn update(&mut self, _ctx: &mut Ctx) -> Transition {
-        if self.job == BLACKSMITH && self.forge.tick() {
+    fn animate(&mut self, ctx: &mut Ctx) {
+        if self.job == BLACKSMITH && self.forge.step(&ctx.game.pulses) {
             // `FUN_00413526`'s own last statement:
             self.dirty.mark_sprite(FORGE_AT.0, FORGE_AT.1, 8, 8, 1);
         }
-        Transition::Stay
     }
 
     fn take_redraw(&mut self) -> bool {

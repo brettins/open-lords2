@@ -26,7 +26,7 @@ impl Screen for SaveLoadScreen {
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         self.name.tick();
-        for widget in self.press.tick() {
+        for widget in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, widget);
             if t != Transition::Stay {
                 return t;

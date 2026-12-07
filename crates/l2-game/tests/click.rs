@@ -21,6 +21,7 @@ use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::county::Panel;
 use l2_game::screens::map;
 use l2_game::Game;
+use l2_view::pulses::Pulses;
 
 pub(crate) fn world() -> (Game, Assets) {
     let mut g = Game::new(4);
@@ -118,13 +119,13 @@ fn a_press_that_closes_its_own_screen_is_still_counted() {
 #[test]
 fn a_gauntlet_clicks_on_the_press_and_not_when_it_acts() {
     let table = [Widget::new(Rect::new(0, 0, 32, 32), Kind::Delayed)];
-    let mut p = Press::new();
+    let (mut p, mut pulses) = (Press::new(), Pulses::default());
     assert_eq!(p.event(&table, Event::Click { x: 4, y: 4 }), None, "kind 5 does not act on the press");
     assert_eq!(p.take_clicks(), 1, "and it clicks on it");
 
     let mut fired = None;
     for _ in 0..press::DELAYED_FRAMES {
-        fired = fired.or(p.tick().next());
+        fired = fired.or(p.tick(&mut pulses).next());
     }
     assert_eq!(fired, Some(0), "the handler ran twenty ticks on");
     assert_eq!(p.take_clicks(), 0, "and nothing sounded when it did");
@@ -152,9 +153,14 @@ fn the_hotspot_kinds_are_silent() {
     assert_eq!(p.event(&release, Event::Release { x: 4, y: 4 }), Some(0));
     assert_eq!(p.take_clicks(), 0, "kind 3 fired and was silent");
 
-    let mut p = Press::new();
+    let (mut p, mut clock) = (Press::new(), Pulses::default());
     assert_eq!(p.event(&[Widget::new(r, Kind::Held)], Event::Click { x: 4, y: 4 }), Some(0));
-    let pulses = (0..200).map(|_| p.tick().count()).sum::<usize>();
+    let pulses = (0..200)
+        .map(|_| {
+            clock.frame(l2_game::TICK_MS);
+            p.tick(&mut clock).count()
+        })
+        .sum::<usize>();
     assert!(pulses >= 3, "the held pulse must have run: {pulses}");
     assert_eq!(p.take_clicks(), 0, "kind 2 fired {pulses} more times and was silent throughout");
 }

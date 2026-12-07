@@ -49,7 +49,7 @@
       "line": 16,
       "address": "0x004050F6",
       "verdict": "match",
-      "note": "fixed: MapScreen::open_village runs the reselect between select+centre and the Village push (Map_Click 00430000.c:7688-7690), village on the reselected county; Machine::update calls Screen::under_letter on the map under a letter, gated g_screenId 0/0x10 (Battle_Frame 004b0000.c:6718-6721, turns.rs:41); update call cites Map_BuildLattice 0x004298C1 (screen_impl.rs:417, terrain.rs:21)."
+      "note": "fixed: MapScreen::open_village runs the reselect between select+centre and the Village push (Map_Click 00430000.c:7688-7690), village on the reselected county; Machine::update_screens calls Screen::animate on the screen under a letter, and the map's animate is gated g_screenId 0/0x10 (Battle_Frame 004b0000.c:6718-6721; C284); the reselect cites Map_BuildLattice 0x004298C1 (screen_impl.rs:417, terrain.rs:21)."
     },
     {
       "file": "crates/l2-game/src/scenario.rs",

@@ -58,6 +58,7 @@ impl SetupScreen {
             clock_minute: None,
             clock_redraw: false,
             press: crate::press::Press::new(),
+            import: Default::default(),
         }
     }
 

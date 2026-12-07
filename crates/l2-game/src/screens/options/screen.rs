@@ -117,7 +117,7 @@ impl Screen for OptionsScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for row in self.press.tick() {
+        for row in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(row, ctx);
             if t != Transition::Stay {
                 return t;

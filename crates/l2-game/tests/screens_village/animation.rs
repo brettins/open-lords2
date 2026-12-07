@@ -42,11 +42,13 @@ fn the_village_animates_and_the_iron_mine_comes_out_of_villani1() {
     // One slow pulse: eight 20 ms gates, and a gate is two 16 ms ticks because
     // `Tick_Pulses` (`0x004BBC80`) drops its remainder — C179. Every one of the
     // six overlays has moved at least once by then.
-    let ticks = village::PULSE_SLOW_MS / village::GATE_MS * 2;
+    let ticks = 160 / l2_view::pulses::GATE_MS * 2;
     assert_eq!(ticks, 16, "160 ms is eight gates, sixteen fixed ticks");
     for _ in 0..ticks {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
+        ctx.game.pulses.frame(l2_game::TICK_MS);
         screen.update(&mut ctx);
+        screen.animate(&mut ctx);
     }
     assert!(screen.take_redraw(), "a moved animation asks for a repaint");
     let later = draw(&mut screen, &mut game, &assets);
@@ -56,7 +58,9 @@ fn the_village_animates_and_the_iron_mine_comes_out_of_villani1() {
     let before = game.kingdom.clone();
     for _ in 0..100 {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
+        ctx.game.pulses.frame(l2_game::TICK_MS);
         screen.update(&mut ctx);
+        screen.animate(&mut ctx);
     }
     assert_eq!(game.kingdom, before, "the animation clock reached the simulation");
 }
@@ -153,14 +157,15 @@ fn every_village_overlay_run_fits_inside_its_own_sheet() {
     assert_eq!(counts[0], 21, "villani1.pl8 holds 21 frames");
     assert_eq!(counts[1], 44, "villani2.pl8 holds 44");
 
-    let mut clock = village::AnimationClock::new();
+    let (mut pulses, mut beats) = (l2_view::pulses::Pulses::default(), village::Beats::default());
     let mut highest = [0usize; 2];
     for _ in 0..18 * 4 {
-        for _ in 0..village::PULSE_SLOW_MS / village::GATE_MS {
-            clock.tick(village::GATE_MS);
+        for _ in 0..160 / l2_view::pulses::GATE_MS {
+            pulses.frame(l2_view::pulses::GATE_MS);
+            beats.step(&pulses);
         }
         for overlay in &village::OVERLAYS {
-            let f = clock.frame_of(overlay);
+            let f = beats.frame_of(overlay);
             let sheet = usize::from(!overlay.villani1);
             assert!(
                 f < counts[sheet],

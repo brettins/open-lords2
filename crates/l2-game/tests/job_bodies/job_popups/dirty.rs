@@ -48,7 +48,9 @@ fn a_still_job_popup_marks_nothing_after_it_opens() {
         let mut screen = JobScreen::new(1, job);
         assert!(screen.take_redraw(), "job {job}'s opening mark");
         for tick in 0..TICKS {
+            ctx.game.pulses.frame(l2_game::TICK_MS);
             screen.update(&mut ctx);
+            screen.animate(&mut ctx);
             assert!(
                 !screen.take_redraw(),
                 "job {job} asked for a repaint on tick {tick}; \
@@ -67,7 +69,9 @@ fn the_forge_fire_marks_its_own_cells() {
 
     let mut marks = Vec::new();
     for _ in 0..TICKS {
+        ctx.game.pulses.frame(l2_game::TICK_MS);
         screen.update(&mut ctx);
+        screen.animate(&mut ctx);
         if let Some(r) = screen.take_dirty_rect() {
             marks.push(r);
         }
