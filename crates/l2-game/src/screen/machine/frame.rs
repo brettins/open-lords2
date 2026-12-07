@@ -246,7 +246,8 @@ impl Machine {
         let shown = self.placed(fw).shown;
         let battle = self.stack.iter().any(|s| s.id() == ScreenId::Battlefield);
         crate::edge_scroll::dir(
-            self.pointer_in.then_some(self.pointer),
+            // A pointer the frame no longer shows (it narrowed, `App::fit_frame`) is no edge.
+            self.pointer_in.then_some(self.pointer).filter(|&(x, _)| (shown.0..shown.1).contains(&x)),
             shown,
             game.messages.is_open(),
             game.map_zoom_far && !battle,

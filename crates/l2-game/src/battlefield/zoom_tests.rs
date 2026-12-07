@@ -160,7 +160,6 @@ fn zoomed_out_an_edge_scroll_step_is_two_cells() {
     let mut b = battle();
     b.cam = (30, 30);
     b.fit(640, true);
-    (b.pointer, b.pointer_in) = ((300, 0), true);
-    assert!(b.edge_scroll(100));
+    assert!(b.edge_scroll(Some(l2_view::campaign::Dir::N), 100));
     assert_eq!(b.cam, (30, 28));
 }

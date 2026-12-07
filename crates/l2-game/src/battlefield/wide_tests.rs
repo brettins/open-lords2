@@ -54,6 +54,17 @@ fn the_west_edge_scroll_is_the_frames_left_pixel() {
     }
 }
 
+/// CNEW-edgescroll: a pointer left at frame x 900 when the frame narrows to 640 is no edge.
+/// Ablation, run: drop the `shown` filter from `Machine::scroll_dir` and it scrolls east.
+#[test]
+fn a_narrower_frame_does_not_scroll_on_a_pointer_from_the_wider_one() {
+    let game = crate::Game::new(1);
+    let mut m = crate::screen::Machine::new(crate::screen::ScreenId::Battlefield);
+    (m.pointer, m.pointer_in) = ((900, 200), true);
+    assert_eq!(m.scroll_dir(&game, 960), None);
+    assert_eq!(m.scroll_dir(&game, 640), None);
+}
+
 /// C286: a battle box and the battle film over a wide field sit where a `Centred` box
 /// does, the outcome window drawn there too (`BattlefieldScreen::draw`).
 /// Ablation, run: drop `frame` from `BattlefieldScreen` and the field is a centred page.

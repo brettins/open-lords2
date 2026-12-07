@@ -276,6 +276,9 @@ impl Screen for MapScreen {
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         self.fit(ctx.assets.frame_w);
+        // `Map_EdgeScroll` (`0x00432221`) reads `g_mapZoom`; a map built again at NEAR
+        // (`Transition::Replace(Campaign)`) clears a far flag `set_zoom` left. CNEW-edgescroll.
+        ctx.game.map_zoom_far = self.zoom.id == FAR.id;
         if let Some(unit) = ctx.game.begin_move_order.take() {
             // Map_BeginMoveSelection 00430000.c:4033 `Move_BuildCostMap();` [V], on every seat.
             ctx.issue(crate::command::BeginMove {});
