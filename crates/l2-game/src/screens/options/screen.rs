@@ -249,6 +249,10 @@ impl OptionsScreen {
             }
         }
 
+        if let Some(y) = self.page.divider_y() {
+            draw_divider(canvas, pen, y);
+        }
+
         // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note, colour 0x3f (00410000.c:1947).
         if self.page == Page::Display && !ctx.game.prefs.full_screen {
             let note = a.text(group, DISPLAY_F5_NOTE).to_string();
@@ -300,6 +304,20 @@ impl OptionsScreen {
         }
     }
 }
+
+/// [D] C290: the caption centred between the label column and OK's right edge, a rule either side.
+fn draw_divider(canvas: &mut Canvas, pen: &Pen, y: i32) {
+    let (x0, x1) = (0x60, 0x188 + WIDGET);
+    let w = pen.assets.body.as_ref().map_or_else(|| l2_view::text::width(OURS_CAPTION), |f| f.width(OURS_CAPTION));
+    let tx = x0 + (x1 - x0 - w) / 2;
+    pen.body(canvas, tx, y, OURS_CAPTION, font::TEXT);
+    let (gap, ry) = (8, y + DIVIDER_RULE_DY);
+    canvas.fill_rect(x0, ry, tx - gap - x0, 1, font::TEXT);
+    canvas.fill_rect(tx + w + gap, ry, x1 - (tx + w + gap), 1, font::TEXT);
+}
+
+/// [D] C290: the rule's height under the caption's top, the body font's middle.
+const DIVIDER_RULE_DY: i32 = 8;
 
 fn check_box(canvas: &mut Canvas, x: i32, y: i32, state: u8, hover: bool) {
     // [D] C283: an outline, dark when ticked, as a check box reads on the parchment.
