@@ -13114,28 +13114,21 @@ when it widens); a `Ctx` field (483 constructions); a per-screen placement hook;
 `map/tests/wide.rs` `the_frames_edges_are_the_only_edges`; `screens_info/wide_frame.rs`
 `the_info_panel_over_a_wide_map_closes_only_at_the_frames_edge`; each ablated.
 
-**CNEW-placement — One required `Screen::frame`: four placements, one Wide origin, and the blacksmith page covers the map's view columns with its art centred in them.**
-`[V]` as `screens/job/mod.rs` records it: `Panel_JobBlacksmith` (`0x00413155`) paints the shop at
-(0, 24), a 480 x 56 strip at y 424, and the `Ui_DrawBox(0, 0x180, 0x1E, 6)` footer, 480 x 96. Its
-extents stop at x 480, so the map's menu bar and sidebar show round it `[I]`.
-**The defect.** On a wide frame the blacksmith page showed the campaign map in the new columns,
-where every other 4:3 page shows black. `JobScreen` got the default `Frame::Inherit` for all nine
-jobs. Placement was two optional methods with defaults, `is_overlay` and `frame`, and three of
-their pairs meant nothing. C282 declared `Frame::Covers`, but no screen returned it, and its arm
-re-centred the page away from the map's sidebar. The map and `Machine::placed` each computed the
-Wide origin.
+**CNEW-placement — One required `Screen::frame`: four placements and one Wide origin.**
+Placement was two optional methods with defaults, `is_overlay` and `frame`, and three of their
+pairs meant nothing. C282 declared `Frame::Covers`, but no screen returned it. The map and
+`Machine::placed` each computed the Wide origin.
 **Now.** `Screen::frame` is required and `is_overlay` is gone: `Frame` is `Page`, `Inherit`,
-`Centred` or `Wide`, and `Frame::is_overlay` derives the old question. All 41 screens state one,
-each the placement it had; `Covers` is gone. The blacksmith stays `Inherit` at the map's place, so
-the menu bar spans the frame and the sidebar stays at the right edge. `blacksmith_part::cover`
-paints the map's view columns black, the original's 480 and the ones C282 adds, and the page's art
-and weapons sit `art_x` columns left, centred in them. `Frame::wide_origin` is the one Wide origin:
-`Machine::placed`, `MapScreen::fit`, `left`, `set_zoom` and `art_x` call it.
-**Rejected.** `Frame::Covers` as it was (it splits the page from the sidebar); the page's 640 at
-the map's place with the frame round it dark (a player saw it against the right edge while other
-4:3 pages are centred, and a centred letter over it lost its left columns); the page and the map
-beneath it centred together (the sidebar would be the one piece of interface that moves); a
-separate screen for the blacksmith (one `g_screenId 0x0F`, one `Panel_JobDetail`); a placement
-hook (screen state would depend on call order); a pixel test of every overlay (it needs the
-install's art and a coverage heuristic). Tests: `job/mod.rs`
-`the_blacksmith_art_is_centred_in_the_map_columns_beside_the_sidebar`, ablated.
+`Centred` or `Wide`, and `Frame::is_overlay` derives the old question. Every screen states one,
+each the placement it had; `Covers` is gone. `Frame::wide_origin` is the one Wide origin:
+`Placement::of`, `MapScreen::fit`, `left` and `set_zoom` call it. `Placement` carries each
+screen's origin and the shown columns, and clamps a pointer event to them.
+**The blacksmith.** #118 kept the job page `Inherit`, painted the map's view columns black and
+centred the art in them. With C285 the job box is `Centred`, so the art already sits on the
+original's map area and the map shows either side, as round every other box over the map; the
+maintainer chose that, and the black cover was dropped. `[V]` as `screens/job/mod.rs` records
+it: `Panel_JobBlacksmith` (`0x00413155`) paints the shop at (0, 24), a 480 x 56 strip at y 424
+and the `Ui_DrawBox(0, 0x180, 0x1E, 6)` footer, 480 x 96, so its extents stop at x 480.
+**Rejected.** `Frame::Covers` as it was (it splits the page from the sidebar); a placement hook
+(screen state would depend on call order); a pixel test of every overlay (it needs the install's
+art and a coverage heuristic).

@@ -399,36 +399,5 @@ mod tests {
         assert_eq!(WORKER_NOUN_0 + BLACKSMITH * WORKER_NOUN_STRIDE, 46, "8/46 Blacksmith");
         assert_eq!(JOB_GROUP, 74, "L2.eng 74, index job + 1");
     }
-
-    /// CNEW-placement: over a 960 map the blacksmith covers the map's view columns in black, leaves the menu
-    /// bar and the sidebar, and its weapons answer where its art is drawn, 160 columns left.
-    /// Ablation, run: `cover`'s `left` as 0 fails the column 0 row; `weapon_at(x - art, y)` as
-    /// `weapon_at(x, y)` fails the click.
-    #[test]
-    fn the_blacksmith_art_is_centred_in_the_map_columns_beside_the_sidebar() {
-        use crate::input::Event;
-        use crate::screen::{Ctx, Screen};
-        use l2_view::Canvas;
-        let mut game = crate::Game::new(1);
-        game.kingdom.set_county_count(6);
-        let mut assets = crate::game::Assets::placeholder();
-        assets.frame_w = 960;
-        let (black, mark) = (assets.ink.background, assets.ink.background.wrapping_add(1));
-        let mut page = JobScreen::new(1, BLACKSMITH);
-        let mut c = Canvas::new(960, l2_view::canvas::HEIGHT);
-        c.origin = 320;
-        c.clear(mark);
-        page.draw(&Ctx { game: &mut game, assets: &assets }, &mut c);
-        let at = |x: usize, y: usize| c.pixels[y * 960 + x];
-        assert_eq!(at(0, 100), black, "frame column 0, a widened map column");
-        assert_eq!(at(790, 100), black, "frame column 790, map right of the art");
-        assert_eq!(at(10, 10), mark, "the menu bar");
-        assert_eq!(at(900, 100), mark, "the sidebar");
-
-        let ((x0, y0, _, _), (dx, dy)) = (WEAPON_HOTSPOTS[3], HOTSPOT_ORIGIN);
-        let click = Event::Click { x: x0 + dx - 160, y: y0 + dy };
-        page.handle(click, &mut Ctx { game: &mut game, assets: &assets });
-        assert_eq!(game.kingdom.counties[1].weapon_type, 3);
-    }
 }
 
