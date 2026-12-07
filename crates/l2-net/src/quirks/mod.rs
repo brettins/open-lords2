@@ -202,6 +202,12 @@ pub enum Quirk {
     /// `g_castleMaterial[castleType-1]` and overwrites `+0x1D0`/`+0x1D4`.
     /// Always fixed online ([`Quirk::fixed_online`]).
     UpgradeForgivesUnpaidCastle = 17,
+
+    /// **B294** — wheat painted after the sowing is drawn at the sown crop's stage.
+    /// `FUN_00469D21(county, band, variant, 2, 0x0E)` at `0x0044CF3B` sweeps
+    /// every grain tile; `Ai_FindStandingCropTile` (`0x004A689D`) then aims
+    /// raids at it.
+    UnsownFieldLooksSown = 18,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -281,6 +287,7 @@ mod tests {
         assert_eq!(Quirk::SplitShortfallGoesUneaten.bit(), 15);
         assert_eq!(Quirk::FullHealthBandsGood.bit(), 16);
         assert_eq!(Quirk::UpgradeForgivesUnpaidCastle.bit(), 17);
+        assert_eq!(Quirk::UnsownFieldLooksSown.bit(), 18);
     }
 
     /// Ablation: `online` returning `self` unchanged.

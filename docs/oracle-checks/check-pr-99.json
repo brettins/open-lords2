@@ -1,0 +1,22 @@
+{ "reviewed": "4f78591534e6d68bf49b3bba86cd71446157e5fb",
+  "date": "2026-12-05",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/land/grain/display.rs", "line": 40,
+      "address": "0x00469D21", "verdict": "departure",
+      "note": "B294: faithful sweep 2..0x0E unchanged; fixed path starts at 3 outside Spring (g_season 1, the Grain_Sow arm)" },
+    { "file": "crates/l2-kingdom/src/land/grain/display.rs", "line": 52,
+      "address": "0x00469D21", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/field/ui.rs", "line": 56,
+      "address": "0x00438BEC", "verdict": "departure",
+      "note": "B294 fixed path skips only Terrain_Set(tile, brush, 0); recount, ToggleShare, Allocate, Crowding, Estimates still run" },
+    { "file": "crates/l2-net/src/quirks/mod.rs", "line": 210,
+      "address": "0x004A689D", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 147,
+      "address": "0x00434346", "verdict": "departure",
+      "note": "C241 our page; System.pl8 35/37 are the save box arrow frames in the table at 0x004DDDA8" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 109,
+      "address": "0x00434346", "verdict": "match",
+      "note": "" }
+  ] }

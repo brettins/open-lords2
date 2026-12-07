@@ -4,6 +4,7 @@ use super::operations::*;
 use super::tests::*;
 use crate::county::{County, MAX_FIELDS};
 use crate::map::CampaignMap;
+use l2_net::{Quirk, Quirks};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum BrushRefusal {
@@ -43,6 +44,7 @@ pub fn set_type(
     tables: &crate::tables::Tables,
     advanced_farming: bool,
     realms: &[crate::realm::Realm],
+    quirks: Quirks,
 ) -> Result<(), BrushRefusal> {
     if counties[county].field_slot(tile).is_none() {
         return Err(BrushRefusal::NotAField);
@@ -51,7 +53,13 @@ pub fn set_type(
     if !menu.contains(&brush) {
         return Err(BrushRefusal::WrongMenu);
     }
-    paint_tile(map, tile, brush.brush());
+    // B294 fixed: the brush keeps a sown field's stage.
+    let keep = brush == FieldType::Grain
+        && classify(map.terrain[tile]) == FieldType::Grain
+        && quirks.is_fixed(Quirk::UnsownFieldLooksSown);
+    if !keep {
+        paint_tile(map, tile, brush.brush());
+    }
     recount_all(counties, county_count, map);
     let on = counties[county].fields_reclaiming != 0;
     crate::labour::toggle_share(
