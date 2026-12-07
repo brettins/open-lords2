@@ -1,5 +1,5 @@
 {
-  "reviewed": "252333e057b53ac0fcf61d53e2becc6750707f38",
+  "reviewed": "99135bf4b9b6507ff587735dcae56ff5d94c131b",
   "date": "2026-12-07",
   "behaviours": [
     {
@@ -64,6 +64,20 @@
       "address": "0x00431F59",
       "verdict": "departure",
       "note": "C291: the battle step multiplied by wide.scale zoomed out."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 250,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "CNEW-edgescroll/C282: a stored pointer outside the shown columns is no edge; at 640 shown is always (0,640) and the pointer is clamped into it, so Map_EdgeScroll's reading is unchanged."
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs",
+      "line": 281,
+      "address": "0x00432221",
+      "verdict": "mismatch",
+      "note": "FAR.id 2 is g_mapZoom 2, but Map_InitMode writes g_mapZoom = 0 at map setup (00490000.c:3530); ours writes the flag in the map's update, after Machine::scroll_dir has read the stale far flag on the rebuilt map's first frame."
     }
   ]
 }
