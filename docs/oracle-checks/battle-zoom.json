@@ -1,5 +1,5 @@
-{ "reviewed": "81b470188c32f75c47814f285db5d866ff9db4be",
-  "date": "2026-12-06",
+{ "reviewed": "903326fa4f928fbd430b4e773d4b9a88c768e7b5",
+  "date": "2026-12-07",
   "behaviours": [
     { "file": "crates/l2-view/src/scene/wide.rs", "line": 58,
       "address": "0x004BC142", "verdict": "departure",
@@ -33,5 +33,20 @@
       "note": "C291: the order mark steps 32 in the plane, 16 on the frame, where the original's literal 0x20 was never finished for 16; at 32 unchanged" },
     { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 363,
       "address": "0x00431F59", "verdict": "departure",
-      "note": "C291: zoomed out a scroll step is two cells (32 frame pixels) where Map_ScrollStep's battle half moves the camera one; at 32 unchanged" }
+      "note": "C291: zoomed out a scroll step is two cells (32 frame pixels) where Map_ScrollStep's battle half moves the camera one; at 32 unchanged" },
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 261,
+      "address": "0x004152EA", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 261,
+      "address": "0x004152EA", "verdict": "departure",
+      "note": "C283/C290: Wide screen, Sharp text, Battle zoom-out rows of ours at 0x140/0x160/0x180 under the divider at 0x120; the original draws only Animations 0xD0 and Full screen 0xF0" },
+    { "file": "crates/l2-game/src/screens/options/screen.rs", "line": 243,
+      "address": "0x004152EA", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 49,
+      "address": "0x004152EA", "verdict": "departure",
+      "note": "C283/C290: FUN_004093e0(0x30,0x90,0x18,10) box grows by ours_shift/16 = 9 rows for the divider and three rows of ours" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 73,
+      "address": "0x004152EA", "verdict": "departure",
+      "note": "C283/C290: Ui_OkButton(0x188,0x100) moved down by ours_shift (0x90) to 0x190" }
   ] }
