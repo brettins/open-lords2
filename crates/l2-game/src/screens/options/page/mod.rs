@@ -37,11 +37,20 @@ pub const GROUP_YES_NO: usize = 18;
 pub const GROUP_ON_OFF: usize = 19;
 
 pub const DISPLAY_F5_NOTE: usize = 3;
-/// `(0x48, 0x108)` in `Screen_DisplayOptions`, moved below C283's two rows and C291's one.
-pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108 + OURS_ROW_H * 3);
+/// `(0x48, 0x108)` in `Screen_DisplayOptions`; C290 keeps it above the divider.
+pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108);
 
 /// [D] C283: a row of ours is the originals' pitch, 0x20.
 pub const OURS_ROW_H: i32 = 0x20;
+
+/// [D] C290: one row slot under the original's last row, holding [`OURS_CAPTION`].
+pub const DIVIDER_H: i32 = OURS_ROW_H;
+/// [D] C290: our words; no `L2.eng` group names the rows of ours.
+pub const OURS_CAPTION: &str = "OpenLords2 Enhancements";
+/// [D] C290: the divider's top on Display, a body line under the F5 note.
+pub const DISPLAY_DIVIDER_Y: i32 = DISPLAY_F5_NOTE_AT.1 + 0x18;
+/// [D] C290: Display's first row of ours; a painter's widget sits 4 above its label (0xF0, 236).
+const DISPLAY_OURS_Y: i32 = DISPLAY_DIVIDER_Y + DIVIDER_H;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Setting {
@@ -190,18 +199,18 @@ const ADVANCED: &[Row] = &[
     },
     Row {
         label: Label::Ours("Battle controls"),
-        label_at: (0x60, 0x100 + OURS_ROW_H),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H),
         state_x: 0x140,
-        widget_at: (280, 252 + OURS_ROW_H),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H),
         kind: crate::arm!("ours/opt-battle-controls", Delayed),
         words: Words::Controls,
         setting: Setting::BattleControls,
     },
     Row {
         label: Label::Ours("The original's bugs"),
-        label_at: (0x60, 0x100 + OURS_ROW_H * 2),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
         state_x: 0x140,
-        widget_at: (280, 252 + OURS_ROW_H * 2),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
         kind: crate::arm!("ours/opt-original-bugs", Delayed),
         words: Words::YesNo,
         setting: Setting::OriginalBugs,
@@ -276,27 +285,27 @@ const DISPLAY: &[Row] = &[
     },
     Row {
         label: Label::Ours("Wide screen"),
-        label_at: (0x60, 0xF0 + OURS_ROW_H),
+        label_at: (0x60, DISPLAY_OURS_Y),
         state_x: 0x140,
-        widget_at: (280, 236 + OURS_ROW_H),
+        widget_at: (280, DISPLAY_OURS_Y - 4),
         kind: crate::arm!("ours/opt-wide", Delayed),
         words: Words::YesNo,
         setting: Setting::Wide,
     },
     Row {
         label: Label::Ours("Sharp text"),
-        label_at: (0x60, 0xF0 + OURS_ROW_H * 2),
+        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H),
         state_x: 0x140,
-        widget_at: (280, 236 + OURS_ROW_H * 2),
+        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H),
         kind: crate::arm!("ours/opt-sharp-text", Delayed),
         words: Words::OnOff,
         setting: Setting::SharpText,
     },
     Row {
         label: Label::Ours("Battle zoom-out (Z)"),
-        label_at: (0x60, 0xF0 + OURS_ROW_H * 3),
+        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 2),
         state_x: 0x140,
-        widget_at: (280, 236 + OURS_ROW_H * 3),
+        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 2),
         kind: crate::arm!("ours/opt-battle-zoom", Delayed),
         words: Words::YesNo,
         setting: Setting::BattleZoom,

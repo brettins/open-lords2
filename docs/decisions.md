@@ -13042,6 +13042,19 @@ At 640 every width term is 0. Tests: `scene/wide.rs`, `battlefield/wide_tests.rs
 `battle_picture/wide.rs` (each ablated); seen headless at 853 (skirmish: field, overview jump,
 west edge scroll to the field's edge, Options over the field, Wide screen off mid-battle).
 
+**C290 — A captioned rule sets the rows of ours apart on the Options panels.**
+Issue #115. The maintainer: the original's options should not look the same as the ones we added. Display and
+Advanced mixed the two from C283, alike. Now one row slot (`DIVIDER_H`, the originals' pitch 0x20)
+under the original's part of the panel holds *"OpenLords2 Enhancements"*, the maintainer's words (every row of ours improves on
+the original, each defaulting to its behaviour), centred between the label
+column and OK's right edge, a one-pixel rule either side in the text colour (`draw_divider`). Rows of
+ours, the box's foot and OK move down by it (`Page::ours_shift`). The original's heading, rows and
+words keep their painter literals, and so does Display's F5 note, `(0x48, 0x108)` in
+`Screen_DisplayOptions` (`0x004152EA`): C283 had moved it below our rows, where the caption would
+claim it; the divider now starts a body line under it. A colour for our rows was rejected: it needs a
+key and reads worse on the parchment. Sound and Help have no rows of ours and are unchanged. Test:
+`ours_rows_tests.rs` `a_captioned_rule_separates_the_original_rows_from_ours`, ablated.
+
 **C291 — Zoomed out, the battlefield is the 32-pixel picture at half size, in a plane at twice the frame's pixels.**
 Issue #114; the maintainer asked for "an option for 2x on battlefields", like the campaign map's two zooms.
 **The original has the renderer and not the art.** `FUN_004BC142` draws the ground with `FUN_004BC8FC`
