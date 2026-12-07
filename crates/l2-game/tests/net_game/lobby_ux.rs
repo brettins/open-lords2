@@ -139,6 +139,7 @@ fn a_build_refusal_fits_above_playing_as() {
         net::build::refused_build(new, old),
         net::build::refused_build(old, new),
         net::build::refused_build("lords2 0.3.0 save 37.12", old),
+        net::build::refused_build(new, "lords2 0.2.0"),
         net::build::refused_protocol(7, 6),
     ];
     for s in cases {
