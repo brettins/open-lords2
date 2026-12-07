@@ -1,5 +1,5 @@
 {
- "reviewed": "7f177a1bc72be6b0d50f0e76e4f70b4f0d5a6b71",
+ "reviewed": "3432a1eda7b70dd406eee7ad1550507ce47a8554",
  "date": "2026-12-07",
  "behaviours": [
   {
@@ -157,20 +157,6 @@
    "note": ""
   },
   {
-   "file": "crates/l2-game/src/screen/machine/minimap.rs",
-   "line": 28,
-   "address": "0x004323FE",
-   "verdict": "match",
-   "note": ""
-  },
-  {
-   "file": "crates/l2-game/src/screen/machine/minimap.rs",
-   "line": 31,
-   "address": "0x0042FF10",
-   "verdict": "departure",
-   "note": "[D] C285: raster tested in the map columns under an overlay"
-  },
-  {
    "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
    "line": 66,
    "address": "0x0042FF10",
@@ -232,6 +218,20 @@
    "address": "0x0042FF10",
    "verdict": "match",
    "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 28,
+   "address": "0x004323FE",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 31,
+   "address": "0x0043253A",
+   "verdict": "departure",
+   "note": "[D] C285: raster measured in the nearest page at or below the deciding screen"
   }
  ]
 }
