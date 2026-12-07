@@ -33,7 +33,10 @@ pub(crate) fn record(game: &mut Game, report: Option<BattleReport>) {
     crate::arrival::post_captures(game, &report.aftermath.captures);
     game.recount_realm(report.aftermath.loser_owner);
     if let Some(p) = game.turn.as_mut() {
-        p.unseen = Some(report.clone());
+        // Battle_ChooseSettlement 0x004A6A30: no ownerIsHuman side returns 0, autocalc, no 0x13 [V].
+        if report.settlement != l2_kingdom::battle::Settlement::Silently {
+            p.unseen = Some(report.clone());
+        }
         p.reports.push(report);
     }
 }
@@ -95,7 +98,12 @@ pub(crate) fn question_for(
     // > describing: a defect nobody could get to is a defect nobody finds.
     //
     // > `docs/decisions.md` `C80`.
-    let me = game.player;
+    // Seated, `net::frame` asks this on every peer: from the choosing seat, not
+    // this peer's, or the world's question differs (`docs/netcode.md` §6). `[I]` ours.
+    let me = match game.seated() {
+        true => chooser(game, attacker_owner, defender_owner),
+        false => game.player,
+    };
     let mut choice_owner = 0u8;
     if me == attacker_owner {
         choice_owner = 1;
@@ -116,6 +124,28 @@ pub(crate) fn question_for(
         defender_roster,
         choice_owner,
         castle_level,
+    }
+}
+
+/// The seat `question_for` works a seated question out from. `[I]` ours.
+pub(crate) fn chooser(game: &Game, attacker_owner: u8, defender_owner: u8) -> u8 {
+    let seated = game.seats.iter().any(|&(_, realm)| realm == attacker_owner);
+    if seated { attacker_owner } else { defender_owner }
+}
+
+impl Question {
+    /// `g_battleChoiceOwner` as `seat` sees it: the shared value is the
+    /// chooser's; the other side reads 2 (group 80 index 2), a bystander 0.
+    /// `[I]` ours, `docs/netcode.md` §6: the prompt is presentation.
+    pub fn choice_for(&self, game: &Game, seat: u8) -> u8 {
+        if !game.seated() || seat == chooser(game, self.attacker_owner, self.defender_owner) {
+            return self.choice_owner;
+        }
+        match (self.side_of(seat), self.choice_owner) {
+            (Some(_), 1) => 2,
+            (Some(_), c) => c,
+            (None, _) => 0,
+        }
     }
 }
 

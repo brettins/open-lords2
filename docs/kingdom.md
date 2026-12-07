@@ -80,7 +80,7 @@ inferred.
 ### The invariant that closes it
 
 ```
-$ node tools/kingdom/savedump.js layout "F:/games/Lords of the Realm II"
+$ node tools/kingdom/savedump.js layout "$LORDS2_DIR"
 225 blocks, 267028 bytes
 + castles.dat 16 x 12800 = 471828
   OK   lastturn.sav is 471828 bytes
@@ -389,7 +389,7 @@ if (ended == 4) { g_year = g_yearNext; g_yearNext++; }
 group 29** — `No Season, Spring, Summer, Autumn, Winter` — at `0x0041A113`. The year rolls
 390: after season 4, so **season 4 is Winter and the year runs Spring → Winter**.
 
-392: The important subtlety, and the thing that makes every seasonal rule read correctly:
+392: The important subtlety,
 `Season_Advance` sets `g_season` to the season *about to begin* **before** running the
 394: economy. So a rule guarded by `g_season == 1` fires at the **end of Winter**.
 
@@ -641,9 +641,13 @@ The meter is clamped 0 … 100 and re-banded through **`g_healthBandLadder`
 *"else 4"* is an explicit fifth row, not a fallthrough. **[V]**, by two independent checks:
 five pairs of `int` is 40 bytes and `0x004D6520 + 40` is exactly `0x004D6548`, where
 643: `g_healthHappiness` begins; and the interleaved `0,1,2,3,4` cannot be thresholds, because
-thresholds do not decrease. Nothing behaves differently — the meter is clamped before it is
-banded, so the last row is never fallen off — but a reimplementation that reads the table
-as one array reads garbage.
+thresholds do not decrease. The lookup is `Table_Lookup(meter, g_healthBandLadder, 5, 3)`,
+and `Table_Lookup` is **strict** (`x < threshold`, `404e8a cmp / jge`), so the bands are
+0–9, 10–34, 35–64, 65–89, 90–99, and **100 falls off the end to the fallback, 3**: a county
+at full health is Good, not Perfect (`docs/bugs.md` B274; C273). An earlier revision said
+the last row is never fallen off; it is, at exactly 100. The band the delta row reads is the
+one stored last season, and only `Health_UpdateAll` and new-game init (band 2 outright)
+write it. An empty AI county's meter is reset to 50 before banding (`00440000.c:8143`).
 
 The band then produces the happiness term from **`g_healthHappiness` (`0x004D6548`)**,
 which has **six** slots with the sixth zero (`0x004D6548 + 24` is `0x004D6560`, where
@@ -660,8 +664,8 @@ and slow at the top, which is what the sign pattern in the table's last column e
 
 ### 4.3 Where the food comes from
 
-`Ration_Apply` (`0x0044DF5F`) descends from `rationWanted + 1` until the requirement fits
-what the county can feed, then spends, in order:
+`Ration_Apply` (`0x0044DF5F`) descends the ladder **twice**, and the two descents ask
+different questions. Pricing a level is the same three steps each time:
 
 1. **Dairy, free.** `Food_FromDairy` = `herd × g_dairyPerHead`, and
    **`g_dairyPerHead` (`0x00553F60`) is 5**. The standing herd feeds five people per head
@@ -671,10 +675,30 @@ what the county can feed, then spends, in order:
 2. The remainder is split by `county.rationSplit` percent between
    **`Food_HeadsForPeople` = `DivCeil(people, 10)`** (`g_foodPerHead` = 10, one slaughtered
    animal feeds ten) and **`Food_SacksForPeople` = `DivCeil(people, 6)`** (`g_foodPerSack`
-   674: = 6, one sack of grain feeds six). **[V]** on the constants and the rounding;
+   = 6, one sack of grain feeds six). **[V]** on the constants and the rounding;
    **[D]** on the commodity each side denotes.
-676: 3. Each side is capped at what is in store, and the loop drops a ration level and
-   retries if the total will not fit.
+3. Each side is capped at what is in store: `herdEaten = min(iVar4, herdAvailable)`,
+   `grainEaten = min(iVar3, grainAvailable)` — `00440000.c:7962-7971`.
+
+**The first descent tests the total.** `iVar3 = Food_Available(county)` is taken once,
+before the loop (`00440000.c:7928`), and the six iterations descend from `rationWanted + 1`
+until `if (local_2c <= iVar3) break;` (`:7940`). `Food_Available` (`0x0044E7B4`) sums dairy
++ `herdAvailable × g_foodPerHead` + `grainAvailable × g_foodPerSack`, so a larder large
+enough **in sum** passes a level even when `rationSplit` aims the demand at the empty side.
+That level is then priced by the three steps above.
+
+**The second tests what was actually fetched**, and is where the split bites:
+`if (local_2c <= iVar5 + iVar4 + iVar3) break;` (`:7982`), the dairy plus the capped
+`herdEaten`/`grainEaten` converted back to people. The level it reaches is priced by the
+same three steps, and *that* `herdEaten`/`grainEaten` pair is the one the county keeps.
+The first loop decrements before its test and the second after, so the first is tested at
+`rationWanted` and the second at the level the first left.
+
+`Ration_Apply`'s seed reservation is ahead of both: `if (season == 4) local_24 =
+Grain_Sow(...)` (`:7921`), subtracted from `grainAvailable` — and `season` is the caller's,
+`g_seasonPrev` from `Ration_ApplyAll` (`0x0044BF04`) and `g_seasonNext` from `Ai_SetRations`
+(`0x004A4782`). **[V]**; `crates/l2-kingdom/src/ration.rs`'s `choose_within` is both
+descents.
 
 > **What reproduces — all of it, now. Corrected twice.** An earlier revision of this box
 > said the nine unowned counties reproduced, the *"four player-owned"* ones did not, and
@@ -884,7 +908,6 @@ source is — a county at 100 happiness never emigrates, whatever its neighbours
 
 > **A likely bug.** The loop that records the source county in the destination's
 > 16-byte inflow list has no `break`: it writes the source id into **every** free slot
-887: > rather than the first. The list therefore ends up holding one repeated value, and the
 > pass that reads it back only takes a maximum, so the visible effect is limited to the
 > *"arrive from"* line of the population panel naming the wrong county. **[D]** — read
 > from decompiled C, not observed.
@@ -1020,7 +1043,7 @@ record), clears `+0x1B0`, and then re-runs `Labour_Allocate`, `Ration_Apply`,
 as a neutral one. Any garrison is handed to `FUN_00437535`.
 
 **This has no data-side oracle and that is worth saying.** Every realm in every fixture in
-`E:\dev\lords2-fixtures` owns exactly **one** county, so the connectivity invariant the pass
+`$LORDS2_FIXTURES` owns exactly **one** county, so the connectivity invariant the pass
 maintains — each realm's counties form one connected component of the neighbour graph —
 holds trivially in all six saves and proves nothing. What the fixtures *did* establish is
 that the neighbour lists this pass runs on are read correctly: the England turn-one
@@ -1069,7 +1092,6 @@ end of Summer   Grain_Grow     crop adjusted
 end of Autumn   Grain_Harvest  store += crop
 ```
 
-1072: **The three crop words are the seed, the standing crop, and the harvest — not three growth
 stages**, and this document's field table implied otherwise. `crop[0]` (`+0x240`) is written
 once a year, at sowing, and holds the sacks that went into the ground; `crop[1]`
 (`+0x244`) is the **one** word the whole year's crop lives in, rewritten in place by each
@@ -1500,7 +1522,6 @@ save's setting and more than five times the base — so the published *"15 % eff
 describes the advanced game only.
 
 **[V] `resourceLimit` is `FUN_0044EF4E`.** For wood, iron and stone it is a flag test
-1503: rather than a quantity: the industry must be enabled (`+0x297`), must have its resource in
 the ground (`+0x295`) and must not be counting down a disablement (`+0x296`); if all three
 hold the limit is a literal **999** and otherwise **0**. For weapons it is the realm's
 share of the stock the weapon costs — `(stock × cost / denominator) / cost` for wood and
@@ -1625,6 +1646,9 @@ under that reading and were odd under the other — `Tax_CollectAll` (§4.1) cha
 `Army_BeginSiege` refuses when `castleDegraded == 1 && castleBuilding == 0`, which is
 exactly *building the first castle on a bare plot — there is nothing there to besiege*; and
 `Castle_BuildTick` hands out free archers on `castleBuilding < castleType`, an upgrade.
+
+It is also an exploit, B279 (`docs/bugs.md`): a second order before the first is paid
+credits the first's full bill and overwrites what it owed. `[V]`
 
 **The materials are drawn down over seasons.** The OK
 button's only two refusals are *the castle you already have* (message `0x93`, `L2.eng` 147)
@@ -2235,7 +2259,7 @@ any global inside a `.sav`. Run against the `lastturn.sav` in the install — a 
 autosave of the England map:
 
 ```
-$ node tools/kingdom/savedump.js globals "F:/games/Lords of the Realm II"
+$ node tools/kingdom/savedump.js globals "$LORDS2_DIR"
 g_countyCount       14      g_season            4        g_turnCount     1
 g_scenarioIndex     0       g_seasonNext        1        g_turnPhase     1
 g_localPlayer       1       g_year              1268     g_merchantCount 6
@@ -2267,14 +2291,14 @@ Eight independent predictions land:
    are fixed: the test now imports the save through `crates/l2-scenario` and compares
    against the stored bytes.
 6. **The tax term reproduces.** `taxRate` is 0 everywhere, and `dHapTax = 5 − 0 = 5`.
-7. **The health chain reproduces.** `healthMeter` is 67 and `healthBand` is 3, which is the
-   ladder's `≤ 90 → 3`. A published dump of the new-game presets gives a starting health of
-   **65** for a medium county — which is band **2** on the same ladder, since `65 ≤ 65` —
-   and `g_healthDeltaTable[Normal][band 2]` is **+2**, giving `65 + 2 = 67`. One number
-   2274: pins the ladder's comparison sense and the delta table's indexing at once. It was
-   **[I]**, taken from prior art, not from this binary; it is **[V]** now — the
-   starting-position table of §13.2 holds `65` in the health column of the row whose herd
-   and population the save also carries.
+7. **The health chain reproduces.** `healthMeter` is 67 and `healthBand` is 3. A published
+   dump of the new-game presets gives a starting health of **65** for a medium county, and
+   new-game init stores **band 2** without banding the meter (`00450000.c:567`), so the first
+   season adds `g_healthDeltaTable[Normal][band 2] = +2`: `65 + 2 = 67`, and 67 bands 3. This
+   pins the delta table's indexing and the stored starting band. **It does not pin the
+   ladder's comparison sense**: an earlier revision read it as `65 ≤ 65 → band 2` and so as
+   proof of `<=`, which was wrong (C273). The starting-position table of §13.2 holds `65` in
+   the health column of the row whose herd and population the save also carries.
 8. **Births and deaths reproduce exactly, on two different happiness bands.** Every county
    started at `popLast = 417`, so `g_birthRateLadder` gives 20 %:
 
@@ -2489,13 +2513,13 @@ reproduced, for the reason each line gives.
 
 ```bash
 2491: # the save-block table, and the size invariant that validates it
-node tools/kingdom/savedump.js layout  "F:/games/Lords of the Realm II"
+node tools/kingdom/savedump.js layout  "$LORDS2_DIR"
 
 # every county and realm record in a save, decoded with the field map above
-node tools/kingdom/savedump.js county  "F:/games/Lords of the Realm II"
-node tools/kingdom/savedump.js realm   "F:/games/Lords of the Realm II"
-node tools/kingdom/savedump.js globals "F:/games/Lords of the Realm II"
-node tools/kingdom/savedump.js raw     "F:/games/Lords of the Realm II" 53f9b0 768
+node tools/kingdom/savedump.js county  "$LORDS2_DIR"
+node tools/kingdom/savedump.js realm   "$LORDS2_DIR"
+node tools/kingdom/savedump.js globals "$LORDS2_DIR"
+node tools/kingdom/savedump.js raw     "$LORDS2_DIR" 53f9b0 768
 
 # push the kingdom names into docs/symbols.json, then regenerate the tables
 node tools/kingdom/addsymbols.js
@@ -2518,7 +2542,7 @@ the game binary. The names are pushed into the Ghidra database with
 `ghidra_scripts/ApplySymbols.java` as described in [`symbols.md`](symbols.md).
 
 `tools/kingdom2/` is a second copy of the same five scripts against its own Ghidra project
-(`E:\dev\ghidra-projects-kingdom2`, project `l2k2`), created so the work in this revision
+(`$GHIDRA_PROJECTS-kingdom2`, project `l2k2`), created so the work in this revision
 could run without holding the shared `lords2` project. Either will do; use whichever is
 free.
 
@@ -2839,7 +2863,7 @@ foresters or a county full of idlers.
 2839: allocation pass. It is now the record of closing it, and the shape of the job is worth
 keeping because it is the same shape every "why is this pass not wired in" question has.
 
-2842: The blocker was never the allocator. It was that **`Season_Advance` does not call
+2842: The blocker
 `County_RefreshEstimates` before either of its two `Labour_AllocateAll`s** — each of the
 nine ceilings is refreshed by the pass that invalidates it, as that pass's *tail call*:
 

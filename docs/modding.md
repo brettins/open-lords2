@@ -7,7 +7,7 @@ mod, start at §3 and treat everything before it as optional.
 
 ```bash
 cargo test -p l2-mods
-LORDS2_DIR="F:\games\Lords of the Realm II" cargo test -p l2-mods -- --nocapture
+LORDS2_DIR="$LORDS2_DIR" cargo test -p l2-mods -- --nocapture
 ```
 
 The install-dependent tests skip when `LORDS2_DIR` is unset.
@@ -442,7 +442,7 @@ and stays in the engine.
 | `kingdom.ration.<id>` | `none`, `quarter`, `half`, `normal`, `double`, `triple` | `index`, `divisor`, `multiplier`, `health_delta` (5 numbers) |
 | `kingdom.health` | — | `band_ladder` (5 numbers) |
 | `kingdom.health.band.<id>` | `diseased`, `sick`, `average`, `good`, `perfect` | `index`, `happiness`, `death_rate` |
-| `[[kingdom.population.birth_rate]]` | 20 | `up_to`, `percent` |
+| `[[kingdom.population.birth_rate]]` | 20 | `below`, `percent` (`up_to` still loads, and means `below`: C273) |
 | `[[kingdom.population.happiness_factor]]` | 5 | `below`, `percent` |
 | `kingdom.weather.<id>` | `frost`, `drought`, `sunny`, `cloudy`, `storms`, `flooding` | `index`, `herd_pct` |
 | `kingdom.tax` | — | `happiness_other` (51 numbers, one per tax rate — **the array's length is the tax ceiling**) |
@@ -914,7 +914,8 @@ with a symptom that points nowhere.
 would cover it properly; hashing the mod list is the cheap proxy that catches
 "you have a mod I do not" and misses "we have the same mod list but your copy
 of one mod has a different `.skr` in it". Worth doing when mods are distributed
-— the same trigger as signing (§13).
+— the same trigger as signing (§13). A custom map is outside the gap: the host sends
+its file in `Start` (#48), so every peer plays the same bytes.
 
 A known-answer test pins the byte stream over a document that will never
 change. If that value ever moves, every previously recorded digest is wrong and
@@ -959,7 +960,12 @@ and that decision is better made when something is displaying strings.
 
 **Enable/disable persistence.** The load order comes in as a list from the
 caller. Where that list is stored, and the UI for reordering it, belong to
-whatever ends up owning user settings.
+whatever ends up owning user settings — which is now
+`crates/l2-game/src/prefs.rs`: `prefs.ini` beside our saves
+(`%APPDATA%\open-lords2\saves`, `docs/environment.md`), one key per `g_options`
+field, read at launch and written after the event loop, the two moments
+`Options_Load` (`0x004AE1B8`) and `Options_Save` (`0x004AE15F`) run. It holds
+preferences only; a mod list is not there yet.
 
 **Signing and distribution checksums.** The rules digest exists for lockstep,
 not for trust. Signing is premature while mods are hand-copied.

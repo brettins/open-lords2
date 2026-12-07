@@ -34,7 +34,38 @@ pub fn draw_unit(
     let Some((x, y, decoded)) = unit_sprite_rect(assets, view, zoom, tile, sprite) else {
         return false;
     };
+    l2_net::trace_do!(l2_net::trace_draw::map_leaf(l2_net::trace_draw::Map::Figure, zoom.id, x, decoded.width as i32, clip.x0, clip.x1););
     canvas.blit_clipped(&decoded, x, y, clip);
+    true
+}
+
+/// `Map_DrawArmies` (`0x00408438`): `kind == 1 && shield != 0` flies
+/// `shield * 8 - 8 + DAT_0057D390` at `(+0x12, −0x15)`, far `(+0x18, −0x15)`.
+pub const ARMY_BANNER_AT: [(i32, i32); 2] = [(0x12, -0x15), (0x18, -0x15)];
+/// `kind == 2` (the peasant mob) flies `DAT_0057D390 + 0x79` at `(+0x12, −0x12)`,
+/// far `(+4, −4)`. draws-map.md §5.3, C88.
+pub const MOB_BANNER_AT: [(i32, i32); 2] = [(0x12, -0x12), (4, -4)];
+pub const MOB_BANNER_FIRST_FRAME: usize = 0x79;
+
+/// **`Map_DrawArmies`' second blit** — a `g_flagsSheet` frame at `at[zoom]` from
+/// the figure's own top-left (`g_drawX - w/2`, `g_drawY - h`), after the figure.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_unit_banner(
+    canvas: &mut Canvas,
+    assets: &MapAssets,
+    view: Viewport,
+    zoom: &Zoom,
+    tile: (usize, usize),
+    sprite: UnitSprite,
+    frame: usize,
+    at: [(i32, i32); 2],
+    clip: Clip,
+) -> bool {
+    let Some((x, y, _)) = unit_sprite_rect(assets, view, zoom, tile, sprite) else { return false };
+    let Some(banner) = assets.flag_sheet(zoom).and_then(|s| s.frame(frame)) else { return false };
+    let (dx, dy) = if zoom.id == 2 { at[1] } else { at[0] };
+    l2_net::trace_do!(l2_net::trace_draw::map_leaf(l2_net::trace_draw::Map::Flag, zoom.id, x + dx, banner.width as i32, clip.x0, clip.x1););
+    canvas.blit_clipped(&banner, x + dx, y + dy, clip);
     true
 }
 

@@ -27,6 +27,9 @@ pub(crate) fn field_colour(ink: &Ink, kind: FieldType) -> u8 {
     }
 }
 
+/// Screen_DrawEndTurn 0x0041A734: `Ui_DrawCentred(…, &g_fontSmall, 0x16)` [V].
+pub(crate) const END_TURN_INK: u8 = 0x16;
+
 pub(crate) fn fill_clipped(canvas: &mut Canvas, x: i32, y: i32, side: i32, colour: u8, clip: Clip) {
     for yy in y..y + side {
         for xx in x..x + side {
@@ -63,6 +66,13 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
     match &ctx.assets.chrome {
         Some(c) => {
             c.draw_menu_bar_background(canvas);
+            // `Screen_DrawMenuBar`: `Ui_DrawBevelRect(0, 0, 0x280, 0x18)` after the strips.
+            // C282: the map's bar runs to the frame's left edge; the battlefield is a page.
+            let left = if battle { 0 } else { canvas.left().min(0) };
+            if !battle {
+                c.draw_menu_bar_left(canvas);
+            }
+            crate::screens::siege::bevel_rect(canvas, left, 0, 0x280 - left, 0x18);
             // `Screen_DrawMenuBar` (`0x00419C78`): realms 1..=5 under
             // `strength != 0 && aiStep < 999`, banner at 270 + 16 * slot.
             let mut slot = 0;
@@ -70,7 +80,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
                 if battle {
                     break;
                 }
-                if !k.realms[id].in_play || turn::realm_turn_ended(game, id) {
+                if turn::realm_turn_ended(game, id) {
                     continue;
                 }
                 let raw = game.realm_colour.get(id).copied().unwrap_or(0);
@@ -79,7 +89,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
                 slot += 1;
             }
         }
-        None => widget::panel(canvas, ink, Rect::new(0, 0, canvas.width as i32, TOP_BAR)),
+        None => widget::panel(canvas, ink, Rect::new(canvas.left(), 0, canvas.width as i32, TOP_BAR)),
     }
 
     // `Screen_DrawMenuBar` touches neither `DAT_005AEA40` nor `DAT_0058FE2C`
@@ -150,7 +160,7 @@ pub(crate) fn draw_right_panel(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ct
             if id == 0 || c.owner != game.player {
                 return None;
             }
-            let bands = c.minimap_bands();
+            let bands = c.minimap_bands_with(game.debug_keys.food_bands);
             Some(match screen.minimap_mode {
                 MinimapMode::Labour => bands.labour,
                 MinimapMode::Food => bands.food,
@@ -230,15 +240,24 @@ pub(crate) fn draw_right_panel(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ct
     //
     // `docs/draws-map.md` §5.11, `docs/decisions.md`
     // C152 and C158.
+    // Screen_DrawEndTurn 0x0041A734 00410000.c:3856 `if (g_realms[g_localPlayer].aiStep < 999)` [V]
     if !turn::turn_in_flight(&ctx.game) {
         let end = if screen.focus == Focus::EndTurn && game.prefs.debug_overlay {
             ink.highlight
         } else {
-            ink.text
+            END_TURN_INK
         };
         let label = ctx.assets.shell.text(4, 0);
         let label = if label.is_empty() { "END TURN" } else { label };
-        county::strip_centred_at(ctx, canvas, PANEL_X, 462, PANEL_W, label, end);
+        match ctx.assets.shell.small.as_ref() {
+            // Ui_DrawCentred(4, 0, 0x1DE, 0x1CE, 0xA2, &g_fontSmall, 0x16), DAT_005AEA40 clear:
+            // Ui_DrawText 0x00402637 embosses it (00400000.c:1136-1144) [V].
+            Some(f) => {
+                let x = PANEL_X + ((PANEL_W - f.width(label)) / 2).max(0);
+                f.draw(canvas, x, 462, label, &font::Style::new(end));
+            }
+            None => county::strip_centred_at(ctx, canvas, PANEL_X, 462, PANEL_W, label, end),
+        }
     }
 }
 

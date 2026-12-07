@@ -11,20 +11,13 @@
 //! stands behind the array.
 
 mod setup;
-pub use setup::*;
 mod persistence;
-pub use persistence::*;
 mod rendering;
-pub use rendering::*;
 
 use l2_game::game::{Assets, Game};
 use l2_game::input::{Event, Key};
 use l2_game::screen::{Ctx, Screen, Transition};
-use l2_game::screens::setup::{SetupPage, SetupScreen, NAME_PLATE_X, NAME_PLATE_Y, NAME_X};
-use l2_game::text::{FontMetrics, Kind, PlayerName, TextField, NAME_MAX_TYPED, PLAYER_NAME_LEN};
-use l2_kingdom::realm::MAX_REALMS;
-use l2_kingdom::tables::Tables;
-use l2_view::Canvas;
+use l2_game::screens::setup::{SetupPage, SetupScreen};
 
 pub(crate) fn bare() -> (Game, Assets) {
     (Game::new(1), Assets::placeholder())
@@ -50,9 +43,13 @@ fn press(m: &mut SetupScreen, game: &mut Game, assets: &Assets, key: Key) -> Tra
 fn name_page(game: &mut Game, assets: &Assets) -> SetupScreen {
     let mut m = SetupScreen::new(SetupPage::Title);
     let mut ctx = Ctx { game, assets };
-    m.handle(Event::KeyDown(Key::Down), &mut ctx);
+    // C255: *Multiple players* opens the lobby; page 4 is reached through page 2's custom game.
     m.handle(Event::KeyDown(Key::Enter), &mut ctx);
-    assert_eq!(m.page(), SetupPage::Shield, "the title menu's second item opens page 4");
+    for _ in 0..3 {
+        m.handle(Event::KeyDown(Key::Down), &mut ctx);
+    }
+    m.handle(Event::KeyDown(Key::Enter), &mut ctx);
+    assert_eq!(m.page(), SetupPage::Shield, "page 2's custom game opens page 4");
     m
 }
 

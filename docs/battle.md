@@ -82,7 +82,7 @@ contiguous *range* of figure indices.
 | `+0x04` | i16 | firstFigure | [V] | lowest figure index belonging to this unit. |
 | `+0x06` | i16 | lastFigure | [V] | highest. Every sweep over a unit's men is `for (i = first; i <= last; i++)` plus a check that the figure's `+0x178` points back here. |
 | `+0x08` | u8 | category | [V] | 1 missile, 2 peasants/pikemen, 3 macemen/swordsmen, 4 knights, 5 catapult, 6 tower, 7 ram, 8 oil, 9/10 siege-defender specials. Selects the order handler. Recomputed by `BattleUnit_Classify`. |
-| `+0x0F` | u8 | firing | [V] | set to 120 whenever a figure of this unit shoots or strikes; counts down. |
+| `+0x0F` | u8 | firing | [V] | set to 120 when a figure of this unit **looses a missile** — its only three writers are `BattleMan_FireMissile`, `BattleMan_StateCloseToAttack` and `BattleMan_StateEngineFire`, all before their `Missile_Spawn`; no melee site writes it. Counts down once per `BattleUnits_RebuildFromFigures`, and is forced to 0 there while `+0x2D` is set. |
 | `+0x14` | i16 | reTarg | [V] | re-target countdown, decremented once per frame; at zero it is reset to 500. Initialised to 20, set to 50 when engaged. |
 | `+0x1A` | i16 | orders | [V] | order state within the category handler. |
 | `+0x1E` `+0x20` | i16 | map x, map y | [V] | the unit's own position: the centre of the bounding box of its live figures (`BattleUnit_Recentre`). |
@@ -91,7 +91,13 @@ contiguous *range* of figure indices.
 | `+0x2C` | u8 | orderedTarget | [D] | index of an enemy **figure** the player told this unit to attack. Cleared when that figure dies. |
 | `+0x30` | i32 | targetCell | [D] | destination as a battlefield cell byte offset, `(y*80 + x)*8`. |
 
-Unnamed and untraced: `+0x09`, `+0x0D`, `+0x0E`, `+0x10`, `+0x13`, `+0x2D`.
+`+0x2D` **the shots are not landing** [V]: `Missile_Step` (`0x00492C8B`) writes 200 when a shot
+is stopped by terrain (`00490000.c:1247`, `:1253`), 1 when it runs out of range (`:1264`) and 0
+when it hits a man (`:1353`). Its one reader is `BattleUnits_RebuildFromFigures`
+(`00480000.c:3529-3532`), which counts it down and, while it is set, **forces `+0x0F` to 0** — so
+a missile unit whose shots are blocked is free to step away from its attacker even while it shoots.
+
+Unnamed and untraced: `+0x09`, `+0x0D`, `+0x0E`, `+0x10`, `+0x13`.
 
 ---
 
@@ -148,8 +154,8 @@ reaches zero the figure enters the dead state and is removed.
 | `+0x17B` | i8 | — | [D] | melee recovery counter; the attacker decrements it, and a blow lands when it reaches 0. |
 | `+0x17E` | u8 | opponent | [D] | the other figure in a melee duel. |
 | `+0x180` | i16 | — | [D] | reload / swing timer. |
-| `+0x182` | u8 | — | [D] | set to 120 on firing, counts down; the figure-level twin of unit `+0x0F`. |
-| `+0x183` | u8 | engaged | [D] | "in contact, stop walking". |
+| `+0x182` | u8 | **firing** | [V] | 0x78 beside each of the three unit-level writes — `BattleMan_FireMissile` `00480000.c:1478`, `BattleMan_StateEngineFire` `:1837`, `BattleMan_StateCloseToAttack` `:2053` — and counted down by `Battle_UpdateAllMen` (`0x004822ED`, `:896-897`), which is its only other reference. The figure-level twin of unit `+0x0F`, and unlike that one it has no reader. `Figure::firing`. |
+| `+0x183` | u8 | engaged | [V] | set by state 17 while it walks to close the range and cleared as it looses; set by `Missile_Step` on the shooter when a blocked shot is given up or a shot runs out of range. Read by state 17 to hold an AI unit's reform, and by `BattleMan_StateEngineFire`. §14.2a. |
 | `+0x184` | i8 | exchange | [D] | ticks left holding the attacker role in a duel. |
 | `+0x185` | u8 | role | [D] | 1 = attacker this exchange, 2 = defender. |
 | `+0x18C` | u8 | blowUsed | [D] | set once the heavy-blow bonus has been spent. |
@@ -405,6 +411,20 @@ Which side is the *attacker* is a separate question and is **not settled here**.
 piece of evidence: in a siege, army B (side 0) is the side raised by
 `Battle_RaiseSideSiege`, the castle-aware path — so army B is the defender. **[I]**
 
+#### A save taken during a battle names the frame it is being fought on
+
+**[V]** The *n*-th unit of a side is created standing on that side's *n*-th deploy marker,
+so unit `+0x04` (firstFigure) resolved through figure `+0x20`/`+0x22` is a marker cell of
+the `batfield.pl8` frame. `g_battleUnits` (block 9) and `g_battleMen` (block 7) are both
+saved, so a save taken with a battle up carries seven or so of those cells — and in
+`noorders-start.sav` **exactly one of the 48 frames carries all seven**, frame 17. The
+playlist cursor `DAT_005653F8` *is* saved (block 56, beside the playlist, block 178, and the
+engagement budgets `DAT_00553080`, block 191) [V] `g_saveBlocks` 0x004DE960; the frame is
+`playlist[cursor - 1]`.
+`g_battleApproachLane` (`0x0056D6B0`) and `g_battleRallyGroup` (`0x0053F654`) *are* saved,
+as their own 4-byte blocks (92 and 93): that save holds 3 and 1.
+`crates/l2-game/tests/seam/no_orders_field.rs` does the search and fights the result.
+
 ### 4.4 Where a skirmish army comes from
 
 **[V]** `Skirmish_Setup` sets army A = campaign unit 1 and army B = unit 2, loads
@@ -476,7 +496,10 @@ negated for side 0 so the two armies face each other. **[V]**
 
 The siege defender uses `Battle_RaiseSideSiege` instead: eight troop types from
 `g_raiseOrderSiege` with no catapults, towers or rams, and archers and crossbowmen capped
-at three figures per unit. **[I]** on the "defender" reading, **[V]** on the mechanics.
+at three figures per unit, the band included. `Battle_InitArmies` (`00470000.c:6556-6561`) calls it
+for army B, side 0, whenever `g_battleIsSiege`. Each unit is placed by `Deploy_SlotForUnitSiege`
+(`0x004816F9`): peasants and knights at garrison slot 8, foot at 4, the first missile unit at
+1 and the rest at 0, oil round the first nine entries of `0x00554200`. **[V]** (`runner/raise.rs`).
 
 ### 5.3 Strength bands
 
@@ -500,7 +523,7 @@ class (`3,2,1` of 4; `12,8,3` of 16; `768,512,192` of 1024). The melee column is
 figures.
 
 ```
-$ node tools/battle/armysim.js skr "F:/games/Lords of the Realm II/USER.SKR"
+$ node tools/battle/armysim.js skr "$LORDS2_DIR/USER.SKR"
 map  0    600 vs   450 men  class 2    16 men/figure  units  8+ 6  figures 41+33 =  74
 map  1    150 vs   150 men  class 0     4 men/figure  units  6+ 6  figures 39+39 =  78
 ...
@@ -554,11 +577,14 @@ That single constant governs melee, missiles and fire.
 
 **[V]** Melee is a *duel between two figures*, not an area effect.
 
-`BattleMan_LookForMelee` (state 7) calls `Melee_FindAdjacentEnemy`, which tests the eight
-neighbouring cells in the order N, NW, NE, W, E, SW, SE, S and returns the first live enemy
-figure — **skipping siege engines entirely, so troop types 7–10 are never melee targets**.
-Both figures then enter state 4, record each other in `+0x17E`, turn to face, and one is
-flagged attacker (`+0x185 = 1`), the other defender.
+It starts when a step runs into an enemy: `BattleMan_Step`'s 999 arm
+(`0x0048F1DD`, `00480000.c:6474–6497`) calls `BattleUnit_JoinMelee` for both units and,
+unless the other figure is dying (state 2) or the mover is troop type 10, puts both in state 4.
+`BattleMan_LookForMelee` (state 7) would do it by calling `Melee_FindAdjacentEnemy`, which
+tests the eight neighbouring cells in the order N, NW, NE, W, E, SW, SE, S and returns the
+first live enemy figure, skipping siege engines (troop types 7–10), but nothing sets
+state 7 (`bugs.md` D44). Both figures in state 4 record each other in `+0x17E`, turn to
+face, and one is flagged attacker (`+0x185 = 1`), the other defender.
 
 `Melee_Tick` (`0x00494908`), once per frame for each figure in state 4:
 
@@ -768,9 +794,21 @@ Traced and absent, as far as this investigation went:
   `BattleMan_BurnTick`, the eleven per-troop tick handlers, the melee and missile state
   handlers, `BattleMan_Step`, `Cell_TryEnter`, `Path_Search` or `Path_Extract` touches
   `FUN_00404B2C` / `DAT_005C9A84`, the counter the battlefield builder uses for its
-  terrain variants. Damage is deterministic given positions and timings. **[D]** — over
-  the functions traced, which is most but not all of the simulation; the untraced unit
-  order handlers (§11) were not checked.
+  terrain variants. Damage is deterministic given positions and timings. **[V]** — the
+  [D] this was is now exhaustive: grepping the whole 2,452-function corpus for every
+  PRNG symbol (`Rand_Advance`, `FUN_00404B2C`, `FUN_00404B99`, `g_randStateA/B`,
+  `DAT_00591564`, `g_rand7A`, `g_rand7B`, `DAT_005AEA58`, `DAT_005AEA5C`,
+  `DAT_005C9A84`, `_DAT_0058FD6C`, `_DAT_0058FD70`) names **eight** draw sites in
+  battle code and no more: `Battle_Start` (`0x004778A0`, 00470000.c:3060 — approach
+  lane and rally group), `Battlefield_BuildRandom` (`0x0047AAA3`:4674),
+  `Battlefield_BuildFromSkr` (`0x0047B8B2`:4929), `FUN_0047E1DC`:5864 and
+  `Battlefield_BuildCastle` (`0x0047C4BA`:5137) — all four terrain frame bytes —
+  `Battlefield_BuildCastle`:5271 (`DAT_004EEB6C`, the orientation coin), and
+  `Battle_UpdateStrengthAdvantage` (`0x0047FC01`:6596, the AI's ±jitter) with
+  `Battle_Frame` (`0x004B99C0`, 004b0000.c:6930) stepping the generator once a frame.
+  **No `BattleMan_*`, `BattleUnit_*`, `Missile_*`, `Formation_*`, `UnitOrder_*`,
+  `Anim_*`, `Melee_*` or `Path_*` function names any of them.** A fight varies run to
+  run through the AI's orders, not through its hit rolls.
 * **No morale.** `L2.eng` group 47 — the battle "Group Information" panel — does contain
   the string `Morale`, alongside `Heavy Infantry / Light Infantry / Slingers / Mixed Troops
   / Auxiliaries / Men`. **The unit field it displays was not found**: no literal `47` is
@@ -861,9 +899,13 @@ Direction each cell:
 **[V] A step is only allowed when the two cells' elevations differ by at most 1**, unless
 the destination's elevation is exactly 5. That is the whole terrain-height movement rule.
 
-Blocked by a friendly figure of the same troop type walking to the same place?
+Blocked by a figure of his own unit and the same troop type, walking somewhere *else*?
 `BattleMen_SwapPlaces` exchanges the two figures' positions, cells, hits and men. **[V]**
-It is a genuine swap of state between records, not a move.
+It is a genuine swap of state between records, not a move. **Not to the same place**:
+`00490000.c:53-56` is `if (cur.tgX == other.tgX && cur.tgY == other.tgY) return 0`, so a
+marching unit — all one target — never swaps through itself. This paragraph had that
+condition the wrong way round. The whole answer, and the wait `BattleMan_Step` takes on a
+0 (`00480000.c:6456-6460`), is `BattleRunner::swap_verdict` / `friendly_step`.
 
 ---
 
@@ -1146,12 +1188,12 @@ Which side is the *attacker* remains open. §4.3.
 
 ```bash
 # figure allocation model vs the shipped data
-node tools/battle/armysim.js troops "F:/games/Lords of the Realm II"
-node tools/battle/armysim.js skr    "F:/games/Lords of the Realm II/USER.SKR"
+node tools/battle/armysim.js troops "$LORDS2_DIR"
+node tools/battle/armysim.js skr    "$LORDS2_DIR/USER.SKR"
 node tools/battle/armysim.js one 200 25 100 75 25 150 25 -- 100 50 50 50 100 100 0
 
 # locate a UI string's (group, index) in L2.eng
-node tools/battle/engfind.js "F:/games/Lords of the Realm II/L2.eng" Morale "Heavy Infantry"
+node tools/battle/engfind.js "$LORDS2_DIR/L2.eng" Morale "Heavy Infantry"
 ```
 
 ```powershell
@@ -1392,8 +1434,54 @@ all, so `wall > 0` is false there. What does hold at every level is that there
 is something the besieger can open — a curtain block or a drawbridge, asserted
 by `every_castle_offers_the_besieger_something_to_open`.
 
+**`DAT_004EEB6C` is not an orientation; it is a ram escort.** The builder's
+last act before `Path_BuildStepCost` (`Battlefield_BuildCastle` (`0x0047C4BA`),
+00470000.c:5265-5272) is one draw:
+
+```c
+local_18 = (g_units[g_battleArmyA].troops[9] == 0) ? 0 : 0x80;   /* battering rams */
+Rand_Advance();
+DAT_004eeb6c = (uint)(g_rand7A < local_18 + troops[8] * -0x14 + troops[7] * -10);
+```
+
+The draw is `Rand_Advance` (`0x00404A46`), which steps `g_randStateA/B` and
+writes `g_rand7A = g_randStateA & 0x7f` (00400000.c:2421) — **the A stream**,
+shared with `Battle_Frame` and the kingdom AI, and *not* the `FUN_00404B2C` /
+`DAT_00591564` generator the frame loop at :5137 steps per escape cell. So the
+flag is not a function of the layout at all.
+
+`0x0047CE58` is `cmp [g_rand7A], eax` then `jge` — a **signed** compare, read
+off the bytes of the player's own `Lords2.exe` — so with no ram the threshold
+is `-20 x towers - 10 x catapults <= 0` and `g_rand7A` (0…127) is never under
+it. **No ram, no flag**; one ram alone is `0x80`, which beats every draw. Slot
+9 is the ram, 8 the tower, 7 the catapult (`docs/armies.md`, the engine table),
+and `g_battleArmyA` is the aggressor. **[V]**
+
+It rotates nothing. Two order handlers read it, and at 1 they abandon the four
+approach lanes for a fixed offset from `0x0055CDD0` (`AiField::castle_ref`,
+approach row 2 lane 0): `Order_ToCastleApproach` (`0x0048BCFB`) sends category 1
+to `+(10, 10)` and everyone else to `+(2, 15)`, `Order_ToSiegeStaging`
+(`0x0048D013`) to `+(2, 12)`. **Rams — category 7 — always keep the lane
+table**, so the wall the ram reaches never changes; what changes is that the
+storming column packs in behind it instead of fanning out. And
+`Battle_CountMenByType` (`0x00481B9A`, 00480000.c:739 and :790) clears the flag
+on any frame no living figure has troop type 9 — **the escort lasts exactly as
+long as a ram does**. **[V]**
+
+Ours is `l2_sim::castle::orientation`, drawn in `deploy_muster_on` from
+`Ai::rng` — our Pcg32 stand-in for the A stream, D-3a of `docs/netcode.md` — and
+cleared in `BattleRunner::recount_siege`. One advance, taken where
+`Battle_Start` (`0x004778A0`) builds the castle, ahead of
+`Battle_UpdateStrengthAdvantage`, that stream's other battle consumer: the
+**count** of advances is `[V]`, the **value** `[D]`, because the original's
+stream is not reproduced. On the stand-in castle neither the draw nor the
+flag happens, `[D]`: `our_castle_ai_field` invents `castle_ref`, the cell the
+flag's readers aim at, so a 1 there would send the storming party at a
+fabricated point — and not drawing leaves the existing stand-in siege fixtures
+on their stream.
+
 `l2_sim::castle` is the reader — `parse`, `build` (`Battlefield_BuildCastle`),
-`classify` (`Battlefield_ClassifySurfaces`), `tables`
+`orientation`, `classify` (`Battlefield_ClassifySurfaces`), `tables`
 (`Battlefield_ReadStructureLayer`), `ai_field` — and it takes bytes, never a
 path; `l2_game::castle` does the read, into a `OnceLock`, because the original
 reads the file from a process global too and `begin_fight` is reached through
@@ -1476,14 +1564,14 @@ frame = facing * N + pose
   pose N-1              standing
   pose 10 … 12          drawing a bow          (crossbowmen and archers only)
 
-8 * N + 0 … 5           collapsing, six frames
-8 * N + 6 …             dying: 4 half-facings of 3 frames
+8 * N + 0 … 5           dying: six collapse frames; the corpse holds the last
+8 * N + 6 …             shovelling (filling the moat): 4 half-facings of 3 frames
 ```
 
 **Corrected: walking and striking were the wrong way round here**, and §13.8's
 `+0x18` / `+0x19` row carried the same swap. §14.5 gives the evidence.
 
-| troop | N | standing pose | strike cycle | strike frames | collapse base | dying base |
+| troop | N | standing pose | strike cycle | strike frames | dying base | shovel base |
 |---|---:|---:|---|---|---:|---:|
 | peasants | 10 | 9 | `0,0,1,1,2,2,1,1,0,0` | 6 … 8 | 80 | 86 |
 | crossbowmen | 13 | 9 | `0,0,1,1,2,2,1,1,0,0` | 6 … 8 | 104 | 110 |
@@ -1494,11 +1582,19 @@ frame = facing * N + pose
 
 from `Anim_WalkA2` (`0x00486D83`, walking), `Anim_StrikeA2` (`0x00486249`,
 striking and standing), `Anim_StandA2` (`0x004872AE`, standing with the fidget),
-`Anim_CollapseA2` (`0x00487CE4`), `Anim_DyingA2` (`0x00487908`) and
+`Anim_CollapseA2` (`0x00487CE4`, dying), `Anim_DyingA2` (`0x00487908`, shovelling,
+named before its caller was read) and
 `Anim_DrawBowA2` (`0x0048804A`), which all write the frame index to figure
 `+0x10`. Strike cycles are `g_strikeCycleMace` (`0x004D9A00`), `g_strikeCycleBow`
 (`0x004D9A28`) and `g_strikeCyclePike` (`0x004D9A50`), stepped every fourth tick
-of a forty-tick loop; dying is `base + (facing & 6) / 2 * 3 + phase / 32`.
+of a forty-tick loop; shovelling is `base + (facing & 6) / 2 * 3 + phase / 32`.
+
+**[V]** `Anim_DyingA2`'s only caller is `BattleMan_StateFillMoat` (`0x00483FE1`,
+state 9), so `8N+6` is a living man's band. The corpse (`BattleMan_StateDead`
+`0x004830E9`) plays only `Anim_CollapseA2`'s six frames at `8N+0`. Knights:
+`Anim_CollapseA2` (decomp 3103-3109) draws the standing pose; `Anim_DyingA2`
+(3004-3006) returns with the frame untouched. The old "dying" label drew every
+corpse from the shovel band.
 
 **The layout closes with nothing spare.** Peasants: 0–5 walk, 6–8 strike (the
 cycle's maximum is 2), 9 stand — ten. Macemen: 0–5, 6–10 (maximum 4), 11 —
@@ -1510,7 +1606,7 @@ round leaves the `+ 10` with nowhere to point.
 
 **Why this is more than a decompiler reading.** Every one of the **36** shipped
 `a2` sheets — six colours by six troop types — has exactly
-`8 * N + 18` frames, and in all four handler groups the dying base is exactly
+`8 * N + 18` frames, and in all four handler groups the shovel base is exactly
 `8 * N + 6`. Getting N wrong for any troop breaks both identities at once. The
 corpus check is `crates/l2-view/tests/install/main.rs`.
 
@@ -1628,7 +1724,7 @@ New, and not in section 2 or section 3:
 |---|---|---|
 | figure `+0x00` | [V] | pointer to this figure's sprite sheet, set by `0x00480F8B` |
 | figure `+0x04` | [V] | pointer to the horse sheet, knights only |
-| figure `+0x0E` | [V] | **animation phase**. Counts up and wraps at a bound the state handler chooses: `0x27` walking, `0x17` attacking, `0x5F` dying |
+| figure `+0x0E` | [V] | **animation phase**. Counts up and wraps at a bound the state handler chooses: `0x27` walking, `0x17` attacking, `0x5F` shovelling (`Anim_DyingA2`) |
 | figure `+0x10` | [V] | **sprite frame index**, what the renderer draws |
 | figure `+0x11` | [V] | horse frame index, knights only |
 | figure `+0x19` | [V] | a **second** facing byte. `+0x18` drives the sub-cell offset and the **walk** frame; `+0x19` drives the **strike** frame and is the column of the knight table. `+0x0D` is a copy of it, written at the end of every animation handler. **Corrected:** this row used to attach `+0x18` to the attack and `+0x19` to the walk, |
@@ -1674,10 +1770,10 @@ powershell -File tools/view/ghraw.ps1 -postScript VBDump   t.txt bytes 4d7540 10
 
 ```bash
 # every check in 13.2 - 13.6, headless, no window and no process
-LORDS2_DIR="F:\games\Lords of the Realm II" cargo test -p l2-view
+LORDS2_DIR="$LORDS2_DIR" cargo test -p l2-view
 
 # watch one
-cargo run -p l2-view -- --battle "F:\games\Lords of the Realm II" 1
+cargo run -p l2-view -- --battle "$LORDS2_DIR" 1
 ```
 
 Ghidra scripts live in `ghidra_scripts_view/` (`VBDecomp`, `VBRefs`, `VBDump`,
@@ -1883,6 +1979,87 @@ when a friendly figure blocks the step. **State 2 is a corpse**: it steps the
 collapse animation and counts `+0x173` to 80 before freeing the slot, and state
 15 is its siege-engine twin at 120. `+0x173` is a field §2.3 does not list.
 
+### 14.2a State 17 closes, shoots its own arrows, and holds  **[V]**
+
+`BattleMan_StateCloseToAttack` (`0x00484BF9`; slot 17 is the dword at `0x004D91B4`,
+its one absolute reference). It is the shooting state a player reaches by sending a
+missile unit **onto an enemy**, and it never calls `BattleMan_FireMissile`: it carries
+its own copy of the spawn, the band scaling, the eight launch steps and both sounds.
+`l2-sim`: `runner::close_to_attack_tick`.
+
+**Who enters it.** Two writers.
+
+* `Formation_SendFigure` (`0x00489B8D`): a figure with weapon class 1 or 2, when
+  `DAT_005681FC` holds a figure of another owner **or** the unit's `targetCell` (`+0x30`)
+  is set. Its walk destination becomes its own cell. `DAT_005681FC` is the occupant of
+  the **unit's** destination, cached by `Formation_RectIsClear` (`0x00489F9D`) before any
+  slot is assigned — so every bow and crossbow in the unit takes the same target.
+  `l2-sim` read the slot's occupant until this section was written, which put almost
+  nobody into state 17.
+* `Order_ShootAtUnit` (`0x0048C974`): every figure of an AI unit that `Missile_FindTarget`
+  found a target for, unless the shooter stands on surface 1 and the target on surface 5.
+
+**One frame**, in the handler's order:
+
+| test | does |
+|---|---|
+| unit `reTarg` > 0, unit not human, figure not `engaged` (`+0x183`) | `reTarg = 50`. `Battle_UpdateAllUnits` has already counted it down this frame, so a shooting AI unit's reform is **held**, and runs out 50 frames after its last figure stops |
+| target's `owner == 0` and `targetCell == 0` | walk to its own cell; on arrival (`stepFlags & 2`) state 5 |
+| `stepFlags & 1` clear — between cells | keep walking |
+| `range >> 3 < Dist_Chebyshev + 2` — out of range | walk at the target, or stand if `movStraff`; `engaged = 1` |
+| otherwise | face it; `+0x180` += 1; past `reloadTicks`, loose |
+
+**The loose** clears `engaged` and the reload counter, sets `movStraff`, sets the
+figure's and the unit's `firing` to 120, **writes the unit's `targX`/`targY` to the
+shooter's own cell**, and spawns at the target's current cell with `+0x44 =
+targetCell`. The blocked counter is seeded `((Gtime + figure) & 0x10) + 4` where
+`BattleMan_FireMissile` seeds `(figure & 0x10) + 4`; `Gtime` is `DAT_0057C998`, the
+debug panel's own label. After the launch steps it plays slot 9 for class 2 and 7 for
+class 1, **reading the class byte back out of the record** — a shot the launch steps
+retired has been zeroed by `FUN_0046EB78`, and is silent.
+
+**What a player sees.**
+
+* **An archer shoots from its range less two cells**: 13 for a bow, 6 for a crossbow.
+  That is how far it will *walk to*, where state 5's `Missile_FindTarget` is how far it
+  will *look* (15 and 8).
+* **After its first shot it holds its ground.** `movStraff` is cleared only by
+  `BattleUnit_Order`, so a target that steps back out of range is let go until the unit
+  is ordered again. `movStraff` has no symbol; `mov straff` is the debug panel's label
+  (`00420000.c:1521`).
+* **A shooter keeps aiming at a body for 80 frames.** `BattleMan_StateDead` frees the
+  slot past 80 (`BattleMan_StateEngineDead` past 120), and `owner == 0` is the only
+  test that lets go. Then it drops to state 5 and picks its own targets.
+* **The unit's destination follows its shots**, so its next reform forms it up where it
+  last shot from.
+* `Missile_Step` writes `engaged = 1` on the shooter when a blocked shot is given up and
+  when a shot runs out of range.
+
+**Not built: the cell arm.** `BattleUnit_Order` writes `targetCell` on one branch only
+— a side-0 missile unit ordered at a cell with no figure target and the woodland
+argument set — and parks figure 0 on the cell as a stand-in target. `Missile_Step` then
+sets surface 15 alight from `+0x44` (on any cell for an AI shooter, on that cell only
+for a human's) and zeroes `targetCell` and figure 0's owner. That is fire.
+
+**What the no-orders pair says.** `$LORDS2_FIXTURES\noorders-start.sav` is the
+battle screen the frame it opened and `noorders-end.sav` the campaign map after it: the
+player's 52 men (2 peasants, 25 swordsmen, 25 archers, `g_units` slot 5 `+0x168`) against
+a county levy of 129 (69 peasants, 60 archers, slot 6), and **the player gave no order at
+all**. The defence held — slot 5 free, county 1 `owner` still 0, `population` 388 → 448,
+realm 1 `strength` 4 → 3 — so **60 of its 129 walked home**. `[V]`
+`crates/l2-game/tests/seam/no_orders.rs` fights it unordered over eight seeds: the
+defence holds all eight and the player's army is destroyed in every one, at 47 of 129
+against the save's 60, in 3,943 ticks. The eight are identical — with no order issued
+nothing in this position reads the seed, which is a finding about the position and not
+about the seed.
+
+**State 17 is reached in that battle, but not before the first blow.** Of 322 arrows,
+83 leave state 17 and all 83 after the first melee casualty: the AI's `Order_ShootAtUnit`
+sits on the aggressive arm of `UnitOrder_FieldFoot`, which is what *being shot at* turns
+on (`docs/battle-ai.md`), so the 45 arrows before contact are the player's own archers
+standing in state 5. An AI archer closing before contact needs the order arm, not this
+state.
+
 ### 14.3 How a castle comes down
 
 Not written down anywhere before. Two accumulators, and they are not
@@ -2014,7 +2191,7 @@ anchored outside the binary, in the shipped art:**
   61, `A3*_cros` 77, `A3*_mace` 69, `A3*_swor` 69, `A3*_pike` 53, `A3*_arch` 77.
   Those are exactly the six frames-per-facing the `a3` handlers use.
 * `Anim_DyingA3`'s bases are `8 * N + 1`, and `13 − 1 = 12` = four half-facings
-  of three dying frames, the same twelve as `a2`.
+  of three shovelling frames, the same twelve as `a2`.
 * `Anim_CollapseA3`'s bases are `8 * N + 0` and it plays **one** frame, not the
   six `a2` plays — which is all the remaining space allows.
 * `Anim_StrikeA3` writes `horseFrame = dirc` where `a2` writes `dirc * 6`.
@@ -2185,12 +2362,12 @@ name that happened to agree with it: the original ships commands, not state
 
 ```bash
 # every dispatch table in this section, straight out of the PE
-node tools/battle/petable.js "F:/games/Lords of the Realm II/Lords2.exe" 4d9140 12
-node tools/battle/petable.js "F:/games/Lords of the Realm II/Lords2.exe" 4d9170 18
-node tools/battle/petable.js "F:/games/Lords of the Realm II/Lords2.exe" 4d9a00 50
+node tools/battle/petable.js "$LORDS2_DIR/Lords2.exe" 4d9140 12
+node tools/battle/petable.js "$LORDS2_DIR/Lords2.exe" 4d9170 18
+node tools/battle/petable.js "$LORDS2_DIR/Lords2.exe" 4d9a00 50
 
 # the a2/a3 frame identity, from the shipped art
-node tools/battle/sheetframes.js "F:/games/Lords of the Realm II"
+node tools/battle/sheetframes.js "$LORDS2_DIR"
 ```
 
 ---
@@ -2250,9 +2427,15 @@ directly. **[V]**
 ```
   x   0 … 479   y  24 … 471   the battlefield, 15 x 14 tiles of 32
   x 480 … 639   y  24 … 183   the overview: the whole 80 x 80 field at 2 px a cell
-                y 185 … 404   the banners of the figures you hold
-                y 448 … 479   five buttons, 32 x 32 each
+                y 184 … 411   the banner panel, `misc_cty` frame 0 at (480,184)
+                y 412 … 447   the strength boxes, frame 2 at (480,412); counts at y 422
+                y 448 … 479   five buttons, frame 1 at (480,448), 32 x 32 each
 ```
+
+**[D]** Positions are `Screen_DrawBattlefield`'s blits (`0x004233F7`:
+`Pl8_DrawFrameHere(g_miscCtySheet, 0|2|1, 0x1E0, 0xB8|0x19C|0x1C0)`,
+`Ui_DrawNumberRight(..., 0x1A6, ...)`). The banner table's rows (185 … 404) sit
+inside the panel; they are where the banners go, not where the panel is.
 
 ### 15.3 A battle starts paused
 
@@ -2298,8 +2481,9 @@ the armies as they walked on. **[V]**
 
 **Charge is not `Order_ChargeNearest`.** `FUN_0047A76D` walks the local player's
 figures of troop type < 7 and sets `unit.halted = 1` and `figure.state = 8`; the
-AI's `Order_ChargeNearest` (`0x0048C8AF`) also clears the withdraw flag
-figures' targets. And it is one-shot: `DAT_0055322C` is set on the first press
+AI's `Order_ChargeNearest` (`0x0048C8AF`) also clears the withdraw flag, on
+`g_curBattleUnit` rather than the unit it is given, and each figure's `onRoute`
+and `barred`, not its target (`00480000.c:5105–5113`). And it is one-shot: `DAT_0055322C` is set on the first press
 and never cleared inside a battle.
 
 ### 15.5 Selecting: the drag is a screen  **[V]**
@@ -2734,7 +2918,7 @@ the longer axis (x wins a tie), and `FUN_004262CF(3)`. **The pot is spent by its
 
 `Missile_UpdateAll`'s class-7 arm, every frame the stream flies, sets **the cell under it and its
 four orthogonal neighbours** burning — each unless it is already 7 or 10 — with argument
-`(ticksFlown − 1) × 32 + bias`, the bias `0x28` for the centre and the north, **0** for the south,
+(ticksFlown − 1) × 32 + bias, the bias `0x28` for the centre and the north, **0** for the south,
 `0x19` east, 10 west. Half a cell a frame for sixteen frames is a strip about eight cells long and
 three wide, the head burning longest (≈ 470 frames) and the tail shortest (≈ 120).
 only by that fire**: nothing in `Missile_Step` can hurt a man with class 7. Why the south arm's
@@ -2793,7 +2977,7 @@ stops it**, friend or foe.
 
 For troop type 8 only: from its polar facing (`+0x168`, which `FUN_00488436` keeps on the nearest
 orthogonal with hysteresis on a diagonal) through the four orthogonals clockwise, the first where
-the cell two ahead is **exactly 2 high** and the cell one ahead is **not exactly 1**. Then: that
+the cell two ahead is **not
 wall cell's flags cleared; **`BattleMan_Destroy` (`0x0046EBE4`)**; `FUN_004921E5` writes a ramp —
 the tower's cell and the far step at 1, the flanks and diagonals `|= 0x10`; the 3 × 3's flags
 `|= 1` and frames from `DAT_004D9DD0[k + d × 9]`; the wall cell's frame 1 or 2; the near step at

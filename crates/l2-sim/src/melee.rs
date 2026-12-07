@@ -12,12 +12,17 @@ fn pair_mut(figs: &mut [Figure], a: usize, b: usize) -> (&mut Figure, &mut Figur
     }
 }
 
+/// Melee_Tick 0x00494908 00490000.c:1801.
+pub const MELEE_HITS_PER_MAN: u16 = 100;
+
 pub fn engage(figs: &mut [Figure], a: usize, b: usize) {
     let (fa, fb) = pair_mut(figs, a, b);
     if !fa.is_alive() || !fb.is_alive() {
         return;
     }
-    if fa.troop.is_siege() || fb.troop.is_siege() {
+    // BattleMan_Step 0x0048F1DD 00480000.c:6474 refuses a mover of troop 10; an engine mover never
+    // gets 999 from Cell_TryEnterEngineOrtho 0x00490FA2. The one stepped at may be any troop [V]
+    if fa.troop.is_siege() {
         return;
     }
     fa.state = State::Melee;
@@ -30,30 +35,61 @@ pub fn engage(figs: &mut [Figure], a: usize, b: usize) {
     fb.exchange = fb.stats().exchange as i32;
 }
 
+/// BattleMan_Step's 999 arm 0x0048F1DD 00480000.c:6476-6498: the mover always, the one stepped at
+/// only `if (other.state != 4)` (:6489) [V].
+pub fn engage_stepped(figs: &mut [Figure], a: usize, b: usize) {
+    if figs[b].state != State::Melee {
+        return engage(figs, a, b);
+    }
+    let (fa, fb) = pair_mut(figs, a, b);
+    if !fa.is_alive() || !fb.is_alive() || fa.troop.is_siege() {
+        return;
+    }
+    fa.state = State::Melee;
+    fa.opponent = Some(b);
+    fa.role = Role::Attacking;
+    fa.exchange = fa.stats().exchange as i32;
+}
+
 pub fn tick(figs: &mut [Figure], idx: usize) {
-    let Some(opp) = figs[idx].opponent else { return };
-    if idx == opp || opp >= figs.len() {
+    if figs[idx].state != State::Melee {
         return;
     }
-    if figs[idx].state != State::Melee || !figs[opp].is_alive() {
+    // 0x004831D8 00480000.c:1386-1402: owner 0, state 2 or not state 4 -> state 8 [V]
+    let opp = figs[idx].opponent.filter(|&o| o != idx && o < figs.len());
+    let Some(opp) = opp.filter(|&o| figs[o].is_alive() && figs[o].state == State::Melee) else {
+        figs[idx].state = State::Chasing;
         return;
-    }
+    };
 
     let (me, other) = pair_mut(figs, idx, opp);
+    let mutual = other.opponent == Some(idx);
+
+    // 00490000.c:1791: `if (scan == cur && other.role == 1) cur.role = 2` [V]
+    if mutual && other.role == Role::Attacking {
+        me.role = Role::Defending;
+    }
 
     if me.recovery_counter <= 0 {
         let band = 0; // strength band; single-band until unit strength lands
         let incoming = other.stats().attack(band);
-        me.take_hits_from(incoming, opp);
+        me.hits = me.hits.saturating_add(incoming);
+        me.was_hit = true;
+        me.hit_by = Some(opp);
+        // Melee_ResetRecovery 0x00494DF9; no else: only the attacker steps it down, :1832 [V]
         me.recovery_counter += me.stats().recovery as i32;
+    }
+    // 00490000.c:1801: one `if (99 < me.hits)` a tick, after the attack is added [V]
+    // `99 < hits` then `hits -= 100`, a literal: an engine dies here at 100, not its 160 [V]
+    if me.troop.is_siege() {
+        me.take_hits_at(0, MELEE_HITS_PER_MAN);
     } else {
-        me.recovery_counter -= 1;
+        me.take_hits(0);
     }
 
+    // Melee_Tick 0x00494908 00490000.c:1817-1825: only cur dies, `state = 2` [V]
     if !me.is_alive() {
         me.state = State::Dead;
-        other.opponent = None;
-        other.state = State::Idle;
         return;
     }
 
@@ -61,24 +97,26 @@ pub fn tick(figs: &mut [Figure], idx: usize) {
         if !me.blow_used {
             let heavy = me.stats().heavy_blow;
             if heavy > 0 {
-                other.take_hits_from(heavy, idx);
+                // 00490000.c:1829: `other.hits += heavyBlow`; other's own tick takes the man [V]
+                other.hits = other.hits.saturating_add(heavy);
+                other.was_hit = true;
+                other.hit_by = Some(idx);
             }
             me.blow_used = true;
         }
         other.recovery_counter -= 1;
 
         me.exchange -= 1;
+        // 00490000.c:1834-1842: swap only if other fights cur, else reset cur's exchange [V]
         if me.exchange < 1 {
-            me.role = Role::Defending;
-            other.role = Role::Attacking;
-            me.exchange = me.stats().exchange as i32;
-            other.exchange = other.stats().exchange as i32;
+            if mutual {
+                other.role = Role::Attacking;
+                other.exchange = other.stats().exchange as i32;
+                me.role = Role::Defending;
+            } else {
+                me.exchange = me.stats().exchange as i32;
+            }
         }
     }
 
-    if !other.is_alive() {
-        other.state = State::Dead;
-        me.opponent = None;
-        me.state = State::Idle;
-    }
 }

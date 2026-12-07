@@ -34,16 +34,24 @@ impl Battle {
         melee::engage(&mut self.figures, a, b);
     }
 
+    pub fn engage_stepped(&mut self, a: usize, b: usize) {
+        melee::engage_stepped(&mut self.figures, a, b);
+    }
+
     pub fn step(&mut self) {
         for i in 0..self.figures.len() {
-            if self.figures[i].state == State::Melee {
-                let pair = self.figures[i].opponent.filter(|&o| o != i && o < self.figures.len());
-                let before = self.duel_snapshot(i, pair);
-                melee::tick(&mut self.figures, i);
-                self.hear_the_duel(i, pair, before);
-            }
+            self.duel(i);
         }
         self.tick += 1;
+    }
+
+    pub fn duel(&mut self, i: usize) {
+        if self.figures[i].state == State::Melee {
+            let pair = self.figures[i].opponent.filter(|&o| o != i && o < self.figures.len());
+            let before = self.duel_snapshot(i, pair);
+            melee::tick(&mut self.figures, i);
+            self.hear_the_duel(i, pair, before);
+        }
     }
 
     fn duel_snapshot(&self, i: usize, pair: Option<usize>) -> [(u16, bool); 2] {
@@ -125,6 +133,29 @@ mod tests {
         bt
     }
 
+    /// `BattleMan_Step` 00480000.c:6474: the mover's troop is tested, not the one stepped at.
+    #[test]
+    fn a_man_duels_an_engine_but_an_engine_never_starts_one() {
+        let bt = duel(Troop::Swordsmen, Troop::Catapults, 4);
+        assert_eq!(bt.figures[1].state, State::Melee, "the catapult is locked into state 4");
+        assert_eq!(bt.figures[1].opponent, Some(0));
+        let bt = duel(Troop::Catapults, Troop::Swordsmen, 4);
+        assert_ne!(bt.figures[0].state, State::Melee, "an engine mover never gets 999");
+        let bt = duel(Troop::Oil, Troop::Swordsmen, 4);
+        assert_ne!(bt.figures[0].state, State::Melee, "`if (troopType == 10) return 0`");
+    }
+
+    /// Melee_Tick 00490000.c:1801 `if (99 < hits) hits -= 100`, whatever the troop.
+    #[test]
+    fn an_engine_in_melee_loses_a_man_at_100_hits_not_160() {
+        let mut bt = duel(Troop::Swordsmen, Troop::Catapults, 4);
+        bt.figures[1].hits = 90;
+        bt.figures[1].recovery_counter = 0;
+        bt.duel(1);
+        assert_eq!(bt.figures[1].men, 3, "90 + the swordsman's 15 crosses 100");
+        assert_eq!(bt.figures[0].hits, 0, "a catapult's melee attack is 0 (TroopTick_Catapult)");
+    }
+
     #[test]
     fn a_supplied_troop_table_decides_the_battle_instead_of_the_default() {
         let stock = {
@@ -133,7 +164,7 @@ mod tests {
             bt.add(Troop::Swordsmen, SIDE_B, 20).unwrap();
             bt.engage(0, 1);
             bt.run(2000);
-            bt.men(SIDE_A)
+            bt.men(SIDE_B)
         };
 
         let mut table = TroopTable::DEFAULT;
@@ -144,12 +175,12 @@ mod tests {
             bt.add(Troop::Swordsmen, SIDE_B, 20).unwrap();
             bt.engage(0, 1);
             bt.run(2000);
-            bt.men(SIDE_A)
+            bt.men(SIDE_B)
         };
 
         assert!(
-            modded > stock,
-            "peasants swinging for 40 should fare better than the stock 5: {modded} vs {stock}"
+            modded < stock,
+            "peasants swinging for 40 leave fewer swordsmen than the stock 5: {modded} vs {stock}"
         );
         assert_eq!(Battle::new().troops, TroopTable::DEFAULT);
     }
@@ -175,8 +206,11 @@ mod tests {
         assert_eq!(f.take_hits(1), 1, "the hundredth hit kills");
         assert_eq!(f.men, 3);
         assert_eq!(f.hits, 0, "no remainder here");
-        assert_eq!(f.take_hits(250), 2);
-        assert_eq!(f.men, 1);
+        // ablation: `if` -> `while` in take_hits fails this (00490000.c:1801)
+        assert_eq!(f.take_hits(250), 1, "one man a tick");
+        assert_eq!(f.men, 2);
+        assert_eq!(f.hits, 150);
+        assert_eq!(f.take_hits(0), 1, "the carried 150 takes the next");
         assert_eq!(f.hits, 50);
     }
 
@@ -198,7 +232,7 @@ mod tests {
     }
 
     #[test]
-    fn siege_engines_are_never_drawn_into_melee() {
+    fn an_engine_that_steps_at_a_man_is_never_drawn_into_melee() {
         let mut bt = Battle::new();
         bt.add(Troop::Catapults, SIDE_A, 4).unwrap();
         bt.add(Troop::Swordsmen, SIDE_B, 4).unwrap();

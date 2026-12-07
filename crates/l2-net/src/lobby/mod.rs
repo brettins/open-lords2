@@ -1,11 +1,11 @@
 
 mod lobby;
-pub use lobby::*;
 mod codec;
+mod resume;
 pub use codec::*;
+pub use resume::SavedRealm;
 
-use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
-use crate::command::{PlayerSlot, MAX_PLAYERS};
+use crate::command::PlayerSlot;
 use crate::packet::{Hello, Mismatch};
 use crate::transport::PeerId;
 
@@ -17,11 +17,20 @@ pub struct Player {
     pub name: String,
     pub ready: bool,
     pub is_host: bool,
+    /// The colour claimed on setup page 4, 1..=5; the host arbitrates it as
+    /// `FUN_00432FAB` (`0x00432FAB`) does its claim table. `docs/netcode.md` D-3b.
+    pub shield: u8,
+    /// C263: the saved realm a resumed game seats this player on; 0 for none.
+    pub realm: u8,
 }
+
+pub const SHIELDS: u8 = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Roster {
     pub players: Vec<Player>,
+    /// C263: a resumed game's realms; empty for a new one.
+    pub saved: Vec<SavedRealm>,
 }
 
 impl Roster {
@@ -51,12 +60,29 @@ impl Roster {
             .partition_point(|p| p.slot.index() < player.slot.index());
         self.players.insert(at, player);
     }
+
+    /// `FUN_00432FAB` ignores a click on a colour somebody holds; a seat that
+    /// asked for a held or invalid one gets the lowest free. `[I]` the fallback.
+    fn free_shield(&self, wanted: u8) -> u8 {
+        let held = |s: u8| self.players.iter().any(|p| p.shield == s);
+        if (1..=SHIELDS).contains(&wanted) && !held(wanted) {
+            return wanted;
+        }
+        (1..=SHIELDS).find(|&s| !held(s)).unwrap_or(0)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Start {
     pub seed: u64,
     pub roster: Roster,
+    /// The host's `g_startingGoldChosen` from its last game: an unseated realm
+    /// keeps it (`FUN_0049C995`, `0x0049C995`), and it is process state.
+    pub unseated_gold: i32,
+    /// The host's map slot and options, opaque here; `l2_game::net::Setup` reads it.
+    pub setup: Vec<u8>,
+    /// C263: the host's save every peer builds from; empty for a new game.
+    pub save: Vec<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,6 +94,10 @@ pub enum LobbyError {
     WrongRole,
     Unknown(PeerId),
     AlreadyStarted,
+    /// C263: no saved realm of that number.
+    NoRealm(u8),
+    /// C263: a resumed game cannot start with this player unseated.
+    Unseated(String),
 }
 
 impl core::fmt::Display for LobbyError {
@@ -89,6 +119,8 @@ impl core::fmt::Display for LobbyError {
             LobbyError::WrongRole => write!(f, "that message is not the sender's to send"),
             LobbyError::Unknown(p) => write!(f, "no player joined from {p:?}"),
             LobbyError::AlreadyStarted => write!(f, "the game has already started"),
+            LobbyError::NoRealm(r) => write!(f, "the saved game has no realm {r}"),
+            LobbyError::Unseated(n) => write!(f, "{n} has no realm in the saved game"),
         }
     }
 }
@@ -124,6 +156,11 @@ pub struct Lobby {
     seats: Vec<(PeerId, PlayerSlot)>,
     outbox: Vec<Outgoing>,
     started: Option<Start>,
+    shield: u8,
+    unseated_gold: i32,
+    setup: Vec<u8>,
+    install: [u8; 16],
+    save: Vec<u8>,
 }
 
 fn check_name(name: String, roster: &Roster) -> Result<String, LobbyError> {

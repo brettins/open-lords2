@@ -5,38 +5,6 @@ use super::*;
 use super::ui::*;
 use super::*;
 
-/// **`Screen_ConfirmBox` (`0x0040CCFA`) over the campaign map** — the same box
-/// the battlefield draws, at `Ui_OpenConfirm`'s own `(0xA0 − 0x10, 0xA0 − 0x10)`
-/// with `g_confirmWidgets`' frames 29 and 31.
-///
-/// The words are `L2.eng` group 10 index 5 — *"Combine armies?"* — read from
-/// the group, never typed here (rule 6).
-pub(crate) fn draw_combine_box(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx) {
-    if ctx.game.combine_ask.is_none() {
-        return;
-    }
-    let p = Pen {
-        assets: &ctx.assets.shell,
-        ink: &ctx.assets.ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
-    };
-    p.window(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y, CONFIRM_COLS, CONFIRM_ROWS, BOX_SET);
-    let s = ours_or(ctx.assets.shell.text(GROUP_CONFIRM, COMBINE_PROMPT), "COMBINE ARMIES?");
-    p.body(canvas, CONFIRM_BOX.x + 0x20, CONFIRM_BOX.y + 0x20, &s, font::TEXT);
-    for (i, (w, label)) in CONFIRM_WIDGETS.iter().zip(["YES", "NO"]).enumerate() {
-        let frame = if i == 0 { CONFIRM_YES_FRAME } else { CONFIRM_NO_FRAME };
-        // `Widget_Draw` (`0x0040CFD2`): the pressed picture is `base + 1`.
-        let frame = if screen.press.is_pressed(i) { frame + 1 } else { frame };
-        let drawn =
-            ctx.assets.chrome.as_ref().is_some_and(|c| c.draw_system(canvas, frame, w.rect.x, w.rect.y));
-        if !drawn {
-            crate::widget::button(canvas, &ctx.assets.ink, w.rect, label, false);
-        }
-    }
-}
-
 pub(crate) fn draw_units(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, clip: Clip) {
     let ink = &ctx.assets.ink;
     for id in units_in_paint_order(ctx.game) {
@@ -51,16 +19,25 @@ pub(crate) fn draw_units(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, cli
         };
         let h = unit_marker_half(&screen.zoom, unit);
         let debug = ctx.game.prefs.debug_overlay;
+        let sprite = unit_sprite(&screen.zoom, ctx.game, id, unit);
+        let tile = (unit.x as usize, unit.y as usize);
         let drawn = !unit.is_garrisoned()
-            && campaign::draw_unit(
-                canvas,
-                &ctx.assets.map,
-                screen.view,
-                &screen.zoom,
-                (unit.x as usize, unit.y as usize),
-                unit_sprite(&screen.zoom, ctx.game, id, unit),
-                clip,
+            && campaign::draw_unit(canvas, &ctx.assets.map, screen.view, &screen.zoom, tile, sprite, clip);
+        // `Map_DrawArmies` (`0x00408438`): the banner follows the figure's blit.
+        let banner = match unit.kind {
+            l2_kingdom::UnitKind::Army => campaign::flag_frame(unit.shield, screen.flag_phase)
+                .map(|f| (f, campaign::ARMY_BANNER_AT)),
+            l2_kingdom::UnitKind::PeasantMob => Some((
+                campaign::MOB_BANNER_FIRST_FRAME + (screen.flag_phase % campaign::FLAG_PHASES) as usize,
+                campaign::MOB_BANNER_AT,
+            )),
+            _ => None,
+        };
+        if let (true, Some((frame, at))) = (drawn, banner) {
+            campaign::draw_unit_banner(
+                canvas, &ctx.assets.map, screen.view, &screen.zoom, tile, sprite, frame, at, clip,
             );
+        }
         if !drawn && (debug || !unit.is_garrisoned()) {
             let colour = ink.realm.get(unit.owner as usize).copied().unwrap_or(ink.dim);
             fill_clipped(canvas, cx - h - 1, cy - h - 1, h * 2 + 3, ink.background, clip);
@@ -115,7 +92,7 @@ pub(crate) fn draw_flags(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, cli
             clip,
         );
     }
-    let lit = |tile: &usize| !ctx.game.hides_tile(*tile);
+    let lit = |tile: &usize| !ctx.game.hides_tile(*tile) && in_view(screen, *tile);
     for id in k.county_ids() {
         let county = &k.counties[id];
         let shield = k.realms.get(county.owner as usize).map_or(0, |r| r.shield_index);
@@ -208,6 +185,16 @@ pub(super) fn draw_besieger_mark(
     pen.number_centred(canvas, nx, ny, w, seasons, ' ', " ", campaign::BESIEGER_COUNT_INK);
 }
 
+/// Sprite_TopIt 0x004071A0 runs per tile Map_RenderIso 0x0040526E draws: rows
+/// `view.row ..= +rows`, `cols` (+1 on an odd row) from `view.col`, as `campaign::draw`.
+pub(crate) fn in_view(screen: &MapScreen, tile: usize) -> bool {
+    let (x, y) = l2_kingdom::map::coords(tile);
+    let (row, col) = campaign::tile_to_cell(x as usize, y as usize);
+    let (v, z) = (screen.view, &screen.zoom);
+    let span = if row & 1 == 1 { z.cols + 1 } else { z.cols };
+    (v.row..=v.row + z.rows).contains(&row) && (v.col..v.col + span).contains(&col)
+}
+
 /// **`FUN_004071A0`'s farm arm — the cattle in the pastures.**
 pub(crate) fn draw_herds(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, clip: Clip) {
     let map = &ctx.game.kingdom.campaign.map;
@@ -215,7 +202,7 @@ pub(crate) fn draw_herds(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, cli
         if map.flags[tile] & l2_kingdom::map::flags::FARMLAND == 0 {
             continue;
         }
-        if ctx.game.hides_tile(tile) {
+        if ctx.game.hides_tile(tile) || !in_view(screen, tile) {
             continue;
         }
         let (x, y) = l2_kingdom::map::coords(tile);
@@ -227,6 +214,51 @@ pub(crate) fn draw_herds(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, cli
             (x as usize, y as usize),
             map.terrain[tile],
             screen.herd_phase,
+            clip,
+        );
+    }
+}
+
+/// **`Sprite_TopIt` (`0x004071A0`) arms 3 and 5c** — the tiles that carry the
+/// damage animation. Plane 0 is tested `0x40` first, so a town tile never
+/// reaches arm 3; arm 5c reads `(int)(char)industry[k].disabledSeasons`.
+pub(crate) fn damage_tiles(screen: &MapScreen, ctx: &Ctx) -> Vec<usize> {
+    use l2_kingdom::map::{flags, industry_state, SiteState};
+    let k = &ctx.game.kingdom;
+    let map = &k.campaign.map;
+    let mut out: Vec<usize> = (0..map.terrain.len())
+        .filter(|&t| map.flags[t] & (flags::CASTLE | flags::PLOT) == flags::PLOT)
+        .filter(|&t| map.terrain[t] == BURNT_DWELLING)
+        .collect();
+    for site in &screen.industry_sites {
+        let terrain = map.terrain.get(site.tile).copied().unwrap_or(0);
+        if !matches!(industry_state(terrain), Some((_, SiteState::Wrecked))) {
+            continue;
+        }
+        let shut = k.counties.get(site.county as usize)
+            .map_or(0, |c| c.industry[site.commodity].disabled_seasons as i8);
+        if shut >= 3 {
+            out.push(site.tile);
+        }
+    }
+    // Sprite_TopIt 0x004071A0 (00400000.c:4009): `g_optExploration == 1 && (bank & 0x20) == 0` hides it.
+    out.retain(|&t| !ctx.game.hides_tile(t));
+    out
+}
+
+/// `if (bVar2 != 0x13) return` in arm 3; `Unit_BurnDwelling` (`0x00468AE2`) writes it.
+const BURNT_DWELLING: u8 = l2_kingdom::map::terrain::DWELLING_BURNT;
+
+pub(crate) fn draw_damage(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, clip: Clip) {
+    for tile in damage_tiles(screen, ctx) {
+        let (x, y) = l2_kingdom::map::coords(tile);
+        campaign::draw_damage(
+            canvas,
+            &ctx.assets.map,
+            screen.view,
+            &screen.zoom,
+            (x as usize, y as usize),
+            ctx.game.pulses.damage,
             clip,
         );
     }
@@ -248,7 +280,7 @@ pub(crate) fn draw_herds(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, cli
 ///
 /// Every `g_flagsSheet` frame the binary names: `shield * 8 - 8 + phase` (`0x00 … 0x27`,
 /// `Map_DrawArmies` `0x00408438`), `0x38 + cost` and `0x4E` (`Map_DrawPathMarker`),
-/// `DAT_0057D390 + 0x79` (the merchant, `Map_DrawArmies`), `0x81`
+/// `DAT_0057D390 + 0x79` (the peasant mob, `Map_DrawArmies`, C88), `0x81`
 /// (`Pl8_DrawFrameClipped(g_flagsSheet, 0x81, …)`), `0x82` (`FUN_00407F82`). `FUN_00407E38`
 /// takes a frame parameter and has 0 callers. No cross, no destination marker, and
 /// `g_cursorByScreen[0x10]` (`0x004E3098`) is kind 14, `g_cursorScythe` (`0x004EABE4`) —

@@ -140,10 +140,10 @@ impl Audio {
         }
     }
 
-    /// The campaign ladder is re-evaluated every call, so taking a county that
-    /// crosses a threshold changes the bed at the moment it happens — which is
-    /// what the original does too, since `FUN_00499ACA` is called on every
-    /// return to the campaign map.
+    /// `Music_StartCampaign` (`0x00499ACA`) runs only from its eight callers: arriving on the
+    /// campaign (new game, battle, film, music on) or a new cue. A share that moves between
+    /// them keeps the bed. [V] #57. [I] that leaving `Scene::Conquest` or `Scene::Sheet` for
+    /// the map reaches one of them; no caller is traced to those exits.
     pub fn follow(&mut self, scene: Scene) {
         // **`Music_StartBattle` (`0x00477B2F`), its first two statements:**
         //
@@ -179,8 +179,31 @@ impl Audio {
             // comes back. One bed, two call sites, and this is both.
             //
             // sfx: App_WinMain#1,FUN_00497a34#2
-            Scene::FrontEnd => Some(Music::Setup),
-            Scene::Campaign { county_count, share_of_map_pct } => {
+            Scene::FrontEnd => {
+                let playing = self.music_name();
+                if front_end_keeps(self.scene, playing.as_deref()) {
+                    self.scene = Some(scene);
+                    return;
+                }
+                Some(Music::Setup)
+            }
+            // FUN_00433155 (setup OK, DAT_0055302c == 3), FUN_00497a34 (DAT_0057A0F0 == 1),
+            // Screen_FrameInput 0x0042FF10, 0x2F (`00420000.c:7512`, `:7516`); each then opens page 0xB/0xC.
+            //
+            // sfx: FUN_00433155#1,FUN_00497a34#1,Screen_FrameInput#1,Screen_FrameInput#2
+            Scene::Skirmish => Some(Music::Setup3),
+            Scene::Sheet => {
+                self.scene = Some(scene);
+                return;
+            }
+            Scene::Campaign { county_count, share_of_map_pct, cue } => {
+                if matches!(self.scene, Some(Scene::Campaign { cue: was, .. }) if was == cue) {
+                    self.scene = Some(scene);
+                    return;
+                }
+                // Music_Play `0x004263AD`: `Music_Stop(channel)` before the open, so a re-pick
+                // of the same track restarts it. [V]
+                self.stop_music();
                 Some(track::campaign(county_count, share_of_map_pct))
             }
             // `Screen_DrawConquest` (`0x0041E1DD`)'s first statement after its
@@ -225,6 +248,7 @@ impl Audio {
         if self.music_name().as_deref() == Some(name) {
             return;
         }
+        l2_net::trace!("sound", 0x004263AD, "Music_Play", file = name, looped = music.loops());
         let Some(sound) = self.load(name) else {
             self.stop_music();
             return;
@@ -246,6 +270,7 @@ impl Audio {
     /// Fire a one-shot by file name, restarting it if it is already sounding —
     /// `Sound_RestartSlot` (`0x00426216`), the verb a click uses.
     pub fn play_effect(&mut self, name: &str) {
+        l2_net::trace!("sound", 0x00426216, "Sound_RestartSlot", file = name);
         if !self.options.effects {
             return;
         }
@@ -258,6 +283,7 @@ impl Audio {
     /// Fire a one-shot **unless it is already playing** — `Sound_PlaySlot`
     /// (`0x00426120`).
     pub fn play_effect_if_idle(&mut self, name: &str) {
+        l2_net::trace!("sound", 0x00426120, "Sound_PlaySlot", file = name);
         if !self.options.effects {
             return;
         }
@@ -328,6 +354,7 @@ impl Audio {
     ///
     /// `[V]`. There is **one** one-shot buffer.
     pub fn play_file(&mut self, name: &str, speech: bool) -> bool {
+        l2_net::trace!("sound", 0x00427990, "Sound_PlayFile", file = name, speech = speech);
         if self.one_shot_busy() {
             return false;
         }

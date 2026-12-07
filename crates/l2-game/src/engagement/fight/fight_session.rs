@@ -23,6 +23,19 @@ pub fn begin_fight(
     castle_level: Option<u8>,
     seed: u64,
 ) -> Option<BattleRunner> {
+    begin_fight_in(kingdom, attacker, defender, castle_level, seed, false)
+}
+
+/// `multiplayer` is `g_multiplayer`, which picks `Battle_Start`'s arm for the
+/// two selectors.
+pub fn begin_fight_in(
+    kingdom: &mut Kingdom,
+    attacker: usize,
+    defender: usize,
+    castle_level: Option<u8>,
+    seed: u64,
+    multiplayer: bool,
+) -> Option<BattleRunner> {
     let (a_extra, d_extra) = match castle_level {
         Some(level) => (
             l2_kingdom::siege::prepare_besieger(kingdom.campaign.units.get(attacker)?),
@@ -51,8 +64,13 @@ pub fn begin_fight(
         None => kingdom.campaign.field_playlist.take_next(),
     };
 
-    let a = Muster { troops: &a_troops, owner: a_owner, human: a_human };
-    let d = Muster { troops: &d_troops, owner: d_owner, human: d_human };
+    let (a_band, d_band) = (band_of(kingdom, attacker), band_of(kingdom, defender));
+    let a = Muster { troops: &a_troops, owner: a_owner, human: a_human, mercenaries: a_band };
+    let d = Muster { troops: &d_troops, owner: d_owner, human: d_human, mercenaries: d_band };
+    let (lane, rally) = kingdom.campaign.battle_selectors;
+    let markers = kingdom.campaign.battle_markers;
+    let engagement_budget = Some(kingdom.campaign.field_playlist.budget());
+    let session = l2_sim::Session { multiplayer, lane: lane as usize, rally: rally as usize, markers, engagement_budget };
     let mut runner = match castle_level {
         // **`Battlefield_BuildCastle` (`0x0047C4BA`), from the layout file the
         // player's own install ships.** `crate::castle` holds the two 6,400-byte
@@ -62,15 +80,12 @@ pub fn begin_fight(
             Some(sheet) => {
                 let field = l2_sim::castle::build(level, sheet);
                 let tables = l2_sim::castle::tables(sheet);
-                BattleRunner::deploy_siege_on_sheet(field, &tables, seed, a, d, level)
+                BattleRunner::deploy_in_session(field, Some(&tables), seed, a, d, Some(level), session)
             }
-            None => BattleRunner::deploy_siege(
-                l2_sim::siege::our_castle(level),
-                seed,
-                a,
-                d,
-                level,
-            ),
+            None => {
+                let field = l2_sim::siege::our_castle(level);
+                BattleRunner::deploy_in_session(field, None, seed, a, d, Some(level), session)
+            }
         },
         // **The open field.** `Battle_Start` (`0x004778A0`) calls
         // `Battlefield_BuildRandom` (`0x0047AAA3`) here, which reads one
@@ -78,8 +93,17 @@ pub fn begin_fight(
         // `l2_sim::terrain::build_field`. `crate::batfield` is the process
         // global the original reads it out of, and it falls back to
         // [`blank_field`] on a checkout with no install.
-        None => BattleRunner::deploy_muster(crate::batfield::field_frame(frame, seed), seed, a, d),
+        None => {
+            let field = crate::batfield::field_frame(frame, seed);
+            BattleRunner::deploy_in_session(field, None, seed, a, d, None, session)
+        }
     };
+    // `Battle_Start` `00470000.c:3104-3118` writes the pair at the start, so an
+    // autocalc or a retreat after it still leaves them stepped.
+    runner.ai.quirks = kingdom.options.quirks;
+    let s = runner.session();
+    kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
+    kingdom.campaign.battle_markers = s.markers;
 
     // **What the last siege on this castle left.** `FUN_004787A4` is the last
     // statement but one of `Battlefield_BuildCastle`, so it runs *after* the
@@ -87,10 +111,7 @@ pub fn begin_fight(
 // `deploy_siege`.
     if castle_level.is_some() {
         let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
-        if let Some(c) = kingdom.counties.get_mut(besieged as usize) {
-            let scars = l2_kingdom::siege::scars_for_assault(c);
-            runner.restore_castle_damage(from_scars(scars));
-        }
+        restore_last_siege(kingdom, besieged, &mut runner);
     }
 
     Some(runner)
@@ -119,6 +140,58 @@ pub(super) fn charge_for_the_absent_player(
     }
 }
 
+/// **The stand-in points again, at the men and not at the cell.** C186's charge
+/// is one order, and one order runs out: a closing archer stops at bow range
+/// and `movStraff` holds it (`BattleMan_StateCloseToAttack`, `0x00484BF9`), so
+/// the unit re-forms on it and the last enemy remnant — cautious, out of its
+/// own charge radius — never comes. The opening order stays the enemy's home
+/// so that no fixture's first frame moves; this one follows the survivors, as a
+/// player's clicks do. `[I]`, C186.
+pub(super) fn point_again_for_the_absent_player(
+    kingdom: &Kingdom,
+    runner: &mut BattleRunner,
+    attacker: usize,
+    defender: usize,
+) {
+    let human = |id: usize| kingdom.campaign.units.get(id).is_some_and(|u| u.owner_is_human);
+    for (side, id) in [(SIDE_B, attacker), (SIDE_A, defender)] {
+        if !human(id) {
+            continue;
+        }
+        // **Nothing in the binary re-orders a human unit.** The whole order
+        // table sits inside `Battle_UpdateAllUnits`'s `if (humanControlled ==
+        // 0)` (`0x00489401`, `00480000.c:3640-3654`); only the recentre and the
+        // 500-frame reform at `:3655-3662` run outside it, and the reform reads
+        // the destination this stand-in has to write.
+        //
+        // At the nearest enemy **unit**, per unit of ours: that is what the
+        // handlers behind that guard point at. `UnitOrder_FieldMissile`
+        // (`0x0048A9D2`, `:4294`) and `UnitOrder_FieldMelee` (`0x0048B02B`,
+        // `:4502`) both take `Enemy_NearestUnit`'s unit; none of them orders at
+        // a centre of mass.
+        let mine: Vec<usize> =
+            runner.units.live().filter(|&u| runner.units.get(u).side == side).collect();
+        for u in mine {
+            let (mx, my) = (runner.units.get(u).x, runner.units.get(u).y);
+            let at = runner
+                .units
+                .live()
+                .filter(|&e| runner.units.get(e).side != side)
+                .min_by_key(|&e| {
+                    let t = runner.units.get(e);
+                    (t.x - mx).abs() as i32 + (t.y - my).abs() as i32
+                })
+                .map(|e| {
+                    let t = runner.units.get(e);
+                    (t.x.clamp(0, 79) as u8, t.y.clamp(0, 79) as u8)
+                });
+            if let Some(at) = at {
+                runner.order_unit(u, at.0, at.1);
+            }
+        }
+    }
+}
+
 /// `FUN_0047F474` rebuilds both campaign records from the figures still
 /// standing, and the winner is the side the conclusion names. The stall arm is
 /// ours — the original has no clock — and it is a separate [`Resolution`]
@@ -133,8 +206,8 @@ pub fn conclude_fight(
 
     // `FUN_0047F474` — the write-back. Both sides, all eleven slots, rebuilt
     // from what is still standing.
-    write_back(kingdom, attacker, runner.survivors(SIDE_B));
-    write_back(kingdom, defender, runner.survivors(SIDE_A));
+    write_back(kingdom, attacker, runner.survivors(SIDE_B), runner.band_survivors(SIDE_B));
+    write_back(kingdom, defender, runner.survivors(SIDE_A), runner.band_survivors(SIDE_A));
 
     let (winner_side, resolution) = match conclusion {
         Some(c) => (c.winner, Resolution::Fought { ticks: runner.tick, cause: c.cause }),

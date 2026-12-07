@@ -20,13 +20,13 @@ use l2_view::sheet::Sheet;
 use l2_view::Canvas;
 
 /// `Menu_SaveGame` (`0x00433F49`) is reachable from `0x29` and does not test
-/// `g_battlePhase` — the original saves mid-battle, because its `.sav` is a
-/// memory dump. Ours is a versioned format that does not encode
-/// `LiveBattle`, and `crate::save::decode` puts `battle: None` back, so the
-/// file would quietly lose the fight. `docs/arms.json`
-/// `ours/save-refuses-mid-battle`.
+/// `g_battlePhase`; `Save_Write` (`0x004ADE93`) then writes `g_battlefield`
+/// (`0x005440E0`), `g_battleMen` (`0x00554480`), the missiles (`0x0057A100`)
+/// and `g_battleUnits` (`0x00566520`) as blocks 1, 7, 8 and 9 of its table.
+/// **[V]** — those four are all-zero in `battle-before.sav`, saved on the map,
+/// and set in `noorders-start.sav`, saved with the battle screen open.
 #[test]
-fn saving_is_refused_while_a_battle_is_live() {
+fn saving_mid_battle_writes_it_and_loading_lands_back_on_the_field() {
     let Some((assets, _p)) = install() else {
         l2_testkit::skip!("no game install");
     };
@@ -43,29 +43,31 @@ fn saving_is_refused_while_a_battle_is_live() {
     };
 
     let (mut g, mut m) = skirmish();
-    let titles = {
-        let ctx = Ctx { game: &mut g, assets: &assets };
-        menubar::titles(&ctx)
-    };
-    let at = (titles[0].x + titles[0].w / 2, titles[0].y + titles[0].h / 2);
-    send(&mut m, &mut g, &assets, Event::Pointer { x: at.0, y: at.1 });
-    send(&mut m, &mut g, &assets, Event::Click { x: at.0, y: at.1 });
-    let row = menubar::item_rect(&titles, 0, 2);
-    let on_row = (row.x + row.w / 2, row.y + row.h / 2);
-    send(&mut m, &mut g, &assets, Event::Pointer { x: on_row.0, y: on_row.1 });
-    send(&mut m, &mut g, &assets, Event::Click { x: on_row.0, y: on_row.1 });
-    assert_eq!(
-        m.top_id(),
-        Some(ScreenId::SaveLoad(l2_game::screens::saveload::Mode::Save)),
-        "File > Save did not open the save box from the battlefield"
-    );
+    for _ in 0..40 {
+        let mut ctx = Ctx { game: &mut g, assets: &assets };
+        m.update(&mut ctx);
+    }
+    let saved_tick = live(&g).runner.tick;
+    assert!(saved_tick > 0, "the battle never ran, so there is nothing to lose");
 
-    // Type a name and confirm. **`SaveLoad_Tick`'s latch**: Enter arms it and
-    // the file is written `WORK_FRAMES` frames later, so the frames have to be
-    // run before a directory listing means anything. The name comes out
-    // lowercase — `Edit_TypeChar`'s `0x004011B0`, `if ('A' <= ch && ch <= 'Z')
-    // ch += 0x20`, which a filename field takes and a text field does not.
-    let frames = l2_game::screens::saveload::WORK_FRAMES as u32 + 4;
+    let menu = |m: &mut Machine, g: &mut Game, item: usize| {
+        let titles = {
+            let ctx = Ctx { game: g, assets: &assets };
+            menubar::titles(&ctx)
+        };
+        let at = (titles[0].x + titles[0].w / 2, titles[0].y + titles[0].h / 2);
+        send(m, g, &assets, Event::Pointer { x: at.0, y: at.1 });
+        send(m, g, &assets, Event::Click { x: at.0, y: at.1 });
+        let row = menubar::item_rect(&titles, 0, item);
+        let on_row = (row.x + row.w / 2, row.y + row.h / 2);
+        send(m, g, &assets, Event::Pointer { x: on_row.0, y: on_row.1 });
+        send(m, g, &assets, Event::Click { x: on_row.0, y: on_row.1 });
+    };
+
+    // **`SaveLoad_Tick`'s latch**: Enter arms it and the file is written
+    // `WORK_TICKS` ticks later. The name comes out lowercase —
+    // `Edit_TypeChar`'s `0x004011B0`, `if ('A' <= ch && ch <= 'Z') ch += 0x20`.
+    let frames = l2_game::screens::saveload::WORK_TICKS as u32 + 4;
     let typed = |m: &mut Machine, g: &mut Game| {
         for c in "MIDFIGHT".chars() {
             send(m, g, &assets, Event::Text(c));
@@ -77,56 +79,110 @@ fn saving_is_refused_while_a_battle_is_live() {
         }
     };
 
-    typed(&mut m, &mut g);
-    assert!(
-        written().is_empty(),
-        "a save was written while a battle was live; it would have lost the battle: {:?}",
-        written()
-    );
+    menu(&mut m, &mut g, 2);
     assert_eq!(
         m.top_id(),
         Some(ScreenId::SaveLoad(l2_game::screens::saveload::Mode::Save)),
-        "the box closed on a refusal, so the player was told nothing"
+        "File > Save did not open the save box from the battlefield"
     );
-
-    {
-        let mut screen = l2_game::screens::saveload::SaveLoadScreen::new(
-            l2_game::screens::saveload::Mode::Save,
-        );
-        let mut ctx = Ctx { game: &mut g, assets: &assets };
-        for c in "MIDFIGHT2".chars() {
-            l2_game::Screen::handle(&mut screen, Event::Text(c), &mut ctx);
-        }
-        let mut t = l2_game::Screen::handle(
-            &mut screen,
-            Event::KeyDown(l2_game::input::Key::Enter),
-            &mut ctx,
-        );
-        for _ in 0..l2_game::screens::saveload::WORK_FRAMES {
-            t = l2_game::Screen::update(&mut screen, &mut ctx);
-        }
-        assert_eq!(t, l2_game::Transition::Stay, "a refused save leaves the box open");
-        assert_eq!(
-            screen.status(),
-            &l2_game::screens::saveload::Status::Failed(
-                l2_game::screens::saveload::BATTLE_REFUSAL.into()
-            ),
-            "the refusal must say the battle is not saved"
-        );
-        assert!(
-            l2_game::screens::saveload::BATTLE_REFUSAL.contains("NOT SAVED"),
-            "and it must say it in words, not in a format name"
-        );
-    }
-
-    let mut plain = Machine::new(ScreenId::SaveLoad(l2_game::screens::saveload::Mode::Save));
-    g.battle = None;
-    typed(&mut plain, &mut g);
+    typed(&mut m, &mut g);
     assert_eq!(
         written(),
         vec!["midfight.l2sav".to_string()],
-        "the refusal fires with no battle live, so it is not testing the battle"
+        "the save was refused or written elsewhere"
     );
+    assert_eq!(m.top_id(), Some(ScreenId::Battlefield), "the box did not close on success");
+    // The file is written on `SaveLoad_Tick`'s `WORK_TICKS`th tick and the
+    // battle winds on underneath the box, so this is the frame the file holds
+    // plus the few the closing box ran.
+    let wrote_at = live(&g).runner.tick;
+    assert!(wrote_at > saved_tick, "the battle stood still under the save box");
+
+    // Run the battle on, so a load that did nothing would be visible.
+    for _ in 0..120 {
+        let mut ctx = Ctx { game: &mut g, assets: &assets };
+        m.update(&mut ctx);
+    }
+    let before_load = live(&g).runner.tick;
+    assert!(before_load > saved_tick + 60, "the battle stood still while the box was open");
+
+    menu(&mut m, &mut g, 1);
+    assert_eq!(
+        m.top_id(),
+        Some(ScreenId::SaveLoad(l2_game::screens::saveload::Mode::Load)),
+        "File > Load did not open the load box from the battlefield"
+    );
+    typed(&mut m, &mut g);
+    assert_eq!(
+        m.top_id(),
+        Some(ScreenId::Battlefield),
+        "a load of a mid-battle save must land on the battlefield"
+    );
+    // The loader lands `WORK_TICKS` into the run and the battlefield winds the
+    // battle for the few frames after it, so the tick is the written one plus
+    // those - and nowhere near where the run had got to.
+    let back = live(&g).runner.tick;
+    assert!(back + 60 < before_load, "the battle carried on instead of coming back from the file");
+    assert!(back <= wrote_at + 8, "the battle came back at frame {back}, written at {wrote_at}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// **What the loader does that the blocks cannot.** `Save_Read` (`0x004ADFE6`)
+/// closes the file and calls `FUN_004976A1` (`004a0000.c:5952`), which restarts
+/// every live realm's turn program — `aiStep = 1` where `strength != 0`,
+/// `00490000.c:3077-3080` — and, through `FUN_00477C89`, clears the withdrawal
+/// (`00470000.c:3220`). Neither `g_battleWithdrawal` (`0x0056D5C8`) nor the side
+/// that left (`0x005656F8`) is in `g_saveBlocks` (`0x004DE960`), so the original
+/// cannot bring one back even by accident. Ablation: drop the `save::resume`
+/// line from `saves::read_path` and both halves come back out of the file.
+#[test]
+fn the_loader_restarts_the_ai_program_and_cannot_bring_a_withdrawal_back() {
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("saves-resume-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("a directory of the test's own");
+    let _scope = l2_game::saves::scoped_dir(&dir);
+
+    let (mut g, _m) = skirmish();
+    g.kingdom.realms[2].strength = 40;
+    g.kingdom.realms[2].ai_step = l2_kingdom::AI_STEP_DONE;
+    // The county's ladder says 2 and the file will say 0: `FUN_00477C89`
+    // recomputes over block 125 (`00470000.c:3197-3208`).
+    g.kingdom.counties[1].castle_type = 3;
+    g.kingdom.counties[1].castle_degraded = 0;
+    let b = g.battle.as_mut().expect("a live battle");
+    b.runner.withdraw(l2_sim::SIDE_B);
+    b.county = 1;
+    b.castle_level = Some(0);
+    b.paused = false;
+    let tables = g.kingdom.tables;
+
+    // The blocks carry both: `g_realms` is block 3 and our `withdrawn` is in
+    // the battle tag, so what follows is the loader and not the codec.
+    let coded = l2_game::save::decode(&l2_game::save::encode(&g), tables).expect("our own bytes");
+    assert_eq!(coded.kingdom.realms[2].ai_step, l2_kingdom::AI_STEP_DONE);
+    let coded = coded.battle.expect("a live battle");
+    assert_eq!(coded.runner.withdrawal(), Some(l2_sim::SIDE_B), "the codec is meant to be a codec");
+    assert_eq!((coded.castle_level, coded.paused), (Some(0), false));
+
+    l2_game::saves::write("resumed", &g).expect("the test's own directory");
+    let back = l2_game::saves::read("resumed", tables).expect("our own bytes");
+    assert_eq!(
+        back.kingdom.realms[2].ai_step, 1,
+        "a realm parked at AI_STEP_DONE must restart its program on a load"
+    );
+    let back = back.battle.expect("a live battle");
+    assert_eq!(
+        back.runner.withdrawal(),
+        None,
+        "a withdrawal survived a load, and the original has nowhere to keep one"
+    );
+    assert_eq!(
+        (back.castle_level, back.runner.siege.castle_level),
+        (Some(2), 2),
+        "the level must be recomputed from the county, not read out of block 125"
+    );
+    assert!(back.paused, "`DAT_0053F238 = 0xFFFFFFFF`: a load lands paused");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -169,6 +225,8 @@ fn a_corpse_is_cleared_away_after_eighty_frames() {
 
     let sim_index = live(&g).runner.fighters[pot].sim;
     g.battle.as_mut().unwrap().runner.sim.figures[sim_index].men = 0;
+    // every writer of men 0 writes state 2 with it; Battle_UpdateAllMen dispatches on state
+    g.battle.as_mut().unwrap().runner.sim.figures[sim_index].state = l2_sim::State::Dead;
 
     let mut first_gone = None;
     let mut pour_seen = false;

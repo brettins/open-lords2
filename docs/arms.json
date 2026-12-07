@@ -174,7 +174,7 @@
     "front-end-keys": {
       "what": "The keyboard on setup screen 0x1F and the save/load box 0x35/0x36",
       "complete": true,
-      "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention, and they are KEPT rather than removed -- a menu a person cannot drive from the keyboard is worse, not more faithful. They are here so the count is honest, which is the whole point of the `invention` status."
+      "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention; the `ours/setup-*` ones are KEPT (the `ours/saveload-*` ones were removed 2026-09-23) rather than removed -- a menu a person cannot drive from the keyboard is worse, not more faithful. They are here so the count is honest, which is the whole point of the `invention` status."
     },
     "management-screens": {
       "what": "0x04 and the close arms of 0x08 .. 0x13",
@@ -219,7 +219,7 @@
     "front-end-pages": {
       "what": "The MOUSE on setup screen 0x1F -- the page graph, and which button starts which kind of game",
       "complete": false,
-      "note": "Opened because the campaign started on the wrong map for a merge and nothing could have caught it: the front end's thirteen pages had no arm records at all, only the `front-end-keys` group beside them, which is about keys we invented. The three here are the ones the campaign start needed -- 0x00433461 sets the flag, 0x00432B05 clears it, 0x00433155 branches on it. The remaining page arms (FUN_00432CC8's five, FUN_004335F0's four, FUN_0043338E, FUN_00433551, the map list and the twelve drop-downs) are NOT enumerated, which is why `complete` is false. docs/decisions.md C117."
+      "note": "Opened because the campaign started on the wrong map for a merge and nothing could have caught it: the front end's thirteen pages had no arm records at all, only the `front-end-keys` group beside them, which is about keys we invented. The three here are the ones the campaign start needed -- 0x00433461 sets the flag, 0x00432B05 clears it, 0x00433155 branches on it. The remaining page arms (FUN_004335F0's four, FUN_0043338E, FUN_00433551, the map list and the twelve drop-downs) are NOT enumerated, which is why `complete` is false. docs/decisions.md C117."
     },
     "armoury": {
       "what": "g_screenId 0x0A the armoury and 0x0D one weapon's rack",
@@ -529,7 +529,7 @@
       "gesture": "left-press",
       "addr": "0x0040DECA",
       "what": "L2.eng 2.4 and 2.5: Menu_GameSpeed passes &g_optGameSpeed and Menu_ScrollSpeed passes &g_optScrollSpeed to the value spinner, screen 0x21 -- the screen that prints L2.eng group 12 index 0, 'Click Right to Exit'.",
-      "note": "Menu_ScrollSpeed is the row that proves the whole table was read rather than assembled: g_optScrollSpeed was named months earlier for unrelated reasons and the caption above it turns out to be 'Scroll Speed'. The items dispatch; screen 0x21 is not built, so both say so.",
+      "note": "Menu_ScrollSpeed is the row that proves the whole table was read rather than assembled: g_optScrollSpeed was named months earlier for unrelated reasons and the caption above it turns out to be 'Scroll Speed'. Both items open screen 0x21, crates/l2-game/src/screens/slider.rs.",
       "ours": "crates/l2-game/src/screens/menubar/mod.rs",
       "evidence": "V"
     },
@@ -705,6 +705,30 @@
       "ours": "crates/l2-game/src/screens/diplomacy/mod.rs"
     },
     {
+      "id": "0x0042FF10/conquest-next-left",
+      "status": "reproduced",
+      "group": "front-end",
+      "screen": "0x1C",
+      "gesture": "left-release",
+      "addr": "0x0042FF10",
+      "what": "SCREEN 0x1C, ANY LEFT RELEASE -- Screen_FrameInput 00420000.c:7520-7534. DAT_0055302C == 2 drops to screen 0 at once; otherwise a release with g_campaignMap < 8 is Setup_StartGame on the row Campaign_EnterConquest loaded, and at 8 g_screenId = 0 (the title) with DAT_005C9274 = 1.",
+      "note": "Ours cycled the three outcomes on a left press until 2026-09-23. The DAT_0055302C == 2 limb is not modelled [I]: ours has no mode 2 in single player.",
+      "ours": "crates/l2-game/src/screens/conquest.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x0042FF10/conquest-next-right",
+      "status": "reproduced",
+      "group": "front-end",
+      "screen": "0x1C",
+      "gesture": "right-release",
+      "addr": "0x0042FF10",
+      "what": "SCREEN 0x1C, ANY RIGHT RELEASE -- Screen_FrameInput 00420000.c:7520-7534. DAT_0055302C == 2 drops to screen 0 at once; otherwise a release with g_campaignMap < 8 is Setup_StartGame on the row Campaign_EnterConquest loaded, and at 8 g_screenId = 0 (the title) with DAT_005C9274 = 1.",
+      "note": "Ours cycled the three outcomes on a left press until 2026-09-23. The DAT_0055302C == 2 limb is not modelled [I]: ours has no mode 2 in single player.",
+      "ours": "crates/l2-game/src/screens/conquest.rs",
+      "evidence": "V"
+    },
+    {
       "id": "0x0042FF10/court-ok",
       "status": "reproduced",
       "group": "panels",
@@ -835,8 +859,8 @@
       "screen": "26 of the 27 guard sites",
       "gesture": "timer",
       "addr": "0x0042FF10",
-      "what": "TWENTY-NINE arms open with `if (DAT_00553FC8 != 0 || (DAT_0055403C != 0 && DAT_00553018 == 0))` and force-close. DAT_0055403C is what Turn_End writes, DAT_00553FC8 is the multiplayer sync-wait latch and DAT_00553018 is the F12 debug override. A THIRD OF THIS FUNCTION'S JOB is tearing every open panel down when the turn ends or the network blocks, with no user input involved at all.",
-      "note": "Not a gesture, and it is in this file because it is the guard that runs before every gesture in the group. COUNTED AGAIN while building the turn timer: 27 sites of this guard in Screen_FrameInput's body, not 29, and every one but 0x00's closes -- nine test the guard and close at once (0x02, 0x04, 0x05, 0x06, 0x10, 0x11, 0x1D, 0x26, 0x39), eighteen test its negation around the arm's input and close in the else (read for 0x09, 0x13, 0x14 and 0x35/0x36; the other thirteen share the shape). BUILT NOW, as the LATCH rather than as the timer's request: DAT_0055403C is what Turn_End (0x0043AC23) writes -- 2 in single player, whichever door the turn was ended through -- and Turn_Tick's restart clears it on the first frame of the person's next live turn, so the guard stands for the WHOLE TURN THAT FOLLOWS. TurnClock::force_close is that field and Machine::run_turn_clock pops on it. It tested end_turn_pending, which is the clock's own request and is taken by the map the moment the map is on top: a panel opened during the turn that followed stayed open, and ending the turn by hand with one up closed nothing. The other two clauses are not ours and are named in the code rather than folded away: DAT_00553FC8 is the multiplayer sync-wait latch, which nothing in this engine sets (docs/netcode.md), and DAT_00553018 is the F12 debug override, whose one setter is App_WndProc's VK_F12 arm.",
+      "what": "TWENTY-NINE arms open with `if (DAT_00553FC8 != 0 || (DAT_0055403C != 0 && DAT_00553018 == 0))` and force-close. DAT_0055403C is what Turn_End writes, DAT_00553FC8 is the multiplayer sync-wait latch and DAT_00553018 is the single-player gate (C249). A THIRD OF THIS FUNCTION'S JOB is tearing every open panel down when the turn ends or the network blocks, with no user input involved at all.",
+      "note": "Not a gesture, and it is in this file because it is the guard that runs before every gesture in the group. COUNTED AGAIN while building the turn timer: 27 sites of this guard in Screen_FrameInput's body, not 29, and every one but 0x00's closes -- nine test the guard and close at once (0x02, 0x04, 0x05, 0x06, 0x10, 0x11, 0x1D, 0x26, 0x39), eighteen test its negation around the arm's input and close in the else (read for 0x09, 0x13, 0x14 and 0x35/0x36; the other thirteen share the shape). BUILT NOW, as the LATCH rather than as the timer's request: DAT_0055403C is what Turn_End (0x0043AC23) writes -- 2 in single player, whichever door the turn was ended through -- and Turn_Tick's restart clears it on the first frame of the person's next live turn, so the guard stands for the WHOLE TURN THAT FOLLOWS. TurnClock::force_close is that field and Machine::run_turn_clock pops on it. It tested end_turn_pending, which is the clock's own request and is taken by the map the moment the map is on top: a panel opened during the turn that followed stayed open, and ending the turn by hand with one up closed nothing. The other two clauses are not ours and are named in the code rather than folded away: DAT_00553FC8 is the multiplayer sync-wait latch, which nothing in this engine sets (docs/netcode.md), and DAT_00553018 is 1 from App_WinMain 0x0040E9AB (00400000.c:8248) and Turn_Tick's restart (00490000.c:4806), 0 from F12 on the court at far zoom (0x004B29BE/f12-gate, 004b0000.c:2055) and from Turn_AllRealmsDone's network arm (:5337). C249.",
       "evidence": "V",
       "ours": "crates/l2-game/src/screen/mod.rs"
     },
@@ -1155,6 +1179,18 @@
       "evidence": "V"
     },
     {
+      "id": "0x0042FF10/rank-any-press",
+      "status": "reproduced",
+      "group": "panels",
+      "screen": "0x2F",
+      "gesture": "left-press",
+      "addr": "0x0042FF10",
+      "what": "THE SKIRMISH MASTERS SHEET, EITHER BUTTON, PRESSED, ANYWHERE (00420000.c:7510-7518): Music_Play(\"setup3.wav\", 0, 1) then FUN_0042B780, which is g_screenId = 0x1F, g_setupPage = g_multiplayer ? 0xB : 0xC, Skirmish_Setup, DAT_005533E0[g_localPlayer] = 1, Net_SendCommand(0x55,0), FUN_0042C5FE and Skirmish_FillArmies. So 0x2F goes BACK to the skirmish setup page, not to the map, and the two mouse arms differ only in which of two identical \"setup3.wav\" string constants they name (0x004D5650 and 0x004D565C).",
+      "note": "The Music_Play half is NOT reproduced: our bed is chosen by audio::director::scene from the screen stack and has no restart edge. docs/audio.json 0x0042FF10 #1328 and #1339 stay blocked on that, not on the sheet.",
+      "ours": "crates/l2-game/src/screens/ratings/rank.rs",
+      "evidence": "V"
+    },
+    {
       "id": "0x0042FF10/ratings-any-press",
       "status": "reproduced",
       "group": "panels",
@@ -1162,7 +1198,7 @@
       "gesture": "left-press",
       "addr": "0x0042FF10",
       "what": "EITHER button, PRESSED, ANYWHERE -> g_screenId = 0x2F. Three unusual things in three lines: the Ui_OkButton drawn at (516, 390) is never tested and is decorative; it fires on press rather than release, unlike essentially every other arm in the function; and it goes FORWARD to the rank screen rather than back, so 0x2E has no back door at all. The chain is 0x2E -> 0x2F -> 0x1F.",
-      "note": "One record for both buttons: the two lines are byte-identical and a player cannot tell the outcomes apart. 0x2F is not built, so ours pops - which is where 0x2F eventually returns to.",
+      "note": "One record for both buttons: the two lines are byte-identical and a player cannot tell the outcomes apart. 0x2F IS now built (screens/ratings/rank.rs), so ours replaces rather than pops -- the chain 0x2E -> 0x2F -> page 12 is whole.",
       "ours": "crates/l2-game/src/screens/ratings/mod.rs",
       "evidence": "V"
     },
@@ -1175,6 +1211,30 @@
       "addr": "0x0042FF10",
       "what": "A right release sets DAT_00568470 = 0x1389 -- 5001, one past the limit Battle_CheckOutcome counts it up to -- so it SKIPS the outcome banner rather than dismissing it. The whole of 0x2B's arm.",
       "ours": "crates/l2-game/src/battlefield/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x0042FF10/slider-ok",
+      "status": "reproduced",
+      "group": "menu-bar",
+      "screen": "0x21",
+      "gesture": "left-release",
+      "addr": "0x0042FF10",
+      "what": "Screen_FrameInput's 0x21 arm, when the right button was not released: `if (Ui_OkButtonClicked()) { g_redrawRequest = 2; g_screenId = g_sliderPrevScreen; }` - the corner Ui_OkButton(x + 0xB8, y + 0x38) on the left release.",
+      "note": "00420000.c:7641-7653.",
+      "ours": "crates/l2-game/src/screens/slider.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x0042FF10/slider-right-exit",
+      "status": "reproduced",
+      "group": "menu-bar",
+      "screen": "0x21",
+      "gesture": "right-release",
+      "addr": "0x0042FF10",
+      "what": "Screen_FrameInput's 0x21 arm: `if (g_mouseRightReleased) { g_redrawRequest = 2; g_screenId = g_sliderPrevScreen; }` - L2.eng 12/0, 'Click Right to Exit'.",
+      "note": "00420000.c:7641-7653.",
+      "ours": "crates/l2-game/src/screens/slider.rs",
       "evidence": "V"
     },
     {
@@ -1362,6 +1422,61 @@
       "evidence": "V"
     },
     {
+      "id": "0x00432CC8/back",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "addr": "0x00432CC8",
+      "what": "Setup page 2, record 0x004DCC08 of the five at 0x004DCBA8 (stride 24, kind 1, rect (224,235)-(416,259)), hotspot id 4. FUN_00432CC8 00430000.c:604-661: g_setupPage = 1, DAT_0057D320 = 0: back to the title page.",
+      "ours": "crates/l2-game/src/screens/setup/ui/render/render.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x00432CC8/campaign",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "addr": "0x00432CC8",
+      "what": "Setup page 2, record 0x004DCBA8 of the five at 0x004DCBA8 (stride 24, kind 1, rect (224,91)-(416,115)), hotspot id 1. FUN_00432CC8 00430000.c:604-661: g_setupPage = 5: the campaign choice.",
+      "ours": "crates/l2-game/src/screens/setup/ui/render/render.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x00432CC8/custom",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "addr": "0x00432CC8",
+      "what": "Setup page 2, record 0x004DCBF0 of the five at 0x004DCBA8 (stride 24, kind 1, rect (224,199)-(416,223)), hotspot id 3. FUN_00432CC8 00430000.c:604-661: g_setupPage = 4, Edit_Begin, s011_02.wav, DAT_0055302C = 2, DAT_0057D320 = 0: the name/shield page first; FUN_00433155 sends its Continue to page 7.",
+      "ours": "crates/l2-game/src/screens/setup/ui/render/render.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x00432CC8/load",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "addr": "0x00432CC8",
+      "what": "Setup page 2, record 0x004DCBC0 of the five at 0x004DCBA8 (stride 24, kind 1, rect (224,127)-(416,151)), hotspot id 2. FUN_00432CC8 00430000.c:604-661: Files_Enumerate of the save pattern, DAT_00553E5C = g_setupPage, g_setupPage = 3, DAT_0057D320 = 1: the load box.",
+      "ours": "crates/l2-game/src/screens/setup/ui/render/render.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x00432CC8/skirmish",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "addr": "0x00432CC8",
+      "what": "Setup page 2, record 0x004DCBD8 of the five at 0x004DCBA8 (stride 24, kind 1, rect (224,163)-(416,187)), hotspot id 5. FUN_00432CC8 00430000.c:604-661: g_setupPage = 4, Edit_Begin(&g_options, 0x10, 0xC0, 0), Sound_StopOneShot + Sound_PlayFile(s011_02.wav), DAT_0055302C = 3, DAT_0057D320 = 0: the name/shield page first; FUN_00433155 :794 sends its Continue to page 0xC.",
+      "ours": "crates/l2-game/src/screens/setup/ui/render/render.rs",
+      "evidence": "V"
+    },
+    {
       "id": "0x00432EE6/pick-shield",
       "status": "reproduced",
       "group": "front-end-pages",
@@ -1395,6 +1510,17 @@
       "what": "PAGE 5, EITHER RECESS -- Setup_ChooseCampaign. Six writes: g_campaignTrack = the hotspot; g_campaignMap = 2 for hotspot 1 and 0 otherwise; DAT_0057D320 = 1, which is what makes Continue on page 4 a campaign start; DAT_0055302C = 1; g_setupPage = 4; and Edit_Begin on the name field.",
       "note": "THE DAT_0057D320 WRITE IS THE ONE THAT HAD NO COUNTERPART HERE, and without it page 4's Continue started the map list's slot -- which is 0, England, when nobody has touched the list. So the original campaign opened on its FIFTH map. docs/decisions.md C117.",
       "ours": "crates/l2-game/src/screens/setup/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x004337B4/custom-map-scroll",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press-held",
+      "addr": "0x004337B4",
+      "what": "Setup page 7/8, records 0x004DCD88 and 0x004DCDA0 (kind 2, rects (603,140)-(624,160) and (603,209)-(624,229)), hotspot -1 / 1. FUN_004337B4 00430000.c:990-1022: DAT_0053E90C steps while 0 < top / top < DAT_00554018 - 5, and g_scenarioIndex = DAT_0050A460[top + DAT_0057CACC] is reloaded.",
+      "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "V"
     },
     {
@@ -1442,6 +1568,18 @@
       "what": "The two list arrows of g_saveLoadWidgets (0x004DDDA8 and 0x004DDDC0, records 2 and 3): SaveLoad_Scroll with hotspot id -3 and +3 and list 1, then g_redrawRequest = 2. Kind 4, so holding one scrolls on the repeat ramp.",
       "note": "One record for two widgets because they are one handler told apart by the hotspot id. The clamp is ours and is recorded in the screen's module docs.",
       "ours": "crates/l2-game/src/screens/saveload/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x00434346/skirmish-file-scroll",
+      "status": "reproduced",
+      "group": "front-end",
+      "screen": "0x1F",
+      "gesture": "left-press-repeat",
+      "addr": "0x00434346",
+      "what": "PAGE 13'S TWO SCROLL ARROWS -- SaveLoad_Scroll under LIST 2, reached by Screen_HandleInput's g_setupPage == 0xD arm, Widget_Test(0, 0, &g_skirmishFileWidgets, 2) (004b0000.c:7466). The table is 0x004DDDD8: (480, 256) frame 35 hotspot -1 and (480, 288) frame 37 hotspot +1, both kind 4, arg 2. The body is g_fileListTop += hotspot, floored at 0, then walked back ONE row when it passes DAT_004EB25C - 5, and put back to 0 outright when the list is shorter than TEN names.",
+      "note": "FOUND, not invented: the record read as nonsense until the two table layouts were told apart. Widget_Test (0x0040DA1E) uses table[3], the short at +0x06, for BOTH axes -- \"the hit box is a square of side record +0x06\" -- so these are 24 by 24 boxes, where a Hotspot_Test table holds (x2, y2) in the same two shorts. The clamp's 5 and 10 disagree with the box's TEN drawn rows (FUN_00414E06) and ten hit rows (FUN_00434174): top can reach count - 5 and show five blank lines. Kept, it is what the function writes.",
+      "ours": "crates/l2-game/src/screens/setup/ui/skirmish_file.rs",
       "evidence": "V"
     },
     {
@@ -1518,13 +1656,14 @@
     },
     {
       "id": "0x00434942/opt-game-help-contents",
-      "status": "missing",
+      "status": "reproduced",
       "group": "options-panels",
       "screen": "0x31",
       "gesture": "left-press-delayed",
       "addr": "0x00434942",
       "what": "Help options row 3, 'Start game help': record 2 (0x004DDD18) at (288, 252), kind 5. Twenty frames after the press, WinHelpA(hwnd, 'l2help.hlp', HELP_CONTENTS, 1).",
-      "note": "Missing, and knowingly: a Windows 3.1 help file through an API that has not shipped since Vista. Ours draws the row dimmed; its widget still goes down, clicks and counts the twenty ticks, and then nothing happens.",
+      "note": "[D] C241: the viewer is Windows' WinHelp; ours pushes ScreenId::Help, our own window reading L2help.hlp (contents, jump hotspots, |CONTEXT, Back, OK).",
+      "ours": "crates/l2-game/src/screens/help/mod.rs",
       "evidence": "V"
     },
     {
@@ -1582,9 +1721,9 @@
       "screen": "0x43",
       "gesture": "left-press-delayed",
       "addr": "0x00434B10",
-      "what": "Display options row 2: record 1 (0x004DDCD0) at (280, 236), kind 5. Opt_ToggleFullScreen leaves the panel FIRST (g_screenId = 0 on the campaign, 0x29 in a battle), then: g_optFullScreen == 1 on a desktop that is not 8bpp -> Msg_Enqueue(0, g_localPlayer, 0x104), L2.eng group 260, 'Cannot change display.'. The low-resolution warning and the mode switch are the other two branches.",
-      "note": "Reproduced for the desktop this engine runs on, which is every modern one: Display_Init forces g_optFullScreen to 1 on any desktop that is not 8bpp, so the original takes this same branch there. Ours did nothing -- not even close the panel. The row is still drawn dimmed, which is our presentation and not this arm.",
-      "ours": "crates/l2-game/src/screens/options/mod.rs",
+      "what": "Display options row 2: record 1 (0x004DDCD0) at (280, 236), kind 5. Opt_ToggleFullScreen leaves the panel FIRST (g_screenId = 0 on the campaign, 0x29 in a battle), then one of three branches: g_optFullScreen == 1 on a desktop that is not 8bpp -> message 0x104, 'Cannot change display.'; windowed on a screen under 641 wide -> message 299, once; else the mode switch, g_optFullScreen flipped and Gfx_Restart.",
+      "note": "[D] C283: ours always takes the third branch, the mode switch, because this engine can switch on any desktop; the panel still closes first. Before C283 it took the first (C238), which left a player no way to leave full screen but Alt+Enter.",
+      "ours": "crates/l2-game/src/screens/options/screen.rs",
       "evidence": "V"
     },
     {
@@ -1664,7 +1803,7 @@
       "gesture": "left-press",
       "addr": "0x0043524E",
       "what": "Hotspot_Test(0, 0, &g_nobleTabs, 7) - seven 38 x 35 boxes along y 428..463, x 46, 84, 122, 160, 198, 236, 274 - all one handler, FUN_0043524E, which is three statements: DAT_0055CE7C = g_uiHotspotId; g_redrawRequest = 2; FUN_004B3994(g_uiHotspotId). So a tab picks the category, repaints, and speaks the category's own name out of S035_01..07.",
-      "note": "ONE RECORD AND ONE FUNCTION, per this file's counted-per-implementation rule: the seven records differ only in x and in the id at +0x10. Screen_DrawWidgets has no 0x20 arm, so nothing draws them - the tabs are part of grtnoble.pl8 and the marker over the selected one is flags.pl8 frame 5, at g_nobleTabX[category], which is the category's x and not the leader's. The category is kept on the Game and not on the screen so that the spoken name can be reproduced at all; see docs/audio.json FUN_004b3994#1.",
+      "note": "ONE RECORD AND ONE FUNCTION, per this file's counted-per-implementation rule: the seven records differ only in x and in the id at +0x10. Screen_DrawWidgets has no 0x20 arm, so nothing draws them - the tabs are part of grtnoble.pl8 and the marker over the selected one is flags.pl8 frame 5, at g_nobleTabX[category], which is the category's x and not the leader's. The category is kept on the Game and not on the screen so that the spoken name can be reproduced at all; see docs/audio.json Speech_PlayStandingsCategory#1.",
       "ours": "crates/l2-game/src/screens/nobles/mod.rs",
       "evidence": "V"
     },
@@ -1981,13 +2120,14 @@
     },
     {
       "id": "0x004374C4/info-leave-castle",
-      "status": "missing",
+      "status": "reproduced",
       "group": "panels",
       "screen": "0x04",
       "gesture": "left-press",
       "addr": "0x004374C4",
       "what": "The GARRISONED table (0x004DC5A8) replaces the move button with FUN_004374C4: find a free tile near the castle with Map_FindFreeTileNear, move the army out, clear county.garrisonUnit and unit.garrisonCounty, and start a battle if the county was besieged - or Army_Destroy the army if no tile is free. Multiplayer command 0x36.",
-      "note": "Unnamed in docs/symbols.json and it is a real action. Army_LeaveCastle is earned. A sortie is the only way a garrison gets out.",
+      "note": "Was already built (Game::leave_castle over l2_kingdom::conquest::leave_castle, sortie staged) and unmarked. Unverified against FUN_00437535: its no-tile path is Army_Destroy alone, where ours also clears county.garrisonUnit and recounts first.",
+      "ours": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
       "evidence": "V"
     },
     {
@@ -2303,14 +2443,15 @@
     },
     {
       "id": "0x0043AD25/film-skip-season-end",
-      "status": "missing",
+      "status": "reproduced",
       "group": "films",
       "screen": "0x22",
       "gesture": "frame",
       "addr": "0x0043AD25",
       "what": "FUN_0043AD25, which Turn_Tick's phase 7 runs before Season_Advance: on screen 0x22 it calls Smk_Skip, reloads the county art and draws screen 0. A capture film still playing when the season turns is cut off.",
-      "note": "Unreachable in ours rather than unbuilt: only the top screen is stepped, so a film on top pauses the turn and the season cannot turn under it. That is a divergence of its own -- the original's turn runs on while a capture film plays -- and it is the same one every message window already has here.",
-      "evidence": "V"
+      "note": "DAT_004E31B0[0x22] is 1, so FUN_004BB978 withholds the original's turn under a film in both modes. Ours winds a network turn under any screen (tick_gate [D] netcode), and Machine::wind_turn cuts the film, and closes every screen above the map (g_screenId = 0), when the season fade begins.",
+      "evidence": "V",
+      "ours": "crates/l2-game/src/screen/machine.rs"
     },
     {
       "id": "0x0043AE30/sidebar-castle",
@@ -2585,12 +2726,14 @@
     },
     {
       "id": "0x0043C57D/order-during-drag",
-      "status": "missing",
+      "status": "reproduced",
       "group": "battlefield",
       "screen": "0x2A",
       "gesture": "left-release",
       "addr": "0x0043C57D",
       "what": "0x2A's ladder runs FUN_0043C57D as its second guard, so the order arm is live during a drag as well as on the field. In practice FUN_0043BF07 consumes the release first and this never fires; it is recorded because a change to the order of the two would make it fire, and because 'the same function on a second screen' is exactly what C61 found nobody counts.",
+      "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs",
+      "note": "It does fire: a click on empty ground is a press that opens 0x2A (FUN_0043BF07 arm 1) and a release its third case declines, so this guard, not 0x29's, gives the ordinary click-to-move. Ours runs one release arm for both modes, same order.",
       "evidence": "V"
     },
     {
@@ -2641,13 +2784,14 @@
     },
     {
       "id": "0x0043CE1A/foreign-county-refusal",
-      "status": "missing",
+      "status": "reproduced",
       "group": "campaign-map",
       "screen": "0x00",
       "gesture": "left-release",
       "addr": "0x0043CE1A",
       "what": "Msg_Enqueue(0, g_localPlayer, 0x70, 0, 0, 0, 0, 0) -- a message, in exactly TWO places and not in the others: clicking a SETTLEMENT (flag 0x80) in a county that is not yours, and clicking a MERCHANT standing in a county that is not yours. A foreign county's town (0x40) and farmland (0x20) fall out silently, because their arms carry the owner test INSIDE the flag branch rather than beside it.",
-      "note": "We answer both cases with a status line of ours (\"NOT YOUR UNIT\", \"THAT MERCHANT IS NOT IN ONE OF YOUR COUNTIES\") and enqueue nothing, so the player gets our words where the original draws L2.eng group 0x70 -- CLAUDE.md rule 6's shape. Filed missing rather than reproduced because the thing the original does here is put a message in the ring, which is observable state and not a caption.",
+      "note": "Both sites now enqueue L2.eng group 0x70 ('No right of rule!!') to the local player and our two status lines are gone. The settlement site is tested through a click; the merchant site shares the helper and is untested (no fixture puts a merchant in a foreign county on screen). A foreign town (0x40) and farmland (0x20) still fall out silently.",
+      "ours": "crates/l2-game/src/screens/map/units.rs",
       "evidence": "V"
     },
     {
@@ -2716,7 +2860,7 @@
       "gesture": "left-press",
       "addr": "0x0043D5B7",
       "what": "PAGE 12'S *Go* -- FUN_0043D5B7 (00430000.c:7781-7788): FUN_0043F304, Msg_Reset, FUN_0042BA40, FUN_0042C5AD, g_battleChoiceOwner = 1, DAT_0053F018 = 0, Battle_Start (0x004778A0) and g_appPhase = 3 -- the phase word, not g_battleState. Which field is raised is FUN_0042B9C4's (0x0042B9C4, 00420000.c:4608-4619) by category: 0 and 1 Battlefield_BuildRandom, 2 Battlefield_BuildCastle(DAT_0056D590) with g_battleIsSiege = 1, 3 Battlefield_BuildFromSkr.",
-      "note": "What arrives at Battle_Start was put there on the way IN: Skirmish_Setup (0x0042B7F7) runs when page 12 opens, not on this button. DAT_0053F018 is unnamed and nothing of ours reads it. Category 3's .skr parse is not built and the open field stands in; two empty musters return Stay rather than panicking, and the original tests only the multiplayer condition.",
+      "note": "What arrives at Battle_Start was put there on the way IN: Skirmish_Setup (0x0042B7F7) runs when page 12 opens, not on this button. DAT_0053F018 is unnamed and nothing of ours reads it. ALL FOUR CATEGORIES NOW RAISE THE RIGHT FIELD: 0 and 1 batfiel2.pl8 frame DAT_0056D590 (+10 for 1), 2 the castle, 3 Battlefield_BuildFromSkr on the chosen file's layer. Two empty musters still return Stay rather than panicking, where the original tests only the multiplayer condition.",
       "ours": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs",
       "evidence": "D"
     },
@@ -2731,6 +2875,18 @@
       "note": "Ours went to page 2, which is the page *Skirmish!* is on -- the plausible destination rather than the one the function writes.",
       "ours": "crates/l2-game/src/screens/setup/ui/render/render.rs",
       "evidence": "D"
+    },
+    {
+      "id": "0x0043D6A7/skirmish-custom-count",
+      "status": "reproduced",
+      "group": "front-end",
+      "screen": "0x1F",
+      "gesture": "left-press-repeat",
+      "addr": "0x0043D6A7",
+      "what": "THE CUSTOM MUSTERS FOUR COUNT BUTTONS, one set per troop row -- the widget table DAT_004DE000, tested only while DAT_0056899C == 1 by Widget_Test(0, 0, &DAT_004DE000, DAT_0056D5C0) (004b0000.c:7473). DAT_0056D5C0 is 0x1C for a field battle and 0x2C for a castle (00420000.c:4602, 00430000.c:8179/:8182): seven or eleven rows times four buttons at x 95 (FUN_0043D6A7, one more), 111 (FUN_0043D78B, one fewer), 134 (FUN_0043D882, as many as fit) and 150 (FUN_0043D8B9, none at all), y = 106 + 30*row, each a 16 by 16 kind-4 square whose hotspot IS the row. The two whole-column handlers are while loops over the other two (00430000.c:7998-8003, :8017-8019).",
+      "note": "BUYING IS CAPPED BY FUN_0042C4E2 (0x0042C4E2, 00420000.c:4821-4837): a siege engine (slot > 6) needs category 2, costs nothing over nine, and is offered to ONE side only -- the attacker may buy slot 10 and nothing else, the defender any engine BUT slot 10; every slot then needs g_troopStrengthWeight[slot] <= DAT_00521C90, and FUN_0042C476 makes that DAT_0051FBBC minus the record, so the allowance is the table row own strength respent. Selling has no guard but 0 < count. The edit lives in the army record, so the six arms that call Skirmish_FillArmies (00430000.c:8059, :8092, :8141, :8207, :8231 and FUN_0043DBAC) put the table row back; Cust./Norm. (FUN_0043DA9E) does NOT. FUN_0042C2ED, the reset that also zeroes the allowance, is reached by FUN_0043D903, whose own widget record has not been found.",
+      "ours": "crates/l2-game/src/screens/setup/ui/skirmish_counts.rs",
+      "evidence": "V"
     },
     {
       "id": "0x0043D929/skirmish-pick-row",
@@ -2752,7 +2908,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043D9CD",
       "what": "THE LIST'S TWO ARROWS -- FUN_0043D9CD, hotspot id -1 and +1 on the six-row window.",
-      "note": "THE CLAMP IS AN else: when the scroll runs off either end the original stops at the end and DOES NOT RECOMPUTE DAT_0056D590, so the lit row and the row that will be fought disagree until the next click. Kept, because it is what the game does. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "THE CLAMP IS AN else: when the scroll runs off either end the original stops at the end and DOES NOT RECOMPUTE DAT_0056D590, so the lit row and the row that will be fought disagree until the next click. Kept, because it is what the game does. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -2764,7 +2920,7 @@
       "gesture": "left-press",
       "addr": "0x0043DA9E",
       "what": "*Cust.* / *Norm.* -- FUN_0043DA9E, which flips DAT_0056899C and puts BOTH handicaps back to 2.",
-      "note": "The two custom musters the flag draws instead (FUN_0042130F, FUN_00420DE4) are not built, so the flag flips and the handicaps reset and nothing else on the page changes.",
+      "note": "BOTH custom musters are now built (crates/l2-game/src/screens/setup/ui/skirmish_custom.rs) and FUN_0041E61D swaps the background for skircust.pl8 with the flag; FUN_0042130F draws eleven count rows for a castle and seven otherwise. The second widget table FUN_00420630 draws only while the flag is up -- the custom muster's own plus/minus buttons -- is still not wired, so the counts are the table's and cannot be edited.",
       "ours": "crates/l2-game/src/screens/setup/skirmish.rs",
       "evidence": "D"
     },
@@ -2776,9 +2932,21 @@
       "gesture": "left-press-held",
       "addr": "0x0043DAF3",
       "what": "THE HANDICAP SEESAW -- FUN_0043DAF3. Hotspot 1 takes one column off realm 1 and gives one to realm 2, hotspot 2 the other way, and BOTH are clamped to 1..3 -- so the outer columns 0 and 4 of the strength table are unreachable from this page.",
-      "note": "FUN_0043DBAC is the other difficulty arm and it cycles ONE realm 0..4; it belongs to page 11, the multiplayer skirmish, and is a different arm. The caption over realm 1's column is L2.eng 11/0x29 on the middle and 11/0x28 off it. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "FUN_0043DBAC is the other difficulty arm and it cycles ONE realm 0..4; it belongs to page 11, the multiplayer skirmish, and is a different arm. The caption over realm 1's column is L2.eng 11/0x29 on the middle and 11/0x28 off it. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
+    },
+    {
+      "id": "0x0043DBAC/skirmish-custom-difficulty",
+      "status": "reproduced",
+      "group": "front-end",
+      "screen": "0x1F",
+      "gesture": "left-press-held",
+      "addr": "0x0043DBAC",
+      "what": "ONE REALM'S DIFFICULTY, CYCLED 0..4 -- realm +0x24 stepped on and wrapped past 4 (00430000.c:8153-8158), then Skirmish_FillArmies. Records 11 and 12 of the CUSTOM page hotspot table, at (280,150)-(404,176) and (280,373)-(404,399), hotspot 1 and 2.",
+      "note": "FOUND BY READING THE TABLE SWITCH: page 12 answers TWO hotspot tables and DAT_0056899C picks (004b0000.c:7471-7487). The custom table has no handicap seesaw at all -- FUN_0043DAF3 is records 18 and 19 of the NORMAL table only -- so this arm, previously filed as the multiplayer page 11 arm, is also the single-player custom page's, and it is the only way to reach difficulty columns 0 and 4, which the seesaw clamps out. The swap-sides box also moves, from two large boxes to one at (267,423)-(299,455).",
+      "ours": "crates/l2-game/src/screens/setup/ui/skirmish_table.rs",
+      "evidence": "V"
     },
     {
       "id": "0x0043DC1D/skirmish-category",
@@ -2788,7 +2956,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043DC1D",
       "what": "ONE OF THE FOUR CATEGORIES -- FUN_0043DC1D (00430000.c:8081-8089), where the hotspot id IS the category. It writes the row count into DAT_0053F0D4 and puts the row, the slot and the scroll back to 0; hotspot 3 with no .skr loaded falls back to category 0. Category 2 also raises g_battleIsSiege (00430000.c:8090).",
-      "note": "Top to bottom the captions are categories 2, 0, 1, 3, so L2.eng 11/0x14..0x16 are NOT in category order, and the fourth caption is the .skr file's own name or 11/0x23 when there is none. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "Top to bottom the captions are categories 2, 0, 1, 3, so L2.eng 11/0x14..0x16 are NOT in category order, and the fourth caption is the .skr file's own name or 11/0x23 when there is none. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -2800,7 +2968,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043DD83",
       "what": "SWAP ATTACKER AND DEFENDER -- FUN_0043DD83, which moves DAT_0053EF5C between g_localPlayer and DAT_0056D5CC (00430000.c:8120-8126) and then calls Troops_Load (0x0042AC0C), because which side the local player is on picks the FILE: TROOPS2.ENG attacking, TROOPS3.ENG defending.",
-      "note": "[D] the parse is not built and the table is handed in, so ours cannot reload: the sides swap and the counts stay whichever file the caller supplied. The two name boxes above do not move either way -- they are realm 1's and realm 2's, keyed to the realm and not to the side. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "Troops_Load IS built (l2_formats::troops, SetupScreen::load_troops) and the arm reloads: TROOPS2.ENG attacking, TROOPS3.ENG defending, TROOPS.ENG in multiplayer -- docs/formats/eng.md 3.3, which this closed. The two name boxes above do not move either way -- they are realm 1's and realm 2's, keyed to the realm and not to the side. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -2812,7 +2980,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043DDF4",
       "what": "THE .skr NAME FIELD, which opens page 13 -- FUN_0043DDF4, and only on 0 < DAT_005653E8 (00430000.c:8140), the count of .skr files the directory scan found. With none, the field is not a button.",
-      "note": "Page 13's file box is the save/load box's twin with its own scroll base DAT_004EA1A0; its arrows' widget record is not in any table read so far, so the arrows are not wired and SetupScreen::scroll_skirmish_files is public and unreached. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "Files_Enumerate (0x004AECF0) is built, so the field IS a button on a shipped install (one file, USER.SKR) and FUN_00414E06 draws its ten rows. Page 13 arrows ARE wired now -- see the arm 0x00434346/skirmish-file-scroll, whose record was found in a second table. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -2896,7 +3064,7 @@
       "gesture": "draw",
       "addr": "0x0047309E",
       "what": "Msg_DrawWindow's category-0x04 arm ends `if (999 < g_messageTimer) g_messageTimer = 100;` -- the floating tip is the only message whose life is set by the DRAW rather than by Msg_Pump, and it is the only one with no Ui_OkButton, so it is the only message a player cannot close.",
-      "note": "The clamp is in the draw and not in the pull, which has a visible consequence: a tip enqueued on a screen Msg_Pump does not run on keeps its full 2000 and is dismissed by the screen ladder instead. Reproduced; nothing in this workspace enqueues a category-4 message yet. This note used to blame that on Tip_Update (0x00476AA7) not being built; it is built now, and it posts categories 0x05..0x09 from g_tipCategory, never 0x04 -- the floating tip is somebody else's.",
+      "note": "The clamp is in the draw and not in the pull, which has a visible consequence: a tip enqueued on a screen Msg_Pump does not run on keeps its full 2000 and is dismissed by the screen ladder instead. Reproduced. The floating tip is Industry_ToggleFromMap's (0x0043D309): message::post_tip posts it from the map's industry toggle, and the box is anchored at DAT_0053F0A0/DAT_0053F09C, latched at the click, not at the pointer (C284). Tip_Update (0x00476AA7) posts categories 0x05..0x09 from g_tipCategory, never 0x04.",
       "evidence": "V",
       "ours": "crates/l2-game/src/message/mod.rs"
     },
@@ -3128,52 +3296,62 @@
     },
     {
       "id": "0x004B29BE/court-f2",
-      "status": "missing",
+      "status": "reproduced",
       "group": "panels",
       "screen": "0x09",
       "gesture": "key",
       "addr": "0x004B29BE",
       "what": "F2 toggles DAT_00553E60, and ONLY while g_screenId == 9. A keyboard arm in the window procedure that is gated on this one screen; what the flag does was not traced.",
+      "ours": "crates/l2-game/src/debug_keys.rs",
+      "note": "What the flag does is now traced: DAT_00553E60 is Minimap_ComputeBands' food debug branch (0x00451BBA), so F2 on the court makes the map's food overlay band ration achieved 0..3 as 1..4. l2_kingdom County::minimap_bands_with.",
       "evidence": "V"
     },
     {
       "id": "0x004B29BE/debug-add-hits",
-      "status": "missing",
+      "status": "reproduced",
       "group": "battlefield",
       "screen": "0x29",
       "gesture": "key",
       "addr": "0x004B29BE",
       "what": "F4 adds one hit to figures 1..20. A cheat, gated on DAT_0053F684 == 1.",
+      "ours": "crates/l2-game/src/debug_keys.rs",
+      "note": "Both branches: with g_battlePhase == 0 it adds one to g_counties[3].population instead. Dead in the shipped game (DAT_0053F684 is only ever zeroed).",
       "evidence": "V"
     },
     {
       "id": "0x004B29BE/debug-figure-step",
-      "status": "missing",
+      "status": "reproduced",
       "group": "battlefield",
       "screen": "0x29",
       "gesture": "key",
       "addr": "0x004B29BE",
       "what": "The left and right arrow keys step g_debugSelectedMan down and up through 0..80, which is the figure the debug panel prints. UNGATED -- the only one of the four that is.",
+      "ours": "crates/l2-game/src/debug_keys.rs",
+      "note": "The window procedure tests no screen for it; ours steps on every screen and does not consume the arrow. Nothing draws the number (BattleDebug_Panel is behind DAT_0055402C).",
       "evidence": "V"
     },
     {
       "id": "0x004B29BE/debug-panel-cycle",
-      "status": "missing",
+      "status": "reproduced",
       "group": "battlefield",
       "screen": "0x29",
       "gesture": "key",
       "addr": "0x004B29BE",
       "what": "F2 cycles DAT_00568960 through 0, 1, 2, which picks between BattleDebug_Panel and two other overlays. All three draw only when DAT_0055402C is set, which is F3, which is gated on the debug flag DAT_0053F684 -- so the developers' panel is off in a shipped game and F2 alone cannot turn it on.",
+      "ours": "crates/l2-game/src/debug_keys.rs",
+      "note": "Ungated on the screen too. The three overlays it picks between are not built; unobservable in a shipped game, whose F3 is dead.",
       "evidence": "V"
     },
     {
       "id": "0x004B29BE/debug-panel-toggle",
-      "status": "missing",
+      "status": "reproduced",
       "group": "battlefield",
       "screen": "0x29",
       "gesture": "key",
       "addr": "0x004B29BE",
       "what": "F3 toggles DAT_0055402C, which is what makes the three battle overlays draw at all. Gated on DAT_0053F684 == 1.",
+      "ours": "crates/l2-game/src/debug_keys.rs",
+      "note": "DAT_0053F684's only writes are = 0 (0x0040EB.., 0x00497500), so this is dead in the shipped game and ours is gated on DebugKeys::debug, which nothing sets.",
       "evidence": "V"
     },
     {
@@ -3184,8 +3362,20 @@
       "gesture": "key",
       "addr": "0x004B29BE",
       "what": "App_WndProc's VK_ESCAPE case: `if (g_appPhase == 3) Menu_Quit(); else g_quitRequest = 1; return 0;`. g_appPhase is 1 through the start-up films and 2 on the front end, so Escape during the intro QUITS THE PROGRAM -- after setting DAT_004EABB4, which would otherwise have skipped the film.",
-      "ours": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs",
-      "note": "The g_appPhase == 3 half is built 2026-09-14: the map's Escape raises the exit box (screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is not. Filed here because a film is where a player meets it first, and not built because it is not a film arm: it is every front-end screen's Escape, and those carry inventions of their own (ours/setup-key-escape and its neighbours). Ours skips the film on Escape as on any key.",
+      "ours": "crates/l2-game/src/screen/machine.rs",
+      "note": "The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is not. Filed here because a film is where a player meets it first, and not built because it is not a film arm: it is every front-end screen's Escape, and those carry inventions of their own (ours/setup-key-escape and its neighbours). Ours skips the film on Escape as on any key.",
+      "evidence": "V"
+    },
+    {
+      "id": "0x004B29BE/f12-gate",
+      "status": "reproduced",
+      "group": "panels",
+      "screen": "every",
+      "gesture": "key",
+      "addr": "0x004B29BE",
+      "what": "App_WndProc WM_KEYDOWN 004b0000.c:2053-2055: `case 0x7b: DAT_00553018 = 1; if (g_screenId == 9 && g_mapZoom == 2) DAT_00553018 = 0;`. No multiplayer or debug guard. With the gate at 0, the turn-ended latch force-closes panels and shuts the map (0x0042FF10/force-close-on-turn-end) in single player too, until Turn_Tick's restart writes 1 (00490000.c:4806).",
+      "ours": "crates/l2-game/src/debug_keys.rs",
+      "note": "TurnClock::f12. C249.",
       "evidence": "V"
     },
     {
@@ -3202,14 +3392,15 @@
     },
     {
       "id": "0x004B35C1/message-voice",
-      "status": "missing",
+      "status": "reproduced",
       "group": "messages",
       "screen": "every",
       "gesture": "draw",
       "addr": "0x004B35C1",
-      "what": "Msg_PlayVoice(group, variant) on the frame the timer hits a per-category value: 0x7C6 for most, 0x776 for a plain notice and a lord's letter, 0x708 for the two prompts, 0x76C for an ending, 0x5A for a tip. Groups 170..197 index g_msgVoiceLord by (group - 170) * 0x100 + variant * 0x10 into Kt/Bn/Ct/Bp <group>_<1..4>.wav; everything else has one file.",
-      "note": "Missing because audio is another branch's. The trigger timers are the interesting half and are recorded in crates/l2-game/src/message/mod.rs so that branch does not have to re-read the function: they are five different values in one function and they are what makes a lord speak AFTER his letter has been on screen for a moment rather than as it opens.",
-      "evidence": "V"
+      "what": "Msg_PlayVoice(group, variant) on the frame the timer hits a per-category value: 0x7C6 for most, 0x776 for a plain notice and a capture, 0x708 for a lord's letter and the two prompts, 0x76C for an ending, 0x5A for a tip. A letter's 0x776 is its lord sting, FUN_004B3B92, not the voice. Groups 170..197 index g_msgVoiceLord by (group - 170) * 0x100 + variant * 0x10 into Kt/Bn/Ct/Bp <group>_<1..4>.wav; everything else has one file.",
+      "note": "audio::voice_tick is the ladder and Director::listen plays names::message_voice on that tick; audio.json Msg_DrawWindow#2..#24 carry the fourteen sites. The what above had the letter at 0x776, which is the sting; decomp 00470000.c:1703..1707.",
+      "evidence": "V",
+      "ours": "crates/l2-game/src/audio/director/engine/director.rs"
     },
     {
       "id": "0x004B743B/film-skip-leave-game",
@@ -3271,14 +3462,15 @@
     },
     {
       "id": "0x004BA9C8/diplo-letter",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
       "screen": "0x1A",
       "gesture": "key",
       "addr": "0x004BA9C8",
       "what": "FIELD 4 OF 7 -- THE LETTER YOU WRITE TO ANOTHER LORD, and the longest field in the game: `g_editActive = 1; Edit_RecomputeLength(); Edit_Commit(&g_diploLetterDraft + (g_diploKind * 5 - 5) * 0x28, 199);`. Two hundred characters, and the PIXEL limit is passed as 10000, which is fifteen screens wide and therefore no limit at all -- the only field in the game with none.\n\nOne arm, four buffers: g_diploKind 1..4 each index their own 200-byte slot at 0x0053F2B8, 0x0053F380, 0x0053F448 and 0x0053F510, and Diplo_OpenCompliment and its three neighbours each Edit_Begin their own. Counted as ONE arm because it is one guard and one computed destination.",
-      "note": "The diplomacy agent's screen. Recorded here because the enumeration found it, and it is the field most likely to be missed by someone building screen 0x1A from the painters -- the letter has no plate of its own.",
-      "evidence": "V"
+      "note": "The same field as 0x0042FF10/compose-letter-text: ComposeScreen's TextField, 200 characters, harvested at 199 (LETTER_COMMIT) into the kind's draft. tests/diplomacy letters.rs the_field_holds_two_hundred_characters_and_the_send_keeps_one_less.",
+      "evidence": "V",
+      "ours": "crates/l2-game/src/screens/diplomacy/compose/compose.rs"
     },
     {
       "id": "0x004BA9C8/mp-custom-name",
@@ -3340,14 +3532,15 @@
     },
     {
       "id": "0x004BA9C8/setup-load-name",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
       "screen": "0x1F",
       "gesture": "key",
       "addr": "0x004BA9C8",
       "what": "FIELD 3 OF 7 -- the front end's own load box, g_setupPage == 3. The same field as 0x004BA9C8/saveload-name with the same limits and the same destination buffer (DAT_004EA130, eight characters, kind 1), reached by FUN_00432CC8's hotspot 2, which also picks the extension by game mode: .sav single player, .svb multiplayer client, .sva multiplayer host.",
-      "note": "Missing because our SetupPage::Load is still a shell that draws three empty recesses -- it has no file list and no field. The screen 0x35/0x36 version of the same box is built.",
-      "evidence": "V"
+      "note": "The screen 0x35 box at FUN_004148E4's origin (0x60, 10): SaveLoadScreen::front_end, routed by setup/ui/load_page.rs. Same eight-character departure as saveload-name.",
+      "evidence": "V",
+      "ours": "crates/l2-game/src/screens/setup/ui/load_page.rs"
     },
     {
       "id": "0x004BA9C8/setup-name",
@@ -3359,6 +3552,18 @@
       "what": "FIELD 1 OF 7 -- THE LORD'S NAME. Screen_HandleInput's g_setupPage == 4 arm: `g_editActive = 1; Edit_RecomputeLength(); Chat_Timeout(); if (g_messageGroup == 0 && DAT_0055CD78 == 0) Edit_Commit(&g_options, 0x1F);`. The commit runs EVERY FRAME the page is up rather than on a button, and the two guards are a message box and an open drop-down over the page.\n\nThe limits are Edit_Begin's: SIXTEEN characters, 192 pixels, kind 0. The destination is g_options + 0 (0x0053F1E0), the persisted settings block, whose name field is 31 bytes and defaults to 'Player1' -- so the commit width (31) and the edit width (16) are different numbers and the smaller one is what a person meets.",
       "note": "This is the field a player reported missing: 'I can't type my name in the start menu?'",
       "ours": "crates/l2-game/src/screens/setup/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "0x004BA9C8/slider-arrows",
+      "status": "reproduced",
+      "group": "menu-bar",
+      "screen": "0x21",
+      "gesture": "left-press-repeat",
+      "addr": "0x004BA9C8",
+      "what": "Screen_HandleInput's 0x21 arm: Widget_Test(g_sliderX, g_sliderY, &g_sliderWidgets, 2). g_sliderWidgets (0x004DDBE0): frame 35 at (32, 28) -> Ui_SliderUp (0x00434E9E, `if (*v < max) *v += step`), frame 37 at (64, 28) -> Ui_SliderDown (0x00434EC9, `if (min < *v) *v -= step`), both kind 4.",
+      "note": "Read with widgets.js widgets 4ddbe0 2.",
+      "ours": "crates/l2-game/src/screens/slider.rs",
       "evidence": "V"
     },
     {
@@ -3387,13 +3592,24 @@
     {
       "id": "ours/about-keyboard-close",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "panels",
       "screen": "0x25",
       "gesture": "key",
       "what": "Escape and Enter close the box.",
       "why": "The 0x25 arm has no keyboard test. Same reason as ours/info-keyboard-close.",
-      "ours": "crates/l2-game/src/screens/about.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/armoury-enter",
+      "status": "invention",
+      "removed": true,
+      "group": "armoury",
+      "screen": "0x0A",
+      "gesture": "key",
+      "what": "Enter confirmed the armoury.",
+      "why": "No WndProc route.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call."
     },
     {
       "id": "ours/brush-popup-on-the-map",
@@ -3408,6 +3624,28 @@
       "ours": "crates/l2-game/src/screens/map/events/mod.rs"
     },
     {
+      "id": "ours/compose-enter-sends",
+      "status": "invention",
+      "removed": true,
+      "group": "diplomacy",
+      "screen": "0x1A",
+      "gesture": "key",
+      "what": "Enter sent the letter.",
+      "why": "Send is a kind 5 widget; no key reaches 0x1A.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE's WM_KEYDOWN switch has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right (text caret) and VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C (chat toggle, multiplayer only). No GetAsyncKeyState/GetKeyState import is called anywhere. Edit_Confirm's whole body is g_saveLoadConfirm = 100, read only by SaveLoad_Tick."
+    },
+    {
+      "id": "ours/conquest-keys",
+      "status": "invention",
+      "removed": true,
+      "group": "front-end",
+      "screen": "0x1C",
+      "gesture": "key",
+      "what": "Any key, and Left/Up backwards, cycled the conquest screen outcome.",
+      "why": "No WndProc route.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call. The screen 0x1C arm in Screen_FrameInput reads g_mouseLeftReleased/g_mouseRightReleased only."
+    },
+    {
       "id": "ours/county-back-to-map-button",
       "status": "invention",
       "removed": true,
@@ -3420,24 +3658,26 @@
     {
       "id": "ours/county-panel-keyboard",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "county-panels",
       "screen": "0x14, 0x15, 0x16, 0x19",
       "gesture": "key",
-      "what": "Escape and Enter close a panel; Up and Down cycle the four panels; Left and Right move the open panel's own value.",
-      "why": "The original has no keyboard route out of a panel, none between them, and none into them: the four are four screen ids with no ordering at all, and the only VK_ESCAPE handler in the binary quits the game. Kept because a keyboard player has nothing else; recorded so the count of 'things we do that the original does not' can be taken.",
-      "ours": "crates/l2-game/src/screens/county/mod.rs"
+      "what": "Up and Down cycle the four panels; Left and Right move the open panel's own value.",
+      "why": "The original has no keyboard route out of a panel, none between them, and none into them: the four are four screen ids with no ordering at all, and the only VK_ESCAPE handler in the binary quits the game.",
+      "ours": "crates/l2-game/src/screens/county/mod.rs",
+      "removal_partial": "Escape and Enter closing the panel removed 2026-09-23: in a game Escape is App_WndProc 0x004B29BE Menu_Quit, the exit box.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE's WM_KEYDOWN switch has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right (text caret) and VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C (chat toggle, multiplayer only). No GetAsyncKeyState/GetKeyState import is called anywhere. Nothing routes an arrow to 0x14..0x19."
     },
     {
       "id": "ours/court-keyboard-close",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "panels",
       "screen": "0x09",
       "gesture": "key",
       "what": "Escape and Enter close the court.",
       "why": "The 0x09 arm has no keyboard test. Same reason as ours/info-keyboard-close.",
-      "ours": "crates/l2-game/src/screens/court.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
       "id": "ours/debug-overlay-toggle",
@@ -3469,10 +3709,11 @@
       "screen": "0x11",
       "gesture": "left-press",
       "what": "A click on a row button moves TEN men. SplitScreen_ToParent moves exactly one.",
-      "note": "KEPT, and it is a behaviour rather than a widget, which is why it is a record and not a comment. The original's widget is kind 4 and repeats while held; our event loop does not deliver key or button repeat here. The mercenary row is the exception in both: hotspot 7 swaps the band whole, in the original's own function.",
-      "removed": false,
+      "note": "The original's widget is kind 4 and repeats while held; our event loop does not deliver key or button repeat here. The mercenary row is the exception in both: hotspot 7 swaps the band whole, in the original's own function.",
+      "removed": true,
       "ours": "crates/l2-game/src/screens/divide/mod.rs",
-      "evidence": "V"
+      "evidence": "V",
+      "removal": "Removed 2026-09-23: SplitScreen_ToParent 0x00437D65 / ToDaughter 0x00437E9E move one man per call (`+ -1` / `+ 1` on the column), and the widgets are kind 4, which Press::tick repeats while held, so a click moves one and a hold streams."
     },
     {
       "id": "ours/divide-disband-button",
@@ -3492,11 +3733,13 @@
       "group": "army-division",
       "screen": "0x11",
       "gesture": "key",
-      "what": "Escape leaves; Up and Down pick a row; Left and Right move one man; Enter splits.",
-      "note": "KEPT. Screen_HandleInput names no key on 0x11 and the window procedure has no 0x11 case, so the whole keyboard here is ours. The arrows are the only way to move ONE man now that a click moves ten. The D key, which disbanded, is gone with the button.",
-      "removed": false,
+      "what": "Up and Down pick a row; Left and Right move one man; Enter splits.",
+      "note": "Screen_HandleInput names no key on 0x11 and the window procedure has no 0x11 case, so the whole keyboard here is ours. The arrows are the only way to move ONE man now that a click moves ten. The D key, which disbanded, is gone with the button.",
+      "removed": true,
       "ours": "crates/l2-game/src/screens/divide/mod.rs",
-      "evidence": "V"
+      "evidence": "V",
+      "removal_partial": "Escape leaving removed 2026-09-23: in a game Escape is App_WndProc 0x004B29BE Menu_Quit, the exit box.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE's WM_KEYDOWN switch has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right (text caret) and VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C (chat toggle, multiplayer only). No GetAsyncKeyState/GetKeyState import is called anywhere. So neither arrows nor Enter reach 0x11; a single man moves by a click now (ours/divide-click-moves-ten removed)."
     },
     {
       "id": "ours/divide-split-button",
@@ -3513,35 +3756,68 @@
     {
       "id": "ours/dropdown-escape-closes",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "menu-bar",
       "screen": "0x32",
       "gesture": "key",
       "what": "Escape closes an open drop-down.",
       "why": "No key reaches screen 0x32 in the original: the window procedure's Escape arm is Menu_Quit or the main-loop exit flag. Kept because a menu that can only be dismissed with the mouse traps a keyboard player, and counted here rather than left as a comment admitting a choice.",
-      "ours": "crates/l2-game/src/screens/menubar/mod.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
       "id": "ours/info-keyboard-close",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "panels",
       "screen": "0x04",
       "gesture": "key",
       "what": "Escape and Enter close the panel.",
       "why": "The 0x04 arm has no keyboard test at all. Kept rather than removed because the demo index is reachable by keyboard and a screen with no key exit is a screen a keyboard user cannot leave; it is listed here so the count is honest.",
-      "ours": "crates/l2-game/src/screens/info/mod.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
       "id": "ours/job-popup-keyboard",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "village",
       "screen": "0x0F",
       "gesture": "key",
       "what": "Escape and Enter close the job popup.",
       "why": "0x0F's arm reads Ui_OkButtonClicked and the right-release flag and no key.",
-      "ours": "crates/l2-game/src/screens/job/mod.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/map-arrow-scroll",
+      "status": "invention",
+      "removed": true,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "The arrow keys scrolled the campaign map one step.",
+      "why": "No WndProc route.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call. Scrolling is Map_ScrollStep 0x00431F59 from Map_EdgeScroll (pointer on the outermost pixel), which we reproduce."
+    },
+    {
+      "id": "ours/map-enter-opens-county",
+      "status": "invention",
+      "removed": true,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "Enter opened the selected county's tax panel.",
+      "why": "The panels open from the county strip (0x00438CEB); no key reaches them.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE's WM_KEYDOWN switch has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right (text caret) and VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C (chat toggle, multiplayer only). No GetAsyncKeyState/GetKeyState import is called anywhere. Edit_Confirm's whole body is g_saveLoadConfirm = 100, read only by SaveLoad_Tick."
+    },
+    {
+      "id": "ours/map-letter-keys",
+      "status": "invention",
+      "removed": true,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "Letter keys on the campaign map: V village, R raise army, A divide, N next army, I index, S save, L load, Z zoom, E and Space end turn.",
+      "why": "No WndProc route.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call. Each has its click in the original, which we have: the sidebar (Sidebar_Button 0x0043AE30), the town click (Map_Click 0x0043CE1A), the unit panel, the File menu, the minimap zoom button (Minimap_ModeButton 0x0043AB76) and End Turn (0x0043AC23)."
     },
     {
       "id": "ours/map-selected-county-outline",
@@ -3557,13 +3833,61 @@
     {
       "id": "ours/message-keyboard-dismiss",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "messages",
       "screen": "every",
       "gesture": "key",
       "what": "Escape or Enter closes the message scroll.",
-      "why": "Msg_HandleInput tests no key, and the window procedure (0x004B29BE) has no arm that reaches the message system either -- its WM_KEYDOWN cases are the seven editing keys and the control-group digits. KEPT rather than removed, on the same argument as the front end's keyboard: a modal window a person cannot leave without a mouse is worse, not more faithful. Counted here so the number of inventions stays honest.",
-      "ours": "crates/l2-game/src/screens/message/mod.rs"
+      "why": "Msg_HandleInput tests no key, and the window procedure (0x004B29BE) has no arm that reaches the message system either -- its WM_KEYDOWN cases are the seven editing keys and the control-group digits.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/opt-battle-controls",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options row 5, 'Battle controls' Classic/Modern: Prefs::battle_controls, per seat, out of the digest.",
+      "why": "C283: C272's scheme had only BattleControls= in prefs.ini.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-original-bugs",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options row 6, 'The original's bugs': a button that opens the quirks page (ours/options-quirks-page) over the panel.",
+      "why": "C283: the quirks page was reachable only from the developer index. The original's five-item Options menu (g_menuBarItems 0x004DC428) is left as it is.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-sharp-text",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 4, 'Sharp text' On/Off: Prefs::sharp_text, the same switch as F9 (ours/sharp-text-toggle).",
+      "why": "C283: F9 alone is a hidden key; the setting needs a row.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-wide",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 3, 'Wide screen' Yes/No: Prefs::wide, twenty frames after the press like the original rows. In a window the window reshapes to 16:9 or 4:3.",
+      "why": "C283: every setting a player can change is in the interface. C282's Wide= had only prefs.ini.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
     },
     {
       "id": "ours/options-keyboard-close",
@@ -3572,10 +3896,10 @@
       "screen": "0x31, 0x39, 0x42, 0x43, ours",
       "gesture": "key",
       "what": "Escape closes all five pages.",
-      "note": "KEPT. No key reaches 0x31, 0x39, 0x42 or 0x43 in the original: the window procedure's Escape arm is Menu_Quit or the main-loop exit flag. Enter and Space do nothing, as they do nothing in the original.",
-      "removed": false,
-      "ours": "crates/l2-game/src/screens/options/mod.rs",
-      "evidence": "V"
+      "note": "No key reaches 0x31, 0x39, 0x42 or 0x43 in the original: the window procedure's Escape arm is Menu_Quit or the main-loop exit flag. Enter and Space do nothing, as they do nothing in the original.",
+      "removed": true,
+      "evidence": "V",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
       "id": "ours/options-quirks-page",
@@ -3630,15 +3954,37 @@
       "why": "'Right click exits' generalised from the screens where it is true. C61 found it by enumeration and this is its removal."
     },
     {
+      "id": "ours/rack-arrow-keys",
+      "status": "invention",
+      "removed": true,
+      "group": "armoury",
+      "screen": "0x0D",
+      "gesture": "key",
+      "what": "Right equipped one man, Left unequipped one.",
+      "why": "No WndProc route.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call."
+    },
+    {
+      "id": "ours/raise-army-keys",
+      "status": "invention",
+      "removed": true,
+      "group": "armoury",
+      "screen": "0x17",
+      "gesture": "key",
+      "what": "Enter opened the armoury, Left/Right stepped the levy percent, H toggled hiring.",
+      "why": "No WndProc route.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call. H is Battle_FormationKey only in battle. The slider and buttons remain."
+    },
+    {
       "id": "ours/ratings-keyboard-close",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "panels",
       "screen": "0x2E",
       "gesture": "key",
       "what": "Escape and Enter leave the ratings screen.",
       "why": "The 0x2E arm has no keyboard test. Same reason as ours/info-keyboard-close.",
-      "ours": "crates/l2-game/src/screens/ratings/mod.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
       "id": "ours/report-escape-or-enter-dismisses",
@@ -3653,35 +3999,35 @@
     {
       "id": "ours/save-refuses-mid-battle",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "battlefield",
       "screen": "0x36",
       "gesture": "left-press",
-      "what": "File > Save from the battlefield opens the save box, and the box then refuses, through Status::Failed -- whose first line is the game's own sentence, Eng_DrawString(40, ERROR_INDEX).",
-      "why": "The original does NOT refuse. Menu_SaveGame (0x00433F49) is reachable from 0x29 and does not test g_battlePhase, and its .sav is a memory dump, so the battle goes into it; Screen_FrameInput even exempts 0x35 and 0x36 from the multiplayer force-close while g_battlePhase != 0, which is the save box being deliberately kept alive in a battle. Ours is a versioned format that does not encode LiveBattle and crate::save::decode puts battle: None back, so the file would quietly lose the fight a player was in the middle of. A refusal he can read beats a save that is wrong, and it is counted here rather than left as a comment admitting a choice.",
-      "ours": "crates/l2-game/src/screens/saveload/mod.rs"
+      "what": "File > Save from the battlefield opened the save box and the box then refused, through Status::Failed.",
+      "why": "Removed 2026-09-17. The original does NOT refuse, and ours no longer does: Save_Write (0x004ADE93) writes g_battlefield (0x005440E0), g_battleMen (0x00554480), the missiles (0x0057A100) and g_battleUnits (0x00566520) as blocks 1, 7, 8 and 9 of its table at 0x004DE960, and those four are all-zero in battle-before.sav and set in noorders-start.sav. crate::save::battle carries the same state and a load lands back on the battlefield."
     },
     {
       "id": "ours/saveload-key-escape",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "front-end-keys",
       "screen": "0x35",
       "gesture": "key",
       "what": "Escape closes the save/load box.",
       "why": "SaveLoad_Cancel (0x00434308) is the cross widget and nothing reaches it from the keyboard.",
-      "ours": "crates/l2-game/src/screens/saveload/mod.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
       "id": "ours/saveload-key-scroll",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "front-end-keys",
       "screen": "0x35",
       "gesture": "key",
       "what": "Up and Down scroll the file list by one row of three.",
-      "why": "The original scrolls that list from the two arrow widgets and from nothing else. KEPT because a thirty-name list with no keyboard is awkward; note that Left and Right, which this screen also spent on the list, have been GIVEN BACK -- they are Edit_Left and Edit_Right, and a screen that spent them on a list left a person unable to move the caret in the one place the game has one.",
-      "ours": "crates/l2-game/src/screens/saveload/mod.rs"
+      "why": "The original scrolls that list from the two arrow widgets and from nothing else. Left and Right, which this screen also spent on the list, have been GIVEN BACK -- they are Edit_Left and Edit_Right, and a screen that spent them on a list left a person unable to move the caret in the one place the game has one.",
+      "ours": "crates/l2-game/src/screens/saveload/mod.rs",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE's WM_KEYDOWN switch has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right (text caret) and VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C (chat toggle, multiplayer only). No GetAsyncKeyState/GetKeyState import is called anywhere. The list scrolls from its two arrow widgets (0x00434346/saveload-scroll) only."
     },
     {
       "id": "ours/setup-key-activate",
@@ -3723,7 +4069,7 @@
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
-      "what": "I opens crate::screens::index, our own list of every screen.",
+      "what": "Ctrl+D opens crate::screens::index, our own developer list of every screen. Was the letter I until 2026-09-23; moved so the front end answers no plain key the original lacks (App_WndProc 0x004B29BE has no 0x1F case, C74).",
       "why": "A development affordance, and index is marked as ours already. NARROWED by the name field: on page 4 the letter I is the letter I.",
       "ours": "crates/l2-game/src/screens/setup/mod.rs"
     },
@@ -3739,6 +4085,17 @@
       "ours": "crates/l2-game/src/screens/setup/mod.rs"
     },
     {
+      "id": "ours/sharp-text-toggle",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "every screen",
+      "gesture": "key",
+      "what": "F9 swaps body text between the original's Fntl2_14 and C259's sharp text (Fntl2_22 at 2x on a 3x plane) and back, at once; Prefs::sharp_text (SharpText= in prefs.ini) remembers it, off by default.",
+      "why": "Decision C259; the owner, 2026-10-12: 'F9 is great, leave that in, default to the lower res'. App_WndProc 0x004B29BE case 0x78 (004b0000.c:2040) toggles DAT_0052EFF8 only on screen 0x20 with g_multiplayer set: the switch for Net_DrawDebugOverlay 0x00423BA4, a developer sync read-out we do not draw, so F9 shadows nothing a player sees [V].",
+      "ours": "crates/l2-game/src/app.rs"
+    },
+    {
       "id": "ours/shell-any-click-closes",
       "status": "invention",
       "removed": true,
@@ -3751,35 +4108,68 @@
     {
       "id": "ours/standings-keyboard-close",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "standings",
       "screen": "0x20",
       "gesture": "key",
       "what": "Escape and Enter close the page.",
       "why": "The 0x20 arm has no keyboard test at all. Same reason as ours/about-keyboard-close.",
-      "ours": "crates/l2-game/src/screens/nobles/mod.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
       "id": "ours/supplies-keyboard-close",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "panels",
       "screen": "0x18",
       "gesture": "key",
       "what": "Escape leaves without sending.",
       "why": "The 0x18 arm has no keyboard test. Same reason as ours/info-keyboard-close.",
-      "ours": "crates/l2-game/src/screens/supplies/mod.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/trade-enter-confirms",
+      "status": "invention",
+      "removed": true,
+      "group": "management-screens",
+      "screen": "0x0C",
+      "gesture": "key",
+      "what": "Enter agreed the trade.",
+      "why": "Agree is 0x00435286/trade-agree, a widget; no key reaches 0x0C.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE's WM_KEYDOWN switch has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right (text caret) and VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C (chat toggle, multiplayer only). No GetAsyncKeyState/GetKeyState import is called anywhere. Edit_Confirm's whole body is g_saveLoadConfirm = 100, read only by SaveLoad_Tick."
+    },
+    {
+      "id": "ours/trade-keys",
+      "status": "invention",
+      "removed": true,
+      "group": "management-screens",
+      "screen": "0x0C",
+      "gesture": "key",
+      "what": "Up/Down stepped the quantity by 1, Left/Right by 10, M and S jumped to the limits.",
+      "why": "No WndProc route.",
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call. The spinner and limit buttons (trade_widgets) remain."
     },
     {
       "id": "ours/village-keyboard",
       "status": "invention",
-      "removed": false,
+      "removed": true,
       "group": "village",
       "screen": "0x02, 0x05, 0x06",
       "gesture": "key",
       "what": "Escape leaves the idle village and cancels a drag in progress; Enter leaves.",
       "why": "No key reaches any of the village's three screen ids in the original.",
-      "ours": "crates/l2-game/src/screens/village/mod.rs"
+      "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/windowed-toggle",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "every screen",
+      "gesture": "key",
+      "what": "Alt+Enter switches between borderless full screen (the default) and a window, and Prefs::full_screen (FullScreen= in prefs.ini) remembers it. F5's snap acts only in the window.",
+      "why": "Kept by decision C238. Display_Init 0x0042E5C0 forces g_optFullScreen = 1 on any desktop that is not 8bpp, and Opt_ToggleFullScreen 0x00434B10 then refuses (message 0x104), so on a modern desktop the original cannot be windowed; that refusal stays ours too (0x00434B10/opt-full-screen). Alt+Enter collides with nothing [I]: Windows delivers it as WM_SYSKEYDOWN, and App_WndProc 0x004B29BE's VK_RETURN arm is in its WM_KEYDOWN switch.",
+      "ours": "crates/l2-game/src/app.rs"
     }
   ]
 }

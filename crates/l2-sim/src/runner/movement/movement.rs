@@ -50,7 +50,10 @@ impl BattleRunner {
     /// if (surface == 0x0F && man.ownerIsHuman) DAT_005530E8++;
     /// ```
     ///
-    /// `[D]`.
+    /// `Battle_UpdateAllMen` (`0x004822ED`) filters on `owner != 0` alone
+    /// (`00480000.c:873`), so a corpse counts until `BattleMan_Destroy` frees it
+    /// **[V]**: no test of state or `men` stands between `:873` and `:889`, and no
+    /// death handler writes `ownerIsHuman` (grep of `tools/oracle/decomp`).
     pub(crate) fn update_man(&mut self, i: usize) {
         let (sim, troop, side, cell) = {
             let f = &self.fighters[i];
@@ -65,7 +68,7 @@ impl BattleRunner {
         }
         if surface == fire::SURFACE_WOODLAND
             && self.sim.figures[sim].owner_is_human
-            && self.sim.figures[sim].is_alive()
+            && self.sim.figures[sim].owner != 0
         {
             self.humans_in_woods += 1;
         }
@@ -99,7 +102,8 @@ impl BattleRunner {
     /// FUN_004262CF(3);                                     /* pouroil.wav */
     /// ```
     ///
-    /// This crate has no corpse lifetime and only the living pour. `[D]`.
+    /// Its caller tests `owner != 0`, not state (00470000.c:4389), so a spent
+    /// pot pours again until its slot is freed. [V]
     pub(crate) fn pour_oil(&mut self, pot: usize, to: (u8, u8)) {
         let sim = self.fighters[pot].sim;
         let from = (self.fighters[pot].x, self.fighters[pot].y);
@@ -131,9 +135,10 @@ impl BattleRunner {
         let dest = self.field.at(at.0 as usize, at.1 as usize).surface;
         for i in 0..self.fighters.len() {
             let sim = self.fighters[i].sim;
+            // BattleUnit_Order 0x00479E90 tests owner != 0 before FUN_0047A814 0x0047A814, 00470000.c:4389 [V]
             if self.fighters[i].troop != Troop::Oil
                 || self.sim.figures[sim].unit as usize != unit
-                || !self.sim.figures[sim].is_alive()
+                || self.sim.figures[sim].owner == 0
             {
                 continue;
             }
@@ -284,6 +289,8 @@ impl BattleRunner {
             let f = &mut self.sim.figures[sim];
             f.men = 0;
             f.hits = 0;
+            // BattleMan_Clear 0x0046EB3F zeroes owner +0x2C
+            f.owner = 0;
             f.state = State::Dead;
             f.opponent = None;
             f.target = None;
@@ -297,9 +304,9 @@ impl BattleRunner {
         // **[D]** — a substitute, not the original's write. `BattleMan_Destroy`
         // (`0x0046EBE4`) calls `BattleMan_Clear` and never touches `+0x173`; it
         // frees the record outright, and a freed slot cannot be drawn. We keep
-        // the slot, so we park the death timer at its bound instead, which is
+        // the slot, so we park the death timer past its bound instead, which is
         // what `corpse_gone` reads and what stops anything drawing this man.
-        f.corpse = f.corpse_frames();
+        f.corpse = f.corpse_frames() + 1;
         f.path.clear();
     }
 

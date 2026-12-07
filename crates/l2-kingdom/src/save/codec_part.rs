@@ -619,7 +619,7 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   `Battlefield_BuildRandom` (`0x0047AAA3`) walks them by. 48 bytes + 4.
 ///
 ///   **Refusal, under entry 16's rule: a defaulted load feeds the
-///   simulation.** The original stores neither global in a `.sav` — no row in
+///   simulation.** [V] wrong below: both are `g_saveBlocks` entries 56 and 178. The original stores neither global in a `.sav` — no row in
 ///   `docs/stored-fields.json` for `0x0057CAE0` or `0x005653F8` — and gets
 ///   away with it because the globals survive a load in the same process.
 ///   Ours cannot: a peer that joins by loading would deal a fresh order from
@@ -629,7 +629,33 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///
 ///   *Written as 31 with `VERSION` at 30 on `main`. Per the standing hazard
 ///   above, assume the number has moved.*
-pub const VERSION: u32 = 31;
+/// * 32 — **the battle selectors**, `g_battleApproachLane` (`0x0056D6B0`) and
+///   `g_battleRallyGroup`, which `Battle_Start` (`0x004778A0`) steps from their
+///   last values in a network game. 2 bytes. **Refusal**, under entry 16's
+///   rule: a defaulted load feeds the next battle's approach lane.
+///
+///   *Written as 32 with `VERSION` at 31 on `main`. Per the standing hazard
+///   above, assume the number has moved.*
+/// * 33 — **the battle marker tables**, `DAT_00544050`/`DAT_00544070` and
+///   `g_rallyWaypoints`/`DAT_00522D60`, which only an open field writes and a
+///   castle field reads as the last one left them. 40 bytes. **Refusal**, under
+///   entry 16's rule: a defaulted load feeds the next siege's orders.
+///
+///   *Written as 33 with `VERSION` at 32 on `main`. Per the standing hazard
+///   above, assume the number has moved.*
+/// * 34 — **the tile frame plane**, `g_tiles[t].frame` (`+3`), which an imported
+///   save carries and `Map_DrawTile` (`0x004063C1`) blits. 4 or 4,100 bytes.
+///
+///   *Written as 34 with `VERSION` at 33 on `main`. Per the standing hazard
+///   above, assume the number has moved.*
+/// * 35 — `DAT_0057C944`, `AI_RunTurnStep`'s realm cursor, one byte after the
+///   turn step. **Refusal**: a defaulted load steps a different realm next.
+///
+///   *Written as 35 with `VERSION` at 34 on `main`. Per the standing hazard
+///   above, assume the number has moved.*
+/// * 36 — the engagement budgets `DAT_00553080`, 48 bytes after the playlist's cursor
+///   (00490000.c:3455-3461; read at 00480000.c:4393).
+pub const VERSION: u32 = 36;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;

@@ -29,11 +29,14 @@ fn the_build_stamp_names_a_commit_rather_than_a_version() {
         return; // A tarball build. Honest, and there is nothing else to check.
     }
 
-    let mut parts = id.splitn(3, ' ');
+    let mut parts = id.split(' ');
     let (commit, date, time) = match (parts.next(), parts.next(), parts.next()) {
         (Some(c), Some(d), Some(t)) => (c, d, t),
-        _ => panic!("the stamp is `<commit>[-DIRTY] <date> <HH:MM>`, got {id:?}"),
+        _ => panic!("the stamp is `<commit>[-DIRTY] <date> <HH:MM>[ <TAG>]`, got {id:?}"),
     };
+    if let Some(tag) = parts.next() {
+        assert!(tag.starts_with('V') && parts.next().is_none(), "a release tag, last: {id:?}");
+    }
     let hex = commit.strip_suffix("-DIRTY").unwrap_or(commit);
     assert_eq!(hex.len(), 9, "nine hex digits of commit, got {hex:?}");
     assert!(
@@ -117,7 +120,7 @@ fn every_pixel_of_the_build_stamp_is_inside_the_visible_canvas() {
         top + height - screen_h,
     );
 
-    let mut blank = Canvas::screen();
+    let blank = Canvas::screen();
     let mut painted = Canvas::screen();
     l2_game::build_id::draw(&mut painted, &pen);
     let rows: Vec<usize> = (0..l2_view::canvas::HEIGHT)

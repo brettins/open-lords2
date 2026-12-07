@@ -40,7 +40,7 @@ fn a_letters_fanfare_holds_the_buffer_and_the_lord_cuts_it_off() {
     let mut machine = Machine::new(APP_ROOT);
     machine.push(ScreenId::Campaign);
     let mut audio = Audio::headless(&platform.vfs);
-    let mut director = audio::Director::new();
+    let mut director = audio::Director::welcomed();
     assert!(game.messages.enqueue(letter(&game), game.player), "the letter was accepted");
     let mut held = None;
     for _ in 0..240 {
@@ -64,7 +64,7 @@ fn a_letters_fanfare_holds_the_buffer_and_the_lord_cuts_it_off() {
     let mut machine = Machine::new(APP_ROOT);
     machine.push(ScreenId::Campaign);
     let mut audio = Audio::headless(&platform.vfs);
-    let mut director = audio::Director::new();
+    let mut director = audio::Director::welcomed();
     game.messages.enqueue(letter(&game), game.player);
     for _ in 0..20 {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
@@ -139,7 +139,7 @@ fn the_voice_class_is_84_percent_of_the_games_audio() {
     // the count came out one short — which is the check working.
     const TIP_GROUPS: std::ops::RangeInclusive<u16> = 200..=218;
     for group in (100..=300u16).filter(|g| !TIP_GROUPS.contains(g)) {
-        for variant in 0..16u8 {
+        for variant in 0..16i32 {
             if let Some(name) = l2_game::audio::names::message_voice(group, variant) {
                 audio.stop_and_play_file(&name, true);
             }
@@ -164,7 +164,7 @@ fn the_voice_class_is_84_percent_of_the_games_audio() {
 }
 
 #[test]
-fn the_music_fanfares_screens_and_the_click_are_fifty_five_more() {
+fn the_music_fanfares_screens_and_the_click_are_fifty_six_more() {
     let Some(dir) = l2_testkit::install_dir() else {
         l2_testkit::skip!("no game install, so nothing to open");
     };
@@ -173,15 +173,15 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_five_more() {
     assert_eq!(audio.file_count(), 771, "the install's sound count moved");
 
     audio.follow(Scene::FrontEnd);
-    for (counties, share) in [(1, 7), (2, 7), (2, 8), (2, 15), (2, 29), (2, 43)] {
-        audio.follow(Scene::Campaign { county_count: counties, share_of_map_pct: share });
+    for (cue, (counties, share)) in [(1, 7), (2, 7), (2, 8), (2, 15), (2, 29), (2, 43)].into_iter().enumerate() {
+        audio.follow(Scene::Campaign { county_count: counties, share_of_map_pct: share, cue: cue as u32 });
     }
     for _ in 0..2 {
         for kind in [
             l2_game::audio::track::BattleKind::Field,
             l2_game::audio::track::BattleKind::Siege,
         ] {
-            audio.follow(Scene::Campaign { county_count: 1, share_of_map_pct: 7 });
+            audio.follow(Scene::Campaign { county_count: 1, share_of_map_pct: 7, cue: 0 });
             audio.follow(Scene::Battle(kind));
         }
     }
@@ -212,6 +212,7 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_five_more() {
         l2_game::audio::names::speech::ZOOM_OUT,
         l2_game::audio::names::speech::SPLIT_ARMY,
         l2_game::audio::names::speech::CHOOSE_YOUR_SHIELD,
+        l2_game::audio::names::speech::WELCOME,
     ] {
         audio.play_effect(line);
     }
@@ -255,6 +256,7 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_five_more() {
             "merchant.wav",
             "moo_2.wav",
             "rioters.wav",
+            "s011_01.wav",
             "s011_02.wav",
             "s016_01.wav",
             "s016_02.wav",
@@ -298,9 +300,9 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_five_more() {
         ],
         "the set of sounds this engine can reach has changed. If a call site was \
          ADDED this is good news and the number in crates/l2-game/src/audio/mod.rs, \
-         docs/mechanics.md and docs/decisions.md C116 moves with it."
+         docs/mechanics.md and docs/decisions.md C188 moves with it."
     );
-    assert_eq!(audio.heard().len(), 55, "55 of 771 outside the voice class");
+    assert_eq!(audio.heard().len(), 56, "56 of 771 outside the voice class");
 
     // gap in the wiring, it is `DAT_0057A0F0` being unidentified, and
     // `BattleKind` refusing to guess at a third mode is why.

@@ -34,11 +34,11 @@ pub use render::*;
 
 use l2_view::Canvas;
 
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::press::{Press, Widget};
-use crate::message::{self, category, Prompt, Record, Shape};
+use crate::message::{self, Prompt, Record, Shape};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::shell::{font, Pen};
 
 /// `FUN_004093E0(…, …, …, …)`'s border set. Every one of `Msg_DrawWindow`'s
 /// arms passes the four-argument form, which is border set 1.
@@ -89,7 +89,6 @@ pub fn face_frame(lord: u8, is_human: bool, realm: u8) -> usize {
 }
 
 pub struct MessageScreen {
-    pointer: (i32, i32),
     /// **All five prompt tables are `Widget_Test` kind 4**, read out of `+0x0F`
     /// of `0x004DDA90`, `0x004DDAC0`, `0x004DDAF0`, `0x004DDB20` and
     /// `0x004DDB50` — the same pair of mailed hands as the yes/no box and a
@@ -126,7 +125,7 @@ fn prompt_widgets(prompt: Prompt) -> [Widget; 2] {
 
 impl MessageScreen {
     pub fn new() -> MessageScreen {
-        MessageScreen { pointer: (320, 240), press: Press::new() }
+        MessageScreen { press: Press::new() }
     }
 
     pub(crate) fn record(ctx: &Ctx) -> Option<Record> {
@@ -164,6 +163,11 @@ impl Screen for MessageScreen {
         true
     }
 
+    /// C282: lords2-hd centres message scrolls over the map or battlefield. `[I]` its README.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
     /// **`Msg_HandleInput` (`0x0047685D`), in its own order.**
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         let Some(record) = MessageScreen::record(ctx) else { return Transition::Pop };
@@ -190,8 +194,6 @@ impl Screen for MessageScreen {
                 }
                 Transition::Pass
             }
-            // arm: ours/message-keyboard-dismiss key
-            Event::KeyDown(Key::Escape) | Event::KeyDown(Key::Enter) => leave(ctx),
             // The five `Widget_Test` tables are kind 4, whose guard is
             // `g_mouseLeftPressed || g_mouseLeftDoubleClick`, and a hit returns
             // 1 and swallows the frame. The 48 × 48 corner opens
@@ -207,8 +209,7 @@ impl Screen for MessageScreen {
                 }
                 Transition::Pass
             }
-            Event::Pointer { x, y } => {
-                self.pointer = (x, y);
+            Event::Pointer { .. } => {
                 if let Some(prompt) = record.answer_widgets() {
                     self.press.event(&prompt_widgets(prompt), event);
                 }
@@ -223,7 +224,7 @@ impl Screen for MessageScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        let _ = self.press.tick();
+        let _ = self.press.tick(&mut ctx.game.pulses);
         if !ctx.game.messages.is_open() {
             return Transition::Pop;
         }
@@ -258,7 +259,7 @@ impl Screen for MessageScreen {
             // `Msg_DrawWindow` has no arm for. The tip is the only one of them
             // anything enqueues; the help window's four numbers now come out of
             // `g_helpWindowGeom` (`0x004D6EB8`) above.
-            draw_tip(&pen, ctx, canvas, &record, self.pointer);
+            draw_tip(&pen, ctx, canvas, &record);
             return;
         };
         pen.window(canvas, frame.x, frame.y, frame.w / 16, frame.h / 16, BOX_SET);
@@ -270,6 +271,7 @@ impl Screen for MessageScreen {
             Shape::Garrison => draw_garrison(&pen, ctx, canvas, &record, frame),
             Shape::Event => draw_event(&pen, ctx, canvas, &record, frame),
             Shape::Capture => draw_capture(&pen, ctx, canvas, &record, frame),
+            Shape::DiplomaticLetter => draw_diplomacy(&pen, ctx, canvas, &record, frame),
             // `Msg_DrawWindow`'s category-0x13 arm; `Menu_HelpHowDoI`
             // (`0x0043480C`) and its four siblings post the records.
             Shape::Help => draw_help(&pen, ctx, canvas, &record, frame),
@@ -299,17 +301,7 @@ fn answer(ctx: &mut Ctx, prompt: Prompt, yes: bool) -> Transition {
         Prompt::PayForHelp => {
             message::dismiss(ctx.game);
             if yes {
-                let me = ctx.game.player;
-                let ally = ctx.game.kingdom.realms[me as usize].ally;
-                let county = ctx.game.kingdom.diplomacy.help_county;
-                let price = ctx.game.kingdom.diplomacy.help_price;
-                l2_kingdom::diplomacy::pay_for_help(
-                    &mut ctx.game.kingdom.realms,
-                    ally,
-                    me,
-                    county,
-                    price,
-                );
+                ctx.issue(crate::command::PayForHelp {});
             }
             Transition::Pop
         }
@@ -318,20 +310,25 @@ fn answer(ctx: &mut Ctx, prompt: Prompt, yes: bool) -> Transition {
             let offerer = ctx.game.messages.open().map_or(0, |r| r.from);
             message::dismiss(ctx.game);
             if yes && offerer != 0 {
-                let me = ctx.game.player;
-                l2_kingdom::diplomacy::form_alliance(&mut ctx.game.kingdom.realms, me, offerer);
+                ctx.issue(crate::command::FormAlliance { offerer });
             }
             Transition::Pop
         }
-        // `FUN_004368FD` / `FUN_0043695D` — the *ally's* answer to a request the
-        // player made. Both set `g_diploKind` to one of two values by hotspot
-        // and post it: 7/8 for help, 9/10 for attack. Those four kinds are
-        // beyond `l2_kingdom::diplomacy::Kind`'s seven, which stops at 6 — they
-        // are network commands and not composer kinds, and `Net_SendCommand`
-        // (`0x49`) is their only consumer. In a single-player game the two
-        // handlers therefore do nothing but dismiss.
+        // `Diplo_ReplyHelpClicked` (`0x004368FD`) / `Diplo_ReplyAttackClicked` (`0x0043695D`):
+        // kinds 7..=10 exist only as opcode 0x49; single player only dismisses. [V]
         Prompt::AnswerHelpRequest | Prompt::AnswerAttackRequest => {
+            let open = ctx.game.messages.open().map(|r| (r.from, r.county));
             message::dismiss(ctx.game);
+            let Some((to, county)) = open.filter(|_| ctx.game.net.lockstep) else {
+                return Transition::Pop;
+            };
+            // `g_diploKind = hotspot == 0 ? 8 : 7` (help), `? 10 : 9` (attack); `Net_SendCommand(0x49)`. [V]
+            // [I] `g_pickedCounty = DAT_0056894C` read as the open letter's county.
+            let base = if matches!(prompt, Prompt::AnswerHelpRequest) { 7 } else { 9 };
+            let kind = if yes { base } else { base + 1 };
+            let me = usize::from(ctx.game.player);
+            let text = ctx.game.messages.letters.get(me).cloned().unwrap_or_default();
+            ctx.issue(crate::command::SendLetter { to, kind, gold: 0, county, text });
             Transition::Pop
         }
         // `FUN_004376BB` (`0x004376BB`) — *"Cannot garrison castle."*
@@ -339,13 +336,16 @@ fn answer(ctx: &mut Ctx, prompt: Prompt, yes: bool) -> Transition {
             if !yes {
                 return Transition::Pass;
             }
-            let unit = ctx.game.messages.open().map_or(0, |r| r.variant as usize);
+            // `DAT_00553F5C`, `DAT_0055CD54`, `DAT_00553F0C`: the variant, the
+            // county byte and the payload `g_hoverTileOffset` (`004a0000.c:3913`).
+            let open = ctx.game.messages.open().map(|r| (r.variant as usize, r.county, r.payload));
+            let (unit, county, tile) = open.unwrap_or((0, 0, 0));
             message::dismiss(ctx.game);
             if unit != 0 && ctx.game.kingdom.campaign.units.get(unit).is_some() {
-                // `g_screenId = 0x11` — and `DivideScreen` seeds its own basket
-                // from the army the first time it is drawn, which is
-                // `FUN_004378B3`'s seeding that `FUN_004376BB` duplicates.
-                return Transition::Replace(ScreenId::Divide(unit));
+                // `g_screenId = 0x11`, seeded as `Panel_SplitButton` seeds.
+                // 004a0000.c:3844 payload is g_hoverTileOffset, a byte offset (y*64+x)*8 (0x00568974).
+                let tile = l2_kingdom::map::coords(tile.max(0) as usize / 8);
+                return Transition::Replace(ScreenId::DivideCastle(unit, county, tile));
             }
             Transition::Pop
         }
@@ -365,6 +365,23 @@ mod tests {
         assert_eq!(face_frame(2, true, 3), 12, "a human rival");
         assert_eq!(face_frame(2, false, 0), 16, "realm 0 is the game itself");
         assert_eq!(face_frame(2, false, 6), 17, "and 6 is the merchant");
+    }
+
+    /// Ablation: the `ctx.issue(SendLetter { .. })` in `answer`'s help/attack arm.
+    #[test]
+    fn a_seats_answer_to_a_plea_for_help_is_a_letter_back() {
+        let assets = crate::game::Assets::placeholder();
+        let mut game = crate::Game::new(5);
+        game.net.lockstep = true;
+        let plea = Record { to: 1, from: 2, group: 0xFA, category: 0x0C, county: 4, ..Default::default() };
+        game.messages.reopen(plea, 0);
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        answer(&mut ctx, Prompt::AnswerHelpRequest, false);
+        let sent = game.net.outbox.iter().find_map(|c| match c {
+            crate::command::GameCommand::SendLetter(l) => Some((l.to, l.kind, l.county)),
+            _ => None,
+        });
+        assert_eq!(sent, Some((2, 8, 4)), "thumb-down on 0xFA is kind 8");
     }
 }
 

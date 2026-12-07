@@ -4,6 +4,7 @@ mod raising_flow;
 pub use raising_flow::*;
 mod armoury_controls;
 pub use armoury_controls::*;
+mod refusals;
 
 use super::*;
 use super::battle_part::*;
@@ -36,13 +37,13 @@ fn one_crossbowman(m: &mut Machine, g: &mut Game, a: &Assets) -> (i32, i32) {
     click(m, g, a, at);
     assert_eq!(m.top_id(), Some(ScreenId::Rack(1, 1)));
     assert!(
-        !g.levy.anim.walker.active,
+        !g.levy.walker.active,
         "the first pick after a door sends nobody: Levy_Seed zeroed g_armourySelectedType, \
          so FUN_004AABD8 is handed type 0 and `0 < type` refuses"
     );
     click(m, g, a, on(armoury::button_box(0)));
     assert_eq!(g.levy.basket.troops()[TroopType::Crossbowman.index()], 1);
-    assert!(!g.levy.anim.walker.active, "equipping sends nobody: FUN_004AABD8 has one caller");
+    assert!(!g.levy.walker.active, "equipping sends nobody: FUN_004AABD8 has one caller");
     at
 }
 

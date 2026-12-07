@@ -11,8 +11,8 @@
 
 mod helpers;
 pub use helpers::*;
+mod save;
 mod tests_part;
-pub use tests_part::*;
 
 use crate::figure::{Figure, Side, State};
 
@@ -110,6 +110,14 @@ pub struct BattleUnit {
     /// `+0x2B` withdrawals taken. `UnitOrder_FieldFoot` allows one,
     /// `UnitOrder_FieldMelee` two.
     pub withdrawals: u8,
+    /// `+0x2D` **the shots are not landing.** `Missile_Step` (`0x00492C8B`)
+    /// writes 200 when a shot is stopped by terrain (`00490000.c:1247`,
+    /// `:1253`), 1 when it runs out of range (`:1264`) and 0 when it hits a man
+    /// (`:1353`). Its one reader is `BattleUnits_RebuildFromFigures`
+    /// (`0x00488DFE`, `:3529-3532`), which counts it down and, while it is set,
+    /// **forces [`Self::firing`] to 0** — so a unit whose shots are blocked
+    /// steps away from its attacker even though it is still shooting. `[V]`
+    pub shots_wasted: u8,
 }
 
 impl BattleUnit {
@@ -141,6 +149,7 @@ impl BattleUnit {
         target_cell: 0,
         halted: false,
         withdrawals: 0,
+        shots_wasted: 0,
     };
 
     pub fn is_live(&self) -> bool {
@@ -200,7 +209,31 @@ impl Units {
         self.slots.get(i).map_or(0, |u| u.owner)
     }
 
-    /// `BattleUnits_RebuildFromFigures` (`0x00488DFE`), once per frame.
+    /// `BattleUnit_Order` (`0x00479E90`) after its destination arms, one path for AI and
+    /// player orders: `orderLock = 0x40` if in melee (00470000.c:4324), `movStraff = 0`
+    /// (:4337), `targX/Y`, `reTarg = 0x14`, `field_0x13` (:4403-4406, :4413), then
+    /// `BattleUnits_RebuildFromFigures()` (:4412). No reform here: `BattleUnit_Reform`'s
+    /// one caller is `Battle_UpdateAllUnits` 00480000.c:3656. [V]
+    pub fn order(&mut self, figures: &mut [Figure], unit: usize, to: (i16, i16), surface: Option<u8>) {
+        let u = &mut self.slots[unit];
+        if u.in_melee {
+            u.order_lock = ORDER_LOCK;
+        }
+        u.target_x = to.0;
+        u.target_y = to.1;
+        u.reform = REFORM_ON_ORDER;
+        u.reform_gate = !(surface == Some(2) && !u.human);
+        for f in figures.iter_mut() {
+            if f.unit as usize == unit {
+                f.straffed = false;
+            }
+        }
+        self.rebuild_from_figures(figures);
+    }
+
+    /// `BattleUnits_RebuildFromFigures` (`0x00488DFE`), once per frame. Its
+    /// `g_battlePhase == 2` guard (:3505) always holds here: Battle_Start sets
+    /// it (00470000.c:3142) before Battle_InitArmies (:3159). [V]
     pub fn rebuild_from_figures(&mut self, figures: &mut [Figure]) {
         for i in 1..=MAX_UNITS {
             let u = &mut self.slots[i];
@@ -216,11 +249,19 @@ impl Units {
             }
             u.firing = u.firing.saturating_sub(1);
             u.order_lock = u.order_lock.saturating_sub(1);
+            // `:3529-3532`, and in this order: the decrement above runs first,
+            // then `+0x2D` overrides it with 0 for as long as it is set.
+            if u.shots_wasted != 0 {
+                u.shots_wasted -= 1;
+                u.firing = 0;
+            }
             u.in_melee = false;
         }
 
         for f in 0..figures.len() {
-            if !figures[f].is_alive() {
+            // 00480000.c:3533 `owner != 0`, no state test: a corpse counts until
+            // BattleMan_StateDead 0x004830E9 frees the slot. [V]
+            if figures[f].owner == 0 {
                 continue;
             }
             let unit = figures[f].unit as usize;

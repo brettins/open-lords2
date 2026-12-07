@@ -1,0 +1,186 @@
+#![allow(unused_imports)]
+use super::*;
+use super::state::*;
+use super::turns::*;
+use super::frame::*;
+use super::super::*;
+use l2_view::Canvas;
+use crate::game::{Assets, Game};
+use crate::input::Event;
+
+impl Machine {
+    pub fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        let from = self.base();
+        let (at, _) = self.placed(canvas.width as i32);
+        for (screen, &origin) in self.stack[from..].iter_mut().zip(&at[from..]) {
+            canvas.origin = origin;
+            screen.draw(ctx, canvas);
+        }
+        canvas.origin = at.last().copied().unwrap_or(0);
+        self.draw_turn_timer(ctx, canvas);
+        canvas.origin = self.tip_origin(canvas.width as i32);
+        // `FUN_00476E95` comes after `FUN_0041A639` in `Battle_Frame`.
+        crate::tooltip::draw(ctx, &self.tooltips, canvas);
+        canvas.origin = at.last().copied().unwrap_or(0);
+        crate::net::draw_status(ctx, canvas);
+    }
+
+    /// C282: each stacked screen's origin in a frame `fw` wide, and the columns
+    /// `[from, to)` the frame shows; the rest is presented dark.
+    pub(crate) fn placed(&self, fw: i32) -> (Vec<i32>, (i32, i32)) {
+        let side = fw - l2_view::canvas::WIDTH as i32;
+        let page = (side / 2, side / 2 + l2_view::canvas::WIDTH as i32);
+        let (mut origin, mut live) = (page.0, page);
+        let mut at = Vec::with_capacity(self.stack.len());
+        for s in &self.stack {
+            match (s.is_overlay(), s.frame()) {
+                (_, Frame::Wide) => (origin, live) = (side, (0, fw)),
+                (false, _) | (true, Frame::Covers) => (origin, live) = (page.0, page),
+                (true, Frame::Centred) => origin = page.0,
+                (true, Frame::Inherit) => {}
+            }
+            at.push(origin);
+        }
+        (at, live)
+    }
+
+    /// C282: the origin of the screen the tooltip ladder reads, the top one
+    /// that is not a message (`run_tooltips`).
+    pub(crate) fn tip_origin(&self, fw: i32) -> i32 {
+        let (at, _) = self.placed(fw);
+        let i = self.stack.iter().rposition(|s| s.id() != ScreenId::Message);
+        i.map_or(0, |i| at[i])
+    }
+
+    fn base(&self) -> usize {
+        for i in (0..self.stack.len()).rev() {
+            if !self.stack[i].is_overlay() {
+                return i;
+            }
+        }
+        0
+    }
+
+    /// The original has one display palette and only a *painter* writes it —
+    /// `Screen_Armoury` ends with `Palette_Set(armoury.256)`,
+    /// `Screen_DrawBattlefield` (`0x004233F7`) sets `T32_bat1.256` — and nothing
+    /// that draws over a page touches it.
+    ///
+    /// `Tip_Show` (`0x00476DA9`) saves `g_screenId`, writes `0x27` and posts a
+    /// message; `FUN_00476E21` puts the byte back; `Msg_DrawWindow`
+    /// (`0x0047309E`) has no `Palette_Set` anywhere in its 10,915 bytes.
+    ///
+    /// window over the armoury is in the armoury's colours. `[V]`
+    ///
+    /// This used to ask the top screen alone, and an overlay that names no
+    /// palette — the tip host, the message scroll, the menu bar, the options
+    /// pages — handed the page beneath it the campaign palette. A player saw the
+    /// raise-army and castle screens *"color reversed"* behind their first tip
+    /// until he dismissed it. `docs/decisions.md` C178.
+    pub fn palette_name(&self) -> Option<&'static str> {
+        for screen in self.stack.iter().rev() {
+            if let Some(name) = screen.palette() {
+                return Some(name);
+            }
+            if !screen.is_overlay() {
+                return None;
+            }
+        }
+        None
+    }
+
+    pub fn present(&self, assets: &crate::game::Assets, canvas: &Canvas, rgba: &mut [u8]) {
+        let live = self.live_palette();
+        let palette = live.as_ref().unwrap_or_else(|| {
+            self.palette_name()
+                .and_then(|n| assets.shell.palette(n))
+                .unwrap_or(&assets.palette)
+        });
+        // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
+        // palette and lets the unchanged plane of indices resolve darker. See
+        // `l2_view::fade` and [`Screen::fade`].
+        let faded = self.fade().map(|phase| l2_view::fade::at(palette, phase));
+        // C259: a sharp canvas fills a buffer `k` x the logical size.
+        let k = ((rgba.len() / 4 / (canvas.width * canvas.height)) as f64).sqrt().round() as usize;
+        match (canvas.is_sharp(), k) {
+            (false, 1) => canvas.to_rgba(faded.as_ref().unwrap_or(palette), rgba),
+            _ => canvas.to_rgba_at(faded.as_ref().unwrap_or(palette), k, rgba),
+        }
+        let (_, (from, to)) = self.placed(canvas.width as i32);
+        let (from, to, row) = (from as usize * k, to as usize * k, canvas.width * k);
+        if from == 0 && to == row {
+            return;
+        }
+        for line in rgba.chunks_exact_mut(row * 4) {
+            let (left, rest) = line.split_at_mut(from * 4);
+            let right = &mut rest[(to - from) * 4..];
+            for px in left.chunks_exact_mut(4).chain(right.chunks_exact_mut(4)) {
+                px.copy_from_slice(&[0, 0, 0, 0xff]);
+            }
+        }
+    }
+
+    pub fn live_palette(&self) -> Option<l2_formats::Palette> {
+        self.stack.last().and_then(|s| s.live_palette())
+    }
+
+    pub fn fade(&self) -> Option<u8> {
+        self.stack.last().and_then(|s| s.fade())
+    }
+
+    pub fn title(&self, ctx: &Ctx) -> String {
+        self.stack.last().map(|s| s.title(ctx)).unwrap_or_default()
+    }
+
+    pub(super) fn apply(&mut self, t: Transition) {
+        let depth = self.stack.len().saturating_sub(1);
+        self.apply_at(depth, t);
+    }
+
+    pub(crate) fn apply_at(&mut self, depth: usize, t: Transition) {
+        match t {
+            Transition::Stay | Transition::Pass => {}
+            Transition::Reveal => self.stack.truncate(depth + 1),
+            Transition::Push(id) => {
+                self.stack.truncate(depth + 1);
+                self.stack.push(id.build());
+            }
+            Transition::Pop => {
+                self.stack.truncate(depth);
+                if self.stack.is_empty() {
+                    self.quit = true;
+                }
+            }
+            Transition::Replace(id) => {
+                self.stack.truncate(depth);
+                self.stack.push(id.build());
+            }
+            Transition::Quit => {
+                self.stack.clear();
+                self.quit = true;
+            }
+            Transition::Goto(id) => match self.stack.iter().position(|s| s.id() == id) {
+                Some(at) => self.stack.truncate(at + 1),
+                None => {
+                    self.stack.clear();
+                    self.stack.push(id.build());
+                }
+            },
+            // `[D]`: the loader `FUN_004976A1` (`0x004976A1`) writes the screen
+            // itself — `g_screenId = 0` (`00490000.c:3098`), then `0x29` inside
+            // `FUN_00477C89` (`00470000.c:3194`) on `g_battlePhase == 2` — so
+            // the original arrives with one screen and no stack under it, and we
+            // have one. Truncating to `depth` is what keeps the campaign map
+            // under a battlefield raised here.
+            Transition::Resume(id) => match self.stack.iter().position(|s| s.id() == id) {
+                Some(at) => self.stack.truncate(at + 1),
+                None => {
+                    self.stack.truncate(depth);
+                    self.stack.push(id.build());
+                }
+            },
+        }
+    }
+}
+
+

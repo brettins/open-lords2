@@ -3,10 +3,12 @@
 //! byte layout is not.
 
 mod methods;
-pub use methods::*;
 
-use crate::tables::{Tables, WEAPON_TYPE_COUNT};
-use l2_net::{Quirk, Quirks};
+use crate::tables::WEAPON_TYPE_COUNT;
+#[cfg(test)]
+use crate::tables::{Tables};
+#[cfg(test)]
+use l2_net::Quirks;
 
 pub const MAX_REALMS: usize = 6;
 
@@ -471,7 +473,7 @@ mod tests {
     #[test]
     fn a_human_realm_is_always_done_and_an_ai_realm_is_not_until_it_says_so() {
         let mut r = Realm::new();
-        r.in_play = true;
+        r.strength = 1;
         r.is_human = true;
         assert!(r.turn_done());
         r.is_human = false;

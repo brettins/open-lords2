@@ -124,6 +124,9 @@ fn the_five_help_topics_put_their_message_on_the_ring() {
         assert_eq!(posted.group, id);
         assert_eq!(posted.category, l2_game::message::category::HELP);
         assert_eq!(posted.to, game.player);
+        // Menu_HelpHowDoI 00430000.c:1752; ablate `ctx.game.map_click_latch = true;` in dropdown.rs and this fails.
+        assert!(game.map_click_latch, "the help topic latches the next map click");
+        game.map_click_latch = false;
     }
 }
 
@@ -162,17 +165,15 @@ fn the_menu_bar_shields_are_the_realms_still_to_move() {
         band(&c)
     };
 
-    game.kingdom.realms[human].ai_step = l2_kingdom::AI_STEP_DONE;
-    for &id in &ais {
-        game.kingdom.realms[id].ai_step = l2_kingdom::AI_STEP_DONE + 1;
+    // Turn_BeginPlayersTurn 0x0049B6D3 zeroed them all; the phase-4 prologue leaves each at 1.
+    for &id in &live {
+        game.kingdom.realms[id].ai_step = 1;
     }
     assert!(!l2_game::turn::turn_in_flight(&game));
     let idle = draw(&mut screen, &mut game, &assets);
     assert!(
         band(&idle) == expected(&live),
-        "during the person's own turn every living realm's shield is up, in realm order \
-         ({live:?}) - a literal `aiStep < 999` draws none here, because a finished turn \
-         leaves every counter at 999 or 1000",
+        "during the person's own turn every living realm's shield is up, in realm order ({live:?})",
     );
 
     send(&mut screen, &mut game, &assets, Event::Click { x: 500, y: 470 });
@@ -189,13 +190,12 @@ fn the_menu_bar_shields_are_the_realms_still_to_move() {
         game.kingdom.realms[id].ai_step =
             if id == still { 3 } else { l2_kingdom::AI_STEP_DONE + 1 };
     }
-    game.kingdom.realms[human].ai_step = 0;
+    assert_eq!(game.kingdom.realms[human].ai_step, l2_kingdom::AI_STEP_DONE, "Turn_End 0x0043AC23 wrote 999");
     let running = draw(&mut screen, &mut game, &assets);
     assert!(
         band(&running) == expected(&[still]),
         "with End Turn pressed only realm {still}'s shield is up, and it is in slot 0 - \
-         the person's has gone although his record's counter reads 0, and the row closes \
-         up over every realm that has finished",
+         the row closes up over every realm that has finished",
     );
 
     game.kingdom.realms[still].ai_step = l2_kingdom::AI_STEP_DONE;

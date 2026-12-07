@@ -35,11 +35,61 @@ impl Screen for SetupScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        self.read_prefs(ctx);
+        let t = if self.page == SetupPage::Load {
+            self.load_update(ctx)
+        } else {
+            self.update_page(ctx)
+        };
+        self.keep_prefs(ctx);
+        t
+    }
+
+    fn take_clicks(&mut self) -> u8 {
+        self.load.as_mut().map_or(0, |l| l.take_clicks())
+    }
+
+    fn take_redraw(&mut self) -> bool {
+        let boxed = self.load.as_mut().is_some_and(|l| l.take_redraw());
+        let pulse = self.press.take_redraw() | boxed;
+        core::mem::take(&mut self.clock_redraw) || pulse
+    }
+
+    fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        self.read_prefs(ctx);
+        // arm: 0x004BA9C8/setup-load-name key
+        let t = if self.page == SetupPage::Load {
+            self.load_event(event, ctx)
+        } else {
+            self.handle_page(event, ctx)
+        };
+        self.keep_prefs(ctx);
+        t
+    }
+
+    fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        self.read_prefs(ctx);
+        self.draw_page(ctx, canvas);
+    }
+}
+
+impl SetupScreen {
+    fn update_page(&mut self, ctx: &mut Ctx) -> Transition {
+        self.poll_import(ctx);
         if !self.map_read {
             self.read_map(ctx);
         }
         if self.page == SetupPage::Shield {
             self.name.tick();
+        }
+        // `Skirmish_Setup` (`0x0042B7F7`) runs when page 12 opens, and the
+        // `.skr` scan `FUN_0042D389` (`00420000.c:5204-5205`) with it.
+        if matches!(self.page, SetupPage::Skirmish | SetupPage::SkirmishMulti) {
+            if self.troops_file.is_none() {
+                self.skirmish_files = ctx.assets.shell.skirmish_files.clone();
+                self.load_troops(ctx);
+            }
+            self.tick_banner();
         }
         if self.page == SetupPage::Title {
             let minute = ctx.assets.wall_clock.map(crate::wallclock::minute);
@@ -51,12 +101,10 @@ impl Screen for SetupScreen {
         self.tick_held(ctx)
     }
 
-    fn take_redraw(&mut self) -> bool {
-        let pulse = self.press.take_redraw();
-        core::mem::take(&mut self.clock_redraw) || pulse
-    }
-
-    fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+    fn handle_page(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        if let Some(t) = self.import_event(event, ctx) {
+            return t;
+        }
         let n = self.count().max(1);
         // `Screen_HandleInput`'s page-4 arm is the one that sets `g_editActive`
         // (`0x005AEB78`), and that flag is what decides whether a keystroke
@@ -88,6 +136,20 @@ impl Screen for SetupScreen {
                 t => return t,
             }
         }
+        // Screen_FrameInput page 0xD, `00420000.c:7473-7482`: right release
+        // anywhere, or Ui_OkButtonClicked (0x0040E7E4, left release in 24x24). [V]
+        // Screen_FrameInput 0x0042FF10. [D] :7474 returns to DAT_00553E5C, the opener
+        // (FUN_0043DDF4 00430000.c:8245); its other opener is the multiplayer page 0xC, redesigned.
+        if self.page == SetupPage::SkirmishFile {
+            let (ox, oy) = SKIRMISH_FILE_OK;
+            match event {
+                Event::RightClick { .. } => return self.go(SetupPage::Skirmish),
+                Event::Release { x, y } if Rect::new(ox, oy, 24, 24).contains(x, y) => {
+                    return self.go(SetupPage::Skirmish)
+                }
+                _ => {}
+            }
+        }
         match event {
             // arm: ours/setup-key-up key
             Event::KeyDown(Key::Up) => self.selected = (self.selected + n - 1) % n,
@@ -95,8 +157,9 @@ impl Screen for SetupScreen {
             Event::KeyDown(Key::Down) => self.selected = (self.selected + 1) % n,
             // arm: ours/setup-key-activate key
             Event::KeyDown(Key::Enter) | Event::KeyDown(Key::Space) => return self.activate(ctx),
+            // [D] developer page, not the original's: C242. App_WndProc 0x004B29BE binds no Ctrl key [I].
             // arm: ours/setup-key-index key
-            Event::KeyDown(Key::Char('I')) => return Transition::Push(ScreenId::Index),
+            Event::KeyDown(Key::CtrlChar('D')) => return Transition::Push(ScreenId::Index),
             // arm: ours/setup-key-escape key
             Event::KeyDown(Key::Escape) => {
                 return match self.page {
@@ -136,7 +199,7 @@ impl Screen for SetupScreen {
         Transition::Stay
     }
 
-    fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+    fn draw_page(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
         // **[D]** The front end's own text flags. `DAT_005AEA40` is set around
         // every menu item, button caption and body line and cleared for the
@@ -155,16 +218,20 @@ impl Screen for SetupScreen {
         };
         let pen = head.flat();
         let base = if self.page == SetupPage::Dropdown { self.under } else { self.page };
-        if !shell::background(canvas, a, base.background()) {
+        // `FUN_0041E61D` (`00410000.c:5119-5126`): pages 11 and up take
+        // `skirmish.256` either way, and `DAT_0056899C` picks between
+        // `skirmish.pl8` and `skircust.pl8`. The palette does not change.
+        let background = base.background_custom(self.skirmish.custom);
+        if !shell::background(canvas, a, background) {
             canvas.clear(ctx.assets.ink.background);
-            let line = format!(
-                "SETUP PAGE {} - NO {}",
-                base.number(),
-                base.background().to_uppercase()
-            );
+            let line =
+                format!("SETUP PAGE {} - NO {}", base.number(), background.to_uppercase());
             l2_view::text::draw(canvas, 4, 4, &line, ctx.assets.ink.dim);
         }
         self.paint(ctx, canvas, &pen, &head, base);
+        if base == SetupPage::Load {
+            self.draw_load(ctx, canvas);
+        }
         if self.page == SetupPage::Dropdown {
             self.paint_dropdown(canvas, &pen, ctx);
         }

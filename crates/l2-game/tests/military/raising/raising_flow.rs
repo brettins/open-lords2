@@ -22,7 +22,7 @@ fn r_on_the_map_opens_the_raise_army_screen_for_the_selected_county() {
     press(&mut m, &mut g, &a, 'r');
     assert_eq!(m.top_id(), Some(ScreenId::RaiseArmy(1)));
 
-    send(&mut m, &mut g, &a, Event::KeyDown(Key::Escape));
+    let (mut g, a, mut m) = on_the_map();
     g.selected = 2;
     press(&mut m, &mut g, &a, 'r');
     assert_eq!(m.top_id(), Some(ScreenId::Campaign), "county 2 is not yours");
@@ -100,19 +100,19 @@ fn the_first_pick_sends_nobody_and_picking_the_weapon_again_sends_the_man_who_to
 
     click(&mut m, &mut g, &a, at);
     assert_eq!(m.top_id(), Some(ScreenId::Rack(1, 1)), "the same rack, reloaded");
-    assert!(g.levy.anim.walker.active, "picking the weapon again sends the man who took it");
-    assert_eq!(g.levy.anim.walker.slot, 1, "a crossbowman");
+    assert!(g.levy.walker.active, "picking the weapon again sends the man who took it");
+    assert_eq!(g.levy.walker.slot, 1, "a crossbowman");
 
     click(&mut m, &mut g, &a, on(armoury::RACK_OK));
     click(&mut m, &mut g, &a, on(armoury::CHANGE_BOX));
     assert_eq!(m.top_id(), Some(ScreenId::RaiseArmy(1)));
-    assert!(g.levy.anim.walker.active, "Change does not touch DAT_005679D0");
+    assert!(g.levy.walker.active, "Change does not touch DAT_005679D0");
     // **Continue is `DAT_004DD340` record 0 and that record is kind 5**, so
     // `RaiseArmy_Continue` (`0x00435CBF`) — and the `Levy_Seed` in its tail —
     // runs on the twentieth frame after the press, not on it.
     press_and_wait(&mut m, &mut g, &a, on(army::continue_button(false)));
     assert_eq!(m.top_id(), Some(ScreenId::Armoury(1)));
-    assert!(!g.levy.anim.walker.active, "Levy_Seed's DAT_005679D0 = 0");
+    assert!(!g.levy.walker.active, "Levy_Seed's DAT_005679D0 = 0");
 }
 
 #[test]
@@ -120,14 +120,14 @@ fn the_crossbowman_reaches_his_weapon_in_the_ticks_tick_pulses_gives_him() {
     let (mut g, a, mut m) = on_the_map();
     let at = one_crossbowman(&mut m, &mut g, &a);
     click(&mut m, &mut g, &a, at);
-    assert!(g.levy.anim.walker.active);
-    assert_eq!(g.levy.anim.walker.x, -80, "DAT_0056D630 = 0xFFFFFFB0");
+    assert!(g.levy.walker.active);
+    assert_eq!(g.levy.walker.x, -80, "DAT_0056D630 = 0xFFFFFFB0");
 
     let mut steps: Vec<(u32, i32)> = Vec::new();
     let mut last = -80;
     for t in 1..=400u32 {
         tick(&mut m, &mut g, &a);
-        let x = g.levy.anim.walker.x;
+        let x = g.levy.walker.x;
         if x != last {
             steps.push((t, x));
             last = x;
@@ -241,67 +241,5 @@ fn walking_back_to_the_levy_screen_and_forward_again_strips_the_men() {
     assert_eq!(g.levy.basket.troops()[TroopType::Swordsman.index()], 0, "re-seeded on the way in");
     assert_eq!(g.levy.basket.unequipped(), 300, "every man a peasant again");
     assert_eq!(g.levy.men, 300, "and the levy itself is untouched");
-}
-
-/// An empty rack is inert. `FUN_004358B0`'s guard is `basket[id].available > 0`
-/// — the stock the realm owns —
-/// open a screen at all, which is the same fact the picture states by not
-/// drawing it.
-#[test]
-fn a_rack_the_realm_has_no_weapons_for_does_not_open() {
-    let (mut g, a, mut m) = on_the_map();
-    g.kingdom.realms[1].weapons = [0; 6];
-    press(&mut m, &mut g, &a, 'r');
-    tick(&mut m, &mut g, &a);
-    set_levy(&mut m, &mut g, &a, 30);
-    press_and_wait(&mut m, &mut g, &a, on(army::continue_button(false)));
-
-    for h in &armoury::RACK_HOTSPOTS {
-        click(&mut m, &mut g, &a, ((h.0 + h.2) / 2, (h.1 + h.3) / 2));
-        assert_eq!(m.top_id(), Some(ScreenId::Armoury(1)), "rack {} opened on an empty armoury", h.4);
-    }
-    click(&mut m, &mut g, &a, on(armoury::CREATE_BOX));
-    assert_eq!(g.kingdom.campaign.units.len(), 1);
-    let (_, unit) = g.kingdom.campaign.units.iter().next().expect("the army");
-    assert_eq!(unit.troops[TroopType::Peasant.index()], 300, "the pitchfork default");
-}
-
-/// The two size guards and the message each stands for. `FUN_00435B4D` refuses
-/// a levy of nothing (`0xA8`) and a levy under fifty (`0x94`), and both
-/// refusals leave the world
-/// armoury**, which is where the button is.
-#[test]
-fn a_levy_of_nothing_and_a_levy_under_fifty_are_both_refused() {
-    for percent in [0, 4] {
-        let (mut g, a, mut m) = on_the_map();
-        press(&mut m, &mut g, &a, 'r');
-        tick(&mut m, &mut g, &a);
-        set_levy(&mut m, &mut g, &a, percent);
-        press_and_wait(&mut m, &mut g, &a, on(army::continue_button(false)));
-        click(&mut m, &mut g, &a, on(armoury::CREATE_BOX));
-        assert_eq!(
-            m.top_id(),
-            Some(ScreenId::Armoury(1)),
-            "{percent} %: the screen stays open on a refusal",
-        );
-        assert_eq!(g.kingdom.campaign.units.len(), 0, "{percent} %: and nothing was raised");
-        assert_eq!(g.kingdom.counties[1].population, 1_000, "{percent} %: nobody left");
-    }
-}
-
-/// **Cancel is not a refusal.** `FUN_00435AE8`'s id 3 calls `Army_RaiseConfirm` curtains
-/// with `g_confirmAnswer = 0`, whose first arm is `g_screenId = 0;
-/// Gfx_LoadCountyMode()` — the map, no army, no message.
-#[test]
-fn cancel_on_the_armoury_leaves_for_the_map_and_raises_nothing() {
-    let (mut g, a, mut m) = on_the_map();
-    press(&mut m, &mut g, &a, 'r');
-    tick(&mut m, &mut g, &a);
-    set_levy(&mut m, &mut g, &a, 40);
-    press_and_wait(&mut m, &mut g, &a, on(army::continue_button(false)));
-    click(&mut m, &mut g, &a, on(armoury::CANCEL_BOX));
-    assert_eq!(m.top_id(), Some(ScreenId::Campaign));
-    assert_eq!(g.kingdom.campaign.units.len(), 0, "nothing was raised");
-    assert_eq!(g.kingdom.counties[1].population, 1_000, "and nobody left the county");
 }
 

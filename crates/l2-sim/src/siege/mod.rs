@@ -44,6 +44,7 @@
 
 mod code_part;
 pub use code_part::*;
+mod save;
 
 mod castle;
 pub use castle::*;
@@ -56,7 +57,6 @@ pub use moat::*;
 mod siegetower;
 pub use siegetower::*;
 
-use crate::terrain::{Battlefield, Cell, DIM};
 
 /// Cell flag `0x20` — **a castle wall**. `Cell_TryEnter` returns 5 for it
 /// against a non-zero side and 1 (pass) for side 0, so the garrison walks
@@ -158,6 +158,10 @@ pub const APPROACH_SCORE_START: i32 = 500;
 /// the layout, and it is seeded anyway because the *counter* is the original's
 /// and the AI reads it.
 pub const RAMPART_GAP_AT_BUILD: [u8; 5] = [1, 0, 0, 1, 0];
+
+/// `g_rasterGapSeed` `0x004D4A98`, twenty int32s read from Lords2.exe: `g_wallGapCount` for
+/// skirmish row `i`, `Battlefield_BuildCastle` 0x0047C4BA 00470000.c:5156-5158. **[V]**
+pub const RAMPART_GAP_SKIRMISH: [u8; 20] = [1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1];
 
 /// **A wall stands one cell high.** `Battlefield_BuildCastle`'s structure code
 /// 8 writes `elevation = 1`, and it is a named constant because
@@ -272,6 +276,26 @@ pub struct SiegeState {
     /// defender twice what a shot into its end does. This is the number the
     /// repair is charged in **wood or stone** — `docs/bugs.md` B69. `[V]`.
     pub wall_damage: u16,
+    /// `DAT_0057A0F0`, the custom-battle flag; `castle_level` is then the
+    /// list row `DAT_0056D590` (00470000.c:5060). **[V]**
+    pub skirmish: bool,
+}
+
+/// `0x004D4A58`, fifteen int32s read from Lords2.exe: whether a failed
+/// assault on skirmish castle row `i` ends the battle. **[V]**
+pub const ASSAULT_ENDS_SKIRMISH: [u8; 15] = [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0];
+
+impl SiegeState {
+    /// Battle_CheckOutcome (`0x00477DFC`) 00470000.c:3350-3359: campaign
+    /// `g_castleLevel >= 3`, skirmish `DAT_004D4A58[DAT_0056D590]`.
+    pub fn failed_assault_ends(&self) -> bool {
+        if self.skirmish {
+            // [I] a row past the table's fifteen reads as 0.
+            ASSAULT_ENDS_SKIRMISH.get(usize::from(self.castle_level)) == Some(&1)
+        } else {
+            self.castle_level >= crate::runner::ASSAULT_REPEATS_BELOW_LEVEL
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -312,6 +336,16 @@ impl SiegeState {
             ..SiegeState::default()
         }
     }
+
+    /// `DAT_0057A0F0 != 0`: 00470000.c:5156-5158 seeds the gap count from the row.
+    pub fn mark_skirmish(&mut self) {
+        self.skirmish = true;
+        if self.is_siege {
+            // [I] a row past the table's twenty reads as 0.
+            let gap = RAMPART_GAP_SKIRMISH.get(usize::from(self.castle_level)).copied();
+            self.ramparts_breached = u32::from(gap.unwrap_or(0));
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -324,6 +358,15 @@ pub enum WallBlow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Ablation: `castle_level >= 3` for a skirmish ends row 7 and repeats row 5.
+    #[test]
+    fn a_skirmish_castle_ends_a_failed_assault_by_its_row_in_0x004d4a58() {
+        let ends = |row, skirmish| SiegeState { skirmish, ..SiegeState::castle(row) }.failed_assault_ends();
+        assert!(ends(5, true) && ends(6, true) && ends(13, true));
+        assert!(!ends(7, true) && !ends(4, true) && !ends(14, true));
+        assert!(ends(3, false) && !ends(2, false), "campaign: g_castleLevel < 3");
+    }
 
     #[test]
     fn a_man_on_the_rampart_chews_the_wall_and_a_man_on_the_ground_chews_the_gate() {
@@ -341,6 +384,19 @@ mod tests {
             strike_wall(&mut s, SURFACE_BAILEY, false);
         }
         assert_eq!(s.ramparts_breached, 2);
+    }
+
+    /// Ablation: drop the reseed in `mark_skirmish` and rows 5+ read level 4's 0.
+    #[test]
+    fn a_skirmish_castle_seeds_its_wall_gap_from_0x004d4a98() {
+        for (row, want) in [(0u8, 1), (3, 0), (4, 0), (5, 1), (8, 1), (10, 1), (16, 0), (19, 1), (20, 0)] {
+            let mut s = SiegeState::castle(row);
+            s.mark_skirmish();
+            assert_eq!(s.ramparts_breached, want, "row {row}");
+        }
+        let mut f = SiegeState::field();
+        f.mark_skirmish();
+        assert_eq!((f.skirmish, f.ramparts_breached), (true, 0));
     }
 
     #[test]

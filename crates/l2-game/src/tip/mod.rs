@@ -102,9 +102,6 @@ pub use update_part::*;
 mod text;
 pub use text::*;
 
-use crate::message::{self, Record};
-use crate::screen::ScreenId;
-use crate::Game;
 
 /// The first tip group. `FUN_00476A5D` clears `g_tipShown + 200` for `0x14`
 /// bytes, which is what fixes the range.
@@ -217,6 +214,16 @@ impl Tips {
     /// frame on the campaign map may post the next tip at once.
     pub fn unhost(&mut self) {
         self.hosting = false;
+    }
+
+    /// `[D]` C262: a seat taken back into a game under way has met `Tip_Update`'s
+    /// campaign-map arm (206, 200, 201, 202); the original has no rejoin.
+    pub fn resume(&mut self) {
+        for g in [group::KINGDOM_OVERVIEW, group::OBJECTIVES, group::GETTING_STARTED, group::FOOD_AND_HAPPINESS] {
+            if let Some(i) = index(g) {
+                self.shown[i] = true;
+            }
+        }
     }
 
     /// Whether `g_tipShown[group]` is set.

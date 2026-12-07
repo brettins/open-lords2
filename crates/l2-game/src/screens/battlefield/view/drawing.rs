@@ -178,15 +178,14 @@ pub(super) fn draw_banner_plates(
         draw_banners(canvas, live, ink);
         return false;
     };
-    let picked = live.runner.selected_fighters(live.owner);
-    let layout = BannerLayout::for_count(picked.len());
-    for (slot, &f) in picked.iter().enumerate() {
+    let tiles = live.banner_tiles();
+    let layout = BannerLayout::for_count(tiles.len());
+    for (slot, &(f, men)) in tiles.iter().enumerate() {
         if slot >= layout.slots {
             break;
         }
         let r = layout.rect(slot);
         let fighter = &live.runner.fighters[f];
-        let men = live.runner.sim.figures[fighter.sim].men;
         if men == 0 {
             continue;
         }
@@ -199,8 +198,74 @@ pub(super) fn draw_banner_plates(
     true
 }
 
+/// `Battlefield_DrawBand` (`0x0041298A`): `Ui_DrawRectOutline(…, 0x20)`. [V]
+pub(super) const BAND_INK: u8 = 0x20;
+
+/// `FUN_004BE070`'s shift by `g_battleSizeClass`: `DAT_004D9680` (sign, 1 = left)
+/// and `DAT_004D96A8` (count), read from `Lords2.exe`. [V]
+const MARKER_LEFT: [bool; 10] = [true, true, true, false, false, false, false, false, false, false];
+const MARKER_SHIFT: [u32; 10] = [2, 1, 0, 1, 2, 3, 4, 5, 6, 0];
+
+/// `FUN_004BE070`: `Misc_bat.pl8` frame `men <</>> shift + 0x2E` at the figure's
+/// origin `+ 8`, `- 0xC` for troop < 7 or oil, else `- 0x20`, ram `+ 0x10`. [V]
+pub fn selection_marker(size_class: u8, men: u16, troop: usize) -> (usize, i32, i32) {
+    let c = usize::from(size_class).min(9);
+    let men = u32::from(men);
+    let bar = if MARKER_LEFT[c] { men << MARKER_SHIFT[c] } else { men >> MARKER_SHIFT[c] };
+    let dy = match troop {
+        0..=6 | 10 => -0xC,
+        9 => -0x20 + 0x10,
+        _ => -0x20,
+    };
+    (bar as usize + 0x2E, 8, dy)
+}
+
+/// `FUN_004BD233` walks the viewport's cells and marks each occupant whose
+/// `selectedSeen` holds the local realm's bit; ours walks `selected_fighters`. [I]
+pub(super) fn draw_selection_markers(
+    canvas: &mut Canvas,
+    chrome: Option<&l2_view::chrome::Chrome>,
+    live: &LiveBattle,
+    ink: &l2_view::Ink,
+) {
+    let cam = l2_view::scene::Camera::clamped(live.cam.0, live.cam.1);
+    let class = live.runner.size_class();
+    for f in live.picked_fighters() {
+        let fig = &live.runner.fighters[f];
+        let (sx, sy) = l2_view::scene::figure_origin(fig, cam);
+        if !VIEW.contains(sx, sy) {
+            continue;
+        }
+        let men = live.runner.sim.figures[fig.sim].men;
+        let (frame, dx, dy) = selection_marker(class, men, fig.troop.index());
+        let drawn = chrome.is_some_and(|c| c.draw_misc_bat(canvas, frame, sx + dx, sy + dy));
+        // [D] FUN_004BE070 0x004BE070 draws nothing when the frame is out of range; ours
+        // boxes the man only when Misc_bat.pl8 is missing from the install.
+        if !drawn && chrome.is_none() {
+            crate::widget::frame(canvas, Rect::new(sx, sy, TILE, TILE), ink.highlight);
+        }
+    }
+}
+
+/// FUN_004BE33F 0x004BE33F, last in FUN_004BD233 while `0 < DAT_00553F84`: misc_bat
+/// frame 0x3F at `(cellX - camX) * 32 + viewX + 2`, `(cellY - camY) * 32 + viewY + 9`. [V]
+pub(super) fn draw_order_mark(canvas: &mut Canvas, chrome: Option<&l2_view::chrome::Chrome>, live: &LiveBattle) {
+    if live.order_mark_ticks == 0 {
+        return;
+    }
+    let cam = l2_view::scene::Camera::clamped(live.cam.0, live.cam.1);
+    let x = (live.order_mark.0 as i32 - cam.x as i32) * TILE + VIEW.x + 2;
+    let y = (live.order_mark.1 as i32 - cam.y as i32) * TILE + VIEW.y + 9;
+    // [I] Clip_Horizontal/Clip_Vertical to the field view leave an off-view mark undrawn.
+    if let Some(c) = chrome.filter(|_| VIEW.contains(x, y)) {
+        c.draw_misc_bat(canvas, ORDER_MARK_FRAME, x, y);
+    }
+}
+
+pub(crate) const ORDER_MARK_FRAME: usize = 0x3F;
+
 pub(super) fn draw_banners(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink) {
-    let picked = live.runner.selected_fighters(live.owner);
+    let picked: Vec<usize> = live.banner_tiles().into_iter().map(|(f, _)| f).collect();
     let layout = BannerLayout::for_count(picked.len());
     for (slot, &f) in picked.iter().enumerate() {
         if slot >= layout.slots {

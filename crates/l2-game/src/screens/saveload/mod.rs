@@ -99,15 +99,9 @@ pub use helpers::*;
 mod screen;
 pub use screen::*;
 mod tests;
-pub use tests::*;
 
-use l2_view::{text, Canvas};
 
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::saves::{self, Entry};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::input::Rect;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -144,20 +138,22 @@ impl Mode {
 pub const GROUP: usize = 40;
 pub const ERROR_INDEX: usize = 4;
 
-/// The detail under group 40 index 4 when a save is asked for mid-battle. It
-/// says the battle is not saved, because that is the thing a player loses.
-pub const BATTLE_REFUSAL: &str = "THE BATTLE IS NOT SAVED. FINISH IT, THEN SAVE.";
-
 pub const BOX_X: i32 = 0x10;
 pub const BOX_Y: i32 = 0x90;
 pub const BOX_COLS: i32 = 0x1C;
 pub const BOX_ROWS: i32 = 0x14;
+
+/// `FUN_004148E4`'s box, `FUN_00409346(.., 0x60, 10, 0x1C, 0x15)`, the front end's page 3. [V]
+pub const FRONT_END: (i32, i32) = (0x60, 0x0A);
 
 pub const HEADING: (i32, i32) = (0x20, 0xA0);
 
 /// The colour every one of the painter's four rectangles is drawn in —
 /// `FUN_00403CF4(…, 0x3F)`, four times, with no second colour anywhere.
 pub const OUTLINE: u8 = 0x3F;
+
+/// `Res_LoadButtons(0)` (0x00499A1C) in FUN_00497A34, the front end's entry; frames 29-42 and 51 only. [V]
+pub const FRONT_END_SYSTEM: &str = "System2.pl8";
 
 /// The four `FUN_00403CF4(x, y, w, h, 0x3F)` calls, in the painter's order.
 pub const INSETS: [(i32, i32, i32, i32); 4] = [
@@ -195,8 +191,8 @@ pub const CANCEL: (i32, i32, usize, i32) = (BOX_X + 352, BOX_Y + 64, 31, 32);
 pub const SCROLL_UP: (i32, i32, usize, i32) = (BOX_X + 384, BOX_Y + 144, 35, 24);
 pub const SCROLL_DOWN: (i32, i32, usize, i32) = (BOX_X + 384, BOX_Y + 176, 37, 24);
 
-pub(super) fn widget_rect(w: (i32, i32, usize, i32)) -> Rect {
-    Rect::new(w.0, w.1, w.3, w.3)
+pub(super) fn widget_rect(w: (i32, i32, usize, i32), shift: (i32, i32)) -> Rect {
+    Rect::new(w.0 + shift.0, w.1 + shift.1, w.3, w.3)
 }
 
 /// **`SaveLoad_Tick`'s wait, in frames: `DAT_0057D3C4 = 0x96`.**
@@ -210,6 +206,30 @@ pub(super) fn widget_rect(w: (i32, i32, usize, i32)) -> Rect {
 /// game. Please wait."* `[V]`
 pub const WORK_FRAMES: u8 = 0x96;
 
+/// **`WORK_FRAMES` is not `WORK_FRAMES` of ours.** `SaveLoad_Tick` is called
+/// from `Screen_HandleInput`'s `'5'`/`'6'` arm (`004b0000.c:7527`), which
+/// `Screen_FrameInput` runs once per `Battle_Frame` (`00420000.c:6787`,
+/// `004b0000.c:6871`) — and `App_WinMain`'s pump is unthrottled
+/// (`00400000.c:8256-8262`, `crate::clock`). Only the *present* is capped at
+/// 50 ms, inside `Gfx_Present` (`0x00452160`, 00450000.c:1121, accumulate and
+/// skip, never a wait). So the count is loop iterations, not paced
+/// frames: the install's own `status.txt` ends *"Av frame rate = 223733"*,
+/// which `App_LogExit` (`0x004B2636`) writes as `g_frameRateSum /
+/// g_frameRateSeconds + 1` and `Frame_Tick` (`0x004B27BF`) counts twice a loop
+/// — once from `Gfx_Present`, once from `Battle_Frame` — so ~111,866 loops a
+/// second and **0x96 of them is 1.3 ms**. `[V]`
+///
+/// Our loop is [`crate::TICK_MS`]-paced, so 0x96 ticks was 2.4 s of *"Saving
+/// game. Please wait."* against the original's millisecond. One tick, 16 ms,
+/// is the smallest wait we have and still paints the status line once. `[D]`
+/// the value: 1 tick for the original's 0x96 loop iterations (:5773), the same
+/// wall time on our paced loop.
+pub const WORK_TICKS: u8 = 1;
+
+/// SaveLoad_Tick 0x004AD9F0 :5794 `DAT_0057d3c4 = 400`: the failure line's count. [D] 400
+/// loop iterations scaled as [`WORK_TICKS`] scales 0x96: 400 / 0x96 rounds to 3 ticks.
+pub const FAIL_TICKS: u8 = 3;
+
 /// omission: group 40's status strings are *"Loading game. Please wait."*,
 /// *"Saving game. Please wait."* and *"File error. Operation canceled."* — two
 /// progress messages and a failure.
@@ -220,5 +240,9 @@ pub enum Status {
     Idle,
     Working,
     Failed(String),
+    /// [D] ours, C239: a save of another format version, in place of 40/4.
+    Mismatch { found: u32, expected: u32 },
+    /// [D] C245: Load refused in a network game.
+    NetworkGame,
 }
 

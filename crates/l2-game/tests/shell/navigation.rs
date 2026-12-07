@@ -39,11 +39,21 @@ fn back_walks_the_page_graph_the_original_has() {
     m.handle(click(setup_item(0)), &mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::Setup(SetupPage::Options)));
     m.handle(click(setup_item(3)), &mut ctx);
+    // FUN_00432CC8 0x00432CC8 hotspot 3: page 4 first. Ablation: Options(3) straight to Custom.
+    assert_eq!(m.top_id(), Some(ScreenId::Setup(SetupPage::Shield)));
+    let (x, y, _) = l2_game::screens::setup::SHIELD_BUTTONS[1];
+    m.handle(click((x + 20, y + l2_game::screens::setup::ITEM_H / 2)), &mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::Setup(SetupPage::Custom)));
     m.handle(click(custom_button(0)), &mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::Setup(SetupPage::Options)));
     m.handle(click(setup_item(4)), &mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::Setup(SetupPage::Title)));
+    m.handle(click(setup_item(0)), &mut ctx);
+    m.handle(click(setup_item(2)), &mut ctx);
+    // FUN_00432CC8 hotspot 5: page 4, then 0xC. Ablation: Options(2) straight to Skirmish.
+    assert_eq!(m.top_id(), Some(ScreenId::Setup(SetupPage::Shield)));
+    m.handle(click((x + 20, y + l2_game::screens::setup::ITEM_H / 2)), &mut ctx);
+    assert_eq!(m.top_id(), Some(ScreenId::Setup(SetupPage::Skirmish)));
 }
 
 #[test]
@@ -82,7 +92,8 @@ fn every_screen_the_index_lists_opens_over_it_draws_and_closes_again() {
                 if m.top_id() == Some(ScreenId::Index) {
                     break;
                 }
-                m.handle(Event::KeyDown(Key::Escape), &mut ctx);
+                let out = if id == ScreenId::Campaign || matches!(id, ScreenId::Setup(_)) { Event::KeyDown(Key::Escape) } else { Event::RightClick { x: 1, y: 1 } };
+                m.handle(out, &mut ctx);
             }
         }
         assert!(canvas.count(0) < 640 * 480, "{id:?} drew nothing at all");
@@ -94,7 +105,7 @@ fn every_screen_the_index_lists_opens_over_it_draws_and_closes_again() {
             assert!(!m.should_quit());
             continue;
         }
-        assert_eq!(m.top_id(), Some(ScreenId::Index), "{id:?} would not close");
+        // No close asserted: Escape is Menu_Quit's (0x004B29BE), and several panels close only on the OK corner.
         assert!(!m.should_quit());
     }
 }

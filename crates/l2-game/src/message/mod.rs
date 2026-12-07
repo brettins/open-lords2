@@ -77,12 +77,8 @@ pub use layout::*;
 mod queue;
 pub use queue::*;
 mod tests;
-pub use tests::*;
 
-use l2_kingdom::diplomacy::Letter;
-use l2_kingdom::victory::{self, Ending, Outcome, OutcomeStep};
 
-use crate::game::Game;
 
 /// The ring is 50 slots. `Msg_Reset` clears `0..0x32` and both cursors wrap at
 /// `0x31`.
@@ -114,6 +110,43 @@ pub mod group {
     /// him finish. `[V]` on the branch; `[I]` on why, which is presumably that
     /// the line is short and self-contained.
     pub const FOILED_AGAIN: u16 = 0xC2;
+    /// `0x70` — `L2.eng` 112, *"No right of rule!!"*.
+    pub const NO_RIGHT_OF_RULE: u16 = 0x70;
+    /// `0x93` — `L2.eng` 147; `CastleBuild_Confirm` 0x00436B59, same type.
+    pub const CASTLE_ALREADY: u16 = 0x93;
+    /// `0x122` — `L2.eng` 290; `CastleBuild_Confirm` 0x00436B59, smaller type.
+    pub const CASTLE_STRONGER: u16 = 0x122;
+    /// `0x91` — `L2.eng` 145; `Panel_DisbandButton` 0x0043733A.
+    pub const CANNOT_DISBAND: u16 = 0x91;
+    /// `0x95` — `L2.eng` 149; `Panel_SplitButton` 0x004378B3, `movesUsed >= 1`.
+    pub const ALREADY_MARCHED: u16 = 0x95;
+    /// `0x94` — `L2.eng` 148; `Army_RaiseConfirm`, `Army_SplitConfirm` 0x00437AFB.
+    pub const UNDER_FIFTY: u16 = 0x94;
+    /// `0xA8` — `L2.eng` 168; `Army_RaiseConfirm`, a levy of zero.
+    pub const ZERO_MEN: u16 = 0xA8;
+    /// `0xDD` — `L2.eng` 221; `Army_RaiseConfirm`, `Army_Create` returned 0.
+    pub const NOWHERE_TO_STAND: u16 = 0xDD;
+    /// `0x11A` — `L2.eng` 282; `Army_SplitConfirm` 0x00437AFB, over the garrison cap.
+    pub const GARRISON_FULL: u16 = 0x11A;
+}
+
+/// Msg_Enqueue 0x00472BC5: `Msg_Enqueue(0, g_localPlayer, group, 0, '\0', '\0', '\0', 0)`.
+pub fn tell_player(game: &mut crate::Game, group: u16) {
+    let player = game.player;
+    game.messages.enqueue(Record { to: player, group, ..Default::default() }, player);
+}
+
+/// `Industry_ToggleFromMap` (`0x0043D309`) `[V]`, `at` in frame columns (C282):
+///
+/// ```c
+/// DAT_0053f0a0 = g_mouseX;  DAT_0053f09c = g_mouseY;
+/// Msg_Enqueue(0, g_localPlayer, local_10 + 0xe6, 0, 4, 0, 0, 0);
+/// ```
+pub fn post_tip(game: &mut crate::Game, group: u16, at: (i32, i32)) {
+    let player = game.player;
+    game.messages.tip_at = at;
+    let tip = Record { to: player, group, category: category::TIP, ..Default::default() };
+    game.messages.enqueue(tip, player);
 }
 
 /// The message categories, `Msg_Enqueue`'s `+0x11` byte, as `Msg_DrawWindow`
@@ -133,8 +166,8 @@ pub mod category {
     pub const COUNTY_PORTRAIT: u8 = 0x02;
     /// County name, then the group's label, then the body.
     pub const COUNTY_NOTICE: u8 = 0x03;
-    /// **The floating tip.** Placed at the cursor, no OK button, and dismissed
-    /// only by its own timer.
+    /// **The floating tip.** Placed at the click (`DAT_0053F0A0`), no OK button, and
+    /// dismissed only by its own timer.
     pub const TIP: u8 = 0x04;
     /// `0x05 ..= 0x09` — a stack of `category - 4` wrapped paragraphs.
     pub const PARAGRAPHS_FIRST: u8 = 0x05;
@@ -189,7 +222,7 @@ pub enum Shape {
     CountyPortrait,
     /// [`category::COUNTY_NOTICE`] and [`category::COUNTY_TALL`].
     CountyNotice,
-    /// [`category::TIP`] — at the cursor, no button.
+    /// [`category::TIP`] — at `DAT_0053F0A0`/`DAT_0053F09C`, no button.
     Tip,
     /// `0x05 ..= 0x09`: `n` wrapped paragraphs, `n = category - 4`.
     Paragraphs(usize),
@@ -374,6 +407,13 @@ pub struct MessageQueue {
     open: Option<Record>,
     /// `g_messageTimer`.
     timer: i32,
+    /// `g_diploLetter + realm * 0xCA`: the free-text body a lord last wrote this seat,
+    /// by sender realm. Per seat, as the ring is.
+    pub letters: Vec<String>,
+    /// `DAT_0053F0A0`/`DAT_0053F09C`, the floating tip's anchor in frame columns (C282):
+    /// `Industry_ToggleFromMap` (`0x0043D309`) is the one writer and `Msg_DrawWindow`'s
+    /// category-4 arm the one reader [V]. not-encoded: presentation, like `map_click_latch`.
+    tip_at: (i32, i32),
 }
 
 impl Default for MessageQueue {

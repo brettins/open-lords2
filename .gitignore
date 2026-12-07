@@ -71,3 +71,10 @@ native/**/*.obj
 native/**/*.lib
 native/**/*.exp
 native/**/*.pdb
+
+# The player zip (tools/run/package.ps1).
+/dist/
+__pycache__/
+
+# Per-machine folders (paths.local.example).
+/paths.local

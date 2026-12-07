@@ -17,6 +17,7 @@ fn marching_an_army_onto_your_own_castle_puts_it_inside() {
     let here = visible_in(&g, 1);
     plot(&mut g, 1, here);
     g.kingdom.counties[1].castle_type = 2; // a motte and bailey, 200 men
+    g.kingdom.counties[1].owner = 1;
     l2_kingdom::map::stamp_castle_terrain(&mut g.kingdom.campaign.map, 1, 2);
 
     let outside = (here.0 - 1, here.1);
@@ -24,7 +25,10 @@ fn marching_an_army_onto_your_own_castle_puts_it_inside() {
 
     click(&mut m, &mut g, &a, pixel(outside.0, outside.1).unwrap());
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
-    assert!(g.kingdom.campaign.units.get(id).is_some_and(|u| u.moving), "ordered from the map");
+    answer_yes(&mut m, &mut g, &a);
+    tick(&mut m, &mut g, &a);
+    let ordered = |u: &Unit| u.moving || u.garrison_county == 1;
+    assert!(g.kingdom.campaign.units.get(id).is_some_and(ordered), "ordered from the map");
 
     march(&mut m, &mut g, &a);
     end_turn(&mut m, &mut g, &a);
@@ -41,13 +45,22 @@ fn a_castle_refuses_more_men_than_it_can_barrack() {
     let here = visible_in(&g, 1);
     plot(&mut g, 1, here);
     g.kingdom.counties[1].castle_type = 1; // a palisade: 150 men
+    g.kingdom.counties[1].owner = 1;
     l2_kingdom::map::stamp_castle_terrain(&mut g.kingdom.campaign.map, 1, 1);
 
     let outside = (here.0 - 1, here.1);
     let id = army_at(&mut g, 1, 1, 151, outside);
     click(&mut m, &mut g, &a, pixel(outside.0, outside.1).unwrap());
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
-    end_turn(&mut m, &mut g, &a);
+    answer_yes(&mut m, &mut g, &a);
+    // MoveOrder_ConfirmGarrison 0x004A9372 `:3913`: the split offer, no Unit_OrderMove to the keep.
+    // 0x1E is outside DAT_004E31B0 (FUN_004BB978), so Units_Tick runs under the confirm and
+    // FUN_00467196 steps the stacked army aside; its `moving = 2` (00460000.c:4833) stands [V].
+    assert!(g.kingdom.campaign.units.get(id).is_some_and(|u| u.dest != Some(here) && u.moving));
+    // Move_FloodFill/Move_ExtractPath over the stored g_moveCost, 00460000.c:4837-4840: it reaches the free tile [V]
+    assert!(g.kingdom.campaign.units.get(id).is_some_and(|u| u.dest == Some(u.tile())), "walked aside");
+    tick(&mut m, &mut g, &a);
+    assert_eq!(g.messages.open().map(|r| r.group), Some(0xA6));
 
     assert_eq!(g.kingdom.counties[1].garrison_unit, 0, "151 men will not fit in 150");
     let unit = g.kingdom.campaign.units.get(id).expect("still there");
@@ -92,10 +105,15 @@ fn an_army_that_marches_onto_an_enemy_castle_besieges_it_and_the_turn_settles_th
         "a castle plus a garrison shuts the county",
     );
 
-    let camp = (keep.0 - 1, keep.1 + 1);
+    // [V] measured: at `keep.0 - 1` the garrison attacks the camp (a turn Question) while 10/8
+    // waits out its kind-5 press.
+    let camp = (keep.0 - 3, keep.1 + 1);
     let besieger = army_at(&mut g, 1, 1, 800, camp);
     click(&mut m, &mut g, &a, pixel(camp.0, camp.1).unwrap());
     click(&mut m, &mut g, &a, pixel(keep.0, keep.1).unwrap());
+    // Map_ConfirmMoveOrder 0x004A9252 `004a0000.c:3853`: 10/8 "Besiege castle?" first.
+    assert!(matches!(m.top_id(), Some(ScreenId::Confirm(_))), "Besiege castle?");
+    press_and_wait(&mut m, &mut g, &a, on(l2_game::screens::battlefield::CONFIRM_YES));
     assert!(g.kingdom.campaign.units.get(besieger).is_some_and(|u| u.moving), "ordered");
 
     // **The march happens while he watches it, and it is the march that lays
@@ -217,3 +235,17 @@ fn a_castle_is_stamped_onto_the_map_and_changes_picture_as_it_goes_up() {
     );
 }
 
+
+fn yes() -> (i32, i32) {
+    let r = l2_game::screens::battlefield::CONFIRM_YES;
+    (r.x + r.w / 2, r.y + r.h / 2)
+}
+
+fn answer_yes(m: &mut Machine, g: &mut Game, a: &Assets) {
+    let at = yes();
+    click(m, g, a, at);
+    send(m, g, a, Event::Release { x: at.0, y: at.1 });
+    for _ in 0..=l2_game::press::DELAYED_FRAMES {
+        tick(m, g, a);
+    }
+}

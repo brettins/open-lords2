@@ -73,8 +73,9 @@ impl ComposeScreen {
     fn field(&mut self, ctx: &Ctx) -> &mut crate::text::TextField {
         let kind = self.kind;
         self.letter.get_or_insert_with(|| {
+            let kept = draft_slot(kind).and_then(|k| ctx.game.prefs.kept.letters[k]);
             crate::text::TextField::begin(
-                &letter_default(ctx, kind),
+                &kept.map_or_else(|| letter_default(ctx, kind), |l| crate::prefs::letter_text(&l)),
                 LETTER_MAX_LEN,
                 LETTER_MAX_PIXELS,
                 crate::text::Kind::Text,
@@ -127,6 +128,8 @@ impl ComposeScreen {
     }
 
     fn send(&mut self, ctx: &mut Ctx) -> Transition {
+        // Diplo_SendClicked 00430000.c:3526 `DAT_0052afa4 = 1`, ahead of every refusal [V]
+        ctx.game.map_click_latch = true;
         let refused = refusal(ctx, self.target, self.kind, self.county);
         if let Some(why) = refused {
             self.sent = Some(Err(why));
@@ -134,7 +137,19 @@ impl ComposeScreen {
         }
         let gold = if self.kind == Kind::Gift { self.gold } else { 0 };
         let me = ctx.game.player;
-        ctx.game.kingdom.post_letter(me, self.target, self.kind, gold, self.county);
+        let human = ctx.game.kingdom.realms.get(usize::from(self.target)).is_some_and(|r| r.is_human);
+        if ctx.game.net.lockstep && human {
+            // `Diplo_SendClicked` (`0x00436408`): `Net_SendCommand(0x49, 0)` to a human lord,
+            // the draft copied into the slot for kinds 1..=4 only. [V]
+            let kept = ctx.game.messages.letters.get(usize::from(me)).cloned().unwrap_or_default();
+            let text = if draft_slot(self.kind).is_some() { self.draft() } else { kept };
+            let (to, kind, county) = (self.target, self.kind.byte(), self.county);
+            ctx.issue(crate::command::SendLetter { to, kind, gold, county, text });
+            self.sent = Some(Ok(self.kind));
+            return Transition::Pop;
+        }
+        let (to, kind, county) = (self.target, self.kind.byte(), self.county);
+        ctx.issue(crate::command::PostLetter { to, kind, gold, county });
         self.sent = Some(Ok(self.kind));
         Transition::Pop
     }
@@ -166,6 +181,7 @@ impl Screen for ComposeScreen {
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         // arm: 0x0042FF10/compose-letter-text type
+        // arm: 0x004BA9C8/diplo-letter key
         //
         // `Screen_HandleInput`'s `0x1A` arm, the `else if (g_diploKind < 5)`
         // rung: `Widget_Test(0x004DDA30, 2)` first, and **only when it
@@ -185,8 +201,6 @@ impl Screen for ComposeScreen {
             return match event {
                 // arm: 0x0042FF10/compose-right-exit right-release
                 Event::RightClick { .. } => Transition::Replace(ScreenId::Campaign),
-                Event::KeyDown(Key::Escape) => Transition::Pop,
-                Event::KeyDown(Key::Enter) => self.send(ctx),
                 Event::Release { .. } | Event::Pointer { .. } | Event::PointerLeft => {
                     let fired = self.press.event(&self.widgets(), event);
                     debug_assert!(fired.is_none(), "no compose widget is kind 3");
@@ -228,8 +242,13 @@ impl Screen for ComposeScreen {
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         if let Some(f) = self.letter.as_mut() {
             f.tick();
+            // `Edit_Begin(&g_diploLetterDraft` (0x0053F2B8) ` + (kind - 1) * 200, ...)` edits
+            // the buffer in place, and `Options_Save` writes it out.
+            if let Some(k) = draft_slot(self.kind) {
+                ctx.game.prefs.kept.letters[k] = Some(crate::prefs::letter(&f.text()));
+            }
         }
-        for i in self.press.tick() {
+        for i in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, i);
             if t != Transition::Stay {
                 return t;
@@ -337,7 +356,7 @@ impl Screen for ComposeScreen {
                 pen.inset(canvas, LETTER_DRAFT);
                 let (dx, dy, dw) = LETTER_DRAFT_TEXT;
                 let draft = self.draft();
-                pen.body_wrapped(canvas, dx, dy, dw, &draft, font::TEXT);
+                pen.buffer_wrapped(canvas, dx, dy, dw, &draft, font::TEXT);
                 // `FUN_00417BD3` ends `Edit_DrawCaret(0x005AF8F0, 0x3F)` at the
                 // pen position `FUN_0040352F` left — `g_caretX + 0x30`,
                 // `g_caretY + 200` — so the caret of a *wrapped* field is an
@@ -357,3 +376,8 @@ impl Screen for ComposeScreen {
 }
 
 
+
+/// `(kind - 1) * 200` into `g_diploLetterDraft`, for the four letter kinds.
+fn draft_slot(kind: Kind) -> Option<usize> {
+    (kind.byte() as usize).checked_sub(1).filter(|k| *k < 4)
+}

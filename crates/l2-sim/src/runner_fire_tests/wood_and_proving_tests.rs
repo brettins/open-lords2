@@ -196,6 +196,102 @@ fn an_ordered_volley_lights_the_cell_it_was_aimed_at_and_a_figure_in_it_burns() 
         plain.step();
     }
     assert!(!plain.wood_fire, "no targetCell, no fire arrow");
-    assert!(plain.sim.cues.loosed(WeaponClass::Bow) > 0, "though the archer shot");
+    // State 17's own loose, not `BattleMan_FireMissile`'s.
+    assert!(plain.sim.cues.closing_loosed(WeaponClass::Bow) > 0, "though the archer shot");
 }
 
+/// **A shot a launch step removed is silent.** `BattleMan_FireMissile`
+/// (`0x00483337`, `00480000.c:1523-1527`) reads the record's class `+0x09`
+/// *after* the eight steps at `:1516-1518`, and `FUN_0046EB78` (`0x0046EB78`)
+/// zeroed the record when `Missile_Step` freed the arrow.
+///
+/// Ablation: move `loose`'s `self.sim.cues.loose(class)` back above the
+/// `LAUNCH_STEPS` loop and this goes red on the frame the wood lights.
+#[test]
+fn an_arrow_that_lights_the_cell_it_is_loosed_from_is_never_heard() {
+    let (mut r, archer) = a_wood_with_men_in_it(4);
+    let at = (r.fighters[archer].x, r.fighters[archer].y);
+    r.field.cells[cell(at.0, at.1)].surface = SURFACE_WOODLAND;
+    for _ in 0..400 {
+        r.step();
+        if r.wood_fire {
+            break;
+        }
+    }
+    assert!(r.wood_fire, "the first arrow lit the cell the archer stands on");
+    assert_eq!(r.sim.cues.loosed(WeaponClass::Bow), 0, "and nothing was heard to leave");
+}
+
+/// **A unit that looses is marked firing** — `BattleMan_FireMissile`
+/// (`0x00483337`, `00480000.c:1479`) `g_battleUnits[sVar2].firing = 0x78`, read
+/// by `UnitOrder_FieldMissile` (`0x0048A9D2`, `:4336`) and
+/// `UnitOrder_SiegeDefMissile` (`0x0048E097`, `:5813`).
+///
+/// Ablation: drop `loose`'s write of `crate::unit::FIRING`.
+#[test]
+fn a_unit_that_looses_is_marked_firing() {
+    let (mut r, archer) = a_wood_with_men_in_it(3);
+    let unit = r.sim.figures[r.fighters[archer].sim].unit as usize;
+    assert_eq!(r.units.get(unit).firing, 0, "nothing loosed yet");
+    let mut marked = None;
+    for _ in 0..400 {
+        let was = r.sim.cues.loosed(WeaponClass::Bow);
+        r.step();
+        if r.sim.cues.loosed(WeaponClass::Bow) > was {
+            marked = Some(r.units.get(unit).firing);
+            break;
+        }
+    }
+    let firing = marked.expect("the archer loosed");
+    assert!(firing >= crate::unit::FIRING - 1, "0x78, less one rebuild's decrement: {firing}");
+}
+
+/// `BattleMan_StateCloseToAttack` (`0x00484BF9`, `00480000.c:2054`): unit `+0x0F`
+/// = 0x78 on the reset that looses; [`Runner::loose`] writes it for this site
+/// too. Ablate `loose`'s write of `crate::unit::FIRING` and `seen` stays 0.
+#[test]
+fn a_volley_from_state_seventeen_raises_the_units_firing_byte() {
+    let (mut r, unit, _) = a_player_archer_and_a_man_in_the_wood();
+    r.order_full(unit, 40, 42, None, true, Formation::Keep);
+    let mut seen = 0u8;
+    for _ in 0..600 {
+        r.step();
+        seen = seen.max(r.units.get(unit).firing);
+    }
+    assert_eq!(seen, 0x78, "120 frames, raised the frame the arrow leaves");
+}
+
+/// `BattleMan_StateCloseToAttack` (`0x00484BF9`, `00480000.c:2053` and
+/// `:2055-2056`): the man's own `+0x182` beside the unit's `+0x0F`, and the
+/// unit's `targX`/`targY` pinned to **the shooter's own cell**.
+///
+/// Ablation: drop `loose_from`'s `self.sim.figures[sim].firing` write and
+/// `firing` stays 0; drop `close_to_attack_tick`'s `target_x`/`target_y` write
+/// and the destination stays the (40, 58) `Order_StopShortOfTarget` left it at.
+#[test]
+fn a_volley_from_state_seventeen_marks_the_man_and_moves_the_units_destination() {
+    // No bystander: `:2032-2033` walks the figure at the ordered cell itself,
+    // so a man standing on the way is met and fought (`:2040` `engaged = 1`).
+    let (mut r, unit, archer) = an_archer_and_an_empty_wood();
+    let sim = r.fighters[archer].sim;
+    // Far enough that the pulled-back destination is not the archer's own cell.
+    r.order_full(unit, 40, 70, None, true, Formation::Keep);
+    let ordered = { let u = r.units.get(unit); (u.target_x, u.target_y) };
+    let here = (r.fighters[archer].x as i16, r.fighters[archer].y as i16);
+    assert_ne!(ordered, here, "the order starts somewhere else");
+    let mut firing = 0u8;
+    let mut shot_from = None;
+    for _ in 0..1200 {
+        r.step();
+        if shot_from.is_none() && r.sim.figures[sim].firing > 0 {
+            shot_from = Some((r.fighters[archer].x as i16, r.fighters[archer].y as i16));
+        }
+        firing = firing.max(r.sim.figures[sim].firing);
+    }
+    assert_eq!(firing, crate::unit::FIRING, "0x78 the frame the arrow leaves");
+    // `:2026`, range less two: it stops short of the cell it was aimed at.
+    let shot_from = shot_from.expect("the archer loosed");
+    assert_ne!(shot_from, ordered, "and not from the ordered destination");
+    let u = r.units.get(unit);
+    assert_eq!((u.target_x, u.target_y), shot_from, "the shooter's cell, not {ordered:?}");
+}

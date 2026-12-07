@@ -145,7 +145,7 @@ impl SetupScreen {
                 self.paint_custom(ctx, canvas, pen, page)
             }
             SetupPage::Skirmish | SetupPage::SkirmishMulti | SetupPage::SkirmishFile => {
-                self.paint_skirmish(canvas, pen, head, page)
+                self.paint_skirmish(ctx, canvas, pen, head, page)
             }
         }
     }
@@ -216,7 +216,11 @@ impl SetupScreen {
         // offset — so the plate is a frame round a live minimap and not a
         // picture of one. County 0 is passed, so nothing is highlighted.
         if let Some(m) = ctx.assets.minimap(self.map) {
-            let owner = |c: u8| ctx.game.kingdom.counties.get(c as usize).map_or(0, |c| c.owner);
+            // Minimap_DrawOverlay 0x00410CBD tints by the owner's realm colour, as on the map. [D]
+            let owner = |c: u8| match ctx.game.kingdom.counties.get(c as usize).map_or(0, |c| c.owner) {
+                0 => 0,
+                realm => l2_view::chrome::realm_colour(ctx.game.realm_colour[realm as usize]),
+            };
             l2_view::chrome::draw_minimap_at(
                 canvas,
                 &m,
@@ -225,13 +229,12 @@ impl SetupScreen {
                 &l2_view::chrome::MinimapTint::Owner(&owner),
             );
         }
+        // ScenarioList_Draw 0x0041F98B: DAT_0050A460[DAT_0053E90C + n], lit on n == DAT_0057CACC. [V]
+        let slots = ctx.assets.scenario_slots();
         for row in 0..MAP_LIST_ROWS {
-            let slot = self.map_top + row;
-            if slot >= MAP_COUNT {
-                break;
-            }
+            let slot = slots.get(self.map_top + row).copied().unwrap_or(0);
             let y = MAP_LIST_Y + row as i32 * MAP_LIST_ROW;
-            let chosen = slot == self.map;
+            let chosen = row == self.map_row;
             canvas.fill_rect(
                 MAP_LIST_X,
                 y,
@@ -248,7 +251,7 @@ impl SetupScreen {
                 if chosen { font::DISABLED } else { font::TEXT },
             );
         }
-        self.paint_scrollbar(canvas);
+        self.paint_scrollbar(canvas, slots.len() as i32);
         let chrome = pen.chrome;
         for (i, &(x, boxy, labely)) in OPTION_CELLS.iter().enumerate() {
             // `FUN_0040328E(102, i, x, labelY, 100, …)`: wrapped at 100 pixels,
@@ -265,45 +268,30 @@ impl SetupScreen {
             pen.body_centred(canvas, x + 1, boxy + 16, 0x60, &value, font::HIGHLIGHT);
         }
         let n = if page == SetupPage::Custom { 3 } else { 4 };
-        for (i, (x, s)) in CUSTOM_BUTTONS.iter().take(n).enumerate() {
-            pen.eng_centred(
-                canvas,
-                GROUP,
-                *s,
-                *x,
-                CUSTOM_BUTTON_Y,
-                CUSTOM_BUTTON_W,
-                self.colour(12 + MAP_LIST_ROWS + i),
-            );
+        // FUN_0041F6C7 and FUN_0041F77A push ink 0x3F for every caption, hovered or not. [D]
+        // [V] l2h 2026-12-03: pointer (200, 200) on Cancel, all three captions stay 0x3F.
+        for (x, s) in CUSTOM_BUTTONS.iter().take(n) {
+            pen.eng_centred(canvas, GROUP, *s, *x, CUSTOM_BUTTON_Y, CUSTOM_BUTTON_W, font::TEXT);
         }
-        // This comment used to say page 8; `FUN_0041F6C7` — page 7's painter —
-        // calls `FUN_0041FBCB` with no guard
-        // The card is `misc_sel` frame `2 * shieldIndex - 2` at (10, 94n + 6),
-        // the lord's portrait frame `lord + 9` (14 for a human) at (84, 94n +
-        // 10), and the name centred in 160 pixels at y = 94n + 80 in the
-        // realm's own palette byte. `Realms_AssignLords` runs *inside* the
-        // painter, so the cards are the assignment as much as a picture of it.
-        //
-        // Not drawn: the front end has not assigned lords in this workspace and
-        // a card built from `Realm::default()` would be five copies of one
-        // face. The chat log (`FUN_0041FF75`) and the chat input line
-        // (`FUN_00420147`) are **multiplayer only** — both open with
-        // `if (g_multiplayer != 0)` — so on page 7 the original draws nothing
-        // for them either, and that is four call sites correctly absent rather
-        // than missing.
+        // [D] #100: FUN_0041F6C7 draws captions 0xC..0xE only; the fourth plate is ours on page 7.
+        if page == SetupPage::Custom {
+            let x = CUSTOM_BUTTONS[3].0;
+            pen.body_centred(canvas, x, CUSTOM_BUTTON_Y, CUSTOM_BUTTON_W, super::import::CAPTION, font::TEXT);
+        }
+        // FUN_0041F6C7 0x0041F6C7 calls FUN_0041FBCB with no guard. [D]
+        self.paint_cards(ctx, canvas, pen, page);
+        // FUN_0041FF75 and FUN_00420147 open `if (g_multiplayer != 0)`: page 7 draws no chat. [D]
         self.paint_gaps(canvas, pen, ctx.game.prefs.debug_overlay);
+        if page == SetupPage::Custom {
+            self.paint_import(canvas, pen);
+        }
     }
 
     /// **[V] with an empty list it is one full-length thumb**: `PctOf` returns
     /// 0 when the total is 0, so all three heights come out 0 and the
     /// correction hands the whole 44 to the middle segment.
-    fn paint_scrollbar(&self, canvas: &mut Canvas) {
-        // `ScenarioList_Draw` divides by `DAT_00554018`, which
-        // `FUN_0046A101` sets to *how many of the sixty slots have a
-        // `MAPnn.PL8` on disk* — 44 on a shipped install, because the game
-        // ships eleven of the fifteen files. We divide by all sixty. The
-        // module header says what it would take to have the real one.
-        let total = MAP_COUNT as i32;
+    fn paint_scrollbar(&self, canvas: &mut Canvas, total: i32) {
+        // ScenarioList_Draw divides by DAT_00554018, FUN_0046A101's count. [V]
         let pct_of = |a: i32, b: i32| if b == 0 { 0 } else { a * 100 / b };
         let pct = |x: i32, p: i32| p * x / 100;
         let top = self.map_top as i32;
@@ -362,7 +350,7 @@ impl SetupScreen {
     /// drawn here. What is drawn is the page's own furniture: the background,
     /// and the three captions at `y = 0x1B8` that `FUN_0042051C` and
     /// `FUN_00420630` put there.
-    fn paint_skirmish(&self, canvas: &mut Canvas, pen: &Pen, head: &Pen, page: SetupPage) {
+    fn paint_skirmish(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen, head: &Pen, page: SetupPage) {
         let items: [usize; 3] = match page {
             SetupPage::SkirmishFile => [0x24, 0x25, 0x26],
             _ => [0x25, 0x26, 0x24],
@@ -371,17 +359,14 @@ impl SetupScreen {
             pen.eng_centred(canvas, GROUP, items[i], *x, 0x1B8, 0x38, self.colour(i));
         }
         if page == SetupPage::Skirmish {
-            self.paint_skirmish_page(canvas, pen);
+            self.paint_skirmish_page(ctx, canvas, pen);
         }
         if page == SetupPage::SkirmishFile {
             // `FUN_0042150B` opens `Ui_DrawBox(0x60, 100, 0x1C, 0x12)` — border
             // set **0**, the only window on any of these pages that is not set
             // 1 — over the skirmish page, and draws group 40's file captions
             // into it. The rest is `FUN_00414E06(999)`: a parchment plate, the
-            // same outline again, and up to ten `.skr` names at (128, 176 + 16n)
-            // with the selected one on a `0x3F` bar. Nothing here reads a
-            // directory of skirmish files, so the rows are absent and the box
-            // they sit in is not.
+            // same outline again, and up to ten `.skr` names at (128, 176 + 16n).
             pen.window(canvas, 0x60, 100, 0x1C, 0x12, 0);
             head.eng_heading_centred(canvas, GROUP_FILE, 6, 0x60, 0x84, 0x1C0, font::TEXT);
             outline_rect(canvas, SKIRMISH_FILE_LIST, font::TEXT);
@@ -392,7 +377,18 @@ impl SetupScreen {
             // the second draw puts it back — the original's overdraw, kept.
             pen.box_interior(canvas, 0x7E, 0xAE, 0x15, 0xB);
             outline_rect(canvas, SKIRMISH_FILE_LIST, font::TEXT);
+            // `FUN_00414E06`'s ten rows, `g_fileListTop` first, at
+            // `(0x80, 0xB0 + 16n)` — and page 13 passes **999** as the
+            // selected index (`00420000.c:513`), so the `0x3F` bar and the
+            // `0x66` text of its `local_8 == param_1` arm never draw here.
+            for row in 0..SKIRMISH_FILE_ROWS {
+                let Some(name) = self.skirmish_files.get(self.skirmish_file_top + row) else {
+                    break;
+                };
+                pen.body(canvas, 0x80, 0xB0 + row as i32 * 0x10, name, font::TEXT);
+            }
             pen.ok_button(canvas, SKIRMISH_FILE_OK.0, SKIRMISH_FILE_OK.1, 0);
+            self.paint_skirmish_file_arrows(canvas, pen);
         }
     }
 }

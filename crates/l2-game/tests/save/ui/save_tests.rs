@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use super::*;
 use super::load_tests::*;
+use super::tip_tests::*;
 use super::*;
 use super::roundtrip::*;
 use super::isolation::*;
@@ -22,12 +23,12 @@ use l2_kingdom::{Kingdom, Options};
 /// `DAT_0057D3C4 = 0x96` and writes when that runs out. Ours answered a raw
 /// click and wrote on the spot.
 ///
-/// **Ablations, run:** make `SaveLoadScreen::begin` arm a one-frame wait and
-/// *"written on frame 1, before SaveLoad_Tick's 150"* goes red; delete
-/// `self.click()` from `Press::press` and the first click count reads 0.
+/// **Ablations, run:** make `SaveLoadScreen::begin` write on the spot and
+/// *"nothing is written on the press"* goes red; delete `self.click()` from
+/// `Press::press` and the first click count reads 0.
 #[test]
-fn the_save_thumb_clicks_on_the_press_and_writes_a_hundred_and_fifty_frames_later() {
-    use l2_game::screens::saveload::{CONFIRM, WORK_FRAMES};
+fn the_save_thumb_clicks_on_the_press_and_writes_on_the_tick_after() {
+    use l2_game::screens::saveload::{CONFIRM, WORK_TICKS};
 
     let own = Saves::new("latch");
     let (mut game, assets) = bare();
@@ -43,14 +44,14 @@ fn the_save_thumb_clicks_on_the_press_and_writes_a_hundred_and_fifty_frames_late
     assert_eq!(m.clicks(), 1, "Widget_Test kind 4 plays Sound_RestartSlot(1) on the press");
     assert!(own.files().is_empty(), "nothing is written on the press");
     assert_eq!(m.depth(), 1, "and the box is still up");
-    for t in 1..WORK_FRAMES {
+    for t in 1..WORK_TICKS {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
         m.update(&mut ctx);
-        assert!(own.files().is_empty(), "written on frame {t}, before SaveLoad_Tick's {WORK_FRAMES}");
+        assert!(own.files().is_empty(), "written on tick {t}, before the count's {WORK_TICKS}");
     }
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     m.update(&mut ctx);
-    assert_eq!(own.files(), vec![file("latch")], "written on frame {WORK_FRAMES}");
+    assert_eq!(own.files(), vec![file("latch")], "written on tick {WORK_TICKS}");
     assert!(m.should_quit() || m.depth() == 0, "and the box closed");
     assert_eq!(m.clicks(), 1, "the save itself is silent");
 }
@@ -146,7 +147,7 @@ fn the_cancel_cross_closes_without_writing_anything() {
 }
 
 #[test]
-fn a_save_name_the_file_system_would_choke_on_is_reported_and_not_written() {
+fn a_save_that_cannot_be_written_closes_the_box_and_says_nothing() {
     let own = Saves::new("refused-name");
     let (mut game, assets) = bare();
     let mut screen = SaveLoadScreen::new(Mode::Save);
@@ -154,9 +155,12 @@ fn a_save_name_the_file_system_would_choke_on_is_reported_and_not_written() {
     let mut t = l2_game::Screen::handle(&mut screen, Event::KeyDown(Key::Enter), &mut ctx);
     for _ in 0..l2_game::screens::saveload::WORK_FRAMES {
         t = l2_game::Screen::update(&mut screen, &mut ctx);
+        if t != l2_game::Transition::Stay {
+            break;
+        }
     }
-    assert_eq!(t, l2_game::Transition::Stay, "a refused save leaves the screen open");
-    assert!(matches!(screen.status(), Status::Failed(_)), "and it says so");
+    // SaveLoad_Tick 0x004AD9F0 :5756-5760; Menu_SaveGame 0x00433F49 clears the latch.
+    assert_eq!(t, l2_game::Transition::Pop, "a failed save closes the box");
     assert_eq!(own.files(), Vec::<String>::new(), "and nothing was written");
 }
 
@@ -209,48 +213,31 @@ fn a_save_from_the_menu_bar_over_the_campaign_map_finishes_and_closes() {
     assert_eq!(m.top_id(), Some(ScreenId::Campaign), "and the box is gone");
 }
 
-/// `main.rs` turns nothing off, so `g_optTipScreens` is set and
-/// `Tip_Update` (`0x00476AA7`) runs every frame. Its last rung, the invasion
-/// tip, is the **one arm with no `g_screenId` test**, so it fires over the save
-/// box as readily as over the map; `Tip_Show` (`0x00476DA9`) then saves
-/// `g_screenId` and writes `0x27`.
-///
-/// In the original that pauses the count and nothing more: `SaveLoad_Tick`
-/// (`0x004AD9F0`) is called from `Screen_HandleInput`'s `g_screenId == '5' ||
-/// '6'` arm, so `0x27` stops it, and `FUN_00476E21` puts `0x36` back when the
-/// tip is dismissed and the count goes on. Ours seated the host **on top of the
-/// box** and never took it off, so `DAT_0057D3C4` never reached zero and the
-/// box sat on *"Saving game. Please wait."* for ever.
+/// SaveLoad_Tick 0x004AD9F0 :5756-5760: a `Save_Write` that cannot open its file
+/// still closes the box; the latch it sets is cleared by Menu_SaveGame 0x00433F49.
 #[test]
-fn a_tip_over_the_save_box_pauses_the_count_and_the_save_still_lands() {
-    use l2_game::screens::saveload::{CONFIRM, WORK_FRAMES};
+fn a_save_the_disk_refuses_closes_the_box_and_writes_nothing() {
+    use l2_game::screens::saveload::{CONFIRM, WORK_TICKS};
 
-    let own = Saves::new("tip-over-save");
+    let own = Saves::new("refused-then-written");
+    let plug = own.path.with_extension("plug");
+    std::fs::write(&plug, b"not a directory").expect("a file nothing can be written under");
     let (mut game, assets) = bare();
-    game.prefs.tip_screens = true;
+    game.prefs.tip_screens = false;
+
     let mut m = Machine::new(ScreenId::SaveLoad(Mode::Save));
-    let mut events: Vec<Event> = "TIPPED".chars().map(Event::Text).collect();
-    events.push(click_widget(CONFIRM));
-    events.push(release_widget(CONFIRM));
-    drive(&mut m, &mut game, &assets, &events);
-
-    for _ in 0..(WORK_FRAMES / 2) {
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        m.update(&mut ctx);
+    let mut typed: Vec<Event> = "REFUSED".chars().map(Event::Text).collect();
+    typed.push(click_widget(CONFIRM));
+    typed.push(release_widget(CONFIRM));
+    {
+        let _nowhere = saves::scoped_dir(plug.join("saves"));
+        drive(&mut m, &mut game, &assets, &typed);
+        for _ in 0..WORK_TICKS {
+            let mut ctx = Ctx { game: &mut game, assets: &assets };
+            m.update(&mut ctx);
+        }
     }
-    let player = game.player;
-    let crossing = l2_kingdom::units_tick::Incursion { unit: 0, owner: player, county: 1 };
-    game.tips.note_incursions(&[crossing], player);
-    for _ in 0..4 {
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        m.update(&mut ctx);
-    }
-    assert!(own.files().is_empty(), "the tip pauses SaveLoad_Tick, as 0x27 does");
-
-    drive(&mut m, &mut game, &assets, &[Event::Click { x: 320, y: 240 }]);
-    for _ in 0..=WORK_FRAMES {
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        m.update(&mut ctx);
-    }
-    assert_eq!(own.files(), vec![file("tipped")], "{:?}", m.ids());
+    assert_ne!(m.top_id(), Some(ScreenId::SaveLoad(Mode::Save)), "a refused save closes the box");
+    assert_eq!(own.files(), Vec::<String>::new(), "and wrote nothing");
+    let _ = std::fs::remove_file(&plug);
 }

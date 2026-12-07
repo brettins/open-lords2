@@ -119,7 +119,7 @@ fn the_village_draws_the_mine_for_an_iron_county_and_the_quarry_for_a_stone_one(
         if frame.is_some() {
             art.draw_resources(&mut c, has, top);
         }
-        art.draw_animations(&mut c, has, top, &village::AnimationClock::new());
+        art.draw_animations(&mut c, has, top, &village::Beats::default());
         c
     };
     let region = |c: &Canvas| {
@@ -219,7 +219,8 @@ fn the_machine_paints_the_campaign_map_under_the_village() {
     let mut canvas = Canvas::screen();
     {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
-        machine.handle(Event::KeyDown(Key::letter('v')), &mut ctx);
+        machine.push(ScreenId::Village(county));
+        let _ = &mut ctx;
     }
     assert_eq!(
         machine.ids(),

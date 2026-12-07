@@ -27,6 +27,17 @@ pub struct SaveLoadScreen {
     press: Press,
     /// `DAT_0057D3C4` — frames left before the load or the save; 0 is none.
     working: u8,
+    /// `DAT_00591548`, the failure latch: set, the count ends by clearing it instead of working.
+    pub(super) latched: bool,
+    /// `g_redrawRequest = 2` — `SaveLoad_Tick` (`0x004AD9F0`) sets it after the
+    /// three `g_screenId` arms, so the frame the count reaches zero is painted
+    /// whatever the outcome was.
+    redraw: bool,
+    /// Box origin less `Screen_SaveLoad`'s `(0x10, 0x90)`: `SaveLoad_DrawStatus` 0x004149EC
+    /// takes `(0x60, 10)` on the front end's page 3, `Widget_Draw(0x60,10,..)` 004b0000.c:7067. [V]
+    pub(super) shift: (i32, i32),
+    /// C263: the lobby's *Continue a saved game*; a load goes to the room.
+    pub(super) resume: bool,
 }
 
 /// `Edit_Begin(&DAT_004EA130, 8, 0xA0, 1)` — the save box's own arguments, and

@@ -69,7 +69,7 @@ pub fn make_independent(
 /// `+0x1BC` and unit `+0x198` together, so the original can never hold a county
 /// pointing at an army that does not point back. [`leave_castle`] does test,
 /// and a half-link would otherwise survive the capture.
-fn hand_off(
+pub fn hand_off(
     map: &CampaignMap,
     counties: &mut [County; MAX_COUNTIES],
     realms: &[Realm; MAX_REALMS],
@@ -154,6 +154,14 @@ pub fn change_owner(
     restore: Restore,
 ) -> Capture {
     explored.reveal_county(new_owner, map, county);
+    // `Realm_UpdateTotals(newOwner)` (`0x0049D1E0`), `004a0000.c:3039`, before the owner
+    // write: `+0x60` is the share without this county until the next recount. [V] #57
+    // `if (realm != 0)` `00490000.c:6025`; realm 0 never takes a county, every caller passes
+    // an army's owner. [I]
+    let (armies, total_men) = units.realm_totals(new_owner);
+    if let Some(r) = realms.get_mut(new_owner as usize).filter(|_| new_owner != 0) {
+        crate::ai::update_realm_totals(r, &counties[..], restore.county_count, new_owner, armies, total_men);
+    }
     let is_human = realms.get(new_owner as usize).is_some_and(|r| r.is_human);
     let held_before = counties
         .iter()

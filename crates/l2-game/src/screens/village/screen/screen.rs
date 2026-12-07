@@ -88,16 +88,6 @@ impl Screen for VillageScreen {
                 }
                 return Transition::Pop;
             }
-            // arm: ours/village-keyboard key
-            Event::KeyDown(Key::Escape) => {
-                if self.phase == Phase::Idle {
-                    return Transition::Pop;
-                }
-                self.clear_drag();
-                self.pending_click = None;
-                self.status = "CANCELLED".into();
-            }
-            Event::KeyDown(Key::Enter) => return Transition::Pop,
             Event::Pointer { x, y } => {
                 self.pointer = (x, y);
                 if self.phase == Phase::Band {
@@ -195,7 +185,6 @@ impl Screen for VillageScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        self.animated = self.clock.tick(Self::TICK_MS);
         let Some((x, y, left)) = self.pending_click else { return Transition::Stay };
         if left > 1 {
             self.pending_click = Some((x, y, left - 1));
@@ -206,6 +195,11 @@ impl Screen for VillageScreen {
             Some(job) => Transition::Push(ScreenId::Job(self.county, job)),
             None => Transition::Stay,
         }
+    }
+
+    // Village_Animate 0x00412421 reads g_pulse80 and g_pulse160 off Tick_Pulses 0x004BBC80. C284.
+    fn animate(&mut self, ctx: &mut Ctx) {
+        self.animated |= self.beats.step(&ctx.game.pulses);
     }
 
     fn take_redraw(&mut self) -> bool {
@@ -236,7 +230,7 @@ impl Screen for VillageScreen {
             }
             let has = VillageScreen::resource_flags(c);
             art.map(|a| a.draw_resources(canvas, has, top));
-            art.map(|a| a.draw_animations(canvas, has, top, &self.clock));
+            art.map(|a| a.draw_animations(canvas, has, top, &self.beats));
             self.draw_clusters(ctx, canvas, c, top, drew);
         }
 

@@ -53,10 +53,8 @@ impl DropdownScreen {
             // arm: 0x0040DECA/options-and-help-pages left-press
             Item::Options(page) => Transition::Replace(ScreenId::Options(page)),
             // arm: 0x0040DECA/options-sliders left-press
-            Item::Slider(what) => {
-                self.status = format!("{what} IS ON THE ADVANCED PAGE - NO SPINNER (SCREEN 0x21)");
-                Transition::Stay
-            }
+            // Menu_GameSpeed 0x00434CBE / Menu_ScrollSpeed 0x00434CEE → Ui_OpenSlider 0x0040E761, screen 0x21.
+            Item::Slider(spin) => Transition::Replace(ScreenId::Slider(spin)),
             // `Menu_HelpHowDoI` (`0x0043480C`) and its four siblings, read
             // whole: `Msg_Enqueue(0, g_localPlayer, 0x123, 0, 0x13, 0, 0, 0);
             // g_screenId = g_menuPrevScreen;`. Five consecutive ids, 0x123 …
@@ -80,17 +78,22 @@ impl DropdownScreen {
                     },
                     player,
                 );
+                // Menu_HelpHowDoI 00430000.c:1752-1816 `DAT_0052afa4 = 1` [V]
+                ctx.game.map_click_latch = true;
                 Transition::Pop
             }
             // arm: 0x0040DECA/help-about left-press
             Item::About => Transition::Replace(ScreenId::About),
+            // C257: `Menu_Quit`'s place in a network game, its own box.
+            Item::LeaveGame | Item::EndGame => Transition::Replace(ScreenId::Leave),
         }
     }
 
     /// `FUN_0040E099` against the pointer, for the menu that is open.
     fn item_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<usize> {
         let t = titles(ctx);
-        (0..MENUS[self.menu].items.len()).find(|&i| item_rect(&t, self.menu, i).contains(x, y))
+        let rows = rows(ctx.game, self.menu);
+        (0..rows.len()).find(|&i| row_rect(&t, self.menu, rows[i].0).contains(x, y))
     }
 }
 
@@ -133,7 +136,7 @@ impl Screen for DropdownScreen {
                 match self.hover {
                     // arm: 0x0040DD92/pick-item left-press
                     Some(i) => {
-                        let item = MENUS[self.menu].items[i].2;
+                        let item = rows(ctx.game, self.menu)[i].2;
                         let t = self.run(ctx, item);
                         return match t {
                             Transition::Stay => Transition::Stay,
@@ -147,8 +150,6 @@ impl Screen for DropdownScreen {
             // `if (FUN_0040DD92(...) == 0 && g_mouseRightReleased) FUN_0040DF62();`
             // arm: 0x0042FF10/dropdown-right-close right-release
             Event::RightClick { .. } => return Transition::Pop,
-            // arm: ours/dropdown-escape-closes key
-            Event::KeyDown(Key::Escape) => return Transition::Pop,
             _ => {}
         }
         Transition::Stay
@@ -161,16 +162,19 @@ impl Screen for DropdownScreen {
             assets: &ctx.assets.shell,
             ink,
             chrome: ctx.assets.chrome.as_ref(),
-            // `FUN_0040C725` touches neither `DAT_005AEA40` nor `DAT_0058FE2C`
-            // around the captions, so this is the ordinary embossed body pen.
+            // `FUN_0040C725`'s else arm: `Eng_DrawString(…, &g_fontBody, 0x3f)`, embossed.
             shadow: Some(font::SHADOW),
             caps: None,
         };
+        // `FUN_0040C725`'s picked arm: `DAT_005aea40 = 1; FUN_004b414a(…);
+        // Eng_DrawString(…, 0x18); DAT_005aea40 = 0;` — flat. [V]
+        let flat = crate::shell::Pen { shadow: None, ..pen };
 
         // `FUN_00409429(x, y + 0x12, 0x0C, (count * 0x15) / 16 + 2)` — the
         // original's own plate. It used to be a `widget::panel` of ours, on the
         // belief that the original drew the captions onto the bare map.
-        let plate = plate_rect(&t, self.menu);
+        let rows = rows(ctx.game, self.menu);
+        let plate = plate_rect_of(&t, self.menu, rows.len());
         pen.window(
             canvas,
             plate.x,
@@ -180,7 +184,9 @@ impl Screen for DropdownScreen {
             PLATE_SET,
         );
 
-        for i in 0..MENUS[self.menu].items.len() {
+        // [D] C257: a network File menu's rows sit on the table's own y column, 0, 20.
+        debug_assert!(rows.iter().enumerate().all(|(i, r)| r.0 == MENUS[self.menu].items[i].0));
+        for i in 0..rows.len() {
             let picked = self.hover == Some(i);
             if picked {
                 canvas.fill_rect(
@@ -192,7 +198,7 @@ impl Screen for DropdownScreen {
                 );
             }
             let caption = item_text(ctx, self.menu, i);
-            let colour = if picked { PICKED_INK } else { font::TEXT };
+            let (pen, colour) = if picked { (&flat, PICKED_INK) } else { (&pen, font::TEXT) };
             pen.body(
                 canvas,
                 plate.x + CAPTION_DX,

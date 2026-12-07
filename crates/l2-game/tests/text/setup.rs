@@ -16,10 +16,10 @@ use l2_view::Canvas;
 fn typing_a_name_reaches_the_field() {
     let (mut game, assets) = bare();
     let mut m = name_page(&mut game, &assets);
-    assert_eq!(field_of(&m), "Player1", "the field opens seeded — Edit_Begin(&g_options, …)");
+    assert_eq!(field_of(&m), format!("{:<20}", "Player1"), "the field opens seeded — Edit_Begin(&g_options, …)");
 
     type_into(&mut m, &mut game, &assets, "Richard");
-    assert_eq!(field_of(&m), "Richard", "seven characters over seven");
+    assert_eq!(field_of(&m), format!("{:<20}", "Richard"), "seven characters over seven");
 }
 
 #[test]
@@ -28,16 +28,20 @@ fn a_short_name_leaves_the_tail_of_the_old_one_until_delete_or_insert() {
 
     let mut m = name_page(&mut game, &assets);
     type_into(&mut m, &mut game, &assets, "Ed");
-    assert_eq!(field_of(&m), "Edayer1", "the original's behaviour, not a defect of ours");
+    assert_eq!(field_of(&m), format!("{:<20}", "Edayer1"), "the original's behaviour, not a defect of ours");
     for _ in 0..5 {
         press(&mut m, &mut game, &assets, Key::Delete);
     }
-    assert_eq!(field_of(&m), "Ed", "VK_DELETE clears the tail");
+    assert_eq!(field_of(&m), format!("{:<15}", "Ed"), "VK_DELETE pulls the spaces left [V] l2h");
+    let m = name_page(&mut game, &assets);
+    assert_eq!(field_of(&m), format!("{:<15}", "Ed"), "Edit_Begin(&g_options, ...) reopens on the edited name");
+    assert_eq!(game.prefs.kept.player_name.as_str(), format!("{:<15}", "Ed"), "Options_Save writes g_options+0x00");
 
+    let (mut game, assets) = bare();
     let mut m = name_page(&mut game, &assets);
     press(&mut m, &mut game, &assets, Key::Insert);
     type_into(&mut m, &mut game, &assets, "Ed");
-    assert_eq!(field_of(&m), "EdPlayer1");
+    assert_eq!(field_of(&m), format!("{:<20}", "Player1"), "insert refuses a twenty-character buffer [V] l2h");
 }
 
 #[test]
@@ -46,7 +50,7 @@ fn the_field_takes_the_keys_the_menu_would_otherwise_spend() {
     let mut m = name_page(&mut game, &assets);
 
     let ts = type_into(&mut m, &mut game, &assets, "Ivo Rex");
-    assert_eq!(field_of(&m), "Ivo Rex", "the I typed and the space typed");
+    assert_eq!(field_of(&m), format!("{:<20}", "Ivo Rex"), "the I typed and the space typed");
     assert!(!pushed(&ts), "and the I did not also open the screen index");
     assert_eq!(m.page(), SetupPage::Shield, "and the space did not also press a button");
 
@@ -54,7 +58,9 @@ fn the_field_takes_the_keys_the_menu_would_otherwise_spend() {
     let mut title = SetupScreen::new(SetupPage::Title);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     let t = title.handle(Event::KeyDown(Key::Char('I')), &mut ctx);
-    assert!(matches!(t, Transition::Push(_)), "the title page still has its keyboard");
+    assert_eq!(t, Transition::Stay, "I no longer opens the developer index");
+    let t = title.handle(Event::KeyDown(Key::CtrlChar('D')), &mut ctx);
+    assert!(matches!(t, Transition::Push(_)), "Ctrl+D opens it");
 }
 
 
@@ -95,7 +101,7 @@ fn start_puts_the_typed_name_into_the_realm() {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
         screen.handle(Event::Text(c), &mut ctx);
     }
-    assert_eq!(screen.name(), "Aethelred");
+    assert_eq!(screen.name(), format!("{:<20}", "Aethelred"));
 
     {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
@@ -105,7 +111,7 @@ fn start_puts_the_typed_name_into_the_realm() {
     let player = game.player as usize;
     assert_eq!(
         game.player_names[player].as_str(),
-        "Aethelred",
+        format!("{:<20}", "Aethelred"),
         "g_playerNames[g_localPlayer] is what Player_SetHuman writes, and nothing \
          in this test assigned it"
     );
@@ -127,3 +133,16 @@ fn start_puts_the_typed_name_into_the_realm() {
 }
 
 
+
+/// `g_setupOpt*` (`0x0053F288`) lives in `g_options`: a new setup screen opens
+/// on the last choices, and `Setup_DefaultOptions` runs only on *Defaults*.
+#[test]
+fn the_custom_page_opens_on_the_last_choices() {
+    let (mut game, assets) = bare();
+    game.prefs.kept.setup.set(l2_game::setup::option::CROWNS, 4);
+    let mut m = SetupScreen::new(SetupPage::Custom);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    m.update(&mut ctx);
+    assert_eq!(ctx.game.prefs.kept.setup.get(l2_game::setup::option::CROWNS), 4, "seeded, then kept");
+    assert_eq!(m.options().get(l2_game::setup::option::CROWNS), 4, "the page reads the block");
+}

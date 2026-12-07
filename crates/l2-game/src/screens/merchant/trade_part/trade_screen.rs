@@ -156,15 +156,14 @@ impl TradeScreen {
     pub(super) fn confirm(&mut self, ctx: &mut Ctx) -> Transition {
         let q = self.quote(&Ctx { game: ctx.game, assets: ctx.assets });
         let county = self.county(&Ctx { game: ctx.game, assets: ctx.assets });
-        let order = Order {
+        let order = crate::command::Trade {
             qty: self.qty,
             good: self.good,
             buy_price: q.buy,
             sell_price: q.sell,
-            realm: ctx.game.player as usize,
             county,
         };
-        match l2_kingdom::trade::trade(&mut ctx.game.kingdom, order) {
+        match ctx.issue(order) {
             Ok(r) if self.qty == 0 => {
                 let _ = r;
                 Transition::Pop
@@ -208,7 +207,7 @@ impl Screen for TradeScreen {
 
     /// `Widget_Test`'s per-frame pass over `DAT_004DD838`: the arrows' ramp.
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for widget in self.press.tick() {
+        for widget in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, widget);
             if t != Transition::Stay {
                 return t;
@@ -227,32 +226,8 @@ impl Screen for TradeScreen {
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
-            Event::KeyDown(Key::Escape) | Event::RightClick { .. } => Transition::Pop,
-            Event::KeyDown(Key::Enter) => self.confirm(ctx),
-            Event::KeyDown(Key::Up) => {
-                self.step(ctx, 1);
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Down) => {
-                self.step(ctx, -1);
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Right) => {
-                self.step(ctx, 10);
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Left) => {
-                self.step(ctx, -10);
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Char('M')) => {
-                self.jump_to_limit(ctx, true);
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Char('S')) => {
-                self.jump_to_limit(ctx, false);
-                Transition::Stay
-            }
+            Event::RightClick { .. } => Transition::Pop,
+            // App_WndProc 0x004B29BE routes no arrow/Enter/letter to this screen [V].
             Event::Click { .. } | Event::DoubleClick { .. } => {
                 let table = trade_widgets(self.qty != 0);
                 if let Some(i) = self.press.event(&table, event) {
@@ -380,8 +355,9 @@ impl Screen for TradeScreen {
             pen.eng(canvas, GROUP, ask, x, ASK_AT.1, colour);
             // The good's name is not repeated here; ours used to add it. The
             // two suffixes are `&DAT_004D3F84` / `…88`, both NUL. **[V]**
-            let (qx, qy) = QTY_AT;
-            pen.number_in(shell::Face::Body, canvas, qx, qy, self.qty.abs(), '@', "", font::TEXT);
+            // Trade_DrawPanel 0x0041635F: `Ui_DrawNumber(..,0x60,0xe0,..)`. [V]
+            let (q, body) = (self.qty.abs(), shell::Face::Body);
+            pen.number_in(body, canvas, QTY_AT.0, QTY_AT.1, q, '@', "", font::TEXT);
             let idx = if self.qty < 1 { WE_RECEIVE } else { TOTAL_COST_OF };
             let x = pen.eng(canvas, GROUP, idx, TOTAL_AT.0, TOTAL_AT.1, font::TEXT);
             pen.count(canvas, x, TOTAL_AT.1, self.crowns(ctx), CROWN_NOUN, font::TEXT);
@@ -403,7 +379,7 @@ impl Screen for TradeScreen {
                 canvas,
                 PANEL.x,
                 PANEL.y + PANEL.h + 18,
-                "UP/DOWN 1  LEFT/RIGHT 10  M MAX BUY  S SELL ALL  ENTER AGREES - KEYS ARE OURS",
+                "UP/DOWN 1  LEFT/RIGHT 10  M MAX BUY  S SELL ALL - KEYS ARE OURS",
                 ink.dim,
             );
         }

@@ -13,6 +13,10 @@ pub enum State {
     Melee,
     Dead,
     Chasing,
+    /// The original's **state 17**, `BattleMan_StateCloseToAttack`
+    /// (`0x00484BF9`) — `crate::runner`'s `close_to_attack_tick`. Two writers:
+    /// `Formation_SendFigure` (`0x00489B8D`) and `Order_ShootAtUnit`
+    /// (`0x0048C974`). `[V]`
     Shooting,
     FillingMoat,
 }
@@ -97,6 +101,21 @@ pub struct Figure {
     /// Figure record `+0x180` — **the reload counter**, which
     /// `BattleMan_FireMissile` counts up once a tick.
     pub reload_counter: u16,
+    /// Figure record `+0x182` — the man's own firing countdown, set to `0x78`
+    /// at each of the three looses (`00480000.c:1478`, `:1837`, `:2053`) beside
+    /// the unit's `+0x0F`. `Battle_UpdateAllMen` (`0x004822ED`, `:896-897`) is
+    /// its only other reference, its own decrement. `[V]`
+    pub firing: u8,
+    /// Figure record `+0x183`, **`engaged`**. State 17
+    /// (`BattleMan_StateCloseToAttack`) sets it while it closes and clears it
+    /// on the tick it looses; `Missile_Step` (`0x00492C8B`) sets it on the
+    /// *shooter* on both give-up arms. `[V]` on every write named.
+    pub engaged: bool,
+    /// The debug panel's **`mov straff`** (`00420000.c:1521`). Set by state 17
+    /// as it looses, cleared for a whole unit by `BattleUnit_Order`
+    /// (`0x00479E90`) and by nothing else `[V]`: a closing archer that has shot
+    /// holds its ground until it is ordered again.
+    pub straffed: bool,
     pub full_men: u16,
     /// Figure record `+0x09`, and the debug panel's own label **`selected`**:
     ///
@@ -114,6 +133,8 @@ pub struct Figure {
     /// what the AI's own sweeps see. It has to be in this crate, and it has to
     /// be in the lockstep digest.
     pub selected: u8,
+    /// `mercenary` — `BattleUnit_Create` (`0x00480662`, `00480000.c:260-264`).
+    pub mercenary: bool,
 }
 
 impl Figure {
@@ -144,8 +165,12 @@ impl Figure {
             stats,
             hits_per_casualty: table.hits_per_casualty(troop),
             reload_counter: 0,
+            firing: 0,
+            engaged: false,
+            straffed: false,
             full_men: men,
             selected: 0,
+            mercenary: false,
         }
     }
 
@@ -181,20 +206,18 @@ impl Figure {
         }
     }
 
-    pub fn take_hits_from(&mut self, amount: u16, by: usize) -> u16 {
-        self.was_hit = true;
-        self.hit_by = Some(by);
-        self.take_hits(amount)
+    pub fn take_hits(&mut self, amount: u16) -> u16 {
+        self.take_hits_at(amount, self.hits_per_casualty)
     }
 
-    pub fn take_hits(&mut self, amount: u16) -> u16 {
-        let threshold = self.hits_per_casualty;
+    pub fn take_hits_at(&mut self, amount: u16, threshold: u16) -> u16 {
         self.hits = self.hits.saturating_add(amount);
         let mut killed = 0;
-        while self.hits >= threshold && self.men > 0 {
+        // Melee_Tick 0x00494908 00490000.c:1801: one `if`, one man a tick [V]
+        if self.hits >= threshold && self.men > 0 {
             self.hits -= threshold;
             self.men -= 1;
-            killed += 1;
+            killed = 1;
         }
         if self.men == 0 {
             self.state = State::Dead;

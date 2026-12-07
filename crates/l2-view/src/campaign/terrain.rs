@@ -18,6 +18,16 @@ pub fn tile_to_cell(x: usize, y: usize) -> (i32, i32) {
     (x + y + 1, (x - y + PLANE_DIM as i32) >> 1)
 }
 
+/// The inverse of [`tile_to_cell`], Map_BuildLattice 0x004298C1 rotation 0; `None` is a surround
+/// cell (`>= 0x0FFF0000`), Map_RenderIso 0x0040526E.
+pub fn cell_to_tile(row: i32, col: i32) -> Option<(usize, usize)> {
+    let s = row - 1;
+    let d = 2 * col - PLANE_DIM as i32 + (s & 1);
+    let (x, y) = ((s + d) / 2, (s - d) / 2);
+    let n = PLANE_DIM as i32;
+    ((0..n).contains(&x) && (0..n).contains(&y)).then_some((x as usize, y as usize))
+}
+
 /// **`Terrain_Set` (`0x0046D7F4`) — the single writer of a tile's `content`
 /// byte, and the terrain → picture map the renderer needs.[V]**
 ///
@@ -148,15 +158,16 @@ pub fn industry_step(commodity: usize, frame: u8) -> u8 {
 /// firing every 2, 4 and 8 of it. `g_pulse80` and `g_pulse160` are already
 /// named in `docs/symbols.json`; `DAT_0057D3C8` is the fourth counter and
 /// `DAT_0058FD08` the eighth, so 320 ms and 640 ms.
-pub fn industry_period_ms(output: i32) -> u32 {
+pub fn industry_pulse(output: i32) -> crate::pulses::Pulse {
+    use crate::pulses::Pulse;
     if output < 0x0A {
-        640
+        Pulse::P640
     } else if output < 0x19 {
-        320
+        Pulse::P320
     } else if output < 0x32 {
-        160
+        Pulse::P160
     } else {
-        80
+        Pulse::P80
     }
 }
 

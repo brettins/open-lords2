@@ -63,6 +63,8 @@ pub mod speech {
     /// `Setup_ChooseCampaign` (`0x00433461`), and `FUN_00432B05` after a
     /// successful `Net_JoinGame`.
     pub const CHOOSE_YOUR_SHIELD: &str = "S011_02.wav";
+    /// FUN_00497A34 :3288, once a session on the front end.
+    pub const WELCOME: &str = "S011_01.wav";
     /// `Panel_SplitButton` (`0x004378B3`), on the branch that opens the
     /// division screen. The refusal branch — an army that has already moved —
     /// is silent and raises message `0x95` instead.
@@ -233,6 +235,31 @@ pub mod speech {
         "S071_05.wav",
         "S071_06.wav",
     ];
+
+    /// **`Ui_OpenConfirm`'s last statement** (`0x0040E6F2`) is
+    /// `FUN_004B36C0(prompt)`, which is
+    /// `if (0 <= prompt && prompt < 0x10) Sound_PlayFile(g_msgVoiceS010 + prompt * 0x10, 1, 0)`.
+    /// `g_msgVoiceS010` (`0x004DF7B8`) is `char[16][16]`, `S010_01.wav` …
+    /// `S010_16.wav`, read out of the image — so the index is the `L2.eng`
+    /// group 10 prompt plus one. `[V]`
+    pub const CONFIRM_PROMPT: [&str; 16] = [
+        "S010_01.wav",
+        "S010_02.wav",
+        "S010_03.wav",
+        "S010_04.wav",
+        "S010_05.wav",
+        "S010_06.wav",
+        "S010_07.wav",
+        "S010_08.wav",
+        "S010_09.wav",
+        "S010_10.wav",
+        "S010_11.wav",
+        "S010_12.wav",
+        "S010_13.wav",
+        "S010_14.wav",
+        "S010_15.wav",
+        "S010_16.wav",
+    ];
 }
 
 /// The fanfares, which are played by name —
@@ -252,9 +279,7 @@ pub mod fanfare {
     ///
     /// See the module note on `Ff_win.wav`. `[V]`
     ///
-    /// **And both sites play it to the *winner*.** `[V]`, read from the
-    /// decompilation while wiring this up, because it decides the gate a call
-    /// site here would need:
+    /// Both play it to the *loser*: `g_battleLoser` holds the winner. `[V]` docs/bugs.md B62.
     pub const AFTER_BATTLE: &str = "ff_lose.wav";
 }
 
@@ -300,7 +325,8 @@ pub fn system_voice(group: u16) -> Option<String> {
 /// **Silence is the common case.** 109 groups of the
 /// hundreds `L2.eng` holds have a system clip; a group outside all three bands
 /// is a message the narrator does not read, and `None` is that.
-pub fn message_voice(group: u16, variant: u8) -> Option<String> {
+pub fn message_voice(group: u16, variant: i32) -> Option<String> {
+    let variant = u8::try_from(variant).unwrap_or(u8::MAX);
     lord_voice(group, variant).or_else(|| system_voice(group))
 }
 

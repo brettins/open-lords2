@@ -127,6 +127,10 @@ pub fn post_captures(game: &mut Game, captures: &[Option<Capture>]) {
 
 fn post_capture(game: &mut Game, capture: &Capture) {
     let player = game.player;
+    // County_ChangeOwner#1 `004a0000.c:3045`: only a governable county the local player takes. [V]
+    if capture.new_owner == player && capture.governable {
+        game.music_cues = game.music_cues.wrapping_add(1);
+    }
     if let Some(record) = capture_record(capture, player, game.kingdom.county_count) {
         game.messages.enqueue(record, player);
     }

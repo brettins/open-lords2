@@ -26,7 +26,7 @@ fn table() -> TroopsTable {
     TroopsTable { rows }
 }
 
-fn page12(game: &mut Game, assets: &Assets) -> SetupScreen {
+pub(crate) fn page12(game: &mut Game, assets: &Assets) -> SetupScreen {
     let mut s = SetupScreen::new(SetupPage::Skirmish);
     s.set_troops(table());
     let _ = (game, assets);
@@ -96,17 +96,17 @@ fn the_handicap_seesaws_between_one_and_three() {
 fn swapping_sides_swaps_which_half_of_the_table_is_ours() {
     let (mut game, assets) = world!();
     let mut s = page12(&mut game, &assets);
-    assert!(s.skirmish().local_attacks, "DAT_0053EF5C = 1 and realm 1 is the player");
-    assert_eq!(s.skirmish().slots(), (2, 1), "attacking, the player is record 2");
+    assert!(s.skirmish().local_defends, "DAT_0053EF5C = 1 and realm 1 is the player");
+    assert_eq!(s.skirmish().slots(), (2, 1), "defending, the player is record 2");
     let before = s.skirmish().fill_armies(&table()).0;
     click(&mut s, &mut game, &assets, 90, 280);
-    assert!(!s.skirmish().local_attacks);
+    assert!(!s.skirmish().local_defends);
     let after = s.skirmish().fill_armies(&table()).0;
-    assert_eq!(before.counts[0] - after.counts[0], 10, "the attacker's half is side 1");
+    assert_eq!(before.counts[0] - after.counts[0], 10, "the defender's half is side 1");
     // `00420000.c:4665-4673`: `DAT_0053EF5C == g_localPlayer` gives the local
     // player record 2 and the opponent record 1; the other branch is the
     // other way round.
-    assert_eq!(s.skirmish().slots(), (1, 2), "defending, the player is record 1");
+    assert_eq!(s.skirmish().slots(), (1, 2), "attacking, the player is record 1");
 }
 
 #[test]
@@ -138,7 +138,7 @@ fn go_raises_the_battlefield_with_the_two_armies_the_page_is_showing() {
     assert_eq!(t, Transition::Push(ScreenId::Battlefield), "FUN_0043D5B7 calls Battle_Start");
     let b = game.battle.as_ref().expect("the skirmish raised a battle");
     assert!(b.skirmish, "DAT_0057A0F0");
-    assert_eq!((b.attacker, b.defender), (2, 1), "the attacker is the player's record 2");
+    assert_eq!((b.attacker, b.defender), (1, 2), "Skirmish_Setup: g_battleArmyA = 1, g_battleArmyB = 2");
     assert!(b.castle_level.is_none(), "FUN_0042B9C4: category 0 is Battlefield_BuildRandom");
     let mut empty = SetupScreen::new(SetupPage::Skirmish);
     game.battle = None;
@@ -238,6 +238,13 @@ fn the_castle_category_raises_a_siege_of_the_chosen_row() {
     assert_eq!(t, Transition::Push(ScreenId::Battlefield));
     let b = game.battle.as_ref().expect("the skirmish raised a battle");
     assert_eq!(b.castle_level, Some(2), "`g_castleLevel = DAT_0056D590`, the row (`00470000.c:5060`)");
+    // `FUN_0042BA40` `00420000.c:4673-4675`: `DAT_0053EF5C == g_localPlayer`
+    // (the default) puts him in record 2, `g_battleArmyB`, which
+    // `Battle_InitArmies` raises as the garrison on side 0. Ablation: raise
+    // the local muster as army A in `go_skirmish` and side 4 is his.
+    let besiegers: Vec<_> = b.runner.sim.figures.iter().filter(|f| f.is_alive() && f.side == l2_sim::SIDE_B).collect();
+    assert!(!besiegers.is_empty());
+    assert!(besiegers.iter().all(|f| f.owner != game.player), "the local player holds the castle");
 }
 
 #[test]

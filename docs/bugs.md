@@ -244,7 +244,12 @@ is a real behaviour."*
 | **B10** | **Any ale at all buys the full five happiness in a village under ten people.** `Ale_Apply` (`0x00428C42`) walks rungs of `crowns >= rung × (population / 10)`; below ten people the step is 0, so `crowns >= 5 × 0` is true at the top rung. | [D] | `happiness.rs:136`, and the test at `:404` |
 | ~~**B11**~~ | ~~The ale allowance is never reset.~~ **RETRACTED — this was not a bug and the "[V]" was wrong.** `Happiness_UpdateAll` (`0x0044BAEA`) zeroes `+0x219` every season for every county, in the same run of statements that clears `shownAle`. The claim rested on a search for writers *in the ale code*; the writer is in the happiness code, one line from a field the same paragraph described. `Readme.txt`'s *"Ale Limitations"* had said the benefit was per season in English. | the reset is quoted in `decisions.md` C53 | `happiness.rs::update` clears it; `trade.rs`, and the seasonal test in `crates/l2-game/tests/merchant/main.rs` |
 | **B11a** | **An unowned county trading on its own account is checked for neither stock nor gold.** Both guards in `Merchant_Trade` are inside `if (realm != 0)`, so a county with no lord can sell grain it does not have and buy with a purse it has already emptied. `Ai_BuyGood` reaches this path for every unowned county on the map; its own purse test is all that stands in front of it, and it is applied before the lot size falls. `Ration_Apply` (`0x0044DF5F`) reads `grain` and `herd` and writes `grainAvailable`, `herdAvailable`, `rationAchieved`, `grainEaten`, `herdEaten` and `dHapRation`; it contains no store subtraction. The store is left negative, and the county has been paid for sacks. `docs/decisions.md` C149. | [V] — both guards read, and `Ration_Apply` re-read at the moment of writing | `trade.rs::trade` reproduces both missing guards; `an_unowned_county_trades_out_of_its_purse_and_is_never_refused` now asserts the store ends at −10 |
-| **B12** | **Turning castle building on removes its labour share.** `Industry_ToggleFromMap` reads `local_c = (castleSwitch != 0)` **before** flipping the switch and passes that stale value to the share toggle, so the share moves the wrong way on every click. | [D] | `industry.rs:757` |
+| **B109** | **A ration split aimed at an empty store eats less food than the level costs.** `Ration_Apply` (`0x0044DF5F`) passes the wanted level against the whole larder, totals what Triple's split could fetch with each side capped at its store, lowers the level until demand fits that total, then re-splits the lower level and caps each side again. Nothing moves the capped side's share to the other store. 600 people with no herd, wanted Triple, slider at 33 % livestock: **Double achieved, 134 sacks eaten**, where Double asked for directly eats 200. A herd county with the slider at grain leaks the same way in heads. Reported by a player with a video; issue #15. Jen With a B's `RationFix` (lords2-hd 1.7.0) patches the same second cut (`0x0044E4A2`–`0x0044E523`), and only with the slider between its ends. | [V] — both descents and both caps read in `00440000.c` | `ration.rs::pay_in_full` behind `Quirk::SplitShortfallGoesUneaten`: the original's level, paid in full from the other store. **Always fixed in a network game** (`Quirk::fixed_online`, `Quirks::online`), because it is an exploit one player uses against another |
+| **B275** | **A grain field lost after sowing is charged at the loss and again at every later grain step.** `County_DestroyField` (`0x00469E5B`) and `FUN_0046965A` take the field's share out of the standing crop `crop[1]` and step `+0x206` down, but leave `+0x202` as sown. `Grain_FieldShare` (`0x0044D281`) then scales by `fieldsGrain / +0x202` at the top of `Grain_Grow`, whose result is written back to `crop[1]` in Summer and Autumn, and of `Grain_Harvest`. Four fields sown, one lost in Spring, 1,000 standing: 750 after the loss, then 562, 421 and 315 before labour, fertility and weather, where one charge leaves 750. Reported by lords2-hd (`WheatFix`, which scales by `+0x206` instead); issue #22. | [D] — both cuts (`00460000.c:6073`, `:6357`) and the three steps (`00440000.c:8603–8640`) read; not run | `land/fertility.rs::field_share`, `field/operations.rs::grain_to_pasture`, `movement/stepper.rs::destroy_field`: reproduced, no quirk yet |
+| **B274** | **A county at full health is banded Good, not Perfect.** `Health_UpdateAll` (`0x0044BD9F`) bands the meter with `Table_Lookup(meter, g_healthBandLadder, 5, 3)`, and `Table_Lookup` (`0x00404E4B`) is strict (`404e8a cmp [ebp+8],eax / jge`): the ladder's last row is `(100, 4)` and the meter is clamped to 100, so 100 matches no row and takes the fallback, 3. Good is 3 % deaths for Perfect's 0 and +1 happiness for +2, and band 3 adds +1/+2/+3 on Normal/Double/Triple, so a county fed Normal or better that reaches 100 stays Good for as long as it is fed. Reported by a player (Jen With a B); issue #16. | [D] — the decompilation and the instruction agree; the player's in-game observation agrees; an oracle read of a county at 100 would make it [V] | `health.rs::band` behind `Quirk::FullHealthBandsGood`: fixed, 100 is Perfect and every other threshold stays strict. **Always fixed in a network game** (`Quirk::fixed_online`) |
+| **B279** | **Upgrading an unfinished castle credits its full bill and forgives what it still owed.** `Castle_Order` (`0x00436D02`) writes `castleType` at the order, so a second order subtracts `g_castleMaterial[castleType-1]` for a castle not yet paid for, refunds any negative column into the realm, and overwrites `+0x1D0`/`+0x1D4`. `CastleBuild_Confirm` refuses only same type (`0x93`) and smaller (`0x122`), never a build in progress. On empty stores, stone castle then royal leaves 400 wood and 1,000 stone owing for a royal castle (800 and 3,000); palisade, motte, keep, stone in a row owes 1,000 stone and refunds 400 wood never paid. Named by a player (Socius) as "the free stone castle exploit"; that this is the one meant is [I]. Issue #21. | [V] on the code | `industry::castle_bill` behind `Quirk::UpgradeForgivesUnpaidCastle`: fixed, the unpaid remainder joins the new bill while a build is in progress; a finished castle still refunds. The build panel prints the same bill. **Always fixed in a network game** (`Quirk::fixed_online`) |
+| **B280** | **Game Speed is lopsided: 90 to 100 is six times faster, and 0 stops the world.** `FUN_004BB978` (`0x004BB978`) ticks every `((100 - g_optGameSpeed) / 10) * 10 + 2` ms and never at `iVar3 >= 10` (`004b0000.c:7638`), so the eleven settings run 92, 82, … 22, 12 then 2 ms a step: each notch adds a fixed 10 ms, the top notch jumps from 83 to 500 steps a second, and speed 0 freezes the turn and the battle with nothing on screen saying so. Measured under Wine 11.22: every gap 12 ms at 90 and 2 ms at 100. Issue #58. | [V] on the code and measured | `Pace` (`crates/l2-game/src/screen/pace.rs`) behind the presentation quirk `even_game_speed`: fixed, 90 keeps its 12 ms and each notch scales the pace by 2^(1/3), from 10 steps/s at 0 to 105 at 100. A pacing preference, never a number in the world, and a network game ignores the setting either way |
+| ~~**B12**~~ | ~~Turning castle building on removes its labour share.~~ **RETRACTED — misread.** `Industry_ToggleFromMap` (`0x0043D309`) calls `Labour_ToggleIndustryShare(county,3,local_c)` with the pre-flip value, flips `+0x1B0`, then **recomputes** `local_c = (+0x1B0 != 0)` and falls through to the common `Labour_ToggleIndustryShare(county,local_8,local_c)` with `local_8 = 3`. The toggle is a guarded setter (it acts only when share `== 0` and `on == 1`, or share `!= 0` and `on == 0`), so the first call is a no-op when share and switch agree and the second lands the share on the new state. | [D] — both calls and the guard read 2026-09-23 | **ours is wrong**: `industry/ui.rs::toggle_from_map` makes one call with the pre-flip value under `CastleSwitchMovesShareBackwards`; the faithful order is two calls, stale then fresh |
 | **B13** | **The levy slider lies about what it took.** `Levy_SetPercent` (`0x00435EBC`) walks the requested percentage down until the county can afford it, but `pct` is a by-value parameter, so `g_levyPercent` is never written back: the slider can read 80 % while the county gives up 59 %. | [D] | `levy.rs:215` returns it as `settled` |
 | **B14** | **A realm one crown short of its wage bill pays nothing and loses nothing.** The `else` branch of `Wages_PayAll` is the only place the treasury is debited. And the bankruptcy escalation counter at `+0x158` **wraps to 0 after stage 5** instead of saturating, so a realm that never pays loses its armies once every six seasons, not permanently. | [V] | `industry.rs` (`BankruptcyAction`), `kingdom.md` §7.4 |
 | **B15** | **The migration inflow list is written with no `break`**, so a county's sixteen `inflowSources` bytes hold one repeated value instead of a list, and the population panel's *"arrive from"* line names the wrong county. | [D] | `population.rs:124` — *"This reproduces a documented bug."* |
@@ -267,7 +272,7 @@ is a real behaviour."*
 | **B23** | **The AI turn's completion sentinel is stored as 1000.** The increment below the dispatch sits outside the `if` that writes 999. Every reader tests `< 999`. | [V] from the disassembly (`0049A985 INC dword ptr [aiStep]`) | `ai.rs:240`; `Realm::turn_done` tests `>= 999` because of it |
 | **B24** | **Later realms in the array get a longer turn.** The finish test is `15 + 2 × realmIndex <= aiStep`, so realm 5 gets ten more steps than realm 1. Steps above 14 dispatch nowhere, so what they buy is extra chances for the army-launch condition to come good. | [D] on calling it a mistake | `ai.rs:216` |
 | **B25** | **A zero gold threshold takes a castle type out of a lord's ladder** instead of meaning "free", so two of the four lords can never build the largest castle at any treasury (§5, D7). | [V] scoped to what realm `+0x4D` counts | `ai.rs:497` |
-| **B26** | **The castle concurrency count is not refreshed as builds are ordered.** The limit is tested inside the county loop against a count that still reads what the season started with, so a lord with a limit of 4 and five castle-less counties can start **five** builds in one pass if he began it with none. | — | `ai.rs:512` |
+| **B26** | **The castle concurrency count is not refreshed as builds are ordered.** The limit is tested inside the county loop against a count that still reads what the season started with, so a lord with a limit of 4 and five castle-less counties can start **five** builds in one pass if he began it with none. | [D] — confirmed again from lords2-hd's `CastleCapFix`, whose limit table at `0x004D8AE8` is `g_aiPersonality` `+0x90` by lord, not difficulty | `ai/economy/construction.rs:36` |
 | **B27** | **The AI's ration ladder punishes a county fed on cattle.** `Ai_SetRations` (`0x004A4782`) sizes the larder as `herd*5 + herd*10 + grain*6` — counting the herd twice — and puts two dairy rungs above two store rungs. The Double dairy rung lowers the answer, so a cattle county is fed Double where a grain county holding the same food is fed Triple. Two of the four lords are graziers. | [V] on the arithmetic, [D] on calling it a bug | `ai_farm.rs:475` |
 | **B28** | **The Winter grain quota underflows for a tiny county.** The subtraction is unsigned and passed to a signed parameter, so a small county gets a negative quota and **every grain field is returned to fallow**. | [V] | `ai_farm.rs:579`, reproduced exactly by `i32` |
 | **B29** | **"Add a field" does nothing while a field is already reclaiming.** `FUN_0044C6C4` paints a reclamation order onto a wasteland tile, and a tile already reclaiming spends a place in the quota without anything happening — so at four seasons a field, the AI's expansion is stalled most of the time. | [V] | `field.rs::order_reclamation`, `ai_farm.rs:71` |
@@ -315,6 +320,9 @@ is a real behaviour."*
 | **B50** | **Figures are drawn centred using the sprite width for both axes**, so a 48-pixel man sits eight pixels left of and sixteen above his cell's corner. | — | `l2-view/src/scene.rs:191` |
 | **B100** | **Whether you can order an attack depends on a figure index left over from another sweep.** `Battle_UpdateHover` (`0x0047ED9B`) counts the local player's selected non-siege figures into `DAT_00565404`, which gates `g_battleHoverEnemy` and so gates the attack cursor and the attack order. Its loop tests `g_battleMen[local_8].owner` and `.selected` — and then `g_battleMen[**g_curBattleMan**].troopType`, a *different global*, for the third clause. `g_curBattleMan` is the shared sweep index 74 functions share and every one of them leaves it at `0x51`, one record past the end of the 80-record array. | **[V] at instruction level**: `a1 f8 e8 53 00` (`mov eax,[g_curBattleMan]`) where the two clauses either side use `mov eax,[ebp-4]`. **[I]** on the effect: `0x554480 + 81 × 0x1B0` is `0x562000`, past `.data`'s raw extent and so in zeroed BSS, where `troopType` reads 0 and the clause is true — so the count is probably right in play and the bug invisible. | **Not reproduced**, deliberately: `battlefield.rs`'s `update_hover` uses the loop variable, and says so. Reproducing an out-of-bounds read of a byte we do not model would be reproducing the *address*, not the behaviour. |
 | **B102** | **A cell set alight while all hundred missile records are in flight burns for the rest of the battle.** `FUN_00485675` (`0x00485675`) — the routine that sets a pour's cross, a bridge, and every other surface-10 fire burning — calls `Missile_Spawn` and does not test the result. With no free slot it writes the fire's class, life and remembered surface into a hundred-and-first record past the array, and then writes surface 10 onto the cell regardless. Nothing counts that record down, so nothing ever writes the surface back, and a man standing there burns until he dies. Its sibling for a wood, `FUN_00485861`, tests the same call — `if (iVar1 != 0)` — and does nothing without a slot. `docs/battle.md` §17.1. | [V] — both bodies read; the difference is the one `if` | `l2-sim/src/fire.rs::ignite` reproduces the cell's writes and the fire that never goes out; the overrun into memory past the array is not reproduced |
+| **B267** | **An archer who has just died can be ordered to fire, and keeps shooting at half damage.** `Order_ShootAtUnit` (`0x0048C974`) picks a unit's men by `owner != 0` alone (`00480000.c:5137`), and a body keeps its `owner` for the 80 frames `BattleMan_StateDead` counts before freeing the slot. An AI missile order in that window writes state 17 over state 2: the body stops counting down, fires with `men` 0 and so at band 3, `missileDamage / 2` (`:2082`), and is a target to `Missile_FindTarget` (`state != 2`) until any hit sets state 2 again (`00490000.c:1443-1445`, outside the casualty threshold). | [D] — the one test read in each function; the effect in play is unobserved | `ai/world/methods/moves.rs::shoot_at_unit` behind `Quirk::DeadArcherKeepsShooting`; `runner::is_corpse`, `missile::apply_hit`. The risen body is not given its cell back |
+| **B277** | **On Mop-Up a soldier stops after his first kill.** `BattleMan_StateMelee` (`0x004831D8`) sends the winner to chase (state 8) with `target` still the man he killed (`00480000.c:1388`). `BattleMan_StateChase` (`0x00483E55`) searches only when the target's `owner` is 0, which a corpse keeps for `BattleMan_StateDead`'s 80 frames, then sees state 2 and goes idle (`:1659–1667`). `BattleMan_StateIdle` (`0x004832EA`) is `Anim_Stand` and a missile shot, so only an enemy walking into him wakes him. The manual (p. 83) has Mop-Up attack the nearest enemy *"to end it quickly"*. Reported by lords2-hd (`MopUpFix`); issue #23. | [D]; [I] on calling it a bug, against the manual | `l2-sim/src/runner/orders/targeting.rs::retarget`, `tests_chase.rs`: reproduced, no quirk yet |
+| **B278** | **A unit on Mop-Up ignores every later order.** `Battle_ChargeAll` (`0x0047A76D`) sets `halted`. `BattleUnit_Order` (`0x00479E90`) only sets the unit's target; figures move through `BattleUnit_Reform`, which `BattleUnit_NeedsReform` (`0x00489654`) refuses while `halted` is set (`00480000.c:3682`). `halted` is cleared only by `UnitOrder_FieldFoot`/`FieldMelee` (`:4407`, `:4496`), which never run for a human unit. A box selection that is not exactly one whole unit escapes it: `BattleUnits_RegroupSelection` (`0x00478987`) allocates a fresh, zeroed unit. Reported by lords2-hd; issue #27. | [D] | `runner/modern_order_tests.rs:73` asserts the one shot stays: reproduced, no quirk yet |
 
 ### B76 — Leaving a battle early throws the battle away, and only in single player
 
@@ -408,6 +416,28 @@ cannot answer it either. `l2_kingdom::save` (**our** format, version 12) stores 
 `exploration` and `time_limit`, so a game saved by this engine does not lose them. That is a
 divergence and a deliberate one: it is our save format, and D11 already separates the two.
 
+### B108 — After a load, nothing but the player's own orders can find a path until the season ends
+
+**[D] on the reading, [D] on calling it a mistake.**
+
+`g_moveCost` (`0x004F4080`), the 64×64 cost map every `Move_FloodFill` reads, is in no
+`Save_Write` block, and `Save_Read` (`0x004ADFE6`) does not rebuild it. Its one writer,
+`Move_BuildCostMap` (`0x0046FF43`), has four callers: `Game_NewGame`, `Turn_Tick` phase 7,
+`Unit_OrderMove` and `Map_BeginMoveSelection`. A load
+therefore keeps whatever the process last built: the previous game's map, stale against the
+loaded terrain, roads and castles. Only the first game loaded in a process sees it `.bss`
+zero, every cell impassable, so that `Move_ExtractPath` returns a zero-length path and
+`Ai_AdvanceArmies` (`0x004A5667`), `PeasantMob_AdvanceAll`, `Merchant_AdvanceAll`,
+`Transport_RetargetAll`, `Army_Split` and `FUN_00467196` (the stacked unit's step aside) order
+nothing until phase 7 rebuilds it. The player opening a move order rebuilds it for everyone.
+
+**What we do.** Reproduced: `Campaign::move_cost` is not saved or hashed; the load screen
+moves the running game's map into the loaded one, so a first load in a process sees zeros and a
+later one the last game's map. It is rebuilt only where the original rebuilds it, including
+`Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): a network game starts from
+`Game_NewGame`, which rebuilds it, and a load is refused in a network game (C245), so no peer ever
+reads a carried map; a networked load, if one is added, must start every peer from zeros.
+
 ### B66 — `Options_SetDefaults` defaults one sound flag twice and, apparently, another not at all
 
 **[V]** on the duplicate; **[I]**, and no more than that, on what was meant.
@@ -471,7 +501,7 @@ inheriting a blind spot. Our answer should almost certainly be *don't*: §6.4.
 
 ## 2.8 Sieges
 
-All five arrived with the siege branch, and all five are reproduced.
+B57–B61 arrived with the siege branch. Every one is reproduced.
 
 | | the original's bug | evidence | our code |
 |---|---|---|---|
@@ -480,26 +510,15 @@ All five arrived with the siege branch, and all five are reproduced.
 | **B59** | **The engines that go into an assault are what was *ordered*, not what was finished.** The original copies each engine record's `ordered` field with no reference to the build percentages, and gets away with it only because the phase tick reaches the assault when `siegeSeasonsLeft` is zero. A caller that assaults early gets engines it has not paid for — and so does the original. | — | `siege.rs:731` — *"Reproduced as written"* |
 | **B60** | **`Army_BeginSiege`'s guard does not check whose garrison it is.** Besieging your own castle is refused only by the map's hover test never offering the order, not by the function. | — | `siege.rs:212` — *"Reproduced as the original has it"* |
 | **B61** | **A besieger starved to nothing reports stale readiness.** The whole body of the build-time recompute is inside `if (menTotal > 0)`, so an army with no men leaves `siegeSeasonsLeft` at whatever it held. | — | `siege.rs:361` |
+| **B276** | **An army arriving at its own besieged castle joins the garrison.** Readme.txt *Besieged Castles*: no army may enter the castle or strengthen the garrison until the siege is lifted. Only the order checks it: `MoveOrder_ConfirmGarrison` (`0x004A9372`) refuses on `besiegedBy` (unit `+0x19A`) with `L2.eng` 289. The arrival, `Unit_ReachCastleBuilding` (`0x004686A0`) → `Army_Garrison` (`0x004A78EA`) → `Army_GarrisonApply` (`0x004A79A3`), tests only room (`004a0000.c:3191`). So AI reinforcements (`FUN_0049F12F`, `Ai_MissionJoinGarrison` `0x004A6270`), and a human army ordered there before the siege began, merge into it. Reported by lords2-hd (`SiegeGarrisonFix`); issue #24. | [D] on the code; [I] that an army can reach the castle tile during a siege, not traced | `conquest/castle.rs::garrison_apply`: reproduced, no quirk yet |
 
 ## 2.9 Sound
 
-### B62 — Winning a battle plays the defeat fanfare
+### B62 — A won battle has no fanfare; `Ff_win.wav` ships and is never played
 
 **What the original does.** `Battle_ReturnToCampaign` (`0x004AB383`) plays a fanfare at two
-sites, one on each side of the outcome. Both name **`ff_lose.wav`** — and not through a
-shared pointer either: they are two separate string literals, at `0x004DE8F8` and
-`0x004DE904`, holding the same eleven characters.
-
-**Why it is a bug.** `Ff_win.wav` **ships**, 8-bit 11 kHz like every other effect, and
-`Lords2.exe` does not contain its name anywhere. A byte scan of the executable for each of
-the install's 771 `.wav` filenames finds 753 and misses 18; `Ff_win.wav` is one of them, and
-it is the only one of the eighteen with an obvious caller sitting right beside a literal
-that ought to be it. Two adjacent identical literals is what a copy-paste looks like in
-`.data`.
-
-**And it is sharper than "one fanfare for both", which is what the heading above assumed.**
-**[V]**, read out of the decompilation while wiring the audio layer up — the two sites are
-not *win* and *lose*. They are the same case twice:
+sites, one per branch. Both name **`ff_lose.wav`**, from two separate string literals at
+`0x004DE8F8` and `0x004DE904`:
 
 ```c
 if (g_battleLoser == g_battleArmyA) {
@@ -509,25 +528,36 @@ if (g_battleLoser == g_battleArmyA) {
 }
 ```
 
-Each arm names the army that did **not** lose. So a fanfare sounds exactly when the local
-player **wins**, and **nothing at all** sounds when he loses — the game has no defeat
-fanfare, and the file it plays for a victory is the one called *lose*. The original defect
-is therefore two defects: the wrong file, and a missing sound on the other outcome.
+`g_battleLoser` holds the **winner** (`docs/symbols.md`, four sites; the first branch hands
+the county to A's owner and destroys B). So each arm plays to the **losing** army's owner:
+the defeat fanfare sounds when the local player loses, field or siege, and a win is silent.
+**[V]** on the decompilation, and on the original's trace of `field-battle-manual`:
+`bat_los1.smk`, then `ff_lose.wav` from `0x004AB80D`.
 
-**Evidence.** **[V]** on the two call sites, on their gates, and on the executable
-containing no reference to `ff_win.wav`, asserted over the user's own install by
-`l2-game/tests/audio_install.rs::the_shipped_sounds_the_executable_never_names_are_the_eighteen_we_wrote_down`.
-**[I]** that it is a mistake, not a late decision to use one fanfare for both — but
-a decision would have deleted the file, and it is still in the box.
+**Why it is a bug.** `Ff_win.wav` **ships**, 8-bit 11 kHz like every other effect, and
+`Lords2.exe` does not contain its name anywhere: a byte scan for each of the install's 771
+`.wav` filenames finds 753, and `Ff_win.wav` is one of the 18 missing
+(`l2-game/tests/audio_install.rs::the_shipped_sounds_the_executable_never_names_are_the_eighteen_we_wrote_down`).
+**[I]** that a victory fanfare was meant and never wired.
 
-**Reproduced?** **No, and it is now blocked on a value, not on a screen.** The claim
-`ScreenId::BattleResult` is built.
-`audio::Director` cannot see is *who won*: the `BattleReport` travels inside
-`turn::TurnStep::Report` and is never parked on the `Game`, so the fanfare's gate is out of
-reach. Firing it on every battle would add a sound the original never makes, on the one
-outcome it is silent for, so it is left unwired. `crates/l2-game/src/audio/names/mod.rs` names
-the constant `fanfare::AFTER_BATTLE`, not `LOSE`, and now carries the gate beside it,
-so whoever wires it up meets both facts, not the assumption.
+**Reproduced.** `audio::after_battle` plays `ff_lose.wav` to the loser's owner only. An
+earlier reading took `g_battleLoser` at its name and played it on a win instead: our
+`field-battle-manual` trace showed `bat_win1.smk`, then `ff_lose.wav`.
+
+### B293 — Taking a county moves the campaign music one county late
+
+`County_ChangeOwner` (`0x004A72FE`) calls `Realm_UpdateTotals(newOwner)` (`004a0000.c:3039`)
+before it writes the owner, bumps `+0x29` by hand and leaves `+0x60` alone; its
+`Music_StartCampaign` (`:3045`) then reads the share **without** the county just taken. The
+county that crosses 8/15/29/43 % does not change the bed. The next recount fixes `+0x60`, and the
+next of `Music_StartCampaign`'s eight callers plays it — a castle order's film is the one a
+player hears (issue #57). The capture letter's share rungs (`0x77`–`0x7D`) read the same stale
+value. [V] on the code; [I] that the order is a slip.
+
+Reproduced: `conquest::change_owner` runs the recount first, `audio::Audio::follow` re-picks
+only on a caller. Presentation switch `l2_game::game::Quirks::music_hears_new_county`: fixed,
+the music reads the share with the new county; the stored `+0x60` the AI and the letter read
+is unchanged.
 
 ## 2.10 Screens and navigation
 
@@ -935,6 +965,28 @@ is the one function, and the job page and the tile panel both call it. Unswitcha
 the two words are the whole of what the block says about a castle that is not there,
 and a corrected pair is a different screen, not a variation of it.
 
+### B106 — `score.dat` carries 80 bytes of the battles text
+
+`FUN_0042D216` reads `0xA0` bytes at `0x51FD00` (`00420000.c:5169`) and `FUN_0042D2DC`
+writes the same `0xA0` back, but the two ten-score tables end at `0x51FD50`, where
+`FUN_0042AA90` loads `battles.eng` (`:4268`). So every save of the scores writes the first
+80 bytes of the battles text into the file, and every load writes the file's 80 bytes over
+that text. `[V]` on the lengths and addresses; what a player sees of it is `[I]` (the
+battles text is read by `Skirmish_Setup` `0x0042B7F7`, `:4566`, and whether it is reloaded
+after the scores load is unchecked). Ours writes the spill as zeros and ignores it on load
+(`screens/ratings/score_dat.rs` `SPILL`) `[D]`: the file keeps the original's length, the
+text is not ours to carry.
+
+### B107 — Nudge the pointer off a tool tip and it comes straight back, with no rest
+
+`ToolTip_Draw` (`0x00476E95`) hides a shown tip through `FUN_004770B8`, which clears
+`tipId` on `g_mouseInputChanged` and **does not touch the rest stamp**; only
+`FUN_00477131`'s own change arm restamps. So once a tip has been up a second, a one-frame
+move hides it and the next still frame shows it again at the new pointer, with no
+1,000 ms rest. `[D]` on both functions; calling it a slip is `[I]`, from the waiting arm
+restamping where the hiding arm does not. Reproduced: `tooltip::Tooltips::frame`, tested
+by `tests/tooltips/behavior.rs` *"no rest after a one-tick nudge"*. Unswitchable.
+
 ## 2.11 The turn timer
 
 ### B99 — End a turn early and a slow turn can end the next one before you see it
@@ -1016,6 +1068,7 @@ for it to live (§6.5).
 | **N11** | **`Map_PickTile` is pure geometry, so the top of a tall building belongs to the tile behind it.** The mine sprite is 58 × 47 on a 58 × 30 tile: in the original its upper half resolves to a tile where `Map_Click` finds no flags and does nothing at all. The forest is worse, at 22 rows of overhang. | **We test the frame's opacity mask when the diamond misses.** It can add an answer where the original had none; it can never move one. Reproducing the dead zone faithfully would reproduce a defect that **our own county-selection arm makes worse than it is in the original** — `Map_Click` has no such arm, so there a missed click does nothing, while ours falls through to selecting the county and opening a screen. A player reported it twice. `docs/decisions.md` C57. |
 | **N13** | **26 cells of `arm_grid.pl8` are hotspots that index the levy basket out of bounds.** The armoury's hit test (`FUN_0043582A`) accepts any non-zero cell as `g_uiHotspotId` and `FUN_004358B0` then reads `basket[id].available` — an eight-slot, 16-byte-stride array. The shipped grid holds 60…63 in 26 cells: column 0 for the first fifteen rows (x 0…7, y 0…119) and an eleven-cell sliver at y 216…223 between x 512 and 599. `basket[62]` is `0x0053F6A4 + 0x3E0`, past the end of all six realms' baskets. **[V]** on the cells and on the absence of a bound in both functions. | The 26 cells are asserted by position in `crates/l2-game/tests/armoury/main.rs` so a different `arm_grid.pl8` fails loudly. |
 | **N12** | **`g_moveOrderClickGuard` deadens the map for forty frames after a move order opens.** `Screen_FrameInput` polls the level of the mouse button, so without the guard the press that opens move-order mode is read again on the next frame as the press that confirms the destination. | Our `Event::Click` is edge-triggered: one press produces one event. The property is asserted, not the constant reproduced. `docs/decisions.md` C60. |
+| **N14** | **Escape over any yes/no box locks the game behind the exit box.** `App_WndProc` (`0x004B29BE`) answers Escape with `Menu_Quit` on any screen, and `Ui_OpenConfirm` (`0x0040E6F2`) saves `g_screenId` with no guard for a box already open (`00400000.c:8019`). The saved screen becomes the box itself (`0x1E`), *No* returns to it, and only *Yes*, which quits, gets out. [D]. Reported by lords2-hd and Jen With a B; issue #20. | **Undeclared.** Our screen stack pushes a second confirm (`screen/machine/state.rs:125`), so we never lock. To be reproduced, with the fix behind the bug-fix menu. |
 
 ---
 
@@ -1233,6 +1286,8 @@ zoom left in. `screens.md` §2.2, `l2-view/src/campaign.rs:25`.
 
 | | what is dead | evidence |
 |---|---|---|
+| **D43** | **The AI's garrison steps test a county flag nothing sets.** `FUN_0049F12F` and `FUN_004A07F2` skip on, and `Ai_MissionJoinGarrison` (`0x004A6270`) branches on, county `+0x1C2` (`g_county0_castleRuined`, `0x0053FB72`). Its one writer is `= 0` in `Castle_Order` (`00430000.c:3878`). Whether a save or scenario can carry a non-zero byte is unchecked. | [D] |
+| **D44** | **`BattleMan_LookForMelee` (`0x00483CE1`), the 5-cell search after a fight, is state 7, and nothing sets state 7.** No `.state = 7` in the decompilation and no immediate-7 store to `+0x5544B1` in the exe. The two register stores (`0x483086`, `0x483CD6`) restore `delayState`, whose writers store 8, 3 or the current state. lords2-hd's `BATTLE-RULES.md` describes this search as live. | [D] on the direct writes; [I] on unreachable, since a store through a computed pointer is not excluded |
 | **D6** | **Weapon slot 0, the crossbow, can never be found or embezzled** — `(countyId & 3) + 1` is never 0. The behavioural half is B3. | — |
 | **D7** | **The royal-castle branch is unreachable for two of the four lords**, because a zero gold threshold takes the type out of the ladder instead of making it free. The behavioural half is B25. | [V] scoped |
 | **D8** | **The Winter grain quota's `fertility < -50` rung never runs**, because `< -20` is tested first: a ruined county gets the same one-field discount as a tired one. Reproduced verbatim, with the line annotated `/* dead code */`. | [V], from the branch order in all three functions that carry it |
@@ -1256,6 +1311,7 @@ zoom left in. `screens.md` §2.2, `l2-view/src/campaign.rs:25`.
 | **D37** | **Screen `0x28` is a whole battlefield screen that nothing can enter.** It has a `Screen_FrameInput` arm (edge scroll, and a right release that goes to `0x29` and **clears the pause word** — the only site other than the pause button that does) and a `Screen_Draw` arm that paints the battlefield. Neither can run. `docs/battle.md` §15.1. Not built. | **[V]** by exhaustion, not by failing to find: all 212 `mov byte ptr [g_screenId], imm8` sites in the binary were enumerated, they cover `0x00` … `0x45`, and `0x28` is absent while `0x29`, `0x2A` and `0x2B` are present. No decompiled function assigns it, and the five indirect writes can only restore a value `g_screenId` already held. |
 | **D38** | **The battle's pause sound can never play.** `FUN_0043B9A1` toggles `DAT_0053F238` with a bitwise NOT — `Battle_Start` seeds it `0xFFFFFFFF`, so it alternates between `-1` and `0` — and then guards the sound on `if (DAT_0053F238 == 1)`. `s032_01.wav` and the flag `_DAT_005533F0` beside it are unreachable. **Corroborated from the other side:** the word has one writer that is neither a NOT nor a constant, `FUN_00434E68` — `DAT_0053F238 ^= 1`, which from `-1` would make `-2` and let the next press produce exactly `1` — and that function has **zero** rel32 calls or jumps and **zero** absolute references anywhere in the image. `docs/audio.json` `Battle_PauseButton#1`, which was filed `missing` until this was read. | **[V]** on the two writes and the test, and on the unreferenced XOR. **[I]** that the author meant `== 0` and wanted a sound on *unpause*, which is the only reading in which the branch means anything. |
 | **D39** | **A whole slider widget that nothing instantiates** — painter `FUN_0040D271` (`g_systemSheet` frames `0x4A` left arrow, `0x4B` right arrow, `0x4C` thumb, over a trough), hit-tester `FUN_0040D3F5`, thumb drag `FUN_0040D5A0`, and the two arrows `FUN_0040D6AD` / `FUN_0040D7B8`. The arrows each play `Sound_RestartSlot(1)`, `click3.wav`, and the thumb drag does not. The consequence worth recording is audio's: **the pointer click is two live call sites, not four** — `docs/audio-triggers.md` had corrected *"one site behind one hit-tester"* to *"four, behind three"*, and the truth is *two, behind one* (`Widget_Test`). `docs/audio.json` `FUN_0040d6ad#1`, `FUN_0040d7b8#1`. | **[V]** from the player's own `Lords2.exe`: `FUN_0040D3F5` and `FUN_0040D271` have zero `E8` rel32 calls, zero `E9`/`EB`/`0F 8x` jumps and zero absolute dword references across the whole image; the three inner functions' only callers (`0x0040D4A6`, `0x0040D50D`, `0x0040D566`) are inside `FUN_0040D3F5`. **The control:** `Widget_Test` scores 36 rel32 callers and also zero absolute references, so an absolute scan alone proves nothing in this binary. |
+| **D42** | **A realm eliminated mid-battle cannot happen in a single-player game.** `Realm_Eliminate` (`0x0049CF20`) opens with `if (g_battlePhase == 2) FUN_0047FE0B(realm)`, which puts every figure of that realm to `men = 0`, state 2, nobody's selection, and plays `FUN_004262CF(0xD)` — `deadguy4.wav` — once per figure. Nothing single player runs calls it. Its three call sites are `0x0043E726` in `Net_OnSessionEvent` (event 2, a player leaving, once `g_appPhase` is 3 or more), `0x0049B331` in `Mp_DropDepartedPlayers`, and `0x0049CF09` in `FUN_0049CEBE` — which eliminates every realm from 2 to 5 that still has strength and re-ranks, **[I]** a debug *win* left unwired. The first is reached only from `Net_PumpReceive` (`0x004B8C3A`), whose whole body sits inside `if (g_multiplayer != 0)`; the second's body sits inside the same test; the third has no reference at all. `g_multiplayer` (`0x00553030`) is set to 1 in one place, `Net_JoinGame` (`0x004B7250`), after `Net_ConnectWizard` succeeds. **Not dead in a network game:** a peer who drops during a battle loses his whole army on the field, with a death cry per figure. That path belongs to the session layer `docs/netcode.md` replaces rather than ports, so it is filed here and not built. `docs/audio.json` `FUN_0047fe0b#1`. | **[V]** from the player's own `Lords2.exe` by `tools/oracle/reaches.js`: `FUN_0049CEBE` has zero `E8` calls, zero `E9` jumps and zero absolute dwords; `Realm_Eliminate` has exactly the three `E8` calls above and nothing else; `FUN_0047FE0B`'s one call is `0x0049CF3A`, inside `Realm_Eliminate`. The two `g_multiplayer` gates, `Net_OnSessionEvent`'s one caller and `g_multiplayer`'s writers are read from the decompilation; no block copy to a literal address covers `0x00553030`. A write through a computed pointer is not excluded. |
 | **D40** | **The degraded castle has three spoken lines and nothing says them.** `FUN_004B39E8(county)` is `if (castleDegraded != 0 && castleType != 0)`, then a three-way pick on the pair at `+0x1D0`/`+0x1D4` — `S075_04.wav` when both are non-zero, `S075_03.wav` when only the first is, `S075_02.wav` when only the second — and `Sound_PlayFile(name, 1, 0)`. All three files ship. **The function has no caller.** It is the odd one out of eight sibling voice thunks (`FUN_004B36C0` … `FUN_004B3B92`), every one of which is called from exactly the screen its table belongs to; this one is called from nowhere, so `S075_02/03/04` are three narrated lines about a crumbling keep that the shipped game cannot reach. `docs/audio.json` `FUN_004b39e8#1`. | **[V]** from the player's own `Lords2.exe`: zero `E8` rel32 calls and zero `E9` jumps target `0x004B39E8` anywhere in the image, and no dword in any section holds that address, so no function-pointer table reaches it either. **The control is D39's:** `Widget_Test` scores 36 rel32 callers under the same scan, and its sibling `FUN_004B3714` scores exactly one — `0x0043AF1D`, inside `Sidebar_Button`. **[I]** that it was written for the map information panel's castle arm, where `FUN_004B37BC` speaks `S071_*` for an *intact* castle and says nothing about a degraded one. |
 | **D26** | **Two one-past-the-end reads saved by adjacent padding.** `Score_RankRealms`' bubble sort reads one pair past the five-entry rank table, and the function zeroes the two dwords at `0x00565438` two statements earlier; and rows 8 and 9 of both campaign tables are zeroed padding, which is what makes the eighth win's read harmless. | [V] |
 | **D27** | **The far campaign zoom shows 40 of 64 usable lattice columns and cannot scroll**, so 24 columns are unreachable in the original's view. | — |
@@ -1488,7 +1544,7 @@ value:
 
 That leaves a group of roughly a dozen worth exposing, all of them things a player could
 notice: **B1** harvest weather, **B2** the event deck's parity, **B3** the weapon slot,
-**B4** the empire tax byte, **B10**/**B11** ale, **B12** the castle switch, **B13** the levy
+**B4** the empire tax byte, **B10**/**B11** ale, **B13** the levy
 slider, **B14** the free wage bill, **B27** the AI ration ladder, **B25**/**B26** the AI's
 castle ladder, **B42**/**B43** the merchant and mercenary walks, **B51**–**B54** the victory
 oddities.
@@ -1519,7 +1575,7 @@ instinct.
    default is permanent.
 
 4. **The counter-argument, stated honestly.** Some of these are not interesting defects, just
-   annoying: B13's lying levy slider and B12's inverted castle switch are interface faults
+   annoying: B13's lying levy slider is an interface fault
    nobody has ever enjoyed, and a new player meeting them will file bugs against us. The honest
    answer is that the group exists so they can be turned off in one click, and that
    the *documented* default is worth more than the *pleasant* one. If any entry is ever

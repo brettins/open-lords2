@@ -15,7 +15,7 @@ node tools/draws/mapdraws.js --sites   # every call site, one line each
 ## 0. The headline
 
 > **The campaign map makes 139 draw calls. 121 of them are live, 10 are behind debug
-> switches and 8 are dead code. We reproduce 71 of the 121, and we make about 29 draws the
+> switches and 8 are dead code. We reproduce 117 of the 121, and we make about 29 draws the
 > original does not.**
 
 **Read `reproduced` as coverage and not as fidelity** — it means *we make a corresponding
@@ -23,28 +23,30 @@ draw*, not *at the original's coordinates*. §5a has the measurement that forced
 distinction: of the eighteen draws read back line-by-line against their call sites, **three
 were four pixels wrong** and every test in the tree passed.
 
-That is **59 %** — 54 % until C189 drew the far-zoom box's four words, 57 % until the
-besieger's camp mark.
-`docs/arms.json` holds **25** input arms for the same two screen ids (`0x00` and `0x10`) and
-marks **20** of them reproduced — **80 %**. So on the screen a player spends most of the game
-looking at:
+That is **97 %**. It was 59 % when this audit first counted (71), and most of the climb
+was draws built and never credited, not new work.
 
-> **We answer four gestures in five and we draw three pictures in five.**
-
-That gap is the whole argument for this audit existing. It is not visible from the input
-side, it is not visible from any test, and it is the shape both of the player's reports —
-*"I see placeholder shit everywhere"* and *"why do the pastures not have cows in them?"* —
-were about. Neither of those is an arm.
-
-The misses are not evenly spread. Three areas hold 42 of the 50, and each is one of
-`docs/draws.md` §3's three hiding places:
+Four are missing, and three of them are the multiplayer chat banner:
 
 | area | live | ours | missing | which hiding place |
 |---|---:|---:|---:|---|
-| `Sprite_TopIt`'s tile overlays | 18 | 4 | **14** | a ladder whose arms nobody enumerated |
-| the sidebar's produce and industry rows | 31 | 10 | **21** | a variable widget count |
-| drawn from `Battle_Frame`, not from a painter | 16 | 9 | **7** | outside the painter |
-| everything else | 56 | 48 | 8 | — |
+| `Sprite_TopIt`'s tile overlays | 18 | 18 | 0 | a ladder whose arms nobody enumerated |
+| the sidebar's produce and industry rows | 31 | 31 | 0 | a variable widget count |
+| drawn from `Battle_Frame`, not from a painter | 16 | 13 | **3** | outside the painter |
+| everything else | 56 | 55 | 1 | — |
+
+The three are the chat banner (§5.6), which is not ours: `docs/netcode.md` has no chat.
+The wait glyph and the heartbeat are drawn since 2026-09-23 (`net/status.rs`). The one is `FUN_00405602`'s zoom-1
+fill, unreachable (§2 note ¹).
+
+**2026-09-23 re-read.** 71 → 92: thirteen were built and never credited (`Sprite_TopIt`'s
+eight industry frame writes and both herd arms; the path ball's `0x4E`; three menu-bar draws);
+eight are new (the damage animation, arms 3 and 5c; both `Map_DrawArmies` banners; the menu
+bar's bevel). 92 → 114: the sidebar row said 10 and §2 said 27; both were stale. Read
+painter by painter against `rows.rs`, all 31 are drawn — the seven `Ui_DrawDelta`s (§5.5)
+and the reclamation row's second figure had landed without the tally moving. The drop-down's
+fourth draw, the picked caption, was drawn embossed; `FUN_0040C725` draws it inside
+`DAT_005AEA40 = 1`, flat, and now so do we.
 
 ---
 
@@ -88,15 +90,15 @@ dispatcher sets; **dead** = no caller, or an unreachable zoom.
 | `FUN_0042A8D1` | `0x0042A8D1` | surround, left half | live | 1 | 1 |
 | `FUN_0042A9AB` | `0x0042A9AB` | surround, right half | live | 1 | 1 |
 | `FUN_00405602` | `0x00405602` | a zoom-1 edge fill | live¹ | 1 | 0 |
-| **`Sprite_TopIt`** | `0x004071A0` | **six tile overlays** | live | **18** | **4** |
+| **`Sprite_TopIt`** | `0x004071A0` | **six tile overlays** | live | **18** | **18** |
 | `FUN_00407F82` | `0x00407F82` | the besieger's banner and its count | live | 2 | 2 |
-| `Map_DrawPathMarker` | `0x004081A6` | a path ball | live | 2 | 1 |
-| `Map_DrawArmies` | `0x00408438` | a unit, and its banner | live | 3 | 1 |
-| `Screen_DrawMenuBar` | `0x00419C78` | the 640 × 24 bar | live | 8 | 4 |
+| `Map_DrawPathMarker` | `0x004081A6` | a path ball | live | 2 | 2 |
+| `Map_DrawArmies` | `0x00408438` | a unit, and its banner | live | 3 | 3 |
+| `Screen_DrawMenuBar` | `0x00419C78` | the 640 × 24 bar | live | 8 | 8 |
 | `CountyStrip_Draw` | `0x0040F7D3` | the county strip | live | 18 | 18 |
-| `FUN_004100AF` | `0x004100AF` | strip row: cattle | live | 5 | 4 |
-| `FUN_0041023A` | `0x0041023A` | strip row: grain | live | 5 | 4 |
-| `FUN_004103C5` | `0x004103C5` | strip row: reclamation | live | 4 | 2 |
+| `FUN_004100AF` | `0x004100AF` | strip row: cattle | live | 5 | 5 |
+| `FUN_0041023A` | `0x0041023A` | strip row: grain | live | 5 | 5 |
+| `FUN_004103C5` | `0x004103C5` | strip row: reclamation | live | 4 | 4 |
 | `FUN_00410502` | `0x00410502` | strip row: iron² | live | 2 | 2 |
 | `FUN_00410598` | `0x00410598` | strip row: stone² | live | 2 | 2 |
 | `FUN_0041062E` | `0x0041062E` | strip row: wood² | live | 2 | 2 |
@@ -105,12 +107,12 @@ dispatcher sets; **dead** = no caller, or an unreachable zoom.
 | `Minimap_Draw` | `0x00410AA9` | the minimap plate | live | 6 | 6 |
 | `Minimap_DrawOverlay` | `0x00410CBD` | its county tint | live | 1 | 1 |
 | `Screen_DrawEndTurn` | `0x0041A734` | the End Turn strip | live | 2 | 2 |
-| `FUN_0040C725` | `0x0040C725` | an open drop-down | live | 4 | 3 |
+| `FUN_0040C725` | `0x0040C725` | an open drop-down | live | 4 | 4 |
 | `FUN_00420316` | `0x00420316` | the multiplayer chat banner | live | 3 | 0 |
-| `FUN_0042476B` | `0x0042476B` | the network-wait glyph | live | 1 | 0 |
+| `FUN_0042476B` | `0x0042476B` | the network-wait glyph | live | 1 | 1 |
 | `FUN_0041A639` | `0x0041A639` | the turn timer | live | 2 | 2 |
-| `FUN_0041A844` | `0x0041A844` | the multiplayer heartbeat | live | 2 | 0 |
-| **`FUN_00476E95`** | `0x00476E95` | **the tooltip** | live | 4 | 4 |
+| `FUN_0041A844` | `0x0041A844` | the multiplayer heartbeat | live | 2 | 2 |
+| **`ToolTip_Draw`** | `0x00476E95` | **the tooltip** | live | 4 | 4 |
 | `FUN_00408C50` | `0x00408C50` | two per-tile debug numbers | debug | 2 | 0 |
 | `FUN_004248A3` | `0x004248A3` | a four-number debug box | debug | 5 | 0 |
 | `FUN_004247F5` | `0x004247F5` | `DUMB VIEW ON` | debug | 3 | 0 |
@@ -507,20 +509,26 @@ field where `+0x290` leaves a four-byte hole that is the stone row's word; and e
 fixture save on this machine stores, at `+0x2A8 + c*0x18`, the forecast its own record `c`'s
 workers produce — never record `c + 1`'s (`crates/l2-scenario/tests/import/main.rs`).
 
-### 5.6 Three widgets are drawn over the map from `Battle_Frame` and are in no document
+### 5.6 Four widgets are drawn over the map from `Battle_Frame` and are in no document
 
-None of these is in `Screen_DrawCampaign`; all three are per-frame calls from the whole-game
+None of these is in `Screen_DrawCampaign`; all four are per-frame calls from the whole-game
 frame function, which is `docs/draws.md` §3's first hiding place.
 
 | what | function | draws |
 |---|---|---|
 | **the turn timer** | `FUN_0041A639` | `Misc_cty` frame `0x60` at **(404, 430)** plus the seconds left, `' '` + digits + `" "`, **centred** in 50 pixels from (424, 442), when `g_battlePhase == 0 && 0 < DAT_005440C8 && (DAT_0055403C < 1 \|\| aiStep == 999) && 0 < g_optTimeLimit && DAT_004D2E80[g_screenId] == 0` — **reproduced**, `crate::turn_clock` |
-| **the multiplayer chat banner** | `FUN_00420316` | a shaded 480 × 32 plate at (0, 24) and two lines in the two realms' own colours, on a countdown that ends by forcing a full map redraw |
-| **the network-wait glyph** | `FUN_0042476B(10, 0x1E)` | `Panels.pl8` frame **`0x105`** — the file's one 48 × 48 glyph — at (10, 30) while a peer is behind, for at most 1,600 ms |
-| **the heartbeat** | `FUN_0041A844` | a 8 × 3 filled bar at (2, 476) and a 10 × 5 outline at (1, 475), recoloured every twelve frames from the tick counter |
+| **the multiplayer chat banner** | `FUN_00420316` | a shaded 480 × 32 plate at (0, 24) and two lines in the two realms' own colours, on a countdown that ends by forcing a full map redraw — **not ours**: our network game has no chat (`docs/netcode.md`), and a chat is a protocol message plus a text-entry arm, not cheap |
+| **the network-wait glyph** | `FUN_0042476B(10, 0x1E)` | `Panels.pl8` frame **`0x105`** — the file's one 48 × 48 glyph — at (10, 30) while a peer is behind, for at most 1,600 ms, outside a battle — **reproduced** as our stall indicator, `net/status.rs` `wait_glyph`; in a battle, where it draws nothing, our wait box stays, and the 1,600 ms cap is not ours (the glyph lasts the stall) |
+| **the heartbeat** | `FUN_0041A844` | a 8 × 3 filled bar at (2, 476) and a 10 × 5 outline at (1, 475), recoloured every twelve frames: `0xFA` when Gtime (`DAT_0057C998`) moved, else `0xF9`, rim `0x3F`; multiplayer-only — **reproduced**, `net/status.rs` `Beat`, Gtime read as the lockstep tick [I] |
 
 The turn timer sits **inside the map viewport**, 74 pixels left of the sidebar, which is the
 only thing on this screen that does.
+
+**The battlefield's entry clear.** `Screen_DrawBattlefield` (`0x004233F7`) opens with
+`Gfx_ClearScreen` (`FUN_004B1867`: memset 0 over 640 x 480 via `FUN_004B3E51`), and that
+clear is the only painter of the bottom band under the field. **Reproduced**: `canvas.clear(0)`
+at the head of `BattlefieldScreen::draw`, tested by `battle_picture/band.rs`. The rows 472-473
+painter `FUN_0041424A` belongs to `Map_ZoomOut` alone, not to the battlefield. [D]
 
 ### 5.7 The surround is not redrawn unless it is water
 
@@ -886,7 +894,7 @@ wants is two bytes, which is the same shape as the mercenary marker's one;
   draws nothing. Not observable because there is nothing to observe; `docs/bugs.md`;
 * **a garrison whose shield differs from the county's** — the case §4's missing guard is
   about;
-* **the multiplayer four** (chat, heartbeat, wait glyph, turn timer) — need a second peer;
+* **the multiplayer four** (chat, heartbeat, wait glyph, turn timer) — need a second peer; the glyph and heartbeat are read from the decomp only [D];
 * **fog of war** — needs `g_optExploration` set at new-game time;
 891: * **the far-zoom caption** — reachable.
 

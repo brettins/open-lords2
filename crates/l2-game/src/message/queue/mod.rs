@@ -25,6 +25,8 @@ impl MessageQueue {
             pending: false,
             open: None,
             timer: 0,
+            letters: Vec::new(),
+            tip_at: (0, 0),
         }
     }
 
@@ -46,6 +48,7 @@ impl MessageQueue {
 
     /// `Msg_Enqueue` (`0x00472BC5`) — **the peer filter and the ring write.**
     pub fn enqueue(&mut self, record: Record, local_player: u8) -> bool {
+        l2_net::trace!("message", 0x00472BC5, "Msg_Enqueue", group = record.group, category = record.category, to = record.to, from = record.from, county = record.county);
         if !(record.to == 0 || record.to == local_player) {
             return false;
         }
@@ -60,6 +63,10 @@ impl MessageQueue {
 
     pub fn post(&mut self, letter: Letter, local_player: u8) -> bool {
         self.enqueue(Record::from(letter), local_player)
+    }
+
+    pub fn tip_at(&self) -> (i32, i32) {
+        self.tip_at
     }
 
     pub fn pull(&mut self) -> bool {

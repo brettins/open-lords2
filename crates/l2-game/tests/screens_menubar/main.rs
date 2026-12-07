@@ -5,24 +5,16 @@
 mod common;
 
 mod menu_bar;
-pub use menu_bar::*;
 mod turn_timer;
-pub use turn_timer::*;
 
 use common::*;
 
 use l2_game::game::Assets;
-use l2_game::input::Event;
 use l2_game::screen::Ctx;
 use l2_game::screen::Machine;
-use l2_game::screen::ScreenId;
-use l2_game::screens::map::MapScreen;
 use l2_game::screens::menubar;
-use l2_game::screens::options::Page as OptionsPage;
-use l2_game::screens::saveload::Mode as SaveLoadMode;
 use l2_game::shell::font;
 use l2_game::Game;
-use l2_view::chrome;
 use l2_view::Canvas;
 
 fn tick_stack(m: &mut Machine, game: &mut Game, assets: &Assets, n: u32) {
@@ -54,7 +46,9 @@ fn timer_digits(canvas: &Canvas, assets: &Assets, v: i32) -> Option<(i32, i32)> 
 /// the picture two pixels and leaves this where it is.
 fn timer_digits_expected(assets: &Assets, v: i32) -> (i32, i32) {
     let space = body_width(assets, " ");
-    let buffer = body_width(assets, &format!(" {v}")) + space;
+    // Ui_DrawNumberRight 0x004030C6 00400000.c:1500-1509: the suffix lands past the NUL.
+    let buffer = body_width(assets, &format!(" {v}"));
     (((0x32 - buffer) / 2).max(0) + space, 0)
 }
 
+mod dropdown_shot;

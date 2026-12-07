@@ -42,10 +42,9 @@ pub use layout::*;
 mod icons;
 pub use icons::*;
 mod art;
-pub use art::*;
 
+use crate::pulses::Pulse;
 use crate::sheet::Sheet;
-use crate::Canvas;
 
 pub const CLUSTER_COUNT: usize = 8;
 
@@ -190,7 +189,9 @@ pub struct Overlay {
     pub first: usize,
     pub frames: usize,
     pub at: (i32, i32),
-    pub period_ms: u32,
+    /// `Village_Animate` (`0x00412421`) steps on `DAT_00591510` (`g_pulse80`) or
+    /// `DAT_0057D3AC` (`g_pulse160`): five on the slow one, one on the fast [V].
+    pub pulse: Pulse,
 }
 
 /// **Every overlay `Village_Animate` (`0x00412421`) draws, in its own order.**
@@ -208,72 +209,25 @@ pub struct Overlay {
 ///   whole executable. Two animations were cut and their clocks were left
 ///   running. `docs/bugs.md` has the row.
 pub const OVERLAYS: [Overlay; 6] = [
-    Overlay { industry: None, villani1: false, first: 0x19, frames: 8, at: (0x50, 0xAF), period_ms: PULSE_SLOW_MS },
-    Overlay { industry: None, villani1: false, first: 0x21, frames: 7, at: (0x72, 0xC3), period_ms: PULSE_FAST_MS },
-    Overlay { industry: None, villani1: false, first: 0x0F, frames: 10, at: (0x16E, 0x125), period_ms: PULSE_SLOW_MS },
-    Overlay { industry: Some(0), villani1: false, first: 7, frames: 8, at: (0xF3, 0x104), period_ms: PULSE_SLOW_MS },
-    Overlay { industry: Some(3), villani1: false, first: 0, frames: 7, at: (0xA3, 0x1B), period_ms: PULSE_SLOW_MS },
-    Overlay { industry: Some(1), villani1: true, first: 0, frames: 18, at: (0xA4, 0x0C), period_ms: PULSE_SLOW_MS },
+    Overlay { industry: None, villani1: false, first: 0x19, frames: 8, at: (0x50, 0xAF), pulse: Pulse::P160 },
+    Overlay { industry: None, villani1: false, first: 0x21, frames: 7, at: (0x72, 0xC3), pulse: Pulse::P80 },
+    Overlay { industry: None, villani1: false, first: 0x0F, frames: 10, at: (0x16E, 0x125), pulse: Pulse::P160 },
+    Overlay { industry: Some(0), villani1: false, first: 7, frames: 8, at: (0xF3, 0x104), pulse: Pulse::P160 },
+    Overlay { industry: Some(3), villani1: false, first: 0, frames: 7, at: (0xA3, 0x1B), pulse: Pulse::P160 },
+    Overlay { industry: Some(1), villani1: true, first: 0, frames: 18, at: (0xA4, 0x0C), pulse: Pulse::P160 },
 ];
-
-/// **The village's animation clock, in milliseconds — and where the numbers
-/// come from.** **[V]**
-///
-/// `Village_Animate` does not count frames. It reads two booleans,
-/// `DAT_00591510` and `DAT_0057D3AC`, and steps its counters only when they are
-/// set. `FUN_004BBC80` is where they are set, once per frame, and it is a pure
-/// pulse generator:
-///
-/// ```c
-/// DAT_00591510 = 0; DAT_0057d3ac = 0;  /* …and six more, cleared every call */
-/// now = timeGetTime();
-/// if (0x13 < (int)(now - last) || (int)(now - last) < 0) { ticks++; last = now; }
-/// if (3 < ticks) {                      /* every 4 x 20 ms = 80 ms */
-///   ticks = 0;
-///   DAT_00591510 = 1;
-///   if (1 < ++half) { half = 0; DAT_0057d3ac = 1; }   /* every 2 x 80 ms = 160 ms */
-///   /* …and /4, /8, /13, /16, /24, /32 for six other subscribers */
-/// }
-/// ```
-///
-/// So the base is **20 ms**, `DAT_00591510` fires at **80 ms** and
-/// `DAT_0057D3AC` at **160 ms**. Five of the six overlays are on the slow
-/// pulse and one — the second unconditional one — is on the fast one.
-///
-/// The same two pulses drive `FUN_004071A0`, the campaign map's waving flag,
-/// which is where they can be checked against something already drawn.
-pub const PULSE_FAST_MS: u32 = 80;
-/// The 160 ms pulse — `DAT_0057D3AC`, two of the fast one.
-pub const PULSE_SLOW_MS: u32 = 160;
-
-/// **The gate at the head of `Tick_Pulses` (`0x004BBC80`), and it throws its
-/// remainder away.**
-///
-/// ```c
-/// now = timeGetTime();
-/// if (0x13 < (int)(now - stamp) || (int)(now - stamp) < 0) {
-///     DAT_005AEB2C++;  DAT_0058FCB0 = 1;  stamp = now;     /* now, not +20 */
-/// }
-/// ```
-///
-/// `docs/decisions.md` C179, which found it in the armoury walker.
-pub const GATE_MS: u32 = 20;
-
-pub const PULSE80_GATES: u32 = PULSE_FAST_MS / GATE_MS;
 
 /// Their periods, for anyone who goes looking: `DAT_004D2934` wraps at `0x14`
 /// (21 frames) on the slow pulse and `DAT_004D2948` at `0x0F` (16 frames) on
 /// the fast one. Kept here because "we did not find a consumer" is a claim
 /// somebody will want to re-check, and the addresses are the way to do it.
-pub const DEAD_COUNTER_PERIODS: [(u32, usize); 2] = [(PULSE_SLOW_MS, 21), (PULSE_FAST_MS, 16)];
+pub const DEAD_COUNTER_PERIODS: [(Pulse, usize); 2] = [(Pulse::P160, 21), (Pulse::P80, 16)];
 
-/// It is deliberately not `Copy`: a clock that can be duplicated is a clock
-/// that gets stepped twice. `docs/decisions.md` C63.
+/// `Village_Animate`'s (`0x00412421`) counters: `g_pulse80` and `g_pulse160`
+/// seen since the village opened. Not `Copy` (C63).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct AnimationClock {
-    elapsed_ms: u32,
-    gates: u32,
-    pulses: [u32; 2],
+pub struct Beats {
+    counts: [u32; 2],
 }
 
 pub struct VillageArt {
@@ -315,48 +269,6 @@ mod tests {
         let mut b: Vec<u8> = FILL_ORDER_OTHER.iter().copied().filter(|&v| v != 99).collect();
         b.sort_unstable();
         assert_eq!(b, (1..=12).collect::<Vec<u8>>());
-    }
-
-    /// **`Tick_Pulses` (`0x004BBC80`) throws its remainder away**: it fires on
-    /// the first tick 20 ms after the last and then sets `stamp = now`. At the
-    /// 16 ms tick a gate is two ticks, so the 80 ms pulse is eight ticks and
-    /// the 160 ms one sixteen — not five and ten. C179.
-    #[test]
-    fn the_pulse_chain_drops_its_remainder_at_every_rung() {
-        const TICK_MS: u32 = 16;
-        let mut clock = AnimationClock::new();
-        let mut first = [0u32; 2];
-        for n in 1..=240u32 {
-            clock.tick(TICK_MS);
-            for k in 0..2 {
-                if first[k] == 0 && clock.pulses[k] == 1 {
-                    first[k] = n;
-                }
-            }
-        }
-        assert_eq!(first, [8, 16], "80 ms is eight ticks at a 16 ms tick, 160 ms is sixteen");
-        assert_eq!(clock.pulses, [30, 15], "240 ticks, against the 48 and 24 a carry gives");
-
-        let mut slow = AnimationClock::new();
-        assert!(!slow.tick(1000), "a 1000 ms tick is one gate and no pulse");
-        assert_eq!(slow.pulses, [0, 0]);
-
-        let mut exact = AnimationClock::new();
-        for _ in 0..PULSE80_GATES {
-            exact.tick(GATE_MS);
-        }
-        assert_eq!(exact.pulses, [1, 0], "four 20 ms gates are one 80 ms pulse");
-    }
-
-    /// The rungs the campaign map's wheels ride, in gates. Four rungs, the same
-    /// chain: `g_pulse80`, `g_pulse160`, `DAT_0057D3C8`, `DAT_0058FD08`.
-    #[test]
-    fn every_rung_is_its_milliseconds_in_twenty_millisecond_gates() {
-        assert_eq!(
-            [80, 160, 320, 640].map(gates_per_rung),
-            [4, 8, 16, 32],
-            "a rung counts gates; dividing it by the tick length is the C179 error"
-        );
     }
 
     #[test]

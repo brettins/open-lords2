@@ -24,10 +24,10 @@ fn the_root_is_the_one_the_application_starts_on() {
 /// C27, nine instances, and this was the tenth.
 #[test]
 fn the_application_calls_the_director() {
-    let src = include_str!("../../src/main.rs");
+    let src = include_str!("../../src/app_frame.rs");
     assert!(
         src.contains("self.director.listen(&mut self.audio, &self.machine, &self.game)"),
-        "main.rs no longer calls Director::listen, so nothing drives the audio layer \
+        "app_frame.rs no longer calls Director::listen, so nothing drives the audio layer \
          and every test in this file passes anyway"
     );
     assert!(
@@ -100,7 +100,8 @@ fn the_conquest_interstitial_plays_its_own_bed() {
     assert_eq!(Music::Setup.file(), "setup.wav");
     assert!(Music::Setup.loops(), "`Music_Play(…, 0, 1)` below the eighth map");
 
-    game.campaign.map = l2_game::victory::CAMPAIGN_LENGTH;
+    // g_campaignMap is g_options+0x78, the persisted block. ablation: ours/conquest-music-live-campaign
+    game.prefs.kept.campaign_map = l2_game::victory::CAMPAIGN_LENGTH;
     assert_eq!(audio::scene(&m, &game), Scene::Conquest { ended: true });
     assert_eq!(Music::Setup2.file(), "setup2.wav");
     assert!(!Music::Setup2.loops(), "`Music_Play(…, 0, 0)` above it");
@@ -111,7 +112,12 @@ fn the_front_end_is_its_own_scene_on_all_thirteen_of_its_pages() {
     let game = world();
     for page in SetupPage::ALL {
         let m = Machine::new(ScreenId::Setup(page));
-        assert_eq!(audio::scene(&m, &game), Scene::FrontEnd, "{page:?}");
+        let skirmish = matches!(
+            page,
+            SetupPage::Skirmish | SetupPage::SkirmishMulti | SetupPage::SkirmishFile
+        );
+        let want = if skirmish { Scene::Skirmish } else { Scene::FrontEnd };
+        assert_eq!(audio::scene(&m, &game), want, "{page:?}");
     }
     let mut m = Machine::new(APP_ROOT);
     m.push(ScreenId::Index);
@@ -135,5 +141,23 @@ fn the_battlefield_is_battle_music_under_whatever_is_over_it() {
     );
     m.push(ScreenId::Info(l2_game::screens::info::Target::Tile(0)));
     assert!(matches!(audio::scene(&m, &game), Scene::Battle(_)), "a panel over the field");
+}
+
+/// `setup3.wav` on the skirmish pages: `docs/audio.json` FUN_00433155#1,
+/// FUN_00497a34#1, Screen_FrameInput#1/#2. 0x2E/0x2F leave the bed alone.
+///
+/// Ablation: the `Scene::Skirmish` arm of `audio::scene`.
+#[test]
+fn the_skirmish_pages_are_their_own_bed_and_the_sheets_keep_the_battles() {
+    let game = world();
+    for page in [SetupPage::Skirmish, SetupPage::SkirmishMulti, SetupPage::SkirmishFile] {
+        let m = Machine::new(ScreenId::Setup(page));
+        assert_eq!(audio::scene(&m, &game), Scene::Skirmish, "{page:?}");
+    }
+    for id in [ScreenId::Ratings, ScreenId::Rank] {
+        let m = Machine::new(id);
+        assert_eq!(audio::scene(&m, &game), Scene::Sheet, "{id:?}: Battle_CheckOutcome");
+    }
+    assert_eq!(audio::scene(&Machine::new(APP_ROOT), &game), Scene::FrontEnd);
 }
 

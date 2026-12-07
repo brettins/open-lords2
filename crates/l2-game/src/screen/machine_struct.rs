@@ -9,6 +9,9 @@ use crate::input::Event;
 
 pub struct Machine {
     pub(crate) stack: Vec<Box<dyn Screen>>,
+    /// [D] ours: steps follow g_optGameSpeed's clock (`crate::screen::pace`) only where the app
+    /// sets this; a test's machine runs one step a frame, so its frame numbers are tick numbers.
+    pub pace_by_speed: bool,
     pub(crate) quit: bool,
     pub(crate) dirty: bool,
     pub(crate) clicks: u32,
@@ -33,6 +36,8 @@ pub struct Machine {
     /// (`0x00476DA9`) saved in `_DAT_004F0350`. See
     /// [`Machine::seat_tip_host`].
     pub(crate) tip_seat: Option<ScreenId>,
+    /// The lockstep clock's `remaining` last frame: [`crate::turn_clock::seat_saw_expiry`].
+    pub(crate) clock_seen: Option<i32>,
 }
 
 

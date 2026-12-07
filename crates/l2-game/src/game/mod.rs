@@ -16,29 +16,26 @@
 //! and putting them in the same struct is how a save file ends up with a
 //! tile-set in it.
 
+mod settings;
+pub use settings::*;
+mod quirk_set;
+pub use quirk_set::*;
+
 mod assets;
 pub use assets::*;
+pub mod custom_maps;
+pub mod map_import;
+mod map_pack;
 
 mod unit_frames;
 pub use unit_frames::*;
 mod levy;
 pub use levy::*;
 mod game_methods;
-pub use game_methods::*;
 
-use l2_formats::maps::{MapSet, MapSlot};
-use l2_formats::Palette;
-use l2_kingdom::county::{LABOUR_CEILING_IGNORED, MAX_COUNTIES};
+use l2_kingdom::county::MAX_COUNTIES;
 use l2_kingdom::realm::MAX_REALMS;
-use l2_kingdom::tables::JOB_IDLE_TOWNSFOLK;
 use l2_kingdom::{Kingdom, SeasonReport};
-use l2_mods::vfs::Vfs;
-use l2_view::campaign::{self, MapAssets};
-use l2_view::chrome::{Chrome, Minimap};
-use l2_view::village::VillageArt;
-use l2_view::Ink;
-
-use crate::shell::ShellAssets;
 
 /// The highest tax rate the interface will set.
 ///
@@ -62,277 +59,6 @@ pub use l2_kingdom::tables::MAX_TAX_RATE;
 /// widget.
 pub use l2_kingdom::county::MAX_RATION_SPLIT;
 
-/// **The machine's preferences** — the original's `g_options` block, minus the
-/// parts that are the world's.
-///
-/// # The third category, and it is a category
-///
-/// There are three kinds of switch in this engine and conflating any two of
-/// them is a real fault:
-///
-/// | | where | reaches the simulation? | in the save? |
-/// |---|---|---|---|
-/// | a **rule** the game was started with | [`l2_kingdom::kingdom::Options`] | yes, and the lockstep digest | the world's save |
-/// | a **quirk** — one of the original's defects, switched | `Options::quirks` if behavioural, [`Quirks`] if presentation | behavioural: yes. presentation: never | behavioural only |
-/// | a **preference** — sound, animation, scroll speed | here | **never** | not the world's save |
-///
-/// A preference is what *this machine* is like, not what *this game* is. Two
-/// players in a lockstep session may disagree about every field here and compute
-/// identical turns, which is exactly why none of it may reach `l2-kingdom` or
-/// `l2-sim` (`docs/netcode.md` D-12) and why none of it is in
-/// `l2_kingdom::save`. **A debug overlay toggle belongs here too**, not on
-/// `Options::quirks` and not on `Tables`: it is not a rule variation at all.
-///
-/// # The original keeps these in a file, and we do not yet
-///
-/// `Options_Save` (`0x004AE15F`) writes the whole `g_options` block —
-/// **0x468 bytes, and the shipped `lords2.inf` is
-/// single call site on the shutdown path, so the original loses every setting
-/// changed that session if it crashes. `Options_Load` (`0x004AE1B8`) reads it
-/// back and `Options_Validate` (`0x004AE2BD`) checks `g_optionsMagic`
-/// (`0x0053F204`) against **0x7EC** *after* the read, defaulting the whole block
-/// when it does not match. `[V]` on all of it.
-///
-/// **We do not write a preferences file yet, and that is a gap
-/// decision.** Saying so here is the point: a reader who finds no persistence
-/// should meet the fact. What a file would
-/// need is settled — `docs/environment.md` already says where our own files go —
-/// and it is not this branch's job.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Prefs {
-    /// `g_optMusic` (`0x0053F218`). Default 1 — `FUN_004AF35E` sets all three
-    /// sound flags at start-up.
-    pub music: bool,
-    /// `g_optSoundEffects` (`0x0053F214`).
-    pub effects: bool,
-    /// `g_optSpeech` (`0x0053F20C`). **Defaulted twice** by
-    /// `Options_SetDefaults` — `0x004AE369` and `0x004AE389` both store 1 into
-    /// `0x0053F20C` — which is harmless as shipped and means one of that
-    /// function's five sound lines lost its target. `docs/bugs.md` B66.
-    pub speech: bool,
-    /// `g_optAnimations` (`0x0053F248`) — **five reads in four functions, and
-    /// every one of them is answered here**. This list used to name
-    /// `Map_ClampScroll` (`0x00429B1D`), which does not read the flag.
-    ///
-    /// | reader | what it chooses | ours |
-    /// |---|---|---|
-    /// | `Screen_BattleOutcome` `0x00423241` | the tall box with the film recess, not the short one | [`crate::screens::battlefield`] |
-    /// | `CastleBuild_Confirm` `0x00436B59` | `Castle1..5.smk` over the chooser | [`crate::screens::castle`] |
-    /// | `Msg_DrawWindow` `0x0047309E` ×2 | the capture and ending films, each dismissing its own letter | [`crate::message::animate`] |
-    /// | `Battle_CheckOutcome` `0x00477DFC` | `bat_win1.smk` … by outcome and take | [`crate::screens::battlefield`] |
-    pub animations: bool,
-    /// `g_optTipScreens` (`0x0053F24C`), read by `Tip_Update` (`0x00476AA7`).
-    pub tip_screens: bool,
-    /// `g_optToolTips` (`0x0053F250`).
-    pub tool_tips: bool,
-    /// `g_optScrollSpeed` (`0x0053F234`) — **0, 10, 20 … 100, eleven settings**,
-    /// because `Ui_OpenSlider` is opened with step 10, minimum 0 and maximum
-    /// 100 and the two arrows are the only writers. Shown as 0…10,
-    /// spinner's format 1 divides by ten.
-    ///
-    /// `Map_ScrollThrottle` (`0x004BBBE3`) turns it into a delay:
-    ///
-    /// `((100 - speed) / 10) * 12 + 2` milliseconds, integer division
-    /// throughout, plus 24 ms on the army-movement screen — and `q >= 10`
-    /// returns early, so **only speed 0 disables scrolling**. Default 60, which
-    /// is 50 ms. `[V]`
-    pub scroll_speed: i32,
-    /// `g_optGameSpeed` (`0x0053F230`) — the same eleven settings and the same
-    /// spinner, default **90**. Its consumer is `0x004BBAC3`, whose arithmetic
-    /// is the parallel of the scroll throttle's; that it is the main loop's tick
-    /// budget is **`[I]` and untraced**, so nothing here acts on it.
-    pub game_speed: i32,
-    /// **Ours: the debug overlay** — every marker, outline and line of our own
-    /// 5 × 7 text that the original does not draw, on every screen. **Off by
-    /// default**, and nothing
-    /// else. Ctrl+D flips it, from anywhere, in [`crate::screen::Machine::handle`].
-    ///
-    /// A player: *"debug text everywhere, i'd like a toggle or hotkey."* The
-    /// squares on the town square and the fields, the outline and caption over
-    /// the sidebar icons, the status lines and the *NOT SIMULATED* stubs were all
-    /// drawn unconditionally, so the only way to see the original's picture was
-    /// to read the source.
-    ///
-    /// **What it does not gate**, deliberately: a fallback that runs only when a
-    /// file of the install is missing (a normal install never shows one), the
-    /// title page's build stamp, which exists so a report names its build,
-    /// the two screens that are wholly ours (`screens::index`, `screens::menu`).
-    ///
-    /// A preference, so never in the save, never in the digest and never below
-    /// this crate — the table above.
-    pub debug_overlay: bool,
-}
-
-impl Default for Prefs {
-    /// `Options_SetDefaults` (`0x004AE310`), for the fields we carry.
-    fn default() -> Prefs {
-        Prefs {
-            music: true,
-            effects: true,
-            speech: true,
-            animations: true,
-            tip_screens: true,
-            tool_tips: true,
-            scroll_speed: 60,
-            game_speed: 90,
-            // Ours, and off: see the field.
-            debug_overlay: false,
-        }
-    }
-}
-
-impl Prefs {
-    /// The eleven settings both speed spinners step through.
-    pub const SPEED_STEP: i32 = 10;
-    pub const SPEED_MIN: i32 = 0;
-    pub const SPEED_MAX: i32 = 100;
-
-    /// `Map_ScrollThrottle`'s delay in milliseconds, or `None` when scrolling is
-    /// off altogether.
-    ///
-    /// **The early return is the whole reason this returns an `Option`.** The
-    /// original tests `q >= 10` and returns 0 — *"do not scroll this frame"* —
-/// so speed 0 is not "very slow",
-    /// it is "never". A reimplementation that only computed the delay would
-    /// creep instead of stopping.
-    pub fn scroll_delay_ms(&self) -> Option<i32> {
-        let q = (Prefs::SPEED_MAX - self.scroll_speed) / Prefs::SPEED_STEP;
-        if q >= 10 {
-            return None;
-        }
-        Some(q * 12 + 2)
-    }
-
-    /// Step a speed the way `Ui_SliderUp` / `Ui_SliderDown` do.
-    ///
-    /// **Not a clamp, a gate**: the original's arrows are
-    /// `if (*v < max) *v += step` and `if (min < *v) *v -= step`,
-/// already at the end does not move. That is the same shape as
-    /// `l2_kingdom::mercenary::bands_in_play`'s "clamped" that turned out not to
-    /// be a clamp, and it is written the original's way for the same reason.
-    pub fn step_speed(value: i32, up: bool) -> i32 {
-        if up {
-            if value < Prefs::SPEED_MAX {
-                value + Prefs::SPEED_STEP
-            } else {
-                value
-            }
-        } else if Prefs::SPEED_MIN < value {
-            value - Prefs::SPEED_STEP
-        } else {
-            value
-        }
-    }
-}
-
-/// **Switches that turn one of the original's *presentation* defects off.**
-///
-/// Every field defaults to `false`, which is the original's behaviour, and
-/// `docs/bugs.md` names the switch in the entry for the defect it undoes.
-///
-/// # Why this is not `Options`
-///
-/// `docs/bugs.md` §6.3 recommends `Options` as the home for a quirk set, and it
-/// is right — for the quirks it is arguing about. Every one of them changes a
-/// *rule*, and its three constraints follow from that: the value must reach the
-/// simulation, must be agreed in the lobby handshake, and must be stamped into
-/// replays, at the cost of a `save::VERSION` bump.
-///
-/// **None of that applies to the colour of a text shadow.** A quirk here cannot
-/// reach `l2-kingdom` or `l2-sim`, is not in the save body, is not in the
-/// lockstep state, and two players running with different values here compute
-/// identical turns — `docs/netcode.md` D-12 says display state must *not* reach
-/// the simulation, so putting a shadow colour in the hashed options would be
-/// the wrong answer. It lives on [`Assets`],
-/// whose whole definition is *"everything the screens draw with, not part of
-/// the world."*
-///
-/// A behavioural quirk still belongs on [`l2_kingdom::kingdom::Options`] and
-/// still costs the bump. `docs/bugs.md` §6.3a has the one-line test that tells
-/// them apart — *if flipping it can change a number in a saved game it is
-/// behavioural; if it can only change which pixels are painted from the same
-/// numbers it is presentation* — and `docs/decisions.md` C62 the argument for
-/// the group switch that spans both.
-///
-/// # The table is how the group switch reaches this half
-///
-/// [`PRESENTATION`] names every field and the `docs/bugs.md` entry it undoes,
-/// and [`Quirks::get`] / [`Quirks::set`] go through it. Rust cannot enumerate a
-/// struct's fields, and the quirks page must be able to walk *both* sets to show
-/// one tri-state parent — a parent that spoke for only half of them would be a
-/// parent a player could not trust. `crates/l2-testkit/tests/quirks_catalogue/main.rs`
-/// asserts the table names every field and no others.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Quirks {
-    /// Draw a county's **name** on the cloudy plate with the grey emboss the
-    /// *Sovereign land* lines beneath it use, instead of the parchment emboss
-    /// the original uses everywhere.
-    ///
-    /// Off by default, and that is the whole design: **a set bit means *fixed*,
-    /// so faithful is zero.** `docs/bugs.md` B64 has the defect and
-    /// [`crate::shell::font::SHADOW_GREY`] the two palette indices.
-    ///
-    /// This field and the table around it were built on two branches that
-/// met, so the comment standing in this space said *"no
-    /// presentation quirk has landed yet"* and named this one as the first.
-    pub grey_county_name: bool,
-}
-
-/// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
-/// order.
-///
-/// **The join between this half of the switch list and the catalogue.** It is
-/// prose that a machine reads, which is the only kind of prose that cannot go
-/// stale: `quirks_catalogue.rs` fails if a field is missing from it, if a row
-/// names a field that does not exist, or if a row cites an entry `docs/bugs.md`
-/// does not have.
-pub const PRESENTATION: &[(&str, &str)] = &[("grey_county_name", "B64")];
-
-impl Quirks {
-    /// Whether this defect is **fixed** — the field's own sense, and the
-    /// opposite of `l2_net::Quirks::reproduces`, which is the sense the
-    /// behavioural half is stored in.
-    ///
-    /// Named by string because the group switch walks [`PRESENTATION`]; every
-    /// drawing site reads its own field directly and never comes through here.
-    pub fn is_fixed(&self, field: &str) -> bool {
-        // One arm per field, and then the fall-through. A field that reached
-        // [`PRESENTATION`] without an arm here would read as *"the original's
-        // behaviour"* for ever, silently, which is the one failure this method
-// can have — so it is asserted.
-        match field {
-            "grey_county_name" => self.grey_county_name,
-            other => {
-                debug_assert!(
-                    !PRESENTATION.iter().any(|(f, _)| *f == other),
-                    "{other} is in PRESENTATION and has no arm in Quirks::is_fixed"
-                );
-                false
-            }
-        }
-    }
-
-/// Set one field. Unknown names are ignored: the
-    /// caller is a click on a checkbox, and a page that could crash the game by
-    /// naming a field that has been renamed is worse than one that does
-    /// nothing.
-    pub fn set_fixed(&mut self, field: &str, fixed: bool) {
-        match field {
-            "grey_county_name" => self.grey_county_name = fixed,
-            other => debug_assert!(
-                !PRESENTATION.iter().any(|(f, _)| *f == other),
-                "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
-            ),
-        }
-    }
-
-    /// How many presentation defects are reproduced, of how many there are.
-    pub fn tally(&self) -> (usize, usize) {
-        let fixed = PRESENTATION.iter().filter(|(f, _)| self.is_fixed(f)).count();
-        (PRESENTATION.len() - fixed, PRESENTATION.len())
-    }
-}
-
 /// The world.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Game {
@@ -347,6 +73,8 @@ pub struct Game {
     /// not — the season is its own global, and the low two bits pick which of
     /// four map slots inside a `MAPnn.PL8` the minimap comes from.
     pub map_slot: usize,
+    /// #47: which custom map `map_slot` holds, for a save to find it again.
+    pub custom_map: Option<custom_maps::MapRef>,
     /// Realm `+0x0A`, **raw**: which colour a realm flies. It picks the banner
     /// in the menu bar and the ramp the minimap tints a county with.
     ///
@@ -447,6 +175,8 @@ pub struct Game {
     /// counter, which is exactly the line between "the world" and "the session
     /// playing through it". See [`crate::victory`].
     pub campaign: crate::victory::Campaign,
+    /// `DAT_0055302C`, saved (block 197). [`crate::victory::GameType`].
+    pub game_type: crate::victory::GameType,
     /// **What to answer *"Will you take the field?"* when nobody is asked.**
     ///
     /// [`crate::turn::end_turn`] is the headless door and cannot raise a screen,
@@ -478,6 +208,8 @@ pub struct Game {
     /// not-encoded: one person's preferences, not the world's state. A save
     /// that carried them would push them onto whoever loads it.
     pub prefs: Prefs,
+    /// not-encoded: see [`crate::debug_keys::DebugKeys`].
+    pub debug_keys: crate::debug_keys::DebugKeys,
     /// **The presentation quirks, as the person set them.**
     ///
     /// [`Assets::quirks`] is where the *drawing* code reads them, and it is a
@@ -522,14 +254,12 @@ pub struct Game {
     /// world, and a half-fought battle is not something anyone may drop — the
     /// campaign is in a state no rule describes until it is settled.
     ///
-    /// **It is not saved.** `l2_game::save` writes the campaign, and the
-    /// original cannot save inside a battle either: `Menu_SaveGame` is on the
-    /// File menu, whose three titles the battle screen does draw, and
-    /// `Screen_HandleInput` has no arm for `0x29`. Whether the original refuses
-    /// or misbehaves there was not established.
-    ///
-    /// not-encoded: session state,
-    /// argument — the original cannot save inside a battle either.
+    /// **It is saved.** `Save_Write` (`0x004ADE93`) writes `g_battlefield`
+    /// (`0x005440E0`), `g_battleMen` (`0x00554480`), the missiles
+    /// (`0x0057A100`) and `g_battleUnits` (`0x00566520`) as blocks 1, 7, 8 and 9
+    /// of its table, and those four are all-zero in `battle-before.sav`, saved
+    /// on the map, and set in `noorders-start.sav`, saved with the battle screen
+    /// open. **[V]** — `crate::save::battle`.
     pub battle: Option<Box<crate::battlefield::LiveBattle>>,
     /// **`Map_BeginMoveSelection`, asked for by something that is not the map.**
     ///
@@ -585,6 +315,12 @@ pub struct Game {
     /// not-encoded: presentation. Which zoom a person is looking at cannot
     /// change a number in the world.
     pub map_zoom_far: bool,
+    /// `DAT_0052afa4`: Map_ZoomInAtTile 00430000.c:2522 and the overlay closers set it; the next map
+    /// release on a tile (Map_Click :7772, FUN_0043CAF4 :7536) spends it [V]. not-encoded: presentation.
+    pub map_click_latch: bool,
+    /// `g_mapStartRow`/`g_mapStartCol` (`0x005651B8`/`0x005651B4`, save blocks 17/16) of a loaded
+    /// original save; `FUN_004976A1` (`0x004976A1`) does not re-centre. not-encoded: presentation.
+    pub loaded_view: Option<(i32, i32)>,
     /// **The message ring and the window over it.** `g_messageQueue`,
     /// `g_messageGroup`, `g_messageTimer` and their cursors.
     ///
@@ -608,6 +344,9 @@ pub struct Game {
     /// game or a load, so `screens::setup` and `screens::saveload` carry it
     /// across the two places a whole `Game` is replaced.
     pub tips: crate::tip::Tips,
+    /// `g_startingGoldChosen` (`0x0053F278`), not-encoded: per run, like [`Self::tips`].
+    /// Setup_CommitOptions 0x00499DC3 sets it; FUN_0049C995 0x0049C995 reads it earlier. [V]
+    pub chosen_gold: i32,
     /// **`g_multiplayer`** (`0x00553D18`). False in every game this workspace
     /// can start; it is here because two rules branch on it and neither is
     /// reachable without it — `Msg_Pump`'s 399-tick message timeout, and the
@@ -616,6 +355,22 @@ pub struct Game {
     ///
     /// not-encoded: a property of the session, not of the world.
     pub multiplayer: bool,
+    /// Lobby slot → realm, from `lobby::Start`; empty in single player, where
+    /// slot 0 is [`Self::player`]. `docs/netcode.md` §5. Not in the save.
+    /// not-encoded: dealt from the lobby's Start on every peer; turn::wind's encode_progress hashes it.
+    pub seats: Vec<(l2_net::PlayerSlot, u8)>,
+    /// C257: realm and the install that played it, so a resumed network game seats by it.
+    pub owners: Vec<(u8, crate::net::InstallId)>,
+    /// not-encoded: C257, a seat's ask to leave or end its network game; the app answers it.
+    pub leaving: Option<crate::screens::leave::Leaving>,
+    /// not-encoded: C257, the host's season autosave, encoded at the tick; the app writes it.
+    pub season_save: Option<Vec<u8>>,
+    /// not-encoded: the Shift key as the window last reported it; a Modern battle reads it, C272.
+    pub shift_held: bool,
+    /// not-encoded: the lobby screen's mailbox, presentation. [`crate::net::Link`].
+    pub net: crate::net::Link,
+    /// not-encoded: #100, the custom-game page's Import; the app answers it.
+    pub map_import: map_import::Mailbox,
     /// **The turn timer** — `DAT_005440C8` and the three globals beside it. See
     /// [`crate::turn_clock`].
     ///
@@ -635,6 +390,13 @@ pub struct Game {
     /// not-encoded: presentation. Neither counter is in any of the original's
     /// save blocks and neither changes anything but which picture is shown.
     pub films: crate::movie::Reel,
+    /// FUN_004BB978's clock half: whether this frame's ticks are due under `g_optGameSpeed`.
+    ///
+    /// not-encoded: per seat, one frame's pacing; a network game ignores it.
+    pub pace: crate::screen::pace::Pace,
+    /// `Tick_Pulses` (`0x004BBC80`) and `FUN_00451F1A`, `Battle_Frame`'s first calls each frame
+    /// on every screen [V]. C284. not-encoded: presentation, one frame of it.
+    pub pulses: l2_view::pulses::Pulses,
 
     /// **The frame each unit's tick handler wrote before it stepped** —
     /// `+0x07`, which `Map_DrawArmies` draws. See [`UnitFrames`].
@@ -694,92 +456,22 @@ pub struct Game {
     /// not-encoded: presentation, and one tick of it. What a screen asked the
     /// narrator for cannot change a number in the world.
     pub spoken: (u32, &'static str),
+    /// `Music_StartCampaign` (`0x00499ACA`) calls that no scene change shows: `County_ChangeOwner`
+    /// (`004a0000.c:3045`) and `FUN_004976A1`'s load (`00490000.c:3149`). Monotone. #57
+    ///
+    /// not-encoded: presentation.
+    pub music_cues: u32,
+    /// **The Battle Master's book** — `DAT_0051FBC0`, `DAT_0051FD00`,
+    /// `DAT_0051FD28`, `DAT_0053E9E0`, `DAT_00568988`, `DAT_00568214` and the
+    /// last skirmish's two scores. Screens `0x2E` and `0x2F` read it and
+    /// `FUN_0042CC4A` writes it.
+    ///
+    /// not-encoded: the original keeps it in `score.dat` (`FUN_0042D216`,
+    /// `FUN_0042D2DC`) and not in the save, and no rule reads it.
+    pub battle_master: crate::screens::ratings::BattleMaster,
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    // The clamp lives in `Kingdom::set_ration_wanted` now, so the lib no longer
-    // names this constant — only the test that pins the cap does.
-    use l2_kingdom::tables::RATION_LEVEL_COUNT;
-
-    fn two_counties() -> Game {
-        let mut g = Game::new(7);
-        g.kingdom.set_county_count(2);
-        g.kingdom.counties[1].owner = 1;
-        g.kingdom.counties[2].owner = 2;
-        g
-    }
-
-    #[test]
-    fn only_the_players_own_counties_take_orders() {
-        let mut g = two_counties();
-        assert!(g.set_tax_rate(1, 9));
-        assert_eq!(g.kingdom.counties[1].tax_rate, 9);
-
-        assert!(!g.set_tax_rate(2, 9), "county 2 belongs to another realm");
-        assert_eq!(g.kingdom.counties[2].tax_rate, 0, "and it is unchanged");
-        assert!(!g.set_ration(2, 5));
-        assert!(!g.set_tax_rate(9, 1), "and 9 is not a county at all");
-    }
-
-    #[test]
-    fn orders_are_clamped_to_the_ranges_the_rules_have() {
-        let mut g = two_counties();
-        g.set_tax_rate(1, -40);
-        assert_eq!(g.kingdom.counties[1].tax_rate, 0);
-        g.set_tax_rate(1, 10_000);
-        assert_eq!(g.kingdom.counties[1].tax_rate, MAX_TAX_RATE);
-
-        g.set_ration(1, 99);
-        assert_eq!(g.kingdom.counties[1].ration_wanted, RATION_LEVEL_COUNT as i32 - 1);
-        g.set_ration(1, -3);
-        assert_eq!(g.kingdom.counties[1].ration_wanted, 0);
-
-        // **What the player asks for (`+0x15E`) is not what the county managed
-        // to feed (`+0x15D`)**, and the way to show that is a county that
-        // cannot afford what is asked — *not* by requiring the control to leave
-        // `ration_achieved` alone.
-        //
-        // This assertion used to be `ration_achieved == achieved`, and it was
-        // asserting the defect: `Ration_IncreaseCounty` (`0x0043A23F`) calls
-        // `Ration_Apply` before it repaints, so in the original the achieved
-        // level moves the instant you press the arrow. Our setter wrote the
-        // field and returned, the test agreed with it, and both were wrong
-        // together. `docs/decisions.md` C125.
-        //
-        // People, and nothing to feed them with. A county with **no** people is
-        // fed at triple rations trivially — the requirement is zero — which is
-        // what the first draft of this assertion tripped over.
-        g.kingdom.counties[1].population = 400;
-        g.kingdom.counties[1].herd = 0;
-        g.kingdom.counties[1].grain = 0;
-        g.set_ration(1, RATION_LEVEL_COUNT as i32 - 1);
-        assert_eq!(g.kingdom.counties[1].ration_wanted, RATION_LEVEL_COUNT as i32 - 1);
-        assert_eq!(
-            g.kingdom.counties[1].ration_achieved, 0,
-            "an empty larder feeds nobody, whatever the player asked for",
-        );
-    }
-
-    #[test]
-    fn selection_refuses_ids_that_are_not_counties_on_this_map() {
-        let mut g = two_counties();
-        assert!(g.select(2));
-        assert_eq!(g.selected, 2);
-        assert!(!g.select(3), "county 3 is past g_countyCount");
-        assert_eq!(g.selected, 2, "and the refusal leaves the old selection alone");
-        assert!(g.select(0));
-        assert_eq!(g.selected, 0);
-    }
-
-    #[test]
-    fn counting_owners_walks_the_map_rather_than_trusting_the_realm_record() {
-        let mut g = two_counties();
-        g.kingdom.realms[1].county_count = 99; // a stale record
-        assert_eq!(g.owned_by(1), 1);
-        assert_eq!(g.owned_by(0), 0);
-    }
-}
+mod tests;
 
 

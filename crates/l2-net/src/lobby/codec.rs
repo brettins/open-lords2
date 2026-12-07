@@ -10,18 +10,28 @@ use crate::transport::PeerId;
 pub struct Join {
     pub hello: Hello,
     pub name: String,
+    pub shield: u8,
+    /// C260: the joiner's install id, by which a dropped player gets its seat back.
+    pub install: [u8; 16],
 }
 
 impl Encode for Join {
     fn encode(&self, out: &mut Canonical) {
         self.hello.encode(out);
         out.str(&self.name);
+        out.u8(self.shield);
+        out.raw(&self.install);
     }
 }
 
 impl Decode for Join {
     fn decode(input: &mut Reader<'_>) -> Result<Self, CodecError> {
-        Ok(Join { hello: Hello::decode(input)?, name: input.str()?.to_string() })
+        Ok(Join {
+            hello: Hello::decode(input)?,
+            name: input.str()?.to_string(),
+            shield: input.u8()?,
+            install: input.raw(16)?.try_into().expect("sixteen bytes"),
+        })
     }
 }
 
@@ -31,6 +41,8 @@ impl Encode for Player {
         out.str(&self.name);
         out.bool(self.ready);
         out.bool(self.is_host);
+        out.u8(self.shield);
+        out.u8(self.realm);
     }
 }
 
@@ -44,6 +56,8 @@ impl Decode for Player {
             name: input.str()?.to_string(),
             ready: input.bool()?,
             is_host: input.bool()?,
+            shield: input.u8()?,
+            realm: input.u8()?,
         })
     }
 }
@@ -51,6 +65,7 @@ impl Decode for Player {
 impl Encode for Roster {
     fn encode(&self, out: &mut Canonical) {
         out.seq(&self.players, |c, p| p.encode(c));
+        out.seq(&self.saved, |c, r| r.encode(c));
     }
 }
 
@@ -64,7 +79,8 @@ impl Decode for Roster {
                 at: 0,
             });
         }
-        Ok(Roster { players })
+        let saved = input.seq(SavedRealm::decode)?;
+        Ok(Roster { players, saved })
     }
 }
 
@@ -72,12 +88,21 @@ impl Encode for Start {
     fn encode(&self, out: &mut Canonical) {
         out.u64(self.seed);
         self.roster.encode(out);
+        out.i32(self.unseated_gold);
+        out.bytes(&self.setup);
+        out.bytes(&self.save);
     }
 }
 
 impl Decode for Start {
     fn decode(input: &mut Reader<'_>) -> Result<Self, CodecError> {
-        Ok(Start { seed: input.u64()?, roster: Roster::decode(input)? })
+        Ok(Start {
+            seed: input.u64()?,
+            roster: Roster::decode(input)?,
+            unseated_gold: input.i32()?,
+            setup: input.bytes()?.to_vec(),
+            save: input.bytes()?.to_vec(),
+        })
     }
 }
 

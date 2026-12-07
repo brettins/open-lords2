@@ -1,115 +1,109 @@
 # open-lords2
 
-An open reimplementation of the **Lords of the Realm II** engine (Sierra/Impressions, 1996),
-in the spirit of OpenXcom: our own engine, reading the original game's data files.
+An open reimplementation of **Lords of the Realm II** (Sierra/Impressions, 1996), in the
+spirit of OpenXcom: our own engine, reading the original game's data files. Windows and
+Linux.
 
 **You must own a copy of the game.** No assets are distributed here and none ever will be —
 see [NOTICE](NOTICE). The engine reads an installation you supply and never writes to it.
 
+## Download and play
+
+1. Install Lords of the Realm II (the GOG and Steam editions both work).
+2. Download open-lords2 from [Releases](https://github.com/brettins/open-lords2/releases): a numbered release, or
+   **Nightly**, rebuilt each night from the newest code that passed its tests.
+3. **Windows:** run `open-lords2-…-setup.exe`; it adds open-lords2 to the Start menu
+   (the `-windows-portable.zip` runs from any folder instead). **Linux:** mark
+   `open-lords2-…-x86_64.AppImage` executable and double-click it. It finds most installs
+   by itself and asks for the folder otherwise.
+
+`README.txt` in the download says where saves, settings and crash logs go, and lists the
+keys. Saves live in `%APPDATA%\open-lords2\saves` on Windows and
+`~/.local/share/open-lords2/saves` on Linux.
+
+## What works
+
+A single-player game plays from the front end to victory or defeat:
+
+- **Kingdom** — the whole end-of-season economy: taxes, rations, grain, cattle, weather,
+  industry, wages, ale, health, happiness, births, migration, events, revolts.
+- **Armies** — raising, the armoury, mercenaries, marching, splitting, garrisons, foraging,
+  taking counties, fog of war.
+- **Battles and sieges** — field battles with the battle AI, auto-calculated results,
+  castle building, laying siege, storming, moats and burning oil.
+- **AI lords** — farming, war, sieges, diplomacy and alliances, trade.
+- **Merchants** — routes, trading and the neutral market.
+- **Screens, sound and films** — the campaign map, county panels, village, messages,
+  options, tips, music, narration and the original's films.
+- **Saving** — save, load and autosave.
+
+[`docs/status.html`](docs/status.html) grades every feature against the original, with the
+evidence for each.
+
+## Network play (new)
+
+The original's multiplayer is what this project set out to fix: our games run in
+deterministic lockstep instead. It is new and still being tested, so expect rough edges
+and please report them.
+
+*Multiple players* opens the lobby. The host presses *Host a game* and the lobby shows the
+address others type (its LAN address and port 4712). Windows asks once whether to let the
+game through its firewall: allow it on private networks, or open TCP port 4712. A peer who
+leaves or goes silent stops the game with their name; save it to go on alone against the
+computer.
+
+## What does not, yet
+
+A few gaps are named in the status page: closing archers in battle, one AI attack, some
+narration and cursor pictures.
+
+## Building from source
+
+With stable Rust ([rustup](https://rustup.rs)):
+
 ```
-l2-game <game dir> [--mods <dir>]
-```
-
----
-
-## Where this
-
-Early. It runs, and it is nowhere near the whole game. The honest inventory:
-
-| | state |
-|---|---|
-| Screens | the front end and its thirteen setup pages, the campaign map, the four county panels, the village, the job popup and the conquest screen are drawn; right artwork, right hotspots, contents unbuilt. `Screen_Draw` has 39 arms and 35 now have a named painter |
-| Kingdom economy | the full end-of-season pipeline: tax, rations, health, happiness, grain, herds, industry, migration, population, scoring |
-| Battle | figures, units, formations, movement, pathfinding, melee, missile resolution, the battle AI |
-| Campaign map | scrolling viewport, two zooms, the minimap, county tinting |
-| Scenarios | the England turn-one fixture imports and reproduces. *(A clean install ships **no** saves — see `docs/decisions.md` C23 for what believing otherwise cost)* |
-| Mods | rules are data; a mod can override the tables |
-| Multiplayer | deterministic lockstep, tested — no matchmaking or UI |
-| **Castle designer** | **not started.** One of the game's signature features |
-| built, both halves — and the 14 siege battle AI handlers are reachable at last. The castle's *layout* on the battlefield is ours, not the original's, and says so |
-| Merchants, diplomacy, armies | documented in detail, implemented barely or not at all |
-
-**<!--fig:tests-->2,676<!--/fig--> tests pass**, and roughly a third of them assert things
-read out of the original binary
-
-Two honest caveats. The one shipped save we test against exercises a narrow slice of the
-rules — every county in it sits at tax rate 0 with a well-staffed herd — and that is exactly
-how two wrong rules once survived **932 passing tests** *(that figure is deliberately frozen:
-it is the size of the suite at the moment `docs/decisions.md` C26 describes, and correcting
-it to today's number would destroy the thing it records)*. And of the executable's
-<!--fig:binary-functions-->2,452<!--/fig--> functions, we have identified
-**<!--fig:functions-->1,332<!--/fig-->**, plus <!--fig:globals-->595<!--/fig--> globals; most
-of the program is still dark.
-
-## The idea that shapes everything
-
-`Lords2.exe` is an We do not patch it or link against it — we ask
-it questions. It has no ASLR and a fixed image base of `0x400000`, so its state lives at
-stable addresses and can be read from a live process while it runs.
-
-This matters because two of our own implementations agreeing proves only that we ported our
-own misunderstanding faithfully. Evidence comes from the original binary and from
-self-verifying invariants in the data. Where they disagree with us, they are right.
-
-Every claim in `docs/` is marked **verified**, **decompiled** or **inferred**, and
-[`docs/decisions.md`](docs/decisions.md) keeps a numbered log of the times we got it wrong —
-including the several where a player's offhand memory of the game overturned a confident
-reading of the disassembly.
-
-## Documentation
-
-The `docs/` tree is the real substance of this project; the code is downstream of it.
-
-| | |
-|---|---|
-| [`docs/rules.md`](docs/rules.md) | Start here |
-| [`docs/mechanics.md`](docs/mechanics.md) | What has been looked at and what has not — written to be read by someone who has *played* the game, so they can point at what is missing |
-| [`docs/formats/`](docs/formats/) | The file formats: PL8 sprites, maps, saves, strings |
-| [`docs/symbols.md`](docs/symbols.md) | Named functions and globals in the executable |
-| [`docs/kingdom.md`](docs/kingdom.md) · [`docs/battle.md`](docs/battle.md) · [`docs/armies.md`](docs/armies.md) · [`docs/diplomacy.md`](docs/diplomacy.md) | Subsystems, traced |
-| [`docs/decisions.md`](docs/decisions.md) | Architecture decisions, and the correction log |
-| [`docs/netcode.md`](docs/netcode.md) | Why the simulation has no floats and a frozen PRNG |
-
-## Layout
-
-| Path | |
-|---|---|
-| `crates/l2-formats/` | dependency-free decoders for the game's file formats |
-| `crates/l2-sim/` | the battle simulation |
-| `crates/l2-kingdom/` | the turn-based economy |
-| `crates/l2-scenario/` | scenario and save loading |
-| `crates/l2-mods/` | the rule-override layer |
-| `crates/l2-net/` | deterministic lockstep networking |
-| `crates/l2-view/` | rendering and windowing |
-| `crates/l2-game/` | the application: screens, input, the turn loop |
-| `tools/` | PE inspection, format decoders, live-process probes, the Ghidra oracle |
-
-Everything below `l2-view` is dependency-free and deterministic on purpose: no floats where
-ordering matters, a seeded PRNG frozen in-tree, and no iteration whose order depends on
-hashing. See [`docs/netcode.md`](docs/netcode.md) — it binds code you would not think of as
-networking.
-
-## Building and testing
-
-```powershell
-cargo test                                     # the whole suite; no game install needed
-
-$env:LORDS2_DIR = 'F:\games\Lords of the Realm II'
-cargo test -- --nocapture                      # + corpus validation against a real install
+cargo run --release -p l2-game -- "<your Lords of the Realm II folder>"
 ```
 
-The corpus tests when `LORDS2_DIR` is unset, so a checkout without the game still
-has a real suite to run.
+On Linux, install the audio and windowing headers first (Debian/Ubuntu names):
+`libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev pkg-config`.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the tests.
+
+## How it is built
+
+`Lords2.exe` is an oracle, not a target: we read the original binary to answer what the game
+does, and where it disagrees with us it is right. `node tools/figures/figures.js` prints how
+many of its functions we have named.
 
 ## Contributing
 
-The most valuable thing anyone can offer is not code — it is **memory of playing the game**.
-[`docs/mechanics.md`](docs/mechanics.md) exists to be read by a player and contradicted. Four
-subsystems in this project were found only because someone mentioned them in passing, and a
-remark that ale seemed unfamiliar turned up two mechanics nothing here had recorded.
+The most valuable thing anyone can offer is **memory of playing the game**:
+[`docs/mechanics.md`](docs/mechanics.md) exists to be read by a player and contradicted.
+If you remember a mechanic it does not list, or something plays differently from the game
+you remember, please open an issue. For code, start at [CONTRIBUTING.md](CONTRIBUTING.md).
 
-If you remember a mechanic that has no row in that document, it has never been looked at.
-Please open an issue and say so.
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). (Applied for, #62; until it is granted the
+Windows downloads are unsigned.)
+
+Only numbered releases are signed, each one after a manual approval. Nightlies are not
+signed. Signed files will be built by [`release.yml`](.github/workflows/release.yml) on
+GitHub's runners from this repository's source; its signing steps follow approval.
+
+- Committers and reviewers: [brettins](https://github.com/brettins). Changes from anyone
+  else arrive as pull requests the maintainer reviews.
+- Approvers: [brettins](https://github.com/brettins).
+
+## Privacy
+
+open-lords2 sends nothing anywhere while you play alone: no telemetry, no update check, and
+crash reports stay on your computer. Hosting, or joining by code, connects to the project's
+join-code service, which sees your IP address and the unencrypted game traffic and logs the
+code and the host's IP address; hosting also asks your router to open the game's port. The
+setup can turn join codes off. [`tools/run/privacy.txt`](tools/run/privacy.txt), shipped as
+`PRIVACY.txt`, is the full statement.
 
 ## Licence
 

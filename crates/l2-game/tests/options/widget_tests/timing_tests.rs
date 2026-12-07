@@ -74,19 +74,24 @@ fn every_row_goes_down_on_the_press_and_acts_twenty_ticks_later() {
                 screen.update(&mut ctx)
             };
             assert!(screen.pressed_rows().is_empty(), "{page:?} {:?}: up again on the twentieth", row.setting);
-            if row.supported() {
-                assert_ne!(
-                    value(row.setting, &mut game, &assets),
-                    before,
-                    "{page:?} {:?} did not act on the twentieth tick",
-                    row.setting,
-                );
-                assert_eq!(last, Transition::Stay);
-                seen += 1;
+            match row.setting {
+                Setting::StartGameHelp => assert_eq!(last, Transition::Push(ScreenId::Help), "the button acts on the twentieth tick"),
+                Setting::OriginalBugs => assert_eq!(last, Transition::Push(ScreenId::Options(Page::Quirks))),
+                _ => {
+                    assert_ne!(
+                        value(row.setting, &mut game, &assets),
+                        before,
+                        "{page:?} {:?} did not act on the twentieth tick",
+                        row.setting,
+                    );
+                    let leaves = row.setting == Setting::FullScreen;
+                    assert_eq!(last, if leaves { Transition::Pop } else { Transition::Stay });
+                    seen += 1;
+                }
             }
         }
     }
-    assert_eq!(seen, 10, "ten of the twelve rows are honoured; the other two are asserted elsewhere");
+    assert_eq!(seen, 14, "every row but the two buttons acts on the twentieth tick");
 }
 
 /// `+0x0D` is a byte of each 24-byte record, and `Widget_Test`'s countdown loop
@@ -105,7 +110,7 @@ fn two_rows_pressed_five_ticks_apart_both_toggle_each_on_its_own_twentieth_tick(
     let (first, second) = (page.rows()[0], page.rows()[1]);
     let (a0, b0) = (value(first.setting, &mut game, &assets), value(second.setting, &mut game, &assets));
     let mut screen = OptionsScreen::new(page);
-    let mut press = |screen: &mut OptionsScreen, game: &mut Game, r: options::Row| {
+    let press = |screen: &mut OptionsScreen, game: &mut Game, r: options::Row| {
         let (x, y) = mid(r.hit());
         let mut ctx = Ctx { game, assets: &assets };
         screen.handle(Event::Click { x, y }, &mut ctx);

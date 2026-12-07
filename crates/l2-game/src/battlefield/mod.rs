@@ -30,13 +30,14 @@
 mod logic;
 pub use logic::*;
 mod view;
-pub use view::*;
 
 mod tests;
-pub use tests::*;
+#[cfg(test)]
+mod landing_tests;
+#[cfg(test)]
+mod modern_tests;
 
-use l2_sim::runner::{BattleRunner, Conclusion, Formation};
-use l2_sim::terrain::DIM;
+use l2_sim::runner::{BattleRunner, Conclusion};
 
 use crate::input::Rect;
 
@@ -315,14 +316,22 @@ pub struct LiveBattle {
     pub pointer_in: bool,
     /// `DAT_00553400`: nine saved selections, each a list of figure indices.
     pub groups: [Option<Vec<usize>>; GROUPS],
-    /// `DAT_0055322C` — the charge button fires once per battle.
-    pub charged: bool,
-    /// `DAT_0052AF9C` — the sally likewise.
+    /// `DAT_0055322C`, one per process, so one bit per realm here: `Battle_ChargeButton`
+    /// 0x0043BD02 fires once per battle for its `g_localPlayer`, never for another seat.
+    pub charged: u8,
+    /// `DAT_0052AF9C`, one for the field [V]: `Battle_GateButton` 0x0043BBE7 sends 0x45 and
+    /// every peer's `NetAct_Gate` 0x0044828F runs `Siege_LowerDrawbridge` 0x00496B9F, which sets it.
     pub sallied: bool,
     /// `DAT_0053E984`, the unit the player's selection currently *is*.
     pub current_unit: usize,
     /// `DAT_00568470`.
     pub outcome_ticks: u32,
+    /// `DAT_00553F14` / `DAT_00553F18`: the ordered cell, and `DAT_00553F84`, the
+    /// ticks its marker stays up (Battle_OrderSelection 0x0043C634 stores 0x1E).
+    /// not-encoded: per-seat order marker (FUN_004BE33F), 30 ticks of display.
+    pub order_mark: (u8, u8),
+    /// not-encoded: the marker's countdown (DAT_00553F84), display only.
+    pub order_mark_ticks: u8,
     /// **`DAT_0057A0F0` — this battle is a skirmish.** `Skirmish_Setup`
     /// (`0x0042B7F7`) raises it and `FUN_0043D649` (*Back*) lowers it. The end
     /// of a battle reads it three times, to skip the castle-damage record, the
@@ -336,10 +345,33 @@ pub struct LiveBattle {
     /// Retreat and Autocalc buttons both land here, because both of them run
     /// `FUN_0043BE65`, which is `Battle_AutoResolve`.
     pub autocalc: bool,
-    pub scroll_speed: i32,
     pub scroll_wait: u32,
     pub redraw: bool,
     pub cries: Vec<Cry>,
+    /// not-encoded: a network game's per-seat flag; clicks queue in `outbox` for their tick.
+    pub deferred: bool,
+    /// not-encoded: this seat's clicks awaiting their tick; the commands carry them.
+    pub outbox: Vec<BattleOp>,
+    /// not-encoded: what this seat does when its queued op lands. [`Follow`].
+    pub awaiting: std::collections::VecDeque<(BattleOp, Follow)>,
+    /// not-encoded: C272, this seat's scheme, latched from the preferences when the battle opens.
+    pub controls: crate::game::BattleControls,
+    /// not-encoded: the scheme has been read from the preferences.
+    pub latched: bool,
+    /// not-encoded: a Modern seat has told the sim it plays Modern (an empty `Command`).
+    pub announced: bool,
+    /// not-encoded: C272, the battle units a Modern seat holds. Presentation: `figure.selected` is untouched.
+    pub sel: Vec<u8>,
+    /// not-encoded: Modern's nine control groups, as unit ids.
+    pub mgroups: [Vec<u8>; GROUPS],
+    /// not-encoded: the group key last pressed with nothing between, for the second press.
+    pub last_group: Option<usize>,
+    /// not-encoded: `A` was pressed and the next left click attack-moves.
+    pub armed: bool,
+    /// not-encoded: Modern's single-player speed, -1 (half), 0, 1 (double).
+    pub speed: i8,
+    /// not-encoded: half speed's every-other-frame beat, local pacing like `speed`.
+    pub speed_beat: bool,
 }
 
 /// `g_optScrollSpeed`'s default, written by the options-defaults routine at

@@ -2,19 +2,16 @@
 mod battle_part;
 pub use battle_part::*;
 mod raising;
-pub use raising::*;
 mod marching;
-pub use marching::*;
 mod division;
-pub use division::*;
+mod move_cost;
 
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key};
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::battlefield as bf;
-use l2_game::screens::{armoury, army, battle, divide, info, map};
+use l2_game::screens::{info, map};
 use l2_game::Game;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
+use l2_kingdom::map::{CampaignMap, MAP_DIM, MAP_TILES};
 use l2_kingdom::unit::{TroopType, Unit, UnitKind};
 use l2_kingdom::MercenaryBands;
 use l2_view::campaign;
@@ -79,7 +76,14 @@ pub(crate) fn click(m: &mut Machine, g: &mut Game, a: &Assets, at: (i32, i32)) {
 }
 
 fn press(m: &mut Machine, g: &mut Game, a: &Assets, c: char) {
-    send(m, g, a, Event::KeyDown(Key::letter(c)));
+    // The map has no letter keys (App_WndProc 0x004B29BE); these are its clicks.
+    let e = match c.to_ascii_lowercase() {
+        'e' => l2_game::screens::map::END_TURN_BUTTON.click(),
+        'z' => l2_game::screens::map::MINIMAP_MODE_BUTTONS[3].click(),
+        'r' => l2_game::screens::map::SIDEBAR_BUTTONS[0].rect().click(),
+        _ => Event::KeyDown(Key::letter(c)),
+    };
+    send(m, g, a, e);
 }
 
 fn run_until(
@@ -148,11 +152,16 @@ fn army_at(g: &mut Game, owner: u8, county: u8, men: i32, at: (u8, u8)) -> usize
     u.county = county;
     u.home_county = county;
     u.owner_is_human = owner == 1;
-    g.kingdom.campaign.units.spawn(u).expect("a free slot")
+    let id = g.kingdom.campaign.units.spawn(u).expect("a free slot");
+    // Army_Create 0x0046EDDF Unit_LinkToTile: `playerDriven = 1` on an empty tile [V].
+    l2_kingdom::movement::link_to_tile(&mut g.kingdom.campaign.units, id);
+    id
 }
 
 fn on_the_map() -> (Game, Assets, Machine) {
-    let (g, a) = world();
+    let (mut g, a) = world();
+    // FUN_0049792e sets g_turnPhase = 1: phases 1-3 run before the person's phase 4 [V].
+    l2_game::turn::reach_players_turn(&mut g).expect("phases 1-3 settle");
     (g, a, Machine::new(ScreenId::Campaign))
 }
 
@@ -161,12 +170,14 @@ fn right_click(m: &mut Machine, g: &mut Game, a: &Assets, at: (i32, i32)) {
 }
 
 /// `g_infoUnitButtons` (`0x004DC560`) record `i`, at `(48 | 112 | 176, 352)`,
-/// 40 square. `Layout { row: 2 }` for the player's own army is what puts them
-/// at their table y.
+/// 40 square. `Hotspot_Test(0, DAT_00553D2C << 4, &DAT_004DC560, 3)` adds the
+/// row, and the row for the player's own army is 2.
+const OWN_ARMY_ROW: i32 = 2;
+
 fn info_button(i: usize) -> (i32, i32) {
     on(l2_game::input::Rect::new(
         info::BUTTON_X[i],
-        info::BUTTON_DY,
+        OWN_ARMY_ROW * 16 + info::BUTTON_DY,
         info::BUTTON_DIM,
         info::BUTTON_DIM,
     ))

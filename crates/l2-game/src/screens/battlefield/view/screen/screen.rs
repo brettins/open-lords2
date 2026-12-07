@@ -24,10 +24,6 @@ impl Screen for BattlefieldScreen {
         ScreenId::Battlefield
     }
 
-    fn take_clicks(&mut self) -> u8 {
-        self.press.take_clicks()
-    }
-
     fn title(&self, ctx: &Ctx) -> String {
         match ctx.game.battle.as_ref().map(|b| b.mode) {
             Some(Mode::Outcome) => "The battle is over".into(),
@@ -64,15 +60,12 @@ impl Screen for BattlefieldScreen {
         if ctx.game.battle.is_none() {
             return Transition::Pop;
         }
-        if self.confirm.is_some() {
-            let fired = self.press.event(&CONFIRM_WIDGETS, event);
-            if fired.is_some() || self.press.busy() {
-                self.redraw = true;
-            }
-            return Transition::Stay;
-        }
-
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
+        let shift = ctx.game.shift_held;
+        let scheme = ctx.game.prefs.battle_controls;
+        if let Some(b) = ctx.game.battle.as_deref_mut() {
+            b.latch_controls(scheme);
+        }
         match event {
             Event::Pointer { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
@@ -80,7 +73,11 @@ impl Screen for BattlefieldScreen {
                 live.pointer_in = true;
                 live.update_hover();
                 if mode == Mode::Drag {
-                    live.drag_to(x, y);
+                    if live.is_modern() {
+                        live.m_drag_to(x, y);
+                    } else {
+                        live.drag_to(x, y);
+                    }
                     // // arm: 0x0042FF10/drag-leaves-field hover
                     if !live.hover.on_field {
                         live.mode = Mode::Field;
@@ -123,7 +120,15 @@ impl Screen for BattlefieldScreen {
                     let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                     live.pointer = (x, y);
                     live.update_hover();
-                    if live.press_field(x, y) || live.click_banner(x, y) {
+                    // C272: Modern's left button selects, the overview looks, a tile keeps its unit.
+                    let taken = if live.is_modern() {
+                        live.m_press(x, y, shift)
+                            || live.m_click_banner(x, y, shift)
+                            || live.m_overview(x, y, false, shift)
+                    } else {
+                        live.press_field(x, y) || live.click_banner(x, y)
+                    };
+                    if taken {
                         self.redraw = true;
                         return Transition::Stay;
                     }
@@ -136,6 +141,10 @@ impl Screen for BattlefieldScreen {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 live.pointer = (x, y);
                 live.update_hover();
+                if live.is_modern() {
+                    self.redraw |= live.m_release(x, y, shift);
+                    return Transition::Stay;
+                }
                 // **The ladder short-circuits.** `FUN_0043BF07` runs first, and
                 // when it consumes the release — a committed box or a picked man
                 // — `Screen_FrameInput` jumps past `FUN_0043C57D`.
@@ -143,12 +152,20 @@ impl Screen for BattlefieldScreen {
                     self.redraw = true;
                     return Transition::Stay;
                 }
+                // Both ladders, `0x29` and `0x2A` (`00420000.c:7428`), run
+                // `Battle_OrderClicked` after `Battle_DragSelect`.
+                // arm: 0x0043C57D/order-during-drag left-release
                 self.redraw |= live.order_at(x, y);
                 Transition::Stay
             }
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                live.double_click_field(x, y);
+                if live.is_modern() {
+                    live.update_hover();
+                    live.m_double_click(shift);
+                } else {
+                    live.double_click_field(x, y);
+                }
                 self.redraw = true;
                 Transition::Stay
             }
@@ -165,6 +182,11 @@ impl Screen for BattlefieldScreen {
                         live.mode = Mode::Field;
                         live.drag = None;
                     }
+                    Mode::Field if live.is_modern() => {
+                        if !live.m_right_click(x, y, shift) {
+                            BattlefieldScreen::epilogue(ctx, x, y, true);
+                        }
+                    }
                     Mode::Field => {
                         if !live.right_deselect(x, y) {
                             BattlefieldScreen::epilogue(ctx, x, y, true);
@@ -177,6 +199,7 @@ impl Screen for BattlefieldScreen {
             Event::KeyDown(key) => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 let acted = match key {
+                    _ if live.is_modern() => live.m_key(key, shift),
                     Key::Char(c @ '1'..='9') => live.recall_group(c as u8),
                     Key::CtrlChar(c @ '1'..='9') => live.store_group(c as u8),
                     Key::Char('H') => live.key_formation(Formation::Line),
@@ -195,14 +218,17 @@ impl Screen for BattlefieldScreen {
         }
     }
 
+    // BattleBanner_Draw 0x004BD574 runs in the battle's draw pass, on g_pulse80. C284.
+    fn animate(&mut self, ctx: &mut Ctx) {
+        self.redraw |= self.banner.step(&ctx.game.pulses);
+    }
+
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         self.redraw |= self.note_ground(ctx);
-        self.banner.tick();
-        if let Some(widget) = self.press.tick().next() {
-            return self.answer_confirm(ctx, widget == 0);
-        }
-        if self.confirm.is_some() && self.press.any_pressed() {
+        // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
+        if ctx.game.battle.as_ref().is_some_and(|b| b.autocalc) {
             self.redraw = true;
+            return self.settle(ctx);
         }
         // `Smk_OnFinished`'s one battle line: `if (g_screenId == 0x2B)
         // DAT_00568470 = 0x1389;` — 5001, one past the banner's wait. The film
@@ -213,12 +239,23 @@ impl Screen for BattlefieldScreen {
         if after_film {
             ctx.game.films.finished = None;
         }
+        let speed = ctx.game.prefs.scroll_speed;
+        let scheme = ctx.game.prefs.battle_controls;
+        let steps = if ctx.game.multiplayer || ctx.game.net.lockstep { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
+        live.latch_controls(scheme);
+        live.announce_modern();
         if after_film {
             live.skip_outcome();
         }
-        live.edge_scroll();
-        live.tick();
+        live.edge_scroll(speed);
+        // In a network game `net::frame` steps the battle on its tick.
+        // Battle_Frame 004b0000.c:6940 runs the passes ticksDue times, FUN_004BB978 [V].
+        for _ in 0..(0..steps).map(|_| live.ticks_this_frame()).sum::<u32>() {
+            if !live.deferred {
+                live.tick();
+            }
+        }
         let done = live.mode == Mode::Outcome && live.outcome_ticks > battlefield::OUTCOME_FRAMES;
         {
             let ctx = Ctx { game: &mut *ctx.game, assets: ctx.assets };
@@ -267,7 +304,7 @@ impl Screen for BattlefieldScreen {
     }
 
     fn take_redraw(&mut self) -> bool {
-        std::mem::take(&mut self.redraw) | self.press.take_redraw()
+        std::mem::take(&mut self.redraw)
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
@@ -309,38 +346,35 @@ impl Screen for BattlefieldScreen {
 
         match ctx.assets.battle.as_ref() {
             Some(art) => {
+                let (side4, side0) = side_colours(ctx.game, live);
+                art.set_sides(side4, side0);
                 let cam = l2_view::scene::Camera::clamped(live.cam.0, live.cam.1);
                 l2_view::scene::draw(canvas, &live.runner, art, self.ground, cam, banner);
             }
             None => draw_placeholder_field(canvas, live, ink),
         }
 
-        // The selection markers. The original draws a coloured tick over a
-        // picked man (`selctd seen`, figure `+0x0A`); ours is a box, and it is
-        // ours because that sprite has not been located.
-        let cam = l2_view::scene::Camera::clamped(live.cam.0, live.cam.1);
-        for f in live.runner.selected_fighters(live.owner) {
-            let fig = &live.runner.fighters[f];
-            let (sx, sy) = l2_view::scene::figure_origin(fig, cam);
-            if VIEW.contains(sx, sy) {
-                crate::widget::frame(canvas, Rect::new(sx, sy, TILE, TILE), ink.highlight);
-            }
-        }
+        draw_selection_markers(canvas, ctx.assets.chrome.as_ref(), live, ink);
+        draw_order_mark(canvas, ctx.assets.chrome.as_ref(), live);
 
         // **The rubber band, while one is being drawn** — `Battlefield_DrawBand`
         // (`0x0041298A`), the twin of the village's `Village_DrawBand`. Both
         // normalise the box against the live pointer and hand it to
         // `Ui_DrawRectOutline` (`0x00403CF4`) in colour `0x20`; this one clamps
-        // to x < `0x1E0` and y `0x18 … 0x1D8`. Ours is un-clamped and in our own
-        // ink, which is all that is left of the difference.
+        // to x < `0x1E0` and y `0x18 … 0x1D8` (00410000.c:945, 959-968: size = distance + 1).
         if let Some(d) = live.drag {
-            let r = Rect::new(
-                d.anchor_px.0.min(d.px.0),
-                d.anchor_px.1.min(d.px.1),
-                (d.px.0 - d.anchor_px.0).abs().max(1),
-                (d.px.1 - d.anchor_px.1).abs().max(1),
-            );
-            crate::widget::frame(canvas, r, ink.highlight);
+            let (x0, y0) = (d.anchor_px.0.min(d.px.0), d.anchor_px.1.min(d.px.1).max(0x18));
+            let mut w = (d.px.0 - d.anchor_px.0).abs() + 1;
+            let mut h = (d.px.1 - d.anchor_px.1).abs() + 1;
+            if x0 + w > 0x1E0 {
+                w = 0x1E0 - x0;
+            }
+            // [I] the y clamp mirrors the x one against 0x1D8.
+            if y0 + h > 0x1D8 {
+                h = 0x1D8 - y0;
+            }
+            let r = Rect::new(x0, y0, w.max(1), h.max(1));
+            p.outline(canvas, r.x, r.y, r.w, r.h, BAND_INK);
         }
 
         draw_overview(canvas, &self.overview, live, ink, have_sheets);
@@ -373,92 +407,7 @@ impl Screen for BattlefieldScreen {
             let s = if s.is_empty() { "PAUSED".to_string() } else { s };
             p.heading(canvas, 0x10E, 0x1AE, &s, font::TEXT);
         }
-
-        // `Screen_BattleOutcome` (`0x00423241`), the un-animated arm:
-        //
-        // ```text
-        //   FUN_004093E0(0x10, 0x90, 0x1C, 0x0A)      the window, border set 1
-        //   Ui_OkButton(0x1A0, 0x100, 0)
-        //   Eng_DrawString(0x52, pair*2,     0x30, 0xA8, heading)
-        //   FUN_0040328E (0x52, pair*2 + 1,  0x30, 0xE0, 0x180, 100, …)
-        // ```
-        //
-        // ```text
-        //   FUN_0047703A(); FUN_004B1310();             the field dimmed
-        //   FUN_004093E0(0x10, 0x30, 0x1C, 0x16)        a taller window
-        //   Ui_DrawInsetRect(0x27, 0x48, 0x192, 0xC2)   the film's well
-        //   Ui_OkButton(0x1A0, 0x160, 0)
-        //   Eng_DrawString(0x52, pair*2,     0x30, 0x138, heading)
-        //   FUN_0040328E (0x52, pair*2 + 1,  0x30, 0x158, 0x180, 100, 0x20, 0x1A0, …)
-        // ```
-        //
-        // `FUN_0047703A` is unread, and `FUN_0040328E`'s last two numbers here
-        // differ from every other call of it and are not modelled.
-        let animated = ctx.game.prefs.animations && live.choice_owner != 0;
-        if live.mode == Mode::Outcome && animated {
-            let pair = outcome_banner(ctx.game, live);
-            let palette = ctx
-                .assets
-                .shell
-                .palette(l2_view::scene::TILE_PALETTE)
-                .unwrap_or(&ctx.assets.palette);
-            canvas.remap(&l2_view::canvas::shade_table(palette));
-            p.window(canvas, 0x10, 0x30, 0x1C, 0x16, BOX_SET);
-            crate::shell::inset_rect(canvas, 0x27, 0x48, 0x192, 0xC2);
-            p.ok_button(canvas, 0x1A0, 0x160, 0);
-            let head = ctx.assets.shell.text(GROUP_BANNER, pair * 2).to_string();
-            let body = ctx.assets.shell.text(GROUP_BANNER, pair * 2 + 1).to_string();
-            p.heading(canvas, 0x30, 0x138, &head, font::TEXT);
-            p.body_wrapped(canvas, 0x30, 0x158, 0x180, &body, font::TEXT);
-        } else if live.mode == Mode::Outcome {
-            let pair = outcome_banner(ctx.game, live);
-            let head = ctx.assets.shell.text(GROUP_BANNER, pair * 2).to_string();
-            let body = ctx.assets.shell.text(GROUP_BANNER, pair * 2 + 1).to_string();
-            p.window(canvas, OUTCOME_BOX.x, OUTCOME_BOX.y, OUTCOME_COLS, OUTCOME_ROWS, BOX_SET);
-            p.ok_button(canvas, OUTCOME_OK.0, OUTCOME_OK.1, 0);
-            let head = if head.is_empty() { "THE BATTLE IS OVER.".into() } else { head };
-            p.heading(canvas, OUTCOME_HEAD.0, OUTCOME_HEAD.1, &head, font::TEXT);
-            if !body.is_empty() {
-                p.body_wrapped(canvas, OUTCOME_BODY.0, OUTCOME_BODY.1, OUTCOME_BODY.2, &body, font::TEXT);
-            }
-        }
-
-        // `Screen_ConfirmBox` (`0x0040CCFA`) is three statements and the first
-        // is the ground: `FUN_004093E0(g_confirmX − 0x10, g_confirmY − 0x10,
-        // 0xE, 8)` — the shared box in **border set 1**, not a plate of ours.
-        if let Some(prompt) = self.confirm {
-            p.window(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y, CONFIRM_COLS, CONFIRM_ROWS, BOX_SET);
-            let s = ctx.assets.shell.text(GROUP_CONFIRM, prompt).to_string();
-            let s = if s.is_empty() { ours_confirm(prompt).to_string() } else { s };
-            p.body(canvas, 0xA0 + 0x10, 0xA0 + 0x10, &s, font::TEXT);
-            // `g_confirmWidgets` (`0x004DD310`) carries frames **29 and 31** —
-            // a mailed hand thumb up and thumb down. This drew `system::OK` and
-            // `system::OK + 2`, which are the close corner and its neighbour:
-            //
-            // **And the pressed picture is `base + 1`.** `Widget_Draw`
-            // (`0x0040CFD2`) is
-            // `if (kind == 4 || kind == 5) { frame = rec[0x04]; if (rec[0x0D])
-            // frame = rec[0x04] + 1; }` — a *sprite index*, not a colour
-            // effect — and it then marks the rectangle with
-// `Gfx_MarkWidgetUrgent` so the
-            // depressed picture appears on the same frame as the press. This is
-            // the only place in this engine that draws one.
-            for (i, (r, frame, label)) in
-                [(CONFIRM_YES, CONFIRM_YES_FRAME, "YES"), (CONFIRM_NO, CONFIRM_NO_FRAME, "NO")]
-                    .into_iter()
-                    .enumerate()
-            {
-                let frame = if self.press.is_pressed(i) { frame + 1 } else { frame };
-                let drawn = ctx
-                    .assets
-                    .chrome
-                    .as_ref()
-                    .is_some_and(|c| c.draw_system(canvas, frame, r.x, r.y));
-                if !drawn {
-                    crate::widget::button(canvas, ink, r, label, false);
-                }
-            }
-        }
+        draw_outcome(&p, canvas, ctx, live);
 
         // **`Screen_DrawMenuBar` (`0x00419C78`), and it is the last thing
         // painted.** `Battle_Frame` (`0x004B99C0`) runs it *after* `Screen_Draw`

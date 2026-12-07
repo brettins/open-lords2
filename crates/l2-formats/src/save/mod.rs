@@ -4,14 +4,16 @@
 //! sixteen blocks of `0x3200`.
 
 mod pe;
-pub use pe::*;
+use pe::*;
 mod layout;
-pub use layout::*;
 mod save;
-pub use save::*;
 
 mod types;
 pub use types::*;
+mod county_stored;
+pub use county_stored::*;
+mod realm_stored;
+pub use realm_stored::*;
 
 /// Where the block table lives, and how the game walks it. **[V]** — read out
 /// of `Save_Write`'s own loop.
@@ -83,6 +85,10 @@ pub const UNIT_RECORDS: usize = 151;
 /// types 0…6; `Army_PrepareForBattle` fills 7…10 from the siege build records
 /// at `+0x182` immediately before a battle. `docs/armies.md` §1.3.
 pub const UNIT_TROOP_SLOTS: usize = 11;
+
+/// `+0x182 + e*6` — catapult, siege tower, battering ram. `docs/armies.md` §4;
+/// the count is `local_8 < 3` in `Siege_BuildTick` `0x004A8507` (004a0000.c:3520).
+pub const UNIT_SIEGE_ENGINES: usize = 3;
 
 /// `+0x1D … +0x148` — 150 `(x, y)` pairs, and `+0x1D + 150 × 2 = +0x149`, the
 /// next offset anything in the binary references.

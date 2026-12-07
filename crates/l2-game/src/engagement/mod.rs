@@ -17,27 +17,28 @@
 //!   (`0x004778A0`) issues no order to anybody, so an unordered unit there
 //!   stands on the cell it deployed on and shoots whatever comes into range —
 //!   `BattleMan_FireMissile`'s `Missile_FindTarget` arm carries no human guard.
-//!
-//! * **Mercenaries lose their band.** `FUN_0047F474` tells a mercenary figure
-//!   from a levied one by a flag on the figure record; `l2_sim::Figure` has no
-//! such flag, so a band that goes into a fought battle comes out folded into
-//!   its troop type. The autocalc path scales the band correctly.
 
 mod report;
 pub use report::*;
 mod fight;
 pub use fight::*;
 mod siege;
+pub(crate) mod sync;
 pub use siege::*;
 mod tests;
-pub use tests::*;
+#[cfg(test)]
+mod band_tests;
+#[cfg(test)]
+mod session_tests;
 
-use l2_kingdom::battle::{self, Aftermath, Settlement, Verdict};
+use l2_kingdom::battle::{Aftermath, Settlement, Verdict};
+#[cfg(test)]
 use l2_kingdom::conquest::Attack;
+#[cfg(test)]
 use l2_kingdom::kingdom::Kingdom;
-use l2_kingdom::unit::TROOP_TYPES;
-use l2_sim::runner::{blank_field, BattleRunner, Muster};
-use l2_sim::{End, Troop, SIDE_A, SIDE_B};
+use l2_sim::End;
+#[cfg(test)]
+use l2_sim::Troop;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Resolution {
@@ -58,6 +59,18 @@ pub enum Resolution {
 pub const MAX_TICKS: u32 = 12_000;
 
 const CHECK_EVERY: u32 = 100;
+
+/// How often the headless stand-in points the absent player's units again.
+/// There is no `BattleUnit_Think`; the interval lives in each named handler —
+/// `UnitOrder_FieldMissile` (`0x0048A9D2`, `00480000.c:4289-4290`) counts
+/// `think` and acts on `199 < think`, as do its field siblings
+/// `UnitOrder_FieldFoot` (`0x0048ACD2`) and `UnitOrder_FieldMelee`
+/// (`0x0048B02B`). The siege-defender group is twice as quick —
+/// `UnitOrder_SiegeDefFoot` (`0x0048E39C`, `:5898-5899`) and
+/// `UnitOrder_SiegeDefMelee` (`0x0048E4CC`) act on `99 < think`. 200 is the
+/// field number, so the stand-in is no more talkative than the side the AI
+/// drives on the same field. Ours, like the charge itself: C186.
+const RECHARGE_EVERY: u32 = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BattleReport {
@@ -103,6 +116,14 @@ pub enum Answer {
 pub struct SiegePhase {
     cursor: l2_kingdom::siege::SiegeCursor,
     round: usize,
+}
+
+impl SiegePhase {
+    pub fn encode(&self, out: &mut l2_net::Canonical) {
+        out.len32(self.cursor.at);
+        out.u32(self.cursor.count);
+        out.len32(self.round);
+    }
 }
 
 /// The eleven-column order is shared: `docs/battle.md` §4.1 has the campaign

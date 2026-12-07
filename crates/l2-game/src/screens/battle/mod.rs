@@ -122,32 +122,23 @@
 //! 8/9 siege lifted, 10/11 castle lost, 12/13 the conflict is over.
 
 mod render;
-pub use render::*;
+use render::*;
 mod prompt;
 pub use prompt::*;
 mod result;
 pub use result::*;
 mod tests_part;
-pub use tests_part::*;
 
-use l2_kingdom::battle::Outcome;
-use l2_kingdom::unit::ALL_TROOP_TYPES;
 use l2_view::chrome::system;
-use l2_view::{text, Canvas};
 
-use crate::engagement::{Answer, Roster};
-use crate::input::{Event, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
-use crate::turn::{self, Question, TurnStep};
+use crate::input::Rect;
+use crate::screen::Ctx;
+use crate::shell::{font, Pen};
 
 /// `L2.eng` group 80 — the prompt's own text.
 pub const GROUP_PROMPT: usize = 80;
 /// `L2.eng` group 81 — the result's.
 pub const GROUP_RESULT: usize = 81;
-/// `L2.eng` group 82 — the seven outcome heading/body pairs.
-pub const GROUP_BANNER: usize = 82;
 /// `L2.eng` group 99 — one string, `"The people."`, quotes included, which the
 /// original draws in place of a lord's name for an ownerless army.
 pub const GROUP_OWNERLESS: usize = 99;

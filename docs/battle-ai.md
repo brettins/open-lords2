@@ -110,8 +110,8 @@ read here from the disassembly at `0x00480743`–`0x00480934`:
 | **category** | 2 | 1 | 3 | 3 | 2 | 1 | 4 | 5 | 6 | 7 | 8 |
 
 and then, **only** in a siege and **only** for side 0 (the defender), the first missile
-unit raised becomes **category 9** and the next one **category 10**, latched by two globals
-so it happens at most once each.
+unit raised becomes **category 9** and the next **two** become **category 10** (`DAT_004EEAFC`,
+then `DAT_004EE8EC < 2`; `00480000.c:199-208`). **[V]**
 
 ### 1.3 The whole table, with names
 
@@ -351,8 +351,9 @@ or find by proximity.
 ### 3.3 Figure picks a figure — `Melee_ChooseChaseTarget` (`0x004954DD`)
 
 **[D]** State 8 — free pursuit — is what `Order_ChargeNearest` and `BattleUnit_JoinMelee`
-put figures into, and `BattleMan_StateChase` re-acquires with this function every time its
-target dies. It is the closest thing the game has to "who does that soldier run at":
+put figures into. `BattleMan_StateChase` calls it only when the figure has no target or the
+target's slot is freed (`owner == 0`); a target that is dying (state 2) sends the figure
+idle instead, and a body keeps its owner for 80 frames (`bugs.md` B277). It is the closest thing the game has to "who does that soldier run at":
 
 ```c
 score = Dist_Chebyshev(me, enemy);
@@ -601,7 +602,7 @@ is at elevation ≥ 2, and then only to the densest cluster of enemy figures wit
 (needing three enemies) or within four cells (needing two, when it is on the rampart
 proper). That is a genuine "wait until they bunch up under you" rule.
 
-**[D]** Categories 9 and 10 — the first two missile units of a garrison — are the odd ones
+**[D]** Categories 9 and 10 — the first three missile units of a garrison — are the odd ones
 out. Category 9's handler does nothing at all except increment `orders`, so that unit holds
 whatever wall slot `Deploy_SlotForUnitSiege` put it on for the entire battle.
 
@@ -823,36 +824,36 @@ the Ghidra scripts open them relative to the JVM working directory, not the repo
 
 ```powershell
 # the three dispatch tables and the two tables above them, resolved to function names
-powershell -File tools/battleai/ghraw.ps1 -postScript BTable E:\dev\lords2\tools\battleai\out\tables.txt `
+powershell -File tools/battleai/ghraw.ps1 -postScript BTable tools\battleai\out\tables.txt `
     4d9140 12 4d9170 18 4d91b8 6 4d91d0 10 4d91f8 12
 
 # the 17 handlers
-powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp E:\dev\lords2\tools\battleai\out\field.c 0048a9d2 0048acd2 0048b02b
-powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp E:\dev\lords2\tools\battleai\out\siegeatt.c `
+powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp tools\battleai\out\field.c 0048a9d2 0048acd2 0048b02b
+powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp tools\battleai\out\siegeatt.c `
     0048d16e 0048d412 0048d6fc 0048d9ce 0048db84 0048ddc7 0048dfbb
-powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp E:\dev\lords2\tools\battleai\out\siegedef.c `
+powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp tools\battleai\out\siegedef.c `
     0048e097 0048e234 0048e2c8 0048e39c 0048e4cc 0048e774 0048e8b8
 
 # target selection
-powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp E:\dev\lords2\tools\battleai\out\tgt.c `
+powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp tools\battleai\out\tgt.c `
     0048ef45 004954dd 004956cc 00495956 00495c41
 
 # the pathfinder and its three template builders
-powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp E:\dev\lords2\tools\battleai\out\path.c `
+powershell -File tools/battleai/ghraw.ps1 -postScript BDecomp tools\battleai\out\path.c `
     0047095e 00471c1f 00471d30 00471da6 00472392 0047265d 00472227
 
 # who touches a unit field: range refs over unit[0]
-powershell -File tools/battleai/ghraw.ps1 -postScript BRefs E:\dev\lords2\tools\battleai\out\urefs.txt range 00566520 00566554
+powershell -File tools/battleai/ghraw.ps1 -postScript BRefs tools\battleai\out\urefs.txt range 00566520 00566554
 
 # the rule constants, as immediates
-powershell -File tools/battleai/ghraw.ps1 -postScript BDump E:\dev\lords2\tools\battleai\out\rules.txt disasm 004983b7 30
+powershell -File tools/battleai/ghraw.ps1 -postScript BDump tools\battleai\out\rules.txt disasm 004983b7 30
 
 # everything reachable from the handlers, two levels deep
-powershell -File tools/battleai/ghraw.ps1 -postScript BClosure E:\dev\lords2\tools\battleai\out\closure.txt 2 `
+powershell -File tools/battleai/ghraw.ps1 -postScript BClosure tools\battleai\out\closure.txt 2 `
     0048a9d2 0048acd2 0048b02b 0048d16e 0048e097
 
 # the per-frame passes, which is what fixes every "frames" figure above
-powershell -File tools/battleai/ghraw.ps1 -postScript BRefs E:\dev\lords2\tools\battleai\out\frame.txt callees 004b99c0
+powershell -File tools/battleai/ghraw.ps1 -postScript BRefs tools\battleai\out\frame.txt callees 004b99c0
 ```
 
 ```bash
@@ -860,7 +861,7 @@ powershell -File tools/battleai/ghraw.ps1 -postScript BRefs E:\dev\lords2\tools\
 node tools/battleai/annotate.js tools/battleai/out/field.c > tools/battleai/out/field.ann.c
 
 # dump every L2.eng string as "group<TAB>index<TAB>text"
-node tools/battleai/engdump.js "F:/games/Lords of the Realm II/L2.eng"
+node tools/battleai/engdump.js "$LORDS2_DIR/L2.eng"
 
 # merge the names in tools/battleai/newsymbols.json into docs/symbols.json
 node tools/battleai/merge.js --dry-run

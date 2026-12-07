@@ -15,6 +15,8 @@ impl Lobby {
             name: name.clone(),
             ready: true,
             is_host: true,
+            shield: 1,
+            realm: 0,
         });
         Ok(Lobby {
             role: Role::Host,
@@ -24,6 +26,11 @@ impl Lobby {
             seats: Vec::new(),
             outbox: Vec::new(),
             started: None,
+            shield: 1,
+            unseated_gold: 0,
+            setup: Vec::new(),
+            install: [0; 16],
+            save: Vec::new(),
         })
     }
 
@@ -37,7 +44,45 @@ impl Lobby {
             seats: Vec::new(),
             outbox: Vec::new(),
             started: None,
+            shield: 0,
+            unseated_gold: 0,
+            setup: Vec::new(),
+            install: [0; 16],
+            save: Vec::new(),
         })
+    }
+
+    /// The shield this seat asks for; a client's goes out with its `Join`.
+    pub fn with_shield(mut self, shield: u8) -> Lobby {
+        self.shield = shield;
+        if self.role == Role::Host {
+            let slot = self.identity.slot;
+            self.roster.players.retain(|p| p.slot != slot);
+            let shield = self.roster.free_shield(shield);
+            let realm = self.roster.get(slot).map_or(0, |p| p.realm);
+            let me = Player { slot, name: self.name.clone(), ready: true, is_host: true, shield, realm };
+            self.roster.insert_sorted(me);
+        }
+        self
+    }
+
+    /// C260: the install id a client's `Join` carries.
+    pub fn with_install(mut self, install: [u8; 16]) -> Lobby {
+        self.install = install;
+        self.claim(self.identity.slot, install);
+        self
+    }
+
+    /// What the host's own last game left in `g_startingGoldChosen`.
+    pub fn with_unseated_gold(mut self, gold: i32) -> Lobby {
+        self.unseated_gold = gold;
+        self
+    }
+
+    /// The host's game setup, carried to every peer in `Start`.
+    pub fn with_setup(mut self, setup: Vec<u8>) -> Lobby {
+        self.setup = setup;
+        self
     }
 
     pub fn role(&self) -> Role {
@@ -46,6 +91,14 @@ impl Lobby {
 
     pub fn roster(&self) -> &Roster {
         &self.roster
+    }
+
+    pub fn seats(&self) -> &[(PeerId, PlayerSlot)] {
+        &self.seats
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
     }
 
     pub fn local_slot(&self) -> PlayerSlot {
@@ -65,6 +118,8 @@ impl Lobby {
             message: crate::packet::Message::Join(Join {
                 hello: self.identity.clone(),
                 name: self.name.clone(),
+                shield: self.shield,
+                install: self.install,
             }),
         });
         Ok(())
@@ -112,7 +167,16 @@ impl Lobby {
         if !self.roster.all_ready() {
             return Err(LobbyError::WrongRole);
         }
-        let start = Start { seed: self.identity.seed, roster: self.roster.clone() };
+        if let Some(p) = self.roster.unseated() {
+            return Err(LobbyError::Unseated(p.name.clone()));
+        }
+        let start = Start {
+            seed: self.identity.seed,
+            roster: self.roster.clone(),
+            unseated_gold: self.unseated_gold,
+            setup: self.setup.clone(),
+            save: self.save.clone(),
+        };
         self.started = Some(start.clone());
         self.outbox.push(Outgoing {
             to: None,
@@ -165,7 +229,8 @@ impl Lobby {
             .identity
             .check(&join.hello)
             .into_iter()
-            .filter(|m| !matches!(m, Mismatch::SameSlot(_)))
+            // The host seats and seeds: a joiner cannot know either beforehand.
+            .filter(|m| !matches!(m, Mismatch::SameSlot(_) | Mismatch::Seed { .. }))
             .collect();
         if !mismatches.is_empty() {
             self.outbox.push(Outgoing {
@@ -204,8 +269,10 @@ impl Lobby {
             }
         };
 
-        self.roster.insert_sorted(Player { slot, name, ready: false, is_host: false });
+        let shield = self.roster.free_shield(join.shield);
+        self.roster.insert_sorted(Player { slot, name, ready: false, is_host: false, shield, realm: 0 });
         self.seats.push((peer, slot));
+        self.claim(slot, join.install);
         self.broadcast_roster();
         Ok(LobbyEvent::Joined(slot))
     }
@@ -224,7 +291,7 @@ impl Lobby {
         Ok(LobbyEvent::ReadyChanged(slot))
     }
 
-    fn broadcast_roster(&mut self) {
+    pub(super) fn broadcast_roster(&mut self) {
         if self.role == Role::Host {
             self.outbox.push(Outgoing {
                 to: None,

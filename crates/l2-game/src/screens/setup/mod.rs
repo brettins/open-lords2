@@ -195,11 +195,7 @@
 //! So `ScenarioList_Draw` indexes group 101 *through* that table, and on a
 //! shipped install — eleven of the fifteen files, `Map01`…`Map06` and
 //! `MAP11`…`MAP15` — it holds slots 0…23 and 40…59, 44 of them. Row 24 shows
-//! group 101 index **40**, not 24. **This module still indexes group 101
-//! directly, so rows 24 and up name the wrong map on a real install.** The fix
-//! needs the packed table, which [`Ctx`]'s assets already have the evidence for
-//! (`Assets::minimap` returns `None` for a slot with no file), and it moves the
-//! meaning of every row — so it is recorded here.
+//! group 101 index **40**, not 24. `Assets::scenario_slots` is that table.
 //!
 //! With **no** `MAPnn.PL8` at all the table is sixty zeroes and the count is 0.
 //! The painter still draws its five rows: five bars, and `Eng_DrawString(101,
@@ -257,20 +253,13 @@
 //!
 //! # One divergence still here, and it is the page graph
 //!
-//! `FUN_00432CC8` sends *Custom game* and *Skirmish!* to page **4** as well —
-//! with `DAT_0055302C` at 2 or 3 — so in the original every route to a game
-//! passes through the shield page and *Continue* is what leaves it. Ours sends
-//! them straight to pages 7 and 12. That is **[not reproduced]** and recorded
-//! it is the same reading of page 4 that hid the
-//! campaign start, and closing it is the rest of `front-end-pages` in
-//! `docs/arms.json`.
+//! `FUN_00432CC8` sends *Custom game* (hotspot 3) and *Skirmish!* (hotspot 5) to page
+//! **4**, `DAT_0055302C` 2 or 3. Custom does here; skirmish still goes straight to
+//! page 12: **[not reproduced]**, `front-end-pages` in `docs/arms.json`.
 
 mod helpers_part;
-pub use helpers_part::*;
 mod constants_part;
-pub use constants_part::*;
 mod ui_part;
-pub use ui_part::*;
 pub mod skirmish;
 mod page;
 pub use page::*;
@@ -279,21 +268,14 @@ pub use screen::*;
 mod constants;
 pub use constants::*;
 mod helpers;
-pub use helpers::*;
+use helpers::*;
 mod ui;
 pub use ui::*;
 
-use helpers::*;
-use constants::*;
-use ui::*;
 
-use l2_view::Canvas;
 
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::setup::SetupOptions;
-use crate::shell::{self, font, Pen};
-use crate::text::{self, TextField};
+#[cfg(test)]
+use crate::input::Rect;
 
 /// `L2.eng` group 11 — the front end's own strings, from index 0
 /// *"Lords of the Realm 2"* to index 49.
@@ -311,6 +293,19 @@ const HUMAN_PLAYERS: usize = 1;
 
 const BOX_SHEET: &str = "Panels2.pl8";
 pub(super) const ICON_SHEET: &str = "Misc_sel.pl8";
+
+/// **`g_miscCtySheet` is not `Misc_sel.pl8` on pages 11 … 13.**
+///
+/// `Skirmish_Setup` (`0x0042B7F7`, `00420000.c:4565`) calls `FUN_00498DCB`
+/// (`0x00498DCB`, `00490000.c:3998-3999`), which sets `DAT_0053F050 = 2` and
+/// `g_miscCtySheet = misc_ske.PL8`; *Back* (`FUN_0043D649`,
+/// `00430000.c:7806`) calls `FUN_00499034` (`00490000.c:4061-4068`) to put
+/// `misc_sel.PL8` back. The row and category arms reload it too
+/// (`00430000.c:7952`, `:7985`, `:8101`).
+///
+/// **[V]** and self-verifying: `Misc_sel.pl8` has **17** frames and the
+/// banner asks for `0x21 … 0x2C`; `Misc_ske.PL8` has 45.
+pub(super) const BATTLE_SHEET: &str = "Misc_ske.PL8";
 
 #[cfg(test)]
 mod tests {

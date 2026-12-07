@@ -13,13 +13,13 @@ use crate::shell::{self, font, Pen};
 /// `node tools/oracle/kinds.js` files `FUN_004342F3`, `SaveLoad_Cancel` and
 /// `SaveLoad_Scroll` under `widget 4`, read out of `+0x0F` of `0x004DDD78` …
 /// `0x004DDDC0`. `[V]`
-pub(super) fn widgets() -> [Widget; 4] {
+pub(super) fn widgets(shift: (i32, i32)) -> [Widget; 4] {
     const SCROLL: crate::press::Kind = crate::arm!("0x00434346/saveload-scroll", Repeat);
     [
-        Widget::new(widget_rect(CONFIRM), crate::arm!("0x004342F3/saveload-confirm", Repeat)),
-        Widget::new(widget_rect(CANCEL), crate::arm!("0x00434308/saveload-cancel", Repeat)),
-        Widget::new(widget_rect(SCROLL_UP), SCROLL),
-        Widget::new(widget_rect(SCROLL_DOWN), SCROLL),
+        Widget::new(widget_rect(CONFIRM, shift), crate::arm!("0x004342F3/saveload-confirm", Repeat)),
+        Widget::new(widget_rect(CANCEL, shift), crate::arm!("0x00434308/saveload-cancel", Repeat)),
+        Widget::new(widget_rect(SCROLL_UP, shift), SCROLL),
+        Widget::new(widget_rect(SCROLL_DOWN, shift), SCROLL),
     ]
 }
 
@@ -27,6 +27,27 @@ pub(super) const DIR_LINE: (i32, i32) = (BOX_X + 4, BOX_Y + BOX_ROWS * 16 - 12);
 
 pub(super) fn ours(detail: &str) -> String {
     format!("OURS: {detail}")
+}
+
+/// [D] ours, C239: no L2.eng string says this; 40/4 stays for every other failure.
+pub fn mismatch_lines(found: u32, expected: u32) -> [String; 2] {
+    let age = if found < expected { "an older" } else { "a newer" };
+    [
+        format!("This save was made by {age} build of the game"),
+        format!("(save format {found}; this build reads {expected})."),
+    ]
+}
+
+/// [D] C245: no L2.eng string says this.
+pub const NETWORK_LINES: [&str; 2] =
+    ["Only the host saves a network game.", "Continue one from Multiple players."];
+
+/// What a failed load leaves on the box; `None` closes it.
+pub fn load_failure(e: &saves::Error, front: bool) -> Option<Status> {
+    if let Some((found, expected)) = e.version_mismatch() {
+        return Some(Status::Mismatch { found, expected });
+    }
+    front.then(|| Status::Failed(e.to_string()))
 }
 
 pub(super) fn directory_line(dir: &str) -> String {

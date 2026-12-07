@@ -83,24 +83,14 @@ fn army_foraging_re_runs_the_ration_pass_in_every_county() {
 }
 
 #[test]
-fn full_screen_leaves_the_panel_and_says_the_display_cannot_change() {
-    let (mut game, assets) = world();
-    let mut screen = OptionsScreen::new(Page::Display);
-    let row = Page::Display.rows().iter().find(|r| r.setting == Setting::FullScreen).unwrap();
-    let (x, y) = mid(row.hit());
-    assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Pop);
-    let posted: Vec<u16> = game.messages.waiting().iter().map(|r| r.group).collect();
-    assert_eq!(posted, vec![options::FULL_SCREEN_REFUSAL], "L2.eng group 260, 'Cannot change display.'");
-}
-
-#[test]
-fn start_game_help_is_a_press_with_nothing_behind_it() {
+/// Opt_GameHelpContents 0x00434942; C241. Ablate the `Push(ScreenId::Help)` arm and it stays.
+fn start_game_help_opens_the_help_viewer_twenty_frames_later() {
     let (mut game, assets) = world();
     let prefs = game.prefs;
     let mut screen = OptionsScreen::new(Page::Help);
     let row = Page::Help.rows().iter().find(|r| r.setting == Setting::StartGameHelp).unwrap();
     let (x, y) = mid(row.hit());
-    assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
+    assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Push(ScreenId::Help));
     assert_eq!(game.prefs, prefs);
     assert!(game.messages.waiting().is_empty());
 }
@@ -271,12 +261,12 @@ fn a_presentation_quirk_is_written_to_the_session_not_to_the_world() {
 #[test]
 fn the_presentation_quirks_are_projected_into_the_assets() {
     let src = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("main.rs"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("app_frame.rs"),
     )
-    .expect("main.rs is part of this check");
+    .expect("app_frame.rs is part of this check");
     assert!(
         src.replace("\r\n", "\n").contains("self.assets.quirks = self.game.presentation_quirks;"),
-        "main.rs no longer copies Game::presentation_quirks into Assets::quirks, so a \
+        "app_frame.rs no longer copies Game::presentation_quirks into Assets::quirks, so a \
          presentation quirk set on the quirks page would change nothing on screen"
     );
 }

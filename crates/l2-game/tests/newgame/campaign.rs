@@ -140,8 +140,12 @@ fn continue_without_a_campaign_opens_the_custom_page() {
     let before = game.map_slot;
 
     let mut screen = SetupScreen::new(SetupPage::Title);
-    let r = item_rect(1);
-    click(&mut screen, &mut game, &assets, r.x + 20, r.y + r.h / 2);
+    // C255: *Multiple players* opens the lobby; page 4 is reached through page 2's custom game.
+    for i in [0, 3] {
+        let r = item_rect(i);
+        click(&mut screen, &mut game, &assets, r.x + 20, r.y + r.h / 2);
+    }
+    screen.set_network(false);
     assert_eq!(screen.page(), SetupPage::Shield);
 
     let (x, y, _) = SHIELD_BUTTONS[1];
@@ -152,3 +156,59 @@ fn continue_without_a_campaign_opens_the_custom_page() {
 }
 
 
+
+/// Screen_FrameInput 0x0042FF10, 00420000.c:7525-7527: a release on screen 0x1C
+/// is Setup_StartGame on the row Campaign_EnterConquest loaded.
+#[test]
+fn a_release_on_the_conquest_screen_starts_the_campaigns_next_map() {
+    use l2_game::screens::conquest::ConquestScreen;
+    let assets = assets!();
+    let mut game = Game::new(scenario::SEED);
+    walk_to_campaign(&assets, &mut game, false);
+    game.campaign.map = 1;
+    game.kingdom.realms[game.player as usize].shield_index = 3;
+    let mut s = ConquestScreen::new();
+    let t = s.handle(Event::Release { x: 0, y: 0 }, &mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(t, Transition::Replace(ScreenId::Campaign));
+    assert_eq!(game.map_slot, 12, "row 1 of g_campaignTableA is scenario 12");
+    assert_eq!(game.campaign.map, 1, "Setup_StartGame keeps g_campaignMap");
+    assert!(s.take_autosave(), "Game_NewGame's Save_RotateAndWrite 0x00497E2B");
+    assert_eq!(game.realm_colour[game.player as usize], 3, "the realm's shield carries");
+}
+
+/// Screen_FrameInput 0x0042FF10, 00420000.c:7521-7523: `DAT_0055302c == 2` (custom)
+/// leaves screen 0x1C on the frame; a campaign (1) waits for the release.
+#[test]
+fn a_custom_games_conquest_screen_leaves_at_once_and_a_campaigns_waits() {
+    use l2_game::screens::conquest::ConquestScreen;
+    use l2_game::victory::GameType;
+    let assets = assets!();
+    let mut game = Game::new(scenario::SEED);
+    let mut setup = super::open(&assets, &mut game);
+    super::press_start(&mut setup, &mut game, &assets);
+    assert_eq!(game.game_type, GameType::Custom, "FUN_00432CC8 :646");
+    let mut s = ConquestScreen::new();
+    let t = s.update(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(t, Transition::Replace(ScreenId::Setup(SetupPage::Title)));
+
+    let mut game = Game::new(scenario::SEED);
+    walk_to_campaign(&assets, &mut game, false);
+    assert_eq!(game.game_type, GameType::Campaign, "Setup_ChooseCampaign :891");
+    let mut s = ConquestScreen::new();
+    let t = s.update(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(t, Transition::Stay, "a campaign waits for the release");
+}
+
+/// Choosing a campaign writes g_campaignTrack/g_campaignMap at once:
+/// Setup_ChooseCampaign 0x00433461, 00430000.c:892-897.
+#[test]
+fn choosing_the_second_campaign_is_remembered_before_any_game() {
+    let assets = assets!();
+    let mut game = Game::new(scenario::SEED);
+    let mut screen = SetupScreen::new(SetupPage::Campaign);
+    screen.update(&mut Ctx { game: &mut game, assets: &assets });
+    use l2_game::screens::setup::{ITEM_H, PAIR_W, PAIR_X, PAIR_Y};
+    click(&mut screen, &mut game, &assets, PAIR_X[1] + PAIR_W / 2, PAIR_Y + ITEM_H / 2);
+    assert_eq!(game.prefs.kept.campaign_map, 2);
+    assert_eq!(game.prefs.kept.campaign_track, l2_game::victory::Track::Second);
+}

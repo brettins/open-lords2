@@ -1,0 +1,57 @@
+{
+  "generated_by": "node tools/draws/drawcoords.js --write",
+  "totals": {
+    "compared": 148,
+    "exact": 146,
+    "original_points": 553,
+    "original_blind": 479,
+    "our_points": 188,
+    "our_blind": 493,
+    "original_only": 405,
+    "ours_only": 40
+  },
+  "near_misses": [
+    {
+      "module": "setup",
+      "kind": "point",
+      "d": 10,
+      "original": {
+        "name": "FUN_00409346",
+        "from": "FUN_0041ea14",
+        "x": 160,
+        "y": 10,
+        "w": null
+      },
+      "ours": {
+        "name": "blit",
+        "file": "setup/ui/input.rs",
+        "line": 203,
+        "x": 160,
+        "y": 0,
+        "w": null
+      },
+      "reason": null
+    },
+    {
+      "module": "county",
+      "kind": "point",
+      "d": 2,
+      "original": {
+        "name": "Ui_HistoryGraph",
+        "from": "Panel_Population",
+        "x": 32,
+        "y": 84,
+        "w": null
+      },
+      "ours": {
+        "name": "blit",
+        "file": "county/draw/screen/graph.rs",
+        "line": 63,
+        "x": 33,
+        "y": 85,
+        "w": null
+      },
+      "reason": null
+    }
+  ]
+}

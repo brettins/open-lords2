@@ -8,13 +8,36 @@ impl SetupScreen {
         &self.skirmish
     }
 
-    /// Stand in for `Troops_Load` (`0x0042AC0C`): the parse of `TROOPS2.ENG`
-    /// is not built, so the table is handed in.
-    pub fn set_troops(&mut self, t: crate::screens::setup::skirmish::TroopsTable) {
-        self.troops = t;
+    /// For a test that wants a page state without a click path to it —
+    /// every arm on the page goes through [`SetupScreen::handle`].
+    pub fn skirmish_mut(&mut self) -> &mut crate::screens::setup::skirmish::Skirmish {
+        &mut self.skirmish
     }
 
-    /// The names page 13 lists — `DAT_004E8790`, which a directory scan fills.
+    pub fn troops(&self) -> &crate::screens::setup::skirmish::TroopsTable {
+        &self.troops
+    }
+
+    /// A table in place of the one `Troops_Load` (`0x0042AC0C`) reads, so a
+    /// test can name the counts it asserts on. Pinning `troops_file` is what
+    /// stops [`SetupScreen::update`]'s page-entry load replacing it.
+    pub fn set_troops(&mut self, t: crate::screens::setup::skirmish::TroopsTable) {
+        self.troops = t;
+        self.troops_file = Some("(supplied)");
+    }
+
+    /// Which of `TROOPS.ENG` / `TROOPS2.ENG` / `TROOPS3.ENG` the table came
+    /// from — `l2_formats::troops::file_for`'s answer at the last load.
+    pub fn troops_file(&self) -> Option<&'static str> {
+        self.troops_file
+    }
+
+    pub fn banner_frame(&self) -> usize {
+        self.banner
+    }
+
+    /// The names page 13 lists — `DAT_004E8790`, which `Files_Enumerate`
+    /// fills and [`crate::shell::ShellAssets::skirmish_files`] holds.
     pub fn set_skirmish_files(&mut self, files: Vec<String>) {
         self.skirmish_files = files;
     }
@@ -25,11 +48,15 @@ impl SetupScreen {
     /// back to 0 outright when the list is shorter than ten names. The
     /// half-page clamp is the original's, `docs/screens-county.md`.
     ///
-    /// Public because page 13's arrow widget record is not in the table we
-    /// have read: `node tools/oracle/widgets.js` names the two arrows of the
-    /// *save/load* box (`0x004DDDA8` and `0x004DDDC0`, list 1) and we could
-    /// not find the skirmish box's pair, so nothing on the page reaches this
-    /// yet. Finding the record is the open part.
+    /// The record is `g_skirmishFileWidgets` (`0x004DDDD8`), two kind-4
+    /// widgets at (480, 256) and (480, 288) — see
+    /// [`super::skirmish_file::FILE_SCROLL`], which reaches this.
+    /// `DAT_004EA1A0` — the row `FUN_00414E06` and `FUN_00434174` both count
+    /// from.
+    pub fn skirmish_file_top(&self) -> usize {
+        self.skirmish_file_top
+    }
+
     pub fn scroll_skirmish_files(&mut self, delta: i32) {
         let count = self.skirmish_files.len() as i32;
         let mut top = (self.skirmish_file_top as i32 + delta).max(0);
@@ -73,16 +100,17 @@ impl SetupScreen {
         let (mine_t, theirs_t) = (muster(&mine.counts), muster(&theirs.counts));
         let local = ctx.game.player;
         let foe = crate::screens::ratings::skirmish_opponent(local);
-        let a = Muster { troops: &mine_t, owner: local, human: true };
-        let b = Muster { troops: &theirs_t, owner: foe, human: false };
-        // `FUN_0042BA40` (`00420000.c:4665-4673`) puts the local player in
-        // `g_battleArmyB` when he attacks, so the attacking muster is his
-        // whenever `DAT_0053EF5C == g_localPlayer`.
-        let (att, def, att_slot, def_slot) = if self.skirmish.local_attacks {
-            (a, b, my_slot, their_slot)
-        } else {
-            (b, a, their_slot, my_slot)
-        };
+        let a = Muster { troops: &mine_t, owner: local, human: true, mercenaries: None };
+        let b = Muster { troops: &theirs_t, owner: foe, human: false, mercenaries: None };
+        // `Skirmish_Setup` (`00420000.c:4564-4565`): record 1 is
+        // `g_battleArmyA`, raised on side 4; record 2 `g_battleArmyB`, side 0
+        // and in a siege the garrison. `FUN_0042BA40` (`:4673-4691`) puts the
+        // local player in record 2 when `DAT_0053EF5C == g_localPlayer` — the
+        // *defender*: `FUN_004209C1` `:245-247` captions realm 1 11/0x17
+        // "Defender" then, and `FUN_0042C4E2` `:4826` lets him add only oil.
+        let (att, def) = if my_slot == 1 { (a, b) } else { (b, a) };
+        let (att_slot, def_slot) = (1, 2);
+        debug_assert_eq!(their_slot, 3 - my_slot);
         // **`FUN_0042B9C4` (`0x0042B9C4`, `00420000.c:4608-4619`)** — which
         // builder raises the field, by category: 0 and 1
         // `Battlefield_BuildRandom`, 2 `Battlefield_BuildCastle(DAT_0056D590)`
@@ -94,31 +122,66 @@ impl SetupScreen {
         // `Siege_LowerDrawbridge` (`0x00496B9F`) reads `DAT_004D4B18[row]` under the
         // skirmish flag, and nothing in the siege reads `DAT_0057C910`.
         let level = self.skirmish.castle_level();
-        let runner = match level {
+        let session = crate::setup::skirmish_session(ctx.game);
+        let mut runner = match level {
             Some(level) => match crate::castle::sheet(level) {
-                Some(sheet) => BattleRunner::deploy_siege_on_sheet(
+                Some(sheet) => BattleRunner::deploy_in_session(
                     l2_sim::castle::build(level, sheet),
-                    &l2_sim::castle::tables(sheet),
+                    Some(&l2_sim::castle::tables(sheet)),
                     seed,
                     att,
                     def,
-                    level,
+                    Some(level),
+                    session,
                 ),
-                None => BattleRunner::deploy_siege(
+                None => BattleRunner::deploy_in_session(
                     l2_sim::siege::our_castle(level),
+                    None,
                     seed,
                     att,
                     def,
-                    level,
+                    Some(level),
+                    session,
                 ),
             },
-            _ => BattleRunner::deploy_muster(
-                crate::batfield::field(seed),
+            // Category 3 is `Battlefield_BuildFromSkr` (`0x0047B8B2`), which
+            // `l2_sim::terrain::build` is; categories 0 and 1 are
+            // `Battlefield_BuildRandom`'s skirmish branch, `batfiel2.pl8`
+            // frame `DAT_0056D590` (+10 for category 1).
+            _ => BattleRunner::deploy_in_session(
+                self.skirmish_field(ctx, seed),
+                None,
                 seed,
                 att,
                 def,
+                None,
+                session,
             ),
         };
+        // Battle_Start 0x004778A0: the tables and selectors stay as this battle left them.
+        let s = runner.session();
+        ctx.game.kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
+        ctx.game.kingdom.campaign.battle_markers = s.markers;
+        // `DAT_0057A0F0`: Battle_CheckOutcome's failed-assault arm reads `0x004D4A58`.
+        runner.mark_skirmish();
+        if level.is_some() {
+            // Battlefield_BuildCastle 0x0047C4BA:5344, after the skirmish seeds; the county is
+            // the last campaign battle's.
+            let county = ctx.game.kingdom.campaign.battle_county;
+            crate::engagement::restore_last_siege(&mut ctx.game.kingdom, county, &mut runner);
+        }
+        // `FUN_0042C5AD` (`0x0042C5AD`), the statement before `Battle_Start`
+        // in `FUN_0043D5B7`: the two musters are copied into the records the
+        // ratings sheet reads as *Before*.
+        let local_side =
+            if self.skirmish.local_defends { l2_sim::SIDE_A } else { l2_sim::SIDE_B };
+        ctx.game.battle_master.seed_defaults(&ctx.assets.shell);
+        ctx.game.battle_master.begin(
+            (local, foe),
+            local_side,
+            mine.counts,
+            theirs.counts,
+        );
         let mut battle = crate::battlefield::LiveBattle::new(
             runner,
             att_slot,

@@ -2,45 +2,21 @@
 use super::*;
 use super::layout::*;
 use super::icons::*;
+use crate::pulses::{Pulse, Pulses};
 use crate::sheet::Sheet;
 use crate::Canvas;
 
-/// `Tick_Pulses` (`0x004BBC80`) counts *gates*, so this is the only honest
-/// conversion from a rung's millisecond name to a period. Dividing the rung by
-/// the tick length instead is the C179 error, and runs it 1.6 times fast.
-pub fn gates_per_rung(period_ms: u32) -> u32 {
-    (period_ms / GATE_MS).max(1)
-}
-
-impl AnimationClock {
-    pub fn new() -> AnimationClock {
-        AnimationClock::default()
-    }
-
-    pub fn tick(&mut self, tick_ms: u32) -> bool {
-        let before = self.pulses;
-        self.elapsed_ms += tick_ms;
-        // `Tick_Pulses` (`0x004BBC80`): at most one gate a tick, and the
-        // remainder is thrown away — `stamp = now`, not `stamp += 20`. C179.
-        if self.elapsed_ms < GATE_MS {
-            return false;
-        }
-        self.elapsed_ms = 0;
-        self.gates += 1;
-        if self.gates < PULSE80_GATES {
-            return false;
-        }
-        self.gates = 0;
-        self.pulses[0] += 1;
-        if self.pulses[0].is_multiple_of(2) {
-            self.pulses[1] += 1;
-        }
-        self.pulses != before
+impl Beats {
+    pub fn step(&mut self, pulses: &Pulses) -> bool {
+        let before = self.counts;
+        self.counts[0] += u32::from(pulses.fired(Pulse::P80));
+        self.counts[1] += u32::from(pulses.fired(Pulse::P160));
+        self.counts != before
     }
 
     pub fn frame_of(&self, overlay: &Overlay) -> usize {
-        let pulses = if overlay.period_ms == PULSE_FAST_MS { self.pulses[0] } else { self.pulses[1] };
-        overlay.first + (pulses as usize % overlay.frames.max(1))
+        let n = if overlay.pulse == Pulse::P80 { self.counts[0] } else { self.counts[1] };
+        overlay.first + (n as usize % overlay.frames.max(1))
     }
 }
 
@@ -123,7 +99,7 @@ impl VillageArt {
         canvas: &mut Canvas,
         has_resource: [bool; 4],
         top: i32,
-        clock: &AnimationClock,
+        beats: &Beats,
     ) -> usize {
         let mut drawn = 0;
         for overlay in &OVERLAYS {
@@ -132,7 +108,7 @@ impl VillageArt {
             }
             let sheet = if overlay.villani1 { &self.animation_a } else { &self.animation_b };
             let Some(sheet) = sheet.as_ref() else { continue };
-            if let Some(f) = sheet.frame(clock.frame_of(overlay)) {
+            if let Some(f) = sheet.frame(beats.frame_of(overlay)) {
                 canvas.blit(&f, overlay.at.0, top + overlay.at.1);
                 drawn += 1;
             }

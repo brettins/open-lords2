@@ -32,13 +32,14 @@ mod render;
 pub use render::*;
 
 use l2_formats::Palette;
-use l2_sim::runner::{BattleRunner, Fighter};
-use l2_sim::terrain::{Battlefield, DIM};
+#[cfg(test)]
+use l2_sim::runner::BattleRunner;
+use l2_sim::terrain::DIM;
 use l2_sim::{Troop, SIDE_A};
 
-use crate::canvas::{Canvas, Clip};
+use crate::canvas::Clip;
 use crate::engines;
-use crate::figures::{self, Anim, Colour};
+use crate::figures::{self, Colour};
 use crate::missiles;
 use crate::sheet::Sheet;
 
@@ -280,8 +281,9 @@ pub struct GroundArt {
 
 pub struct BattleAssets {
     grounds: [Option<GroundArt>; 3],
-    side4: Vec<Option<Sheet>>,
-    side0: Vec<Option<Sheet>>,
+    /// Indexed by `Colour` (a2w_ … a2b_); `sides` picks side 4's and side 0's.
+    banks: Vec<Vec<Option<Sheet>>>,
+    sides: std::cell::Cell<[Colour; 2]>,
     horse: Option<Sheet>,
     /// These three are on `BattleAssets` and not on [`GroundArt`] because they
     /// do not move with the ground: slots `0x12`…`0x1F` of the asset table are
@@ -348,15 +350,21 @@ impl BattleAssets {
             }
             Ok(out)
         };
-        let a = load_side(side4)?;
-        let b = load_side(side0)?;
+        let mut banks = Vec::with_capacity(Colour::ALL.len());
+        for c in Colour::ALL {
+            match load_side(c) {
+                Ok(bank) => banks.push(bank),
+                Err(e) if c == side4 || c == side0 => return Err(e),
+                Err(_) => banks.push((0..11).map(|_| None).collect()),
+            }
+        }
         let horse = read(figures::HORSE_FILE).ok().and_then(|b| Sheet::new(b).ok());
         let mut sheet = |name: &str| read(name).ok().and_then(|b| Sheet::new(b).ok());
         let missiles = sheet(missiles::MISSILE_SHEET);
         let engine = sheet(engines::ENGINE_SHEET);
         let catarm = [sheet(engines::ARM_SHEETS[0]), sheet(engines::ARM_SHEETS[1])];
 
-        Ok(BattleAssets { grounds, side4: a, side0: b, horse, missiles, engine, catarm })
+        Ok(BattleAssets { grounds, banks, sides: std::cell::Cell::new([side4, side0]), horse, missiles, engine, catarm })
     }
 
     pub fn ground(&self, g: Ground) -> &GroundArt {
@@ -382,6 +390,16 @@ impl BattleAssets {
         self.missiles.as_ref()
     }
 
+    /// `FUN_004987B7` (`0x004987B7`): table slot `shield * 7 + 0x12 + troop`, side 4 from
+    /// `g_units[g_battleArmyA].shield`, side 0 from `g_battleArmyB`'s. [V]
+    pub fn set_sides(&self, side4: Colour, side0: Colour) {
+        self.sides.set([side4, side0]);
+    }
+
+    pub fn sides(&self) -> [Colour; 2] {
+        self.sides.get()
+    }
+
     pub fn overview(&self) -> Option<&OverviewSheets> {
         self.ground(Ground::Field).overview.as_ref()
     }
@@ -393,8 +411,9 @@ impl BattleAssets {
         if troop.is_siege() {
             return self.engine.as_ref();
         }
-        let bank = if side == SIDE_A { &self.side0 } else { &self.side4 };
-        bank.get(troop.index()).and_then(|s| s.as_ref())
+        let [side4, side0] = self.sides.get();
+        let colour = if side == SIDE_A { side0 } else { side4 };
+        self.banks[colour as usize].get(troop.index()).and_then(|s| s.as_ref())
     }
 }
 
@@ -438,64 +457,5 @@ pub const BANNER_BASE: usize = 0x21;
 pub const BANNER_PHASES: u8 = 8;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use l2_sim::runner::Army;
-
-    #[test]
-    fn the_viewport_matches_the_original_and_fits_the_screen() {
-        assert_eq!(VIEW_COLS as i32 * TILE, 480);
-        assert_eq!(VIEW_ROWS as i32 * TILE + ORIGIN_Y, 472);
-        assert!(VIEW_COLS as i32 * TILE <= crate::canvas::WIDTH as i32);
-        assert!(ORIGIN_Y + VIEW_ROWS as i32 * TILE <= crate::canvas::HEIGHT as i32);
-    }
-
-    /// The clip, against `FUN_004BC020`'s four stores worked out by hand for the
-    /// battle's arguments `(…, 0, 0x18, 0xF, 0xE, 0x20)`.
-    #[test]
-    fn the_sprite_clip_is_the_one_fun_004bc020_stores() {
-        assert_eq!(FIELD_CLIP, Clip::new(0, 0x18, 0xF * 0x20, 0xE * 0x20 + 0x18));
-    }
-
-    #[test]
-    fn the_camera_never_lets_the_viewport_leave_the_map() {
-        assert_eq!(Camera::clamped(-5, -5), Camera { x: 0, y: 0 });
-        assert_eq!(Camera::clamped(500, 500), Camera { x: 65, y: 66 });
-        let c = Camera::centred_on(40, 40);
-        assert!(c.x + VIEW_COLS <= DIM && c.y + VIEW_ROWS <= DIM);
-    }
-
-    #[test]
-    fn a_man_walking_east_is_drawn_further_east_every_tick() {
-        let mut layer = vec![0u8; l2_sim::terrain::CELLS];
-        layer[36 * DIM + 40] = 0x04;
-        layer[74 * DIM + 40] = 0x0F;
-        let field = l2_sim::terrain::build(&layer, 1);
-        let mut runner = BattleRunner::deploy_armies(
-            field,
-            0x5EED,
-            Army { troops: &[(Troop::Peasants, 1)], owner: 2, human: false },
-            Army { troops: &[(Troop::Macemen, 1)], owner: 1, human: true },
-        );
-        let man = runner.fighters.iter().position(|f| f.side == SIDE_A).unwrap();
-        let (x0, y0) = (runner.fighters[man].x, runner.fighters[man].y);
-        runner.order_side(SIDE_A, x0 + 5, y0);
-        let cam = Camera::clamped(x0 as i32 - 4, y0 as i32 - 6);
-
-        let mut xs = vec![figure_origin(&runner.fighters[man], cam).0];
-        for _ in 0..(5 * 18 + 40) {
-            runner.step();
-            let (x, y) = figure_origin(&runner.fighters[man], cam);
-            assert_eq!(y, ORIGIN_Y + (y0 as i32 - cam.y as i32) * TILE, "he left his row");
-            xs.push(x);
-        }
-        for (t, w) in xs.windows(2).enumerate() {
-            assert!(w[1] >= w[0], "tick {t}: drawn {} pixels west — {xs:?}", w[0] - w[1]);
-        }
-        assert_eq!(xs.last().unwrap() - xs[0], 5 * TILE, "{xs:?}");
-        let steps = xs.windows(2).filter(|w| w[1] > w[0]).count();
-        assert!(steps >= 5 * 8, "{steps} forward steps over five cells: {xs:?}");
-        assert_eq!((runner.fighters[man].x, runner.fighters[man].y), (x0 + 5, y0));
-    }
-}
+mod tests;
 

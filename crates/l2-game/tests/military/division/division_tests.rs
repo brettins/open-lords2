@@ -19,13 +19,13 @@ use l2_view::campaign;
 #[test]
 fn a_selected_army_opens_the_division_screen_and_an_unselected_one_does_not() {
     let (mut g, a, mut m) = on_the_map();
-    press(&mut m, &mut g, &a, 'a');
+    press(&mut m, &mut g, &a, 'a'); // no key reaches the map (App_WndProc 0x004B29BE)
     assert_eq!(m.top_id(), Some(ScreenId::Campaign), "there is nothing selected");
 
     let (here, _) = adjacent_pair(|x| x < 30);
     let id = army_at(&mut g, 1, 1, 300, here);
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
-    press(&mut m, &mut g, &a, 'a');
+    m.push(ScreenId::Divide(id));
     assert_eq!(m.top_id(), Some(ScreenId::Divide(id)));
 }
 
@@ -39,13 +39,13 @@ fn a_selected_army_opens_the_division_screen_and_an_unselected_one_does_not() {
 fn a_double_click_on_a_divide_stepper_steps_once_more_and_does_not_hold() {
     let (mut g, a, mut m) = on_the_map();
     let (here, _) = adjacent_pair(|x| x < 30);
-    army_at(&mut g, 1, 1, 300, here);
+    let id = army_at(&mut g, 1, 1, 300, here);
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
-    press(&mut m, &mut g, &a, 'a');
+    m.push(ScreenId::Divide(id));
     tick(&mut m, &mut g, &a);
 
     let at = on(divide::parent_button(0));
-    for _ in 0..5 {
+    for _ in 0..55 {
         click(&mut m, &mut g, &a, at);
         send(&mut m, &mut g, &a, Event::Release { x: at.0, y: at.1 });
     }
@@ -57,7 +57,8 @@ fn a_double_click_on_a_divide_stepper_steps_once_more_and_does_not_hold() {
 
     assert_eq!(g.kingdom.campaign.units.len(), 2, "the split went through");
     let daughter = g.kingdom.campaign.units.iter().map(|(_, u)| u.men).min().unwrap();
-    assert_eq!(daughter, 60, "five presses and a double click, ten men each, and no repeat");
+    // Ablation: SplitScreen_ToParent 0x00437D65 moves one man per call; ten per press moves all 300.
+    assert_eq!(daughter, 56, "55 presses and a double click, one man each, and no repeat");
 }
 
 #[test]
@@ -66,10 +67,10 @@ fn the_division_screen_splits_an_army_in_two_and_both_halves_pay_five_moves() {
     let (here, _) = adjacent_pair(|x| x < 30);
     let id = army_at(&mut g, 1, 1, 300, here);
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
-    press(&mut m, &mut g, &a, 'a');
+    m.push(ScreenId::Divide(id));
     tick(&mut m, &mut g, &a);
 
-    for _ in 0..12 {
+    for _ in 0..120 {
         click(&mut m, &mut g, &a, on(divide::parent_button(0)));
     }
     press_and_wait(&mut m, &mut g, &a, on(divide::SPLIT_TICK));
@@ -95,19 +96,20 @@ fn the_division_screen_splits_an_army_in_two_and_both_halves_pay_five_moves() {
 }
 
 #[test]
-fn a_split_that_would_leave_fewer_than_fifty_a_side_is_refused_on_the_screen() {
+fn a_split_that_would_leave_fewer_than_fifty_a_side_is_refused_and_the_screen_closes() {
     let (mut g, a, mut m) = on_the_map();
     let (here, _) = adjacent_pair(|x| x < 30);
     let id = army_at(&mut g, 1, 1, 300, here);
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
-    press(&mut m, &mut g, &a, 'a');
+    m.push(ScreenId::Divide(id));
     tick(&mut m, &mut g, &a);
 
     for _ in 0..3 {
         click(&mut m, &mut g, &a, on(divide::parent_button(0)));
     }
     press_and_wait(&mut m, &mut g, &a, on(divide::SPLIT_TICK));
-    assert_eq!(m.top_id(), Some(ScreenId::Divide(id)), "the screen stays up");
+    // Army_SplitConfirm 00430000.c:4318 closes on every path; 0x94 is queued.
+    assert_ne!(m.top_id(), Some(ScreenId::Divide(id)), "the screen closes");
     assert_eq!(g.kingdom.campaign.units.len(), 1, "and nothing was split");
 }
 
@@ -157,6 +159,11 @@ fn an_army_with_no_friendly_county_to_go_to_cannot_disband() {
 
     assert_eq!(m.top_id(), Some(ScreenId::Campaign), "the panel closes either way");
     assert!(g.kingdom.campaign.units.get(id).is_some(), "and the army is still there");
+    // `Panel_DisbandButton` `00430000.c:4084`; ablate its `tell_player` and this fails.
+    g.messages.pull();
+    assert_eq!(g.messages.open().map(|r| r.group), Some(0x91), "scroll 145 says why");
+    // Panel_DisbandButton 00430000.c:4089; ablate its `map_click_latch = true;` and this fails.
+    assert!(g.map_click_latch, "the refusal latches the next map click");
 }
 
 #[test]
@@ -207,11 +214,11 @@ fn the_division_screen_returns_to_the_information_panel_and_not_to_the_map() {
 fn the_division_screen_paints_inside_the_window_the_painter_opens() {
     let (mut g, a, mut m) = on_the_map();
     let (here, _) = adjacent_pair(|x| x < 30);
-    army_at(&mut g, 1, 1, 300, here);
+    let id = army_at(&mut g, 1, 1, 300, here);
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
     let before = frame(&mut m, &mut g, &a);
 
-    press(&mut m, &mut g, &a, 'a');
+    m.push(ScreenId::Divide(id));
     tick(&mut m, &mut g, &a);
     let after = frame(&mut m, &mut g, &a);
 
@@ -254,3 +261,33 @@ fn the_levy_window_lifts_off_the_armoury_and_leaves_the_room_behind() {
 }
 
 
+
+/// `Msg_GarrisonSplitClicked` (`0x004376BB`) opens 0x11 with `DAT_0053F080`
+/// set, and `Army_SplitConfirm` (`0x00437AFB`) then drops the 50-man minimum.
+#[test]
+fn a_split_into_a_castle_may_send_fewer_than_fifty() {
+    let (mut g, a, mut m) = on_the_map();
+    let (here, _) = adjacent_pair(|x| x < 30);
+    let id = army_at(&mut g, 1, 1, 300, here);
+    g.kingdom.counties[1].owner = 1;
+    g.kingdom.counties[1].castle_type = 3;
+    // `Msg_Enqueue(0, to, 0xA6, g_selectedUnit, 0x11, county, 0, g_hoverTileOffset)`.
+    let mut rec = l2_game::message::Record::default();
+    (rec.group, rec.category, rec.to) = (166, l2_game::message::category::GARRISON_PROMPT, g.player);
+    (rec.variant, rec.county) = (id as _, 1);
+    rec.payload = ((here.1 as usize * MAP_DIM + here.0 as usize) * 8) as i32;
+    assert!(g.messages.enqueue(rec, g.player));
+    tick(&mut m, &mut g, &a);
+    let [yes, _] = l2_game::message::Prompt::Garrison.widgets();
+    let side = l2_game::message::Prompt::SIDE;
+    click(&mut m, &mut g, &a, (yes.0 + side / 2, yes.1 + side / 2));
+    assert_eq!(m.top_id(), Some(ScreenId::DivideCastle(id, 1, here)), "DAT_0053F080, DAT_00568D98");
+    tick(&mut m, &mut g, &a);
+    let at = on(divide::parent_button(0));
+    click(&mut m, &mut g, &a, at);
+    send(&mut m, &mut g, &a, Event::Release { x: at.0, y: at.1 });
+    press_and_wait(&mut m, &mut g, &a, on(divide::SPLIT_TICK));
+    assert_eq!(g.kingdom.campaign.units.len(), 2, "one man into the keep: no minimum");
+    let daughter = g.kingdom.campaign.units.iter().map(|(_, u)| u.men).min().unwrap();
+    assert_eq!(daughter, 1);
+}

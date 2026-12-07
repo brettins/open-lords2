@@ -47,30 +47,15 @@ impl OptionsScreen {
     pub(crate) fn fire(&mut self, row: usize, ctx: &mut Ctx) -> Transition {
         let Some(row) = self.page.rows().get(row).copied() else { return Transition::Stay };
         match row.setting {
-            // **`Opt_ToggleFullScreen` (`0x00434B10`) on the only desktop this
-            // engine runs on.** It leaves the panel before anything else —
-            // `g_screenId = 0` on the campaign, `0x29` in a battle, which is
-            // whatever the panel was opened over — and then, because
-            // `Display_Init` has already forced `g_optFullScreen = 1` on any
-            // desktop that is not 8bpp, takes its first branch:
+            // Opt_ToggleFullScreen 0x00434B10: `g_screenId = 0` (0x29 in a battle) first, so
+            // every branch leaves the panel; C283 takes the third, the mode switch, always.
             Setting::FullScreen => {
-                let player = ctx.game.player;
-                ctx.game.messages.enqueue(
-                    crate::message::Record {
-                        to: player,
-                        from: 0,
-                        group: FULL_SCREEN_REFUSAL,
-                        variant: 0,
-                        category: crate::message::category::NOTICE,
-                        county: 0,
-                        spare: 0,
-                        payload: 0,
-                    },
-                    player,
-                );
+                toggle(Setting::FullScreen, ctx);
                 Transition::Pop
             }
-            Setting::StartGameHelp => Transition::Stay,
+            Setting::OriginalBugs => Transition::Push(ScreenId::Options(Page::Quirks)),
+            // Opt_GameHelpContents 0x00434942: WinHelpA(hwnd, "l2help.hlp", HELP_CONTENTS, 1); ours is a screen [D] C241.
+            Setting::StartGameHelp => Transition::Push(ScreenId::Help),
             other => {
                 toggle(other, ctx);
                 Transition::Stay
@@ -116,7 +101,7 @@ impl Screen for OptionsScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for row in self.press.tick() {
+        for row in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(row, ctx);
             if t != Transition::Stay {
                 return t;
@@ -133,8 +118,6 @@ impl Screen for OptionsScreen {
             //
             // arm: 0x0042FF10/options-right-close right-release
             Event::RightClick { .. } => Transition::Pop,
-            // arm: ours/options-keyboard-close key
-            Event::KeyDown(Key::Escape) => Transition::Pop,
 
             Event::Pointer { x, y } => {
                 if self.page.is_ours() {
@@ -213,15 +196,9 @@ impl Screen for OptionsScreen {
         }
         let _ = (bx, by, cols, rows);
 
+        // Screen_DisplayOptions 0x004152EA: Ui_OkButton(0x188,0x100,0).
         let (cx, cy) = self.page.close_at();
-        let drawn = ctx
-            .assets
-            .chrome
-            .as_ref()
-            .is_some_and(|c| c.draw_system(canvas, l2_view::chrome::system::OK, cx, cy));
-        if !drawn {
-            shell::button_recess(canvas, cx, cy, WIDGET, WIDGET);
-        }
+        pen.ok_button(canvas, cx, cy, 0);
     }
 }
 
@@ -233,18 +210,16 @@ impl OptionsScreen {
         let heading = a.text(group, 0).to_string();
         pen.heading(canvas, hx, hy, &heading, font::TEXT);
 
-        let mut unsupported = false;
         for (i, row) in self.page.rows().iter().enumerate() {
-            let label = a.text(group, row.label).to_string();
-            let colour = if row.supported() { font::TEXT } else { font::DISABLED };
-            pen.body(canvas, row.label_at.0, row.label_at.1, &label, colour);
+            let label = match row.label {
+                Label::Eng(n) => a.text(group, n).to_string(),
+                Label::Ours(s) => s.to_string(),
+            };
+            pen.body(canvas, row.label_at.0, row.label_at.1, &label, font::TEXT);
 
-            // The state word, out of group 18 or 19, at its own x. *Start game
-            // help* is a button and has no state, so it prints none.
-            if row.setting != Setting::StartGameHelp {
-                let on = value(row.setting, ctx);
-                let word = a.text(row.words.group(), row.words.index(on)).to_string();
-                pen.body(canvas, row.state_x, row.label_at.1, &word, colour);
+            if !row.is_button() {
+                let word = row.words.word(a, value(row.setting, ctx));
+                pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
             }
 
             // `Widget_Draw`: the record's frame, plus one while `+0x0D` runs.
@@ -253,25 +228,18 @@ impl OptionsScreen {
             if !pen.system_frame(canvas, frame, wx, wy) {
                 shell::button_recess(canvas, wx, wy, WIDGET, WIDGET);
             }
-            unsupported |= !row.supported();
         }
 
-        if self.page == Page::Display {
+        // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note, colour 0x3f (00410000.c:1947).
+        if self.page == Page::Display && !ctx.game.prefs.full_screen {
             let note = a.text(group, DISPLAY_F5_NOTE).to_string();
             pen.body(
                 canvas,
                 DISPLAY_F5_NOTE_AT.0,
                 DISPLAY_F5_NOTE_AT.1,
                 &note,
-                font::DISABLED,
+                font::TEXT,
             );
-        }
-
-        if unsupported {
-            let (x, y, _, rows, _) = self.page.window();
-            if ctx.game.prefs.debug_overlay {
-            l2_view::text::draw(canvas, x, y + rows * 16 + 6, "GREYED: THIS ENGINE IS A WINDOW, AND L2HELP.HLP IS WIN3.1", ctx.assets.ink.dim);
-            }
         }
     }
 
@@ -282,7 +250,7 @@ impl OptionsScreen {
 
         let group = quirk_group(ctx.game);
         let (on, total) = quirk_tally(ctx.game);
-        check_box(canvas, QUIRK_PARENT.0, QUIRK_PARENT.1, tri(group), ink, self.hover_parent);
+        check_box(canvas, QUIRK_PARENT.0, QUIRK_PARENT.1, tri(group), self.hover_parent);
         let parent = match group {
             l2_net::Group::AllReproduced => {
                 format!("Reproducing all of them  ({on} of {total})")
@@ -295,9 +263,10 @@ impl OptionsScreen {
         for (i, row) in quirk_rows().iter().enumerate() {
             let y = QUIRK_LIST_Y + i as i32 * QUIRK_ROW_H;
             let reproduced = quirk_reproduced(*row, ctx.game);
-            check_box(canvas, QUIRK_BOX_X, y, u8::from(reproduced), ink, self.hover == Some(i));
-            let colour = if reproduced { font::TEXT } else { font::DISABLED };
-            let line = format!("{}  {}", row.entry, summary_of(*row));
+            check_box(canvas, QUIRK_BOX_X, y, u8::from(reproduced), self.hover == Some(i));
+            let colour = font::TEXT;
+            let lock = if quirk_locked(*row, ctx.game) { "  (always fixed online)" } else { "" };
+            let line = format!("{}  {}{lock}", row.entry, summary_of(*row));
             pen.body(canvas, QUIRK_LIST_X, y - 2, &line, colour);
         }
 
@@ -307,14 +276,16 @@ impl OptionsScreen {
     }
 }
 
-fn check_box(canvas: &mut Canvas, x: i32, y: i32, state: u8, ink: &l2_view::Ink, hover: bool) {
-    let edge = if hover { ink.highlight } else { ink.dim };
-    canvas.fill_rect(x, y, QUIRK_BOX, QUIRK_BOX, edge);
-    canvas.fill_rect(x + 1, y + 1, QUIRK_BOX - 2, QUIRK_BOX - 2, ink.background);
+fn check_box(canvas: &mut Canvas, x: i32, y: i32, state: u8, hover: bool) {
+    // [D] C283: an outline, dark when ticked, as a check box reads on the parchment.
+    let edge = if hover { font::HIGHLIGHT } else { font::TEXT };
+    let n = QUIRK_BOX;
+    for (rx, ry, w, h) in [(x, y, n, 1), (x, y + n - 1, n, 1), (x, y, 1, n), (x + n - 1, y, 1, n)] {
+        canvas.fill_rect(rx, ry, w, h, edge);
+    }
     match state {
-        1 => canvas.fill_rect(x + 3, y + 3, QUIRK_BOX - 6, QUIRK_BOX - 6, ink.highlight),
-        2 => canvas.fill_rect(x + 3, y + QUIRK_BOX / 2 - 1, QUIRK_BOX - 6, 2, ink.highlight),
+        1 => canvas.fill_rect(x + 3, y + 3, n - 6, n - 6, font::TEXT),
+        2 => canvas.fill_rect(x + 3, y + n / 2 - 1, n - 6, 2, font::TEXT),
         _ => {}
     }
 }
-

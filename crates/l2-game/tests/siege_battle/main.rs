@@ -8,7 +8,7 @@
 //! > travels that road; what was missing was a test that did, not the code.
 
 mod siege_battle_tests;
-pub use siege_battle_tests::*;
+mod confirm_fold;
 
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key, Rect};
@@ -39,7 +39,14 @@ pub(crate) fn click(m: &mut Machine, g: &mut Game, a: &Assets, at: (i32, i32)) {
 }
 
 fn press(m: &mut Machine, g: &mut Game, a: &Assets, c: char) {
-    send(m, g, a, Event::KeyDown(Key::letter(c)));
+    // The map has no letter keys (App_WndProc 0x004B29BE); these are its clicks.
+    let e = match c.to_ascii_lowercase() {
+        'e' => l2_game::screens::map::END_TURN_BUTTON.click(),
+        'z' => l2_game::screens::map::MINIMAP_MODE_BUTTONS[3].click(),
+        'r' => l2_game::screens::map::SIDEBAR_BUTTONS[0].rect().click(),
+        _ => Event::KeyDown(Key::letter(c)),
+    };
+    send(m, g, a, e);
 }
 
 fn on(r: Rect) -> (i32, i32) {
@@ -298,7 +305,7 @@ fn press_the_assault_home(m: &mut Machine, g: &mut Game, a: &Assets) {
     let target = overview_px(keep_centre(g));
     click(m, g, a, target);
     click(m, g, a, on(bf::Button::Charge.rect()));
-    assert!(g.battle.as_ref().is_none_or(|b| b.charged), "DAT_0055322C, the charge latch");
+    assert!(g.battle.as_ref().is_none_or(|b| b.charged != 0), "DAT_0055322C, the charge latch");
 }
 
 fn keep_centre(g: &Game) -> (u8, u8) {

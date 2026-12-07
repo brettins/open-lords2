@@ -59,6 +59,7 @@ pub struct Realm {
     pub weapons: [i32; WEAPON_TYPES],
     /// `+0x84 + other * 0x10` — this realm's view of each other realm.
     pub pairs: [DiploPair; REALM_RECORDS],
+    pub stored: RealmStored,
 }
 
 impl Realm {
@@ -190,7 +191,31 @@ pub struct Unit {
     pub garrison_county: u8,
     pub besieging_county: u8,
     pub besieged_by: u8,
+    /// `+0x1A` — the AI mission enum `Ai_RunMission` (`0x004A57AC`) dispatches
+    /// on: 2 seek, 3 hold home, 4 join garrison, 5 in garrison, 6 assist ally,
+    /// 7 raid; any other value is rewritten to 2. `docs/armies.md` §10.
+    pub mission: u8,
+    /// `+0x19B` — the ally-help target county, written by `FUN_0049FDA5`
+    /// (00490000.c:6900) from realm `+0xE8` and re-validated by
+    /// `Ai_MissionAssistAlly` (`0x004A599D`, 004a0000.c:2357).
+    pub mission_county: u8,
+    /// `+0x182 + e*6` — the three build records, read so an imported besieger
+    /// resumes its build instead of `Siege_BuildTick` (`0x004A8507`) skipping
+    /// every `ordered == 0` record and reporting ready on its first tick.
+    pub engines: [SiegeEngine; UNIT_SIEGE_ENGINES],
     pub siege_seasons_left: u8,
+}
+
+/// One siege engine's build record — three `i16` at `+0x182 + e*6`.
+/// `docs/armies.md` §4; e = 0 catapult, 1 siege tower, 2 battering ram.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SiegeEngine {
+    /// `+0` — `Siege_BuildTick` skips a record with `ordered == 0`.
+    pub ordered: i16,
+    /// `+2` — `Siege_RecomputeBuildTime` (`0x004A80DB`): `work * 100 / total`.
+    pub percent: i16,
+    /// `+4` — man-seasons done, against `g_siegeEngineWork` (`0x004DE440`).
+    pub work_done: i16,
 }
 
 impl Unit {
@@ -318,10 +343,13 @@ pub struct County {
     pub dryness: i8,
     pub grain: i32,
     pub herd: i32,
+    /// `+0x240`, `+0x244`, `+0x248` — seed, standing crop, this season's harvest.
+    pub crop: [i32; 3],
     /// `+0x5C …` — the adjacency ids, of which the first
     /// [`County::neighbour_count`] are live. Read as the full sixteen slots the
 /// record affords so the trailing zeros are visible.
     pub neighbours: [u8; NEIGHBOUR_SLOTS],
+    pub stored: CountyStored,
 }
 
 impl County {

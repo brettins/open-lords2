@@ -34,9 +34,8 @@ use wav::Sound;
 /// `Sound_LoadBattleBank(); Music_StartBattle();` and `Game_NewGame` ends with
 /// `Sound_LoadKingdomBank(); Gfx_LoadCountyMode(); …; Music_StartCampaign();`.
 ///
-/// The original reads `Realm +0x60`, a byte `FUN_0049D1E0` rebuilds once a
-/// season. We compute `PctOf(county_count, kingdom.county_count)` — the same
-/// arithmetic, from the same two numbers — for two reasons.
+/// `Music_StartCampaign` reads realm `+0x29` and `+0x60` as stored, so the share is as stale as
+/// the last `Realm_UpdateTotals` (`0x0049D1E0`). [V] #57
 pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
     use crate::screen::ScreenId;
     let ids = machine.ids();
@@ -51,27 +50,38 @@ pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
         };
         return Scene::Battle(kind);
     }
+    // Battle_CheckOutcome 0x00477DFC skirmish arm and the 0x2E arm: no Music call.
+    if matches!(machine.top_id(), Some(ScreenId::Ratings | ScreenId::Rank)) {
+        return Scene::Sheet;
+    }
     if ids.iter().copied().all(before_the_campaign) {
+        use crate::screens::setup::SetupPage as P;
+        if matches!(
+            machine.top_id(),
+            Some(ScreenId::Setup(P::Skirmish | P::SkirmishMulti | P::SkirmishFile))
+        ) {
+            // FUN_00433155 0x00433155: setup3.wav on the skirmish pages.
+            return Scene::Skirmish;
+        }
         return Scene::FrontEnd;
     }
     // `g_screenId == 0x1C`. The interstitial is the top of the stack while it
     // is up — it is entered by `Transition::Replace` — and it plays its own
     // bed. `Screen_DrawConquest` (`0x0041E1DD`).
     if matches!(machine.top_id(), Some(ScreenId::Conquest)) {
-        return Scene::Conquest { ended: game.campaign.is_complete() };
+        return Scene::Conquest { ended: game.prefs.kept.campaign_map >= crate::victory::CAMPAIGN_LENGTH };
     }
-    let county_count = game
-        .kingdom
-        .realms
-        .get(game.player as usize)
-        .map(|r| r.county_count)
-        .unwrap_or(0);
+    let realm = game.kingdom.realms.get(game.player as usize);
+    let county_count = realm.map_or(0, |r| r.county_count);
+    let share_of_map_pct = match game.presentation_quirks.music_hears_new_county {
+        // B293 fixed: the share with the county just taken.
+        true => l2_kingdom::industry::pct_of(county_count as i32, game.kingdom.county_count as i32),
+        false => realm.map_or(0, |r| r.share_of_map_pct),
+    };
     Scene::Campaign {
         county_count,
-        share_of_map_pct: l2_kingdom::industry::pct_of(
-            county_count as i32,
-            game.kingdom.county_count as i32,
-        ),
+        share_of_map_pct,
+        cue: game.music_cues,
     }
 }
 
@@ -83,6 +93,7 @@ pub struct Director {
     /// `FUN_004B3994`'s edge. `None` until the first tick.
     nobles_spoken: Option<u32>,
     spoken: Option<u32>,
+    battles: usize,
     tiles: Vec<Option<(l2_kingdom::UnitKind, (u8, u8))>>,
     terrain: Vec<u8>,
     clicks: u32,
@@ -105,13 +116,15 @@ pub struct Director {
     cues: Option<l2_sim::Cues>,
     cries_heard: usize,
     troop_cries: TroopCries,
+    /// `DAT_0055CE90` cleared: set only by FUN_00497500 at start-up.
+    welcomed: bool,
 }
 
 fn before_the_campaign(id: crate::screen::ScreenId) -> bool {
     use crate::screen::ScreenId as S;
     match id {
-        S::Setup(_) | S::Menu | S::Index => true,
-        S::Confirm(_) => false,
+        S::Setup(_) | S::Lobby | S::Menu | S::Index => true,
+        S::Confirm(_) | S::Slider(_) | S::Leave | S::NetHalt | S::NetWait => false,
         S::Movie(film) => film.is_front_end(),
         S::Campaign
         | S::County(..)
@@ -126,7 +139,7 @@ fn before_the_campaign(id: crate::screen::ScreenId) -> bool {
         | S::RaiseArmy(_)
         | S::Armoury(_)
         | S::Rack(..)
-        | S::Divide(_)
+        | S::Divide(_) | S::DivideCastle(..)
         | S::Merchant(_)
         | S::Trade(..)
         | S::BattlePrompt
@@ -134,6 +147,7 @@ fn before_the_campaign(id: crate::screen::ScreenId) -> bool {
         | S::Message
         | S::Tip
         | S::Options(_)
+        | S::Help
         | S::Battlefield
         | S::MenuBar(_)
         | S::About
@@ -141,8 +155,26 @@ fn before_the_campaign(id: crate::screen::ScreenId) -> bool {
         | S::Nobles
         | S::Supplies(_)
         | S::Ratings
+        | S::Rank
         | S::Info(_) => false,
     }
+}
+
+/// *Back* off the skirmish page, FUN_0043D649 (`00430000.c:7899-7911`), has no
+/// Music call: `setup3.wav` plays on over the title page. [V] the body; [I] that
+/// its callee FUN_00499034 does not play music either.
+pub(super) fn front_end_keeps(prev: Option<Scene>, playing: Option<&str>) -> bool {
+    playing == Some(names::MUSIC_SETUP3) && matches!(prev, Some(Scene::Skirmish | Scene::FrontEnd))
+}
+
+#[test]
+fn back_to_the_title_keeps_the_skirmish_bed_and_a_campaign_return_does_not() {
+    let s3 = Some(names::MUSIC_SETUP3);
+    assert!(front_end_keeps(Some(Scene::Skirmish), s3), "FUN_0043D649 plays nothing");
+    assert!(front_end_keeps(Some(Scene::FrontEnd), s3));
+    let campaign = Some(Scene::Campaign { county_count: 1, share_of_map_pct: 5, cue: 0 });
+    assert!(!front_end_keeps(campaign, s3), "FUN_00497a34#2 plays setup.wav");
+    assert!(!front_end_keeps(Some(Scene::Skirmish), Some(names::MUSIC_SETUP)));
 }
 
 pub(super) fn current_battle_track(name: String) -> Option<Music> {

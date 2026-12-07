@@ -80,10 +80,10 @@ fn a_battle_takes_the_date_off_the_bar_and_leaves_the_treasury() {
     );
 }
 
-/// Ablation: delete the `wind_battle` call from `Machine::wind_turn` — the
-/// second count comes out zero and this goes red.
+/// FUN_004BB978 0x004BB978: DAT_004E31B0[0x32] = 1 withholds the tick. Ablation:
+/// the `tick_gate::withheld` return in `Machine::wind_turn`.
 #[test]
-fn a_battle_runs_on_under_an_open_menu() {
+fn a_battle_stops_under_an_open_menu() {
     let Some((assets, _p)) = install() else {
         l2_testkit::skip!("no game install");
     };
@@ -109,11 +109,7 @@ fn a_battle_runs_on_under_an_open_menu() {
     for _ in 0..10 {
         frame(&mut m, &mut g, &assets, &mut canvas);
     }
-    assert_eq!(
-        live(&g).runner.tick - under,
-        plain,
-        "the battle froze under the open menu; Battle_Frame has no g_screenId test"
-    );
+    assert_eq!(live(&g).runner.tick, under, "the battle ran under the open menu; DAT_004E31B0[0x32] = 1");
 }
 
 /// I might be misremembering."* Measured, and the two columns differ by **two
@@ -153,3 +149,28 @@ fn the_battle_column_is_two_pixels_narrower_than_the_campaign_one() {
     );
 }
 
+
+/// Battle_Frame 004b0000.c:6940 runs the battle's passes ticksDue times; FUN_004BB978 reads
+/// g_optGameSpeed (#58). Ablation: `due` in `BattlefieldScreen::update`.
+#[test]
+fn a_battle_runs_at_the_game_speed() {
+    let Some((assets, _p)) = install() else {
+        l2_testkit::skip!("no game install");
+    };
+    let mut canvas = Canvas::screen();
+    let mut run = |speed| {
+        let (mut g, mut m) = skirmish();
+        m.pace_by_speed = true;
+        g.prefs.game_speed = speed;
+        let before = live(&g).runner.tick;
+        for _ in 0..40 {
+            frame(&mut m, &mut g, &assets, &mut canvas);
+        }
+        live(&g).runner.tick - before
+    };
+    let (top, fast, slow, stopped) = (run(100), run(90), run(50), run(0));
+    assert!((50..=54).contains(&fast), "speed 90 is 12 ms, 53 passes in 40 frames: {fast}");
+    assert!(top >= 300, "speed 100 is 2 ms, eight a frame: {top}");
+    assert!((11..=13).contains(&slow), "speed 50 is 52 ms: {slow}");
+    assert_eq!(stopped, 0, "speed 0: local_10 = 0");
+}

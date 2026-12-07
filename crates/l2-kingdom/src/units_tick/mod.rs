@@ -30,14 +30,11 @@
 //! tick early, this is the paragraph that is wrong.
 
 mod tick;
-pub use tick::*;
 mod tests;
-pub use tests::*;
 
 use crate::conquest::{self, Attack};
 use crate::kingdom::Kingdom;
-use crate::merchant;
-use crate::movement::{self, Entry, Offence};
+use crate::movement::Offence;
 use crate::phase::Phase;
 use crate::unit::{UnitKind, Units};
 
@@ -66,15 +63,6 @@ pub enum Contact {
     CastleBuilding { unit: usize, county: u8, arrival: conquest::CastleArrival },
     Merged { mover: usize, into: usize },
     Blocked { mover: usize, occupant: usize },
-}
-
-/// What became of an army that walked onto its own castle — the three arms of
-/// `Army_GarrisonApply` (`0x004A79A3`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Garrison {
-    Took,
-    Joined { into: usize },
-    TooMany,
 }
 
 /// **An army crossed into a county its owner does not own** — the comparison
@@ -113,6 +101,8 @@ pub struct UnitsTick {
     pub offences: Vec<Offence>,
     pub incursions: Vec<Incursion>,
     pub posted: Vec<Posted>,
+    /// Sorties that `County_MakeIndependent` (`0x004AC3C6`) starts in this sweep.
+    pub sorties: Vec<Encounter>,
 }
 
 impl UnitsTick {
@@ -134,7 +124,6 @@ impl UnitsTick {
     }
 }
 
-pub const GARRISON_MOVE_COST: i32 = 5;
 
 pub const OWNERLESS: u8 = 6;
 
@@ -237,7 +226,7 @@ impl Kingdom {
                 id,
                 self.year,
             ) {
-                self.make_county_independent(id);
+                out.sorties.extend(self.make_county_independent(id));
                 self.counties[id].population -= men;
                 revolted = true;
             }

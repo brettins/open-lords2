@@ -11,7 +11,6 @@ impl Quirk {
         Quirk::EmpireTaxHappinessWraps,
         Quirk::AnyAleFillsATinyVillage,
         Quirk::UnownedCountyTradesUnchecked,
-        Quirk::CastleSwitchMovesShareBackwards,
         Quirk::InflowListHasNoBreak,
         Quirk::ExtinctCountyRecordsNegativeDeaths,
         Quirk::AiUnrestDeadBand,
@@ -19,6 +18,10 @@ impl Quirk {
         Quirk::EmptyGameIsWonBySlotZero,
         Quirk::DeadHumanCanStillWin,
         Quirk::MutualDestructionIsAWin,
+        Quirk::DeadArcherKeepsShooting,
+        Quirk::SplitShortfallGoesUneaten,
+        Quirk::FullHealthBandsGood,
+        Quirk::UpgradeForgivesUnpaidCastle,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -33,7 +36,6 @@ impl Quirk {
             Quirk::EmpireTaxHappinessWraps => "B4",
             Quirk::AnyAleFillsATinyVillage => "B10",
             Quirk::UnownedCountyTradesUnchecked => "B11a",
-            Quirk::CastleSwitchMovesShareBackwards => "B12",
             Quirk::InflowListHasNoBreak => "B15",
             Quirk::ExtinctCountyRecordsNegativeDeaths => "B16",
             Quirk::AiUnrestDeadBand => "B17",
@@ -41,6 +43,10 @@ impl Quirk {
             Quirk::EmptyGameIsWonBySlotZero => "B51",
             Quirk::DeadHumanCanStillWin => "B52",
             Quirk::MutualDestructionIsAWin => "B53",
+            Quirk::DeadArcherKeepsShooting => "B267",
+            Quirk::SplitShortfallGoesUneaten => "B109",
+            Quirk::FullHealthBandsGood => "B274",
+            Quirk::UpgradeForgivesUnpaidCastle => "B279",
         }
     }
 
@@ -54,7 +60,6 @@ impl Quirk {
             Quirk::EmpireTaxHappinessWraps => "EmpireTaxHappinessWraps",
             Quirk::AnyAleFillsATinyVillage => "AnyAleFillsATinyVillage",
             Quirk::UnownedCountyTradesUnchecked => "UnownedCountyTradesUnchecked",
-            Quirk::CastleSwitchMovesShareBackwards => "CastleSwitchMovesShareBackwards",
             Quirk::InflowListHasNoBreak => "InflowListHasNoBreak",
             Quirk::ExtinctCountyRecordsNegativeDeaths => {
                 "ExtinctCountyRecordsNegativeDeaths"
@@ -64,6 +69,10 @@ impl Quirk {
             Quirk::EmptyGameIsWonBySlotZero => "EmptyGameIsWonBySlotZero",
             Quirk::DeadHumanCanStillWin => "DeadHumanCanStillWin",
             Quirk::MutualDestructionIsAWin => "MutualDestructionIsAWin",
+            Quirk::DeadArcherKeepsShooting => "DeadArcherKeepsShooting",
+            Quirk::SplitShortfallGoesUneaten => "SplitShortfallGoesUneaten",
+            Quirk::FullHealthBandsGood => "FullHealthBandsGood",
+            Quirk::UpgradeForgivesUnpaidCastle => "UpgradeForgivesUnpaidCastle",
         }
     }
 
@@ -87,9 +96,6 @@ impl Quirk {
             Quirk::UnownedCountyTradesUnchecked => {
                 "Lordless counties trade with no stock and no gold"
             }
-            Quirk::CastleSwitchMovesShareBackwards => {
-                "The castle switch moves its labour share the wrong way"
-            }
             Quirk::InflowListHasNoBreak => {
                 "The migration panel names the wrong county"
             }
@@ -105,7 +111,25 @@ impl Quirk {
             Quirk::EmptyGameIsWonBySlotZero => "An empty game is won by nobody",
             Quirk::DeadHumanCanStillWin => "You can win a game you died in",
             Quirk::MutualDestructionIsAWin => "Mutual destruction counts as a win",
+            Quirk::DeadArcherKeepsShooting => "An archer who has just died can still be ordered to fire",
+            Quirk::SplitShortfallGoesUneaten => {
+                "Pointing the ration split at an empty store eats less food"
+            }
+            Quirk::FullHealthBandsGood => "A county at full health is only Good, not Perfect",
+            Quirk::UpgradeForgivesUnpaidCastle => {
+                "Upgrading an unfinished castle forgives what it still owed"
+            }
         }
+    }
+
+    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21.
+    pub const fn fixed_online(self) -> bool {
+        matches!(
+            self,
+            Quirk::SplitShortfallGoesUneaten
+                | Quirk::FullHealthBandsGood
+                | Quirk::UpgradeForgivesUnpaidCastle
+        )
     }
 }
 
@@ -123,6 +147,23 @@ impl Quirks {
         }
         m
     };
+
+    pub(crate) const ONLINE: u64 = {
+        let mut m = 0u64;
+        let mut i = 0;
+        while i < Quirk::ALL.len() {
+            if Quirk::ALL[i].fixed_online() {
+                m |= 1u64 << (Quirk::ALL[i] as u32);
+            }
+            i += 1;
+        }
+        m
+    };
+
+    /// This set as a network game plays it: every [`Quirk::fixed_online`] fixed.
+    pub const fn online(self) -> Quirks {
+        Quirks { bits: self.bits | Quirks::ONLINE }
+    }
 
     pub const fn from_bits(bits: u64) -> Quirks {
         Quirks { bits: bits & Quirks::MASK }

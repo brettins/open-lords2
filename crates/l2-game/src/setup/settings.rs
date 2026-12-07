@@ -28,7 +28,7 @@ impl Settings {
     /// | `realm.gold` from the crowns row, `iron`/`wood`/`stone` = 50 | yes |
     /// | `realm.weapons` from the armoury row, `+ difficulty * 20` mail for an AI | yes |
     /// | the start county's `castleType` from the castle row | yes |
-    /// | realms past the lord count get `strength = 0` and no county | yes |
+    /// | realms past the lord count get `strength = 0` and no county — but keep `countyCount`/`peakCounties` 1 | yes |
     /// | `Army_Create` for the starting garrison | yes — see the arm below |
     /// | seating the realms from the map's player-start table | **no** — the save already seats them |
     pub fn apply_to(&self, game: &mut Game) {
@@ -71,11 +71,19 @@ impl Settings {
         for id in 1..MAX_REALMS {
             if dropped[id] {
                 let realm = &mut game.kingdom.realms[id];
+                // `strength = 0` (`+0x04`) and `lord = 0` (`+0x07`) are
+                // `Realms_AssignLords`' (`0x0049CAAA`) own writes for an
+                // unbudgeted realm (`00490000.c:5807`, `:5842`).
+                // `+0x29`/`+0x2A` are **not**: its tail loop writes 1 into
+                // both for every realm 1 … 5 (`00490000.c:5800-5801`), and
+                // `Game_SetupRealmsAndCounties` skips the realm entirely
+                // (`:5561-5566`), so zeroing them here was ours alone.
                 realm.strength = 0;
                 realm.in_play = false;
                 realm.lord = 0;
-                realm.county_count = 0;
-                realm.gold = 0;
+                realm.county_count = 1;
+                realm.peak_counties = 1;
+                // Gold: `carry_chosen_gold`, FUN_0049C995 0x0049C995.
                 continue;
             }
             let realm = &mut game.kingdom.realms[id];
@@ -109,13 +117,33 @@ impl Settings {
             county.population = self.county.population;
             county.pop_last = self.county.population;
             county.health_meter = self.county.health_meter;
-            county.health_band = l2_kingdom::tables::health_band(self.county.health_meter) as u8;
+            county.health_band = l2_kingdom::tables::NEW_GAME_HEALTH_BAND;
             county.happiness = self.county.happiness;
             county.happiness_last = self.county.happiness;
             if !owned {
                 county.grain += UNOWNED_COUNTY_GRAIN_BONUS;
             } else {
                 county.castle_type = self.castle_type;
+            }
+            // ```c
+            // g_counties[county].castleType = g_startCastle;
+            // if (g_counties[county].castleType != 0) {
+            //   Castle_StampTile(county, g_counties[county].castleType - 1);
+            // }
+            // ```
+            // `FUN_0049BD99`, and the `if` was missing here. A starting castle
+            // sat in the record with nothing on the map, so
+            // `Ai_FindCastleBuildingTile` (`0x004A65A3`) found no castle tile in
+            // the AI's own county and `Unit_ReachCastleBuilding` (`0x004686A0`)
+            // had nothing to fire on: every garrison the AI raised for it walked
+            // at the county town and stopped there for the rest of the game.
+            let castle_type = county.castle_type;
+            if owned && castle_type != 0 {
+                l2_kingdom::map::stamp_castle_terrain(
+                    &mut game.kingdom.campaign.map,
+                    id as u8,
+                    castle_type,
+                );
             }
             // `FUN_0049BD99`'s first loop closes on
             // `County_RecountFields(county); Herd_UpdateCrowding(county);`
@@ -239,3 +267,44 @@ impl Settings {
     }
 }
 
+
+/// FUN_0049C995 0x0049C995 (00490000.c:5760-5763) writes `g_startingGoldChosen` into realms
+/// 1..5 at lobby entry, before Setup_CommitOptions 0x00499DC3 sets this game's value; only
+/// seated realms are overwritten (Game_SetupRealmsAndCounties :5691). So an unseated realm
+/// holds the previous game's chosen gold, 0 in a fresh run. [V]
+pub fn carry_chosen_gold(game: &mut Game, before: i32, chosen: i32) {
+    for id in 1..MAX_REALMS {
+        let r = &mut game.kingdom.realms[id];
+        if !r.in_play && !r.is_human {
+            r.gold = before;
+        }
+    }
+    game.chosen_gold = chosen;
+}
+
+/// `DAT_00544050`/`DAT_00544070`/`g_rallyWaypoints`/`DAT_00522D60` are `.bss`, zeroed once per
+/// process [V]: `Game_NewGame` 0x00497CED does not clear them, so a new game reads the last
+/// battle's, campaign or skirmish.
+/// So are `g_battleRallyGroup` (00470000.c:3104-3118) and `g_battleCounty`; `g_battleApproachLane`
+/// is not: Game_NewGame 00490000.c:3362 sets it to 0 (and FUN_00497500 :3029).
+pub fn carry_battle_markers(game: &mut Game, before: BattleProcess) {
+    let c = &mut game.kingdom.campaign;
+    (c.battle_markers, c.battle_selectors, c.battle_county) = before;
+    c.battle_selectors.0 = 0;
+}
+
+/// The battle globals no new game clears: markers, (lane, rally), `g_battleCounty`.
+pub type BattleProcess = (l2_kingdom::kingdom::BattleMarkers, (u8, u8), u8);
+
+pub fn battle_process(game: &Game) -> BattleProcess {
+    let c = &game.kingdom.campaign;
+    (c.battle_markers, c.battle_selectors, c.battle_county)
+}
+
+/// A skirmish's `Battle_Start` 0x004778A0 reads the same process tables and selectors.
+pub fn skirmish_session(game: &Game) -> l2_sim::Session {
+    let c = &game.kingdom.campaign;
+    let (lane, rally) = (usize::from(c.battle_selectors.0), usize::from(c.battle_selectors.1));
+    let engagement_budget = Some(c.field_playlist.budget());
+    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, ..l2_sim::Session::default() }
+}

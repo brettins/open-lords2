@@ -1,0 +1,41 @@
+{
+  "reviewed": "4cab934f8a13a70a9794d2d914e8f30a6b381fd9",
+  "date": "2026-11-28",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/game/assets.rs",
+      "line": 136,
+      "address": "0x0046A101",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/game/custom_maps.rs",
+      "line": 3,
+      "address": "0x00467770",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/game/custom_maps.rs",
+      "line": 3,
+      "address": "0x0046797D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/game/custom_maps.rs",
+      "line": 13,
+      "address": "0x0046A101",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/game/custom_maps.rs",
+      "line": 1,
+      "address": "0x00467770",
+      "verdict": "departure",
+      "note": "[D] ours: .l2map slots 60.. have no counterpart in Lords2.exe."
+    }
+  ]
+}

@@ -29,6 +29,18 @@ could play — while two clients colliding on any other slot were reseated silen
 situation, opposite answer, decided by who happened to open the game. The lobby now filters
 `SameSlot` and reseats.
 
+The seed went the same way when the lobby got a screen: a joiner types an address, not a
+seed, and `Start` carries the host's (`new_game_seed` reads only that). The lobby filters
+`Mismatch::Seed` too; a reseated client finds its slot by its name, which the roster keeps
+unique. `Start::setup` carries the host's map slot and twelve options (`l2_game::net::Setup`),
+so a joiner's own setup page never reaches the world. On a custom map (#48) the whole
+`.l2map` follows the options; each peer loads it (`net::start::adopt_map`) and plays it at
+its own slot, and the AI lords' group comes from the file's hash, not the slot. `l2_game::net::Driver` owns the
+`TcpTransport` and the lobby and is pumped by the app loop between ticks (D-5). The screen
+over it is `crates/l2-game/src/screens/lobby/`: an entry page (*Host a game*, *Join a game*),
+a join page whose one field is the six-symbol code box, and the room with the code, the
+roster and *Start game* / *I'm ready* (C255).
+
 ### What "real loss, NAT, MTU, head-of-line blocking" amounts to
 
 That list sat on the status page as untested. Taken one at a time, it deserves a reckoning
@@ -38,7 +50,7 @@ That list sat on the status page as untested. Taken one at a time, it deserves a
 | **Head-of-line blocking** | **Tested.** One peer stalls for hundreds of iterations while its packets are held; the other reports `Waiting` naming the absent slot, does not advance a single tick, and both reach identical checksums once it resumes. This is the one that could corrupt a game. |
 | **MTU / fragmentation** | **Tested**, in the only form this layer can see: framing must not care where the stream was cut. A frame is delivered **one byte at a time**, 64 frames arrive glued into a single read, and a message at `MAX_FRAME` crosses a real socket intact. |
 | **Loss and reordering** | **Not testable here, because TCP has already handled them.** A byte stream does not lose or reorder; it delivers in order or it fails. A test that "drops packets" through `TcpTransport` would be theatre — the code under test never sees it. The failure that replaces them, the connection breaking, is covered in `tests/tcp.rs`; reordering at the *session* layer, where packets from different peers arrive in any order, is covered in `tests/lockstep.rs`. |
-| **NAT** | **Not tested, and not testable on one machine.** Two peers on loopback traverse nothing. This is a real gap and nothing in `tests/resilience.rs` should be read as covering it. It needs two machines on different networks, and until that happens the honest status is "unknown". |
+| **NAT** | **Half answered (C252).** Two peers on loopback traverse nothing, so nothing in `tests/resilience.rs` covers it. What a host can do alone is open its own port: `nat::open_port` asks the router by NAT-PMP (RFC 6886) and then UPnP IGD, and the lobby shows the public address it got back. Exercised against fake gateways on loopback in `tests/nat.rs`, and once live against the home router (`LORDS2_NAT_LIVE=1`: NAT-PMP, 0.2 s). A joiner behind its own NAT needs nothing; two hosts behind CGNAT, or a router with both protocols off, still need a hand-forwarded port or a join code through the relay (C254, below). The two-machine game remains untested. |
 
 > **Fidelity is this project's method everywhere except here.** Everywhere else, where our
 > engine and `Lords2.exe` disagree the binary is right; in this document it is not an
@@ -129,8 +141,11 @@ kind. `Sigs_MonitorThread` (`0x004B7052`) goes further and calls `ShowWindow`,
 >    full-state snapshot is the per-tick whole-world cost §2 chose lockstep to avoid, and
 >    it is unnecessary — the dump carries seed, initial state and commands, so the agreed
 >    state is a replay away. Only the diverged state is unrecoverable.
-> 6. **§5 is the same session with `input_delay = 0`; the
->    end-turn button *is* `next_packet()`. Host relaying is transport topology, invisible
+> 6. **§5 is the same session as §4, not a second one.** The game runs one session for the
+>    whole game with `Config::battle()` (`net/live.rs:91`, `net/live/seats.rs:30`); End Turn
+>    is an ordinary command and every overworld order ticks like a battle order (§5 now says
+>    so). `Config::kingdom()` (`input_delay = 0`) is in `l2-net` and nothing in the game uses
+>    it. Host relaying is transport topology, invisible
 >    above the trait. Verified with five players through the identical code path.
 > 7. **§7's `Transport` trait needs `peers()`.** Otherwise the caller keeps its own
 >    connection list, it drifts from the transport's, and one player silently stops
@@ -222,7 +237,7 @@ kind. `Sigs_MonitorThread` (`0x004B7052`) goes further and calls `ShowWindow`,
 >
 > **Still unverified:** anything past loopback — real loss, NAT, MTU, cross-machine. TCP's
 > head-of-line blocking under genuine packet loss is §7's central argument for TCP and
-> remains reasoned. Hashing cost at 10 Hz is still unmeasured.
+> remains reasoned. Hashing cost at one hash per 16 ms tick is still unmeasured.
 
 This document is written *before* the network layer exists, and deliberately so.
 Almost everything in it is a constraint on the **simulation**, not on the network
@@ -253,8 +268,8 @@ nothing in common as networking problems.
 |---|---|---|
 | Model | Turn-based, phase machine | Continuous, real-time |
 | Participants | up to 5 | 2 |
-| Latency budget | seconds | ~100–200 ms |
-| Sync frequency | once per turn | ~10 per second |
+| Input delay | 32 ms (2 ticks) | 32 ms (2 ticks) |
+| Sync frequency | every 16 ms tick | every 16 ms tick |
 | State size | whole world | one 80×80 field |
 | Entity count | ~150 units, 1–17 counties | up to thousands of soldiers |
 
@@ -272,9 +287,10 @@ Where those numbers come from:
 - Tick rate and latency budget are **ours to choose**. We have not measured the
   original's battle tick rate and do not need to.
 
-The two layers get the *same mechanism* (deterministic lockstep) with very
-different parameters. One mechanism is worth a lot: one determinism contract,
-one desync detector, one replay format, one test harness.
+The two layers get the *same mechanism* (deterministic lockstep), and in the code the
+same parameters too: one session runs the whole game, overworld and battles alike, on
+`Config::battle()` (`net/live.rs:91`). One mechanism is worth a lot: one determinism
+contract, one desync detector, one replay format, one test harness.
 
 ---
 
@@ -325,8 +341,9 @@ already does.
 - **One divergence anywhere breaks the whole game**, and the symptom appears
   arbitrarily far from the cause. This is the genuine risk of the design, and
   §6 exists entirely to manage it.
-- **Late join needs a full state snapshot**, not a command stream. Cheap on the
-  kingdom layer (once per turn), not attempted mid-battle.
+- **Late join needs a full state snapshot**, not a command stream. A seat that
+  rejoins takes the host's world in one message and checks its digest
+  (`Live::rejoin`, `net/live/seats.rs:21`, C260).
 - **Every peer knows everything**, so a modified client can see through fog of
   war. See §8.
 
@@ -550,7 +567,7 @@ mismatch is a guaranteed desync with a confusing symptom. The session handshake
 must exchange a hash over the resolved ruleset — `l2-mods` already tracks which
 mod and line set each value, so the material for that hash exists.
 
-**And the quirk set, which this rule did not anticipate because it did not
+**And the quirk set,
 exist.** `l2_kingdom::kingdom::Options::quirks` says which of the original's
 defects this game reproduces (`docs/bugs.md` §6, `decisions.md` C62). It changes
 what the simulation computes, so it is the same argument with a different noun:
@@ -566,8 +583,8 @@ somebody could reasonably make the other way:
   that his *rules* differ, and send him looking in the wrong place.
 * **The per-tick digest covers the**
   same value: `Options` is in the save body and the save body is what
-  `Canonical::hash_of(kingdom)` hashes, so a mismatch does eventually halt the
-session. But only at the first tick a quirk *touches* — for the
+  `Canonical::hash_of(kingdom)` hashes, so a mismatch does eventually show as a
+divergence (dumped, then resynced: C256). But only at the first tick a quirk *touches* — for the
   harvest rule, the end of the first Winter. The handshake refuses before a seed
   is chosen. **Both, and neither alone.**
 * **A *presentation* quirk is not here and must not be** (`docs/bugs.md` §6.3a).
@@ -598,25 +615,43 @@ Rust cannot `#![forbid(float)]`, so enforcement is structural plus mechanical:
 
 ### Tick model
 
-Two clocks, deliberately separate:
+The session tick is the game's own tick, **16 ms** (`TICK_MS`, C193), not a separate
+network clock. Each due game tick calls `Live::pump` once, and one pump runs up to
+`CATCH_UP` = 4 session ticks (`net/live.rs:26`). One session tick is one `step_game`
+(`net/sim.rs:54`): that tick's commands, then `frame`, which advances the turn clock and
+either the battle in progress or turn resolution. The same session carries the overworld
+and every battle (§5).
 
-- a **command tick** at a fixed 10 Hz — the unit of simulation and of network
-  exchange;
-- a **render frame** at whatever the display does, interpolating between the
-  last two simulation states.
+**Nothing holds the session to the clock**, so the network sets the game's speed
+(measured 2026-11-28). Two real `Live` seats over loopback TCP, pumped every 16 ms, ran
+**1004 session ticks in 251 frames: 4× real time**, every pump stepping its full
+`CATCH_UP`. `crates/l2-net/tests/latency.rs` replays `Live::pump` over a simulated star
+network and agrees at 0 ms (400 %); across one-way latency it gives:
 
-10 Hz is a starting recommendation, not a measurement. It is the rate at which
-90s RTS games of this scale ran, it makes a 200 ms input delay two ticks, and it
-keeps the exchanged volume trivially small. If play testing wants 15 or 20 Hz,
-the number is a constant; nothing else in the design changes.
+| one-way | 2 seats | 5 seats (joiner→joiner is two hops) |
+|---|---|---|
+| 0 ms | 400 % | 300 % |
+| 16 ms | 200 % | 100 % |
+| 32 ms | 120 % | 60 % |
+| 50 ms | 86 % | 40 % |
+| 100 ms | 46 % | 22 % |
+| 150 ms | 30 % | 15 % |
+
+Speed is real time only by accident, near 40 ms one-way for two seats and 16 ms for five;
+10 ms of jitter takes another 5–30 points off. Faster than 100 % means the overworld's turn
+clock and every battle run fast; slower means they crawl. The table is the session logic
+on a model network (`cargo test -p l2-net --test latency -- --ignored --nocapture`); only
+its 0 ms row is checked against real sockets.
 
 ### Input delay, not rollback
 
-A command issued during tick `N` executes on tick `N + 2`. Every peer therefore
-has both peers' commands for tick `N + 2` before it needs to run it, and no peer
-ever has to un-run anything.
+A command issued during tick `N` executes on tick `N + 2` (`Config::battle()`,
+`input_delay: 2`). Every peer therefore has every seat's commands for tick `N + 2`
+before it needs to run it, and no peer ever has to un-run anything.
 
-The cost is a fixed ~200 ms between click and response. The alternative —
+The cost is two session ticks between click and response, 32 ms at real-time speed. A
+seat seals tick `N + 2` only once it has run tick `N`, which is why latency past about
+32 ms slows every seat (the table above). The alternative —
 rollback with speculative execution and re-simulation — buys responsiveness at
 the price of making every piece of simulation state rewindable, which is a large
 tax on every future feature. For a game whose battle units are formations of
@@ -630,13 +665,12 @@ empty packet is what tells the other side it may advance; without it "no input"
 and "player disconnected" are indistinguishable.
 
 ```
-tick_packet {
-  u32  tick                 // the tick these commands execute on
-  u16  command_count
-  [Command; command_count]  // canonical encoding, D-10
-  u32  ack_tick             // last tick this peer has fully simulated
-  u64  state_hash           // hash of state after ack_tick (§6)
-}
+TickPacket {                // l2-net/src/packet.rs
+  tick: Tick                // the tick these commands execute on
+  from: PlayerSlot          // the sending seat; the host relays (§8)
+  commands: Vec<Command>    // canonical encoding, D-10; each carries slot and seq
+  acks: Vec<Ack>            // (tick, state_hash) for each tick simulated since the
+}                           //   last packet, up to MAX_ACKS (§6)
 ```
 
 ### Ordering within a tick
@@ -650,27 +684,53 @@ arrival order. Arrival order is the network's opinion and it differs per peer.
 If tick `N`'s packet from the other peer has not arrived when it is needed, the
 simulation blocks and the UI says so after a short grace period. It does not
 extrapolate, and it does not proceed with a guess: proceeding is a desync, and a
-desync is worse than a pause. A peer that stays silent past a timeout ends the
-battle.
+desync is worse than a pause. A seat silent for `QUIET` (5 s) is named on screen; one
+silent for `TIMEOUT` (60 s, `net/live.rs:24`) is §8's *A seat that goes* (C260).
 
 ---
 
 ## 5. Kingdom layer
 
-The turn layer needs no per-frame anything. Its shape:
+The overworld has no session of its own: it runs on §4's ticks. (This section once
+planned a turn-at-a-time exchange, one command list per End Turn; the code does not
+do that, and `Config::kingdom()` in `l2-net` is unused.)
 
-1. Each player plans a whole turn locally. Nothing is sent while planning, and
-   nothing local is applied — planning builds a command list, it does not mutate
-   the world.
-2. On "end turn", the player's command list is sent to the host.
-3. When the host has every player's list (or a player's timeout expires), it
-   concatenates them **in player-slot order** and broadcasts the resulting turn
-   packet.
-4. Every peer, host included, applies that identical list and then runs the turn
-   resolution phase machine.
+1. Every overworld order — a tax rate, a ration, a levy, an army's move — is a
+   `GameCommand`. `Game::issue` (`command/mod.rs`) puts it in the outbox, and it
+   runs on every peer on tick `N + 2`, in slot order, through `Game::apply` with the
+   issuer's realm as `player`. The screen shows the result at once by running the
+   same order on a scratch copy of the world; the world itself changes only on the tick.
+2. End Turn is a command too (`EndTurn`, `command/turn.rs:9`). In a seated game it
+   marks the seat done (`ai_step = AI_STEP_DONE`), and the turn ends only when
+   `every_seat_ready`, or when the turn clock runs out for every seat at once
+   (`time_up`, from `Turn_End`'s `0x0049A010` expiry).
+3. Turn resolution then winds forward inside `frame` (`net/sim.rs:30`), a step per
+   tick, on every peer alike; a battle it starts runs in the same session.
 
-Latency is irrelevant here: one round trip per turn, against a turn that takes a
-human minutes.
+So the overworld is checksummed every tick like a battle (§6), and an order is on
+the wire within a tick or two of the click, not at End Turn.
+
+### A letter between seats (C244)
+
+A letter to a human lord is `GameCommand::SendLetter`, its text in the command.
+Every peer applies it and stores the text in its `MessageQueue.letters[from]`;
+only the addressee's ring takes the `0x0C` record, since `enqueue` refuses a
+record whose `to` is not the local seat. The original does the same with net
+command `0x49`: `NetCmd_WriteDiploLetter` (`0x004458E5`) sends the 0xCA-byte slot,
+`NetCmd_ReadDiploLetter` (`0x00445960`) writes it on every peer, and `Msg_Enqueue`
+(`0x00472BC5`) rings `g_localPlayer == to` only. The text is presentation: the
+queue is per seat and outside the digest, so a text a peer never shows cannot
+diverge a world. Carrying it in the command rather than a side channel keeps one
+ordered stream and makes a recorded game replay the letters.
+
+What a letter *does* is a second command, issued by the addressee's seat when it
+applies the first, as the original's `0x49` reader sends `0x4A`/`0x4B` only where
+`g_localPlayer == to`: a gift is `GiftReply` (`NetAct_DiploReply` `0x00448339`;
+the gold moves only if the sender still holds it), an end of alliance
+`EndAllianceReply` (`Diplo_BreakAlliance`). A letter to an AI lord is `PostLetter`
+(opcode `0x48`, `Net_DiploPost` → `Diplo_Post`), applied by every peer. The
+answers to a plea for help or attack are `SendLetter` kinds 7..=10 and change
+nothing but the asker's ring.
 
 ### The phase machine is part of the contract
 
@@ -683,9 +743,13 @@ order of operations, and D-7 depends on it being fixed.
 
 ### Snapshots
 
-A whole-world snapshot once per turn is cheap at this scale and buys three
-things at once: late join, crash recovery, and a place to stand when a desync
-has to be diagnosed. Take it after resolution, alongside the turn's state hash.
+There is no per-turn snapshot exchange. What the code keeps instead:
+
+- **The host's autosave** at the end of each turn's resolution (`net/sim.rs:47`,
+  `Save_RotateAndWrite` `0x0049A453`, C257): crash recovery.
+- **The resync message** (§6, C256): the host's world sent on demand, the same
+  encoding a rejoining seat loads (`Live::rejoin`, C260): late join.
+- **The desync dump** (§6): what a divergence is diagnosed from.
 
 ---
 
@@ -702,6 +766,29 @@ snapshot uses — never the in-memory image. A memory image includes struct
 padding, `Vec` spare capacity and allocator-dependent layout, all of which differ
 legitimately between peers and would produce false divergence reports. False
 alarms are how a desync detector gets switched off.
+
+**A field is in the digest when a simulation read depends on it** — not when it
+is written by the simulation, and not when it merely looks like state. The test
+is one grep: find the readers, and ask whether any of them decides a turn.
+
+* `Fighter::anim` is **in**. `l2-sim/src/runner/simulation.rs:438` reads
+  `anim == Motion::Dying` to decide a corpse is gone, and `:518` reads
+  `anim != Motion::Dying` to clear `occupant[cell]` — a cell another man may
+  then walk into, so two peers that disagreed would disagree about the field.
+* `Fighter::phase` is **out**. Its every reader draws —
+  `l2-view/src/figures.rs:129,235,257,282` and `scene/render.rs:147,162,221` —
+  and the blow it looks like it should time is timed elsewhere:
+  `l2-sim/src/melee.rs:44` `if me.recovery_counter <= 0`, which is
+  `Melee_Tick` (`0x00494908`, `docs/battle.md` §6.1) reading `recoveryCounter`
+  at `+0x17B`, a function in which `animPhase` does not appear.
+* `Fighter::facing_drawn` is **out**: written at the tail of every `Anim_*`
+  handler and read at `l2-view/src/scene/render.rs:183`, never by a decision.
+* `Fighter::fidget` and `fidget_period` are **out**: `runner/anim.rs:45-52` is
+  their only reader, and it turns `facing_drawn`, which is itself out.
+
+The polarity is C39's — inclusion is the default and an exemption is a claim
+with its reason and its line attached, in `NOT_HASHED` in
+`crates/l2-sim/tests/lockstep.rs`.
 
 ### Which hash
 
@@ -751,33 +838,51 @@ instability is a feature; for state checksums it is inverted.
 
 ### Cadence
 
-- **Battle:** compute a hash every tick. Exchange it every tick — it is 8 bytes
-  in a packet we are already sending. Keep the last 256 in a ring buffer on each
-  peer.
-- **Kingdom:** compute and exchange once per turn, next to the snapshot.
+One cadence for the whole game, overworld and battle alike: a hash after every 16 ms
+tick, sent as an `Ack` in the next packet (`exchange_every: 1`), the last `HISTORY` =
+256 kept on each peer (`desync.rs:6`). Every seat compares every other seat's claim
+(`Session::check_claims`), so a divergence is seen a tick or two after it happens, plus
+the latency, wherever it happens.
 
-Hashing full state at 10 Hz for a simulation of this size is affordable. If
-profiling ever says otherwise, the fallback is to keep hashing every tick but
-exchange every fourth — the ring buffer still localises the divergence to a
-window.
+Hashing full state every tick is unmeasured. If profiling ever says it costs too much,
+the fallback is to keep hashing every tick but raise `exchange_every` — the ring buffer
+still localises the divergence to a window.
 
-### When it diverges
+### When it diverges (C256)
 
-**Halt.** Do not try to resynchronise, do not let one peer "catch up" from the
-other's state. Once the two simulations differ, everything either of them says
-about the game is suspect, and continuing turns a reproducible bug into an
-unreproducible one.
+**Resync from the host and keep playing.** The owner's call, reversing the halt this
+section used to argue for: a game that ends on a desync is not acceptable. On a checksum
+mismatch:
 
-Both peers then write a **desync dump**:
+1. Every seat that sees it writes its **desync dump** at once, before anything is
+   replaced, and its replay beside it. The dump is a diagnostic now, not a game-ender.
+2. The host names a barrier `R`, the last tick it has sealed, in `Message::ResyncAt`,
+   ahead of any further tick packet. TCP keeps the order, so no seat can have run past `R`.
+3. Every seat runs to `R` and holds (`Advance::Resyncing`). The host sends
+   `Message::Resync`: its world after `R` and that world's digest. The world is
+   `net::resync::encode`, the save codec plus what a save leaves out (the turn in flight,
+   the whole turn clock, `battle_county`, `move_cost`). A joiner replaces the digest's
+   fields with it, keeps its own per-seat view (C210), and checks the digest it now
+   computes against the host's.
+4. Claims at or before `R` describe a replaced world and are ignored; lockstep resumes.
+   The player sees *"Resynced with the host."* for three seconds; nothing blocks.
+
+A later divergence is resynced the same way. There is no cap: the barrier keeps one
+resync in flight, so a world that will not hold still costs a state message per round
+trip, not the game. A `Resync` that does not decode is a protocol error and halts, as any
+malformed message does; a seat that leaves or drops is §8's *A seat that goes* (C260).
+
+The dump holds:
 
 - initial state and seed,
 - the full command stream from the start of the session,
 - the last 256 state hashes,
-- the canonical state at the last agreed tick and at the diverged tick,
+- the canonical state at the moment of divergence,
 - per-subsystem hashes for the diverged tick (see below).
 
 Two dumps plus the command stream are enough to reproduce the divergence offline,
-on one machine, with no network.
+on one machine, with no network. The dump carries the replay up to the divergence: a seat
+that took a resync writes a replay on exit that does not verify past it.
 
 ### Localising it
 
@@ -847,15 +952,14 @@ and only on the fourth does it reload the turn autosave and post *"Com-link erro
 snapshot to do it, which is what group 14's *"The master machine will resync the game."*
 describes.
 
-**We halt.**
-A resynchronised session hides the bug that caused the divergence; the original's own
-shipped `status.txt` counts `Net play divergance count` and `Net play wipe outs` as
-routine telemetry, which is evidence that it diverged **often enough to need a policy** —
-and that is the symptom being designed out, not a feature to reproduce. Rollback, retry,
-state resend and turn reload are explicitly **not** on this project's roadmap. What changes
-with this reading is only that our halt is now a considered disagreement with a known
-design; the position itself is unchanged and does not depend on
-what the original did.
+**We resync, and do not roll back** (C256). The argument this section used to make for
+halting was that a resynchronised session hides the bug that caused the divergence. Writing
+the dump before the resync answers that without ending the game. The original's shipped
+`status.txt` counts `Net play divergance count` and `Net play wipe outs` as routine
+telemetry, which says it diverged often enough to need a policy. Ours aims to make a
+divergence rare (§3, and C39's coverage derived from the struct definitions), and makes the
+one that happens a recorded event the players can play through. Rollback and turn reload
+are still not on the roadmap.
 
 The two things above that *are* worth taking — a digest whose completeness is structural,
 and a frame tag that distinguishes "not everybody is here yet" from "divergence" — are
@@ -979,7 +1083,7 @@ anyway. The stall TCP imposes is the stall the design already has. A UDP layer
 would spend its effort delivering something out of order that we would then have
 to put back in order and wait on.
 
-**The volume is trivial.** A few commands per tick at 10 Hz between two peers.
+**The volume is trivial.** A few commands per 16 ms tick, most packets empty, among up to five peers.
 Any transport built in the last thirty years handles this.
 
 **Zero dependencies, zero build friction**, which is requirement 2 satisfied by
@@ -1017,13 +1121,80 @@ Two implementation details that are easy to get wrong and expensive to diagnose:
 
 - **`set_nodelay(true)` on every socket.** Nagle's algorithm buffers small writes
 waiting for an ACK, which is the wrong behaviour for one small
-  packet every 100 ms — it can add most of a round trip to every tick and
+  packet every 16 ms — it can add most of a round trip to every tick and
   present as "the network is slow" when it is the local stack holding the data.
 - **Sockets are read on their own thread**, handing complete messages to the
   simulation through a queue. The simulation must drain that queue at a fixed
   point in the tick and never ask "has anything arrived yet?" mid-tick: how much
   has arrived by any given instant is exactly the sort of scheduler-dependent
   value D-5 forbids from reaching `step()`.
+
+### Reaching the host through a home router (C252)
+
+Requirement 5 is mostly a NAT problem: the joiner's connection is outbound and every router
+allows it; the host's port is inbound and no router does. `crates/l2-net/src/nat/` opens it
+from the host's side, best effort and off the app loop (`Driver::host` spawns the thread,
+`pump` collects the answer): NAT-PMP first, because it is one UDP exchange and answers in a
+quarter of a second, then UPnP IGD (SSDP discovery, the description XML, `AddPortMapping`
+by SOAP over a sixty-line HTTP client). Both are `std::net` only, which is requirement 2.
+The lease is two hours (`nat::LEASE`), which is enough because the host takes no one new
+after `Start`; leaving the lobby deletes the mapping, ending a game lets it lapse.
+
+What it does not do, on purpose: no IPv6, no NAT-PMP renewal, no retry on a port conflict.
+The lobby line names the outcome in the router's words, so a host whose router said no is told
+to forward the port by hand rather than left to wonder. The relay and the invite code it left
+to `lobby-modern-ux-idea` are the next subsection.
+
+### Join codes and the relay (C254)
+
+The two cases C252 cannot reach, CGNAT and a router with both protocols off, need a third
+machine both sides can connect *out* to. `crates/l2-relay` is that machine and nothing more:
+a std-only TCP relay that issues codes and copies bytes. It keeps no accounts and writes
+nothing to disk; a code lives exactly as long as the host's control connection.
+
+**Protocol v1.** TCP, ASCII lines ending in `\n` for the handshake (at most 64 bytes a line),
+then raw bytes piped. The alphabet is `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 32 symbols with no
+`0`/`O` and no `1`/`I`; a code is 6 of them, a token 8, both random
+(`/dev/urandom`, else the OS-seeded `RandomState` over the clock and a counter).
+
+| Who | Sends | Relay answers |
+|---|---|---|
+| Host, *control* connection | `HOST 1` | `CODE ABCDEF`; later `JOIN <token>` once per joiner; `PING` after 20 s idle |
+| Either side of a control connection | `PING` | `PONG` (the relay drops a control connection silent for 90 s) |
+| Joiner | `JOIN 1 ABCDEF` | `OK` once paired, then bytes; `NO unknown code`; `NO host did not answer` after 10 s; `NO too many waiting` past 4 |
+| Host, a *new* connection per joiner | `ACCEPT 1 <token>` | `OK`, then bytes; `NO unknown token` |
+
+Anything else, an over-long line or an unknown version is closed without an answer. Limits:
+256 live codes, 4 joiners waiting on one code (the game seats 5), 64 KiB buffered per
+direction (one buffer, `write_all` before the next read). The pair closes when either side
+does. The binary logs one line per event, `code issued`, `join`, `pair`, `close`, with the
+code and the host's IP; never a token, never a game byte.
+
+**The game's side** (`l2-game/src/net/relay.rs`, `Driver`). The relay address is `--relay
+host:port`, else `LORDS2_RELAY`, else `relay=` in `network.ini` beside the exe (the setup's
+opt-out, #62), else `l2_game::net::DEFAULT_RELAY`. The first one present wins; empty is "no
+code service", and nothing below runs. `Driver::host` listens as
+before and, on a thread, opens the control connection and sends `HOST 1`; the lobby shows
+`Join code: ABCDEF` above the address lines once `CODE` comes back. `pump` reads the control
+connection without blocking (D-5): `PING` is answered, `JOIN <token>` starts a thread that
+connects, sends `ACCEPT 1 <token>`, waits for `OK` and hands the stream to
+`TcpTransport::add`, which numbers it and reports it through `take_joined` like a peer the
+listener accepted. Nothing above the transport learns the peer came through a relay. A relay
+that is unreachable or closes costs the host its code and nothing else; the lobby says
+*"The join-code service at X did not answer. Others can still join by address."*
+`Driver::join` treats six symbols of the alphabet, trimmed and upper-cased, as a code:
+`JOIN 1 <code>` at the relay, `OK` within 12 s, then `TcpTransport::adopt` as the address
+path does. `--join ABCDEF` goes the same way. Refusals are in the player's words: *"No game
+has the code ABCDEF. Check it with the host."*; with no relay configured, *"No join-code
+service is configured. Type the host's address instead."*
+
+**What it does not do.** No hole punching and no direct connection: every byte of a code
+game crosses the relay, one hop of added latency on every tick, which §4's 32 ms input delay does feel (unmeasured). The
+follow-up is to try the C252 public address first and fall back to the relay. No listing of
+open games, no chat, no persistence: a relay restart drops every code and the lobby shows
+none. The relay sees the game's bytes, unencrypted, which §8 states for anyone on the path;
+`tools/relay/README.md` says so to whoever runs one, and how (VPS with the systemd unit,
+fly.io or Docker with the two-stage Dockerfile, or locally for a LAN).
 
 ### The alternatives, and why none of them wins today
 
@@ -1122,8 +1293,91 @@ have enabled.
   exchanged an address out of band. If this ever ships to strangers, it becomes
   a `Transport` concern and is solved there, not by sprinkling it through the
   simulation.
-- **No matchmaking or lobby service.** The original had one; it is dead (Appendix
-  A), which is a reasonably strong argument about the lifespan of such things.
+- **No matchmaking or lobby service, but a code service (C254).** The original had a
+  lobby service; it is dead (Appendix A), which is a reasonably strong argument about the
+  lifespan of such things. What we run instead is the smallest thing that turns an address
+  into a six-letter code: `l2-relay` issues codes, pairs connections and copies bytes. It
+  lists no games, matches nobody with anybody, keeps no accounts and nothing on disk, and
+  when it dies the game plays by address exactly as before (`DEFAULT_RELAY` is `""` until
+  one is deployed). It sees the game's unencrypted bytes, as the bullet below says anyone on
+  the path does.
+- **No host migration** (C260). A joiner that leaves or drops is handed to the computer
+  or waited for (*A seat that goes*, below); a host that leaves, ends, or goes silent for
+  sixty seconds (`net::TIMEOUT`) stops every joiner's game. Each joiner's frozen world gives
+  every other seat's realm to the AI (`is_human = false`, which `ai::steps` skips), and the
+  stopped box offers *Continue alone* or *Leave game*. C240's halt on any seat's drop is gone.
+- **No loading in a network game** (C245). Replacing the world is one
+  peer's act, so the save box's Load refuses under `net.lockstep`, and the File menu no
+  longer offers Load or New Game (C257). F4's debug `add_hits` is off in a network game; a
+  skirmish is local (`setup/`), never deferred, and `debug_assert`s it.
+  `command/purity_tests.rs` holds presentation code to commands, with each gated exception
+  named.
+
+### The host's save (C257)
+
+**The host's save is the game's.** Only the host's File menu has Save, and the host autosaves
+every season: `net::frame` encodes the world at the tick the season ends, and the app writes it
+between ticks (`saves::NET_AUTOSAVES`). One local write is a consistent snapshot because under
+lockstep every seat's world at a tick is the same world, which the digest checks every tick;
+the season's tick is a clean boundary, with no turn in flight. Joiners keep no copy. The
+original had every seat write its own at one tick instead (net command `0x17`,
+`NetCmd_WriteSaveGame` `0x00442D00`) and resume by every seat reading its own copy (`0x1D`).
+The save records which install played each realm (`Game::owners`, an id each install keeps
+in `prefs.ini`; the host knows every seat's from its `Join`). In game, Quit is *Leave game* for a joiner and *End game for all* for the host
+(with a save first); both close the session through `Live::leave`: a joiner's goodbye
+hands its realm over (C260, below), the host's `Halt(Ended)` stops the others.
+
+### A seat that goes (C260)
+
+**A joiner that leaves is handed to the computer, and everyone else plays on.** *Leave game*
+sends `Message::Leaving` after the packets the seat sealed. The host runs
+`Session::retire(slot, from)` with `from` the first tick it has no packet for (TCP keeps one
+seat's packets in order, so it has the rest), tells every joiner `Retire { slot, from }`,
+and issues `GameCommand::ToComputer`, which clears `is_human` at one tick on every seat. Joiners
+connect only to the host, and the host forwards each joiner's tick packets to the others,
+so every seat holds what the host held when it retired the seat, and three or more seats
+play. The original eliminated a departing realm (`Net_OnSessionEvent` `0x0043E6A2`).
+
+**A joiner that drops is waited for.** A connection closed without a goodbye, or silent past
+`TIMEOUT` at the host, pauses the game: the host sends `Away(slot)`, and every seat shows the
+waiting box, *"Waiting for Matilda"* (`ScreenId::NetWait`, held on top of the stack like the
+stopped box). The host's way on is *Let the computer play*, the same handover as a leave; a
+joiner's is to leave. There is no countdown: the host is there, and a friend whose router
+hiccupped should not come back to find the computer spent their treasury. A seat that goes
+silent on an open connection (a laptop asleep, a frozen process) is named in the same box
+after five seconds (`net::QUIET`, C262), *"Nothing has arrived from Matilda for a few
+seconds."*, and the box goes when it answers; past `TIMEOUT` the host drops the connection
+and waits for a rejoin as above. A joiner whose host is the silent one names the host alone.
+
+**Rejoin by install.** The lobby's `Join` carries the install id from `prefs.ini`. After `Start`
+the host keeps its port and code; a `Join` from a dropped seat's install gets
+`Message::Rejoin`, C256's resync payload for the tick the host is held at, then every packet
+the host holds for later ticks; the seat starts its session there (`Session::rejoin`, no
+replay) and the others hear `Back(slot)`. A seat the computer already took gets
+`NoSeat::Retired` (*"That game went on without you"*), any other install `NoSeat::Started`.
+The id is not authentication (v1 has none, above).
+
+### Continuing a saved game (C263)
+
+**The host's save rides in `Start`, and every seat builds from those bytes.** The lobby's
+*Continue a saved game* opens the file box; the save chosen goes to the room, which lists its
+realms in play (`Roster::saved`) instead of the players. Each player is seated on the realm
+its install played (`Lobby::claim`, from the `Join`); the host clicks a realm to hand it to
+the next player still without one, or, with nobody waiting, to the computer. *Start game*
+waits until everyone is seated (`LobbyError::Unseated`). On `Start` every seat runs
+`net::resume::build`: `save::decode` and `save::resume` as a single-player load, then every
+seated realm is a person's and every other the computer's, and the cost map the save leaves
+out is rebuilt (B108). The original's resume was net command `0x1D`, each seat reading its own
+copy (`NetCmd_Read_1D` `0x00443143`); here only the host holds one. A save of about 70 KB fits
+one frame (`MAX_FRAME` is 1 MiB). `PROTOCOL_VERSION` 5.
+
+### Recorded games (net-replay-hardening)
+
+Every network game the app plays is written to `<data dir>/replays/net-<seed>-slot<n>.l2nr`
+on halt, at a divergence (C256) and on exit: `Start`, the lobby's quirks, the seat, the tables hash and the
+session's `Replay`. `l2-game <install> --verify-replay <file>` rebuilds the world from
+`Start` in a fresh process and checks every tick's hash; exit 0 is bit-exact
+(`net_game` `a_recorded_network_game_replays_bit_exact_in_a_fresh_process`).
 
 ---
 

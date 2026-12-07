@@ -12,11 +12,13 @@ impl MapScreen {
         if self.zoom.id == NEAR.id {
             self.saved = self.view;
             self.set_zoom(ctx, FAR);
-            self.view = Viewport::new(0x0C, 0x0E).clamped(&FAR);
+            // `Map_ZoomOut` (`0x00434FD5`) 00430000.c:2453: (0x0C, 0x0E); C282 shifts it by the added columns.
+            let shift = self.zoom.shift(&FAR);
+            self.view = Viewport::new(0x0C, 0x0E - shift).clamped(&self.zoom);
             self.status = "ZOOMED OUT".into();
         } else {
             self.set_zoom(ctx, NEAR);
-            self.view = self.saved.clamped(&NEAR);
+            self.view = self.saved.clamped(&self.zoom);
             self.status = "ZOOMED IN".into();
         }
     }
@@ -29,7 +31,7 @@ impl MapScreen {
     /// to be somewhere they can see, and a projection written at the one write
     /// site cannot drift from the thing it projects.
     pub(super) fn set_zoom(&mut self, ctx: &mut Ctx, zoom: Zoom) {
-        self.zoom = zoom;
+        self.zoom = zoom.widened(self.frame_w - CANVAS_W);
         ctx.game.map_zoom_far = zoom.id == FAR.id;
     }
 
@@ -42,7 +44,8 @@ impl MapScreen {
             return None;
         }
         let (x, y) = self.pointer;
-        let west = x <= 0;
+        // `Map_EdgeScroll` (`0x00432221`) 00430000.c:131: `x <= 0`; C282 moves it to the frame's edge.
+        let west = x <= self.left();
         let east = x >= CANVAS_W - 1;
         let north = y <= 0;
         let south = y >= CANVAS_H - 1;
@@ -82,29 +85,18 @@ impl MapScreen {
         self.centre_on_tile(anchor.0, anchor.1);
     }
 
-    pub(super) fn cycle_unit(&mut self, ctx: &mut Ctx) {
-        let mine = ctx.game.player_units();
-        if mine.is_empty() {
-            self.cancel_move_selection();
-            self.status = "YOU HAVE NOTHING ON THE MAP".into();
-            return;
-        }
-        let next = match self.selected_unit {
-            Some(cur) => mine.iter().copied().find(|&id| id > cur).unwrap_or(mine[0]),
-            None => mine[0],
-        };
-        self.begin_move_selection(ctx, next);
-        if let Some(u) = ctx.game.kingdom.campaign.units.get(next) {
-            let (x, y, men, left, kind) = (u.x, u.y, u.men, u.moves_left(), u.kind);
-            self.centre_on_tile(x as usize, y as usize);
-            self.status = format!("{} #{next}: {men} MEN, {left} MOVES", kind.name().to_uppercase());
-        }
-    }
-
     /// `FUN_00476768` is the original's shape for the ending: dismissing the
     /// message that set `DAT_0053F0C4` calls `FUN_00497879` — which advances the
 /// campaign counter on a win — and sets `g_screenId = 0x1C`.
     pub(crate) fn end_turn(&mut self, ctx: &mut Ctx) -> Transition {
+        // Turn_End 0x0043AC23: `if (g_messageGroup != 0) Msg_Dismiss();` ahead of its 999 test [V].
+        if ctx.game.messages.is_open() {
+            crate::message::dismiss(ctx.game);
+        }
+        if turn::turn_opening(ctx.game) && !ctx.game.net.lockstep {
+            ctx.game.turn_clock.defer_end_turn();
+            return Transition::Stay;
+        }
         if turn::turn_in_flight(ctx.game) || self.fading.is_some() {
             return Transition::Stay;
         }
@@ -113,28 +105,30 @@ impl MapScreen {
         // `Turn_End` (`0x0043AC23`): 999 into the person's own `aiStep`, which
         // is the last thing phase 4's wait needs once the AI realms have taken
         // their steps on the frames before this one.
-        turn::end_players_turn(ctx.game);
-        let step = turn::begin_turn(ctx.game);
+        let step = ctx.issue(crate::command::EndTurn {});
         self.status = "ENDING THE TURN...".into();
         self.scrolled = true;
         let before = self.gold_at_turn_start;
         self.settle_turn(ctx, step, before)
     }
 
-    pub(super) fn resume_turn(&mut self, ctx: &mut Ctx) -> Transition {
-        if !turn::turn_in_flight(ctx.game) {
-            return Transition::Stay;
+    pub(super) fn wind(&mut self, ctx: &mut Ctx) -> Transition {
+        // A network game's world winds in `net::frame`; the screen only watches.
+        let wound = if ctx.game.net.lockstep { turn::observe(ctx.game) } else { turn::wind(ctx.game) };
+        match wound {
+            turn::Wound::EndTurnDue => self.end_turn(ctx),
+            turn::Wound::Asking => Transition::Push(ScreenId::BattlePrompt),
+            turn::Wound::Reporting => Transition::Push(ScreenId::BattleResult),
+            turn::Wound::Stepped(step) => {
+                self.scrolled = true;
+                let before = self.gold_at_turn_start;
+                self.settle_turn(ctx, step, before)
+            }
+            turn::Wound::Idle { stepped } => {
+                self.scrolled |= stepped > 0;
+                Transition::Stay
+            }
         }
-        if turn::pending_question(ctx.game).is_some() {
-            return Transition::Push(ScreenId::BattlePrompt);
-        }
-        if turn::pending_report(ctx.game).is_some() {
-            return Transition::Push(ScreenId::BattleResult);
-        }
-        self.scrolled = true;
-        let step = turn::tick_turn(ctx.game);
-        let before = self.gold_at_turn_start;
-        self.settle_turn(ctx, step, before)
     }
 
     pub(super) fn settle_turn(&mut self, ctx: &mut Ctx, step: turn::TurnStep, before: i32) -> Transition {
@@ -169,6 +163,7 @@ impl MapScreen {
         let over = outcome.outcome.is_over();
         if over {
             ctx.game.campaign.enter_conquest_screen();
+            ctx.game.prefs.kept.remember(&ctx.game.campaign);
         }
         // **`Turn_Tick`'s phase 7 fades the screen the instant `Season_Advance`
         // returns**, and this is that instant. `FUN_004B0CB4(_, 1, _)` down to
@@ -176,6 +171,8 @@ impl MapScreen {
         // `FUN_004B0CB4(_, 0, _)` back up. See [`l2_view::fade`] and
         // [`Fading`].
         self.fading = Some(Fading { phase: 0, status, over });
+        // FUN_0043AD25 00430000.c:6185 `g_screenId = 0` ends move mode 0x10; the unit stays selected [V]
+        self.move_order = None;
         self.scrolled = true;
         Transition::Stay
     }

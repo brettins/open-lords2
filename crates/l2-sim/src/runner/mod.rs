@@ -21,24 +21,41 @@ mod anim;
 mod anim_tests;
 #[cfg(test)]
 mod dying_tests;
+#[cfg(test)]
+mod dead_archer_tests;
 mod fighter;
-pub use fighter::*;
+mod save;
+mod modern;
+mod modern_save;
+pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
+#[cfg(test)]
+mod modern_tests;
+#[cfg(test)]
+mod modern_order_tests;
+mod import;
+pub use import::{FIELD_LEN, MEN_LEN};
 mod muster;
 pub use muster::*;
 mod conclusion;
 pub use conclusion::*;
 mod simulation;
-pub use simulation::*;
+mod raise;
+#[cfg(test)]
+mod band_tests;
+#[cfg(test)]
+mod siege_raise_tests;
+#[cfg(test)]
+mod conclusion_tests;
+mod closing;
+pub use closing::*;
+#[cfg(test)]
+mod closing_tests;
 mod orders;
-pub use orders::*;
 mod stop_short;
 pub use stop_short::*;
 mod combat;
-pub use combat::*;
 mod movement;
-pub use movement::*;
 mod tests;
-pub use tests::*;
 
 use crate::ai::{self, Ai, AiField};
 use crate::facing::{facing_from_delta, FACING_DELTA};
@@ -46,7 +63,7 @@ use crate::fire;
 use crate::formation::{self, FOOTPRINT, MAX_FIGURES_PER_UNIT, ROW_MAX, TYPE_PRIORITY, WEAPON_CLASS};
 use crate::missile::{self, WeaponClass};
 use crate::movement::Progress;
-use crate::pathfind::{self, Grid, Outcome, Pos};
+use crate::pathfind::{Grid, Pos};
 use crate::terrain::{self, Battlefield, DIM};
 use crate::unit::{chebyshev, Units, CATEGORY_OF_TROOP, MAX_UNITS};
 use crate::{Battle, Motion, Side, State, Troop, SIDE_A, SIDE_B};
@@ -100,6 +117,19 @@ pub struct Fighter {
     /// **The fidget period** — figure `+0x0C`, seeded once as
     /// `((index * 9 + x * 16) & 0x3F) + 0xB4`, so 180 … 243 frames. **[V]**
     pub fidget_period: u8,
+    /// **The horse frame a knight is drawn on** — figure `+0x11`, the second
+    /// byte the painter reads (`docs/battle.md` §13.8; `+0x10` is the body).
+    ///
+    /// Three writers, all knight arms. `Anim_WalkA2` (`00480000.c:2766`)
+    /// writes `|dirc| * 6 + animPhase >> 2`, read *after* the step at `2756`;
+    /// `Anim_StandA2` (`2904`) and `Anim_StrikeA2` (`2571-2573`) write
+    /// `|dirc| * 6`, no phase term.
+    ///
+    /// `Anim_DyingA2` (`0x00487908`) is not among them: it returns for
+    /// `troopType` 6 at `00480000.c:3004-3006` without writing the byte, so a
+    /// shovelling knight's horse is **held** on whatever the last of those
+    /// three left. **[V]**
+    pub horse_frame: u8,
     pub path: Vec<Pos>,
     /// Consecutive pathfinding failures. At four the figure stops trying —
     /// the original's `barred`, `+0x176`.
@@ -177,6 +207,22 @@ pub struct Muster<'a> {
     pub troops: &'a [(Troop, u32)],
     pub owner: u8,
     pub human: bool,
+    /// `mercTroop`/`mercMen`, raised last and flagged — `Battle_RaiseSide` (`0x0047FEA7`).
+    pub mercenaries: Option<(Troop, u32)>,
+}
+
+/// `g_multiplayer`, `g_battleApproachLane` (`0x0056D6B0`) and
+/// `g_battleRallyGroup`: what one `Battle_Start` (`0x004778A0`) reads of the last.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Session {
+    pub multiplayer: bool,
+    pub lane: usize,
+    pub rally: usize,
+    /// `DAT_00544050`/`DAT_00544070` and `g_rallyWaypoints` (`0x00522D30`)/`DAT_00522D60`,
+    /// `.bss` so zero at process start **[V]**; a castle field reads the last field's.
+    pub markers: crate::terrain::MarkerTables,
+    /// `(&DAT_00553080)[DAT_005653f8]` (00480000.c:4393); `None` keeps [`crate::ai::Ai`]'s.
+    pub engagement_budget: Option<u8>,
 }
 
 /// `g_menPerFigureTable` (`0x004D9658`) — men one drawn figure stands for, by
@@ -221,9 +267,13 @@ pub struct BattleRunner {
     pub units: Units,
     pub ai: Ai,
     pub ai_field: AiField,
+    /// not-encoded: `sync_positions` is its only writer and copies
+    /// `fighters[i].x`/`.y`.
     positions: Vec<(u8, u8)>,
     occupant: Vec<Option<u16>>,
     pub missiles: crate::missile::Missiles,
+    /// not-encoded: `rebuild_blocked` is its only writer and it is
+    /// `field.cells[c].impassable()`.
     blocked: Vec<bool>,
     pub siege: crate::siege::SiegeState,
     wall_missile_latch: u8,
@@ -241,8 +291,16 @@ pub struct BattleRunner {
     /// the sweep sees only the figures before it. Over three of them and an AI
     /// garrison looses fire arrows. Recomputed every frame before it is read,
     /// so it carries nothing from one frame to the next.
+    ///
+    /// not-encoded: `DAT_005530E8` is in none of the 225 save blocks
+    /// (`node tools/kingdom/savedump.js layout`) because
+    /// `Battle_UpdateAllMen` (`0x004822ED`) opens with `DAT_005530E8 = 0`
+    /// (`00480000.c:869`); [`BattleRunner::step`] does the same before its
+    /// fighter loop, so a decoded value never reaches `00480000.c:1484`.
     humans_in_woods: u32,
     pub tick: u32,
+    /// Modern battle controls' per-unit state (C272). Empty until a Modern seat commands.
+    pub modern: Modern,
 }
 
 const MEN_PER_FIGURE: u16 = 4;

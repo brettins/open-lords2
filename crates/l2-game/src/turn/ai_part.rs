@@ -33,7 +33,9 @@ use crate::game::Game;
 /// 0 exactly like an AI one and then stops, its counter parked at 1 until
 /// `Turn_End` (`0x0043AC23`) writes 999.
 pub(super) fn step_zero(game: &mut Game, realm: u8) {
-    if game.kingdom.realms[realm as usize].strength == 0 {
+    // 00490000.c:4920-4921: `strength != 0` then `aiStep == 0` guard the prologue [V].
+    let r = &game.kingdom.realms[realm as usize];
+    if r.strength == 0 || r.ai_step != 0 {
         return;
     }
     game.recount_realm(realm);
@@ -67,13 +69,10 @@ pub fn open_players_turn(game: &mut Game) {
     if game.kingdom.turn.players_turn_open {
         return;
     }
-    ai::begin_turn(&mut game.kingdom.realms);
+    // Turn_BeginPlayersTurn has one caller, Turn_AdvancePhase's 7 -> 1 wrap (setup.rs) [V].
+    // aiStep stays 0: drive_ai's round-robin call sets it to 1, as 00490000.c:4921-4925 does.
     for id in 1..l2_kingdom::realm::MAX_REALMS {
         step_zero(game, id as u8);
-        let realm = &mut game.kingdom.realms[id];
-        if realm.in_play && realm.is_human {
-            realm.ai_step = 1;
-        }
     }
     game.ai_granted = false;
     game.kingdom.turn.players_turn_open = true;
@@ -90,41 +89,96 @@ pub fn end_players_turn(game: &mut Game) {
     }
 }
 
+/// Every seated human has pressed End Turn: `aiStep == 999`, as `Turn_End` writes it.
+pub fn every_seat_ready(game: &Game) -> bool {
+    game.seats.iter().all(|&(_, realm)| {
+        let r = game.kingdom.realms.get(realm as usize);
+        r.is_none_or(|r| !r.in_play || !r.is_human || r.ai_step >= l2_kingdom::AI_STEP_DONE)
+    })
+}
+
 pub fn tick_ai_frame(game: &mut Game) {
     open_players_turn(game);
     let mut granted = game.ai_granted;
-    drive_ai(&mut game.kingdom, &mut granted);
+    let mut letters = Vec::new();
+    drive_ai(&mut game.kingdom, &mut granted, &mut letters);
     game.ai_granted = granted;
+    post_letters(game, &letters);
 }
 
-pub fn drive_ai(kingdom: &mut Kingdom, granted: &mut bool) {
-    for id in 1..kingdom.realms.len() {
-        if kingdom.realms[id].turn_done() {
-            continue;
-        }
-        let marching = kingdom.realm_units_moving(l2_kingdom::UnitKind::Army, id as u8);
-        let step = ai::pending_step(&kingdom.realms[id], id);
-        let _finished = ai::run_step(&mut kingdom.realms[id], id, marching);
-        if let Some(step) = step {
-            run_handler(kingdom, id as u8, step, granted);
-        }
+/// Every letter the two diplomacy steps compose goes on the ring —
+/// `Msg_Enqueue` (`0x00472BC5`), which is [`crate::message::MessageQueue::post`]
+/// and drops what is not addressed to this seat.
+pub fn post_letters(game: &mut Game, letters: &[l2_kingdom::diplomacy::Letter]) {
+    let player = game.player;
+    for letter in letters {
+        game.messages.post(*letter, player);
     }
 }
 
-fn run_handler(kingdom: &mut Kingdom, realm: u8, step: AiStep, granted: &mut bool) {
-    match step {
-        // The two diplomacy steps. Their letters are dropped here for the same
-        // reason the taunt's are — `l2-game` has no letter screen yet — and
-        // everything they change about the simulation has already happened by
-        // the time they return: a standing moved, an alliance formed or broken,
-        // a war target named. Those four fields are what AI step 10 and the
-        // *assist ally* mission read, and until `l2_kingdom::diplomacy` existed
-        // nothing wrote any of them. `docs/decisions.md` C62.
-        AiStep::Diplomacy => {
-            kingdom.run_ai_inbox(realm);
+pub fn drive_ai(
+    kingdom: &mut Kingdom,
+    granted: &mut bool,
+    letters: &mut Vec<l2_kingdom::diplomacy::Letter>,
+) {
+    // AI_RunTurnStep 0x0049A581: one realm a call, the first with strength != 0 from the
+    // cursor DAT_0057C944, which moves one past it and wraps 5 -> 1 [V].
+    let last = (kingdom.realms.len() - 1).min(5) as u8;
+    let mut id = kingdom.turn.ai_cursor;
+    for _ in 0..last {
+        id = kingdom.turn.ai_cursor;
+        kingdom.turn.ai_cursor = if id >= last { 1 } else { id + 1 };
+        // 00490000.c:4919 `while (g_realms[uVar1].strength == 0)` [V].
+        if kingdom.realms[id as usize].strength != 0 {
+            break;
         }
+    }
+    let id = id as usize;
+    let Some(realm) = kingdom.realms.get_mut(id).filter(|r| r.strength != 0) else { return };
+    // `if (aiStep == 0) { …prologue…; aiStep = 1; }` then the handler in the same call [V];
+    // our prologue ran in `open_players_turn`.
+    let before = realm.ai_step;
+    if realm.ai_step == 0 {
+        realm.ai_step = 1;
+    }
+    // 00490000.c:4970: `2*realm + 15 <= aiStep && FUN_004A4E3D(1, realm) == 0`; the call,
+    // which starts ordered armies, is short-circuited below the threshold [V].
+    let r = &kingdom.realms[id];
+    // 00490000.c:4920 `strength != 0` is the filter above; 4927 `isHuman == 0 && aiStep < 999` [V].
+    let at_end = !r.is_human && r.ai_step < l2_kingdom::AI_STEP_DONE
+        && r.ai_step >= ai::done_threshold(id);
+    let marching = at_end && kingdom.realm_units_moving(l2_kingdom::UnitKind::Army, id as u8);
+    let step = ai::pending_step(&kingdom.realms[id], id);
+    let _finished = ai::run_step(&mut kingdom.realms[id], id, marching);
+    if let Some(step) = step {
+        run_handler(kingdom, id as u8, step, granted, letters);
+    }
+    // native/l2-trace's AI_RunTurnStep record: +0x00 before the call, done at the return.
+    let done = kingdom.realms[id].ai_step >= l2_kingdom::AI_STEP_DONE;
+    l2_net::trace!("ai", 0x0049A581, "AI_RunTurnStep", realm = id, step = before, done = done);
+}
+
+fn run_handler(
+    kingdom: &mut Kingdom,
+    realm: u8,
+    step: AiStep,
+    granted: &mut bool,
+    letters: &mut Vec<l2_kingdom::diplomacy::Letter>,
+) {
+    match step {
+        // `Diplo_AnswerInbox` (`0x004A277D`) ends each of its six answers on
+        // `Msg_Enqueue`, so the reply to a letter the person sent reaches him on
+        // the recipient's next AI turn. These two returns used to be dropped
+        // here, with a comment reading *"`l2-game` has no letter screen yet"* —
+        // it has one (`crate::screens::message`), and that stale justification
+        // is `docs/decisions.md` C113's shape exactly.
+        AiStep::Diplomacy => {
+            letters.extend(kingdom.run_ai_inbox(realm));
+        }
+        // `AI_Diplomacy` (`0x004A0C1D`): `Msg_Enqueue` of 0xB5 (grudge break)
+        // and 0xB4 (alliance offer), decomp 004a0000.c:408, :431.
         AiStep::ConsiderWar => {
-            kingdom.run_ai_diplomacy(realm);
+            letters.extend(kingdom.run_ai_diplomacy(realm));
         }
         AiStep::SetTaxRates => {
             kingdom.run_ai_tax_rates(realm);
@@ -159,8 +213,20 @@ fn run_handler(kingdom: &mut Kingdom, realm: u8, step: AiStep, granted: &mut boo
             kingdom.run_ai_move_armies(realm);
         }
         AiStep::ChooseIndustry => kingdom.run_ai_industry(realm),
+        // `AI_Taunt` (`0x004A13A6`): `Msg_Enqueue(realm, to, 0xC1|0xC0, variant,
+        // '', 0, 0, 0)`, decomp 004a0000.c:502, :521.
         AiStep::Taunt => {
-            kingdom.run_ai_taunt(realm);
+            letters.extend(kingdom.run_ai_taunt(realm).into_iter().map(|t| {
+                l2_kingdom::diplomacy::Letter {
+                    from: t.from,
+                    to: t.to,
+                    group: t.group,
+                    variant: t.variant,
+                    category: l2_kingdom::diplomacy::category::LETTER,
+                    county: 0,
+                    payload: 0,
+                }
+            }));
         }
         AiStep::UpdateTotals => update_totals(kingdom, realm),
         AiStep::Nothing => {}

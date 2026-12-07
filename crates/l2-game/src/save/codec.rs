@@ -7,7 +7,7 @@ use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::report::{Message, SeasonReport};
 use l2_kingdom::tables::Tables;
 use l2_kingdom::{EventKind, Kingdom, Pass, SEASON_PIPELINE};
-use l2_net::canonical::{Canonical, CodecError, Reader};
+use l2_net::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::game::Game;
 use crate::screens::setup::MAP_COUNT;
 
@@ -15,8 +15,17 @@ pub(super) fn encode_prefix(game: &Game, out: &mut Canonical) {
     out.section("player");
     out.u8(game.player);
     out.u32(game.map_slot as u32);
+    out.bool(game.custom_map.is_some());
+    if let Some(m) = &game.custom_map {
+        out.u64(m.id);
+        out.str(&m.name);
+    }
     out.u8(game.selected);
     out.u32(game.turns_played);
+    // **Block 174, `DAT_005440C8`** — the turn clock's whole seconds, and the
+    // only word of it in the file. See
+    // [`crate::turn_clock::TurnClock::from_save`].
+    out.i32(game.turn_clock.remaining());
 
     out.section("realms");
     out.u32(MAX_REALMS as u32);
@@ -48,6 +57,13 @@ pub(super) fn encode_prefix(game: &Game, out: &mut Canonical) {
     // save on the campaign map with three obituaries still queued behind the one
     // on screen, and a save that dropped them would be a save that can never be
     // won. `docs/decisions.md` C113.
+    //
+    // `[D]`, and now measured: the original **drops the whole ring on a load**.
+    // `Save_Read` (`0x004ADFE6`) opens with `Msg_Reset()` (`004a0000.c:5930`)
+    // and `g_messagePending` (`0x00565484`), `g_messageQueueHead` (`0x00543FD0`)
+    // and `g_messageQueueTail` (`0x00553EC4`) are in no save block, so nothing
+    // reads them back — `node tools/kingdom/savedump.js layout`. C113 keeps them
+    // anyway, for the reason above.
     out.section("campaign");
     let c = &game.campaign;
     out.u8(match c.track {
@@ -60,8 +76,25 @@ pub(super) fn encode_prefix(game: &Game, out: &mut Canonical) {
     out.u8(c.ranking.trailer);
     out.u8(c.ranking.opponents_remaining);
     out.u8(c.ranking.realms_in_play);
+    out.u8(game.game_type as u8);
 
     encode_messages(out, game);
+
+    // The four battle blocks of `Save_Write`'s table are written whether or not
+    // one is running — `g_battlefield` (`0x005440E0`), `g_battleMen`
+    // (`0x00554480`), the missiles (`0x0057A100`) and `g_battleUnits`
+    // (`0x00566520`) are all-zero in `battle-before.sav` and set in
+    // `noorders-start.sav`. Ours carries the same thing behind one tag.
+    out.section("battle");
+    out.option(game.battle.as_deref(), |c, b| b.encode(c));
+
+    // C257: who played each realm of a network game, for the room to seat by.
+    out.section("network");
+    out.seq(&game.owners, |c, &(realm, install)| {
+        c.u8(realm);
+        c.raw(&install.0);
+    });
+    out.end_section();
 }
 
 fn encode_messages(out: &mut Canonical, game: &Game) {
@@ -84,7 +117,7 @@ fn encode_record(out: &mut Canonical, r: &crate::message::Record) {
     out.u8(r.to);
     out.u8(r.from);
     out.u32(r.group as u32);
-    out.u8(r.variant);
+    out.u32(r.variant as u32);
     out.u8(r.category);
     out.u8(r.county);
     out.u8(r.spare);
@@ -96,7 +129,7 @@ fn decode_record(input: &mut Reader<'_>) -> Result<crate::message::Record, LoadE
         to: input.u8()?,
         from: input.u8()?,
         group: input.u32()? as u16,
-        variant: input.u8()?,
+        variant: input.u32()? as i32,
         category: input.u8()?,
         county: input.u8()?,
         spare: input.u8()?,
@@ -153,7 +186,11 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         return Err(LoadError::Player(player));
     }
     let map_slot = input.u32()?;
-    if map_slot as usize >= MAP_COUNT {
+    let custom_map = match input.bool()? {
+        true => Some(crate::game::custom_maps::MapRef { id: input.u64()?, name: input.str()?.to_string() }),
+        false => None,
+    };
+    if custom_map.is_none() && map_slot as usize >= MAP_COUNT {
         return Err(LoadError::MapSlot(map_slot));
     }
     let selected = input.u8()?;
@@ -161,6 +198,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         return Err(LoadError::Selected(selected));
     }
     let turns_played = input.u32()?;
+    let turn_clock = crate::turn_clock::TurnClock::from_save(input.i32()?);
 
     let realms = input.u32()? as usize;
     if realms != MAX_REALMS {
@@ -197,12 +235,36 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         Some(report) => Some(report?),
     };
     let campaign = decode_campaign(input)?;
+    let type_byte = input.u8()?;
+    let game_type = crate::victory::GameType::from_value(type_byte)
+        .ok_or_else(|| bad_count(input, type_byte as usize, "game type"))?;
     let messages = decode_messages(input)?;
+    let mut battle = input
+        .option(crate::battlefield::LiveBattle::decode)?
+        .map(Box::new);
+    if let Some(b) = battle.as_mut() {
+        b.runner.ai.quirks = kingdom.options.quirks;
+    }
+    let owners = input.seq(|r| {
+        let realm = r.u8()?;
+        let mut id = [0u8; 16];
+        id.copy_from_slice(r.raw(16)?);
+        Ok((realm, crate::net::InstallId(id)))
+    })?;
 
     Ok(Game {
         kingdom,
+        battle_master: crate::screens::ratings::BattleMaster::default(),
         messages,
         multiplayer: false,
+        game_type,
+        seats: Vec::new(),
+        owners,
+        leaving: None,
+        map_import: Default::default(),
+        season_save: None,
+        shift_held: false,
+        net: Default::default(),
         ai_granted: false,
         player,
         // This comment used to read *"The original saves from the campaign map
@@ -219,16 +281,16 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         field_policy: crate::engagement::Answer::Decline,
         turn: None,
         levy: crate::game::LevyOrder::default(),
-        battle: None,
+        battle,
         begin_move_order: None,
         combine_ask: None,
         map_zoom_far: false,
-        // And a seventh: `Setup_StartGame` sets `DAT_005440C8 = g_optTimeLimit`
-        // for a loaded game as for a new one, so the turn timer starts from the
-        // full limit on its first tick. See `crate::turn_clock`.
-        turn_clock: crate::turn_clock::TurnClock::default(),
+        map_click_latch: false,
+        loaded_view: None,
+        turn_clock,
         unit_frames: crate::game::UnitFrames::default(),
         map_slot: map_slot as usize,
+        custom_map,
         realm_colour,
         player_names,
         selected,
@@ -240,11 +302,16 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         turns_played,
         campaign,
         prefs: crate::game::Prefs::default(),
+        debug_keys: Default::default(),
         presentation_quirks: crate::game::Quirks::default(),
         tips: crate::tip::Tips::new(),
+        chosen_gold: 0,
         films: crate::movie::Reel::default(),
+        pace: Default::default(),
+        pulses: Default::default(),
         nobles_category: 0,
         nobles_spoken: 0,
+        music_cues: 0,
         spoken: (0, ""),
     })
 }
@@ -258,13 +325,13 @@ fn bad_count(input: &Reader<'_>, found: usize, expected: &'static str) -> LoadEr
 }
 
 
-fn encode_report(out: &mut Canonical, report: &SeasonReport) {
+pub(crate) fn encode_report(out: &mut Canonical, report: &SeasonReport) {
     out.seq(&report.passes, |o, pass| o.u32(pass.order() as u32));
     out.seq(&report.messages, encode_message);
     out.bytes(&report.revolts);
 }
 
-fn decode_report(input: &mut Reader<'_>) -> Result<Result<SeasonReport, LoadError>, CodecError> {
+pub(crate) fn decode_report(input: &mut Reader<'_>) -> Result<Result<SeasonReport, LoadError>, CodecError> {
     let passes = input.seq(|r| {
         let index = r.u32()?;
         Ok(SEASON_PIPELINE.get(index as usize).copied().ok_or(LoadError::BadPass(index)))
@@ -285,7 +352,7 @@ fn decode_report(input: &mut Reader<'_>) -> Result<Result<SeasonReport, LoadErro
         }
     }
     let revolts = input.bytes()?.to_vec();
-    Ok(Ok(SeasonReport { passes: collected, messages: kept, revolts }))
+    Ok(Ok(SeasonReport { passes: collected, messages: kept, revolts, sorties: Vec::new() }))
 }
 
 fn encode_message(out: &mut Canonical, message: &Message) {

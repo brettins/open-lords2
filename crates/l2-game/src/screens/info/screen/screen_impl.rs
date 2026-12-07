@@ -43,8 +43,8 @@ impl Screen for InfoScreen {
     /// and stayed down. The repeat that a held press produces here is inert —
     /// `FUN_00438ACC` has already turned the panel into the unit half, which
     /// has no garrison widget — so nothing is done with it.
-    fn update(&mut self, _ctx: &mut Ctx) -> Transition {
-        let _ = self.press.tick();
+    fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        let _ = self.press.tick(&mut ctx.game.pulses);
         Transition::Stay
     }
 
@@ -57,8 +57,6 @@ impl Screen for InfoScreen {
             return match event {
                 // arm: 0x0042FF10/info-right-close right-release
                 Event::RightClick { .. } => Transition::Pop,
-                // arm: ours/info-keyboard-close key
-                Event::KeyDown(Key::Escape) | Event::KeyDown(Key::Enter) => Transition::Pop,
                 // ```c
                 // if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }
                 // ```
@@ -132,8 +130,10 @@ impl Screen for InfoScreen {
                             0x13 => l2_kingdom::field::FieldType::Pasture,
                             _ => l2_kingdom::field::FieldType::Reclaiming,
                         };
-                        let _ = ctx.game.kingdom.paint_field(county, tile, kind);
+                        let _ = ctx.issue(crate::command::PaintField { county, tile, kind });
                     }
+                    // FUN_00438B02 0x00438B02 00430000.c:4707 `DAT_0052afa4 = 0` [V]
+                    ctx.game.map_click_latch = false;
                     return Transition::Pop;
                 }
             }
@@ -161,8 +161,9 @@ impl Screen for InfoScreen {
         {
             let l = self.layout(ctx);
             for (i, &bx) in BUTTON_X.iter().enumerate() {
-                if !Rect::new(bx, l.y(BUTTON_DY - l.row * 16), BUTTON_DIM, BUTTON_DIM).contains(x, y)
-                {
+                // `Hotspot_Test(0, DAT_00553D2C << 4, &DAT_004DC560, 3)` — the
+                // row offsets the hit boxes too, so `l.y` is the whole of it.
+                if !Rect::new(bx, l.y(BUTTON_DY), BUTTON_DIM, BUTTON_DIM).contains(x, y) {
                     continue;
                 }
                 return match (i, garrisoned) {
@@ -190,7 +191,9 @@ impl Screen for InfoScreen {
                     // when the castle is besieged — `Battle_BeginFromCampaign`
                     // (`0x004A7158`), staged by `Game::leave_castle`; the
                     // prompt comes up on the map behind this pop.
-                    (0, true) => match ctx.game.leave_castle(id) {
+                    //
+                    // arm: 0x004374C4/info-leave-castle left-press
+                    (0, true) => match ctx.issue(crate::command::LeaveCastle { unit: id }) {
                         LeftCastle::Marched { tile, .. } => {
                             self.status = format!("MARCHED OUT TO {},{}", tile.0, tile.1);
                             Transition::Pop
@@ -212,20 +215,22 @@ impl Screen for InfoScreen {
                     // [`l2_kingdom::divide::disband_county`] is the two clauses
                     // and [`crate::game::Game::disband_army`] the whole of it,
                     // including the refusal. **The confirm box is not
-                    // reproduced** — `Ui_OpenConfirm(6, …)` is `L2.eng` 10/6 —
-                    // and neither is the message scroll, so the refusal is a
-                    // status line of ours.
+                    // reproduced** — `Ui_OpenConfirm(6, …)` is `L2.eng` 10/6.
                     //
                     // arm: 0x00437002/info-disband left-press
-                    (1, _) => match ctx.game.disband_army(id) {
+                    (1, _) => match ctx.issue(crate::command::DisbandArmy { army: id }) {
                         Ok((county, men)) => {
                             let name = super::super::super::county::county_name(&*ctx, county);
                             self.status = format!("{men} MEN WENT HOME TO {name}");
                             Transition::Pop
                         }
-                        Err(_) => {
-                            self.status =
-                                "MARCH IT TO A COUNTY YOU RULE BEFORE DISBANDING".into();
+                        Err(no) => {
+                            // Panel_DisbandButton 00430000.c:4076-4084: 0x91 only when neither county is the owner's.
+                            if no == l2_kingdom::divide::DisbandRefusal::NowhereToGo {
+                                crate::message::tell_player(ctx.game, crate::message::group::CANNOT_DISBAND);
+                                // Panel_DisbandButton 00430000.c:4089 `DAT_0052afa4 = 1` [V]
+                                ctx.game.map_click_latch = true;
+                            }
                             Transition::Pop
                         }
                     },
@@ -240,6 +245,13 @@ impl Screen for InfoScreen {
                     // unit panel to go back to". There is one now.
                     //
                     // arm: 0x004378B3/info-split left-press
+                    // Panel_SplitButton 0x004378B3 00430000.c:4249,4288-4293: movesUsed >= 1 ->
+                    // Msg_Enqueue 0x95, g_screenId = 0, DAT_0052afa4 = 1; 0x11 never opens [V]
+                    (2, _) if ctx.game.kingdom.campaign.units.get(id).is_some_and(|u| u.moves_used >= 1) => {
+                        crate::message::tell_player(ctx.game, crate::message::group::ALREADY_MARCHED);
+                        ctx.game.map_click_latch = true;
+                        Transition::Pop
+                    }
                     (2, _) => Transition::Push(ScreenId::Divide(id)),
                     _ => Transition::Stay,
                 };
@@ -270,232 +282,7 @@ impl Screen for InfoScreen {
         };
 
         match self.target {
-            Target::Unit(id) => {
-                let k = &ctx.game.kingdom;
-                let Some(u) = k.campaign.units.get(id) else { return };
-                use l2_kingdom::unit::UnitKind;
-                let (heading, body, frame) = match u.kind {
-                    UnitKind::Merchant => MERCHANT,
-                    UnitKind::PeasantMob => PEASANTS,
-                    UnitKind::Transport => TRANSPORT,
-                    _ if u.owner == ctx.game.player => OWN_ARMY,
-                    _ => ENEMY_ARMY,
-                };
-                icon(frame, canvas);
-                // ```c
-                // if (local_20 == 2) {                                /* transport */
-                //   g_penAdvance = 0;
-                //   Eng_DrawString(0x1f, 2, 0x18, R * 0x10 + 0x30, &g_fontHeading, 0x3f);
-                //   Eng_DrawString(100, unit[+0x167] + g_scenarioIndex * 0x14,
-                //                  g_penAdvance + 0x18, R * 0x10 + 0x30, &g_fontHeading, 0x3f);
-                // } else if (local_20 != 6) {                         /* merchant, peasants */
-                //   Eng_DrawString(0x1f, local_20, 0x28, R * 0x10 + 0x40, &g_fontHeading, 0x3f);
-                // }
-                // ...                                                 /* kind == 1 */
-                // g_penAdvance = 0;
-                // Eng_DrawString((char)unit.owner + 0x5d, unit.nameIndex, 0x28,
-                //                R * 0x10 + 0x30, &g_fontHeading, 0x3f);
-                // ```
-                //
-                // `+0x167` on a transport is [`l2_kingdom::unit::Unit::cargo_county`].
-                match u.kind {
-                    UnitKind::Transport => {
-                        let y = l.y(TRANSPORT_HEADING_AT.1);
-                        let w = pen.eng_in(
-                            Face::Heading,
-                            canvas,
-                            UNIT_GROUP,
-                            heading,
-                            TRANSPORT_HEADING_AT.0,
-                            y,
-                            font::TEXT,
-                        );
-                        let name = super::super::super::county::county_name(ctx, u.cargo_county);
-                        pen.heading(canvas, w, y, &name, font::TEXT);
-                    }
-                    UnitKind::Army => {
-                        pen.eng_in(
-                            Face::Heading,
-                            canvas,
-                            ARMY_NAME_GROUP + u.owner as usize,
-                            u.name_index as usize,
-                            HEADING_X,
-                            l.y(ARMY_NAME_DY),
-                            font::TEXT,
-                        );
-                    }
-                    _ => {
-                        pen.eng_in(
-                            Face::Heading,
-                            canvas,
-                            UNIT_GROUP,
-                            heading,
-                            HEADING_X,
-                            l.y(HEADING_DY),
-                            font::TEXT,
-                        );
-                    }
-                }
-                if u.kind == UnitKind::Army {
-                    // `docs/decisions.md` C110.
-                    let w = pen.eng(canvas, UNIT_GROUP, ARMY_FROM, HEADING_X, l.y(0x4A), font::TEXT);
-                    let name = super::super::super::county::county_name(ctx, u.home_county);
-                    pen.body(canvas, w, l.y(0x4A), &name, font::TEXT);
-                }
-                if u.kind != UnitKind::Army {
-                    let s = a.text(UNIT_GROUP, body).to_string();
-                    pen.body_wrapped(canvas, BODY_X, l.y(BODY_DY), BODY_WRAP, &s, font::TEXT);
-                } else {
-                    // **The army's body line is the fourth thing `g_optArmiesEat`
-                    // gates** — `UnitPanel_Draw` (`0x0041B19D`), the `kind == 1`
-                    // arm. With foraging off it is one line at `+0x70`; with it
-                    // on the body moves up to `+0x5E` and two more follow:
-                    //
-                    // ```c
-                    // if (g_optArmiesEat == 1) {
-                    //   FUN_0040328E(0x1f, local_1c,  0x68, R*0x10+0x5e, 0x120, …, 0x3f);
-                    //   FUN_0040328E(0x1f, local_18,  0x68, R*0x10+0x72, 0x120, …, 0x3f);
-                    //   local_8 = unit.starvation == 0 ? 0x3f : 0xf9;
-                    //   FUN_0040328E(0x1f, unit.starvation + 0x1b, 0x68, R*0x10+0x86, 0x140, …, local_8);
-                    // } else FUN_0040328E(0x1f, local_1c, 0x68, R*0x10+0x70, 0x120, …, 0x3f);
-                    // ```
-                    //
-                    // `local_18` is 31/23…26 by the two owners — the supply
-                    // state `docs/armies.md` §3.4 tabulates, and 31/26 is
-                    // unreachable here because an enemy army in your county
-                    // takes 24. The starvation line is 31/27…31 off `+0x155`,
-                    // red once the counter leaves zero.
-                    let armies_eat = k.options.armies_eat;
-                    let s = a.text(UNIT_GROUP, body).to_string();
-                    let dy = if armies_eat { 0x5E } else { 0x70 };
-                    pen.body_wrapped(canvas, BODY_X, l.y(dy), BODY_WRAP, &s, font::TEXT);
-                    if armies_eat {
-                        let county_owner =
-                            k.counties.get(u.county as usize).map_or(0, |c| c.owner as i32);
-                        let supply = if u.owner == ctx.game.player {
-                            if county_owner == ctx.game.player as i32 { SUPPLY0 } else { SUPPLY0 + 1 }
-                        } else if county_owner == u.owner as i32 {
-                            SUPPLY0 + 2
-                        } else {
-                            SUPPLY0 + 1
-                        };
-                        let s = a.text(UNIT_GROUP, supply).to_string();
-                        pen.body_wrapped(canvas, BODY_X, l.y(0x72), BODY_WRAP, &s, font::TEXT);
-                        let band = (u.starvation.clamp(0, 4)) as usize;
-                        let colour = if band == 0 { font::TEXT } else { STARVING };
-                        let s = a.text(UNIT_GROUP, HEALTH0 + band).to_string();
-                        pen.body_wrapped(canvas, BODY_X, l.y(0x86), 0x140, &s, colour);
-                    }
-                }
-                if u.kind == UnitKind::Transport {
-                    // `troops[0]` is grain and `troops[2]` cattle — group 8
-                    // nouns `0x44` and `0x46`, and the two `Misc_cty` icons.
-                    pen.misc_frame(canvas, 0x21, 0x38, l.y(0xA0));
-                    pen.count(canvas, 0x60, l.y(0xA4), u.troops[0], 0x44, font::TEXT);
-                    pen.misc_frame(canvas, 0x26, 0x104, l.y(0xA0));
-                    pen.count(canvas, 0x12E, l.y(0xA4), u.troops[2], 0x46, font::TEXT);
-                }
-                if u.kind == UnitKind::Army && u.owner == ctx.game.player {
-                    let w = pen.eng(canvas, UNIT_GROUP, FORMED, HEADING_X, l.y(0xA0), font::TEXT);
-                    // `Ui_DrawYear(yearFormed, g_penAdvance + 0x28, …, 0)` —
-                    // **style 0, which appends `L2.eng` 26/1 "AD"**. We drew the
-                    // bare number
-                    // holds for this line was missing. `CLAUDE.md` rule 6.
-                    pen.year(canvas, w, l.y(0xA0), u.year_formed, 0, font::TEXT);
-                    let w = pen.eng(canvas, UNIT_GROUP, WAGES, 0xF8, l.y(0xA0), font::TEXT);
-                    pen.count(canvas, w, l.y(0xA0), u.wages, 0, font::TEXT);
-                    if u.garrison_county == 0 {
-                        let left = (MOVE_ALLOWANCE - u.moves_used as i32).max(0);
-                        // `Ui_DrawNumber(left, '@', &DAT_004D4228, 0xF8, …, body)`, and
-                        // `DAT_004D4228` is a NUL: the lead holds a column and there is
-                        // no suffix. The old `number(…, true)` dropped the one and
-                        // invented the other, so the digit sat four pixels left and
-                        // *"moves left"* landed where it should by coincidence. **[V]**
-                        let face = crate::shell::Face::Body;
-                        let w = pen.number_in(face, canvas, 0xF8, l.y(0x170), left, '@', "", font::TEXT);
-                        pen.eng(canvas, UNIT_GROUP, MOVES_LEFT, w, l.y(0x170), font::TEXT);
-                    }
-                    let first = if u.garrison_county == 0 { icon::MOVE } else { icon::SORTIE };
-                    for (i, &frame) in [first, icon::DISBAND, icon::SPLIT].iter().enumerate() {
-                        if let Some(f) = a.sheet(ICON_SHEET).and_then(|s| s.frame(frame)) {
-                            canvas.blit(&f, BUTTON_X[i], l.y(BUTTON_DY - l.row * 16));
-                        }
-                    }
-                    for t in 0..7usize {
-                        let row = (t / 2) as i32 * 13;
-                        let (cx, nx) = if t % 2 == 0 { (0x38, 0x58) } else { (0xF8, 0x118) };
-                        pen.misc_frame(canvas, 0x2F + t, cx, l.y(0xBE + row));
-                        // `FUN_004224E7(unit, 0, 0x38, …, &g_fontBody, 2)` →
-                        // `Ui_DrawCount(troops[t], t * 2 + 0x34, …, body)`.
-                        pen.count(
-                            canvas,
-                            nx,
-                            l.y(0xC2 + row),
-                            u.troops[t],
-                            0x34 + t * 2,
-                            font::TEXT,
-                        );
-                    }
-                    // ```c
-                    // if (unit.mercMen == 0) {
-                    //   Eng_DrawString(0x10, 0, 0x38, R * 0x10 + 0x130, &g_fontHeading, 0x3f);
-                    // } else {
-                    //   g_penAdvance = 0;
-                    //   Ui_DrawNumber(mercMen, '@', &DAT_004d422c, 0x38, R * 0x10 + 0x130, &g_fontHeading, 0x3f);
-                    //   Eng_DrawString(0x10, mercBand, g_penAdvance + 0x38, …, &g_fontHeading, 0x3f);
-                    //   Ui_DrawUnitNoun(mercMen, mercTroop * 2 + 0x34, g_penAdvance + 0x38, …);
-                    // }
-                    // ```
-                    //
-                    // `Ui_DrawUnitNoun` (`0x0041AC3E`) is `value == 1 ? index : index + 1`
-                    // — no `-1` arm, unlike `Ui_DrawCount`, and none is needed for a byte.
-                    let y = l.y(MERC_LINE_AT.1);
-                    match u.mercenaries {
-                        Some(m) if m.men != 0 => {
-                            let w = pen.number_in(
-                                Face::Heading,
-                                canvas,
-                                MERC_LINE_AT.0,
-                                y,
-                                m.men(),
-                                '@',
-                                "",
-                                font::TEXT,
-                            );
-                            let w = pen.eng_in(
-                                Face::Heading,
-                                canvas,
-                                MERC_GROUP,
-                                m.band as usize,
-                                w,
-                                y,
-                                font::TEXT,
-                            );
-                            let noun = 0x34 + m.troop as usize * 2 + usize::from(m.men != 1);
-                            pen.eng_in(
-                                Face::Heading,
-                                canvas,
-                                crate::shell::COUNT_NOUN_GROUP,
-                                noun,
-                                w,
-                                y,
-                                font::TEXT,
-                            );
-                        }
-                        _ => {
-                            pen.eng_in(
-                                Face::Heading,
-                                canvas,
-                                MERC_GROUP,
-                                0,
-                                MERC_LINE_AT.0,
-                                y,
-                                font::TEXT,
-                            );
-                        }
-                    }
-                }
-            }
+            Target::Unit(id) => draw_unit(ctx, &pen, canvas, l, id),
             Target::Tile(tile) => {
                 let map = &ctx.game.kingdom.campaign.map;
                 // `FUN_0041BEFE`, after the box and the OK button and before

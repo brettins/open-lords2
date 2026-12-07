@@ -8,8 +8,10 @@ pub mod fade;
 pub mod figures;
 pub mod ink;
 pub mod missiles;
+pub mod pulses;
 pub mod scene;
 pub mod sheet;
+pub mod sharp;
 pub mod text;
 pub mod village;
 

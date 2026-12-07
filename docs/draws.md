@@ -354,15 +354,10 @@ count it — and the number that matters most is the one CI must be able to chec
 written by `--write`, and there are then two places it cannot drift, maintained by
 different work:
 
-* `tools/figures/figures.js` keeps every quoted figure equal to `screens.json`, in CI,
-  with no corpus at all;
 * `screendraws.js --check` recomputes it *from the corpus* and fails on a mismatch for
 anybody who has one — and **skips loudly** when the corpus is absent,
   which is the distinction `l2_testkit` draws between *absent* and *wrong game*.
 
-Nobody in this project writes the corpus and `figures.js` never reads it, so this is not
-`docs/agents.md`'s *"two artefacts maintained by the same person, at the same time, for the
-same reason"* — which is the pattern that lies.
 
 **`ours`, by contrast, is *not* the number the table prints, and that is deliberate.** The
 field holds the auditor's own count, made by hand while reading the screen;
@@ -387,7 +382,12 @@ arms, most carrying no decision — and nothing found since changes that. What r
 is cheaper and fires on ordinary work:
 
 1. **`screendraws.js --check`**: the stored count against the binary.
-2. **`figures.js --check`**: the quoted count against the stored one.
+2. **`drawcoords.js --check`**: *where* a draw lands, against `docs/draw-coords.json` —
+   the counts and the near misses, run by
+   `crates/l2-testkit/tests/draw_coords.rs::our_coordinates_are_the_originals`. It pairs a
+   literal `(x, y)` of ours with the original's inside one family (a box, a sheet frame,
+   glyphs) and reports anything within 24 px that does not agree. Ablation: `FROM_AT` in
+   `screens/supplies/mod.rs` from `0x9E` to `0x9C` reports `supplies/screen.rs:239 … 2 px out`.
 3. **The `L2.eng` check** in `crates/l2-game/tests/shell/main.rs`: every `(group, index)` a
    screen's named constants declare exists in the player's own `L2.eng`.
 4. **The font split**, printed with the count and never typed.
@@ -433,8 +433,7 @@ frame loop and the name sent at least one reader past it.
 ## 11b. What the audit found, screen by screen
 
 **The figures below are a frozen measurement — the state at the end of the first pass — and
-must keep their values.** The live ones are in `docs/plan.md` §0, where
-`tools/figures/figures.js` maintains them, and
+must keep their values.** The live ones are printed by `node tools/figures/figures.js` and
 
     node tools/draws/screendraws.js
 
@@ -449,23 +448,11 @@ original fetches an `L2.eng` string. **56** things the original draws are enumer
 missing and **37** are things we draw that it does not — the figure nobody had
 of 1:1 that an omission audit cannot see.
 
-The screens that are worst, in order:
-
-| screen | original | ours | what it is |
-|---|---:|---:|---|
-| `0x2B` battle outcome | 13 | 0 | the banner after **every** battle, seven outcomes, not built |
-| `0x21` the value spinner | 8 | 0 | reachable from Options ▸ Game Speed and ▸ Scroll Speed, both dead ends |
-| `0x20` the standings | 11 | 0 | a four-line bar per realm; the seven scoring rules are undocumented |
-| `0x2F` rank sheet | 9 | 0 | one full-screen picture plus nine draws; needs `score.dat` |
-| `0x1E` the confirm box | 2 | 0 | **one dialog for fifteen questions** |
-| `0x0F` the job popup | 114 | 8 | nine jobs; the single largest gap in the audit |
-| `0x04` map information | 174 | 24 | eleven layouts behind a right-click |
-
-**`0x0F` and `0x04` are between them a third of everything missing**, and both are the same
-shape: one screen id with a ladder of layouts behind it, of which we draw one or two.
-
-Two of the seven are **cheap and disproportionate**: `0x1E` is two draw calls and it is the
-game's only yes/no dialog — fifteen questions route through it — and `0x21` is eight.
+The worst-screens table that stood here was hand-counted and went stale (it had `0x04` at
+24 of 174 when the tool said 68). **Per-screen counts come from
+`node tools/draws/screendraws.js`** (orig, ours, missing, ratio per screen id); read them
+there, not from a copy. The shape it found still holds: `0x0F` (the job popup) and `0x04`
+(map information) are one screen id each with a ladder of layouts behind it.
 
 ## 12. `L2.eng` 31/21 *"Morale"* — the pilot was right
 
@@ -501,16 +488,10 @@ are **{0, 2, 5}** and nothing else. The wrapped-paragraph draw beside it,
 — a field that a panel does not label is not thereby unlabelled, but it is certainly not
 *verified by a label*.
 
-### And a second dead thing in the same twenty lines
+### And a second thing in the same twenty lines, which is not dead
 
-The same ladder assigns **`local_14`** five times — `0x23`, `0x24`, `0x25`, `0x26`, `0x27`
-— and `local_14` is **read nowhere in the function**. Five values, one per unit kind, in
-exactly the shape of the two indices beside them that *are* used, going nowhere. Whether
-`0x23`…`0x27` are group 31 indices 35–39, or indices into something else entirely, is
-**unestablished, and this document declines to guess** — `docs/agents.md` records
-`docs/bugs.md` B65 as the good case, where an agent found a number that matched and a story
-available for free and refused to build on it. This is the same shape: a plausible story is
-available.
-
-What is *verified* is the absence: the local is dead. Recorded so that the next reader of
-`UnitPanel_Draw` does not spend the hour again.
+The same ladder assigns **`local_14`** five times — `0x23`, `0x24`, `0x25`, `0x26`, `0x27`,
+one per unit kind. An earlier reading here called it read nowhere; it is read once, further
+down: `Sprite_WGenSprite(local_14, 0x28, DAT_00553d2c * 0x10 + 0x60)` (`00410000.c:4216`),
+straight after `icon_tmp.pl8` is loaded. `[V]` on the read; `[I]` that `0x23`…`0x27` pick the
+unit-kind icon from that file.

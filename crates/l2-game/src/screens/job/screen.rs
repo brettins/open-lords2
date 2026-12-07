@@ -74,8 +74,6 @@ impl Screen for JobScreen {
             //
             // arm: 0x0042FF10/job-popup-closes right-release
             Event::RightClick { .. } => Transition::Pop,
-            // arm: ours/job-popup-keyboard key
-            Event::KeyDown(Key::Escape) | Event::KeyDown(Key::Enter) => Transition::Pop,
             Event::Click { x, y } if JobScreen::ok_button(self.job).contains(x, y) => {
                 Transition::Pop
             }
@@ -90,17 +88,12 @@ impl Screen for JobScreen {
             // else                    Net_SendCommand(0x21, 0);
             // ```
             //
-            // The multiplayer arm sends the *command* and lets the handler at
-            // `0x00447E5B` run `FUN_0043A997(g_selectedCounty, DAT_005530B8)` on
-            // every machine — which is this crate's lockstep model already, so
-            // the branch is one call here and the `Kingdom` method is the
-            // command. `docs/netcode.md`.
-            //
             // arm: 0x004BA9C8/blacksmith-weapon-choice left-press
             Event::Click { x, y } if self.job == BLACKSMITH => {
                 match weapon_at(x, y) {
                     Some(w) => {
-                        ctx.game.kingdom.set_weapon_type(self.county as usize, w);
+                        let county = self.county as usize;
+                        ctx.issue(crate::command::SetWeaponType { county, weapon: w });
                         // `FUN_0043A997` repaints the page through
                         // `Panel_JobBlacksmith` (`0x00413155`), whose last
                         // statement is `Gfx_MarkAllDirty()`.
@@ -119,12 +112,11 @@ impl Screen for JobScreen {
     /// `if (g_jobPanelJob == 8) FUN_00413526()`. The fire steps on the
     /// blacksmith page and nowhere else, so every other job popup stops asking
     /// for frames the moment it has opened. Ours ticked the forge on all nine.
-    fn update(&mut self, _ctx: &mut Ctx) -> Transition {
-        if self.job == BLACKSMITH && self.forge.tick() {
+    fn animate(&mut self, ctx: &mut Ctx) {
+        if self.job == BLACKSMITH && self.forge.step(&ctx.game.pulses) {
             // `FUN_00413526`'s own last statement:
             self.dirty.mark_sprite(FORGE_AT.0, FORGE_AT.1, 8, 8, 1);
         }
-        Transition::Stay
     }
 
     fn take_redraw(&mut self) -> bool {

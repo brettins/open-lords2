@@ -160,10 +160,10 @@
       "prim": "Sound_PlayFile",
       "class": "file",
       "arg": "s_ff_lose_wav_004de8f8,0,0",
-      "status": "blocked",
-      "ours": null,
-      "sound": null,
-      "note": "The battle verdict. Both arms play ff_lose.wav to the side that did NOT lose, so this needs to know who won; the BattleReport travels inside turn::TurnStep::Report and is never parked on the Game, so Director cannot see it. See audio::names::fanfare::AFTER_BATTLE."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/events.rs",
+      "sound": "ff_lose.wav",
+      "note": "audio::after_battle, heard by Director::listen when turn::battle::record files a report (TurnProgress::battle_reports grows). Effects switch, drop-if-busy, when the local player owns the side that LOST: g_battleLoser holds the winner (docs/symbols.md), so g_battleLoser == A plays to B.owner, == B to A.owner. The original's field-battle-manual trace: bat_los1.smk, then ff_lose.wav from 0x004AB80D. docs/bugs.md B62."
     },
     {
       "id": "Battle_ReturnToCampaign#2",
@@ -171,10 +171,10 @@
       "prim": "Sound_PlayFile",
       "class": "file",
       "arg": "s_ff_lose_wav_004de904,0,0",
-      "status": "blocked",
-      "ours": null,
-      "sound": null,
-      "note": "The battle verdict. Both arms play ff_lose.wav to the side that did NOT lose, so this needs to know who won; the BattleReport travels inside turn::TurnStep::Report and is never parked on the Game, so Director cannot see it. See audio::names::fanfare::AFTER_BATTLE."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/events.rs",
+      "sound": "ff_lose.wav",
+      "note": "As #1, the g_battleLoser == B arm (B won, A's owner hears it)."
     },
     {
       "id": "Battle_Start#1",
@@ -237,10 +237,10 @@
       "prim": "Sound_PlaySlot",
       "class": "bank",
       "arg": "9",
-      "status": "blocked",
-      "ours": null,
-      "sound": null,
-      "note": "State 17’s own loose. BattleMan_StateCloseToAttack plays Sound_PlaySlot(9) when a crossbowman closing on a chosen target fires; l2-sim’s State::Shooting never fires (runner::retarget says so), and our only loose is BattleMan_FireMissile’s, which is reproduced. The per-man event stream this was filed against now exists (l2_sim::cue); what is missing is the mechanic."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/mod.rs",
+      "sound": "crossbow.wav",
+      "note": "State 17’s own loose: BattleMan_StateCloseToAttack plays Sound_PlaySlot(9) when a crossbowman closing on the figure it was sent at looses, after the spawn and its eight launch steps, reading the class byte back out of the record. The mechanic is l2-sim’s runner::close_to_attack_tick, the occasion Cues::closing_loosed, and the slot chosen by audio::battle_requests."
     },
     {
       "id": "BattleMan_StateCloseToAttack#2",
@@ -248,10 +248,10 @@
       "prim": "Sound_PlaySlot",
       "class": "bank",
       "arg": "7",
-      "status": "blocked",
-      "ours": null,
-      "sound": null,
-      "note": "State 17’s own loose, the bow: Sound_PlaySlot(7). Not built for the same reason as #1. The per-man event stream this was filed against now exists (l2_sim::cue); what is missing is the mechanic."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/mod.rs",
+      "sound": "bowmen1.wav",
+      "note": "State 17’s own loose, the bow: Sound_PlaySlot(7), on the same occasion as #1. The mechanic is l2-sim’s runner::close_to_attack_tick, the occasion Cues::closing_loosed, and the slot chosen by audio::battle_requests."
     },
     {
       "id": "BattleMan_StateEngineFire#1",
@@ -263,6 +263,17 @@
       "ours": "crates/l2-game/src/audio/mod.rs",
       "sound": "catfire.wav",
       "note": "A catapult fires: Sound_PlaySlot(0xE). [D] that our catapult’s loose is the same occasion - ours fires through the shared reload path, not the engine state’s 100-of-180 cadence. The occasion is recorded by l2-sim (l2_sim::cue) and the slot chosen by audio::battle_requests."
+    },
+    {
+      "id": "Blacksmith_SetWeaponType#1",
+      "addr": "0x0043A997",
+      "prim": "Sound_RestartSlot",
+      "class": "bank",
+      "arg": "8",
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/mod.rs",
+      "sound": "stonecut.wav",
+      "note": "Slot 8 when the blacksmith's weapon type is set, gated on the county being the local player's -- the setter's sound, not the page's. Director::hear_the_smithy diffs County::weapon_type across the tick rather than taking a report, for hear_the_march's reason: a flag on Game would be in the save and in the lockstep digest, for a sound. The only other writer of weapon_type is AI_ChooseIndustry's rota, which never runs on a county the local player owns."
     },
     {
       "id": "CastleBuild_Confirm#1",
@@ -347,10 +358,10 @@
       "prim": "Music_Play",
       "class": "music",
       "arg": "s_setup3_wav_004d56c4,0,1",
-      "status": "missing",
-      "ours": null,
-      "sound": null,
-      "note": "SETUP3.WAV is the SKIRMISH bed, not the credits and not the ending. [V] FUN_00433155 is the setup screen’s OK: with DAT_0055302c == 3 it sets g_setupPage 0xC single / 0xB multiplayer, plays setup3.wav looped and calls Skirmish_Setup. Nothing built here opens the skirmish pages."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/engine/engine.rs",
+      "sound": "setup3.wav",
+      "note": "SETUP3.WAV is the SKIRMISH bed, not the credits and not the ending. [V] FUN_00433155 is the setup screen’s OK: with DAT_0055302c == 3 it sets g_setupPage 0xC single / 0xB multiplayer, plays setup3.wav looped and calls Skirmish_Setup. Scene::Skirmish: every arrival on page 0xB/0xC plays it."
     },
     {
       "id": "FUN_00435339#1",
@@ -395,17 +406,6 @@
       "ours": "crates/l2-game/src/screens/merchant/mod.rs",
       "sound": "s068_01.wav",
       "note": "The four trade handlers share one guard - if (0 < qty && oldQty < 1) - so the line is the CROSSING from selling into buying, said once. Up and the ceiling button say S068_01, down and the floor button S068_02."
-    },
-    {
-      "id": "FUN_004376bb#1",
-      "addr": "0x004376BB",
-      "prim": "Sound_PlayFile",
-      "class": "file",
-      "arg": "s_s017_01_wav_004d5794,1,0",
-      "status": "missing",
-      "ours": null,
-      "sound": null,
-      "note": "S017_01.wav from the move-order confirm’s split-into-a-castle path, which we do not have. The same sound as Panel_SplitButton#1, which is reproduced."
     },
     {
       "id": "FUN_00438b02#1",
@@ -463,17 +463,6 @@
       "note": "The field brush: fallow, abandon and start-reclaiming. Director::hear_the_brush remembers the tile the information panel is about and hears its terrain change, because the handler ends in g_screenId = 0 and a screen cannot reach Audio (netcode D-3). names::field_brush_slot is the ladder, taken over the recount ranges rather than the five brush values because Field_SetType’s Herd_UpdateCrowding regrades a fresh pasture. tests/audio_wiring.rs drives all four menu buttons through the panel."
     },
     {
-      "id": "FUN_0043a997#1",
-      "addr": "0x0043A997",
-      "prim": "Sound_RestartSlot",
-      "class": "bank",
-      "arg": "8",
-      "status": "reproduced",
-      "ours": "crates/l2-game/src/audio/mod.rs",
-      "sound": "stonecut.wav",
-      "note": "Slot 8 when the blacksmith's weapon type is set, gated on the county being the local player's -- the setter's sound, not the page's. Director::hear_the_smithy diffs County::weapon_type across the tick rather than taking a report, for hear_the_march's reason: a flag on Game would be in the save and in the lockstep digest, for a sound. The only other writer of weapon_type is AI_ChooseIndustry's rota, which never runs on a county the local player owns."
-    },
-    {
       "id": "FUN_00477c89#1",
       "addr": "0x00477C89",
       "prim": "Music_StartBattle",
@@ -512,10 +501,10 @@
       "prim": "FUN_004262cf",
       "class": "bank",
       "arg": "0xd",
-      "status": "blocked",
+      "status": "dead",
       "ours": null,
       "sound": null,
-      "note": "A realm eliminated mid-battle. FUN_0047FE0B’s only caller is Realm_Eliminate (0x0049CF20), when g_battlePhase == 2: it zeroes every figure of that realm and plays FUN_004262cf(0xD), deadguy4.wav. Nothing in this engine eliminates a realm while a battle is on screen. [I] on reachability in single player: Realm_Eliminate’s three callers were not traced. The per-man event stream this was filed against now exists (l2_sim::cue); what is missing is the mechanic."
+      "note": "Dead in single player. FUN_0047FE0B’s only caller is Realm_Eliminate (0x0049CF20), when g_battlePhase == 2: it zeroes every figure of that realm and plays FUN_004262cf(0xD), deadguy4.wav. Realm_Eliminate has exactly three call sites in the image: 0x0043E726 in Net_OnSessionEvent, reached only from Net_PumpReceive, whose whole body is inside if (g_multiplayer != 0); 0x0049B331 in Mp_DropDepartedPlayers, whose body is inside the same test; and 0x0049CF09 in FUN_0049CEBE, which has zero rel32 calls, zero jumps and zero absolute references. g_multiplayer’s one writer of 1 is Net_JoinGame, after Net_ConnectWizard succeeds. A network game does reach it, when a peer leaves during a battle, and that is the session layer our netcode replaces. docs/bugs.md D42."
     },
     {
       "id": "FUN_0048551d#1",
@@ -538,17 +527,6 @@
       "ours": "crates/l2-game/src/audio/mod.rs",
       "sound": "siegedoc.wav",
       "note": "A siege tower docking. FUN_00491492 runs when a troop-8 engine's step is refused, and docks against ground exactly two high two cells ahead of one of its four orthogonal facings, starting from its polar facing: it destroys the tower, lays a 3x3 ramp (FUN_004921E5), adds 3 to the breach score and 4 to the approach score and plays FUN_004262cf(0x11). l2_sim::siege::tower_dock_site and lay_tower_ramp, BattleRunner::dock_tower; the occasion is l2_sim::cue's towers_docked."
-    },
-    {
-      "id": "FUN_0049694f#1",
-      "addr": "0x0049694F",
-      "prim": "Sound_PlayFile",
-      "class": "file",
-      "arg": "s_bathit2_wav_004d9f38,0,0",
-      "status": "reproduced",
-      "ours": "crates/l2-game/src/audio/mod.rs",
-      "sound": "bathit2.wav",
-      "note": "Wall_Smash opens with Sound_PlayFile(bathit2.wav, 0, 0), at both of BattleMan_StateAttackWall’s and BattleMan_StateRamGate’s thresholds - BattleRunner::strike_castle’s two breach arms. Through Audio::play_file, the one-shot buffer. The occasion is recorded by l2-sim (l2_sim::cue) and the slot chosen by audio::battle_requests."
     },
     {
       "id": "FUN_004976a1#1",
@@ -578,10 +556,10 @@
       "prim": "Music_Play",
       "class": "music",
       "arg": "s_setup3_wav_004dbc2c,0,1",
-      "status": "missing",
-      "ours": null,
-      "sound": null,
-      "note": "The skirmish bed again, on the DAT_0057A0F0 == 1 arm of the return to the front end — the arm that does not reload the map or reset g_setupPage. [V] the branch; [I] that DAT_0057A0F0 is the skirmish flag, from FUN_00433155 clearing it on the way to setup page 1. The credits and the ending are FILMS and carry their own track: no Music_Play site plays a bed for either."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/engine/engine.rs",
+      "sound": "setup3.wav",
+      "note": "The skirmish bed again, on the DAT_0057A0F0 == 1 arm of the return to the front end — the arm that does not reload the map or reset g_setupPage. [V] the branch; [I] that DAT_0057A0F0 is the skirmish flag, from FUN_00433155 clearing it on the way to setup page 1. The credits and the ending are FILMS and carry their own track: no Music_Play site plays a bed for either. Scene::Skirmish: every arrival on page 0xB/0xC plays it."
     },
     {
       "id": "FUN_00497a34#2",
@@ -600,10 +578,10 @@
       "prim": "Sound_PlayFile",
       "class": "file",
       "arg": "s_s011_01_wav_004dbc44,1,0",
-      "status": "missing",
-      "ours": null,
-      "sound": null,
-      "note": "S011_01.wav, the front end's one-per-session welcome line. BLOCKED on the page, not on the line: FUN_00497A34 is the RETURN to the front end, and the page it returns to has no ScreenId -- our front end is ScreenId::Setup(SetupPage) and nothing in this engine leaves a running game for it, which is why #1 and #3 on this same function are both unreached. Director::listen's stack diff is the mechanism and it needs an arrival it can see. Unblocks with the page; the line is then one play_file. (The ledger row calls this 'screen 0x20'; 0x20 is the standings page, FUN_004b3994#1, which is reproduced -- the number does not belong to this site.)"
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/director/engine/director.rs",
+      "sound": "S011_01.wav",
+      "note": "The front end is reached through FUN_00497A34 at boot too: App_WinMain FUN_004B3571(0) sets DAT_005C9274 after the intro, App_IdleFrame (00400000.c:8174-8176) then calls FUN_00497A34(0), and DAT_0055CE90 was set by FUN_00497500 at start-up. [V] So the line is the first front-end arrival of a session: Director::welcomed flags it. Sound_PlayFile(..,1,0) with no stop, so play_file."
     },
     {
       "id": "FUN_004a6c68#1",
@@ -666,10 +644,10 @@
       "prim": "Sound_PlayFile",
       "class": "file",
       "arg": "g_msgVoiceS010 + param_1 * 0x10,1,0",
-      "status": "blocked",
-      "ours": null,
-      "sound": null,
-      "note": "BLOCKED, and the blocker is the confirm box itself, not the sound. The caller is known: Ui_OpenConfirm (0x0040E6F2), whose last statement it is, playing S010_01..16 by L2.eng group 10 index. We have 1 of its 13 call sites, and the one we have is a field on BattlefieldScreen rather than a ScreenId -- so there is no confirm screen to hang the line on and twelve of the thirteen prompts cannot be reached at all. Unblocks when the confirm box is a screen in its own right; the Game::spoken channel then carries it in one line, as the castle chooser's does."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/screens/confirm.rs",
+      "sound": "S010_01..16 by L2.eng group 10 index; ConfirmScreen opens 0, 1, 9, 11 and 12",
+      "note": "Ui_OpenConfirm (0x0040E6F2) ends FUN_004B36C0(prompt), Sound_PlayFile(g_msgVoiceS010 + prompt * 0x10, 1, 0); g_msgVoiceS010 (0x004DF7B8) is char[16][16], S010_01..S010_16, read out of the image. ConfirmScreen's first update speaks through Game::spoken. Five of the thirteen call sites reach it: Menu_Quit, Menu_NewGame, and the battlefield's Battle_RetreatButton (11/12) and Battle_AutocalcButton (9), folded onto it from the battlefield's own inline box. The campaign map's inline box (screens/map/paint/units/drawing.rs) is still a second copy and does not speak."
     },
     {
       "id": "FUN_004b3714#1",
@@ -716,17 +694,6 @@
       "note": "The castle chooser's five picture buttons speaking their own name, S071_02 + hotspot * 0x10, from CastleBuild_Select (0x00436B22)'s last statement. The selection is the screen's own field and gone by the next tick, so the screen reports the line on Game::spoken and Director::listen plays it -- the channel the other six screen-local Sound_PlayFile sites already use. Same five files as FUN_004b37bc#3, indexed by the button rather than by castleType - 1."
     },
     {
-      "id": "FUN_004b3994#1",
-      "addr": "0x004B3994",
-      "prim": "Sound_PlayFile",
-      "class": "file",
-      "arg": "s_S035_01_wav_004e2168 + param_1 * 0x10,1,0",
-      "status": "reproduced",
-      "ours": "crates/l2-game/src/audio/mod.rs",
-      "sound": "S035_01..07.wav",
-      "note": "The standings page (screen 0x20, crates/l2-game/src/screens/nobles/mod.rs) saying which of its seven categories is being looked at - the spoken half of L2.eng group 35, file named after group and index. TWO CALLERS, both passing DAT_0055CE7C and both unconditional: FUN_004351C4, the court button, and FUN_0043524E, one of the seven tabs. So the edge is a counter both call sites bump (Game::nobles_spoken) and not a diff on the category, which would swallow a tab pressed twice. The category is on the Game and not on the screen for exactly the reason the S071 row below is still blocked. TWO ENTRIES PAST WHAT IS REACHABLE: there are seven categories, so S035_08.wav - the line for \"undecided.\" - ships and is played by nothing, and the guard admits nine where the table at 0x004E2168 holds eight, so index 8 would read S075_01.wav out of the next table. Neither is reachable from either caller."
-    },
-    {
       "id": "FUN_004b39e8#1",
       "addr": "0x004B39E8",
       "prim": "Sound_PlayFile",
@@ -754,10 +721,10 @@
       "prim": "Sound_PlayFile",
       "class": "file",
       "arg": "s_S246_02_wav_004e2470 + param_1 * 0x10,1,0",
-      "status": "blocked",
-      "ours": null,
-      "sound": null,
-      "note": "BLOCKED on the schedule, not on the data. The letter's lord sting, S246_02.wav + lord * 0x10, 90 ticks into a category-1 window. Msg_DrawWindow's category-1 branch carries WHICH lord and our message record has it (Record::from); what it does not have is a second schedule inside the one voice tick -- voice_tick answers with at most one line per window and this one has to sound alongside the window's own ff_msg.wav. Unblocks when voice_tick returns a list rather than an Option."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/events.rs",
+      "sound": "S246_02/04/03/01 by lord - 1 (table 0x004E2470)",
+      "note": "audio::lord_sting, from Director::listen. Msg_DrawWindow calls FUN_004B3B92(g_realms[g_messageFrom].lord - 1) at g_messageTimer == 0x776 in categories 1, 0x0A and 0x0B (90 ticks after the fanfare, 110 before the voice at 0x708), and at 2000 in the unanimated arm of category 0x0E when the group is 0xC2. It stops the one-shot first. The ticks differ from the voice ticks, so no second schedule was needed. tests/audio_wiring letter_sting.rs."
     },
     {
       "id": "Game_NewGame#1",
@@ -930,10 +897,10 @@
       "prim": "Sound_PlayFile",
       "class": "file",
       "arg": "s_ff_msg_wav_004d7080,1,0",
-      "status": "blocked",
-      "ours": null,
-      "sound": null,
-      "note": "Message categories 0x0C and 0x14, which Msg_DrawWindow delegates to painters of their own. Neither is built and neither has been read, so the tick each one plays on is unknown - recorded as unread rather than invented."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/events.rs",
+      "sound": "ff_msg.wav",
+      "note": "Read: the same timer-2000 fanfare as Msg_DrawDiplomacy and no voice. open_fanfare. No Msg_Enqueue in the image posts category 0x14, so nothing reaches it; the sound is wired for the record that can hold it."
     },
     {
       "id": "Msg_DrawDiplomacy#1",
@@ -941,10 +908,10 @@
       "prim": "Sound_PlayFile",
       "class": "file",
       "arg": "s_ff_msg_wav_004d7074,1,0",
-      "status": "blocked",
-      "ours": null,
-      "sound": null,
-      "note": "Message categories 0x0C and 0x14, which Msg_DrawWindow delegates to painters of their own. Neither is built and neither has been read, so the tick each one plays on is unknown - recorded as unread rather than invented."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/events.rs",
+      "sound": "ff_msg.wav",
+      "note": "Read: g_messageTimer == 2000, Sound_PlayFile(ff_msg.wav, 1, 0), and no Msg_PlayVoice or sting anywhere in the painter, so voice_tick is None for 0x0C. open_fanfare. Posted only by NetCmd_ReadDiploLetter (0x00445960) and NetCmd_ReadDiploFormAlliance (0x004456C1): a letter from a human rival."
     },
     {
       "id": "Msg_DrawWindow#1",
@@ -1211,6 +1178,17 @@
       "note": "audio::voice_tick is the whole countdown ladder; one call answers fourteen of the sixteen. #16 and #21 wait on video."
     },
     {
+      "id": "Msg_GarrisonSplitClicked#1",
+      "addr": "0x004376BB",
+      "prim": "Sound_PlayFile",
+      "class": "file",
+      "arg": "s_s017_01_wav_004d5794,1,0",
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/mod.rs",
+      "sound": "S017_01.wav",
+      "note": "Msg_GarrisonSplitClicked: the garrison prompt's thumb-up opens 0x11 as ScreenId::DivideCastle. Nothing raises the prompt yet: MoveOrder_ConfirmGarrison 0x004A9372 is not built."
+    },
+    {
       "id": "Opt_ToggleMusic#1",
       "addr": "0x004349A4",
       "prim": "Music_StartCampaign",
@@ -1326,10 +1304,10 @@
       "prim": "Music_Play",
       "class": "music",
       "arg": "s_setup3_wav_004d5650,0,1",
-      "status": "missing",
-      "ours": null,
-      "sound": null,
-      "note": "The same skirmish bed, restarted as you LEAVE the rank sheet. [V] Screen_FrameInput’s own ladder: screen 0x2E (the Battle Master ratings, ScreenId::Ratings) goes to 0x2F on a press, and on 0x2F a RIGHT press plays setup3.wav looped and calls FUN_0042B780. Blocked on the skirmish front end, not on the sheet."
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/engine/engine.rs",
+      "sound": "setup3.wav",
+      "note": "The same skirmish bed, restarted as you LEAVE the rank sheet. [V] Screen_FrameInput’s own ladder: screen 0x2E (the Battle Master ratings, ScreenId::Ratings) goes to 0x2F on a press, and on 0x2F a RIGHT press plays setup3.wav looped and calls FUN_0042B780. Scene::Skirmish: every arrival on page 0xB/0xC plays it."
     },
     {
       "id": "Screen_FrameInput#2",
@@ -1337,10 +1315,10 @@
       "prim": "Music_Play",
       "class": "music",
       "arg": "s_setup3_wav_004d565c,0,1",
-      "status": "missing",
-      "ours": null,
-      "sound": null,
-      "note": "The LEFT press on screen 0x2F, the same statement pair as #1: setup3.wav looped, then FUN_0042B780. [V]"
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/engine/engine.rs",
+      "sound": "setup3.wav",
+      "note": "The LEFT press on screen 0x2F, the same statement pair as #1: setup3.wav looped, then FUN_0042B780. [V] Scene::Skirmish: every arrival on page 0xB/0xC plays it."
     },
     {
       "id": "Setup_ChooseCampaign#1",
@@ -1418,6 +1396,17 @@
       "ours": "crates/l2-game/src/audio/mod.rs",
       "sound": "the campaign bed, from its first sample",
       "note": "A castle or capture or ending film ending with g_battlePhase 0. Over a battle Smk_OnFinished restarts nothing, and Audio::follow keeps the field silent until it is left."
+    },
+    {
+      "id": "Speech_PlayStandingsCategory#1",
+      "addr": "0x004B3994",
+      "prim": "Sound_PlayFile",
+      "class": "file",
+      "arg": "s_S035_01_wav_004e2168 + category * 0x10,1,0",
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/mod.rs",
+      "sound": "S035_01..07.wav",
+      "note": "The standings page (screen 0x20, crates/l2-game/src/screens/nobles/mod.rs) saying which of its seven categories is being looked at - the spoken half of L2.eng group 35, file named after group and index. TWO CALLERS, both passing DAT_0055CE7C and both unconditional: FUN_004351C4, the court button, and FUN_0043524E, one of the seven tabs. So the edge is a counter both call sites bump (Game::nobles_spoken) and not a diff on the category, which would swallow a tab pressed twice. The category is on the Game and not on the screen for exactly the reason the S071 row below is still blocked. TWO ENTRIES PAST WHAT IS REACHABLE: there are seven categories, so S035_08.wav - the line for \"undecided.\" - ships and is played by nothing, and the guard admits nine where the table at 0x004E2168 holds eight, so index 8 would read S075_01.wav out of the next table. Neither is reachable from either caller."
     },
     {
       "id": "TileInfo_Draw#1",
@@ -1572,6 +1561,17 @@
       "ours": "crates/l2-game/src/audio/mod.rs",
       "sound": "dest_ind.wav",
       "note": "Director::hear_the_wreck. A wood site trampled to content 12."
+    },
+    {
+      "id": "Wall_Smash#1",
+      "addr": "0x0049694F",
+      "prim": "Sound_PlayFile",
+      "class": "file",
+      "arg": "s_bathit2_wav_004d9f38,0,0",
+      "status": "reproduced",
+      "ours": "crates/l2-game/src/audio/mod.rs",
+      "sound": "bathit2.wav",
+      "note": "Wall_Smash opens with Sound_PlayFile(bathit2.wav, 0, 0), at both of BattleMan_StateAttackWall’s and BattleMan_StateRamGate’s thresholds - BattleRunner::strike_castle’s two breach arms. Through Audio::play_file, the one-shot buffer. The occasion is recorded by l2-sim (l2_sim::cue) and the slot chosen by audio::battle_requests."
     },
     {
       "id": "Widget_Test#1",

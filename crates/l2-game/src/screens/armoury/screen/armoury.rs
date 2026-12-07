@@ -36,10 +36,10 @@ pub fn click_rack(game: &mut crate::game::Game, troop: u8) -> bool {
     }
     let leaving = game.levy.rack;
     let chosen = game.levy.basket.slots.get(leaving as usize).map_or(0, |s| s.chosen);
-    game.levy.anim.walker.start(leaving, chosen);
+    game.levy.walker.start(leaving, chosen);
     game.levy.rack = troop;
     let now = game.levy.basket.slots[slot].chosen;
-    game.levy.anim.walker.latch(troop, now);
+    game.levy.walker.latch(troop, now);
     true
 }
 
@@ -89,7 +89,13 @@ impl ArmouryScreen {
         let affordable = band != 0
             && ctx.game.gold() >= l2_kingdom::mercenary::ROSTER[band as usize].price;
         let hire = (levy.hire && affordable).then_some(band);
-        match ctx.game.raise_army(self.county, &levy.basket, levy.happiness_cost, hire) {
+        let order = crate::command::RaiseArmy {
+            county: self.county,
+            basket: levy.basket,
+            happiness_cost: levy.happiness_cost,
+            hire,
+        };
+        match ctx.issue(order) {
             Ok(id) => {
                 self.outcome = Raised::Army(id);
                 ctx.game.levy = crate::game::LevyOrder { percent: levy.percent, ..Default::default() };
@@ -97,12 +103,15 @@ impl ArmouryScreen {
             }
             Err(no) => {
                 self.outcome = Raised::Refused(no);
-                self.status = match no {
-                    LevyRefusal::NoMen => "AN ARMY OF ZERO MEN IS NO ARMY".into(),
-                    LevyRefusal::TooFew => "FEWER THAN 50 MEN IS IMPRACTICAL".into(),
-                    LevyRefusal::NowhereToStand => "NOWHERE IN THE COUNTY TO STAND".into(),
+                // `Army_RaiseConfirm` 0x00435B4D `00430000.c:3120`, `:3123`, `:3128`; `g_screenId = 0` `:3134` closes on all three.
+                use crate::message::group;
+                let g = match no {
+                    LevyRefusal::NoMen => group::ZERO_MEN,
+                    LevyRefusal::TooFew => group::UNDER_FIFTY,
+                    LevyRefusal::NowhereToStand => group::NOWHERE_TO_STAND,
                 };
-                Transition::Stay
+                crate::message::tell_player(ctx.game, g);
+                Transition::Pop
             }
         }
     }
@@ -127,8 +136,8 @@ impl Screen for ArmouryScreen {
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
-            Event::KeyDown(Key::Escape) | Event::RightClick { .. } => Transition::Pop,
-            Event::KeyDown(Key::Enter) => self.confirm(ctx, true),
+            Event::RightClick { .. } => Transition::Pop,
+            // App_WndProc 0x004B29BE routes no arrow/Enter/letter to this screen [V].
             Event::Click { x, y } => {
                 if OK.contains(x, y) {
                     return Transition::Pop;
@@ -152,9 +161,9 @@ impl Screen for ArmouryScreen {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        self.redraw |= ctx.game.levy.anim.tick();
-        Transition::Stay
+    // Screen 0x0A's arm draws the torches and the walker off Tick_Pulses 0x004BBC80. C284.
+    fn animate(&mut self, ctx: &mut Ctx) {
+        self.redraw |= step_walker(ctx.game);
     }
 
     fn take_redraw(&mut self) -> bool {
@@ -163,7 +172,7 @@ impl Screen for ArmouryScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         page(ctx, canvas, true);
-        overlay(ctx, canvas, &ctx.game.levy.anim);
+        overlay(ctx, canvas);
         let ink = &ctx.assets.ink;
 
         let pen = Pen {
@@ -181,6 +190,29 @@ impl Screen for ArmouryScreen {
         if !ctx.assets.shell.has_armoury_grid() {
             text::draw(canvas, 8, 20, "NO ARM_GRID.PL8 - RACKS ARE RECTANGLES", ink.dim);
         }
+    }
+}
+
+#[cfg(test)]
+mod refusal_tests {
+    use super::*;
+
+    /// `Army_RaiseConfirm` `00430000.c:3120` then `:3134`: a levy of zero is
+    /// scroll 0xA8 (`L2.eng` 168) and the screen closes. Ablate `tell_player`
+    /// and the queue is empty.
+    #[test]
+    fn a_levy_of_zero_raises_scroll_168_and_closes() {
+        let mut game = crate::Game::new(3);
+        game.kingdom.set_county_count(3);
+        game.player = 1;
+        game.kingdom.counties[1].owner = 1;
+        let assets = crate::Assets::placeholder();
+        let mut screen = ArmouryScreen::new(1);
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        assert!(matches!(screen.confirm(&mut ctx, true), Transition::Pop));
+        assert_eq!(screen.outcome, Raised::Refused(LevyRefusal::NoMen));
+        assert!(game.messages.pull(), "nothing queued");
+        assert_eq!(game.messages.open().map(|r| r.group), Some(0xA8));
     }
 }
 

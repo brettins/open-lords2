@@ -76,13 +76,19 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
     assert!(walls_struck > 0, "no catapult shot was ever counted against a wall");
 }
 
+/// Missile units of three at slots 0 and 1 (`Battle_RaiseSideSiege` `0x004801F8`)
+/// do not hold a gate alone; pikemen at slot 4 do. The garrison is the player's:
+/// `Battle_ChooseSettlement` `0x004A6A30` sends a battle with no human side to
+/// `Battle_AutoResolve` `0x004AAD07`; `Battle_UpdateStrengthAdvantage` 00470000.c:6752-6761
+/// splits by `ownerIsHuman`. [I] outcome not observed in the original.
+/// Ablation: the garrison `human: false` runs past 200,000 frames.
 #[test]
 fn the_same_besieger_is_thrown_off_a_castle_held_in_strength() {
     let mut r = BattleRunner::deploy_siege(
         siege::our_castle(4),
         99,
-        Muster { troops: STORMING_PARTY, owner: 1, human: false },
-        Muster { troops: &[(Troop::Archers, 2_000u32)], owner: 2, human: false },
+        Muster { troops: STORMING_PARTY, owner: 1, human: false, mercenaries: None },
+        Muster { troops: &[(Troop::Archers, 1_000u32), (Troop::Pikemen, 1_000)], owner: 2, human: true, mercenaries: None },
         4,
     );
     let mut ticks = 0;
@@ -94,6 +100,5 @@ fn the_same_besieger_is_thrown_off_a_castle_held_in_strength() {
         }
         assert!(ticks < 200_000, "neither side could finish it");
     };
-    assert_eq!(end.winner, SIDE_A, "the garrison holds");
+    assert_eq!((end.winner, end.cause), (SIDE_A, End::Annihilation), "the garrison holds: {end:?} at {ticks}");
 }
-

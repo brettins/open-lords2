@@ -15,11 +15,19 @@ pub enum ScreenId {
     Village(u8),
     Job(u8, usize),
     Setup(crate::screens::setup::SetupPage),
+    /// Ours: the network lobby. [`crate::screens::lobby`].
+    Lobby,
+    /// Ours: a network game stopped. [`crate::screens::net_halt`].
+    NetHalt,
+    /// Ours: a network game waits for a dropped player. [`crate::screens::net_wait`].
+    NetWait,
     /// `g_screenId` `0x1E` — **the yes/no box** `Ui_OpenConfirm`
     /// (`0x0040E6F2`) opens. The question is part of the identity because in
     /// the original it is `g_confirmCallback`, and two questions are two
     /// functions. See [`crate::screens::confirm`].
     Confirm(crate::screens::confirm::Ask),
+    /// `g_screenId` `0x21`, the value spinner. See [`crate::screens::slider`].
+    Slider(crate::screens::slider::Spin),
     Conquest,
     Diplomacy,
     DiploCompose(u8, u8),
@@ -34,6 +42,8 @@ pub enum ScreenId {
     /// sprite sheet, the noun and the basket slot.
     Rack(u8, u8),
     Divide(usize),
+    /// `g_screenId` `0x11` from `Msg_GarrisonSplitClicked` (`0x004376BB`): army, county, tile.
+    DivideCastle(usize, u8, (u8, u8)),
     /// `DAT_00553C64` is written on the map click and read only by this
     /// screen's plaque and by the panel's price arithmetic. See
     /// [`crate::screens::merchant`].
@@ -52,6 +62,8 @@ pub enum ScreenId {
     /// (`Menu_RestoreBackdrop`, `0x0040C928`) only puts the 400 × 180 band at
     /// (0, 24) back. See [`crate::screens::menubar`].
     MenuBar(usize),
+    /// Ours, C257: leaving or ending a network game. [`crate::screens::leave`].
+    Leave,
     About,
     Court,
     /// The category being looked at is **not** part of the identity, for
@@ -62,6 +74,10 @@ pub enum ScreenId {
     Nobles,
     Supplies(u8),
     Ratings,
+    /// `g_screenId` `0x2F` — the skirmish masters' table. Reached only from
+    /// `0x2E` (`00420000.c:7500-7508`) and left only to setup page 12
+    /// (`FUN_0042B780`). See [`crate::screens::ratings::RankScreen`].
+    Rank,
     /// The target is part of the identity because the original keeps it in
     /// `g_pickedTileUnit` and `DAT_0056795C` and picks the painter from them;
     /// a value that had to guess would be a value that guessed. See
@@ -85,6 +101,8 @@ pub enum ScreenId {
     /// seven callers decides what the end of it does. See
     /// [`crate::screens::movie`] and [`crate::movie`].
     Movie(crate::movie::Film),
+    /// Ours [D]: the help viewer standing in for `WinHelpA`. See [`crate::screens::help`].
+    Help,
     Index,
 }
 
@@ -121,6 +139,14 @@ pub enum Transition {
     /// it, because the original has no stack to leave it on: `g_screenId` is one
     /// byte.
     Goto(ScreenId),
+    /// [`Goto`] that **keeps what is underneath**: the screen if the stack
+    /// already holds it, otherwise in the place of the screen that asked.
+    ///
+    /// A load is the case. `g_battlePhase` (`0x0057C8FC`) is save block **14**
+    /// and `g_screenId` (`0x004EAC50`) is in no block at all, so the original
+    /// restores *whether a battle is running* and not *which screen was open* —
+    /// and it has no stack to clear or to leave a duplicate on.
+    Resume(ScreenId),
 }
 
 pub struct Ctx<'a> {
@@ -139,7 +165,12 @@ impl ScreenId {
             ScreenId::Village(id) => Box::new(crate::screens::village::VillageScreen::new(id)),
             ScreenId::Job(id, job) => Box::new(crate::screens::job::JobScreen::new(id, job)),
             ScreenId::Setup(page) => Box::new(crate::screens::setup::SetupScreen::new(page)),
+            ScreenId::Lobby => Box::new(crate::screens::lobby::LobbyScreen::new()),
+            ScreenId::Leave => Box::new(crate::screens::leave::LeaveScreen::new()),
+            ScreenId::NetHalt => Box::new(crate::screens::net_halt::NetHaltScreen::new()),
+            ScreenId::NetWait => Box::new(crate::screens::net_wait::NetWaitScreen::new()),
             ScreenId::Confirm(ask) => Box::new(crate::screens::confirm::ConfirmScreen::new(ask)),
+            ScreenId::Slider(spin) => Box::new(crate::screens::slider::SliderScreen::new(spin)),
             ScreenId::Conquest => Box::new(crate::screens::conquest::ConquestScreen::new()),
             ScreenId::Diplomacy => {
                 Box::new(crate::screens::diplomacy::DiplomacyScreen::new())
@@ -164,6 +195,9 @@ impl ScreenId {
                 Box::new(crate::screens::armoury::RackScreen::new(county, troop))
             }
             ScreenId::Divide(unit) => Box::new(crate::screens::divide::DivideScreen::new(unit)),
+            ScreenId::DivideCastle(unit, county, tile) => {
+                Box::new(crate::screens::divide::DivideScreen::into_castle(unit, county, tile))
+            }
             ScreenId::Merchant(unit) => {
                 Box::new(crate::screens::merchant::MerchantScreen::new(unit))
             }
@@ -192,11 +226,13 @@ impl ScreenId {
                 Box::new(crate::screens::supplies::SuppliesScreen::new(to))
             }
             ScreenId::Ratings => Box::new(crate::screens::ratings::RatingsScreen::new()),
+            ScreenId::Rank => Box::new(crate::screens::ratings::RankScreen::new()),
             ScreenId::Info(target) => Box::new(crate::screens::info::InfoScreen::new(target)),
             ScreenId::Message => Box::new(crate::screens::message::MessageScreen::new()),
             ScreenId::Tip => Box::new(crate::screens::tip::TipScreen::new()),
             ScreenId::Movie(film) => Box::new(crate::screens::movie::MovieScreen::new(film)),
             ScreenId::Index => Box::new(crate::screens::index::IndexScreen::new()),
+            ScreenId::Help => Box::new(crate::screens::help::HelpScreen::new()),
         }
     }
 }

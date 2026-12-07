@@ -101,7 +101,7 @@ repository whose working tree disagrees with its `main` on every inventory.
 ## Ghidra
 
 **Only one process may hold a Ghidra project at a time.** Concurrent agents must use
-separate project directories under `E:\dev\ghidra-projects` — e.g. `lords2` for the game
+separate project directories under `$GHIDRA_PROJECTS` — e.g. `lords2` for the game
 binary and `mapl2` for the shipped map editor. Say so explicitly in the agent's brief;
 106: this is not obvious and the failure mode is a lock error mid-run.
 
@@ -110,7 +110,9 @@ having several agents edit the shared one.
 
 ## Briefing an agent
 
-Include, every time:
+`node tools/pm/work.js --brief id,id [--branch agent/x] [--budget n]` prints the brief: the
+standard preamble (`tools/pm/preamble.md`) and the rows in the order given. Edit the preamble
+there, not in a brief. Include, every time:
 
 - The paths and how to run things (or point at `docs/environment.md`)
 - **What is already established**, so they don't re-derive it
@@ -159,6 +161,38 @@ record's `reviewed` commit) and unchecked; `--json` feeds the one header line of
 The eight records dated 2026-09-14 carry `"source": "seeded from the conversation, not the
 report"`: verdict level only, taken from the branch diffs, nothing re-read (C234).
 
+## Before a push
+
+Our own work goes to a topic branch and a pull request, never straight to `main`. The
+maintainer merges; an agent never merges its own pull request, even once its checks pass.
+`push-gate.js` refuses a push that lands on `main` or `master`, and `--all`/`--mirror`.
+Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
+other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
+
+Two hooks enforce the reviews; neither trusts memory.
+
+| hook | when | needs |
+|---|---|---|
+| `.claude/hooks/push-gate.js` | `git push` | each pushed commit touching non-test `crates/*/src` is covered by an oracle-check record (`docs/oracle-checks/*.json`, `reviewed` among the pushed commits); each touching any source file is covered by a code-review marker |
+| `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
+
+A record or marker at commit R covers R and everything before it; after a rebase, a commit
+whose patch is unchanged keeps its review. Only committed records count. Commits already in
+`origin/main` are never asked for, so merging main into a branch asks only for the merge's
+own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
+
+1. Oracle check: point `refs/heads/check/<name>` at HEAD and run the `oracle-check` agent
+   with that branch and the base the hook names. Fix or file each mismatch, commit the record.
+2. `/code-review` over the same commits. Fix or file the findings, then
+   `node tools/review/mark.js code --findings <n> --summary "<what you did>"`.
+3. Text for GitHub: write it to a file, have it read cold, then
+   `node tools/review/mark.js copy <file> --summary "<what changed>"`, post with `--body-file`.
+
+Run `mark.js` in its own call: the hook reads the command before any of it runs, so
+`mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never committed. A commit that needs no
+review (a pure move, a revert) carries `Oracle-check: skip <reason>` or `Code-review: skip
+<reason>` in its message, which keeps the exception in the public history.
+
 ## The prose pass
 
 The player's rule, 2026-09-13: the plainest listing of facts, and losing a clause is the
@@ -170,8 +204,7 @@ trim-prose.js` runs it on every doc an agent edits (Markdown only since 2026-09-
 Rust it cut clauses out of cited facts). Rust comments get `.claude/hooks/comment-lint.js`,
 which hands the lines back for the agent to restate in the shape below. Cost measured: about 2 s and 700 tokens per file by API, against 55-80k
 tokens per file when an agent did the same job; never give this to an agent. After a pass
-the lead runs `corrections.js --relock`, `cargo check --workspace --tests`, counts the
-`fig:` markers per doc, and commits.
+the lead runs `cargo check --workspace --tests` and commits.
 
 ### The comment shape
 
@@ -214,7 +247,10 @@ becomes `tests/x/main.rs`, anything else `x/mod.rs`) then `tools/review/widen.js
 crates/<crate>` until `cargo check --workspace --tests` is clean. Widen reads every seam
 class rustc reports and escalates `pub(super)` to `pub(crate)` for a cousin; what it cannot
 read is a file's own doing (a cut inside a const, a self-reading test) and goes back to the
-lead. 215 files went through it in one evening at about 3 s each.
+lead. 215 files went through it in one evening at about 3 s each. Last,
+`tools/review/prune-imports.js <crate>` removes the parent's `use` lines the split copied and
+nobody reads (never `cargo fix`: it drops imports only `#[cfg(test)]` code needs); then
+`cargo build -p <crate>` and `cargo test -p <crate> --no-run` must be warning-free.
 
 ## What agents are good and bad at here
 
@@ -387,15 +423,16 @@ with it; then three more times while renumbering colliding corrections, strandin
 citations at C36 and later six at C38 — with the lint reporting *"276 citations, all
 resolve"* each time. Every one was found by a person reading.
 
-So there is a third rule, and it is a **lockfile**: `tools/decisions/citations.lock` records,
-for every citation, a hash of the words around it with the C-numbers blanked. A dragged
-citation keeps its words and changes its number, which is exactly what that compares. Adding
-or rewording a citation makes the lockfile stale and asks you to regenerate it; a *drag*
-fails loudly and names the line to put back.
+So there is a third rule: every citation is fingerprinted by the words around it with the
+C-numbers blanked, and `--check --base REV` compares the tree with REV. A dragged citation
+keeps its words and changes its number while the entry it named stays put; a stranded one keeps
+its number while its entry moves. Either fails loudly and names the line. CI passes the pull
+request's base commit. Until #93 this compared with a committed lockfile, which every reworded
+citing line made stale.
 
-    node tools/decisions/corrections.js --relock
+    node tools/decisions/corrections.js --check --base origin/main
 
-**Why a lockfile and not the obvious alternative, which is worth more than the mechanism.**
+**Why fingerprints and not the obvious alternative, which is worth more than the mechanism.**
 357: The first proposal was to make citations self-describing — write `C34 (secession-tie)`,
 dragged citation carries its old slug against its new number and fails immediately. It was
 refuted by measuring, not by arguing:
@@ -492,7 +529,7 @@ seen one fail.
 
 ### How to ablate wrongly
 
-The practice above is cheap and it is **not automatic**. Five ways it goes wrong, all of them
+The practice above is cheap and it is **not automatic**. Six ways it goes wrong, all of them
 454: observed here,
 
 **One: compute the probe from the constant you are ablating.** A test asserted that the pasture
@@ -537,6 +574,12 @@ inside the visible canvas, and is ablated by moving it ten pixels down.
 
 > **"Is it drawn" and "can it be seen" are different claims, and only one of them is what
 > anybody wanted.**
+
+**Six: restore the file with a tool that keeps its old timestamp.** `Copy-Item` (and
+`cp -p`, and a backup copied back) restores the modification time too; cargo sees nothing
+newer than the build and runs the *ablated* binary, green or red for the wrong reason. The
+swing agent caught one of its own runs this way. Restore with `git checkout -- <file>`,
+or edit the file back, and check the build line says `Compiling` for your crate.
 
 Each of those three checks was true of what it measured. That is the pattern this whole document
 keeps circling, and one small feature has now demonstrated it three times: **the question is never
@@ -724,9 +767,9 @@ branch lives. The suffix is the agent's own word, needs to be unique only within
 exists so that one branch can add several corrections.
 
 At merge, `node tools/decisions/corrections.js --assign <TAG>` numbers **one** placeholder: it
-takes the next free number in that placeholder's own series, rewrites **every occurrence across
-the whole tree** — headings, prose, `symbols.json` comments, Rust doc comments, test names — and
-relocks the citations. One command per tag, run in the order `--check` lists them. *(This
+takes the next free number — since C249 one counter shared by every series, and by the Q-numbers of
+questions, kept in `~/.claude/ids/` and bumped by the tool — rewrites **every occurrence across
+the whole tree** — headings, prose, `symbols.json` comments, Rust doc comments, test names. One command per tag, run in the order `--check` lists them. *(This
 paragraph described a tag-less `--assign` that walked every heading at once for a long time
 before any `--assign` existed; the integrator did the job with `git grep -l | perl -pi`. What
 exists now is described under* The tool as it is *below.)*
@@ -797,20 +840,19 @@ those shapes too.
 755: entry that defines each,
 no log numbers, or a tag nothing defines, is reported as such. On a branch, which carries its own
 placeholders by design, that means the placeholder list is the *only* failure when everything
-else is right; on `main` it is fatal. `--relock` works with placeholders present.
+else is right; on `main` it is fatal.
 
 760:
 placeholder, is defined by no entry, or when **any** entry-shaped line in either log is
-malformed — the refusal that stops it computing a number from a log it cannot fully read. It
-also refuses when the tree already holds a dragged or left-behind citation, because it relocks
-and a relock is how a drag gets accepted. Otherwise it **reads and writes bytes**: a tag is
+malformed — the refusal that stops it computing a number from a log it cannot fully read.
+Otherwise it **reads and writes bytes**: a tag is
 ASCII, so it is replaced inside the file's bytes without decoding the rest, and a BOM, a CRLF or
 a byte that is not UTF-8 goes back out as it came in. It checks that the byte replacement found
 exactly what the scan found before writing anything, and it will not take `<tag>` out of the
 middle of `<tag>-longer`.
 
     node tools/decisions/corrections.js --check              # lists each placeholder and its command
-    node tools/decisions/corrections.js --assign CNEW-hover  # the next free C-number, tree-wide, relocked
+    node tools/decisions/corrections.js --assign CNEW-hover  # the next free C-number, tree-wide
 
 773:
 branch's new `docs/bugs.md` §2 row was invisible to it: the branch was green, and two tests went
@@ -876,6 +918,34 @@ line the assertion claims to be about. A test written against a passing tree has
 observed failing, and until it has, "it passes" is a statement about the tree and not about the
 test. Two of the three above were written by someone careful and neither would have survived
 thirty seconds of this.
+
+## A number that agrees is not a reading
+
+C273: the health ladder's `<=` came from prior art, and one number in the shipped save
+(65 → 67) "confirmed" it, so it went from `[I]` to `[V]`. The number had another cause, a new
+game storing band 2 outright, and the decompilation saying `x < threshold` sat in the tree the
+whole time. Every boundary was wrong for two months. The rule:
+
+1. **Comparison sense, fallback/default, index base, loop bound and signedness come from the
+   instruction, never from a value that agrees.** Quote the `cmp`/`Jcc` (`objdump -d -M intel
+   --start-address=…` on the install) beside the code. Where the decompiler could have
+   reversed a comparison (`'d' < x`, signed/unsigned), the disassembly decides (C13).
+2. **A save, fixture or log number confirms a reading only if you have named every other path
+   that writes it.** Grep the decomp for every store to the field (and the raw `+0x` address)
+   and write down why none of them explains the number. One agreeing number with an unexamined
+   second writer stays `[I]`.
+3. **Test the boundary, not the middle.** For any ladder, threshold or clamp, the test
+   asserts both sides of every threshold and the fall-off-the-end value. A middle value
+   passes under both `<` and `<=`.
+4. **A port of a shared routine goes through one port of it.** `Table_Lookup` has five
+   callers; we had four hand-written loops. Port the routine once and call it with the
+   original's arguments, fallback included, so one reading is checked once.
+5. **"Never reached" and "nothing behaves differently" are claims.** Show the instruction
+   that guarantees it. Our "the meter is clamped, so the last row is never fallen off" was
+   the bug.
+
+`node tools/oracle/dossier.js <routine>` lists the callers; check each port against the
+routine, not against the doc that summarises it.
 
 ## A file that looks like data is usually a claim, and claims cannot be merged positionally
 

@@ -49,6 +49,8 @@ fn army(k: &mut Kingdom, at: (u8, u8), men: i32) -> usize {
     u.county = 1;
     u.home_county = 1;
     u.owner_is_human = true;
+    // Army_Create's Unit_LinkToTile 0x0046EDDF on an empty tile: playerDriven = 1.
+    u.player_driven = true;
     k.campaign.units.spawn(u).expect("a free slot")
 }
 
@@ -78,6 +80,7 @@ fn a_split_into_a_castle_becomes_the_garrison() {
     let daughter = split(
         tables,
         &campaign.map,
+        &campaign.map.cost_map(),
         counties,
         realms,
         &mut campaign.units,
@@ -117,6 +120,7 @@ fn a_castle_split_may_be_under_fifty_men() {
     let daughter = split(
         tables,
         &campaign.map,
+        &campaign.map.cost_map(),
         counties,
         realms,
         &mut campaign.units,
@@ -203,4 +207,43 @@ fn a_garrison_with_nowhere_to_stand_is_destroyed() {
     assert_eq!(out, LeftCastle::Destroyed);
     assert!(k.campaign.units.get(g).is_none(), "Army_Destroy");
     assert_eq!(k.counties[1].garrison_unit, 0);
+}
+
+/// **#59: an AI garrison stays in.** `Army_GarrisonApply` (`0x004A79A3`) writes unit `+0x1A = 5`,
+/// so `Ai_RunMission` hands the garrison to `Ai_MissionGarrisoned` (`0x004A60B9`), which returns 0
+/// in its own county and `Ai_AdvanceArmies` (`0x004A5667`) paths nobody. Ablation: the
+/// `u.mission = crate::ai_army::Mission::GARRISON;` line in `conquest::garrison_apply`.
+#[test]
+fn an_ai_garrison_is_not_marched_out_by_its_own_lord() {
+    let mut k = kingdom();
+    k.realms[1].is_human = false;
+    k.realms[1].lord = 1;
+    let a = army(&mut k, (21, 20), 150);
+    {
+        let u = k.campaign.units.get_mut(a).expect("the army");
+        u.owner_is_human = false;
+        u.mission = l2_kingdom::ai_army::Mission::SEEK_ENEMY;
+    }
+    // Inside SEEK_ENEMY_RADIUS: the target Ai_MissionSeekEnemy would march a mission-2 garrison at.
+    let enemy = army(&mut k, (24, 20), 100);
+    k.campaign.units.get_mut(enemy).expect("the enemy").owner = 2;
+    k.realms[2].in_play = true;
+    let Kingdom { tables, counties, realms, campaign, season, .. } = &mut k;
+    let arrival = l2_kingdom::conquest::reach_castle_building(
+        tables,
+        &campaign.map,
+        counties,
+        realms,
+        &mut campaign.units,
+        a,
+        1,
+        *season,
+    );
+    assert_eq!(arrival, l2_kingdom::conquest::CastleArrival::Garrisoned(a));
+    assert_eq!(k.campaign.units.get(a).expect("the garrison").mission, 5, "unit +0x1A");
+
+    let report = k.run_ai_move_armies(1);
+    assert!(report.marching.is_empty(), "the lord marched his garrison out: {report:?}");
+    assert_eq!(k.counties[1].garrison_unit, a);
+    assert_eq!(k.campaign.units.get(a).expect("the garrison").tile(), CASTLE);
 }

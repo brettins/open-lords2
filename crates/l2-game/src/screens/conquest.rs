@@ -64,9 +64,10 @@
 
 use l2_view::Canvas;
 
-use crate::input::{Event, Key};
+use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
+use crate::screens::setup::{SetupPage, SetupScreen};
 use crate::victory::ConquestBranch;
 
 /// `L2.eng` group 36 — **nineteen strings, of which the painter draws sixteen**
@@ -106,24 +107,17 @@ pub enum Outcome {
 
 impl Outcome {
     pub const ALL: [Outcome; 3] = [Outcome::Won, Outcome::Lost, Outcome::Finished];
-
-    fn next(self) -> Outcome {
-        match self {
-            Outcome::Won => Outcome::Lost,
-            Outcome::Lost => Outcome::Finished,
-            Outcome::Finished => Outcome::Won,
-        }
-    }
 }
 
 pub struct ConquestScreen {
     outcome: Outcome,
     adopted: bool,
+    autosave: bool,
 }
 
 impl ConquestScreen {
     pub fn new() -> ConquestScreen {
-        ConquestScreen { outcome: Outcome::Won, adopted: false }
+        ConquestScreen { outcome: Outcome::Won, adopted: false, autosave: false }
     }
 
     pub fn outcome(&self) -> Outcome {
@@ -143,6 +137,29 @@ impl ConquestScreen {
             ConquestBranch::Lost => Outcome::Lost,
             ConquestBranch::Finished => Outcome::Finished,
         };
+    }
+
+    /// Screen_FrameInput 0x0042FF10, 00420000.c:7525-7532: `g_campaignMap < 8` starts
+    /// the next row (Setup_StartGame 0x004329EC), else `g_screenId = 0`. [V]
+    fn next_game(&mut self, ctx: &mut Ctx) -> Transition {
+        let campaign = ctx.game.campaign.clone();
+        if campaign.is_complete() {
+            return Transition::Replace(ScreenId::Setup(SetupPage::Title));
+        }
+        // [D] Setup_StartGame 0x004329EC runs on the setup globals the last game left set; ours
+        // builds a fresh SetupScreen, so the shield (g_realms[local].shieldIndex) and prefs are re-read.
+        let local = ctx.game.player as usize;
+        let shield = ctx.game.kingdom.realms.get(local).map_or(1, |r| r.shield_index);
+        let mut setup = SetupScreen::new(SetupPage::Title);
+        setup.read_prefs(ctx);
+        setup.track = campaign.track;
+        setup.shield = usize::from(shield.clamp(1, 5)) - 1;
+        let t = setup.start_campaign_row(ctx, campaign);
+        self.autosave = setup.take_autosave();
+        match t {
+            Transition::Push(id) => Transition::Replace(id),
+            t => t,
+        }
     }
 }
 
@@ -165,24 +182,27 @@ impl Screen for ConquestScreen {
         Some(PALETTE)
     }
 
-    fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {
+    fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
-            Event::KeyDown(Key::Escape) => Transition::Pop,
-            Event::KeyDown(Key::Left) | Event::KeyDown(Key::Up) => {
-                self.outcome = self.outcome.next().next();
-                Transition::Stay
-            }
-            Event::KeyDown(_) | Event::Click { .. } => {
-                self.outcome = self.outcome.next();
-                Transition::Stay
-            }
+            // App_WndProc 0x004B29BE routes no key to screen 0x1C [V].
+            // arm: 0x0042FF10/conquest-next-left left-release
+            // arm: 0x0042FF10/conquest-next-right right-release
+            Event::Release { .. } | Event::RightClick { .. } => self.next_game(ctx),
             _ => Transition::Stay,
         }
+    }
+
+    fn take_autosave(&mut self) -> bool {
+        core::mem::take(&mut self.autosave)
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         let ctx: &Ctx = ctx;
         self.adopt(ctx);
+        // Screen_FrameInput 0x0042FF10 00420000.c:7521: `DAT_0055302c == 2` leaves on the frame. [V]
+        if ctx.game.game_type == crate::victory::GameType::Custom {
+            return Transition::Replace(ScreenId::Setup(SetupPage::Title));
+        }
         Transition::Stay
     }
 
@@ -211,7 +231,11 @@ impl Screen for ConquestScreen {
         // record of it, which this workspace does not keep; the map the
         // scenario loaded is the closest true thing to show, and it is the
         // same lookup — group 101 indexed by a map slot.
-        let map = ctx.game.map_slot.min(MAX_MAP);
+        // [D] ours, #47: a custom slot names itself; 59 is the built-in clamp.
+        let map = match ctx.assets.custom_map(ctx.game.map_slot) {
+            Some(c) => c.slot,
+            None => ctx.game.map_slot.min(MAX_MAP),
+        };
         let name = a.text(GROUP_MAPS, map).to_string();
 
         let head = |canvas: &mut Canvas, i: usize, y: i32| {
@@ -228,7 +252,7 @@ impl Screen for ConquestScreen {
                 pen.heading_centred(canvas, BOX_X, 0x58, TEXT_W, &name, font::TEXT);
                 body(canvas, 2, 0x80);
                 body(canvas, 3, 0x98);
-                let next = a.text(GROUP_MAPS, (map + 1).min(MAX_MAP)).to_string();
+                let next = a.text(GROUP_MAPS, next_map(&ctx.game.campaign)).to_string();
                 pen.heading_centred(canvas, BOX_X, 0xB0, TEXT_W, &next, font::TEXT);
             }
             Outcome::Lost => {
@@ -251,9 +275,24 @@ impl Screen for ConquestScreen {
     }
 }
 
+/// Ui_DrawCentred(0x65, g_scenarioIndex, 0x70, 0xB0) [V]: Campaign_EnterConquest
+/// 0x00497879 calls Campaign_LoadEntry, which sets g_scenarioIndex from
+/// g_campaignTableA/B[g_campaignMap] (00490000.c:4664/4674) — the next row, not slot + 1.
+pub fn next_map(campaign: &crate::victory::Campaign) -> usize {
+    campaign.current().map_or(0, |m| m.scenario).min(MAX_MAP)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_win_names_the_campaign_tables_next_row() {
+        let mut c = crate::victory::Campaign::new(crate::victory::Track::First);
+        assert_eq!(next_map(&c), 17, "row 0 is Quaintville, scenario 17");
+        c.map = 1;
+        assert_eq!(next_map(&c), 12, "row 1 is scenario 12, not 17 + 1");
+    }
 
     #[test]
     fn the_window_is_centred_on_the_screen() {
@@ -266,13 +305,5 @@ mod tests {
         let last = 0x80 + 6 * 0x14;
         assert!(last < BOX_Y + BOX_ROWS_LONG * 16, "the last line must be inside the box");
         assert!(last > BOX_Y + BOX_ROWS_SHORT * 16, "and outside the short one");
-    }
-
-    #[test]
-    fn the_three_outcomes_cycle() {
-        assert_eq!(Outcome::Won.next(), Outcome::Lost);
-        assert_eq!(Outcome::Lost.next(), Outcome::Finished);
-        assert_eq!(Outcome::Finished.next(), Outcome::Won);
-        assert_eq!(Outcome::ALL.len(), 3);
     }
 }

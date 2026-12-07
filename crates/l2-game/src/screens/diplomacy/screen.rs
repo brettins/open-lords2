@@ -83,7 +83,7 @@ impl Screen for DiplomacyScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for slot in self.press.tick() {
+        for slot in self.press.tick(&mut ctx.game.pulses) {
             let Some(row) = self.pending_rows.get_mut(slot).and_then(Option::take) else {
                 continue;
             };
@@ -112,7 +112,6 @@ impl Screen for DiplomacyScreen {
                 Event::RightClick { .. } => Transition::Pop,
                 // arm: 0x0040E7E4/diplo-ok left-release
                 Event::Release { x, y } if OK.contains(x, y) => Transition::Pop,
-                Event::KeyDown(Key::Escape) | Event::KeyDown(Key::Enter) => Transition::Pop,
                 _ => Transition::Stay,
             };
         };

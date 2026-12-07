@@ -3,32 +3,15 @@
 //! driver here is a loop over an array:
 
 mod history;
-pub use history::*;
 mod pipeline;
-pub use pipeline::*;
 mod economy;
-pub use economy::*;
 mod state;
-pub use state::*;
 mod tests;
-pub use tests::*;
 
-use crate::ai;
-use crate::county::{County, MAX_COUNTIES, MAX_COUNTY_ID};
-use crate::event;
-use crate::happiness;
-use crate::health;
-use crate::industry;
-use crate::land;
-use crate::phase::{Pass, Phase, PhaseTick, TurnMachine, SEASON_PIPELINE};
-use crate::population;
-use crate::ration;
+use crate::county::{County, MAX_COUNTIES};
+use crate::phase::TurnMachine;
 use crate::realm::{Realm, MAX_REALMS};
-use crate::report::{Message, SeasonReport};
-use crate::tables::{Commodity, Season, Tables};
-use crate::tax;
-use crate::unrest;
-use crate::weather;
+use crate::tables::Tables;
 use l2_net::Pcg32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,7 +139,27 @@ pub struct Campaign {
     /// (`FUN_00444A2F`). [`crate::field_playlist`].
     pub field_playlist: crate::field_playlist::FieldPlaylist,
     pub explored: crate::explore::Explored,
+    /// `g_battleApproachLane` (`0x0056D6B0`) and `g_battleRallyGroup`, as the
+    /// last `Battle_Start` (`0x004778A0`, `00470000.c:3104-3118`) left them;
+    /// its multiplayer arm steps them from here. `.bss`, so 0 at start.
+    pub battle_selectors: (u8, u8),
+    /// `DAT_00544050`/`DAT_00544070` and `g_rallyWaypoints`/`DAT_00522D60` as the last open
+    /// field left them; a castle field has no writer and reads these. `.bss`, so 0 at start.
+    /// [D] saved and hashed, which the original's save is not: a loaded or lockstep game reads them.
+    pub battle_markers: BattleMarkers,
+    /// `g_battleCounty`, `.bss`: FUN_004A6C68 0x004A6C68 (004a0000.c:2865), Battle_BeginFromCampaign (:2973),
+    /// Siege_LaunchAssault (:3621) and 00430000.c:4173 write it; the skirmish path does not [V].
+    /// [D] not saved or hashed: the original's save does not hold it [I]; a load keeps the process value.
+    pub battle_county: u8,
+    /// `g_moveCost` (`0x004F4080`), `.bss`: only Move_BuildCostMap 0x0046FF43 writes it (Game_NewGame,
+    /// Turn_Tick phase 7, Unit_OrderMove, Map_BeginMoveSelection). In no Save_Write block, so a load
+    /// keeps the previous game's map; the first game in a process starts all-zero [V]. Not saved or
+    /// hashed; the load screen carries it across [D]. B108.
+    pub move_cost: crate::map::CostMap,
 }
+
+/// `[side][slot]` enemy ends, `[side][group][index]` rally waypoints: `l2_sim::terrain::MarkerTables`.
+pub type BattleMarkers = ([[(u8, u8); 4]; 2], [[[(u8, u8); 3]; 2]; 2]);
 
 impl Default for Campaign {
     fn default() -> Self {
@@ -180,7 +183,16 @@ impl Campaign {
             // `Map_InitScenario` clears every seen bit (`FUN_0046DF51`) straight
             // after the planes are loaded.
             explored: crate::explore::Explored::new(),
+            battle_selectors: (0, 0),
+            battle_markers: Default::default(),
+            battle_county: 0,
+            move_cost: crate::map::CostMap::uniform(0),
         }
+    }
+
+    /// `Move_BuildCostMap` (`0x0046FF43`).
+    pub fn rebuild_move_cost(&mut self) {
+        self.move_cost = self.map.cost_map();
     }
 }
 

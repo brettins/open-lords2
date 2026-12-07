@@ -23,7 +23,8 @@ pub struct Record {
     pub to: u8,
     pub from: u8,
     pub group: u16,
-    pub variant: u8,
+    /// `+0x0C`, an int: a gift's gold rides here (`NetCmd_ReadDiploLetter` `0x00445960`). [V]
+    pub variant: i32,
     pub category: u8,
     pub county: u8,
     /// `+0x13`. **Not spare at all** in categories `0x00` and `0x01`: a non-zero
@@ -86,7 +87,7 @@ impl From<Letter> for Record {
             to: l.to,
             from: l.from,
             group: l.group,
-            variant: l.variant,
+            variant: l.variant.into(),
             category: l.category,
             county: l.county,
             spare: 0,
@@ -101,7 +102,7 @@ impl From<Ending> for Record {
             to: e.to,
             from: e.from,
             group: e.group,
-            variant: e.variant,
+            variant: e.variant.into(),
             category: e.category,
             county: 0,
             spare: 0,
@@ -117,7 +118,7 @@ impl Record {
             from: self.from,
             to: self.to,
             category: self.category,
-            variant: self.variant,
+            variant: self.variant as u8,
         }
     }
 }
@@ -126,7 +127,7 @@ impl Record {
 /// `FUN_004093E0` calls one arm at a time.
 ///
 /// Two categories are not here
-/// [`category::TIP`] follows the cursor and the paragraph stack computes its
+/// [`category::TIP`] sits at `DAT_0053F0A0`/`DAT_0053F09C` and the paragraph stack computes its
 /// height from how many paragraphs it drew. [`category::HELP`] is here but its
 /// geometry is not: it reads `g_helpWindowGeom` (`0x004D6EB8`), six records
 /// indexed by group — [`crate::message::help::frame`].
@@ -155,9 +156,23 @@ pub fn frame_of(record: &Record) -> Option<Frame> {
         // table in the original; here it is `None`, and nothing posts one --
         // the five topics are `Menu_HelpHowDoI` (`0x0043480C`) and siblings.
         category::HELP => return help::frame(record.group),
+        category::DIPLOMACY | category::BEYOND => return diplomatic_frame(record.group),
         _ => return None,
     };
     Some(f)
+}
+
+/// `DAT_004D6F30` by `group - 0xF5`, eight bytes a row, both in 16-px rows: groups
+/// 0xF5..=0x102, 14 rows (Lords2.exe read 2026-09-23; the 15th is not a row).
+/// `Msg_DrawDiplomacy` (`0x00475E07`): `FUN_004093E0(0x10, y, 0x1C, h)`. [V]
+pub const DIPLOMATIC_ROWS: [(i32, i32); 14] = [
+    (8, 11), (8, 16), (8, 16), (8, 18), (8, 9), (8, 14), (8, 14),
+    (8, 14), (8, 14), (8, 14), (8, 14), (8, 14), (8, 14), (8, 14),
+];
+
+pub fn diplomatic_frame(group: u16) -> Option<Frame> {
+    let &(y, h) = DIPLOMATIC_ROWS.get(usize::from(group).checked_sub(0xF5)?)?;
+    Some(Frame::new(0x10, y << 4, 0x1C0, h * 0x10))
 }
 
 pub fn event_height(group: u16) -> i32 {
@@ -220,6 +235,17 @@ pub fn paragraph_layout(lines: &[usize]) -> Paragraphs {
 /// non-space character in the font the text is drawn in.
 pub fn break_lines(text: &str, width: i32, glyph: impl Fn(char) -> i32) -> Vec<String> {
     let chars: Vec<char> = text.chars().skip_while(|c| (*c as u32) < 0x20).collect();
+    break_chars(&chars, width, &glyph, true)
+}
+
+/// **`FUN_0040352F`** (`0x0040352F`): the same loop over a raw buffer; it keeps
+/// a wrapped line's leading spaces and skips no leading control bytes. [V]
+pub fn break_buffer(text: &str, width: i32, glyph: impl Fn(char) -> i32) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    break_chars(&chars, width, &glyph, false)
+}
+
+fn break_chars(chars: &[char], width: i32, glyph: &impl Fn(char) -> i32, strip: bool) -> Vec<String> {
     let mut at = 0;
     let mut lines = Vec::new();
     let mut more = true;
@@ -233,13 +259,13 @@ pub fn break_lines(text: &str, width: i32, glyph: impl Fn(char) -> i32) -> Vec<S
         let mut line = String::new();
         let mut line_start = true;
         while more && used < width {
-            let (w, n) = measure_word(&chars[at..], &glyph);
+            let (w, n) = measure_word(&chars[at..], glyph);
             used += w;
             if used < width {
                 for _ in 0..n {
                     let c = chars[at];
                     at += 1;
-                    if !line_start || c != ' ' {
+                    if !strip || !line_start || c != ' ' {
                         line.push(c);
                         line_start = false;
                     }

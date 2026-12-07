@@ -47,11 +47,13 @@ pub struct Tags {
     pub width: usize,
     pub height: usize,
     pub ids: Vec<u8>,
+    /// C282: the buffer column logical x 0 lands on, as [`Canvas::origin`].
+    pub origin: i32,
 }
 
 impl Tags {
     pub fn new(width: usize, height: usize) -> Self {
-        Tags { width, height, ids: vec![0; width * height] }
+        Tags { width, height, ids: vec![0; width * height], origin: 0 }
     }
 
     pub fn screen() -> Self {
@@ -64,6 +66,7 @@ impl Tags {
 
     #[inline]
     pub fn at(&self, x: i32, y: i32) -> u8 {
+        let x = x + self.origin;
         if x < 0 || y < 0 || x as usize >= self.width || y as usize >= self.height {
             return 0;
         }
@@ -83,20 +86,23 @@ impl Tags {
     }
 }
 
-/// **`FUN_004B1310`'s table** — every colour to one of eight dark shades,
+/// **`FUN_004B1310`'s table** — every colour to one of 32 grey shades,
 /// `0x3F - (((r + g + b) / 3) >> 3)`.
 ///
 /// animated arm of `Screen_BattleOutcome` are its three callers that matter
-/// here. **`[I]` on the scale**: the formula is read off the decompilation, and
-/// it reads `g_paletteRgb`, which holds a `.256` file's **6-bit** values — so
-/// this converts our 8-bit palette back before it averages. Read as 8-bit the
-/// same line would spread the result over 32 shades instead of 8.
+/// here. `FUN_004B13ED` builds the same table for one box.
+///
+/// `g_paletteRgb` holds a `.256` file's 6-bit values times 4: `Palette_Set`
+/// `0x004B0AB5` stores `lea eax,[edx*4]`. [D] So the result spreads over 32
+/// shades, 0x20..=0x3F. [V] l2h 2026-12-02: setup page 7's veiled card shows
+/// `Custom.256` indices 36..63. Our palette widens by `* 255 / 63`, which the
+/// ceiling division undoes exactly for 0..=63.
 pub fn shade_table(palette: &l2_formats::Palette) -> [u8; 256] {
     let mut t = [0u8; 256];
     for (i, slot) in t.iter_mut().enumerate() {
         let [r, g, b] = palette.rgb(i as u8);
-        let six = |v: u8| v as u32 * 63 / 255;
-        let lum = (six(r) + six(g) + six(b)) / 3;
+        let rgb = |v: u8| (v as u32 * 63 + 254) / 255 * 4;
+        let lum = (rgb(r) + rgb(g) + rgb(b)) / 3;
         *slot = 0x3F - (lum >> 3) as u8;
     }
     t
@@ -107,11 +113,16 @@ pub struct Canvas {
     pub width: usize,
     pub height: usize,
     pub pixels: Vec<u8>,
+    /// C259: `None` unless the sharp-text setting is on.
+    pub sharp: Option<Box<crate::sharp::Sharp>>,
+    /// C282: the buffer column logical x 0 lands on. 0 at 640 wide; a wide frame
+    /// moves it so a 640 x 480 screen draws in its own coordinates.
+    pub origin: i32,
 }
 
 impl Canvas {
     pub fn new(width: usize, height: usize) -> Self {
-        Canvas { width, height, pixels: vec![TRANSPARENT; width * height] }
+        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None, origin: 0 }
     }
 
     pub fn screen() -> Self {
@@ -120,18 +131,41 @@ impl Canvas {
 
     pub fn clear(&mut self, index: u8) {
         self.pixels.fill(index);
+        if let Some(s) = self.sharp.as_mut() {
+            s.on.fill(false);
+        }
+    }
+
+    pub fn left(&self) -> i32 {
+        -self.origin
+    }
+
+    pub fn right(&self) -> i32 {
+        self.width as i32 - self.origin
+    }
+
+    pub fn contains(&self, x: i32, y: i32) -> bool {
+        x >= self.left() && x < self.right() && y >= 0 && y < self.height as i32
     }
 
     #[inline]
     pub fn at(&self, x: usize, y: usize) -> u8 {
-        self.pixels[y * self.width + x]
+        self.pixels[y * self.width + (x as i32 + self.origin) as usize]
     }
 
     #[inline]
     pub fn set(&mut self, x: usize, y: usize, index: u8) {
+        self.put(x as i32, y as i32, index);
+    }
+
+    #[inline]
+    pub fn put(&mut self, x: i32, y: i32, index: u8) {
         let (w, h) = (self.width, self.height);
-        if x < w && y < h {
-            self.pixels[y * w + x] = index;
+        let x = x + self.origin;
+        if x >= 0 && y >= 0 && (x as usize) < w && (y as usize) < h {
+            let i = y as usize * w + x as usize;
+            self.pixels[i] = index;
+            self.touch(i);
         }
     }
 
@@ -187,6 +221,7 @@ impl Canvas {
         if width == 0 || y_scale == 0 {
             return;
         }
+        let ox = ox + self.origin;
         let rows = pixels.len() / width;
         for row in 0..rows {
             let src = &pixels[row * width..(row + 1) * width];
@@ -204,6 +239,9 @@ impl Canvas {
                 let from = (x0 - ox) as usize;
                 self.pixels[dst + x0 as usize..dst + x1 as usize]
                     .copy_from_slice(&src[from..from + (x1 - x0) as usize]);
+                for i in dst + x0 as usize..dst + x1 as usize {
+                    self.touch(i);
+                }
             }
         }
     }
@@ -213,6 +251,27 @@ impl Canvas {
     pub fn remap(&mut self, table: &[u8; 256]) {
         for p in self.pixels.iter_mut() {
             *p = table[*p as usize];
+        }
+        if let Some(s) = self.sharp.as_mut() {
+            s.hi.iter_mut().for_each(|p| *p = table[*p as usize]);
+        }
+    }
+
+    /// One box through the table: `FUN_004B13ED`'s second loop.
+    pub fn remap_rect(&mut self, table: &[u8; 256], x: i32, y: i32, w: i32, h: i32) {
+        use crate::sharp::SCALE;
+        let width = self.width;
+        for yy in y.max(0)..(y + h).min(self.height as i32) {
+            for xx in x.max(0)..(x + w).min(width as i32) {
+                let i = yy as usize * width + xx as usize;
+                self.pixels[i] = table[self.pixels[i] as usize];
+                if let Some(s) = self.sharp.as_mut().filter(|s| s.on[i]) {
+                    for dy in 0..SCALE {
+                        let row = (yy as usize * SCALE + dy) * width * SCALE + xx as usize * SCALE;
+                        s.hi[row..row + SCALE].iter_mut().for_each(|p| *p = table[*p as usize]);
+                    }
+                }
+            }
         }
     }
 
@@ -229,6 +288,7 @@ impl Canvas {
         mut tags: Option<(&mut Tags, u8)>,
         clip: Clip,
     ) {
+        l2_net::trace_do!(l2_net::trace_draw::blit(ox, oy););
         let (fw, fh) = (frame.width as i32, frame.height as i32);
         for y in 0..fh {
             let cy = oy + y;
@@ -236,8 +296,9 @@ impl Canvas {
                 continue;
             }
             for x in 0..fw {
-                let cx = ox + x;
-                if cx < 0 || cx >= self.width as i32 || cx < clip.x0 || cx >= clip.x1 {
+                let lx = ox + x;
+                let cx = lx + self.origin;
+                if cx < 0 || cx >= self.width as i32 || lx < clip.x0 || lx >= clip.x1 {
                     continue;
                 }
                 let src = (y * fw + x) as usize;
@@ -245,10 +306,12 @@ impl Canvas {
                     continue;
                 }
                 self.pixels[cy as usize * self.width + cx as usize] = frame.indices[src];
+                self.touch(cy as usize * self.width + cx as usize);
                 if let Some((tags, id)) = tags.as_mut() {
                     let (tw, th) = (tags.width, tags.height);
-                    if (cx as usize) < tw && (cy as usize) < th {
-                        tags.ids[cy as usize * tw + cx as usize] = *id;
+                    let tx = lx + tags.origin;
+                    if tx >= 0 && (tx as usize) < tw && (cy as usize) < th {
+                        tags.ids[cy as usize * tw + tx as usize] = *id;
                     }
                 }
             }
@@ -256,9 +319,11 @@ impl Canvas {
     }
 
     pub fn fill_rect(&mut self, x: i32, y: i32, w: i32, h: i32, index: u8) {
+        let x = x + self.origin;
         for yy in y.max(0)..(y + h).min(self.height as i32) {
             for xx in x.max(0)..(x + w).min(self.width as i32) {
                 self.pixels[yy as usize * self.width + xx as usize] = index;
+                self.touch(yy as usize * self.width + xx as usize);
             }
         }
     }
@@ -347,5 +412,16 @@ mod tests {
         assert_eq!(a.diff_count(&b), 0);
         b.set(2, 2, 9);
         assert_eq!(a.diff_count(&b), 1);
+    }
+
+    /// Palette_Set 0x004B0AB5 stores the 6-bit grey 32 as 128, so it lands on 0x3F - 16.
+    /// Ablate the `* 4` in `shade_table`: 0x3F - 4.
+    #[test]
+    fn the_shade_table_reads_the_palette_times_four() {
+        let mut six = [0u8; 768];
+        six[3..6].copy_from_slice(&[32, 32, 32]);
+        six[6..9].copy_from_slice(&[63, 63, 63]);
+        let t = shade_table(&l2_formats::Palette::from_bytes(&six).unwrap());
+        assert_eq!((t[0], t[1], t[2]), (0x3F, 0x3F - 16, 0x20));
     }
 }

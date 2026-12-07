@@ -45,14 +45,11 @@
 mod tables;
 pub use tables::*;
 mod setup_options;
-pub use setup_options::*;
 mod settings;
 pub use settings::*;
 
-use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::unit::TROOP_TYPES;
 
-use crate::game::Game;
 
 pub const OPTION_COUNT: usize = 12;
 
@@ -152,6 +149,8 @@ pub struct Settings {
     pub garrison: [i32; TROOP_TYPES],
     pub county: CountyStart,
     pub ai_lords: i32,
+    /// `DAT_0055302C == 1`: Setup_ChooseCampaign 0x00433461 `00430000.c:891`.
+    pub campaign: bool,
 }
 
 #[cfg(test)]

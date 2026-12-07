@@ -39,6 +39,11 @@ pub trait Screen {
         false
     }
 
+    /// The per-frame presentation of the screen `g_screenId` names: `Battle_Frame` (`0x004B99C0`,
+    /// `004b0000.c:6718-6721`) runs it after `Tick_Pulses` [V]. A letter keeps `g_screenId`, so the
+    /// machine runs it for the top screen that is not [`ScreenId::Message`]. C284.
+    fn animate(&mut self, _ctx: &mut Ctx) {}
+
     /// **How many widget clicks this screen owes the audio layer**, taken and
     /// forgotten — `Widget_Test`'s (`0x0040DA1E`) `Sound_RestartSlot(1)`.
     fn take_clicks(&mut self) -> u8 {
@@ -107,6 +112,28 @@ pub trait Screen {
         false
     }
 
+    /// C282: where this screen's 640 x 480 sits in a wider frame.
+    fn frame(&self) -> Frame {
+        Frame::Inherit
+    }
+
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas);
+}
+
+/// C282 `[D]` ours: the original's frame is 640 wide. lords2-hd widens it and
+/// shows unwidened screens centred; facts only, its code is not ours (rule 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Frame {
+    /// `[D]` A page: centred, the frame either side dark. An overlay: where the
+    /// screen beneath it is, so it keeps the original's place over that screen.
+    Inherit,
+    /// `[D]` A box re-centred on the frame, the screen beneath still showing.
+    /// lords2-hd: every `Ui_OpenConfirm` (`0x0040E6F2`) caller opens at (160, 160).
+    Centred,
+    /// `[D]` A painting over the whole 640 x 480: centred, the frame either side dark.
+    Covers,
+    /// `[D]` Draws the whole frame; its own 640 columns at the right edge, the extra
+    /// ones at negative x. lords2-hd: the county map's extra columns go left.
+    Wide,
 }
 

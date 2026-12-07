@@ -23,6 +23,7 @@ pub fn dismiss(game: &mut Game) -> Dismissal {
     if outcome.is_over() {
         // `Campaign_EnterConquest` (`0x00497879`), then `g_screenId = 0x1C`.
         game.campaign.enter_conquest_screen();
+        game.prefs.kept.remember(&game.campaign);
         return Dismissal::GameOver(outcome);
     }
     Dismissal::Closed
@@ -90,7 +91,7 @@ pub fn post_event(game: &mut Game) -> bool {
     let county = game.selected as usize;
     let player = game.player;
     let Some(&posted) = game.event_posted.get(county) else { return false };
-    let Some(c) = game.kingdom.counties.get_mut(county) else { return false };
+    let Some(c) = game.kingdom.counties.get(county) else { return false };
     if !c.event_fired || posted {
         return false;
     }

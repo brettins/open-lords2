@@ -8,14 +8,11 @@
 //! walks all four.
 
 mod tests_part;
-pub use tests_part::*;
 
 mod army;
 pub use army::*;
 
-use crate::county::{County, MAX_COUNTIES};
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
+use crate::realm::MAX_REALMS;
 
 /// `[V]` — `g_saveBlocks` row 5 is 151 × 0x1A4 = 63,420 bytes.
 pub const MAX_UNITS: usize = 151;
@@ -221,8 +218,10 @@ pub struct Unit {
     pub dest: Option<(u8, u8)>,
     /// `+0x1C` and `+0x1D…+0x148` — the remaining steps, **in travel order**.
     pub path: Vec<(u8, u8)>,
-    /// `+0x14C` — 0 idle, 2 moving.
+    /// `+0x14C != 0` — ordered or stepping.
     pub moving: bool,
+    /// `+0x14C == 1` — ordered, not started: `Army_Tick` `0x0046521F` steps only `moving == 2`.
+    pub ordered: bool,
     /// `+0x14D` — the tile just entered was a road, which is what makes the
     /// step cost 1 instead of 3.
     pub on_road: bool,
@@ -308,7 +307,7 @@ pub struct Unit {
     /// `ceil(remaining man-seasons / men)`, rewritten by
     /// [`crate::siege::recompute_build_time`] and
     /// [`crate::siege::build_tick`]. Verified against four snapshots of one
-    /// siege in `E:\dev\lords2-fixtures`: a 43-man army building one catapult
+    /// siege in `$LORDS2_FIXTURES`: a 43-man army building one catapult
     /// reads 3, 2, 1, 0 as its work record climbs 86, 129, 172, 200. `[V]`
     pub siege_seasons_left: u8,
     /// `+0x167` — **the county-defence mark**

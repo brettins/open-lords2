@@ -79,7 +79,7 @@
 
 use l2_view::Canvas;
 
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, Pen};
@@ -190,7 +190,7 @@ impl Screen for CourtScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        if self.press.tick().next().is_some() {
+        if self.press.tick(&mut ctx.game.pulses).next().is_some() {
             return self.open_the_standings(ctx);
         }
         Transition::Stay
@@ -221,8 +221,6 @@ impl Screen for CourtScreen {
             Event::Click { x, y } if OK.contains(x, y) => Transition::Pop,
             // arm: 0x0042FF10/court-right right-release
             Event::RightClick { .. } => Transition::Pop,
-            // arm: ours/court-keyboard-close key
-            Event::KeyDown(Key::Escape) | Event::KeyDown(Key::Enter) => Transition::Pop,
             Event::DoubleClick { .. }
             | Event::Release { .. }
             | Event::Pointer { .. }
@@ -321,9 +319,10 @@ impl Screen for CourtScreen {
 
         let wages = a.text(GROUP, WAGES).to_string();
         let w = pen.body(canvas, FOOTER_X, WAGES_Y, &wages, font::TEXT);
+        // `Ui_DrawCount(wages, 0, g_penAdvance + 100, 0x124, …)` 00410000.c:2642; `w` is absolute.
         pen.count(
             canvas,
-            FOOTER_X + w,
+            w,
             WAGES_Y,
             realm.map_or(0, |r| r.wages),
             CROWN_NOUN,
@@ -332,9 +331,10 @@ impl Screen for CourtScreen {
 
         let tax = a.text(GROUP, TAX_EXPECTED).to_string();
         let w = pen.body(canvas, FOOTER_X, TAX_Y, &tax, font::TEXT);
+        // `Ui_DrawCount(field_0x15c, 0, g_penAdvance + 100, 0x136, …)` 00410000.c:2645.
         pen.count(
             canvas,
-            FOOTER_X + w,
+            w,
             TAX_Y,
             tax_expected(ctx, player),
             CROWN_NOUN,

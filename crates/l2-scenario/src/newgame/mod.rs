@@ -32,27 +32,18 @@
 mod build_part;
 pub use build_part::*;
 mod sites;
-pub use sites::*;
 mod fields;
-pub use fields::*;
+use fields::*;
 mod setup;
-pub use setup::*;
+use setup::*;
+pub use setup::{assign_lords, Assignment};
 mod scenario;
-pub use scenario::*;
 mod tests_part;
-pub use tests_part::*;
 
-use l2_formats::maps::{MapSlot, Plane, PLANE_DIM};
-use l2_kingdom::county::{MAX_COUNTIES, MAX_COUNTY_ID, MAX_FIELDS, MAX_NEIGHBOURS};
-use l2_kingdom::map::{CampaignMap, MAP_TILES};
-use l2_kingdom::merchant::{self, MerchantRoutes, ROUTES, ROUTE_SLOTS};
-use l2_kingdom::mercenary::MercenaryBands;
-use l2_kingdom::realm::MAX_REALMS;
-use l2_kingdom::tables::{Weather, JOB_COUNT};
-use l2_kingdom::unit::{Unit, UnitKind, Units};
+use l2_kingdom::county::{MAX_COUNTY_ID, MAX_FIELDS};
+use l2_kingdom::merchant::{MerchantRoutes, ROUTES};
 use l2_kingdom::Options;
 
-use crate::{Clock, CountyState, IndustryState, RealmState, Scenario};
 
 
 /// Plane-0 bits, under the names `docs/decisions.md` C25 settled.
@@ -199,6 +190,9 @@ pub struct NewGame {
     /// which is what everything that *draws* reads. `FUN_00432FAB`
     /// (`0x00432FAB`) writes both from the clicked shield and `FUN_004978AD`
     pub shield: u8,
+    /// The other people's shields by realm, 0 for a lord. `docs/netcode.md`
+    /// D-3b; `Realms_AssignLords` (`0x0049CAAA`) marks every human's taken.
+    pub humans: [u8; l2_kingdom::realm::MAX_REALMS],
     /// **Which realm gets which start county is rolled**, and this is the
     /// roll. `docs/environment.md` records it as an observed fact — two
     /// independently created England turn-one saves disagree about it, so the
@@ -208,6 +202,9 @@ pub struct NewGame {
     /// which is what lets two lockstep peers build the same world from the same
     /// lobby settings.
     pub seed: u64,
+    /// `DAT_0055302C == 1`; `Realms_AssignLords` (`0x0049CAAA`) then deals
+    /// from group 0 whatever the map. [V] live, C269.
+    pub campaign: bool,
 }
 
 impl Default for NewGame {
@@ -220,7 +217,9 @@ impl Default for NewGame {
             // `FUN_004978AD`'s seed: shield 1, red. A default game is the one
             // §7a's first row describes.
             shield: 1,
+            humans: [0; l2_kingdom::realm::MAX_REALMS],
             seed: 0,
+            campaign: false,
         }
     }
 }

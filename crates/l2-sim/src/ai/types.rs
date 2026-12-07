@@ -48,9 +48,20 @@ pub struct AiField {
     pub defence_posts: [usize; 20],
     /// `0x004EEB64`: 1 and 2 name the two fixed field corners `(6, 74)` and
     /// `(74, 74)`; anything else sends the unit to a castle approach point
-    /// instead. **[D]**
+    /// instead — `Order_ToFieldCorner` (`0x0048BECD`), its only reader.
+    /// Derived by [`crate::castle::layout`] from [`Self::staging`] and the
+    /// battle's lane, `Battlefield_BuildCastle` 00470000.c:5254-5262. **[V]**
+    /// on the tables path, **[I]** (1) on the stand-in's.
     pub layout: u8,
-    /// `0x004EEB6C`, the castle orientation flag. **[I]**
+    /// `0x004EEB6C`. Drawn by [`crate::castle::orientation`] off [`Ai::rng`],
+    /// our stand-in for the `Rand_Advance` A stream — one advance, `[D]` on the
+    /// value — and cleared the
+    /// frame the last ram dies. It rotates nothing: at 1 every besieger but
+    /// the ram abandons the four approach lanes for a fixed offset from
+    /// [`Self::castle_ref`] — `Order_ToCastleApproach` (`0x0048BCFB`) +(10,10)
+    /// for category 1 and +(2,15) for the rest, `Order_ToSiegeStaging`
+    /// (`0x0048D013`) +(2,12). Rams (category 7) keep the lane table, so the
+    /// wall the ram reaches never changes. **[V]**
     pub orientation: u8,
     /// `0x00542CD4`, the castle layout flag two handlers jump their `orders` to
     /// 100 on. **[I]**
@@ -62,16 +73,11 @@ pub struct AiField {
 }
 
 impl AiField {
-    /// **[V]**, and it decides how a field battle opens. `Battlefield_BuildRandom`
-    /// writes `g_rallyWaypoints[i] = g_foundTileX` for `i` in `0..3`, for **both**
-    /// rally groups, out of the same tile it just read the deployment marker
-    /// from — in the terrain-`0x14` arm and again in the terrain-`0x1E` one. So
-    /// `Order_ToRallyWaypoint` sends a unit to where it already is, and the
-    /// cautious branch of `UnitOrder_FieldFoot` / `UnitOrder_FieldMelee` — the
-    /// branch every handler takes while `g_aiStrengthAdvantage` is under 5 — has
-    /// no way to advance at all. **An outnumbered AI stands on its marker and
-    /// waits**, and a player who gives no orders gets a battle in which nothing
-    /// happens. `docs/decisions.md` C186.
+    /// **[V]** `Battlefield_BuildFromSkr 0x0047B8B2`'s tables (00470000.c:4940-4951,
+    /// :4971-4982): rally waypoints on the side's own marker, enemy ends on the
+    /// other's. A `batfield.pl8` field reads its marker blocks instead
+    /// ([`crate::terrain::build_field`]; `ai_field_for` copies them).
+    /// `docs/decisions.md` C186.
     pub fn field(home_side0: (i16, i16), home_side4: (i16, i16)) -> Self {
         let mut f = AiField {
             rally: [[[(0, 0); 3]; 2]; 2],
@@ -95,11 +101,7 @@ impl AiField {
                 f.rally[1][group][i] = home_side4;
             }
         }
-        for slot in 0..4 {
-            let spread = slot as i16 * 2 - 3;
-            f.enemy_end[0][slot] = (home_side4.0 + spread, home_side4.1);
-            f.enemy_end[1][slot] = (home_side0.0 + spread, home_side0.1);
-        }
+        f.enemy_end = [[home_side4; 4], [home_side0; 4]];
         f
     }
 
@@ -156,8 +158,8 @@ pub struct Ai {
     pub advantage_timer: i32,
     pub commit_counter: i32,
     pub engagement_count: i32,
-    /// `g_engagementBudget[battlefield]` (`0x00553080`), which
-    /// `docs/battle-ai.md` §9 records as never traced to where it is filled.
+    /// `(&DAT_00553080)[DAT_005653f8]`, filled by `PlayerStart_Shuffle` 00490000.c:3455-3461;
+    /// the battle sets it from `Session::engagement_budget`.
     pub engagement_budget: i32,
     pub rally_request: bool,
     pub rally_x: i32,
@@ -174,6 +176,9 @@ pub struct Ai {
     /// cyclically instead of at random: the original's own answer to "this is a
     /// networked game, so nothing may diverge". `[V]`.
     pub multiplayer: bool,
+    /// not-encoded: copied from the encoded `kingdom.options.quirks` at battle start
+    /// (fight_session.rs) and on load (save/codec.rs), so the digest covers it there.
+    pub quirks: l2_net::Quirks,
     pub rng: Pcg32,
     /// The mechanism is read; the names are **[I]**.
     pub approach_score: i32,
@@ -229,11 +234,35 @@ pub struct Ai {
     pub(super) inner_slot_cursor: usize,
     pub(super) defence_post_owner: [u16; 20],
 
+    /// not-encoded: a trace of the last handler to run, read by
+    /// `crate::ai::tests` and by nothing the simulation branches on.
     pub last_action: Vec<Action>,
+    /// not-encoded: every `BattleUnit_Order` of this sweep, drained by the runner's pour.
+    pub orders: Vec<(usize, i16, i16)>,
 }
 
 impl Ai {
-    pub fn new(seed: u64) -> Self {
+    /// `prev` is the previous battle's pair, `g_battleApproachLane`
+    /// (`0x0056D6B0`) and `g_battleRallyGroup`, which are session globals the
+    /// next `Battle_Start` reads; `l2_kingdom`'s `Campaign::battle_selectors`
+    /// carries them between battles.
+    pub fn new_for_battle(seed: u64, multiplayer: bool, prev: (usize, usize)) -> Self {
+        // `Battle_Start` (`0x004778A0`, 00470000.c:3104-3118):
+        //   if (g_multiplayer == 0) {
+        //     FUN_00404b2c();
+        //     g_battleApproachLane = DAT_005c9a84 & 3;
+        //     g_battleRallyGroup   = DAT_005c9a84 & 1;
+        //   } else { lane = lane + 1; if (3 < lane) lane = 0;
+        //            group = group + 1; if (1 < group) group = 0; }
+        // The draw is one step of the `FUN_00404B2C` LFSR
+        // ([`crate::terrain::Lfsr`]) masked twice, so the two agree in their
+        // low bit; the network arm never draws.
+        let (lane, group) = if multiplayer {
+            (if prev.0 >= 3 { 0 } else { prev.0 + 1 }, if prev.1 >= 1 { 0 } else { prev.1 + 1 })
+        } else {
+            let r = crate::terrain::Lfsr::new(seed as u32).next() as usize;
+            (r & 3, r & 1)
+        };
         Ai {
             strength_advantage: 0,
             advantage_timer: 0,
@@ -247,10 +276,11 @@ impl Ai {
             men_missile: 0,
             men_knight: 0,
             season: 0,
-            approach_lane: 0,
-            rally_group: 0,
+            approach_lane: lane,
+            rally_group: group,
             is_siege: false,
-            multiplayer: false,
+            multiplayer,
+            quirks: l2_net::Quirks::FAITHFUL,
             rng: Pcg32::from_seed(seed),
             approach_score: 0,
             breach_score: 0,
@@ -271,7 +301,12 @@ impl Ai {
             inner_slot_cursor: 0,
             defence_post_owner: [0; 20],
             last_action: vec![Action::NoThink; MAX_UNITS + 1],
+            orders: Vec::new(),
         }
+    }
+
+    pub fn new(seed: u64) -> Self {
+        Ai::new_for_battle(seed, false, (0, 0))
     }
 
     /// `Battle_CountMenByType` (`0x00481B9A`), the three totals the handlers
@@ -322,6 +357,7 @@ impl Ai {
         if !self.multiplayer {
             self.strength_advantage += (self.rng.next_u32() & 0x1F) as i32 - 10;
         }
+        l2_net::trace!("ai", 0x0047FC01, "Battle_UpdateStrengthAdvantage", ai = ai_men, human = human_men, advantage = self.strength_advantage);
     }
 
     pub(super) fn record(&mut self, unit: usize, action: Action) {

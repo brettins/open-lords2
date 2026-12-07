@@ -34,7 +34,10 @@ pub struct SetupScreen {
     /// original, one-based there and zero-based here because this is an index
     /// into the five frame pairs and nothing else yet.
     pub(crate) shield: usize,
+    /// `DAT_0053E90C`, the first row shown, an index into `DAT_0050A460`.
     pub(crate) map_top: usize,
+    /// `DAT_0057CACC`, the lit row of the five.
+    pub(crate) map_row: usize,
     pub(crate) map: usize,
     pub(crate) player_starts: usize,
     pub(crate) map_read: bool,
@@ -64,6 +67,10 @@ pub struct SetupScreen {
     /// person had arrived — so *Play Now!* built England instead of
     /// Quaintville. `docs/decisions.md` C117.
     pub(crate) campaign: bool,
+    /// `DAT_0055302C == 3`: FUN_00432CC8 0x00432CC8 hotspot 5 opened page 4. [V]
+    pub(crate) via_skirmish: bool,
+    /// Arrived by *Multiple players*: *Start* opens the lobby. [D] ours.
+    pub(crate) network: bool,
     /// **A `Save_RotateAndWrite` is owed** — `Game_NewGame`'s own call to it
     /// (`0x00497E2B`), raised when *Start* has built a world. See
     /// [`crate::screen::Screen::take_autosave`].
@@ -76,6 +83,17 @@ pub struct SetupScreen {
     pub(crate) skirmish: skirmish::Skirmish,
     /// `g_troopsTable`, as `Troops_Load` (`0x0042AC0C`) would have filled it.
     pub(crate) troops: skirmish::TroopsTable,
+    /// Which of the three files the table above came from, so the reload on
+    /// the side swap (`00430000.c:8126`) can be seen to have happened.
+    pub(crate) troops_file: Option<&'static str>,
+    /// `DAT_004D31E8` and `_DAT_004D31EC` — `FUN_00420D40`'s twelve-frame
+    /// counter and the `timeGetTime()` it last advanced on.
+    pub(crate) banner: usize,
+    pub(crate) banner_ms: u32,
+    /// The twenty `ScenarioText` records of the chosen `.skr`, which
+    /// `FUN_0042AB82` (`0x0042AB82`) indexes instead of `BATTLES.ENG` when the
+    /// category is 3: `DAT_00521CA0 + row * 0xB7`, `+0x0D` and `+0x2A`.
+    pub(crate) skr_text: Vec<l2_formats::ScenarioText>,
     /// The `.skr` files page 13 lists — `DAT_004E8790`, 0x41 bytes a name,
     /// counted by `DAT_004EB25C`. Nothing scans a directory for them yet.
     pub(crate) skirmish_files: Vec<String>,
@@ -86,5 +104,34 @@ pub struct SetupScreen {
     /// the records in the widget table at `0x004DCF68` are. `held_kind` says
     /// which five.
     pub(crate) press: crate::press::Press,
+    pub(crate) prefs_read: bool,
+    /// Page 3's box, `FUN_004148E4` + `SaveLoad_DrawStatus` at (0x60, 10). [V]
+    pub(crate) load: Option<crate::screens::saveload::SaveLoadScreen>,
+    /// DAT_00553E5C: FUN_00432CC8 hotspot 2 and FUN_004335F0 hotspot 4 store `g_setupPage`. [V]
+    pub(crate) load_opener: SetupPage,
+    /// FUN_0043400B(1) this frame: a left press on a listed file. [V]
+    pub(crate) load_list_hit: bool,
+    /// #100: page 7's Import.
+    pub(crate) import: super::ui::Import,
+}
+
+impl SetupScreen {
+    /// The page reads `g_options` and `g_setupOpt*` in place, so ours seeds
+    /// from [`crate::prefs::Kept`] on first touch and writes back.
+    pub(crate) fn read_prefs(&mut self, ctx: &Ctx) {
+        if core::mem::replace(&mut self.prefs_read, true) {
+            return;
+        }
+        let kept = &ctx.game.prefs.kept;
+        self.options = kept.setup;
+        self.saved_name = kept.player_name.as_str();
+        self.name = begin_name(&self.saved_name);
+    }
+
+    pub(crate) fn keep_prefs(&self, ctx: &mut Ctx) {
+        let kept = &mut ctx.game.prefs.kept;
+        kept.setup = self.options;
+        kept.player_name = crate::text::PlayerName::new(&self.saved_name);
+    }
 }
 

@@ -17,14 +17,14 @@ use l2_kingdom::Options;
 use crate::{Clock, CountyState, IndustryState, RealmState, Scenario};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Assignment {
+pub struct Assignment {
     /// Realm `+0x0A`, `shieldIndex`, 1 … 5. **Zero means the walk gave this
     /// realm nothing** — it is above the lord count — and the caller falls back
 /// to `FUN_0049C995`'s seed.
-    pub(crate) shield: [u8; MAX_REALMS],
+    pub shield: [u8; MAX_REALMS],
     /// Realm `+0x28`, the lord id. Zero for a human and for a realm out of
     /// play, which is what the original writes at the top of every iteration.
-    pub(crate) lord: [u8; MAX_REALMS],
+    pub lord: [u8; MAX_REALMS],
 }
 
 /// `Realms_AssignLords` (`0x0049CAAA`) — **the shield first, by position, and
@@ -45,29 +45,31 @@ pub(crate) struct Assignment {
 ///
 /// `docs/decisions.md` C130.
 ///
-/// **`[D]` on the group.** The original picks the deterministic group 0 when
-/// `DAT_0055302C == 1` and `(g_scenarioIndex & 3)` otherwise, and what
-/// `DAT_0055302C` is has not been read. The scenario-varying path is taken here
-/// because it is the one a single-player custom game reaches unless that flag
-/// is set, and because it is the only reading under which the four groups exist
-/// for a reason.
-pub(crate) fn assign_lords(setup: &NewGame, lords: usize) -> Assignment {
-    let group = setup.slot & 3;
+/// Group: `DAT_0055302C == 1` (the campaign) reads group 0, else
+/// `g_scenarioIndex & 3`; `00490000.c` `Realms_AssignLords`. [V] live, C269.
+/// Not reproduced: `g_multiplayer != 0` also reads group 0 [D].
+pub fn assign_lords(setup: &NewGame, lords: usize) -> Assignment {
+    let group = if setup.campaign { 0 } else { setup.slot & 3 };
     let human = setup.local_player as usize;
-    let ai_lords = lords.saturating_sub(1);
-
     let mut a = Assignment { shield: [0; MAX_REALMS], lord: [0; MAX_REALMS] };
     let mut shield_taken = [false; 6];
     let mut lord_taken = [false; 8];
 
+    let mut people = setup.humans;
     if human >= 1 && human < MAX_REALMS {
-        a.shield[human] = setup.shield;
-        shield_taken[setup.shield as usize] = true;
+        people[human] = setup.shield;
     }
+    for (realm, &shield) in people.iter().enumerate().skip(1) {
+        if (1..=5).contains(&shield) {
+            a.shield[realm] = shield;
+            shield_taken[shield as usize] = true;
+        }
+    }
+    let ai_lords = lords.saturating_sub(people.iter().filter(|&&s| s != 0).count());
 
     let mut given = 0usize;
     for realm in 1..MAX_REALMS {
-        if realm == human || given >= ai_lords {
+        if people[realm] != 0 || given >= ai_lords {
             continue;
         }
         given += 1;

@@ -56,8 +56,9 @@
 //! same frame, which hands a slow turn's processing to the next turn (`docs/
 //! bugs.md` B99); a fought battle's `+10`
 //! (`Battle_Start` saves `DAT_005440C8 + 10` into `DAT_0053E994`,
-//! `Battle_ReturnToCampaign(1)` rebases the start on it); and a siege assault
-//! zeroing `DAT_0055403C` so that the next turn does not restart the count.
+//! `Battle_ReturnToCampaign(1)` rebases the start on it); a siege assault
+//! zeroing `DAT_0055403C` so that the next turn does not restart the count; and
+//! an in-game load's own `+10` — [`TurnClock::resumed`].
 //!
 //! * the count carrying on through the rest of phase 4 after End Turn while the
 //!   AI realms finish stepping — ours freezes it at the click, because our
@@ -67,24 +68,19 @@
 //!   rotation puts those phases first in ours;
 //! * the network game's 2.5-second restart delay and its ten-second `Turn_End`
 //!   resend. `g_multiplayer` is never set in this workspace, and a multiplayer
-//!   clock is `docs/netcode.md`'s to design, not this module's to port;
-//! * `FUN_004976A1`, the in-game load's `DAT_005440C8 += 10`. A game loaded
-//!   here starts the count at the full limit, which is what `Setup_StartGame`'s
-//!   own two lines do.
+//!   clock is `docs/netcode.md`'s to design, not this module's to port.
 
 mod clock;
-pub use clock::*;
 mod draw_part;
 pub use draw_part::*;
 
 mod screens;
 pub use screens::*;
 
-use l2_view::Canvas;
 
 use crate::game::Game;
-use crate::screen::{Ctx, ScreenId};
-use crate::shell::{font, Pen};
+#[cfg(test)]
+use crate::screen::ScreenId;
 
 pub const FRAME: usize = 0x60;
 pub const FRAME_X: i32 = 0x194;
@@ -98,6 +94,9 @@ pub const SUFFIX: &str = " ";
 pub const COLOUR: u8 = 0x3F;
 /// `Battle_Start` (`0x004778A0`): `DAT_0053E994 = DAT_005440C8 + 10`.
 pub const BATTLE_GRACE: i32 = 10;
+/// `FUN_004976A1` (`0x004976A1`): `DAT_005440C8 = DAT_005440C8 + 10`,
+/// `00490000.c:3081`.
+pub const LOAD_GRACE: i32 = 10;
 pub const EXPIRED: i32 = -1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,6 +153,33 @@ pub struct TurnClock {
     battle_saved: Option<i32>,
     was_ended: bool,
     end_turn: bool,
+    /// `DAT_00553018 == 0`. Default open: App_WinMain 0x0040E9AB 00400000.c:8248 `= 1` [V].
+    /// not-encoded: session, in no save block.
+    gate_shut: bool,
+}
+
+impl TurnClock {
+    /// C256: the clock a resync carries; `gate_shut` is the seat's.
+    pub fn encode_sync(&self, out: &mut l2_net::Canonical) {
+        out.bool(self.started);
+        out.i32(self.remaining);
+        out.i64(self.elapsed_ms);
+        out.bool(self.restart_pending);
+        out.option(self.battle_saved.as_ref(), |o, v| o.i32(*v));
+        out.bool(self.was_ended);
+        out.bool(self.end_turn);
+    }
+
+    pub fn adopt_sync(&mut self, input: &mut l2_net::Reader<'_>) -> Result<(), l2_net::CodecError> {
+        self.started = input.bool()?;
+        self.remaining = input.i32()?;
+        self.elapsed_ms = input.i64()?;
+        self.restart_pending = input.bool()?;
+        self.battle_saved = input.option(|r| r.i32())?;
+        self.was_ended = input.bool()?;
+        self.end_turn = input.bool()?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -213,17 +239,32 @@ mod tests {
     fn the_force_close_latch_stands_for_the_whole_turn_and_not_only_for_the_request() {
         let mut c = TurnClock::default();
         assert_eq!(c.tick(players(0)), Tick::Running);
-        assert!(!c.force_close(), "a live turn closes nothing");
+        assert!(!c.force_close(true), "a live turn closes nothing");
         let ended = Frame { turn: TurnState::Ended, ..players(0) };
         assert_eq!(c.tick(ended), Tick::Waiting);
-        assert!(c.force_close(), "Turn_End writes DAT_0055403C whichever door it came through");
+        assert!(c.force_close(true), "Turn_End writes DAT_0055403C whichever door it came through");
+        assert!(!c.force_close(false), "App_WinMain 00400000.c:8248 DAT_00553018 = 1: single player closes nothing");
         assert!(!c.end_turn_pending(), "and it is NOT the clock's request: there is no limit");
 
         assert_eq!(run(&mut c, ended, 500), Tick::Waiting);
-        assert!(c.force_close(), "still standing 500 ticks into the turn");
+        assert!(c.force_close(true), "still standing 500 ticks into the turn");
 
         assert_eq!(c.tick(players(0)), Tick::Restarted);
-        assert!(!c.force_close(), "Turn_Tick's restart is the one writer that clears it");
+        assert!(!c.force_close(true), "Turn_Tick's restart is the one writer that clears it");
+    }
+
+    // Turn_Tick 0x0049A010 00490000.c:4806 `DAT_00553018 = 1` reopens what F12 shut.
+    // Ablate: `self.gate_shut = false;` in the restart arm, red.
+    #[test]
+    fn the_restart_reopens_the_gate_f12_shut() {
+        let mut c = TurnClock::default();
+        c.f12(true);
+        let ended = Frame { turn: TurnState::Ended, ..players(0) };
+        assert_eq!(c.tick(ended), Tick::Waiting);
+        assert!(c.force_close(false), "DAT_00553018 == 0: single player closes");
+        assert_eq!(c.tick(players(0)), Tick::Restarted);
+        assert_eq!(c.tick(ended), Tick::Waiting);
+        assert!(!c.force_close(false), "the restart wrote 1");
     }
 
     #[test]
@@ -282,6 +323,31 @@ mod tests {
         assert_eq!(c.value(120, false, false), Some(30));
     }
 
+    /// **`FUN_004976A1`'s `DAT_005440C8 += 10`** (`00490000.c:3081`): a load
+    /// resumes the count where the file left it, plus ten — not at the whole
+    /// limit. Ablation: drop that line from [`TurnClock::resumed`] and the
+    /// reloaded clock shows 20, the saved value.
+    #[test]
+    fn a_load_resumes_the_count_ten_seconds_above_what_the_file_held() {
+        let mut c = TurnClock::default();
+        run(&mut c, players(120), ticks_for(100_000));
+        assert_eq!(c.remaining(), 20, "block 174");
+
+        let mut back = TurnClock::from_save(c.remaining());
+        back.resumed(120);
+        assert_eq!(back.value(120, false, false), Some(30));
+        // `DAT_0055403C = 0` (`:3080`): the loaded turn is the person's own and
+        // live, so the resumed count is the one that runs.
+        assert_eq!(back.tick(players(120)), Tick::Running, "not Restarted");
+
+        // `_DAT_00568D9C` is rebased, not reset: the next second off the clock
+        // is 29, and the count runs out 30 seconds on, not 120.
+        run(&mut back, players(120), ticks_for(1_008));
+        assert_eq!(back.value(120, false, false), Some(29));
+        run(&mut back, players(120), ticks_for(30_000));
+        assert!(back.end_turn_pending(), "Turn_End 30 seconds after the load");
+    }
+
     /// `DAT_0055403C = 0` before every siege assault: the next turn does not
     /// restart the count, and counts on from the old start instead.
     #[test]
@@ -302,6 +368,19 @@ mod tests {
         let idle = Frame { turn: TurnState::Idle, ..players(30) };
         run(&mut c, idle, ticks_for(31_008));
         assert!(c.end_turn_pending());
+    }
+
+    /// Ablate: `TurnClock::withheld`'s `elapsed_ms +=`.
+    #[test]
+    fn withheld_time_freezes_the_count_and_lands_on_the_next_tick() {
+        let mut c = TurnClock::default();
+        run(&mut c, players(30), ticks_for(16_000));
+        assert_eq!(c.remaining(), 14);
+        for _ in 0..ticks_for(16_000) {
+            c.withheld();
+        }
+        assert_eq!((c.remaining(), c.end_turn_pending()), (14, false), "Turn_Tick did not run");
+        assert_eq!(c.tick(players(30)), Tick::Expired, "_DAT_00568D9C was not rebased");
     }
 
     #[test]

@@ -8,20 +8,20 @@ agent, so it stays short. Read the linked document before working in that area.
 
 1. **Never commit game assets** — no `.pl8`, `.256`, `.smk`, `.wav`, or extracted images.
    `.gitignore` enforces it; don't weaken it.
-2. **The game installs are read-only.** Never write to `F:\games\Lords of the Realm II`
-   or `F:\games\LORDS2`.
+2. **The game installs are read-only.** Never write to `$LORDS2_DIR`
+   or `$LORDS2_DOS_DIR`.
 3. **This project is MIT; the useful prior art is GPL-3.** Format *facts* are free. Never
    copy, vendor or translate their code.
 4. **Label claims verified or inferred.** A plausible story assembled from decompiler
-   output is not a finding.
+   output is not a finding, and neither is a save number that happens to agree: a
+   comparison, fallback or index base is read off the instruction (`docs/agents.md`
+   *A number that agrees is not a reading*, C273).
 5. **If we implement a feature, find its equivalent in the binary's functions**, and name
    it in the code beside the behaviour. *"We could not find it"* is a finding, not a licence
-   to invent. Measured, generated not typed: we reproduce
-   **<!--fig:arms-reproduced-->225<!--/fig--> of <!--fig:arms-live-->252<!--/fig-->** live
-   input arms (C61, `docs/arms.json`). That counts *which* controls a screen answers, not
-   *how*: the original's input model is one kind byte at `+0x0F` of a 24-byte record, all
-   <!--fig:gesture-kinds-->5<!--/fig--> gesture kinds built over
-   <!--fig:arms-kinded-->153<!--/fig--> kinded arms. `docs/input.md` is the model,
+   to invent. `node tools/figures/figures.js` prints how many live input arms we reproduce
+   (C61, `docs/arms.json`). That counts *which* controls a screen answers, not
+   *how*: the original's input model is one kind byte at `+0x0F` of a 24-byte record.
+   `docs/input.md` is the model,
    `node tools/oracle/kinds.js` the original's side; say which measurement you quote.
 6. **A screen's strings are part of its specification.** A `L2.eng` group with one consumer
    *is* that screen's vocabulary; draw its words from the group, with our transcription as
@@ -58,6 +58,7 @@ agent, so it stays short. Read the linked document before working in that area.
 | add or change a rule, or anything a mod overrides | `docs/modding.md` |
 | revisit an architectural choice | `docs/decisions.md` — grep by C-number; never read whole |
 | spawn or coordinate agents | `docs/agents.md` — *Briefing an agent* and *Ablate the line* sections |
+| push, or post to GitHub | `docs/agents.md` *Before a push*: a branch and a PR, never `main`; two hooks block it until the reviews are recorded |
 | ask what state the project is in | `docs/status.html` |
 | wonder what we are building, or argue with the order | `docs/plan.md` |
 | wonder what is left or in flight | `docs/work.json`; `node tools/pm/work.js --status` / `--check` / `--html`. The lead is its only writer |

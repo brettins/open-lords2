@@ -9,11 +9,10 @@ impl MapScreen {
             saved: view,
             base: Canvas::screen(),
             tags: Tags::screen(),
+            frame_w: CANVAS_W,
             built: None,
             industry_sites: Vec::new(),
             industry_slot: None,
-            industry_tick: 0,
-            industry_gate_ms: 0,
             minimap: None,
             minimap_slot: None,
             focus: Focus::None,
@@ -34,46 +33,9 @@ impl MapScreen {
             autosave: false,
             gold_at_turn_start: 0,
             scroll_speed: DEFAULT_SCROLL_SPEED,
+            prefs_scroll: DEFAULT_SCROLL_SPEED,
             scroll_wait: 0,
-            press: Press::default(),
         }
-    }
-
-    /// **`MoveOrder_ConfirmCombine` (`0x004A975D`)** — the *"Combine armies?"*
-    /// callback,
-    ///
-    /// Yes is `Army_Combine(g_hoverMergeUnit, mover)` (`0x004AA181`): the
-    /// mover folds **into the standing army** and its slot is gone, which is
-    /// the direction the original's fifth `Unit_OrderMove` argument fixes. No
-    /// leaves the mover where `Entry::Occupied` stopped it — the halt that
-    /// stood here before the question did.
-    ///
-    /// The original tests the 1500 cap *before* the order and says `L2.eng`
-    /// 274 when it fails; ours meets it here, in
-    /// [`l2_kingdom::unit::combine`]'s own refusal,
-    /// status line because the map has no message scroll yet.
-    pub(super) fn answer_combine(&mut self, ctx: &mut Ctx, yes: bool) -> Transition {
-        let Some((mover, occupant)) = ctx.game.combine_ask.take() else { return Transition::Stay };
-        self.scrolled = true;
-        if !yes {
-            self.status = "THE ARMY STANDS".into();
-            return Transition::Stay;
-        }
-        let units = &mut ctx.game.kingdom.campaign.units;
-        self.status = match l2_kingdom::unit::combine(units, occupant, mover) {
-            Ok(men) => format!("COMBINED - {men} MEN"),
-            // `L2.eng` 274, the original's own refusal for the cap.
-            Err(l2_kingdom::unit::CombineRefusal::TooMany) => {
-                ours_or(ctx.assets.shell.text(274, 0), "OVER THE LIMIT OF 1500 TROOPS")
-            }
-            // `L2.eng` 167: the mercenaries will not fight together.
-            Err(l2_kingdom::unit::CombineRefusal::TwoMercenaryBands) => ours_or(
-                ctx.assets.shell.text(167, 0),
-                "THESE MERCENARIES WILL NOT FIGHT TOGETHER",
-            ),
-            Err(l2_kingdom::unit::CombineRefusal::NotAnArmy) => "NOTHING TO COMBINE".into(),
-        };
-        Transition::Stay
     }
 
     /// `Minimap_ModeButton` (`0x0043AB76`), button 0…3 of
@@ -127,14 +89,10 @@ impl MapScreen {
     ///
     /// options-defaults routine at `0x004AE310` is **60**, which is 50 ms,
     /// which is **20 tiles a second**. **[V]** — decoded from the binary.
+    /// Screen `0x10` is the move order, two rungs slower (C284).
     pub(super) fn scroll_interval_ticks(&self) -> u32 {
-        let speed = self.scroll_speed.clamp(0, 100);
-        let q = (100 - speed) / 10;
-        if q >= 10 {
-            return u32::MAX;
-        }
-        let ms = (q * 12 + 2) as u32;
-        ((ms + TICK_MS / 2) / TICK_MS).max(1)
+        let move_order = self.mode_screen_id() == Some(0x10);
+        crate::screen::pace::scroll_interval_ticks(self.scroll_speed, move_order)
     }
 
     /// One frame of the farm/industry slider: `FUN_00439122`'s body, once the
@@ -145,7 +103,7 @@ impl MapScreen {
             return;
         };
         let next = split_from_click(x, current);
-        if next != current && ctx.game.kingdom.set_industry_share(id, next) {
+        if next != current && ctx.issue(crate::command::SetIndustryShare { county: id, share: next }) {
             self.status = format!("INDUSTRY {next}% FARM {}%", 100 - next);
         }
     }
@@ -174,6 +132,12 @@ impl MapScreen {
     pub(super) fn open_on_the_player(&mut self, ctx: &Ctx) {
         self.opened = true;
         let g = &ctx.game;
+        // FUN_004976A1 0x004976A1: a load keeps the saved g_mapStartRow/Col.
+        if let Some((row, col)) = g.loaded_view {
+            self.view = Viewport::new(row, col).clamped(&self.zoom);
+            self.saved = self.view;
+            return;
+        }
         let county = if g.is_players(g.selected) {
             g.selected
         } else {

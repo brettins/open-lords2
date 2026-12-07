@@ -60,11 +60,18 @@ pub mod fixed;
 pub mod hash;
 pub mod lobby;
 pub mod lockstep;
+pub mod nat;
 pub mod packet;
 pub mod quirks;
 pub mod replay;
 pub mod rng;
+pub mod seat;
 pub mod tcp;
+#[cfg(feature = "trace")]
+pub mod trace;
+#[cfg(feature = "trace")]
+pub mod trace_draw;
+mod trace_macro;
 pub mod transport;
 
 pub use canonical::{
@@ -78,18 +85,20 @@ pub use desync::{DesyncDump, Divergence, DumpComparison, History, HISTORY};
 pub use fixed::{Fixed, FRAC_BITS};
 pub use hash::{xxhash64, XxHash64};
 pub use lobby::{
-    Join, Lobby, LobbyError, LobbyEvent, Outgoing, Player, Role, Roster, Start, MAX_NAME,
+    Join, Lobby, LobbyError, LobbyEvent, Outgoing, Player, Role, Roster, SavedRealm, Start, MAX_NAME,
 };
+pub use nat::{close_port, open_port, Mapping, NatError, Via};
 pub use lockstep::{
     state_digest, state_hash, state_snapshot, Advance, Config, Session, SessionError, Simulation,
 };
 pub use packet::{
-    Ack, HaltReason, Hello, Message, Mismatch, TickPacket, DEFAULT_PORT, MAX_ACKS,
+    Ack, HaltReason, Hello, Message, Mismatch, Resync, TickPacket, DEFAULT_PORT, MAX_ACKS,
     PROTOCOL_VERSION,
 };
 pub use quirks::{Group, Quirk, Quirks};
 pub use replay::{Replay, ReplayMismatch, REPLAY_MAGIC, REPLAY_VERSION};
 pub use rng::{Pcg32, DEFAULT_STREAM};
+pub use seat::{NoSeat, Rejoin};
 pub use tcp::{TcpTransport, MAX_OUTBOX};
 pub use transport::{
     frame, Endpoint, FrameReader, Loopback, PeerId, Transport, TransportError, MAX_FRAME,

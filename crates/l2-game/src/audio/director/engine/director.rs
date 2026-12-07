@@ -17,6 +17,11 @@ impl Director {
         Director::default()
     }
 
+    /// A session whose FUN_00497A34 :3289 welcome has already been spoken.
+    pub fn welcomed() -> Director {
+        Director { welcomed: true, ..Director::default() }
+    }
+
     pub fn listen(
         &mut self,
         audio: &mut Audio,
@@ -86,6 +91,16 @@ impl Director {
         audio.follow(scene(machine, game));
 
         let now = machine.ids();
+        // FUN_00497A34 :3288-3290 `if (DAT_0055ce90) { Sound_PlayFile(s011_01, 1, 0);
+        // DAT_0055ce90 = 0; }`; App_IdleFrame reaches it at boot after the intro. [V]
+        // sfx: FUN_00497a34#3
+        // The main menu must be the screen on top: at launch it sits under the intro film.
+        if !self.welcomed
+            && matches!(now.last(), Some(ScreenId::Setup(crate::screens::setup::SetupPage::Title)))
+        {
+            self.welcomed = true;
+            audio.play_file(names::speech::WELCOME, true);
+        }
         let opened = |want: &dyn Fn(&ScreenId) -> bool| {
             now.iter().any(|id| want(id)) && !self.stack.iter().any(|id| want(id))
         };
@@ -112,7 +127,7 @@ impl Director {
             //
             // sfx: Battle_BeginFromCampaign#1,Battle_BeginFromCampaign#2,Battle_BeginFromCampaign#3,FUN_004a6c68#1,FUN_004a6c68#2,FUN_004a6c68#3,Siege_LaunchAssault#1,Siege_LaunchAssault#2,Siege_LaunchAssault#3
             if let Some(q) = crate::turn::pending_question(game) {
-                if let Some(&name) = names::speech::BATTLE_PROMPT.get(q.choice_owner as usize) {
+                if let Some(&name) = names::speech::BATTLE_PROMPT.get(q.choice_for(game, game.player) as usize) {
                     audio.play_file(name, true);
                 }
             }
@@ -275,12 +290,11 @@ impl Director {
                 audio.play_file(name, true);
             }
         }
-        // `Panel_SplitButton` (`0x004378B3`), and `FUN_004376BB` is the same
-        // sound from the move-order confirm's split-into-a-castle path, which
-        // we do not have. Both open `g_screenId` `0x11`.
+        // `Panel_SplitButton` (`0x004378B3`) and `Msg_GarrisonSplitClicked`
+        // (`0x004376BB`), both `Sound_PlayFile("S017_01.wav", 1, 0)` as they open 0x11.
         //
-        // sfx: Panel_SplitButton#1
-        if opened(&|id| matches!(id, ScreenId::Divide(_))) {
+        // sfx: Panel_SplitButton#1,Msg_GarrisonSplitClicked#1
+        if opened(&|id| matches!(id, ScreenId::Divide(_) | ScreenId::DivideCastle(..))) {
             audio.play_file(names::speech::SPLIT_ARMY, true);
         }
         // **`Panel_JobDetail` (`0x00412B33`) — the village's work.** The job
@@ -378,7 +392,8 @@ impl Director {
                     //
                     // sfx: Msg_DrawWindow#16,Msg_DrawWindow#21
                     if let Some((group, variant)) = film.voice() {
-                        if let Some(name) = names::message_voice(group, variant) {
+                        l2_net::trace!("sound", 0x004B35C1, "Msg_PlayVoice", group = group, variant = variant);
+                        if let Some(name) = names::message_voice(group, variant.into()) {
                             audio.stop_and_play_file(&name, true);
                         }
                     }
@@ -409,7 +424,7 @@ impl Director {
         // bump — and **not** a diff on the category, which would swallow a
         // tab pressed twice and an open that did not change it.
         //
-        // sfx: FUN_004b3994#1
+        // sfx: Speech_PlayStandingsCategory#1
         if self.nobles_spoken != Some(game.nobles_spoken) {
             if self.nobles_spoken.is_some() {
                 if let Some(name) =
@@ -427,6 +442,22 @@ impl Director {
             }
             self.spoken = Some(game.spoken.0);
         }
+
+        // `Battle_ReturnToCampaign` (`0x004AB383`): `if (g_battleLoser == A && B.owner ==
+        // g_localPlayer)`, and the mirror, `Sound_PlayFile(ff_lose.wav, 0, 0)`; g_battleLoser is the winner.
+        // `[V]` 004a0000.c:4716..4771. Heard at `battle::record`, one per frame.
+        // sfx: Battle_ReturnToCampaign#1,Battle_ReturnToCampaign#2
+        // Once per battle, the busy buffer dropping the rest; an idle battle with no turn is
+        // Settlement::Silently (settlement.rs:20, neither side human), never the local player's. [V]
+        let reports = game.turn.as_ref().map_or(&[][..], |p| p.battle_reports());
+        // Battle_ReturnToCampaign 0x004AB383: one verdict per settled battle. [V]
+        for r in reports.get(self.battles..).unwrap_or_default() {
+            let (a, d) = (r.attacker_owner, r.defender_owner);
+            if let Some(name) = after_battle(r.verdict.attacker_won, a, d, game.player) {
+                audio.play_file(name, false);
+            }
+        }
+        self.battles = reports.len();
 
         self.hear_the_march(audio, game);
 
@@ -455,6 +486,11 @@ impl Director {
                     audio.play_file(fanfare, true);
                 }
             }
+            // sfx: FUN_004b3b92#1
+            let lord = game.kingdom.realms.get(record.from as usize).map_or(0, |r| r.lord);
+            if let Some(sting) = lord_sting(record, timer, lord, game.prefs.animations) {
+                audio.stop_and_play_file(sting, true);
+            }
             // Two it does not answer are `#16` and `#21`, the **animated**
             // capture and ending branches: those save the group and variant,
             // dismiss the message, play a Smacker film and speak afterwards
@@ -468,11 +504,13 @@ impl Director {
             // asserted by name in `tests/tips.rs`.
             //
             // sfx: Msg_DrawWindow#2,Msg_DrawWindow#3,Msg_DrawWindow#4,Msg_DrawWindow#5,Msg_DrawWindow#7,Msg_DrawWindow#8,Msg_DrawWindow#9,Msg_DrawWindow#10,Msg_DrawWindow#12,Msg_DrawWindow#14,Msg_DrawWindow#18,Msg_DrawWindow#22,Msg_DrawWindow#23,Msg_DrawWindow#24
+            // arm: 0x004B35C1/message-voice draw
             if voice_tick(record.category) == Some(timer) {
                 // All three of its bands are `Sound_StopOneShot();
                 // Sound_PlayFile(name, 1, 0)`, so this cuts off whatever the
                 // buffer holds — the window's own fanfare included — rather
                 // than waiting for it. `[V]`
+                l2_net::trace!("sound", 0x004B35C1, "Msg_PlayVoice", group = record.group, variant = record.variant);
                 if let Some(name) = names::message_voice(record.group, record.variant) {
                     audio.stop_and_play_file(&name, true);
                 }
@@ -526,7 +564,7 @@ impl Director {
     /// `AI_ChooseIndustry`'s rota, which never runs on a county the local player
     /// owns.
     ///
-    // sfx: FUN_0043a997#1
+    // sfx: Blacksmith_SetWeaponType#1
     fn hear_the_smithy(&mut self, audio: &mut Audio, game: &crate::Game) {
         let now: Vec<usize> = game.kingdom.counties.iter().map(|c| c.weapon_type).collect();
         if self.weapons.len() == now.len() {

@@ -1,0 +1,115 @@
+//! The turn's own questions, answered as orders.
+
+use super::*;
+use crate::turn::{self, TurnStep};
+
+/// `Turn_End` (`0x0043AC23`) writes 999 into `aiStep`; the wind-on starts here.
+/// Seated, it is the issuing realm's alone — `FUN_004479E9` writes it for a
+/// remote seat — and the world waits for every seated human. `docs/netcode.md` §5.
+impl Order for EndTurn {
+    type Reply = TurnStep;
+    fn run(self, game: &mut Game) -> TurnStep {
+        if turn::turn_in_flight(game) {
+            return TurnStep::Running;
+        }
+        if game.seated() {
+            turn::open_players_turn(game);
+            if let Some(r) = game.kingdom.realms.get_mut(game.player as usize) {
+                r.ai_step = l2_kingdom::AI_STEP_DONE;
+            }
+            if !turn::every_seat_ready(game) {
+                return TurnStep::Running;
+            }
+        }
+        turn::end_players_turn(game);
+        turn::begin_turn(game)
+    }
+}
+
+/// `Turn_End` from the clock (`0x0049A010` expiry): every seat at once.
+pub(crate) fn time_up(game: &mut Game) -> TurnStep {
+    if turn::turn_in_flight(game) {
+        return TurnStep::Running;
+    }
+    turn::end_players_turn(game);
+    turn::begin_turn(game)
+}
+
+impl Order for AnswerBattle {
+    type Reply = TurnStep;
+    fn run(self, game: &mut Game) -> TurnStep {
+        if !concerns(game, turn::pending_question(game).map(|q| (q.attacker_owner, q.defender_owner))) {
+            return TurnStep::Stuck;
+        }
+        turn::answer_battle(game, self.answer)
+    }
+}
+
+/// `FUN_0043B593` hotspot 1 → `Battle_Start` (`0x004778A0`).
+impl Order for TakeTheField {
+    type Reply = bool;
+    fn run(self, game: &mut Game) -> bool {
+        turn::take_the_field(game)
+    }
+}
+
+/// `Battle_CheckOutcome` (`0x00477DFC`) or `FUN_0043BE65`'s early exit.
+impl Order for FinishBattle {
+    type Reply = TurnStep;
+    fn run(self, game: &mut Game) -> TurnStep {
+        if !concerns(game, super::battle::battle_sides(game)) {
+            return TurnStep::Stuck;
+        }
+        turn::finish_battle(game)
+    }
+}
+
+/// `[I]` sim state: an unseen report holds the turn's wind-on.
+impl Order for DismissReport {
+    type Reply = TurnStep;
+    fn run(self, game: &mut Game) -> TurnStep {
+        let sides = turn::pending_report(game).map(|r| (r.attacker_owner, r.defender_owner));
+        if !concerns(game, sides) {
+            return TurnStep::Stuck;
+        }
+        turn::dismiss_report(game)
+    }
+}
+
+/// Seated, a battle's question, field and report are its sides' seats' alone;
+/// one with no seated side is anyone's. `[I]` ours, as `take_the_field`'s bystander rule.
+pub(crate) fn concerns(game: &Game, sides: Option<(u8, u8)>) -> bool {
+    let Some((a, d)) = sides else { return true };
+    let seated = |r: u8| game.seats.iter().any(|&(_, realm)| realm == r);
+    !game.seated() || game.player == a || game.player == d || !(seated(a) || seated(d))
+}
+
+/// C260: the host hands a seat's realm to the computer, on every seat at one tick.
+/// `[D]` `Net_OnSessionEvent` (`0x0043E6A2`) eliminates a departed realm instead.
+impl Order for ToComputer {
+    type Reply = bool;
+    fn run(self, game: &mut Game) -> bool {
+        // [I] the host is slot 0: `Driver::host` seats it there.
+        if game.realm_of(l2_net::PlayerSlot::new(0)) != Some(game.player) || self.realm == game.player {
+            return false;
+        }
+        let before = game.seats.len();
+        game.seats.retain(|&(_, r)| r != self.realm);
+        if game.seats.len() == before {
+            return false;
+        }
+        if let Some(r) = game.kingdom.realms.get_mut(self.realm as usize) {
+            r.is_human = false;
+        }
+        for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == self.realm) {
+            u.owner_is_human = false;
+        }
+        // [D] the seats still here had all pressed End Turn: the season goes on.
+        let open = game.kingdom.turn.players_turn_open && !turn::turn_in_flight(game);
+        if open && turn::every_seat_ready(game) {
+            turn::end_players_turn(game);
+            let _ = turn::begin_turn(game);
+        }
+        true
+    }
+}

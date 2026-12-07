@@ -46,9 +46,9 @@
 //! **`Ff_win.wav` is the interesting one.** `Battle_ReturnToCampaign`
 //! (`0x004AB383`) plays a fanfare at two sites and *both* of them name
 //! `ff_lose.wav` — two separate string literals, at `0x004DE8F8` and
-//! `0x004DE904`, holding the same text. A victory fanfare shipped and the
-//! function that would play it plays the defeat one twice. `[V]` that the
-//! binary contains no reference to `ff_win.wav`; `[I]` that this is a bug
+//! `0x004DE904`, holding the same text, one per losing side; a win is silent.
+//! `[V]` that the binary contains no reference to `ff_win.wav`; `[I]` that this
+//! is a bug (docs/bugs.md B62)
 
 mod audio_tables;
 pub use audio_tables::*;
@@ -63,10 +63,8 @@ pub const MUSIC_BATTLE: [&str; 5] = [
     "battle5.wav",
 ];
 
-/// Two siblings ship and are not reached from our engine: `setup2.wav`, which
-/// `Screen_DrawConquest` (`0x0041E1DD`) plays **unlooped** once the campaign is
-/// past its eighth map, and `SETUP3.WAV`, which four sites play over the
-/// credits and the ending. See [`super::track::Music::Setup`].
+/// `setup2.wav`: `Screen_DrawConquest` (`0x0041E1DD`), unlooped past the eighth
+/// map. `setup3.wav`: the four skirmish sites, [`super::Scene::Skirmish`].
 pub const MUSIC_SETUP: &str = "setup.wav";
 pub const MUSIC_SETUP2: &str = "setup2.wav";
 pub const MUSIC_SETUP3: &str = "setup3.wav";

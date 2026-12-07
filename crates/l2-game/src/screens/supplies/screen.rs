@@ -78,29 +78,9 @@ impl SuppliesScreen {
         // `FUN_0043B145` — `Transport_Spawn`, then the source county's ration,
         // labour, crowding and estimate passes. The second of the original's
         // two identical passes is not reproduced: nothing between them moves.
-        let k = &mut ctx.game.kingdom;
-        let owner = k.counties[self.from as usize].owner;
-        let sent = l2_kingdom::supply::spawn(
-            &k.campaign.map,
-            &mut k.counties,
-            &mut k.campaign.units,
-            owner,
-            self.from,
-            self.to,
-            grain,
-            cattle,
-        );
-        self.outcome = match sent {
-            l2_kingdom::supply::Sent::Unit(_) => {
-                let tables = k.tables;
-                let Kingdom { counties, campaign, .. } = k;
-                l2_kingdom::field::herd_update_crowding(
-                    &tables,
-                    &mut counties[self.from as usize],
-                    &mut campaign.map,
-                );
-                Dispatch::Sent(grain, cattle)
-            }
+        let order = crate::command::SendSupplies { from: self.from, to: self.to, grain, cattle };
+        self.outcome = match ctx.issue(order) {
+            l2_kingdom::supply::Sent::Unit(_) => Dispatch::Sent(grain, cattle),
             l2_kingdom::supply::Sent::Nowhere => Dispatch::Nowhere,
         };
         Transition::Pop
@@ -141,8 +121,6 @@ impl Screen for SuppliesScreen {
             return match event {
                 // arm: 0x0042FF10/supplies-right right-release
                 Event::RightClick { .. } => Transition::Pop,
-                // arm: ours/supplies-keyboard-close key
-                Event::KeyDown(Key::Escape) => Transition::Pop,
                 Event::Release { .. } | Event::Pointer { .. } | Event::PointerLeft => {
                     let fired = self.press.event(&widgets(), event);
                     debug_assert!(fired.is_none(), "no supplies widget is a release widget");
@@ -196,7 +174,7 @@ impl Screen for SuppliesScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for i in self.press.tick() {
+        for i in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, i);
             if t != Transition::Stay {
                 return t;

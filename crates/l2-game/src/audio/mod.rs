@@ -46,7 +46,6 @@
 //!   over four clips and a sentinel.
 
 mod engine;
-pub use engine::*;
 mod director;
 pub use director::*;
 mod events;
@@ -61,10 +60,11 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 
 use mixer::Mixer;
-use track::{BattleCycle, BattleKind, Music};
+use track::{BattleCycle, BattleKind};
+#[cfg(test)]
+use track::Music;
 use wav::Sound;
 
 /// The three switches the original's sound options screen (`0x42`) has, in its
@@ -95,7 +95,13 @@ impl Default for Options {
 pub enum Scene {
     ///: `setup.wav` **is** the music, played
     FrontEnd,
-    Campaign { county_count: u8, share_of_map_pct: i32 },
+    /// Skirmish pages 0xB/0xC (and 13): every way in is `Music_Play("setup3.wav", 0, 1)`.
+    Skirmish,
+    /// Ratings 0x2E and rank 0x2F: no Music call reaches them (Battle_CheckOutcome
+    /// `00470000.c:3462-3468`), so the battle bed plays on. [V]
+    Sheet,
+    /// `cue` is [`crate::Game::music_cues`]: a change re-picks the bed as entering does.
+    Campaign { county_count: u8, share_of_map_pct: i32, cue: u32 },
     /// **The conquest interstitial, screen `0x1C`** — the one screen over a
     /// running game that is not campaign music. `Screen_DrawConquest`
     /// (`0x0041E1DD`) opens with
@@ -162,7 +168,7 @@ mod tests {
         assert!(!a.is_live());
         assert_eq!(a.file_count(), 0);
         a.follow(Scene::FrontEnd);
-        a.follow(Scene::Campaign { county_count: 1, share_of_map_pct: 7 });
+        a.follow(Scene::Campaign { county_count: 1, share_of_map_pct: 7, cue: 0 });
         a.follow(Scene::Battle(BattleKind::Siege));
         a.play_music(Music::Scroll(3));
         a.play_effect(names::fanfare::MESSAGE);
@@ -188,8 +194,8 @@ mod tests {
         let mut a = Audio::silent();
         a.follow(Scene::FrontEnd);
         assert_eq!(a.scene, Some(Scene::FrontEnd));
-        a.follow(Scene::Campaign { county_count: 4, share_of_map_pct: 30 });
-        assert_eq!(a.scene, Some(Scene::Campaign { county_count: 4, share_of_map_pct: 30 }));
+        a.follow(Scene::Campaign { county_count: 4, share_of_map_pct: 30, cue: 0 });
+        assert_eq!(a.scene, Some(Scene::Campaign { county_count: 4, share_of_map_pct: 30, cue: 0 }));
     }
 
     #[test]
@@ -201,7 +207,7 @@ mod tests {
             a.follow(Scene::Battle(BattleKind::Field));
         }
         assert_eq!(a.battle, after_one, "the counter moved during one battle");
-        a.follow(Scene::Campaign { county_count: 3, share_of_map_pct: 20 });
+        a.follow(Scene::Campaign { county_count: 3, share_of_map_pct: 20, cue: 0 });
         a.follow(Scene::Battle(BattleKind::Field));
         assert_ne!(a.battle, after_one);
     }
@@ -276,10 +282,10 @@ mod tests {
     #[test]
     fn turning_music_off_forgets_what_was_playing() {
         let mut a = Audio::silent();
-        a.follow(Scene::Campaign { county_count: 4, share_of_map_pct: 30 });
+        a.follow(Scene::Campaign { county_count: 4, share_of_map_pct: 30, cue: 0 });
         a.set_options(Options { music: false, ..Options::default() });
         assert_eq!(a.scene, None, "so that turning it back on re-derives");
-        a.follow(Scene::Campaign { county_count: 4, share_of_map_pct: 30 });
+        a.follow(Scene::Campaign { county_count: 4, share_of_map_pct: 30, cue: 0 });
         assert_eq!(a.scene, None, "and follow does nothing while music is off");
     }
 }

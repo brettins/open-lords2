@@ -24,6 +24,8 @@ pub(crate) fn resolve_battle(
     seed: u64,
     fought: Option<BattleRunner>,
 ) -> Option<BattleReport> {
+    // g_battleCounty: Battle_BeginFromCampaign 0x004A7158 004a0000.c:2973, Siege_LaunchAssault :3621 [I] same county.
+    kingdom.campaign.battle_county = county;
     let before = |k: &Kingdom, id: usize| k.campaign.units.get(id).map_or(0, |u| u.men);
     let (attacker_before, defender_before) = (before(kingdom, attacker), before(kingdom, defender));
     let owner_of = |k: &Kingdom, id: usize| k.campaign.units.get(id).map_or(0, |u| u.owner);
@@ -193,6 +195,14 @@ fn fight(
         if runner.conclusion().is_some() {
             break;
         }
+        // **One order runs out.** A shooting unit pins its own destination to
+        // the shooter cell (`BattleMan_StateCloseToAttack`, `0x00484BF9`,
+        // `00480000.c:2055-2056`) and no order handler ever runs for a human
+        // unit, so the stand-in points again. [`RECHARGE_EVERY`] carries the
+        // interval and the handlers it is read from.
+        if runner.tick % RECHARGE_EVERY == 0 {
+            point_again_for_the_absent_player(kingdom, &mut runner, attacker, defender);
+        }
     }
     let damage = runner.castle_damage();
     let (verdict, resolution) = conclude_fight(kingdom, attacker, defender, runner);
@@ -209,9 +219,6 @@ pub(crate) fn muster_with(
     for (slot, men) in counts.iter_mut().zip(u.troops.iter()) {
         *slot = (*men).max(0) as u32;
     }
-    if let Some(band) = u.mercenaries {
-        counts[band.troop.index()] += band.men().max(0) as u32;
-    }
     for (slot, count) in extra.counts().into_iter().enumerate() {
         counts[7 + slot] = count.max(0) as u32;
     }
@@ -222,5 +229,12 @@ pub(crate) fn muster_with(
             .map(|t| (l2_sim::ALL_TROOPS[t], counts[t]))
             .collect(),
     )
+}
+
+/// `mercTroop` (`+0x195`) and `mercMen` (`+0x196`), which `Battle_RaiseSide`
+/// (`0x0047FEA7`) raises after the eleven, flagged; `mercMen == 0` raises none.
+pub(crate) fn band_of(kingdom: &Kingdom, id: usize) -> Option<(Troop, u32)> {
+    let band = kingdom.campaign.units.get(id)?.mercenaries?;
+    (band.men != 0).then(|| (l2_sim::ALL_TROOPS[band.troop.index()], band.men as u32))
 }
 

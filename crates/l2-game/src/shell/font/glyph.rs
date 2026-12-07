@@ -80,8 +80,14 @@ fn in_table(c: char) -> bool {
 
 impl Font {
     pub fn new(bytes: Vec<u8>, line: i32) -> Result<Font, String> {
+        let rect_heights = l2_formats::Pl8::parse(&bytes)
+            .map_err(|e| e.to_string())?
+            .frames
+            .iter()
+            .map(|f| f.height)
+            .collect();
         let sheet = Sheet::new(bytes).map_err(|e| e.to_string())?;
-        Ok(Font { sheet, line, raises_accents: false })
+        Ok(Font { sheet, line, raises_accents: false, rect_heights, sharp: None })
     }
 
     /// This font, as `&g_fontBody`: [`ACCENT_RAISE`]'s characters one pixel
@@ -91,6 +97,15 @@ impl Font {
     pub fn raising_accents(mut self) -> Font {
         self.raises_accents = true;
         self
+    }
+
+    pub fn with_sharp(mut self, face: Font) -> Font {
+        self.sharp = Some(Box::new(face));
+        self
+    }
+
+    fn sharp_on(&self, canvas: &Canvas) -> Option<&Font> {
+        self.sharp.as_deref().filter(|_| canvas.is_sharp())
     }
 
     pub fn raises_accents(&self) -> bool {
@@ -105,7 +120,7 @@ impl Font {
         }
     }
 
-    fn glyph(&self, c: char) -> Option<DecodedFrame> {
+    pub(super) fn glyph(&self, c: char) -> Option<DecodedFrame> {
         let code = c as u32;
         if code < GLYPH_MAP_BASE as u32 {
             return None;
@@ -116,6 +131,17 @@ impl Font {
             return None;
         }
         self.sheet.frame(entry as usize - 1)
+    }
+
+    /// `Glyph_Draw` 0x00402A14 adds record +0x0D to y, but `FUN_004B41B7` copies only
+    /// width x record height from `g_spriteDataOffset`: the inked overhangs of `v`, `w` never draw. [V] pixels, army-panel
+    pub(super) fn overhang(&self, c: char, frame: &DecodedFrame) -> i32 {
+        let slot = (c as u32).wrapping_sub(GLYPH_MAP_BASE as u32) as usize;
+        let rect = GLYPH_MAP
+            .get(slot)
+            .and_then(|&e| self.rect_heights.get((e as usize).wrapping_sub(1)))
+            .map_or(frame.height, |&h| h);
+        frame.height.saturating_sub(rect) as i32
     }
 
     /// How wide a string **measures** — `FUN_004014F0`, which is what
@@ -148,23 +174,30 @@ impl Font {
     /// One glyph, as a mask: every pixel the frame paints is written in
     /// `colour`, because the font sheets carry a shape and the caller carries
     /// the colour (`Glyph_Draw` blits through `DAT_0057D3BC`).
-    fn blit_mask(canvas: &mut Canvas, frame: &DecodedFrame, x: i32, y: i32, colour: u8) {
-        for row in 0..frame.height as i32 {
+    fn blit_mask(canvas: &mut Canvas, frame: &DecodedFrame, from: i32, x: i32, y: i32, colour: u8) {
+        for row in from..frame.height as i32 {
             for col in 0..frame.width as i32 {
                 let i = (row * frame.width as i32 + col) as usize;
                 if !frame.opaque[i] {
                     continue;
                 }
-                let (px, py) = (x + col, y + row);
-                if px < 0 || py < 0 || px >= canvas.width as i32 || py >= canvas.height as i32 {
-                    continue;
-                }
-                canvas.set(px as usize, py as usize, colour);
+                canvas.put(x + col, y + row, colour);
             }
         }
     }
 
     pub fn draw(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, style: &Style) -> i32 {
+        self.draw_at(canvas, x, y, s, style, sharp::Anchor::Left)
+    }
+
+    fn draw_at(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, style: &Style, at: sharp::Anchor) -> i32 {
+        match self.sharp_on(canvas) {
+            Some(face) => sharp::draw(self, face, canvas, x, y, s, sharp::Ink::Style(style), at),
+            None => self.draw_plain(canvas, x, y, s, style),
+        }
+    }
+
+    pub(super) fn draw_plain(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, style: &Style) -> i32 {
         let mut pen = x;
         for c in s.chars() {
             let Some(frame) = self.glyph(c) else {
@@ -172,11 +205,12 @@ impl Font {
                 continue;
             };
             let y = y + self.lift(c);
+            let from = self.overhang(c, &frame);
             if let Some((up, down)) = style.shadow {
-                Font::blit_mask(canvas, &frame, pen, y - 1, up);
-                Font::blit_mask(canvas, &frame, pen, y + 1, down);
+                Font::blit_mask(canvas, &frame, from, pen, y - 1, up);
+                Font::blit_mask(canvas, &frame, from, pen, y + 1, down);
             }
-            Font::blit_mask(canvas, &frame, pen, y, style.colour_of(c));
+            Font::blit_mask(canvas, &frame, from, pen, y, style.colour_of(c));
             pen += frame.width as i32 + 1;
         }
         pen - x
@@ -187,6 +221,13 @@ impl Font {
     /// in `colour`. Returns the pen advance, like [`Font::draw`]. **[V]**, see
     /// [`DROP_SHADOW_COLOUR`] for the arm and the eight painters that take it.
     pub fn draw_dropped(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, colour: u8) -> i32 {
+        match self.sharp_on(canvas) {
+            Some(face) => sharp::draw(self, face, canvas, x, y, s, sharp::Ink::Dropped(colour), sharp::Anchor::Left),
+            None => self.dropped_plain(canvas, x, y, s, colour),
+        }
+    }
+
+    pub(super) fn dropped_plain(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, colour: u8) -> i32 {
         let mut pen = x;
         for c in s.chars() {
             let Some(frame) = self.glyph(c) else {
@@ -194,8 +235,9 @@ impl Font {
                 continue;
             };
             let y = y + self.lift(c);
-            Font::blit_mask(canvas, &frame, pen + 1, y + 1, DROP_SHADOW_COLOUR);
-            Font::blit_mask(canvas, &frame, pen, y, colour);
+            let from = self.overhang(c, &frame);
+            Font::blit_mask(canvas, &frame, from, pen + 1, y + 1, DROP_SHADOW_COLOUR);
+            Font::blit_mask(canvas, &frame, from, pen, y, colour);
             pen += frame.width as i32 + 1;
         }
         pen - x
@@ -215,7 +257,7 @@ impl Font {
         style: &Style,
     ) -> i32 {
         let offset = ((width - self.width(s)) / 2).max(0);
-        self.draw(canvas, x + offset, y, s, style)
+        self.draw_at(canvas, x + offset, y, s, style, sharp::Anchor::Mid)
     }
 
     pub fn draw_right(
@@ -226,7 +268,7 @@ impl Font {
         s: &str,
         style: &Style,
     ) -> i32 {
-        self.draw(canvas, right - self.width(s), y, s, style)
+        self.draw_at(canvas, right - self.width(s), y, s, style, sharp::Anchor::Right)
     }
 }
 

@@ -27,7 +27,6 @@ pub struct CastleScreen {
     /// is the same value at the same moment.
     selected: Option<usize>,
     pub choice: CastleChoice,
-    pub message: Option<&'static str>,
     press: Press,
 }
 
@@ -40,7 +39,6 @@ impl CastleScreen {
             county,
             selected: None,
             choice: CastleChoice::None,
-            message: None,
             press: Press::new(),
         }
     }
@@ -67,42 +65,35 @@ impl CastleScreen {
     }
 
     pub fn materials(&self, ctx: &Ctx) -> (i32, i32) {
-        let t = &ctx.game.kingdom.tables;
-        let (mut wood, mut stone) = industry::castle_cost(t, self.castle_type(ctx));
-        let standing = ctx.game.kingdom.counties[self.county as usize].castle_type;
-        if standing != 0 {
-            let (had_wood, had_stone) = industry::castle_cost(t, standing);
-            wood -= had_wood;
-            stone -= had_stone;
-        }
-        (wood, stone)
+        let k = &ctx.game.kingdom;
+        industry::castle_bill(&k.tables, &k.counties[self.county as usize], self.castle_type(ctx), k.options.quirks)
     }
 
     pub(super) fn confirm(&mut self, ctx: &mut Ctx) -> Transition {
         let want = self.castle_type(ctx);
-        let t = ctx.game.kingdom.tables;
-        let county = &mut ctx.game.kingdom.counties[self.county as usize];
-        if let Some(why) = industry::castle_refusal(&t, county, want) {
-            self.choice = CastleChoice::Refused(why);
-            self.message = Some(match why {
-                // `L2.eng` 147/1 and 290/1, the two the original sends.
-                CastleRefusal::AlreadyBuilt => {
-                    "THE CASTLE IN THIS COUNTY IS ALREADY OF THE TYPE YOU PROPOSE"
+        let order = crate::command::OrderCastle { county: self.county, castle: want };
+        match ctx.issue(order) {
+            crate::command::Castled::Refused(why) => {
+                self.choice = CastleChoice::Refused(why);
+                // `CastleBuild_Confirm` 0x00436B59: `Msg_Enqueue(0,g_localPlayer,0x93,…)`
+                // and `(…,0x122,…)`; `NoSuchType` is ours and sends nothing.
+                let group = match why {
+                    CastleRefusal::AlreadyBuilt => Some(crate::message::group::CASTLE_ALREADY),
+                    CastleRefusal::Downgrade => Some(crate::message::group::CASTLE_STRONGER),
+                    // [D] CastleBuild_Confirm 0x00436B59 has two guards; an unknown type is our input check.
+                    CastleRefusal::NoSuchType => None,
+                };
+                if let Some(group) = group {
+                    let player = ctx.game.player;
+                    let record = crate::message::Record { to: player, group, ..Default::default() };
+                    ctx.game.messages.enqueue(record, player);
                 }
-                CastleRefusal::Downgrade => {
-                    "YOUR CURRENT CASTLE IS STRONGER THAN THE ONE YOU PROPOSE, MY LORD"
-                }
-                CastleRefusal::NoSuchType => "THERE IS NO SUCH CASTLE",
-            });
-            return Transition::Pop;
+                return Transition::Pop;
+            }
+            crate::command::Castled::Ownerless => return Transition::Pop,
+            crate::command::Castled::Ordered => {}
         }
-        let owner = county.owner as usize;
-        let l2_kingdom::Kingdom { counties, realms, campaign, .. } = &mut ctx.game.kingdom;
-        let Some(realm) = realms.get_mut(owner) else { return Transition::Pop };
-        industry::order_castle(&t, &mut counties[self.county as usize], realm, want);
-        l2_kingdom::map::stamp_castle_terrain(&mut campaign.map, self.county, want);
         self.choice = CastleChoice::Ordered(want);
-        self.message = Some("CONSTRUCTION BEGINS");
         if ctx.game.prefs.animations {
             return Transition::Push(ScreenId::Movie(crate::movie::Film::Castle(want - 1)));
         }
@@ -127,7 +118,7 @@ impl Screen for CastleScreen {
         if let CastleChoice::Ordered(_) = self.choice {
             return Transition::Pop;
         }
-        if let Some(widget) = self.press.tick().next() {
+        if let Some(widget) = self.press.tick(&mut ctx.game.pulses).next() {
             if widget == 0 {
                 return self.confirm(ctx);
             }
@@ -147,11 +138,6 @@ impl Screen for CastleScreen {
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
-            Event::KeyDown(Key::Escape) => {
-                self.choice = CastleChoice::Cancelled;
-                Transition::Pop
-            }
-            Event::KeyDown(Key::Enter) => self.confirm(ctx),
             Event::DoubleClick { .. } => {
                 let fired = self.press.event(&widgets(), event);
                 debug_assert!(fired.is_none(), "both castle-build widgets are kind 5");
@@ -200,6 +186,11 @@ impl Screen for CastleScreen {
                     }
                 }
                 Transition::Stay
+            }
+            // Screen_FrameInput 0x0042FF10 `00420000.c:7134`: `g_mouseRightReleased` -> g_screenId = 0, orders nothing. [V]
+            Event::RightClick { .. } => {
+                self.choice = CastleChoice::Cancelled;
+                Transition::Pop
             }
             _ => Transition::Stay,
         }

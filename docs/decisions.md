@@ -4040,7 +4040,7 @@ because an army already sitting in a castle has no orders to give.
 It became reachable here the moment diplomacy started aiming armies, and it arrived as a
 panic in `unit::combine` — `units.remove(from)` followed by `get_mut(into)` on the slot just
 emptied. **Refused rather than reproduced**, in `conquest::reach_castle_building` and
-`Kingdom::garrison_army`: reproducing this one means reproducing a use-after-free, and the
+`conquest::garrison_apply` (`Kingdom::garrison_army`, a second port, deleted for #59): reproducing this one means reproducing a use-after-free, and the
 behaviour it would produce in the original is not a rule anybody could have observed.
 
 Worth recording for one reason beyond the fix: **it was found by a behaviour change three
@@ -6532,7 +6532,7 @@ way is the one C119 already named.
 
 **Three — the defect, and it is the same mistake one argument to the left.** Our
 `Pen::number_centred` built `" {value} "` for every caller. The suffix is *inside what gets
-measured*: `FUN_004025D7` is `x + max(0, (width − FUN_004014F0(buffer)) / 2)` and
+measured* (**corrected by C248:** it is not; no caller draws it): `FUN_004025D7` is `x + max(0, (width − FUN_004014F0(buffer)) / 2)` and
 `FUN_004014F0` charges four pixels for a space wherever it sits and trims nothing. So an
 invented trailing space widens the measure by four and moves the digits **two pixels left**.
 
@@ -7327,6 +7327,9 @@ the omission it describes* — and the first where the prose names the **guard c
 it then does not write. The two siblings are `Screen_DrawEndTurn`'s missing caption
 (which we do reproduce) and `FUN_0041A639`'s turn timer (which we do not).
 
+> **Superseded by C247:** the machine now waits in phase 4 as the original
+> does, and the menu bar's guard is the literal `aiStep < 999`.
+
 **And the fix is not the literal clause**, which is the part a careful reader gets
 wrong. Our turn model inverts the original's: its phase 4 *is* the interactive phase,
 with the human parked at `aiStep == 1` while the AI steps behind him; ours parks the
@@ -7499,7 +7502,7 @@ minutes somebody has the game open. **The launcher is the primary mechanism** �
 4. **The launcher could not pass an argument.** `play.ps1` declared `[CmdletBinding()]`
    and ended in `& $copy @args`, and an advanced script has no `$args`. Every argument
    was a binding error before the build even started: *"A positional parameter cannot
-   be found that accepts argument 'F:\games\Lords of the Realm II'"*. `l2-game`
+   be found that accepts argument '$LORDS2_DIR'"*. `l2-game`
    requires a game directory, so **the launcher had never launched the game** — and it
    was one message from being handed to the player as a desktop-shortcut line.
    `docs/plan.md` §3.1 already says it: *a development tool that is quietly broken is
@@ -9888,6 +9891,21 @@ no side test on the walking arm. The archers that walked were as likely the play
 is untouched and still held; what changes is that its premise now has to be re-measured against a
 `begin_fight` that orders nobody.
 
+**Re-measured 2026-09-17, against a save of a battle the player gave no order in.**
+`noorders-start.sav` / `noorders-end.sav`: 52 men against a 129-man county levy, no order, the
+defence held with 60 of its 129. Fought unordered, ours holds it eight times out of eight and
+leaves the defence 47 — `tests/seam/no_orders.rs`. So the held branch's state 17 lands, and the
+premise it was held on is answered from the *AI's* side: of 322 arrows in that battle 83 leave
+state 17, none of them before the first melee casualty, because `Order_ShootAtUnit` sits on
+`UnitOrder_FieldFoot`'s aggressive arm and the AI has to be hit first.
+
+**And the stand-in had to point twice.** One order runs out: state 17 stops a closing archer at
+bow range and `movStraff` holds it there, the unit re-forms on it, and a cautious remnant 40 cells
+away never comes — `engagement::tests` and the seam's fought battle both stood off at 12,000
+ticks. `point_again_for_the_absent_player` re-issues the charge each 100-tick window **at the
+enemy's living centre** rather than at its home marker, which is what a player's clicks do; the
+opening order is unchanged, so no fixture's first frame moved.
+
 **The rule this is under is rule 5, and the failure mode is the one rule 5 exists for.** The
 deviation was *declared* — the module header said `fight` issues *"the one order a player always
 issues"* — and declaring it is what made it invisible. A stand-in for a missing input belongs on
@@ -10015,7 +10033,7 @@ Three of them are now built — `Sidebar_Button` hotspot 1's mercenary offer
 `Panel_OpenPopulation`'s health line (`FUN_004B3768`), and the map information panel's
 sentence about whatever it opened on (`FUN_004B37BC`, both openers of screen `0x04`).
 `reproduced` 86 → **89** of 143; `blocked` 23 → **19**; the non-voice files this engine can
-reach, 30 → **55**, and the install total this engine can reach, 678 → **703** of 771.
+reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771.
 
 **Three things the reading found that building would not have.**
 
@@ -10741,6 +10759,8 @@ settling against a real file before anything reads it.
 
 **C197 — the turn was a screen's job and it is the frame's,
 and the `else` branch nobody built gave away a county the original refuses.**
+
+> **Amended 2026-09-23 (agent/turn-gate-setup):** the claim below that the turn winds on under an open letter and a menu is wrong. The gate is not in `Battle_Frame` but in `FUN_004BB978` 0x004BB978 (`004b0000.c:7641`), which counts due ticks: none while `DAT_004E31B0[g_screenId] != 0` (0x12, 0x13, 0x1C, 0x1F, 0x21-0x28, 0x31-0x45) or, in single player, while `g_messageGroup != 0`. [V] `screen/tick_gate.rs`.
 
 Two defects the capture-letters branch found and left, and they are one entry because both
 were read out of the same two functions.
@@ -12406,3 +12426,577 @@ The pose machine (4f7d5be6 and its parents): Motion::Shooting with Anim_DrawBowA
 Skirmish setup (4b0a34ff): page 12 out of the widget table 0x004DCF68 and page 13's file box with its scroll base DAT_004EA1A0; Skirmish_FillArmies 0x0042BF46 (g_troopStrengthWeight is eleven wide); Go FUN_0043D5B7 through FUN_0042B9C4's field by category; the castle level **is the row**, Battlefield_BuildCastle(DAT_0056D590), and DAT_004D4B18 is 1 at rows 5, 6 and 9 to 13; Back FUN_0043D649 to page 1. Ten arms in docs/arms.json, screen 0x1F, group front-end — and the exe cut them in half: the kind byte at +0x0F says the scroll arrows, the seesaw, the categories, the side swap and the file field are kind 2, left-press-held, and ours answer the down edge and not the 320 ms pulse, so five are reproduced and five are missing. Nothing in the engine answers Kind::Held yet.
 
 Faces and pointers: the peasants' letter (03a0f25c) blits Faces.pl8 frame 0x11 under population 0xF0 and 0x10 above it (Msg_DrawWindow category 0x02); the ending letter (45ef1171) blits the sender's face, g_messageFrom 0x00553EE0, and Victory posts from realm 0. The seven RT_GROUP_CURSOR resources of Lords2.exe are read at run time and scaled with the canvas (App_InitWindow 0x004B2258).
+
+**C235 — A besieging army imported with no engines ordered stormed the castle three seasons early.**
+
+`l2_scenario`'s `read_unit` wrote `engines: Default::default(), siege_seasons_left: 0`, because `l2_formats::save::Unit` stopped short of `+0x182`. `Siege_BuildTick` (`0x004A8507`) skips any record with `ordered == 0`, so an army with no records has nothing remaining and reports ready on its first tick; phase 2 then ran `Siege_LaunchAssault`, whose gate is `level < 3 || engines > 0`, and county 4 is a palisade (`castleType` 1, level 0). Realm 1's 43 men stormed it bare-handed against a 149-man garrison the original leaves standing for three more turns. `l2_kingdom::siege::build_tick`'s own doc comment already said an army with no engines ordered returns true on its first tick; the two sentences were never put side by side.
+
+Imported: the three build records at unit `+0x182 + e*6` (three `i16`: ordered, percent, work done) as `l2_formats::save::SiegeEngine`, and `+0x19C` `siegeSeasonsLeft`, which `l2-formats` already read and the importer dropped. `docs/armies.md` §4; the ladder is asserted against the four fixtures in `crates/l2-kingdom/tests/siege/main.rs`.
+
+`crates/l2-game/tests/differential.rs`: 914 → 927 of 932 agree, 271 → 278 of the 279 fields the original's End Turn moved. Both siege pairs' `realm.strength`, `realm.score` and `realm.wages` rows went and none arrived; siege 12->13 is clean but for the unsimulated `global.ai_lords`. Ablated by measurement in both directions on one tree.
+
+**C236 — C81 said a unit at the ditch walks to "a dry slot beside it". It walks onto the moat.**
+
+`Formation_FindNearbySlot` (`0x0048A38E`, `00480000.c:4077-4081`) opens on
+`if (surface == 2) { g_formationOriginX = targX; g_formationOriginY = targY; return 1; }` —
+a short-circuit ahead of the catapult arm at `:4082` and ahead of the ring search, and the
+one arm C81 never read. `Formation_RectIsClear` (`0x00489F9D`, `:3974`) does reject the
+rectangle for `surface == 2`, which is the half C81 has right; what follows is not a search
+for dry ground but the target cell handed straight back. `Formation_AssignSearchedSlots`
+(`0x00489798`, `:3758`) calls it once per figure and the claim list at `:4118-4121` is only
+written on the loop path, so **every figure of the unit is sent to the same moat cell**, and
+`BattleMan_Step`'s state-9 arm latches the cell it is already standing at rather than one it
+was stopped by.
+
+C81's three findings stand — the flag is `DAT_00553FE4` off the *unit's* destination, the
+handler's tail retargets, the reform gate exists. Only its account of where the figures walk
+is corrected, in `crates/l2-sim/src/runner/orders.rs`.
+
+---
+
+**C237 — C221's mid-battle save refusal is reversed: the original's block table already carries the battle, and now so does ours.**
+
+C221 refused the save because encoding `LiveBattle` was priced at 196 fields over 16 structs. The price stands; the reason to pay it is that `Save_Write` (`0x004ADE93`) does not serialise anything either — it walks `{u32 address, u32 length}` records at `0x004DE960` and writes live memory, and four of the 225 blocks **are** the battle: `g_battlefield` (`0x005440E0`, 51,200 = 80x80x8, block 1), `g_battleMen` (`0x00554480`, 34,992 = 81 x 0x1B0, block 7), the missiles (`0x0057A100`, 7,676 = 101 x 0x4C, block 8) and `g_battleUnits` (`0x00566520`, 4,212 = 81 x 0x34, block 9). **[V]** — all four are all-zero in `battle-before.sav`, saved on the map, and non-zero in `noorders-start.sav` and `fought-start.sav`, saved with the battle screen open; so are `g_battleArmyA` / `g_battleArmyB` (blocks 33 and 34, `0x00568210` / `0x00568218`). A refusal was our format's, not the game's.
+
+Ours: `impl Encode`/`Decode` beside each record it belongs to — `l2-sim`'s `terrain/save.rs`, `unit/save.rs`, `ai/save.rs`, `missile/save.rs`, `siege/save.rs`, `runner/save.rs`, `save.rs` and `cue.rs`, and `l2-game`'s `save/battle.rs` — so `crates/l2-testkit/tests/encoding` checks every field of all of them; ablating `Fighter::polar` out of the encoder turns it red. Three fields are excused: `BattleRunner::positions` and `::blocked` are re-derived on load from `fighters` and `field.cells[c].impassable()`, which `sync_positions` and `rebuild_blocked` are the only writers of, and `Ai::last_action` is a trace nothing branches on. Save version 6 -> 7.
+
+Landing: `Transition::Resume(ScreenId)` — go to the screen, and put it where the asking screen stood if the stack has not got it. `Transition::Goto` clears the stack, which would leave the campaign map nowhere to return to when the battle ends. The original restores `g_battlePhase` (`0x0057C8FC`) from block **14** and not `g_screenId` (`0x004EAC50`), which is in no block: it knows a battle is running, not which screen was open, so the stack rule is `[D]`. **Corrected on the oracle check:** this cited block 73, `0x00569584`, which is `g_turnPhase`.
+
+Two more `[D]`, both outside the table, both found by the same check. `g_aiStrengthAdvantage` (`0x004EEA98`) and `g_aiAdvantageTimer` (`0x004D9C70`) are stored by us and by nothing in `Save_Write`: the original recomputes both within 101 frames (`Battle_UpdateStrengthAdvantage` `0x0047FC01`), and a load that waited would run up to 101 frames of handlers off a zeroed advantage — which the round-trip test catches as a split digest. `crates/l2-sim/src/ai/save.rs`'s header first put that global at `0x0053E984` block 63, which is the unit a player's orders go to (`Battle_FormationKey` `0x0043C77A`). The occupancy grid is the third: the original's cell record is eight bytes (`g_battlefield`) and carries no figure index, so `NO_OCCUPANT` and its length check are this format's.
+
+**C238 — Full screen by default, a window by Alt+Enter; settings saved on change; the install found without an argument.**
+
+`Display_Init` (`0x0042E5C0`) forces `g_optFullScreen` (`0x0053F228`) to 1 on any desktop that is not 8bpp, and `Opt_ToggleFullScreen` (`0x00434B10`) then refuses with message `0x104`: on every modern desktop the original is full screen and cannot leave it. Ours starts borderless full screen (`Prefs::full_screen`, `FullScreen=` in `prefs.ini`, default 1), the Display panel's row kept the original's refusal (until C283, which makes it switch), and **Alt+Enter toggling a window is ours `[D]`** (`docs/arms.json` `ours/windowed-toggle`), kept because a window is how a desktop player shares the screen with anything else. F5's snap acts only in the window.
+
+`Options_Save` (`0x004AE15F`) runs once, after the message loop (`0x0040EBFE`), so a crash loses the session's settings. Ours writes `prefs.ini` whenever the block differs from what was last written `[D]`; the panic hook writes `crash-<UTC>.log` beside the saves and shows a box (`src/crash.rs`, `src/launch.rs`).
+
+The original runs from its own folder and looks for nothing (`Ini_ReadConfig` `0x0040ECC4` reads sierra.ini for the CD drive and hardware keys, never an install path). Ours is a separate program, so it looks: the argument (an error if it is not an install), `LORDS2_DIR`, `InstallDir=` in `prefs.ini`, its own folder and the one above, GOG's registry key `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games\1207663263` `path` `[V]` on the developer's machine, then common folders `[I]` (GOG, Galaxy, Steam, `C:\SIERRA\LORDS2`), then a folder picker. A folder counts if it holds `L2_maps.dat` and `Lords2.exe` or `L2.eng`. The one found is remembered.
+
+**C239 — Save formats are frozen within a release; a save of another format says so.**
+Both layers carry a format version (`l2_game::save::VERSION`, the world's `l2_kingdom::save::VERSION`) and refuse any other with `UnsupportedVersion { found, supported }`. The policy: within a release neither format changes. A release that changes one bumps its `VERSION`, and keeps a reader for the previous release's version only when the change is a pure addition with defaults; then `MIN_READABLE` (beside each `VERSION`) is lowered to that version and a fixture of it must load (`every_fixture_either_loads_or_is_refused_on_its_version`). Otherwise `MIN_READABLE` equals `VERSION`. Between releases, on `main`, versions move freely and old saves are refused.
+
+The refusal is `[D]` ours on screen: *"This save was made by an older (or newer) build of the game (save format N; this build reads M)."*, drawn in the save box's failure line under its latch (`SaveLoad_Tick` `0x004AD9F0` :5791-5794) on both the front-end and the in-game box, and held until the name is edited. No `L2.eng` string says this; 40/4 *"File error. Operation canceled."* stays for every other failure, and an in-game failure that is not a version still closes the box as the original's does (:5746). The original's `.sav` is an unversioned memory dump and has no equivalent to cite.
+
+---
+
+**C240 — a dropped network seat halts the session; the survivor's save goes on with the AI in that realm.**
+
+A closed connection or sixty seconds of silence (`net::TIMEOUT`, `[I]` ours) halts lockstep for everyone. An in-session AI takeover was rejected: every survivor would have to agree on the tick the seat stopped, which needs a consensus round the protocol does not have. Instead `Live::report` (`net/live.rs` `hand_to_ai`) clears `is_human` on the absent seats' realms and units in the frozen world and names the leaver; `ai::steps` skips `is_human` realms, so a save of that world, which loads with `multiplayer` false, is played on by the AI. `net_game` `live_drop`. Netcode is ours, not the oracle's (`docs/netcode.md` section 8).
+> **Superseded by C260:** a joiner that leaves is handed to the computer at one tick and the
+> others play on; a dropped joiner is waited for; only a seat that loses its host still stops.
+
+**C241 — *Start game help* opens our own help window, not Windows'.**
+
+`Opt_GameHelpContents` (`0x00434942`, Help options row 3) is one call, `WinHelpA(hwnd, "l2help.hlp", HELP_CONTENTS, 1)`: the viewer is Windows', and `winhlp32` has not shipped since Vista. Ours reads `L2help.hlp` itself (`l2-formats/src/hlp.rs`: text, the 0xE2/0xE3 hotspots, `|CONTEXT`; `[V]` 168 of 168 context offsets land on a topic header) and shows a topic in the game's window, body font and the save box's scroll arrows (System.pl8 35/37), with OK and a Back labelled `L2.eng` 11/9. All of it is `[D]`: no function of the binary draws a help viewer. Scrolling is by the arrows only, as nothing in the original scrolls by wheel or key. A popup hotspot (0xE2) opens its topic like a jump; fonts and the 41 bitmaps are not drawn. The DOS release has no `L2help.hlp`, and the screen closes at once. `g_screenId` stays `0x31` under WinHelp, so tooltips and the tip view read `ScreenId::Help` as `0x31` `[I]`.
+
+**C242 — The developer screen index opens on Ctrl+D, not I.**
+
+The index (`screens/index.rs`) is ours, not the original's: `App_WndProc` (`0x004B29BE`) routes no key to it. On the front end it was on `I`, which took a letter from the page-4 name field (`Screen_HandleInput` raises `g_editActive` `0x005AEB78` there). Ctrl+D types no letter, so the name field loses none; that the original binds nothing to it on the front end is `[I]`, not read. `[D]`, a developer aid; arm `ours/setup-key-index`.
+
+**C244 — a letter's text travels inside its command.**
+
+`GameCommand::SendLetter` (tag 31) carries the addressee, kind, gold, county and the text; every peer stores the text in `MessageQueue.letters[from]` and only the addressee's ring takes the category-`0x0C` record. This is the original's net command `0x49` (`NetCmd_ReadDiploLetter` `0x00445960`) in our lockstep stream: `docs/netcode.md` §5 *A letter between seats*. The queue is per seat and outside the digest. `[D]` the length prefix: the original sends a fixed 0xCA bytes.
+
+**C243 — in battle, a stalled network game says so.**
+
+`FUN_0042476B` (`0x0042476B`, 00420000.c:1396) draws its wait glyph only when `g_battlePhase == 0`, and nothing in a battle. Ours draws a "WAITING FOR THE OTHER PLAYERS..." box there `[D]`: a battle frozen with no sign reads as a hang. `L2.eng` has no group for it (`net/status.rs`).
+
+**C245 — in a network game, the world changes only through commands; Load is refused.**
+
+Presentation code (screens, the frame driver, the letter ring, sound, the app shell) may not change hashed state (`net::sim::encode_state`, `encode_progress`) except by `GameCommand`. Three exceptions were one peer's alone: Load swapped the whole world (`screens/saveload/screen/methods.rs`), so in a network game it is refused with *"A network game cannot load a save. Saving is allowed; resuming one is not, yet."* `[D]`, no `L2.eng` string; saving stays per seat and resuming a network game is out of scope. F4's `add_hits` (`App_WndProc` `0x004B29BE` `case 0x73`) is off under `net.lockstep`. A skirmish's `battle.take()` is local by construction (`setup/`) and `debug_assert`s so. `command/purity_tests.rs` scans for mutation patterns; each allowed hit names its file, pattern and the gate that must stand beside it. Single player is unchanged.
+
+**C246 — our event trace lives in `l2-net` behind a `trace` feature that only tests turn on.**
+
+The differ (row trace-harness) needs our game to emit what `native/l2-trace` records from the original: sound, screen, message, phase, ai, order, rand, draw, text, film, each under the original's address and `docs/symbols.md` name. `l2-kingdom` and `l2-sim` may not gain dependencies and `l2-net` is already a zero-dependency dependency of both, so the sink is `l2_net::trace` (a thread-local `Vec<Record>`) and the sites use `l2_net::trace!`, `trace_changed!` and `trace_do!`, which expand to nothing, arguments unevaluated, without the feature. A new `l2-trace` crate was the alternative: one more manifest line in every emitting crate for the same result. `l2-view` names `l2-net` directly for the draw events; it was already below it through `l2-sim`. Only `l2-game`'s `[dev-dependencies]` enables `l2-net/trace`, and resolver 2 keeps dev-dependency features out of `cargo build --release`: the release `l2-game.exe` built from this change and from its parent is the same size, every PE section is the same size, and neither holds any trace string (`Pl8_DrawFrame`, `Msg_Enqueue`, `"caller"`, …). The bytes are not identical: `L2_BUILD_ID` stamps the commit, and `[I]` the rest is layout moved by crate hashes (`l2-view`'s manifest and `Cargo.lock` changed). The record and scenario formats are `tools/oracle/scenarios/FORMAT.md`; the runner is `crates/l2-game/tests/trace`. `order` and `rand` carry no address: an order is a direct call in the original, and `Pcg32` is not `Rand_Advance` (`docs/netcode.md` D-3a).
+
+**C248 — `Ui_DrawNumberRight` never draws its suffix; C140 part Three was wrong.**
+
+`Ui_DrawNumberRight` (`0x004030C6`, 00400000.c:1500-1509) finds the string end with a `do … while (*p != 0)` that leaves its index one past the NUL, and writes the suffix there. `Ui_NumberToBuffer` (`0x004022BD`) zeroes the buffer first, so `FUN_004025D7` measures and draws `lead + digits` only [V]. The drop is inside the callee, so it holds for all twenty call sites C140 lists. Our `number_centred` and `body_number_centred` drop the suffix; herd, grain, siege seasons, turn timer, ratings and court numbers move two pixels right (pixel diff: side panel 515 → 0 px). C140's ration-panel measurement stands (its suffixes are NULs); its *Armies Eat* paragraph is about `Ui_DrawNumber` and is not judged here. Record: `docs/oracle-checks/pixel-fixes.json`.
+
+**C247 — the turn runs in the original's order; phase 4 is where the game waits.**
+
+`Turn_Tick` (`0x0049A010`) [V]: phase 7 runs `Season_Advance` (secession included) and wraps
+to 1 with `Turn_BeginPlayersTurn` (`0x0049B6D3`, every realm's `aiStep = 0`, the human's too);
+phases 1-3 (neutral taxes and fields, sieges, transports) then run on the map, and phase 4 waits
+while `AI_RunTurnStep` (`0x0049A581`) steps one realm a tick. Supersedes the inversion note
+under C-menu-bar-shields ("ours parks … at phase 1"). Consequences, each a test changed on purpose:
+headless `turn::end_turn` goes phase 4 to phase 4 and its outcome keeps the phase 1-3 battles;
+`end_turn_to_autosave` is the old stopping point and the like-for-like against frame-stepped
+turns; a realm can hold two contiguity blocks during the person's turn (a phase-2 capture after
+the season's secession pass), so the long-game census measures blocks at the autosave. The map
+takes input in phases 1-3, and End Turn pressed then is kept until phase 4 [I: `Turn_End`'s 999
+survives, the reset having run at the wrap]. Units_Tick contacts in phases 1-3 still ask to combine.
+
+**C249 — `DAT_00553018` is not the F12 override; the input gate
+never shuts in single player.** Corrects C207's reading ("`DAT_00553018` the F12 override
+whose one setter is `App_WndProc`'s `VK_F12` arm") and `docs/screens-county.md`'s.
+
+[V] from the decompilation: `App_WinMain` (`0x0040E9AB`, `00400000.c:8248`) writes
+`DAT_00553018 = 1` on its "Game fully setup" path, before any game mode is chosen;
+`Turn_Tick`'s phase-4 restart writes 1 again (`00490000.c:4806`); the only clear outside
+F12-on-screen-9-at-far-zoom (`004b0000.c:2055`) is `Turn_AllRealmsDone`'s network arm
+(`00490000.c:5337`), beside `DAT_00553FC8 = 1`. So `DAT_00553FC8 == 0 && (DAT_0055403C == 0 ||
+DAT_00553018 != 0)` — `Screen_FrameInput` `0x0042FF10` (`00420000.c:6795`), `Map_Click` (:7669),
+`Labour_SplitSliderDrag` and the twenty-seven force-close sites — is always open in single
+player: End Turn closes no panel, and the map takes clicks while the turn runs.
+
+Ours: `TurnClock::force_close(multiplayer)` and `turn::map_input_shut` hold in a network game
+only, where the old latch stays [D] netcode (`docs/netcode.md`; not an oracle question).
+Tests: `a_single_player_map_takes_orders_and_keeps_panels_while_the_turn_is_running`,
+`a_single_player_release_after_end_turn_clears_the_latch`; the two old refusals now run
+with `multiplayer` set.
+
+**C252 — The host opens its own port: NAT-PMP, then UPnP, std-only, best effort.**
+`docs/netcode.md` §7 requirement 5 ("two people on ordinary home connections") was blocked
+on NAT with the honest status "unknown". The cheapest half that needs no server is the host
+asking its router: `crates/l2-net/src/nat/` (RFC 6886 first, UPnP IGD 1.0 `WANIPConnection`
+second), run off the loop by `Driver::host`, with the lobby naming the public address or
+the router's refusal. [V] live once against this house's router: NAT-PMP mapped TCP 4712 in
+0.2 s and closed it. Not done, and said so: relay and invite code stay in
+`lobby-modern-ux-idea`; CGNAT and routers with both protocols off still need a hand-forwarded
+port. Tests: `l2-net/tests/nat.rs` (fake gateways on loopback), `net_game`
+`a_host_is_told_what_its_router_did_with_the_port`.
+
+**C253 — `--host [port]` and `--join <addr>` open the lobby from the command line; `--players n`
+plays the lobby's buttons.** Ours. A host with `--players 2` presses Start when two seats are
+ready; a joiner with `--players` presses Ready at once. Two instances on one machine reached
+Winter 1268 together from a shell, which is how a two-machine game gets rehearsed and how a
+desktop shortcut can carry a friend straight to a host. Found on the way: the lobby page never
+marked itself dirty when the roster or the router's answer changed, so a host launched this way
+sat on the idle page while listening; `pump_net` now compares what the page shows before and
+after `net::service`. Tests: `net_game` `players_n_readies_a_joiner_and_starts_the_host_at_n_seats`.
+
+**C254 — A join code instead of an address: `l2-relay`, a std-only TCP relay, and the
+lobby's `Join code: ABCDEF`.** Ours; the original had DirectPlay's lobby and it is dead
+(`docs/netcode.md` Appendix A). C252 left the two cases a host cannot fix alone: CGNAT, and a
+router with NAT-PMP and UPnP both off. The cheapest server that closes them is a relay that
+knows nothing: `crates/l2-relay` (protocol v1 in `docs/netcode.md` §7 *Join codes and the
+relay*) issues a six-symbol code to a host's control connection, tells the host when a joiner
+names it, pairs the host's `ACCEPT` with the waiting joiner and copies bytes until either side
+closes. Zero crates.io dependencies, every file under 300 lines, one binary, a Dockerfile and a
+systemd unit under `tools/relay/`. On the game's side `TcpTransport::add` grows the host's
+transport by an already-connected stream, numbered and reported like an accepted one, so the
+lobby, the roster and the lockstep session never learn the peer came through a relay; a joiner
+whose typed text is six symbols of the alphabet (`l2_relay::as_code`) goes `JOIN 1 <code>` and
+then `TcpTransport::adopt` exactly as the address path does. The relay address is `--relay`,
+then `LORDS2_RELAY`, then `l2_game::net::DEFAULT_RELAY`, which stays `""` until one is deployed;
+with none configured nothing changes, and a code typed anyway is told to type an address.
+Considered: iroh and libp2p give real hole punching and public relays, but each is a large
+dependency tree in front of a transport that is five hundred lines of `std::net`
+(`docs/netcode.md` §7 requirement 2); OpenTTD's Game Coordinator is the model (invite code,
+STUN, relay) and the relay is its half we can run for nothing. A direct connection first,
+using the C252 port mapping and falling back to the relay, is the follow-up. What the relay
+sees is what §8 always said a stranger on the path sees: the game's bytes, unencrypted, and
+it logs none of them. Tests: `l2-relay/tests/relay.rs` (ten, against an in-process relay on
+127.0.0.1: code, wrong code, pairing both ways through a 64 KiB pipe, close propagation, the
+10 s answer timeout, the dead code, the 64-byte line, PING/PONG and the silence drop, the
+alphabet), `l2-net` `an_added_stream_is_a_peer_like_an_accepted_one`, `net_game` `relay`
+(host gets a code, joiner by code reaches Start with it; no relay configured; a wrong code;
+a relay that is down leaves the host hosting by address; the code line is the host's and
+comes first).
+*2026-12-01, #62:* the order is now `--relay`, `LORDS2_RELAY`, `relay=` in `network.ini`
+beside the exe (the setup's opt-out, for SignPath's privacy rule), then `DEFAULT_RELAY`, which
+is set. The first source present wins and empty means none; before, an empty value fell
+through, so `--relay ""` reached the default.
+
+**C255 — The lobby is three pages: an entry page, a join page with a six-symbol code box,
+and a room.** Ours; no `L2.eng` group covers a lobby (`docs/formats/eng.md` §5: the original's
+pages 8 and 11 ran DirectPlay's own dialogs, Appendix A of `docs/netcode.md`), so every word
+on the three pages is ours except the entry page's heading, group 11 index 3 *"Multiple
+players"*. The owner's words on the one-page lobby of C253/C254: *"This interface is not great.
+It's very debug open source interface. Like you have to guess where to click. 'Start' is
+nonsense for hosting / joining. I asked you to rebuild this with modern sensibilities."* The
+flow is the one Jackbox, Among Us and Stardew co-op share. *Multiple players* now pushes
+`ScreenId::Lobby` on its **entry page**: two large buttons, *Host a game* and *Join a game*,
+and *Back*. *Host a game* replaces it with `SetupScreen::new(SetupPage::Shield)`, which is the
+host path by construction (page 4, the map and options pages, their strings untouched; *Start*
+on page 7 sends `Request::Host` and pushes the room); its Back and Escape return to the entry
+page, not page 1. *Join a game* is one page, one thing: six recessed cells focused from the
+start, `l2_relay::ALPHABET` only, upper-cased as typed (`JoinPage::type_event`), a *Join*
+button that Enter also presses, a small *use an address instead* link that swaps the cells
+for the C253 `host:port` plate, and under them one sentence: *Connecting...*, the
+`Phase::Failed` text as the driver wrote it, or nothing. The joiner's name and shield sit on
+the join page (*Playing as*, page 4's plate and shield frame, click to retype or cycle) because
+`l2_net::Lobby` takes them only in `join`/`with_shield`; a rename after the join would need a
+protocol message, not written. The **room** shows the code in the heading font under *Tell
+your friends this code* when `Link::code` is `Some`, the C252/C254 sentences (`room::reach_text`,
+unchanged wording) under it, a roster row per seat (the shield's own field colour from
+`Panels2.pl8`, the name, *(you)*, *host*, a green tick or *not ready yet*), and two buttons:
+the host's *Start game*, greyed with *Waiting for <name>* until every other seat is ready;
+the joiner's *I'm ready* / *Not ready*; *Leave*. Enter presses the selected button (the main
+one until Up/Down moves), Escape is Back or Leave, typing goes to the page's field without a
+click. The hand pointer was not added: `Machine::pointer` is one lookup in `g_cursorByScreen`
+by screen byte and has no per-rectangle hover outside a battle. Files:
+`crates/l2-game/src/screens/lobby/{mod,item,entry,join,room,draw}.rs`, each under 300 lines.
+Tests: `net_game` `lobby_room` (entry page's three items and Host's transition; the box
+upper-cases and refuses `0 O 1 I !`; Enter sends `Request::Join` with the code and sets the
+identity from `prefs.kept.player_name`; the address swap and Back's `Request::Leave`; *Start
+game* greyed with *Waiting for John* until John is ready; the joiner's toggle; the code line;
+a `--join` already on the link; the shield cycle), `lobby_ux` and `relay` kept on the C252/C254
+sentences. Three `newgame` tests that used *Multiple players* as a shortcut to page 4 now go
+through page 2's custom game.
+
+**C256 — A checksum divergence resyncs from the host; it no longer ends the game.** The
+owner's call, reversing `docs/netcode.md` §6's old *"Halt. Do not try to resynchronise"*:
+ending a multiplayer game on a desync is unacceptable. Lockstep stays. On a mismatch every
+seat that sees it writes its desync dump and replay first (the evidence, unchanged), the host
+broadcasts `Message::ResyncAt(R)` with `R` the last tick it has sealed, every seat runs to `R`
+and holds (`Advance::Resyncing`), and the host sends `Message::Resync` with its world after
+`R` and that world's digest. The world is `net::resync::encode`: `save::encode` plus what a
+save leaves out (`TurnProgress` through the new `turn::sync` codec, the whole `TurnClock`
+but `gate_shut`, `ai_granted`, the seats, `battle_county`, `move_cost`, the malformed count).
+A joiner takes the digest's fields (`resync::adopt`), keeps its C210 per-seat view (a live
+battle's camera, selection, groups, outbox), and `Session::resynced` checks the digest it now
+computes against the host's. Claims at or before `R` are ignored, so a seat's stale acks do
+not reopen it. The player reads *"Resynced with the host."* (the host: *"Resynced the other
+players."*) for three seconds, drawn without blocking. No cap: the barrier keeps one resync
+in flight, and a world that keeps diverging costs a state message per round trip, not the
+game. Leave and timeout (C240) and protocol errors still halt; `HaltReason::Desync` is gone
+and `PROTOCOL_VERSION` is 3. The original's equivalent is `Sync_Rollback` (`0x0043F5C5`) and
+`Sync_ResendState` (`0x0043F939`, 80,000 bytes from the master machine); it rolled back and
+retried before resending, we resend at once and never roll back. Networking is the one area
+where the original is not the authority.
+**Found on the way, measured:** `Campaign::move_cost` (`g_moveCost`, B108) is neither saved
+nor hashed (`[D]` in `l2-kingdom`), yet the units tick and the movers read it. A first resync
+that carried only the save agreed on the digest at `R` and diverged again at tick 3,155. The
+payload carries it now, and the map test runs 3,600 ticks past its resync to hold that (its
+ablation fails the test). `battle_county`, the other unsaved, unhashed process value, is
+carried too; its only reader is the skirmish set-up, and no test fails without it. Whether
+`move_cost` belongs in the digest (C39's rule: a field a simulation read depends on is in) is
+left open; it is rebuilt by `Move_BuildCostMap` from the map on every peer alike, so two seats
+that never resynced cannot disagree about it [I].
+**Weighed and rejected: host-authoritative state sync** (the host simulates, the others
+draw what it sends). StarCraft II and Age of Empires are lockstep, and our scale (a kingdom
+turn, a battle at 10 Hz) is theirs. The case for state sync is a digest that silently misses
+fields; C39 and its `l2-sim` twin now derive the coverage from the struct definitions, so a
+hole like C30 is a test failure, not a desync found in play. What would reopen it: dumps from
+real games repeatedly naming nondeterminism we cannot stamp out.
+Tests: `net_game` `an_rng_slip_on_the_map_is_dumped_then_resynced_from_the_host` and
+`an_rng_slip_in_a_live_battle_is_resynced_and_the_battle_goes_on` (a draw from one seat's
+world stream outside any tick; both seats dump, the dumps name `rng` alone, one resync, no
+halt, every later tick agrees); `l2-net` `a_divergence_is_resynced_from_the_authority_and_play_goes_on`;
+`turn` `a_turn_in_flight_round_trips_every_field`; `status`
+`a_resync_notice_is_drawn_without_the_stopped_box`. The old halt tests now assert the
+divergence is recorded and nothing halts.
+
+**C257 — A network game's saves are the host's; the in-game menu fits a network game.**
+Phase A of row `mp-host-saves` (the owner's spec, agreed 2026-10-12; narrowed the same day:
+resuming in the lobby, seating by install, reassignment, rules in the room and the reconnect
+pause are deferred). Networking is the one area where the original is not the authority
+(`docs/netcode.md`, §6 *What the original did*).
+**What the original did, verified from the decompilation:** every seat saved and loaded.
+`Menu_SaveGame` (`0x00433F49`) and `Menu_LoadGame` (`0x00433E93`) glob `.sva` on the master and
+`.svb` on a client; `SaveLoad_Tick` (`0x004AD9F0`) turns a save into net command `0x17`
+(`NetCmd_WriteSaveGame` `0x00442D00`: deferred action 3, `Save_Write` on every peer at one tick)
+and a load into `0x18`; the front end's resume is `0x1D` (`NetCmd_Read_1D` `0x00443143`), each
+peer reading its own copy by name, then `Net_WaitForPreload` (`0x004ADCF6`).
+`Save_RotateAndWrite` (`0x0049A453`) autosaves on every seat. Quit's yes in a network game is
+`Net_LeaveGameChecked` then setup page 1 (`FUN_0043441C`).
+**Ours.** (1) Save is in the host's File menu only, and the save box refuses a joiner (`[D]`).
+(2) The host autosaves every season: `net::frame` encodes the world at the tick the season ends
+when `net.hosting` (`Game::season_save`), and the app writes it between ticks
+(`net::end_session` → `saves::write_season`, names `saves::NET_AUTOSAVES`, apart from single
+player's as the original's `.sva` triple is). The map fade's autosave writes nothing under
+lockstep. A host-local write is enough: every seat's world at a tick is the same world (the
+digest checks it every tick), so one copy needs no agreement round, and the season's tick is a
+clean boundary (no turn in flight). A joiner holds no copy. (3) The save records realm →
+install (`Game::owners`, save `VERSION` 11); each install makes a 16-byte id once and keeps it
+in `prefs.ini` (`net::InstallId`). Data only: the id is not on the wire, so a save names the
+host's realm alone; a network save loaded by one player gives every other human realm to the
+computer. (4) In game: no New Game, no Load; Quit is *Leave game* for a joiner and *End game for
+all* for the host (the menu plate is the original's 192 px; the box says "for everyone"), one
+box on `ExitConfirm_Draw`'s geometry (`0x00414790`, whose group 48 no caller reaches); the
+host's offers *Save, then end the game*. Its yes is `Live::leave`, the existing API, and the
+title page: the other seat stops as C240 says. Escape in a network game opens the same box.
+Advanced farming no longer changes in game under lockstep: the host chose it in setup.
+**Not done, and what it needs:** a joiner's leave still halts the host (C240) rather than
+playing on with the computer in that realm, and *End game for all* reaches the joiner as *"…left
+the game … save the game to go on alone"*, though a joiner cannot save. Both are `net/live.rs`
+(a goodbye message and an in-session handover, and the halt text), which phase A may not edit.
+Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_hosts_install`,
+`leave_game_closes_the_joiners_session_and_the_computer_takes_its_realm`,
+`end_game_for_everyone_stops_the_joiner` (TCP); `menubar::net_tests`, `saves::tests`,
+`saveload::tests`, `net::install::tests`, `prefs::tests`, `save::tests`.
+
+**C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
+Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`
+(`docs/handoff/lobby-c258-and-2x-text.md` there): *"we certainly should not restrict ourselves
+to drawing at 640x480"*, and of the heading face *"I feel like heading is just the body text
+but bigger"*. `Fntl2_14` and `Fntl2_22` are one blackletter at two sizes. Measured from the
+glyph pixels: cap height 14 / 22, x-height 8 / 13, line step 16 / 24, baseline row 12 / 18,
+descender 2 / 4. **At 3x the two agree:** body tripled has a line step of 48 and a baseline at
+36; the heading face doubled has 48 and 36. Capitals are 44 against 42. Art is tripled, a whole
+number, so the original's pixels stay crisp; layout coordinates stay logical 640 x 480, so the
+draw audits and every oracle comparison are untouched. At 2x the heading face at 1:1 is 0.8 of
+body (the owner: *"at 2x the header font is smaller than the other font"*), which is why 3x.
+**Spacing:** `Fntl2_22`'s frames carry 1 to 3 blank columns (`m` 3 right; `i n u t` 1 left and
+2 right; `a g r d` none), which the original's `Ui_DrawText` advance of frame width + 1 keeps,
+and which read as *"gam e"* at body size. As body text the face is spaced by its ink: each glyph
+placed flush, advancing ink width x 2 + 3 physical px (body's 1 px gap, tripled). The owner chose 3 px over 2 px: *"I think 3px gap matches
+the closest"*. Measured against body tripled: 3 px gives 0.898 to 1.034 (mean 0.996), 2 px gives
+0.878 to 0.997 (mean 0.963). So a string that would cross its box at 3 px is drawn at 2 px,
+which no measured string exceeds: nothing the original fits in a box can overflow.
+**Punctuation:** `Fntl2_22`'s marks hang below its baseline (row 18): `.` ends 2 rows under it, `!` 3,
+`?` and `,` `;` 4, where `Fntl2_14` ends `. ! ?` one row above and `, ;` one below. As body text
+they are lifted, in heading rows (1 row = 2 px at 3x), as the owner set them on live sliders:
+`.` 3, `?` 2, `!` 1, `'` 1, `,` 0, `;` 0, `-` 0, `:` -1 (lowered), and every digit 1 (*"the numbers
+1000 in that also need a slight lift"*). A word space is 10 physical px, not body's 12. `:` already sits right. Titles keep the
+original's frame spacing and size. `Fntl2_9` (codes, status lines) is drawn tripled.
+Presentation only: not in the digest, not on the wire. Owner's caution: *"I'm a little worried
+about putting this in if it doesn't work out exactly, could mess up some game elements"*; so
+it ships behind a setting, off until the screens have been checked. **Built** as a plane beside the 640 x 480 one, not a
+tripled canvas: `l2_view::sharp` keeps a 3x `hi` plane and an `on` flag per logical pixel; the
+body face draws its 1x text as before (so measures, layout, draw audits and every pixel test
+are unchanged), then `shell::font::sharp` seeds, claims and draws the heading face into `hi`.
+Any later canvas write turns its pixel's block off, so whatever covers text covers it. The
+presenter fills a buffer at the window's whole scale `k`: art as `k` x `k` blocks, `on` blocks
+from `hi`, area-averaged when `k` is not 3. Text drawn on an off-screen canvas first (the map's
+cached base) stays 1x. **The owner's verdict on seeing it in play:** *"the nicer font is too busy
+for the game itself"*, and of the toggle *"F9 is great, leave that in, default to the lower res"*.
+So `Prefs::sharp_text` (`SharpText=`) is off by default and F9 (`ours/sharp-text-toggle`) swaps. **Retuned 2026-10-14** on the tuner's new size slider: the face at **1.85**, not 2 (*"a bit smaller"*), letter gap **4** px (3 when 4 would outrun the 1x run), word space **14** px, lifts unchanged. Non-integer sizes are nearest-neighbour by one rule, column `i` over `[round(i*s), round((i+1)*s))` and frame row `r` over `36 + [round((r-18)*s), round((r-17)*s))`, which the tuner draws identically.
+
+**C260 — A joiner that leaves is handed to the computer and the game goes on; a dropped joiner is waited for and rejoins by install.**
+Phase B1 of row `mp-host-saves` (the owner's spec, agreed 2026-10-12). Networking is the one
+area where the original is not the authority (`docs/netcode.md` §8 *A seat that goes*); the
+original eliminated a departing realm (`Net_OnSessionEvent` `0x0043E6A2`, event 2 in play,
+`Realm_Eliminate`). Built from the parked prototype on `agent/mp-host-saves-deferred`, its
+lobby half (resume, saved realms, reassignment) left for B2.
+**Ours.** (1) *Leave game* sends `Message::Leaving`; the host retires the seat from the first
+tick it holds no packet for (`Session::retire`, `first_missing`), sends `Retire { slot, from }`
+and issues `GameCommand::ToComputer` (37), which on every seat at one tick clears `is_human`,
+drops the seat from `game.seats`, and ends the season if every remaining seat had pressed End
+Turn. (2) Joiners connect only to the host, which now forwards each joiner's tick packets to
+the rest; so the retire tick is every seat's, and three or more seats play over TCP (the
+prototype's two-seat limit). (3) A connection lost without a goodbye, or a joiner silent past
+`TIMEOUT` at the host, is waited for: `Away(slot)` to the others, and every seat shows the
+waiting box (`ScreenId::NetWait`), a real screen `Machine::keep_halt_on_top` holds over
+anything opened under it and which takes Escape, never an overlay (the owner's first relay game
+was trapped by one). The host's choices are *Let the computer play* (the handover of (1)) and
+*Save, then end the game*; a joiner's is *Leave the game*. No countdown: the host is present,
+the game is paused anyway, and a friend whose router hiccupped should not come back to find
+the computer spent their treasury. A joiner times out only when its host's packet is the one
+missing. (4) `Join` carries the install id (`l2_net::Join::install`, `PROTOCOL_VERSION` 4); the
+host keeps its port and code after `Start` and seats each `Join` by it: a dropped install gets
+`Message::Rejoin` (C256's payload for the tick it is held at, then every packet it holds from
+there) and starts at that tick (`Session::rejoin`, no replay); one the computer took gets
+`NoSeat::Retired`, *"That game went on without you: the computer plays your realm now."*;
+anyone else *"That game has already started without you."* (5) The host's leave sends
+`HaltReason::Ended` (*"Richard ended the game."*); a joiner that loses its host reads *"The
+connection to Richard's game was lost. To play on together, leave and join it again with the
+same code or address."* and every other seat's realm goes to the AI, as C240's survivor's did.
+**Not done:** a rejoin by join code goes through the relay control connection `Live` now keeps
+(`Live::keep_relay`), untested; a dropped peer whose first tick packet never arrived is not
+known by slot and is not waited for; no host migration.
+Tests: `net_game` `a_joiner_that_leaves_hands_its_realm_to_the_computer_and_the_host_plays_on`
+(the host's replay verifies past the handover), `three_seats_one_leaves_and_the_other_two_play_on_in_step`,
+`a_dropped_joiner_pauses_every_seat_then_rejoins_and_later_hashes_agree`,
+`the_host_lets_the_computer_play_from_the_waiting_box_and_play_resumes`,
+`a_rejoin_after_the_computer_took_the_realm_is_refused_in_plain_words`,
+`a_joiner_silent_past_the_timeout_is_waited_for`, `a_host_silent_past_the_timeout_stops_the_joiner`,
+`a_joiner_that_loses_its_host_stops_and_saves_with_the_ai_in_its_realm`, all over TCP;
+`l2-net` `seat_tests`; `command::seat_tests`.
+
+**C261 — Network games are tested as real processes, and a joiner keeps the tick packets that arrive with `Start`.**
+`LORDS2_REMOTE=<dir>` (`crates/l2-game/src/remote.rs`, unset in play) lets a script click, press
+keys, take screenshots through `Machine::present` and read a status file and a hash every 25
+ticks; `tools/net/e2e/` runs three seats in a headless KWin and closes, kills, freezes (SIGSTOP
+past `TIMEOUT`) and relaunches them, by address and by join code through a local and the live
+relay. Its first run found `Driver::pump` feeding the lobby every frame of a read: tick packets
+that landed with `Start` were dropped, the joiner waited at tick 0 and the host dropped it after
+60 s (1 start in 6; 0 in 10 after the `break`, test `start_burst`). **Verified on 2026-10-12:** a
+joiner's leave, close, crash, sleep and rejoin (relaunched, or from the join page in the
+game), two joiners down at once, a crash at the start, *Let the computer play*, a joiner leaving
+the waiting box, the host's *Save, then end* and crash with *Continue alone* and *Leave game*,
+and the season save loaded single-player; every seat's hashes agreed after each.
+
+**C262 — A silent seat is named after five seconds; the network game's leftovers from C261's runs.**
+(1) A seat with an open connection that sends nothing for `net::QUIET` (five seconds of ticks) is
+named in the waiting box on every seat (`Link::quiet`), *"Nothing has arrived from Matilda for a
+few seconds."*, and the box goes when its packets come again; before, the host saw only the stall
+glyph until `TIMEOUT` (60 s) moved it to `waiting`. Five seconds is past TCP's first retransmits
+(1 s, then 3 s) and a Windows window drag, which stops a seat's loop for as long as the button is
+held; shorter shows the box for hitches nobody need act on, longer leaves a player looking at a
+glyph. `TIMEOUT` stays: past it the host drops the connection, so a frozen seat that wakes reads
+the stopped box and rejoins. A joiner names a silent host alone (its forwarding stopped too), and
+the host's *Let the computer play* takes a silent seat as it takes a dropped one. `[D]` ours; the
+original has no equivalent screen (C243). (2) The host's *Save, then end* names its save
+`"net Spr 1268"`: `"Richard, Spring 1268"` measured 175 px against the load list's 120 px columns
+(`SaveLoad_DrawStatus` `0x004149EC`) and ran into the next name; `net-lastturn` and its two
+siblings fit (87–101 px) and keep their names. (3) The Load page's backdrop in the campaign palette
+after a network game, seen once on 2026-10-12, was not reproduced: seven `g_save_load.py` runs and
+the `halt_box` test of the same path present `Gateway.256` on every frame; the one shot came
+from an uncommitted build of `remote.rs` that is not on record, and its cause is unknown. That test found a real defect on the way: a tip up when
+the game ended followed the player to the title, where its host took every click;
+`leave::to_front_end` unhosts it, as `FUN_0043441C`'s `g_screenId = 0x1F` overwrites `0x27`.
+(4) A rejoined seat's tips were a new run's, so the campaign map's opening tips (206, 200–202)
+posted over the game it came back to; `Tips::resume` marks them shown on a world built from
+`Rejoin`. Tests: `net_game` `a_joiner_silent_a_few_seconds_is_named_in_the_waiting_box_and_goes_when_it_answers`,
+`a_joiner_names_its_silent_host`, `a_network_saves_name_fits_one_column_of_the_load_list`,
+`the_front_end_after_the_hosts_end_presents_in_its_own_palette`,
+`a_dropped_joiner_pauses_every_seat_then_rejoins_and_later_hashes_agree` (no tip after the rejoin);
+`tools/net/e2e/h_sleep_rejoin_in_game.py` waits for the named box.
+
+**C263 — A saved network game continues from the lobby; the host's save rides in `Start`.**
+B2 of `mp-host-saves`, built on the current lobby screens (the owner, 2026-10-12: *"Interface
+does not block features"*). The multiple-players page gains *Continue a saved game*, which
+opens the save box; the room then shows the save's realms in play, each with the player
+seated on it. A player whose install played a realm is seated there on joining (`Lobby::claim`;
+`net::own_seat` now records every seat's install, from the `Join`s). The host clicks a realm to
+hand it to the next player without one, or with nobody waiting to the computer; *Start game*
+stays greyed, *"Choose a realm for Eleanor"*, until every player has one. `Start::save` carries
+the file's bytes; every seat runs `net::resume::build` (`save::decode`, `save::resume`, seated
+realms human, the rest the computer's, `rebuild_move_cost`), so a replay rebuilds a resumed
+game from `Start` as it does a new one. `Player::realm`, `Roster::saved`, `Start::save`:
+`PROTOCOL_VERSION` 5. **Not done:** advanced farming and the other rules are the save's, not
+editable in the room; a resumed save taken mid-battle is untested.
+Tests: `l2-net` `lobby_tests::resume` (claim by install, the host's assign, the unseated
+refusal); `net_game` `a_saved_game_continues_with_its_players_seated_by_install_and_a_newcomer_placed`
+(four seats saved, three resume over TCP, hashes agree a season on),
+`the_host_clicks_a_saved_realm_to_pass_it_round_the_room_and_start_waits_for_seats`;
+`tools/net/e2e/m_resume.py` as real processes.
+
+**C266 — A lobby roster plaque is the shield's realm pen, not the shield art's commonest colour.**
+C255 filled the plaque with `Panels2.pl8`'s commonest opaque index in the shield frame, on the
+claim that no realm-colour table exists. One does: `g_realmColour` at `0x004DC1D0`
+(`l2_view::chrome::REALM_PEN`, `[V]` against eleven saves), five `(pen, highlight)` pairs that
+`Realms_AssignLords` (`0x0049CAAA`) copies to realm `+0x08`/`+0x09` from the shield. The shield
+frames are heraldic pictures with no single field: under `Custom.256` the commonest index of
+frames `0xCF` and `0xD1` (shields 2 and 3) is the black outline `0x3F`, so both drew as black
+squares. The pens are red, yellow, (36,36,36), purple, blue; their indices read the same in
+`Custom.256` as in the campaign palette, so the lobby shows the colour the realm flies on the
+map. Shield 3's realm is the dark one, and its plaque stays dark by design. Test: `net_game`
+`each_roster_plaque_is_filled_with_its_shields_realm_pen`.
+
+**C269 — The campaign deals its lords from `g_lordChoice` group 0, whatever the map.**
+`Realms_AssignLords` (`0x0049CAAA`) reads group 0 when `DAT_0055302C == 1` and
+`g_scenarioIndex & 3` otherwise; `assign_lords` took the second for every game, marked `[D]`
+because the flag was unread. `Setup_ChooseCampaign` (`0x00433461`, `00430000.c:891`) sets it
+to 1. **[V] live**: six Quaintville starts in `Lords2.exe` under wine on 2026-10-30, realm 2's
+`+0x07`, `+0x0A` and `g_playerNames` read from `/proc/<pid>/mem`, flag read as 1 and
+`g_scenarioIndex` as 17. The player's shield → the rival: no click or red → yellow, the
+Knight; yellow, black, magenta or blue → red, the Baron. Ours gave the Bishop for red and the
+Knight otherwise. This is the player's withheld Quaintville bug (`holdout-quaintville-lord`);
+his memory was Knight except on yellow, the measurement is the table above. Not changed:
+`g_multiplayer != 0` also reads group 0 `[D]`, unmeasured; a lobby game still deals by map.
+Test: `newgame` `quaintvilles_rival_is_the_knight_only_when_the_player_is_red`; ablating the
+`if setup.campaign { 0 }` arm turns red into the Bishop.
+
+**C272 — The battle gets a second control scheme, Modern, that the original does not govern.**
+`BattleControls=Classic|Modern`, per seat; Classic is the default (Q270) and stays 1:1: it is
+what `arms.rs`, the oracle checks and rule 5's arms count measure, and no classic arm changes.
+Modern is ours, the second place after the netcode where the original is not the authority;
+its arms are `ours/…` in `docs/arms.json`. The scheme owns input, the quirk menu owns rules:
+B45–B50, B76 and B267 stay under `docs/bugs.md` §6 in both. Selection, control groups and the
+camera are presentation, out of the digest; every modern order is one `BattleOp::Command`
+naming its units, so classic's regroup on selection (`FUN_00478987`) does not run. Each new
+verb composes the original's primitives and names them (`Enemy_NearestUnit`,
+`Order_ChargeNearest`, `Order_ShootAtUnit`, `Order_HoldPosition`, `BattleUnit_JoinMelee`); what
+has no equivalent (shift-queue, group-move offsets, the stop-when-clear radius) is `[I]` ours
+and cites this entry. Stances follow StarCraft II (Q271 `sc2`): Move and Hold are the
+original's player behaviour; idle, Stop and attack-move engage on a touch, a hit (unit `+0x0A`)
+or an enemy unit within 8 cells (foot) or 9 (melee). The battle AI is unchanged. Plan:
+`docs/battle-controls.md`.
+
+**C273 — `Table_Lookup` is strict, and a new game does not band its starting health.**
+`Table_Lookup` (`0x00404E4B`) returns the first row whose threshold is above `x`, else the
+caller's fallback (`404e8a cmp [ebp+8],eax / jge`). Our health band and birth-rate ports
+compared `<=` and dropped the fallback, so meters 10, 35, 65, 90 banded one tier low and 100
+one tier high, and a population of exactly 40, 80, 100, 250, 500, 700, 800 … 2000 got the next
+row's higher rate. The `<=` was prior art's `[I]`, promoted to `[V]` by the shipped save's
+65 → 67 (`kingdom.md` §9 item 7). That number has a second cause: `00450000.c:567` stores band
+2 at a new game without banding the meter, so the first season adds band 2's +2 whatever the
+comparison. Fixed: one `table_lookup` for both, fallbacks 3 and 1, `NEW_GAME_HEALTH_BAND` in
+both new-game paths. Found beside it, same function: `Health_UpdateAll` resets an empty AI
+county's meter to 50 (`00440000.c:8143`), which we never ported; and our event health effect
+re-banded at once, where the three handlers store the meter only (`0x44BED1` and `0x4512B9`
+are the binary's only stores to `+0x09`). Meter 100 → Good is the original's bug, B274, a quirk
+always fixed online. The mod key `birth_rate.up_to` is now `below`; `up_to` still loads.
+Reported by a player via issue #16. Process: `docs/agents.md` *A number that agrees is not a
+reading*. Tests: `health.rs` `every_threshold_belongs_to_the_band_above_it`, the B274 pair,
+`an_empty_ai_county_resets_to_fifty…`, `deck.rs` plague, `core.rs` up_to alias; each ablated.
+
+**C282 — Widescreen: the frame grows wider, never taller; the campaign map widens leftwards.**
+Issue #55, the maintainer's request (Q281: build as proposed). Prior art: skaldic/lords2-hd, a
+`ddraw.dll` proxy on the GOG exe, PolyForm Noncommercial; facts only (rule 3, D5). Its design,
+`[I]` from its README and NOTES.md: the frame stays 480 lines and widens to the monitor's shape,
+640 to 2560; unwidened screens are shown centred; the county map's extra columns go left of the
+original x 0, the panel staying at the right; yes/no boxes, opened at (160, 160) by every
+`Ui_OpenConfirm` (`0x0040E6F2`) caller, are re-centred. Its widened paintings are AI art from the
+game's own and are never shipped (rule 1): paintings stay 640 with dark sides.
+**Ours.** The scale is the 640 x 480 whole-number scale (`input::window::scale`); the frame is as
+wide as the window at that scale, clamped 640..2560 (3840 x 2160: 4x, 960; 2560 x 1440: 3x, 853).
+`Canvas::origin` is where a screen's x 0 lands, so every screen draws in its own coordinates and
+a 640-wide canvas with origin 0 is the old canvas: pixel tests and oracle comparisons unchanged.
+`Screen::frame` places each screen: `Inherit` (a page centred; an overlay where the screen under
+it is), `Centred`, `Covers`, `Wide`. The machine shifts pointer events into each screen's x and
+holds them inside the shown columns, as the window border was held to the canvas edge; the
+presenter darkens the rest. The map (`Frame::Wide`) widens its `Zoom` by whole tiles
+(`Zoom::widened`), so the original 480 columns draw exactly what they did for a viewport
+`Zoom::shift` columns further east; a zoom that would pass the map's 64 columns shows them all,
+centred (the far zoom from 960 up). Presentation only: not in the digest or on the wire; two
+seats may differ. `Wide=` in prefs.ini, on by default as lords2-hd. Battlefield next (#55).
+Tests: `map/tests/wide.rs` (each ablated), `input` `a_wide_frame_keeps_the_four_by_three_scale…`.
+
+**C283 — Every setting a player can change is in the interface; a file or a key is never the only way.**
+Issue #61, the maintainer's rule. Five failed it: `Wide=` (C282) and `BattleControls=` (C272) were
+prefs.ini only, sharp text (C259) was F9, full screen was Alt+Enter, and the quirks page (C62) was
+reachable only from the developer index. Now: Options ▸ Display gains *Wide screen* (Yes/No) and
+*Sharp text* (On/Off) under the original's two rows; Options ▸ Advanced gains *Battle controls*
+(Classic/Modern) and *The original's bugs*, a button that opens the quirks page, as *Start game
+help* opens the help on its panel. The original's rows keep their painter literals; ours go below
+at its pitch, 0x20, and the box and OK button move down by them. Labels of ours are our words: no
+`L2.eng` group names these. The original's five-item Options menu is left as it is.
+*Full screen* now switches. `Opt_ToggleFullScreen` (`0x00434B10`) sets `g_screenId` first, so every
+branch leaves the panel, then: refuse (0x104) when full screen on a desktop that is not 8bpp;
+warn (299) once when windowed under 641 wide; else flip `g_optFullScreen` and `Gfx_Restart` `[V]`.
+C238 kept the first because the original takes it on a modern desktop; ours can always switch,
+so it takes the third, and the panel still closes. The F5 note is drawn only while windowed, as
+the painter's `if (!fullScreen)`. Every display change, by key or by row, lands in
+`App::apply_display` on the frame it is saved; a *Wide screen* click in a window reshapes it to
+16:9 or 4:3 so the click shows. A battle latches its scheme when it opens
+(`latch_controls`), so a *Battle controls* click during one applies from the next. Tests: `options/widget_tests/ours_rows_tests.rs`, each ablated.
+
+**C284 — One `Tick_Pulses` clock on `Game`, a per-frame `Screen::animate`, and the tip's anchor latched at the click.**
+A player switched a blacksmith off on the map: every map animation froze until the tip went, and
+the tip followed the cursor. `[V]`, re-read in Ghidra: `Battle_Frame` (`0x004B99C0`) calls
+`Tick_Pulses` (`0x004BBC80`, its one caller) and `FUN_00451F1A` first in every frame on every
+screen, then `FUN_004050C0` (`004b0000.c:6718-6721`: the map's counter, `FUN_004CFB08`'s flags and
+herds, `Map_DrawFrame`) on `g_screenId` 0 or `0x10`. A letter does not change `g_screenId`; only
+`Turn_Tick`/`Units_Tick` wait for it (`FUN_004BB978`). `Industry_ToggleFromMap` (`0x0043D309`)
+writes `DAT_0053F0A0 = g_mouseX; DAT_0053F09C = g_mouseY` before its `Msg_Enqueue(0, g_localPlayer,
+0xE6 + …, 0, 4, …)`, and the other references to both are in `Msg_DrawWindow`'s category-4 arm.
+**The defect.** We had copied `Tick_Pulses`' gate five times (`village::AnimationClock`,
+`armoury::Anim`, the battlefield banner, the forge, the map's wheels), each stepped in
+`Screen::update`, which the machine runs for the top screen only; the scroll is a screen, so it
+froze the map, and the blacksmith page under a letter. The tip was drawn at the scroll's pointer.
+**Now.** `l2_view::pulses::Pulses` on `Game::pulses` is `Tick_Pulses` and `FUN_00451F1A`:
+`Machine::update_screens` steps it first, and the torch, weapon and damage counters are its.
+`Screen::animate` is the per-frame presentation of the screen `g_screenId` names; the machine
+runs it, after `update`, for the top screen that is not the scroll. `under_letter` is gone into
+it. Screens keep only their own counters and read the pulses. `message::post_tip` writes
+`MessageQueue::tip_at` (frame columns, C282) and posts the record; `draw_tip` reads it.
+**Effects.** Flags, herds and wheels stop during the end-of-turn fade (`0x23`/`0x24`), as the
+original. Under a letter the battlefield's banner, the village and the forge step too, as the map
+does. The anchor is not saved: presentation, like
+`Game::map_click_latch`, and a format change would refuse every save (C239). `Press`'s kind-2
+repeat reads `Pulse::P320` (`DAT_0057D3C8`) from `Game::pulses`, and its press zeroes
+`DAT_0058FEB0` through `Pulses::restart_p320`, as `Hotspot_Test` (`0x0040E3EE`) does [V]. The
+kind-4 ramp keeps `FUN_004B20ED`'s 30 ms gate, which is not `Tick_Pulses`. A held setup arrow
+now repeats every 32 of our ticks, not 20 (C179). `Village_Draw` (`0x00412143`) is a full
+repaint that calls `FUN_004050C0` once, `if (param_1 != 0)`, and `Battle_Frame` calls it per frame
+only on `g_screenId` 0 or `0x10`, so the map does not animate under the village (`0x02`) [V].
+Ours matches.
+**Follow-ups.** `Map_ScrollThrottle` (`0x004BBBE3`) had two copies, the map's and the battle's,
+and neither added its `g_screenId == 0x10` term [V]. `screen::pace::scroll_interval_ticks` is the
+one copy now, and the map's move order scrolls at the original's slower rate. `TICK_MS` has one
+definition.
+**Rejected.** Running the map's whole `update` under the scroll (its transitions at the map's
+depth close the scroll); widening `under_letter` alone (five clocks stay, the forge stays
+frozen); the anchor in `Record::payload` (`+0x14` is not that field). Tests:
+`messages/painting_and_layout.rs` `the_map_keeps_animating_under_a_floating_tip`,
+`a_floating_tip_does_not_follow_the_pointer`; `town_and_mine_tests.rs`
+`a_mine_click_anchors_its_tip_at_the_click`; `l2_view::pulses`
+`the_slow_rungs_divide_the_eighty_millisecond_pulse`; `press`
+`a_kind_two_press_restarts_the_three_twenty_divider`,
+`a_kind_two_press_fires_once_on_its_own_frame`; `screen::pace`
+`the_move_order_screen_scrolls_two_rungs_slower`; each ablated.

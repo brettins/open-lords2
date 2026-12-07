@@ -51,13 +51,12 @@ impl SiegeScreen {
     /// Order one more of an engine, or one fewer — `0x0043B681` and
     /// `0x0043B741`, both of which end in `0x0043B7C4`.
     pub fn order(&mut self, ctx: &mut Ctx, engine: Engine, delta: i16) -> bool {
-        siege::order_engine(&mut ctx.game.kingdom.campaign.units, self.unit, engine, delta)
+        ctx.issue(crate::command::OrderEngine { unit: self.unit, engine, delta })
     }
 
     /// *"Lift siege"*, `L2.eng` 83/6.
     fn lift(&mut self, ctx: &mut Ctx) -> Transition {
-        let l2_kingdom::Kingdom { counties, campaign, .. } = &mut ctx.game.kingdom;
-        siege::break_siege(counties, &mut campaign.units, self.unit);
+        ctx.issue(crate::command::LiftSiege { unit: self.unit });
         self.choice = SiegeChoice::Lift;
         Transition::Pop
     }
@@ -65,6 +64,8 @@ impl SiegeScreen {
     /// *"Proceed"*, `L2.eng` 83/7 — and the countdown decides which of the two
     /// things it means.
     fn proceed(&mut self, ctx: &mut Ctx) -> Transition {
+        // SiegePrep_Button 0x0043B848 00430000.c:6639 hotspot 2 `DAT_0052afa4 = 1` [V]
+        ctx.game.map_click_latch = true;
         self.choice =
             if self.seasons(ctx) == 0 { SiegeChoice::Assault } else { SiegeChoice::Wait };
         Transition::Pop
@@ -86,8 +87,6 @@ impl Screen for SiegeScreen {
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
-            Event::KeyDown(Key::Escape) => self.lift(ctx),
-            Event::KeyDown(Key::Enter) => self.proceed(ctx),
             Event::Click { x, y } => {
                 if LIFT.contains(x, y) {
                     return self.lift(ctx);

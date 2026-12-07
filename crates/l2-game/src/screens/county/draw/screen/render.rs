@@ -49,21 +49,17 @@ impl CountyScreen {
         self.panel = panel;
     }
 
-    pub(crate) fn panel_index(&self) -> usize {
-        PANELS.iter().position(|&p| p == self.panel).unwrap_or(0)
-    }
-
     pub(crate) fn adjust(&self, ctx: &mut Ctx, step: i32) {
         let id = self.county;
         let Some(c) = ctx.game.kingdom.counties.get(id as usize) else { return };
         match self.panel {
             Panel::Tax => {
                 let next = (c.tax_rate + step).clamp(0, MAX_TAX_RATE);
-                ctx.game.set_tax_rate(id, next);
+                ctx.issue(crate::command::SetTaxRate { county: id, rate: next });
             }
             Panel::Ration => {
                 let next = (c.ration_wanted + step).clamp(0, RATION_LEVEL_COUNT as i32 - 1);
-                ctx.game.set_ration(id, next);
+                ctx.issue(crate::command::SetRation { county: id, level: next });
             }
             Panel::Population | Panel::Happiness => {}
         }
@@ -93,7 +89,7 @@ impl CountyScreen {
         };
         let next = next.clamp(0, MAX_RATION_SPLIT);
         if next != current {
-            ctx.game.set_ration_split(self.county, next, sweep);
+            ctx.issue(crate::command::SetRationSplit { county: self.county, split: next, sweep });
         }
         true
     }
@@ -112,7 +108,6 @@ impl CountyScreen {
 
     pub(super) fn draw_panel(&self, ctx: &Ctx, canvas: &mut Canvas) {
         let pen = self.pen(ctx);
-        let ink = &ctx.assets.ink;
         let armies_eat = ctx.game.kingdom.options.armies_eat;
         let (bx, by, cols, rows) = self.panel.box_cells_for(armies_eat);
         pen.window(canvas, bx, by, cols, rows, 0);
@@ -126,9 +121,14 @@ impl CountyScreen {
                 let x = pen.heading(canvas, 20, 56, &line_text(ctx, g73::TITLE), font::TEXT);
                 pen.heading(canvas, x + 2, 56, &county_name(ctx, self.county), font::TEXT);
 
-                self.draw_graph_stub(ctx, canvas, "POPULATION");
+                // Panel_Population 0x004110B1 00410000.c:414-421: value = Ui_HistoryGraph(0x20, 0x54, 0)
+                let peak = super::graph::draw(&pen, ctx, canvas, self.county as usize, 0);
 
-                pen.body(canvas, 176, 240, &line_text(ctx, g73::GREATEST), font::TEXT);
+                // Eng_DrawString(0x49, 8, 0xB0, 0xF0); Ui_DrawNumber(value, '@', "", pen + 0xB0, 0xF0);
+                // Eng_DrawString(0x49, 9, pen + 0xB0, 0xF0)
+                let x = pen.body(canvas, 176, 240, &line_text(ctx, g73::GREATEST), font::TEXT);
+                let x = pen.number_in(crate::shell::Face::Body, canvas, x, 240, peak, '@', "", font::TEXT);
+                pen.body(canvas, x, 240, &line_text(ctx, g73::PEOPLE), font::TEXT);
 
                 heading_row(&pen, canvas, 266, &line_text(ctx, g73::LAST), c.pop_last);
                 let rows: [(i32, Line, i32); 3] = [
@@ -159,7 +159,8 @@ impl CountyScreen {
                 let x = pen.heading(canvas, 20, 56, &line_text(ctx, g85::TITLE), font::TEXT);
                 pen.heading(canvas, x + 2, 56, &county_name(ctx, self.county), font::TEXT);
 
-                self.draw_graph_stub(ctx, canvas, "HAPPINESS");
+                // Ui_HistoryGraph(0x20, 0x54, 1), its return value unused
+                super::graph::draw(&pen, ctx, canvas, self.county as usize, 1);
 
                 let x = pen.body(canvas, 176, 241, &line_text(ctx, g85::AVERAGE), font::TEXT);
                 let x = pen.body(canvas, x, 241, &c.happiness_avg.to_string(), font::TEXT);
@@ -348,9 +349,16 @@ impl CountyScreen {
         let pen = self.pen(ctx);
         let ink = &ctx.assets.ink;
         pen.box_interior(canvas, 220, SLIDER_KNOB_Y, 8, 2);
-        canvas.fill_rect(SLIDER_TRACK_X, 229, SLIDER_TRACK_W, 1, TRACK_TOP);
-        canvas.fill_rect(SLIDER_TRACK_X, 230, SLIDER_TRACK_W, 4, TRACK_FILL);
-        canvas.fill_rect(SLIDER_TRACK_X, 234, SLIDER_TRACK_W, 1, TRACK_BOTTOM);
+        let (x0, x1) = (SLIDER_TRACK_X, SLIDER_TRACK_X + SLIDER_TRACK_W - 1);
+        l2_net::trace_leaf!("draw", 0x00403A8F, "FUN_00403a8f", a0 = x0, a1 = 229, a2 = x1, a3 = 229; {
+            canvas.fill_rect(SLIDER_TRACK_X, 229, SLIDER_TRACK_W, 1, TRACK_TOP)
+        });
+        l2_net::trace_leaf!("draw", 0x0040437D, "FUN_0040437d", a0 = x0, a1 = 230, a2 = SLIDER_TRACK_W, a3 = 4, a4 = TRACK_FILL; {
+            canvas.fill_rect(SLIDER_TRACK_X, 230, SLIDER_TRACK_W, 4, TRACK_FILL)
+        });
+        l2_net::trace_leaf!("draw", 0x00403A8F, "FUN_00403a8f", a0 = x0, a1 = 234, a2 = x1, a3 = 234; {
+            canvas.fill_rect(SLIDER_TRACK_X, 234, SLIDER_TRACK_W, 1, TRACK_BOTTOM)
+        });
         let caps = {
             let l = pen.system_frame(
                 canvas,
@@ -373,18 +381,6 @@ impl CountyScreen {
         let knob_x = SLIDER_KNOB_ORIGIN + split.clamp(0, MAX_RATION_SPLIT);
         if !pen.system_frame(canvas, system::SLIDER_KNOB, knob_x, SLIDER_KNOB_Y) {
             canvas.fill_rect(knob_x, SLIDER_KNOB_Y, system::SLIDER_KNOB_W, 32, ink.highlight);
-        }
-    }
-
-    fn draw_graph_stub(&self, ctx: &Ctx, canvas: &mut Canvas, what: &str) {
-        let ink = &ctx.assets.ink;
-        let Some(r) = self.panel.graph_rect() else { return };
-        canvas.fill_rect(r.x, r.y, r.w, r.h, ink.background);
-        self.pen(ctx).inset(canvas, r);
-        let mid = r.y + r.h / 2;
-        if ctx.game.prefs.debug_overlay {
-            text::draw_centred(canvas, r.centre_x(), mid - 10, &format!("{what} HISTORY"), ink.dim);
-            text::draw_centred(canvas, r.centre_x(), mid + 2, "NOT SIMULATED", ink.bad);
         }
     }
 }

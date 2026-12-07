@@ -82,10 +82,8 @@ pub use lookup::*;
 mod render;
 pub use render::*;
 
-use l2_view::Canvas;
 
-use crate::screen::{Ctx, ScreenId};
-use crate::shell::{font, Pen};
+use crate::screen::ScreenId;
 use crate::Game;
 
 /// `L2.eng` group 220, the tips' only consumer is this layer.
@@ -136,7 +134,7 @@ pub fn screen_byte(id: ScreenId, game: &Game, mode: Option<u8>) -> Option<u8> {
         S::Trade(..) => Some(0x0C),
         S::Rack(..) => Some(0x0D),
         S::Job(..) => Some(0x0F),
-        S::Divide(_) => Some(0x11),
+        S::Divide(_) | S::DivideCastle(..) => Some(0x11),
         S::BattlePrompt => Some(0x12),
         S::BattleResult => Some(0x13),
         S::County(_, Panel::Population) => Some(0x14),
@@ -150,16 +148,21 @@ pub fn screen_byte(id: ScreenId, game: &Game, mode: Option<u8>) -> Option<u8> {
         S::Conquest => Some(0x1C),
         S::Nobles => Some(0x20),
         S::Siege(_) => Some(0x1D),
-        S::Menu | S::Setup(_) => Some(0x1F),
+        S::Menu | S::Setup(_) | S::Lobby => Some(0x1F),
         S::About => Some(0x25),
         S::Movie(_) => Some(0x22),
         S::Tip => Some(0x27),
         S::Battlefield => Some(game.battle.as_ref().map_or(0x29, |b| b.screen_id())),
         S::Ratings => Some(0x2E),
+        S::Rank => Some(0x2F),
         S::MenuBar(_) => Some(0x32),
         S::SaveLoad(mode) => Some(mode.screen_id()),
         S::Options(page) => page.screen_id(),
-        S::Confirm(_) => Some(0x1E),
+        // WinHelpA leaves g_screenId at 0x31 (Opt_GameHelpContents 0x00434942) [I].
+        S::Help => Some(0x31),
+        // C257: `Menu_Quit`'s box is 0x1E; the leave box stands in its place.
+        S::Confirm(_) | S::Leave | S::NetHalt | S::NetWait => Some(0x1E),
+        S::Slider(_) => Some(0x21),
         S::Message | S::Index => None,
     }
 }

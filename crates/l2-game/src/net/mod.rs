@@ -1,0 +1,28 @@
+//! The game under lockstep. `docs/netcode.md` §5.
+
+mod driver;
+mod end;
+mod install;
+mod link;
+mod live;
+pub mod relay;
+pub mod replay;
+pub mod resume;
+pub mod resync;
+mod status;
+mod setup;
+mod sim;
+mod start;
+
+pub use driver::{Driver, DEFAULT_PORT};
+pub use end::{end_session, own_seat};
+pub use install::InstallId;
+pub use relay::{configure as configure_relay, DEFAULT_RELAY};
+pub use link::{continue_alone, lobby, service, service_adopting, AfterHalt, Identity, Link, Phase, PortMap, Request};
+pub use live::{Live, Stepper, CATCH_UP, QUIET, STALL_GRACE, TIMEOUT};
+pub use status::{draw as draw_status, wrap, Beat};
+pub use setup::Setup;
+
+pub use sim::{encode_state, frame, NetGame};
+pub use resume::Resume;
+pub use start::{hello, new_game, seats};

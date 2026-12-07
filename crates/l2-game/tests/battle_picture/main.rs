@@ -19,33 +19,29 @@
 //! `docs/agents.md`, *compute the probe from the constant you are ablating*.
 
 mod render;
-pub use render::*;
+use render::*;
 mod motion;
-pub use motion::*;
+use motion::*;
 mod column;
 
 mod band;
-pub use band::*;
+mod marker;
+mod sheets;
 
 mod plates;
-pub use column::*;
 mod panel;
-pub use panel::*;
 mod entities;
-pub use entities::*;
 mod ui;
-pub use ui::*;
 
-use l2_formats::{DecodedFrame, Palette};
+use l2_formats::DecodedFrame;
 use l2_game::battlefield::{self as bf, LiveBattle};
 use l2_game::game::Assets;
 use l2_game::input::Event;
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::menubar;
 use l2_game::Game;
 use l2_sim::runner::{Army, BattleRunner};
 use l2_sim::terrain::DIM;
-use l2_sim::{Motion, Troop, SIDE_A, SIDE_B};
+use l2_sim::{Troop, SIDE_A};
 use l2_view::sheet::Sheet;
 use l2_view::Canvas;
 
@@ -101,6 +97,9 @@ fn staged_on(
     g.prefs.tip_screens = false;
     g.prefs.tool_tips = false;
     g.player = 1;
+    // FUN_004987B7 0x004987B7: the sheets follow the lords' shields; human a2b_, AI a2r_.
+    g.kingdom.realms[1].shield_index = 5;
+    g.kingdom.realms[2].shield_index = 1;
     g.battle = Some(Box::new(live));
     (g, Machine::new(ScreenId::Battlefield))
 }

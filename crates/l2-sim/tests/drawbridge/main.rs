@@ -8,12 +8,9 @@
 //!   `Siege_RecordCastleDamage` (`0x004784CA`) bills a castle's repair from.
 
 mod drawbridge;
-pub use drawbridge::*;
 mod moat;
-pub use moat::*;
 
 use l2_sim::siege;
-use l2_sim::terrain::{id, DIM};
 use l2_sim::{BattleRunner, Muster, Troop};
 
 fn siege_battle(level: u8, seed: u64) -> BattleRunner {
@@ -27,8 +24,8 @@ fn siege_battle(level: u8, seed: u64) -> BattleRunner {
     BattleRunner::deploy_siege(
         siege::our_castle(level),
         seed,
-        Muster { troops: &attacker, owner: 1, human: false },
-        Muster { troops: &defender, owner: 2, human: false },
+        Muster { troops: &attacker, owner: 1, human: false, mercenaries: None },
+        Muster { troops: &defender, owner: 2, human: false, mercenaries: None },
         level,
     )
 }

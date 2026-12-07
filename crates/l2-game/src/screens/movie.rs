@@ -22,9 +22,8 @@
 //! A skip is `Smk_OnFinished` — so a skip during
 //! the start-up sequence moves on to the next film. Two
 //! other callers skip without the player: `FUN_0043AD25`, which `Turn_Tick`'s
-//! end-of-season phase runs, and `Net_LeaveGame`. Ours cannot reach either
-//! state — a film pauses our turn, because only the top screen is stepped — and
-//! `docs/arms.json` records both as missing.
+//! end-of-season phase runs (network games only: `tick_gate::season_skips_film`),
+//! and `Net_LeaveGame`, which `docs/arms.json` records as missing.
 
 use l2_view::canvas::shade_table;
 use l2_view::Canvas;
@@ -103,6 +102,7 @@ impl MovieScreen {
         }
         // `FUN_0041A166`'s language test, made once: the cues are `intro.smk`'s
         // alone, and only a translated `L2.eng` has them.
+        l2_net::trace!("film", 0x0042D91B, "Smk_Play", file = self.film.file());
         let cued = self.film == Film::Intro
             && !movie::is_english(ctx.assets.shell.text(GROUP_LANGUAGE, 0));
         self.state = match ctx

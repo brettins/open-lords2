@@ -65,9 +65,9 @@
 //! `docs/decisions.md` C138.
 
 mod types;
-pub use types::*;
+use types::*;
 mod far_box;
-pub use far_box::*;
+use far_box::*;
 
 mod sidebar;
 pub use sidebar::*;
@@ -79,20 +79,13 @@ use l2_kingdom::industry;
 use l2_formats::maps::Plane;
 use l2_view::campaign::{self, Dir, Lattice, Viewport, Zoom, FAR, NEAR, PANEL_W, PANEL_X};
 use l2_view::chrome::{self, Minimap, MinimapMode, MinimapTint};
-use l2_view::village;
 use l2_view::{text, Canvas, Clip, Ink, Tags};
 
-use crate::input::{Event, Key, Rect};
-use crate::press::Press;
+use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::battlefield::{
-    BOX_SET, CONFIRM_BOX, CONFIRM_COLS, CONFIRM_NO_FRAME, CONFIRM_ROWS, CONFIRM_WIDGETS,
-    CONFIRM_YES_FRAME, GROUP_CONFIRM,
-};
 use crate::screens::county;
 use crate::screens::confirm;
 use crate::screens::menubar;
-use crate::screens::saveload::Mode as SaveLoadMode;
 use crate::turn;
 use crate::shell::{font, Pen};
 use crate::widget;
@@ -225,13 +218,11 @@ pub struct MapScreen {
     saved: Viewport,
     base: Canvas,
     tags: Tags,
+    /// C282: the frame width [`MapScreen::fit`] last fitted.
+    frame_w: i32,
     built: Option<(usize, u8, Viewport, u32, u8, u64, u64, u64, u64)>,
     industry_sites: Vec<IndustrySite>,
     industry_slot: Option<usize>,
-    industry_tick: u32,
-    /// Milliseconds since the last gate, zeroed on each — `Tick_Pulses`
-    /// (`0x004BBC80`) sets `stamp = now`. See [`l2_view::village::GATE_MS`].
-    industry_gate_ms: u32,
     minimap: Option<Minimap>,
     minimap_slot: Option<usize>,
     focus: Focus,
@@ -247,7 +238,7 @@ pub struct MapScreen {
     /// and then draws a frame,
     /// 16 × 16 ms
     /// (`main::TICK`) and nothing below this crate reads a clock, so the counter
-    /// is stepped by [`Screen::update`]
+    /// is stepped by [`Screen::animate`] (C284).
     flag_tick: u8,
     flag_phase: u8,
     /// `DAT_0057D388`, the map's **second** animation counter, and
@@ -286,33 +277,24 @@ pub struct MapScreen {
     /// the options slider as 0 … 10; the shipped default is
     /// [`DEFAULT_SCROLL_SPEED`].
     ///
-    /// `Menu_ScrollSpeed` (`0x00434CEE`) is the control that sets it, the
-    /// options menu is not drawn yet, and this is the seam it will attach to.
+    /// `Menu_ScrollSpeed` (`0x00434CEE`) sets it through screen 0x21, which writes
+    /// `Prefs::scroll_speed`; `prefs_scroll` is the last value taken from there.
     scroll_speed: i32,
+    prefs_scroll: i32,
     scroll_wait: u32,
-    press: Press,
 }
 
-/// `Ui_OpenConfirm(5, …)` — `L2.eng` group 10 index 5, *"Combine armies?"*,
-/// which `Map_ConfirmMoveOrder` (`0x004A9252`) raises off `g_hoverMergeUnit`.
-pub const COMBINE_PROMPT: usize = 5;
-
-/// **Rule 6**: the group's own words, with our transcription only when the
-/// install's `L2.eng` has nothing at that index.
-fn ours_or(from_eng: &str, ours: &str) -> String {
-    if from_eng.is_empty() {
-        ours.into()
-    } else {
-        from_eng.to_uppercase()
-    }
-}
 
 mod camera;
 mod events;
 mod paint;
+mod map_click;
 mod panel;
+mod reselect;
 mod terrain;
 mod units;
+mod wide;
+pub(crate) mod garrison;
 
 #[cfg(test)]
 mod tests;

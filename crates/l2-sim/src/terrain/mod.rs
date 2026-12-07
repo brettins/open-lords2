@@ -33,6 +33,7 @@ mod builder;
 pub use builder::*;
 mod field;
 pub use field::*;
+mod save;
 
 pub const DIM: usize = 80;
 pub const CELLS: usize = DIM * DIM;
@@ -98,9 +99,47 @@ pub struct Battlefield {
     pub deploy_side4: [(u8, u8); 12],
     pub home_side0: (u8, u8),
     pub home_side4: (u8, u8),
+    /// `DAT_00544050` / `DAT_00544070`, `[side][slot]`, read by
+    /// `BattleUnit_OrderToEnemyEnd` (`0x0048B9C1`). **[V]**
+    pub enemy_end: [[(u8, u8); 4]; 2],
+    /// `g_rallyWaypoints` / `DAT_00522D60`, `[side][group][index]`, read by
+    /// `Order_ToRallyWaypoint` (`0x0048BAC4`). **[V]**
+    pub rally: [[[(u8, u8); 3]; 2]; 2],
+    /// Entries of the two tables this builder did not write; not saved.
+    /// not-encoded: build-time only; keep_unwritten consumes it before the battle runs.
+    pub unwritten: MarkerMask,
+}
+
+pub type MarkerTables = ([[(u8, u8); 4]; 2], [[[(u8, u8); 3]; 2]; 2]);
+pub type MarkerMask = ([[bool; 4]; 2], [[[bool; 3]; 2]; 2]);
+/// `Battlefield_BuildCastle` 0x0047C4BA writes neither table [V].
+pub const ALL_UNWRITTEN: MarkerMask = ([[true; 4]; 2], [[[true; 3]; 2]; 2]);
+
+/// `Battlefield_BuildFromSkr` 0x0047B8B2 00470000.c:4940-4951, :4971-4982: every
+/// enemy-end slot on the other side's marker tile, every rally waypoint on
+/// the side's own. **[V]**
+pub fn tables_at_homes(home_side0: (u8, u8), home_side4: (u8, u8)) -> MarkerTables {
+    ([[home_side4; 4], [home_side0; 4]], [[[home_side0; 3]; 2], [[home_side4; 3]; 2]])
 }
 
 impl Battlefield {
+    /// The tables are `.bss` [V]: an entry the builder did not write keeps `prev`.
+    pub fn keep_unwritten(&mut self, prev: MarkerTables) {
+        let (ends, rally) = std::mem::take(&mut self.unwritten);
+        let e = self.enemy_end.iter_mut().flatten().zip(prev.0.iter().flatten());
+        for ((got, was), &u) in e.zip(ends.iter().flatten()) {
+            if u {
+                *got = *was;
+            }
+        }
+        let r = self.rally.iter_mut().flatten().flatten().zip(prev.1.iter().flatten().flatten());
+        for ((got, was), &u) in r.zip(rally.iter().flatten().flatten()) {
+            if u {
+                *got = *was;
+            }
+        }
+    }
+
     #[inline]
     pub fn at(&self, x: usize, y: usize) -> Cell {
         self.cells[y * DIM + x]

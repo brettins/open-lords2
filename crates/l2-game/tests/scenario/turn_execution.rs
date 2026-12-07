@@ -46,13 +46,21 @@ fn a_turn_on_the_shipped_position_settles_every_phase() {
     let mut game = game!();
     let outcome = l2_game::turn::end_turn(&mut game).expect("the machine comes round");
     assert!(outcome.ticks < l2_game::turn::MAX_TICKS, "{} ticks", outcome.ticks);
-    assert_eq!(game.kingdom.turn.phase, l2_kingdom::Phase::NeutralCounties);
+    // Turn_Tick 0x0049A010 waits for the person in phase 4, after the next turn's 1-3.
+    assert_eq!(game.kingdom.turn.phase, l2_kingdom::Phase::PlayersTurn);
     assert!(outcome.pending_battles.is_empty(), "nobody is at war on turn one");
+}
+
+/// A fresh-process load walks turn 1 on a zero g_moveCost (B108);
+/// Map_BeginMoveSelection 00430000.c:4033 `Move_BuildCostMap();` rebuilds it when the player opens a move order [V].
+fn a_move_order_opened(game: &mut l2_game::Game) {
+    game.kingdom.campaign.rebuild_move_cost();
 }
 
 #[test]
 fn the_six_shipped_merchants_take_the_next_county_on_their_own_route() {
     let mut game = game!();
+    a_move_order_opened(&mut game);
     let routes = game.kingdom.campaign.routes.clone();
     let before: Vec<(usize, (u8, u8))> =
         game.kingdom.campaign.units.iter().map(|(id, u)| (id, u.tile())).collect();
@@ -120,6 +128,8 @@ fn ten_turns_of_merchants_never_leave_their_own_routes() {
 fn a_merchant_walks_its_route_over_the_frames_of_a_turn_rather_than_teleporting() {
     let mut stepped = game!();
     let mut at_once = game!();
+    a_move_order_opened(&mut stepped);
+    a_move_order_opened(&mut at_once);
 
     let watched: Vec<usize> = stepped.kingdom.campaign.units.iter().map(|(id, _)| id).collect();
     assert_eq!(watched.len(), 6, "six merchants to watch");
@@ -161,7 +171,8 @@ fn a_merchant_walks_its_route_over_the_frames_of_a_turn_rather_than_teleporting(
         );
     }
 
-    let outcome = l2_game::turn::end_turn(&mut at_once).expect("the machine comes round");
+    // begin_turn's Done is the autosave at the 7 -> 1 wrap (Season_FinishFade 0x0049A3E6).
+    let outcome = l2_game::turn::end_turn_to_autosave(&mut at_once).expect("the machine comes round");
     assert_eq!(outcome.ticks, ticks, "both ways take the same number of Turn_Ticks");
     for &slot in &watched {
         let a = stepped.kingdom.campaign.units.get(slot).map(|u| u.tile());

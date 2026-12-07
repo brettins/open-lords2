@@ -11,6 +11,8 @@ use crate::game::Game;
 
 pub const EXECUTABLE: &str = "Lords2.exe";
 pub const SAVE: &str = "lastturn.sav";
+/// `g_selectedCounty` [V] docs/symbols.md.
+const SELECTED_COUNTY: u32 = 0x0057_C93C;
 
 /// `g_scenarioIndex` (`0x0053F034`), and it **is the map slot**, 0..=59.
 ///
@@ -41,6 +43,27 @@ const _: () = assert!(l2_formats::save::PLAYER_NAME_LEN == crate::text::PLAYER_N
 /// the event deck will not follow the original's from this save; everything
 /// that does not draw a random number will.
 pub const SEED: u64 = 0x0001_0D52;
+
+/// **The seed *Start* deals a new game from**, and one fixed value is wrong.
+/// `PlayerStart_Shuffle` (`0x00497E65`) runs off the live LFSR state, which at
+/// `Game_NewGame` depends on every draw since process start, so the original
+/// re-rolls the realm→county deal every game; `NetCmd_WriteStartGame`
+/// (`0x00441905`) is the multiplayer half — its reader seeds `g_randStateA/B`
+/// off the wire, so the seed still arrives as a parameter (`docs/netcode.md`
+/// D-3a).
+///
+/// [`Assets::wall_clock`] is `None` everywhere but `main`'s own sampler, so
+/// tests and the title-page world keep [`SEED`].
+///
+/// [`Assets::wall_clock`]: crate::game::Assets::wall_clock
+/// A network game's seed is `Start.seed` and the clock never reaches it (D-5).
+pub fn new_game_seed(wall_clock: Option<i64>, start: Option<&l2_net::Start>) -> u64 {
+    match (start, wall_clock) {
+        (Some(s), _) => s.seed,
+        (None, Some(t)) => SEED ^ t as u64,
+        (None, None) => SEED,
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
@@ -141,12 +164,21 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
     //
     // `docs/decisions.md` C83.
 
-    game.selected = game
-        .kingdom
-        .county_ids()
-        .find(|&id| game.kingdom.counties[id].owner == game.player)
-        .unwrap_or(0) as u8;
+    // g_selectedCounty 0x0057C93C is in the save's blocks; Event_Post 0x00448D7E reads it the
+    // first frame [V] siege-sieging.sav holds 4, and county 1's eventFired 1 stays unposted.
+    // Save_Read 0x004ADFE6 004a0000.c:5941 copies it raw, no range test [V].
+    if let Ok(c) = save.i32_at(SELECTED_COUNTY) {
+        game.selected = c as u8;
+    }
 
+    // g_mapStartRow 0x005651B8, g_mapStartCol 0x005651B4: blocks 17, 16. [V] savedump layout
+    if let (Ok(row), Ok(col)) = (save.i32_at(0x0056_51B8), save.i32_at(0x0056_51B4)) {
+        game.loaded_view = Some((row, col));
+    }
+    crate::saved_battle::resume(save, &mut game);
+    // DAT_0053F084, the battle-film column, is in the save blocks (siege-sieging.sav 1,
+    // battle-during.sav 0; measured) and only App_WinMain's two inits zero it [V].
+    game.films.battle = save.u8_at(0x0053_F084).unwrap_or(0) & 3;
     Ok(game)
 }
 
@@ -165,6 +197,34 @@ pub fn new_game(
     seed: u64,
     tables: Tables,
 ) -> Result<Game, Error> {
+    let mut people = [0; MAX_REALMS];
+    people[1] = shield;
+    build(assets, slot, settings, (human_players, &people, 1), seed, tables)
+}
+
+/// A world with several people in it: `people[realm]` is each one's shield,
+/// 0 for a lord, and `local` is this machine's realm. `docs/netcode.md` D-3b.
+pub fn new_seated_game(
+    assets: &crate::game::Assets,
+    slot: usize,
+    settings: &crate::setup::Settings,
+    people: &[u8; MAX_REALMS],
+    local: u8,
+    seed: u64,
+    tables: Tables,
+) -> Result<Game, Error> {
+    let humans = people.iter().filter(|&&s| s != 0).count();
+    build(assets, slot, settings, (humans, people, local), seed, tables)
+}
+
+fn build(
+    assets: &crate::game::Assets,
+    slot: usize,
+    settings: &crate::setup::Settings,
+    (human_players, people, local): (usize, &[u8; MAX_REALMS], u8),
+    seed: u64,
+    tables: Tables,
+) -> Result<Game, Error> {
     let map = assets.slot(slot).ok_or_else(|| Error::Missing {
         name: "L2_maps.dat".into(),
         detail: format!("has no slot {slot}"),
@@ -173,12 +233,14 @@ pub fn new_game(
     // number of realms with a lord is that plus the people.
     let lords = (settings.ai_lords.max(0) as usize + human_players).clamp(1, MAX_REALMS - 1);
     let setup = NewGame {
-        slot,
+        slot: assets.deal_index(slot),
         options: settings.kingdom_options(),
         lords,
-        local_player: 1,
-        shield,
+        local_player: local,
+        shield: people.get(local as usize).copied().unwrap_or(0),
+        humans: *people,
         seed,
+        campaign: settings.campaign,
     };
     let scenario = Scenario::from_map(&map, &setup).map_err(Error::Map)?;
 
@@ -186,6 +248,9 @@ pub fn new_game(
     game.kingdom = scenario.kingdom_with_tables(seed, tables);
     game.player = scenario.local_player;
     game.map_slot = slot;
+    game.custom_map = assets.custom_map(slot).map(|c| c.map_ref());
+    // Game_NewGame 0x00497CED 00490000.c:3385 `Move_BuildCostMap();`; Save_Read 0x004ADFE6 has none [V].
+    game.kingdom.campaign.rebuild_move_cost();
 
     // `docs/decisions.md` C161.
 

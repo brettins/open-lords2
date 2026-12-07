@@ -17,10 +17,6 @@ pub use kind::*;
 mod press;
 pub use press::*;
 
-use crate::input::{Event, Rect};
-
-pub const TICK_MS: u32 = 16;
-
 /// **The auto-repeat gate table at `0x004D2748`**, read out of `Lords2.exe`.
 pub const REPEAT_GATE: [u8; 48] = [
     8, 8, 8, 8, 8, 8, 8, 8, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,
@@ -45,13 +41,6 @@ pub const REPEAT_STEP_MS: u32 = 30;
 pub const PRESS_FRAMES: u8 = 3;
 
 pub const DELAYED_FRAMES: u8 = 20;
-
-/// **320 ms**, `Hotspot_Test`'s kind-2 repeat, which is a flat pulse and not a
-/// ramp: `DAT_0057D3C8` is one of `Tick_Pulses`' eight dividers — every four of
-/// the 80 ms pulses. The two repeats are different mechanisms and conflating
-/// so [`Kind::Held`] is a separate
-/// branch of [`Press::tick`].
-pub const HELD_PULSE_MS: u32 = 320;
 
 /// `arm!("0x00437AFB/divide-confirm", Delayed)` *is* `Kind::Delayed` — it
 /// expands to nothing else — and it is also the `docs/arms.json` marker for
@@ -95,6 +84,17 @@ impl Iterator for Fired {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use l2_view::pulses::Pulses;
+
+    /// C179: a gate is two 16 ms ticks, `g_pulse80` four gates, `DAT_0057D3C8`
+    /// four `g_pulse80`s.
+    const P320_TICKS: u32 = 32;
+
+    /// One `Battle_Frame` (`0x004B99C0`): `Tick_Pulses` first, then the hit test [V].
+    fn step(p: &mut Press, pulses: &mut Pulses) -> Fired {
+        pulses.frame(crate::TICK_MS);
+        p.tick(pulses)
+    }
 
     #[test]
     fn the_repeat_accelerates_on_the_schedule_the_table_encodes() {
@@ -111,18 +111,21 @@ mod tests {
     #[test]
     fn a_press_and_release_fires_exactly_once() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         assert!(p.press(3));
         p.release();
-        assert_eq!((0..200).map(|_| p.tick().count()).sum::<usize>(), 0, "no repeat after the release");
+        let repeats = (0..200).map(|_| step(&mut p, &mut pulses).count()).sum::<usize>();
+        assert_eq!(repeats, 0, "no repeat after the release");
     }
 
     #[test]
     fn holding_a_button_repeats_slowly_then_quickly() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         assert!(p.press(3));
         let mut fires = Vec::new();
         for t in 1..=120 {
-            if p.tick().any(|w| w == 3) {
+            if step(&mut p, &mut pulses).any(|w| w == 3) {
                 fires.push(t);
             }
         }
@@ -138,12 +141,13 @@ mod tests {
     #[test]
     fn sliding_off_the_button_stops_it_repeating() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press(1);
         for _ in 0..40 {
-            let _ = p.tick();
+            let _ = step(&mut p, &mut pulses);
         }
         p.pointer(None);
-        assert_eq!((0..200).map(|_| p.tick().count()).sum::<usize>(), 0);
+        assert_eq!((0..200).map(|_| step(&mut p, &mut pulses).count()).sum::<usize>(), 0);
     }
 
     /// **Ablation:** drop the `Kind::Repeat` arm of [`Press::pointer`] and
@@ -154,14 +158,15 @@ mod tests {
     #[test]
     fn dragging_onto_another_repeat_button_repeats_that_one() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press(1);
         for _ in 0..40 {
-            let _ = p.tick();
+            let _ = step(&mut p, &mut pulses);
         }
         p.pointer(Some((2, Kind::Repeat)));
         let mut fired = Vec::new();
         for t in 1..=40 {
-            fired.extend(p.tick().map(|w| (t, w)));
+            fired.extend(step(&mut p, &mut pulses).map(|w| (t, w)));
         }
         assert_eq!(fired[0], (16, 2), "step 8 of a ramp that started at the drag");
         assert!(fired.iter().all(|&(_, w)| w == 2), "and only the record under the pointer");
@@ -171,18 +176,51 @@ mod tests {
     /// the press (`00400000.c:7882`) and nowhere else.
     #[test]
     fn a_kind_two_record_left_and_re_entered_rejoins_the_count() {
-        let ticks = HELD_PULSE_MS / TICK_MS;
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press_held(0);
-        for _ in 0..ticks / 2 {
-            assert_eq!(p.tick().next(), None);
+        for _ in 0..P320_TICKS / 2 {
+            assert_eq!(step(&mut p, &mut pulses).next(), None);
         }
         p.pointer(None);
-        for _ in 0..ticks / 2 - 1 {
-            assert_eq!(p.tick().next(), None, "off the record no pulse reaches a handler");
+        for _ in 0..P320_TICKS / 2 - 1 {
+            let fired = step(&mut p, &mut pulses).next();
+            assert_eq!(fired, None, "off the record no pulse reaches a handler");
         }
         p.pointer(Some((0, Kind::Held)));
-        assert_eq!(p.tick().collect::<Vec<_>>(), vec![0], "the press's own count, resumed");
+        let fired: Vec<usize> = step(&mut p, &mut pulses).collect();
+        assert_eq!(fired, vec![0], "the press's own count, resumed");
+    }
+
+    /// `Hotspot_Test` (`0x0040E3EE`) `DAT_0058feb0 = 0;` [V]. Ablation: drop
+    /// `pulses.restart_p320()` in `Press::hold` and the first pulse comes at step 16.
+    #[test]
+    fn a_kind_two_press_restarts_the_three_twenty_divider() {
+        let mut p = Press::new();
+        let mut pulses = Pulses::default();
+        for _ in 0..16 {
+            let _ = step(&mut p, &mut pulses);
+        }
+        p.press_held(0);
+        let first = (1..=P320_TICKS * 2).find(|_| step(&mut p, &mut pulses).next().is_some());
+        assert_eq!(first, Some(P320_TICKS), "four g_pulse80s from the press");
+    }
+
+    /// `Hotspot_Test` (`0x0040E3EE`) fires a pressed record through its pressed
+    /// branch and returns before the `DAT_0057d3c8` test [V]. Ablation: drop
+    /// `!restarted &&` in `Press::hold` and step 1 fires.
+    #[test]
+    fn a_kind_two_press_fires_once_on_its_own_frame() {
+        let mut p = Press::new();
+        let mut pulses = Pulses::default();
+        for _ in 0..P320_TICKS - 1 {
+            let _ = step(&mut p, &mut pulses);
+        }
+        p.press_held(0);
+        assert_eq!(step(&mut p, &mut pulses).next(), None, "DAT_0057d3c8 is up, the press fired");
+        assert!(pulses.fired(l2_view::pulses::Pulse::P320), "the frame did carry the pulse");
+        let first = (2..=P320_TICKS * 2).find(|_| step(&mut p, &mut pulses).next().is_some());
+        assert_eq!(first, Some(P320_TICKS + 1), "the next is four g_pulse80s on");
     }
 
     /// `Hotspot_Test` tests the record under the pointer and `g_mouseLeftDown`
@@ -190,34 +228,36 @@ mod tests {
     /// (`004b0000.c:2119`).
     #[test]
     fn dragging_onto_another_kind_two_record_pulses_that_one_until_the_release() {
-        let ticks = HELD_PULSE_MS / TICK_MS;
+        let ticks = P320_TICKS;
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press_held(0);
         for _ in 0..5 {
-            let _ = p.tick();
+            let _ = step(&mut p, &mut pulses);
         }
         p.pointer(Some((1, Kind::Held)));
         let mut fired = Vec::new();
         for t in 6..=ticks {
-            fired.extend(p.tick().map(|w| (t, w)));
+            fired.extend(step(&mut p, &mut pulses).map(|w| (t, w)));
         }
         assert_eq!(fired, vec![(ticks, 1)], "the divider's count, the pointer's record");
         p.release();
         p.pointer(Some((1, Kind::Held)));
-        assert_eq!((0..200).map(|_| p.tick().count()).sum::<usize>(), 0);
+        assert_eq!((0..200).map(|_| step(&mut p, &mut pulses).count()).sum::<usize>(), 0);
     }
 
     #[test]
     fn a_delayed_button_shows_the_pressed_frame_first_and_acts_afterwards() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press_delayed(0);
         assert!(p.is_pressed(0), "the gauntlet goes down at once");
         assert!(p.busy());
         for t in 1..DELAYED_FRAMES as u32 {
-            assert_eq!(p.tick().next(), None, "nothing has happened yet at tick {t}");
+            assert_eq!(step(&mut p, &mut pulses).next(), None, "nothing has happened yet at tick {t}");
             assert!(p.is_pressed(0), "and it is still down");
         }
-        assert_eq!(p.tick().collect::<Vec<_>>(), vec![0], "the handler runs on the twentieth tick");
+        assert_eq!(step(&mut p, &mut pulses).collect::<Vec<_>>(), vec![0], "the handler runs on the twentieth tick");
         assert!(!p.is_pressed(0), "and the button comes back up");
         assert!(!p.busy());
     }
@@ -225,17 +265,19 @@ mod tests {
     #[test]
     fn a_repeating_button_shows_the_pressed_frame_for_three_frames() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press(7);
         assert!(p.is_pressed(7));
         p.release();
-        let _ = p.tick();
-        let _ = p.tick();
+        let _ = step(&mut p, &mut pulses);
+        let _ = step(&mut p, &mut pulses);
         assert!(p.is_pressed(7), "still down two frames after the release");
-        let _ = p.tick();
+        let _ = step(&mut p, &mut pulses);
         assert!(!p.is_pressed(7), "and up on the third");
     }
 
     fn run(p: &mut Press, ticks: u32, presses: &[(u32, usize)]) -> Vec<(u32, usize)> {
+        let mut pulses = Pulses::default();
         let mut out = Vec::new();
         for t in 1..=ticks {
             for &(at, w) in presses {
@@ -243,7 +285,7 @@ mod tests {
                     p.press_delayed(w);
                 }
             }
-            out.extend(p.tick().map(|w| (t, w)));
+            out.extend(step(p, &mut pulses).map(|w| (t, w)));
         }
         out
     }
@@ -265,9 +307,10 @@ mod tests {
     #[test]
     fn two_waiting_gauntlets_are_both_drawn_down() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press_delayed(0);
         for _ in 0..5 {
-            let _ = p.tick();
+            let _ = step(&mut p, &mut pulses);
         }
         p.press_delayed(1);
         assert!(p.is_pressed(0) && p.is_pressed(1));
@@ -283,17 +326,19 @@ mod tests {
     #[test]
     fn a_kind_four_press_does_not_cancel_a_waiting_kind_five_press() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press_delayed(6);
-        let _ = p.tick();
+        let _ = step(&mut p, &mut pulses);
         assert!(p.press(0), "the spinner fires on its press");
         p.release();
-        let fired: Vec<usize> = (0..40).flat_map(|_| p.tick().collect::<Vec<_>>()).collect();
+        let fired: Vec<usize> = (0..40).flat_map(|_| step(&mut p, &mut pulses).collect::<Vec<_>>()).collect();
         assert_eq!(fired, vec![6], "and the thumb still acts");
     }
 
     #[test]
     fn a_countdown_and_a_repeat_on_one_tick_both_fire_countdown_first() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         let mut on = Vec::new();
         for t in 1..=20u32 {
             if t == 1 {
@@ -302,7 +347,7 @@ mod tests {
             if t == 5 {
                 assert!(p.press(0));
             }
-            on.push(p.tick().collect::<Vec<_>>());
+            on.push(step(&mut p, &mut pulses).collect::<Vec<_>>());
         }
         assert_eq!(on[19], vec![5, 0], "tick 20: {:?}", on);
         assert!(on[..19].iter().all(Vec::is_empty), "{on:?}");
@@ -313,11 +358,12 @@ mod tests {
     #[test]
     fn the_published_repeat_step_is_zero_on_the_press_and_the_counter_on_a_repeat() {
         let mut p = Press::new();
+        let mut pulses = Pulses::default();
         p.press(0);
         assert_eq!(p.repeat_step(), 0, "published as 0 before the press's call");
         let mut seen = Vec::new();
         for _ in 0..200 {
-            if p.tick().next().is_some() {
+            if step(&mut p, &mut pulses).next().is_some() {
                 seen.push(p.repeat_step());
             }
         }

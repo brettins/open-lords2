@@ -1,6 +1,25 @@
 use super::*;
 
 impl MapScreen {
+    /// `Msg_Enqueue(0, g_localPlayer, 0x70, 0, 0, 0, 0, 0)` — `00430000.c:7729`
+    /// (a settlement) and `:7744` (a merchant), in a county not yours.
+    ///
+    /// // arm: 0x0043CE1A/foreign-county-refusal left-release
+    pub(super) fn no_right_of_rule(ctx: &mut Ctx) {
+        let player = ctx.game.player;
+        let record = crate::message::Record {
+            to: player,
+            from: 0,
+            group: crate::message::group::NO_RIGHT_OF_RULE,
+            variant: 0,
+            category: 0,
+            county: 0,
+            spare: 0,
+            payload: 0,
+        };
+        ctx.game.messages.enqueue(record, player);
+    }
+
     pub fn pick_tile(&self, x: i32, y: i32) -> Option<(u8, u8)> {
         if !self.map_clip().contains(x, y) {
             return None;
@@ -183,13 +202,9 @@ impl MapScreen {
             self.status = "NOT YOUR UNIT".into();
             return Transition::Stay;
         }
-        let besieging = {
-            let l2_kingdom::Kingdom { counties, campaign, .. } = &mut ctx.game.kingdom;
-            if campaign.units.get(unit).is_some_and(|u| u.besieging_county != 0) {
-                l2_kingdom::siege::validate_link(counties, &mut campaign.units, unit);
-            }
-            ctx.game.kingdom.campaign.units.get(unit).is_some_and(|u| u.besieging_county != 0)
-        };
+        ctx.issue(crate::command::ValidateSiegeLink { unit });
+        let besieging =
+            ctx.game.kingdom.campaign.units.get(unit).is_some_and(|u| u.besieging_county != 0);
         // arm: 0x0043CE1A/siege-preparation left-release
         if besieging {
             self.cancel_move_selection();
@@ -217,7 +232,7 @@ impl MapScreen {
     pub(super) fn click_merchant(&mut self, ctx: &mut Ctx, unit: usize) -> Transition {
         let county = ctx.game.kingdom.campaign.units.get(unit).map_or(0, |u| u.county);
         if !ctx.game.is_players(county) {
-            self.status = "THAT MERCHANT IS NOT IN ONE OF YOUR COUNTIES".into();
+            Self::no_right_of_rule(ctx);
             return Transition::Stay;
         }
         let Some(&town) = Self::town(ctx, county).first() else {
@@ -244,19 +259,28 @@ impl MapScreen {
     ///     g_screenId = 0; DAT_0056D64C = 1; Map_ConfirmMoveOrder(); }
     /// ```
     pub(super) fn confirm_move_order(&mut self, ctx: &mut Ctx, unit: usize, dest: (u8, u8)) -> Transition {
-        let available = self.move_order.as_ref().is_some_and(|sel| {
-            sel.field.cost_to(dest.0, dest.1).is_some_and(|d| d > 0)
-        });
+        let field = self.move_order.as_ref().map(|sel| &sel.field);
+        let available = field.and_then(|f| f.cost_to(dest.0, dest.1)).is_some_and(|d| d > 0);
+        let dist = field.map_or(0, |f| super::garrison::hover_distance(f, dest));
         self.cancel_move_selection();
         if !available {
             self.status = "THE ARMY IS ALREADY THERE".into();
+            return Transition::Stay;
+        }
+        let hover = super::garrison::hover(ctx, unit, dest, dist);
+        if let Some(ask) = super::garrison::pick(hover, unit, dest) {
+            return Transition::Push(ScreenId::Confirm(ask));
+        }
+        // Map_ConfirmMoveOrder 0x004A9252 `:3850` MoveOrder_Confirm; C226: the merge rung marches.
+        if hover.merge == 0 && super::garrison::town_refusal(ctx, hover.town) {
             return Transition::Stay;
         }
         self.order_march(ctx, unit, dest)
     }
 
     pub(super) fn order_march(&mut self, ctx: &mut Ctx, unit: usize, dest: (u8, u8)) -> Transition {
-        match ctx.game.order_unit_move(unit, dest) {
+        l2_net::trace!("call", 0x004A983B, "MoveOrder_Confirm", unit = unit as i64);
+        match ctx.issue(crate::command::MoveUnit { unit, dest }) {
             Some(0) => self.status = "THAT TILE CANNOT BE REACHED - THE ARMY STANDS".into(),
             Some(steps) => {
                 let left = ctx

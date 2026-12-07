@@ -26,7 +26,7 @@ impl Screen for SaveLoadScreen {
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         self.name.tick();
-        for widget in self.press.tick() {
+        for widget in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, widget);
             if t != Transition::Stay {
                 return t;
@@ -35,6 +35,16 @@ impl Screen for SaveLoadScreen {
         if self.working > 0 {
             self.working -= 1;
             if self.working == 0 {
+                // SaveLoad_Tick 0x004AD9F0 :5767-5768: `else { DAT_00591548 = 0; }`. [V]
+                if core::mem::take(&mut self.latched) {
+                    // [D] C239: our line stays until the name is edited, to be read.
+                    if !matches!(self.status, Status::Mismatch { .. }) {
+                        self.status = Status::Idle;
+                    }
+                    return Transition::Stay;
+                }
+                // SaveLoad_Tick 0x004AD9F0 :5765 `g_redrawRequest = 2`, the unlatched arm only. [V]
+                self.redraw = true;
                 return self.confirm(ctx);
             }
         }
@@ -46,7 +56,7 @@ impl Screen for SaveLoadScreen {
     }
 
     fn take_redraw(&mut self) -> bool {
-        self.press.take_redraw()
+        self.press.take_redraw() | core::mem::take(&mut self.redraw)
     }
 
     fn is_overlay(&self) -> bool {
@@ -63,8 +73,6 @@ impl Screen for SaveLoadScreen {
             // Escape arm is `Menu_Quit` or `g_backOut = 1`, neither of which
             // knows this box exists.
             //
-            // arm: ours/saveload-key-escape key
-            Event::KeyDown(Key::Escape) => Transition::Pop,
             // `VK_RETURN` runs `Edit_Confirm` (`0x00401C5B`), whose whole body
             // is `g_saveLoadConfirm = 100` — the identical assignment the
             // confirm widget's handler `FUN_004342F3` makes. `SaveLoad_Tick`
@@ -77,17 +85,8 @@ impl Screen for SaveLoadScreen {
                 self.begin(ctx);
                 Transition::Stay
             }
-            // arm: ours/saveload-key-scroll key
-            Event::KeyDown(Key::Up) => {
-                self.scroll(-(SCROLL_STEP as i32));
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Down) => {
-                self.scroll(SCROLL_STEP as i32);
-                Transition::Stay
-            }
             Event::Click { x, y } | Event::DoubleClick { x, y } => {
-                if let Some(i) = self.press.event(&widgets(), event) {
+                if let Some(i) = self.press.event(&widgets(self.shift), event) {
                     return self.fire(ctx, i);
                 }
                 if let (Event::Click { .. }, Some(i)) = (event, self.at(x, y)) {
@@ -97,7 +96,7 @@ impl Screen for SaveLoadScreen {
                 Transition::Stay
             }
             Event::Release { .. } | Event::Pointer { .. } | Event::PointerLeft => {
-                let fired = self.press.event(&widgets(), event);
+                let fired = self.press.event(&widgets(self.shift), event);
                 debug_assert!(fired.is_none(), "no save/load widget is a release widget");
                 Transition::Stay
             }
@@ -125,6 +124,25 @@ impl Screen for SaveLoadScreen {
         for (x, y, w, h) in INSETS {
             rect_outline(canvas, x, y, w, h, OUTLINE);
         }
+        self.draw_status(ctx, canvas);
+    }
+}
+
+impl SaveLoadScreen {
+    /// `SaveLoad_DrawStatus` 0x004149EC then `Widget_Draw(origin, g_saveLoadWidgets, 4)`:
+    /// what both boxes share, at the box's origin (004b0000.c:7066-7067, :7125-7126). [V]
+    pub fn draw_status(&self, ctx: &Ctx, canvas: &mut Canvas) {
+        let a = &ctx.assets.shell;
+        let ink = &ctx.assets.ink;
+        let pen = Pen {
+            assets: a,
+            ink,
+            chrome: ctx.assets.chrome.as_ref(),
+            shadow: Some(font::SHADOW),
+            caps: None,
+        };
+        let (dx, dy) = self.shift;
+        let (name_at, status_at) = ((NAME.0 + dx, NAME.1 + dy), (STATUS.0 + dx, STATUS.1 + dy));
 
         // The underscore was a stand-in and it was wrong twice over: it was
         // drawn in save mode only, when the original's edit arm covers both
@@ -134,13 +152,13 @@ impl Screen for SaveLoadScreen {
         // caret is `Edit_DrawCaret` (`0x0040ACCE`) now: it blinks, it sits at
 // the caret, and it changes shape with insert
         // mode.
-        pen.body(canvas, NAME.0, NAME.1, &self.name.text(), font::TEXT);
+        pen.body(canvas, name_at.0, name_at.1, &self.name.text(), font::TEXT);
         let caret_colour = if a.body.is_some() { font::TEXT } else { pen.ink.text };
-        self.name.draw_caret(canvas, NAME.0, NAME.1, caret_colour, &crate::text::FontMetrics::of(a));
+        self.name.draw_caret(canvas, name_at.0, name_at.1, caret_colour, &crate::text::FontMetrics::of(a));
 
         for i in 0..PAGE {
             let Some(entry) = self.entries.get(self.top + i) else { break };
-            let r = Self::row_rect(i);
+            let r = self.row(i);
             if self.selected == Some(self.top + i) {
                 // `g_spriteWidth = 6; g_spriteHeight = 0x10; FUN_004B414A(x - 2,
                 // y - 1, 0x3F)`, then the row's own text in colour 0x20.
@@ -151,7 +169,7 @@ impl Screen for SaveLoadScreen {
 // This module drew a
                 // six-pixel tick until the primitive was read. See
                 // [`HIGHLIGHT_CELL`].
-                canvas.fill_rect(r.x - 2, r.y - 1, HIGHLIGHT_W, ROW_H, ink.highlight);
+                canvas.fill_rect(r.x - 2, r.y - 1, HIGHLIGHT_W, ROW_H, OUTLINE);
                 pen.body(canvas, r.x, r.y, &entry.name, font::DISABLED);
             } else {
                 pen.body(canvas, r.x, r.y, &entry.name, font::TEXT);
@@ -163,25 +181,37 @@ impl Screen for SaveLoadScreen {
             // `SaveLoad_DrawStatus`: `Eng_DrawString(40, 2 | 3, …)` while
             // `DAT_0057D3C4` runs.
             Status::Working => {
-                pen.eng(canvas, GROUP, self.mode.working_index(), STATUS.0, STATUS.1, font::TEXT);
+                pen.eng(canvas, GROUP, self.mode.working_index(), status_at.0, status_at.1, font::TEXT);
+            }
+            Status::Mismatch { found, expected } => {
+                for (i, line) in mismatch_lines(*found, *expected).iter().enumerate() {
+                    text::draw(canvas, status_at.0, status_at.1 + 12 * i as i32, line, ink.bad);
+                }
+            }
+            Status::NetworkGame => {
+                for (i, line) in NETWORK_LINES.iter().enumerate() {
+                    text::draw(canvas, status_at.0, status_at.1 + 12 * i as i32, line, ink.bad);
+                }
             }
             Status::Failed(detail) => {
-                pen.eng(canvas, GROUP, ERROR_INDEX, STATUS.0, STATUS.1, font::TEXT);
+                pen.eng(canvas, GROUP, ERROR_INDEX, status_at.0, status_at.1, font::TEXT);
                 if ctx.game.prefs.debug_overlay {
-                    text::draw(canvas, STATUS.0, STATUS.1 + 18, &ours(detail), ink.bad);
+                    text::draw(canvas, status_at.0, status_at.1 + 18, &ours(detail), ink.bad);
                 }
             }
         }
 
         for (i, w) in [CONFIRM, CANCEL, SCROLL_UP, SCROLL_DOWN].into_iter().enumerate() {
             let frame = w.2 + usize::from(self.press.is_pressed(i));
-            let drawn = ctx
-                .assets
-                .chrome
-                .as_ref()
-                .is_some_and(|c| c.draw_system(canvas, frame, w.0, w.1));
+            // `Widget_Draw` 0x0040CFD2: g_systemSheet, which the front end fills from System2.pl8. [V]
+            let drawn = if self.is_front_end() {
+                let f = a.sheet(FRONT_END_SYSTEM).and_then(|s| s.frame(frame));
+                f.map(|f| canvas.blit(&f, w.0 + dx, w.1 + dy)).is_some()
+            } else {
+                ctx.assets.chrome.as_ref().is_some_and(|c| c.draw_system(canvas, frame, w.0 + dx, w.1 + dy))
+            };
             if !drawn {
-                shell::button_recess(canvas, w.0, w.1, w.3, w.3);
+                shell::button_recess(canvas, w.0 + dx, w.1 + dy, w.3, w.3);
             }
         }
 
@@ -190,7 +220,7 @@ impl Screen for SaveLoadScreen {
             None => "NO SAVE DIRECTORY ON THIS MACHINE".into(),
         };
         if ctx.game.prefs.debug_overlay {
-            text::draw(canvas, DIR_LINE.0, DIR_LINE.1, &directory_line(&where_), ink.dim);
+            text::draw(canvas, DIR_LINE.0 + dx, DIR_LINE.1 + dy, &directory_line(&where_), ink.dim);
         }
     }
 }

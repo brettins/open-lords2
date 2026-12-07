@@ -146,6 +146,9 @@ pub(super) const OPTION_LABEL_W: i32 = 100;
 pub const CUSTOM_BUTTONS: [(i32, usize); 4] = [(0xA5, 12), (0xF3, 13), (0x141, 14), (399, 15)];
 pub const CUSTOM_BUTTON_Y: i32 = 0xC6;
 pub(super) const CUSTOM_BUTTON_W: i32 = 0x4C;
+/// `.data 0x4DCD28`: the hotspot rows of Cancel, Start and Defaults, y 181..236. [V] bytes
+pub const CUSTOM_HIT_Y: i32 = 181;
+pub(super) const CUSTOM_HIT_H: i32 = 55;
 
 /// The map list on the custom-game pages: `misc_sel.pl8` frame 0x10 at
 /// `(0x1F0, 9)`, five rows of 16 pixels of group 101 from `(0x1F2, 0x8E)`, the
@@ -173,3 +176,7 @@ pub const MAP_THUMB: (i32, i32) = (MAP_LIST_X - 2, 9 + 3);
 pub const SKIRMISH_FILE_LIST: Rect = Rect::new(0x78, 0xAC, 0x160, 0xA5);
 pub const SKIRMISH_FILE_OK: (i32, i32) = (0x1F8, 0x164);
 
+
+/// `FUN_00414E06`'s loop runs while `local_c < 9` and then once more
+/// (`00410000.c:1806`), so **ten** rows.
+pub const SKIRMISH_FILE_ROWS: usize = 10;

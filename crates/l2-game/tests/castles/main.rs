@@ -1,13 +1,11 @@
 
 mod construction;
-pub use construction::*;
 mod garrison_and_siege;
-pub use garrison_and_siege::*;
 
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key, Rect};
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::{castle, map};
+use l2_game::screens::map;
 use l2_game::Game;
 use l2_kingdom::map::{flags, terrain, CampaignMap, MAP_DIM, MAP_TILES};
 use l2_kingdom::unit::{TroopType, Unit, UnitKind};
@@ -31,7 +29,14 @@ pub(crate) fn click(m: &mut Machine, g: &mut Game, a: &Assets, at: (i32, i32)) {
 }
 
 fn press(m: &mut Machine, g: &mut Game, a: &Assets, c: char) {
-    send(m, g, a, Event::KeyDown(Key::letter(c)));
+    // The map has no letter keys (App_WndProc 0x004B29BE); these are its clicks.
+    let e = match c.to_ascii_lowercase() {
+        'e' => l2_game::screens::map::END_TURN_BUTTON.click(),
+        'z' => l2_game::screens::map::MINIMAP_MODE_BUTTONS[3].click(),
+        'r' => l2_game::screens::map::SIDEBAR_BUTTONS[0].rect().click(),
+        _ => Event::KeyDown(Key::letter(c)),
+    };
+    send(m, g, a, e);
 }
 
 fn on(r: Rect) -> (i32, i32) {
@@ -73,6 +78,10 @@ fn run_until(
     for _ in 0..4_000 {
         if done(m, g) {
             return;
+        }
+        // FUN_004BB978 0x004BB978: an open letter withholds the tick; the player reads it
+        if g.messages.is_open() {
+            l2_game::message::dismiss(g);
         }
         tick(m, g, a);
     }
@@ -151,6 +160,8 @@ pub(crate) fn world() -> (Game, Assets) {
         m.county[i] = if x < BORDER_1_2 { 1 } else { 2 };
     }
     g.kingdom.campaign.map = m;
+    // Game_NewGame 0x00497CED 00490000.c:3385 `Move_BuildCostMap();`: a world never holds a zero g_moveCost [V]
+    g.kingdom.campaign.rebuild_move_cost();
     g.kingdom.campaign.mercenaries = MercenaryBands::init(2);
     g.player = 1;
     g.selected = 1;

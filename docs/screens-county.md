@@ -559,7 +559,7 @@ orders — `Map_ConfirmMoveOrder` on `0x10`, the levy on `0x17` — loads `vill_
 Twenty-nine arms open with `if (DAT_00553FC8 != 0 || (DAT_0055403C != 0 && DAT_00553018 == 0))`
 → force-close, where `DAT_0055403C` is what `Turn_End` writes and `DAT_00553FC8` is the
 multiplayer sync-wait latch. **A third of this function's job is tearing every open panel
-down when the turn ends or the network blocks**, with no user input involved.
+down when a network turn ends or blocks**, with no user input involved; in single player `DAT_00553018` is 1 and it never fires (C249).
 
 **Where it sits in the frame matters.** Its one caller is `Battle_Frame` (`0x004B99C0`) —
 the whole-game per-frame function — and it is the *last* thing in
@@ -629,8 +629,8 @@ them fires on a *left* click, so clicking the strip or the sidebar while a panel
 **switches** panel, opening a new choice without a trip via the map.
 The outer condition is not a keyboard test; `DAT_0055403C`
 is what `Turn_End` writes, `DAT_00553FC8` is the multiplayer turn state and `DAT_00553018`
-is the F12 debug override, so its `else` **force-closes the panel when the turn ends under
-it**. `0x19` is identical plus a `Ration_SliderClick()` guard, so dragging the ration slider
+is 1 from `App_WinMain` on (`00400000.c:8248`), cleared only by the network sync wait, so its `else`
+**force-closes the panel when a network turn ends under it**, never in single player (C249). `0x19` is identical plus a `Ration_SliderClick()` guard, so dragging the ration slider
 does not dismiss the panel.
 
 **So a panel has three ways out and none of them is a key**: the corner picture (`FUN_0040E7E4`, a
@@ -1289,9 +1289,9 @@ and `DAT_004D2948` (16 states, 80 ms) — with no other reader anywhere in the b
 `docs/bugs.md` B65.
 states as `villani1.pl8` has frames, and declines to make anything of it.
 
-**Drawn.** `l2_view::village::OVERLAYS` is the table, `AnimationClock` is the two pulses, and
-`VillageScreen` owns one. The clock is **display state**: it lives on the screen, not in
-`Game` or `Kingdom`, nothing in a save or the lockstep digest depends on it, and
+**Drawn.** `l2_view::village::OVERLAYS` is the table, `Beats` counts the two pulses, and
+`VillageScreen` owns one; the pulses are `Game::pulses`, `Tick_Pulses` stepped once a frame
+(C284). Both are **display state**: not in `Kingdom`, a save or the lockstep digest, and
 `the_village_animates_and_the_iron_mine_comes_out_of_villani1` asserts that a hundred ticks of
 it leave the kingdom byte-identical (`docs/netcode.md` D-12).
 

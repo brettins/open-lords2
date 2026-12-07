@@ -5,10 +5,7 @@
 //!    `docs/bugs.md` §6.3, `docs/decisions.md` C62.
 
 mod quirks;
-pub use quirks::*;
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Disposition {
@@ -47,7 +44,12 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B10", Switchable(Behavioural)),
     ("B11", Retracted),
     ("B11a", Switchable(Behavioural)),
-    ("B12", Switchable(Behavioural)),
+    ("B109", Switchable(Behavioural)),
+    ("B274", Switchable(Behavioural)),
+    ("B279", Switchable(Behavioural)),
+    ("B280", Switchable(Presentation)),
+    ("B275", Unwired("crates/l2-kingdom/src/land/fertility.rs")),
+    ("B12", Retracted),
     ("B13", Unwired("crates/l2-kingdom/src/levy/mod.rs")),
     ("B14", Unwired("crates/l2-kingdom/src/industry/mod.rs")),
     ("B15", Switchable(Behavioural)),
@@ -130,6 +132,9 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B51", Switchable(Behavioural)),
     ("B52", Switchable(Behavioural)),
     ("B53", Switchable(Behavioural)),
+    ("B267", Switchable(Behavioural)),
+    ("B277", Unwired("crates/l2-sim/src/runner/orders/targeting.rs")),
+    ("B278", Unwired("crates/l2-sim/src/runner/modern_order_tests.rs")),
     ("B54", Unwired("crates/l2-kingdom/src/conquest/mod.rs and its caller")),
     ("B55", Unswitchable("invisible: a wrapping subtraction on a message variant; bugs.md §6.4")),
     (
@@ -158,6 +163,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B59", Unwired("crates/l2-kingdom/src/siege/mod.rs")),
     ("B60", Unwired("crates/l2-kingdom/src/siege/mod.rs")),
     ("B61", Unwired("crates/l2-kingdom/src/siege/mod.rs")),
+    ("B276", Unwired("crates/l2-kingdom/src/conquest/castle.rs")),
     (
         "B62",
         Unswitchable("not yet applicable: there is no post-battle fanfare, because there is no battle screen"),
@@ -177,11 +183,15 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
         ),
     ),
     ("B64", Switchable(Presentation)),
+    ("B293", Switchable(Presentation)),
     ("B65", Unswitchable("dead code: two counters no reader ever looks at")),
     ("B67", Unwired("l2_kingdom::industry, the castle materials round")),
     ("B68", Unswitchable("the rule, not a defect: see docs/rules.md")),
     ("B105", Unswitchable("the block's whole statement about an absent castle; a corrected pair is a different screen")),
+    ("B106", Unswitchable("ours writes zeros where the original spills 80 bytes of score.dat into the battles text; there is no faithful arm to switch on")),
+    ("B107", Unswitchable("a tip's timing, never a number in the world; the no-rest return is the only arm ours has")),
     ("B99", Unwired("crates/l2-game/src/turn_clock/mod.rs")),
+    ("B108", Unwired("crates/l2-game/src/screens/saveload/screen/methods.rs")),
     ("B69", Unwired("l2_kingdom::siege, the repair bill material")),
     ("B70", Unwired("l2_kingdom::ai_army::pick_threat")),
     ("B71", Unwired("l2_kingdom::ai_army::mission_join_garrison")),

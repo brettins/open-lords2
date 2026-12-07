@@ -2,9 +2,10 @@
 //
 //   node tools/decisions/corrections.js                 report
 //   node tools/decisions/corrections.js --check         exit 1 on any rule below
-//   node tools/decisions/corrections.js --relock        accept the current citations (rules 3, 5)
+//   node tools/decisions/corrections.js --check --base REV   rules 3 and 5 against REV (#93)
 //   node tools/decisions/corrections.js --assign TAG    number one placeholder across the whole tree
 //
+//   --at REV     check a commit (HEAD after a merge) or `index`, not the worktree
 //   --root DIR   run against another tree instead of this checkout. The tests
 //                in crates/l2-testkit/tests/corrections_tool.rs build small
 //                trees and point the tool at them.
@@ -59,6 +60,23 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+// Last number minted per letter; from 250 on, one counter serves every series
+// (C, D, B, N, S and the Q of questions), kept in ~/.claude/ids/<repo>.json by
+// ~/.claude/hooks/ids.sh. A number spent on one letter is spent for all.
+const SHARED_FROM = 249;
+function ledgerFile() {
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  return path.join(home, '.claude', 'ids', tree.replace(/[\/\\: ]/g, '-') + '.json');
+}
+function ledgerMax() {
+  try { return Number(JSON.parse(fs.readFileSync(ledgerFile(), 'utf8')).max) || 0; } catch { return 0; }
+}
+function ledgerBump(n) {
+  const f = ledgerFile();
+  if (n <= ledgerMax()) return;
+  try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ max: n }) + '\n'); }
+  catch (e) { console.error(`corrections: could not write the ID ledger ${f}: ${e.message}`); }
+}
 
 const argv = process.argv.slice(2);
 const option = name => {
@@ -66,13 +84,44 @@ const option = name => {
   return i < 0 ? undefined : (argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? '' : argv[i + 1]);
 };
 
-const repo = option('--root') ? path.resolve(option('--root')) : path.resolve(__dirname, '..', '..');
-const lockPath = path.join(repo, 'tools', 'decisions', 'citations.lock');
+const at = option('--at');
+const tree = option('--root') ? path.resolve(option('--root')) : path.resolve(__dirname, '..', '..');
+const repo = at ? materialise(tree, at) : tree;
 const check = argv.includes('--check');
-const relock = argv.includes('--relock');
+const baseRev = option('--base');
+const fingerprints = argv.includes('--fingerprints');
 const assignTag = option('--assign');
 
-const fail = m => { console.error('corrections: ' + m); process.exit(1); };
+function fail(m) { console.error('corrections: ' + m); process.exit(1); }
+
+// Row assign-gate-reads-worktree: `--at HEAD` (any rev) or `--at index` checks
+// what a commit holds, not the working tree a merge left behind.
+function materialise(base, rev) {
+  if (argv.includes('--assign')) fail('--at reads a snapshot; it cannot --assign');
+  const { execFileSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'l2-corrections-at-'));
+  const idx = dir + '.index';
+  process.on('exit', () => { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(idx, { force: true }); });
+  const git = (args, env = {}) =>
+    execFileSync('git', args, { cwd: base, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const prefix = '--prefix=' + dir.replace(/\\/g, '/') + '/';
+  try {
+    if (rev === 'index') git(['checkout-index', '-a', prefix]);
+    else {
+      git(['read-tree', rev], { GIT_INDEX_FILE: idx });
+      git(['checkout-index', '-a', prefix], { GIT_INDEX_FILE: idx });
+    }
+  } catch (e) {
+    fail(`--at ${rev}: git could not write it out: ${String(e.stderr || e.message).trim()}`);
+  }
+  return dir;
+}
+
+// Row assign-refuses-conflicted-log: a half-merged log numbers nothing.
+function refuseConflicts(file, text) {
+  const i = text.split(/\r?\n/).findIndex(l => /^(<{7}|>{7})( |$)|^={7}$/.test(l));
+  if (i >= 0) fail(`${file}:${i + 1} holds a merge conflict marker. Resolve the merge first; nothing was changed.`);
+}
 
 // ---- the numbered series ---------------------------------------------------
 //
@@ -157,7 +206,9 @@ function readLogs() {
   for (const log of LOGS) {
     const abs = path.join(repo, log.file);
     if (!fs.existsSync(abs)) fail(`${log.file} is missing, and it is one of the two logs this tool numbers`);
-    const lines = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
+    const raw = fs.readFileSync(abs, 'utf8');
+    refuseConflicts(log.file, raw);
+    const lines = raw.split(/\r?\n/);
     lines.forEach((L, i) => {
       for (const form of log.forms) {
         const m = form.re.exec(L);
@@ -189,8 +240,8 @@ function readLogs() {
 // ---- the tree ----------------------------------------------------------------
 
 const SKIP_DIR = new Set(['.git', 'target', 'node_modules', 'decomp', 'out', '.claude']);
-// Citations are looked for in these, and the lockfile's contents depend on the
-// list, so it does not grow casually.
+// Citations are looked for in these, and rules 3 and 5 compare them across
+// commits, so the list does not grow casually.
 const EXT = /\.(rs|md|json|js|ps1|toml|html|java|yml|yaml)$/;
 // Placeholders are looked for — and replaced — in every text type the tree
 // tracks. A placeholder in a file this scan skips is one `--assign` would leave
@@ -250,11 +301,19 @@ function analyse() {
   }
 
   const numbers = [...headings.keys()].sort((a, b) => a - b);
-  const nextFree = numbers.length ? Math.max(...numbers) + 1 : 1;
+  // One counter above SHARED_FROM: the highest number any series or the ledger has used.
+  // A tree whose C series has not reached SHARED_FROM (the tool's own test trees)
+  // numbers per series, as before 46d32c4a, and never touches the ledger.
+  const cMax = numbers.length ? Math.max(...numbers) : 0;
+  const sharedMode = cMax >= SHARED_FROM;
+  const shared = sharedMode ? Math.max(ledgerMax(), ...[...series.values()].map(x => x.max)) : cMax;
+  const nextFree = shared + 1;
 
   // A gap is not an error — a withdrawn correction leaves one — but say so.
+  // Above SHARED_FROM the C, D and Q series draw one counter (~/.claude/ids),
+  // so a number spent on a D or a Q is a gap here by design; those are not listed.
   const gaps = [];
-  for (let n = 1; n < nextFree; n++) if (!headings.has(n)) gaps.push('C' + n);
+  for (let n = 1; n <= (sharedMode ? SHARED_FROM : cMax); n++) if (!headings.has(n)) gaps.push('C' + n);
 
   // ---- rule 2: citations anywhere in the tree ------------------------------
 
@@ -273,7 +332,7 @@ function analyse() {
       // `.gitattributes` pins `*.ps1` to CRLF and everything else to LF, so the
       // same citation has different byte offsets in a `.ps1` than in a `.md` —
       // and the fingerprint below slices a fixed *character* window, so a stray
-      // `\r` shifts which words fall inside it. Two agents relocking the same
+      // `\r` shifts which words fall inside it. Two runs over the same
       // unchanged tree produced four different fingerprints in `tools/oracle/*.ps1`
       // because of this, twice. A fingerprint must be a property of the text, not
       // of the checkout. This repository has been bitten by line endings before —
@@ -328,7 +387,7 @@ function analyse() {
     }
   })(repo);
 
-  return { defs, malformed, dupes, series, headings, headingFp, numbers, nextFree, gaps, citations, placeholders };
+  return { defs, malformed, dupes, series, headings, headingFp, numbers, shared, sharedMode, nextFree, gaps, citations, placeholders };
 }
 
 // ---- rule 7: every entry-shaped line is an entry ------------------------------
@@ -361,7 +420,9 @@ function reportDupes(A) {
     console.error(`  ${ds[0].id} (${s.name}) is used ${ds.length} times:`);
     for (const d of ds)
       console.error(`    ${d.file}:${d.line}  ${d.title.slice(0, 84)}`);
-    if (!/NEW-/.test(ds[0].id)) console.error(`    the next free number in that series is ${s.letter}${s.max + 1}`);
+    if (!/NEW-/.test(ds[0].id)) console.error(A.sharedMode
+      ? `    the next free number is ${s.letter}${A.nextFree} (one counter for every series)`
+      : `    the next free number in that series is ${s.letter}${s.max + 1}`);
   }
   console.error('\nRenumber the LATER arrival: change its heading, then grep the tree for');
   console.error('citations of the old number and move them with it —');
@@ -387,61 +448,69 @@ function reportDangling(A) {
   process.exit(1);
 }
 
-// ---- rule 3: a citation whose number moved while its words did not ---------
+// The citations and headings of another commit, read by running this file on
+// it. #93: rules 3 and 5 compare a pull request with its base commit; they
+// used to compare with a committed lockfile that every reworded line staled.
+function readBase(rev) {
+  if (!rev || /^0+$/.test(rev)) return null;
+  const { execFileSync } = require('child_process');
+  let out;
+  try {
+    out = execFileSync(process.execPath, [__filename, '--root', tree, '--at', rev, '--fingerprints'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
+  } catch (e) {
+    // A force-pushed main leaves `before` unreadable; rules 3 and 5 skip, the rest still run.
+    console.error(`corrections: --base ${rev} unreadable, rules 3 and 5 skipped: ${String(e.stderr || e.message).trim()}`);
+    return null;
+  }
+  const number = new Map();
+  const headAt = new Map();
+  for (const l of out.split('\n')) {
+    const f = l.split('\t');
+    if (f[0] === 'cite') number.set(f[1] + '\t' + f[3], f[2]);
+    else if (f[0] === 'head') headAt.set(Number(f[1]), f[2]);
+  }
+  return { number, headAt };
+}
+
+function printFingerprints(A) {
+  const out = [];
+  for (const c of A.citations) out.push(`cite\t${c.rel}\tC${c.n}\t${c.fp}`);
+  for (const [n, fp] of A.headingFp) out.push(`head\t${n}\t${fp}`);
+  process.stdout.write(out.join('\n') + '\n');
+  process.exit(0);
+}
+
+// Where each heading's entry sits in this tree, by the heading's fingerprint.
+// A heading text two entries share names neither.
+function numberOfEntry(A) {
+  const m = new Map();
+  for (const [n, fp] of A.headingFp) m.set(fp, m.has(fp) ? null : n);
+  return m;
+}
+
+// ---- rule 3: a citation dragged by a renumber -------------------------------
 //
 // Rules 1 and 2 verify that a citation *resolves*. They cannot see whether it
 // resolves to the RIGHT correction, and a renumber done by search-and-replace
 // drags unrelated citations along: they all resolve, and they are all wrong.
-// That happened FOUR times in one session — once for real, and three more times
-// while renumbering colliding corrections — with rule 2 reporting "all citations
+// That happened FOUR times in one session, with rule 2 reporting "all citations
 // resolve" every time. Every one was found by a person reading.
 //
-// So each citation is fingerprinted by the words around it, with C-numbers
-// blanked. A dragged citation keeps its fingerprint and changes its number,
-// which is precisely what this compares. Replayed against the real failure it
-// flagged that one citation and nothing else, across a merge that moved seven
-// citations and drifted every line number in the tree.
-
-const lockLine = (A, c) =>
-  `${c.rel}\tC${c.n}\t${c.fp}\t${A.headingFp.get(c.n) || '-'}`;
-const LOCK_HEADER = [
-  '# Citation fingerprints — see tools/decisions/corrections.js, rules 3 and 5.',
-  '#',
-  '# One line per correction citation, with FOUR fields:',
-  '#',
-  '#   file, the number it cites, a hash of the words around it with every',
-  '#   C-number blanked, and a hash of the HEADING that number currently names.',
-  '#',
-  '# The third field catches a citation DRAGGED by a renumber: its number moved',
-  '# and its words did not (rule 3). The fourth catches the opposite and rarer',
-  '# case, a citation LEFT BEHIND by one: nothing about the citation changed at',
-  '# all, but the entry sitting on that number is now a different entry (rule 5).',
-  '# Both still resolve, so rule 2 passes on either.',
-  '#',
-  '# Regenerate with:  node tools/decisions/corrections.js --relock',
-  '# Generated. Do not hand-edit except to accept a single deliberate change.',
-  '',
-].join('\n');
-
-function readLock() {
-  if (!fs.existsSync(lockPath)) return null;
-  const lines = fs.readFileSync(lockPath, 'utf8').split(/\r?\n/).filter(l => l && !l.startsWith('#'));
-  const number = new Map();
-  const heading = new Map();
-  for (const l of lines) {
-    const [rel, n, fp, hfp] = l.split('\t');
-    number.set(rel + '\t' + fp, n);
-    heading.set(rel + '\t' + fp, hfp || '-');
-  }
-  return { lines, number, heading };
-}
-
-function findDragged(A, lock) {
+// Each citation is fingerprinted by the words around it, with C-numbers
+// blanked. A dragged citation keeps its words and changes its number while the
+// entry it named stays where it was. Only checked when the change renumbers an
+// entry: outside a renumber, a changed number is somebody fixing a citation.
+function findDragged(A, base) {
+  const now = numberOfEntry(A);
+  const renumbered = [...base.headAt].some(([n, fp]) => now.get(fp) != null && now.get(fp) !== n);
+  if (!renumbered) return [];
   const dragged = [];
   for (const c of A.citations) {
-    const key = c.rel + '\t' + c.fp;
-    if (lock.number.has(key) && lock.number.get(key) !== 'C' + c.n)
-      dragged.push({ ...c, was: lock.number.get(key) });
+    const was = base.number.get(c.rel + '\t' + c.fp);
+    if (!was || was === 'C' + c.n) continue;
+    const entry = base.headAt.get(Number(was.slice(1)));
+    if (entry && now.get(entry) === Number(was.slice(1))) dragged.push({ ...c, was });
   }
   return dragged;
 }
@@ -458,106 +527,37 @@ function findDragged(A, lock) {
 // throughout, because they do. The lint checked that a citation resolves, not
 // that it resolves to the thing it meant.
 //
-// The fix is cheap and it is the fourth field of the lockfile: remember which
-// HEADING each citation was pointing at, and object when the heading under it
-// changes. It also argues for a habit — **assign placeholders before
+// So compare with the base commit: object when the entry a citation named
+// there now sits on another number and the citation did not follow it. It also argues for a habit — **assign placeholders before
 // renumbering anything, not during**, because the two operations interleave
 // badly and this check cannot tell you which of them was the mistake.
-function findBehind(A, lock) {
+function findBehind(A, base) {
+  const now = numberOfEntry(A);
   const behind = [];
   for (const c of A.citations) {
-    const key = c.rel + '\t' + c.fp;
-    const was = lock.heading.get(key);
-    if (!was || was === '-') continue;
-    if (lock.number.get(key) !== 'C' + c.n) continue;   // rule 3's case, already reported
-    const now = A.headingFp.get(c.n);
-    if (now && now !== was) behind.push({ ...c, wasFp: was, nowFp: now });
+    if (base.number.get(c.rel + '\t' + c.fp) !== 'C' + c.n) continue;
+    const entry = base.headAt.get(c.n);
+    const moved = entry && now.get(entry);
+    if (moved && moved !== c.n) behind.push({ ...c, to: moved });
   }
   return behind;
 }
 
-function writeLock(A) {
-  // Show any drag being recorded rather than swallowing it: --relock is how a
-  // deliberate correction is accepted, so it must not be a silent way past a
-  // real one.
-  const lock = readLock();
-  if (lock) {
-    const moved = findDragged(A, lock);
-    if (moved.length) {
-      console.log(`corrections: recording ${moved.length} citation(s) whose number changed`);
-      console.log('  while the words around them did not. If any of these was not deliberate,');
-      console.log('  it is a dragged citation — undo it rather than keeping this lockfile.\n');
-      for (const c of moved)
-        console.log(`  ${c.rel}:${c.line}  ${c.was} -> C${c.n}`);
-      console.log('');
-    }
-  }
-  const current = A.citations.map(c => lockLine(A, c)).sort();
-  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
-  fs.writeFileSync(lockPath, LOCK_HEADER + current.join('\n') + '\n');
-  console.log(`corrections: relocked ${current.length} citations`);
-}
-
-function checkLock(A) {
-  const lock = readLock();
-  if (!lock) {
-    fail('tools/decisions/citations.lock is missing.\n'
-      + '  Create it with:  node tools/decisions/corrections.js --relock');
-  }
-
-  const dragged = findDragged(A, lock);
-  if (dragged.length) {
-    console.error(`corrections: ${dragged.length} citation(s) changed number while their surrounding words did not.\n`);
-    console.error('  **This looks like a dragged citation** — a renumber that took an unrelated');
-    console.error('  reference with it. Such a citation still resolves, so rule 2 passes and the');
-    console.error('  reference now silently points at somebody else\'s correction.\n');
-    for (const d of dragged) {
-      console.error(`  ${d.rel}:${d.line}   ${d.was} -> C${d.n}`);
-      console.error(`      was: ${d.rel}\t${d.was}\t${d.fp}`);
-      console.error(`      now: ${lockLine(A, d)}`);
-    }
-    console.error('\n  Read each one and decide which correction it MEANS.');
-    console.error('  If the old number was right, put it back.');
-    console.error('  If this is a deliberate correction of a citation that was wrong, accept it:');
-    console.error('      node tools/decisions/corrections.js --relock');
-    console.error('  (or edit the line above in tools/decisions/citations.lock by hand).');
-    process.exit(1);
-  }
-
-  const behind = findBehind(A, lock);
-  if (behind.length) {
-    console.error(
-      `corrections: ${behind.length} citation(s) still name C-numbers whose ENTRY has changed.\n`,
-    );
-    console.error('  **This looks like a citation left behind by a renumber.** Nothing about');
-    console.error('  the citation moved — same file, same number, same words — but the');
-    console.error('  correction sitting on that number is not the one it was written against.');
-    console.error('  It still resolves, which is why rule 2 is silent.\n');
-    for (const b of behind) {
-      const h = A.headings.get(b.n);
-      console.error(`  ${b.rel}:${b.line}  cites C${b.n}, which now reads:`);
-      console.error(`      ${(h ? h[0].text : '(missing)').slice(0, 90)}`);
-    }
-    console.error('\n  Read each one and point it at the number its correction actually has now.');
-    console.error('  If the entry was legitimately rewritten in place and the citation is still');
-    console.error('  right, accept it:');
-    console.error('      node tools/decisions/corrections.js --relock');
-    process.exit(1);
-  }
-
-  const current = A.citations.map(c => lockLine(A, c)).sort();
-  const lockedSet = new Set(lock.lines);
-  const currentSet = new Set(current);
-  const added = current.filter(l => !lockedSet.has(l));
-  const gone = lock.lines.filter(l => !currentSet.has(l));
-  if (added.length || gone.length) {
-    console.error('corrections: tools/decisions/citations.lock is out of date '
-      + `(${added.length} added, ${gone.length} removed).`);
-    console.error('  No dragged citation was found — this is the ordinary case of citations');
-    console.error('  being written, moved or reworded. A stale lockfile protects nothing, so:');
-    console.error('      node tools/decisions/corrections.js --relock');
-    process.exit(1);
-  }
+function checkBase(A) {
+  const base = readBase(baseRev);
+  if (!base) return;
+  const dragged = findDragged(A, base);
+  const behind = findBehind(A, base);
+  if (!dragged.length && !behind.length) return;
+  for (const d of dragged)
+    console.error(`  ${d.rel}:${d.line}  cites C${d.n}; at ${baseRev} the same words cited ${d.was}, and that entry has not moved`);
+  for (const b of behind)
+    console.error(`  ${b.rel}:${b.line}  cites C${b.n}; the entry it named at ${baseRev} is now C${b.to}`);
+  console.error(`\ncorrections: ${dragged.length} dragged and ${behind.length} left-behind citation(s) against ${baseRev}.`);
+  console.error('A renumber moved a citation that meant another entry, or missed one that meant the');
+  console.error('moved entry. Point each at the number its entry has now. Rename and renumber in');
+  console.error('separate changes: inside a renumber this cannot tell a fix from a drag.');
+  process.exit(1);
 }
 
 // ---- rule 4, reported: the placeholders still in the tree ------------------
@@ -612,7 +612,7 @@ function reportPlaceholders(A) {
     `On a branch that is the expected state and this is the last thing standing;\n` +
     `on main it is fatal. The integrator assigns them at merge, one command per\n` +
     `tag, in the order listed — each takes the next free number in its own series,\n` +
-    `rewrites the tag byte-for-byte across the tree, and relocks the citations.`,
+    `rewrites the tag byte-for-byte across the tree.`,
   );
   process.exit(1);
 }
@@ -650,6 +650,17 @@ function replaceBytes(buf, tag, id) {
   return { out: Buffer.concat(parts), count };
 }
 
+// Row assign-gate-reads-worktree: `git merge --no-commit` has staged the index,
+// and the commit takes the index, so what --assign wrote is staged with it.
+function stageDuringMerge(files) {
+  const { spawnSync } = require('child_process');
+  const merging = spawnSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { cwd: repo });
+  if (merging.status !== 0) return;
+  const add = spawnSync('git', ['add', '--', ...files], { cwd: repo, encoding: 'utf8' });
+  if (add.status !== 0) fail(`a merge is in progress and staging --assign's writes failed: ${add.stderr}`);
+  console.log(`  a merge is in progress: staged ${files.length} file(s), since the commit takes the index`);
+}
+
 function refuse(m) {
   console.error('corrections: --assign refused, and nothing was changed.\n  ' + m.split('\n').join('\n  '));
   process.exit(1);
@@ -671,19 +682,7 @@ function assign(A, tag) {
   }
   const def = defs[0];                       // rule 1 has already refused two
   const s = A.series.get(def.file + '\t' + def.letter);
-  const id = def.letter + (s.max + 1);
-
-  // --assign relocks, and a relock is how a drag is accepted. So a drag already
-  // in the tree has to be looked at by a person first, not swept into the lock.
-  const lock = readLock();
-  if (lock) {
-    const dragged = findDragged(A, lock);
-    const behind = findBehind(A, lock);
-    if (dragged.length || behind.length) {
-      refuse(`the tree already has ${dragged.length} dragged and ${behind.length} left-behind citation(s), and --assign\n`
-        + 'would relock over them. Run --check, resolve them, then assign.');
-    }
-  }
+  const id = def.letter + (A.sharedMode ? A.nextFree : s.max + 1);   // one counter for every series above SHARED_FROM
 
   // Plan every write before making any, and check the byte replacement found
   // exactly what the scan found. A disagreement means one of the two is wrong,
@@ -710,7 +709,8 @@ function assign(A, tag) {
   console.log(`corrections: ${tag} -> ${id}, the next free ${s.name} number in ${def.file}: `
     + `${uses.length} occurrence(s) in ${writes.length} file(s)`);
   for (const [file, n] of perFile) console.log(`  ${file}  ×${n}`);
-  writeLock(B);
+  if (A.sharedMode) ledgerBump(A.nextFree);
+  stageDuringMerge([...perFile.keys()]);
   const left = placeholderPlan(B);
   if (left.length) console.log(`  ${left.length} placeholder(s) still to assign: ${left.map(r => r.tag).join(', ')}`);
   process.exit(0);
@@ -719,6 +719,7 @@ function assign(A, tag) {
 // ---- main --------------------------------------------------------------------
 
 const A = analyse();
+if (fingerprints) printFingerprints(A);
 
 reportMalformed(A);
 if (A.defs.filter(d => d.file === 'docs/decisions.md' && d.letter === 'C').length === 0)
@@ -728,14 +729,7 @@ reportDangling(A);
 
 if (assignTag !== undefined) assign(A, assignTag);
 
-if (relock) {
-  writeLock(A);
-  const left = placeholderPlan(A);
-  if (left.length) console.log(`  (${left.length} unassigned placeholder(s) in the tree — --check will still report them)`);
-  process.exit(0);
-}
-
-checkLock(A);
+checkBase(A);
 reportPlaceholders(A);
 
 // ---- report ----------------------------------------------------------------
@@ -754,7 +748,12 @@ if (check) {
   if (A.gaps.length) console.log(`  gaps (withdrawn or never written): ${A.gaps.join(', ')}`);
   if (hist) console.log(`  ${hist} citation(s) exempt as deliberately historical`);
   console.log(`  cited nowhere outside the log: ${uncited.map(n => 'C' + n).join(' ') || '(none)'}`);
-  console.log(`  next free number: C${A.nextFree}`);
   const others = [...A.series.values()].filter(s => !(s.file === 'docs/decisions.md' && s.letter === 'C'));
-  console.log('  and in the other series: ' + others.map(s => `${s.letter}${s.max + 1} (${s.name}, ${s.count} entries)`).join(', '));
+  if (A.sharedMode) {
+    console.log(`  next free number: ${A.nextFree}, with any letter (one counter for every series above C${SHARED_FROM}; ledger ${ledgerFile()})`);
+    console.log('  the other series: ' + others.map(s => `${s.letter} (${s.name}, ${s.count} entries, last ${s.letter}${s.max})`).join(', '));
+  } else {
+    console.log(`  next free number: C${A.nextFree}`);
+    console.log('  and in the other series: ' + others.map(s => `${s.letter}${s.max + 1} (${s.name}, ${s.count} entries)`).join(', '));
+  }
 }

@@ -20,11 +20,9 @@ use wav::Sound;
 /// and `g_messageTimer` counts **down** from [`crate::message::TIMER_START`]
 /// (2000), one per tick. `[V]`.
 ///
-/// `Msg_DrawWindow` delegates them to `Msg_DrawDiplomacy` (`0x00475E07`) and
-/// `Msg_DrawBeyondLetter` (`0x00476488`), which carry a voice call of their own
-/// on their own schedule. Reading those two is a separate job and inventing a
-/// tick for them would be worse than the silence. `docs/audio-triggers.md`
-/// records them as unread.
+/// Categories 0x0C and 0x14 go to `Msg_DrawDiplomacy` (`0x00475E07`) and
+/// `Msg_DrawBeyondLetter` (`0x00476488`), neither of which calls
+/// `Msg_PlayVoice`: `None`. `[V]` 00470000.c:2264..2420.
 pub fn voice_tick(category: u8) -> Option<i32> {
     use crate::message::category as c;
     Some(match category {
@@ -54,11 +52,44 @@ pub(super) fn open_fanfare(category: u8, group: u16) -> Option<&'static str> {
     use crate::message::category as c;
     match category {
         c::NOTICE if (0x72..=0x7E).contains(&group) => Some(names::fanfare::CAPTURED),
-        c::LETTER | c::PAY_PROMPT | c::ALLIANCE_PROMPT | c::CAPTURE => {
+        // sfx: Msg_DrawDiplomacy#1,Msg_DrawBeyondLetter#1 -- each arm's `timer == 2000`
+        // `Sound_PlayFile(ff_msg.wav, 1, 0)`, 00470000.c:2290, :2385. `[V]`
+        c::LETTER | c::PAY_PROMPT | c::ALLIANCE_PROMPT | c::CAPTURE | c::DIPLOMACY | c::BEYOND => {
             Some(names::fanfare::MESSAGE)
         }
         _ => None,
     }
+}
+
+/// `FUN_004B3B92` (`0x004B3B92`)'s table at `0x004E2470`, `[lord - 1]`, read
+/// out of the image. Index 4 names a file the install lacks. `[V]`
+pub const LORD_STING: [&str; 5] =
+    ["S246_02.wav", "S246_04.wav", "S246_03.wav", "S246_01.wav", "S000_00.wav"];
+
+/// `FUN_004B3B92(g_realms[g_messageFrom].lord - 1)`, `Sound_StopOneShot` first.
+/// `Msg_DrawWindow` (`0x0047309E`) calls it at `g_messageTimer == 0x776` in
+/// categories 1, 0x0A, 0x0B, and at 2000 in 0x0E's unanimated arm when the
+/// group is 0xC2. `[V]` decomp 00470000.c:1703, :1844, :1885, :2046.
+pub fn lord_sting(record: &crate::message::Record, timer: i32, lord: u8, animations: bool) -> Option<&'static str> {
+    use crate::message::category as c;
+    let due = match record.category {
+        c::LETTER | c::PAY_PROMPT | c::ALLIANCE_PROMPT => timer == 0x776,
+        c::ENDING => !animations && timer == crate::message::TIMER_START && record.group == 0xC2,
+        _ => false,
+    };
+    if !due {
+        return None;
+    }
+    LORD_STING.get((lord as usize).checked_sub(1)?).copied()
+}
+
+/// `Battle_ReturnToCampaign` (`0x004AB383`)'s two `Sound_PlayFile(ff_lose.wav, 0, 0)`:
+/// `g_battleLoser` holds the WINNER (docs/symbols.md), so each arm plays to the losing
+/// army's owner. `[V]` 004a0000.c:4716..4771; the original's field-battle-manual trace
+/// plays bat_los1.smk, then ff_lose.wav from 0x004AB80D.
+pub fn after_battle(attacker_won: bool, attacker: u8, defender: u8, player: u8) -> Option<&'static str> {
+    let loser = if attacker_won { defender } else { attacker };
+    (loser == player).then_some(names::fanfare::AFTER_BATTLE)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,18 +101,19 @@ pub enum Request {
     File(&'static str),
 }
 
-/// Three of the twenty-five sites are not here, and each is `blocked` in
-/// `docs/audio.json` on a mechanic this engine does not model: state 17's own
-/// loose (`BattleMan_StateCloseToAttack` ×2) and a realm eliminated
-/// mid-battle (`FUN_0047FE0B`). Fire, boiling oil, a tower docking and the
-/// rampart too high to shoot down were the other six, and `l2_sim::fire` is
-/// where they went.
+/// One of the twenty-five sites is not here: a realm eliminated mid-battle
+/// (`FUN_0047FE0B`), `dead` in `docs/audio.json` because its one caller is
+/// reached only from the network session and from a function nothing
+/// references. State 17's own loose (`BattleMan_StateCloseToAttack` ×2) is
+/// built below; fire, boiling oil, a tower docking and the rampart too high to
+/// shoot down went to `l2_sim::fire`.
 pub fn battle_requests(was: &l2_sim::Cues, now: &l2_sim::Cues) -> Vec<Request> {
     use l2_sim::{Troop, WeaponClass, ALL_TROOPS, SIDE_A, SIDE_B};
     let struck = |t: Troop| now.melee_casualties(t) != was.melee_casualties(t);
     let hit = |w: WeaponClass| now.missile_hits(w) != was.missile_hits(w);
     let felled = |w: WeaponClass| now.missile_casualties(w) != was.missile_casualties(w);
     let loosed = |w: WeaponClass| now.loosed(w) != was.loosed(w);
+    let closed = |w: WeaponClass| now.closing_loosed(w) != was.closing_loosed(w);
     let mut out = Vec::new();
     let mut ask = |moved: bool, request: Request| {
         if moved {
@@ -154,9 +186,17 @@ pub fn battle_requests(was: &l2_sim::Cues, now: &l2_sim::Cues) -> Vec<Request> {
     // sfx: BattleMan_StateEngineFire#1
     ask(loosed(WeaponClass::Catapult), Request::Slot(0xe));
 
+    // **`BattleMan_StateCloseToAttack` (`0x00484BF9`), state 17's own loose.**
+    // A second call site with the same two slots — `class == 2 ? 9 : class ==
+    // 1 ? 7`, read back out of the missile record after its launch steps. `[V]`
+    // sfx: BattleMan_StateCloseToAttack#1
+    ask(closed(WeaponClass::Crossbow), Request::Slot(9));
+    // sfx: BattleMan_StateCloseToAttack#2
+    ask(closed(WeaponClass::Bow), Request::Slot(7));
+
     // **`Wall_Smash` (`FUN_0049694F`)**, whose first statement is
     // `Sound_PlayFile("bathit2.wav", 0, 0)`. `[V]`
-    // sfx: FUN_0049694f#1
+    // sfx: Wall_Smash#1
     ask(now.walls_smashed() != was.walls_smashed(), Request::File(names::battle::WALL_SMASH));
 
     // **`FUN_0047A814`, a pot of oil poured** — its last statement,

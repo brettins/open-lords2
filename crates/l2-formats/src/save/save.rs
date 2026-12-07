@@ -99,6 +99,11 @@ impl Save {
             dryness: self.i8_at(base + 0x21D)?,
             grain: self.i32_at(base + 0x224)?,
             herd: self.i32_at(base + 0x250)?,
+            crop: [
+                self.i32_at(base + 0x240)?,
+                self.i32_at(base + 0x244)?,
+                self.i32_at(base + 0x248)?,
+            ],
             neighbours: {
                 let mut ids = [0u8; NEIGHBOUR_SLOTS];
                 for (slot, id) in ids.iter_mut().enumerate() {
@@ -106,6 +111,7 @@ impl Save {
                 }
                 ids
             },
+            stored: self.county_stored(index)?,
         })
     }
 
@@ -168,6 +174,7 @@ impl Save {
                 }
                 p
             },
+            stored: self.realm_stored(index)?,
         })
     }
 
@@ -241,6 +248,24 @@ impl Save {
             garrison_county: self.u8_at(base + 0x198)?,
             besieging_county: self.u8_at(base + 0x199)?,
             besieged_by: self.u8_at(base + 0x19A)?,
+            // `Ai_RunMission` `0x004A57AC` 004a0000.c:2289 reads `+0x1A`;
+            // `Ai_MissionAssistAlly` `0x004A599D` 004a0000.c:2357 reads `+0x19B`.
+            mission: self.u8_at(base + 0x1A)?,
+            mission_county: self.u8_at(base + 0x19B)?,
+            // `Siege_BuildTick` `0x004A8507` 004a0000.c:3533-3535: shorts at 0x52f232/34/36,
+            // stride 6, three records; 0x52f232 - g_units 0x52f0b0 = 0x182.
+            engines: {
+                let mut e = [SiegeEngine::default(); UNIT_SIEGE_ENGINES];
+                for (n, record) in e.iter_mut().enumerate() {
+                    let at = base + 0x182 + (n * 6) as u32;
+                    *record = SiegeEngine {
+                        ordered: self.i16_at(at)?,
+                        percent: self.i16_at(at + 2)?,
+                        work_done: self.i16_at(at + 4)?,
+                    };
+                }
+                e
+            },
             siege_seasons_left: self.u8_at(base + 0x19C)?,
         })
     }

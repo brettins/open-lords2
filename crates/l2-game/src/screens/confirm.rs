@@ -48,6 +48,22 @@ pub enum Ask {
     Quit,
     /// `Menu_NewGame` → `FUN_00433DEB`.
     NewGame,
+    /// `Battle_AutocalcButton` 0x0043BD67 → `FUN_0043BDCD`, 10/9.
+    Autocalc,
+    /// `Battle_RetreatButton` 0x0043BA29 on a siege → `FUN_0043BAF9`, 10/11 (`00430000.c:6746`).
+    Surrender,
+    /// `Battle_RetreatButton` 0x0043BA29 → `FUN_0043BB68`, 10/12 (`00430000.c:6743`).
+    Retreat,
+    /// Map_ConfirmMoveOrder 0x004A9252 → MoveOrder_ConfirmCombine 0x004A975D, 10/5 (`004a0000.c:3861`).
+    Combine,
+    /// Map_ConfirmMoveOrder 0x004A9252 → MoveOrder_ConfirmGarrison 0x004A9372, 10/7 (`004a0000.c:3857`).
+    Garrison { unit: usize, county: u8, dest: (u8, u8) },
+    /// Map_ConfirmMoveOrder 0x004A9252 → MoveOrder_Confirm 0x004A983B, 10/4 (`004a0000.c:3869`).
+    Slaughter { unit: usize, dest: (u8, u8), town: u8 },
+    /// Map_ConfirmMoveOrder 0x004A9252 → MoveOrder_Confirm 0x004A983B, 10/10 (`004a0000.c:3865`).
+    DestroyField { unit: usize, dest: (u8, u8), town: u8 },
+    /// Map_ConfirmMoveOrder 0x004A9252 → MoveOrder_ConfirmSiege 0x004A960F, 10/8 (`:3853`).
+    Siege { unit: usize, county: u8, dest: (u8, u8) },
 }
 
 impl Ask {
@@ -56,6 +72,23 @@ impl Ask {
         match self {
             Ask::Quit => QUIT_PROMPT,
             Ask::NewGame => NEW_GAME_PROMPT,
+            Ask::Autocalc => 9,
+            Ask::Surrender => 11,
+            Ask::Retreat => 12,
+            Ask::Combine => 5,
+            Ask::Garrison { .. } => 7,
+            Ask::Slaughter { .. } => 4,
+            Ask::DestroyField { .. } => 10,
+            Ask::Siege { .. } => 8,
+        }
+    }
+
+    /// The battle's three, by the index its buttons pass `Ui_OpenConfirm`.
+    pub fn battle(prompt: usize) -> Ask {
+        match prompt {
+            9 => Ask::Autocalc,
+            11 => Ask::Surrender,
+            _ => Ask::Retreat,
         }
     }
 
@@ -64,8 +97,16 @@ impl Ask {
     /// fallback.
     fn ours(self) -> &'static str {
         match self {
-            Ask::Quit => "EXIT THE GAME?",
-            Ask::NewGame => "START A NEW GAME?",
+            Ask::Quit => "Exit the game?",
+            Ask::NewGame => "Start a new game?",
+            Ask::Autocalc => "Autocalc battle?",
+            Ask::Surrender => "Surrender castle?",
+            Ask::Retreat => "Retreat from field?",
+            Ask::Combine => "Combine armies?",
+            Ask::Garrison { .. } => "Garrison castle?",
+            Ask::Slaughter { .. } => "Slaughter villagers?",
+            Ask::DestroyField { .. } => "Destroy field?",
+            Ask::Siege { .. } => "Besiege castle?",
         }
     }
 }
@@ -74,28 +115,58 @@ pub struct ConfirmScreen {
     ask: Ask,
     press: Press,
     redraw: bool,
+    /// `Ui_OpenConfirm` speaks once, as it opens. Ours has no enter hook, so
+    /// the first `update` is it.
+    spoke: bool,
 }
 
 impl ConfirmScreen {
     pub fn new(ask: Ask) -> ConfirmScreen {
-        ConfirmScreen { ask, press: Press::default(), redraw: true }
+        ConfirmScreen { ask, press: Press::default(), redraw: true, spoke: false }
     }
 
     /// `Ui_ConfirmClicked` (`0x00434E1F`) is `g_confirmAnswer = g_uiHotspotId;
     /// (*g_confirmCallback)();` — index 0 is the thumb up, index 1 the thumb
     /// down.
-    fn answer(&mut self, yes: bool) -> Transition {
+    fn answer(&mut self, ctx: &mut Ctx, yes: bool) -> Transition {
+        use crate::screens::map::garrison;
+        match self.ask {
+            Ask::Combine => return garrison::answer_combine(ctx, yes),
+            Ask::Garrison { unit, county, dest } => {
+                return garrison::answer_garrison(ctx, yes, unit, county, dest)
+            }
+            Ask::Slaughter { unit, dest, town } | Ask::DestroyField { unit, dest, town } => {
+                return garrison::answer_move(ctx, yes, unit, dest, town)
+            }
+            Ask::Siege { unit, county, dest } => {
+                return garrison::answer_siege(ctx, yes, unit, county, dest)
+            }
+            _ => {}
+        }
         if !yes {
             return Transition::Pop;
         }
         match self.ask {
             Ask::Quit => Transition::Quit,
+            // FUN_0043BAF9 / FUN_0043BB68 / FUN_0043BDCD: `g_screenId = g_screenIdSaved;`, then on
+            // yes `Battle_GiveUp` 0x0043BE65. [I] ours settles on the battlefield's next frame.
+            // [V] Retreat/surrender's yes also writes `DAT_005653F4 = 1`/`2` (00430000.c:6783/6762):
+            // xref touches finds it read only by NetCmd_Write_3E, as action 0x27's argument, which
+            // NetAct_GiveUpDeferred 0x0044829F ignores; Battle_GiveUp does not read it. Not kept.
+            // `DAT_00553ED8 = 1` on either answer is FUN_00423530's men-panel redraw count.
+            Ask::Autocalc | Ask::Surrender | Ask::Retreat => {
+                if let Some(live) = ctx.game.battle.as_deref_mut() {
+                    live.confirm_autocalc();
+                }
+                Transition::Pop
+            }
             // **Inferred.** `FUN_00433DEB`'s single-player yes is
             // `DAT_005C9274 = 1; DAT_005AEB8C = 0; FUN_004B11CE();` — the game
             // is torn down and the front end comes back. `FUN_004B11CE` is not
             // named, so which page it lands on is not established; ours is the
             // title page, the front end's own first.
             Ask::NewGame => Transition::Replace(ScreenId::Setup(SetupPage::Title)),
+            _ => Transition::Pop,
         }
     }
 }
@@ -113,6 +184,18 @@ impl Screen for ConfirmScreen {
         true
     }
 
+    /// C282: lords2-hd re-centres it. `[V]` all 14 `Ui_OpenConfirm` (`0x0040E6F2`) callers pass
+    /// (0xA0, 0xA0): 004a0000.c:3853-3869, 00430000.c:1205, 1497, 4008, 4081, 6275, 6743, 6746, 6882.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
+    // [V] Screen_HandleInput 0x004BA9C8 `004b0000.c:7311` runs Widget_Test over g_confirmWidgets; kind 5
+    // plays Sound_RestartSlot(1) (`00400000.c:7627`), Press::press_delayed's click.
+    fn take_clicks(&mut self) -> u8 {
+        self.press.take_clicks()
+    }
+
     fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {
         let fired = self.press.event(&CONFIRM_WIDGETS, event);
         if fired.is_some() || self.press.busy() {
@@ -121,10 +204,23 @@ impl Screen for ConfirmScreen {
         Transition::Stay
     }
 
-    fn update(&mut self, _ctx: &mut Ctx) -> Transition {
-        if let Some(widget) = self.press.tick().next() {
+    fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        // `Ui_OpenConfirm` (`0x0040E6F2`) ends `FUN_004B36C0(prompt)` —
+        // `Sound_PlayFile(g_msgVoiceS010 + prompt * 0x10, 1, 0)`, the group 10
+        // index speaking itself. `docs/audio.json` filed this blocked on there
+        // being no confirm screen to hang it on; this is that screen.
+        //
+        // sfx: FUN_004b36c0#1
+        if !self.spoke {
+            self.spoke = true;
+            if let Some(&line) = crate::audio::names::speech::CONFIRM_PROMPT.get(self.ask.prompt())
+            {
+                ctx.game.spoken = (ctx.game.spoken.0.wrapping_add(1), line);
+            }
+        }
+        if let Some(widget) = self.press.tick(&mut ctx.game.pulses).next() {
             self.redraw = true;
-            return self.answer(widget == 0);
+            return self.answer(ctx, widget == 0);
         }
         Transition::Stay
     }
@@ -145,12 +241,12 @@ impl Screen for ConfirmScreen {
         };
         p.window(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y, CONFIRM_COLS, CONFIRM_ROWS, BOX_SET);
         // Rule 6: the player's own `L2.eng` group 10 says the words.
+        // Screen_ConfirmBox 0x0040CCFA: `Eng_DrawString(10, g_confirmPrompt, …)` draws the group's bytes as
+        // they are; the `to_uppercase` that stood here widened *"Exit the
+        // game?"* past the box's own right edge at `0x90 + 14 * 16`.
         let from_eng = ctx.assets.shell.text(GROUP_CONFIRM, self.ask.prompt());
-        let s = if from_eng.is_empty() {
-            self.ask.ours().to_string()
-        } else {
-            from_eng.to_uppercase()
-        };
+        let s =
+            if from_eng.is_empty() { self.ask.ours().to_string() } else { from_eng.to_string() };
         p.body(canvas, CONFIRM_BOX.x + PROMPT_INSET, CONFIRM_BOX.y + PROMPT_INSET, &s, font::TEXT);
         draw_gauntlets(&p, canvas, ctx, &self.press);
     }

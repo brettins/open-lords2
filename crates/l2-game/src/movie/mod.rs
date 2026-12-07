@@ -43,10 +43,7 @@ pub use player::*;
 mod subtitles;
 pub use subtitles::*;
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 
-use l2_smk::{Decoder, Smk};
 
 use crate::message::Record;
 use crate::screen::{Machine, ScreenId, Transition};
@@ -253,7 +250,7 @@ impl Film {
     pub fn voice(&self) -> Option<(u16, u8)> {
         match self {
             Film::Capture { record, .. } | Film::Ending { record, .. } => {
-                Some((record.group, record.variant))
+                Some((record.group, record.variant as u8))
             }
             _ => None,
         }

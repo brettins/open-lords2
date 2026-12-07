@@ -27,11 +27,9 @@ pub use woodland::*;
 mod burn_part;
 pub use burn_part::*;
 mod tests_part;
-pub use tests_part::*;
 
-use crate::figure::{Figure, State};
-use crate::missile::{Missile, Missiles, CLASS_FIRE, CLASS_OIL, SUB_CELL};
-use crate::terrain::{Battlefield, DIM};
+use crate::missile::{Missile, CLASS_FIRE, SUB_CELL};
+use crate::terrain::DIM;
 
 pub const SURFACE_BRIDGE: u8 = 7;
 pub const SURFACE_BURNING: u8 = 10;
@@ -113,6 +111,13 @@ pub fn fire_record(x: i32, y: i32, life: i16, saved_surface: u8) -> Missile {
 /// `BattleUnit_Order` (`0x00479E90`) writes `y * 0x280 + x * 8`.
 pub const fn cell_byte_offset(x: i32, y: i32) -> i32 {
     (y * DIM as i32 + x) * 8
+}
+
+/// The inverse — the cell `BattleUnit_Order` (`0x00479E90`,
+/// `00470000.c:4290-4292`) took the offset from, and parked figure slot 0 on.
+pub const fn cell_of_byte_offset(off: i32) -> (u8, u8) {
+    let c = off / 8;
+    ((c % DIM as i32) as u8, (c / DIM as i32) as u8)
 }
 
 fn in_field(x: i32, y: i32) -> bool {

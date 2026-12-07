@@ -15,6 +15,7 @@ fn a_merchant_takes_at_least_eight_frames_to_cross_one_tile() {
     let mut game = england!();
     let mut machine = Machine::new(ScreenId::Campaign);
     let slots = merchant_slots(&game);
+    second_turn(&mut game, &mut machine);
     let trail = watch_a_turn(&mut game, &mut machine);
 
     let mut measured = 0;
@@ -47,6 +48,7 @@ fn a_turn_lasts_at_least_as_long_as_the_longest_march_in_it() {
     let mut game = england!();
     let mut machine = Machine::new(ScreenId::Campaign);
     let slots = merchant_slots(&game);
+    second_turn(&mut game, &mut machine);
     let trail = watch_a_turn(&mut game, &mut machine);
     let frames = trail[0].len() as u32;
 
@@ -78,7 +80,8 @@ fn a_frame_of_a_turn_is_exactly_one_turn_tick() {
     let frames = trail[0].len() as u32;
 
     let mut at_once = england!();
-    let outcome = l2_game::turn::end_turn(&mut at_once).expect("the machine comes round");
+    // end_turn runs on through the next turn's phases 1-3 (Turn_Tick 0x0049A010); the frames stop at the save.
+    let outcome = l2_game::turn::end_turn_to_autosave(&mut at_once).expect("the machine comes round");
 
     assert_eq!(
         frames,
@@ -98,18 +101,11 @@ fn a_frame_of_a_turn_is_exactly_one_turn_tick() {
     assert_eq!(stepped.kingdom.season, at_once.kingdom.season);
 }
 
-/// `Battle_Frame` (`0x004B99C0`) ends its inner loop with
-///
-/// ```c
-/// if ((g_battlePhase == 0) && (ticksDue != 0)) { FUN_0040490d(); Turn_Tick(); Units_Tick(); }
-/// ```
-///
-/// and there is **no `g_screenId` test on it** — `[V]`, read whole. The message
-/// scroll is not a screen in the original at all (`g_messageGroup`, painted
-/// over whatever `g_screenId` is)
-/// treating the campaign map as the screen while a letter is up.
+/// FUN_004BB978 0x004BB978 `004b0000.c:7648`: `if (g_messageGroup != 0) { if (g_multiplayer == 0) return 0; …`
+/// — a letter open in single player withholds every tick. Ablation: `message_open` in
+/// `tick_gate::withheld`.
 #[test]
-fn a_letter_open_over_the_map_does_not_stop_the_turn() {
+fn a_letter_open_over_the_map_stops_the_turn() {
     use l2_game::message::{category, Record};
 
     let mut game = england!();
@@ -119,7 +115,7 @@ fn a_letter_open_over_the_map_does_not_stop_the_turn() {
 
     {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
-        machine.handle(Event::KeyDown(Key::letter('e')), &mut ctx);
+        machine.handle(l2_game::screens::map::END_TURN_BUTTON.click(), &mut ctx);
     }
     assert!(l2_game::turn::turn_in_flight(&game), "End Turn started a turn");
 
@@ -144,28 +140,21 @@ fn a_letter_open_over_the_map_does_not_stop_the_turn() {
     }
     assert_eq!(machine.top_id(), Some(ScreenId::Message), "the scroll is up");
 
-    let mut with_the_letter_up = 0;
     for _ in 0..GIVE_UP {
-        {
-            let mut ctx = Ctx { game: &mut game, assets: &assets };
-            machine.update(&mut ctx);
-        }
-        if machine.top_id() == Some(ScreenId::Message) {
-            with_the_letter_up += 1;
-        }
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        machine.update(&mut ctx);
+    }
+    assert_eq!(machine.top_id(), Some(ScreenId::Message), "single player clamps the letter open");
+    assert_eq!(game.kingdom.turn_count, before, "the turn came round under an open letter");
+    l2_game::message::dismiss(&mut game);
+    for _ in 0..GIVE_UP {
         if game.kingdom.turn_count > before {
-            assert!(
-                with_the_letter_up > 20,
-                "the turn came round, but the scroll was up for only \
-                 {with_the_letter_up} of its frames — it closed, so nothing was tested",
-            );
             return;
         }
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        machine.update(&mut ctx);
     }
-    panic!(
-        "the turn never came round in {GIVE_UP} frames with a letter open over the map; \
-         the scroll was up for {with_the_letter_up} of them",
-    );
+    panic!("the turn never came round once the letter was dismissed");
 }
 
 /// **The pacing, heard.** One hoofbeat per tile per unit —
@@ -184,11 +173,11 @@ fn a_merchant_crossing_a_tile_is_audible() {
     let mut game = england!();
     let mut machine = Machine::new(ScreenId::Campaign);
     let mut audio = Audio::headless(&platform.vfs);
-    let mut director = audio::Director::new();
+    let mut director = audio::Director::welcomed();
 
     {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
-        machine.handle(Event::KeyDown(Key::letter('e')), &mut ctx);
+        machine.handle(l2_game::screens::map::END_TURN_BUTTON.click(), &mut ctx);
     }
     let before = game.kingdom.turn_count;
     for _ in 0..GIVE_UP {

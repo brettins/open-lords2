@@ -73,7 +73,6 @@
 //! with the reason written down.
 
 mod impls;
-pub use impls::*;
 
 use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 
@@ -133,12 +132,8 @@ pub enum Quirk {
     /// buys with a purse it has already emptied.
     UnownedCountyTradesUnchecked = 5,
 
-    /// **B12** — turning castle building on removes its labour share.
-    ///
-    /// `Industry_ToggleFromMap` reads the switch **before** flipping it and
-    /// passes that stale value to the share toggle, so the share moves the
-    /// wrong way on every click.
-    CastleSwitchMovesShareBackwards = 6,
+    // Bit 6 retired, never reuse: B12 retracted, `Industry_ToggleFromMap`
+    // `0x0043D309` calls the guarded share setter again with the new switch.
 
     /// **B15** — the migration inflow list is written with no `break`,
     /// county's sixteen `inflowSources` bytes hold one repeated value and the
@@ -186,6 +181,27 @@ pub enum Quirk {
     /// **B53** — dying at the same moment as the last opponent is scored a
     /// win, because the opponents test is checked before the is-it-me test.
     MutualDestructionIsAWin = 13,
+
+    /// **B267** — `Order_ShootAtUnit` (`0x0048C974`) tests
+    /// `owner != 0` only, so a body still counting down stands up and shoots.
+    DeadArcherKeepsShooting = 14,
+
+    /// **B109** — a ration split aimed at an empty store eats less food.
+    /// `Ration_Apply` (`0x0044DF5F`) caps each side of the split at its store and
+    /// moves no shortfall across. Always fixed online ([`Quirk::fixed_online`]).
+    SplitShortfallGoesUneaten = 15,
+
+    /// **B274** — a county at full health is banded Good, not Perfect.
+    /// `Table_Lookup(meter, g_healthBandLadder, 5, 3)` in `Health_UpdateAll`
+    /// (`0x0044BD9F`) is strict, so 100 matches no row and takes the fallback.
+    /// Always fixed online ([`Quirk::fixed_online`]).
+    FullHealthBandsGood = 16,
+
+    /// **B279** — an upgrade credits the full bill of an unfinished castle and
+    /// forgives what it still owed. `Castle_Order` (`0x00436D02`) subtracts
+    /// `g_castleMaterial[castleType-1]` and overwrites `+0x1D0`/`+0x1D4`.
+    /// Always fixed online ([`Quirk::fixed_online`]).
+    UpgradeForgivesUnpaidCastle = 17,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -253,7 +269,7 @@ mod tests {
         assert_eq!(Quirk::EmpireTaxHappinessWraps.bit(), 3);
         assert_eq!(Quirk::AnyAleFillsATinyVillage.bit(), 4);
         assert_eq!(Quirk::UnownedCountyTradesUnchecked.bit(), 5);
-        assert_eq!(Quirk::CastleSwitchMovesShareBackwards.bit(), 6);
+        assert!(Quirk::ALL.iter().all(|q| q.bit() != 6), "bit 6 is B12's, retired");
         assert_eq!(Quirk::InflowListHasNoBreak.bit(), 7);
         assert_eq!(Quirk::ExtinctCountyRecordsNegativeDeaths.bit(), 8);
         assert_eq!(Quirk::AiUnrestDeadBand.bit(), 9);
@@ -261,6 +277,22 @@ mod tests {
         assert_eq!(Quirk::EmptyGameIsWonBySlotZero.bit(), 11);
         assert_eq!(Quirk::DeadHumanCanStillWin.bit(), 12);
         assert_eq!(Quirk::MutualDestructionIsAWin.bit(), 13);
+        assert_eq!(Quirk::DeadArcherKeepsShooting.bit(), 14);
+        assert_eq!(Quirk::SplitShortfallGoesUneaten.bit(), 15);
+        assert_eq!(Quirk::FullHealthBandsGood.bit(), 16);
+        assert_eq!(Quirk::UpgradeForgivesUnpaidCastle.bit(), 17);
+    }
+
+    /// Ablation: `online` returning `self` unchanged.
+    #[test]
+    fn online_fixes_the_enforced_quirks_and_leaves_the_rest() {
+        let online = Quirks::FAITHFUL.online();
+        for q in Quirk::ALL {
+            assert_eq!(online.is_fixed(*q), q.fixed_online(), "{}", q.name());
+        }
+        assert!(online.is_fixed(Quirk::SplitShortfallGoesUneaten));
+        assert_eq!(Quirks::FIXED.online(), Quirks::FIXED);
+        assert_eq!(online.online(), online);
     }
 
     /// `ALL` is the enum, not a hand-kept copy of it that drifts. Rust cannot
@@ -268,8 +300,8 @@ mod tests {
     /// entry appears once, at its own bit, in bit order.
     #[test]
     fn all_is_every_quirk_once_in_bit_order() {
-        for (i, q) in Quirk::ALL.iter().enumerate() {
-            assert_eq!(q.bit() as usize, i, "{} is out of order", q.name());
+        for w in Quirk::ALL.windows(2) {
+            assert!(w[0].bit() < w[1].bit(), "{} is out of order", w[1].name());
         }
         let mut seen = 0u64;
         for q in Quirk::ALL {

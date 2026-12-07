@@ -1,4 +1,5 @@
 use super::*;
+use l2_view::pulses::Pulse;
 
 impl MapScreen {
     pub(super) fn tile_at(&self, x: i32, y: i32, candidates: impl Iterator<Item = usize>) -> Option<usize> {
@@ -141,8 +142,9 @@ impl MapScreen {
         let Some(slot) = ctx.assets.slot(ctx.game.map_slot) else {
             return;
         };
-        let lattice = Lattice::build(&slot);
+        let mut lattice = Lattice::build(&slot);
         let mut overrides = Self::tile_graphics(ctx);
+        Self::add_coast(ctx, &mut lattice, &slot, &mut overrides);
         self.add_industry_graphics(&mut overrides);
         self.base.clear(ctx.assets.ink.background);
         self.tags.clear();
@@ -151,6 +153,7 @@ impl MapScreen {
         };
         let fog: campaign::Fog =
             if ctx.game.kingdom.options.exploration { Some(&hidden) } else { None };
+        l2_net::trace_do!(l2_net::trace_draw::capture(););
         campaign::draw(
             &mut self.base,
             &slot,
@@ -163,6 +166,7 @@ impl MapScreen {
             ctx.game.kingdom.season,
             fog,
         );
+        l2_net::trace_do!(l2_net::trace_draw::captured("map-base"););
         self.built = Some(key);
     }
 
@@ -180,7 +184,42 @@ impl MapScreen {
     pub fn tile_graphics(ctx: &Ctx) -> campaign::Overrides {
         let mut out = Self::town_graphics(ctx);
         Self::add_field_graphics(ctx, &mut out);
+        Self::add_saved_frames(ctx, &mut out);
         out
+    }
+
+    /// `FUN_0046DBF5` / `FUN_0046DD34` over the lattice; sea is `g_tiles[t].flags & 4`.
+    /// [D] seed: the original's is the live `DAT_00591564`, not in a save; ours the slot.
+    pub(super) fn add_coast(
+        ctx: &Ctx,
+        lattice: &mut Lattice,
+        slot: &l2_formats::maps::MapSlot,
+        out: &mut campaign::Overrides,
+    ) {
+        let map = &ctx.game.kingdom.campaign.map;
+        let sea = |x: usize, y: usize| {
+            let t = l2_kingdom::map::index(x as u8, y as u8);
+            map.flags.get(t).is_some_and(|f| f & l2_kingdom::map::flags::NO_COUNTY != 0)
+        };
+        for (x, y, frame) in lattice.dress(&sea, 0x2A5 + ctx.game.map_slot as u32) {
+            let bank = out.get(x, y).map_or(slot.at(Plane::GfxBank, x, y), |(b, _)| b);
+            out.set(x, y, bank, frame);
+        }
+    }
+
+    /// Map_DrawTile 0x004063C1: bank `g_tiles[t].bank & 0x1c`, frame `g_tiles[t].frame`;
+    /// a loaded save's block 0 holds both [V]. Towns and fields keep ours' overlay [I].
+    fn add_saved_frames(ctx: &Ctx, out: &mut campaign::Overrides) {
+        let map = &ctx.game.kingdom.campaign.map;
+        if map.frame.len() != map.bank.len() {
+            return;
+        }
+        for tile in 0..map.frame.len() {
+            let (x, y) = l2_kingdom::map::coords(tile);
+            if out.get(x as usize, y as usize).is_none() {
+                out.set(x as usize, y as usize, map.bank[tile], map.frame[tile]);
+            }
+        }
     }
 
     /// `Terrain_Set` (`0x0046D7F4`) is the game's single writer of a tile's
@@ -212,6 +251,9 @@ impl MapScreen {
             }
             h ^= u64::from(map.terrain[tile]) ^ (tile as u64);
             h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        for &f in &map.frame {
+            h = (h ^ u64::from(f)).wrapping_mul(0x0000_0100_0000_01b3);
         }
         h
     }
@@ -287,17 +329,13 @@ impl MapScreen {
 
     pub(super) fn step_industry(&mut self, ctx: &Ctx) -> bool {
         self.rebuild_industry_sites(ctx);
-        // `Tick_Pulses` (`0x004BBC80`) gates on 20 ms and then sets
-        // `stamp = now`, so the remainder is dropped and a gate is every second
-        // 16 ms tick. The rungs count gates, not ticks. C179.
-        self.industry_gate_ms += crate::TICK_MS;
-        let gate = self.industry_gate_ms >= village::GATE_MS;
-        if gate {
-            self.industry_gate_ms = 0;
-            self.industry_tick = self.industry_tick.wrapping_add(1);
-        }
         let k = &ctx.game.kingdom;
+        let pulses = &ctx.game.pulses;
         let mut moved = false;
+        // `FUN_00451F1A` (`0x00451F1A`) stepped `DAT_0053E9A4` on `g_pulse80`. C284.
+        if pulses.fired(Pulse::P80) {
+            moved |= !super::paint::damage_tiles(self, ctx).is_empty();
+        }
         for site in &mut self.industry_sites {
             let terrain = k.campaign.map.terrain.get(site.tile).copied().unwrap_or(0);
             let working = matches!(
@@ -323,8 +361,7 @@ impl MapScreen {
                 .counties
                 .get(site.county as usize)
                 .map_or(0, |c| c.industry[site.commodity].output);
-            let every = village::gates_per_rung(campaign::industry_period_ms(output));
-            if !gate || self.industry_tick % every != 0 {
+            if !pulses.fired(campaign::industry_pulse(output)) {
                 continue;
             }
             site.frame = campaign::industry_step(site.commodity, site.frame);

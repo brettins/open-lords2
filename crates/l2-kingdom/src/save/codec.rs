@@ -34,12 +34,16 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
     Canonical::hash_of(kingdom)
 }
 
+/// The oldest version this build reads. [D] ours, C239: raised to `VERSION` unless the
+/// change is a pure addition with defaults and the previous release's reader is kept.
+pub const MIN_READABLE: u32 = VERSION;
+
 pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
     if bytes.len() < HEADER_LEN + 8 || bytes[..8] != MAGIC {
         return Err(LoadError::NotASave);
     }
     let version = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
-    if version != VERSION {
+    if !(MIN_READABLE..=VERSION).contains(&version) {
         return Err(LoadError::UnsupportedVersion { found: version, supported: VERSION });
     }
     let mut fingerprint = [0u8; 8];
@@ -87,6 +91,7 @@ impl Encode for Kingdom {
         out.u32(self.turn_count);
         out.u8(self.turn.phase.index());
         out.u32(self.turn.step);
+        out.u8(self.turn.ai_cursor);
         out.u32(self.weather_county as u32);
 
         out.section("options");
@@ -190,6 +195,8 @@ fn encode_campaign(campaign: &crate::kingdom::Campaign, out: &mut Canonical) {
     out.raw(&campaign.map.flags);
     out.raw(&campaign.map.bank);
     out.raw(&campaign.map.county);
+    out.u32(campaign.map.frame.len() as u32);
+    out.raw(&campaign.map.frame);
 
     out.section("mercenaries");
     out.u32(campaign.mercenaries.in_play() as u32);
@@ -219,9 +226,24 @@ fn encode_campaign(campaign: &crate::kingdom::Campaign, out: &mut Canonical) {
     out.section("field_playlist");
     out.raw(campaign.field_playlist.frames());
     out.u32(campaign.field_playlist.cursor() as u32);
+    // `DAT_00553080`, version 36.
+    out.raw(campaign.field_playlist.budgets());
 
     out.section("explored");
     campaign.explored.encode(out);
+
+    // Version 32.
+    out.section("battle_selectors");
+    out.u8(campaign.battle_selectors.0);
+    out.u8(campaign.battle_selectors.1);
+
+    // Version 33.
+    out.section("battle_markers");
+    let (ends, rally) = &campaign.battle_markers;
+    for &(x, y) in ends.iter().flatten().chain(rally.iter().flatten().flatten()) {
+        out.u8(x);
+        out.u8(y);
+    }
 }
 
 fn decode_campaign(input: &mut Reader<'_>) -> Result<crate::kingdom::Campaign, LoadError> {
@@ -251,6 +273,11 @@ fn decode_campaign(input: &mut Reader<'_>) -> Result<crate::kingdom::Campaign, L
         };
         target.copy_from_slice(bytes);
     }
+    let frames = input.u32()? as usize;
+    if frames != 0 && frames != crate::map::MAP_TILES {
+        return Err(LoadError::MapSize(frames as u32));
+    }
+    campaign.map.frame = input.raw(frames)?.to_vec();
 
     let in_play = input.u32()? as usize;
     if in_play > crate::mercenary::MERCENARY_BANDS {
@@ -287,10 +314,17 @@ fn decode_campaign(input: &mut Reader<'_>) -> Result<crate::kingdom::Campaign, L
     let mut order = [0u8; crate::field_playlist::PLAYLIST_LEN];
     order.copy_from_slice(frames);
     let cursor = input.u32()? as usize;
-    campaign.field_playlist = crate::field_playlist::FieldPlaylist::restore(order, cursor);
+    let mut budgets = [0u8; crate::field_playlist::PLAYLIST_LEN];
+    budgets.copy_from_slice(input.raw(crate::field_playlist::PLAYLIST_LEN)?);
+    campaign.field_playlist = crate::field_playlist::FieldPlaylist::restore(order, cursor, budgets);
 
     let seen = input.raw(crate::map::MAP_TILES)?;
     campaign.explored.copy_from_bytes(seen);
+    campaign.battle_selectors = (input.u8()?, input.u8()?);
+    let (ends, rally) = &mut campaign.battle_markers;
+    for at in ends.iter_mut().flatten().chain(rally.iter_mut().flatten().flatten()) {
+        *at = (input.u8()?, input.u8()?);
+    }
     Ok(campaign)
 }
 
@@ -308,15 +342,16 @@ fn decode_kingdom(input: &mut Reader<'_>, tables: Tables) -> Result<Kingdom, Loa
     k.year_next = input.i32()?;
     k.turn_count = input.u32()?;
     let phase = input.u8()?;
-    k.turn = TurnMachine {
-        phase: Phase::from_index(phase).ok_or(CodecError::BadTag {
-            tag: phase,
-            expected: "turn phase",
-            at: input.position() - 1,
-        })?,
-        step: input.u32()?,
-        players_turn_open: false,
-    };
+    let phase = Phase::from_index(phase).ok_or(CodecError::BadTag {
+        tag: phase,
+        expected: "turn phase",
+        at: input.position() - 1,
+    })?;
+    // A save taken in phase 4 resumes it on its realms' aiStep as written [I].
+    let players_turn_open = phase == Phase::PlayersTurn;
+    let step = input.u32()?;
+    let ai_cursor = input.u8()?;
+    k.turn = TurnMachine { phase, step, players_turn_open, ai_cursor };
     k.weather_county = input.u32()? as usize;
 
     k.options = Options {
