@@ -118,7 +118,7 @@ impl Screen for CastleScreen {
         if let CastleChoice::Ordered(_) = self.choice {
             return Transition::Pop;
         }
-        if let Some(widget) = self.press.tick().next() {
+        if let Some(widget) = self.press.tick(&mut ctx.game.pulses).next() {
             if widget == 0 {
                 return self.confirm(ctx);
             }

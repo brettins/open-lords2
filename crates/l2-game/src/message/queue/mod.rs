@@ -26,6 +26,7 @@ impl MessageQueue {
             open: None,
             timer: 0,
             letters: Vec::new(),
+            tip_at: (0, 0),
         }
     }
 
@@ -62,6 +63,10 @@ impl MessageQueue {
 
     pub fn post(&mut self, letter: Letter, local_player: u8) -> bool {
         self.enqueue(Record::from(letter), local_player)
+    }
+
+    pub fn tip_at(&self) -> (i32, i32) {
+        self.tip_at
     }
 
     pub fn pull(&mut self) -> bool {

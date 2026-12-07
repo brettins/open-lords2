@@ -258,7 +258,7 @@ pub(crate) fn draw_damage(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, cl
             screen.view,
             &screen.zoom,
             (x as usize, y as usize),
-            screen.damage_counter,
+            ctx.game.pulses.damage,
             clip,
         );
     }

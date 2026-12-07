@@ -75,7 +75,7 @@ fn every_walker_sheet_holds_exactly_the_frames_the_walk_reaches() {
 fn the_two_animation_counters_wrap_where_their_sheets_end() {
     let (_g, assets) = world!();
     let torch = assets.shell.sheet(armoury::TORCH_SHEET).expect("Armtorch.pl8");
-    let n = armoury::TORCH_FRAMES as usize;
+    let n = l2_view::pulses::TORCH_FRAMES as usize;
     assert_eq!(armoury::TORCH_SECOND, n, "the second torch begins where the first ends");
     let first = torch.frame(0).expect("frame 0");
     let second = torch.frame(n).expect("the second torch");
@@ -88,7 +88,7 @@ fn the_two_animation_counters_wrap_where_their_sheets_end() {
 
     for name in armoury::WEAPON_SHEETS {
         let sheet = assets.shell.sheet(name).expect("a weapon sheet");
-        let last = armoury::WEAPON_FRAMES as usize - 1;
+        let last = l2_view::pulses::WEAPON_FRAMES as usize - 1;
         assert!(sheet.frame(last).is_some(), "{name} has no frame {last}");
         assert!(sheet.frame(last + 1).is_none(), "{name} has a 25th frame");
     }

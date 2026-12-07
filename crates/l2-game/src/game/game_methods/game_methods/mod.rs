@@ -2,6 +2,7 @@
 
 mod game_methods;
 pub use game_methods::*;
+mod labour;
 
 use super::*;
 

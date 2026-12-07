@@ -1,5 +1,6 @@
 #![allow(unused_imports)]
 use super::*;
+use super::view::*;
 
 use l2_sim::runner::{BattleRunner, Conclusion, Formation};
 use l2_sim::terrain::DIM;

@@ -195,6 +195,7 @@ fn the_county_town_flies_its_owners_flag_and_it_waves() {
     for _ in 0..16 {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
         Screen::update(&mut screen, &mut ctx);
+        Screen::animate(&mut screen, &mut ctx);
     }
     let b = draw(&mut screen, &mut game, &assets);
     moved_by_the_wave += a.diff_count(&b);

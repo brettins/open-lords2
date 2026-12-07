@@ -323,7 +323,8 @@ impl LiveBattle {
             return false;
         }
         // Map_ScrollStep 0x00431F59 in g_battlePhase 2 -> Map_ScrollThrottle 0x004BBBE3 reads g_optScrollSpeed.
-        self.scroll_wait = scroll_interval_ticks(scroll_speed);
+        // A battle is never screen 0x10, the map's move order [I].
+        self.scroll_wait = crate::screen::pace::scroll_interval_ticks(scroll_speed, false);
         let (dx, dy) = dir.delta();
         let before = self.cam;
         self.cam = (self.cam.0 + dx, self.cam.1 + dy);

@@ -129,12 +129,26 @@ impl Assets {
         parsed.refused
     }
 
+    /// The install's own `L2_maps.dat` slot, before any custom map.
+    pub fn installed_slot(&self, slot: usize) -> Option<&[u8]> {
+        if slot >= FIRST_CUSTOM_SLOT {
+            return None;
+        }
+        self.maps.get(slot * l2_formats::maps::SLOT_LEN..(slot + 1) * l2_formats::maps::SLOT_LEN)
+    }
+
     pub fn custom_maps(&self) -> &[CustomMap] {
         &self.custom
     }
 
     pub fn custom_map(&self, slot: usize) -> Option<&CustomMap> {
         self.custom.get(slot.checked_sub(FIRST_CUSTOM_SLOT)?)
+    }
+
+    /// [D] ours, #48: `Realms_AssignLords` (`0x0049CAAA`) reads `g_scenarioIndex & 3`; a custom map's slot
+    /// is per machine, so the file's hash stands in and every peer deals the same lords.
+    pub fn deal_index(&self, slot: usize) -> usize {
+        self.custom_map(slot).map_or(slot, |c| (c.id & 3) as usize)
     }
 
     pub fn slot(&self, index: usize) -> Option<MapSlot<'_>> {

@@ -204,7 +204,7 @@ trim-prose.js` runs it on every doc an agent edits (Markdown only since 2026-09-
 Rust it cut clauses out of cited facts). Rust comments get `.claude/hooks/comment-lint.js`,
 which hands the lines back for the agent to restate in the shape below. Cost measured: about 2 s and 700 tokens per file by API, against 55-80k
 tokens per file when an agent did the same job; never give this to an agent. After a pass
-the lead runs `corrections.js --relock`, `cargo check --workspace --tests`, and commits.
+the lead runs `cargo check --workspace --tests` and commits.
 
 ### The comment shape
 
@@ -423,15 +423,16 @@ with it; then three more times while renumbering colliding corrections, strandin
 citations at C36 and later six at C38 — with the lint reporting *"276 citations, all
 resolve"* each time. Every one was found by a person reading.
 
-So there is a third rule, and it is a **lockfile**: `tools/decisions/citations.lock` records,
-for every citation, a hash of the words around it with the C-numbers blanked. A dragged
-citation keeps its words and changes its number, which is exactly what that compares. Adding
-or rewording a citation makes the lockfile stale and asks you to regenerate it; a *drag*
-fails loudly and names the line to put back.
+So there is a third rule: every citation is fingerprinted by the words around it with the
+C-numbers blanked, and `--check --base REV` compares the tree with REV. A dragged citation
+keeps its words and changes its number while the entry it named stays put; a stranded one keeps
+its number while its entry moves. Either fails loudly and names the line. CI passes the pull
+request's base commit. Until #93 this compared with a committed lockfile, which every reworded
+citing line made stale.
 
-    node tools/decisions/corrections.js --relock
+    node tools/decisions/corrections.js --check --base origin/main
 
-**Why a lockfile and not the obvious alternative, which is worth more than the mechanism.**
+**Why fingerprints and not the obvious alternative, which is worth more than the mechanism.**
 357: The first proposal was to make citations self-describing — write `C34 (secession-tie)`,
 dragged citation carries its old slug against its new number and fails immediately. It was
 refuted by measuring, not by arguing:
@@ -768,8 +769,7 @@ exists so that one branch can add several corrections.
 At merge, `node tools/decisions/corrections.js --assign <TAG>` numbers **one** placeholder: it
 takes the next free number — since C249 one counter shared by every series, and by the Q-numbers of
 questions, kept in `~/.claude/ids/` and bumped by the tool — rewrites **every occurrence across
-the whole tree** — headings, prose, `symbols.json` comments, Rust doc comments, test names — and
-relocks the citations. One command per tag, run in the order `--check` lists them. *(This
+the whole tree** — headings, prose, `symbols.json` comments, Rust doc comments, test names. One command per tag, run in the order `--check` lists them. *(This
 paragraph described a tag-less `--assign` that walked every heading at once for a long time
 before any `--assign` existed; the integrator did the job with `git grep -l | perl -pi`. What
 exists now is described under* The tool as it is *below.)*
@@ -840,20 +840,19 @@ those shapes too.
 755: entry that defines each,
 no log numbers, or a tag nothing defines, is reported as such. On a branch, which carries its own
 placeholders by design, that means the placeholder list is the *only* failure when everything
-else is right; on `main` it is fatal. `--relock` works with placeholders present.
+else is right; on `main` it is fatal.
 
 760:
 placeholder, is defined by no entry, or when **any** entry-shaped line in either log is
-malformed — the refusal that stops it computing a number from a log it cannot fully read. It
-also refuses when the tree already holds a dragged or left-behind citation, because it relocks
-and a relock is how a drag gets accepted. Otherwise it **reads and writes bytes**: a tag is
+malformed — the refusal that stops it computing a number from a log it cannot fully read.
+Otherwise it **reads and writes bytes**: a tag is
 ASCII, so it is replaced inside the file's bytes without decoding the rest, and a BOM, a CRLF or
 a byte that is not UTF-8 goes back out as it came in. It checks that the byte replacement found
 exactly what the scan found before writing anything, and it will not take `<tag>` out of the
 middle of `<tag>-longer`.
 
     node tools/decisions/corrections.js --check              # lists each placeholder and its command
-    node tools/decisions/corrections.js --assign CNEW-hover  # the next free C-number, tree-wide, relocked
+    node tools/decisions/corrections.js --assign CNEW-hover  # the next free C-number, tree-wide
 
 773:
 branch's new `docs/bugs.md` §2 row was invisible to it: the branch was green, and two tests went

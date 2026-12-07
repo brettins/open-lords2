@@ -254,7 +254,7 @@ impl Screen for ComposeScreen {
                 ctx.game.prefs.kept.letters[k] = Some(crate::prefs::letter(&f.text()));
             }
         }
-        for i in self.press.tick() {
+        for i in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, i);
             if t != Transition::Stay {
                 return t;

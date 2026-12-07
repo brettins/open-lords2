@@ -207,7 +207,7 @@ impl Screen for TradeScreen {
 
     /// `Widget_Test`'s per-frame pass over `DAT_004DD838`: the arrows' ramp.
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for widget in self.press.tick() {
+        for widget in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, widget);
             if t != Transition::Stay {
                 return t;

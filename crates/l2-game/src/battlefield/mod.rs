@@ -30,7 +30,6 @@
 mod logic;
 pub use logic::*;
 mod view;
-pub use view::*;
 
 mod tests;
 #[cfg(test)]

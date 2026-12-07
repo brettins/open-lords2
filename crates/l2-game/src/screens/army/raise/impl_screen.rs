@@ -39,7 +39,7 @@ impl Screen for RaiseArmyScreen {
             ctx.game.levy.hire = false;
         }
         // `Widget_Test`'s countdown over `DAT_004DD340`.
-        for widget in self.press.tick() {
+        for widget in self.press.tick(&mut ctx.game.pulses) {
             match widget {
                 // `RaiseArmy_Continue` (`0x00435CBF`): `g_screenId = 0x0A`.
                 0 => return self.open_armoury(ctx),

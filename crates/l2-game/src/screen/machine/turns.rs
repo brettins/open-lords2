@@ -49,6 +49,8 @@ impl Machine {
 
     fn update_screens(&mut self, ctx: &mut Ctx) {
         self.trace_screen(ctx.game);
+        // Battle_Frame 0x004B99C0: Tick_Pulses 0x004BBC80 and FUN_00451F1A 0x00451F1A first, every frame [V].
+        ctx.game.pulses.frame(crate::TICK_MS);
         // Battle_Frame 004b0000.c:6707 ticksDue, the ticks (6940), then on loop exit
         // Tip_Update/Msg_Pump (6783-6784), Event_Post (6867), Screen_FrameInput (6871) [V].
         // FUN_00476E21 0x00476E21 restored g_screenId at the dismissal, before this gate [V].
@@ -98,12 +100,6 @@ impl Machine {
             self.run_tooltips(ctx);
             return;
         }
-        // Battle_Frame 0x004B99C0 004b0000.c:6718-6721: the map under a letter still redraws [V].
-        if let Some(i) = self.stack.iter().rposition(|s| s.id() != ScreenId::Message) {
-            if i + 1 < self.stack.len() {
-                self.stack[i].under_letter(ctx);
-            }
-        }
         if let Some(top) = self.stack.last_mut() {
             let t = top.update(ctx);
             if top.take_redraw() {
@@ -123,6 +119,14 @@ impl Machine {
             self.autosave |= top.take_autosave();
             if t != Transition::Stay {
                 self.apply(t);
+                self.dirty = true;
+            }
+        }
+        // Battle_Frame 0x004B99C0 004b0000.c:6718-6721: a letter keeps g_screenId, so the screen
+        // under it still animates [V]. After `update`, so the map opens before it reselects. C284.
+        if let Some(i) = self.stack.iter().rposition(|s| s.id() != ScreenId::Message) {
+            self.stack[i].animate(ctx);
+            if self.stack[i].take_redraw() {
                 self.dirty = true;
             }
         }

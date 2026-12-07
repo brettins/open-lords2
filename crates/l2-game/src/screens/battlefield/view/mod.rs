@@ -25,30 +25,20 @@ use crate::screens::menubar;
 use crate::shell::{font, Pen};
 use crate::turn::{self, TurnStep};
 
-/// `Tick_Pulses` (`0x004BBC80`)' 80 ms pulse, kept for the one counter the
-/// battlefield reads off it. The dividers and the rounding are
-/// [`crate::screens::armoury::Anim`]'s — a pulse is 20 ms rounded **up** to
-/// whole frames, and every fourth is `g_pulse80`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) struct Banner {
-    acc_ms: u32,
-    div: u8,
     /// `DAT_004E5B18`, 0 … 7.
     pub(super) phase: u8,
 }
 
 impl Banner {
-    pub(super) fn tick(&mut self) {
-        self.acc_ms += crate::screens::armoury::TICK_MS;
-        if self.acc_ms < crate::screens::armoury::PULSE_MS {
-            return;
+    /// `BattleBanner_Draw` (`0x004BD574`) steps it on `g_pulse80`, `Tick_Pulses`' (`0x004BBC80`). C284.
+    pub(super) fn step(&mut self, pulses: &l2_view::pulses::Pulses) -> bool {
+        if !pulses.fired(l2_view::pulses::Pulse::P80) {
+            return false;
         }
-        self.acc_ms = 0;
-        self.div += 1;
-        if self.div >= crate::screens::armoury::PULSE80_DIVIDER {
-            self.div = 0;
-            self.phase = (self.phase + 1) % l2_view::scene::BANNER_PHASES;
-        }
+        self.phase = (self.phase + 1) % l2_view::scene::BANNER_PHASES;
+        true
     }
 }
 

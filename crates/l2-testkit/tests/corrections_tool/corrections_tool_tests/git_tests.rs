@@ -1,7 +1,7 @@
 use super::*;
 
 impl Tree {
-    fn git(&self, args: &[&str]) -> Output {
+    pub(super) fn git(&self, args: &[&str]) -> Output {
         let config = self.dir.with_extension("gitconfig");
         let _ = std::fs::write(&config, "");
         Command::new("git")
@@ -14,7 +14,7 @@ impl Tree {
             .expect("git runs")
     }
 
-    fn commit_all(&self, msg: &str) {
+    pub(super) fn commit_all(&self, msg: &str) {
         assert!(self.git(&["add", "-A"]).status.success());
         assert!(self.git(&["commit", "-q", "-m", msg]).status.success(), "commit {msg}");
     }
@@ -28,7 +28,7 @@ fn a_log_holding_conflict_markers_is_refused_by_every_mode() {
     let one = tag('C', "half");
     tree.append("docs/decisions.md", &format!("\n<<<<<<< HEAD\n**{one} — ours.**\n=======\n**C3 — theirs.**\n>>>>>>> b\n"));
     let before = tree.snapshot();
-    for args in [vec!["--check"], vec!["--assign", one.as_str()], vec!["--relock"]] {
+    for args in [vec!["--check"], vec!["--assign", one.as_str()]] {
         let out = tree.run(&args);
         assert!(!out.status.success(), "{args:?} accepted a conflicted log");
         assert!(err(&out).contains("docs/decisions.md:") && err(&out).contains("conflict marker"), "{}", err(&out));
@@ -47,7 +47,6 @@ fn check_at_head_sees_the_placeholder_the_worktree_no_longer_has() {
     tree.commit_all("base");
     let one = tag('C', "late");
     tree.append("docs/decisions.md", &format!("\n**{one} — committed unnumbered.**\n"));
-    tree.relock();
     tree.commit_all("a placeholder reaches the commit");
     assert!(tree.run(&["--assign", &one]).status.success());
     assert!(tree.run(&["--check"]).status.success(), "the worktree should be clean after --assign");
@@ -69,7 +68,6 @@ fn assign_during_a_merge_stages_what_it_wrote() {
     tree.git(&["checkout", "-q", "-b", "b"]);
     let one = tag('C', "merged");
     tree.append("docs/decisions.md", &format!("\n**{one} — from a branch.**\n"));
-    tree.relock();
     tree.commit_all("branch");
     tree.git(&["checkout", "-q", "main"]);
     assert!(tree.git(&["merge", "-q", "--no-ff", "--no-commit", "b"]).status.success());

@@ -159,7 +159,7 @@ fn every_painted_pixel_of_a_mine_reaches_the_industry_toggle() {
 
 /// `00430000.c:7729`: a settlement (flag `0x80`) in a county not yours is
 /// `Msg_Enqueue(0, g_localPlayer, 0x70, …)`. Ablation: drop the `else if` arm
-/// in `screen_impl.rs` and nothing is queued.
+/// in `map_click.rs` and nothing is queued.
 #[test]
 fn a_settlement_in_a_county_not_yours_queues_no_right_of_rule() {
     let (mut game, assets) = world!();
@@ -182,4 +182,37 @@ fn a_settlement_in_a_county_not_yours_queues_no_right_of_rule() {
     let queued: Vec<u16> = game.messages.waiting().iter().map(|r| r.group).collect();
     assert_eq!(game.messages.queued(), before + 1, "county {county}: {queued:?}");
     assert_eq!(queued.last(), Some(&l2_game::message::group::NO_RIGHT_OF_RULE));
+}
+
+/// `Industry_ToggleFromMap` (`0x0043D309`): `DAT_0053f0a0 = g_mouseX; DAT_0053f09c = g_mouseY;`
+/// then `Msg_Enqueue(0, g_localPlayer, 0xE6 + …, 0, 4, …)` [V]. C284. Ablation: drop the
+/// anchor write in `message::post_tip` and the anchor stays at (0, 0).
+#[test]
+fn a_mine_click_anchors_its_tip_at_the_click() {
+    let (mut game, assets) = world!();
+    let county = game
+        .kingdom
+        .county_ids()
+        .find(|&id| game.is_players(id as u8) && game.kingdom.counties[id].industry[1].has_resource)
+        .expect("the player starts with a mine somewhere");
+    let ctx = Ctx { game: &mut game, assets: &assets };
+    let tile = MapScreen::settlements_for_test(&ctx, county as u8)
+        .into_iter()
+        .find(|&t| ctx.game.kingdom.campaign.map.terrain[t] == 1)
+        .expect("and that county has an iron site on the map");
+    let (tx, ty) = l2_kingdom::map::coords(tile);
+    let mut screen = MapScreen::new();
+    game.select(county as u8);
+    screen.centre_on_tile(tx as usize, ty as usize);
+    draw(&mut screen, &mut game, &assets);
+    let (x, y) = campaign::tile_centre(screen.viewport(), screen.zoom(), tx as usize, ty as usize)
+        .expect("on screen");
+    send(&mut screen, &mut game, &assets, Event::Click { x, y });
+
+    assert_eq!(game.messages.tip_at(), (x, y), "a 640-wide frame: frame columns are map x");
+    let on = game.kingdom.counties[county].industry[1].enabled;
+    let what = l2_kingdom::industry::MapToggle::Industry(l2_kingdom::tables::Commodity::Iron);
+    let tip = *game.messages.waiting().last().expect("the toggle queued its tip");
+    assert_eq!(tip.category, l2_game::message::category::TIP);
+    assert_eq!(tip.group, l2_kingdom::industry::toggle_message_group(what, on));
 }

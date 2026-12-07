@@ -115,9 +115,9 @@ impl Screen for RackScreen {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        self.redraw |= ctx.game.levy.anim.tick();
-        Transition::Stay
+    // Screen 0x0D's arm draws the torches, the walker and DAT_005AEA48's weapon. C284.
+    fn animate(&mut self, ctx: &mut Ctx) {
+        self.redraw |= step_walker(ctx.game);
     }
 
     fn take_redraw(&mut self) -> bool {
@@ -144,7 +144,7 @@ impl Screen for RackScreen {
         // exactly how many frames each `Arm_<weapon>.pl8` holds.
         shell::inset_rect(canvas, WEAPON_WELL.x, WEAPON_WELL.y, WEAPON_WELL.w, WEAPON_WELL.h);
         let slot = (self.troop as usize).saturating_sub(1).min(WEAPON_TYPE_COUNT - 1);
-        let turn = ctx.game.levy.anim.weapon as usize;
+        let turn = ctx.game.pulses.weapon as usize;
         if let Some(f) = a.sheet(WEAPON_SHEETS[slot]).and_then(|s| s.frame(turn)) {
             canvas.blit(&f, WEAPON_AT.0, WEAPON_AT.1);
         }

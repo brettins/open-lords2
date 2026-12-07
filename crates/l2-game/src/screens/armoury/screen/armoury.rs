@@ -36,10 +36,10 @@ pub fn click_rack(game: &mut crate::game::Game, troop: u8) -> bool {
     }
     let leaving = game.levy.rack;
     let chosen = game.levy.basket.slots.get(leaving as usize).map_or(0, |s| s.chosen);
-    game.levy.anim.walker.start(leaving, chosen);
+    game.levy.walker.start(leaving, chosen);
     game.levy.rack = troop;
     let now = game.levy.basket.slots[slot].chosen;
-    game.levy.anim.walker.latch(troop, now);
+    game.levy.walker.latch(troop, now);
     true
 }
 
@@ -161,9 +161,9 @@ impl Screen for ArmouryScreen {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        self.redraw |= ctx.game.levy.anim.tick();
-        Transition::Stay
+    // Screen 0x0A's arm draws the torches and the walker off Tick_Pulses 0x004BBC80. C284.
+    fn animate(&mut self, ctx: &mut Ctx) {
+        self.redraw |= step_walker(ctx.game);
     }
 
     fn take_redraw(&mut self) -> bool {
@@ -172,7 +172,7 @@ impl Screen for ArmouryScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         page(ctx, canvas, true);
-        overlay(ctx, canvas, &ctx.game.levy.anim);
+        overlay(ctx, canvas);
         let ink = &ctx.assets.ink;
 
         let pen = Pen {

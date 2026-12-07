@@ -23,7 +23,9 @@ fn draw_map(screen: &mut MapScreen, game: &mut l2_game::Game, assets: &Assets) -
 fn tick(screen: &mut MapScreen, game: &mut l2_game::Game, assets: &Assets, n: u32) {
     for _ in 0..n {
         let mut ctx = Ctx { game, assets };
+        ctx.game.pulses.frame(l2_game::TICK_MS);
         screen.update(&mut ctx);
+        screen.animate(&mut ctx);
     }
 }
 
