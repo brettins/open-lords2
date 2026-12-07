@@ -125,3 +125,24 @@ fn players_n_readies_a_joiner_and_starts_the_host_at_n_seats() {
     assert!(hs.is_some(), "host never started: {:?}", host.net.roster);
     assert_eq!(hs.map(|s| s.seed), js.map(|s| s.seed), "both seats start the same game");
 }
+
+/// #35 UX: each build refusal fits the Join page's status line, which runs from
+/// `STATUS_Y` 0xCC to "Playing as" at `WHO_Y` 0xF4, `WIDTH` 0x180 wide (`join.rs`).
+/// Ablation: a longer sentence in `net::build`.
+#[test]
+fn a_build_refusal_fits_above_playing_as() {
+    let Some(assets) = crate::seats::assets() else { l2_testkit::skip!("no install") };
+    let pen = l2_game::shell::Pen { assets: &assets.shell, ink: &assets.ink, chrome: assets.chrome.as_ref(), shadow: None, caps: None };
+    let line = assets.shell.body.as_ref().map_or(16, |f| f.line);
+    let (old, new) = ("lords2 0.2.0 save 36.12", "lords2 0.2.0 save 37.12");
+    let cases = [
+        net::build::refused_build(new, old),
+        net::build::refused_build(old, new),
+        net::build::refused_build("lords2 0.3.0 save 37.12", old),
+        net::build::refused_protocol(7, 6),
+    ];
+    for s in cases {
+        let lines = pen.wrap(&s, 0x180);
+        assert!(lines.len() as i32 * line <= 0xF4 - 0xCC, "{} lines: {lines:?}", lines.len());
+    }
+}
