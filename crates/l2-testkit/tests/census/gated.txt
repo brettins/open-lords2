@@ -210,7 +210,7 @@ crates/l2-game/tests/screens_menubar/dropdown_shot.rs england 1
 crates/l2-game/tests/screens_menubar/menu_bar.rs england 5
 crates/l2-game/tests/screens_menubar/turn_timer.rs england 3
 crates/l2-game/tests/screens_menubar/turn_timer.rs executable 1
-crates/l2-game/tests/screens_shoot.rs england 1
+crates/l2-game/tests/screens_shoot.rs england 2
 crates/l2-game/tests/screens_village/animation.rs england 1
 crates/l2-game/tests/screens_village/animation.rs install 2
 crates/l2-game/tests/screens_village/interaction/job_popups.rs england 4

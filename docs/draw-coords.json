@@ -1,13 +1,13 @@
 {
   "generated_by": "node tools/draws/drawcoords.js --write",
   "totals": {
-    "compared": 148,
-    "exact": 146,
+    "compared": 149,
+    "exact": 147,
     "original_points": 553,
     "original_blind": 479,
-    "our_points": 188,
-    "our_blind": 502,
-    "original_only": 405,
+    "our_points": 189,
+    "our_blind": 504,
+    "original_only": 404,
     "ours_only": 40
   },
   "near_misses": [
