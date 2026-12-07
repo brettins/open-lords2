@@ -278,6 +278,7 @@ crates/l2-scenario/tests/import/county.rs england 5
 crates/l2-scenario/tests/import/county.rs saves 6
 crates/l2-scenario/tests/import/economy/advanced_forecast.rs saves 1
 crates/l2-scenario/tests/import/economy/forecasts_and_events.rs saves 3
+crates/l2-scenario/tests/import/economy/grain_available.rs saves 1
 crates/l2-scenario/tests/import/economy/industry_and_labor.rs england 4
 crates/l2-scenario/tests/import/economy/industry_and_labor.rs saves 1
 crates/l2-scenario/tests/import/economy/tax_and_happiness.rs saves 6
