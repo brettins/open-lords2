@@ -8,8 +8,8 @@ impl Machine {
     /// `Minimap_Click` (`0x0043253A`); a hit sets `g_screenId = 0`. One check for
     /// every box, which says through `Screen::on_minimap` whether it takes part.
     ///
-    /// `[D]` C285: the raster is tested where the player sees it, in the map's
-    /// columns under an overlay and in the page's own under a page.
+    /// `[D]` C285: the raster is tested where the player sees it, in the columns
+    /// of the nearest page at or below the deciding screen, or the map's.
     pub(super) fn minimap_press(&mut self, event: Event, at: &[i32], ctx: &mut Ctx) -> bool {
         let (right, x, y) = match event {
             Event::Click { x, y } => (false, x, y),
@@ -24,12 +24,12 @@ impl Machine {
         let Some(map) = self.stack.iter().rposition(|s| s.id() == ScreenId::Campaign) else {
             return false;
         };
-        // `FUN_004323FE` calls `Minimap_Click` only when `g_battlePhase == 0`: a
-        // page between (the battlefield) has the press.
-        if map == top || !self.stack[map + 1..top].iter().all(|s| s.is_overlay()) {
+        // `FUN_004323FE` calls `Minimap_Click` only when `g_battlePhase == 0`.
+        if map == top || self.stack[map + 1..=top].iter().any(|s| s.id() == ScreenId::Battlefield) {
             return false;
         }
-        let mx = x - if self.stack[top].is_overlay() { at[map] } else { at[top] };
+        let base = (map..=top).rev().find(|&i| !self.stack[i].is_overlay()).unwrap_or(map);
+        let mx = x - at[base];
         if !l2_view::chrome::minimap_hit_area().contains(mx, y) {
             return false;
         }
