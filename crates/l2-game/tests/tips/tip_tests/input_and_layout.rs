@@ -33,8 +33,8 @@ use l2_kingdom::units_tick::Incursion;
 /// **not** re-armed. Both halves are asserted, because the second is the whole
 /// difference between this and the dismissal above.
 ///
-/// **Ablation, run:** make `TipScreen::handle` return `Transition::Stay` for
-/// everything again and the first assertion goes red — the options page comes
+/// **Ablation, run:** make `TipScreen::on_minimap` return `None`
+/// again and the first assertion goes red — the options page comes
 /// back instead of the map
 #[test]
 fn a_minimap_press_under_a_tip_drops_the_screen_without_re_arming_the_delay() {
@@ -67,7 +67,7 @@ fn a_minimap_press_under_a_tip_drops_the_screen_without_re_arming_the_delay() {
 /// no-restore signature — no re-arm, window still up — that tells this arm from
 /// that one.
 ///
-/// **Ablation, run:** drop `Event::RightPress` from `TipScreen::handle`'s match
+/// **Ablation, run:** drop `Event::RightPress` from `Machine::minimap_press`'s match
 /// and the first assertion goes red (the host is still seated); answer it with
 /// `Event::RightClick` instead and `delay()` comes back 20, the dismissal's
 /// re-arm, which is the wrong arm firing.
