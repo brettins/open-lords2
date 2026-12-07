@@ -1,4 +1,5 @@
 use super::*;
+use l2_view::pulses::Pulse;
 
 impl MapScreen {
     pub(super) fn tile_at(&self, x: i32, y: i32, candidates: impl Iterator<Item = usize>) -> Option<usize> {
@@ -328,20 +329,11 @@ impl MapScreen {
 
     pub(super) fn step_industry(&mut self, ctx: &Ctx) -> bool {
         self.rebuild_industry_sites(ctx);
-        // `Tick_Pulses` (`0x004BBC80`) gates on 20 ms and then sets
-        // `stamp = now`, so the remainder is dropped and a gate is every second
-        // 16 ms tick. The rungs count gates, not ticks. C179.
-        self.industry_gate_ms += crate::TICK_MS;
-        let gate = self.industry_gate_ms >= village::GATE_MS;
-        if gate {
-            self.industry_gate_ms = 0;
-            self.industry_tick = self.industry_tick.wrapping_add(1);
-        }
         let k = &ctx.game.kingdom;
+        let pulses = &ctx.game.pulses;
         let mut moved = false;
-        // `FUN_00451F1A` (`0x00451F1A`), from `Battle_Frame`, on `g_pulse80`.
-        if gate && self.industry_tick % village::PULSE80_GATES == 0 {
-            self.damage_counter = (self.damage_counter + 1) % campaign::DAMAGE_FRAMES;
+        // `FUN_00451F1A` (`0x00451F1A`) stepped `DAT_0053E9A4` on `g_pulse80`. C284.
+        if pulses.fired(Pulse::P80) {
             moved |= !super::paint::damage_tiles(self, ctx).is_empty();
         }
         for site in &mut self.industry_sites {
@@ -369,8 +361,7 @@ impl MapScreen {
                 .counties
                 .get(site.county as usize)
                 .map_or(0, |c| c.industry[site.commodity].output);
-            let every = village::gates_per_rung(campaign::industry_period_ms(output));
-            if !gate || self.industry_tick % every != 0 {
+            if !pulses.fired(campaign::industry_pulse(output)) {
                 continue;
             }
             site.frame = campaign::industry_step(site.commodity, site.frame);

@@ -180,7 +180,7 @@ impl Screen for SuppliesScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for i in self.press.tick() {
+        for i in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, i);
             if t != Transition::Stay {
                 return t;

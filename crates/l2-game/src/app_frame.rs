@@ -199,6 +199,14 @@ impl App {
         }
     }
 
+    /// #100: the custom-game page's picked maps join the assets outside any tick, as the host's do.
+    pub(super) fn pump_imports(&mut self) {
+        if self.game.map_import.picked.is_some() {
+            l2_game::game::map_import::service(&mut self.game.map_import, &mut self.assets);
+            self.machine.mark_dirty();
+        }
+    }
+
     /// Outside any tick: `docs/netcode.md` D-5. On Start the lobby's world replaces ours.
     pub(super) fn pump_net(&mut self) {
         let tables = self.game.kingdom.tables;

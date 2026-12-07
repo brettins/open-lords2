@@ -131,7 +131,7 @@ impl Screen for CountyScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        for i in self.press.tick() {
+        for i in self.press.tick(&mut ctx.game.pulses) {
             self.adjust(ctx, if i == 0 { 1 } else { -1 });
         }
         Transition::Stay

@@ -41,8 +41,6 @@ pub(super) const TOWN_FRAME_BASE: [(i32, u8); 3] = [(801, 47), (1201, 51), (i32:
 
 pub(crate) const TOWN_BANK: u8 = 0x0c;
 
-pub(crate) const TICK_MS: u32 = 16;
-
 /// `g_optScrollSpeed`'s shipped default, written by the options-defaults
 /// routine at `0x004AE310`. **[V]**
 pub const DEFAULT_SCROLL_SPEED: i32 = 60;

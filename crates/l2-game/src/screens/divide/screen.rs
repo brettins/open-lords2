@@ -216,7 +216,7 @@ impl Screen for DivideScreen {
             let read = Ctx { game: ctx.game, assets: ctx.assets };
             self.seed(&read);
         }
-        for widget in self.press.tick() {
+        for widget in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, widget);
             if t != Transition::Stay {
                 return t;

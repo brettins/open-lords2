@@ -127,7 +127,7 @@ impl Record {
 /// `FUN_004093E0` calls one arm at a time.
 ///
 /// Two categories are not here
-/// [`category::TIP`] follows the cursor and the paragraph stack computes its
+/// [`category::TIP`] sits at `DAT_0053F0A0`/`DAT_0053F09C` and the paragraph stack computes its
 /// height from how many paragraphs it drew. [`category::HELP`] is here but its
 /// geometry is not: it reads `g_helpWindowGeom` (`0x004D6EB8`), six records
 /// indexed by group — [`crate::message::help::frame`].

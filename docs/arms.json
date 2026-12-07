@@ -2908,7 +2908,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043D9CD",
       "what": "THE LIST'S TWO ARROWS -- FUN_0043D9CD, hotspot id -1 and +1 on the six-row window.",
-      "note": "THE CLAMP IS AN else: when the scroll runs off either end the original stops at the end and DOES NOT RECOMPUTE DAT_0056D590, so the lit row and the row that will be fought disagree until the next click. Kept, because it is what the game does. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "THE CLAMP IS AN else: when the scroll runs off either end the original stops at the end and DOES NOT RECOMPUTE DAT_0056D590, so the lit row and the row that will be fought disagree until the next click. Kept, because it is what the game does. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -2932,7 +2932,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043DAF3",
       "what": "THE HANDICAP SEESAW -- FUN_0043DAF3. Hotspot 1 takes one column off realm 1 and gives one to realm 2, hotspot 2 the other way, and BOTH are clamped to 1..3 -- so the outer columns 0 and 4 of the strength table are unreachable from this page.",
-      "note": "FUN_0043DBAC is the other difficulty arm and it cycles ONE realm 0..4; it belongs to page 11, the multiplayer skirmish, and is a different arm. The caption over realm 1's column is L2.eng 11/0x29 on the middle and 11/0x28 off it. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "FUN_0043DBAC is the other difficulty arm and it cycles ONE realm 0..4; it belongs to page 11, the multiplayer skirmish, and is a different arm. The caption over realm 1's column is L2.eng 11/0x29 on the middle and 11/0x28 off it. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -2956,7 +2956,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043DC1D",
       "what": "ONE OF THE FOUR CATEGORIES -- FUN_0043DC1D (00430000.c:8081-8089), where the hotspot id IS the category. It writes the row count into DAT_0053F0D4 and puts the row, the slot and the scroll back to 0; hotspot 3 with no .skr loaded falls back to category 0. Category 2 also raises g_battleIsSiege (00430000.c:8090).",
-      "note": "Top to bottom the captions are categories 2, 0, 1, 3, so L2.eng 11/0x14..0x16 are NOT in category order, and the fourth caption is the .skr file's own name or 11/0x23 when there is none. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "Top to bottom the captions are categories 2, 0, 1, 3, so L2.eng 11/0x14..0x16 are NOT in category order, and the fourth caption is the .skr file's own name or 11/0x23 when there is none. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -2968,7 +2968,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043DD83",
       "what": "SWAP ATTACKER AND DEFENDER -- FUN_0043DD83, which moves DAT_0053EF5C between g_localPlayer and DAT_0056D5CC (00430000.c:8120-8126) and then calls Troops_Load (0x0042AC0C), because which side the local player is on picks the FILE: TROOPS2.ENG attacking, TROOPS3.ENG defending.",
-      "note": "Troops_Load IS built (l2_formats::troops, SetupScreen::load_troops) and the arm reloads: TROOPS2.ENG attacking, TROOPS3.ENG defending, TROOPS.ENG in multiplayer -- docs/formats/eng.md 3.3, which this closed. The two name boxes above do not move either way -- they are realm 1's and realm 2's, keyed to the realm and not to the side. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "Troops_Load IS built (l2_formats::troops, SetupScreen::load_troops) and the arm reloads: TROOPS2.ENG attacking, TROOPS3.ENG defending, TROOPS.ENG in multiplayer -- docs/formats/eng.md 3.3, which this closed. The two name boxes above do not move either way -- they are realm 1's and realm 2's, keyed to the realm and not to the side. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -2980,7 +2980,7 @@
       "gesture": "left-press-held",
       "addr": "0x0043DDF4",
       "what": "THE .skr NAME FIELD, which opens page 13 -- FUN_0043DDF4, and only on 0 < DAT_005653E8 (00430000.c:8140), the count of .skr files the directory scan found. With none, the field is not a button.",
-      "note": "Files_Enumerate (0x004AECF0) is built, so the field IS a button on a shipped install (one file, USER.SKR) and FUN_00414E06 draws its ten rows. Page 13 arrows ARE wired now -- see the arm 0x00434346/skirmish-file-scroll, whose record was found in a second table. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- HELD_PULSE_MS, a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
+      "note": "Files_Enumerate (0x004AECF0) is built, so the field IS a button on a shipped install (one file, USER.SKR) and FUN_00414E06 draws its ten rows. Page 13 arrows ARE wired now -- see the arm 0x00434346/skirmish-file-scroll, whose record was found in a second table. THE HELD HALF IS ANSWERED: crates/l2-game/src/screens/setup/ui/held.rs routes this page's five kind-2 records through press::Press, which is the down edge and then one call every 320 ms while the button stays down on the record -- Pulse::P320 on Game::pulses (DAT_0057D3C8, zeroed at the press, C284), a flat pulse and not the kind-4 ramp. crates/l2-game/src/screens/setup/helpers.rs held_kind is the arm! declaration, one per record.",
       "ours": "crates/l2-game/src/screens/setup/ui/held.rs",
       "evidence": "D"
     },
@@ -3064,7 +3064,7 @@
       "gesture": "draw",
       "addr": "0x0047309E",
       "what": "Msg_DrawWindow's category-0x04 arm ends `if (999 < g_messageTimer) g_messageTimer = 100;` -- the floating tip is the only message whose life is set by the DRAW rather than by Msg_Pump, and it is the only one with no Ui_OkButton, so it is the only message a player cannot close.",
-      "note": "The clamp is in the draw and not in the pull, which has a visible consequence: a tip enqueued on a screen Msg_Pump does not run on keeps its full 2000 and is dismissed by the screen ladder instead. Reproduced; nothing in this workspace enqueues a category-4 message yet. This note used to blame that on Tip_Update (0x00476AA7) not being built; it is built now, and it posts categories 0x05..0x09 from g_tipCategory, never 0x04 -- the floating tip is somebody else's.",
+      "note": "The clamp is in the draw and not in the pull, which has a visible consequence: a tip enqueued on a screen Msg_Pump does not run on keeps its full 2000 and is dismissed by the screen ladder instead. Reproduced. The floating tip is Industry_ToggleFromMap's (0x0043D309): message::post_tip posts it from the map's industry toggle, and the box is anchored at DAT_0053F0A0/DAT_0053F09C, latched at the click, not at the pointer (C284). Tip_Update (0x00476AA7) posts categories 0x05..0x09 from g_tipCategory, never 0x04.",
       "evidence": "V",
       "ours": "crates/l2-game/src/message/mod.rs"
     },
@@ -3612,6 +3612,17 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call."
     },
     {
+      "id": "ours/battle-zoom-key",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "0x29, 0x2A, 0x2B",
+      "gesture": "key",
+      "what": "Z zooms the battlefield out to 16-pixel cells, twice the field each way, and back, about the cell under the pointer, or with the pointer off the field the view's middle cell and any field edge it showed; Prefs::battle_zoomed_out (BattleZoomedOut= in prefs.ini) remembers it for the next battle.",
+      "why": "C291, issue #114. FUN_004BC142 (0x004BC142) draws 16- or 32-pixel cells and FUN_004BC020's two callers both pass 32, so the original never shows the 16. App_WndProc 0x004B29BE has no 0x5A arm in WM_KEYDOWN, and its WM_CHAR arm reads only H and V during a battle (004b0000.c:2066-2073) [V], so Z shadows nothing.",
+      "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs"
+    },
+    {
       "id": "ours/brush-popup-on-the-map",
       "status": "invention",
       "removed": true,
@@ -3854,6 +3865,18 @@
       "evidence": "V"
     },
     {
+      "id": "ours/opt-battle-zoom",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 5, 'Battle zoom-out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key).",
+      "why": "C291: a key alone is hidden; the setting needs a row, which names the key.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
       "id": "ours/opt-original-bugs",
       "status": "invention",
       "removed": false,
@@ -3874,18 +3897,6 @@
       "gesture": "left-press-delayed",
       "what": "Display options row 4, 'Sharp text' On/Off: Prefs::sharp_text, the same switch as F9 (ours/sharp-text-toggle).",
       "why": "C283: F9 alone is a hidden key; the setting needs a row.",
-      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
-      "evidence": "V"
-    },
-    {
-      "id": "ours/opt-battle-zoom",
-      "status": "invention",
-      "removed": false,
-      "group": "options-panels",
-      "screen": "0x43",
-      "gesture": "left-press-delayed",
-      "what": "Display options row 5, 'Battle zoom-out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key).",
-      "why": "C291: a key alone is hidden; the setting needs a row, which names the key.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4095,17 +4106,6 @@
       "what": "Up moves the highlight to the previous item.",
       "why": "The original's front end has no keyboard at all -- see the group note. KEPT: a menu a person cannot drive from the keyboard is worse, not more faithful.",
       "ours": "crates/l2-game/src/screens/setup/mod.rs"
-    },
-    {
-      "id": "ours/battle-zoom-key",
-      "status": "invention",
-      "removed": false,
-      "group": "battlefield",
-      "screen": "0x29, 0x2A, 0x2B",
-      "gesture": "key",
-      "what": "Z zooms the battlefield out to 16-pixel cells, twice the field each way, and back, about the cell under the pointer, or with the pointer off the field the view's middle cell and any field edge it showed; Prefs::battle_zoomed_out (BattleZoomedOut= in prefs.ini) remembers it for the next battle.",
-      "why": "C291, issue #114. FUN_004BC142 (0x004BC142) draws 16- or 32-pixel cells and FUN_004BC020's two callers both pass 32, so the original never shows the 16. App_WndProc 0x004B29BE has no 0x5A arm in WM_KEYDOWN, and its WM_CHAR arm reads only H and V during a battle (004b0000.c:2066-2073) [V], so Z shadows nothing.",
-      "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs"
     },
     {
       "id": "ours/sharp-text-toggle",

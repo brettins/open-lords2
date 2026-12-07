@@ -16,12 +16,12 @@ use l2_mods::Platform;
 ///   county until `docs/decisions.md` C161, and false of the file.
 ///
 /// **no expression in this test mentions
-/// [`l2_view::campaign::industry_period_ms`]**, which is the constant being
+/// [`l2_view::campaign::industry_pulse`]**, which is the constant being
 /// ablated.
 ///
-/// **Ablation.** Flatten `industry_period_ms`'s four arms to a single `640` and
+/// **Ablation.** Flatten `industry_pulse`'s four arms to a single `Pulse::P640` and
 /// the second half goes red on six of its eight outputs and the first half on
-/// its ratio. Flattening it to `80` fails them the other way. Widening one band
+/// its ratio. Flattening it to `Pulse::P80` fails them the other way. Widening one band
 /// edge by one — `n < 0x0A` to `n <= 0x0A` — fails exactly the `(10, 1)` row,
 /// which is the row that edge exists for.
 #[test]

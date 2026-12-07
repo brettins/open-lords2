@@ -121,7 +121,7 @@ impl Screen for SliderScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        let fired: Vec<usize> = self.press.tick().collect();
+        let fired: Vec<usize> = self.press.tick(&mut ctx.game.pulses).collect();
         for widget in fired {
             self.fire(ctx, widget);
         }

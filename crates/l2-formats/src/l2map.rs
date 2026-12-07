@@ -54,6 +54,18 @@ impl L2Map {
     }
 }
 
+/// #100: the inverse of [`L2Map::parse`]; a char past `0xFF` becomes `?`.
+pub fn build(slot: &[u8], quarter: &[u8], strings: &[String]) -> Vec<u8> {
+    let mut b = Vec::with_capacity(BINARY_LEN + strings.len() * 16);
+    b.extend_from_slice(&slot[..SLOT_LEN]);
+    b.extend_from_slice(&quarter[..QUARTER_LEN]);
+    for s in strings {
+        b.extend(s.chars().map(|c| u8::try_from(c).unwrap_or(b'?')));
+        b.push(0);
+    }
+    b
+}
+
 /// `L2.eng`'s bytes are drawn by glyph index, one char per byte (`shell::eng`).
 fn latin1(b: &[u8]) -> String {
     b.iter().map(|&c| char::from(c)).collect()
@@ -102,5 +114,18 @@ mod tests {
     fn a_high_byte_is_one_char() {
         let m = L2Map::parse(&file(&["S\u{e3}o"])).unwrap();
         assert_eq!(m.name.chars().count(), 4, "UTF-8 bytes are read one char each");
+    }
+
+    #[test]
+    fn build_writes_what_parse_reads() {
+        let mut names = vec!["Venice".to_string(), "Laguna".to_string(), "Murano\u{e9}".to_string()];
+        names.extend((2..=16).map(|n| format!("C{n}")));
+        let source = file(&names.iter().map(String::as_str).collect::<Vec<_>>());
+        let built = build(&source[..SLOT_LEN], &source[SLOT_LEN..BINARY_LEN], &names);
+        assert_eq!(built[..BINARY_LEN], source[..BINARY_LEN]);
+        let m = L2Map::parse(&built).unwrap();
+        assert_eq!((m.name.as_str(), m.counties[0].as_str()), ("Venice", "Murano\u{e9}"));
+        assert_eq!(m.counties[15], "C16");
+        assert_eq!(build(&built[..SLOT_LEN], &built[SLOT_LEN..BINARY_LEN], &["\u{263A}".into()])[BINARY_LEN], b'?');
     }
 }

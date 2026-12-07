@@ -12956,6 +12956,51 @@ the painter's `if (!fullScreen)`. Every display change, by key or by row, lands 
 16:9 or 4:3 so the click shows. A battle latches its scheme when it opens
 (`latch_controls`), so a *Battle controls* click during one applies from the next. Tests: `options/widget_tests/ours_rows_tests.rs`, each ablated.
 
+**C284 — One `Tick_Pulses` clock on `Game`, a per-frame `Screen::animate`, and the tip's anchor latched at the click.**
+A player switched a blacksmith off on the map: every map animation froze until the tip went, and
+the tip followed the cursor. `[V]`, re-read in Ghidra: `Battle_Frame` (`0x004B99C0`) calls
+`Tick_Pulses` (`0x004BBC80`, its one caller) and `FUN_00451F1A` first in every frame on every
+screen, then `FUN_004050C0` (`004b0000.c:6718-6721`: the map's counter, `FUN_004CFB08`'s flags and
+herds, `Map_DrawFrame`) on `g_screenId` 0 or `0x10`. A letter does not change `g_screenId`; only
+`Turn_Tick`/`Units_Tick` wait for it (`FUN_004BB978`). `Industry_ToggleFromMap` (`0x0043D309`)
+writes `DAT_0053F0A0 = g_mouseX; DAT_0053F09C = g_mouseY` before its `Msg_Enqueue(0, g_localPlayer,
+0xE6 + …, 0, 4, …)`, and the other references to both are in `Msg_DrawWindow`'s category-4 arm.
+**The defect.** We had copied `Tick_Pulses`' gate five times (`village::AnimationClock`,
+`armoury::Anim`, the battlefield banner, the forge, the map's wheels), each stepped in
+`Screen::update`, which the machine runs for the top screen only; the scroll is a screen, so it
+froze the map, and the blacksmith page under a letter. The tip was drawn at the scroll's pointer.
+**Now.** `l2_view::pulses::Pulses` on `Game::pulses` is `Tick_Pulses` and `FUN_00451F1A`:
+`Machine::update_screens` steps it first, and the torch, weapon and damage counters are its.
+`Screen::animate` is the per-frame presentation of the screen `g_screenId` names; the machine
+runs it, after `update`, for the top screen that is not the scroll. `under_letter` is gone into
+it. Screens keep only their own counters and read the pulses. `message::post_tip` writes
+`MessageQueue::tip_at` (frame columns, C282) and posts the record; `draw_tip` reads it.
+**Effects.** Flags, herds and wheels stop during the end-of-turn fade (`0x23`/`0x24`), as the
+original. Under a letter the battlefield's banner, the village and the forge step too, as the map
+does. The anchor is not saved: presentation, like
+`Game::map_click_latch`, and a format change would refuse every save (C239). `Press`'s kind-2
+repeat reads `Pulse::P320` (`DAT_0057D3C8`) from `Game::pulses`, and its press zeroes
+`DAT_0058FEB0` through `Pulses::restart_p320`, as `Hotspot_Test` (`0x0040E3EE`) does [V]. The
+kind-4 ramp keeps `FUN_004B20ED`'s 30 ms gate, which is not `Tick_Pulses`. A held setup arrow
+now repeats every 32 of our ticks, not 20 (C179). `Village_Draw` (`0x00412143`) is a full
+repaint that calls `FUN_004050C0` once, `if (param_1 != 0)`, and `Battle_Frame` calls it per frame
+only on `g_screenId` 0 or `0x10`, so the map does not animate under the village (`0x02`) [V].
+Ours matches.
+**Follow-ups.** `Map_ScrollThrottle` (`0x004BBBE3`) had two copies, the map's and the battle's,
+and neither added its `g_screenId == 0x10` term [V]. `screen::pace::scroll_interval_ticks` is the
+one copy now, and the map's move order scrolls at the original's slower rate. `TICK_MS` has one
+definition.
+**Rejected.** Running the map's whole `update` under the scroll (its transitions at the map's
+depth close the scroll); widening `under_letter` alone (five clocks stay, the forge stays
+frozen); the anchor in `Record::payload` (`+0x14` is not that field). Tests:
+`messages/painting_and_layout.rs` `the_map_keeps_animating_under_a_floating_tip`,
+`a_floating_tip_does_not_follow_the_pointer`; `town_and_mine_tests.rs`
+`a_mine_click_anchors_its_tip_at_the_click`; `l2_view::pulses`
+`the_slow_rungs_divide_the_eighty_millisecond_pulse`; `press`
+`a_kind_two_press_restarts_the_three_twenty_divider`,
+`a_kind_two_press_fires_once_on_its_own_frame`; `screen::pace`
+`the_move_order_screen_scrolls_two_rungs_slower`; each ablated.
+
 **C285 — Over a wide frame, boxes centre on the map area and the menu titles start at its left edge.**
 Issue #81, found reading #56. An `Inherit` overlay kept its 640 place over the map's right-hand
 640, and the original centres most boxes on its 480-wide map area (x 240), so on a wide map they

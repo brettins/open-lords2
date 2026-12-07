@@ -136,6 +136,19 @@ pub fn tell_player(game: &mut crate::Game, group: u16) {
     game.messages.enqueue(Record { to: player, group, ..Default::default() }, player);
 }
 
+/// `Industry_ToggleFromMap` (`0x0043D309`) `[V]`, `at` in frame columns (C282):
+///
+/// ```c
+/// DAT_0053f0a0 = g_mouseX;  DAT_0053f09c = g_mouseY;
+/// Msg_Enqueue(0, g_localPlayer, local_10 + 0xe6, 0, 4, 0, 0, 0);
+/// ```
+pub fn post_tip(game: &mut crate::Game, group: u16, at: (i32, i32)) {
+    let player = game.player;
+    game.messages.tip_at = at;
+    let tip = Record { to: player, group, category: category::TIP, ..Default::default() };
+    game.messages.enqueue(tip, player);
+}
+
 /// The message categories, `Msg_Enqueue`'s `+0x11` byte, as `Msg_DrawWindow`
 /// dispatches on them.
 ///
@@ -153,8 +166,8 @@ pub mod category {
     pub const COUNTY_PORTRAIT: u8 = 0x02;
     /// County name, then the group's label, then the body.
     pub const COUNTY_NOTICE: u8 = 0x03;
-    /// **The floating tip.** Placed at the cursor, no OK button, and dismissed
-    /// only by its own timer.
+    /// **The floating tip.** Placed at the click (`DAT_0053F0A0`), no OK button, and
+    /// dismissed only by its own timer.
     pub const TIP: u8 = 0x04;
     /// `0x05 ..= 0x09` — a stack of `category - 4` wrapped paragraphs.
     pub const PARAGRAPHS_FIRST: u8 = 0x05;
@@ -209,7 +222,7 @@ pub enum Shape {
     CountyPortrait,
     /// [`category::COUNTY_NOTICE`] and [`category::COUNTY_TALL`].
     CountyNotice,
-    /// [`category::TIP`] — at the cursor, no button.
+    /// [`category::TIP`] — at `DAT_0053F0A0`/`DAT_0053F09C`, no button.
     Tip,
     /// `0x05 ..= 0x09`: `n` wrapped paragraphs, `n = category - 4`.
     Paragraphs(usize),
@@ -397,6 +410,10 @@ pub struct MessageQueue {
     /// `g_diploLetter + realm * 0xCA`: the free-text body a lord last wrote this seat,
     /// by sender realm. Per seat, as the ring is.
     pub letters: Vec<String>,
+    /// `DAT_0053F0A0`/`DAT_0053F09C`, the floating tip's anchor in frame columns (C282):
+    /// `Industry_ToggleFromMap` (`0x0043D309`) is the one writer and `Msg_DrawWindow`'s
+    /// category-4 arm the one reader [V]. not-encoded: presentation, like `map_click_latch`.
+    tip_at: (i32, i32),
 }
 
 impl Default for MessageQueue {

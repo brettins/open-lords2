@@ -65,13 +65,15 @@ impl SetupScreen {
                 }
                 let n = if self.page == SetupPage::Custom { 3 } else { 4 };
                 for (i, (x, _)) in CUSTOM_BUTTONS.iter().take(n).enumerate() {
-                    // [I] The painter centres the caption in 76 pixels at
-                    // y = 0xC6 and registers no rectangle of its own; the
-                    // hit box is that caption's box, four pixels above it.
+                    // .data 0x4DCD28 records 0..3: FUN_004335F0, kind 1, x..x + 76 by 181..236,
+                    // tested by FUN_0040E3EE(0, 0, table, 3) with x1 <= x < x2. [V] bytes
                     v.push((
-                        Rect::new(*x, CUSTOM_BUTTON_Y - 4, CUSTOM_BUTTON_W, ITEM_H),
+                        Rect::new(*x, CUSTOM_HIT_Y, CUSTOM_BUTTON_W, CUSTOM_HIT_H),
                         Action::Item(i),
                     ));
+                }
+                if self.page == SetupPage::Custom {
+                    v.push((super::super::super::import::PLATE, Action::Import));
                 }
             }
             SetupPage::Dropdown => {
@@ -184,6 +186,10 @@ impl SetupScreen {
                 Transition::Stay
             }
             Action::Skirmish(arm) => self.skirmish_arm(arm, ctx),
+            Action::Import => {
+                self.start_import();
+                Transition::Stay
+            }
         }
     }
 

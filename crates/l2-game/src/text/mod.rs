@@ -52,7 +52,9 @@ pub const NAME_MAX_TYPED: usize = 0x10;
 
 pub const NAME_MAX_PIXELS: i32 = 0xC0;
 
-pub const DEFAULT_PLAYER_NAME: &str = "Player1";
+/// `.data 0x4DF17C`, which `Options_SetDefaults` copies into `g_options`: thirteen spaces after
+/// "Player1", and the centred card on setup page 7 measures them. [V] bytes, l2h 2026-12-02
+pub const DEFAULT_PLAYER_NAME: &str = "Player1             ";
 
 /// `g_editKind` (`0x005C928C`) — `Edit_Begin`'s fourth argument.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

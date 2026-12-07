@@ -196,7 +196,7 @@ impl Screen for CourtScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        if self.press.tick().next().is_some() {
+        if self.press.tick(&mut ctx.game.pulses).next().is_some() {
             return self.open_the_standings(ctx);
         }
         Transition::Stay

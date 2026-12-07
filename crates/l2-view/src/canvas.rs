@@ -86,20 +86,23 @@ impl Tags {
     }
 }
 
-/// **`FUN_004B1310`'s table** — every colour to one of eight dark shades,
+/// **`FUN_004B1310`'s table** — every colour to one of 32 grey shades,
 /// `0x3F - (((r + g + b) / 3) >> 3)`.
 ///
 /// animated arm of `Screen_BattleOutcome` are its three callers that matter
-/// here. **`[I]` on the scale**: the formula is read off the decompilation, and
-/// it reads `g_paletteRgb`, which holds a `.256` file's **6-bit** values — so
-/// this converts our 8-bit palette back before it averages. Read as 8-bit the
-/// same line would spread the result over 32 shades instead of 8.
+/// here. `FUN_004B13ED` builds the same table for one box.
+///
+/// `g_paletteRgb` holds a `.256` file's 6-bit values times 4: `Palette_Set`
+/// `0x004B0AB5` stores `lea eax,[edx*4]`. [D] So the result spreads over 32
+/// shades, 0x20..=0x3F. [V] l2h 2026-12-02: setup page 7's veiled card shows
+/// `Custom.256` indices 36..63. Our palette widens by `* 255 / 63`, which the
+/// ceiling division undoes exactly for 0..=63.
 pub fn shade_table(palette: &l2_formats::Palette) -> [u8; 256] {
     let mut t = [0u8; 256];
     for (i, slot) in t.iter_mut().enumerate() {
         let [r, g, b] = palette.rgb(i as u8);
-        let six = |v: u8| v as u32 * 63 / 255;
-        let lum = (six(r) + six(g) + six(b)) / 3;
+        let rgb = |v: u8| (v as u32 * 63 + 254) / 255 * 4;
+        let lum = (rgb(r) + rgb(g) + rgb(b)) / 3;
         *slot = 0x3F - (lum >> 3) as u8;
     }
     t
@@ -262,6 +265,24 @@ impl Canvas {
         }
     }
 
+    /// One box through the table: `FUN_004B13ED`'s second loop.
+    pub fn remap_rect(&mut self, table: &[u8; 256], x: i32, y: i32, w: i32, h: i32) {
+        use crate::sharp::SCALE;
+        let width = self.width;
+        for yy in y.max(0)..(y + h).min(self.height as i32) {
+            for xx in x.max(0)..(x + w).min(width as i32) {
+                let i = yy as usize * width + xx as usize;
+                self.pixels[i] = table[self.pixels[i] as usize];
+                if let Some(s) = self.sharp.as_mut().filter(|s| s.on[i]) {
+                    for dy in 0..SCALE {
+                        let row = (yy as usize * SCALE + dy) * width * SCALE + xx as usize * SCALE;
+                        s.hi[row..row + SCALE].iter_mut().for_each(|p| *p = table[*p as usize]);
+                    }
+                }
+            }
+        }
+    }
+
     fn blit_inner(&mut self, frame: &DecodedFrame, ox: i32, oy: i32, mask: bool) {
         self.blit_full(frame, ox, oy, mask, None, Clip::WHOLE)
     }
@@ -399,5 +420,16 @@ mod tests {
         assert_eq!(a.diff_count(&b), 0);
         b.set(2, 2, 9);
         assert_eq!(a.diff_count(&b), 1);
+    }
+
+    /// Palette_Set 0x004B0AB5 stores the 6-bit grey 32 as 128, so it lands on 0x3F - 16.
+    /// Ablate the `* 4` in `shade_table`: 0x3F - 4.
+    #[test]
+    fn the_shade_table_reads_the_palette_times_four() {
+        let mut six = [0u8; 768];
+        six[3..6].copy_from_slice(&[32, 32, 32]);
+        six[6..9].copy_from_slice(&[63, 63, 63]);
+        let t = shade_table(&l2_formats::Palette::from_bytes(&six).unwrap());
+        assert_eq!((t[0], t[1], t[2]), (0x3F, 0x3F - 16, 0x20));
     }
 }

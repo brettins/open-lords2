@@ -237,12 +237,16 @@ impl Screen for BattlefieldScreen {
         }
     }
 
+    // BattleBanner_Draw 0x004BD574 runs in the battle's draw pass, on g_pulse80. C284.
+    fn animate(&mut self, ctx: &mut Ctx) {
+        self.redraw |= self.banner.step(&ctx.game.pulses);
+    }
+
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         if let Some(b) = ctx.game.battle.as_deref_mut() {
             b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
         }
         self.redraw |= self.note_ground(ctx);
-        self.banner.tick();
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
         if ctx.game.battle.as_ref().is_some_and(|b| b.autocalc) {
             self.redraw = true;
