@@ -84,15 +84,16 @@ fn host_map<'a>(assets: &'a Assets, file: &[u8]) -> Result<&'a crate::game::cust
 }
 
 /// #48: the host's custom map joins this peer's maps before the world is built from it.
-pub fn adopt_map(assets: &mut Assets, start: &Start) -> Result<(), String> {
-    let Some(file) = Setup::map_file(&start.setup) else { return Ok(()) };
+/// `Ok(true)` when this peer did not have it.
+pub fn adopt_map(assets: &mut Assets, start: &Start) -> Result<bool, String> {
+    let Some(file) = Setup::map_file(&start.setup) else { return Ok(false) };
     if host_map(assets, file).is_ok() {
-        return Ok(());
+        return Ok(false);
     }
     let refused = assets.add_custom_maps(vec![("from the host.l2map".into(), file.to_vec())]);
     match refused.first() {
         Some(why) => Err(format!("The host's map could not be loaded: {why}")),
-        None => Ok(()),
+        None => Ok(true),
     }
 }
 

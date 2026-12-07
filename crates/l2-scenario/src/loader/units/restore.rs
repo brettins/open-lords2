@@ -95,6 +95,7 @@ impl Scenario {
                 dryness: c.dryness as i32,
                 grain: c.grain,
                 herd: c.herd,
+                grain_available: c.grain_available,
                 labour: s.labour[0],
                 labour_wanted: s.labour[1],
                 labour_useful: s.labour[2],

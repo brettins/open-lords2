@@ -109,14 +109,14 @@ fn a_short_sowing_paints_the_crop_on_the_first_grain_tile_and_bare_on_the_rest()
     c.crop = [5, 60, 0];
     c.fields_grain_standing = 1; // the shortfall records one field
     c.sow_shortfall = true;
-    grain_repaint_fields(3, &c, Season::Spring, &mut map);
+    grain_repaint_fields(3, &c, Season::Spring, Q, &mut map);
     assert_eq!(map.terrain[grain[0]], 7, "the first grain tile takes the crop");
     assert_eq!((map.terrain[grain[1]], map.terrain[grain[2]]), (2, 2), "the rest are bare");
     assert_eq!(map.terrain[foreign], 2, "another county's field is not swept");
     assert_eq!(map.terrain[pasture], 0x14, "a pasture is outside 2 ..= 0x0E");
 
     c.sow_shortfall = false;
-    grain_repaint_fields(3, &c, Season::Spring, &mut map);
+    grain_repaint_fields(3, &c, Season::Spring, Q, &mut map);
     assert_eq!(grain.map(|t| map.terrain[t]), [7, 7, 7], "without the flag every one does");
 }
 

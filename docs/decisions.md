@@ -3630,7 +3630,7 @@ between `0x00401984` and `0x0040210C` are the whole of it, over one 2,000-byte b
   `g_setupPage` arms tests a key, and the window procedure has no `0x1F` case. Our seven
   keyboard arms there are inventions; they are **kept** — a menu nobody can drive from the
   keyboard is worse, not more faithful — and recorded as `invention` with `removed: false`,
-  which is the first use of that combination the schema was written for.
+  which is the first use of that combination the schema was written for. *(The navigation arms were removed 2026-12-05, #96: nobody had decided to keep them, and Escape now quits as the original's does.)*
 
 The inventory is `docs/arms.json`, groups `text` and `front-end-keys`, 29 new records; the
 engine is `crates/l2-game/src/text/mod.rs`.
@@ -13055,3 +13055,16 @@ separate screen for the blacksmith (one `g_screenId 0x0F`, one `Panel_JobDetail`
 hook (screen state would depend on call order); a pixel test of every overlay (it needs the
 install's art and a coverage heuristic). Tests: `job/mod.rs`
 `the_blacksmith_art_is_centred_in_the_map_columns_beside_the_sidebar`, ablated.
+
+**C290 — A captioned rule sets the rows of ours apart on the Options panels.**
+Issue #115. The maintainer: the original's options should not look the same as the ones we added. Display and
+Advanced mixed the two from C283, alike. Now one row slot (`DIVIDER_H`, the originals' pitch 0x20)
+under the original's part of the panel holds *"OpenLords2 Enhancements"*, the maintainer's words (every row of ours improves on
+the original, each defaulting to its behaviour), centred between the label
+column and OK's right edge, a one-pixel rule either side in the text colour (`draw_divider`). Rows of
+ours, the box's foot and OK move down by it (`Page::ours_shift`). The original's heading, rows and
+words keep their painter literals, and so does Display's F5 note, `(0x48, 0x108)` in
+`Screen_DisplayOptions` (`0x004152EA`): C283 had moved it below our rows, where the caption would
+claim it; the divider now starts a body line under it. A colour for our rows was rejected: it needs a
+key and reads worse on the parchment. Sound and Help have no rows of ours and are unchanged. Test:
+`ours_rows_tests.rs` `a_captioned_rule_separates_the_original_rows_from_ours`, ablated.

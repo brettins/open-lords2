@@ -73,6 +73,7 @@ impl Scenario {
                 herd_eaten,
                 grain,
                 herd,
+                grain_available,
                 owner: _,
                 anchor: _,
                 neighbours: _,
@@ -281,7 +282,9 @@ impl Scenario {
             c.ration_achieved = *ration_achieved;
             c.grain_eaten = *grain_eaten;
             c.herd_eaten = *herd_eaten;
-            c.grain_available = *grain;
+            // `+0x180`, not `+0x224`: in season 4 `Ration_Apply` (`0x0044DF5F`) stores the
+            // store less the seed reserve, and the loaded game reads it as is.
+            c.grain_available = *grain_available;
             c.herd_available = *herd;
         }
 

@@ -37,11 +37,20 @@ pub const GROUP_YES_NO: usize = 18;
 pub const GROUP_ON_OFF: usize = 19;
 
 pub const DISPLAY_F5_NOTE: usize = 3;
-/// `(0x48, 0x108)` in `Screen_DisplayOptions`, moved below C283's two rows.
-pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108 + OURS_ROW_H * 2);
+/// `(0x48, 0x108)` in `Screen_DisplayOptions`; C290 keeps it above the divider.
+pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108);
 
 /// [D] C283: a row of ours is the originals' pitch, 0x20.
 pub const OURS_ROW_H: i32 = 0x20;
+
+/// [D] C290: one row slot under the original's last row, holding [`OURS_CAPTION`].
+pub const DIVIDER_H: i32 = OURS_ROW_H;
+/// [D] C290: our words; no `L2.eng` group names the rows of ours.
+pub const OURS_CAPTION: &str = "OpenLords2 Enhancements";
+/// [D] C290: the divider's top on Display, a body line under the F5 note.
+pub const DISPLAY_DIVIDER_Y: i32 = DISPLAY_F5_NOTE_AT.1 + 0x18;
+/// [D] C290: Display's first row of ours; a painter's widget sits 4 above its label (0xF0, 236).
+const DISPLAY_OURS_Y: i32 = DISPLAY_DIVIDER_Y + DIVIDER_H;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Setting {
@@ -142,6 +151,12 @@ pub(super) const WIDGET: i32 = 24;
 /// `Widget_Draw` (`0x0040CFD2`) draws `base + 1` while the press timer runs.
 pub const WIDGET_FRAME: usize = 25;
 
+/// [D] C241: the help viewer's arrows, `System.pl8` 35/37 (`SaveLoad_Scroll`
+/// `0x00434346`), right of the heading and clear of every row.
+pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, 35), (0x248, 0x58, 37)];
+/// [D] C283: the rows that fit above the bottom frame; the last two run left of the OK.
+pub const QUIRK_ROWS: usize = 20;
+
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///
 /// Group 50 holds **five** strings — a heading and four rows — and the widget
@@ -188,18 +203,18 @@ const ADVANCED: &[Row] = &[
     },
     Row {
         label: Label::Ours("Battle controls"),
-        label_at: (0x60, 0x100 + OURS_ROW_H),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H),
         state_x: 0x140,
-        widget_at: (280, 252 + OURS_ROW_H),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H),
         kind: crate::arm!("ours/opt-battle-controls", Delayed),
         words: Words::Controls,
         setting: Setting::BattleControls,
     },
     Row {
         label: Label::Ours("The original's bugs"),
-        label_at: (0x60, 0x100 + OURS_ROW_H * 2),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
         state_x: 0x140,
-        widget_at: (280, 252 + OURS_ROW_H * 2),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
         kind: crate::arm!("ours/opt-original-bugs", Delayed),
         words: Words::YesNo,
         setting: Setting::OriginalBugs,
@@ -274,18 +289,18 @@ const DISPLAY: &[Row] = &[
     },
     Row {
         label: Label::Ours("Wide screen"),
-        label_at: (0x60, 0xF0 + OURS_ROW_H),
+        label_at: (0x60, DISPLAY_OURS_Y),
         state_x: 0x140,
-        widget_at: (280, 236 + OURS_ROW_H),
+        widget_at: (280, DISPLAY_OURS_Y - 4),
         kind: crate::arm!("ours/opt-wide", Delayed),
         words: Words::YesNo,
         setting: Setting::Wide,
     },
     Row {
         label: Label::Ours("Sharp text"),
-        label_at: (0x60, 0xF0 + OURS_ROW_H * 2),
+        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H),
         state_x: 0x140,
-        widget_at: (280, 236 + OURS_ROW_H * 2),
+        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H),
         kind: crate::arm!("ours/opt-sharp-text", Delayed),
         words: Words::OnOff,
         setting: Setting::SharpText,

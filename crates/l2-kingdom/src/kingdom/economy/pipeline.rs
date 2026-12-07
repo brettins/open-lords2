@@ -103,6 +103,7 @@ impl Kingdom {
             &self.tables,
             self.options.advanced_farming,
             &self.realms,
+            self.options.quirks,
         )
     }
 

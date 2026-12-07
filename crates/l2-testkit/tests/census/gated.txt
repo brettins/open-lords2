@@ -123,6 +123,7 @@ crates/l2-game/tests/movies/triggers/validation.rs install 1
 crates/l2-game/tests/net_game/custom_map_tcp.rs other 3
 crates/l2-game/tests/net_game/diplomacy.rs other 3
 crates/l2-game/tests/net_game/drop_early.rs install 1
+crates/l2-game/tests/net_game/forged_seat.rs install 1
 crates/l2-game/tests/net_game/halt_box.rs install 3
 crates/l2-game/tests/net_game/host_saves.rs install 1
 crates/l2-game/tests/net_game/host_saves.rs other 3
@@ -209,7 +210,7 @@ crates/l2-game/tests/screens_menubar/dropdown_shot.rs england 1
 crates/l2-game/tests/screens_menubar/menu_bar.rs england 5
 crates/l2-game/tests/screens_menubar/turn_timer.rs england 3
 crates/l2-game/tests/screens_menubar/turn_timer.rs executable 1
-crates/l2-game/tests/screens_shoot.rs england 1
+crates/l2-game/tests/screens_shoot.rs england 2
 crates/l2-game/tests/screens_village/animation.rs england 1
 crates/l2-game/tests/screens_village/animation.rs install 2
 crates/l2-game/tests/screens_village/interaction/job_popups.rs england 4
@@ -221,7 +222,7 @@ crates/l2-game/tests/seam/conquest_part.rs fixture 1
 crates/l2-game/tests/seam/no_orders.rs fixture 1
 crates/l2-game/tests/seam/no_orders_field.rs fixture 2
 crates/l2-game/tests/seam/realm.rs fixture 1
-crates/l2-game/tests/setup/custom_page_tests.rs install 3
+crates/l2-game/tests/setup/custom_page_tests.rs install 5
 crates/l2-game/tests/setup/held_tests.rs england 6
 crates/l2-game/tests/setup/setup_tests.rs england 8
 crates/l2-game/tests/setup/setup_tests.rs install 1
@@ -278,6 +279,7 @@ crates/l2-scenario/tests/import/county.rs england 5
 crates/l2-scenario/tests/import/county.rs saves 6
 crates/l2-scenario/tests/import/economy/advanced_forecast.rs saves 1
 crates/l2-scenario/tests/import/economy/forecasts_and_events.rs saves 3
+crates/l2-scenario/tests/import/economy/grain_available.rs saves 1
 crates/l2-scenario/tests/import/economy/industry_and_labor.rs england 4
 crates/l2-scenario/tests/import/economy/industry_and_labor.rs saves 1
 crates/l2-scenario/tests/import/economy/tax_and_happiness.rs saves 6

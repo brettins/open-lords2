@@ -60,6 +60,15 @@ impl Screen for SetupScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        // [V] App_WndProc 0x004B29BE `case 0x1b: ... else g_quitRequest = 1;` runs before any page
+        // reads the key (g_appPhase 2), the name and load fields included. #96. Its arm marker is
+        // in screen/machine/state.rs. The import report (#100, ours) takes Escape as its close first.
+        if let Some(t) = self.import_event(event, ctx) {
+            return t;
+        }
+        if event == Event::KeyDown(Key::Escape) {
+            return Transition::Quit;
+        }
         self.read_prefs(ctx);
         // arm: 0x004BA9C8/setup-load-name key
         let t = if self.page == SetupPage::Load {
@@ -106,10 +115,6 @@ impl SetupScreen {
     }
 
     fn handle_page(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        if let Some(t) = self.import_event(event, ctx) {
-            return t;
-        }
-        let n = self.count().max(1);
         // `Screen_HandleInput`'s page-4 arm is the one that sets `g_editActive`
         // (`0x005AEB78`), and that flag is what decides whether a keystroke
         // reaches the buffer at all — so on every other page of the front end
@@ -154,27 +159,22 @@ impl SetupScreen {
                 _ => {}
             }
         }
+        // Screen_HandleInput 0x004BA9C8 004b0000.c:7442 (a left press off the rows and boxes) and
+        // Screen_FrameInput 0x0042FF10 00420000.c:7456 (a right release): `g_setupPage = DAT_00553e5c`. [V]
+        if self.page == SetupPage::Dropdown {
+            let off = matches!(event, Event::Click { x, y } if self.at(x, y).is_none());
+            // arm: 0x004BA9C8/setup-dropdown-close left-press
+            // arm: 0x0042FF10/setup-dropdown-right right-release
+            if off || matches!(event, Event::RightClick { .. }) {
+                self.page = self.under;
+                return Transition::Stay;
+            }
+        }
+        // #96: no Screen_HandleInput 0x004BA9C8 setup arm tests a key; Up, Down, Enter and Space do nothing.
         match event {
-            // arm: ours/setup-key-up key
-            Event::KeyDown(Key::Up) => self.selected = (self.selected + n - 1) % n,
-            // arm: ours/setup-key-down key
-            Event::KeyDown(Key::Down) => self.selected = (self.selected + 1) % n,
-            // arm: ours/setup-key-activate key
-            Event::KeyDown(Key::Enter) | Event::KeyDown(Key::Space) => return self.activate(ctx),
             // [D] developer page, not the original's: C242. App_WndProc 0x004B29BE binds no Ctrl key [I].
             // arm: ours/setup-key-index key
             Event::KeyDown(Key::CtrlChar('D')) => return Transition::Push(ScreenId::Index),
-            // arm: ours/setup-key-escape key
-            Event::KeyDown(Key::Escape) => {
-                return match self.page {
-                    SetupPage::Title => Transition::Pop,
-                    SetupPage::Dropdown => {
-                        self.page = self.under;
-                        Transition::Stay
-                    }
-                    _ => self.go(SetupPage::Title),
-                };
-            }
             Event::Pointer { x, y } => {
                 if let Some((i, _)) = self.at(x, y) {
                     self.selected = i;

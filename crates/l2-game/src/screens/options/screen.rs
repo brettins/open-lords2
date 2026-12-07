@@ -21,6 +21,7 @@ pub struct OptionsScreen {
     page: Page,
     hover: Option<usize>,
     hover_parent: bool,
+    top: usize,
     /// **`Widget_Test`'s per-record state for the page's table** — the press
     /// timer at `+0x0D` that holds the pressed frame up and fires the handler
     /// when it runs out. See [`Row::kind`].
@@ -29,7 +30,16 @@ pub struct OptionsScreen {
 
 impl OptionsScreen {
     pub fn new(page: Page) -> OptionsScreen {
-        OptionsScreen { page, hover: None, hover_parent: false, press: Press::new() }
+        OptionsScreen { page, hover: None, hover_parent: false, top: 0, press: Press::new() }
+    }
+
+    pub fn quirk_top(&self) -> usize {
+        self.top
+    }
+
+    fn scroll_quirks(&mut self, down: bool) {
+        let max = quirk_rows().len().saturating_sub(QUIRK_ROWS);
+        self.top = if down { (self.top + 1).min(max) } else { self.top.saturating_sub(1) };
     }
 
     pub fn page(&self) -> Page {
@@ -45,6 +55,10 @@ impl OptionsScreen {
     }
 
     pub(crate) fn fire(&mut self, row: usize, ctx: &mut Ctx) -> Transition {
+        if self.page.is_ours() {
+            self.scroll_quirks(row == 1);
+            return Transition::Stay;
+        }
         let Some(row) = self.page.rows().get(row).copied() else { return Transition::Stay };
         match row.setting {
             // Opt_ToggleFullScreen 0x00434B10: `g_screenId = 0` (0x29 in a battle) first, so
@@ -67,12 +81,14 @@ impl OptionsScreen {
         Rect::new(QUIRK_PARENT.0, QUIRK_PARENT.1, QUIRK_BOX, QUIRK_BOX)
     }
 
-    pub fn quirk_hit(index: usize) -> Rect {
-        Rect::new(QUIRK_BOX_X, QUIRK_LIST_Y + index as i32 * QUIRK_ROW_H, QUIRK_BOX, QUIRK_BOX)
+    pub fn quirk_hit(slot: usize) -> Rect {
+        Rect::new(QUIRK_BOX_X, QUIRK_LIST_Y + slot as i32 * QUIRK_ROW_H, QUIRK_BOX, QUIRK_BOX)
     }
 
-    pub fn quirk_at(count: usize, x: i32, y: i32) -> Option<usize> {
-        (0..count).find(|i| OptionsScreen::quirk_hit(*i).contains(x, y))
+    pub fn quirk_at(top: usize, count: usize, x: i32, y: i32) -> Option<usize> {
+        (0..QUIRK_ROWS.min(count.saturating_sub(top)))
+            .find(|s| OptionsScreen::quirk_hit(*s).contains(x, y))
+            .map(|s| top + s)
     }
 }
 
@@ -120,14 +136,13 @@ impl Screen for OptionsScreen {
             Event::RightClick { .. } => Transition::Pop,
 
             Event::Pointer { x, y } => {
+                self.press.event(&self.page.widgets(), event);
                 if self.page.is_ours() {
-                    let count = quirk_rows().len();
-                    self.hover = OptionsScreen::quirk_at(count, x, y);
+                    self.hover = OptionsScreen::quirk_at(self.top, quirk_rows().len(), x, y);
                     self.hover_parent = OptionsScreen::parent_hit().contains(x, y);
                 } else {
                     self.hover = None;
                     self.hover_parent = false;
-                    self.press.event(&self.page.widgets(), event);
                 }
                 Transition::Stay
             }
@@ -158,14 +173,18 @@ impl Screen for OptionsScreen {
             }
 
             // arm: ours/options-quirks-page left-press
-            Event::Click { x, y } => {
+            Event::Click { .. } | Event::DoubleClick { .. } => {
+                if let Some(i) = self.press.event(&self.page.widgets(), event) {
+                    return self.fire(i, ctx);
+                }
+                let Event::Click { x, y } = event else { return Transition::Stay };
                 if OptionsScreen::parent_hit().contains(x, y) {
                     let reproduced = quirk_group(ctx.game) == l2_net::Group::AllFixed;
                     set_all_quirks(reproduced, ctx.game);
                     return Transition::Stay;
                 }
                 let rows = quirk_rows();
-                if let Some(i) = OptionsScreen::quirk_at(rows.len(), x, y) {
+                if let Some(i) = OptionsScreen::quirk_at(self.top, rows.len(), x, y) {
                     let now = quirk_reproduced(rows[i], ctx.game);
                     set_quirk(rows[i], !now, ctx.game);
                 }
@@ -230,6 +249,10 @@ impl OptionsScreen {
             }
         }
 
+        if let Some(y) = self.page.divider_y() {
+            draw_divider(canvas, pen, y);
+        }
+
         // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note, colour 0x3f (00410000.c:1947).
         if self.page == Page::Display && !ctx.game.prefs.full_screen {
             let note = a.text(group, DISPLAY_F5_NOTE).to_string();
@@ -260,8 +283,8 @@ impl OptionsScreen {
         };
         pen.body(canvas, QUIRK_PARENT.0 + 20, QUIRK_PARENT.1 - 2, &parent, font::TEXT);
 
-        for (i, row) in quirk_rows().iter().enumerate() {
-            let y = QUIRK_LIST_Y + i as i32 * QUIRK_ROW_H;
+        for (i, row) in quirk_rows().iter().enumerate().skip(self.top).take(QUIRK_ROWS) {
+            let y = QUIRK_LIST_Y + (i - self.top) as i32 * QUIRK_ROW_H;
             let reproduced = quirk_reproduced(*row, ctx.game);
             check_box(canvas, QUIRK_BOX_X, y, u8::from(reproduced), self.hover == Some(i));
             let colour = font::TEXT;
@@ -270,11 +293,31 @@ impl OptionsScreen {
             pen.body(canvas, QUIRK_LIST_X, y - 2, &line, colour);
         }
 
+        for (i, (x, y, frame)) in QUIRK_SCROLL.into_iter().enumerate() {
+            if !pen.system_frame(canvas, frame + usize::from(self.press.is_pressed(i)), x, y) {
+                shell::button_recess(canvas, x, y, WIDGET, WIDGET);
+            }
+        }
+
         if ctx.game.prefs.debug_overlay {
         l2_view::text::draw(canvas, QUIRK_PARENT.0, 0x1C4, "OURS: THE ORIGINAL HAS NO SUCH PAGE. SEE DOCS/BUGS.MD", ink.dim);
         }
     }
 }
+
+/// [D] C290: the caption centred between the label column and OK's right edge, a rule either side.
+fn draw_divider(canvas: &mut Canvas, pen: &Pen, y: i32) {
+    let (x0, x1) = (0x60, 0x188 + WIDGET);
+    let w = pen.assets.body.as_ref().map_or_else(|| l2_view::text::width(OURS_CAPTION), |f| f.width(OURS_CAPTION));
+    let tx = x0 + (x1 - x0 - w) / 2;
+    pen.body(canvas, tx, y, OURS_CAPTION, font::TEXT);
+    let (gap, ry) = (8, y + DIVIDER_RULE_DY);
+    canvas.fill_rect(x0, ry, tx - gap - x0, 1, font::TEXT);
+    canvas.fill_rect(tx + w + gap, ry, x1 - (tx + w + gap), 1, font::TEXT);
+}
+
+/// [D] C290: the rule's height under the caption's top, the body font's middle.
+const DIVIDER_RULE_DY: i32 = 8;
 
 fn check_box(canvas: &mut Canvas, x: i32, y: i32, state: u8, hover: bool) {
     // [D] C283: an outline, dark when ticked, as a check box reads on the parchment.

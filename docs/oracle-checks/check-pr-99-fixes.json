@@ -1,0 +1,19 @@
+{ "reviewed": "d8bf62c3870f9301544fd96058d8bb7e8995cd3a",
+  "date": "2026-12-05",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/land/grain/display.rs", "line": 38,
+      "address": "0x00469D21", "verdict": "departure",
+      "note": "B294 fixed path outside Spring (g_season 1, the Grain_Sow arm); faithful sweep 2..0x0E kept" },
+    { "file": "crates/l2-kingdom/src/land/grain/display.rs", "line": 43,
+      "address": "0x00469D21", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/land/grain/display.rs", "line": 66,
+      "address": "0x00469D21", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/land/grain/display.rs", "line": 55,
+      "address": "0x0044D281", "verdict": "departure",
+      "note": "B294 budget +0x202; after County_DestroyField steps +0x206 below +0x202 a late field is drawn growing though crop[1] already lost that share" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 106,
+      "address": "0x00434346", "verdict": "match",
+      "note": "" }
+  ] }
