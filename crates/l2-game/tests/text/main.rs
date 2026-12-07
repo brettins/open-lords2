@@ -44,11 +44,8 @@ fn name_page(game: &mut Game, assets: &Assets) -> SetupScreen {
     let mut m = SetupScreen::new(SetupPage::Title);
     let mut ctx = Ctx { game, assets };
     // C255: *Multiple players* opens the lobby; page 4 is reached through page 2's custom game.
-    m.handle(Event::KeyDown(Key::Enter), &mut ctx);
-    for _ in 0..3 {
-        m.handle(Event::KeyDown(Key::Down), &mut ctx);
-    }
-    m.handle(Event::KeyDown(Key::Enter), &mut ctx);
+    m.handle({ let r = l2_game::screens::setup::item_rect(0); Event::Click { x: r.x + 4, y: r.y + 4 } }, &mut ctx);
+    m.handle({ let r = l2_game::screens::setup::item_rect(3); Event::Click { x: r.x + 4, y: r.y + 4 } }, &mut ctx);
     assert_eq!(m.page(), SetupPage::Shield, "page 2's custom game opens page 4");
     m
 }
