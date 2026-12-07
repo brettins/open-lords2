@@ -41,7 +41,7 @@ fn the_wide_camera_stops_with_the_fields_edge_at_the_frames() {
 
 /// C286, CNEW-edgescroll: over a wide field `Map_EdgeScroll`'s west edge is the frame's
 /// left pixel, the field being `Frame::Wide` (`Machine::scroll_dir`).
-/// Ablation, run: `BattlefieldScreen::frame` as `Page` and frame x 100 scrolls west at 960.
+/// Ablation, not yet run (no local build): `BattlefieldScreen::frame` as `Page` and frame x 100 scrolls west at 960.
 #[test]
 fn the_west_edge_scroll_is_the_frames_left_pixel() {
     use l2_view::campaign::Dir;
@@ -55,7 +55,7 @@ fn the_west_edge_scroll_is_the_frames_left_pixel() {
 }
 
 /// CNEW-edgescroll: a pointer left at frame x 900 when the frame narrows to 640 is no edge.
-/// Ablation, run: drop the `shown` filter from `Machine::scroll_dir` and it scrolls east.
+/// Ablation, not yet run (no local build): drop the `shown` filter from `Machine::scroll_dir` and it scrolls east.
 #[test]
 fn a_narrower_frame_does_not_scroll_on_a_pointer_from_the_wider_one() {
     let game = crate::Game::new(1);
