@@ -621,7 +621,7 @@ network clock. Each due game tick calls `Live::pump` once. One session tick is o
 clock and either the battle in progress or turn resolution. The same session carries the
 overworld and every battle (§5), so whatever paces the session paces both.
 
-### Pacing: the host is the clock (#26, CNEW-net-pacing)
+### Pacing: the host is the clock (#26, C295)
 
 Before #26 nothing held the session to the clock. Every pump ran up to four ticks whenever
 the packets were in hand, and a seat seals only `input_delay` ticks past its own. So the

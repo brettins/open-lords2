@@ -13014,7 +13014,7 @@ claim it; the divider now starts a body line under it. A colour for our rows was
 key and reads worse on the parchment. Sound and Help have no rows of ours and are unchanged. Test:
 `ours_rows_tests.rs` `a_captioned_rule_separates_the_original_rows_from_ours`, ablated.
 
-**CNEW-net-pacing — The host is the network game's clock, and it sets one input delay for every seat (#26).**
+**C295 — The host is the network game's clock, and it sets one input delay for every seat (#26).**
 Before this, `Live::pump` ran up to four session ticks whenever packets were in hand. The
 network set the game's speed: 400 % on a LAN and 43 % at 100 ms one-way, measured over real
 TCP (`docs/netcode.md` §4 *Pacing*).
