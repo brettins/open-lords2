@@ -39,12 +39,13 @@ impl Screen for NoblesScreen {
         false
     }
 
+    // arm: 0x0042FF10/minimap-under-the-standings left-press
+    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        (!right).then_some(Transition::Pass)
+    }
+
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
-            // arm: 0x0042FF10/minimap-under-the-standings left-press
-            Event::Click { x, y } if l2_view::chrome::minimap_hit_area().contains(x, y) => {
-                Transition::Pass
-            }
             // **The seven tabs** — `Hotspot_Test(0, 0, &g_nobleTabs, 7)`, all
             // kind 1, all `FUN_0043524E`, which is
             // `g_nobleCategory = g_uiHotspotId; g_redrawRequest = 2;

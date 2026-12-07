@@ -181,6 +181,11 @@ impl Machine {
             }
             Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft => {}
         }
+        if self.minimap_press(event, &at, ctx) {
+            self.trace_screen(ctx.game);
+            self.dirty = true;
+            return;
+        }
         for depth in (0..self.stack.len()).rev() {
             let t = self.stack[depth].handle(event.shifted(-at[depth]), ctx);
             let clicked = self.stack[depth].take_clicks();
