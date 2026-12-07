@@ -14,14 +14,13 @@ fn a_county_needs_both_a_castle_and_a_garrison_to_be_shut() {
     let garrison = units.spawn(Unit::new(UnitKind::Army, 1, 0, 0)).unwrap();
 
     counties[1].castle_type = 0;
-    counties[1].garrison_unit = 0;
     assert!(can_be_entered(&counties, &units, 1, 2), "open country");
 
     counties[1].castle_type = 3;
     assert!(can_be_entered(&counties, &units, 1, 2), "a castle nobody is in");
 
     counties[1].castle_type = 0;
-    counties[1].garrison_unit = garrison;
+    crate::station::restore(&mut counties, &mut units, &[(garrison, 1)]).unwrap();
     assert!(can_be_entered(&counties, &units, 1, 2), "a garrison with no castle");
 
     counties[1].castle_type = 3;
@@ -34,7 +33,7 @@ fn the_shipped_position_has_no_sieges_in_it() {
     let (counties, _) = world();
     let units = Units::new();
     for id in 1..=2u8 {
-        assert_eq!(counties[id as usize].garrison_unit, 0);
+        assert_eq!(counties[id as usize].garrison_unit(), 0);
         assert!(can_be_entered(&counties, &units, id, 9));
     }
 }
@@ -48,7 +47,7 @@ fn a_shut_county_refuses_the_attack_rather_than_starting_a_battle() {
     let a = attacker(&mut units, 2, 1);
     let g = units.spawn(Unit::new(UnitKind::Army, 1, 1, 1)).unwrap();
     counties[1].castle_type = 4;
-    counties[1].garrison_unit = g;
+    crate::station::restore(&mut counties, &mut units, &[(g, 1)]).unwrap();
 
     let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, a, 1, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
     assert_eq!(out, Attack::Refused(Refusal::Garrisoned));

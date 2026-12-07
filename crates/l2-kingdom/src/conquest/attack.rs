@@ -18,10 +18,10 @@ pub enum Attack {
 
 pub fn can_be_entered(counties: &[County; MAX_COUNTIES], units: &Units, county: u8, owner: u8) -> bool {
     let Some(c) = counties.get(county as usize) else { return false };
-    if c.castle_type == 0 || c.garrison_unit == 0 {
+    if c.castle_type == 0 || c.garrison_unit() == 0 {
         return true;
     }
-    units.get(c.garrison_unit).map(|g| g.owner) == Some(owner)
+    units.get(c.garrison_unit()).map(|g| g.owner) == Some(owner)
 }
 
 /// `Army_AttackCounty` (`FUN_004A6C68`, `0x004A6C68`) — an army has reached a
@@ -111,7 +111,7 @@ pub fn attack_county(
 
     match defender {
         None => Attack::Captured(change_owner(
-            t, counties, realms, units, owner, county, difficulty, map, explored, restore,
+            t, counties, realms, units, names, owner, county, difficulty, map, explored, restore,
         )),
         Some(defender) => {
             if let Some(d) = units.get_mut(defender) {

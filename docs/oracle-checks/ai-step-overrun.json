@@ -95,13 +95,6 @@
     },
     {
       "file": "crates/l2-kingdom/src/units_tick/tick/tick/occupied.rs",
-      "line": 42,
-      "address": "0x004658C1",
-      "verdict": "departure",
-      "note": "[I] :4267-4272 walks over unless +0x152 names the occupant, then Army_Combine; ours Blocked."
-    },
-    {
-      "file": "crates/l2-kingdom/src/units_tick/tick/tick/occupied.rs",
       "line": 56,
       "address": "0x004658C1",
       "verdict": "departure",

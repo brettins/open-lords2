@@ -55,7 +55,9 @@ pub enum Ask {
     /// `Battle_RetreatButton` 0x0043BA29 → `FUN_0043BB68`, 10/12 (`00430000.c:6743`).
     Retreat,
     /// Map_ConfirmMoveOrder 0x004A9252 → MoveOrder_ConfirmCombine 0x004A975D, 10/5 (`004a0000.c:3861`).
-    Combine,
+    Combine { unit: usize, dest: (u8, u8), into: usize },
+    /// Panel_MoveButton 0x004371CE on a `+0x199` besieger → Map_BeginMoveSelection 0x0043723A, 10/13.
+    LiftSiege { unit: usize },
     /// Map_ConfirmMoveOrder 0x004A9252 → MoveOrder_ConfirmGarrison 0x004A9372, 10/7 (`004a0000.c:3857`).
     Garrison { unit: usize, county: u8, dest: (u8, u8) },
     /// Map_ConfirmMoveOrder 0x004A9252 → MoveOrder_Confirm 0x004A983B, 10/4 (`004a0000.c:3869`).
@@ -75,7 +77,8 @@ impl Ask {
             Ask::Autocalc => 9,
             Ask::Surrender => 11,
             Ask::Retreat => 12,
-            Ask::Combine => 5,
+            Ask::Combine { .. } => 5,
+            Ask::LiftSiege { .. } => 13,
             Ask::Garrison { .. } => 7,
             Ask::Slaughter { .. } => 4,
             Ask::DestroyField { .. } => 10,
@@ -102,7 +105,8 @@ impl Ask {
             Ask::Autocalc => "Autocalc battle?",
             Ask::Surrender => "Surrender castle?",
             Ask::Retreat => "Retreat from field?",
-            Ask::Combine => "Combine armies?",
+            Ask::Combine { .. } => "Combine armies?",
+            Ask::LiftSiege { .. } => "Lift the siege?",
             Ask::Garrison { .. } => "Garrison castle?",
             Ask::Slaughter { .. } => "Slaughter villagers?",
             Ask::DestroyField { .. } => "Destroy field?",
@@ -131,7 +135,17 @@ impl ConfirmScreen {
     fn answer(&mut self, ctx: &mut Ctx, yes: bool) -> Transition {
         use crate::screens::map::garrison;
         match self.ask {
-            Ask::Combine => return garrison::answer_combine(ctx, yes),
+            Ask::Combine { unit, dest, into } => {
+                return garrison::answer_combine(ctx, yes, unit, dest, into)
+            }
+            // Map_BeginMoveSelection 0x0043723A: `if (g_confirmAnswer == 0)` nothing, else the
+            // move selection opens; the siege lifts only with the march (C295).
+            Ask::LiftSiege { unit } => {
+                if yes {
+                    ctx.game.begin_move_order = Some(unit);
+                }
+                return Transition::Pop;
+            }
             Ask::Garrison { unit, county, dest } => {
                 return garrison::answer_garrison(ctx, yes, unit, county, dest)
             }

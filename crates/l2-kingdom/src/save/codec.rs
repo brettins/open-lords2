@@ -75,7 +75,16 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
     let mut kingdom = decode_kingdom(&mut reader, tables)?;
     reader.finish()?;
     kingdom.tables = tables;
+    crate::station::check(&kingdom.counties, &kingdom.campaign.units).map_err(LoadError::Station)?;
     Ok(kingdom)
+}
+
+impl std::error::Error for LoadError {}
+
+impl From<CodecError> for LoadError {
+    fn from(e: CodecError) -> LoadError {
+        LoadError::Malformed(e)
+    }
 }
 
 

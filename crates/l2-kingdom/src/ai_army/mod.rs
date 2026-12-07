@@ -30,8 +30,7 @@
 //!
 //! * **The garrison eviction's battle.** `FUN_00437535` starts a battle when
 //!   the evicted garrison had a besieger. [`Kingdom::run_ai_move_armies`]
-//! reports the pair instead of starting one, for the same reason
-//!   [`crate::ai::taunt`] returns its letters.
+//!   returns the pair on `MoveReport::sorties` for `l2_game` to fight (C295).
 
 mod wants;
 pub use wants::*;

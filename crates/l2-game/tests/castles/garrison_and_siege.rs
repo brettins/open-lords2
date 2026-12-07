@@ -27,15 +27,15 @@ fn marching_an_army_onto_your_own_castle_puts_it_inside() {
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
     answer_yes(&mut m, &mut g, &a);
     tick(&mut m, &mut g, &a);
-    let ordered = |u: &Unit| u.moving || u.garrison_county == 1;
+    let ordered = |u: &Unit| u.moving || u.garrison_county() == 1;
     assert!(g.kingdom.campaign.units.get(id).is_some_and(ordered), "ordered from the map");
 
     march(&mut m, &mut g, &a);
     end_turn(&mut m, &mut g, &a);
 
-    assert_eq!(g.kingdom.counties[1].garrison_unit, id, "the county holds the link");
+    assert_eq!(g.kingdom.counties[1].garrison_unit(), id, "the county holds the link");
     let unit = g.kingdom.campaign.units.get(id).expect("still there");
-    assert_eq!(unit.garrison_county, 1, "and so does the unit");
+    assert_eq!(unit.garrison_county(), 1, "and so does the unit");
     assert_eq!((unit.x, unit.y), here, "teleported onto the block");
 }
 
@@ -62,9 +62,9 @@ fn a_castle_refuses_more_men_than_it_can_barrack() {
     tick(&mut m, &mut g, &a);
     assert_eq!(g.messages.open().map(|r| r.group), Some(0xA6));
 
-    assert_eq!(g.kingdom.counties[1].garrison_unit, 0, "151 men will not fit in 150");
+    assert_eq!(g.kingdom.counties[1].garrison_unit(), 0, "151 men will not fit in 150");
     let unit = g.kingdom.campaign.units.get(id).expect("still there");
-    assert_eq!(unit.garrison_county, 0);
+    assert_eq!(unit.garrison_county(), 0);
     assert_ne!((unit.x, unit.y), here, "and it did not move onto the block");
 }
 
@@ -91,7 +91,7 @@ fn an_army_that_marches_onto_an_enemy_castle_besieges_it_and_the_turn_settles_th
     }
     end_turn(&mut m, &mut g, &a);
     assert_eq!(
-        g.kingdom.counties[2].garrison_unit, garrison,
+        g.kingdom.counties[2].garrison_unit(), garrison,
         "the enemy castle is manned, and by a march rather than by an assignment",
     );
 
@@ -150,7 +150,7 @@ fn an_army_that_marches_onto_an_enemy_castle_besieges_it_and_the_turn_settles_th
         g.kingdom.campaign.units.get(garrison).is_none(),
         "the garrison was destroyed by the assault",
     );
-    assert_eq!(g.kingdom.counties[2].garrison_unit, 0, "and the county's link with it is gone");
+    assert_eq!(g.kingdom.counties[2].garrison_unit(), 0, "and the county's link with it is gone");
     assert!(
         g.kingdom
             .campaign

@@ -258,9 +258,9 @@ pub struct County {
     pub enemy_troops: i32,
     /// `+0x1AD` — **the mercenary band on offer here**, 1..=12, or 0 for none.
     pub mercenary_offer: u8,
-    /// `+0x1BC` — the unit slot of the army **garrisoning this county's
-    /// castle**, or 0.
-    pub garrison_unit: usize,
+    /// `+0x1BC`, written only by [`crate::station`] (C295); read with
+    /// [`County::garrison_unit`].
+    pub(crate) keep: crate::station::Keep,
     /// `+0x2F4` — the levy surcharge, added to the happiness cost of every
     /// subsequent levy raised in this county.
     pub levy_surcharge: i32,

@@ -154,7 +154,7 @@ fn a_loaded_game_paths_on_an_empty_cost_map_until_phase_seven() {
     ordered.kingdom.campaign.move_cost = empty.clone();
     ordered.player = owner;
     let (x, y) = ordered.kingdom.campaign.units.get(army).unwrap().tile();
-    ordered.order_unit_move(army, (x + 1, y));
+    ordered.order_unit_move(army, (x + 1, y), 0);
     assert_ne!(ordered.kingdom.campaign.move_cost, empty, "Unit_OrderMove 0x004A98FE rebuilds it");
 
     l2_game::turn::end_turn_to_autosave(&mut game).unwrap();

@@ -49,12 +49,11 @@ fn about_to_besiege(
     let mut units = Units::new();
     let mut garrison = Unit::new(UnitKind::Army, 1, 40, 40);
     garrison.men = 200;
-    garrison.garrison_county = CASTLE_COUNTY;
     let g = units.spawn(garrison).unwrap();
 
     counties[CASTLE_COUNTY as usize].owner = 1;
     counties[CASTLE_COUNTY as usize].castle_type = castle_type;
-    counties[CASTLE_COUNTY as usize].garrison_unit = g;
+    l2_kingdom::station::restore(&mut counties, &mut units, &[(g, CASTLE_COUNTY)]).unwrap();
 
     let mut army = Unit::new(UnitKind::Army, 2, 41, 40);
     army.owner_is_human = false;

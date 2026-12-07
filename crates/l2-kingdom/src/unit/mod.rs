@@ -256,6 +256,9 @@ pub struct Unit {
     /// `+0x151` *sh* — the county the current order leads to. It is what makes
 /// *"Invasion of"* fire on arrival.
     pub dest_county: u8,
+    /// `+0x152`: the unit `Unit_EnterOccupiedTile` (`0x004658C1`) merges into; written only by
+    /// `Unit_OrderMove` (`0x004A98FE`) [V].
+    pub merge_target: u8,
     /// `+0x153` — moves spent this season. The panel prints
     /// `move_allowance - moves_used` as `L2.eng` 31/22 *"moves left."*
     pub moves_used: i32,
@@ -282,9 +285,8 @@ pub struct Unit {
     pub troops: [i32; TROOP_TYPES],
     /// `+0x195…+0x197`.
     pub mercenaries: Option<Mercenaries>,
-    /// `+0x198` — non-zero means this unit is inside that county's castle. A
-    /// garrison is excluded from the county troop count and never starves.
-    pub garrison_county: u8,
+    /// `+0x198`, written only by [`crate::station`] (C295); read with [`Unit::garrison_county`].
+    pub(crate) posting: crate::station::Posting,
     /// `+0x199` — non-zero means camped outside that county's castle building
     /// engines. [`crate::siege`] is the whole of what it means;
     /// [`Units::recount_county_troops`], [`wages_for_realm`] and [`starve`]

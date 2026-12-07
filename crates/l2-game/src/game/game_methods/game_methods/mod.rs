@@ -3,6 +3,7 @@
 mod game_methods;
 pub use game_methods::*;
 mod labour;
+mod army_orders;
 
 use super::*;
 

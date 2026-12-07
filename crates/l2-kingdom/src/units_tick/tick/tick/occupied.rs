@@ -10,9 +10,6 @@ pub(super) enum Arm {
     Over,
     /// :4290 `Battle_BeginFromCampaign`; the path entry is given back (:4292).
     Battle(usize),
-    /// :4267-4272 occupant human: walks over unless `+0x152` names it, which we do not
-    /// model; our [`Contact::Blocked`] and the combine question stand in [I].
-    Blocked(usize),
     /// :4301-4310 an enemy transport: `local_8 = 10`, the mover stays.
     Captured,
 }
@@ -34,16 +31,17 @@ impl Kingdom {
         if matches!(m.kind, UnitKind::Merchant | UnitKind::Transport) || o.kind == UnitKind::Merchant {
             return Arm::Over;
         }
-        let (mo, oo, okind, human) = (m.owner, o.owner, o.kind, o.owner_is_human);
+        let (mo, oo, okind, human, merge) = (m.owner, o.owner, o.kind, o.owner_is_human, m.merge_target);
         let join = crate::ai_army::Mission::JOIN_GARRISON;
         let errand = m.mission == join || o.mission == join;
         if matches!(okind, UnitKind::Army | UnitKind::PeasantMob) {
             if mo == oo {
-                if human {
-                    return Arm::Blocked(occ);
+                // :4267-4272 occupant human: walks over unless `+0x152` names it, C295 [V].
+                if human && merge as usize != occ {
+                    return Arm::Over;
                 }
                 // :4274-4279 either side on mission 4 walks over without merging [V].
-                if errand {
+                if !human && errand {
                     return Arm::Over;
                 }
                 // :4280 Army_Combine(g_movingUnit, occupant): the mover absorbs and walks on [V].

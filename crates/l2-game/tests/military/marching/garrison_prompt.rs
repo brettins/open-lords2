@@ -65,8 +65,7 @@ fn a_besieged_castle_refuses_with_message_289() {
     let (_, there) = castle_next_door(&mut g);
     let keep = army_at(&mut g, 1, 1, 10, there);
     g.kingdom.campaign.units.get_mut(keep).unwrap().besieged_by = 9;
-    g.kingdom.counties[1].garrison_unit = keep;
-    g.kingdom.campaign.units.get_mut(keep).unwrap().garrison_county = 1;
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 1)]).unwrap();
     let (here, _) = adjacent_pair(|x| x < 30);
     let id = army_at(&mut g, 1, 1, 20, here);
     click(&mut m, &mut g, &a, pixel(here.0, here.1).unwrap());
@@ -75,4 +74,62 @@ fn a_besieged_castle_refuses_with_message_289() {
     tick(&mut m, &mut g, &a);
     assert!(g.kingdom.campaign.units.get(id).is_some_and(|u| !u.moving));
     assert_eq!(g.messages.open().map(|r| r.group), Some(0x121));
+}
+
+/// `Panel_MoveButton` (`0x004371CE`) is only in the field table `0x004DC560`, so `Unit_OrderMove`
+/// (`0x004A98FE`) never gets a garrison [V]; C295: nor does a peer's `MoveUnit`. Its ablation: the
+/// `station::field_army` line in `Game::order_unit_move`.
+#[test]
+fn a_garrison_is_refused_a_march_order() {
+    let (mut g, _, _) = on_the_map();
+    let (here, there) = castle_next_door(&mut g);
+    let keep = army_at(&mut g, 1, 1, 10, there);
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 1)]).unwrap();
+    assert_eq!(g.order_unit_move(keep, here, 0), None);
+    let u = g.kingdom.campaign.units.get(keep).expect("still inside");
+    assert!(u.path.is_empty() && !u.moving);
+    assert_eq!((u.garrison_county(), g.kingdom.counties[1].garrison_unit()), (1, keep));
+}
+
+/// `FUN_00437002` (`0x00437002`) offers `Army_LeaveCastle` (`0x004374C4`) only in the garrisoned
+/// table `0x004DC5A8` [V]. Its ablation: the `station::garrison` handle in `Game::leave_castle`.
+#[test]
+fn only_a_garrison_can_leave_a_castle() {
+    let (mut g, _, _) = on_the_map();
+    let (here, there) = castle_next_door(&mut g);
+    let keep = army_at(&mut g, 1, 1, 10, there);
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 1)]).unwrap();
+    let field = army_at(&mut g, 1, 1, 20, here);
+    assert_eq!(g.leave_castle(field), l2_kingdom::conquest::LeftCastle::NotAGarrison);
+    assert_eq!(g.kingdom.campaign.units.get(field).map(|u| u.tile()), Some(here));
+    assert_eq!((g.kingdom.counties[1].garrison_unit(), g.kingdom.campaign.units.get(keep).map(|u| u.garrison_county())), (keep, Some(1)));
+}
+
+/// `Map_ResolvePick` (`0x0046D5FE`) reads `g_tiles[corner].unit`, which `Unit_LinkToTile`
+/// (`0x0046EDDF`) never sets for a garrison, so `Map_Click` (`0x0043CE1A`) takes the `0x80` arm and
+/// throws the castle switch. C295. Its ablation: the `is_linked` test in `Units::at`.
+#[test]
+fn clicking_a_garrisoned_castle_throws_its_switch_and_picks_no_army() {
+    let (mut g, a, mut m) = on_the_map();
+    let (_, there) = castle_next_door(&mut g);
+    let keep = army_at(&mut g, 1, 1, 10, there);
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 1)]).unwrap();
+    let before = g.kingdom.counties[1].castle_switch;
+    click(&mut m, &mut g, &a, pixel(there.0, there.1).unwrap());
+    assert_ne!(g.kingdom.counties[1].castle_switch, before, "the castle switch");
+    let u = g.kingdom.campaign.units.get(keep).expect("still inside");
+    assert!(u.path.is_empty() && !u.moving, "no march");
+    assert_eq!((u.garrison_county(), g.kingdom.counties[1].garrison_unit()), (1, keep));
+}
+
+/// `FUN_0043CAF4` (`0x0043CAF4`): no picked unit, so the tile panel opens on the castle. C295.
+#[test]
+fn right_clicking_a_garrisoned_castle_opens_the_tile_panel() {
+    let (mut g, a, mut m) = on_the_map();
+    let (_, there) = castle_next_door(&mut g);
+    let keep = army_at(&mut g, 1, 1, 10, there);
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 1)]).unwrap();
+    right_click(&mut m, &mut g, &a, pixel(there.0, there.1).unwrap());
+    let corner = there.1 as usize * MAP_DIM + there.0 as usize;
+    assert_eq!(m.top_id(), Some(ScreenId::Info(info::Target::Tile(corner))));
 }

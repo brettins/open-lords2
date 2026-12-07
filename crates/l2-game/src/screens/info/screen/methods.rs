@@ -31,24 +31,15 @@ impl InfoScreen {
         // have to agree on one predicate. They did not.
         let tile = self.castle_tile(ctx)?;
         let county = ctx.game.kingdom.campaign.map.county[tile] as usize;
-        let unit = ctx.game.kingdom.counties.get(county).map_or(0, |c| c.garrison_unit);
+        let unit = ctx.game.kingdom.counties.get(county).map_or(0, |c| c.garrison_unit());
         (unit != 0).then_some(unit)
     }
 
     /// **`Map_ResolvePick` (`0x0046D5FE`)'s `_g_pickedTileFlags`** — the plane-0
     /// byte every predicate below tests, with the two tiles the pick *blanks*:
     pub fn picked_flags(&self, ctx: &Ctx) -> u8 {
-        use l2_kingdom::map::{flags, terrain};
         let Target::Tile(tile) = self.target else { return 0 };
-        let map = &ctx.game.kingdom.campaign.map;
-        let (f, g) = (map.flags[tile], map.terrain[tile]);
-        if f & flags::SETTLEMENT != 0 && g == terrain::CASTLE_PLOT {
-            return 0;
-        }
-        if f & flags::PLOT != 0 && g == 0 {
-            return 0;
-        }
-        f
+        crate::screens::map::Pick::resolve(ctx.game, tile).flags
     }
 
     /// **`TileInfo_Draw` (`0x0041C208`)'s flag ladder**, in its order:
@@ -180,7 +171,7 @@ impl InfoScreen {
         if u.kind != l2_kingdom::unit::UnitKind::Army || u.owner != ctx.game.player {
             return None;
         }
-        Some((id, u.garrison_county != 0))
+        Some((id, u.garrison_county() != 0))
     }
 
     pub fn layout(&self, ctx: &Ctx) -> Layout {

@@ -100,10 +100,12 @@ pub fn every_seat_ready(game: &Game) -> bool {
 pub fn tick_ai_frame(game: &mut Game) {
     open_players_turn(game);
     let mut granted = game.ai_granted;
-    let mut letters = Vec::new();
-    drive_ai(&mut game.kingdom, &mut granted, &mut letters);
+    let (mut letters, mut sorties) = (Vec::new(), Vec::new());
+    drive_ai(&mut game.kingdom, &mut granted, &mut letters, &mut sorties);
     game.ai_granted = granted;
     post_letters(game, &letters);
+    // C295: `FUN_004A60B9`'s `FUN_00437535` sortie, `Battle_BeginFromCampaign` (`0x004A7158`).
+    crate::turn::raise_sorties(game, &sorties);
 }
 
 /// Every letter the two diplomacy steps compose goes on the ring —
@@ -120,6 +122,7 @@ pub fn drive_ai(
     kingdom: &mut Kingdom,
     granted: &mut bool,
     letters: &mut Vec<l2_kingdom::diplomacy::Letter>,
+    sorties: &mut Vec<l2_kingdom::units_tick::Encounter>,
 ) {
     // AI_RunTurnStep 0x0049A581: one realm a call, the first with strength != 0 from the
     // cursor DAT_0057C944, which moves one past it and wraps 5 -> 1 [V].
@@ -151,7 +154,7 @@ pub fn drive_ai(
     let step = ai::pending_step(&kingdom.realms[id], id);
     let _finished = ai::run_step(&mut kingdom.realms[id], id, marching);
     if let Some(step) = step {
-        run_handler(kingdom, id as u8, step, granted, letters);
+        run_handler(kingdom, id as u8, step, granted, letters, sorties);
     }
     // native/l2-trace's AI_RunTurnStep record: +0x00 before the call, done at the return.
     let done = kingdom.realms[id].ai_step >= l2_kingdom::AI_STEP_DONE;
@@ -164,6 +167,7 @@ fn run_handler(
     step: AiStep,
     granted: &mut bool,
     letters: &mut Vec<l2_kingdom::diplomacy::Letter>,
+    sorties: &mut Vec<l2_kingdom::units_tick::Encounter>,
 ) {
     match step {
         // `Diplo_AnswerInbox` (`0x004A277D`) ends each of its six answers on
@@ -210,7 +214,7 @@ fn run_handler(
             kingdom.run_ai_raid(realm);
         }
         AiStep::MoveArmies => {
-            kingdom.run_ai_move_armies(realm);
+            sorties.extend(kingdom.run_ai_move_armies(realm).sorties);
         }
         AiStep::ChooseIndustry => kingdom.run_ai_industry(realm),
         // `AI_Taunt` (`0x004A13A6`): `Msg_Enqueue(realm, to, 0xC1|0xC0, variant,

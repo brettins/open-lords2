@@ -16,28 +16,6 @@ use l2_kingdom::{Kingdom, SeasonReport};
 use crate::engagement::{self, Answer, BattleReport, SiegePhase};
 use crate::game::Game;
 
-/// `Unit_EnterOccupiedTile`'s rung 3 is *"same owner — merge, but only on an
-/// explicit merge order"*,
-/// army walks over its own. Ours stops (`Contact::Blocked`'s own note). The
-/// question it stops on is the original's: `Map_ConfirmMoveOrder`
-/// (`0x004A9252`) raises `L2.eng` 10/5 *"Combine armies?"* off
-/// `g_hoverMergeUnit` and `MoveOrder_ConfirmCombine` (`0x004A975D`) merges into
-/// the standing unit. **When** we ask is ours — [`Game::combine_ask`].
-pub(super) fn ask_combine(game: &mut Game, contacts: &[Contact]) {
-    if game.combine_ask.is_some() {
-        return;
-    }
-    let units = &game.kingdom.campaign.units;
-    game.combine_ask = contacts.iter().find_map(|c| {
-        let Contact::Blocked { mover, occupant } = *c else { return None };
-        let (m, o) = (units.get(mover)?, units.get(occupant)?);
-        let mine = |u: &l2_kingdom::Unit| {
-            u.owner == game.player && u.kind == l2_kingdom::unit::UnitKind::Army
-        };
-        (mine(m) && mine(o)).then_some((mover, occupant))
-    });
-}
-
 pub(super) fn raise_idle_battle(game: &mut Game, e: Encounter) {
     use l2_kingdom::battle::Settlement;
     let settlement = l2_kingdom::battle::settlement(
@@ -84,10 +62,11 @@ pub fn raise_sorties(game: &mut Game, sorties: &[Encounter]) {
 
 pub(super) fn run_phase_tick(game: &mut Game) {
     let phase = game.kingdom.turn.phase;
+    let mut ai_sorties = Vec::new();
     if phase == Phase::PlayersTurn {
         let mut granted = game.turn.as_ref().is_some_and(|p| p.granted);
         let mut letters = Vec::new();
-        drive_ai(&mut game.kingdom, &mut granted, &mut letters);
+        drive_ai(&mut game.kingdom, &mut granted, &mut letters, &mut ai_sorties);
         if let Some(p) = game.turn.as_mut() {
             p.granted = granted;
         }
@@ -100,8 +79,13 @@ pub(super) fn run_phase_tick(game: &mut Game) {
     // `DAT_00553210`, the invasion tip's flag. See `crate::tip`.
     game.tips.note_incursions(&moved.incursions, game.player);
     crate::arrival::post(game, &moved.posted);
-    let sorties: Vec<Encounter> =
-        report.iter().flat_map(|r| &r.sorties).chain(&moved.sorties).copied().collect();
+    // C295: `FUN_004A60B9`'s sorties first, from the AI step that ran before the tick.
+    let sorties: Vec<Encounter> = ai_sorties
+        .iter()
+        .chain(report.iter().flat_map(|r| &r.sorties))
+        .chain(&moved.sorties)
+        .copied()
+        .collect();
     raise_sorties(game, &sorties);
     let Some(p) = game.turn.as_mut() else { return };
     p.steps += moved.stepped;

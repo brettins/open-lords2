@@ -13013,3 +13013,63 @@ words keep their painter literals, and so does Display's F5 note, `(0x48, 0x108)
 claim it; the divider now starts a body line under it. A colour for our rows was rejected: it needs a
 key and reads worse on the parchment. Sound and Help have no rows of ours and are unchanged. Test:
 `ours_rows_tests.rs` `a_captioned_rule_separates_the_original_rows_from_ours`, ablated.
+
+**C295 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
+A player's report: units inside a fort's garrison could be selected on the map and shown a march
+path that never moved; the original never selects a garrison from the map. The cause was that
+nothing owned the link. Unit `+0x198` and county `+0x1BC` were written by hand at about ten
+production sites and sixty test sites, and the gap showed in five places. **Pick:** `MapScreen::unit_at`
+scanned every unit and gave the Ctrl+D garrison marker a hit box, and sent a transport into a march;
+`Map_Click` (`0x0043CE1A`) acts on kind 1 and 3 only, and `Map_ResolvePick` (`0x0046D5FE`) reads
+`g_tiles[corner].unit`, which `Unit_LinkToTile` (`0x0046EDDF`) never sets for a garrison. **March:**
+`Game::order_unit_move` accepted a garrison and cited `0x004A7EEC`, inside `Siege_Prepare`; the order
+is `Unit_OrderMove` (`0x004A98FE`), which also calls `Siege_Break` (`0x0043B917`) and writes `+0x152`.
+**Exit:** `Kingdom::evict_garrison` was a second `FUN_00437535` with its own tile search, a `+0x19A`
+clear, no recount and a sortie report nothing read. **Death:** `unit::destroy` never cleared `+0x1BC`
+(a mutiny left a castle naming a freed slot) and cleared every besieger's `+0x199`, where
+`Army_Destroy` (`0x004AA039`) clears none. **Load:** the #59 repair existed because a save could hold
+a half-link.
+*The station.* `l2_kingdom::station` owns `+0x198` (`Posting`) and `+0x1BC` (`Keep`): private
+fields, `pub(crate)` on `Unit` and `County`, and `station/tests.rs` fails on a write anywhere else.
+The invariant: a keep names a kind-1 army whose posting names that county, and the reverse; a
+garrison has no path and is not moving. `Garrison` and `FieldArmy` handles come only from
+`station::garrison`/`garrison_of`/`field_army` and are used in the statement that takes them. The
+transitions are the original's: `enter` (`0x004A79A3`), `leave` (`0x00437535`), `step_out`,
+`vacate` (`Battle_ReturnToCampaign` `0x004AB383`), `detach` (`0x004AA039`'s link half), and
+`restore`, the one door for loaded and built state. The siege bytes `+0x199`/`+0x19A` stay plain
+fields: the original lets them go stale and `Siege_StartPhase` clears them a phase later.
+`Units::at` and `link_to_tile` share one rule, `Unit::is_linked`. `Kingdom::march` is all of
+`Unit_OrderMove` but `+0x156`..`+0x158`, written and read by nothing. `Pick::resolve` ports
+`Map_ResolvePick` with its quadrant snap ([I]: the corner is the county's first castle or town tile;
+we carry no part nibble), and `MapScreen::pick_at` adds C57 and C58 for both buttons.
+*Fidelity.* Closed: C226's combine timing (asked at order time as 10/5, merged on arrival by
+`Unit_EnterOccupiedTile` `0x004658C1`, and the 0x11E town refusal no longer skipped); the 10/13
+*"Lift the siege?"* prompt (`Panel_MoveButton` `0x004371CE`); a march that never lifted a siege; the
+AI's own exit search and its unraised sortie (`FUN_004A60B9` now sorties through
+`MoveReport::sorties`); `destroy`'s besieger clear; transports answering a march click; the quadrant
+snap; the info panel's private flag blanking. Added: `step_out` skips `FUN_004A60B9`'s repeat
+`+0x1BC = 0` (docs/bugs.md N296); an original save is refused only when two armies claim one
+castle (the importer derives the keep from the armies); `vacate` clears `+0x198` beside `+0x1BC` in a
+call that destroys the army anyway.
+*Deleted:* `ownership::hand_off`, `conquest::{leave_castle, garrison_apply, repair_garrison_missions}`,
+`Kingdom::evict_garrison` and `Eviction`, `CombineArmies` (command tag 1 retired), `Contact::Blocked`
+(sync tag 4 retired), `Game::combine_ask`. Kingdom save `VERSION` 37 adds `+0x152` and checks the
+pair on load; 36 and older are refused, not repaired. `PROTOCOL_VERSION` 7. Left alone: the
+starving-army `units.remove` in `unit/army/starvation.rs`.
+*Oracle.* New `call` emits at the single owners: `Army_GarrisonApply` (`0x004A79A3`),
+`Army_LeaveCastle` (`0x004374C4`), `Army_Destroy` (`0x004AA039`), `Army_Combine` (`0x004AA181`),
+`MoveOrder_ConfirmGarrison` (`0x004A9372`), `MoveOrder_ConfirmSiege` (`0x004A960F`),
+`MoveOrder_ConfirmCombine` (`0x004A975D`), and `MoveOrder_Confirm` (`0x004A983B`) on the dialog
+answers, so `tools/oracle/trace-diff.js` now compares those calls.
+Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_keep_from_the_posting`,
+`restore_refuses_two_garrisons_of_one_castle`, `restore_refuses_a_garrison_with_a_path`,
+`a_garrison_is_not_on_its_tile`, `a_save_whose_castle_names_nobody_is_refused`);
+`destroying_a_garrison_empties_its_castle`; `tests/garrison_ai.rs` (the AI sortie, the step-out);
+`a_human_army_walks_over_its_own_unless_ordered_to_merge`, `an_army_ordered_onto_its_own_merges_on_arrival`,
+`a_march_lifts_the_siege_of_the_army_it_moves`; `marching/garrison_prompt.rs`
+(`a_garrison_is_refused_a_march_order`, `only_a_garrison_can_leave_a_castle`,
+`clicking_a_garrisoned_castle_throws_its_switch_and_picks_no_army`,
+`right_clicking_a_garrisoned_castle_opens_the_tile_panel`);
+`the_move_button_asks_to_lift_the_siege_and_the_march_lifts_it`; `marching/merging.rs` (three);
+`map/tests/picking.rs` (`every_quadrant_of_a_castle_resolves_to_its_corner`,
+`clicking_your_transport_starts_no_march`).

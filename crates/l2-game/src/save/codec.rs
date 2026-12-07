@@ -283,7 +283,6 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         levy: crate::game::LevyOrder::default(),
         battle,
         begin_move_order: None,
-        combine_ask: None,
         map_zoom_far: false,
         map_click_latch: false,
         loaded_view: None,

@@ -143,6 +143,19 @@ pub enum LeftCastle {
     Destroyed,
 }
 
+impl LeftCastle {
+    /// `FUN_00437535`'s tail: `Battle_BeginFromCampaign` (`0x004A7158`) on the garrison and its
+    /// `+0x19A` besieger, then `g_battleCounty = county`.
+    pub fn sortie(self, unit: usize, county: u8) -> Option<crate::units_tick::Encounter> {
+        match self {
+            LeftCastle::Marched { sortie: Some(b), .. } => {
+                Some(crate::units_tick::Encounter { mover: unit, occupant: b, county })
+            }
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests;
 

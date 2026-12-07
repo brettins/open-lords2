@@ -79,10 +79,9 @@ fn a_besieger_that_loses_with_men_left_keeps_them_and_only_loses_the_siege() {
     let a = army(&mut units, 1, true, &[(TroopType::Peasant, 200)]);
     let d = army(&mut units, 2, false, &[(TroopType::Archer, 100)]);
     units.get_mut(a).unwrap().besieging_county = 2;
-    units.get_mut(d).unwrap().garrison_county = 2;
     units.get_mut(d).unwrap().besieged_by = a as u8;
     counties[2].owner = 2;
-    counties[2].garrison_unit = d;
+    crate::station::restore(&mut counties, &mut units, &[(d, 2)]).unwrap();
 
     let after = return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,

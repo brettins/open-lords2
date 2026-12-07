@@ -276,25 +276,6 @@ pub struct Game {
     /// not-encoded: session state. It cannot outlive the frame that set it, and
     /// the original's `g_selectedUnit` is not saved either.
     pub begin_move_order: Option<usize>,
-    /// **A halted march wants to know whether to combine** — `(mover,
-    /// occupant)`, both the local player's armies.
-    ///
-    /// `Map_ConfirmMoveOrder` (`0x004A9252`) asks *"Combine armies?"* —
-    /// `L2.eng` group 10 index 5, `g_hoverMergeUnit` (`0x00553F44`) — and
-    /// `MoveOrder_ConfirmCombine` (`0x004A975D`) passes the standing unit as
-    /// `Unit_OrderMove`'s fifth argument, so the merge happens on arrival
-    /// through `Army_Combine` (`0x004AA181`). **We ask later than that**: the
-    /// original's tile carries a stack and ours does not,
-    /// crosses your own army halts on `Entry::Occupied` where the original
-    /// walks over it. Same question, same words, same merge; a different
-    /// moment, which is `[I]`. Written by [`crate::turn::tick_units_only`],
-    /// consumed by the map screen's yes/no box.
-    ///
-    /// **Not for multiplayer as it stands**: the original's combine is network
-    /// command `0x2C`, and this answer is local.
-    ///
-    /// not-encoded: session state, like `begin_move_order` above.
-    pub combine_ask: Option<(usize, usize)>,
     /// **`g_mapZoom` (`0x0057CB18`), projected out of the campaign map.**
     ///
     /// The zoom is a global in the original and three arms that are *not* on

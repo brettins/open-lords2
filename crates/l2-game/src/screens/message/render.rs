@@ -232,7 +232,7 @@ pub(super) fn draw_garrison(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &
 
     let county = ctx.game.kingdom.counties.get(record.county as usize);
     let garrison = county
-        .map(|c| c.garrison_unit)
+        .map(|c| c.garrison_unit())
         .filter(|u| *u != 0)
         .and_then(|u| ctx.game.kingdom.campaign.units.get(u))
         .map_or(0, |u| u.men);

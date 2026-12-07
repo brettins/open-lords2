@@ -47,7 +47,8 @@ fn every_unit_in_every_save_is_imported_slot_for_slot() {
                 if ours.kind.is_combatant() { (f.role, 0) } else { (0, f.role) };
             assert_eq!(ours.defence_mark, mark, "{at}: +0x167 as a defence mark");
             assert_eq!(ours.cargo_county, cargo, "{at}: +0x167 as a cargo county");
-            assert_eq!(ours.garrison_county, f.garrison_county, "{at}: garrison");
+            let posted = kingdom.campaign.units.get(*slot).map(|u| u.garrison_county());
+            assert_eq!(posted, Some(f.garrison_county), "{at}: +0x198");
             assert_eq!(ours.besieging_county, f.besieging_county, "{at}: besieging");
             assert_eq!(ours.besieged_by, f.besieged_by, "{at}: +0x19A");
             // `+0x182 + e*6` and `+0x19C`. Defaulted, `Siege_BuildTick`
@@ -72,7 +73,14 @@ fn every_unit_in_every_save_is_imported_slot_for_slot() {
             for t in 0..7 {
                 assert_eq!(ours.troops[t], f.troops[t] as i32, "{at}: troop {t}");
             }
-            assert_eq!(kingdom.campaign.units.get(*slot), Some(ours), "{at}: in the kingdom");
+            // C295: the scenario's unit with its `+0x198` posted through the station.
+            let mut posted = l2_kingdom::Units::new();
+            posted.put(*slot, ours.clone());
+            let mut counties: [l2_kingdom::County; l2_kingdom::MAX_COUNTIES] =
+                core::array::from_fn(|_| l2_kingdom::County::new());
+            let garrison: Vec<_> = scenario.garrisons.iter().copied().filter(|(s, _)| s == slot).collect();
+            l2_kingdom::station::restore(&mut counties, &mut posted, &garrison).unwrap_or_else(|e| panic!("{at}: {e}"));
+            assert_eq!(kingdom.campaign.units.get(*slot), posted.get(*slot), "{at}: in the kingdom");
             checked += 1;
         }
     }
@@ -161,14 +169,15 @@ fn a_castle_garrison_reaches_the_county_it_is_standing_in() {
     for s in &saves {
         let scenario = Scenario::from_save(&s.save).expect("a save this code can read");
         let kingdom = scenario.kingdom(1);
-        for (slot, unit) in &scenario.units {
-            let county = unit.garrison_county as usize;
+        for (slot, unit) in kingdom.campaign.units.iter() {
+            let slot = &slot;
+            let county = unit.garrison_county() as usize;
             if county == 0 {
                 continue;
             }
             with_a_garrison += 1;
             assert_eq!(
-                kingdom.counties[county].garrison_unit, *slot,
+                kingdom.counties[county].garrison_unit(), *slot,
                 "{}: unit {slot} says it garrisons county {county}, and the county does not \
                  say so back — the derivation in `skeleton` ran before the county loop \
                  overwrote it, or not at all",

@@ -81,7 +81,6 @@ fn a_turn_in_flight_round_trips_every_field() {
             Contact::Castle { unit: 2, county: 3, outcome: Attack::Captured(report(1).aftermath.captures[0].unwrap()) },
             Contact::CastleBuilding { unit: 2, county: 3, arrival: CastleArrival::Siege(Err(SiegeRefusal::CastleRuined)) },
             Contact::Merged { mover: 1, into: 2 },
-            Contact::Blocked { mover: 3, occupant: 4 },
         ],
         pending_battles: vec![meet],
         granted: true,

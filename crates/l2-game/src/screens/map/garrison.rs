@@ -2,7 +2,7 @@
 
 use l2_kingdom::industry::garrison_cap;
 use l2_kingdom::map::{self, flags, terrain};
-use l2_kingdom::unit::{CombineRefusal, UnitKind};
+use l2_kingdom::unit::UnitKind;
 
 use crate::screen::{Ctx, Transition};
 use crate::screens::confirm::Ask;
@@ -70,7 +70,7 @@ pub(crate) fn pick(h: Hover, unit: usize, dest: (u8, u8)) -> Option<Ask> {
     } else if h.field != 0 {
         Some(Ask::DestroyField { unit, dest, town }) // `:3865` Ui_OpenConfirm(10, …)
     } else if h.merge != 0 {
-        None // [D] C226: 10/5 is asked on contact (turn/engine/tick.rs ask_combine).
+        Some(Ask::Combine { unit, dest, into: h.merge }) // `:3861` Ui_OpenConfirm(5, …), C295
     } else if h.garrison != 0 {
         Some(Ask::Garrison { unit, county: h.garrison, dest })
     } else if h.siege != 0 {
@@ -84,7 +84,7 @@ pub(crate) fn pick(h: Hover, unit: usize, dest: (u8, u8)) -> Option<Ask> {
 /// refuses with 0x11E, ahead of the answer; `true` when it refused.
 pub(crate) fn town_refusal(ctx: &mut Ctx, town: u8) -> bool {
     let held = town != 0
-        && ctx.game.kingdom.counties.get(town as usize).is_some_and(|c| c.garrison_unit != 0);
+        && ctx.game.kingdom.counties.get(town as usize).is_some_and(|c| c.garrison_unit() != 0);
     if held {
         let player = ctx.game.player;
         notice(ctx, player, 0x11E);
@@ -100,8 +100,9 @@ pub(crate) fn answer_move(
     dest: (u8, u8),
     town: u8,
 ) -> Transition {
+    l2_net::trace!("call", 0x004A983B, "MoveOrder_Confirm", unit = unit as i64);
     if !town_refusal(ctx, town) && yes {
-        ctx.issue(crate::command::MoveUnit { unit, dest });
+        ctx.issue(crate::command::MoveUnit { unit, dest, merge: 0 });
     }
     Transition::Pop
 }
@@ -114,11 +115,12 @@ pub(crate) fn answer_siege(
     county: u8,
     dest: (u8, u8),
 ) -> Transition {
+    l2_net::trace!("call", 0x004A960F, "MoveOrder_ConfirmSiege", unit = unit as i64);
     if !yes {
         return Transition::Pop;
     }
     let Some(c) = ctx.game.kingdom.counties.get(county as usize) else { return Transition::Pop };
-    let (keep, degraded) = (c.garrison_unit, c.castle_degraded);
+    let (keep, degraded) = (c.garrison_unit(), c.castle_degraded);
     let besieged = keep != 0
         && ctx.game.kingdom.campaign.units.get(keep).is_some_and(|g| g.besieged_by != 0);
     let player = ctx.game.player;
@@ -127,7 +129,7 @@ pub(crate) fn answer_siege(
     } else if keep == 0 {
         notice(ctx, player, if degraded == 0 { 0x11D } else { 0x11C }); // `:3961`/`:3964`
     } else {
-        ctx.issue(crate::command::MoveUnit { unit, dest }); // `:3968`
+        ctx.issue(crate::command::MoveUnit { unit, dest, merge: 0 }); // `:3968`
     }
     Transition::Pop
 }
@@ -153,19 +155,27 @@ pub(crate) fn hover_distance(field: &l2_kingdom::movement::DistanceField, dest: 
     least as usize + 1
 }
 
-/// MoveOrder_ConfirmCombine 0x004A975D: over the cap, `Msg_Enqueue(0, g_localPlayer, 0x112, …)`
-/// (`004a0000.c:4009`).
-pub(crate) fn answer_combine(ctx: &mut Ctx, yes: bool) -> Transition {
-    let Some((mover, occupant)) = ctx.game.combine_ask.take() else { return Transition::Pop };
+/// MoveOrder_ConfirmCombine 0x004A975D: `men[into] + men[unit] < 0x5DD` orders the march with
+/// `Unit_OrderMove(…, into)`, else `Msg_Enqueue(0, g_localPlayer, 0x112, …)` (`004a0000.c:4009`).
+/// C295: the 0xA7 refusal is `Army_Combine` (`0x004AA181`)'s, on arrival.
+pub(crate) fn answer_combine(
+    ctx: &mut Ctx,
+    yes: bool,
+    unit: usize,
+    dest: (u8, u8),
+    into: usize,
+) -> Transition {
+    l2_net::trace!("call", 0x004A975D, "MoveOrder_ConfirmCombine", unit = unit as i64);
     if !yes {
         return Transition::Pop;
     }
-    let player = ctx.game.player;
-    match ctx.issue(crate::command::CombineArmies { occupant, mover }) {
-        Err(CombineRefusal::TooMany) => notice(ctx, player, 0x112),
-        // [I] MoveOrder_ConfirmGarrison's merc refusal 0xA7 (`004a0000.c:3925`); the combine has none.
-        Err(CombineRefusal::TwoMercenaryBands) => notice(ctx, player, 0xA7),
-        _ => {}
+    let units = &ctx.game.kingdom.campaign.units;
+    let men = |id: usize| units.get(id).map_or(0, |u| u.men);
+    if men(into) + men(unit) < 0x5DD {
+        ctx.issue(crate::command::MoveUnit { unit, dest, merge: into });
+    } else {
+        let player = ctx.game.player;
+        notice(ctx, player, 0x112);
     }
     Transition::Pop
 }
@@ -177,7 +187,7 @@ pub(crate) fn garrison_refusal(ctx: &Ctx, unit: usize, county: u8) -> Option<u16
     let c = ctx.game.kingdom.counties.get(county as usize)?;
     // `DAT_004d8a0c[castleType]` is g_castleGarrisonCap for types 1..5 (job/castle.rs castle_word).
     let mut room = garrison_cap(&ctx.game.kingdom.tables, c.castle_type);
-    let garrison = (c.garrison_unit != 0).then(|| units.get(c.garrison_unit)).flatten();
+    let garrison = (c.garrison_unit() != 0).then(|| units.get(c.garrison_unit())).flatten();
     if let Some(g) = garrison {
         room -= g.men;
         if g.besieged_by != 0 {
@@ -208,6 +218,7 @@ pub(crate) fn answer_garrison(
     county: u8,
     dest: (u8, u8),
 ) -> Transition {
+    l2_net::trace!("call", 0x004A9372, "MoveOrder_ConfirmGarrison", unit = unit as i64);
     if !yes {
         return Transition::Pop;
     }
@@ -232,7 +243,7 @@ pub(crate) fn answer_garrison(
         Some(group) => notice(ctx, to, group),
         // `Unit_OrderMove(g_localPlayer, g_selectedUnit, g_moveTargetX, g_moveTargetY, 0)`.
         None => {
-            ctx.issue(crate::command::MoveUnit { unit, dest });
+            ctx.issue(crate::command::MoveUnit { unit, dest, merge: 0 });
         }
     }
     Transition::Pop

@@ -258,10 +258,15 @@ impl Scenario {
             });
         }
 
-        let mut units = Vec::new();
+        let (mut units, mut garrisons) = (Vec::new(), Vec::new());
         for u in save.units()?.iter().filter(|u| u.is_live()) {
-            units.push((u.index, read_unit(u)?));
+            let (unit, garrison) = read_unit(u)?;
+            if garrison != 0 {
+                garrisons.push((u.index, garrison));
+            }
+            units.push((u.index, unit));
         }
+        check_garrisons(&units, &garrisons)?;
         let mercenaries = read_mercenaries(save, county_count, &units)?;
         for (id, c) in counties.iter().enumerate() {
             let Some(c) = c else { continue };
@@ -303,6 +308,7 @@ impl Scenario {
             mercenaries,
             explored: read_explored(save, local_player)?,
             units,
+            garrisons,
             routes: {
                 let rows = save.merchant_routes()?;
                 let mut routes = MerchantRoutes::none();

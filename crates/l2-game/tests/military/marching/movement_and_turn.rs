@@ -107,7 +107,7 @@ fn watching_the_map_does_not_give_an_army_extra_movement() {
     let id = army_at(&mut g, 1, 1, 300, here);
     let far = (here.0, here.1.saturating_sub(30));
     assert!(here.1 - far.1 > 20, "the destination is well out of one season's reach");
-    g.order_unit_move(id, far).expect("a path across open ground");
+    g.order_unit_move(id, far, 0).expect("a path across open ground");
     let allowance = g.kingdom.campaign.units.get(id).map_or(0, |u| u.move_allowance);
 
     for _ in 0..1_000 {

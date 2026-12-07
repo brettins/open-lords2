@@ -84,7 +84,6 @@ use l2_view::{text, Canvas, Clip, Ink, Tags};
 use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::county;
-use crate::screens::confirm;
 use crate::screens::menubar;
 use crate::turn;
 use crate::shell::{font, Pen};
@@ -293,6 +292,9 @@ mod panel;
 mod reselect;
 mod terrain;
 mod units;
+mod pick;
+pub use pick::Pick;
+mod click;
 mod wide;
 pub(crate) mod garrison;
 

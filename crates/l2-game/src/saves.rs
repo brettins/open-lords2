@@ -205,11 +205,6 @@ pub fn read_path(path: &Path, tables: Tables) -> Result<Game, Error> {
     // `004a0000.c:5952-5956`. The blocks are the codec; this is the loader.
     save::resume(&mut game);
     alone(&mut game);
-    let k = &mut game.kingdom;
-    let n = k.county_count;
-    let l2_kingdom::Kingdom { counties, realms, campaign, .. } = k;
-    // #59: saves from before the garrison_apply fix; see repair_garrison_missions.
-    l2_kingdom::conquest::repair_garrison_missions(&campaign.map, counties, realms, &mut campaign.units, n);
     Ok(game)
 }
 

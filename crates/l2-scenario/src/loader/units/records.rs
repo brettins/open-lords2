@@ -92,7 +92,7 @@ pub(super) fn read_mercenaries(
     Ok(bands)
 }
 
-pub(super) fn read_unit(u: &l2_formats::save::Unit) -> Result<Unit, ImportError> {
+pub(super) fn read_unit(u: &l2_formats::save::Unit) -> Result<(Unit, u8), ImportError> {
     let kind =
         UnitKind::from_byte(u.kind).ok_or(ImportError::UnitKind { unit: u.index, byte: u.kind })?;
     if u.owner as usize > MAX_REALMS {
@@ -105,97 +105,104 @@ pub(super) fn read_unit(u: &l2_formats::save::Unit) -> Result<Unit, ImportError>
     for (t, slot) in troops.iter_mut().enumerate() {
         *slot = u.troops[t] as i32;
     }
-    Ok(Unit {
-        owner: u.owner,
-        owner_is_human: u.owner_is_human,
-        shield: u.shield,
-        player_driven: u.player_driven,
-        kind,
-        facing: u.facing,
-        x: u.x,
-        y: u.y,
-        county: u.county,
-        home_county: u.home_county,
-        // The original has no "no destination" encoding for `+0x16`/`+0x17` —
-        // the pair is always a tile, and `needs_destination` is the bit that
-        // says whether it means anything. Carried as `Some` for that reason:
-        dest: Some((u.dest_x, u.dest_y)),
-        path: u.path(),
-        moving: u.move_state != 0,
-        // +0x14C == 1: ordered, not started; Units_AnyMovingOfKind 0x004A4F5B promotes it to 2 [V].
-        ordered: u.move_state == 1,
-        on_road: u.on_road,
-// **`+0x149 … +0x14B` are not read**, and this is a default
-        // an import. `l2_formats::save::Unit` stops at `+0x14C`; adding the
-        // three bytes is `l2-formats`' business and `docs/agents.md` reserves
-        // that crate for the lead session.
-//
-        // counter is not being consulted. A unit whose last march ended
-        // part-way through a tile carries that progress on disk and would get
-        // it back; here it starts the next order from the near edge instead —
-        // at worst fifteen-sixteenths of one tile's crossing, once, on the
-        // first leg after a load. `docs/decisions.md` **C134**.
-//
-        // The latch defaults **set**, which is `Unit_Spawn`'s own value
-        // (`0x0046E1B0`: `field_0x14b |= 1`) and the state the original leaves
-        // a unit in when it stops for want of moves — `Unit_Step`'s budget
-        // test is inside the latched arm,
-        // on a tile edge by construction. Defaulting it clear would make every
-        // imported unit stand still for its first crossing.
-        sub_tile: 0,
-        sub_frame: 0,
-        at_tile_edge: true,
-        name_index: u.name_index,
-        needs_destination: u.needs_destination,
-        dest_county: u.dest_county,
-        moves_used: u.moves_used as i32,
-        move_allowance: u.move_allowance as i32,
-        starvation: u.starvation as i32,
-        wages: u.wages,
-        // `+0x164`. A merchant keeps its **route cursor** in the low byte of the
-        // same field; `l2_kingdom::merchant::cursor_of` is the reading that
-        // knows which is which.
-        year_formed: u.year_formed as i32,
-        morale: u.morale as i32,
-        men: u.men,
-        troops,
-        // `+0x195…+0x197`. A band id of 0 is no band,
-        // type mean nothing without it.
-        mercenaries: (u.merc_band != 0)
-            .then(|| {
-                TroopType::from_index(u.merc_troop as usize)
-                    .map(|troop| Mercenaries { band: u.merc_band, troop, men: u.merc_men })
-            })
-            .flatten(),
-        garrison_county: u.garrison_county,
-        besieging_county: u.besieging_county,
-        besieged_by: u.besieged_by,
-        // **`+0x167` is one byte and `Unit` models it as two fields**, because
-        // the meanings: the county-defence
-        // mark on an army or a mob, the cargo county on a transport, and — this
-        // one is neither — the county a *merchant* was spawned in, which
-        // `Merchant_SpawnAll` writes once and nothing ever updates.
-        defence_mark: if kind.is_combatant() { u.role } else { 0 },
-        cargo_county: if kind.is_combatant() { 0 } else { u.role },
-        // `+0x182 + e*6` and `+0x19C`. Defaulted, `Siege_BuildTick`
-        // (`0x004A8507`) skipped every `ordered == 0` record, so `remaining`
-        // was 0 and the first tick reported ready: phase 2 launched the assault
-        // three seasons early. `docs/decisions.md` C235.
-        engines: core::array::from_fn(|e| l2_kingdom::siege::EngineBuild {
-            ordered: u.engines[e].ordered,
-            percent: u.engines[e].percent,
-            work_done: u.engines[e].work_done,
-        }),
-        siege_seasons_left: u.siege_seasons_left,
-        // `+0x1A` and `+0x19B` — the AI's mission byte and the county it is
-        // about (`l2_kingdom::ai_army::Mission`), read by `Ai_RunMission`
-        // (`0x004A57AC`) and `Ai_MissionAssistAlly` (`0x004A599D`). Defaulted
-        // to 0, every imported AI army lost its first turn to `run_mission`'s
-        // fallback arm and then attacked: a garrison carrying `+0x1A = 5`
-        // (`battle-before.sav` slot 4) became `Mission::SEEK_ENEMY` and walked
-        // out of its castle on turn two.
-        mission: u.mission,
-        mission_county: u.mission_county,
-    })
+    let mut unit = Unit::new(kind, u.owner, u.x, u.y);
+    unit.owner_is_human = u.owner_is_human;
+    unit.shield = u.shield;
+    unit.player_driven = u.player_driven;
+    unit.facing = u.facing;
+    unit.county = u.county;
+    unit.home_county = u.home_county;
+    // The original has no "no destination" encoding for `+0x16`/`+0x17` —
+    // the pair is always a tile, and `needs_destination` is the bit that
+    // says whether it means anything. Carried as `Some` for that reason:
+    unit.dest = Some((u.dest_x, u.dest_y));
+    unit.path = u.path();
+    unit.moving = u.move_state != 0;
+    // +0x14C == 1: ordered, not started; Units_AnyMovingOfKind 0x004A4F5B promotes it to 2 [V].
+    unit.ordered = u.move_state == 1;
+    unit.on_road = u.on_road;
+    // **`+0x149 … +0x14B` are not read**, and this is a default
+    // an import. `l2_formats::save::Unit` stops at `+0x14C`; adding the
+    // three bytes is `l2-formats`' business and `docs/agents.md` reserves
+    // that crate for the lead session.
+    //
+    // counter is not being consulted. A unit whose last march ended
+    // part-way through a tile carries that progress on disk and would get
+    // it back; here it starts the next order from the near edge instead —
+    // at worst fifteen-sixteenths of one tile's crossing, once, on the
+    // first leg after a load. `docs/decisions.md` **C134**.
+    //
+    // The latch defaults **set**, which is `Unit_Spawn`'s own value
+    // (`0x0046E1B0`: `field_0x14b |= 1`) and the state the original leaves
+    // a unit in when it stops for want of moves — `Unit_Step`'s budget
+    // test is inside the latched arm,
+    // on a tile edge by construction. Defaulting it clear would make every
+    // imported unit stand still for its first crossing.
+    unit.sub_tile = 0;
+    unit.sub_frame = 0;
+    unit.at_tile_edge = true;
+    unit.name_index = u.name_index;
+    unit.needs_destination = u.needs_destination;
+    unit.dest_county = u.dest_county;
+    unit.moves_used = u.moves_used as i32;
+    unit.move_allowance = u.move_allowance as i32;
+    unit.starvation = u.starvation as i32;
+    unit.wages = u.wages;
+    // `+0x164`. A merchant keeps its **route cursor** in the low byte of the
+    // same field; `l2_kingdom::merchant::cursor_of` is the reading that
+    // knows which is which.
+    unit.year_formed = u.year_formed as i32;
+    unit.morale = u.morale as i32;
+    unit.men = u.men;
+    unit.troops = troops;
+    // `+0x195…+0x197`. A band id of 0 is no band,
+    // type mean nothing without it.
+    unit.mercenaries = (u.merc_band != 0)
+        .then(|| {
+            TroopType::from_index(u.merc_troop as usize)
+                .map(|troop| Mercenaries { band: u.merc_band, troop, men: u.merc_men })
+        })
+        .flatten();
+    unit.besieging_county = u.besieging_county;
+    unit.besieged_by = u.besieged_by;
+    // **`+0x167` is one byte and `Unit` models it as two fields**, because
+    // the meanings: the county-defence
+    // mark on an army or a mob, the cargo county on a transport, and — this
+    // one is neither — the county a *merchant* was spawned in, which
+    // `Merchant_SpawnAll` writes once and nothing ever updates.
+    unit.defence_mark = if kind.is_combatant() { u.role } else { 0 };
+    unit.cargo_county = if kind.is_combatant() { 0 } else { u.role };
+    // `+0x182 + e*6` and `+0x19C`. Defaulted, `Siege_BuildTick`
+    // (`0x004A8507`) skipped every `ordered == 0` record, so `remaining`
+    // was 0 and the first tick reported ready: phase 2 launched the assault
+    // three seasons early. `docs/decisions.md` C235.
+    unit.engines = core::array::from_fn(|e| l2_kingdom::siege::EngineBuild {
+        ordered: u.engines[e].ordered,
+        percent: u.engines[e].percent,
+        work_done: u.engines[e].work_done,
+    });
+    unit.siege_seasons_left = u.siege_seasons_left;
+    // `+0x1A` and `+0x19B` — the AI's mission byte and the county it is
+    // about (`l2_kingdom::ai_army::Mission`), read by `Ai_RunMission`
+    // (`0x004A57AC`) and `Ai_MissionAssistAlly` (`0x004A599D`). Defaulted
+    // to 0, every imported AI army lost its first turn to `run_mission`'s
+    // fallback arm and then attacked: a garrison carrying `+0x1A = 5`
+    // (`battle-before.sav` slot 4) became `Mission::SEEK_ENEMY` and walked
+    // out of its castle on turn two.
+    unit.mission = u.mission;
+    unit.mission_county = u.mission_county;
+    // `+0x152`, C295.
+    unit.merge_target = u.merge_target;
+    Ok((unit, u.garrison_county))
 }
 
+/// C295: the import refuses the castle links [`l2_kingdom::station::restore`] would, so the
+/// kingdom built from them in `Scenario::skeleton` cannot be refused.
+pub(super) fn check_garrisons(units: &[(usize, Unit)], garrisons: &[(usize, u8)]) -> Result<(), ImportError> {
+    let mut counties: [County; l2_kingdom::MAX_COUNTIES] = core::array::from_fn(|_| County::new());
+    let mut slots = Units::new();
+    for (slot, unit) in units.iter().filter(|(slot, _)| *slot < MAX_UNITS) {
+        slots.put(*slot, unit.clone());
+    }
+    l2_kingdom::station::restore(&mut counties, &mut slots, garrisons).map_err(ImportError::Station)
+}

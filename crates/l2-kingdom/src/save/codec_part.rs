@@ -655,7 +655,8 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   above, assume the number has moved.*
 /// * 36 — the engagement budgets `DAT_00553080`, 48 bytes after the playlist's cursor
 ///   (00490000.c:3455-3461; read at 00480000.c:4393).
-pub const VERSION: u32 = 36;
+/// * 37 — `+0x152`, one byte per unit; the castle link checked on load (C295). **Refusal**.
+pub const VERSION: u32 = 37;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;
@@ -686,6 +687,8 @@ pub enum LoadError {
     MapSize(u32),
     /// More mercenary bands in play than there are bands.
     BandCount(u32),
+    /// C295: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
+    Station(crate::station::StationError),
 }
 
 impl core::fmt::Display for LoadError {
@@ -724,16 +727,7 @@ impl core::fmt::Display for LoadError {
                 "{n} mercenary bands in play, and there are {}",
                 crate::mercenary::MERCENARY_BANDS
             ),
+            LoadError::Station(e) => write!(f, "{e}"),
         }
     }
 }
-
-impl std::error::Error for LoadError {}
-
-impl From<CodecError> for LoadError {
-    fn from(e: CodecError) -> LoadError {
-        LoadError::Malformed(e)
-    }
-}
-
-

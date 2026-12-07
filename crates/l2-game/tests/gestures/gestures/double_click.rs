@@ -133,12 +133,13 @@ fn a_double_click_on_the_garrison_widget_opens_the_garrison() {
     g.kingdom.campaign.map.county[tile] = 1;
     g.kingdom.campaign.map.terrain[tile] = l2_kingdom::map::terrain::CASTLE_PLOT + 1;
     g.kingdom.campaign.map.flags[tile] |= l2_kingdom::map::flags::SETTLEMENT;
-    g.kingdom.counties[1].garrison_unit = 7;
+    let keep = g.kingdom.campaign.units.spawn(l2_kingdom::Unit::new(l2_kingdom::UnitKind::Army, 1, 20, 20)).unwrap();
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 1)]).unwrap();
     g.map_zoom_far = false;
     let mut m = Machine::new(ScreenId::Campaign);
     m.push(ScreenId::Info(Target::Tile(tile)));
     let at = on(GARRISON_WIDGET);
     send(&mut m, &mut g, &a, Event::DoubleClick { x: at.0, y: at.1 });
-    assert_eq!(m.top_id(), Some(ScreenId::Info(Target::Unit(7))), "FUN_00438ACC ran on the double click");
+    assert_eq!(m.top_id(), Some(ScreenId::Info(Target::Unit(keep))), "FUN_00438ACC ran on the double click");
 }
 

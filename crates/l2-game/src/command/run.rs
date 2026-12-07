@@ -29,13 +29,6 @@ impl Order for OrderCastle {
     }
 }
 
-impl Order for CombineArmies {
-    type Reply = Result<i32, l2_kingdom::unit::CombineRefusal>;
-    fn run(self, game: &mut Game) -> Self::Reply {
-        l2_kingdom::unit::combine(&mut game.kingdom.campaign.units, self.occupant, self.mover)
-    }
-}
-
 impl Order for ValidateSiegeLink {
     type Reply = ();
     fn run(self, game: &mut Game) {
@@ -205,7 +198,7 @@ via_game! {
         |g, o| g.split_army(o.army, &o.basket, o.into);
     LeaveCastle -> l2_kingdom::conquest::LeftCastle = |g, o| g.leave_castle(o.unit);
     DisbandArmy -> Result<(u8, i32), l2_kingdom::DisbandRefusal> = |g, o| g.disband_army(o.army);
-    MoveUnit -> Option<usize> = |g, o| g.order_unit_move(o.unit, o.dest);
+    MoveUnit -> Option<usize> = |g, o| g.order_unit_move(o.unit, o.dest, o.merge);
     MoveLabour -> i32 = |g, o| g.move_labour(o.county, o.from, o.to, o.icons);
     BalanceLabour -> i32 = |g, o| g.balance_labour(o.county, o.cluster, o.fill);
     BalanceAllLabour -> i32 = |g, o| g.balance_all_labour(o.county);

@@ -54,7 +54,7 @@ impl Script {
         let mut out: Vec<GameCommand> = Vec::new();
         match tick {
             2 => out.push(cmd::SetTaxRate { county: self.county, rate: 3 }.into()),
-            3 => out.push(cmd::MoveUnit { unit: self.mine, dest: self.target }.into()),
+            3 => out.push(cmd::MoveUnit { unit: self.mine, dest: self.target, merge: 0 }.into()),
             _ => {}
         }
         if turn::pending_question(game).is_some() {

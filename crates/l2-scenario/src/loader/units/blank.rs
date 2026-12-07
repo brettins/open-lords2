@@ -179,30 +179,9 @@ impl Scenario {
             c.herd_crowding = land::herd_crowding(&tables, c.herd, c.fields_cattle);
         }
 
-        // The original keeps both halves — county `+0x1BC` names the unit and
-        // unit `+0x198` names the county (`docs/armies.md` §2, both **[V]**) —
-        // and `Castle_Garrison` writes them together. We import only the unit's
-        // half, as [`Unit::garrison_county`], while **every** consumer reads the
-        // county's: `conquest`'s ownership test, `divide`, `siege`'s
-        // still-inside check, and `Map_DrawFrame`'s castle flag, which is gated
-        // on `county.garrisonUnit != 0`. `County::new` seeds it to 0 and no
-        // import path overwrote it,
-        // garrisoned anywhere** — including the five siege fixtures that exist
-        // for exactly that position,
-        // symptom that exposed it was the castle flag never drawing; the
-        // consequences in `conquest` and `siege` were the same bug and had not
-        // been noticed. C59.
-        for (slot, unit) in &self.units {
-            let county = unit.garrison_county as usize;
-            if county == 0 || *slot >= MAX_UNITS {
-                continue;
-            }
-            if let Some(c) = k.counties.get_mut(county) {
-                if c.garrison_unit == 0 {
-                    c.garrison_unit = *slot;
-                }
-            }
-        }
+        // C59: county `+0x1BC` is derived from unit `+0x198`; C295: through the station.
+        l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &self.garrisons)
+            .expect("Scenario::read refuses what restore refuses");
         k
     }
 }

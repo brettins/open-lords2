@@ -79,8 +79,7 @@ fn a_siege_laid_on_the_map_is_carried_to_its_assault_by_ending_the_turn() {
     g.kingdom.counties[2].population = 10;
 
     let garrison = army_at(&mut g, 2, 2, 40, keep);
-    g.kingdom.campaign.units.get_mut(garrison).unwrap().garrison_county = 2;
-    g.kingdom.counties[2].garrison_unit = garrison;
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(garrison, 2)]).unwrap();
 
     let besieger = army_at(&mut g, 1, 1, 800, camp);
     {

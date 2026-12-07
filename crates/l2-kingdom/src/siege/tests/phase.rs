@@ -25,22 +25,20 @@ fn the_cursor_stops_on_the_army_whose_engines_came_in() {
 
 #[test]
 fn the_phase_opens_by_breaking_links_that_no_longer_agree() {
-    let (counties, realms, mut units) = besieged_county();
+    let (mut counties, mut realms, mut units) = besieged_county();
     let army = besieger(&mut units, 400);
     begin_siege(T, &counties, &realms, &mut units, army, 4, 1).unwrap();
 
-    let garrison = counties[4].garrison_unit;
-    units.get_mut(garrison).unwrap().garrison_county = 0;
+    let garrison = counties[4].garrison_unit();
+    let g = crate::station::garrison(&units, garrison).unwrap();
+    let map = crate::map::CampaignMap::empty();
+    let mut names = crate::unit::ArmyNames::new();
+    crate::station::leave(T, &map, &mut counties, &mut realms, &mut units, &mut names, g, 1);
     start_phase(&counties, &mut units);
     assert_eq!(units.get(army).unwrap().besieging_county, 0);
-
-    // `Siege_ValidateLink` clears `+0x199` and touches `+0x19A` not at all;
-    // the county sweep that would clear it ran *before* the validation
-    // pass in the same call. So the pair takes two turn-phase-2s to come
-// fully apart, and this asserts the lag.
-    assert_eq!(units.get(garrison).unwrap().besieged_by, army as u8, "stale for one turn");
-    start_phase(&counties, &mut units);
-    assert_eq!(units.get(garrison).unwrap().besieged_by, 0, "and gone on the next");
+    // `FUN_00437535` (`0x00437535`) keeps `+0x19A` for its sortie; C295: the sweep no longer
+    // reaches a garrison that left.
+    assert_eq!(units.get(garrison).unwrap().besieged_by, army as u8);
 }
 
 #[test]
@@ -64,9 +62,9 @@ fn a_besieged_garrison_cannot_be_reinforced_and_may_only_sortie() {
     assert!(!garrison_is_besieged(&counties, &units, 4));
     begin_siege(T, &counties, &realms, &mut units, army, 4, 1).unwrap();
     assert!(garrison_is_besieged(&counties, &units, 4));
-    assert_eq!(sortie_target(&units, counties[4].garrison_unit), Some(army));
+    assert_eq!(sortie_target(&units, counties[4].garrison_unit()), Some(army));
     break_siege(&counties, &mut units, army);
-    assert_eq!(sortie_target(&units, counties[4].garrison_unit), None);
+    assert_eq!(sortie_target(&units, counties[4].garrison_unit()), None);
 }
 
 #[test]

@@ -213,7 +213,6 @@ pub(crate) fn furnished(seed: u64) -> Kingdom {
         c.enemy_troops = 32 + n;
 
         c.mercenary_offer = (id % 12 + 1) as u8;
-        c.garrison_unit = id + 3;
         c.levy_surcharge = (id as i32 % 4) * 5 + 5;
 
         c.castle_type = (id % 6) as u8;

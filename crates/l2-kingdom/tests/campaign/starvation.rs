@@ -63,7 +63,7 @@ fn a_garrisoned_army_is_fed_by_the_castle() {
     k.counties[1].herd = 0;
     k.counties[1].grain = 0;
     let id = army(&mut k, 1, 1, 400, 5, 5);
-    k.campaign.units.get_mut(id).unwrap().garrison_county = 1;
+    l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(id, 1)]).unwrap();
 
     for _ in 0..8 {
         let mut report = l2_kingdom::report::SeasonReport::new();

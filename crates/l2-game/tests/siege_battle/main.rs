@@ -210,7 +210,7 @@ fn castle_with_garrison(
     let garrison = army_at(g, owner, county, men, (keep.0 - 1, keep.1));
     march(g, garrison, keep);
     run_until(m, g, a, "the garrison walking in", |_, g| {
-        g.kingdom.counties[county as usize].garrison_unit == garrison
+        g.kingdom.counties[county as usize].garrison_unit() == garrison
     });
     (keep, garrison)
 }

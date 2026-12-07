@@ -45,38 +45,6 @@ impl MapScreen {
         None
     }
 
-    /// `Map_ResolvePick` (`0x0046D5FE`) reads it out of the tile record —
-    /// `g_pickedTileUnit = g_tiles[t].unit` — so in the original a click
-    /// **anywhere on a unit's tile** is that unit. This asked the unit's little
-    /// *marker* instead, a box `unit_marker_half + 1` around the tile centre,
-    /// which at near zoom is nine pixels across on a diamond that is 58 × 30.
-    ///
-    /// That is what a player reported as *"if I click a merchant while the map
-    /// has a different county selected it will open up the tax window"*: the
-    /// click missed the box, fell past the unit arm and past the settlement,
-    /// town and field arms, and landed on our own "a second click on the
-    /// selected county opens it". Same shape as the mine (`docs/decisions.md`
-    /// C57)
-    pub fn unit_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<usize> {
-        if !self.map_clip().contains(x, y) {
-            return None;
-        }
-        let units = &ctx.game.kingdom.campaign.units;
-        if let Some((tx, ty)) = self.pick_tile(x, y) {
-            if let Some(id) = units.iter().find(|(_, u)| u.x == tx && u.y == ty).map(|(id, _)| id) {
-                return Some(id);
-            }
-        }
-        units.iter().find_map(|(id, u)| {
-            if u.is_garrisoned() {
-                let (cx, cy) = campaign::tile_centre(self.view, &self.zoom, u.x as usize, u.y as usize)?;
-                let r = unit_marker_half(&self.zoom, u) + 1;
-                return ((x - cx).abs() <= r && (y - cy).abs() <= r).then_some(id);
-            }
-            self.unit_sprite_covers(ctx, id, u, x, y).then_some(id)
-        })
-    }
-
     pub(super) fn unit_sprite_covers(&self, ctx: &Ctx, id: usize, u: &l2_kingdom::Unit, x: i32, y: i32) -> bool {
         let Some((cx, cy)) =
             campaign::tile_centre(self.view, &self.zoom, u.x as usize, u.y as usize)
@@ -178,30 +146,9 @@ impl MapScreen {
             .unwrap_or_default();
     }
 
+    /// `Map_Click` (`0x0043CE1A`)'s kind-1 arm for the local player's army: `Siege_ValidateLink`
+    /// (`0x004A8426`) on a `+0x199` besieger, then screen `0x1D` or `Panel_MoveButton` (`0x004371CE`).
     pub(super) fn click_unit(&mut self, ctx: &mut Ctx, unit: usize) -> Transition {
-        // ```c
-        // else if (g_counties[g_pickedTileCounty].owner == g_localPlayer) {
-        //     DAT_00553C64 = g_pickedTileUnit;                  /* the trading unit */
-        //     if (g_counties[g_pickedTileCounty].townTile != 0) {
-        //         g_selectedCounty = g_pickedTileCounty;
-        //         Map_CentreOnTile(g_counties[...].townTile);
-        //         g_screenId = 8;
-        //     }
-        // } else Msg_Enqueue(..., 0x70, ...);
-        // ```
-//
-        // merchant" — which `docs/screens.md` §6 and `docs/symbols.md` both said
-// A merchant belongs to nobody and is
-        // clickable while it stands in a county you own. C50.
-        if ctx.game.kingdom.campaign.units.get(unit).map(|u| u.kind)
-            == Some(l2_kingdom::UnitKind::Merchant)
-        {
-            return self.click_merchant(ctx, unit);
-        }
-        if !ctx.game.is_players_unit(unit) {
-            self.status = "NOT YOUR UNIT".into();
-            return Transition::Stay;
-        }
         ctx.issue(crate::command::ValidateSiegeLink { unit });
         let besieging =
             ctx.game.kingdom.campaign.units.get(unit).is_some_and(|u| u.besieging_county != 0);
@@ -271,8 +218,8 @@ impl MapScreen {
         if let Some(ask) = super::garrison::pick(hover, unit, dest) {
             return Transition::Push(ScreenId::Confirm(ask));
         }
-        // Map_ConfirmMoveOrder 0x004A9252 `:3850` MoveOrder_Confirm; C226: the merge rung marches.
-        if hover.merge == 0 && super::garrison::town_refusal(ctx, hover.town) {
+        // Map_ConfirmMoveOrder 0x004A9252 `:3850` MoveOrder_Confirm; C295 closes C226.
+        if super::garrison::town_refusal(ctx, hover.town) {
             return Transition::Stay;
         }
         self.order_march(ctx, unit, dest)
@@ -280,7 +227,7 @@ impl MapScreen {
 
     pub(super) fn order_march(&mut self, ctx: &mut Ctx, unit: usize, dest: (u8, u8)) -> Transition {
         l2_net::trace!("call", 0x004A983B, "MoveOrder_Confirm", unit = unit as i64);
-        match ctx.issue(crate::command::MoveUnit { unit, dest }) {
+        match ctx.issue(crate::command::MoveUnit { unit, dest, merge: 0 }) {
             Some(0) => self.status = "THAT TILE CANNOT BE REACHED - THE ARMY STANDS".into(),
             Some(steps) => {
                 let left = ctx

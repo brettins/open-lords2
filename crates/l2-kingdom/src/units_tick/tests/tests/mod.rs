@@ -2,6 +2,7 @@
 mod marching;
 mod stacking;
 mod occupied;
+mod merging;
 pub use marching::*;
 
 use super::*;
@@ -215,8 +216,10 @@ fn two_enemy_armies_meeting_raise_a_battle_and_stop_the_sweep() {
     );
 }
 
+/// `Unit_EnterOccupiedTile` (`0x004658C1`) :4267-4272: a human army walks over its own unless
+/// `+0x152` names it, C295. Its ablation: the `merge as usize != occ` test in `enter_occupied`.
 #[test]
-fn a_friendly_unit_blocks_rather_than_fights() {
+fn a_human_army_walks_over_its_own_unless_ordered_to_merge() {
     let mut k = kingdom();
     let a = army(&mut k, 1, 5, 10);
     let b = army(&mut k, 1, 6, 10);
@@ -224,5 +227,7 @@ fn a_friendly_unit_blocks_rather_than_fights() {
         .unwrap();
     let t = k.tick_units();
     assert_eq!(t.battle(), None);
-    assert_eq!(t.contacts, vec![Contact::Blocked { mover: a, occupant: b }]);
+    assert_eq!(t.contacts, vec![]);
+    assert_eq!(k.campaign.units.get(a).unwrap().tile(), (6, 10), "on the other army's tile");
+    assert_eq!(k.campaign.units.get(b).map(|u| u.men), Some(100), "and both stand");
 }

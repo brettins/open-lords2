@@ -221,12 +221,9 @@ impl Kingdom {
             return;
         }
 
-        if let Entry::Occupied(occupant) = step.entry {
+        if let (Entry::Occupied(occupant), Arm::Battle(_)) = (step.entry, arm) {
             let county = self.campaign.units.get(occupant).map_or(0, |o| o.county);
-            out.contacts.push(match arm {
-                Arm::Battle(_) => Contact::Battle(Encounter { mover: id, occupant, county }),
-                _ => Contact::Blocked { mover: id, occupant },
-            });
+            out.contacts.push(Contact::Battle(Encounter { mover: id, occupant, county }));
         }
     }
 

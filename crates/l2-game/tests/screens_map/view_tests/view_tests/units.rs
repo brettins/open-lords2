@@ -211,7 +211,7 @@ fn a_merchant_is_clickable_over_its_whole_tile_whichever_county_is_selected() {
         let mut ok = 0;
         for &(x, y) in pts {
             let ctx = Ctx { game, assets: &assets };
-            if screen.unit_at(&ctx, x, y) == Some(merchant) {
+            if screen.pick_at(&ctx, x, y).map(|p| p.unit) == Some(merchant) {
                 ok += 1;
             }
         }

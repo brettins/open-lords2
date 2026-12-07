@@ -183,3 +183,47 @@ fn a_zoom_in_released_on_a_tile_leaves_the_next_right_click_alone() {
     s.handle(Event::Release { x, y }, &mut ctx);
     assert!(matches!(s.handle(Event::RightClick { x, y }, &mut ctx), Transition::Push(_)));
 }
+
+fn castle_world() -> crate::Game {
+    use l2_kingdom::map::{flags, index};
+    let mut game = crate::Game::new(1);
+    game.kingdom.set_county_count(2);
+    game.kingdom.counties[1].owner = 1;
+    game.player = 1;
+    let m = &mut game.kingdom.campaign.map;
+    for t in 0..l2_kingdom::MAP_TILES {
+        m.county[t] = 1;
+    }
+    for (x, y) in [(10, 10), (11, 10), (10, 11), (11, 11)] {
+        let t = index(x, y);
+        (m.flags[t], m.terrain[t]) = (flags::SETTLEMENT, 0x16);
+    }
+    game
+}
+
+/// `Map_ResolvePick` (`0x0046D5FE`): a `0x80` tile with graphic `>= 0x15` is two wide, and every
+/// quadrant reads the block corner. Its ablation: the castle snap in `Pick::resolve`.
+#[test]
+fn every_quadrant_of_a_castle_resolves_to_its_corner() {
+    use l2_kingdom::map::index;
+    let game = castle_world();
+    for (x, y) in [(10, 10), (11, 10), (10, 11), (11, 11)] {
+        assert_eq!(super::super::Pick::resolve(&game, index(x, y)).tile, index(10, 10), "({x}, {y})");
+    }
+}
+
+/// `Map_Click` (`0x0043CE1A`) acts on kind 1 and kind 3 only; a transport falls through to the
+/// flags. Its ablation: the kind-1 test in `click_pick`.
+#[test]
+fn clicking_your_transport_starts_no_march() {
+    let assets = crate::game::Assets::placeholder();
+    let mut game = castle_world();
+    let cart = l2_kingdom::Unit::new(l2_kingdom::UnitKind::Transport, 1, 30, 30);
+    let cart = game.kingdom.campaign.units.spawn(cart).expect("a free slot");
+    let p = super::super::Pick::resolve(&game, l2_kingdom::map::index(30, 30));
+    assert_eq!(p.unit, cart);
+    let mut s = MapScreen::new();
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    assert!(matches!(s.click_pick(&mut ctx, p, (0, 0)), Transition::Stay));
+    assert_eq!(s.selected_unit(), None);
+}

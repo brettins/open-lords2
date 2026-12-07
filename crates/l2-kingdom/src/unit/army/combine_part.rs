@@ -30,6 +30,7 @@ pub enum CombineRefusal {
 /// **`[V]` 1500 is exact**, and it is the player's *"maximum army size is about
 /// 1500"*. What the merge takes:
 pub fn combine(units: &mut Units, into: usize, from: usize) -> Result<i32, CombineRefusal> {
+    l2_net::trace!("call", 0x004AA181, "Army_Combine", into = into as i64, from = from as i64);
     let (a, b) = match (units.get(into), units.get(from)) {
         (Some(a), Some(b)) if a.kind == UnitKind::Army && b.kind == UnitKind::Army => (a, b),
         _ => return Err(CombineRefusal::NotAnArmy),
