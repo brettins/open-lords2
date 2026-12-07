@@ -10,7 +10,7 @@ pub fn dir(pointer: Option<(i32, i32)>, shown: (i32, i32), message_open: bool, c
         return None;
     }
     let (x, y) = pointer?;
-    // `Map_EdgeScroll` (`0x00432221`) 00430000.c:131: `x <= 0`; C282 moves it to the frame's edge.
+    // `Map_EdgeScroll` (`0x00432221`) 00430000.c:132: `x <= 0`; C282 moves it to the frame's edge.
     let west = x <= shown.0;
     let east = x >= shown.1 - 1;
     let north = y <= 0;
