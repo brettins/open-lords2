@@ -106,15 +106,20 @@ fn boxes_over_the_wide_map_centre_on_its_map_area() {
 }
 
 /// C295: a job box opened from the village sits on the village, which keeps the map's place.
-/// Ablation, run: drop the village arm from `Machine::placed` and at 960 the box is 160 left.
+/// Ablation, run: drop the village arm from `Machine::placed` and at 960 the box is 160 left;
+/// drop its `Job` test and the net box moves 160 right.
 #[test]
 fn a_job_box_over_the_village_sits_on_the_village() {
     let mut m = Machine::new(ScreenId::Campaign);
     m.push(ScreenId::Village(1));
     m.push(ScreenId::Job(1, 8));
+    let mut net = Machine::new(ScreenId::Campaign);
+    net.push(ScreenId::Village(1));
+    net.push(ScreenId::NetWait);
     for fw in WIDTHS {
         let at = m.placed(fw).origins;
         assert_eq!((at[1], at[2]), (map_origin(fw), map_origin(fw)), "at {fw}");
+        assert_eq!(net.placed(fw).origins[2], (fw - 640) / 2, "at {fw}: a net box stays on the frame");
     }
 }
 

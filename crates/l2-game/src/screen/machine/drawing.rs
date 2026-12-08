@@ -36,12 +36,15 @@ impl Machine {
         (p.origins.get(self.base()).copied().unwrap_or(0), page, p.shown.0 - page)
     }
 
-    /// C282: the stack's [`Placement`] in a frame `fw` wide. C295 `[D]`: a `Centred` box over the
-    /// village sits on it, as the original's job box (x 48..448) sits on the village (64..427).
+    /// C282: the stack's [`Placement`] in a frame `fw` wide. C295 `[D]`: a job box over the village
+    /// sits on it, as `Panel_JobDetail` (`0x00412B33`) draws its box at x 48..448 over
+    /// `Village_Draw`'s (`0x00412143`) blit at x 64..427.
     pub(crate) fn placed(&self, fw: i32) -> Placement {
-        let frames = self.stack.iter().enumerate().map(|(i, s)| match s.frame() {
-            Frame::Centred if i > 0 && matches!(self.stack[i - 1].id(), ScreenId::Village(_)) => Frame::Inherit,
-            f => f,
+        let frames = self.stack.iter().enumerate().map(|(i, s)| match (s.frame(), s.id()) {
+            (Frame::Centred, ScreenId::Job(..)) if i > 0 && matches!(self.stack[i - 1].id(), ScreenId::Village(_)) => {
+                Frame::Inherit
+            }
+            (f, _) => f,
         });
         Placement::of(frames, fw)
     }
