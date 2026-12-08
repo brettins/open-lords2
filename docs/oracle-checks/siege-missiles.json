@@ -1,5 +1,5 @@
 {
- "reviewed": "273b99406baf0e2062d4abd12c4f44faedd71453",
+ "reviewed": "16be316156387f4bc732e3b2aed6f4c181d2d302",
  "date": "2026-12-08",
  "behaviours": [
   {
@@ -76,19 +76,19 @@
    "file": "crates/l2-sim/src/runner/movement/movement.rs",
    "line": 42,
    "address": "0x00490A44",
-   "verdict": "mismatch",
-   "note": "melee.rs:126 tests no_entry before the occupant; Cell_TryEnter :285 tests 0x90 only when figure == 0, so a man stepping into an enemy engine's own 0x80 cell is refused instead of 999"
+   "verdict": "match",
+   "note": ""
   },
   {
    "file": "crates/l2-sim/src/runner/combat/melee.rs",
-   "line": 126,
+   "line": 127,
    "address": "0x00490C59",
    "verdict": "departure",
    "note": "engines read only the path map, labelled [D]"
   },
   {
    "file": "crates/l2-sim/src/runner/combat/melee.rs",
-   "line": 152,
+   "line": 154,
    "address": "0x00491B1F",
    "verdict": "match",
    "note": ""
@@ -120,6 +120,27 @@
    "address": "0x0046E70E",
    "verdict": "match",
    "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/melee.rs",
+   "line": 128,
+   "address": "0x00490A44",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+   "line": 74,
+   "address": "0x00490A44",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/import.rs",
+   "line": 71,
+   "address": "0x0047EBE8",
+   "verdict": "departure",
+   "note": "no field block: clears only the engines' old 3 x 3 where Battle_UpdateMissiles clears every 0x80, labelled [D]"
   }
  ]
 }
