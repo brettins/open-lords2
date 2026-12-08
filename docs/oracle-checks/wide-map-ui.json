@@ -1,5 +1,5 @@
 {
- "reviewed": "7c473241c23383085b1da397e7ce331e95376ff8",
+ "reviewed": "8add995287e1cdbfcca88121427c49527c0b25d5",
  "date": "2026-12-08",
  "behaviours": [
   {
@@ -279,6 +279,13 @@
    "file": "crates/l2-game/src/screen/machine/minimap.rs",
    "line": 31,
    "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/menubar/items.rs",
+   "line": 165,
+   "address": "0x0040C5B0",
    "verdict": "match",
    "note": ""
   }
