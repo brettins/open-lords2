@@ -1,0 +1,19 @@
+{ "reviewed": "c65e37dcd6f0ea0d532e44c70d94a1d1726a0f68",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/command/run.rs", "line": 61,
+      "address": "0x00428DAF", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 49,
+      "address": "0x004438C3", "verdict": "departure",
+      "note": "#18 netcode exception: the original charges the sender's wired buy/sell prices; ours sends the merchant and quotes again on every peer" },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 59,
+      "address": "0x00428DAF", "verdict": "departure",
+      "note": "#18: a unit that is not a merchant trades nothing; the original reads g_units[DAT_00553C64].morale unchecked" },
+    { "file": "crates/l2-game/src/screens/merchant/trade_part/trade_screen.rs", "line": 158,
+      "address": "0x00435286", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/trade/mod.rs", "line": 205,
+      "address": "0x004284CE", "verdict": "match",
+      "note": "" }
+  ] }
