@@ -43,6 +43,8 @@ fn the_page_shows_where_the_list_is_scrolled() {
     let max = len - options::QUIRK_ROWS;
 
     assert_eq!(screen.quirk_arrows_shown(), [false, true], "at the top");
+    let (ux, uy, _) = options::QUIRK_SCROLL[0];
+    assert!(!screen.widgets()[0].rect.contains(ux + 12, uy + 12), "the hidden up arrow takes a press");
     assert_eq!(screen.quirk_span(), format!("Rows 1-{}", options::QUIRK_ROWS));
     for _ in 0..max {
         arrow(&mut screen, &mut game, &assets, true);

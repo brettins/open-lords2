@@ -70,6 +70,19 @@ impl OptionsScreen {
         [self.top > 0, self.top < max]
     }
 
+    /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
+    pub fn widgets(&self) -> Vec<Widget> {
+        let mut table = self.page.widgets();
+        if self.page.is_ours() {
+            for (w, shown) in table.iter_mut().zip(self.quirk_arrows_shown()) {
+                if !shown {
+                    w.rect = Rect::new(w.rect.x, w.rect.y, 0, 0);
+                }
+            }
+        }
+        table
+    }
+
     /// [D] issue #107: which rows are in view; not "of N", which the tally above uses.
     pub fn quirk_span(&self) -> String {
         let last = (self.top + QUIRK_ROWS).min(quirk_rows().len());
@@ -170,7 +183,7 @@ impl Screen for OptionsScreen {
             Event::RightClick { .. } => Transition::Pop,
 
             Event::Pointer { x, y } => {
-                self.press.event(&self.page.widgets(), event);
+                self.press.event(&self.widgets(), event);
                 if self.page.is_ours() {
                     self.hover = OptionsScreen::quirk_at(self.top, quirk_rows().len(), x, y);
                     self.hover_parent = OptionsScreen::parent_hit().contains(x, y);
@@ -181,7 +194,7 @@ impl Screen for OptionsScreen {
                 Transition::Stay
             }
             Event::PointerLeft => {
-                self.press.event(&self.page.widgets(), event);
+                self.press.event(&self.widgets(), event);
                 Transition::Stay
             }
 
@@ -193,7 +206,7 @@ impl Screen for OptionsScreen {
             // corner picture
             // arm: 0x0040E7E4/options-ok left-release
             Event::Release { x, y } => {
-                self.press.event(&self.page.widgets(), event);
+                self.press.event(&self.widgets(), event);
                 if self.page.close_hit().contains(x, y) {
                     return Transition::Pop;
                 }
@@ -201,14 +214,14 @@ impl Screen for OptionsScreen {
             }
 
             Event::Click { .. } | Event::DoubleClick { .. } if !self.page.is_ours() => {
-                let fired = self.press.event(&self.page.widgets(), event);
+                let fired = self.press.event(&self.widgets(), event);
                 debug_assert!(fired.is_none(), "every options row is kind 5");
                 Transition::Stay
             }
 
             // arm: ours/options-quirks-page left-press
             Event::Click { .. } | Event::DoubleClick { .. } => {
-                if let Some(i) = self.press.event(&self.page.widgets(), event) {
+                if let Some(i) = self.press.event(&self.widgets(), event) {
                     return self.fire(i, ctx);
                 }
                 let Event::Click { x, y } = event else { return Transition::Stay };

@@ -137,7 +137,13 @@ impl Quirks {
             "grey_county_name" => "County names are embossed in parchment colours on grey",
             "even_game_speed" => "Game Speed jumps at the top notch and stops at 0",
             "music_hears_new_county" => "Taking a county moves the music one county late",
-            other => other,
+            other => {
+                debug_assert!(
+                    !PRESENTATION.iter().any(|(f, _)| *f == other),
+                    "{other} is in PRESENTATION and has no arm in Quirks::summary"
+                );
+                other
+            }
         }
     }
 }
