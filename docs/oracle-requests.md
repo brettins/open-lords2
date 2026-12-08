@@ -412,7 +412,7 @@ victory and timing patches are off. Two humans, no computer lords. One player qu
 (closes it) during a season. On the other PC, write down whether a victory screen comes:
 at once, at the end of that season, or never.
 
-**Why.** `docs/bugs.md` B282. `Realm_Eliminate` from `Net_OnSessionEvent` does not call
+**Why.** `docs/bugs.md` B297. `Realm_Eliminate` from `Net_OnSessionEvent` does not call
 `Score_RankRealms`, so the *"has left the game"* letter cannot end the game. We read
 `Turn_Tick`'s phase-7 `Score_RankRealms` as crowning the survivor at the season's end; Wolfe
 reports no victory at all. One game settles which.

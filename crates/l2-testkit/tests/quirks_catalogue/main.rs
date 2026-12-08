@@ -136,7 +136,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B267", Switchable(Behavioural)),
     ("B277", Unwired("crates/l2-sim/src/runner/orders/targeting.rs")),
     ("B278", Unwired("crates/l2-sim/src/runner/modern_order_tests.rs")),
-    ("B280", Unwired("crates/l2-sim/src/ai/types.rs — issue #32")),
+    ("B295", Unwired("crates/l2-sim/src/ai/types.rs — issue #32")),
     ("B54", Unwired("crates/l2-kingdom/src/conquest/mod.rs and its caller")),
     ("B55", Unswitchable("invisible: a wrapping subtraction on a message variant; bugs.md §6.4")),
     (
@@ -161,11 +161,11 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
         ),
     ),
     (
-        "B281",
+        "B296",
         Unswitchable("catalogue-only: a read of a stale stack slot, and our End Turn is a lockstep command"),
     ),
     (
-        "B282",
+        "B297",
         Unswitchable("catalogue-only: we send no strength packet and a leaving seat goes to the computer (C260)"),
     ),
     ("B57", Unwired("crates/l2-kingdom/src/siege/mod.rs")),

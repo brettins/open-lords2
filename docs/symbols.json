@@ -4220,7 +4220,7 @@
       "name": "NetCmd_Read_24",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "Entry 0x24 of g_netCmdHandlers (0x004D5980): reads network command 0x24's payload on the receiving peer and applies it directly. The twin of NetCmd_Write_24: the two read and write the same fields in the same order and widths, which is what pairs them. It never calls Score_RankRealms, so the survivor's g_opponentsRemaining is stale: docs/bugs.md B282."
+      "comment": "Entry 0x24 of g_netCmdHandlers (0x004D5980): reads network command 0x24's payload on the receiving peer and applies it directly. The twin of NetCmd_Write_24: the two read and write the same fields in the same order and widths, which is what pairs them. It never calls Score_RankRealms, so the survivor's g_opponentsRemaining is stale: docs/bugs.md B297."
     },
     {
       "addr": "0x004435CE",
@@ -5161,7 +5161,7 @@
       "name": "NetAct_EndTurn",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "Entry 0x01 of g_netActionTable (0x004D5C98): the deferred action NetJournal_RunDue executes when journal record byte +0x37 holds 0x01. It takes its arguments from the ten slots NetJournal_RunDue copies out of the record. Scheduled by opcode 0x1E; reads g_season and the realm table. [V] It tests an uninitialised local ([ebp-4], cmp at 0x00447A0D) against g_localPlayer before its only write: docs/bugs.md B281."
+      "comment": "Entry 0x01 of g_netActionTable (0x004D5C98): the deferred action NetJournal_RunDue executes when journal record byte +0x37 holds 0x01. It takes its arguments from the ten slots NetJournal_RunDue copies out of the record. Scheduled by opcode 0x1E; reads g_season and the realm table. [V] It tests an uninitialised local ([ebp-4], cmp at 0x00447A0D) against g_localPlayer before its only write: docs/bugs.md B296."
     },
     {
       "addr": "0x00447A59",
@@ -14802,7 +14802,7 @@
       "name": "g_aiRallyRequest",
       "section": "battleai",
       "confidence": "verified",
-      "comment": "Raised by a field melee handler that is under attack, together with g_aiRallyX / g_aiRallyY; the field missile handler consumes it and shifts two cells toward that point. The only unit-to-unit signal in the battle AI. Battle_Start does not clear it or g_aiRallyX/Y, so a rally carries into the next battle: docs/bugs.md B280."
+      "comment": "Raised by a field melee handler that is under attack, together with g_aiRallyX / g_aiRallyY; the field missile handler consumes it and shifts two cells toward that point. The only unit-to-unit signal in the battle AI. Battle_Start does not clear it or g_aiRallyX/Y, so a rally carries into the next battle: docs/bugs.md B295."
     },
     {
       "addr": "0x0056D8A0",

@@ -103,8 +103,8 @@ That list sat on the status page as untested. Taken one at a time, it deserves a
 * **Pace.** [D] A level peer steps twice per wall-clock gate (`Net_Pacing` returns −2,
   `Sim_StepsThisFrame` `0x004BB978` turns any negative into 2 steps), where single player
   steps once. Wolfe measured 162 ticks/s against 83 at speed 9.
-* `bugs.md` B281 (`NetAct_EndTurn` tests an uninitialised local) and B282 (no victory when
-  the last opponent is removed remotely), with B280 (the AI rally request outlives its
+* `bugs.md` B296 (`NetAct_EndTurn` tests an uninitialised local) and B297 (no victory when
+  the last opponent is removed remotely), with B295 (the AI rally request outlives its
   battle) which Wolfe found as a multiplayer desync and which bites single player too.
 
 The GOG build cannot start Internet play at all. `Lords2.exe` loads its network stack
