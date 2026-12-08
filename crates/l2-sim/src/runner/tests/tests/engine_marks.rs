@@ -77,3 +77,17 @@ fn a_dead_engines_marks_go_with_its_wreck() {
     r.run(r.fighters[e].corpse_frames() as u32);
     assert!(!marked(&r, x, y - 1), "and its marks went with it");
 }
+
+/// Cell_TryEnter 0x00490A44 00490000.c:285 tests `0x90` only when the cell holds no figure, so
+/// a man stepping at an enemy engine reaches the 999 arm. Ablation: `no_entry` before `occupant`.
+#[test]
+fn a_man_still_steps_at_an_enemy_engine() {
+    let (mut r, e, (x, y)) = with_engine();
+    let m = r.fighters.iter().position(|f| f.troop == Troop::Peasants).unwrap();
+    let old = r.fighters[m].y as usize * DIM + r.fighters[m].x as usize;
+    r.occupant[old] = None;
+    (r.fighters[m].x, r.fighters[m].y) = (x, y - 1);
+    r.occupant[(y as usize - 1) * DIM + x as usize] = Some(m as u16);
+    r.enter(m, Pos::new(x, y));
+    assert_eq!(r.sim.figures[r.fighters[m].sim].state, State::Melee, "stepped at {e}");
+}

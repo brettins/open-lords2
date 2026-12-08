@@ -120,10 +120,12 @@ impl BattleRunner {
                 return;
             }
         }
-        // Our rams and catapults step as one cell inside their own `0x80` 3 x 3, so they read
-        // the path map; Cell_TryEnterEngine 0x00490C59 tests only the leading edge [D]
+        // Cell_TryEnter 0x00490A44 00490000.c:285-286 reads `0x90` only on an empty cell. Our rams
+        // and catapults step as one cell inside their own `0x80` 3 x 3, so they read the path map;
+        // Cell_TryEnterEngine 0x00490C59 tests only the leading edge [D]
         let engine = fire::is_engine(self.fighters[i].troop);
-        if if engine { self.blocked[dst] } else { self.no_entry(dst) } {
+        let marked = !engine && self.occupant[dst].is_none() && self.no_entry(dst);
+        if self.blocked[dst] || marked {
             // ```c
             // if (state == 9 && DAT_004EEA94 == 2) {
             //     man.field_0x190 = DAT_004EEAD4;   /* the cell it could not enter */
