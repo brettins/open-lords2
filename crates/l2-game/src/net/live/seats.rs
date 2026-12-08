@@ -249,6 +249,7 @@ impl Live {
                 hash,
                 roster: game.net.roster.clone(),
                 state,
+                delay: self.session.config().input_delay as u8,
             };
             self.send(peer, &Message::Rejoin(Box::new(r)));
             for packet in self.session.unsimulated(slot) {
