@@ -52,8 +52,8 @@
       "note": ""
     },
     {
-      "file": "crates/l2-game/src/screens/map/camera.rs",
-      "line": 48,
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 13,
       "address": "0x00432221",
       "verdict": "match",
       "note": ""

@@ -194,3 +194,24 @@ fn shoot() {
         save_png(&canvas, &assets, &format!("panel_{panel:?}").to_lowercase());
     }
 }
+
+#[test]
+#[ignore]
+fn shoot_options() {
+    use l2_game::screen::Screen as _;
+    use l2_game::screens::options::{OptionsScreen, Page};
+    let (mut game, assets) = world!();
+    for (name, page, windowed) in [
+        ("options_advanced", Page::Advanced, false),
+        ("options_display", Page::Display, false),
+        ("options_display_windowed", Page::Display, true),
+    ] {
+        game.prefs.full_screen = !windowed;
+        let mut map = MapScreen::new();
+        let mut canvas = draw(&mut map, &mut game, &assets);
+        let mut panel = OptionsScreen::new(page);
+        let ctx = Ctx { game: &mut game, assets: &assets };
+        panel.draw(&ctx, &mut canvas);
+        save_png(&canvas, &assets, name);
+    }
+}

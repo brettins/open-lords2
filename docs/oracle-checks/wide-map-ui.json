@@ -126,21 +126,21 @@
    "line": 160,
    "address": "0x0040C5B0",
    "verdict": "departure",
-   "note": "bar_left 0 at 640 in both arms; seat-on-field gate is ours [D] C285"
+   "note": "bar_left 0 at 640 in both arms; seat-on-field gate is ours [D] C295"
   },
   {
    "file": "crates/l2-game/src/net/status.rs",
    "line": 92,
    "address": "0x0042476B",
    "verdict": "departure",
-   "note": "[D] C285: x + left, the frame left edge; left = 0 at 640 so (10,30) unchanged"
+   "note": "[D] C295: x + left, the frame left edge; left = 0 at 640 so (10,30) unchanged"
   },
   {
    "file": "crates/l2-game/src/net/status.rs",
    "line": 101,
    "address": "0x0041A844",
    "verdict": "departure",
-   "note": "[D] C285: x + left; left = 0 at 640 so (2,476) unchanged"
+   "note": "[D] C295: x + left; left = 0 at 640 so (2,476) unchanged"
   },
   {
    "file": "crates/l2-game/src/screen/machine/minimap.rs",
@@ -231,7 +231,7 @@
    "line": 31,
    "address": "0x0043253A",
    "verdict": "departure",
-   "note": "[D] C285: raster measured in the nearest page at or below the deciding screen"
+   "note": "[D] C295: raster measured in the nearest page at or below the deciding screen"
   }
  ]
 }

@@ -174,6 +174,10 @@ impl Screen for ConquestScreen {
         ScreenId::Conquest
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, _ctx: &Ctx) -> String {
         "Lords of the Realm II — conquest".into()
     }

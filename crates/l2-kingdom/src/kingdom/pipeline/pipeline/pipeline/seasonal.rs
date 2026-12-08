@@ -130,7 +130,7 @@ impl Kingdom {
         let quirks = self.options.quirks;
         for id in 1..=self.county_count {
             land::grain_season_tick(&self.tables, &mut self.counties[id], season, advanced, quirks);
-            land::grain_repaint_fields(id, &self.counties[id], season, &mut self.campaign.map);
+            land::grain_repaint_fields(id, &self.counties[id], season, quirks, &mut self.campaign.map);
             if let Some(grain) = land::grain_labour_estimate(
                 &self.tables,
                 &self.counties[id],

@@ -72,3 +72,47 @@ fn start_answers_over_the_original_rectangle() {
     let t = click(&mut screen, &mut game, &assets, 250, 181);
     assert_eq!(t, Transition::Push(ScreenId::Campaign), "y 181 is its top row");
 }
+
+/// #96: no Screen_HandleInput setup arm tests a key. Ablate: restoring ours/setup-key-activate,
+/// whose Enter opens a page from the title.
+#[test]
+fn the_menus_take_no_keys_and_escape_quits() {
+    let (mut game, assets) = fresh!();
+    let mut screen = SetupScreen::new(SetupPage::Title);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    use l2_game::input::Key;
+    for k in [Key::Down, Key::Up, Key::Enter, Key::Space] {
+        assert_eq!(screen.handle(Event::KeyDown(k), &mut ctx), Transition::Stay, "{k:?}");
+        assert_eq!(screen.page(), SetupPage::Title, "{k:?} moved the page");
+    }
+    assert_eq!(screen.handle(Event::KeyDown(Key::Escape), &mut ctx), Transition::Quit);
+}
+
+/// 004b0000.c:7438-7445 and 00420000.c:7456: an open list closes unchanged on a left press off it
+/// or a right release, and a press on another box opens that box's list. Ablate: the Dropdown
+/// branch in `handle_page`, or `self.under = self.page` unguarded in `Action::Open`.
+#[test]
+fn an_open_list_closes_off_itself_and_switches_on_another_box() {
+    let (mut game, assets) = fresh!();
+    let mut screen = SetupScreen::new(SetupPage::Custom);
+    tick(&mut screen, &mut game, &assets);
+    let before = screen.options().get(0);
+    let open = |s: &mut SetupScreen, g: &mut Game, i: usize| {
+        let (x, y, _) = OPTION_CELLS[i];
+        click(s, g, &assets, x + 8, y + 8);
+        assert_eq!(s.page(), SetupPage::Dropdown, "box {i} opened its list");
+    };
+    open(&mut screen, &mut game, 0);
+    click(&mut screen, &mut game, &assets, 20, 470);
+    assert_eq!((screen.page(), screen.options().get(0)), (SetupPage::Custom, before), "a press off the list");
+
+    open(&mut screen, &mut game, 0);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    screen.handle(Event::RightClick { x: 300, y: 300 }, &mut ctx);
+    assert_eq!(screen.page(), SetupPage::Custom, "a right release");
+
+    open(&mut screen, &mut game, 0);
+    open(&mut screen, &mut game, 11);
+    click(&mut screen, &mut game, &assets, 20, 470);
+    assert_eq!(screen.page(), SetupPage::Custom, "the second list closes back to page 7, not to a list");
+}
