@@ -70,7 +70,8 @@ pub fn field() -> Battlefield {
     for x in HIGH_WALL_X {
         let wall = &mut f.cells[at(x, HIGH_WALL_Y)];
         wall.elevation = HIGH_WALL_ELEVATION;
-        wall.surface = crate::siege::SURFACE_WALL;
+        // Missile_Step 0x00492C8B class 3 counts surface 4 only (#9)
+        wall.surface = crate::siege::SURFACE_RAMPART_WALK;
         wall.flags = crate::siege::FLAG_WALL;
     }
     for (k, slot) in [KNIGHT_AT, SWORDSMAN_AT, PEASANTS_AT, TOWER_AT, CATAPULT_AT].into_iter().enumerate() {

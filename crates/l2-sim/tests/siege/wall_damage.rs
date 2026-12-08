@@ -94,17 +94,20 @@ fn a_shot_counts_on_masonry_by_elevation_and_not_on_the_wall_flag() {
     }
     assert!(walk > 0, "our_castle(2) has a rampart walk at all");
 
-    let mut c = field.cells[34 * 80 + 40].clone();
-    assert_eq!(c.flags & FLAG_WALL, FLAG_WALL, "the south wall at (40, 34)");
-    assert!(siege::shot_damages_wall(&c), "the curtain counts too");
-    c.flags &= !FLAG_WALL;
-    assert!(siege::shot_damages_wall(&c), "and the flag is not what said so");
+    // Missile_Step 0x00492C8B class 3 tests `surface == 4` only; code 8 is surface 8 (#9).
+    // Ablation: `|| cell.surface == SURFACE_WALL` in `shot_damages_wall`.
+    let c = field.cells[34 * 80 + 40].clone();
+    assert_eq!((c.surface, c.flags & FLAG_WALL), (SURFACE_WALL, FLAG_WALL), "the south wall at (40, 34)");
+    assert!(!siege::shot_damages_wall(&c), "a shot does not count on surface 8");
+    let mut walk = c.clone();
+    walk.surface = SURFACE_RAMPART_WALK;
+    assert!(siege::shot_damages_wall(&walk), "and the flag is not what says so");
 
-    let mut low = field.cells[34 * 80 + 40].clone();
+    let mut low = walk.clone();
     low.elevation = 0;
     assert!(!siege::shot_damages_wall(&low));
     for s in [SURFACE_BAILEY, siege::SURFACE_COLLAPSED] {
-        let mut o = field.cells[34 * 80 + 40].clone();
+        let mut o = walk.clone();
         o.surface = s;
         assert!(!siege::shot_damages_wall(&o), "surface {s} is not masonry");
     }

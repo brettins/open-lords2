@@ -98,7 +98,7 @@ pub const FLAG_KEEP: u8 = 0x08;
 // | **5** | classifier `FUN_0047E387`, flooded from the keep door and the bridge — **and `Wall_Smash`** | the bailey, and what an opened wall joins |
 // | 6 | build code 6, classifier `FUN_0047E263` | the keep, and the `0x08` way in |
 // | 7 | build code 7 | the bridge |
-// | **8** | build code 8, with flag `0x20` | **an intact, breakable wall** |
+// | **8** | build code 8, with flag `0x20` | **an intact wall**: `Wall_Smash` opens it, a catapult shot does not count (#9) |
 // | **9** | `Wall_Collapse` | a wall cell a catapult brought down |
 // | 0x0B | build code 9, with flag `0x40` | the raised drawbridge |
 // | 0x0E | build code 10 | the classifier's placeholder; nothing survives it |
