@@ -1,0 +1,17 @@
+{ "reviewed": "bdf50088034d6f6caf56089a62384b44a8ef0ac9",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/tax/calc.rs", "line": 60, "address": "0x0044B99A", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/tax/calc.rs", "line": 89, "address": "0x0044B80B", "verdict": "mismatch",
+      "note": "FUN_0044BA35 (realm +0x15C) after the sum is left out, unlabeled: no [D] or C-number" },
+    { "file": "crates/l2-kingdom/src/tax/calc.rs", "line": 117, "address": "0x0044B80B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/state/kingdom.rs", "line": 79, "address": "0x0044B80B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/seasonal.rs", "line": 215, "address": "0x00448593", "verdict": "mismatch",
+      "note": "Panels_RefreshAll also runs from Battle_ReturnToCampaign (004a0000.c:4814) and Defence_Disband (4843); ours recomputes +0x16 only at the season-end pass" },
+    { "file": "crates/l2-kingdom/src/conquest/ownership.rs", "line": 63, "address": "0x004AC462", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/industry/castles.rs", "line": 108, "address": "0x00436FF5", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 27, "address": "0x0044B988", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/ai/economy/construction.rs", "line": 58, "address": "0x0044B988", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs", "line": 150, "address": "0x0044B59B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs", "line": 157, "address": "0x0044B751", "verdict": "match", "note": "" }
+  ] }
