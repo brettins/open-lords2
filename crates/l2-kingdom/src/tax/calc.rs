@@ -83,9 +83,10 @@ pub fn sum_empire_happiness(
     }
 }
 
-/// `Tax_RecomputePreview` (`0x0044B80B`) whole: [`recompute_preview`], then
-/// `Tax_SumEmpireHappiness(owner)` (`0x0044B988`). `FUN_0044BA35` (realm
-/// `+0x15C`) is recomputed by the court instead.
+/// `Tax_RecomputePreview` (`0x0044B80B`): [`recompute_preview`], then
+/// `Tax_SumEmpireHappiness(owner)` (`0x0044B988`). [D] its last call,
+/// `FUN_0044BA35` (realm `+0x15C`, `00440000.c:8010`), is left out: the court
+/// screen works `+0x15C` out when it draws.
 pub fn recompute(
     t: &Tables,
     counties: &mut [County],
