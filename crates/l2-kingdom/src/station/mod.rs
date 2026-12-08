@@ -89,7 +89,8 @@ pub enum StationError {
     Unnamed { unit: usize, county: u8 },
     /// Two units carry one county in `+0x198`.
     TwoGarrisons { county: u8, first: usize, second: usize },
-    /// `Army_GarrisonApply` (`0x004A79A3`) writes `+0x1C = 0` and `+0x14C = 0`; this one has a path.
+    /// `Army_GarrisonApply` (`0x004A79A3`) writes `+0x1C = 0`; this one has a path. `+0x14C` is not
+    /// tested: `Army_Split` (`0x00437FD7`) writes 2 on a garrisoned parent [V].
     GarrisonOnTheMove { unit: usize },
 }
 
@@ -112,7 +113,7 @@ impl std::fmt::Display for StationError {
                 write!(f, "armies {first} and {second} both garrison county {county}")
             }
             StationError::GarrisonOnTheMove { unit } => {
-                write!(f, "army {unit} garrisons a castle and is marching")
+                write!(f, "army {unit} garrisons a castle and has a march path")
             }
         }
     }
@@ -160,7 +161,7 @@ pub fn restore(
     check(counties, units)
 }
 
-/// C295: both directions of the pair, and `0x004A79A3`'s `+0x1C = 0`, `+0x14C = 0`.
+/// C295: both directions of the pair, and `0x004A79A3`'s `+0x1C = 0`.
 pub(crate) fn check(counties: &[County; MAX_COUNTIES], units: &Units) -> Result<(), StationError> {
     for (id, c) in counties.iter().enumerate().skip(1) {
         let unit = c.keep.unit;
@@ -186,7 +187,7 @@ pub(crate) fn check(counties: &[County; MAX_COUNTIES], units: &Units) -> Result<
         if counties.get(county as usize).map(|c| c.keep.unit) != Some(id) {
             return Err(StationError::Unnamed { unit: id, county });
         }
-        if !u.path.is_empty() || u.moving {
+        if !u.path.is_empty() {
             return Err(StationError::GarrisonOnTheMove { unit: id });
         }
     }

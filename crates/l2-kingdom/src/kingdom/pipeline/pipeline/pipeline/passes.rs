@@ -165,9 +165,12 @@ impl Kingdom {
     fn wages_pay(&mut self, report: &mut SeasonReport) {
         crate::unit::starve(
             &self.tables,
+            &mut self.counties,
             &mut self.campaign.units,
-            &self.counties,
+            &mut self.realms,
+            &mut self.campaign.names,
             self.options.armies_eat,
+            self.options.difficulty,
             &mut report.messages,
         );
 

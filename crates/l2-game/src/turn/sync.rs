@@ -114,6 +114,7 @@ fn put_contact(out: &mut Canonical, c: &Contact) {
                     out.u8(r as u8);
                 }
                 CastleArrival::NotAnArmy => out.u8(4),
+                CastleArrival::TwoMercenaryBands => out.u8(5),
             }
         }
         Contact::Merged { mover, into } => {
@@ -148,6 +149,7 @@ fn get_contact(input: &mut Reader<'_>) -> Result<Contact, CodecError> {
                     }))
                 }
                 4 => CastleArrival::NotAnArmy,
+                5 => CastleArrival::TwoMercenaryBands,
                 t => return Err(bad(t, "castle arrival", at)),
             };
             Contact::CastleBuilding { unit, county, arrival }

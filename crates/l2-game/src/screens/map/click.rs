@@ -25,7 +25,7 @@ impl MapScreen {
             return Transition::Stay;
         }
         if p.unit != 0 && kind == Some(UnitKind::Merchant) {
-            return self.click_merchant(ctx, p.unit);
+            return self.click_merchant(ctx, p.unit, p.county);
         }
         let mine = ctx.game.is_players(p.county);
         if p.flags & flags::SETTLEMENT != 0 {

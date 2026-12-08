@@ -224,9 +224,11 @@ fn an_ai_garrison_is_not_marched_out_by_its_own_lord() {
         counties,
         realms,
         &mut campaign.units,
+        &mut campaign.names,
         a,
         1,
         *season,
+        0,
     );
     assert_eq!(arrival, l2_kingdom::conquest::CastleArrival::Garrisoned(a));
     assert_eq!(k.campaign.units.get(a).expect("the garrison").mission, 5, "unit +0x1A");
@@ -235,4 +237,33 @@ fn an_ai_garrison_is_not_marched_out_by_its_own_lord() {
     assert!(report.marching.is_empty(), "the lord marched his garrison out: {report:?}");
     assert_eq!(k.counties[1].garrison_unit(), a);
     assert_eq!(k.campaign.units.get(a).expect("the garrison").tile(), CASTLE);
+}
+
+/// `Army_GarrisonApply` (`0x004A79A3`) hands a second band to `Army_Combine` (`0x004AA181`), which
+/// posts `L2.eng` 167 and merges nothing; the arrival stays outside. C295. Its ablation: the
+/// `TwoMercenaryBands` letter in `tick.rs`'s castle-building arm.
+#[test]
+fn an_army_with_a_band_is_turned_away_from_a_garrison_with_one_and_told_why() {
+    let band = l2_kingdom::unit::Mercenaries { band: 3, troop: TroopType::Pikeman, men: 20 };
+    let mut k = kingdom();
+    let g = army(&mut k, CASTLE, 50);
+    k.campaign.units.get_mut(g).expect("the garrison").mercenaries = Some(band);
+    station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 1)]).expect("one garrison");
+    let a = army(&mut k, (24, 20), 40);
+    k.campaign.units.get_mut(a).expect("the arrival").mercenaries = Some(band);
+    let map = k.campaign.map.clone();
+    l2_kingdom::movement::order_move(&map, &mut k.campaign.units, a, CASTLE, l2_kingdom::Routing::Direct)
+        .expect("a path to the castle");
+    let mut posted = Vec::new();
+    for _ in 0..2_000 {
+        if !k.units_moving(UnitKind::Army) {
+            break;
+        }
+        posted.extend(k.tick_units().posted);
+    }
+    let told = l2_kingdom::units_tick::Posted::Letter(l2_kingdom::diplomacy::Letter::system(1, 167));
+    assert!(posted.contains(&told), "{posted:?}");
+    assert_eq!(k.counties[1].garrison_unit(), g);
+    assert_eq!(k.campaign.units.get(g).map(|u| u.men), Some(50), "nothing merged");
+    assert_eq!(k.campaign.units.get(a).map(|u| u.garrison_county()), Some(0));
 }

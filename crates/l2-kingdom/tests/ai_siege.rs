@@ -71,7 +71,7 @@ fn an_ai_army_that_reaches_a_castle_lays_siege_and_orders_its_engines() {
         (3, 7, (3, 2, 0)),
         (4, 7, (3, 2, 0)),
     ] {
-        let (mut counties, realms, mut units, army) = about_to_besiege(2, lord);
+        let (mut counties, mut realms, mut units, army) = about_to_besiege(2, lord);
         assert_eq!(
             siege::siege_doctrine(&Tables::DEFAULT, lord),
             Some(doctrine),
@@ -82,11 +82,13 @@ fn an_ai_army_that_reaches_a_castle_lays_siege_and_orders_its_engines() {
             &Tables::DEFAULT,
             &CampaignMap::empty(),
             &mut counties,
-            &realms,
+            &mut realms,
             &mut units,
+            &mut l2_kingdom::unit::ArmyNames::new(),
             army,
             CASTLE_COUNTY,
             1,
+            0,
         );
         assert!(matches!(arrival, CastleArrival::Siege(Ok(()))), "lord {lord}: {arrival:?}");
 
@@ -107,16 +109,18 @@ fn an_ai_army_that_reaches_a_castle_lays_siege_and_orders_its_engines() {
 
 #[test]
 fn an_ai_besieging_a_stone_castle_builds_its_way_to_an_assault() {
-    let (mut counties, realms, mut units, army) = about_to_besiege(4, 3);
+    let (mut counties, mut realms, mut units, army) = about_to_besiege(4, 3);
     let arrival = conquest::reach_castle_building(
         &Tables::DEFAULT,
         &CampaignMap::empty(),
         &mut counties,
-        &realms,
+        &mut realms,
         &mut units,
+        &mut l2_kingdom::unit::ArmyNames::new(),
         army,
         CASTLE_COUNTY,
         3,
+        0,
     );
     assert!(matches!(arrival, CastleArrival::Siege(Ok(()))));
 

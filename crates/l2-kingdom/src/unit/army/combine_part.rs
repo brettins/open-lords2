@@ -20,16 +20,38 @@ pub enum CombineRefusal {
 
 /// `Army_Combine` (`0x004AA181`) — merge `from` into `into` and destroy `from`.
 ///
-/// ```text
-/// if (men[into] + men[from] < 0x5DD)            /* 1501: at most 1500 merged */
-///     if (merc[into] == 0 || merc[from] == 0)   /* two bands refuse */
-///         ...merge...
-///     else message 0xA7                          /* group 167 */
+/// ```c
+/// /* 0x004AA181 */
+/// if (men[into] + men[from] < 0x5DD) {          /* 1501: at most 1500 merged; else nothing */
+///   if (merc[into] == 0 || merc[from] == 0) {   /* +0x196; two bands refuse */
+///     movesUsed[into] = max(movesUsed[into], movesUsed[from]);
+///     b = besieging[into] ? besieging[into] : besieging[from];
+///     besieging[into] = b;  besieging[from] = 0;
+///     if (b) besiegedBy[counties[b].garrisonUnit] = into;
+///     besiegedBy[into] = besiegedBy[into] ? besiegedBy[into] : besiegedBy[from];
+///     if (merc[from]) merc[into] = merc[from];   /* +0x195..+0x197 */
+///     men[into] += men[from];  troops[into][0..7] += troops[from][0..7];
+///     engines[into][0..3].{ordered, percent, workDone} += engines[from][...];
+///     if (besieging[into]) Siege_RecomputeBuildTime(into);
+///     Army_Destroy(from);
+///   } else Msg_Enqueue(0, owner[into], 0xA7, …);   /* the caller posts it here */
+/// }
 /// ```
 ///
 /// **`[V]` 1500 is exact**, and it is the player's *"maximum army size is about
-/// 1500"*. What the merge takes:
-pub fn combine(units: &mut Units, into: usize, from: usize) -> Result<i32, CombineRefusal> {
+/// 1500"*. [I] ours refuses a kind other than 1; `Unit_EnterOccupiedTile` (`0x004658C1`) also
+/// merges two mobs.
+#[allow(clippy::too_many_arguments)]
+pub fn combine(
+    t: &Tables,
+    counties: &mut [County; MAX_COUNTIES],
+    units: &mut Units,
+    realms: &mut [Realm; MAX_REALMS],
+    names: &mut ArmyNames,
+    into: usize,
+    from: usize,
+    difficulty: u8,
+) -> Result<i32, CombineRefusal> {
     l2_net::trace!("call", 0x004AA181, "Army_Combine", into = into as i64, from = from as i64);
     let (a, b) = match (units.get(into), units.get(from)) {
         (Some(a), Some(b)) if a.kind == UnitKind::Army && b.kind == UnitKind::Army => (a, b),
@@ -41,26 +63,41 @@ pub fn combine(units: &mut Units, into: usize, from: usize) -> Result<i32, Combi
     if a.mercenaries.is_some() && b.mercenaries.is_some() {
         return Err(CombineRefusal::TwoMercenaryBands);
     }
-    let absorbed = units.remove(from).expect("checked just above");
-    let into_unit = units.get_mut(into).expect("checked just above");
-    // Both arms select the maximum. Merging a fresh army into a spent one
-    // leaves the result spent
-    // which is a real tactical rule
-    // Corrected in the document. `[D]`
-    into_unit.moves_used = into_unit.moves_used.max(absorbed.moves_used);
-    if into_unit.besieging_county == 0 {
-        into_unit.besieging_county = absorbed.besieging_county;
+    let absorbed = b.clone();
+    let besieging = if a.besieging_county != 0 { a.besieging_county } else { absorbed.besieging_county };
+    if let Some(f) = units.get_mut(from) {
+        f.besieging_county = 0;
     }
+    if besieging != 0 {
+        let keep = counties.get(besieging as usize).map_or(0, |c| c.garrison_unit());
+        if let Some(g) = units.get_mut(keep) {
+            g.besieged_by = into as u8;
+        }
+    }
+    let into_unit = units.get_mut(into).expect("checked just above");
+    // `0x004AA181` keeps the larger `+0x153` in both arms: a fresh army merged into a spent one is spent.
+    into_unit.moves_used = into_unit.moves_used.max(absorbed.moves_used);
+    into_unit.besieging_county = besieging;
     if into_unit.besieged_by == 0 {
         into_unit.besieged_by = absorbed.besieged_by;
     }
-    if into_unit.mercenaries.is_none() {
+    if absorbed.mercenaries.is_some() {
         into_unit.mercenaries = absorbed.mercenaries;
     }
     into_unit.men += absorbed.men;
     for t in 0..TROOP_TYPES {
         into_unit.troops[t] += absorbed.troops[t];
     }
-    Ok(into_unit.men)
+    // `+0x182 + e*6`: the three engine records add field by field, as shorts.
+    for (mine, theirs) in into_unit.engines.iter_mut().zip(absorbed.engines) {
+        mine.ordered = mine.ordered.wrapping_add(theirs.ordered);
+        mine.percent = mine.percent.wrapping_add(theirs.percent);
+        mine.work_done = mine.work_done.wrapping_add(theirs.work_done);
+    }
+    let men = into_unit.men;
+    if besieging != 0 {
+        crate::siege::recompute_build_time(units, into);
+    }
+    destroy(t, counties, units, realms, names, from, difficulty);
+    Ok(men)
 }
-

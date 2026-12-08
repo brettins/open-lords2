@@ -27,11 +27,18 @@ pub enum Starvation {
 /// `armies_eat` is `g_optArmiesEat`, `L2.eng` group 50 index 2 — the advanced
 /// option the game itself calls *"Army foraging"*, and it is **off in the
 /// shipped save**
+///
+/// The fifth season is `Msg_Enqueue(…, 0x118, …); Army_Destroy(unit);` inside the loop, so the
+/// dead army's siege link, name and wages go the way every other army's do (C295) [V].
+#[allow(clippy::too_many_arguments)]
 pub fn starve(
     t: &Tables,
+    counties: &mut [County; MAX_COUNTIES],
     units: &mut Units,
-    counties: &[County; MAX_COUNTIES],
+    realms: &mut [Realm; MAX_REALMS],
+    names: &mut ArmyNames,
     armies_eat: bool,
+    difficulty: u8,
     out: &mut Vec<crate::report::Message>,
 ) -> Vec<(usize, Starvation)> {
     let ids: Vec<usize> = units
@@ -40,7 +47,6 @@ pub fn starve(
         .map(|(i, _)| i)
         .collect();
     let mut outcomes = Vec::new();
-    let mut doomed = Vec::new();
 
     for id in ids {
         let Some(u) = units.get(id) else { continue };
@@ -68,11 +74,8 @@ pub fn starve(
         } else {
             out.push(crate::report::Message::ArmyStarving { realm, unit: id, county: county_id, stage });
             outcomes.push((id, Starvation::Perished));
-            doomed.push(id);
+            destroy(t, counties, units, realms, names, id, difficulty);
         }
-    }
-    for id in doomed {
-        units.remove(id);
     }
     outcomes
 }

@@ -175,9 +175,10 @@ impl MapScreen {
     /// merchant screen's price arithmetic. So the trading screen is reachable
     /// only by clicking a merchant on the map.
     ///
+    /// `county` is `g_pickedTileCounty`, the clicked tile's, not the merchant's `+0x10` (C295).
+    ///
     /// // arm: 0x0043CE1A/merchant left-release
-    pub(super) fn click_merchant(&mut self, ctx: &mut Ctx, unit: usize) -> Transition {
-        let county = ctx.game.kingdom.campaign.units.get(unit).map_or(0, |u| u.county);
+    pub(super) fn click_merchant(&mut self, ctx: &mut Ctx, unit: usize, county: u8) -> Transition {
         if !ctx.game.is_players(county) {
             Self::no_right_of_rule(ctx);
             return Transition::Stay;
@@ -218,7 +219,9 @@ impl MapScreen {
         if let Some(ask) = super::garrison::pick(hover, unit, dest) {
             return Transition::Push(ScreenId::Confirm(ask));
         }
-        // Map_ConfirmMoveOrder 0x004A9252 `:3850` MoveOrder_Confirm; C295 closes C226.
+        // Map_ConfirmMoveOrder 0x004A9252 `:3850` MoveOrder_Confirm, whose 0x11E test is inside it;
+        // C295 closes C226.
+        l2_net::trace!("call", 0x004A983B, "MoveOrder_Confirm", unit = unit as i64);
         if super::garrison::town_refusal(ctx, hover.town) {
             return Transition::Stay;
         }
@@ -226,7 +229,6 @@ impl MapScreen {
     }
 
     pub(super) fn order_march(&mut self, ctx: &mut Ctx, unit: usize, dest: (u8, u8)) -> Transition {
-        l2_net::trace!("call", 0x004A983B, "MoveOrder_Confirm", unit = unit as i64);
         match ctx.issue(crate::command::MoveUnit { unit, dest, merge: 0 }) {
             Some(0) => self.status = "THAT TILE CANNOT BE REACHED - THE ARMY STANDS".into(),
             Some(steps) => {

@@ -117,14 +117,14 @@ fn two_armies_totalling_fifteen_hundred_merge_and_fifteen_hundred_and_one_does_n
     let mut units = Units::new();
     let a = units.spawn(army(1, 750)).unwrap();
     let b = units.spawn(army(1, 750)).unwrap();
-    assert_eq!(combine(&mut units, a, b), Ok(1500));
+    assert_eq!(merge(&mut units, a, b), Ok(1500));
     assert!(units.get(b).is_none(), "the absorbed army is gone");
     assert_eq!(units.get(a).unwrap().men, 1500);
 
     let mut units = Units::new();
     let a = units.spawn(army(1, 751)).unwrap();
     let b = units.spawn(army(1, 750)).unwrap();
-    assert_eq!(combine(&mut units, a, b), Err(CombineRefusal::TooMany));
+    assert_eq!(merge(&mut units, a, b), Err(CombineRefusal::TooMany));
     assert!(units.get(b).is_some(), "a refused merge leaves both armies");
 }
 
@@ -140,10 +140,10 @@ fn two_armies_both_carrying_mercenaries_refuse_to_merge() {
     two.mercenaries = Some(band);
     let a = units.spawn(one).unwrap();
     let b = units.spawn(two).unwrap();
-    assert_eq!(combine(&mut units, a, b), Err(CombineRefusal::TwoMercenaryBands));
+    assert_eq!(merge(&mut units, a, b), Err(CombineRefusal::TwoMercenaryBands));
 
     units.get_mut(b).unwrap().mercenaries = None;
-    assert!(combine(&mut units, a, b).is_ok());
+    assert!(merge(&mut units, a, b).is_ok());
     assert_eq!(units.get(a).unwrap().mercenaries, Some(band));
 }
 
@@ -157,7 +157,7 @@ fn a_merge_takes_the_higher_of_the_two_move_counts_in_both_directions() {
         two.moves_used = b_used;
         let a = units.spawn(one).unwrap();
         let b = units.spawn(two).unwrap();
-        assert!(combine(&mut units, a, b).is_ok());
+        assert!(merge(&mut units, a, b).is_ok());
         assert_eq!(
             units.get(a).unwrap().moves_used,
             12,
@@ -177,7 +177,7 @@ fn a_merge_sums_the_seven_troop_counts() {
     two.men = two.troops.iter().sum();
     let a = units.spawn(one).unwrap();
     let b = units.spawn(two).unwrap();
-    assert!(combine(&mut units, a, b).is_ok());
+    assert!(merge(&mut units, a, b).is_ok());
     assert_eq!(units.get(a).unwrap().troops, [11, 22, 33, 44, 55, 66, 77]);
     assert_eq!(units.get(a).unwrap().men, units.get(a).unwrap().troop_total());
 }

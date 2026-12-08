@@ -45,7 +45,9 @@ impl Kingdom {
                     return Arm::Over;
                 }
                 // :4280 Army_Combine(g_movingUnit, occupant): the mover absorbs and walks on [V].
-                match crate::unit::combine(&mut self.campaign.units, id, occ) {
+                let Kingdom { tables, counties, realms, campaign, options, .. } = self;
+                let (units, names) = (&mut campaign.units, &mut campaign.names);
+                match crate::unit::combine(tables, counties, units, realms, names, id, occ, options.difficulty) {
                     Ok(_) => out.contacts.push(Contact::Merged { mover: id, into: id }),
                     // Army_Combine 004a0000.c:4356 `Msg_Enqueue(0, owner, 0xa7, ...)` [V].
                     Err(crate::unit::CombineRefusal::TwoMercenaryBands) => {

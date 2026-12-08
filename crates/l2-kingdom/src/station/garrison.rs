@@ -1,10 +1,10 @@
 use super::{FieldArmy, Garrison, Keep, Posting};
-use crate::conquest::{LeftCastle, GARRISON_MOVE_COST};
+use crate::conquest::{CastleArrival, LeftCastle, GARRISON_MOVE_COST};
 use crate::county::{County, MAX_COUNTIES};
 use crate::map::CampaignMap;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
-use crate::unit::{ArmyNames, Units};
+use crate::unit::{ArmyNames, CombineRefusal, Units};
 
 /// `Army_GarrisonApply` (`0x004A79A3`) — **put an army in the castle**.
 ///
@@ -22,34 +22,39 @@ use crate::unit::{ArmyNames, Units};
 /// ```
 ///
 /// `map` is read only, for the castle tile: `County_FindCastleTile` caches it in county
-/// `+0x74`/`+0x75` and [`crate::map::castle_tile`] finds it instead.
+/// `+0x74`/`+0x75` and [`crate::map::castle_tile`] finds it instead. `Army_Combine` (`0x004AA181`)
+/// refusing two bands is [`CastleArrival::TwoMercenaryBands`]; its 0xA7 is the caller's to post.
+#[allow(clippy::too_many_arguments)]
 pub fn enter(
     t: &Tables,
     map: &CampaignMap,
     counties: &mut [County; MAX_COUNTIES],
-    realms: &[Realm; MAX_REALMS],
+    realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
+    names: &mut ArmyNames,
     army: FieldArmy,
     county: u8,
-) -> Option<usize> {
+    difficulty: u8,
+) -> CastleArrival {
     l2_net::trace!("call", 0x004A79A3, "Army_GarrisonApply", unit = army.unit as i64, county = county as i64);
     let army = army.unit;
-    let sitting = counties.get(county as usize)?.keep.unit;
+    let Some(sitting) = counties.get(county as usize).map(|c| c.keep.unit) else {
+        return CastleArrival::NotAnArmy;
+    };
     let castle_type = counties[county as usize].castle_type;
-    if let Some(u) = units.get_mut(army) {
-        u.needs_destination = true;
-    }
-    let men = units.get(army)?.men + units.get(sitting).map_or(0, |g| g.men);
+    let Some(u) = units.get_mut(army) else { return CastleArrival::NotAnArmy };
+    u.needs_destination = true;
+    let men = u.men + units.get(sitting).map_or(0, |g| g.men);
     if men > crate::industry::garrison_cap(t, castle_type) {
         if let Some(u) = units.get_mut(army) {
             u.moving = false;
             u.mission = crate::ai_army::Mission::SEEK_ENEMY;
         }
-        return None;
+        return CastleArrival::GarrisonFull;
     }
-    let slot = if sitting == 0 {
+    let arrival = if sitting == 0 {
         let (x, y) = garrison_tile(map, counties, county);
-        let u = units.get_mut(army)?;
+        let u = units.get_mut(army).expect("checked just above");
         // 0x004A79A3 `g_units[unit].field_0x1a = 5;` — dropped, an AI garrison kept its old mission
         // and Ai_AdvanceArmies marched it out next turn (#59) [V].
         u.mission = crate::ai_army::Mission::GARRISON;
@@ -62,18 +67,17 @@ pub fn enter(
         u.player_driven = true;
         u.moves_used += GARRISON_MOVE_COST;
         u.dest_county = county;
-        // [D] check-59: the original does not write +0x10.
-        u.county = county;
         counties[county as usize].keep = Keep { unit: army };
-        army
+        CastleArrival::Garrisoned(army)
     } else {
-        match crate::unit::combine(units, sitting, army) {
-            Ok(_) => sitting,
-            Err(_) => return None,
+        match crate::unit::combine(t, counties, units, realms, names, sitting, army, difficulty) {
+            Ok(_) => CastleArrival::Garrisoned(sitting),
+            Err(CombineRefusal::TwoMercenaryBands) => CastleArrival::TwoMercenaryBands,
+            Err(_) => CastleArrival::GarrisonFull,
         }
     };
     units.recount_county_troops(counties, realms);
-    Some(slot)
+    arrival
 }
 
 /// **`FUN_00437535` (`0x00437535`)** — the garrison marches out, from `Army_LeaveCastle`

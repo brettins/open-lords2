@@ -13032,7 +13032,8 @@ a half-link.
 *The station.* `l2_kingdom::station` owns `+0x198` (`Posting`) and `+0x1BC` (`Keep`): private
 fields, `pub(crate)` on `Unit` and `County`, and `station/tests.rs` fails on a write anywhere else.
 The invariant: a keep names a kind-1 army whose posting names that county, and the reverse; a
-garrison has no path and is not moving. `Garrison` and `FieldArmy` handles come only from
+garrison has no path (`+0x14C` is not tested: `Army_Split` `0x00437FD7` writes 2 on a garrisoned
+parent, so a save taken after a garrison split loads). `Garrison` and `FieldArmy` handles come only from
 `station::garrison`/`garrison_of`/`field_army` and are used in the statement that takes them. The
 transitions are the original's: `enter` (`0x004A79A3`), `leave` (`0x00437535`), `step_out`,
 `vacate` (`Battle_ReturnToCampaign` `0x004AB383`), `detach` (`0x004AA039`'s link half), and
@@ -13047,15 +13048,25 @@ we carry no part nibble), and `MapScreen::pick_at` adds C57 and C58 for both but
 *"Lift the siege?"* prompt (`Panel_MoveButton` `0x004371CE`); a march that never lifted a siege; the
 AI's own exit search and its unraised sortie (`FUN_004A60B9` now sorties through
 `MoveReport::sorties`); `destroy`'s besieger clear; transports answering a march click; the quadrant
-snap; the info panel's private flag blanking. Added: `step_out` skips `FUN_004A60B9`'s repeat
+snap; the info panel's private flag blanking. Closed by the oracle re-read of the branch
+(`docs/oracle-checks/garrison-lifecycle.json`): `Army_Combine` (`0x004AA181`) is ported whole, so a
+merge adds the three engine records, points the besieged garrison's `+0x19A` at the survivor
+(L2.eng 275's *"join with the existing siegers"*; ours used to drop the siege) and ends
+`Army_Destroy(from)`, giving back the name and the wage; a second band at the castle gate is
+`CastleArrival::TwoMercenaryBands` (sync tag 5), posting group 167 and recounting as `0x004A79A3`
+does, where ours refused in silence; `Army_Starve` (`0x004ACE5E`)'s fifth season is
+`Army_Destroy`, not a bare slot free; `Map_Click`'s merchant arm tests the clicked tile's county;
+`Army_GarrisonApply` no longer writes `+0x10` (check-59's mismatch); and the no-dialog
+`MoveOrder_Confirm` record is written before its 0x11E test, as the original's is. Added: `step_out` skips `FUN_004A60B9`'s repeat
 `+0x1BC = 0` (docs/bugs.md N296); an original save is refused only when two armies claim one
 castle (the importer derives the keep from the armies); `vacate` clears `+0x198` beside `+0x1BC` in a
 call that destroys the army anyway.
 *Deleted:* `ownership::hand_off`, `conquest::{leave_castle, garrison_apply, repair_garrison_missions}`,
 `Kingdom::evict_garrison` and `Eviction`, `CombineArmies` (command tag 1 retired), `Contact::Blocked`
 (sync tag 4 retired), `Game::combine_ask`. Kingdom save `VERSION` 37 adds `+0x152` and checks the
-pair on load; 36 and older are refused, not repaired. `PROTOCOL_VERSION` 7. Left alone: the
-starving-army `units.remove` in `unit/army/starvation.rs`.
+pair on load; 36 and older are refused, not repaired. `PROTOCOL_VERSION` 7. Every army now leaves
+the slot array through `unit::destroy`; only a transport's delivery and capture free a slot
+directly, as `FUN_0046F0A9` does in the original.
 *Oracle.* New `call` emits at the single owners: `Army_GarrisonApply` (`0x004A79A3`),
 `Army_LeaveCastle` (`0x004374C4`), `Army_Destroy` (`0x004AA039`), `Army_Combine` (`0x004AA181`),
 `MoveOrder_ConfirmGarrison` (`0x004A9372`), `MoveOrder_ConfirmSiege` (`0x004A960F`),
@@ -13063,7 +13074,8 @@ starving-army `units.remove` in `unit/army/starvation.rs`.
 answers, so `tools/oracle/trace-diff.js` now compares those calls.
 Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_keep_from_the_posting`,
 `restore_refuses_two_garrisons_of_one_castle`, `restore_refuses_a_garrison_with_a_path`,
-`a_garrison_is_not_on_its_tile`, `a_save_whose_castle_names_nobody_is_refused`);
+`a_garrison_is_not_on_its_tile`, `a_save_whose_castle_names_nobody_is_refused`,
+`a_garrison_split_this_turn_still_saves_and_loads`);
 `destroying_a_garrison_empties_its_castle`; `tests/garrison_ai.rs` (the AI sortie, the step-out);
 `a_human_army_walks_over_its_own_unless_ordered_to_merge`, `an_army_ordered_onto_its_own_merges_on_arrival`,
 `a_march_lifts_the_siege_of_the_army_it_moves`; `marching/garrison_prompt.rs`
@@ -13072,4 +13084,9 @@ Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_kee
 `right_clicking_a_garrisoned_castle_opens_the_tile_panel`);
 `the_move_button_asks_to_lift_the_siege_and_the_march_lifts_it`; `marching/merging.rs` (three);
 `map/tests/picking.rs` (`every_quadrant_of_a_castle_resolves_to_its_corner`,
-`clicking_your_transport_starts_no_march`).
+`clicking_your_transport_starts_no_march`, `a_merchant_is_traded_with_by_the_county_of_the_tile_it_stands_on`);
+`unit/tests_part/tests/combine.rs` (`the_absorbed_army_is_destroyed_and_its_name_given_back`,
+`a_besieger_merged_into_another_army_keeps_the_siege`, `a_merge_adds_the_siege_engine_records`);
+`an_army_with_a_band_is_turned_away_from_a_garrison_with_one_and_told_why`;
+`a_besieger_that_starves_to_death_frees_the_garrison_it_held`;
+`a_garrison_keeps_the_county_byte_it_arrived_with`.

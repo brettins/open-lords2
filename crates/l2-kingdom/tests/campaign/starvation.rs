@@ -56,6 +56,28 @@ fn a_starving_army_warns_then_deserts_three_times_then_dies() {
     assert_eq!(k.realms[1].wages, 0, "and the bill goes with it");
 }
 
+/// `Army_Starve` (`0x004ACE5E`) ends a starved army with `Army_Destroy` (`0x004AA039`), whose
+/// besieger branch clears the garrison's `+0x19A` at once, C295. Its ablation: `destroy` in
+/// `starve` replaced by `units.remove(id)`.
+#[test]
+fn a_besieger_that_starves_to_death_frees_the_garrison_it_held() {
+    let mut k = kingdom();
+    k.options = Options { difficulty: 0, advanced_farming: false, armies_eat: true, ..Options::default() };
+    k.counties[2].owner = 2;
+    let g = army(&mut k, 2, 2, 50, 40, 5);
+    l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 2)]).unwrap();
+    let b = army(&mut k, 1, 1, 700, 5, 5);
+    k.campaign.units.get_mut(b).unwrap().besieging_county = 2;
+    k.campaign.units.get_mut(g).unwrap().besieged_by = b as u8;
+    for _ in 0..5 {
+        (k.counties[1].herd, k.counties[1].grain) = (0, 0);
+        (k.counties[1].herd_available, k.counties[1].grain_available) = (0, 0);
+        k.run_pass(Pass::WagesPay, &mut l2_kingdom::report::SeasonReport::new());
+    }
+    assert!(k.campaign.units.get(b).is_none(), "the fifth season destroys it");
+    assert_eq!(k.campaign.units.get(g).map(|u| u.besieged_by), Some(0));
+}
+
 #[test]
 fn a_garrisoned_army_is_fed_by_the_castle() {
     let mut k = kingdom();

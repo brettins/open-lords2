@@ -227,3 +227,21 @@ fn clicking_your_transport_starts_no_march() {
     assert!(matches!(s.click_pick(&mut ctx, p, (0, 0)), Transition::Stay));
     assert_eq!(s.selected_unit(), None);
 }
+
+/// `Map_Click` (`0x0043CE1A`)'s kind-3 arm tests `g_pickedTileCounty`, the clicked tile's county,
+/// not the merchant's `+0x10` (C295). Its ablation: `click_merchant` reading `u.county`.
+#[test]
+fn a_merchant_is_traded_with_by_the_county_of_the_tile_it_stands_on() {
+    let assets = crate::game::Assets::placeholder();
+    let mut game = castle_world();
+    let town = l2_kingdom::map::index(40, 40);
+    game.kingdom.campaign.map.flags[town] = l2_kingdom::map::flags::CASTLE;
+    let mut m = l2_kingdom::Unit::new(l2_kingdom::UnitKind::Merchant, 0, 30, 30);
+    m.county = 2;
+    let m = game.kingdom.campaign.units.spawn(m).expect("a free slot");
+    let p = super::super::Pick::resolve(&game, l2_kingdom::map::index(30, 30));
+    assert_eq!((p.unit, p.county), (m, 1));
+    let mut s = MapScreen::new();
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    assert!(matches!(s.click_pick(&mut ctx, p, (0, 0)), Transition::Push(ScreenId::Merchant(u)) if u == m));
+}

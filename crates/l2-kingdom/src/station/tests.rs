@@ -112,3 +112,43 @@ fn a_save_whose_castle_names_nobody_is_refused() {
         Some(crate::save::LoadError::Station(StationError::Unnamed { unit: a, county: 1 }))
     );
 }
+
+/// `Army_Split` (`0x00437FD7`) writes `+0x14C = 2` on its parent, a garrison included, so a save
+/// taken the same turn still loads. Its ablation: `|| u.moving` added back in `check`.
+#[test]
+fn a_garrison_split_this_turn_still_saves_and_loads() {
+    use crate::divide::{split, SplitBasket, SplitInto};
+    use crate::unit::TroopType;
+    let mut k = Kingdom::new(1);
+    assert!(k.set_county_count(2));
+    let a = army(&mut k.campaign.units, 5, 5);
+    let u = k.campaign.units.get_mut(a).expect("the army");
+    (u.men, u.troops[TroopType::Peasant.index()]) = (200, 200);
+    restore(&mut k.counties, &mut k.campaign.units, &[(a, 1)]).expect("one garrison");
+    let mut basket = SplitBasket::seed(k.campaign.units.get(a).expect("the garrison"));
+    basket.to_daughter(TroopType::Peasant, 100);
+    let Kingdom { tables, counties, realms, campaign, year, .. } = &mut k;
+    let cost = campaign.map.cost_map();
+    split(tables, &campaign.map, &cost, counties, realms, &mut campaign.units, &mut campaign.names,
+        &mut campaign.mercenaries, a, &basket, SplitInto::Field, *year)
+    .expect("a field split");
+    assert!(k.campaign.units.get(a).is_some_and(|g| g.moving && g.garrison_county() == 1));
+    assert!(crate::save::decode(&crate::save::encode(&k), k.tables.clone()).is_ok());
+}
+
+/// `Army_GarrisonApply` (`0x004A79A3`) writes no `+0x10`: a garrison keeps the county byte it
+/// arrived with (check-59, C295). Its ablation: a `u.county = county` line in `enter`.
+#[test]
+fn a_garrison_keeps_the_county_byte_it_arrived_with() {
+    let mut k = Kingdom::new(1);
+    assert!(k.set_county_count(2));
+    k.counties[1].castle_type = 1;
+    let a = army(&mut k.campaign.units, 5, 5);
+    k.campaign.units.get_mut(a).expect("the army").county = 2;
+    let field = field_army(&k.campaign.units, a).expect("a field army");
+    let Kingdom { tables, counties, realms, campaign, .. } = &mut k;
+    let (map, units, names) = (&campaign.map, &mut campaign.units, &mut campaign.names);
+    let got = enter(tables, map, counties, realms, units, names, field, 1, 0);
+    assert_eq!(got, crate::conquest::CastleArrival::Garrisoned(a));
+    assert_eq!(k.campaign.units.get(a).map(|u| (u.county, u.garrison_county())), Some((2, 1)));
+}
