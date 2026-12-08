@@ -227,7 +227,8 @@ impl Kingdom {
 
     /// `Panels_RefreshAll` (`0x00448545`)'s `Tax_RecomputePreview` for every county, for its
     /// callers outside the season: `Battle_ReturnToCampaign` (`004a0000.c:4814`) and
-    /// `Defence_Disband` (`:4843`). [D] its `County_RefreshEstimates` is not run there. Issue #5.
+    /// `Defence_Disband` (`:4843`). [D] its `Ration_Apply` (`00440000.c:6411`) and
+    /// `County_RefreshEstimates` are not run there. Issue #5.
     pub fn refresh_tax_all(&mut self) {
         for id in 1..=self.county_count {
             crate::tax::recompute(

@@ -154,7 +154,7 @@ pub(crate) fn resolve_battle(
     if let Some((loser, winner)) = aftermath.offence {
         l2_kingdom::diplomacy::offend(realms, loser, winner, battle::BATTLE_OFFENCE as i8);
     }
-    // `Defence_Disband`'s mark-1 arm ends in `Panels_RefreshAll` (`004a0000.c:4843`).
+    // `Defence_Disband` (`0x004ABA5A`)'s mark-1 arm ends in `Panels_RefreshAll` (`004a0000.c:4843`).
     if levied {
         kingdom.refresh_tax_all();
     }
