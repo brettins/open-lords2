@@ -18,6 +18,8 @@ pub struct Rejoin {
     pub hash: u64,
     pub roster: Roster,
     pub state: Vec<u8>,
+    /// `[D]` #26: a rejoining seat starts on the host's delay.
+    pub delay: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,6 +100,7 @@ impl Encode for Rejoin {
         out.u64(self.hash);
         self.roster.encode(out);
         out.bytes(&self.state);
+        out.u8(self.delay);
     }
 }
 
@@ -113,6 +116,7 @@ impl Decode for Rejoin {
             hash: input.u64()?,
             roster: Roster::decode(input)?,
             state: input.bytes()?.to_vec(),
+            delay: input.u8()?,
         })
     }
 }

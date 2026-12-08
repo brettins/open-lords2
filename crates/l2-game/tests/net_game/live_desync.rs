@@ -78,7 +78,8 @@ fn dump_to(peers: &mut [Peer; 2], tag: &str) -> std::path::PathBuf {
 
 /// Ablations: `plan_resync`'s broadcast in `Live::diverged` (the seats never agree
 /// again); `adopt` in `Live::resync` (the joiner keeps its world); `evidence` in
-/// `Live::diverged` (no dumps); `move_cost` in `resync::adopt` (a second divergence).
+/// `Live::diverged` (no dumps); `move_cost` in `resync::adopt` (a second divergence);
+/// `diverged` before the sealing in `Live::exchange` (the joiner writes no dump, #26).
 #[test]
 fn an_rng_slip_on_the_map_is_dumped_then_resynced_from_the_host() {
     let Some(mut peers) = pair() else { l2_testkit::skip!("no install") };

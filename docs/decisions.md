@@ -13068,3 +13068,30 @@ words keep their painter literals, and so does Display's F5 note, `(0x48, 0x108)
 claim it; the divider now starts a body line under it. A colour for our rows was rejected: it needs a
 key and reads worse on the parchment. Sound and Help have no rows of ours and are unchanged. Test:
 `ours_rows_tests.rs` `a_captioned_rule_separates_the_original_rows_from_ours`, ablated.
+
+**C295 — The host is the network game's clock, and it sets one input delay for every seat (#26).**
+Before this, `Live::pump` ran up to four session ticks whenever packets were in hand. The
+network set the game's speed: 400 % on a LAN and 43 % at 100 ms one-way, measured over real
+TCP (`docs/netcode.md` §4 *Pacing*).
+
+Now:
+- The host runs one tick per pump and owes its clock at most `DEBT` = 3. A stall is not
+  replayed.
+- Joiners have no clock. They follow the host's packets one tick per pump, keep one tick in
+  hand, and catch up at 2× at most, so a catch-up shows as a brief speed-up, never a jump.
+- The host adapts one delay, 2…24 ticks, from stalls and arrival margins it sees itself, and
+  broadcasts it in `Message::Delay` (`PROTOCOL_VERSION` 7). It raises fast and lowers after
+  5 s of calm, per AoE's *1500 Archers*. A delay it stepped down to that then stalls is
+  held off for 60 s; without that, a 4-seat 50 ms star cycled through a stall every 15 s.
+
+Why this design:
+- The delay is local to each seat; packets carry their tick, so no tick of change is agreed.
+- Joiner reports were dropped from the approved plan: the host sees every joiner's lateness as
+  late packets, and nothing a joiner says can move the delay.
+
+Rejected:
+- A fixed larger delay: wrong for a LAN, or too small for five seats on the internet.
+- Slowing the seat that is ahead (OpenRA #19752, GGPO): deferred. The measured steady-state
+  stall frames are about 0.
+
+A side effect fixed here: the host's `ResyncAt` now follows its acks (C256's joiner dump).
