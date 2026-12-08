@@ -85,8 +85,8 @@ impl Screen for BattlePromptScreen {
         "A Battle is to be fought".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     /// ```c

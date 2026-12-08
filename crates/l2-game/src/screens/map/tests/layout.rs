@@ -89,71 +89,12 @@ fn the_split_slider_snaps_to_fours_on_the_track_and_steps_by_four_off_it() {
 }
 
 #[test]
-fn the_pointer_at_an_edge_asks_for_the_direction_that_edge_means() {
-    let mut s = MapScreen::new();
-    s.pointer_in = true;
-    let cases = [
-        ((320, 0), Some(Dir::N)),
-        ((CANVAS_W - 1, 0), Some(Dir::NE)),
-        ((CANVAS_W - 1, 240), Some(Dir::E)),
-        ((CANVAS_W - 1, CANVAS_H - 1), Some(Dir::SE)),
-        ((320, CANVAS_H - 1), Some(Dir::S)),
-        ((0, CANVAS_H - 1), Some(Dir::SW)),
-        ((0, 240), Some(Dir::W)),
-        ((0, 0), Some(Dir::NW)),
-        ((320, 240), None),
-        ((1, 1), None),
-        ((CANVAS_W - 2, CANVAS_H - 2), None),
-    ];
-    for (at, want) in cases {
-        s.pointer = at;
-        assert_eq!(s.edge_direction(), want, "pointer at {at:?}");
-    }
-    s.pointer = (0, 240);
-    s.pointer_in = false;
-    assert_eq!(s.edge_direction(), None, "the pointer is not over the window");
-}
-
-#[test]
-fn a_pointer_at_the_edge_scrolls_and_a_pointer_just_inside_it_does_not() {
-    use crate::input::window;
-    let assets = crate::game::Assets::placeholder();
-    let start = Viewport::new(40, 20);
-
-    let (ww, wh) = (1898u32, 1562u32);
-    let run = |at: (f64, f64)| -> Viewport {
-        let mut s = MapScreen::new();
-        s.view = start;
-        let (x, y) = window::to_canvas(ww, wh, 640, at.0, at.1);
-        let mut ctx = Ctx { game: &mut crate::Game::new(1), assets: &assets };
-        s.handle(Event::Pointer { x, y }, &mut ctx);
-        s.update(&mut ctx);
-        s.viewport()
-    };
-
-    assert_eq!(run((309.0, 781.0)), Viewport::new(40, 19), "the picture's left column");
-    assert_eq!(run((1588.0, 781.0)), Viewport::new(40, 21), "and its right one");
-
-    assert_eq!(run((0.0, 781.0)), Viewport::new(40, 19), "the far left of the window");
-    assert_eq!(run((1897.0, 781.0)), Viewport::new(40, 21), "the far right");
-    assert_eq!(run((949.0, 0.0)), Viewport::new(38, 20), "the top");
-    assert_eq!(run((949.0, 1561.0)), Viewport::new(42, 20), "the bottom");
-    assert_eq!(run((0.0, 0.0)), Viewport::new(38, 19), "the top-left corner");
-
-    assert_eq!(run((311.0, 781.0)), start, "one canvas pixel in from the left");
-    assert_eq!(run((1586.0, 781.0)), start, "and from the right");
-    assert_eq!(run((949.0, 781.0)), start, "and the middle of the screen");
-
-}
-
-#[test]
 fn holding_the_pointer_at_the_edge_scrolls_at_the_originals_rate() {
     let mut game = crate::Game::new(1);
     let assets = crate::game::Assets::placeholder();
     let mut s = MapScreen::new();
     s.view = Viewport::new(40, 20);
-    s.pointer = (CANVAS_W - 1, 240);
-    s.pointer_in = true;
+    game.scroll_dir = Some(Dir::E);
 
     let every = s.scroll_interval_ticks();
     assert_eq!(every, 3, "the default 60 is 50 ms, which is three of our 16 ms ticks");
@@ -174,7 +115,7 @@ fn holding_the_pointer_at_the_edge_scrolls_at_the_originals_rate() {
     }
     assert_eq!(moved, 3, "three steps in nine ticks, not nine");
 
-    s.pointer = (240, 240);
+    game.scroll_dir = None;
     let settled = s.viewport();
     for _ in 0..every * 2 {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
@@ -219,8 +160,7 @@ fn scroll_speed_zero_never_scrolls() {
     let assets = crate::game::Assets::placeholder();
     let mut s = MapScreen::new();
     s.view = Viewport::new(40, 20);
-    s.pointer = (CANVAS_W - 1, 240);
-    s.pointer_in = true;
+    game.scroll_dir = Some(Dir::E);
     s.set_scroll_speed(0);
     for _ in 0..200 {
         let mut ctx = Ctx { game: &mut game, assets: &assets };

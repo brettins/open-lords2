@@ -279,7 +279,7 @@ fn every_options_page_can_be_built() {
         let ctx = Ctx { game: &mut game, assets: &assets };
         assert_eq!(built.id(), ScreenId::Options(page));
         assert!(!built.title(&ctx).is_empty(), "{page:?} has no title");
-        assert!(built.is_overlay(), "{page:?} is a window over what opened it");
+        assert!(built.frame().is_overlay(), "{page:?} is a window over what opened it");
     }
 }
 

@@ -132,6 +132,10 @@ impl Screen for MerchantScreen {
         ScreenId::Merchant(self.unit)
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, _ctx: &Ctx) -> String {
         "The merchant".to_string()
     }

@@ -78,8 +78,8 @@ impl Screen for DiplomacyScreen {
         "Diplomacy".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {

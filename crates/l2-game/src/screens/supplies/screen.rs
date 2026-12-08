@@ -106,8 +106,8 @@ impl Screen for SuppliesScreen {
         "Send supplies — screen 0x18".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {

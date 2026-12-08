@@ -38,8 +38,8 @@ impl Screen for BattleResultScreen {
         "The Battle is decided".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     /// // arm: 0x0042FF10/dismiss-report right-release

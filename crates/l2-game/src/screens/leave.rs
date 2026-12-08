@@ -132,8 +132,8 @@ impl Screen for LeaveScreen {
         "Leave the game".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn take_redraw(&mut self) -> bool {

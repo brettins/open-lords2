@@ -59,8 +59,8 @@ impl Screen for SaveLoadScreen {
         self.press.take_redraw() | core::mem::take(&mut self.redraw)
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {

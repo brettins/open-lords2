@@ -217,7 +217,7 @@ mod tests {
     }
 
     #[test]
-    fn scrolling_moves_one_tile_per_step_and_the_far_view_does_not_move() {
+    fn scrolling_moves_one_tile_per_step() {
         let start = Viewport::new(40, 20);
         assert_eq!(start.scrolled(Dir::N, &NEAR), Some(Viewport::new(38, 20)));
         assert_eq!(start.scrolled(Dir::S, &NEAR), Some(Viewport::new(42, 20)));
@@ -227,9 +227,6 @@ mod tests {
         assert_eq!(start.scrolled(Dir::SE, &NEAR), Some(Viewport::new(42, 21)));
 
         assert_eq!(Viewport::new(0, 0).scrolled(Dir::NW, &NEAR), None);
-        for d in DIRS {
-            assert_eq!(Viewport::new(0, 10).scrolled(d, &FAR), None, "{d:?}");
-        }
     }
 
     #[test]

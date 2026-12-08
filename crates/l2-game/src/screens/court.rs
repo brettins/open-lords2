@@ -185,8 +185,8 @@ impl Screen for CourtScreen {
         "The court — screen 0x09".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
