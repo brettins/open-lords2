@@ -21,7 +21,7 @@ fn samples() -> Vec<GameCommand> {
         OrderCastle { county: 7, castle: 3 }.into(),
         CombineArmies { occupant: 70_000, mover: 2 }.into(),
         ValidateSiegeLink { unit: 5 }.into(),
-        Trade { qty: -40, good: Good::Mail, buy_price: 9, sell_price: 6, county: 12 }.into(),
+        Trade { qty: -40, good: Good::Mail, merchant: 70_000, county: 12 }.into(),
         PayForHelp {}.into(),
         FormAlliance { offerer: 4 }.into(),
         OrderEngine { unit: 3, engine: Engine::BatteringRam, delta: -1 }.into(),
@@ -110,7 +110,7 @@ fn every_value_of_every_enum_field_round_trips() {
     all.extend(GAME_OPTIONS.map(|option| ToggleOption { option }.into()));
     all.extend(Quirk::ALL.iter().map(|&quirk| SetQuirk { quirk, reproduced: false }.into()));
     all.extend(l2_kingdom::trade::ALL_GOODS.map(|good| {
-        Trade { qty: 1, good, buy_price: 0, sell_price: 0, county: 1 }.into()
+        Trade { qty: 1, good, merchant: 1, county: 1 }.into()
     }));
     all.extend(l2_kingdom::siege::ENGINES.map(|engine| {
         OrderEngine { unit: 1, engine, delta: 1 }.into()
