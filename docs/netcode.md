@@ -60,10 +60,52 @@ That list sat on the status page as untested. Taken one at a time, it deserves a
 > [*What the original did — and where we deliberately differ*](#what-the-original-actually-did--and-where-we-deliberately-differ),
 > and `CLAUDE.md` points at it too. Read it before citing `Lords2.exe` anywhere here.
 
-## The original's multiplayer is absent
+## The original's multiplayer: Internet play is absent, LAN play runs again
 
-Worth stating plainly, because it settles how much of the original's networking is worth
-studying: **none of it, and not as a matter of taste.**
+> **Corrected 2026-11-28.** This section used to say none of the original's networking can
+> be observed. That holds for Internet play only. Matthew Wolfe's LotR2 Fix (multiplayer
+> source 0.03, used with his approval, facts only: CLAUDE.md rule 3) ships a `dplayx.dll`
+> that replaces DirectPlay with TCP in a star through the host, on port 47700. With it two
+> stock GOG `Lords2.exe` processes play LAN multiplayer; he reports 212 of 212 of his
+> per-turn sync checks matching across two PCs, and a battle played. So the original's
+> LAN path is now **a potential oracle** for any question about what its multiplayer does,
+> run under his DLL with his exe patches off (`mpfix=0` in `lotr2net.ini`; his `ui`,
+> `lobby`, `continue` and `pace` patches are always on and change the menus and the pace,
+> not the commands). It is still not a model: the defects below are why we rewrote it.
+
+**The original's defects, from Wolfe's notes, each checked against our decompilation.**
+
+* **Late commands.** [D] A command is due at `NetJournal_DueTick` (`0x00446E21`): the
+  highest `g_netPeerTick` (`0x0053E8D0`) among live humans plus the lead `DAT_00544094`,
+  which `FUN_00446F84` sets to 50 and each late report (`NetCmd_ReadLateReport`
+  `0x00446935`) raises by 1 or 2. `NetCmd_WriteSendSupplies` (`0x00444060`, command `0x2F`)
+  is the one writer that passes a literal 25 instead (`push 0x19` at `0x00444066`).
+  `NetJournal_RunDue` (`0x004472CE`) runs every
+  armed record whose tick is `<=` the current one, so a record that lands after its tick
+  runs at the receiver's next pass, a different tick than on the sender. Nothing prevents
+  it: `Net_Pacing` (`0x0043DE70`) lets a peer run 400 ticks past the slowest before its
+  hard stop (`g_paceDutyTable`'s empty row). Wolfe's rig counted 42 to 203 late commands
+  with his fixes off and 0 to 12 with them on (stop at 30 ticks, command `0x2F` at 50).
+* **Same-tick order is arrival order.** [D] `NetJournal_RunDue` collects due records in
+  journal slot order, and a record's slot is the first free one when its packet arrived
+  (`NetJournal_FreeSlot` `0x004476E4`), so two commands due on one tick run in a different
+  order on peers that received them in a different order. The only reordering is the
+  battle-selection one above (§*The original's command layer*). Wolfe's fix sorts the
+  due list by tick, action id and arguments. [V] on a second defect in the same loop: the due
+  list is 100 entries (`0x00515990`) and the collection loop over 400 records has no bound.
+* **The acting lord comes from the payload.** [V] for the two read: `NetCmd_Read_0A`
+  (`0x00442361`) writes `g_netPeerTick` at the realm in payload byte 3, and `NetCmd_Read_24`
+  (`0x00443587`) zeroes the strength of the realm in its payload. `Net_ApplyPacket`
+  (`0x0043EAC1`) stores the sender in `DAT_00515B28` before the handler call, and the
+  only readers address replies with it (`00440000.c:903`, `:909`, `:5124`). Wolfe's survey
+  of every handler finds none that checks the payload's realm against the sender. Ours
+  binds each joiner to the seat the lobby gave it (#28).
+* **Pace.** [D] A level peer steps twice per wall-clock gate (`Net_Pacing` returns −2,
+  `Sim_StepsThisFrame` `0x004BB978` turns any negative into 2 steps), where single player
+  steps once. Wolfe measured 162 ticks/s against 83 at speed 9.
+* `bugs.md` B296 (`NetAct_EndTurn` tests an uninitialised local) and B297 (no victory when
+  the last opponent is removed remotely), with B295 (the AI rally request outlives its
+  battle) which Wolfe found as a multiplayer desync and which bites single player too.
 
 The GOG build cannot start Internet play at all. `Lords2.exe` loads its network stack
 dynamically, and the strings sit together in the data section at file offset 919,340:
@@ -1067,7 +1109,7 @@ That is input delay, not rollback, and it is the same choice §4 makes independe
 
 Two details worth carrying:
 
-* **The delay is per command, from a global.** Every write half passes `DAT_00544094`.
+* **The delay is per command, from a global.** Every write half but command `0x2F`'s passes `DAT_00544094`.
   A single knob, not a per-packet estimate.
 * **Battle selection is reordered, not delayed further.** Inside a battle,
   `NetJournal_RunDue` moves every record whose action id is `0x21`…`0x23` — the three
