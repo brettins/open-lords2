@@ -171,11 +171,12 @@ other agents commit in the shared checkout; commits already made on `main` are c
 **Public text names no person.** Commits, docs, issues, PRs and release notes say "the
 maintainer". The repository is public.
 
-Three hooks enforce the branch, issue and review rules; none trusts memory.
+Two hooks enforce the branch, issue and review rules, and a third sends a second review to
+the first reviewer; none trusts memory.
 
 | hook | when | needs |
 |---|---|---|
-| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target |
+| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`, or `Issue: none <reason>`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target |
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
 | `.claude/hooks/review-reuse.js` | spawning `standards-reviewer`, `copy-reviewer` or `oracle-check` | a second spawn for the same worktree in the same session is refused; the first reviewer is resumed instead |
 

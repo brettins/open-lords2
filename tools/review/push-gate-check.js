@@ -24,6 +24,7 @@ function flagged(args, viaCd) {
   const input = JSON.stringify({ tool_input: { command } });
   const r = spawnSync('node', [hook], { input, env, encoding: 'utf8' });
   if (/^push-gate:/m.test(r.stderr) || ![0, 2].includes(r.status)) throw new Error(`hook failed: ${r.stderr}`);
+  if (/^Blocked: no issue/m.test(r.stderr)) throw new Error(`blocked before the review gates: ${r.stderr}`);
   return [...new Set([...r.stderr.matchAll(/^ {2}[0-9a-f]{9} (.+?) {2}\(needs/gm)].map((m) => m[1]))].sort();
 }
 
@@ -40,10 +41,10 @@ try {
   commit('crates/a/src/lib.rs', 'fn a() {}\n', 'init');
   git('push', '-q', 'origin', 'main');
 
-  git('checkout', '-qb', 'pr');
+  git('checkout', '-qb', '1-pr');
   commit('crates/a/src/pr.rs', 'fn pr() {}\n', 'pr: own work');
-  expect('new branch flags its own commit', flagged('-u origin pr'), ['pr: own work']);
-  expect('`cd <repo>;` finds the repo', flagged('-u origin pr', true), ['pr: own work']);
+  expect('new branch flags its own commit', flagged('-u origin 1-pr'), ['pr: own work']);
+  expect('`cd <repo>;` finds the repo', flagged('-u origin 1-pr', true), ['pr: own work']);
 
   const copyGate = path.join(path.dirname(hook), 'copy-gate.js');
   const posted = () => spawnSync('node', [copyGate], { env, encoding: 'utf8',
@@ -55,7 +56,7 @@ try {
   fs.writeFileSync(path.join(repo, `.git/l2-reviews/copy-${sha}.json`), '{}');
   expect('copy-gate: `cd <repo>;` finds the mark', [posted()], [0]);
   fs.rmSync(path.join(repo, 'body.md'));
-  git('push', '-qu', 'origin', 'pr');
+  git('push', '-qu', 'origin', '1-pr');
 
   git('checkout', '-q', 'main');
   commit('crates/a/src/main.rs', 'fn m() {}\n', 'main: direct');
@@ -66,25 +67,25 @@ try {
   commit('crates/a/src/lib.rs', 'fn a() { 1 }\n', 'main: edits lib');
   git('push', '-q', 'origin', 'main');
 
-  git('checkout', '-q', 'pr');
+  git('checkout', '-q', '1-pr');
   git('merge', '-q', '--no-edit', 'origin/main');
-  expect('clean merge of main flags nothing', flagged('origin pr'), []);
+  expect('clean merge of main flags nothing', flagged('origin 1-pr'), []);
 
   commit('crates/a/src/pr.rs', 'fn pr() { 2 }\n', 'pr: after merge');
-  expect('own commit after the merge is flagged, main is not', flagged('origin pr'), ['pr: after merge']);
-  git('push', '-q', 'origin', 'pr');
+  expect('own commit after the merge is flagged, main is not', flagged('origin 1-pr'), ['pr: after merge']);
+  git('push', '-q', 'origin', '1-pr');
 
   git('checkout', '-q', 'main');
   commit('crates/a/src/lib.rs', 'fn a() { 3 }\n', 'main: conflicts');
   git('push', '-q', 'origin', 'main');
-  git('checkout', '-q', 'pr');
+  git('checkout', '-q', '1-pr');
   commit('crates/a/src/lib.rs', 'fn a() { 4 }\n', 'pr: conflicts');
-  git('push', '-q', 'origin', 'pr');
+  git('push', '-q', 'origin', '1-pr');
   try { git('merge', '-q', '--no-edit', 'origin/main'); } catch { /* conflict expected */ }
   write('crates/a/src/lib.rs', 'fn a() { 34 }\n');
   git('add', '-A');
   git('commit', '-qm', 'pr: resolve main');
-  expect('merge with a conflict resolution is flagged', flagged('origin pr'), ['pr: resolve main']);
+  expect('merge with a conflict resolution is flagged', flagged('origin 1-pr'), ['pr: resolve main']);
 } finally {
   if (!process.env.KEEP) fs.rmSync(tmp, { recursive: true, force: true }); else console.log(tmp);
 }
