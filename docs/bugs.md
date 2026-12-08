@@ -324,6 +324,7 @@ is a real behaviour."*
 | **B267** | **An archer who has just died can be ordered to fire, and keeps shooting at half damage.** `Order_ShootAtUnit` (`0x0048C974`) picks a unit's men by `owner != 0` alone (`00480000.c:5137`), and a body keeps its `owner` for the 80 frames `BattleMan_StateDead` counts before freeing the slot. An AI missile order in that window writes state 17 over state 2: the body stops counting down, fires with `men` 0 and so at band 3, `missileDamage / 2` (`:2082`), and is a target to `Missile_FindTarget` (`state != 2`) until any hit sets state 2 again (`00490000.c:1443-1445`, outside the casualty threshold). | [D] — the one test read in each function; the effect in play is unobserved | `ai/world/methods/moves.rs::shoot_at_unit` behind `Quirk::DeadArcherKeepsShooting`; `runner::is_corpse`, `missile::apply_hit`. The risen body is not given its cell back |
 | **B277** | **On Mop-Up a soldier stops after his first kill.** `BattleMan_StateMelee` (`0x004831D8`) sends the winner to chase (state 8) with `target` still the man he killed (`00480000.c:1388`). `BattleMan_StateChase` (`0x00483E55`) searches only when the target's `owner` is 0, which a corpse keeps for `BattleMan_StateDead`'s 80 frames, then sees state 2 and goes idle (`:1659–1667`). `BattleMan_StateIdle` (`0x004832EA`) is `Anim_Stand` and a missile shot, so only an enemy walking into him wakes him. The manual (p. 83) has Mop-Up attack the nearest enemy *"to end it quickly"*. Reported by lords2-hd (`MopUpFix`); issue #23. | [D]; [I] on calling it a bug, against the manual | `l2-sim/src/runner/orders/targeting.rs::retarget`, `tests_chase.rs`: reproduced, no quirk yet |
 | **B278** | **A unit on Mop-Up ignores every later order.** `Battle_ChargeAll` (`0x0047A76D`) sets `halted`. `BattleUnit_Order` (`0x00479E90`) only sets the unit's target; figures move through `BattleUnit_Reform`, which `BattleUnit_NeedsReform` (`0x00489654`) refuses while `halted` is set (`00480000.c:3682`). `halted` is cleared only by `UnitOrder_FieldFoot`/`FieldMelee` (`:4407`, `:4496`), which never run for a human unit. A box selection that is not exactly one whole unit escapes it: `BattleUnits_RegroupSelection` (`0x00478987`) allocates a fresh, zeroed unit. Reported by lords2-hd; issue #27. | [D] | `runner/modern_order_tests.rs:73` asserts the one shot stays: reproduced, no quirk yet |
+| **B295** | **An AI rally request outlives its battle.** `UnitOrder_FieldFoot` and `UnitOrder_FieldMelee` (`00480000.c:4400`, `:4489`) set `g_aiRallyRequest` (`0x0056D89C`) and `g_aiRallyX`/`Y` (`0x00522F70`/`74`); `Order_StepTowardRallyPoint` (`0x0048B7FC`, `:4678`) is the only clear. `Battle_Start` (`0x004778A0`) zeroes `g_aiCommitCounter` and `g_aiEngagementCount` but not these three, and the save table holds them (blocks 187–189). So a request no missile unit answered before the battle ended sends the next battle's first AI missile unit through `UnitOrder_FieldMissile`'s arm (`0x0048A9D2`, `:4313`) two cells toward the old battle's point, in single player too. Found by Matthew Wolfe's LotR2 Fix in multiplayer, where each peer keeps its own copy: he reports a battle desynced within 54 s of setting them on one peer, and clears them in `Battle_Start`. Issue #32. | [D] on the writers and the missing clear; [I] on the effect in play, unobserved; the desync is Wolfe's report | **Not reproduced**: `Ai::new_for_battle` (`l2-sim/src/ai/types.rs`) clears all three per battle. Planned (#32): carry them in `Campaign` beside `battle_selectors` behind `Quirk::AiRallyOutlivesBattle`, **always fixed in a network game** (`Quirk::fixed_online`) |
 
 ### B76 — Leaving a battle early throws the battle away, and only in single player
 
@@ -499,6 +500,72 @@ descriptors match `g_syncBlocks` (`0x004D5B10`) byte for byte. `netcode.md`, `sy
 `l2-net`'s checksum is our own (`Canonical`), not a port of this one. **Catalogue-only** — it
 It is here so whoever builds the replication layer decides deliberately.
 inheriting a blind spot. Our answer should almost certainly be *don't*: §6.4.
+
+### B296 — A network End Turn tests an uninitialised local
+
+**What the original does.** `NetAct_EndTurn` (`0x004479E9`) is the deferred action that runs
+when a realm's End Turn falls due. Its frame has one local, `[ebp-4]`, and it compares that
+local with `g_localPlayer` before it writes it:
+
+```
+0x00447A0D  39 45 fc        cmp  [ebp-4], eax        ; eax = g_localPlayer
+            0f 85 0a 00 00 00  jne  skip
+            c7 05 3c 40 55 00 02 00 00 00  mov [0x0055403C], 2
+            a1 e8 58 51 00  mov  eax, [0x005158E8]   ; the realm, from the journal record
+            89 45 fc        mov  [ebp-4], eax        ; the only write
+```
+
+So whether `DAT_0055403C` becomes 2 depends on what `NetJournal_RunDue`'s stack left in that
+slot. `Turn_End` (`0x0043AC23`) sets it to 1, and to 2 at once only in single player, and
+the phase-4 arm of `Turn_Tick` restarts the turn timer only when it is above 1
+(`crates/l2-game/src/turn_clock/mod.rs`). The intended test is almost certainly
+`DAT_005158E8 == g_localPlayer`.
+
+**Evidence.** **[V]** on the order: the instruction bytes read from the GOG `Lords2.exe`
+(SHA-256 `6fec043e…`) and `00440000.c:5423-5435` agree. **[I]** on the intent. Matthew
+Wolfe's LotR2 Fix multiplayer source found it independently: his code cave changed what the
+slot held, `DAT_0055403C` never reached 2, and the map stayed locked from turn 2 on, so he
+patched the compare to read `0x005158E8`. In the stock game the effect depends on the stack
+and is unobserved.
+
+**Reproduced?** **No.** Our turn clock has no network arm (`turn_clock/mod.rs`) and our End
+Turn is a lockstep command with its own seat; there is no stack to read. Catalogue only.
+
+### B297 — A network game's last realm standing is not crowned when its last opponent goes remotely
+
+**What the original does.** `Score_RankRealms` (`0x0049AA0E`) is the only writer of
+`g_opponentsRemaining`. `Msg_DrawWindow`'s category-`0x0E` arm turns an elimination letter
+into the victory, `Msg_Enqueue(0, g_localPlayer, 0xE1, …)`, only when that count is 0
+(`00470000.c:1998`, `:2033`); with the count above 0 and a foreign sender it does nothing.
+Three paths remove a remote realm and none of them calls `Score_RankRealms`:
+
+* `NetCmd_Read_24` (`0x00443587`), command `0x24`, *"my realm is eliminated"*, sets the
+  realm's `strength` to 0 and its `+0x26` flag the moment the packet arrives. It has no
+  direct caller; `g_netCmdHandlers` entry `0x24` (`0x004D5A10`) holds it.
+* `Realm_Eliminate` (`0x0049CF20`) called from `Net_OnSessionEvent` at `0x0043E726`
+  (a player left).
+* `Realm_Eliminate` called from `Mp_DropDepartedPlayers` at `0x0049B331`.
+
+`Realm_Eliminate` posts group 224 from the departed realm, or 258, and returns. On the
+survivor the count still holds the departed realm, so the letter ends nothing.
+`Realm_RecountStrength` (`0x0049B42B`) does call `Score_RankRealms`, but its body is guarded
+on `strength != 0`, so once command `0x24` has zeroed the strength the survivor's own
+recount of that realm is skipped. The third `Realm_Eliminate` caller, `FUN_0049CEBE`, calls
+`Score_RankRealms` itself after its loop.
+
+**Evidence.** **[V]** on the call graph: the three bodies read, the two `call 0x0049CF20` and the table entry read as bytes from the exe, and `Score_RankRealms`'s nine
+callers listed by `dossier.js` do not include them. **[D]** on the letter arm. **[I]** on
+how long the survivor waits: `Turn_Tick`'s phase 7 calls `Score_RankRealms`, which crowns
+a sole survivor with group 225 itself, so the victory should come at the next season's end
+if the game reaches it. Matthew Wolfe's LotR2 Fix reports no victory screen and wraps all
+three paths to call `Score_RankRealms` after them; which of the two a stock game shows is
+for `docs/oracle-requests.md`.
+
+**Reproduced?** **No, and no equivalent gap.** We send no strength packet: every seat runs
+`recount_realm` (`crates/l2-game/src/game/game_methods/game_methods/game_methods.rs`) for
+every realm at the same tick, from `turn::ai_part::step_zero` and after a battle, and it
+always ends in `rank_realms`. A seat that leaves is handed to the computer (C260,
+`command::turn::ToComputer`), not eliminated, so its realm still has to be beaten.
 
 ## 2.8 Sieges
 

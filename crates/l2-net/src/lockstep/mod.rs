@@ -1,5 +1,7 @@
 
+mod pace;
 mod session;
+pub use pace::*;
 pub use session::*;
 
 

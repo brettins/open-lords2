@@ -89,7 +89,8 @@ pub use lobby::{
 };
 pub use nat::{close_port, open_port, Mapping, NatError, Via};
 pub use lockstep::{
-    state_digest, state_hash, state_snapshot, Advance, Config, Session, SessionError, Simulation,
+    state_digest, state_hash, state_snapshot, Advance, Config, Pace, Session, SessionError, Simulation,
+    CATCH_UP, KEEP, MAX_DELAY, MIN_DELAY,
 };
 pub use packet::{
     Ack, HaltReason, Hello, Message, Mismatch, Resync, TickPacket, DEFAULT_PORT, MAX_ACKS,
