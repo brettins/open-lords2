@@ -82,7 +82,7 @@ pub fn grain_season_tick(
         Season::Summer | Season::Autumn => grow(t, county, advanced_farming, quirks),
         Season::Winter => harvest(t, county, advanced_farming, quirks),
     }
-    // B275 fixed: a loss the step just charged is not charged again.
+    // B275 fixed: `+0x206` follows the count, so a loss is charged once.
     if season != Season::Spring && quirks.is_fixed(Quirk::LostFieldCutsCropAgain) {
         county.fields_grain_standing = county.fields_grain_standing.min(county.fields_grain);
     }

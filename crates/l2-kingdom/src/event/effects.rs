@@ -134,7 +134,7 @@ pub fn guard_passes(
         }
         // `Mother nature`: `[I]`, a free slot below `MAX_FIELDS` stands in for
         // `FUN_0044C77A`'s tile walk. `Locusts`: `FUN_0044C80A`'s walk is in
-        // [`apply`]. Both fail there, which clears the flags.
+        // [`apply`].
         Guard::FieldAvailable => true,
     }
 }
