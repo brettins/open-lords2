@@ -135,6 +135,7 @@ crates/l2-game/tests/net_game/live_drop.rs other 4
 crates/l2-game/tests/net_game/live_siege.rs install 1
 crates/l2-game/tests/net_game/live_tcp.rs other 1
 crates/l2-game/tests/net_game/lobby_tcp.rs install 2
+crates/l2-game/tests/net_game/lobby_ux.rs install 1
 crates/l2-game/tests/net_game/main.rs england 3
 crates/l2-game/tests/net_game/rejoin_tcp.rs install 3
 crates/l2-game/tests/net_game/relay_play.rs other 2
