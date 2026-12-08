@@ -33,6 +33,24 @@ fn quirk_scrolling_stops_at_both_ends() {
     assert_eq!(screen.quirk_top(), max);
 }
 
+/// Issue #107: the arrow that cannot move is hidden and the rows in view are named.
+/// Ablation: `quirk_arrows_shown` returning `[true, true]`; `quirk_span` ignoring `top`.
+#[test]
+fn the_page_shows_where_the_list_is_scrolled() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let len = options::quirk_rows().len();
+    let max = len - options::QUIRK_ROWS;
+
+    assert_eq!(screen.quirk_arrows_shown(), [false, true], "at the top");
+    assert_eq!(screen.quirk_span(), format!("Rows 1-{}", options::QUIRK_ROWS));
+    for _ in 0..max {
+        arrow(&mut screen, &mut game, &assets, true);
+    }
+    assert_eq!(screen.quirk_arrows_shown(), [true, false], "at the end");
+    assert_eq!(screen.quirk_span(), format!("Rows {}-{len}", max + 1));
+}
+
 /// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame; QUIRK_ROWS at 18.
 #[test]
 fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {

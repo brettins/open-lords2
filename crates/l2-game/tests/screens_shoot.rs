@@ -215,3 +215,28 @@ fn shoot_options() {
         save_png(&canvas, &assets, name);
     }
 }
+
+/// Issues #107, #108, #110: the bugs page at the top, scrolled to the end, and in a network game.
+#[test]
+#[ignore]
+fn shoot_quirks_page() {
+    use l2_game::screen::Screen as _;
+    use l2_game::screens::options::{OptionsScreen, Page, QUIRK_SCROLL};
+    let (mut game, assets) = world!();
+    for (name, lockstep, down) in
+        [("quirks_top", false, 0), ("quirks_end", false, 9), ("quirks_online", true, 0), ("quirks_online_end", true, 9)]
+    {
+        game.net.lockstep = lockstep;
+        let mut map = MapScreen::new();
+        let mut canvas = draw(&mut map, &mut game, &assets);
+        let mut panel = OptionsScreen::new(Page::Quirks);
+        let (x, y) = (QUIRK_SCROLL[1].0 + 12, QUIRK_SCROLL[1].1 + 12);
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        for _ in 0..down {
+            panel.handle(Event::Click { x, y }, &mut ctx);
+            panel.handle(Event::Release { x, y }, &mut ctx);
+        }
+        panel.draw(&ctx, &mut canvas);
+        save_png(&canvas, &assets, name);
+    }
+}

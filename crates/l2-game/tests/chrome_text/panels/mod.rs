@@ -7,6 +7,7 @@ pub use title_and_build::*;
 mod tile_panel;
 pub use tile_panel::*;
 mod confirm_box;
+mod quirks_page;
 pub use confirm_box::*;
 
 use super::*;

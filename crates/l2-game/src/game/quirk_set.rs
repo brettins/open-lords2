@@ -130,5 +130,15 @@ impl Quirks {
         let fixed = PRESENTATION.iter().filter(|(f, _)| self.is_fixed(f)).count();
         (PRESENTATION.len() - fixed, PRESENTATION.len())
     }
+
+    /// The bugs page's line for one field; issue #108.
+    pub fn summary(field: &str) -> &str {
+        match field {
+            "grey_county_name" => "County names are embossed in parchment colours on grey",
+            "even_game_speed" => "Game Speed jumps at the top notch and stops at 0",
+            "music_hears_new_county" => "Taking a county moves the music one county late",
+            other => other,
+        }
+    }
 }
 
