@@ -110,6 +110,7 @@ impl Kingdom {
             season,
             &mut self.rng,
             quirks,
+            &mut self.campaign.map,
             &mut report.messages,
         );
         for (realm, purse) in self.realms.iter_mut().zip(purses) {
