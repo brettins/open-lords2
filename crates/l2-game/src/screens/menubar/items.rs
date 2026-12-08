@@ -162,7 +162,7 @@ pub fn bar_left(ctx: &Ctx) -> i32 {
     if g.battle.is_some() && crate::command::concerns(g, crate::command::battle_sides(g)) {
         0
     } else {
-        l2_view::canvas::WIDTH as i32 - ctx.assets.frame_w
+        -crate::screen::Frame::wide_origin(ctx.assets.frame_w)
     }
 }
 

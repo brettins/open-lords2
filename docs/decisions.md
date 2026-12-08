@@ -13031,6 +13031,8 @@ when it widens); a `Ctx` field (483 constructions); a per-screen placement hook;
 `the_info_panel_over_a_wide_map_closes_only_at_the_frames_edge`; each ablated.
 
 **C286 — One required `Screen::frame`: four placements, one Wide origin, and the blacksmith page covers the map's view columns with its art centred in them.**
+> **Superseded in part by C295:** the job page is `Centred`; `cover`, `art_x` and
+> `the_blacksmith_art_is_centred_in_the_map_columns_beside_the_sidebar` are gone.
 `[V]` as `screens/job/mod.rs` records it: `Panel_JobBlacksmith` (`0x00413155`) paints the shop at
 (0, 24), a 480 x 56 strip at y 424, and the `Ui_DrawBox(0, 0x180, 0x1E, 6)` footer, 480 x 96. Its
 extents stop at x 480, so the map's menu bar and sidebar show round it `[I]`.

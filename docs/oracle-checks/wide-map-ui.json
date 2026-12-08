@@ -1,6 +1,6 @@
 {
- "reviewed": "3432a1eda7b70dd406eee7ad1550507ce47a8554",
- "date": "2026-12-07",
+ "reviewed": "7c473241c23383085b1da397e7ce331e95376ff8",
+ "date": "2026-12-08",
  "behaviours": [
   {
    "file": "crates/l2-game/src/screens/about.rs",
@@ -232,6 +232,55 @@
    "address": "0x0043253A",
    "verdict": "departure",
    "note": "[D] C295: raster measured in the nearest page at or below the deciding screen"
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 61,
+   "address": "0x00413155",
+   "verdict": "departure",
+   "note": "Centred [D] C295: at wide the smithy page centres and the map shows either side; at 640 origin 0. #118's cover was fully overpainted at 640 (smithy.pl8 frame 0 is 480x400 raw, no index-0 pixels, plus the 480x56 band)"
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 80,
+   "address": "0x00413155",
+   "verdict": "match",
+   "note": "ok_button BLACKSMITH_OK (0x1C0,0x1C0) as Panel_JobDetail Ui_OkButton(0x1c0,0x1c0,0), no art shift"
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 96,
+   "address": "0x004BA9C8",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/blacksmith_part.rs",
+   "line": 184,
+   "address": "0x00413155",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/blacksmith_part.rs",
+   "line": 192,
+   "address": "0x004B414A",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/movie.rs",
+   "line": 132,
+   "address": "0x0042FF10",
+   "verdict": "departure",
+   "note": "[D] C295 ours: a film over a screen Centred, alone a Page; overlay set equals the pre-merge is_overlay (is_over_a_screen); no address cited for the film placement"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 31,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
   }
  ]
 }
