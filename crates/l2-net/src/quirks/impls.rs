@@ -127,9 +127,7 @@ impl Quirk {
             }
             // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
             Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
-            Quirk::LostFieldCutsCropAgain => {
-                "A wheat field lost after sowing cuts the crop again every season"
-            }
+            Quirk::LostFieldCutsCropAgain => "A lost wheat field cuts the crop again each season",
         }
     }
 

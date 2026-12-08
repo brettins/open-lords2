@@ -209,7 +209,6 @@ fn apply(
     true
 }
 
-
 /// `FUN_0044C80A`, from *Locusts*' handler `FUN_00449533` (`0x00449533`): the
 /// first of the twenty field slots whose tile is `3 ..= 0x0E` goes to terrain 0
 /// (`Terrain_Set(tile, 0, 0)`); none, and it returns 0. The counts follow at

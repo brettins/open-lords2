@@ -36,7 +36,12 @@ pub fn grain_repaint_fields(
 ) {
     let band = grain_stage_band(county, season);
     if season != Season::Spring && quirks.is_fixed(Quirk::UnsownFieldLooksSown) {
-        return repaint_paid_fields(county_id, county, band, map);
+        let paid = if quirks.is_fixed(Quirk::LostFieldCutsCropAgain) {
+            county.fields_grain_standing
+        } else {
+            county.fields_grain_sown
+        };
+        return repaint_paid_fields(county_id, paid, band, map);
     }
     let mut seen = false;
     for tile in grain_tiles(county_id, map) {
@@ -48,11 +53,12 @@ pub fn grain_repaint_fields(
 
 /// B294 fixed. `Grain_FieldShare` (`0x0044D281`) cuts the crop only while
 /// `fieldsGrain < +0x202`, so `+0x202` fields are drawn growing, staged tiles first. [D]
-fn repaint_paid_fields(county_id: usize, county: &County, band: u8, map: &mut crate::map::CampaignMap) {
+/// With B275 fixed the divisor is `+0x206`, and so is `paid`.
+fn repaint_paid_fields(county_id: usize, paid: i32, band: u8, map: &mut crate::map::CampaignMap) {
     let (staged, bare): (Vec<usize>, Vec<usize>) = grain_tiles(county_id, map)
         .into_iter()
         .partition(|&t| map.terrain[t] > crate::field::terrain::GRAIN);
-    let paid = county.fields_grain_sown.max(0) as usize;
+    let paid = paid.max(0) as usize;
     for (i, tile) in staged.into_iter().chain(bare).enumerate() {
         crate::field::paint_tile(map, tile, if i < paid { band } else { 2 });
     }
@@ -100,7 +106,8 @@ pub fn grain_preview(
         sow_seed(t, county.fields_grain, county.grain, staff, advanced_farming).0;
     match season_next {
         Season::Winter => {
-            county.crop[2] = harvest_step(t, county, staff, county.crop[1], advanced_farming, quirks);
+            county.crop[2] =
+                harvest_step(t, county, staff, county.crop[1], advanced_farming, quirks);
         }
         Season::Summer | Season::Autumn => {
             county.grain_grown_expected =

@@ -109,7 +109,8 @@ pub fn grow_step(
     advanced_farming: bool,
     quirks: Quirks,
 ) -> i32 {
-    let capped = field_share(county, crop, quirks).min(labour * grow_per_worker(t, advanced_farming));
+    let capped =
+        field_share(county, crop, quirks).min(labour * grow_per_worker(t, advanced_farming));
     fertility_bonus(county, capped).max(0)
 }
 
