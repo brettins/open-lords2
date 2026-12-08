@@ -170,3 +170,37 @@ fn the_move_button_asks_to_lift_the_siege_and_the_march_lifts_it() {
     assert_eq!(g.kingdom.campaign.units.get(id).map(|u| u.besieging_county), Some(0));
     assert_eq!(g.kingdom.campaign.units.get(garrison).map(|u| u.besieged_by), Some(0));
 }
+
+/// `FUN_004A60B9` (`0x004A60B9`) turns an AI garrison out of a county it lost onto its human
+/// besieger; the question waits, and no unit steps on that frame, so a battle the sweep would meet
+/// is not settled behind it. C295. Its ablation: the `turn_in_flight` return in `wind`.
+#[test]
+fn an_ai_sortie_that_asks_stops_the_frames_sweep() {
+    let (mut g, _, _) = on_the_map();
+    let (keep, camp) = ((40u8, 20u8), (41u8, 20u8));
+    g.kingdom.counties[2].castle_type = 2;
+    let garrison = army_at(&mut g, 2, 2, 200, keep);
+    {
+        let u = g.kingdom.campaign.units.get_mut(garrison).unwrap();
+        (u.mission, u.dest_county) = (l2_kingdom::ai_army::Mission::GARRISON, 2);
+    }
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(garrison, 2)]).unwrap();
+    g.kingdom.counties[2].owner = 1;
+    let besieger = army_at(&mut g, 1, 2, 300, camp);
+    g.kingdom.campaign.units.get_mut(besieger).unwrap().besieging_county = 2;
+    g.kingdom.campaign.units.get_mut(garrison).unwrap().besieged_by = besieger as u8;
+    let (here, there) = adjacent_pair(|x| x < 30);
+    let marcher = army_at(&mut g, 1, 1, 100, here);
+    g.order_unit_move(marcher, (there.0, there.1 + 6), 0).expect("open ground");
+    let before = g.kingdom.campaign.units.get(marcher).map(|u| (u.tile(), u.sub_tile, u.path.len()));
+    g.kingdom.realms[2].ai_step = l2_kingdom::ai::AiStep::MoveArmies.counter();
+    g.kingdom.turn.ai_cursor = 2;
+
+    let wound = l2_game::turn::wind(&mut g);
+
+    let q = l2_game::turn::pending_question(&g).expect("the sortie asks");
+    assert_eq!((q.attacker, q.defender), (garrison, besieger));
+    assert!(matches!(wound, l2_game::turn::Wound::Idle { stepped: 0 }), "{wound:?}");
+    let after = g.kingdom.campaign.units.get(marcher).map(|u| (u.tile(), u.sub_tile, u.path.len()));
+    assert_eq!(after, before, "nothing stepped behind the question");
+}

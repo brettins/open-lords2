@@ -51,6 +51,11 @@ pub fn wind(game: &mut Game) -> Wound {
     }
     // `Turn_Tick`'s phase-4 arm: `AI_RunTurnStep` (`0x0049A581`) every frame.
     tick_ai_frame(game);
+    // C295: a `FUN_004A60B9` sortie that asks opens the turn; the sweep waits for the answer, as
+    // one raised by `Army_LeaveCastle` (`0x004374C4`) does.
+    if turn_in_flight(game) {
+        return Wound::Idle { stepped: 0 };
+    }
     Wound::Idle { stepped: tick_units_only(game) }
 }
 

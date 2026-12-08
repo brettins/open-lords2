@@ -13057,9 +13057,12 @@ merge adds the three engine records, points the besieged garrison's `+0x19A` at 
 does, where ours refused in silence; `Army_Starve` (`0x004ACE5E`)'s fifth season is
 `Army_Destroy`, not a bare slot free; `Map_Click`'s merchant arm tests the clicked tile's county;
 `Army_GarrisonApply` no longer writes `+0x10` (check-59's mismatch); and the no-dialog
-`MoveOrder_Confirm` record is written before its 0x11E test, as the original's is. Added: `step_out` skips `FUN_004A60B9`'s repeat
-`+0x1BC = 0` (docs/bugs.md N296); an original save is refused only when two armies claim one
-castle (the importer derives the keep from the armies); `vacate` clears `+0x198` beside `+0x1BC` in a
+`MoveOrder_Confirm` record is written before its 0x11E test, as the original's is. A computer lord's
+`FUN_004A60B9` sortie that asks holds the frame's unit sweep until it is answered, as one from
+`Army_LeaveCastle` does, so no battle the sweep meets is settled behind the question. Added: `step_out` skips `FUN_004A60B9`'s repeat
+`+0x1BC = 0` (docs/bugs.md N296); an original save is refused when two armies claim one
+castle, a `+0x198` names a unit that is not an army or a county off the map, or a garrison carries
+a path; `Army_GarrisonApply` writes none of these, and the importer derives the keep from the armies; `vacate` clears `+0x198` beside `+0x1BC` in a
 call that destroys the army anyway.
 *Deleted:* `ownership::hand_off`, `conquest::{leave_castle, garrison_apply, repair_garrison_missions}`,
 `Kingdom::evict_garrison` and `Eviction`, `CombineArmies` (command tag 1 retired), `Contact::Blocked`
@@ -13089,4 +13092,4 @@ Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_kee
 `a_besieger_merged_into_another_army_keeps_the_siege`, `a_merge_adds_the_siege_engine_records`);
 `an_army_with_a_band_is_turned_away_from_a_garrison_with_one_and_told_why`;
 `a_besieger_that_starves_to_death_frees_the_garrison_it_held`;
-`a_garrison_keeps_the_county_byte_it_arrived_with`.
+`a_garrison_keeps_the_county_byte_it_arrived_with`; `an_ai_sortie_that_asks_stops_the_frames_sweep`.
