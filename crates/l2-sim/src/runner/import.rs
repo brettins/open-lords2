@@ -61,6 +61,13 @@ impl BattleRunner {
                 self.occupant[f.y as usize * DIM + f.x as usize] = Some(i as u16);
             }
         }
+        // Battle_UpdateMissiles 0x0047EBE8 00470000.c:6362-6370: clear every 0x80, re-mark each engine with an owner [V]
+        self.field.cells.iter_mut().for_each(|c| c.flags &= !crate::terrain::flag::BLOCKED);
+        for f in &self.fighters {
+            if self.sim.figures[f.sim].owner != 0 && crate::fire::is_engine(f.troop) {
+                self.field.mark_engine(f.x, f.y, true);
+            }
+        }
         self.sync_positions();
         self.rebuild_blocked();
         agreed
