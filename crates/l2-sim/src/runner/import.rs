@@ -67,6 +67,7 @@ impl BattleRunner {
         if field.len() >= FIELD_LEN {
             self.field.cells.iter_mut().for_each(|c| c.flags &= !crate::terrain::flag::BLOCKED);
         } else {
+            // [D] no field block: the original always has one; clear only the engines' old 3 x 3 so our hills keep 0x80
             engines_were.iter().for_each(|&(x, y)| self.field.mark_engine(x, y, false));
         }
         for f in &self.fighters {
