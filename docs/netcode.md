@@ -98,8 +98,8 @@ That list sat on the status page as untested. Taken one at a time, it deserves a
   (`0x00443587`) zeroes the strength of the realm in its payload. `Net_ApplyPacket`
   (`0x0043EAC1`) stores the sender in `DAT_00515B28` before the handler call, and the
   only readers address replies with it (`00440000.c:903`, `:909`, `:5124`). Wolfe's survey
-  of every handler finds none that checks the payload's realm against the sender. Our
-  equivalent hole is issue #28.
+  of every handler finds none that checks the payload's realm against the sender. Ours
+  binds each joiner to the seat the lobby gave it (#28).
 * **Pace.** [D] A level peer steps twice per wall-clock gate (`Net_Pacing` returns −2,
   `Sim_StepsThisFrame` `0x004BB978` turns any negative into 2 steps), where single player
   steps once. Wolfe measured 162 ticks/s against 83 at speed 9.
