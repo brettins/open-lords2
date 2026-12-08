@@ -132,7 +132,7 @@ impl Screen for LeaveScreen {
         "Leave the game".into()
     }
 
-    /// #81, C295 `[D]`: `BOX` 0x80, 0x12 cols: x 128..416, centred on the original's map area, so on the
+    /// #81, C296 `[D]`: `BOX` 0x80, 0x12 cols: x 128..416, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred

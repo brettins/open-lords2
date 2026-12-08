@@ -127,7 +127,7 @@ impl Screen for MovieScreen {
         self.film.title().to_string()
     }
 
-    /// #81, C295 `[D]`: the capture and ending windows, and the battle film in the
+    /// #81, C296 `[D]`: the capture and ending windows, and the battle film in the
     /// outcome window's recess, sit on the original's map area; a film of its own is a `Page`.
     fn frame(&self) -> crate::screen::Frame {
         if self.film.is_over_a_screen() {

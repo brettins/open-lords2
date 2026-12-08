@@ -32,7 +32,7 @@ impl Screen for InfoScreen {
         }
     }
 
-    /// #81, C295 `[D]`: `UnitPanel_Draw` 0x0041B19D `Ui_DrawBox(8, …, 0x1c)`: x 8..456, centred on the original's map area, so on the
+    /// #81, C296 `[D]`: `UnitPanel_Draw` 0x0041B19D `Ui_DrawBox(8, …, 0x1c)`: x 8..456, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred

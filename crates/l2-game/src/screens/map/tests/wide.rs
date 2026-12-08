@@ -46,7 +46,7 @@ fn widening_keeps_the_original_columns_and_adds_map_to_their_left() {
                 if zoom == FAR.id && x < PANEL_X as usize {
                     continue; // the whole map, re-centred
                 }
-                // C295: the titles move to the frame's left edge; their glyphs
+                // C296: the titles move to the frame's left edge; their glyphs
                 // overhang the hit box one row up and three down.
                 let (xi, yi) = (x as i32, y as i32);
                 if titles.iter().any(|r| (r.x..r.x + r.w).contains(&xi) && (r.y - 1..r.y + r.h + 3).contains(&yi)) {

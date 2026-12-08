@@ -126,21 +126,21 @@
    "line": 160,
    "address": "0x0040C5B0",
    "verdict": "departure",
-   "note": "bar_left 0 at 640 in both arms; seat-on-field gate is ours [D] C295"
+   "note": "bar_left 0 at 640 in both arms; seat-on-field gate is ours [D] C296"
   },
   {
    "file": "crates/l2-game/src/net/status.rs",
    "line": 92,
    "address": "0x0042476B",
    "verdict": "departure",
-   "note": "[D] C295: x + left, the frame left edge; left = 0 at 640 so (10,30) unchanged"
+   "note": "[D] C296: x + left, the frame left edge; left = 0 at 640 so (10,30) unchanged"
   },
   {
    "file": "crates/l2-game/src/net/status.rs",
    "line": 101,
    "address": "0x0041A844",
    "verdict": "departure",
-   "note": "[D] C295: x + left; left = 0 at 640 so (2,476) unchanged"
+   "note": "[D] C296: x + left; left = 0 at 640 so (2,476) unchanged"
   },
   {
    "file": "crates/l2-game/src/screen/machine/minimap.rs",
@@ -231,14 +231,14 @@
    "line": 31,
    "address": "0x0043253A",
    "verdict": "departure",
-   "note": "[D] C295: raster measured in the nearest page at or below the deciding screen"
+   "note": "[D] C296: raster measured in the nearest page at or below the deciding screen"
   },
   {
    "file": "crates/l2-game/src/screens/job/screen.rs",
    "line": 61,
    "address": "0x00413155",
    "verdict": "departure",
-   "note": "Centred [D] C295: at wide the smithy page centres and the map shows either side; at 640 origin 0. #118's cover was fully overpainted at 640 (smithy.pl8 frame 0 is 480x400 raw, no index-0 pixels, plus the 480x56 band)"
+   "note": "Centred [D] C296: at wide the smithy page centres and the map shows either side; at 640 origin 0. #118's cover was fully overpainted at 640 (smithy.pl8 frame 0 is 480x400 raw, no index-0 pixels, plus the 480x56 band)"
   },
   {
    "file": "crates/l2-game/src/screens/job/screen.rs",
@@ -273,7 +273,7 @@
    "line": 132,
    "address": "0x0042FF10",
    "verdict": "departure",
-   "note": "[D] C295 ours: a film over a screen Centred, alone a Page; overlay set equals the pre-merge is_overlay (is_over_a_screen); no address cited for the film placement"
+   "note": "[D] C296 ours: a film over a screen Centred, alone a Page; overlay set equals the pre-merge is_overlay (is_over_a_screen); no address cited for the film placement"
   },
   {
    "file": "crates/l2-game/src/screen/machine/minimap.rs",
@@ -294,14 +294,14 @@
    "line": 43,
    "address": "0x00412B33",
    "verdict": "departure",
-   "note": "[D] C295: Job over Village takes Inherit; Panel_JobDetail Ui_DrawBox(0x30,0x60,0x19,..) x 48..448 (00410000.c:1019)"
+   "note": "[D] C296: Job over Village takes Inherit; Panel_JobDetail Ui_DrawBox(0x30,0x60,0x19,..) x 48..448 (00410000.c:1019)"
   },
   {
    "file": "crates/l2-game/src/screen/machine/drawing.rs",
    "line": 43,
    "address": "0x00412143",
    "verdict": "departure",
-   "note": "[D] C295: Village_Draw Sprite_WGenSprite(0,0x40,topY) (00410000.c:709), 363 wide: x 64..427; NetWait/NetHalt/Tip stay Centred"
+   "note": "[D] C296: Village_Draw Sprite_WGenSprite(0,0x40,topY) (00410000.c:709), 363 wide: x 64..427; NetWait/NetHalt/Tip stay Centred"
   }
  ]
 }

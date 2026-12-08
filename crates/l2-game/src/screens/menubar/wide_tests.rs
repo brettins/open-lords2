@@ -105,7 +105,7 @@ fn boxes_over_the_wide_map_centre_on_its_map_area() {
     }
 }
 
-/// C295: a job box opened from the village sits on the village, which keeps the map's place.
+/// C296: a job box opened from the village sits on the village, which keeps the map's place.
 /// Ablation, run: drop the village arm from `Machine::placed` and at 960 the box is 160 left;
 /// drop its `Job` test and the net box moves 160 right.
 #[test]

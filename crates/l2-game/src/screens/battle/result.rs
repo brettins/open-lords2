@@ -38,7 +38,7 @@ impl Screen for BattleResultScreen {
         "The Battle is decided".into()
     }
 
-    /// #81, C295 `[D]`: `draw_frame` at `BOX_X` 0x20, 26 cells: x 32..448, centred on the original's map area, so on the
+    /// #81, C296 `[D]`: `draw_frame` at `BOX_X` 0x20, 26 cells: x 32..448, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred
