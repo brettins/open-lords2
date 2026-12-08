@@ -54,6 +54,9 @@ pub fn build(assets: &crate::game::Assets, start: &Start, me: PlayerSlot, tables
     for (r, realm) in game.kingdom.realms.iter_mut().enumerate() {
         realm.is_human = seated(r as u8);
     }
+    for r in 0..game.kingdom.realms.len() as u8 {
+        l2_kingdom::diplomacy::forget_offers(&mut game.kingdom.realms, r);
+    }
     for (_, u) in game.kingdom.campaign.units.iter_mut() {
         u.owner_is_human = seated(u.owner);
     }

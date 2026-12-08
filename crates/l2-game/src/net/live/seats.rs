@@ -207,7 +207,9 @@ impl Live {
     pub(super) fn knock(&mut self, game: &Game, peer: PeerId, join: &Join) {
         self.strangers.retain(|&p| p != peer);
         let h = &join.hello;
+        // #29: a rejoin past a save bump would fail the resync's decode.
         let same = h.protocol == PROTOCOL_VERSION
+            && h.engine == super::super::start::engine()
             && h.ruleset_hash == Canonical::hash_of(&game.kingdom.tables)
             && h.quirks == game.kingdom.options.quirks.bits();
         let mine = |i: &super::super::InstallId| !i.is_nil() && i.0 == join.install;
