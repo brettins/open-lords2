@@ -28,6 +28,7 @@ pub fn build_castles(
     county_count: usize,
     realms: &mut [Realm],
     realm_id: u8,
+    quirks: l2_net::Quirks,
 ) -> Vec<u8> {
     let mut started = Vec::new();
     let Some(realm) = realms.get(realm_id as usize) else { return started };
@@ -53,6 +54,8 @@ pub fn build_castles(
         let (county, realm) = (&mut counties[id], &mut realms[realm_id as usize]);
         // `castle_type != 0` is skipped above, so B279's credit never arises.
         if crate::industry::order_castle(t, county, realm, castle_type, l2_net::Quirks::FAITHFUL) {
+            // `Castle_Order`'s `Tax_RecomputePreview` ends in `Tax_SumEmpireHappiness` (`0x0044B988`).
+            crate::tax::sum_empire_happiness(counties, realms, realm_id as usize, county_count, quirks);
             started.push(id as u8);
         }
     }

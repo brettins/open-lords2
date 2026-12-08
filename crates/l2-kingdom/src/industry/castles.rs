@@ -103,6 +103,9 @@ pub fn order_castle(
     crate::labour::toggle_industry_share(county, crate::tables::JOB_CASTLE_BUILDING, true);
     county.castle_stone_owed = take_from(&mut realm.stone, stone);
     county.castle_wood_owed = take_from(&mut realm.wood, wood);
+    // `Tax_RecomputePreview(county)` (`0x00436FF5`); its `Tax_SumEmpireHappiness`
+    // is the caller's, which holds every county. Issue #5.
+    crate::tax::recompute_preview(t, county);
     true
 }
 

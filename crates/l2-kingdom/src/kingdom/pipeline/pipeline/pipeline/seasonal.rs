@@ -212,7 +212,14 @@ impl Kingdom {
     pub(super) fn refresh_estimates_all(&mut self) {
         for id in 1..=self.county_count {
             self.refresh_estimates(id);
-            crate::tax::recompute_preview(&self.tables, &mut self.counties[id]);
+            crate::tax::recompute(
+                &self.tables,
+                &mut self.counties,
+                &mut self.realms,
+                id,
+                self.county_count,
+                self.options.quirks,
+            );
         }
     }
 
