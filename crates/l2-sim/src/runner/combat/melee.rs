@@ -120,7 +120,10 @@ impl BattleRunner {
                 return;
             }
         }
-        if self.blocked[dst] {
+        // Our rams and catapults step as one cell inside their own `0x80` 3 x 3, so they read
+        // the path map; Cell_TryEnterEngine 0x00490C59 tests only the leading edge [D]
+        let engine = fire::is_engine(self.fighters[i].troop);
+        if if engine { self.blocked[dst] } else { self.no_entry(dst) } {
             // ```c
             // if (state == 9 && DAT_004EEA94 == 2) {
             //     man.field_0x190 = DAT_004EEAD4;   /* the cell it could not enter */
@@ -143,6 +146,12 @@ impl BattleRunner {
                     self.occupant[src] = None;
                 }
                 self.occupant[dst] = Some(i as u16);
+                // FUN_00491B1F 0x00491B1F 00490000.c:830 clears the old 3 x 3, :879 marks the new [V]
+                if engine {
+                    let (x, y) = (self.fighters[i].x, self.fighters[i].y);
+                    self.field.mark_engine(x, y, false);
+                    self.field.mark_engine(next.x, next.y, true);
+                }
                 let f = &mut self.fighters[i];
                 f.x = next.x;
                 f.y = next.y;

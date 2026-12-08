@@ -71,7 +71,7 @@ impl BattleRunner {
     /// is a step. `[D]`: it only narrows where a man may shuffle.
     fn side_step_cell_is_free(&self, i: usize, nx: usize, ny: usize) -> bool {
         let dst = ny * DIM + nx;
-        if self.blocked[dst] || self.occupant[dst].is_some() {
+        if self.no_entry(dst) || self.occupant[dst].is_some() {
             return false;
         }
         let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;

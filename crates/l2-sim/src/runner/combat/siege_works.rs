@@ -77,7 +77,7 @@ impl BattleRunner {
         self.ai.approach_score += crate::siege::GATE_BREACH_SCORE;
         self.ai.breach_score += crate::siege::GATE_BREACH_SCORE;
         for (c, cell) in self.field.cells.iter().enumerate() {
-            self.blocked[c] = cell.impassable();
+            self.blocked[c] = cell.path_blocked();
         }
         self.refresh_ai_surfaces();
         true
@@ -201,7 +201,7 @@ impl BattleRunner {
         self.field.cells[cell].terrain = 0;
         let score = crate::siege::fill_moat_cell(&mut self.field, &mut self.siege, cell);
         self.ai.approach_score += score;
-        self.blocked[cell] = self.field.cells[cell].impassable();
+        self.blocked[cell] = self.field.cells[cell].path_blocked();
         self.refresh_ai_surfaces();
         unlatch(self);
         true
