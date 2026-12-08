@@ -20,6 +20,8 @@ impl BattleRunner {
     /// never allocated), so a fresh raise of the same two armies numbers them
     /// alike; the count returned is how many troop types agreed.
     pub fn overlay_saved(&mut self, field: &[u8], men: &[u8]) -> usize {
+        let engines_were: Vec<(u8, u8)> =
+            self.fighters.iter().filter(|f| crate::fire::is_engine(f.troop)).map(|f| (f.x, f.y)).collect();
         if field.len() >= FIELD_LEN {
             for (c, cell) in self.field.cells.iter_mut().enumerate() {
                 let r = &field[c * 8..c * 8 + 8];
@@ -62,7 +64,11 @@ impl BattleRunner {
             }
         }
         // Battle_UpdateMissiles 0x0047EBE8 00470000.c:6362-6370: clear every 0x80, re-mark each engine with an owner [V]
-        self.field.cells.iter_mut().for_each(|c| c.flags &= !crate::terrain::flag::BLOCKED);
+        if field.len() >= FIELD_LEN {
+            self.field.cells.iter_mut().for_each(|c| c.flags &= !crate::terrain::flag::BLOCKED);
+        } else {
+            engines_were.iter().for_each(|&(x, y)| self.field.mark_engine(x, y, false));
+        }
         for f in &self.fighters {
             if self.sim.figures[f.sim].owner != 0 && crate::fire::is_engine(f.troop) {
                 self.field.mark_engine(f.x, f.y, true);
