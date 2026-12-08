@@ -46,8 +46,10 @@ impl Order for ValidateSiegeLink {
     }
 }
 
-/// #18: `NetCmd_ReadMerchantTrade` (`0x004438C3`) charges the sender's prices; we
-/// quote them here, as `Trade_BeginGood` (`0x00428DAF`) does, from the named merchant.
+/// [D] netcode, #18: `NetCmd_ReadMerchantTrade` (`0x004438C3`) charges the sender's
+/// prices; we quote them here, as `Trade_BeginGood` (`0x00428DAF`) does, from the
+/// named merchant. [D] #18: a unit that is not a merchant trades nothing; the
+/// original reads `g_units[DAT_00553C64].morale` unchecked.
 impl Order for Trade {
     type Reply = Result<l2_kingdom::trade::Receipt, l2_kingdom::trade::Refusal>;
     fn run(self, game: &mut Game) -> Self::Reply {
