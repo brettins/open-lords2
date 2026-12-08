@@ -36,9 +36,14 @@ impl Machine {
         (p.origins.get(self.base()).copied().unwrap_or(0), page, p.shown.0 - page)
     }
 
-    /// C282: the stack's [`Placement`] in a frame `fw` wide.
+    /// C282: the stack's [`Placement`] in a frame `fw` wide. C295 `[D]`: a `Centred` box over the
+    /// village sits on it, as the original's job box (x 48..448) sits on the village (64..427).
     pub(crate) fn placed(&self, fw: i32) -> Placement {
-        Placement::of(self.stack.iter().map(|s| s.frame()), fw)
+        let frames = self.stack.iter().enumerate().map(|(i, s)| match s.frame() {
+            Frame::Centred if i > 0 && matches!(self.stack[i - 1].id(), ScreenId::Village(_)) => Frame::Inherit,
+            f => f,
+        });
+        Placement::of(frames, fw)
     }
 
     /// C282: the origin of the screen the tooltip ladder reads, the top one

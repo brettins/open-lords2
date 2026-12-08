@@ -13090,6 +13090,9 @@ heartbeat keep its left edge, the glyph under *File*.
 The pointer clamp into a page's columns stays: no page has a widget at x 0 or 639 but whole-page
 "click to continue" targets, where a click in the dark side acting is wanted. Tests:
 `menubar/wide_tests.rs`, each ablated; seen headless at 853.
+A `Centred` box opened over the village sits on the village (`Machine::placed`), as the
+original's job box (x 48..448) sits on it (64..427); centred on the map it hung off the village's
+left edge beside its dead close button (UX review of the main merge).
 **The blacksmith, against C286.** C286 kept the job page `Inherit`, painted the map's view columns
 black (`blacksmith_part::cover`) and moved the art `art_x` columns left, centred in them. With the
 job box `Centred` the art already sits on the original's map area, so the two together moved it
