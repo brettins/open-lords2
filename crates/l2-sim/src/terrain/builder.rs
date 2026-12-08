@@ -8,6 +8,12 @@ impl Cell {
         self.flags & flag::NO_ENTRY != 0
     }
 
+    /// Path_BuildTerrainTemplate 0x00471C1F: `0x10`, not `0x80`, so an engine's marks stay out
+    /// of the path map [V]; its `0x40` arm is not built [D].
+    pub fn path_blocked(&self) -> bool {
+        self.flags & flag::IMPASSABLE != 0
+    }
+
     /// `Battlefield_Draw32` (`0x004BCBDC`) masks cell byte `+2` with `0x1C`
     /// and dispatches on the result:
     ///

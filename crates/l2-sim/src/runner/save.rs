@@ -229,7 +229,7 @@ impl Decode for BattleRunner {
         // `sync_positions` and `rebuild_blocked` are the only writers of the two
         // below, and both read only state decoded above.
         let positions = fighters.iter().map(|f| (f.x, f.y)).collect();
-        let blocked = field.cells.iter().map(|c| c.impassable()).collect();
+        let blocked = field.cells.iter().map(|c| c.path_blocked()).collect();
         let wall_missile_latch = input.u8()?;
         let withdrawn = input.option(|r| r.u8())?;
         let men_per_figure = [input.u16()?, input.u16()?];

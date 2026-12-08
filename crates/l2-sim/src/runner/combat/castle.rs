@@ -120,7 +120,7 @@ impl BattleRunner {
 
     pub(in crate::runner) fn rebuild_blocked(&mut self) {
         for (c, cell) in self.field.cells.iter().enumerate() {
-            self.blocked[c] = cell.impassable();
+            self.blocked[c] = cell.path_blocked();
         }
         self.refresh_ai_surfaces();
     }

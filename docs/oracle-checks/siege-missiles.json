@@ -1,0 +1,146 @@
+{
+ "reviewed": "16be316156387f4bc732e3b2aed6f4c181d2d302",
+ "date": "2026-12-08",
+ "behaviours": [
+  {
+   "file": "crates/l2-sim/src/runner/orders/missiles.rs",
+   "line": 92,
+   "address": "0x00492C8B",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/orders/missiles.rs",
+   "line": 152,
+   "address": "0x00492C8B",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/orders/missiles.rs",
+   "line": 158,
+   "address": "0x00492C8B",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/orders/missiles.rs",
+   "line": 165,
+   "address": "0x00492C8B",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/orders/missiles.rs",
+   "line": 181,
+   "address": "0x00492C8B",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/orders/missiles.rs",
+   "line": 196,
+   "address": "0x00492C8B",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/siege/damage.rs",
+   "line": 86,
+   "address": "0x00492C8B",
+   "verdict": "departure",
+   "note": "elevation != 0 && surface == 4 match; frame > 2 dropped, labelled [D]"
+  },
+  {
+   "file": "crates/l2-sim/src/proving.rs",
+   "line": 74,
+   "address": "0x00492C8B",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/terrain/mod.rs",
+   "line": 128,
+   "address": "0x0049207E",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/terrain/builder.rs",
+   "line": 13,
+   "address": "0x00471C1F",
+   "verdict": "departure",
+   "note": "0x10 match; 0x40 arm and one-cell border not built, 0x40 labelled [D]"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/movement.rs",
+   "line": 42,
+   "address": "0x00490A44",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/melee.rs",
+   "line": 127,
+   "address": "0x00490C59",
+   "verdict": "departure",
+   "note": "engines read only the path map, labelled [D]"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/melee.rs",
+   "line": 154,
+   "address": "0x00491B1F",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/raise.rs",
+   "line": 142,
+   "address": "0x00480662",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/movement.rs",
+   "line": 311,
+   "address": "0x00491F17",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/simulation/stepping.rs",
+   "line": 101,
+   "address": "0x0046EBE4",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/simulation/queries.rs",
+   "line": 88,
+   "address": "0x0046E70E",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/melee.rs",
+   "line": 128,
+   "address": "0x00490A44",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+   "line": 74,
+   "address": "0x00490A44",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/import.rs",
+   "line": 71,
+   "address": "0x0047EBE8",
+   "verdict": "departure",
+   "note": "no field block: clears only the engines' old 3 x 3 where Battle_UpdateMissiles clears every 0x80, labelled [D]"
+  }
+ ]
+}

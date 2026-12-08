@@ -37,9 +37,15 @@ impl BattleRunner {
         self.size_class
     }
 
+    /// Cell_TryEnter 0x00490A44 00490000.c:286 and FUN_00496155 :2349 refuse `flags & 0x90`; the
+    /// path map holds the `0x10` half, the field the `0x80` an engine moves (#42) [V]
+    pub(crate) fn no_entry(&self, c: usize) -> bool {
+        self.blocked[c] || self.field.cells[c].flags & terrain::flag::BLOCKED != 0
+    }
+
     pub(crate) fn sync_cell(&mut self, c: usize) {
         let cell = self.field.cells[c];
-        self.blocked[c] = cell.impassable();
+        self.blocked[c] = cell.path_blocked();
         self.ai_field.surface[c] = cell.surface;
         self.ai_field.elevation[c] = cell.elevation;
     }
@@ -298,6 +304,11 @@ impl BattleRunner {
         let cell = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
         if self.occupant[cell] == Some(i as u16) {
             self.occupant[cell] = None;
+        }
+        // 00460000.c:8856 FUN_00491F17 for an engine [V]
+        if crate::fire::is_engine(self.fighters[i].troop) {
+            let (x, y) = (self.fighters[i].x, self.fighters[i].y);
+            self.field.mark_engine(x, y, false);
         }
         let f = &mut self.fighters[i];
         f.anim = Motion::Dying;

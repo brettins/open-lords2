@@ -3002,21 +3002,24 @@ reads as *withdraw and try again* — and `Sound_PlaySlot(0x10)` plays. Either w
 debris.
 
 **Our gate was the wall flag `0x20` and is now the surface**, `siege::shot_damages_wall`:
-`elevation != 0` and surface 4 *or* 8. The flag was a defect and not a simplification — surface 4
+`elevation != 0` and surface 4. The flag was a defect and not a simplification — surface 4
 carries no `0x20`, and `UnitOrder_SiegeAttCatapult` (`0x0048DB84`) aims the engine at surface 4
 (`Siege_FindCellSurface4`, `0x00496566`), so **every shot that arrived where it was aimed counted
 nothing** and a walk cell's byte `+0` stayed at the builder's seed of 1 for a whole siege. `frame >
-2` has no counterpart here: the original's raster paints one masonry surface 4 and tells walk from
-curtain by the frame, where structure code 8 gives us surface 8 and no frames — `[I]`, and the
-reason both surfaces are accepted. The elevation split is the original's.
+2` has no counterpart here: our stand-in raster has no frames, `[D]`. Surface 8 — structure code 8,
+flags `0x24`, elevation 1 in `Battlefield_BuildCastle` — fails `surface == 4`, so a shot does not
+count on it; we accepted it until #9. The elevation split is the original's.
 
 ### 17.8 Found here and not built
 
 * **Men attack siege engines in the original.** The 999 arm engages *any* enemy figure a walker
   steps at — tower, ram, catapult — and `Melee_Tick` then damages it. `melee::engage` refuses every
   engine. Only the oil half of that is reproduced.
-* **Rams and catapults still step as one cell**; only towers test the leading edge. No engine stamps
-  `0x80` over its 3 × 3, so men walk under ours.
+* **Rams and catapults still step as one cell**; only towers test the leading edge. Since #42 every
+  engine stamps `0x80` over its 3 × 3 (`FUN_0049207E` at `BattleUnit_Create` and each step,
+  `FUN_00491F17` before each step and in `BattleMan_Destroy`), so men and arrows stop at ours. A
+  one-cell ram or catapult would refuse its own marks, so it reads the path map, which holds `0x10`
+  only (`Path_BuildTerrainTemplate`); another engine's marks do not stop it, `[D]`.
 * ~~**The player's fire arrow (state 17).**~~ **Built.** `BattleUnit_Order` writes unit
   `+0x30` under its fifth argument (`BattleUnit::target_cell`), `BattleMan_StateCloseToAttack`
   (`0x00484BF9`) looses on `BattleMan_FireMissile`'s own cadence and stamps `+0x44` from it, and
