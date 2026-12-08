@@ -1,5 +1,5 @@
 {
- "reviewed": "8add995287e1cdbfcca88121427c49527c0b25d5",
+ "reviewed": "fbc9f20a76bd2816b4d743fb5131ea48e4b253ce",
  "date": "2026-12-08",
  "behaviours": [
   {
@@ -288,6 +288,20 @@
    "address": "0x0040C5B0",
    "verdict": "match",
    "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/drawing.rs",
+   "line": 43,
+   "address": "0x00412B33",
+   "verdict": "departure",
+   "note": "[D] C295: Job over Village takes Inherit; Panel_JobDetail Ui_DrawBox(0x30,0x60,0x19,..) x 48..448 (00410000.c:1019)"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/drawing.rs",
+   "line": 43,
+   "address": "0x00412143",
+   "verdict": "departure",
+   "note": "[D] C295: Village_Draw Sprite_WGenSprite(0,0x40,topY) (00410000.c:709), 363 wide: x 64..427; NetWait/NetHalt/Tip stay Centred"
   }
  ]
 }
