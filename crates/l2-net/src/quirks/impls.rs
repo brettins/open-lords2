@@ -23,6 +23,7 @@ impl Quirk {
         Quirk::FullHealthBandsGood,
         Quirk::UpgradeForgivesUnpaidCastle,
         Quirk::UnsownFieldLooksSown,
+        Quirk::LostFieldCutsCropAgain,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -49,6 +50,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "B274",
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
             Quirk::UnsownFieldLooksSown => "B294",
+            Quirk::LostFieldCutsCropAgain => "B275",
         }
     }
 
@@ -76,6 +78,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "FullHealthBandsGood",
             Quirk::UpgradeForgivesUnpaidCastle => "UpgradeForgivesUnpaidCastle",
             Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
+            Quirk::LostFieldCutsCropAgain => "LostFieldCutsCropAgain",
         }
     }
 
@@ -124,6 +127,9 @@ impl Quirk {
             }
             // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
             Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
+            Quirk::LostFieldCutsCropAgain => {
+                "A wheat field lost after sowing cuts the crop again every season"
+            }
         }
     }
 

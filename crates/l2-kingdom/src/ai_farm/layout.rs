@@ -107,6 +107,7 @@ fn refresh(
         env.advanced_farming,
         realm,
         share,
+        env.quirks,
     );
 }
 

@@ -84,7 +84,13 @@ fn grain_tiles(county_id: usize, map: &crate::map::CampaignMap) -> Vec<usize> {
 /// as [`herd_preview`], and the same reason.
 ///
 /// `[D]`, read out of `0x0044D374` and matched against the row that draws it.
-pub fn grain_preview(t: &Tables, county: &mut County, season_next: Season, advanced_farming: bool) {
+pub fn grain_preview(
+    t: &Tables,
+    county: &mut County,
+    season_next: Season,
+    advanced_farming: bool,
+    quirks: Quirks,
+) {
     county.grain_change_expected = 0;
     if county.pop_band == 0 {
         return;
@@ -94,11 +100,11 @@ pub fn grain_preview(t: &Tables, county: &mut County, season_next: Season, advan
         sow_seed(t, county.fields_grain, county.grain, staff, advanced_farming).0;
     match season_next {
         Season::Winter => {
-            county.crop[2] = harvest_step(t, county, staff, county.crop[1], advanced_farming);
+            county.crop[2] = harvest_step(t, county, staff, county.crop[1], advanced_farming, quirks);
         }
         Season::Summer | Season::Autumn => {
             county.grain_grown_expected =
-                grow_step(t, county, staff, county.crop[1], advanced_farming);
+                grow_step(t, county, staff, county.crop[1], advanced_farming, quirks);
         }
         Season::Spring => {}
     }
@@ -128,6 +134,7 @@ pub fn grain_labour_estimate(
     county: &County,
     season_next: Season,
     advanced_farming: bool,
+    quirks: Quirks,
 ) -> Option<GrainEstimate> {
     if county.pop_band == 0 {
         return None;
@@ -139,9 +146,9 @@ pub fn grain_labour_estimate(
         let got = match season_next {
             Season::Spring => sow_seed(t, county.fields_grain, store, workers, advanced_farming).0,
             Season::Winter => {
-                harvest_step(t, county, workers, county.crop[1], advanced_farming)
+                harvest_step(t, county, workers, county.crop[1], advanced_farming, quirks)
             }
-            _ => grow_step(t, county, workers, county.crop[1], advanced_farming),
+            _ => grow_step(t, county, workers, county.crop[1], advanced_farming, quirks),
         };
         if best < got {
             estimate = GrainEstimate { wanted: workers, useful: workers };

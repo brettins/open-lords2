@@ -114,7 +114,7 @@ fn the_grain_popup_follows_the_crop_the_rule_sows_grows_and_harvests() {
         let t = game.kingdom.tables;
         let c = &mut game.kingdom.counties[id];
         c.weather = Weather::Sunny;
-        l2_kingdom::land::grow(&t, c, true);
+        l2_kingdom::land::grow(&t, c, true, l2_net::Quirks::FAITHFUL);
     }
     let c = game.kingdom.counties[id].clone();
     assert!(c.grain_weather_change != 0, "setup: a Sunny season moves the growing crop");
