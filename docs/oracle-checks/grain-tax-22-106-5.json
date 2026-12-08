@@ -1,4 +1,4 @@
-{ "reviewed": "42f5872f",
+{ "reviewed": "c595a163",
   "date": "2026-12-08",
   "behaviours": [
     { "file": "crates/l2-kingdom/src/event/effects.rs", "line": 216,
@@ -27,5 +27,11 @@
       "note": "" },
     { "file": "crates/l2-kingdom/src/land/grain/display.rs", "line": 39,
       "address": "0x0044D281", "verdict": "departure",
-      "note": "B294+B275 fixed: paid fields read +0x206, the fixed divisor; ours. B294 reproduced path untouched" }
+      "note": "B294+B275 fixed: paid fields read +0x206, the fixed divisor; ours. B294 reproduced path untouched" },
+    { "file": "crates/l2-kingdom/src/land/grain/actions.rs", "line": 85,
+      "address": "0x0044D281", "verdict": "departure",
+      "note": "B275 fixed, ours: +0x206 lowered to fieldsGrain after grow/harvest" },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 153,
+      "address": "0x0044D281", "verdict": "departure",
+      "note": "Ours: toggling B275 reruns County_RefreshEstimates (0x004485A5) per county; the original has no switch" }
   ] }
