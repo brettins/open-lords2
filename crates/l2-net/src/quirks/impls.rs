@@ -122,8 +122,8 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => {
                 "Upgrading an unfinished castle forgives what it still owed"
             }
-            // Issue #111: the fix also moves AI raids, Ai_FindStandingCropTile 0x004A689D.
-            Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and draw AI raids",
+            // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
+            Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
         }
     }
 

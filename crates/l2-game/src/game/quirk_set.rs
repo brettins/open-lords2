@@ -134,8 +134,11 @@ impl Quirks {
     /// The bugs page's line for one field; issue #108.
     pub fn summary(field: &str) -> &str {
         match field {
-            "grey_county_name" => "County names are embossed in parchment colours on grey",
+            // CountyStrip_Draw 0x0040F7D3, Ui_DrawText 0x00402637.
+            "grey_county_name" => "County names use the parchment emboss on the cloudy plate",
+            // FUN_004BB978 0x004BB978.
             "even_game_speed" => "Game Speed jumps at the top notch and stops at 0",
+            // County_ChangeOwner 0x004A72FE.
             "music_hears_new_county" => "Taking a county moves the music one county late",
             other => {
                 debug_assert!(

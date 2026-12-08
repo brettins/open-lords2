@@ -19,7 +19,7 @@ const QUIRK_BOX: i32 = 12;
 /// [D] issue #110: a row's text stops 8 px short of the arrows' and OK's column.
 pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
 /// [D] issue #110: in a network game a locked row keeps this and gives up the end of its summary.
-pub const QUIRK_LOCK: &str = "  (always fixed online)";
+pub const QUIRK_LOCK: &str = "  (fixed online)";
 
 /// [D] issue #110: `entry  summary` with `lock` after it, the summary cut to `...` until it fits in `room`.
 pub fn quirk_line(entry: &str, summary: &str, lock: &str, room: i32, width: impl Fn(&str) -> i32) -> String {
@@ -84,6 +84,7 @@ impl OptionsScreen {
     }
 
     /// [D] issue #107: which rows are in view; not "of N", which the tally above uses.
+    /// SaveLoad_DrawStatus 0x004149EC shows no position [V], so this is ours.
     pub fn quirk_span(&self) -> String {
         let last = (self.top + QUIRK_ROWS).min(quirk_rows().len());
         format!("Rows {}-{last}", self.top + 1)
