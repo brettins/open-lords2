@@ -34,6 +34,9 @@ agent, so it stays short. Read the linked document before working in that area.
    and what you left alone. `docs/agents.md` *The comment shape*. Files too: a test
    file under 300 lines, a source under 500, a new file under 300; a post-edit hook says
    when you are over, and `docs/agents.md` *File size* names the split script.
+8. **One fact, one definition.** Before you write a constant, a table, a helper or frame
+   arithmetic, find the one we have; `node tools/review/reuse.js <base>` lists what your
+   diff repeats. `docs/agents.md` *One fact, one definition*.
 
 ## Where to look
 
