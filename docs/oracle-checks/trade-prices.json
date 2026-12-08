@@ -1,4 +1,4 @@
-{ "reviewed": "c65e37dcd6f0ea0d532e44c70d94a1d1726a0f68",
+{ "reviewed": "2e4639bf3feb7a5801cdf26892570ea2095b9aa6",
   "date": "2026-12-08",
   "behaviours": [
     { "file": "crates/l2-game/src/command/run.rs", "line": 61,
