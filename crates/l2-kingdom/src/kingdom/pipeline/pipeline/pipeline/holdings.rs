@@ -40,6 +40,7 @@ impl Kingdom {
             advanced_farming: self.options.advanced_farming,
             armies_eat: self.options.armies_eat,
             county_count: self.county_count,
+            quirks: self.options.quirks,
         }
     }
 

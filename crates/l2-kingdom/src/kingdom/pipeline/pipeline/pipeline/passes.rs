@@ -142,21 +142,19 @@ impl Kingdom {
         );
     }
 
+    /// `Tax_CollectAll` (`0x0044B59B`): `Tax_SumEmpireHappiness(owner)` per county, and
+    /// `dHapTax` reads realm `+0x28` before the `owner == 0` test (`0x0044B751`, `0x0044B775`).
     fn tax_collect(&mut self) {
-        tax::sum_empire_happiness(
-            &self.tables,
-            &mut self.counties,
-            &mut self.realms,
-            self.county_count,
-            self.options.quirks,
-        );
         for id in 1..=self.county_count {
             let owner = self.counties[id].owner as usize;
-            let empire = if owner != 0 && owner < MAX_REALMS {
-                self.realms[owner].tax_hap_empire as i32
-            } else {
-                0
-            };
+            tax::sum_empire_happiness(
+                &self.counties,
+                &mut self.realms,
+                owner,
+                self.county_count,
+                self.options.quirks,
+            );
+            let empire = self.realms.get(owner).map_or(0, |r| r.tax_hap_empire as i32);
             let take = tax::collect(&self.tables, &mut self.counties[id], empire);
             tax::bank(&mut self.counties[id], &mut self.realms, take);
         }

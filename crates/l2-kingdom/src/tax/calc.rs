@@ -50,40 +50,55 @@ pub fn empire_contribution(t: &Tables, tax_rate: i32) -> i32 {
     t.tax_happiness_other[rate]
 }
 
-/// `Tax_SumEmpireHappiness` (`0x0044B99A`) sums signed bytes into a signed byte
-/// with nothing clamping it, and sixteen counties at −15 is −240, which wraps
-/// to +16 — so taxing a large empire hard enough can make its people happier.
+/// `Tax_SumEmpireHappiness` (`0x0044B99A`): realm `owner`'s `+0x28` is zeroed
+/// and the **stored** `+0x16` of each county it holds is added (`0x0044BA0D`).
+/// Realm 0 is summed like any other. `[V]` at the instruction; issue #5.
+///
+/// It sums signed bytes into a signed byte with nothing clamping it, and
+/// sixteen counties at −15 is −240, which wraps to +16 — so taxing a large
+/// empire hard enough can make its people happier.
 pub fn sum_empire_happiness(
-    t: &Tables,
-    counties: &mut [County],
+    counties: &[County],
     realms: &mut [Realm],
+    owner: usize,
     county_count: usize,
     quirks: Quirks,
 ) {
+    let Some(realm) = realms.get_mut(owner) else { return };
     let faithful = quirks.reproduces(Quirk::EmpireTaxHappinessWraps);
-    let mut totals = [0i32; crate::realm::MAX_REALMS];
-    for realm in realms.iter_mut() {
-        realm.tax_hap_empire = 0;
-    }
-    for id in 1..=county_count {
-        let contribution = empire_contribution(t, counties[id].tax_rate);
-        counties[id].tax_hap_other = contribution;
-        let owner = counties[id].owner as usize;
-        if owner != 0 && owner < realms.len() {
-            if faithful {
-                realms[owner].add_empire_tax_happiness(contribution, quirks);
-            } else if owner < totals.len() {
-                totals[owner] += contribution;
-            }
+    realm.tax_hap_empire = 0;
+    let mut total = 0;
+    for county in counties.iter().take(county_count + 1).skip(1) {
+        if county.owner as usize != owner {
+            continue;
+        }
+        if faithful {
+            realm.add_empire_tax_happiness(county.tax_hap_other, quirks);
+        } else {
+            total += county.tax_hap_other;
         }
     }
     if !faithful {
-        for (owner, realm) in realms.iter_mut().enumerate() {
-            if let Some(total) = totals.get(owner) {
-                realm.set_empire_tax_happiness(*total);
-            }
-        }
+        realm.set_empire_tax_happiness(total);
     }
+}
+
+/// `Tax_RecomputePreview` (`0x0044B80B`): [`recompute_preview`], then
+/// `Tax_SumEmpireHappiness(owner)` (`0x0044B988`). [D] its last call,
+/// `FUN_0044BA35` (realm `+0x15C`, `00440000.c:8010`), is left out: the court
+/// screen works `+0x15C` out when it draws.
+pub fn recompute(
+    t: &Tables,
+    counties: &mut [County],
+    realms: &mut [Realm],
+    id: usize,
+    county_count: usize,
+    quirks: Quirks,
+) {
+    let Some(county) = counties.get_mut(id) else { return };
+    recompute_preview(t, county);
+    let owner = county.owner as usize;
+    sum_empire_happiness(counties, realms, owner, county_count, quirks);
 }
 
 /// `Tax_RecomputePreview` (`0x0044B80B`) — the two happiness terms the tax

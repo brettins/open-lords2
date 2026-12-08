@@ -235,7 +235,7 @@ this array's `+0x05` without naming the array.
 235: | `+0x07` | u8 | **lord** | [V] | 0 for the human and **1 … 4 for the four AI lords — the Knight, the Baron, the Countess and the Bishop**, which is `L2.eng` group 7 exactly; **6 when eliminated**. Indexes `g_aiPersonality` (four records) and `g_aiGoldGrant` (five rows, row 0 being the human). **This is not the realm index**: setup draws the lord from `g_lordChoice` and the realm's colour from `+0x0A` separately. [`diplomacy.md`](diplomacy.md) §0. |
 | `+0x0C` | i32 | meanHappiness | [V] | mean over the realm's counties, rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. Score input ×2. |
 | `+0x10` `+0x14` `+0x18` | i32 | population total, mean, previous total | [V] | rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. `+0x10` is a score input ÷10. |
-| `+0x28` | i8 | taxHapEmpire | [V] | sum of every owned county's `+0x16`; added to every county's tax happiness term. **A signed byte summed over up to 16 counties — it can overflow.** |
+| `+0x28` | i8 | taxHapEmpire | [V] | sum of the **stored** `+0x16` of every county the realm holds (realm 0: the unowned ones); added to every county's tax happiness term. **A signed byte summed over up to 16 counties — it can overflow.** |
 | `+0x29` | u8 | countyCount | [V] | owned counties, rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. Selects between the two AI gold-grant tables **and** the goods-grant tier. §8.2. |
 | `+0x2B` | u8 | rank | [V] | 1 … 5 from `Score_RankRealms`. |
 | `+0x2C` | u8 | armyCount | [V] | rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. |
@@ -515,7 +515,7 @@ take  = Pct(Pct(population, base), taxRate);       /* Pct(x,p) = x*p/100 */
 county.taxCollected = take;
 if (owner == 0) county.f1F4 += take;               /* an unowned county keeps its own */
 else { realm.gold += take; realm.f0F4 += take; realm.f0F8 += take; }
-county.dHapTax = (5 - taxRate) + realm.taxHapEmpire;   /* +0x0E; +0x16 is a table, below */
+county.dHapTax = (5 - taxRate) + realm.taxHapEmpire;   /* +0x0E; realm 0 when unowned */
 ```
 
 **[V] `+0x1A8` is the *"Stop thief!"* random event**, and it is no longer an untraced
@@ -595,6 +595,19 @@ The table is now `l2_kingdom::tables::TAX_HAPPINESS_OTHER` and
 `Tax_IncreaseCounty` (`0x0043AA83`) guards `taxRate < 0x32`; `0x004D63D8 + 52 × 4` is
 596: where `g_healthDeltaTable` begins, and the 52nd word is a zero no
 rate can index. A rate that could reach 100 would need 101 rows.
+
+**[V] The empire term sums the stored `+0x16`, which goes stale.** `Tax_CollectAll` calls
+`Tax_SumEmpireHappiness(owner)` (`0x0044B99A`) per county, and it adds the byte at
+`0x0044BA0D`; nothing re-derives it from the rate. `Tax_RecomputePreview` writes `+0x16` and
+ends by re-summing its owner (`0x0044B988`). Its callers: the tax arrows (`Tax_IncreaseCounty`,
+`Tax_DecreaseCounty`), the network tax commands, `Panels_RefreshAll` (`0x00448593`, every
+county at the end of the season), `Castle_Order` (`0x00436FF5`) and `County_MakeIndependent`
+(`0x004AC462`). `AI_SetTaxRates` (`0x0049D638`, `0x0049F627`) moves `+0xB9` without it, so a
+county whose AI changed its rate collects once with the old term: at rate 50 with `+0x16`
+still 0, `+0x0E` is −45, not −60. The `dHapTax` line reads realm `+0x28` at `0x0044B751`,
+before the `owner == 0` test, so an unowned county takes realm 0's sum of the unowned
+counties' `+0x16`. Found by a contributor (junekihong); issue #5.
+`l2_kingdom::tax::{sum_empire_happiness, recompute}`.
 
 > **A caution about the empire term.** `Tax_SumEmpireHappiness` sums signed bytes from up
 600: > to sixteen counties **into a signed byte**. Nothing clamps it. With the real table the
