@@ -203,6 +203,7 @@ impl LiveBattle {
         }
         let cell = (((x - OVERVIEW.x) / 2) as u8, ((y - OVERVIEW.y) / 2) as u8);
         if right {
+            // [I] ours, C272: armed, a right click only disarms, as on the field.
             if !std::mem::take(&mut self.armed) {
                 self.issue(Verb::Move, cell, None, shift);
             }

@@ -226,7 +226,8 @@ impl LiveBattle {
         }
         // [I] ours, C272: Modern's armed `A` shows the ladder's own attack cursor where a click fires it.
         let (x, y) = self.pointer;
-        if self.armed && (VIEW.contains(x, y) || OVERVIEW.contains(x, y)) {
+        let aimed = VIEW.contains(x, y) || OVERVIEW.contains(x, y);
+        if self.armed && self.mode == Mode::Field && aimed && !self.live_sel().is_empty() {
             return Cursor::Attack;
         }
         if self.hover.enemy.is_some() {
