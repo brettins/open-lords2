@@ -27,7 +27,7 @@ pub enum Claim {
     /// The live battle's choice is 1: `FUN_0043BA29` and `FUN_0043BD67` test it.
     BattleChooser,
     /// `FUN_0043BE65` confirmed, or `Battle_CheckOutcome` (`0x00477DFC`)'s banner wait run out
-    /// on the choosing seat (`00470000.c:3297`).
+    /// on the choosing seat (`00470000.c:3307`).
     BattleOver,
     /// `Battle_OrderSelection` (`0x0043C634`) passes the hovered enemy.
     EnemyFigure(usize),
