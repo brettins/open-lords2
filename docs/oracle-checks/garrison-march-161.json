@@ -1,17 +1,17 @@
 {
-  "reviewed": "1dee281ca0f8f86828783f667fe794e1469c18a8",
+  "reviewed": "200a934ec05ff450626acd0a1a45a27fdecd0458",
   "date": "2026-12-08",
   "behaviours": [
     {
       "file": "crates/l2-game/src/audio/director/engine/director.rs",
-      "line": 645,
+      "line": 646,
       "address": "0x0046634D",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/audio/director/engine/director.rs",
-      "line": 645,
+      "line": 646,
       "address": "0x00437535",
       "verdict": "match",
       "note": "fixed in 1dee281c: a tile change by a unit garrisoned last frame is silent, as FUN_00437535 Unlink/LinkToTile."
