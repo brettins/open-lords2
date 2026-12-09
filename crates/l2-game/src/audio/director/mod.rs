@@ -94,7 +94,7 @@ pub struct Director {
     nobles_spoken: Option<u32>,
     spoken: Option<u32>,
     battles: usize,
-    tiles: Vec<Option<(l2_kingdom::UnitKind, (u8, u8))>>,
+    tiles: Vec<Option<(l2_kingdom::UnitKind, (u8, u8), bool)>>,
     terrain: Vec<u8>,
     clicks: u32,
     /// **The message record on screen at the previous tick**, so that a window

@@ -630,18 +630,19 @@ impl Director {
 
         let mut now = vec![None; l2_kingdom::unit::MAX_UNITS];
         for (id, u) in game.kingdom.campaign.units.iter() {
-            now[id] = Some((u.kind, u.tile()));
+            now[id] = Some((u.kind, u.tile(), u.garrison_county != 0));
         }
         for (id, entry) in now.iter().enumerate() {
-            let (Some((kind, at)), Some(Some((was, from)))) = (entry, self.tiles.get(id)) else {
+            let (Some((kind, at, inside)), Some(Some((was, from, was_inside)))) = (entry, self.tiles.get(id)) else {
                 continue;
             };
             if kind != was || at == from {
                 continue;
             }
             // Unit_StepOnce 0x0046634D: `else if (4 < local_8) return local_8;` precedes
-            // Unit_MoveInFacing, so code 6 (Unit_ReachCastleBuilding -> Army_GarrisonApply) is silent. [D] #161
-            if game.kingdom.campaign.units.get(id).is_some_and(|u| u.garrison_county != 0) {
+            // Unit_MoveInFacing, so code 6 (Unit_ReachCastleBuilding -> Army_GarrisonApply) is silent;
+            // FUN_00437535 00430000.c:4164-4170 leaves by Unlink/LinkToTile, no Sound_PlaySlot. [D] #161
+            if *inside || *was_inside {
                 continue;
             }
             let slot = match kind {
