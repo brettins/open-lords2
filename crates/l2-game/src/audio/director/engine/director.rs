@@ -629,24 +629,26 @@ impl Director {
 
     /// **The clip-clop.** `Unit_MoveInFacing` (`0x00466D84`) plays a sound as
     /// its first statement after unlinking the unit from the tile it is
-    /// leaving. `[V]`:
-    ///
-    /// **The one thing it cannot tell apart** is a step from a teleport: an
-    /// army garrisoning a castle is put on the keep's tile by
-    /// `Army_GarrisonApply` and sounds here as though it walked there. `[D]` —
-    /// one extra hoofbeat, dropped if the sound is already playing.
+    /// leaving. `[V]`
     fn hear_the_march(&mut self, audio: &mut Audio, game: &crate::Game) {
         use l2_kingdom::UnitKind;
 
         let mut now = vec![None; l2_kingdom::unit::MAX_UNITS];
         for (id, u) in game.kingdom.campaign.units.iter() {
-            now[id] = Some((u.kind, u.tile()));
+            now[id] = Some((u.kind, u.tile(), u.is_garrisoned()));
         }
         for (id, entry) in now.iter().enumerate() {
-            let (Some((kind, at)), Some(Some((was, from)))) = (entry, self.tiles.get(id)) else {
+            let (Some((kind, at, inside)), Some(Some((was, from, was_inside)))) = (entry, self.tiles.get(id)) else {
                 continue;
             };
             if kind != was || at == from {
+                continue;
+            }
+            // Unit_StepOnce 0x0046634D: `else if (4 < local_8) return local_8;` precedes
+            // Unit_MoveInFacing, so code 6 (Unit_ReachCastleBuilding -> Army_GarrisonApply) is silent;
+            // FUN_00437535 00430000.c:4164-4170 leaves by Unlink/LinkToTile, no Sound_PlaySlot. [V] #161
+            // [I] a tile change on a frame the unit is or was garrisoned is one of those two jumps.
+            if *inside || *was_inside {
                 continue;
             }
             let slot = match kind {
