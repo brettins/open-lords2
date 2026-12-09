@@ -14,6 +14,15 @@ impl LevyBasket {
         self.slots[BASKET_TOTAL].chosen
     }
 
+    /// #160: what `seed` and `equip` can reach: each man once, no weapon past `realm`'s stock.
+    pub fn fits(&self, realm: &Realm) -> bool {
+        let troops = self.troops();
+        let men: i64 = troops.iter().map(|&n| i64::from(n)).sum();
+        troops.iter().all(|&n| n >= 0)
+            && men == i64::from(self.total())
+            && (1..=WEAPON_TYPE_COUNT).all(|w| self.slots[w].chosen <= realm.weapons[w - 1])
+    }
+
     pub fn unequipped(&self) -> i32 {
         self.slots[0].chosen
     }

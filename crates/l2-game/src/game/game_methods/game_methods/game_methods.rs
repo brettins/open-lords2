@@ -311,6 +311,10 @@ impl Game {
         if let Some(no) = l2_kingdom::levy::refuse_levy(basket.total(), hire.is_some()) {
             return Err(no);
         }
+        // [D] #160: `FUN_00435B4D` (`0x00435B4D`) takes them from its screen; a peer could send any.
+        if !self.levy_offered(county, basket, happiness_cost, hire) {
+            return Err(l2_kingdom::LevyRefusal::NowhereToStand);
+        }
         let k = &mut self.kingdom;
         let muster = l2_kingdom::levy::Muster {
             realm: self.player,
@@ -344,6 +348,16 @@ impl Game {
         Ok(id)
     }
 
+    pub(crate) fn levy_offered(&self, county: u8, basket: &l2_kingdom::LevyBasket, cost: i32, hire: Option<u8>) -> bool {
+        let k = &self.kingdom;
+        let (c, realm) = (&k.counties[county as usize], &k.realms[self.player as usize]);
+        // `FUN_00435B4D`'s band is the county's `+0x1AD` offer, at a price the treasury covers.
+        let band = hire.is_none_or(|b| {
+            b != 0 && b == c.mercenary_offer && realm.gold >= l2_kingdom::mercenary::ROSTER[b as usize].price
+        });
+        band && basket.fits(realm) && l2_kingdom::levy::slider_gives(&k.tables, c, basket.total(), cost)
+    }
+
     /// **Split an army** — `FUN_00437AFB` then `Army_Split` (`0x00437FD7`).
     pub fn split_army(
         &mut self,
@@ -353,6 +367,10 @@ impl Game {
     ) -> Result<usize, l2_kingdom::SplitRefusal> {
         if !self.is_players_unit(army) {
             return Err(l2_kingdom::SplitRefusal::NotAnArmy);
+        }
+        // [D] #160: `FUN_00437AFB` (`0x00437AFB`) only moves the army's own men; a peer could send any.
+        if !self.kingdom.campaign.units.get(army).is_some_and(|u| basket.holds(u)) {
+            return Err(l2_kingdom::SplitRefusal::Empty);
         }
         let k = &mut self.kingdom;
         let l2_kingdom::Kingdom { tables, counties, realms, campaign, year, .. } = k;

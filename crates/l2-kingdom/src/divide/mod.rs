@@ -83,6 +83,13 @@ impl SplitBasket {
         }
     }
 
+    /// #160: `FUN_00437AFB` only moves `unit`'s men between the columns.
+    pub fn holds(&self, unit: &Unit) -> bool {
+        let both = self.parent.iter().zip(&self.daughter);
+        both.zip(&unit.troops).all(|((&p, &d), &n)| p >= 0 && d >= 0 && i64::from(p) + i64::from(d) == i64::from(n))
+            && self.mercenaries == unit.mercenaries
+    }
+
     pub fn parent_total(&self) -> i32 {
         self.parent.iter().sum::<i32>() + self.side_mercenaries(false)
     }
