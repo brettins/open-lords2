@@ -32,6 +32,8 @@ pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
 mod modern_tests;
 #[cfg(test)]
 mod modern_order_tests;
+#[cfg(test)]
+mod modern_split_tests;
 mod import;
 pub use import::{FIELD_LEN, MEN_LEN};
 mod muster;

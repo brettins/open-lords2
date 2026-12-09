@@ -1,6 +1,6 @@
 //! The Modern scheme's keys (C272, `docs/battle-controls.md` §3, §4, §6). `[I]` ours: the original
 //! has one scheme, `Screen_FrameInput`'s `0x29` arms, which Classic still runs untouched. Selection is
-//! a list of battle-unit ids on the seat: presentation, never sent, `figure.selected` never written.
+//! a list of the seat's men (fighter indices): presentation, never sent, `figure.selected` never written.
 //! Every order is one canonical [`BattleOp::Command`].
 
 #![allow(unused_imports)]
@@ -92,8 +92,7 @@ impl LiveBattle {
     /// A group key: select; the same key again with nothing between centres the camera.
     fn recall_modern(&mut self, slot: Option<usize>, prev: Option<usize>) -> bool {
         let Some(slot) = slot else { return false };
-        let live = |u: &u8| self.runner.units.get(*u as usize).owner == self.owner;
-        let group: Vec<u8> = self.mgroups[slot].iter().copied().filter(live).collect();
+        let group: Vec<u8> = self.mgroups[slot].iter().copied().filter(|&m| self.is_mine(m as usize)).collect();
         if group.is_empty() {
             return false;
         }
