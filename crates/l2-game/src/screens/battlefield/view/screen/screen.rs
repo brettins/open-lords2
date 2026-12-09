@@ -67,7 +67,7 @@ impl Screen for BattlefieldScreen {
             return Transition::Pop;
         }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
-        let shift = ctx.game.shift_held;
+        let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let scheme = ctx.game.prefs.battle_controls;
         if let Some(b) = ctx.game.battle.as_deref_mut() {
             b.fit(ctx.assets.frame_w);
@@ -149,7 +149,7 @@ impl Screen for BattlefieldScreen {
                 live.pointer = (x, y);
                 live.update_hover();
                 if live.is_modern() {
-                    self.redraw |= live.m_release(x, y, shift);
+                    self.redraw |= live.m_release(x, y, shift, ctrl);
                     return Transition::Stay;
                 }
                 // **The ladder short-circuits.** `FUN_0043BF07` runs first, and
@@ -168,6 +168,7 @@ impl Screen for BattlefieldScreen {
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 if live.is_modern() {
+                    live.pointer = (x, y);
                     live.update_hover();
                     live.m_double_click(shift);
                 } else {

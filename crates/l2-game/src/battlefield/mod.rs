@@ -351,9 +351,9 @@ pub struct LiveBattle {
     pub latched: bool,
     /// not-encoded: a Modern seat has told the sim it plays Modern (an empty `Command`).
     pub announced: bool,
-    /// not-encoded: C272, the battle units a Modern seat holds. Presentation: `figure.selected` is untouched.
+    /// not-encoded: C272, the men (fighter indices) a Modern seat holds. Presentation: `figure.selected` is untouched.
     pub sel: Vec<u8>,
-    /// not-encoded: Modern's nine control groups, as unit ids.
+    /// not-encoded: Modern's nine control groups, as men.
     pub mgroups: [Vec<u8>; GROUPS],
     /// not-encoded: the group key last pressed with nothing between, for the second press.
     pub last_group: Option<usize>,

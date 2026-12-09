@@ -216,6 +216,8 @@ impl LiveBattle {
     ///
     /// // arm: 0x0047ED9B/hover hover
     pub fn update_hover(&mut self) {
+        // [I] ours, C272: an arm that can no longer fire is dropped, so a later selection cannot revive it.
+        self.armed &= self.is_armed();
         let (x, y) = self.pointer;
         self.hover = Hover::default();
         if !self.pointer_in || !self.view().contains(x, y) {
@@ -256,6 +258,12 @@ impl LiveBattle {
     pub fn cursor(&self) -> Cursor {
         if self.mode == Mode::Drag {
             return Cursor::Arrow;
+        }
+        // [I] ours, C272: Modern's armed `A` shows the ladder's own attack cursor where a click fires it.
+        let (x, y) = self.pointer;
+        let aimed = VIEW.contains(x, y) || OVERVIEW.contains(x, y);
+        if aimed && self.is_armed() {
+            return Cursor::Attack;
         }
         if self.hover.enemy.is_some() {
             return Cursor::Attack;

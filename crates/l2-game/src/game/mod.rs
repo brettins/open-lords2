@@ -367,6 +367,8 @@ pub struct Game {
     pub season_save: Option<Vec<u8>>,
     /// not-encoded: the Shift key as the window last reported it; a Modern battle reads it, C272.
     pub shift_held: bool,
+    /// not-encoded: the Ctrl key likewise; a Modern battle's click reads it, issue 201.
+    pub ctrl_held: bool,
     /// not-encoded: the lobby screen's mailbox, presentation. [`crate::net::Link`].
     pub net: crate::net::Link,
     /// not-encoded: #100, the custom-game page's Import; the app answers it.

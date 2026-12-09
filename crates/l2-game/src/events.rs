@@ -123,6 +123,7 @@ impl ApplicationHandler for App {
                 self.ctrl = mods.state().control_key();
                 self.alt = mods.state().alt_key();
                 self.game.shift_held = mods.state().shift_key();
+                self.game.ctrl_held = self.ctrl;
             }
             WindowEvent::KeyboardInput { event, .. } if event.state.is_pressed() => {
                 if event.logical_key == WinitKey::Named(NamedKey::F5) {

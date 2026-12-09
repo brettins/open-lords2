@@ -26,7 +26,7 @@ fn an_order_reforms_the_unit_when_its_retarg_runs_out_not_at_once() {
     let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 1)]);
     let mine = unit_of_troop(&r, Troop::Swordsmen);
     put(&mut r, mine, 20, 40);
-    r.command(ME, &[mine as u8], Verb::Move, (40, 40), None, false);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (40, 40), None, false);
     let stood = |r: &BattleRunner| {
         r.members(mine).into_iter().all(|m| r.fighters[m].target == (r.fighters[m].x, r.fighters[m].y))
     };
@@ -53,7 +53,7 @@ fn a_missile_unit_ordered_onto_woodland_gets_its_fire_arrow_cell() {
         let mine = unit_of_troop(&r, Troop::Archers);
         put(&mut r, mine, 20, 40);
         r.field.cells[40 * DIM + 30].surface = surface;
-        r.command(ME, &[mine as u8], Verb::Move, (30, 40), None, false);
+        r.command(ME, &men(&r, &[mine]), Verb::Move, (30, 40), None, false);
         assert_eq!(r.units.get(mine).target_cell != 0, armed, "surface {surface}");
     }
 }
@@ -69,7 +69,7 @@ fn a_move_undoes_the_sweeps_charge_but_not_the_charge_buttons() {
     announce(&mut r);
     r.charge_all(ME);
     assert!(r.units.get(mine).halted);
-    r.command(ME, &[mine as u8], Verb::Move, (20, 41), None, false);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (20, 41), None, false);
     assert!(r.units.get(mine).halted, "FUN_0047A76D's one shot stays");
 
     let mut swept = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 4)]);
@@ -78,6 +78,6 @@ fn a_move_undoes_the_sweeps_charge_but_not_the_charge_buttons() {
     announce(&mut swept);
     swept.step();
     assert!(swept.modern.mode(mine).engaged && swept.units.get(mine).halted, "the sweep charged it");
-    swept.command(ME, &[mine as u8], Verb::Move, (20, 41), None, false);
+    swept.command(ME, &men(&swept, &[mine]), Verb::Move, (20, 41), None, false);
     assert!(!swept.units.get(mine).halted, "a new order ends the sweep's own charge");
 }
