@@ -165,7 +165,7 @@ impl MercenaryBands {
         band.men()
     }
 
-    /// B297 (`0x004AA181`) fixed: a merged band's hire record names the survivor.
+    /// BNEW-merge-band (`0x004AA181`) fixed: a merged band's hire record names the survivor.
     pub(crate) fn rehire(&mut self, band: u8, unit: usize) {
         if let Some(b) = self.bands.get_mut(band as usize) {
             b.hired_by = unit as u16;

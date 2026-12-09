@@ -15,7 +15,7 @@ impl Kingdom {
     /// }
     /// ```
     ///
-    /// [D] C295: `+0x156`..`+0x158` are written and nothing reads them; not carried.
+    /// [D] CNEW-garrison-lifecycle: `+0x156`..`+0x158` are written and nothing reads them; not carried.
     pub fn march(&mut self, army: FieldArmy, dest: (u8, u8), merge: usize) -> Option<usize> {
         self.campaign.rebuild_move_cost();
         let id = army.unit();

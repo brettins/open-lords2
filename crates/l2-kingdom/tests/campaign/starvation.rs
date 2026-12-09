@@ -57,7 +57,7 @@ fn a_starving_army_warns_then_deserts_three_times_then_dies() {
 }
 
 /// `Army_Starve` (`0x004ACE5E`) ends a starved army with `Army_Destroy` (`0x004AA039`), whose
-/// besieger branch clears the garrison's `+0x19A` at once, C295. Its ablation: `destroy` in
+/// besieger branch clears the garrison's `+0x19A` at once, CNEW-garrison-lifecycle. Its ablation: `destroy` in
 /// `starve` replaced by `units.remove(id)`.
 #[test]
 fn a_besieger_that_starves_to_death_frees_the_garrison_it_held() {

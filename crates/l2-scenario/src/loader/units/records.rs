@@ -191,12 +191,12 @@ pub(super) fn read_unit(u: &l2_formats::save::Unit) -> Result<(Unit, u8), Import
     // out of its castle on turn two.
     unit.mission = u.mission;
     unit.mission_county = u.mission_county;
-    // `+0x152`, C295.
+    // `+0x152`, CNEW-garrison-lifecycle.
     unit.merge_target = u.merge_target;
     Ok((unit, u.garrison_county))
 }
 
-/// C295: the import refuses the castle links [`l2_kingdom::station::restore`] would, so the
+/// CNEW-garrison-lifecycle: the import refuses the castle links [`l2_kingdom::station::restore`] would, so the
 /// kingdom built from them in `Scenario::skeleton` cannot be refused.
 pub(super) fn check_garrisons(units: &[(usize, Unit)], garrisons: &[(usize, u8)]) -> Result<(), ImportError> {
     let mut counties: [County; l2_kingdom::MAX_COUNTIES] = core::array::from_fn(|_| County::new());

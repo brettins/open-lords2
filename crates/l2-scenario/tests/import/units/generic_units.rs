@@ -73,7 +73,7 @@ fn every_unit_in_every_save_is_imported_slot_for_slot() {
             for t in 0..7 {
                 assert_eq!(ours.troops[t], f.troops[t] as i32, "{at}: troop {t}");
             }
-            // C295: the scenario's unit with its `+0x198` posted through the station.
+            // CNEW-garrison-lifecycle: the scenario's unit with its `+0x198` posted through the station.
             let mut posted = l2_kingdom::Units::new();
             posted.put(*slot, ours.clone());
             let mut counties: [l2_kingdom::County; l2_kingdom::MAX_COUNTIES] =

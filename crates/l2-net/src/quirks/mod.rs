@@ -209,7 +209,7 @@ pub enum Quirk {
     /// raids at it.
     UnsownFieldLooksSown = 18,
 
-    /// **B297** — merging an army frees its mercenary band while the survivor keeps
+    /// **BNEW-merge-band** — merging an army frees its mercenary band while the survivor keeps
     /// the men. `Army_Combine` (`0x004AA181`) copies `+0x195`..`+0x197` to the survivor and leaves
     /// them on the absorbed army, whose `Army_Destroy` runs `Mercenary_Release` (`0x004AC6FE`).
     MergeFreesMercenaryBand = 19,

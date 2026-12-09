@@ -72,7 +72,7 @@ impl Encode for crate::unit::Unit {
         out.u8(self.posting.garrison_county());
         out.u8(self.besieging_county);
         out.u8(self.besieged_by);
-        // `+0x152`, VERSION 37, C295.
+        // `+0x152`, VERSION 37, CNEW-garrison-lifecycle.
         out.u8(self.merge_target);
         out.u8(self.cargo_county);
         // The mission byte and its county (`VERSION` 14). `+0x1A` is what AI

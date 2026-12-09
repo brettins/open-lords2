@@ -109,7 +109,7 @@ impl Screen for MapScreen {
                         return Transition::Stay;
                     }
                 }
-                // FUN_0043CAF4 0x0043CAF4: Map_ResolvePick 0x0046D5FE, `DAT_00553E68 = g_pickedTileUnit` (C295).
+                // FUN_0043CAF4 0x0043CAF4: Map_ResolvePick 0x0046D5FE, `DAT_00553E68 = g_pickedTileUnit` (CNEW-garrison-lifecycle).
                 let pick = self.pick_at(&Ctx { game: ctx.game, assets: ctx.assets }, x, y);
                 let target = match pick {
                     Some(p) if p.unit != 0 => crate::screens::info::Target::Unit(p.unit),

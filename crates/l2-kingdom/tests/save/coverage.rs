@@ -56,7 +56,7 @@ const FURNISHED_BY_CALL: &[(&str, &str, &str)] = &[
     ("County", "neighbour_count", "add_neighbour("),
     ("County", "neighbours", "add_neighbour("),
     ("Unit", "kind", "Unit::new(kind,"),
-    // C295: unit `+0x198` and county `+0x1BC` have one writer.
+    // CNEW-garrison-lifecycle: unit `+0x198` and county `+0x1BC` have one writer.
     ("Unit", "posting", "station::restore("),
     ("Posting", "garrison", "station::restore("),
     ("County", "keep", "station::restore("),

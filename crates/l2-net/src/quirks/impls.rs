@@ -50,7 +50,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "B274",
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
             Quirk::UnsownFieldLooksSown => "B294",
-            Quirk::MergeFreesMercenaryBand => "B297",
+            Quirk::MergeFreesMercenaryBand => "BNEW-merge-band",
         }
     }
 

@@ -29,7 +29,7 @@ pub enum Starvation {
 /// shipped save**
 ///
 /// The fifth season is `Msg_Enqueue(…, 0x118, …); Army_Destroy(unit);` inside the loop, so the
-/// dead army's siege link, name and wages go the way every other army's do (C295) [V].
+/// dead army's siege link, name and wages go the way every other army's do (CNEW-garrison-lifecycle) [V].
 #[allow(clippy::too_many_arguments)]
 pub fn starve(
     t: &Tables,

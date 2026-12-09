@@ -104,7 +104,7 @@ pub fn tick_ai_frame(game: &mut Game) {
     drive_ai(&mut game.kingdom, &mut granted, &mut letters, &mut sorties);
     game.ai_granted = granted;
     post_letters(game, &letters);
-    // C295: `FUN_004A60B9`'s `FUN_00437535` sortie, `Battle_BeginFromCampaign` (`0x004A7158`).
+    // CNEW-garrison-lifecycle: `FUN_004A60B9`'s `FUN_00437535` sortie, `Battle_BeginFromCampaign` (`0x004A7158`).
     crate::turn::raise_sorties(game, &sorties);
 }
 

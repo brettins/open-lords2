@@ -5,7 +5,7 @@ use l2_kingdom::station;
 impl Game {
     /// `Unit_OrderMove` (`0x004A98FE`) through [`l2_kingdom::Kingdom::march`]; only
     /// `Panel_MoveButton` (`0x004371CE`)'s field table `0x004DC560` reaches it, so a garrison has no
-    /// door [V]. [D] C295: `MoveUnit` also comes from a peer, so the door is checked here.
+    /// door [V]. [D] CNEW-garrison-lifecycle: `MoveUnit` also comes from a peer, so the door is checked here.
     pub fn order_unit_move(&mut self, unit: usize, dest: (u8, u8), merge: usize) -> Option<usize> {
         if !self.is_players_unit(unit) {
             return None;

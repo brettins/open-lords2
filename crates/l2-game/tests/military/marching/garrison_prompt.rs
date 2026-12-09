@@ -77,7 +77,7 @@ fn a_besieged_castle_refuses_with_message_289() {
 }
 
 /// `Panel_MoveButton` (`0x004371CE`) is only in the field table `0x004DC560`, so `Unit_OrderMove`
-/// (`0x004A98FE`) never gets a garrison [V]; C295: nor does a peer's `MoveUnit`. Its ablation: the
+/// (`0x004A98FE`) never gets a garrison [V]; CNEW-garrison-lifecycle: nor does a peer's `MoveUnit`. Its ablation: the
 /// `station::field_army` line in `Game::order_unit_move`.
 #[test]
 fn a_garrison_is_refused_a_march_order() {
@@ -107,7 +107,7 @@ fn only_a_garrison_can_leave_a_castle() {
 
 /// `Map_ResolvePick` (`0x0046D5FE`) reads `g_tiles[corner].unit`, which `Unit_LinkToTile`
 /// (`0x0046EDDF`) never sets for a garrison, so `Map_Click` (`0x0043CE1A`) takes the `0x80` arm and
-/// throws the castle switch. C295. Its ablation: the `is_linked` test in `Units::at`.
+/// throws the castle switch. CNEW-garrison-lifecycle. Its ablation: the `is_linked` test in `Units::at`.
 #[test]
 fn clicking_a_garrisoned_castle_throws_its_switch_and_picks_no_army() {
     let (mut g, a, mut m) = on_the_map();
@@ -122,7 +122,7 @@ fn clicking_a_garrisoned_castle_throws_its_switch_and_picks_no_army() {
     assert_eq!((u.garrison_county(), g.kingdom.counties[1].garrison_unit()), (1, keep));
 }
 
-/// `FUN_0043CAF4` (`0x0043CAF4`): no picked unit, so the tile panel opens on the castle. C295.
+/// `FUN_0043CAF4` (`0x0043CAF4`): no picked unit, so the tile panel opens on the castle. CNEW-garrison-lifecycle.
 #[test]
 fn right_clicking_a_garrisoned_castle_opens_the_tile_panel() {
     let (mut g, a, mut m) = on_the_map();

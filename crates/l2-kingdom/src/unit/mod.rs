@@ -285,7 +285,7 @@ pub struct Unit {
     pub troops: [i32; TROOP_TYPES],
     /// `+0x195…+0x197`.
     pub mercenaries: Option<Mercenaries>,
-    /// `+0x198`, written only by [`crate::station`] (C295); read with [`Unit::garrison_county`].
+    /// `+0x198`, written only by [`crate::station`] (CNEW-garrison-lifecycle); read with [`Unit::garrison_county`].
     pub(crate) posting: crate::station::Posting,
     /// `+0x199` — non-zero means camped outside that county's castle building
     /// engines. [`crate::siege`] is the whole of what it means;

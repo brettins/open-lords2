@@ -51,7 +51,7 @@ pub fn wind(game: &mut Game) -> Wound {
     }
     // `Turn_Tick`'s phase-4 arm: `AI_RunTurnStep` (`0x0049A581`) every frame.
     tick_ai_frame(game);
-    // [D] C295: `0x004B99C0` runs `Turn_Tick` (`0x0049A010`) and the unit sweep (`0x004650B0`) in
+    // [D] CNEW-garrison-lifecycle: `0x004B99C0` runs `Turn_Tick` (`0x0049A010`) and the unit sweep (`0x004650B0`) in
     // one tick, and the sweep stops only on `DAT_0050a49e`, which it zeroes first; ours ends the
     // frame when a `FUN_004A60B9` sortie asks, as after `Army_LeaveCastle` (`0x004374C4`).
     if turn_in_flight(game) {

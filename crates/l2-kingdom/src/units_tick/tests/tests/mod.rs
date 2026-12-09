@@ -217,7 +217,7 @@ fn two_enemy_armies_meeting_raise_a_battle_and_stop_the_sweep() {
 }
 
 /// `Unit_EnterOccupiedTile` (`0x004658C1`) :4267-4272: a human army walks over its own unless
-/// `+0x152` names it, C295. Its ablation: the `merge as usize != occ` test in `enter_occupied`.
+/// `+0x152` names it, CNEW-garrison-lifecycle. Its ablation: the `merge as usize != occ` test in `enter_occupied`.
 #[test]
 fn a_human_army_walks_over_its_own_unless_ordered_to_merge() {
     let mut k = kingdom();

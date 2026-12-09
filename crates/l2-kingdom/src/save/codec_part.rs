@@ -655,7 +655,7 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   above, assume the number has moved.*
 /// * 36 — the engagement budgets `DAT_00553080`, 48 bytes after the playlist's cursor
 ///   (00490000.c:3455-3461; read at 00480000.c:4393).
-/// * 37 — `+0x152`, one byte per unit; the castle link checked on load (C295). **Refusal**.
+/// * 37 — `+0x152`, one byte per unit; the castle link checked on load (CNEW-garrison-lifecycle). **Refusal**.
 pub const VERSION: u32 = 37;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
@@ -687,7 +687,7 @@ pub enum LoadError {
     MapSize(u32),
     /// More mercenary bands in play than there are bands.
     BandCount(u32),
-    /// C295: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
+    /// CNEW-garrison-lifecycle: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
     Station(crate::station::StationError),
 }
 

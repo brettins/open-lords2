@@ -223,7 +223,7 @@ impl Kingdom {
                 self.options.difficulty,
                 self.options.quirks,
             );
-            // Army_Combine 0x004AA181 `Msg_Enqueue(0, owner[into], 0xA7, …)`, C295 [V].
+            // Army_Combine 0x004AA181 `Msg_Enqueue(0, owner[into], 0xA7, …)`, CNEW-garrison-lifecycle [V].
             if arrival == conquest::CastleArrival::TwoMercenaryBands {
                 out.posted.push(Posted::Letter(crate::diplomacy::Letter::system(owner, 167)));
             }

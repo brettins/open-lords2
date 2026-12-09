@@ -13014,7 +13014,7 @@ claim it; the divider now starts a body line under it. A colour for our rows was
 key and reads worse on the parchment. Sound and Help have no rows of ours and are unchanged. Test:
 `ours_rows_tests.rs` `a_captioned_rule_separates_the_original_rows_from_ours`, ablated.
 
-**C295 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
+**CNEW-garrison-lifecycle — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
 A player's report: units inside a fort's garrison could be selected on the map and shown a march
 path that never moved; the original never selects a garrison from the map. The cause was that
 nothing owned the link. Unit `+0x198` and county `+0x1BC` were written by hand at about ten
@@ -13062,8 +13062,8 @@ does, where ours refused in silence; `Army_Starve` (`0x004ACE5E`)'s fifth season
 (`0x004AC6FE`) and `Army_RecountCountyTroops` (`0x004AD6C0`), so the band of an army that dies in
 battle, a mutiny, starvation, a merge or with nowhere to stand is free for hire again, where ours
 kept it out of play for the rest of the game; the band table is passed wherever `ArmyNames` is.
-That exposes the original's B297, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added: `step_out` skips `FUN_004A60B9`'s repeat
-`+0x1BC = 0` (docs/bugs.md N296); a computer lord's `FUN_004A60B9` sortie that asks ends the frame
+That exposes the original's BNEW-merge-band, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added: `step_out` skips `FUN_004A60B9`'s repeat
+`+0x1BC = 0` (docs/bugs.md NNEW-ai-exit-repeat); a computer lord's `FUN_004A60B9` sortie that asks ends the frame
 before the unit sweep, where `0x004B99C0` runs `Turn_Tick` and the sweep (`0x004650B0`) in one tick
 and the sweep stops only on `DAT_0050a49e`, which it zeroes first, because ours holds one question
 at a time and a battle the sweep met behind it was settled unseen; an original save is refused when

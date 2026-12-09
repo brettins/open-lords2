@@ -2112,7 +2112,7 @@
       "gesture": "left-press",
       "addr": "0x00437002",
       "what": "Hotspot_Test on g_infoUnitButtons (0x004DC560) record 0, (48,352)-(88,392) plus the popup row -> Panel_MoveButton (0x004371CE), which is g_screenId = 0x10, the map in move-order mode.",
-      "note": "Panel_MoveButton is g_screenId = 0 then Map_BeginMoveSelection(). Move-order mode is MapScreen's own state here and the panel is a different screen, so the request goes on Game::begin_move_order and MapScreen::update takes it on the next tick -- the same two steps in the same order. The besieging case is reproduced (docs/decisions.md C295): on a +0x199 besieger Panel_MoveButton runs Ui_OpenConfirm(0xd, 0xa0, 0xa0, Map_BeginMoveSelection), L2.eng 10/13 \"Lift the siege?\", as Ask::LiftSiege; yes opens the move selection, and Unit_OrderMove's Siege_Break lifts the siege when the march is given.",
+      "note": "Panel_MoveButton is g_screenId = 0 then Map_BeginMoveSelection(). Move-order mode is MapScreen's own state here and the panel is a different screen, so the request goes on Game::begin_move_order and MapScreen::update takes it on the next tick -- the same two steps in the same order. The besieging case is reproduced (docs/decisions.md CNEW-garrison-lifecycle): on a +0x199 besieger Panel_MoveButton runs Ui_OpenConfirm(0xd, 0xa0, 0xa0, Map_BeginMoveSelection), L2.eng 10/13 \"Lift the siege?\", as Ask::LiftSiege; yes opens the move selection, and Unit_OrderMove's Siege_Break lifts the siege when the march is given.",
       "evidence": "V",
       "merged": "0x00437002/unit-panel-buttons (management-screens) was a second record for this arm and was folded in here. Its text: The information panel's UNIT half: for a type-1 unit of the local player's, three 40x40 buttons at (48, 352), (112, 352) and (176, 352) -- Panel_MoveButton, Panel_DisbandButton, Panel_SplitButton -- or, for a GARRISONED army, the same table with FUN_004374C4 in the first slot instead.",
       "ours": "crates/l2-game/src/screens/info/mod.rs"
@@ -2137,7 +2137,7 @@
       "gesture": "left-press",
       "addr": "0x004374C4",
       "what": "The GARRISONED table (0x004DC5A8) replaces the move button with FUN_004374C4: find a free tile near the castle with Map_FindFreeTileNear, move the army out, clear county.garrisonUnit and unit.garrisonCounty, and start a battle if the county was besieged - or Army_Destroy the army if no tile is free. Multiplayer command 0x36.",
-      "note": "Was already built (Game::leave_castle, sortie staged) and unmarked. Since docs/decisions.md C295 its body is l2_kingdom::station::leave, FUN_00437535 statement for statement: the no-tile path is Army_Destroy alone, which clears county.garrisonUnit through station::detach, and the recount follows only the march.",
+      "note": "Was already built (Game::leave_castle, sortie staged) and unmarked. Since docs/decisions.md CNEW-garrison-lifecycle its body is l2_kingdom::station::leave, FUN_00437535 statement for statement: the no-tile path is Army_Destroy alone, which clears county.garrisonUnit through station::detach, and the recount follows only the march.",
       "ours": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
       "evidence": "V"
     },

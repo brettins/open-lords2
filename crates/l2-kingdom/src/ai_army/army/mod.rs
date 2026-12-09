@@ -33,7 +33,7 @@ pub struct ArmyReport {
 pub struct MoveReport {
     pub marching: Vec<usize>,
     /// `FUN_00437535`'s `Battle_BeginFromCampaign` (`0x004A7158`), from `FUN_004A60B9`: returned
-    /// for `l2_game::turn::raise_sorties`, C295.
+    /// for `l2_game::turn::raise_sorties`, CNEW-garrison-lifecycle.
     pub sorties: Vec<crate::units_tick::Encounter>,
     pub disbanded: Vec<usize>,
 }
