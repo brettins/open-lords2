@@ -320,6 +320,13 @@ Status moves one way, except that a PR closed unmerged puts `In progress` back t
 The earlier half of a close-out, before the merge: push what is unpushed, get CI green, and
 report the PR as waiting on the maintainer, naming what remains. An agent never merges.
 
+## A save format bump keeps the last one readable
+
+A bump of either save `VERSION` (`l2_game::save`, `l2_kingdom::save`) keeps the previous
+version readable (`MIN_READABLE`), proven by a test that loads a stored save of it from
+`$LORDS2_FIXTURES/ours` (`save/older_world.rs` for the world). A bump that cannot says so in its
+PR title and goes to the maintainer before it is built. Amends C239; #214.
+
 ## The prose pass
 
 The player's rule, 2026-09-13: the plainest listing of facts, and losing a clause is the

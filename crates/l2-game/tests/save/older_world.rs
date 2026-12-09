@@ -51,3 +51,23 @@ fn a_version_37_save_loads_with_its_queued_offers_and_no_others() {
     assert_eq!(old.kingdom.counties, now.kingdom.counties);
 }
 
+
+/// The standing rule (`docs/agents.md` *A save format bump*): a stored save of the world
+/// version before this one loads. Ablation: `MIN_READABLE` at `VERSION`.
+#[test]
+fn a_stored_save_of_the_previous_world_version_loads() {
+    let Ok(root) = std::env::var("LORDS2_FIXTURES") else { return };
+    let Ok(dir) = std::fs::read_dir(std::path::Path::new(&root).join("ours")) else { return };
+    let previous = l2_kingdom::save::VERSION - 1;
+    let world_version = |b: &[u8]| {
+        let prefix = u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize;
+        let at = save::HEADER_LEN + prefix + 8;
+        b.get(at..at + 4).map(|v| u32::from_le_bytes(v.try_into().unwrap()))
+    };
+    let stored: Vec<_> = dir.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "l2sav")).collect();
+    let older: Vec<_> = stored.iter().filter_map(|p| Some((p, std::fs::read(p).ok()?))).filter(|(_, b)| world_version(b) == Some(previous)).collect();
+    assert!(!older.is_empty(), "no stored world-{previous} save in {root}/ours");
+    for (path, bytes) in older {
+        save::decode(&bytes, Tables::DEFAULT).unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
+    }
+}
