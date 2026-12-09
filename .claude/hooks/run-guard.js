@@ -14,18 +14,24 @@ const OURS = /l2[-_]game|lords2|xvfb|xdotool|cargo|rustc/i;
 const BUILD_PATH = /target\/|debug\/|release\/|\$/;
 const AUDIO = /pipewire|wireplumber|pulseaudio/i;
 const AUDIO_VERBS = {
-  pactl: /^(load-module|unload-module|set-default-[\w-]+|move-[\w-]+|suspend-[\w-]+|set-card-profile|set-[\w-]+-port|exit)$/,
+  pactl: /^(load-module|unload-module|set-default-[\w-]+|move-[\w-]+|suspend-[\w-]+|set-card-profile|set-[\w-]+-(port|mute|volume)|exit)$/,
   'pw-cli': /^(destroy|load-module|create-[\w-]+|set-param)$/,
-  wpctl: /^(set-default|clear-default|set-profile|set-route)$/,
+  wpctl: /^(set-default|clear-default|set-profile|set-route|set-mute|set-volume)$/,
+  amixer: /^(set|sset|cset)$/,
+  'pw-link': /^(-d|--disconnect)$/,
   'pw-metadata': /^(default\.\S*|-d)$/,
   systemctl: /^(restart|stop|kill|reload|try-restart|disable|mask)$/,
 };
 const KEYWORDS = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '{', '!', 'time']);
-const PREFIX = new Set(['env', 'sudo', 'exec', 'nohup', 'setsid', 'nice', 'ionice', 'stdbuf', 'timeout']);
-const VALUE_FLAGS = new Set(['-k', '-s', '-n', '-u', '-c', '-p']);
-const SHELLS = new Set(['bash', 'sh', 'zsh']);
+// A word that runs the command after it, and its flags that take a value.
+const PREFIX = {
+  env: ['-u'], sudo: ['-u', '-g'], exec: [], nohup: [], setsid: [], stdbuf: [], gdb: [],
+  nice: ['-n'], ionice: ['-c', '-n', '-p'], timeout: ['-k', '-s'], watch: ['-n'], xargs: ['-n', '-I', '-P', '-L'],
+};
+const CARGO_VALUE = new Set(['--config', '--manifest-path', '--color', '-Z', '-C']);
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'fish']);
 const RUNS = new Set(['test', 't', 'run', 'r', 'bench', 'nextest']);
-const BUILDS = new Set(['build', 'b', 'check', 'c', 'clippy', 'doc', 'rustc', 'miri', 'install']);
+const BUILDS = new Set(['build', 'b', 'check', 'c', 'clippy', 'doc', 'rustc', 'miri', 'install', 'clean', 'fix']);
 const INPUT = new Set(['xdotool', 'ydotool', 'wtype']);
 const ASKS = /^(--version|-v|version|--help|-h|help)$/;
 
@@ -41,36 +47,46 @@ function heredocs(text) {
   for (let i = 0; i < lines.length; i++) {
     out.push(lines[i]);
     const m = /(?<!<)<<-?\s*(['"]?)([A-Za-z_]\w*)\1/.exec(lines[i]);
-    if (!m || /(^|[\s;&|])(ba|z)?sh\b[^;&|]*<</.test(lines[i])) continue;
+    if (!m || /(^|[\s;&|])(ba|z|fi)?sh(\s|$)/.test(lines[i])) continue;
     while (++i < lines.length && lines[i].trim() !== m[2]);
   }
   return out.join('\n');
 }
 
-// Split on ; & | newline ( ) ` outside quotes; each piece is a list of words, quotes
-// removed. `open` remembers the quote a $( … ) sits in, so its ) returns to it.
+// Split on ; & | newline outside quotes; each piece is a list of words, quotes removed.
+// A ( … ), $( … ) or ` … ` is a piece of its own; `open` keeps the word and quote it
+// interrupted, so text after it rejoins that word. NAME=( … ) is data.
 function segments(text) {
   const segs = [];
   const open = [];
-  let words = [], word = null, quote = null;
+  let words = [], word = null, quote = null, tick = false;
   const endWord = () => { if (word !== null) words.push(word); word = null; };
   const endSeg = () => { endWord(); if (words.length) segs.push(words); words = []; };
+  const enter = (q) => { open.push({ q, words, word, data: !q && /=$/.test(word || '') }); words = []; word = null; quote = null; };
+  const leave = () => {
+    const o = open.pop();
+    if (!o) return endSeg();
+    if (o.data) { words = []; word = null; } else endSeg();
+    ({ words, word } = o); quote = o.q;
+  };
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (quote) {
       if (c === quote) quote = null;
       else if (c === '\\' && quote === '"' && i + 1 < text.length) word += text[++i];
-      else if (c === '$' && quote === '"' && text[i + 1] === '(') { word += '$'; endSeg(); open.push('"'); i++; quote = null; }
+      else if (c === '$' && quote === '"' && text[i + 1] === '(') { word += '$'; i++; enter('"'); }
       else word += c;
     } else if (c === '"' || c === "'") { quote = c; word = word || ''; }
     else if (c === '\\' && i + 1 < text.length) word = (word || '') + text[++i];
     else if (c === '#' && word === null) { while (i + 1 < text.length && text[i + 1] !== '\n') i++; }
-    else if (c === '(') { endSeg(); open.push(null); }
-    else if (c === ')') { endSeg(); quote = open.pop() || null; if (quote) word = ''; }
+    else if (c === '(') enter(null);
+    else if (c === ')') leave();
+    else if (c === '`') { if (tick) leave(); else enter(null); tick = !tick; }
     else if (/\s/.test(c) && c !== '\n') endWord();
-    else if (';&|\n`'.includes(c)) endSeg();
+    else if (';&|\n'.includes(c)) endSeg();
     else word = (word || '') + c;
   }
+  while (open.length) leave();
   endSeg();
   return segs;
 }
@@ -78,14 +94,16 @@ function segments(text) {
 // The command word, the words after it, the VAR=value words before it, and env -u names.
 function parse(words) {
   const assigns = {}, unset = [];
-  let i = 0, pre = false;
+  let i = 0, pre = null;
   for (; i < words.length; i++) {
     const w = words[i];
     const a = /^([A-Za-z_]\w*)=([\s\S]*)$/.exec(w);
     if (a) assigns[a[1]] = a[2];
-    else if (KEYWORDS.has(w)) pre = false;
-    else if (PREFIX.has(w) || (w === 'command' && !/^-[vV]$/.test(words[i + 1] || ''))) pre = true;
-    else if (pre && /^-/.test(w)) { if (VALUE_FLAGS.has(w)) { if (w === '-u') unset.push(words[i + 1]); i++; } }
+    else if (KEYWORDS.has(w)) pre = null;
+    else if (w === 'function') i++;
+    else if (w === 'command' && !/^-[vV]$/.test(words[i + 1] || '')) pre = [];
+    else if (Object.hasOwn(PREFIX, w)) pre = PREFIX[w];
+    else if (pre && /^-/.test(w)) { if (pre.includes(w)) { if (w === '-u') unset.push(words[i + 1]); i++; } }
     else if (pre && /^[\d.]+[smhd]?$/.test(w)) continue;
     else break;
   }
@@ -106,9 +124,10 @@ function check(command, ctx) {
   const lists = all.some((s) => s.cmd === 'ps');
   for (const { cmd, args, assigns, unset } of all) {
     const text = args.join(' ');
-    if (cmd === 'agent.sh' || (SHELLS.has(cmd) && path.basename(args[0] || '') === 'agent.sh')) continue;
+    const script = SHELLS.has(cmd) ? path.basename(args.find((a) => !/^-/.test(a)) || '') : cmd;
+    if (script === 'agent.sh') continue;
     const dashC = SHELLS.has(cmd) ? args.findIndex((a) => /^-[a-z]*c$/.test(a)) : -1;
-    const inner = cmd === 'eval' ? text : dashC >= 0 ? args[dashC + 1] || '' : '';
+    const inner = cmd === 'eval' ? text : cmd === 'trap' ? args[0] || '' : dashC >= 0 ? args[dashC + 1] || '' : '';
     if (inner) {
       const why = check(inner, { ...ctx, env: { ...env, CARGO_TARGET_DIR: assigns.CARGO_TARGET_DIR || exported } });
       if (why) return why;
@@ -127,11 +146,12 @@ function check(command, ctx) {
     if ((byName && AUDIO.test(text)) || (cmd === 'pulseaudio' && /(^|\s)(-k|--kill)\b/.test(text))) {
       return `\`${cmd}\` would stop the machine's audio server.\n${SOUND}`;
     }
-    if (byName && (OURS.test(text) || BUILD_PATH.test(text))) {
+    const pattern = args.some((a) => /^-[a-zA-Z]*f/.test(a)) ? args[args.length - 1] : '';
+    if (byName && (OURS.test(text) || BUILD_PATH.test(pattern))) {
       return `\`${cmd}\` by name reaches every session's processes, not only yours.\n${STOP}`;
     }
-    if ((cmd === 'pgrep' || cmd === 'pidof' || (lists && (cmd === 'grep' || cmd === 'awk'))) && OURS.test(text)) finds = true;
-    if ((cmd === 'kill' && !args.some((a) => /^%?\d+$/.test(a))) || (cmd === 'xargs' && args.includes('kill'))) kills = true;
+    if ((cmd === 'pgrep' || cmd === 'pidof' || (lists && (cmd === 'grep' || cmd === 'awk'))) && (OURS.test(text) || AUDIO.test(text))) finds = true;
+    if (cmd === 'kill' && !args.some((a) => /^(%?\d+|-0)$/.test(a))) kills = true;
 
     if (cmd === 'xvfb-run' || cmd === 'Xvfb') {
       return `\`${cmd}\` outside the wrapper can share a display number with another session.\n${WRAP}`;
@@ -139,11 +159,11 @@ function check(command, ctx) {
     if (INPUT.has(cmd) && !ASKS.test(args[0] || '')) {
       return `\`${cmd}\` here types and clicks on whatever display the shell has: the desktop, or another session's game.\n${WRAP}`;
     }
-    if (cmd === 'l2-game' || cmd === 'play.sh') {
-      return `\`${cmd}\` started bare opens on whatever display the shell has, with the player's own saves and sound.\n${WRAP}`;
+    if ((script === 'l2-game' || script === 'play.sh') && !ASKS.test(args[0] || '')) {
+      return `\`${script}\` started bare opens on whatever display the shell has, with the player's own saves and sound.\n${WRAP}`;
     }
     if (cmd !== 'cargo') continue;
-    const sub = args.find((a) => !/^[-+]/.test(a)) || '';
+    const sub = args.find((a, n) => !/^[-+]/.test(a) && !CARGO_VALUE.has(args[n - 1])) || '';
     if (RUNS.has(sub)) {
       return `\`cargo ${sub}\` outside the wrapper runs with the player's home folder, the shell's display and no install paths, so it can write prefs.ini there and skip install-gated tests unseen (#166).\n${CARGO}`;
     }

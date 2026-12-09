@@ -27,6 +27,10 @@ test('a kill by name is refused', () => {
   blocked('bash -c "pkill -f l2-game"');
   blocked('bash -lc "pkill -f l2-game"');
   blocked('eval "pkill -f l2-game"');
+  blocked('fish -c "pkill -f l2-game"');
+  blocked('sudo -n pkill -f l2-game');
+  blocked('trap "pkill -f l2-game" EXIT');
+  blocked('cat <<EOF | bash\npkill -f l2-game\nEOF');
 });
 
 test('a kill by name is refused inside the shell forms that hid it', () => {
@@ -46,6 +50,9 @@ test('a kill by pid, and a name that is not ours, pass', () => {
   allowed('pgrep -f l2-game');
   allowed('pgrep -af l2-game; kill %1');
   allowed('kill -0 123; pidof l2-game');
+  allowed('pgrep -f cargo || true; kill -0 $$');
+  allowed('pkill -P $$');
+  allowed('pkill -u "$USER" -f some-server');
   allowed('bash tools/run/agent.sh stop');
   allowed('git commit -m "docs: never pkill l2-game" -- docs/agents.md');
   allowed('git commit -m "$(cat <<\'EOF\'\nnever pkill l2-game\nEOF\n)"');
@@ -71,6 +78,10 @@ test('a display, synthetic input or a bare game outside the wrapper is refused',
   blocked('command xdotool key a');
   blocked('DISPLAY=:99 target/debug/l2-game "$LORDS2_DIR"');
   blocked('tools/run/play.sh --release "$LORDS2_DIR"');
+  blocked('bash tools/run/play.sh --release "$LORDS2_DIR"');
+  blocked('watch -n1 xdotool key a');
+  blocked('echo a | xargs -I{} xdotool key {}');
+  blocked('function f { xdotool key a; }; f');
 });
 
 test('the wrapper, and text that only mentions the tools, pass', () => {
@@ -82,6 +93,13 @@ test('the wrapper, and text that only mentions the tools, pass', () => {
   allowed('command -v xdotool');
   allowed('command -v Xvfb xauth mcookie');
   allowed('xdotool --version');
+  allowed('target/debug/l2-game --help');
+  allowed('ls -la "$(bash tools/run/agent.sh target)/debug/l2-game"');
+  allowed('ls $(bash tools/run/agent.sh target)/debug/l2-game');
+  allowed('cat "$(git rev-parse --show-toplevel)/tools/run/play.sh"');
+  allowed('file `pwd`/target/debug/l2-game');
+  allowed('echo $(date) cargo test done');
+  allowed('FILES=(tools/run/play.sh tools/run/agent.sh); wc -l "${FILES[@]}"');
   allowed('cat <<EOF > notes.md\nxvfb-run -a game\npkill l2-game\nEOF');
 });
 
@@ -91,6 +109,8 @@ test('cargo test and cargo run outside the wrapper are refused', () => {
   blocked('cargo run -p l2-game');
   blocked('cargo +nightly bench');
   blocked(`CARGO_TARGET_DIR=${OWN} cargo test`);
+  blocked('cargo --config k=v test');
+  blocked('cargo --manifest-path crates/l2-sim/Cargo.toml test');
 });
 
 test('a cargo build into a target dir that is not this worktree\'s is refused', () => {
@@ -102,6 +122,7 @@ test('a cargo build into a target dir that is not this worktree\'s is refused', 
   blocked('cargo build --target-dir=/big/other');
   blocked('nice cargo build --target-dir /big/other');
   blocked('cargo clippy -p l2-sim', SHARED);
+  blocked('cargo clean', SHARED);
   blocked('CARGO_TARGET_DIR=$T cargo build');
   blocked('bash -c "CARGO_TARGET_DIR=/big/x cargo build"');
 });
@@ -135,6 +156,11 @@ test('a change to the audio graph is refused', () => {
   blocked('pkill pipewire');
   blocked('killall -9 wireplumber');
   blocked('pulseaudio -k');
+  blocked('pactl set-sink-mute @DEFAULT_SINK@ 1');
+  blocked('wpctl set-volume @DEFAULT_AUDIO_SINK@ 0');
+  blocked('amixer set Master mute');
+  blocked('pw-link -d 40 41');
+  blocked('kill $(pidof wireplumber)');
 });
 
 test('reading the audio graph, and other services, pass', () => {

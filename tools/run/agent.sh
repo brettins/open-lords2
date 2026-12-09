@@ -187,6 +187,7 @@ cmd_stop() {
   done
   for pid in $(all_marked "$state"); do end "$pid"; done
   rm -f "$run"/xvfb.* "$run"/run-*.*
+  rm -rf -- "$state/tmp"; rm -f "$run"/test-*.log
   echo "stopped everything started from $root"
 }
 
