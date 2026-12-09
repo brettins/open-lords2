@@ -260,14 +260,15 @@ impl BattleRunner {
         }
         let state = self.sim.figures[self.fighters[other].sim].state;
         // `00490000.c:35-42`: **states 2, 3 and 8 answer 0.** 2 is the corpse; 8 is
-        // `BattleMan_StateChase` (`0x00483E55`, `docs/battle.md` §14.2). **[V]**
+        // `BattleMan_StateChase` (`0x00483E55`, `docs/battle.md` §14.2). **[D]**
         //
         // 3 is `BattleMan_StateWalk` (`0x0048314E`): written by `Formation_SendFigure`
-        // (`00480000.c:3887`), left only at `stepFlags & 2` (`:1362-1365`), which
+        // (`00480000.c:3887`), left by `BattleMan_StateWalk` only at `stepFlags & 2` (`:1362-1365`), which
         // `BattleMan_Step` sets with no direction left and `onRoute == 0` (`:6601-6602`). So a
-        // man blocked between steps holds it [V]. We carry no state 3: `Idle`, off his target
-        // and not in state 1 is our reading of it [D], #206. State 1 is `delay`, and `barred`
-        // at 4, which the original parks at `:6583-6586` and ours leaves standing.
+        // man blocked between steps holds it [D]. We carry no state 3: `Idle`, off his target
+        // and not in state 1 is our reading of it [I], #206. State 1 is `delay`, and `barred`
+        // at 4, which the original parks at `:6592-6594` and ours leaves standing. Mid-crossing
+        // answers 0 in any state, ahead of the 9 and 17 rows; ours [I].
         let o = &self.fighters[other];
         let parked = o.delay > 0 || o.barred >= 4;
         let walking = !o.progress.free || (state == State::Idle && !parked && !o.at_target());

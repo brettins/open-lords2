@@ -71,7 +71,7 @@ pub(crate) fn longest_back_and_forth(seed: u64, ticks: u32) -> usize {
 }
 
 /// Seed 165, twelve knights in file with their slots reversed: before #206 knights 8 and 10
-/// walked (44, 20) and (45, 20) 34 times between ticks 75 and 474.
+/// walked (44, 20) and (45, 20) 33 times between ticks 75 and 474.
 ///
 /// Ablation: put `begin_crossing` back in [`BattleRunner::swap_places`] and the run is over 30.
 #[test]

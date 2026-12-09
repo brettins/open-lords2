@@ -48,8 +48,8 @@ fn no_drawn_man_ever_jumps_half_a_cell_in_one_tick() {
             if let Some(before) = was[i] {
                 let d = (now.0 - before.0).abs().max((now.1 - before.1).abs());
                 // BattleMen_SwapPlaces 0x0049005F: a record takes the cell a comrade's body
-                // stands on and no body moves (#206)
-                let traded = (0..r.fighters.len()).any(|j| {
+                // stands on, starts no crossing, and no body moves (#206)
+                let traded = f.progress.free && (0..r.fighters.len()).any(|j| {
                     let o = &r.fighters[j];
                     let near = |p: (i32, i32)| (p.0 - now.0).abs().max((p.1 - now.1).abs()) < 16;
                     j != i && o.troop == f.troop && o.side == f.side && drawn[j].is_some_and(near)

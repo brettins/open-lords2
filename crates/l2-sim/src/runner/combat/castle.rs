@@ -142,25 +142,25 @@ impl BattleRunner {
         self.fighters[a].y = by;
         self.fighters[b].x = ax;
         self.fighters[b].y = ay;
-        // BattleMen_SwapPlaces 0x0049005F 00490000.c:58-71 exchanges mapX, mapY, cellOffset, hits
-        // and men, and writes neither `walking` nor `dirc`: the bodies stay, the orders cross [V]
+        // BattleMen_SwapPlaces 0x0049005F 00490000.c:59-76 exchanges mapX, mapY, cellOffset, hits
+        // and men, and writes neither `walking` nor `dirc`: the bodies stay, the orders cross [D]
         let (sa, sb) = (self.fighters[a].sim, self.fighters[b].sim);
         let (ha, ma) = (self.sim.figures[sa].hits, self.sim.figures[sa].men);
         self.sim.figures[sa].hits = self.sim.figures[sb].hits;
         self.sim.figures[sa].men = self.sim.figures[sb].men;
         self.sim.figures[sb].hits = ha;
         self.sim.figures[sb].men = ma;
-        // BattleMan_Step 0x0048F1DD returns 0 (00480000.c:6453) and BattleMan_StateWalk 0x0048314E
-        // stands on a 0; state 1 opens on Anim_Stand (0x00482F91) [V]
-        self.stand(a);
-        self.stand(b);
-        self.fighters[a].path.clear();
-        self.fighters[b].path.clear();
+        // No Anim_* in the arm (00480000.c:6453-6463): `step_one` stood `a` before `enter`, as
+        // BattleMan_StateWalk 0x0048314E does on a 0 (:1359-1360), and `b` stands on his own
+        // turn, state 1 (0x00482F91). `cur.onRoute = 0` (:6453) is `friendly_step`'s [D]
         self.occupant[by as usize * DIM + bx as usize] = Some(a as u16);
         self.occupant[ay as usize * DIM + ax as usize] = Some(b as u16);
-        // `BattleMan_Step`'s swap arm (`0x0048F1DD`): `other.state = 1;
-        // other.delayState = 3; other.delay = (other & 1) + 1`. See
-        // [`Fighter::delay`].
+        // `BattleMan_Step`'s swap arm (`0x0048F1DD`, 00480000.c:6456-6460): `other.state = 1;
+        // other.delayState = 3; other.delay = (other & 1) + 1`. See [`Fighter::delay`]. Of the
+        // states that reach here ours tells only 17 from 3 [D]
+        if self.sim.figures[sb].state == State::Shooting {
+            self.sim.figures[sb].state = State::Idle;
+        }
         self.fighters[b].delay = (b & 1) as u8 + 1;
         self.fighters[a].barred = 0;
         self.fighters[b].barred = 0;

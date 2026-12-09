@@ -901,18 +901,18 @@ the destination's elevation is exactly 5. That is the whole terrain-height movem
 
 Blocked by a figure of his own unit and the same troop type, bound somewhere *else*?
 `BattleMen_SwapPlaces` (`0x0049005F`) exchanges `mapX`, `mapY`, `cellOffset`, `hits` and `men`
-between the two records and writes neither `walking` nor `dirc` (`00490000.c:58-71`). **[V]**
+between the two records and writes neither `walking` nor `dirc` (`00490000.c:59-76`). **[D]**
 So no body moves: each cell keeps the man, the wounds and the head-count it had, and the two
 records trade which of them they are. Nothing is drawn walking.
 
-It returns 0, and `BattleMan_Step` waits `(other & 1) + 1` frames (`00480000.c:6456-6460`), when:
+It returns 0, and `BattleMan_Step` waits `(other & 1) + 1` frames (`00480000.c:6465-6469`), when:
 
 * the blocker is in state 2, 3 or 8 (`00490000.c:35-42`). State 3 is `BattleMan_StateWalk`,
   held from `Formation_SendFigure` (`00480000.c:3887`) until the man arrives
   (`stepFlags & 2`, `:1362-1365`), so a marching man is never swapped with, blocked or not;
 * the two share a target (`00490000.c:53-56`), so a marching unit never swaps through itself.
 
-A blocker in state 1, the wait, is in neither refusal list and is swapped with. **[V]**
+A blocker in state 1, the wait, is in neither refusal list and is swapped with. **[D]**
 `BattleRunner::swap_verdict`, `swap_places` and `friendly_step`. Until #206 ours walked both
 men across and read state 3 as "mid-crossing".
 
