@@ -24,6 +24,7 @@ impl LiveBattle {
     /// `docs/battle-controls.md` §6. `shift` is the key as the window reported it.
     pub fn m_key(&mut self, key: Key, shift: bool) -> bool {
         let prev = self.last_group.take();
+        self.armed &= self.is_armed();
         let slot = |c: char| group_slot(c as u8);
         let acted = match key {
             Key::Char(c @ '1'..='9') => self.recall_modern(slot(c), prev),
@@ -48,6 +49,7 @@ impl LiveBattle {
                 self.armed = !self.live_sel().is_empty();
                 self.armed
             }
+            Key::Escape => self.disarm(),
             Key::Char('S') => self.issue(Verb::Stop, (0, 0), None, false),
             Key::Char('H') => self.issue(Verb::Hold, (0, 0), None, false),
             Key::Char('L') => self.issue(Verb::Line, (0, 0), None, false),

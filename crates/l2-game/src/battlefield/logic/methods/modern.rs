@@ -72,6 +72,18 @@ impl LiveBattle {
             .collect()
     }
 
+    /// `A` is armed and can still fire: the cursor, the clicks and Escape all read this. [I] ours, C272.
+    pub fn is_armed(&self) -> bool {
+        self.armed && self.mode == Mode::Field && !self.live_sel().is_empty()
+    }
+
+    /// Ends the arm; true only when it could still have fired.
+    pub(super) fn disarm(&mut self) -> bool {
+        let was = self.is_armed();
+        self.armed = false;
+        was
+    }
+
     pub(super) fn live_sel(&self) -> Vec<u8> {
         let live = |u: &u8| {
             let unit = self.runner.units.get(*u as usize);
@@ -105,7 +117,7 @@ impl LiveBattle {
             return false;
         }
         self.last_group = None;
-        if std::mem::take(&mut self.armed) {
+        if self.disarm() {
             let cell = self.cell_at(x, y);
             return self.issue(Verb::AttackMove, cell, None, shift);
         }
@@ -203,8 +215,11 @@ impl LiveBattle {
         }
         let cell = (((x - OVERVIEW.x) / 2) as u8, ((y - OVERVIEW.y) / 2) as u8);
         if right {
-            self.issue(Verb::Move, cell, None, shift);
-        } else if std::mem::take(&mut self.armed) {
+            // [I] ours, C272: armed, a right click only disarms, as on the field.
+            if !self.disarm() {
+                self.issue(Verb::Move, cell, None, shift);
+            }
+        } else if self.disarm() {
             self.issue(Verb::AttackMove, cell, None, shift);
         } else {
             self.look_at(cell);
@@ -222,7 +237,7 @@ impl LiveBattle {
         if !VIEW.contains(x, y) || !self.hover.on_field {
             return false;
         }
-        if std::mem::take(&mut self.armed) {
+        if self.disarm() {
             return true;
         }
         let (cell, target) = (self.cell_at(x, y), self.hover.enemy);

@@ -141,9 +141,13 @@ impl Machine {
         // g_appPhase == 3 is a game in play, a skirmish battlefield too (Battle_Start callers,
         // 00430000.c:7890); Ui_OpenConfirm 00400000.c:8019 has no guard for a box already up.
         // arm: 0x004B29BE/escape-quits-outside-the-game key
+        // [I] ours, C272: in Modern, Escape over an armed `A` goes to the field (`m_key`), not the box.
+        let armed = self.top_id() == Some(ScreenId::Battlefield)
+            && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
         let leaving = self.ids().contains(&ScreenId::Leave);
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !leaving
+            && !armed
             && !matches!(self.top_id(), Some(ScreenId::NetHalt | ScreenId::NetWait))
             && self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield))
         {
