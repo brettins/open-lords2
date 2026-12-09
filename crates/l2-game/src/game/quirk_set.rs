@@ -130,5 +130,24 @@ impl Quirks {
         let fixed = PRESENTATION.iter().filter(|(f, _)| self.is_fixed(f)).count();
         (PRESENTATION.len() - fixed, PRESENTATION.len())
     }
+
+    /// The bugs page's line for one field; issue #108.
+    pub fn summary(field: &str) -> &str {
+        match field {
+            // CountyStrip_Draw 0x0040F7D3, Ui_DrawText 0x00402637.
+            "grey_county_name" => "County names use the parchment emboss on the cloudy plate",
+            // FUN_004BB978 0x004BB978.
+            "even_game_speed" => "Game Speed jumps at the top notch and stops at 0",
+            // County_ChangeOwner 0x004A72FE.
+            "music_hears_new_county" => "Taking a county moves the music one county late",
+            other => {
+                debug_assert!(
+                    !PRESENTATION.iter().any(|(f, _)| *f == other),
+                    "{other} is in PRESENTATION and has no arm in Quirks::summary"
+                );
+                other
+            }
+        }
+    }
 }
 
