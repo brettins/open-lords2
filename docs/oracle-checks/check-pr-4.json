@@ -1,0 +1,13 @@
+{ "reviewed": "13f28fa1db3218a3db94778e2eb52048590340a3",
+  "date": "2026-12-07",
+  "behaviours": [
+    { "file": "crates/l2-scenario/src/lib.rs", "line": 247,
+      "address": "0x0044DF5F", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-scenario/src/loader/units/build.rs", "line": 287,
+      "address": "0x0044DF5F", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-scenario/src/newgame/setup.rs", "line": 157,
+      "address": "0x00451150", "verdict": "match",
+      "note": "" }
+  ] }

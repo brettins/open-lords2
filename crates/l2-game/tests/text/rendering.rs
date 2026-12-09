@@ -24,11 +24,8 @@ fn the_name_and_its_caret_are_painted() {
     {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
         // C255: *Multiple players* opens the lobby; page 4 is reached through page 2's custom game.
-        screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
-        for _ in 0..3 {
-            screen.handle(Event::KeyDown(Key::Down), &mut ctx);
-        }
-        screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
+        screen.handle({ let r = l2_game::screens::setup::item_rect(0); Event::Click { x: r.x + 4, y: r.y + 4 } }, &mut ctx);
+        screen.handle({ let r = l2_game::screens::setup::item_rect(3); Event::Click { x: r.x + 4, y: r.y + 4 } }, &mut ctx);
         assert_eq!(screen.page(), SetupPage::Shield);
         for c in "Aethelred".chars() {
             screen.handle(Event::Text(c), &mut ctx);

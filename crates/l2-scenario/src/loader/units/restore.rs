@@ -95,6 +95,7 @@ impl Scenario {
                 dryness: c.dryness as i32,
                 grain: c.grain,
                 herd: c.herd,
+                grain_available: c.grain_available,
                 labour: s.labour[0],
                 labour_wanted: s.labour[1],
                 labour_useful: s.labour[2],
@@ -231,6 +232,7 @@ impl Scenario {
                             best_gift: f.best_gift,
                             has_mail: f.has_mail,
                             help_price_multiple: f.help_price_multiple,
+                            gift_offered: 0,
                         };
                     }
                     p

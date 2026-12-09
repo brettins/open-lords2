@@ -8,6 +8,12 @@ impl Cell {
         self.flags & flag::NO_ENTRY != 0
     }
 
+    /// Path_BuildTerrainTemplate 0x00471C1F: `0x10`, not `0x80`, so an engine's marks stay out
+    /// of the path map [V]; its `0x40` arm is not built [D].
+    pub fn path_blocked(&self) -> bool {
+        self.flags & flag::IMPASSABLE != 0
+    }
+
     /// `Battlefield_Draw32` (`0x004BCBDC`) masks cell byte `+2` with `0x1C`
     /// and dispatches on the result:
     ///
@@ -31,16 +37,22 @@ impl Cell {
     pub fn tileset(&self) -> usize {
         usize::from(self.flags2 & tileset::MASK == tileset::SECOND)
     }
+
+    /// `flags2 = (flags2 & 0xE3) | 4`: `FUN_00485675` (`0x00485675`),
+    /// `FUN_00485B47` (`0x00485B47`), `Wall_Collapse` (`0x0047DFE0`).
+    pub fn to_ground_sheet(&mut self) {
+        self.flags2 = (self.flags2 & !tileset::MASK) | tileset::SECOND;
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Pattern {
+pub(super) struct Pattern {
     mask: [u8; 8],
     base: u8,
-    variants: u8,
+    pub(super) variants: u8,
 }
 
-const fn e(
+pub(super) const fn e(
     n: u8,
     ne: u8,
     ea: u8,
@@ -183,12 +195,12 @@ impl Counters {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Hit {
-    base: u8,
-    counter: u8,
+pub(super) struct Hit {
+    pub(super) base: u8,
+    pub(super) counter: u8,
 }
 
-fn match_table(table: &[Pattern], counters: &mut [u8], mask: [bool; 8]) -> Option<Hit> {
+pub(super) fn match_table(table: &[Pattern], counters: &mut [u8], mask: [bool; 8]) -> Option<Hit> {
     'entries: for (i, p) in table.iter().enumerate() {
         for k in 0..8 {
             let ok = match p.mask[k] {
@@ -215,11 +227,16 @@ fn match_table(table: &[Pattern], counters: &mut [u8], mask: [bool; 8]) -> Optio
 /// the cell-array offsets it indexes: N, NE, E, SE, S, SW, W, NW. Off-map
 /// neighbours take `edge`
 fn neighbour_mask(terrain: &[u8], x: usize, y: usize, want: u8, edge: bool) -> [bool; 8] {
+    neighbour_mask_where(x, y, edge, |i| terrain[i] == want)
+}
+
+/// `FUN_0047DA54` (`0x0047DA54`) tests the same eight in the same order.
+pub fn neighbour_mask_where(x: usize, y: usize, edge: bool, same: impl Fn(usize) -> bool) -> [bool; 8] {
     let last = DIM - 1;
     let get = |dx: isize, dy: isize| -> bool {
         let nx = x as isize + dx;
         let ny = y as isize + dy;
-        terrain[ny as usize * DIM + nx as usize] == want
+        same(ny as usize * DIM + nx as usize)
     };
     [
         if y == 0 { edge } else { get(0, -1) },

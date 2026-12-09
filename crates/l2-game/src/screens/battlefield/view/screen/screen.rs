@@ -20,7 +20,7 @@ use crate::shell::{font, Pen};
 use crate::turn::{self, TurnStep};
 
 impl Screen for BattlefieldScreen {
-    /// C286: the field widens either side of the original window; the panel keeps
+    /// C300: the field widens either side of the original window; the panel keeps
     /// the right edge.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Wide
@@ -67,7 +67,7 @@ impl Screen for BattlefieldScreen {
             return Transition::Pop;
         }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
-        let shift = ctx.game.shift_held;
+        let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let scheme = ctx.game.prefs.battle_controls;
         if let Some(b) = ctx.game.battle.as_deref_mut() {
             b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
@@ -149,7 +149,7 @@ impl Screen for BattlefieldScreen {
                 live.pointer = (x, y);
                 live.update_hover();
                 if live.is_modern() {
-                    self.redraw |= live.m_release(x, y, shift);
+                    self.redraw |= live.m_release(x, y, shift, ctrl);
                     return Transition::Stay;
                 }
                 // **The ladder short-circuits.** `FUN_0043BF07` runs first, and
@@ -168,6 +168,7 @@ impl Screen for BattlefieldScreen {
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 if live.is_modern() {
+                    live.pointer = (x, y);
                     live.update_hover();
                     live.m_double_click(shift);
                 } else {
@@ -425,7 +426,7 @@ impl Screen for BattlefieldScreen {
             }
         }
 
-        // C286: the banner, PAUSED and the outcome window sit where a `Centred` box
+        // C300: the banner, PAUSED and the outcome window sit where a `Centred` box
         // does, so the battle film (`MovieScreen`) lands in the window's recess.
         let own = canvas.origin;
         canvas.origin = (canvas.width as i32 - l2_view::canvas::WIDTH as i32) / 2;

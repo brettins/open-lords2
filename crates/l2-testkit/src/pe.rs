@@ -3,7 +3,7 @@
 //! can be read straight off disk — no process, no window, nothing a screen lock
 //! can spoil (`docs/decisions.md` C16).
 
-pub const IMAGE_BASE: u32 = 0x0040_0000;
+pub use l2_formats::save::IMAGE_BASE;
 
 /// Uses the **raw** size, so an address in
 /// uninitialised `.data` returns `None`

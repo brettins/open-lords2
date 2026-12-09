@@ -25,6 +25,10 @@ mod start_burst;
 mod resume_tcp;
 mod drop_early;
 mod custom_map_tcp;
+mod forged_seat;
+mod slow_link;
+mod pacing;
+mod speed;
 
 use l2_game::net::NetGame;
 use l2_kingdom::tables::Tables;

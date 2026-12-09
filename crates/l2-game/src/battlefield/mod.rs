@@ -299,7 +299,7 @@ pub struct LiveBattle {
     pub paused: bool,
     /// `DAT_0055CE70` / `DAT_005678A0`, seeded `(0x20, 0x21)` by `Battle_Start`.
     pub cam: (i32, i32),
-    /// C286: the field's columns at this seat's frame width, refitted by the screen;
+    /// C300: the field's columns at this seat's frame width, refitted by the screen;
     /// C291: and its zoom, `Prefs::battle_zoomed_out`.
     /// not-encoded: presentation, per seat; two seats may differ (C282).
     pub wide: l2_view::scene::Wide,
@@ -354,9 +354,9 @@ pub struct LiveBattle {
     pub latched: bool,
     /// not-encoded: a Modern seat has told the sim it plays Modern (an empty `Command`).
     pub announced: bool,
-    /// not-encoded: C272, the battle units a Modern seat holds. Presentation: `figure.selected` is untouched.
+    /// not-encoded: C272, the men (fighter indices) a Modern seat holds. Presentation: `figure.selected` is untouched.
     pub sel: Vec<u8>,
-    /// not-encoded: Modern's nine control groups, as unit ids.
+    /// not-encoded: Modern's nine control groups, as men.
     pub mgroups: [Vec<u8>; GROUPS],
     /// not-encoded: the group key last pressed with nothing between, for the second press.
     pub last_group: Option<usize>,

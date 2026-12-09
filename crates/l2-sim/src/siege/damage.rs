@@ -80,15 +80,11 @@ pub fn smash_walls(field: &mut Battlefield, x: i32, y: i32, radius: i32) -> usiz
 /// `Cell_TryEnter` (`0x00490A44`) returns 5 for it — and says nothing about how
 /// damaged a cell is; [`smash_walls`] clears it and leaves the count alone,
 ///
-/// `[V]` on the original's three clauses. `[I]` on accepting [`SURFACE_WALL`]
-/// beside [`SURFACE_RAMPART_WALK`]: the original's raster paints **one** masonry
-/// surface 4 and tells walk from curtain by the frame, while
-/// `Battlefield_BuildCastle`'s structure code 8 gives us a separate surface 8
-/// and no frames at all — so `frame > 2` has no counterpart here and both
-/// halves of that surface are masonry. `Siege_FindCellSurface4` (`0x00496566`),
-/// which is how a catapult finds the wall, hunts surface 4.
+/// `[V]` on `elevation != 0 && surface == 4`; `frame > 2` has no counterpart, our stand-in raster
+/// has no frames [D]. Structure code 8 (`Battlefield_BuildCastle` 0x0047C4BA: surface 8, flags
+/// `0x24`, elevation 1) does not count, so a shot cannot bring it down (#9).
 pub fn shot_damages_wall(cell: &Cell) -> bool {
-    cell.elevation != 0 && (cell.surface == SURFACE_RAMPART_WALK || cell.surface == SURFACE_WALL)
+    cell.elevation != 0 && cell.surface == SURFACE_RAMPART_WALK
 }
 
 /// The radius `BattleMan_StateAttackWall` and `BattleMan_StateRamGate` both
@@ -103,6 +99,9 @@ pub const SMASH_RADIUS: i32 = 4;
 /// surface = 9; flags = 2; elevation = 0; flags2 = (flags2 & 0xE3) | 4;
 /// for each of the four orthogonal neighbours still at surface 5:
 ///     g_siegeBreachScore++;  FUN_0048EE46(nb);  DAT_0056D648++;
+/// for every cell of the field at surface 9:
+///     FUN_0047DA54(9, 1, 1); FUN_0047DA54(3, 1, 0); FUN_0047DA54(1, 1, 0); FUN_0047DA54(5, 1, 0);
+///     if (FUN_0046C2DE(0x4D7930, 0x31)) frame = DAT_00568200 + DAT_0057C8A4;
 /// ```
 pub fn collapse_wall(field: &mut Battlefield, state: &mut SiegeState, cell: usize) -> i32 {
     {
@@ -110,6 +109,7 @@ pub fn collapse_wall(field: &mut Battlefield, state: &mut SiegeState, cell: usiz
         c.surface = SURFACE_COLLAPSED;
         c.flags = 2;
         c.elevation = BREACH_ELEVATION;
+        c.to_ground_sheet();
     }
     let mut billed = 0;
     for n in orthogonal_neighbours(cell) {
@@ -118,6 +118,29 @@ pub fn collapse_wall(field: &mut Battlefield, state: &mut SiegeState, cell: usiz
         }
     }
     state.wall_damage = state.wall_damage.saturating_add(billed as u16);
+    retile_rubble(field);
     billed
 }
 
+/// `Wall_Collapse` (`0x0047DFE0`), its sweep: `FUN_0047DA54` (`0x0047DA54`)
+/// sets a neighbour's bit for surface 9, 3, 1 or 5 and for a cell off the
+/// field (its second argument, 1 in all four calls).
+fn retile_rubble(field: &mut Battlefield) {
+    for y in 0..DIM {
+        for x in 0..DIM {
+            let c = y * DIM + x;
+            if field.cells[c].surface != SURFACE_COLLAPSED {
+                continue;
+            }
+            let mask = crate::terrain::neighbour_mask_where(x, y, true, |i| {
+                matches!(
+                    field.cells[i].surface,
+                    SURFACE_COLLAPSED | SURFACE_GROUND | SURFACE_FIELD | SURFACE_BAILEY
+                )
+            });
+            if let Some(frame) = crate::terrain::rubble_frame(mask) {
+                field.cells[c].gfx = frame;
+            }
+        }
+    }
+}

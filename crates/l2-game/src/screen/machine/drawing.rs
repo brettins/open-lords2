@@ -26,7 +26,7 @@ impl Machine {
         crate::net::draw_status(ctx, canvas, left);
     }
 
-    /// #81, C285 `[D]`: the frame-wide marks stay put whichever box is on top. The
+    /// #81, C296 `[D]`: the frame-wide marks stay put whichever box is on top. The
     /// countdown is the base screen's, by End turn (`turn_clock::FRAME_X`); the net
     /// boxes centre on the frame; the wait glyph and heartbeat keep its left edge,
     /// `left` from the net origin. At 640 all three are 0.
@@ -36,9 +36,17 @@ impl Machine {
         (p.origins.get(self.base()).copied().unwrap_or(0), page, p.shown.0 - page)
     }
 
-    /// C282: the stack's [`Placement`] in a frame `fw` wide.
+    /// C282: the stack's [`Placement`] in a frame `fw` wide. C296 `[D]`: a job box over the village
+    /// sits on it, as `Panel_JobDetail` (`0x00412B33`) draws its box at x 48..448 over
+    /// `Village_Draw`'s (`0x00412143`) blit at x 64..427.
     pub(crate) fn placed(&self, fw: i32) -> Placement {
-        Placement::of(self.stack.iter().map(|s| s.frame()), fw)
+        let frames = self.stack.iter().enumerate().map(|(i, s)| match (s.frame(), s.id()) {
+            (Frame::Centred, ScreenId::Job(..)) if i > 0 && matches!(self.stack[i - 1].id(), ScreenId::Village(_)) => {
+                Frame::Inherit
+            }
+            (f, _) => f,
+        });
+        Placement::of(frames, fw)
     }
 
     /// C282: the origin of the screen the tooltip ladder reads, the top one

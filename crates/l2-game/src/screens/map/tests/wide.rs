@@ -46,7 +46,7 @@ fn widening_keeps_the_original_columns_and_adds_map_to_their_left() {
                 if zoom == FAR.id && x < PANEL_X as usize {
                     continue; // the whole map, re-centred
                 }
-                // C285: the titles move to the frame's left edge; their glyphs
+                // C296: the titles move to the frame's left edge; their glyphs
                 // overhang the hit box one row up and three down.
                 let (xi, yi) = (x as i32, y as i32);
                 if titles.iter().any(|r| (r.x..r.x + r.w).contains(&xi) && (r.y - 1..r.y + r.h + 3).contains(&yi)) {
@@ -92,7 +92,7 @@ fn a_county_in_the_new_columns_is_the_one_a_narrow_view_has_there() {
     assert!(counties > 100, "the new columns hold counties: {counties} picks");
 }
 
-/// C282, CNEW-edgescroll: in a 960 frame the edges are columns 0 and 959, and the original x 0 (column 320)
+/// C282, C285: in a 960 frame the edges are columns 0 and 959, and the original x 0 (column 320)
 /// is not one. Ablation, run: `Machine::scroll_dir` passes `(fw - CANVAS_W, fw)` for `shown` and
 /// the column 1 row fails.
 #[test]

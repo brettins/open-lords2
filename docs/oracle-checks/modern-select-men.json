@@ -1,0 +1,34 @@
+{
+  "reviewed": "f1dbf6b72e357ea90b4f93dc8b939aa91695ddf0",
+  "date": "2026-12-08",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/modern.rs",
+      "line": 102,
+      "address": "0x00479B58",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 258,
+      "address": "0x00478987",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 232,
+      "address": "0x00478987",
+      "verdict": "departure",
+      "note": "[I] C272 issue 201: one regroup per partly-named unit at the order, where the original regroups once on box release (0x0043C247) into one unit; the N-fold rebuild countdown is labelled."
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 241,
+      "address": "0x004891AD",
+      "verdict": "departure",
+      "note": "[I] timing: recentred at the split, where the original's first recentre is Battle_UpdateAllUnits 00480000.c:3635 next update; same centre and target, as targX/Y 0 takes the centre either way and a later order overwrites it."
+    }
+  ]
+}

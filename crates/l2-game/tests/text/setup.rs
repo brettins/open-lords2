@@ -88,11 +88,12 @@ fn start_puts_the_typed_name_into_the_realm() {
     let mut screen = SetupScreen::new(SetupPage::Title);
     {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
-        screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
+        screen.handle({ let r = l2_game::screens::setup::item_rect(0); Event::Click { x: r.x + 4, y: r.y + 4 } }, &mut ctx);
         assert_eq!(screen.page(), SetupPage::Options);
-        screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
+        screen.handle({ let r = l2_game::screens::setup::item_rect(0); Event::Click { x: r.x + 4, y: r.y + 4 } }, &mut ctx);
         assert_eq!(screen.page(), SetupPage::Campaign);
-        screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
+        let x = l2_game::screens::setup::PAIR_X[0] + 4;
+        screen.handle(Event::Click { x, y: l2_game::screens::setup::PAIR_Y + 4 }, &mut ctx);
         screen.update(&mut ctx);
     }
     assert_eq!(screen.page(), SetupPage::Shield);

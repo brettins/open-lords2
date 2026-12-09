@@ -154,6 +154,7 @@ pub(crate) fn county_reset(id: usize) -> CountyState {
         dryness: reset::DRYNESS,
         grain: reset::GRAIN,
         herd: reset::HERD,
+        grain_available: reset::GRAIN,
         labour: [0; JOB_COUNT],
         labour_wanted: [0; JOB_COUNT],
         labour_useful: [0; JOB_COUNT],
@@ -230,7 +231,7 @@ pub(crate) fn county_reset(id: usize) -> CountyState {
         fields_grain_sown: 0,
         fields_grain_standing: 0,
         sow_shortfall: false,
-        weapon_type: 0,
+        weapon_type: reset::WEAPON_TYPE,
         mercenary_offer: 0,
     }
 }

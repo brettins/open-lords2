@@ -67,6 +67,10 @@ pub struct Quirks {
     /// B293: the campaign music counts the county just taken. Fixed reads
     /// `PctOf(+0x29, g_countyCount)` at the re-pick instead of the stale `+0x60`.
     pub music_hears_new_county: bool,
+    /// B298: the campaign map draws `Sprite_TopIt`'s overlays, the path balls and the units in
+    /// one pass by lattice row, so a herd or a flag in front of a unit covers it.
+    /// [`crate::screens::map::row_order`].
+    pub units_in_depth_order: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -81,6 +85,7 @@ pub const PRESENTATION: &[(&str, &str)] = &[
     ("grey_county_name", "B64"),
     ("even_game_speed", "B280"),
     ("music_hears_new_county", "B293"),
+    ("units_in_depth_order", "B298"),
 ];
 
 impl Quirks {
@@ -99,6 +104,7 @@ impl Quirks {
             "grey_county_name" => self.grey_county_name,
             "even_game_speed" => self.even_game_speed,
             "music_hears_new_county" => self.music_hears_new_county,
+            "units_in_depth_order" => self.units_in_depth_order,
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _)| *f == other),
@@ -118,6 +124,7 @@ impl Quirks {
             "grey_county_name" => self.grey_county_name = fixed,
             "even_game_speed" => self.even_game_speed = fixed,
             "music_hears_new_county" => self.music_hears_new_county = fixed,
+            "units_in_depth_order" => self.units_in_depth_order = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
@@ -129,6 +136,25 @@ impl Quirks {
     pub fn tally(&self) -> (usize, usize) {
         let fixed = PRESENTATION.iter().filter(|(f, _)| self.is_fixed(f)).count();
         (PRESENTATION.len() - fixed, PRESENTATION.len())
+    }
+
+    /// The bugs page's line for one field; issue #108.
+    pub fn summary(field: &str) -> &str {
+        match field {
+            // CountyStrip_Draw 0x0040F7D3, Ui_DrawText 0x00402637.
+            "grey_county_name" => "County names use the parchment emboss on the cloudy plate",
+            // FUN_004BB978 0x004BB978.
+            "even_game_speed" => "Game Speed jumps at the top notch and stops at 0",
+            // County_ChangeOwner 0x004A72FE.
+            "music_hears_new_county" => "Taking a county moves the music one county late",
+            other => {
+                debug_assert!(
+                    !PRESENTATION.iter().any(|(f, _)| *f == other),
+                    "{other} is in PRESENTATION and has no arm in Quirks::summary"
+                );
+                other
+            }
+        }
     }
 }
 

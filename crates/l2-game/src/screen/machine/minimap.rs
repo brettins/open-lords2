@@ -8,7 +8,7 @@ impl Machine {
     /// `Minimap_Click` (`0x0043253A`); a hit sets `g_screenId = 0`. One check for
     /// every box, which says through `Screen::on_minimap` whether it takes part.
     ///
-    /// `[D]` C285: the raster is tested where the player sees it, in the columns
+    /// `[D]` C296: the raster is tested where the player sees it, in the columns
     /// of the nearest page at or below the deciding screen, or the map's.
     pub(super) fn minimap_press(&mut self, event: Event, at: &[i32], ctx: &mut Ctx) -> bool {
         let (right, x, y) = match event {

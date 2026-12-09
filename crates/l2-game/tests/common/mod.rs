@@ -63,8 +63,8 @@ pub fn edge_step(
     let v = map.viewport();
     for _ in 0..8 {
         if m.is_none() {
-            // CNEW-edgescroll: `Machine::update` sets it before the top screen's update; the map
-            // alone is the top screen, its shown columns its own.
+            // C285: `Machine::update` sets it before the top screen's update; the map alone is
+            // the top screen, its shown columns its own.
             let shown = (l2_view::canvas::WIDTH as i32 - assets.frame_w, l2_view::canvas::WIDTH as i32);
             game.scroll_dir = l2_game::edge_scroll::dir(Some(at), shown, game.messages.is_open(), game.map_zoom_far);
         }

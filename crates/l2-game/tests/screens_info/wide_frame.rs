@@ -1,7 +1,7 @@
 use super::*;
 use l2_game::screens::info::Target;
 
-/// CNEW-edgescroll: a player's field panel, opened from the new columns of a wide frame, closed as the
+/// C285: a player's field panel, opened from the new columns of a wide frame, closed as the
 /// pointer moved toward it. Ablation, run: drop the `scroll_dir` check in `InfoScreen::update`
 /// and the column 0 row fails.
 #[test]

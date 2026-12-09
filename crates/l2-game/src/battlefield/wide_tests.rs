@@ -1,4 +1,4 @@
-//! C286: the battle's camera, hit tests and edge scroll on a frame wider than 640.
+//! C300: the battle's camera, hit tests and edge scroll on a frame wider than 640.
 
 use super::*;
 use l2_sim::terrain::DIM;
@@ -10,7 +10,7 @@ fn battle() -> LiveBattle {
     LiveBattle::new(runner, 0, 0, 0, None, 1, 1)
 }
 
-/// C286. The original window keeps its cells: the cell under its centre is the same
+/// C300. The original window keeps its cells: the cell under its centre is the same
 /// at 640 and wider, and the new columns either side are more of the field.
 /// Ablation, run: `cell_at` from `VIEW.x` instead of `wide.x(0)` misses by five cells at 960.
 #[test]
@@ -27,7 +27,7 @@ fn widening_keeps_the_cells_under_the_original_window() {
     assert!(b.view().contains(w.left, 100) && !b.view().contains(480, 100));
 }
 
-/// C286: `FUN_0047ED34`'s clamp at the new width shows cell 0 and cell 79 whole.
+/// C300: `FUN_0047ED34`'s clamp at the new width shows cell 0 and cell 79 whole.
 /// Ablation, run: `clamp_cam` with `VIEW_COLS` lets the left columns run off the field.
 #[test]
 fn the_wide_camera_stops_with_the_fields_edge_at_the_frames() {
@@ -39,7 +39,7 @@ fn the_wide_camera_stops_with_the_fields_edge_at_the_frames() {
     assert_eq!(b.cam.0 + b.wide.last_whole(), DIM as i32 - 1, "cell 79 is the last whole column");
 }
 
-/// C286, CNEW-edgescroll: over a wide field `Map_EdgeScroll`'s west edge is the frame's
+/// C300, C285: over a wide field `Map_EdgeScroll`'s west edge is the frame's
 /// left pixel, the field being `Frame::Wide` (`Machine::scroll_dir`).
 /// Ablation, run: `BattlefieldScreen::frame` as `Page` and frame x 0 at 960 is no edge.
 #[test]
@@ -54,7 +54,7 @@ fn the_west_edge_scroll_is_the_frames_left_pixel() {
     }
 }
 
-/// CNEW-edgescroll: a pointer left at frame x 900 when the frame narrows to 640 is no edge.
+/// C285: a pointer left at frame x 900 when the frame narrows to 640 is no edge.
 /// Ablation, run: drop the `shown` filter from `Machine::scroll_dir` and it scrolls east.
 #[test]
 fn a_narrower_frame_does_not_scroll_on_a_pointer_from_the_wider_one() {
@@ -65,7 +65,7 @@ fn a_narrower_frame_does_not_scroll_on_a_pointer_from_the_wider_one() {
     assert_eq!(m.scroll_dir(&game, 640), None);
 }
 
-/// C286: a battle box and the battle film over a wide field sit where a `Centred` box
+/// C300: a battle box and the battle film over a wide field sit where a `Centred` box
 /// does, the outcome window drawn there too (`BattlefieldScreen::draw`).
 /// Ablation, run: drop `frame` from `BattlefieldScreen` and the field is a centred page.
 #[test]
@@ -92,3 +92,13 @@ fn a_drag_box_runs_past_the_view_to_the_fields_edge() {
     assert_eq!((hi.0 as i32, hi.1 as i32), (30 + 19, 30 + 13));
 }
 
+/// C300: a width change drops the battle's pointer, whose x was in the old width, until it moves.
+/// Ablation, run: drop `pointer_in = false` from `fit` and the hover reads the old x.
+#[test]
+fn a_width_change_forgets_the_battles_pointer() {
+    let mut b = battle();
+    b.fit(853, false);
+    (b.pointer, b.pointer_in) = ((b.wide.x(0) + 240, 200), true);
+    b.fit(640, false);
+    assert!(!b.pointer_in);
+}

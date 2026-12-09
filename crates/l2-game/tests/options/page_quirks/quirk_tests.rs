@@ -27,9 +27,9 @@ fn four_pages_are_the_originals_and_one_is_ours() {
 fn fight_humans_only_displays_yes_when_its_byte_is_zero() {
     let (mut game, assets) = world();
     game.kingdom.options.fight_humans_only_byte = 0;
-    assert!(value(Setting::FightHumansOnly, &mut game, &assets));
+    assert_eq!(value(Setting::FightHumansOnly, &mut game, &assets), 1);
     game.kingdom.options.fight_humans_only_byte = 1;
-    assert!(!value(Setting::FightHumansOnly, &mut game, &assets));
+    assert_eq!(value(Setting::FightHumansOnly, &mut game, &assets), 0);
 
     let mut screen = OptionsScreen::new(Page::Advanced);
     let row = Page::Advanced.rows().iter().find(|r| r.setting == Setting::FightHumansOnly).unwrap();
@@ -124,8 +124,12 @@ fn the_quirk_list_is_both_halves_in_a_stable_order() {
         let again: Vec<&str> = options::quirk_rows().iter().map(|r| r.entry).collect();
         assert_eq!(entries, again, "the quirk list is not in a stable order");
     }
+    // Issue #108: display and sound first. Ablation: Quirk::ALL extended after PRESENTATION again.
+    for (i, (_, entry)) in PRESENTATION.iter().enumerate() {
+        assert_eq!(rows[i].entry, *entry);
+    }
     for (i, q) in Quirk::ALL.iter().enumerate() {
-        assert_eq!(rows[i].entry, q.entry());
+        assert_eq!(rows[PRESENTATION.len() + i].entry, q.entry());
     }
 }
 
@@ -159,7 +163,7 @@ fn the_parent_walks_all_three_states_and_back() {
 
     let rows = options::quirk_rows();
     for (i, row) in rows.iter().enumerate() {
-        let (cx, cy) = mid(OptionsScreen::quirk_hit(i));
+        let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
         click(&mut screen, &mut game, &assets, cx, cy);
         assert_eq!(options::quirk_group(&game), l2_net::Group::Mixed, "{} alone", row.entry);
         click(&mut screen, &mut game, &assets, cx, cy);
@@ -173,7 +177,7 @@ fn the_parent_walks_all_three_states_and_back() {
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
 
     for (i, row) in rows.iter().enumerate() {
-        let (cx, cy) = mid(OptionsScreen::quirk_hit(i));
+        let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
         click(&mut screen, &mut game, &assets, cx, cy);
         let expected = if i + 1 == rows.len() {
             l2_net::Group::AllReproduced
@@ -188,7 +192,7 @@ fn the_parent_walks_all_three_states_and_back() {
 fn the_parent_does_not_restore_a_previous_mixture() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let (cx, cy) = mid(OptionsScreen::quirk_hit(0));
+    let (cx, cy) = mid(OptionsScreen::quirk_hit(PRESENTATION.len()));
     click(&mut screen, &mut game, &assets, cx, cy);
     let mixed = game.kingdom.options.quirks;
 
@@ -206,7 +210,7 @@ fn a_near_miss_on_the_quirks_page_changes_nothing() {
     let before = game.kingdom.options.quirks;
     let rows = options::quirk_rows().len();
 
-    for i in 0..rows {
+    for i in 0..options::QUIRK_ROWS.min(rows) {
         let r = OptionsScreen::quirk_hit(i);
         for (x, y) in [
             (r.x - 1, r.y + r.h / 2),
@@ -218,7 +222,7 @@ fn a_near_miss_on_the_quirks_page_changes_nothing() {
         }
     }
     click(&mut screen, &mut game, &assets, 400, 460);
-    click(&mut screen, &mut game, &assets, 600, 100);
+    click(&mut screen, &mut game, &assets, 600, 300);
     assert_eq!(game.kingdom.options.quirks, before, "a miss moved a quirk");
 }
 
@@ -243,7 +247,7 @@ fn a_presentation_quirk_is_written_to_the_session_not_to_the_world() {
     let mut screen = OptionsScreen::new(Page::Quirks);
     for (i, row) in options::quirk_rows().iter().enumerate() {
         if matches!(row.home, options::Home::Presentation(_)) {
-            let (x, y) = mid(OptionsScreen::quirk_hit(i));
+            let (x, y) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
             click(&mut screen, &mut game, &assets, x, y);
         }
     }

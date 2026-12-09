@@ -130,7 +130,7 @@ impl Kingdom {
         let quirks = self.options.quirks;
         for id in 1..=self.county_count {
             land::grain_season_tick(&self.tables, &mut self.counties[id], season, advanced, quirks);
-            land::grain_repaint_fields(id, &self.counties[id], season, &mut self.campaign.map);
+            land::grain_repaint_fields(id, &self.counties[id], season, quirks, &mut self.campaign.map);
             if let Some(grain) = land::grain_labour_estimate(
                 &self.tables,
                 &self.counties[id],
@@ -209,10 +209,36 @@ impl Kingdom {
         }
     }
 
+    /// `Panels_RefreshAll` (`0x00448545`, called at `0x00448593`): per county,
+    /// `County_RefreshEstimates` then `Tax_RecomputePreview`.
     pub(super) fn refresh_estimates_all(&mut self) {
         for id in 1..=self.county_count {
             self.refresh_estimates(id);
-            crate::tax::recompute_preview(&self.tables, &mut self.counties[id]);
+            crate::tax::recompute(
+                &self.tables,
+                &mut self.counties,
+                &mut self.realms,
+                id,
+                self.county_count,
+                self.options.quirks,
+            );
+        }
+    }
+
+    /// `Panels_RefreshAll` (`0x00448545`)'s `Tax_RecomputePreview` for every county, for its
+    /// callers outside the season: `Battle_ReturnToCampaign` (`004a0000.c:4814`) and
+    /// `Defence_Disband` (`:4843`). [D] its `Ration_Apply` (`00440000.c:6411`) and
+    /// `County_RefreshEstimates` are not run there. Issue #5.
+    pub fn refresh_tax_all(&mut self) {
+        for id in 1..=self.county_count {
+            crate::tax::recompute(
+                &self.tables,
+                &mut self.counties,
+                &mut self.realms,
+                id,
+                self.county_count,
+                self.options.quirks,
+            );
         }
     }
 

@@ -119,7 +119,7 @@ mod tests {
         assert_eq!(counties[1].fields_fallow, 6);
 
         let tile = counties[1].field_tile(0).unwrap();
-        set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Grain, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS).unwrap();
+        set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Grain, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS, l2_net::Quirks::FAITHFUL).unwrap();
         assert_eq!(counties[1].fields_grain, 1);
         assert_eq!(counties[1].fields_fallow, 5);
         assert_eq!(map.terrain[tile], terrain::GRAIN);
@@ -132,7 +132,7 @@ mod tests {
         counties[1] = c;
         let stranger = crate::map::index(40, 40);
         assert_eq!(
-            set_type(&mut counties, 2, &mut map, 1, stranger, FieldType::Grain, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS),
+            set_type(&mut counties, 2, &mut map, 1, stranger, FieldType::Grain, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS, l2_net::Quirks::FAITHFUL),
             Err(BrushRefusal::NotAField)
         );
     }
@@ -145,23 +145,23 @@ mod tests {
         let tile = counties[1].field_tile(0).unwrap();
 
         assert_eq!(
-            set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Reclaiming, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS),
+            set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Reclaiming, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS, l2_net::Quirks::FAITHFUL),
             Err(BrushRefusal::WrongMenu),
             "a standing field has no reclaim button"
         );
 
         map.terrain[tile] = terrain::WASTE;
         assert_eq!(
-            set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Grain, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS),
+            set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Grain, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS, l2_net::Quirks::FAITHFUL),
             Err(BrushRefusal::WrongMenu),
             "waste has to be reclaimed before it can be sown"
         );
-        set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Reclaiming, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS).unwrap();
+        set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Reclaiming, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS, l2_net::Quirks::FAITHFUL).unwrap();
         assert_eq!(map.terrain[tile], terrain::RECLAIM_FIRST);
 
         map.terrain[tile] = terrain::FLOODED;
         assert_eq!(
-            set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Fallow, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS),
+            set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Fallow, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS, l2_net::Quirks::FAITHFUL),
             Err(BrushRefusal::Blighted),
             "a ruined field opens no menu at all"
         );
@@ -176,7 +176,7 @@ mod tests {
         let tile = counties[1].field_tile(0).unwrap();
         map.terrain[tile] = terrain::WASTE;
 
-        set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Reclaiming, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS).unwrap();
+        set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Reclaiming, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS, l2_net::Quirks::FAITHFUL).unwrap();
         assert!(
             counties[1].labour_share[JOB_FIELD_RECLAMATION] > 0,
             "somebody has to do the reclaiming: {:?}",
@@ -185,7 +185,7 @@ mod tests {
         let farm: i32 = counties[1].labour_share[..3].iter().sum();
         assert_eq!(farm, 100, "and the farm group still closes");
 
-        set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Waste, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS).unwrap();
+        set_type(&mut counties, 2, &mut map, 1, tile, FieldType::Waste, Season::Spring, &Tables::DEFAULT, false, &NO_REALMS, l2_net::Quirks::FAITHFUL).unwrap();
         assert_eq!(counties[1].labour_share[JOB_FIELD_RECLAMATION], 0);
         assert_eq!(counties[1].labour_share[..3].iter().sum::<i32>(), 100);
     }

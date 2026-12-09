@@ -33,6 +33,8 @@ mod builder;
 pub use builder::*;
 mod field;
 pub use field::*;
+mod rubble;
+pub use rubble::rubble_frame;
 mod save;
 
 pub const DIM: usize = 80;
@@ -123,6 +125,22 @@ pub fn tables_at_homes(home_side0: (u8, u8), home_side4: (u8, u8)) -> MarkerTabl
 }
 
 impl Battlefield {
+    /// FUN_0049207E 0x0049207E (`on`) and FUN_00491F17 0x00491F17: OR or clear `0x80` on the 3 x 3
+    /// around an engine, clipped to the field [V]. The clear takes a hill's `0x80` with it (#42).
+    pub fn mark_engine(&mut self, x: u8, y: u8, on: bool) {
+        let (x, y) = (x as i32, y as i32);
+        for cy in (y - 1).max(0)..=(y + 1).min(DIM as i32 - 1) {
+            for cx in (x - 1).max(0)..=(x + 1).min(DIM as i32 - 1) {
+                let f = &mut self.cells[cy as usize * DIM + cx as usize].flags;
+                if on {
+                    *f |= flag::BLOCKED;
+                } else {
+                    *f &= !flag::BLOCKED;
+                }
+            }
+        }
+    }
+
     /// The tables are `.bss` [V]: an entry the builder did not write keeps `prev`.
     pub fn keep_unwritten(&mut self, prev: MarkerTables) {
         let (ends, rally) = std::mem::take(&mut self.unwritten);

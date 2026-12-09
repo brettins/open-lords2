@@ -36,6 +36,9 @@ fn the_battle_runs_from_the_campaign_and_lands_on_the_saved_aftermath() {
         )
     };
     let Attack::Battle { defender, .. } = outcome else { panic!("{outcome:?}") };
+    for id in 1..=k.county_count {
+        k.counties[id].tax_hap_other = 99;
+    }
 
     let report = engagement::resolve(
         &mut k,
@@ -70,6 +73,11 @@ fn the_battle_runs_from_the_campaign_and_lands_on_the_saved_aftermath() {
     assert_eq!(after_county.population, 582);
     assert_eq!(report.defender_men, (182, 36));
     assert_eq!(report.attacker_men, (178, 0));
+    // Ablation: both `refresh_tax_all` calls in battle_runner.rs; the battle-return one alone is covered by the disband here.
+    for id in 1..=k.county_count {
+        let fresh = l2_kingdom::tax::empire_contribution(&k.tables, k.counties[id].tax_rate);
+        assert_eq!(k.counties[id].tax_hap_other, fresh, "county {id}: Panels_RefreshAll after the battle (#5)");
+    }
 }
 
 /// **The same position, taken to the field.** The save's verdict is the

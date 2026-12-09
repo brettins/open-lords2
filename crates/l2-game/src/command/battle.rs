@@ -61,9 +61,9 @@ impl Wire for BattleOp {
             BattleOp::Sally => out.u8(8),
             BattleOp::Autocalc => out.u8(9),
             BattleOp::SkipOutcome => out.u8(10),
-            BattleOp::Command { units, verb, at, target, queue } => {
+            BattleOp::Command { men, verb, at, target, queue } => {
                 out.u8(11);
-                units.put(out);
+                men.put(out);
                 out.u8(verb.tag());
                 at.put(out);
                 target.put(out);
@@ -101,11 +101,11 @@ impl Wire for BattleOp {
             9 => BattleOp::Autocalc,
             10 => BattleOp::SkipOutcome,
             11 => {
-                let units = Wire::get(input)?;
+                let men = Wire::get(input)?;
                 let tag = input.u8()?;
                 let verb = Verb::from_tag(tag).ok_or(bad(tag, "verb"))?;
                 BattleOp::Command {
-                    units,
+                    men,
                     verb,
                     at: Wire::get(input)?,
                     target: Wire::get(input)?,

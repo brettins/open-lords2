@@ -81,6 +81,11 @@ impl App {
                         self.deliver(GameEvent::KeyDown(k));
                     }
                 }
+                (Some(verb @ ("hold" | "release")), _) => {
+                    for c in w.get(1).map_or("", |s| *s).chars() {
+                        self.machine.hold_pan_key(c, verb == "hold");
+                    }
+                }
                 (Some("text"), _) => line[5..].chars().for_each(|c| self.deliver(GameEvent::Text(c))),
                 (Some("shot"), _) => self.remote_shot(&r.dir, w.get(1).copied().unwrap_or("shot")),
                 (Some("close"), _) => close = true,

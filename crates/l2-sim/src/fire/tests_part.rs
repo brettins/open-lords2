@@ -108,6 +108,34 @@ mod tests {
         assert_eq!(wood.cells[cell].surface, 0, "a burnt wood is surface 0");
     }
 
+    /// `FUN_00485675` (`0x00485675`): a surface-7 cell goes to frame 0 of the
+    /// ground sheet. Ablation: drop `c.to_ground_sheet()` from `ignite` and
+    /// `tileset()` reads 0, the castle sheet (#194).
+    #[test]
+    fn a_burning_building_cell_is_frame_0_of_the_ground_sheet() {
+        let mut field = blank_field();
+        let mut ms = Missiles::new();
+        let cell = 38 * DIM + 40;
+        field.cells[cell].surface = SURFACE_BRIDGE;
+        field.cells[cell].gfx = 0x1E;
+        field.cells[cell].flags2 = 0x80;
+        assert_eq!(field.cells[cell].tileset(), 0);
+
+        ignite(&mut field, &mut ms, 40, 38, BRIDGE_FIRE_PARAM);
+        let c = field.cells[cell];
+        assert_eq!((c.tileset(), c.gfx, c.flags2), (1, 0, 0x84));
+
+        let fire = *ms.iter().find(|(_, m)| m.cell_x == 40 && m.cell_y == 38).unwrap().1;
+        put_out(&mut field, &fire);
+        let c = field.cells[cell];
+        assert_eq!((c.tileset(), c.gfx, c.surface), (1, 0, SURFACE_BURNT_BRIDGE));
+
+        let mut oil = blank_field();
+        oil.cells[cell].gfx = 0x1E;
+        ignite(&mut oil, &mut ms, 40, 38, BRIDGE_FIRE_PARAM);
+        assert_eq!((oil.cells[cell].tileset(), oil.cells[cell].gfx), (0, 0x1E), "+0x3E != 7");
+    }
+
     /// The durations are pinned as the literals `FUN_0048551D` produces: 520,
     /// then `0x280 − (0x78 − 7k)`. Ablation: drop the `c` accumulation and every
     /// spread cell reads 520.
@@ -129,6 +157,7 @@ mod tests {
         assert_eq!(field.cells[32 * DIM + 40].surface, SURFACE_BRIDGE);
         assert_eq!(field.cells[44 * DIM + 40].surface, SURFACE_BRIDGE);
         assert_eq!(field.cells[38 * DIM + 41].gfx, 0x0A, "scorched, FUN_00485B47");
+        assert_eq!(field.cells[38 * DIM + 41].tileset(), 1, "FUN_00485B47: flags2 | 4");
 
         let life = |y: i16| ms.iter().find(|(_, m)| m.cell_y == y && m.cell_x == 40).unwrap().1.ttl;
         assert_eq!(life(38), 520);

@@ -166,7 +166,7 @@ impl BattleRunner {
     }
 
     pub(crate) fn empty(field: Battlefield, seed: u64) -> Self {
-        let blocked: Vec<bool> = field.cells.iter().map(|c| c.impassable()).collect();
+        let blocked: Vec<bool> = field.cells.iter().map(|c| c.path_blocked()).collect();
         let ai_field = ai_field_for(&field);
         BattleRunner {
             sim: Battle::new(),

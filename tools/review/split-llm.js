@@ -6,7 +6,7 @@
 // The model sees the file's outline (item starts with line numbers) and returns
 // {"<name>": [[start, end], ...]} covering every line once; "mod" is the file that keeps
 // the module doc, the types and the `mod x;` declarations. Each submodule gets
-// `use super::*;` prepended; nothing else is rewritten. cargo check is the caller's:
+// `use super::*;` and the sibling globs prepended; nothing else is rewritten. cargo check is the caller's:
 // visibility errors (`pub(super)`) are the one thing a move cannot decide.
 const fs = require("fs"), path = require("path");
 const root = path.resolve(__dirname, "..", "..");
@@ -90,8 +90,9 @@ Return JSON only: {"mod": [[start, end], ...], "<name>": [[start, end], ...], ..
   // not re-exported by the parent's `pub use`, so the globs go sideways too.
   // The parent's own `super::` is the part's `super::super::`.
   // The parent's own submodules (`mod x;` here, `use x::*` here) are `super::x` in a part.
+  // No `#![allow(unused_imports)]`: prune-imports.js reads the warning it would silence (#120).
   const declared = new Set(lines.map(l => (l.match(/^(?:pub(?:\([a-z]+\))? )?mod (\w+);$/) || [])[1]).filter(Boolean));
-  const prelude = n => "#![allow(unused_imports)]\nuse super::*;\n" + names.filter(s => s !== n).map(s => `use super::${s}::*;`).join("\n") + "\n" + uses.map(u => u.replace(/^use super::/, "use super::super::").replace(/^use (\w+)::/, (m, x) => declared.has(x) ? `use super::${x}::` : m)).join("\n") + "\n\n";
+  const prelude = n => "use super::*;\n" + names.filter(s => s !== n).map(s => `use super::${s}::*;`).join("\n") + "\n" + uses.map(u => u.replace(/^use super::/, "use super::super::").replace(/^use (\w+)::/, (m, x) => declared.has(x) ? `use super::${x}::` : m)).join("\n") + "\n\n";
   fs.mkdirSync(path.join(root, dir), { recursive: true });
   const modBody = files.mod.join("\n");
   const decl = names.map(n => `mod ${n};\npub use ${n}::*;`).join("\n") + "\n";

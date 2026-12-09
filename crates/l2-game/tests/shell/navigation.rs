@@ -105,6 +105,11 @@ fn every_screen_the_index_lists_opens_over_it_draws_and_closes_again() {
             assert!(!m.should_quit());
             continue;
         }
+        // #96: outside a game Escape is `g_quitRequest = 1` (App_WndProc 0x004B29BE).
+        if matches!(id, ScreenId::Setup(_)) {
+            assert!(m.should_quit(), "{id:?}: Escape on a setup page quits");
+            continue;
+        }
         // No close asserted: Escape is Menu_Quit's (0x004B29BE), and several panels close only on the OK corner.
         assert!(!m.should_quit());
     }

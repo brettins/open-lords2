@@ -32,8 +32,7 @@ impl Screen for InfoScreen {
         }
     }
 
-
-    /// #81, C285 `[D]`: `UnitPanel_Draw` 0x0041B19D `Ui_DrawBox(8, …, 0x1c)`: x 8..456, centred on the original's map area, so on the
+    /// #81, C296 `[D]`: `UnitPanel_Draw` 0x0041B19D `Ui_DrawBox(8, …, 0x1c)`: x 8..456, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred
@@ -48,7 +47,7 @@ impl Screen for InfoScreen {
     /// has no garrison widget — so nothing is done with it.
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         let _ = self.press.tick(&mut ctx.game.pulses);
-        // Screen_FrameInput 0x0042FF10, 0x04 arm: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }` [V]. CNEW-edgescroll.
+        // Screen_FrameInput 0x0042FF10, 0x04 arm: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }` [V]. C285.
         // arm: 0x0042FF10/info-edge-scroll-closes hover-at-edge
         if ctx.game.scroll_dir.is_some() {
             return Transition::Pop;

@@ -34,6 +34,7 @@ fn no_drawn_man_ever_jumps_half_a_cell_in_one_tick() {
     let (mut jumps, mut walking_ticks) = (0usize, 0usize);
     let mut worst = (0, String::new());
     for tick in 0..1_200 {
+        let drawn = was.clone();
         for i in 0..r.fighters.len() {
             let f = &r.fighters[i];
             if !r.is_alive(i) {
@@ -46,7 +47,14 @@ fn no_drawn_man_ever_jumps_half_a_cell_in_one_tick() {
             }
             if let Some(before) = was[i] {
                 let d = (now.0 - before.0).abs().max((now.1 - before.1).abs());
-                if d >= 16 {
+                // BattleMen_SwapPlaces 0x0049005F: a record takes the cell a comrade's body
+                // stands on, starts no crossing, and no body moves (#206)
+                let traded = f.progress.free && (0..r.fighters.len()).any(|j| {
+                    let o = &r.fighters[j];
+                    let near = |p: (i32, i32)| (p.0 - now.0).abs().max((p.1 - now.1).abs()) < 16;
+                    j != i && o.troop == f.troop && o.side == f.side && drawn[j].is_some_and(near)
+                });
+                if d >= 16 && !traded {
                     jumps += 1;
                     if d > worst.0 {
                         worst = (d, format!("figure {i} at tick {tick}: {before:?} -> {now:?}"));

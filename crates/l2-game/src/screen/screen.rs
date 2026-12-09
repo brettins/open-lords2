@@ -106,7 +106,7 @@ pub trait Screen {
         None
     }
 
-    /// C282, CNEW-placement: where this screen's 640 sits in a wider frame, and whether it draws over the
+    /// C282, C286: where this screen's 640 sits in a wider frame, and whether it draws over the
     /// screen beneath.
     fn frame(&self) -> Frame;
 
@@ -134,7 +134,7 @@ pub enum Frame {
 }
 
 impl Frame {
-    /// CNEW-placement: drawn over the screen beneath, whose palette it keeps.
+    /// C286: drawn over the screen beneath, whose palette it keeps.
     pub const fn is_overlay(self) -> bool {
         matches!(self, Frame::Inherit | Frame::Centred)
     }

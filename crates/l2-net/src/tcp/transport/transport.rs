@@ -236,19 +236,6 @@ impl Transport for TcpTransport {
     fn peers(&self) -> Vec<PeerId> {
         self.conns.iter().filter(|c| !c.dead).map(|c| c.id).collect()
     }
-
-    fn broadcast(&mut self, bytes: &[u8]) -> Result<(), TransportError> {
-        let mut first = None;
-        for peer in self.peers() {
-            if let Err(e) = self.send(peer, bytes) {
-                first.get_or_insert(e);
-            }
-        }
-        match first {
-            Some(e) => Err(e),
-            None => Ok(()),
-        }
-    }
 }
 
 

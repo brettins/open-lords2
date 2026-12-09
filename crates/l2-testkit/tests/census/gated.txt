@@ -20,6 +20,7 @@ crates/l2-game/src/screens/map/tests/loaded_view.rs fixture 2
 crates/l2-game/src/screens/map/tests/reselect.rs fixture 7
 crates/l2-game/src/screens/map/tests/wide.rs england 2
 crates/l2-game/src/screens/menubar/tests_part.rs install 2
+crates/l2-game/src/screens/saveload/tests.rs install 1
 crates/l2-game/tests/ai_first_year.rs england 3
 crates/l2-game/tests/ai_war/simulation.rs england 2
 crates/l2-game/tests/armoury/animation/rendering.rs england 3
@@ -41,10 +42,11 @@ crates/l2-game/tests/audio_install/track_tests.rs england 2
 crates/l2-game/tests/audio_install/track_tests.rs install 3
 crates/l2-game/tests/audio_install/voice_tests.rs install 4
 crates/l2-game/tests/audio_screens/audio_behavior.rs install 1
-crates/l2-game/tests/audio_screens/screens/panels_and_sites.rs install 3
+crates/l2-game/tests/audio_screens/screens/panels_and_sites.rs install 4
 crates/l2-game/tests/audio_screens/screens/standings_and_popups.rs install 2
 crates/l2-game/tests/audio_screens/screens/title_and_screens.rs install 4
 crates/l2-game/tests/audio_wiring/audio_controls_and_feedback/battle_prompt_fanfare.rs install 1
+crates/l2-game/tests/audio_wiring/audio_controls_and_feedback/garrison_march.rs install 2
 crates/l2-game/tests/audio_wiring/audio_controls_and_feedback/map_and_castle_feedback.rs install 3
 crates/l2-game/tests/audio_wiring/audio_controls_and_feedback/mercenary_offer_voice.rs install 4
 crates/l2-game/tests/audio_wiring/audio_controls_and_feedback/one_shot_stops.rs install 5
@@ -74,6 +76,7 @@ crates/l2-game/tests/chrome_text/county_and_units/unit_panels.rs england 3
 crates/l2-game/tests/chrome_text/county_and_units/zoom_and_battle.rs england 2
 crates/l2-game/tests/chrome_text/panels/confirm_box.rs england 1
 crates/l2-game/tests/chrome_text/panels/drop_down_plate.rs england 2
+crates/l2-game/tests/chrome_text/panels/quirks_page.rs england 2
 crates/l2-game/tests/chrome_text/panels/tile_panel.rs england 1
 crates/l2-game/tests/chrome_text/panels/title_and_build.rs england 2
 crates/l2-game/tests/chrome_text/top_bar.rs england 6
@@ -119,13 +122,14 @@ crates/l2-game/tests/military/battle_part/hires_and_sieges.rs fixture 1
 crates/l2-game/tests/minimap/overlays.rs england 3
 crates/l2-game/tests/minimap/ui.rs england 3
 crates/l2-game/tests/movies/audio_part.rs install 4
-crates/l2-game/tests/movies/playback/input_and_drawing.rs install 3
+crates/l2-game/tests/movies/playback/input_and_drawing.rs install 4
 crates/l2-game/tests/movies/playback/timing_and_sound.rs install 4
 crates/l2-game/tests/movies/triggers/gameplay.rs install 3
 crates/l2-game/tests/movies/triggers/validation.rs install 1
 crates/l2-game/tests/net_game/custom_map_tcp.rs other 3
 crates/l2-game/tests/net_game/diplomacy.rs other 3
 crates/l2-game/tests/net_game/drop_early.rs install 1
+crates/l2-game/tests/net_game/forged_seat.rs install 1
 crates/l2-game/tests/net_game/halt_box.rs install 3
 crates/l2-game/tests/net_game/host_saves.rs install 1
 crates/l2-game/tests/net_game/host_saves.rs other 3
@@ -137,12 +141,15 @@ crates/l2-game/tests/net_game/live_drop.rs other 4
 crates/l2-game/tests/net_game/live_siege.rs install 1
 crates/l2-game/tests/net_game/live_tcp.rs other 1
 crates/l2-game/tests/net_game/lobby_tcp.rs install 2
+crates/l2-game/tests/net_game/lobby_ux.rs install 1
 crates/l2-game/tests/net_game/main.rs england 3
+crates/l2-game/tests/net_game/pacing.rs install 4
 crates/l2-game/tests/net_game/rejoin_tcp.rs install 3
 crates/l2-game/tests/net_game/relay_play.rs other 2
 crates/l2-game/tests/net_game/resume_tcp.rs install 1
 crates/l2-game/tests/net_game/seat_view.rs england 1
 crates/l2-game/tests/net_game/seats.rs install 2
+crates/l2-game/tests/net_game/speed.rs install 1
 crates/l2-game/tests/net_game/start_burst.rs install 1
 crates/l2-game/tests/net_game/two_seats.rs england 1
 crates/l2-game/tests/net_game/two_seats.rs install 1
@@ -152,6 +159,7 @@ crates/l2-game/tests/newgame/campaign.rs other 6
 crates/l2-game/tests/newgame/custom_maps.rs fixture 2
 crates/l2-game/tests/newgame/heraldry.rs other 4
 crates/l2-game/tests/newgame/load_page.rs other 3
+crates/l2-game/tests/newgame/quaintville.rs fixture 1
 crates/l2-game/tests/newgame/quaintville.rs other 2
 crates/l2-game/tests/newgame/realm_fields.rs other 3
 crates/l2-game/tests/newgame/start_game.rs install 2
@@ -204,6 +212,7 @@ crates/l2-game/tests/screens_map/interaction_tests/view_and_navigation_tests.rs 
 crates/l2-game/tests/screens_map/structures_tests/banners.rs england 2
 crates/l2-game/tests/screens_map/structures_tests/castles.rs england 2
 crates/l2-game/tests/screens_map/structures_tests/damage.rs england 2
+crates/l2-game/tests/screens_map/structures_tests/herds.rs england 1
 crates/l2-game/tests/screens_map/structures_tests/minimap_and_seasons.rs england 4
 crates/l2-game/tests/screens_map/structures_tests/siege.rs england 1
 crates/l2-game/tests/screens_map/view_tests/view_tests/town.rs england 3
@@ -212,7 +221,7 @@ crates/l2-game/tests/screens_menubar/dropdown_shot.rs england 1
 crates/l2-game/tests/screens_menubar/menu_bar.rs england 5
 crates/l2-game/tests/screens_menubar/turn_timer.rs england 3
 crates/l2-game/tests/screens_menubar/turn_timer.rs executable 1
-crates/l2-game/tests/screens_shoot.rs england 2
+crates/l2-game/tests/screens_shoot.rs england 4
 crates/l2-game/tests/screens_village/animation.rs england 1
 crates/l2-game/tests/screens_village/animation.rs install 2
 crates/l2-game/tests/screens_village/interaction/job_popups.rs england 4
@@ -224,7 +233,7 @@ crates/l2-game/tests/seam/conquest_part.rs fixture 1
 crates/l2-game/tests/seam/no_orders.rs fixture 1
 crates/l2-game/tests/seam/no_orders_field.rs fixture 2
 crates/l2-game/tests/seam/realm.rs fixture 1
-crates/l2-game/tests/setup/custom_page_tests.rs install 3
+crates/l2-game/tests/setup/custom_page_tests.rs install 5
 crates/l2-game/tests/setup/held_tests.rs england 6
 crates/l2-game/tests/setup/setup_tests.rs england 8
 crates/l2-game/tests/setup/setup_tests.rs install 1
@@ -281,6 +290,7 @@ crates/l2-scenario/tests/import/county.rs england 5
 crates/l2-scenario/tests/import/county.rs saves 6
 crates/l2-scenario/tests/import/economy/advanced_forecast.rs saves 1
 crates/l2-scenario/tests/import/economy/forecasts_and_events.rs saves 3
+crates/l2-scenario/tests/import/economy/grain_available.rs saves 1
 crates/l2-scenario/tests/import/economy/industry_and_labor.rs england 4
 crates/l2-scenario/tests/import/economy/industry_and_labor.rs saves 1
 crates/l2-scenario/tests/import/economy/tax_and_happiness.rs saves 6
@@ -292,7 +302,7 @@ crates/l2-scenario/tests/newgame/build.rs install 4
 crates/l2-scenario/tests/newgame/comparison.rs england 2
 crates/l2-scenario/tests/stored_fields/oracle_tests.rs other 1
 crates/l2-scenario/tests/stored_fields/value_tests.rs saves 1
-crates/l2-sim/tests/castle_layout/layout_tests.rs install 8
+crates/l2-sim/tests/castle_layout/layout_tests.rs install 10
 crates/l2-sim/tests/castle_layout/siege_tests.rs install 6
 crates/l2-sim/tests/oracle.rs executable 4
 crates/l2-smk/tests/corpus/corpus_tests.rs install 5

@@ -174,7 +174,7 @@
     "front-end-keys": {
       "what": "The keyboard on setup screen 0x1F and the save/load box 0x35/0x36",
       "complete": true,
-      "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention; the `ours/setup-*` ones are KEPT (the `ours/saveload-*` ones were removed 2026-09-23) rather than removed -- a menu a person cannot drive from the keyboard is worse, not more faithful. They are here so the count is honest, which is the whole point of the `invention` status."
+      "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention; the `ours/saveload-*` ones were removed 2026-09-23 and the `ours/setup-*` navigation 2026-12-05 (#96); only ours/setup-key-index, the developer page (C242), remains. They are here so the count is honest, which is the whole point of the `invention` status."
     },
     "management-screens": {
       "what": "0x04 and the close arms of 0x08 .. 0x13",
@@ -609,7 +609,7 @@
       "gesture": "key",
       "addr": "0x00420316",
       "what": "FIELD 7 OF 7 -- THE MULTIPLAYER CHAT LINE, and the only field that is not on a screen. Chat_Frame sets g_editActive from OUTSIDE Screen_HandleInput -- which is why the flag is cleared at the top of Screen_HandleInput only `if (g_chatTimer < 1)` -- commits to DAT_00553E80 at 64 characters and draws the line over whatever is underneath. Sixty-four characters, 470 pixels, kind 0, seeded empty.",
-      "note": "Opened by Chat_Toggle on VK_RETURN, and it takes over Return, End and every printable key on ANY screen while it is up: 0x0043600C refuses only screens 0x0A, 0x0D and 0x17. Missing because there is no multiplayer.",
+      "note": "Opened by Chat_Toggle on VK_RETURN, and it takes over Return, End and every printable key on ANY screen while it is up: 0x0043600C refuses only screens 0x0A, 0x0D and 0x17. Missing because there is no multiplayer. When built: ours/map-wasd-pan reads W, A, S and D on screen 0, where this line opens, and must be refused while it is up (edge_scroll::keys).",
       "evidence": "V"
     },
     {
@@ -872,7 +872,7 @@
       "gesture": "hover-at-edge",
       "addr": "0x0042FF10",
       "what": "Map_EdgeScroll() returning non-zero CLOSES the panel. Holding the cursor at the edge of the screen with the information panel up puts you back on the map.",
-      "note": "CNEW-edgescroll: Map_EdgeScroll is one port, edge_scroll::dir, which Machine::scroll_dir feeds once a frame through Game::scroll_dir. Both refusals, g_messageGroup and the far zoom, are in it.",
+      "note": "C285: Map_EdgeScroll is one port, edge_scroll::dir, which Machine::scroll_dir feeds once a frame through Game::scroll_dir. Both refusals, g_messageGroup and the far zoom, are in it.",
       "evidence": "V",
       "merged": "0x00432221/info-panel-edge-scroll-leaves (management-screens) was a second record for this arm and was folded in here. Its text: 0x04's arm runs Map_EdgeScroll SECOND, and a scroll CLOSES THE PANEL: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }`. Pushing the pointer into the edge of the screen with the information panel up dismisses it.",
       "ours": "crates/l2-game/src/screens/info/screen/screen_impl.rs"
@@ -1203,6 +1203,17 @@
       "evidence": "V"
     },
     {
+      "id": "0x0042FF10/setup-dropdown-right",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "right-release",
+      "addr": "0x0042FF10",
+      "what": "Setup page 9: Screen_FrameInput 00420000.c:7456, `g_setupPage == 9 && g_mouseRightReleased` sets g_setupPage = DAT_00553e5c, closing the open list unchanged.",
+      "ours": "crates/l2-game/src/screens/setup/ui/screen.rs",
+      "evidence": "V"
+    },
+    {
       "id": "0x0042FF10/skip-outcome",
       "status": "reproduced",
       "group": "battlefield",
@@ -1324,7 +1335,7 @@
       "gesture": "hover-at-edge",
       "addr": "0x00432221",
       "what": "Map_EdgeScroll, the FIRST guard of both the screen-0 and the screen-0x10 arms, and it returns non-zero to swallow the frame. Two rows and one column of the desktop against the battlefield's single outermost pixel, throttled by Map_ScrollThrottle (0x004BBBE3) rather than running every frame.",
-      "note": "A separate record from 0x00432221/battle-edge-scroll and 0x00432221/dead-0x28-edge-scroll because this file counts PER IMPLEMENTATION and MapScreen::update is a different one from the battlefield's. The four arrow keys beside it are ours -- the original scrolls by pushing the pointer into the edge of the DESKTOP, which a windowed player today cannot do.",
+      "note": "A separate record from 0x00432221/battle-edge-scroll and 0x00432221/dead-0x28-edge-scroll because this file counts PER IMPLEMENTATION and MapScreen::update is a different one from the battlefield's. W, A, S and D beside it are ours: ours/map-wasd-pan.",
       "ours": "crates/l2-game/src/screens/map/events/mod.rs",
       "evidence": "V"
     },
@@ -3363,7 +3374,7 @@
       "addr": "0x004B29BE",
       "what": "App_WndProc's VK_ESCAPE case: `if (g_appPhase == 3) Menu_Quit(); else g_quitRequest = 1; return 0;`. g_appPhase is 1 through the start-up films and 2 on the front end, so Escape during the intro QUITS THE PROGRAM -- after setting DAT_004EABB4, which would otherwise have skipped the film.",
       "ours": "crates/l2-game/src/screen/machine.rs",
-      "note": "The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is not. Filed here because a film is where a player meets it first, and not built because it is not a film arm: it is every front-end screen's Escape, and those carry inventions of their own (ours/setup-key-escape and its neighbours). Ours skips the film on Escape as on any key.",
+      "note": "The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is built on the setup pages 2026-12-05 (#96, screens/setup/ui/screen.rs) and not during the films: ours skips the film on Escape as on any key.",
       "evidence": "V"
     },
     {
@@ -3529,6 +3540,18 @@
       "note": "Two of the three limits are reproduced and the eight is not: our saves are .l2sav files in %APPDATA% and saves::MAX_NAME is 64. Holding a person to eight characters on a filesystem that has not had that limit since 1995 is superstition rather than fidelity -- the same line this module already draws about the scroll clamp. The 160-pixel limit still bites first.",
       "ours": "crates/l2-game/src/screens/saveload/mod.rs",
       "evidence": "V"
+    },
+    {
+      "id": "0x004BA9C8/setup-dropdown-close",
+      "status": "reproduced",
+      "group": "front-end-pages",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "addr": "0x004BA9C8",
+      "what": "Setup page 9, an open option list. Screen_HandleInput 004b0000.c:7432-7445: a left press on a row is FUN_00433A23 (choose); else Hotspot_Test(&DAT_004dce30, 0xc), page 7's twelve option boxes, opens that box's list; else any left press sets g_setupPage = DAT_00553e5c, closing the list unchanged.",
+      "ours": "crates/l2-game/src/screens/setup/ui/screen.rs",
+      "evidence": "V",
+      "note": "Built 2026-12-05 (#96): our invented Escape had stood in for it, and removing that left an open list with no way to close it but choosing a row."
     },
     {
       "id": "0x004BA9C8/setup-load-name",
@@ -3842,6 +3865,17 @@
       "note": "A `draw` gesture rather than a mouse one, and that is the whole lesson: an invention whose only half left is in the PAINTER cannot be found by an inventory keyed on gestures, which is why it survived a removal that was otherwise done properly. docs/agents.md's second place behaviour hides."
     },
     {
+      "id": "ours/map-wasd-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
+      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the original's chat line (0x00420316/chat-line, missing) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so building it means refusing the keys while it is up. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
+      "ours": "crates/l2-game/src/edge_scroll.rs"
+    },
+    {
       "id": "ours/message-keyboard-dismiss",
       "status": "invention",
       "removed": true,
@@ -3877,6 +3911,18 @@
       "evidence": "V"
     },
     {
+      "id": "ours/opt-keep-pointer",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options, the row under WASD scrolls map, 'Keep mouse in game': Prefs::keep_pointer (KeepMouse=0, 1 or 2 in prefs.ini) goes round Off, Full screen, Always. Full screen by default: the window holds the pointer only while the game is full screen. In a mode the setting holds the pointer in, a line under the word says 'F10 frees it', or 'Unavailable' where the desktop refused.",
+      "why": "#192: every setting has a row. Display_Init 0x0042E5C0 forces exclusive full screen, where the pointer cannot pass Map_EdgeScroll 0x00432221's outermost pixel; ours is a window on a desktop that may have a second monitor. Three states, because a player who chose a window wants its title bar and the desktop. #133 will fold it into its Classic or Enhanced choice.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
       "id": "ours/opt-original-bugs",
       "status": "invention",
       "removed": false,
@@ -3897,6 +3943,30 @@
       "gesture": "left-press-delayed",
       "what": "Display options row 4, 'Sharp text' On/Off: Prefs::sharp_text, the same switch as F9 (ours/sharp-text-toggle).",
       "why": "C283: F9 alone is a hidden key; the setting needs a row.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-video-scanlines",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 5, 'Video scanlines' On/Off: Prefs::video_scanlines. On leaves the odd rows of intro.smk, credits.smk and lom.smk black, as Smackw32's _SmackToBuffer@28 does.",
+      "why": "#163, C299: the three films store half their rows; ours writes each row twice by default and the original's look needs a row.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-wasd-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options, the row under Battle controls, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
+      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; #133 will fold both into its Classic or Enhanced choice.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -3930,11 +4000,22 @@
       "group": "options-panels",
       "screen": "ours",
       "gesture": "left-press",
-      "what": "The fifth page: a tri-state parent check box and one box per switchable defect across both homes, answered on the press, with a hover highlight.",
+      "what": "The fifth page: a tri-state parent check box and one box per switchable defect across both homes, answered on the press, with a hover highlight. Eighteen rows show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll the list a row at a time.",
       "note": "KEPT. The original has no such page and could not -- to it these are not settings. docs/decisions.md C62. Counted so that the markers in options.rs describe the whole module.",
       "removed": false,
       "ours": "crates/l2-game/src/screens/options/mod.rs",
       "evidence": "V"
+    },
+    {
+      "id": "ours/pointer-release",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "every screen",
+      "gesture": "key",
+      "what": "F10 lets the pointer out of the window while Keep mouse in game holds it; F10 again, a left press in the game or the window's focus coming back takes it in again. pointer_grab::Grab, app state: outside the save, the command stream and the digest.",
+      "why": "#192: a held pointer needs a way out that is not Alt-Tab. App_WndProc 0x004B29BE's WM_KEYDOWN switch runs case 0x78 then case 0x7a (004b0000.c:2040-2050) with no case 0x79; F10 arrives on Windows as WM_SYSKEYDOWN, which has no arm, and the WM_SYSKEYUP switch (004b0000.c:2081-2102) has no 0x79 either, so F10 shadows nothing [V].",
+      "ours": "crates/l2-game/src/pointer_grab.rs"
     },
     {
       "id": "ours/prompt-bystander-any-click",
@@ -4055,7 +4136,8 @@
     {
       "id": "ours/setup-key-activate",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): as ours/setup-key-up. With #80 drawing the captions in the original's fixed ink, a keyboard selection had no highlight at all.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4066,7 +4148,8 @@
     {
       "id": "ours/setup-key-down",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): as ours/setup-key-up.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4077,7 +4160,8 @@
     {
       "id": "ours/setup-key-escape",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): App_WndProc 0x004B29BE's VK_ESCAPE sets g_quitRequest = 1 outside a game, so Escape on any setup page quits; that is now 0x004B29BE/escape-quits-outside-the-game.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
@@ -4099,7 +4183,8 @@
     {
       "id": "ours/setup-key-up",
       "status": "invention",
-      "removed": false,
+      "removed": true,
+      "removal": "Removed 2026-12-05 (#96): no Screen_HandleInput g_setupPage arm tests a key; the menus are driven by the mouse alone, as in the original.",
       "group": "front-end-keys",
       "screen": "0x1F",
       "gesture": "key",
