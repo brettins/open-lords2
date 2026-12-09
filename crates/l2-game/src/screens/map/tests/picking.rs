@@ -86,18 +86,19 @@ fn the_zoom_toggle_saves_and_restores_the_near_views_position() {
     assert_eq!(s.viewport(), Viewport::new(60, 31));
 }
 
-/// C285: a map built again at NEAR (`Transition::Replace(Campaign)`) clears the far flag the old
-/// one left, or `Map_EdgeScroll` (`0x00432221`) keeps refusing the edge. #130.
-/// Ablation, run: drop the `map_zoom_far` line from `MapScreen::update` and the flag stays set.
+/// C285, #130: `Map_InitMode` (`0x00498270`) zeroes `g_mapZoom` before any `Map_EdgeScroll`, so a
+/// map built again at NEAR scrolls on its first frame though a far map left the flag set.
+/// Ablation, run: drop the `map_zoom_far` copy before `scroll_dir` in `Machine::update` and the edge is refused.
 #[test]
-fn a_map_built_again_at_near_clears_the_far_flag() {
+fn a_map_built_again_at_near_scrolls_on_its_first_frame() {
     let assets = crate::game::Assets::placeholder();
     let mut game = crate::Game::new(1);
     game.map_zoom_far = true;
-    let mut ctx = Ctx { game: &mut game, assets: &assets };
-    let mut s = MapScreen::new();
-    let _ = s.update(&mut ctx);
-    assert!(!ctx.game.map_zoom_far);
+    let mut m = crate::screen::Machine::new(crate::screen::ScreenId::Campaign);
+    (m.pointer, m.pointer_in) = ((0, 200), true);
+    m.update(&mut Ctx { game: &mut game, assets: &assets });
+    assert!(!game.map_zoom_far);
+    assert_eq!(game.scroll_dir, Some(Dir::W));
 }
 
 // Map_ZoomInAtTile 00430000.c:2522 `DAT_0052afa4 = 1`; Map_Click :7770 swallows the release.

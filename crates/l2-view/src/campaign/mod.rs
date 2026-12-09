@@ -157,13 +157,15 @@ mod tests {
 
     /// #165: on a wide frame the near view reaches the frame's last line; at 640 it keeps
     /// the original's 474, and FAR, already the whole map, keeps 408.
-    /// Ablation, run: `widened` without `filled` leaves the near view at 474.
+    /// Ablation, run: `widened` without `filled` leaves the near view at 474; `max_row` on the
+    /// widened rows cuts row 127 at the south limit.
     #[test]
     fn a_wide_near_view_runs_to_the_frames_last_line() {
         assert_eq!(NEAR.widened(213).bottom(), 480);
         assert_eq!(NEAR.widened(213).rows, NEAR.rows + 1);
         assert_eq!(NEAR.widened(0).bottom(), 474);
         assert_eq!(FAR.widened(213).bottom(), 408);
+        assert_eq!(NEAR.widened(213).max_row(), NEAR.max_row(), "Map_ClampScroll's limit: row 127 whole");
     }
 
     #[test]

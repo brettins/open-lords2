@@ -18,6 +18,10 @@ impl Screen for MapScreen {
         self.move_order.is_some().then_some(0x10)
     }
 
+    fn map_zoom_far(&self) -> Option<bool> {
+        Some(self.zoom.id == FAR.id)
+    }
+
     fn minimap_mode(&self) -> Option<u8> {
         Some(self.minimap_mode as u8)
     }
@@ -276,9 +280,6 @@ impl Screen for MapScreen {
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         self.fit(ctx.assets.frame_w);
-        // `Map_EdgeScroll` (`0x00432221`) reads `g_mapZoom`; a map built again at NEAR
-        // (`Transition::Replace(Campaign)`) clears a far flag `set_zoom` left. C285.
-        ctx.game.map_zoom_far = self.zoom.id == FAR.id;
         if let Some(unit) = ctx.game.begin_move_order.take() {
             // Map_BeginMoveSelection 00430000.c:4033 `Move_BuildCostMap();` [V], on every seat.
             ctx.issue(crate::command::BeginMove {});

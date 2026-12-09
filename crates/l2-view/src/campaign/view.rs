@@ -173,8 +173,10 @@ impl Zoom {
         (base.view_x - self.view_x + self.pitch - 1) / self.pitch
     }
 
+    /// `Map_ClampScroll` (`0x00429B1D`) `0x80 - g_mapViewRows`, with the original's rows: at the
+    /// south limit row 127 stays whole and C305's filled part-row is the map's edge `[D]`.
     pub const fn max_row(&self) -> i32 {
-        128 - self.rows
+        128 - self.base().rows
     }
 }
 

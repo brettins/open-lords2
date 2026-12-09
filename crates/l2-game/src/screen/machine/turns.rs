@@ -102,6 +102,11 @@ impl Machine {
             self.run_tooltips(ctx);
             return;
         }
+        // `Map_InitMode` (`0x00498270`) zeroes `g_mapZoom` at the map's bring-up, before any
+        // `Map_EdgeScroll` (`0x00432221`): a map built again at NEAR clears the far flag. C285, #130.
+        if let Some(far) = self.stack.iter().find_map(|s| s.map_zoom_far()) {
+            ctx.game.map_zoom_far = far;
+        }
         ctx.game.scroll_dir = self.scroll_dir(ctx.game, ctx.assets.frame_w);
         if let Some(top) = self.stack.last_mut() {
             let t = top.update(ctx);
