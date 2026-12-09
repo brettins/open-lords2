@@ -566,12 +566,16 @@ impl Director {
     ///
     // sfx: Blacksmith_SetWeaponType#1
     fn hear_the_smithy(&mut self, audio: &mut Audio, game: &crate::Game) {
-        let now: Vec<usize> = game.kingdom.counties.iter().map(|c| c.weapon_type).collect();
+        let now: Vec<(u8, usize)> =
+            game.kingdom.counties.iter().map(|c| (c.owner, c.weapon_type)).collect();
         if self.weapons.len() == now.len() {
             let local = game.player;
-            let changed = now.iter().zip(&self.weapons).enumerate().any(|(id, (a, b))| {
-                a != b && game.kingdom.counties.get(id).is_some_and(|c| c.owner == local)
-            });
+            // County_Reset 0x00451150 stores 4 at +0x290 with no Sound_RestartSlot(8) [V]:
+            // a county that was not the player's last frame is a new world, not a click.
+            let changed = now
+                .iter()
+                .zip(&self.weapons)
+                .any(|(a, b)| a.1 != b.1 && a.0 == local && b.0 == local);
             if changed {
                 if let Some(name) = names::slot(names::Bank::Kingdom, names::blacksmith::SLOT) {
                     audio.play_effect(name);
