@@ -79,6 +79,8 @@ const KEYS: &[(&str, &str)] = &[
     ("Wide", "ours"),
     ("TipsOnce", "ours"),
     ("TipsRead", "ours"),
+    // [D] ours: #155 WASD panning.
+    ("WasdPan", "ours"),
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -206,6 +208,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "Wide" => i32::from(p.wide),
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
+        "WasdPan" => i32::from(p.wasd_pan),
         _ => 0,
     }
 }
@@ -226,6 +229,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "Wide" => p.wide = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
         "TipsRead" => p.tips_read = v as u32 & crate::tip::READ_MASK,
+        "WasdPan" => p.wasd_pan = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => {
             p.kept.campaign_track =
@@ -351,6 +355,7 @@ mod tests {
             sharp_text: true,
             wide: false,
             battle_controls: crate::game::BattleControls::Modern,
+            wasd_pan: false,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),
                 setup: {
@@ -407,13 +412,6 @@ mod tests {
         assert_eq!(decode(&encode(&modern)).battle_controls, crate::game::BattleControls::Modern);
         let junk = encode(&modern).replace("BattleControls=Modern", "BattleControls=Telepathy");
         assert_eq!(decode(&junk).battle_controls, crate::game::BattleControls::Classic, "unknown: the default");
-    }
-
-    #[test]
-    fn the_tutorial_toggle_comes_back_off() {
-        let text = encode(&Prefs { tip_screens: false, ..Prefs::default() });
-        assert!(!decode(&text).tip_screens, "the flag the player turned off came back on");
-        assert!(Prefs::default().tip_screens, "Options_SetDefaults 004a0000.c:6090 sets it");
     }
 
     /// `Options_Validate` (`0x004AE2BD`) re-defaults the whole block when

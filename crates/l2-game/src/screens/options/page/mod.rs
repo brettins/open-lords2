@@ -97,6 +97,8 @@ pub enum Setting {
     BattleControls,
     /// [D] ours, C301: `Prefs::tips_once`.
     TipsOnce,
+    /// [D] ours, #155: `Prefs::wasd_pan`.
+    WasdPan,
     /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
     OriginalBugs,
 }
@@ -213,10 +215,19 @@ const ADVANCED: &[Row] = &[
         setting: Setting::BattleControls,
     },
     Row {
-        label: Label::Ours("The original's bugs"),
+        label: Label::Ours("WASD scrolls map"),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
+        kind: crate::arm!("ours/opt-wasd-pan", Delayed),
+        words: Words::OnOff,
+        setting: Setting::WasdPan,
+    },
+    Row {
+        label: Label::Ours("The original's bugs"),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
+        state_x: 0x140,
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-original-bugs", Delayed),
         words: Words::YesNo,
         setting: Setting::OriginalBugs,

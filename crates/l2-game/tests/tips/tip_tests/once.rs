@@ -56,3 +56,12 @@ fn the_tips_read_come_back_from_the_file_with_their_switch() {
     let junk = encode(&p).replace("TipsRead=5", "TipsRead=-1");
     assert_eq!(decode(&junk).tips_read, tip::READ_MASK, "bits past group 219");
 }
+
+/// Moved from `prefs.rs` for its size cap. Ablate the `"TipScreens"` arm of `prefs::set`.
+#[test]
+fn the_tip_screens_toggle_comes_back_off() {
+    use l2_game::prefs::{decode, encode};
+    let text = encode(&Prefs { tip_screens: false, ..Prefs::default() });
+    assert!(!decode(&text).tip_screens, "the flag the player turned off came back on");
+    assert!(Prefs::default().tip_screens, "Options_SetDefaults 004a0000.c:6090 sets it");
+}

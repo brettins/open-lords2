@@ -609,7 +609,7 @@
       "gesture": "key",
       "addr": "0x00420316",
       "what": "FIELD 7 OF 7 -- THE MULTIPLAYER CHAT LINE, and the only field that is not on a screen. Chat_Frame sets g_editActive from OUTSIDE Screen_HandleInput -- which is why the flag is cleared at the top of Screen_HandleInput only `if (g_chatTimer < 1)` -- commits to DAT_00553E80 at 64 characters and draws the line over whatever is underneath. Sixty-four characters, 470 pixels, kind 0, seeded empty.",
-      "note": "Opened by Chat_Toggle on VK_RETURN, and it takes over Return, End and every printable key on ANY screen while it is up: 0x0043600C refuses only screens 0x0A, 0x0D and 0x17. Missing because there is no multiplayer.",
+      "note": "Opened by Chat_Toggle on VK_RETURN, and it takes over Return, End and every printable key on ANY screen while it is up: 0x0043600C refuses only screens 0x0A, 0x0D and 0x17. Missing because there is no multiplayer. When built: ours/map-wasd-pan reads W, A, S and D on screen 0, where this line opens, and must be refused while it is up (edge_scroll::keys).",
       "evidence": "V"
     },
     {
@@ -1335,7 +1335,7 @@
       "gesture": "hover-at-edge",
       "addr": "0x00432221",
       "what": "Map_EdgeScroll, the FIRST guard of both the screen-0 and the screen-0x10 arms, and it returns non-zero to swallow the frame. Two rows and one column of the desktop against the battlefield's single outermost pixel, throttled by Map_ScrollThrottle (0x004BBBE3) rather than running every frame.",
-      "note": "A separate record from 0x00432221/battle-edge-scroll and 0x00432221/dead-0x28-edge-scroll because this file counts PER IMPLEMENTATION and MapScreen::update is a different one from the battlefield's. The four arrow keys beside it are ours -- the original scrolls by pushing the pointer into the edge of the DESKTOP, which a windowed player today cannot do.",
+      "note": "A separate record from 0x00432221/battle-edge-scroll and 0x00432221/dead-0x28-edge-scroll because this file counts PER IMPLEMENTATION and MapScreen::update is a different one from the battlefield's. W, A, S and D beside it are ours: ours/map-wasd-pan.",
       "ours": "crates/l2-game/src/screens/map/events/mod.rs",
       "evidence": "V"
     },
@@ -3854,6 +3854,17 @@
       "note": "A `draw` gesture rather than a mouse one, and that is the whole lesson: an invention whose only half left is in the PAINTER cannot be found by an inventory keyed on gestures, which is why it survived a removal that was otherwise done properly. docs/agents.md's second place behaviour hides."
     },
     {
+      "id": "ours/map-wasd-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
+      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the original's chat line (0x00420316/chat-line, missing) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so building it means refusing the keys while it is up. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
+      "ours": "crates/l2-game/src/edge_scroll.rs"
+    },
+    {
       "id": "ours/message-keyboard-dismiss",
       "status": "invention",
       "removed": true,
@@ -3909,6 +3920,18 @@
       "gesture": "left-press-delayed",
       "what": "Help options row 4, 'Tips once' Yes/No: Prefs::tips_once. Yes keeps the tips read in prefs.ini (TipsRead=) so each shows once, ever; No is the original, every tip again on each launch.",
       "why": "C301, #187: FUN_00476A5D from App_WinMain (00400000.c:8251) clears g_tipShown on every launch and the table is outside g_options, so the original has no such record.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-wasd-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options, the row under Battle controls, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
+      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; #133 will fold both into its Classic or Enhanced choice.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },

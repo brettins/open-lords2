@@ -125,6 +125,8 @@ pub struct Prefs {
     pub tips_once: bool,
     /// C301: `g_tipShown[200..220]` as bits, bit 0 group 200; zero unless `tips_once`.
     pub tips_read: u32,
+    /// [D] ours, #155: W, A, S and D pan the campaign map. On by default.
+    pub wasd_pan: bool,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
     pub kept: crate::prefs::Kept,
     /// [D] ours, C257: this install's id, generated once; a resumed network game seats by it.
@@ -175,6 +177,7 @@ impl Default for Prefs {
             battle_controls: BattleControls::Classic,
             tips_once: false,
             tips_read: 0,
+            wasd_pan: true,
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,
         }
