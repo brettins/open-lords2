@@ -4,6 +4,7 @@ use l2_kingdom::industry::garrison_cap;
 use l2_kingdom::map::{self, flags, terrain};
 use l2_kingdom::unit::{CombineRefusal, UnitKind};
 
+use crate::game::Game;
 use crate::screen::{Ctx, Transition};
 use crate::screens::confirm::Ask;
 
@@ -39,7 +40,7 @@ pub(crate) fn hover(ctx: &Ctx, unit: usize, dest: (u8, u8), dist: usize) -> Hove
         h.field = county;
     }
     // `:3759`: `uVar1 = uVar3` makes a foreign castle the siege county.
-    if f & flags::SETTLEMENT != 0 && content > terrain::CASTLE_PLOT {
+    if castle_county(m, dest).is_some() {
         if foreign {
             h.siege = county;
         } else {
@@ -60,6 +61,13 @@ pub(crate) fn hover(ctx: &Ctx, unit: usize, dest: (u8, u8), dist: usize) -> Hove
         return Hover::default();
     }
     h
+}
+
+/// `004a0000.c:3759`: a settlement tile past the castle plot is a castle; its county.
+pub(crate) fn castle_county(m: &map::CampaignMap, dest: (u8, u8)) -> Option<u8> {
+    let tile = map::index(dest.0, dest.1);
+    let castle = m.flags[tile] & flags::SETTLEMENT != 0 && m.terrain[tile] > terrain::CASTLE_PLOT;
+    castle.then_some(m.county[tile])
 }
 
 /// Map_ConfirmMoveOrder 0x004A9252 `004a0000.c:3845-3869`: the first rung set picks the question.
@@ -171,12 +179,12 @@ pub(crate) fn answer_combine(ctx: &mut Ctx, yes: bool) -> Transition {
 }
 
 /// Why MoveOrder_ConfirmGarrison 0x004A9372 refuses, as its `Msg_Enqueue` group; `None` orders.
-pub(crate) fn garrison_refusal(ctx: &Ctx, unit: usize, county: u8) -> Option<u16> {
-    let units = &ctx.game.kingdom.campaign.units;
+pub(crate) fn garrison_refusal(game: &Game, unit: usize, county: u8) -> Option<u16> {
+    let units = &game.kingdom.campaign.units;
     let u = units.get(unit)?;
-    let c = ctx.game.kingdom.counties.get(county as usize)?;
+    let c = game.kingdom.counties.get(county as usize)?;
     // `DAT_004d8a0c[castleType]` is g_castleGarrisonCap for types 1..5 (job/castle.rs castle_word).
-    let mut room = garrison_cap(&ctx.game.kingdom.tables, c.castle_type);
+    let mut room = garrison_cap(&game.kingdom.tables, c.castle_type);
     let garrison = (c.garrison_unit != 0).then(|| units.get(c.garrison_unit)).flatten();
     if let Some(g) = garrison {
         room -= g.men;
@@ -214,7 +222,7 @@ pub(crate) fn answer_garrison(
     let Some(to) = ctx.game.kingdom.campaign.units.get(unit).map(|u| u.owner) else {
         return Transition::Pop;
     };
-    match garrison_refusal(ctx, unit, county) {
+    match garrison_refusal(ctx.game, unit, county) {
         // `DAT_004ee898 = g_hoverTileOffset` (`:3844`), a byte offset `(y*64+x)*8`.
         Some(0xA6) => {
             let record = crate::message::Record {
