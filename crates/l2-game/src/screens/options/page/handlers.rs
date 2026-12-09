@@ -46,7 +46,8 @@ impl Page {
     /// `Ui_DrawBox(x, y, cols, rows)` in cells of sixteen pixels, and the border
     /// set — all four panels use `FUN_004093E0`, which is set 1.
     /// [D] C283, C290: a page with rows of ours grows by [`Page::ours_shift`], past the
-    /// painters' `FUN_004093E0` rows (Screen_AdvancedOptions 0x00414F68, Screen_DisplayOptions 0x004152EA).
+    /// painters' `FUN_004093E0` rows (Screen_AdvancedOptions 0x00414F68, Screen_DisplayOptions 0x004152EA,
+    /// Screen_HelpOptions 0x004154EA; C301).
     pub fn window(self) -> (i32, i32, i32, i32, usize) {
         let ours = self.ours_shift() / 16;
         match self {
@@ -70,7 +71,7 @@ impl Page {
     }
 
     /// [D] C283: `Ui_OkButton`'s literal in Screen_AdvancedOptions 0x00414F68 and
-    /// Screen_DisplayOptions 0x004152EA, moved down by the rows of ours.
+    /// Screen_DisplayOptions 0x004152EA, and Screen_HelpOptions 0x004154EA (C301), moved down by the rows of ours.
     pub fn close_at(self) -> (i32, i32) {
         let ours = self.ours_shift();
         match self {

@@ -1,0 +1,22 @@
+{ "reviewed": "c5f865aa9d91e0b6bc3b3b50c23adc234b178020",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/game/settings.rs", "line": 125,
+      "address": "0x00476A5D", "verdict": "departure",
+      "note": "C301 [D] ours, off by default; FUN_00476A5D clears DAT_004F0360..+0x14 (g_tipShown+200), callers App_WinMain 00400000.c:8251 and Opt_ToggleTipScreens only; g_tipShown is outside g_options (Options_Save writes &g_options, 0x468)" },
+    { "file": "crates/l2-game/src/tip/update_part.rs", "line": 90,
+      "address": "0x00476DA9", "verdict": "departure",
+      "note": "C301: kept bit set beside g_tipShown[group]=1 inside Tip_Show's post path, only when tips_once" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 201,
+      "address": "0x00434787", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 211,
+      "address": "0x00476A5D", "verdict": "departure",
+      "note": "C301 [D] ours: the Tips once toggle has no original row" },
+    { "file": "crates/l2-game/src/main.rs", "line": 214,
+      "address": "0x0049767D", "verdict": "departure",
+      "note": "C301 [D]: original reaches FUN_0049767D -> Options_Save unconditionally at LAB_0040EBFE; ours saves only on a changed block" },
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 319,
+      "address": "0x004154EA", "verdict": "match",
+      "note": "" }
+  ] }

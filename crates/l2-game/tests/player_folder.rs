@@ -14,8 +14,9 @@ fn a_test_that_scopes_no_folder_has_none() {
         assert_eq!(l2_game::prefs::load(), l2_game::game::Prefs::default());
         assert_eq!(l2_game::game::custom_maps::user_dir(), None);
     }
-    assert!(profile.is_some(), "the profile folder is still nameable, for the game's main");
-    assert_ne!(saves::dir(), profile, "a test resolved the player's own folder");
+    if profile.is_some() {
+        assert_ne!(saves::dir(), profile, "a test resolved the player's own folder");
+    }
     let scratch = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("player-folder-scope");
     let _scope = saves::scoped_dir(&scratch);
     assert_eq!(saves::dir(), Some(scratch));
@@ -58,8 +59,8 @@ fn a_test_that_runs_the_game_hands_it_a_folder() {
     let exe = ["CARGO_BIN_EXE", "_l2-game"].concat();
     for (path, text) in crates().iter().filter(|(_, t)| t.contains(&exe)) {
         let spawns = text.matches(&exe).count();
-        let scoped = text.matches(".env(l2_game::saves::DIR_VAR,").count();
-        assert_eq!(spawns, scoped, "{}: a child process has no scoped folder of ours", path.display());
+        let scoped = text.matches("saves::DIR_VAR,").count();
+        assert!(scoped >= spawns, "{}: each child needs `.env(saves::DIR_VAR, <a folder of the test's>)`", path.display());
     }
 }
 

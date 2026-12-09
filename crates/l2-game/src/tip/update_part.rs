@@ -85,6 +85,7 @@ pub fn show(game: &mut Game, group: u16) -> bool {
     }
     game.tips.hosting = true;
     game.tips.shown[i] = true;
+    game.tips.read |= 1 << i;
     // [D] C301: the bit is in `prefs.ini` by the end of this tick (`App::persist_prefs`).
     if game.prefs.tips_once {
         game.prefs.tips_read |= 1 << i;
@@ -105,7 +106,7 @@ pub fn show(game: &mut Game, group: u16) -> bool {
     true
 }
 
-/// C301, `[D]` ours: start-up with `Prefs::tips_once`, after `Options_Load`.
+/// C301, `[D]` ours: start-up with `Prefs::tips_once`, after `Options_Load` (`0x004AE1B8`).
 pub fn recall(game: &mut Game) {
     if game.prefs.tips_once {
         game.tips = Tips::having_read(game.prefs.tips_read);

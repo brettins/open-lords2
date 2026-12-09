@@ -54,6 +54,8 @@ struct App {
     alt: bool,
     /// What `prefs.ini` last held; `persist_prefs` writes on a difference.
     saved_prefs: l2_game::game::Prefs,
+    /// C301: the last `prefs::save` failed.
+    prefs_unwritten: bool,
     last_press: Option<(Instant, (i32, i32))>,
     /// **`DAT_004EABC2`'s left bit**
     /// derives from it. In the library so a test can drive it without a window;
@@ -185,6 +187,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ctrl: false,
         alt: false,
         saved_prefs: prefs,
+        prefs_unwritten: false,
         last_press: None,
         left: l2_game::input::LeftButton::new(),
         pointer: l2_game::cursor::Pointer::Arrow,
@@ -212,6 +215,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     // `0x0040EBFE` after the message loop ends.
     // [D] C301: only a block that changed, so a copy that exits late puts nothing back.
     app.persist_prefs();
+    if app.prefs_unwritten {
+        app.write_prefs();
+    }
     Ok(())
 }
 

@@ -127,6 +127,10 @@ fn show_tips_once_keeps_this_runs_tips_and_the_tip_screens_row_forgets_them() {
     assert_eq!(game.prefs.tips_read, 0, "FUN_00476A5D on the flip: every tip unshown, the kept ones too");
     assert!(!game.tips.shown(200));
 
+    game.tips.resume();
+    press_and_wait(&mut screen, &mut game, &assets, once.0, once.1);
+    press_and_wait(&mut screen, &mut game, &assets, once.0, once.1);
+    assert_eq!(game.prefs.tips_read, 0, "C262's resume marks tips nobody read; Yes keeps none of them");
     game.prefs.tips_read = 0b110;
     press_and_wait(&mut screen, &mut game, &assets, once.0, once.1);
     assert_eq!((game.prefs.tips_once, game.prefs.tips_read), (false, 0), "No keeps none");

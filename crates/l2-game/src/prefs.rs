@@ -77,7 +77,6 @@ const KEYS: &[(&str, &str)] = &[
     ("SharpText", "ours"),
     // [D] ours: C282 widescreen.
     ("Wide", "ours"),
-    // [D] ours: C301 each tip once, and the tips read.
     ("TipsOnce", "ours"),
     ("TipsRead", "ours"),
 ];

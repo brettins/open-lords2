@@ -171,6 +171,9 @@ pub struct Tips {
     /// count the director diffs, the same shape as
     /// [`crate::screen::Machine::clicks`], and nothing flows back.
     shows: u32,
+    /// C301, `[D]` ours: the groups `Tip_Show` posted or an earlier run kept, as
+    /// [`READ_MASK`]'s bits. Not `shown`: [`Tips::resume`] marks tips nobody read.
+    read: u32,
 }
 
 impl Default for Tips {
@@ -183,21 +186,21 @@ impl Tips {
     /// `FUN_00476A5D` as `App_WinMain` calls it: nothing shown, and twenty
     /// frames before the first tip.
     pub fn new() -> Tips {
-        Tips { shown: [false; COUNT], delay: DELAY, hosting: false, invaded: false, shows: 0 }
+        Tips { shown: [false; COUNT], delay: DELAY, hosting: false, invaded: false, shows: 0, read: 0 }
     }
 
     /// C301, `[D]` ours: `App_WinMain`'s reset, less the groups `read` names.
     pub fn having_read(read: u32) -> Tips {
-        let mut tips = Tips::new();
+        let mut tips = Tips { read: read & READ_MASK, ..Tips::new() };
         for (i, s) in tips.shown.iter_mut().enumerate() {
-            *s = read & (1 << i) != 0;
+            *s = tips.read & (1 << i) != 0;
         }
         tips
     }
 
-    /// C301: `g_tipShown[200..220]` as [`READ_MASK`]'s bits.
+    /// C301: the tips read, as [`READ_MASK`]'s bits.
     pub fn read(&self) -> u32 {
-        self.shown.iter().enumerate().fold(0, |m, (i, s)| m | (u32::from(*s) << i))
+        self.read
     }
 
     /// **`FUN_00476A5D` (`0x00476A5D`)** — every tip unshown and the delay
@@ -206,6 +209,7 @@ impl Tips {
     pub fn reset(&mut self) {
         self.shown = [false; COUNT];
         self.delay = DELAY;
+        self.read = 0;
     }
 
     /// **`FUN_00476E21` (`0x00476E21`)** — the restore `Msg_Dismiss` runs on
