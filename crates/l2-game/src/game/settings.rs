@@ -120,6 +120,8 @@ pub struct Prefs {
     pub wide: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
+    /// [D] ours, #155: W, A, S and D pan the campaign map. On by default.
+    pub wasd_pan: bool,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
     pub kept: crate::prefs::Kept,
     /// [D] ours, C257: this install's id, generated once; a resumed network game seats by it.
@@ -168,6 +170,7 @@ impl Default for Prefs {
             sharp_text: false,
             wide: true,
             battle_controls: BattleControls::Classic,
+            wasd_pan: true,
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,
         }

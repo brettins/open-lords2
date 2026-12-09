@@ -1335,7 +1335,7 @@
       "gesture": "hover-at-edge",
       "addr": "0x00432221",
       "what": "Map_EdgeScroll, the FIRST guard of both the screen-0 and the screen-0x10 arms, and it returns non-zero to swallow the frame. Two rows and one column of the desktop against the battlefield's single outermost pixel, throttled by Map_ScrollThrottle (0x004BBBE3) rather than running every frame.",
-      "note": "A separate record from 0x00432221/battle-edge-scroll and 0x00432221/dead-0x28-edge-scroll because this file counts PER IMPLEMENTATION and MapScreen::update is a different one from the battlefield's. The four arrow keys beside it are ours -- the original scrolls by pushing the pointer into the edge of the DESKTOP, which a windowed player today cannot do.",
+      "note": "A separate record from 0x00432221/battle-edge-scroll and 0x00432221/dead-0x28-edge-scroll because this file counts PER IMPLEMENTATION and MapScreen::update is a different one from the battlefield's. W, A, S and D beside it are ours: ours/map-wasd-pan.",
       "ours": "crates/l2-game/src/screens/map/events/mod.rs",
       "evidence": "V"
     },
@@ -3843,6 +3843,17 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call. Each has its click in the original, which we have: the sidebar (Sidebar_Button 0x0043AE30), the town click (Map_Click 0x0043CE1A), the unit panel, the File menu, the minimap zoom button (Minimap_ModeButton 0x0043AB76) and End Turn (0x0043AC23)."
     },
     {
+      "id": "ours/map-wasd-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
+      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR goes only to Edit_TypeChar 0x00401A20, which the text fields read, and those are all screens above the map. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
+      "ours": "crates/l2-game/src/edge_scroll.rs"
+    },
+    {
       "id": "ours/map-selected-county-outline",
       "status": "invention",
       "removed": true,
@@ -3897,6 +3908,18 @@
       "gesture": "left-press-delayed",
       "what": "Display options row 4, 'Sharp text' On/Off: Prefs::sharp_text, the same switch as F9 (ours/sharp-text-toggle).",
       "why": "C283: F9 alone is a hidden key; the setting needs a row.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-wasd-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options, the row under Battle controls, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
+      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; #133 will fold both into its Classic or Enhanced choice.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },

@@ -48,6 +48,7 @@ Keys
   Alt+Enter   switch between full screen (the default) and a window
   F5          in a window: snap it to a whole multiple of 640 x 480
   Ctrl+D      show or hide our debug overlay
+  W A S D     scroll the campaign map (Options > Advanced turns it off)
 
 Everything else is the original's controls; its manual applies.
 

@@ -25,7 +25,18 @@ impl Machine {
             autosave: false,
             tip_seat: None,
             clock_seen: None,
+            pan_keys: Default::default(),
         }
+    }
+
+    /// [D] ours, #155: a W, A, S or D going down or up; `false` for any other letter.
+    pub fn hold_pan_key(&mut self, letter: char, down: bool) -> bool {
+        self.pan_keys.hold(letter, down)
+    }
+
+    /// [D] ours, #155: the window lost the keyboard, so no key-up will come.
+    pub fn release_pan_keys(&mut self) {
+        self.pan_keys = Default::default();
     }
 
     pub fn take_autosave(&mut self) -> bool {
