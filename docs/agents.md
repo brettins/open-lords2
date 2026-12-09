@@ -164,6 +164,17 @@ record's `reviewed` commit) and unchecked; `--json` feeds the one header line of
 The eight records dated 2026-09-14 carry `"source": "seeded from the conversation, not the
 report"`: verdict level only, taken from the branch diffs, nothing re-read (C234).
 
+## Issue status
+
+An issue's status is a label. `in progress`: a session or an open PR is working on it.
+`needs play check`: merged, waiting for the maintainer to play it; only the maintainer removes
+it. `.github/workflows/issue-status.yml` sets both from the `Fixes`/`Closes`/`Refs #N` lines of
+a PR body; an agent does two things by hand:
+
+- When a session takes an issue, it adds `in progress` at once
+  (`gh issue edit <N> --add-label "in progress"`) and names the issue in its session title.
+- It never removes `needs play check`.
+
 ## Before a push
 
 Our own work goes to a topic branch and a pull request, never straight to `main`. The
