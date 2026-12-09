@@ -67,6 +67,9 @@ pub struct Quirks {
     /// B293: the campaign music counts the county just taken. Fixed reads
     /// `PctOf(+0x29, g_countyCount)` at the re-pick instead of the stale `+0x60`.
     pub music_hears_new_county: bool,
+    /// B298: the campaign map draws herds, path balls and units in one pass by lattice row,
+    /// so a herd in front of a unit covers it. [`crate::screens::map::row_order`].
+    pub units_sorted_with_herds: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -81,6 +84,7 @@ pub const PRESENTATION: &[(&str, &str)] = &[
     ("grey_county_name", "B64"),
     ("even_game_speed", "B280"),
     ("music_hears_new_county", "B293"),
+    ("units_sorted_with_herds", "B298"),
 ];
 
 impl Quirks {
@@ -99,6 +103,7 @@ impl Quirks {
             "grey_county_name" => self.grey_county_name,
             "even_game_speed" => self.even_game_speed,
             "music_hears_new_county" => self.music_hears_new_county,
+            "units_sorted_with_herds" => self.units_sorted_with_herds,
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _)| *f == other),
@@ -118,6 +123,7 @@ impl Quirks {
             "grey_county_name" => self.grey_county_name = fixed,
             "even_game_speed" => self.even_game_speed = fixed,
             "music_hears_new_county" => self.music_hears_new_county = fixed,
+            "units_sorted_with_herds" => self.units_sorted_with_herds = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"

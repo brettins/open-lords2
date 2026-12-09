@@ -66,3 +66,31 @@ fn armies_are_painted_down_the_lattice_and_not_up_the_unit_array() {
 }
 
 
+
+/// B298: `Map_DrawFrame` 0x004050F6 00400000.c:2830-2831 draws every herd before every unit,
+/// so a merchant stands on the cows in front of it. The fixed order sorts herds, path balls
+/// and units by lattice row together, a row's herd under its ball under its unit.
+///
+/// **Ablation.** Key the herds after the units (`(row, 3, col)` in `row_order`) and the
+/// herd on the army's own tile is drawn over it; drop the row from the key and the herd in
+/// front is drawn under it.
+#[test]
+fn a_herd_in_front_of_an_army_is_drawn_over_it_when_b298_is_fixed() {
+    let (mut g, _a) = world();
+    assert!(!g.presentation_quirks.units_sorted_with_herds, "the original's order by default");
+    let army = army_at(&mut g, 1, 1, 100, (5, 5)); // row 11
+    let behind = l2_kingdom::map::index(4, 4); // row 9
+    let own = l2_kingdom::map::index(5, 5);
+    let in_front = l2_kingdom::map::index(6, 6); // row 13
+    let order = map::row_order(&g, &[in_front, own, behind], &[(5, 5)]);
+    assert_eq!(
+        order,
+        vec![
+            map::RowDraw::Herd(behind),
+            map::RowDraw::Herd(own),
+            map::RowDraw::Step(0),
+            map::RowDraw::Unit(army),
+            map::RowDraw::Herd(in_front),
+        ],
+    );
+}
