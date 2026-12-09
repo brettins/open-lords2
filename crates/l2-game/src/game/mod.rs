@@ -295,6 +295,9 @@ pub struct Game {
     ///
     /// not-encoded: session state, like `begin_move_order` above.
     pub combine_ask: Option<(usize, usize)>,
+    /// `g_siegeScreenUnit` (`0x00568ED0`) as `Siege_Link` (`0x004A7E0A`) writes it, `004a0000.c:3294` [V].
+    /// not-encoded: session state, like `begin_move_order` above.
+    pub siege_ask: Option<usize>,
     /// **`g_mapZoom` (`0x0057CB18`), projected out of the campaign map.**
     ///
     /// The zoom is a global in the original and three arms that are *not* on

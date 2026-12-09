@@ -286,6 +286,15 @@ impl Screen for MapScreen {
         if ctx.game.combine_ask.is_some() {
             return Transition::Push(ScreenId::Confirm(confirm::Ask::Combine));
         }
+        // Siege_Link 0x004A7E0A 004a0000.c:3292 `g_screenId = 0x1d;` [V]
+        // [D] ours: taken when the map is next on top; a siege that ended since opens nothing.
+        if let Some(unit) = ctx.game.siege_ask.take() {
+            let units = &ctx.game.kingdom.campaign.units;
+            if units.get(unit).is_some_and(|u| u.besieging_county != 0) {
+                self.cancel_move_selection();
+                return Transition::Push(ScreenId::Siege(unit));
+            }
+        }
         if !self.opened {
             self.open_on_the_player(&Ctx { game: ctx.game, assets: ctx.assets });
         }

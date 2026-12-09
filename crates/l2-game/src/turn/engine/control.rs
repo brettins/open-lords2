@@ -223,6 +223,7 @@ pub fn tick_units_only(game: &mut Game) -> usize {
     }
     raise_sorties(game, &moved.sorties);
     ask_combine(game, &moved.contacts);
+    ask_siege(game, &moved.contacts);
     stepped
 }
 

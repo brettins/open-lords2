@@ -46,6 +46,7 @@ impl Game {
             battle: None,
             begin_move_order: None,
             combine_ask: None,
+            siege_ask: None,
             map_zoom_far: false,
             map_click_latch: false,
             loaded_view: None,
