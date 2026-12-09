@@ -13201,3 +13201,21 @@ battle screen itself.
 *Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
+
+**C305 — On a wide frame the map runs to the frame's last line, and the battlefield's part-column sits at the frame's left edge.**
+The maintainer, playing on a wide screen: the side panel was taller than the map, with about 10 px of
+black under the map beside it (#165). The original's near view ends at 474: `Map_DrawPathMarker`
+(`0x004081A6`) calls `Clip_Vertical(0x18, 0x1DA)`, and `DAT_00553254` and `FUN_00429BA4` agree
+(`docs/screens.md` §1.3) `[D]`; at 640 the panel's last six lines stand beside that. **On a frame wider
+than 640** `Zoom::widened` adds one near row, so the view, its clip and its hit test reach line 480,
+a part-row clipped `[D]`; at 640 the original's 474 stays. FAR already shows all 128 map rows, so its
+band ends at 408 at any width.
+The UX review of #95 found a black band up to 21 px wide beside the panel with the battlefield
+scrolled fully east (#177): C300 lined the whole columns up from the frame's left edge, so a
+part-column fell at the panel, and at the east limit it was cell 80, which does not exist. Now
+`scene::Wide` lines them up from the panel, and a part-column falls at the frame's left edge, where
+the clamp's west limit shows it as a margin beside cell 0 `[D]`. Where the field is whole columns, the
+placement is C300's. Cells 0 and 79 can each still be seen whole (`first_whole`, `last_whole`).
+Rejected: painting the band as a border (invented art beside the panel). Tests:
+`campaign` `a_wide_near_view_runs_to_the_frames_last_line`; `scene::wide`
+`a_wide_field_keeps_the_original_window_in_its_middle`; each ablated.

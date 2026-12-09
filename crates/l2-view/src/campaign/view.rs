@@ -112,13 +112,17 @@ pub const FAR: Zoom = Zoom {
 
 pub const ZOOMS: [Zoom; 2] = [NEAR, FAR];
 
+/// The frame's height, the last line a view may reach.
+const FRAME_H: i32 = 480;
+
 impl Zoom {
     pub const fn top(&self) -> i32 {
         self.view_y + self.row_step
     }
 
     pub const fn bottom(&self) -> i32 {
-        self.view_y + self.row_step * (self.rows + 1)
+        let b = self.view_y + self.row_step * (self.rows + 1);
+        if b > FRAME_H { FRAME_H } else { b }
     }
 
     pub const fn right(&self) -> i32 {
@@ -142,12 +146,21 @@ impl Zoom {
         if extra <= 0 {
             return self;
         }
-        let n = (extra + self.pitch - 1) / self.pitch;
-        if self.cols + n <= 64 {
-            return Zoom { view_x: self.view_x - n * self.pitch, cols: self.cols + n, ..self };
+        let z = self.filled();
+        let n = (extra + z.pitch - 1) / z.pitch;
+        if z.cols + n <= 64 {
+            return Zoom { view_x: z.view_x - n * z.pitch, cols: z.cols + n, ..z };
         }
-        let area = self.right() + extra;
-        Zoom { view_x: -extra + (area - 64 * self.pitch) / 2, cols: 64, ..self }
+        let area = z.right() + extra;
+        Zoom { view_x: -extra + (area - 64 * z.pitch) / 2, cols: 64, ..z }
+    }
+
+    /// [D] C305, #165: on a wide frame the view runs to the frame's last line, a part-row
+    /// clipped; the original stops at 474, `Clip_Vertical(0x18, 0x1DA)` in `Map_DrawPathMarker`
+    /// (`0x004081A6`). FAR already shows all 128 rows, so it keeps its 408.
+    const fn filled(self) -> Zoom {
+        let rows = (FRAME_H - self.view_y + self.row_step - 1) / self.row_step - 1;
+        if rows > self.rows && rows <= 128 { Zoom { rows, ..self } } else { self }
     }
 
     /// C282: the original zoom this one widens.
