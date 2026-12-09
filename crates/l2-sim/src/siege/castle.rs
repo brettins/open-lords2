@@ -126,6 +126,8 @@ pub fn our_castle(level: u8) -> Battlefield {
     cells[at(cx, cy)].flags2 |= 0x80;
 
     paint_our_castle(&mut cells, level);
+    // As `castle::build`: FUN_0046C7FC(0) at 0x0047E254 leaves byte +0 zero on a built castle.
+    cells.iter_mut().for_each(|c| c.terrain = 0);
 
     let mut field = Battlefield {
         cells,

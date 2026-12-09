@@ -1,0 +1,48 @@
+{
+ "reviewed": "32a01392562f11408990ea384c639ddf47903721",
+ "date": "2026-12-08",
+ "behaviours": [
+  {
+   "file": "crates/l2-sim/src/castle/builder.rs",
+   "line": 367,
+   "address": "0x0047E230",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/siege/moat.rs",
+   "line": 19,
+   "address": "0x0047DD86",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/siege/castle.rs",
+   "line": 130,
+   "address": "0x0046C7FC",
+   "verdict": "departure",
+   "note": "our_castle is the [D] stand-in; it applies the same FUN_0046C7FC(0) clear after its own moat autotile reads byte +0"
+  },
+  {
+   "file": "crates/l2-sim/src/missile/mod.rs",
+   "line": 47,
+   "address": "0x00492C8B",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/siege_works.rs",
+   "line": 180,
+   "address": "0x00483FE1",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-view/src/scene/mod.rs",
+   "line": 428,
+   "address": "0x004BCBDC",
+   "verdict": "match",
+   "note": ""
+  }
+ ]
+}

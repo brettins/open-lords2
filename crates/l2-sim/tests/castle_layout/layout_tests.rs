@@ -131,7 +131,6 @@ fn the_six_passes_leave_no_cell_unclassified() {
     }
 }
 
-
 /// `FUN_00485675` (`0x00485675`) on the shipped rasters: every surface-7 cell
 /// within five rings of the first burns to frame 0 of the ground sheet, and a
 /// rampart cell `Wall_Collapse` (`0x0047DFE0`) brings down takes a frame of
@@ -165,5 +164,23 @@ fn a_burnt_building_and_a_fallen_rampart_leave_the_castle_sheet() {
         let cell = field.cells[wall];
         assert_eq!(cell.tileset(), 1, "level {level}: rubble is on the ground sheet");
         assert!(matches!(cell.gfx, 0x20..=0x3F | 0x7C..=0x8A), "level {level}: frame {:#x}", cell.gfx);
+    }
+}
+
+/// `Battlefield_ClassifySurfaces` (`0x0047E230`) ends `push 0; call FUN_0046C7FC` at
+/// `0x0047E254`, which zeroes byte +0 of all 6400 cells; `Battlefield_Draw32`
+/// (`0x004BCBDC`) blits frame `0x8B + byte` where it is non-zero.
+///
+/// **Ablated**: dropping the clear at the end of `classify` in `castle/builder.rs`, or
+/// the one in `siege::our_castle`, turns this red.
+#[test]
+fn a_built_castle_carries_no_damage_count() {
+    let s = sheets!();
+    for level in 0..=4u8 {
+        let both = [("real", castle::build(level, s.get(level).unwrap())), ("stand-in", siege::our_castle(level))];
+        for (name, field) in both {
+            let set = field.cells.iter().filter(|c| c.terrain != 0).count();
+            assert_eq!(set, 0, "level {level} {name}: {set} cells carry byte +0");
+        }
     }
 }
