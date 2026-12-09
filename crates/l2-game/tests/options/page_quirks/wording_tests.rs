@@ -44,3 +44,18 @@ fn the_page_speaks_a_players_words() {
         assert!(!low.contains("reproduc") && !low.contains("ours") && !low.contains("quirk"), "{s}");
     }
 }
+
+/// #153: every row says what the bug does, so a tick reads "fixed" on each; a field
+/// name such as "units in depth order" reads as the fix instead.
+/// Ablation: a `PRESENTATION` field without its arm in `Quirks::summary`.
+#[test]
+fn every_row_names_the_bug_not_the_field() {
+    for (field, entry) in PRESENTATION {
+        let summary = l2_game::game::Quirks::summary(field);
+        assert_ne!(summary, *field, "{entry} {field} has no summary in Quirks::summary");
+        assert!(!summary.contains('_'), "{entry}: {summary}");
+    }
+    for row in options::quirk_rows() {
+        assert!(!options::quirk_summary(row).contains('_'), "{}", row.entry);
+    }
+}
