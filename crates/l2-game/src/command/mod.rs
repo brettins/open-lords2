@@ -1,6 +1,7 @@
 //! The one command list every state-changing player action goes through.
 //! `docs/netcode.md` §2, §5 step 1; the codec is D-10.
 
+mod admit;
 mod battle;
 mod codec;
 mod orders;
@@ -14,7 +15,10 @@ mod seat_tests;
 mod purity_tests;
 #[cfg(test)]
 mod trade_tests;
+#[cfg(test)]
+mod admit_tests;
 
+pub use admit::Claim;
 pub use orders::*;
 pub use run::Castled;
 pub(crate) use battle::battle_sides;
@@ -46,6 +50,14 @@ macro_rules! commands {
             fn run(self, game: &mut Game) {
                 match self { $(GameCommand::$name(o) => { let _ = o.run(game); }),* }
             }
+
+            pub fn claims(&self) -> Vec<Claim> {
+                match self { $(GameCommand::$name(o) => admit::Claims::claims(o)),* }
+            }
+
+            /// #160: the census test's list; a command without a row fails it.
+            #[cfg(test)]
+            pub(crate) const NAMES: &'static [&'static str] = &[$(stringify!($name)),*];
 
             fn decode_tagged(
                 tag: u8,
@@ -134,12 +146,16 @@ impl Game {
         self.seats.len() > 1
     }
 
-    /// Commands from an unseated slot are dropped.
+    /// Commands from an unseated slot are dropped; #160, one naming what its seat
+    /// may not is refused (`admit.rs`).
     pub fn apply(&mut self, slot: PlayerSlot, command: &GameCommand) {
         let Some(realm) = self.realm_of(slot) else { return };
         l2_net::trace!("order", 0, "GameCommand", slot = format!("{slot:?}"), cmd = format!("{command:?}"));
         let me = std::mem::replace(&mut self.player, realm);
-        command.clone().run(self);
+        match self.refusal(command) {
+            None => command.clone().run(self),
+            Some(claim) => self.log_refusal(slot, command, claim),
+        }
         self.player = me;
     }
 

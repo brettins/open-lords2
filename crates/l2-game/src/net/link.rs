@@ -81,6 +81,8 @@ pub struct Link {
     /// A lockstep session runs this world: `Game::issue` queues into `outbox`.
     pub lockstep: bool,
     pub outbox: Vec<crate::command::GameCommand>,
+    /// #160: commands `Game::apply` refused on this seat.
+    pub refused: u32,
     /// A peer's packet is overdue past `STALL_GRACE`.
     pub stalled: bool,
     /// Why the session stopped, for the dialog.
