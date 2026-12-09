@@ -68,10 +68,7 @@ fn the_release_of_the_ordering_click_is_answered_by_the_chooser_not_the_film() {
 }
 
 /// **`SmackToBuffer` at `Smk_Play`'s position, on black, under the film's
-/// palette.** The logo is 500 × 292 at (80, 80); the intro is stored 144 rows
-/// tall and drawn 288, **the even rows written and the odd ones left black** —
-/// `_SmackToBuffer@28` (`0x403AF0`) with bit `0x10`. Ablation: copy the row, or
-/// drop `live_palette`.
+/// palette.** The logo is 500 × 292 at (80, 80). Ablation: drop `live_palette`.
 #[test]
 fn a_film_is_drawn_where_smk_play_puts_it_under_its_own_palette() {
     let (_p, a) = install!();
@@ -98,20 +95,35 @@ fn a_film_is_drawn_where_smk_play_puts_it_under_its_own_palette() {
         "the whole screen runs under the film's palette"
     );
 
-    let mut m = Machine::new(ScreenId::Setup(setup::SetupPage::Title));
-    movie::start_up(&mut m);
-    tick(&mut m, &mut g, &a);
-    let mut canvas = l2_view::Canvas::screen();
-    m.draw(&Ctx { game: &mut g, assets: &a }, &mut canvas);
-    let d = decode_frame0(&a, "intro.smk");
-    let (w, h) = d.size();
-    assert_eq!((w, h), (560, 144));
-    for row in 0..h {
-        for x in 0..w {
-            let want = d.pixels()[row * w + x];
-            assert_eq!(canvas.at(40 + x, 80 + 2 * row), want, "intro ({x}, {row}) written");
-            assert_eq!(canvas.at(40 + x, 81 + 2 * row), 0, "intro ({x}, {row}) twin left black");
-        }
-    }
 }
 
+/// #163, C299. The intro is stored 144 rows tall and drawn 288. `Prefs::video_scanlines`
+/// is `_SmackToBuffer@28` (`0x403AF0`) with bit `0x10`: the even rows written, the odd
+/// ones left black. The default writes each row twice. Ablate the `!scanlines` guard in
+/// `screens::movie::rows`, or flip `video_scanlines` in `Prefs::default`.
+#[test]
+fn the_intro_fills_its_odd_rows_unless_the_player_asks_for_scanlines() {
+    let (_p, a) = install!();
+    assert!(!l2_game::game::Prefs::default().video_scanlines, "the default is the full picture");
+    for scanlines in [false, true] {
+        let mut g = Game::new(1);
+        g.prefs.video_scanlines = scanlines;
+        let mut m = Machine::new(ScreenId::Setup(setup::SetupPage::Title));
+        movie::start_up(&mut m);
+        tick(&mut m, &mut g, &a);
+        let mut canvas = l2_view::Canvas::screen();
+        m.draw(&Ctx { game: &mut g, assets: &a }, &mut canvas);
+        let d = decode_frame0(&a, "intro.smk");
+        let (w, h) = d.size();
+        assert_eq!((w, h), (560, 144));
+        for row in 0..h {
+            for x in 0..w {
+                let want = d.pixels()[row * w + x];
+                assert_eq!(canvas.at(40 + x, 80 + 2 * row), want, "intro ({x}, {row}) written");
+                let twin = if scanlines { 0 } else { want };
+                assert_eq!(canvas.at(40 + x, 81 + 2 * row), twin, "intro ({x}, {row}) twin, scanlines {scanlines}");
+            }
+        }
+        assert_eq!(canvas.at(40, 80 + 2 * h), 0, "nothing under the 288 rows");
+    }
+}

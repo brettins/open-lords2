@@ -118,6 +118,9 @@ pub struct Prefs {
     pub sharp_text: bool,
     /// C282, `[D]` ours: a frame as wide as the window. On by default, as lords2-hd.
     pub wide: bool,
+    /// #163, C299, `[D]` ours: a `0x02` film's odd rows left black, as `_SmackToBuffer@28`
+    /// (`0x403AF0`) leaves them. Off by default: each row is written twice.
+    pub video_scanlines: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// C301, `[D]` ours: each tip screen once, ever. Off is the original: `App_WinMain`
@@ -174,6 +177,7 @@ impl Default for Prefs {
             full_screen: true,
             sharp_text: false,
             wide: true,
+            video_scanlines: false,
             battle_controls: BattleControls::Classic,
             tips_once: false,
             tips_read: 0,

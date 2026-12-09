@@ -13127,6 +13127,26 @@ twice. The cover and `art_x` are dropped: the map shows either side of the black
 every other box over the map; the maintainer chose that. `[V]` as `screens/job/mod.rs` records it:
 `Panel_JobBlacksmith` (`0x00413155`) stops at x 480.
 
+**C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
+#163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and
+the files look as if they hold the whole picture. They do not: `Intro.smk` (560 × 144),
+`Credits.smk` (640 × 240) and `LOM.SMK` (500 × 144) carry header flags `0x02` and half the rows
+they are shown over; the other 42 films carry `0` and no scanlines (`node tools/media/smkinfo.js`,
+`[V]`). `Smackw32.dll`'s `_SmackToBuffer@28` (`0x403AF0`) doubles the pitch for `0x02` and keeps
+the one-row block writers, so the odd rows stay the black the game cleared (`docs/formats/smk.md`
+*Y-scaling*, `[V]`). Ours reproduced that. **Now each stored row is written twice by default**
+(`screens::movie::rows`, `l2_smk::Decoder::display_as`), `[D]`: the maintainer asked for the full
+picture by default. Repeat, not blend: it is what the DLL's own other scaling bit does (`0x20`,
+the writers at `0x0040B24C`), and a film is palette-indexed, so a row between two rows has no
+index to be without building a nearest-colour table per palette change. *Video scanlines*
+(`Prefs::video_scanlines`, `VideoScanlines=`, `ours/opt-video-scanlines`) is the third row of ours
+on Display, Off by default; On is the original's picture, for the Classic preset (#133) to set.
+Timing and sound are untouched: `Player::tick` and the track never see the row mode. Tests:
+`movies/playback/input_and_drawing.rs`, `options/widget_tests/ours_rows_tests.rs`,
+`l2-smk/src/tests/decoding.rs`.
+Display's box now ends near y 446 of 480 (UX review): one more row of ours fits, a sixth does not;
+the next display enhancement goes behind a fold or into the presets (#133).
+
 **C301 — *Tips once* is a switch of ours, off; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
 `FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from

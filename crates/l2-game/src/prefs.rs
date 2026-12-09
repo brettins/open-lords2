@@ -73,14 +73,12 @@ const KEYS: &[(&str, &str)] = &[
     // draws it, so nothing in the image persists it.
     ("DebugOverlay", "ours"),
     ("FullScreen", "g_optFullScreen 0x0053F228"),
-    // [D] ours: C259 sharp text.
-    ("SharpText", "ours"),
-    // [D] ours: C282 widescreen.
-    ("Wide", "ours"),
-    ("TipsOnce", "ours"),
+    ("SharpText", "ours"), // [D] ours: C259 sharp text.
+    ("Wide", "ours"), // [D] ours: C282 widescreen.
+    ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
+    ("TipsOnce", "ours"), // [D] ours: C301 each tip once, and the tips read.
     ("TipsRead", "ours"),
-    // [D] ours: #155 WASD panning.
-    ("WasdPan", "ours"),
+    ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -206,6 +204,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "FullScreen" => i32::from(p.full_screen),
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
+        "VideoScanlines" => i32::from(p.video_scanlines),
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
@@ -227,6 +226,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "FullScreen" => p.full_screen = v != 0,
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
+        "VideoScanlines" => p.video_scanlines = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
         "TipsRead" => p.tips_read = v as u32 & crate::tip::READ_MASK,
         "WasdPan" => p.wasd_pan = v != 0,

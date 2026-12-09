@@ -3924,6 +3924,18 @@
       "evidence": "V"
     },
     {
+      "id": "ours/opt-video-scanlines",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 5, 'Video scanlines' On/Off: Prefs::video_scanlines. On leaves the odd rows of intro.smk, credits.smk and lom.smk black, as Smackw32's _SmackToBuffer@28 does.",
+      "why": "#163, C299: the three films store half their rows; ours writes each row twice by default and the original's look needs a row.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
       "id": "ours/opt-wasd-pan",
       "status": "invention",
       "removed": false,

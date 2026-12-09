@@ -327,7 +327,12 @@ height either way. With `0x10`, `_SmackToBuffer@28` (`0x403AF0`) sets the row st
 `pitch * 2` but keeps the ordinary block writers at `0x0040CCFC`, which write one row each,
 so **the odd rows are never written and stay as the buffer was cleared — black**; `0x20` uses
 the doubling writers at `0x0040B24C` and no shipped file sets it. The three wide films set
-`0x02`, so the intro plays on alternate lines, and `l2_smk::YScale` is that. **The second
+`0x02`, so the original's intro plays on alternate lines, and `l2_smk::YScale` is that. `0x403B4D`…`0x403B66`
+was read again for #163: `test dl,0x10`, the height halved, the pitch doubled. **Ours fills
+the odd rows by default** (C299, `[D]`): `Decoder::display_as(YScale::Double)` writes each
+stored row twice, as the `0x20` writers would. *Video scanlines* in Display options
+(`Prefs::video_scanlines`, `VideoScanlines=`) restores the original's black rows. The files
+hold no more lines than the stored height: there is nothing else to show. **The second
 source is the naming conflict this resolves**: libsmacker calls `0x02` Y-double and `0x04`
 interlace, FFmpeg the other way round,
 
