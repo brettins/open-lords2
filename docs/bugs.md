@@ -627,19 +627,23 @@ only on a caller. Presentation switch `l2_game::game::Quirks::music_hears_new_co
 the music reads the share with the new county; the stored `+0x60` the AI and the letter read
 is unchanged.
 
-### B298 — A unit on the campaign map is drawn over the herd in front of it
+### B298 — A unit on the campaign map is drawn over every herd and flag, even one in front of it
 
 `Map_DrawFrame` (`0x004050F6`) makes three whole-view passes (`00400000.c:2829-2831`):
-`Map_RenderIso` for the terrain, `FUN_00405602` for `Sprite_TopIt` (`0x004071A0`) and the path
-balls, then `FUN_00405487` for `Map_DrawArmies` (`0x00408438`). The pasture herd is
-`Sprite_TopIt`'s farm arm, so every herd is drawn before every army, mob, merchant and
-transport, and a merchant one row behind a pasture stands on top of its cows. Reported by the
-maintainer; issue #156. [D] on the code; not watched in the original.
+`Map_RenderIso` for the terrain; `FUN_00405602`, which for each tile calls `Sprite_TopIt`
+(`0x004071A0`) and then `Map_DrawPathMarker`; and `FUN_00405487` for `Map_DrawArmies`
+(`0x00408438`). `Sprite_TopIt` draws the town banner, the mercenary marker, the damage
+animation, the pasture herd, the besieger's mark and the garrison banner, so every one of them is
+drawn before every army, mob, merchant and transport. A merchant one row behind a pasture stands
+on its cows, and one behind a castle covers the garrison's flag. Reported by the maintainer;
+issue #156. [D] on the code; not watched in the original.
 
-Reproduced: `draw_herds` before `draw_units`. Presentation switch
-`l2_game::game::Quirks::units_sorted_with_herds`: fixed, herds, path balls and units are drawn
-in one pass by lattice row (`screens::map::row_order`), a row's herd under its ball under its
-unit. Damage and flags stay before that pass, so a herd also covers a neighbouring flag.
+Reproduced: ours draws each overlay kind over the whole view, then the path balls, then
+`draw_units`. Presentation switch `l2_game::game::Quirks::units_in_depth_order`: fixed, the
+overlays, the path balls and the units are drawn in one pass by lattice row
+(`screens::map::row_order`), a row's overlays under its balls under its units. A unit part-way
+across a step sorts with the deeper of its two tiles. The terrain pass, buildings and trees
+included, stays under every unit, as in the original.
 
 ## 2.10 Screens and navigation
 

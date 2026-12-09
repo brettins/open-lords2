@@ -13,9 +13,9 @@ fn shot(game: &mut Game, assets: &Assets, at: (u8, u8)) -> Vec<u8> {
 }
 
 /// B298: `Map_DrawFrame` 0x004050F6 00400000.c:2830-2831 draws the herds (`FUN_00405602`)
-/// before the units (`FUN_00405487`); `Quirks::units_sorted_with_herds` sorts them together.
+/// before the units (`FUN_00405487`); `Quirks::units_in_depth_order` sorts them together.
 ///
-/// **Ablation.** Make the `units_sorted_with_herds` test in `MapScreen::draw` read `false` and
+/// **Ablation.** Make the `units_in_depth_order` test in `MapScreen::draw` read `false` and
 /// the two frames are the same.
 #[test]
 fn the_herd_switch_changes_what_covers_a_unit_behind_a_pasture() {
@@ -36,9 +36,9 @@ fn the_herd_switch_changes_what_covers_a_unit_behind_a_pasture() {
     let covered = herds.iter().take(40).any(|&(hx, hy)| {
         let u = game.kingdom.campaign.units.get_mut(id).expect("the merchant");
         (u.x, u.y, u.sub_tile) = (hx, hy - 1, 0); // one lattice row behind the herd
-        game.presentation_quirks.units_sorted_with_herds = false;
+        game.presentation_quirks.units_in_depth_order = false;
         let faithful = shot(&mut game, &assets, (hx, hy));
-        game.presentation_quirks.units_sorted_with_herds = true;
+        game.presentation_quirks.units_in_depth_order = true;
         faithful != shot(&mut game, &assets, (hx, hy))
     });
     assert!(covered, "a herd in front covers part of the merchant only when fixed");
