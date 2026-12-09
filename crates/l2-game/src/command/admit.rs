@@ -22,6 +22,9 @@ pub enum Claim {
     Withheld,
 }
 
+/// [I] ours: a hostile seat cannot fill stderr.
+const LOGGED: u32 = 32;
+
 pub trait Claims {
     fn claims(&self) -> Vec<Claim>;
 }
@@ -46,10 +49,13 @@ impl Game {
         command.claims().into_iter().find(|&c| !self.admits(c))
     }
 
-    /// Outside the digest: `net` is the seat's.
+    /// Outside the digest: `net` is the seat's. The first `LOGGED` are printed.
     pub(super) fn log_refusal(&mut self, slot: l2_net::PlayerSlot, command: &GameCommand, claim: Claim) {
         self.net.refused += 1;
-        eprintln!("network: {slot:?} (realm {}) sent {command:?}; refused, {claim:?} (#160)", self.player);
+        if self.net.refused <= LOGGED {
+            let what: String = format!("{command:?}").chars().take(120).collect();
+            eprintln!("network: {slot:?} (realm {}) sent {what}; refused, {claim:?} (#160)", self.player);
+        }
     }
 }
 

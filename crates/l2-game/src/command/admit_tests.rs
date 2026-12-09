@@ -10,6 +10,7 @@ use l2_kingdom::siege::Engine;
 use l2_kingdom::tables::Commodity;
 use l2_kingdom::trade::Good;
 use l2_kingdom::unit::{Unit, UnitKind};
+use crate::net::digest;
 
 const OPT_OUT: &[(&str, &str)] = &[
     ("PayForHelp", "pays the sender's own ally the price the world holds"),
@@ -98,12 +99,6 @@ fn hostile(w: &World) -> Vec<GameCommand> {
 
 fn name(cmd: &GameCommand) -> String {
     format!("{cmd:?}").split('(').next().unwrap_or_default().to_string()
-}
-
-fn digest(game: &Game) -> u64 {
-    let mut c = l2_net::Canonical::hashing();
-    crate::net::encode_state(game, &mut c);
-    c.finish().hash
 }
 
 /// A command added to `commands!` without a row here fails.

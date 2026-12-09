@@ -130,11 +130,7 @@ mod tests {
         game
     }
 
-    fn digest(game: &Game) -> u64 {
-        let mut c = l2_net::Canonical::hashing();
-        crate::net::encode_state(game, &mut c);
-        c.finish().hash
-    }
+    use crate::net::digest;
 
     /// Ablation: `debug(c, q)` in `encode_progress` back to four fields.
     #[test]
