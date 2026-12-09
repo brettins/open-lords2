@@ -94,3 +94,23 @@ fn a_herd_in_front_of_an_army_is_drawn_over_it_when_b298_is_fixed() {
         ],
     );
 }
+
+/// B298: a unit part-way across a step is drawn near the tile it left (`campaign::walk_offset`),
+/// so it sorts with that tile when it is the deeper of the two.
+///
+/// **Ablation.** Drop the `sub_tile != 0` block in `row_order` and the herd on the tile the
+/// army is leaving is drawn over it.
+#[test]
+fn a_unit_walking_up_screen_sorts_with_the_tile_it_is_leaving() {
+    let (mut g, _a) = world();
+    let army = army_at(&mut g, 1, 1, 100, (5, 5)); // row 11
+    let left = l2_kingdom::map::index(6, 6); // row 13
+    let u = g.kingdom.campaign.units.get_mut(army).expect("the army");
+    let from = l2_kingdom::movement::STEP_DIRECTIONS.iter().position(|&d| d == (-1, -1));
+    u.facing = from.expect("a diagonal step") as u8;
+    u.sub_tile = 1;
+    assert_eq!(
+        map::row_order(&g, &[left], &[]),
+        vec![map::RowDraw::Herd(left), map::RowDraw::Unit(army)],
+    );
+}
