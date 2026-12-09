@@ -1,5 +1,5 @@
 {
-  "reviewed": "d1ea2d5313e157b2dddcbbf9361efb15465f311c",
+  "reviewed": "0ccda8bc875896eb1eddb81e580093e30336df1b",
   "date": "2026-12-08",
   "behaviours": [
     {
@@ -11,17 +11,24 @@
     },
     {
       "file": "crates/l2-sim/src/runner/modern.rs",
-      "line": 253,
+      "line": 258,
       "address": "0x00478987",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/modern.rs",
-      "line": 230,
+      "line": 232,
       "address": "0x00478987",
       "verdict": "departure",
-      "note": "[I] C272 issue 201: one regroup per partly-named unit at the order; the original regroups once on box release (Battle_CommitSelection 0x0043C247) into one unit, so ours runs RebuildFromFigures' countdowns N times."
+      "note": "[I] C272 issue 201: one regroup per partly-named unit at the order, where the original regroups once on box release (0x0043C247) into one unit; the N-fold rebuild countdown is labelled."
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 241,
+      "address": "0x004891AD",
+      "verdict": "departure",
+      "note": "[I] timing: recentred at the split, where the original's first recentre is Battle_UpdateAllUnits 00480000.c:3635 next update; same centre and target, as targX/Y 0 takes the centre either way and a later order overwrites it."
     }
   ]
 }
