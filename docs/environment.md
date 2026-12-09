@@ -258,9 +258,9 @@ and `pkill -f l2-game` killed every session's game.
 bash tools/run/agent.sh test -p l2-kingdom     # cargo test --no-fail-fast, then the skip count
 bash tools/run/agent.sh cargo build -p l2-game # any cargo command
 bash tools/run/agent.sh start                  # build, then a headless game; prints LORDS2_REMOTE
-bash tools/run/agent.sh start --as host --no-build --size 1280x960 --no-sound
-bash tools/run/agent.sh x xdotool key Escape   # a command on this worktree's display
-bash tools/run/agent.sh run <command>          # a command that needs a display while it runs
+bash tools/run/agent.sh start --as join --no-build   # a second game, same display
+bash tools/run/agent.sh x xdotool key Escape   # a command on the display the started games share
+bash tools/run/agent.sh run <command>          # a command on a display of its own, gone when it ends
 bash tools/run/agent.sh stop [name]            # ends what this worktree started, nothing else
 bash tools/run/agent.sh status
 bash tools/run/agent.sh prune [--delete]       # sandboxes whose worktree is gone
@@ -274,22 +274,33 @@ a large disk. What the sandbox fixes for everything run through it:
 | | |
 |---|---|
 | `CARGO_TARGET_DIR` | `<sandbox>/target` |
-| `HOME`, `XDG_*_HOME`, `LORDS2_SAVES` | under `<sandbox>/home`: `prefs.ini` and saves never land in the player's folder (#166) |
+| `HOME`, `XDG_*_HOME`, `TMPDIR`, `LORDS2_SAVES` | under `<sandbox>`: `prefs.ini` and saves never land in the player's folder (#166) |
 | `LORDS2_DIR`, `LORDS2_DOS_DIR`, `LORDS2_FIXTURES` | from the environment, else `paths.local` here, else the main checkout's. A linked worktree has no `paths.local`, and every install-gated test used to skip there in silence (#166) |
-| display | an `Xvfb` that picks its own free number (`-displayfd`) and takes a cookie only the sandbox holds; `DISPLAY` and `WAYLAND_DISPLAY` are unset for cargo, so nothing reaches the desktop |
-| sound | `PULSE_SINK=l2null`; without that sink the game gets `--no-sound` |
+| display | an `Xvfb` that picks its own free number (`-displayfd`) and takes a cookie only the sandbox holds; `DISPLAY`, `WAYLAND_DISPLAY` and `XDG_SESSION_TYPE` are unset for cargo and Qt and GTK are pinned to X11, so a test's error dialog has no desktop to open on. `--size` applies to the first `start`; a later one that asks for another size is refused |
+| sound | `PULSE_SINK=l2null` when that sink exists. When it does not, the audio servers are made unreachable and the game gets `--no-sound`. The script only reads the sink list: `pactl load-module module-null-sink sink_name=l2null`, once per login, is the maintainer's |
 | `LORDS2_REMOTE` | `<sandbox>/remote/<name>`, one folder per started game |
 
 `test` ends with `install-gated tests skipped: <n>` and the reasons; it adds
 `--show-output`, because libtest swallows a passing test's `SKIP` line. `stop` checks a
-marker in each process's environment before it kills, so a reused pid is never taken.
+marker in each process's environment before it kills, so a reused pid is never taken; with
+no name it also ends a cargo run still going in this worktree.
 
-`.claude/hooks/run-guard.js` refuses the bare forms: `pkill`/`killall` naming the game,
-Xvfb, xdotool or cargo; `kill` fed by `pgrep` of those; `xvfb-run`, `Xvfb`, `xdotool`
-outside the script; and cargo with a `CARGO_TARGET_DIR` or `--target-dir` that is neither
-this worktree's sandbox nor inside the worktree. Cases: `node --test
-tools/run/run-guard.test.js`. Not covered: a game binary launched by path with no
-wrapper, and Windows, where the hook does nothing.
+`.claude/hooks/run-guard.js` refuses the bare forms on every Bash call:
+
+- `pkill` or `killall` naming the game, Xvfb, xdotool, cargo or a build path, and `kill`
+  fed by a search for those;
+- `xvfb-run`, `Xvfb`, `xdotool`, `l2-game` and `play.sh` outside the script;
+- `cargo test`, `run` and `bench` outside the script;
+- a cargo build with a `CARGO_TARGET_DIR` or `--target-dir` that is neither this
+  worktree's sandbox nor inside the worktree;
+- any change to the audio graph: `pactl load-module`, `unload-module`, `set-default-*`,
+  `move-*`; `pw-cli destroy`; `wpctl set-default`; a restart or kill of pipewire or
+  wireplumber. A person may be playing on the same machine.
+
+Cases: `node --test tools/run/run-guard.test.js`. Limits: it reads the command as text,
+so a script file that runs these is not seen; it allows the call when it cannot parse the
+tool call or faults; it does nothing on Windows; and a session whose branch predates it
+has no guard.
 
 What stays on Windows: everything that runs or reads the original *live* -
 `tools/oracle/trace*.ps1`, `runtime.ps1`, `probe.ps1`, `native/` (the DirectDraw
