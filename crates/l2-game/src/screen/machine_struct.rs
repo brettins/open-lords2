@@ -40,6 +40,8 @@ pub struct Machine {
     pub(crate) tip_seat: Option<ScreenId>,
     /// The lockstep clock's `remaining` last frame: [`crate::turn_clock::seat_saw_expiry`].
     pub(crate) clock_seen: Option<i32>,
+    /// [D] ours, #155: presentation, never on [`Game`], so never in the save or the digest.
+    pub(crate) pan_keys: crate::edge_scroll::PanKeys,
 }
 
 

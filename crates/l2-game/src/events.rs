@@ -99,7 +99,14 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        // [D] ours, #155: by position. App_WndProc 0x004B29BE WM_KEYDOWN has no letter case (004b0000.c:1929-1940).
+        if let WindowEvent::KeyboardInput { event: k, .. } = &event {
+            if let Some(c) = pan_letter(&k.physical_key) {
+                self.machine.hold_pan_key(c, k.state.is_pressed() && !self.ctrl && !self.alt);
+            }
+        }
         match event {
+            WindowEvent::Focused(false) => self.machine.release_pan_keys(),
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {
                 if let Some(p) = self.pixels.as_mut() {
@@ -204,3 +211,15 @@ impl ApplicationHandler for App {
     }
 }
 
+
+/// [D] ours, #155: the physical W, A, S and D keys.
+fn pan_letter(key: &winit::keyboard::PhysicalKey) -> Option<char> {
+    use winit::keyboard::{KeyCode, PhysicalKey};
+    match key {
+        PhysicalKey::Code(KeyCode::KeyW) => Some('W'),
+        PhysicalKey::Code(KeyCode::KeyA) => Some('A'),
+        PhysicalKey::Code(KeyCode::KeyS) => Some('S'),
+        PhysicalKey::Code(KeyCode::KeyD) => Some('D'),
+        _ => None,
+    }
+}
