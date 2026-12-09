@@ -99,11 +99,10 @@ impl Game {
     /// nothing. When it lands we refuse a castle besieged, under construction, ruined or full
     /// since; the original splits into it.
     fn offers_castle_split(&self, army: usize, county: u8, tile: (u8, u8)) -> bool {
-        use crate::screens::map::garrison::{castle_county, garrison_refusal};
         usize::from(tile.0.max(tile.1)) < l2_kingdom::map::MAP_DIM
-            && castle_county(&self.kingdom.campaign.map, tile) == Some(county)
+            && super::castle_county(&self.kingdom.campaign.map, tile) == Some(county)
             && self.is_players(county)
-            && !matches!(garrison_refusal(self, army, county), Some(0x121 | 0xA4 | 0xA5 | 0x11B))
+            && !matches!(super::garrison_refusal(self, army, county), Some(0x121 | 0xA4 | 0xA5 | 0x11B))
     }
 }
 

@@ -49,8 +49,13 @@ fn a_castle_split_names_the_senders_own_castle_with_room() {
         ruined.player = 2;
         assert!(ruined.refusal(&split(army, 2, (5, 5))).is_some(), "ruined, under construction, or no room");
     }
+    let mut besieged = g.clone();
+    let mut garrison = Unit::new(UnitKind::Army, 2, 5, 5);
+    (garrison.men, garrison.besieged_by) = (10, 1);
+    besieged.kingdom.counties[2].garrison_unit = besieged.kingdom.campaign.units.spawn(garrison).unwrap();
+    assert!(besieged.refusal(&split(army, 2, (5, 5))).is_some(), "a besieged garrison");
     let mut fits = g.clone();
     let u = fits.kingdom.campaign.units.get_mut(army).unwrap();
     (u.troops[0], u.men) = (10, 10);
-    assert_eq!(fits.refusal(&split(army, 2, (5, 5))), None, "room grew since the offer: still a split");
+    assert_eq!(fits.refusal(&split(army, 2, (5, 5))), None, "an army that now fits: still a split");
 }
