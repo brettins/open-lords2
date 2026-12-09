@@ -182,15 +182,16 @@ pub struct QuirkRow {
     pub home: Home,
 }
 
+/// [D] issue #108: the display and sound rows first, so a new behavioural bug never pushes them out of view.
 pub fn quirk_rows() -> Vec<QuirkRow> {
-    let mut rows: Vec<QuirkRow> = l2_kingdom::Quirk::ALL
+    let mut rows: Vec<QuirkRow> = PRESENTATION
         .iter()
-        .map(|q| QuirkRow { entry: q.entry(), home: Home::Behavioural(*q) })
+        .map(|(field, entry)| QuirkRow { entry, home: Home::Presentation(field) })
         .collect();
     rows.extend(
-        PRESENTATION
+        l2_kingdom::Quirk::ALL
             .iter()
-            .map(|(field, entry)| QuirkRow { entry, home: Home::Presentation(field) }),
+            .map(|q| QuirkRow { entry: q.entry(), home: Home::Behavioural(*q) }),
     );
     rows
 }
@@ -258,10 +259,10 @@ fn tri(group: l2_net::Group) -> u8 {
     }
 }
 
-fn summary_of(row: QuirkRow) -> &'static str {
+pub fn quirk_summary(row: QuirkRow) -> &'static str {
     match row.home {
         Home::Behavioural(q) => q.summary(),
-        Home::Presentation(field) => field,
+        Home::Presentation(field) => crate::game::Quirks::summary(field),
     }
 }
 

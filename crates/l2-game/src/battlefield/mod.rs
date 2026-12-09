@@ -177,32 +177,18 @@ impl BannerLayout {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScrollDir {
-    N,
-    NE,
-    E,
-    SE,
-    S,
-    SW,
-    W,
-    NW,
-}
-
-impl ScrollDir {
-    /// `Map_ScrollStep` (`0x00431F59`)'s `g_battlePhase == 2` half: **one cell**
-    /// per step, against the campaign map's two rows and one column. **[V]**
-    pub fn delta(self) -> (i32, i32) {
-        match self {
-            ScrollDir::N => (0, -1),
-            ScrollDir::NE => (1, -1),
-            ScrollDir::E => (1, 0),
-            ScrollDir::SE => (1, 1),
-            ScrollDir::S => (0, 1),
-            ScrollDir::SW => (-1, 1),
-            ScrollDir::W => (-1, 0),
-            ScrollDir::NW => (-1, -1),
-        }
+/// `Map_ScrollStep` (`0x00431F59`)'s `g_battlePhase == 2` half: one cell per step [V].
+pub fn cell_step(dir: l2_view::campaign::Dir) -> (i32, i32) {
+    use l2_view::campaign::Dir;
+    match dir {
+        Dir::N => (0, -1),
+        Dir::NE => (1, -1),
+        Dir::E => (1, 0),
+        Dir::SE => (1, 1),
+        Dir::S => (0, 1),
+        Dir::SW => (-1, 1),
+        Dir::W => (-1, 0),
+        Dir::NW => (-1, -1),
     }
 }
 
@@ -313,7 +299,7 @@ pub struct LiveBattle {
     pub paused: bool,
     /// `DAT_0055CE70` / `DAT_005678A0`, seeded `(0x20, 0x21)` by `Battle_Start`.
     pub cam: (i32, i32),
-    /// C286: the field's columns at this seat's frame width, refitted by the screen;
+    /// C300: the field's columns at this seat's frame width, refitted by the screen;
     /// C291: and its zoom, `Prefs::battle_zoomed_out`.
     /// not-encoded: presentation, per seat; two seats may differ (C282).
     pub wide: l2_view::scene::Wide,
@@ -368,9 +354,9 @@ pub struct LiveBattle {
     pub latched: bool,
     /// not-encoded: a Modern seat has told the sim it plays Modern (an empty `Command`).
     pub announced: bool,
-    /// not-encoded: C272, the battle units a Modern seat holds. Presentation: `figure.selected` is untouched.
+    /// not-encoded: C272, the men (fighter indices) a Modern seat holds. Presentation: `figure.selected` is untouched.
     pub sel: Vec<u8>,
-    /// not-encoded: Modern's nine control groups, as unit ids.
+    /// not-encoded: Modern's nine control groups, as men.
     pub mgroups: [Vec<u8>; GROUPS],
     /// not-encoded: the group key last pressed with nothing between, for the second press.
     pub last_group: Option<usize>,

@@ -76,14 +76,13 @@ impl Kingdom {
         let rate = rate.clamp(0, crate::tables::MAX_TAX_RATE);
         let moved = self.counties[county].tax_rate != rate;
         self.counties[county].tax_rate = rate;
-        crate::tax::recompute_preview(&self.tables, &mut self.counties[county]);
-        let quirks = self.options.quirks;
-        crate::tax::sum_empire_happiness(
+        crate::tax::recompute(
             &self.tables,
             &mut self.counties,
             &mut self.realms,
+            county,
             self.county_count,
-            quirks,
+            self.options.quirks,
         );
         moved
     }
@@ -315,6 +314,7 @@ impl Kingdom {
             self.county_count,
             &mut self.realms,
             realm,
+            self.options.quirks,
         )
     }
 

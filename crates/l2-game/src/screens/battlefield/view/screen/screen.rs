@@ -20,7 +20,7 @@ use crate::shell::{font, Pen};
 use crate::turn::{self, TurnStep};
 
 impl Screen for BattlefieldScreen {
-    /// C286: the field widens either side of the original window; the panel keeps
+    /// C300: the field widens either side of the original window; the panel keeps
     /// the right edge.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Wide
@@ -67,7 +67,7 @@ impl Screen for BattlefieldScreen {
             return Transition::Pop;
         }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
-        let shift = ctx.game.shift_held;
+        let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let scheme = ctx.game.prefs.battle_controls;
         if let Some(b) = ctx.game.battle.as_deref_mut() {
             b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
@@ -149,7 +149,7 @@ impl Screen for BattlefieldScreen {
                 live.pointer = (x, y);
                 live.update_hover();
                 if live.is_modern() {
-                    self.redraw |= live.m_release(x, y, shift);
+                    self.redraw |= live.m_release(x, y, shift, ctrl);
                     return Transition::Stay;
                 }
                 // **The ladder short-circuits.** `FUN_0043BF07` runs first, and
@@ -168,6 +168,7 @@ impl Screen for BattlefieldScreen {
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 if live.is_modern() {
+                    live.pointer = (x, y);
                     live.update_hover();
                     live.m_double_click(shift);
                 } else {
@@ -262,6 +263,7 @@ impl Screen for BattlefieldScreen {
             ctx.game.films.finished = None;
         }
         let speed = ctx.game.prefs.scroll_speed;
+        let edge = ctx.game.scroll_dir;
         let scheme = ctx.game.prefs.battle_controls;
         let steps = if ctx.game.multiplayer || ctx.game.net.lockstep { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
@@ -270,7 +272,7 @@ impl Screen for BattlefieldScreen {
         if after_film {
             live.skip_outcome();
         }
-        live.edge_scroll(speed);
+        live.edge_scroll(edge, speed);
         // In a network game `net::frame` steps the battle on its tick.
         // Battle_Frame 004b0000.c:6940 runs the passes ticksDue times, FUN_004BB978 [V].
         for _ in 0..(0..steps).map(|_| live.ticks_this_frame()).sum::<u32>() {
@@ -424,7 +426,7 @@ impl Screen for BattlefieldScreen {
             }
         }
 
-        // C286: the banner, PAUSED and the outcome window sit where a `Centred` box
+        // C300: the banner, PAUSED and the outcome window sit where a `Centred` box
         // does, so the battle film (`MovieScreen`) lands in the window's recess.
         let own = canvas.origin;
         canvas.origin = (canvas.width as i32 - l2_view::canvas::WIDTH as i32) / 2;

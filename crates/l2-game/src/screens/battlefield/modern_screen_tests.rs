@@ -50,7 +50,7 @@ fn feed(s: &mut BattlefieldScreen, game: &mut Game, events: &[Event]) {
 /// Ablate `live.is_modern()` in the `Event::Click`/`Event::Release` arms: the Modern seat's click
 /// takes the original's path and sets `figure.selected`.
 #[test]
-fn a_modern_seats_click_selects_a_unit_and_a_classic_seats_selects_figures() {
+fn a_modern_seats_click_holds_a_man_on_the_seat_and_a_classic_seats_selects_figures() {
     for modern in [true, false] {
         let mut g = game(if modern { BattleControls::Modern } else { BattleControls::Classic });
         let mut s = BattlefieldScreen::new();
@@ -73,7 +73,7 @@ fn a_modern_seats_keys_and_right_click_send_commands_even_paused() {
     s.update(&mut Ctx { game: &mut g, assets: &crate::game::Assets::placeholder() });
     let (x, y) = man(&mut g);
     feed(&mut s, &mut g, &[Event::Pointer { x, y }, Event::Click { x, y }, Event::Release { x, y }]);
-    let unit = g.battle.as_deref().expect("a battle").sel[0] as usize;
+    let man = g.battle.as_deref().expect("a battle").sel[0];
     g.battle.as_deref_mut().expect("a battle").deferred = true;
     let (tx, ty) = (x + 3 * 32, y);
     feed(&mut s, &mut g, &[Event::Pointer { x: tx, y: ty }, Event::RightClick { x: tx, y: ty }, Event::KeyDown(Key::Char('S'))]);
@@ -82,7 +82,7 @@ fn a_modern_seats_keys_and_right_click_send_commands_even_paused() {
         .outbox
         .iter()
         .filter_map(|o| match o {
-            BattleOp::Command { verb, units, .. } if units == &vec![unit as u8] => Some(*verb),
+            BattleOp::Command { verb, men, .. } if men == &vec![man] => Some(*verb),
             _ => None,
         })
         .collect();

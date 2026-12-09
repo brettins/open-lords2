@@ -196,6 +196,7 @@ pub(crate) fn panic_hook() {
     let default = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         default(info);
+        super::grab::free_for_crash();
         let bt = std::backtrace::Backtrace::force_capture().to_string();
         let screen = l2_game::crash::screen();
         let text = l2_game::crash::report(&info.to_string(), screen.as_deref(), &bt);

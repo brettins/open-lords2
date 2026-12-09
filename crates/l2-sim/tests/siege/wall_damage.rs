@@ -88,23 +88,26 @@ fn a_shot_counts_on_masonry_by_elevation_and_not_on_the_wall_flag() {
         if c.surface == SURFACE_RAMPART_WALK {
             assert_eq!(c.flags & FLAG_WALL, 0, "the walk carries no 0x20");
             assert!(siege::shot_damages_wall(c), "and a shot still counts on it");
-            assert_eq!(c.terrain, 1, "the builder's seed, so fifteen shots bring it down");
+            assert_eq!(c.terrain, 0, "FUN_0046C7FC(0) at 0x0047E254, so the sixteenth shot brings it down");
             walk += 1;
         }
     }
     assert!(walk > 0, "our_castle(2) has a rampart walk at all");
 
-    let mut c = field.cells[34 * 80 + 40].clone();
-    assert_eq!(c.flags & FLAG_WALL, FLAG_WALL, "the south wall at (40, 34)");
-    assert!(siege::shot_damages_wall(&c), "the curtain counts too");
-    c.flags &= !FLAG_WALL;
-    assert!(siege::shot_damages_wall(&c), "and the flag is not what said so");
+    // Missile_Step 0x00492C8B class 3 tests `surface == 4` only; code 8 is surface 8 (#9).
+    // Ablation: `|| cell.surface == SURFACE_WALL` in `shot_damages_wall`.
+    let c = field.cells[34 * 80 + 40].clone();
+    assert_eq!((c.surface, c.flags & FLAG_WALL), (SURFACE_WALL, FLAG_WALL), "the south wall at (40, 34)");
+    assert!(!siege::shot_damages_wall(&c), "a shot does not count on surface 8");
+    let mut walk = c.clone();
+    walk.surface = SURFACE_RAMPART_WALK;
+    assert!(siege::shot_damages_wall(&walk), "and the flag is not what says so");
 
-    let mut low = field.cells[34 * 80 + 40].clone();
+    let mut low = walk.clone();
     low.elevation = 0;
     assert!(!siege::shot_damages_wall(&low));
     for s in [SURFACE_BAILEY, siege::SURFACE_COLLAPSED] {
-        let mut o = field.cells[34 * 80 + 40].clone();
+        let mut o = walk.clone();
         o.surface = s;
         assert!(!siege::shot_damages_wall(&o), "surface {s} is not masonry");
     }
@@ -116,7 +119,7 @@ fn a_shot_counts_on_masonry_by_elevation_and_not_on_the_wall_flag() {
 #[test]
 fn a_catapult_raises_the_cell_byte_of_the_wall_it_is_aimed_at() {
     let damaged = |r: &BattleRunner, s: u8| {
-        r.field.cells.iter().filter(|c| c.terrain > 1 && c.surface == s).count()
+        r.field.cells.iter().filter(|c| c.terrain > 0 && c.surface == s).count()
     };
     // `Battle_Start` (`0x004778A0`, 00470000.c:3060) draws the approach lane,
     // so which of the four the party climbs is the seed's; the storming party
@@ -141,3 +144,36 @@ fn a_catapult_raises_the_cell_byte_of_the_wall_it_is_aimed_at() {
 }
 
 
+
+/// `Wall_Collapse` (`0x0047DFE0`): `flags2 = (flags2 & 0xE3) | 4`, then every
+/// surface-9 cell takes its frame from `0x004D7930` on the mask of neighbours
+/// at surface 9, 3, 1 or 5. Ablation: drop `retile_rubble(field)` from
+/// `collapse_wall` and the frames stay 0x55 (#194).
+#[test]
+fn a_collapsed_wall_is_rubble_from_the_ground_sheet() {
+    let mut field = l2_sim::runner::blank_field();
+    let at = |x: usize, y: usize| y * 80 + x;
+    for x in 38..=42 {
+        let c = &mut field.cells[at(x, 40)];
+        (c.surface, c.elevation, c.gfx, c.flags2) = (SURFACE_RAMPART_WALK, 2, 0x55, 0);
+    }
+    for x in 0..80 {
+        field.cells[at(x, 39)].surface = siege::SURFACE_FIELD;
+        field.cells[at(x, 41)].surface = SURFACE_BAILEY;
+    }
+    let mut s = SiegeState::castle(0);
+
+    assert_eq!(siege::collapse_wall(&mut field, &mut s, at(40, 40)), 1, "one bailey neighbour");
+    let c = field.cells[at(40, 40)];
+    assert_eq!((c.surface, c.flags, c.elevation, c.tileset()), (9, 2, 0, 1));
+    assert_eq!(c.gfx, 0x2F, "entry 6: east and west still wall");
+    assert_eq!(field.cells[at(39, 40)].gfx, 0x55, "a standing cell is not re-tiled");
+    assert_eq!(field.cells[at(39, 40)].tileset(), 0);
+
+    siege::collapse_wall(&mut field, &mut s, at(41, 40));
+    assert_eq!(field.cells[at(40, 40)].gfx, 0x27, "entry 4: re-tiled, only west is wall");
+    assert_eq!(field.cells[at(41, 40)].gfx, 0x23, "entry 2: only east is wall");
+
+    siege::collapse_wall(&mut field, &mut s, at(39, 40));
+    assert_eq!(field.cells[at(40, 40)].gfx, 0x20, "entry 0: open all round");
+}

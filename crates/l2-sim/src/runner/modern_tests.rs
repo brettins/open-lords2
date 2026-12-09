@@ -40,6 +40,11 @@ pub(super) fn put(r: &mut BattleRunner, unit: usize, x: u8, y: u8) {
     r.settle();
 }
 
+/// The living men of `units`, as a `Command` names them.
+pub(super) fn men(r: &BattleRunner, units: &[usize]) -> Vec<u8> {
+    units.iter().flat_map(|&u| r.members(u)).map(|m| m as u8).collect()
+}
+
 pub(super) fn announce(r: &mut BattleRunner) {
     assert!(r.command(ME, &[], Verb::Stop, (0, 0), None, false).is_some());
 }
@@ -54,15 +59,15 @@ pub(super) fn states(r: &BattleRunner, unit: usize) -> Vec<State> {
     r.members(unit).into_iter().map(|m| r.sim.figures[r.fighters[m].sim].state).collect()
 }
 
-/// Ablate `all(own)` in `command` and the foe's unit is ordered by realm 2.
+/// Ablate the owner test in `command` and the foe's men are ordered by realm 2.
 #[test]
 fn a_command_naming_another_realms_unit_is_refused_whole() {
     let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Pikemen, 4)]);
     let (mine, theirs) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
     let before = (bytes(&r), r.units.get(mine).target_x);
-    assert_eq!(r.command(ME, &[mine as u8, theirs as u8], Verb::Move, (60, 60), None, false), None);
-    assert_eq!(r.command(ME, &[0], Verb::Move, (60, 60), None, false), None, "slot 0 is no unit");
-    assert_eq!(r.command(ME, &[mine as u8], Verb::Move, (60, 60), Some(0), false), None, "own man as target");
+    assert_eq!(r.command(ME, &men(&r, &[mine, theirs]), Verb::Move, (60, 60), None, false), None);
+    assert_eq!(r.command(ME, &[200], Verb::Move, (60, 60), None, false), None, "no such man");
+    assert_eq!(r.command(ME, &men(&r, &[mine]), Verb::Move, (60, 60), Some(0), false), None, "own man as target");
     assert_eq!((bytes(&r), r.units.get(mine).target_x), before, "nothing changed, not even the flag");
     assert!(!r.modern.plays(ME));
 }
@@ -75,11 +80,11 @@ fn a_group_move_keeps_the_units_relative_positions_unless_it_lands_inside_them()
     put(&mut r, a, 10, 20);
     put(&mut r, b, 10, 30);
     let (ay, by) = (r.units.get(a).y as i32, r.units.get(b).y as i32);
-    r.command(ME, &[a as u8, b as u8], Verb::Move, (50, 50), None, false);
+    r.command(ME, &men(&r, &[a, b]), Verb::Move, (50, 50), None, false);
     let (ta, tb) = (r.units.get(a).target_y as i32, r.units.get(b).target_y as i32);
     assert_eq!(tb - ta, by - ay, "ten cells apart before, ten after");
     assert_eq!((ta + tb) / 2, 50, "centred on the click");
-    r.command(ME, &[a as u8, b as u8], Verb::Move, (11, 25), None, false);
+    r.command(ME, &men(&r, &[a, b]), Verb::Move, (11, 25), None, false);
     let t = |u: usize| (r.units.get(u).target_x, r.units.get(u).target_y);
     assert_eq!((t(a), t(b)), ((11, 25), (11, 25)), "a click between them gathers them");
 }
@@ -110,7 +115,7 @@ fn move_and_hold_ignore_a_near_enemy_and_stop_and_attack_move_engage() {
         let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
         put(&mut r, mine, 20, 40);
         put(&mut r, foe, 25, 40);
-        r.command(ME, &[mine as u8], verb, (20, 40), None, false);
+        r.command(ME, &men(&r, &[mine]), verb, (20, 40), None, false);
         r.step();
         assert_eq!(r.units.get(mine).halted, engages, "{verb:?}");
     }
@@ -158,8 +163,8 @@ fn a_shift_order_waits_for_the_men_to_stand_at_the_first_target() {
     let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 1)]);
     let mine = unit_of_troop(&r, Troop::Swordsmen);
     put(&mut r, mine, 20, 40);
-    r.command(ME, &[mine as u8], Verb::Move, (26, 40), None, false);
-    r.command(ME, &[mine as u8], Verb::Move, (26, 46), None, true);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (26, 40), None, false);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (26, 46), None, true);
     assert_eq!(r.modern.mode(mine).queue.len(), 1);
     assert_eq!(r.units.get(mine).target_y, 40, "still bound for the first");
     let mut ticks = 0;
@@ -171,12 +176,12 @@ fn a_shift_order_waits_for_the_men_to_stand_at_the_first_target() {
     assert_eq!(r.units.get(mine).target_y, 46);
 }
 
-/// Ablate the `f.selected = s` restore in `merge_units` and `selected` stays set.
+/// Ablate the `f.selected = s` restore in `regroup_men` and `selected` stays set.
 #[test]
 fn merge_makes_one_unit_and_leaves_figure_selected_alone() {
     let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Pikemen, 4)], &[(Troop::Peasants, 1)]);
     let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
-    let merged = r.command(ME, &[a as u8, b as u8], Verb::Merge, (0, 0), None, false).expect("own units");
+    let merged = r.command(ME, &men(&r, &[a, b]), Verb::Merge, (0, 0), None, false).expect("own units");
     assert!(merged != 0 && merged != a && merged != b);
     r.settle();
     assert_eq!(r.members(merged).len(), 8);
@@ -190,8 +195,8 @@ fn the_modern_block_is_empty_for_classic_and_round_trips_with_a_queue() {
     r.run(5);
     assert_eq!(r.modern, Modern::default(), "no seat commanded: the sweep touched nothing");
     let mine = unit_of_troop(&r, Troop::Swordsmen);
-    r.command(ME, &[mine as u8], Verb::AttackMove, (30, 40), None, false);
-    r.command(ME, &[mine as u8], Verb::Move, (30, 50), None, true);
+    r.command(ME, &men(&r, &[mine]), Verb::AttackMove, (30, 40), None, false);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (30, 50), None, true);
     r.run(3);
     let back = BattleRunner::decode(&mut Reader::new(&bytes(&r))).expect("our own bytes");
     assert_eq!(back.modern, r.modern);
@@ -207,7 +212,7 @@ fn a_touched_modern_unit_joins_the_melee_like_an_ai_unit_and_a_moved_one_does_no
         let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
         put(&mut r, mine, 5, 5);
         put(&mut r, foe, 70, 70);
-        r.command(ME, &[mine as u8], verb, (5, 5), None, false);
+        r.command(ME, &men(&r, &[mine]), verb, (5, 5), None, false);
         r.join_melee(mine);
         assert_eq!(states(&r, mine).iter().all(|&s| s == State::Chasing), joins, "{verb:?}");
         r.join_melee(foe);
@@ -222,9 +227,9 @@ fn the_same_commands_give_the_same_state() {
         let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Archers, 4)], &[(Troop::Peasants, 4)]);
         let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Archers));
         announce(&mut r);
-        r.command(ME, &[a as u8, b as u8], Verb::AttackMove, (40, 40), None, false);
+        r.command(ME, &men(&r, &[a, b]), Verb::AttackMove, (40, 40), None, false);
         r.run(60);
-        r.command(ME, &[b as u8], Verb::Hold, (0, 0), None, false);
+        r.command(ME, &men(&r, &[b]), Verb::Hold, (0, 0), None, false);
         r.run(20);
         bytes(&r)
     };

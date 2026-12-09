@@ -42,15 +42,15 @@ pub mod window {
 }
 
 impl Event {
-    /// C282: the pointer moved `dx` columns, from frame to a screen's own x.
-    pub fn shifted(self, dx: i32) -> Event {
+    /// C282: the pointer's x mapped by `f`; an event without a pointer is unchanged.
+    pub fn map_x(self, f: impl Fn(i32) -> i32) -> Event {
         match self {
-            Event::Pointer { x, y } => Event::Pointer { x: x + dx, y },
-            Event::Click { x, y } => Event::Click { x: x + dx, y },
-            Event::RightClick { x, y } => Event::RightClick { x: x + dx, y },
-            Event::DoubleClick { x, y } => Event::DoubleClick { x: x + dx, y },
-            Event::Release { x, y } => Event::Release { x: x + dx, y },
-            Event::RightPress { x, y } => Event::RightPress { x: x + dx, y },
+            Event::Pointer { x, y } => Event::Pointer { x: f(x), y },
+            Event::Click { x, y } => Event::Click { x: f(x), y },
+            Event::RightClick { x, y } => Event::RightClick { x: f(x), y },
+            Event::DoubleClick { x, y } => Event::DoubleClick { x: f(x), y },
+            Event::Release { x, y } => Event::Release { x: f(x), y },
+            Event::RightPress { x, y } => Event::RightPress { x: f(x), y },
             e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft) => e,
         }
     }

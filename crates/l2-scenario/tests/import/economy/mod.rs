@@ -6,6 +6,7 @@ mod tax_and_happiness;
 pub use tax_and_happiness::*;
 mod forecasts_and_events;
 mod advanced_forecast;
+mod grain_available;
 pub use forecasts_and_events::*;
 
 use super::*;

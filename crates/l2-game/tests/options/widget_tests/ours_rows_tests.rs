@@ -18,11 +18,12 @@ fn full_screen_flips_the_preference_and_leaves_the_panel() {
 }
 
 #[test]
-/// C283. Ablate the `Setting::Wide` or `Setting::SharpText` arm of `toggle`.
-fn wide_screen_and_sharp_text_flip_their_preferences() {
+/// C283, C299. Ablate the `Setting::Wide`, `Setting::SharpText` or `Setting::VideoScanlines` arm of `toggle`.
+fn wide_screen_sharp_text_and_video_scanlines_flip_their_preferences() {
     for (setting, read) in [
         (Setting::Wide, (|p: &Prefs| p.wide) as fn(&Prefs) -> bool),
         (Setting::SharpText, |p: &Prefs| p.sharp_text),
+        (Setting::VideoScanlines, |p: &Prefs| p.video_scanlines),
     ] {
         let (mut game, assets) = world();
         let before = read(&game.prefs);
@@ -46,6 +47,40 @@ fn battle_controls_go_modern_and_back_without_touching_the_world() {
     press_and_wait(&mut screen, &mut game, &assets, x, y);
     assert_eq!(game.prefs.battle_controls, BattleControls::Classic);
     assert_eq!(l2_kingdom::save::checksum(&game.kingdom), digest, "a seat's scheme is out of the digest");
+}
+
+#[test]
+/// #155: on by default, and the row turns it off. Ablate the `Setting::WasdPan` arm of `toggle`.
+fn the_wasd_row_turns_map_panning_off_and_on() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Advanced);
+    let (x, y) = mid(row(Page::Advanced, Setting::WasdPan).hit());
+    assert!(game.prefs.wasd_pan, "on by default");
+    assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
+    assert!(!game.prefs.wasd_pan);
+    press_and_wait(&mut screen, &mut game, &assets, x, y);
+    assert!(game.prefs.wasd_pan);
+}
+
+#[test]
+/// #192: Full screen by default; the row goes round its three. Ablate the `Setting::KeepPointer` arm of `toggle`.
+fn the_keep_mouse_row_goes_round_its_three_settings() {
+    use l2_game::pointer_grab::KeepPointer;
+    use l2_game::screens::options::state_word;
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Advanced);
+    let r = row(Page::Advanced, Setting::KeepPointer);
+    let (x, y) = mid(r.hit());
+    for (want, word) in [
+        (KeepPointer::FullScreen, "Full screen"),
+        (KeepPointer::Always, "Always"),
+        (KeepPointer::Off, "Off"),
+        (KeepPointer::FullScreen, "Full screen"),
+    ] {
+        assert_eq!(game.prefs.keep_pointer, want);
+        assert_eq!(state_word(&r, &Ctx { game: &mut game, assets: &assets }), word);
+        assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
+    }
 }
 
 #[test]
@@ -103,4 +138,25 @@ fn a_captioned_rule_separates_the_original_rows_from_ours() {
         screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
         assert_eq!(canvas.at(0x60, (y + 8) as usize), l2_game::shell::font::TEXT, "{page:?}: the rule");
     }
+}
+
+#[test]
+/// #163, C299. Ablate `video_scanlines: false` in `Prefs::default`, the `VideoScanlines` arm of
+/// `prefs::set`, or the `!scanlines` guard in `screens::movie::rows`.
+fn video_scanlines_are_off_by_default_survive_the_file_and_only_touch_the_0x02_films() {
+    use l2_game::screens::movie::rows;
+    use l2_smk::YScale;
+    assert!(!Prefs::default().video_scanlines, "the default is the full picture");
+    assert!(!l2_game::prefs::decode(&l2_game::prefs::encode(&Prefs::default())).video_scanlines);
+    let on = Prefs { video_scanlines: true, ..Prefs::default() };
+    assert!(l2_game::prefs::decode(&l2_game::prefs::encode(&on)).video_scanlines);
+    assert_eq!(rows(YScale::Interlace, false), YScale::Double, "each row twice: 0x0040B24C");
+    assert_eq!(rows(YScale::Interlace, true), YScale::Interlace, "_SmackToBuffer@28 0x403AF0, bit 0x10");
+    for scanlines in [false, true] {
+        assert_eq!(rows(YScale::One, scanlines), YScale::One, "the 42 unscaled films");
+        assert_eq!(rows(YScale::Double, scanlines), YScale::Double);
+    }
+    let row = row(Page::Display, Setting::VideoScanlines);
+    assert_eq!(row.label, options::Label::Ours("Video scanlines"));
+    assert!(row.is_ours(), "under the rows of ours");
 }

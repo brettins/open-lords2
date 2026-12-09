@@ -12,7 +12,7 @@ impl MapScreen {
         if fw == self.frame_w {
             return;
         }
-        let (old, extra) = (self.frame_w - CANVAS_W, fw - CANVAS_W);
+        let (old, extra) = (Frame::wide_origin(self.frame_w), Frame::wide_origin(fw));
         let moved = |z: Zoom| z.widened(old).shift(&z) - z.widened(extra).shift(&z);
         let base = self.zoom.base();
         self.zoom = base.widened(extra);
@@ -29,6 +29,6 @@ impl MapScreen {
 
     /// C282: the frame's left edge, 0 at 640 wide.
     pub(crate) fn left(&self) -> i32 {
-        CANVAS_W - self.frame_w
+        -Frame::wide_origin(self.frame_w)
     }
 }

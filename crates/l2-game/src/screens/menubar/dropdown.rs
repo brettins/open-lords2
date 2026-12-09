@@ -106,8 +106,8 @@ impl Screen for DropdownScreen {
         format!("Menu {} - screen 0x32", MENUS[self.menu].fallback)
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {

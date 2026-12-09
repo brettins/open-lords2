@@ -1,4 +1,4 @@
-//! C286: the battlefield over a frame wider than 640.
+//! C300: the battlefield over a frame wider than 640.
 
 use super::*;
 
@@ -22,7 +22,7 @@ fn painted_after(fitted: usize, fw: usize) -> Option<Canvas> {
     Some(canvas)
 }
 
-/// C286. The original 15 columns draw what they drew at 640, in the field's middle,
+/// C300. The original 15 columns draw what they drew at 640, in the field's middle,
 /// and the panel keeps the right edge. Ablation, run: `side` 0 in `Wide::of` puts the
 /// window at the field's left edge and the columns compared show other cells.
 #[test]
@@ -44,7 +44,7 @@ fn a_wide_field_shows_the_original_window_in_its_middle_and_more_either_side() {
     assert!(black.count() < 100, "the new columns are ground, not the clear");
 }
 
-/// C286: Wide screen turned off from Options mid-battle; the battle under the box is
+/// C300: Wide screen turned off from Options mid-battle; the battle under the box is
 /// not refitted, yet draws at the frame it is given.
 /// Ablation, run: `camera_at` reading `self.wide` draws the 960 window 160 columns left.
 #[test]

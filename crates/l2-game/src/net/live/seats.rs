@@ -16,6 +16,20 @@ pub fn name_of(game: &Game, slot: PlayerSlot) -> String {
     roster.or(realm).unwrap_or_else(|| "A player".into())
 }
 
+/// #28: a joiner speaks only for the seat the host gave its connection (`seat_peers`,
+/// a rejoin), never the one its packet names. `Net_ApplyPacket` (`0x0043EAC1`) takes
+/// the lord from the payload; netcode is the exception (`docs/netcode.md`).
+pub(super) fn admit_sender(peers: &mut Vec<(PeerId, PlayerSlot)>, peer: PeerId, from: PlayerSlot) -> bool {
+    if let Some(&(_, bound)) = peers.iter().find(|&&(p, _)| p == peer) {
+        return bound == from;
+    }
+    if peers.iter().any(|&(_, s)| s == from) {
+        return false;
+    }
+    peers.push((peer, from));
+    true
+}
+
 impl Live {
     /// C260: a seat taken back into a game under way; `game` is `resync::rebuild`'s.
     pub fn rejoin(transport: TcpTransport, game: &mut Game, r: &Rejoin) -> Result<Live, String> {
@@ -193,7 +207,9 @@ impl Live {
     pub(super) fn knock(&mut self, game: &Game, peer: PeerId, join: &Join) {
         self.strangers.retain(|&p| p != peer);
         let h = &join.hello;
+        // #29: a rejoin past a save bump would fail the resync's decode.
         let same = h.protocol == PROTOCOL_VERSION
+            && h.engine == super::super::start::engine()
             && h.ruleset_hash == Canonical::hash_of(&game.kingdom.tables)
             && h.quirks == game.kingdom.options.quirks.bits();
         let mine = |i: &super::super::InstallId| !i.is_nil() && i.0 == join.install;
@@ -235,6 +251,7 @@ impl Live {
                 hash,
                 roster: game.net.roster.clone(),
                 state,
+                delay: self.session.config().input_delay as u8,
             };
             self.send(peer, &Message::Rejoin(Box::new(r)));
             for packet in self.session.unsimulated(slot) {
@@ -249,5 +266,34 @@ impl Live {
             self.peers.push((peer, slot));
             game.net.notice = Some((format!("{} is back.", name_of(game, slot)), NOTICE));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::admit_sender;
+    use l2_net::{PeerId, PlayerSlot};
+
+    fn bound() -> Vec<(PeerId, PlayerSlot)> {
+        vec![(PeerId(1), PlayerSlot::new(1)), (PeerId(2), PlayerSlot::new(2))]
+    }
+
+    /// #28. Ablation: `return bound == from;` → `return true;`.
+    #[test]
+    fn a_joiner_cannot_send_as_another_seat() {
+        let mut peers = bound();
+        assert!(admit_sender(&mut peers, PeerId(1), PlayerSlot::new(1)), "its own seat passes");
+        assert!(!admit_sender(&mut peers, PeerId(1), PlayerSlot::new(2)), "another joiner's seat is refused");
+        assert!(!admit_sender(&mut peers, PeerId(1), PlayerSlot::new(3)), "an unheld seat is refused too");
+        assert_eq!(peers, bound(), "a refusal binds nothing");
+    }
+
+    /// #28. Ablation: the `any(|&(_, s)| s == from)` refusal.
+    #[test]
+    fn an_unbound_connection_cannot_claim_a_held_seat() {
+        let mut peers = bound();
+        assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(2)));
+        assert!(admit_sender(&mut peers, PeerId(9), PlayerSlot::new(3)), "a free seat binds");
+        assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(1)), "and holds it from then on");
     }
 }

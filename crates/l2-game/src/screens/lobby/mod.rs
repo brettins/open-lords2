@@ -222,6 +222,10 @@ impl Screen for LobbyScreen {
         ScreenId::Lobby
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, _ctx: &Ctx) -> String {
         match self.page {
             Page::Entry => "Multiple players",

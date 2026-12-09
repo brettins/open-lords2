@@ -22,6 +22,7 @@ impl Quirk {
         Quirk::SplitShortfallGoesUneaten,
         Quirk::FullHealthBandsGood,
         Quirk::UpgradeForgivesUnpaidCastle,
+        Quirk::UnsownFieldLooksSown,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -47,6 +48,7 @@ impl Quirk {
             Quirk::SplitShortfallGoesUneaten => "B109",
             Quirk::FullHealthBandsGood => "B274",
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
+            Quirk::UnsownFieldLooksSown => "B294",
         }
     }
 
@@ -73,6 +75,7 @@ impl Quirk {
             Quirk::SplitShortfallGoesUneaten => "SplitShortfallGoesUneaten",
             Quirk::FullHealthBandsGood => "FullHealthBandsGood",
             Quirk::UpgradeForgivesUnpaidCastle => "UpgradeForgivesUnpaidCastle",
+            Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
         }
     }
 
@@ -119,6 +122,8 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => {
                 "Upgrading an unfinished castle forgives what it still owed"
             }
+            // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
+            Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
         }
     }
 

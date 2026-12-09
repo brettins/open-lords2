@@ -43,6 +43,9 @@ pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108);
 /// [D] C283: a row of ours is the originals' pitch, 0x20.
 pub const OURS_ROW_H: i32 = 0x20;
 
+/// [D] ours, #192: the Keep mouse row's note, a body line under its word, in the pitch.
+pub const KEEP_NOTE_DY: i32 = 16;
+
 /// [D] C290: one row slot under the original's last row, holding [`OURS_CAPTION`].
 pub const DIVIDER_H: i32 = OURS_ROW_H;
 /// [D] C290: our words; no `L2.eng` group names the rows of ours.
@@ -93,10 +96,16 @@ pub enum Setting {
     Wide,
     /// [D] ours, C259 / C283: `Prefs::sharp_text`.
     SharpText,
+    /// [D] ours, #163 / C299: `Prefs::video_scanlines`.
+    VideoScanlines,
     /// [D] ours, C291: `Prefs::battle_zoomed_out`, the same switch as Z in a battle.
     BattleZoom,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
+    /// [D] ours, #155: `Prefs::wasd_pan`.
+    WasdPan,
+    /// [D] ours, #192: `Prefs::keep_pointer`, three states.
+    KeepPointer,
     /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
     OriginalBugs,
 }
@@ -153,6 +162,12 @@ pub(super) const WIDGET: i32 = 24;
 /// `Widget_Draw` (`0x0040CFD2`) draws `base + 1` while the press timer runs.
 pub const WIDGET_FRAME: usize = 25;
 
+/// [D] C241: the help viewer's arrows, `System.pl8` 35/37 (`SaveLoad_Scroll`
+/// `0x00434346`), right of the heading and clear of every row.
+pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, 35), (0x248, 0x58, 37)];
+/// [D] C283: the rows that fit above the bottom frame; the last two run left of the OK.
+pub const QUIRK_ROWS: usize = 20;
+
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///
 /// Group 50 holds **five** strings — a heading and four rows — and the widget
@@ -207,10 +222,28 @@ const ADVANCED: &[Row] = &[
         setting: Setting::BattleControls,
     },
     Row {
-        label: Label::Ours("The original's bugs"),
+        label: Label::Ours("WASD scrolls map"),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
+        kind: crate::arm!("ours/opt-wasd-pan", Delayed),
+        words: Words::OnOff,
+        setting: Setting::WasdPan,
+    },
+    Row {
+        label: Label::Ours("Keep mouse in game"),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
+        state_x: 0x140,
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
+        kind: crate::arm!("ours/opt-keep-pointer", Delayed),
+        words: Words::Keep,
+        setting: Setting::KeepPointer,
+    },
+    Row {
+        label: Label::Ours("The original's bugs"),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
+        state_x: 0x140,
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),
         kind: crate::arm!("ours/opt-original-bugs", Delayed),
         words: Words::YesNo,
         setting: Setting::OriginalBugs,
@@ -263,7 +296,7 @@ const SOUND: &[Row] = &[
 /// Two rows **and two different word pairs**: *Animations* is On/Off (group 19)
 /// and *Full screen* is Yes/No (group 18), on the same panel. Group 52 index 3,
 /// *"(F5 key re-sizes window to 640x480)"*, is drawn only while the game is
-/// windowed. `[V]` The two rows after them are ours, C283.
+/// windowed. `[V]` The rows after them are ours, C283.
 const DISPLAY: &[Row] = &[
     Row {
         label: Label::Eng(1),
@@ -302,10 +335,19 @@ const DISPLAY: &[Row] = &[
         setting: Setting::SharpText,
     },
     Row {
-        label: Label::Ours("Battle zoom-out (Z)"),
+        label: Label::Ours("Video scanlines"),
         label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 2),
         state_x: 0x140,
         widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 2),
+        kind: crate::arm!("ours/opt-video-scanlines", Delayed),
+        words: Words::OnOff,
+        setting: Setting::VideoScanlines,
+    },
+    Row {
+        label: Label::Ours("Battle zoom-out (Z)"),
+        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 3),
+        state_x: 0x140,
+        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-battle-zoom", Delayed),
         words: Words::YesNo,
         setting: Setting::BattleZoom,

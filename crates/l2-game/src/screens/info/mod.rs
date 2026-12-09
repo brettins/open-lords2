@@ -130,10 +130,6 @@ pub use painters::*;
 
 use crate::press::{Press, Widget};
 
-fn at_screen_edge(x: i32, y: i32) -> bool {
-    x <= 0 || y <= 0 || x >= l2_view::canvas::WIDTH as i32 - 1 || y >= l2_view::canvas::HEIGHT as i32 - 1
-}
-
 pub struct InfoScreen {
     target: Target,
     status: String,

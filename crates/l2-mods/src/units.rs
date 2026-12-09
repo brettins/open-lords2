@@ -1,6 +1,6 @@
 //! This is the half of the platform `docs/decisions.md` C11 is really about.
 
-use crate::ruleset::{RuleError, Ruleset};
+use crate::ruleset::{range_err, RuleError, Ruleset};
 use l2_sim::{Troop, TroopStats, TroopTable, ALL_TROOPS};
 
 pub const UNIT_IDS: [&str; ALL_TROOPS.len()] = [
@@ -52,7 +52,7 @@ pub fn troop_table(rs: &Ruleset) -> Result<TroopTable, RuleError> {
         let mut melee_attack = [0u16; 4];
         for (band, &value) in attack.iter().enumerate() {
             if !(0..=MAX_STAT).contains(&value) {
-                return Err(range_err(rs, &format!("{base}.melee_attack"), format!(
+                return Err(range_err(WHAT, rs, &format!("{base}.melee_attack"), format!(
                     "band {band} is {value}, outside 0..={MAX_STAT}"
                 )));
             }
@@ -61,6 +61,7 @@ pub fn troop_table(rs: &Ruleset) -> Result<TroopTable, RuleError> {
         for band in 1..4 {
             if melee_attack[band] > melee_attack[band - 1] {
                 return Err(range_err(
+                    WHAT,
                     rs,
                     &format!("{base}.melee_attack"),
                     format!(
@@ -87,16 +88,7 @@ pub fn troop_table(rs: &Ruleset) -> Result<TroopTable, RuleError> {
     Ok(table)
 }
 
-fn range_err(rs: &Ruleset, path: &str, message: String) -> RuleError {
-    RuleError::Range {
-        path: path.to_string(),
-        message,
-        origin: rs
-            .origin(path)
-            .cloned()
-            .unwrap_or_else(|| crate::value::Origin::synthetic("unit rules")),
-    }
-}
+const WHAT: &str = "unit rules";
 
 pub fn render_toml(table: &TroopTable) -> String {
     use std::fmt::Write as _;

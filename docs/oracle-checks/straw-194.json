@@ -1,0 +1,62 @@
+{
+  "reviewed": "ce94d1dbde57058339c9084fe7f94902e3d42ce2",
+  "date": "2026-12-08",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/fire/ignite_part.rs",
+      "line": 29,
+      "address": "0x00485675",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/fire/ignite_part.rs",
+      "line": 109,
+      "address": "0x00485B47",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/siege/damage.rs",
+      "line": 112,
+      "address": "0x0047DFE0",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/siege/damage.rs",
+      "line": 128,
+      "address": "0x0047DFE0",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/terrain/rubble.rs",
+      "line": 61,
+      "address": "0x0046C2DE",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/terrain/rubble.rs",
+      "line": 6,
+      "address": "0x004D7930",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/terrain/builder.rs",
+      "line": 234,
+      "address": "0x0047DA54",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/terrain/builder.rs",
+      "line": 43,
+      "address": "0x00485675",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

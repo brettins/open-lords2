@@ -477,12 +477,8 @@ fn england_from_the_map_and_england_from_the_save_agree_field_by_field() {
     ] {
         judge(field, f, "no castle is being built, repaired or besieged at turn one");
     }
-    judge(
-        "weapon_type",
-        |c| c.weapon_type as i64,
-        "the save's counties each carry the weapon their blacksmith makes; a new game opens at \
-         County::new's 0, and which pass first chooses it is not traced here",
-    );
+    // County_Reset 0x00451150 stores 4 at +0x290 (0x00451357) [V]; ablation: `reset::WEAPON_TYPE`.
+    judge("weapon_type", |c| c.weapon_type as i64, UNEXPLAINED);
     judge(
         "mercenary_offer",
         |c| c.mercenary_offer as i64,

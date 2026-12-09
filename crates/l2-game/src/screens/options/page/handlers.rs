@@ -78,7 +78,8 @@ impl Page {
             Page::Sound => (0x188, 0xF0),
             Page::Display => (0x188, 0x100 + ours),
             Page::Help => (0x194, 0x106),
-            Page::Quirks => (0x228, 0x1B0),
+            // [D] C283: 16 right of the edge and 24 above the bottom, as Sound's (0x188, 0xF0).
+            Page::Quirks => (0x248, 0x190),
         }
     }
 
@@ -118,6 +119,13 @@ impl Page {
     }
 
     pub fn widgets(self) -> Vec<Widget> {
+        // SaveLoad_Scroll 0x00434346: its arrows are kind 4, Repeat.
+        if self.is_ours() {
+            return QUIRK_SCROLL
+                .iter()
+                .map(|&(x, y, _)| Widget::new(Rect::new(x, y, WIDGET, WIDGET), Kind::Repeat))
+                .collect();
+        }
         self.rows().iter().map(Row::widget).collect()
     }
 
@@ -129,6 +137,14 @@ impl Page {
         [Page::Advanced, Page::Sound, Page::Display, Page::Help, Page::Quirks];
 }
 
+
+/// A row's state word. [D] ours, #192: `Words::Keep` has three.
+pub fn state_word(row: &Row, ctx: &Ctx) -> String {
+    match row.words {
+        Words::Keep => ctx.game.prefs.keep_pointer.word().to_string(),
+        words => words.word(&ctx.assets.shell, value(row.setting, ctx)),
+    }
+}
 
 pub fn value(setting: Setting, ctx: &Ctx) -> bool {
     let o = &ctx.game.kingdom.options;
@@ -147,8 +163,11 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::FullScreen => ctx.game.prefs.full_screen,
         Setting::Wide => ctx.game.prefs.wide,
         Setting::SharpText => ctx.game.prefs.sharp_text,
+        Setting::VideoScanlines => ctx.game.prefs.video_scanlines,
         Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
+        Setting::WasdPan => ctx.game.prefs.wasd_pan,
+        Setting::KeepPointer => ctx.game.prefs.keep_pointer != crate::pointer_grab::KeepPointer::Off,
         Setting::StartGameHelp | Setting::OriginalBugs => true,
     }
 }
@@ -164,7 +183,10 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Tip screens | `tip::Tips` |
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
+/// | Video scanlines | `screens::movie::rows`, at each film draw |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
+/// | WASD scrolls map | `Machine::scroll_dir`, #155 |
+/// | Keep mouse in game | the app, `pointer_grab::Grab::sync`, #192 |
 /// | Battle zoom-out | the battlefield, `screen.rs` `fit` and `camera_at`, C291 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
@@ -196,11 +218,15 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::FullScreen => ctx.game.prefs.full_screen = !on,
         Setting::Wide => ctx.game.prefs.wide = !on,
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,
+        Setting::VideoScanlines => ctx.game.prefs.video_scanlines = !on,
         Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out = !on,
         Setting::BattleControls => {
             use crate::game::BattleControls;
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
         }
+        Setting::WasdPan => ctx.game.prefs.wasd_pan = !on,
+        // [D] ours, #192: Off, Full screen, Always, round.
+        Setting::KeepPointer => ctx.game.prefs.keep_pointer = ctx.game.prefs.keep_pointer.next(),
         Setting::StartGameHelp | Setting::OriginalBugs => {}
     }
 }

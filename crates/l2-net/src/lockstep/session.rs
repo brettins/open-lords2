@@ -197,6 +197,22 @@ impl Session {
         self.staged.push(payload);
     }
 
+    /// `[I]` #26: local to this seat; packets carry their tick, so no seat need agree on it.
+    pub fn set_input_delay(&mut self, delay: u32) {
+        self.config.input_delay = delay;
+    }
+
+    pub fn ready(&self) -> u32 {
+        let mut t = self.tick.0;
+        let have = |t: u32| {
+            self.slots.iter().all(|s| self.is_retired(*s, Tick(t)) || self.inbox.contains_key(&(t, s.index())))
+        };
+        while have(t) {
+            t += 1;
+        }
+        t - self.tick.0
+    }
+
     pub fn execution_tick(&self) -> Tick {
         self.tick.plus(self.config.input_delay)
     }

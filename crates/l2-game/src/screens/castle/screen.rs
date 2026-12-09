@@ -106,6 +106,10 @@ impl Screen for CastleScreen {
         ScreenId::Castle(self.county)
     }
 
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
     fn title(&self, _ctx: &Ctx) -> String {
         "Select a castle to build".to_string()
     }

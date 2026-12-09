@@ -68,6 +68,7 @@ fn two_peers(tag: &'static str, client_maps: &'static [&'static str]) -> Option<
     assets_with(&["Venice.l2map"])?;
     let (tx, rx) = mpsc::channel();
     let host = std::thread::spawn(move || {
+        let _scope = crate::kit::scope(&format!("{tag}-host"));
         let a = assets_with(&["Venice.l2map"]).unwrap();
         let v = venice(&a);
         let mut game = Game::new(1);
@@ -124,6 +125,8 @@ fn a_received_map_is_kept_in_the_clients_maps_folder() {
     assert_eq!(kept.len(), 1, "{dir:?}");
     assert_eq!(custom_maps::id_of(&kept[0].1), id);
     assert_eq!(kept[0].0, "Venice.l2map");
+    let host_dir = dir.parent().unwrap().parent().unwrap().join(format!("l2-c260-custom-map-kept-host-{}", std::process::id()));
+    assert!(custom_maps::read_dir(&host_dir.join("maps")).is_empty(), "the host had the map and keeps no copy");
 }
 
 #[test]

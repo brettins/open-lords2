@@ -154,10 +154,10 @@ pub fn titles(ctx: &Ctx) -> [Rect; 3] {
     .map(|r| Rect::new(r.x + left, r.y, r.w, r.h))
 }
 
-/// #81, C285, C286 `[D]` ours: the frame's left edge in the bar's own x. The map and
-/// the battlefield both draw the whole frame with their 640 at the right edge.
+/// #81, C296, C300 `[D]` ours: the frame's left edge in the bar's own x. The map
+/// and the battlefield both draw the whole frame with their 640 at the right edge.
 pub fn bar_left(ctx: &Ctx) -> i32 {
-    l2_view::canvas::WIDTH as i32 - ctx.assets.frame_w
+    -crate::screen::Frame::wide_origin(ctx.assets.frame_w)
 }
 
 pub fn title_boxes(captions: &[String; 3], measure: impl Fn(&str) -> i32) -> [Rect; 3] {

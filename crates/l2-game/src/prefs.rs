@@ -73,12 +73,12 @@ const KEYS: &[(&str, &str)] = &[
     // draws it, so nothing in the image persists it.
     ("DebugOverlay", "ours"),
     ("FullScreen", "g_optFullScreen 0x0053F228"),
-    // [D] ours: C259 sharp text.
-    ("SharpText", "ours"),
-    // [D] ours: C282 widescreen.
-    ("Wide", "ours"),
-    // [D] ours: C291 the zoomed-out battlefield.
-    ("BattleZoomedOut", "ours"),
+    ("SharpText", "ours"), // [D] ours: C259 sharp text.
+    ("Wide", "ours"), // [D] ours: C282 widescreen.
+    ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
+    ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
+    ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
+    ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -204,6 +204,9 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "FullScreen" => i32::from(p.full_screen),
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
+        "VideoScanlines" => i32::from(p.video_scanlines),
+        "WasdPan" => i32::from(p.wasd_pan),
+        "KeepMouse" => p.keep_pointer.index(),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         _ => 0,
     }
@@ -223,12 +226,12 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "FullScreen" => p.full_screen = v != 0,
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
+        "VideoScanlines" => p.video_scanlines = v != 0,
+        "WasdPan" => p.wasd_pan = v != 0,
+        "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
-        "CampaignTrack" => {
-            p.kept.campaign_track =
-                if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First }
-        }
+        "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
             if let Some((_, i)) = SETUP_KEYS.iter().find(|(k, _)| *k == key) {
                 p.kept.setup.set(*i, v.max(0) as usize);
@@ -350,6 +353,8 @@ mod tests {
             wide: false,
             battle_zoomed_out: true,
             battle_controls: crate::game::BattleControls::Modern,
+            wasd_pan: false,
+            keep_pointer: crate::pointer_grab::KeepPointer::Always,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),
                 setup: {

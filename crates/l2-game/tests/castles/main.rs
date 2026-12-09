@@ -1,6 +1,7 @@
 
 mod construction;
 mod garrison_and_siege;
+mod siege_screen;
 
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key, Rect};

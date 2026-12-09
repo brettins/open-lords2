@@ -56,12 +56,9 @@ impl Screen for JobScreen {
         format!("{} - county {}", JOB_NAMES[self.job], self.county)
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
-
-    /// #81, C285 `[D]`: `BOX_X` 48, 25 cols: x 48..448, centred on the original's map area, so on the
-    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
+    /// #81, C296 `[D]`: `BOX_X` 48, 25 cols: x 48..448, centred on the original's map area, so on the
+    /// widened one. The blacksmith too: `Panel_JobBlacksmith` (`0x00413155`) paints x 0..480 only.
+    /// At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred
     }

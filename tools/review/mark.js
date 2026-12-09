@@ -3,10 +3,12 @@
 //
 //   node tools/review/mark.js code [<commit>] --findings <n> --summary "<text>"
 //   node tools/review/mark.js copy <file> --summary "<text>"
+//   node tools/review/mark.js reuse --summary "REUSE: <d> duplicate, <w> wrapper, <t> two facts @ <sha>"
 //
 // `code` marks a commit (default HEAD) as code-reviewed up to and including
 // itself. `copy` marks the exact bytes of a body file as copy-reviewed; edit the
-// file afterwards and the mark no longer matches. Markers live in
+// file afterwards and the mark no longer matches. `reuse` records the `reuse-check`
+// agent's verdict line at the commit it names; no hook reads it yet (#120). Markers live in
 // <git-common-dir>/l2-reviews, shared by every worktree and never committed.
 
 'use strict';
@@ -26,7 +28,8 @@ function flag(args, name) {
 function usage(why) {
   process.stderr.write(`mark.js: ${why}\n` +
     '  node tools/review/mark.js code [<commit>] --findings <n> --summary "<text>"\n' +
-    '  node tools/review/mark.js copy <file> --summary "<text>"\n');
+    '  node tools/review/mark.js copy <file> --summary "<text>"\n' +
+    '  node tools/review/mark.js reuse --summary "REUSE: <d> duplicate, <w> wrapper, <t> two facts @ <sha>"\n');
   process.exit(1);
 }
 
@@ -52,6 +55,13 @@ if (kind === 'code') {
   const file = path.join(dir, `copy-${sha}.json`);
   fs.writeFileSync(file, JSON.stringify({ source: path.resolve(args[0]), sha256: sha, date, summary }, null, 1) + '\n');
   console.log(`copy review marked for ${args[0]} (${sha.slice(0, 12)})`);
+} else if (kind === 'reuse') {
+  const m = summary.trim().match(/^REUSE: (\d+) duplicate, (\d+) wrapper, (\d+) two facts @ ([0-9a-f]{7,40})$/);
+  if (!m) usage('--summary is the reuse-check verdict line, unchanged');
+  const commit = git('rev-parse', '--verify', `${m[4]}^{commit}`);
+  const file = path.join(dir, `reuse-${commit}.json`);
+  fs.writeFileSync(file, JSON.stringify({ commit, date, duplicate: Number(m[1]), wrapper: Number(m[2]), twoFacts: Number(m[3]) }, null, 1) + '\n');
+  console.log(`reuse check marked at ${commit.slice(0, 9)}: ${file}`);
 } else {
-  usage('the first argument is code or copy');
+  usage('the first argument is code, copy or reuse');
 }

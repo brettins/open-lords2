@@ -1,7 +1,7 @@
 #![allow(unused_imports)]
 use super::*;
 use super::render::*;
-use crate::ruleset::{RuleError, Ruleset};
+use crate::ruleset::{range_err, RuleError, Ruleset};
 use l2_kingdom::tables::{
     AiPersonalityRow, AiTable, AleTable, CastleTable, CommodityRow, EfficiencyTable, EventTable,
     FieldTable, FoodTable, GoodRow, GrainTable, HealthBandRow, HerdCrowdingRow, HerdTable,
@@ -84,7 +84,8 @@ pub fn tables(rs: &Ruleset) -> Result<Tables, RuleError> {
         let bound = narrow(rs, "kingdom.health.band_ladder", ladder[i], -1000, 1000)?;
         t.health_band_ladder[i] = (bound, i as i32);
         if i > 0 && bound <= t.health_band_ladder[i - 1].0 {
-            return Err(range(
+            return Err(range_err(
+                WHAT,
                 rs,
                 "kingdom.health.band_ladder",
                 format!(
@@ -277,7 +278,8 @@ pub fn tables(rs: &Ruleset) -> Result<Tables, RuleError> {
         let base = format!("kingdom.ai.gold_grant.{lord}");
         let declared = int(rs, &format!("{base}.lord"), 0, AI_LORDS as i64 - 1)?;
         if declared as usize != lord {
-            return Err(range(
+            return Err(range_err(
+                WHAT,
                 rs,
                 &format!("{base}.lord"),
                 format!("row {lord} declares lord {declared}; the rows are in lord order"),
@@ -324,7 +326,8 @@ pub fn tables(rs: &Ruleset) -> Result<Tables, RuleError> {
         let base = format!("kingdom.ai.personality.{i}");
         let declared = int(rs, &format!("{base}.lord"), 1, AI_PERSONALITY_COUNT as i64)?;
         if declared as usize != i + 1 {
-            return Err(range(
+            return Err(range_err(
+                WHAT,
                 rs,
                 &format!("{base}.lord"),
                 format!("row {i} is lord {}; the rows are in lord order", i + 1),

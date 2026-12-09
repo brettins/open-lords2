@@ -17,6 +17,8 @@ pub enum Words {
     OnOff,
     /// [D] ours, C283: no `L2.eng` group names a control scheme.
     Controls,
+    /// [D] ours, #192: three states; the word is `page::state_word`'s, never `word` below.
+    Keep,
 }
 
 impl Words {
@@ -24,7 +26,7 @@ impl Words {
         match self {
             Words::YesNo => Some(GROUP_YES_NO),
             Words::OnOff => Some(GROUP_ON_OFF),
-            Words::Controls => None,
+            Words::Controls | Words::Keep => None,
         }
     }
 
@@ -32,6 +34,7 @@ impl Words {
     pub fn word(self, a: &crate::shell::ShellAssets, on: bool) -> String {
         match self.group() {
             Some(g) => a.text(g, self.index(on)).to_string(),
+            None if self == Words::Keep => unreachable!("page::state_word"),
             None => if on { "Modern" } else { "Classic" }.to_string(),
         }
     }

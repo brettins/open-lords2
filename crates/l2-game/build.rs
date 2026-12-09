@@ -51,7 +51,8 @@ fn stamp() -> String {
         clock("date", &["+%H:%M"])
     }
     .unwrap_or_else(|| "??:??".into());
-    let tag = git(&["describe", "--tags", "--exact-match", "HEAD"])
+    // #119: `v*` only; the moving `nightly` tag on main's head stamped NIGHTLY.
+    let tag = git(&["describe", "--tags", "--exact-match", "--match", "v*", "HEAD"])
         .map(|t| format!(" {}", t.to_uppercase()))
         .unwrap_or_default();
     format!(

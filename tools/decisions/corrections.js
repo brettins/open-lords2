@@ -64,9 +64,22 @@ const crypto = require('crypto');
 // (C, D, B, N, S and the Q of questions), kept in ~/.claude/ids/<repo>.json by
 // ~/.claude/hooks/ids.sh. A number spent on one letter is spent for all.
 const SHARED_FROM = 249;
+// #126: keyed on the main checkout (`--git-common-dir`), as ids.sh is, so every
+// worktree of one repository reads one counter.
+let ledgerRootMemo;
+function ledgerRoot() {
+  if (ledgerRootMemo !== undefined) return ledgerRootMemo;
+  try {
+    const common = path.resolve(tree, require('child_process').execFileSync(
+      'git', ['rev-parse', '--git-common-dir'],
+      { cwd: tree, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim());
+    ledgerRootMemo = path.basename(common) === '.git' ? path.dirname(common) : common;
+  } catch { ledgerRootMemo = tree; }
+  return ledgerRootMemo;
+}
 function ledgerFile() {
   const home = process.env.HOME || process.env.USERPROFILE || '';
-  return path.join(home, '.claude', 'ids', tree.replace(/[\/\\: ]/g, '-') + '.json');
+  return path.join(home, '.claude', 'ids', ledgerRoot().replace(/[\/\\: ]/g, '-') + '.json');
 }
 function ledgerMax() {
   try { return Number(JSON.parse(fs.readFileSync(ledgerFile(), 'utf8')).max) || 0; } catch { return 0; }

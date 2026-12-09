@@ -6,10 +6,7 @@
 
 use std::fmt::Write as _;
 
-pub const ROWS: usize = 35;
-pub const GROUPS: usize = 5;
-pub const SIDES: usize = 2;
-pub const COLUMNS: usize = 11;
+pub use l2_formats::troops::{DIFFS as GROUPS, ROWS, SIDES, SLOTS as COLUMNS};
 pub const TOKEN_COUNT: usize = ROWS * (1 + GROUPS * SIDES * COLUMNS);
 pub const NORMAL_GROUP: usize = 2;
 

@@ -22,7 +22,7 @@ const MAX_ENTRIES: usize = 0xE1;
 const CASTLE_BLOCKS: usize = 16;
 const CASTLE_BLOCK: usize = 0x3200;
 
-const IMAGE_BASE: u32 = 0x0040_0000;
+pub const IMAGE_BASE: u32 = 0x0040_0000;
 
 pub const COUNTY_BASE: u32 = 0x0053_F9B0;
 pub const COUNTY_STRIDE: usize = 0x300;
@@ -99,6 +99,8 @@ pub const MERCHANT_ROUTE_ROWS: usize = 6;
 pub const MERCHANT_ROUTE_LEN: usize = 16;
 
 pub const MERCHANT_START_COUNTIES: u32 = 0x0056_9518;
+
+pub use globals::SCENARIO_INDEX;
 
 mod globals {
     pub const COUNTY_COUNT: u32 = 0x0056_D5DC;

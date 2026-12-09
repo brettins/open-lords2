@@ -42,9 +42,8 @@ pub const HIT_TTL: i16 = 2;
 pub const DEBRIS_TTL: i16 = 0x78;
 
 /// **The cell byte a shot may not pass.** `Missile_Step`: `cell.terrain++; if
-/// (0xF < cell.terrain) Wall_Collapse(cell);` — and because
-/// `Battlefield_BuildCastle` seeds a castle's non-moat cells at 1, a wall takes
-/// **fifteen** shots, not sixteen. **[V]**
+/// (0xF < cell.terrain) Wall_Collapse(cell);` — from the 0 that
+/// `Battlefield_ClassifySurfaces` (`0x0047E230`) leaves, the sixteenth shot. **[V]**
 pub const WALL_DAMAGE_MAX: u8 = 0x0F;
 
 pub const WALL_HITS_PER_COLLAPSE: u8 = 16;

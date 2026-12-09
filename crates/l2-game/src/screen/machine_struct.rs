@@ -16,6 +16,8 @@ pub struct Machine {
     pub(crate) dirty: bool,
     pub(crate) clicks: u32,
     pub(crate) pointer: (i32, i32),
+    /// C285: false after `Event::PointerLeft`.
+    pub(crate) pointer_in: bool,
     /// **`g_mouseInputChanged`** — the pointer moved or a button changed since
     /// the last tick. `FUN_004B191E` recomputes it once a frame, so it is taken
     /// once a tick, by [`Machine::run_tooltips`].
@@ -38,6 +40,8 @@ pub struct Machine {
     pub(crate) tip_seat: Option<ScreenId>,
     /// The lockstep clock's `remaining` last frame: [`crate::turn_clock::seat_saw_expiry`].
     pub(crate) clock_seen: Option<i32>,
+    /// [D] ours, #155: presentation, never on [`Game`], so never in the save or the digest.
+    pub(crate) pan_keys: crate::edge_scroll::PanKeys,
 }
 
 

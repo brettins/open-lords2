@@ -1,6 +1,6 @@
 {
-  "reviewed": "320d4b8f77e7e3af64086bb7bc4864dc2ab22327",
-  "date": "2026-12-05",
+  "reviewed": "19faf5f16b33d96e1891290cc5397b1127c5740a",
+  "date": "2026-12-08",
   "behaviours": [
     {
       "file": "crates/l2-view/src/scene/render.rs",
@@ -56,7 +56,7 @@
       "line": 194,
       "address": "0x004BC2E5",
       "verdict": "departure",
-      "note": "C286: near column floored at first() not 0 on a wide frame; 0 at 640 as the original"
+      "note": "C300: near column floored at first() not 0 on a wide frame; 0 at 640 as the original"
     },
     {
       "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
@@ -81,7 +81,7 @@
     },
     {
       "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
-      "line": 290,
+      "line": 292,
       "address": "0x00432221",
       "verdict": "match",
       "note": ""
@@ -89,14 +89,56 @@
     {
       "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
       "line": 165,
-      "address": "0x00432221",
+      "address": "0x0047ED9B",
       "verdict": "departure",
-      "note": "C286: fit drops pointer_in on a width change so a stale wide x is not the west edge; never fires at 640"
+      "note": "C300: fit drops pointer_in on a width change so update_hover reads no x from the old width; Battle_UpdateHover reads the live g_mouseX; never fires at 640"
     },
     {
       "file": "crates/l2-game/src/screens/map/paint/ui.rs",
       "line": 71,
       "address": "0x00419C78",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 9,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 14,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "C282/C285: west is x <= the shown frame's left column, not x <= 0; the same test at 640"
+    },
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 18,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 245,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 250,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "[D] C300: a pointer outside the shown columns, left when a wide frame narrows under it, is no edge; the original's `0 < x` has no outside on its fixed 640. Never fires at 640"
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 253,
+      "address": "0x00432221",
       "verdict": "match",
       "note": ""
     }

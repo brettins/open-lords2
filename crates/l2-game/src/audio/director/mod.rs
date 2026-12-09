@@ -94,7 +94,7 @@ pub struct Director {
     nobles_spoken: Option<u32>,
     spoken: Option<u32>,
     battles: usize,
-    tiles: Vec<Option<(l2_kingdom::UnitKind, (u8, u8))>>,
+    tiles: Vec<Option<(l2_kingdom::UnitKind, (u8, u8), bool)>>,
     terrain: Vec<u8>,
     clicks: u32,
     /// **The message record on screen at the previous tick**, so that a window
@@ -111,7 +111,7 @@ pub struct Director {
     take_cursor: usize,
     tip_shows: u32,
     take_busy_at: Option<u64>,
-    weapons: Vec<usize>,
+    weapons: Vec<(u8, usize)>,
     brush_tile: Option<(usize, u8)>,
     cues: Option<l2_sim::Cues>,
     cries_heard: usize,
