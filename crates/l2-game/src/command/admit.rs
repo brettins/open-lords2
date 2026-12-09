@@ -26,11 +26,13 @@ pub enum Claim {
     Chooser,
     /// The live battle's choice is 1: `FUN_0043BA29` and `FUN_0043BD67` test it.
     BattleChooser,
-    /// The screen's `done`, or Autocalc confirmed.
+    /// `Battle_CheckOutcome` (`0x00477DFC`)'s banner wait run out, or `FUN_0043BE65` confirmed.
     BattleOver,
+    /// `Battle_OrderSelection` (`0x0043C634`) passes the hovered enemy.
     EnemyFigure(usize),
+    /// `FUN_0043C77A` (`0x0043C77A`) orders the seat's `DAT_0053E984`.
     OwnBattleUnit(usize),
-    /// `FUN_0043BBE7` (`0x0043BBE7`): a siege, and the sender holds army B.
+    /// `FUN_0043BBE7` (`0x0043BBE7`): the sender holds army B and the castle is level 3 or more.
     Garrison,
 }
 
@@ -60,7 +62,7 @@ impl Game {
             BattleOver => self.battle.as_deref().is_none_or(|b| b.autocalc || b.over()),
             EnemyFigure(t) => self.battle.as_deref().is_none_or(|b| b.runner.is_enemy(self.player, t)),
             OwnBattleUnit(u) => self.battle.as_deref().is_none_or(|b| b.runner.owns_unit(self.player, u)),
-            Garrison => self.battle.as_deref().is_none_or(|b| b.is_siege() && holds_garrison(self, self.player)),
+            Garrison => self.battle.as_deref().is_none_or(|b| b.castle_level >= Some(3) && holds_garrison(self, self.player)),
         }
     }
 

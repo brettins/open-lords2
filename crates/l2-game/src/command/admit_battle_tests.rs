@@ -35,6 +35,13 @@ fn battle() -> Game {
     g
 }
 
+/// `FUN_0043BBE7` refuses a castle below level 3 (`0x6F`).
+fn low_castle() -> Game {
+    let mut g = battle();
+    g.battle.as_deref_mut().expect("a battle").castle_level = Some(2);
+    g
+}
+
 fn figure_of(g: &Game, realm: u8) -> usize {
     let r = &g.battle.as_deref().expect("a battle").runner;
     (0..r.fighters.len()).find(|&f| r.sim.figures[r.fighters[f].sim].owner == realm).expect("a figure")
@@ -61,6 +68,7 @@ pub(super) fn rows() -> Vec<Row> {
         row(battle, 1, FinishBattle {}.into()),
         row(battle, 1, op(BattleOp::Autocalc)),
         row(battle, 0, op(BattleOp::Sally)),
+        row(low_castle, 1, op(BattleOp::Sally)),
         row(battle, 1, order(60_000)),
         row(battle, 1, order(figure_of(&g, 2))),
         row(battle, 1, op(BattleOp::Formation { unit: unit_of(&g, 1), formation: Formation::Line })),
