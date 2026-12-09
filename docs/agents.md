@@ -250,7 +250,7 @@ Every merged player-visible PR is closed out, by a session other than the mainta
 
 A mechanical PR gets one line on the PR instead, `Close-out: skipped, <why>`.
 `node tools/pm/close-out.js` lists merged PRs that have neither a note nor a skip line, and
-exits 1 while any is left. A PR that changes nothing under `crates/` needs neither.
+exits 1 while any is left. A PR that changes nothing under `crates/*/src/` needs neither.
 
 Status moves one way. PR events set `In progress`; close-out sets `In review` and adds
 `needs play check` if it is missing. Close-out never sets `Done` and never removes

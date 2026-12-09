@@ -23,7 +23,7 @@ const noted = (comments, pr) => comments.some((c) => NOTE.test(c.body.trim()) &&
 
 function row(pr) {
   const base = { pr: pr.number, merge: pr.mergeCommit.oid.slice(0, 8), title: pr.title };
-  if (!pr.files.some((f) => f.path.startsWith('crates/'))) return { ...base, state: 'not needed', why: 'nothing under crates/' };
+  if (!pr.files.some((f) => /^crates\/[^/]+\/src\//.test(f.path))) return { ...base, state: 'not needed', why: 'nothing under crates/*/src/' };
   const skip = pr.comments.find((c) => SKIP.test(c.body.trim()));
   if (skip) return { ...base, state: 'skipped', why: skip.body.trim().split('\n')[0] };
   const issues = issuesOf(pr);
