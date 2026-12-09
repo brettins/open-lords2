@@ -77,6 +77,9 @@ const KEYS: &[(&str, &str)] = &[
     ("SharpText", "ours"),
     // [D] ours: C282 widescreen.
     ("Wide", "ours"),
+    // [D] ours: C301 each tip once, and the tips read.
+    ("TipsOnce", "ours"),
+    ("TipsRead", "ours"),
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -202,6 +205,8 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "FullScreen" => i32::from(p.full_screen),
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
+        "TipsOnce" => i32::from(p.tips_once),
+        "TipsRead" => p.tips_read as i32,
         _ => 0,
     }
 }
@@ -220,6 +225,8 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "FullScreen" => p.full_screen = v != 0,
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
+        "TipsOnce" => p.tips_once = v != 0,
+        "TipsRead" => p.tips_read = v as u32 & crate::tip::READ_MASK,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => {
             p.kept.campaign_track =

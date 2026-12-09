@@ -70,8 +70,10 @@ fn the_original_rows_stay_where_the_painters_put_them() {
     assert_eq!(at(Page::Display, Setting::FullScreen), (280, 236));
     assert_eq!(options::DISPLAY_F5_NOTE_AT, (0x48, 0x108), "C290: the F5 note at its painter literal");
     assert_eq!(at(Page::Advanced, Setting::FightHumansOnly), (280, 252));
+    assert_eq!(at(Page::Help, Setting::TipScreens), (240, 188));
+    assert_eq!(at(Page::Help, Setting::StartGameHelp), (288, 252));
     assert_eq!(Page::Sound.window(), (0x30, 0x60, 0x18, 0x0C, 1), "a page with no rows of ours is unchanged");
-    for page in [Page::Advanced, Page::Display] {
+    for page in [Page::Advanced, Page::Display, Page::Help] {
         let (_, y, _, rows, _) = page.window();
         let last = page.rows().last().unwrap().hit();
         assert!(last.y + last.h < y + rows * 16, "{page:?}: the last row is inside the box");
@@ -82,8 +84,8 @@ fn the_original_rows_stay_where_the_painters_put_them() {
 #[test]
 /// C290. Ablate `DIVIDER_H` in a row of ours, the `0x18` in `DISPLAY_DIVIDER_Y`, or the `draw_divider` call.
 fn a_captioned_rule_separates_the_original_rows_from_ours() {
-    assert_eq!((Page::Sound.divider_y(), Page::Help.divider_y()), (None, None));
-    for page in [Page::Advanced, Page::Display] {
+    assert_eq!(Page::Sound.divider_y(), None);
+    for page in [Page::Advanced, Page::Display, Page::Help] {
         let rows = page.rows();
         let last = rows.iter().filter(|r| !r.is_ours()).last().unwrap();
         let y = page.divider_y().unwrap();
@@ -101,6 +103,31 @@ fn a_captioned_rule_separates_the_original_rows_from_ours() {
         let mut screen = OptionsScreen::new(page);
         let mut canvas = l2_view::Canvas::screen();
         screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
-        assert_eq!(canvas.at(0x60, (y + 8) as usize), l2_game::shell::font::TEXT, "{page:?}: the rule");
+        let x = rows[0].label_at.0 as usize;
+        assert_eq!(canvas.at(x, (y + 8) as usize), l2_game::shell::font::TEXT, "{page:?}: the rule");
+        let (bx, ..) = page.window();
+        assert_ne!(canvas.at(bx as usize + 8, (y + 8) as usize), l2_game::shell::font::TEXT, "{page:?}: the rule starts at the labels");
     }
+}
+
+#[test]
+/// C301. Ablate the `Setting::TipsOnce` arm of `toggle`, or `tips_read = 0` in its `TipScreens` arm.
+fn show_tips_once_keeps_this_runs_tips_and_the_tip_screens_row_forgets_them() {
+    let (mut game, assets) = world();
+    assert!(!game.prefs.tips_once, "off is the original: App_WinMain 00400000.c:8251");
+    l2_game::tip::show(&mut game, 200);
+    assert_eq!(game.prefs.tips_read, 0, "nothing is kept while the row says No");
+    let mut screen = OptionsScreen::new(Page::Help);
+    let once = mid(row(Page::Help, Setting::TipsOnce).hit());
+    assert_eq!(press_and_wait(&mut screen, &mut game, &assets, once.0, once.1), Transition::Stay);
+    assert_eq!((game.prefs.tips_once, game.prefs.tips_read), (true, 0b1), "Yes keeps the tip already read");
+
+    let tips = mid(row(Page::Help, Setting::TipScreens).hit());
+    press_and_wait(&mut screen, &mut game, &assets, tips.0, tips.1);
+    assert_eq!(game.prefs.tips_read, 0, "FUN_00476A5D on the flip: every tip unshown, the kept ones too");
+    assert!(!game.tips.shown(200));
+
+    game.prefs.tips_read = 0b110;
+    press_and_wait(&mut screen, &mut game, &assets, once.0, once.1);
+    assert_eq!((game.prefs.tips_once, game.prefs.tips_read), (false, 0), "No keeps none");
 }

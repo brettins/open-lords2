@@ -252,7 +252,8 @@ impl OptionsScreen {
         }
 
         if let Some(y) = self.page.divider_y() {
-            draw_divider(canvas, pen, y);
+            let x0 = self.page.rows().first().map_or(0x60, |r| r.label_at.0);
+            draw_divider(canvas, pen, x0, self.page.close_at().0 + WIDGET, y);
         }
 
         // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note, colour 0x3f (00410000.c:1947).
@@ -308,8 +309,7 @@ impl OptionsScreen {
 }
 
 /// [D] C290: the caption centred between the label column and OK's right edge, a rule either side.
-fn draw_divider(canvas: &mut Canvas, pen: &Pen, y: i32) {
-    let (x0, x1) = (0x60, 0x188 + WIDGET);
+fn draw_divider(canvas: &mut Canvas, pen: &Pen, x0: i32, x1: i32, y: i32) {
     let w = pen.assets.body.as_ref().map_or_else(|| l2_view::text::width(OURS_CAPTION), |f| f.width(OURS_CAPTION));
     let tx = x0 + (x1 - x0 - w) / 2;
     pen.body(canvas, tx, y, OURS_CAPTION, font::TEXT);

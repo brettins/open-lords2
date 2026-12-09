@@ -120,6 +120,11 @@ pub struct Prefs {
     pub wide: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
+    /// C301, `[D]` ours: each tip screen once, ever. Off is the original: `App_WinMain`
+    /// calls `FUN_00476A5D` (`00400000.c:8251`) and `g_tipShown` is outside `g_options`.
+    pub tips_once: bool,
+    /// C301: `g_tipShown[200..220]` as bits, bit 0 group 200; zero unless `tips_once`.
+    pub tips_read: u32,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
     pub kept: crate::prefs::Kept,
     /// [D] ours, C257: this install's id, generated once; a resumed network game seats by it.
@@ -168,6 +173,8 @@ impl Default for Prefs {
             sharp_text: false,
             wide: true,
             battle_controls: BattleControls::Classic,
+            tips_once: false,
+            tips_read: 0,
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,
         }

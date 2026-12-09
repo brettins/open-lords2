@@ -85,6 +85,10 @@ pub fn show(game: &mut Game, group: u16) -> bool {
     }
     game.tips.hosting = true;
     game.tips.shown[i] = true;
+    // [D] C301: the bit is in `prefs.ini` by the end of this tick (`App::persist_prefs`).
+    if game.prefs.tips_once {
+        game.prefs.tips_read |= 1 << i;
+    }
     game.tips.shows = game.tips.shows.wrapping_add(1);
     let player = game.player;
     let record = Record {
@@ -99,6 +103,13 @@ pub fn show(game: &mut Game, group: u16) -> bool {
     };
     game.messages.enqueue(record, player);
     true
+}
+
+/// C301, `[D]` ours: start-up with `Prefs::tips_once`, after `Options_Load`.
+pub fn recall(game: &mut Game) {
+    if game.prefs.tips_once {
+        game.tips = Tips::having_read(game.prefs.tips_read);
+    }
 }
 
 pub fn tick(game: &mut Game, view: &View) -> Option<u16> {

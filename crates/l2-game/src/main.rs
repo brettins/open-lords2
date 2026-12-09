@@ -88,6 +88,7 @@ fn add_user_maps(assets: &mut Assets) {
 }
 
 fn main() {
+    l2_game::saves::use_profile();
     launch::panic_hook();
     if let Err(e) = run() {
         launch::fatal(&e.to_string());
@@ -97,7 +98,7 @@ fn main() {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let launch::Args { dir, mods, sound, verify, net } = launch::args();
     let prefs = l2_game::prefs::load();
-    let dir = launch::install_dir(dir, &prefs);
+    let dir = launch::install_dir(dir, verify.is_none().then_some(&prefs));
     if let Some(path) = verify {
         // [D] headless: a replay panic goes to stderr, not the crash box, C240.
         drop(std::panic::take_hook());
@@ -134,6 +135,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         c.owner = 0;
     }
     game.prefs = prefs;
+    l2_game::tip::recall(&mut game);
     launch::install_id(&mut game.prefs);
     println!(
         "{} counties, {} owned by realm {}, {} {} - a NEW world; the front end starts the real one",
@@ -208,9 +210,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     event_loop.run_app(&mut app)?;
     // `FUN_0049767D`'s `Options_Save()` (`00490000.c:3084`), reached only from
     // `0x0040EBFE` after the message loop ends.
-    if let Err(e) = l2_game::prefs::save(&app.game.prefs) {
-        eprintln!("preferences: {e}");
-    }
+    // [D] C301: only a block that changed, so a copy that exits late puts nothing back.
+    app.persist_prefs();
     Ok(())
 }
 

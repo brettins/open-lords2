@@ -13126,3 +13126,23 @@ job box `Centred` the art already sits on the original's map area, so the two to
 twice. The cover and `art_x` are dropped: the map shows either side of the blacksmith, as round
 every other box over the map; the maintainer chose that. `[V]` as `screens/job/mod.rs` records it:
 `Panel_JobBlacksmith` (`0x00413155`) stops at x 480.
+
+**C301 — *Tips once* is a switch of ours, off; and only the game's `main` opens the player's folder.**
+Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
+`FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from
+`Opt_ToggleTipScreens`, and the table (`0x004F0298`) is outside the `g_options` block
+`Options_Save` writes, so the original shows every tip again on each launch. Off is that.
+On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
+`TipsRead=`: `tip::show` sets the bit where `Tip_Show` sets the byte, `App::persist_prefs` writes
+it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
+clears the bits with the table, so off and on shows them all again; turning the switch on keeps
+the tips of the run, turning it off keeps none. lords2-hd shows each scroll once; #133's
+Enhanced would set this.
+**The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
+`prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
+a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone
+calls (`tests/player_folder.rs` counts the call sites). One test wrote the real `prefs.ini`:
+`net_game/live_drop.rs` runs the binary with `--verify-replay`, and `launch::install_dir`
+remembered the install it was handed. The child now gets `LORDS2_SAVES`, and `--verify-replay`
+remembers nothing. The save after the event loop (`0x0040EBFE`) writes only a block that changed,
+so a copy of the game that exits late no longer reverts what another changed.

@@ -109,6 +109,9 @@ pub const FIRST: u16 = 200;
 /// How many groups the range holds.
 pub const COUNT: usize = 20;
 
+/// C301: [`crate::game::Prefs::tips_read`]'s bits, one per group.
+pub const READ_MASK: u32 = (1 << COUNT) - 1;
+
 /// `DAT_004F0358`'s re-arm: `0x14` frames, written by `FUN_00476E21` and
 /// `FUN_00476A5D` and by nothing else.
 pub const DELAY: u8 = 0x14;
@@ -181,6 +184,20 @@ impl Tips {
     /// frames before the first tip.
     pub fn new() -> Tips {
         Tips { shown: [false; COUNT], delay: DELAY, hosting: false, invaded: false, shows: 0 }
+    }
+
+    /// C301, `[D]` ours: `App_WinMain`'s reset, less the groups `read` names.
+    pub fn having_read(read: u32) -> Tips {
+        let mut tips = Tips::new();
+        for (i, s) in tips.shown.iter_mut().enumerate() {
+            *s = read & (1 << i) != 0;
+        }
+        tips
+    }
+
+    /// C301: `g_tipShown[200..220]` as [`READ_MASK`]'s bits.
+    pub fn read(&self) -> u32 {
+        self.shown.iter().enumerate().fold(0, |m, (i, s)| m | (u32::from(*s) << i))
     }
 
     /// **`FUN_00476A5D` (`0x00476A5D`)** — every tip unshown and the delay
