@@ -67,7 +67,7 @@ pub fn build(slot: &[u8], quarter: &[u8], strings: &[String]) -> Vec<u8> {
 }
 
 /// `L2.eng`'s bytes are drawn by glyph index, one char per byte (`shell::eng`).
-fn latin1(b: &[u8]) -> String {
+pub fn latin1(b: &[u8]) -> String {
     b.iter().map(|&c| char::from(c)).collect()
 }
 
