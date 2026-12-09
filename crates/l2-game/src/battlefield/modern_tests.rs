@@ -11,6 +11,8 @@ use l2_sim::Troop;
 const ME: u8 = 1;
 const FOE: u8 = 2;
 
+mod arm_tests;
+
 fn seat() -> LiveBattle {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
     let runner = BattleRunner::deploy_armies(
@@ -265,34 +267,4 @@ fn an_order_onto_the_moat_cries_the_moat_cry() {
     b.cries.clear();
     assert!(b.m_right_click(px.0, px.1, false));
     assert_eq!(b.cries.last().map(|c| c.class), Some(cry::MOAT));
-}
-
-/// Ablate `is_armed` in `cursor` or its selection test, `disarm` in `m_overview`, `Key::Escape` in `m_key`, or `!armed` in `Machine`.
-#[test]
-fn an_armed_a_shows_the_attack_cursor_and_escape_disarms_before_quitting() {
-    use crate::{input::Event, screen::{Ctx, Machine, ScreenId}};
-    let mut b = seat();
-    let a = units_of(&b, ME)[0];
-    let p = man_px(&mut b, a);
-    click(&mut b, p, false);
-    let free = (0..VIEW_ROWS * VIEW_COLS)
-        .map(|i| ((b.cam.0 + i % VIEW_COLS) as u8, (b.cam.1 + i / VIEW_COLS) as u8))
-        .find(|&(x, y)| b.runner.occupant_of(x, y).is_none())
-        .expect("an empty cell in view");
-    b.pointer = cell_px(&b, free);
-    b.update_hover();
-    b.m_key(Key::Char('A'), false);
-    assert_eq!(b.cursor(), Cursor::Attack, "armed over open ground");
-    b.m_right_click(OVERVIEW.x + 4, OVERVIEW.y + 4, false);
-    assert!(!b.armed && b.outbox.is_empty(), "right on the overview only disarms");
-    b.m_key(Key::Char('A'), false);
-    let held = std::mem::take(&mut b.sel); assert!(!b.is_armed(), "no live selection, no arm"); b.sel = held;
-    let (mut game, assets) = (crate::Game::new(5), crate::game::Assets::placeholder());
-    game.battle = Some(Box::new(b));
-    let mut m = Machine::new(ScreenId::Battlefield);
-    m.handle(Event::KeyDown(Key::Escape), &mut Ctx { game: &mut game, assets: &assets });
-    assert_eq!(m.ids(), vec![ScreenId::Battlefield], "the first Escape only disarms");
-    assert_eq!(game.battle.as_ref().unwrap().cursor(), Cursor::Move);
-    m.handle(Event::KeyDown(Key::Escape), &mut Ctx { game: &mut game, assets: &assets });
-    assert_eq!(m.ids().len(), 2, "the second asks to quit");
 }

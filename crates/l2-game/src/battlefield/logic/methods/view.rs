@@ -183,6 +183,8 @@ impl LiveBattle {
     ///
     /// // arm: 0x0047ED9B/hover hover
     pub fn update_hover(&mut self) {
+        // [I] ours, C272: an arm that can no longer fire is dropped, so a later selection cannot revive it.
+        self.armed &= self.is_armed();
         let (x, y) = self.pointer;
         self.hover = Hover::default();
         if !self.pointer_in || !VIEW.contains(x, y) {
