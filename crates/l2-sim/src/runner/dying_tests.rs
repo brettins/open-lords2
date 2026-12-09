@@ -51,7 +51,7 @@ fn a_man_shovelling_earth_into_the_moat_is_alive_and_not_a_corpse() {
     let sim = r.fighters[0].sim;
     let cell = r.fighters[0].y as usize * DIM + r.fighters[0].x as usize + 1;
     r.field.cells[cell].surface = crate::siege::SURFACE_WATER;
-    r.field.cells[cell].terrain = 11;
+    r.field.cells[cell].terrain = 0;
     r.sim.figures[sim].state = State::FillingMoat;
     r.fighters[0].moat_cell = Some(cell as u32);
     for _ in 0..200 {

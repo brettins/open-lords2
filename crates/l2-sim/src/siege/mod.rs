@@ -191,8 +191,8 @@ pub const GATE_BREACH_SCORE: i32 = 4;
 /// `g_moatFillSteps` — how many loads of earth one moat cell swallows before
 /// [`fill_moat_cell`] turns it into ground. `0x0F`, written once at
 /// `0x004975...`; the original keeps the running count in the cell's **terrain**
-/// byte, so [`fill_moat_cell`] zeroes it on the way past. `[V]` — the
-/// literal in the binary.
+/// byte, which `BattleMan_StateFillMoat` (`0x00483FE1`) zeroes before `Moat_Fill`. `[V]` —
+/// the literal in the binary.
 pub const MOAT_FILL_STEPS: u8 = 15;
 
 /// **`BattleMan_StateFillMoat` (`0x00483FE1`) is faster for an AI.** The
