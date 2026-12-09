@@ -198,8 +198,8 @@ or the test), and its bucket. The PR description states the bucket in one line.
 
 | bucket | what | PR says | after merge |
 |---|---|---|---|
-| mechanical | a rule matched to an instruction read from the original, with a test; tooling; docs | `Fixes #N` | closes |
-| judgement | anything a person sees, hears or feels: screens, layout, wording, pacing, controls; anything `ui-triage` marks NEEDED | `Refs #N` | stays open with the label `needs play check`; only the maintainer closes it |
+| mechanical | a rule matched to an instruction read from the original, with a test; tooling; docs | `Fixes #N` | closes; Status Done |
+| judgement | anything a person sees, hears or feels: screens, layout, wording, pacing, controls; anything `ui-triage` marks NEEDED | `Refs #N` | stays open: Status In review and the label `needs play check` (*Issue status*); only the maintainer closes it |
 
 A judgement note adds two lines: **Where:** the place in the game; **Looks right when:** what
 the maintainer should see.
