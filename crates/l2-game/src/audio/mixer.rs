@@ -21,8 +21,13 @@ struct Voice {
 
 impl Voice {
     pub(super) fn new(name: String, sound: Arc<Sound>, out_rate: u32, looping: bool, gain: i32) -> Voice {
-        let step = ((sound.rate as u64) << 32) / (out_rate.max(1) as u64);
-        Voice { id: 0, name, sound, pos: 0, step, looping, gain }
+        let mut voice = Voice { id: 0, name, sound, pos: 0, step: 0, looping, gain };
+        voice.retune(out_rate);
+        voice
+    }
+
+    fn retune(&mut self, out_rate: u32) {
+        self.step = ((self.sound.rate as u64) << 32) / (out_rate.max(1) as u64);
     }
 
     fn next(&mut self) -> Option<(i32, i32)> {
@@ -113,6 +118,30 @@ impl Mixer {
 
     pub fn out_rate(&self) -> u32 {
         self.out_rate
+    }
+
+    /// #182: a rebuilt stream may run at another rate; `pos` counts source frames, so
+    /// every voice keeps its place.
+    pub fn set_out_rate(&mut self, rate: u32) {
+        self.out_rate = rate.max(1);
+        let rate = self.out_rate;
+        let single = [&mut self.music, &mut self.film, &mut self.one_shot];
+        for v in single.into_iter().flatten().chain(self.effects.iter_mut()) {
+            v.retune(rate);
+        }
+    }
+
+    /// #182, ours: the mix run on unheard while there is no output, so the one-shot ends
+    /// when it would have. [I] what `Sound_OneShotBusy` (`0x00427C9B`) answers for a lost
+    /// DirectSound buffer is not read; `00420000.c:2710` is busy only on status 1.
+    pub fn skip(&mut self, gap: std::time::Duration) {
+        let mut frames = gap.as_micros() as u64 * self.out_rate as u64 / 1_000_000;
+        let mut scratch = [0f32; 2048];
+        while frames > 0 {
+            let n = frames.min(1024) as usize;
+            self.fill(&mut scratch[..n * 2]);
+            frames -= n as u64;
+        }
     }
 
     pub fn music_name(&self) -> Option<&str> {

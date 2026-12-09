@@ -53,6 +53,7 @@ pub use events::*;
 
 pub mod mixer;
 pub mod names;
+pub mod recover;
 pub mod track;
 pub mod wav;
 
@@ -121,7 +122,7 @@ pub enum Scene {
 
 pub struct Audio {
     mixer: Arc<Mutex<Mixer>>,
-    stream: Option<cpal::Stream>,
+    output: recover::Output,
     files: BTreeMap<String, PathBuf>,
     films: BTreeMap<String, PathBuf>,
     cache: BTreeMap<String, Option<Arc<Sound>>>,
