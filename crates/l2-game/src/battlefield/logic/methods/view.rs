@@ -224,6 +224,11 @@ impl LiveBattle {
         if self.mode == Mode::Drag {
             return Cursor::Arrow;
         }
+        // [I] ours, C272: Modern's armed `A` shows the ladder's own attack cursor where a click fires it.
+        let (x, y) = self.pointer;
+        if self.armed && (VIEW.contains(x, y) || OVERVIEW.contains(x, y)) {
+            return Cursor::Attack;
+        }
         if self.hover.enemy.is_some() {
             return Cursor::Attack;
         }

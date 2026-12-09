@@ -130,6 +130,14 @@ impl Machine {
         // g_appPhase == 3 is a game in play, a skirmish battlefield too (Battle_Start callers,
         // 00430000.c:7890); Ui_OpenConfirm 00400000.c:8019 has no guard for a box already up.
         // arm: 0x004B29BE/escape-quits-outside-the-game key
+        // [I] ours, C272: in Modern, Escape first disarms an armed `A`; the next one quits.
+        if event == Event::KeyDown(crate::input::Key::Escape)
+            && self.top_id() == Some(ScreenId::Battlefield)
+            && ctx.game.battle.as_mut().is_some_and(|b| std::mem::take(&mut b.armed))
+        {
+            self.dirty = true;
+            return;
+        }
         let leaving = self.ids().contains(&ScreenId::Leave);
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !leaving
