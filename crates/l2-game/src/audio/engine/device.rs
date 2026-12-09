@@ -26,10 +26,10 @@ pub(super) fn start_device(mixer: Arc<Mutex<Mixer>>, fault: Fault) -> Result<(cp
     let config: cpal::StreamConfig = supported.config();
     let err = move |e: cpal::StreamError| {
         let gone = matches!(e, cpal::StreamError::DeviceNotAvailable);
-        if fault.raise(Backend::HOST, gone, &e, std::time::Instant::now()) && Backend::HOST.abandons() {
-            loop {
-                std::thread::park();
-            }
+        // #182: `alsa/mod.rs:648` polls again at once; the pause is what a dead stream's
+        // worker costs until the frame loop drops it.
+        if fault.raise(Backend::HOST, gone, &e, std::time::Instant::now()) && Backend::HOST.reaps() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
         }
     };
 

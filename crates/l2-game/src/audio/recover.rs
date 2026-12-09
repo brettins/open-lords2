@@ -4,7 +4,10 @@
 //! * ALSA (`src/host/alsa/mod.rs`): `output_stream_worker` calls it and polls again, so
 //!   a dead device is a callback a pass without limit, and a live one can report too
 //!   (`stream_timestamp`, `:861`). `process_output`'s `writei` loop (`:870`) never
-//!   leaves on an error, so `Stream::drop`'s join (`:1018`) can wait for ever.
+//!   leaves on an error, so `Stream::drop`'s join (`:1018`) can wait for ever. Under
+//!   PipeWire an underrun alone is a dead stream: `pcm_pipewire.c`'s
+//!   `snd_pcm_pipewire_poll_revents` sets `POLLERR` in `SND_PCM_STATE_XRUN` and cpal
+//!   never calls `prepare` for it. That is the Alt-Tab of the report.
 //! * WASAPI (`src/host/wasapi/stream.rs`): every site returns `ControlFlow::Break`; the
 //!   worker has exited.
 //! * CoreAudio (`src/host/coreaudio/macos/mod.rs`): `add_disconnect_listener` pauses and
@@ -38,9 +41,9 @@ impl Backend {
     #[cfg(not(any(windows, target_os = "macos", target_os = "ios")))]
     pub const HOST: Backend = Backend::Alsa;
 
-    /// #182: `alsa/mod.rs:870`, the worker that cannot be joined. Its callback parks
-    /// and its stream is forgotten, not dropped.
-    pub fn abandons(self) -> bool {
+    /// #182: `alsa/mod.rs:870`, the worker whose join may never return. Its stream is
+    /// dropped on a thread of its own.
+    pub fn reaps(self) -> bool {
         self == Backend::Alsa
     }
 }
@@ -121,9 +124,18 @@ impl Output {
     }
 
     fn discard(&mut self) {
-        let stream = self.stream.take();
-        if self.backend.abandons() {
-            std::mem::forget(stream);
+        let Some(stream) = self.stream.take() else { return };
+        if self.backend.reaps() {
+            struct Reaped(Stream);
+            // SAFETY: [V] cpal 0.16.0 `alsa/mod.rs:1010`: its `Stream` is a `JoinHandle`,
+            // an `Arc<StreamInner>` (`unsafe impl Sync`, an `alsa::PCM`) and a pipe. Only
+            // `platform/mod.rs:755`'s marker for the other back ends makes it `!Send`.
+            unsafe impl Send for Reaped {}
+            let reaped = Reaped(stream);
+            let _ = std::thread::Builder::new().name("l2-sound-reap".into()).spawn(move || {
+                let reaped = reaped;
+                drop(reaped.0);
+            });
         }
     }
 
@@ -186,8 +198,7 @@ impl Output {
 }
 
 impl Drop for Output {
-    /// #182: at exit too; a worker that parks after `is dead?` was asked would hold the
-    /// join at `alsa/mod.rs:1018` for ever.
+    /// #182: at exit too, so the join at `alsa/mod.rs:1018` cannot hold it.
     fn drop(&mut self) {
         self.discard();
     }

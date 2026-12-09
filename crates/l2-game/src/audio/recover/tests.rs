@@ -1,7 +1,6 @@
 use super::*;
 use crate::audio::wav::Sound;
 use crate::audio::Audio;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 const FRAME: Duration = Duration::from_millis(16);
 
@@ -103,30 +102,44 @@ fn a_gone_device_is_dead_at_the_first_report() {
     assert!(Fault::default().raise(Backend::Wasapi, false, &"0x88890004", now));
 }
 
-struct Dropped(Arc<AtomicBool>);
+struct Dropped {
+    by: Arc<Mutex<Option<std::thread::ThreadId>>>,
+    hangs: bool,
+}
 
 impl Drop for Dropped {
     fn drop(&mut self) {
-        self.0.store(true, Ordering::SeqCst);
+        *self.by.lock().unwrap() = Some(std::thread::current().id());
+        while self.hangs {
+            std::thread::park();
+        }
     }
 }
 
-/// #182: `alsa/mod.rs:1018` joins a worker `:870` may never release. Ablation:
-/// `std::mem::forget(stream)` out of `Output::discard` goes red on ALSA, twice.
+/// #182: `alsa/mod.rs:1018` joins a worker `:870` may never release. Ablation: the
+/// `spawn` in `Output::discard` written `drop(stream)` hangs this test on ALSA, in the
+/// tick and at exit.
 #[test]
-fn a_dead_alsa_stream_is_never_dropped_and_the_others_are() {
-    for (backend, dropped) in [(Backend::Alsa, false), (Backend::Wasapi, true), (Backend::CoreAudio, true)] {
-        let (flag, fault) = (Arc::new(AtomicBool::new(false)), Fault::default());
-        let mut out = Output::live(Box::new(Dropped(Arc::clone(&flag))), fault.clone(), backend);
-        fault.raise(backend, true, &"gone", Instant::now());
-        out.tick(Instant::now(), &mut |_| Err("no device".into()), &mut |_| {});
-        assert!(!out.is_live());
-        assert_eq!(flag.load(Ordering::SeqCst), dropped, "{backend:?}");
-
-        let (flag, fault) = (Arc::new(AtomicBool::new(false)), Fault::default());
-        let out = Output::live(Box::new(Dropped(Arc::clone(&flag))), fault, backend);
-        drop(out);
-        assert_eq!(flag.load(Ordering::SeqCst), dropped, "{backend:?} at exit");
+fn a_dead_alsa_stream_is_dropped_off_the_frame_thread_and_the_others_on_it() {
+    let me = std::thread::current().id();
+    for (backend, hangs) in [(Backend::Alsa, true), (Backend::Wasapi, false), (Backend::CoreAudio, false)] {
+        for at_exit in [false, true] {
+            let (by, fault) = (Arc::new(Mutex::new(None)), Fault::default());
+            let mut out = Output::live(Box::new(Dropped { by: Arc::clone(&by), hangs }), fault.clone(), backend);
+            if at_exit {
+                drop(out);
+            } else {
+                fault.raise(backend, true, &"gone", Instant::now());
+                out.tick(Instant::now(), &mut |_| Err("no device".into()), &mut |_| {});
+                assert!(!out.is_live());
+            }
+            let until = Instant::now() + Duration::from_secs(5);
+            while by.lock().unwrap().is_none() && Instant::now() < until {
+                std::thread::yield_now();
+            }
+            let dropper = by.lock().unwrap().expect("the stream was dropped");
+            assert_eq!(dropper == me, !backend.reaps(), "{backend:?}, at exit: {at_exit}");
+        }
     }
 }
 
