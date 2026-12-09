@@ -219,6 +219,9 @@ mod gift_reply_tests {
         break_alliance(&mut realms, 2, 1);
         assert!(accept_alliance(&mut realms, 2, 3), "3's offer stands once that ends, as it shows again");
         offer_alliance(&mut realms, 4, 4);
+        offer_alliance(&mut realms, 9, 4);
+        assert!(realms[4].pairs.iter().all(|p| !p.alliance_offered), "no offer from itself or past the end");
+        (realms[4].pair_mut(4).alliance_offered, realms[4].pair_mut(5).alliance_offered) = (true, true);
         assert!(!accept_alliance(&mut realms, 4, 4) && realms[4].ally == 0, "no realm allies itself");
         assert!(!accept_alliance(&mut realms, 4, 9), "nor one past the end");
     }
