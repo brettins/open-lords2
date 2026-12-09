@@ -13198,3 +13198,6 @@ Presentation only: out of the digest and the save, as C300's `wide`. At 32 pixel
 Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
 Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
 battle screen itself.
+*Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
+reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
+setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
