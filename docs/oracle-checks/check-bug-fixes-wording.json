@@ -1,10 +1,16 @@
-{ "reviewed": "a25757bf218b1edde76d28fcc37ab448f66c3f0b",
+{ "reviewed": "9d0b3c964922c2a84f1098bc543e6298c2884101",
   "date": "2026-12-08",
   "behaviours": [
-    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 214,
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 241,
       "address": "0x00414F68", "verdict": "match",
       "note": "" },
-    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 214,
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 241,
       "address": "0x00414F68", "verdict": "departure",
-      "note": "C283: row is ours; the painter draws group 50 rows 1-4 only and g_advancedOptWidgetCount = 4 (00410000.c:1850-1878); its state word now reuses the original's column x 0x140 at the label's y" }
+      "note": "C283: row is ours; the painter draws group 50 rows 1-4 only and g_advancedOptWidgetCount = 4 (00410000.c:1850-1878); its state word now reuses the original's column x 0x140 at the label's y" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 150,
+      "address": "0x004050F6", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 150,
+      "address": "0x00408438", "verdict": "match",
+      "note": "" }
   ] }
