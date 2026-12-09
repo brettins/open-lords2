@@ -85,6 +85,13 @@ fn a_doubled_frame_has_black_odd_rows_and_a_written_one_has_none() {
         assert!(out[row * 16 + 8..][..8].iter().all(|&p| p == 0), "row {row}'s twin is black");
     }
 
+    let filled = d.display_as(YScale::Double);
+    assert_eq!(filled.len(), out.len(), "#163: the 0x02 film through the 0x04 writers, same size");
+    for row in 0..8 {
+        assert_eq!(&filled[row * 16..][..8], &d.pixels()[row * 8..][..8], "row {row}");
+        assert_eq!(&filled[row * 16 + 8..][..8], &d.pixels()[row * 8..][..8], "row {row}'s twin is the row");
+    }
+
     let smk = film(flag::Y_SCALE_2 as u8);
     let d = frame0(&smk);
     let out = d.display();
@@ -95,6 +102,7 @@ fn a_doubled_frame_has_black_odd_rows_and_a_written_one_has_none() {
 
     let smk = film(0);
     assert_eq!(frame0(&smk).display().len(), 8 * 8, "no flag, no scaling");
+    assert_eq!(frame0(&smk).display_as(YScale::Double).len(), 8 * 8, "and none asked for either");
 }
 
 #[test]

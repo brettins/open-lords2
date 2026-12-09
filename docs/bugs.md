@@ -627,6 +627,25 @@ only on a caller. Presentation switch `l2_game::game::Quirks::music_hears_new_co
 the music reads the share with the new county; the stored `+0x60` the AI and the letter read
 is unchanged.
 
+### B298 — A unit on the campaign map is drawn over every herd and flag, even one in front of it
+
+`Map_DrawFrame` (`0x004050F6`) makes three whole-view passes (`00400000.c:2829-2831`):
+`Map_RenderIso` for the terrain; `FUN_00405602`, which for each tile calls `Sprite_TopIt`
+(`0x004071A0`) and then `Map_DrawPathMarker`; and `FUN_00405487` for `Map_DrawArmies`
+(`0x00408438`). `Sprite_TopIt` draws the town banner, the mercenary marker, the damage
+animation, the pasture herd, the besieger's mark and the garrison banner, so every one of them is
+drawn before every army, mob, merchant and transport. A merchant one row behind a pasture stands
+on its cows, and one behind a castle covers the garrison's flag. Reported by the maintainer;
+issue #156. [D] on the code; not watched in the original.
+
+Reproduced: ours draws each overlay kind over the whole view, then the path balls, then
+`draw_units`. Presentation switch `l2_game::game::Quirks::units_in_depth_order`: fixed, the
+overlays, the path balls and the units are drawn in one pass, tile by tile in
+`FUN_00405602`'s lattice order (`screens::map::row_order`): a tile's overlay, then its ball, then
+its units. A unit part-way
+across a step sorts with the deeper of its two tiles. The terrain pass, buildings and trees
+included, stays under every unit, as in the original.
+
 ## 2.10 Screens and navigation
 
 ### B79 — Typing your name over the default one leaves the tail of it behind
@@ -1257,6 +1276,12 @@ interface: `pick_tile` yields a tile that exists.
   battle — *"which would be a bug worth reproducing."* **Not established**: the writers of
   `+0x18C` outside `Melee_Tick` were never traced. Reproduced faithfully and flagged rather
   than quietly fixed (`l2-sim/src/figure.rs:87`).
+* **A man beside a slot another unit stands on paces between two cells.** `FUN_004904EC`
+  (`0x004904EC`) side-steps a blocked man who is within one cell of his target, through up to
+  four rotations either way, and the next blocked step can take him back. `[D]` on the rule,
+  which ours runs (`BattleRunner::side_step`); that the original paces in play is **not
+  established**, nobody has watched it. Kept. `cargo test -p l2-sim --lib swap_loop_scan --
+  --ignored --nocapture` lists the seeds that show it (#206).
 * **Font overhang rows appear to be stored and never painted.** Plausible readings: a
   localised build, or a bug in the shipped exe. **Not established**; `formats/pl8-failures.md`.
   A decoder should consume the bytes either way.

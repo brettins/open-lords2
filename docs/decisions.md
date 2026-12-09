@@ -12888,7 +12888,7 @@ Modern is ours, the second place after the netcode where the original is not the
 its arms are `ours/…` in `docs/arms.json`. The scheme owns input, the quirk menu owns rules:
 B45–B50, B76 and B267 stay under `docs/bugs.md` §6 in both. Selection, control groups and the
 camera are presentation, out of the digest; every modern order is one `BattleOp::Command`
-naming its units, so classic's regroup on selection (`FUN_00478987`) does not run. Each new
+naming its men (units until issue 201; an order to part of a unit splits it), so classic's regroup on selection (`FUN_00478987`) does not run. Each new
 verb composes the original's primitives and names them (`Enemy_NearestUnit`,
 `Order_ChargeNearest`, `Order_ShootAtUnit`, `Order_HoldPosition`, `BattleUnit_JoinMelee`); what
 has no equivalent (shift-queue, group-move offsets, the stop-when-clear radius) is `[I]` ours
@@ -13126,3 +13126,45 @@ job box `Centred` the art already sits on the original's map area, so the two to
 twice. The cover and `art_x` are dropped: the map shows either side of the blacksmith, as round
 every other box over the map; the maintainer chose that. `[V]` as `screens/job/mod.rs` records it:
 `Panel_JobBlacksmith` (`0x00413155`) stops at x 480.
+
+**C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
+#163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and
+the files look as if they hold the whole picture. They do not: `Intro.smk` (560 × 144),
+`Credits.smk` (640 × 240) and `LOM.SMK` (500 × 144) carry header flags `0x02` and half the rows
+they are shown over; the other 42 films carry `0` and no scanlines (`node tools/media/smkinfo.js`,
+`[V]`). `Smackw32.dll`'s `_SmackToBuffer@28` (`0x403AF0`) doubles the pitch for `0x02` and keeps
+the one-row block writers, so the odd rows stay the black the game cleared (`docs/formats/smk.md`
+*Y-scaling*, `[V]`). Ours reproduced that. **Now each stored row is written twice by default**
+(`screens::movie::rows`, `l2_smk::Decoder::display_as`), `[D]`: the maintainer asked for the full
+picture by default. Repeat, not blend: it is what the DLL's own other scaling bit does (`0x20`,
+the writers at `0x0040B24C`), and a film is palette-indexed, so a row between two rows has no
+index to be without building a nearest-colour table per palette change. *Video scanlines*
+(`Prefs::video_scanlines`, `VideoScanlines=`, `ours/opt-video-scanlines`) is the third row of ours
+on Display, Off by default; On is the original's picture, for the Classic preset (#133) to set.
+Timing and sound are untouched: `Player::tick` and the track never see the row mode. Tests:
+`movies/playback/input_and_drawing.rs`, `options/widget_tests/ours_rows_tests.rs`,
+`l2-smk/src/tests/decoding.rs`.
+Display's box now ends near y 446 of 480 (UX review): one more row of ours fits, a sixth does not;
+the next display enhancement goes behind a fold or into the presets (#133).
+
+**C300 — The battlefield widens either side of the original window; its panel keeps the right edge.**
+Issue #85, split from #55 (C282). The battlefield is `Frame::Wide`, as the map: its 640 at the
+frame's right edge, so the panel, overview and buttons stay at x 480. The field runs from the
+frame's left edge to x 480. Unlike the map, which adds its columns on the left, the field keeps
+`cam` as the original 15 x 14 window and puts it in the field's middle (`scene::Wide`; the
+window's column `shift` is whole tiles from the edge, so the first column is whole and the
+window within half a tile of centre) `[D]`. So the start camera (0x20, 0x21), `look_at`'s
+`cell − 7`, group recall, the overview click and battle saves keep their meaning and come out
+centred, and a width change keeps the cells under the screen's centre. `FUN_0047ED34`'s clamp
+takes the width: every column drawn whole is on the field, so cells 0 and 79 can each be seen
+whole; at 2560 the field shows 75 of 80 columns. `Map_EdgeScroll`'s west edge is the frame's
+left pixel, as C285 reads the pointer against the shown frame; a pointer outside the shown
+columns, left when the frame narrows under it, is no edge `[D]` (the original's 640 has no outside). Hit tests (`cell_at`, `box_corners`, `view`) use the width fitted in `handle` and
+`update`; drawing uses the canvas's width, because a battle under a box is neither updated nor
+handed events. `LiveBattle::wide` is presentation, out of the digest and the save. The banner,
+PAUSED and the outcome window draw at the `Centred` origin, where the battle film (`Centred`,
+#81) lands in the window's recess. The menu bar runs the full width in battle too, so
+`menubar::bar_left` no longer reads the battle (C296's interim arm and its bystander case go).
+At 640 every width term is 0. Tests: `scene/wide.rs`, `battlefield/wide_tests.rs`,
+`battle_picture/wide.rs` (each ablated); seen headless at 853 (skirmish: field, overview jump,
+west edge scroll to the field's edge, Options over the field, Wide screen off mid-battle).

@@ -118,8 +118,15 @@ pub struct Prefs {
     pub sharp_text: bool,
     /// C282, `[D]` ours: a frame as wide as the window. On by default, as lords2-hd.
     pub wide: bool,
+    /// #163, C299, `[D]` ours: a `0x02` film's odd rows left black, as `_SmackToBuffer@28`
+    /// (`0x403AF0`) leaves them. Off by default: each row is written twice.
+    pub video_scanlines: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
+    /// [D] ours, #155: W, A, S and D pan the campaign map. On by default.
+    pub wasd_pan: bool,
+    /// [D] ours, #192: when the window holds the pointer. Full screen only by default.
+    pub keep_pointer: crate::pointer_grab::KeepPointer,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
     pub kept: crate::prefs::Kept,
     /// [D] ours, C257: this install's id, generated once; a resumed network game seats by it.
@@ -167,7 +174,10 @@ impl Default for Prefs {
             full_screen: true,
             sharp_text: false,
             wide: true,
+            video_scanlines: false,
             battle_controls: BattleControls::Classic,
+            wasd_pan: true,
+            keep_pointer: Default::default(),
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,
         }

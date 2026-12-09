@@ -1,0 +1,146 @@
+{
+  "reviewed": "19faf5f16b33d96e1891290cc5397b1127c5740a",
+  "date": "2026-12-08",
+  "behaviours": [
+    {
+      "file": "crates/l2-view/src/scene/render.rs",
+      "line": 24,
+      "address": "0x004BCBDC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/scene/render.rs",
+      "line": 120,
+      "address": "0x004BD938",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/scene/render.rs",
+      "line": 295,
+      "address": "0x004BD355",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/scene/render.rs",
+      "line": 328,
+      "address": "0x004BD355",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/scene/wide.rs",
+      "line": 57,
+      "address": "0x0047ED34",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 137,
+      "address": "0x0047ED34",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 174,
+      "address": "0x004BC2A5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 194,
+      "address": "0x004BC2E5",
+      "verdict": "departure",
+      "note": "C300: near column floored at first() not 0 on a wide frame; 0 at 640 as the original"
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 208,
+      "address": "0x004BC346",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 209,
+      "address": "0x004BC40D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 210,
+      "address": "0x004BC346",
+      "verdict": "mismatch",
+      "note": "#92: BattleMen_SelectInBox 0x00479B58 walks camX+19 (up to 84) unclamped through a linear cell offset, aliasing past column 79 into the next row; ours clamps to 79"
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 292,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 165,
+      "address": "0x0047ED9B",
+      "verdict": "departure",
+      "note": "C300: fit drops pointer_in on a width change so update_hover reads no x from the old width; Battle_UpdateHover reads the live g_mouseX; never fires at 640"
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/paint/ui.rs",
+      "line": 71,
+      "address": "0x00419C78",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 9,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 14,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "C282/C285: west is x <= the shown frame's left column, not x <= 0; the same test at 640"
+    },
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 18,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 245,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 250,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "[D] C300: a pointer outside the shown columns, left when a wide frame narrows under it, is no edge; the original's `0 < x` has no outside on its fixed 640. Never fires at 640"
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 253,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

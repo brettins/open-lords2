@@ -12,11 +12,13 @@ mod tests;
 mod seat_tests;
 #[cfg(test)]
 mod purity_tests;
+#[cfg(test)]
+mod trade_tests;
 
 pub use orders::*;
 pub use run::Castled;
 pub(crate) use battle::battle_sides;
-pub(crate) use turn::{concerns, time_up};
+pub(crate) use turn::time_up;
 
 use crate::game::Game;
 use crate::screen::Ctx;

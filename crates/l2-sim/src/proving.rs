@@ -62,7 +62,7 @@ pub fn field() -> Battlefield {
         bridge.surface = crate::fire::SURFACE_BRIDGE;
         for x in [BRIDGE_X - 2, BRIDGE_X - 1, BRIDGE_X + 1, BRIDGE_X + 2] {
             let ditch = &mut f.cells[at(x, y)];
-            ditch.terrain = id::WATER;
+            ditch.terrain = 0;
             ditch.surface = crate::siege::SURFACE_WATER;
             ditch.flags = flag::IMPASSABLE;
         }
@@ -80,6 +80,8 @@ pub fn field() -> Battlefield {
     for (k, slot) in [POT_AT, ARCHER_AT].into_iter().enumerate() {
         f.deploy_side0[k] = slot;
     }
+    // As a built castle: FUN_0046C7FC(0) at 0x0047E254 leaves byte +0 zero on the raised cells.
+    f.cells.iter_mut().filter(|c| c.elevation != 0).for_each(|c| c.terrain = 0);
     f
 }
 

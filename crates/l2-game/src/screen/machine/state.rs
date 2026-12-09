@@ -25,7 +25,25 @@ impl Machine {
             autosave: false,
             tip_seat: None,
             clock_seen: None,
+            pan_keys: Default::default(),
         }
+    }
+
+    /// [D] ours, #155: a W, A, S or D going down or up; `false` for any other letter.
+    pub fn hold_pan_key(&mut self, letter: char, down: bool) -> bool {
+        self.pan_keys.hold(letter, down)
+    }
+
+    /// [D] ours, #155: the window lost the keyboard, so no key-up will come.
+    pub fn release_pan_keys(&mut self) {
+        self.pan_keys = Default::default();
+    }
+
+    /// [D] ours, #192: a pointer still on the edge scrolls nothing. App_WndProc 0x004B29BE
+    /// WM_ACTIVATEAPP clears g_windowActive (004b0000.c:1844-1851) and the loop sleeps whole (00400000.c:8258).
+    pub fn focus_lost(&mut self, ctx: &mut Ctx) {
+        self.release_pan_keys();
+        self.handle(Event::PointerLeft, ctx);
     }
 
     pub fn take_autosave(&mut self) -> bool {
@@ -130,9 +148,13 @@ impl Machine {
         // g_appPhase == 3 is a game in play, a skirmish battlefield too (Battle_Start callers,
         // 00430000.c:7890); Ui_OpenConfirm 00400000.c:8019 has no guard for a box already up.
         // arm: 0x004B29BE/escape-quits-outside-the-game key
+        // [I] ours, C272: in Modern, Escape over an armed `A` goes to the field (`m_key`), not the box.
+        let armed = self.top_id() == Some(ScreenId::Battlefield)
+            && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
         let leaving = self.ids().contains(&ScreenId::Leave);
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !leaving
+            && !armed
             && !matches!(self.top_id(), Some(ScreenId::NetHalt | ScreenId::NetWait))
             && self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield))
         {

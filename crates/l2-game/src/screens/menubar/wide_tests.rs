@@ -39,31 +39,20 @@ fn with_battle(game: &mut Game) {
     game.battle = Some(Box::new(crate::battlefield::LiveBattle::new(runner, 0, 0, 0, None, 1, 1)));
 }
 
-/// #81: a battle keeps the bar's 640 until the battlefield widens.
-/// Ablation, run: `bar_left` without its battle arm moves the battle's titles off its page.
+/// C300: the battlefield is `Wide` too, so a battle's titles start at the frame's
+/// left edge, for its sides and a bystander seat alike.
+/// Ablation, run: `bar_left` returning 0 while `game.battle` is set leaves *File* at x 330.
 #[test]
-fn a_battles_titles_stay_where_the_original_draws_them() {
+fn a_battles_titles_start_at_the_frames_left_edge_too() {
     let mut assets = Assets::placeholder();
     let mut game = Game::new(1);
     let at_640 = titles(&Ctx { game: &mut game, assets: &assets });
     with_battle(&mut game);
-    assets.frame_w = 960;
-    assert_eq!(titles(&Ctx { game: &mut game, assets: &assets }), at_640);
-}
-
-/// #81: a bystander seat stays on its wide map through realm 1's battle (`concerns`).
-/// Ablation, run: drop the `concerns` clause and *File* is at frame x 330.
-#[test]
-fn a_bystander_seats_titles_stay_at_its_maps_left_edge() {
-    let mut assets = Assets::placeholder();
-    let mut game = Game::new(3);
-    let at_640 = titles(&Ctx { game: &mut game, assets: &assets });
-    game.seats = vec![(l2_net::PlayerSlot::new(0), 1), (l2_net::PlayerSlot::new(1), 2)];
-    game.player = 2;
-    with_battle(&mut game);
-    assets.frame_w = 960;
-    let t = titles(&Ctx { game: &mut game, assets: &assets });
-    assert_eq!(t[0].x + map_origin(960), at_640[0].x);
+    for fw in WIDTHS {
+        assets.frame_w = fw;
+        let t = titles(&Ctx { game: &mut game, assets: &assets });
+        assert_eq!(t[0].x + map_origin(fw), at_640[0].x, "frame {fw}");
+    }
 }
 
 /// #81. Each box the original centres on its 480-wide map area (centre x 240), as the

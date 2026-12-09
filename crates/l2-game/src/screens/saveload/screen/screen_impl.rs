@@ -140,7 +140,7 @@ impl SaveLoadScreen {
             assets: a,
             ink,
             chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
+            shadow: Some(self.shadow()),
             caps: None,
         };
         let (dx, dy) = self.shift;

@@ -126,6 +126,8 @@ pub fn our_castle(level: u8) -> Battlefield {
     cells[at(cx, cy)].flags2 |= 0x80;
 
     paint_our_castle(&mut cells, level);
+    // As `castle::build`: FUN_0046C7FC(0) at 0x0047E254 leaves byte +0 zero on a built castle.
+    cells.iter_mut().for_each(|c| c.terrain = 0);
 
     let mut field = Battlefield {
         cells,
@@ -283,11 +285,11 @@ fn paint_our_castle(cells: &mut [Cell], level: u8) {
         match structure {
             Some(frame) => cell.gfx = frame,
             None if cell.surface == SURFACE_WATER => {
-                cell.flags2 = (cell.flags2 & !tileset::MASK) | tileset::SECOND;
+                cell.to_ground_sheet();
                 cell.gfx = moat[i];
             }
             None => {
-                cell.flags2 = (cell.flags2 & !tileset::MASK) | tileset::SECOND;
+                cell.to_ground_sheet();
                 cell.gfx = r & 0x0F;
             }
         }

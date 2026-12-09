@@ -27,9 +27,9 @@ fn four_pages_are_the_originals_and_one_is_ours() {
 fn fight_humans_only_displays_yes_when_its_byte_is_zero() {
     let (mut game, assets) = world();
     game.kingdom.options.fight_humans_only_byte = 0;
-    assert!(value(Setting::FightHumansOnly, &mut game, &assets));
+    assert_eq!(value(Setting::FightHumansOnly, &mut game, &assets), 1);
     game.kingdom.options.fight_humans_only_byte = 1;
-    assert!(!value(Setting::FightHumansOnly, &mut game, &assets));
+    assert_eq!(value(Setting::FightHumansOnly, &mut game, &assets), 0);
 
     let mut screen = OptionsScreen::new(Page::Advanced);
     let row = Page::Advanced.rows().iter().find(|r| r.setting == Setting::FightHumansOnly).unwrap();

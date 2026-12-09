@@ -19,7 +19,7 @@ fn each_widget_toggles_its_own_row_and_only_its_own() {
     for page in ORIGINALS {
         for row in page.rows() {
             let (mut game, assets) = world();
-            let before: Vec<bool> =
+            let before: Vec<i32> =
                 page.rows().iter().map(|r| value(r.setting, &mut game, &assets)).collect();
 
             let mut screen = OptionsScreen::new(page);
@@ -30,7 +30,7 @@ fn each_widget_toggles_its_own_row_and_only_its_own() {
             let button = row.is_button();
             assert_eq!(matches!(t, Transition::Push(_)), button, "{page:?} {:?} answered {t:?}", row.setting);
 
-            let after: Vec<bool> =
+            let after: Vec<i32> =
                 page.rows().iter().map(|r| value(r.setting, &mut game, &assets)).collect();
 
             for (i, r) in page.rows().iter().enumerate() {

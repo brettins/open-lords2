@@ -45,6 +45,7 @@ impl ApplicationHandler for App {
             SurfaceTexture::new(size.width.max(1), size.height.max(1), Arc::clone(&window));
         let k = self.buffer_scale(size.width, size.height);
         let pixels = Pixels::new(CANVAS_W * k, CANVAS_H * k, surface).expect("create pixels");
+        grab::remember(&window);
         self.window = Some(window);
         self.pixels = Some(pixels);
         self.fit_frame();
@@ -52,7 +53,12 @@ impl ApplicationHandler for App {
         self.redraw();
     }
 
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.free_pointer();
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        self.sync_grab();
         if self.machine.should_quit() || self.remote_frame() {
             event_loop.exit();
             return;
@@ -99,7 +105,20 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        // [D] ours, #155: by position. App_WndProc 0x004B29BE WM_KEYDOWN has no letter case (004b0000.c:1929-1940).
+        if let WindowEvent::KeyboardInput { event: k, .. } = &event {
+            if let Some(c) = pan_letter(&k.physical_key) {
+                self.machine.hold_pan_key(c, k.state.is_pressed() && !self.ctrl && !self.alt);
+            }
+        }
         match event {
+            WindowEvent::Focused(on) => {
+                self.grab.focus(on);
+                if !on {
+                    let App { game, assets, machine, .. } = self;
+                    machine.focus_lost(&mut Ctx { game, assets });
+                }
+            }
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {
                 if let Some(p) = self.pixels.as_mut() {
@@ -116,12 +135,19 @@ impl ApplicationHandler for App {
                 self.ctrl = mods.state().control_key();
                 self.alt = mods.state().alt_key();
                 self.game.shift_held = mods.state().shift_key();
+                self.game.ctrl_held = self.ctrl;
             }
             WindowEvent::KeyboardInput { event, .. } if event.state.is_pressed() => {
                 if event.logical_key == WinitKey::Named(NamedKey::F5) {
                     // App_WndProc 0x004B29BE case 0x74: `if (g_optFullScreen == 0)`.
                     if !self.game.prefs.full_screen {
                         self.snap_to_whole_scale();
+                    }
+                } else if event.logical_key == WinitKey::Named(NamedKey::F10) {
+                    // [D] ours, #192. App_WndProc 0x004B29BE: no case 0x79 under WM_KEYDOWN (004b0000.c:2040-2050),
+                    // no WM_SYSKEYDOWN arm, none under WM_SYSKEYUP (004b0000.c:2081-2102).
+                    if !event.repeat {
+                        self.grab.release_key();
                     }
                 } else if event.logical_key == WinitKey::Named(NamedKey::F9) {
                     self.toggle_sharp_text();
@@ -149,6 +175,7 @@ impl ApplicationHandler for App {
                 button: MouseButton::Left,
                 ..
             } => {
+                self.grab.press();
                 let (x, y) = self.last_cursor;
                 let now = Instant::now();
                 let doubled = self.last_press.is_some_and(|(t, (px, py))| {
@@ -198,9 +225,22 @@ impl ApplicationHandler for App {
             _ => {}
         }
         self.persist_prefs();
+        self.sync_grab();
         if self.machine.should_quit() {
             event_loop.exit();
         }
     }
 }
 
+
+/// [D] ours, #155: the physical W, A, S and D keys.
+fn pan_letter(key: &winit::keyboard::PhysicalKey) -> Option<char> {
+    use winit::keyboard::{KeyCode, PhysicalKey};
+    match key {
+        PhysicalKey::Code(KeyCode::KeyW) => Some('W'),
+        PhysicalKey::Code(KeyCode::KeyA) => Some('A'),
+        PhysicalKey::Code(KeyCode::KeyS) => Some('S'),
+        PhysicalKey::Code(KeyCode::KeyD) => Some('D'),
+        _ => None,
+    }
+}

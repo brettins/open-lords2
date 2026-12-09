@@ -899,13 +899,22 @@ Direction each cell:
 **[V] A step is only allowed when the two cells' elevations differ by at most 1**, unless
 the destination's elevation is exactly 5. That is the whole terrain-height movement rule.
 
-Blocked by a figure of his own unit and the same troop type, walking somewhere *else*?
-`BattleMen_SwapPlaces` exchanges the two figures' positions, cells, hits and men. **[V]**
-It is a genuine swap of state between records, not a move. **Not to the same place**:
-`00490000.c:53-56` is `if (cur.tgX == other.tgX && cur.tgY == other.tgY) return 0`, so a
-marching unit — all one target — never swaps through itself. This paragraph had that
-condition the wrong way round. The whole answer, and the wait `BattleMan_Step` takes on a
-0 (`00480000.c:6456-6460`), is `BattleRunner::swap_verdict` / `friendly_step`.
+Blocked by a figure of his own unit and the same troop type, bound somewhere *else*?
+`BattleMen_SwapPlaces` (`0x0049005F`) exchanges `mapX`, `mapY`, `cellOffset`, `hits` and `men`
+between the two records and writes neither `walking` nor `dirc` (`00490000.c:59-76`). **[D]**
+So no body moves: each cell keeps the man, the wounds and the head-count it had, and the two
+records trade which of them they are. Nothing is drawn walking.
+
+It returns 0, and `BattleMan_Step` waits `(other & 1) + 1` frames (`00480000.c:6465-6469`), when:
+
+* the blocker is in state 2, 3 or 8 (`00490000.c:35-42`). State 3 is `BattleMan_StateWalk`,
+  held from `Formation_SendFigure` (`00480000.c:3887`) until the man arrives
+  (`stepFlags & 2`, `:1362-1365`), so a marching man is never swapped with, blocked or not;
+* the two share a target (`00490000.c:53-56`), so a marching unit never swaps through itself.
+
+A blocker in state 1, the wait, is in neither refusal list and is swapped with. **[D]**
+`BattleRunner::swap_verdict`, `swap_places` and `friendly_step`. Until #206 ours walked both
+men across and read state 3 as "mid-crossing".
 
 ---
 
@@ -1339,21 +1348,22 @@ both sheets. **[V]**
 
 After the base tile, the same cell gets a transparent, clipped blit out of
 **slot 1** at frame `cell[+0] + 0x8B` (capped at `0x9A`), whenever `cell[+0]`
-is non-zero and `cell[+4]` is 1, 2 or 3. On a castle `cell[+0]` is not a
-terrain id but a counter, and both writers are damage:
+is non-zero and `cell[+4]` is 1, 2 or 3. `Battlefield_BuildCastle` seeds `cell[+0]`
+with 1 or `0x0B` for the moat autotile and the surface floods, and
+`Battlefield_ClassifySurfaces` (`0x0047E230`) ends `push 0; call FUN_0046C7FC` at
+`0x0047E254`, which zeroes it on all 6400 cells. **[V]** So on a built castle it is a
+counter from 0, and both writers are damage:
 
 * `Missile_Step` (`0x00492C8B`): `if (cell.elevation < 4) { cell.terrain++; if (0xF <
   cell.terrain) Wall_Collapse(cell); }` — a catapult shot.
-* `BattleMan_StateFillMoat` (`0x00483FE1`): the same byte, from the **11** the builder seeds a
-  ditch with up to `g_moatFillSteps` = 15, then zeroed and `Moat_Fill` run.
+* `BattleMan_StateFillMoat` (`0x00483FE1`): the same byte, from 0 up to
+  `g_moatFillSteps` = 15, then zeroed and `Moat_Fill` run.
 
 **Both writers are now the cell's byte in this tree too**, and one of them was
 not: the catapult's count lived in a `wall_hits` vector beside the field, so the
 wall came down on the right shot and nothing on screen moved between the first
 and the last. The ditch animated only because `fill_moat_tick` already wrote
-`cell.terrain`. `C209`. The threshold moves with the seed — a
-non-moat castle cell starts at **1**
-wall takes **fifteen** shots.
+`cell.terrain`. `C209`. A wall takes **sixteen** shots.
 
 Decoded, `t32_stn2.pl8` frames `0x8C`…`0x9A` are one rubble pile growing from a
 speck to a full tile. And the elevation gate is the shot's own — `Missile_Step`
@@ -2773,7 +2783,7 @@ its own progress. It restores the *numbers* and not the field.
 > `crates/l2-sim` did
 > `docs/decisions.md` `C101`.
 
-### 16.2 The moat fill, and why it is four loads  **[V]**
+### 16.2 The moat fill is fifteen loads  **[V]**
 
 `BattleMan_StateFillMoat` (`0x00483FE1`), slot 9:
 
@@ -2792,14 +2802,13 @@ if (!latched) {
 }
 ```
 
-**A moat cell takes four loads, not fifteen**
-start at zero. `Battlefield_BuildCastle` writes `terrain = 11` — the water id — into every
-moat cell and `terrain = 1` into everything else (§3.0), and *this* is what reads the byte
-back. So the cell's own terrain id is the fill counter's starting value.
+**A moat cell takes fifteen loads.** `Battlefield_BuildCastle` writes `terrain = 11` into
+every moat cell, and `Battlefield_ClassifySurfaces` zeroes it again at `0x0047E254` before the
+battle starts, so the counter runs 0 to 15.
 
 **A fifth `ownerIsHuman` asymmetry**, to add to §6.2's four: the threshold is `100` for a
 human's man and `0x50` for an AI's, tested `threshold < counter`, so 101 frames a load
-against 81. Four loads is 404 frames against 324 — an AI fills a ditch a quarter faster than
+against 81. Fifteen loads is 1515 frames against 1215 — an AI fills a ditch a quarter faster than
 a person does.
 
 `DAT_00553FE4` is the flag that puts a figure in state 9, and **it is the unit's ordered
@@ -2887,7 +2896,8 @@ says otherwise. `docs/decisions.md` `C181`.
 **one of the same hundred records the arrows use** — and writes class **5**, no sub-steps, a
 range of 20,000, a life `+0x3C = 0x280 − param`, `+0x2F = 6`, the cell's surface into `+0x3E`,
 and **10** onto the cell. A **bridge** (surface 7) is flattened on the spot: flags 0, elevation 0,
-frame 0.
+frame 0, and `flags2 = (flags2 & 0xE3) | 4`, so it is frame 0 of the **ground** sheet (§13.2a),
+grass. The round thatched hut in a wooden bailey is surface 7 (#194).
 
 `Missile_UpdateAll`'s class-5 arm writes the remembered surface back on the frame the count reads
 **2** — except that a bridge becomes **surface 5 at elevation 0 with no flags** and a wood becomes
@@ -2937,9 +2947,9 @@ statement sets alight a surface-7 cell a **side-4** figure tries, before the ste
 It plays `dest_ind.wav`, sets the cell burning with `0x78` (520 frames), and then walks rings 1 to
 5 round it, rows top to bottom: a cell with a burning orthogonal neighbour
 (`Cell_NeighbourHasSurface`, `0x00496F72`) catches if it is a bridge — argument `0x78 − c`,
-`c += 7`, capped at `0x78` — and is scorched, its frame masked by `FUN_00485B47`, if it is surface
-5. So **a bridge fire walks five cells along the bridge**, each later cell burning seven frames
-longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
+`c += 7`, capped at `0x78` — and is scorched, its frame masked to the low nibble and moved to the
+ground sheet by `FUN_00485B47`, if it is surface 5. So **a bridge fire walks five cells along the
+bridge**, each later cell burning seven frames longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
 
 ### 17.4 A man burns — `BattleMan_BurnTick`
 

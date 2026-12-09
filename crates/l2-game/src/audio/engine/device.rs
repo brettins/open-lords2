@@ -9,10 +9,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use mixer::Mixer;
+use recover::{Backend, Fault};
 use track::{BattleCycle, BattleKind, Music};
 use wav::Sound;
 
-pub(super) fn start_device(mixer: Arc<Mutex<Mixer>>) -> Result<cpal::Stream, String> {
+pub(super) fn start_device(mixer: Arc<Mutex<Mixer>>, fault: Fault) -> Result<(cpal::Stream, u32), String> {
     let host = cpal::default_host();
     let device = host
         .default_output_device()
@@ -22,11 +23,15 @@ pub(super) fn start_device(mixer: Arc<Mutex<Mixer>>) -> Result<cpal::Stream, Str
         .map_err(|e| format!("no default output config: {e}"))?;
     let rate = supported.sample_rate().0;
     let channels = supported.channels() as usize;
-    if let Ok(mut m) = mixer.lock() {
-        *m = Mixer::new(rate);
-    }
     let config: cpal::StreamConfig = supported.config();
-    let err = |e| eprintln!("sound: stream error: {e}");
+    let err = move |e: cpal::StreamError| {
+        let gone = matches!(e, cpal::StreamError::DeviceNotAvailable);
+        // #182: `alsa/mod.rs:648` polls again at once; the pause is what a dead stream's
+        // worker costs until the frame loop drops it.
+        if fault.raise(Backend::HOST, gone, &e, std::time::Instant::now()) && Backend::HOST.reaps() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    };
 
     macro_rules! stream {
         ($sample:ty, $to:expr) => {{
@@ -63,7 +68,7 @@ pub(super) fn start_device(mixer: Arc<Mutex<Mixer>>) -> Result<cpal::Stream, Str
         other => return Err(format!("unsupported sample format {other:?}")),
     };
     stream.play().map_err(|e| format!("{e}"))?;
-    Ok(stream)
+    Ok((stream, rate))
 }
 
 
