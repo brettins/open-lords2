@@ -128,6 +128,15 @@ fn an_army_that_marches_onto_an_enemy_castle_besieges_it_and_the_turn_settles_th
         Some(2),
         "the march laid the siege",
     );
+    // Siege_Link 0x004A7E0A 004a0000.c:3292 `g_screenId = 0x1d;` [V]. Ablation: `ask_siege`'s
+    // call in `tick_units_only` removed: the top stays Campaign.
+    tick(&mut m, &mut g, &a);
+    assert_eq!(m.top_id(), Some(ScreenId::Siege(besieger)), "laying the siege opens screen 0x1D");
+    assert!(g.siege_ask.is_none(), "and it opens once");
+    // Siege_Prepare 0x004A7EB5 004a0000.c:3313 `field_0x19c = 0`: nothing ordered, 0 Seasons [V].
+    assert_eq!(g.kingdom.campaign.units.get(besieger).map(|u| u.siege_seasons_left), Some(0));
+    click(&mut m, &mut g, &a, on(l2_game::screens::siege::PROCEED));
+    assert_eq!(m.top_id(), Some(ScreenId::Campaign), "Proceed closes it");
 
     press(&mut m, &mut g, &a, 'e');
     run_until(&mut m, &mut g, &a, "the assault prompt", |m, _| {
