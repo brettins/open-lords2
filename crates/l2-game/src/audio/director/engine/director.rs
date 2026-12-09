@@ -560,9 +560,10 @@ impl Director {
     /// **Found**, for [`Director::hear_the_march`]'s
     /// reason: a "the weapon changed" flag on [`crate::Game`] would be in the
     /// save and in the lockstep digest, for a sound. `[D]` that the diff is the
-    /// same occasion — the *only* writer of `weapon_type` outside this setter is
-    /// `AI_ChooseIndustry`'s rota, which never runs on a county the local player
-    /// owns.
+    /// same occasion: the other writers of `weapon_type` are `AI_ChooseIndustry`'s rota,
+    /// never on the local player's county, and `County_Reset` (`0x00451150`) and the
+    /// save loader, which replace the world. A load over a county the player holds in
+    /// both worlds still sounds; `[D]`, issue 178.
     ///
     // sfx: Blacksmith_SetWeaponType#1
     fn hear_the_smithy(&mut self, audio: &mut Audio, game: &crate::Game) {
