@@ -1,4 +1,4 @@
-{ "reviewed": "c595a163",
+{ "reviewed": "177f2de9521ce00dd634dc569ab61ed2385fb7d8",
   "date": "2026-12-08",
   "behaviours": [
     { "file": "crates/l2-kingdom/src/event/effects.rs", "line": 216,
@@ -31,7 +31,13 @@
     { "file": "crates/l2-kingdom/src/land/grain/actions.rs", "line": 85,
       "address": "0x0044D281", "verdict": "departure",
       "note": "B275 fixed, ours: +0x206 lowered to fieldsGrain after grow/harvest" },
-    { "file": "crates/l2-game/src/command/run.rs", "line": 153,
+    { "file": "crates/l2-game/src/command/run.rs", "line": 164,
       "address": "0x0044D281", "verdict": "departure",
-      "note": "Ours: toggling B275 reruns County_RefreshEstimates (0x004485A5) per county; the original has no switch" }
+      "note": "Ours: toggling B275 reruns County_RefreshEstimates (0x004485A5) per county; the original has no switch" },
+    { "file": "crates/l2-kingdom/src/conquest/ownership.rs", "line": 61,
+      "address": "0x004AC3C6", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-net/src/quirks/mod.rs", "line": 213,
+      "address": "0x0044D281", "verdict": "match",
+      "note": "" }
   ] }
