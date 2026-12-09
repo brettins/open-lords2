@@ -74,11 +74,13 @@ claims! {
     OrderCastle |o| vec![OwnCounty(o.county.into())];
     CombineArmies |o| vec![OwnUnit(o.occupant), OwnUnit(o.mover)];
     ValidateSiegeLink |o| vec![OwnUnit(o.unit)];
+    // [D] #136: `NetCmd_ReadMerchantTrade` (`0x004438C3`) trades in the packet's county.
     Trade |o| vec![OwnCounty(o.county)];
     PayForHelp |_o| vec![];
     FormAlliance |o| vec![Realm(o.offerer)];
     OrderEngine |o| vec![OwnUnit(o.unit)];
     LiftSiege |o| vec![OwnUnit(o.unit)];
+    // `Sidebar_Button` (`0x0043AE30`) opens 0x18 and 0x17 only when `owner == g_localPlayer`.
     SendSupplies |o| vec![OwnCounty(o.from.into()), County(o.to.into())];
     // [D] C257: the room sets Advanced Farming; `options/page/handlers.rs` withholds it.
     ToggleOption |o| if o.option == GameOption::AdvancedFarming { vec![Withheld] } else { vec![] };
@@ -87,6 +89,7 @@ claims! {
     SetTaxRate |o| vec![OwnCounty(o.county.into())];
     SetRation |o| vec![OwnCounty(o.county.into())];
     SetRationSplit |o| vec![OwnCounty(o.county.into())];
+    // `Sidebar_Button` (`0x0043AE30`), as SendSupplies.
     RaiseArmy |o| vec![OwnCounty(o.county.into())];
     SplitArmy |o| match o.into {
         SplitInto::Field => vec![OwnUnit(o.army)],
@@ -107,6 +110,7 @@ claims! {
     DismissReport |_o| vec![];
     BattleOrder |_o| vec![];
     SendLetter |o| vec![Realm(o.to), NotNegative(o.gold)];
+    // [D] negative gold, which `Net_DiploPost` (`0x00448308`) passes to `Diplo_Post`. [I]
     PostLetter |o| vec![Realm(o.to), NotNegative(o.gold)];
     GiftReply |o| vec![Realm(o.from)];
     EndAllianceReply |o| vec![Realm(o.with)];
