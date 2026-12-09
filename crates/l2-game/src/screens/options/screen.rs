@@ -239,7 +239,7 @@ impl OptionsScreen {
             pen.body(canvas, row.label_at.0, row.label_at.1, &label, font::TEXT);
 
             if !row.is_button() {
-                let word = row.words.word(a, value(row.setting, ctx));
+                let word = state_word(row, ctx);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
             }
 

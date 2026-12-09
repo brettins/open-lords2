@@ -39,6 +39,12 @@ impl Machine {
         self.pan_keys = Default::default();
     }
 
+    /// [D] ours, #192: the window lost the keyboard; a pointer still on the edge scrolls nothing.
+    pub fn focus_lost(&mut self, ctx: &mut Ctx) {
+        self.release_pan_keys();
+        self.handle(Event::PointerLeft, ctx);
+    }
+
     pub fn take_autosave(&mut self) -> bool {
         core::mem::take(&mut self.autosave)
     }

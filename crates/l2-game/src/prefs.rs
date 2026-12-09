@@ -79,6 +79,7 @@ const KEYS: &[(&str, &str)] = &[
     ("Wide", "ours"),
     // [D] ours: #155 WASD panning.
     ("WasdPan", "ours"),
+    ("KeepMouse", "ours, #192"),
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -205,6 +206,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
         "WasdPan" => i32::from(p.wasd_pan),
+        "KeepMouse" => p.keep_pointer.index(),
         _ => 0,
     }
 }
@@ -224,11 +226,9 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
+        "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
-        "CampaignTrack" => {
-            p.kept.campaign_track =
-                if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First }
-        }
+        "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
             if let Some((_, i)) = SETUP_KEYS.iter().find(|(k, _)| *k == key) {
                 p.kept.setup.set(*i, v.max(0) as usize);
@@ -350,6 +350,7 @@ mod tests {
             wide: false,
             battle_controls: crate::game::BattleControls::Modern,
             wasd_pan: false,
+            keep_pointer: crate::pointer_grab::KeepPointer::Always,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),
                 setup: {

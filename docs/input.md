@@ -265,6 +265,28 @@ binary, `Village_ClickJob` (`0x0043A123`), so a click on a village cluster
   Each is asserted through the screen stack: `tests/military.rs`, `tests/gestures.rs`,
   `tests/diplomacy.rs`.
 
+### 5a. The pointer kept in the window (ours, #192)
+
+The original has nothing here to port: `Display_Init` (`0x0042E5C0`) forces exclusive full
+screen, so the desktop cursor `Map_EdgeScroll` (`0x00432221`) reads cannot pass the outermost
+pixel. Ours is a borderless or ordinary window, and a pointer pushed to the edge slid onto the
+next monitor, which stopped the scroll. `[D]`, all of it:
+
+| what | where |
+|---|---|
+| the setting, `KeepMouse=` 0 Off, 1 Full screen (default), 2 Always | `Prefs::keep_pointer`; Options ▸ Advanced, *Keep mouse in game* (`ours/opt-keep-pointer`) |
+| when the window holds the pointer: focused, the setting applies to the mode, not let go by F10, not refused | `pointer_grab::Grab::sync`, called after every window event and every frame |
+| F10 lets go; F10 again, a left press or focus coming back takes it in | `ours/pointer-release`; `WM_KEYDOWN` has no `case 0x79` `[V]` |
+| focus lost: the pointer goes free, W/A/S/D are released and the edge stops scrolling | `Machine::focus_lost` |
+| exit and the crash dialog free it | `App::exiting`, `grab::free_for_crash` |
+
+It is `CursorGrabMode::Confined`, never `Locked`, read from winit 0.30.13's source `[V]`: X11
+`XGrabPointer` with `confine_to`; Windows `ClipCursor`; Wayland `zwp_pointer_constraints_v1`,
+`NotSupported` when the compositor lacks it and otherwise applied when the pointer is next over
+the surface, with no word back if the compositor declines; macOS `NotSupported`. A refusal is
+printed once and asked again only on the next focus or press. In a window the default leaves
+the pointer free: a player who chose a window wants its title bar and the rest of the desktop.
+
 ## 6. What we reproduce, by kind
 
 The honest denominator. The arm count in `CLAUDE.md` counts **arms**; this counts

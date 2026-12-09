@@ -26,6 +26,7 @@ pub mod message;
 pub mod movie;
 pub mod net;
 pub mod os;
+pub mod pointer_grab;
 pub mod prefs;
 pub mod press;
 pub mod save;
