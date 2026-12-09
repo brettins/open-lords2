@@ -12,6 +12,8 @@ mod tests;
 mod seat_tests;
 #[cfg(test)]
 mod purity_tests;
+#[cfg(test)]
+mod trade_tests;
 
 pub use orders::*;
 pub use run::Castled;

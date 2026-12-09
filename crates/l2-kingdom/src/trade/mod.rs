@@ -202,12 +202,9 @@ pub struct Receipt {
     pub ale_happiness: i32,
 }
 
-/// `buy_price` and `sell_price` are carried because the
-/// original carries them: the screen quotes a price, the player agrees to it,
-/// and the confirmed trade runs on the quoted number. In multiplayer they go
-/// on the wire (`Net_WriteField(&DAT_0055CD70, 4)`), which is the same
-/// statement — the price is part of the command, not something the far end
-/// works out again.
+/// `Merchant_Trade` (`0x004284CE`) takes the prices as arguments. The original's
+/// wire carries them too (`Net_WriteField(&DAT_0055CD70, 4)`); ours carries the
+/// merchant, and the command quotes (#18).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Order {
     pub qty: i32,
