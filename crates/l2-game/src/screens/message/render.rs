@@ -8,7 +8,6 @@ use crate::message::{self, category, Prompt, Record, Shape};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
 
-
 pub(crate) use crate::screens::county::county_name;
 
 /// `g_playerNames[realm]`, with `L2.eng` group 7 standing in for a realm whose
@@ -61,7 +60,6 @@ pub(crate) fn label(ctx: &Ctx, group: u16) -> String {
 pub fn body(ctx: &Ctx, record: &Record) -> String {
     crate::arrival::words(&ctx.assets.shell, record.group, record.body_index())
 }
-
 
 /// So `+0x13` is not spare: it puts a **second realm's** name where the group's
 /// own label would have gone.
@@ -349,7 +347,6 @@ pub(super) fn draw_tip(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Recor
     pen.body_centred(canvas, x, y + 0x10, 0xB0, &label(ctx, record.group), font::TEXT);
 }
 
-
 fn draw_portrait_well(pen: &Pen, canvas: &mut Canvas, f: message::Frame) {
     let (dx, dy, w, h) = FACE_WELL;
     pen.inset(canvas, Rect::new(f.x + dx, f.y + dy, w, h));
@@ -407,7 +404,6 @@ pub fn repaint_clickables(ctx: &Ctx, canvas: &mut Canvas, record: &Record) {
     }
 }
 
-
 pub fn window_frame(ctx: &Ctx, record: &Record) -> Option<message::Frame> {
     match record.shape() {
         Shape::Paragraphs(n) => Some(tip_layout(ctx, record, n).0.frame),
@@ -458,5 +454,4 @@ pub(super) fn draw_prompt(pen: &Pen, canvas: &mut Canvas, prompt: Prompt, press:
         }
     }
 }
-
 

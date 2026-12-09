@@ -58,7 +58,6 @@ pub fn words(shell: &crate::shell::ShellAssets, id: u8) -> String {
     }
 }
 
-
 pub fn layout(ctx: &Ctx, tip: Shown) -> (crate::input::Rect, Vec<String>) {
     let text = words(&ctx.assets.shell, tip.id);
     let measured = crate::message::break_lines(&text, MEASURE_WIDTH, |c| ctx.assets.shell.glyph_width(c));

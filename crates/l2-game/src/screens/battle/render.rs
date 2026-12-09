@@ -15,7 +15,6 @@ use crate::screens::county::county_name;
 use crate::shell::{self, font, Pen};
 use crate::turn::{self, Question, TurnStep};
 
-
 /// What to write over a side. The original draws a lord's name from
 /// `g_playerNames`, and `L2.eng` group 99 — *"The people."* — for an ownerless
 /// army. Both, now: the same hole the court screen had, with the same fix.

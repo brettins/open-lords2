@@ -23,7 +23,6 @@ pub enum Target {
 pub const UNIT_GROUP: usize = 31;
 /// `L2.eng` group 30 — the tile panel's, 88 of them.
 pub const TILE_GROUP: usize = 30;
-pub use crate::shell::COUNTY_NAME_GROUP as COUNTY_GROUP;
 
 /// **The ten strings of group 31 that nothing in the binary draws**, with 21
 /// among them.

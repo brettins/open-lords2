@@ -207,7 +207,6 @@ pub mod category {
 /// heading. `Msg_DrawWindow` draws `Eng_DrawString(0x6D, 0, …)` before every
 /// lord's name.
 pub const GROUP_FROM: usize = 109;
-pub use crate::shell::COUNTY_NAME_GROUP as GROUP_COUNTY;
 
 /// Which of `Msg_DrawWindow`'s twenty arms a category takes, as a value a
 /// painter and a test can both read.

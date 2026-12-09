@@ -104,7 +104,6 @@ pub const CATTLE: usize = 5;
 pub const DISPATCH: usize = 6;
 pub const PROMPT: usize = 7;
 
-pub use crate::shell::{COUNTY_NAME_GROUP as COUNTY_GROUP, COUNTY_NAME_STRIDE as COUNTY_STRIDE};
 
 /// `FUN_004093E0(0x40, 0x30, 0x16, 0x16)`.
 pub const BOX: (i32, i32, i32, i32, usize) = (0x40, 0x30, 0x16, 0x16, 1);

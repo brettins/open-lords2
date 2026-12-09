@@ -57,7 +57,7 @@ pub fn decode(bytes: &[u8], b: &mut BattleMaster) {
             b.mine[i] = s;
         }
         if let Some(n) = bytes.get(0xA0 + i * NAME_LEN..0xA0 + (i + 1) * NAME_LEN) {
-            b.top[i].name = n.iter().take_while(|&&c| c != 0).map(|&c| char::from(c)).collect();
+            b.top[i].name = l2_formats::l2map::latin1(n.split(|&c| c == 0).next().unwrap_or(n));
         }
     }
     let tail = 0xA0 + 0x140;
