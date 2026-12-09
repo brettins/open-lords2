@@ -9,14 +9,7 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
 
 
-pub(crate) fn county_name(ctx: &Ctx, id: u8) -> String {
-    let name = ctx.assets.shell.text(message::GROUP_COUNTY, ctx.game.map_slot * 20 + id as usize);
-    if name.is_empty() {
-        format!("COUNTY {id}")
-    } else {
-        name.to_string()
-    }
-}
+pub(crate) use crate::screens::county::county_name;
 
 /// `g_playerNames[realm]`, with `L2.eng` group 7 standing in for a realm whose
 /// name
@@ -338,7 +331,7 @@ pub(super) fn draw_event(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Rec
 
 /// `L2.eng` group 77, whose indices `0x14` … `0x1A` are the event letters'
 /// last words: *"died of disease."*, *"eaten by rats."* and the rest.
-const EVENT_GROUP: usize = 77;
+use crate::shell::REPORT_GROUP as EVENT_GROUP;
 const EVENT_NOUN_SACK: usize = 2;
 const EVENT_NOUN_ANIMAL: usize = 4;
 
@@ -433,23 +426,11 @@ pub fn tip_layout(ctx: &Ctx, record: &Record, n: usize) -> (message::Paragraphs,
     let texts: Vec<Vec<String>> = (1..=n)
         .map(|i| {
             let words = crate::tip::words(&ctx.assets.shell, record.group, i);
-            message::break_lines(&words, message::PARAGRAPH_WIDTH, |c| glyph_width(ctx, c))
+            message::break_lines(&words, message::PARAGRAPH_WIDTH, |c| ctx.assets.shell.glyph_width(c))
         })
         .collect();
     let lines: Vec<usize> = texts.iter().map(Vec::len).collect();
     (message::paragraph_layout(&lines), texts)
-}
-
-/// `FUN_004015B9(c, &g_fontBody)` — one glyph's advance. `[I]` for a character
-/// the font has no frame for: the original answers 0 and
-/// [`crate::shell::font::Font::width`] answers a space's advance; no tip string
-/// has been found to contain one.
-fn glyph_width(ctx: &Ctx, c: char) -> i32 {
-    let s = c.to_string();
-    match &ctx.assets.shell.body {
-        Some(f) => f.width(&s),
-        None => l2_view::text::width(&s),
-    }
 }
 
 pub(super) fn draw_paragraphs(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Record, n: usize) {

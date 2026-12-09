@@ -89,9 +89,7 @@ impl Audio {
         self.options
     }
 
-    /// **Is this one-shot still sounding?** — the `GetStatus` bit test
-    /// `Sound_OneShotBusy` (`0x00427C9B`) makes, asked by name because ours are
-    /// many buffers for each sound.
+    /// `[D]` asked by name, for tests; the port of `GetStatus` on one buffer is [`Audio::one_shot_busy`].
     pub fn is_playing(&self, name: &str) -> bool {
         self.mixer.lock().is_ok_and(|m| m.is_sounding(&name.to_ascii_lowercase()))
     }
