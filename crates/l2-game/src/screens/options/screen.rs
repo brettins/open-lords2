@@ -12,9 +12,13 @@ use crate::shell::{self, font, Pen};
 
 const QUIRK_ROW_H: i32 = 16;
 const QUIRK_LIST_X: i32 = 0x30;
-const QUIRK_LIST_Y: i32 = 0x70;
+/// [D] #153: one row lower than C283's 0x70, for [`QUIRK_NOTE`] above the parent line.
+const QUIRK_LIST_Y: i32 = 0x80;
 const QUIRK_BOX_X: i32 = 0x20;
-const QUIRK_PARENT: (i32, i32) = (0x20, 0x54);
+const QUIRK_PARENT: (i32, i32) = (0x20, 0x68);
+const QUIRK_NOTE_AT: (i32, i32) = (0x20, 0x52);
+/// [D] #153: the default, said once in a player's words.
+pub const QUIRK_NOTE: &str = "Unticked bugs play as in the original game. Tick one to fix it.";
 const QUIRK_BOX: i32 = 12;
 /// [D] issue #110: a row's text stops 8 px short of the arrows' and OK's column.
 pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
@@ -148,7 +152,7 @@ impl Screen for OptionsScreen {
     fn title(&self, ctx: &Ctx) -> String {
         match (self.page.group(), self.page.screen_id()) {
             (Some(g), Some(id)) => format!("{} — screen 0x{id:02X}", ctx.assets.shell.text(g, 0)),
-            _ => "The original game's bugs — ours".to_string(),
+            _ => "The original game's bugs".to_string(),
         }
     }
 
@@ -286,7 +290,10 @@ impl OptionsScreen {
             };
             pen.body(canvas, row.label_at.0, row.label_at.1, &label, font::TEXT);
 
-            if !row.is_button() {
+            if matches!(row.setting, Setting::OriginalBugs) {
+                let word = quirk_fixes_word(ctx.game, true);
+                pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
+            } else if !row.is_button() {
                 let word = state_word(row, ctx);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
                 // [D] ours, #192: the release key is said where the setting is, as Display's F5 note.
@@ -327,16 +334,9 @@ impl OptionsScreen {
         let (hx, hy) = self.page.heading_at();
         pen.heading(canvas, hx, hy, "The original game's bugs", font::TEXT);
 
-        let group = quirk_group(ctx.game);
-        let (on, total) = quirk_tally(ctx.game);
-        check_box(canvas, QUIRK_PARENT.0, QUIRK_PARENT.1, tri(group), self.hover_parent);
-        let parent = match group {
-            l2_net::Group::AllReproduced => {
-                format!("Reproducing all of them  ({on} of {total})")
-            }
-            l2_net::Group::AllFixed => format!("All turned off  ({on} of {total})"),
-            l2_net::Group::Mixed => format!("Some of them  ({on} of {total})"),
-        };
+        pen.body(canvas, QUIRK_NOTE_AT.0, QUIRK_NOTE_AT.1, QUIRK_NOTE, font::TEXT);
+        check_box(canvas, QUIRK_PARENT.0, QUIRK_PARENT.1, quirk_parent_tick(ctx.game), self.hover_parent);
+        let parent = format!("Bugs fixed: {}", quirk_fixes_word(ctx.game, false));
         pen.body(canvas, QUIRK_PARENT.0 + 20, QUIRK_PARENT.1 - 2, &parent, font::TEXT);
         let span = self.quirk_span();
         pen.body(canvas, QUIRK_TEXT_RIGHT - pen.body_width(&span), QUIRK_PARENT.1 - 2, &span, font::TEXT);
@@ -344,8 +344,8 @@ impl OptionsScreen {
         let room = QUIRK_TEXT_RIGHT - QUIRK_LIST_X;
         for (i, row) in quirk_rows().iter().enumerate().skip(self.top).take(QUIRK_ROWS) {
             let y = QUIRK_LIST_Y + (i - self.top) as i32 * QUIRK_ROW_H;
-            let reproduced = quirk_reproduced(*row, ctx.game);
-            check_box(canvas, QUIRK_BOX_X, y, u8::from(reproduced), self.hover == Some(i));
+            let ticked = quirk_ticked(*row, ctx.game);
+            check_box(canvas, QUIRK_BOX_X, y, u8::from(ticked), self.hover == Some(i));
             let lock = if quirk_locked(*row, ctx.game) { QUIRK_LOCK } else { "" };
             let line = quirk_line(row.entry, quirk_summary(*row), lock, room, |s| pen.body_width(s));
             pen.body(canvas, QUIRK_LIST_X, y - 2, &line, font::TEXT);

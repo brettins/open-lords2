@@ -62,6 +62,21 @@ pub fn refused_protocol(mine: u16, host: u16) -> String {
     lead.to_string()
 }
 
+/// `[D]` #153: as [`refused_build`], for `Mismatch::Quirks`; three entries, then a count.
+pub fn refused_fixes(host: l2_net::Quirks, mine: l2_net::Quirks) -> String {
+    let differ: Vec<&str> =
+        l2_net::Quirk::ALL.iter().filter(|q| host.is_fixed(**q) != mine.is_fixed(**q)).map(|q| q.entry()).collect();
+    let mut list = differ.iter().take(3).copied().collect::<Vec<_>>().join(", ");
+    if differ.len() > 3 {
+        list += &format!(" and {} more", differ.len() - 3);
+    }
+    let lead = "The host fixes different original bugs: you both need the same fixes.";
+    if differ.is_empty() {
+        return lead.to_string();
+    }
+    format!("{lead} ({list}.)")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
