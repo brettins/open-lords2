@@ -609,7 +609,7 @@
       "gesture": "key",
       "addr": "0x00420316",
       "what": "FIELD 7 OF 7 -- THE MULTIPLAYER CHAT LINE, and the only field that is not on a screen. Chat_Frame sets g_editActive from OUTSIDE Screen_HandleInput -- which is why the flag is cleared at the top of Screen_HandleInput only `if (g_chatTimer < 1)` -- commits to DAT_00553E80 at 64 characters and draws the line over whatever is underneath. Sixty-four characters, 470 pixels, kind 0, seeded empty.",
-      "note": "Opened by Chat_Toggle on VK_RETURN, and it takes over Return, End and every printable key on ANY screen while it is up: 0x0043600C refuses only screens 0x0A, 0x0D and 0x17. Missing because there is no multiplayer.",
+      "note": "Opened by Chat_Toggle on VK_RETURN, and it takes over Return, End and every printable key on ANY screen while it is up: 0x0043600C refuses only screens 0x0A, 0x0D and 0x17. Missing because there is no multiplayer. When built: ours/map-wasd-pan reads W, A, S and D on screen 0, where this line opens, and must be refused while it is up (edge_scroll::keys).",
       "evidence": "V"
     },
     {
@@ -3850,7 +3850,7 @@
       "screen": "0x00",
       "gesture": "key",
       "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
-      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR goes only to Edit_TypeChar 0x00401A20, which the text fields read, and those are all screens above the map. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
+      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the original's chat line (0x00420316/chat-line, missing) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so building it means refusing the keys while it is up. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
       "ours": "crates/l2-game/src/edge_scroll.rs"
     },
     {

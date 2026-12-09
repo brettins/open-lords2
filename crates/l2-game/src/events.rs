@@ -99,7 +99,7 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
-        // [D] ours, #155: by position, so the four keys are the same four on any layout.
+        // [D] ours, #155: by position. App_WndProc 0x004B29BE WM_KEYDOWN has no letter case (004b0000.c:1929-1940).
         if let WindowEvent::KeyboardInput { event: k, .. } = &event {
             if let Some(c) = pan_letter(&k.physical_key) {
                 self.machine.hold_pan_key(c, k.state.is_pressed() && !self.ctrl && !self.alt);
