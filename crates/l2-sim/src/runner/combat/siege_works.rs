@@ -128,15 +128,8 @@ impl BattleRunner {
     /// **`BattleMan_StateFillMoat` (`0x00483FE1`)** — slot 9 of
     /// `g_manStateTable`, one figure, one frame.
     ///
-    /// > **A moat cell takes four loads, not fifteen**,
-    /// > the counter does not start at zero. `Battlefield_BuildCastle` writes
-    /// > `terrain = 11` — the water id — into every moat cell and `terrain = 1`
-    /// > into everything else (`docs/battle.md` §3.0), and *this* is what reads
-    /// > the byte back: it counts it up to `g_moatFillSteps`, which is 15. So
-    /// > the cell's own terrain id is the fill counter's starting value, and a
-    /// > moat is four loads deep at 101 frames each. `[V]` on both numbers,
-/// > `[I]` that the reuse is deliberate — on a
-    /// > castle battlefield the terrain byte holds nothing else.
+    /// A moat cell takes fifteen loads: `Battlefield_ClassifySurfaces` (`0x0047E230`) zeroes
+    /// byte +0 at `0x0047E254`, and this counts it up to `g_moatFillSteps`, 15. `[V]`
     ///
     /// ```c
     /// if (!latched) {

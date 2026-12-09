@@ -16,9 +16,8 @@
 //!
 //! A besieger who cannot cross the moat cannot touch the wall, so the first
 //! thing a siege does is shovel the ditch full — [`fill_moat_cell`],
-//! `FUN_0047DD86`, once per cell and **four loads a cell**, because the fill
-//! counter lives in the cell's own terrain byte and the castle builder seeded
-//! that with the water id 11 against a threshold of 15.
+//! `FUN_0047DD86`, once per cell and **fifteen loads a cell**: the fill counter is
+//! cell byte +0, zero after `Battlefield_ClassifySurfaces` (`0x0047E254`), against 15.
 //!
 //! Filling it feeds [`SiegeState::moat_filled`]; a catapult bringing a wall
 //! down feeds [`SiegeState::wall_damage`]. Those two are everything
