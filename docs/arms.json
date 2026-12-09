@@ -3843,17 +3843,6 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call. Each has its click in the original, which we have: the sidebar (Sidebar_Button 0x0043AE30), the town click (Map_Click 0x0043CE1A), the unit panel, the File menu, the minimap zoom button (Minimap_ModeButton 0x0043AB76) and End Turn (0x0043AC23)."
     },
     {
-      "id": "ours/map-wasd-pan",
-      "status": "invention",
-      "removed": false,
-      "group": "campaign-map",
-      "screen": "0x00",
-      "gesture": "key",
-      "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
-      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the original's chat line (0x00420316/chat-line, missing) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so building it means refusing the keys while it is up. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
-      "ours": "crates/l2-game/src/edge_scroll.rs"
-    },
-    {
       "id": "ours/map-selected-county-outline",
       "status": "invention",
       "removed": true,
@@ -3863,6 +3852,17 @@
       "what": "The selected county was OUTLINED on the campaign map, every edge pixel of its tag-plane shape painted in the highlight colour by l2_view::campaign::outline.",
       "why": "The original draws no selection over the terrain: its borders are in the tile data (maps-layers.md 2.1, plane-0 bit 0x02 switches the tile to the roads bank's boundary frames) and the SELECTION is which county the right panel describes. THE POINT OF THIS RECORD IS THAT IT SHOULD HAVE EXISTED FOUR MERGES AGO. The outline was the visual half of ours/map-county-selection -- one invention with two halves, the arm and the paint -- and when the arm was removed the paint stayed, because the removal was recorded in THIS FILE and this file is keyed on the input ladder. A player reported the leftover: 'still a weird yellow outline around the county that is selected on the real map (not the minimap)'. Removed now, and the assertion that could not exist while it did is screens.rs the_selection_is_not_drawn_on_the_map, which requires the whole 480x480 map area to be byte-identical under two different selections. docs/decisions.md C132.",
       "note": "A `draw` gesture rather than a mouse one, and that is the whole lesson: an invention whose only half left is in the PAINTER cannot be found by an inventory keyed on gestures, which is why it survived a removal that was otherwise done properly. docs/agents.md's second place behaviour hides."
+    },
+    {
+      "id": "ours/map-wasd-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
+      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the original's chat line (0x00420316/chat-line, missing) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so building it means refusing the keys while it is up. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
+      "ours": "crates/l2-game/src/edge_scroll.rs"
     },
     {
       "id": "ours/message-keyboard-dismiss",
