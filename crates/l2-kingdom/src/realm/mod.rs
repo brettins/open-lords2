@@ -84,6 +84,9 @@ pub struct Pair {
     /// #29 `[D]` ours, no original offset: gold `them` has offered `me` in a
     /// letter (`SendLetter` kind 0) that no `GiftReply` has paid yet.
     pub gift_offered: i32,
+    /// #160 `[D]` ours, no original offset: `them` has offered `me` an alliance (an AI's
+    /// group-180 prompt, or a letter of kind 3) that no `FormAlliance` has taken up.
+    pub alliance_offered: bool,
 }
 
 impl Default for Pair {
@@ -105,6 +108,7 @@ impl Pair {
             has_mail: false,
             help_price_multiple: 1,
             gift_offered: 0,
+            alliance_offered: false,
         }
     }
 }

@@ -85,11 +85,11 @@ impl Order for PayForHelp {
     }
 }
 
-/// `FUN_00436872` (`0x00436872`).
+/// `FUN_00436872` (`0x00436872`); #160 refuses an alliance nobody offered.
 impl Order for FormAlliance {
-    type Reply = ();
-    fn run(self, game: &mut Game) {
-        l2_kingdom::diplomacy::form_alliance(&mut game.kingdom.realms, game.player, self.offerer);
+    type Reply = bool;
+    fn run(self, game: &mut Game) -> bool {
+        l2_kingdom::diplomacy::accept_alliance(&mut game.kingdom.realms, game.player, self.offerer)
     }
 }
 
@@ -259,6 +259,9 @@ impl Order for SendLetter {
         letters[usize::from(from)] = self.text.chars().take(199).collect();
         if self.kind == 0 {
             l2_kingdom::diplomacy::offer_gift(&mut game.kingdom.realms, from, self.to, self.gold);
+        }
+        if self.kind == 3 {
+            l2_kingdom::diplomacy::offer_alliance(&mut game.kingdom.realms, from, self.to);
         }
         if self.kind > 0x0C {
             return;

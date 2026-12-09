@@ -71,10 +71,33 @@ pub fn offer_gift(realms: &mut [Realm], from: u8, to: u8, gold: i32) {
     }
 }
 
+/// #160: an alliance `from` offered `to`, by an AI's prompt or a letter of kind 3
+/// (`NetCmd_ReadDiploLetter` `0x00445960`), on every peer: what a `FormAlliance` from
+/// `to` may take up.
+pub fn offer_alliance(realms: &mut [Realm], from: u8, to: u8) {
+    if usize::from(to) < realms.len() && usize::from(from) < realms.len() {
+        realms[usize::from(to)].pair_mut(from).alliance_offered = true;
+    }
+}
+
+/// #160 [D]: `FUN_00436872` (`0x00436872`) forms the alliance unchecked; we form it only
+/// from an offer, and every offer to either lapses with it, as `0x0047309E` dismisses an
+/// offer once its reader has an ally.
+pub fn accept_alliance(realms: &mut [Realm], me: u8, offerer: u8) -> bool {
+    if usize::from(me) >= realms.len() || !realms[usize::from(me)].pair(offerer).alliance_offered {
+        return false;
+    }
+    form_alliance(realms, me, offerer);
+    for r in [me, offerer] {
+        realms[usize::from(r)].pairs.iter_mut().for_each(|p| p.alliance_offered = false);
+    }
+    true
+}
+
 /// #29: no reply to `to`'s offers is coming once its seat goes or the game is resumed.
 pub fn forget_offers(realms: &mut [Realm], to: u8) {
     if let Some(r) = realms.get_mut(usize::from(to)) {
-        r.pairs.iter_mut().for_each(|p| p.gift_offered = 0);
+        r.pairs.iter_mut().for_each(|p| (p.gift_offered, p.alliance_offered) = (0, false));
     }
 }
 
@@ -175,6 +198,20 @@ mod gift_reply_tests {
         assert!(gift_reply(&mut realms, 2, 1, 0), "an empty purse's gift");
         assert_eq!(realms[2].pair(1).best_gift, 0, "overwritten, as `+0x8C + from * 0x10`");
     }
+
+    /// #160. Ablation: the `alliance_offered` test in `accept_alliance`, or its clearing.
+    #[test]
+    fn an_alliance_forms_only_from_an_offer_once() {
+        let mut realms = vec![Realm::new(); MAX_REALMS];
+        assert!(!accept_alliance(&mut realms, 2, 1), "nobody offered");
+        assert_eq!((realms[1].ally, realms[2].ally), (0, 0));
+        offer_alliance(&mut realms, 1, 2);
+        offer_alliance(&mut realms, 3, 2);
+        offer_alliance(&mut realms, 4, 1);
+        assert!(accept_alliance(&mut realms, 2, 1));
+        assert_eq!((realms[1].ally, realms[2].ally), (2, 1));
+        assert!(!realms[2].pair(3).alliance_offered && !realms[1].pair(4).alliance_offered, "the rest lapse");
+        assert!(!accept_alliance(&mut realms, 2, 3), "3's offer lapsed with the alliance");
+        assert_eq!(realms[3].ally, 0);
+    }
 }
-
-
