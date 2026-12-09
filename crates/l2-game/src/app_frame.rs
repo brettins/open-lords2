@@ -253,6 +253,7 @@ impl App {
     }
 
     fn listen(&mut self) {
+        self.audio.recover();
         self.director.listen(&mut self.audio, &self.machine, &self.game);
     }
 }
