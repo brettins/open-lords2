@@ -291,7 +291,6 @@ impl Screen for MapScreen {
         if let Some(unit) = ctx.game.siege_ask.take() {
             let units = &ctx.game.kingdom.campaign.units;
             if units.get(unit).is_some_and(|u| u.besieging_county != 0) {
-                self.cancel_move_selection();
                 return Transition::Push(ScreenId::Siege(unit));
             }
         }

@@ -38,7 +38,7 @@ fn a_siege_the_players_army_lays_inside_a_turn_opens_the_siege_screen() {
 }
 
 /// `Siege_Link` (`0x004A7E0A`) `004a0000.c:3291` `if ((char)g_units[unit].owner == g_localPlayer)`.
-/// Ablation: `u.owner == game.player` dropped from `ask_siege`: the map opens `Siege` on the AI's unit.
+/// Ablation: `owner == game.player` dropped from `ask_siege`: the map opens `Siege` on the AI's unit.
 #[test]
 fn an_ai_army_that_lays_a_siege_opens_no_screen_on_the_players_map() {
     let (mut g, a, mut m) = on_the_map();

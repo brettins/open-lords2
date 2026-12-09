@@ -39,16 +39,15 @@ pub(super) fn ask_combine(game: &mut Game, contacts: &[Contact]) {
 }
 
 /// `Siege_Link` (`0x004A7E0A`) `004a0000.c:3291`: `if (owner == g_localPlayer) g_screenId = 0x1d` [V].
+/// `:3294` `g_siegeScreenUnit = unit;` on every call: the last siege of a sweep has the screen [V].
 pub(super) fn ask_siege(game: &mut Game, contacts: &[Contact]) {
     use l2_kingdom::conquest::CastleArrival;
     let units = &game.kingdom.campaign.units;
-    let laid = contacts.iter().find_map(|c| {
-        let Contact::CastleBuilding { unit, county, arrival: CastleArrival::Siege(Ok(())) } = *c
-        else {
+    let laid = contacts.iter().rev().find_map(|c| {
+        let Contact::CastleBuilding { unit, arrival: CastleArrival::Siege(Ok(())), .. } = *c else {
             return None;
         };
-        let u = units.get(unit)?;
-        (u.owner == game.player && u.besieging_county == county).then_some(unit)
+        (units.get(unit)?.owner == game.player).then_some(unit)
     });
     if laid.is_some() {
         game.siege_ask = laid;
