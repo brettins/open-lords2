@@ -20,3 +20,7 @@ GHIDRA_PROJECTS=C:\ghidra-projects
 # Optional: a folder for writable copies of the game that the oracle tools create
 # (rule 2: the real install is never written to).
 LORDS2_SCRATCH=C:\lords2-scratch
+
+# Linux, agent sessions: where tools/run/agent.sh keeps one sandbox per worktree (its
+# build, scratch home, display). Tens of GB each: a large disk, not a small /home.
+LORDS2_AGENT_DIR=/big-disk/lords2-agents

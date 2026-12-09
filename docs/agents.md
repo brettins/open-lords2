@@ -463,6 +463,10 @@ it or abandoned it.
 Stop-Process -Name Lords2,l2-view,dxwnd -Force -ErrorAction SilentlyContinue
 ```
 
+On Linux that is `bash tools/run/agent.sh stop`, which ends what this worktree started and
+nothing else. Never `pkill` or `killall` by name: other sessions run the same binary, and
+on 2026-12-08 they killed each other's games that way (#164).
+
 Run that at the end of the task whether it succeeded or not. Put the requirement in the
 brief — an agent told it may run the game will not infer that it should also close it.
 
@@ -505,6 +509,12 @@ Two agents picked the same scratchpad filename on the same day, and one spliced 
 half-written symbol list into `docs/symbols.json` by mistake. It was caught, reverted and
 redone. What caught it was **a count check** — read the number of entries before the edit and
 after it, and confirm the difference is the number you meant to add.
+
+Builds, tests and headless games collided the same way, through a shared target dir, a
+reused display number and a kill by name (#164). That one is not left to a rule:
+`tools/run/agent.sh` gives each worktree its own, and `.claude/hooks/run-guard.js` refuses
+the bare commands (`docs/environment.md` *On Linux: agent.sh*). A brief says "run
+everything through `tools/run/agent.sh`".
 
 Two rules follow, and they are cheap:
 

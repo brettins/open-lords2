@@ -20,6 +20,7 @@ shared by Windows and Linux lists both spellings.
 | `LORDS2_SCRATCH` | where writable copies of the game go (proxies, net sessions, video) | `native/`, `tools/net`, `tools/media` |
 | `LORDS2_ORACLE_DIR` | a writable copy of the install the oracle tools may run | `tools/oracle/chain.ps1`, `trace-install.ps1` |
 | `LORDS2_TRACE_DIR` | the traced copy `trace-install.ps1` builds | `tools/oracle/trace*.ps1` |
+| `LORDS2_AGENT_DIR` | Linux: one build-and-run sandbox per worktree | `tools/run/agent.sh` |
 
 Readers: `crates/l2-testkit` (Rust), `tools/paths.js` (Node), `tools/paths.ps1`
 (PowerShell). Docs write these names as `$LORDS2_DIR` and so on.
@@ -240,17 +241,55 @@ with a Windows boot.
 Rust comes from rustup into `~/.cargo/bin`. `l2-game` builds and runs as is
 (winit on Wayland, cpal on ALSA; `os.rs` has the non-Windows shim, so no message
 box, no folder picker, no registry: pass the game dir on the command line or in
-`LORDS2_DIR`). Build into a separate Linux target - the 22 GB `target/` is the Windows
-build and sharing it forces full rebuilds on every switch. `play.sh` and the post-commit
-hook default to `~/.cache/lords2-target`; make that a symlink to a large disk if `/home`
-is small, since a debug build is tens of GB. Spell the path out; an unexpanded `~` builds
-into a `~/` folder inside the repo:
+`LORDS2_DIR`). A person playing uses `tools/run/play.sh --release "$LORDS2_DIR"`, which
+builds into `$CARGO_TARGET_DIR`, else `~/.cache/lords2-target`; the 22 GB `target/` is the
+Windows build and sharing it forces a full rebuild on every switch.
+
+### On Linux: agent.sh
+
+**A session builds, tests and runs the game through `tools/run/agent.sh`, never bare.**
+Sessions run side by side, one worktree each. With one shared `CARGO_TARGET_DIR`, cargo
+links a library built from another worktree into this one's tests: two worktrees, one
+function returning 1 here and 2 there, and the untouched worktree's test read 2 with
+nothing recompiled (#164, `[V]`). `xvfb-run -a` handed two sessions one display number,
+and `pkill -f l2-game` killed every session's game.
 
 ```bash
-export CARGO_TARGET_DIR="$HOME/.cache/lords2-target"
-tools/run/play.sh --release "$LORDS2_DIR"   # build, then play
-cargo test --workspace                       # paths.local supplies the install
+bash tools/run/agent.sh test -p l2-kingdom     # cargo test --no-fail-fast, then the skip count
+bash tools/run/agent.sh cargo build -p l2-game # any cargo command
+bash tools/run/agent.sh start                  # build, then a headless game; prints LORDS2_REMOTE
+bash tools/run/agent.sh start --as host --no-build --size 1280x960 --no-sound
+bash tools/run/agent.sh x xdotool key Escape   # a command on this worktree's display
+bash tools/run/agent.sh run <command>          # a command that needs a display while it runs
+bash tools/run/agent.sh stop [name]            # ends what this worktree started, nothing else
+bash tools/run/agent.sh status
+bash tools/run/agent.sh prune [--delete]       # sandboxes whose worktree is gone
 ```
+
+Each worktree gets one sandbox, `$LORDS2_AGENT_DIR/<worktree name>-<hash of its path>`,
+kept between runs so builds stay incremental. `LORDS2_AGENT_DIR` is a `paths.local` name
+and the script stops without it; a debug build is several GB per worktree, so it goes on
+a large disk. What the sandbox fixes for everything run through it:
+
+| | |
+|---|---|
+| `CARGO_TARGET_DIR` | `<sandbox>/target` |
+| `HOME`, `XDG_*_HOME`, `LORDS2_SAVES` | under `<sandbox>/home`: `prefs.ini` and saves never land in the player's folder (#166) |
+| `LORDS2_DIR`, `LORDS2_DOS_DIR`, `LORDS2_FIXTURES` | from the environment, else `paths.local` here, else the main checkout's. A linked worktree has no `paths.local`, and every install-gated test used to skip there in silence (#166) |
+| display | an `Xvfb` that picks its own free number (`-displayfd`) and takes a cookie only the sandbox holds; `DISPLAY` and `WAYLAND_DISPLAY` are unset for cargo, so nothing reaches the desktop |
+| sound | `PULSE_SINK=l2null`; without that sink the game gets `--no-sound` |
+| `LORDS2_REMOTE` | `<sandbox>/remote/<name>`, one folder per started game |
+
+`test` ends with `install-gated tests skipped: <n>` and the reasons; it adds
+`--show-output`, because libtest swallows a passing test's `SKIP` line. `stop` checks a
+marker in each process's environment before it kills, so a reused pid is never taken.
+
+`.claude/hooks/run-guard.js` refuses the bare forms: `pkill`/`killall` naming the game,
+Xvfb, xdotool or cargo; `kill` fed by `pgrep` of those; `xvfb-run`, `Xvfb`, `xdotool`
+outside the script; and cargo with a `CARGO_TARGET_DIR` or `--target-dir` that is neither
+this worktree's sandbox nor inside the worktree. Cases: `node --test
+tools/run/run-guard.test.js`. Not covered: a game binary launched by path with no
+wrapper, and Windows, where the hook does nothing.
 
 What stays on Windows: everything that runs or reads the original *live* -
 `tools/oracle/trace*.ps1`, `runtime.ps1`, `probe.ps1`, `native/` (the DirectDraw
