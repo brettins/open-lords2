@@ -95,13 +95,15 @@ impl Game {
 impl Game {
     /// [D] #160: `MoveOrder_ConfirmGarrison` (`0x004A9372`, `004a0000.c:3903-3913`) offers the
     /// split (0xA6) only for a castle tile of the mover's own county; `Army_SplitConfirm`
-    /// (`0x00437AFB`) then checks the room alone.
+    /// (`0x00437AFB`) then checks the room alone, and `NetAct_SplitArmy` (`0x00447D72`)
+    /// nothing. When it lands we refuse a castle besieged, under construction, ruined or full
+    /// since; the original splits into it.
     fn offers_castle_split(&self, army: usize, county: u8, tile: (u8, u8)) -> bool {
         use crate::screens::map::garrison::{castle_county, garrison_refusal};
         usize::from(tile.0.max(tile.1)) < l2_kingdom::map::MAP_DIM
             && castle_county(&self.kingdom.campaign.map, tile) == Some(county)
             && self.is_players(county)
-            && garrison_refusal(self, army, county) == Some(0xA6)
+            && !matches!(garrison_refusal(self, army, county), Some(0x121 | 0xA4 | 0xA5 | 0x11B))
     }
 }
 

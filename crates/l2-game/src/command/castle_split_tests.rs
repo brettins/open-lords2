@@ -31,7 +31,7 @@ fn split(army: usize, county: u8, tile: (u8, u8)) -> GameCommand {
 
 /// Ablation: each test in `offers_castle_split`.
 #[test]
-fn a_castle_split_names_the_senders_own_castle_with_too_little_room() {
+fn a_castle_split_names_the_senders_own_castle_with_room() {
     let (mut g, army) = world();
     g.player = 2;
     assert_eq!(g.refusal(&split(army, 2, (5, 5))), None, "the 0xA6 offer");
@@ -41,15 +41,16 @@ fn a_castle_split_names_the_senders_own_castle_with_too_little_room() {
         g.apply(PlayerSlot::new(1), &cmd);
         assert_eq!((digest(&g), g.net.refused), (before.0, before.1 + 1));
     }
-    let spoils: [fn(&mut l2_kingdom::County); 2] = [|c| c.castle_ruined = true, |c| c.castle_degraded = 1];
+    let spoils: [fn(&mut l2_kingdom::County); 3] =
+        [|c| c.castle_ruined = true, |c| c.castle_degraded = 1, |c| c.castle_type = 0];
     for spoil in spoils {
         let mut ruined = g.clone();
         spoil(&mut ruined.kingdom.counties[2]);
         ruined.player = 2;
-        assert!(ruined.refusal(&split(army, 2, (5, 5))).is_some(), "ruined, or under construction");
+        assert!(ruined.refusal(&split(army, 2, (5, 5))).is_some(), "ruined, under construction, or no room");
     }
     let mut fits = g.clone();
     let u = fits.kingdom.campaign.units.get_mut(army).unwrap();
     (u.troops[0], u.men) = (10, 10);
-    assert!(fits.refusal(&split(army, 2, (5, 5))).is_some(), "an army that fits marches in whole");
+    assert_eq!(fits.refusal(&split(army, 2, (5, 5))), None, "room grew since the offer: still a split");
 }
