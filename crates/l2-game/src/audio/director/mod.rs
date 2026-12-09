@@ -111,7 +111,7 @@ pub struct Director {
     take_cursor: usize,
     tip_shows: u32,
     take_busy_at: Option<u64>,
-    weapons: Vec<usize>,
+    weapons: Vec<(u8, usize)>,
     brush_tile: Option<(usize, u8)>,
     cues: Option<l2_sim::Cues>,
     cries_heard: usize,

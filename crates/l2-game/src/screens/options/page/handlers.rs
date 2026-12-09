@@ -157,6 +157,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::SharpText => ctx.game.prefs.sharp_text,
         Setting::VideoScanlines => ctx.game.prefs.video_scanlines,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
+        Setting::WasdPan => ctx.game.prefs.wasd_pan,
         Setting::StartGameHelp | Setting::OriginalBugs => true,
     }
 }
@@ -174,6 +175,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
 /// | Video scanlines | `screens::movie::rows`, at each film draw |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
+/// | WASD scrolls map | `Machine::scroll_dir`, #155 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };
@@ -209,6 +211,7 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             use crate::game::BattleControls;
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
         }
+        Setting::WasdPan => ctx.game.prefs.wasd_pan = !on,
         Setting::StartGameHelp | Setting::OriginalBugs => {}
     }
 }
