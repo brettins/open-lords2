@@ -75,7 +75,7 @@ pub fn offer_gift(realms: &mut [Realm], from: u8, to: u8, gold: i32) {
 /// (`NetCmd_ReadDiploLetter` `0x00445960`), on every peer: what a `FormAlliance` from
 /// `to` may take up.
 pub fn offer_alliance(realms: &mut [Realm], from: u8, to: u8) {
-    if usize::from(to) < realms.len() && usize::from(from) < realms.len() {
+    if from != to && usize::from(to) < realms.len() && usize::from(from) < realms.len() {
         realms[usize::from(to)].pair_mut(from).alliance_offered = true;
     }
 }
@@ -84,7 +84,11 @@ pub fn offer_alliance(realms: &mut [Realm], from: u8, to: u8) {
 /// from an offer, and every offer to either lapses with it, as `0x0047309E` dismisses an
 /// offer once its reader has an ally.
 pub fn accept_alliance(realms: &mut [Realm], me: u8, offerer: u8) -> bool {
-    if usize::from(me) >= realms.len() || !realms[usize::from(me)].pair(offerer).alliance_offered {
+    let n = realms.len().min(MAX_REALMS);
+    if me == offerer || usize::from(me.max(offerer)) >= n {
+        return false;
+    }
+    if !realms[usize::from(me)].pair(offerer).alliance_offered {
         return false;
     }
     form_alliance(realms, me, offerer);
@@ -213,5 +217,8 @@ mod gift_reply_tests {
         assert!(!realms[2].pair(3).alliance_offered && !realms[1].pair(4).alliance_offered, "the rest lapse");
         assert!(!accept_alliance(&mut realms, 2, 3), "3's offer lapsed with the alliance");
         assert_eq!(realms[3].ally, 0);
+        offer_alliance(&mut realms, 4, 4);
+        assert!(!accept_alliance(&mut realms, 4, 4) && realms[4].ally == 0, "no realm allies itself");
+        assert!(!accept_alliance(&mut realms, 4, 9), "nor one past the end");
     }
 }
