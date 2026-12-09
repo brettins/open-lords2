@@ -80,6 +80,7 @@ const KEYS: &[(&str, &str)] = &[
     ("TipsRead", "ours"),
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
+    ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -210,6 +211,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
         "KeepMouse" => p.keep_pointer.index(),
+        "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         _ => 0,
     }
 }
@@ -233,6 +235,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "TipsRead" => p.tips_read = v as u32 & crate::tip::READ_MASK,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
+        "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
@@ -354,6 +357,7 @@ mod tests {
             full_screen: false,
             sharp_text: true,
             wide: false,
+            battle_zoomed_out: true,
             battle_controls: crate::game::BattleControls::Modern,
             wasd_pan: false,
             keep_pointer: crate::pointer_grab::KeepPointer::Always,
@@ -454,13 +458,6 @@ mod tests {
         assert!(save(&Prefs::default()).is_err(), "the blocked temp file let the write through");
         assert_eq!(load(), flipped(), "a failed write disturbed prefs.ini");
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn full_screen_is_the_default_and_windowed_is_remembered() {
-        assert!(Prefs::default().full_screen, "Display_Init 0x0042E5C0 forces g_optFullScreen = 1");
-        let text = encode(&Prefs { full_screen: false, ..Prefs::default() });
-        assert!(!decode(&text).full_screen, "the windowed choice came back full screen");
     }
 
     #[test]

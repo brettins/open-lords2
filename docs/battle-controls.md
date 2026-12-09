@@ -210,6 +210,7 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | Space | pause; Backspace jumps to the last ping |
 | + / − | speed, single player |
 | arrows, middle-drag | pan (classic's arrows walk the debug figure; modern takes them) |
+| Z | zoom the field out to 16-pixel cells and back, both schemes (C291, built) |
 | wheel / Tab | zoom / tactical map (P4) |
 | Alt | strength bars on every unit |
 

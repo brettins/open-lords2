@@ -20,14 +20,14 @@ pub fn draw_terrain(
     cam: Camera,
 ) {
     let w = cam.wide;
-    for row in 0..VIEW_ROWS {
+    for row in w.first_row()..=w.last_row() {
         for col in w.first()..=w.last() {
-            let (mx, my) = (cam.x as i32 + col, cam.y + row);
-            if mx < 0 || mx >= DIM as i32 || my >= DIM {
+            let (mx, my) = (cam.x as i32 + col, cam.y as i32 + row);
+            if mx < 0 || mx >= DIM as i32 || my < 0 || my >= DIM as i32 {
                 continue;
             }
-            let cell = field.at(mx as usize, my);
-            let (x, y) = (w.x(col), ORIGIN_Y + row as i32 * TILE);
+            let cell = field.at(mx as usize, my as usize);
+            let (x, y) = (w.x(col), w.y(row));
             let sheet = match cell.tileset() {
                 0 => Some(tiles),
                 _ => two,
@@ -93,7 +93,7 @@ pub fn figure_origin(f: &Fighter, cam: Camera) -> (i32, i32) {
     let (ox, oy) = figures::walk_offset(f.facing, walking);
     (
         cam.wide.x(cx - cam.x as i32) + ox,
-        ORIGIN_Y + (cy - cam.y as i32) * TILE + oy,
+        cam.wide.y(cy - cam.y as i32) + oy,
     )
 }
 
@@ -119,8 +119,8 @@ pub fn draw_figures(
             let ((x, y), _) = drawn_cell(&runner.fighters[i]);
             let inside = x >= camx + cam.wide.first() - 1
                 && x <= camx + cam.wide.last() + 1
-                && y >= camy - 1
-                && y <= camy + VIEW_ROWS as i32;
+                && y >= camy + cam.wide.first_row() - 1
+                && y <= camy + cam.wide.last_row() + 1;
             inside.then_some((y, i))
         })
         .collect();
@@ -291,13 +291,13 @@ pub fn draw_overlay_and_missiles(
     let (camx, camy) = (cam.x as i32, cam.y as i32);
     let mut drawn = 0;
     let mut nth_fire = 0usize;
-    for row in -1..=VIEW_ROWS as i32 {
+    for row in cam.wide.first_row() - 1..=cam.wide.last_row() + 1 {
         for col in cam.wide.first() - 1..=cam.wide.last() + 1 {
             let (mx, my) = (camx + col, camy + row);
             if mx < 0 || my < 0 || mx >= DIM as i32 || my >= DIM as i32 {
                 continue;
             }
-            let (px, py) = (cam.wide.x(col), ORIGIN_Y + row * TILE);
+            let (px, py) = (cam.wide.x(col), cam.wide.y(row));
 
             dock_overlay(canvas, runner, assets, mx as usize, my as usize, px, py, cam.wide.clip());
 
@@ -326,7 +326,7 @@ pub fn draw_overlay_and_missiles(
                 // `tileSize / 2` and is the whole of the centring — no
                 // sprite-width term, unlike every figure on the field.
                 let mut x = cam.wide.x(0) + (m.x as i32 - camx * TILE) + TILE / 2;
-                let mut y = ORIGIN_Y + (m.y as i32 - camy * TILE) + TILE / 2;
+                let mut y = cam.wide.y(0) + (m.y as i32 - camy * TILE) + TILE / 2;
                 if m.class == l2_sim::missile::CLASS_FIRE {
                     let (jx, jy) = missiles::jitter(runner.tick, nth_fire);
                     nth_fire += 1;

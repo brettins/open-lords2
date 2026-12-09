@@ -25,9 +25,9 @@ pub fn sow(t: &Tables, county: &mut County, advanced_farming: bool) {
     county.grain -= county.crop[0];
 }
 
-pub fn grow(t: &Tables, county: &mut County, advanced_farming: bool) {
+pub fn grow(t: &Tables, county: &mut County, advanced_farming: bool, quirks: Quirks) {
     let labour = grain_labour(t, county);
-    let grown = grow_step(t, county, labour, county.crop[1], advanced_farming);
+    let grown = grow_step(t, county, labour, county.crop[1], advanced_farming, quirks);
     county.crop[1] = grow_factor(county.weather).apply(grown);
     county.grain_weather_change = county.crop[1] - grown;
 }
@@ -44,7 +44,7 @@ pub fn grow(t: &Tables, county: &mut County, advanced_farming: bool) {
 /// two branches at sowing and growing are self-sourced.
 pub fn harvest(t: &Tables, county: &mut County, advanced_farming: bool, quirks: Quirks) {
     let labour = grain_labour(t, county);
-    let reaped = harvest_step(t, county, labour, county.crop[1], advanced_farming);
+    let reaped = harvest_step(t, county, labour, county.crop[1], advanced_farming, quirks);
     let factor = harvest_factor(county.weather);
     let base = if quirks.reproduces(Quirk::HarvestIgnoresLabourCap) {
         county.crop[1]
@@ -79,8 +79,12 @@ pub fn grain_season_tick(
     county.grain = county.grain.max(0);
     match season {
         Season::Spring => sow(t, county, advanced_farming),
-        Season::Summer | Season::Autumn => grow(t, county, advanced_farming),
+        Season::Summer | Season::Autumn => grow(t, county, advanced_farming, quirks),
         Season::Winter => harvest(t, county, advanced_farming, quirks),
+    }
+    // B275 fixed, ours: `+0x206` follows the count, so `Grain_FieldShare` (`0x0044D281`) charges a loss once.
+    if season != Season::Spring && quirks.is_fixed(Quirk::LostFieldCutsCropAgain) {
+        county.fields_grain_standing = county.fields_grain_standing.min(county.fields_grain);
     }
 }
 

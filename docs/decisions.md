@@ -13169,6 +13169,39 @@ At 640 every width term is 0. Tests: `scene/wide.rs`, `battlefield/wide_tests.rs
 `battle_picture/wide.rs` (each ablated); seen headless at 853 (skirmish: field, overview jump,
 west edge scroll to the field's edge, Options over the field, Wide screen off mid-battle).
 
+**C291 — Zoomed out, the battlefield is the 32-pixel picture at half size, in a plane at twice the frame's pixels.**
+Issue #114; the maintainer asked for "an option for 2x on battlefields", like the campaign map's two zooms.
+**The original has the renderer and not the art.** `FUN_004BC142` draws the ground with `FUN_004BC8FC`
+at tile size 16 and `FUN_004BCBDC` at 32; `BattleFigure_Draw`, the horse and the catapult arm have a
+16 case, placing men by the table at `0x004E3BF0`, which is `0x004E4030` halved in 260 of 272 entries
+(the other 12 are `walking` 16, which `BattleMan_Step`'s 1, 3 … 15, 0 never reaches) `[V]`. The size
+is written only by `FUN_004BC020`, and its two callers pass 32 `[V]`; `FUN_004BD233`'s marker walk and
+`FUN_004BE33F`'s order mark step by a literal 0x20 `[V]`, so the 16 path was never finished.
+`T16_bat1.pl8` is 360 frames of 16 x 16, 281 of them empty outline squares, numbered unlike
+`T32_bat1`, its name absent from `Lords2.exe` `[V]`; the `A3*` sheets are full-size men with fewer
+poses (§14.4), not small ones `[V]`. **So ours halves the 32-pixel art and keeps every pixel of it**:
+the maintainer, 2026-12-06, on dropping pixels into the 640 frame instead: *"Of course we are drawing
+at higher resolution"*. `scene::Wide::far` is the field in a plane at `fine::FINE` (2) x the frame,
+32-pixel cells there being 16 on the frame: 28 rows and twice the columns, the camera's 15 x 14
+window in their middle, so `cam`, `look_at`, group recall and the overview click keep their meaning
+`[D]`. Everything drawn on cells (ground, men, missiles, banner, selection markers, the order mark)
+goes into the plane through the unchanged renderer; `Canvas::fine_claim` marks the field's frame
+pixels to present from it, and anything drawn over them later (the drag band) turns them off, as
+C259's sharp text. The presenter fills the buffer at the window's whole scale while the plane shows
+(exact at 2x and 4x, area-averaged at 1x and 3x). Hit tests multiply the frame pixel by the scale and
+divide by 32, which is the original's `(px − origin) / 16` and its quarter-tile box rounding at 16
+`[V]` by test. Past a 1440 frame the zoomed-out view is wider than the 80 cells, and the clamp
+centres them. **The switch**: `Prefs::battle_zoomed_out` (`BattleZoomedOut=`, off), Z on the
+battlefield in either scheme (`App_WndProc` has no Z arm and its battle `WM_CHAR` reads only H and V
+`[V]`), and Options ▸ Display *Battle zoom-out (Z)*. A zoom keeps the cell under the pointer under it; with the pointer off the field it keeps the view's middle cell and any field edge the view showed; keeps the pointer and drops a drag box; zoomed out, `Map_ScrollStep`'s one-cell step is two cells, the same 32 frame pixels `[D]`.
+Presentation only: out of the digest and the save, as C300's `wide`. At 32 pixels nothing changes.
+Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
+Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
+battle screen itself.
+*Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
+reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
+setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
+
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
 `FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from

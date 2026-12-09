@@ -91,7 +91,7 @@ fn every_row_goes_down_on_the_press_and_acts_twenty_ticks_later() {
             }
         }
     }
-    assert_eq!(seen, 18, "every row but the two buttons acts on the twentieth tick");
+    assert_eq!(seen, 19, "every row but the two buttons acts on the twentieth tick");
 }
 
 /// `+0x0D` is a byte of each 24-byte record, and `Widget_Test`'s countdown loop

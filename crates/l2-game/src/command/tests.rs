@@ -246,3 +246,22 @@ fn a_lockstep_game_cannot_turn_an_online_fix_back_off() {
     SetQuirk { quirk: exploit, reproduced: true }.run(&mut g);
     assert!(g.kingdom.options.quirks.reproduces(exploit), "single player keeps the toggle");
 }
+
+/// Ablation: the B275 `refresh_estimates` loop in `SetQuirk::run`.
+#[test]
+fn pressing_the_b275_switch_refreshes_the_grain_forecast() {
+    let mut g = Game::new(7);
+    g.kingdom.set_county_count(1);
+    g.kingdom.season_next = 2;
+    let c = &mut g.kingdom.counties[1];
+    (c.owner, c.population, c.pop_band, c.fertility) = (1, 500, 2, 0);
+    (c.crop[1], c.fields_grain, c.fields_grain_sown, c.fields_grain_standing) = (1_000, 1, 2, 1);
+    c.labour[l2_kingdom::tables::JOB_GRAIN_FARMING] = 10_000;
+    let tile = l2_kingdom::map::index(10, 10);
+    c.set_field_tile(0, Some(tile));
+    g.kingdom.campaign.map.terrain[tile] = 7;
+    g.kingdom.refresh_estimates(1);
+    assert_eq!(g.kingdom.counties[1].grain_grown_expected, 500, "reproduced: +0x202");
+    SetQuirk { quirk: Quirk::LostFieldCutsCropAgain, reproduced: false }.run(&mut g);
+    assert_eq!(g.kingdom.counties[1].grain_grown_expected, 1_000, "fixed: +0x206");
+}

@@ -208,6 +208,11 @@ pub enum Quirk {
     /// every grain tile; `Ai_FindStandingCropTile` (`0x004A689D`) then aims
     /// raids at it.
     UnsownFieldLooksSown = 18,
+
+    /// **B275** — a grain field lost after the sowing is charged again at every
+    /// later grain step. `Grain_FieldShare` (`0x0044D281`) divides by `+0x202`,
+    /// which no loss lowers.
+    LostFieldCutsCropAgain = 19,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -288,6 +293,7 @@ mod tests {
         assert_eq!(Quirk::FullHealthBandsGood.bit(), 16);
         assert_eq!(Quirk::UpgradeForgivesUnpaidCastle.bit(), 17);
         assert_eq!(Quirk::UnsownFieldLooksSown.bit(), 18);
+        assert_eq!(Quirk::LostFieldCutsCropAgain.bit(), 19);
     }
 
     /// Ablation: `online` returning `self` unchanged.

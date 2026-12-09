@@ -163,7 +163,7 @@ fn video_scanlines_are_off_by_default_survive_the_file_and_only_touch_the_0x02_f
     }
     let row = row(Page::Display, Setting::VideoScanlines);
     assert_eq!(row.label, options::Label::Ours("Video scanlines"));
-    assert_eq!(Page::Display.rows().last().unwrap().setting, Setting::VideoScanlines, "under the rows of ours");
+    assert!(row.is_ours(), "under the rows of ours");
 }
 
 #[test]

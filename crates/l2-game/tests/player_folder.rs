@@ -90,3 +90,13 @@ fn a_preferences_file_with_keys_missing_keeps_the_keys_it_has() {
     let want = Prefs { music: d.music, wide: d.wide, tips_read: 0, ..mine };
     assert_eq!(decode(&cut), want, "a missing key cost a key that was there");
 }
+
+/// Moved from `prefs.rs` for its size cap. Ablate the `"FullScreen"` arm of `prefs::set`.
+#[test]
+fn full_screen_is_the_default_and_windowed_is_remembered() {
+    use l2_game::game::Prefs;
+    use l2_game::prefs::{decode, encode};
+    assert!(Prefs::default().full_screen, "Display_Init 0x0042E5C0 forces g_optFullScreen = 1");
+    let text = encode(&Prefs { full_screen: false, ..Prefs::default() });
+    assert!(!decode(&text).full_screen, "the windowed choice came back full screen");
+}

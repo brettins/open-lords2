@@ -58,6 +58,7 @@ pub fn make_independent(
         r.advanced_farming,
         realm,
         share,
+        r.sowing.quirks,
     );
     // `Tax_RecomputePreview` (`0x004AC462`) and its `Tax_SumEmpireHappiness(0)`. Issue #5.
     crate::tax::recompute(t, counties, realms, id, r.county_count, r.quirks);

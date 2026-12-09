@@ -136,6 +136,7 @@ impl Kingdom {
                 &self.counties[id],
                 season_next,
                 advanced,
+                quirks,
             ) {
                 self.counties[id].labour_wanted[crate::tables::JOB_GRAIN_FARMING] = grain.wanted;
                 self.counties[id].labour_useful[crate::tables::JOB_GRAIN_FARMING] = grain.useful;
@@ -186,7 +187,13 @@ impl Kingdom {
         for id in 1..=self.county_count {
             ration::preview(&self.tables, &mut self.counties[id], armies_eat, sowing);
             if let Some(grain) =
-                land::grain_labour_estimate(&self.tables, &self.counties[id], season_next, advanced)
+                land::grain_labour_estimate(
+                    &self.tables,
+                    &self.counties[id],
+                    season_next,
+                    advanced,
+                    self.options.quirks,
+                )
             {
                 self.counties[id].labour_wanted[crate::tables::JOB_GRAIN_FARMING] = grain.wanted;
                 self.counties[id].labour_useful[crate::tables::JOB_GRAIN_FARMING] = grain.useful;

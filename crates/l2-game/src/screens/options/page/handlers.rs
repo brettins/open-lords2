@@ -165,6 +165,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::Wide => ctx.game.prefs.wide,
         Setting::SharpText => ctx.game.prefs.sharp_text,
         Setting::VideoScanlines => ctx.game.prefs.video_scanlines,
+        Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out,
         Setting::TipsOnce => ctx.game.prefs.tips_once,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::WasdPan => ctx.game.prefs.wasd_pan,
@@ -188,6 +189,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
 /// | WASD scrolls map | `Machine::scroll_dir`, #155 |
 /// | Keep mouse in game | the app, `pointer_grab::Grab::sync`, #192 |
+/// | Battle zoom-out | the battlefield, `screen.rs` `fit` and `camera_at`, C291 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };
@@ -221,6 +223,7 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::Wide => ctx.game.prefs.wide = !on,
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,
         Setting::VideoScanlines => ctx.game.prefs.video_scanlines = !on,
+        Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out = !on,
         // [D] C301: on keeps this run's tips; off keeps none, as `App_WinMain` 00400000.c:8251.
         Setting::TipsOnce => {
             ctx.game.prefs.tips_once = !on;

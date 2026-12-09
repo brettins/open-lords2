@@ -3,6 +3,7 @@
 mod b109_ration_split;
 mod b274_full_health;
 mod b279_castle_upgrade;
+mod b275_lost_field;
 mod b294_unsown_grain;
 mod b11a_trade;
 pub use b11a_trade::*;

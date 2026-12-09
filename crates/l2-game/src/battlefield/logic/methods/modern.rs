@@ -113,7 +113,7 @@ impl LiveBattle {
             let m = &self.runner.fighters[fi];
             m.troop == troop
                 && (cam.0 + w.first()..=cam.0 + w.last()).contains(&(m.x as i32))
-                && (cam.1..cam.1 + VIEW_ROWS).contains(&(m.y as i32))
+                && (cam.1 + w.first_row()..=cam.1 + w.last_row()).contains(&(m.y as i32))
         })
     }
 

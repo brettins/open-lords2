@@ -1146,10 +1146,15 @@ structure. **[V]**
   −50 % … +50 % per grow step: a perfectly fertile county reaps **2.25 times** what a
   neutral one does and a ruined one a quarter. Until this was traced, fertility accumulated
   in this tree and did nothing at all.
-* **Losing a grain field mid-year costs a share of the crop.** `Grain_FieldShare`
-  (`0x0044D281`) scales the standing crop by `fieldsGrain / fieldsGrainSown` whenever the
-  county now has fewer grain fields than it sowed — county `+0x202`, written at sowing
-(and to **1** when the shortfall flag `+0x1A7` is set).
+* **Losing a grain field mid-year costs a share of the crop, and keeps costing it.**
+  `Grain_FieldShare` (`0x0044D281`) scales the standing crop by `fieldsGrain /
+  fieldsGrainSown` whenever the county now has fewer grain fields than it sowed — county
+  `+0x202`, written at sowing (and to **1** when the shortfall flag `+0x1A7` is set). No
+  loss lowers `+0x202`, and the result is written back to `crop[1]`, so the cut repeats at
+  Summer, Autumn and the harvest: one of two fields ploughed under in Spring leaves ⅛, not
+  ½. A raid (`County_DestroyField`, `0x00469E5B`) or a field turned to pasture
+  (`FUN_0046965A`) also takes the field's share at the loss, so it leaves 1/16.
+  `docs/bugs.md` B275, switchable.
   Painting *more* grain in July buys nothing until the next sowing.
 
 **And one thing that is a bug in the original and is reproduced because it is what the game
@@ -1904,7 +1909,7 @@ document mentioned.
 | `0x133` | 307 | Holy Relic. | happiness < 96 | happiness +5 |
 | `0x134` | 308 | Witch !! | happiness < 91 | happiness +10 |
 | `0x135` | 309 | Stone found. | none | stone +100 |
-| `0x136` | 310 | Pests. (locusts) | a field tile of type 3 … 14 exists | one grain field is made barren |
+| `0x136` | 310 | Pests. (locusts) | a field tile of type 3 … 14 exists | the first such tile in slot order goes to terrain 0 (`FUN_0044C80A`); the grain count follows at `County_RecountFieldsAll`, and `Grain_FieldShare` takes the crop |
 | `0x137` | 311 | Hags curse. | health meter ≥ 20 **and** herd ≥ 20 | health meter −20 |
 | `0x138` | 312 | Fraud. | gold ≥ 500 | gold −500 |
 | `0x139` | 313 | Corruption. | that weapon ≥ 25 | realm weapons `[(countyId & 3) + 1]` **−25** |
