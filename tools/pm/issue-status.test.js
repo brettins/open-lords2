@@ -79,6 +79,7 @@ test('status.js refuses what it cannot do', () => {
   assert.throws(() => parseArgs(['5', 'todo', '--needs-decision']), /never Todo/);
 });
 
+// Ablation: the `--of` and `--needs-decision` arms of parseArgs.
 test('status.js reads a status, its kept issue and the decision flags', () => {
   assert.deepStrictEqual(parseArgs(['5', 'duplicate', '--of', '6']), { issue: '5', status: 'duplicate', of: '6', decide: null });
   assert.deepStrictEqual(parseArgs(['5', '--needs-decision']), { issue: '5', status: null, of: null, decide: true });

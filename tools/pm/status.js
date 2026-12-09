@@ -36,11 +36,11 @@ function statusId(name) {
 
 // { id, number, state, status, labels[], pr } or null.
 function info(n) {
-  const q = 'query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issueOrPullRequest(number:$n){__typename ...on Issue{id number state status{name} labels(first:50){nodes{name}}}}}}';
+  const q = 'query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issueOrPullRequest(number:$n){__typename ...on Issue{id number state status{name} milestone{title} labels(first:50){nodes{name}}}}}}';
   const it = graphql(q, { o: OWNER, r: NAME, n: Number(n) }).repository.issueOrPullRequest;
   if (!it) return null;
   if (it.__typename !== 'Issue') return { pr: true };
-  return { id: it.id, number: it.number, state: it.state, status: it.status && it.status.name, labels: it.labels.nodes.map((l) => l.name) };
+  return { id: it.id, number: it.number, state: it.state, status: it.status && it.status.name, milestone: it.milestone && it.milestone.title, labels: it.labels.nodes.map((l) => l.name) };
 }
 
 function setStatus(it, name, of) {

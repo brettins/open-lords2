@@ -38,6 +38,8 @@ function plan(action, landed, { fixes, refs }, others) {
   return all.filter((n) => !others.has(n)).map((issue) => ({ issue, op: 'revert' }));
 }
 
+const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8' });
 
 // null when a person closed it; a commit or a PR otherwise.
@@ -63,7 +65,7 @@ function apply(repo, step) {
   }
   if (step.op === 'revert') {
     if (it.state !== 'OPEN' || it.status !== 'In progress') return `${n}: ${it.status}, left alone`;
-    const back = it.labels.includes(st.DECIDE) ? 'Backlog' : 'Todo';
+    const back = !it.labels.includes(st.DECIDE) && /^[123] /.test(it.milestone || '') ? 'Todo' : 'Backlog';
     st.setStatus(it, back);
     return `${n}: In progress -> ${back}`;
   }
@@ -108,6 +110,8 @@ function main() {
   const pr = event.pull_request;
   if (event.action === 'edited' && pr.state !== 'open') return;
   const landed = pr.merged && pr.base.ref === event.repository.default_branch;
+  // Only a merge, which the maintainer makes, counts from someone without write access.
+  if (!landed && !TRUSTED.includes(pr.author_association)) return;
   const parsed = parse(pr.body, repo);
   const others = event.action === 'closed' ? openRefs(repo, pr.number) : new Set();
   for (const step of plan(event.action, landed, parsed, others)) console.log(apply(repo, step));
