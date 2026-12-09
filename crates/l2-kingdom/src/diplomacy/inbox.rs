@@ -81,20 +81,19 @@ pub fn offer_alliance(realms: &mut [Realm], from: u8, to: u8) {
 }
 
 /// #160 [D]: `FUN_00436872` (`0x00436872`) forms the alliance unchecked; we form it only
-/// from an offer, and every offer to either lapses with it, as `0x0047309E` dismisses an
-/// offer once its reader has an ally.
+/// from an offer, and not while `me` has an ally, the test `Msg_DrawWindow` (`0x0047309E`,
+/// `00470000.c:1872`) and `Msg_DrawDiplomacy` (`0x00475E07`) make before they show one.
 pub fn accept_alliance(realms: &mut [Realm], me: u8, offerer: u8) -> bool {
     let n = realms.len().min(MAX_REALMS);
     if me == offerer || usize::from(me.max(offerer)) >= n {
         return false;
     }
-    if !realms[usize::from(me)].pair(offerer).alliance_offered {
+    let mine = &mut realms[usize::from(me)];
+    if !mine.pair(offerer).alliance_offered || mine.ally != 0 {
         return false;
     }
+    mine.pair_mut(offerer).alliance_offered = false;
     form_alliance(realms, me, offerer);
-    for r in [me, offerer] {
-        realms[usize::from(r)].pairs.iter_mut().for_each(|p| p.alliance_offered = false);
-    }
     true
 }
 
@@ -203,7 +202,7 @@ mod gift_reply_tests {
         assert_eq!(realms[2].pair(1).best_gift, 0, "overwritten, as `+0x8C + from * 0x10`");
     }
 
-    /// #160. Ablation: the `alliance_offered` test in `accept_alliance`, or its clearing.
+    /// #160. Ablation: the `alliance_offered` or `ally != 0` test in `accept_alliance`.
     #[test]
     fn an_alliance_forms_only_from_an_offer_once() {
         let mut realms = vec![Realm::new(); MAX_REALMS];
@@ -214,9 +213,11 @@ mod gift_reply_tests {
         offer_alliance(&mut realms, 4, 1);
         assert!(accept_alliance(&mut realms, 2, 1));
         assert_eq!((realms[1].ally, realms[2].ally), (2, 1));
-        assert!(!realms[2].pair(3).alliance_offered && !realms[1].pair(4).alliance_offered, "the rest lapse");
-        assert!(!accept_alliance(&mut realms, 2, 3), "3's offer lapsed with the alliance");
+        assert!(!accept_alliance(&mut realms, 2, 1), "taken up once");
+        assert!(!accept_alliance(&mut realms, 2, 3), "not while 2 has an ally");
         assert_eq!(realms[3].ally, 0);
+        break_alliance(&mut realms, 2, 1);
+        assert!(accept_alliance(&mut realms, 2, 3), "3's offer stands once that ends, as it shows again");
         offer_alliance(&mut realms, 4, 4);
         assert!(!accept_alliance(&mut realms, 4, 4) && realms[4].ally == 0, "no realm allies itself");
         assert!(!accept_alliance(&mut realms, 4, 9), "nor one past the end");
