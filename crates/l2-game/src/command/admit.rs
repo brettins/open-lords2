@@ -75,6 +75,8 @@ claims! {
     CombineArmies |o| vec![OwnUnit(o.occupant), OwnUnit(o.mover)];
     ValidateSiegeLink |o| vec![OwnUnit(o.unit)];
     // [D] #136: `NetCmd_ReadMerchantTrade` (`0x004438C3`) trades in the packet's county.
+    // [D] the merchant is unclaimed: `Map_Click` (`0x0043CE1A`) opens the stall on one in the
+    // player's county, but merchants walk every tick; its morale prices, 100 for every merchant.
     Trade |o| vec![OwnCounty(o.county)];
     PayForHelp |_o| vec![];
     FormAlliance |o| vec![Realm(o.offerer)];
