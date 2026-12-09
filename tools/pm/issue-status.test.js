@@ -5,7 +5,7 @@
 
 const assert = require('node:assert');
 const test = require('node:test');
-const { parse, plan, WORKING, PLAY } = require('./issue-status.js');
+const { parse, plan, WORKING } = require('./issue-status.js');
 
 const R = 'brettins/open-lords2';
 const nums = (s) => [...s].sort((a, b) => a - b);
@@ -62,12 +62,17 @@ test('a merged PR clears in progress and sends only Refs issues to a play check'
     { issue: 2, op: 'remove', label: WORKING },
     { issue: 2, op: 'play' },
   ]);
-  assert.ok(PLAY);
 });
 
 // Ablation: the `!others.has(n)` filter.
 test('a closed PR leaves in progress on an issue another open PR references', () => {
-  assert.deepStrictEqual(plan('closed', false, P, new Set([2])), [{ issue: 1, op: 'remove', label: WORKING }]);
+  assert.deepStrictEqual(plan('closed', false, P, new Set([2])), [{ issue: 1, op: 'remove', label: WORKING, bot: true }]);
+});
+
+// Ablation: the `merged ? {} : { bot: true }` spread.
+test('an unmerged close takes back only the workflow\'s own label', () => {
+  assert.ok(plan('closed', false, P, new Set()).every((s) => s.bot));
+  assert.ok(plan('closed', true, P, new Set()).every((s) => !s.bot));
 });
 
 // Ablation: the `if (action !== 'closed') return []` line.

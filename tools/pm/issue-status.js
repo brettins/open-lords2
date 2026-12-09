@@ -38,7 +38,8 @@ function plan(action, merged, { fixes, refs }, others) {
     return all.map((issue) => ({ issue, op: 'add', label: WORKING }));
   }
   if (action !== 'closed') return [];
-  const steps = all.filter((n) => !others.has(n)).map((issue) => ({ issue, op: 'remove', label: WORKING }));
+  // Unmerged, a label a session set by hand stays: only the workflow's own is taken back.
+  const steps = all.filter((n) => !others.has(n)).map((issue) => ({ issue, op: 'remove', label: WORKING, ...(merged ? {} : { bot: true }) }));
   if (merged) for (const issue of [...refs].sort((a, b) => a - b)) steps.push({ issue, op: 'play' });
   return steps;
 }
@@ -62,6 +63,13 @@ function closer(repo, n) {
   return node && node.closer ? node.closer.__typename : null;
 }
 
+// Who last added `label`: 'Bot' for this workflow, 'User' for a session or the maintainer.
+function adder(repo, n, label) {
+  const jq = `[.[] | select(.event == "labeled" and .label.name == ${JSON.stringify(label)}) | .actor.type] | last // empty`;
+  const pages = gh(['api', '--paginate', `repos/${repo}/issues/${n}/events`, '--jq', jq]).trim().split('\n').filter(Boolean);
+  return pages[pages.length - 1] || null;
+}
+
 const add = (repo, n, label) => gh(['api', '-X', 'POST', `repos/${repo}/issues/${n}/labels`, '-f', `labels[]=${label}`]);
 const reopen = (repo, n) => gh(['api', '-X', 'PATCH', `repos/${repo}/issues/${n}`, '-f', 'state=open']);
 function remove(repo, n, label) {
@@ -81,16 +89,18 @@ function apply(repo, step) {
     return `#${step.issue}: + ${step.label}`;
   }
   if (step.op === 'remove') {
+    if (step.bot && adder(repo, step.issue, step.label) !== 'Bot') return `#${step.issue}: ${step.label} set by hand, kept`;
     remove(repo, step.issue, step.label);
     return `#${step.issue}: - ${step.label}`;
   }
   // Label first, then the state: a commit's "Closes" that lands after this read is caught by
   // the issues:closed run, which then sees the label.
+  const had = it.labels.some((l) => l.name === PLAY);
   add(repo, step.issue, PLAY);
   if (issue(repo, step.issue).state === 'open') return `#${step.issue}: + ${PLAY}`;
   const by = closer(repo, step.issue);
   if (!by) {
-    remove(repo, step.issue, PLAY);
+    if (!had) remove(repo, step.issue, PLAY);
     return `#${step.issue}: closed by a person, left closed`;
   }
   reopen(repo, step.issue);
@@ -124,11 +134,11 @@ function main() {
   }
   const pr = event.pull_request;
   if (event.action === 'edited' && pr.state !== 'open') return;
-  // A stacked PR merged into another branch has not landed; the PR above it will.
-  if (pr.merged && pr.base.ref !== event.repository.default_branch) return;
+  // A stacked PR merged into another branch has not landed: it closes as unmerged.
+  const landed = pr.merged && pr.base.ref === event.repository.default_branch;
   const parsed = parse(pr.body, repo);
   const others = event.action === 'closed' ? openRefs(repo, pr.number) : new Set();
-  for (const step of plan(event.action, pr.merged, parsed, others)) console.log(apply(repo, step));
+  for (const step of plan(event.action, landed, parsed, others)) console.log(apply(repo, step));
 }
 
 if (require.main === module) main();
