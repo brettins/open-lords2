@@ -63,6 +63,12 @@ impl SaveLoadScreen {
         self.shift != (0, 0)
     }
 
+    /// `Ui_DrawText` 0x00402637: `cmp eax,0x1f` at 0x402655 on `g_screenId` swaps the pair
+    /// 0x10 / 0x1F for 0x36 / 0x2C; page 3 is screen 0x1F, in-game is 0x35 / 0x36. [V] #186
+    pub fn shadow(&self) -> (u8, u8) {
+        if self.is_front_end() { font::SHADOW_GATEWAY } else { font::SHADOW }
+    }
+
     pub fn row(&self, i: usize) -> Rect {
         let r = Self::row_rect(i);
         Rect::new(r.x + self.shift.0, r.y + self.shift.1, r.w, r.h)
