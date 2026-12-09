@@ -17,9 +17,9 @@ pub enum BattleOp {
     Sally,
     Autocalc,
     SkipOutcome,
-    /// C272: every Modern order. `units` are battle-unit ids; the sim refuses the whole op unless
-    /// each is live and the issuing seat's. `at` is the clicked cell, `target` an enemy figure.
-    Command { units: Vec<u8>, verb: Verb, at: (u8, u8), target: Option<usize>, queue: bool },
+    /// C272: every Modern order. `men` are fighter indices; the sim refuses the whole op when one
+    /// is another seat's. `at` is the clicked cell, `target` an enemy figure.
+    Command { men: Vec<u8>, verb: Verb, at: (u8, u8), target: Option<usize>, queue: bool },
 }
 
 /// What a seat does when its own queued op lands, read from the applied
@@ -138,13 +138,10 @@ impl LiveBattle {
                 self.autocalc = true;
                 false
             }
-            BattleOp::Command { units, verb, at, target, queue } => {
+            BattleOp::Command { men, verb, at, target, queue } => {
                 // No pause test: Tier 1 row 6, orders while paused, is the point of the scheme.
-                let Some(made) = self.runner.command(realm, &units, verb, at, target, queue) else {
+                if self.runner.command(realm, &men, verb, at, target, queue).is_none() {
                     return false;
-                };
-                if verb == Verb::Merge && realm == self.owner && made != 0 {
-                    self.sel = vec![made as u8];
                 }
                 false
             }

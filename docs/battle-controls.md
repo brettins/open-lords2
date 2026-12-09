@@ -5,7 +5,7 @@ as the reference; redesign the interface; no new battlefield art. Agreed 2026-11
 
 ## 0. Verdict
 
-* **Realistic:** nearly all of SC2's *control* layer: select/command split, whole-unit
+* **Realistic:** nearly all of SC2's *control* layer: select/command split, per-man
   selection, control groups, command hotkeys, attack-move, stop, hold, shift-queue, smart
   right-click, camera keys, and a bigger, zoomable view. None of it needs figure art.
 * **The thing you select is a formation, not a marine.** So the control layer is SC2's and a
@@ -62,14 +62,16 @@ default** (Q270); Modern is opt-in.
 ## 3. The keystone: selection out of the simulation
 
 Today `BattleOp::Pick/Drop/Clear/Recall` write `figure.selected` (record `+0x09`, saved and
-hashed) and regroup units. Modern keeps a list of **unit ids** on the seat (`LiveBattle`),
-never sent; `figure.selected` stays 0. [V] by grep: nothing in `l2-sim/src` reads `selected`
+hashed) and regroup units. Modern keeps a list of **men** (fighter indices) on the seat
+(`LiveBattle`), never sent; `figure.selected` stays 0. It was a list of unit ids until issue 201:
+a click then took the whole unit and nothing took fewer, where the original picks figures
+(`BattleMen_SelectInBox` `0x00479B58` [V]). [V] by grep: nothing in `l2-sim/src` reads `selected`
 outside the selection verbs (`runner/movement/pathfinding.rs`) and the save codec.
 
 One new op carries every modern order:
 
 ```
-BattleOp::Command { units: Vec<u8>, verb: Verb, at: (u8, u8), target: Option<usize>, queue: bool }
+BattleOp::Command { men: Vec<u8>, verb: Verb, at: (u8, u8), target: Option<usize>, queue: bool }
 Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 ```
 
@@ -77,11 +79,15 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   box sends each unit to `at + (its centre − the group's centre)`, clamped, where it forms up
   with its own `Formation_ComputeRect`; `at` inside it converges them. One `BattleUnit_Order`
   per unit; no unit is created or merged. [I] ours.
-* **Merge** is the old regroup made explicit: `FUN_00478987` over the chosen units' figures,
+* **An order to part of a unit splits it first.** The sim groups `men` by unit; a unit all of
+  whose men are named is ordered as it is, and the named part of any other leaves it for a new
+  unit (`FUN_00478987` over those men), with the stance of the unit it left. The original splits
+  on the selection's release; Modern on the order, so a click alone changes nothing. [I] ours.
+* **Merge** is the old regroup made explicit: `FUN_00478987` over the chosen men,
   for a player who wants one block. Its quirks come with it (the last figure decides the
   category; it does nothing when all 80 unit slots are taken).
-* The sim refuses the op unless every unit is live and the seat's own: today's
-  `turn::concerns` side check, per unit.
+* The sim refuses the op when a named man is another seat's (today's `turn::concerns` side
+  check, per man), and drops the dead: a man may die before a network order lands.
 
 ## 4. The work, in four tiers
 
@@ -90,7 +96,7 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 | | what | note |
 |---|---|---|
 | 1 | Left selects, right commands: ground moves, an enemy is attacked | needs §3 |
-| 2 | A click picks the **whole unit**; a box picks every unit with a man inside; Shift adds or removes; double-click or Ctrl-click picks that troop type on screen; F2 the whole army | presentation |
+| 2 | A click picks **one man**, a double click his unit, Ctrl-click his kind on screen, a box the men in it; Shift adds or removes; F2 the whole army (§6 *Selecting*, issue 201) | presentation |
 | 3 | Groups the SC2 way: Ctrl+N set, Shift+N add, N select, N twice centres the camera | classic's store/recall stays as it is |
 | 4 | Command hotkeys, §6 | |
 | 5 | Camera: arrows pan, middle-drag pans, **pixel-smooth** scrolling (classic jumps 32 px), minimap left looks and right commands, Ctrl+F5…F8 store and F5…F8 recall a view | presentation |
@@ -204,6 +210,20 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | wheel / Tab | zoom / tactical map (P4) |
 | Alt | strength bars on every unit |
 
+### Selecting (issue 201)
+
+| gesture | holds |
+|---|---|
+| left click a man | that man (one figure) |
+| double click a man | his whole unit |
+| Ctrl + click a man | every man of his kind in view |
+| drag a box | the men standing in it |
+| Shift + any of these | adds; Shift + click on a held man drops him |
+| click a tile in the right column | only that unit's held men; with Shift, drops them |
+| left click the ground | nothing |
+
+lords2-hd's Modern scheme selects whole groups on a click and has no way to hold part of one.
+
 ## 7. Risks, and what this leaves alone
 
 * **Balance.** The AI was tuned against classic hands: one unit at a time and no contact
@@ -245,12 +265,12 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
   (`modern_sweep` after `Battle_UpdateAllUnits`; `BattleUnit_JoinMelee` without the `human` skip for a
   Modern realm's engaging unit), `Modern` in the runner's save and digest. Empty until a seat commands,
   so a Classic frame is untouched. `BattleOp::Command` and its codec in `l2-game`.
-* **P1 core** — `methods/modern.rs`, `modern_keys.rs`: left selects whole units (click, box, Shift,
-  double-click = that troop on screen, F2), right commands (move, or attack the enemy under the
+* **P1 core** — `methods/modern.rs`, `modern_keys.rs`: left selects men (§6 *Selecting*; F2 the
+  army), right commands (move, or attack the enemy under the
   pointer), minimap left looks and right commands, SC2 control groups (Ctrl/Shift+N, N, N N), the §6
   command keys, orders while paused, arrows pan, `+`/`-` speed (single player). Selection is
-  `LiveBattle::sel`, unit ids; `figure.selected` is never written. The right column shows one tile per
-  selected unit with its men.
+  `LiveBattle::sel`, men; `figure.selected` is never written. The right column shows one tile per
+  unit with a man held, and the men held.
 * **Not built:** pixel-smooth scroll and middle-drag pan, F5-F8 saved views, queued-waypoint drawing,
   Backspace ping jump (P3), hover text, `docs/arms.json` records for the `ours/modern-*` arms, Shift+digit
   on a non-US layout (the window reports the shifted glyph; rebinding is P5), `A` while Shift is

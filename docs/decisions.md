@@ -12888,7 +12888,7 @@ Modern is ours, the second place after the netcode where the original is not the
 its arms are `ours/…` in `docs/arms.json`. The scheme owns input, the quirk menu owns rules:
 B45–B50, B76 and B267 stay under `docs/bugs.md` §6 in both. Selection, control groups and the
 camera are presentation, out of the digest; every modern order is one `BattleOp::Command`
-naming its units, so classic's regroup on selection (`FUN_00478987`) does not run. Each new
+naming its men (units until issue 201; an order to part of a unit splits it), so classic's regroup on selection (`FUN_00478987`) does not run. Each new
 verb composes the original's primitives and names them (`Enemy_NearestUnit`,
 `Order_ChargeNearest`, `Order_ShootAtUnit`, `Order_HoldPosition`, `BattleUnit_JoinMelee`); what
 has no equivalent (shift-queue, group-move offsets, the stop-when-clear radius) is `[I]` ours

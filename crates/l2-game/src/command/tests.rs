@@ -77,8 +77,8 @@ fn every_battle_order_round_trips() {
         Sally,
         Autocalc,
         SkipOutcome,
-        Command { units: vec![3, 80], verb: Verb::AttackMove, at: (79, 0), target: Some(1000), queue: true },
-        Command { units: vec![], verb: Verb::Stop, at: (0, 0), target: None, queue: false },
+        Command { men: vec![3, 80], verb: Verb::AttackMove, at: (79, 0), target: Some(1000), queue: true },
+        Command { men: vec![], verb: Verb::Stop, at: (0, 0), target: None, queue: false },
     ];
     for op in ops {
         let cmd: GameCommand = super::BattleOrder { op }.into();
@@ -219,7 +219,7 @@ fn a_battle_concerns_its_sides_seats_only() {
 /// Ablate `Verb::from_tag` in the decoder (`unwrap_or` a default): a made-up verb is accepted.
 #[test]
 fn a_command_with_an_unknown_verb_does_not_decode_and_every_verb_has_its_own_tag() {
-    let op = BattleOp::Command { units: vec![1], verb: Verb::Merge, at: (1, 2), target: None, queue: false };
+    let op = BattleOp::Command { men: vec![1], verb: Verb::Merge, at: (1, 2), target: None, queue: false };
     let mut bytes = Canonical::bytes_of(&GameCommand::from(super::BattleOrder { op }));
     let verb_at = bytes.iter().position(|&b| b == Verb::Merge.tag()).expect("the verb byte");
     bytes[verb_at] = 200;
