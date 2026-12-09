@@ -88,7 +88,7 @@ fn a_shot_counts_on_masonry_by_elevation_and_not_on_the_wall_flag() {
         if c.surface == SURFACE_RAMPART_WALK {
             assert_eq!(c.flags & FLAG_WALL, 0, "the walk carries no 0x20");
             assert!(siege::shot_damages_wall(c), "and a shot still counts on it");
-            assert_eq!(c.terrain, 1, "the builder's seed, so fifteen shots bring it down");
+            assert_eq!(c.terrain, 0, "FUN_0046C7FC(0) at 0x0047E254, so the sixteenth shot brings it down");
             walk += 1;
         }
     }
@@ -119,7 +119,7 @@ fn a_shot_counts_on_masonry_by_elevation_and_not_on_the_wall_flag() {
 #[test]
 fn a_catapult_raises_the_cell_byte_of_the_wall_it_is_aimed_at() {
     let damaged = |r: &BattleRunner, s: u8| {
-        r.field.cells.iter().filter(|c| c.terrain > 1 && c.surface == s).count()
+        r.field.cells.iter().filter(|c| c.terrain > 0 && c.surface == s).count()
     };
     // `Battle_Start` (`0x004778A0`, 00470000.c:3060) draws the approach lane,
     // so which of the four the party climbs is the seed's; the storming party

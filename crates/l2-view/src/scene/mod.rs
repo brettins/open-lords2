@@ -423,8 +423,10 @@ impl BattleAssets {
 ///
 /// * `BattleMan_StateFillMoat` (`0x00483FE1`) — *"if (cell.terrain <
 ///   g_moatFillSteps) { … cell.terrain++; } else { cell.terrain = 0;
-///   Moat_Fill(cell); }"*. A shovelled load raises the same byte, from the 11
-///   the castle builder seeds a ditch with to 15.
+///   Moat_Fill(cell); }"*. A shovelled load raises the same byte, 0 to 15.
+///
+/// `Battlefield_ClassifySurfaces` (`0x0047E230`) zeroes the byte at `0x0047E254`, so a
+/// built castle draws none of this. **[V]**
 ///
 /// **The elevation gate is the shot's own.** `Missile_Step` refuses to count a
 /// hit on a rampart 4 or more high, and this refuses to draw damage on one —
