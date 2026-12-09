@@ -77,6 +77,7 @@ const KEYS: &[(&str, &str)] = &[
     ("Wide", "ours"), // [D] ours: C282 widescreen.
     ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
+    ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -204,6 +205,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "Wide" => i32::from(p.wide),
         "VideoScanlines" => i32::from(p.video_scanlines),
         "WasdPan" => i32::from(p.wasd_pan),
+        "KeepMouse" => p.keep_pointer.index(),
         _ => 0,
     }
 }
@@ -224,11 +226,9 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "Wide" => p.wide = v != 0,
         "VideoScanlines" => p.video_scanlines = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
+        "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
-        "CampaignTrack" => {
-            p.kept.campaign_track =
-                if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First }
-        }
+        "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
             if let Some((_, i)) = SETUP_KEYS.iter().find(|(k, _)| *k == key) {
                 p.kept.setup.set(*i, v.max(0) as usize);
@@ -350,6 +350,7 @@ mod tests {
             wide: false,
             battle_controls: crate::game::BattleControls::Modern,
             wasd_pan: false,
+            keep_pointer: crate::pointer_grab::KeepPointer::Always,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),
                 setup: {

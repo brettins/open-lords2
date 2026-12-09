@@ -63,6 +63,27 @@ fn the_wasd_row_turns_map_panning_off_and_on() {
 }
 
 #[test]
+/// #192: Full screen by default; the row goes round its three. Ablate the `Setting::KeepPointer` arm of `toggle`.
+fn the_keep_mouse_row_goes_round_its_three_settings() {
+    use l2_game::pointer_grab::KeepPointer;
+    use l2_game::screens::options::state_word;
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Advanced);
+    let r = row(Page::Advanced, Setting::KeepPointer);
+    let (x, y) = mid(r.hit());
+    for (want, word) in [
+        (KeepPointer::FullScreen, "Full screen"),
+        (KeepPointer::Always, "Always"),
+        (KeepPointer::Off, "Off"),
+        (KeepPointer::FullScreen, "Full screen"),
+    ] {
+        assert_eq!(game.prefs.keep_pointer, want);
+        assert_eq!(state_word(&r, &Ctx { game: &mut game, assets: &assets }), word);
+        assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
+    }
+}
+
+#[test]
 /// C62 / C283. Ablate the `Setting::OriginalBugs` arm of `fire`.
 fn the_bugs_row_opens_the_quirks_page_over_the_panel() {
     let (mut game, assets) = world();

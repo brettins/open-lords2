@@ -1,0 +1,16 @@
+{ "reviewed": "e6d4754d5d983ae8d7a447cdd092d47e989c1059",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/events.rs", "line": 146,
+      "address": "0x004B29BE", "verdict": "departure",
+      "note": "[D] ours: F10 is handled nowhere in App_WndProc; WM_KEYDOWN (0x100) jumps 0x78 to 0x7a (004b0000.c:2040-2050), WM_SYSKEYUP (0x105, :2081-2102) has no 0x79, WM_SYSKEYDOWN 0x104 has no arm" },
+    { "file": "crates/l2-game/src/screen/machine/state.rs", "line": 42,
+      "address": "0x004B29BE", "verdict": "departure",
+      "note": "[D] ours: the original's WM_ACTIVATEAPP clears g_windowActive (004b0000.c:1844-1851) and the loop sleeps 200 ms in place of App_IdleFrame (00400000.c:8258); ours stops only pan keys and edge scroll" },
+    { "file": "crates/l2-game/src/pointer_grab.rs", "line": 1,
+      "address": "0x0042E5C0", "verdict": "departure",
+      "note": "[D] ours: Display_Init forces g_optFullScreen=1 only when desktop colours != 8 (00420000.c:5971), exclusive via SetCooperativeLevel 0x13; Lords2.exe imports GetCursorPos/SetCursor/LoadCursorA only, no ClipCursor/SetCapture" },
+    { "file": "crates/l2-game/src/pointer_grab.rs", "line": 2,
+      "address": "0x00432221", "verdict": "departure",
+      "note": "[D] ours; cited fact holds: edge is x==0 / x==GetSystemMetrics(0)-1 and likewise y (00430000.c:132-135)" }
+  ] }
