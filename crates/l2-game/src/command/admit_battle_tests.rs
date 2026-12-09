@@ -104,6 +104,11 @@ fn each_seat_may_play_its_own_part() {
     assert_eq!(g.refusal(&FinishBattle {}.into()), Some(Claim::BattleOver));
     g.battle.as_deref_mut().expect("a battle").autocalc = true;
     assert_eq!(g.refusal(&FinishBattle {}.into()), None, "after Autocalc, either side settles");
+    let b = g.battle.as_deref_mut().expect("a battle");
+    (b.autocalc, b.mode, b.outcome_ticks) = (false, crate::battlefield::Mode::Outcome, crate::battlefield::OUTCOME_FRAMES + 1);
+    assert_eq!(g.refusal(&FinishBattle {}.into()), Some(Claim::BattleOver), "over: the other side waits");
+    g.player = 1;
+    assert_eq!(g.refusal(&FinishBattle {}.into()), None, "over: the chooser settles");
     let mut q = question();
     q.player = 1;
     assert_eq!(q.refusal(&AnswerBattle { answer: Answer::Decline }.into()), None, "the chooser answers");

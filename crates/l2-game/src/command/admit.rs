@@ -26,7 +26,8 @@ pub enum Claim {
     Chooser,
     /// The live battle's choice is 1: `FUN_0043BA29` and `FUN_0043BD67` test it.
     BattleChooser,
-    /// `Battle_CheckOutcome` (`0x00477DFC`)'s banner wait run out, or `FUN_0043BE65` confirmed.
+    /// `FUN_0043BE65` confirmed, or `Battle_CheckOutcome` (`0x00477DFC`)'s banner wait run out
+    /// on the choosing seat (`00470000.c:3297`).
     BattleOver,
     /// `Battle_OrderSelection` (`0x0043C634`) passes the hovered enemy.
     EnemyFigure(usize),
@@ -59,7 +60,9 @@ impl Game {
                 self.chooses(q.choice_for(self, self.player), (q.attacker_owner, q.defender_owner))
             }),
             BattleChooser => battle_sides(self).is_none_or(|s| self.chooses(battle_choice(self, self.player), s)),
-            BattleOver => self.battle.as_deref().is_none_or(|b| b.autocalc || b.over()),
+            BattleOver => self.battle.as_deref().is_none_or(|b| {
+                b.autocalc || b.over() && battle_sides(self).is_none_or(|s| self.chooses(battle_choice(self, self.player), s))
+            }),
             EnemyFigure(t) => self.battle.as_deref().is_none_or(|b| b.runner.is_enemy(self.player, t)),
             OwnBattleUnit(u) => self.battle.as_deref().is_none_or(|b| b.runner.owns_unit(self.player, u)),
             Garrison => self.battle.as_deref().is_none_or(|b| b.castle_level >= Some(3) && holds_garrison(self, self.player)),
