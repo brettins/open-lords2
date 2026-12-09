@@ -1,0 +1,16 @@
+{ "reviewed": "671f144b7101b591ccb4e16d8323dc6313e71c6f",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/battlefield/logic/methods/modern.rs", "line": 207,
+      "address": "", "verdict": "departure",
+      "note": "[I] ours, C272: right click on the overview while armed only disarms; armed is set only in modern_keys" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 230,
+      "address": "", "verdict": "departure",
+      "note": "[I] ours, C272: armed A with Mode::Field and a live selection shows Cursor::Attack over VIEW/OVERVIEW; Classic never sets armed" },
+    { "file": "crates/l2-game/src/screen/machine/state.rs", "line": 134,
+      "address": "0x004B29BE", "verdict": "departure",
+      "note": "[I] ours, C272: escape-quits arm skipped while the battlefield is on top and armed; inert in Classic, where armed is never set" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/modern_keys.rs", "line": 51,
+      "address": "", "verdict": "departure",
+      "note": "[I] ours, C272 (module header): Escape in m_key clears armed; reached via screen.rs:206 only when is_modern()" }
+  ] }
