@@ -473,12 +473,17 @@ impl Screen for MapScreen {
 // banner of the town up and to its left. Recorded
         // over — merging the passes means the county loop
         // becoming one, which is a bigger change than the defect.
-        draw_herds(self, canvas, ctx, clip);
         // Map_DrawFrame 00400000.c:2830: the Sprite_TopIt pass (FUN_00405602) before the armies (FUN_00405487).
-        draw_damage(self, canvas, ctx, clip);
-        draw_flags(self, canvas, ctx, clip);
-        draw_path_preview(self, canvas, ctx, clip);
-        draw_units(self, canvas, ctx, clip);
+        if ctx.game.presentation_quirks.units_in_depth_order {
+            // B298 fixed.
+            draw_by_row(self, canvas, ctx, clip);
+        } else {
+            draw_herds(self, canvas, ctx, clip);
+            draw_damage(self, canvas, ctx, clip);
+            draw_flags(self, canvas, ctx, clip);
+            draw_path_preview(self, canvas, ctx, clip);
+            draw_units(self, canvas, ctx, clip);
+        }
 
         draw_menu_bar(canvas, ctx, false);
         draw_right_panel(self, canvas, ctx);
