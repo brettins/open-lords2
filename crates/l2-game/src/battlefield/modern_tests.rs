@@ -267,7 +267,7 @@ fn an_order_onto_the_moat_cries_the_moat_cry() {
     assert_eq!(b.cries.last().map(|c| c.class), Some(cry::MOAT));
 }
 
-/// Ablate `self.armed` in `cursor`, the `armed` take in `m_overview`, or the Escape disarm in `Machine`.
+/// Ablate `self.armed` in `cursor`, the `armed` take in `m_overview`, `Key::Escape` in `m_key`, or `!armed` in `Machine`.
 #[test]
 fn an_armed_a_shows_the_attack_cursor_and_escape_disarms_before_quitting() {
     use crate::{input::Event, screen::{Ctx, Machine, ScreenId}};
