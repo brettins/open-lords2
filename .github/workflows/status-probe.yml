@@ -6,12 +6,11 @@ jobs:
     permissions: { issues: write }
     steps:
       - run: |
-          gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"I_kwDOUS3Bws8AAAABmmuRQg",statusId:"IS_kgAC"}){issue{number status{name}}}}'
-        env: { GH_TOKEN: "${{ github.token }}" }
-  read:
-    runs-on: ubuntu-latest
-    permissions: { issues: read }
-    steps:
-      - run: |
-          gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"I_kwDOUS3Bws8AAAABmmuRQg",statusId:"IS_kgAC"}){issue{number status{name}}}}' || true
+          s=$(gh api graphql -f query='{repository(owner:"brettins",name:"open-lords2"){issue(number:161){id status{name}}}}')
+          echo "$s"
+          id=$(echo "$s" | jq -r .data.repository.issue.id)
+          name=$(echo "$s" | jq -r .data.repository.issue.status.name)
+          sid=$(gh api graphql -f query='{repository(owner:"brettins",name:"open-lords2"){planningStatuses(first:20){nodes{id name}}}}' | jq -r --arg n "$name" '.data.repository.planningStatuses.nodes[]|select(.name==$n).id')
+          echo "write: set $name ($sid) again"
+          gh api graphql -f query="mutation{setIssueStatus(input:{issueId:\"$id\",statusId:\"$sid\"}){issue{number status{name}}}}"
         env: { GH_TOKEN: "${{ github.token }}" }

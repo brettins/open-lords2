@@ -71,6 +71,7 @@ test('other actions change nothing', () => {
 // Ablation: each `bad(...)` line in parseArgs, in this order.
 test('status.js refuses what it cannot do', () => {
   assert.throws(() => parseArgs(['x', 'todo']), /issue number comes first/);
+  assert.throws(() => parseArgs(['5', 'todo', 'review']), /one status only/);
   assert.throws(() => parseArgs(['5', 'doing']), /unknown status/);
   assert.throws(() => parseArgs(['5']), /give a status/);
   assert.throws(() => parseArgs(['5', 'duplicate']), /--of/);

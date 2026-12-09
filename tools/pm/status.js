@@ -34,7 +34,6 @@ function statusId(name) {
   return ids[name];
 }
 
-// { id, number, state, status, labels[], pr } or null.
 function info(n) {
   const q = 'query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issueOrPullRequest(number:$n){__typename ...on Issue{id number state status{name} milestone{title} labels(first:50){nodes{name}}}}}}';
   const it = graphql(q, { o: OWNER, r: NAME, n: Number(n) }).repository.issueOrPullRequest;
@@ -55,22 +54,25 @@ function setStatus(it, name, of) {
 const label = (n, add, name) => gh(['issue', 'edit', String(n), '-R', REPO, add ? '--add-label' : '--remove-label', name]);
 
 function parseArgs(argv) {
-  const out = { issue: null, status: null, of: null, decide: null };
+  const out = { issue: null, status: null, of: null, decide: null, extra: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--of') out.of = argv[++i];
     else if (a === '--needs-decision') out.decide = true;
     else if (a === '--decided') out.decide = false;
     else if (out.issue === null) out.issue = a;
-    else out.status = a;
+    else if (out.status === null) out.status = a;
+    else out.extra = a;
   }
   const bad = (m) => { throw new Error(`${m}\nusage: node tools/pm/status.js <issue> <${Object.keys(NAMES).join('|')}> [--of <N>] [--needs-decision|--decided]`); };
   if (!/^\d+$/.test(out.issue || '')) bad('an issue number comes first');
+  if (out.extra !== null) bad(`one status only, not also "${out.extra}"`);
   if (out.status !== null && !NAMES[out.status]) bad(`unknown status "${out.status}"`);
   if (out.status === null && out.decide === null) bad('give a status, a decision flag, or both');
   if ((out.status === 'duplicate') !== (out.of !== null)) bad('duplicate goes with --of <kept issue>, and only it');
   if (out.of !== null && !/^\d+$/.test(out.of)) bad('--of takes an issue number');
   if (out.status === 'todo' && out.decide === true) bad('an issue waiting on a decision is never Todo');
+  delete out.extra;
   return out;
 }
 
@@ -80,13 +82,17 @@ function run(argv) {
   if (!it || it.pr) throw new Error(`#${a.issue} is not an issue on ${REPO}`);
   const waiting = a.decide === null ? it.labels.includes(DECIDE) : a.decide;
   if (a.status === 'todo' && waiting) throw new Error(`#${a.issue} carries "${DECIDE}": an issue waiting on a decision is never Todo`);
+  const of = a.of ? info(a.of) : null;
+  if (a.of && (!of || of.pr)) throw new Error(`#${a.of} is not an issue on ${REPO}`);
   const done = [];
   if (a.decide === true) { label(a.issue, true, DECIDE); done.push(`+ ${DECIDE}`); }
   if (a.decide === false && it.labels.includes(DECIDE)) { label(a.issue, false, DECIDE); done.push(`- ${DECIDE}`); }
   if (a.status) {
-    if (a.status === 'review') { label(a.issue, true, PLAY); done.push(`+ ${PLAY}`); }
-    const of = a.of ? info(a.of) : null;
-    if (a.of && (!of || of.pr)) throw new Error(`#${a.of} is not an issue on ${REPO}`);
+    if (a.status === 'review') {
+      label(a.issue, true, PLAY);
+      done.push(`+ ${PLAY}`);
+      if (it.state !== 'OPEN') { gh(['issue', 'reopen', String(a.issue), '-R', REPO]); done.push('reopened'); }
+    }
     setStatus(it, NAMES[a.status], of);
     done.push(`${it.status || 'no status'} -> ${NAMES[a.status]}`);
   }
