@@ -285,11 +285,11 @@ fn paint_our_castle(cells: &mut [Cell], level: u8) {
         match structure {
             Some(frame) => cell.gfx = frame,
             None if cell.surface == SURFACE_WATER => {
-                cell.flags2 = (cell.flags2 & !tileset::MASK) | tileset::SECOND;
+                cell.to_ground_sheet();
                 cell.gfx = moat[i];
             }
             None => {
-                cell.flags2 = (cell.flags2 & !tileset::MASK) | tileset::SECOND;
+                cell.to_ground_sheet();
                 cell.gfx = r & 0x0F;
             }
         }

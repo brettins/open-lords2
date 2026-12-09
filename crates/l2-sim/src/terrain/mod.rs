@@ -33,6 +33,8 @@ mod builder;
 pub use builder::*;
 mod field;
 pub use field::*;
+mod rubble;
+pub use rubble::rubble_frame;
 mod save;
 
 pub const DIM: usize = 80;

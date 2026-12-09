@@ -13,7 +13,7 @@ use crate::terrain::{Battlefield, DIM};
 /// Missile_Spawn(1, x, y, x, y);  class = 5;  x -= 0x10;  y -= 0x18;
 /// +0x3C = 0x280 - param_3;  +0x38 = 20000;  +0x2F = 6;
 /// +0x3E = cell.surface;  cell.surface = 10;
-/// if (+0x3E == 7) { cell.flags = 0; cell.elevation = 0; flags2 = …; cell.frame = 0; }
+/// if (+0x3E == 7) { cell.flags = 0; cell.elevation = 0; flags2 = (flags2 & 0xE3) | 4; cell.frame = 0; }
 /// ```
 pub fn ignite(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: i32, param: i16) -> usize {
     let cell = y as usize * DIM + x as usize;
@@ -26,6 +26,7 @@ pub fn ignite(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: i32, 
     if saved == SURFACE_BRIDGE {
         c.flags = 0;
         c.elevation = 0;
+        c.to_ground_sheet();
         c.gfx = 0;
     }
     cell
@@ -103,7 +104,9 @@ pub fn bridge_fire(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: 
                         touched.push(ignite(field, missiles, cx, cy, BRIDGE_FIRE_PARAM - c));
                         c = (c + BRIDGE_SPREAD_STEP).min(BRIDGE_FIRE_PARAM);
                     }
+                    // `FUN_00485B47` (`0x00485B47`): `flags2 = (flags2 & 0xE3) | 4; frame &= 0x0F`.
                     crate::siege::SURFACE_BAILEY => {
+                        field.cells[cell].to_ground_sheet();
                         field.cells[cell].gfx &= 0x0F;
                         touched.push(cell);
                     }

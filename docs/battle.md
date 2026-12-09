@@ -2896,7 +2896,8 @@ says otherwise. `docs/decisions.md` `C181`.
 **one of the same hundred records the arrows use** — and writes class **5**, no sub-steps, a
 range of 20,000, a life `+0x3C = 0x280 − param`, `+0x2F = 6`, the cell's surface into `+0x3E`,
 and **10** onto the cell. A **bridge** (surface 7) is flattened on the spot: flags 0, elevation 0,
-frame 0.
+frame 0, and `flags2 = (flags2 & 0xE3) | 4`, so it is frame 0 of the **ground** sheet (§13.2a),
+grass. The round thatched hut in a wooden bailey is surface 7 (#194).
 
 `Missile_UpdateAll`'s class-5 arm writes the remembered surface back on the frame the count reads
 **2** — except that a bridge becomes **surface 5 at elevation 0 with no flags** and a wood becomes
@@ -2946,9 +2947,9 @@ statement sets alight a surface-7 cell a **side-4** figure tries, before the ste
 It plays `dest_ind.wav`, sets the cell burning with `0x78` (520 frames), and then walks rings 1 to
 5 round it, rows top to bottom: a cell with a burning orthogonal neighbour
 (`Cell_NeighbourHasSurface`, `0x00496F72`) catches if it is a bridge — argument `0x78 − c`,
-`c += 7`, capped at `0x78` — and is scorched, its frame masked by `FUN_00485B47`, if it is surface
-5. So **a bridge fire walks five cells along the bridge**, each later cell burning seven frames
-longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
+`c += 7`, capped at `0x78` — and is scorched, its frame masked to the low nibble and moved to the
+ground sheet by `FUN_00485B47`, if it is surface 5. So **a bridge fire walks five cells along the
+bridge**, each later cell burning seven frames longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
 
 ### 17.4 A man burns — `BattleMan_BurnTick`
 
