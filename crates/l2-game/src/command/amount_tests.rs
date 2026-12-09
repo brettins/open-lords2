@@ -55,11 +55,11 @@ fn a_levy_is_only_what_the_screen_could_offer() {
     assert!(!g.levy_offered(1, &basket, -50, None), "a cost that raises happiness");
     assert!(!g.levy_offered(1, &basket, cost, Some(3)), "a band the county does not offer");
     let mut raised = g.clone();
-    let k = raised.raise_army(1, &knights, cost, None);
-    assert!(k.is_err() && raised.kingdom.counties[1].population == 600, "refused before any change");
+    let order = RaiseArmy { county: 1, basket: knights, happiness_cost: cost, hire: None };
+    assert!(order.run(&mut raised).is_err() && raised.kingdom.counties[1].population == 600, "refused, unchanged");
 }
 
-/// Ablation: `basket.holds` in `split_army`.
+/// Ablation: `basket.holds` in `SplitArmy`'s run.
 #[test]
 fn a_split_moves_only_the_armys_own_men() {
     let mut g = realm_one();
@@ -73,6 +73,7 @@ fn a_split_moves_only_the_armys_own_men() {
     assert!(basket.holds(g.kingdom.campaign.units.get(id).unwrap()), "the screen's split");
     basket.daughter[TroopType::Knight.index()] = 400;
     let before = g.kingdom.campaign.units.clone();
-    assert_eq!(g.split_army(id, &basket, SplitInto::Field), Err(l2_kingdom::SplitRefusal::Empty));
+    let order = SplitArmy { army: id, basket, into: SplitInto::Field };
+    assert_eq!(order.run(&mut g), Err(l2_kingdom::SplitRefusal::Empty));
     assert_eq!(g.kingdom.campaign.units, before, "no men made");
 }
