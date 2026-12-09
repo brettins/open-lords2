@@ -56,6 +56,7 @@ fn an_army_of_small_lines_does_not_survive_a_retreat_at_all() {
     units.get_mut(a).unwrap().besieging_county = 2;
     let after = return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,
+        &mut crate::mercenary::MercenaryBands::none(),
         Verdict::b_won(a, d), 2, true, true, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -77,6 +78,7 @@ fn without_a_withdrawal_a_loser_with_men_is_still_destroyed() {
     let d = army(&mut units, 2, false, &[(TroopType::Archer, 100)]);
     let after = return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,
+        &mut crate::mercenary::MercenaryBands::none(),
         Verdict::b_won(a, d), 2, false, false, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -100,7 +102,7 @@ fn a_levied_defence_walks_its_survivors_back_into_the_county() {
     }
     counties[3].population = 546;
 
-    let back = disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, d, 1);
+    let back = disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), d, 1);
     assert_eq!(back, 36);
     assert_eq!(counties[3].population, 582);
     assert!(units.get(d).is_none(), "a levied defence does not survive the battle it won");
@@ -119,7 +121,7 @@ fn an_existing_army_pressed_into_defending_only_loses_the_mark() {
     }
     counties[3].population = 546;
 
-    let back = disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, d, 1);
+    let back = disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), d, 1);
     assert_eq!(back, 0);
     assert_eq!(counties[3].population, 546, "nobody goes home; it was never a levy");
     assert_eq!(units.get(d).unwrap().defence_mark, 0);
@@ -133,7 +135,7 @@ fn disbanding_an_army_that_never_defended_anything_does_nothing() {
     let mut units = Units::new();
     let u = army(&mut units, 1, true, &[(TroopType::Peasant, 100)]);
     counties[3].population = 546;
-    assert_eq!(disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, u, 1), 0);
+    assert_eq!(disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), u, 1), 0);
     assert_eq!(counties[3].population, 546);
     assert!(units.get(u).is_some());
 }

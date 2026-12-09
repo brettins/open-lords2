@@ -143,7 +143,7 @@ fn taking_a_county_shows_the_taker_the_county_and_a_border_round_it() {
     let restore = k.restore();
     change_owner(
         &k.tables, &mut k.counties, &mut k.realms, &mut k.campaign.units,
-        &mut l2_kingdom::unit::ArmyNames::new(), 1, 2, 0, &map,
+        &mut l2_kingdom::unit::ArmyNames::new(), &mut l2_kingdom::mercenary::MercenaryBands::none(), 1, 2, 0, &map,
         &mut explored, restore,
     );
 

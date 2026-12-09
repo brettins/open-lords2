@@ -78,6 +78,7 @@ impl Kingdom {
             realms,
             &mut campaign.units,
             &mut campaign.names,
+            &mut campaign.mercenaries,
             g,
             options.difficulty,
         )
@@ -93,6 +94,7 @@ impl Kingdom {
             realms,
             &mut campaign.units,
             &mut campaign.names,
+            &mut campaign.mercenaries,
             army,
             county,
             options.difficulty,

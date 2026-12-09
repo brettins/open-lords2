@@ -38,6 +38,10 @@ pub enum CombineRefusal {
 /// }
 /// ```
 ///
+/// `merc[from]` is not cleared, so `Army_Destroy(from)`'s `Mercenary_Release` (`0x004AC6FE`) frees
+/// the band the survivor now carries: `Quirk::MergeFreesMercenaryBand`. Fixed, the hire record
+/// follows the survivor.
+///
 /// **`[V]` 1500 is exact**, and it is the player's *"maximum army size is about
 /// 1500"*. [I] ours refuses a kind other than 1; `Unit_EnterOccupiedTile` (`0x004658C1`) also
 /// merges two mobs.
@@ -48,9 +52,11 @@ pub fn combine(
     units: &mut Units,
     realms: &mut [Realm; MAX_REALMS],
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     into: usize,
     from: usize,
     difficulty: u8,
+    quirks: l2_net::Quirks,
 ) -> Result<i32, CombineRefusal> {
     l2_net::trace!("call", 0x004AA181, "Army_Combine", into = into as i64, from = from as i64);
     let (a, b) = match (units.get(into), units.get(from)) {
@@ -98,6 +104,12 @@ pub fn combine(
     if besieging != 0 {
         crate::siege::recompute_build_time(units, into);
     }
-    destroy(t, counties, units, realms, names, from, difficulty);
+    if let Some(m) = absorbed.mercenaries.filter(|_| quirks.is_fixed(l2_net::Quirk::MergeFreesMercenaryBand)) {
+        if let Some(f) = units.get_mut(from) {
+            f.mercenaries = None;
+        }
+        bands.rehire(m.band, into);
+    }
+    destroy(t, counties, units, realms, names, bands, from, difficulty);
     Ok(men)
 }

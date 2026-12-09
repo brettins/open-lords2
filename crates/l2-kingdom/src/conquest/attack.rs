@@ -47,6 +47,7 @@ pub fn attack_county(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     attacker: usize,
     county: u8,
     difficulty: u8,
@@ -111,7 +112,7 @@ pub fn attack_county(
 
     match defender {
         None => Attack::Captured(change_owner(
-            t, counties, realms, units, names, owner, county, difficulty, map, explored, restore,
+            t, counties, realms, units, names, bands, owner, county, difficulty, map, explored, restore,
         )),
         Some(defender) => {
             if let Some(d) = units.get_mut(defender) {
@@ -153,6 +154,7 @@ pub fn march_and_fight(
             realms,
             &mut campaign.units,
             &mut campaign.names,
+            &mut campaign.mercenaries,
             id,
             county,
             difficulty,

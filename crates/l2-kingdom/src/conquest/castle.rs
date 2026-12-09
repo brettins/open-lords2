@@ -19,15 +19,17 @@ pub fn reach_castle_building(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     army: usize,
     county: u8,
     season: u8,
     difficulty: u8,
+    quirks: l2_net::Quirks,
 ) -> CastleArrival {
     let Some(field) = crate::station::field_army(units, army) else { return CastleArrival::NotAnArmy };
     let owner = units.get(army).map_or(0, |u| u.owner);
     if counties.get(county as usize).map(|c| c.owner) == Some(owner) {
-        crate::station::enter(t, map, counties, realms, units, names, field, county, difficulty)
+        crate::station::enter(t, map, counties, realms, units, names, bands, field, county, difficulty, quirks)
     } else {
         CastleArrival::Siege(crate::siege::begin_siege(
             t, counties, realms, units, army, county, season,

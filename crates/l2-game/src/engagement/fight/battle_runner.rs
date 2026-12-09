@@ -96,6 +96,7 @@ pub(crate) fn resolve_battle(
             realms,
             &mut campaign.units,
             &mut campaign.names,
+            &mut campaign.mercenaries,
             verdict,
             county,
             castle_level.is_some(),
@@ -140,6 +141,7 @@ pub(crate) fn resolve_battle(
         realms,
         &mut campaign.units,
         &mut campaign.names,
+        &mut campaign.mercenaries,
         defender,
         options.difficulty,
     );

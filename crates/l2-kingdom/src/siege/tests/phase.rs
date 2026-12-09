@@ -33,7 +33,7 @@ fn the_phase_opens_by_breaking_links_that_no_longer_agree() {
     let g = crate::station::garrison(&units, garrison).unwrap();
     let map = crate::map::CampaignMap::empty();
     let mut names = crate::unit::ArmyNames::new();
-    crate::station::leave(T, &map, &mut counties, &mut realms, &mut units, &mut names, g, 1);
+    crate::station::leave(T, &map, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), g, 1);
     start_phase(&counties, &mut units);
     assert_eq!(units.get(army).unwrap().besieging_county, 0);
     // `FUN_00437535` (`0x00437535`) keeps `+0x19A` for its sortie; C295: the sweep no longer

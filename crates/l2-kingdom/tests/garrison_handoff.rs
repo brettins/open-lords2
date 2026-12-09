@@ -63,6 +63,7 @@ fn capture(k: &mut Kingdom, taker: u8) -> Capture {
         realms,
         &mut campaign.units,
         &mut campaign.names,
+        &mut campaign.mercenaries,
         taker,
         1,
         0,

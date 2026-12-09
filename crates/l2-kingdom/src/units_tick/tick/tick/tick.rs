@@ -188,6 +188,7 @@ impl Kingdom {
                 &mut self.realms,
                 &mut self.campaign.units,
                 &mut self.campaign.names,
+                &mut self.campaign.mercenaries,
                 id,
                 county,
                 self.options.difficulty,
@@ -215,10 +216,12 @@ impl Kingdom {
                 &mut self.realms,
                 &mut self.campaign.units,
                 &mut self.campaign.names,
+                &mut self.campaign.mercenaries,
                 id,
                 county,
                 self.season,
                 self.options.difficulty,
+                self.options.quirks,
             );
             // Army_Combine 0x004AA181 `Msg_Enqueue(0, owner[into], 0xA7, …)`, C295 [V].
             if arrival == conquest::CastleArrival::TwoMercenaryBands {

@@ -225,10 +225,12 @@ fn an_ai_garrison_is_not_marched_out_by_its_own_lord() {
         realms,
         &mut campaign.units,
         &mut campaign.names,
+        &mut campaign.mercenaries,
         a,
         1,
         *season,
         0,
+        l2_kingdom::Quirks::FAITHFUL,
     );
     assert_eq!(arrival, l2_kingdom::conquest::CastleArrival::Garrisoned(a));
     assert_eq!(k.campaign.units.get(a).expect("the garrison").mission, 5, "unit +0x1A");

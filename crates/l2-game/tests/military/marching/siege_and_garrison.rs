@@ -173,7 +173,7 @@ fn the_move_button_asks_to_lift_the_siege_and_the_march_lifts_it() {
 
 /// `FUN_004A60B9` (`0x004A60B9`) turns an AI garrison out of a county it lost onto its human
 /// besieger; the question waits, and no unit steps on that frame, so a battle the sweep would meet
-/// is not settled behind it. C295. Its ablation: the `turn_in_flight` return in `wind`.
+/// is not settled behind it. [D] C295. Its ablation: the `turn_in_flight` return in `wind`.
 #[test]
 fn an_ai_sortie_that_asks_stops_the_frames_sweep() {
     let (mut g, _, _) = on_the_map();

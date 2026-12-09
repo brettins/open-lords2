@@ -49,7 +49,7 @@ fn a_shut_county_refuses_the_attack_rather_than_starting_a_battle() {
     counties[1].castle_type = 4;
     crate::station::restore(&mut counties, &mut units, &[(g, 1)]).unwrap();
 
-    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, a, 1, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
+    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, 1, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
     assert_eq!(out, Attack::Refused(Refusal::Garrisoned));
     assert_eq!(counties[1].owner, 1, "and nothing changed hands");
     assert_eq!(units.get(a).unwrap().moves_used, 0, "not even the eight moves");
@@ -64,7 +64,7 @@ fn a_wretched_neutral_county_surrenders_and_a_contented_one_fights() {
     let mut names = ArmyNames::new();
     let a = attacker(&mut units, 1, 2);
 
-    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
+    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
     assert!(matches!(out, Attack::Captured(_)), "got {out:?}");
     assert_eq!(counties[2].owner, 1);
     assert_eq!(units.get(a).unwrap().moves_used, ATTACK_MOVE_COST);
@@ -73,7 +73,7 @@ fn a_wretched_neutral_county_surrenders_and_a_contented_one_fights() {
     counties[2].happiness = SURRENDER_HAPPINESS;
     let mut units = Units::new();
     let a = attacker(&mut units, 1, 2);
-    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
+    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
     assert!(matches!(out, Attack::Battle { .. }), "got {out:?}");
     assert_eq!(counties[2].owner, 0, "the county is not taken by walking in");
 }
@@ -86,7 +86,7 @@ fn a_neutral_county_at_the_shipped_happiness_raises_a_militia() {
     let mut names = ArmyNames::new();
     let a = attacker(&mut units, 1, 2);
 
-    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
+    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
     let Attack::Battle { attacker: att, defender } = out else { panic!("got {out:?}") };
     assert_eq!(att, a);
     let d = units.get(defender).unwrap();
@@ -104,7 +104,7 @@ fn a_county_of_fewer_than_forty_people_is_simply_taken() {
     let mut names = ArmyNames::new();
     let a = attacker(&mut units, 1, 2);
     assert!(matches!(
-        attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL),
+        attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL),
         Attack::Captured(_)
     ));
     assert_eq!(counties[2].owner, 1);
@@ -125,7 +125,7 @@ fn an_existing_army_in_an_owned_county_defends_it_rather_than_a_fresh_levy() {
     standing.county = 2;
     let existing = units.spawn(standing).unwrap();
 
-    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
+    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL);
     assert_eq!(out, Attack::Battle { attacker: a, defender: existing });
     assert_eq!(units.len(), 2, "nothing new was levied");
     assert_eq!(counties[2].population, 500, "and nobody was called up");

@@ -21,5 +21,5 @@ fn army(owner: u8, men: i32) -> Unit {
 fn merge(units: &mut Units, into: usize, from: usize) -> Result<i32, CombineRefusal> {
     let mut counties: [County; MAX_COUNTIES] = core::array::from_fn(|_| County::new());
     let mut realms: [Realm; MAX_REALMS] = core::array::from_fn(|_| Realm::new());
-    combine(T, &mut counties, units, &mut realms, &mut ArmyNames::new(), into, from, 0)
+    combine(T, &mut counties, units, &mut realms, &mut ArmyNames::new(), &mut crate::mercenary::MercenaryBands::none(), into, from, 0, l2_net::Quirks::FAITHFUL)
 }

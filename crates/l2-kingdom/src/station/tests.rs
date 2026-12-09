@@ -148,7 +148,8 @@ fn a_garrison_keeps_the_county_byte_it_arrived_with() {
     let field = field_army(&k.campaign.units, a).expect("a field army");
     let Kingdom { tables, counties, realms, campaign, .. } = &mut k;
     let (map, units, names) = (&campaign.map, &mut campaign.units, &mut campaign.names);
-    let got = enter(tables, map, counties, realms, units, names, field, 1, 0);
+    let bands = &mut campaign.mercenaries;
+    let got = enter(tables, map, counties, realms, units, names, bands, field, 1, 0, l2_net::Quirks::FAITHFUL);
     assert_eq!(got, crate::conquest::CastleArrival::Garrisoned(a));
     assert_eq!(k.campaign.units.get(a).map(|u| (u.county, u.garrison_county())), Some((2, 1)));
 }

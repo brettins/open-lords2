@@ -49,6 +49,7 @@ pub fn return_to_campaign(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     verdict: Verdict,
     county: u8,
     is_siege: bool,
@@ -67,14 +68,14 @@ pub fn return_to_campaign(
         if let Some(g) = crate::station::garrison(units, loser) {
             crate::station::vacate(counties, units, g);
             out.captures[0] = Some(crate::conquest::change_owner(
-                t, counties, realms, units, names, winner_unit.owner, county, difficulty, map,
+                t, counties, realms, units, names, bands, winner_unit.owner, county, difficulty, map,
                 explored, restore,
             ));
             out.county_taken_by = Some(winner_unit.owner);
         }
         if loser_unit.defence_mark != 0 {
             out.captures[1] = Some(crate::conquest::change_owner(
-                t, counties, realms, units, names, winner_unit.owner, county, difficulty, map,
+                t, counties, realms, units, names, bands, winner_unit.owner, county, difficulty, map,
                 explored, restore,
             ));
             out.county_taken_by = Some(winner_unit.owner);
@@ -142,7 +143,7 @@ pub fn return_to_campaign(
         }
         out.loser_siege_lifted = true;
     } else {
-        crate::unit::destroy(t, counties, units, realms, names, loser, difficulty);
+        crate::unit::destroy(t, counties, units, realms, names, bands, loser, difficulty);
         out.loser_destroyed = true;
     }
     out
@@ -205,6 +206,7 @@ pub fn disband_defence(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     id: usize,
     difficulty: u8,
 ) -> i32 {
@@ -217,7 +219,7 @@ pub fn disband_defence(
                 c.population += men;
                 c.army += men;
             }
-            crate::unit::destroy(t, counties, units, realms, names, id, difficulty);
+            crate::unit::destroy(t, counties, units, realms, names, bands, id, difficulty);
             men
         }
         _ => {

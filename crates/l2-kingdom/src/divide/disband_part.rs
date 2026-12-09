@@ -68,7 +68,7 @@ pub fn disband(
         c.army += unit.men;
     }
     let men = unit.men;
-    crate::unit::destroy(t, counties, units, realms, names, army, difficulty);
+    crate::unit::destroy(t, counties, units, realms, names, bands, army, difficulty);
     let snapshot: [Realm; MAX_REALMS] = realms.clone();
     units.recount_county_troops(counties, &snapshot);
     Ok((county, men))

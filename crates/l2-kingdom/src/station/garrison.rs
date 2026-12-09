@@ -32,9 +32,11 @@ pub fn enter(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     army: FieldArmy,
     county: u8,
     difficulty: u8,
+    quirks: l2_net::Quirks,
 ) -> CastleArrival {
     l2_net::trace!("call", 0x004A79A3, "Army_GarrisonApply", unit = army.unit as i64, county = county as i64);
     let army = army.unit;
@@ -70,7 +72,7 @@ pub fn enter(
         counties[county as usize].keep = Keep { unit: army };
         CastleArrival::Garrisoned(army)
     } else {
-        match crate::unit::combine(t, counties, units, realms, names, sitting, army, difficulty) {
+        match crate::unit::combine(t, counties, units, realms, names, bands, sitting, army, difficulty, quirks) {
             Ok(_) => CastleArrival::Garrisoned(sitting),
             Err(CombineRefusal::TwoMercenaryBands) => CastleArrival::TwoMercenaryBands,
             Err(_) => CastleArrival::GarrisonFull,
@@ -104,10 +106,11 @@ pub fn leave(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     g: Garrison,
     difficulty: u8,
 ) -> LeftCastle {
-    turn_out(t, map, counties, realms, units, names, g.unit, g.county, true, difficulty)
+    turn_out(t, map, counties, realms, units, names, bands, g.unit, g.county, true, difficulty)
 }
 
 /// `FUN_004A60B9` (`0x004A60B9`) calls `FUN_00437535` on an AI army whose mission is still 5
@@ -122,11 +125,12 @@ pub(crate) fn step_out(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     army: FieldArmy,
     county: u8,
     difficulty: u8,
 ) -> LeftCastle {
-    turn_out(t, map, counties, realms, units, names, army.unit, county, false, difficulty)
+    turn_out(t, map, counties, realms, units, names, bands, army.unit, county, false, difficulty)
 }
 
 /// `FUN_00437535` (`0x00437535`); `garrisoned` is the `+0x1BC = 0` write, C295.
@@ -138,6 +142,7 @@ fn turn_out(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     unit: usize,
     county: u8,
     garrisoned: bool,
@@ -146,7 +151,7 @@ fn turn_out(
     let Some(u) = units.get(unit) else { return LeftCastle::NotAGarrison };
     let (from, sortie) = (u.tile(), (u.besieged_by != 0).then_some(u.besieged_by as usize));
     let Some((x, y)) = crate::divide::free_tile_near(map, units, from.0, from.1) else {
-        crate::unit::destroy(t, counties, units, realms, names, unit, difficulty);
+        crate::unit::destroy(t, counties, units, realms, names, bands, unit, difficulty);
         return LeftCastle::Destroyed;
     };
     if let Some(u) = units.get_mut(unit) {

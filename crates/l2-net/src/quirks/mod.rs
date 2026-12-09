@@ -208,6 +208,11 @@ pub enum Quirk {
     /// every grain tile; `Ai_FindStandingCropTile` (`0x004A689D`) then aims
     /// raids at it.
     UnsownFieldLooksSown = 18,
+
+    /// **B297** — merging an army frees its mercenary band while the survivor keeps
+    /// the men. `Army_Combine` (`0x004AA181`) copies `+0x195`..`+0x197` to the survivor and leaves
+    /// them on the absorbed army, whose `Army_Destroy` runs `Mercenary_Release` (`0x004AC6FE`).
+    MergeFreesMercenaryBand = 19,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -288,6 +293,8 @@ mod tests {
         assert_eq!(Quirk::FullHealthBandsGood.bit(), 16);
         assert_eq!(Quirk::UpgradeForgivesUnpaidCastle.bit(), 17);
         assert_eq!(Quirk::UnsownFieldLooksSown.bit(), 18);
+
+        assert_eq!(Quirk::MergeFreesMercenaryBand.bit(), 19);
     }
 
     /// Ablation: `online` returning `self` unchanged.

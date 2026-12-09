@@ -37,6 +37,7 @@ pub fn starve(
     units: &mut Units,
     realms: &mut [Realm; MAX_REALMS],
     names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     armies_eat: bool,
     difficulty: u8,
     out: &mut Vec<crate::report::Message>,
@@ -74,7 +75,7 @@ pub fn starve(
         } else {
             out.push(crate::report::Message::ArmyStarving { realm, unit: id, county: county_id, stage });
             outcomes.push((id, Starvation::Perished));
-            destroy(t, counties, units, realms, names, id, difficulty);
+            destroy(t, counties, units, realms, names, bands, id, difficulty);
         }
     }
     outcomes

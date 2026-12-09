@@ -23,6 +23,7 @@ impl Quirk {
         Quirk::FullHealthBandsGood,
         Quirk::UpgradeForgivesUnpaidCastle,
         Quirk::UnsownFieldLooksSown,
+        Quirk::MergeFreesMercenaryBand,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -49,6 +50,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "B274",
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
             Quirk::UnsownFieldLooksSown => "B294",
+            Quirk::MergeFreesMercenaryBand => "B297",
         }
     }
 
@@ -76,6 +78,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "FullHealthBandsGood",
             Quirk::UpgradeForgivesUnpaidCastle => "UpgradeForgivesUnpaidCastle",
             Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
+            Quirk::MergeFreesMercenaryBand => "MergeFreesMercenaryBand",
         }
     }
 
@@ -123,6 +126,9 @@ impl Quirk {
                 "Upgrading an unfinished castle forgives what it still owed"
             }
             Quirk::UnsownFieldLooksSown => "Wheat painted after the sowing looks grown",
+            Quirk::MergeFreesMercenaryBand => {
+                "Merging armies frees their mercenary band to be hired again"
+            }
         }
     }
 
