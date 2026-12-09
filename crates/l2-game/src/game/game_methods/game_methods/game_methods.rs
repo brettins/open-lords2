@@ -348,7 +348,7 @@ impl Game {
     pub(crate) fn levy_offered(&self, county: u8, basket: &l2_kingdom::LevyBasket, cost: i32, hire: Option<u8>) -> bool {
         let k = &self.kingdom;
         let (c, realm) = (&k.counties[county as usize], &k.realms[self.player as usize]);
-        // `FUN_00435B4D`'s band is the county's `+0x1AD` offer, at a price the treasury covers.
+        // `Army_Create` (`0x004A9A9A`) hires `+0x1AD`; `Screen_RaiseArmy` (`0x00418653`) offers it at `gold >= price`.
         let band = hire.is_none_or(|b| {
             b != 0 && b == c.mercenary_offer && realm.gold >= l2_kingdom::mercenary::ROSTER[b as usize].price
         });

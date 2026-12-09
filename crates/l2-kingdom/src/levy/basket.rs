@@ -14,7 +14,8 @@ impl LevyBasket {
         self.slots[BASKET_TOTAL].chosen
     }
 
-    /// #160: what `seed` and `equip` can reach: each man once, no weapon past `realm`'s stock.
+    /// #160: what `FUN_004AA90A` (`0x004AA90A`)'s seed and the racks reach: each man once,
+    /// no weapon past `realm`'s stock.
     pub fn fits(&self, realm: &Realm) -> bool {
         let troops = self.troops();
         let men: i64 = troops.iter().map(|&n| i64::from(n)).sum();
