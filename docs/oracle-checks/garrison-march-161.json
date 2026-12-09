@@ -1,13 +1,20 @@
 {
-  "reviewed": "e13e9ae6430f7bb2c644f735c781698d4c019b74",
+  "reviewed": "1dee281ca0f8f86828783f667fe794e1469c18a8",
   "date": "2026-12-08",
   "behaviours": [
     {
       "file": "crates/l2-game/src/audio/director/engine/director.rs",
-      "line": 644,
+      "line": 645,
       "address": "0x0046634D",
       "verdict": "match",
       "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/audio/director/engine/director.rs",
+      "line": 645,
+      "address": "0x00437535",
+      "verdict": "match",
+      "note": "fixed in 1dee281c: a tile change by a unit garrisoned last frame is silent, as FUN_00437535 Unlink/LinkToTile."
     },
     {
       "file": "crates/l2-kingdom/src/conquest/castle.rs",
@@ -20,15 +27,15 @@
       "file": "crates/l2-kingdom/src/conquest/castle.rs",
       "line": 93,
       "address": "0x00437535",
-      "verdict": "mismatch",
-      "note": "FUN_00437535 moves the garrison out by Unlink/Link with no Unit_MoveInFacing and no sound; ours clears garrison_county in the same frame the tile changes, so hear_the_march plays army.wav."
+      "verdict": "match",
+      "note": "fixed in 1dee281c: Leave no longer sounds; was a march sound on the jump out."
     },
     {
       "file": "crates/l2-kingdom/src/ai_army/army/movement.rs",
       "line": 361,
       "address": "0x00437535",
-      "verdict": "mismatch",
-      "note": "Same as the Leave button: evict_garrison clears garrison_county as it moves the unit, so ours sounds where FUN_00437535 is silent."
+      "verdict": "match",
+      "note": "fixed in 1dee281c: AI eviction no longer sounds; was a march sound on the jump out."
     }
   ]
 }
