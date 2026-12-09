@@ -111,7 +111,6 @@ pub fn collapse_wall(field: &mut Battlefield, state: &mut SiegeState, cell: usiz
         c.elevation = BREACH_ELEVATION;
         c.to_ground_sheet();
     }
-    retile_rubble(field);
     let mut billed = 0;
     for n in orthogonal_neighbours(cell) {
         if field.cells[n].surface == SURFACE_BAILEY {
@@ -119,9 +118,9 @@ pub fn collapse_wall(field: &mut Battlefield, state: &mut SiegeState, cell: usiz
         }
     }
     state.wall_damage = state.wall_damage.saturating_add(billed as u16);
+    retile_rubble(field);
     billed
 }
-
 
 /// `Wall_Collapse` (`0x0047DFE0`), its sweep: `FUN_0047DA54` (`0x0047DA54`)
 /// sets a neighbour's bit for surface 9, 3, 1 or 5 and for a cell off the

@@ -2938,9 +2938,9 @@ statement sets alight a surface-7 cell a **side-4** figure tries, before the ste
 It plays `dest_ind.wav`, sets the cell burning with `0x78` (520 frames), and then walks rings 1 to
 5 round it, rows top to bottom: a cell with a burning orthogonal neighbour
 (`Cell_NeighbourHasSurface`, `0x00496F72`) catches if it is a bridge — argument `0x78 − c`,
-`c += 7`, capped at `0x78` — and is scorched, its frame masked to the low nibble and moved to the ground sheet by
-`FUN_00485B47`, if it is surface 5. So **a bridge fire walks five cells along the bridge**, each later cell burning seven frames
-longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
+`c += 7`, capped at `0x78` — and is scorched, its frame masked to the low nibble and moved to the
+ground sheet by `FUN_00485B47`, if it is surface 5. So **a bridge fire walks five cells along the
+bridge**, each later cell burning seven frames longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
 
 ### 17.4 A man burns — `BattleMan_BurnTick`
 
