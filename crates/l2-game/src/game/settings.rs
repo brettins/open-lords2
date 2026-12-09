@@ -130,6 +130,8 @@ pub struct Prefs {
     pub tips_read: u32,
     /// [D] ours, #155: W, A, S and D pan the campaign map. On by default.
     pub wasd_pan: bool,
+    /// [D] ours, #192: when the window holds the pointer. Full screen only by default.
+    pub keep_pointer: crate::pointer_grab::KeepPointer,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
     pub kept: crate::prefs::Kept,
     /// [D] ours, C257: this install's id, generated once; a resumed network game seats by it.
@@ -182,6 +184,7 @@ impl Default for Prefs {
             tips_once: false,
             tips_read: 0,
             wasd_pan: true,
+            keep_pointer: Default::default(),
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,
         }

@@ -20,12 +20,14 @@ use crate::shell::{font, Pen};
 use crate::turn::{self, TurnStep};
 
 impl Screen for BattlefieldScreen {
-    fn id(&self) -> ScreenId {
-        ScreenId::Battlefield
+    /// C300: the field widens either side of the original window; the panel keeps
+    /// the right edge.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Wide
     }
 
-    fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Page
+    fn id(&self) -> ScreenId {
+        ScreenId::Battlefield
     }
 
     fn title(&self, ctx: &Ctx) -> String {
@@ -65,9 +67,10 @@ impl Screen for BattlefieldScreen {
             return Transition::Pop;
         }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
-        let shift = ctx.game.shift_held;
+        let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let scheme = ctx.game.prefs.battle_controls;
         if let Some(b) = ctx.game.battle.as_deref_mut() {
+            b.fit(ctx.assets.frame_w);
             b.latch_controls(scheme);
         }
         match event {
@@ -146,7 +149,7 @@ impl Screen for BattlefieldScreen {
                 live.pointer = (x, y);
                 live.update_hover();
                 if live.is_modern() {
-                    self.redraw |= live.m_release(x, y, shift);
+                    self.redraw |= live.m_release(x, y, shift, ctrl);
                     return Transition::Stay;
                 }
                 // **The ladder short-circuits.** `FUN_0043BF07` runs first, and
@@ -165,6 +168,7 @@ impl Screen for BattlefieldScreen {
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 if live.is_modern() {
+                    live.pointer = (x, y);
                     live.update_hover();
                     live.m_double_click(shift);
                 } else {
@@ -228,6 +232,9 @@ impl Screen for BattlefieldScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        if let Some(b) = ctx.game.battle.as_deref_mut() {
+            b.fit(ctx.assets.frame_w);
+        }
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
         if ctx.game.battle.as_ref().is_some_and(|b| b.autocalc) {
@@ -353,7 +360,7 @@ impl Screen for BattlefieldScreen {
             Some(art) => {
                 let (side4, side0) = side_colours(ctx.game, live);
                 art.set_sides(side4, side0);
-                let cam = l2_view::scene::Camera::clamped(live.cam.0, live.cam.1);
+                let cam = live.camera_at(canvas.width as i32);
                 l2_view::scene::draw(canvas, &live.runner, art, self.ground, cam, banner);
             }
             None => draw_placeholder_field(canvas, live, ink),
@@ -405,6 +412,10 @@ impl Screen for BattlefieldScreen {
             }
         }
 
+        // C300: the banner, PAUSED and the outcome window sit where a `Centred` box
+        // does, so the battle film (`MovieScreen`) lands in the window's recess.
+        let own = canvas.origin;
+        canvas.origin = (canvas.width as i32 - l2_view::canvas::WIDTH as i32) / 2;
         if live.paused && live.mode != Mode::Outcome {
             // `FUN_00423B4F`: group 32 index 0 in the heading font at
             // (0x10E, 0x1AE), with system frame 0x4D beside it at (400, 0x1C4).
@@ -413,6 +424,7 @@ impl Screen for BattlefieldScreen {
             p.heading(canvas, 0x10E, 0x1AE, &s, font::TEXT);
         }
         draw_outcome(&p, canvas, ctx, live);
+        canvas.origin = own;
 
         // **`Screen_DrawMenuBar` (`0x00419C78`), and it is the last thing
         // painted.** `Battle_Frame` (`0x004B99C0`) runs it *after* `Screen_Draw`

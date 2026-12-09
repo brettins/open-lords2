@@ -47,6 +47,20 @@ fn a_release_or_lost_focus_stops_the_pan() {
     assert!(!m.hold_pan_key('Q', true), "Q is not a pan key");
 }
 
+/// #192. Ablation, run: drop `self.handle(Event::PointerLeft, ctx)` from `Machine::focus_lost`
+/// and the edge row fails.
+#[test]
+fn lost_focus_stops_a_pointer_resting_on_the_edge() {
+    let (mut game, assets, mut m) = seat();
+    hold(&mut m, "S");
+    m.handle(Event::Pointer { x: 0, y: 240 }, &mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(m.scroll_dir(&game, assets.frame_w), Some(Dir::W), "the pointer on the west edge");
+    m.focus_lost(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(m.scroll_dir(&game, assets.frame_w), None, "another window is in front");
+    m.handle(Event::Pointer { x: 0, y: 240 }, &mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(m.scroll_dir(&game, assets.frame_w), Some(Dir::W), "the pointer moved in the game again");
+}
+
 /// The text-field guard. Ablation, run: drop `!map_on_top ||` from `edge_scroll::keys` and the
 /// save box row fails.
 #[test]

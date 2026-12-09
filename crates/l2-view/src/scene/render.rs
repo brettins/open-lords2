@@ -19,14 +19,15 @@ pub fn draw_terrain(
     two: Option<&Sheet>,
     cam: Camera,
 ) {
+    let w = cam.wide;
     for row in 0..VIEW_ROWS {
-        for col in 0..VIEW_COLS {
-            let (mx, my) = (cam.x + col, cam.y + row);
-            if mx >= DIM || my >= DIM {
+        for col in w.first()..=w.last() {
+            let (mx, my) = (cam.x as i32 + col, cam.y + row);
+            if mx < 0 || mx >= DIM as i32 || my >= DIM {
                 continue;
             }
-            let cell = field.at(mx, my);
-            let (x, y) = (ORIGIN_X + col as i32 * TILE, ORIGIN_Y + row as i32 * TILE);
+            let cell = field.at(mx as usize, my);
+            let (x, y) = (w.x(col), ORIGIN_Y + row as i32 * TILE);
             let sheet = match cell.tileset() {
                 0 => Some(tiles),
                 _ => two,
@@ -40,7 +41,7 @@ pub fn draw_terrain(
                     _ => OVERLAY_CAP,
                 };
                 if let Some(frame) = two.and_then(|s| s.frame(idx)) {
-                    canvas.blit_clipped(&frame, x, y, FIELD_CLIP);
+                    canvas.blit_clipped(&frame, x, y, w.clip());
                 }
             }
         }
@@ -91,7 +92,7 @@ pub fn figure_origin(f: &Fighter, cam: Camera) -> (i32, i32) {
     let ((cx, cy), walking) = drawn_cell(f);
     let (ox, oy) = figures::walk_offset(f.facing, walking);
     (
-        ORIGIN_X + (cx - cam.x as i32) * TILE + ox,
+        cam.wide.x(cx - cam.x as i32) + ox,
         ORIGIN_Y + (cy - cam.y as i32) * TILE + oy,
     )
 }
@@ -116,8 +117,8 @@ pub fn draw_figures(
                 return None;
             }
             let ((x, y), _) = drawn_cell(&runner.fighters[i]);
-            let inside = x >= camx - 1
-                && x <= camx + VIEW_COLS as i32
+            let inside = x >= camx + cam.wide.first() - 1
+                && x <= camx + cam.wide.last() + 1
                 && y >= camy - 1
                 && y <= camy + VIEW_ROWS as i32;
             inside.then_some((y, i))
@@ -152,7 +153,7 @@ pub fn draw_figures(
                         &frame,
                         cell_x + (TILE / 2 - w / 2),
                         cell_y - w / 2 + 8,
-                        FIELD_CLIP,
+                        cam.wide.clip(),
                     );
                 }
             }
@@ -191,7 +192,7 @@ pub fn draw_figures(
             &frame,
             cell_x + (TILE / 2 - w / 2),
             cell_y - w / 2 + 8 + engines::body_y_nudge(f.troop),
-            FIELD_CLIP,
+            cam.wide.clip(),
         );
         drawn += 1;
 
@@ -208,7 +209,7 @@ pub fn draw_figures(
                         &frame,
                         cell_x + (TILE / 2 - w / 2),
                         cell_y - w / 2 + 8,
-                        FIELD_CLIP,
+                        cam.wide.clip(),
                     );
                 }
             }
@@ -226,7 +227,7 @@ pub fn draw_figures(
                         &frame,
                         cell_x + (TILE / 2 - w / 2),
                         cell_y - w / 2 + dy,
-                        FIELD_CLIP,
+                        cam.wide.clip(),
                     );
                 }
             }
@@ -291,14 +292,14 @@ pub fn draw_overlay_and_missiles(
     let mut drawn = 0;
     let mut nth_fire = 0usize;
     for row in -1..=VIEW_ROWS as i32 {
-        for col in -1..=VIEW_COLS as i32 {
+        for col in cam.wide.first() - 1..=cam.wide.last() + 1 {
             let (mx, my) = (camx + col, camy + row);
             if mx < 0 || my < 0 || mx >= DIM as i32 || my >= DIM as i32 {
                 continue;
             }
-            let (px, py) = (ORIGIN_X + col * TILE, ORIGIN_Y + row * TILE);
+            let (px, py) = (cam.wide.x(col), ORIGIN_Y + row * TILE);
 
-            dock_overlay(canvas, runner, assets, mx as usize, my as usize, px, py);
+            dock_overlay(canvas, runner, assets, mx as usize, my as usize, px, py, cam.wide.clip());
 
             if let Some((shield, phase)) = banner {
                 if banner_cell(runner.field.at(mx as usize, my as usize)) {
@@ -308,7 +309,7 @@ pub fn draw_overlay_and_missiles(
                             // — the *width* on both axes, as `FUN_004BD759`
                             // beside it also does. Reproduced, not corrected.
                             let w = frame.width as i32;
-                            canvas.blit_clipped(&frame, px + (TILE / 2 - w / 2), py + (TILE / 2 - w / 2), FIELD_CLIP);
+                            canvas.blit_clipped(&frame, px + (TILE / 2 - w / 2), py + (TILE / 2 - w / 2), cam.wide.clip());
                         }
                     }
                 }
@@ -324,7 +325,7 @@ pub fn draw_overlay_and_missiles(
                 // of a cell, and a cell is 32 pixels. `DAT_004E5D44` is
                 // `tileSize / 2` and is the whole of the centring — no
                 // sprite-width term, unlike every figure on the field.
-                let mut x = ORIGIN_X + (m.x as i32 - camx * TILE) + TILE / 2;
+                let mut x = cam.wide.x(0) + (m.x as i32 - camx * TILE) + TILE / 2;
                 let mut y = ORIGIN_Y + (m.y as i32 - camy * TILE) + TILE / 2;
                 if m.class == l2_sim::missile::CLASS_FIRE {
                     let (jx, jy) = missiles::jitter(runner.tick, nth_fire);
@@ -332,7 +333,7 @@ pub fn draw_overlay_and_missiles(
                     x += jx;
                     y += jy;
                 }
-                canvas.blit_clipped(&frame, x, y, FIELD_CLIP);
+                canvas.blit_clipped(&frame, x, y, cam.wide.clip());
                 drawn += 1;
             }
         }
@@ -352,6 +353,7 @@ fn dock_overlay(
     my: usize,
     px: i32,
     py: i32,
+    clip: Clip,
 ) {
     let cell = runner.field.at(mx, my);
     if cell.flags & 1 == 0 {
@@ -361,7 +363,7 @@ fn dock_overlay(
     let Some(sheet) = assets.engine.as_ref() else { return };
     let Some(frame) = sheet.frame(index) else { return };
     let w = frame.width as i32;
-    canvas.blit_clipped(&frame, px + (TILE / 2 - w / 2), py + (TILE / 2 - w / 2), FIELD_CLIP);
+    canvas.blit_clipped(&frame, px + (TILE / 2 - w / 2), py + (TILE / 2 - w / 2), clip);
 }
 
 /// **The overview panel, `rows` rows of it starting at `row`** —

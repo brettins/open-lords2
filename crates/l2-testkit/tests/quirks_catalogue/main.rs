@@ -194,6 +194,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ),
     ("B64", Switchable(Presentation)),
     ("B293", Switchable(Presentation)),
+    ("B298", Switchable(Presentation)),
     ("B65", Unswitchable("dead code: two counters no reader ever looks at")),
     ("B67", Unwired("l2_kingdom::industry, the castle materials round")),
     ("B68", Unswitchable("the rule, not a defect: see docs/rules.md")),

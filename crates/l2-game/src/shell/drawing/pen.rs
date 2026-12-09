@@ -48,6 +48,10 @@ impl<'a> Pen<'a> {
         }
     }
 
+    pub fn body_width(&self, s: &str) -> i32 {
+        self.assets.body.as_ref().map_or_else(|| l2_view::text::width(s), |f| f.width(s))
+    }
+
     pub fn heading(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, colour: u8) -> i32 {
         l2_net::trace_do!(l2_net::trace_draw::text(if self.assets.heading.is_some() { "heading" } else { "5x7" }, s, x, y););
         match &self.assets.heading {

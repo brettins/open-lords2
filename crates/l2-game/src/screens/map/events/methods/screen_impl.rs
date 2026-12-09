@@ -286,6 +286,14 @@ impl Screen for MapScreen {
         if ctx.game.combine_ask.is_some() {
             return Transition::Push(ScreenId::Confirm(confirm::Ask::Combine));
         }
+        // Siege_Link 0x004A7E0A 004a0000.c:3292 `g_screenId = 0x1d;` [V]
+        // [D] ours: taken when the map is next on top; a siege that ended since opens nothing.
+        if let Some(unit) = ctx.game.siege_ask.take() {
+            let units = &ctx.game.kingdom.campaign.units;
+            if units.get(unit).is_some_and(|u| u.besieging_county != 0) {
+                return Transition::Push(ScreenId::Siege(unit));
+            }
+        }
         if !self.opened {
             self.open_on_the_player(&Ctx { game: ctx.game, assets: ctx.assets });
         }
@@ -465,12 +473,17 @@ impl Screen for MapScreen {
 // banner of the town up and to its left. Recorded
         // over — merging the passes means the county loop
         // becoming one, which is a bigger change than the defect.
-        draw_herds(self, canvas, ctx, clip);
         // Map_DrawFrame 00400000.c:2830: the Sprite_TopIt pass (FUN_00405602) before the armies (FUN_00405487).
-        draw_damage(self, canvas, ctx, clip);
-        draw_flags(self, canvas, ctx, clip);
-        draw_path_preview(self, canvas, ctx, clip);
-        draw_units(self, canvas, ctx, clip);
+        if ctx.game.presentation_quirks.units_in_depth_order {
+            // B298 fixed.
+            draw_by_row(self, canvas, ctx, clip);
+        } else {
+            draw_herds(self, canvas, ctx, clip);
+            draw_damage(self, canvas, ctx, clip);
+            draw_flags(self, canvas, ctx, clip);
+            draw_path_preview(self, canvas, ctx, clip);
+            draw_units(self, canvas, ctx, clip);
+        }
 
         draw_menu_bar(canvas, ctx, false);
         draw_right_panel(self, canvas, ctx);

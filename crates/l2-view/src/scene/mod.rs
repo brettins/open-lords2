@@ -30,6 +30,8 @@
 
 mod render;
 pub use render::*;
+mod wide;
+pub use wide::*;
 
 use l2_formats::Palette;
 #[cfg(test)]
@@ -257,14 +259,13 @@ pub struct OverviewSheets {
 pub struct Camera {
     pub x: usize,
     pub y: usize,
+    /// C300: the original window's place in a wider field; `NONE` at 640.
+    pub wide: Wide,
 }
 
 impl Camera {
     pub fn clamped(x: i32, y: i32) -> Self {
-        Camera {
-            x: x.clamp(0, (DIM - VIEW_COLS) as i32) as usize,
-            y: y.clamp(0, (DIM - VIEW_ROWS) as i32) as usize,
-        }
+        Wide::NONE.camera(x, y)
     }
 
     pub fn centred_on(x: usize, y: usize) -> Self {

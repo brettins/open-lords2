@@ -154,15 +154,8 @@ impl TradeScreen {
 
     /// `FUN_00435286` — the tick. `Merchant_Trade`, then back to the stall.
     pub(super) fn confirm(&mut self, ctx: &mut Ctx) -> Transition {
-        let q = self.quote(&Ctx { game: ctx.game, assets: ctx.assets });
         let county = self.county(&Ctx { game: ctx.game, assets: ctx.assets });
-        let order = crate::command::Trade {
-            qty: self.qty,
-            good: self.good,
-            buy_price: q.buy,
-            sell_price: q.sell,
-            county,
-        };
+        let order = crate::command::Trade { qty: self.qty, good: self.good, merchant: self.unit, county };
         match ctx.issue(order) {
             Ok(r) if self.qty == 0 => {
                 let _ = r;

@@ -139,6 +139,14 @@ impl Page {
 }
 
 
+/// A row's state word. [D] ours, #192: `Words::Keep` has three.
+pub fn state_word(row: &Row, ctx: &Ctx) -> String {
+    match row.words {
+        Words::Keep => ctx.game.prefs.keep_pointer.word().to_string(),
+        words => words.word(&ctx.assets.shell, value(row.setting, ctx)),
+    }
+}
+
 pub fn value(setting: Setting, ctx: &Ctx) -> bool {
     let o = &ctx.game.kingdom.options;
     match setting {
@@ -160,6 +168,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::TipsOnce => ctx.game.prefs.tips_once,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::WasdPan => ctx.game.prefs.wasd_pan,
+        Setting::KeepPointer => ctx.game.prefs.keep_pointer != crate::pointer_grab::KeepPointer::Off,
         Setting::StartGameHelp | Setting::OriginalBugs => true,
     }
 }
@@ -178,6 +187,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Video scanlines | `screens::movie::rows`, at each film draw |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
 /// | WASD scrolls map | `Machine::scroll_dir`, #155 |
+/// | Keep mouse in game | the app, `pointer_grab::Grab::sync`, #192 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };
@@ -221,6 +231,8 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
         }
         Setting::WasdPan => ctx.game.prefs.wasd_pan = !on,
+        // [D] ours, #192: Off, Full screen, Always, round.
+        Setting::KeepPointer => ctx.game.prefs.keep_pointer = ctx.game.prefs.keep_pointer.next(),
         Setting::StartGameHelp | Setting::OriginalBugs => {}
     }
 }

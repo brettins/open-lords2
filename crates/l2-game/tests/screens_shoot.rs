@@ -216,3 +216,50 @@ fn shoot_options() {
         save_png(&canvas, &assets, name);
     }
 }
+
+/// Issues #107, #108, #110: the bugs page at the top, scrolled to the end, and in a network game.
+#[test]
+#[ignore]
+fn shoot_quirks_page() {
+    use l2_game::screen::Screen as _;
+    use l2_game::screens::options::{OptionsScreen, Page, QUIRK_SCROLL};
+    let (mut game, assets) = world!();
+    for (name, lockstep, down) in
+        [("quirks_top", false, 0), ("quirks_end", false, 9), ("quirks_online", true, 0), ("quirks_online_end", true, 9)]
+    {
+        game.net.lockstep = lockstep;
+        game.kingdom.options.quirks =
+            if lockstep { l2_kingdom::Quirks::FAITHFUL.online() } else { l2_kingdom::Quirks::FAITHFUL };
+        let mut map = MapScreen::new();
+        let mut canvas = draw(&mut map, &mut game, &assets);
+        let mut panel = OptionsScreen::new(Page::Quirks);
+        let (x, y) = (QUIRK_SCROLL[1].0 + 12, QUIRK_SCROLL[1].1 + 12);
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        for _ in 0..down {
+            panel.handle(Event::Click { x, y }, &mut ctx);
+            panel.handle(Event::Release { x, y }, &mut ctx);
+        }
+        panel.draw(&ctx, &mut canvas);
+        save_png(&canvas, &assets, name);
+    }
+}
+
+/// Issues #107-#111: the bugs page over the map through `Machine`, at 640 and two wide frames.
+#[test]
+#[ignore]
+fn shoot_quirks_page_wide() {
+    use l2_game::screens::options::Page;
+    let (mut game, mut assets) = world!();
+    for fw in [640usize, 854, 1138] {
+        assets.frame_w = fw as i32;
+        let mut m = Machine::new(ScreenId::Campaign);
+        m.push(ScreenId::Options(Page::Quirks));
+        let mut canvas = Canvas::new(fw, 480);
+        m.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+        let mut rgba = vec![0u8; fw * 480 * 4];
+        m.present(&assets, &canvas, &mut rgba);
+        let rgb: Vec<u8> = rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
+        std::fs::create_dir_all("out").unwrap();
+        std::fs::write(format!("out/quirks_wide_{fw}.png"), png::encode(fw, 480, &rgb)).unwrap();
+    }
+}

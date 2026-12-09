@@ -9,6 +9,7 @@ mod app_frame;
 mod events;
 
 mod app;
+mod grab;
 mod launch;
 use l2_game::os;
 mod remote;
@@ -75,6 +76,8 @@ struct App {
     /// The lockstep session after `Start`, pumped before each tick (D-5).
     live: Option<l2_game::net::Live>,
     remote: Option<remote::Remote>,
+    /// [D] ours, #192.
+    grab: l2_game::pointer_grab::Grab,
 }
 
 /// #47: the player's own `.l2map` files, after any a mod ships.
@@ -206,6 +209,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         net: None,
         live: None,
         remote: remote::Remote::from_env(),
+        grab: Default::default(),
     };
 
     let event_loop = EventLoop::new()?;

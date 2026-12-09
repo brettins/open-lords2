@@ -1,0 +1,76 @@
+{
+  "reviewed": "07a2da2e9f50b0f613ed160abc3a0d51882afa68",
+  "date": "2026-12-08",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 147,
+      "address": "0x0049005F",
+      "verdict": "match",
+      "note": "mapX/mapY/cellOffset/hits/men exchanged, figure bytes rewritten, no walking or dirc write in swap_places, 00490000.c:59-76"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 154,
+      "address": "0x0048314E",
+      "verdict": "mismatch",
+      "note": "cur's stand before enter matches :1359-1360, but step_one (movement.rs:332-335) writes facing toward the swapped cell first; BattleMan_Step writes dirc only on a step (00480000.c:6585), not on a swap"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 156,
+      "address": "0x00482F91",
+      "verdict": "mismatch",
+      "note": "StateDelay calls Anim_Stand every wait frame (00480000.c:1304); ours' wait (movement.rs:143-146) sets anim Idle and steps no fidget"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 158,
+      "address": "0x0048F1DD",
+      "verdict": "departure",
+      "note": "[D] other.state = 1, delayState = 3 (00480000.c:6456-6457): Shooting (17) set to Idle, the only reachable state ours tells from 3"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 164,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 165,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 274,
+      "address": "0x0048314E",
+      "verdict": "departure",
+      "note": "[I] #206: Idle, off target, not parked read as state 3"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 273,
+      "address": "0x00482F91",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 273,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 274,
+      "address": "0x0049005F",
+      "verdict": "departure",
+      "note": "[I] mid-crossing answers 0 in any state, ahead of the 9 and 17 rows (00490000.c:38, 47, 53)"
+    }
+  ]
+}

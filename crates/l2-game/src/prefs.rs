@@ -79,6 +79,7 @@ const KEYS: &[(&str, &str)] = &[
     ("TipsOnce", "ours"), // [D] ours: C301 each tip once, and the tips read.
     ("TipsRead", "ours"),
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
+    ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -208,6 +209,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
+        "KeepMouse" => p.keep_pointer.index(),
         _ => 0,
     }
 }
@@ -230,11 +232,9 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "TipsOnce" => p.tips_once = v != 0,
         "TipsRead" => p.tips_read = v as u32 & crate::tip::READ_MASK,
         "WasdPan" => p.wasd_pan = v != 0,
+        "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
-        "CampaignTrack" => {
-            p.kept.campaign_track =
-                if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First }
-        }
+        "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
             if let Some((_, i)) = SETUP_KEYS.iter().find(|(k, _)| *k == key) {
                 p.kept.setup.set(*i, v.max(0) as usize);
@@ -356,6 +356,7 @@ mod tests {
             wide: false,
             battle_controls: crate::game::BattleControls::Modern,
             wasd_pan: false,
+            keep_pointer: crate::pointer_grab::KeepPointer::Always,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),
                 setup: {
