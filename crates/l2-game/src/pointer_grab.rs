@@ -36,6 +36,15 @@ impl KeepPointer {
         }
     }
 
+    /// The line under the row's word: the way out, or that the desktop said no.
+    pub fn note(self, refused: bool) -> Option<&'static str> {
+        match (self, refused) {
+            (KeepPointer::Off, _) => None,
+            (_, true) => Some("Unavailable"),
+            (_, false) => Some("F10 frees it"),
+        }
+    }
+
     pub fn applies(self, full_screen: bool) -> bool {
         match self {
             KeepPointer::Off => false,
@@ -84,6 +93,10 @@ impl Grab {
 
     pub fn held(&self) -> bool {
         self.held
+    }
+
+    pub fn refused(&self) -> bool {
+        self.refused
     }
 
     /// Brings the window to what is wanted now. The line is the one refusal worth printing.
@@ -240,5 +253,8 @@ mod tests {
         }
         assert_eq!(KeepPointer::from_index(9), KeepPointer::FullScreen);
         assert_eq!(KeepPointer::Always.next(), KeepPointer::Off, "the row cycles");
+        assert_eq!(KeepPointer::Off.note(true), None);
+        assert_eq!(FS.note(false), Some("F10 frees it"));
+        assert_eq!(FS.note(true), Some("Unavailable"));
     }
 }

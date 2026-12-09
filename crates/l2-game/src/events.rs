@@ -143,7 +143,8 @@ impl ApplicationHandler for App {
                         self.snap_to_whole_scale();
                     }
                 } else if event.logical_key == WinitKey::Named(NamedKey::F10) {
-                    // [D] ours, #192. App_WndProc 0x004B29BE WM_KEYDOWN has no case 0x79 (004b0000.c:2040-2050).
+                    // [D] ours, #192. App_WndProc 0x004B29BE: no case 0x79 under WM_KEYDOWN (004b0000.c:2040-2050),
+                    // no WM_SYSKEYDOWN arm, none under WM_SYSKEYUP (004b0000.c:2081-2102).
                     if !event.repeat {
                         self.grab.release_key();
                     }

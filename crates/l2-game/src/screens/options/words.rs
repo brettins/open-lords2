@@ -34,6 +34,7 @@ impl Words {
     pub fn word(self, a: &crate::shell::ShellAssets, on: bool) -> String {
         match self.group() {
             Some(g) => a.text(g, self.index(on)).to_string(),
+            None if self == Words::Keep => unreachable!("page::state_word"),
             None => if on { "Modern" } else { "Classic" }.to_string(),
         }
     }

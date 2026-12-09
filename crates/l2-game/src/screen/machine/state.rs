@@ -39,7 +39,8 @@ impl Machine {
         self.pan_keys = Default::default();
     }
 
-    /// [D] ours, #192: the window lost the keyboard; a pointer still on the edge scrolls nothing.
+    /// [D] ours, #192: a pointer still on the edge scrolls nothing. App_WndProc 0x004B29BE
+    /// WM_ACTIVATEAPP clears g_windowActive (004b0000.c:1844-1851) and the loop sleeps whole (00400000.c:8258).
     pub fn focus_lost(&mut self, ctx: &mut Ctx) {
         self.release_pan_keys();
         self.handle(Event::PointerLeft, ctx);
