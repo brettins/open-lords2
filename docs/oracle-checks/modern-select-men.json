@@ -1,10 +1,10 @@
 {
-  "reviewed": "0ccda8bc875896eb1eddb81e580093e30336df1b",
+  "reviewed": "f1dbf6b72e357ea90b4f93dc8b939aa91695ddf0",
   "date": "2026-12-08",
   "behaviours": [
     {
       "file": "crates/l2-game/src/battlefield/logic/methods/modern.rs",
-      "line": 90,
+      "line": 102,
       "address": "0x00479B58",
       "verdict": "match",
       "note": ""
