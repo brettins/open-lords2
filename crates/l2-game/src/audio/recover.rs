@@ -79,10 +79,6 @@ impl Fault {
         slot.dead
     }
 
-    fn is_dead(&self) -> bool {
-        self.0.lock().is_ok_and(|slot| slot.dead)
-    }
-
     fn take(&self) -> (Option<String>, bool) {
         match self.0.lock() {
             Ok(mut slot) => (slot.why.take(), slot.dead),
@@ -190,11 +186,10 @@ impl Output {
 }
 
 impl Drop for Output {
-    /// #182: at exit a parked worker (`alsa/mod.rs:1018`) is not joined either.
+    /// #182: at exit too; a worker that parks after `is dead?` was asked would hold the
+    /// join at `alsa/mod.rs:1018` for ever.
     fn drop(&mut self) {
-        if self.fault.is_dead() {
-            self.discard();
-        }
+        self.discard();
     }
 }
 

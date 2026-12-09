@@ -124,8 +124,7 @@ fn a_dead_alsa_stream_is_never_dropped_and_the_others_are() {
         assert_eq!(flag.load(Ordering::SeqCst), dropped, "{backend:?}");
 
         let (flag, fault) = (Arc::new(AtomicBool::new(false)), Fault::default());
-        let out = Output::live(Box::new(Dropped(Arc::clone(&flag))), fault.clone(), backend);
-        fault.raise(backend, true, &"gone as the game exits", Instant::now());
+        let out = Output::live(Box::new(Dropped(Arc::clone(&flag))), fault, backend);
         drop(out);
         assert_eq!(flag.load(Ordering::SeqCst), dropped, "{backend:?} at exit");
     }
