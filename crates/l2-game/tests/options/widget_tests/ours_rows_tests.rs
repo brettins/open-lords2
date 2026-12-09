@@ -18,11 +18,12 @@ fn full_screen_flips_the_preference_and_leaves_the_panel() {
 }
 
 #[test]
-/// C283. Ablate the `Setting::Wide` or `Setting::SharpText` arm of `toggle`.
-fn wide_screen_and_sharp_text_flip_their_preferences() {
+/// C283, C299. Ablate the `Setting::Wide`, `Setting::SharpText` or `Setting::VideoScanlines` arm of `toggle`.
+fn wide_screen_sharp_text_and_video_scanlines_flip_their_preferences() {
     for (setting, read) in [
         (Setting::Wide, (|p: &Prefs| p.wide) as fn(&Prefs) -> bool),
         (Setting::SharpText, |p: &Prefs| p.sharp_text),
+        (Setting::VideoScanlines, |p: &Prefs| p.video_scanlines),
     ] {
         let (mut game, assets) = world();
         let before = read(&game.prefs);
@@ -137,4 +138,25 @@ fn a_captioned_rule_separates_the_original_rows_from_ours() {
         screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
         assert_eq!(canvas.at(0x60, (y + 8) as usize), l2_game::shell::font::TEXT, "{page:?}: the rule");
     }
+}
+
+#[test]
+/// #163, C299. Ablate `video_scanlines: false` in `Prefs::default`, the `VideoScanlines` arm of
+/// `prefs::set`, or the `!scanlines` guard in `screens::movie::rows`.
+fn video_scanlines_are_off_by_default_survive_the_file_and_only_touch_the_0x02_films() {
+    use l2_game::screens::movie::rows;
+    use l2_smk::YScale;
+    assert!(!Prefs::default().video_scanlines, "the default is the full picture");
+    assert!(!l2_game::prefs::decode(&l2_game::prefs::encode(&Prefs::default())).video_scanlines);
+    let on = Prefs { video_scanlines: true, ..Prefs::default() };
+    assert!(l2_game::prefs::decode(&l2_game::prefs::encode(&on)).video_scanlines);
+    assert_eq!(rows(YScale::Interlace, false), YScale::Double, "each row twice: 0x0040B24C");
+    assert_eq!(rows(YScale::Interlace, true), YScale::Interlace, "_SmackToBuffer@28 0x403AF0, bit 0x10");
+    for scanlines in [false, true] {
+        assert_eq!(rows(YScale::One, scanlines), YScale::One, "the 42 unscaled films");
+        assert_eq!(rows(YScale::Double, scanlines), YScale::Double);
+    }
+    let row = row(Page::Display, Setting::VideoScanlines);
+    assert_eq!(row.label, options::Label::Ours("Video scanlines"));
+    assert_eq!(Page::Display.rows().last().unwrap().setting, Setting::VideoScanlines, "under the rows of ours");
 }

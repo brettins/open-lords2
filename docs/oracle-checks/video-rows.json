@@ -1,0 +1,22 @@
+{ "reviewed": "64793043ebc35bcb9809745fe79a79abd0109491",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 224,
+      "address": "0x403AF0", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 226,
+      "address": "0x0040B24C", "verdict": "departure",
+      "note": "[D] C299: a 0x02 film is drawn with each row twice unless Prefs::video_scanlines; 0x40B24C writes each dword at edi and edi+pitch, as cited" },
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 211,
+      "address": "0x004B1867", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-smk/src/decode.rs", "line": 176,
+      "address": "0x403AF0", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-smk/src/decode.rs", "line": 183,
+      "address": "0x0040B24C", "verdict": "departure",
+      "note": "[D] C299: Double mode repeats each stored row, the 0x20 writers' behaviour applied to a 0x02 film" },
+    { "file": "crates/l2-game/src/game/settings.rs", "line": 123,
+      "address": "0x403AF0", "verdict": "departure",
+      "note": "[D] ours #163 C299: video_scanlines Off by default; On restores the 0x10 path's black odd rows" }
+  ] }
