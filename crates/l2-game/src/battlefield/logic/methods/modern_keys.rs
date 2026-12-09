@@ -48,7 +48,7 @@ impl LiveBattle {
                 self.armed = !self.live_sel().is_empty();
                 self.armed
             }
-            Key::Escape => std::mem::take(&mut self.armed),
+            Key::Escape => self.disarm(),
             Key::Char('S') => self.issue(Verb::Stop, (0, 0), None, false),
             Key::Char('H') => self.issue(Verb::Hold, (0, 0), None, false),
             Key::Char('L') => self.issue(Verb::Line, (0, 0), None, false),

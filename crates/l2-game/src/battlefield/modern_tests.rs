@@ -267,7 +267,7 @@ fn an_order_onto_the_moat_cries_the_moat_cry() {
     assert_eq!(b.cries.last().map(|c| c.class), Some(cry::MOAT));
 }
 
-/// Ablate `self.armed` in `cursor`, the `armed` take in `m_overview`, `Key::Escape` in `m_key`, or `!armed` in `Machine`.
+/// Ablate `is_armed` in `cursor` or its selection test, `disarm` in `m_overview`, `Key::Escape` in `m_key`, or `!armed` in `Machine`.
 #[test]
 fn an_armed_a_shows_the_attack_cursor_and_escape_disarms_before_quitting() {
     use crate::{input::Event, screen::{Ctx, Machine, ScreenId}};
@@ -286,6 +286,7 @@ fn an_armed_a_shows_the_attack_cursor_and_escape_disarms_before_quitting() {
     b.m_right_click(OVERVIEW.x + 4, OVERVIEW.y + 4, false);
     assert!(!b.armed && b.outbox.is_empty(), "right on the overview only disarms");
     b.m_key(Key::Char('A'), false);
+    let held = std::mem::take(&mut b.sel); assert!(!b.is_armed(), "no live selection, no arm"); b.sel = held;
     let (mut game, assets) = (crate::Game::new(5), crate::game::Assets::placeholder());
     game.battle = Some(Box::new(b));
     let mut m = Machine::new(ScreenId::Battlefield);

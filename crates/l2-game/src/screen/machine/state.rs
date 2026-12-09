@@ -132,7 +132,7 @@ impl Machine {
         // arm: 0x004B29BE/escape-quits-outside-the-game key
         // [I] ours, C272: in Modern, Escape over an armed `A` goes to the field (`m_key`), not the box.
         let armed = self.top_id() == Some(ScreenId::Battlefield)
-            && ctx.game.battle.as_ref().is_some_and(|b| b.armed);
+            && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
         let leaving = self.ids().contains(&ScreenId::Leave);
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !leaving
