@@ -45,11 +45,12 @@ fn crates() -> Vec<(PathBuf, String)> {
 #[test]
 fn only_the_games_main_opens_the_players_folder() {
     let call = ["use_profile", "("].concat();
-    let sites: Vec<String> = crates()
+    let mut sites: Vec<String> = crates()
         .iter()
         .filter(|(_, text)| text.contains(&call))
         .map(|(p, text)| format!("{} x{}", p.file_name().unwrap().to_string_lossy(), text.matches(&call).count()))
         .collect();
+    sites.sort();
     assert_eq!(sites, ["main.rs x1", "saves.rs x1"], "the definition, and main's one call");
 }
 
