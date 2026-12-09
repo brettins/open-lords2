@@ -1,0 +1,54 @@
+// Lists merged PRs that have not been closed out (docs/agents.md "Closing out").
+//   node tools/pm/close-out.js [--since YYYY-MM-DD] [--all]
+// --since defaults to 14 days back; --all prints the settled rows too. Exits 1 while any is pending.
+const { execFileSync } = require('child_process');
+
+const REPO = 'brettins/open-lords2';
+const NOTE = /^\**Close-out/;
+const SKIP = /^\**Close-out:? skipped/i;
+
+const gh = (...args) => JSON.parse(execFileSync('gh', [...args, '--repo', REPO], { encoding: 'utf8', maxBuffer: 1 << 26 }));
+
+// The issues a PR names: GitHub's closing references plus every `Refs #N` in its description.
+function issuesOf(pr) {
+  const n = new Set(pr.closingIssuesReferences.map((i) => i.number));
+  for (const m of (pr.body || '').matchAll(/\bRefs:?\s+((?:#\d+(?:,\s*|\s+and\s+)?)+)/gi)) {
+    for (const d of m[1].matchAll(/#(\d+)/g)) n.add(Number(d[1]));
+  }
+  return [...n].sort((a, b) => a - b);
+}
+
+const noted = (comments) => comments.some((c) => NOTE.test(c.body.trim()));
+
+function row(pr) {
+  const base = { pr: pr.number, merge: pr.mergeCommit.oid.slice(0, 8), title: pr.title };
+  if (!pr.files.some((f) => f.path.startsWith('crates/'))) return { ...base, state: 'not needed', why: 'nothing under crates/' };
+  const skip = pr.comments.find((c) => SKIP.test(c.body.trim()));
+  if (skip) return { ...base, state: 'skipped', why: skip.body.trim().split('\n')[0] };
+  const issues = issuesOf(pr);
+  if (issues.length === 0) {
+    return noted(pr.comments) ? { ...base, state: 'closed out', why: 'note on the PR' } : { ...base, state: 'pending', why: 'names no issue: note or skip line on the PR' };
+  }
+  const missing = issues.filter((n) => !noted(gh('issue', 'view', String(n), '--json', 'comments').comments));
+  return missing.length
+    ? { ...base, state: 'pending', why: `no note on ${missing.map((n) => '#' + n).join(', ')}` }
+    : { ...base, state: 'closed out', why: issues.map((n) => '#' + n).join(', ') };
+}
+
+function main(argv) {
+  const at = argv.indexOf('--since');
+  const since = at >= 0 ? argv[at + 1] : new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  const prs = gh('pr', 'list', '--state', 'merged', '--limit', '200', '--search', `merged:>=${since}`,
+    '--json', 'number,title,body,mergedAt,mergeCommit,closingIssuesReferences,comments,files');
+  prs.sort((a, b) => (a.mergedAt < b.mergedAt ? 1 : -1));
+  const rows = prs.map(row);
+  const pending = rows.filter((r) => r.state === 'pending');
+  for (const r of argv.includes('--all') ? rows : pending) {
+    console.log(`#${r.pr}\t${r.merge}\t${r.state}\t${r.why}\t${r.title}`);
+  }
+  console.log(`${pending.length} pending of ${rows.length} merged since ${since}`);
+  process.exit(pending.length ? 1 : 0);
+}
+
+if (require.main === module) main(process.argv.slice(2));
+module.exports = { issuesOf, noted, NOTE, SKIP };

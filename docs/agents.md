@@ -198,13 +198,17 @@ or the test), and its bucket. The PR description states the bucket in one line.
 
 | bucket | what | PR says | after merge |
 |---|---|---|---|
-| mechanical | a rule matched to an instruction read from the original, with a test; tooling; docs | `Fixes #N` | closes |
-| judgement | anything a person sees, hears or feels: screens, layout, wording, pacing, controls; anything `ui-triage` marks NEEDED | `Refs #N` | stays open with the label `needs play check`; only the maintainer closes it |
+| mechanical | tooling, docs, refactors, tests; a rule whose effect never reaches a screen, a sound or the controls | `Fixes #N` | closes |
+| player-visible | anything a player sees, hears or feels: screens, layout, wording, pacing, controls, sound, and a rule matched to the original whose effect shows on screen; anything `ui-triage` marks NEEDED | `Refs #N` | stays open; *Closing out* puts it in review with the label `needs play check`; only the maintainer closes it |
 
-A judgement note adds two lines: **Where:** the place in the game; **Looks right when:** what
-the maintainer should see.
+A rule matched to an instruction read from the original is still player-visible when a player
+can watch its effect: reading the instruction says the rule is right, not that the game shows it.
+Older PRs call this bucket "judgement".
 
-A judgement PR also comes with before and after screenshots: the same screen in the same state,
+A player-visible note adds two lines: **Where:** the place in the game; **Looks right when:**
+what the maintainer should see. *Closing out* follows those two lines after the merge.
+
+A player-visible PR also comes with before and after screenshots: the same screen in the same state,
 taken headless, at 640x480 and at a wide frame (1920x1080). Before is `origin/main`, after is
 the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are never committed
 (CLAUDE.md rule 1). The session shows them to the maintainer in its own chat. The PR description
@@ -216,6 +220,43 @@ Run `mark.js` in its own call: the hook reads the command before any of it runs,
 `mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never committed. A commit that needs no
 review (a pure move, a revert) carries `Oracle-check: skip <reason>` or `Code-review: skip
 <reason>` in its message, which keeps the exception in the public history.
+
+## Closing out
+
+Merged is not done. The maintainer's definition: the PR is merged, the fix is reproduced on
+the build made from the merge, and the issue goes to review with how to see the fix and
+before and after pictures. The steps are the `close-out` skill
+(`.claude/skills/close-out/SKILL.md`); the rule is here.
+
+Every merged player-visible PR is closed out, by a session other than the maintainer's own play:
+
+1. **The build.** The nightly release when its commit contains the merge
+   (`git merge-base --is-ancestor <merge> <nightly commit>`), otherwise a release build of a
+   commit on `main` that contains it, in a target directory of its own. The note names the commit.
+2. **Reproduce**, headless, by the issue's **Where** and **Looks right when**, or the report
+   when it has neither. A save the report names is copied to a scratch home first.
+3. **Pictures.** An after frame from that build. A before frame from the PR's own
+   `docs/shots/<branch>/`, or from a build of the merge's parent. They go in
+   `docs/shots/close-out/<pr>/`, git-ignored, never committed (CLAUDE.md rule 1).
+4. **One note** on each issue the PR names, or on the PR when it names none. Its first line
+   starts `**Close-out`. It says what was run, what was done, what was seen, what was not
+   checked, how a person sees it in under a minute, and where the pictures are. It reports what
+   the frames show and draws no conclusion the frames do not carry.
+5. **In review.** The issue is open, labelled `needs play check`, not `in progress`. A merge
+   that closed it is undone with `gh issue reopen`. Only the maintainer closes it.
+6. **It did not reproduce.** The note says so first, the issue gets `did not reproduce`
+   as well, and the project manager is told at once.
+
+A mechanical PR gets one line on the PR instead, `Close-out: skipped, <why>`.
+`node tools/pm/close-out.js` lists merged PRs that have neither a note nor a skip line, and
+exits 1 while any is left. A PR that changes nothing under `crates/` needs neither.
+
+Labels move one way. A workflow sets `in progress` and `needs play check` from PR events;
+close-out removes `in progress`, adds `needs play check` if it is missing, and never removes
+`needs play check`. Either can run first.
+
+The earlier half of a close-out, before the merge: push what is unpushed, get CI green, and
+report the PR as waiting on the maintainer, naming what remains. An agent never merges.
 
 ## The prose pass
 
