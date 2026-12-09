@@ -83,7 +83,8 @@ impl SplitBasket {
         }
     }
 
-    /// #160: `FUN_00437AFB` only moves `unit`'s men between the columns.
+    /// #160: `Panel_SplitButton` (`0x004378B3`) and `Msg_GarrisonSplitClicked` (`0x004376BB`) seed
+    /// the columns with `unit`'s men; `Army_SplitConfirm` (`0x00437AFB`) only moves them.
     pub fn holds(&self, unit: &Unit) -> bool {
         let both = self.parent.iter().zip(&self.daughter);
         both.zip(&unit.troops).all(|((&p, &d), &n)| p >= 0 && d >= 0 && i64::from(p) + i64::from(d) == i64::from(n))

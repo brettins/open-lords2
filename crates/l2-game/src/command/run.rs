@@ -223,7 +223,8 @@ via_game! {
         true => g.raise_army(o.county, &o.basket, o.happiness_cost, o.hire),
         false => Err(l2_kingdom::LevyRefusal::NowhereToStand),
     };
-    // [D] #160: `FUN_00437AFB` (`0x00437AFB`) only moves the army's own men; a peer could send any.
+    // [D] #160: the columns hold the army's own men (`0x004378B3`, `0x004376BB`); `Army_SplitConfirm`
+    // (`0x00437AFB`) only moves them. A peer could send any.
     SplitArmy -> Result<usize, l2_kingdom::SplitRefusal> = |g, o| {
         match g.kingdom.campaign.units.get(o.army).is_some_and(|u| o.basket.holds(u)) {
             true => g.split_army(o.army, &o.basket, o.into),
