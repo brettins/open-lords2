@@ -223,12 +223,9 @@ impl BattlefieldScreen {
     /// // arm: 0x004329A4/buttons left-press
     fn press_button(&mut self, ctx: &mut Ctx, b: Button) -> Transition {
         let is_siege = ctx.game.battle.as_ref().is_some_and(|l| l.is_siege());
-        let garrison_is_local = ctx
-            .game
-            .battle
-            .as_ref()
-            .and_then(|l| ctx.game.kingdom.campaign.units.get(l.defender))
-            .is_some_and(|u| u.owner == ctx.game.player);
+        let garrison_is_local = crate::command::holds_garrison(ctx.game, ctx.game.player);
+        // #160: a seated battle's other side reads 2 and has no Retreat or Autocalc.
+        let chooses = crate::command::battle_choice(ctx.game, ctx.game.player) == 1;
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         match b {
             Button::Pause => {
@@ -236,7 +233,7 @@ impl BattlefieldScreen {
             }
             // Ui_OpenConfirm 0x0040E6F2 is screen 0x1E, the one `ConfirmScreen`.
             Button::Retreat => {
-                if let Some(p) = live.press_retreat() {
+                if let Some(p) = live.press_retreat().filter(|_| chooses) {
                     return Transition::Push(ScreenId::Confirm(Ask::battle(p)));
                 }
             }
@@ -248,7 +245,7 @@ impl BattlefieldScreen {
                 live.press_charge();
             }
             Button::Autocalc => {
-                if let Some(p) = live.press_autocalc() {
+                if let Some(p) = live.press_autocalc().filter(|_| chooses) {
                     return Transition::Push(ScreenId::Confirm(Ask::battle(p)));
                 }
             }

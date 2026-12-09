@@ -131,6 +131,11 @@ impl LiveBattle {
         self.castle_level.is_some()
     }
 
+    /// The outcome banner has had its frames: the screen settles the battle.
+    pub fn over(&self) -> bool {
+        self.mode == Mode::Outcome && self.outcome_ticks > OUTCOME_FRAMES
+    }
+
     /// The camera, clamped so the viewport never leaves the 80 × 80 field —
     /// `FUN_0047ED34`, which `Map_ScrollStep` and both centring paths call.
     pub(crate) fn clamp_cam(&mut self) {

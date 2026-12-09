@@ -98,6 +98,19 @@ impl BattleRunner {
         u.human && self.modern.realms & bit(u.owner) != 0 && !self.modern.modes[unit].passive
     }
 
+    /// Battle unit `unit` is `realm`'s.
+    pub fn owns_unit(&self, realm: u8, unit: usize) -> bool {
+        (1..=MAX_UNITS).contains(&unit) && self.units.get(unit).owner == realm
+    }
+
+    /// Figure `t` is a fighter of a realm other than `realm`.
+    pub fn is_enemy(&self, realm: u8, t: usize) -> bool {
+        self.fighters.get(t).is_some_and(|f| {
+            let o = self.sim.figures[f.sim].owner;
+            o != realm && o != 0
+        })
+    }
+
     /// One modern order for `men`, fighter indices. Refused whole when one is another realm's
     /// (`turn::concerns`, per man); the dead are dropped. Men who are part of a unit leave it first.
     /// `Some(unit)` is the unit a Merge made, else `Some(0)`. `docs/battle-controls.md` §3.
@@ -121,13 +134,7 @@ impl BattleRunner {
             let f = &self.sim.figures[self.fighters[m].sim];
             f.is_alive() && f.owner == realm && (1..=MAX_UNITS).contains(&(f.unit as usize))
         });
-        let enemy = |t: &usize| {
-            self.fighters.get(*t).is_some_and(|f| {
-                let o = self.sim.figures[f.sim].owner;
-                o != realm && o != 0
-            })
-        };
-        if target.as_ref().is_some_and(|t| !enemy(t)) {
+        if target.is_some_and(|t| !self.is_enemy(realm, t)) {
             return None;
         }
         self.modern.realms |= bit(realm);

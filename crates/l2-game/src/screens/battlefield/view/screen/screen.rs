@@ -280,7 +280,7 @@ impl Screen for BattlefieldScreen {
                 live.tick();
             }
         }
-        let done = live.mode == Mode::Outcome && live.outcome_ticks > battlefield::OUTCOME_FRAMES;
+        let done = live.over();
         {
             let ctx = Ctx { game: &mut *ctx.game, assets: ctx.assets };
             self.step_overview(&ctx);
