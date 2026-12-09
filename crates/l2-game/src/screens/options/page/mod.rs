@@ -100,7 +100,7 @@ pub enum Setting {
     VideoScanlines,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
-    /// [D] ours, C301: `Prefs::tips_once`.
+    /// [D] ours, C301: `Prefs::tips_once`, Yes by default.
     TipsOnce,
     /// [D] ours, #155: `Prefs::wasd_pan`.
     WasdPan,

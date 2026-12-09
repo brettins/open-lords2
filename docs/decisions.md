@@ -13169,17 +13169,20 @@ At 640 every width term is 0. Tests: `scene/wide.rs`, `battlefield/wide_tests.rs
 `battle_picture/wide.rs` (each ablated); seen headless at 853 (skirmish: field, overview jump,
 west edge scroll to the field's edge, Options over the field, Wide screen off mid-battle).
 
-**C301 — *Tips once* is a switch of ours, off; and only the game's `main` opens the player's folder.**
+**C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
 `FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from
 `Opt_ToggleTipScreens`, and the table (`0x004F0298`) is outside the `g_options` block
 `Options_Save` writes, so the original shows every tip again on each launch. Off is that.
+**On is the default, a deliberate departure from the original by the maintainer's choice** (2026-12-08:
+"Disable showing tips on launch after the first time, even in classic mode"), so #133's Classic
+preset does not turn it off; a `prefs.ini` from before the key reads as on. Each tip shows the
+first time its screen is met, on whichever launch that is, and never again.
 On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
 `TipsRead=`: `tip::show` sets the bit where `Tip_Show` sets the byte, `App::persist_prefs` writes
 it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
 clears the bits with the table, so off and on shows them all again; turning the switch on keeps
-the tips of the run, turning it off keeps none. lords2-hd shows each scroll once; #133's
-Enhanced would set this.
+the tips of the run, turning it off keeps none. lords2-hd shows each scroll once.
 **The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
 `prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
 a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone

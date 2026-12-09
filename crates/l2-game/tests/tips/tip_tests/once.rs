@@ -5,12 +5,13 @@ use l2_game::game::Prefs;
 #[test]
 fn a_tip_posted_is_in_the_preferences_that_tick_and_only_with_the_switch() {
     let (mut g, a, mut m) = campaign();
+    g.prefs.tips_once = false;
     ticks_until_posted(&mut m, &mut g, &a, 40).expect("Game Objectives");
     assert_eq!(open_group(&g), Some(200));
     assert_eq!(g.prefs.tips_read, 0, "the original keeps no record: g_tipShown is outside g_options");
 
     let (mut g, a, mut m) = campaign();
-    g.prefs.tips_once = true;
+    assert!(g.prefs.tips_once, "C301: the default");
     ticks_until_posted(&mut m, &mut g, &a, 40).expect("Game Objectives");
     assert_eq!(g.prefs.tips_read, 0b1, "group 200 is bit 0, set when Tip_Show sets g_tipShown");
     assert!(l2_game::prefs::encode(&g.prefs).contains("\nTipsRead=1\t"));
@@ -52,7 +53,9 @@ fn the_tips_read_come_back_from_the_file_with_their_switch() {
     let back = decode(&encode(&p));
     assert_eq!((back.tips_once, back.tips_read), (true, 0b101));
     let d = Prefs::default();
-    assert_eq!((d.tips_once, d.tips_read), (false, 0), "FUN_00476A5D from App_WinMain 00400000.c:8251");
+    assert_eq!((d.tips_once, d.tips_read), (true, 0), "C301: on by default, nothing read yet");
+    assert!(decode("[Options]\nMagic=2028\n").tips_once, "a file from before the key reads as the default");
+    assert!(!decode(&encode(&Prefs { tips_once: false, ..d })).tips_once, "No survives the file");
     let junk = encode(&p).replace("TipsRead=5", "TipsRead=-1");
     assert_eq!(decode(&junk).tips_read, tip::READ_MASK, "bits past group 219");
 }

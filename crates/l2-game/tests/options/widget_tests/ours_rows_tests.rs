@@ -167,15 +167,22 @@ fn video_scanlines_are_off_by_default_survive_the_file_and_only_touch_the_0x02_f
 }
 
 #[test]
-/// C301. Ablate the `Setting::TipsOnce` arm of `toggle`, or `tips_read = 0` in its `TipScreens` arm.
-fn show_tips_once_keeps_this_runs_tips_and_the_tip_screens_row_forgets_them() {
+/// C301. Ablate the `Setting::TipsOnce` arm of `toggle`, `tips_read = 0` in its `TipScreens` arm,
+/// or `tips_once: true` in `Prefs::default`.
+fn tips_once_is_yes_by_default_and_no_is_the_original_every_launch() {
     let (mut game, assets) = world();
-    assert!(!game.prefs.tips_once, "off is the original: App_WinMain 00400000.c:8251");
-    l2_game::tip::show(&mut game, 200);
-    assert_eq!(game.prefs.tips_read, 0, "nothing is kept while the row says No");
+    assert!(game.prefs.tips_once, "C301: Yes by default, the maintainer's choice against App_WinMain 00400000.c:8251");
     let mut screen = OptionsScreen::new(Page::Help);
     let once = mid(row(Page::Help, Setting::TipsOnce).hit());
+    l2_game::tip::show(&mut game, 201);
+    assert_eq!(game.prefs.tips_read, 0b10, "kept from the first tip, with nothing pressed");
     assert_eq!(press_and_wait(&mut screen, &mut game, &assets, once.0, once.1), Transition::Stay);
+    assert_eq!((game.prefs.tips_once, game.prefs.tips_read), (false, 0), "No is the original: none kept");
+    game.tips.reset();
+    game.tips.restore();
+    l2_game::tip::show(&mut game, 200);
+    assert_eq!(game.prefs.tips_read, 0, "nothing is kept while the row says No");
+    press_and_wait(&mut screen, &mut game, &assets, once.0, once.1);
     assert_eq!((game.prefs.tips_once, game.prefs.tips_read), (true, 0b1), "Yes keeps the tip already read");
 
     let tips = mid(row(Page::Help, Setting::TipScreens).hit());
