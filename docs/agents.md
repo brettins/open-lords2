@@ -239,7 +239,7 @@ Every merged player-visible PR is closed out, by a session other than the mainta
    `docs/shots/<branch>/`, or from a build of the merge's parent. They go in
    `docs/shots/close-out/<pr>/`, git-ignored, never committed (CLAUDE.md rule 1).
 4. **One note** on each issue the PR names, or on the PR when it names none. Its first line
-   starts `**Close-out`. It says what was run, what was done, what was seen, what was not
+   starts `**Close-out of #<pr>`. It says what was run, what was done, what was seen, what was not
    checked, how a person sees it in under a minute, and where the pictures are. It reports what
    the frames show and draws no conclusion the frames do not carry.
 5. **In review.** The issue is open, labelled `needs play check`, not `in progress`. A merge

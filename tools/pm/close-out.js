@@ -18,7 +18,8 @@ function issuesOf(pr) {
   return [...n].sort((a, b) => a - b);
 }
 
-const noted = (comments) => comments.some((c) => NOTE.test(c.body.trim()));
+// A note names its PR, since several PRs can name one issue.
+const noted = (comments, pr) => comments.some((c) => NOTE.test(c.body.trim()) && new RegExp(`^\\**Close-out of #${pr}\\b`).test(c.body.trim()));
 
 function row(pr) {
   const base = { pr: pr.number, merge: pr.mergeCommit.oid.slice(0, 8), title: pr.title };
@@ -27,9 +28,9 @@ function row(pr) {
   if (skip) return { ...base, state: 'skipped', why: skip.body.trim().split('\n')[0] };
   const issues = issuesOf(pr);
   if (issues.length === 0) {
-    return noted(pr.comments) ? { ...base, state: 'closed out', why: 'note on the PR' } : { ...base, state: 'pending', why: 'names no issue: note or skip line on the PR' };
+    return noted(pr.comments, pr.number) ? { ...base, state: 'closed out', why: 'note on the PR' } : { ...base, state: 'pending', why: 'names no issue: note or skip line on the PR' };
   }
-  const missing = issues.filter((n) => !noted(gh('issue', 'view', String(n), '--json', 'comments').comments));
+  const missing = issues.filter((n) => !noted(gh('issue', 'view', String(n), '--json', 'comments').comments, pr.number));
   return missing.length
     ? { ...base, state: 'pending', why: `no note on ${missing.map((n) => '#' + n).join(', ')}` }
     : { ...base, state: 'closed out', why: issues.map((n) => '#' + n).join(', ') };
@@ -38,6 +39,10 @@ function row(pr) {
 function main(argv) {
   const at = argv.indexOf('--since');
   const since = at >= 0 ? argv[at + 1] : new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(since || '')) {
+    console.error('usage: node tools/pm/close-out.js [--since YYYY-MM-DD] [--all]');
+    process.exit(2);
+  }
   const prs = gh('pr', 'list', '--state', 'merged', '--limit', '200', '--search', `merged:>=${since}`,
     '--json', 'number,title,body,mergedAt,mergeCommit,closingIssuesReferences,comments,files');
   prs.sort((a, b) => (a.mergedAt < b.mergedAt ? 1 : -1));

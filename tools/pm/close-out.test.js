@@ -12,9 +12,12 @@ test('a PR names its closing issues and every Refs', () => {
   assert.deepStrictEqual(issuesOf(pr(null)), []);
 });
 
-test('a note is a comment whose first line starts Close-out', () => {
-  assert.ok(noted([{ body: 'other' }, { body: '\n**Close-out of #202** (merge `e9028467`): reproduced' }]));
-  assert.ok(!noted([{ body: 'See the Close-out below' }]));
+test('a note is a comment that starts Close-out of this PR', () => {
+  const c = [{ body: 'other' }, { body: '\n**Close-out of #202** (merge `e9028467`): reproduced' }];
+  assert.ok(noted(c, 202));
+  assert.ok(!noted(c, 20));
+  assert.ok(!noted(c, 204));
+  assert.ok(!noted([{ body: 'See the Close-out of #202 below' }], 202));
   assert.ok(SKIP.test('Close-out: skipped, a refactor'));
   assert.ok(!SKIP.test('**Close-out of #202**'));
 });
