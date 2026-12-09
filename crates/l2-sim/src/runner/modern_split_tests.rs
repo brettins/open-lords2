@@ -66,8 +66,8 @@ fn a_dead_man_in_the_list_is_dropped_and_the_others_are_ordered() {
     assert_eq!(r.members(r.unit_of(m[1])), vec![m[1]]);
 }
 
-/// Every man sent off alone, one after another: an emptied unit's slot is free again
-/// (`BattleUnits_RebuildFromFigures`, 00480000.c:3533), so the 80 slots outlast the figures.
+/// Ablate the `regroup_men` arm of `units_of_men`: the men stay one unit. The last man is the whole
+/// of what is left, so he keeps the unit.
 #[test]
 fn every_man_of_a_unit_can_be_sent_off_alone() {
     let (mut r, unit) = one_unit();

@@ -226,7 +226,9 @@ impl BattleRunner {
 
     /// The units that are exactly `men`: a unit all of whose men are listed is itself; the listed
     /// part of any other leaves it for a new unit with its stance. `[I]` ours, C272, issue 201: the
-    /// original splits on the selection's release, this on the order.
+    /// original splits on the selection's release, this on the order, and into one unit where this
+    /// makes one per unit left: each regroup's `BattleUnits_RebuildFromFigures` counts the unit
+    /// timers down once more (00480000.c:3511-3528, every call).
     fn units_of_men(&mut self, realm: u8, men: &[usize]) -> Vec<usize> {
         let mut from: Vec<usize> = men.iter().map(|&m| self.unit_of(m)).collect();
         from.sort_unstable();
