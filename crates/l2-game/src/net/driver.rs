@@ -419,4 +419,3 @@ fn refusal(e: &LobbyError) -> String {
     }
     e.to_string()
 }
-

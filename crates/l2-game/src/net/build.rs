@@ -70,7 +70,11 @@ pub fn refused_fixes(host: l2_net::Quirks, mine: l2_net::Quirks) -> String {
     if differ.len() > 3 {
         list += &format!(" and {} more", differ.len() - 3);
     }
-    format!("The host fixes different original bugs: you both need the same fixes. ({list}.)")
+    let lead = "The host fixes different original bugs: you both need the same fixes.";
+    if differ.is_empty() {
+        return lead.to_string();
+    }
+    format!("{lead} ({list}.)")
 }
 
 #[cfg(test)]
