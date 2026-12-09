@@ -166,14 +166,30 @@ report"`: verdict level only, taken from the branch diffs, nothing re-read (C234
 
 ## Issue status
 
-An issue's status is a label. `in progress`: a session or an open PR is working on it.
-`needs play check`: merged, waiting for the maintainer to play it; only the maintainer removes
-it. `.github/workflows/issue-status.yml` sets both from the `Fixes`/`Closes`/`Refs #N` lines of
-a PR body; an agent does two things by hand:
+Every issue carries GitHub's native Status. The list is GitHub's own and cannot be changed;
+this is what each one means here.
 
-- When a session takes an issue, it adds `in progress` at once
-  (`gh issue edit <N> --add-label "in progress"`) and names the issue in its session title.
-- It never removes `needs play check`.
+| Status | meaning | set by |
+|---|---|---|
+| Backlog | filed and real, not scheduled: milestone *Tooling and later*, or none yet | whoever files it |
+| Todo | ready: milestone 1, 2 or 3, a session could start from the issue text, no decision pending | the maintainer or the project manager; it is the "go" |
+| In progress | a session has taken it, or an open PR names it | the session, the moment it takes it; the workflow, when a PR opens |
+| In review | merged, reproduced on the built game, waiting for the maintainer's play check | the close-out step; the workflow, when a `Refs` PR merges |
+| Done | the maintainer closed it after looking; or a tooling, docs or refactor fix its merge closed | the maintainer; GitHub, on a `Fixes` merge |
+| Not planned | looked at and deliberately not changed, the evidence in the closing note: "the original does the same", or a request declined | the maintainer |
+| Duplicate | closed in favour of the issue kept | the maintainer |
+
+- Unprompted or overnight work is taken only from Todo, highest milestone first.
+- Two labels carry what the list lacks. `needs decision`: the next step is the maintainer's
+  answer; such an issue is never Todo. `needs play check`: goes with In review, gives the
+  maintainer a list to filter, and lets the workflow reopen one a stray `Closes` shut. Never
+  remove `needs play check`.
+- A session names the issue in its session title.
+- One command for each: `node tools/pm/status.js <N> progress`, `… review`, `… backlog`,
+  `… duplicate --of <kept>`, `… --needs-decision`, `… --decided`.
+
+`.github/workflows/issue-status.yml` sets In progress when a PR naming the issue opens, In review
+when a `Refs` PR merges, and Todo again when the only PR naming it closes unmerged.
 
 ## Before a push
 
