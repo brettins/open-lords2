@@ -29,7 +29,7 @@ use l2_view::Canvas;
 #[test]
 fn no_drawn_man_ever_jumps_half_a_cell_in_one_tick() {
     let mut r = march();
-    let cam = l2_view::scene::Camera { x: 24, y: 28 };
+    let cam = l2_view::scene::Camera { x: 24, y: 28, ..Default::default() };
     let mut was: Vec<Option<(i32, i32)>> = vec![None; r.fighters.len()];
     let (mut jumps, mut walking_ticks) = (0usize, 0usize);
     let mut worst = (0, String::new());

@@ -35,6 +35,7 @@ impl LiveBattle {
             choice_owner,
             paused: true,
             cam: (0x20, 0x21),
+            wide: l2_view::scene::Wide::NONE,
             mode: Mode::Field,
             drag: None,
             hover: Hover::default(),
@@ -133,14 +134,44 @@ impl LiveBattle {
     /// The camera, clamped so the viewport never leaves the 80 × 80 field —
     /// `FUN_0047ED34`, which `Map_ScrollStep` and both centring paths call.
     pub(crate) fn clamp_cam(&mut self) {
-        self.cam.0 = self.cam.0.clamp(0, DIM as i32 - VIEW_COLS);
-        self.cam.1 = self.cam.1.clamp(0, DIM as i32 - VIEW_ROWS);
+        let c = self.wide.camera(self.cam.0, self.cam.1);
+        self.cam = (c.x as i32, c.y as i32);
+    }
+
+    /// C300: the camera for a frame `frame_w` wide. Drawing passes the canvas's
+    /// width: under a box the battle is not refitted, so `wide` may be stale.
+    pub fn camera_at(&self, frame_w: i32) -> l2_view::scene::Camera {
+        l2_view::scene::Wide::of(frame_w).camera(self.cam.0, self.cam.1)
+    }
+
+    /// C300: `VIEW` from the field's left edge, 0 at 640, for input at the fitted width.
+    pub fn view(&self) -> Rect {
+        view_of(self.wide)
+    }
+
+    /// C300: `view` for a frame `frame_w` wide, for drawing.
+    pub fn view_at(&self, frame_w: i32) -> Rect {
+        view_of(l2_view::scene::Wide::of(frame_w))
+    }
+
+    /// C300: refit to a frame `frame_w` wide; the camera keeps the original
+    /// window, so the cells under the screen's centre stay there.
+    pub fn fit(&mut self, frame_w: i32) {
+        let wide = l2_view::scene::Wide::of(frame_w);
+        if wide != self.wide {
+            self.wide = wide;
+            self.drag = None;
+            // C300: its x was in the old width; held, `update_hover` would read it until the pointer moves.
+            self.pointer_in = false;
+            self.clamp_cam();
+            self.redraw = true;
+        }
     }
 
     /// The cell a viewport pixel lands on — `FUN_004BC2A5` / `FUN_004BC2C5`,
     /// which are `(px − origin) / tileSize` and nothing else.
     pub fn cell_at(&self, x: i32, y: i32) -> (u8, u8) {
-        let cx = (self.cam.0 + (x - VIEW.x) / TILE).clamp(0, DIM as i32 - 1);
+        let cx = (self.cam.0 + (x - self.wide.x(0)).div_euclid(TILE)).clamp(0, DIM as i32 - 1);
         let cy = (self.cam.1 + (y - VIEW.y) / TILE).clamp(0, DIM as i32 - 1);
         (cx as u8, cy as u8)
     }
@@ -154,13 +185,13 @@ impl LiveBattle {
     pub(crate) fn box_corners(&self, a: (i32, i32), b: (i32, i32)) -> ((u8, u8), (u8, u8)) {
         let (x0, x1) = (a.0.min(b.0), a.0.max(b.0));
         let (y0, y1) = (a.1.min(b.1), a.1.max(b.1));
-        let near = |p: i32, origin: i32| {
+        let near = |p: i32, origin: i32, first: i32| {
             let d = p - origin;
             let mut c = d.div_euclid(TILE);
             if d.rem_euclid(TILE) >= TILE / 4 * 3 {
                 c += 1;
             }
-            c.max(0)
+            c.max(first)
         };
         let far = |p: i32, origin: i32, bound: i32| {
             let d = p - origin;
@@ -170,10 +201,12 @@ impl LiveBattle {
             }
             c.min(bound - 1)
         };
-        let lx = self.cam.0 + near(x0, VIEW.x);
-        let ly = self.cam.1 + near(y0, VIEW.y);
-        let hx = self.cam.0 + far(x1, VIEW.x, VIEW_COLS);
-        let hy = self.cam.1 + far(y1, VIEW.y, VIEW_ROWS);
+        let lx = self.cam.0 + near(x0, self.wide.x(0), self.wide.first());
+        let ly = self.cam.1 + near(y0, VIEW.y, 0);
+        // FUN_004BC346 / FUN_004BC40D cap at the field's 0x50 (DAT_004e6578, DAT_004e6570),
+        // not the view's: a box dragged over the panel reaches the camera's column + 19.
+        let hx = self.cam.0 + far(x1, self.wide.x(0), DIM as i32);
+        let hy = self.cam.1 + far(y1, VIEW.y, DIM as i32);
         let c = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
         ((c(lx), c(ly)), (c(hx), c(hy)))
     }
@@ -187,7 +220,7 @@ impl LiveBattle {
         self.armed &= self.is_armed();
         let (x, y) = self.pointer;
         self.hover = Hover::default();
-        if !self.pointer_in || !VIEW.contains(x, y) {
+        if !self.pointer_in || !self.view().contains(x, y) {
             return;
         }
         let cell = self.cell_at(x, y);
@@ -292,4 +325,8 @@ impl LiveBattle {
     }
 
 
+}
+
+fn view_of(w: l2_view::scene::Wide) -> Rect {
+    Rect::new(VIEW.x + w.left, VIEW.y, VIEW.w - w.left, VIEW.h)
 }

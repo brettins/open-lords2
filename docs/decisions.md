@@ -13146,3 +13146,25 @@ Timing and sound are untouched: `Player::tick` and the track never see the row m
 `l2-smk/src/tests/decoding.rs`.
 Display's box now ends near y 446 of 480 (UX review): one more row of ours fits, a sixth does not;
 the next display enhancement goes behind a fold or into the presets (#133).
+
+**C300 — The battlefield widens either side of the original window; its panel keeps the right edge.**
+Issue #85, split from #55 (C282). The battlefield is `Frame::Wide`, as the map: its 640 at the
+frame's right edge, so the panel, overview and buttons stay at x 480. The field runs from the
+frame's left edge to x 480. Unlike the map, which adds its columns on the left, the field keeps
+`cam` as the original 15 x 14 window and puts it in the field's middle (`scene::Wide`; the
+window's column `shift` is whole tiles from the edge, so the first column is whole and the
+window within half a tile of centre) `[D]`. So the start camera (0x20, 0x21), `look_at`'s
+`cell − 7`, group recall, the overview click and battle saves keep their meaning and come out
+centred, and a width change keeps the cells under the screen's centre. `FUN_0047ED34`'s clamp
+takes the width: every column drawn whole is on the field, so cells 0 and 79 can each be seen
+whole; at 2560 the field shows 75 of 80 columns. `Map_EdgeScroll`'s west edge is the frame's
+left pixel, as C285 reads the pointer against the shown frame; a pointer outside the shown
+columns, left when the frame narrows under it, is no edge `[D]` (the original's 640 has no outside). Hit tests (`cell_at`, `box_corners`, `view`) use the width fitted in `handle` and
+`update`; drawing uses the canvas's width, because a battle under a box is neither updated nor
+handed events. `LiveBattle::wide` is presentation, out of the digest and the save. The banner,
+PAUSED and the outcome window draw at the `Centred` origin, where the battle film (`Centred`,
+#81) lands in the window's recess. The menu bar runs the full width in battle too, so
+`menubar::bar_left` no longer reads the battle (C296's interim arm and its bystander case go).
+At 640 every width term is 0. Tests: `scene/wide.rs`, `battlefield/wide_tests.rs`,
+`battle_picture/wide.rs` (each ablated); seen headless at 853 (skirmish: field, overview jump,
+west edge scroll to the field's edge, Options over the field, Wide screen off mid-battle).

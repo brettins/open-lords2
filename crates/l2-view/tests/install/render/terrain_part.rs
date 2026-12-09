@@ -68,7 +68,7 @@ fn the_sample_battlefield_renders_with_no_holes() {
     for cam_y in (0..terrain::DIM - scene::VIEW_ROWS).step_by(7) {
         for cam_x in (0..terrain::DIM - scene::VIEW_COLS).step_by(7) {
             canvas.clear(0);
-            let cam = Camera { x: cam_x, y: cam_y };
+            let cam = Camera { x: cam_x, y: cam_y, ..Default::default() };
             scene::draw_terrain(&mut canvas, &field, &tiles, None, cam);
             for row in 0..scene::VIEW_ROWS as i32 * scene::TILE {
                 for col in 0..scene::VIEW_COLS as i32 * scene::TILE {

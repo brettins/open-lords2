@@ -108,11 +108,11 @@ impl LiveBattle {
 
     /// Every man of the pointed man's troop type in the view.
     fn kind_in_view(&self, f: usize) -> Vec<u8> {
-        let (troop, cam) = (self.runner.fighters[f].troop, self.cam);
+        let (troop, cam, w) = (self.runner.fighters[f].troop, self.cam, self.wide);
         self.my_men(|fi| {
             let m = &self.runner.fighters[fi];
             m.troop == troop
-                && (cam.0..cam.0 + VIEW_COLS).contains(&(m.x as i32))
+                && (cam.0 + w.first()..=cam.0 + w.last()).contains(&(m.x as i32))
                 && (cam.1..cam.1 + VIEW_ROWS).contains(&(m.y as i32))
         })
     }
@@ -123,7 +123,7 @@ impl LiveBattle {
 
     /// `LeftPress`: attack-move when armed, else the start of a click or a box. Classic's drag record.
     pub fn m_press(&mut self, x: i32, y: i32, shift: bool) -> bool {
-        if self.mode != Mode::Field || !VIEW.contains(x, y) {
+        if self.mode != Mode::Field || !self.view().contains(x, y) {
             return false;
         }
         self.last_group = None;
@@ -245,7 +245,7 @@ impl LiveBattle {
         if self.m_overview(x, y, true, shift) {
             return true;
         }
-        if !VIEW.contains(x, y) || !self.hover.on_field {
+        if !self.view().contains(x, y) || !self.hover.on_field {
             return false;
         }
         if self.disarm() {
