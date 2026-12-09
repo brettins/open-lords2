@@ -1,0 +1,10 @@
+{ "reviewed": "32fb483aa212f6e19ce26f85a7cfba83eabe5b22",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 68,
+      "address": "0x00402637", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/saveload/screen/screen_impl.rs", "line": 143,
+      "address": "0x004149EC", "verdict": "match",
+      "note": "" }
+  ] }
