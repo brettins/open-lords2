@@ -147,6 +147,8 @@ impl Quirks {
             "even_game_speed" => "Game Speed jumps at the top notch and stops at 0",
             // County_ChangeOwner 0x004A72FE.
             "music_hears_new_county" => "Taking a county moves the music one county late",
+            // Map_DrawFrame 0x004050F6: Sprite_TopIt's pass, then Map_DrawArmies 0x00408438.
+            "units_in_depth_order" => "Units on the map cover the herds and flags in front of them",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _)| *f == other),
