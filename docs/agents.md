@@ -199,7 +199,7 @@ or the test), and its bucket. The PR description states the bucket in one line.
 | bucket | what | PR says | after merge |
 |---|---|---|---|
 | mechanical | tooling, docs, refactors, tests; a rule whose effect never reaches a screen, a sound or the controls | `Fixes #N` | closes |
-| player-visible | anything a player sees, hears or feels: screens, layout, wording, pacing, controls, sound, and a rule matched to the original whose effect shows on screen; anything `ui-triage` marks NEEDED | `Refs #N` | stays open; *Closing out* puts it in review with the label `needs play check`; only the maintainer closes it |
+| player-visible | anything a player sees, hears or feels: screens, layout, wording, pacing, controls, sound, and a rule matched to the original whose effect shows on screen; anything `ui-triage` marks NEEDED | `Refs #N` | stays open; *Closing out* sets its Status to `In review` with the label `needs play check`; only the maintainer closes it |
 
 A rule matched to an instruction read from the original is still player-visible when a player
 can watch its effect: reading the instruction says the rule is right, not that the game shows it.
@@ -242,8 +242,9 @@ Every merged player-visible PR is closed out, by a session other than the mainta
    starts `**Close-out of #<pr>`. It says what was run, what was done, what was seen, what was not
    checked, how a person sees it in under a minute, and where the pictures are. It reports what
    the frames show and draws no conclusion the frames do not carry.
-5. **In review.** The issue is open, labelled `needs play check`, not `in progress`. A merge
-   that closed it is undone with `gh issue reopen`. Only the maintainer closes it.
+5. **In review.** The issue is open with GitHub's issue Status set to `In review`, and
+   carries the label `needs play check`. A merge that closed it is undone with
+   `gh issue reopen`. Only the maintainer moves it to `Done`, by closing it.
 6. **It did not reproduce.** The note says so first, the issue gets `did not reproduce`
    as well, and the project manager is told at once.
 
@@ -251,9 +252,9 @@ A mechanical PR gets one line on the PR instead, `Close-out: skipped, <why>`.
 `node tools/pm/close-out.js` lists merged PRs that have neither a note nor a skip line, and
 exits 1 while any is left. A PR that changes nothing under `crates/` needs neither.
 
-Labels move one way. A workflow sets `in progress` and `needs play check` from PR events;
-close-out removes `in progress`, adds `needs play check` if it is missing, and never removes
-`needs play check`. Either can run first.
+Status moves one way. PR events set `In progress`; close-out sets `In review` and adds
+`needs play check` if it is missing. Close-out never sets `Done` and never removes
+`needs play check`.
 
 The earlier half of a close-out, before the merge: push what is unpushed, get CI green, and
 report the PR as waiting on the maintainer, naming what remains. An agent never merges.

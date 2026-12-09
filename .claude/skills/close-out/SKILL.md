@@ -86,12 +86,18 @@ Show the before and after frames to the maintainer in your own chat.
 
 ## 6. Put it in review
 
+The issue ends open, with GitHub's issue Status `In review` and the label `needs play check`.
+Use `node tools/pm/status.js <n> review` when the checkout has it. Otherwise:
+
 ```bash
 gh issue reopen <n>                      # only when the merge closed it
-gh issue edit <n> --add-label "needs play check" --remove-label "in progress"
+gh issue edit <n> --add-label "needs play check"
+gh api graphql -f query='{repository(owner:"brettins",name:"open-lords2"){planningStatuses(first:20){nodes{id name}} issue(number:<n>){id}}}'
+gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",statusId:"<In review id>"}){clientMutationId}}'
 ```
 
-Never close the issue and never remove `needs play check`.
+Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
+Never close the issue, set `Done`, or remove `needs play check`.
 
 ## 7. It did not reproduce
 
