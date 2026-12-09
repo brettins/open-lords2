@@ -140,6 +140,8 @@ mod reset {
     /// that identifies the array.
     pub const LABOUR_SHARE: [i32; 8] = [33, 50, 17, 0, 0, 0, 100, 0];
     pub const WEATHER: u8 = 3;
+    /// County_Reset 0x00451150 `mov byte [g_counties+0x290+c*0x300], 4` at 0x00451357 [V].
+    pub const WEAPON_TYPE: usize = 4;
 }
 
 

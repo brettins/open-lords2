@@ -416,3 +416,17 @@ at once, at the end of that season, or never.
 `Score_RankRealms`, so the *"has left the game"* letter cannot end the game. We read
 `Turn_Tick`'s phase-7 `Score_RankRealms` as crowning the survivor at the season's end; Wolfe
 reports no victory at all. One game settles which.
+
+## 16. The first campaign level with nobody attacked — when does the rival first march?
+
+**Do:** start the first campaign (Quaintville) with any shield but red, so the rival is the
+Baron. Give no orders at all. Press End Turn until the Baron holds a second county or thirty
+turns have passed, copying `lastturn.sav` aside after every End Turn.
+
+**Save as:** `chain/baron-01.sav`, `chain/baron-02.sav`, and so on.
+
+**Settles:** issue 167. Our Baron raises no field army for the first years, until
+`FUN_0049F977`'s three tests pass: the patience counter, more than 800 people, and 120
+weapons in store. The tests are read from the binary and our turns agree with the original's
+saves up to turn 14, which is as far as the saves go. A chain shows the turn the original's
+Baron first marches, and whether his first army beats the county's militia.
