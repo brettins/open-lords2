@@ -77,6 +77,8 @@ const KEYS: &[(&str, &str)] = &[
     ("SharpText", "ours"),
     // [D] ours: C282 widescreen.
     ("Wide", "ours"),
+    // [D] ours: #163, C299 film scanlines.
+    ("VideoScanlines", "ours"),
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -202,6 +204,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "FullScreen" => i32::from(p.full_screen),
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
+        "VideoScanlines" => i32::from(p.video_scanlines),
         _ => 0,
     }
 }
@@ -220,6 +223,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "FullScreen" => p.full_screen = v != 0,
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
+        "VideoScanlines" => p.video_scanlines = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => {
             p.kept.campaign_track =
@@ -344,6 +348,7 @@ mod tests {
             full_screen: false,
             sharp_text: true,
             wide: false,
+            video_scanlines: true,
             battle_controls: crate::game::BattleControls::Modern,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),

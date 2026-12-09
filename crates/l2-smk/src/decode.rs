@@ -161,15 +161,26 @@ impl Decoder {
     /// destination**: stored width × [`Header::display_height`], borrowed when
     /// [`YScale::Interlace`] writes the even rows and
     /// leaves the odd ones black; [`YScale::Double`] writes each row twice.
+    pub fn y_scale(&self) -> YScale {
+        self.y
+    }
+
     pub fn display(&self) -> std::borrow::Cow<'_, [u8]> {
-        if self.y == YScale::One {
+        self.display_as(self.y)
+    }
+
+    /// [D] #163, C299: the frame through the row writers of `mode`, not the header's.
+    /// A `0x02` film drawn as [`YScale::Double`] is the writers at `0x0040B24C`; the
+    /// height is the header's, so [`YScale::One`] is honoured only where the header says it.
+    pub fn display_as(&self, mode: YScale) -> std::borrow::Cow<'_, [u8]> {
+        if self.y == YScale::One || mode == YScale::One {
             return std::borrow::Cow::Borrowed(&self.pixels);
         }
         let mut out = vec![0u8; self.width * self.height * 2];
         for row in 0..self.height {
             let src = &self.pixels[row * self.width..(row + 1) * self.width];
             out[2 * row * self.width..][..self.width].copy_from_slice(src);
-            if self.y == YScale::Double {
+            if mode == YScale::Double {
                 out[(2 * row + 1) * self.width..][..self.width].copy_from_slice(src);
             }
         }

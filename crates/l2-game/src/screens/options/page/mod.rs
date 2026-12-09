@@ -93,6 +93,8 @@ pub enum Setting {
     Wide,
     /// [D] ours, C259 / C283: `Prefs::sharp_text`.
     SharpText,
+    /// [D] ours, #163 / C299: `Prefs::video_scanlines`.
+    VideoScanlines,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
     /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
@@ -267,7 +269,7 @@ const SOUND: &[Row] = &[
 /// Two rows **and two different word pairs**: *Animations* is On/Off (group 19)
 /// and *Full screen* is Yes/No (group 18), on the same panel. Group 52 index 3,
 /// *"(F5 key re-sizes window to 640x480)"*, is drawn only while the game is
-/// windowed. `[V]` The two rows after them are ours, C283.
+/// windowed. `[V]` The rows after them are ours, C283.
 const DISPLAY: &[Row] = &[
     Row {
         label: Label::Eng(1),
@@ -304,6 +306,15 @@ const DISPLAY: &[Row] = &[
         kind: crate::arm!("ours/opt-sharp-text", Delayed),
         words: Words::OnOff,
         setting: Setting::SharpText,
+    },
+    Row {
+        label: Label::Ours("Video scanlines"),
+        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 2),
+        state_x: 0x140,
+        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 2),
+        kind: crate::arm!("ours/opt-video-scanlines", Delayed),
+        words: Words::OnOff,
+        setting: Setting::VideoScanlines,
     },
 ];
 
