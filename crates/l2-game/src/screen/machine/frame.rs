@@ -246,6 +246,7 @@ impl Machine {
         let shown = self.placed(fw).shown;
         let battle = self.stack.iter().any(|s| s.id() == ScreenId::Battlefield);
         crate::edge_scroll::dir(
+            // [D] C300: a pointer outside the shown columns, left by a narrowed frame, is no edge; never at 640.
             self.pointer_in.then_some(self.pointer).filter(|&(x, _)| (shown.0..shown.1).contains(&x)),
             shown,
             game.messages.is_open(),

@@ -13138,7 +13138,8 @@ window within half a tile of centre) `[D]`. So the start camera (0x20, 0x21), `l
 centred, and a width change keeps the cells under the screen's centre. `FUN_0047ED34`'s clamp
 takes the width: every column drawn whole is on the field, so cells 0 and 79 can each be seen
 whole; at 2560 the field shows 75 of 80 columns. `Map_EdgeScroll`'s west edge is the frame's
-left pixel, as C285 reads the pointer against the shown frame. Hit tests (`cell_at`, `box_corners`, `view`) use the width fitted in `handle` and
+left pixel, as C285 reads the pointer against the shown frame; a pointer outside the shown
+columns, left when the frame narrows under it, is no edge `[D]` (the original's 640 has no outside). Hit tests (`cell_at`, `box_corners`, `view`) use the width fitted in `handle` and
 `update`; drawing uses the canvas's width, because a battle under a box is neither updated nor
 handed events. `LiveBattle::wide` is presentation, out of the digest and the save. The banner,
 PAUSED and the outcome window draw at the `Centred` origin, where the battle film (`Centred`,
