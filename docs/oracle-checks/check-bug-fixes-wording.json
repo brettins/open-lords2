@@ -1,4 +1,4 @@
-{ "reviewed": "eefe3417328a76aeade2435566801bffda0f922b",
+{ "reviewed": "a25757bf218b1edde76d28fcc37ab448f66c3f0b",
   "date": "2026-12-08",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 214,
