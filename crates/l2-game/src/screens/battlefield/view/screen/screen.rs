@@ -70,7 +70,7 @@ impl Screen for BattlefieldScreen {
         let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let scheme = ctx.game.prefs.battle_controls;
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w);
+            b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
             b.latch_controls(scheme);
         }
         match event {
@@ -204,6 +204,18 @@ impl Screen for BattlefieldScreen {
                 self.redraw = true;
                 Transition::Stay
             }
+            // C291, `[D]` ours: Z zooms the field out to 16-pixel cells and back, both schemes.
+            // arm: ours/battle-zoom-key key
+            Event::KeyDown(Key::Char('Z')) => {
+                let far = !ctx.game.prefs.battle_zoomed_out;
+                ctx.game.prefs.battle_zoomed_out = far;
+                if let Some(b) = ctx.game.battle.as_deref_mut() {
+                    b.fit(ctx.assets.frame_w, far);
+                    b.update_hover();
+                }
+                self.redraw = true;
+                Transition::Stay
+            }
             Event::KeyDown(key) => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 let acted = match key {
@@ -233,7 +245,7 @@ impl Screen for BattlefieldScreen {
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w);
+            b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
         }
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
@@ -356,18 +368,20 @@ impl Screen for BattlefieldScreen {
             caps: None,
         };
 
-        match ctx.assets.battle.as_ref() {
-            Some(art) => {
-                let (side4, side0) = side_colours(ctx.game, live);
-                art.set_sides(side4, side0);
-                let cam = live.camera_at(canvas.width as i32);
-                l2_view::scene::draw(canvas, &live.runner, art, self.ground, cam, banner);
+        let cam = live.camera_at(canvas.width as i32, ctx.game.prefs.battle_zoomed_out);
+        let chrome = ctx.assets.chrome.as_ref();
+        draw_field(canvas, cam, |canvas| {
+            match ctx.assets.battle.as_ref() {
+                Some(art) => {
+                    let (side4, side0) = side_colours(ctx.game, live);
+                    art.set_sides(side4, side0);
+                    l2_view::scene::draw(canvas, &live.runner, art, self.ground, cam, banner);
+                }
+                None => draw_placeholder_field(canvas, live, ink, cam),
             }
-            None => draw_placeholder_field(canvas, live, ink),
-        }
-
-        draw_selection_markers(canvas, ctx.assets.chrome.as_ref(), live, ink);
-        draw_order_mark(canvas, ctx.assets.chrome.as_ref(), live);
+            draw_selection_markers(canvas, chrome, live, ink, cam);
+            draw_order_mark(canvas, chrome, live, cam);
+        });
 
         // **The rubber band, while one is being drawn** — `Battlefield_DrawBand`
         // (`0x0041298A`), the twin of the village's `Village_DrawBand`. Both

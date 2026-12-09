@@ -121,6 +121,8 @@ pub struct Prefs {
     /// #163, C299, `[D]` ours: a `0x02` film's odd rows left black, as `_SmackToBuffer@28`
     /// (`0x403AF0`) leaves them. Off by default: each row is written twice.
     pub video_scanlines: bool,
+    /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
+    pub battle_zoomed_out: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// [D] ours, #155: W, A, S and D pan the campaign map. On by default.
@@ -175,6 +177,7 @@ impl Default for Prefs {
             sharp_text: false,
             wide: true,
             video_scanlines: false,
+            battle_zoomed_out: false,
             battle_controls: BattleControls::Classic,
             wasd_pan: true,
             keep_pointer: Default::default(),

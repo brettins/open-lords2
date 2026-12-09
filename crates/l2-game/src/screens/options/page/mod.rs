@@ -98,6 +98,8 @@ pub enum Setting {
     SharpText,
     /// [D] ours, #163 / C299: `Prefs::video_scanlines`.
     VideoScanlines,
+    /// [D] ours, C291: `Prefs::battle_zoomed_out`, the same switch as Z in a battle.
+    BattleZoom,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
     /// [D] ours, #155: `Prefs::wasd_pan`.
@@ -340,6 +342,15 @@ const DISPLAY: &[Row] = &[
         kind: crate::arm!("ours/opt-video-scanlines", Delayed),
         words: Words::OnOff,
         setting: Setting::VideoScanlines,
+    },
+    Row {
+        label: Label::Ours("Battle zoom-out (Z)"),
+        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 3),
+        state_x: 0x140,
+        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 3),
+        kind: crate::arm!("ours/opt-battle-zoom", Delayed),
+        words: Words::YesNo,
+        setting: Setting::BattleZoom,
     },
 ];
 

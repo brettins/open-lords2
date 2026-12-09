@@ -18,7 +18,7 @@ fn widening_keeps_the_cells_under_the_original_window() {
     let mut b = battle();
     b.cam = (30, 30);
     let centre = b.cell_at(240, 248);
-    b.fit(960);
+    b.fit(960, false);
     assert_eq!(b.cam, (30, 30), "the camera keeps the window");
     let w = b.wide;
     assert_eq!(b.cell_at(w.x(0) + 240, 248), centre);
@@ -32,7 +32,7 @@ fn widening_keeps_the_cells_under_the_original_window() {
 #[test]
 fn the_wide_camera_stops_with_the_fields_edge_at_the_frames() {
     let mut b = battle();
-    b.fit(960);
+    b.fit(960, false);
     b.look_at((0, 0));
     assert_eq!(b.cam.0 + b.wide.first(), 0, "cell 0 is the first column, whole");
     b.look_at((79, 0));
@@ -97,8 +97,8 @@ fn a_drag_box_runs_past_the_view_to_the_fields_edge() {
 #[test]
 fn a_width_change_forgets_the_battles_pointer() {
     let mut b = battle();
-    b.fit(853);
+    b.fit(853, false);
     (b.pointer, b.pointer_in) = ((b.wide.x(0) + 240, 200), true);
-    b.fit(640);
+    b.fit(640, false);
     assert!(!b.pointer_in);
 }

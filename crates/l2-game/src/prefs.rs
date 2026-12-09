@@ -78,6 +78,7 @@ const KEYS: &[(&str, &str)] = &[
     ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
+    ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -206,6 +207,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "VideoScanlines" => i32::from(p.video_scanlines),
         "WasdPan" => i32::from(p.wasd_pan),
         "KeepMouse" => p.keep_pointer.index(),
+        "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         _ => 0,
     }
 }
@@ -227,6 +229,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "VideoScanlines" => p.video_scanlines = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
+        "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
@@ -348,6 +351,7 @@ mod tests {
             full_screen: false,
             sharp_text: true,
             wide: false,
+            battle_zoomed_out: true,
             battle_controls: crate::game::BattleControls::Modern,
             wasd_pan: false,
             keep_pointer: crate::pointer_grab::KeepPointer::Always,
