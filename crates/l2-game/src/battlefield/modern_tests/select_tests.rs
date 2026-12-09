@@ -118,3 +118,32 @@ fn a_tile_keeps_its_units_men_and_shift_drops_them() {
     assert!(b.m_click_banner(r.x + 1, r.y + 1, false));
     assert_eq!(b.sel, first);
 }
+
+/// Ablate the `is_armed()` arm of `m_double_click`: armed, a quick second press on a man selects his
+/// unit and orders nothing. A click while `A` is armed is an order, whichever click it is.
+#[test]
+fn armed_a_click_a_box_and_a_double_click_order_and_leave_the_selection() {
+    for gesture in 0..3 {
+        let mut b = seat();
+        let (a, c) = (units_of(&b, ME)[0], units_of(&b, ME)[1]);
+        let p = man_px(&mut b, a);
+        click(&mut b, p, false);
+        let held = b.sel.clone();
+        assert!(b.m_key(Key::Char('A'), false) && b.is_armed());
+        let (x, y) = man_px(&mut b, c);
+        b.pointer = (x, y);
+        b.update_hover();
+        b.deferred = true;
+        match gesture {
+            0 => click(&mut b, (x, y), false),
+            1 => {
+                b.m_press(x, y, false);
+                b.m_release(x + 40, y + 40, false, false);
+            }
+            _ => assert!(b.m_double_click(false)),
+        }
+        assert!(matches!(b.outbox.last(), Some(BattleOp::Command { verb: Verb::AttackMove, .. })), "gesture {gesture}");
+        assert_eq!(b.sel, held, "gesture {gesture}");
+        assert!(!b.is_armed());
+    }
+}
