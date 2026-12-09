@@ -3,6 +3,7 @@ use super::*;
 use super::deck::*;
 use super::tests::*;
 use crate::county::County;
+use crate::map::CampaignMap;
 use crate::report::Message;
 use crate::tables::{Season, Tables};
 use l2_net::{Pcg32, Quirk, Quirks};
@@ -131,14 +132,9 @@ pub fn guard_passes(
             guard_passes(a, county, id, purse, quirks)
                 && guard_passes(b, county, id, purse, quirks)
         }
-        // `Mother nature` needs a field slot free to turn fallow; `Locusts`
-        // needs a grain field to ruin. **`[I]` on the mapping**: the original
-        // walks the county's twenty map tiles and tests the tile's terrain
-        // byte, and this crate models fields as the three counts at `+0x1FF`,
-// `+0x200` and `+0x201`. "A barren field" is taken
-        // to be a free slot below `MAX_FIELDS`, and "a grain field" to be
-        // `fields_grain > 0`. [`apply`] does the testing, so the guard passes
-        // here and the effect reports the failure.
+        // `Mother nature`: `[I]`, a free slot below `MAX_FIELDS` stands in for
+        // `FUN_0044C77A`'s tile walk. `Locusts`: `FUN_0044C80A`'s walk is in
+        // [`apply`].
         Guard::FieldAvailable => true,
     }
 }
@@ -157,13 +153,14 @@ pub fn fire(
     kind: EventKind,
     season: Season,
     quirks: Quirks,
+    map: &mut CampaignMap,
 ) -> bool {
     county.event_fired = true;
     county.event_id = kind.id();
     let mut failed = !guard_passes(&kind.guard(), county, id, purse, quirks);
     if !failed {
         let effect = kind.effect(season);
-        failed = !apply(county, id, purse, effect, quirks);
+        failed = !apply(county, id, purse, effect, quirks, map);
     }
     if failed {
         county.event_id = 0;
@@ -171,7 +168,7 @@ pub fn fire(
         return false;
     }
     if let Some(extra) = kind.health_side_effect() {
-        apply(county, id, purse, extra, quirks);
+        apply(county, id, purse, extra, quirks, map);
     }
     true
 }
@@ -182,6 +179,7 @@ fn apply(
     purse: &mut RealmPurse,
     effect: Effect,
     quirks: Quirks,
+    map: &mut CampaignMap,
 ) -> bool {
     match effect {
         Effect::PopulationPct(p) => county.event_population_pct = p,
@@ -206,13 +204,21 @@ fn apply(
             }
             county.fields_fallow += 1;
         }
-        Effect::FieldLost => {
-            if county.fields_grain <= 0 {
-                return false;
-            }
-            county.fields_grain -= 1;
-        }
+        Effect::FieldLost => return ruin_growing_field(county, map),
     }
     true
 }
 
+/// `FUN_0044C80A`, from *Locusts*' handler `FUN_00449533` (`0x00449533`): the
+/// first of the twenty field slots whose tile is `3 ..= 0x0E` goes to terrain 0
+/// (`Terrain_Set(tile, 0, 0)`); none, and it returns 0. The counts follow at
+/// `County_RecountFieldsAll` (`0x00469B51`). [D] `00440000.c:8515-8533`
+pub fn ruin_growing_field(county: &County, map: &mut CampaignMap) -> bool {
+    let growing = crate::field::terrain::GRAIN + 1..=crate::field::terrain::GRAIN_LAST;
+    let tile = (0..crate::county::MAX_FIELDS)
+        .filter_map(|slot| county.field_tile(slot))
+        .find(|&tile| growing.contains(&map.terrain[tile]));
+    let Some(tile) = tile else { return false };
+    crate::field::paint_tile(map, tile, 0);
+    true
+}

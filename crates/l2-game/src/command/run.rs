@@ -161,6 +161,12 @@ impl Order for SetQuirk {
             return;
         }
         game.kingdom.options.quirks.set_reproduced(self.quirk, self.reproduced);
+        // B275: the grain forecast reads the switch through `Grain_FieldShare` (`0x0044D281`).
+        if self.quirk == l2_net::Quirk::LostFieldCutsCropAgain {
+            for id in 1..=game.kingdom.county_count {
+                game.kingdom.refresh_estimates(id);
+            }
+        }
     }
 }
 

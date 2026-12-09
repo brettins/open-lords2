@@ -343,6 +343,7 @@ impl Kingdom {
                 self.options.advanced_farming,
                 &self.realms[realm_id as usize],
                 share,
+                self.options.quirks,
             );
         }
     }

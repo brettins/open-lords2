@@ -76,7 +76,7 @@ pub fn set_type(
         let realm = realms.get(owner as usize).unwrap_or(&neutral);
         let c = &mut counties[county];
         herd_update_crowding(tables, c, map);
-        refresh_estimates(c, map, season_next, tables, advanced_farming, realm, share);
+        refresh_estimates(c, map, season_next, tables, advanced_farming, realm, share, quirks);
     }
     Ok(())
 }
@@ -90,6 +90,7 @@ pub fn refresh_estimates(
     advanced_farming: bool,
     realm: &crate::realm::Realm,
     weapon_share: crate::industry::WeaponShare,
+    quirks: Quirks,
 ) {
     use crate::county::LABOUR_NO_FLOOR;
     use crate::tables::{JOB_CATTLE_FARMING, JOB_FIELD_RECLAMATION, JOB_GRAIN_FARMING};
@@ -103,7 +104,7 @@ pub fn refresh_estimates(
     crate::land::reclaim_preview(tables, county, map);
 
     if let Some(grain) =
-        crate::land::grain_labour_estimate(tables, county, season_next, advanced_farming)
+        crate::land::grain_labour_estimate(tables, county, season_next, advanced_farming, quirks)
     {
         county.labour_wanted[JOB_GRAIN_FARMING] = grain.wanted;
         county.labour_useful[JOB_GRAIN_FARMING] = grain.useful;
@@ -116,7 +117,7 @@ pub fn refresh_estimates(
 // county forecasts nothing.
     //
     // `docs/decisions.md` C123.
-    crate::land::grain_preview(tables, county, season_next, advanced_farming);
+    crate::land::grain_preview(tables, county, season_next, advanced_farming, quirks);
     if county.pop_band != 0 {
         // **Both words of labour record 1.** `Herd_LabourEstimate` writes the
         // break-even staffing to `+0xD4` and the growth-maximising one to

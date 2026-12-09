@@ -105,3 +105,19 @@ fn b294_the_grain_brush_keeps_a_sown_fields_stage_only_when_fixed() {
     assert_eq!(brushed_sown_field(faithful), 2, "reproduced");
     assert_eq!(brushed_sown_field(fixed), 11, "fixed");
 }
+
+/// Ablation: grain_repaint_fields passing `fields_grain_sown` as `paid` with B275 fixed.
+#[test]
+fn b294_with_b275_fixed_a_field_painted_after_a_raid_stays_bare() {
+    let summer = |b275_fixed: bool| {
+        let mut quirks = pair(Quirk::UnsownFieldLooksSown).1;
+        quirks.set_reproduced(Quirk::LostFieldCutsCropAgain, !b275_fixed);
+        let mut k = two_fields(quirks, 11, 2);
+        let c = &mut k.counties[3];
+        (c.crop, c.fields_grain, c.fields_grain_sown, c.fields_grain_standing) = ([10, 120, 0], 2, 2, 1);
+        tick(&mut k, 2)
+    };
+    let (grown, late) = summer(false);
+    assert_ne!(late, 2, "B275 reproduced: the late field stops the cut, so it is paid for");
+    assert_eq!(summer(true), (grown, 2), "B275 fixed: the crop pays for +0x206 fields");
+}

@@ -401,8 +401,8 @@ layout disagrees with our `castle::tables()` on lane 0 (level 0: raw `(51, 78)` 
 3. **If *Locusts* strikes, note which field went bare, and whether it was showing wheat.**
    `FUN_0044C80A` takes the first of the county's field tiles drawn as growing and turns it
    to waste, and the event is cancelled when there is none. So in the original a field
-   painted after the sowing, drawn as wheat by B294, can be the one eaten. Our port counts
-   fields instead of reading the map (`crates/l2-kingdom/src/event/effects.rs`, `[I]`).
+   painted after the sowing, drawn as wheat by B294, can be the one eaten. Our port reads
+   the map the same way (`event/effects.rs::ruin_growing_field`, `[D]`).
 
 ## 15. A two-player LAN game in which one player leaves — needs two PCs and Wolfe's `dplayx.dll`
 
