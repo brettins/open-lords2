@@ -8,7 +8,8 @@ as the reference; redesign the interface; no new battlefield art. Agreed 2026-11
 * **Realistic:** nearly all of SC2's *control* layer: select/command split, per-man
   selection, control groups, command hotkeys, attack-move, stop, hold, shift-queue, smart
   right-click, camera keys, and a bigger, zoomable view. None of it needs figure art.
-* **The thing you select is a formation, not a marine.** So the control layer is SC2's and a
+* **The thing you order is a formation; the thing you click is one of its men** (issue 201; this
+  plan first selected whole formations). So the control layer is SC2's and a
   few conventions come from Total War, which solved formations: the tactical map, formation
   verbs. Not reinventing either.
 * **One change unlocks everything: selection leaves the simulation.** Today a selection *is*
@@ -83,6 +84,8 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   whose men are named is ordered as it is, and the named part of any other leaves it for a new
   unit (`FUN_00478987` over those men), with the stance of the unit it left. The original splits
   on the selection's release; Modern on the order, so a click alone changes nothing. [I] ours.
+  With no unit slot free the regroup does nothing, as in the original, and the order goes to the
+  man's whole unit.
 * **Merge** is the old regroup made explicit: `FUN_00478987` over the chosen men,
   for a player who wants one block. Its quirks come with it (the last figure decides the
   category; it does nothing when all 80 unit slots are taken).
