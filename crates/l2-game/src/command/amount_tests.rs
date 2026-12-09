@@ -19,16 +19,16 @@ fn realm_one() -> Game {
     g
 }
 
-/// The issue's case: 12 x 357,830,608 wraps to -1,000,000 and passed the gold test.
-/// Ablation: the `checked_mul` guard in `trade::trade`.
+/// The issue's case: a `qty` whose price wraps (12 x 357,830,608 is -1,000,000) passed the
+/// gold test. Ablation: the `checked_mul` guard in `trade::trade`.
 #[test]
 fn a_trade_whose_price_overflows_moves_nothing() {
     let mut g = realm_one();
+    let merchant = g.kingdom.campaign.units.spawn(Unit::new(UnitKind::Merchant, 0, 10, 10)).unwrap();
     let grain = g.kingdom.counties[1].grain;
-    let order = Trade { qty: 357_830_608, good: Good::Grain, buy_price: 12, sell_price: 0, county: 1 };
-    let _ = order.run(&mut g);
+    let _ = Trade { qty: i32::MAX, good: Good::Grain, merchant, county: 1 }.run(&mut g);
     assert_eq!((g.kingdom.realms[1].gold, g.kingdom.counties[1].grain), (10_000, grain));
-    let _ = Trade { qty: i32::MIN, good: Good::Grain, buy_price: 0, sell_price: 3, county: 1 }.run(&mut g);
+    let _ = Trade { qty: i32::MIN, good: Good::Grain, merchant, county: 1 }.run(&mut g);
     assert_eq!(g.kingdom.realms[1].gold, 10_000, "i32::MIN has no absolute value");
 }
 
