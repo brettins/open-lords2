@@ -192,6 +192,26 @@ own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
 4. Text for GitHub: write it to a file, have it read cold, then
    `node tools/review/mark.js copy <file> --summary "<what changed>"`, post with `--body-file`.
 
+**Closed means checked.** Before the PR goes up, each issue it fixes gets a note: what changed
+in one or two sentences, how it was verified (the function and address read in the original,
+or the test), and its bucket. The PR description states the bucket in one line.
+
+| bucket | what | PR says | after merge |
+|---|---|---|---|
+| mechanical | a rule matched to an instruction read from the original, with a test; tooling; docs | `Fixes #N` | closes |
+| judgement | anything a person sees, hears or feels: screens, layout, wording, pacing, controls; anything `ui-triage` marks NEEDED | `Refs #N` | stays open with the label `needs play check`; only the maintainer closes it |
+
+A judgement note adds two lines: **Where:** the place in the game; **Looks right when:** what
+the maintainer should see.
+
+A judgement PR also comes with before and after screenshots: the same screen in the same state,
+taken headless, at 640x480 and at a wide frame (1920x1080). Before is `origin/main`, after is
+the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are never committed
+(CLAUDE.md rule 1). The session shows them to the maintainer in its own chat. The PR description
+and the issue's note name the screens captured. The `#[ignore]`d tests in
+`crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run under
+`xvfb-run` with `LORDS2_REMOTE` (`docs/decisions.md` C261).
+
 Run `mark.js` in its own call: the hook reads the command before any of it runs, so
 `mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never committed. A commit that needs no
 review (a pure move, a revert) carries `Oracle-check: skip <reason>` or `Code-review: skip

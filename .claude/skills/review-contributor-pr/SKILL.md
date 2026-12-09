@@ -66,5 +66,8 @@ To the maintainer, in plain words:
 - what each check above found
 - behaviour changes the PR description does not mention, with the before and after
 - what is left to do, and whether any of it should go back to the contributor
+- its bucket (docs/agents.md *Closed means checked*). A judgement PR with no issue needs one
+  filed, so the play check has somewhere to stay open. For a judgement PR, take the before and
+  after screenshots that section describes and show them in the report
 
 Then stop.
