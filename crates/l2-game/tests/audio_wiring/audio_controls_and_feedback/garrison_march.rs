@@ -27,6 +27,7 @@ fn heard_after(platform: &l2_mods::Platform, garrison: bool, leave: bool) -> Vec
             &k.tables, &k.campaign.map, &mut k.counties, &k.realms, &mut k.campaign.units, army, 1,
         )
         .expect("the castle takes it");
+        assert_eq!(g.kingdom.campaign.units.get(army).unwrap().tile(), (22, 20), "garrisoning moved it");
     } else {
         g.kingdom.campaign.units.get_mut(army).unwrap().x = 21;
     }
@@ -36,7 +37,7 @@ fn heard_after(platform: &l2_mods::Platform, garrison: bool, leave: bool) -> Vec
         let left = l2_kingdom::conquest::leave_castle(
             &k.campaign.map, &mut k.counties, &k.realms, &mut k.campaign.units, army, 1,
         );
-        assert!(matches!(left, l2_kingdom::conquest::LeftCastle::Marched { .. }), "{left:?}");
+        assert!(matches!(left, l2_kingdom::conquest::LeftCastle::Marched { tile, .. } if tile != (22, 20)), "{left:?}");
         director.listen(&mut audio, &machine, &g);
     }
     audio.heard().into_iter().map(str::to_owned).collect()
