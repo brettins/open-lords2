@@ -16,17 +16,16 @@ pub enum RowDraw {
 pub enum Overlay {
     Herd,
     Damage,
-    /// Index into the caller's flag list.
     Flag(usize),
 }
 
-/// B298 fixed: the overlays of `FUN_00405602`'s pass, the path balls and the units in one
-/// lattice-row order, a row's overlays under its balls under its units. The original's is
+/// B298 fixed: `FUN_00405602`'s per-tile walk (row, then column; `Sprite_TopIt`, then
+/// `Map_DrawPathMarker`) with each tile's units after its ball. The original's is
 /// `Map_DrawFrame` 0x004050F6 00400000.c:2830-2831, every overlay (`FUN_00405602`) before every
 /// unit (`FUN_00405487`).
 pub fn row_order(game: &crate::game::Game, overlays: &[(usize, Overlay)], path: &[(u8, u8)]) -> Vec<RowDraw> {
     let cell = |x: u8, y: u8| campaign::tile_to_cell(x as usize, y as usize);
-    let mut keyed: Vec<((i32, u8, i32, usize), RowDraw)> = Vec::new();
+    let mut keyed: Vec<((i32, i32, u8, usize), RowDraw)> = Vec::new();
     for (i, &(t, o)) in overlays.iter().enumerate() {
         let (x, y) = l2_kingdom::map::coords(t);
         let (row, col) = cell(x, y);
@@ -35,11 +34,11 @@ pub fn row_order(game: &crate::game::Game, overlays: &[(usize, Overlay)], path: 
             Overlay::Damage => RowDraw::Damage(t),
             Overlay::Flag(f) => RowDraw::Flag(f),
         };
-        keyed.push(((row, 0, col, i), d));
+        keyed.push(((row, col, 0, i), d));
     }
     for (i, &(x, y)) in path.iter().enumerate() {
         let (row, col) = cell(x, y);
-        keyed.push(((row, 1, col, i), RowDraw::Step(i)));
+        keyed.push(((row, col, 1, i), RowDraw::Step(i)));
     }
     for (rank, (mut row, mut col, id)) in units_by_cell(game).into_iter().enumerate() {
         let Some(u) = game.kingdom.campaign.units.get(id) else { continue };
@@ -55,7 +54,7 @@ pub fn row_order(game: &crate::game::Game, overlays: &[(usize, Overlay)], path: 
                 }
             }
         }
-        keyed.push(((row, 2, col, rank), RowDraw::Unit(id)));
+        keyed.push(((row, col, 2, rank), RowDraw::Unit(id)));
     }
     keyed.sort_unstable_by_key(|(k, _)| *k);
     keyed.into_iter().map(|(_, d)| d).collect()

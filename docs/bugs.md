@@ -640,8 +640,9 @@ issue #156. [D] on the code; not watched in the original.
 
 Reproduced: ours draws each overlay kind over the whole view, then the path balls, then
 `draw_units`. Presentation switch `l2_game::game::Quirks::units_in_depth_order`: fixed, the
-overlays, the path balls and the units are drawn in one pass by lattice row
-(`screens::map::row_order`), a row's overlays under its balls under its units. A unit part-way
+overlays, the path balls and the units are drawn in one pass, tile by tile in
+`FUN_00405602`'s lattice order (`screens::map::row_order`): a tile's overlay, then its ball, then
+its units. A unit part-way
 across a step sorts with the deeper of its two tiles. The terrain pass, buildings and trees
 included, stays under every unit, as in the original.
 

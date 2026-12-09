@@ -71,7 +71,7 @@ fn armies_are_painted_down_the_lattice_and_not_up_the_unit_array() {
 /// so a merchant stands on the cows in front of it. Fixed, a row's herd is under its ball,
 /// which is under its unit.
 ///
-/// **Ablation.** Key the herds after the units (`(row, 3, col)` in `row_order`) and the
+/// **Ablation.** Key the herds after the units (layer 3 in `row_order`) and the
 /// herd on the army's own tile is drawn over it; drop the row from the key and the herd in
 /// front is drawn under it.
 #[test]
