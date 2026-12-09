@@ -131,3 +131,21 @@ fn the_six_passes_leave_no_cell_unclassified() {
     }
 }
 
+
+/// `Battlefield_ClassifySurfaces` (`0x0047E230`) ends `push 0; call FUN_0046C7FC` at
+/// `0x0047E254`, which zeroes byte +0 of all 6400 cells; `Battlefield_Draw32`
+/// (`0x004BCBDC`) blits frame `0x8B + byte` where it is non-zero.
+///
+/// **Ablated**: dropping the clear at the end of `classify` in `castle/builder.rs`, or
+/// the one in `siege::our_castle`, turns this red.
+#[test]
+fn a_built_castle_carries_no_damage_count() {
+    let s = sheets!();
+    for level in 0..=4u8 {
+        let both = [("real", castle::build(level, s.get(level).unwrap())), ("stand-in", siege::our_castle(level))];
+        for (name, field) in both {
+            let set = field.cells.iter().filter(|c| c.terrain != 0).count();
+            assert_eq!(set, 0, "level {level} {name}: {set} cells carry byte +0");
+        }
+    }
+}
