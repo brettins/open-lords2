@@ -1,0 +1,17 @@
+name: status probe (temporary)
+on: pull_request
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    permissions: { issues: write }
+    steps:
+      - run: |
+          gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"I_kwDOUS3Bws8AAAABmmuRQg",statusId:"IS_kgAC"}){issue{number status{name}}}}'
+        env: { GH_TOKEN: "${{ github.token }}" }
+  read:
+    runs-on: ubuntu-latest
+    permissions: { issues: read }
+    steps:
+      - run: |
+          gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"I_kwDOUS3Bws8AAAABmmuRQg",statusId:"IS_kgAC"}){issue{number status{name}}}}' || true
+        env: { GH_TOKEN: "${{ github.token }}" }

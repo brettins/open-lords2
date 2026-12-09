@@ -1,11 +1,12 @@
 // node --test tools/pm/issue-status.test.js
-// tools/pm/issue-status.js, the PR body parser and the label plan. Each test names the line
+// tools/pm/issue-status.js and status.js: the PR body parser, the status plan, status.js's arguments. Each test names the line
 // whose deletion turns it red.
 'use strict';
 
 const assert = require('node:assert');
 const test = require('node:test');
-const { parse, plan, WORKING } = require('./issue-status.js');
+const { parse, plan } = require('./issue-status.js');
+const { parseArgs } = require('./status.js');
 
 const R = 'brettins/open-lords2';
 const nums = (s) => [...s].sort((a, b) => a - b);
@@ -45,37 +46,41 @@ test('comments and code are not read', () => {
 
 const P = { fixes: new Set([1]), refs: new Set([2]) };
 
-// Ablation: the `['opened', 'reopened', 'edited']` branch.
-test('an opened PR marks every referenced issue in progress', () => {
+// Ablation: the `['opened', 'reopened', 'edited']` line.
+test('an opened PR sets every issue it names In progress', () => {
   for (const action of ['opened', 'reopened', 'edited']) {
-    assert.deepStrictEqual(plan(action, false, P, new Set()), [
-      { issue: 1, op: 'add', label: WORKING },
-      { issue: 2, op: 'add', label: WORKING },
-    ]);
+    assert.deepStrictEqual(plan(action, false, P, new Set()), [{ issue: 1, op: 'progress' }, { issue: 2, op: 'progress' }]);
   }
 });
 
-// Ablation: the `if (merged)` line.
-test('a merged PR clears in progress and sends only Refs issues to a play check', () => {
-  assert.deepStrictEqual(plan('closed', true, P, new Set()), [
-    { issue: 1, op: 'remove', label: WORKING },
-    { issue: 2, op: 'remove', label: WORKING },
-    { issue: 2, op: 'play' },
-  ]);
+// Ablation: the `if (landed)` line.
+test('a landed PR sends only its Refs issues to In review', () => {
+  assert.deepStrictEqual(plan('closed', true, P, new Set([2])), [{ issue: 2, op: 'review' }]);
 });
 
 // Ablation: the `!others.has(n)` filter.
-test('a closed PR leaves in progress on an issue another open PR references', () => {
-  assert.deepStrictEqual(plan('closed', false, P, new Set([2])), [{ issue: 1, op: 'remove', label: WORKING, bot: true }]);
-});
-
-// Ablation: the `merged ? {} : { bot: true }` spread.
-test('an unmerged close takes back only the workflow\'s own label', () => {
-  assert.ok(plan('closed', false, P, new Set()).every((s) => s.bot));
-  assert.ok(plan('closed', true, P, new Set()).every((s) => !s.bot));
+test('an unmerged close reverts only issues no other open PR names', () => {
+  assert.deepStrictEqual(plan('closed', false, P, new Set([2])), [{ issue: 1, op: 'revert' }]);
 });
 
 // Ablation: the `if (action !== 'closed') return []` line.
 test('other actions change nothing', () => {
   assert.deepStrictEqual(plan('synchronize', false, P, new Set()), []);
+});
+
+// Ablation: each `bad(...)` line in parseArgs, in this order.
+test('status.js refuses what it cannot do', () => {
+  assert.throws(() => parseArgs(['x', 'todo']), /issue number comes first/);
+  assert.throws(() => parseArgs(['5', 'doing']), /unknown status/);
+  assert.throws(() => parseArgs(['5']), /give a status/);
+  assert.throws(() => parseArgs(['5', 'duplicate']), /--of/);
+  assert.throws(() => parseArgs(['5', 'done', '--of', '6']), /--of/);
+  assert.throws(() => parseArgs(['5', 'duplicate', '--of', 'x']), /--of takes/);
+  assert.throws(() => parseArgs(['5', 'todo', '--needs-decision']), /never Todo/);
+});
+
+test('status.js reads a status, its kept issue and the decision flags', () => {
+  assert.deepStrictEqual(parseArgs(['5', 'duplicate', '--of', '6']), { issue: '5', status: 'duplicate', of: '6', decide: null });
+  assert.deepStrictEqual(parseArgs(['5', '--needs-decision']), { issue: '5', status: null, of: null, decide: true });
+  assert.deepStrictEqual(parseArgs(['5', 'backlog', '--decided']), { issue: '5', status: 'backlog', of: null, decide: false });
 });

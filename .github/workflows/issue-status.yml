@@ -1,7 +1,8 @@
 name: Issue status
 
-# Labels an issue "in progress" while a PR names it, and "needs play check" when a PR that
-# says "Refs #N" merges (docs/agents.md *Issue status*). tools/pm/issue-status.js does it.
+# Sets an issue's native Status from the PRs that name it: In progress while one is open, In
+# review (and the label "needs play check") when a "Refs #N" PR merges (docs/agents.md *Issue
+# status*). tools/pm/issue-status.js does it; setIssueStatus needs issues: write.
 #
 # pull_request_target runs this file and the script as they are on the default branch, with a
 # token that can label issues even for a PR from a fork. It must never check out or run the
