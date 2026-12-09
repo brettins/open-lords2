@@ -16,6 +16,27 @@ const QUIRK_LIST_Y: i32 = 0x70;
 const QUIRK_BOX_X: i32 = 0x20;
 const QUIRK_PARENT: (i32, i32) = (0x20, 0x54);
 const QUIRK_BOX: i32 = 12;
+/// [D] issue #110: a row's text stops 8 px short of the arrows' and OK's column.
+pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
+/// [D] issue #110: in a network game a locked row keeps this and gives up the end of its summary.
+pub const QUIRK_LOCK: &str = "  (fixed online)";
+
+/// [D] issue #110: `entry  summary` with `lock` after it, the summary cut to `...` until it fits in `room`.
+pub fn quirk_line(entry: &str, summary: &str, lock: &str, room: i32, width: impl Fn(&str) -> i32) -> String {
+    let whole = format!("{entry}  {summary}{lock}");
+    if width(&whole) <= room {
+        return whole;
+    }
+    let mut cut: Vec<char> = summary.chars().collect();
+    while cut.pop().is_some() {
+        let kept: String = cut.iter().collect();
+        let line = format!("{entry}  {}...{lock}", kept.trim_end_matches([' ', ',']));
+        if width(&line) <= room {
+            return line;
+        }
+    }
+    format!("{entry}{lock}")
+}
 
 pub struct OptionsScreen {
     page: Page,
@@ -40,6 +61,33 @@ impl OptionsScreen {
     fn scroll_quirks(&mut self, down: bool) {
         let max = quirk_rows().len().saturating_sub(QUIRK_ROWS);
         self.top = if down { (self.top + 1).min(max) } else { self.top.saturating_sub(1) };
+    }
+
+    /// [D] issue #107: an arrow that cannot move is not drawn. `Widget_Draw` 0x0040CFD2 has no
+    /// such frame [V], only the base and the pressed one, so the end state is ours.
+    pub fn quirk_arrows_shown(&self) -> [bool; 2] {
+        let max = quirk_rows().len().saturating_sub(QUIRK_ROWS);
+        [self.top > 0, self.top < max]
+    }
+
+    /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
+    pub fn widgets(&self) -> Vec<Widget> {
+        let mut table = self.page.widgets();
+        if self.page.is_ours() {
+            for (w, shown) in table.iter_mut().zip(self.quirk_arrows_shown()) {
+                if !shown {
+                    w.rect = Rect::new(w.rect.x, w.rect.y, 0, 0);
+                }
+            }
+        }
+        table
+    }
+
+    /// [D] issue #107: which rows are in view; not "of N", which the tally above uses.
+    /// SaveLoad_DrawStatus 0x004149EC shows no position [V], so this is ours.
+    pub fn quirk_span(&self) -> String {
+        let last = (self.top + QUIRK_ROWS).min(quirk_rows().len());
+        format!("Rows {}-{last}", self.top + 1)
     }
 
     pub fn page(&self) -> Page {
@@ -138,7 +186,7 @@ impl Screen for OptionsScreen {
             Event::RightClick { .. } => Transition::Pop,
 
             Event::Pointer { x, y } => {
-                self.press.event(&self.page.widgets(), event);
+                self.press.event(&self.widgets(), event);
                 if self.page.is_ours() {
                     self.hover = OptionsScreen::quirk_at(self.top, quirk_rows().len(), x, y);
                     self.hover_parent = OptionsScreen::parent_hit().contains(x, y);
@@ -149,7 +197,7 @@ impl Screen for OptionsScreen {
                 Transition::Stay
             }
             Event::PointerLeft => {
-                self.press.event(&self.page.widgets(), event);
+                self.press.event(&self.widgets(), event);
                 Transition::Stay
             }
 
@@ -161,7 +209,7 @@ impl Screen for OptionsScreen {
             // corner picture
             // arm: 0x0040E7E4/options-ok left-release
             Event::Release { x, y } => {
-                self.press.event(&self.page.widgets(), event);
+                self.press.event(&self.widgets(), event);
                 if self.page.close_hit().contains(x, y) {
                     return Transition::Pop;
                 }
@@ -169,14 +217,14 @@ impl Screen for OptionsScreen {
             }
 
             Event::Click { .. } | Event::DoubleClick { .. } if !self.page.is_ours() => {
-                let fired = self.press.event(&self.page.widgets(), event);
+                let fired = self.press.event(&self.widgets(), event);
                 debug_assert!(fired.is_none(), "every options row is kind 5");
                 Transition::Stay
             }
 
             // arm: ours/options-quirks-page left-press
             Event::Click { .. } | Event::DoubleClick { .. } => {
-                if let Some(i) = self.press.event(&self.page.widgets(), event) {
+                if let Some(i) = self.press.event(&self.widgets(), event) {
                     return self.fire(i, ctx);
                 }
                 let Event::Click { x, y } = event else { return Transition::Stay };
@@ -289,18 +337,21 @@ impl OptionsScreen {
             l2_net::Group::Mixed => format!("Some of them  ({on} of {total})"),
         };
         pen.body(canvas, QUIRK_PARENT.0 + 20, QUIRK_PARENT.1 - 2, &parent, font::TEXT);
+        let span = self.quirk_span();
+        pen.body(canvas, QUIRK_TEXT_RIGHT - pen.body_width(&span), QUIRK_PARENT.1 - 2, &span, font::TEXT);
 
+        let room = QUIRK_TEXT_RIGHT - QUIRK_LIST_X;
         for (i, row) in quirk_rows().iter().enumerate().skip(self.top).take(QUIRK_ROWS) {
             let y = QUIRK_LIST_Y + (i - self.top) as i32 * QUIRK_ROW_H;
             let reproduced = quirk_reproduced(*row, ctx.game);
             check_box(canvas, QUIRK_BOX_X, y, u8::from(reproduced), self.hover == Some(i));
-            let colour = font::TEXT;
-            let lock = if quirk_locked(*row, ctx.game) { "  (always fixed online)" } else { "" };
-            let line = format!("{}  {}{lock}", row.entry, summary_of(*row));
-            pen.body(canvas, QUIRK_LIST_X, y - 2, &line, colour);
+            let lock = if quirk_locked(*row, ctx.game) { QUIRK_LOCK } else { "" };
+            let line = quirk_line(row.entry, quirk_summary(*row), lock, room, |s| pen.body_width(s));
+            pen.body(canvas, QUIRK_LIST_X, y - 2, &line, font::TEXT);
         }
 
-        for (i, (x, y, frame)) in QUIRK_SCROLL.into_iter().enumerate() {
+        let shown = self.quirk_arrows_shown();
+        for (i, (x, y, frame)) in QUIRK_SCROLL.into_iter().enumerate().filter(|(i, _)| shown[*i]) {
             if !pen.system_frame(canvas, frame + usize::from(self.press.is_pressed(i)), x, y) {
                 shell::button_recess(canvas, x, y, WIDGET, WIDGET);
             }
@@ -315,7 +366,7 @@ impl OptionsScreen {
 /// [D] C290: the caption centred between the label column and OK's right edge, a rule either side.
 fn draw_divider(canvas: &mut Canvas, pen: &Pen, y: i32) {
     let (x0, x1) = (0x60, 0x188 + WIDGET);
-    let w = pen.assets.body.as_ref().map_or_else(|| l2_view::text::width(OURS_CAPTION), |f| f.width(OURS_CAPTION));
+    let w = pen.body_width(OURS_CAPTION);
     let tx = x0 + (x1 - x0 - w) / 2;
     pen.body(canvas, tx, y, OURS_CAPTION, font::TEXT);
     let (gap, ry) = (8, y + DIVIDER_RULE_DY);

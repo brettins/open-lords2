@@ -124,8 +124,12 @@ fn the_quirk_list_is_both_halves_in_a_stable_order() {
         let again: Vec<&str> = options::quirk_rows().iter().map(|r| r.entry).collect();
         assert_eq!(entries, again, "the quirk list is not in a stable order");
     }
+    // Issue #108: display and sound first. Ablation: Quirk::ALL extended after PRESENTATION again.
+    for (i, (_, entry)) in PRESENTATION.iter().enumerate() {
+        assert_eq!(rows[i].entry, *entry);
+    }
     for (i, q) in Quirk::ALL.iter().enumerate() {
-        assert_eq!(rows[i].entry, q.entry());
+        assert_eq!(rows[PRESENTATION.len() + i].entry, q.entry());
     }
 }
 
@@ -188,7 +192,7 @@ fn the_parent_walks_all_three_states_and_back() {
 fn the_parent_does_not_restore_a_previous_mixture() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let (cx, cy) = mid(OptionsScreen::quirk_hit(0));
+    let (cx, cy) = mid(OptionsScreen::quirk_hit(PRESENTATION.len()));
     click(&mut screen, &mut game, &assets, cx, cy);
     let mixed = game.kingdom.options.quirks;
 

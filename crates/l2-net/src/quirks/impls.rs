@@ -122,7 +122,8 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => {
                 "Upgrading an unfinished castle forgives what it still owed"
             }
-            Quirk::UnsownFieldLooksSown => "Wheat painted after the sowing looks grown",
+            // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
+            Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
         }
     }
 
