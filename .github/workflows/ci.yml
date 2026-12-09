@@ -186,7 +186,7 @@ jobs:
 
       # #120: the reuse listing and the file-size hook's two warnings.
       - name: reuse.js and file-size.js detect what they name
-        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js tools/pm/close-out.test.js
+        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js tools/pm/close-out.test.js tools/run/run-guard.test.js
 
       - name: issue-status.js reads Fixes and Refs from a PR body
         run: node --test tools/pm/issue-status.test.js
