@@ -91,3 +91,14 @@ fn a_drag_box_runs_past_the_view_to_the_fields_edge() {
     let (_, hi) = b.box_corners((400, 100), (630, 479));
     assert_eq!((hi.0 as i32, hi.1 as i32), (30 + 19, 30 + 13));
 }
+
+/// C300: a width change drops the battle's pointer, whose x was in the old width, until it moves.
+/// Ablation, run: drop `pointer_in = false` from `fit` and the hover reads the old x.
+#[test]
+fn a_width_change_forgets_the_battles_pointer() {
+    let mut b = battle();
+    b.fit(853);
+    (b.pointer, b.pointer_in) = ((b.wide.x(0) + 240, 200), true);
+    b.fit(640);
+    assert!(!b.pointer_in);
+}
