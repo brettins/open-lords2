@@ -1,0 +1,16 @@
+{ "reviewed": "e212c138e26dd61253b44443f4c59ef19ca499eb",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/command/admit.rs", "line": 77,
+      "address": "0x004438C3", "verdict": "departure",
+      "note": "[D] #136: NetCmd_ReadMerchantTrade passes the packet's county byte to Merchant_Trade unchecked; the honest sender FUN_00435286 trades in g_selectedCounty, reached only via a merchant in an owned county" },
+    { "file": "crates/l2-game/src/command/admit.rs", "line": 83,
+      "address": "0x0043AE30", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/command/admit.rs", "line": 92,
+      "address": "0x0043AE30", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/command/admit.rs", "line": 113,
+      "address": "0x00448308", "verdict": "departure",
+      "note": "[D] Net_DiploPost passes DAT_005158b0 as Diplo_Post's gold; Diplo_Post (0x004A2621) clamps only above (g_realms[from].gold < gold), so negative gold moves from recipient to sender" }
+  ] }
