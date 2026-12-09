@@ -81,8 +81,10 @@ impl Screen for SiegeScreen {
         "Siege preparations".to_string()
     }
 
+    /// #81, C296 `[D]`: `BOX_X` 0x10, 0x1C cols: x 16..464, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Inherit
+        crate::screen::Frame::Centred
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {

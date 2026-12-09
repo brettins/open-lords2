@@ -99,6 +99,13 @@ pub trait Screen {
         None
     }
 
+    /// #121: this screen's answer to a press in the minimap raster, asked by
+    /// `Machine::minimap_press` (`Screen_FrameInput`'s epilogue, `0x0042FF10`).
+    /// `None` leaves the press to `handle`; `Pass` gives it to the campaign map.
+    fn on_minimap(&mut self, _right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        None
+    }
+
     /// C282, C286: where this screen's 640 sits in a wider frame, and whether it draws over the
     /// screen beneath.
     fn frame(&self) -> Frame;

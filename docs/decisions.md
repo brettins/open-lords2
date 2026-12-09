@@ -13031,6 +13031,8 @@ when it widens); a `Ctx` field (483 constructions); a per-screen placement hook;
 `the_info_panel_over_a_wide_map_closes_only_at_the_frames_edge`; each ablated.
 
 **C286 — One required `Screen::frame`: four placements, one Wide origin, and the blacksmith page covers the map's view columns with its art centred in them.**
+> **Superseded in part by C296:** the job page is `Centred`; `cover`, `art_x` and
+> `the_blacksmith_art_is_centred_in_the_map_columns_beside_the_sidebar` are gone.
 `[V]` as `screens/job/mod.rs` records it: `Panel_JobBlacksmith` (`0x00413155`) paints the shop at
 (0, 24), a 480 x 56 strip at y 424, and the `Ui_DrawBox(0, 0x180, 0x1E, 6)` footer, 480 x 96. Its
 extents stop at x 480, so the map's menu bar and sidebar show round it `[I]`.
@@ -13095,3 +13097,32 @@ Rejected:
   stall frames are about 0.
 
 A side effect fixed here: the host's `ResyncAt` now follows its acks (C256's joiner dump).
+
+**C296 — Over a wide frame, boxes centre on the map area and the menu titles start at its left edge.**
+Issue #81, found reading #56. An `Inherit` overlay kept its 640 place over the map's right-hand
+640, and the original centres most boxes on its 480-wide map area (x 240), so on a wide map they
+sat beside the panel. `Frame::Centred` puts a box's 640 at `(fw − 640)/2`; a box centred at x 240
+then lands at `fw/2 − 80`, the centre of the widened area `0..fw − 160`, and at 640 nothing moves
+`[D]`. Twenty map-area overlays are `Centred` (the options pages, save/load, help, about, leave,
+the battle prompt and result, the films over a screen, net wait and halt, diplomacy and its
+letter, info, job, divide, siege, supplies, court, slider, tip); the county panels and the village
+stay `Inherit`, drawing into the panel's column, as do the dropdowns and the armoury rack. As a
+side effect *Wide screen* no longer moves the Options box on the monitor. `menubar::bar_left` puts
+*File · Options · Help* at the frame's left edge, the dropdowns following; the banners, year and
+treasury stay by the panel. A battle keeps its 640 bar until the battlefield widens (#55); a
+bystander seat, on its map through others' battle (`command::concerns`), keeps the wide bar.
+The frame-wide marks no longer follow the box on top (`Machine::marks`): the turn countdown
+draws on the base screen, by End turn; the net boxes centre on the frame; the wait glyph and
+heartbeat keep its left edge, the glyph under *File*.
+The pointer clamp into a page's columns stays: no page has a widget at x 0 or 639 but whole-page
+"click to continue" targets, where a click in the dark side acting is wanted. Tests:
+`menubar/wide_tests.rs`, each ablated; seen headless at 853.
+A `Centred` box opened over the village sits on the village (`Machine::placed`), as the
+original's job box (x 48..448) sits on it (64..427); centred on the map it hung off the village's
+left edge beside its dead close button (UX review of the main merge).
+**The blacksmith, against C286.** C286 kept the job page `Inherit`, painted the map's view columns
+black (`blacksmith_part::cover`) and moved the art `art_x` columns left, centred in them. With the
+job box `Centred` the art already sits on the original's map area, so the two together moved it
+twice. The cover and `art_x` are dropped: the map shows either side of the blacksmith, as round
+every other box over the map; the maintainer chose that. `[V]` as `screens/job/mod.rs` records it:
+`Panel_JobBlacksmith` (`0x00413155`) stops at x 480.

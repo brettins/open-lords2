@@ -146,10 +146,24 @@ pub fn item_text(ctx: &Ctx, menu: usize, item: usize) -> String {
 
 pub fn titles(ctx: &Ctx) -> [Rect; 3] {
     let captions = [title_text(ctx, 0), title_text(ctx, 1), title_text(ctx, 2)];
+    let left = bar_left(ctx);
     title_boxes(&captions, |s| match ctx.assets.shell.body.as_ref() {
         Some(f) => f.width(s),
         None => text::width(s),
     })
+    .map(|r| Rect::new(r.x + left, r.y, r.w, r.h))
+}
+
+/// #81, C296 `[D]` ours: the frame's left edge in the bar's own x. The map draws the whole
+/// frame with its 640 at the right edge; the battlefield is still a page. A
+/// bystander seat stays on the map through others' battle (`command::concerns`).
+pub fn bar_left(ctx: &Ctx) -> i32 {
+    let g = &*ctx.game;
+    if g.battle.is_some() && crate::command::concerns(g, crate::command::battle_sides(g)) {
+        0
+    } else {
+        -crate::screen::Frame::wide_origin(ctx.assets.frame_w)
+    }
 }
 
 pub fn title_boxes(captions: &[String; 3], measure: impl Fn(&str) -> i32) -> [Rect; 3] {

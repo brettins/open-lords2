@@ -16,18 +16,37 @@ impl Machine {
             canvas.origin = origin;
             screen.draw(ctx, canvas);
         }
-        canvas.origin = placed.top();
+        let (timer, net, left) = self.marks(canvas.width as i32);
+        canvas.origin = timer;
         self.draw_turn_timer(ctx, canvas);
         canvas.origin = self.tip_origin(canvas.width as i32);
         // `FUN_00476E95` comes after `FUN_0041A639` in `Battle_Frame`.
         crate::tooltip::draw(ctx, &self.tooltips, canvas);
-        canvas.origin = placed.top();
-        crate::net::draw_status(ctx, canvas);
+        canvas.origin = net;
+        crate::net::draw_status(ctx, canvas, left);
     }
 
-    /// C282: the stack's [`Placement`] in a frame `fw` wide.
+    /// #81, C296 `[D]`: the frame-wide marks stay put whichever box is on top. The
+    /// countdown is the base screen's, by End turn (`turn_clock::FRAME_X`); the net
+    /// boxes centre on the frame; the wait glyph and heartbeat keep its left edge,
+    /// `left` from the net origin. At 640 all three are 0.
+    pub(crate) fn marks(&self, fw: i32) -> (i32, i32, i32) {
+        let p = self.placed(fw);
+        let page = Frame::wide_origin(fw) / 2;
+        (p.origins.get(self.base()).copied().unwrap_or(0), page, p.shown.0 - page)
+    }
+
+    /// C282: the stack's [`Placement`] in a frame `fw` wide. C296 `[D]`: a job box over the village
+    /// sits on it, as `Panel_JobDetail` (`0x00412B33`) draws its box at x 48..448 over
+    /// `Village_Draw`'s (`0x00412143`) blit at x 64..427.
     pub(crate) fn placed(&self, fw: i32) -> Placement {
-        Placement::of(self.stack.iter().map(|s| s.frame()), fw)
+        let frames = self.stack.iter().enumerate().map(|(i, s)| match (s.frame(), s.id()) {
+            (Frame::Centred, ScreenId::Job(..)) if i > 0 && matches!(self.stack[i - 1].id(), ScreenId::Village(_)) => {
+                Frame::Inherit
+            }
+            (f, _) => f,
+        });
+        Placement::of(frames, fw)
     }
 
     /// C282: the origin of the screen the tooltip ladder reads, the top one
