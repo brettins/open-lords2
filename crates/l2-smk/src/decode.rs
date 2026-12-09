@@ -157,14 +157,14 @@ impl Decoder {
         &self.pixels
     }
 
-    /// **The frame as `_SmackToBuffer@28` (`0x403AF0`) leaves a cleared
-    /// destination**: stored width × [`Header::display_height`], borrowed when
-    /// [`YScale::Interlace`] writes the even rows and
-    /// leaves the odd ones black; [`YScale::Double`] writes each row twice.
     pub fn y_scale(&self) -> YScale {
         self.y
     }
 
+    /// **The frame as `_SmackToBuffer@28` (`0x403AF0`) leaves a cleared
+    /// destination**: stored width × [`Header::display_height`], borrowed when
+    /// [`YScale::Interlace`] writes the even rows and
+    /// leaves the odd ones black; [`YScale::Double`] writes each row twice.
     pub fn display(&self) -> std::borrow::Cow<'_, [u8]> {
         self.display_as(self.y)
     }

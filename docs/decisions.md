@@ -13144,3 +13144,5 @@ on Display, Off by default; On is the original's picture, for the Classic preset
 Timing and sound are untouched: `Player::tick` and the track never see the row mode. Tests:
 `movies/playback/input_and_drawing.rs`, `options/widget_tests/ours_rows_tests.rs`,
 `l2-smk/src/tests/decoding.rs`.
+Display's box now ends near y 446 of 480 (UX review): one more row of ours fits, a sixth does not;
+the next display enhancement goes behind a fold or into the presets (#133).

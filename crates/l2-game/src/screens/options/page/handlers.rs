@@ -172,7 +172,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Tip screens | `tip::Tips` |
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
-/// | Video scanlines | `screens::movie`, `MovieScreen::rows` |
+/// | Video scanlines | `screens::movie::rows`, at each film draw |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
