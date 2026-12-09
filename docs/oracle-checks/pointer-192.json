@@ -1,4 +1,4 @@
-{ "reviewed": "b5de09e12bd3ff36e1859f8d7820a58bc8052d39",
+{ "reviewed": "e6d4754d5d983ae8d7a447cdd092d47e989c1059",
   "date": "2026-12-08",
   "behaviours": [
     { "file": "crates/l2-game/src/events.rs", "line": 146,
