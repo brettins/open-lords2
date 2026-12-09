@@ -36,12 +36,13 @@ impl KeepPointer {
         }
     }
 
-    /// The line under the row's word: the way out, or that the desktop said no.
-    pub fn note(self, refused: bool) -> Option<&'static str> {
-        match (self, refused) {
-            (KeepPointer::Off, _) => None,
-            (_, true) => Some("Unavailable"),
-            (_, false) => Some("F10 frees it"),
+    /// The line under the row's word, only in a mode the setting holds the pointer in:
+    /// the way out, or that the desktop said no.
+    pub fn note(self, full_screen: bool, refused: bool) -> Option<&'static str> {
+        match (self.applies(full_screen), refused) {
+            (false, _) => None,
+            (true, true) => Some("Unavailable"),
+            (true, false) => Some("F10 frees it"),
         }
     }
 
@@ -253,8 +254,9 @@ mod tests {
         }
         assert_eq!(KeepPointer::from_index(9), KeepPointer::FullScreen);
         assert_eq!(KeepPointer::Always.next(), KeepPointer::Off, "the row cycles");
-        assert_eq!(KeepPointer::Off.note(true), None);
-        assert_eq!(FS.note(false), Some("F10 frees it"));
-        assert_eq!(FS.note(true), Some("Unavailable"));
+        assert_eq!(KeepPointer::Off.note(true, true), None);
+        assert_eq!(FS.note(false, false), None, "a window: nothing is held, nothing to free");
+        assert_eq!(FS.note(true, false), Some("F10 frees it"));
+        assert_eq!(KeepPointer::Always.note(false, true), Some("Unavailable"));
     }
 }
