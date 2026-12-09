@@ -52,6 +52,11 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
   `hold wasd`, `release wasd`, `text abc`, `shot name`, `close`
   (`crates/l2-game/src/remote.rs`). `$LORDS2_REMOTE/status` names the screen on top.
 - `shot name` writes `name.ppm`; `magick name.ppm name.png`. Read every frame you rely on.
+- The remote sends no letter key, double click or bare pointer move, and its frames leave
+  the pointer out. For those, use `xdotool` and `ffmpeg -f x11grab -draw_mouse 1` against the
+  run's own `DISPLAY`, after `xdotool windowfocus`. Never against the desktop's display.
+- Give each run its own name and folder. A second game started on a live run's remote
+  folder reads the same commands.
 - End what you started (docs/agents.md *Clean up processes you start*).
 
 ## 4. Reproduce and take the pictures
