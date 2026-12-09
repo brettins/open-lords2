@@ -4,7 +4,7 @@ use super::*;
 use crate::input::Event;
 use crate::screen::{Ctx, Machine, ScreenId};
 
-/// Ablate `is_armed` in `cursor` or its selection test, the stale drop in `m_key`, `disarm` in `m_overview`, `Key::Escape` in `m_key`, or `!armed` in `Machine`.
+/// Ablate `is_armed` in `cursor` or its selection test, the stale drop in `m_key` or `update_hover`, `disarm` in `m_overview`, `Key::Escape` in `m_key`, or `!armed` in `Machine`.
 #[test]
 fn an_armed_a_shows_the_attack_cursor_and_escape_disarms_before_quitting() {
     let mut b = seat();
@@ -26,6 +26,11 @@ fn an_armed_a_shows_the_attack_cursor_and_escape_disarms_before_quitting() {
     b.m_key(Key::Char('Z'), false);
     b.sel = held;
     assert!(!b.is_armed(), "an arm without a live selection is dropped, not revived");
+    b.m_key(Key::Char('A'), false);
+    let held = std::mem::take(&mut b.sel);
+    b.update_hover();
+    b.sel = held;
+    assert!(!b.is_armed(), "the pointer moving drops a dead arm too");
     b.m_key(Key::Char('A'), false);
     let (mut game, assets) = (crate::Game::new(5), crate::game::Assets::placeholder());
     game.battle = Some(Box::new(b));
