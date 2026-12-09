@@ -91,7 +91,7 @@ impl core::fmt::Display for Mismatch {
             ),
             Mismatch::Quirks { ours, theirs } => write!(
                 f,
-                "you reproduce a different set of the original's bugs: theirs {theirs:016x}, \n                 ours {ours:016x} (zero is faithful - every bug reproduced)"
+                "the fixes for the original's bugs differ: theirs {theirs:016x}, ours {ours:016x} (zero fixes none)"
             ),
             Mismatch::Seed { ours, theirs } => {
                 write!(f, "session seed {theirs:016x} does not match ours ({ours:016x})")

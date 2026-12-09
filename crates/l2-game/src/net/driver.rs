@@ -412,5 +412,10 @@ fn refusal(e: &LobbyError) -> String {
             _ => {}
         }
     }
+    for m in why {
+        if let Mismatch::Quirks { ours, theirs } = m {
+            return super::build::refused_fixes(l2_net::Quirks::from_bits(*ours), l2_net::Quirks::from_bits(*theirs));
+        }
+    }
     e.to_string()
 }
