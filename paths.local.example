@@ -22,5 +22,5 @@ GHIDRA_PROJECTS=C:\ghidra-projects
 LORDS2_SCRATCH=C:\lords2-scratch
 
 # Linux, agent sessions: where tools/run/agent.sh keeps one sandbox per worktree (its
-# build, scratch home, display). Tens of GB each: a large disk, not a small /home.
+# build, scratch home, display). Several GB each: a large disk, not a small /home.
 LORDS2_AGENT_DIR=/big-disk/lords2-agents
