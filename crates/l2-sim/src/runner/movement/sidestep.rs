@@ -17,6 +17,10 @@ mod tests_sidestep;
 #[path = "tests_swap_arm.rs"]
 mod tests_swap_arm;
 
+#[cfg(test)]
+#[path = "tests_swap_loop.rs"]
+mod tests_swap_loop;
+
 impl BattleRunner {
     /// **`FUN_004904EC` (`0x004904EC`) — a blocked man side-steps.** He
     /// re-derives the direction to his target and tries it and its rotations,
@@ -255,12 +259,19 @@ impl BattleRunner {
             return 0;
         }
         let state = self.sim.figures[self.fighters[other].sim].state;
-        // `00490000.c:35-42`: **states 2, 3 and 8 answer 0.** 2 is the corpse;
-        // 3 is `BattleMan_StateWalk` and `progress.free` is our reading of a
-        // man half-way into a cell (`[D]` on the reading, **[V]** on the
-        // refusal); 8 is `BattleMan_StateChase` (`0x00483E55`, `docs/battle.md`
-        // §14.2).
-        if state == State::Dead || !self.fighters[other].progress.free || state == State::Chasing {
+        // `00490000.c:35-42`: **states 2, 3 and 8 answer 0.** 2 is the corpse; 8 is
+        // `BattleMan_StateChase` (`0x00483E55`, `docs/battle.md` §14.2). **[V]**
+        //
+        // 3 is `BattleMan_StateWalk` (`0x0048314E`): written by `Formation_SendFigure`
+        // (`00480000.c:3887`), left only at `stepFlags & 2` (`:1362-1365`), which
+        // `BattleMan_Step` sets with no direction left and `onRoute == 0` (`:6601-6602`). So a
+        // man blocked between steps holds it [V]. We carry no state 3: `Idle`, off his target
+        // and not in state 1 is our reading of it [D], #206. State 1 is `delay`, and `barred`
+        // at 4, which the original parks at `:6583-6586` and ours leaves standing.
+        let o = &self.fighters[other];
+        let parked = o.delay > 0 || o.barred >= 4;
+        let walking = !o.progress.free || (state == State::Idle && !parked && !o.at_target());
+        if state == State::Dead || walking || state == State::Chasing {
             return 0;
         }
         // `00490000.c:44-51`: **states 4, 9 and 6 answer 1** — stepped around,

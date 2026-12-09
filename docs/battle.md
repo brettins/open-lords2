@@ -899,13 +899,22 @@ Direction each cell:
 **[V] A step is only allowed when the two cells' elevations differ by at most 1**, unless
 the destination's elevation is exactly 5. That is the whole terrain-height movement rule.
 
-Blocked by a figure of his own unit and the same troop type, walking somewhere *else*?
-`BattleMen_SwapPlaces` exchanges the two figures' positions, cells, hits and men. **[V]**
-It is a genuine swap of state between records, not a move. **Not to the same place**:
-`00490000.c:53-56` is `if (cur.tgX == other.tgX && cur.tgY == other.tgY) return 0`, so a
-marching unit — all one target — never swaps through itself. This paragraph had that
-condition the wrong way round. The whole answer, and the wait `BattleMan_Step` takes on a
-0 (`00480000.c:6456-6460`), is `BattleRunner::swap_verdict` / `friendly_step`.
+Blocked by a figure of his own unit and the same troop type, bound somewhere *else*?
+`BattleMen_SwapPlaces` (`0x0049005F`) exchanges `mapX`, `mapY`, `cellOffset`, `hits` and `men`
+between the two records and writes neither `walking` nor `dirc` (`00490000.c:58-71`). **[V]**
+So no body moves: each cell keeps the man, the wounds and the head-count it had, and the two
+records trade which of them they are. Nothing is drawn walking.
+
+It returns 0, and `BattleMan_Step` waits `(other & 1) + 1` frames (`00480000.c:6456-6460`), when:
+
+* the blocker is in state 2, 3 or 8 (`00490000.c:35-42`). State 3 is `BattleMan_StateWalk`,
+  held from `Formation_SendFigure` (`00480000.c:3887`) until the man arrives
+  (`stepFlags & 2`, `:1362-1365`), so a marching man is never swapped with, blocked or not;
+* the two share a target (`00490000.c:53-56`), so a marching unit never swaps through itself.
+
+A blocker in state 1, the wait, is in neither refusal list and is swapped with. **[V]**
+`BattleRunner::swap_verdict`, `swap_places` and `friendly_step`. Until #206 ours walked both
+men across and read state 3 as "mid-crossing".
 
 ---
 

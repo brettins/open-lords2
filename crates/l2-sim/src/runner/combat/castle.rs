@@ -142,30 +142,18 @@ impl BattleRunner {
         self.fighters[a].y = by;
         self.fighters[b].x = ax;
         self.fighters[b].y = ay;
-        // **The two men are drawn walking past each other**, not teleported.
-        // `BattleMen_SwapPlaces` (`0x0049005F`) exchanges `mapX`, `mapY` and
-        // `cellOffset` and touches neither `walking` nor `dirc`, so the
-        // original draws both of them a whole cell away in one frame; ours
-        // may not — `no_drawn_man_ever_jumps_half_a_cell_in_one_tick` counts
-        // 500 such jumps, worst 64 px. Each man takes the facing of the cell
-        // he was given and starts that crossing, which is the same cell at the
-        // same tick and a trail behind it. `[D]`.
-        for (m, from, to) in [(a, (ax, ay), (bx, by)), (b, (bx, by), (ax, ay))] {
-            if let Some(d) =
-                facing_from_delta(to.0 as i32 - from.0 as i32, to.1 as i32 - from.1 as i32)
-            {
-                self.fighters[m].facing = d;
-            }
-            self.fighters[m].progress.begin_crossing();
-            // **Both men are stood this frame.** `BattleMan_Step`
-            // (`0x0048F1DD`) returns 0 from the swap arm and
-            // `BattleMan_StateWalk` (`0x0048314E`) is `Anim_Walk(); if
-            // (BattleMan_Step(0) == 0) Anim_Stand();`, so neither man's walk
-            // counter is stepped by this move —
-            // `a_marching_man_is_drawn_at_the_phase_he_ended_the_last_tick_with`
-            // reads that counter. **[V]**.
-            self.stand(m);
-        }
+        // BattleMen_SwapPlaces 0x0049005F 00490000.c:58-71 exchanges mapX, mapY, cellOffset, hits
+        // and men, and writes neither `walking` nor `dirc`: the bodies stay, the orders cross [V]
+        let (sa, sb) = (self.fighters[a].sim, self.fighters[b].sim);
+        let (ha, ma) = (self.sim.figures[sa].hits, self.sim.figures[sa].men);
+        self.sim.figures[sa].hits = self.sim.figures[sb].hits;
+        self.sim.figures[sa].men = self.sim.figures[sb].men;
+        self.sim.figures[sb].hits = ha;
+        self.sim.figures[sb].men = ma;
+        // BattleMan_Step 0x0048F1DD returns 0 (00480000.c:6453) and BattleMan_StateWalk 0x0048314E
+        // stands on a 0; state 1 opens on Anim_Stand (0x00482F91) [V]
+        self.stand(a);
+        self.stand(b);
         self.fighters[a].path.clear();
         self.fighters[b].path.clear();
         self.occupant[by as usize * DIM + bx as usize] = Some(a as u16);

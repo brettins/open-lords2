@@ -60,7 +60,7 @@ fn walk_into(r: &mut BattleRunner, a: usize, b: usize) {
 fn men_of_one_unit_with_different_targets_swap() {
     let (mut r, a, b) = two_swordsmen();
     r.fighters[a].target = (10, 5);
-    r.fighters[b].target = (40, 40);
+    r.fighters[b].target = (10, 9);
 
     walk_into(&mut r, a, b);
 
@@ -105,7 +105,7 @@ fn an_ai_owned_comrade_is_not_swapped_with_on_a_field() {
 fn the_man_pushed_aside_waits_a_frame() {
     let (mut r, a, b) = two_swordsmen();
     r.fighters[a].target = (10, 5);
-    r.fighters[b].target = (40, 40);
+    r.fighters[b].target = (10, 9);
 
     walk_into(&mut r, a, b);
 
@@ -159,21 +159,69 @@ fn a_chasing_comrade_refuses_the_swap() {
     assert_eq!(r.fighters[a].delay, (b & 1) as u8 + 1, "so the mover waits instead");
 }
 
-/// **State 3 — walking — refuses the swap.** The original never yanks a man
-/// out of a cell he is half-way into; [`Progress::free`] is our reading of it
-/// (`[D]` on the reading, **[V]** on the refusal).
+/// State 3, `BattleMan_StateWalk` (`0x0048314E`), answers 0 at `00490000.c:38-39`. A man holds
+/// it from `Formation_SendFigure` (`00480000.c:3887`) until `stepFlags & 2` (`:1362-1365`), so
+/// blocked between steps he is still in it. [V]
+///
+/// Ablation: cut `walking` in [`BattleRunner::swap_verdict`] back to `!o.progress.free` and the
+/// second pair swaps.
 #[test]
-fn a_comrade_mid_crossing_refuses_the_swap() {
+fn a_marching_comrade_refuses_the_swap() {
+    for crossing in [true, false] {
+        let (mut r, a, b) = two_swordsmen();
+        r.fighters[a].target = (10, 5);
+        r.fighters[b].target = (40, 40);
+        if crossing {
+            r.fighters[b].progress.begin_crossing();
+        }
+
+        walk_into(&mut r, a, b);
+
+        assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 10), "state 3 is not swapped with");
+        assert_eq!(r.fighters[a].delay, (b & 1) as u8 + 1);
+    }
+}
+
+/// State 1, `BattleMan_StateDelay` (`0x00482F91`), is in neither refusal list of
+/// `BattleMen_SwapPlaces` (`00490000.c:35-51`): a waiting man is swapped with. [V]
+///
+/// Ablation: drop `!parked` from [`BattleRunner::swap_verdict`] and he is refused.
+#[test]
+fn a_waiting_comrade_is_swapped_with() {
     let (mut r, a, b) = two_swordsmen();
     r.fighters[a].target = (10, 5);
     r.fighters[b].target = (40, 40);
-    r.fighters[b].progress.begin_crossing();
-    assert!(!r.fighters[b].progress.free);
+    r.fighters[b].delay = 2;
 
     walk_into(&mut r, a, b);
 
-    assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 10), "state 3 is not swapped with");
-    assert_eq!(r.fighters[a].delay, (b & 1) as u8 + 1);
+    assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 9));
+}
+
+/// `BattleMen_SwapPlaces` (`0x0049005F`, `00490000.c:58-71`) exchanges `mapX`, `mapY`,
+/// `cellOffset`, `hits` and `men` and writes neither `walking` nor `dirc`: each cell keeps the
+/// body it had. [V]
+///
+/// Ablation: drop the `hits`/`men` exchange in [`BattleRunner::swap_places`] and the wounded man
+/// changes cells; put `begin_crossing` back and both are mid-crossing.
+#[test]
+fn a_swap_moves_no_body() {
+    let (mut r, a, b) = two_swordsmen();
+    r.fighters[a].target = (10, 5);
+    r.fighters[b].target = (10, 9);
+    let (sa, sb) = (r.fighters[a].sim, r.fighters[b].sim);
+    r.sim.figures[sa].hits = 3;
+    r.sim.figures[sa].men = 7;
+    let north = (r.sim.figures[sb].hits, r.sim.figures[sb].men);
+    let facing = (r.fighters[a].facing, r.fighters[b].facing);
+
+    walk_into(&mut r, a, b);
+
+    assert_eq!((r.fighters[b].x, r.fighters[b].y), (10, 10));
+    assert_eq!((r.sim.figures[sb].hits, r.sim.figures[sb].men), (3, 7), "(10, 10) keeps its body");
+    assert_eq!((r.sim.figures[sa].hits, r.sim.figures[sa].men), north, "and so does (10, 9)");
+    assert!(r.fighters[a].progress.free && r.fighters[b].progress.free, "nobody walks");
+    assert_eq!((r.fighters[a].facing, r.fighters[b].facing), facing, "`dirc` is not written");
 }
 
 /// **A corpse — state 2 — is neither swapped with nor waited for.** The
