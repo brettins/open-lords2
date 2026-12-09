@@ -1,0 +1,10 @@
+{ "reviewed": "eefe3417328a76aeade2435566801bffda0f922b",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 214,
+      "address": "0x00414F68", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 214,
+      "address": "0x00414F68", "verdict": "departure",
+      "note": "C283: row is ours; the painter draws group 50 rows 1-4 only and g_advancedOptWidgetCount = 4 (00410000.c:1850-1878); its state word now reuses the original's column x 0x140 at the label's y" }
+  ] }
