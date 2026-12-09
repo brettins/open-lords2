@@ -165,6 +165,7 @@ impl Screen for BattlefieldScreen {
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 if live.is_modern() {
+                    live.pointer = (x, y);
                     live.update_hover();
                     live.m_double_click(shift);
                 } else {

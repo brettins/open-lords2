@@ -236,6 +236,9 @@ impl BattleRunner {
             let part: Vec<usize> = men.iter().copied().filter(|&m| self.unit_of(m) == unit).collect();
             let made = if part.len() == self.members(unit).len() { unit } else { self.regroup_men(realm, &part) };
             if made != unit {
+                // `BattleUnit_Recentre` 0x004891AD: `group_dests` reads the unit's place this frame.
+                self.sync_positions();
+                self.units.recentre(made, &self.sim.figures, &self.positions);
                 let stance = self.modern.modes[unit].clone();
                 self.modern.modes[made] = UnitMode { queue: Vec::new(), engaged: false, ..stance };
             }

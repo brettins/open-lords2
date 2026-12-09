@@ -78,3 +78,20 @@ fn every_man_of_a_unit_can_be_sent_off_alone() {
     assert_eq!(my_units(&r), before + FIGURES - 1, "the last man keeps the unit, the rest have one each");
     assert!(was.iter().all(|&m| r.members(r.unit_of(m)) == vec![m]));
 }
+
+/// Ablate the `recentre` in `units_of_men`: the new unit stands at (0, 0) for `group_dests`, the box
+/// reaches the corner, and both units are sent off the far way.
+#[test]
+fn a_man_ordered_with_another_unit_keeps_his_place_beside_it() {
+    let mut r = duel(&[(Troop::Swordsmen, 16), (Troop::Pikemen, 4)], &[(Troop::Peasants, 1)]);
+    let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
+    put(&mut r, a, 20, 40);
+    put(&mut r, b, 26, 40);
+    let man = r.members(a)[0];
+    let mut named = men(&r, &[b]);
+    named.push(man as u8);
+    r.command(ME, &named, Verb::Move, (60, 60), None, false);
+    let made = r.unit_of(man);
+    let gap = (r.units.get(b).target_x - r.units.get(made).target_x).abs();
+    assert!(made != a && (4..=8).contains(&gap), "six cells apart before, {gap} after");
+}
