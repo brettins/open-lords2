@@ -86,6 +86,11 @@ impl SetupScreen {
                         Action::Choose(i),
                     ));
                 }
+                // Screen_HandleInput 0x004BA9C8, 004b0000.c:7438: `Hotspot_Test(&DAT_004dce30, 0xc)`,
+                // page 7's twelve boxes, so a press on another box opens its list. [V]
+                for (i, &(x, y, _)) in OPTION_CELLS.iter().enumerate() {
+                    v.push((Rect::new(x, y, OPTION_BOX_W, OPTION_BOX_H), Action::Open(i)));
+                }
             }
             SetupPage::SkirmishFile => self.skirmish_file_arms(&mut v),
             // Screen_HandleInput 0x004BA9C8, 004b0000.c:7355-7362: page 3 is the box's table. [V]
@@ -123,17 +128,6 @@ impl SetupScreen {
             .map(|(i, (_, a))| (i, a))
     }
 
-    pub(crate) fn count(&self) -> usize {
-        self.hotspots().len()
-    }
-
-    pub(crate) fn activate(&mut self, ctx: &mut Ctx) -> Transition {
-        let Some(&(_, action)) = self.hotspots().get(self.selected) else {
-            return Transition::Stay;
-        };
-        self.act(action, ctx)
-    }
-
     /// The page graph, read out of `FUN_00432B05` (page 1) and `FUN_00432CC8`
     /// (page 2).
     ///
@@ -151,7 +145,10 @@ impl SetupScreen {
         match action {
             Action::Item(i) => self.item(i, ctx),
             Action::Open(i) => {
-                self.under = self.page;
+                // FUN_00433998 0x00433998 00430000.c:1054: `if (g_setupPage != 9) DAT_00553e5c = g_setupPage`. [V]
+                if self.page != SetupPage::Dropdown {
+                    self.under = self.page;
+                }
                 self.open = i;
                 self.page = SetupPage::Dropdown;
                 self.selected = self.options.get(i);

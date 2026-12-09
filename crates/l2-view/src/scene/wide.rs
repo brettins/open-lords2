@@ -1,4 +1,4 @@
-//! #55, C286 `[D]` ours: the battlefield on a frame wider than 640. The original
+//! #55, C300 `[D]` ours: the battlefield on a frame wider than 640. The original
 //! 15 x 14 window at the camera keeps its meaning and sits in the field's middle;
 //! the extra columns go either side of it, the panel staying at x 480.
 
@@ -63,7 +63,7 @@ impl Wide {
 mod tests {
     use super::*;
 
-    /// C286. Ablation, run: `side` without the rounding cuts the first column at 853.
+    /// C300. Ablation, run: `side` without the rounding cuts the first column at 853.
     #[test]
     fn a_wide_field_keeps_the_original_window_in_its_middle() {
         assert_eq!(Wide::of(640), Wide::NONE);

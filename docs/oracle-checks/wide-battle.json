@@ -56,7 +56,7 @@
       "line": 194,
       "address": "0x004BC2E5",
       "verdict": "departure",
-      "note": "C286: near column floored at first() not 0 on a wide frame; 0 at 640 as the original"
+      "note": "C300: near column floored at first() not 0 on a wide frame; 0 at 640 as the original"
     },
     {
       "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
@@ -91,7 +91,7 @@
       "line": 165,
       "address": "0x00432221",
       "verdict": "departure",
-      "note": "C286: fit drops pointer_in on a width change so a stale wide x is not the west edge; never fires at 640"
+      "note": "C300: fit drops pointer_in on a width change so a stale wide x is not the west edge; never fires at 640"
     },
     {
       "file": "crates/l2-game/src/screens/map/paint/ui.rs",

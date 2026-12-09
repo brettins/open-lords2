@@ -56,6 +56,7 @@ const FORBIDDEN: &[&str] = &[
     "kingdom.offend(",
     "break_alliance(",
     "gift_reply(",
+    "offer_gift(",
     "trade::trade(",
     "form_alliance(",
     "pay_for_help(",

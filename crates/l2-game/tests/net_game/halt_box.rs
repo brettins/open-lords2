@@ -34,6 +34,10 @@ fn halted() -> Option<Peer> {
 /// click outside the buttons; `continue_alone`'s `Link::default()`.
 #[test]
 fn the_stopped_box_takes_every_click_and_continue_alone_keeps_the_game_running() {
+    kit::big_stack(stopped_box);
+}
+
+fn stopped_box() {
     let Some(mut a) = halted() else { l2_testkit::skip!("no install") };
     let assets = assets().unwrap();
     let mut m = Machine::new(ScreenId::Campaign);
@@ -115,6 +119,10 @@ fn front_end_palette() {
 /// Ablation: `Transition::Replace(ScreenId::Setup(SetupPage::Title))` in `answer`.
 #[test]
 fn leave_game_goes_to_the_title_page() {
+    kit::big_stack(leave_to_title);
+}
+
+fn leave_to_title() {
     let Some(mut a) = halted() else { l2_testkit::skip!("no install") };
     let assets = assets().unwrap();
     let mut m = Machine::new(ScreenId::Campaign);

@@ -10,7 +10,7 @@ use crate::command::GameCommand;
 use crate::game::Game;
 use l2_net::{
     decode_all, state_hash, Advance, Canonical, Command, Config, DesyncDump, HaltReason, Message,
-    PeerId, PlayerSlot, Resync, Session, Simulation, TcpTransport, Tick, Transport,
+    Pace, PeerId, PlayerSlot, Resync, Session, Simulation, TcpTransport, Tick, Transport,
 };
 pub use seats::name_of;
 use std::path::PathBuf;
@@ -22,8 +22,7 @@ pub const STALL_GRACE: u32 = 30;
 pub const QUIET: u32 = (5_000_000_000 / crate::clock::TICK_NS) as u32;
 /// Pumps waiting before a silent peer is dropped: sixty seconds of ticks. `[I]` ours.
 pub const TIMEOUT: u32 = (60_000_000_000 / crate::clock::TICK_NS) as u32;
-/// Ticks one pump may run to catch a peer up. `[I]` ours.
-pub const CATCH_UP: u32 = 4;
+pub use l2_net::{CATCH_UP, KEEP};
 /// Pumps a resync notice stays up: three seconds. `[I]` ours, C256.
 pub const NOTICE: u32 = (3_000_000_000 / crate::clock::TICK_NS) as u32;
 
@@ -73,11 +72,15 @@ pub struct Live {
     waiting: Vec<PlayerSlot>,
     /// C262: seats silent past [`QUIET`] whose connection is still open.
     quiet: Vec<PlayerSlot>,
+    /// #28: joiners already reported for a packet naming another seat.
+    refused: Vec<PeerId>,
+    /// `[D]` #26: the host's clock and delay; a joiner's goes unused.
+    pace: Pace,
 }
 
 impl Live {
     /// Every seat in `game.seats` plays; this peer is `game.net.me`.
-    pub fn new(transport: TcpTransport, game: &mut Game, seed: u64) -> Option<Live> {
+    pub fn new(mut transport: TcpTransport, game: &mut Game, seed: u64) -> Option<Live> {
         let me = game.net.me?;
         let slots: Vec<PlayerSlot> = game.seats.iter().map(|&(s, _)| s).collect();
         game.net.lockstep = true;
@@ -93,8 +96,14 @@ impl Live {
         if let Some(h) = host.filter(|h| slots.contains(h)) {
             session.set_authority(h);
         }
+        let joined = transport.take_joined();
         let mut live = Live::with(session, transport, malformed, origin);
         live.peers = game.net.seat_peers.clone();
+        // #28: a lobby connection the room never seated is a stranger. `[D]` a world
+        // built without the lobby (tests) has no seats and binds by first packet.
+        if game.net.hosting && !live.peers.is_empty() {
+            live.strangers = joined.into_iter().filter(|p| !live.peers.iter().any(|&(q, _)| q == *p)).collect();
+        }
         Some(live)
     }
 
@@ -121,6 +130,8 @@ impl Live {
             rejoining: Vec::new(),
             waiting: Vec::new(),
             quiet: Vec::new(),
+            refused: Vec::new(),
+            pace: Pace::default(),
         }
     }
 
@@ -150,13 +161,23 @@ impl Live {
         self.control(game);
         if !self.session.is_halted() {
             self.stage(game);
-            for _ in 0..CATCH_UP {
+            // `[D]` #26: the host runs what its clock owes; a joiner, what the host's packets allow.
+            let budget = if self.is_host() { self.pace.owe().min(CATCH_UP) } else { CATCH_UP };
+            let mut ran = 0;
+            while ran < budget {
                 self.exchange(game);
+                if ran > 0 && !self.is_host() && self.session.ready() <= KEEP {
+                    break;
+                }
                 if !self.advance(game) {
                     break;
                 }
+                ran += 1;
             }
             self.exchange(game);
+            if self.is_host() {
+                self.judge(ran);
+            }
             self.diverged(game);
             self.admit(game);
         }
@@ -198,11 +219,13 @@ impl Live {
         }
     }
 
+    /// The acks go before a `ResyncAt`: a joiner that hears of the barrier first never
+    /// compares the diverged tick, and writes no half of the dump (C256, #26).
     fn exchange(&mut self, game: &mut Game) {
-        self.diverged(game);
         while let Some(packet) = self.session.next_packet() {
             self.send_all(&Message::Tick(packet));
         }
+        self.diverged(game);
         loop {
             self.note_strangers();
             let Some((peer, bytes)) = self.transport.poll() else { break };
@@ -223,9 +246,14 @@ impl Live {
     fn from_joiner(&mut self, game: &mut Game, peer: PeerId, message: Message, bytes: &[u8]) {
         match message {
             Message::Tick(packet) if self.is_seated(peer) => {
-                if !self.peers.iter().any(|&(p, _)| p == peer) {
-                    self.peers.push((peer, packet.from));
+                if !seats::admit_sender(&mut self.peers, peer, packet.from) {
+                    if !self.refused.contains(&peer) {
+                        self.refused.push(peer);
+                        eprintln!("network: {peer:?} sent a packet as {:?}; refused (#28)", packet.from);
+                    }
+                    return;
                 }
+                self.pace.arrived(packet.tick.0, self.session.tick().0);
                 let retired = self.session.is_retired(packet.from, packet.tick);
                 match self.session.receive(packet) {
                     Ok(()) if !retired => self.send_but(peer, bytes),
@@ -233,7 +261,7 @@ impl Live {
                     Err(e) => self.session.halt(HaltReason::Protocol { detail: e.to_string() }),
                 }
             }
-            Message::Halt(reason @ HaltReason::Protocol { .. }) => self.session.halt(reason),
+            Message::Halt(reason @ HaltReason::Protocol { .. }) if self.is_seated(peer) => self.session.halt(reason),
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving => self.leaving(game, peer),
             _ => {}
@@ -252,6 +280,7 @@ impl Live {
             }
             Message::Halt(reason) => self.session.halt(reason),
             Message::ResyncAt(at) => self.session.resync_announced(at),
+            Message::Delay(d) => self.session.set_input_delay(u32::from(d).clamp(l2_net::MIN_DELAY, l2_net::MAX_DELAY)),
             Message::Resync(r) => self.pending = Some(r),
             Message::Retire { slot, from } => {
                 self.session.retire(slot, from);
@@ -268,10 +297,19 @@ impl Live {
         }
     }
 
+    fn judge(&mut self, ran: u32) {
+        self.pace.pumped(ran);
+        if let Some(d) = self.pace.judge() {
+            self.session.set_input_delay(d);
+            self.send_all(&Message::Delay(d as u8));
+        }
+    }
+
     fn advance(&mut self, game: &mut Game) -> bool {
         let mut sim = Stepper { game: &mut *game, malformed: &mut self.malformed };
         match self.session.advance(&mut sim) {
             Advance::Stepped { .. } => {
+                self.pace.stepped();
                 self.stalled = 0;
                 self.quiet.clear();
                 true

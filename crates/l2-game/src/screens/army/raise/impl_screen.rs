@@ -26,8 +26,8 @@ impl Screen for RaiseArmyScreen {
         Some("Armoury.256")
     }
 
-    fn is_overlay(&self) -> bool {
-        false
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {

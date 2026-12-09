@@ -20,7 +20,7 @@ use crate::shell::{font, Pen};
 use crate::turn::{self, TurnStep};
 
 impl Screen for BattlefieldScreen {
-    /// C286: the field widens either side of the original window; the panel keeps
+    /// C300: the field widens either side of the original window; the panel keeps
     /// the right edge.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Wide
@@ -250,6 +250,7 @@ impl Screen for BattlefieldScreen {
             ctx.game.films.finished = None;
         }
         let speed = ctx.game.prefs.scroll_speed;
+        let edge = ctx.game.scroll_dir;
         let scheme = ctx.game.prefs.battle_controls;
         let steps = if ctx.game.multiplayer || ctx.game.net.lockstep { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
@@ -258,7 +259,7 @@ impl Screen for BattlefieldScreen {
         if after_film {
             live.skip_outcome();
         }
-        live.edge_scroll(speed);
+        live.edge_scroll(edge, speed);
         // In a network game `net::frame` steps the battle on its tick.
         // Battle_Frame 004b0000.c:6940 runs the passes ticksDue times, FUN_004BB978 [V].
         for _ in 0..(0..steps).map(|_| live.ticks_this_frame()).sum::<u32>() {
@@ -410,7 +411,7 @@ impl Screen for BattlefieldScreen {
             }
         }
 
-        // C286: the banner, PAUSED and the outcome window sit where a `Centred` box
+        // C300: the banner, PAUSED and the outcome window sit where a `Centred` box
         // does, so the battle film (`MovieScreen`) lands in the window's recess.
         let own = canvas.origin;
         canvas.origin = (canvas.width as i32 - l2_view::canvas::WIDTH as i32) / 2;

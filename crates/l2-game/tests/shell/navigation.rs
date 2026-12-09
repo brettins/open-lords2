@@ -105,6 +105,11 @@ fn every_screen_the_index_lists_opens_over_it_draws_and_closes_again() {
             assert!(!m.should_quit());
             continue;
         }
+        // #96: outside a game Escape is `g_quitRequest = 1` (App_WndProc 0x004B29BE).
+        if matches!(id, ScreenId::Setup(_)) {
+            assert!(m.should_quit(), "{id:?}: Escape on a setup page quits");
+            continue;
+        }
         // No close asserted: Escape is Menu_Quit's (0x004B29BE), and several panels close only on the OK corner.
         assert!(!m.should_quit());
     }
@@ -142,8 +147,8 @@ fn a_popup_is_drawn_over_what_was_underneath() {
     // two graduated screens instead: the court, which paints over the map,
     // and the Battle Master ratings
     // The claim outlives its examples, which is what a claim is for.
-    assert!(CourtScreen::new().is_overlay(), "the court paints over what opened it");
-    assert!(!RatingsScreen::new().is_overlay(), "the ratings screen is a page of its own");
+    assert!(CourtScreen::new().frame().is_overlay(), "the court paints over what opened it");
+    assert!(!RatingsScreen::new().frame().is_overlay(), "the ratings screen is a page of its own");
 
     let mut m = Machine::new(ScreenId::Index);
     m.push(ScreenId::Court);

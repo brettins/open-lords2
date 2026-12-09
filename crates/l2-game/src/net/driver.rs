@@ -8,7 +8,7 @@ use l2_kingdom::Quirks;
 use super::link::PortMap;
 use super::relay;
 use l2_net::{
-    decode_all, Canonical, Hello, Lobby, LobbyError, LobbyEvent, Mapping, Message, NatError,
+    decode_all, Canonical, Hello, Lobby, LobbyError, LobbyEvent, Mapping, Message, Mismatch, NatError,
     NoSeat, PeerId, PlayerSlot, Rejoin, Role, Roster, Start, TcpTransport, Transport,
 };
 use super::InstallId;
@@ -398,9 +398,19 @@ fn no_seat(why: NoSeat) -> String {
     }
 }
 
+/// #35 UX: a different build explains every other mismatch, so it leads. The host
+/// sent the list, so its `ours` is the host's and `theirs` this joiner's.
 fn refusal(e: &LobbyError) -> String {
-    match e {
-        LobbyError::Incompatible(why) if why.is_empty() => "The host refused the join.".into(),
-        e => e.to_string(),
+    let LobbyError::Incompatible(why) = e else { return e.to_string() };
+    if why.is_empty() {
+        return "The host refused the join.".into();
     }
+    for m in why {
+        match m {
+            Mismatch::Protocol { ours, theirs } => return super::build::refused_protocol(*theirs, *ours),
+            Mismatch::Engine { ours, theirs } => return super::build::refused_build(theirs, ours),
+            _ => {}
+        }
+    }
+    e.to_string()
 }

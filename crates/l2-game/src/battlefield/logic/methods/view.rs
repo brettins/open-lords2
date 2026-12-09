@@ -138,23 +138,23 @@ impl LiveBattle {
         self.cam = (c.x as i32, c.y as i32);
     }
 
-    /// C286: the camera for a frame `frame_w` wide. Drawing passes the canvas's
+    /// C300: the camera for a frame `frame_w` wide. Drawing passes the canvas's
     /// width: under a box the battle is not refitted, so `wide` may be stale.
     pub fn camera_at(&self, frame_w: i32) -> l2_view::scene::Camera {
         l2_view::scene::Wide::of(frame_w).camera(self.cam.0, self.cam.1)
     }
 
-    /// C286: `VIEW` from the field's left edge, 0 at 640, for input at the fitted width.
+    /// C300: `VIEW` from the field's left edge, 0 at 640, for input at the fitted width.
     pub fn view(&self) -> Rect {
         view_of(self.wide)
     }
 
-    /// C286: `view` for a frame `frame_w` wide, for drawing.
+    /// C300: `view` for a frame `frame_w` wide, for drawing.
     pub fn view_at(&self, frame_w: i32) -> Rect {
         view_of(l2_view::scene::Wide::of(frame_w))
     }
 
-    /// C286: refit to a frame `frame_w` wide; the camera keeps the original
+    /// C300: refit to a frame `frame_w` wide; the camera keeps the original
     /// window, so the cells under the screen's centre stay there.
     pub fn fit(&mut self, frame_w: i32) {
         let wide = l2_view::scene::Wide::of(frame_w);
@@ -278,30 +278,6 @@ impl LiveBattle {
     }
 
 
-    /// `Map_EdgeScroll` (`0x00432221`) — the pointer against the outermost pixel
-    /// of the screen. Unlike the campaign map's, the battle's is never disabled
-    /// by a zoom: the `g_mapZoom == 2` early-out is guarded on
-    /// `g_battlePhase == 0`.
-    pub fn edge_direction(&self) -> Option<ScrollDir> {
-        if !self.pointer_in {
-            return None;
-        }
-        let (x, y) = self.pointer;
-        let (w, e) = (x <= self.wide.left, x >= 639);
-        let (n, s) = (y <= 0, y >= 479);
-        match (n, e, s, w) {
-            (true, false, false, false) => Some(ScrollDir::N),
-            (true, true, false, false) => Some(ScrollDir::NE),
-            (false, true, false, false) => Some(ScrollDir::E),
-            (false, true, true, false) => Some(ScrollDir::SE),
-            (false, false, true, false) => Some(ScrollDir::S),
-            (false, false, true, true) => Some(ScrollDir::SW),
-            (false, false, false, true) => Some(ScrollDir::W),
-            (true, false, false, true) => Some(ScrollDir::NW),
-            _ => None,
-        }
-    }
-
     /// `Map_ScrollStep` (`0x00431F59`)'s battle half, through
     /// `Map_ScrollThrottle`'s interval.
     ///
@@ -313,8 +289,8 @@ impl LiveBattle {
     /// a second.
     ///
     /// // arm: 0x00432221/battle-edge-scroll hover-at-edge
-    pub fn edge_scroll(&mut self, scroll_speed: i32) -> bool {
-        let Some(dir) = self.edge_direction() else {
+    pub fn edge_scroll(&mut self, edge: Option<l2_view::campaign::Dir>, scroll_speed: i32) -> bool {
+        let Some(dir) = edge else {
             self.scroll_wait = 0;
             return false;
         };
@@ -325,7 +301,7 @@ impl LiveBattle {
         // Map_ScrollStep 0x00431F59 in g_battlePhase 2 -> Map_ScrollThrottle 0x004BBBE3 reads g_optScrollSpeed.
         // A battle is never screen 0x10, the map's move order [I].
         self.scroll_wait = crate::screen::pace::scroll_interval_ticks(scroll_speed, false);
-        let (dx, dy) = dir.delta();
+        let (dx, dy) = crate::battlefield::cell_step(dir);
         let before = self.cam;
         self.cam = (self.cam.0 + dx, self.cam.1 + dy);
         self.clamp_cam();

@@ -1,0 +1,7 @@
+{ "reviewed": "7efef5b43c1cf99620f69f396a80caa4cca99e1f",
+  "date": "2026-12-07",
+  "behaviours": [
+    {"file": "crates/l2-game/src/net/live/seats.rs", "line": 23, "address": "0x0043EAC1", "verdict": "departure", "note": "bound connection may send only its bound seat; Net_ApplyPacket keeps sender id (DAT_00515b28) only for replies, handlers read the lord from the payload; netcode exception per CLAUDE.md"},
+    {"file": "crates/l2-game/src/net/live/seats.rs", "line": 26, "address": "0x0043EAC1", "verdict": "departure", "note": "unbound connection refused a seat another connection holds; no such guard in the original; netcode exception"},
+    {"file": "crates/l2-game/src/net/live/seats.rs", "line": 29, "address": "0x0043EAC1", "verdict": "departure", "note": "first packet binds an unbound connection to its named free seat, as the prior code did; honest path unchanged (lobby seats() feeds seat_peers, joiner's me is its roster slot)"}
+  ] }

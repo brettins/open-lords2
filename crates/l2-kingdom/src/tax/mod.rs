@@ -17,6 +17,9 @@ use l2_net::Quirks;
 pub const FREE_TAX_RATE: i32 = 5;
 
 #[cfg(test)]
+mod stored;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -91,8 +94,9 @@ mod tests {
         for id in 1..=4 {
             counties[id].owner = 1;
             counties[id].tax_rate = 0;
+            recompute_preview(T, &mut counties[id]);
         }
-        sum_empire_happiness(T, &mut counties, &mut realms, 4, Q);
+        sum_empire_happiness(&counties, &mut realms, 1, 4, Q);
         assert_eq!(realms[1].tax_hap_empire, 0);
         for id in 1..=4 {
             assert_eq!(counties[id].tax_hap_other, 0);
@@ -108,7 +112,8 @@ mod tests {
             counties[id].population = 400;
         }
         counties[2].tax_rate = 25;
-        sum_empire_happiness(T, &mut counties, &mut realms, 4, Q);
+        recompute_preview(T, &mut counties[2]);
+        sum_empire_happiness(&counties, &mut realms, 1, 4, Q);
 
         assert_eq!(realms[1].tax_hap_empire, -2);
 
@@ -150,22 +155,28 @@ mod tests {
         counties[1].owner = 1;
         counties[2].owner = 2;
         counties[2].tax_rate = 30;
-        sum_empire_happiness(T, &mut counties, &mut realms, 2, Q);
+        recompute_preview(T, &mut counties[2]);
+        sum_empire_happiness(&counties, &mut realms, 1, 2, Q);
+        sum_empire_happiness(&counties, &mut realms, 2, 2, Q);
         assert_eq!(realms[1].tax_hap_empire, 0);
         assert_eq!(realms[2].tax_hap_empire, -3, "rate 30 is -3 in the table, not -25");
     }
 
     #[test]
-    fn an_unowned_county_contributes_to_no_realm() {
+    fn an_unowned_county_contributes_to_realm_zero_only() {
         let mut counties = vec![County::new(); 3];
         let mut realms = vec![Realm::new(); 6];
         counties[1].owner = 0;
         counties[1].tax_rate = 40;
-        sum_empire_happiness(T, &mut counties, &mut realms, 1, Q);
-        for r in realms.iter() {
-            assert_eq!(r.tax_hap_empire, 0);
+        recompute_preview(T, &mut counties[1]);
+        for owner in 0..6 {
+            sum_empire_happiness(&counties, &mut realms, owner, 1, Q);
         }
         assert_eq!(counties[1].tax_hap_other, -7, "rate 40 is -7 in the table, not -35");
+        assert_eq!(realms[0].tax_hap_empire, -7, "0x0044B99A sums realm 0 like any other");
+        for r in realms.iter().skip(1) {
+            assert_eq!(r.tax_hap_empire, 0);
+        }
     }
 
     #[test]
@@ -176,7 +187,7 @@ mod tests {
             counties[1].owner = 1;
             counties[1].population = 400;
             counties[1].tax_rate = rate;
-            sum_empire_happiness(T, &mut counties, &mut realms, 1, Q);
+            recompute(T, &mut counties, &mut realms, 1, 1, Q);
             let empire = realms[1].tax_hap_empire as i32;
             collect(T, &mut counties[1], empire);
 

@@ -65,6 +65,7 @@ impl Game {
             films: crate::movie::Reel::default(),
             pace: Default::default(),
             pulses: Default::default(),
+            scroll_dir: None,
             unit_frames: UnitFrames::default(),
             // `Game_NewGame` (`0x00497CED`) writes 0 into `DAT_0055CE7C`,
             // new game opens the standings on *"Most counties,"*.

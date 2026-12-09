@@ -20,9 +20,11 @@ impl Order for OrderCastle {
             return Castled::Refused(why);
         }
         let owner = county.owner as usize;
-        let Kingdom { counties, realms, campaign, options, .. } = &mut game.kingdom;
+        let Kingdom { counties, realms, campaign, options, county_count, .. } = &mut game.kingdom;
         let Some(realm) = realms.get_mut(owner) else { return Castled::Ownerless };
         industry::order_castle(&t, &mut counties[self.county as usize], realm, self.castle, options.quirks);
+        // `Castle_Order`'s `Tax_RecomputePreview` ends in `Tax_SumEmpireHappiness` (`0x0044B988`).
+        l2_kingdom::tax::sum_empire_happiness(&counties[..], realms, owner, *county_count, options.quirks);
         l2_kingdom::map::stamp_castle_terrain(&mut campaign.map, self.county, self.castle);
         l2_kingdom::movement::evict_castle_plot(&campaign.move_cost, &campaign.map, &mut campaign.units, self.county);
         Castled::Ordered
@@ -229,6 +231,9 @@ impl Order for SendLetter {
         }
         // `Net_ReadField(&g_diploLetter + from * 0xCA, 0xCA)`; `FUN_0040210C(draft, 199)`.
         letters[usize::from(from)] = self.text.chars().take(199).collect();
+        if self.kind == 0 {
+            l2_kingdom::diplomacy::offer_gift(&mut game.kingdom.realms, from, self.to, self.gold);
+        }
         if self.kind > 0x0C {
             return;
         }

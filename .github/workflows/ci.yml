@@ -174,3 +174,7 @@ jobs:
       # PR #63: main merged in, #65 #66 #30 #70 flagged.
       - name: push-gate flags only a branch's own commits
         run: node tools/review/push-gate-check.js
+
+      # #120: the reuse listing and the file-size hook's two warnings.
+      - name: reuse.js and file-size.js detect what they name
+        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js

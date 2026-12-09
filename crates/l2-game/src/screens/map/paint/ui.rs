@@ -67,7 +67,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
         Some(c) => {
             c.draw_menu_bar_background(canvas);
             // `Screen_DrawMenuBar`: `Ui_DrawBevelRect(0, 0, 0x280, 0x18)` after the strips.
-            // C282, C286: the bar runs to the frame's left edge, on the map and the field.
+            // C282, C300: the bar runs to the frame's left edge, on the map and the field.
             let left = canvas.left().min(0);
             c.draw_menu_bar_left(canvas);
             crate::screens::siege::bevel_rect(canvas, left, 0, 0x280 - left, 0x18);

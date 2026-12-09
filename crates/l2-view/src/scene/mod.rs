@@ -259,7 +259,7 @@ pub struct OverviewSheets {
 pub struct Camera {
     pub x: usize,
     pub y: usize,
-    /// C286: the original window's place in a wider field; `NONE` at 640.
+    /// C300: the original window's place in a wider field; `NONE` at 640.
     pub wide: Wide,
 }
 

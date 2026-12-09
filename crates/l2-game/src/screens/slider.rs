@@ -85,11 +85,7 @@ impl Screen for SliderScreen {
         "Value spinner - screen 0x21".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
-
-    /// #81, C285 `[D]`: `Screen_SliderBox` 0x0040CD58 at `Ui_OpenSlider`'s 0xA0: x 144..384, centred on the original's map area, so on the
+    /// #81, C296 `[D]`: `Screen_SliderBox` 0x0040CD58 at `Ui_OpenSlider`'s 0xA0: x 144..384, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred

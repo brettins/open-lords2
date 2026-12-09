@@ -71,7 +71,7 @@ fn drawing_the_dialogs_changes_no_state_at_all() {
 #[test]
 fn both_screens_are_insets_over_the_map() {
     for id in [ScreenId::Diplomacy, ScreenId::DiploCompose(2, 0)] {
-        assert!(id.build().is_overlay(), "{id:?} is drawn over what was there");
+        assert!(id.build().frame().is_overlay(), "{id:?} is drawn over what was there");
     }
 }
 

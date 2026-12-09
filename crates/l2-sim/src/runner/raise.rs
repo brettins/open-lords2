@@ -137,6 +137,10 @@ impl BattleRunner {
                 // south and vice versa. **[D]**
                 let facing = if y < 41 { 4 } else { 0 };
                 self.occupant[y as usize * DIM + x as usize] = Some(self.fighters.len() as u16);
+                // BattleUnit_Create 0x00480662 00480000.c:228 FUN_0049207E(mapX, mapY) [V]
+                if crate::fire::is_engine(troop) {
+                    self.field.mark_engine(x, y, true);
+                }
                 self.fighters.push(Fighter {
                     sim,
                     troop,

@@ -1,0 +1,22 @@
+{ "reviewed": "3eb58f78b8f8545b4824902ab5ce5d3f714bd1aa",
+  "date": "2026-12-07",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 65,
+      "address": "0x004B29BE", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 62,
+      "address": "0x004B29BE", "verdict": "departure",
+      "note": "import report (#100, [D] ours, import.rs:1) takes Escape before the quit on page 7; the original has no such box, its Escape quits on every page" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 169,
+      "address": "0x004BA9C8", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 161,
+      "address": "0x004BA9C8", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 164,
+      "address": "0x0042FF10", "verdict": "mismatch",
+      "note": "right release on page 9 is gated in the original by DAT_0053f648 == DAT_00553114 (00420000.c:7447, hover index unchanged since last frame; FUN_00433998 resets it to -1 on open); ours closes on any RightClick. Filed as #97: the guard is missing from all four setup right-release arms." },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/hits.rs", "line": 92,
+      "address": "0x004BA9C8", "verdict": "match",
+      "note": "" }
+  ] }
