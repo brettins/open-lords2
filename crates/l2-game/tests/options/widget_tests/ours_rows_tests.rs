@@ -174,16 +174,14 @@ fn tips_once_is_yes_by_default_and_no_is_the_original_every_launch() {
     assert!(game.prefs.tips_once, "C301: Yes by default, the maintainer's choice against App_WinMain 00400000.c:8251");
     let mut screen = OptionsScreen::new(Page::Help);
     let once = mid(row(Page::Help, Setting::TipsOnce).hit());
-    l2_game::tip::show(&mut game, 201);
-    assert_eq!(game.prefs.tips_read, 0b10, "kept from the first tip, with nothing pressed");
+    l2_game::tip::dismissed(&mut game, 201);
+    assert_eq!(game.prefs.tips_read, 0b10, "kept from the first tip closed, with nothing pressed");
     assert_eq!(press_and_wait(&mut screen, &mut game, &assets, once.0, once.1), Transition::Stay);
     assert_eq!((game.prefs.tips_once, game.prefs.tips_read), (false, 0), "No is the original: none kept");
-    game.tips.reset();
-    game.tips.restore();
-    l2_game::tip::show(&mut game, 200);
+    l2_game::tip::dismissed(&mut game, 200);
     assert_eq!(game.prefs.tips_read, 0, "nothing is kept while the row says No");
     press_and_wait(&mut screen, &mut game, &assets, once.0, once.1);
-    assert_eq!((game.prefs.tips_once, game.prefs.tips_read), (true, 0b1), "Yes keeps the tip already read");
+    assert_eq!((game.prefs.tips_once, game.prefs.tips_read), (true, 0b11), "Yes keeps the tips already read");
 
     let tips = mid(row(Page::Help, Setting::TipScreens).hit());
     press_and_wait(&mut screen, &mut game, &assets, tips.0, tips.1);

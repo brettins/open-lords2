@@ -85,11 +85,6 @@ pub fn show(game: &mut Game, group: u16) -> bool {
     }
     game.tips.hosting = true;
     game.tips.shown[i] = true;
-    game.tips.read |= 1 << i;
-    // [D] C301: the bit is in `prefs.ini` by the end of this tick (`App::persist_prefs`).
-    if game.prefs.tips_once {
-        game.prefs.tips_read |= 1 << i;
-    }
     game.tips.shows = game.tips.shows.wrapping_add(1);
     let player = game.player;
     let record = Record {
@@ -104,6 +99,17 @@ pub fn show(game: &mut Game, group: u16) -> bool {
     };
     game.messages.enqueue(record, player);
     true
+}
+
+/// C301, `[D]` ours: `Msg_Dismiss` (`0x00476768`) closing a tip's window is the player having read
+/// it. Not `Tip_Show`: a tip posted and never closed shows again. In `prefs.ini` by the end of
+/// the tick (`App::persist_prefs`).
+pub fn dismissed(game: &mut Game, group: u16) {
+    let Some(i) = index(group) else { return };
+    game.tips.read |= 1 << i;
+    if game.prefs.tips_once {
+        game.prefs.tips_read |= 1 << i;
+    }
 }
 
 /// C301, `[D]` ours: start-up with `Prefs::tips_once`, after `Options_Load` (`0x004AE1B8`).

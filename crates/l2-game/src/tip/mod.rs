@@ -171,8 +171,8 @@ pub struct Tips {
     /// count the director diffs, the same shape as
     /// [`crate::screen::Machine::clicks`], and nothing flows back.
     shows: u32,
-    /// C301, `[D]` ours: the groups `Tip_Show` posted or an earlier run kept, as
-    /// [`READ_MASK`]'s bits. Not `shown`: [`Tips::resume`] marks tips nobody read.
+    /// C301, `[D]` ours: the groups whose window `Msg_Dismiss` closed or an earlier run kept, as
+    /// [`READ_MASK`]'s bits. Not `shown`: `Tip_Show` and [`Tips::resume`] mark tips nobody read.
     read: u32,
 }
 

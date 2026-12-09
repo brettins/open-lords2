@@ -1,19 +1,23 @@
 use super::*;
 use l2_game::game::Prefs;
 
-/// C301, #187. Ablate the `tips_once` block in `tip::show`: nothing reaches `prefs.ini`.
+/// C301, #187. Ablate the `tip::dismissed` call in `message::dismiss`, or its `tips_once` block:
+/// nothing reaches `prefs.ini`. Move the two lines into `tip::show`: a tip nobody closed is kept.
 #[test]
-fn a_tip_posted_is_in_the_preferences_that_tick_and_only_with_the_switch() {
+fn a_tip_closed_is_in_the_preferences_that_tick_and_only_with_the_switch() {
     let (mut g, a, mut m) = campaign();
     g.prefs.tips_once = false;
     ticks_until_posted(&mut m, &mut g, &a, 40).expect("Game Objectives");
     assert_eq!(open_group(&g), Some(200));
+    l2_game::message::dismiss(&mut g);
     assert_eq!(g.prefs.tips_read, 0, "the original keeps no record: g_tipShown is outside g_options");
 
     let (mut g, a, mut m) = campaign();
     assert!(g.prefs.tips_once, "C301: the default");
     ticks_until_posted(&mut m, &mut g, &a, 40).expect("Game Objectives");
-    assert_eq!(g.prefs.tips_read, 0b1, "group 200 is bit 0, set when Tip_Show sets g_tipShown");
+    assert_eq!(g.prefs.tips_read, 0, "posted and not yet closed: a kill here shows it again");
+    l2_game::message::dismiss(&mut g);
+    assert_eq!(g.prefs.tips_read, 0b1, "group 200 is bit 0, set by Msg_Dismiss 0x00476768");
     assert!(l2_game::prefs::encode(&g.prefs).contains("\nTipsRead=1\t"));
 }
 
@@ -27,6 +31,7 @@ fn the_next_run_skips_the_tips_already_read() {
     assert!(g.tips.shown(200) && g.tips.shown(201) && !g.tips.shown(202));
     assert_eq!(ticks_until_posted(&mut m, &mut g, &a, 40), Some(21), "App_WinMain's twenty frames still run");
     assert_eq!(open_group(&g), Some(202), "200 and 201 were read in an earlier run");
+    l2_game::message::dismiss(&mut g);
     assert_eq!(g.prefs.tips_read, 0b111);
 
     let (mut g, a, mut m) = campaign();

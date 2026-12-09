@@ -13179,8 +13179,9 @@ Issue #187: a player reopened the game and met the tip screens again. Nothing wa
 preset does not turn it off; a `prefs.ini` from before the key reads as on. Each tip shows the
 first time its screen is met, on whichever launch that is, and never again.
 On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
-`TipsRead=`: `tip::show` sets the bit where `Tip_Show` sets the byte, `App::persist_prefs` writes
-it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
+`TipsRead=`: `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
+window, not where `Tip_Show` sets the byte, so a tip posted and never closed shows again;
+`App::persist_prefs` writes it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
 clears the bits with the table, so off and on shows them all again; turning the switch on keeps
 the tips of the run, turning it off keeps none. lords2-hd shows each scroll once.
 **The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
