@@ -126,7 +126,8 @@ fn b3_a_found_weapon_follows_the_county_id_or_the_countys_own_smithy() {
             &mut pa,
             l2_kingdom::event::EventKind::WeaponsFound,
             Season::Spring,
-            faithful
+            faithful,
+            &mut l2_kingdom::map::CampaignMap::default()
         ));
         let mut b = county();
         let mut pb = l2_kingdom::event::RealmPurse::default();
@@ -136,7 +137,8 @@ fn b3_a_found_weapon_follows_the_county_id_or_the_countys_own_smithy() {
             &mut pb,
             l2_kingdom::event::EventKind::WeaponsFound,
             Season::Spring,
-            fixed
+            fixed,
+            &mut l2_kingdom::map::CampaignMap::default()
         ));
 
         let found = |p: &l2_kingdom::event::RealmPurse| {

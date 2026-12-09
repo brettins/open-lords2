@@ -70,6 +70,8 @@ fn two_copies_fed_the_same_orders_hash_alike_every_tick() {
     eprintln!("{SEASONS} seasons in {t} frames; asked {}, reports {}", script.asked, script.reports);
     assert_eq!(a.malformed, 0);
     assert!(ai_done, "no AI realm finished a turn");
+    // #160: AI lords and the turn act without commands; the script's orders are a player's.
+    assert_eq!(a.game.net.refused, 0, "admit refused an honest order");
     let county = &a.game.kingdom.counties[script.county as usize];
     assert_eq!(county.tax_rate, 3, "SetTaxRate never reached the kingdom");
     assert!(script.asked > 0, "the march into realm {foe}'s army raised no battle");

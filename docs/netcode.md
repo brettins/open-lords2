@@ -1395,6 +1395,12 @@ have enabled.
   puts full state on every peer, so a modified client can see through fog of war.
   This is a game played with people you chose to play with. Saying so plainly is
   better than implying a protection that does not exist.
+  What a command *does* is checked (#160): `Game::apply` refuses a command that names a
+  county or unit its seat does not own, an index past the end, or a negative amount
+  (`command/admit.rs`). A refusal is a no-op on every peer, because the verdict reads only the
+  digested world, the seat table and the payload, and it is logged on each seat.
+  A new command does not compile without its claims, and fails `admit_tests.rs` until it has
+  a row there.
 - **No encryption or authentication in v1.** Sessions are between people who
   exchanged an address out of band. If this ever ships to strangers, it becomes
   a `Transport` concern and is solved there, not by sprinkling it through the

@@ -97,6 +97,7 @@ fn every_one_of_the_nine_ceilings_is_refreshed() {
         false,
         &realm,
         industry::WeaponShare::UNSHARED,
+        l2_net::Quirks::FAITHFUL,
     );
 
     let refreshed: Vec<usize> =
@@ -131,7 +132,7 @@ fn the_grain_ceiling_is_computed_in_all_four_seasons() {
     c.crop[1] = 480; // a standing crop for the two growing steps and the harvest
 
     for season in [Season::Spring, Season::Summer, Season::Autumn, Season::Winter] {
-        let grain = land::grain_labour_estimate(t, &c, season, false)
+        let grain = land::grain_labour_estimate(t, &c, season, false, l2_net::Quirks::FAITHFUL)
             .unwrap_or_else(|| panic!("{season:?} still has no grain ceiling"));
         assert!(grain.useful > 0, "{season:?} should want somebody on the fields");
         assert_eq!(
@@ -142,7 +143,7 @@ fn the_grain_ceiling_is_computed_in_all_four_seasons() {
     }
 
     c.pop_band = 0;
-    assert_eq!(land::grain_labour_estimate(t, &c, Season::Summer, false), None);
+    assert_eq!(land::grain_labour_estimate(t, &c, Season::Summer, false, l2_net::Quirks::FAITHFUL), None);
 }
 
 #[test]

@@ -179,7 +179,7 @@ fn a_plague_adds_a_percentage_of_the_deaths_plus_ten() {
         c.health_band = 2;
         let mut purse = crate::event::RealmPurse::default();
         let plague = crate::event::EventKind::Plague;
-        assert!(crate::event::fire(&mut c, 1, &mut purse, plague, season, Q));
+        assert!(crate::event::fire(&mut c, 1, &mut purse, plague, season, Q, &mut crate::map::CampaignMap::default()));
         assert_eq!(c.health_band, 2, "the handler stores the meter only, C273");
         crate::health::update(T, &mut c, false, Q);
         assert_eq!(c.health_band, 1, "Health_UpdateAll bands the 25");
@@ -208,7 +208,7 @@ fn a_wedding_adds_a_percentage_of_the_births_plus_ten() {
         c.health_band = 2;
         let mut purse = crate::event::RealmPurse::default();
         let wedding = crate::event::EventKind::WeddingFever;
-        assert!(crate::event::fire(&mut c, 1, &mut purse, wedding, season, Q));
+        assert!(crate::event::fire(&mut c, 1, &mut purse, wedding, season, Q, &mut crate::map::CampaignMap::default()));
 
         update_one(T, &mut c, season, Q);
         assert_eq!(c.event_population_swing, swing, "{season:?}: the letter's figure");
