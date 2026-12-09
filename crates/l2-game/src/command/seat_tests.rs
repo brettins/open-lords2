@@ -14,7 +14,7 @@ fn the_defending_seat_sees_that_its_opponent_has_the_choice() {
     assert_eq!(q.choice_for(&g, 2), q.choice_owner, "single player reads the world's value");
 }
 
-/// C260. Ablations: the slot-0 refusal in `ToComputer::run`; `game.seats.retain`;
+/// C260. Ablations: `Host` in `ToComputer`'s claims; `game.seats.retain`;
 /// #29's `forget_offers` in `ToComputer::run`.
 #[test]
 fn only_the_host_hands_a_seat_to_the_computer_and_the_seat_is_dropped() {
