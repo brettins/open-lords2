@@ -46,16 +46,17 @@ use l2_kingdom::Options;
 
 
 
-/// Plane-0 bits, under the names `docs/decisions.md` C25 settled.
-mod bit {
-    pub const TOWN: u8 = 0x40;
-    pub const SITE: u8 = 0x80;
-    pub const PLOT: u8 = 0x10;
-    pub const FARM: u8 = 0x20;
-    /// The county boundary. `FUN_0046C147` masks it off before classifying a
-/// neighbour, so it can never make a tile stop being farmland.
-    pub const BOUNDARY: u8 = 0x02;
-}
+use l2_kingdom::map::flags;
+
+const _: () = {
+    use l2_formats::maps::flags as file;
+    assert!(file::NO_COUNTY == flags::NO_COUNTY);
+    assert!(file::FARMLAND == flags::FARMLAND);
+    assert!(file::COUNTY_BOUNDARY == flags::BOUNDARY);
+    assert!(file::CASTLE == flags::CASTLE);
+    assert!(file::SETTLEMENT == flags::SETTLEMENT);
+    assert!(l2_formats::maps::MAX_COUNTY_ID == MAX_COUNTY_ID);
+};
 
 const BANK_LAYER: u8 = 0x1C;
 const BANK_MTNS: u8 = 0x04;
