@@ -45,7 +45,9 @@ impl SetupScreen {
         if self.network {
             return self.open_lobby(ctx);
         }
-        let settings = self.options.commit(HUMAN_PLAYERS, ctx.game.kingdom.options.quirks);
+        // [D] #133: Enhanced's battle fixes, single player; open_lobby above never reaches here.
+        let quirks = crate::game::single_player(&ctx.game.prefs, ctx.game.kingdom.options.quirks);
+        let settings = self.options.commit(HUMAN_PLAYERS, quirks);
         self.unhonoured = settings.unhonoured();
         let slot = self.map;
         // FUN_004335F0 00430000.c:951 `Setup_StartGame(); DAT_0052afa4 = 1;` [V]
@@ -105,7 +107,7 @@ impl SetupScreen {
             self.failure = Some("the campaign has no first map".into());
             return Transition::Stay;
         };
-        let settings = row.settings(ctx.game.kingdom.options.quirks);
+        let settings = row.settings(crate::game::single_player(&ctx.game.prefs, ctx.game.kingdom.options.quirks));
         self.unhonoured = settings.unhonoured();
         self.map = row.scenario;
         self.map_read = false;

@@ -129,6 +129,12 @@ pub struct Prefs {
     pub wasd_pan: bool,
     /// [D] ours, #192: when the window holds the pointer. Full screen only by default.
     pub keep_pointer: crate::pointer_grab::KeepPointer,
+    /// [D] ours, #133: Classic or Enhanced has been picked; until then the first start asks.
+    pub style_chosen: bool,
+    /// [D] ours, #133: the battle quirks fixed at a single-player start. Off by default.
+    pub battle_fixes: bool,
+    /// [D] ours, #133: the Modern battle tip has been shown, so it is not shown again.
+    pub modern_tip_seen: bool,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
     pub kept: crate::prefs::Kept,
     /// [D] ours, C257: this install's id, generated once; a resumed network game seats by it.
@@ -181,6 +187,9 @@ impl Default for Prefs {
             battle_controls: BattleControls::Classic,
             wasd_pan: true,
             keep_pointer: Default::default(),
+            style_chosen: false,
+            battle_fixes: false,
+            modern_tip_seen: false,
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,
         }

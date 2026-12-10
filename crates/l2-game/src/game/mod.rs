@@ -17,6 +17,8 @@
 //! tile-set in it.
 
 mod settings;
+mod style;
+pub use style::{single_player, Part, Style, BATTLE_FIXES};
 pub use settings::*;
 mod quirk_set;
 pub use quirk_set::*;
