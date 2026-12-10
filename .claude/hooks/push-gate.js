@@ -6,7 +6,7 @@
 //                                           docs/oracle-checks/*.json
 //   code       any source file              a code-review marker from
 //                                           tools/review/mark.js code
-//   testkit    any file that is not prose   a green `cargo test -p l2-testkit`
+//   testkit    every push with commits      a green `cargo test -p l2-testkit`
 //                                           at the pushed tip, recorded by
 //                                           tools/review/mark.js testkit (#231)
 //
@@ -141,10 +141,8 @@ function codeMarkers(repo) {
 }
 
 // #231: all 8 red CI runs of 80 failed on tests that read the tree, 9 of 10 failures in l2-testkit.
-const PROSE = (f) => /\.(md|html)$/.test(f);
 function testkit(repo, r) {
   if (!r.commits.length || tryGit(repo, 'cat-file', '-e', `${r.tip}:crates/l2-testkit/Cargo.toml`) === null) return [];
-  if (r.commits.every((c) => touched(repo, c).every(PROSE))) return [];
   const dir = path.join(path.resolve(repo, git(repo, 'rev-parse', '--git-common-dir')), 'l2-reviews');
   if (fs.existsSync(path.join(dir, `testkit-${r.tip}.json`))) return [];
   return [`  ${r.tip.slice(0, 9)} ${git(repo, 'log', '-1', '--format=%s', r.tip)}  (needs an l2-testkit run)`];

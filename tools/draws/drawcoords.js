@@ -254,8 +254,12 @@ function check(snap) {
   }
   const stored = JSON.parse(fs.readFileSync(STORE, 'utf8'));
   let bad = 0;
-  for (const [k, least] of Object.entries(stored.floor || {})) {
-    if (snap.totals[k] < least) {
+  for (const k of ['compared', 'exact']) {
+    const least = (stored.floor || {})[k];
+    if (!Number.isInteger(least)) {
+      bad++;
+      console.error(`drawcoords: ${STORE} has no floor.${k}`);
+    } else if (snap.totals[k] < least) {
       bad++;
       console.error(`drawcoords: ${k} fell to ${snap.totals[k]} from ${least}: a placement regression`);
     }

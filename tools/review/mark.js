@@ -39,10 +39,12 @@ function usage(why) {
 const args = process.argv.slice(2);
 const kind = args.shift();
 if (kind === 'testkit') {
-  if (git('status', '--porcelain', '--untracked-files=no')) usage('testkit marks a commit: commit or set aside your changes first');
+  const dirty = () => git('status', '--porcelain');
+  if (dirty()) usage('testkit marks a commit: commit or remove every change and untracked file first');
   const commit = git('rev-parse', 'HEAD');
   const run = spawnSync('cargo', ['test', '-p', 'l2-testkit', '--no-fail-fast'], { cwd: git('rev-parse', '--show-toplevel'), stdio: 'inherit' });
-  if (run.status !== 0) { process.stderr.write('mark.js: l2-testkit is red; nothing marked\n'); process.exit(1); }
+  if (run.status !== 0) { process.stderr.write(`mark.js: ${run.error ? 'cargo did not start' : 'l2-testkit is red'}; nothing marked\n`); process.exit(1); }
+  if (git('rev-parse', 'HEAD') !== commit || dirty()) usage('the tree changed during the run; nothing marked');
   const dir = path.join(path.resolve(git('rev-parse', '--git-common-dir')), 'l2-reviews');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `testkit-${commit}.json`), JSON.stringify({ commit, date: new Date().toISOString() }) + '\n');
