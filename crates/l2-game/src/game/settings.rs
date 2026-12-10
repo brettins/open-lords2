@@ -123,8 +123,7 @@ pub struct Prefs {
     pub video_scanlines: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
-    /// #169, C307, `[D]` ours: the view's outline on both minimaps and the battle overview's
-    /// drag. Unset, it follows `battle_controls`: on with Modern.
+    /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
     pub minimap_view: Option<bool>,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,

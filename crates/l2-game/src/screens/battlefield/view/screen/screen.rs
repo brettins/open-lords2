@@ -290,6 +290,7 @@ impl Screen for BattlefieldScreen {
             live.skip_outcome();
         }
         // [D] ours, C307: a held pan owns the view; the pointer at a frame edge does not scroll it.
+        live.pan &= live.mode == Mode::Field;
         let edge = if live.pan { None } else { edge };
         live.edge_scroll(edge, speed);
         // In a network game `net::frame` steps the battle on its tick.

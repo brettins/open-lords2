@@ -74,3 +74,12 @@ fn the_view_box_follows_the_battle_controls_until_the_player_chooses() {
         assert_eq!(l2_game::prefs::decode(&l2_game::prefs::encode(&p)).minimap_view, choice);
     }
 }
+
+#[test]
+/// FUN_004BB978 0x004BB978, `DAT_004E31B0[0x43]`: the fold is still Display to the tick gate.
+/// Ablate `Page::Battlefield` in `turn_clock::screen_byte`'s 0x43 arm.
+fn the_fold_holds_the_clock_as_display_does() {
+    use l2_game::turn_clock::screen_byte;
+    assert_eq!(screen_byte(ScreenId::Options(Page::Battlefield)), Some(0x43));
+    assert_eq!(screen_byte(ScreenId::Options(Page::Display)), Some(0x43));
+}

@@ -263,3 +263,24 @@ fn a_pan_changes_no_digest_and_queues_no_command() {
     assert!(b.outbox.is_empty() && b.awaiting.is_empty());
     assert_eq!(crate::net::digest(&g), before);
 }
+
+/// Ablation, run: without `b.pan = false` in the machine's Escape arm the quit box takes the
+/// release and the pointer moves the view with no button down; without `live.pan &=` in
+/// `update` a pan goes on under the outcome banner.
+#[test]
+fn a_pan_ends_when_the_release_cannot_reach_the_field() {
+    let mut g = game(BattleControls::Modern);
+    let assets = Assets::placeholder();
+    let mut m = crate::screen::Machine::new(crate::screen::ScreenId::Battlefield);
+    let (x, y) = px((20, 20));
+    m.handle(Event::Click { x, y }, &mut Ctx { game: &mut g, assets: &assets });
+    assert!(live(&mut g).pan);
+    m.handle(Event::KeyDown(Key::Escape), &mut Ctx { game: &mut g, assets: &assets });
+    assert!(!live(&mut g).pan, "Escape's box is up");
+
+    let mut s = BattlefieldScreen::new();
+    feed(&mut s, &mut g, &[press((20, 20))]);
+    live(&mut g).mode = crate::battlefield::Mode::Outcome;
+    s.update(&mut Ctx { game: &mut g, assets: &assets });
+    assert!(!live(&mut g).pan, "the battle is over");
+}

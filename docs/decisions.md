@@ -13310,7 +13310,7 @@ ours is now the button *Battlefield view*, which opens a page of ours over Displ
 **Left out: the campaign minimap.** Its raster is a drawn picture and no projection of the tile
 plane was found that places a view on it `[I]`: the original needs none, since `Minimap_Click` goes
 through the county's town tile. A drag there would also fight that press, which selects a county
-and centres on its town, not on the pointer. Both are in the follow-up issue the PR names.
+and centres on its town, not on the pointer. Both are in #229.
 Tests: `screens/battlefield/pan_tests.rs`, `options/widget_tests/ours_rows_tests.rs`, `prefs.rs`.
 
 

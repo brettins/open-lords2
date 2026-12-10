@@ -163,6 +163,10 @@ impl Machine {
             && self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield))
         {
             // C257: FUN_0043441C's network arm leaves the game; ours asks first.
+            // [D] ours, C307: the box takes the release, so a pan held under it ends here.
+            if let Some(b) = ctx.game.battle.as_deref_mut() {
+                b.pan = false;
+            }
             let ask = if ctx.game.net.lockstep {
                 ScreenId::Leave
             } else {
