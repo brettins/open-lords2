@@ -83,10 +83,8 @@ impl Screen for BattlefieldScreen {
                     if live.is_modern() {
                         if live.hover.on_field {
                             live.m_drag_to(x, y);
-                        } else if let Some(at) = live.drag.as_ref().map(|d| d.px) {
-                            // [I] ours, C272: the box commits where it last stood on the field, as
-                            // Classic's live selection keeps it when the drag ends here. #91.
-                            live.m_release(at.0, at.1, shift, ctrl);
+                        } else {
+                            live.m_leave_field(shift);
                         }
                     } else {
                         live.drag_to(x, y);
