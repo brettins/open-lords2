@@ -59,7 +59,7 @@ impl PanKeys {
 
 /// [D] ours, #155: the held keys as [`dir`]'s direction, under its two refusals. `map_on_top`
 /// is the campaign map with nothing over it: every box, menu and text field is a screen above.
-/// `[I]` not the chat line: `Chat_Toggle` 0x0043600C opens it on screen 0 itself (00430000.c:3304), so
+/// `[I]` not the chat line: `Chat_Toggle` 0x0043600C opens it on screen 0 and 0x29 (00430000.c:3303-3307), so
 /// whoever builds `0x00420316/chat-line` refuses the keys while it is up.
 pub fn keys(held: PanKeys, map_on_top: bool, message_open: bool, campaign_far: bool) -> Option<Dir> {
     if !map_on_top || message_open || campaign_far {

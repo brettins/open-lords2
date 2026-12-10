@@ -1,0 +1,62 @@
+{
+  "reviewed": "ac8d834609d6252d27909896617cf354f852a7a7",
+  "date": "2026-12-10",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 258,
+      "address": "0x0043C77A",
+      "verdict": "departure",
+      "note": "[D] #133. App_WndProc WM_CHAR (004b0000.c:2066-2079) reads H/V only while DAT_0057A0CC == 0; every char also goes to the chat line FUN_00401A20, which ours has not built."
+    },
+    {
+      "file": "crates/l2-game/src/screens/battlefield/view/screen/modern_tip.rs",
+      "line": 31,
+      "address": "0x00476DA9",
+      "verdict": "departure",
+      "note": "[D] #133. Msg_Pump 00470000.c:1471-1473 dismisses on g_battlePhase == 2; Tip_Update also skips battle tips when DAT_0057A0F0 (skirmish) is set, ours shows in a skirmish."
+    },
+    {
+      "file": "crates/l2-game/src/screens/options/page/handlers.rs",
+      "line": 216,
+      "address": "0x00476A5D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/input.rs",
+      "line": 56,
+      "address": "0x0041EA14",
+      "verdict": "departure",
+      "note": "[D] #133. FUN_00409346(sheet, 0xA0, 10, 0x14, 0xF) ends at y 250; last item FUN_00403EE4(0xE0, 199, 0xC0, 0x18) ends at 223."
+    },
+    {
+      "file": "crates/l2-game/src/screens/style/draw.rs",
+      "line": 12,
+      "address": "0x00403EE4",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/style/draw.rs",
+      "line": 19,
+      "address": "0x00403EE4",
+      "verdict": "departure",
+      "note": "No address for the box; FUN_0041F592 opens FUN_00409346(sheet, 0x40, 0x32, 0x20, 8), ours 0x14 rows under the module's [D]."
+    },
+    {
+      "file": "crates/l2-game/src/screens/style/draw.rs",
+      "line": 42,
+      "address": "0x00403EE4",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/menubar/items.rs",
+      "line": 43,
+      "address": "0x004DC428",
+      "verdict": "departure",
+      "note": "[D] #133; the Options record is 0x004DC438 (group 2, five items, y 0..80), widgets.js menu 4dc428 3."
+    }
+  ]
+}
