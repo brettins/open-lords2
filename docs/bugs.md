@@ -656,8 +656,8 @@ starts with the film and nothing ties their lengths. `Smk_PlayLoop` (`0x0042DBC7
 the one-shot playing. The next `Msg_PlayVoice` (`0x004B35C1`) opens with `Sound_StopOneShot`:
 after the last opponent's fall that is group 225, *Victory!*, pulled by `Msg_Pump` on the next
 frame. `FUN_00475B41` picks the film by the game's age, and in the first six years a lord's is
-the shortest of the five; two of the Knight's four takes of group 194 outlast it, as do two of
-the thirteen capture lines over the shortest capture film
+the shortest of the five; some of a lord's four takes of group 194 outlast it, as do some of
+the capture lines over the shortest capture film
 (`tests/movies/speech_hold.rs` measures the film and the clip from the install). `SmackWait` is
 `timeGetTime`, so Game Speed is not in it. Reported by the maintainer; issue #224. [V] on the
 code; not watched in the original.
