@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // #164: refuse the commands by which one session's run reached another's on 2026-12-08:
 // a kill by name, a display or synthetic input outside tools/run/agent.sh, a test or game
-// run outside it, a cargo build into a target dir that is not this worktree's; and any
-// change to the audio graph. Exit 2 blocks and tells the model.
+// run outside it, a cargo build or a built binary outside it (load 98 on 32 cores at
+// nice -8 over a game at -4, 2026-12-10); and any change to the audio graph. Exit 2 blocks and tells the model.
 // Cases: node --test tools/run/run-guard.test.js
 
 'use strict';
 
 const path = require('path');
-const { execFileSync } = require('child_process');
 
 const OURS = /l2[-_]game|lords2|xvfb|xdotool|cargo|rustc/i;
 const BUILD_PATH = /target\/|debug\/|release\/|\$/;
@@ -33,6 +32,7 @@ const SHELLS = new Set(['bash', 'sh', 'zsh', 'fish']);
 const RUNS = new Set(['test', 't', 'run', 'r', 'bench', 'nextest']);
 const BUILDS = new Set(['build', 'b', 'check', 'c', 'clippy', 'doc', 'rustc', 'miri', 'install', 'clean', 'fix']);
 const INPUT = new Set(['xdotool', 'ydotool', 'wtype']);
+const BUILT = /(^|\/)(debug|release)\/(deps\/|examples\/)?[\w.-]+$/;
 const ASKS = /^(--version|-v|version|--help|-h|help)$/;
 
 const STOP = 'Use `bash tools/run/agent.sh stop [name]`: it kills what this worktree started and nothing else.';
@@ -91,53 +91,38 @@ function segments(text) {
   return segs;
 }
 
-// The command word, the words after it, the VAR=value words before it, and env -u names.
+// The command word, as written and by base name, and the words after it.
 function parse(words) {
-  const assigns = {}, unset = [];
   let i = 0, pre = null;
   for (; i < words.length; i++) {
     const w = words[i];
     const a = /^([A-Za-z_]\w*)=([\s\S]*)$/.exec(w);
-    if (a) assigns[a[1]] = a[2];
+    if (a) continue;
     else if (KEYWORDS.has(w)) pre = null;
     else if (w === 'function') i++;
     else if (w === 'command' && !/^-[vV]$/.test(words[i + 1] || '')) pre = [];
     else if (Object.hasOwn(PREFIX, w)) pre = PREFIX[w];
-    else if (pre && /^-/.test(w)) { if (pre.includes(w)) { if (w === '-u') unset.push(words[i + 1]); i++; } }
+    else if (pre && /^-/.test(w)) { if (pre.includes(w)) i++; }
     else if (pre && /^[\d.]+[smhd]?$/.test(w)) continue;
     else break;
   }
-  return { cmd: path.basename(words[i] || ''), args: words.slice(i + 1), assigns, unset };
+  return { word: words[i] || '', cmd: path.basename(words[i] || ''), args: words.slice(i + 1) };
 }
 
-function expand(value, env, cwd) {
-  const home = env.HOME || '';
-  const v = value.replace(/^~(?=\/|$)/, home).replace(/\$\{?HOME\}?/g, home).replace(/\$\{?PWD\}?/g, cwd);
-  return v.includes('$') ? null : v;
-}
-
-function check(command, ctx) {
-  const env = ctx.env || {};
-  let exported = env.CARGO_TARGET_DIR || '';
+function check(command) {
   let finds = false, kills = false;
   const all = segments(heredocs(command)).map(parse);
   const lists = all.some((s) => s.cmd === 'ps');
-  for (const { cmd, args, assigns, unset } of all) {
+  for (const { word, cmd, args } of all) {
     const text = args.join(' ');
     const script = SHELLS.has(cmd) ? path.basename(args.find((a) => !/^-/.test(a)) || '') : cmd;
     if (script === 'agent.sh') continue;
     const dashC = SHELLS.has(cmd) ? args.findIndex((a) => /^-[a-z]*c$/.test(a)) : -1;
     const inner = cmd === 'eval' ? text : cmd === 'trap' ? args[0] || '' : dashC >= 0 ? args[dashC + 1] || '' : '';
     if (inner) {
-      const why = check(inner, { ...ctx, env: { ...env, CARGO_TARGET_DIR: assigns.CARGO_TARGET_DIR || exported } });
+      const why = check(inner);
       if (why) return why;
     }
-    if (cmd === 'export') {
-      const m = /^(?:-x\s+)?CARGO_TARGET_DIR=(\S*)/.exec(text);
-      if (m) exported = m[1];
-    }
-    if (cmd === 'unset' && args.includes('CARGO_TARGET_DIR')) exported = '';
-
     const verbs = AUDIO_VERBS[cmd];
     if (verbs && args.some((a) => verbs.test(a)) && (cmd !== 'systemctl' || AUDIO.test(text))) {
       return `\`${cmd} ${args.find((a) => verbs.test(a))}\` changes the machine's audio while a person may be playing.\n${SOUND}`;
@@ -162,29 +147,20 @@ function check(command, ctx) {
     if ((script === 'l2-game' || script === 'play.sh') && !ASKS.test(args[0] || '')) {
       return `\`${script}\` started bare opens on whatever display the shell has, with the player's own saves and sound.\n${WRAP}`;
     }
+    if (BUILT.test(word) && !ASKS.test(args[0] || '')) {
+      return `\`${word}\` is a built binary; run bare it takes the session's priority and the player's home folder.\nUse \`bash tools/run/agent.sh exec <command>\`, or \`agent.sh run <command>\` when it needs a display.`;
+    }
     if (cmd !== 'cargo') continue;
     const sub = args.find((a, n) => !/^[-+]/.test(a) && !CARGO_VALUE.has(args[n - 1])) || '';
     if (RUNS.has(sub)) {
       return `\`cargo ${sub}\` outside the wrapper runs with the player's home folder, the shell's display and no install paths, so it can write prefs.ini there and skip install-gated tests unseen (#166).\n${CARGO}`;
     }
-    if (!BUILDS.has(sub)) continue;
-    const flag = args.findIndex((a) => a === '--target-dir' || a.startsWith('--target-dir='));
-    const named = flag >= 0 ? (args[flag].includes('=') ? args[flag].slice(13) : args[flag + 1] || '')
-      : 'CARGO_TARGET_DIR' in assigns ? assigns.CARGO_TARGET_DIR
-      : unset.includes('CARGO_TARGET_DIR') ? '' : exported;
-    if (!named) continue;
-    const dir = expand(named, env, ctx.cwd);
-    const top = ctx.top();
-    const full = dir && path.resolve(ctx.cwd, dir);
-    if (full && top && (full === ctx.own() || (full + path.sep).startsWith(top + path.sep))) continue;
-    return `cargo would build into ${named}, which is not this worktree's target dir. A shared target dir links another branch's build into your tests (#164).\n${CARGO}`;
+    if (BUILDS.has(sub)) {
+      return `\`cargo ${sub}\` outside the wrapper runs at the session's priority, above a game being played, into a target dir other worktrees may share (#164).\n${CARGO}`;
+    }
   }
   if (finds && kills) return `Killing what a search by name finds reaches every session's processes.\n${STOP}`;
   return null;
-}
-
-function git(cwd, ...args) {
-  try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; }
 }
 
 function main(input) {
@@ -195,20 +171,7 @@ function main(input) {
     return;
   }
   const command = String((call.tool_input || {}).command || '');
-  let cwd = call.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-  const cd = /^\s*cd\s+("[^"$]+"|'[^']+'|[^\s;&|$]+)\s*(?:&&|;)/.exec(command);
-  if (cd) cwd = path.resolve(cwd, cd[1].replace(/^["']|["']$/g, ''));
-  let top, own;
-  const why = check(command, {
-    env: process.env,
-    cwd,
-    top: () => (top === undefined ? (top = git(cwd, 'rev-parse', '--show-toplevel')) : top),
-    own: () => {
-      if (own !== undefined) return own;
-      try { own = execFileSync('bash', [path.join(top, 'tools/run/agent.sh'), 'target'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { own = ''; }
-      return own;
-    },
-  });
+  const why = check(command);
   if (why) {
     process.stderr.write(`Blocked: ${why}\ndocs/environment.md "On Linux: agent.sh".\n`);
     process.exit(2);

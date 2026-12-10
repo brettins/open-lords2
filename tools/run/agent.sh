@@ -6,6 +6,7 @@
 #   agent.sh cargo <args>       cargo, in the sandbox
 #   agent.sh test <args>        cargo test --no-fail-fast; prints the install-gated skip count
 #   agent.sh start [--as NAME] [--release] [--no-build] [--size WxH] [l2-game flags]
+#   agent.sh exec <command>     a command in the sandbox, no display
 #   agent.sh x <command>        a command on the display the started games share
 #   agent.sh run <command>      a command with a display of its own for as long as it runs
 #   agent.sh stop [NAME]        kill what this worktree's sandbox started, and nothing else
@@ -26,11 +27,15 @@ real_home=$HOME
 default_size=1706x960
 silent=
 fresh=
+cores=$(getconf _NPROCESSORS_ONLN)
+. "$root/tools/run/limits.sh"
+. "$root/tools/run/watch.sh"
 
 # Reads only: loading a module here would change the audio graph under a person's game.
 has_sink() { command -v pactl >/dev/null && pactl list short sinks 2>/dev/null | grep -w l2null >/dev/null; }
 
 sandbox() {
+  limit
   mkdir -p "$state/target" "$state/home" "$state/tmp" "$run" "$state/remote"
   [ -s "$state/worktree" ] || printf '%s\n' "$root" > "$state/worktree"
   if has_sink; then
@@ -41,6 +46,9 @@ sandbox() {
   fi
   export L2_SANDBOX=$state
   export CARGO_TARGET_DIR=$state/target
+  # sccache's server compiles outside the slice, at its own priority.
+  export RUSTC_WRAPPER=
+  export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$(($cores / 4))} RUST_TEST_THREADS=${RUST_TEST_THREADS:-$(($cores / 4))}
   export CARGO_HOME=${CARGO_HOME:-$real_home/.cargo} RUSTUP_HOME=${RUSTUP_HOME:-$real_home/.rustup}
   export PATH="$CARGO_HOME/bin:$PATH"
   if [ -z "${GIT_CONFIG_GLOBAL:-}" ] && [ -f "$real_home/.gitconfig" ]; then
@@ -87,52 +95,6 @@ end() {
 }
 lock() { exec 9>"$run/lock"; flock 9; }
 unlock() { exec 9>&-; }
-
-# The session process: the Bash tool's shell ends with each call, `claude` with the session.
-born() { ps -o lstart= -p "$1" 2>/dev/null || true; }
-owner() {
-  local p=$$
-  while [ "${p:-1}" -gt 1 ]; do
-    [ "$(cat "/proc/$p/comm" 2>/dev/null)" != claude ] || { echo "$p"; return; }
-    p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ' || true)
-  done
-}
-# Detached, because SIGKILL and `timeout` skip an EXIT trap: 118 Xvfb outlived their
-# launchers between 2026-12-05 and 12-10 (#164).
-detach() { setsid bash "$root/tools/run/agent.sh" "$@" 9>&- </dev/null >/dev/null 2>&1 & }
-tie() { [ -z "$2" ] || detach _watch "$1" "$2" "$(born "$2")" "${3:-}"; }
-cmd_watch() {
-  local f p
-  while mine "$1"; do
-    [ "$(born "$2")" != "$3" ] || { sleep 2; continue; }
-    end "$1"
-    [ -n "$4" ] || return 0
-    for f in $(grep -lzxF "L2_RUN=$4" /proc/[0-9]*/environ 2>/dev/null || true); do
-      p=${f#/proc/}; end "${p%/environ}"
-    done
-    rm -f "$run/$4".*
-  done
-}
-games() {
-  local f n
-  for f in "$run"/*.pid; do
-    n=$(basename "$f" .pid)
-    case "$n" in xvfb|run-*|'*') ;; *) ! alive "$n" || return 0 ;; esac
-  done
-  return 1
-}
-# The shared display ends ten seconds after the last game on it.
-cmd_keep() {
-  local pid idle=0
-  pid=$(cat "$run/xvfb.pid")
-  while mine "$pid"; do
-    sleep 2
-    lock
-    if games; then idle=0; else idle=$((idle + 1)); fi
-    if [ "$idle" -ge 5 ]; then end "$pid"; rm -f "$run"/xvfb.*; return; fi
-    unlock
-  done
-}
 
 # display_up TAG [SIZE]. Xvfb picks the number itself (-displayfd), so two sandboxes are
 # never handed the same one; the cookie keeps another session's client off it.
@@ -280,6 +242,8 @@ case "$cmd" in
   target) echo "$state/target" ;;
   prune) cmd_prune "$@" ;;
   reap) exec bash "$root/tools/run/reap.sh" "$@" ;;
+  _govern) cmd_govern ;;
+  exec) sandbox; inside; [ $# -gt 0 ] || die "exec <command>"; exec "$@" ;;
   _watch) sandbox; cmd_watch "$@" ;;
   _keep) sandbox; cmd_keep ;;
   cargo) sandbox; inside; exec cargo "$@" ;;

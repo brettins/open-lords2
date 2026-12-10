@@ -5,12 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { check } = require('../../.claude/hooks/run-guard.js');
 
-const TOP = '/wt/mine';
-const OWN = '/big/agents/mine-1234/target';
-const SHARED = { CARGO_TARGET_DIR: '/big/lords2-target-linux' };
-const ctx = (env = {}) => ({ env: { HOME: '/home/u', ...env }, cwd: TOP, top: () => TOP, own: () => OWN });
-const blocked = (cmd, env) => assert.ok(check(cmd, ctx(env)), `allowed: ${cmd}`);
-const allowed = (cmd, env) => assert.strictEqual(check(cmd, ctx(env)), null, `blocked: ${cmd}`);
+const blocked = (cmd) => assert.ok(check(cmd), `allowed: ${cmd}`);
+const allowed = (cmd) => assert.strictEqual(check(cmd), null, `blocked: ${cmd}`);
 
 test('a kill by name is refused', () => {
   blocked('pkill -f "[d]ebug/l2-game"');
@@ -88,7 +84,7 @@ test('the wrapper, and text that only mentions the tools, pass', () => {
   allowed('bash tools/run/agent.sh x xdotool key Escape');
   allowed("bash tools/run/agent.sh x sh -c 'xdotool key a; sleep 1; xdotool key b'");
   allowed('tools/run/agent.sh run cargo run -p l2-game --example font_card');
-  allowed("bash tools/run/agent.sh run bash -c 'cargo run -p l2-game'", SHARED);
+  allowed("bash tools/run/agent.sh run bash -c 'cargo run -p l2-game'");
   allowed('which xvfb-run xdotool');
   allowed('command -v xdotool');
   allowed('command -v Xvfb xauth mcookie');
@@ -108,39 +104,34 @@ test('cargo test and cargo run outside the wrapper are refused', () => {
   blocked('cargo test --workspace 2>&1 | tail');
   blocked('cargo run -p l2-game');
   blocked('cargo +nightly bench');
-  blocked(`CARGO_TARGET_DIR=${OWN} cargo test`);
+  blocked('CARGO_TARGET_DIR=/big/own cargo test');
   blocked('cargo --config k=v test');
   blocked('cargo --manifest-path crates/l2-sim/Cargo.toml test');
 });
 
-test('a cargo build into a target dir that is not this worktree\'s is refused', () => {
+test('a cargo build, and a built binary, outside the wrapper are refused', () => {
+  blocked('cargo build -p l2-sim');
   blocked('CARGO_TARGET_DIR=/big/lords2-target-linux cargo build -p l2-mods');
-  blocked('export CARGO_TARGET_DIR=/big/lords2-target-march; cargo build -p l2-game');
-  blocked('export CARGO_TARGET_DIR="$HOME/.cache/lords2-target"\ncargo check --workspace');
-  blocked('T="$(mktemp -d)"; CARGO_TARGET_DIR=/big/shared cargo build');
-  blocked('cargo build --target-dir /big/other');
-  blocked('cargo build --target-dir=/big/other');
-  blocked('nice cargo build --target-dir /big/other');
-  blocked('cargo clippy -p l2-sim', SHARED);
-  blocked('cargo clean', SHARED);
-  blocked('CARGO_TARGET_DIR=$T cargo build');
-  blocked('bash -c "CARGO_TARGET_DIR=/big/x cargo build"');
+  blocked('export CARGO_TARGET_DIR=/big/x; cargo check --workspace');
+  blocked('cargo build --target-dir target/x');
+  blocked('nice -n 19 cargo clippy -p l2-sim');
+  blocked('cargo clean');
+  blocked('bash -c "cargo build"');
+  blocked('/big/target/debug/deps/long_game-0123456789abcdef --nocapture');
+  blocked('target/release/l2-view map.pl8');
+  blocked('timeout 600 ./target/debug/examples/font_card');
 });
 
-test('a cargo build with no target dir, this worktree\'s own, or one inside it, passes', () => {
-  allowed('cargo build -p l2-sim');
-  allowed(`CARGO_TARGET_DIR=${OWN} cargo build`);
-  allowed('cargo build --target-dir target/x');
-  allowed(`CARGO_TARGET_DIR=${TOP}/target cargo build`);
-  allowed('CARGO_TARGET_DIR=$PWD/target cargo build');
-  allowed('env -u CARGO_TARGET_DIR cargo build', SHARED);
-  allowed('unset CARGO_TARGET_DIR; cargo build', SHARED);
-  allowed('CARGO_TARGET_DIR= cargo build', SHARED);
-  allowed('bash tools/run/agent.sh cargo build -p l2-game', SHARED);
+test('the wrapper, and cargo commands that compile nothing, pass', () => {
+  allowed('bash tools/run/agent.sh cargo build -p l2-game');
+  allowed('bash tools/run/agent.sh exec target/debug/l2-view map.pl8');
   allowed('CARGO_TARGET_DIR=/big/other node tools/figures/figures.js');
-  allowed('cargo --version', SHARED);
-  allowed('cargo fmt --check', SHARED);
-  allowed('command -v cargo', SHARED);
+  allowed('cargo --version');
+  allowed('cargo fmt --check');
+  allowed('cargo metadata --format-version 1');
+  allowed('command -v cargo');
+  allowed('ls target/debug/deps');
+  allowed('target/debug/l2-view --help');
 });
 
 test('a change to the audio graph is refused', () => {

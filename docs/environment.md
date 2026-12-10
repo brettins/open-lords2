@@ -259,6 +259,7 @@ bash tools/run/agent.sh test -p l2-kingdom     # cargo test --no-fail-fast, then
 bash tools/run/agent.sh cargo build -p l2-game # any cargo command
 bash tools/run/agent.sh start                  # build, then a headless game; prints LORDS2_REMOTE
 bash tools/run/agent.sh start --as join --no-build   # a second game, same display
+bash tools/run/agent.sh exec <command>         # a command in the sandbox, no display: a built tool, a script
 bash tools/run/agent.sh x xdotool key Escape   # a command on the display the started games share
 bash tools/run/agent.sh run <command>          # a command on a display of its own, gone when it ends
 bash tools/run/agent.sh stop [name]            # ends what this worktree started, nothing else
@@ -292,6 +293,20 @@ display with `run`, also when the script is killed with SIGKILL or by `timeout`:
 detached watcher does it, since neither reaches an EXIT trap. Bare `xvfb-run` had left 118
 `Xvfb` behind in five days, 2.8 GB of them (#164).
 
+**Everything run through the script shares one CPU allowance.** The script moves itself
+into a systemd user slice, `l2agents.slice`, before it starts anything: `CPUWeight=10` and
+`IOWeight=10` against the desktop's 100, idle IO class, and a `CPUQuota` for all sandboxes
+together of half the cores. While an `l2-game` with `WAYLAND_DISPLAY` and no sandbox
+marker is running, which is a person playing, the quota is a sixteenth of the cores; a
+governor (`agent.sh _govern`, one per machine) re-reads that every five seconds.
+`CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` default to a quarter of the cores, and
+`RUSTC_WRAPPER` is emptied, because sccache's server compiles outside the slice.
+Measured on 32 cores: 64 busy loops under four `agent.sh exec` used 1599% of a core, and
+200% within eight seconds of a stand-in game starting. The script also sets nice 19, but
+`ananicy-cpp` on this machine re-nices by process name within seconds (a wrapped `bash`
+went from 19 to -4), so the slice is what holds. Before this, 2026-12-10: load 98 on 32
+cores, agents at nice -8, the game at -4 (#164).
+
 `reap` lists what no session owns: an `Xvfb` whose launcher is gone and which has no
 client, a game, `ffmpeg`, `xdotool` or `xvfb-run` whose display has no server, an X lock
 whose server is dead. `reap --stop` sends them SIGTERM, never SIGKILL, and removes the
@@ -304,9 +319,9 @@ reason for each.
 - `pkill` or `killall` naming the game, Xvfb, xdotool, cargo or a build path, and `kill`
   fed by a search for those;
 - `xvfb-run`, `Xvfb`, `xdotool`, `l2-game` and `play.sh` outside the script;
-- `cargo test`, `run` and `bench` outside the script;
-- a cargo build with a `CARGO_TARGET_DIR` or `--target-dir` that is neither this
-  worktree's sandbox nor inside the worktree;
+- `cargo test`, `run`, `bench`, `build`, `check`, `clippy`, `doc` and `clean` outside the
+  script, and a built binary run by its path (`…/debug/…`, `…/release/…`): `agent.sh exec
+  <command>` runs one in the sandbox;
 - any change to the audio graph: `pactl load-module`, `unload-module`, `set-default-*`,
   `move-*`; `pw-cli destroy`; `wpctl set-default`; a restart or kill of pipewire or
   wireplumber. A person may be playing on the same machine.
