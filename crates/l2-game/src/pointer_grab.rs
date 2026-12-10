@@ -36,14 +36,9 @@ impl KeepPointer {
         }
     }
 
-    /// The line under the row's word, only in a mode the setting holds the pointer in:
-    /// the way out, or that the desktop said no.
-    pub fn note(self, full_screen: bool, refused: bool) -> Option<&'static str> {
-        match (self.applies(full_screen), refused) {
-            (false, _) => None,
-            (true, true) => Some("Unavailable"),
-            (true, false) => Some("F10 frees it"),
-        }
+    /// What the row shows: the setting, or that the desktop refused it in this mode.
+    pub fn shown(self, full_screen: bool, refused: bool) -> &'static str {
+        if refused && self.applies(full_screen) { "Unavailable" } else { self.word() }
     }
 
     pub fn applies(self, full_screen: bool) -> bool {
@@ -254,9 +249,9 @@ mod tests {
         }
         assert_eq!(KeepPointer::from_index(9), KeepPointer::FullScreen);
         assert_eq!(KeepPointer::Always.next(), KeepPointer::Off, "the row cycles");
-        assert_eq!(KeepPointer::Off.note(true, true), None);
-        assert_eq!(FS.note(false, false), None, "a window: nothing is held, nothing to free");
-        assert_eq!(FS.note(true, false), Some("F10 frees it"));
-        assert_eq!(KeepPointer::Always.note(false, true), Some("Unavailable"));
+        assert_eq!(KeepPointer::Off.shown(true, true), "Off");
+        assert_eq!(FS.shown(false, true), "Full screen", "a window: nothing was asked for");
+        assert_eq!(FS.shown(true, false), "Full screen");
+        assert_eq!(KeepPointer::Always.shown(false, true), "Unavailable");
     }
 }

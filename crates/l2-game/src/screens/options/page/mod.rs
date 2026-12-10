@@ -43,9 +43,6 @@ pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108);
 /// [D] C283: a row of ours is the originals' pitch, 0x20.
 pub const OURS_ROW_H: i32 = 0x20;
 
-/// [D] ours, #192: the Keep mouse row's note, a body line under its word, in the pitch.
-pub const KEEP_NOTE_DY: i32 = 16;
-
 /// [D] C290: one row slot under the original's last row, holding [`OURS_CAPTION`].
 pub const DIVIDER_H: i32 = OURS_ROW_H;
 /// [D] C290: our words; no `L2.eng` group names the rows of ours.
@@ -231,7 +228,8 @@ const ADVANCED: &[Row] = &[
         setting: Setting::WasdPan,
     },
     Row {
-        label: Label::Ours("Keep mouse in game"),
+        // [D] ours, #192: the release key, as a menu names a shortcut; a line under the word met the next row's.
+        label: Label::Ours("Keep mouse (F10)"),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
