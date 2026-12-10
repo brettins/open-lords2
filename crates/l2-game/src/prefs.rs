@@ -80,6 +80,7 @@ const KEYS: &[(&str, &str)] = &[
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
     ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
     ("StyleChosen", "ours"), // [D] ours: #133 Classic or Enhanced picked.
+    ("StyleUpgrade", "ours"), // [D] ours: #133 asked on an upgrade, not yet answered.
     ("FixBattleBugs", "ours"), // [D] ours: #133 battle fixes, single player.
     ("ModernTipSeen", "ours"), // [D] ours: #133 the Modern battle tip shown.
 ];
@@ -212,6 +213,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "KeepMouse" => p.keep_pointer.index(),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         "StyleChosen" => i32::from(p.style_chosen),
+        "StyleUpgrade" => i32::from(p.style_upgrade),
         "FixBattleBugs" => i32::from(p.battle_fixes),
         "ModernTipSeen" => i32::from(p.modern_tip_seen),
         _ => 0,
@@ -237,6 +239,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "StyleChosen" => p.style_chosen = v != 0,
+        "StyleUpgrade" => p.style_upgrade = v != 0,
         "FixBattleBugs" => p.battle_fixes = v != 0,
         "ModernTipSeen" => p.modern_tip_seen = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,

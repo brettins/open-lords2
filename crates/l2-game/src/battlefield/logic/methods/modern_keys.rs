@@ -112,6 +112,8 @@ impl LiveBattle {
             Key::Up => (0, -1),
             _ => (0, 1),
         };
+        // C291: as `edge_scroll`, two cells zoomed out.
+        let (dx, dy) = (dx * self.wide.scale, dy * self.wide.scale);
         self.cam = (self.cam.0 + dx, self.cam.1 + dy);
         self.clamp_cam();
         true

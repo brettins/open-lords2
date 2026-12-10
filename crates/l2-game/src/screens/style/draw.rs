@@ -140,7 +140,7 @@ pub(super) fn paint(s: &StyleScreen, ctx: &Ctx, canvas: &mut Canvas) {
 
 fn paint_panel(s: &StyleScreen, ctx: &Ctx, canvas: &mut Canvas, head: &Pen) {
     let front = s.mode() == Mode::FrontPanel;
-    // The front end's two pens (setup's `draw_page`); in a game, the Options panels' one.
+    // [D] #133: setup's `draw_page` pens over the front end; Screen_AdvancedOptions 0x00414F68's in a game.
     let pen = if front { head.flat() } else { Pen { shadow: Some(font::SHADOW), caps: None, ..*head } };
     let title = if front { *head } else { pen };
     let (x, y, cols, rows) = PANEL_BOX;

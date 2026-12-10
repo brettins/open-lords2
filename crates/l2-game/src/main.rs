@@ -100,7 +100,8 @@ fn main() {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let launch::Args { dir, mods, sound, verify, net } = launch::args();
     let upgrade = l2_game::prefs::predates_style();
-    let prefs = l2_game::prefs::load();
+    let mut prefs = l2_game::prefs::load();
+    prefs.style_upgrade |= upgrade && !prefs.style_chosen;
     let dir = launch::install_dir(dir, &prefs);
     if let Some(path) = verify {
         // [D] headless: a replay panic goes to stderr, not the crash box, C240.
@@ -170,7 +171,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             // [D] #133: before the intro, so the intro is drawn in the shape picked.
             if !game.prefs.style_chosen {
                 use l2_game::screens::style::Mode;
-                machine.push(ScreenId::Style(if upgrade { Mode::Upgrade } else { Mode::First }));
+                machine.push(ScreenId::Style(if game.prefs.style_upgrade { Mode::Upgrade } else { Mode::First }));
             }
         }
     }

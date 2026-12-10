@@ -131,6 +131,8 @@ pub struct Prefs {
     pub keep_pointer: crate::pointer_grab::KeepPointer,
     /// [D] ours, #133: Classic or Enhanced has been picked; until then the first start asks.
     pub style_chosen: bool,
+    /// [D] ours, #133: this install predates the question, so it may keep its rows until it answers.
+    pub style_upgrade: bool,
     /// [D] ours, #133: the battle quirks fixed at a single-player start. Off by default.
     pub battle_fixes: bool,
     /// [D] ours, #133: the Modern battle tip has been shown, so it is not shown again.
@@ -188,6 +190,7 @@ impl Default for Prefs {
             wasd_pan: true,
             keep_pointer: Default::default(),
             style_chosen: false,
+            style_upgrade: false,
             battle_fixes: false,
             modern_tip_seen: false,
             kept: crate::prefs::Kept::default(),

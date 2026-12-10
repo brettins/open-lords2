@@ -149,7 +149,7 @@ impl Screen for StyleScreen {
         crate::screen::Frame::Centred
     }
 
-    /// Over the front end, the title page's palette; in a game, the screen's beneath.
+    /// [D] #133: `Gateway.pl8`'s palette over the front end; in a game, the screen's beneath.
     fn palette(&self) -> Option<&'static str> {
         (self.mode != Mode::Panel).then(|| crate::screens::setup::SetupPage::Title.palette())
     }

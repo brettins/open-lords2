@@ -16,6 +16,7 @@ fn flipped() -> Prefs {
         wasd_pan: false,
         keep_pointer: crate::pointer_grab::KeepPointer::Always,
         style_chosen: true,
+        style_upgrade: true,
         battle_fixes: true,
         modern_tip_seen: true,
         kept: Kept {
