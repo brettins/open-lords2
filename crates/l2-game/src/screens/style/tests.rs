@@ -56,9 +56,11 @@ fn an_upgrade_can_keep_its_rows() {
     assert_eq!(game.prefs.wide, before.wide);
     assert_eq!(Style::of(&game.prefs), None, "still Custom");
     assert_eq!(StyleScreen::new(Mode::First).buttons().len(), 2);
+    let (mut fresh, _) = world();
     let mut s = StyleScreen::new(Mode::Upgrade);
-    let t = s.handle(Event::KeyDown(Key::Enter), &mut Ctx { game: &mut game, assets: &assets });
-    assert_eq!((t, Style::of(&game.prefs)), (Transition::Pop, None), "Enter keeps an upgrade's rows");
+    let t = s.handle(Event::KeyDown(Key::Enter), &mut Ctx { game: &mut fresh, assets: &assets });
+    assert_eq!((t, Style::of(&fresh.prefs)), (Transition::Pop, None), "Enter keeps an upgrade's rows");
+    assert!(fresh.prefs.style_chosen);
 }
 
 /// Ablation: drop the `custom && self.pending != Some(style)` guard and the first click applies.
