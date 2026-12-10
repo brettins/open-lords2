@@ -3917,8 +3917,8 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options, the row under WASD scrolls map, 'Keep mouse (F10)': Prefs::keep_pointer (KeepMouse=0, 1 or 2 in prefs.ini) goes round Off, Full screen, Always. Full screen by default: the window holds the pointer only while the game is full screen. The label names the release key; in a mode the setting holds the pointer in, the word reads 'Unavailable' while the desktop refuses.",
-      "why": "#192: every setting has a row. Display_Init 0x0042E5C0 forces exclusive full screen, where the pointer cannot pass Map_EdgeScroll 0x00432221's outermost pixel; ours is a window on a desktop that may have a second monitor. Three states, because a player who chose a window wants its title bar and the desktop. #133 will fold it into its Classic or Enhanced choice.",
+      "what": "Advanced options, the row under WASD scrolls map, 'Keep mouse in game' Yes/No: Prefs::keep_pointer (KeepMouse= in prefs.ini; the first build's 1 Full screen and 2 Always both load as Yes). Yes by default, in a window as in full screen. The word reads 'Unavailable' while the setting is Yes and the desktop refuses. Nothing on the page names a key.",
+      "why": "#192: every setting has a row. Display_Init 0x0042E5C0 forces exclusive full screen, where the pointer cannot pass Map_EdgeScroll 0x00432221's outermost pixel; ours is a window on a desktop that may have a second monitor. The maintainer, having played it in full screen on KDE Wayland: 'alt tab is the primary method for escaping, also I think it should be on by default'; so two states, on in a window too, where Alt-Tab reaches the title bar and the desktop. #133 will fold it into its Classic or Enhanced choice.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4014,7 +4014,7 @@
       "screen": "every screen",
       "gesture": "key",
       "what": "F10 lets the pointer out of the window while the Keep mouse setting holds it; F10 again, a left press in the game or the window's focus coming back takes it in again. pointer_grab::Grab, app state: outside the save, the command stream and the digest.",
-      "why": "#192: a held pointer needs a way out that is not Alt-Tab. App_WndProc 0x004B29BE's WM_KEYDOWN switch runs case 0x78 then case 0x7a (004b0000.c:2040-2050) with no case 0x79; F10 arrives on Windows as WM_SYSKEYDOWN, which has no arm, and the WM_SYSKEYUP switch (004b0000.c:2081-2102) has no 0x79 either, so F10 shadows nothing [V].",
+      "why": "#192: Alt-Tab is the way out; F10 is a second one, kept and named on no screen (the maintainer: the hint was 'very awkwardly placed'). App_WndProc 0x004B29BE's WM_KEYDOWN switch runs case 0x78 then case 0x7a (004b0000.c:2040-2050) with no case 0x79; F10 arrives on Windows as WM_SYSKEYDOWN, which has no arm, and the WM_SYSKEYUP switch (004b0000.c:2081-2102) has no 0x79 either, so F10 shadows nothing [V].",
       "ours": "crates/l2-game/src/pointer_grab.rs"
     },
     {

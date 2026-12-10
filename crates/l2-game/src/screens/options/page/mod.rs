@@ -101,7 +101,7 @@ pub enum Setting {
     BattleControls,
     /// [D] ours, #155: `Prefs::wasd_pan`.
     WasdPan,
-    /// [D] ours, #192: `Prefs::keep_pointer`, three states.
+    /// [D] ours, #192: `Prefs::keep_pointer`.
     KeepPointer,
     /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
     OriginalBugs,
@@ -228,13 +228,12 @@ const ADVANCED: &[Row] = &[
         setting: Setting::WasdPan,
     },
     Row {
-        // [D] ours, #192: the release key, as a menu names a shortcut; a line under the word met the next row's.
-        label: Label::Ours("Keep mouse (F10)"),
+        label: Label::Ours("Keep mouse in game"),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-keep-pointer", Delayed),
-        words: Words::Keep,
+        words: Words::YesNo,
         setting: Setting::KeepPointer,
     },
     Row {

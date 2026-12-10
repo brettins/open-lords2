@@ -274,19 +274,20 @@ next monitor, which stopped the scroll. `[D]`, all of it:
 
 | what | where |
 |---|---|
-| the setting, `KeepMouse=` 0 Off, 1 Full screen (default), 2 Always | `Prefs::keep_pointer`; Options ▸ Advanced, *Keep mouse (F10)* (`ours/opt-keep-pointer`) |
-| when the window holds the pointer: focused, the setting applies to the mode, not let go by F10, not refused | `pointer_grab::Grab::sync`, called after every window event and every frame |
-| F10 lets go; F10 again, a left press or focus coming back takes it in | `ours/pointer-release`; `WM_KEYDOWN` has no `case 0x79` `[V]` |
+| the setting, `KeepMouse=` 0 No, 1 Yes (default); the first build's 2 loads as Yes | `Prefs::keep_pointer`; Options ▸ Advanced, *Keep mouse in game* (`ours/opt-keep-pointer`) |
+| when the window holds the pointer: focused, the setting on, not let go by F10, not refused; a window and full screen alike | `pointer_grab::Grab::sync`, called after every window event and every frame |
+| Alt-Tab is the way out and needs no teaching. F10 also lets go, named on no screen; F10 again, a left press or focus coming back takes it in | `ours/pointer-release`; `WM_KEYDOWN` has no `case 0x79` `[V]` |
 | focus lost: the pointer goes free, W/A/S/D are released and the edge stops scrolling. The original stops whole: `WM_ACTIVATEAPP` clears `g_windowActive` and the main loop sleeps (`00400000.c:8258`) `[V]`; ours keeps running and stops only the scroll | `Machine::focus_lost` |
-| the row is one line: its label names the key as a menu names a shortcut, *Keep mouse (F10)*, and its word reads *Unavailable* while the desktop refuses in a mode the setting holds the pointer in | `KeepPointer::shown`, `Assets::pointer_refused` |
+| the row's word reads *Unavailable* while the setting is Yes and the desktop refuses | `options::state_word`, `Assets::pointer_refused` |
 | exit and the crash dialog free it | `App::exiting`, `grab::free_for_crash` |
 
 It is `CursorGrabMode::Confined`, never `Locked`, read from winit 0.30.13's source `[V]`: X11
 `XGrabPointer` with `confine_to`; Windows `ClipCursor`; Wayland `zwp_pointer_constraints_v1`,
 `NotSupported` when the compositor lacks it and otherwise applied when the pointer is next over
 the surface, with no word back if the compositor declines; macOS `NotSupported`. A refusal is
-printed once and asked again only on the next focus or press. In a window the default leaves
-the pointer free: a player who chose a window wants its title bar and the rest of the desktop.
+printed once and asked again only on the next focus or press. The first build had three
+settings and left a window's pointer free by default; the maintainer played it and asked for
+on by default, so a window holds it too and Alt-Tab reaches the title bar and the desktop.
 
 ## 6. What we reproduce, by kind
 
