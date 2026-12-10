@@ -67,6 +67,7 @@ use l2_view::Canvas;
 use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
+use crate::screens::leave::Leaving;
 use crate::screens::setup::{SetupPage, SetupScreen};
 use crate::victory::ConquestBranch;
 
@@ -143,9 +144,9 @@ impl ConquestScreen {
     /// the next row (Setup_StartGame 0x004329EC), else `g_screenId = 0`. [V]
     fn next_game(&mut self, ctx: &mut Ctx) -> Transition {
         let campaign = ctx.game.campaign.clone();
-        if campaign.is_complete() {
+        if campaign.is_complete() || ctx.game.net.lockstep {
             // `DAT_005C9274 = 1` (`00420000.c:7531`), so FUN_00497A34 0x00497A34. [V]
-            return crate::screens::leave::to_front_end(ctx);
+            return to_title(ctx);
         }
         // [D] Setup_StartGame 0x004329EC runs on the setup globals the last game left set; ours
         // builds a fresh SetupScreen, so the shield (g_realms[local].shieldIndex) and prefs are re-read.
@@ -162,6 +163,19 @@ impl ConquestScreen {
             t => t,
         }
     }
+}
+
+/// `g_screenId = 0` (00420000.c:7522, 7530). `[D]` #233: no `Net_LeaveGameChecked`
+/// (`0x004B74CE`) on this path in the original; ours closes a network game's session as
+/// the leave box does (C257), or it outlives the game under the title page.
+fn to_title(ctx: &mut Ctx) -> Transition {
+    if ctx.game.net.lockstep {
+        ctx.game.leaving = Some(match ctx.game.net.hosting {
+            true => Leaving::EndForEveryone,
+            false => Leaving::Leave,
+        });
+    }
+    crate::screens::leave::to_front_end(ctx)
 }
 
 impl Default for ConquestScreen {
@@ -206,7 +220,7 @@ impl Screen for ConquestScreen {
         // Screen_FrameInput 0x0042FF10 00420000.c:7521-7523: `DAT_0055302c == 2` leaves on the
         // frame with `DAT_005C9274 = 1`, so FUN_00497A34 0x00497A34. [V]
         if ctx.game.game_type == crate::victory::GameType::Custom {
-            return crate::screens::leave::to_front_end(ctx);
+            return to_title(ctx);
         }
         Transition::Stay
     }

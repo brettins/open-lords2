@@ -1,0 +1,111 @@
+//! #233: a network game played to its end over TCP on 127.0.0.1. The joiner's realm is
+//! wiped out, then the host wins; each seat's screens are driven as a player drives them.
+
+use crate::kit::{self, Seat};
+use crate::seats::assets;
+use l2_game::game::Assets;
+use l2_game::input::Event;
+use l2_game::net::{QUIET, TIMEOUT};
+use l2_game::screen::{Ctx, Machine, ScreenId};
+use l2_game::screens::setup::SetupPage;
+use l2_kingdom::unit::UnitKind;
+use l2_kingdom::victory::Outcome;
+
+const TITLE: ScreenId = ScreenId::Setup(SetupPage::Title);
+const MAX_PASSES: u32 = 6_000;
+
+/// The same edit on both worlds at one tick: every county to realm 1.
+fn hand_every_county_to_the_host(seats: &mut [Seat], assets: &Assets) {
+    for _ in 0..2_000 {
+        if seats[0].tick() == seats[1].tick() {
+            break;
+        }
+        let behind = if seats[0].tick() < seats[1].tick() { 0 } else { 1 };
+        seats[behind].pump(assets);
+    }
+    assert_eq!(seats[0].tick(), seats[1].tick(), "the seats never met on a tick");
+    for s in seats.iter_mut() {
+        let k = &mut s.game.kingdom;
+        for id in k.county_ids().collect::<Vec<_>>() {
+            k.counties[id].owner = 1;
+        }
+        l2_kingdom::conquest::recount_realm_counties(&k.counties, &mut k.realms);
+    }
+}
+
+/// One frame of a seat as `App::about_to_wait` runs it; a letter or the end screen that
+/// has been up a frame is clicked away.
+fn frame(seat: &mut Seat, m: &mut Machine, assets: &Assets) {
+    let was = m.top_id();
+    if seat.live.is_some() && !m.ids().contains(&TITLE) {
+        seat.play();
+    }
+    if let Some(live) = seat.live.as_mut() {
+        live.pump(&mut seat.game);
+    }
+    let mut ctx = Ctx { game: &mut seat.game, assets };
+    m.update(&mut ctx);
+    match m.top_id().filter(|&id| Some(id) == was) {
+        Some(ScreenId::Message) => m.handle(Event::RightClick { x: 320, y: 240 }, &mut ctx),
+        Some(ScreenId::Conquest) => m.handle(Event::Release { x: 320, y: 240 }, &mut ctx),
+        _ => {}
+    }
+    l2_game::net::end_session(&mut seat.live, &mut seat.game);
+}
+
+/// Frames until `seat`'s screens reach the title page.
+fn to_the_title(seats: &mut [Seat], screens: &mut [Machine], assets: &Assets, seat: usize) {
+    for _ in 0..MAX_PASSES {
+        if screens[seat].ids().contains(&TITLE) {
+            return;
+        }
+        for (s, m) in seats.iter_mut().zip(screens.iter_mut()) {
+            frame(s, m, assets);
+        }
+    }
+    let s = &seats[seat];
+    panic!("seat {seat} never left: {:?}, {:?}, halted {:?}", screens[seat].ids(), s.game.outcome(), s.game.net.halted);
+}
+
+/// The seat sits on the title page while nothing more arrives from anyone.
+fn is_out_of_the_game(seat: &mut Seat, m: &mut Machine, assets: &Assets, who: &str) {
+    for _ in 0..QUIET + TIMEOUT + 100 {
+        frame(seat, m, assets);
+    }
+    assert!(seat.live.is_none(), "{who} is on the title page with its session open");
+    assert!(!seat.game.net.lockstep && seat.game.net.waiting.is_empty() && seat.game.net.halted.is_none());
+    assert_eq!(m.ids(), vec![TITLE], "{who}: a network box over the title page");
+}
+
+/// #233. Ablation: `game.leaving` in `conquest::to_title` (the loser sits on
+/// the title page with its session open).
+#[test]
+fn a_network_game_that_ends_closes_the_session_of_the_seat_it_ended_for() {
+    kit::big_stack(played_out);
+}
+
+fn played_out() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let _scope = kit::scope("over");
+    let (mut seats, _) = kit::game(&assets, 2);
+    hand_every_county_to_the_host(&mut seats, &assets);
+    let mut screens = [Machine::new(ScreenId::Campaign), Machine::new(ScreenId::Campaign)];
+
+    to_the_title(&mut seats, &mut screens, &assets, 1);
+    assert_eq!(seats[1].game.outcome(), Outcome::Lost);
+    assert_eq!(seats[0].game.outcome(), Outcome::InPlay, "the computer's lord still has an army");
+    is_out_of_the_game(&mut seats[1], &mut screens[1], &assets, "the loser");
+
+    // The host plays on alone, so its world is its own to edit: the last lord's armies change sides.
+    let at = seats[0].tick();
+    kit::until(&mut seats[..1], &assets, "the host plays on", |s| s[0].tick() > at + 100);
+    assert!(seats[0].game.net.halted.is_none() && seats[0].game.net.waiting.is_empty());
+    for (_, u) in seats[0].game.kingdom.campaign.units.iter_mut() {
+        if u.kind == UnitKind::Army {
+            u.owner = 1;
+        }
+    }
+    to_the_title(&mut seats, &mut screens, &assets, 0);
+    assert_eq!(seats[0].game.outcome(), Outcome::Won);
+    is_out_of_the_game(&mut seats[0], &mut screens[0], &assets, "the winner");
+}
