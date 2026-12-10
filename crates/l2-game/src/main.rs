@@ -11,6 +11,7 @@ mod events;
 mod app;
 mod grab;
 mod launch;
+mod perf;
 use l2_game::os;
 mod remote;
 use app::*;
@@ -76,6 +77,7 @@ struct App {
     remote: Option<remote::Remote>,
     /// [D] ours, #192.
     grab: l2_game::pointer_grab::Grab,
+    perf: perf::Perf,
 }
 
 /// #47: the player's own `.l2map` files, after any a mod ships.
@@ -205,6 +207,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         live: None,
         remote: remote::Remote::from_env(),
         grab: Default::default(),
+        perf: perf::Perf::from_env(),
     };
 
     let event_loop = EventLoop::new()?;

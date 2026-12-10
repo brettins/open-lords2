@@ -65,7 +65,10 @@ impl ApplicationHandler for App {
         }
         self.pump_net();
         self.pump_imports();
-        let owed = self.ticker.due(self.started.elapsed().as_nanos() as u64);
+        let now = self.started.elapsed().as_nanos() as u64;
+        self.perf.woke(self.ticker.next_ns().map_or(0, |next| now.saturating_sub(next)));
+        self.report_perf();
+        let owed = self.ticker.due(now);
         if let Some(next) = self.ticker.next_ns() {
             let deadline = self.started + Duration::from_nanos(next);
             event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
@@ -85,7 +88,9 @@ impl ApplicationHandler for App {
                     self.machine.mark_dirty();
                 }
             }
+            let span = self.perf.start();
             self.tick();
+            self.perf.end(perf::Phase::Tick, span);
             self.end_session();
         }
         if self.game.net.after_halt == Some(l2_game::net::AfterHalt::Alone) {

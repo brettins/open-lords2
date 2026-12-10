@@ -25,10 +25,26 @@ impl App {
             self.fit_buffer();
         }
         let Some(pixels) = self.pixels.as_mut() else { return };
+        let span = self.perf.start();
         self.machine.present(&self.assets, &self.canvas, pixels.frame_mut());
+        self.perf.end(perf::Phase::Convert, span);
+        let span = self.perf.start();
         if let Err(e) = pixels.render() {
             eprintln!("render failed: {e}");
         }
+        self.perf.end(perf::Phase::Render, span);
+    }
+
+    pub(super) fn report_perf(&mut self) {
+        let App { perf, machine, window, canvas, pixels, ticker, .. } = self;
+        perf.report(|| perf::Shown {
+            screen: format!("{:?}", machine.ids()).replace(' ', ""),
+            window: window.as_ref().map_or((0, 0), |w| w.inner_size().into()),
+            canvas: (canvas.width, canvas.height),
+            buffer: pixels.as_ref().map_or((0, 0), |p| (p.texture().width(), p.texture().height())),
+            ticks: ticker.ticks(),
+            dropped: ticker.dropped(),
+        });
     }
 
     /// C282: the frame as wide as the window allows, and the buffer to match.
@@ -71,9 +87,11 @@ impl App {
     pub(crate) fn redraw(&mut self) {
         self.assets.quirks = self.game.presentation_quirks;
         self.sample_wall_clock();
-        let App { game, assets, machine, canvas, window, .. } = self;
+        let App { game, assets, machine, canvas, window, perf, .. } = self;
         let ctx = Ctx { game, assets };
+        let span = perf.start();
         machine.draw(&ctx, canvas);
+        perf.end(perf::Phase::Draw, span);
         let title = machine.title(&ctx);
         l2_game::crash::note_screen(&format!("{:?}", machine.top_id()));
         if let Some(w) = window {

@@ -81,6 +81,10 @@ windows-sys = { version = "0.52", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+# [D] ours: `perf`'s allocation count; off in every shipped build.
+[features]
+count-allocs = []
+
 [lib]
 name = "l2_game"
 path = "src/lib.rs"
