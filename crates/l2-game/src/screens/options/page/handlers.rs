@@ -99,7 +99,8 @@ impl Page {
     }
 
     /// [D] C306, #115: a page carrying rows of ours centres its box on the map area's height,
-    /// y 24..474 (`NEAR`); the original's own pages keep their `Ui_DrawBox` y literal.
+    /// y 24..474 (`NEAR`); Sound (`0x0041515C`) and Help (`0x004154EA`) keep their
+    /// `Ui_DrawBoxStyle1` (`0x004093E0`) y literal.
     pub fn lift(self) -> i32 {
         if self.ours_rows() == 0 && !self.is_ours() {
             return 0;
