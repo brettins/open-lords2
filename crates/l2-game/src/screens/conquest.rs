@@ -144,7 +144,7 @@ impl ConquestScreen {
     /// the next row (Setup_StartGame 0x004329EC), else `g_screenId = 0`. [V]
     fn next_game(&mut self, ctx: &mut Ctx) -> Transition {
         let campaign = ctx.game.campaign.clone();
-        if campaign.is_complete() || ctx.game.net.lockstep {
+        if campaign.is_complete() {
             // `DAT_005C9274 = 1` (`00420000.c:7531`), so FUN_00497A34 0x00497A34. [V]
             return to_title(ctx);
         }
@@ -165,9 +165,10 @@ impl ConquestScreen {
     }
 }
 
-/// `g_screenId = 0` (00420000.c:7522, 7530). `[D]` #233: no `Net_LeaveGameChecked`
-/// (`0x004B74CE`) on this path in the original; ours closes a network game's session as
-/// the leave box does (C257), or it outlives the game under the title page.
+/// `g_screenId = 0; DAT_005c9274 = 1` (00420000.c:7522, 7530). `[D]` #233: App_IdleFrame
+/// 00400000.c:8173 then runs `FUN_00497A34(1)`, whose multiplayer arm is `g_setupPage = 4`
+/// with the session open and no `Net_LeaveGameChecked` (`0x004B74CE`). Ours goes to the
+/// title and closes the session as the leave box does (C257).
 fn to_title(ctx: &mut Ctx) -> Transition {
     if ctx.game.net.lockstep {
         ctx.game.leaving = Some(match ctx.game.net.hosting {
@@ -219,7 +220,8 @@ impl Screen for ConquestScreen {
         self.adopt(ctx);
         // Screen_FrameInput 0x0042FF10 00420000.c:7521-7523: `DAT_0055302c == 2` leaves on the
         // frame with `DAT_005C9274 = 1`, so FUN_00497A34 0x00497A34. [V]
-        if ctx.game.game_type == crate::victory::GameType::Custom {
+        // [D] #233: a network save from before `net::new_game` typed its world leaves the same way.
+        if ctx.game.game_type == crate::victory::GameType::Custom || ctx.game.net.lockstep {
             return to_title(ctx);
         }
         Transition::Stay

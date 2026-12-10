@@ -77,7 +77,7 @@ pub fn new_game(
     game.last_report = Some(game.kingdom.start_new_game());
     game.seats = seats;
     game.multiplayer = true;
-    // FUN_00432B05 0x00432B05 00430000.c:558, 574: the multiplayer page's DAT_0055302C. [V]
+    // FUN_00432B05 0x00432B05 00430000.c:574: `DAT_0055302c = 2` after Net_JoinGame, host and joiner. [V]
     game.game_type = crate::victory::GameType::Custom;
     Ok(game)
 }
