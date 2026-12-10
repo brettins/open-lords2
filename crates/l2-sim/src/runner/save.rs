@@ -115,7 +115,8 @@ impl Encode for Fighter {
         out.u16(self.reroutes);
         out.option(self.moat_cell.as_ref(), |c, v| c.u32(*v));
         out.u8(self.moat_load);
-        // [D] ours: `hand` rides the high nibble, so a save from before it reads back as 0
+        // [D] ours: figure `+0x195` (`FUN_004912EC` `0x004912EC`) rides the high nibble, so a
+        // save from before it reads back as 0
         out.u8(self.polar | self.hand << 4);
         out.u16(self.corpse);
         out.u8(self.delay);

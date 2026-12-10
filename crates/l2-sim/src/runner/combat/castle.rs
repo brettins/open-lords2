@@ -45,9 +45,11 @@ impl BattleRunner {
         false
     }
 
-    /// `BattleMan_StateAttackWall` (`0x00483A88`) and its engine twin, state 14: `role = 1`
-    /// (`00480000.c:1556`), `Anim_StrikeA2`, the counters of [`crate::siege::strike_wall`], and
-    /// `FUN_0049694F(mapX, mapY, 4)`, `Wall_Smash`, centred on the attacker. C100.
+    /// `BattleMan_StateAttackWall` (`0x00483A88`): `role = 1` (`00480000.c:1556`),
+    /// `Anim_StrikeA2`, the counters of [`crate::siege::strike_wall`], and
+    /// `FUN_0049694F(mapX, mapY, 4)`, `Wall_Smash`, centred on the attacker. C100. A ram's
+    /// `BattleMan_StateRamGate` (`0x00484A0C`) has the same counters at twenty a frame, sets no
+    /// role and draws by `FUN_0048895E`; ours gives it the man's role and pose, [D] #243.
     pub(crate) fn batter(&mut self, i: usize, is_ram: bool) {
         let standing =
             self.field.cells[self.fighters[i].y as usize * DIM + self.fighters[i].x as usize].surface;

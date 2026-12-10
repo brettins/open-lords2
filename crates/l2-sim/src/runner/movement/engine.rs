@@ -5,6 +5,7 @@
 
 #![allow(unused_imports)]
 use crate::pathfind::Pos;
+use super::sidestep::PARK;
 use crate::runner::*;
 use crate::*;
 
@@ -17,9 +18,6 @@ pub(crate) enum Edge {
     Wall,
 }
 
-/// `delay = 100`, `00480000.c:6591`.
-const PARK: u8 = 100;
-
 impl BattleRunner {
     /// `BattleMan_Step` `0x0048F1DD` for `isSiegeEngine`. 6 is state 14, `:6441-6443`; 1 clears
     /// `+0x195`, `:6449`; otherwise `FUN_00491492`, `FUN_004912EC`, then `field_0x169 < 3` gives the
@@ -29,11 +27,17 @@ impl BattleRunner {
         let Some(dir) = facing_from_delta(next.x as i32 - x as i32, next.y as i32 - y as i32) else {
             return;
         };
+        // [D] ours: a save from before #239 may hold a route; `BattleMan_SetPath` (`:6559`) is
+        // never reached for an engine, so `onRoute` is 0 in the original
+        self.fighters[i].path.clear();
         match self.engine_edge(i, dir) {
             Edge::Clear => {
                 self.fighters[i].hand = 0;
                 self.engine_move(i, dir);
             }
+            // [D] #243: `:6442-6444` only writes `state = 0xE`; `BattleMan_StateRamGate`
+            // (`0x00484A0C`) then hits every frame until one of its three `state = 0xB` exits.
+            // Ours hits on this tick and asks the edge again on the next.
             Edge::Wall => self.batter(i, true),
             Edge::Refused => {
                 if self.fighters[i].troop == Troop::SiegeTowers && self.dock_tower(i) {
@@ -43,8 +47,6 @@ impl BattleRunner {
                 let f = &mut self.fighters[i];
                 if chebyshev(f.x as i16, f.y as i16, f.target.0 as i16, f.target.1 as i16) < 3 {
                     f.target = (f.x, f.y);
-                    f.path.clear();
-                    f.anim = Motion::Idle;
                     return;
                 }
                 match side {
@@ -138,7 +140,7 @@ impl BattleRunner {
 
     /// The tail of `BattleMan_Step`, `00480000.c:6581-6588`: `dirc = dir` and `FUN_00491B1F`.
     /// `FUN_00488436` turns a tower's polar facing from `dirc`. A figure on the cell the centre
-    /// moves to stops it: an index here is a key, [D] ours.
+    /// moves to stops it, a body excepted: an index here is a key, [D] ours.
     fn engine_move(&mut self, i: usize, dir: u8) {
         let (dx, dy) = FACING_DELTA[dir as usize];
         let f = &mut self.fighters[i];
@@ -148,7 +150,11 @@ impl BattleRunner {
         if turned && f.troop == Troop::SiegeTowers {
             f.polar = crate::siege::tower_polar(dir, f.polar);
         }
-        if self.occupant[next.y as usize * DIM + next.x as usize].is_some() {
+        let dst = next.y as usize * DIM + next.x as usize;
+        if self.occupant[dst].is_some_and(|o| !self.is_alive(o as usize)) {
+            self.occupant[dst] = None;
+        }
+        if self.occupant[dst].is_some() {
             let f = &mut self.fighters[i];
             f.anim = Motion::Idle;
             f.delay = PARK;

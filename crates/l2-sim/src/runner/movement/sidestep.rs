@@ -300,5 +300,5 @@ impl BattleRunner {
     }
 }
 
-/// `delay = 100`, `00480000.c:6585`.
-const PARK: u8 = 100;
+/// `delay = 100`, the one tail of `BattleMan_Step`'s blocked and engine arms, `00480000.c:6594`.
+pub(super) const PARK: u8 = 100;

@@ -85,6 +85,7 @@ impl BattleRunner {
     pub(crate) fn enter(&mut self, i: usize, next: Pos) {
         let troop = self.fighters[i].troop;
         // BattleMan_TryStepDir 0x00490616 00490000.c:246: `isSiegeEngine` takes Cell_TryEnterEngine
+        // 0x00490C59
         if fire::is_engine(troop) {
             return self.engine_step(i, next);
         }
