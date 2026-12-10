@@ -64,7 +64,9 @@ try {
   expect('a tree with l2-testkit asks for its run', [asksTestkit('origin pr')], [true]);
   fs.writeFileSync(path.join(repo, `.git/l2-reviews/testkit-${git('rev-parse', 'HEAD')}.json`), '{}');
   expect('a testkit mark at the tip answers it', [asksTestkit('origin pr')], [false]);
-  git('reset', '-q', '--hard', 'HEAD~1');
+  commit('docs/bugs.md', 'prose\n', 'pr: prose only');
+  expect('a prose-only commit on top asks again', [asksTestkit('origin pr')], [true]);
+  git('reset', '-q', '--hard', 'HEAD~2');
 
   git('checkout', '-q', 'main');
   commit('crates/a/src/main.rs', 'fn m() {}\n', 'main: direct');

@@ -131,6 +131,10 @@ function nearMisses(rows) {
 
 function main() {
   const arg = f => { const i = process.argv.indexOf(f); return i < 0 ? null : process.argv[i + 1]; };
+  if (process.argv.includes('--check') && floorMissing().length) {
+    for (const k of floorMissing()) console.error(`drawcoords: ${STORE} has no floor.${k}`);
+    process.exit(1);
+  }
   if (!sd.corpusLoaded()) {
     // `docs/environment.md`: **absent is not wrong**, and a skip that reads as
     // a pass is what hid a broken fixture for weeks. Say which it is.
@@ -205,6 +209,13 @@ function main() {
 // one, a measurement is a number somebody once printed.
 const STORE = path.join(ROOT, 'docs', 'draw-coords.json');
 
+const FLOORS = ['compared', 'exact'];
+function floorMissing() {
+  let floor = {};
+  try { floor = JSON.parse(fs.readFileSync(STORE, 'utf8')).floor || {}; } catch { /* check() names a missing store */ }
+  return FLOORS.filter(k => !Number.isInteger(floor[k]));
+}
+
 function snapshot(rows) {
   const tally = f => rows.reduce((n, r) => n + f(r), 0);
   return {
@@ -254,12 +265,9 @@ function check(snap) {
   }
   const stored = JSON.parse(fs.readFileSync(STORE, 'utf8'));
   let bad = 0;
-  for (const k of ['compared', 'exact']) {
-    const least = (stored.floor || {})[k];
-    if (!Number.isInteger(least)) {
-      bad++;
-      console.error(`drawcoords: ${STORE} has no floor.${k}`);
-    } else if (snap.totals[k] < least) {
+  for (const k of FLOORS) {
+    const least = stored.floor[k];
+    if (snap.totals[k] < least) {
       bad++;
       console.error(`drawcoords: ${k} fell to ${snap.totals[k]} from ${least}: a placement regression`);
     }
