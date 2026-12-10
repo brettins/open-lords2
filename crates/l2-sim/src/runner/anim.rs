@@ -11,10 +11,14 @@
 //! | 6 `BattleMan_StateAttackWall` `0x00483A88` | `Anim_StrikeA2` | [`Motion::Attacking`] |
 //! | 5 `BattleMan_StateIdle` `0x004832EA` | `Anim_StandA2` `0x004872AE`, and `Anim_DrawBowA2` `0x0048804A` while a shot is being drawn | [`Motion::Idle`] / [`Motion::Shooting`] |
 //! | 2 `BattleMan_StateDead` `0x004830E9` | `Anim_CollapseA2` `0x00487CE4`, its only caller (`00480000.c:1337`) | [`Motion::Dying`] |
+//! | 14 `BattleMan_StateRamGate` `0x00484A0C` | `FUN_0048895E` `0x0048895E` (`00480000.c:1915`) | [`Motion::Attacking`], [`BattleRunner::engine_work`] |
 //! | 9 `BattleMan_StateFillMoat` `0x00483FE1` | `Anim_DyingA2` `0x00487908`, its only caller (`00480000.c:1697`) | [`Motion::Shovelling`] |
 
 use super::BattleRunner;
 use crate::{Motion, Role};
+
+/// `FUN_0048895E` `00480000.c:3433-3434`: the ram's `animPhase` ceiling, `0x8F`.
+pub const RAM_BEAM_TOP: u8 = 0x8F;
 
 impl BattleRunner {
     /// `Anim_StandA2` (`0x004872AE`) — **stand, and fidget.**
@@ -147,6 +151,20 @@ impl BattleRunner {
             f.phase += 1;
             if f.phase > 0x2F {
                 f.phase = 0;
+            }
+        }
+    }
+
+    /// `FUN_0048895E` (`0x0048895E`, `00480000.c:3392`), the one animation call of
+    /// `BattleMan_StateRamGate` (`0x00484A0C`, `:1915`). Troop 9, `:3432-3435`:
+    /// `animPhase - 1`, set to `0x8F` when the byte passes zero. **[V]**
+    pub(super) fn engine_work(&mut self, i: usize) {
+        let f = &mut self.fighters[i];
+        f.anim = Motion::Attacking;
+        if f.troop.index() == 9 {
+            f.phase = f.phase.wrapping_sub(1);
+            if f.phase > RAM_BEAM_TOP {
+                f.phase = RAM_BEAM_TOP;
             }
         }
     }

@@ -5,6 +5,7 @@ mod wall_damage;
 mod outcomes;
 mod player_tactics;
 mod order_pullback;
+mod ram_beam;
 
 use l2_sim::siege::{
     self, SURFACE_RAMPART_WALK,
