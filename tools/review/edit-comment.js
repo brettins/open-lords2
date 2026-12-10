@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 
 const REPO = 'brettins/open-lords2';
-const OURS = /^\**(Close-out|Ready for QA|No QA needed)\b/;
+const OURS = /^\**(Close-out|Ready for QA|No QA needed)\b/i;
 
 function fail(why) {
   process.stderr.write(`edit-comment.js: ${why}\n`);
@@ -25,6 +25,7 @@ function main(argv) {
   const at0 = argv.indexOf('--expect');
   const expect = at0 >= 0 ? argv.splice(at0, 2)[1] : undefined;
   const [id, file] = argv;
+  if (expect !== undefined && expect.length < 20) fail('--expect needs at least 20 characters of the comment being replaced.');
   if (!/^\d+$/.test(id || '') || !file || (at0 >= 0 && !expect)) fail('usage: node tools/review/edit-comment.js <comment-id> <body-file> [--expect "<text>"]');
   const bytes = fs.readFileSync(file);
   const sha = crypto.createHash('sha256').update(bytes).digest('hex');

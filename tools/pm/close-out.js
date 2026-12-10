@@ -5,7 +5,7 @@ const { execFileSync } = require('child_process');
 
 const REPO = 'brettins/open-lords2';
 const NOTE = /^\**Ready for QA\b/;
-const SKIP = /^\**No QA needed\b/i;
+const SKIP = /^\**No QA needed(:| for [^:\n]+:)/i;
 
 const gh = (...args) => JSON.parse(execFileSync('gh', [...args, '--repo', REPO], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 
@@ -18,10 +18,21 @@ function issuesOf(pr) {
   return [...n].sort((a, b) => a - b);
 }
 
-// A note, or a `No QA needed` line on an issue, names its PR (`Fixed by PR #N`): several PRs can name one issue.
+// The PRs a comment says fixed it: `Fixed by PR #95`, `Fixed by PRs #95 and #98`.
+function fixers(body) {
+  const n = new Set();
+  for (const m of (body || '').matchAll(/Fixed by PRs?\s+((?:#\d+(?:,\s*|\s+and\s+)?)+)/g)) {
+    for (const d of m[1].matchAll(/#(\d+)/g)) n.add(Number(d[1]));
+  }
+  return n;
+}
+
+// A note, or a `No QA needed` line on an issue, names its PR, since several PRs can name one issue.
 // The first notes, before the QA shape, start `Close-out of #N`.
-const noted = (comments, pr) => comments.some((c) => ((NOTE.test(c.body.trim()) || SKIP.test(c.body.trim())) && new RegExp(`Fixed by PR #${pr}\\b`).test(c.body))
-  || new RegExp(`^\\**Close-out of #${pr}\\b`).test(c.body.trim()));
+const noted = (comments, pr) => comments.some((c) => {
+  const t = c.body.trim();
+  return ((NOTE.test(t) || SKIP.test(t)) && fixers(c.body).has(pr)) || new RegExp(`^\\**Close-out of #${pr}\\b`).test(t);
+});
 
 function row(pr) {
   const base = { pr: pr.number, merge: pr.mergeCommit.oid.slice(0, 8), title: pr.title };
