@@ -311,7 +311,8 @@ cores, agents at nice -8, the game at -4 (#164).
 client, a game, `ffmpeg`, `xdotool` or `xvfb-run` whose display has no server, an X lock
 whose server is dead. `reap --stop` sends them SIGTERM, never SIGKILL, and removes the
 locks. It leaves a sandbox's processes, a display with a client, a server that is not
-`Xvfb`, anything with `WAYLAND_DISPLAY` and anything under ten minutes old, and prints the
+`Xvfb`, a systemd service, a game or tool with `WAYLAND_DISPLAY` and anything under ten
+minutes old, and prints the
 reason for each.
 
 `.claude/hooks/run-guard.js` refuses the bare forms on every Bash call:

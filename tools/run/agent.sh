@@ -180,7 +180,7 @@ cmd_start() {
 cmd_run() {
   [ $# -gt 0 ] || die "run <command>"
   local tag="run-$$"
-  trap 'end "$(cat "$run/'"$tag"'.pid" 2>/dev/null || echo 0)"; rm -f "$run/'"$tag"'".*' EXIT
+  trap 'sweep "'"$tag"'"' EXIT
   display_up "$tag"; on_display "$tag"
   tie "$(cat "$run/$tag.pid")" $$ "$tag"
   export L2_RUN=$tag

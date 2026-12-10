@@ -13,17 +13,23 @@ owner() {
 # launchers between 2026-12-05 and 12-10 (#164).
 detach() { setsid bash "$root/tools/run/agent.sh" "$@" 9>&- </dev/null >/dev/null 2>&1 & }
 tie() { [ -z "$2" ] || detach _watch "$1" "$2" "$(born "$2")" "${3:-}"; }
-cmd_watch() {
+# Ends what `run` TAG started: its display, its command, its files.
+sweep() {
   local f p
+  end "$(cat "$run/$1.pid" 2>/dev/null || echo 0)"
+  for f in $(grep -lzxF "L2_RUN=$1" /proc/[0-9]*/environ 2>/dev/null || true); do
+    p=${f#/proc/}; p=${p%/environ}
+    [ "$p" = $$ ] || end "$p"
+  done
+  rm -f "$run/$1".*
+}
+cmd_watch() {
   while mine "$1"; do
     [ "$(born "$2")" != "$3" ] || { sleep 2; continue; }
-    end "$1"
-    [ -n "$4" ] || return 0
-    for f in $(grep -lzxF "L2_RUN=$4" /proc/[0-9]*/environ 2>/dev/null || true); do
-      p=${f#/proc/}; end "${p%/environ}"
-    done
-    rm -f "$run/$4".*
+    if [ -n "$4" ]; then sweep "$4"; else end "$1"; fi
+    return 0
   done
+  [ -z "$4" ] || sweep "$4"
 }
 games() {
   local f n

@@ -7,7 +7,8 @@
 #   agent.sh reap --stop    SIGTERM the orphans, remove the dead locks
 #
 # Left alone: a sandbox's processes (agent.sh stop, prune), a display with a client, a
-# server that is not Xvfb, anything with WAYLAND_DISPLAY, anything under ten minutes old.
+# server that is not Xvfb, a systemd service, a game or tool with WAYLAND_DISPLAY, anything
+# under ten minutes old.
 set -uo pipefail
 
 stop=; [ "${1:-}" = --stop ] && stop=1
@@ -24,15 +25,18 @@ reparented() {
 }
 server_up() { local p; p=$(tr -d ' \n\0' < "/tmp/.X$1-lock" 2>/dev/null); [ -n "$p" ] && [ -d "/proc/$p" ]; }
 
-socks=$(ss -xH 2>/dev/null | grep -v LISTEN || true)
-holders=$(grep -zoHE '^DISPLAY=:[0-9]+$' /proc/[0-9]*/environ 2>/dev/null | tr '\0' '\n' |
-  sed -E 's|^/proc/([0-9]+)/environ:DISPLAY=:([0-9]+)$|\2 \1|' || true)
+# A blind ss (a network namespace) would read as "no clients" for every display.
+ss -xlH 2>/dev/null | grep -q . || { echo "reap: ss lists no unix sockets here; nothing is judged" >&2; exit 2; }
+clients() { ss -xH 2>/dev/null | grep -v LISTEN | grep -qE "X11-unix/X$1( |\$)"; }
+listening() { ss -xlH 2>/dev/null | grep -qE "X11-unix/X$1( |\$)"; }
+holders=$(grep -zoHE '^DISPLAY=:[0-9]+(\.[0-9]+)?$' /proc/[0-9]*/environ 2>/dev/null | tr '\0' '\n' |
+  sed -E 's|^/proc/([0-9]+)/environ:DISPLAY=:([0-9]+)(\.[0-9]+)?$|\2 \1|' || true)
 
 orphans=() left=0
 verdict() {
   local pid=$1 what=$2 why=$3
   if [ -z "$why" ]; then
-    orphans+=("$pid")
+    orphans+=("$pid ${what%% *} ${what##*:}")
     printf 'orphan  %-8s %-18s %s\n' "$pid" "$what" "$(field "$pid" lstart)"
   else
     left=$((left + 1))
@@ -47,8 +51,9 @@ for pid in $(pgrep -u "$me" -x Xvfb || true); do
   if has_env "$pid" L2_SANDBOX; then why="a sandbox's: agent.sh stop or prune"
   elif [ -z "$n" ]; then why="no display number on its command line"
   elif ! reparented "$pid"; then why="its launcher $(field "$pid" ppid) is alive"
+  elif grep -q '\.service$' "/proc/$pid/cgroup" 2>/dev/null; then why="a systemd service"
   elif [ "$(field "$pid" etimes)" -lt "$min_age" ]; then why="under ten minutes old"
-  elif printf '%s\n' "$socks" | grep -qE "X11-unix/X$n( |\$)"; then why="a client is connected"
+  elif clients "$n"; then why="a client is connected"
   elif [ -n "$other" ]; then why="pid $other ($(field "$other" comm)) has DISPLAY=:$n"
   fi
   verdict "$pid" "Xvfb :$n" "$why"
@@ -64,7 +69,7 @@ for name in l2-game ffmpeg xdotool xvfb-run; do
     elif [ "$(field "$pid" etimes)" -lt "$min_age" ]; then why="under ten minutes old"
     elif [ "$name" = xvfb-run ]; then
       [ -z "$(pgrep -P "$pid" || true)" ] || why="it has children"
-    elif [ -z "$d" ] || [ "$n" != "${n#*[!0-9]}" ]; then why="no X display in its environment"
+    elif [ -z "$n" ] || [ "$n" != "${n#*[!0-9]}" ]; then why="no X display in its environment"
     elif server_up "$n"; then why="its display $d has a server"
     fi
     verdict "$pid" "$name ${d:-}" "$why"
@@ -73,14 +78,21 @@ done
 
 stopped=0
 if [ -n "$stop" ] && [ "${#orphans[@]}" -gt 0 ]; then
-  for pid in "${orphans[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
+  pids=()
+  for o in "${orphans[@]}"; do
+    read -r pid name n <<< "$o"
+    # Judged seconds ago: the pid must still be that program, its display still clientless.
+    [ "$(field "$pid" comm)" = "$name" ] || continue
+    if [ "$name" = Xvfb ] && clients "$n"; then echo "left    $pid  a client connected since"; continue; fi
+    kill -TERM "$pid" 2>/dev/null && pids+=("$pid")
+  done
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     alive=0
-    for pid in "${orphans[@]}"; do [ -d "/proc/$pid" ] && alive=$((alive + 1)); done
+    for pid in "${pids[@]}"; do [ -d "/proc/$pid" ] && alive=$((alive + 1)); done
     [ "$alive" = 0 ] && break
     sleep 0.5
   done
-  stopped=$((${#orphans[@]} - alive))
+  stopped=$((${#pids[@]} - alive))
 fi
 
 locks=0
@@ -88,6 +100,7 @@ for f in /tmp/.X*-lock; do
   [ -O "$f" ] || continue
   n=${f#/tmp/.X}; n=${n%-lock}
   server_up "$n" && continue
+  listening "$n" && continue
   locks=$((locks + 1))
   if [ -n "$stop" ]; then
     rm -f -- "$f"
