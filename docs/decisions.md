@@ -13311,7 +13311,7 @@ ours is now the button *Battlefield view*, which opens a page of ours over Displ
 plane was found that places a view on it `[I]`: the original needs none, since `Minimap_Click` goes
 through the county's town tile. A drag there would also fight that press, which selects a county
 and centres on its town, not on the pointer. Both are in #229.
-Tests: `screens/battlefield/pan_tests.rs`, `options/widget_tests/ours_rows_tests.rs`, `prefs.rs`.
+Tests: `screens/battlefield/pan_tests.rs`, `tests/options/widget_tests/battlefield_page_tests.rs`.
 
 
 **C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
