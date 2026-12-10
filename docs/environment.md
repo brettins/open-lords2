@@ -299,7 +299,7 @@ into a systemd user slice, `l2agents.slice`, before it starts anything: `CPUWeig
 together of half the cores. While an `l2-game` with `WAYLAND_DISPLAY` and no sandbox
 marker is running, which is a person playing, the quota is a sixteenth of the cores; a
 governor (`agent.sh _govern`, one per machine) re-reads that every five seconds.
-`CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` default to a quarter of the cores, and
+`CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` default to a quarter of the cores plus one, and
 `RUSTC_WRAPPER` is emptied, because sccache's server compiles outside the slice.
 Measured on 32 cores: 64 busy loops under four `agent.sh exec` used 1599% of a core, and
 200% within eight seconds of a stand-in game starting. The script also sets nice 19, but
