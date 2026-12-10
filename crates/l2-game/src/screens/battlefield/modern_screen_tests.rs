@@ -90,10 +90,9 @@ fn a_modern_seats_keys_and_right_click_send_commands_even_paused() {
 }
 
 
-/// #91: a box dragged from the field onto the side panel keeps the men it held, in both schemes.
-/// Classic selects live while the box is drawn, so the drag that `0x0042FF10/drag-leaves-field`
-/// ends keeps them; Modern, selecting on release, commits the box where it last stood.
-/// Ablation, run: `m_leave_field` dropping the box always, and Modern selects no one.
+/// #91: a box dragged from the field onto the side panel goes on over it and its release commits
+/// it, in both schemes: `0x0042FF10/drag-leaves-field` is behind `Battle_DragSelect`, which holds a box.
+/// Ablation, run: drop `!held` from the `Event::Pointer` arm and both schemes lose the box.
 #[test]
 fn a_box_dragged_onto_the_panel_keeps_its_men_in_both_schemes() {
     for modern in [true, false] {

@@ -80,17 +80,16 @@ impl Screen for BattlefieldScreen {
                 live.pointer_in = true;
                 live.update_hover();
                 if mode == Mode::Drag {
-                    if live.is_modern() {
-                        if live.hover.on_field {
-                            live.m_drag_to(x, y);
-                        } else {
-                            live.m_leave_field(shift);
-                        }
+                    let held = if live.is_modern() {
+                        live.m_drag_to(x, y);
+                        live.drag_holds(x, y)
                     } else {
-                        live.drag_to(x, y);
-                    }
+                        live.drag_to(x, y)
+                    };
                     // // arm: 0x0042FF10/drag-leaves-field hover
-                    if !live.hover.on_field {
+                    // Reached only when `Battle_DragSelect` returns 0, 00420000.c:7426-7436 [D]: a
+                    // box goes on over the panel and its release commits it. #91.
+                    if !held && !live.hover.on_field {
                         live.mode = Mode::Field;
                         live.drag = None;
                     }

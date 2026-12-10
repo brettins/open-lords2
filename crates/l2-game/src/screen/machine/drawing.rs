@@ -101,8 +101,8 @@ impl Machine {
                 .and_then(|n| assets.shell.palette(n))
                 .unwrap_or(&assets.palette)
         });
-        // `Palette_Set` (`0x004B0AB5`) zeroes entry 0 whatever the `.256` holds, 004b0000.c:318-320
-        // [D]: an unpainted pixel is black, never `T32_stn1`'s cyan. #218.
+        // `Palette_ToFullScreenEntries` (`0x0042F306`) 00420000.c:6340-6344 sets entry 0 to
+        // 0x004D50F0's `00 00 00` [V] on every upload: an unpainted pixel is black, never `T32_stn1`'s cyan. #218.
         let mut entries = *palette.entries();
         entries[0] = [0, 0, 0];
         let set = l2_formats::Palette::from_entries(entries);
@@ -198,8 +198,8 @@ impl Machine {
 
 #[cfg(test)]
 mod tests {
-    /// #218: `Palette_Set` (`0x004B0AB5`) zeroes entry 0, so an unpainted pixel shows black
-    /// under a palette whose file holds cyan there, as `T32_stn1.256` does.
+    /// #218: `Palette_ToFullScreenEntries` (`0x0042F306`) sets entry 0 black on every upload, so an
+    /// unpainted pixel shows black under a palette whose file holds cyan there, as `T32_stn1.256` does.
     /// Ablation, run: drop the `entries[0]` line from `Machine::present` and the pixel is cyan.
     #[test]
     fn palette_entry_zero_presents_black() {

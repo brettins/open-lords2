@@ -142,19 +142,6 @@ impl LiveBattle {
         true
     }
 
-    /// `0x0042FF10/drag-leaves-field` ended the drag: a box commits where it last stood on the
-    /// field, as Classic's live selection keeps it; a press that never became a box is dropped.
-    /// `[I]` ours, C272, #91.
-    pub fn m_leave_field(&mut self, shift: bool) -> bool {
-        let Some(d) = self.drag.as_ref() else { return false };
-        let (a, at) = (d.anchor_px, d.px);
-        if (a.0 - at.0).abs() < DRAG_SLOP && (a.1 - at.1).abs() < DRAG_SLOP {
-            self.drag = None;
-            return false;
-        }
-        self.m_release(at.0, at.1, shift, false)
-    }
-
     /// A click picks the man under the pointer, Ctrl + click every man of his kind in view, a box
     /// the men standing in it. Shift adds, and a Shift click on a held man drops him. Empty ground
     /// deselects (SC2). `[I]` ours, C272, issue 201.
