@@ -131,7 +131,7 @@ pub fn arm_frame(facing: u8, swing: u16) -> usize {
 /// frames of `engine.pl8` above and below the carriage, and only while the
 /// figure is in **state 14**, `BattleMan_StateRamGate`.
 ///
-/// `phase` is `animPhase` as `FUN_0048895E` (`00480000.c:3432-3436`) leaves
+/// `phase` is `animPhase` as `FUN_0048895E` (`00480000.c:3429-3433`) leaves
 /// it: `l2_sim`'s `engine_work` counts it down from `RAM_BEAM_TOP`, and
 /// `>> 4` is the byte `RamBeam_Draw` adds to both bases, so the strips walk
 /// 8 → 0 over 144 ticks. **[V]**

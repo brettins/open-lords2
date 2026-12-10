@@ -17,7 +17,7 @@
 use super::BattleRunner;
 use crate::{Motion, Role};
 
-/// `FUN_0048895E` `00480000.c:3433-3434`: the ram's `animPhase` ceiling, `0x8F`.
+/// `FUN_0048895E` `00480000.c:3430-3431`: the ram's `animPhase` ceiling, `0x8F`.
 pub const RAM_BEAM_TOP: u8 = 0x8F;
 
 impl BattleRunner {
@@ -156,7 +156,7 @@ impl BattleRunner {
     }
 
     /// `FUN_0048895E` (`0x0048895E`, `00480000.c:3392`), the one animation call of
-    /// `BattleMan_StateRamGate` (`0x00484A0C`, `:1915`). Troop 9, `:3432-3435`:
+    /// `BattleMan_StateRamGate` (`0x00484A0C`, `:1915`). Troop 9, `:3429-3431`:
     /// `animPhase - 1`, set to `0x8F` when the byte passes zero. **[V]**
     pub(super) fn engine_work(&mut self, i: usize) {
         let f = &mut self.fighters[i];

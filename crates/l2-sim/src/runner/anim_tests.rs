@@ -256,7 +256,7 @@ fn a_siege_engine_keeps_its_counter_out_of_the_walk_and_strike_arms() {
     assert_eq!(r.fighters[1].phase, 1);
 }
 
-/// `FUN_0048895E` (`00480000.c:3432-3435`): troop 9 alone, `animPhase - 1`, and the
+/// `FUN_0048895E` (`00480000.c:3429-3431`): troop 9 alone, `animPhase - 1`, and the
 /// unsigned `0x8F < animPhase` catches both the wrap past zero and a seed above it.
 #[test]
 fn the_engine_at_work_counts_a_ram_down_and_no_other_engine() {

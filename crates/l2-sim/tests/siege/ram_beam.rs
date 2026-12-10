@@ -27,7 +27,7 @@ pub fn ram_at_the_gate() -> (BattleRunner, usize) {
     panic!("the ram never beat on the gate: {:?}", r.fighters[ram].anim);
 }
 
-/// `00480000.c:1915` then `:3432-3436`: `animPhase - 1`, `0x8F` past zero, each frame of
+/// `00480000.c:1915` then `:3429-3431`: `animPhase - 1`, `0x8F` past zero, each frame of
 /// state 14; `:1921` `g_wallHitsGate += 0x14` beside it; no `Sound_*` in either function.
 /// Ablation, run: without the step in `BattleRunner::engine_work` the phase stays put.
 #[test]
@@ -51,7 +51,7 @@ fn a_ram_at_a_gate_counts_its_beam_down_every_tick_and_round_again() {
     assert!((18..=19).contains(&pictures.len()), "two swings of nine: {pictures:?}");
 }
 
-/// `:1933-1941`: the gate past 20,000 is `Wall_Smash`, `bathit2.wav`, and state 11.
+/// `:1929-1934`: the gate past 20,000 is `Wall_Smash`, `bathit2.wav`, and state 11.
 #[test]
 fn the_beam_stops_when_the_gate_opens_and_only_then_is_it_heard() {
     let (mut r, ram) = ram_at_the_gate();
