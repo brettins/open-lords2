@@ -113,3 +113,7 @@ in the same turn, with the issue, the build and what the frame showed. Do not fi
 
 One row per PR: PR, issue, build commit, reproduced, note posted. Then what was skipped and
 why, and every **Not checked**.
+
+The project manager keeps the maintainer's play checklist. Send it two lists with the report:
+each issue newly in review, with one line of at most fifteen words on what to do and what
+should be seen; and each issue the maintainer has closed since the last run.
