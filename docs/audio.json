@@ -570,7 +570,7 @@
       "status": "reproduced",
       "ours": "crates/l2-game/src/audio/mod.rs",
       "sound": "setup.wav",
-      "note": "Scene::FrontEnd, which answered None until the ninth primitive was found. [V] Every writer of DAT_005C9274 lands here through App_IdleFrame (00400000.c:8173-8181): FUN_00433DEB (File > New game, yes), Screen_FrameInput on screen 0x1C (a custom game over, the eighth map won), NetCmd_Write_19/NetCmd_Read_19. Ours: screens::leave::to_front_end clears the stack so audio::scene answers FrontEnd (#220)."
+      "note": "Scene::FrontEnd, which answered None until the ninth primitive was found. [V] DAT_005C9274 set lands here through App_IdleFrame (00400000.c:8173-8181). Its writers from a running game: FUN_00433DEB (File > New game, yes), Screen_FrameInput on screen 0x1C (a custom game over, the eighth map won), NetCmd_Write_19/NetCmd_Read_19. At start-up: Smk_OnFinished, App_Draw, FUN_004B3571. Ours: screens::leave::to_front_end clears the stack so audio::scene answers FrontEnd (#220)."
     },
     {
       "id": "FUN_00497a34#3",

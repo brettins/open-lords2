@@ -160,8 +160,10 @@ impl ConfirmScreen {
                 Transition::Pop
             }
             // `FUN_00433DEB` (`0x00433DEB`, `00430000.c:1221`): `DAT_005C9274 = 1`; App_IdleFrame
-            // (`00400000.c:8173-8176`) then runs `FUN_00497A34(0)`: `Music_Play("setup.wav", 0, 1)`,
-            // `g_screenId = 0x1F`, `g_setupPage = 1` (`00490000.c:3284`, `:3295`, `:3301`). [V]
+            // (`00400000.c:8173-8176`) then runs `FUN_00497A34(0)`: `Music_Play("setup.wav", 0, 1)`
+            // (`00490000.c:3286`), `g_setupPage = 1` (`:3304`), and `g_screenId = 0x1F` (`:3298`)
+            // unless `FUN_004AF767("startXXX.pl8")` opens, then `0x3A` (`:3301`). [V] The GOG
+            // install has no file of that name.
             // [D] its `DAT_0057A0F0 != 0` arm goes to screen `0x2E`; ours takes this one for both.
             Ask::NewGame => crate::screens::leave::to_front_end(ctx),
             _ => Transition::Pop,

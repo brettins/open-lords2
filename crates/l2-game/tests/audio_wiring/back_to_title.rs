@@ -1,5 +1,5 @@
 //! `App_IdleFrame` (`00400000.c:8173-8181`): `DAT_005C9274` set runs `FUN_00497A34`, whose
-//! front-end arm is `Music_Play("setup.wav", 0, 1)` (`00490000.c:3284`). [V]
+//! front-end arm is `Music_Play("setup.wav", 0, 1)` (`00490000.c:3286`). [V]
 
 use super::*;
 use l2_game::audio::{self, Scene};
@@ -58,7 +58,7 @@ fn a_finished_campaign_ends_the_map_track() {
     at_the_title(&m, &game, "the finished campaign");
 }
 
-/// `Music_Play` (`0x004263AD`) from `FUN_00497A34` (`00490000.c:3284`): the map's
+/// `Music_Play` (`0x004263AD`) from `FUN_00497A34` (`00490000.c:3286`): the map's
 /// `scroll1.wav` gives way to `setup.wav`. [V]
 /// Ablation: `Ask::NewGame => Transition::Replace(..)` leaves `scroll1.wav` requested.
 #[test]
