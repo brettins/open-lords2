@@ -4347,7 +4347,7 @@
       "screen": "0x29",
       "gesture": "key",
       "what": "Under Classic controls the arrow keys move the battlefield's camera a cell a press, as Modern's do; W, A, S and D held pan it through Map_EdgeScroll's direction (ours/map-wasd-pan).",
-      "why": "#133. App_WndProc 0x004B29BE's battle WM_CHAR reads H and V (Battle_FormationKey 0x0043C77A) besides the text line FUN_00401A20; its keydown has VK_LEFT and VK_RIGHT only (004b0000.c:1928, :1934), stepping the edit caret and g_debugSelectedMan, whose panel is gated off. Nothing is displaced in single player. A multiplayer battle opens the chat line on 0x29 (Chat_Toggle 0x0043600C), so whoever builds 0x00420316/chat-line refuses these keys while it is up.",
+      "why": "#133. App_WndProc 0x004B29BE's battle WM_CHAR reads H and V (Battle_FormationKey 0x0043C77A) besides the text line FUN_00401A20; its keydown has VK_LEFT and VK_RIGHT only (004b0000.c:1929, :1935), stepping the edit caret and g_debugSelectedMan, whose panel is gated off. Nothing is displaced in single player. A multiplayer battle opens the chat line on 0x29 (Chat_Toggle 0x0043600C), so whoever builds 0x00420316/chat-line refuses these keys while it is up.",
       "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs",
       "evidence": "V"
     },

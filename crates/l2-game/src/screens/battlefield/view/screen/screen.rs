@@ -237,7 +237,7 @@ impl Screen for BattlefieldScreen {
                     Key::CtrlChar(c @ '1'..='9') => live.store_group(c as u8),
                     Key::Char('H') => live.key_formation(Formation::Line),
                     Key::Char('V') => live.key_formation(Formation::Column),
-                    // [D] #133: App_WndProc 0x004B29BE has VK_LEFT/VK_RIGHT only (004b0000.c:1928, :1934): the
+                    // [D] #133: App_WndProc 0x004B29BE has VK_LEFT/VK_RIGHT only (004b0000.c:1929, :1935): the
                     // edit caret and g_debugSelectedMan, whose panel is gated off. No VK_UP/VK_DOWN case.
                     // arm: ours/battle-arrow-pan key
                     Key::Left | Key::Right | Key::Up | Key::Down => live.pan(key),

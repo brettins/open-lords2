@@ -1,5 +1,5 @@
 {
-  "reviewed": "ac8d834609d6252d27909896617cf354f852a7a7",
+  "reviewed": "ad07298983805c335fe6814fce0917156f2a09d7",
   "date": "2026-12-10",
   "behaviours": [
     {
@@ -8,6 +8,13 @@
       "address": "0x0043C77A",
       "verdict": "departure",
       "note": "[D] #133. App_WndProc WM_CHAR (004b0000.c:2066-2079) reads H/V only while DAT_0057A0CC == 0; every char also goes to the chat line FUN_00401A20, which ours has not built."
+    },
+    {
+      "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs",
+      "line": 243,
+      "address": "0x004B29BE",
+      "verdict": "departure",
+      "note": "[D] #133. Holds: VK_LEFT/VK_RIGHT only, each steps g_debugSelectedMan and the caret DAT_005BB4A8; the cases sit at 004b0000.c:1929 and :1935, not the cited 1928/1934."
     },
     {
       "file": "crates/l2-game/src/screens/battlefield/view/screen/modern_tip.rs",
