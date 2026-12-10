@@ -214,7 +214,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | WASD scrolls map | `Machine::scroll_dir`, #155 |
 /// | Keep mouse in game | the app, `pointer_grab::Grab::sync`, #192 |
 /// | Battle zoom-out | the battlefield, `screen.rs` `fit` and `camera_at`, C291 |
-/// | Minimap box and drag | the battlefield, `screen.rs` `view_box` and `pan`, C307 |
+/// | Minimap box, drag | the battlefield, `screen.rs` `view_box` and `pan`, C307 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };

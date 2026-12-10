@@ -370,7 +370,7 @@ const BATTLEFIELD: &[Row] = &[
         setting: Setting::BattleZoom,
     },
     Row {
-        label: Label::Ours("Minimap box and drag"),
+        label: Label::Ours("Minimap box, drag"),
         label_at: DISPLAY[1].label_at,
         state_x: 0x140,
         widget_at: DISPLAY[1].widget_at,
