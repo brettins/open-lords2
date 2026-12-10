@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Installs the nightly run for the current user (#231). Writes three files and
+# Installs the nightly run for the current user (#231). Writes four files and
 # enables one timer; tools/nightly/uninstall.sh removes all of it.
 #   ~/.config/systemd/user/lords2-nightly.service
 #   ~/.config/systemd/user/lords2-nightly.timer
 #   ~/.config/lords2-nightly/env
-# Work folder (run.sh, worktree, target, scratch home, nightly.log): $LORDS2_AGENT_DIR/nightly.
+#   $LORDS2_AGENT_DIR/nightly/run.sh
+# The run keeps its worktree, target, scratch home and nightly.log beside run.sh.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)
