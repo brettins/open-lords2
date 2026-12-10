@@ -24,10 +24,12 @@ impl Machine {
     /// C260: the waiting box is held the same way, and goes when nobody is awaited (C262: dropped or silent).
     pub(crate) fn keep_halt_on_top(&mut self, game: &Game) {
         let net = &game.net;
-        // [D] #233: a seat whose own game is over reads its ending, not that the host's stopped.
-        let halt = net.halted.is_some() && net.after_halt.is_none() && !game.outcome().is_over();
+        // [D] #233: a seat whose own game is over reads its ending under neither box.
+        let over = game.outcome().is_over();
+        let stopped = net.halted.is_some() && net.after_halt.is_none();
+        let halt = stopped && !over;
         let awaited = !net.waiting.is_empty() || !net.quiet.is_empty();
-        let wait = !halt && net.lockstep && awaited && game.leaving.is_none();
+        let wait = !stopped && !over && net.lockstep && awaited && game.leaving.is_none();
         self.keep_on_top(ScreenId::NetWait, wait);
         self.keep_on_top(ScreenId::NetHalt, halt);
     }

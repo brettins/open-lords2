@@ -110,8 +110,8 @@ fn played_out() {
     is_out_of_the_game(&mut seats[0], &mut screens[0], &assets, "the winner");
 }
 
-/// #233: the loser's leave reaches the winner mid-ending. Ablation: `!game.outcome().is_over()`
-/// in `Machine::keep_halt_on_top` (the stopped box opens over the victory).
+/// #233: the loser's leave reaches the winner mid-ending. Ablation: either `!over` in
+/// `Machine::keep_halt_on_top` (the stopped box, or the waiting box, opens over the victory).
 #[test]
 fn a_stopped_game_does_not_break_into_the_ending_of_a_seat_that_won() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
@@ -122,6 +122,10 @@ fn a_stopped_game_does_not_break_into_the_ending_of_a_seat_that_won() {
     m.update(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(m.top_id(), Some(ScreenId::NetHalt), "a game still in play is told");
     game.campaign.outcome = Outcome::Won;
+    game.net.quiet = vec!["Richard".into()];
     m.update(&mut Ctx { game: &mut game, assets: &assets });
-    assert!(!m.ids().contains(&ScreenId::NetHalt), "{:?}", m.ids());
+    assert_eq!(m.ids(), vec![ScreenId::Campaign], "a network box over the ending");
+    game.net.halted = None;
+    m.update(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(m.ids(), vec![ScreenId::Campaign], "the waiting box over the ending");
 }
