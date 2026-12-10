@@ -26,9 +26,10 @@ reparented() {
 server_up() { local p; p=$(tr -d ' \n\0' < "/tmp/.X$1-lock" 2>/dev/null); [ -n "$p" ] && [ -d "/proc/$p" ]; }
 
 # A blind ss (a network namespace) would read as "no clients" for every display.
-ss -xlH 2>/dev/null | grep -q . || { echo "reap: ss lists no unix sockets here; nothing is judged" >&2; exit 2; }
-clients() { ss -xH 2>/dev/null | grep -v LISTEN | grep -qE "X11-unix/X$1( |\$)"; }
-listening() { ss -xlH 2>/dev/null | grep -qE "X11-unix/X$1( |\$)"; }
+# Read whole, then matched: under pipefail a grep -q that exits early fails the pipe (141).
+[ -n "$(ss -xlH 2>/dev/null)" ] || { echo "reap: ss lists no unix sockets here; nothing is judged" >&2; exit 2; }
+clients() { local o; o=$(ss -xH 2>/dev/null | grep -v LISTEN || true); grep -qE "X11-unix/X$1( |\$)" <<< "$o"; }
+listening() { local o; o=$(ss -xlH 2>/dev/null || true); grep -qE "X11-unix/X$1( |\$)" <<< "$o"; }
 holders=$(grep -zoHE '^DISPLAY=:[0-9]+(\.[0-9]+)?$' /proc/[0-9]*/environ 2>/dev/null | tr '\0' '\n' |
   sed -E 's|^/proc/([0-9]+)/environ:DISPLAY=:([0-9]+)(\.[0-9]+)?$|\2 \1|' || true)
 

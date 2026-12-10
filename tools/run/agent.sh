@@ -48,7 +48,7 @@ sandbox() {
   export CARGO_TARGET_DIR=$state/target
   # sccache's server compiles outside the slice, at its own priority.
   export RUSTC_WRAPPER=
-  export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$(($cores / 4))} RUST_TEST_THREADS=${RUST_TEST_THREADS:-$(($cores / 4))}
+  export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$(($cores / 4 + 1))} RUST_TEST_THREADS=${RUST_TEST_THREADS:-$(($cores / 4 + 1))}
   export CARGO_HOME=${CARGO_HOME:-$real_home/.cargo} RUSTUP_HOME=${RUSTUP_HOME:-$real_home/.rustup}
   export PATH="$CARGO_HOME/bin:$PATH"
   if [ -z "${GIT_CONFIG_GLOBAL:-}" ] && [ -f "$real_home/.gitconfig" ]; then

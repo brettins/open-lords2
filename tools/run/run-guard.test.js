@@ -120,6 +120,10 @@ test('a cargo build, and a built binary, outside the wrapper are refused', () =>
   blocked('/big/target/debug/deps/long_game-0123456789abcdef --nocapture');
   blocked('target/release/l2-view map.pl8');
   blocked('timeout 600 ./target/debug/examples/font_card');
+  blocked('/big/lords2-target-play/release/l2-view map.pl8');
+  blocked('taskset -c 0-3 cargo build');
+  blocked('strace -f target/debug/l2-view a');
+  blocked('cargo llvm-cov');
 });
 
 test('the wrapper, and cargo commands that compile nothing, pass', () => {
@@ -131,6 +135,7 @@ test('the wrapper, and cargo commands that compile nothing, pass', () => {
   allowed('cargo metadata --format-version 1');
   allowed('command -v cargo');
   allowed('ls target/debug/deps');
+  allowed('./tools/release/build.sh');
   allowed('target/debug/l2-view --help');
 });
 

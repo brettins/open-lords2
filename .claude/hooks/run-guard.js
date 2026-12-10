@@ -25,14 +25,15 @@ const KEYWORDS = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', 
 // A word that runs the command after it, and its flags that take a value.
 const PREFIX = {
   env: ['-u'], sudo: ['-u', '-g'], exec: [], nohup: [], setsid: [], stdbuf: [], gdb: [],
+  taskset: ['-c'], strace: ['-o', '-e'], chrt: [],
   nice: ['-n'], ionice: ['-c', '-n', '-p'], timeout: ['-k', '-s'], watch: ['-n'], xargs: ['-n', '-I', '-P', '-L'],
 };
 const CARGO_VALUE = new Set(['--config', '--manifest-path', '--color', '-Z', '-C']);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'fish']);
 const RUNS = new Set(['test', 't', 'run', 'r', 'bench', 'nextest']);
-const BUILDS = new Set(['build', 'b', 'check', 'c', 'clippy', 'doc', 'rustc', 'miri', 'install', 'clean', 'fix']);
+const BUILDS = new Set(['build', 'b', 'check', 'c', 'clippy', 'doc', 'rustc', 'miri', 'install', 'clean', 'fix', 'd', 'rustdoc', 'package', 'llvm-cov']);
 const INPUT = new Set(['xdotool', 'ydotool', 'wtype']);
-const BUILT = /(^|\/)(debug|release)\/(deps\/|examples\/)?[\w.-]+$/;
+const BUILT = /target[^\/\s]*\/([\w-]+\/)?(debug|release)\/(deps\/|examples\/)?[\w.-]+$/;
 const ASKS = /^(--version|-v|version|--help|-h|help)$/;
 
 const STOP = 'Use `bash tools/run/agent.sh stop [name]`: it kills what this worktree started and nothing else.';
