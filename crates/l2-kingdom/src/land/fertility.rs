@@ -10,11 +10,17 @@ pub fn update_fertility(county: &mut County, advanced_farming: bool) {
     }
 }
 
-/// `FUN_0044D281` — **scale a standing crop by the grain fields still
-/// standing.**
-pub fn field_share(county: &County, crop: i32) -> i32 {
-    if county.fields_grain < county.fields_grain_sown {
-        pct(crop, crate::math::pct_of(county.fields_grain, county.fields_grain_sown))
+/// `Grain_FieldShare` (`0x0044D281`) — **scale a standing crop by the grain
+/// fields still standing.** B275 fixed: the divisor is `+0x206`, as lords2-hd's
+/// `WheatFix`.
+pub fn field_share(county: &County, crop: i32, quirks: Quirks) -> i32 {
+    let base = if quirks.is_fixed(Quirk::LostFieldCutsCropAgain) {
+        county.fields_grain_standing
+    } else {
+        county.fields_grain_sown
+    };
+    if county.fields_grain < base {
+        pct(crop, crate::math::pct_of(county.fields_grain, base))
     } else {
         crop
     }

@@ -401,5 +401,32 @@ layout disagrees with our `castle::tables()` on lane 0 (level 0: raw `(51, 78)` 
 3. **If *Locusts* strikes, note which field went bare, and whether it was showing wheat.**
    `FUN_0044C80A` takes the first of the county's field tiles drawn as growing and turns it
    to waste, and the event is cancelled when there is none. So in the original a field
-   painted after the sowing, drawn as wheat by B294, can be the one eaten. Our port counts
-   fields instead of reading the map (`crates/l2-kingdom/src/event/effects.rs`, `[I]`).
+   painted after the sowing, drawn as wheat by B294, can be the one eaten. Our port reads
+   the map the same way (`event/effects.rs::ruin_growing_field`, `[D]`).
+
+## 15. A two-player LAN game in which one player leaves — needs two PCs and Wolfe's `dplayx.dll`
+
+**For whoever runs the original's multiplayer under Matthew Wolfe's LotR2 Fix `dplayx.dll`**
+(`docs/netcode.md` §*The original's multiplayer*), with `mpfix=0` in `lotr2net.ini` so his
+victory and timing patches are off. Two humans, no computer lords. One player quits the game
+(closes it) during a season. On the other PC, write down whether a victory screen comes:
+at once, at the end of that season, or never.
+
+**Why.** `docs/bugs.md` B297. `Realm_Eliminate` from `Net_OnSessionEvent` does not call
+`Score_RankRealms`, so the *"has left the game"* letter cannot end the game. We read
+`Turn_Tick`'s phase-7 `Score_RankRealms` as crowning the survivor at the season's end; Wolfe
+reports no victory at all. One game settles which.
+
+## 16. The first campaign level with nobody attacked — when does the rival first march?
+
+**Do:** start the first campaign (Quaintville) with any shield but red, so the rival is the
+Baron. Give no orders at all. Press End Turn until the Baron holds a second county or thirty
+turns have passed, copying `lastturn.sav` aside after every End Turn.
+
+**Save as:** `chain/baron-01.sav`, `chain/baron-02.sav`, and so on.
+
+**Settles:** issue 167. Our Baron raises no field army for the first years, until
+`FUN_0049F977`'s three tests pass: the patience counter, more than 800 people, and 120
+weapons in store. The tests are read from the binary and our turns agree with the original's
+saves up to turn 14, which is as far as the saves go. A chain shows the turn the original's
+Baron first marches, and whether his first army beats the county's militia.

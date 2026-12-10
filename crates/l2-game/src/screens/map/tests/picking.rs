@@ -78,8 +78,6 @@ fn the_zoom_toggle_saves_and_restores_the_near_views_position() {
         Viewport::new(0, 14),
         "row clamps to 0, col 0x0E stands"
     );
-    assert!(!s.scroll(Dir::E));
-    assert!(!s.scroll(Dir::N));
     s.toggle_zoom(&mut ctx);
     assert_eq!(s.zoom().id, NEAR.id);
     assert!(!ctx.game.map_zoom_far, "the near zoom did not reach Game");

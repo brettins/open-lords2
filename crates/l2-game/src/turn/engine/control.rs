@@ -222,6 +222,8 @@ pub fn tick_units_only(game: &mut Game) -> usize {
         raise_idle_battle(game, e);
     }
     raise_sorties(game, &moved.sorties);
+    // Units_Tick 00460000.c:4000 -> Unit_Step :4404 -> Siege_Link 0x004A7E0A, on every frame [V].
+    ask_siege(game, &moved.contacts);
     stepped
 }
 

@@ -14,7 +14,8 @@ fn the_defending_seat_sees_that_its_opponent_has_the_choice() {
     assert_eq!(q.choice_for(&g, 2), q.choice_owner, "single player reads the world's value");
 }
 
-/// C260. Ablations: the slot-0 refusal in `ToComputer::run`; `game.seats.retain`.
+/// C260. Ablations: `Host` in `ToComputer`'s claims; `game.seats.retain`;
+/// #29's `forget_offers` in `ToComputer::run`.
 #[test]
 fn only_the_host_hands_a_seat_to_the_computer_and_the_seat_is_dropped() {
     use super::{GameCommand, ToComputer};
@@ -25,7 +26,9 @@ fn only_the_host_hands_a_seat_to_the_computer_and_the_seat_is_dropped() {
     let order: GameCommand = ToComputer { realm: 1 }.into();
     g.apply(PlayerSlot::new(1), &order);
     assert!(g.kingdom.realms[1].is_human, "a joiner gave the host's realm away");
+    g.kingdom.realms[2].pair_mut(1).gift_offered = 300;
     g.apply(PlayerSlot::new(0), &ToComputer { realm: 2 }.into());
     assert!(!g.kingdom.realms[2].is_human, "the computer plays realm 2");
+    assert_eq!(g.kingdom.realms[2].pair(1).gift_offered, 0, "no reply is coming for its offers");
     assert_eq!(g.seats, vec![(PlayerSlot::new(0), 1)], "its slot's orders are dropped from now");
 }

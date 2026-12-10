@@ -60,10 +60,52 @@ That list sat on the status page as untested. Taken one at a time, it deserves a
 > [*What the original did — and where we deliberately differ*](#what-the-original-actually-did--and-where-we-deliberately-differ),
 > and `CLAUDE.md` points at it too. Read it before citing `Lords2.exe` anywhere here.
 
-## The original's multiplayer is absent
+## The original's multiplayer: Internet play is absent, LAN play runs again
 
-Worth stating plainly, because it settles how much of the original's networking is worth
-studying: **none of it, and not as a matter of taste.**
+> **Corrected 2026-11-28.** This section used to say none of the original's networking can
+> be observed. That holds for Internet play only. Matthew Wolfe's LotR2 Fix (multiplayer
+> source 0.03, used with his approval, facts only: CLAUDE.md rule 3) ships a `dplayx.dll`
+> that replaces DirectPlay with TCP in a star through the host, on port 47700. With it two
+> stock GOG `Lords2.exe` processes play LAN multiplayer; he reports 212 of 212 of his
+> per-turn sync checks matching across two PCs, and a battle played. So the original's
+> LAN path is now **a potential oracle** for any question about what its multiplayer does,
+> run under his DLL with his exe patches off (`mpfix=0` in `lotr2net.ini`; his `ui`,
+> `lobby`, `continue` and `pace` patches are always on and change the menus and the pace,
+> not the commands). It is still not a model: the defects below are why we rewrote it.
+
+**The original's defects, from Wolfe's notes, each checked against our decompilation.**
+
+* **Late commands.** [D] A command is due at `NetJournal_DueTick` (`0x00446E21`): the
+  highest `g_netPeerTick` (`0x0053E8D0`) among live humans plus the lead `DAT_00544094`,
+  which `FUN_00446F84` sets to 50 and each late report (`NetCmd_ReadLateReport`
+  `0x00446935`) raises by 1 or 2. `NetCmd_WriteSendSupplies` (`0x00444060`, command `0x2F`)
+  is the one writer that passes a literal 25 instead (`push 0x19` at `0x00444066`).
+  `NetJournal_RunDue` (`0x004472CE`) runs every
+  armed record whose tick is `<=` the current one, so a record that lands after its tick
+  runs at the receiver's next pass, a different tick than on the sender. Nothing prevents
+  it: `Net_Pacing` (`0x0043DE70`) lets a peer run 400 ticks past the slowest before its
+  hard stop (`g_paceDutyTable`'s empty row). Wolfe's rig counted 42 to 203 late commands
+  with his fixes off and 0 to 12 with them on (stop at 30 ticks, command `0x2F` at 50).
+* **Same-tick order is arrival order.** [D] `NetJournal_RunDue` collects due records in
+  journal slot order, and a record's slot is the first free one when its packet arrived
+  (`NetJournal_FreeSlot` `0x004476E4`), so two commands due on one tick run in a different
+  order on peers that received them in a different order. The only reordering is the
+  battle-selection one above (§*The original's command layer*). Wolfe's fix sorts the
+  due list by tick, action id and arguments. [V] on a second defect in the same loop: the due
+  list is 100 entries (`0x00515990`) and the collection loop over 400 records has no bound.
+* **The acting lord comes from the payload.** [V] for the two read: `NetCmd_Read_0A`
+  (`0x00442361`) writes `g_netPeerTick` at the realm in payload byte 3, and `NetCmd_Read_24`
+  (`0x00443587`) zeroes the strength of the realm in its payload. `Net_ApplyPacket`
+  (`0x0043EAC1`) stores the sender in `DAT_00515B28` before the handler call, and the
+  only readers address replies with it (`00440000.c:903`, `:909`, `:5124`). Wolfe's survey
+  of every handler finds none that checks the payload's realm against the sender. Ours
+  binds each joiner to the seat the lobby gave it (#28).
+* **Pace.** [D] A level peer steps twice per wall-clock gate (`Net_Pacing` returns −2,
+  `Sim_StepsThisFrame` `0x004BB978` turns any negative into 2 steps), where single player
+  steps once. Wolfe measured 162 ticks/s against 83 at speed 9.
+* `bugs.md` B296 (`NetAct_EndTurn` tests an uninitialised local) and B297 (no victory when
+  the last opponent is removed remotely), with B295 (the AI rally request outlives its
+  battle) which Wolfe found as a multiplayer desync and which bites single player too.
 
 The GOG build cannot start Internet play at all. `Lords2.exe` loads its network stack
 dynamically, and the strings sit together in the data section at file offset 919,340:
@@ -616,47 +658,104 @@ Rust cannot `#![forbid(float)]`, so enforcement is structural plus mechanical:
 ### Tick model
 
 The session tick is the game's own tick, **16 ms** (`TICK_MS`, C193), not a separate
-network clock. Each due game tick calls `Live::pump` once, and one pump runs up to
-`CATCH_UP` = 4 session ticks (`net/live.rs:26`). One session tick is one `step_game`
-(`net/sim.rs:54`): that tick's commands, then `frame`, which advances the turn clock and
-either the battle in progress or turn resolution. The same session carries the overworld
-and every battle (§5).
+network clock. Each due game tick calls `Live::pump` once. One session tick is one
+`step_game` (`net/sim.rs:54`): that tick's commands, then `frame`, which advances the turn
+clock and either the battle in progress or turn resolution. The same session carries the
+overworld and every battle (§5), so whatever paces the session paces both.
 
-**Nothing holds the session to the clock**, so the network sets the game's speed
-(measured 2026-11-28). Two real `Live` seats over loopback TCP, pumped every 16 ms, ran
-**1004 session ticks in 251 frames: 4× real time**, every pump stepping its full
-`CATCH_UP`. `crates/l2-net/tests/latency.rs` replays `Live::pump` over a simulated star
-network and agrees at 0 ms (400 %); across one-way latency it gives:
+### Pacing: the host is the clock (#26, C295)
 
-| one-way | 2 seats | 5 seats (joiner→joiner is two hops) |
-|---|---|---|
-| 0 ms | 400 % | 300 % |
-| 16 ms | 200 % | 100 % |
-| 32 ms | 120 % | 60 % |
-| 50 ms | 86 % | 40 % |
-| 100 ms | 46 % | 22 % |
-| 150 ms | 30 % | 15 % |
+Before #26 nothing held the session to the clock. Every pump ran up to four ticks whenever
+the packets were in hand, and a seat seals only `input_delay` ticks past its own. So the
+network set the game's speed: 4× on a LAN, and about (D+1) ticks per round trip on a slow
+link. Measured 2026-11-28 over real TCP, with joiners behind a delay proxy
+(`net_game` `speed`, the same delay each way, every seat pumped at the same instant):
 
-Speed is real time only by accident, near 40 ms one-way for two seats and 16 ms for five;
-10 ms of jitter takes another 5–30 points off. Faster than 100 % means the overworld's turn
-clock and every battle run fast; slower means they crawl. The table is the session logic
-on a model network (`cargo test -p l2-net --test latency -- --ignored --nocapture`); only
-its 0 ms row is checked against real sockets.
+| one-way | 2 seats before | 2 seats after | 4 seats before | 4 seats after |
+|---|---|---|---|---|
+| 0 ms | 400 % | 100 % | 300 % | 100 % |
+| 8 ms | 300 % | 100 % | 150 % | 100 % |
+| 16 ms | 150 % | 100 % | 75 % | 100 % |
+| 32 ms | 100 % | 100 % | 50 % | 100 % |
+| 50 ms | 75 % | 100 % | 38 % | 100 % |
+| 100 ms | 43 % | 100 % | 22 % | 100 % |
+| 150 ms | 30 % | 100 % | — | 100 % |
+
+The old speed depends on frame phase, which nobody controls. It moves in steps of
+3 ticks per k frames. `crates/l2-net/tests/latency.rs` replays `Live::pump` over a model
+network, with each seat 5.3 ms out of phase. At phase 0 it matches the rows above exactly,
+except at 16 and 32 ms, where it is one frame faster. [I] There the proxy's thread wake
+pushes a delay of exactly n × 16 ms past a frame boundary. With the 5.3 ms phase, the
+model's 2-seat column reads 400, 300, 200, 120, 86, 46, 30 %. Its after column is 100 %
+(at most 101 %) for 2 and 5 seats, from 0 to 150 ms, with or without 10 ms of jitter:
+`cargo test -p l2-net --test latency -- --ignored --nocapture`.
+
+**The rules, in `Live::pump` and `l2_net::Pace`:**
+
+1. **The host runs one tick per pump**, plus a debt of at most `DEBT` = 3 ticks it owes
+   its clock. After a stall of any length, the game carries on: it makes up at most 3
+   ticks (48 ms), never the stall's wall time. A burst of fast battle after every hiccup
+   would be the old defect in small.
+2. **A joiner has no clock of its own.** It runs one tick per pump as the host's packets
+   allow. It runs more, up to `CATCH_UP` = 2 a pump, only while more than `KEEP` = 1 tick
+   stands ready. That is how a seat left behind catches up to the others, and the one
+   tick in hand keeps a frame of jitter from stepping it 0 and then 2. Steady state is one
+   tick per frame; a pump that catches up runs at most 2×. [D] The cap bounds how fast
+   a joiner visibly catches up: a brief speed-up, never a jump.
+3. **The host sets one input delay for every seat** from what it sees: `Pace::pumped`,
+   `arrived`, and `judge` every `PERIOD` = 16 pumps (256 ms).
+   - A stall that ends within `HITCH` = 32 pumps was latency the delay did not cover. It
+     raises the delay by half the stall's length, at most 4 a period.
+   - A longer stall is a hitch or a drop, and raises nothing.
+   - The delay comes down by one only after `CALM` = 20 periods (5 s) in which every
+     joiner's packet arrived at least `LOWER_AT` = 5 ticks early.
+   - A delay it stepped down to that then stalled is not tried again for `FORGET`
+     (60 s). The early margin did not predict it: a 4-seat 50 ms star went 9, 8, 7, 6,
+     stalled, 8, every 15 s (measured). With `FORGET`, it stalled once at 6, then held 8
+     with no stall (32 s run). That is at most one stall a minute.
+   - A single stall of 8 pumps or more, such as one TCP retransmit, raises the delay by
+     `MAX_RAISE` = 4. Coming back down takes about 20 s. [D] raise fast; accepted.
+   - It is clamped to 2…24 ticks (32–384 ms). Raise fast, lower slowly, as AoE did
+     (*1500 Archers*, GDC 2001).
+   - The host sends `Message::Delay` when the delay changes. A rejoining seat starts on it
+     (`Rejoin::delay`), and a resync leaves it alone.
+
+Why the host alone can judge:
+- [I] A joiner's lateness, from a slow link, two hops, or a slow machine, shows up as its
+  packets arriving late at the host. So joiners report nothing.
+- In steady state a joiner leads the host by about D − L ticks (L being one-way latency in
+  ticks). A host-to-joiner link needs D ≥ L, plus a frame of pump phase.
+- A joiner-to-joiner path crosses the host, so it needs about twice that.
+- The delays it settled on, at 0 / 8 / 16 / 32 / 50 / 100 / 150 ms one-way, after 190
+  frames: 2, 5, 5, 4, 5, 10, 13 for 2 seats; 2, 5, 5, 6, 8, 17, 22 for 4 seats. Over 32 s,
+  the 4-seat 16 ms star stepped down to 3. Five seats much past 150 ms reach the 24-tick
+  clamp, and are slow again.
+- "After" is the speed over 250 frames, once 190 frames have settled. Every seat matches the
+  host, with at most 2 frames that did not step exactly once.
+  - The exception is 4 seats at 150 ms. After 190 frames its delay was still rising, and
+    joiners ran 106–107 % while they caught up at 2× to each new delay. After 600 frames it
+    was 100 %.
 
 ### Input delay, not rollback
 
-A command issued during tick `N` executes on tick `N + 2` (`Config::battle()`,
-`input_delay: 2`). Every peer therefore has every seat's commands for tick `N + 2`
-before it needs to run it, and no peer ever has to un-run anything.
+A command issued during tick `N` executes on tick `N + D`. D is the host's delay above:
+2 on a LAN, `Config::battle()`'s value. Every peer therefore has every seat's commands for
+tick `N + D` before it needs to run it, and no peer ever has to un-run anything.
 
-The cost is two session ticks between click and response, 32 ms at real-time speed. A
-seat seals tick `N + 2` only once it has run tick `N`, which is why latency past about
-32 ms slows every seat (the table above). The alternative —
-rollback with speculative execution and re-simulation — buys responsiveness at
-the price of making every piece of simulation state rewindable, which is a large
-tax on every future feature. For a game whose battle units are formations of
-soldiers, input delay is the right trade. **We
-do not build rollback.**
+The delay is each seat's own. It is read only where a seat seals (`Session::next_packet`),
+names its execution tick, and bounds what it accepts (`receive`). It is in no hash, replay,
+`Hello` or `Start`. A packet carries the tick it is for, so seats on different delays agree
+on every world.
+- A seat whose delay rises seals the ticks in between at once, empty.
+- One whose delay falls seals nothing until its tick catches up.
+- `lockstep` `delay_tests` changes it on three seats at different ticks, both ways.
+
+The cost is D ticks between click and response: 32 ms on a LAN, more on a slow link, where
+the old code ran slow instead. The alternative is rollback with speculative execution and
+re-simulation. It buys responsiveness at the price of making every piece of simulation
+state rewindable, which is a large tax on every future feature. For a game whose battle
+units are formations of soldiers, input delay is the right trade. **We do not build
+rollback.**
 
 ### The tick packet
 
@@ -682,7 +781,9 @@ arrival order. Arrival order is the network's opinion and it differs per peer.
 ### Stalling
 
 If tick `N`'s packet from the other peer has not arrived when it is needed, the
-simulation blocks and the UI says so after a short grace period. It does not
+simulation blocks, and the UI says so after a short grace period. When the packets resume, the
+game carries on from where it stopped (*Pacing*, rule 1). The delay changes without a word
+on screen. It does not
 extrapolate, and it does not proceed with a guess: proceeding is a desync, and a
 desync is worse than a pause. A seat silent for `QUIET` (5 s) is named on screen; one
 silent for `TIMEOUT` (60 s, `net/live.rs:24`) is §8's *A seat that goes* (C260).
@@ -1008,7 +1109,7 @@ That is input delay, not rollback, and it is the same choice §4 makes independe
 
 Two details worth carrying:
 
-* **The delay is per command, from a global.** Every write half passes `DAT_00544094`.
+* **The delay is per command, from a global.** Every write half but command `0x2F`'s passes `DAT_00544094`.
   A single knob, not a per-packet estimate.
 * **Battle selection is reordered, not delayed further.** Inside a battle,
   `NetJournal_RunDue` moves every record whose action id is `0x21`…`0x23` — the three
@@ -1279,6 +1380,11 @@ have enabled.
   works once enabled — Appendix A gets a live session out of it — so the reason
   to drop it is obsolescence and portability, not breakage.
 - **No rollback netcode.** §4.
+- **No defence of the input delay** (#26). The host alone sets it, from its own
+  observations. A modified joiner can push it to the clamp, 24 ticks (384 ms), by holding
+  back its packets, which also stalls everyone. A modified host can set any value up to
+  the clamp, which joiners enforce on receipt. Both are bounded, and both are the
+  players-you-chose case below.
 - **No client-side prediction.** Input delay is the mechanism; prediction would
   require the rewindable state that rollback needs.
 - **No dedicated server.** Peer-hosted, like the original. A dedicated server
@@ -1289,6 +1395,12 @@ have enabled.
   puts full state on every peer, so a modified client can see through fog of war.
   This is a game played with people you chose to play with. Saying so plainly is
   better than implying a protection that does not exist.
+  What a command *does* is checked (#160): `Game::apply` refuses a command that names a
+  county or unit its seat does not own, an index past the end, or a negative amount
+  (`command/admit.rs`). A refusal is a no-op on every peer, because the verdict reads only the
+  digested world, the seat table and the payload, and it is logged on each seat.
+  A new command does not compile without its claims, and fails `admit_tests.rs` until it has
+  a row there.
 - **No encryption or authentication in v1.** Sessions are between people who
   exchanged an address out of band. If this ever ships to strangers, it becomes
   a `Transport` concern and is solved there, not by sprinkling it through the

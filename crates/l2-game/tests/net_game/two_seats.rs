@@ -116,6 +116,7 @@ fn two_seats_order_and_end_turn_and_stay_identical() {
     assert_eq!(k.counties[seats[0].county as usize].tax_rate, 4, "seat 0's tax");
     assert_eq!(k.counties[seats[1].county as usize].tax_rate, 5, "seat 1's tax");
     assert!(waited >= 60, "the world did not wait for seat 1: {waited} idle ticks");
+    assert_eq!(a.game.net.refused, 0, "#160: admit refused a seat's own order");
 }
 
 /// The lockstep driver contract on `net::frame`. Ablation: `turn::wind` in it.

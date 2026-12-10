@@ -31,35 +31,8 @@ impl MapScreen {
     /// to be somewhere they can see, and a projection written at the one write
     /// site cannot drift from the thing it projects.
     pub(super) fn set_zoom(&mut self, ctx: &mut Ctx, zoom: Zoom) {
-        self.zoom = zoom.widened(self.frame_w - CANVAS_W);
+        self.zoom = zoom.widened(Frame::wide_origin(self.frame_w));
         ctx.game.map_zoom_far = zoom.id == FAR.id;
-    }
-
-    /// The original reads the *desktop* cursor (`GetCursorPos` into
-    /// `0x004E6594`/`0x004E6598`) and scrolls while it sits on the outermost
-    /// pixel of a 640 × 480 screen. It ran full-screen, so "the edge of the
-    /// screen" and "the edge of the window" were the same place.
-    pub(super) fn edge_direction(&self) -> Option<Dir> {
-        if !self.pointer_in {
-            return None;
-        }
-        let (x, y) = self.pointer;
-        // `Map_EdgeScroll` (`0x00432221`) 00430000.c:131: `x <= 0`; C282 moves it to the frame's edge.
-        let west = x <= self.left();
-        let east = x >= CANVAS_W - 1;
-        let north = y <= 0;
-        let south = y >= CANVAS_H - 1;
-        match (north, east, south, west) {
-            (true, false, false, false) => Some(Dir::N),
-            (true, true, false, false) => Some(Dir::NE),
-            (false, true, false, false) => Some(Dir::E),
-            (false, true, true, false) => Some(Dir::SE),
-            (false, false, true, false) => Some(Dir::S),
-            (false, false, true, true) => Some(Dir::SW),
-            (false, false, false, true) => Some(Dir::W),
-            (true, false, false, true) => Some(Dir::NW),
-            _ => None,
-        }
     }
 
     pub(crate) fn scroll(&mut self, dir: Dir) -> bool {

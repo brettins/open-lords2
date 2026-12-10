@@ -3,6 +3,7 @@
 mod quirk_tests;
 pub use quirk_tests::*;
 mod scroll_tests;
+mod wording_tests;
 
 use super::*;
 use super::widget_tests::*;

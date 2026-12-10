@@ -22,7 +22,6 @@ pub fn fill_moat_cell(field: &mut Battlefield, state: &mut SiegeState, cell: usi
         c.surface = SURFACE_FILLED;
         c.flags = 0;
         c.gfx &= 0x0F;
-        c.terrain = crate::terrain::id::OPEN;
     }
     let mut score = 0;
     for n in orthogonal_neighbours(cell) {

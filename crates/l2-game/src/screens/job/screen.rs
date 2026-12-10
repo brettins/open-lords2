@@ -56,16 +56,20 @@ impl Screen for JobScreen {
         format!("{} - county {}", JOB_NAMES[self.job], self.county)
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    /// #81, C296 `[D]`: `BOX_X` 48, 25 cols: x 48..448, centred on the original's map area, so on the
+    /// widened one. The blacksmith too: `Panel_JobBlacksmith` (`0x00413155`) paints x 0..480 only.
+    /// At 640 `Centred` and `Inherit` are the same origin.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Centred
+    }
+
+    // arm: 0x0042FF10/minimap-under-the-job-popup left-press
+    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        (!right).then_some(Transition::Pass)
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
-            // arm: 0x0042FF10/minimap-under-the-job-popup left-press
-            Event::Click { x, y } if l2_view::chrome::minimap_hit_area().contains(x, y) => {
-                Transition::Pass
-            }
             // `Screen_FrameInput`'s `0x0F` arm: the corner picture **or** a right release
             // closes the popup, and it returns to whichever screen opened it —
             // the village when `DAT_005533F4` is zero, the campaign map's

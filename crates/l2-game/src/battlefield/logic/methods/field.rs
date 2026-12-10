@@ -16,7 +16,7 @@ impl LiveBattle {
     ///
     /// // arm: 0x0043BF07/begin-drag left-press
     pub fn press_field(&mut self, x: i32, y: i32) -> bool {
-        if self.mode != Mode::Field || !VIEW.contains(x, y) {
+        if self.mode != Mode::Field || !self.view().contains(x, y) {
             return false;
         }
         let cell = self.cell_at(x, y);
@@ -169,7 +169,7 @@ impl LiveBattle {
     ///
     /// // arm: 0x0043C57D/order left-release
     pub fn order_at(&mut self, x: i32, y: i32) -> bool {
-        if !VIEW.contains(x, y) || !self.hover.on_field {
+        if !self.view().contains(x, y) || !self.hover.on_field {
             return false;
         }
         if self.hover.friendly_picked.is_some() || self.hover.friendly.is_some() {

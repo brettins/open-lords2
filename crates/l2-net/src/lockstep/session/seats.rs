@@ -50,7 +50,7 @@ impl Session {
     /// C260: a seat back in a game: `sim` is the host's world after `next - 1`, and
     /// this seat seals from `next`. `[D]` no replay: none can rebuild this world.
     pub fn rejoin(config: Config, r: &crate::seat::Rejoin, sim: &impl Simulation) -> Session {
-        let config = Config { record: false, ..config };
+        let config = Config { record: false, input_delay: u32::from(r.delay).clamp(MIN_DELAY, MAX_DELAY), ..config };
         let mut s = Session::new(config, r.slot, &r.slots, r.seed, sim);
         s.set_authority(r.authority);
         for &(slot, from) in &r.retired {

@@ -82,7 +82,7 @@ use l2_view::chrome::{self, Minimap, MinimapMode, MinimapTint};
 use l2_view::{text, Canvas, Clip, Ink, Tags};
 
 use crate::input::{Event, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screen::{Ctx, Frame, Screen, ScreenId, Transition};
 use crate::screens::county;
 use crate::screens::menubar;
 use crate::turn;
@@ -227,7 +227,6 @@ pub struct MapScreen {
     focus: Focus,
     status: String,
     pointer: (i32, i32),
-    pointer_in: bool,
     scrolled: bool,
     opened: bool,
     /// `DAT_0057D378`, the map's animation tick, and `DAT_0057D390`, the flag's

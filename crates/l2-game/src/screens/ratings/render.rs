@@ -31,16 +31,17 @@ impl Screen for RatingsScreen {
         Some(PALETTE)
     }
 
-    fn is_overlay(&self) -> bool {
-        false
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Page
+    }
+
+    // arm: 0x0042FF10/minimap-under-the-ratings left-press
+    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        (!right).then_some(Transition::Pass)
     }
 
     fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {
         match event {
-            // arm: 0x0042FF10/minimap-under-the-ratings left-press
-            Event::Click { x, y } if l2_view::chrome::minimap_hit_area().contains(x, y) => {
-                Transition::Pass
-            }
             // arm: 0x0042FF10/ratings-any-press left-press
             Event::Click { .. } | Event::RightClick { .. } => Transition::Replace(ScreenId::Rank),
             _ => Transition::Stay,

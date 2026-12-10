@@ -137,14 +137,9 @@ impl Screen for CountyScreen {
         Transition::Stay
     }
 
-    /// **These are four windows over the campaign map**, which is what this
-    /// module's own header has said all along — *"each is a floating
-    /// `Ui_DrawBox` window over whatever was underneath"* — while `draw` went
-    /// on clearing the screen and painting a flat ground where the map should
-    /// be. The village's correction (`docs/decisions.md` C22) is the same
-    /// mistake one screen along, and this is the other half of it.
-    fn is_overlay(&self) -> bool {
-        true
+    /// C22: four floating `Ui_DrawBox` windows over the campaign map.
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {

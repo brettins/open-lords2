@@ -36,7 +36,12 @@ pub fn grain_repaint_fields(
 ) {
     let band = grain_stage_band(county, season);
     if season != Season::Spring && quirks.is_fixed(Quirk::UnsownFieldLooksSown) {
-        return repaint_paid_fields(county_id, county, band, map);
+        let paid = if quirks.is_fixed(Quirk::LostFieldCutsCropAgain) {
+            county.fields_grain_standing
+        } else {
+            county.fields_grain_sown
+        };
+        return repaint_paid_fields(county_id, paid, band, map);
     }
     let mut seen = false;
     for tile in grain_tiles(county_id, map) {
@@ -48,11 +53,12 @@ pub fn grain_repaint_fields(
 
 /// B294 fixed. `Grain_FieldShare` (`0x0044D281`) cuts the crop only while
 /// `fieldsGrain < +0x202`, so `+0x202` fields are drawn growing, staged tiles first. [D]
-fn repaint_paid_fields(county_id: usize, county: &County, band: u8, map: &mut crate::map::CampaignMap) {
+/// With B275 fixed the divisor is `+0x206`, and so is `paid`.
+fn repaint_paid_fields(county_id: usize, paid: i32, band: u8, map: &mut crate::map::CampaignMap) {
     let (staged, bare): (Vec<usize>, Vec<usize>) = grain_tiles(county_id, map)
         .into_iter()
         .partition(|&t| map.terrain[t] > crate::field::terrain::GRAIN);
-    let paid = county.fields_grain_sown.max(0) as usize;
+    let paid = paid.max(0) as usize;
     for (i, tile) in staged.into_iter().chain(bare).enumerate() {
         crate::field::paint_tile(map, tile, if i < paid { band } else { 2 });
     }
@@ -84,7 +90,13 @@ fn grain_tiles(county_id: usize, map: &crate::map::CampaignMap) -> Vec<usize> {
 /// as [`herd_preview`], and the same reason.
 ///
 /// `[D]`, read out of `0x0044D374` and matched against the row that draws it.
-pub fn grain_preview(t: &Tables, county: &mut County, season_next: Season, advanced_farming: bool) {
+pub fn grain_preview(
+    t: &Tables,
+    county: &mut County,
+    season_next: Season,
+    advanced_farming: bool,
+    quirks: Quirks,
+) {
     county.grain_change_expected = 0;
     if county.pop_band == 0 {
         return;
@@ -94,11 +106,12 @@ pub fn grain_preview(t: &Tables, county: &mut County, season_next: Season, advan
         sow_seed(t, county.fields_grain, county.grain, staff, advanced_farming).0;
     match season_next {
         Season::Winter => {
-            county.crop[2] = harvest_step(t, county, staff, county.crop[1], advanced_farming);
+            county.crop[2] =
+                harvest_step(t, county, staff, county.crop[1], advanced_farming, quirks);
         }
         Season::Summer | Season::Autumn => {
             county.grain_grown_expected =
-                grow_step(t, county, staff, county.crop[1], advanced_farming);
+                grow_step(t, county, staff, county.crop[1], advanced_farming, quirks);
         }
         Season::Spring => {}
     }
@@ -128,6 +141,7 @@ pub fn grain_labour_estimate(
     county: &County,
     season_next: Season,
     advanced_farming: bool,
+    quirks: Quirks,
 ) -> Option<GrainEstimate> {
     if county.pop_band == 0 {
         return None;
@@ -139,9 +153,9 @@ pub fn grain_labour_estimate(
         let got = match season_next {
             Season::Spring => sow_seed(t, county.fields_grain, store, workers, advanced_farming).0,
             Season::Winter => {
-                harvest_step(t, county, workers, county.crop[1], advanced_farming)
+                harvest_step(t, county, workers, county.crop[1], advanced_farming, quirks)
             }
-            _ => grow_step(t, county, workers, county.crop[1], advanced_farming),
+            _ => grow_step(t, county, workers, county.crop[1], advanced_farming, quirks),
         };
         if best < got {
             estimate = GrainEstimate { wanted: workers, useful: workers };

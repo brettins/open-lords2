@@ -39,7 +39,7 @@ macro_rules! orders {
 orders! {
     OrderCastle { county: u8, castle: u8 }
     ValidateSiegeLink { unit: usize }
-    Trade { qty: i32, good: Good, buy_price: i32, sell_price: i32, county: usize }
+    Trade { qty: i32, good: Good, merchant: usize, county: usize }
     PayForHelp {}
     FormAlliance { offerer: u8 }
     OrderEngine { unit: usize, engine: Engine, delta: i16 }

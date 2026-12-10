@@ -23,6 +23,7 @@ impl Quirk {
         Quirk::FullHealthBandsGood,
         Quirk::UpgradeForgivesUnpaidCastle,
         Quirk::UnsownFieldLooksSown,
+        Quirk::LostFieldCutsCropAgain,
         Quirk::MergeFreesMercenaryBand,
     ];
 
@@ -50,6 +51,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "B274",
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
             Quirk::UnsownFieldLooksSown => "B294",
+            Quirk::LostFieldCutsCropAgain => "B275",
             Quirk::MergeFreesMercenaryBand => "BNEW-merge-band",
         }
     }
@@ -78,6 +80,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "FullHealthBandsGood",
             Quirk::UpgradeForgivesUnpaidCastle => "UpgradeForgivesUnpaidCastle",
             Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
+            Quirk::LostFieldCutsCropAgain => "LostFieldCutsCropAgain",
             Quirk::MergeFreesMercenaryBand => "MergeFreesMercenaryBand",
         }
     }
@@ -125,9 +128,11 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => {
                 "Upgrading an unfinished castle forgives what it still owed"
             }
-            Quirk::UnsownFieldLooksSown => "Wheat painted after the sowing looks grown",
+            // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
+            Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
+            Quirk::LostFieldCutsCropAgain => "A lost wheat field cuts the crop again each season",
             Quirk::MergeFreesMercenaryBand => {
-                "Merging armies frees their mercenary band to be hired again"
+                "Merging armies lets their mercenary band be hired twice"
             }
         }
     }

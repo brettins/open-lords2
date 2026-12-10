@@ -47,6 +47,7 @@ pub struct Restore {
     pub advanced_farming: bool,
     pub armies_eat: bool,
     pub county_count: usize,
+    pub quirks: l2_net::Quirks,
 }
 
 impl Restore {
@@ -56,6 +57,7 @@ impl Restore {
         advanced_farming: false,
         armies_eat: false,
         county_count: 0,
+        quirks: l2_net::Quirks::FAITHFUL,
     };
 }
 

@@ -1,0 +1,22 @@
+{ "reviewed": "5c13b2e78705a75aea22771ea3059e61304dba70",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/options/screen.rs", "line": 68,
+      "address": "0x0040CFD2", "verdict": "departure",
+      "note": "[D] #107: Widget_Draw draws +0x04 or +0x04+1 only; hidden arrow and its 0x0 hit rect are ours, SaveLoad_Scroll takes the press and clamps" },
+    { "file": "crates/l2-game/src/screens/options/screen.rs", "line": 88,
+      "address": "0x004149EC", "verdict": "departure",
+      "note": "[D] #107: SaveLoad_DrawStatus draws no scroll-position text; the Rows a-b label is ours" },
+    { "file": "crates/l2-net/src/quirks/impls.rs", "line": 126,
+      "address": "0x004A689D", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 138,
+      "address": "0x0040F7D3", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 140,
+      "address": "0x004BB978", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 142,
+      "address": "0x004A72FE", "verdict": "match",
+      "note": "" }
+  ] }

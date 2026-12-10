@@ -89,8 +89,8 @@ pub(crate) fn concerns(game: &Game, sides: Option<(u8, u8)>) -> bool {
 impl Order for ToComputer {
     type Reply = bool;
     fn run(self, game: &mut Game) -> bool {
-        // [I] the host is slot 0: `Driver::host` seats it there.
-        if game.realm_of(l2_net::PlayerSlot::new(0)) != Some(game.player) || self.realm == game.player {
+        // The host's alone: `Claim::Host`.
+        if self.realm == game.player {
             return false;
         }
         let before = game.seats.len();
@@ -101,6 +101,7 @@ impl Order for ToComputer {
         if let Some(r) = game.kingdom.realms.get_mut(self.realm as usize) {
             r.is_human = false;
         }
+        l2_kingdom::diplomacy::forget_offers(&mut game.kingdom.realms, self.realm);
         for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == self.realm) {
             u.owner_is_human = false;
         }

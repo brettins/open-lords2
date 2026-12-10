@@ -155,7 +155,8 @@ impl Peer {
                     return;
                 }
             }
-            n if n % 8 == 4 => match foe {
+            // Each order restarts `reTarg = 0x14` (`Units::order`); a faster bot never moves a man.
+            n if n % 32 == 4 => match foe {
                 Some(f) => {
                     let f = &b.runner.fighters[f];
                     BattleOp::Order { cell: (f.x, f.y), target: None, woodland: false }

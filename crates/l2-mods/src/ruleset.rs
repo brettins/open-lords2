@@ -17,6 +17,14 @@ pub enum RuleError {
     Range { path: String, message: String, origin: Origin },
 }
 
+pub(crate) fn range_err(what: &str, rs: &Ruleset, path: &str, message: String) -> RuleError {
+    RuleError::Range {
+        path: path.to_string(),
+        message,
+        origin: rs.origin(path).cloned().unwrap_or_else(|| Origin::synthetic(what)),
+    }
+}
+
 impl fmt::Display for RuleError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

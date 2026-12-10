@@ -146,10 +146,18 @@ pub fn item_text(ctx: &Ctx, menu: usize, item: usize) -> String {
 
 pub fn titles(ctx: &Ctx) -> [Rect; 3] {
     let captions = [title_text(ctx, 0), title_text(ctx, 1), title_text(ctx, 2)];
+    let left = bar_left(ctx);
     title_boxes(&captions, |s| match ctx.assets.shell.body.as_ref() {
         Some(f) => f.width(s),
         None => text::width(s),
     })
+    .map(|r| Rect::new(r.x + left, r.y, r.w, r.h))
+}
+
+/// #81, C296, C300 `[D]` ours: the frame's left edge in the bar's own x. The map
+/// and the battlefield both draw the whole frame with their 640 at the right edge.
+pub fn bar_left(ctx: &Ctx) -> i32 {
+    -crate::screen::Frame::wide_origin(ctx.assets.frame_w)
 }
 
 pub fn title_boxes(captions: &[String; 3], measure: impl Fn(&str) -> i32) -> [Rect; 3] {

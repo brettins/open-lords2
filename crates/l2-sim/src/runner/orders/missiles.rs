@@ -45,8 +45,9 @@ impl BattleRunner {
         }
     }
 
-    /// **`Missile_Step` (`0x00492C8B`)** — one tick of one missile: four
-    /// sub-steps, and after each of them the tests that can end it.
+    /// **`Missile_Step` (`0x00492C8B`)** — one tick of one missile: the
+    /// blocked tests once, the range count, then four sub-steps with the hit
+    /// tests after each.
     pub(crate) fn step_missile(&mut self, slot: usize) -> bool {
         // **`Missile_Step`'s first test: a fire arrow over woodland.** Once a
         // frame, on the cell the arrow starts the frame in, before anything
@@ -87,6 +88,9 @@ impl BattleRunner {
                 }
                 return false;
             }
+        }
+        if !self.missile_blocked_tests(slot) {
+            return false;
         }
         {
             let m = self.missiles.get_mut(slot);
@@ -135,28 +139,14 @@ impl BattleRunner {
         }
     }
 
-    pub(crate) fn missile_cell_tests(&mut self, slot: usize) -> bool {
-        if self.missiles.get(slot).ttl != 0 {
-            return true;
-        }
+    /// Missile_Step 0x00492C8B 00490000.c:1237-1258, once a frame on the cell the missile starts
+    /// it in, before the range count (:1260) and with no `+0x3C` gate (#43) [V]
+    pub(crate) fn missile_blocked_tests(&mut self, slot: usize) -> bool {
         let cell = {
             let m = self.missiles.get(slot);
             m.cell_y as usize * DIM + m.cell_x as usize
         };
         let elevation = self.field.cells[cell].elevation;
-
-        // **A missile over a bridge sets it alight.** `Missile_Step`, inside
-        // the `+0x3C == 0` gate, for every class: `if (surface == 7) { +0x3C =
-        // 8; FUN_0048551D(cell); }` — an arrow, a bolt, a catapult shot or a
-        // stream of oil. The gate is read once for the sub-step, so the tests
-        // below still run for this one; after it the missile is spent and
-        // retires eight frames later.
-        if self.field.cells[cell].surface == fire::SURFACE_BRIDGE {
-            self.missiles.get_mut(slot).ttl = fire::MISSILE_ON_BRIDGE_TTL;
-            let m = *self.missiles.get(slot);
-            self.bridge_fire_at(m.cell_x as i32, m.cell_y as i32);
-        }
-
         {
             let m = self.missiles.get_mut(slot);
             if (m.launch_elevation as i32) + 1 < elevation as i32 {
@@ -182,6 +172,31 @@ impl BattleRunner {
                     return false;
                 }
             }
+        }
+        true
+    }
+
+    /// Missile_Step 0x00492C8B 00490000.c:1310, after each sub-step, under the `+0x3C == 0` gate
+    pub(crate) fn missile_cell_tests(&mut self, slot: usize) -> bool {
+        if self.missiles.get(slot).ttl != 0 {
+            return true;
+        }
+        let cell = {
+            let m = self.missiles.get(slot);
+            m.cell_y as usize * DIM + m.cell_x as usize
+        };
+        let elevation = self.field.cells[cell].elevation;
+
+        // **A missile over a bridge sets it alight.** `Missile_Step`, inside
+        // the `+0x3C == 0` gate, for every class: `if (surface == 7) { +0x3C =
+        // 8; FUN_0048551D(cell); }` — an arrow, a bolt, a catapult shot or a
+        // stream of oil. The gate is read once for the sub-step, so the tests
+        // below still run for this one; after it the missile is spent and
+        // retires eight frames later.
+        if self.field.cells[cell].surface == fire::SURFACE_BRIDGE {
+            self.missiles.get_mut(slot).ttl = fire::MISSILE_ON_BRIDGE_TTL;
+            let m = *self.missiles.get(slot);
+            self.bridge_fire_at(m.cell_x as i32, m.cell_y as i32);
         }
 
         // The gate is `Missile_Step`'s own — `elevation != 0 && surface == 4`,

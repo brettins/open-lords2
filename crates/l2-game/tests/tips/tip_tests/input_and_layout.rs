@@ -33,8 +33,8 @@ use l2_kingdom::units_tick::Incursion;
 /// **not** re-armed. Both halves are asserted, because the second is the whole
 /// difference between this and the dismissal above.
 ///
-/// **Ablation, run:** make `TipScreen::handle` return `Transition::Stay` for
-/// everything again and the first assertion goes red — the options page comes
+/// **Ablation, run:** make `TipScreen::on_minimap` return `None`
+/// again and the first assertion goes red — the options page comes
 /// back instead of the map
 #[test]
 fn a_minimap_press_under_a_tip_drops_the_screen_without_re_arming_the_delay() {
@@ -67,7 +67,7 @@ fn a_minimap_press_under_a_tip_drops_the_screen_without_re_arming_the_delay() {
 /// no-restore signature — no re-arm, window still up — that tells this arm from
 /// that one.
 ///
-/// **Ablation, run:** drop `Event::RightPress` from `TipScreen::handle`'s match
+/// **Ablation, run:** drop `Event::RightPress` from `Machine::minimap_press`'s match
 /// and the first assertion goes red (the host is still seated); answer it with
 /// `Event::RightClick` instead and `delay()` comes back 20, the dismissal's
 /// re-arm, which is the wrong arm firing.
@@ -145,3 +145,23 @@ fn without_the_players_file_the_tip_speaks_our_transcription() {
 }
 
 
+
+/// #121: a tip seated over a page (the armoury tip on 0x17) still drops on a
+/// minimap press, tested in the page's columns: `Screen_FrameInput`'s epilogue
+/// (`0x0042FF10`) is gated on `g_battlePhase`, not on what is under the tip.
+/// Ablation: `minimap_press` refusing when a page sits between map and tip
+/// leaves the tip hosting.
+#[test]
+fn a_minimap_press_drops_a_tip_over_the_raise_army_page() {
+    for fw in [640, 960] {
+        let (mut g, mut a, mut m) = campaign();
+        a.frame_w = fw;
+        m.push(ScreenId::RaiseArmy(1));
+        assert!(ticks_until_posted(&mut m, &mut g, &a, 100).is_some(), "{fw}: the armoury tip posts");
+        assert!(g.tips.hosting(), "{fw}: the tip is hosting 0x27");
+        let mini = l2_view::chrome::minimap_hit_area();
+        let page = (fw - 640) / 2;
+        send(&mut m, &mut g, &a, Event::Click { x: mini.x0 + 4 + page, y: mini.y0 + 4 });
+        assert!(!g.tips.hosting(), "{fw}: g_screenId = 0 under a page too");
+    }
+}

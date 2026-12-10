@@ -64,7 +64,7 @@ fn a_random_event_s_toll_is_drawn_on_the_popup_and_in_its_letter() {
         let t = game.kingdom.tables;
         let c = &mut game.kingdom.counties[rats];
         let mut purse = RealmPurse::default();
-        assert!(l2_kingdom::event::fire(c, rats, &mut purse, EventKind::Rats, Season::Summer, quirks));
+        assert!(l2_kingdom::event::fire(c, rats, &mut purse, EventKind::Rats, Season::Summer, quirks, &mut l2_kingdom::map::CampaignMap::default()));
         l2_kingdom::land::grain_season_tick(&t, c, Season::Summer, false, quirks);
     }
     let c = game.kingdom.counties[rats].clone();
@@ -92,7 +92,7 @@ fn a_random_event_s_toll_is_drawn_on_the_popup_and_in_its_letter() {
         let t = game.kingdom.tables;
         let c = &mut game.kingdom.counties[cows];
         let mut purse = RealmPurse::default();
-        assert!(l2_kingdom::event::fire(c, cows, &mut purse, EventKind::MadCows, Season::Spring, quirks));
+        assert!(l2_kingdom::event::fire(c, cows, &mut purse, EventKind::MadCows, Season::Spring, quirks, &mut l2_kingdom::map::CampaignMap::default()));
         l2_kingdom::land::herd_season_tick(&t, c, 1, 2);
     }
     let c = game.kingdom.counties[cows].clone();
@@ -133,7 +133,7 @@ fn the_two_population_events_draw_the_swing_the_season_computed() {
             c.population = c.population.max(600);
             c.happiness = c.happiness.max(40);
             let mut purse = RealmPurse::default();
-            assert!(l2_kingdom::event::fire(c, county, &mut purse, kind, season, quirks));
+            assert!(l2_kingdom::event::fire(c, county, &mut purse, kind, season, quirks, &mut l2_kingdom::map::CampaignMap::default()));
             // `Population_UpdateAll` is what turns the percentage into `+0x2F8`.
             l2_kingdom::population::update_one(&t, c, season, quirks);
         }

@@ -1,0 +1,20 @@
+{ "reviewed": "13e69bd972c6966d5886d7214db7c13f3a92079f",
+  "date": "2026-12-07",
+  "behaviours": [
+    {"file": "crates/l2-game/src/edge_scroll.rs", "line": 9, "address": "0x00432221", "verdict": "match", "note": ""},
+    {"file": "crates/l2-game/src/edge_scroll.rs", "line": 12, "address": "0x00432221", "verdict": "departure", "note": "[D] C285: no pointer (outside the window) is no edge; the original reads the desktop cursor"},
+    {"file": "crates/l2-game/src/edge_scroll.rs", "line": 13, "address": "0x00432221", "verdict": "mismatch", "note": "citation names 00430000.c:131, an else brace; the x comparison `0 < DAT_004e6594` is on :132"},
+    {"file": "crates/l2-game/src/edge_scroll.rs", "line": 14, "address": "0x00432221", "verdict": "departure", "note": "C282: shown columns stand for DAT_004E65A0; y thresholds 0 and 479 as :134-135"},
+    {"file": "crates/l2-game/src/edge_scroll.rs", "line": 19, "address": "0x00432221", "verdict": "match", "note": ""},
+    {"file": "crates/l2-game/src/screen/machine/frame.rs", "line": 252, "address": "0x00432221", "verdict": "match", "note": ""},
+    {"file": "crates/l2-game/src/screen/machine/turns.rs", "line": 55, "address": "0x0042FF10", "verdict": "match", "note": ""},
+    {"file": "crates/l2-game/src/screen/machine/turns.rs", "line": 105, "address": "0x0042FF10", "verdict": "mismatch", "note": "computed every frame; Screen_FrameInput reaches Map_EdgeScroll only after Msg_HandleInput and Screen_HandleInput return 0 and (DAT_0052afa8 == 0 || !g_mouseRightReleased), 00420000.c:6787-6790"},
+    {"file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs", "line": 307, "address": "0x00432221", "verdict": "mismatch", "note": "screen 0 arm (00420000.c:6791-6793): an edge returns 1 and skips FUN_00439079, Sidebar_ButtonClicked, Menu_OpenDropdown and the county strip that frame; ours still takes those clicks at an edge"},
+    {"file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 259, "address": "0x00432221", "verdict": "mismatch", "note": "screen 0x29 arm (00420000.c:7421): Menu_OpenDropdown first, then an edge skips Battle_ButtonClicked/DragSelect/OrderClicked/UnitPanelClicked; ours does not gate battle clicks on the edge"},
+    {"file": "crates/l2-game/src/battlefield/mod.rs", "line": 177, "address": "0x00431F59", "verdict": "match", "note": ""},
+    {"file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 271, "address": "0x00431F59", "verdict": "match", "note": ""},
+    {"file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 50, "address": "0x0042FF10", "verdict": "mismatch", "note": "0x04 arm 00420000.c:6941: Map_EdgeScroll calls Map_ScrollStep (00430000.c:181) before the close; ours pops without stepping the map (#128)"},
+    {"file": "crates/l2-game/src/screens/job/blacksmith_part.rs", "line": 102, "address": "0x00413155", "verdict": "departure", "note": "C286: art centred in the widened view columns"},
+    {"file": "crates/l2-game/src/screens/job/blacksmith_part.rs", "line": 108, "address": "0x00413155", "verdict": "departure", "note": "C286: x <480 and y >=0x18 match the original's extents (00410000.c:1152-1160); the black fill under the art is ours"},
+    {"file": "crates/l2-game/src/screens/job/screen.rs", "line": 101, "address": "0x00413155", "verdict": "departure", "note": "C286: weapon and OK hit tests shifted by art_x"}
+  ] }

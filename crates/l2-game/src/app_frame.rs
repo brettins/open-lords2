@@ -22,6 +22,7 @@ impl App {
     pub(super) fn present(&mut self) {
         if self.machine.take_dirty() {
             self.redraw();
+            self.fit_buffer();
         }
         let Some(pixels) = self.pixels.as_mut() else { return };
         self.machine.present(&self.assets, &self.canvas, pixels.frame_mut());
@@ -44,19 +45,27 @@ impl App {
             }
         }
         self.assets.frame_w = fw as i32;
-        let k = self.buffer_scale(ww, wh) as usize;
-        let (bw, bh) = ((fw * k) as u32, (l2_view::canvas::HEIGHT * k) as u32);
+        self.fit_buffer();
+        self.machine.mark_dirty();
+    }
+
+    /// The buffer at [`Self::buffer_scale`]; C291's zoomed-out field changes it as it comes and goes.
+    fn fit_buffer(&mut self) {
+        let Some(w) = self.window.clone() else { return };
+        let size = w.inner_size();
+        let k = self.buffer_scale(size.width, size.height) as usize;
+        let (bw, bh) = ((self.canvas.width * k) as u32, (l2_view::canvas::HEIGHT * k) as u32);
         if let Some(p) = self.pixels.as_mut().filter(|p| (p.texture().width(), p.texture().height()) != (bw, bh)) {
             if let Err(e) = p.resize_buffer(bw, bh) {
                 eprintln!("resize failed: {e}");
             }
         }
-        self.machine.mark_dirty();
     }
 
     /// C259: a sharp canvas presents at the window's whole scale; a plain one at 1.
+    /// C291: so does one showing the zoomed-out field.
     pub(super) fn buffer_scale(&self, w: u32, h: u32) -> u32 {
-        if self.canvas.is_sharp() { window::scale(w.max(1), h.max(1)) } else { 1 }
+        if self.canvas.is_sharp() || self.canvas.has_fine() { window::scale(w.max(1), h.max(1)) } else { 1 }
     }
 
     pub(crate) fn redraw(&mut self) {
@@ -253,6 +262,7 @@ impl App {
     }
 
     fn listen(&mut self) {
+        self.audio.recover();
         self.director.listen(&mut self.audio, &self.machine, &self.game);
     }
 }

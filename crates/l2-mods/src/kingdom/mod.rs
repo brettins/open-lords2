@@ -10,25 +10,26 @@ pub use tables::*;
 mod render;
 pub use render::*;
 
-use crate::ruleset::{RuleError, Ruleset};
+use crate::ruleset::{range_err, RuleError, Ruleset};
 use l2_kingdom::tables::{
-    TaxLadder, TAX_LADDER_RUNGS,
+    TaxLadder, CASTLE_TYPE_COUNT, HEALTH_BAND_COUNT, RATION_LEVEL_COUNT, TAX_LADDER_RUNGS,
 };
+use l2_kingdom::trade::GOOD_COUNT;
 
 pub const SEASON_IDS: [&str; 5] = ["none", "spring", "summer", "autumn", "winter"];
 
 /// Ration level ids, `L2.eng` group 21.
-pub const RATION_IDS: [&str; 6] = ["none", "quarter", "half", "normal", "double", "triple"];
+pub const RATION_IDS: [&str; RATION_LEVEL_COUNT] = ["none", "quarter", "half", "normal", "double", "triple"];
 
 /// Health band ids, `L2.eng` group 20.
-pub const HEALTH_BAND_IDS: [&str; 5] = ["diseased", "sick", "average", "good", "perfect"];
+pub const HEALTH_BAND_IDS: [&str; HEALTH_BAND_COUNT] = ["diseased", "sick", "average", "good", "perfect"];
 
 /// Weather ids, `L2.eng` group 66, in index order.
 pub const WEATHER_IDS: [&str; 6] =
     ["frost", "drought", "sunny", "cloudy", "storms", "flooding"];
 
 /// Castle type ids, `L2.eng` group 71.
-pub const CASTLE_IDS: [&str; 6] = [
+pub const CASTLE_IDS: [&str; CASTLE_TYPE_COUNT] = [
     "none",
     "wooden_palisade",
     "motte_and_bailey",
@@ -42,7 +43,7 @@ pub const COMMODITY_IDS: [&str; 4] = ["wood", "iron", "weapons", "stone"];
 pub const WEAPON_IDS: [&str; 6] = ["crossbow", "mace", "sword", "pike", "bow", "armour"];
 
 /// Tradeable good ids, `L2.eng` group 6.
-pub const GOOD_IDS: [&str; 15] = [
+pub const GOOD_IDS: [&str; GOOD_COUNT] = [
     "none", "grain", "cattle", "sheep", "ale", "wool", "iron", "stone", "timber", "pikes", "bows",
     "maces", "crossbows", "swords", "mail",
 ];
@@ -61,7 +62,8 @@ fn int(rs: &Ruleset, path: &str, lo: i64, hi: i64) -> Result<i32, RuleError> {
 fn tax_ladder(rs: &Ruleset, path: &str) -> Result<TaxLadder, RuleError> {
     let rows = rs.array_len(path)?;
     if rows == 0 || rows > TAX_LADDER_RUNGS {
-        return Err(range(
+        return Err(range_err(
+            WHAT,
             rs,
             path,
             format!("a tax ladder has 1 to {TAX_LADDER_RUNGS} rungs, found {rows}"),
@@ -91,27 +93,19 @@ fn tax_ladder_rows(ladder: &TaxLadder) -> &[(i32, i32)] {
 
 fn narrow(rs: &Ruleset, path: &str, value: i64, lo: i64, hi: i64) -> Result<i32, RuleError> {
     if value < lo || value > hi {
-        return Err(range(rs, path, format!("{value} is outside {lo}..={hi}")));
+        return Err(range_err(WHAT, rs, path, format!("{value} is outside {lo}..={hi}")));
     }
     Ok(value as i32)
 }
 
-fn range(rs: &Ruleset, path: &str, message: String) -> RuleError {
-    RuleError::Range {
-        path: path.to_string(),
-        message,
-        origin: rs
-            .origin(path)
-            .cloned()
-            .unwrap_or_else(|| crate::value::Origin::synthetic("kingdom rules")),
-    }
-}
+const WHAT: &str = "kingdom rules";
 
 fn check_index(rs: &Ruleset, base: &str, expected: usize) -> Result<(), RuleError> {
     let path = format!("{base}.index");
     let found = rs.integer_in(&path, 0, 255)?;
     if found as usize != expected {
-        return Err(range(
+        return Err(range_err(
+            WHAT,
             rs,
             &path,
             format!("'{base}' is slot {expected}, so its index must be {expected}, not {found}"),
@@ -123,7 +117,7 @@ fn check_index(rs: &Ruleset, base: &str, expected: usize) -> Result<(), RuleErro
 fn expect_rows(rs: &Ruleset, path: &str, want: usize) -> Result<(), RuleError> {
     let found = rs.array_len(path)?;
     if found != want {
-        return Err(range(rs, path, format!("expected {want} rows, found {found}")));
+        return Err(range_err(WHAT, rs, path, format!("expected {want} rows, found {found}")));
     }
     Ok(())
 }

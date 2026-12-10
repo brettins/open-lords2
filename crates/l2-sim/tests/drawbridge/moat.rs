@@ -14,15 +14,15 @@ fn filling_a_moat_cell_scores_the_approach_and_bills_only_the_digging() {
         .iter()
         .position(|c| c.surface == siege::SURFACE_WATER)
         .expect("a Norman keep has a moat");
-    assert_eq!(r.field.cells[cell].terrain, id::WATER);
-    assert_eq!(id::WATER, 11);
-    assert_eq!(siege::MOAT_FILL_STEPS, 15, "so four loads, not fifteen");
+    assert_eq!(r.field.cells[cell].terrain, 0, "FUN_0046C7FC(0) at 0x0047E254");
+    assert_eq!(siege::MOAT_FILL_STEPS, 15, "so fifteen loads");
 
     let score = siege::fill_moat_cell(&mut r.field, &mut r.siege, cell);
     assert_eq!(r.siege.moat_filled, 1, "DAT_0057A0D8");
     assert_eq!(r.siege.wall_damage, 0, "and not a stick of wood is owed");
     assert_eq!(r.field.cells[cell].surface, siege::SURFACE_FILLED);
     assert_eq!(r.field.cells[cell].flags, 0, "it is walkable now");
+    assert_eq!(r.field.cells[cell].terrain, 0, "Moat_Fill 0x0047DD86 writes no byte +0");
 
     let want = siege::orthogonal_neighbours(cell)
         .filter(|&n| {
@@ -39,14 +39,14 @@ fn filling_a_moat_cell_scores_the_approach_and_bills_only_the_digging() {
 /// This is the state-9 handler, and what
 /// it drives is the whole chain the moat needed and did not have: a unit
 /// ordered at the water, every one of its figures in state 9,
-/// `BattleMan_Step`'s state-9 arm latching the cell that stopped them, four
+/// `BattleMan_Step`'s state-9 arm latching the cell that stopped them, fifteen
 /// loads at 101 frames each, and `FUN_0047DD86` at the end of it.
 #[test]
-fn a_man_ordered_onto_the_moat_shovels_it_full_over_four_loads() {
+fn a_man_ordered_onto_the_moat_shovels_it_full_over_fifteen_loads() {
     assert_eq!(siege::MOAT_TICKS_PER_LOAD_HUMAN, 100);
     assert_eq!(siege::MOAT_TICKS_PER_LOAD_AI, 0x50);
-    let loads = u32::from(siege::MOAT_FILL_STEPS - id::WATER);
-    assert_eq!(loads, 4, "the counter starts at the water id, 11, and runs to 15");
+    let loads = u32::from(siege::MOAT_FILL_STEPS);
+    assert_eq!(loads, 15, "the counter starts at 0 (0x0047E254) and runs to 15");
 
     let attacker = [(Troop::Peasants, 200u32)];
     // Swordsmen, not archers: a garrison that shoots kills the diggers, and
@@ -90,7 +90,7 @@ fn a_man_ordered_onto_the_moat_shovels_it_full_over_four_loads() {
     assert!(r.siege.moat_filled > 0, "the ditch was never filled");
     assert!(
         ticks > loads * u32::from(siege::MOAT_TICKS_PER_LOAD_HUMAN),
-        "filled in {ticks} frames, faster than four loads of \
+        "filled in {ticks} frames, faster than fifteen loads of \
          {} — the shovelling is not being charged",
         siege::MOAT_TICKS_PER_LOAD_HUMAN,
     );

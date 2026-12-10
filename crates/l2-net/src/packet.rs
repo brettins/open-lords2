@@ -3,7 +3,7 @@ use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::{Command, PlayerSlot, Tick};
 
 // CNEW-garrison-lifecycle: `MoveUnit` carries `+0x152`, and command 1 (`CombineArmies`) is retired.
-pub const PROTOCOL_VERSION: u16 = 7;
+pub const PROTOCOL_VERSION: u16 = 10;
 
 pub const DEFAULT_PORT: u16 = 27962;
 
@@ -92,7 +92,7 @@ impl core::fmt::Display for Mismatch {
             ),
             Mismatch::Quirks { ours, theirs } => write!(
                 f,
-                "you reproduce a different set of the original's bugs: theirs {theirs:016x}, \n                 ours {ours:016x} (zero is faithful - every bug reproduced)"
+                "the fixes for the original's bugs differ: theirs {theirs:016x}, ours {ours:016x} (zero fixes none)"
             ),
             Mismatch::Seed { ours, theirs } => {
                 write!(f, "session seed {theirs:016x} does not match ours ({ours:016x})")
@@ -200,6 +200,8 @@ pub enum Message {
     Rejoin(Box<crate::seat::Rejoin>),
     /// C260: a game under way has no seat for this join.
     NoSeat(crate::seat::NoSeat),
+    /// `[D]` #26: the host's [`crate::Pace`] delay, for every seat.
+    Delay(u8),
 }
 
 /// C256: the host's world after `tick`, and its digest, which the joiner's load must reproduce.
@@ -263,6 +265,10 @@ impl Encode for Message {
                     HaltReason::Ended => out.u8(4),
                 }
             }
+            Message::Delay(d) => {
+                out.u8(TAG_DELAY);
+                out.u8(*d);
+            }
             seat => crate::seat::encode(seat, out),
         }
     }
@@ -298,6 +304,7 @@ impl Decode for Message {
                 };
                 Ok(Message::Halt(reason))
             }
+            TAG_DELAY => Ok(Message::Delay(input.u8()?)),
             tag @ crate::seat::TAG_LEAVING..=crate::seat::TAG_NO_SEAT => crate::seat::decode(tag, input),
             tag => Err(CodecError::BadTag { tag, expected: "message kind", at }),
         }
@@ -314,6 +321,7 @@ const TAG_START: u8 = 7;
 const TAG_REFUSED: u8 = 8;
 const TAG_RESYNC_AT: u8 = 9;
 const TAG_RESYNC: u8 = 10;
+const TAG_DELAY: u8 = 17;
 
 impl Encode for Mismatch {
     fn encode(&self, out: &mut Canonical) {

@@ -138,6 +138,14 @@ impl Page {
 }
 
 
+/// A row's state word. [D] ours, #192: `Words::Keep` has three.
+pub fn state_word(row: &Row, ctx: &Ctx) -> String {
+    match row.words {
+        Words::Keep => ctx.game.prefs.keep_pointer.word().to_string(),
+        words => words.word(&ctx.assets.shell, value(row.setting, ctx)),
+    }
+}
+
 pub fn value(setting: Setting, ctx: &Ctx) -> bool {
     let o = &ctx.game.kingdom.options;
     match setting {
@@ -155,7 +163,11 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::FullScreen => ctx.game.prefs.full_screen,
         Setting::Wide => ctx.game.prefs.wide,
         Setting::SharpText => ctx.game.prefs.sharp_text,
+        Setting::VideoScanlines => ctx.game.prefs.video_scanlines,
+        Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
+        Setting::WasdPan => ctx.game.prefs.wasd_pan,
+        Setting::KeepPointer => ctx.game.prefs.keep_pointer != crate::pointer_grab::KeepPointer::Off,
         Setting::StartGameHelp | Setting::OriginalBugs => true,
     }
 }
@@ -171,7 +183,11 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Tip screens | `tip::Tips` |
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
+/// | Video scanlines | `screens::movie::rows`, at each film draw |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
+/// | WASD scrolls map | `Machine::scroll_dir`, #155 |
+/// | Keep mouse in game | the app, `pointer_grab::Grab::sync`, #192 |
+/// | Battle zoom-out | the battlefield, `screen.rs` `fit` and `camera_at`, C291 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };
@@ -202,10 +218,15 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::FullScreen => ctx.game.prefs.full_screen = !on,
         Setting::Wide => ctx.game.prefs.wide = !on,
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,
+        Setting::VideoScanlines => ctx.game.prefs.video_scanlines = !on,
+        Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out = !on,
         Setting::BattleControls => {
             use crate::game::BattleControls;
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
         }
+        Setting::WasdPan => ctx.game.prefs.wasd_pan = !on,
+        // [D] ours, #192: Off, Full screen, Always, round.
+        Setting::KeepPointer => ctx.game.prefs.keep_pointer = ctx.game.prefs.keep_pointer.next(),
         Setting::StartGameHelp | Setting::OriginalBugs => {}
     }
 }

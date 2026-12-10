@@ -1,0 +1,5 @@
+{ "reviewed": "d487aa49559a297342818e9a57511b9d8a576514",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/audio/mixer.rs", "line": 137, "address": "0x00427C9B", "verdict": "departure", "note": "labelled ours with [I]: the lost-buffer answer is not read; busy only on status 1 (00420000.c:2710-2711) matches the decompilation" }
+  ] }

@@ -62,7 +62,7 @@ pub fn field() -> Battlefield {
         bridge.surface = crate::fire::SURFACE_BRIDGE;
         for x in [BRIDGE_X - 2, BRIDGE_X - 1, BRIDGE_X + 1, BRIDGE_X + 2] {
             let ditch = &mut f.cells[at(x, y)];
-            ditch.terrain = id::WATER;
+            ditch.terrain = 0;
             ditch.surface = crate::siege::SURFACE_WATER;
             ditch.flags = flag::IMPASSABLE;
         }
@@ -70,7 +70,8 @@ pub fn field() -> Battlefield {
     for x in HIGH_WALL_X {
         let wall = &mut f.cells[at(x, HIGH_WALL_Y)];
         wall.elevation = HIGH_WALL_ELEVATION;
-        wall.surface = crate::siege::SURFACE_WALL;
+        // Missile_Step 0x00492C8B class 3 counts surface 4 only (#9)
+        wall.surface = crate::siege::SURFACE_RAMPART_WALK;
         wall.flags = crate::siege::FLAG_WALL;
     }
     for (k, slot) in [KNIGHT_AT, SWORDSMAN_AT, PEASANTS_AT, TOWER_AT, CATAPULT_AT].into_iter().enumerate() {
@@ -79,6 +80,8 @@ pub fn field() -> Battlefield {
     for (k, slot) in [POT_AT, ARCHER_AT].into_iter().enumerate() {
         f.deploy_side0[k] = slot;
     }
+    // As a built castle: FUN_0046C7FC(0) at 0x0047E254 leaves byte +0 zero on the raised cells.
+    f.cells.iter_mut().filter(|c| c.elevation != 0).for_each(|c| c.terrain = 0);
     f
 }
 

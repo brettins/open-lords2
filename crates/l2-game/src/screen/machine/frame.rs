@@ -238,4 +238,25 @@ impl Machine {
         }
     }
 
+    /// `Map_EdgeScroll` (`0x00432221`) for this frame, C285: the pointer in frame columns against
+    /// the shown columns of [`Machine::placed`] (C282), which stand for `DAT_004E65A0`;
+    /// `g_messageGroup` (`0x0053E910`); and `g_battlePhase == 0` read as no battlefield on this
+    /// seat's stack `[I]`.
+    pub(crate) fn scroll_dir(&self, game: &Game, fw: i32) -> Option<l2_view::campaign::Dir> {
+        let shown = self.placed(fw).shown;
+        let battle = self.stack.iter().any(|s| s.id() == ScreenId::Battlefield);
+        let edge = crate::edge_scroll::dir(
+            // [D] C300: a pointer outside the shown columns, left by a narrowed frame, is no edge; never at 640.
+            self.pointer_in.then_some(self.pointer).filter(|&(x, _)| (shown.0..shown.1).contains(&x)),
+            shown,
+            game.messages.is_open(),
+            game.map_zoom_far && !battle,
+        );
+        // [D] ours, #155: the keys feed the same g_mapScrollDir, so Map_ScrollThrottle 0x004BBBE3 paces both.
+        let map_on_top = self.top_id() == Some(ScreenId::Campaign);
+        edge.or_else(|| {
+            let held = if game.prefs.wasd_pan { self.pan_keys } else { Default::default() };
+            crate::edge_scroll::keys(held, map_on_top, game.messages.is_open(), game.map_zoom_far)
+        })
+    }
 }

@@ -194,10 +194,6 @@ impl Screen for ConfirmScreen {
         "Confirm - screen 0x1E".into()
     }
 
-    fn is_overlay(&self) -> bool {
-        true
-    }
-
     /// C282: lords2-hd re-centres it. `[V]` all 14 `Ui_OpenConfirm` (`0x0040E6F2`) callers pass
     /// (0xA0, 0xA0): 004a0000.c:3853-3869, 00430000.c:1205, 1497, 4008, 4081, 6275, 6743, 6746, 6882.
     fn frame(&self) -> crate::screen::Frame {

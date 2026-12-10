@@ -3555,6 +3555,38 @@
       "comment": "Single player or host, with DAT_005653E8 > 0: remembers the page and opens setup page 0xD."
     },
     {
+      "addr": "0x0043DE70",
+      "name": "Net_Pacing",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] The step pacer's row for this frame; Matthew Wolfe's LotR2 Fix multiplayer source names it NetPacing. 0 outside g_appPhase 3, 1 in single player or with the local realm dead. Otherwise own g_netPeerTick minus Net_MinPeerTickExcept(0). Ahead: a ladder to 0x8C past 400 ticks (0x0043E1DE cmp 0x190), past 709 in g_battlePhase 5 (0x0043E09C cmp 0x2C5); row 0x8C of g_paceDutyTable is all zero, a hard stop. Not ahead: -2..-10 by how far the next peer leads, all read alike as two steps by Sim_StepsThisFrame (0x0043DFF7 mov eax,-2). With Net_BattleFreeRun: -1 when not ahead, else 1 / 0x1E / 0x46 / 0x5A past 0 / 50 / 400 / 800 ticks (0x0043DEF5 cmp 0x320, 0x0043DF02), never the stop. Positive rows add DAT_004D2160. A level peer so steps twice per gate: Wolfe measured 162 ticks/s against single player's 83 at speed 9 [I] on ours. docs/netcode.md.",
+      "signature": "int Net_Pacing(void)"
+    },
+    {
+      "addr": "0x0043E330",
+      "name": "Net_MinPeerTickExcept",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] Smallest g_netPeerTick over realms 1..6 that are human, alive and connected (+0x2A clear), skipping `realm` and, in a battle, every realm but the two fighting (0x005681EC, 0x005681D8). Counts every live connected human into DAT_0053F068 before the skip, so 1 there means the local player plays alone. 10,000,000 when none qualifies.",
+      "signature": "int Net_MinPeerTickExcept(int realm)"
+    },
+    {
+      "addr": "0x0043E433",
+      "name": "Net_BattleFreeRun",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] 1 in a battle (g_battlePhase 2) with fewer than two live connected human combatants, else 0: Net_Pacing's free-run switch, so a human-against-computer battle is never hard-stopped.",
+      "signature": "int Net_BattleFreeRun(void)"
+    },
+    {
+      "addr": "0x0043E50D",
+      "name": "Net_MinPeerTick",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] Smallest g_netPeerTick over live connected human realms 1..6, the local one included, with no battle filter. Net_Pacing's free-run arm subtracts it from its own tick, so the answer there is never negative.",
+      "signature": "int Net_MinPeerTick(void)"
+    },
+    {
       "addr": "0x0043E668",
       "name": "Net_Fail",
       "section": "netcode",
@@ -4188,7 +4220,7 @@
       "name": "NetCmd_Read_24",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "Entry 0x24 of g_netCmdHandlers (0x004D5980): reads network command 0x24's payload on the receiving peer and applies it directly. The twin of NetCmd_Write_24: the two read and write the same fields in the same order and widths, which is what pairs them."
+      "comment": "Entry 0x24 of g_netCmdHandlers (0x004D5980): reads network command 0x24's payload on the receiving peer and applies it directly. The twin of NetCmd_Write_24: the two read and write the same fields in the same order and widths, which is what pairs them. It never calls Score_RankRealms, so the survivor's g_opponentsRemaining is stale: docs/bugs.md B297."
     },
     {
       "addr": "0x004435CE",
@@ -5129,7 +5161,7 @@
       "name": "NetAct_EndTurn",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "Entry 0x01 of g_netActionTable (0x004D5C98): the deferred action NetJournal_RunDue executes when journal record byte +0x37 holds 0x01. It takes its arguments from the ten slots NetJournal_RunDue copies out of the record. Scheduled by opcode 0x1E; reads g_season and the realm table."
+      "comment": "Entry 0x01 of g_netActionTable (0x004D5C98): the deferred action NetJournal_RunDue executes when journal record byte +0x37 holds 0x01. It takes its arguments from the ten slots NetJournal_RunDue copies out of the record. Scheduled by opcode 0x1E; reads g_season and the realm table. [V] It tests an uninitialised local ([ebp-4], cmp at 0x00447A0D) against g_localPlayer before its only write: docs/bugs.md B296."
     },
     {
       "addr": "0x00447A59",
@@ -11057,6 +11089,14 @@
       "comment": "Per-screen input pass: hit-tests each screen's widget or hotspot table. Returns non-zero when a widget consumed the click."
     },
     {
+      "addr": "0x004BB978",
+      "name": "Sim_StepsThisFrame",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] How many simulation steps this frame runs: 0, 1 or 2. A negative Net_Pacing gives 2 (1 while g_simTick < 100); a positive one is capped at 0x8C and indexes g_paceDutyTable row value/10 at a 160-frame cursor (0x004D2164). Then the speed dial's wall-clock gate, ((100 - speed)/10)*10 + 2 ms, which a network game at dial 100 skips.",
+      "signature": "int Sim_StepsThisFrame(void)"
+    },
+    {
       "addr": "0x004BBBE3",
       "name": "Map_ScrollThrottle",
       "section": "ui",
@@ -12280,6 +12320,13 @@
       "comment": "64 dwords indexed by g_screenId, holding the cursor KIND Battle_Frame hands to Cursor_Set on every screen outside the battle range 0x28..0x2A. Only five rows are non-zero: 0x02 the village idle -> 2 (the question mark), 0x06 the village carrying a selection -> 12 (the peasant), 0x07 -> 13, 0x0E -> 2, 0x10 army movement -> 14 (the scythe). Every other screen, the help screen 0x31 included, gets 0, the plain arrow. This table is the whole of the game's non-battle cursor policy. docs/screens.md section 9."
     },
     {
+      "addr": "0x004E3260",
+      "name": "g_paceDutyTable",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] 15 rows of 160 bytes, a 1 for each frame of a 160-frame cycle that steps. Read from the exe: row r has 160 - 16r ones for r 0..9, then 8, 4, 2, 1 and 0. Row 14 is Net_Pacing's 0x8C, which never steps."
+    },
+    {
       "addr": "0x004E4470",
       "name": "g_fireJitter",
       "section": "battle",
@@ -13139,6 +13186,13 @@
       "section": "kingdom",
       "confidence": "verified",
       "comment": "The happiness Ale_PreviewGain says the pending ale purchase would give the selected county, already clamped by 5 minus county +0x219."
+    },
+    {
+      "addr": "0x0053E8D0",
+      "name": "g_netPeerTick",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] int per realm: the last game clock each peer reported. NetCmd_Read_0A writes the 24-bit tick from payload bytes 0..2 at the realm in byte 3. Net_Pacing, NetJournal_DueTick, Net_MinPeerTick and Net_MinPeerTickExcept read it; Turn_Tick's phase 7 zeroes ten entries."
     },
     {
       "addr": "0x0053E8F8",
@@ -14748,7 +14802,7 @@
       "name": "g_aiRallyRequest",
       "section": "battleai",
       "confidence": "verified",
-      "comment": "Raised by a field melee handler that is under attack, together with g_aiRallyX / g_aiRallyY; the field missile handler consumes it and shifts two cells toward that point. The only unit-to-unit signal in the battle AI."
+      "comment": "Raised by a field melee handler that is under attack, together with g_aiRallyX / g_aiRallyY; the field missile handler consumes it and shifts two cells toward that point. The only unit-to-unit signal in the battle AI. Battle_Start does not clear it or g_aiRallyX/Y, so a rally carries into the next battle: docs/bugs.md B295."
     },
     {
       "addr": "0x0056D8A0",
@@ -14931,6 +14985,13 @@
       "section": "ui",
       "confidence": "verified",
       "comment": "How many peasant icons the rubber-band box selected. Multiplied by county +0xB8 to get workers."
+    },
+    {
+      "addr": "0x0057C998",
+      "name": "g_simTick",
+      "section": "netcode",
+      "confidence": "inferred",
+      "comment": "[D] Simulation step counter: Battle_Frame adds 1 per step (004b0000.c:6901) and sends command 0x0B every 1000; Turn_Tick's phase 7 and three other sites zero it. Sim_StepsThisFrame allows no two-step catch-up below 100."
     },
     {
       "addr": "0x0057CAC8",

@@ -149,3 +149,24 @@ fn the_job_popup_opens_with_the_sound_of_the_job() {
     let _ = &assets;
 }
 
+
+/// `Blacksmith_SetWeaponType` (`0x0043A997`) ends on `Sound_RestartSlot(8)`; `County_Reset`
+/// (`0x00451150`) stores weapon 4 with no sound [V]. Ablation: `b.0 == local` in
+/// `hear_the_smithy`.
+#[test]
+fn a_new_world_is_not_a_click_on_the_smithy() {
+    let Some(mut audio) = headless() else { l2_testkit::skip!("no game install") };
+    let mut machine = Machine::new(APP_ROOT);
+    machine.push(ScreenId::Campaign);
+    let mut director = audio::Director::welcomed();
+    listen(&mut director, &mut audio, &machine, &Game::new(5));
+
+    let mut game = world();
+    game.kingdom.counties[1].weapon_type = 4;
+    listen(&mut director, &mut audio, &machine, &game);
+    assert!(!audio.heard().contains(&"stonecut.wav"), "heard {:?}", audio.heard());
+
+    assert!(game.kingdom.set_weapon_type(1, 2), "the click the page answers");
+    listen(&mut director, &mut audio, &machine, &game);
+    assert!(audio.heard().contains(&"stonecut.wav"), "heard {:?}", audio.heard());
+}

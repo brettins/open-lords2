@@ -32,7 +32,7 @@ pub(super) fn place_starting_fields(w: &mut MapWorld, difficulty: u8) {
         for x in 0..PLANE_DIM {
             let i = y * PLANE_DIM + x;
             let county = w.tiles.county[i] as usize;
-            if county == 0 || county >= 0x12 || w.tiles.flags[i] & bit::FARM == 0 {
+            if county == 0 || county >= 0x12 || w.tiles.flags[i] & flags::FARMLAND == 0 {
                 continue;
             }
             if let Some(c) = w.farm_tile_count.get_mut(county) {
@@ -80,7 +80,7 @@ pub(super) fn collect_field_tiles(w: &mut MapWorld) {
     }
     for i in 0..MAP_TILES {
         let county = w.tiles.county[i] as usize;
-        if county == 0 || county >= 0x12 || w.tiles.flags[i] & bit::FARM == 0 {
+        if county == 0 || county >= 0x12 || w.tiles.flags[i] & flags::FARMLAND == 0 {
             continue;
         }
         let placed = w

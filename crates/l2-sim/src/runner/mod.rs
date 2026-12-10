@@ -32,6 +32,8 @@ pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
 mod modern_tests;
 #[cfg(test)]
 mod modern_order_tests;
+#[cfg(test)]
+mod modern_split_tests;
 mod import;
 pub use import::{FIELD_LEN, MEN_LEN};
 mod muster;
@@ -273,7 +275,7 @@ pub struct BattleRunner {
     occupant: Vec<Option<u16>>,
     pub missiles: crate::missile::Missiles,
     /// not-encoded: `rebuild_blocked` is its only writer and it is
-    /// `field.cells[c].impassable()`.
+    /// `field.cells[c].path_blocked()`.
     blocked: Vec<bool>,
     pub siege: crate::siege::SiegeState,
     wall_missile_latch: u8,

@@ -71,8 +71,8 @@ impl Screen for RackScreen {
         Some("Armoury.256")
     }
 
-    fn is_overlay(&self) -> bool {
-        true
+    fn frame(&self) -> crate::screen::Frame {
+        crate::screen::Frame::Inherit
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {

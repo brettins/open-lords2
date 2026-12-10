@@ -17,6 +17,7 @@ impl Machine {
             dirty: true,
             clicks: 0,
             pointer: (0, 0),
+            pointer_in: false,
             pointer_changed: false,
             tooltips: crate::tooltip::Tooltips::new(),
             tooltip_screens: Vec::new(),
@@ -24,7 +25,25 @@ impl Machine {
             autosave: false,
             tip_seat: None,
             clock_seen: None,
+            pan_keys: Default::default(),
         }
+    }
+
+    /// [D] ours, #155: a W, A, S or D going down or up; `false` for any other letter.
+    pub fn hold_pan_key(&mut self, letter: char, down: bool) -> bool {
+        self.pan_keys.hold(letter, down)
+    }
+
+    /// [D] ours, #155: the window lost the keyboard, so no key-up will come.
+    pub fn release_pan_keys(&mut self) {
+        self.pan_keys = Default::default();
+    }
+
+    /// [D] ours, #192: a pointer still on the edge scrolls nothing. App_WndProc 0x004B29BE
+    /// WM_ACTIVATEAPP clears g_windowActive (004b0000.c:1844-1851) and the loop sleeps whole (00400000.c:8258).
+    pub fn focus_lost(&mut self, ctx: &mut Ctx) {
+        self.release_pan_keys();
+        self.handle(Event::PointerLeft, ctx);
     }
 
     pub fn take_autosave(&mut self) -> bool {
@@ -129,9 +148,13 @@ impl Machine {
         // g_appPhase == 3 is a game in play, a skirmish battlefield too (Battle_Start callers,
         // 00430000.c:7890); Ui_OpenConfirm 00400000.c:8019 has no guard for a box already up.
         // arm: 0x004B29BE/escape-quits-outside-the-game key
+        // [I] ours, C272: in Modern, Escape over an armed `A` goes to the field (`m_key`), not the box.
+        let armed = self.top_id() == Some(ScreenId::Battlefield)
+            && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
         let leaving = self.ids().contains(&ScreenId::Leave);
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !leaving
+            && !armed
             && !matches!(self.top_id(), Some(ScreenId::NetHalt | ScreenId::NetWait))
             && self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield))
         {
@@ -150,22 +173,14 @@ impl Machine {
             let screen = self.traced_screen_byte(ctx.game);
             crate::debug_keys::key_down(ctx.game, k, screen);
         }
-        // C282: held inside the columns the frame shows, as the window border is
-        // held to the canvas edge; `self.pointer` stays in frame columns.
-        let (at, (from, to)) = self.placed(ctx.assets.frame_w);
-        let event = match event {
-            Event::Pointer { x, y } => Event::Pointer { x: x.clamp(from, to - 1), y },
-            Event::Click { x, y } => Event::Click { x: x.clamp(from, to - 1), y },
-            Event::RightClick { x, y } => Event::RightClick { x: x.clamp(from, to - 1), y },
-            Event::DoubleClick { x, y } => Event::DoubleClick { x: x.clamp(from, to - 1), y },
-            Event::Release { x, y } => Event::Release { x: x.clamp(from, to - 1), y },
-            Event::RightPress { x, y } => Event::RightPress { x: x.clamp(from, to - 1), y },
-            e => e,
-        };
+        // C282: `self.pointer` stays in frame columns.
+        let placed = self.placed(ctx.assets.frame_w);
+        let event = placed.clamp(event);
         // `FUN_004B191E`'s `g_mouseInputChanged`: the position moved, or either
         // button went down or up. A key does not set it.
         match event {
             Event::Pointer { x, y } => {
+                self.pointer_in = true;
                 if (x, y) != self.pointer {
                     self.pointer = (x, y);
                     self.pointer_changed = true;
@@ -176,13 +191,20 @@ impl Machine {
             | Event::DoubleClick { x, y }
             | Event::RightClick { x, y }
             | Event::RightPress { x, y } => {
+                self.pointer_in = true;
                 self.pointer = (x, y);
                 self.pointer_changed = true;
             }
-            Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft => {}
+            Event::PointerLeft => self.pointer_in = false,
+            Event::KeyDown(_) | Event::Text(_) => {}
+        }
+        if self.minimap_press(event, &placed.origins, ctx) {
+            self.trace_screen(ctx.game);
+            self.dirty = true;
+            return;
         }
         for depth in (0..self.stack.len()).rev() {
-            let t = self.stack[depth].handle(event.shifted(-at[depth]), ctx);
+            let t = self.stack[depth].handle(event.map_x(|x| x - placed.origins[depth]), ctx);
             let clicked = self.stack[depth].take_clicks();
             self.clicks = self.clicks.wrapping_add(clicked as u32);
             self.autosave |= self.stack[depth].take_autosave();

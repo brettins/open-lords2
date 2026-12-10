@@ -1,0 +1,41 @@
+{
+  "reviewed": "200a934ec05ff450626acd0a1a45a27fdecd0458",
+  "date": "2026-12-08",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/audio/director/engine/director.rs",
+      "line": 646,
+      "address": "0x0046634D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/audio/director/engine/director.rs",
+      "line": 646,
+      "address": "0x00437535",
+      "verdict": "match",
+      "note": "fixed in 1dee281c: a tile change by a unit garrisoned last frame is silent, as FUN_00437535 Unlink/LinkToTile."
+    },
+    {
+      "file": "crates/l2-kingdom/src/station/garrison.rs",
+      "line": 41,
+      "address": "0x004A79A3",
+      "verdict": "match",
+      "note": "re-pointed by CNEW-garrison-lifecycle: the body moved to station/garrison.rs"
+    },
+    {
+      "file": "crates/l2-kingdom/src/station/garrison.rs",
+      "line": 136,
+      "address": "0x00437535",
+      "verdict": "match",
+      "note": "fixed in 1dee281c: Leave no longer sounds; was a march sound on the jump out.; re-pointed by CNEW-garrison-lifecycle: the body moved to station/garrison.rs"
+    },
+    {
+      "file": "crates/l2-kingdom/src/ai_army/army/movement.rs",
+      "line": 361,
+      "address": "0x00437535",
+      "verdict": "match",
+      "note": "fixed in 1dee281c: AI eviction no longer sounds; was a march sound on the jump out."
+    }
+  ]
+}

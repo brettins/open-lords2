@@ -183,9 +183,6 @@ pub enum Dir {
     NW,
 }
 
-pub const DIRS: [Dir; 8] =
-    [Dir::N, Dir::NE, Dir::E, Dir::SE, Dir::S, Dir::SW, Dir::W, Dir::NW];
-
 impl Dir {
     const fn delta(self) -> (i32, i32) {
         match self {
@@ -216,9 +213,6 @@ impl Viewport {
     }
 
     pub fn scrolled(self, dir: Dir, zoom: &Zoom) -> Option<Viewport> {
-        if zoom.id == FAR.id {
-            return None;
-        }
         let (dr, dc) = dir.delta();
         let moved = Viewport {
             row: self.row + dr * zoom.scroll_step,

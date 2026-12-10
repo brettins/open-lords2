@@ -25,7 +25,7 @@ use crate::unit::{ArmyNames, Units};
 pub fn make_independent(
     t: &Tables,
     counties: &mut [County; MAX_COUNTIES],
-    realms: &[Realm; MAX_REALMS],
+    realms: &mut [Realm; MAX_REALMS],
     county: u8,
     map: &CampaignMap,
     r: Restore,
@@ -55,8 +55,10 @@ pub fn make_independent(
         r.advanced_farming,
         realm,
         share,
+        r.sowing.quirks,
     );
-    crate::tax::recompute_preview(t, &mut counties[id]);
+    // `Tax_RecomputePreview` (`0x004AC462`) and its `Tax_SumEmpireHappiness(0)`. Issue #5.
+    crate::tax::recompute(t, counties, realms, id, r.county_count, r.quirks);
 }
 
 /// `County_ChangeOwner` (`FUN_004A72FE`, `0x004A72FE`) — the county changes

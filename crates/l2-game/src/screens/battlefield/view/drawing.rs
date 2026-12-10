@@ -5,6 +5,7 @@ use super::helpers::*;
 use super::*;
 use l2_sim::runner::Formation;
 use l2_sim::terrain::DIM;
+use l2_view::scene::Camera;
 use l2_view::{text, Canvas};
 use crate::battlefield::{
     self, BannerLayout, Button, Cursor, LiveBattle, Mode, OVERVIEW, TILE, VIEW, VIEW_COLS,
@@ -20,16 +21,19 @@ use crate::turn::{self, TurnStep};
 /// **Ours**, and it looks it: flat cells and a block per man, for an install
 /// with no `T32_bat1.pl8`. `docs/decisions.md` C21 — a stub that is visibly ours
 /// beats one that looks finished.
-pub(super) fn draw_placeholder_field(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink) {
-    let cam = l2_view::scene::Camera::clamped(live.cam.0, live.cam.1);
-    canvas.fill_rect(VIEW.x, VIEW.y, VIEW.w, VIEW.h, ink.background);
-    for row in 0..VIEW_ROWS {
-        for col in 0..VIEW_COLS {
-            let cx = live.cam.0 + col;
-            let cy = live.cam.1 + row;
+pub(super) fn draw_placeholder_field(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink, cam: Camera) {
+    let view = field_rect(cam);
+    canvas.fill_rect(view.x, view.y, view.w, view.h, ink.background);
+    for row in cam.wide.first_row()..=cam.wide.last_row() {
+        for col in cam.wide.first()..=cam.wide.last() {
+            let (cx, cy) = (cam.x as i32 + col, cam.y as i32 + row);
+            if !(0..l2_sim::terrain::DIM as i32).contains(&cx) || !(0..l2_sim::terrain::DIM as i32).contains(&cy) {
+                continue;
+            }
             let cell = live.runner.field.at(cx as usize, cy as usize);
             let shade = if cell.impassable() { ink.border } else { ink.dim };
-            canvas.fill_rect(VIEW.x + col * TILE, VIEW.y + row * TILE, TILE - 1, TILE - 1, shade);
+            let w = (TILE - 1).min(view.x + view.w - cam.wide.x(col));
+            canvas.fill_rect(cam.wide.x(col), cam.wide.y(row), w, TILE - 1, shade);
         }
     }
     for i in 0..live.runner.fighters.len() {
@@ -38,7 +42,7 @@ pub(super) fn draw_placeholder_field(canvas: &mut Canvas, live: &LiveBattle, ink
         }
         let f = &live.runner.fighters[i];
         let (sx, sy) = l2_view::scene::figure_origin(f, cam);
-        if !VIEW.contains(sx, sy) {
+        if !view.contains(sx, sy) {
             continue;
         }
         let c = if f.side == l2_sim::SIDE_A { ink.highlight } else { ink.text };
@@ -227,13 +231,14 @@ pub(super) fn draw_selection_markers(
     chrome: Option<&l2_view::chrome::Chrome>,
     live: &LiveBattle,
     ink: &l2_view::Ink,
+    cam: Camera,
 ) {
-    let cam = l2_view::scene::Camera::clamped(live.cam.0, live.cam.1);
+    let view = field_rect(cam);
     let class = live.runner.size_class();
     for f in live.picked_fighters() {
         let fig = &live.runner.fighters[f];
         let (sx, sy) = l2_view::scene::figure_origin(fig, cam);
-        if !VIEW.contains(sx, sy) {
+        if !view.contains(sx, sy) {
             continue;
         }
         let men = live.runner.sim.figures[fig.sim].men;
@@ -249,20 +254,39 @@ pub(super) fn draw_selection_markers(
 
 /// FUN_004BE33F 0x004BE33F, last in FUN_004BD233 while `0 < DAT_00553F84`: misc_bat
 /// frame 0x3F at `(cellX - camX) * 32 + viewX + 2`, `(cellY - camY) * 32 + viewY + 9`. [V]
-pub(super) fn draw_order_mark(canvas: &mut Canvas, chrome: Option<&l2_view::chrome::Chrome>, live: &LiveBattle) {
+pub(super) fn draw_order_mark(canvas: &mut Canvas, chrome: Option<&l2_view::chrome::Chrome>, live: &LiveBattle, cam: Camera) {
     if live.order_mark_ticks == 0 {
         return;
     }
-    let cam = l2_view::scene::Camera::clamped(live.cam.0, live.cam.1);
-    let x = (live.order_mark.0 as i32 - cam.x as i32) * TILE + VIEW.x + 2;
-    let y = (live.order_mark.1 as i32 - cam.y as i32) * TILE + VIEW.y + 9;
+    let x = cam.wide.x(live.order_mark.0 as i32 - cam.x as i32) + 2;
+    let y = cam.wide.y(live.order_mark.1 as i32 - cam.y as i32) + 9;
     // [I] Clip_Horizontal/Clip_Vertical to the field view leave an off-view mark undrawn.
-    if let Some(c) = chrome.filter(|_| VIEW.contains(x, y)) {
+    if let Some(c) = chrome.filter(|_| field_rect(cam).contains(x, y)) {
         c.draw_misc_bat(canvas, ORDER_MARK_FRAME, x, y);
     }
 }
 
 pub(crate) const ORDER_MARK_FRAME: usize = 0x3F;
+
+/// `FIELD_CLIP` in the camera's plane: the frame's, or C291's fine plane zoomed out.
+pub(super) fn field_rect(cam: Camera) -> Rect {
+    let c = cam.wide.clip();
+    Rect::new(c.x0, c.y0, c.width(), c.height())
+}
+
+/// The field and what is drawn on its cells, in the camera's plane. C291: zoomed
+/// out, the fine plane, cleared first since a view past 80 cells leaves bare columns.
+pub(super) fn draw_field(canvas: &mut Canvas, cam: Camera, paint: impl FnOnce(&mut Canvas)) {
+    if !cam.wide.is_far() {
+        return paint(canvas);
+    }
+    let clip = cam.wide.clip();
+    let plane = canvas.fine_plane();
+    plane.fill_rect(clip.x0, clip.y0, clip.width(), clip.height(), 0);
+    paint(plane);
+    let s = cam.wide.scale;
+    canvas.fine_claim(l2_view::canvas::Clip::new(clip.x0 / s, clip.y0 / s, clip.x1 / s, clip.y1 / s));
+}
 
 pub(super) fn draw_banners(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink) {
     let picked: Vec<usize> = live.banner_tiles().into_iter().map(|(f, _)| f).collect();

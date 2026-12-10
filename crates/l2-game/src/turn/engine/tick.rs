@@ -16,6 +16,22 @@ use l2_kingdom::{Kingdom, SeasonReport};
 use crate::engagement::{self, Answer, BattleReport, SiegePhase};
 use crate::game::Game;
 
+/// `Siege_Link` (`0x004A7E0A`) `004a0000.c:3291`: `if (owner == g_localPlayer) g_screenId = 0x1d` [V].
+/// `:3294` `g_siegeScreenUnit = unit;` on every call: the last siege of a sweep has the screen [V].
+pub(super) fn ask_siege(game: &mut Game, contacts: &[Contact]) {
+    use l2_kingdom::conquest::CastleArrival;
+    let units = &game.kingdom.campaign.units;
+    let laid = contacts.iter().rev().find_map(|c| {
+        let Contact::CastleBuilding { unit, arrival: CastleArrival::Siege(Ok(())), .. } = *c else {
+            return None;
+        };
+        (units.get(unit)?.owner == game.player).then_some(unit)
+    });
+    if laid.is_some() {
+        game.siege_ask = laid;
+    }
+}
+
 pub(super) fn raise_idle_battle(game: &mut Game, e: Encounter) {
     use l2_kingdom::battle::Settlement;
     let settlement = l2_kingdom::battle::settlement(
@@ -87,6 +103,7 @@ pub(super) fn run_phase_tick(game: &mut Game) {
         .copied()
         .collect();
     raise_sorties(game, &sorties);
+    ask_siege(game, &moved.contacts);
     let Some(p) = game.turn.as_mut() else { return };
     p.steps += moved.stepped;
     p.stage = Stage::Tail;
