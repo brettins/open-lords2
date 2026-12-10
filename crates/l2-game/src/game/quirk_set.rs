@@ -156,7 +156,7 @@ impl Quirks {
             // Map_DrawFrame 0x004050F6: Sprite_TopIt's pass, then Map_DrawArmies 0x00408438.
             "units_in_depth_order" => "Units on the map cover the herds and flags in front of them",
             // Smk_PlayLoop 0x0042DBC7, Msg_PlayVoice 0x004B35C1.
-            "film_waits_for_speech" => "A lord's last words are cut off when his film ends",
+            "film_waits_for_speech" => "Speech over a film is cut off when the film ends",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _)| *f == other),
