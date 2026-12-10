@@ -236,13 +236,16 @@ maintainer's own play:
    commit on `main` that contains it, in a target directory of its own.
 2. **Test it**, headless, by the issue's **Where** and **Looks right when**, or the report
    when it has neither. A save the report names is copied to a scratch home first.
-3. **Pictures.** An after frame from that build and a before frame from the PR's own
-   `docs/shots/<branch>/` or a build of the merge's parent, each cropped to the area that
-   changed. They are uploaded to the pre-release `qa-screenshots` and shown in the note by
-   URL. No image is ever committed (CLAUDE.md rule 1); the full frames stay in the
-   git-ignored `docs/shots/close-out/<pr>/`. A hand-off for a visible change
-   always shows its pictures; if none exists, one is taken. Nothing posted to GitHub names a
-   file or folder on someone's disk: the picture is uploaded and shown.
+3. **Pictures.** The whole frame before and after, from that build and from the PR's own
+   `docs/shots/<branch>/` or a build of the merge's parent, at a size a person can read: a
+   640x480 capture scaled by a whole number with nearest-neighbour, a wide or high-resolution
+   change captured at 1920x1080 or larger, and a second, enlarged pair of the changed area
+   when it is small on the frame. They are shown in the note with ordinary markdown image
+   links from the place the maintainer has chosen for QA pictures, so a click opens the full
+   picture; a release asset downloads and is not used. A hand-off for a visible change always
+   shows its pictures; if none exists, one is taken. Nothing posted to GitHub names a file or
+   folder on someone's disk. No image is ever committed to this repository (CLAUDE.md rule 1);
+   the frames stay in the git-ignored `docs/shots/close-out/<pr>/`.
 4. **One note** on each issue the PR names, or on the PR when it names none, in the
    maintainer's QA hand-off shape and no other:
 

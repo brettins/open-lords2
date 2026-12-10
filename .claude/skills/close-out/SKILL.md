@@ -71,15 +71,21 @@ merge's parent (`<merge>^`) the same way and take the same screen in the same st
 
 Stop at what you can reach. A state you could not reach goes under **Not covered by this test**.
 
-For the note, crop each picture to the area that changed and keep it small:
+For the note, show the whole frame, before and after, at a size a person can read on a
+large screen. A crop the size of a thumbnail is not a picture.
 
-```bash
-magick <frame>.png -crop <w>x<h>+<x>+<y> +repage -filter point -resize 200% -strip <issue>-after.png
-gh release upload qa-screenshots <issue>-before.png <issue>-after.png --clobber
-```
+- A 640x480 capture is scaled by a whole number with nearest-neighbour, so pixels stay crisp:
+  `magick <frame>.png -filter point -resize 300% -strip PNG24:<issue>-after.png` (1920x1440).
+- A change about wide or high-resolution drawing is captured at 1920x1080 or larger, not scaled up.
+- Before and after are the same screen at the same scale.
+- When the change is small on the frame, add a second pair: the changed area cut out and
+  scaled up the same way, `<issue>-zoom-before.png` and `<issue>-zoom-after.png`.
+- PNG only, never a lossy format or a reduced palette. A few MB a file is fine.
 
-`qa-screenshots` is a pre-release that holds only these crops. A file there is served at
-`https://github.com/brettins/open-lords2/releases/download/qa-screenshots/<file>`.
+Hosting: a picture in a note must open in the browser when clicked, at full size. A release
+asset does not: it downloads. Pictures are embedded with ordinary markdown, `![what it shows](<url>)`,
+from the place the maintainer has chosen for QA pictures (the project manager names it). No
+image is ever committed to this repository (CLAUDE.md rule 1).
 
 ## 5. Write the note
 
@@ -107,11 +113,11 @@ other section:
 
 Before:
 
-<img src="https://github.com/brettins/open-lords2/releases/download/qa-screenshots/<issue>-before.png" width="640" alt="<what it shows>">
+![<what it shows>](<pictures url>/<issue>-before.png)
 
 After:
 
-<img src="https://github.com/brettins/open-lords2/releases/download/qa-screenshots/<issue>-after.png" width="640" alt="<what it shows>">
+![<what it shows>](<pictures url>/<issue>-after.png)
 ```
 
 - Never write "reproduced" about a fix: to a tester it means the bug was seen.
