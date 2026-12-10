@@ -123,8 +123,10 @@ After:
 - **Tested on** is what this run was, not what the maintainer plays on. When the build tested
   is older than the nightly named, say which commit was tested and list the nightly itself as
   not tested.
-- A note either shows its pictures or says nothing about pictures. Never name a folder, a
-  file on someone's disk, or `docs/shots/` in anything posted to GitHub.
+- A hand-off for a visible change always shows its pictures in the note. If no picture
+  exists, take one. Only a change with nothing to see has no pictures, and its note says
+  `**Pictures:** none:` and why. Never name a folder, a file on someone's disk, or
+  `docs/shots/` in anything posted to GitHub: upload the picture and show it.
 - Something seen on the way that is not this fix goes to the project manager, not in the note.
 
 Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 4).

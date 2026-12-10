@@ -18,8 +18,10 @@ function issuesOf(pr) {
   return [...n].sort((a, b) => a - b);
 }
 
-// A note names its PR (`Fixed by PR #N`), since several PRs can name one issue.
-const noted = (comments, pr) => comments.some((c) => NOTE.test(c.body.trim()) && new RegExp(`Fixed by PR #${pr}\\b`).test(c.body));
+// A note, or a `No QA needed` line on an issue, names its PR (`Fixed by PR #N`): several PRs can name one issue.
+// The first notes, before the QA shape, start `Close-out of #N`.
+const noted = (comments, pr) => comments.some((c) => ((NOTE.test(c.body.trim()) || SKIP.test(c.body.trim())) && new RegExp(`Fixed by PR #${pr}\\b`).test(c.body))
+  || new RegExp(`^\\**Close-out of #${pr}\\b`).test(c.body.trim()));
 
 function row(pr) {
   const base = { pr: pr.number, merge: pr.mergeCommit.oid.slice(0, 8), title: pr.title };
