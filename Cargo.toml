@@ -20,6 +20,13 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
+# #231: `cargo test --workspace` without the install ran 58 s at level 0 and 10 s at
+# level 1; overflow checks and debug assertions stay on. Line tables keep file and
+# line in a backtrace and halve the target folder.
+[profile.test]
+opt-level = 1
+debug = "line-tables-only"
+
 [workspace.package]
 edition = "2021"
 license = "MIT"
