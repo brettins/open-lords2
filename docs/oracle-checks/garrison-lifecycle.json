@@ -1,4 +1,4 @@
-{ "reviewed": "c097cb32de68352bdfe20c3b43b728e0658a3064",
+{ "reviewed": "95ded182d66b07b3b791ee73f3872bff0a622725",
   "date": "2026-12-09",
   "behaviours": [
     {"file": "crates/l2-kingdom/src/station/garrison.rs", "line": 41, "address": "0x004A79A3", "verdict": "match", "note": "needsDestination, the cap test, the new-garrison block and Army_Combine(sitting, unit) in the original's order; no +0x10 write"},
