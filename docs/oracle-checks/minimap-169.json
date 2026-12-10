@@ -1,4 +1,4 @@
-{ "reviewed": "d978881ea4a1dc9e18ab4ae0deff78ccc5420832",
+{ "reviewed": "f2b83dadb33873ca800e21cd5f4751de5c00222c",
   "date": "2026-12-10",
   "behaviours": [
     { "file": "crates/l2-game/src/battlefield/logic/methods/field.rs", "line": 267,
