@@ -210,8 +210,7 @@ function sortKeyed(j, policy) {
 }
 if (process.argv[2] === '--format') {
   for (const f of process.argv.slice(3)) {
-    const rel = require('path').relative(process.cwd(), f).replace(/\\/g, '/');
-    const policy = FILE_POLICY[rel] || {};
+    const policy = policyFor(f);
     fs.writeFileSync(f, serialize(sortKeyed(JSON.parse(fs.readFileSync(f, 'utf8')), policy), policy));
   }
   process.exit(0);

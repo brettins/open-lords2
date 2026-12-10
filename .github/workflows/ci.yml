@@ -164,7 +164,7 @@ jobs:
           census > head.txt
           echo "install-gated tests at this commit: $(awk '{n+=$3} END{print n+0}' head.txt)"
           git cat-file -e "$BASE^{commit}" 2>/dev/null || exit 0
-          git worktree add -q ../census-base "$BASE"
+          git worktree add -q ../census-base "$BASE" || exit 0
           L2_CENSUS_ROOT="$PWD/../census-base" census > base.txt
           echo "at the base:                         $(awk '{n+=$3} END{print n+0}' base.txt)"
           diff base.txt head.txt | grep '^[<>]' | sed -e 's/^</removed:/' -e 's/^>/added:  /' | tee changed.txt || true
