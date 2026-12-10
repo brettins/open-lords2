@@ -49,12 +49,12 @@ fn the_page_shows_where_the_list_is_scrolled() {
     assert_eq!(screen.quirk_arrows_shown(), [false, true], "at the top");
     let (ux, uy, _) = options::QUIRK_SCROLL[0];
     assert!(!screen.widgets()[0].rect.contains(ux + 12, uy + 12), "the hidden up arrow takes a press");
-    assert_eq!(screen.quirk_span(), format!("Bugs 1-{}", bugs(0)));
+    assert_eq!(screen.quirk_span(), format!("Showing 1-{} of {len}", bugs(0)));
     for _ in 0..max {
         arrow(&mut screen, &mut game, &assets, true);
     }
     assert_eq!(screen.quirk_arrows_shown(), [true, false], "at the end");
-    assert_eq!(screen.quirk_span(), format!("Bugs {}-{len}", len - bugs(max) + 1));
+    assert_eq!(screen.quirk_span(), format!("Showing {}-{len} of {len}", len - bugs(max) + 1));
 }
 
 /// #153: a heading takes a line and no tick; every bug sits under its group's heading.

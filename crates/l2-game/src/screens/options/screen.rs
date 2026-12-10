@@ -87,8 +87,8 @@ impl OptionsScreen {
         table
     }
 
-    /// [D] issue #107: which bugs are in view, headings not counted (#153); not "of N", which
-    /// the tally above uses. SaveLoad_DrawStatus 0x004149EC shows no position [V], so this is ours.
+    /// [D] issue #107: which bugs are in view, headings not counted; #153: "Showing", so it does not
+    /// read as a range of B-codes. SaveLoad_DrawStatus 0x004149EC shows no position [V], so this is ours.
     pub fn quirk_span(&self) -> String {
         let bugs: Vec<usize> = quirk_items()
             .into_iter()
@@ -99,7 +99,8 @@ impl OptionsScreen {
                 QuirkItem::Heading(_) => None,
             })
             .collect();
-        format!("Bugs {}-{}", bugs.first().unwrap_or(&0), bugs.last().unwrap_or(&0))
+        let total = quirk_rows().len();
+        format!("Showing {}-{} of {total}", bugs.first().unwrap_or(&0), bugs.last().unwrap_or(&0))
     }
 
     /// #153: the line a bug row sits on, when it is in view.

@@ -128,8 +128,12 @@ fn the_quirk_list_is_both_halves_in_a_stable_order() {
     for (i, (_, entry, _)) in PRESENTATION.iter().enumerate() {
         assert_eq!(rows[i].entry, *entry);
     }
-    // #153: grouped, the groups in `Section::ALL`'s order. Ablation: the `sort_by_key` in `quirk_rows`.
+    // #153: grouped, the groups in `Section::ALL`'s order, by number within one. Ablation: the `sort_by_key` in `quirk_rows` keyed on the section alone.
     assert!(rows.windows(2).all(|w| w[0].section <= w[1].section), "a group is split");
+    let n = |e: &str| e[1..].trim_end_matches(char::is_alphabetic).parse::<u32>().unwrap();
+    for w in rows.windows(2).filter(|w| w[0].section == w[1].section) {
+        assert!(n(w[0].entry) <= n(w[1].entry), "{} before {}", w[0].entry, w[1].entry);
+    }
     for q in Quirk::ALL {
         assert_eq!(rows.iter().filter(|r| r.entry == q.entry()).count(), 1, "{}", q.entry());
     }

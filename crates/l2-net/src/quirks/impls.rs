@@ -131,7 +131,6 @@ impl Quirk {
         }
     }
 
-    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21.
     /// [D] #153: the bugs page's group; a new variant does not build without one.
     pub const fn section(self) -> Section {
         match self {
@@ -141,14 +140,13 @@ impl Quirk {
             | Quirk::SplitShortfallGoesUneaten
             | Quirk::AnyAleFillsATinyVillage => Section::FarmingAndFood,
             Quirk::EventDeckParityLocksOutEvenCounties
+            | Quirk::FoundWeaponFollowsCountyId
             | Quirk::EmpireTaxHappinessWraps
             | Quirk::InflowListHasNoBreak
             | Quirk::ExtinctCountyRecordsNegativeDeaths
             | Quirk::AiUnrestDeadBand
             | Quirk::FullHealthBandsGood => Section::Counties,
-            Quirk::FoundWeaponFollowsCountyId
-            | Quirk::UnownedCountyTradesUnchecked
-            | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
+            Quirk::UnownedCountyTradesUnchecked | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
             Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting => Section::ArmiesAndBattles,
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
                 Section::Winning
@@ -156,6 +154,7 @@ impl Quirk {
         }
     }
 
+    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21.
     pub const fn fixed_online(self) -> bool {
         matches!(
             self,
@@ -272,7 +271,7 @@ impl Section {
         match self {
             Section::ScreenAndSound => "Screen and sound",
             Section::FarmingAndFood => "Farming and food",
-            Section::Counties => "Counties",
+            Section::Counties => "Counties and people",
             Section::TradeAndBuilding => "Trade and building",
             Section::ArmiesAndBattles => "Armies and battles",
             Section::Winning => "Winning",

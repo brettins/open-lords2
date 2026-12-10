@@ -183,7 +183,7 @@ pub struct QuirkRow {
     pub section: l2_kingdom::Section,
 }
 
-/// [D] #153: by group, in `Section::ALL`'s order, so the display and sound rows still come first (#108).
+/// [D] #153: by group, in `Section::ALL`'s order, so the display and sound rows still come first (#108); by number within one.
 pub fn quirk_rows() -> Vec<QuirkRow> {
     let mut rows: Vec<QuirkRow> = PRESENTATION
         .iter()
@@ -194,8 +194,13 @@ pub fn quirk_rows() -> Vec<QuirkRow> {
             .iter()
             .map(|q| QuirkRow { entry: q.entry(), home: Home::Behavioural(*q), section: q.section() }),
     );
-    rows.sort_by_key(|r| r.section);
+    rows.sort_by_key(|r| (r.section, entry_number(r.entry), r.entry));
     rows
+}
+
+/// #153: "B11a" sorts as 11, so a group reads in its entries' order.
+fn entry_number(entry: &str) -> u32 {
+    entry.trim_start_matches('B').chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0)
 }
 
 /// [D] #153: one line of the bugs page's list; a heading takes a line and no tick.
