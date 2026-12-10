@@ -244,7 +244,8 @@ maintainer's own play:
    links from the place the maintainer has chosen for QA pictures, so a click opens the full
    picture; a release asset downloads and is not used. A hand-off for a visible change always
    shows its pictures; if none exists, one is taken. Nothing posted to GitHub names a file or
-   folder on someone's disk. No image is ever committed to this repository (CLAUDE.md rule 1);
+   folder on someone's disk. No picture shows a person's name: test runs use the player
+   name `Player`, and every frame is looked at for a name before it goes up. No image is ever committed to this repository (CLAUDE.md rule 1);
    the frames stay in the git-ignored `docs/shots/close-out/<pr>/`.
 4. **One note** on each issue the PR names, or on the PR when it names none, in the
    maintainer's QA hand-off shape and no other:

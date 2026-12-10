@@ -49,6 +49,10 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
 
 - A save the report names is copied into `$LORDS2_SAVES`, never opened in place.
 - Copy a `prefs.ini` in as well. Without `Magic=2028` the game ignores it and goes full screen.
+- Set `PlayerName=Player` in that scratch `prefs.ini`. No picture that goes to GitHub shows a
+  person's name. A save made under someone's own name draws it on battle prompts, result
+  scrolls and setup pages: use a new game, or keep those screens out of the picture, and look
+  at every frame for a name before it is uploaded.
 - Drive it by appending lines to `$LORDS2_REMOTE/in`: `click x y`, `rclick x y`, `key escape`,
   `hold wasd`, `release wasd`, `text abc`, `shot name`, `close`
   (`crates/l2-game/src/remote.rs`). `$LORDS2_REMOTE/status` names the screen on top.
