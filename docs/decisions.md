@@ -13202,7 +13202,7 @@ battle screen itself.
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
 
-**CNEW-frame — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
+**C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
 A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the
 pointer. Two causes, both measured (`LORDS2_REMOTE`'s `timing <name>`, `frame_log.rs`; the numbers
 are in the pull request, not here). `Canvas::to_rgba_at` wrote the 3840 x 1920 buffer one logical
