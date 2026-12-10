@@ -201,6 +201,7 @@ fn upnp_falls_back_to_a_permanent_lease_on_725_and_names_other_refusals() {
 #[test]
 fn the_home_router_opens_and_closes_a_port_when_asked_live() {
     if std::env::var_os("LORDS2_NAT_LIVE").is_none() {
+        eprintln!("SKIP the_home_router_opens_and_closes_a_port_when_asked_live: LORDS2_NAT_LIVE unset");
         return;
     }
     let mapping = l2_net::open_port(4712).expect("a router that speaks NAT-PMP or UPnP");

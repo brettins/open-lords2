@@ -31,7 +31,7 @@ fn records_parse_and_their_citations_exist() {
         .output()
     {
         Ok(o) => o,
-        Err(_) => return, // no node: docs/environment.md says the suite still runs
+        Err(_) => l2_testkit::skip!("no node"),
     };
     let said = String::from_utf8_lossy(&out.stdout).to_string()
         + &String::from_utf8_lossy(&out.stderr);

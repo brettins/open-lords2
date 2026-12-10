@@ -72,10 +72,7 @@ mod tests {
     /// against `MENUS`' fallbacks. Every string here is pinned as a literal.
     #[test]
     fn the_bar_draws_the_games_own_words_and_not_ours() {
-        let Some(dir) = l2_testkit::install_dir() else {
-            eprintln!("skipping: no game install");
-            return;
-        };
+        let dir = l2_testkit::install!();
         let bytes = std::fs::read(dir.join("L2.eng")).expect("L2.eng");
         let eng = crate::shell::Eng::parse(bytes).expect("L2.eng parses");
 
@@ -126,10 +123,7 @@ mod tests {
 
     #[test]
     fn the_title_boxes_are_measured_with_fntl2_14() {
-        let Some(dir) = l2_testkit::install_dir() else {
-            eprintln!("skipping: no game install");
-            return;
-        };
+        let dir = l2_testkit::install!();
         let bytes = std::fs::read(dir.join(font::BODY)).expect("Fntl2_14.pl8");
         let font = crate::shell::Font::new(bytes, 16).expect("Fntl2_14.pl8 decodes");
         // The module's own rule, driven with the install's own font. The

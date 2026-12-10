@@ -65,7 +65,7 @@ fn the_ledger_merges_by_id_and_keeps_its_order_and_its_shape() {
     let merged = std::fs::read_to_string(&o).unwrap_or_default();
     let _ = std::fs::remove_dir_all(&dir);
     let Ok(out) = out else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
     assert!(
         out.status.success(),
@@ -116,7 +116,7 @@ fn stored_fields_merges_by_id_and_stays_one_row_per_line() {
         &join_rows(&head, &ours, &tail),
         &join_rows(&head, &theirs, &tail),
     ) else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
     assert!(ok, "the driver refused a merge with no row changed on both sides:\n{said}");
     if merged != join_rows(&head, &expected, &tail) {
@@ -140,7 +140,7 @@ fn the_driver_refuses_a_merge_that_would_reformat_the_file() {
     theirs.remove(2);
     let ours = join_rows(&head, &ours, &tail);
     let Some((ok, left, said)) = drive("docs/a-file-with-no-layout-policy.json", &base, &ours, &join_rows(&head, &theirs, &tail)) else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
     assert!(!ok, "the driver reported a clean merge for a file it would have reformatted");
     assert_eq!(left, ours, "the driver refused but still rewrote our side");
@@ -151,13 +151,13 @@ fn the_driver_refuses_a_merge_that_would_reformat_the_file() {
 fn the_keyed_json_merge_driver_is_registered() {
     let root = root();
     if !root.join(".git").exists() {
-        return; // not a checkout; nothing to merge
+        l2_testkit::skip!("not a git checkout");
     }
     let out = Command::new("git")
         .args(["config", "--get", "merge.l2json.driver"])
         .current_dir(&root)
         .output();
-    let Ok(out) = out else { return }; // no git on the path
+    let Ok(out) = out else { l2_testkit::skip!("no git") };
     let value = String::from_utf8_lossy(&out.stdout).trim().to_string();
 
     assert!(

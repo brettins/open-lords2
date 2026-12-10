@@ -198,8 +198,7 @@ fn painting_the_battlefield_does_not_change_the_battle() {
 #[test]
 fn an_archer_drawing_a_bow_is_three_frames_of_its_own() {
     let Some((_assets, platform)) = install() else {
-        eprintln!("no install; skipped");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let file = l2_view::figures::sprite_file(l2_view::figures::Colour::Red, Troop::Archers).expect("archers");
     let sheet = Sheet::new(platform.vfs.read(&file).expect("the archer sheet")).expect("a PL8");
