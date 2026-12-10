@@ -1,5 +1,5 @@
 {
-  "reviewed": "1ea2ee64a4ca241c6754676bc7d341bf957e101d",
+  "reviewed": "534cf0f3a0d7964425ad3f760580167fcabbda19",
   "date": "2026-12-10",
   "behaviours": [
     {
@@ -18,28 +18,28 @@
     },
     {
       "file": "crates/l2-sim/src/runner/combat/castle.rs",
-      "line": 56,
-      "address": "0x00483A88",
-      "verdict": "mismatch",
-      "note": "batter's role = 1 and strike pose run for a ram too; state 14 (BattleMan_StateRamGate 0x00484A0C) sets no role and calls FUN_0048895E instead of Anim_Strike"
+      "line": 58,
+      "address": "0x00484A0C",
+      "verdict": "departure",
+      "note": "[D] #243: a ram gets the man's role = 1 and strike pose; StateRamGate sets no role and draws by FUN_0048895E"
     },
     {
       "file": "crates/l2-sim/src/runner/combat/melee.rs",
-      "line": 89,
+      "line": 90,
       "address": "0x00490616",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/combat/melee.rs",
-      "line": 124,
+      "line": 125,
       "address": "0x00490A44",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/combat/melee.rs",
-      "line": 165,
+      "line": 166,
       "address": "0x00491B1F",
       "verdict": "match",
       "note": ""
@@ -60,52 +60,59 @@
     },
     {
       "file": "crates/l2-sim/src/runner/movement/engine.rs",
-      "line": 37,
+      "line": 32,
       "address": "0x0048F1DD",
-      "verdict": "mismatch",
-      "note": "edge 6 sets state 14 and returns with no hit that tick (00480000.c:6442-6444); ours batters at once and re-tests the edge each tick instead of leaving only by StateRamGate's three state-11 exits"
+      "verdict": "departure",
+      "note": "[D] old saves: route cleared each engine step; onRoute is set only by BattleMan_SetPath, whose one caller is the men's arm :6559"
     },
     {
       "file": "crates/l2-sim/src/runner/movement/engine.rs",
-      "line": 39,
+      "line": 41,
+      "address": "0x00484A0C",
+      "verdict": "departure",
+      "note": "[D] #243: no state 14; ours hits on the edge-6 tick and re-tests the edge next tick"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 43,
       "address": "0x00491492",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/movement/engine.rs",
-      "line": 46,
-      "address": "0x0048F1DD",
-      "verdict": "mismatch",
-      "note": "give-up writes tgX/tgY only (00480000.c:6575-6578); ours also clears the stored route, which the original leaves"
-    },
-    {
-      "file": "crates/l2-sim/src/runner/movement/engine.rs",
-      "line": 54,
+      "line": 49,
       "address": "0x0048F1DD",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/movement/engine.rs",
-      "line": 63,
+      "line": 56,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 65,
       "address": "0x004912EC",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/movement/engine.rs",
-      "line": 85,
+      "line": 87,
       "address": "0x00490C59",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/movement/engine.rs",
-      "line": 142,
+      "line": 154,
       "address": "0x0048F1DD",
       "verdict": "departure",
-      "note": "[D] ours: a figure on the centre's new cell parks the engine"
+      "note": "[D] ours: a dead occupant on the centre's new cell is cleared; a live one parks the engine"
     },
     {
       "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
@@ -115,11 +122,25 @@
       "note": ""
     },
     {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 304,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
       "file": "crates/l2-sim/src/runner/mod.rs",
       "line": 161,
       "address": "0x004912EC",
       "verdict": "match",
       "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/save.rs",
+      "line": 120,
+      "address": "0x004912EC",
+      "verdict": "departure",
+      "note": "[D] ours: +0x195 packed in polar's high nibble so old saves read 0"
     }
   ]
 }
