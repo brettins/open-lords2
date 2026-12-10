@@ -284,3 +284,16 @@ fn a_pan_ends_when_the_release_cannot_reach_the_field() {
     s.update(&mut Ctx { game: &mut g, assets: &assets });
     assert!(!live(&mut g).pan, "the battle is over");
 }
+
+/// Ablation, run: without `b.pan = false` in `Machine::focus_lost` the view follows the bare pointer after alt-tab.
+#[test]
+fn a_pan_ends_when_the_window_loses_focus() {
+    let mut g = game(BattleControls::Modern);
+    let assets = Assets::placeholder();
+    let mut m = crate::screen::Machine::new(crate::screen::ScreenId::Battlefield);
+    let (x, y) = px((20, 20));
+    m.handle(Event::Click { x, y }, &mut Ctx { game: &mut g, assets: &assets });
+    assert!(live(&mut g).pan);
+    m.focus_lost(&mut Ctx { game: &mut g, assets: &assets });
+    assert!(!live(&mut g).pan);
+}

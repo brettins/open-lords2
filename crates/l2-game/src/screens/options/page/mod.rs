@@ -358,7 +358,7 @@ const DISPLAY: &[Row] = &[
 ];
 
 /// [D] ours, C307: Display's fold, over Display's box at its two original rows' places. No painter, no group.
-pub const BATTLEFIELD_HEADING: &str = "Battlefield view";
+pub const BATTLEFIELD_HEADING: &str = "Battlefield";
 const BATTLEFIELD: &[Row] = &[
     Row {
         label: Label::Ours("Zoom out (Z)"),
@@ -370,7 +370,7 @@ const BATTLEFIELD: &[Row] = &[
         setting: Setting::BattleZoom,
     },
     Row {
-        label: Label::Ours("View box on minimap"),
+        label: Label::Ours("Minimap box and drag"),
         label_at: DISPLAY[1].label_at,
         state_x: 0x140,
         widget_at: DISPLAY[1].widget_at,

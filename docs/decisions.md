@@ -13306,7 +13306,7 @@ pointer at a frame edge does not scroll (`Map_ScrollStep`): a drag sends no comm
 battle controls and off with Classic, so a Classic seat's panel is the original's; a press on the
 row makes it the player's own choice from then on. Display was full (C291), so its fourth row of
 ours is now the button *Battlefield view*, which opens a page of ours over Display's own box: *Zoom out (Z)*
-(C291's row, moved) and *View box on minimap*. The presets (#133) own it: Enhanced on, Classic off.
+(C291's row, moved) and *Minimap box and drag*. The presets (#133) own it: Enhanced on, Classic off.
 **Left out: the campaign minimap.** Its raster is a drawn picture and no projection of the tile
 plane was found that places a view on it `[I]`: the original needs none, since `Minimap_Click` goes
 through the county's town tile. A drag there would also fight that press, which selects a county

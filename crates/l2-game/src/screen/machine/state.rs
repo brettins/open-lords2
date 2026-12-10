@@ -43,6 +43,10 @@ impl Machine {
     /// WM_ACTIVATEAPP clears g_windowActive (004b0000.c:1844-1851) and the loop sleeps whole (00400000.c:8258).
     pub fn focus_lost(&mut self, ctx: &mut Ctx) {
         self.release_pan_keys();
+        // [D] ours, C307: nor will the button's release; a pan held on the battle overview ends.
+        if let Some(b) = ctx.game.battle.as_deref_mut() {
+            b.pan = false;
+        }
         self.handle(Event::PointerLeft, ctx);
     }
 
