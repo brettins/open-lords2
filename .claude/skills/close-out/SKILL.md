@@ -123,9 +123,14 @@ After:
 - **Tested on** is what this run was, not what the maintainer plays on. When the build tested
   is older than the nightly named, say which commit was tested and list the nightly itself as
   not tested.
+- A note either shows its pictures or says nothing about pictures. Never name a folder, a
+  file on someone's disk, or `docs/shots/` in anything posted to GitHub.
 - Something seen on the way that is not this fix goes to the project manager, not in the note.
 
 Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 4).
+To correct a note, replace it in place and never add a second one:
+`node tools/review/edit-comment.js <comment-id> <file>`. `gh issue comment --edit-last` edits
+the account's newest comment, which here can be the maintainer's own.
 Posting notes in a shape the maintainer has not seen: post one, show it, then the rest.
 
 ## 6. Put it in review

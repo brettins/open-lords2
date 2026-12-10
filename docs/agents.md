@@ -240,7 +240,8 @@ maintainer's own play:
    `docs/shots/<branch>/` or a build of the merge's parent, each cropped to the area that
    changed. They are uploaded to the pre-release `qa-screenshots` and shown in the note by
    URL. No image is ever committed (CLAUDE.md rule 1); the full frames stay in the
-   git-ignored `docs/shots/close-out/<pr>/`.
+   git-ignored `docs/shots/close-out/<pr>/`. A note shows its pictures or says nothing
+   about pictures: nothing posted to GitHub names a file or folder on someone's disk.
 4. **One note** on each issue the PR names, or on the PR when it names none, in the
    maintainer's QA hand-off shape and no other:
 
