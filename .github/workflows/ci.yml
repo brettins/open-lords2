@@ -76,9 +76,8 @@ jobs:
       - name: Register the keyed JSON merge driver
         run: sh tools/symbols/install-merge-driver.sh
 
-      - name: Build
-        run: cargo build --workspace --all-targets
-
+      # #231: a separate `cargo build --workspace --all-targets` step took a median 133 s
+      # and Test then compiled for another 74 s. `cargo test` builds the binary and the example.
       - name: Test
         shell: bash
         run: |
