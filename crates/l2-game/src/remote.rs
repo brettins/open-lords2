@@ -1,7 +1,7 @@
 //! `[D]` ours, C261: `LORDS2_REMOTE=<dir>` lets a script play a real process. It reads
 //! lines appended to `<dir>/in` (`click x y`, `rclick x y`, `key escape`, `key z` (C291), `text abc`,
-//! `shot name`, `close`; #223 `move x y`, `press x y`, `lift x y`, `timing name`), writes `<dir>/status` each frame and appends `<dir>/hashes`
-//! every 25 ticks. Unset, nothing here runs.
+//! `shot name`, `close`; #223 `move x y`, `press x y`, `lift x y`, `timing name`), writes
+//! `<dir>/status` each frame and appends `<dir>/hashes` every 25 ticks. Unset, nothing here runs.
 
 use std::io::Write;
 use std::path::PathBuf;

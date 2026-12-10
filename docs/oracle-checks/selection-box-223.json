@@ -1,0 +1,10 @@
+{ "reviewed": "f388f4c57cb9ae50fa63c93aeb8359f3ccee9b0c",
+  "date": "2026-12-10",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screen/repaint.rs", "line": 1,
+      "address": "0x0040E9AB", "verdict": "departure",
+      "note": "[D] #223: App_WinMain calls App_IdleFrame->App_Draw on every empty-queue pass (00400000.c:8255-8259); ours paints only a dirty picture, on any loop wake." },
+    { "file": "crates/l2-game/src/screen/repaint.rs", "line": 16,
+      "address": "0x0040E9AB", "verdict": "departure",
+      "note": "[I] HIDDEN_TICKS draw-on-tick fallback; App_WinMain instead Sleep(200)s and draws nothing when g_displayLost or !g_windowActive (00400000.c:8258-8262)." }
+  ] }

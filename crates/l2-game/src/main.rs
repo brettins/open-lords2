@@ -208,7 +208,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         net: None,
         live: None,
         remote: remote::Remote::from_env(),
-        frame_log: frame_log::FrameLog::new(std::env::var_os("LORDS2_REMOTE").is_some()),
+        frame_log: frame_log::FrameLog::new(),
         grab: Default::default(),
         repaint: Default::default(),
     };

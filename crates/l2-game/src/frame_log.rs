@@ -1,5 +1,5 @@
 //! `[D]` ours, #223: frame timing behind `LORDS2_REMOTE` (C261). The remote's
-//! `timing <name>` writes `<dir>/<name>.txt` and starts the counters again. Unset, nothing here runs.
+//! `timing <name>` writes `<dir>/<name>.txt` and starts the counters again; the first one starts them.
 
 use std::fmt::Write as _;
 use std::time::Instant;
@@ -44,9 +44,9 @@ pub(crate) struct FrameLog {
 }
 
 impl FrameLog {
-    pub(crate) fn new(on: bool) -> FrameLog {
+    pub(crate) fn new() -> FrameLog {
         FrameLog {
-            on,
+            on: false,
             since: Instant::now(),
             spans: Default::default(),
             present_gap: Samples::default(),
@@ -104,7 +104,7 @@ impl FrameLog {
         self.move_gap.line("move_gap", "us", &mut out);
         self.lag.line("move_to_present", "us", &mut out);
         self.moves_per_present.line("moves_per_present", "moves", &mut out);
-        *self = FrameLog::new(self.on);
+        *self = FrameLog { on: true, ..FrameLog::new() };
         out
     }
 }

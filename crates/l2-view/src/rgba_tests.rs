@@ -78,6 +78,21 @@ fn the_rows_are_the_per_pixel_picture_at_every_scale() {
     }
 }
 
+/// Ablation, run: without `take` on the rows, `self.pixels[line]` is indexed past the frame and this panics.
+#[test]
+fn a_buffer_longer_than_the_frame_is_left_alone_past_it() {
+    let (pal, mut seed) = (palette(), 9u64);
+    for (w, h, k) in [(13, 7, 2), (960, 480, 1)] {
+        let c = noisy(w, h, 2, &mut seed);
+        let n = w * h * k * k * 4;
+        let mut got = vec![7u8; n + w * k * 4 * k * 3];
+        c.to_rgba_at(&pal, k, &mut got);
+        let mut want = vec![0u8; n];
+        c.per_pixel(&pal, k, &mut want);
+        assert!(got[..n] == want[..] && got[n..].iter().all(|&b| b == 7), "{w} x {h} at {k} x");
+    }
+}
+
 /// Ablation, run: bands that start at `i * rows - 1` shift every band after the first and this fails.
 #[test]
 fn a_frame_split_across_threads_is_the_same_picture() {

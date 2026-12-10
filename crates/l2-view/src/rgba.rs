@@ -62,7 +62,7 @@ impl Canvas {
         let (sharp_taps, fine_taps) = (taps(SCALE, k), taps(FINE, k));
         // A multiple of FINE copies the plane, `q` screen pixels a plane pixel.
         let q = if k % FINE == 0 { k / FINE } else { 0 };
-        for (dy, band) in out.chunks_exact_mut(row * k).enumerate() {
+        for (dy, band) in out.chunks_exact_mut(row * k).enumerate().take(self.height.saturating_sub(y0)) {
             let y = y0 + dy;
             let line = y * lw..(y + 1) * lw;
             let fine = self.fine.as_ref().filter(|f| f.on[line.clone()].contains(&true));
