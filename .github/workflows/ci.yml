@@ -65,7 +65,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # #231: the key does not see Cargo.toml's profiles, and a full match is never
+      # saved again; without a new prefix the dependencies built for the old test
+      # profile are restored and rebuilt on every run (131 crates, 171 s on Linux).
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
 
       # `.gitattributes` marks the symbol databases `merge=l2json`, and git will
       # not run a merge driver a repository merely names - that would be
@@ -113,7 +118,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # #231: the key does not see Cargo.toml's profiles, and a full match is never
+      # saved again; without a new prefix the dependencies built for the old test
+      # profile are restored and rebuilt on every run (131 crates, 171 s on Linux).
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
 
       # `.gitattributes` marks the symbol databases `merge=l2json`, and git will
       # not run a merge driver a repository merely names - that would be
