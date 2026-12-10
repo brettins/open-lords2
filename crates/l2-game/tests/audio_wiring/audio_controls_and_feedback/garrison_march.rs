@@ -6,7 +6,12 @@ use super::*;
 use l2_kingdom::station;
 use l2_kingdom::unit::{TroopType, Unit, UnitKind};
 
-fn heard_after(platform: &l2_mods::Platform, garrison: bool, leave: bool) -> Vec<String> {
+enum To {
+    Castle,
+    Field(u8),
+}
+
+fn heard_after(platform: &l2_mods::Platform, to: To, leave: bool) -> Vec<String> {
     let mut g = Game::new(11);
     g.kingdom.set_county_count(1);
     let c = &mut g.kingdom.counties[1];
@@ -22,7 +27,9 @@ fn heard_after(platform: &l2_mods::Platform, garrison: bool, leave: bool) -> Vec
     let mut director = audio::Director::welcomed();
     let machine = Machine::new(ScreenId::Campaign);
     director.listen(&mut audio, &machine, &g);
-    if garrison {
+    if let To::Field(x) = to {
+        g.kingdom.campaign.units.get_mut(army).unwrap().x = x;
+    } else {
         let k = &mut g.kingdom;
         let field = station::field_army(&k.campaign.units, army).expect("a field army");
         let (units, names, bands) = (&mut k.campaign.units, &mut k.campaign.names, &mut k.campaign.mercenaries);
@@ -32,8 +39,6 @@ fn heard_after(platform: &l2_mods::Platform, garrison: bool, leave: bool) -> Vec
             station::enter(&k.tables, map, &mut k.counties, &mut k.realms, units, names, bands, field, 1, difficulty, quirks);
         assert!(matches!(arrival, l2_kingdom::conquest::CastleArrival::Garrisoned(_)), "{arrival:?}");
         assert_eq!(g.kingdom.campaign.units.get(army).unwrap().tile(), (22, 20), "garrisoning moved it");
-    } else {
-        g.kingdom.campaign.units.get_mut(army).unwrap().x = 22;
     }
     director.listen(&mut audio, &machine, &g);
     if leave {
@@ -52,9 +57,9 @@ fn an_ai_army_steps_with_army_wav_and_garrisons_in_silence() {
         l2_testkit::skip!("no game install, so no army.wav");
     };
     let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
-    let step = heard_after(&platform, false, false);
+    let step = heard_after(&platform, To::Field(22), false);
     assert!(step.iter().any(|n| n == "army.wav"), "Unit_MoveInFacing#4: a step sounds; heard {step:?}");
-    let garrisoned = heard_after(&platform, true, false);
+    let garrisoned = heard_after(&platform, To::Castle, false);
     assert!(!garrisoned.iter().any(|n| n == "army.wav"), "the jump onto the castle sounded: {garrisoned:?}");
 }
 
@@ -65,7 +70,7 @@ fn a_garrison_leaving_its_castle_makes_no_march_sound() {
         l2_testkit::skip!("no game install, so no army.wav");
     };
     let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
-    let left = heard_after(&platform, true, true);
+    let left = heard_after(&platform, To::Castle, true);
     assert!(!left.iter().any(|n| n == "army.wav"), "leaving the castle sounded: {left:?}");
 }
 
@@ -78,16 +83,6 @@ fn a_jump_of_more_than_one_tile_is_silent() {
         l2_testkit::skip!("no game install, so no army.wav");
     };
     let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
-    let mut g = Game::new(11);
-    g.kingdom.set_county_count(1);
-    g.player = 1;
-    let army = g.kingdom.campaign.units.spawn(Unit::new(UnitKind::Army, 2, 20, 20)).expect("a free slot");
-    let mut audio = Audio::headless(&platform.vfs);
-    let mut director = audio::Director::welcomed();
-    let machine = Machine::new(ScreenId::Campaign);
-    director.listen(&mut audio, &machine, &g);
-    g.kingdom.campaign.units.get_mut(army).unwrap().x = 22;
-    director.listen(&mut audio, &machine, &g);
-    let heard: Vec<String> = audio.heard().into_iter().map(str::to_owned).collect();
+    let heard = heard_after(&platform, To::Field(23), false);
     assert!(!heard.iter().any(|n| n == "army.wav"), "the two-tile jump sounded: {heard:?}");
 }

@@ -150,7 +150,7 @@ fn a_seat_naming_its_own_is_admitted() {
 
 /// [D] C301: a march's `+0x152` merge target is claimed as the sender's, since
 /// `Unit_EnterOccupiedTile` (`0x004658C1`) merges one owner's armies only. Its ablation: the
-/// `OwnUnit(o.merge)` push in `admit.rs`.
+/// `else` arm's `OwnUnit(o.merge)` in `admit.rs`.
 #[test]
 fn a_march_that_names_a_rivals_army_to_merge_is_refused() {
     let mut w = world();

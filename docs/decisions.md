@@ -13250,17 +13250,17 @@ does, where ours refused in silence; `Army_Starve` (`0x004ACE5E`)'s fifth season
 (`0x004AC6FE`) and `Army_RecountCountyTroops` (`0x004AD6C0`), so the band of an army that dies in
 battle, a mutiny, starvation, a merge or with nowhere to stand is free for hire again, where ours
 kept it out of play for the rest of the game; the band table is passed wherever `ArmyNames` is.
-That exposes the original's B302, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added: `step_out` skips `FUN_004A60B9`'s repeat
-`+0x1BC = 0` (docs/bugs.md N303); a computer lord's `FUN_004A60B9` sortie that asks ends the frame
-before the unit sweep, where `0x004B99C0` runs `Turn_Tick` and the sweep (`0x004650B0`) in one tick
-and the sweep stops only on `DAT_0050a49e`, which it zeroes first, because ours holds one question
-at a time and a battle the sweep met behind it was settled unseen; an original save is refused when
-two armies claim one
-castle, a `+0x198` names a unit that is not an army or a county off the map, or a garrison carries
-a path; `Army_GarrisonApply` writes none of these, and the importer derives the keep from the armies; `vacate` clears `+0x198` beside `+0x1BC` in a
-call that destroys the army anyway; #160's claim for `MoveUnit` names its merge target; the sound
-director takes a move of more than one tile as `FUN_00437535`'s silent jump, so `step_out`'s
-repeat exit stays silent.
+That exposes the original's B302, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added:
+`step_out` skips `FUN_004A60B9`'s repeat `+0x1BC = 0` (docs/bugs.md N303); a computer lord's
+`FUN_004A60B9` sortie that asks ends the frame before the unit sweep, where `0x004B99C0` runs
+`Turn_Tick` and the sweep (`0x004650B0`) in one tick and the sweep stops only on `DAT_0050a49e`,
+which it zeroes first, because ours holds one question at a time and a battle the sweep met behind
+it was settled unseen; an original save is refused when two armies claim one castle, a `+0x198`
+names a unit that is not an army or a county off the map, or a garrison carries a path;
+`Army_GarrisonApply` writes none of these, and the importer derives the keep from the armies;
+`vacate` clears `+0x198` beside `+0x1BC` in a call that destroys the army anyway; #160's claim for
+`MoveUnit` names its merge target; the sound director takes a move of more than one tile as
+`FUN_00437535`'s silent jump, so `step_out`'s repeat exit stays silent.
 *Deleted:* `ownership::hand_off`, `conquest::{leave_castle, garrison_apply, repair_garrison_missions}`,
 `Kingdom::evict_garrison` and `Eviction`, `CombineArmies` (command tag 1 retired), `Contact::Blocked`
 (sync tag 4 retired), `Game::combine_ask`. Kingdom save `VERSION` 38 adds `+0x152` and checks the
