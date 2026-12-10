@@ -9,6 +9,7 @@ pub use game_events::*;
 mod audio_and_narration;
 pub use audio_and_narration::*;
 mod once;
+mod buried;
 
 use super::*;
 
