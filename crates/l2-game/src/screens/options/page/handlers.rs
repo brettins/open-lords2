@@ -136,7 +136,7 @@ impl Page {
     pub const ALL: [Page; 5] =
         [Page::Advanced, Page::Sound, Page::Display, Page::Help, Page::Quirks];
 }
-
+/// A row's state word. [D] ours, #192: the Keep mouse row can read "Unavailable".
 
 /// A row's state word. [D] ours, #192: `Words::Keep` has three.
 pub fn state_word(row: &Row, ctx: &Ctx) -> String {
