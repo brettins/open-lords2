@@ -110,6 +110,13 @@ impl Canvas {
     pub fn to_rgba_at(&self, palette: &l2_formats::Palette, k: usize, rgba: &mut [u8]) {
         let k = k.max(1);
         let lut: Vec<[u8; 4]> = (0..=255u8).map(|i| { let [r, g, b] = palette.rgb(i); [r, g, b, 0xff] }).collect();
+        if self.sharp.is_none() && self.fine_rows(&lut, k, rgba) {
+            return;
+        }
+        self.to_rgba_area(&lut, k, rgba)
+    }
+
+    pub(crate) fn to_rgba_area(&self, lut: &[[u8; 4]], k: usize, rgba: &mut [u8]) {
         let (lw, w) = (self.width, self.width * k);
         let (sharp_taps, fine_taps) = (taps(SCALE, k), taps(crate::fine::FINE, k));
         for y in 0..self.height {

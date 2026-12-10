@@ -66,7 +66,7 @@ impl App {
     }
 
     /// The buffer at [`Self::buffer_scale`]; C291's zoomed-out field changes it as it comes and goes.
-    fn fit_buffer(&mut self) {
+    pub(super) fn fit_buffer(&mut self) {
         let Some(w) = self.window.clone() else { return };
         let size = w.inner_size();
         let k = self.buffer_scale(size.width, size.height) as usize;
@@ -81,7 +81,15 @@ impl App {
     /// C259: a sharp canvas presents at the window's whole scale; a plain one at 1.
     /// C291: so does one showing the zoomed-out field.
     pub(super) fn buffer_scale(&self, w: u32, h: u32) -> u32 {
-        if self.canvas.is_sharp() || self.canvas.has_fine() { window::scale(w.max(1), h.max(1)) } else { 1 }
+        let scale = window::scale(w.max(1), h.max(1));
+        let fine = l2_view::fine::FINE as u32;
+        match (self.canvas.is_sharp(), self.canvas.has_fine()) {
+            (true, _) => scale,
+            // #232: pixels' ScalingRenderer doubles by nearest (renderers.rs:45, :330), which is the area path's copy.
+            (false, true) if scale % fine == 0 => fine,
+            (false, true) => scale,
+            (false, false) => 1,
+        }
     }
 
     pub(crate) fn redraw(&mut self) {

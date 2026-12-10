@@ -103,6 +103,8 @@ impl ApplicationHandler for App {
 
         if self.machine.take_dirty() {
             self.redraw();
+            // C291: the zoomed-out field comes and goes on a tick's redraw; without this the buffer stayed at 1 x.
+            self.fit_buffer();
             if let Some(w) = &self.window {
                 w.request_redraw();
             }
