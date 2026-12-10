@@ -212,6 +212,8 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::TipScreens => {
             ctx.game.prefs.tip_screens = !on;
             ctx.game.tips.reset();
+            // [D] #133: FUN_00476A5D unshows every tip, so the Modern battle tip too.
+            ctx.game.prefs.modern_tip_seen = false;
         }
         Setting::ToolTips => ctx.game.prefs.tool_tips = !on,
         // Opt_ToggleFullScreen 0x00434B10: `g_optFullScreen = (g_optFullScreen == 0)`.

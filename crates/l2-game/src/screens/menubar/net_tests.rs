@@ -45,7 +45,7 @@ fn single_player_keeps_the_originals_four() {
     g.net.lockstep = true;
     let assets = Assets::placeholder();
     let options = rows(Ctx { game: &mut g, assets: &assets }.game, 1);
-    assert_eq!(options.len(), 5, "the other menus are unchanged");
+    assert_eq!(options.len(), 6, "group 2's five and #133's Classic or Enhanced");
 }
 
 /// Ablation: `Item::LeaveGame | Item::EndGame => Replace(Leave)` in `DropdownScreen::run`.

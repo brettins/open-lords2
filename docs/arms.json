@@ -3871,7 +3871,7 @@
       "group": "campaign-map",
       "screen": "0x00",
       "gesture": "key",
-      "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
+      "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). On the battlefield only under Classic controls (ours/battle-arrow-pan, #133); a Modern seat keeps A and S for its orders. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
       "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the original's chat line (0x00420316/chat-line, missing) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so building it means refusing the keys while it is up. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
       "ours": "crates/l2-game/src/edge_scroll.rs"
     },
@@ -3966,7 +3966,7 @@
       "screen": "0x39",
       "gesture": "left-press-delayed",
       "what": "Advanced options, the row under Battle controls, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
-      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; #133 will fold both into its Classic or Enhanced choice.",
+      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; #133 leaves it out of Classic or Enhanced: on for every player, as the maintainer decided.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4278,6 +4278,90 @@
       "what": "Alt+Enter switches between borderless full screen (the default) and a window, and Prefs::full_screen (FullScreen= in prefs.ini) remembers it. F5's snap acts only in the window.",
       "why": "Kept by decision C238. Display_Init 0x0042E5C0 forces g_optFullScreen = 1 on any desktop that is not 8bpp, and Opt_ToggleFullScreen 0x00434B10 then refuses (message 0x104), so on a modern desktop the original cannot be windowed; that refusal stays ours too (0x00434B10/opt-full-screen). Alt+Enter collides with nothing [I]: Windows delivers it as WM_SYSKEYDOWN, and App_WndProc 0x004B29BE's VK_RETURN arm is in its WM_KEYDOWN switch.",
       "ours": "crates/l2-game/src/app.rs"
+    },
+    {
+      "id": "ours/style-pick",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "left-press",
+      "what": "Classic or Enhanced (#133, C301): the expansion chooser's pair of buttons, FUN_00403EE4(0x6E, 0x74, 0xA4, 0x18) and at x 0x16E (setup pages 5 and 6), answered on the press as those are. On the first start a pick sets the preset's rows and moves on to the intro; Enter takes the lit button, Enhanced to begin with; an upgrade gets a third button that keeps its rows. In the panel a pick over Custom rows names what changes and waits for a second click.",
+      "why": "#133. The maintainer: ask on first start with Enhanced lit; a clear permanent place to switch. No original: the words are ours, no L2.eng group names it.",
+      "ours": "crates/l2-game/src/screens/style/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/style-row",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "left-press-delayed",
+      "what": "The Classic or Enhanced panel's six rows: Wide screen, Sharp text, Battles open zoomed out, Battle controls, Fix battle bugs (single player), and Original bugs fixed, which opens the bugs page. The Options panels' widget (System.pl8 frame 25), fired twenty frames after the press like theirs.",
+      "why": "#133: each preset row stays changeable on its own; the label above reads the rows, so Custom cannot drift from them.",
+      "ours": "crates/l2-game/src/screens/style/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/style-ok",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "left-release",
+      "what": "The Classic or Enhanced panel's OK, Ui_OkButton's picture, on the release as Ui_OkButtonClicked 0x0040E7E4; a right release or Escape also closes it.",
+      "why": "#133: closes the way the Options panels close.",
+      "ours": "crates/l2-game/src/screens/style/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/title-style-plate",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "what": "A plate under the title page's box (FUN_0041EA14's box ends at y 250), the title items' 192 x 24 recess, 'Classic or Enhanced': opens the panel.",
+      "why": "#133: a permanent place to switch before a game, as the maintainer asked.",
+      "ours": "crates/l2-game/src/screens/setup/ui/render/render/hits.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/options-style-item",
+      "status": "invention",
+      "removed": false,
+      "group": "menu-bar",
+      "screen": "0x32",
+      "gesture": "left-press",
+      "what": "A sixth item after group 2's five in the Options drop-down, 'Classic or Enhanced', on the table's 20-pixel pitch; opens the panel.",
+      "why": "#133: the same panel in a game. After the original's items, as #116 puts our rows after the original's.",
+      "ours": "crates/l2-game/src/screens/menubar/dropdown.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/battle-arrow-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "0x29",
+      "gesture": "key",
+      "what": "Under Classic controls the arrow keys move the battlefield's camera a cell a press, as Modern's do; W, A, S and D held pan it through Map_EdgeScroll's direction (ours/map-wasd-pan).",
+      "why": "#133. App_WndProc 0x004B29BE's battle WM_CHAR reads only H and V (Battle_FormationKey 0x0043C77A); the arrows step g_debugSelectedMan, whose panel is gated off in the shipped game. Nothing is displaced.",
+      "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/battle-modern-tip",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "0x29",
+      "gesture": "left-release",
+      "what": "A seat's first battle under Modern controls opens a box of what the mouse and keys do; any key, a right release or a left release closes it, and the click that closes it gives no order. Once (ModernTipSeen=), only with Tip screens on; turning Tip screens over shows it again, as FUN_00476A5D unshows every tip.",
+      "why": "#133. The maintainer: Enhanced sets Modern 'with a tooltip at the start of a battle explaining the situation'. Not Tip_Show 0x00476DA9: Msg_Pump dismisses any message while g_battlePhase == 2.",
+      "ours": "crates/l2-game/src/screens/battlefield/view/screen/modern_tip.rs",
+      "evidence": "I"
     }
   ]
 }

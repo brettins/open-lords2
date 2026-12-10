@@ -2,6 +2,7 @@
 
 mod screen;
 pub use screen::*;
+pub mod modern_tip;
 
 use super::*;
 use super::drawing::*;

@@ -51,6 +51,12 @@ impl SetupScreen {
                 for (i, s) in TITLE_ITEMS.iter().enumerate() {
                     self.draw_item(canvas, pen, i, item_rect(i), GROUP, *s);
                 }
+                // [D] #133: ours, under the box, which ends at y 250 (FUN_0041EA14's 0xF rows).
+                let p = crate::screens::style::TITLE_PLATE;
+                let (bx, by, bc, br) = crate::screens::style::TITLE_PLATE_BOX;
+                pen.window_from(canvas, BOX_SHEET, bx, by, bc, br);
+                shell::button_recess(canvas, p.x, p.y, p.w, p.h);
+                pen.body_centred(canvas, p.x, p.y + 6, p.w, crate::screens::style::PLATE_TEXT, font::TEXT);
                 missing_fonts_banner(ctx, canvas);
                 crate::build_id::draw(canvas, pen);
                 // **Ours too, and a deliberate divergence: `FUN_0041EA14`

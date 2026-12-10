@@ -125,6 +125,7 @@ fn before_the_campaign(id: crate::screen::ScreenId) -> bool {
     match id {
         S::Setup(_) | S::Lobby | S::Menu | S::Index => true,
         S::Confirm(_) | S::Slider(_) | S::Leave | S::NetHalt | S::NetWait => false,
+        S::Style(mode) => mode != crate::screens::style::Mode::Panel,
         S::Movie(film) => film.is_front_end(),
         S::Campaign
         | S::County(..)

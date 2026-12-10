@@ -26,6 +26,7 @@ impl SetupScreen {
                 for (i, _) in TITLE_ITEMS.iter().enumerate() {
                     v.push((item_rect(i), Action::Item(i)));
                 }
+                v.push((crate::screens::style::TITLE_PLATE, Action::Style));
             }
             SetupPage::Options => {
                 for (i, _) in OPTION_ITEMS.iter().enumerate() {
@@ -187,6 +188,8 @@ impl SetupScreen {
                 self.start_import();
                 Transition::Stay
             }
+            // arm: ours/title-style-plate left-press
+            Action::Style => Transition::Push(ScreenId::Style(crate::screens::style::Mode::FrontPanel)),
         }
     }
 

@@ -154,6 +154,8 @@ pub struct BattlefieldScreen {
     /// `BattleBanner_Draw` (`0x004BD574`) steps it on `g_pulse80` and wraps it
     /// past 7. Stepped here because `Screen::draw` is handed no clock.
     banner: Banner,
+    /// [D] #133: `None` until the first update asks; `Some(true)` while the Modern tip is up.
+    modern_tip: Option<bool>,
 }
 
 impl BattlefieldScreen {
@@ -164,6 +166,7 @@ impl BattlefieldScreen {
             overview: Overview::new(),
             ground: l2_view::scene::Ground::Field,
             banner: Banner::default(),
+            modern_tip: None,
         }
     }
 
@@ -330,6 +333,8 @@ fn outcome_banner(game: &crate::Game, live: &LiveBattle) -> usize {
 
 #[cfg(test)]
 mod modern_screen_tests;
+#[cfg(test)]
+mod style_pan_tests;
 
 /// C245. Ablation: the `debug_assert!` in `settle`'s skirmish arm.
 #[cfg(test)]

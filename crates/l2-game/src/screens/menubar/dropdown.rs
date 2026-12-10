@@ -52,6 +52,8 @@ impl DropdownScreen {
             Item::Quit => Transition::Replace(ScreenId::Confirm(confirm::Ask::Quit)),
             // arm: 0x0040DECA/options-and-help-pages left-press
             Item::Options(page) => Transition::Replace(ScreenId::Options(page)),
+            // arm: ours/options-style-item left-press
+            Item::Style => Transition::Replace(ScreenId::Style(crate::screens::style::Mode::Panel)),
             // arm: 0x0040DECA/options-sliders left-press
             // Menu_GameSpeed 0x00434CBE / Menu_ScrollSpeed 0x00434CEE → Ui_OpenSlider 0x0040E761, screen 0x21.
             Item::Slider(spin) => Transition::Replace(ScreenId::Slider(spin)),
@@ -185,13 +187,13 @@ impl Screen for DropdownScreen {
         );
 
         // [D] C257: a network File menu's rows sit on the table's own y column, 0, 20.
-        debug_assert!(rows.iter().enumerate().all(|(i, r)| r.0 == MENUS[self.menu].items[i].0));
+        debug_assert!(rows.iter().zip(MENUS[self.menu].items).all(|(r, m)| r.0 == m.0));
         for i in 0..rows.len() {
             let picked = self.hover == Some(i);
             if picked {
                 canvas.fill_rect(
                     plate.x + HIGHLIGHT_DX,
-                    BAR_Y + MENUS[self.menu].items[i].0 + HIGHLIGHT_DY,
+                    BAR_Y + rows[i].0 + HIGHLIGHT_DY,
                     HIGHLIGHT_W,
                     HIGHLIGHT_H,
                     font::TEXT,
@@ -202,7 +204,7 @@ impl Screen for DropdownScreen {
             pen.body(
                 canvas,
                 plate.x + CAPTION_DX,
-                BAR_Y + MENUS[self.menu].items[i].0 + CAPTION_DY,
+                BAR_Y + rows[i].0 + CAPTION_DY,
                 &caption,
                 colour,
             );

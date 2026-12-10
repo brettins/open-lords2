@@ -105,7 +105,7 @@ impl LiveBattle {
     }
 
     /// Arrows pan one cell a press (the key repeat does the rest).
-    fn pan(&mut self, key: Key) -> bool {
+    pub(crate) fn pan(&mut self, key: Key) -> bool {
         let (dx, dy) = match key {
             Key::Left => (-1, 0),
             Key::Right => (1, 0),

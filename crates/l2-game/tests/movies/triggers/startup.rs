@@ -20,9 +20,11 @@ use l2_kingdom::unit::{TroopType, Unit, UnitKind};
 fn the_application_opens_on_the_intro_over_the_title_page() {
     let src = include_str!("../../../src/main.rs");
     assert!(
-        src.contains("None => l2_game::movie::start_up(&mut machine),"),
+        src.contains("l2_game::movie::start_up(&mut machine);"),
         "main.rs no longer plays the intro at start-up"
     );
+    // #133: the first start's question goes over the intro, so it is asked before the films.
+    assert!(src.contains("machine.push(ScreenId::Style("), "main.rs no longer asks Classic or Enhanced");
     let mut m = Machine::new(ScreenId::Setup(setup::SetupPage::Title));
     movie::start_up(&mut m);
     assert_eq!(

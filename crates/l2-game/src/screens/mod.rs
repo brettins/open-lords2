@@ -77,6 +77,7 @@ pub mod saveload;
 pub mod supplies;
 pub mod setup;
 pub mod shells;
+pub mod style;
 pub mod siege;
 pub mod tip;
 pub mod village;

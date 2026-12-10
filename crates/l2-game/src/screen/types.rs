@@ -64,6 +64,8 @@ pub enum ScreenId {
     MenuBar(usize),
     /// Ours, C257: leaving or ending a network game. [`crate::screens::leave`].
     Leave,
+    /// Ours, #133: Classic or Enhanced. [`crate::screens::style`].
+    Style(crate::screens::style::Mode),
     About,
     Court,
     /// The category being looked at is **not** part of the identity, for
@@ -167,6 +169,7 @@ impl ScreenId {
             ScreenId::Setup(page) => Box::new(crate::screens::setup::SetupScreen::new(page)),
             ScreenId::Lobby => Box::new(crate::screens::lobby::LobbyScreen::new()),
             ScreenId::Leave => Box::new(crate::screens::leave::LeaveScreen::new()),
+            ScreenId::Style(mode) => Box::new(crate::screens::style::StyleScreen::new(mode)),
             ScreenId::NetHalt => Box::new(crate::screens::net_halt::NetHaltScreen::new()),
             ScreenId::NetWait => Box::new(crate::screens::net_wait::NetWaitScreen::new()),
             ScreenId::Confirm(ask) => Box::new(crate::screens::confirm::ConfirmScreen::new(ask)),

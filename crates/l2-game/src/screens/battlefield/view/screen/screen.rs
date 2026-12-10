@@ -66,6 +66,19 @@ impl Screen for BattlefieldScreen {
         if ctx.game.battle.is_none() {
             return Transition::Pop;
         }
+        // [D] #133: the tip takes the click whole, press and release, so no order goes with it.
+        // arm: ours/battle-modern-tip left-release
+        if self.modern_tip == Some(true) {
+            match event {
+                Event::Pointer { .. } | Event::PointerLeft => {}
+                Event::Release { .. } | Event::RightClick { .. } | Event::KeyDown(_) => {
+                    self.modern_tip = Some(false);
+                    self.redraw = true;
+                    return Transition::Stay;
+                }
+                _ => return Transition::Stay,
+            }
+        }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
         let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let scheme = ctx.game.prefs.battle_controls;
@@ -224,6 +237,9 @@ impl Screen for BattlefieldScreen {
                     Key::CtrlChar(c @ '1'..='9') => live.store_group(c as u8),
                     Key::Char('H') => live.key_formation(Formation::Line),
                     Key::Char('V') => live.key_formation(Formation::Column),
+                    // [D] #133: arrows step g_debugSelectedMan in the original, its panel gated off.
+                    // arm: ours/battle-arrow-pan key
+                    Key::Left | Key::Right | Key::Up | Key::Down => live.pan(key),
                     _ => false,
                 };
                 self.redraw |= acted;
@@ -244,6 +260,15 @@ impl Screen for BattlefieldScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        if self.modern_tip.is_none() {
+            let scheme = ctx.game.prefs.battle_controls;
+            let modern = ctx.game.battle.as_deref_mut().is_some_and(|b| {
+                b.latch_controls(scheme);
+                b.is_modern()
+            });
+            self.modern_tip = Some(super::modern_tip::take(ctx, modern));
+            self.redraw = true;
+        }
         if let Some(b) = ctx.game.battle.as_deref_mut() {
             b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
         }
@@ -445,6 +470,9 @@ impl Screen for BattlefieldScreen {
         // and `Screen_DrawWidgets`, so the bar sits over everything this
 // function has just drawn — so it is here and not at the top,
         // and why the outcome banner's `canvas.remap` above does **not** dim it.
+        if self.modern_tip == Some(true) {
+            super::modern_tip::draw(ctx, canvas);
+        }
         crate::screens::map::draw_menu_bar(canvas, ctx, true);
 
         let _ = live.cursor();

@@ -13201,3 +13201,27 @@ battle screen itself.
 *Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
+
+**C301 — Classic or Enhanced: one choice sets our additions' rows, asked once, read off the rows.**
+Issue #133. The maintainer decided (2026-12-10) that a new install is asked on its first start with
+Enhanced lit, that Enhanced turns on the battle-bug fixes in single player only, and that Enhanced
+sets Modern battle controls with a tip at the start of a battle. The preset is never stored: a row is
+off in Classic and on in Enhanced (`game::Part`: wide screen, sharp text, battles open zoomed out,
+Modern controls, battle fixes), and any other mix reads Custom, so the label cannot drift from the
+rows. `StyleChosen=` in `prefs.ini` closes the question; a file from before the key is an upgrade
+and gets a third button that keeps its rows. The screen comes before the intro, so the intro is drawn
+in the shape picked. Its box and pair of buttons are the expansion chooser's (setup pages 5 and 6,
+`FUN_00403EE4(0x6E, 0x74, 0xA4, 0x18)`), its text the no-CD page's body text; the original never shows
+a picture on a choice screen, so the proposal's pictures were dropped `[D]`. The panel opens from a
+plate under the title page's box and from a sixth item in the Options drop-down; a preset clicked over
+Custom rows names what changes and waits for a second click. The battle fixes (`BATTLE_FIXES`, only
+B267 today) go into a single-player campaign, custom game or skirmish at its start and never into a
+lobby, whose host's rules stand. The Modern tip is ours, not `Tip_Show` (`0x00476DA9`): `Msg_Pump`
+dismisses any message while `g_battlePhase == 2` `[V]`, which is why the original's battle tips never
+stay up; it is shown once (`ModernTipSeen=`), under Tip screens, and the toggle shows it again as
+`FUN_00476A5D` unshows every tip. A Classic battlefield now pans with W, A, S and D and the arrows,
+displacing nothing (its `WM_CHAR` reads H and V; the arrows step a gated-off debug figure); a Modern
+one keeps A and S for its orders. Left out of both presets, as the maintainer decided: full-height
+films without scanlines and each tip once are every player's default, and campaign-map WASD is on for
+everyone. Tests: `game/style.rs`, `screens/style/tests.rs`, `screens/battlefield/style_pan_tests.rs`,
+`prefs/tests.rs`.

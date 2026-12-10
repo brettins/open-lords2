@@ -23,6 +23,8 @@ fn game(controls: BattleControls) -> Game {
     let mut game = Game::new(1);
     game.battle = Some(Box::new(b));
     game.prefs.battle_controls = controls;
+    // #133's tip would take the first click; `style_pan_tests` covers it.
+    game.prefs.modern_tip_seen = true;
     game
 }
 

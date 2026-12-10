@@ -75,7 +75,7 @@ pub fn screen_byte(id: ScreenId) -> Option<u8> {
         ScreenId::Options(Page::Advanced) => 0x39,
         ScreenId::Options(Page::Sound) => 0x42,
         ScreenId::Options(Page::Display) => 0x43,
-        ScreenId::Options(Page::Quirks) | ScreenId::Message | ScreenId::Menu | ScreenId::Index => {
+        ScreenId::Options(Page::Quirks) | ScreenId::Style(_) | ScreenId::Message | ScreenId::Menu | ScreenId::Index => {
             return None
         }
     })

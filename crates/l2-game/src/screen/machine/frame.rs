@@ -254,9 +254,13 @@ impl Machine {
         );
         // [D] ours, #155: the keys feed the same g_mapScrollDir, so Map_ScrollThrottle 0x004BBBE3 paces both.
         let map_on_top = self.top_id() == Some(ScreenId::Campaign);
+        // [D] #133: a Classic battlefield too; its WM_CHAR reads only H and V (Battle_FormationKey 0x0043C77A).
+        let classic_field = self.top_id() == Some(ScreenId::Battlefield)
+            && game.battle.as_deref().is_some_and(|b| !b.is_modern());
         edge.or_else(|| {
             let held = if game.prefs.wasd_pan { self.pan_keys } else { Default::default() };
-            crate::edge_scroll::keys(held, map_on_top, game.messages.is_open(), game.map_zoom_far)
+            let far = game.map_zoom_far && !classic_field;
+            crate::edge_scroll::keys(held, map_on_top || classic_field, game.messages.is_open(), far)
         })
     }
 }

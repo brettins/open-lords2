@@ -24,6 +24,8 @@ pub enum Item {
     LeaveGame,
     /// C257: the host's Quit.
     EndGame,
+    /// #133: Classic or Enhanced.
+    Style,
 }
 
 /// C257: an item with no `L2.eng` string; [`ours`] says it.
@@ -37,10 +39,21 @@ pub const OURS: usize = usize::MAX;
 pub const HOST_FILE: &[(i32, usize, Item)] = &[(0, 3, Item::Save), (20, OURS, Item::EndGame)];
 pub const JOINER_FILE: &[(i32, usize, Item)] = &[(0, OURS, Item::LeaveGame)];
 
+/// [D] #133: group 2's five, then ours after them, on the table's 20-pixel pitch.
+pub const OPTIONS_AND_OURS: &[(i32, usize, Item)] = &[
+    (0, 1, Item::Options(Page::Advanced)),
+    (20, 2, Item::Options(Page::Sound)),
+    (40, 3, Item::Options(Page::Display)),
+    (60, 4, Item::Slider(crate::screens::slider::Spin::GameSpeed)),
+    (80, 5, Item::Slider(crate::screens::slider::Spin::ScrollSpeed)),
+    (100, OURS, Item::Style),
+];
+
 pub fn rows(game: &crate::Game, menu: usize) -> &'static [(i32, usize, Item)] {
     match (menu, game.net.lockstep, game.net.hosting) {
         (0, true, true) => HOST_FILE,
         (0, true, false) => JOINER_FILE,
+        (1, _, _) => OPTIONS_AND_OURS,
         _ => MENUS[menu].items,
     }
 }
@@ -51,6 +64,7 @@ pub fn ours(item: Item) -> &'static str {
         Item::LeaveGame => "Leave game",
         // [D] the plate is the original's 192 px; the box it opens says "for everyone".
         Item::EndGame => "End game for all",
+        Item::Style => crate::screens::style::PLATE_TEXT,
         _ => "",
     }
 }

@@ -99,6 +99,7 @@ fn main() {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let launch::Args { dir, mods, sound, verify, net } = launch::args();
+    let upgrade = l2_game::prefs::predates_style();
     let prefs = l2_game::prefs::load();
     let dir = launch::install_dir(dir, &prefs);
     if let Some(path) = verify {
@@ -164,7 +165,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             launch::open_lobby(&mut game, flags);
             machine.push(ScreenId::Lobby);
         }
-        None => l2_game::movie::start_up(&mut machine),
+        None => {
+            l2_game::movie::start_up(&mut machine);
+            // [D] #133: before the intro, so the intro is drawn in the shape picked.
+            if !game.prefs.style_chosen {
+                use l2_game::screens::style::Mode;
+                machine.push(ScreenId::Style(if upgrade { Mode::Upgrade } else { Mode::First }));
+            }
+        }
     }
 
     let mut canvas = Canvas::screen();

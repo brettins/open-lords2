@@ -39,6 +39,8 @@ pub(crate) enum Action {
     Skirmish(SkirmishArm),
     /// #100, ours: page 7's fourth plate.
     Import,
+    /// #133, ours: the title page's Classic or Enhanced plate.
+    Style,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
