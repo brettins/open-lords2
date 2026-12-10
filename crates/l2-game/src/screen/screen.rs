@@ -86,6 +86,12 @@ pub trait Screen {
         None
     }
 
+    /// C306: how far down the machine draws this screen and maps its pointer; 0 for the
+    /// original's fixed places.
+    fn origin_y(&self) -> i32 {
+        0
+    }
+
     fn palette(&self) -> Option<&'static str> {
         None
     }

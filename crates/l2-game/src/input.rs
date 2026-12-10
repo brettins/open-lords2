@@ -54,6 +54,19 @@ impl Event {
             e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft) => e,
         }
     }
+
+    /// C306: the event in a screen's own rows, for a screen the machine moves down.
+    pub fn map_y(self, f: impl Fn(i32) -> i32) -> Event {
+        match self {
+            Event::Pointer { x, y } => Event::Pointer { x, y: f(y) },
+            Event::Click { x, y } => Event::Click { x, y: f(y) },
+            Event::RightClick { x, y } => Event::RightClick { x, y: f(y) },
+            Event::DoubleClick { x, y } => Event::DoubleClick { x, y: f(y) },
+            Event::Release { x, y } => Event::Release { x, y: f(y) },
+            Event::RightPress { x, y } => Event::RightPress { x, y: f(y) },
+            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft) => e,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

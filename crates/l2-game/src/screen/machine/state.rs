@@ -204,7 +204,8 @@ impl Machine {
             return;
         }
         for depth in (0..self.stack.len()).rev() {
-            let t = self.stack[depth].handle(event.map_x(|x| x - placed.origins[depth]), ctx);
+            let oy = self.stack[depth].origin_y();
+            let t = self.stack[depth].handle(event.map_x(|x| x - placed.origins[depth]).map_y(|y| y - oy), ctx);
             let clicked = self.stack[depth].take_clicks();
             self.clicks = self.clicks.wrapping_add(clicked as u32);
             self.autosave |= self.stack[depth].take_autosave();
