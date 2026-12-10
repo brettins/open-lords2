@@ -61,7 +61,9 @@ pub struct StyleScreen {
 
 impl StyleScreen {
     pub fn new(mode: Mode) -> StyleScreen {
-        StyleScreen { mode, selected: 1, pending: None, press: Press::new(), redraw: true }
+        // [D] #133: Enhanced lit for a new install; an upgrade's Enter keeps what it had.
+        let selected = if mode == Mode::Upgrade { 2 } else { 1 };
+        StyleScreen { mode, selected, pending: None, press: Press::new(), redraw: true }
     }
 
     pub fn mode(&self) -> Mode {

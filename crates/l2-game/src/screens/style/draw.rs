@@ -77,8 +77,8 @@ pub fn row_label(row: Row) -> &'static str {
         Row::Part(Part::SharpText) => "Sharp text",
         Row::Part(Part::BattleZoom) => "Battles open zoomed out",
         Row::Part(Part::ModernControls) => "Battle controls",
-        Row::Part(Part::BattleFixes) => "Fix battle bugs (single player)",
-        Row::OriginalBugs => "Original bugs fixed",
+        Row::Part(Part::BattleFixes) => "Fix battle bugs, new solo games",
+        Row::OriginalBugs => "All the original's bugs",
     }
 }
 
@@ -87,7 +87,7 @@ pub fn note(ctx: &Ctx, pending: Option<Style>) -> String {
     let p = &ctx.game.prefs;
     match (pending, Style::of(p)) {
         (Some(s), _) => {
-            let parts: Vec<&str> = s.changes(p).iter().map(|c| c.label()).collect();
+            let parts: Vec<&str> = s.changes(p).iter().map(|c| row_label(Row::Part(*c))).collect();
             format!("{} changes: {}. Click {} again to apply.", s.name(), parts.join(", "), s.name())
         }
         (None, Some(s)) => format!("Now: {}.", s.name()),
@@ -100,7 +100,7 @@ fn state_word(row: Row, ctx: &Ctx) -> String {
     match row {
         Row::Part(Part::ModernControls) => Words::Controls.word(a, Part::ModernControls.get(&ctx.game.prefs)),
         Row::Part(part) => Words::YesNo.word(a, part.get(&ctx.game.prefs)),
-        Row::OriginalBugs => quirk_fixes_word(ctx.game, true),
+        Row::OriginalBugs => format!("{} fixed", quirk_fixes_word(ctx.game, true)),
     }
 }
 
@@ -149,7 +149,8 @@ fn paint_panel(s: &StyleScreen, ctx: &Ctx, canvas: &mut Canvas, head: &Pen) {
         _ => pen.window(canvas, x, y, cols, rows, 1),
     }
     title.heading(canvas, PANEL_HEAD.0, PANEL_HEAD.1, "Classic or Enhanced", font::TEXT);
-    let now = s.pending().or(Style::of(&ctx.game.prefs));
+    // [D] UX review: red is what the rows are; a pending pick is the note's.
+    let now = Style::of(&ctx.game.prefs);
     for (i, r) in s.buttons().iter().enumerate() {
         let style = [Style::Classic, Style::Enhanced][i];
         let ink = if now == Some(style) { font::HIGHLIGHT } else { font::TEXT };

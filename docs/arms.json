@@ -4298,7 +4298,7 @@
       "group": "front-end",
       "screen": "ours",
       "gesture": "left-press-delayed",
-      "what": "The Classic or Enhanced panel's six rows: Wide screen, Sharp text, Battles open zoomed out, Battle controls, Fix battle bugs (single player), and Original bugs fixed, which opens the bugs page. The Options panels' widget (System.pl8 frame 25), fired twenty frames after the press like theirs.",
+      "what": "The Classic or Enhanced panel's six rows: Wide screen, Sharp text, Battles open zoomed out, Battle controls, Fix battle bugs, new solo games, and All the original's bugs, which opens the bugs page. The Options panels' widget (System.pl8 frame 25), fired twenty frames after the press like theirs.",
       "why": "#133: each preset row stays changeable on its own; the label above reads the rows, so Custom cannot drift from them.",
       "ours": "crates/l2-game/src/screens/style/mod.rs",
       "evidence": "V"
