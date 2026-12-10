@@ -9,6 +9,7 @@
 #   agent.sh x <command>        a command on the display the started games share
 #   agent.sh run <command>      a command with a display of its own for as long as it runs
 #   agent.sh stop [NAME]        kill what this worktree's sandbox started, and nothing else
+#   agent.sh reap [--stop]      leftovers no session owns, any worktree's (reap.sh)
 #   agent.sh status | target | prune [--delete]
 set -euo pipefail
 
@@ -24,6 +25,7 @@ run=$state/run
 real_home=$HOME
 default_size=1706x960
 silent=
+fresh=
 
 # Reads only: loading a module here would change the audio graph under a person's game.
 has_sink() { command -v pactl >/dev/null && pactl list short sinks 2>/dev/null | grep -w l2null >/dev/null; }
@@ -86,6 +88,52 @@ end() {
 lock() { exec 9>"$run/lock"; flock 9; }
 unlock() { exec 9>&-; }
 
+# The session process: the Bash tool's shell ends with each call, `claude` with the session.
+born() { ps -o lstart= -p "$1" 2>/dev/null || true; }
+owner() {
+  local p=$$
+  while [ "${p:-1}" -gt 1 ]; do
+    [ "$(cat "/proc/$p/comm" 2>/dev/null)" != claude ] || { echo "$p"; return; }
+    p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ' || true)
+  done
+}
+# Detached, because SIGKILL and `timeout` skip an EXIT trap: 118 Xvfb outlived their
+# launchers between 2026-12-05 and 12-10 (#164).
+detach() { setsid bash "$root/tools/run/agent.sh" "$@" 9>&- </dev/null >/dev/null 2>&1 & }
+tie() { [ -z "$2" ] || detach _watch "$1" "$2" "$(born "$2")" "${3:-}"; }
+cmd_watch() {
+  local f p
+  while mine "$1"; do
+    [ "$(born "$2")" != "$3" ] || { sleep 2; continue; }
+    end "$1"
+    [ -n "$4" ] || return 0
+    for f in $(grep -lzxF "L2_RUN=$4" /proc/[0-9]*/environ 2>/dev/null || true); do
+      p=${f#/proc/}; end "${p%/environ}"
+    done
+    rm -f "$run/$4".*
+  done
+}
+games() {
+  local f n
+  for f in "$run"/*.pid; do
+    n=$(basename "$f" .pid)
+    case "$n" in xvfb|run-*|'*') ;; *) ! alive "$n" || return 0 ;; esac
+  done
+  return 1
+}
+# The shared display ends ten seconds after the last game on it.
+cmd_keep() {
+  local pid idle=0
+  pid=$(cat "$run/xvfb.pid")
+  while mine "$pid"; do
+    sleep 2
+    lock
+    if games; then idle=0; else idle=$((idle + 1)); fi
+    if [ "$idle" -ge 5 ]; then end "$pid"; rm -f "$run"/xvfb.*; return; fi
+    unlock
+  done
+}
+
 # display_up TAG [SIZE]. Xvfb picks the number itself (-displayfd), so two sandboxes are
 # never handed the same one; the cookie keeps another session's client off it.
 display_up() {
@@ -107,6 +155,7 @@ display_up() {
   n=$(cat "$run/$tag.display")
   [ -n "$n" ] || die "Xvfb did not start: $(cat "$run/$tag.log")"
   xauth -q -f "$run/$tag.Xauthority" add ":$n" . "$cookie"
+  fresh=1
 }
 on_display() { export DISPLAY=":$(cat "$run/$1.display")" XAUTHORITY="$run/$1.Xauthority"; }
 
@@ -156,6 +205,8 @@ cmd_start() {
   mkdir -p "$LORDS2_REMOTE"
   setsid "$CARGO_TARGET_DIR/$profile/l2-game" "$LORDS2_DIR" "$@" 9>&- >"$run/$name.log" 2>&1 &
   echo $! > "$run/$name.pid"
+  tie "$(cat "$run/$name.pid")" "$(owner)"
+  [ -z "$fresh" ] || detach _keep
   unlock
   sleep 1
   alive "$name" || die "'$name' exited at once: $(tail -5 "$run/$name.log")"
@@ -169,6 +220,8 @@ cmd_run() {
   local tag="run-$$"
   trap 'end "$(cat "$run/'"$tag"'.pid" 2>/dev/null || echo 0)"; rm -f "$run/'"$tag"'".*' EXIT
   display_up "$tag"; on_display "$tag"
+  tie "$(cat "$run/$tag.pid")" $$ "$tag"
+  export L2_RUN=$tag
   "$@"
 }
 
@@ -226,6 +279,9 @@ cmd=${1:-}; [ $# -eq 0 ] || shift
 case "$cmd" in
   target) echo "$state/target" ;;
   prune) cmd_prune "$@" ;;
+  reap) exec bash "$root/tools/run/reap.sh" "$@" ;;
+  _watch) sandbox; cmd_watch "$@" ;;
+  _keep) sandbox; cmd_keep ;;
   cargo) sandbox; inside; exec cargo "$@" ;;
   test) sandbox; cmd_test "$@" ;;
   start) sandbox; cmd_start "$@" ;;

@@ -467,6 +467,9 @@ On Linux that is `bash tools/run/agent.sh stop`, which ends what this worktree s
 nothing else. Never `pkill` or `killall` by name: other sessions run the same binary, and
 on 2026-12-08 they killed each other's games that way (#164).
 
+At the start of work, `bash tools/run/agent.sh reap --stop`: it ends the displays and games
+earlier sessions left with no owner, and nothing that has one.
+
 Run that at the end of the task whether it succeeded or not. Put the requirement in the
 brief — an agent told it may run the game will not infer that it should also close it.
 

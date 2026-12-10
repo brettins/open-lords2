@@ -264,6 +264,7 @@ bash tools/run/agent.sh run <command>          # a command on a display of its o
 bash tools/run/agent.sh stop [name]            # ends what this worktree started, nothing else
 bash tools/run/agent.sh status
 bash tools/run/agent.sh prune [--delete]       # sandboxes whose worktree is gone
+bash tools/run/agent.sh reap [--stop]          # leftovers no session owns, any worktree's
 ```
 
 Each worktree gets one sandbox, `$LORDS2_AGENT_DIR/<worktree name>-<hash of its path>`,
@@ -284,6 +285,19 @@ a large disk. What the sandbox fixes for everything run through it:
 `--show-output`, because libtest swallows a passing test's `SKIP` line. `stop` checks a
 marker in each process's environment before it kills, so a reused pid is never taken; with
 no name it also ends a cargo run still going in this worktree.
+
+A display never outlives its use. A started game ends when the session process (`claude`)
+that started it does, the shared display ten seconds after its last game, and `run`'s
+display with `run`, also when the script is killed with SIGKILL or by `timeout`: a
+detached watcher does it, since neither reaches an EXIT trap. Bare `xvfb-run` had left 118
+`Xvfb` behind in five days, 2.8 GB of them (#164).
+
+`reap` lists what no session owns: an `Xvfb` whose launcher is gone and which has no
+client, a game, `ffmpeg`, `xdotool` or `xvfb-run` whose display has no server, an X lock
+whose server is dead. `reap --stop` sends them SIGTERM, never SIGKILL, and removes the
+locks. It leaves a sandbox's processes, a display with a client, a server that is not
+`Xvfb`, anything with `WAYLAND_DISPLAY` and anything under ten minutes old, and prints the
+reason for each.
 
 `.claude/hooks/run-guard.js` refuses the bare forms on every Bash call:
 
