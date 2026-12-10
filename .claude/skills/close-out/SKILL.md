@@ -1,13 +1,14 @@
 ---
 name: close-out
-description: Close out a merged pull request on brettins/open-lords2. Reproduce the fix on the build made from the merge, headless, then put the issue in review with a note and before and after pictures. Use after the maintainer merges, when asked to close out a PR or an issue, or when `node tools/pm/close-out.js` lists anything.
+description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, and put it in review. Use after the maintainer merges, when asked to close out a PR or an issue, or when `node tools/pm/close-out.js` lists anything.
 ---
 
 # Close out a merged PR
 
 The rule is docs/agents.md *Closing out*. Merged is not done: the issue goes to review only
-after the fix was seen on the build made from the merge. The note reports what was run and
-seen. It never says "fixed" or "works"; the maintainer decides that by playing.
+after the fix was tested on the build made from the merge. The note is a QA hand-off: a
+person who has never seen the session must be able to follow its steps and know what was and
+was not tested.
 
 `node tools/pm/close-out.js` lists what is waiting. Work newest first.
 
@@ -16,7 +17,7 @@ seen. It never says "fixed" or "works"; the maintainer decides that by playing.
 Read the PR and each issue it names (`Fixes`, `Closes`, `Refs`).
 
 - Tooling, docs, tests, a refactor, or a rule no screen, sound or control shows: write one
-  line on the PR, `Close-out: skipped, <why>`, and stop.
+  line on the PR, `No QA needed: <why>`, and stop.
 - Anything a player sees, hears or feels: go on.
 
 ## 2. Get the build
@@ -59,35 +60,73 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
   folder reads the same commands.
 - End what you started (docs/agents.md *Clean up processes you start*).
 
-## 4. Reproduce and take the pictures
+## 4. Test it and take the pictures
 
-Follow the issue's **Where** and **Looks right when**, or its report. Keep the frames that
-show the change in `docs/shots/close-out/<pr>/`, named `after-<what>-<sha8>.png`. Git ignores
-the folder; never commit a frame (CLAUDE.md rule 1).
+Follow the issue's **Where** and **Looks right when**, or its report. Keep the full frames
+in `docs/shots/close-out/<pr>/`, named `after-<what>-<sha8>.png`. Git ignores the folder;
+never commit a frame (CLAUDE.md rule 1).
 
 Before: the PR's own `docs/shots/<branch>/before-*` if it left one. Otherwise build the
 merge's parent (`<merge>^`) the same way and take the same screen in the same state.
 
-Stop at what you can reach. A state you could not reach goes under **Not checked**.
+Stop at what you can reach. A state you could not reach goes under **Not covered by this test**.
+
+For the note, crop each picture to the area that changed and keep it small:
+
+```bash
+magick <frame>.png -crop <w>x<h>+<x>+<y> +repage -filter point -resize 200% -strip <issue>-after.png
+gh release upload qa-screenshots <issue>-before.png <issue>-after.png --clobber
+```
+
+`qa-screenshots` is a pre-release that holds only these crops. A file there is served at
+`https://github.com/brettins/open-lords2/releases/download/qa-screenshots/<file>`.
 
 ## 5. Write the note
 
-One note on each issue the PR names, or on the PR when it names none:
+One note on each issue the PR names, or on the PR when it names none. This shape and no
+other section:
 
 ```markdown
-**Close-out of #<pr>** (merge `<sha8>`): reproduced | partly reproduced | did not reproduce
+**Ready for QA: <the fix in a player's words, as what is now true>**
 
-- **Ran:** <nightly `<sha8>` AppImage | release build of `<sha8>`>, headless, <frame size>.
-- **Did:** <the steps, as a player would say them>
-- **Saw:** <what the frames show>
-- **Not checked:** <each thing, or "nothing">
-- **See it yourself:** <menu path and keys, under a minute>
-- **Pictures:** before `<file>`, after `<file>`, in `docs/shots/close-out/<pr>/` on the
-  maintainer's machine. They are not on GitHub.
+**Fix is in:** nightly build of <date> or later (commit `<sha8>`). Fixed by PR #<n>.
+
+**Tested on:** <system>, <automated run with no screen attached | played by hand>, <window size or full screen>, <single player | network>. **Not tested on:** <every platform, size and mode not run: Windows, full screen, wide screen, 4K, a network game, as apply>.
+
+**Result: <Fix confirmed | Fix confirmed, with gaps | Fix not confirmed | Could not test>** (see "Not covered")
+
+**Steps to confirm**
+1. <one action, from starting the game, in the words on the menus>
+2. ...
+
+**Expected:** <what they should see. One sentence on how it looked before the fix.>
+
+**Not covered by this test:** <each thing, or "nothing">
+
+**Pictures:** <one line on what they show>
+
+Before:
+
+<img src="https://github.com/brettins/open-lords2/releases/download/qa-screenshots/<issue>-before.png" width="640" alt="<what it shows>">
+
+After:
+
+<img src="https://github.com/brettins/open-lords2/releases/download/qa-screenshots/<issue>-after.png" width="640" alt="<what it shows>">
 ```
 
+- Never write "reproduced" about a fix: to a tester it means the bug was seen.
+- The result is one of the four phrases. `Fix confirmed, with gaps` when the change was seen
+  and part of the issue was not run. `Could not test` when the thing the issue reports was
+  never reached. `Fix not confirmed` when it was reached and still looks wrong.
+- No commit hash or file path in the title or the steps. A stranger with the build follows
+  the steps from the title menu.
+- **Tested on** is what this run was, not what the maintainer plays on. When the build tested
+  is older than the nightly named, say which commit was tested and list the nightly itself as
+  not tested.
+- Something seen on the way that is not this fix goes to the project manager, not in the note.
+
 Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 4).
-Show the before and after frames to the maintainer in your own chat.
+Posting notes in a shape the maintainer has not seen: post one, show it, then the rest.
 
 ## 6. Put it in review
 
@@ -104,15 +143,15 @@ gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",sta
 Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
 Never close the issue, set `Done`, or remove `needs play check`.
 
-## 7. It did not reproduce
+## 7. The fix is not confirmed
 
-Say so in the note's first line. Add the label `did not reproduce`. Tell the project manager
+The result reads `Fix not confirmed`. Add the label `fix not confirmed`. Tell the project manager
 in the same turn, with the issue, the build and what the frame showed. Do not fix it here.
 
 ## 8. Report
 
-One row per PR: PR, issue, build commit, reproduced, note posted. Then what was skipped and
-why, and every **Not checked**.
+One row per PR: PR, issue, build commit, result, note posted. Then what needed no QA and
+why, and every **Not covered**.
 
 The project manager keeps the maintainer's play checklist. Send it two lists with the report:
 each issue newly in review, with one line of at most fifteen words on what to do and what

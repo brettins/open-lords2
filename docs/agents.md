@@ -223,33 +223,52 @@ review (a pure move, a revert) carries `Oracle-check: skip <reason>` or `Code-re
 
 ## Closing out
 
-Merged is not done. The maintainer's definition: the PR is merged, the fix is reproduced on
-the build made from the merge, and the issue goes to review with how to see the fix and
+Merged is not done. The maintainer's definition: the PR is merged, the fix is confirmed on
+the build made from the merge, and the issue is handed to QA with steps anyone can follow and
 before and after pictures. The steps are the `close-out` skill
 (`.claude/skills/close-out/SKILL.md`); the rule is here.
 
-Every merged player-visible PR is closed out, by a session other than the maintainer's own play:
+Every merged player-visible PR gets a hand-off note, written by a session, not by the
+maintainer's own play:
 
 1. **The build.** The nightly release when its commit contains the merge
    (`git merge-base --is-ancestor <merge> <nightly commit>`), otherwise a release build of a
-   commit on `main` that contains it, in a target directory of its own. The note names the commit.
-2. **Reproduce**, headless, by the issue's **Where** and **Looks right when**, or the report
+   commit on `main` that contains it, in a target directory of its own.
+2. **Test it**, headless, by the issue's **Where** and **Looks right when**, or the report
    when it has neither. A save the report names is copied to a scratch home first.
-3. **Pictures.** An after frame from that build. A before frame from the PR's own
-   `docs/shots/<branch>/`, or from a build of the merge's parent. They go in
-   `docs/shots/close-out/<pr>/`, git-ignored, never committed (CLAUDE.md rule 1).
-4. **One note** on each issue the PR names, or on the PR when it names none. Its first line
-   starts `**Close-out of #<pr>`. It says what was run, what was done, what was seen, what was not
-   checked, how a person sees it in under a minute, and where the pictures are. It reports what
-   the frames show and draws no conclusion the frames do not carry.
+3. **Pictures.** An after frame from that build and a before frame from the PR's own
+   `docs/shots/<branch>/` or a build of the merge's parent, each cropped to the area that
+   changed. They are uploaded to the pre-release `qa-screenshots` and shown in the note by
+   URL. No image is ever committed (CLAUDE.md rule 1); the full frames stay in the
+   git-ignored `docs/shots/close-out/<pr>/`.
+4. **One note** on each issue the PR names, or on the PR when it names none, in the
+   maintainer's QA hand-off shape and no other:
+
+   | part | holds |
+   |---|---|
+   | **Ready for QA:** | the fix in a player's words, as what is now true |
+   | **Fix is in:** | the nightly's date "or later", its commit, and `Fixed by PR #<n>` |
+   | **Tested on:** / **Not tested on:** | the system, automated or by hand, window size or full screen, single player or network; then every platform, size and mode that was not run |
+   | **Result:** | exactly one of `Fix confirmed`, `Fix confirmed, with gaps`, `Fix not confirmed`, `Could not test` |
+   | **Steps to confirm** | numbered, one action each, from starting the game, in the words on the menus |
+   | **Expected:** | what the tester should see, and one sentence on how it looked before |
+   | **Not covered by this test:** | each thing, or "nothing" |
+   | **Pictures:** | before and after, shown in the note |
+
+   The word "reproduced" never describes a fix: to a tester it means the bug was seen. No
+   commit hash or file path goes in the title or the steps. The result is about the fix and
+   uses those four phrases only.
 5. **In review.** The issue is open with GitHub's issue Status set to `In review`, and
    carries the label `needs play check`. A merge that closed it is undone with
    `gh issue reopen`. Only the maintainer moves it to `Done`, by closing it.
-6. **It did not reproduce.** The note says so first, the issue gets `did not reproduce`
-   as well, and the project manager is told at once.
+6. **Fix not confirmed.** The note's result says so, the issue gets the label
+   `fix not confirmed` as well, and the project manager is told at once.
 
-A mechanical PR gets one line on the PR instead, `Close-out: skipped, <why>`.
-`node tools/pm/close-out.js` lists merged PRs that have neither a note nor a skip line, and
+Show one note of a new shape to the maintainer before posting many. Thirty went up in a shape
+he had not seen, and all thirty were rewritten.
+
+A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
+`node tools/pm/close-out.js` lists merged PRs that have neither a note nor that line, and
 exits 1 while any is left. A PR that changes nothing under `crates/*/src/` needs neither.
 
 Status moves one way. PR events set `In progress`; close-out sets `In review` and adds

@@ -4,8 +4,8 @@
 const { execFileSync } = require('child_process');
 
 const REPO = 'brettins/open-lords2';
-const NOTE = /^\**Close-out/;
-const SKIP = /^\**Close-out:? skipped/i;
+const NOTE = /^\**Ready for QA\b/;
+const SKIP = /^\**No QA needed\b/i;
 
 const gh = (...args) => JSON.parse(execFileSync('gh', [...args, '--repo', REPO], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 
@@ -18,8 +18,8 @@ function issuesOf(pr) {
   return [...n].sort((a, b) => a - b);
 }
 
-// A note names its PR, since several PRs can name one issue.
-const noted = (comments, pr) => comments.some((c) => NOTE.test(c.body.trim()) && new RegExp(`^\\**Close-out of #${pr}\\b`).test(c.body.trim()));
+// A note names its PR (`Fixed by PR #N`), since several PRs can name one issue.
+const noted = (comments, pr) => comments.some((c) => NOTE.test(c.body.trim()) && new RegExp(`Fixed by PR #${pr}\\b`).test(c.body));
 
 function row(pr) {
   const base = { pr: pr.number, merge: pr.mergeCommit.oid.slice(0, 8), title: pr.title };
@@ -28,7 +28,7 @@ function row(pr) {
   if (skip) return { ...base, state: 'skipped', why: skip.body.trim().split('\n')[0] };
   const issues = issuesOf(pr);
   if (issues.length === 0) {
-    return noted(pr.comments, pr.number) ? { ...base, state: 'closed out', why: 'note on the PR' } : { ...base, state: 'pending', why: 'names no issue: note or skip line on the PR' };
+    return noted(pr.comments, pr.number) ? { ...base, state: 'closed out', why: 'note on the PR' } : { ...base, state: 'pending', why: 'names no issue: QA note or `No QA needed` line on the PR' };
   }
   const missing = issues.filter((n) => !noted(gh('issue', 'view', String(n), '--json', 'comments').comments, pr.number));
   return missing.length

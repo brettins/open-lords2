@@ -12,12 +12,12 @@ test('a PR names its closing issues and every Refs', () => {
   assert.deepStrictEqual(issuesOf(pr(null)), []);
 });
 
-test('a note is a comment that starts Close-out of this PR', () => {
-  const c = [{ body: 'other' }, { body: '\n**Close-out of #202** (merge `e9028467`): reproduced' }];
+test('a note starts Ready for QA and names the PR that fixed it', () => {
+  const c = [{ body: 'other' }, { body: '\n**Ready for QA: a fresh castle is clean**\n\n**Fix is in:** nightly build. Fixed by PR #202.' }];
   assert.ok(noted(c, 202));
   assert.ok(!noted(c, 20));
   assert.ok(!noted(c, 204));
-  assert.ok(!noted([{ body: 'See the Close-out of #202 below' }], 202));
-  assert.ok(SKIP.test('Close-out: skipped, a refactor'));
-  assert.ok(!SKIP.test('**Close-out of #202**'));
+  assert.ok(!noted([{ body: 'See the note: Ready for QA. Fixed by PR #202.' }], 202));
+  assert.ok(SKIP.test('No QA needed: a refactor'));
+  assert.ok(!SKIP.test('**Ready for QA: x**'));
 });
