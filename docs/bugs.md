@@ -646,6 +646,27 @@ its units. A unit part-way
 across a step sorts with the deeper of its two tiles. The terrain pass, buildings and trees
 included, stays under every unit, as in the original.
 
+### B299 — A lord's last words, and the narrator's on a capture, are cut off when the film ends
+
+With Animations on, `Msg_DrawWindow` (`0x0047309E`) draws a capture (category `0x0D`) or a
+lord's fall (`0x0E`) as a window with a film in it: it calls `Msg_Dismiss`, `Smk_Play`, then
+`Msg_PlayVoice(DAT_004F0374, DAT_004F0354)` (`00470000.c:1930-1942`, `:2011-2028`), so the clip
+starts with the film and nothing ties their lengths. `Smk_PlayLoop` (`0x0042DBC7`) calls
+`Smk_OnFinished` (`0x0042E060`) on the last frame, the window goes, and `Smk_OnFinished` leaves
+the one-shot playing. The next `Msg_PlayVoice` (`0x004B35C1`) opens with `Sound_StopOneShot`:
+after the last opponent's fall that is group 225, *Victory!*, pulled by `Msg_Pump` on the next
+frame. `FUN_00475B41` picks the film by the game's age, and in the first six years a lord's is
+the shortest of the five; two of the Knight's four takes of group 194 outlast it, as do two of
+the thirteen capture lines over the shortest capture film
+(`tests/movies/speech_hold.rs` measures the film and the clip from the install). `SmackWait` is
+`timeGetTime`, so Game Speed is not in it. Reported by the maintainer; issue #224. [V] on the
+code; not watched in the original.
+
+Reproduced: `screens::movie::MovieScreen` ends on the last frame. Presentation switch
+`l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the film's last frame
+until the clip's length has passed, so the next message opens after it; a click or a key still
+closes it at once, and with Speech off nothing is held.
+
 ## 2.10 Screens and navigation
 
 ### B79 — Typing your name over the default one leaves the tail of it behind
