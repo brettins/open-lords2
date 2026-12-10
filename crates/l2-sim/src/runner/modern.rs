@@ -155,14 +155,18 @@ impl BattleRunner {
     }
 
     /// SC2's group move: `at` outside the units' bounding box sends each to `at` plus its offset from
-    /// the box's centre; inside, they converge on `at`. `[I]` ours, C272.
+    /// the box's centre; inside, they converge on `at`. `[I]` ours, C272. On the keep's cell they
+    /// converge too: `g_castleEntered` is one man's step at that cell (`Cell_TryEnter` 0x00490A44,
+    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239.
     fn group_dests(&self, ids: &[usize], at: (u8, u8)) -> Vec<(u8, u8)> {
         let pos = |u: &usize| (self.units.get(*u).x as i32, self.units.get(*u).y as i32);
         let xs = ids.iter().map(|u| pos(u).0);
         let ys = ids.iter().map(|u| pos(u).1);
         let (x0, x1) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
         let (y0, y1) = (ys.clone().min().unwrap_or(0), ys.max().unwrap_or(0));
-        let inside = (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
+        let keep = self.siege.is_siege
+            && self.field.at(at.0 as usize, at.1 as usize).flags & crate::siege::FLAG_KEEP != 0;
+        let inside = keep || (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
         let centre = ((x0 + x1) / 2, (y0 + y1) / 2);
         let clamp = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
         ids.iter()

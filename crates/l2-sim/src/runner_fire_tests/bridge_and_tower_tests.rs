@@ -142,18 +142,6 @@ fn a_towers_polar_facing_is_the_nearest_orthogonal_and_holds_on_a_diagonal() {
     assert_eq!((tower_polar(7, 6), tower_polar(7, 0)), (6, 0));
 }
 
-#[test]
-fn a_friend_in_a_towers_leading_edge_stops_it() {
-    let mut r = BattleRunner::empty(blank_field(), DEFAULT_SEED);
-    let tower = stand(&mut r, Troop::SiegeTowers, SIDE_B, 2, false, (40, 50));
-    stand(&mut r, Troop::Peasants, SIDE_B, 2, false, (41, 48));
-    r.fighters[tower].target = (40, 30);
-    r.settle();
-    r.run(400);
-    assert_eq!((r.fighters[tower].x, r.fighters[tower].y), (40, 50), "the peasant is in the edge");
-}
-
-
 /// The same shot at the same wall three high is counted — which is the
 /// ablation this test carries inside it.
 #[test]

@@ -35,6 +35,7 @@ pub(super) fn firing_line(shooter: Troop, target: Troop, gap: u8) -> BattleRunne
             moat_cell: None,
             moat_load: 0,
             polar: 0,
+            hand: 0,
             corpse: 0,
             delay: 0,
         });
@@ -97,6 +98,7 @@ fn a_body_that_walks_into_the_flight_path_takes_the_arrow() {
         moat_cell: None,
         moat_load: 0,
         polar: 0,
+        hand: 0,
         corpse: 0,
         delay: 0,
     });
@@ -161,6 +163,7 @@ fn an_arrow_passes_through_a_friendly_body() {
         moat_cell: None,
         moat_load: 0,
         polar: 0,
+        hand: 0,
         corpse: 0,
         delay: 0,
     });

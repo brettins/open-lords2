@@ -156,6 +156,9 @@ pub struct Fighter {
     /// it set to the axis it pours along (`FUN_0047A814`). Zero, as the zeroed
     /// record has it, until one of them writes.
     pub polar: u8,
+    /// Figure `+0x195`: the way an engine's side-step turned, `FUN_004912EC` (`0x004912EC`);
+    /// 0 none, 1 `dir + k`, 2 `dir - k`.
+    pub hand: u8,
     /// **How long this body has lain here** — figure record `+0x173`, counted
     /// by the corpse state's own tick.
     ///

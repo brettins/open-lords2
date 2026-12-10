@@ -5,102 +5,71 @@ use super::melee::*;
 use super::super::*;
 
 impl BattleRunner {
+    /// A man's step at a castle cell, `Cell_TryEnter` `0x00490A44` `00490000.c:287-303`:
+    ///
     /// ```c
-    /// if (flags & 0x40) { /* drawbridge: a hole in the wall once it is down */ }
-    /// if (flags & 0x20) return (side == 0) ? 1 : 5;   /* wall: 5 -> state 6  */
-    /// if (flags & 0x08) { if (side == 4) { DAT_00553F3C = 1; return 2; } return 0; }
+    /// if (flags & 0x40) return 0;
+    /// if (flags & 0x20) return (side == 0) ? 1 : 5;   /* 5 -> state 6 */
+    /// if (flags & 0x08) { if (side == 4) { g_castleEntered = 1; return 2; } return 0; }
     /// ```
+    ///
+    /// The level test (`:279-284`), `g_otherBattleMan == 0` (`:285`) and `flags & 0x90` (`:286`)
+    /// come first: none of the three arms runs for a cell two levels away, one with a figure on
+    /// it, or one under an engine's mark.
     pub(crate) fn strike_castle(&mut self, i: usize, dst: usize) -> bool {
         use crate::siege::{FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL};
-        let flags = self.field.cells[dst].flags;
-        let side = self.fighters[i].side;
-        let troop = self.fighters[i].troop;
-        let engine = troop.index() >= 7;
-        let is_ram = troop == Troop::BatteringRams;
-
-        if flags & FLAG_DRAWBRIDGE != 0 && !is_ram {
+        let cell = self.field.cells[dst];
+        let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
+        let own = self.field.cells[src].elevation as i32;
+        if !crate::movement::can_step_elevation(own, cell.elevation as i32)
+            || self.occupant[dst].is_some()
+            || self.no_entry(dst)
+            || cell.flags & FLAG_DRAWBRIDGE != 0
+        {
             return false;
         }
-
-        if flags & (FLAG_WALL | FLAG_DRAWBRIDGE) != 0 {
-            if side == SIDE_A {
+        if cell.flags & FLAG_WALL != 0 {
+            if self.fighters[i].side == SIDE_A {
                 return false;
             }
-            if engine && !is_ram {
-                self.stand(i);
-                return true;
-            }
-            let standing = self.field.cells
-                [self.fighters[i].y as usize * DIM + self.fighters[i].x as usize]
-                .surface;
-            let blow = crate::siege::strike_wall(&mut self.siege, standing, is_ram);
-            // `BattleMan_StateAttackWall` (`0x00483A88`) opens with
-            // `Anim_StrikeA2` and drops back to `dly state` when
-            // `Cell_NeighbourHasSurface(.., 8)` finds no wall left, so the pose
-            // ends with the wall: the tick after it is gone this arm answers
-            // false and the mover stands him.
-            //
-            // **And it sets `role = 1` first** (`00480000.c:1556`), the line
-            // before the call: `Anim_StrikeA2` runs its cycle only for the
-            // swinging man, so a wall-batterer with the default
-            // [`Role::Defending`] was drawn in the defender's standing pose,
-            // hammering a gate without moving his arms.
-            let sim = self.fighters[i].sim;
-            self.sim.figures[sim].role = crate::Role::Attacking;
-            let facing = self.fighters[i].facing;
-            self.strike(i, facing);
-            // `FUN_0049694F(mapX, mapY, 4)` — `Wall_Smash` — centred on the
-// *attacker's* cell
-            // enter, which is the original's argument list exactly. Every wall
-            // cell in the square loses `0x20` and becomes
-            // [`crate::siege::SURFACE_BAILEY`]; the elevation is left alone,
-            //
-            // > This used to open the single destination cell. A one-cell hole
-            // > in a castle wall is a funnel: the first figure through it
-            // > occupies the cell, the pathfinder marks a friendly-occupied
-            // > cell 998, and everybody else waits outside for ever. That is
-            // > the whole of *"848 men could not reach two figures through an
-            // > open gate"*. `docs/decisions.md` `C100`.
-            let (ax, ay) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
-            if blow != crate::siege::WallBlow::Absorbed {
-                self.sim.cues.wall_smashed();
-            }
-            match blow {
-                crate::siege::WallBlow::RampartBreached => {
-                    crate::siege::smash_walls(
-                        &mut self.field,
-                        ax,
-                        ay,
-                        crate::siege::SMASH_RADIUS,
-                    );
-                    self.rebuild_blocked();
-                    self.ai.breach_score += 1;
-                    self.ai.approach_score += 1;
-                }
-                crate::siege::WallBlow::GateBreached => {
-                    crate::siege::smash_walls(
-                        &mut self.field,
-                        ax,
-                        ay,
-                        crate::siege::SMASH_RADIUS,
-                    );
-                    self.rebuild_blocked();
-                    self.ai.breach_score += crate::siege::GATE_BREACH_SCORE;
-                    self.ai.approach_score += crate::siege::GATE_BREACH_SCORE;
-                }
-                crate::siege::WallBlow::Absorbed => {}
-            }
+            self.batter(i, false);
             return true;
         }
-
-        if flags & FLAG_KEEP != 0 {
-            if side == SIDE_B {
+        if cell.flags & FLAG_KEEP != 0 {
+            if self.fighters[i].side == SIDE_B {
                 self.siege.broke_in = true;
             }
             self.stand(i);
             return true;
         }
         false
+    }
+
+    /// `BattleMan_StateAttackWall` (`0x00483A88`) and its engine twin, state 14: `role = 1`
+    /// (`00480000.c:1556`), `Anim_StrikeA2`, the counters of [`crate::siege::strike_wall`], and
+    /// `FUN_0049694F(mapX, mapY, 4)`, `Wall_Smash`, centred on the attacker. C100.
+    pub(crate) fn batter(&mut self, i: usize, is_ram: bool) {
+        let standing =
+            self.field.cells[self.fighters[i].y as usize * DIM + self.fighters[i].x as usize].surface;
+        let blow = crate::siege::strike_wall(&mut self.siege, standing, is_ram);
+        let sim = self.fighters[i].sim;
+        self.sim.figures[sim].role = crate::Role::Attacking;
+        let facing = self.fighters[i].facing;
+        self.strike(i, facing);
+        let (ax, ay) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
+        if blow != crate::siege::WallBlow::Absorbed {
+            // `FUN_0049694F` opens with `Sound_PlayFile("bathit2.wav", 0, 0)`
+            self.sim.cues.wall_smashed();
+        }
+        let score = match blow {
+            crate::siege::WallBlow::RampartBreached => 1,
+            crate::siege::WallBlow::GateBreached => crate::siege::GATE_BREACH_SCORE,
+            crate::siege::WallBlow::Absorbed => return,
+        };
+        crate::siege::smash_walls(&mut self.field, ax, ay, crate::siege::SMASH_RADIUS);
+        self.rebuild_blocked();
+        self.ai.breach_score += score;
+        self.ai.approach_score += score;
     }
 
     /// `FUN_0048EE46` — file a cell in the twenty-entry defence-post table.
