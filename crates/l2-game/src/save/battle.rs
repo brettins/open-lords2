@@ -194,6 +194,7 @@ impl Decode for LiveBattle {
             speed: 0,
             speed_beat: false,
             abandoned: false,
+            pan: false,
         })
     }
 }

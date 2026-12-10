@@ -236,6 +236,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
+        "MinimapView" => p.minimap_view = Some(v != 0),
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
@@ -259,6 +260,9 @@ pub fn encode(p: &Prefs) -> String {
         out.push_str(&format!("{key}={}\t; {origin}\n", value_of(p, key)));
     }
     out.push_str(&format!("{CONTROLS_KEY}={}\t; ours, C272\n", p.battle_controls.name()));
+    if let Some(on) = p.minimap_view {
+        out.push_str(&format!("MinimapView={}\t; ours, C307\n", i32::from(on)));
+    }
     encode_kept(&p.kept, &mut out);
     if !p.install.is_nil() {
         out.push_str(&format!("InstallId={}\n", p.install.to_hex()));

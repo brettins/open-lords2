@@ -123,6 +123,9 @@ pub struct Prefs {
     pub video_scanlines: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
+    /// #169, C307, `[D]` ours: the view's outline on both minimaps and the battle overview's
+    /// drag. Unset, it follows `battle_controls`: on with Modern.
+    pub minimap_view: Option<bool>,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// C301, `[D]` ours: each tip screen once, ever. On by default, the maintainer's choice against
@@ -184,6 +187,7 @@ impl Default for Prefs {
             wide: true,
             video_scanlines: false,
             battle_zoomed_out: false,
+            minimap_view: None,
             battle_controls: BattleControls::Classic,
             tips_once: true,
             tips_read: 0,
@@ -196,6 +200,11 @@ impl Default for Prefs {
 }
 
 impl Prefs {
+    /// C307: the player's own choice, or on with Modern battle controls.
+    pub fn minimap_view_on(&self) -> bool {
+        self.minimap_view.unwrap_or(self.battle_controls == BattleControls::Modern)
+    }
+
     /// The eleven settings both speed spinners step through.
     pub const SPEED_STEP: i32 = 10;
     pub const SPEED_MIN: i32 = 0;

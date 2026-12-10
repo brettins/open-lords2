@@ -11,6 +11,7 @@ pub use sound_tests::*;
 mod close_tests;
 pub use close_tests::*;
 mod ours_rows_tests;
+mod battlefield_page_tests;
 
 use super::*;
 use super::page_quirks::*;

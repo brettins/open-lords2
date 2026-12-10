@@ -12,6 +12,8 @@ mod modern;
 pub use modern::*;
 mod modern_keys;
 pub use modern_keys::*;
+mod pan;
+pub use pan::*;
 
 use super::*;
 

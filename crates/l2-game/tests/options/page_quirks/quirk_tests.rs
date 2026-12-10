@@ -12,14 +12,14 @@ use l2_game::Game;
 use l2_kingdom::{Quirk, Quirks};
 
 #[test]
-fn four_pages_are_the_originals_and_one_is_ours() {
+fn four_pages_are_the_originals_and_two_are_ours() {
     let mine: Vec<Page> = Page::ALL.into_iter().filter(|p| p.is_ours()).collect();
-    assert_eq!(mine, vec![Page::Quirks], "exactly one page is ours");
+    assert_eq!(mine, vec![Page::Quirks, Page::Battlefield], "C62's list and C307's fold");
     for page in Page::ALL {
         assert_eq!(page.screen_id().is_some(), !page.is_ours(), "{page:?}");
         assert_eq!(page.painter().is_some(), !page.is_ours(), "{page:?}");
         assert_eq!(page.group().is_some(), !page.is_ours(), "{page:?}");
-        assert_eq!(page.rows().is_empty(), page.is_ours(), "{page:?}");
+        assert_eq!(page.rows().is_empty(), page.is_quirks(), "{page:?}");
     }
 }
 
