@@ -13266,6 +13266,54 @@ page down, `Canvas::origin_y` draws it there, and `Event::map_y` maps the pointe
 place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `ours_rows_tests.rs`
 `a_page_with_rows_of_ours_sits_centred_on_the_map_area_and_its_rows_answer_there`, ablated.
 
+**C307 — The battle overview shows the view as an outline, and a held press on it moves the view. Ours, behind one switch.**
+Issue #169; the maintainer, in a battle with Modern controls on a wide screen: *"I cannot 'click and
+drag' the battle minimap as I would expect in an rts, I want the 'white window' that shows me what I
+am currently seeing"*. **The original has neither.** `Overview_DrawRows` (`0x004BC51A`) draws 2 × 2
+cell frames and no line (C192) `[V]`. `BattleMap_Click` (`0x00432443`) runs from
+`Screen_FrameInput`'s epilogue on `g_mouseLeftPressed || g_mouseRightPressed` (`00420000.c:7702`):
+a left press with men held (`DAT_00553078`), no oil-only selection (`DAT_0053E8BC`) and the battle
+running (`DAT_0053F238 == 0`) is `Battle_OrderSelection(x, y)`; any other press is
+`cam = (x − 7, y − 7)` and `FUN_0047ED34`'s clamp `[V]`. It reads no held button, so one press is
+one jump. On the campaign map `Minimap_Click` (`0x0043253A`) answers the left press only: off
+screens 5 and 6, a pixel of `g_minimapCounty` whose county has a town tile selects the county and
+runs `Map_CentreOnTile` on that tile, and any hit in the raster returns 1, which drops the screen
+to 0 `[V]`.
+**The outline**: `battlefield::view_box`, the overview's pixels over the cells the camera draws,
+`cam + Wide::first() ..= cam + Wide::last()` across and `first_row() ..= last_row()` down, a
+part-column counted, cut to the 80 cells, two pixels a cell. It reads the same `Camera` the field is
+drawn from, so it follows the scroll, C300's width and C291's zoom; past a 1440 frame zoomed out it
+is the whole panel across. One pixel in index `0x20`, the drag band's own (`Battlefield_DrawBand`
+`0x0041298A`), which is white in `t32_bat1.256` and `t32_stn1.256` `[V]` by reading both. No art.
+**The drag**: a left press on the overview that *looks* sets `LiveBattle::pan`, and while it is set
+each pointer move runs `look_at` on the pointer's cell (off the panel, the nearest cell), which is
+the press's own `− 7`: at 640 the outline's middle is the pointer's cell, wider or zoomed out it is
+within a cell of it. The release ends it. A press that *orders* holds nothing: Classic's ordering
+press above, and Modern's armed attack-move (C272). So:
+
+| | press on the overview | held and moved | release |
+|---|---|---|---|
+| Classic, men held, running | the original's order | nothing | nothing |
+| Classic, otherwise | the original's look | the view follows | ends the pan |
+| Modern, `A` armed | attack-move, as C272 | nothing | nothing |
+| Modern, otherwise | look, as C272 | the view follows | ends the pan |
+
+Modern's right click on the overview is still its move order. While a pan is held the right click
+does nothing, the release is not Classic's `Battle_OrderClicked` (`0x0043C57D`) order, and the
+pointer at a frame edge does not scroll (`Map_ScrollStep`): a drag sends no command. `pan` and
+`cam` are per seat, out of the digest and the save (`docs/netcode.md`).
+**The switch**: `Prefs::minimap_view`, `MinimapView=` in `prefs.ini`. Unset, it is on with Modern
+battle controls and off with Classic, so a Classic seat's panel is the original's; a press on the
+row makes it the player's own choice from then on. Display was full (C291), so its fourth row of
+ours is now the button *Battlefield view*, which opens a page of ours over Display's own box: *Zoom out (Z)*
+(C291's row, moved) and *View box on minimap*. The presets (#133) own it: Enhanced on, Classic off.
+**Left out: the campaign minimap.** Its raster is a drawn picture and no projection of the tile
+plane was found that places a view on it `[I]`: the original needs none, since `Minimap_Click` goes
+through the county's town tile. A drag there would also fight that press, which selects a county
+and centres on its town, not on the pointer. Both are in the follow-up issue the PR names.
+Tests: `screens/battlefield/pan_tests.rs`, `options/widget_tests/ours_rows_tests.rs`, `prefs.rs`.
+
+
 **C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
 A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the
 pointer. Two causes, both measured (`LORDS2_REMOTE`'s `timing <name>`, `frame_log.rs`; the numbers

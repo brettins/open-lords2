@@ -200,6 +200,7 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | right | move, or attack the enemy under the cursor |
 | A, then left | attack-move, on the field or the minimap; the attack cursor shows while A is armed (#168) |
 | right or Escape, while A is armed | cancel attack-move; nothing is sent, and the next Escape opens the quit box |
+| left on the minimap, held | the view follows the pointer, shown as an outline on the minimap; nothing is sent. Either scheme, with *View box on minimap* on (#169, C307) |
 | S / H | stop / hold (classic's `H` is line; modern moves line to `L`) |
 | L / C | line / column; `V` stays an alias for column |
 | M | merge the selected units |
