@@ -55,6 +55,8 @@ rm -f "$NIGHTLY_DIR/stopped"
   done ) &
 WATCH=$!
 START=$(date +%s)
+# The unit's 45 minute limit arrives as SIGTERM.
+trap 'line "$SHA stopped after $(( $(date +%s) - START ))s: time limit"; kill "$WATCH" 2>/dev/null; exit 0' TERM
 ( cd "$WT" && exec env -u DISPLAY -u WAYLAND_DISPLAY \
     HOME="$NIGHTLY_DIR/home" XDG_DATA_HOME="$NIGHTLY_DIR/home/.local/share" XDG_CONFIG_HOME="$NIGHTLY_DIR/home/.config" \
     TMPDIR="$NIGHTLY_DIR/tmp" CARGO_HOME="$REAL_HOME/.cargo" RUSTUP_HOME="$REAL_HOME/.rustup" \
@@ -70,7 +72,7 @@ if [ -e "$NIGHTLY_DIR/stopped" ]; then line "$SHA stopped after ${SECS}s: a game
 count() { awk -v k="$1" '/^test result:/{for(i=2;i<=NF;i++)if($i==k)n+=$(i-1)}END{print n+0}' "$OUT"; }
 PASSED=$(count 'passed;')
 FAILED=$(count 'failed;')
-SKIPPED=$(grep -acE '^\s*SKIP |skip(ping|ped)\b' "$OUT")
+SKIPPED=$(grep -acE '^\s*SKIP |^skipping: ' "$OUT")
 PREV=$(grep -aoE 'skipped [0-9]+' "$LOG" 2>/dev/null | tail -1 | grep -oE '[0-9]+')
 VERDICT=green; [ "$CODE" -eq 0 ] || VERDICT=RED
 line "$SHA $VERDICT passed $PASSED failed $FAILED skipped $SKIPPED (was ${PREV:-none}) in ${SECS}s"
@@ -108,7 +110,8 @@ else
   NUM=${URL##*/}
 fi
 [ -n "$NUM" ] || exit 0
-IDS=$(gh api graphql -f query="{repository(owner:\"{owner}\",name:\"{repo}\"){issue(number:$NUM){id} planningStatuses(first:20){nodes{id name}}}}" \
+IDS=$(gh api graphql -F owner='{owner}' -F name='{repo}' -F number="$NUM" \
+  -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){id} planningStatuses(first:20){nodes{id name}}}}' \
   -q '.data.repository|[.issue.id,(.planningStatuses.nodes[]|select(.name=="Todo")|.id)]|join(" ")' 2>/dev/null)
 set -- $IDS
 [ $# -eq 2 ] && gh api graphql -f query="mutation{setIssueStatus(input:{issueId:\"$1\",statusId:\"$2\"}){issue{id}}}" >/dev/null 2>&1
