@@ -36,7 +36,7 @@ impl Kingdom {
         let errand = m.mission == join || o.mission == join;
         if matches!(okind, UnitKind::Army | UnitKind::PeasantMob) {
             if mo == oo {
-                // :4267-4272 occupant human: walks over unless `+0x152` names it, CNEW-garrison-lifecycle [V].
+                // :4267-4272 occupant human: walks over unless `+0x152` names it, C301 [V].
                 if human && merge as usize != occ {
                     return Arm::Over;
                 }

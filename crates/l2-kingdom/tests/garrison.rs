@@ -242,7 +242,7 @@ fn an_ai_garrison_is_not_marched_out_by_its_own_lord() {
 }
 
 /// `Army_GarrisonApply` (`0x004A79A3`) hands a second band to `Army_Combine` (`0x004AA181`), which
-/// posts `L2.eng` 167 and merges nothing; the arrival stays outside. CNEW-garrison-lifecycle. Its ablation: the
+/// posts `L2.eng` 167 and merges nothing; the arrival stays outside. C301. Its ablation: the
 /// `TwoMercenaryBands` letter in `tick.rs`'s castle-building arm.
 #[test]
 fn an_army_with_a_band_is_turned_away_from_a_garrison_with_one_and_told_why() {

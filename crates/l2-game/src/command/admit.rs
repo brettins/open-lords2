@@ -98,7 +98,7 @@ claims! {
     };
     LeaveCastle |o| vec![OwnUnit(o.unit)];
     DisbandArmy |o| vec![OwnUnit(o.army)];
-    // [D] CNEW-garrison-lifecycle: `+0x152` names the mover's own army; `Unit_EnterOccupiedTile`
+    // [D] C301: `+0x152` names the mover's own army; `Unit_EnterOccupiedTile`
     // (`0x004658C1`) merges only one owner's.
     MoveUnit |o| {
         let mut c = vec![OwnUnit(o.unit), Tile(o.dest)];

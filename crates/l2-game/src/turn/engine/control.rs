@@ -300,7 +300,7 @@ fn advance(game: &mut Game, resume: Resume, interactive: bool) -> TurnStep {
                     p.opening && p.stage == Stage::Begin && p.question.is_none() && p.unseen.is_none()
                 });
                 if opened && game.kingdom.turn.phase == Phase::PlayersTurn {
-                    // CNEW-garrison-lifecycle: the combine question is asked at order time; headless keeps the progress.
+                    // C301: the combine question is asked at order time; headless keeps the progress.
                     if interactive {
                         game.turn.take();
                     }

@@ -175,7 +175,7 @@ impl MapScreen {
     /// merchant screen's price arithmetic. So the trading screen is reachable
     /// only by clicking a merchant on the map.
     ///
-    /// `county` is `g_pickedTileCounty`, the clicked tile's, not the merchant's `+0x10` (CNEW-garrison-lifecycle).
+    /// `county` is `g_pickedTileCounty`, the clicked tile's, not the merchant's `+0x10` (C301).
     ///
     /// // arm: 0x0043CE1A/merchant left-release
     pub(super) fn click_merchant(&mut self, ctx: &mut Ctx, unit: usize, county: u8) -> Transition {
@@ -220,7 +220,7 @@ impl MapScreen {
             return Transition::Push(ScreenId::Confirm(ask));
         }
         // Map_ConfirmMoveOrder 0x004A9252 `:3850` MoveOrder_Confirm, whose 0x11E test is inside it;
-        // CNEW-garrison-lifecycle closes C226.
+        // C301 closes C226.
         l2_net::trace!("call", 0x004A983B, "MoveOrder_Confirm", unit = unit as i64);
         if super::garrison::town_refusal(ctx, hover.town) {
             return Transition::Stay;

@@ -101,7 +101,7 @@ fn a_garrisoned_castle_flies_the_garrisons_shield_and_an_empty_one_flies_nothing
     let town_shield = game.kingdom.realms[owner].shield_index;
     let garrison_shield = if town_shield == 5 { 1 } else { town_shield + 1 };
 
-    // CNEW-garrison-lifecycle: the garrison is an army, restored through the station.
+    // C301: the garrison is an army, restored through the station.
     let (ax, ay) = (game.kingdom.counties[county].anchor_x, game.kingdom.counties[county].anchor_y);
     let army = l2_kingdom::Unit::new(l2_kingdom::UnitKind::Army, owner as u8, ax, ay);
     let unit = game.kingdom.campaign.units.spawn(army).expect("a free slot");

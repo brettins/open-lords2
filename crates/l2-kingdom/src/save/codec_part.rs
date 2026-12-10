@@ -657,7 +657,7 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   (00490000.c:3455-3461; read at 00480000.c:4393).
 /// * 37 — `Pair::gift_offered`, 4 bytes after each pair's `help_price_multiple`
 ///   (#29). **Refusal**: a defaulted load refuses an honest gift's reply.
-/// * 38 — `+0x152`, one byte per unit; the castle link checked on load (CNEW-garrison-lifecycle). **Refusal**.
+/// * 38 — `+0x152`, one byte per unit; the castle link checked on load (C301). **Refusal**.
 pub const VERSION: u32 = 38;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
@@ -689,7 +689,7 @@ pub enum LoadError {
     MapSize(u32),
     /// More mercenary bands in play than there are bands.
     BandCount(u32),
-    /// CNEW-garrison-lifecycle: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
+    /// C301: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
     Station(crate::station::StationError),
 }
 

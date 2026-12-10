@@ -45,7 +45,7 @@ impl MapScreen {
                 return Transition::Stay;
             }
         }
-        // Map_Click 0x0043CE1A: Map_ResolvePick 0x0046D5FE, then one dispatch (CNEW-garrison-lifecycle).
+        // Map_Click 0x0043CE1A: Map_ResolvePick 0x0046D5FE, then one dispatch (C301).
         if let Some(p) = self.pick_at(&Ctx { game: ctx.game, assets: ctx.assets }, x, y) {
             return self.click_pick(ctx, p, (x, y));
         }

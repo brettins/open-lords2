@@ -179,7 +179,7 @@ impl Scenario {
             c.herd_crowding = land::herd_crowding(&tables, c.herd, c.fields_cattle);
         }
 
-        // C59: county `+0x1BC` is derived from unit `+0x198`; CNEW-garrison-lifecycle: through the station.
+        // C59: county `+0x1BC` is derived from unit `+0x198`; C301: through the station.
         l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &self.garrisons)
             .expect("Scenario::read refuses what restore refuses");
         k

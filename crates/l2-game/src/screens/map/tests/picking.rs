@@ -227,7 +227,7 @@ fn clicking_your_transport_starts_no_march() {
 }
 
 /// `Map_Click` (`0x0043CE1A`)'s kind-3 arm tests `g_pickedTileCounty`, the clicked tile's county,
-/// not the merchant's `+0x10` (CNEW-garrison-lifecycle). Its ablation: `click_merchant` reading `u.county`.
+/// not the merchant's `+0x10` (C301). Its ablation: `click_merchant` reading `u.county`.
 #[test]
 fn a_merchant_is_traded_with_by_the_county_of_the_tile_it_stands_on() {
     let assets = crate::game::Assets::placeholder();

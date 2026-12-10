@@ -72,7 +72,7 @@ fn the_tile_panel_draws_an_intact_castles_tax_bonus_barracks_and_garrison() {
     );
 
     // **A garrison, and then the other owner's.** The painter reads only `owner` and `+0x168`;
-    // CNEW-garrison-lifecycle: the garrison is an army, restored through the station.
+    // C301: the garrison is an army, restored through the station.
     let (x, y) = l2_kingdom::map::coords(tile);
     let mut army = l2_kingdom::Unit::new(l2_kingdom::UnitKind::Army, player, x, y);
     army.men = 40;

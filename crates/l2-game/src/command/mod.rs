@@ -81,7 +81,7 @@ macro_rules! commands {
 
 commands! {
     0 OrderCastle,
-    // 1: CombineArmies, retired by CNEW-garrison-lifecycle.
+    // 1: CombineArmies, retired by C301.
     2 ValidateSiegeLink,
     3 Trade,
     4 PayForHelp,

@@ -21,14 +21,14 @@
       "line": 41,
       "address": "0x004A79A3",
       "verdict": "match",
-      "note": "re-pointed by CNEW-garrison-lifecycle: the body moved to station/garrison.rs"
+      "note": "re-pointed by C301: the body moved to station/garrison.rs"
     },
     {
       "file": "crates/l2-kingdom/src/station/garrison.rs",
       "line": 136,
       "address": "0x00437535",
       "verdict": "match",
-      "note": "fixed in 1dee281c: Leave no longer sounds; was a march sound on the jump out.; re-pointed by CNEW-garrison-lifecycle: the body moved to station/garrison.rs"
+      "note": "fixed in 1dee281c: Leave no longer sounds; was a march sound on the jump out.; re-pointed by C301: the body moved to station/garrison.rs"
     },
     {
       "file": "crates/l2-kingdom/src/ai_army/army/movement.rs",

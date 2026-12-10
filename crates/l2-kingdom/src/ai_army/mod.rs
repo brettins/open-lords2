@@ -30,7 +30,7 @@
 //!
 //! * **The garrison eviction's battle.** `FUN_00437535` starts a battle when
 //!   the evicted garrison had a besieger. [`Kingdom::run_ai_move_armies`]
-//!   returns the pair on `MoveReport::sorties` for `l2_game` to fight (CNEW-garrison-lifecycle).
+//!   returns the pair on `MoveReport::sorties` for `l2_game` to fight (C301).
 
 mod wants;
 pub use wants::*;

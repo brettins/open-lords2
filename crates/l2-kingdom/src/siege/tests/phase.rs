@@ -36,7 +36,7 @@ fn the_phase_opens_by_breaking_links_that_no_longer_agree() {
     crate::station::leave(T, &map, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), g, 1);
     start_phase(&counties, &mut units);
     assert_eq!(units.get(army).unwrap().besieging_county, 0);
-    // `FUN_00437535` (`0x00437535`) keeps `+0x19A` for its sortie; CNEW-garrison-lifecycle: the sweep no longer
+    // `FUN_00437535` (`0x00437535`) keeps `+0x19A` for its sortie; C301: the sweep no longer
     // reaches a garrison that left.
     assert_eq!(units.get(garrison).unwrap().besieged_by, army as u8);
 }

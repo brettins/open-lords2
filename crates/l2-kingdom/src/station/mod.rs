@@ -1,6 +1,6 @@
 //! The castle link, unit `+0x198` and county `+0x1BC`: `Army_GarrisonApply` (`0x004A79A3`)
 //! writes both in one block, and only `FUN_00437535` (`0x00437535`) and `Army_Destroy`
-//! (`0x004AA039`) clear them [V]. CNEW-garrison-lifecycle: this module is their one writer, and `tests.rs` fails
+//! (`0x004AA039`) clear them [V]. C301: this module is their one writer, and `tests.rs` fails
 //! on any other.
 
 mod garrison;
@@ -22,7 +22,7 @@ impl Posting {
         self.garrison
     }
 
-    /// The save codec's door, CNEW-garrison-lifecycle; `check` runs on the decoded whole.
+    /// The save codec's door, C301; `check` runs on the decoded whole.
     pub(crate) fn from_raw(garrison: u8) -> Posting {
         Posting { garrison }
     }
@@ -39,14 +39,14 @@ impl Keep {
         self.unit
     }
 
-    /// The save codec's door, CNEW-garrison-lifecycle; `check` runs on the decoded whole.
+    /// The save codec's door, C301; `check` runs on the decoded whole.
     pub(crate) fn from_raw(unit: usize) -> Keep {
         Keep { unit }
     }
 }
 
 /// An army with `+0x198` set: the garrisoned panel table `0x004DC5A8` hands only this to
-/// `FUN_00437535` (`0x00437535`) [V]. CNEW-garrison-lifecycle: used in the statement that takes it.
+/// `FUN_00437535` (`0x00437535`) [V]. C301: used in the statement that takes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Garrison {
     unit: usize,
@@ -64,7 +64,7 @@ impl Garrison {
 }
 
 /// An army with `+0x198` 0: the field table `0x004DC560` is the only one holding
-/// `Panel_MoveButton` (`0x004371CE`) [V]. CNEW-garrison-lifecycle: used in the statement that takes it.
+/// `Panel_MoveButton` (`0x004371CE`) [V]. C301: used in the statement that takes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FieldArmy {
     unit: usize,
@@ -76,7 +76,7 @@ impl FieldArmy {
     }
 }
 
-/// CNEW-garrison-lifecycle: the ways a loaded or built state breaks the `+0x198`/`+0x1BC` pair.
+/// C301: the ways a loaded or built state breaks the `+0x198`/`+0x1BC` pair.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StationError {
     /// A `+0x198` posting or a `+0x1BC` keep names an empty slot.
@@ -137,7 +137,7 @@ pub fn field_army(units: &Units, unit: usize) -> Option<FieldArmy> {
     Some(FieldArmy { unit })
 }
 
-/// CNEW-garrison-lifecycle: the door for a loaded or built state. Writes each `+0x198`, derives every `+0x1BC` from
+/// C301: the door for a loaded or built state. Writes each `+0x198`, derives every `+0x1BC` from
 /// them, and refuses a pair `Army_GarrisonApply` (`0x004A79A3`) could not have written.
 pub fn restore(
     counties: &mut [County; MAX_COUNTIES],
@@ -161,7 +161,7 @@ pub fn restore(
     check(counties, units)
 }
 
-/// CNEW-garrison-lifecycle: both directions of the pair, and `0x004A79A3`'s `+0x1C = 0`.
+/// C301: both directions of the pair, and `0x004A79A3`'s `+0x1C = 0`.
 pub(crate) fn check(counties: &[County; MAX_COUNTIES], units: &Units) -> Result<(), StationError> {
     for (id, c) in counties.iter().enumerate().skip(1) {
         let unit = c.keep.unit;

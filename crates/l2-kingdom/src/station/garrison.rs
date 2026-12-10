@@ -115,8 +115,8 @@ pub fn leave(
 
 /// `FUN_004A60B9` (`0x004A60B9`) calls `FUN_00437535` on an AI army whose mission is still 5
 /// after `County_MakeIndependent` (`0x004AC3C6`) turned it out: it steps to a free tile once more.
-/// [D] CNEW-garrison-lifecycle: its `+0x1BC = 0` would clear another army's castle link, so it is not made
-/// (docs/bugs.md NNEW-ai-exit-repeat).
+/// [D] C301: its `+0x1BC = 0` would clear another army's castle link, so it is not made
+/// (docs/bugs.md N303).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn step_out(
     t: &Tables,
@@ -133,7 +133,7 @@ pub(crate) fn step_out(
     turn_out(t, map, counties, realms, units, names, bands, army.unit, county, false, difficulty)
 }
 
-/// `FUN_00437535` (`0x00437535`); `garrisoned` is the `+0x1BC = 0` write, CNEW-garrison-lifecycle.
+/// `FUN_00437535` (`0x00437535`); `garrisoned` is the `+0x1BC = 0` write, C301.
 #[allow(clippy::too_many_arguments)]
 fn turn_out(
     t: &Tables,
@@ -170,7 +170,7 @@ fn turn_out(
 }
 
 /// `Battle_ReturnToCampaign` (`0x004AB383`) clears `+0x1BC` of a losing garrison and destroys it
-/// in the same call. [D] CNEW-garrison-lifecycle: `+0x198` is cleared with it, so no half-link stands while
+/// in the same call. [D] C301: `+0x198` is cleared with it, so no half-link stands while
 /// `County_ChangeOwner` (`0x004A72FE`) runs.
 pub(crate) fn vacate(counties: &mut [County; MAX_COUNTIES], units: &mut Units, g: Garrison) {
     if let Some(c) = counties.get_mut(g.county as usize) {

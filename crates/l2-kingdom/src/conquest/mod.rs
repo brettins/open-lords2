@@ -129,7 +129,7 @@ pub enum CastleArrival {
     Garrisoned(usize),
     GarrisonFull,
     /// `Army_Combine` (`0x004AA181`) refused the sitting garrison and the arrival: both carry a band.
-    /// `L2.eng` group 167 goes to the owner (CNEW-garrison-lifecycle).
+    /// `L2.eng` group 167 goes to the owner (C301).
     TwoMercenaryBands,
     Siege(Result<(), crate::siege::SiegeRefusal>),
     NotAnArmy,

@@ -52,7 +52,7 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
             Quirk::UnsownFieldLooksSown => "B294",
             Quirk::LostFieldCutsCropAgain => "B275",
-            Quirk::MergeFreesMercenaryBand => "BNEW-merge-band",
+            Quirk::MergeFreesMercenaryBand => "B302",
         }
     }
 

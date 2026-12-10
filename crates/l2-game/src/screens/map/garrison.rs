@@ -70,7 +70,7 @@ pub(crate) fn pick(h: Hover, unit: usize, dest: (u8, u8)) -> Option<Ask> {
     } else if h.field != 0 {
         Some(Ask::DestroyField { unit, dest, town }) // `:3865` Ui_OpenConfirm(10, …)
     } else if h.merge != 0 {
-        Some(Ask::Combine { unit, dest, into: h.merge }) // `:3861` Ui_OpenConfirm(5, …), CNEW-garrison-lifecycle
+        Some(Ask::Combine { unit, dest, into: h.merge }) // `:3861` Ui_OpenConfirm(5, …), C301
     } else if h.garrison != 0 {
         Some(Ask::Garrison { unit, county: h.garrison, dest })
     } else if h.siege != 0 {
@@ -157,7 +157,7 @@ pub(crate) fn hover_distance(field: &l2_kingdom::movement::DistanceField, dest: 
 
 /// MoveOrder_ConfirmCombine 0x004A975D: `men[into] + men[unit] < 0x5DD` orders the march with
 /// `Unit_OrderMove(…, into)`, else `Msg_Enqueue(0, g_localPlayer, 0x112, …)` (`004a0000.c:4009`).
-/// CNEW-garrison-lifecycle: the 0xA7 refusal is `Army_Combine` (`0x004AA181`)'s, on arrival.
+/// C301: the 0xA7 refusal is `Army_Combine` (`0x004AA181`)'s, on arrival.
 pub(crate) fn answer_combine(
     ctx: &mut Ctx,
     yes: bool,

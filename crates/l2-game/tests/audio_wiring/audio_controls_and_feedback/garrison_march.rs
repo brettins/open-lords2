@@ -69,7 +69,7 @@ fn a_garrison_leaving_its_castle_makes_no_march_sound() {
     assert!(!left.iter().any(|n| n == "army.wav"), "leaving the castle sounded: {left:?}");
 }
 
-/// CNEW-garrison-lifecycle: `Unit_MoveInFacing` (`0x00466D84`) moves one neighbour tile, so a
+/// C301: `Unit_MoveInFacing` (`0x00466D84`) moves one neighbour tile, so a
 /// field army two tiles on in one frame took `FUN_00437535`'s silent jump (`step_out`'s repeat
 /// exit). Ablation: the distance clause in `Director::hear_the_march`'s skip.
 #[test]
