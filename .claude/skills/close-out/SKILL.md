@@ -86,10 +86,32 @@ large screen. A crop the size of a thumbnail is not a picture.
   scaled up the same way, `<issue>-zoom-before.png` and `<issue>-zoom-after.png`.
 - PNG only, never a lossy format or a reduced palette. A few MB a file is fine.
 
-Hosting: a picture in a note must open in the browser when clicked, at full size. A release
-asset does not: it downloads. Pictures are embedded with ordinary markdown, `![what it shows](<url>)`,
-from the place the maintainer has chosen for QA pictures (the project manager names it). No
-image is ever committed to this repository (CLAUDE.md rule 1).
+Hosting: pictures are GitHub attachments, uploaded through the maintainer's own signed-in
+Chrome with the Claude in Chrome tools. A click on one opens it at full size. Release assets
+download when clicked and are not used; no image is ever committed (CLAUDE.md rule 1).
+
+1. Pick the connected browser that is signed in to GitHub and open any issue of the
+   repository in a tab of your own. If the page says "Sign in to comment", stop: see below.
+2. The comment box has no file input until its "Paste, drop, or click to add files" button
+   makes one and opens a file picker. In the page, patch `HTMLInputElement.prototype.click`
+   so a `type=file` input is given an `aria-label`, made visible and appended to
+   `document.body` instead of opening the picker; then click that button from script. `find`
+   now returns the input.
+3. `file_upload` the pictures to it, under 10 MB a call. GitHub writes one `<img ... alt="<file
+   name>" src="https://github.com/user-attachments/assets/<id>">` line per file into the
+   comment box. Read the box, keep the name-to-URL pairs, and empty the box. The input is
+   used up: make a new one for the next batch. **Never press Comment.** The box is only a way
+   to get URLs.
+4. GitHub refuses uploads after about a hundred in a few minutes (`Failed to upload` lines in
+   the box). Stop, wait a quarter of an hour, and send the refused files again in small batches.
+5. Put the URLs in the note as `![what it shows](<url>)`. An attachment that no posted
+   comment uses yet answers 404 to anyone else; after posting, fetch every URL in the note and
+   check each answers 200.
+6. Close your tab.
+
+When his Chrome is not running or not signed in, the hand-off is posted with
+`**Pictures:** pending` and the project manager is told in the same turn. Never a path, never
+a release link.
 
 ## 5. Write the note
 
@@ -117,11 +139,11 @@ other section:
 
 Before:
 
-![<what it shows>](<pictures url>/<issue>-before.png)
+![<what it shows>](<attachment url of the before picture>)
 
 After:
 
-![<what it shows>](<pictures url>/<issue>-after.png)
+![<what it shows>](<attachment url of the after picture>)
 ```
 
 - Never write "reproduced" about a fix: to a tester it means the bug was seen.

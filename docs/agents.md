@@ -240,9 +240,10 @@ maintainer's own play:
    `docs/shots/<branch>/` or a build of the merge's parent, at a size a person can read: a
    640x480 capture scaled by a whole number with nearest-neighbour, a wide or high-resolution
    change captured at 1920x1080 or larger, and a second, enlarged pair of the changed area
-   when it is small on the frame. They are shown in the note with ordinary markdown image
-   links from the place the maintainer has chosen for QA pictures, so a click opens the full
-   picture; a release asset downloads and is not used. A hand-off for a visible change always
+   when it is small on the frame. They are GitHub attachments, uploaded through the
+   maintainer's signed-in Chrome and shown with ordinary markdown image links, so a click
+   opens the full picture; a release asset downloads and is not used. When his Chrome is not
+   there, the note says pictures are pending and the project manager is told. A hand-off for a visible change always
    shows its pictures; if none exists, one is taken. Nothing posted to GitHub names a file or
    folder on someone's disk. No picture shows a person's name: test runs use the player
    name `Player`, and every frame is looked at for a name before it goes up. No image is ever committed to this repository (CLAUDE.md rule 1);
