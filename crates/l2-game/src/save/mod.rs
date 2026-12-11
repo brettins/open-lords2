@@ -161,12 +161,25 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
         return Err(LoadError::Corrupt { expected, actual });
     }
 
-    let kingdom = l2_kingdom::save::decode(&body[header.prefix_len..], tables)?;
+    let world = &body[header.prefix_len..];
+    let kingdom = l2_kingdom::save::decode(world, tables)?;
 
     let mut reader = Reader::new(&body[..header.prefix_len]);
-    let game = decode_prefix(&mut reader, kingdom)?;
+    let mut game = decode_prefix(&mut reader, kingdom)?;
     reader.finish()?;
+    if world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < 38) {
+        offers_from_the_queue(&mut game);
+    }
     Ok(game)
+}
+
+/// #160: a world saved before version 38 recorded no alliance offer; its queued prompts are
+/// the offers it had.
+fn offers_from_the_queue(game: &mut Game) {
+    let queued = game.messages.waiting().into_iter().chain(game.messages.open().copied());
+    for r in queued.filter(|r| r.answer_widgets() == Some(crate::message::Prompt::AcceptAlliance)) {
+        l2_kingdom::diplomacy::offer_alliance(&mut game.kingdom.realms, r.from, r.to);
+    }
 }
 
 /// **`FUN_004976A1` (`0x004976A1`)** — what `Save_Read` (`0x004ADFE6`) runs once

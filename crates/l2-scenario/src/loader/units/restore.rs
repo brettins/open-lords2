@@ -233,6 +233,7 @@ impl Scenario {
                             has_mail: f.has_mail,
                             help_price_multiple: f.help_price_multiple,
                             gift_offered: 0,
+                            alliance_offered: false,
                         };
                     }
                     p
