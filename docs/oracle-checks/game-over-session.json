@@ -1,0 +1,8 @@
+{ "reviewed": "ccdde1a47867827c4329378e73d7fbb9fe0a8a30",
+  "date": "2026-12-10",
+  "behaviours": [
+    { "file": "crates/l2-game/src/net/start.rs", "line": 81, "address": "0x00432B05", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 222, "address": "0x0042FF10", "verdict": "departure", "note": "[D] #233: net.lockstep beside the Custom test so pre-#233 network saves leave on the frame as :7521 does" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 148, "address": "0x0042FF10", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 171, "address": "0x004B74CE", "verdict": "departure", "note": "[D] #233: original returns network seats via App_IdleFrame -> FUN_00497A34(1) to setup page 4 with the session open; ours goes to the title and closes it (C257)" }
+  ] }

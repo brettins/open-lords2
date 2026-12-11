@@ -266,7 +266,11 @@ impl BattlefieldScreen {
             let other = if side == l2_sim::SIDE_A { l2_sim::SIDE_B } else { l2_sim::SIDE_A };
             let ending = crate::screens::ratings::ending_of(live.conclusion, side);
             let (mine, theirs) = (live.runner.survivors(side), live.runner.survivors(other));
-            ctx.game.battle_master.finish(mine, theirs, ending);
+            // [V] FUN_00433DEB `00430000.c:1226-1232` has no Battle_WriteBackCasualties before
+            // FUN_0042C64F; Battle_CheckOutcome `00470000.c:3463` has. [I] so the sheet charges no losses.
+            if !live.abandoned {
+                ctx.game.battle_master.finish(mine, theirs, ending);
+            }
             let (a, b) = crate::screens::ratings::score(&ctx.game.battle_master.last);
             let realms = ctx.game.battle_master.last.realms;
             let name = |r: u8| {

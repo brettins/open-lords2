@@ -236,7 +236,7 @@ fn a_man_hitting_a_wall_takes_the_attacking_role() {
 /// `FUN_00488793` / `FUN_00488436`, which write no `facingDrawn` and step
 /// `animPhase` for the oil pot alone, in both (`3364`, `3327`) — `+= 1`
 /// **clamped** at 0x2F, not `% 48`, and the seed `(index * 9 + x * 16) & 0x3F`
-/// reaches 63. A ram's counter never moves.
+/// reaches 63. A ram's counter moves in state 14 alone, below.
 #[test]
 fn a_siege_engine_keeps_its_counter_out_of_the_walk_and_strike_arms() {
     let mut r = pair(Troop::BatteringRams, Troop::Oil, 4);
@@ -254,4 +254,22 @@ fn a_siege_engine_keeps_its_counter_out_of_the_walk_and_strike_arms() {
     assert_eq!(r.fighters[1].phase, 0, "0x2F is a clamp, not a wrap");
     r.stand(1);
     assert_eq!(r.fighters[1].phase, 1);
+}
+
+/// `FUN_0048895E` (`00480000.c:3429-3431`): troop 9 alone, `animPhase - 1`, and the
+/// unsigned `0x8F < animPhase` catches both the wrap past zero and a seed above it.
+#[test]
+fn the_engine_at_work_counts_a_ram_down_and_no_other_engine() {
+    let mut r = pair(Troop::BatteringRams, Troop::Catapults, 4);
+    r.fighters[0].phase = 1;
+    r.fighters[1].phase = 7;
+    r.engine_work(0);
+    r.engine_work(1);
+    assert_eq!((r.fighters[0].anim, r.fighters[0].phase), (Motion::Attacking, 0));
+    assert_eq!(r.fighters[1].phase, 7, "a catapult's arm is `reload_counter`");
+    r.engine_work(0);
+    assert_eq!(r.fighters[0].phase, RAM_BEAM_TOP, "past zero");
+    r.fighters[0].phase = 0xC8;
+    r.engine_work(0);
+    assert_eq!(r.fighters[0].phase, RAM_BEAM_TOP, "a seed above the ceiling");
 }

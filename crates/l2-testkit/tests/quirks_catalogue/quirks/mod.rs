@@ -139,7 +139,7 @@ fn presentation(root: &Path) -> (Vec<(String, String)>, Vec<String>) {
     let src = read(root, "crates/l2-game/src/game/quirk_set.rs");
 
     let table = src
-        .split("pub const PRESENTATION: &[(&str, &str)] = &[")
+        .split("pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[")
         .nth(1)
         .expect("l2_game::game::PRESENTATION is what this check joins on; it has moved");
     let table = table.split("];").next().unwrap_or("");

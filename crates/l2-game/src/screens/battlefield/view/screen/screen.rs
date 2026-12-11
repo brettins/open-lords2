@@ -252,7 +252,8 @@ impl Screen for BattlefieldScreen {
         }
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
-        if ctx.game.battle.as_ref().is_some_and(|b| b.autocalc) {
+        // FUN_00433DEB 0x00433DEB, the same box's yes to prompt 1 in a skirmish (`abandoned`).
+        if ctx.game.battle.as_ref().is_some_and(|b| b.autocalc || b.abandoned) {
             self.redraw = true;
             return self.settle(ctx);
         }

@@ -19,6 +19,8 @@ mod trade_tests;
 mod admit_tests;
 #[cfg(test)]
 mod admit_battle_tests;
+#[cfg(test)]
+mod amount_tests;
 
 pub use admit::Claim;
 pub use orders::*;
