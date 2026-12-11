@@ -37,13 +37,7 @@ function tryGit(cwd, ...args) {
 }
 const lines = (s) => (s ? s.split('\n').filter(Boolean) : []);
 
-const unquote = (s) => s.replace(/^["']|["']$/g, '');
-
-function repoDir(command, at) {
-  const cds = [...command.slice(0, at).matchAll(/(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|\S+)/g)];
-  const dir = cds.length ? unquote(cds[cds.length - 1][1]) : process.env.CLAUDE_PROJECT_DIR || process.cwd();
-  return tryGit(dir, 'rev-parse', '--show-toplevel');
-}
+const { shellDir, startDir, unquote } = require('./shell-dir');
 
 const VALUED = /^(-o|--push-option|--repo|--receive-pack|--exec)$/;
 const short = (ref) => (ref || '').replace(/^refs\/heads\//, '');
@@ -154,10 +148,11 @@ function gate(repo, r, kind, needs, reviews, key) {
   return uncovered(repo, r, reviews, needing).map((c) => `  ${c.slice(0, 9)} ${git(repo, 'log', '-1', '--format=%s', c)}  (needs ${kind})`);
 }
 
-function main(command) {
-  const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)\s+)?push\b([^;&|\n]*)/.exec(command);
+function main(command, from) {
+  const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|[^\s;&|)]+)\s+)?push\b([^;&|)\n]*)/.exec(command);
   if (!push || /--dry-run|(^|\s)-n(\s|$)/.test(push[2])) return 0;
-  const repo = push[1] ? tryGit(unquote(push[1]), 'rev-parse', '--show-toplevel') : repoDir(command, push.index);
+  const at = shellDir(command, push.index, from);
+  const repo = tryGit(push[1] ? path.resolve(at, unquote(push[1])) : at, 'rev-parse', '--show-toplevel');
   if (!repo) return 0;
   const ts = targets(repo, push[2]);
   const protectedBranch = (d) => /^(main|master)$/.test(d || '');
@@ -202,14 +197,17 @@ let input = '';
 process.stdin.on('data', (c) => (input += c));
 process.stdin.on('end', () => {
   let command = '';
+  let from;
   try {
-    command = (JSON.parse(input.replace(/^﻿/, '')).tool_input || {}).command || '';
+    const parsed = JSON.parse(input.replace(/^﻿/, ''));
+    command = (parsed.tool_input || {}).command || '';
+    from = startDir(parsed);
   } catch (e) {
     process.stderr.write(`push-gate: could not read the tool call (${e.message}); allowing.\n`);
     process.exit(0);
   }
   try {
-    process.exit(main(command));
+    process.exit(main(command, from));
   } catch (e) {
     process.stderr.write(`push-gate: ${e.message}; allowing.\n`);
     process.exit(0);
