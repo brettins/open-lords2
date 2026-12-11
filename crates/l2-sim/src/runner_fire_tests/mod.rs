@@ -4,6 +4,7 @@ mod bridge_and_tower_tests;
 mod wood_and_proving_tests;
 mod ground_fire_tests;
 mod order_tests;
+mod engine_step_tests;
 use ground_fire_tests::*;
 
 use super::*;
@@ -45,6 +46,7 @@ fn stand(r: &mut BattleRunner, troop: Troop, side: Side, owner: u8, human: bool,
         moat_cell: None,
         moat_load: 0,
         polar: 0,
+        hand: 0,
         corpse: 0,
         delay: 0,
     });
