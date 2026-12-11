@@ -30,6 +30,8 @@ pub fn record(n: &Notice, player: u8) -> Option<Record> {
 }
 
 /// The season's notices in the order the passes made them; `enqueue` drops another realm's.
+/// Not called for a new game: `Game_NewGame` (`0x00497CED`) runs `Msg_Reset` after its
+/// `Season_Advance`, `00490000.c:3384-3387` `[V]`.
 pub fn post(game: &mut Game, report: &SeasonReport) {
     let player = game.player;
     for n in &report.notices {

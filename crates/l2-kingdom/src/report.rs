@@ -154,7 +154,7 @@ impl Message {
                 }
                 out
             }
-            // `00440000.c:7683-7689`: `0x80` carries no county.
+            // `Territory_SecedeMinorBlocks` (`0x0044AE51`) `00440000.c:7683-7689`: `0x80` carries no county.
             Message::CountySeceded { realm, county } => vec![plain(Reader::LocalIs(realm), 0, county)],
             Message::LandsDivide { realm, .. } => vec![plain(Reader::LocalIs(realm), 0, 0)],
             // `004a0000.c:5388-5395`

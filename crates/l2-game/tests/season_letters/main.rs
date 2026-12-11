@@ -1,6 +1,6 @@
 //! #257: each `Msg_Enqueue` (`0x00472BC5`) of a `Season_Advance` (`0x00448440`) pass, forced
 //! in a turn the engine runs frame by frame, and read off the ring the window pulls from.
-//! Ablation for every `told` below: `season_letters::post` in `turn/engine/control.rs`.
+//! Ablation for every `told` below: `season_letters::post` in `turn/engine/tick.rs`.
 
 use l2_game::message::{category, Record};
 use l2_game::Game;

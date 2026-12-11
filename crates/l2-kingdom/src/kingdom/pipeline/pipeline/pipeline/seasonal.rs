@@ -264,6 +264,7 @@ impl Kingdom {
                 } else {
                     Message::LandsDivide { realm: cut.realm, counties: cut.counties.len() as u8 }
                 };
+                // `Territory_SecedeMinorBlocks` (`0x0044AE51`) `00440000.c:7683`.
                 report.tell(m, cut.realm);
             }
         }

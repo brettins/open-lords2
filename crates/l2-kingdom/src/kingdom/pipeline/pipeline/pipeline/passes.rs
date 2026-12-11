@@ -142,6 +142,7 @@ impl Kingdom {
             &owner_is_human,
             &mut report.messages,
         );
+        // `Weather_UpdateAll` (`0x00449889`) `00440000.c:7209`: `owner == g_localPlayer`.
         report.address_from(raised, |county| self.counties[county as usize].owner);
     }
 
@@ -197,6 +198,7 @@ impl Kingdom {
             );
             self.apply_bankruptcy(id as u8, action);
         }
+        // `Wages_PayAll` (`0x004ACBD4`) and its `Army_Starve` (`0x004ACE5E`) name the realm.
         report.address_from(raised, |_| 0);
     }
 
