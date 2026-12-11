@@ -66,6 +66,7 @@ impl LiveBattle {
             armed: false,
             speed: 0,
             speed_beat: false,
+            abandoned: false,
         }
     }
 
@@ -191,10 +192,10 @@ impl LiveBattle {
         let mut x = cx as i32 - (at.0 * to.scale - to.x(0)).div_euclid(TILE);
         let mut y = cy as i32 - (at.1 * to.scale - to.y(0)).div_euclid(TILE);
         let last = DIM as i32 - 1;
-        let (left, right) = (self.cam.0 + from.first() <= 0, self.cam.0 + from.last_whole() >= last);
+        let (left, right) = (self.cam.0 + from.first_whole() <= 0, self.cam.0 + from.last_whole() >= last);
         let (top, bottom) = (self.cam.1 + from.first_row() <= 0, self.cam.1 + from.last_row() >= last);
         if left != right && !pointed {
-            x = if left { -to.first() } else { last - to.last_whole() };
+            x = if left { -to.first_whole() } else { last - to.last_whole() };
         }
         if top != bottom && !pointed {
             y = if top { -to.first_row() } else { last - to.last_row() };

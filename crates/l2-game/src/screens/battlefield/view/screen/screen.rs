@@ -80,13 +80,16 @@ impl Screen for BattlefieldScreen {
                 live.pointer_in = true;
                 live.update_hover();
                 if mode == Mode::Drag {
-                    if live.is_modern() {
+                    let held = if live.is_modern() {
                         live.m_drag_to(x, y);
+                        live.drag_holds(x, y)
                     } else {
-                        live.drag_to(x, y);
-                    }
+                        live.drag_to(x, y)
+                    };
                     // // arm: 0x0042FF10/drag-leaves-field hover
-                    if !live.hover.on_field {
+                    // Reached only when `Battle_DragSelect` returns 0, 00420000.c:7426-7436 [D]: a
+                    // box goes on over the panel and its release commits it. #91.
+                    if !held && !live.hover.on_field {
                         live.mode = Mode::Field;
                         live.drag = None;
                     }
@@ -249,7 +252,8 @@ impl Screen for BattlefieldScreen {
         }
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
-        if ctx.game.battle.as_ref().is_some_and(|b| b.autocalc) {
+        // FUN_00433DEB 0x00433DEB, the same box's yes to prompt 1 in a skirmish (`abandoned`).
+        if ctx.game.battle.as_ref().is_some_and(|b| b.autocalc || b.abandoned) {
             self.redraw = true;
             return self.settle(ctx);
         }

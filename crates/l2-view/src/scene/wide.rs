@@ -13,8 +13,8 @@ use super::*;
 pub struct Wide {
     /// The field's left edge: 0 at 640, `-extra` wider.
     pub left: i32,
-    /// Where the camera's column starts: whole tiles right of `left`, so the
-    /// first column is whole, and within half a tile of centring the window.
+    /// Where the camera's column starts: whole tiles left of `right`, so the
+    /// column by the panel is whole (#177), and within half a tile of centring the window.
     pub shift: i32,
     pub right: i32,
     pub top: i32,
@@ -61,7 +61,10 @@ impl Wide {
         let side = (spare / 2 + TILE / 2) / TILE * TILE;
         let rows = VIEW_ROWS as i32 * scale;
         let drop = (rows - VIEW_ROWS as i32) / 2 * TILE;
-        Wide { left, shift: left + side - ORIGIN_X, right, top: ORIGIN_Y * scale, rows, drop, scale }
+        // [D] C305, #177: a part-column falls at the frame's left edge, never beside the panel.
+        let margin = if (spare - side) % TILE == 0 { spare - side } else { side };
+        let shift = right - VIEW_COLS as i32 * TILE - margin - ORIGIN_X;
+        Wide { left, shift, right, top: ORIGIN_Y * scale, rows, drop, scale }
     }
 
     pub fn is_far(self) -> bool {
@@ -72,12 +75,17 @@ impl Wide {
         self.left / self.scale
     }
 
-    /// The first column drawn, from the camera's; whole at `left`.
+    /// The first column drawn, from the camera's; the frame's left edge may cut it.
     pub fn first(self) -> i32 {
-        (self.left - self.shift) / TILE
+        (self.left - self.shift).div_euclid(TILE)
     }
 
-    /// The last column drawn, from the camera's; the panel may cut it.
+    /// #177: the first column drawn whole.
+    pub fn first_whole(self) -> i32 {
+        -((self.shift - self.left).div_euclid(TILE))
+    }
+
+    /// The last column drawn, from the camera's; whole at the panel (#177).
     pub fn last(self) -> i32 {
         (self.right - 1 - self.shift).div_euclid(TILE)
     }
@@ -114,7 +122,7 @@ impl Wide {
     /// than the 80 cells, zoomed out past a 1440 frame, centres them.
     pub fn camera(self, x: i32, y: i32) -> Camera {
         let fit = |v: i32, lo: i32, hi: i32| if hi < lo { (lo + hi) / 2 } else { v.clamp(lo, hi) };
-        let x = fit(x, -self.first(), DIM as i32 - 1 - self.last_whole());
+        let x = fit(x, -self.first_whole(), DIM as i32 - 1 - self.last_whole());
         let y = fit(y, -self.first_row(), DIM as i32 - 1 - self.last_row());
         Camera { x: x.max(0) as usize, y: y.max(0) as usize, wide: self }
     }
@@ -124,7 +132,7 @@ impl Wide {
 mod tests {
     use super::*;
 
-    /// C300. Ablation, run: `side` without the rounding cuts the first column at 853.
+    /// C300, #177. Ablation, run: `shift` measured from `left` again leaves a part-column at the panel at 853.
     #[test]
     fn a_wide_field_keeps_the_original_window_in_its_middle() {
         assert_eq!(Wide::of(640), Wide::NONE);
@@ -135,31 +143,31 @@ mod tests {
         assert_eq!(Wide::NONE.camera(99, 0).x, DIM - VIEW_COLS);
         for fw in [853, 960, 1706, 2560] {
             let w = Wide::of(fw);
-            assert_eq!(w.x(w.first()), w.left, "{fw}: the first column starts at the edge");
+            assert_eq!(w.x(w.last() + 1), FIELD_RIGHT, "{fw}: the column by the panel ends at it (#177)");
             let (window_l, window_r) = (w.x(0), w.x(VIEW_COLS as i32));
             let mid = (w.left + FIELD_RIGHT) / 2;
             assert!(((window_l + window_r) / 2 - mid).abs() <= TILE / 2, "{fw}: centred");
             assert!(w.x(w.last_whole() + 1) <= FIELD_RIGHT && w.x(w.last() + 1) >= FIELD_RIGHT, "{fw}");
             let lo = w.camera(-99, 0).x as i32;
             let hi = w.camera(999, 0).x as i32;
-            assert_eq!(lo + w.first(), 0, "{fw}: cell 0 is the first column");
+            assert_eq!(lo + w.first_whole(), 0, "{fw}: cell 0 is the first whole column");
             assert_eq!(hi + w.last_whole(), DIM as i32 - 1, "{fw}: cell 79 is the last whole one");
         }
-        assert_eq!(Wide::of(2560).last_whole() - Wide::of(2560).first() + 1, 75);
-        assert_eq!(Wide::of(960).last_whole() - Wide::of(960).first() + 1, 25);
+        assert_eq!(Wide::of(2560).last_whole() - Wide::of(2560).first_whole() + 1, 75);
+        assert_eq!(Wide::of(960).last_whole() - Wide::of(960).first_whole() + 1, 25);
     }
 
     /// C291. Ablation, run: `drop` 0 puts the camera's window in the top half of the field.
     #[test]
     fn zoomed_out_the_field_shows_twice_the_cells_each_way_round_the_same_window() {
         let past = Wide::far(2560).camera(0, 0);
-        assert_eq!(past.x as i32 * 2 + past.wide.first() + past.wide.last_whole(), DIM as i32 - 1, "2560: the 80 cells centred");
+        assert_eq!(past.x as i32 * 2 + past.wide.first_whole() + past.wide.last_whole(), DIM as i32 - 1, "2560: the 80 cells centred");
         for fw in [640, 853, 960, 1440] {
             let (n, f) = (Wide::of(fw), Wide::far(fw));
             assert_eq!(f.clip(), Clip::new(n.left * 2, ORIGIN_Y * 2, FIELD_RIGHT * 2, (ORIGIN_Y + 448) * 2), "{fw}");
             assert_eq!(f.last_row() - f.first_row() + 1, 2 * VIEW_ROWS as i32, "{fw}: 28 rows");
-            assert_eq!(f.x(f.first()), f.left, "{fw}: the first column is whole");
-            let cols = |w: Wide| w.last_whole() - w.first() + 1;
+            assert_eq!(f.x(f.last() + 1), f.right, "{fw}: the column by the panel is whole");
+            let cols = |w: Wide| w.last_whole() - w.first_whole() + 1;
             assert!((cols(f) - 2 * cols(n)).abs() <= 1, "{fw}: {} against {}", cols(f), cols(n));
             let (mid_x, mid_y) = ((f.left + f.right) / 2, f.top + f.rows * TILE / 2);
             assert!(((f.x(0) + f.x(VIEW_COLS as i32)) / 2 - mid_x).abs() <= TILE / 2, "{fw}: centred across");
