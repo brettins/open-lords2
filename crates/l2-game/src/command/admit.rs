@@ -128,7 +128,7 @@ claims! {
     };
     LeaveCastle |o| vec![OwnUnit(o.unit)];
     DisbandArmy |o| vec![OwnUnit(o.army)];
-    // [D] C301: `+0x152` names the mover's own army; `Unit_EnterOccupiedTile`
+    // [D] C311: `+0x152` names the mover's own army; `Unit_EnterOccupiedTile`
     // (`0x004658C1`) merges only one owner's.
     MoveUnit |o| if o.merge == 0 {
         vec![OwnUnit(o.unit), Tile(o.dest)]

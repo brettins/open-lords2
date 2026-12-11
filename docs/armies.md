@@ -157,7 +157,7 @@ A garrisoned army (`+0x198 ≠ 0`) is **excluded from the county troop count**, 
 and draws a different icon set. [V]
 
 Unit `+0x198` and county `+0x1BC` are owned by `l2_kingdom::station`, their one writer; a save or
-an import whose pair disagrees is refused. `docs/decisions.md` C301.
+an import whose pair disagrees is refused. `docs/decisions.md` C311.
 
 ### 1.5 What is not traced
 

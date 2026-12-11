@@ -693,7 +693,7 @@ pub enum LoadError {
     MapSize(u32),
     /// More mercenary bands in play than there are bands.
     BandCount(u32),
-    /// C301: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
+    /// C311: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
     Station(crate::station::StationError),
 }
 

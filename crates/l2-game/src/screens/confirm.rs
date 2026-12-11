@@ -138,7 +138,7 @@ impl ConfirmScreen {
                 return garrison::answer_combine(ctx, yes, unit, dest, into)
             }
             // Map_BeginMoveSelection 0x0043723A: `if (g_confirmAnswer == 0)` nothing, else the
-            // move selection opens; the siege lifts only with the march (C301).
+            // move selection opens; the siege lifts only with the march (C311).
             Ask::LiftSiege { unit } => {
                 if yes {
                     ctx.game.begin_move_order = Some(unit);

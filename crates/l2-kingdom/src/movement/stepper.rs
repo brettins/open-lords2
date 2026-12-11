@@ -8,7 +8,7 @@ use crate::realm::{Realm, MAX_REALMS};
 use crate::unit::{UnitKind, Units, MAX_PATH};
 
 /// `Move_FloodFill` + `Move_ExtractPath` on a fresh cost map, without `Unit_OrderMove`
-/// (`0x004A98FE`)'s `Siege_Break` and `+0x152`: the tests' door to a walk. [D] C301: the order is
+/// (`0x004A98FE`)'s `Siege_Break` and `+0x152`: the tests' door to a walk. [D] C311: the order is
 /// [`crate::kingdom::Kingdom::march`].
 ///
 /// > **Every write is inside the `if`.** `docs/armies.md` §2.3 renders the

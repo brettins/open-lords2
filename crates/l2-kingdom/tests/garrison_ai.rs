@@ -1,5 +1,5 @@
 //! `FUN_004A60B9` (`0x004A60B9`), the AI garrison's mission: every branch that finds the
-//! county lost calls `FUN_00437535` (`0x00437535`). C301.
+//! county lost calls `FUN_00437535` (`0x00437535`). C311.
 
 use l2_kingdom::ai_army::Mission;
 use l2_kingdom::county::County;
@@ -67,7 +67,7 @@ fn an_ai_garrison_of_a_lost_county_sorties_against_its_besieger() {
 }
 
 /// `FUN_004A60B9` turns out an army `County_MakeIndependent` (`0x004AC3C6`) already marched out:
-/// it steps once more. [D] C301: without the `+0x1BC = 0` that would empty realm 2's castle.
+/// it steps once more. [D] C311: without the `+0x1BC = 0` that would empty realm 2's castle.
 /// Its ablation: the `step_out` branch in `Kingdom::turn_out`, against the tile assertion.
 #[test]
 fn an_ai_army_turned_out_by_independence_steps_out_once_more_and_spares_the_new_keep() {

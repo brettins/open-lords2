@@ -89,7 +89,7 @@ fn every_battle_order_round_trips() {
 use crate::battlefield::{BattleOp, Verb};
 use l2_sim::runner::Formation;
 
-/// C301: tag 1, `CombineArmies`, is retired and decodes as a bad tag.
+/// C311: tag 1, `CombineArmies`, is retired and decodes as a bad tag.
 const RETIRED: &[u8] = &[1];
 
 #[test]

@@ -3,7 +3,7 @@ use crate::kingdom::Kingdom;
 use crate::unit::Unit;
 use std::path::Path;
 
-/// C301: the station is the only writer of unit `+0x198` and county `+0x1BC`; the save codec
+/// C311: the station is the only writer of unit `+0x198` and county `+0x1BC`; the save codec
 /// reads them in through `from_raw`.
 const FORBIDDEN: &[&str] = &[".posting =", ".keep =", "Posting::from_raw", "Keep::from_raw"];
 const CODEC: &[&str] = &["save/domain/unit.rs", "save/domain/county.rs"];
@@ -96,7 +96,7 @@ fn a_garrison_is_not_on_its_tile() {
     assert_eq!(units.at(5, 5), Some(b));
 }
 
-/// C301: a save whose county `+0x1BC` drops a garrison is refused. Its ablation: the `check` call
+/// C311: a save whose county `+0x1BC` drops a garrison is refused. Its ablation: the `check` call
 /// in `save::decode`.
 #[test]
 fn a_save_whose_castle_names_nobody_is_refused() {
@@ -137,7 +137,7 @@ fn a_garrison_split_this_turn_still_saves_and_loads() {
 }
 
 /// `Army_GarrisonApply` (`0x004A79A3`) writes no `+0x10`: a garrison keeps the county byte it
-/// arrived with (check-59, C301). Its ablation: a `u.county = county` line in `enter`.
+/// arrived with (check-59, C311). Its ablation: a `u.county = county` line in `enter`.
 #[test]
 fn a_garrison_keeps_the_county_byte_it_arrived_with() {
     let mut k = Kingdom::new(1);

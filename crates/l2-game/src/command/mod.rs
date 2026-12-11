@@ -87,7 +87,7 @@ macro_rules! commands {
 
 commands! {
     0 OrderCastle,
-    // 1: CombineArmies, retired by C301.
+    // 1: CombineArmies, retired by C311.
     2 ValidateSiegeLink,
     3 Trade,
     4 PayForHelp,

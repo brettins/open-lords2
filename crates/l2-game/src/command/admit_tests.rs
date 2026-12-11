@@ -146,7 +146,7 @@ fn a_seat_naming_its_own_is_admitted() {
     assert_eq!(w.game.refusal(&ToComputer { realm: 2 }.into()), None, "the host's");
 }
 
-/// [D] C301: a march's `+0x152` merge target is claimed as the sender's, since
+/// [D] C311: a march's `+0x152` merge target is claimed as the sender's, since
 /// `Unit_EnterOccupiedTile` (`0x004658C1`) merges one owner's armies only. Its ablation: the
 /// `else` arm's `OwnUnit(o.merge)` in `admit.rs`.
 #[test]

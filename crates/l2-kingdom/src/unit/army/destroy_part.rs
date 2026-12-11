@@ -19,7 +19,7 @@ use crate::tables::Tables;
 /// 3. the realm's wage bill is recomputed from what is left.
 ///
 /// Between 2 and 3, `Unit_Free` (`0x0046F0A9`): `Mercenary_Release` (`0x004AC6FE`), the slot, and
-/// `Army_RecountCountyTroops` (`0x004AD6C0`), so a dead army's band is free for hire again (C301) [V].
+/// `Army_RecountCountyTroops` (`0x004AD6C0`), so a dead army's band is free for hire again (C311) [V].
 ///
 /// > Corrected in the document. `[D]`
 pub fn destroy(

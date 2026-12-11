@@ -165,7 +165,7 @@ impl Screen for InfoScreen {
                     // `Map_BeginMoveSelection()`. Ours has no global to write,
                     // so the request goes on [`crate::game::Game`] and the map
                     // picks it up on its next tick; the pop is the `g_screenId
-                    // = 0`. On a `+0x199` besieger it asks `L2.eng` 10/13 first (C301).
+                    // = 0`. On a `+0x199` besieger it asks `L2.eng` 10/13 first (C311).
                     //
                     // arm: 0x00437002/info-move left-press
                     (0, false) if ctx.game.kingdom.campaign.units.get(id).is_some_and(|u| u.besieging_county != 0) => {

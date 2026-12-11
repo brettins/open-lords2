@@ -1,6 +1,6 @@
 //! `Map_ResolvePick` (`0x0046D5FE`): what a click on the campaign map names, read once for the
 //! left button (`Map_Click` `0x0043CE1A`), the right (`FUN_0043CAF4` `0x0043CAF4`) and the tile
-//! panel. C301.
+//! panel. C311.
 
 use super::*;
 use l2_kingdom::map::{self, flags, terrain};
@@ -29,7 +29,7 @@ impl Pick {
     /// if ((flags & 0x10) && graphic == 0) flags = 0;
     /// ```
     ///
-    /// [I] C301: the corner is `County_FindCastleTile` (`0x00468121`)'s or `County_FindTownTile`
+    /// [I] C311: the corner is `County_FindCastleTile` (`0x00468121`)'s or `County_FindTownTile`
     /// (`0x00467FD1`)'s first tile in index order; `CampaignMap` does not carry the part nibble `+4`.
     pub fn resolve(game: &crate::game::Game, clicked: usize) -> Pick {
         let m = &game.kingdom.campaign.map;
@@ -62,7 +62,7 @@ impl Pick {
 impl MapScreen {
     /// `Map_PickTile` (`0x00429BA4`) and [`Pick::resolve`], then two departures for both buttons:
     /// [D] C58, a figure drawn past its tile is picked by its pixels, and no garrison is
-    /// (`Unit_LinkToTile` `0x0046EDDF`, C301); [D] C57, so is a settlement's art.
+    /// (`Unit_LinkToTile` `0x0046EDDF`, C311); [D] C57, so is a settlement's art.
     pub fn pick_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Pick> {
         let (tx, ty) = self.pick_tile(x, y)?;
         let mut p = Pick::resolve(ctx.game, map::index(tx, ty));

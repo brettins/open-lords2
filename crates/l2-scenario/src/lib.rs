@@ -109,7 +109,7 @@ pub enum ImportError {
     /// County `+0x1AD` naming a band that is not in play. The raise-army
     /// screen indexes the roster with this byte.
     MercenaryOffer { county: usize, band: u8 },
-    /// C301: unit `+0x198` pairs `Army_GarrisonApply` (`0x004A79A3`) never writes.
+    /// C311: unit `+0x198` pairs `Army_GarrisonApply` (`0x004A79A3`) never writes.
     Station(l2_kingdom::station::StationError),
 }
 
@@ -458,7 +458,7 @@ pub struct Scenario {
     pub mercenaries: MercenaryBands,
     pub explored: l2_kingdom::explore::Explored,
     pub units: Vec<(usize, Unit)>,
-    /// Unit `+0x198` by slot, for [`l2_kingdom::station::restore`] (C301).
+    /// Unit `+0x198` by slot, for [`l2_kingdom::station::restore`] (C311).
     pub garrisons: Vec<(usize, u8)>,
     /// `g_merchantRoutes` (`0x00567970`) — the six trade itineraries, which are
     /// what makes a merchant walk anywhere at all.

@@ -95,7 +95,7 @@ pub(super) fn run_phase_tick(game: &mut Game) {
     // `DAT_00553210`, the invasion tip's flag. See `crate::tip`.
     game.tips.note_incursions(&moved.incursions, game.player);
     crate::arrival::post(game, &moved.posted);
-    // C301: `FUN_004A60B9`'s sorties first, from the AI step that ran before the tick.
+    // C311: `FUN_004A60B9`'s sorties first, from the AI step that ran before the tick.
     let sorties: Vec<Encounter> = ai_sorties
         .iter()
         .chain(report.iter().flat_map(|r| &r.sorties))

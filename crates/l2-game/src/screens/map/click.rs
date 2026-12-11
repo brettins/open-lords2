@@ -1,4 +1,4 @@
-//! `Map_Click` (`0x0043CE1A`) after `Map_ResolvePick`: one dispatch on the [`Pick`]. C301.
+//! `Map_Click` (`0x0043CE1A`) after `Map_ResolvePick`: one dispatch on the [`Pick`]. C311.
 
 use super::*;
 use l2_kingdom::map::flags;

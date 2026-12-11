@@ -13277,7 +13277,7 @@ Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3
 tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
 field is repainted whole each time; a cached field layer is #237.
 
-**C301 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
+**C311 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
 A player's report: units inside a fort's garrison could be selected on the map and shown a march
 path that never moved; the original never selects a garrison from the map. The cause was that
 nothing owned the link. Unit `+0x198` and county `+0x1BC` were written by hand at about ten
@@ -13325,8 +13325,8 @@ does, where ours refused in silence; `Army_Starve` (`0x004ACE5E`)'s fifth season
 (`0x004AC6FE`) and `Army_RecountCountyTroops` (`0x004AD6C0`), so the band of an army that dies in
 battle, a mutiny, starvation, a merge or with nowhere to stand is free for hire again, where ours
 kept it out of play for the rest of the game; the band table is passed wherever `ArmyNames` is.
-That exposes the original's B302, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added:
-`step_out` skips `FUN_004A60B9`'s repeat `+0x1BC = 0` (docs/bugs.md N303); a computer lord's
+That exposes the original's B309, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added:
+`step_out` skips `FUN_004A60B9`'s repeat `+0x1BC = 0` (docs/bugs.md N310); a computer lord's
 `FUN_004A60B9` sortie that asks ends the frame before the unit sweep, where `0x004B99C0` runs
 `Turn_Tick` and the sweep (`0x004650B0`) in one tick and the sweep stops only on `DAT_0050a49e`,
 which it zeroes first, because ours holds one question at a time and a battle the sweep met behind
@@ -13366,4 +13366,4 @@ Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_kee
 `a_besieger_that_starves_to_death_frees_the_garrison_it_held`;
 `a_garrison_keeps_the_county_byte_it_arrived_with`; `an_ai_sortie_that_asks_stops_the_frames_sweep`;
 `a_march_that_names_a_rivals_army_to_merge_is_refused`; `a_jump_of_more_than_one_tile_is_silent`; `a_destroyed_army_frees_its_band_for_hire`,
-`a_destroyed_army_leaves_its_countys_troop_count`; `tests/quirks/counties/b302_merge_band.rs`.
+`a_destroyed_army_leaves_its_countys_troop_count`; `tests/quirks/counties/b309_merge_band.rs`.

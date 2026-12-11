@@ -128,7 +128,7 @@ pub(super) fn furnish_campaign(k: &mut Kingdom) {
     k.campaign.battle_selectors = (3, 1);
     k.campaign.battle_markers = ([[(9, 70); 4], [(40, 5); 4]], [[[(12, 34); 3]; 2], [[(56, 78); 3]; 2]]);
 
-    // C301: county `+0x1BC` is derived from unit `+0x198`; the army in slot 1 garrisons county 3.
+    // C311: county `+0x1BC` is derived from unit `+0x198`; the army in slot 1 garrisons county 3.
     let army = k.campaign.units.get_mut(1).expect("the furnished army");
     (army.path, army.moving) = (Vec::new(), false);
     l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(1, 3)]).expect("one garrison");

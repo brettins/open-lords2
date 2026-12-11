@@ -145,7 +145,7 @@ fn the_garrisoned_panels_first_button_marches_the_garrison_out() {
 
 /// `Panel_MoveButton` (`0x004371CE`): a `+0x199` besieger gets `Ui_OpenConfirm(0xd, …,
 /// Map_BeginMoveSelection)` first, and `Unit_OrderMove` (`0x004A98FE`)'s `Siege_Break` lifts the
-/// siege only when the march is given. C301. Its ablation: the `LiftSiege` arm in the info panel.
+/// siege only when the march is given. C311. Its ablation: the `LiftSiege` arm in the info panel.
 #[test]
 fn the_move_button_asks_to_lift_the_siege_and_the_march_lifts_it() {
     let (mut g, a, mut m) = on_the_map();
@@ -173,7 +173,7 @@ fn the_move_button_asks_to_lift_the_siege_and_the_march_lifts_it() {
 
 /// `FUN_004A60B9` (`0x004A60B9`) turns an AI garrison out of a county it lost onto its human
 /// besieger; the question waits, and no unit steps on that frame, so a battle the sweep would meet
-/// is not settled behind it. [D] C301. Its ablation: the `turn_in_flight` return in `wind`.
+/// is not settled behind it. [D] C311. Its ablation: the `turn_in_flight` return in `wind`.
 #[test]
 fn an_ai_sortie_that_asks_stops_the_frames_sweep() {
     let (mut g, _, _) = on_the_map();

@@ -25,7 +25,7 @@ use l2_game::screens::confirm::Ask;
 /// `Map_ConfirmMoveOrder` (`0x004A9252`) asks `L2.eng` 10/5 at order time off `g_hoverMergeUnit`;
 /// `MoveOrder_ConfirmCombine` (`0x004A975D`)'s yes hands it to `Unit_OrderMove` as `+0x152`, and
 /// `Unit_EnterOccupiedTile` (`0x004658C1`) `Army_Combine`s the occupant into the mover on arrival.
-/// C301. Its ablation: the merge rung in `garrison::pick`.
+/// C311. Its ablation: the merge rung in `garrison::pick`.
 #[test]
 fn ordering_an_army_onto_your_own_asks_to_combine_and_they_merge_on_arrival() {
     let (mut g, a, mut m) = on_the_map();
@@ -43,7 +43,7 @@ fn ordering_an_army_onto_your_own_asks_to_combine_and_they_merge_on_arrival() {
 }
 
 /// `Unit_EnterOccupiedTile` (`0x004658C1`) :4267-4272: a human army walks over its own when `+0x152`
-/// does not name it. C301 closes C226. Its ablation: the `merge as usize != occ` test.
+/// does not name it. C311 closes C226. Its ablation: the `merge as usize != occ` test.
 #[test]
 fn marching_past_your_own_army_neither_stops_nor_asks() {
     let (mut g, a, mut m) = on_the_map();

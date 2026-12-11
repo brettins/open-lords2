@@ -155,7 +155,7 @@ fn get_contact(input: &mut Reader<'_>) -> Result<Contact, CodecError> {
             Contact::CastleBuilding { unit, county, arrival }
         }
         3 => Contact::Merged { mover: input.len32()?, into: input.len32()? },
-        // 4: `Contact::Blocked`, retired by C301.
+        // 4: `Contact::Blocked`, retired by C311.
         t => return Err(bad(t, "contact", at)),
     })
 }
