@@ -27,11 +27,8 @@ function fromSymbols() {
   return { functions: (d.functions || []).length, globals: (d.globals || []).length };
 }
 
-// The count of install-gated tests is deliberately NOT a figure here.
-// crates/l2-testkit/tests/census/gated.txt records it, the census test checks
-// the record against the tree and prints the sum on every run; docs/environment.md used to restate it
-// and now points at the census instead. A number with one home does not need a
-// generator.
+// The count of install-gated tests is not a figure here: the census test counts it
+// from the tree on every run (`cargo test -p l2-testkit --test census -- --nocapture`).
 
 // ---- the figures -----------------------------------------------------------
 

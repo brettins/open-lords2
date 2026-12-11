@@ -136,12 +136,10 @@ cargo test --workspace
 cargo test -p l2-testkit --test census -- --nocapture
 ```
 
-**Both of the first two must pass, and they are different suites.** That is the
-whole point of the census: `cargo test --workspace` prints the same
-`passed; 0 failed` line either way while asserting wildly different amounts, so
-the number of gated tests is written down in
-`crates/l2-testkit/tests/census/main.rs` and a new gate fails the build until it is
-added there.
+**Both of the first two must pass, and they are different suites.** `cargo test --workspace`
+prints the same `passed; 0 failed` line either way while asserting different amounts. The
+census counts the gated tests from the tree on every run, and CI's *Install-gated tests
+against the base* step prints the entries a pull request adds or removes (#231).
 
 ### Building while the game is open
 
