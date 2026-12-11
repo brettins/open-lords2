@@ -32,8 +32,7 @@ use l2_view::Canvas;
 #[test]
 fn the_measure_charges_the_blank_sign_column_nothing_and_the_draw_charges_four() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let bytes = std::fs::read(dir.join(font::BODY)).expect("Fntl2_14.pl8");
     let f = font::Font::new(bytes, 16).expect("the font loads");

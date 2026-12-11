@@ -9,6 +9,7 @@
 //! authority these tests answer to.
 
 use crate::figure::State;
+use crate::runner::movement::place;
 use crate::runner::*;
 use crate::Troop;
 
@@ -32,19 +33,6 @@ fn two_swordsmen() -> (BattleRunner, usize, usize) {
     place(&mut r, a, 10, 10);
     place(&mut r, b, 10, 9);
     (r, a, b)
-}
-
-fn place(r: &mut BattleRunner, i: usize, x: u8, y: u8) {
-    let old = r.fighters[i].y as usize * DIM + r.fighters[i].x as usize;
-    if r.occupant[old] == Some(i as u16) {
-        r.occupant[old] = None;
-    }
-    r.fighters[i].x = x;
-    r.fighters[i].y = y;
-    r.fighters[i].path.clear();
-    r.fighters[i].hold = 0;
-    r.fighters[i].barred = 0;
-    r.occupant[y as usize * DIM + x as usize] = Some(i as u16);
 }
 
 /// Walk `a` into `b`'s cell through the mover, which is where the arm is.

@@ -30,7 +30,7 @@ impl BattleRunner {
     ///
     /// **Siege engines are excluded**: the `isSiegeEngine` arm of
     /// `BattleMan_Step` goes to `FUN_00491492` and `FUN_004912EC` instead, and
-    /// [`Self::tower_step`] is that arm.
+    /// [`Self::engine_step`] is that arm.
     fn side_step(&mut self, i: usize) -> bool {
         let (x, y, target, troop) = {
             let f = &self.fighters[i];
@@ -122,6 +122,10 @@ impl BattleRunner {
         };
 
         let mut grid = Grid::open();
+        // `Path_BuildElevation` (`0x00471D30`): `g_pathElevation` is cell byte `+4`, all 6400
+        for (c, cell) in self.field.cells.iter().enumerate() {
+            grid.elevation[c] = cell.elevation;
+        }
         for (c, blocked) in self.blocked.iter().enumerate() {
             if *blocked {
                 grid.blocked[c] = true;
@@ -296,5 +300,5 @@ impl BattleRunner {
     }
 }
 
-/// `delay = 100`, `00480000.c:6585`.
-const PARK: u8 = 100;
+/// `delay = 100`, the one tail of `BattleMan_Step`'s blocked and engine arms, `00480000.c:6594`.
+pub(super) const PARK: u8 = 100;

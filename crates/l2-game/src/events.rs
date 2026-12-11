@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use l2_game::audio::Audio;
 use l2_game::game::Assets;
 use l2_game::input::{window, Event as GameEvent};
+use l2_game::screen::repaint::Paint;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::setup::SetupPage;
 use l2_game::{scenario, Game};
@@ -65,15 +66,14 @@ impl ApplicationHandler for App {
         }
         self.pump_net();
         self.pump_imports();
-        let owed = self.ticker.due(self.started.elapsed().as_nanos() as u64);
+        // docs/netcode.md pacing rule 1: a network game makes up at most its own debt, so its cap stays.
+        let net = self.live.is_some() || self.net.is_some() || self.game.net.lockstep;
+        let cap = if net { l2_game::clock::MAX_CATCH_UP } else { l2_game::clock::SOLO_CATCH_UP };
+        let owed = self.ticker.due_within(self.started.elapsed().as_nanos() as u64, cap);
         if let Some(next) = self.ticker.next_ns() {
             let deadline = self.started + Duration::from_nanos(next);
             event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
         }
-        if owed == 0 {
-            return;
-        }
-
         for _ in 0..owed {
             if let Some(live) = &mut self.live {
                 let shown = |n: &l2_game::net::Link| {
@@ -88,16 +88,22 @@ impl ApplicationHandler for App {
             self.tick();
             self.end_session();
         }
-        if self.game.net.after_halt == Some(l2_game::net::AfterHalt::Alone) {
-            // `[D]` the halt box answered: the replay is written as `Live` drops.
-            self.live = None;
-            l2_game::net::continue_alone(&mut self.game);
-            self.machine.mark_dirty();
+        if owed > 0 {
+            if self.game.net.after_halt == Some(l2_game::net::AfterHalt::Alone) {
+                // `[D]` the halt box answered: the replay is written as `Live` drops.
+                self.live = None;
+                l2_game::net::continue_alone(&mut self.game);
+                self.machine.mark_dirty();
+            }
+            self.persist_prefs();
         }
-        self.persist_prefs();
-
-        if self.machine.take_dirty() {
+        // #223: a picture changed between ticks is asked for now, and drawn when the window redraws.
+        let paint = self.repaint.wake(self.machine.is_dirty(), owed);
+        if paint == Paint::Draw && self.machine.take_dirty() {
             self.redraw();
+            self.fit_buffer();
+        }
+        if paint != Paint::Nothing {
             if let Some(w) = &self.window {
                 w.request_redraw();
             }
@@ -167,6 +173,7 @@ impl ApplicationHandler for App {
             WindowEvent::CursorMoved { position, .. } => {
                 let (x, y) = self.to_canvas(position.x, position.y);
                 self.last_cursor = (x, y);
+                self.frame_log.moved();
                 self.deliver(GameEvent::Pointer { x, y });
             }
             WindowEvent::CursorLeft { .. } => self.deliver(GameEvent::PointerLeft),

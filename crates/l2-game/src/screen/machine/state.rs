@@ -111,6 +111,10 @@ impl Machine {
         core::mem::replace(&mut self.dirty, false)
     }
 
+    pub fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
     pub fn mark_dirty(&mut self) {
         self.dirty = true;
     }

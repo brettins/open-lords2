@@ -98,6 +98,19 @@ impl BattleRunner {
         u.human && self.modern.realms & bit(u.owner) != 0 && !self.modern.modes[unit].passive
     }
 
+    /// Battle unit `unit` is `realm`'s.
+    pub fn owns_unit(&self, realm: u8, unit: usize) -> bool {
+        (1..=MAX_UNITS).contains(&unit) && self.units.get(unit).owner == realm
+    }
+
+    /// Figure `t` is a fighter of a realm other than `realm`.
+    pub fn is_enemy(&self, realm: u8, t: usize) -> bool {
+        self.fighters.get(t).is_some_and(|f| {
+            let o = self.sim.figures[f.sim].owner;
+            o != realm && o != 0
+        })
+    }
+
     /// One modern order for `men`, fighter indices. Refused whole when one is another realm's
     /// (`turn::concerns`, per man); the dead are dropped. Men who are part of a unit leave it first.
     /// `Some(unit)` is the unit a Merge made, else `Some(0)`. `docs/battle-controls.md` §3.
@@ -121,13 +134,7 @@ impl BattleRunner {
             let f = &self.sim.figures[self.fighters[m].sim];
             f.is_alive() && f.owner == realm && (1..=MAX_UNITS).contains(&(f.unit as usize))
         });
-        let enemy = |t: &usize| {
-            self.fighters.get(*t).is_some_and(|f| {
-                let o = self.sim.figures[f.sim].owner;
-                o != realm && o != 0
-            })
-        };
-        if target.as_ref().is_some_and(|t| !enemy(t)) {
+        if target.is_some_and(|t| !self.is_enemy(realm, t)) {
             return None;
         }
         self.modern.realms |= bit(realm);
@@ -155,14 +162,18 @@ impl BattleRunner {
     }
 
     /// SC2's group move: `at` outside the units' bounding box sends each to `at` plus its offset from
-    /// the box's centre; inside, they converge on `at`. `[I]` ours, C272.
+    /// the box's centre; inside, they converge on `at`. `[I]` ours, C272. On the keep's cell they
+    /// converge too: `g_castleEntered` is one man's step at that cell (`Cell_TryEnter` 0x00490A44,
+    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239.
     fn group_dests(&self, ids: &[usize], at: (u8, u8)) -> Vec<(u8, u8)> {
         let pos = |u: &usize| (self.units.get(*u).x as i32, self.units.get(*u).y as i32);
         let xs = ids.iter().map(|u| pos(u).0);
         let ys = ids.iter().map(|u| pos(u).1);
         let (x0, x1) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
         let (y0, y1) = (ys.clone().min().unwrap_or(0), ys.max().unwrap_or(0));
-        let inside = (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
+        let keep = self.siege.is_siege
+            && self.field.at(at.0 as usize, at.1 as usize).flags & crate::siege::FLAG_KEEP != 0;
+        let inside = keep || (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
         let centre = ((x0 + x1) / 2, (y0 + y1) / 2);
         let clamp = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
         ids.iter()

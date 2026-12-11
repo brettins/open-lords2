@@ -300,11 +300,6 @@ impl OptionsScreen {
             } else if !row.is_button() {
                 let word = state_word(row, ctx);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
-                // [D] ours, #192: the release key is said where the setting is, as Display's F5 note.
-                let note = ctx.game.prefs.keep_pointer.note(ctx.game.prefs.full_screen, ctx.assets.pointer_refused);
-                if let (Words::Keep, Some(note)) = (row.words, note) {
-                    pen.body(canvas, row.state_x, row.label_at.1 + KEEP_NOTE_DY, note, font::TEXT);
-                }
             }
 
             // `Widget_Draw`: the record's frame, plus one while `+0x0D` runs.

@@ -26,7 +26,7 @@ fn the_build_stamp_names_a_commit_rather_than_a_version() {
     assert!(!id.is_empty(), "build.rs always emits something");
 
     if id == "NO GIT" {
-        return; // A tarball build. Honest, and there is nothing else to check.
+        l2_testkit::skip!("a tarball build, no commit to check");
     }
 
     let mut parts = id.split(' ');

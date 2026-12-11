@@ -10,7 +10,7 @@ use l2_sim::{runner::Army, Troop};
 
 const ME: u8 = 1;
 
-fn game(controls: BattleControls) -> Game {
+pub(super) fn game(controls: BattleControls) -> Game {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
     let runner = l2_sim::runner::BattleRunner::deploy_armies(
         field,
@@ -27,7 +27,7 @@ fn game(controls: BattleControls) -> Game {
 }
 
 /// The pixel of one of my men, with the camera on him.
-fn man(game: &mut Game) -> (i32, i32) {
+pub(super) fn man(game: &mut Game) -> (i32, i32) {
     let b = game.battle.as_deref_mut().expect("a battle");
     let f = (0..b.runner.fighters.len())
         .find(|&f| b.runner.sim.figures[b.runner.fighters[f].sim].owner == ME)

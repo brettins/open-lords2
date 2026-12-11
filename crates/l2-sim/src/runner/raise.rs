@@ -169,6 +169,7 @@ impl BattleRunner {
                     moat_cell: None,
                     moat_load: 0,
                     polar: 0,
+                    hand: 0,
                     corpse: 0,
                     delay: 0,
                 });

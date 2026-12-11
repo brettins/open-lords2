@@ -4,6 +4,7 @@
 //! decision section of `BattleMan_Step` (`0x0048F1DD`) — tick by tick and
 //! reads the cells the renderer would draw.
 
+use crate::runner::movement::place;
 use crate::runner::*;
 use crate::Troop;
 
@@ -18,20 +19,6 @@ fn two_columns() -> BattleRunner {
 
 fn side_figures(r: &BattleRunner, side: Side) -> Vec<usize> {
     (0..r.fighters.len()).filter(|&i| r.fighters[i].side == side).collect()
-}
-
-/// Put figure `i` on `(x, y)` with the occupant grid kept true.
-fn place(r: &mut BattleRunner, i: usize, x: u8, y: u8) {
-    let old = r.fighters[i].y as usize * DIM + r.fighters[i].x as usize;
-    if r.occupant[old] == Some(i as u16) {
-        r.occupant[old] = None;
-    }
-    r.fighters[i].x = x;
-    r.fighters[i].y = y;
-    r.fighters[i].path.clear();
-    r.fighters[i].hold = 0;
-    r.fighters[i].barred = 0;
-    r.occupant[y as usize * DIM + x as usize] = Some(i as u16);
 }
 
 /// A column of attackers at `x = 10` and a column of defenders at `x = 20`,
