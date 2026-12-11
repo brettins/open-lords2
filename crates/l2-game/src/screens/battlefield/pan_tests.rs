@@ -6,7 +6,6 @@ use crate::game::{Assets, BattleControls, Game};
 use crate::input::{Event, Key, Rect};
 use crate::screen::Screen;
 use l2_sim::{runner::Army, Troop};
-
 const ME: u8 = 1;
 
 fn game(controls: BattleControls) -> Game {
@@ -266,7 +265,7 @@ fn a_pan_changes_no_digest_and_queues_no_command() {
 
 /// Ablation, run: without `b.pan = false` in `Machine::handle_event` a box over the field (Escape's,
 /// a network wait) takes the release and the pointer moves the view with no button down; without
-/// `live.pan &=` in `update` a pan goes on under the outcome banner.
+/// `live.pan &=` in `update` a pan goes on under the outcome banner, and without `pan_to`'s `Mode::Field` the pointer moves it first.
 #[test]
 fn a_pan_ends_when_the_release_cannot_reach_the_field() {
     let mut g = game(BattleControls::Modern);
@@ -281,6 +280,7 @@ fn a_pan_ends_when_the_release_cannot_reach_the_field() {
     let mut s = BattlefieldScreen::new();
     feed(&mut s, &mut g, &[press((20, 20))]);
     live(&mut g).mode = crate::battlefield::Mode::Outcome;
+    assert!(!live(&mut g).pan_to(px((40, 40)).0, px((40, 40)).1), "nor does the pointer move it before `update`");
     s.update(&mut Ctx { game: &mut g, assets: &assets });
     assert!(!live(&mut g).pan, "the battle is over");
 }

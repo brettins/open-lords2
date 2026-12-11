@@ -150,8 +150,9 @@ impl Machine {
             self.dirty = true;
             return;
         }
-        // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends.
-        if self.top_id() != Some(ScreenId::Battlefield) {
+        // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends;
+        // a message scroll passes it down (`MessageScreen::handle`) and ends none.
+        if self.top_screen_id() != Some(ScreenId::Battlefield) {
             if let Some(b) = ctx.game.battle.as_deref_mut() {
                 b.pan = false;
             }
