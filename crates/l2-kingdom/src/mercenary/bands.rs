@@ -153,7 +153,7 @@ impl MercenaryBands {
     /// *"Mercenaries desert!"*, `docs/kingdom.md` §7.4. Returns the men that
     /// left.
     ///
-    /// [I] B309: the band is freed by `+0x195`, not by its hire record naming `unit`, as
+    /// [V] B309: the band is freed by `+0x195`, not by its hire record naming `unit`, as
     /// `0x004AC6FE` writes it. With B309 reproduced, a survivor's later death frees the band again
     /// even if another army has hired it since.
     pub fn release(&mut self, units: &mut Units, unit: usize) -> i32 {

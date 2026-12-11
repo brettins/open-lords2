@@ -44,7 +44,9 @@ pub fn frame(game: &mut Game) {
     if let turn::TurnStep::Done(outcome) = step {
         game.net.done = Some(outcome);
         // C257: the host's autosave is this tick's world; `Save_RotateAndWrite` 0x0049A453.
-        if game.net.lockstep && game.net.hosting {
+        // C311: not one `decode` would refuse, so the last good season save stands.
+        let loadable = l2_kingdom::save::link_check(&game.kingdom).is_ok();
+        if game.net.lockstep && game.net.hosting && loadable {
             game.season_save = Some(crate::save::encode(game));
         }
     }

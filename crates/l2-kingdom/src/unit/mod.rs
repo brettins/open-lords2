@@ -258,6 +258,8 @@ pub struct Unit {
     pub dest_county: u8,
     /// `+0x152`: the unit `Unit_EnterOccupiedTile` (`0x004658C1`) merges into; written only by
     /// `Unit_OrderMove` (`0x004A98FE`) [V].
+    /// not-encoded: by `Unit`'s codec; the kingdom's last section, `merge_targets`, carries it
+    /// (save 39, C311), so a version-38 save still reads.
     pub merge_target: u8,
     /// `+0x153` — moves spent this season. The panel prints
     /// `move_allowance - moves_used` as `L2.eng` 31/22 *"moves left."*

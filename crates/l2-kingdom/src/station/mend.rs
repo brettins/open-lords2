@@ -24,7 +24,7 @@ pub(crate) fn mend(
         let tile = ((county as usize) < MAX_COUNTIES).then(|| garrison_tile(map, counties, county));
         let Some(u) = units.get_mut(id) else { continue };
         let settled = u.mission == Mission::GARRISON && u.path.is_empty();
-        if u.kind != UnitKind::Army || tile.is_none() || (!settled && tile != Some(u.tile())) {
+        if u.kind != UnitKind::Army || tile != Some(u.tile()) {
             u.posting = Posting::default();
             unposted = true;
         } else if !settled {

@@ -1,4 +1,5 @@
-//! #160: kingdom save 38 only appends `alliance_offers`, so a version-37 save still loads.
+//! #160, C311: kingdom saves 38 and 39 only append `alliance_offers` and `merge_targets`, so a
+//! version-37 save still loads.
 
 use l2_game::message::{category, Record};
 use l2_game::{save, Game};
