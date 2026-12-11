@@ -189,3 +189,44 @@ fn every_arrival_letter_is_the_players_own_words_and_our_transcription_is_them()
     assert_eq!(strings, 18 * 2 + 17, "eighteen two-string groups and group 170's seventeen");
 }
 
+
+/// `County_ChangeOwner` (`0x004A72FE`) has no arm for the last county: `cmp ecx,eax; jne`
+/// at `0x004A73F0` tests `g_countyCount - 1` alone, so 4 of 4 falls to the share ladder
+/// with `+0x60` still 3 of 4, 75, and `cmp ecx,0x50` at `0x004A763E` picks `L2.eng` 122.
+/// The lord goes at his step 0 (B54), 194, and showing 194 raises 225. Issue 189.
+/// Ablation: `capture_record`'s `county_count.wrapping_sub(1)`.
+#[test]
+fn taking_the_last_county_of_four_opens_the_share_letter_then_the_lords_end_then_victory() {
+    let (mut g, a, mut m) = world(2);
+    g.kingdom.set_county_count(4);
+    g.kingdom.counties[2].owner = 1;
+    g.kingdom.counties[4].owner = 1;
+    g.kingdom.counties[3].population = 30;
+    l2_kingdom::conquest::recount_realm_counties(&g.kingdom.counties, &mut g.kingdom.realms);
+    g.kingdom.realms[1].peak_counties = 3;
+    let y = row_showing(&[33, 36]);
+    g.kingdom.campaign.map.set_flags(36, y, flags::CASTLE);
+    let id = army_at(&mut g, 1, 300, (33, y));
+
+    order(&mut m, &mut g, &a, id, (36, y));
+    let r = next_letter(&mut m, &mut g, &a);
+    assert_eq!(g.kingdom.counties[3].owner, 1, "four of four");
+    assert_eq!((r.group, r.category, r.county, r.spare), (122, category::CAPTURE, 3, 2));
+    assert_eq!(
+        says(&mut g, &a, &r),
+        "The addition of this shire to your lands brings the whole country within your grasp."
+    );
+    close(&mut m, &mut g, &a);
+    assert!(g.messages.is_empty(), "the capture ends nobody: B54");
+    assert_eq!(g.outcome(), l2_kingdom::victory::Outcome::InPlay);
+
+    l2_game::turn::end_turn(&mut g).expect("the machine comes round");
+    let r = next_letter(&mut m, &mut g, &a);
+    assert_eq!((r.group, r.from, r.category), (194, 2, category::ENDING));
+    close(&mut m, &mut g, &a);
+    let r = next_letter(&mut m, &mut g, &a);
+    assert_eq!((r.group, r.to, r.category), (225, 1, category::ENDING));
+    assert_eq!(g.outcome(), l2_kingdom::victory::Outcome::Won);
+    close(&mut m, &mut g, &a);
+    assert_eq!(m.top_id(), Some(ScreenId::Conquest));
+}

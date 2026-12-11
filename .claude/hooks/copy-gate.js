@@ -11,9 +11,10 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { shellDir, startDir, unquote, word } = require('./shell-dir');
 
 const POSTS = /(?:^|[;&|(\n])\s*gh\s+(?:(?:issue|pr)\s+(?:create|comment|edit|review|close)|release\s+(?:create|edit))\b[^;&|\n]*/;
-const FILE = /(?:--body-file|--notes-file|(?:^|\s)-F)[=\s]+("[^"]+"|'[^']+'|\S+)/;
+const FILE = /(?:--body-file|--notes-file|(?:^|\s)-F)[=\s]+("[^"]+"|'[^']+'|[^\s;&|)]+)/;
 const INLINE = /(?:--body|--comment|--notes|(?:^|\s)-[bcn])(?:[=\s]+|$)/;
 const API_BODY = /(?:^|[;&|(\n])\s*gh\s+api\b[^;&|\n]*\s-[fF]\s+body=/;
 
@@ -37,7 +38,7 @@ function markers(dir) {
   }
 }
 
-function main(command) {
+function main(command, from) {
   if (API_BODY.test(command)) block('`gh api` with a body skips the copy review; use gh issue/pr with --body-file.');
   const post = POSTS.exec(command);
   if (!post) return;
@@ -48,12 +49,13 @@ function main(command) {
     if (INLINE.test(seg)) block('the body is inline, so it cannot be matched to a review.');
     return; // labels, titles, state: no body posted
   }
-  const name = file[1].replace(/^["']|["']$/g, '');
+  const name = word(file[1]);
   if (name === '-') block('the body comes from stdin, so it cannot be matched to a review.');
-  const cd = /(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)/.exec(command);
-  const dir = cd ? cd[1].replace(/^["']|["']$/g, '') : process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  // Issue #38.
+  const dir = shellDir(command, post.index, from);
+  if (dir.includes('$')) block(`cannot resolve ${dir}, so the body's mark cannot be checked. Use an absolute path.`);
   const full = path.resolve(dir, name);
-  if (!fs.existsSync(full)) return; // gh will refuse it itself
+  if (!fs.existsSync(full)) block(`${full} does not exist, so its mark cannot be checked (a \`cd\` that failed?).`);
   const sha = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex');
   const store = markers(dir);
   if (!store || !fs.existsSync(path.join(store, `copy-${sha}.json`))) {
@@ -65,12 +67,15 @@ let input = '';
 process.stdin.on('data', (c) => (input += c));
 process.stdin.on('end', () => {
   let command = '';
+  let from;
   try {
-    command = (JSON.parse(input.replace(/^﻿/, '')).tool_input || {}).command || '';
+    const parsed = JSON.parse(input.replace(/^﻿/, ''));
+    command = (parsed.tool_input || {}).command || '';
+    from = startDir(parsed);
   } catch (e) {
     process.stderr.write(`copy-gate: could not read the tool call (${e.message}); allowing.\n`);
     process.exit(0);
   }
-  main(command);
+  main(command, from);
   process.exit(0);
 });

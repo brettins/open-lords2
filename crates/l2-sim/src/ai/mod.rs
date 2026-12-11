@@ -33,8 +33,7 @@ use handlers::*;
 mod tests;
 
 
-pub const DIM: usize = 80;
-pub const CELLS: usize = DIM * DIM;
+pub use crate::terrain::{CELLS, DIM};
 
 /// `g_aiAggressionThreshold` (`0x0057C8B4`) = **5**. **[V]**
 pub const AGGRESSION_THRESHOLD: i32 = 5;

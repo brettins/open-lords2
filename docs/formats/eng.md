@@ -750,7 +750,7 @@ id, named in §5.4. **[I]** inferred from the strings; no code path reaches it.
 | 121 | 2 | `FREE` | Capture letter, `0x0D`: share below 61 %. | `County_ChangeOwner` [V] — `crates/l2-game/src/arrival.rs` |
 | 122 | 2 | `FREE` | Capture letter, `0x0D`: share below 81 %. | `County_ChangeOwner` [V] — `crates/l2-game/src/arrival.rs` |
 | 123 | 2 | `FREE` | Capture letter, `0x0D`: the taker now holds `g_countyCount − 1` — *"One more county and the crown is yours!"* Tested before the peak. | `County_ChangeOwner` [V] — `crates/l2-game/src/arrival.rs` |
-| 124 | 2 | `FREE` | The final-conquest congratulation of the same series. No call site passes 124; `County_ChangeOwner` stops at 123 and 125. | [V] dead |
+| 124 | 2 | `FREE` | The final-conquest congratulation of the same series. No call site passes 124; `County_ChangeOwner` stops at 123 and 125, and the last county gets 122 or 125 (`docs/bugs.md` B302). | [V] dead |
 | 125 | 2 | `FREE` | Capture letter, `0x0D`: share 81 % and above. | `County_ChangeOwner` [V] — `crates/l2-game/src/arrival.rs` |
 | 126 | 2 | `FREE` | Capture letter, `0x0D`: a capture that does not pass the peak — *"The county is yours. May you rule it wisely."* | `County_ChangeOwner` [V] — `crates/l2-game/src/arrival.rs` |
 | 127 | 2 | `FREE` | **Secession**: "Deeming itself too far from the heart of your empire…". | `Territory_SecedeMinorBlocks` [D] |

@@ -29,9 +29,8 @@ pub const OK: Rect = Rect::new(0x1AC, 0x1B6, 24, 24);
 /// *"…currently stationed here."* for your own men or 71/19 *"Enemy troops are
 /// barracked here."* for somebody else's, and offers the button either way.
 pub const GARRISON_WIDGET: Rect = Rect::new(336 + 8, 382 + 0x20, 24, 24);
-/// `L2.eng` group 71 — the castle block of the tile half. 14 is *"View these
-/// troops?"*.
-pub const CASTLE_GROUP: usize = 0x47;
+/// `L2.eng` group 71 index 14 is *"View these troops?"*.
+pub use crate::shell::CASTLE_GROUP;
 pub const VIEW_THESE_TROOPS: usize = 0x0E;
 
 pub const HEADING_X: i32 = 0x28;
@@ -268,10 +267,7 @@ pub mod mode {
 pub const FALLOW_BODY_PLAIN: usize = 0x3A;
 pub const FALLOW_BODY_ADVANCED: usize = 0x22;
 
-/// `L2.eng` group 77 — the grain and herd report's words.
-pub const REPORT_GROUP: usize = 77;
-/// `L2.eng` group 22 — the seven fertility phrases.
-pub const FERTILITY_GROUP: usize = 22;
+pub use crate::shell::{FERTILITY_GROUP, REPORT_GROUP};
 
 pub const WORKERS_SHORT: u8 = 0xF9;
 pub const WORKERS_IDLE: u8 = 0xFC;

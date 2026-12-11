@@ -8,7 +8,7 @@ use super::super::*;
 /// `loaded_view` arm of `open_on_the_player` and the pick lands elsewhere.
 #[test]
 fn a_loaded_map_opens_where_the_save_left_it() {
-    let Ok(save) = l2_testkit::fixture_save("battle-before.sav") else { return };
+    let save = l2_testkit::fixture!("battle-before.sav");
     let mut game = crate::scenario::from_save(&save, l2_kingdom::tables::Tables::DEFAULT).unwrap();
     let assets = crate::game::Assets::placeholder();
     let ctx = Ctx { game: &mut game, assets: &assets };
@@ -24,7 +24,7 @@ fn a_loaded_map_opens_where_the_save_left_it() {
 /// frame is drawn (65 of 263 England tiles another variant, draw diff 2026-09-24).
 #[test]
 fn a_loaded_map_draws_the_saves_tile_frames() {
-    let Ok(save) = l2_testkit::fixture_save("battle-before.sav") else { return };
+    let save = l2_testkit::fixture!("battle-before.sav");
     let mut game = crate::scenario::from_save(&save, l2_kingdom::tables::Tables::DEFAULT).unwrap();
     let assets = crate::game::Assets::placeholder();
     let ctx = Ctx { game: &mut game, assets: &assets };

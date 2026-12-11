@@ -23,18 +23,13 @@ const SELECTED_COUNTY: u32 = 0x0057_C93C;
 /// takes the season from `g_season`, a separate global; and
 /// `Eng_DrawString(101, g_scenarioIndex, …)` indexes `L2.eng` group 101, whose
 /// 60 strings name slots 0..=59 one for one.
-const SCENARIO_INDEX: u32 = 0x0053_F034;
+const SCENARIO_INDEX: u32 = l2_formats::save::SCENARIO_INDEX;
 
 /// `g_realms` and its record stride, so the realm colour byte at `+0x0A` can be
 /// read without teaching `l2-formats::save::Realm` about presentation.
 const REALM_BASE: u32 = l2_formats::save::REALM_BASE;
 const REALM_STRIDE: u32 = l2_formats::save::REALM_STRIDE as u32;
 const REALM_COLOUR: u32 = 0x0A;
-
-/// The two crates read the same `0x1F` out of the same two `FUN_00401136`
-/// calls, and [`from_save`] moves one array into the other by value. If they
-/// ever disagree this fails to compile.
-const _: () = assert!(l2_formats::save::PLAYER_NAME_LEN == crate::text::PLAYER_NAME_LEN);
 
 /// **Ours, not the original's, and it could not be otherwise.** The original
 /// draws from two 31-bit LFSRs (`FUN_00404A46`) whose state is not among the

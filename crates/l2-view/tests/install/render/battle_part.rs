@@ -105,8 +105,7 @@ fn figures_are_visible_against_the_terrain_behind_them() {
 #[test]
 fn a_click_on_the_drawn_army_resolves_to_the_tile_it_stands_on() {
     let Some(dir) = asset_dir() else {
-        eprintln!("skipping: no install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let bytes = read(&dir, "Sprite1a.pl8").expect("Sprite1a.pl8");
     let sheet = Sheet::new(bytes).expect("parse");

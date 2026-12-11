@@ -207,8 +207,6 @@ pub mod category {
 /// heading. `Msg_DrawWindow` draws `Eng_DrawString(0x6D, 0, …)` before every
 /// lord's name.
 pub const GROUP_FROM: usize = 109;
-/// `L2.eng` group 100 — the county names, indexed `scenario * 20 + county`.
-pub const GROUP_COUNTY: usize = 100;
 
 /// Which of `Msg_DrawWindow`'s twenty arms a category takes, as a value a
 /// painter and a test can both read.

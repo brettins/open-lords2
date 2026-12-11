@@ -65,7 +65,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # #231: the key does not see Cargo.toml's profiles, and a full match is never
+      # saved again; without a new prefix the dependencies built for the old test
+      # profile are restored and rebuilt on every run (131 crates, 171 s on Linux).
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
 
       # `.gitattributes` marks the symbol databases `merge=l2json`, and git will
       # not run a merge driver a repository merely names - that would be
@@ -76,9 +81,8 @@ jobs:
       - name: Register the keyed JSON merge driver
         run: sh tools/symbols/install-merge-driver.sh
 
-      - name: Build
-        run: cargo build --workspace --all-targets
-
+      # #231: a separate `cargo build --workspace --all-targets` step took a median 133 s
+      # and Test then compiled for another 74 s. `cargo test` builds the binary and the example.
       - name: Test
         shell: bash
         run: |
@@ -113,7 +117,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # #231: the key does not see Cargo.toml's profiles, and a full match is never
+      # saved again; without a new prefix the dependencies built for the old test
+      # profile are restored and rebuilt on every run (131 crates, 171 s on Linux).
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
 
       # `.gitattributes` marks the symbol databases `merge=l2json`, and git will
       # not run a merge driver a repository merely names - that would be
@@ -177,4 +186,4 @@ jobs:
 
       # #120: the reuse listing and the file-size hook's two warnings.
       - name: reuse.js and file-size.js detect what they name
-        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js
+        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js tools/pm/close-out.test.js

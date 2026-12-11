@@ -203,7 +203,7 @@ pub(super) fn draw_banner_plates(
 }
 
 /// `Battlefield_DrawBand` (`0x0041298A`): `Ui_DrawRectOutline(…, 0x20)`. [V]
-pub(super) const BAND_INK: u8 = 0x20;
+pub(crate) const BAND_INK: u8 = 0x20;
 
 /// `FUN_004BE070`'s shift by `g_battleSizeClass`: `DAT_004D9680` (sign, 1 = left)
 /// and `DAT_004D96A8` (count), read from `Lords2.exe`. [V]

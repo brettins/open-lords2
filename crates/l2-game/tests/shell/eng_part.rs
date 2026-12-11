@@ -21,8 +21,7 @@ use l2_view::Canvas;
 #[test]
 fn l2_eng_says_what_every_screen_in_the_table_claims_it_says() {
     let Some(e) = eng() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no L2.eng in a game install");
     };
     assert_eq!(e.get(11, 0), Some("Lords of the Realm 2"));
     assert_eq!(e.get(11, 2), Some("Single player"));
@@ -198,8 +197,7 @@ fn l2_eng_says_what_every_screen_in_the_table_claims_it_says() {
 #[test]
 fn the_option_runs_name_the_values_a_player_of_the_game_would_recognise() {
     let Some(e) = eng() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no L2.eng in a game install");
     };
     let values = |i: usize| -> Vec<&str> {
         (0..setup::OPTION_COUNT[i])

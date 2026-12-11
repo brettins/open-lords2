@@ -280,7 +280,7 @@ impl Screen for BattlefieldScreen {
                 live.tick();
             }
         }
-        let done = live.mode == Mode::Outcome && live.outcome_ticks > battlefield::OUTCOME_FRAMES;
+        let done = live.over();
         {
             let ctx = Ctx { game: &mut *ctx.game, assets: ctx.assets };
             self.step_overview(&ctx);
@@ -321,7 +321,9 @@ impl Screen for BattlefieldScreen {
                 }
             }
         }
-        if done {
+        // Battle_CheckOutcome 0x00477DFC 00470000.c:3307: only choice 1 settles (#160).
+        let settles = !ctx.game.seated() || crate::command::battle_choice(ctx.game, ctx.game.player) == 1;
+        if done && settles {
             return self.settle(ctx);
         }
         Transition::Stay

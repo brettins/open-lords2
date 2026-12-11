@@ -125,7 +125,7 @@ impl UnitsTick {
 }
 
 
-pub const OWNERLESS: u8 = 6;
+pub use crate::levy::OWNERLESS;
 
 pub const MOB_RETARGET_SEASON: u8 = 2;
 

@@ -14,18 +14,15 @@ pub(super) const LOBBY_WINDOW: (i32, i32, i32, i32) = (0x60, 0x40, 0x1C, 0x14);
 pub(super) const LEFT: i32 = 0x80;
 pub(super) const WIDTH: i32 = 0x180;
 pub(super) const HEAD_Y: i32 = 0x50;
-/// `FUN_00403EE4(x, y, 192, 24)`, the setup pages' item, label 5 below the top.
-pub(super) const BUTTON_W: i32 = 0xC0;
-pub(super) const BUTTON_H: i32 = 0x18;
-pub(super) const ITEM_TEXT: i32 = 5;
+pub(super) use crate::screens::setup::{
+    ITEM_H as BUTTON_H, ITEM_TEXT, ITEM_W as BUTTON_W, SHIELD_H, SHIELD_W,
+};
 pub(super) const BIG_W: i32 = 0x120;
 pub(super) const BIG_H: i32 = 0x28;
 /// `[D]` `Custom.256` index 0xFA is (0, 63, 0), the palette's one pure green.
 pub(super) const TICK: u8 = 0xFA;
 /// `Panels2.pl8` frames 0xCD, 0xCF, ... 0xD5: page 4's five shields (`FUN_0041F1DD`).
 const BOX_SHEET: &str = "Panels2.pl8";
-pub(super) const SHIELD_W: i32 = 60;
-pub(super) const SHIELD_H: i32 = 65;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Look {

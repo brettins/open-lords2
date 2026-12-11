@@ -430,3 +430,18 @@ turns have passed, copying `lastturn.sav` aside after every End Turn.
 weapons in store. The tests are read from the binary and our turns agree with the original's
 saves up to turn 14, which is as far as the saves go. A chain shows the turn the original's
 Baron first marches, and whether his first army beats the county's militia.
+
+## 17. A ram sent at the castle's flag — two things to watch, no save needed
+
+Besiege a wooden castle (a palisade or a motte and bailey) with at least one battering ram and
+some swordsmen, and fight the battle yourself.
+
+1. Select the ram and click on the castle's flag. Watch where the ram goes once the gate is down:
+   does it stop near the keep, or wander round the walls?
+2. Leave a ram standing in the gap it battered and send swordsmen at the flag. Do they get past
+   the ram, or stop behind it?
+
+**What it settles.** Our engines now move by the original's own step test, read from the
+decompilation, and both of these fall out of it: a ram that cannot reach the cell it was sent to
+walks round the obstacle, and men do not walk round an engine in their way. Neither has been seen
+in the original. Issue 239.

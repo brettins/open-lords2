@@ -2,6 +2,7 @@
 use super::*;
 use super::events::*;
 use super::app::*;
+use super::frame_log::Span;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use l2_game::audio::Audio;
@@ -25,10 +26,16 @@ impl App {
             self.fit_buffer();
         }
         let Some(pixels) = self.pixels.as_mut() else { return };
+        let t = self.frame_log.start();
         self.machine.present(&self.assets, &self.canvas, pixels.frame_mut());
+        self.frame_log.end(Span::Convert, t);
+        let t = self.frame_log.start();
         if let Err(e) = pixels.render() {
             eprintln!("render failed: {e}");
         }
+        self.frame_log.end(Span::Render, t);
+        self.frame_log.presented();
+        self.repaint.presented();
     }
 
     /// C282: the frame as wide as the window allows, and the buffer to match.
@@ -50,7 +57,7 @@ impl App {
     }
 
     /// The buffer at [`Self::buffer_scale`]; C291's zoomed-out field changes it as it comes and goes.
-    fn fit_buffer(&mut self) {
+    pub(super) fn fit_buffer(&mut self) {
         let Some(w) = self.window.clone() else { return };
         let size = w.inner_size();
         let k = self.buffer_scale(size.width, size.height) as usize;
@@ -71,9 +78,13 @@ impl App {
     pub(crate) fn redraw(&mut self) {
         self.assets.quirks = self.game.presentation_quirks;
         self.sample_wall_clock();
-        let App { game, assets, machine, canvas, window, .. } = self;
+        let t = self.frame_log.start();
+        let App { game, assets, machine, canvas, .. } = self;
         let ctx = Ctx { game, assets };
         machine.draw(&ctx, canvas);
+        self.frame_log.end(Span::Draw, t);
+        let App { game, assets, machine, window, .. } = self;
+        let ctx = Ctx { game, assets };
         let title = machine.title(&ctx);
         l2_game::crash::note_screen(&format!("{:?}", machine.top_id()));
         if let Some(w) = window {
@@ -183,10 +194,12 @@ impl App {
     }
 
     pub(super) fn tick(&mut self) {
+        let t = self.frame_log.start();
         self.sample_wall_clock();
         let App { game, assets, machine, .. } = self;
         let mut ctx = Ctx { game, assets };
         machine.update(&mut ctx);
+        self.frame_log.end(Span::Tick, t);
         self.autosave();
         self.listen();
     }

@@ -1,7 +1,7 @@
 //! `[D]` ours, C261: `LORDS2_REMOTE=<dir>` lets a script play a real process. It reads
 //! lines appended to `<dir>/in` (`click x y`, `rclick x y`, `key escape`, `key z` (C291), `text abc`,
-//! `shot name`, `close`), writes `<dir>/status` each frame and appends `<dir>/hashes`
-//! every 25 ticks. Unset, nothing here runs.
+//! `shot name`, `close`; #223 `move x y`, `press x y`, `lift x y`, `timing name`), writes
+//! `<dir>/status` each frame and appends `<dir>/hashes` every 25 ticks. Unset, nothing here runs.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -87,6 +87,29 @@ impl App {
                     }
                 }
                 (Some("text"), _) => line[5..].chars().for_each(|c| self.deliver(GameEvent::Text(c))),
+                // #223: a drag, one line a pointer move.
+                (Some("move"), Some((x, y))) => {
+                    self.last_cursor = (x, y);
+                    self.frame_log.moved();
+                    self.deliver(GameEvent::Pointer { x, y });
+                }
+                (Some("press"), Some((x, y))) => {
+                    self.last_cursor = (x, y);
+                    self.deliver(GameEvent::Pointer { x, y });
+                    let e = self.left.pressed(x, y);
+                    self.deliver(e);
+                }
+                (Some("lift"), Some((x, y))) => {
+                    if let Some(e) = self.left.released(x, y) {
+                        self.deliver(e);
+                    }
+                }
+                (Some("timing"), _) => {
+                    let name = w.get(1).copied().unwrap_or("timing");
+                    let buffer = self.pixels.as_ref().map_or((0, 0), |p| (p.texture().width(), p.texture().height()));
+                    let said = format!("buffer {} {}\n{}", buffer.0, buffer.1, self.frame_log.report());
+                    let _ = std::fs::write(r.dir.join(format!("{name}.txt")), said);
+                }
                 (Some("shot"), _) => self.remote_shot(&r.dir, w.get(1).copied().unwrap_or("shot")),
                 (Some("close"), _) => close = true,
                 _ => eprintln!("remote: ? {line}"),

@@ -246,6 +246,19 @@ pub const YEAR_GROUP: usize = 26;
 pub const YEAR_BC: usize = 0;
 pub const YEAR_AD: usize = 1;
 
+/// `L2.eng` group 100, the county names, twenty per scenario:
+/// `Eng_DrawString(100, g_scenarioIndex * 0x14 + g_selectedCounty, …)` (`00410000.c:412`).
+pub const COUNTY_NAME_GROUP: usize = 100;
+pub const COUNTY_NAME_STRIDE: usize = 0x14;
+/// `L2.eng` group 22 — the seven fertility phrases, index `(fertility + 100) / 29`.
+pub const FERTILITY_GROUP: usize = 22;
+/// `L2.eng` group 71 — castle selection and status; the first argument of all six
+/// `Eng_DrawString` sites in `Screen_CastleBuildPanel`.
+pub const CASTLE_GROUP: usize = 71;
+/// `L2.eng` group 77 — the grain, herd and reclamation report's words; `0x14` … `0x1A`
+/// end the event letters.
+pub const REPORT_GROUP: usize = 77;
+
 /// `Ui_DrawCount`'s lead, which it does not take from its caller: always
 /// `'@'`, the blank sign column. `0x0041AB67`. **[V]**
 pub const COUNT_LEAD: char = '@';

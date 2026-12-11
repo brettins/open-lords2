@@ -73,7 +73,7 @@ fn a_host_gets_a_code_and_a_joiner_by_code_reaches_start_with_it() {
 #[test]
 fn the_live_relay_pairs_a_host_and_a_joiner_by_code_when_asked() {
     if std::env::var_os("LORDS2_RELAY_LIVE").is_none() {
-        return;
+        l2_testkit::skip!("LORDS2_RELAY_LIVE unset");
     }
     host_and_join_through(relay::DEFAULT_RELAY.to_string());
 }
