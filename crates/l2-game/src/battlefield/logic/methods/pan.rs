@@ -28,7 +28,7 @@ impl LiveBattle {
     /// The held pointer's cell goes where `look_at` puts a pressed one, so the outline's
     /// middle follows it; off the panel, the nearest cell. Sends nothing.
     pub fn pan_to(&mut self, x: i32, y: i32) -> bool {
-        if !self.pan {
+        if !self.pan || self.mode != Mode::Field {
             return false;
         }
         let cell = |p: i32, o: i32| (p - o).div_euclid(2).clamp(0, DIM as i32 - 1) as u8;

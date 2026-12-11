@@ -150,6 +150,12 @@ impl Machine {
             self.dirty = true;
             return;
         }
+        // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends.
+        if self.top_id() != Some(ScreenId::Battlefield) {
+            if let Some(b) = ctx.game.battle.as_deref_mut() {
+                b.pan = false;
+            }
+        }
         // [V] App_WndProc 0x004B29BE `case 0x1b: if (g_appPhase == 3) Menu_Quit();`
         // — ungated by g_screenId, so in a game Escape raises the exit box over
         // any screen and closes none. Menu_Quit 0x004343F8 = Ui_OpenConfirm(0).
@@ -167,10 +173,6 @@ impl Machine {
             && self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield))
         {
             // C257: FUN_0043441C's network arm leaves the game; ours asks first.
-            // [D] ours, C307: the box takes the release, so a pan held under it ends here.
-            if let Some(b) = ctx.game.battle.as_deref_mut() {
-                b.pan = false;
-            }
             let ask = if ctx.game.net.lockstep {
                 ScreenId::Leave
             } else {
