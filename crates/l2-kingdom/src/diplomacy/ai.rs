@@ -93,6 +93,7 @@ pub fn ai_diplomacy(
         form_alliance(realms, me, candidate);
     } else if realms[candidate as usize].ally == 0 {
         realms[me as usize].offer_pending = true;
+        offer_alliance(realms, me, candidate);
         out.push(speak(
             realms,
             me,

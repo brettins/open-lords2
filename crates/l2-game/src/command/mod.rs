@@ -21,6 +21,8 @@ mod admit_tests;
 mod admit_battle_tests;
 #[cfg(test)]
 mod amount_tests;
+#[cfg(test)]
+mod alliance_tests;
 
 pub use admit::Claim;
 pub use orders::*;

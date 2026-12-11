@@ -46,14 +46,15 @@ impl Page {
     /// `Ui_DrawBox(x, y, cols, rows)` in cells of sixteen pixels, and the border
     /// set — all four panels use `FUN_004093E0`, which is set 1.
     /// [D] C283, C290: a page with rows of ours grows by [`Page::ours_shift`], past the
-    /// painters' `FUN_004093E0` rows (Screen_AdvancedOptions 0x00414F68, Screen_DisplayOptions 0x004152EA).
+    /// painters' `FUN_004093E0` rows (Screen_AdvancedOptions 0x00414F68, Screen_DisplayOptions 0x004152EA,
+    /// Screen_HelpOptions 0x004154EA; C301).
     pub fn window(self) -> (i32, i32, i32, i32, usize) {
         let ours = self.ours_shift() / 16;
         match self {
             Page::Advanced => (0x30, 0x60, 0x18, 0x0D + ours, 1),
             Page::Sound => (0x30, 0x60, 0x18, 0x0C, 1),
             Page::Display => (0x30, 0x90, 0x18, 0x0A + ours, 1),
-            Page::Help => (0x60, 0x80, 0x16, 0x0B, 1),
+            Page::Help => (0x60, 0x80, 0x16, 0x0B + ours, 1),
             Page::Quirks => (0x10, 0x20, 0x26, 0x1A, 1),
         }
     }
@@ -70,14 +71,14 @@ impl Page {
     }
 
     /// [D] C283: `Ui_OkButton`'s literal in Screen_AdvancedOptions 0x00414F68 and
-    /// Screen_DisplayOptions 0x004152EA, moved down by the rows of ours.
+    /// Screen_DisplayOptions 0x004152EA, and Screen_HelpOptions 0x004154EA (C301), moved down by the rows of ours.
     pub fn close_at(self) -> (i32, i32) {
         let ours = self.ours_shift();
         match self {
             Page::Advanced => (0x188, 0x100 + ours),
             Page::Sound => (0x188, 0xF0),
             Page::Display => (0x188, 0x100 + ours),
-            Page::Help => (0x194, 0x106),
+            Page::Help => (0x194, 0x106 + ours),
             // [D] C283: 16 right of the edge and 24 above the bottom, as Sound's (0x188, 0xF0).
             Page::Quirks => (0x248, 0x190),
         }
@@ -99,8 +100,7 @@ impl Page {
     }
 
     /// [D] C306, #115: a page carrying rows of ours centres its box on the map area's height,
-    /// y 24..474 (`NEAR`); Sound (`0x0041515C`) and Help (`0x004154EA`) keep their
-    /// `Ui_DrawBoxStyle1` (`0x004093E0`) y literal.
+    /// y 24..474 (`NEAR`); Sound (`0x0041515C`) keeps its `Ui_DrawBoxStyle1` (`0x004093E0`) y literal.
     pub fn lift(self) -> i32 {
         if self.ours_rows() == 0 && !self.is_ours() {
             return 0;
@@ -117,7 +117,7 @@ impl Page {
     /// [D] C290: the slot's top, one pitch under the original's last row or Display's F5 note.
     pub fn divider_y(self) -> Option<i32> {
         match self {
-            Page::Advanced => Some(0x100 + OURS_ROW_H),
+            Page::Advanced | Page::Help => Some(0x100 + OURS_ROW_H),
             Page::Display => Some(DISPLAY_DIVIDER_Y),
             _ => None,
         }
@@ -178,6 +178,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::SharpText => ctx.game.prefs.sharp_text,
         Setting::VideoScanlines => ctx.game.prefs.video_scanlines,
         Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out,
+        Setting::TipsOnce => ctx.game.prefs.tips_once,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::WasdPan => ctx.game.prefs.wasd_pan,
         Setting::KeepPointer => ctx.game.prefs.keep_pointer,
@@ -193,7 +194,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Fight humans only? | `l2_kingdom::battle::settlement` |
 /// | Music, Sound effects, Speech | `audio::Director::listen`, every tick |
 /// | Animations | **nothing**. Five readers in the original, none built |
-/// | Tip screens | `tip::Tips` |
+/// | Tip screens, Tips once | `tip::Tips`, `tip::recall` |
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
 /// | Video scanlines | `screens::movie::rows`, at each film draw |
@@ -225,6 +226,8 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::TipScreens => {
             ctx.game.prefs.tip_screens = !on;
             ctx.game.tips.reset();
+            // [D] C301: the reset reaches the kept bits, so off and on shows them all again.
+            ctx.game.prefs.tips_read = 0;
         }
         Setting::ToolTips => ctx.game.prefs.tool_tips = !on,
         // Opt_ToggleFullScreen 0x00434B10: `g_optFullScreen = (g_optFullScreen == 0)`.
@@ -233,6 +236,11 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,
         Setting::VideoScanlines => ctx.game.prefs.video_scanlines = !on,
         Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out = !on,
+        // [D] C301: on keeps this run's tips; off keeps none, as `App_WinMain` 00400000.c:8251.
+        Setting::TipsOnce => {
+            ctx.game.prefs.tips_once = !on;
+            ctx.game.prefs.tips_read = if on { 0 } else { ctx.game.tips.read() };
+        }
         Setting::BattleControls => {
             use crate::game::BattleControls;
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };

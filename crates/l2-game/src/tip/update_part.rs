@@ -101,6 +101,24 @@ pub fn show(game: &mut Game, group: u16) -> bool {
     true
 }
 
+/// C301, `[D]` ours: `Msg_Dismiss` (`0x00476768`) closing a tip's window is the player having read
+/// it. Not `Tip_Show`: a tip posted and never closed shows again. In `prefs.ini` by the end of
+/// the tick (`App::persist_prefs`).
+pub fn dismissed(game: &mut Game, group: u16) {
+    let Some(i) = index(group) else { return };
+    game.tips.read |= 1 << i;
+    if game.prefs.tips_once {
+        game.prefs.tips_read |= 1 << i;
+    }
+}
+
+/// C301, `[D]` ours: start-up with `Prefs::tips_once`, after `Options_Load` (`0x004AE1B8`).
+pub fn recall(game: &mut Game) {
+    if game.prefs.tips_once {
+        game.tips = Tips::having_read(game.prefs.tips_read);
+    }
+}
+
 pub fn tick(game: &mut Game, view: &View) -> Option<u16> {
     let group = update(&mut game.tips, view)?;
     show(game, group).then_some(group)

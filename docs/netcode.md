@@ -1403,6 +1403,8 @@ have enabled.
   digested world, the seat table and the payload, and it is logged on each seat.
   A new command does not compile without its claims, and fails `admit_tests.rs` until it has
   a row there.
+  Consent is recorded in the world, as #29 records a gift: `FormAlliance` takes up only an
+  alliance `Pair::alliance_offered` holds, set by an AI's prompt or a letter of kind 3.
 - **No encryption or authentication in v1.** Sessions are between people who
   exchanged an address out of band. If this ever ships to strangers, it becomes
   a `Transport` concern and is solved there, not by sprinkling it through the

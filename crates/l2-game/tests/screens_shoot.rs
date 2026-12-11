@@ -205,6 +205,7 @@ fn shoot_options() {
         ("options_advanced", Page::Advanced, false),
         ("options_display", Page::Display, false),
         ("options_display_windowed", Page::Display, true),
+        ("options_help", Page::Help, false),
     ] {
         game.prefs.full_screen = !windowed;
         let mut map = MapScreen::new();

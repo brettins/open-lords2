@@ -99,6 +99,8 @@ pub enum Setting {
     BattleZoom,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
+    /// [D] ours, C301: `Prefs::tips_once`, Yes by default.
+    TipsOnce,
     /// [D] ours, #155: `Prefs::wasd_pan`.
     WasdPan,
     /// [D] ours, #192: `Prefs::keep_pointer`.
@@ -383,6 +385,15 @@ const HELP: &[Row] = &[
         kind: crate::arm!("0x00434942/opt-game-help-contents", Delayed),
         words: Words::YesNo,
         setting: Setting::StartGameHelp,
+    },
+    Row {
+        label: Label::Ours("Tips once"),
+        label_at: (0x80, 0x100 + DIVIDER_H + OURS_ROW_H),
+        state_x: 0x120,
+        widget_at: (240, 252 + DIVIDER_H + OURS_ROW_H),
+        kind: crate::arm!("ours/opt-tips-once", Delayed),
+        words: Words::YesNo,
+        setting: Setting::TipsOnce,
     },
 ];
 

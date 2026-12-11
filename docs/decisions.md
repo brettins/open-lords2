@@ -12474,6 +12474,8 @@ The original runs from its own folder and looks for nothing (`Ini_ReadConfig` `0
 
 **C239 — Save formats are frozen within a release; a save of another format says so.**
 Both layers carry a format version (`l2_game::save::VERSION`, the world's `l2_kingdom::save::VERSION`) and refuse any other with `UnsupportedVersion { found, supported }`. The policy: within a release neither format changes. A release that changes one bumps its `VERSION`, and keeps a reader for the previous release's version only when the change is a pure addition with defaults; then `MIN_READABLE` (beside each `VERSION`) is lowered to that version and a fixture of it must load (`every_fixture_either_loads_or_is_refused_on_its_version`). Otherwise `MIN_READABLE` equals `VERSION`. Between releases, on `main`, versions move freely and old saves are refused.
+> **Amended (#214):** on `main` too, a bump keeps the previous version readable, or says it
+> cannot in its PR title and goes to the maintainer first (`docs/agents.md` *A save format bump*).
 
 The refusal is `[D]` ours on screen: *"This save was made by an older (or newer) build of the game (save format N; this build reads M)."*, drawn in the save box's failure line under its latch (`SaveLoad_Tick` `0x004AD9F0` :5791-5794) on both the front-end and the in-game box, and held until the name is edited. No `L2.eng` string says this; 40/4 *"File error. Operation canceled."* stays for every other failure, and an in-game failure that is not a version still closes the box as the original's does (:5746). The original's `.sav` is an unversioned memory dump and has no equivalent to cite.
 
@@ -13202,6 +13204,30 @@ battle screen itself.
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
 
+**C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
+Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
+`FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from
+`Opt_ToggleTipScreens`, and the table (`0x004F0298`) is outside the `g_options` block
+`Options_Save` writes, so the original shows every tip again on each launch. Off is that.
+**On is the default, a deliberate departure from the original by the maintainer's choice** (2026-12-08:
+"Disable showing tips on launch after the first time, even in classic mode"), so #133's Classic
+preset does not turn it off; a `prefs.ini` from before the key reads as on. Each tip shows the
+first time its screen is met, on whichever launch that is, and never again.
+On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
+`TipsRead=`: `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
+window, not where `Tip_Show` sets the byte, so a tip posted and never closed shows again;
+`App::persist_prefs` writes it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
+clears the bits with the table, so off and on shows them all again; turning the switch on keeps
+the tips of the run, turning it off keeps none. lords2-hd shows each scroll once.
+**The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
+`prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
+a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone
+calls (`tests/player_folder.rs` counts the call sites). One test wrote the real `prefs.ini`:
+`net_game/live_drop.rs` runs the binary with `--verify-replay`, and `launch::install_dir`
+remembered the install it was handed. The child now gets `LORDS2_SAVES`, and `--verify-replay`
+remembers nothing. The save after the event loop (`0x0040EBFE`) writes only a block that changed,
+so a copy of the game that exits late no longer reverts what another changed.
+
 **C305 — On a wide frame the map runs to the frame's last line, and the battlefield's part-column sits at the frame's left edge.**
 The maintainer, playing on a wide screen: the side panel was taller than the map, with about 10 px of
 black under the map beside it (#165). The original's near view ends at 474: `Map_DrawPathMarker`
@@ -13233,8 +13259,8 @@ not vertically centered" (#115). The original places each Options box at a fixed
 `[D]`. Its boxes are short, and these sit near the map area's middle. C283 and C290 grow Display
 and Advanced downward by the divider and the rows of ours, so with C291's zoom row Display ran from
 y 144 to the frame's last line, and Advanced to 460. **Now** `Page::lift` centres a page carrying rows
-of ours (and our bugs page) on the map area's height, y 24..474 (`NEAR`) `[D]`; Sound and Help, the
-original's own (`0x0041515C`, `0x004154EA`), keep their literals. The machine owns the placement: `Screen::origin_y` moves the
+of ours (and our bugs page) on the map area's height, y 24..474 (`NEAR`) `[D]`: Display, Advanced,
+and Help since C301's *Tips once* row. Sound, the original's own (`0x0041515C`), keeps its literal. The machine owns the placement: `Screen::origin_y` moves the
 page down, `Canvas::origin_y` draws it there, and `Event::map_y` maps the pointer back, as
 `Placement` does across (C286). The frame is 480 lines at every size, so the box sits at the same
 place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `ours_rows_tests.rs`
