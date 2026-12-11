@@ -13202,6 +13202,30 @@ battle screen itself.
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
 
+**C305 — On a wide frame the map runs to the frame's last line, and the battlefield's part-column sits at the frame's left edge.**
+The maintainer, playing on a wide screen: the side panel was taller than the map, with about 10 px of
+black under the map beside it (#165). The original's near view ends at 474: `Map_DrawPathMarker`
+(`0x004081A6`) calls `Clip_Vertical(0x18, 0x1DA)`, and `DAT_00553254` and `FUN_00429BA4` agree
+(`docs/screens.md` §1.3) `[D]`; at 640 the panel's last six lines stand beside that. **On a frame wider
+than 640** `Zoom::widened` adds one near row, so the view, its clip and its hit test reach line 480,
+a part-row clipped `[D]`; at 640 the original's 474 stays. The south limit keeps the original's
+30 rows (`Map_ClampScroll` `0x00429B1D`, `0x80 - g_mapViewRows`), so row 127 stays whole and the
+part-row under it is the map's edge. FAR already shows all 128 map rows, so its
+band ends at 408 at any width.
+The UX review of #95 found a black band up to 21 px wide beside the panel with the battlefield
+scrolled fully east (#177): C300 lined the whole columns up from the frame's left edge, so a
+part-column fell at the panel, and at the east limit it was cell 80, which does not exist. Now
+`scene::Wide` lines them up from the panel, and a part-column falls at the frame's left edge, where
+the clamp's west limit shows it as a margin beside cell 0 `[D]`. Where the field is whole columns, the
+placement is C300's. Cells 0 and 79 can each still be seen whole (`first_whole`, `last_whole`).
+Also #130: a map built again at NEAR kept a far flag a far map left, and `Map_EdgeScroll` refused
+the edge. `Map_InitMode` (`0x00498270`) zeroes `g_mapZoom` at the map's bring-up; ours copies the
+map's zoom (`Screen::map_zoom_far`) to `Game::map_zoom_far` before `Machine::scroll_dir` each frame.
+Rejected: painting the band as a border (invented art beside the panel). Tests:
+`campaign` `a_wide_near_view_runs_to_the_frames_last_line`; `scene::wide`
+`a_wide_field_keeps_the_original_window_in_its_middle`; map `a_map_built_again_at_near_scrolls_on_its_first_frame`;
+each ablated.
+
 **C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
 A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the
 pointer. Two causes, both measured (`LORDS2_REMOTE`'s `timing <name>`, `frame_log.rs`; the numbers
