@@ -20,6 +20,9 @@ pub(crate) fn world() -> (Game, Assets) {
     g.kingdom.realms[2].strength = 3;
     g.kingdom.counties[1].owner = 1;
     g.kingdom.counties[1].population = 400;
+    // #257: a season letter opens a window; no flood (`DRYNESS_LADDER`), no unrest.
+    g.kingdom.counties[1].dryness = 40;
+    g.kingdom.counties[1].happiness = 70;
     g.kingdom.counties[2].owner = 0;
     g.kingdom.counties[2].population = 400;
     g.kingdom.counties[3].owner = 2;

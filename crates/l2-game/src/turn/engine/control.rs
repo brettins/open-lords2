@@ -340,6 +340,7 @@ fn finish_tick(game: &mut Game, interactive: bool) -> Option<TurnOutcome> {
 
     let report = tail.report?;
     game.turns_played += 1;
+    crate::season_letters::post(game, &report);
     crate::message::rearm_events(game, &report);
     game.last_report = Some(report.clone());
     game.rank_realms();

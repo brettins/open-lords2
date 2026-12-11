@@ -82,11 +82,12 @@ impl Kingdom {
         let year = self.year;
         for id in 1..=self.county_count {
             let human = self.owner_is_human(self.counties[id].owner);
+            let owner = self.counties[id].owner;
             let mut messages = Vec::new();
             let wants_revolt =
                 unrest::update(&mut self.counties[id], id as u8, human, quirks, &mut messages);
             for m in messages {
-                report.message(m);
+                report.tell(m, owner);
             }
             if !wants_revolt {
                 continue;
@@ -258,11 +259,12 @@ impl Kingdom {
                 report.sorties.extend(self.make_county_independent(*county as usize));
             }
             if cut.blocks > 1 {
-                report.message(if cut.counties.len() == 1 {
+                let m = if cut.counties.len() == 1 {
                     Message::CountySeceded { realm: cut.realm, county: cut.counties[0] }
                 } else {
                     Message::LandsDivide { realm: cut.realm, counties: cut.counties.len() as u8 }
-                });
+                };
+                report.tell(m, cut.realm);
             }
         }
         if !self.counties.is_empty() {
