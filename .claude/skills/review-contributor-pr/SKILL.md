@@ -56,8 +56,7 @@ Whatever is printed was edited, not moved. Read each line.
   (`git grep -n "C<n>\b" <ref> -- docs/decisions.md`).
 - A new field on `Game` or another saved struct carries `not-encoded:` with a reason, or is
   in the codec.
-- When code moved, the line references in `docs/oracle-checks/*.json` and
-  `crates/l2-testkit/tests/census/gated.txt` moved with it.
+- When code moved, the line references in `docs/oracle-checks/*.json` moved with it.
 
 ## 6. Report
 

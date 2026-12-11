@@ -77,7 +77,7 @@ impl OptionsScreen {
     /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
     pub fn widgets(&self) -> Vec<Widget> {
         let mut table = self.page.widgets();
-        if self.page.is_ours() {
+        if self.page.is_quirks() {
             for (w, shown) in table.iter_mut().zip(self.quirk_arrows_shown()) {
                 if !shown {
                     w.rect = Rect::new(w.rect.x, w.rect.y, 0, 0);
@@ -122,7 +122,7 @@ impl OptionsScreen {
     }
 
     pub(crate) fn fire(&mut self, row: usize, ctx: &mut Ctx) -> Transition {
-        if self.page.is_ours() {
+        if self.page.is_quirks() {
             self.scroll_quirks(row == 1);
             return Transition::Stay;
         }
@@ -135,6 +135,7 @@ impl OptionsScreen {
                 Transition::Pop
             }
             Setting::OriginalBugs => Transition::Push(ScreenId::Options(Page::Quirks)),
+            Setting::BattleView => Transition::Push(ScreenId::Options(Page::Battlefield)),
             // Opt_GameHelpContents 0x00434942: WinHelpA(hwnd, "l2help.hlp", HELP_CONTENTS, 1); ours is a screen [D] C241.
             Setting::StartGameHelp => Transition::Push(ScreenId::Help),
             other => {
@@ -176,6 +177,7 @@ impl Screen for OptionsScreen {
     fn title(&self, ctx: &Ctx) -> String {
         match (self.page.group(), self.page.screen_id()) {
             (Some(g), Some(id)) => format!("{} — screen 0x{id:02X}", ctx.assets.shell.text(g, 0)),
+            _ if self.page == Page::Battlefield => BATTLEFIELD_HEADING.to_string(),
             _ => "The original game's bugs".to_string(),
         }
     }
@@ -215,7 +217,7 @@ impl Screen for OptionsScreen {
 
             Event::Pointer { x, y } => {
                 self.press.event(&self.widgets(), event);
-                if self.page.is_ours() {
+                if self.page.is_quirks() {
                     self.hover = OptionsScreen::quirk_at(self.top, x, y);
                     self.hover_parent = OptionsScreen::parent_hit().contains(x, y);
                 } else {
@@ -244,7 +246,7 @@ impl Screen for OptionsScreen {
                 Transition::Stay
             }
 
-            Event::Click { .. } | Event::DoubleClick { .. } if !self.page.is_ours() => {
+            Event::Click { .. } | Event::DoubleClick { .. } if !self.page.is_quirks() => {
                 let fired = self.press.event(&self.widgets(), event);
                 debug_assert!(fired.is_none(), "every options row is kind 5");
                 Transition::Stay
@@ -286,7 +288,7 @@ impl Screen for OptionsScreen {
         let (bx, by, cols, rows, set) = self.page.window();
         pen.window(canvas, bx, by, cols, rows, set);
 
-        if self.page.is_ours() {
+        if self.page.is_quirks() {
             self.draw_quirks(ctx, canvas, &pen);
         } else {
             self.draw_panel(ctx, canvas, &pen);
@@ -302,9 +304,13 @@ impl Screen for OptionsScreen {
 impl OptionsScreen {
     pub(super) fn draw_panel(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
         let a = &ctx.assets.shell;
-        let group = self.page.group().expect("one of the original's four");
+        // [D] C307: the fold has no group; its rows are all `Label::Ours`.
+        let group = self.page.group().unwrap_or(GROUP_DISPLAY);
         let (hx, hy) = self.page.heading_at();
-        let heading = a.text(group, 0).to_string();
+        let heading = match self.page.group() {
+            Some(g) => a.text(g, 0).to_string(),
+            None => BATTLEFIELD_HEADING.to_string(),
+        };
         pen.heading(canvas, hx, hy, &heading, font::TEXT);
 
         for (i, row) in self.page.rows().iter().enumerate() {

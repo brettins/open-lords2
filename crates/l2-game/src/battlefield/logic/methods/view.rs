@@ -67,6 +67,7 @@ impl LiveBattle {
             speed: 0,
             speed_beat: false,
             abandoned: false,
+            pan: false,
         }
     }
 

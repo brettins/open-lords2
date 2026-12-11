@@ -194,11 +194,24 @@ function firstDifference(a, b) {
 // There is one implementation of the key rule and this is how a test reaches it
 // -- a Rust test that reimplemented KEY_FIELDS would be a second copy that can
 // drift from the first, which is the failure this whole file is about.
-// `--format <file>...`: rewrite each file in the layout its policy writes.
+// `--format <file>...`: rewrite each file in the layout its policy writes, its
+// keyed arrays in key order (#231). An array with a duplicate or missing key is
+// left as it is, for `--check` to name.
+function sortKeyed(j, policy) {
+  for (const [which, arr] of Object.entries(j)) {
+    if (!Array.isArray(arr) || !arr.length || (policy[which] && policy[which].order === 'file')) continue;
+    const keyFn = keyFnFor(policy, which);
+    const keys = arr.map((e) => (e && typeof e === 'object' ? keyFn(e) : null));
+    if (keys.includes(null) || new Set(keys).size !== keys.length) continue;
+    const at = new Map(arr.map((e, i) => [keys[i], e]));
+    j[which] = [...keys].sort().map((k) => at.get(k));
+  }
+  return j;
+}
 if (process.argv[2] === '--format') {
   for (const f of process.argv.slice(3)) {
-    const rel = require('path').relative(process.cwd(), f).replace(/\\/g, '/');
-    fs.writeFileSync(f, serialize(JSON.parse(fs.readFileSync(f, 'utf8')), FILE_POLICY[rel] || {}));
+    const policy = policyFor(f);
+    fs.writeFileSync(f, serialize(sortKeyed(JSON.parse(fs.readFileSync(f, 'utf8')), policy), policy));
   }
   process.exit(0);
 }
@@ -282,12 +295,8 @@ if (process.argv[2] === '--check') {
       if (keys.some((k, i) => k !== sorted[i])) {
         bad += 1;
         console.error(
-          `${f}: ${which} is not in key order.\n` +
-            '  An unsorted array is what lets a text merge misalign in the first ' +
-            'place, which is the failure this driver exists for -- so this is a ' +
-            'failure and not a warning. Sort it by the key THIS FILE picks for ' +
-            'it (KEY_FIELDS above), which is not always addr: docs/arms.json ' +
-            'is keyed by id, because one address holds several arms.',
+          `${f}: ${which} is not in key order (first out of place: ${keys.find((k, i) => k !== sorted[i])}). ` +
+            `Fix: node tools/symbols/merge-json.js --format ${f}`,
         );
       }
     }

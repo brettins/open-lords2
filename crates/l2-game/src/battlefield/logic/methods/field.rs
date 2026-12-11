@@ -258,11 +258,7 @@ impl LiveBattle {
             return false;
         }
         let cell = (((x - OVERVIEW.x) / 2) as u8, ((y - OVERVIEW.y) / 2) as u8);
-        let orderable = !right
-            && self.runner.selected_count(self.owner) > 0
-            && !self.oil_selected()
-            && !self.paused;
-        if orderable {
+        if self.overview_orders(right) {
             if !self.order_selection(cell) {
                 self.current_unit = 0;
             }
@@ -271,6 +267,12 @@ impl LiveBattle {
         }
         self.redraw = true;
         true
+    }
+
+    /// `BattleMap_Click` 0x00432443's guard, 00430000.c: `g_mouseRightPressed == 0 &&
+    /// DAT_00553078 != 0 && DAT_0053e8bc == 0 && DAT_0053f238 == 0` orders, else it looks [V].
+    pub(crate) fn overview_orders(&self, right: bool) -> bool {
+        !right && self.runner.selected_count(self.owner) > 0 && !self.oil_selected() && !self.paused
     }
 
     /// Battle_OrderSelection 0x0043C634: `DAT_00553F84 = 0x1E` (10 in multiplayer),
