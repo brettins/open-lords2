@@ -366,6 +366,8 @@ pub struct LiveBattle {
     pub speed: i8,
     /// not-encoded: half speed's every-other-frame beat, local pacing like `speed`.
     pub speed_beat: bool,
+    /// not-encoded: FUN_00433DEB 0x00433DEB's skirmish yes, taken by the battlefield's next update.
+    pub abandoned: bool,
 }
 
 /// `g_optScrollSpeed`'s default, written by the options-defaults routine at

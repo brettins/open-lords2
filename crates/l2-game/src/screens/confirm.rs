@@ -159,12 +159,19 @@ impl ConfirmScreen {
                 }
                 Transition::Pop
             }
-            // `FUN_00433DEB` (`0x00433DEB`, `00430000.c:1221`): `DAT_005C9274 = 1`; App_IdleFrame
+            // [V] FUN_00433DEB 0x00433DEB `00430000.c:1225-1232`: `DAT_0057a0f0 != 0` is
+            // `g_screenId = 0x2e; FUN_0042c64f();`. [I] ours settles on the battlefield's next frame. #225
+            Ask::NewGame if ctx.game.battle.as_ref().is_some_and(|b| b.skirmish) => {
+                if let Some(live) = ctx.game.battle.as_deref_mut() {
+                    live.abandoned = true;
+                }
+                Transition::Pop
+            }
+            // Its `DAT_0057a0f0 == 0` arm (`00430000.c:1221`): `DAT_005C9274 = 1`; App_IdleFrame
             // (`00400000.c:8173-8176`) then runs `FUN_00497A34(0)`: `Music_Play("setup.wav", 0, 1)`
             // (`00490000.c:3286`), `g_setupPage = 1` (`:3304`), and `g_screenId = 0x1F` (`:3298`)
             // unless `FUN_004AF767("startXXX.pl8")` opens, then `0x3A` (`:3301`). [V] The GOG
             // install has no file of that name.
-            // [D] its `DAT_0057A0F0 != 0` arm goes to screen `0x2E`; ours takes this one for both.
             Ask::NewGame => crate::screens::leave::to_front_end(ctx),
             _ => Transition::Pop,
         }
@@ -259,5 +266,53 @@ fn draw_gauntlets(p: &Pen, canvas: &mut Canvas, ctx: &Ctx, press: &Press) {
             let r: Rect = w.rect;
             crate::widget::button(canvas, &ctx.assets.ink, r, label, false);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::screens::battlefield::BattlefieldScreen;
+    use l2_sim::{runner::Army, Troop};
+
+    /// #225, FUN_00433DEB 0x00433DEB. Ablation: the `Ask::NewGame if … skirmish` arm in `answer`
+    /// (title page), and `if !live.abandoned` in `BattlefieldScreen::settle` (survivors written).
+    #[test]
+    fn new_game_in_a_skirmish_goes_to_the_ratings_sheet_with_no_losses_written() {
+        let dir = std::env::temp_dir().join(format!("l2-newgame-225-{}", std::process::id()));
+        let _saves = crate::saves::scoped_dir(&dir);
+        let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
+        let runner = l2_sim::runner::BattleRunner::deploy_armies(
+            field,
+            0x5EED,
+            Army { troops: &[(Troop::Peasants, 12u16)], owner: 2, human: true },
+            Army { troops: &[(Troop::Peasants, 8u16)], owner: 1, human: true },
+        );
+        let mut b = crate::battlefield::LiveBattle::new(runner, 0, 0, 0, None, 1, 1);
+        b.skirmish = true;
+        let mut game = crate::Game::new(1);
+        game.battle = Some(Box::new(b));
+        let mut mustered = [0i16; 11];
+        mustered[0] = 20;
+        game.battle_master.begin((1, 2), l2_sim::SIDE_B, mustered, mustered);
+        let assets = crate::game::Assets::placeholder();
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+
+        let t = ConfirmScreen::new(Ask::NewGame).answer(&mut ctx, true);
+        assert_eq!(t, Transition::Pop, "back to the battlefield, which settles");
+        let t = BattlefieldScreen::new().update(&mut ctx);
+        assert_eq!(t, Transition::Replace(ScreenId::Ratings), "g_screenId = 0x2e, 00430000.c:1227");
+        assert!(game.battle.is_none());
+        let last = game.battle_master.last;
+        assert_eq!((last.mine.1.men, last.theirs.1.men), (20, 20), "no Battle_WriteBackCasualties");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn new_game_outside_a_skirmish_still_goes_to_the_title_page() {
+        let mut game = crate::Game::new(1);
+        let assets = crate::game::Assets::placeholder();
+        let t = ConfirmScreen::new(Ask::NewGame).answer(&mut Ctx { game: &mut game, assets: &assets }, true);
+        assert_eq!(t, Transition::Goto(ScreenId::Setup(crate::screens::setup::SetupPage::Title)));
     }
 }
