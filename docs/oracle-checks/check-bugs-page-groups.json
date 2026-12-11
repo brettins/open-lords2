@@ -1,4 +1,4 @@
-{ "reviewed": "f08261bff0ce8e3be2f93f076a81201b06ecfe56",
+{ "reviewed": "79a589f68cff5522d4c705d589da634fbcbba9d1",
   "date": "2026-12-10",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/options/screen.rs", "line": 91,
@@ -25,6 +25,12 @@
     { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 89,
       "address": "", "verdict": "departure",
       "note": "B298 unit draw order on the map: Screen and sound, matches docs/bugs.md" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 93,
+      "address": "0x0042DBC7", "verdict": "departure",
+      "note": "B299 film_waits_for_speech: Screen and sound (#153 group); Smk_PlayLoop touches only film frames, palette and Smk_OnFinished, the hold is skippable and presentation_quirks are out of save and digest" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 159,
+      "address": "0x004B35C1", "verdict": "match",
+      "note": "" },
     { "file": "crates/l2-net/src/quirks/impls.rs", "line": 141,
       "address": "", "verdict": "departure",
       "note": "Farming and food: B1 harvest band, B275 lost field, B294 unsown field, B109 ration split, B10 ale; each matches docs/bugs.md" },
