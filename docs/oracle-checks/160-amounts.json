@@ -1,5 +1,5 @@
-{ "reviewed": "2c5112ee9a14e71685c8eb4f5cf6132989d5116c",
-  "date": "2026-12-08",
+{ "reviewed": "174e3edd8bf2a650a06a66cb4babeaba0d1b8e04",
+  "date": "2026-12-10",
   "behaviours": [
     { "file": "crates/l2-kingdom/src/trade/engine.rs", "line": 37,
       "address": "0x004284CE", "verdict": "departure",
