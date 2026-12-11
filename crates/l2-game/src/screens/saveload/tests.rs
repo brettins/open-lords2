@@ -162,5 +162,31 @@ mod tests {
         assert_eq!((cancel.x, cancel.y), (0x60 + 352, 10 + 64));
         assert!(!SaveLoadScreen::new(Mode::Load).is_front_end());
     }
-}
 
+    /// `Ui_DrawText` 0x00402637, `cmp eax,0x1f` at 0x402655: 0x36 / 0x2C on screen 0x1F. #186.
+    /// Ablation, run: `shadow: Some(font::SHADOW)` in `draw_status` and the front end's name holds 0x1F.
+    #[test]
+    fn the_front_end_box_shadows_its_names_in_0x36_and_0x2c() {
+        let Some(dir) = l2_testkit::install_dir() else { l2_testkit::skip!("no game install") };
+        let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
+        let assets = crate::game::Assets::art(&platform.vfs).expect("assets load");
+        let name_colours = |mut s: SaveLoadScreen| {
+            s.set_entries(Vec::new());
+            s.set_name("Mm");
+            let mut game = crate::Game::new(1);
+            let mut c = Canvas::new(640, 480);
+            s.draw_status(&Ctx { game: &mut game, assets: &assets }, &mut c);
+            let (x, y) = ((NAME.0 + s.shift.0) as usize, (NAME.1 + s.shift.1) as usize);
+            let mut seen = std::collections::BTreeSet::new();
+            for row in y - 2..y + 18 {
+                seen.extend(c.pixels[row * 640 + x..row * 640 + x + 24].iter().copied());
+            }
+            seen
+        };
+        let front = name_colours(SaveLoadScreen::front_end());
+        assert!(front.contains(&0x36) && front.contains(&0x2C), "{front:?}");
+        assert!(!front.contains(&0x1F) && !front.contains(&0x10), "0x1F is purple in Gateway.256: {front:?}");
+        let game = name_colours(SaveLoadScreen::new(Mode::Load));
+        assert!(game.contains(&0x10) && game.contains(&0x1F), "screens 0x35 / 0x36 keep 0x10 / 0x1F: {game:?}");
+    }
+}

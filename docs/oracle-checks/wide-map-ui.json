@@ -1,0 +1,307 @@
+{
+ "reviewed": "fbc9f20a76bd2816b4d743fb5131ea48e4b253ce",
+ "date": "2026-12-08",
+ "behaviours": [
+  {
+   "file": "crates/l2-game/src/screens/about.rs",
+   "line": 89,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "Centred [D]; box (0x60,0xE0,0x16,9) x 96..448 at 00410000.c:1978"
+  },
+  {
+   "file": "crates/l2-game/src/screens/battle/mod.rs",
+   "line": 155,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "prompt.rs:94 Centred [D]; box (0x20,0x30,0x1A,0x19) x 32..448 at 00420000.c:862"
+  },
+  {
+   "file": "crates/l2-game/src/screens/battle/mod.rs",
+   "line": 155,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "result.rs:47 Centred [D]; box (0x20,0x30,0x1A,0x19) x 32..448 at 00420000.c:924"
+  },
+  {
+   "file": "crates/l2-game/src/screens/court.rs",
+   "line": 194,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "Centred [D]; box (0x40,0x30,0x18,0x16) x 64..448 at 00410000.c:2613"
+  },
+  {
+   "file": "crates/l2-game/src/screens/diplomacy/screen.rs",
+   "line": 87,
+   "address": "0x00416CF3",
+   "verdict": "departure",
+   "note": "Centred [D]; Diplo_DrawScreen box (0x10,0x20,0x1C,0x1B) x 16..464"
+  },
+  {
+   "file": "crates/l2-game/src/screens/diplomacy/mod.rs",
+   "line": 38,
+   "address": "0x00417AEF",
+   "verdict": "departure",
+   "note": "compose.rs:184 Centred [D]; Diplo_DrawLetter box (0x10,0x90,0x1C,0xD) x 16..464"
+  },
+  {
+   "file": "crates/l2-game/src/screens/divide/mod.rs",
+   "line": 1,
+   "address": "0x004192B1",
+   "verdict": "departure",
+   "note": "divide/screen.rs:210 Centred [D]; Screen_ArmyDivision Ui_DrawBox(8,0x30,0x1C,0x1A) x 8..456"
+  },
+  {
+   "file": "crates/l2-game/src/screens/help/mod.rs",
+   "line": 149,
+   "address": "0x00434942",
+   "verdict": "departure",
+   "note": "C241: original is WinHelpA, no box; ours 32..608 centred on the screen (x 320)"
+  },
+  {
+   "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
+   "line": 41,
+   "address": "0x0041B19D",
+   "verdict": "departure",
+   "note": "Centred [D]; UnitPanel_Draw box Ui_DrawBox(8,..,0x1C,..) x 8..456"
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 65,
+   "address": "0x00412B33",
+   "verdict": "departure",
+   "note": "Centred [D]; Panel_JobDetail Ui_DrawBox(0x30,0x60,0x19,rows) x 48..448 (00410000.c:1003,1019)"
+  },
+  {
+   "file": "crates/l2-game/src/screens/leave.rs",
+   "line": 141,
+   "address": "0x00414790",
+   "verdict": "departure",
+   "note": "Centred [D]; ExitConfirm_Draw FUN_0040914b(0x80,0xA0,0x12,9) x 128..416"
+  },
+  {
+   "file": "crates/l2-game/src/screens/net_wait.rs",
+   "line": 146,
+   "address": "0x00414790",
+   "verdict": "departure",
+   "note": "ours [D] built on ExitConfirm_Draw's box at x 0x80; Centred"
+  },
+  {
+   "file": "crates/l2-game/src/screens/net_halt.rs",
+   "line": 102,
+   "address": "0x0040E6F2",
+   "verdict": "departure",
+   "note": "ours [D] at Ui_OpenConfirm's (160,160), not read; Centred"
+  },
+  {
+   "file": "crates/l2-game/src/screens/slider.rs",
+   "line": 94,
+   "address": "0x0040CD58",
+   "verdict": "departure",
+   "note": "Centred [D]; Screen_SliderBox Ui_DrawBox(g_sliderX-0x10,..,0xF,7) at 0xA0: x 144..384"
+  },
+  {
+   "file": "crates/l2-game/src/screens/supplies/mod.rs",
+   "line": 112,
+   "address": "0x004093E0",
+   "verdict": "departure",
+   "note": "supplies/screen.rs:115 Centred [D]; box (0x40,0x30,0x16,0x16) x 64..416 at 00410000.c:4030"
+  },
+  {
+   "file": "crates/l2-game/src/screens/tip.rs",
+   "line": 74,
+   "address": "0x00476DA9",
+   "verdict": "departure",
+   "note": "Centred [D]; Tip_Show only Msg_Enqueue's the tip into the message scroll"
+  },
+  {
+   "file": "crates/l2-game/src/screens/menubar/items.rs",
+   "line": 147,
+   "address": "0x0040C5B0",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/menubar/items.rs",
+   "line": 160,
+   "address": "0x0040C5B0",
+   "verdict": "departure",
+   "note": "bar_left 0 at 640 in both arms; seat-on-field gate is ours [D] C296"
+  },
+  {
+   "file": "crates/l2-game/src/net/status.rs",
+   "line": 92,
+   "address": "0x0042476B",
+   "verdict": "departure",
+   "note": "[D] C296: x + left, the frame left edge; left = 0 at 640 so (10,30) unchanged"
+  },
+  {
+   "file": "crates/l2-game/src/net/status.rs",
+   "line": 101,
+   "address": "0x0041A844",
+   "verdict": "departure",
+   "note": "[D] C296: x + left; left = 0 at 640 so (2,476) unchanged"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 13,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 14,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
+   "line": 66,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 70,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/audio/director/engine/director.rs",
+   "line": 343,
+   "address": "0x0042FF10",
+   "verdict": "departure",
+   "note": "[D] Sound_StopOneShot on Job leaving the stack; FUN_0041438C not read"
+  },
+  {
+   "file": "crates/l2-game/src/screens/ratings/render.rs",
+   "line": 39,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/court.rs",
+   "line": 214,
+   "address": "0x0042FF10",
+   "verdict": "mismatch",
+   "note": "0x09 arm ends in an unconditional goto LAB_00431f25 (00420000.c:7027); epilogue never runs"
+  },
+  {
+   "file": "crates/l2-game/src/screens/supplies/screen.rs",
+   "line": 120,
+   "address": "0x0042FF10",
+   "verdict": "mismatch",
+   "note": "0x18 arm ends in an unconditional goto LAB_00431f25 (00420000.c:7204); epilogue never runs"
+  },
+  {
+   "file": "crates/l2-game/src/screens/nobles/view.rs",
+   "line": 43,
+   "address": "0x0042FF10",
+   "verdict": "mismatch",
+   "note": "0x20 arm ends in an unconditional goto LAB_00431f25 (00420000.c:6981); epilogue never runs"
+  },
+  {
+   "file": "crates/l2-game/src/screens/tip.rs",
+   "line": 93,
+   "address": "0x0043253A",
+   "verdict": "mismatch",
+   "note": "Minimap_Click returns 0 when g_mouseRightPressed != 0; ours unhosts on a right press too"
+  },
+  {
+   "file": "crates/l2-game/src/screens/tip.rs",
+   "line": 94,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 28,
+   "address": "0x004323FE",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 31,
+   "address": "0x0043253A",
+   "verdict": "departure",
+   "note": "[D] C296: raster measured in the nearest page at or below the deciding screen"
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 61,
+   "address": "0x00413155",
+   "verdict": "departure",
+   "note": "Centred [D] C296: at wide the smithy page centres and the map shows either side; at 640 origin 0. #118's cover was fully overpainted at 640 (smithy.pl8 frame 0 is 480x400 raw, no index-0 pixels, plus the 480x56 band)"
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 80,
+   "address": "0x00413155",
+   "verdict": "match",
+   "note": "ok_button BLACKSMITH_OK (0x1C0,0x1C0) as Panel_JobDetail Ui_OkButton(0x1c0,0x1c0,0), no art shift"
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/screen.rs",
+   "line": 96,
+   "address": "0x004BA9C8",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/blacksmith_part.rs",
+   "line": 184,
+   "address": "0x00413155",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/job/blacksmith_part.rs",
+   "line": 192,
+   "address": "0x004B414A",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/movie.rs",
+   "line": 132,
+   "address": "0x0042FF10",
+   "verdict": "departure",
+   "note": "[D] C296 ours: a film over a screen Centred, alone a Page; overlay set equals the pre-merge is_overlay (is_over_a_screen); no address cited for the film placement"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/minimap.rs",
+   "line": 31,
+   "address": "0x0042FF10",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/menubar/items.rs",
+   "line": 165,
+   "address": "0x0040C5B0",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/drawing.rs",
+   "line": 43,
+   "address": "0x00412B33",
+   "verdict": "departure",
+   "note": "[D] C296: Job over Village takes Inherit; Panel_JobDetail Ui_DrawBox(0x30,0x60,0x19,..) x 48..448 (00410000.c:1019)"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/drawing.rs",
+   "line": 43,
+   "address": "0x00412143",
+   "verdict": "departure",
+   "note": "[D] C296: Village_Draw Sprite_WGenSprite(0,0x40,topY) (00410000.c:709), 363 wide: x 64..427; NetWait/NetHalt/Tip stay Centred"
+  }
+ ]
+}

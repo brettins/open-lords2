@@ -1,0 +1,34 @@
+name: Issue status
+
+# Sets an issue's native Status from the PRs that name it: In progress while one is open, In
+# review (and the label "needs play check") when a "Refs #N" PR merges (docs/agents.md *Issue
+# status*). tools/pm/issue-status.js does it; setIssueStatus needs issues: write.
+#
+# pull_request_target runs this file and the script as they are on the default branch, with a
+# token that can label issues even for a PR from a fork. It must never check out or run the
+# PR's code: the PR body is only parsed.
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, closed]
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  status:
+    name: issue status
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: tools/pm
+      - name: Set issue labels
+        run: node tools/pm/issue-status.js
+        env:
+          GH_TOKEN: ${{ github.token }}

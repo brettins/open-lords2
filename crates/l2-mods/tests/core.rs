@@ -34,7 +34,7 @@ fn the_shipped_core_documents_are_exactly_what_the_renderer_produces() {
 #[test]
 fn the_core_ruleset_parses_and_every_document_is_accounted_for() {
     if regenerating() {
-        return; // the files on disk are mid-rewrite
+        l2_testkit::skip!("L2_MODS_REGENERATE set, the files are mid-rewrite");
     }
     let rs = Ruleset::core();
     assert_eq!(rs.documents.len(), core::DOCUMENTS.len());
@@ -50,7 +50,7 @@ fn the_core_ruleset_parses_and_every_document_is_accounted_for() {
 #[test]
 fn loading_the_shipped_units_document_reproduces_the_simulation_table() {
     if regenerating() {
-        return;
+        l2_testkit::skip!("L2_MODS_REGENERATE set, the files are mid-rewrite");
     }
     let rs = Ruleset::core();
     let loaded = units::troop_table(&rs).expect("core unit rules load");
@@ -60,7 +60,7 @@ fn loading_the_shipped_units_document_reproduces_the_simulation_table() {
 #[test]
 fn loading_the_shipped_kingdom_document_reproduces_the_economy_table() {
     if regenerating() {
-        return;
+        l2_testkit::skip!("L2_MODS_REGENERATE set, the files are mid-rewrite");
     }
     let rs = Ruleset::core();
     let loaded = kingdom::tables(&rs).expect("core kingdom rules load");
@@ -111,7 +111,7 @@ fn every_unit_id_round_trips_to_its_troop_and_back() {
 #[test]
 fn the_core_ruleset_contains_no_floating_point_at_all() {
     if regenerating() {
-        return;
+        l2_testkit::skip!("L2_MODS_REGENERATE set, the files are mid-rewrite");
     }
     let rs = Ruleset::core();
     assert!(rs.float_rules().is_empty(), "{:?}", rs.float_rules());

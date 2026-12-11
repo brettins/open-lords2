@@ -46,6 +46,7 @@ impl Game {
             battle: None,
             begin_move_order: None,
             combine_ask: None,
+            siege_ask: None,
             map_zoom_far: false,
             map_click_latch: false,
             loaded_view: None,
@@ -60,6 +61,7 @@ impl Game {
             map_import: Default::default(),
             season_save: None,
             shift_held: false,
+            ctrl_held: false,
             net: Default::default(),
             turn_clock: crate::turn_clock::TurnClock::default(),
             films: crate::movie::Reel::default(),
@@ -340,6 +342,17 @@ impl Game {
             );
         }
         Ok(id)
+    }
+
+    /// [D] #160: `FUN_00435B4D` (`0x00435B4D`) takes these from its screen; a peer could send any.
+    pub(crate) fn levy_offered(&self, county: u8, basket: &l2_kingdom::LevyBasket, cost: i32, hire: Option<u8>) -> bool {
+        let k = &self.kingdom;
+        let (c, realm) = (&k.counties[county as usize], &k.realms[self.player as usize]);
+        // `Army_Create` (`0x004A9A9A`) hires `+0x1AD`; `Screen_RaiseArmy` (`0x00418653`) offers it at `gold >= price`.
+        let band = hire.is_none_or(|b| {
+            b != 0 && b == c.mercenary_offer && realm.gold >= l2_kingdom::mercenary::ROSTER[b as usize].price
+        });
+        band && basket.fits(realm) && l2_kingdom::levy::slider_gives(&k.tables, c, basket.total(), cost)
     }
 
     /// **Split an army** — `FUN_00437AFB` then `Army_Split` (`0x00437FD7`).

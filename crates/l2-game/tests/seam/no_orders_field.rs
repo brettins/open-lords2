@@ -45,14 +45,9 @@ fn on_the_frame_and_lane_the_save_dealt_the_defence_keeps_its_sixty() {
     assert_eq!(start.i32_at(0x0056_D6B0).unwrap(), 3, "g_battleApproachLane");
     assert_eq!(start.i32_at(0x0053_F654).unwrap(), 1, "g_battleRallyGroup");
 
-    let Some(dir) = l2_testkit::install_dir() else {
-        println!("SKIP on_the_frame_and_lane_the_save_dealt: no LORDS2_DIR");
-        return;
-    };
-    let Ok(bytes) = std::fs::read(dir.join(FieldSheets::FILE)) else {
-        println!("SKIP on_the_frame_and_lane_the_save_dealt: no batfield.pl8");
-        return;
-    };
+    let _ = l2_testkit::install!();
+    let path = l2_testkit::install_file(FieldSheets::FILE).expect("the install holds batfield.pl8");
+    let bytes = std::fs::read(&path).expect("batfield.pl8 reads");
     let sheets = FieldSheets::parse(&bytes).expect("batfield.pl8 parses");
     let stood = deployment(&start);
     assert_eq!(stood.len(), 7, "three units of side 4 and four of side 0");
@@ -99,14 +94,9 @@ fn on_the_frame_and_lane_the_save_dealt_the_defence_keeps_its_sixty() {
 #[test]
 fn every_lane_on_the_saves_frame_holds_the_defence() {
     let start: Save = l2_testkit::fixture!("noorders-start.sav");
-    let Some(dir) = l2_testkit::install_dir() else {
-        println!("SKIP every_lane_on_the_saves_frame: no LORDS2_DIR");
-        return;
-    };
-    let Ok(bytes) = std::fs::read(dir.join(FieldSheets::FILE)) else {
-        println!("SKIP every_lane_on_the_saves_frame: no batfield.pl8");
-        return;
-    };
+    let _ = l2_testkit::install!();
+    let path = l2_testkit::install_file(FieldSheets::FILE).expect("the install holds batfield.pl8");
+    let bytes = std::fs::read(&path).expect("batfield.pl8 reads");
     let sheets = FieldSheets::parse(&bytes).expect("batfield.pl8 parses");
     let f = build_field(sheets.get(17).unwrap(), 1);
     assert_eq!(f.enemy_end[0], [(59, 43), (65, 43), (18, 23), (34, 37)], "DAT_00544050");

@@ -23,6 +23,7 @@ impl Quirk {
         Quirk::FullHealthBandsGood,
         Quirk::UpgradeForgivesUnpaidCastle,
         Quirk::UnsownFieldLooksSown,
+        Quirk::LostFieldCutsCropAgain,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -49,6 +50,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "B274",
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
             Quirk::UnsownFieldLooksSown => "B294",
+            Quirk::LostFieldCutsCropAgain => "B275",
         }
     }
 
@@ -76,6 +78,7 @@ impl Quirk {
             Quirk::FullHealthBandsGood => "FullHealthBandsGood",
             Quirk::UpgradeForgivesUnpaidCastle => "UpgradeForgivesUnpaidCastle",
             Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
+            Quirk::LostFieldCutsCropAgain => "LostFieldCutsCropAgain",
         }
     }
 
@@ -122,7 +125,32 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => {
                 "Upgrading an unfinished castle forgives what it still owed"
             }
-            Quirk::UnsownFieldLooksSown => "Wheat painted after the sowing looks grown",
+            // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
+            Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
+            Quirk::LostFieldCutsCropAgain => "A lost wheat field cuts the crop again each season",
+        }
+    }
+
+    /// [D] #153: the bugs page's group; a new variant does not build without one.
+    pub const fn section(self) -> Section {
+        match self {
+            Quirk::HarvestIgnoresLabourCap
+            | Quirk::LostFieldCutsCropAgain
+            | Quirk::UnsownFieldLooksSown
+            | Quirk::SplitShortfallGoesUneaten
+            | Quirk::AnyAleFillsATinyVillage => Section::FarmingAndFood,
+            Quirk::EventDeckParityLocksOutEvenCounties
+            | Quirk::FoundWeaponFollowsCountyId
+            | Quirk::EmpireTaxHappinessWraps
+            | Quirk::InflowListHasNoBreak
+            | Quirk::ExtinctCountyRecordsNegativeDeaths
+            | Quirk::AiUnrestDeadBand
+            | Quirk::FullHealthBandsGood => Section::Counties,
+            Quirk::UnownedCountyTradesUnchecked | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
+            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting => Section::ArmiesAndBattles,
+            Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
+                Section::Winning
+            }
         }
     }
 
@@ -217,3 +245,36 @@ impl Quirks {
     }
 }
 
+
+/// [D] #153: the bugs page's groups, in the order it lists them; display and sound first (#108).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Section {
+    ScreenAndSound,
+    FarmingAndFood,
+    Counties,
+    TradeAndBuilding,
+    ArmiesAndBattles,
+    Winning,
+}
+
+impl Section {
+    pub const ALL: [Section; 6] = [
+        Section::ScreenAndSound,
+        Section::FarmingAndFood,
+        Section::Counties,
+        Section::TradeAndBuilding,
+        Section::ArmiesAndBattles,
+        Section::Winning,
+    ];
+
+    pub const fn heading(self) -> &'static str {
+        match self {
+            Section::ScreenAndSound => "Screen and sound",
+            Section::FarmingAndFood => "Farming and food",
+            Section::Counties => "Counties and people",
+            Section::TradeAndBuilding => "Trade and building",
+            Section::ArmiesAndBattles => "Armies and battles",
+            Section::Winning => "Winning",
+        }
+    }
+}

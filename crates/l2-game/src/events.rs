@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use l2_game::audio::Audio;
 use l2_game::game::Assets;
 use l2_game::input::{window, Event as GameEvent};
+use l2_game::screen::repaint::Paint;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::setup::SetupPage;
 use l2_game::{scenario, Game};
@@ -45,6 +46,7 @@ impl ApplicationHandler for App {
             SurfaceTexture::new(size.width.max(1), size.height.max(1), Arc::clone(&window));
         let k = self.buffer_scale(size.width, size.height);
         let pixels = Pixels::new(CANVAS_W * k, CANVAS_H * k, surface).expect("create pixels");
+        grab::remember(&window);
         self.window = Some(window);
         self.pixels = Some(pixels);
         self.fit_frame();
@@ -52,22 +54,26 @@ impl ApplicationHandler for App {
         self.redraw();
     }
 
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.free_pointer();
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        self.sync_grab();
         if self.machine.should_quit() || self.remote_frame() {
             event_loop.exit();
             return;
         }
         self.pump_net();
         self.pump_imports();
-        let owed = self.ticker.due(self.started.elapsed().as_nanos() as u64);
+        // docs/netcode.md pacing rule 1: a network game makes up at most its own debt, so its cap stays.
+        let net = self.live.is_some() || self.net.is_some() || self.game.net.lockstep;
+        let cap = if net { l2_game::clock::MAX_CATCH_UP } else { l2_game::clock::SOLO_CATCH_UP };
+        let owed = self.ticker.due_within(self.started.elapsed().as_nanos() as u64, cap);
         if let Some(next) = self.ticker.next_ns() {
             let deadline = self.started + Duration::from_nanos(next);
             event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
         }
-        if owed == 0 {
-            return;
-        }
-
         for _ in 0..owed {
             if let Some(live) = &mut self.live {
                 let shown = |n: &l2_game::net::Link| {
@@ -82,16 +88,22 @@ impl ApplicationHandler for App {
             self.tick();
             self.end_session();
         }
-        if self.game.net.after_halt == Some(l2_game::net::AfterHalt::Alone) {
-            // `[D]` the halt box answered: the replay is written as `Live` drops.
-            self.live = None;
-            l2_game::net::continue_alone(&mut self.game);
-            self.machine.mark_dirty();
+        if owed > 0 {
+            if self.game.net.after_halt == Some(l2_game::net::AfterHalt::Alone) {
+                // `[D]` the halt box answered: the replay is written as `Live` drops.
+                self.live = None;
+                l2_game::net::continue_alone(&mut self.game);
+                self.machine.mark_dirty();
+            }
+            self.persist_prefs();
         }
-        self.persist_prefs();
-
-        if self.machine.take_dirty() {
+        // #223: a picture changed between ticks is asked for now, and drawn when the window redraws.
+        let paint = self.repaint.wake(self.machine.is_dirty(), owed);
+        if paint == Paint::Draw && self.machine.take_dirty() {
             self.redraw();
+            self.fit_buffer();
+        }
+        if paint != Paint::Nothing {
             if let Some(w) = &self.window {
                 w.request_redraw();
             }
@@ -99,7 +111,20 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        // [D] ours, #155: by position. App_WndProc 0x004B29BE WM_KEYDOWN has no letter case (004b0000.c:1929-1940).
+        if let WindowEvent::KeyboardInput { event: k, .. } = &event {
+            if let Some(c) = pan_letter(&k.physical_key) {
+                self.machine.hold_pan_key(c, k.state.is_pressed() && !self.ctrl && !self.alt);
+            }
+        }
         match event {
+            WindowEvent::Focused(on) => {
+                self.grab.focus(on);
+                if !on {
+                    let App { game, assets, machine, .. } = self;
+                    machine.focus_lost(&mut Ctx { game, assets });
+                }
+            }
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {
                 if let Some(p) = self.pixels.as_mut() {
@@ -116,12 +141,19 @@ impl ApplicationHandler for App {
                 self.ctrl = mods.state().control_key();
                 self.alt = mods.state().alt_key();
                 self.game.shift_held = mods.state().shift_key();
+                self.game.ctrl_held = self.ctrl;
             }
             WindowEvent::KeyboardInput { event, .. } if event.state.is_pressed() => {
                 if event.logical_key == WinitKey::Named(NamedKey::F5) {
                     // App_WndProc 0x004B29BE case 0x74: `if (g_optFullScreen == 0)`.
                     if !self.game.prefs.full_screen {
                         self.snap_to_whole_scale();
+                    }
+                } else if event.logical_key == WinitKey::Named(NamedKey::F10) {
+                    // [D] ours, #192. App_WndProc 0x004B29BE: no case 0x79 under WM_KEYDOWN (004b0000.c:2040-2050),
+                    // no WM_SYSKEYDOWN arm, none under WM_SYSKEYUP (004b0000.c:2081-2102).
+                    if !event.repeat {
+                        self.grab.release_key();
                     }
                 } else if event.logical_key == WinitKey::Named(NamedKey::F9) {
                     self.toggle_sharp_text();
@@ -141,6 +173,7 @@ impl ApplicationHandler for App {
             WindowEvent::CursorMoved { position, .. } => {
                 let (x, y) = self.to_canvas(position.x, position.y);
                 self.last_cursor = (x, y);
+                self.frame_log.moved();
                 self.deliver(GameEvent::Pointer { x, y });
             }
             WindowEvent::CursorLeft { .. } => self.deliver(GameEvent::PointerLeft),
@@ -149,6 +182,7 @@ impl ApplicationHandler for App {
                 button: MouseButton::Left,
                 ..
             } => {
+                self.grab.press();
                 let (x, y) = self.last_cursor;
                 let now = Instant::now();
                 let doubled = self.last_press.is_some_and(|(t, (px, py))| {
@@ -198,9 +232,22 @@ impl ApplicationHandler for App {
             _ => {}
         }
         self.persist_prefs();
+        self.sync_grab();
         if self.machine.should_quit() {
             event_loop.exit();
         }
     }
 }
 
+
+/// [D] ours, #155: the physical W, A, S and D keys.
+fn pan_letter(key: &winit::keyboard::PhysicalKey) -> Option<char> {
+    use winit::keyboard::{KeyCode, PhysicalKey};
+    match key {
+        PhysicalKey::Code(KeyCode::KeyW) => Some('W'),
+        PhysicalKey::Code(KeyCode::KeyA) => Some('A'),
+        PhysicalKey::Code(KeyCode::KeyS) => Some('S'),
+        PhysicalKey::Code(KeyCode::KeyD) => Some('D'),
+        _ => None,
+    }
+}

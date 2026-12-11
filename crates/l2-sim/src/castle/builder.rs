@@ -362,5 +362,8 @@ fn classify(cells: &mut [Cell]) {
         }
         false
     });
+    // Battlefield_ClassifySurfaces 0x0047E230 ends `push 0; call FUN_0046C7FC` (0x0047E254):
+    // byte +0 of all 6400 cells is zeroed, so a built castle carries no damage count [V].
+    cells.iter_mut().for_each(|c| c.terrain = 0);
 }
 

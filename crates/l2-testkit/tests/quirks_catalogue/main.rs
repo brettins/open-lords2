@@ -48,8 +48,9 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B274", Switchable(Behavioural)),
     ("B279", Switchable(Behavioural)),
     ("B280", Switchable(Presentation)),
-    ("B275", Unwired("crates/l2-kingdom/src/land/fertility.rs")),
+    ("B275", Switchable(Behavioural)),
     ("B294", Switchable(Behavioural)),
+    ("B299", Switchable(Presentation)),
     ("B12", Retracted),
     ("B13", Unwired("crates/l2-kingdom/src/levy/mod.rs")),
     ("B14", Unwired("crates/l2-kingdom/src/industry/mod.rs")),
@@ -136,7 +137,9 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B267", Switchable(Behavioural)),
     ("B277", Unwired("crates/l2-sim/src/runner/orders/targeting.rs")),
     ("B278", Unwired("crates/l2-sim/src/runner/modern_order_tests.rs")),
+    ("B295", Unwired("crates/l2-sim/src/ai/types.rs — issue #32")),
     ("B54", Unwired("crates/l2-kingdom/src/conquest/mod.rs and its caller")),
+    ("B302", Unwired("crates/l2-game/src/arrival.rs capture_record — issue #189")),
     ("B55", Unswitchable("invisible: a wrapping subtraction on a message variant; bugs.md §6.4")),
     (
         "B55a",
@@ -158,6 +161,14 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
              that DETECTS divergence buys nothing a player can see and costs the ability to \
              find real desyncs",
         ),
+    ),
+    (
+        "B296",
+        Unswitchable("catalogue-only: a read of a stale stack slot, and our End Turn is a lockstep command"),
+    ),
+    (
+        "B297",
+        Unswitchable("catalogue-only: we send no strength packet and a leaving seat goes to the computer (C260)"),
     ),
     ("B57", Unwired("crates/l2-kingdom/src/siege/mod.rs")),
     ("B58", Unwired("crates/l2-kingdom/src/siege/mod.rs")),
@@ -185,6 +196,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ),
     ("B64", Switchable(Presentation)),
     ("B293", Switchable(Presentation)),
+    ("B298", Switchable(Presentation)),
     ("B65", Unswitchable("dead code: two counters no reader ever looks at")),
     ("B67", Unwired("l2_kingdom::industry, the castle materials round")),
     ("B68", Unswitchable("the rule, not a defect: see docs/rules.md")),

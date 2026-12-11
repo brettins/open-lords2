@@ -94,8 +94,7 @@ impl FieldSheets {
 }
 
 pub mod field_id {
-    pub const MARKER_SIDE0: u8 = 0x14;
-    pub const MARKER_SIDE4: u8 = 0x1E;
+    pub use crate::terrain::id::{MARKER_SIDE0, MARKER_SIDE4};
     pub const RALLY_WEST: u8 = 0x28;
     pub const RALLY_EAST: u8 = 0x29;
 }

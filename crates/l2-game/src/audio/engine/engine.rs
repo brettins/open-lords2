@@ -16,7 +16,7 @@ impl Audio {
     pub fn silent() -> Audio {
         Audio {
             mixer: Arc::new(Mutex::new(Mixer::new(44_100))),
-            stream: None,
+            output: recover::Output::none(),
             files: BTreeMap::new(),
             films: BTreeMap::new(),
             cache: BTreeMap::new(),
@@ -32,9 +32,11 @@ impl Audio {
 
     pub fn open(vfs: &l2_mods::vfs::Vfs) -> Audio {
         let mut audio = Audio::index(vfs);
-        match start_device(Arc::clone(&audio.mixer)) {
-            Ok(stream) => {
-                audio.stream = Some(stream);
+        let fault = recover::Fault::default();
+        match start_device(Arc::clone(&audio.mixer), fault.clone()) {
+            Ok((stream, rate)) => {
+                audio.tune(rate);
+                audio.output = recover::Output::live(Box::new(stream), fault, recover::Backend::HOST);
                 audio.decodes = true;
             }
             Err(e) => eprintln!("sound: no output device ({e}); running silent"),
@@ -74,7 +76,47 @@ impl Audio {
     }
 
     pub fn is_live(&self) -> bool {
-        self.stream.is_some()
+        self.output.is_live()
+    }
+
+    fn tune(&mut self, rate: u32) {
+        if let Ok(mut m) = self.mixer.lock() {
+            m.set_out_rate(rate);
+        }
+    }
+
+    /// #182: once a frame, on the thread that owns the stream.
+    pub fn recover(&mut self) {
+        let mixer = Arc::clone(&self.mixer);
+        self.recover_at(
+            std::time::Instant::now(),
+            &mut |fault| {
+                start_device(Arc::clone(&mixer), fault.clone()).map(|(s, rate)| (Box::new(s) as recover::Stream, rate))
+            },
+            &mut |line| eprintln!("{line}"),
+        );
+    }
+
+    pub(in crate::audio) fn recover_at(
+        &mut self,
+        now: std::time::Instant,
+        open: &mut dyn FnMut(&recover::Fault) -> Result<(recover::Stream, u32), String>,
+        log: &mut dyn FnMut(String),
+    ) {
+        let mixer = &self.mixer;
+        let mut tuned = |fault: &recover::Fault| {
+            let (stream, rate) = open(fault)?;
+            if let Ok(mut m) = mixer.lock() {
+                m.set_out_rate(rate);
+            }
+            Ok(stream)
+        };
+        let gap = self.output.tick(now, &mut tuned, log);
+        if !gap.is_zero() {
+            if let Ok(mut m) = self.mixer.lock() {
+                m.skip(gap);
+            }
+        }
     }
 
     pub fn file_count(&self) -> usize {
@@ -89,9 +131,7 @@ impl Audio {
         self.options
     }
 
-    /// **Is this one-shot still sounding?** — the `GetStatus` bit test
-    /// `Sound_OneShotBusy` (`0x00427C9B`) makes, asked by name because ours are
-    /// many buffers for each sound.
+    /// `[D]` asked by name, for tests; the port of `GetStatus` on one buffer is [`Audio::one_shot_busy`].
     pub fn is_playing(&self, name: &str) -> bool {
         self.mixer.lock().is_ok_and(|m| m.is_sounding(&name.to_ascii_lowercase()))
     }

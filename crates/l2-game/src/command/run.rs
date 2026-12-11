@@ -20,9 +20,11 @@ impl Order for OrderCastle {
             return Castled::Refused(why);
         }
         let owner = county.owner as usize;
-        let Kingdom { counties, realms, campaign, options, .. } = &mut game.kingdom;
+        let Kingdom { counties, realms, campaign, options, county_count, .. } = &mut game.kingdom;
         let Some(realm) = realms.get_mut(owner) else { return Castled::Ownerless };
         industry::order_castle(&t, &mut counties[self.county as usize], realm, self.castle, options.quirks);
+        // `Castle_Order`'s `Tax_RecomputePreview` ends in `Tax_SumEmpireHappiness` (`0x0044B988`).
+        l2_kingdom::tax::sum_empire_happiness(&counties[..], realms, owner, *county_count, options.quirks);
         l2_kingdom::map::stamp_castle_terrain(&mut campaign.map, self.county, self.castle);
         l2_kingdom::movement::evict_castle_plot(&campaign.move_cost, &campaign.map, &mut campaign.units, self.county);
         Castled::Ordered
@@ -46,14 +48,24 @@ impl Order for ValidateSiegeLink {
     }
 }
 
+/// [D] netcode, #18: `NetCmd_ReadMerchantTrade` (`0x004438C3`) charges the sender's
+/// prices; we quote them here, as `Trade_BeginGood` (`0x00428DAF`) does, from the
+/// named merchant. [D] #18: a unit that is not a merchant trades nothing; the
+/// original reads `g_units[DAT_00553C64].morale` unchecked.
 impl Order for Trade {
     type Reply = Result<l2_kingdom::trade::Receipt, l2_kingdom::trade::Refusal>;
     fn run(self, game: &mut Game) -> Self::Reply {
+        let k = &game.kingdom;
+        let morale = match k.campaign.units.get(self.merchant) {
+            Some(u) if u.kind == l2_kingdom::UnitKind::Merchant => u.morale,
+            _ => return Ok(l2_kingdom::trade::Receipt::default()),
+        };
+        let q = l2_kingdom::trade::quote(&k.tables, self.good, morale);
         let order = l2_kingdom::trade::Order {
             qty: self.qty,
             good: self.good,
-            buy_price: self.buy_price,
-            sell_price: self.sell_price,
+            buy_price: q.buy,
+            sell_price: q.sell,
             realm: game.player as usize,
             county: self.county,
         };
@@ -73,11 +85,11 @@ impl Order for PayForHelp {
     }
 }
 
-/// `FUN_00436872` (`0x00436872`).
+/// `FUN_00436872` (`0x00436872`); #160 refuses an alliance nobody offered.
 impl Order for FormAlliance {
-    type Reply = ();
-    fn run(self, game: &mut Game) {
-        l2_kingdom::diplomacy::form_alliance(&mut game.kingdom.realms, game.player, self.offerer);
+    type Reply = bool;
+    fn run(self, game: &mut Game) -> bool {
+        l2_kingdom::diplomacy::accept_alliance(&mut game.kingdom.realms, game.player, self.offerer)
     }
 }
 
@@ -149,6 +161,12 @@ impl Order for SetQuirk {
             return;
         }
         game.kingdom.options.quirks.set_reproduced(self.quirk, self.reproduced);
+        // B275: the grain forecast reads the switch through `Grain_FieldShare` (`0x0044D281`).
+        if self.quirk == l2_net::Quirk::LostFieldCutsCropAgain {
+            for id in 1..=game.kingdom.county_count {
+                game.kingdom.refresh_estimates(id);
+            }
+        }
     }
 }
 
@@ -199,10 +217,20 @@ via_game! {
     SetTaxRate -> bool = |g, o| g.set_tax_rate(o.county, o.rate);
     SetRation -> bool = |g, o| g.set_ration(o.county, o.level);
     SetRationSplit -> bool = |g, o| g.set_ration_split(o.county, o.split, o.sweep);
-    RaiseArmy -> Result<usize, l2_kingdom::LevyRefusal> =
-        |g, o| g.raise_army(o.county, &o.basket, o.happiness_cost, o.hire);
-    SplitArmy -> Result<usize, l2_kingdom::SplitRefusal> =
-        |g, o| g.split_army(o.army, &o.basket, o.into);
+    RaiseArmy -> Result<usize, l2_kingdom::LevyRefusal> = |g, o| match g.is_players(o.county)
+        && g.levy_offered(o.county, &o.basket, o.happiness_cost, o.hire)
+    {
+        true => g.raise_army(o.county, &o.basket, o.happiness_cost, o.hire),
+        false => Err(l2_kingdom::LevyRefusal::NowhereToStand),
+    };
+    // [D] #160: the columns hold the army's own men (`0x004378B3`, `0x004376BB`); `Army_SplitConfirm`
+    // (`0x00437AFB`) only moves them. A peer could send any.
+    SplitArmy -> Result<usize, l2_kingdom::SplitRefusal> = |g, o| {
+        match g.kingdom.campaign.units.get(o.army).is_some_and(|u| o.basket.holds(u)) {
+            true => g.split_army(o.army, &o.basket, o.into),
+            false => Err(l2_kingdom::SplitRefusal::Empty),
+        }
+    };
     LeaveCastle -> l2_kingdom::conquest::LeftCastle = |g, o| g.leave_castle(o.unit);
     DisbandArmy -> Result<(u8, i32), l2_kingdom::DisbandRefusal> = |g, o| g.disband_army(o.army);
     MoveUnit -> Option<usize> = |g, o| g.order_unit_move(o.unit, o.dest);
@@ -229,6 +257,12 @@ impl Order for SendLetter {
         }
         // `Net_ReadField(&g_diploLetter + from * 0xCA, 0xCA)`; `FUN_0040210C(draft, 199)`.
         letters[usize::from(from)] = self.text.chars().take(199).collect();
+        if self.kind == 0 {
+            l2_kingdom::diplomacy::offer_gift(&mut game.kingdom.realms, from, self.to, self.gold);
+        }
+        if self.kind == 3 {
+            l2_kingdom::diplomacy::offer_alliance(&mut game.kingdom.realms, from, self.to);
+        }
         if self.kind > 0x0C {
             return;
         }

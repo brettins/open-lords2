@@ -58,19 +58,9 @@ pub fn words(shell: &crate::shell::ShellAssets, id: u8) -> String {
     }
 }
 
-
-/// `FUN_004015B9(c, &g_fontBody)`.
-fn glyph_width(ctx: &Ctx, c: char) -> i32 {
-    let s = c.to_string();
-    match &ctx.assets.shell.body {
-        Some(f) => f.width(&s),
-        None => l2_view::text::width(&s),
-    }
-}
-
 pub fn layout(ctx: &Ctx, tip: Shown) -> (crate::input::Rect, Vec<String>) {
     let text = words(&ctx.assets.shell, tip.id);
-    let measured = crate::message::break_lines(&text, MEASURE_WIDTH, |c| glyph_width(ctx, c));
+    let measured = crate::message::break_lines(&text, MEASURE_WIDTH, |c| ctx.assets.shell.glyph_width(c));
     let pen = pen(ctx);
     // A measure, not a draw: ToolTip_Draw 0x00476E95 draws nothing at (0, 0).
     let widest = l2_net::trace_leaf!("draw", 0, "hold"; measured
@@ -82,7 +72,7 @@ pub fn layout(ctx: &Ctx, tip: Shown) -> (crate::input::Rect, Vec<String>) {
         .max()
         .unwrap_or(0));
     let (w, h) = box_size(measured.len(), widest);
-    let lines = crate::message::break_lines(&text, DRAW_WIDTH, |c| glyph_width(ctx, c));
+    let lines = crate::message::break_lines(&text, DRAW_WIDTH, |c| ctx.assets.shell.glyph_width(c));
     (crate::input::Rect::new(tip.x, tip.y, w, h), lines)
 }
 
@@ -107,7 +97,7 @@ pub fn draw(ctx: &Ctx, tips: &Tooltips, canvas: &mut Canvas) {
     let pen = pen(ctx);
     let text = words(&ctx.assets.shell, tip.id);
     let (tx, ty) = (tip.x + 4, tip.y + 4);
-    let measured = crate::message::break_lines(&text, MEASURE_WIDTH, |c| glyph_width(ctx, c));
+    let measured = crate::message::break_lines(&text, MEASURE_WIDTH, |c| ctx.assets.shell.glyph_width(c));
     // ToolTip_Draw 0x00476E95: FUN_0040328E(0xdc, id, x + 4, y + 4, 0xb4, ...), then 0xb0.
     l2_net::trace_leaf!("text", 0x0040328E, "FUN_0040328E", s = text.as_str(), x = tx, y = ty, width = 0xb4; {
         for (k, line) in measured.iter().enumerate() {

@@ -32,8 +32,10 @@ impl Screen for InfoScreen {
         }
     }
 
+    /// #81, C296 `[D]`: `UnitPanel_Draw` 0x0041B19D `Ui_DrawBox(8, …, 0x1c)`: x 8..456, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Inherit
+        crate::screen::Frame::Centred
     }
 
     /// **`Widget_Test`'s countdown over `DAT_004DD640`**, which runs the garrison
@@ -51,6 +53,19 @@ impl Screen for InfoScreen {
             return Transition::Pop;
         }
         Transition::Stay
+    }
+
+    // **Only the raster, not the column.** `0x04`'s arm does not run the
+    // six sidebar guards — the village's and the four county panels' do,
+    // and this one does not —
+    // split slider are all dead with the information panel up, and only the
+    // 128 × 128 minimap is not. See `screens/court.rs` at the same arm and
+    // `docs/arms.json` `0x0042FF10/minimap-closes-the-surface`, which is the
+    // campaign map's half of it.
+    //
+    // arm: 0x0042FF10/minimap-under-the-info-panel left-press
+    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        (!right).then_some(Transition::Pass)
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
@@ -79,18 +94,6 @@ impl Screen for InfoScreen {
                 _ => Transition::Stay,
             };
         };
-        // **Only the raster, not the column.** `0x04`'s arm does not run the
-        // six sidebar guards — the village's and the four county panels' do,
-        // and this one does not —
-        // split slider are all dead with the information panel up, and only the
-        // 128 × 128 minimap is not. See `screens/court.rs` at the same arm and
-        // `docs/arms.json` `0x0042FF10/minimap-closes-the-surface`, which is the
-        // campaign map's half of it.
-        //
-        // arm: 0x0042FF10/minimap-under-the-info-panel left-press
-        if l2_view::chrome::minimap_hit_area().contains(x, y) {
-            return Transition::Pass;
-        }
         // arm: 0x0042FF10/info-ok left-release
         if OK.contains(x, y) {
             return Transition::Pop;

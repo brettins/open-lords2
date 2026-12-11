@@ -104,3 +104,37 @@ fn quaintvilles_rival_is_the_knight_only_when_the_player_is_red() {
         assert_eq!((r.shield_index, r.lord), (rival_shield, rival), "player shield {shield}");
     }
 }
+
+/// Issue 167. `County_Reset` (`0x00451150`) stores 4 at county `+0x290` (`0x00451357`) [V];
+/// `Ai_TradeForCounty` (`0x0049E39B`) buys that weapon on turn one. Compared with the
+/// original's own turn-2 save. Ablation: `reset::WEAPON_TYPE`.
+#[test]
+fn the_barons_first_turn_is_the_originals() {
+    let assets = assets!();
+    let save = l2_testkit::fixture!("noorders-lastturn.sav");
+    let tables = Game::new(SEED).kingdom.tables;
+    let theirs = scenario::from_save(&save, tables).expect("the fixture loads");
+    let county_of = |g: &Game| {
+        g.kingdom.county_ids().find(|&id| g.kingdom.counties[id].owner == 2).expect("realm 2 holds one")
+    };
+    let row = l2_game::victory::Campaign::new(l2_game::victory::Track::First);
+    let row = row.current().expect("the first campaign has a first map");
+    let settings = row.settings(l2_kingdom::Quirks::default());
+    let mut ours = (1..=16u64)
+        .map(|seed| {
+            scenario::new_game(&assets, QUAINTVILLE, &settings, 1, 2, seed, tables)
+                .expect("Quaintville builds")
+        })
+        .find(|g| county_of(g) == county_of(&theirs))
+        .expect("one seed in sixteen deals the Baron the save's county");
+    settings.apply_to(&mut ours);
+    ours.kingdom.start_new_game();
+    assert_eq!(ours.kingdom.realms[2].lord, theirs.kingdom.realms[2].lord, "both rivals are the Baron");
+    l2_game::turn::end_turn(&mut ours).expect("the machine comes round");
+
+    let facts = |g: &Game| {
+        let (r, c) = (&g.kingdom.realms[2], &g.kingdom.counties[county_of(g)]);
+        (r.gold, r.weapons, c.population, c.happiness, c.grain, c.weapon_type)
+    };
+    assert_eq!(facts(&ours), facts(&theirs), "(gold, weapons, population, happiness, grain, weapon type)");
+}

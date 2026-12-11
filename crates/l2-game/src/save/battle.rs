@@ -162,6 +162,7 @@ impl Decode for LiveBattle {
             choice_owner,
             paused,
             cam,
+            wide: l2_view::scene::Wide::NONE,
             mode,
             drag,
             hover,
@@ -192,6 +193,7 @@ impl Decode for LiveBattle {
             armed: false,
             speed: 0,
             speed_beat: false,
+            abandoned: false,
         })
     }
 }

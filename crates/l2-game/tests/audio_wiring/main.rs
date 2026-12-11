@@ -6,6 +6,7 @@
 //! for every state a running game can be in. `docs/decisions.md` C116.
 
 mod routing;
+mod back_to_title;
 mod ui_and_speech;
 mod audio_controls_and_feedback;
 

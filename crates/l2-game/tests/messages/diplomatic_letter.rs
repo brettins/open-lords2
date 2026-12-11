@@ -34,7 +34,7 @@ fn changed(a: &l2_view::Canvas, b: &l2_view::Canvas) -> Option<(usize, usize, us
 /// `draw_diplomacy`'s `free_text`.
 #[test]
 fn a_compliments_free_text_sits_in_its_well() {
-    let Some(blank) = letter(0xF6, "") else { return };
+    let Some(blank) = letter(0xF6, "") else { l2_testkit::skip!("no game install") };
     let said = letter(0xF6, "Greetings cousin").expect("drawn once");
     let (x0, y0, x1, y1) = changed(&blank, &said).expect("the text is drawn");
     assert!((0x38..0x3C).contains(&x0) && (0xEA..0xF0).contains(&y0), "at ({x0:#x}, {y0:#x})");
@@ -46,7 +46,7 @@ fn a_compliments_free_text_sits_in_its_well() {
 /// 11..=13 of `DIPLOMATIC_ROWS`.
 #[test]
 fn an_alliance_answer_draws_its_second_line_at_the_final_else() {
-    let Some(yes) = letter(0x100, "") else { return };
+    let Some(yes) = letter(0x100, "") else { l2_testkit::skip!("no game install") };
     let no = letter(0x101, "").expect("drawn once");
     let (x0, _, _, y1) = changed(&yes, &no).expect("two answers, two pictures");
     assert!(x0 >= 0x10 + 0x20, "no line left of x + 0x20 ({x0:#x})");

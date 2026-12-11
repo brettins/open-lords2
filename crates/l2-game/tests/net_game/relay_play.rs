@@ -66,7 +66,7 @@ fn a_game_joined_by_code_through_a_relay_plays_two_hundred_ticks() {
 #[test]
 fn a_game_joined_by_code_through_the_live_relay_plays_two_hundred_ticks() {
     if std::env::var_os("LORDS2_RELAY_LIVE").is_none() {
-        return;
+        l2_testkit::skip!("LORDS2_RELAY_LIVE unset");
     }
     play_through(net::relay::DEFAULT_RELAY);
 }

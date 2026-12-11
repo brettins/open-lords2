@@ -1,7 +1,7 @@
 //! `[D]` ours, C261: `LORDS2_REMOTE=<dir>` lets a script play a real process. It reads
-//! lines appended to `<dir>/in` (`click x y`, `rclick x y`, `key escape`, `text abc`,
-//! `shot name`, `close`), writes `<dir>/status` each frame and appends `<dir>/hashes`
-//! every 25 ticks. Unset, nothing here runs.
+//! lines appended to `<dir>/in` (`click x y`, `rclick x y`, `key escape`, `key z` (C291), `text abc`,
+//! `shot name`, `close`; #223 `move x y`, `press x y`, `lift x y`, `timing name`), writes
+//! `<dir>/status` each frame and appends `<dir>/hashes` every 25 ticks. Unset, nothing here runs.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -50,6 +50,7 @@ fn key(name: &str) -> Option<Key> {
         "left" => Key::Left,
         "right" => Key::Right,
         "backspace" => Key::Backspace,
+        _ if name.chars().count() == 1 => Key::letter(name.chars().next()?),
         _ => return None,
     })
 }
@@ -80,7 +81,35 @@ impl App {
                         self.deliver(GameEvent::KeyDown(k));
                     }
                 }
+                (Some(verb @ ("hold" | "release")), _) => {
+                    for c in w.get(1).map_or("", |s| *s).chars() {
+                        self.machine.hold_pan_key(c, verb == "hold");
+                    }
+                }
                 (Some("text"), _) => line[5..].chars().for_each(|c| self.deliver(GameEvent::Text(c))),
+                // #223: a drag, one line a pointer move.
+                (Some("move"), Some((x, y))) => {
+                    self.last_cursor = (x, y);
+                    self.frame_log.moved();
+                    self.deliver(GameEvent::Pointer { x, y });
+                }
+                (Some("press"), Some((x, y))) => {
+                    self.last_cursor = (x, y);
+                    self.deliver(GameEvent::Pointer { x, y });
+                    let e = self.left.pressed(x, y);
+                    self.deliver(e);
+                }
+                (Some("lift"), Some((x, y))) => {
+                    if let Some(e) = self.left.released(x, y) {
+                        self.deliver(e);
+                    }
+                }
+                (Some("timing"), _) => {
+                    let name = w.get(1).copied().unwrap_or("timing");
+                    let buffer = self.pixels.as_ref().map_or((0, 0), |p| (p.texture().width(), p.texture().height()));
+                    let said = format!("buffer {} {}\n{}", buffer.0, buffer.1, self.frame_log.report());
+                    let _ = std::fs::write(r.dir.join(format!("{name}.txt")), said);
+                }
                 (Some("shot"), _) => self.remote_shot(&r.dir, w.get(1).copied().unwrap_or("shot")),
                 (Some("close"), _) => close = true,
                 _ => eprintln!("remote: ? {line}"),
@@ -95,9 +124,12 @@ impl App {
     fn remote_shot(&mut self, dir: &std::path::Path, name: &str) {
         let fw = self.canvas.width;
         let mut canvas = Canvas::new(fw, 480);
-        let k = if self.game.prefs.sharp_text { canvas.enable_sharp(); l2_view::sharp::SCALE } else { 1 };
+        let mut k = if self.game.prefs.sharp_text { canvas.enable_sharp(); l2_view::sharp::SCALE } else { 1 };
         let App { game, assets, machine, .. } = self;
         machine.draw(&Ctx { game, assets }, &mut canvas);
+        if k == 1 && canvas.has_fine() {
+            k = l2_view::fine::FINE;
+        }
         let mut rgba = vec![0u8; fw * 480 * 4 * k * k];
         self.machine.present(&self.assets, &canvas, &mut rgba);
         let mut out = format!("P6 {} {} 255\n", fw * k, 480 * k).into_bytes();

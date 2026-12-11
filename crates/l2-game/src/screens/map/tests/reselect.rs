@@ -15,7 +15,7 @@ fn loaded(view: (i32, i32)) -> Option<crate::Game> {
 /// Ablation: drop `self.reselect_busiest(ctx)` in `animate` and county 3 stays.
 #[test]
 fn a_load_whose_county_is_off_screen_reselects_on_the_first_frame() {
-    let Some(mut game) = loaded((88, 29)) else { return };
+    let Some(mut game) = loaded((88, 29)) else { l2_testkit::skip!("no battle-before.sav fixture") };
     assert_eq!(game.selected, 3);
     let assets = crate::game::Assets::placeholder();
     let mut ctx = Ctx { game: &mut game, assets: &assets };
@@ -29,7 +29,7 @@ fn a_load_whose_county_is_off_screen_reselects_on_the_first_frame() {
 /// county 3 by fewer than 30. Ablation: drop the `0x1e` head start and county 1 wins.
 #[test]
 fn the_selected_county_keeps_a_thirty_tile_head_start() {
-    let Some(game) = loaded((10, 20)) else { return };
+    let Some(game) = loaded((10, 20)) else { l2_testkit::skip!("no battle-before.sav fixture") };
     let m = &game.kingdom.campaign.map;
     assert_eq!(busiest_county(m, Viewport::new(10, 20), &NEAR, 0), 1, "county 1 has more tiles");
     assert_eq!(busiest_county(m, Viewport::new(10, 20), &NEAR, 3), 3);
@@ -39,7 +39,7 @@ fn the_selected_county_keeps_a_thirty_tile_head_start() {
 /// Ablation: drop the `self.zoom.id != NEAR.id` return and county 3 is replaced.
 #[test]
 fn the_far_view_keeps_the_selection() {
-    let Some(mut game) = loaded((88, 29)) else { return };
+    let Some(mut game) = loaded((88, 29)) else { l2_testkit::skip!("no battle-before.sav fixture") };
     let assets = crate::game::Assets::placeholder();
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     let mut s = MapScreen::new();
@@ -68,7 +68,7 @@ fn cell_to_tile_inverts_tile_to_cell() {
 /// Ablation: drop `self.reselect_busiest(ctx)` in `open_village` and the village is `c`'s.
 #[test]
 fn a_village_click_reselects_before_the_village_opens() {
-    let Some(mut game) = loaded((88, 29)) else { return };
+    let Some(mut game) = loaded((88, 29)) else { l2_testkit::skip!("no battle-before.sav fixture") };
     let assets = crate::game::Assets::placeholder();
     let c = (1..0x20u8).find(|&c| game.is_players(c)).unwrap();
     let d = if c == 1 { 2 } else { 1 };
@@ -90,7 +90,7 @@ fn a_village_click_reselects_before_the_village_opens() {
 /// Ablation: drop the `animate` call in `Machine::update_screens` and county 3 stays.
 #[test]
 fn the_map_reselects_under_a_letter() {
-    let Some(mut game) = loaded((88, 29)) else { return };
+    let Some(mut game) = loaded((88, 29)) else { l2_testkit::skip!("no battle-before.sav fixture") };
     let assets = crate::game::Assets::placeholder();
     let mut m = crate::screen::Machine::new(ScreenId::Campaign);
     m.update(&mut Ctx { game: &mut game, assets: &assets });
@@ -107,7 +107,7 @@ fn the_map_reselects_under_a_letter() {
 /// Ablation: centre on `clicked` in `open_village` and the two views differ.
 #[test]
 fn a_village_click_centres_on_the_county_town_tile_whichever_tile_was_clicked() {
-    let Some(mut game) = loaded((88, 29)) else { return };
+    let Some(mut game) = loaded((88, 29)) else { l2_testkit::skip!("no battle-before.sav fixture") };
     let assets = crate::game::Assets::placeholder();
     let c = (1..0x20u8).find(|&c| game.is_players(c)).unwrap();
     let town = MapScreen::town(&Ctx { game: &mut game, assets: &assets }, c);
@@ -124,7 +124,7 @@ fn a_village_click_centres_on_the_county_town_tile_whichever_tile_was_clicked() 
 /// Ablation: drop the mode gate in `MapScreen::animate` and county 4 wins.
 #[test]
 fn the_map_does_not_reselect_during_the_end_of_turn_fade() {
-    let Some(mut game) = loaded((88, 29)) else { return };
+    let Some(mut game) = loaded((88, 29)) else { l2_testkit::skip!("no battle-before.sav fixture") };
     let assets = crate::game::Assets::placeholder();
     let mut s = MapScreen::new();
     s.update(&mut Ctx { game: &mut game, assets: &assets });

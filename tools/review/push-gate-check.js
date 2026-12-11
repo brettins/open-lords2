@@ -28,6 +28,15 @@ function flagged(args, viaCd) {
   return [...new Set([...r.stderr.matchAll(/^ {2}[0-9a-f]{9} (.+?) {2}\(needs/gm)].map((m) => m[1]))].sort();
 }
 
+function asksTestkit(args) {
+  const r = spawnSync('node', [hook], { env, encoding: 'utf8',
+    input: JSON.stringify({ tool_input: { command: `git -C "${repo}" push ${args}` } }) });
+  if (/^push-gate:/m.test(r.stderr) || ![0, 2].includes(r.status)) throw new Error(`hook failed: ${r.stderr}`);
+  if (/^Blocked: no issue/m.test(r.stderr)) throw new Error(`blocked before the review gates: ${r.stderr}`);
+  if (r.status !== 2) throw new Error(`the push checked nothing: ${args}`);
+  return /\(needs an l2-testkit run\)/.test(r.stderr);
+}
+
 let failed = 0;
 function expect(name, got, want) {
   const ok = JSON.stringify(got) === JSON.stringify([...want].sort());
@@ -57,6 +66,14 @@ try {
   expect('copy-gate: `cd <repo>;` finds the mark', [posted()], [0]);
   fs.rmSync(path.join(repo, 'body.md'));
   git('push', '-qu', 'origin', '1-pr');
+
+  commit('crates/l2-testkit/Cargo.toml', '[package]\n', 'pr: adds l2-testkit');
+  expect('a tree with l2-testkit asks for its run', [asksTestkit('origin 1-pr')], [true]);
+  fs.writeFileSync(path.join(repo, `.git/l2-reviews/testkit-${git('rev-parse', 'HEAD')}.json`), '{}');
+  expect('a testkit mark at the tip answers it', [asksTestkit('origin 1-pr')], [false]);
+  commit('docs/bugs.md', 'prose\n', 'pr: prose only');
+  expect('a prose-only commit on top asks again', [asksTestkit('origin 1-pr')], [true]);
+  git('reset', '-q', '--hard', 'HEAD~2');
 
   git('checkout', '-q', 'main');
   commit('crates/a/src/main.rs', 'fn m() {}\n', 'main: direct');

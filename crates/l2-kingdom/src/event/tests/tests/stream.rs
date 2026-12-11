@@ -31,6 +31,7 @@ fn the_stream_advances_identically_whoever_owns_the_counties() {
                 Season::Spring,
                 &mut rng,
                 Q,
+                &mut crate::map::CampaignMap::default(),
                 &mut out,
             );
         }
@@ -50,7 +51,7 @@ fn the_season_draws_exactly_one_number_however_many_counties_there_are() {
         let mut c = vec![County::new(); 17];
         let mut purses = vec![RealmPurse::default(); 6];
         let mut out = Vec::new();
-        roll_all(T, &mut c, n, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, &mut out);
+        roll_all(T, &mut c, n, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, &mut crate::map::CampaignMap::default(), &mut out);
         let mut reference = Pcg32::from_seed(9);
         reference.below(EVENT_SEED_BOUND);
         assert_eq!(rng, reference, "kingdom of {n}");
@@ -80,6 +81,7 @@ fn the_same_seed_rolls_the_same_events() {
                 Season::Autumn,
                 &mut rng,
                 Q,
+                &mut crate::map::CampaignMap::default(),
                 &mut out,
             );
         }
@@ -133,7 +135,7 @@ fn a_kingdom_of_even_numbered_counties_never_sees_an_event() {
     }
     let mut out = Vec::new();
     for _ in 0..500 {
-        roll_all(T, &mut c, 16, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, &mut out);
+        roll_all(T, &mut c, 16, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, &mut crate::map::CampaignMap::default(), &mut out);
     }
     assert!(out.is_empty(), "five hundred seasons and not one event");
 }
@@ -143,7 +145,7 @@ fn a_letter_nobody_read_is_still_waiting_seasons_later() {
     let mut c = county(1);
     c.herd = 500;
     let mut purse = RealmPurse::default();
-    assert!(fire(&mut c, 1, &mut purse, EventKind::Wolves, Season::Spring, Q));
+    assert!(fire(&mut c, 1, &mut purse, EventKind::Wolves, Season::Spring, Q, &mut crate::map::CampaignMap::default()));
     assert!(c.event_fired);
 
     let mut counties = vec![County::new(); 17];
@@ -152,7 +154,7 @@ fn a_letter_nobody_read_is_still_waiting_seasons_later() {
     let mut purses = vec![RealmPurse::default(); 6];
     let mut out = Vec::new();
     for _ in 0..10 {
-        roll_all(T, &mut counties, 16, &|_| false, &mut purses, 1300, Season::Summer, &mut rng, Q, &mut out);
+        roll_all(T, &mut counties, 16, &|_| false, &mut purses, 1300, Season::Summer, &mut rng, Q, &mut crate::map::CampaignMap::default(), &mut out);
     }
     assert!(out.is_empty(), "nothing new was dealt");
     assert!(counties[1].event_fired, "the letter is still waiting");
@@ -166,9 +168,9 @@ fn a_new_event_that_cannot_fire_takes_the_old_letter_with_it() {
     let mut c = county(1);
     c.herd = 500;
     let mut purse = RealmPurse::default();
-    assert!(fire(&mut c, 1, &mut purse, EventKind::Wolves, Season::Spring, Q));
+    assert!(fire(&mut c, 1, &mut purse, EventKind::Wolves, Season::Spring, Q, &mut crate::map::CampaignMap::default()));
     c.herd = 0; // the wolves and a bad winter between them
-    assert!(!fire(&mut c, 1, &mut purse, EventKind::MadCows, Season::Spring, Q));
+    assert!(!fire(&mut c, 1, &mut purse, EventKind::MadCows, Season::Spring, Q, &mut crate::map::CampaignMap::default()));
     assert!(!c.event_fired, "the Wolves letter went with the failed Mad cows");
     assert_eq!(c.event_id, 0);
 }
@@ -179,7 +181,7 @@ fn an_event_is_consumed_by_the_pass_that_reads_it() {
     c.grain = 1000;
     c.weather = crate::tables::Weather::Cloudy;
     let mut purse = RealmPurse::default();
-    assert!(fire(&mut c, 1, &mut purse, EventKind::Rats, Season::Winter, Q));
+    assert!(fire(&mut c, 1, &mut purse, EventKind::Rats, Season::Winter, Q, &mut crate::map::CampaignMap::default()));
     crate::land::grain_season_tick(T, &mut c, Season::Winter, true, Q);
     assert_eq!(c.grain, 600, "a 40% winter loss");
     assert_eq!(c.event_grain_pct, 0);

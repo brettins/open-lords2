@@ -21,7 +21,7 @@ fn samples() -> Vec<GameCommand> {
         OrderCastle { county: 7, castle: 3 }.into(),
         CombineArmies { occupant: 70_000, mover: 2 }.into(),
         ValidateSiegeLink { unit: 5 }.into(),
-        Trade { qty: -40, good: Good::Mail, buy_price: 9, sell_price: 6, county: 12 }.into(),
+        Trade { qty: -40, good: Good::Mail, merchant: 70_000, county: 12 }.into(),
         PayForHelp {}.into(),
         FormAlliance { offerer: 4 }.into(),
         OrderEngine { unit: 3, engine: Engine::BatteringRam, delta: -1 }.into(),
@@ -77,8 +77,8 @@ fn every_battle_order_round_trips() {
         Sally,
         Autocalc,
         SkipOutcome,
-        Command { units: vec![3, 80], verb: Verb::AttackMove, at: (79, 0), target: Some(1000), queue: true },
-        Command { units: vec![], verb: Verb::Stop, at: (0, 0), target: None, queue: false },
+        Command { men: vec![3, 80], verb: Verb::AttackMove, at: (79, 0), target: Some(1000), queue: true },
+        Command { men: vec![], verb: Verb::Stop, at: (0, 0), target: None, queue: false },
     ];
     for op in ops {
         let cmd: GameCommand = super::BattleOrder { op }.into();
@@ -110,7 +110,7 @@ fn every_value_of_every_enum_field_round_trips() {
     all.extend(GAME_OPTIONS.map(|option| ToggleOption { option }.into()));
     all.extend(Quirk::ALL.iter().map(|&quirk| SetQuirk { quirk, reproduced: false }.into()));
     all.extend(l2_kingdom::trade::ALL_GOODS.map(|good| {
-        Trade { qty: 1, good, buy_price: 0, sell_price: 0, county: 1 }.into()
+        Trade { qty: 1, good, merchant: 1, county: 1 }.into()
     }));
     all.extend(l2_kingdom::siege::ENGINES.map(|engine| {
         OrderEngine { unit: 1, engine, delta: 1 }.into()
@@ -219,7 +219,7 @@ fn a_battle_concerns_its_sides_seats_only() {
 /// Ablate `Verb::from_tag` in the decoder (`unwrap_or` a default): a made-up verb is accepted.
 #[test]
 fn a_command_with_an_unknown_verb_does_not_decode_and_every_verb_has_its_own_tag() {
-    let op = BattleOp::Command { units: vec![1], verb: Verb::Merge, at: (1, 2), target: None, queue: false };
+    let op = BattleOp::Command { men: vec![1], verb: Verb::Merge, at: (1, 2), target: None, queue: false };
     let mut bytes = Canonical::bytes_of(&GameCommand::from(super::BattleOrder { op }));
     let verb_at = bytes.iter().position(|&b| b == Verb::Merge.tag()).expect("the verb byte");
     bytes[verb_at] = 200;
@@ -245,4 +245,23 @@ fn a_lockstep_game_cannot_turn_an_online_fix_back_off() {
     g.net.lockstep = false;
     SetQuirk { quirk: exploit, reproduced: true }.run(&mut g);
     assert!(g.kingdom.options.quirks.reproduces(exploit), "single player keeps the toggle");
+}
+
+/// Ablation: the B275 `refresh_estimates` loop in `SetQuirk::run`.
+#[test]
+fn pressing_the_b275_switch_refreshes_the_grain_forecast() {
+    let mut g = Game::new(7);
+    g.kingdom.set_county_count(1);
+    g.kingdom.season_next = 2;
+    let c = &mut g.kingdom.counties[1];
+    (c.owner, c.population, c.pop_band, c.fertility) = (1, 500, 2, 0);
+    (c.crop[1], c.fields_grain, c.fields_grain_sown, c.fields_grain_standing) = (1_000, 1, 2, 1);
+    c.labour[l2_kingdom::tables::JOB_GRAIN_FARMING] = 10_000;
+    let tile = l2_kingdom::map::index(10, 10);
+    c.set_field_tile(0, Some(tile));
+    g.kingdom.campaign.map.terrain[tile] = 7;
+    g.kingdom.refresh_estimates(1);
+    assert_eq!(g.kingdom.counties[1].grain_grown_expected, 500, "reproduced: +0x202");
+    SetQuirk { quirk: Quirk::LostFieldCutsCropAgain, reproduced: false }.run(&mut g);
+    assert_eq!(g.kingdom.counties[1].grain_grown_expected, 1_000, "fixed: +0x206");
 }

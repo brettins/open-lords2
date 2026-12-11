@@ -655,7 +655,12 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   above, assume the number has moved.*
 /// * 36 — the engagement budgets `DAT_00553080`, 48 bytes after the playlist's cursor
 ///   (00490000.c:3455-3461; read at 00480000.c:4393).
-pub const VERSION: u32 = 36;
+/// * 37 — `Pair::gift_offered`, 4 bytes after each pair's `help_price_multiple`
+///   (#29). **Refusal**: a defaulted load refuses an honest gift's reply.
+/// * 38 — `Pair::alliance_offered`, one byte a pair in a last section, `alliance_offers`
+///   (#160). A 37 save still loads, with no offer recorded (`MIN_READABLE`, C239): an
+///   offer it had queued is refused when accepted.
+pub const VERSION: u32 = 38;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;

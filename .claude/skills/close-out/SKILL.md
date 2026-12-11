@@ -1,0 +1,197 @@
+---
+name: close-out
+description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, and put it in review. Use after the maintainer merges, when asked to close out a PR or an issue, or when `node tools/pm/close-out.js` lists anything.
+---
+
+# Close out a merged PR
+
+The rule is docs/agents.md *Closing out*. Merged is not done: the issue goes to review only
+after the fix was tested on the build made from the merge. The note is a QA hand-off: a
+person who has never seen the session must be able to follow its steps and know what was and
+was not tested.
+
+`node tools/pm/close-out.js` lists what is waiting. Work newest first.
+
+## 1. Sort it
+
+Read the PR and each issue it names (`Fixes`, `Closes`, `Refs`).
+
+- Tooling, docs, tests, a refactor, or a rule no screen, sound or control shows: write one
+  line on the PR, `No QA needed: <why>`, and stop.
+- Anything a player sees, hears or feels: go on.
+
+## 2. Get the build
+
+```bash
+gh release view nightly --json targetCommitish --jq .targetCommitish
+git merge-base --is-ancestor <merge> <nightly commit> && echo nightly has it
+```
+
+- The nightly has it: `gh release download nightly --pattern '*.AppImage'` into a new folder,
+  then `./<file>.AppImage --appimage-extract` and run `squashfs-root/l2-game`.
+- It does not: `cargo build -p l2-game --release` from a checkout of a `main` commit that
+  contains the merge, with `CARGO_TARGET_DIR` set to a folder of its own. One build serves
+  every merge it contains.
+
+Write down the commit. The title screen prints it bottom-left as `BUILD <sha>`.
+
+## 3. Run it where nobody sees or hears it
+
+Use `tools/run/agent.sh start` when the checkout has it. Otherwise every run gets all of:
+
+```bash
+export HOME=<scratch>/home XDG_DATA_HOME=<scratch>/home/.local/share XDG_CONFIG_HOME=<scratch>/home/.config
+export LORDS2_SAVES=$XDG_DATA_HOME/open-lords2/saves LORDS2_REMOTE=<scratch>/remote
+export PULSE_SERVER=unix:<scratch>/no-audio PIPEWIRE_REMOTE=<scratch>/no-audio
+unset WAYLAND_DISPLAY DISPLAY XAUTHORITY
+xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no-sound
+```
+
+- A save the report names is copied into `$LORDS2_SAVES`, never opened in place.
+- Copy a `prefs.ini` in as well. Without `Magic=2028` the game ignores it and goes full screen.
+- Set `PlayerName=Player` in that scratch `prefs.ini`. No picture that goes to GitHub shows a
+  person's name. A save made under someone's own name draws it on battle prompts, result
+  scrolls and setup pages: use a new game, or keep those screens out of the picture, and look
+  at every frame for a name before it is uploaded.
+- Drive it by appending lines to `$LORDS2_REMOTE/in`: `click x y`, `rclick x y`, `key escape`,
+  `hold wasd`, `release wasd`, `text abc`, `shot name`, `close`
+  (`crates/l2-game/src/remote.rs`). `$LORDS2_REMOTE/status` names the screen on top.
+- `shot name` writes `name.ppm`; `magick name.ppm name.png`. Read every frame you rely on.
+- The remote sends no letter key, double click or bare pointer move, and its frames leave
+  the pointer out. For those, use `xdotool` and `ffmpeg -f x11grab -draw_mouse 1` against the
+  run's own `DISPLAY`, after `xdotool windowfocus`. Never against the desktop's display.
+- Give each run its own name and folder. A second game started on a live run's remote
+  folder reads the same commands.
+- End what you started (docs/agents.md *Clean up processes you start*).
+
+## 4. Test it and take the pictures
+
+Follow the issue's **Where** and **Looks right when**, or its report. Keep the full frames
+in `docs/shots/close-out/<pr>/`, named `after-<what>-<sha8>.png`. Git ignores the folder;
+never commit a frame (CLAUDE.md rule 1).
+
+Before: the PR's own `docs/shots/<branch>/before-*` if it left one. Otherwise build the
+merge's parent (`<merge>^`) the same way and take the same screen in the same state.
+
+Stop at what you can reach. A state you could not reach goes under **Not covered by this test**.
+
+For the note, show the whole frame, before and after, at a size a person can read on a
+large screen. A crop the size of a thumbnail is not a picture.
+
+- A 640x480 capture is scaled by a whole number with nearest-neighbour, so pixels stay crisp:
+  `magick <frame>.png -filter point -resize 300% -strip PNG24:<issue>-after.png` (1920x1440).
+- A change about wide or high-resolution drawing is captured at 1920x1080 or larger, not scaled up.
+- Before and after are the same screen at the same scale.
+- When the change is small on the frame, add a second pair: the changed area cut out and
+  scaled up the same way, `<issue>-zoom-before.png` and `<issue>-zoom-after.png`.
+- PNG only, never a lossy format or a reduced palette. A few MB a file is fine.
+
+Hosting: pictures are GitHub attachments, uploaded through the maintainer's own signed-in
+Chrome with the Claude in Chrome tools. A click on one opens it at full size. Release assets
+download when clicked and are not used; no image is ever committed (CLAUDE.md rule 1).
+
+1. Pick the connected browser that is signed in to GitHub and open any issue of the
+   repository in a tab of your own. If the page says "Sign in to comment", stop: see below.
+2. The comment box has no file input until its "Paste, drop, or click to add files" button
+   makes one and opens a file picker. In the page, patch `HTMLInputElement.prototype.click`
+   so a `type=file` input is given an `aria-label`, made visible and appended to
+   `document.body` instead of opening the picker; then click that button from script. `find`
+   now returns the input.
+3. `file_upload` the pictures to it, under 10 MB a call. GitHub writes one `<img ... alt="<file
+   name>" src="https://github.com/user-attachments/assets/<id>">` line per file into the
+   comment box. Read the box, keep the name-to-URL pairs, and empty the box. The input is
+   used up: make a new one for the next batch. **Never press Comment.** The box is only a way
+   to get URLs.
+4. GitHub refuses uploads after about a hundred in a few minutes (`Failed to upload` lines in
+   the box). Stop, wait a quarter of an hour, and send the refused files again in small batches.
+5. Put the URLs in the note as `![what it shows](<url>)`. An attachment that no posted
+   comment uses yet answers 404 to anyone else; after posting, fetch every URL in the note and
+   check each answers 200.
+6. Close your tab.
+
+When his Chrome is not running or not signed in, the hand-off is posted with
+`**Pictures:** pending` and the project manager is told in the same turn. Never a path, never
+a release link.
+
+## 5. Write the note
+
+One note on each issue the PR names, or on the PR when it names none. This shape and no
+other section:
+
+```markdown
+**Ready for QA: <the fix in a player's words, as what is now true>**
+
+**Fix is in:** nightly build of <date> or later (commit `<sha8>`). Fixed by PR #<n>.
+
+**Tested on:** <system>, <automated run with no screen attached | played by hand>, <window size or full screen>, <single player | network>. **Not tested on:** <every platform, size and mode not run: Windows, full screen, wide screen, 4K, a network game, as apply>.
+
+**Result: <Fix confirmed | Fix confirmed, with gaps | Fix not confirmed | Could not test>** (see "Not covered")
+
+**Steps to confirm**
+1. <one action, from starting the game, in the words on the menus>
+2. ...
+
+**Expected:** <what they should see. One sentence on how it looked before the fix.>
+
+**Not covered by this test:** <each thing, or "nothing">
+
+**Pictures:** <one line on what they show>
+
+Before:
+
+![<what it shows>](<attachment url of the before picture>)
+
+After:
+
+![<what it shows>](<attachment url of the after picture>)
+```
+
+- Never write "reproduced" about a fix: to a tester it means the bug was seen.
+- The result is one of the four phrases. `Fix confirmed, with gaps` when the change was seen
+  and part of the issue was not run. `Could not test` when the thing the issue reports was
+  never reached. `Fix not confirmed` when it was reached and still looks wrong.
+- No commit hash or file path in the title or the steps. A stranger with the build follows
+  the steps from the title menu.
+- **Tested on** is what this run was, not what the maintainer plays on. When the build tested
+  is older than the nightly named, say which commit was tested and list the nightly itself as
+  not tested.
+- A hand-off for a visible change always shows its pictures in the note. If no picture
+  exists, take one. Only a change with nothing to see has no pictures, and its note says
+  `**Pictures:** none:` and why. Never name a folder, a file on someone's disk, or
+  `docs/shots/` in anything posted to GitHub: upload the picture and show it.
+- Something seen on the way that is not this fix goes to the project manager, not in the note.
+
+Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 5).
+To correct a note, replace it in place and never add a second one:
+`node tools/review/edit-comment.js <comment-id> <file>`. `gh issue comment --edit-last` edits
+the account's newest comment, which here can be the maintainer's own.
+Posting notes in a shape the maintainer has not seen: post one, show it, then the rest.
+
+## 6. Put it in review
+
+The issue ends open, with GitHub's issue Status `In review` and the label `needs play check`.
+Use `node tools/pm/status.js <n> review` when the checkout has it. Otherwise:
+
+```bash
+gh issue reopen <n>                      # only when the merge closed it
+gh issue edit <n> --add-label "needs play check"
+gh api graphql -f query='{repository(owner:"brettins",name:"open-lords2"){planningStatuses(first:20){nodes{id name}} issue(number:<n>){id}}}'
+gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",statusId:"<In review id>"}){clientMutationId}}'
+```
+
+Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
+Never close the issue, set `Done`, or remove `needs play check`.
+
+## 7. The fix is not confirmed
+
+The result reads `Fix not confirmed`. Add the label `fix not confirmed`. Tell the project manager
+in the same turn, with the issue, the build and what the frame showed. Do not fix it here.
+
+## 8. Report
+
+One row per PR: PR, issue, build commit, result, note posted. Then what needed no QA and
+why, and every **Not covered**.
+
+The project manager keeps the maintainer's play checklist. Send it two lists with the report:
+each issue newly in review, with one line of at most fifteen words on what to do and what
+should be seen; and each issue the maintainer has closed since the last run.

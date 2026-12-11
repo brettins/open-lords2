@@ -66,6 +66,7 @@ pub fn roll_all(
     season: Season,
     rng: &mut Pcg32,
     quirks: Quirks,
+    map: &mut crate::map::CampaignMap,
     out: &mut Vec<Message>,
 ) {
     // **Switchable** — [`Quirk::EventDeckParityLocksOutEvenCounties`],
@@ -104,7 +105,7 @@ pub fn roll_all(
         }
         let owner = counties[id].owner as usize;
         let mut purse = purses.get(owner).copied().unwrap_or_default();
-        if fire(&mut counties[id], id, &mut purse, kind, season, quirks) {
+        if fire(&mut counties[id], id, &mut purse, kind, season, quirks, map) {
             if let Some(slot) = purses.get_mut(owner) {
                 *slot = purse;
             }

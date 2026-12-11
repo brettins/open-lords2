@@ -37,17 +37,12 @@ pub(super) const ICON_AT: (i32, i32) = (0x41, 0x69);
 pub(super) const JOB_ICON: [usize; JOB_COUNT] = [0, 2, 3, 5, 6, 7, 8, 9, 16];
 
 
-/// **`L2.eng` group 77** — the grain, herd and reclamation forecast lines.
-pub const FORECAST_GROUP: usize = 77;
+pub use crate::shell::REPORT_GROUP as FORECAST_GROUP;
 /// **`L2.eng` group 76** — the industry lines. `Panel_JobIndustry` draws 0…3,
 /// `Panel_JobBlacksmith` 4…8.
 pub const INDUSTRY_GROUP: usize = 76;
-/// **`L2.eng` group 71** — castle selection and status; this body draws 6, 7,
-/// 8, 11, 12, 16 and 17.
-pub const CASTLE_GROUP: usize = 71;
-/// **`L2.eng` group 22** — the seven fertility phrases, index
-/// `(fertility + 100) / 29`.
-pub const FERTILITY_GROUP: usize = 22;
+/// This body draws `L2.eng` group 71's 6, 7, 8, 11, 12, 16 and 17.
+pub use crate::shell::{CASTLE_GROUP, FERTILITY_GROUP};
 
 pub const NOUN_SACK: usize = 2;
 pub const NOUN_ANIMAL: usize = 4;

@@ -126,7 +126,8 @@ fn b3_a_found_weapon_follows_the_county_id_or_the_countys_own_smithy() {
             &mut pa,
             l2_kingdom::event::EventKind::WeaponsFound,
             Season::Spring,
-            faithful
+            faithful,
+            &mut l2_kingdom::map::CampaignMap::default()
         ));
         let mut b = county();
         let mut pb = l2_kingdom::event::RealmPurse::default();
@@ -136,7 +137,8 @@ fn b3_a_found_weapon_follows_the_county_id_or_the_countys_own_smithy() {
             &mut pb,
             l2_kingdom::event::EventKind::WeaponsFound,
             Season::Spring,
-            fixed
+            fixed,
+            &mut l2_kingdom::map::CampaignMap::default()
         ));
 
         let found = |p: &l2_kingdom::event::RealmPurse| {
@@ -167,9 +169,10 @@ fn b4_taxing_a_large_empire_hard_makes_it_happier_or_it_does_not() {
             c.owner = 1;
             c.population = 500;
             c.tax_rate = l2_kingdom::tables::MAX_TAX_RATE;
+            l2_kingdom::tax::recompute_preview(T, c);
         }
         let mut realms = vec![Realm::new(); l2_kingdom::realm::MAX_REALMS];
-        l2_kingdom::tax::sum_empire_happiness(T, &mut counties, &mut realms, 16, quirks);
+        l2_kingdom::tax::sum_empire_happiness(&counties, &mut realms, 1, 16, quirks);
         realms[1].tax_hap_empire
     };
 
@@ -195,9 +198,10 @@ fn b4_a_small_empire_is_the_same_number_either_way() {
             for c in counties.iter_mut().take(count + 1).skip(1) {
                 c.owner = 1;
                 c.tax_rate = l2_kingdom::tables::MAX_TAX_RATE;
+                l2_kingdom::tax::recompute_preview(T, c);
             }
             let mut realms = vec![Realm::new(); l2_kingdom::realm::MAX_REALMS];
-            l2_kingdom::tax::sum_empire_happiness(T, &mut counties, &mut realms, count, quirks);
+            l2_kingdom::tax::sum_empire_happiness(&counties, &mut realms, 1, count, quirks);
             realms[1].tax_hap_empire
         };
         assert_eq!(run(faithful), run(fixed), "{count} counties cannot overflow the byte");

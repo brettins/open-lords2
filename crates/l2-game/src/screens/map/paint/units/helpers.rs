@@ -56,6 +56,11 @@ pub(crate) fn unit_sprite(zoom: &Zoom, game: &crate::game::Game, id: usize, unit
 /// id is what stands in for it. It decides only which of two units *on the same
 /// tile* is on top.
 pub fn units_in_paint_order(game: &crate::game::Game) -> Vec<usize> {
+    units_by_cell(game).into_iter().map(|(.., id)| id).collect()
+}
+
+/// `(row, col, id)` of every unit, in [`units_in_paint_order`]'s order.
+pub fn units_by_cell(game: &crate::game::Game) -> Vec<(i32, i32, usize)> {
     let mut order: Vec<(i32, i32, usize)> = game
         .kingdom
         .campaign
@@ -67,7 +72,7 @@ pub fn units_in_paint_order(game: &crate::game::Game) -> Vec<usize> {
         })
         .collect();
     order.sort_unstable();
-    order.into_iter().map(|(.., id)| id).collect()
+    order
 }
 
 /// **`Map_DrawPathMarker`'s `local_14` (`0x004081A6`) — is this a tile a click

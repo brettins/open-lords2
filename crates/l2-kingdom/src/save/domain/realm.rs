@@ -102,6 +102,7 @@ impl Encode for crate::realm::Pair {
         out.i32(self.best_gift);
         out.bool(self.has_mail);
         out.u8(self.help_price_multiple);
+        out.i32(self.gift_offered);
     }
 }
 
@@ -117,6 +118,8 @@ impl Decode for crate::realm::Pair {
             best_gift: input.i32()?,
             has_mail: input.bool()?,
             help_price_multiple: input.u8()?,
+            gift_offered: input.i32()?,
+            alliance_offered: false,
         })
     }
 }

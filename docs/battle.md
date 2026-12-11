@@ -899,13 +899,22 @@ Direction each cell:
 **[V] A step is only allowed when the two cells' elevations differ by at most 1**, unless
 the destination's elevation is exactly 5. That is the whole terrain-height movement rule.
 
-Blocked by a figure of his own unit and the same troop type, walking somewhere *else*?
-`BattleMen_SwapPlaces` exchanges the two figures' positions, cells, hits and men. **[V]**
-It is a genuine swap of state between records, not a move. **Not to the same place**:
-`00490000.c:53-56` is `if (cur.tgX == other.tgX && cur.tgY == other.tgY) return 0`, so a
-marching unit — all one target — never swaps through itself. This paragraph had that
-condition the wrong way round. The whole answer, and the wait `BattleMan_Step` takes on a
-0 (`00480000.c:6456-6460`), is `BattleRunner::swap_verdict` / `friendly_step`.
+Blocked by a figure of his own unit and the same troop type, bound somewhere *else*?
+`BattleMen_SwapPlaces` (`0x0049005F`) exchanges `mapX`, `mapY`, `cellOffset`, `hits` and `men`
+between the two records and writes neither `walking` nor `dirc` (`00490000.c:59-76`). **[D]**
+So no body moves: each cell keeps the man, the wounds and the head-count it had, and the two
+records trade which of them they are. Nothing is drawn walking.
+
+It returns 0, and `BattleMan_Step` waits `(other & 1) + 1` frames (`00480000.c:6465-6469`), when:
+
+* the blocker is in state 2, 3 or 8 (`00490000.c:35-42`). State 3 is `BattleMan_StateWalk`,
+  held from `Formation_SendFigure` (`00480000.c:3887`) until the man arrives
+  (`stepFlags & 2`, `:1362-1365`), so a marching man is never swapped with, blocked or not;
+* the two share a target (`00490000.c:53-56`), so a marching unit never swaps through itself.
+
+A blocker in state 1, the wait, is in neither refusal list and is swapped with. **[D]**
+`BattleRunner::swap_verdict`, `swap_places` and `friendly_step`. Until #206 ours walked both
+men across and read state 3 as "mid-crossing".
 
 ---
 
@@ -1240,6 +1249,16 @@ panel; 24 + 14 x 32 = 472 leaves 8 at the bottom.
 arguments, and it dispatches on the tile size: **16 and 32 are the two zoom
 levels**, with a parallel renderer for each. **[V]**
 
+**The 16 is never used, and has no art.** `FUN_004BC020` is the only writer of
+the size and both its callers pass `0x20`. At 16, `FUN_004BC8FC` blits the same
+sheet by the same cell byte `+3`, and figures are placed by the table at
+`0x004E3BF0` (centre `8 − w/2`, `+4`), half of `0x004E4030` except at `walking`
+16, which is never reached. `FUN_004BD233` and `FUN_004BE33F` step by a literal
+`0x20`. `T16_bat1.pl8` (360 frames, 281 empty outline squares, numbered unlike
+`T32_bat1`) is not named in the binary; the `a3` sheets are full-size men
+(§14.4). **[V]** Ours zooms out by drawing the 32-pixel art at half size in a
+plane at twice the frame's pixels: C291.
+
 ### 13.2 Cell byte `+3` is a PL8 frame index
 
 Section 3 lists byte `+3` as "graphic index" **[D]**. It is now **[V]**, and it
@@ -1339,21 +1358,22 @@ both sheets. **[V]**
 
 After the base tile, the same cell gets a transparent, clipped blit out of
 **slot 1** at frame `cell[+0] + 0x8B` (capped at `0x9A`), whenever `cell[+0]`
-is non-zero and `cell[+4]` is 1, 2 or 3. On a castle `cell[+0]` is not a
-terrain id but a counter, and both writers are damage:
+is non-zero and `cell[+4]` is 1, 2 or 3. `Battlefield_BuildCastle` seeds `cell[+0]`
+with 1 or `0x0B` for the moat autotile and the surface floods, and
+`Battlefield_ClassifySurfaces` (`0x0047E230`) ends `push 0; call FUN_0046C7FC` at
+`0x0047E254`, which zeroes it on all 6400 cells. **[V]** So on a built castle it is a
+counter from 0, and both writers are damage:
 
 * `Missile_Step` (`0x00492C8B`): `if (cell.elevation < 4) { cell.terrain++; if (0xF <
   cell.terrain) Wall_Collapse(cell); }` — a catapult shot.
-* `BattleMan_StateFillMoat` (`0x00483FE1`): the same byte, from the **11** the builder seeds a
-  ditch with up to `g_moatFillSteps` = 15, then zeroed and `Moat_Fill` run.
+* `BattleMan_StateFillMoat` (`0x00483FE1`): the same byte, from 0 up to
+  `g_moatFillSteps` = 15, then zeroed and `Moat_Fill` run.
 
 **Both writers are now the cell's byte in this tree too**, and one of them was
 not: the catapult's count lived in a `wall_hits` vector beside the field, so the
 wall came down on the right shot and nothing on screen moved between the first
 and the last. The ditch animated only because `fill_moat_tick` already wrote
-`cell.terrain`. `C209`. The threshold moves with the seed — a
-non-moat castle cell starts at **1**
-wall takes **fifteen** shots.
+`cell.terrain`. `C209`. A wall takes **sixteen** shots.
 
 Decoded, `t32_stn2.pl8` frames `0x8C`…`0x9A` are one rubble pile growing from a
 speck to a full tile. And the elevation gate is the shot's own — `Missile_Step`
@@ -2109,6 +2129,13 @@ fires only for a side-4 figure.
 
 So: **an attacker does not have to kill the garrison.** Getting one man to a
 cell carrying flag `0x08` wins the siege outright, with the defenders standing.
+`[V]` off the instructions: `test al, 8` at `0x00490C09`, `cmp eax, 4` on the
+side at `0x00490C26`, the write at `0x00490C2F`, and `Battle_CheckOutcome`'s read
+at `0x00478014`. The arm is reached only for a cell within one level of the man,
+with no figure on it and neither `0x10` nor `0x80` (`test al, 0x90`,
+`0x00490BA0`), so an engine's 3 × 3 over the cell shuts it. No count of men, no
+timer. An engine cannot take it: neither leaf of `Cell_TryEnterEngine` tests
+`0x08`. Issue 239.
 `[D]` for the mechanism — one write, one read, both unambiguous — and `[I]` for
 reading the cell as the keep's door, which is what `Battlefield_BuildCastle`'s
 structure codes and `L2.eng` 214/1 (*"Get your soldiers inside the castle to
@@ -2773,7 +2800,7 @@ its own progress. It restores the *numbers* and not the field.
 > `crates/l2-sim` did
 > `docs/decisions.md` `C101`.
 
-### 16.2 The moat fill, and why it is four loads  **[V]**
+### 16.2 The moat fill is fifteen loads  **[V]**
 
 `BattleMan_StateFillMoat` (`0x00483FE1`), slot 9:
 
@@ -2792,14 +2819,13 @@ if (!latched) {
 }
 ```
 
-**A moat cell takes four loads, not fifteen**
-start at zero. `Battlefield_BuildCastle` writes `terrain = 11` — the water id — into every
-moat cell and `terrain = 1` into everything else (§3.0), and *this* is what reads the byte
-back. So the cell's own terrain id is the fill counter's starting value.
+**A moat cell takes fifteen loads.** `Battlefield_BuildCastle` writes `terrain = 11` into
+every moat cell, and `Battlefield_ClassifySurfaces` zeroes it again at `0x0047E254` before the
+battle starts, so the counter runs 0 to 15.
 
 **A fifth `ownerIsHuman` asymmetry**, to add to §6.2's four: the threshold is `100` for a
 human's man and `0x50` for an AI's, tested `threshold < counter`, so 101 frames a load
-against 81. Four loads is 404 frames against 324 — an AI fills a ditch a quarter faster than
+against 81. Fifteen loads is 1515 frames against 1215 — an AI fills a ditch a quarter faster than
 a person does.
 
 `DAT_00553FE4` is the flag that puts a figure in state 9, and **it is the unit's ordered
@@ -2887,7 +2913,8 @@ says otherwise. `docs/decisions.md` `C181`.
 **one of the same hundred records the arrows use** — and writes class **5**, no sub-steps, a
 range of 20,000, a life `+0x3C = 0x280 − param`, `+0x2F = 6`, the cell's surface into `+0x3E`,
 and **10** onto the cell. A **bridge** (surface 7) is flattened on the spot: flags 0, elevation 0,
-frame 0.
+frame 0, and `flags2 = (flags2 & 0xE3) | 4`, so it is frame 0 of the **ground** sheet (§13.2a),
+grass. The round thatched hut in a wooden bailey is surface 7 (#194).
 
 `Missile_UpdateAll`'s class-5 arm writes the remembered surface back on the frame the count reads
 **2** — except that a bridge becomes **surface 5 at elevation 0 with no flags** and a wood becomes
@@ -2937,9 +2964,9 @@ statement sets alight a surface-7 cell a **side-4** figure tries, before the ste
 It plays `dest_ind.wav`, sets the cell burning with `0x78` (520 frames), and then walks rings 1 to
 5 round it, rows top to bottom: a cell with a burning orthogonal neighbour
 (`Cell_NeighbourHasSurface`, `0x00496F72`) catches if it is a bridge — argument `0x78 − c`,
-`c += 7`, capped at `0x78` — and is scorched, its frame masked by `FUN_00485B47`, if it is surface
-5. So **a bridge fire walks five cells along the bridge**, each later cell burning seven frames
-longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
+`c += 7`, capped at `0x78` — and is scorched, its frame masked to the low nibble and moved to the
+ground sheet by `FUN_00485B47`, if it is surface 5. So **a bridge fire walks five cells along the
+bridge**, each later cell burning seven frames longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
 
 ### 17.4 A man burns — `BattleMan_BurnTick`
 
@@ -2989,9 +3016,15 @@ Readme's *"can not be moved again"*, because the tower is gone. **A tower docks 
 exactly 2
 docks: that is our invented layout, not the rule, and it is why `proving.rs` exists.
 
-When the edge is refused and nothing docks, the original tries `FUN_004912EC` — a side-step through
-three rotations each way — then gives up within three cells of its destination or waits a hundred
-frames. The side-step is not built.
+When the edge is refused and nothing docks, the original tries `FUN_004912EC` (`0x004912EC`):
+`dir + k` then `dir − k` for k = 1, 2, 3, the first the edge test answers 1 to. Figure `+0x195`
+keeps the way it turned (1 or 2) and only that way is tried until a straight step succeeds
+(`00480000.c:6449`) or three tries fail. Then, refused within three cells of its destination
+(`cmp ecx, 3; jge` at `0x0048FAE9`), it takes where it stands for it, and this comes before the
+side-step is used; otherwise it steps aside, or waits a hundred frames. No engine is given a route:
+`BattleMan_SetPath`'s one caller is the men's arm (`:6559`). Built for all three engines,
+`runner/movement/engine.rs`, issue 239. `[I]`: that a ram ordered at a cell it cannot reach walks
+round the castle in the original as it does here (`docs/oracle-requests.md` §17).
 
 ### 17.7 A rampart too high to shoot down — `Missile_Step#2`
 
@@ -3002,29 +3035,30 @@ reads as *withdraw and try again* — and `Sound_PlaySlot(0x10)` plays. Either w
 debris.
 
 **Our gate was the wall flag `0x20` and is now the surface**, `siege::shot_damages_wall`:
-`elevation != 0` and surface 4 *or* 8. The flag was a defect and not a simplification — surface 4
+`elevation != 0` and surface 4. The flag was a defect and not a simplification — surface 4
 carries no `0x20`, and `UnitOrder_SiegeAttCatapult` (`0x0048DB84`) aims the engine at surface 4
 (`Siege_FindCellSurface4`, `0x00496566`), so **every shot that arrived where it was aimed counted
 nothing** and a walk cell's byte `+0` stayed at the builder's seed of 1 for a whole siege. `frame >
-2` has no counterpart here: the original's raster paints one masonry surface 4 and tells walk from
-curtain by the frame, where structure code 8 gives us surface 8 and no frames — `[I]`, and the
-reason both surfaces are accepted. The elevation split is the original's.
+2` has no counterpart here: our stand-in raster has no frames, `[D]`. Surface 8 — structure code 8,
+flags `0x24`, elevation 1 in `Battlefield_BuildCastle` — fails `surface == 4`, so a shot does not
+count on it; we accepted it until #9. The elevation split is the original's.
 
 ### 17.8 Found here and not built
 
 * **Men attack siege engines in the original.** The 999 arm engages *any* enemy figure a walker
   steps at — tower, ram, catapult — and `Melee_Tick` then damages it. `melee::engage` refuses every
   engine. Only the oil half of that is reproduced.
-* **Rams and catapults still step as one cell**; only towers test the leading edge. No engine stamps
-  `0x80` over its 3 × 3, so men walk under ours.
+* ~~**Rams and catapults still step as one cell.**~~ **Built**, issue 239: every engine takes
+  `Cell_TryEnterEngine`'s leading edge, and a ram's 6 (a wall or a raised bridge in the edge) is
+  the battering, from two cells off. A one-cell ram drove into the gap beside the keep and its
+  `0x80` shut the flag's cell.
 * ~~**The player's fire arrow (state 17).**~~ **Built.** `BattleUnit_Order` writes unit
   `+0x30` under its fifth argument (`BattleUnit::target_cell`), `BattleMan_StateCloseToAttack`
   (`0x00484BF9`) looses on `BattleMan_FireMissile`'s own cadence and stamps `+0x44` from it, and
   `Missile_Step`'s first test lights that one cell and clears `targetCell` again — one ordered
   volley, one cell. `Order_StopShortOfTarget` and `Dest_FindReachableNear`, the same arm's
   destination pull-back, are still not built.
-* The engine side-step, and
-  `g_battleSizeClass`'s `scale × siegeEngines` term — `size_class` is fed the two armies' total
+* `g_battleSizeClass`'s `scale × siegeEngines` term — `size_class` is fed the two armies' total
   alone
 * ~~**A corpse's eighty frames now costs a picture too.**~~ **Built**, `C209`.
   `FUN_0047A814` puts a spent pot into state 2, whose collapse tick reaches `FUN_0048895E`

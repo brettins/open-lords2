@@ -239,8 +239,8 @@ fn a_file_error_is_still_the_originals_line_and_the_in_game_box_still_closes() {
 /// `MIN_READABLE..=VERSION` on both layers loads, and every other is refused on its version.
 #[test]
 fn every_fixture_either_loads_or_is_refused_on_its_version() {
-    let Ok(root) = std::env::var("LORDS2_FIXTURES") else { return };
-    let Ok(dir) = std::fs::read_dir(PathBuf::from(root).join("ours")) else { return };
+    let Ok(root) = std::env::var("LORDS2_FIXTURES") else { l2_testkit::skip!("LORDS2_FIXTURES unset") };
+    let Ok(dir) = std::fs::read_dir(PathBuf::from(root).join("ours")) else { l2_testkit::skip!("no ours/ directory under LORDS2_FIXTURES") };
     let (game_range, world_range) = (
         save::MIN_READABLE..=save::VERSION,
         l2_kingdom::save::MIN_READABLE..=l2_kingdom::save::VERSION,

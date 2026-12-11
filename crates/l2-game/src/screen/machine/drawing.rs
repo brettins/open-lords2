@@ -14,20 +14,41 @@ impl Machine {
         let placed = self.placed(canvas.width as i32);
         for (screen, &origin) in self.stack[from..].iter_mut().zip(&placed.origins[from..]) {
             canvas.origin = origin;
+            canvas.origin_y = screen.origin_y();
             screen.draw(ctx, canvas);
         }
-        canvas.origin = placed.top();
+        canvas.origin_y = 0;
+        let (timer, net, left) = self.marks(canvas.width as i32);
+        canvas.origin = timer;
         self.draw_turn_timer(ctx, canvas);
         canvas.origin = self.tip_origin(canvas.width as i32);
         // `FUN_00476E95` comes after `FUN_0041A639` in `Battle_Frame`.
         crate::tooltip::draw(ctx, &self.tooltips, canvas);
-        canvas.origin = placed.top();
-        crate::net::draw_status(ctx, canvas);
+        canvas.origin = net;
+        crate::net::draw_status(ctx, canvas, left);
     }
 
-    /// C282: the stack's [`Placement`] in a frame `fw` wide.
+    /// #81, C296 `[D]`: the frame-wide marks stay put whichever box is on top. The
+    /// countdown is the base screen's, by End turn (`turn_clock::FRAME_X`); the net
+    /// boxes centre on the frame; the wait glyph and heartbeat keep its left edge,
+    /// `left` from the net origin. At 640 all three are 0.
+    pub(crate) fn marks(&self, fw: i32) -> (i32, i32, i32) {
+        let p = self.placed(fw);
+        let page = Frame::wide_origin(fw) / 2;
+        (p.origins.get(self.base()).copied().unwrap_or(0), page, p.shown.0 - page)
+    }
+
+    /// C282: the stack's [`Placement`] in a frame `fw` wide. C296 `[D]`: a job box over the village
+    /// sits on it, as `Panel_JobDetail` (`0x00412B33`) draws its box at x 48..448 over
+    /// `Village_Draw`'s (`0x00412143`) blit at x 64..427.
     pub(crate) fn placed(&self, fw: i32) -> Placement {
-        Placement::of(self.stack.iter().map(|s| s.frame()), fw)
+        let frames = self.stack.iter().enumerate().map(|(i, s)| match (s.frame(), s.id()) {
+            (Frame::Centred, ScreenId::Job(..)) if i > 0 && matches!(self.stack[i - 1].id(), ScreenId::Village(_)) => {
+                Frame::Inherit
+            }
+            (f, _) => f,
+        });
+        Placement::of(frames, fw)
     }
 
     /// C282: the origin of the screen the tooltip ladder reads, the top one
@@ -82,13 +103,19 @@ impl Machine {
                 .and_then(|n| assets.shell.palette(n))
                 .unwrap_or(&assets.palette)
         });
+        // `Palette_ToFullScreenEntries` (`0x0042F306`) 00420000.c:6340-6344 sets entry 0 to
+        // 0x004D50F0's `00 00 00` [V] on every upload: an unpainted pixel is black, never `T32_stn1`'s cyan. #218.
+        let mut entries = *palette.entries();
+        entries[0] = [0, 0, 0];
+        let set = l2_formats::Palette::from_entries(entries);
+        let palette = &set;
         // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
         // palette and lets the unchanged plane of indices resolve darker. See
         // `l2_view::fade` and [`Screen::fade`].
         let faded = self.fade().map(|phase| l2_view::fade::at(palette, phase));
         // C259: a sharp canvas fills a buffer `k` x the logical size.
         let k = ((rgba.len() / 4 / (canvas.width * canvas.height)) as f64).sqrt().round() as usize;
-        match (canvas.is_sharp(), k) {
+        match (canvas.is_sharp() || canvas.has_fine(), k) {
             (false, 1) => canvas.to_rgba(faded.as_ref().unwrap_or(palette), rgba),
             _ => canvas.to_rgba_at(faded.as_ref().unwrap_or(palette), k, rgba),
         }
@@ -170,3 +197,22 @@ impl Machine {
 }
 
 
+
+#[cfg(test)]
+mod tests {
+    /// #218: `Palette_ToFullScreenEntries` (`0x0042F306`) sets entry 0 black on every upload, so an
+    /// unpainted pixel shows black under a palette whose file holds cyan there, as `T32_stn1.256` does.
+    /// Ablation, run: drop the `entries[0]` line from `Machine::present` and the pixel is cyan.
+    #[test]
+    fn palette_entry_zero_presents_black() {
+        let mut assets = crate::game::Assets::placeholder();
+        let mut entries = *assets.palette.entries();
+        entries[0] = [0, 238, 255];
+        assets.palette = l2_formats::Palette::from_entries(entries);
+        let m = crate::screen::Machine::new(crate::screen::ScreenId::Campaign);
+        let canvas = l2_view::Canvas::new(640, 480);
+        let mut rgba = vec![0u8; 640 * 480 * 4];
+        m.present(&assets, &canvas, &mut rgba);
+        assert_eq!(&rgba[..3], &[0, 0, 0]);
+    }
+}

@@ -127,7 +127,10 @@ you cannot act on.
 
 **Tell them how to test.** A feature agent runs `powershell -File tools/run/changed.ps1`,
 which diffs against `main`, maps the touched files to crates and runs `cargo test -p` for
-each. The **integrator** runs the full workspace suite, once, per merge — not every agent
+each, plus `l2-testkit` every time: its tests read the whole tree (the gate census, the
+keyed files, the quirk catalogue), so a change in any crate can turn them red, and they are
+what failed CI (#231). On Linux: `cargo test --no-fail-fast -p <each touched crate> -p l2-testkit`.
+The **integrator** runs the full workspace suite, once, per merge — not every agent
 on every edit.
 
 ## The oracle check: a second agent reads the delivery against the binary
@@ -161,6 +164,34 @@ record's `reviewed` commit) and unchecked; `--json` feeds the one header line of
 The eight records dated 2026-09-14 carry `"source": "seeded from the conversation, not the
 report"`: verdict level only, taken from the branch diffs, nothing re-read (C234).
 
+## Issue status
+
+Every issue carries GitHub's native Status. The list is GitHub's own and cannot be changed;
+this is what each one means here.
+
+| Status | meaning | set by |
+|---|---|---|
+| Backlog | filed and real, not scheduled: milestone *Tooling and later*, or none yet | whoever files it |
+| Todo | ready: milestone 1, 2 or 3, a session could start from the issue text, no decision pending | the maintainer or the project manager; it is the "go" |
+| In progress | a session has taken it, or an open PR names it | the session, the moment it takes it; the workflow, when a PR opens |
+| In review | merged, reproduced on the built game, waiting for the maintainer's play check | the close-out step |
+| Done | the maintainer closed it after looking; or a tooling, docs or refactor fix its merge closed | the maintainer; GitHub, on a `Fixes` merge |
+| Not planned | looked at and deliberately not changed, the evidence in the closing note: "the original does the same", or a request declined | the maintainer |
+| Duplicate | closed in favour of the issue kept | the maintainer |
+
+- Unprompted or overnight work is taken only from Todo, highest milestone first.
+- Two labels carry what the list lacks. `needs decision`: the next step is the maintainer's
+  answer; such an issue is never Todo. `needs play check`: goes with In review, gives the
+  maintainer a list to filter, and lets the workflow reopen one a stray `Closes` shut. Never
+  remove `needs play check`.
+- A session names the issue in its session title.
+- One command for each: `node tools/pm/status.js <N> progress`, `… review`, `… backlog`,
+  `… duplicate --of <kept>`, `… --needs-decision`, `… --decided`.
+
+`.github/workflows/issue-status.yml` sets In progress when a PR naming the issue opens, and Todo
+again when the only PR naming it closes unmerged. When a `Refs` PR merges it keeps the issue open,
+reopening it if a commit closed it; close-out then sets In review.
+
 ## Before a push
 
 Our own work goes to a topic branch and a pull request, never straight to `main`. The
@@ -177,6 +208,7 @@ the first reviewer; none trusts memory.
 | hook | when | needs |
 |---|---|---|
 | `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`, or `Issue: none <reason>`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target |
+| `.claude/hooks/push-gate.js` | `git push` | a green `cargo test -p l2-testkit` at the pushed tip, recorded by `node tools/review/mark.js testkit` |
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
 | `.claude/hooks/review-reuse.js` | spawning `standards-reviewer`, `copy-reviewer` or `oracle-check` | a second spawn for the same worktree in the same session is refused; the first reviewer is resumed instead |
 
@@ -204,6 +236,8 @@ own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
    `node tools/review/mark.js code --findings <n> --summary "<what you did>"`.
 5. **Words:** the `copy-reviewer` agent reads the branch's comments, docs and commit messages.
    Text for GitHub follows step 1's route: a file, a mark, `--body-file`.
+6. `node tools/review/mark.js testkit`, last, at the commit you push: it runs `l2-testkit`
+   and marks HEAD when green. A new commit needs a new run; no patch carries it over.
 
 A second review of the same worktree in the same session goes to the reviewer that did the
 first: send it the diff since its last pass. `review-reuse.js` refuses a fresh spawn unless
@@ -212,12 +246,108 @@ or another text in the same worktree. CI runs the same skill on every PR
 (`.github/workflows/claude-review.yml`) once the repository secret `CLAUDE_CODE_OAUTH_TOKEN`
 exists.
 
+**Closed means checked.** Before the PR goes up, each issue it fixes gets a note: what changed
+in one or two sentences, how it was verified (the function and address read in the original,
+or the test), and its bucket. The PR description states the bucket in one line.
+
+| bucket | what | PR says | after merge |
+|---|---|---|---|
+| mechanical | tooling, docs, refactors, tests; a rule whose effect never reaches a screen, a sound or the controls | `Fixes #N` | closes |
+| player-visible | anything a player sees, hears or feels: screens, layout, wording, pacing, controls, sound, and a rule matched to the original whose effect shows on screen; anything `ui-triage` marks NEEDED | `Refs #N` | stays open; *Closing out* sets its Status to `In review` with the label `needs play check`; only the maintainer closes it |
+
+A rule matched to an instruction read from the original is still player-visible when a player
+can watch its effect: reading the instruction says the rule is right, not that the game shows it.
+Older PRs call this bucket "judgement".
+
+A player-visible note adds two lines: **Where:** the place in the game; **Looks right when:**
+what the maintainer should see. *Closing out* follows those two lines after the merge.
+
+A player-visible PR also comes with before and after screenshots: the same screen in the same state,
+taken headless, at 640x480 and at a wide frame (1920x1080). Before is `origin/main`, after is
+the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are never committed
+(CLAUDE.md rule 1). The session shows them to the maintainer in its own chat. The PR description
+and the issue's note name the screens captured. The `#[ignore]`d tests in
+`crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run under
+`xvfb-run` with `LORDS2_REMOTE` (`docs/decisions.md` C261).
+
 Run `mark.js` in its own call: the hook reads the command before any of it runs, so
 `mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never
 committed. A commit that needs no review (a pure move, a revert) carries
 `Oracle-check: skip <reason>` or `Code-review: skip <reason>` in its message, which keeps the
 exception in the public history. The hooks' cases: `bash tools/review/hook-tests/gates.sh`,
 `cd.sh` and `review-reuse.sh` beside it.
+
+## Closing out
+
+Merged is not done. The maintainer's definition: the PR is merged, the fix is confirmed on
+the build made from the merge, and the issue is handed to QA with steps anyone can follow and
+before and after pictures. The steps are the `close-out` skill
+(`.claude/skills/close-out/SKILL.md`); the rule is here.
+
+Every merged player-visible PR gets a hand-off note, written by a session, not by the
+maintainer's own play:
+
+1. **The build.** The nightly release when its commit contains the merge
+   (`git merge-base --is-ancestor <merge> <nightly commit>`), otherwise a release build of a
+   commit on `main` that contains it, in a target directory of its own.
+2. **Test it**, headless, by the issue's **Where** and **Looks right when**, or the report
+   when it has neither. A save the report names is copied to a scratch home first.
+3. **Pictures.** The whole frame before and after, from that build and from the PR's own
+   `docs/shots/<branch>/` or a build of the merge's parent, at a size a person can read: a
+   640x480 capture scaled by a whole number with nearest-neighbour, a wide or high-resolution
+   change captured at 1920x1080 or larger, and a second, enlarged pair of the changed area
+   when it is small on the frame. They are GitHub attachments, uploaded through the
+   maintainer's signed-in Chrome and shown with ordinary markdown image links, so a click
+   opens the full picture; a release asset downloads and is not used. When his Chrome is not
+   there, the note says pictures are pending and the project manager is told. A hand-off for a visible change always
+   shows its pictures; if none exists, one is taken. Nothing posted to GitHub names a file or
+   folder on someone's disk. No picture shows a person's name: test runs use the player
+   name `Player`, and every frame is looked at for a name before it goes up. No image is ever committed to this repository (CLAUDE.md rule 1);
+   the frames stay in the git-ignored `docs/shots/close-out/<pr>/`.
+4. **One note** on each issue the PR names, or on the PR when it names none, in the
+   maintainer's QA hand-off shape and no other:
+
+   | part | holds |
+   |---|---|
+   | **Ready for QA:** | the fix in a player's words, as what is now true |
+   | **Fix is in:** | the nightly's date "or later", its commit, and `Fixed by PR #<n>` |
+   | **Tested on:** / **Not tested on:** | the system, automated or by hand, window size or full screen, single player or network; then every platform, size and mode that was not run |
+   | **Result:** | exactly one of `Fix confirmed`, `Fix confirmed, with gaps`, `Fix not confirmed`, `Could not test` |
+   | **Steps to confirm** | numbered, one action each, from starting the game, in the words on the menus |
+   | **Expected:** | what the tester should see, and one sentence on how it looked before |
+   | **Not covered by this test:** | each thing, or "nothing" |
+   | **Pictures:** | before and after, shown in the note |
+
+   The word "reproduced" never describes a fix: to a tester it means the bug was seen. No
+   commit hash or file path goes in the title or the steps. The result is about the fix and
+   uses those four phrases only.
+5. **In review.** The issue is open with GitHub's issue Status set to `In review`, and
+   carries the label `needs play check`. A merge that closed it is undone with
+   `gh issue reopen`. Only the maintainer moves it to `Done`, by closing it.
+6. **Fix not confirmed.** The note's result says so, the issue gets the label
+   `fix not confirmed` as well, and the project manager is told at once.
+
+Show one note of a new shape to the maintainer before posting many. Thirty went up in a shape
+he had not seen, and all thirty were rewritten.
+
+A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
+`node tools/pm/close-out.js` lists merged PRs that have neither a note nor that line, and
+exits 1 while any is left. A PR that changes nothing under `crates/*/src/` needs neither.
+
+Status moves one way, except that a PR closed unmerged puts `In progress` back to `Todo`
+(*Issue status*). PR events set `In progress`; close-out sets `In review` and adds
+`needs play check` if it is missing. Close-out never sets `Done` and never removes
+`needs play check`.
+
+The earlier half of a close-out, before the merge: push what is unpushed, get CI green, and
+report the PR as waiting on the maintainer, naming what remains. An agent never merges.
+
+## A save format bump keeps the last one readable
+
+A bump of either save `VERSION` (`l2_game::save`, `l2_kingdom::save`) keeps the previous
+version readable (`MIN_READABLE`), proven by a test that loads a stored save of it from
+`$LORDS2_FIXTURES/ours` (`save/older_world.rs` for the world). A bump that cannot says so in its
+PR title and goes to the maintainer before it is built. Amends C239; #214.
 
 ## The prose pass
 

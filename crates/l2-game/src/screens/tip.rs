@@ -65,8 +65,10 @@ impl Screen for TipScreen {
         "Tip".into()
     }
 
+    /// #81, C296 `[D]`: `Tip_Show` (`0x00476DA9`) opens the message scroll, itself `Centred`, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Inherit
+        crate::screen::Frame::Centred
     }
 
     /// `FUN_004323FE` → `Minimap_Click` (`0x0043253A`) picks the county under
@@ -84,16 +86,12 @@ impl Screen for TipScreen {
     /// [`Event::RightClick`], the **release**, which would fire one edge late.
     ///
     // arm: 0x0042FF10/minimap-under-a-tip left-press
-    fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        let down = match event {
-            Event::Click { x, y } | Event::RightPress { x, y } => Some((x, y)),
-            _ => None,
-        };
-        if let Some((x, y)) = down {
-            if l2_view::chrome::minimap_hit_area().contains(x, y) {
-                ctx.game.tips.unhost();
-            }
-        }
+    fn on_minimap(&mut self, _right: bool, ctx: &mut Ctx) -> Option<Transition> {
+        ctx.game.tips.unhost();
+        Some(Transition::Stay)
+    }
+
+    fn handle(&mut self, _event: Event, _ctx: &mut Ctx) -> Transition {
         Transition::Stay
     }
 

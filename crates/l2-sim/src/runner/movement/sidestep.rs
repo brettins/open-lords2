@@ -17,6 +17,10 @@ mod tests_sidestep;
 #[path = "tests_swap_arm.rs"]
 mod tests_swap_arm;
 
+#[cfg(test)]
+#[path = "tests_swap_loop.rs"]
+mod tests_swap_loop;
+
 impl BattleRunner {
     /// **`FUN_004904EC` (`0x004904EC`) — a blocked man side-steps.** He
     /// re-derives the direction to his target and tries it and its rotations,
@@ -26,7 +30,7 @@ impl BattleRunner {
     ///
     /// **Siege engines are excluded**: the `isSiegeEngine` arm of
     /// `BattleMan_Step` goes to `FUN_00491492` and `FUN_004912EC` instead, and
-    /// [`Self::tower_step`] is that arm.
+    /// [`Self::engine_step`] is that arm.
     fn side_step(&mut self, i: usize) -> bool {
         let (x, y, target, troop) = {
             let f = &self.fighters[i];
@@ -71,7 +75,8 @@ impl BattleRunner {
     /// is a step. `[D]`: it only narrows where a man may shuffle.
     fn side_step_cell_is_free(&self, i: usize, nx: usize, ny: usize) -> bool {
         let dst = ny * DIM + nx;
-        if self.blocked[dst] || self.occupant[dst].is_some() {
+        // Cell_TryEnter 0x00490A44 00490000.c:286 `flags & 0x90`
+        if self.no_entry(dst) || self.occupant[dst].is_some() {
             return false;
         }
         let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
@@ -117,6 +122,10 @@ impl BattleRunner {
         };
 
         let mut grid = Grid::open();
+        // `Path_BuildElevation` (`0x00471D30`): `g_pathElevation` is cell byte `+4`, all 6400
+        for (c, cell) in self.field.cells.iter().enumerate() {
+            grid.elevation[c] = cell.elevation;
+        }
         for (c, blocked) in self.blocked.iter().enumerate() {
             if *blocked {
                 grid.blocked[c] = true;
@@ -254,12 +263,20 @@ impl BattleRunner {
             return 0;
         }
         let state = self.sim.figures[self.fighters[other].sim].state;
-        // `00490000.c:35-42`: **states 2, 3 and 8 answer 0.** 2 is the corpse;
-        // 3 is `BattleMan_StateWalk` and `progress.free` is our reading of a
-        // man half-way into a cell (`[D]` on the reading, **[V]** on the
-        // refusal); 8 is `BattleMan_StateChase` (`0x00483E55`, `docs/battle.md`
-        // §14.2).
-        if state == State::Dead || !self.fighters[other].progress.free || state == State::Chasing {
+        // `00490000.c:35-42`: **states 2, 3 and 8 answer 0.** 2 is the corpse; 8 is
+        // `BattleMan_StateChase` (`0x00483E55`, `docs/battle.md` §14.2). **[D]**
+        //
+        // 3 is `BattleMan_StateWalk` (`0x0048314E`): written by `Formation_SendFigure`
+        // (`00480000.c:3887`), left by `BattleMan_StateWalk` only at `stepFlags & 2` (`:1362-1365`), which
+        // `BattleMan_Step` sets with no direction left and `onRoute == 0` (`:6601-6602`). So a
+        // man blocked between steps holds it [D]. We carry no state 3: `Idle`, off his target
+        // and not in state 1 is our reading of it [I], #206. State 1 is `delay`, and `barred`
+        // at 4, which the original parks at `:6592-6594` and ours leaves standing. Mid-crossing
+        // answers 0 in any state, ahead of the 9 and 17 rows; ours [I].
+        let o = &self.fighters[other];
+        let parked = o.delay > 0 || o.barred >= 4;
+        let walking = !o.progress.free || (state == State::Idle && !parked && !o.at_target());
+        if state == State::Dead || walking || state == State::Chasing {
             return 0;
         }
         // `00490000.c:44-51`: **states 4, 9 and 6 answer 1** — stepped around,
@@ -283,5 +300,5 @@ impl BattleRunner {
     }
 }
 
-/// `delay = 100`, `00480000.c:6585`.
-const PARK: u8 = 100;
+/// `delay = 100`, the one tail of `BattleMan_Step`'s blocked and engine arms, `00480000.c:6594`.
+pub(super) const PARK: u8 = 100;

@@ -111,6 +111,8 @@ pub(crate) fn furnished(seed: u64) -> Kingdom {
                 best_gift: 50 + n * 10 + m,
                 has_mail: other % 2 == 1,
                 help_price_multiple: (other + 2) as u8,
+                gift_offered: 70 + n * 10 + m,
+                alliance_offered: (id + other) % 2 == 0,
             };
         }
     }

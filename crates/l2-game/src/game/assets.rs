@@ -26,6 +26,8 @@ pub struct Assets {
     pub map: MapAssets,
     pub quirks: Quirks,
     pub wall_clock: Option<i64>,
+    /// [D] ours, #192: the desktop refused `pointer_grab::Grab`; the Options row says so.
+    pub pointer_refused: bool,
     /// C282: the frame's width, 640 or wider. Presentation; not in the digest.
     pub frame_w: i32,
     pub chrome: Option<Chrome>,
@@ -91,6 +93,7 @@ impl Assets {
             ink: Ink::for_palette(&palette),
             quirks: Quirks::default(),
             wall_clock: None,
+            pointer_refused: false,
             frame_w: l2_view::canvas::WIDTH as i32,
             palette,
             map,
@@ -194,6 +197,7 @@ impl Assets {
             ink: Ink::for_palette(&palette),
             quirks: Quirks::default(),
             wall_clock: None,
+            pointer_refused: false,
             frame_w: l2_view::canvas::WIDTH as i32,
             palette,
             map,
