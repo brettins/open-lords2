@@ -4,6 +4,7 @@
 mod admit;
 mod battle;
 mod codec;
+mod garrison;
 mod orders;
 mod run;
 mod turn;
@@ -23,11 +24,14 @@ mod admit_battle_tests;
 mod amount_tests;
 #[cfg(test)]
 mod alliance_tests;
+#[cfg(test)]
+mod castle_split_tests;
 
 pub use admit::Claim;
 pub use orders::*;
 pub use run::Castled;
 pub(crate) use battle::{battle_choice, battle_sides, holds_garrison};
+pub(crate) use garrison::{castle_county, garrison_refusal};
 pub(crate) use turn::{concerns, time_up};
 
 use crate::game::Game;
