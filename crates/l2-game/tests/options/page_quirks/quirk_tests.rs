@@ -125,11 +125,17 @@ fn the_quirk_list_is_both_halves_in_a_stable_order() {
         assert_eq!(entries, again, "the quirk list is not in a stable order");
     }
     // Issue #108: display and sound first. Ablation: Quirk::ALL extended after PRESENTATION again.
-    for (i, (_, entry)) in PRESENTATION.iter().enumerate() {
+    for (i, (_, entry, _)) in PRESENTATION.iter().enumerate() {
         assert_eq!(rows[i].entry, *entry);
     }
-    for (i, q) in Quirk::ALL.iter().enumerate() {
-        assert_eq!(rows[PRESENTATION.len() + i].entry, q.entry());
+    // #153: grouped, the groups in `Section::ALL`'s order, by number within one. Ablation: the `sort_by_key` in `quirk_rows` keyed on the section alone.
+    assert!(rows.windows(2).all(|w| w[0].section <= w[1].section), "a group is split");
+    let n = |e: &str| e[1..].trim_end_matches(char::is_alphabetic).parse::<u32>().unwrap();
+    for w in rows.windows(2).filter(|w| w[0].section == w[1].section) {
+        assert!(n(w[0].entry) <= n(w[1].entry), "{} before {}", w[0].entry, w[1].entry);
+    }
+    for q in Quirk::ALL {
+        assert_eq!(rows.iter().filter(|r| r.entry == q.entry()).count(), 1, "{}", q.entry());
     }
 }
 
@@ -170,7 +176,7 @@ fn the_parent_walks_all_three_states_and_back() {
         assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced, "{} back", row.entry);
     }
 
-    let (cx, cy) = mid(OptionsScreen::quirk_hit(0));
+    let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, 0)));
     click(&mut screen, &mut game, &assets, cx, cy);
     assert_eq!(options::quirk_group(&game), l2_net::Group::Mixed);
     click(&mut screen, &mut game, &assets, px, py);
@@ -192,7 +198,8 @@ fn the_parent_walks_all_three_states_and_back() {
 fn the_parent_does_not_restore_a_previous_mixture() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let (cx, cy) = mid(OptionsScreen::quirk_hit(PRESENTATION.len()));
+    let first = options::quirk_rows().iter().position(|r| matches!(r.home, options::Home::Behavioural(_))).unwrap();
+    let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, first)));
     click(&mut screen, &mut game, &assets, cx, cy);
     let mixed = game.kingdom.options.quirks;
 
