@@ -25,13 +25,13 @@ fn our_coordinates_are_the_originals() {
         .output()
     {
         Ok(o) => o,
-        Err(_) => return, // no node: docs/environment.md says the suite still runs
+        Err(_) => l2_testkit::skip!("no node"),
     };
     let said = String::from_utf8_lossy(&out.stdout).to_string()
         + &String::from_utf8_lossy(&out.stderr);
     // No corpus is a skip, not a pass dressed as one: the tool says which.
     if said.contains("SKIP drawcoords") {
-        return;
+        l2_testkit::skip!("drawcoords.js skipped, no corpus");
     }
     assert!(out.status.success(), "drawcoords.js --check:\n{said}");
 }
@@ -44,12 +44,12 @@ fn the_screen_inventory_names_modules_that_exist() {
         .output()
     {
         Ok(o) => o,
-        Err(_) => return,
+        Err(_) => l2_testkit::skip!("no node"),
     };
     let said = String::from_utf8_lossy(&out.stdout).to_string()
         + &String::from_utf8_lossy(&out.stderr);
     if said.contains("SKIP screendraws") {
-        return;
+        l2_testkit::skip!("screendraws.js skipped itself");
     }
     assert!(out.status.success(), "screendraws.js --check:\n{said}");
 }

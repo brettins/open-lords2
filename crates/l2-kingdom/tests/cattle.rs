@@ -33,11 +33,7 @@ pub(crate) fn county_i32(save: &Save, id: usize, offset: u32) -> i32 {
 
 #[test]
 fn the_cattle_floor_is_the_break_even_staffing_every_original_save_stored() {
-    let saves = l2_testkit::every_available_save();
-    if saves.is_empty() {
-        eprintln!("no game install or fixture directory configured; skipping");
-        return;
-    }
+    let saves = l2_testkit::saves!();
 
     let mut checked = 0;
     let mut fallbacks = 0;
@@ -135,8 +131,7 @@ fn the_herd_that_lost_sixteen_head_was_below_its_break_even_floor() {
 fn the_herds_own_season_tick_writes_the_break_even_floor() {
     let saves = l2_testkit::every_available_save();
     let Some(f) = saves.iter().find(|f| f.name == "england-turn1.sav") else {
-        eprintln!("no england-turn1 fixture; skipping");
-        return;
+        l2_testkit::skip!("no england-turn1 fixture");
     };
     let s = Scenario::from_save(&f.save).expect("import");
     let mut k = s.kingdom(SEED);
@@ -168,14 +163,9 @@ fn the_herds_own_season_tick_writes_the_break_even_floor() {
 
 #[test]
 fn the_season_writes_the_break_even_floor_into_the_labour_record() {
-    let saves = l2_testkit::every_available_save();
-    if saves.is_empty() {
-        eprintln!("no game install or fixture directory configured; skipping");
-        return;
-    }
+    let saves = l2_testkit::saves!();
     let Some(f) = saves.iter().find(|f| f.name == "england-turn1.sav") else {
-        eprintln!("no england-turn1 fixture; skipping");
-        return;
+        l2_testkit::skip!("no england-turn1 fixture");
     };
     let s = Scenario::from_save(&f.save).expect("import");
     let mut k = s.kingdom(SEED);

@@ -26,8 +26,7 @@ use l2_view::Canvas;
 #[test]
 fn the_fonts_send_descenders_to_the_frames_that_have_them() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let bytes = std::fs::read(dir.join(font::BODY)).expect("Fntl2_14.pl8");
     let pl8 = l2_formats::Pl8::parse(&bytes).expect("the body font parses");
@@ -52,8 +51,7 @@ fn the_fonts_send_descenders_to_the_frames_that_have_them() {
 #[test]
 fn a_glyph_draws_nothing_in_its_reserved_rows() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let bytes = std::fs::read(dir.join(font::BODY)).expect("Fntl2_14.pl8");
     let reserve = {

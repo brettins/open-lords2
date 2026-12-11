@@ -16,6 +16,7 @@ crates/l2-formats/tests/save_england_turn1/merchants.rs england 2
 crates/l2-game/src/audio/mod.rs install 1
 crates/l2-game/src/game/map_pack_tests.rs fixture 2
 crates/l2-game/src/prefs.rs install 2
+crates/l2-game/src/saves.rs other 1
 crates/l2-game/src/screens/map/tests/loaded_view.rs fixture 2
 crates/l2-game/src/screens/map/tests/reselect.rs fixture 7
 crates/l2-game/src/screens/map/tests/wide.rs england 2
@@ -148,6 +149,7 @@ crates/l2-game/tests/net_game/lobby_ux.rs install 1
 crates/l2-game/tests/net_game/main.rs england 3
 crates/l2-game/tests/net_game/pacing.rs install 4
 crates/l2-game/tests/net_game/rejoin_tcp.rs install 3
+crates/l2-game/tests/net_game/relay.rs other 1
 crates/l2-game/tests/net_game/relay_play.rs other 2
 crates/l2-game/tests/net_game/resume_tcp.rs install 1
 crates/l2-game/tests/net_game/seat_view.rs england 1
@@ -177,6 +179,7 @@ crates/l2-game/tests/right_column/geometry.rs executable 1
 crates/l2-game/tests/save/battle.rs fixture 2
 crates/l2-game/tests/save/original_battle.rs fixture 6
 crates/l2-game/tests/save/roundtrip.rs england 1
+crates/l2-game/tests/save/ui/load_tests.rs other 1
 crates/l2-game/tests/save/ui/save_tests.rs install 1
 crates/l2-game/tests/scenario/england_fixture.rs england 7
 crates/l2-game/tests/scenario/save_loading.rs england 1
@@ -244,7 +247,9 @@ crates/l2-game/tests/setup/skirmish_draw_tests.rs england 9
 crates/l2-game/tests/setup/skirmish_file_tests.rs england 4
 crates/l2-game/tests/setup/skirmish_tests.rs england 12
 crates/l2-game/tests/setup/title_tests/build_stamp_tests.rs england 2
+crates/l2-game/tests/setup/title_tests/build_stamp_tests.rs other 1
 crates/l2-game/tests/setup/title_tests/clock_tests.rs england 6
+crates/l2-game/tests/shell/eng_part.rs other 2
 crates/l2-game/tests/shell/font_part/baseline.rs install 1
 crates/l2-game/tests/shell/font_part/descenders.rs install 2
 crates/l2-game/tests/shell/font_part/font_numeral.rs install 1
@@ -252,6 +257,7 @@ crates/l2-game/tests/shell/font_part/glyph_map.rs install 1
 crates/l2-game/tests/shell/font_part/measure.rs install 1
 crates/l2-game/tests/shell/font_part/preload.rs executable 1
 crates/l2-game/tests/shell/glyph.rs install 3
+crates/l2-game/tests/shell/navigation.rs other 1
 crates/l2-game/tests/siege_picture/rendering_tests/banner_and_wall_rendering.rs install 2
 crates/l2-game/tests/siege_picture/rendering_tests/cell_selection.rs install 2
 crates/l2-game/tests/siege_picture/rendering_tests/picture_comparison.rs install 1
@@ -263,6 +269,7 @@ crates/l2-game/tests/text/setup.rs install 1
 crates/l2-game/tests/tips/tip_tests/audio_and_narration.rs install 4
 crates/l2-game/tests/tooltips/rendering.rs executable 1
 crates/l2-game/tests/tooltips/rendering.rs install 1
+crates/l2-game/tests/trace/main.rs other 2
 crates/l2-game/tests/wheat/wheat_test.rs england 1
 crates/l2-kingdom/tests/cattle.rs saves 3
 crates/l2-kingdom/tests/cattle_thirteen.rs england 2
@@ -283,6 +290,7 @@ crates/l2-kingdom/tests/reproduction/reproduction/simulation.rs england 6
 crates/l2-kingdom/tests/reproduction/simulation.rs england 6
 crates/l2-kingdom/tests/siege/siege_tests.rs fixture 5
 crates/l2-kingdom/tests/weapon_choice.rs fixture 1
+crates/l2-mods/tests/core.rs other 4
 crates/l2-mods/tests/corpus/difficulty.rs install 1
 crates/l2-mods/tests/corpus/indexing.rs install 2
 crates/l2-mods/tests/corpus/seeding.rs install 3

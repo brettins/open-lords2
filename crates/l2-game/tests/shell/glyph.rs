@@ -32,8 +32,7 @@ use l2_view::Canvas;
 #[test]
 fn glyph_draw_raises_three_index_ranges_and_only_for_g_font_body() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let exe = std::fs::read(dir.join("Lords2.exe")).expect("Lords2.exe");
     let at = |va: u32| {
@@ -98,8 +97,7 @@ fn glyph_draw_raises_three_index_ranges_and_only_for_g_font_body() {
 #[test]
 fn an_accent_sits_one_row_above_its_own_frame_in_the_body_face_and_nowhere_else() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
     let assets = Assets::load(&platform.vfs).expect("assets load");
@@ -185,8 +183,7 @@ fn an_accent_sits_one_row_above_its_own_frame_in_the_body_face_and_nowhere_else(
 #[test]
 fn a_glyphs_stored_overhang_rows_never_draw() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
     let assets = Assets::load(&platform.vfs).expect("assets load");

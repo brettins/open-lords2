@@ -30,7 +30,7 @@ fn the_windows_release_holds_eighty_slots_of_which_fortyfour_are_used() {
 
 #[test]
 fn the_no_county_flag_agrees_with_the_county_plane_exactly() {
-    let Some(bytes) = maps_file() else { return };
+    let Some(bytes) = maps_file() else { l2_testkit::skip!("no L2_maps.dat in a game install") };
     let set = MapSet::parse(&bytes).unwrap();
 
     let (mut tiles, mut agree) = (0usize, 0usize);
@@ -52,7 +52,7 @@ fn the_no_county_flag_agrees_with_the_county_plane_exactly() {
 
 #[test]
 fn castle_tiles_form_complete_two_by_two_blocks() {
-    let Some(bytes) = maps_file() else { return };
+    let Some(bytes) = maps_file() else { l2_testkit::skip!("no L2_maps.dat in a game install") };
     let set = MapSet::parse(&bytes).unwrap();
 
     let mut total_blocks = 0usize;
@@ -157,7 +157,7 @@ fn the_dos_release_is_the_windows_file_truncated() {
 
 #[test]
 fn county_ids_stay_in_the_documented_range() {
-    let Some(bytes) = maps_file() else { return };
+    let Some(bytes) = maps_file() else { l2_testkit::skip!("no L2_maps.dat in a game install") };
     let set = MapSet::parse(&bytes).unwrap();
     let mut seen = [false; 256];
     for i in set.used_slots() {
