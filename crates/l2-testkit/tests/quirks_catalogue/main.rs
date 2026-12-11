@@ -139,6 +139,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B278", Unwired("crates/l2-sim/src/runner/modern_order_tests.rs")),
     ("B295", Unwired("crates/l2-sim/src/ai/types.rs — issue #32")),
     ("B54", Unwired("crates/l2-kingdom/src/conquest/mod.rs and its caller")),
+    ("B302", Unwired("crates/l2-game/src/arrival.rs capture_record — issue #189")),
     ("B55", Unswitchable("invisible: a wrapping subtraction on a message variant; bugs.md §6.4")),
     (
         "B55a",
