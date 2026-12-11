@@ -1,4 +1,4 @@
-{ "reviewed": "e3590237bb56421890a8a04f9d71897609d4e170",
+{ "reviewed": "87b639c8a3d58be9aeef633a83d940f7499b9616",
   "date": "2026-12-10",
   "behaviours": [
     { "file": "crates/l2-game/src/command/admit.rs", "line": 101,
