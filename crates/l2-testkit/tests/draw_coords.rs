@@ -1,7 +1,7 @@
-// `docs/draw-coords.json` against today's tree: the stored counts and the stored
-// near misses are what `node tools/draws/drawcoords.js --check` measures now.
+// `docs/draw-coords.json` against today's tree: no fall below the stored floor, and the
+// stored near misses are the ones `node tools/draws/drawcoords.js --check` measures now.
 // Ablation: change `FROM_AT` in `screens/supplies/mod.rs` from `0x9E` to `0x9C`
-// and the check reports `supplies/screen.rs:239 … 2 px out` and `exact 57, stored 58`.
+// and the check reports `supplies/screen.rs:218 … 2 px out` and `exact fell to 146 from 147`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

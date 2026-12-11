@@ -127,7 +127,10 @@ you cannot act on.
 
 **Tell them how to test.** A feature agent runs `powershell -File tools/run/changed.ps1`,
 which diffs against `main`, maps the touched files to crates and runs `cargo test -p` for
-each. The **integrator** runs the full workspace suite, once, per merge — not every agent
+each, plus `l2-testkit` every time: its tests read the whole tree (the gate census, the
+keyed files, the quirk catalogue), so a change in any crate can turn them red, and they are
+what failed CI (#231). On Linux: `cargo test --no-fail-fast -p <each touched crate> -p l2-testkit`.
+The **integrator** runs the full workspace suite, once, per merge — not every agent
 on every edit.
 
 ## The oracle check: a second agent reads the delivery against the binary
@@ -174,6 +177,7 @@ Two hooks enforce the reviews; neither trusts memory.
 | hook | when | needs |
 |---|---|---|
 | `.claude/hooks/push-gate.js` | `git push` | each pushed commit touching non-test `crates/*/src` is covered by an oracle-check record (`docs/oracle-checks/*.json`, `reviewed` among the pushed commits); each touching any source file is covered by a code-review marker |
+| `.claude/hooks/push-gate.js` | `git push` | a green `cargo test -p l2-testkit` at the pushed tip, recorded by `node tools/review/mark.js testkit` |
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
 
 A record or marker at commit R covers R and everything before it; after a rebase, a commit
@@ -189,7 +193,9 @@ own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
    mark yet (*One fact, one definition*).
 3. `/code-review` over the same commits. Fix or file the findings, then
    `node tools/review/mark.js code --findings <n> --summary "<what you did>"`.
-4. Text for GitHub: write it to a file, have it read cold, then
+4. `node tools/review/mark.js testkit`, last, at the commit you push: it runs `l2-testkit`
+   and marks HEAD when green. A new commit needs a new run; no patch carries it over.
+5. Text for GitHub: write it to a file, have it read cold, then
    `node tools/review/mark.js copy <file> --summary "<what changed>"`, post with `--body-file`.
 
 **Closed means checked.** Before the PR goes up, each issue it fixes gets a note: what changed
