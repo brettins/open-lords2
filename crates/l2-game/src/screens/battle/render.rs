@@ -11,18 +11,9 @@ use crate::engagement::{Answer, Roster};
 use crate::input::{Event, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screens::county::county_name;
 use crate::shell::{self, font, Pen};
 use crate::turn::{self, Question, TurnStep};
-
-/// The county's name out of group 100, or ours.
-fn county_name(ctx: &Ctx, id: u8) -> String {
-    let name = ctx.assets.shell.text(GROUP_COUNTY, ctx.game.map_slot * 20 + id as usize);
-    if name.is_empty() {
-        format!("COUNTY {id}")
-    } else {
-        name.to_string()
-    }
-}
 
 /// What to write over a side. The original draws a lord's name from
 /// `g_playerNames`, and `L2.eng` group 99 — *"The people."* — for an ownerless

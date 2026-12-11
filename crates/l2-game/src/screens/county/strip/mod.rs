@@ -31,8 +31,8 @@ const DELTA_NEG: u8 = 0xF9;
 /// Falls back to `COUNTY n` for an install with no `L2.eng`, which is also what
 /// the tests run against.
 pub fn county_name(ctx: &Ctx, id: u8) -> String {
-    let index = ctx.game.map_slot * 20 + id as usize;
-    let name = ctx.assets.shell.text(100, index);
+    let index = ctx.game.map_slot * crate::shell::COUNTY_NAME_STRIDE + id as usize;
+    let name = ctx.assets.shell.text(crate::shell::COUNTY_NAME_GROUP, index);
     if name.is_empty() {
         format!("COUNTY {id}")
     } else {
