@@ -1,0 +1,116 @@
+use super::*;
+use crate::ai_army::Mission;
+use crate::kingdom::Kingdom;
+use crate::unit::Unit;
+use l2_net::canonical::Canonical;
+
+/// County 1's castle tile with no castle terrain: its anchor, (5, 5).
+fn kingdom() -> Kingdom {
+    let mut k = Kingdom::new(1);
+    assert!(k.set_county_count(2));
+    (k.counties[1].anchor_x, k.counties[1].anchor_y) = (5, 5);
+    k
+}
+
+fn posted(k: &mut Kingdom, at: (u8, u8)) -> usize {
+    let a = k.campaign.units.spawn(Unit::new(UnitKind::Army, 1, at.0, at.1)).expect("a free slot");
+    restore(&mut k.counties, &mut k.campaign.units, &[(a, 1)]).expect("one garrison");
+    a
+}
+
+fn mend_all(k: &mut Kingdom) {
+    let Kingdom { counties, realms, campaign, .. } = k;
+    mend(&campaign.map, counties, realms, &mut campaign.units);
+}
+
+/// The bytes a version-38 build wrote: this body less its last section, `merge_targets`.
+fn as_version_38(bytes: &[u8]) -> Vec<u8> {
+    let h = crate::save::HEADER_LEN;
+    let body = &bytes[h..bytes.len() - 8 - crate::unit::MAX_UNITS];
+    let mut out = bytes[..h].to_vec();
+    out[8..12].copy_from_slice(&38u32.to_le_bytes());
+    out[20..24].copy_from_slice(&(body.len() as u32).to_le_bytes());
+    out.extend_from_slice(body);
+    let mut c = Canonical::hashing();
+    c.raw(body);
+    out.extend_from_slice(&c.finish().hash.to_le_bytes());
+    out
+}
+
+/// #59: a garrison on its castle tile with another mission and a path. Its ablation: the
+/// `!settled` arm in `mend`.
+#[test]
+fn mend_settles_a_garrison_on_its_castle_tile() {
+    let mut k = kingdom();
+    let a = posted(&mut k, (5, 5));
+    let u = k.campaign.units.get_mut(a).expect("the garrison");
+    (u.mission, u.path) = (Mission::SEEK_ENEMY, vec![(6, 5)]);
+    mend_all(&mut k);
+    let u = k.campaign.units.get(a).expect("the garrison");
+    assert_eq!((u.mission, u.path.len(), u.garrison_county()), (Mission::GARRISON, 0, 1));
+    assert_eq!(check(&k.counties, &k.campaign.units), Ok(()));
+}
+
+/// #59: a garrison the AI walked off its castle is a field army, as `FUN_00437535` leaves it.
+/// Its ablation: the `tile != Some(u.tile())` test in `mend`.
+#[test]
+fn mend_turns_out_a_garrison_off_its_castle_tile() {
+    let mut k = kingdom();
+    let a = posted(&mut k, (9, 9));
+    k.campaign.units.get_mut(a).expect("the garrison").mission = Mission::SEEK_ENEMY;
+    mend_all(&mut k);
+    assert_eq!(k.campaign.units.get(a).map(|u| u.garrison_county()), Some(0));
+    assert_eq!(k.counties[1].garrison_unit(), 0);
+    assert_eq!(check(&k.counties, &k.campaign.units), Ok(()));
+}
+
+/// Two postings of one castle: the army `+0x1BC` names keeps it. Its ablation: the sort in `mend`.
+#[test]
+fn mend_keeps_the_army_the_castle_named() {
+    let mut k = kingdom();
+    let a = posted(&mut k, (5, 5));
+    let b = k.campaign.units.spawn(Unit::new(UnitKind::Army, 1, 5, 5)).expect("a free slot");
+    let u = k.campaign.units.get_mut(b).expect("the second");
+    (u.posting, u.mission) = (Posting::from_raw(1), Mission::GARRISON);
+    k.counties[1].keep = Keep::from_raw(b);
+    k.campaign.units.get_mut(a).expect("the first").mission = Mission::GARRISON;
+    mend_all(&mut k);
+    assert_eq!(k.counties[1].garrison_unit(), b);
+    assert_eq!(k.campaign.units.get(a).map(|u| u.garrison_county()), Some(0));
+    assert_eq!(check(&k.counties, &k.campaign.units), Ok(()));
+}
+
+/// The pre-C311 `unit::destroy` left `+0x1BC` naming a freed slot. Its ablation: the keep reset loop.
+#[test]
+fn mend_empties_a_castle_that_names_a_freed_slot() {
+    let mut k = kingdom();
+    k.counties[1].keep = Keep::from_raw(7);
+    mend_all(&mut k);
+    assert_eq!(k.counties[1].garrison_unit(), 0);
+    assert_eq!(check(&k.counties, &k.campaign.units), Ok(()));
+}
+
+/// C239, #214: a version-38 save with a half-linked garrison loads, mended. Its ablation: the
+/// `version < 39` call of `mend` in `save::decode`, or `MIN_READABLE` at 39.
+#[test]
+fn a_version_38_save_loads_with_its_castle_link_mended() {
+    let mut k = kingdom();
+    let a = posted(&mut k, (5, 5));
+    k.campaign.units.get_mut(a).expect("the garrison").path = vec![(6, 5)];
+    let bytes = crate::save::encode(&k);
+    assert!(crate::save::decode(&bytes, k.tables.clone()).is_err(), "39 is checked, not mended");
+    let old = crate::save::decode(&as_version_38(&bytes), k.tables.clone()).expect("38 loads");
+    let u = old.campaign.units.get(a).expect("the garrison");
+    assert_eq!((u.garrison_county(), u.path.len()), (1, 0));
+    assert_eq!(old.counties[1].garrison_unit(), a);
+}
+
+/// C311: `+0x152` survives a save. Its ablation: the `merge_targets` section's read in `decode`.
+#[test]
+fn a_merge_target_is_saved() {
+    let mut k = kingdom();
+    let a = k.campaign.units.spawn(Unit::new(UnitKind::Army, 1, 9, 9)).expect("a free slot");
+    k.campaign.units.get_mut(a).expect("the army").merge_target = 4;
+    let back = crate::save::decode(&crate::save::encode(&k), k.tables.clone()).expect("loads");
+    assert_eq!(back.campaign.units.get(a).map(|u| u.merge_target), Some(4));
+}

@@ -13338,8 +13338,14 @@ names a unit that is not an army or a county off the map, or a garrison carries 
 `FUN_00437535`'s silent jump, so `step_out`'s repeat exit stays silent.
 *Deleted:* `ownership::hand_off`, `conquest::{leave_castle, garrison_apply, repair_garrison_missions}`,
 `Kingdom::evict_garrison` and `Eviction`, `CombineArmies` (command tag 1 retired), `Contact::Blocked`
-(sync tag 4 retired), `Game::combine_ask`. Kingdom save `VERSION` 38 adds `+0x152` and checks the
-pair on load; 37 and older are refused, not repaired. `PROTOCOL_VERSION` 10. Every army now leaves
+(sync tag 4 retired), `Game::combine_ask`. Kingdom save `VERSION` 39 appends `+0x152` by slot in a
+last section, `merge_targets`, and checks the pair on load. A 37 or 38 save still loads (C239 as
+amended by #214): `station::mend` gives a garrison on its castle tile mission 5 and no path, turns
+out one off it as #59's repair did, and derives every keep from the postings, the castle's own
+named army first. `saves::write` and the autosave ask `save::link_check` first and refuse with
+`Error::Unsaveable`, so a broken link never overwrites a good save; `Ai_RunMission` (`0x004A57AC`)
+has no garrison test, so an imported garrison whose `+0x1A` is not 5 is marched like a field army
+[V]. `PROTOCOL_VERSION` 10. Every army now leaves
 the slot array through `unit::destroy`; only a transport's delivery and capture free a slot
 directly, as `FUN_0046F0A9` does in the original.
 *Oracle.* New `call` emits at the single owners: `Army_GarrisonApply` (`0x004A79A3`),
@@ -13366,4 +13372,6 @@ Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_kee
 `a_besieger_that_starves_to_death_frees_the_garrison_it_held`;
 `a_garrison_keeps_the_county_byte_it_arrived_with`; `an_ai_sortie_that_asks_stops_the_frames_sweep`;
 `a_march_that_names_a_rivals_army_to_merge_is_refused`; `a_jump_of_more_than_one_tile_is_silent`; `a_destroyed_army_frees_its_band_for_hire`,
-`a_destroyed_army_leaves_its_countys_troop_count`; `tests/quirks/counties/b309_merge_band.rs`.
+`a_destroyed_army_leaves_its_countys_troop_count`; `tests/quirks/counties/b309_merge_band.rs`;
+`station/mend_tests.rs` (six); `tests/save/garrison_link.rs`;
+`an_ai_garrison_with_another_mission_is_dispatched_like_a_field_army`.

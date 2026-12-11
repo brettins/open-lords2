@@ -5,6 +5,10 @@
 
 mod garrison;
 pub use garrison::*;
+mod mend;
+pub(crate) use mend::mend;
+#[cfg(test)]
+mod mend_tests;
 #[cfg(test)]
 mod tests;
 

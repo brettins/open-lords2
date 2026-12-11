@@ -72,8 +72,6 @@ impl Encode for crate::unit::Unit {
         out.u8(self.posting.garrison_county());
         out.u8(self.besieging_county);
         out.u8(self.besieged_by);
-        // `+0x152`, VERSION 38, C311.
-        out.u8(self.merge_target);
         out.u8(self.cargo_county);
         // The mission byte and its county (`VERSION` 14). `+0x1A` is what AI
         // step 11 dispatches on,
@@ -165,7 +163,6 @@ impl Decode for crate::unit::Unit {
         u.posting = crate::station::Posting::from_raw(input.u8()?);
         u.besieging_county = input.u8()?;
         u.besieged_by = input.u8()?;
-        u.merge_target = input.u8()?;
         u.cargo_county = input.u8()?;
         u.mission = input.u8()?;
         u.mission_county = input.u8()?;

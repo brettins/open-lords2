@@ -211,7 +211,7 @@ pub(crate) fn detach(counties: &mut [County; MAX_COUNTIES], units: &mut Units, i
 
 /// County `+0x74`/`+0x75`, which 0x004A79A3 always writes: [`crate::map::castle_tile`]; with no
 /// castle terrain, the county anchor [I].
-fn garrison_tile(map: &CampaignMap, counties: &[County; MAX_COUNTIES], county: u8) -> (u8, u8) {
+pub(super) fn garrison_tile(map: &CampaignMap, counties: &[County; MAX_COUNTIES], county: u8) -> (u8, u8) {
     crate::map::castle_tile(map, county).map(crate::map::coords).unwrap_or_else(|| {
         counties.get(county as usize).map_or((0, 0), |c| (c.anchor_x, c.anchor_y))
     })

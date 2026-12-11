@@ -36,7 +36,8 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
 
 /// The oldest version this build reads. [D] ours, C239: raised to `VERSION` unless the
 /// change is a pure addition with defaults and the previous release's reader is kept.
-/// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer.
+/// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer; 39 appends
+/// `merge_targets` and mends the castle link (C311).
 pub const MIN_READABLE: u32 = 37;
 
 pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
@@ -79,10 +80,28 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
             pair.alliance_offered = reader.bool()?;
         }
     }
+    if version >= 39 {
+        for slot in 0..crate::unit::MAX_UNITS {
+            let target = reader.u8()?;
+            if let Some(u) = kingdom.campaign.units.get_mut(slot) {
+                u.merge_target = target;
+            }
+        }
+    }
     reader.finish()?;
     kingdom.tables = tables;
-    crate::station::check(&kingdom.counties, &kingdom.campaign.units).map_err(LoadError::Station)?;
+    if version < 39 {
+        let Kingdom { counties, realms, campaign, .. } = &mut kingdom;
+        crate::station::mend(&campaign.map, counties, realms, &mut campaign.units);
+    }
+    link_check(&kingdom).map_err(LoadError::Station)?;
     Ok(kingdom)
+}
+
+/// C311: the castle link `decode` checks. `l2_game::saves` asks it before writing, so a save
+/// that would be refused on load is not written.
+pub fn link_check(kingdom: &Kingdom) -> Result<(), crate::station::StationError> {
+    crate::station::check(&kingdom.counties, &kingdom.campaign.units)
 }
 
 impl std::error::Error for LoadError {}
@@ -146,6 +165,12 @@ impl Encode for Kingdom {
         out.section("alliance_offers");
         for pair in self.realms.iter().flat_map(|r| &r.pairs) {
             out.bool(pair.alliance_offered);
+        }
+
+        // Version 39, `+0x152` by slot, last for the same reason (C239, C311).
+        out.section("merge_targets");
+        for slot in 0..crate::unit::MAX_UNITS {
+            out.u8(self.campaign.units.get(slot).map_or(0, |u| u.merge_target));
         }
     }
 }

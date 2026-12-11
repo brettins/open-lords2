@@ -66,7 +66,7 @@ pub(super) fn furnish_campaign(k: &mut Kingdom) {
         });
         u.men += u.mercenaries.map_or(0, |m| m.men as i32);
         u.besieging_county = n as u8 + 5;
-        // `+0x152`, `VERSION` 38.
+        // `+0x152`, `VERSION` 39.
         u.merge_target = n as u8 + 9;
         u.besieged_by = n as u8 + 2;
         u.cargo_county = n as u8 + 6;
