@@ -1,9 +1,9 @@
 //! The map's move-order questions on screen 0x1E: Map_ConfirmMoveOrder 0x004A9252.
 
-use l2_kingdom::industry::garrison_cap;
-use l2_kingdom::map::{self, flags, terrain};
+use l2_kingdom::map::{self, flags};
 use l2_kingdom::unit::UnitKind;
 
+use crate::command::{castle_county, garrison_refusal};
 use crate::screen::{Ctx, Transition};
 use crate::screens::confirm::Ask;
 
@@ -39,7 +39,7 @@ pub(crate) fn hover(ctx: &Ctx, unit: usize, dest: (u8, u8), dist: usize) -> Hove
         h.field = county;
     }
     // `:3759`: `uVar1 = uVar3` makes a foreign castle the siege county.
-    if f & flags::SETTLEMENT != 0 && content > terrain::CASTLE_PLOT {
+    if castle_county(m, dest).is_some() {
         if foreign {
             h.siege = county;
         } else {
@@ -180,35 +180,6 @@ pub(crate) fn answer_combine(
     Transition::Pop
 }
 
-/// Why MoveOrder_ConfirmGarrison 0x004A9372 refuses, as its `Msg_Enqueue` group; `None` orders.
-pub(crate) fn garrison_refusal(ctx: &Ctx, unit: usize, county: u8) -> Option<u16> {
-    let units = &ctx.game.kingdom.campaign.units;
-    let u = units.get(unit)?;
-    let c = ctx.game.kingdom.counties.get(county as usize)?;
-    // `DAT_004d8a0c[castleType]` is g_castleGarrisonCap for types 1..5 (job/castle.rs castle_word).
-    let mut room = garrison_cap(&ctx.game.kingdom.tables, c.castle_type);
-    let garrison = (c.garrison_unit() != 0).then(|| units.get(c.garrison_unit())).flatten();
-    if let Some(g) = garrison {
-        room -= g.men;
-        if g.besieged_by != 0 {
-            return Some(0x121); // `:3933`
-        }
-    }
-    if c.castle_degraded == 1 && c.castle_building == 0 {
-        Some(0xA4) // `:3906`
-    } else if c.castle_ruined {
-        Some(0xA5) // `:3929`, county +0x1C2
-    } else if room < 1 {
-        Some(0x11B) // `:3910`
-    } else if room < u.men {
-        Some(0xA6) // `:3913`
-    } else if u.mercenaries.is_some() && garrison.is_some_and(|g| g.mercenaries.is_some()) {
-        Some(0xA7) // `:3925`
-    } else {
-        None
-    }
-}
-
 /// MoveOrder_ConfirmGarrison 0x004A9372: `to` is the mover's owner; 0xA6 carries
 /// `g_selectedUnit, 0x11, g_hoverGarrisonCounty, 0, DAT_004ee898` (`004a0000.c:3913`).
 pub(crate) fn answer_garrison(
@@ -225,7 +196,7 @@ pub(crate) fn answer_garrison(
     let Some(to) = ctx.game.kingdom.campaign.units.get(unit).map(|u| u.owner) else {
         return Transition::Pop;
     };
-    match garrison_refusal(ctx, unit, county) {
+    match garrison_refusal(ctx.game, unit, county) {
         // `DAT_004ee898 = g_hoverTileOffset` (`:3844`), a byte offset `(y*64+x)*8`.
         Some(0xA6) => {
             let record = crate::message::Record {

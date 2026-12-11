@@ -16,6 +16,8 @@ pub enum Claim {
     /// A lord, 1..`MAX_REALMS`.
     Realm(u8),
     Tile((u8, u8)),
+    /// An army, a county and a tile a split into a castle names.
+    CastleSplit(usize, u8, (u8, u8)),
     NotNegative(i32),
     /// The host is slot 0: `Driver::host` seats it there. [I]
     Host,
@@ -53,6 +55,7 @@ impl Game {
             OwnUnit(u) => self.is_players_unit(u),
             Realm(r) => (1..l2_kingdom::MAX_REALMS).contains(&usize::from(r)),
             Tile((x, y)) => usize::from(x.max(y)) < l2_kingdom::map::MAP_DIM,
+            CastleSplit(army, c, tile) => self.offers_castle_split(army, c, tile),
             NotNegative(n) => n >= 0,
             Host => self.realm_of(l2_net::PlayerSlot::new(0)) == Some(self.player),
             Withheld => false,
@@ -86,6 +89,20 @@ impl Game {
             let what: String = format!("{command:?}").chars().take(120).collect();
             eprintln!("network: {slot:?} (realm {}) sent {what}; refused, {claim:?} (#160)", self.player);
         }
+    }
+}
+
+impl Game {
+    /// [D] #160: `MoveOrder_ConfirmGarrison` (`0x004A9372`, `004a0000.c:3903-3913`) offers the
+    /// split (0xA6) only for a castle tile of the mover's own county; `Army_SplitConfirm`
+    /// (`0x00437AFB`) then checks the room alone, and `NetAct_SplitArmy` (`0x00447D72`)
+    /// nothing. When it lands we refuse a castle besieged, under construction, ruined or full
+    /// since; the original splits into it.
+    fn offers_castle_split(&self, army: usize, county: u8, tile: (u8, u8)) -> bool {
+        usize::from(tile.0.max(tile.1)) < l2_kingdom::map::MAP_DIM
+            && super::castle_county(&self.kingdom.campaign.map, tile) == Some(county)
+            && self.is_players(county)
+            && !matches!(super::garrison_refusal(self, army, county), Some(0x121 | 0xA4 | 0xA5 | 0x11B))
     }
 }
 
@@ -124,7 +141,9 @@ claims! {
     RaiseArmy |o| vec![OwnCounty(o.county.into())];
     SplitArmy |o| match o.into {
         SplitInto::Field => vec![OwnUnit(o.army)],
-        SplitInto::Castle { county, tile } => vec![OwnUnit(o.army), County(county.into()), Tile(tile)],
+        SplitInto::Castle { county, tile } => {
+            vec![OwnUnit(o.army), County(county.into()), Tile(tile), CastleSplit(o.army, county, tile)]
+        }
     };
     LeaveCastle |o| vec![OwnUnit(o.unit)];
     DisbandArmy |o| vec![OwnUnit(o.army)];

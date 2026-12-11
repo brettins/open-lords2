@@ -13252,6 +13252,20 @@ Rejected: painting the band as a border (invented art beside the panel). Tests:
 `a_wide_field_keeps_the_original_window_in_its_middle`; map `a_map_built_again_at_near_scrolls_on_its_first_frame`;
 each ablated.
 
+**C306 — An Options page with rows of ours centres its box on the map area's height.**
+The maintainer, playing the nightly full screen at 3840 × 2160 with Wide screen on: "The menus are
+not vertically centered" (#115). The original places each Options box at a fixed `Ui_DrawBoxStyle1` (`0x004093E0`) y:
+0x90 in `Screen_DisplayOptions` (`0x004152EA`), 0x60 in `Screen_AdvancedOptions` (`0x00414F68`)
+`[D]`. Its boxes are short, and these sit near the map area's middle. C283 and C290 grow Display
+and Advanced downward by the divider and the rows of ours, so with C291's zoom row Display ran from
+y 144 to the frame's last line, and Advanced to 460. **Now** `Page::lift` centres a page carrying rows
+of ours (and our bugs page) on the map area's height, y 24..474 (`NEAR`) `[D]`: Display, Advanced,
+and Help since C301's *Tips once* row. Sound, the original's own (`0x0041515C`), keeps its literal. The machine owns the placement: `Screen::origin_y` moves the
+page down, `Canvas::origin_y` draws it there, and `Event::map_y` maps the pointer back, as
+`Placement` does across (C286). The frame is 480 lines at every size, so the box sits at the same
+place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `ours_rows_tests.rs`
+`a_page_with_rows_of_ours_sits_centred_on_the_map_area_and_its_rows_answer_there`, ablated.
+
 **C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
 A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the
 pointer. Two causes, both measured (`LORDS2_REMOTE`'s `timing <name>`, `frame_log.rs`; the numbers

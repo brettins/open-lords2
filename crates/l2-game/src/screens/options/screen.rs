@@ -169,6 +169,10 @@ impl Screen for OptionsScreen {
         ScreenId::Options(self.page)
     }
 
+    fn origin_y(&self) -> i32 {
+        self.page.lift()
+    }
+
     fn title(&self, ctx: &Ctx) -> String {
         match (self.page.group(), self.page.screen_id()) {
             (Some(g), Some(id)) => format!("{} — screen 0x{id:02X}", ctx.assets.shell.text(g, 0)),
