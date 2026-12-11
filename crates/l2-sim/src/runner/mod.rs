@@ -25,6 +25,7 @@ mod dying_tests;
 mod dead_archer_tests;
 mod fighter;
 mod save;
+pub use save::{end_of, end_tag};
 mod modern;
 mod modern_save;
 pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};

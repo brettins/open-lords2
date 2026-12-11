@@ -58,7 +58,7 @@ mod tests {
     }
 }
 
-fn end_tag(e: End) -> u8 {
+pub fn end_tag(e: End) -> u8 {
     match e {
         End::Annihilation => 0,
         End::Withdrawal => 1,
@@ -67,7 +67,7 @@ fn end_tag(e: End) -> u8 {
     }
 }
 
-fn end_of(tag: u8, at: usize) -> Result<End, CodecError> {
+pub fn end_of(tag: u8, at: usize) -> Result<End, CodecError> {
     Ok(match tag {
         0 => End::Annihilation,
         1 => End::Withdrawal,
