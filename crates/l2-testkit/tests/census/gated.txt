@@ -64,6 +64,7 @@ crates/l2-game/tests/battle_picture/marker.rs install 2
 crates/l2-game/tests/battle_picture/motion/motion_tests.rs install 2
 crates/l2-game/tests/battle_picture/panel.rs install 3
 crates/l2-game/tests/battle_picture/plates.rs install 3
+crates/l2-game/tests/battle_picture/ram.rs install 1
 crates/l2-game/tests/battle_picture/render.rs install 3
 crates/l2-game/tests/battle_picture/sheets.rs install 1
 crates/l2-game/tests/battle_picture/ui/battle_events.rs install 3

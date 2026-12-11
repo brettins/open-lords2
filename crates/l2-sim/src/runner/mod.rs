@@ -17,6 +17,7 @@
 //!   (`BattleMan_Step`).
 
 mod anim;
+pub use anim::RAM_BEAM_TOP;
 #[cfg(test)]
 mod anim_tests;
 #[cfg(test)]
