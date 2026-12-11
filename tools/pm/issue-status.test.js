@@ -54,8 +54,8 @@ test('an opened PR sets every issue it names In progress', () => {
 });
 
 // Ablation: the `if (landed)` line.
-test('a landed PR sends only its Refs issues to In review', () => {
-  assert.deepStrictEqual(plan('closed', true, P, new Set([2])), [{ issue: 2, op: 'review' }]);
+test('a landed PR keeps only its Refs issues open, for close-out', () => {
+  assert.deepStrictEqual(plan('closed', true, P, new Set([2])), [{ issue: 2, op: 'land' }]);
 });
 
 // Ablation: the `!others.has(n)` filter.

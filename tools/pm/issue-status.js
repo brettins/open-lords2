@@ -29,12 +29,13 @@ function parse(body, repo) {
 
 // One pull_request_target event to steps. `landed`: merged into the default branch. `others`:
 // issue numbers that open PRs other than this one name. A Fixes issue that lands is closed by
-// GitHub, which sets Done.
+// GitHub, which sets Done; a Refs issue stays open and In progress until close-out sets In review
+// (docs/agents.md *Closing out*, step 5).
 function plan(action, landed, { fixes, refs }, others) {
   const all = [...fixes, ...refs].sort((a, b) => a - b);
   if (['opened', 'reopened', 'edited'].includes(action)) return all.map((issue) => ({ issue, op: 'progress' }));
   if (action !== 'closed') return [];
-  if (landed) return [...refs].sort((a, b) => a - b).map((issue) => ({ issue, op: 'review' }));
+  if (landed) return [...refs].sort((a, b) => a - b).map((issue) => ({ issue, op: 'land' }));
   return all.filter((n) => !others.has(n)).map((issue) => ({ issue, op: 'revert' }));
 }
 
@@ -69,7 +70,15 @@ function apply(repo, step) {
     st.setStatus(it, back);
     return `${n}: In progress -> ${back}`;
   }
-  // review. Label first, then read the state: a commit's "Closes" that lands after this read
+  if (step.op === 'land') {
+    if (it.state === 'OPEN') return `${n}: open, ${it.status}; close-out sets In review`;
+    const by = closer(repo, step.issue);
+    if (!by) return `${n}: closed by a person, left closed`;
+    gh(['issue', 'reopen', String(step.issue), '-R', repo]);
+    st.setStatus(it, 'In progress');
+    return `${n}: reopened (closed by a ${by}), In progress until close-out`;
+  }
+  // review (issues:closed only). Label first, then read the state: a commit's "Closes" that lands after this read
   // is caught by the issues:closed run, which then sees the label.
   const had = it.labels.includes(st.PLAY);
   label(true, st.PLAY);
