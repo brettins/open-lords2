@@ -64,6 +64,18 @@ fn mend_turns_out_a_garrison_off_its_castle_tile() {
     assert_eq!(check(&k.counties, &k.campaign.units), Ok(()));
 }
 
+/// #59: a settled garrison off our `castle_tile` keeps its post; an imported one keeps the
+/// original's `+0x74`/`+0x75`. Its ablation: the `!settled &&` in `mend`.
+#[test]
+fn mend_keeps_a_settled_garrison_where_it_stands() {
+    let mut k = kingdom();
+    let a = posted(&mut k, (9, 9));
+    k.campaign.units.get_mut(a).expect("the garrison").mission = Mission::GARRISON;
+    mend_all(&mut k);
+    assert_eq!(k.campaign.units.get(a).map(|u| (u.garrison_county(), u.tile())), Some((1, (9, 9))));
+    assert_eq!(k.counties[1].garrison_unit(), a);
+}
+
 /// Two postings of one castle: the army `+0x1BC` names keeps it. Its ablation: the sort in `mend`.
 #[test]
 fn mend_keeps_the_army_the_castle_named() {
