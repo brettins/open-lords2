@@ -327,7 +327,8 @@ impl OptionsScreen {
         }
 
         if let Some(y) = self.page.divider_y() {
-            draw_divider(canvas, pen, OURS_CAPTION, (0x60, 0x188 + WIDGET), y);
+            let x0 = self.page.rows().first().map_or(0x60, |r| r.label_at.0);
+            draw_divider(canvas, pen, OURS_CAPTION, (x0, self.page.close_at().0 + WIDGET), y);
         }
 
         // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note, colour 0x3f (00410000.c:1947).

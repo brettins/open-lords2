@@ -101,7 +101,8 @@ pub(crate) fn fatal(text: &str) -> ! {
 /// [D] C238: argument, `LORDS2_DIR`, the remembered path, beside the exe or AppImage,
 /// GOG's registry key, the common folders, then the picker. An argument that is not an
 /// install is an error, not a fall-through: the player named it.
-pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: &l2_game::game::Prefs) -> PathBuf {
+/// `prefs` is `None` for `--verify-replay`, which writes no preferences (C301).
+pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: Option<&l2_game::game::Prefs>) -> PathBuf {
     if let Some(d) = arg {
         if !install::is_install(&d) {
             fatal(&not_an_install(&d));
@@ -163,7 +164,8 @@ fn not_an_install(d: &std::path::Path) -> String {
     )
 }
 
-fn remembered(d: PathBuf, prefs: &l2_game::game::Prefs) -> PathBuf {
+fn remembered(d: PathBuf, prefs: Option<&l2_game::game::Prefs>) -> PathBuf {
+    let Some(prefs) = prefs else { return d };
     if l2_game::prefs::remembered_install().as_deref() != Some(d.as_path()) {
         if let Err(e) = l2_game::prefs::remember_install(prefs, &d) {
             eprintln!("preferences: {e}");

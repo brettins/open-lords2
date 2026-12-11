@@ -3947,6 +3947,18 @@
       "evidence": "V"
     },
     {
+      "id": "ours/opt-tips-once",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x31",
+      "gesture": "left-press-delayed",
+      "what": "Help options row 4, 'Tips once' Yes/No: Prefs::tips_once. Yes, the default, keeps the tips read in prefs.ini (TipsRead=) so each shows once, ever; No is the original, every tip again on each launch.",
+      "why": "C301, #187: FUN_00476A5D from App_WinMain (00400000.c:8251) clears g_tipShown on every launch and the table is outside g_options, so the original has no such record. On by default is the maintainer's choice.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
       "id": "ours/opt-video-scanlines",
       "status": "invention",
       "removed": false,

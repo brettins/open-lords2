@@ -96,7 +96,11 @@ impl Machine {
             _ => false,
         };
         if pumps {
-            if ctx.game.messages.pull() {
+            // [D] ours, #217: the scroll is `g_messageGroup`, not a screen (`tick_gate::season_keeps`), so
+            // a push from under it leaves the letter open with nothing drawn; under a tip's host
+            // (`Tip_Update` runs first, 004b0000.c:6783) that took every click.
+            if ctx.game.messages.pull() || ctx.game.messages.is_open() {
+                self.stack.retain(|s| s.id() != ScreenId::Message);
                 self.push(ScreenId::Message);
             }
         } else if ctx.game.messages.is_open() {
