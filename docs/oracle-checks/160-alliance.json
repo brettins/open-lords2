@@ -1,10 +1,10 @@
-{ "reviewed": "6e6346bdaaabf4698f122f9317a4dbe4ba30bbcf",
+{ "reviewed": "40d64c4190752b432977c4febab86f21b15201f0",
   "date": "2026-12-10",
   "behaviours": [
     { "file": "crates/l2-kingdom/src/diplomacy/ai.rs", "line": 96,
       "address": "0x004A0C1D", "verdict": "match",
       "note": "" },
-    { "file": "crates/l2-game/src/command/run.rs", "line": 254,
+    { "file": "crates/l2-game/src/command/run.rs", "line": 264,
       "address": "0x00445960", "verdict": "match",
       "note": "" },
     { "file": "crates/l2-kingdom/src/diplomacy/inbox.rs", "line": 77,
