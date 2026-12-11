@@ -26,6 +26,10 @@ pub const TICK_NS: u64 = TICK_MS as u64 * 1_000_000;
 
 pub const MAX_CATCH_UP: u32 = 8;
 
+/// [D] ours, #232: one second of ticks, the cap outside a network game. Measured: a tick costs
+/// at most 0.08 ms, and at 4 presents a second the cap of 8 ran the game at 51% speed.
+pub const SOLO_CATCH_UP: u32 = 1000 / TICK_MS;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Ticker {
     next: Option<u64>,
@@ -39,14 +43,19 @@ impl Ticker {
     }
 
     pub fn due(&mut self, now_ns: u64) -> u32 {
+        self.due_within(now_ns, MAX_CATCH_UP)
+    }
+
+    /// As [`Ticker::due`], writing a stall off past `cap` ticks.
+    pub fn due_within(&mut self, now_ns: u64, cap: u32) -> u32 {
         let next = *self.next.get_or_insert(now_ns);
         if now_ns < next {
             return 0;
         }
         let mut owed = (now_ns - next) / TICK_NS + 1;
-        if owed > MAX_CATCH_UP as u64 {
-            self.dropped += owed - MAX_CATCH_UP as u64;
-            owed = MAX_CATCH_UP as u64;
+        if owed > cap as u64 {
+            self.dropped += owed - cap as u64;
+            owed = cap as u64;
             self.next = Some(now_ns + TICK_NS);
         } else {
             self.next = Some(next + owed * TICK_NS);
@@ -134,6 +143,28 @@ mod tests {
         assert_eq!((owed, t.dropped()), (62, owed - MAX_CATCH_UP as u64));
         assert_eq!(t.due(1_000_000_000), 0);
         assert_eq!(t.due(1_000_000_000 + TICK_NS), 1);
+    }
+
+    /// #232: a present that blocks 250 ms a pass. Ablation: `SOLO_CATCH_UP` set to
+    /// `MAX_CATCH_UP` leaves this at 32 ticks a second of 62.
+    #[test]
+    fn a_quarter_second_pass_loses_no_time_outside_a_network_game() {
+        let (mut solo, mut net) = (Ticker::new(), Ticker::new());
+        let (mut ran, mut net_ran) = (0u64, 0u64);
+        for pass in 0..=40u64 {
+            ran += solo.due_within(pass * 250_000_000, SOLO_CATCH_UP) as u64;
+            net_ran += net.due(pass * 250_000_000) as u64;
+        }
+        assert_eq!((ran, solo.dropped()), (10_000 / TICK_MS as u64 + 1, 0));
+        assert_eq!(net_ran, 1 + 40 * MAX_CATCH_UP as u64, "a network game's cap is unchanged");
+    }
+
+    #[test]
+    fn a_long_stall_is_still_written_off() {
+        let mut t = Ticker::new();
+        t.due_within(0, SOLO_CATCH_UP);
+        assert_eq!(t.due_within(60_000_000_000, SOLO_CATCH_UP), SOLO_CATCH_UP);
+        assert_eq!(t.due_within(60_000_000_000 + TICK_NS, SOLO_CATCH_UP), 1);
     }
 
     #[test]

@@ -66,7 +66,10 @@ impl ApplicationHandler for App {
         }
         self.pump_net();
         self.pump_imports();
-        let owed = self.ticker.due(self.started.elapsed().as_nanos() as u64);
+        // docs/netcode.md pacing rule 1: a network game makes up at most its own debt, so its cap stays.
+        let net = self.live.is_some() || self.net.is_some() || self.game.net.lockstep;
+        let cap = if net { l2_game::clock::MAX_CATCH_UP } else { l2_game::clock::SOLO_CATCH_UP };
+        let owed = self.ticker.due_within(self.started.elapsed().as_nanos() as u64, cap);
         if let Some(next) = self.ticker.next_ns() {
             let deadline = self.started + Duration::from_nanos(next);
             event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
