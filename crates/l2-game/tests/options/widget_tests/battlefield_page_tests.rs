@@ -52,7 +52,7 @@ fn the_battlefield_page_is_displays_box_with_the_zoom_and_the_view_box() {
 fn the_view_box_follows_the_battle_controls_until_the_player_chooses() {
     let (mut game, assets) = world();
     let r = row(Page::Battlefield, Setting::MinimapView);
-    let word = |game: &mut Game| if value(Setting::MinimapView, game, &assets) == 1 { "On" } else { "Off" };
+    let word = |game: &mut Game| if value(Setting::MinimapView, game, &assets) { "On" } else { "Off" };
     assert_eq!(r.words, options::Words::OnOff);
     assert_eq!(game.prefs.minimap_view, None);
     assert_eq!(word(&mut game), "Off", "Classic controls: the original's panel");
