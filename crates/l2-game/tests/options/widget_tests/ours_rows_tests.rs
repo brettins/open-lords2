@@ -175,6 +175,35 @@ fn video_scanlines_are_off_by_default_survive_the_file_and_only_touch_the_0x02_f
     assert!(row.is_ours(), "under the rows of ours");
 }
 
+/// #115: a page with rows of ours centres its box on the map area's height (y 24..474); the
+/// machine draws it `lift` lower and maps the pointer back, so a click where the row shows acts.
+/// Ablation, run: drop `map_y` from `Machine::handle` and the click misses Sharp text.
+#[test]
+fn a_page_with_rows_of_ours_sits_centred_on_the_map_area_and_its_rows_answer_there() {
+    let (top, bottom) = (l2_view::campaign::NEAR.top(), l2_view::campaign::NEAR.bottom());
+    for page in [Page::Display, Page::Advanced, Page::Help] {
+        let (_, by, _, rows, _) = page.window();
+        let (lo, hi) = (by + page.lift(), by + page.lift() + rows * 16);
+        assert!((lo - top - (bottom - hi)).abs() <= 1, "{page:?}: {lo}..{hi} centred in {top}..{bottom}");
+    }
+    assert_eq!(Page::Sound.lift(), 0, "the original's own page stays put");
+    let (mut game, assets) = world();
+    game.prefs.tip_screens = false;
+    let before = game.prefs.sharp_text;
+    let mut m = Machine::new(ScreenId::Options(Page::Display));
+    let (x, y) = mid(row(Page::Display, Setting::SharpText).hit());
+    let y = y + Page::Display.lift();
+    {
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        m.handle(Event::Click { x, y }, &mut ctx);
+        m.handle(Event::Release { x, y }, &mut ctx);
+    }
+    for _ in 0..l2_game::press::DELAYED_FRAMES {
+        m.update(&mut Ctx { game: &mut game, assets: &assets });
+    }
+    assert_ne!(game.prefs.sharp_text, before);
+}
+
 #[test]
 /// C301. Ablate the `Setting::TipsOnce` arm of `toggle`, `tips_read = 0` in its `TipScreens` arm,
 /// or `tips_once: true` in `Prefs::default`.

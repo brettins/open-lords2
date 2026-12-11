@@ -99,6 +99,17 @@ impl Page {
         }
     }
 
+    /// [D] C306, #115: a page carrying rows of ours centres its box on the map area's height,
+    /// y 24..474 (`NEAR`); Sound (`0x0041515C`) keeps its `Ui_DrawBoxStyle1` (`0x004093E0`) y literal.
+    pub fn lift(self) -> i32 {
+        if self.ours_rows() == 0 && !self.is_ours() {
+            return 0;
+        }
+        let (top, bottom) = (l2_view::campaign::NEAR.top(), l2_view::campaign::NEAR.bottom());
+        let (_, by, _, rows, _) = self.window();
+        top + (bottom - top - rows * 16) / 2 - by
+    }
+
     pub fn ours_rows(self) -> i32 {
         self.rows().iter().filter(|r| r.is_ours()).count() as i32
     }

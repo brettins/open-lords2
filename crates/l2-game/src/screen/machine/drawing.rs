@@ -14,8 +14,10 @@ impl Machine {
         let placed = self.placed(canvas.width as i32);
         for (screen, &origin) in self.stack[from..].iter_mut().zip(&placed.origins[from..]) {
             canvas.origin = origin;
+            canvas.origin_y = screen.origin_y();
             screen.draw(ctx, canvas);
         }
+        canvas.origin_y = 0;
         let (timer, net, left) = self.marks(canvas.width as i32);
         canvas.origin = timer;
         self.draw_turn_timer(ctx, canvas);

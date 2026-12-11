@@ -1,0 +1,16 @@
+{ "reviewed": "541e2ec175bf676a5af505f2cbe397ca1f52e31d",
+  "date": "2026-12-10",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 105,
+      "address": "0x0041515C", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 105,
+      "address": "0x004154EA", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 110,
+      "address": "0x004152EA", "verdict": "departure",
+      "note": "[D] C306: original box is the literal FUN_004093e0 (Ui_DrawBoxStyle1) (0x30,0x90,0x18,10) at 00410000.c:1938, no centring" },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 110,
+      "address": "0x00414F68", "verdict": "departure",
+      "note": "[D] C306: original box is the literal FUN_004093e0 (Ui_DrawBoxStyle1) (0x30,0x60,0x18,0xd) at 00410000.c:1848, no centring" }
+  ] }
