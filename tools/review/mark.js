@@ -47,7 +47,7 @@ if (kind === 'testkit') {
   // #164: on Linux the run goes through the sandbox, inside the shared CPU slice.
   const cmd = process.platform === 'linux' ? ['bash', path.join(top, 'tools/run/agent.sh'), 'exec', ...test] : test;
   const run = spawnSync(cmd[0], cmd.slice(1), { cwd: top, stdio: 'inherit' });
-  if (run.status !== 0) { process.stderr.write(`mark.js: ${run.error ? 'cargo did not start' : 'l2-testkit is red'}; nothing marked\n`); process.exit(1); }
+  if (run.status !== 0) { process.stderr.write(`mark.js: ${run.error ? 'cargo did not start' : cmd[0] === 'bash' && run.status === 2 ? 'agent.sh did not start the run (its message is above)' : 'l2-testkit is red'}; nothing marked\n`); process.exit(1); }
   if (git('rev-parse', 'HEAD') !== commit || dirty()) usage('the tree changed during the run; nothing marked');
   const dir = path.join(path.resolve(git('rev-parse', '--git-common-dir')), 'l2-reviews');
   fs.mkdirSync(dir, { recursive: true });

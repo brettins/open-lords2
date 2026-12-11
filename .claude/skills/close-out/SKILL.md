@@ -28,7 +28,7 @@ git merge-base --is-ancestor <merge> <nightly commit> && echo nightly has it
 ```
 
 - The nightly has it: `gh release download nightly --pattern '*.AppImage'` into a new folder,
-  then `./<file>.AppImage --appimage-extract` and run it with `bash tools/run/agent.sh run squashfs-root/l2-game …`.
+  then `./<file>.AppImage --appimage-extract` and run `squashfs-root/l2-game` as section 3 shows.
 - It does not: `bash tools/run/agent.sh cargo build -p l2-game --release` from a checkout of a
   `main` commit that contains the merge; the sandbox gives it a target folder of its own. One build serves
   every merge it contains.
@@ -37,9 +37,16 @@ Write down the commit. The title screen prints it bottom-left as `BUILD <sha>`.
 
 ## 3. Run it where nobody sees or hears it
 
-Use `bash tools/run/agent.sh start` (or `run <binary>`); a bare `xvfb-run`, `xdotool` or
-built binary is refused by `.claude/hooks/run-guard.js` on Linux. A checkout from before
-#164 has neither, and there every run gets all of:
+On Linux, `.claude/hooks/run-guard.js` refuses a bare `xvfb-run`, `xdotool` or built binary:
+
+- A build of this checkout: `bash tools/run/agent.sh start --release`, which prints its
+  `LORDS2_REMOTE`; `bash tools/run/agent.sh x xdotool …` reaches its display.
+- Another binary (the nightly): `run` gives it a display of its own and no remote folder,
+  and `x` does not reach that display, so the remote folder and any `xdotool` go inside the
+  one command:
+  `bash tools/run/agent.sh run sh -c 'LORDS2_REMOTE=<scratch>/remote exec squashfs-root/l2-game "$(node tools/paths.js LORDS2_DIR)" --no-sound'`
+
+Where that hook is not in force, every run gets all of:
 
 ```bash
 export HOME=<scratch>/home XDG_DATA_HOME=<scratch>/home/.local/share XDG_CONFIG_HOME=<scratch>/home/.config
@@ -61,8 +68,7 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
 - `shot name` writes `name.ppm`; `magick name.ppm name.png`. Read every frame you rely on.
 - The remote sends no letter key, double click or bare pointer move, and its frames leave
   the pointer out. For those, use `xdotool` and `ffmpeg -f x11grab -draw_mouse 1` against the
-  run's own `DISPLAY`, after `xdotool windowfocus`
-  (`bash tools/run/agent.sh x xdotool …`). Never against the desktop's display.
+  run's own `DISPLAY`, after `xdotool windowfocus`. Never against the desktop's display.
 - Give each run its own name and folder. A second game started on a live run's remote
   folder reads the same commands.
 - End what you started (docs/agents.md *Clean up processes you start*).

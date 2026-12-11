@@ -7,6 +7,8 @@ slice=l2agents.slice
 # One definition of "a game is on the desktop": tools/nightly/run.sh --playing (#231).
 playing() { bash "$root/tools/nightly/run.sh" --playing >/dev/null 2>&1; }
 quota() { if playing; then echo $(($cores * 100 / 16)); else echo $(($cores * 50)); fi; }
+# The governor keeps a set quota current; playing() costs half a second (737 processes).
+capped() { local v; v=$(systemctl --user show "$slice" -p CPUQuotaPerSecUSec --value 2>/dev/null) && [ -n "$v" ] && [ "$v" != infinity ]; }
 cap() { systemctl --user set-property --runtime "$slice" "CPUQuota=$1%" CPUWeight=10 IOWeight=10; }
 cmd_govern() {
   exec 8>"$base/governor.lock"; flock -n 8 || exit 0
@@ -26,7 +28,7 @@ limit() {
   ionice -c 3 -p $$ 2>/dev/null || true
   env -u L2_SANDBOX setsid bash "$root/tools/run/agent.sh" _govern 9>&- </dev/null >/dev/null 2>&1 &
   if grep -q "/$slice/" /proc/self/cgroup; then return 0; fi
-  if cap "$(quota)" 2>/dev/null && busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+  if { capped || cap "$(quota)" 2>/dev/null; } && busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
     org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' \
     "l2agent-$$-$RANDOM.scope" fail 2 PIDs au 1 $$ Slice s "$slice" 0 >/dev/null 2>&1; then
     for i in $(seq 100); do ! grep -q "/$slice/" /proc/self/cgroup || return 0; sleep 0.02; done
