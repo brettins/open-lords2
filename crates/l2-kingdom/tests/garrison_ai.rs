@@ -90,3 +90,21 @@ fn an_ai_army_turned_out_by_independence_steps_out_once_more_and_spares_the_new_
     assert_eq!(k.counties[1].garrison_unit(), g2);
     assert_eq!(k.campaign.units.get(g2).map(|u| u.garrison_county()), Some(1));
 }
+
+/// `Ai_RunMission` (`0x004A57AC`) and `Ai_AdvanceArmies` (`0x004A5667`) have no garrison test: a
+/// garrison whose `+0x1A` is not 5 (an imported one; `Army_GarrisonApply` writes 5) is rewritten
+/// to 2 and from then on aimed like a field army [V]. A path that gives it is what
+/// `save::link_check` stops `l2_game::saves` writing (C311). Its ablation: a garrison skip in
+/// `run_ai_move_armies`.
+#[test]
+fn an_ai_garrison_with_another_mission_is_dispatched_like_a_field_army() {
+    let mut k = kingdom();
+    let g = army(&mut k, 1, CASTLE, 150);
+    station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 1)]).expect("one garrison");
+    k.campaign.units.get_mut(g).expect("the garrison").mission = 0;
+
+    k.run_ai_move_armies(1);
+
+    let u = k.campaign.units.get(g).expect("the garrison");
+    assert_eq!((u.mission, u.garrison_county()), (Mission::SEEK_ENEMY, 1));
+}

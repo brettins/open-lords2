@@ -22,6 +22,8 @@ pub enum Error {
     BadName(String),
     Io { path: PathBuf, detail: String },
     Load { name: String, detail: LoadError },
+    /// C311: the castle link `l2_kingdom::save::decode` would refuse; nothing is written.
+    Unsaveable(l2_kingdom::station::StationError),
 }
 
 impl core::fmt::Display for Error {
@@ -34,6 +36,7 @@ impl core::fmt::Display for Error {
             Error::BadName(n) => write!(f, "{n:?} is not a save name"),
             Error::Io { path, detail } => write!(f, "{}: {detail}", path.display()),
             Error::Load { name, detail } => write!(f, "{name}: {detail}"),
+            Error::Unsaveable(e) => write!(f, "this game cannot be saved: {e}"),
         }
     }
 }
@@ -170,7 +173,13 @@ pub fn list() -> Vec<Entry> {
 }
 
 pub fn write(name: &str, game: &Game) -> Result<PathBuf, Error> {
+    loadable(game)?;
     write_bytes(name, &save::encode(game))
+}
+
+/// C311: a world `decode` would refuse is not written, so the last good save stands.
+fn loadable(game: &Game) -> Result<(), Error> {
+    l2_kingdom::save::link_check(&game.kingdom).map_err(Error::Unsaveable)
 }
 
 /// [`write`] of a world already encoded, as the host's season save is (C257).
@@ -272,6 +281,7 @@ pub const AUTOSAVES: [&str; 3] = ["lastturn", "old_turn", "safeturn"];
 /// of the window*. `FUN_0043F01D`, the network bring-up, zeroes it. In a single
 /// player game it is zero and the rotation always runs. `[V]` on both writers.
 pub fn rotate_and_write(game: &Game) -> Result<PathBuf, Error> {
+    loadable(game)?;
     rotate_and_write_as(AUTOSAVES, &save::encode(game))
 }
 
