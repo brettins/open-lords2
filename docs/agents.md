@@ -196,35 +196,55 @@ reopening it if a commit closed it; close-out then sets In review.
 
 Our own work goes to a topic branch and a pull request, never straight to `main`. The
 maintainer merges; an agent never merges its own pull request, even once its checks pass.
-`push-gate.js` refuses a push that lands on `main` or `master`, and `--all`/`--mirror`.
 Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
 other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
 
-Two hooks enforce the reviews; neither trusts memory.
+**Public text names no person.** Commits, docs, issues, PRs and release notes say "the
+maintainer". The repository is public.
+
+Two hooks enforce the branch, issue and review rules, and a third sends a second review to
+the first reviewer; none trusts memory.
 
 | hook | when | needs |
 |---|---|---|
-| `.claude/hooks/push-gate.js` | `git push` | each pushed commit touching non-test `crates/*/src` is covered by an oracle-check record (`docs/oracle-checks/*.json`, `reviewed` among the pushed commits); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target |
+| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`, or `Issue: none <reason>`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target |
 | `.claude/hooks/push-gate.js` | `git push` | a green `cargo test -p l2-testkit` at the pushed tip, recorded by `node tools/review/mark.js testkit` |
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
+| `.claude/hooks/review-reuse.js` | spawning `standards-reviewer`, `copy-reviewer` or `oracle-check` | a second spawn for the same worktree in the same session is refused; the first reviewer is resumed instead |
 
 A record or marker at commit R covers R and everything before it; after a rebase, a commit
 whose patch is unchanged keeps its review. Only committed records count. Commits already in
 `origin/main` are never asked for, so merging main into a branch asks only for the merge's
 own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
 
-1. Oracle check: point `refs/heads/check/<name>` at HEAD and run the `oracle-check` agent
-   with that branch and the base the hook names. Fix or file each mismatch, commit the record.
-2. Reuse check, when a commit touches non-test `crates/*/src`: run the `reuse-check` agent
+1. **The issue.** Write its body to a file, have the `copy-reviewer` agent read it, then
+   `node tools/review/mark.js copy <file> --summary "<what changed>"` and
+   `gh issue create --body-file <file>`. Name the branch with its number (`area/<N>-<what>`),
+   or cite it as `Refs #<N>`, `Fixes #<N>`, `for #<N>` or `(#<N>)` in any commit since
+   `origin/main`. For work with no issue, put `Issue: none <reason>` in a commit
+   message.
+2. **Oracle check**, for changed game behaviour: point `refs/heads/check/<name>` at HEAD and
+   run the `oracle-check` agent with that branch, the base the hook names, and a
+   `Worktree: <path>` line so a second check resumes it. Fix or file each
+   mismatch, and commit the record.
+3. **Reuse check**, when a commit touches non-test `crates/*/src`: run the `reuse-check` agent
    on the branch with the same base. Fix or file each duplicate, then
    `node tools/review/mark.js reuse --summary "<its REUSE: line>"`. No hook asks for this
    mark yet (*One fact, one definition*).
-3. `/code-review` over the same commits. Fix or file the findings, then
+4. **Code review:** the `standards-reviewer` agent, prompted with `Worktree: <path>` and the
+   base, runs `.claude/skills/standards-review/`. Fix or file the findings, then
    `node tools/review/mark.js code --findings <n> --summary "<what you did>"`.
-4. `node tools/review/mark.js testkit`, last, at the commit you push: it runs `l2-testkit`
+5. **Words:** the `copy-reviewer` agent reads the branch's comments, docs and commit messages.
+   Text for GitHub follows step 1's route: a file, a mark, `--body-file`.
+6. `node tools/review/mark.js testkit`, last, at the commit you push: it runs `l2-testkit`
    and marks HEAD when green. A new commit needs a new run; no patch carries it over.
-5. Text for GitHub: write it to a file, have it read cold, then
-   `node tools/review/mark.js copy <file> --summary "<what changed>"`, post with `--body-file`.
+
+A second review of the same worktree in the same session goes to the reviewer that did the
+first: send it the diff since its last pass. `review-reuse.js` refuses a fresh spawn unless
+the prompt says `[fresh review]`, which is for work that reviewer has not seen: another branch,
+or another text in the same worktree. CI runs the same skill on every PR
+(`.github/workflows/claude-review.yml`) once the repository secret `CLAUDE_CODE_OAUTH_TOKEN`
+exists.
 
 **Closed means checked.** Before the PR goes up, each issue it fixes gets a note: what changed
 in one or two sentences, how it was verified (the function and address read in the original,
@@ -251,9 +271,11 @@ and the issue's note name the screens captured. The `#[ignore]`d tests in
 `bash tools/run/agent.sh start --size 1920x1080` (`docs/decisions.md` C261).
 
 Run `mark.js` in its own call: the hook reads the command before any of it runs, so
-`mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never committed. A commit that needs no
-review (a pure move, a revert) carries `Oracle-check: skip <reason>` or `Code-review: skip
-<reason>` in its message, which keeps the exception in the public history.
+`mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never
+committed. A commit that needs no review (a pure move, a revert) carries
+`Oracle-check: skip <reason>` or `Code-review: skip <reason>` in its message, which keeps the
+exception in the public history. The hooks' cases: `bash tools/review/hook-tests/gates.sh`,
+`cd.sh` and `review-reuse.sh` beside it.
 
 ## Closing out
 

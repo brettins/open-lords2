@@ -170,7 +170,7 @@ After:
   `docs/shots/` in anything posted to GitHub: upload the picture and show it.
 - Something seen on the way that is not this fix goes to the project manager, not in the note.
 
-Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 4).
+Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 5).
 To correct a note, replace it in place and never add a second one:
 `node tools/review/edit-comment.js <comment-id> <file>`. `gh issue comment --edit-last` edits
 the account's newest comment, which here can be the maintainer's own.

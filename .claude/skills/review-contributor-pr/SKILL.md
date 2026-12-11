@@ -28,13 +28,14 @@ CI's test jobs do run and count.
 
 If the PR changes behaviour, run the `oracle-check` agent over it. Point
 `refs/heads/check/pr-<N>` at `pr-<N>` and give it that branch and `origin/main` as the base
-(docs/agents.md "Before a push", step 1). Run `/code-review` over the same range.
+(docs/agents.md "Before a push", step 2). Run the `standards-reviewer` agent (step 4) over the
+same range.
 
 If it touches non-test `crates/*/src`, check it against our own code. In a worktree of
 `pr-<N>`, run our copy of the script, never the PR's:
 `node <our checkout>/tools/review/reuse.js origin/main --open`. Then run the `reuse-check`
 agent in that worktree, naming that command as its step 1 (docs/agents.md "Before a push",
-step 2). Its duplicates go in the report.
+step 3). Its duplicates go in the report.
 
 ## 4. Check split files are unchanged code
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Block `git push` until the commits it sends carry the reviews docs/agents.md
-// *Before a push* asks for:
+// Block `git push` per docs/agents.md *Before a push*:
 //
-//   behaviour  crates/*/src, non-test .rs   an oracle-check record in
-//                                           docs/oracle-checks/*.json
-//   code       any source file              a code-review marker from
-//                                           tools/review/mark.js code
-//   testkit    every push with commits      a green `cargo test -p l2-testkit`
-//                                           at the pushed tip, recorded by
-//                                           tools/review/mark.js testkit (#231)
+//   main or master        never pushed to, deleted, or reached by --all/--mirror
+//   the branch            cites an issue: `area/<N>-what` in its name, `Refs #N`,
+//                         `Fixes #N`, `for #N` or `(#N)` in a commit since origin/main, or
+//                         `Issue: none <reason>`
+//   crates/*/src, non-test .rs   an oracle-check record in docs/oracle-checks/*.json
+//   any source file              a code-review marker from tools/review/mark.js code
+//   every push with commits      a green `cargo test -p l2-testkit` at the pushed tip,
+//                                recorded by tools/review/mark.js testkit (#231)
 //
 // Commits already in origin/main are never asked for, and a merge only for
 // what it resolved. A record or marker at commit R covers every commit up to
@@ -100,7 +100,7 @@ function patchId(repo, c) {
   return out.split(' ')[0] || null;
 }
 const trailer = (repo, c, key) =>
-  new RegExp(`^${key}:\\s*skip\\s+\\S`, 'mi').test(git(repo, 'log', '-1', '--format=%B', c));
+  new RegExp(`^${key}:[ \\t]*skip[ \\t]+\\S`, 'mi').test(git(repo, 'log', '-1', '--format=%B', c));
 const isAncestor = (repo, a, b) => tryGit(repo, 'merge-base', '--is-ancestor', a, b) !== null;
 
 // A review at R counts if R was pushed with these commits (ancestry), or if R
@@ -142,6 +142,16 @@ function testkit(repo, r) {
   return [`  ${r.tip.slice(0, 9)} ${git(repo, 'log', '-1', '--format=%s', r.tip)}  (needs an l2-testkit run)`];
 }
 
+const CITES = /\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?|refs?|issue|see|for|part of)[ \t]*:?[ \t]*#\d+\b|\(#\d+\)|\bGH-\d+\b|github\.com\/\S+\/issues\/\d+|^Issue:[ \t]*none[ \t]+\S/im;
+const BRANCH = /(^|\/)(?!(?:19|20)\d\d-\d\d-)\d{1,5}-|#\d+\b|\bGH-\d+\b/;
+function citesIssue(repo, r) {
+  if (BRANCH.test(r.dest || '')) return true;
+  const main = tryGit(repo, 'rev-parse', '--verify', '-q', 'origin/main');
+  const base = main && tryGit(repo, 'merge-base', r.tip, main);
+  const all = base ? lines(git(repo, 'rev-list', `${base}..${r.tip}`)) : r.commits;
+  return all.some((c) => CITES.test(git(repo, 'log', '-1', '--format=%B', c)));
+}
+
 function gate(repo, r, kind, needs, reviews, key) {
   const needing = r.commits.filter((c) => touched(repo, c).some(needs) && !trailer(repo, c, key));
   if (needing.length === 0) return [];
@@ -181,6 +191,17 @@ function main(command, from) {
   }
   const r = spans.find((x) => x.commits.length);
   if (!r) return 0;
+  const uncited = spans.filter((x) => x.commits.length && !citesIssue(repo, x));
+  if (uncited.length) {
+    process.stderr.write(
+      `Blocked: no issue cited by ${uncited.map((x) => x.dest || 'this branch').join(', ')} ` +
+        '(docs/agents.md *Before a push*). File the issue first, then either\n' +
+        '    name the branch with it:          git branch -m <area>/<N>-<what>\n' +
+        '    or cite it in any commit since origin/main, a new one included:   Refs #<N>  /  Fixes #<N>\n' +
+        'For work with no issue, put this line in a commit message:   Issue: none <reason>\n'
+    );
+    return 2;
+  }
   const missing = spans.flatMap((x) => [
     ...gate(repo, x, 'an oracle check', BEHAVIOUR, oracleRecords(repo, x.tip), 'Oracle-check'),
     ...gate(repo, x, 'a code review', CODE, codeMarkers(repo), 'Code-review'),
@@ -193,7 +214,7 @@ function main(command, from) {
       'A rebase keeps reviews whose patch is unchanged; a commit that changed needs reviewing again.\n' +
       'Oracle check (game behaviour): run the oracle-check agent on a branch at the tip with base ' +
       `${r.base ? r.base.slice(0, 9) : "none (new history)"}; it writes docs/oracle-checks/<branch>.json. Fix or file each mismatch, commit the record.\n` +
-      'Code review: run /code-review over the same range, fix or file what it finds, then\n' +
+      'Code review: run the standards-reviewer agent over the same range, fix or file what it finds, then\n' +
       '    node tools/review/mark.js code --findings <n> --summary "<what you fixed or filed>"\n' +
       'l2-testkit run: at the tip you push, in its own call (it runs the tests and records a pass):\n' +
       '    node tools/review/mark.js testkit\n' +
