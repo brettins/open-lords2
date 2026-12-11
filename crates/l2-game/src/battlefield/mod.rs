@@ -368,6 +368,8 @@ pub struct LiveBattle {
     pub speed_beat: bool,
     /// not-encoded: FUN_00433DEB 0x00433DEB's skirmish yes, taken by the battlefield's next update.
     pub abandoned: bool,
+    /// not-encoded: #169, C307, a left press held on the overview is moving the view.
+    pub pan: bool,
 }
 
 /// `g_optScrollSpeed`'s default, written by the options-defaults routine at

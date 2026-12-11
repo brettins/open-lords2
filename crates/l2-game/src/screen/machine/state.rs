@@ -43,6 +43,10 @@ impl Machine {
     /// WM_ACTIVATEAPP clears g_windowActive (004b0000.c:1844-1851) and the loop sleeps whole (00400000.c:8258).
     pub fn focus_lost(&mut self, ctx: &mut Ctx) {
         self.release_pan_keys();
+        // [D] ours, C307: nor will the button's release; a pan held on the battle overview ends.
+        if let Some(b) = ctx.game.battle.as_deref_mut() {
+            b.pan = false;
+        }
         self.handle(Event::PointerLeft, ctx);
     }
 
@@ -145,6 +149,13 @@ impl Machine {
             ctx.game.prefs.debug_overlay = !ctx.game.prefs.debug_overlay;
             self.dirty = true;
             return;
+        }
+        // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends;
+        // a message scroll passes it down (`MessageScreen::handle`) and ends none.
+        if self.top_screen_id() != Some(ScreenId::Battlefield) {
+            if let Some(b) = ctx.game.battle.as_deref_mut() {
+                b.pan = false;
+            }
         }
         // [V] App_WndProc 0x004B29BE `case 0x1b: if (g_appPhase == 3) Menu_Quit();`
         // — ungated by g_screenId, so in a game Escape raises the exit box over

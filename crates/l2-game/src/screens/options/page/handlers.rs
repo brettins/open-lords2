@@ -18,7 +18,7 @@ impl Page {
             Page::Sound => Some(0x42),
             Page::Display => Some(0x43),
             Page::Help => Some(0x31),
-            Page::Quirks => None,
+            Page::Quirks | Page::Battlefield => None,
         }
     }
 
@@ -28,7 +28,7 @@ impl Page {
             Page::Sound => Some(0x0041_515C),
             Page::Display => Some(0x0041_52EA),
             Page::Help => Some(0x0041_54EA),
-            Page::Quirks => None,
+            Page::Quirks | Page::Battlefield => None,
         }
     }
 
@@ -39,7 +39,7 @@ impl Page {
             Page::Sound => Some(GROUP_SOUND),
             Page::Display => Some(GROUP_DISPLAY),
             Page::Help => Some(GROUP_HELP),
-            Page::Quirks => None,
+            Page::Quirks | Page::Battlefield => None,
         }
     }
 
@@ -56,6 +56,8 @@ impl Page {
             Page::Display => (0x30, 0x90, 0x18, 0x0A + ours, 1),
             Page::Help => (0x60, 0x80, 0x16, 0x0B + ours, 1),
             Page::Quirks => (0x10, 0x20, 0x26, 0x1A, 1),
+            // [D] C307: Display's box, heading and OK, so the fold covers the panel it opens from.
+            Page::Battlefield => Page::Display.window(),
         }
     }
 
@@ -67,6 +69,7 @@ impl Page {
             Page::Help => (0x80, 0x94),
             // [D] C283: 0x14 under the box top, as the four originals, clear of the line below.
             Page::Quirks => (0x20, 0x34),
+            Page::Battlefield => Page::Display.heading_at(),
         }
     }
 
@@ -81,6 +84,7 @@ impl Page {
             Page::Help => (0x194, 0x106 + ours),
             // [D] C283: 16 right of the edge and 24 above the bottom, as Sound's (0x188, 0xF0).
             Page::Quirks => (0x248, 0x190),
+            Page::Battlefield => Page::Display.close_at(),
         }
     }
 
@@ -96,6 +100,7 @@ impl Page {
             Page::Display => DISPLAY,
             Page::Help => HELP,
             Page::Quirks => &[],
+            Page::Battlefield => BATTLEFIELD,
         }
     }
 
@@ -132,7 +137,7 @@ impl Page {
 
     pub fn widgets(self) -> Vec<Widget> {
         // SaveLoad_Scroll 0x00434346: its arrows are kind 4, Repeat.
-        if self.is_ours() {
+        if self.is_quirks() {
             return QUIRK_SCROLL
                 .iter()
                 .map(|&(x, y, _)| Widget::new(Rect::new(x, y, WIDGET, WIDGET), Kind::Repeat))
@@ -141,12 +146,18 @@ impl Page {
         self.rows().iter().map(Row::widget).collect()
     }
 
-    pub fn is_ours(self) -> bool {
+    /// The scrolling list, not rows.
+    pub fn is_quirks(self) -> bool {
         self == Page::Quirks
     }
 
-    pub const ALL: [Page; 5] =
-        [Page::Advanced, Page::Sound, Page::Display, Page::Help, Page::Quirks];
+    /// No `g_screenId`: [`Page::Quirks`] and C307's [`Page::Battlefield`].
+    pub fn is_ours(self) -> bool {
+        self.screen_id().is_none()
+    }
+
+    pub const ALL: [Page; 6] =
+        [Page::Advanced, Page::Sound, Page::Display, Page::Help, Page::Quirks, Page::Battlefield];
 }
 /// A row's state word. [D] ours, #192: the Keep mouse row can read "Unavailable".
 
@@ -179,10 +190,11 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::VideoScanlines => ctx.game.prefs.video_scanlines,
         Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out,
         Setting::TipsOnce => ctx.game.prefs.tips_once,
+        Setting::MinimapView => ctx.game.prefs.minimap_view_on(),
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::WasdPan => ctx.game.prefs.wasd_pan,
         Setting::KeepPointer => ctx.game.prefs.keep_pointer,
-        Setting::StartGameHelp | Setting::OriginalBugs => true,
+        Setting::StartGameHelp | Setting::OriginalBugs | Setting::BattleView => true,
     }
 }
 
@@ -202,6 +214,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | WASD scrolls map | `Machine::scroll_dir`, #155 |
 /// | Keep mouse in game | the app, `pointer_grab::Grab::sync`, #192 |
 /// | Battle zoom-out | the battlefield, `screen.rs` `fit` and `camera_at`, C291 |
+/// | Minimap box, drag | the battlefield, `screen.rs` `view_box` and `pan`, C307 |
 pub fn toggle(setting: Setting, ctx: &mut Ctx) {
     let on = {
         let read = Ctx { game: ctx.game, assets: ctx.assets };
@@ -241,13 +254,15 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             ctx.game.prefs.tips_once = !on;
             ctx.game.prefs.tips_read = if on { 0 } else { ctx.game.tips.read() };
         }
+        // C307: a press is the player's own choice from then on; unset follows the controls.
+        Setting::MinimapView => ctx.game.prefs.minimap_view = Some(!on),
         Setting::BattleControls => {
             use crate::game::BattleControls;
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
         }
         Setting::WasdPan => ctx.game.prefs.wasd_pan = !on,
         Setting::KeepPointer => ctx.game.prefs.keep_pointer = !on,
-        Setting::StartGameHelp | Setting::OriginalBugs => {}
+        Setting::StartGameHelp | Setting::OriginalBugs | Setting::BattleView => {}
     }
 }
 
