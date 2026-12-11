@@ -1,0 +1,11 @@
+{ "reviewed": "f7e856342c2ce38ea1f4b374e08099cfa5fa9974",
+  "date": "2026-12-10",
+  "behaviours": [
+    {"file": "crates/l2-kingdom/src/station/mend.rs", "line": 30, "address": "0x004A79A3", "verdict": "departure", "note": "[D] C311: +0x1A = 5, path cleared, moving 0 as Army_GarrisonApply leaves a garrison; x/y not rewritten"},
+    {"file": "crates/l2-kingdom/src/station/mend.rs", "line": 27, "address": "0x00437535", "verdict": "departure", "note": "[D] C311: off-tile test applies only when not settled; a mission-5, pathless garrison off its tile keeps +0x198, unlike the comment"},
+    {"file": "crates/l2-kingdom/src/station/mend.rs", "line": 47, "address": "0x004A79A3", "verdict": "departure", "note": "[D] C311: a second claimant loses its posting where the original would Army_Combine"},
+    {"file": "crates/l2-kingdom/src/station/mend.rs", "line": 55, "address": "0x004AD6C0", "verdict": "departure", "note": "[D] C311: recount only if a posting was dropped; garrisons (+0x198 set) skipped as in the original"},
+    {"file": "crates/l2-kingdom/src/ai_army/army/movement.rs", "line": 44, "address": "0x004A5667", "verdict": "match", "note": ""},
+    {"file": "crates/l2-kingdom/tests/garrison_ai.rs", "line": 94, "address": "0x004A57AC", "verdict": "match", "note": "unknown +0x1A rewritten to 2, returns 0; no garrison test in either function"},
+    {"file": "crates/l2-kingdom/src/mercenary/bands.rs", "line": 159, "address": "0x004AC6FE", "verdict": "match", "note": "band index from +0x195, band record +0 zeroed with no owner test"}
+  ] }
