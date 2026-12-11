@@ -17,11 +17,8 @@ const OPT_OUT: &[(&str, &str)] = &[
     ("SetQuirk", "any seat's options page; #15's online fixes are refused in `SetQuirk::run`"),
     ("RankRealms", "recounts every realm; names nothing"),
     ("EndTurn", "the sender's own turn"),
-    ("AnswerBattle", "`concerns` in its run; the chooser is #160's battle step"),
     ("TakeTheField", "`take_the_field` tests the seat"),
-    ("FinishBattle", "`concerns` in its run; battle-over is #160's battle step"),
     ("DismissReport", "`concerns` in its run"),
-    ("BattleOrder", "`concerns` in its run; the ops' indices are #160's battle step"),
     ("BeginMove", "rebuilds the shared move-cost map; names nothing"),
 ];
 
@@ -105,7 +102,8 @@ fn name(cmd: &GameCommand) -> String {
 #[test]
 fn every_command_has_a_census_row() {
     let w = world();
-    let sent: Vec<String> = hostile(&w).iter().map(name).collect();
+    let mut sent: Vec<String> = hostile(&w).iter().map(name).collect();
+    sent.extend(super::admit_battle_tests::rows().iter().map(|r| name(&r.cmd)));
     for &n in GameCommand::NAMES {
         let opted = OPT_OUT.iter().any(|&(o, _)| o == n);
         assert!(sent.iter().any(|s| s == n) != opted, "{n}: a hostile payload or an opt-out, not both");

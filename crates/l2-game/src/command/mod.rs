@@ -17,12 +17,18 @@ mod purity_tests;
 mod trade_tests;
 #[cfg(test)]
 mod admit_tests;
+#[cfg(test)]
+mod admit_battle_tests;
+#[cfg(test)]
+mod amount_tests;
+#[cfg(test)]
+mod alliance_tests;
 
 pub use admit::Claim;
 pub use orders::*;
 pub use run::Castled;
-pub(crate) use battle::battle_sides;
-pub(crate) use turn::time_up;
+pub(crate) use battle::{battle_choice, battle_sides, holds_garrison};
+pub(crate) use turn::{concerns, time_up};
 
 use crate::game::Game;
 use crate::screen::Ctx;
@@ -144,6 +150,11 @@ impl Game {
     /// More than one person plays this world: an End Turn is one seat's.
     pub fn seated(&self) -> bool {
         self.seats.len() > 1
+    }
+
+    /// A seat plays `realm`.
+    pub fn has_seat(&self, realm: u8) -> bool {
+        self.seats.iter().any(|&(_, r)| r == realm)
     }
 
     /// Commands from an unseated slot are dropped; #160, one naming what its seat

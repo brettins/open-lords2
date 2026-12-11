@@ -36,7 +36,7 @@ fn every_keyed_arrays_key_is_unique() {
         cmd.arg(rel);
     }
     let Ok(out) = cmd.current_dir(&root).output() else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
     assert!(
         out.status.success(),

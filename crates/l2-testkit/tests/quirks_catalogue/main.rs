@@ -50,6 +50,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B280", Switchable(Presentation)),
     ("B275", Switchable(Behavioural)),
     ("B294", Switchable(Behavioural)),
+    ("B299", Switchable(Presentation)),
     ("B302", Switchable(Behavioural)),
     ("B12", Retracted),
     ("B13", Unwired("crates/l2-kingdom/src/levy/mod.rs")),
@@ -139,6 +140,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B278", Unwired("crates/l2-sim/src/runner/modern_order_tests.rs")),
     ("B295", Unwired("crates/l2-sim/src/ai/types.rs — issue #32")),
     ("B54", Unwired("crates/l2-kingdom/src/conquest/mod.rs and its caller")),
+    ("B302", Unwired("crates/l2-game/src/arrival.rs capture_record — issue #189")),
     ("B55", Unswitchable("invisible: a wrapping subtraction on a message variant; bugs.md §6.4")),
     (
         "B55a",

@@ -17,6 +17,7 @@
 //!   (`BattleMan_Step`).
 
 mod anim;
+pub use anim::RAM_BEAM_TOP;
 #[cfg(test)]
 mod anim_tests;
 #[cfg(test)]
@@ -25,6 +26,7 @@ mod dying_tests;
 mod dead_archer_tests;
 mod fighter;
 mod save;
+pub use save::{end_of, end_tag};
 mod modern;
 mod modern_save;
 pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
@@ -156,6 +158,9 @@ pub struct Fighter {
     /// it set to the axis it pours along (`FUN_0047A814`). Zero, as the zeroed
     /// record has it, until one of them writes.
     pub polar: u8,
+    /// Figure `+0x195`: the way an engine's side-step turned, `FUN_004912EC` (`0x004912EC`);
+    /// 0 none, 1 `dir + k`, 2 `dir - k`.
+    pub hand: u8,
     /// **How long this body has lain here** — figure record `+0x173`, counted
     /// by the corpse state's own tick.
     ///

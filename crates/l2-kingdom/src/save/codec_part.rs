@@ -657,8 +657,12 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   (00490000.c:3455-3461; read at 00480000.c:4393).
 /// * 37 — `Pair::gift_offered`, 4 bytes after each pair's `help_price_multiple`
 ///   (#29). **Refusal**: a defaulted load refuses an honest gift's reply.
-/// * 38 — `+0x152`, one byte per unit; the castle link checked on load (C301). **Refusal**.
-pub const VERSION: u32 = 38;
+/// * 38 — `Pair::alliance_offered`, one byte a pair in a last section, `alliance_offers`
+///   (#160). A 37 save still loads, with no offer recorded (`MIN_READABLE`, C239): an
+///   offer it had queued is refused when accepted.
+/// * 39 — `+0x152`, one byte per unit in a last section, `merge_targets` (C311). A 37 or 38
+///   save still loads, with no merge target and its castle link mended (`station::mend`).
+pub const VERSION: u32 = 39;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;

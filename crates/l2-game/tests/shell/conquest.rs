@@ -13,7 +13,7 @@ fn a_release_after_the_last_map_returns_to_the_title() {
     let mut s = ConquestScreen::new();
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     assert_eq!(s.handle(Event::Click { x: 0, y: 0 }, &mut ctx), Transition::Stay);
-    let title = Transition::Replace(ScreenId::Setup(SetupPage::Title));
+    let title = Transition::Goto(ScreenId::Setup(SetupPage::Title));
     assert_eq!(s.handle(Event::Release { x: 0, y: 0 }, &mut ctx), title);
     assert_eq!(s.handle(Event::RightClick { x: 0, y: 0 }, &mut ctx), title);
 }

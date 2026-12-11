@@ -73,6 +73,7 @@
 //! with the reason written down.
 
 mod impls;
+pub use impls::Section;
 
 use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 

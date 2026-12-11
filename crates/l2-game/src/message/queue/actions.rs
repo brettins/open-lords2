@@ -14,7 +14,11 @@ pub fn dismiss(game: &mut Game) -> Dismissal {
     if !game.messages.is_open() {
         return Dismissal::Nothing;
     }
+    let closed = game.messages.open().map(|r| r.group);
     game.messages.close();
+    if let Some(group) = closed {
+        crate::tip::dismissed(game, group);
+    }
     // `FUN_00476E21()` between the redraw and the timer: if this closed while
     // `g_screenId` was `0x27`, the screen comes back and the tips wait twenty
     // frames. It runs on any dismissal on `0x27`, a tip's or not.

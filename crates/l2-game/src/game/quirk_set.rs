@@ -71,6 +71,9 @@ pub struct Quirks {
     /// one pass by lattice row, so a herd or a flag in front of a unit covers it.
     /// [`crate::screens::map::row_order`].
     pub units_in_depth_order: bool,
+    /// B299: a capture or ending film holds its last frame until `Msg_PlayVoice`'s clip is over;
+    /// `Smk_PlayLoop` (`0x0042DBC7`) closes on the last frame. [`crate::screens::movie`].
+    pub film_waits_for_speech: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -81,11 +84,13 @@ pub struct Quirks {
 /// stale: `quirks_catalogue.rs` fails if a field is missing from it, if a row
 /// names a field that does not exist, or if a row cites an entry `docs/bugs.md`
 /// does not have.
-pub const PRESENTATION: &[(&str, &str)] = &[
-    ("grey_county_name", "B64"),
-    ("even_game_speed", "B280"),
-    ("music_hears_new_county", "B293"),
-    ("units_in_depth_order", "B298"),
+/// #153: the third column is the bugs page's group; a row does not build without one.
+pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
+    ("grey_county_name", "B64", l2_net::Section::ScreenAndSound),
+    ("even_game_speed", "B280", l2_net::Section::ScreenAndSound),
+    ("music_hears_new_county", "B293", l2_net::Section::ScreenAndSound),
+    ("units_in_depth_order", "B298", l2_net::Section::ScreenAndSound),
+    ("film_waits_for_speech", "B299", l2_net::Section::ScreenAndSound),
 ];
 
 impl Quirks {
@@ -105,9 +110,10 @@ impl Quirks {
             "even_game_speed" => self.even_game_speed,
             "music_hears_new_county" => self.music_hears_new_county,
             "units_in_depth_order" => self.units_in_depth_order,
+            "film_waits_for_speech" => self.film_waits_for_speech,
             other => {
                 debug_assert!(
-                    !PRESENTATION.iter().any(|(f, _)| *f == other),
+                    !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                     "{other} is in PRESENTATION and has no arm in Quirks::is_fixed"
                 );
                 false
@@ -125,8 +131,9 @@ impl Quirks {
             "even_game_speed" => self.even_game_speed = fixed,
             "music_hears_new_county" => self.music_hears_new_county = fixed,
             "units_in_depth_order" => self.units_in_depth_order = fixed,
+            "film_waits_for_speech" => self.film_waits_for_speech = fixed,
             other => debug_assert!(
-                !PRESENTATION.iter().any(|(f, _)| *f == other),
+                !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
             ),
         }
@@ -134,7 +141,7 @@ impl Quirks {
 
     /// How many presentation defects are reproduced, of how many there are.
     pub fn tally(&self) -> (usize, usize) {
-        let fixed = PRESENTATION.iter().filter(|(f, _)| self.is_fixed(f)).count();
+        let fixed = PRESENTATION.iter().filter(|(f, _, _)| self.is_fixed(f)).count();
         (PRESENTATION.len() - fixed, PRESENTATION.len())
     }
 
@@ -149,9 +156,11 @@ impl Quirks {
             "music_hears_new_county" => "Taking a county moves the music one county late",
             // Map_DrawFrame 0x004050F6: Sprite_TopIt's pass, then Map_DrawArmies 0x00408438.
             "units_in_depth_order" => "Units on the map cover the herds and flags in front of them",
+            // Smk_PlayLoop 0x0042DBC7, Msg_PlayVoice 0x004B35C1.
+            "film_waits_for_speech" => "Speech over a film is cut off when the film ends",
             other => {
                 debug_assert!(
-                    !PRESENTATION.iter().any(|(f, _)| *f == other),
+                    !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                     "{other} is in PRESENTATION and has no arm in Quirks::summary"
                 );
                 other

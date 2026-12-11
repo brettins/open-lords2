@@ -180,20 +180,47 @@ pub enum Home {
 pub struct QuirkRow {
     pub entry: &'static str,
     pub home: Home,
+    pub section: l2_kingdom::Section,
 }
 
-/// [D] issue #108: the display and sound rows first, so a new behavioural bug never pushes them out of view.
+/// [D] #153: by group, in `Section::ALL`'s order, so the display and sound rows still come first (#108); by number within one.
 pub fn quirk_rows() -> Vec<QuirkRow> {
     let mut rows: Vec<QuirkRow> = PRESENTATION
         .iter()
-        .map(|(field, entry)| QuirkRow { entry, home: Home::Presentation(field) })
+        .map(|(field, entry, section)| QuirkRow { entry, home: Home::Presentation(field), section: *section })
         .collect();
     rows.extend(
         l2_kingdom::Quirk::ALL
             .iter()
-            .map(|q| QuirkRow { entry: q.entry(), home: Home::Behavioural(*q) }),
+            .map(|q| QuirkRow { entry: q.entry(), home: Home::Behavioural(*q), section: q.section() }),
     );
+    rows.sort_by_key(|r| (r.section, entry_number(r.entry), r.entry));
     rows
+}
+
+/// #153: "B11a" sorts as 11, so a group reads in its entries' order.
+fn entry_number(entry: &str) -> u32 {
+    entry.trim_start_matches('B').chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0)
+}
+
+/// [D] #153: one line of the bugs page's list; a heading takes a line and no tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuirkItem {
+    Heading(l2_kingdom::Section),
+    /// An index into [`quirk_rows`].
+    Bug(usize),
+}
+
+pub fn quirk_items() -> Vec<QuirkItem> {
+    let rows = quirk_rows();
+    let mut items = Vec::new();
+    for (i, row) in rows.iter().enumerate() {
+        if i == 0 || rows[i - 1].section != row.section {
+            items.push(QuirkItem::Heading(row.section));
+        }
+        items.push(QuirkItem::Bug(i));
+    }
+    items
 }
 
 pub fn quirk_reproduced(row: QuirkRow, game: &crate::Game) -> bool {

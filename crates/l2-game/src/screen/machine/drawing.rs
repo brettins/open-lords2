@@ -101,6 +101,12 @@ impl Machine {
                 .and_then(|n| assets.shell.palette(n))
                 .unwrap_or(&assets.palette)
         });
+        // `Palette_ToFullScreenEntries` (`0x0042F306`) 00420000.c:6340-6344 sets entry 0 to
+        // 0x004D50F0's `00 00 00` [V] on every upload: an unpainted pixel is black, never `T32_stn1`'s cyan. #218.
+        let mut entries = *palette.entries();
+        entries[0] = [0, 0, 0];
+        let set = l2_formats::Palette::from_entries(entries);
+        let palette = &set;
         // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
         // palette and lets the unchanged plane of indices resolve darker. See
         // `l2_view::fade` and [`Screen::fade`].
@@ -189,3 +195,22 @@ impl Machine {
 }
 
 
+
+#[cfg(test)]
+mod tests {
+    /// #218: `Palette_ToFullScreenEntries` (`0x0042F306`) sets entry 0 black on every upload, so an
+    /// unpainted pixel shows black under a palette whose file holds cyan there, as `T32_stn1.256` does.
+    /// Ablation, run: drop the `entries[0]` line from `Machine::present` and the pixel is cyan.
+    #[test]
+    fn palette_entry_zero_presents_black() {
+        let mut assets = crate::game::Assets::placeholder();
+        let mut entries = *assets.palette.entries();
+        entries[0] = [0, 238, 255];
+        assets.palette = l2_formats::Palette::from_entries(entries);
+        let m = crate::screen::Machine::new(crate::screen::ScreenId::Campaign);
+        let canvas = l2_view::Canvas::new(640, 480);
+        let mut rgba = vec![0u8; 640 * 480 * 4];
+        m.present(&assets, &canvas, &mut rgba);
+        assert_eq!(&rgba[..3], &[0, 0, 0]);
+    }
+}

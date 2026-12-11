@@ -146,8 +146,6 @@ pub const GROUP_OWNERLESS: usize = 99;
 /// roster always takes the plural, because `Ui_DrawUnitNoun`'s count argument
 /// is the literal 2.
 pub const NOUN_BASE: usize = 0x34;
-/// `L2.eng` group 100 — the county names, `map_slot * 20 + county`.
-pub const GROUP_COUNTY: usize = 100;
 pub const NOUN_TOTAL: usize = 0x48;
 
 /// `FUN_004093E0(0x20, 0x30, 0x1A, 0x19)` — **border set 1**, 26 × 25 cells of

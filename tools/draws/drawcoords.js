@@ -131,6 +131,10 @@ function nearMisses(rows) {
 
 function main() {
   const arg = f => { const i = process.argv.indexOf(f); return i < 0 ? null : process.argv[i + 1]; };
+  if (process.argv.includes('--check') && floorMissing().length) {
+    for (const k of floorMissing()) console.error(`drawcoords: ${STORE} has no floor.${k}`);
+    process.exit(1);
+  }
   if (!sd.corpusLoaded()) {
     // `docs/environment.md`: **absent is not wrong**, and a skip that reads as
     // a pass is what hid a broken fixture for weeks. Say which it is.
@@ -205,6 +209,13 @@ function main() {
 // one, a measurement is a number somebody once printed.
 const STORE = path.join(ROOT, 'docs', 'draw-coords.json');
 
+const FLOORS = ['compared', 'exact'];
+function floorMissing() {
+  let floor = {};
+  try { floor = JSON.parse(fs.readFileSync(STORE, 'utf8')).floor || {}; } catch { /* check() names a missing store */ }
+  return FLOORS.filter(k => !Number.isInteger(floor[k]));
+}
+
 function snapshot(rows) {
   const tally = f => rows.reduce((n, r) => n + f(r), 0);
   return {
@@ -231,7 +242,8 @@ function writeStore(snap) {
   const doc = {
     // Written, never typed. The reasons below are the one hand-kept field.
     generated_by: 'node tools/draws/drawcoords.js --write',
-    ...snap,
+    floor: { compared: snap.totals.compared, exact: snap.totals.exact },
+    near_misses: snap.near_misses,
   };
   const old = fs.existsSync(STORE) ? JSON.parse(fs.readFileSync(STORE, 'utf8')) : { near_misses: [] };
   const was = new Map((old.near_misses || []).map(n => [nearKey(n), n.reason]));
@@ -243,13 +255,9 @@ function writeStore(snap) {
 const nearKey = n => `${n.module} ${n.kind} ${n.original.name}@${n.original.x},${n.original.y}` +
   ` <- ${n.original.from} -> ${n.ours.name}@${n.ours.x},${n.ours.y}`;
 
-/**
- * Two-sided: the counts must be the stored ones, and the near misses must be
- * the stored set. A count that moves is not a defect on its own — it moves
- * whenever a screen gains a draw — but it is the only thing that makes the
- * stored figure a measurement rather than a memory, so it fails and
- * `--write` is the answer. A *new* near miss is the defect this exists for.
- */
+// #231: the tallies that move whenever a screen gains a draw are printed, not
+// stored. `floor` holds the two that only fall on a placement regression: a
+// pair lost, or a pair no longer exact. A new near miss fails as before.
 function check(snap) {
   if (!fs.existsSync(STORE)) {
     console.error(`\ndrawcoords: no ${STORE}; run node tools/draws/drawcoords.js --write`);
@@ -257,11 +265,11 @@ function check(snap) {
   }
   const stored = JSON.parse(fs.readFileSync(STORE, 'utf8'));
   let bad = 0;
-  for (const [k, v] of Object.entries(snap.totals)) {
-    if (stored.totals[k] !== v) {
+  for (const k of FLOORS) {
+    const least = stored.floor[k];
+    if (snap.totals[k] < least) {
       bad++;
-      console.error(`drawcoords: ${k} is ${v}, the stored figure is ${stored.totals[k]}` +
-        (k === 'exact' && v < stored.totals[k] ? ' — a fall here is a placement regression' : ''));
+      console.error(`drawcoords: ${k} fell to ${snap.totals[k]} from ${least}: a placement regression`);
     }
   }
   const was = new Set((stored.near_misses || []).map(nearKey));
@@ -275,7 +283,7 @@ function check(snap) {
   for (const k of was) { bad++; console.error(`drawcoords: the stored near miss ${k} is gone — --write`); }
   if (!bad) {
     console.log(`\ndrawcoords: ${snap.totals.compared} compared, ${snap.totals.exact} exact, ` +
-      `${snap.near_misses.length} near misses, all as stored.`);
+      `${snap.near_misses.length} near misses as stored, no fall below the floor.`);
   } else {
     console.error('  run: node tools/draws/drawcoords.js --write');
   }

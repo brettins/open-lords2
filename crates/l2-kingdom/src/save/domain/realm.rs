@@ -119,6 +119,7 @@ impl Decode for crate::realm::Pair {
             has_mail: input.bool()?,
             help_price_multiple: input.u8()?,
             gift_offered: input.i32()?,
+            alliance_offered: false,
         })
     }
 }

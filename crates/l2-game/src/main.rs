@@ -7,6 +7,7 @@
 
 mod app_frame;
 mod events;
+mod frame_log;
 
 mod app;
 mod grab;
@@ -55,6 +56,8 @@ struct App {
     alt: bool,
     /// What `prefs.ini` last held; `persist_prefs` writes on a difference.
     saved_prefs: l2_game::game::Prefs,
+    /// C301: the last `prefs::save` failed.
+    prefs_unwritten: bool,
     last_press: Option<(Instant, (i32, i32))>,
     /// **`DAT_004EABC2`'s left bit**
     /// derives from it. In the library so a test can drive it without a window;
@@ -76,6 +79,9 @@ struct App {
     remote: Option<remote::Remote>,
     /// [D] ours, #192.
     grab: l2_game::pointer_grab::Grab,
+    frame_log: frame_log::FrameLog,
+    /// [D] ours, #223.
+    repaint: l2_game::screen::repaint::Repaint,
 }
 
 /// #47: the player's own `.l2map` files, after any a mod ships.
@@ -91,6 +97,7 @@ fn add_user_maps(assets: &mut Assets) {
 }
 
 fn main() {
+    l2_game::saves::use_profile();
     launch::panic_hook();
     if let Err(e) = run() {
         launch::fatal(&e.to_string());
@@ -100,7 +107,7 @@ fn main() {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let launch::Args { dir, mods, sound, verify, net } = launch::args();
     let prefs = l2_game::prefs::load();
-    let dir = launch::install_dir(dir, &prefs);
+    let dir = launch::install_dir(dir, verify.is_none().then_some(&prefs));
     if let Some(path) = verify {
         // [D] headless: a replay panic goes to stderr, not the crash box, C240.
         drop(std::panic::take_hook());
@@ -137,6 +144,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         c.owner = 0;
     }
     game.prefs = prefs;
+    l2_game::tip::recall(&mut game);
     launch::install_id(&mut game.prefs);
     println!(
         "{} counties, {} owned by realm {}, {} {} - a NEW world; the front end starts the real one",
@@ -186,6 +194,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ctrl: false,
         alt: false,
         saved_prefs: prefs,
+        prefs_unwritten: false,
         last_press: None,
         left: l2_game::input::LeftButton::new(),
         pointer: l2_game::cursor::Pointer::Arrow,
@@ -204,7 +213,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         net: None,
         live: None,
         remote: remote::Remote::from_env(),
+        frame_log: frame_log::FrameLog::new(),
         grab: Default::default(),
+        repaint: Default::default(),
     };
 
     let event_loop = EventLoop::new()?;
@@ -212,8 +223,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     event_loop.run_app(&mut app)?;
     // `FUN_0049767D`'s `Options_Save()` (`00490000.c:3084`), reached only from
     // `0x0040EBFE` after the message loop ends.
-    if let Err(e) = l2_game::prefs::save(&app.game.prefs) {
-        eprintln!("preferences: {e}");
+    // [D] C301: only a block that changed, so a copy that exits late puts nothing back.
+    app.persist_prefs();
+    if app.prefs_unwritten {
+        app.write_prefs();
     }
     Ok(())
 }

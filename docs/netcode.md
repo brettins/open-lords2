@@ -1397,10 +1397,14 @@ have enabled.
   better than implying a protection that does not exist.
   What a command *does* is checked (#160): `Game::apply` refuses a command that names a
   county or unit its seat does not own, an index past the end, or a negative amount
-  (`command/admit.rs`). A refusal is a no-op on every peer, because the verdict reads only the
+  (`command/admit.rs`). In a battle, only the choosing seat answers the question, autocalcs or
+  retreats (the other side reads `g_battleChoiceOwner` 2, as in the original); only the
+  garrison sallies, and the battle is settled only once it is over. A refusal is a no-op on every peer, because the verdict reads only the
   digested world, the seat table and the payload, and it is logged on each seat.
   A new command does not compile without its claims, and fails `admit_tests.rs` until it has
   a row there.
+  Consent is recorded in the world, as #29 records a gift: `FormAlliance` takes up only an
+  alliance `Pair::alliance_offered` holds, set by an AI's prompt or a letter of kind 3.
 - **No encryption or authentication in v1.** Sessions are between people who
   exchanged an address out of band. If this ever ships to strangers, it becomes
   a `Transport` concern and is solved there, not by sprinkling it through the

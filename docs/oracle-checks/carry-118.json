@@ -1,0 +1,139 @@
+{
+  "reviewed": "a3af9a2beb51aae7cd907992b0a195313474795d",
+  "date": "2026-12-10",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 9,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 14,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "C282: west/east read against the shown frame columns for DAT_004E65A0; at 640 the same as x <= 0 / x >= 639. The cite 00430000.c:131 is line 132 in the corpus."
+    },
+    {
+      "file": "crates/l2-game/src/edge_scroll.rs",
+      "line": 18,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 245,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/turns.rs",
+      "line": 110,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
+      "line": 53,
+      "address": "0x0042FF10",
+      "verdict": "mismatch",
+      "note": "Map_EdgeScroll calls Map_ScrollStep before returning 1 (00430000.c:181), so the map steps on the frame the 0x04 arm closes the panel; ours only pops and steps the map on a later frame."
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs",
+      "line": 319,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 335,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 348,
+      "address": "0x00431F59",
+      "verdict": "departure",
+      "note": "C291: the battle step multiplied by wide.scale zoomed out."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 250,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "C285/C282: a stored pointer outside the shown columns is no edge; at 640 shown is always (0,640) and the pointer is clamped into it, so Map_EdgeScroll's reading is unchanged."
+    },
+    {
+      "file": "crates/l2-view/src/campaign/view.rs",
+      "line": 125,
+      "address": "0x004081A6",
+      "verdict": "departure",
+      "note": "C305: bottom() capped at 480; at 640 NEAR stays 474 = Clip_Vertical(0x18,0x1DA), FAR 408."
+    },
+    {
+      "file": "crates/l2-view/src/campaign/view.rs",
+      "line": 149,
+      "address": "0x004081A6",
+      "verdict": "departure",
+      "note": "C305: widened calls filled only after the extra <= 0 return, so 640 keeps 30 rows."
+    },
+    {
+      "file": "crates/l2-view/src/campaign/view.rs",
+      "line": 161,
+      "address": "0x004081A6",
+      "verdict": "departure",
+      "note": "C305: NEAR 31 rows on a wide frame; 640 keeps 30 (widened returns before filled)."
+    },
+    {
+      "file": "crates/l2-view/src/scene/wide.rs",
+      "line": 125,
+      "address": "0x0047ED34",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/turns.rs",
+      "line": 107,
+      "address": "0x00498270",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-view/src/campaign/view.rs",
+      "line": 179,
+      "address": "0x00429B1D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/drawing.rs",
+      "line": 107,
+      "address": "0x0042F306",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs",
+      "line": 92,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/field.rs",
+      "line": 75,
+      "address": "0x00479CF7",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

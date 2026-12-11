@@ -31,3 +31,15 @@ fn a_locked_row_gives_up_its_summary_not_its_lock() {
     }
 }
 
+
+/// #153: every group heading, centred with a rule either side, fits the list's span with
+/// at least 16 px of rule per side. Ablation: a heading of a sentence.
+#[test]
+fn every_group_heading_fits_between_its_rules() {
+    let (_, assets) = world!();
+    let body = assets.shell.body.as_ref().expect("Fntl2_14.pl8");
+    for s in l2_kingdom::Section::ALL {
+        let w = body.width(s.heading());
+        assert!(w + 2 * (8 + 16) <= QUIRK_TEXT_RIGHT - 0x20, "{} is {w} px", s.heading());
+    }
+}

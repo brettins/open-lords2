@@ -18,6 +18,10 @@ impl Screen for MapScreen {
         self.move_order.is_some().then_some(0x10)
     }
 
+    fn map_zoom_far(&self) -> Option<bool> {
+        Some(self.zoom.id == FAR.id)
+    }
+
     fn minimap_mode(&self) -> Option<u8> {
         Some(self.minimap_mode as u8)
     }

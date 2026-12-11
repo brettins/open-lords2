@@ -155,4 +155,4 @@ pub use unit::{Mercenaries, TroopType, Unit, UnitKind, Units, MAX_UNITS};
 pub use l2_net::Pcg32;
 
 /// `docs/decisions.md` C62.
-pub use l2_net::{Quirk, Quirks};
+pub use l2_net::{Quirk, Quirks, Section};

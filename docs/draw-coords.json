@@ -1,14 +1,8 @@
 {
   "generated_by": "node tools/draws/drawcoords.js --write",
-  "totals": {
+  "floor": {
     "compared": 149,
-    "exact": 147,
-    "original_points": 553,
-    "original_blind": 479,
-    "our_points": 189,
-    "our_blind": 505,
-    "original_only": 404,
-    "ours_only": 40
+    "exact": 147
   },
   "near_misses": [
     {
@@ -46,7 +40,7 @@
       "ours": {
         "name": "blit",
         "file": "county/draw/screen/graph.rs",
-        "line": 63,
+        "line": 60,
         "x": 33,
         "y": 85,
         "w": null

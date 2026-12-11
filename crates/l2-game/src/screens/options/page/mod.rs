@@ -43,9 +43,6 @@ pub const DISPLAY_F5_NOTE_AT: (i32, i32) = (0x48, 0x108);
 /// [D] C283: a row of ours is the originals' pitch, 0x20.
 pub const OURS_ROW_H: i32 = 0x20;
 
-/// [D] ours, #192: the Keep mouse row's note, a body line under its word, in the pitch.
-pub const KEEP_NOTE_DY: i32 = 16;
-
 /// [D] C290: one row slot under the original's last row, holding [`OURS_CAPTION`].
 pub const DIVIDER_H: i32 = OURS_ROW_H;
 /// [D] C290: our words; no `L2.eng` group names the rows of ours.
@@ -102,9 +99,11 @@ pub enum Setting {
     BattleZoom,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
+    /// [D] ours, C301: `Prefs::tips_once`, Yes by default.
+    TipsOnce,
     /// [D] ours, #155: `Prefs::wasd_pan`.
     WasdPan,
-    /// [D] ours, #192: `Prefs::keep_pointer`, three states.
+    /// [D] ours, #192: `Prefs::keep_pointer`.
     KeepPointer,
     /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
     OriginalBugs,
@@ -236,7 +235,7 @@ const ADVANCED: &[Row] = &[
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-keep-pointer", Delayed),
-        words: Words::Keep,
+        words: Words::YesNo,
         setting: Setting::KeepPointer,
     },
     Row {
@@ -386,6 +385,15 @@ const HELP: &[Row] = &[
         kind: crate::arm!("0x00434942/opt-game-help-contents", Delayed),
         words: Words::YesNo,
         setting: Setting::StartGameHelp,
+    },
+    Row {
+        label: Label::Ours("Tips once"),
+        label_at: (0x80, 0x100 + DIVIDER_H + OURS_ROW_H),
+        state_x: 0x120,
+        widget_at: (240, 252 + DIVIDER_H + OURS_ROW_H),
+        kind: crate::arm!("ours/opt-tips-once", Delayed),
+        words: Words::YesNo,
+        setting: Setting::TipsOnce,
     },
 ];
 

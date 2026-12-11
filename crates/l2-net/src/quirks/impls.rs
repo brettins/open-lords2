@@ -137,6 +137,29 @@ impl Quirk {
         }
     }
 
+    /// [D] #153: the bugs page's group; a new variant does not build without one.
+    pub const fn section(self) -> Section {
+        match self {
+            Quirk::HarvestIgnoresLabourCap
+            | Quirk::LostFieldCutsCropAgain
+            | Quirk::UnsownFieldLooksSown
+            | Quirk::SplitShortfallGoesUneaten
+            | Quirk::AnyAleFillsATinyVillage => Section::FarmingAndFood,
+            Quirk::EventDeckParityLocksOutEvenCounties
+            | Quirk::FoundWeaponFollowsCountyId
+            | Quirk::EmpireTaxHappinessWraps
+            | Quirk::InflowListHasNoBreak
+            | Quirk::ExtinctCountyRecordsNegativeDeaths
+            | Quirk::AiUnrestDeadBand
+            | Quirk::FullHealthBandsGood => Section::Counties,
+            Quirk::UnownedCountyTradesUnchecked | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
+            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting => Section::ArmiesAndBattles,
+            Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
+                Section::Winning
+            }
+        }
+    }
+
     /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21.
     pub const fn fixed_online(self) -> bool {
         matches!(
@@ -228,3 +251,36 @@ impl Quirks {
     }
 }
 
+
+/// [D] #153: the bugs page's groups, in the order it lists them; display and sound first (#108).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Section {
+    ScreenAndSound,
+    FarmingAndFood,
+    Counties,
+    TradeAndBuilding,
+    ArmiesAndBattles,
+    Winning,
+}
+
+impl Section {
+    pub const ALL: [Section; 6] = [
+        Section::ScreenAndSound,
+        Section::FarmingAndFood,
+        Section::Counties,
+        Section::TradeAndBuilding,
+        Section::ArmiesAndBattles,
+        Section::Winning,
+    ];
+
+    pub const fn heading(self) -> &'static str {
+        match self {
+            Section::ScreenAndSound => "Screen and sound",
+            Section::FarmingAndFood => "Farming and food",
+            Section::Counties => "Counties and people",
+            Section::TradeAndBuilding => "Trade and building",
+            Section::ArmiesAndBattles => "Armies and battles",
+            Section::Winning => "Winning",
+        }
+    }
+}

@@ -242,10 +242,7 @@ pub fn trace_scenario(name: &str) -> Option<(Vec<trace::Record>, PathBuf)> {
     let text = std::fs::read_to_string(scenarios_dir().join(format!("{name}.jsonl")))
         .expect("the scenario exists");
     let steps = script::parse(&text).expect("the scenario parses");
-    let Some(mut run) = Run::launch() else {
-        eprintln!("skip: no game install");
-        return None;
-    };
+    let mut run = Run::launch()?;
     let dir = std::env::var_os("L2_TRACE_OUT")
         .map_or_else(|| PathBuf::from(env!("CARGO_TARGET_TMPDIR")), PathBuf::from);
     run.shots = Some(shot::Shots { dir: dir.clone(), name: name.into(), next: 0 });
@@ -269,7 +266,7 @@ fn the_differs_scenarios_write_traces() {
     let names = std::env::var("L2_TRACE_SCENARIOS")
         .unwrap_or_else(|_| "launch,newgame-original,newgame-new,zoom-map,endturn-england,endturn-year,raise-army".into());
     for name in names.split(',') {
-        let Some((records, out)) = trace_scenario(name) else { return };
+        let Some((records, out)) = trace_scenario(name) else { l2_testkit::skip!("no game install") };
         let failed = records.iter().find(|r| r.kind == "failed").map(|r| r.to_json());
         eprintln!("{name}: {} records -> {} {failed:?}", records.len(), out.display());
     }
@@ -277,7 +274,7 @@ fn the_differs_scenarios_write_traces() {
 
 #[test]
 fn launch_to_menu_reaches_the_title_page_and_writes_a_trace() {
-    let Some((records, out)) = trace_scenario("launch-to-menu") else { return };
+    let Some((records, out)) = trace_scenario("launch-to-menu") else { l2_testkit::skip!("no game install") };
     eprintln!("{} records -> {}", records.len(), out.display());
     let screens: Vec<_> = records.iter().filter(|r| r.kind == "screen").collect();
     assert!(

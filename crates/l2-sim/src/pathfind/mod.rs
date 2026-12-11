@@ -8,8 +8,7 @@ mod search_part;
 pub use search_part::*;
 mod tests_part;
 
-pub const DIM: usize = 80;
-pub const CELLS: usize = DIM * DIM;
+pub use crate::terrain::{CELLS, DIM};
 
 pub const OCCUPIED: u16 = 998;
 pub const IMPASSABLE: u16 = 999;

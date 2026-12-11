@@ -80,6 +80,12 @@ pub trait Screen {
         None
     }
 
+    /// `g_mapZoom` (`0x0057CB18`) is a global in the original; here the campaign map's
+    /// zoom, which the machine copies to `Game::map_zoom_far` before `Map_EdgeScroll` reads it. C285.
+    fn map_zoom_far(&self) -> Option<bool> {
+        None
+    }
+
     fn palette(&self) -> Option<&'static str> {
         None
     }

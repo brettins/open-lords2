@@ -36,7 +36,8 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
 
 /// The oldest version this build reads. [D] ours, C239: raised to `VERSION` unless the
 /// change is a pure addition with defaults and the previous release's reader is kept.
-pub const MIN_READABLE: u32 = VERSION;
+/// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer.
+pub const MIN_READABLE: u32 = 37;
 
 pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
     if bytes.len() < HEADER_LEN + 8 || bytes[..8] != MAGIC {
@@ -73,6 +74,11 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
 
     let mut reader = Reader::new(body);
     let mut kingdom = decode_kingdom(&mut reader, tables)?;
+    if version >= 38 {
+        for pair in kingdom.realms.iter_mut().flat_map(|r| &mut r.pairs) {
+            pair.alliance_offered = reader.bool()?;
+        }
+    }
     reader.finish()?;
     kingdom.tables = tables;
     crate::station::check(&kingdom.counties, &kingdom.campaign.units).map_err(LoadError::Station)?;
@@ -135,6 +141,12 @@ impl Encode for Kingdom {
 
         out.section("diplomacy");
         encode_diplomacy(&self.diplomacy, out);
+
+        // Version 38, last so that a version-37 body is this one without it (C239).
+        out.section("alliance_offers");
+        for pair in self.realms.iter().flat_map(|r| &r.pairs) {
+            out.bool(pair.alliance_offered);
+        }
     }
 }
 

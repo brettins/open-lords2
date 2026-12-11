@@ -12474,6 +12474,8 @@ The original runs from its own folder and looks for nothing (`Ini_ReadConfig` `0
 
 **C239 — Save formats are frozen within a release; a save of another format says so.**
 Both layers carry a format version (`l2_game::save::VERSION`, the world's `l2_kingdom::save::VERSION`) and refuse any other with `UnsupportedVersion { found, supported }`. The policy: within a release neither format changes. A release that changes one bumps its `VERSION`, and keeps a reader for the previous release's version only when the change is a pure addition with defaults; then `MIN_READABLE` (beside each `VERSION`) is lowered to that version and a fixture of it must load (`every_fixture_either_loads_or_is_refused_on_its_version`). Otherwise `MIN_READABLE` equals `VERSION`. Between releases, on `main`, versions move freely and old saves are refused.
+> **Amended (#214):** on `main` too, a bump keeps the previous version readable, or says it
+> cannot in its PR title and goes to the maintainer first (`docs/agents.md` *A save format bump*).
 
 The refusal is `[D]` ours on screen: *"This save was made by an older (or newer) build of the game (save format N; this build reads M)."*, drawn in the save box's failure line under its latch (`SaveLoad_Tick` `0x004AD9F0` :5791-5794) on both the front-end and the in-game box, and held until the name is edited. No `L2.eng` string says this; 40/4 *"File error. Operation canceled."* stays for every other failure, and an in-game failure that is not a version still closes the box as the original's does (:5746). The original's `.sav` is an unversioned memory dump and has no equivalent to cite.
 
@@ -13201,6 +13203,79 @@ battle screen itself.
 *Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
+
+**C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
+Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
+`FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from
+`Opt_ToggleTipScreens`, and the table (`0x004F0298`) is outside the `g_options` block
+`Options_Save` writes, so the original shows every tip again on each launch. Off is that.
+**On is the default, a deliberate departure from the original by the maintainer's choice** (2026-12-08:
+"Disable showing tips on launch after the first time, even in classic mode"), so #133's Classic
+preset does not turn it off; a `prefs.ini` from before the key reads as on. Each tip shows the
+first time its screen is met, on whichever launch that is, and never again.
+On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
+`TipsRead=`: `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
+window, not where `Tip_Show` sets the byte, so a tip posted and never closed shows again;
+`App::persist_prefs` writes it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
+clears the bits with the table, so off and on shows them all again; turning the switch on keeps
+the tips of the run, turning it off keeps none. lords2-hd shows each scroll once.
+**The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
+`prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
+a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone
+calls (`tests/player_folder.rs` counts the call sites). One test wrote the real `prefs.ini`:
+`net_game/live_drop.rs` runs the binary with `--verify-replay`, and `launch::install_dir`
+remembered the install it was handed. The child now gets `LORDS2_SAVES`, and `--verify-replay`
+remembers nothing. The save after the event loop (`0x0040EBFE`) writes only a block that changed,
+so a copy of the game that exits late no longer reverts what another changed.
+
+**C305 — On a wide frame the map runs to the frame's last line, and the battlefield's part-column sits at the frame's left edge.**
+The maintainer, playing on a wide screen: the side panel was taller than the map, with about 10 px of
+black under the map beside it (#165). The original's near view ends at 474: `Map_DrawPathMarker`
+(`0x004081A6`) calls `Clip_Vertical(0x18, 0x1DA)`, and `DAT_00553254` and `FUN_00429BA4` agree
+(`docs/screens.md` §1.3) `[D]`; at 640 the panel's last six lines stand beside that. **On a frame wider
+than 640** `Zoom::widened` adds one near row, so the view, its clip and its hit test reach line 480,
+a part-row clipped `[D]`; at 640 the original's 474 stays. The south limit keeps the original's
+30 rows (`Map_ClampScroll` `0x00429B1D`, `0x80 - g_mapViewRows`), so row 127 stays whole and the
+part-row under it is the map's edge. FAR already shows all 128 map rows, so its
+band ends at 408 at any width.
+The UX review of #95 found a black band up to 21 px wide beside the panel with the battlefield
+scrolled fully east (#177): C300 lined the whole columns up from the frame's left edge, so a
+part-column fell at the panel, and at the east limit it was cell 80, which does not exist. Now
+`scene::Wide` lines them up from the panel, and a part-column falls at the frame's left edge, where
+the clamp's west limit shows it as a margin beside cell 0 `[D]`. Where the field is whole columns, the
+placement is C300's. Cells 0 and 79 can each still be seen whole (`first_whole`, `last_whole`).
+Also #130: a map built again at NEAR kept a far flag a far map left, and `Map_EdgeScroll` refused
+the edge. `Map_InitMode` (`0x00498270`) zeroes `g_mapZoom` at the map's bring-up; ours copies the
+map's zoom (`Screen::map_zoom_far`) to `Game::map_zoom_far` before `Machine::scroll_dir` each frame.
+Rejected: painting the band as a border (invented art beside the panel). Tests:
+`campaign` `a_wide_near_view_runs_to_the_frames_last_line`; `scene::wide`
+`a_wide_field_keeps_the_original_window_in_its_middle`; map `a_map_built_again_at_near_scrolls_on_its_first_frame`;
+each ablated.
+
+**C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
+A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the
+pointer. Two causes, both measured (`LORDS2_REMOTE`'s `timing <name>`, `frame_log.rs`; the numbers
+are in the pull request, not here). `Canvas::to_rgba_at` wrote the 3840 x 1920 buffer one logical
+pixel at a time on one core, longer than a tick, so the battle was presented at well under the
+tick rate. And `about_to_wait` redrew only when a 16 ms tick was owed, so a pointer move waited for
+the next tick whatever the display's rate. `App_WinMain` (`0x0040E9AB`) draws on every idle pass
+with no wait `[V]` (`clock.rs`), so a tick-bound picture was ours, not the original's.
+**Now.** `screen::repaint::Repaint::wake` is the loop's one rule: a dirty picture asks the window
+for a redraw on any wake, tick or not, and `App::present` draws it when the redraw comes, from the
+state of that moment, so each display frame shows the latest pointer. A window that is sent no
+redraw for `HIDDEN_TICKS` is drawn on the tick as before `[I]`. `l2_view::rgba` builds each logical
+row once and copies it down, a fine block as `k / FINE` copies of its plane pixels, across up to
+four threads; `rgba_tests.rs` keeps the per-pixel rule and holds the two equal at every scale.
+The buffer is fitted on every redraw: before, a tick's redraw skipped `fit_buffer`, and a
+zoomed-out field stayed at the frame's 480 lines until a pointer event fell between a tick and its
+present. Ticks, commands and the digest are untouched: no tick runs in a paint, and
+`screens/battlefield/frame_tests.rs` holds a drag's selection, outbox and runner hash equal
+however often it is painted.
+**Left alone.** The pointer reaches a screen in frame pixels (`input::window::to_canvas`), so at
+2160 lines the box corner moves in 4-pixel steps of the screen (#157 draws the interface finer).
+Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3`) `[V]`, on the
+tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
+field is repainted whole each time; a cached field layer is #237.
 
 **C301 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
 A player's report: units inside a fort's garrison could be selected on the map and shown a march

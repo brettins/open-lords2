@@ -8,7 +8,7 @@ use std::process::{Command, Output};
 
 #[test]
 fn a_duplicate_in_any_series_is_an_error() {
-    let Some(tree) = Tree::new("dupe") else { return };
+    let Some(tree) = Tree::new("dupe") else { l2_testkit::skip!("no node") };
     tree.append("docs/bugs.md", "\n### B2 — the same number as the row above\n");
     let out = tree.run(&["--check"]);
     assert!(!out.status.success(), "--check passed two B2s");
@@ -17,7 +17,7 @@ fn a_duplicate_in_any_series_is_an_error() {
 
 #[test]
 fn assign_numbers_a_correction_across_the_tree() {
-    let Some(tree) = Tree::new("assign") else { return };
+    let Some(tree) = Tree::new("assign") else { l2_testkit::skip!("no node") };
     let (one, two) = (tag('C', "slug"), tag('C', "slug-two"));
     tree.append(
         "docs/decisions.md",
@@ -44,7 +44,7 @@ fn assign_numbers_a_correction_across_the_tree() {
 
 #[test]
 fn assign_numbers_a_dead_code_entry_in_its_own_series() {
-    let Some(tree) = Tree::new("assign-d") else { return };
+    let Some(tree) = Tree::new("assign-d") else { l2_testkit::skip!("no node") };
     let t = tag('D', "slider-widget");
     tree.append("docs/bugs.md", &format!("| **{t}** | A slider widget nothing instantiates. | [V] |\n"));
     tree.write("crates/x/tests/sfx.rs", format!("const DEAD: &str = \"{t}\";\n"));
@@ -58,7 +58,7 @@ fn assign_numbers_a_dead_code_entry_in_its_own_series() {
 
 #[test]
 fn assign_changes_only_the_tag_bytes() {
-    let Some(tree) = Tree::new("bytes") else { return };
+    let Some(tree) = Tree::new("bytes") else { l2_testkit::skip!("no node") };
     let t = tag('C', "bytes");
     tree.append("docs/decisions.md", &format!("\n**{t} — Read and write bytes.**\n"));
     let original = |t: &str| -> Vec<u8> {
@@ -87,7 +87,7 @@ fn assign_changes_only_the_tag_bytes() {
 /// beside the invisible one, and the snapshot comparison fails.
 #[test]
 fn assign_refuses_and_changes_nothing() {
-    let Some(tree) = Tree::new("refuse") else { return };
+    let Some(tree) = Tree::new("refuse") else { l2_testkit::skip!("no node") };
     let t = tag('C', "real");
     tree.append("docs/decisions.md", &format!("\n**{t} — A real placeholder.**\n"));
     tree.append("crates/x/src/lib.rs", &format!("// {}\n", tag('C', "cited-only")));

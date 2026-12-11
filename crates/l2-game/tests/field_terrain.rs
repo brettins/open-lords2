@@ -78,15 +78,9 @@ fn a_field_battle_deploys_onto_terrain_and_a_blank_field_has_none() {
 /// directory record 16 bytes wide with its 24-bit offset at `+0x0C`. **[V]**
 #[test]
 fn the_shipped_batfield_holds_forty_eight_fields() {
-    let Some(dir) = l2_testkit::install_dir() else {
-        println!("SKIP the_shipped_batfield_holds_forty_eight_fields: no LORDS2_DIR");
-        return;
-    };
-    let path = dir.join(FieldSheets::FILE);
-    let Ok(bytes) = std::fs::read(&path) else {
-        println!("SKIP the_shipped_batfield_holds_forty_eight_fields: no {}", path.display());
-        return;
-    };
+    let _ = l2_testkit::install!();
+    let path = l2_testkit::install_file(FieldSheets::FILE).expect("the install holds batfield.pl8");
+    let bytes = std::fs::read(&path).expect("batfield.pl8 reads");
     let sheets = FieldSheets::parse(&bytes).expect("batfield.pl8 parses");
     assert_eq!(sheets.len(), FieldSheets::PLAYLIST, "the playlist at 0x0057CAE0 scatters 48");
     let mut featured = 0;
