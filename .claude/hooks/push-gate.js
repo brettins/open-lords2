@@ -37,7 +37,7 @@ function tryGit(cwd, ...args) {
 }
 const lines = (s) => (s ? s.split('\n').filter(Boolean) : []);
 
-const { shellDir, startDir, unquote } = require('./shell-dir');
+const { shellDir, startDir, unquote, word } = require('./shell-dir');
 
 const VALUED = /^(-o|--push-option|--repo|--receive-pack|--exec)$/;
 const short = (ref) => (ref || '').replace(/^refs\/heads\//, '');
@@ -152,8 +152,18 @@ function main(command, from) {
   const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|[^\s;&|)]+)\s+)?push\b([^;&|)\n]*)/.exec(command);
   if (!push || /--dry-run|(^|\s)-n(\s|$)/.test(push[2])) return 0;
   const at = shellDir(command, push.index, from);
-  const repo = tryGit(push[1] ? path.resolve(at, unquote(push[1])) : at, 'rev-parse', '--show-toplevel');
-  if (!repo) return 0;
+  const dir = push[1] ? path.resolve(at, word(push[1])) : at;
+  const repo = tryGit(dir, 'rev-parse', '--show-toplevel');
+  // Issue #39. Ablation: this block; four cd.sh cases want 2.
+  if (!repo) {
+    process.stderr.write(
+      `Blocked: no git repository at ${dir}, so this push cannot be checked (docs/agents.md *Before a push*).\n` +
+        "The hook reads the command before the shell runs it: $VARs stay unexpanded. Give the repository's absolute path:\n" +
+        '    cd /abs/path/to/repository && git push\n' +
+        '    git -C /abs/path/to/repository push\n'
+    );
+    return 2;
+  }
   const ts = targets(repo, push[2]);
   const protectedBranch = (d) => /^(main|master)$/.test(d || '');
   const spans = ts.filter((t) => !t.deletion).map((t) => span(repo, t)).filter(Boolean);
