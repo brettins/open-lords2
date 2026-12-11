@@ -1,16 +1,16 @@
-{ "reviewed": "b8c51e26b833c2abf06ad1a33381223fad319a47",
+{ "reviewed": "5f1e3d4f68d4a5550bd1cccc8a2924a64d0dbb18",
   "date": "2026-12-10",
   "behaviours": [
-    { "file": "crates/l2-game/src/screens/confirm.rs", "line": 165,
+    { "file": "crates/l2-game/src/screens/confirm.rs", "line": 164,
       "address": "0x00433DEB", "verdict": "match",
       "note": "" },
     { "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs", "line": 253,
       "address": "0x00433DEB", "verdict": "match",
       "note": "" },
-    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 274,
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 271,
       "address": "0x00433DEB", "verdict": "match",
       "note": "" },
-    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 285,
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 282,
       "address": "0x00433DEB", "verdict": "match",
       "note": "" }
   ] }
