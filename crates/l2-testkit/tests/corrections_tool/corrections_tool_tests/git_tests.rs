@@ -24,7 +24,7 @@ impl Tree {
 /// `readLogs` removed lets --assign number a half-merged log.
 #[test]
 fn a_log_holding_conflict_markers_is_refused_by_every_mode() {
-    let Some(tree) = Tree::new("conflicted") else { return };
+    let Some(tree) = Tree::new("conflicted") else { l2_testkit::skip!("no node") };
     let one = tag('C', "half");
     tree.append("docs/decisions.md", &format!("\n<<<<<<< HEAD\n**{one} — ours.**\n=======\n**C3 — theirs.**\n>>>>>>> b\n"));
     let before = tree.snapshot();
@@ -40,9 +40,9 @@ fn a_log_holding_conflict_markers_is_refused_by_every_mode() {
 /// makes `--at HEAD` read the clean worktree and pass.
 #[test]
 fn check_at_head_sees_the_placeholder_the_worktree_no_longer_has() {
-    let Some(tree) = Tree::new("at-head") else { return };
+    let Some(tree) = Tree::new("at-head") else { l2_testkit::skip!("no node") };
     if !tree.git(&["init", "-q"]).status.success() {
-        return;
+        l2_testkit::skip!("git init failed");
     }
     tree.commit_all("base");
     let one = tag('C', "late");
@@ -59,9 +59,9 @@ fn check_at_head_sees_the_placeholder_the_worktree_no_longer_has() {
 /// early leaves the merge commit holding the placeholder.
 #[test]
 fn assign_during_a_merge_stages_what_it_wrote() {
-    let Some(tree) = Tree::new("merging") else { return };
+    let Some(tree) = Tree::new("merging") else { l2_testkit::skip!("no node") };
     if !tree.git(&["init", "-q"]).status.success() {
-        return;
+        l2_testkit::skip!("git init failed");
     }
     tree.git(&["symbolic-ref", "HEAD", "refs/heads/main"]);
     tree.commit_all("base");

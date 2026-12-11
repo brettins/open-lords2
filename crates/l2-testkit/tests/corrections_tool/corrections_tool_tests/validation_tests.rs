@@ -8,7 +8,7 @@ use std::process::{Command, Output};
 
 #[test]
 fn the_base_tree_passes_and_its_two_d_series_are_two_series() {
-    let Some(tree) = Tree::new("base") else { return };
+    let Some(tree) = Tree::new("base") else { l2_testkit::skip!("no node") };
     let out = tree.run(&["--check"]);
     assert!(out.status.success(), "the base tree fails --check:\n{}", err(&out));
     assert!(err(&out).contains("2 corrections (C1..C2)"), "{}", err(&out));
@@ -34,11 +34,11 @@ fn a_markdown_heading_is_an_error_naming_its_line() {
         format!("## {}", tag('C', "slug")),
         format!("### **{} — the bold inside a heading**", tag('C', "arms-county")),
     ] {
-        let Some(tree) = Tree::new("markdown-heading") else { return };
+        let Some(tree) = Tree::new("markdown-heading") else { l2_testkit::skip!("no node") };
         tree.append("docs/decisions.md", &format!("\n{line}\n\nIts prose.\n"));
         assert_malformed(&tree, "docs/decisions.md", &line, "Markdown heading");
     }
-    let Some(tree) = Tree::new("markdown-level") else { return };
+    let Some(tree) = Tree::new("markdown-level") else { l2_testkit::skip!("no node") };
     tree.append("docs/bugs.md", "\n## B4 — a bug at the wrong level\n");
     assert_malformed(&tree, "docs/bugs.md", "## B4", "level-2 heading");
 }
@@ -55,11 +55,11 @@ fn a_heading_without_its_em_dash_is_an_error_naming_its_line() {
         ("docs/bugs.md", "| **B4**| a cell closed tight |", "nothing after the id"),
     ];
     for (file, line, why) in cases {
-        let Some(tree) = Tree::new("dash") else { return };
+        let Some(tree) = Tree::new("dash") else { l2_testkit::skip!("no node") };
         tree.append(file, &format!("\n{line}\n"));
         assert_malformed(&tree, file, line, why);
     }
-    let Some(tree) = Tree::new("dash-placeholder") else { return };
+    let Some(tree) = Tree::new("dash-placeholder") else { l2_testkit::skip!("no node") };
     let line = format!("### {}: a colon", tag('B', "colon"));
     tree.append("docs/bugs.md", &format!("\n{line}\n"));
     assert_malformed(&tree, "docs/bugs.md", &line, "colon");
@@ -71,7 +71,7 @@ fn a_heading_without_its_em_dash_is_an_error_naming_its_line() {
 /// have been noticed at all.
 #[test]
 fn a_double_encoded_em_dash_is_an_error_that_names_the_encoding() {
-    let Some(tree) = Tree::new("mojibake") else { return };
+    let Some(tree) = Tree::new("mojibake") else { l2_testkit::skip!("no node") };
     let mut bytes = tree.read("docs/decisions.md");
     bytes.extend_from_slice(b"\n**C3 ");
     bytes.extend_from_slice(&MANGLED_EM_DASH);
@@ -84,7 +84,7 @@ fn a_double_encoded_em_dash_is_an_error_that_names_the_encoding() {
 /// entry fails this on `**C1's failure mode…`.
 #[test]
 fn prose_that_opens_with_an_id_is_not_a_heading() {
-    let Some(tree) = Tree::new("prose") else { return };
+    let Some(tree) = Tree::new("prose") else { l2_testkit::skip!("no node") };
     tree.append(
         "docs/decisions.md",
         "\n**C1's failure mode is not rare.**\n\n**C2 was right and it was half the fix.**\n",
@@ -107,7 +107,7 @@ fn prose_that_opens_with_an_id_is_not_a_heading() {
 /// assertion that carries it.
 #[test]
 fn every_placeholder_family_is_reported_with_the_number_it_would_take() {
-    let Some(tree) = Tree::new("families") else { return };
+    let Some(tree) = Tree::new("families") else { l2_testkit::skip!("no node") };
     tree.append(
         "docs/decisions.md",
         &format!("\n**{} — a decision.**\n\n**{} — a correction.**\n", tag('D', "dec"), tag('C', "corr")),

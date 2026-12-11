@@ -67,8 +67,7 @@ fn advanced_farming_saves_forecast_by_the_efficiency_ramp() {
         }
     }
     if checked == 0 {
-        eprintln!("no Advanced Farming save on this machine; nothing checked");
-        return;
+        l2_testkit::skip!("no Advanced Farming save on this machine");
     }
     assert!(ramped > 0, "no forecast differs from the flat 80, so the ramp is untested");
     eprintln!("{checked} forecasts, {ramped} off the flat 80");

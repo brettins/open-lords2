@@ -4,16 +4,18 @@
 //   node tools/review/mark.js code [<commit>] --findings <n> --summary "<text>"
 //   node tools/review/mark.js copy <file> --summary "<text>"
 //   node tools/review/mark.js reuse --summary "REUSE: <d> duplicate, <w> wrapper, <t> two facts @ <sha>"
+//   node tools/review/mark.js testkit
 //
 // `code` marks a commit (default HEAD) as code-reviewed up to and including
 // itself. `copy` marks the exact bytes of a body file as copy-reviewed; edit the
 // file afterwards and the mark no longer matches. `reuse` records the `reuse-check`
-// agent's verdict line at the commit it names; no hook reads it yet (#120). Markers live in
+// agent's verdict line at the commit it names; no hook reads it yet (#120). `testkit` runs
+// `cargo test -p l2-testkit --no-fail-fast` on a clean tree and marks HEAD when it passes (#231). Markers live in
 // <git-common-dir>/l2-reviews, shared by every worktree and never committed.
 
 'use strict';
 
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -29,12 +31,26 @@ function usage(why) {
   process.stderr.write(`mark.js: ${why}\n` +
     '  node tools/review/mark.js code [<commit>] --findings <n> --summary "<text>"\n' +
     '  node tools/review/mark.js copy <file> --summary "<text>"\n' +
-    '  node tools/review/mark.js reuse --summary "REUSE: <d> duplicate, <w> wrapper, <t> two facts @ <sha>"\n');
+    '  node tools/review/mark.js reuse --summary "REUSE: <d> duplicate, <w> wrapper, <t> two facts @ <sha>"\n' +
+    '  node tools/review/mark.js testkit\n');
   process.exit(1);
 }
 
 const args = process.argv.slice(2);
 const kind = args.shift();
+if (kind === 'testkit') {
+  const dirty = () => git('status', '--porcelain');
+  if (dirty()) usage('testkit marks a commit: commit or remove every change and untracked file first');
+  const commit = git('rev-parse', 'HEAD');
+  const run = spawnSync('cargo', ['test', '-p', 'l2-testkit', '--no-fail-fast'], { cwd: git('rev-parse', '--show-toplevel'), stdio: 'inherit' });
+  if (run.status !== 0) { process.stderr.write(`mark.js: ${run.error ? 'cargo did not start' : 'l2-testkit is red'}; nothing marked\n`); process.exit(1); }
+  if (git('rev-parse', 'HEAD') !== commit || dirty()) usage('the tree changed during the run; nothing marked');
+  const dir = path.join(path.resolve(git('rev-parse', '--git-common-dir')), 'l2-reviews');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `testkit-${commit}.json`), JSON.stringify({ commit, date: new Date().toISOString() }) + '\n');
+  console.log(`l2-testkit green at ${commit.slice(0, 9)}: marked`);
+  process.exit(0);
+}
 const summary = flag(args, '--summary');
 const findings = flag(args, '--findings');
 if (!summary || summary.trim().length < 10) usage('--summary says what the review found and what you did about it');

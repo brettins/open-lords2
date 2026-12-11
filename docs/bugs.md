@@ -378,6 +378,7 @@ switch would go. `armies.md` §7.1.
 | **B53** | **Dying at the same moment as the last opponent is scored a win**, because the opponents test is checked before the is-it-me test. | — | `victory.rs:670` — *"Strange, and reproduced."* |
 | **B54** | **`County_ChangeOwner` cannot eliminate anybody.** `Realm_RecountStrength` runs one statement *before* `g_counties[c].owner = newOwner`, so the county being lost is still counted and a realm losing its last county survives until its own step 0. | — | `victory.rs:199`; reproduced by our caller doing the same in the same order |
 | **B55** | **The realm message variant goes negative for a human.** `lord * 4 + rot − 4` with lord byte 0. | — | `realm.rs:365`, reproduced with a wrapping subtraction *"so the shape of the expression stays visible"* |
+| **B302** | **Taking the last county is told with an ordinary capture letter.** `County_ChangeOwner` (`0x004A72FE`) tests `countyCount == g_countyCount - 1` (`dec eax; cmp ecx,eax; jne` at `0x004A73EF`) for group 123 and has no test for `g_countyCount` itself, so the final capture falls to the share ladder, which reads the share without the county just taken (B293). On four counties that is 75 (on five, 80) and group 122, *"…brings the whole country within your grasp"* (`cmp ecx,0x50; jg` at `0x004A763E`); on six and more it is 125. Group 124, *"Congratulations, Sire! Your final victory…"*, sits between 123 and 125 and no call site passes it. The rival's 194 and the 225 it raises follow at his step 0 (B54), or at once when the capture was a battle that killed his last army. [V] on the code; [I] that 124 was meant for this capture. | issue #189 | `arrival.rs` `capture_record`; `tests/arrival` `taking_the_last_county_of_four_…`. No switch. |
 | **D1 →** | The score's gold bracket pays 50 flat, not 50/100/200. That is **dead code**, not a behavioural bug, and it is §5's D1 — the shipped *behaviour* is what we reproduce, and it is the one entry already switchable by data (§6.1). | [V] from the bytes | `tables.rs:1315` |
 
 ## 2.6a Starting and reloading a game
@@ -645,6 +646,27 @@ overlays, the path balls and the units are drawn in one pass, tile by tile in
 its units. A unit part-way
 across a step sorts with the deeper of its two tiles. The terrain pass, buildings and trees
 included, stays under every unit, as in the original.
+
+### B299 — A lord's last words, and the narrator's on a capture, are cut off when the film ends
+
+With Animations on, `Msg_DrawWindow` (`0x0047309E`) draws a capture (category `0x0D`) or a
+lord's fall (`0x0E`) as a window with a film in it: it calls `Msg_Dismiss`, `Smk_Play`, then
+`Msg_PlayVoice(DAT_004F0374, DAT_004F0354)` (`00470000.c:1930-1942`, `:2011-2028`), so the clip
+starts with the film and nothing ties their lengths. `Smk_PlayLoop` (`0x0042DBC7`) calls
+`Smk_OnFinished` (`0x0042E060`) on the last frame, the window goes, and `Smk_OnFinished` leaves
+the one-shot playing. The next `Msg_PlayVoice` (`0x004B35C1`) opens with `Sound_StopOneShot`:
+after the last opponent's fall that is group 225, *Victory!*, pulled by `Msg_Pump` on the next
+frame. `FUN_00475B41` picks the film by the game's age, and in the first six years a lord's is
+the shortest of the five; some of a lord's four takes of group 194 outlast it, as do some of
+the capture lines over the shortest capture film
+(`tests/movies/speech_hold.rs` measures the film and the clip from the install). `SmackWait` is
+`timeGetTime`, so Game Speed is not in it. Reported by the maintainer; issue #224. [V] on the
+code; not watched in the original.
+
+Reproduced: `screens::movie::MovieScreen` ends on the last frame. Presentation switch
+`l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the film's last frame
+until the clip's length has passed, so the next message opens after it; a click or a key still
+closes it at once, and with Speech off nothing is held.
 
 ## 2.10 Screens and navigation
 

@@ -206,7 +206,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "Wide" => i32::from(p.wide),
         "VideoScanlines" => i32::from(p.video_scanlines),
         "WasdPan" => i32::from(p.wasd_pan),
-        "KeepMouse" => p.keep_pointer.index(),
+        "KeepMouse" => i32::from(p.keep_pointer),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         _ => 0,
     }
@@ -228,7 +228,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "Wide" => p.wide = v != 0,
         "VideoScanlines" => p.video_scanlines = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
-        "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
+        "KeepMouse" => p.keep_pointer = v != 0,
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
@@ -354,7 +354,7 @@ mod tests {
             battle_zoomed_out: true,
             battle_controls: crate::game::BattleControls::Modern,
             wasd_pan: false,
-            keep_pointer: crate::pointer_grab::KeepPointer::Always,
+            keep_pointer: false,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),
                 setup: {

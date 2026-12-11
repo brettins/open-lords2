@@ -1,0 +1,11 @@
+# Installed by tools/nightly/install.sh, removed by tools/nightly/uninstall.sh (#231).
+[Unit]
+Description=lords2: nightly test run with the game files, 04:00
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

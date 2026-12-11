@@ -109,9 +109,8 @@ mod tests_part;
 // `L2.eng` group 71, and every index this screen draws
 // ---------------------------------------------------------------------------
 
-/// `L2.eng` group 71 — the literal first argument of all six `Eng_DrawString`
-/// sites in `Screen_CastleBuildPanel` and of its one `FUN_0040328E`.
-pub const GROUP: usize = 71;
+/// `L2.eng` group 71 is also the first argument of `Screen_CastleBuildPanel`'s one `FUN_0040328E`.
+pub use crate::shell::CASTLE_GROUP as GROUP;
 
 pub const TITLE: usize = 0;
 /// 1…5, `FUN_0040328E(71, sel + 1, …)`.

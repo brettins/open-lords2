@@ -32,7 +32,6 @@ use crate::screens::battlefield::{
     BOX_SET, CONFIRM_BOX, CONFIRM_COLS, CONFIRM_NO_FRAME, CONFIRM_ROWS, CONFIRM_WIDGETS,
     CONFIRM_YES_FRAME, GROUP_CONFIRM,
 };
-use crate::screens::setup::SetupPage;
 use crate::shell::{font, Pen};
 
 /// `L2.eng` group 10 index 0, *"Exit the game?"* — `Menu_Quit`'s prompt.
@@ -160,12 +159,13 @@ impl ConfirmScreen {
                 }
                 Transition::Pop
             }
-            // **Inferred.** `FUN_00433DEB`'s single-player yes is
-            // `DAT_005C9274 = 1; DAT_005AEB8C = 0; FUN_004B11CE();` — the game
-            // is torn down and the front end comes back. `FUN_004B11CE` is not
-            // named, so which page it lands on is not established; ours is the
-            // title page, the front end's own first.
-            Ask::NewGame => Transition::Replace(ScreenId::Setup(SetupPage::Title)),
+            // `FUN_00433DEB` (`0x00433DEB`, `00430000.c:1221`): `DAT_005C9274 = 1`; App_IdleFrame
+            // (`00400000.c:8173-8176`) then runs `FUN_00497A34(0)`: `Music_Play("setup.wav", 0, 1)`
+            // (`00490000.c:3286`), `g_setupPage = 1` (`:3304`), and `g_screenId = 0x1F` (`:3298`)
+            // unless `FUN_004AF767("startXXX.pl8")` opens, then `0x3A` (`:3301`). [V] The GOG
+            // install has no file of that name.
+            // [D] its `DAT_0057A0F0 != 0` arm goes to screen `0x2E`; ours takes this one for both.
+            Ask::NewGame => crate::screens::leave::to_front_end(ctx),
             _ => Transition::Pop,
         }
     }

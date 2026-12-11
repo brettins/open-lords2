@@ -4,6 +4,7 @@
 //! the seat table and the payload.
 
 use super::*;
+use crate::battlefield::BattleOp;
 use l2_kingdom::divide::SplitInto;
 use Claim::*;
 
@@ -20,6 +21,20 @@ pub enum Claim {
     Host,
     /// A network game's screens never send it.
     Withheld,
+    /// The pending question's `choice_for` is 1: `Battle_ChooseSettlement` (`0x004A6A30`)
+    /// gives only that seat widgets.
+    Chooser,
+    /// The live battle's choice is 1: `FUN_0043BA29` and `FUN_0043BD67` test it.
+    BattleChooser,
+    /// `FUN_0043BE65` confirmed, or `Battle_CheckOutcome` (`0x00477DFC`)'s banner wait run out
+    /// on the choosing seat (`00470000.c:3307`).
+    BattleOver,
+    /// `Battle_OrderSelection` (`0x0043C634`) passes the hovered enemy.
+    EnemyFigure(usize),
+    /// `FUN_0043C77A` (`0x0043C77A`) orders the seat's `DAT_0053E984`.
+    OwnBattleUnit(usize),
+    /// `FUN_0043BBE7` (`0x0043BBE7`): the sender holds army B and the castle is level 3 or more.
+    Garrison,
 }
 
 /// [I] ours: a hostile seat cannot fill stderr.
@@ -41,7 +56,22 @@ impl Game {
             NotNegative(n) => n >= 0,
             Host => self.realm_of(l2_net::PlayerSlot::new(0)) == Some(self.player),
             Withheld => false,
+            Chooser => crate::turn::pending_question(self).is_none_or(|q| {
+                self.chooses(q.choice_for(self, self.player), (q.attacker_owner, q.defender_owner))
+            }),
+            BattleChooser => battle_sides(self).is_none_or(|s| self.chooses(battle_choice(self, self.player), s)),
+            BattleOver => self.battle.as_deref().is_none_or(|b| {
+                b.autocalc || b.over() && battle_sides(self).is_none_or(|s| self.chooses(battle_choice(self, self.player), s))
+            }),
+            EnemyFigure(t) => self.battle.as_deref().is_none_or(|b| b.runner.is_enemy(self.player, t)),
+            OwnBattleUnit(u) => self.battle.as_deref().is_none_or(|b| b.runner.owns_unit(self.player, u)),
+            Garrison => self.battle.as_deref().is_none_or(|b| b.castle_level >= Some(3) && holds_garrison(self, self.player)),
         }
+    }
+
+    /// As `concerns`: single player, and a battle with no seated side, are unguarded.
+    fn chooses(&self, choice: u8, (a, d): (u8, u8)) -> bool {
+        !self.seated() || !(self.has_seat(a) || self.has_seat(d)) || choice == 1
     }
 
     /// The first claim the sender may not make; `player` is the sender.
@@ -106,11 +136,17 @@ claims! {
     PaintField |o| vec![OwnCounty(o.county)];
     ToggleIndustry |o| vec![OwnCounty(o.county)];
     EndTurn |_o| vec![];
-    AnswerBattle |_o| vec![];
+    AnswerBattle |_o| vec![Chooser];
     TakeTheField |_o| vec![];
-    FinishBattle |_o| vec![];
+    FinishBattle |_o| vec![BattleOver];
     DismissReport |_o| vec![];
-    BattleOrder |_o| vec![];
+    BattleOrder |o| match o.op {
+        BattleOp::Order { target: Some(t), .. } => vec![EnemyFigure(t)],
+        BattleOp::Formation { unit, .. } => vec![OwnBattleUnit(unit)],
+        BattleOp::Sally => vec![Garrison],
+        BattleOp::Autocalc => vec![BattleChooser],
+        _ => vec![],
+    };
     SendLetter |o| vec![Realm(o.to), NotNegative(o.gold)];
     // [D] negative gold, which `Net_DiploPost` (`0x00448308`) passes to `Diplo_Post`. [I]
     PostLetter |o| vec![Realm(o.to), NotNegative(o.gold)];

@@ -68,7 +68,7 @@ pub const LETTER_BASE: usize = 11;
 pub const REQUEST_BASE: usize = 15;
 pub const REQUEST_PROMPT: usize = 19;
 pub const REQUEST_PICKED: usize = 21;
-pub const COUNTY_NAME_GROUP: usize = 100;
+pub use crate::shell::COUNTY_NAME_GROUP;
 /// `Ui_DrawCount(value, **0**, …)`, so `L2.eng` group 8 index 0 *"Crown."* or
 /// index 1 *"Crowns."* — the noun the amount is drawn with.
 pub const CROWN_NOUN: usize = 0;

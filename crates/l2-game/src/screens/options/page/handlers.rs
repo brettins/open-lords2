@@ -136,14 +136,15 @@ impl Page {
     pub const ALL: [Page; 5] =
         [Page::Advanced, Page::Sound, Page::Display, Page::Help, Page::Quirks];
 }
-
+/// A row's state word. [D] ours, #192: the Keep mouse row can read "Unavailable".
 
 /// A row's state word. [D] ours, #192: `Words::Keep` has three.
 pub fn state_word(row: &Row, ctx: &Ctx) -> String {
-    match row.words {
-        Words::Keep => ctx.game.prefs.keep_pointer.word().to_string(),
-        words => words.word(&ctx.assets.shell, value(row.setting, ctx)),
+    // [D] ours, #192: the desktop refused the hold the row asks for.
+    if row.setting == Setting::KeepPointer && ctx.game.prefs.keep_pointer && ctx.assets.pointer_refused {
+        return "Unavailable".to_string();
     }
+    row.words.word(&ctx.assets.shell, value(row.setting, ctx))
 }
 
 pub fn value(setting: Setting, ctx: &Ctx) -> bool {
@@ -167,7 +168,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::WasdPan => ctx.game.prefs.wasd_pan,
-        Setting::KeepPointer => ctx.game.prefs.keep_pointer != crate::pointer_grab::KeepPointer::Off,
+        Setting::KeepPointer => ctx.game.prefs.keep_pointer,
         Setting::StartGameHelp | Setting::OriginalBugs => true,
     }
 }
@@ -225,8 +226,7 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
         }
         Setting::WasdPan => ctx.game.prefs.wasd_pan = !on,
-        // [D] ours, #192: Off, Full screen, Always, round.
-        Setting::KeepPointer => ctx.game.prefs.keep_pointer = ctx.game.prefs.keep_pointer.next(),
+        Setting::KeepPointer => ctx.game.prefs.keep_pointer = !on,
         Setting::StartGameHelp | Setting::OriginalBugs => {}
     }
 }

@@ -6,6 +6,9 @@
 //                                           docs/oracle-checks/*.json
 //   code       any source file              a code-review marker from
 //                                           tools/review/mark.js code
+//   testkit    every push with commits      a green `cargo test -p l2-testkit`
+//                                           at the pushed tip, recorded by
+//                                           tools/review/mark.js testkit (#231)
 //
 // Commits already in origin/main are never asked for, and a merge only for
 // what it resolved. A record or marker at commit R covers every commit up to
@@ -34,13 +37,7 @@ function tryGit(cwd, ...args) {
 }
 const lines = (s) => (s ? s.split('\n').filter(Boolean) : []);
 
-const unquote = (s) => s.replace(/^["']|["']$/g, '');
-
-function repoDir(command, at) {
-  const cds = [...command.slice(0, at).matchAll(/(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|\S+)/g)];
-  const dir = cds.length ? unquote(cds[cds.length - 1][1]) : process.env.CLAUDE_PROJECT_DIR || process.cwd();
-  return tryGit(dir, 'rev-parse', '--show-toplevel');
-}
+const { shellDir, startDir, unquote } = require('./shell-dir');
 
 const VALUED = /^(-o|--push-option|--repo|--receive-pack|--exec)$/;
 const short = (ref) => (ref || '').replace(/^refs\/heads\//, '');
@@ -137,16 +134,25 @@ function codeMarkers(repo) {
   return fs.readdirSync(dir).map((f) => /^code-([0-9a-f]{40})\.json$/.exec(f)).filter(Boolean).map((m) => m[1]);
 }
 
+// #231: all 8 red CI runs of 80 failed on tests that read the tree, 9 of 10 failures in l2-testkit.
+function testkit(repo, r) {
+  if (!r.commits.length || tryGit(repo, 'cat-file', '-e', `${r.tip}:crates/l2-testkit/Cargo.toml`) === null) return [];
+  const dir = path.join(path.resolve(repo, git(repo, 'rev-parse', '--git-common-dir')), 'l2-reviews');
+  if (fs.existsSync(path.join(dir, `testkit-${r.tip}.json`))) return [];
+  return [`  ${r.tip.slice(0, 9)} ${git(repo, 'log', '-1', '--format=%s', r.tip)}  (needs an l2-testkit run)`];
+}
+
 function gate(repo, r, kind, needs, reviews, key) {
   const needing = r.commits.filter((c) => touched(repo, c).some(needs) && !trailer(repo, c, key));
   if (needing.length === 0) return [];
   return uncovered(repo, r, reviews, needing).map((c) => `  ${c.slice(0, 9)} ${git(repo, 'log', '-1', '--format=%s', c)}  (needs ${kind})`);
 }
 
-function main(command) {
-  const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)\s+)?push\b([^;&|\n]*)/.exec(command);
+function main(command, from) {
+  const push = /(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+("[^"]+"|'[^']+'|[^\s;&|)]+)\s+)?push\b([^;&|)\n]*)/.exec(command);
   if (!push || /--dry-run|(^|\s)-n(\s|$)/.test(push[2])) return 0;
-  const repo = push[1] ? tryGit(unquote(push[1]), 'rev-parse', '--show-toplevel') : repoDir(command, push.index);
+  const at = shellDir(command, push.index, from);
+  const repo = tryGit(push[1] ? path.resolve(at, unquote(push[1])) : at, 'rev-parse', '--show-toplevel');
   if (!repo) return 0;
   const ts = targets(repo, push[2]);
   const protectedBranch = (d) => /^(main|master)$/.test(d || '');
@@ -168,17 +174,20 @@ function main(command) {
   const missing = spans.flatMap((x) => [
     ...gate(repo, x, 'an oracle check', BEHAVIOUR, oracleRecords(repo, x.tip), 'Oracle-check'),
     ...gate(repo, x, 'a code review', CODE, codeMarkers(repo), 'Code-review'),
+    ...testkit(repo, x),
   ]);
   if (missing.length === 0) return 0;
   process.stderr.write(
-    'Blocked: this push sends commits nobody has reviewed (docs/agents.md *Before a push*).\n\n' +
+    'Blocked: this push sends commits nobody has reviewed or tested (docs/agents.md *Before a push*).\n\n' +
       missing.join('\n') + '\n\n' +
       'A rebase keeps reviews whose patch is unchanged; a commit that changed needs reviewing again.\n' +
       'Oracle check (game behaviour): run the oracle-check agent on a branch at the tip with base ' +
       `${r.base ? r.base.slice(0, 9) : "none (new history)"}; it writes docs/oracle-checks/<branch>.json. Fix or file each mismatch, commit the record.\n` +
       'Code review: run /code-review over the same range, fix or file what it finds, then\n' +
       '    node tools/review/mark.js code --findings <n> --summary "<what you fixed or filed>"\n' +
-      'A commit that needs neither (a pure move, a rename, a revert) says so in its message:\n' +
+      'l2-testkit run: at the tip you push, in its own call (it runs the tests and records a pass):\n' +
+      '    node tools/review/mark.js testkit\n' +
+      'A commit that needs neither review (a pure move, a rename, a revert) says so in its message:\n' +
       '    Oracle-check: skip <reason>      Code-review: skip <reason>\n'
   );
   return 2;
@@ -188,14 +197,17 @@ let input = '';
 process.stdin.on('data', (c) => (input += c));
 process.stdin.on('end', () => {
   let command = '';
+  let from;
   try {
-    command = (JSON.parse(input.replace(/^﻿/, '')).tool_input || {}).command || '';
+    const parsed = JSON.parse(input.replace(/^﻿/, ''));
+    command = (parsed.tool_input || {}).command || '';
+    from = startDir(parsed);
   } catch (e) {
     process.stderr.write(`push-gate: could not read the tool call (${e.message}); allowing.\n`);
     process.exit(0);
   }
   try {
-    process.exit(main(command));
+    process.exit(main(command, from));
   } catch (e) {
     process.stderr.write(`push-gate: ${e.message}; allowing.\n`);
     process.exit(0);

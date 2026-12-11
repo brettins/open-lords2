@@ -1,5 +1,5 @@
 <#
-  changed.ps1 - test only the crates this branch touches.
+  changed.ps1 - test the crates this branch touches, and l2-testkit.
 
     powershell -File tools/run/changed.ps1              # vs main
     powershell -File tools/run/changed.ps1 -Base HEAD~1
@@ -26,10 +26,12 @@ $crates = @()
 foreach ($f in $files) {
   if ($f -match '^crates/([^/]+)/') { $crates += $Matches[1] }
 }
+# #231: l2-testkit reads the whole tree, so any change can turn it red.
+if ($files) { $crates += 'l2-testkit' }
 $crates = $crates | Sort-Object -Unique
 
 if (-not $crates) {
-  Write-Host "no crates touched vs $Base"
+  Write-Host "nothing changed vs $Base"
   exit 0
 }
 

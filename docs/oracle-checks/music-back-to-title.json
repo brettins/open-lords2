@@ -1,0 +1,9 @@
+{ "reviewed": "5e28327d9803a5f7fd7b8dc3e3c9d7f36064fd3c",
+  "date": "2026-12-10",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/confirm.rs", "line": 168, "address": "0x00433DEB", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/confirm.rs", "line": 168, "address": "0x00497A34", "verdict": "match", "note": "the check of e56161d1 found the cited lines off and 0x1F stated unconditionally; 5e28327d cites 00490000.c:3286, 3298, 3301, 3304 and the startXXX.pl8 test" },
+    { "file": "crates/l2-game/src/screens/confirm.rs", "line": 167, "address": "0x00433DEB", "verdict": "departure", "note": "[D] labelled: DAT_0057A0F0 != 0 goes to screen 0x2E (00430000.c:1224-1230); ours goes to the title page" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 148, "address": "0x0042FF10", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 209, "address": "0x0042FF10", "verdict": "match", "note": "" }
+  ] }

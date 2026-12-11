@@ -47,12 +47,8 @@ fn mid(r: l2_game::input::Rect) -> (i32, i32) {
     (r.x + r.w / 2, r.y + r.h / 2)
 }
 
-/// A row's state, to compare. #192: `Setting::KeepPointer` has three, so not `options::value`'s bool.
-fn value(setting: Setting, game: &mut Game, assets: &Assets) -> i32 {
-    if setting == Setting::KeepPointer {
-        return game.prefs.keep_pointer.index();
-    }
-    i32::from(options::value(setting, &Ctx { game, assets }))
+fn value(setting: Setting, game: &mut Game, assets: &Assets) -> bool {
+    options::value(setting, &Ctx { game, assets })
 }
 
 
