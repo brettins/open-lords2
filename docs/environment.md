@@ -20,6 +20,7 @@ shared by Windows and Linux lists both spellings.
 | `LORDS2_SCRATCH` | where writable copies of the game go (proxies, net sessions, video) | `native/`, `tools/net`, `tools/media` |
 | `LORDS2_ORACLE_DIR` | a writable copy of the install the oracle tools may run | `tools/oracle/chain.ps1`, `trace-install.ps1` |
 | `LORDS2_TRACE_DIR` | the traced copy `trace-install.ps1` builds | `tools/oracle/trace*.ps1` |
+| `LORDS2_AGENT_DIR` | Linux: one build-and-run sandbox per worktree | `tools/run/agent.sh` |
 
 Readers: `crates/l2-testkit` (Rust), `tools/paths.js` (Node), `tools/paths.ps1`
 (PowerShell). Docs write these names as `$LORDS2_DIR` and so on.
@@ -238,17 +239,96 @@ with a Windows boot.
 Rust comes from rustup into `~/.cargo/bin`. `l2-game` builds and runs as is
 (winit on Wayland, cpal on ALSA; `os.rs` has the non-Windows shim, so no message
 box, no folder picker, no registry: pass the game dir on the command line or in
-`LORDS2_DIR`). Build into a separate Linux target - the 22 GB `target/` is the Windows
-build and sharing it forces full rebuilds on every switch. `play.sh` and the post-commit
-hook default to `~/.cache/lords2-target`; make that a symlink to a large disk if `/home`
-is small, since a debug build is tens of GB. Spell the path out; an unexpanded `~` builds
-into a `~/` folder inside the repo:
+`LORDS2_DIR`). A person playing uses `tools/run/play.sh --release "$LORDS2_DIR"`, which
+builds into `$CARGO_TARGET_DIR`, else `~/.cache/lords2-target`; the 22 GB `target/` is the
+Windows build and sharing it forces a full rebuild on every switch.
+
+### On Linux: agent.sh
+
+**A session builds, tests and runs the game through `tools/run/agent.sh`, never bare.**
+Sessions run side by side, one worktree each. With one shared `CARGO_TARGET_DIR`, cargo
+links a library built from another worktree into this one's tests: two worktrees, one
+function returning 1 here and 2 there, and the untouched worktree's test read 2 with
+nothing recompiled (#164, `[V]`). `xvfb-run -a` handed two sessions one display number,
+and `pkill -f l2-game` killed every session's game.
 
 ```bash
-export CARGO_TARGET_DIR="$HOME/.cache/lords2-target"
-tools/run/play.sh --release "$LORDS2_DIR"   # build, then play
-cargo test --workspace                       # paths.local supplies the install
+bash tools/run/agent.sh test -p l2-kingdom     # cargo test --no-fail-fast, then the skip count
+bash tools/run/agent.sh cargo build -p l2-game # any cargo command
+bash tools/run/agent.sh start                  # build, then a headless game; prints LORDS2_REMOTE
+bash tools/run/agent.sh start --as join --no-build   # a second game, same display
+bash tools/run/agent.sh exec <command>         # a command in the sandbox, no display: a built tool, a script
+bash tools/run/agent.sh x xdotool key Escape   # a command on the display the started games share
+bash tools/run/agent.sh run <command>          # a command on a display of its own, gone when it ends
+bash tools/run/agent.sh stop [name]            # ends what this worktree started, nothing else
+bash tools/run/agent.sh status
+bash tools/run/agent.sh prune [--delete]       # sandboxes whose worktree is gone
+bash tools/run/agent.sh reap [--stop]          # leftovers no session owns, any worktree's
 ```
+
+Each worktree gets one sandbox, `$LORDS2_AGENT_DIR/<worktree name>-<hash of its path>`,
+kept between runs so builds stay incremental. `LORDS2_AGENT_DIR` is a `paths.local` name
+and the script stops without it; a debug build is several GB per worktree, so it goes on
+a large disk. What the sandbox fixes for everything run through it:
+
+| | |
+|---|---|
+| `CARGO_TARGET_DIR` | `<sandbox>/target` |
+| `HOME`, `XDG_*_HOME`, `TMPDIR`, `LORDS2_SAVES` | under `<sandbox>`: `prefs.ini` and saves never land in the player's folder (#166) |
+| `LORDS2_DIR`, `LORDS2_DOS_DIR`, `LORDS2_FIXTURES` | from the environment, else `paths.local` here, else the main checkout's. A linked worktree has no `paths.local`, and every install-gated test used to skip there in silence (#166) |
+| display | an `Xvfb` that picks its own free number (`-displayfd`) and takes a cookie only the sandbox holds; `DISPLAY`, `WAYLAND_DISPLAY` and `XDG_SESSION_TYPE` are unset for cargo and Qt and GTK are pinned to X11, so a test's error dialog has no desktop to open on. `--size` applies to the first `start`; a later one that asks for another size is refused |
+| sound | `PULSE_SINK=l2null` when that sink exists. When it does not, the audio servers are made unreachable and the game gets `--no-sound`. The script only reads the sink list: `pactl load-module module-null-sink sink_name=l2null`, once per login, is the maintainer's |
+| `LORDS2_REMOTE` | `<sandbox>/remote/<name>`, one folder per started game |
+
+`test` ends with `install-gated tests skipped: <n>` and the reasons; it adds
+`--show-output`, because libtest swallows a passing test's `SKIP` line. `stop` checks a
+marker in each process's environment before it kills, so a reused pid is never taken; with
+no name it also ends a cargo run still going in this worktree.
+
+A display never outlives its use. A started game ends when the session process (`claude`)
+that started it does, the shared display ten seconds after its last game, and `run`'s
+display with `run`, also when the script is killed with SIGKILL or by `timeout`: a
+detached watcher does it, since neither reaches an EXIT trap. Bare `xvfb-run` had left 118
+`Xvfb` behind in five days, 2.8 GB of them (#164).
+
+**Everything run through the script shares one CPU allowance.** The script moves itself
+into a systemd user slice, `l2agents.slice`, before it starts anything: `CPUWeight=10` and
+`IOWeight=10` against the desktop's 100, idle IO class, and a `CPUQuota` for all sandboxes
+together of half the cores. While a game is on the desktop (`tools/nightly/run.sh --playing`: a Steam, Lutris or
+Heroic game, or an `l2-game` on a `wayland-N` display), the quota is a sixteenth of the cores; a
+governor (`agent.sh _govern`, one per machine) re-reads that every five seconds.
+`CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` default to a quarter of the cores plus one, and
+`RUSTC_WRAPPER` is emptied, because sccache's server compiles outside the slice.
+Measured on 32 cores: 64 busy loops under four `agent.sh exec` used 1599% of a core, and
+200% within eight seconds of a stand-in game starting. The script also sets nice 19, but
+`ananicy-cpp` on this machine re-nices by process name within seconds (a wrapped `bash`
+went from 19 to -4), so the slice is what holds. Before this, 2026-12-10: load 98 on 32
+cores, agents at nice -8, the game at -4 (#164).
+
+`reap` lists what no session owns: an `Xvfb` whose launcher is gone and which has no
+client, a game, `ffmpeg`, `xdotool` or `xvfb-run` whose display has no server, an X lock
+whose server is dead. `reap --stop` sends them SIGTERM, never SIGKILL, and removes the
+locks. It leaves a sandbox's processes, a display with a client, a server that is not
+`Xvfb`, a systemd service, a game or tool with `WAYLAND_DISPLAY` and anything under ten
+minutes old, and prints the
+reason for each.
+
+`.claude/hooks/run-guard.js` refuses the bare forms on every Bash call:
+
+- `pkill` or `killall` naming the game, Xvfb, xdotool, cargo or a build path, and `kill`
+  fed by a search for those;
+- `xvfb-run`, `Xvfb`, `xdotool`, `l2-game` and `play.sh` outside the script;
+- `cargo test`, `run`, `bench`, `build`, `check`, `clippy`, `doc` and `clean` outside the
+  script, and a built binary run by its path (`…/debug/…`, `…/release/…`): `agent.sh exec
+  <command>` runs one in the sandbox;
+- any change to the audio graph: `pactl load-module`, `unload-module`, `set-default-*`,
+  `move-*`; `pw-cli destroy`; `wpctl set-default`; a restart or kill of pipewire or
+  wireplumber. A person may be playing on the same machine.
+
+Cases: `node --test tools/run/run-guard.test.js`. Limits: it reads the command as text,
+so a script file that runs these is not seen; it allows the call when it cannot parse the
+tool call or faults; it does nothing on Windows; and a session whose branch predates it
+has no guard.
 
 What stays on Windows: everything that runs or reads the original *live* -
 `tools/oracle/trace*.ps1`, `runtime.ps1`, `probe.ps1`, `native/` (the DirectDraw

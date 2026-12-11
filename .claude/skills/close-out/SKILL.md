@@ -28,16 +28,25 @@ git merge-base --is-ancestor <merge> <nightly commit> && echo nightly has it
 ```
 
 - The nightly has it: `gh release download nightly --pattern '*.AppImage'` into a new folder,
-  then `./<file>.AppImage --appimage-extract` and run `squashfs-root/l2-game`.
-- It does not: `cargo build -p l2-game --release` from a checkout of a `main` commit that
-  contains the merge, with `CARGO_TARGET_DIR` set to a folder of its own. One build serves
+  then `./<file>.AppImage --appimage-extract` and run `squashfs-root/l2-game` as section 3 shows.
+- It does not: `bash tools/run/agent.sh cargo build -p l2-game --release` from a checkout of a
+  `main` commit that contains the merge; the sandbox gives it a target folder of its own. One build serves
   every merge it contains.
 
 Write down the commit. The title screen prints it bottom-left as `BUILD <sha>`.
 
 ## 3. Run it where nobody sees or hears it
 
-Use `tools/run/agent.sh start` when the checkout has it. Otherwise every run gets all of:
+On Linux, `.claude/hooks/run-guard.js` refuses a bare `xvfb-run`, `xdotool` or built binary:
+
+- A build of this checkout: `bash tools/run/agent.sh start --release`, which prints its
+  `LORDS2_REMOTE`; `bash tools/run/agent.sh x xdotool …` reaches its display.
+- Another binary (the nightly): `run` gives it a display of its own and no remote folder,
+  and `x` does not reach that display, so the remote folder and any `xdotool` go inside the
+  one command:
+  `bash tools/run/agent.sh run sh -c 'LORDS2_REMOTE=<scratch>/remote exec squashfs-root/l2-game "$(node tools/paths.js LORDS2_DIR)" --no-sound'`
+
+Where that hook is not in force, every run gets all of:
 
 ```bash
 export HOME=<scratch>/home XDG_DATA_HOME=<scratch>/home/.local/share XDG_CONFIG_HOME=<scratch>/home/.config
