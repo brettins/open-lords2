@@ -164,6 +164,34 @@ record's `reviewed` commit) and unchecked; `--json` feeds the one header line of
 The eight records dated 2026-09-14 carry `"source": "seeded from the conversation, not the
 report"`: verdict level only, taken from the branch diffs, nothing re-read (C234).
 
+## Issue status
+
+Every issue carries GitHub's native Status. The list is GitHub's own and cannot be changed;
+this is what each one means here.
+
+| Status | meaning | set by |
+|---|---|---|
+| Backlog | filed and real, not scheduled: milestone *Tooling and later*, or none yet | whoever files it |
+| Todo | ready: milestone 1, 2 or 3, a session could start from the issue text, no decision pending | the maintainer or the project manager; it is the "go" |
+| In progress | a session has taken it, or an open PR names it | the session, the moment it takes it; the workflow, when a PR opens |
+| In review | merged, reproduced on the built game, waiting for the maintainer's play check | the close-out step |
+| Done | the maintainer closed it after looking; or a tooling, docs or refactor fix its merge closed | the maintainer; GitHub, on a `Fixes` merge |
+| Not planned | looked at and deliberately not changed, the evidence in the closing note: "the original does the same", or a request declined | the maintainer |
+| Duplicate | closed in favour of the issue kept | the maintainer |
+
+- Unprompted or overnight work is taken only from Todo, highest milestone first.
+- Two labels carry what the list lacks. `needs decision`: the next step is the maintainer's
+  answer; such an issue is never Todo. `needs play check`: goes with In review, gives the
+  maintainer a list to filter, and lets the workflow reopen one a stray `Closes` shut. Never
+  remove `needs play check`.
+- A session names the issue in its session title.
+- One command for each: `node tools/pm/status.js <N> progress`, `… review`, `… backlog`,
+  `… duplicate --of <kept>`, `… --needs-decision`, `… --decided`.
+
+`.github/workflows/issue-status.yml` sets In progress when a PR naming the issue opens, and Todo
+again when the only PR naming it closes unmerged. When a `Refs` PR merges it keeps the issue open,
+reopening it if a commit closed it; close-out then sets In review.
+
 ## Before a push
 
 Our own work goes to a topic branch and a pull request, never straight to `main`. The
@@ -284,7 +312,8 @@ A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
 `node tools/pm/close-out.js` lists merged PRs that have neither a note nor that line, and
 exits 1 while any is left. A PR that changes nothing under `crates/*/src/` needs neither.
 
-Status moves one way. PR events set `In progress`; close-out sets `In review` and adds
+Status moves one way, except that a PR closed unmerged puts `In progress` back to `Todo`
+(*Issue status*). PR events set `In progress`; close-out sets `In review` and adds
 `needs play check` if it is missing. Close-out never sets `Done` and never removes
 `needs play check`.
 
