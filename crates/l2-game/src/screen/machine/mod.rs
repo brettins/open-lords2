@@ -8,6 +8,7 @@ mod frame;
 pub use frame::*;
 mod drawing;
 pub use drawing::*;
+mod minimap;
 
 use super::*;
 

@@ -1,0 +1,10 @@
+{ "reviewed": "8c8de9615d432180290f7306c59a34b7530ac0d6",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/audio/director/engine/director.rs", "line": 573,
+      "address": "0x00451150", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/audio/director/engine/director.rs", "line": 578,
+      "address": "0x0043A997", "verdict": "mismatch",
+      "note": "Original sounds slot 8 only inside the setter call; the frame diff still sounds on a load or new game where the same county index was local before and after with a different weapon (self.weapons is never reset)." }
+  ] }

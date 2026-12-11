@@ -10,7 +10,7 @@ use l2_sim::{runner::Army, Troop};
 
 const ME: u8 = 1;
 
-fn game(controls: BattleControls) -> Game {
+pub(super) fn game(controls: BattleControls) -> Game {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
     let runner = l2_sim::runner::BattleRunner::deploy_armies(
         field,
@@ -27,7 +27,7 @@ fn game(controls: BattleControls) -> Game {
 }
 
 /// The pixel of one of my men, with the camera on him.
-fn man(game: &mut Game) -> (i32, i32) {
+pub(super) fn man(game: &mut Game) -> (i32, i32) {
     let b = game.battle.as_deref_mut().expect("a battle");
     let f = (0..b.runner.fighters.len())
         .find(|&f| b.runner.sim.figures[b.runner.fighters[f].sim].owner == ME)
@@ -50,7 +50,7 @@ fn feed(s: &mut BattlefieldScreen, game: &mut Game, events: &[Event]) {
 /// Ablate `live.is_modern()` in the `Event::Click`/`Event::Release` arms: the Modern seat's click
 /// takes the original's path and sets `figure.selected`.
 #[test]
-fn a_modern_seats_click_selects_a_unit_and_a_classic_seats_selects_figures() {
+fn a_modern_seats_click_holds_a_man_on_the_seat_and_a_classic_seats_selects_figures() {
     for modern in [true, false] {
         let mut g = game(if modern { BattleControls::Modern } else { BattleControls::Classic });
         let mut s = BattlefieldScreen::new();
@@ -73,7 +73,7 @@ fn a_modern_seats_keys_and_right_click_send_commands_even_paused() {
     s.update(&mut Ctx { game: &mut g, assets: &crate::game::Assets::placeholder() });
     let (x, y) = man(&mut g);
     feed(&mut s, &mut g, &[Event::Pointer { x, y }, Event::Click { x, y }, Event::Release { x, y }]);
-    let unit = g.battle.as_deref().expect("a battle").sel[0] as usize;
+    let man = g.battle.as_deref().expect("a battle").sel[0];
     g.battle.as_deref_mut().expect("a battle").deferred = true;
     let (tx, ty) = (x + 3 * 32, y);
     feed(&mut s, &mut g, &[Event::Pointer { x: tx, y: ty }, Event::RightClick { x: tx, y: ty }, Event::KeyDown(Key::Char('S'))]);
@@ -82,9 +82,34 @@ fn a_modern_seats_keys_and_right_click_send_commands_even_paused() {
         .outbox
         .iter()
         .filter_map(|o| match o {
-            BattleOp::Command { verb, units, .. } if units == &vec![unit as u8] => Some(*verb),
+            BattleOp::Command { verb, men, .. } if men == &vec![man] => Some(*verb),
             _ => None,
         })
         .collect();
     assert_eq!(verbs, vec![crate::battlefield::Verb::Move, crate::battlefield::Verb::Stop]);
+}
+
+
+/// #91: a box dragged from the field onto the side panel goes on over it and its release commits
+/// it, in both schemes: `0x0042FF10/drag-leaves-field` is behind `Battle_DragSelect`, which holds a box.
+/// Ablation, run: drop `!held` from the `Event::Pointer` arm and both schemes lose the box.
+#[test]
+fn a_box_dragged_onto_the_panel_keeps_its_men_in_both_schemes() {
+    for modern in [true, false] {
+        let mut g = game(if modern { BattleControls::Modern } else { BattleControls::Classic });
+        let mut s = BattlefieldScreen::new();
+        s.update(&mut Ctx { game: &mut g, assets: &crate::game::Assets::placeholder() });
+        let (x, y) = man(&mut g);
+        let (x0, y0) = (x - 14, y - 14);
+        feed(&mut s, &mut g, &[
+            Event::Pointer { x: x0, y: y0 },
+            Event::Click { x: x0, y: y0 },
+            Event::Pointer { x: x0 + 40, y: y0 + 40 },
+            Event::Pointer { x: 520, y: y + 60 },
+            Event::Release { x: 520, y: y + 60 },
+        ]);
+        let b = g.battle.as_deref().expect("a battle");
+        let held = if modern { b.sel.len() } else { b.runner.sim.figures.iter().filter(|f| f.selected != 0).count() };
+        assert!(held > 0, "modern {modern}: the box's men are held");
+    }
 }

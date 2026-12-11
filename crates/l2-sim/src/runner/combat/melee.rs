@@ -84,12 +84,13 @@ impl BattleRunner {
 
     pub(crate) fn enter(&mut self, i: usize, next: Pos) {
         let troop = self.fighters[i].troop;
-        if troop == Troop::SiegeTowers && self.tower_step(i, next) {
-            return;
+        // BattleMan_TryStepDir 0x00490616 00490000.c:246: `isSiegeEngine` takes Cell_TryEnterEngine
+        // 0x00490C59
+        if fire::is_engine(troop) {
+            return self.engine_step(i, next);
         }
         let dst = next.y as usize * DIM + next.x as usize;
         let lights = self.fighters[i].side == SIDE_B
-            && !fire::is_engine(troop)
             && self.field.cells[dst].surface == fire::SURFACE_BRIDGE;
         self.enter_cell(i, next);
         if lights {
@@ -120,7 +121,9 @@ impl BattleRunner {
                 return;
             }
         }
-        if self.blocked[dst] {
+        // Cell_TryEnter 0x00490A44 00490000.c:285-286 reads `0x90` only on an empty cell [V]
+        let refused = self.no_entry(dst);
+        if self.occupant[dst].is_none() && refused {
             // ```c
             // if (state == 9 && DAT_004EEA94 == 2) {
             //     man.field_0x190 = DAT_004EEAD4;   /* the cell it could not enter */
@@ -137,65 +140,10 @@ impl BattleRunner {
             return;
         }
         match self.occupant[dst] {
-            None => {
-                let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
-                if self.occupant[src] == Some(i as u16) {
-                    self.occupant[src] = None;
-                }
-                self.occupant[dst] = Some(i as u16);
-                let f = &mut self.fighters[i];
-                f.x = next.x;
-                f.y = next.y;
-                if f.path.last() == Some(&next) {
-                    f.path.pop();
-                }
-                f.barred = 0;
-                f.hold = 0;
-                // `barred = 0; holdIt = 0; stepFlags &= ~1; dirc = dir;
-                // walking = 1; FUN_00491b1f(man)`. The move above is
-                // `FUN_00491B1F`; this is the counter, and from here the
-                // figure's cell is the one it is crossing *to* — which is what
-                // `BattleFigure_Draw` trails him behind.
-                f.progress.begin_crossing();
-                self.march(i, true);
-            }
+            None => self.move_into(i, next),
             Some(other) => {
                 let other = other as usize;
                 if self.fighters[other].side == self.fighters[i].side {
-                    // `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6441`): an
-                    // engine skips the swap arm, so `local_10` stays 0 and
-                    // `00480000.c:6495` — `if ((local_10 == 1) ||
-                    // (isSiegeEngine == 0))` — hands it to the engine arm
-                    // instead of the side-step and the search. **[V]**.
-                    //
-                    // That arm, `00480000.c:6560-6567`: `FUN_00491492` (return
-                    // if non-zero), `local_10 = FUN_004912EC`, then `if
-                    // (field_0x169 < 3) { tgX = mapX; tgY = mapY; return 0; }`
-                    // — the destination only, `onRoute` untouched, so the
-                    // engine keeps its stored route.
-                    //
-                    // **Two of the three are not built.** `FUN_004912EC`, the
-                    // engine's own side-step through three rotations each way,
-                    // so `local_10` is never 1 here and the tail parks him
-                    // (`00480000.c:6583-6586`); and `FUN_00491492`
-                    // (`00480000.c:6561-6563`), which runs *before* the
-                    // distance test and can destroy the man
-                    // (`BattleMan_Destroy`, `g_siegeApproachScore`,
-                    // `g_siegeBreachScore`) — so the give-up and the park below
-                    // run in frames where the original had already returned.
-                    // `[D]`, both; [`Self::tower_step`] is the same arm reached
-                    // from [`Self::enter`] for a tower.
-                    if self.fighters[i].troop.is_siege() {
-                        let f = &mut self.fighters[i];
-                        if chebyshev(f.x as i16, f.y as i16, f.target.0 as i16, f.target.1 as i16)
-                            < 3
-                        {
-                            f.target = (f.x, f.y);
-                            return;
-                        }
-                        f.delay = 100;
-                        return;
-                    }
                     // The swap, the wait and the side-step are one arm and are
                     // written together: [`Self::friendly_step`],
                     // `00480000.c:6442-6463`.
@@ -212,4 +160,30 @@ impl BattleRunner {
         }
     }
 
+    /// `BattleMan_Step`'s tail, `00480000.c:6581-6588`: `barred = 0; holdIt = 0; stepFlags &= ~1;
+    /// walking = 1; FUN_00491B1F(man)`. `FUN_00491B1F` `0x00491B1F` `00490000.c:830` clears an
+    /// engine's old 3 x 3 and `:879` marks the new [V].
+    pub(crate) fn move_into(&mut self, i: usize, next: Pos) {
+        let dst = next.y as usize * DIM + next.x as usize;
+        let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
+        if self.occupant[src] == Some(i as u16) {
+            self.occupant[src] = None;
+        }
+        self.occupant[dst] = Some(i as u16);
+        if fire::is_engine(self.fighters[i].troop) {
+            let (x, y) = (self.fighters[i].x, self.fighters[i].y);
+            self.field.mark_engine(x, y, false);
+            self.field.mark_engine(next.x, next.y, true);
+        }
+        let f = &mut self.fighters[i];
+        f.x = next.x;
+        f.y = next.y;
+        if f.path.last() == Some(&next) {
+            f.path.pop();
+        }
+        f.barred = 0;
+        f.hold = 0;
+        f.progress.begin_crossing();
+        self.march(i, true);
+    }
 }

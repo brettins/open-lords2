@@ -80,6 +80,18 @@ pub trait Screen {
         None
     }
 
+    /// `g_mapZoom` (`0x0057CB18`) is a global in the original; here the campaign map's
+    /// zoom, which the machine copies to `Game::map_zoom_far` before `Map_EdgeScroll` reads it. C285.
+    fn map_zoom_far(&self) -> Option<bool> {
+        None
+    }
+
+    /// C306: how far down the machine draws this screen and maps its pointer; 0 for the
+    /// original's fixed places.
+    fn origin_y(&self) -> i32 {
+        0
+    }
+
     fn palette(&self) -> Option<&'static str> {
         None
     }
@@ -96,6 +108,13 @@ pub trait Screen {
     /// is a plane of indices and only one place in the application knows what
     /// they mean.
     fn fade(&self) -> Option<u8> {
+        None
+    }
+
+    /// #121: this screen's answer to a press in the minimap raster, asked by
+    /// `Machine::minimap_press` (`Screen_FrameInput`'s epilogue, `0x0042FF10`).
+    /// `None` leaves the press to `handle`; `Pass` gives it to the campaign map.
+    fn on_minimap(&mut self, _right: bool, _ctx: &mut Ctx) -> Option<Transition> {
         None
     }
 

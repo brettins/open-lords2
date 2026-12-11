@@ -1,0 +1,14 @@
+# Installed by tools/nightly/install.sh, removed by tools/nightly/uninstall.sh (#231).
+[Unit]
+Description=lords2: nightly test run with the game files
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/lords2-nightly/env
+ExecStart=/bin/sh -c 'exec "$NIGHTLY_SCRIPT"'
+TimeoutStartSec=45min
+KillMode=control-group
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+CPUWeight=idle

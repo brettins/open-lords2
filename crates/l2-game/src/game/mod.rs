@@ -295,6 +295,9 @@ pub struct Game {
     ///
     /// not-encoded: session state, like `begin_move_order` above.
     pub combine_ask: Option<(usize, usize)>,
+    /// `g_siegeScreenUnit` (`0x00568ED0`) as `Siege_Link` (`0x004A7E0A`) writes it, `004a0000.c:3294` [V].
+    /// not-encoded: session state, like `begin_move_order` above.
+    pub siege_ask: Option<usize>,
     /// **`g_mapZoom` (`0x0057CB18`), projected out of the campaign map.**
     ///
     /// The zoom is a global in the original and three arms that are *not* on
@@ -367,6 +370,8 @@ pub struct Game {
     pub season_save: Option<Vec<u8>>,
     /// not-encoded: the Shift key as the window last reported it; a Modern battle reads it, C272.
     pub shift_held: bool,
+    /// not-encoded: the Ctrl key likewise; a Modern battle's click reads it, issue 201.
+    pub ctrl_held: bool,
     /// not-encoded: the lobby screen's mailbox, presentation. [`crate::net::Link`].
     pub net: crate::net::Link,
     /// not-encoded: #100, the custom-game page's Import; the app answers it.

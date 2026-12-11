@@ -97,20 +97,6 @@ const HEARTH_FLOOR: i32 = 0x1A8;
 /// `(x, y)`, so this is 480 × 56 of palette index 0 under the hearth.
 const FLOOR_BAND: Rect = Rect::new(0, HEARTH_FLOOR, 0x1E * 16, 0x38);
 
-/// C286: where the page's art starts in its own columns: centred in the map's view columns, which
-/// a frame wider than 640 extends left of x 0 (C282).
-pub(super) fn art_x(frame_w: i32) -> i32 {
-    -crate::screen::Frame::wide_origin(frame_w) / 2
-}
-
-/// C286: `Panel_JobBlacksmith` (`0x00413155`) paints the map's view columns whole; the columns a
-/// wide frame adds to them are black.
-pub(super) fn cover(ctx: &Ctx, canvas: &mut Canvas) {
-    let (left, top) = (canvas.left(), SMITHY_AT.1);
-    let h = l2_view::canvas::HEIGHT as i32 - top;
-    canvas.fill_rect(left, top, FLOOR_BAND.w - left, h, ctx.assets.ink.background);
-}
-
 /// `FUN_00413526` (`0x00413526`) — **the forge fire**, and the whole of
 /// `Screen_DrawWidgets`'s `0x0F` arm:
 ///

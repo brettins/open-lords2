@@ -119,10 +119,7 @@ fn the_headings_and_the_status_line_are_l2_engs_own_words() {
     use l2_game::screens::saveload::{ERROR_INDEX, GROUP};
     use l2_game::shell::Eng;
 
-    let Some(dir) = l2_testkit::install_dir() else {
-        eprintln!("SKIP the_headings_and_the_status_line_are_l2_engs_own_words: no game install");
-        return;
-    };
+    let dir = l2_testkit::install!();
     let e = Eng::parse(std::fs::read(dir.join("L2.eng")).expect("L2.eng")).expect("parses");
 
     assert_eq!(e.get(GROUP, Mode::Load.heading_index()), Some("Loading a conquest."));

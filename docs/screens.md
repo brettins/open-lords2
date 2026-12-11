@@ -978,9 +978,13 @@ into the gitignored `out/` so it can be looked at.
   16 grass and 8 water frames;
 * the **auto-selection of the county filling the viewport** (§2.3) — our selection changes
   only on a click;
-* **edge scrolling**: the original scrolls when the *desktop* cursor is on the outermost
-  pixel of the screen, throttled by the Scroll Speed option. We bind the arrow keys instead,
-  and `Z` for the zoom the original gives a minimap button;
+* **W, A, S and D** also scroll the map, through edge scrolling's own path and Scroll Speed
+  throttle; ours (#155, `ours/map-wasd-pan`, off in Options ▸ Advanced). The original binds no
+  key here; the arrow keys and `Z` were ours and were removed 2026-09-23;
+* **the pointer is kept in the window** while the game has focus, so the edge above is a wall
+  as it was in the original's exclusive full screen; ours (#192, `ours/opt-keep-pointer`,
+  Options ▸ Advanced, on by default). Alt-Tab lets it out, as does F10 (`ours/pointer-release`), and
+  a window that loses focus stops scrolling (`Machine::focus_lost`). `docs/input.md` §5a;
 * one measured pixel difference: **4,600 of 436,176 diamond body pixels** across the ten
   tile banks hold palette index 0, which the original writes as black and we skip, because
   `DecodedFrame::opaque` cannot tell those from the transparent corners;

@@ -106,17 +106,18 @@ impl Screen for SuppliesScreen {
         "Send supplies — screen 0x18".into()
     }
 
+    /// #81, C296 `[D]`: `BOX` 0x40, 0x16 cols: x 64..416, centred on the original's map area, so on the
+    /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Inherit
+        crate::screen::Frame::Centred
+    }
+
+    // arm: 0x0042FF10/minimap-under-supplies left-press
+    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        (!right).then_some(Transition::Pass)
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        // arm: 0x0042FF10/minimap-under-supplies left-press
-        if let Event::Click { x, y } = event {
-            if l2_view::chrome::minimap_hit_area().contains(x, y) {
-                return Transition::Pass;
-            }
-        }
         let Event::Click { x, y } = event else {
             return match event {
                 // arm: 0x0042FF10/supplies-right right-release

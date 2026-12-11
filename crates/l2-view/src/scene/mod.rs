@@ -30,6 +30,8 @@
 
 mod render;
 pub use render::*;
+mod wide;
+pub use wide::*;
 
 use l2_formats::Palette;
 #[cfg(test)]
@@ -257,14 +259,13 @@ pub struct OverviewSheets {
 pub struct Camera {
     pub x: usize,
     pub y: usize,
+    /// C300: the original window's place in a wider field; `NONE` at 640.
+    pub wide: Wide,
 }
 
 impl Camera {
     pub fn clamped(x: i32, y: i32) -> Self {
-        Camera {
-            x: x.clamp(0, (DIM - VIEW_COLS) as i32) as usize,
-            y: y.clamp(0, (DIM - VIEW_ROWS) as i32) as usize,
-        }
+        Wide::NONE.camera(x, y)
     }
 
     pub fn centred_on(x: usize, y: usize) -> Self {
@@ -423,8 +424,10 @@ impl BattleAssets {
 ///
 /// * `BattleMan_StateFillMoat` (`0x00483FE1`) — *"if (cell.terrain <
 ///   g_moatFillSteps) { … cell.terrain++; } else { cell.terrain = 0;
-///   Moat_Fill(cell); }"*. A shovelled load raises the same byte, from the 11
-///   the castle builder seeds a ditch with to 15.
+///   Moat_Fill(cell); }"*. A shovelled load raises the same byte, 0 to 15.
+///
+/// `Battlefield_ClassifySurfaces` (`0x0047E230`) zeroes the byte at `0x0047E254`, so a
+/// built castle draws none of this. **[V]**
 ///
 /// **The elevation gate is the shot's own.** `Missile_Step` refuses to count a
 /// hit on a rampart 4 or more high, and this refuses to draw damage on one —

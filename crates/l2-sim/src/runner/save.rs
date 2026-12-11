@@ -58,7 +58,7 @@ mod tests {
     }
 }
 
-fn end_tag(e: End) -> u8 {
+pub fn end_tag(e: End) -> u8 {
     match e {
         End::Annihilation => 0,
         End::Withdrawal => 1,
@@ -67,7 +67,7 @@ fn end_tag(e: End) -> u8 {
     }
 }
 
-fn end_of(tag: u8, at: usize) -> Result<End, CodecError> {
+pub fn end_of(tag: u8, at: usize) -> Result<End, CodecError> {
     Ok(match tag {
         0 => End::Annihilation,
         1 => End::Withdrawal,
@@ -115,7 +115,9 @@ impl Encode for Fighter {
         out.u16(self.reroutes);
         out.option(self.moat_cell.as_ref(), |c, v| c.u32(*v));
         out.u8(self.moat_load);
-        out.u8(self.polar);
+        // [D] ours: figure `+0x195` (`FUN_004912EC` `0x004912EC`) rides the high nibble, so a
+        // save from before it reads back as 0
+        out.u8(self.polar | self.hand << 4);
         out.u16(self.corpse);
         out.u8(self.delay);
     }
@@ -134,6 +136,7 @@ impl Decode for Fighter {
         let progress = crate::movement::Progress::decode(input)?;
         let at = input.position();
         let anim = motion_of(input.u8()?, at)?;
+        let packed;
         Ok(Fighter {
             sim,
             troop,
@@ -155,7 +158,11 @@ impl Decode for Fighter {
             reroutes: input.u16()?,
             moat_cell: input.option(|r| r.u32())?,
             moat_load: input.u8()?,
-            polar: input.u8()?,
+            polar: {
+                packed = input.u8()?;
+                packed & 0x0F
+            },
+            hand: packed >> 4,
             corpse: input.u16()?,
             delay: input.u8()?,
         })
@@ -229,7 +236,7 @@ impl Decode for BattleRunner {
         // `sync_positions` and `rebuild_blocked` are the only writers of the two
         // below, and both read only state decoded above.
         let positions = fighters.iter().map(|f| (f.x, f.y)).collect();
-        let blocked = field.cells.iter().map(|c| c.impassable()).collect();
+        let blocked = field.cells.iter().map(|c| c.path_blocked()).collect();
         let wall_missile_latch = input.u8()?;
         let withdrawn = input.option(|r| r.u8())?;
         let men_per_figure = [input.u16()?, input.u16()?];

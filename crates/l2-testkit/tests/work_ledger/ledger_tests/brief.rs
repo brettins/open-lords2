@@ -18,7 +18,7 @@ fn a_brief_is_the_preamble_and_the_rows_in_the_order_asked() {
     let ledger = ledger.to_string_lossy().to_string();
     let Some(out) = work(&["--brief", "second,first", "--branch", "agent/fixture", "--budget", "50", "--file", &ledger]) else {
         let _ = std::fs::remove_dir_all(&dir);
-        return; // no node
+        l2_testkit::skip!("no node");
     };
     let missing = work(&["--brief", "first,nowhere", "--file", &ledger]).unwrap();
     let _ = std::fs::remove_dir_all(&dir);

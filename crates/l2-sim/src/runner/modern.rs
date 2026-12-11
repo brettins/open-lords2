@@ -98,38 +98,51 @@ impl BattleRunner {
         u.human && self.modern.realms & bit(u.owner) != 0 && !self.modern.modes[unit].passive
     }
 
-    /// One modern order, per-unit ownership refused as a whole (`turn::concerns`, per unit).
+    /// Battle unit `unit` is `realm`'s.
+    pub fn owns_unit(&self, realm: u8, unit: usize) -> bool {
+        (1..=MAX_UNITS).contains(&unit) && self.units.get(unit).owner == realm
+    }
+
+    /// Figure `t` is a fighter of a realm other than `realm`.
+    pub fn is_enemy(&self, realm: u8, t: usize) -> bool {
+        self.fighters.get(t).is_some_and(|f| {
+            let o = self.sim.figures[f.sim].owner;
+            o != realm && o != 0
+        })
+    }
+
+    /// One modern order for `men`, fighter indices. Refused whole when one is another realm's
+    /// (`turn::concerns`, per man); the dead are dropped. Men who are part of a unit leave it first.
     /// `Some(unit)` is the unit a Merge made, else `Some(0)`. `docs/battle-controls.md` §3.
     pub fn command(
         &mut self,
         realm: u8,
-        units: &[u8],
+        men: &[u8],
         verb: Verb,
         at: (u8, u8),
         target: Option<usize>,
         queue: bool,
     ) -> Option<usize> {
-        let mut ids: Vec<usize> = units.iter().map(|&u| u as usize).collect();
-        ids.sort_unstable();
-        ids.dedup();
-        let own = |u: &usize| (1..=MAX_UNITS).contains(u) && self.units.get(*u).owner == realm;
-        if realm == 0 || !ids.iter().all(own) {
+        let mut men: Vec<usize> = men.iter().map(|&m| m as usize).collect();
+        men.sort_unstable();
+        men.dedup();
+        let owner = |m: &usize| self.fighters.get(*m).map(|f| self.sim.figures[f.sim].owner);
+        if realm == 0 || !men.iter().all(|m| matches!(owner(m), Some(o) if o == realm || o == 0)) {
             return None;
         }
-        let enemy = |t: &usize| {
-            self.fighters.get(*t).is_some_and(|f| {
-                let o = self.sim.figures[f.sim].owner;
-                o != realm && o != 0
-            })
-        };
-        if target.as_ref().is_some_and(|t| !enemy(t)) {
+        men.retain(|&m| {
+            let f = &self.sim.figures[self.fighters[m].sim];
+            f.is_alive() && f.owner == realm && (1..=MAX_UNITS).contains(&(f.unit as usize))
+        });
+        if target.is_some_and(|t| !self.is_enemy(realm, t)) {
             return None;
         }
         self.modern.realms |= bit(realm);
         let at = (at.0.min(DIM as u8 - 1), at.1.min(DIM as u8 - 1));
         if verb == Verb::Merge {
-            return Some(self.merge_units(realm, &ids));
+            return Some(self.regroup_men(realm, &men));
         }
+        let ids = self.units_of_men(realm, &men);
         let dests = self.group_dests(&ids, at);
         for (&unit, &dest) in ids.iter().zip(&dests) {
             let mode = &self.modern.modes[unit];
@@ -149,14 +162,18 @@ impl BattleRunner {
     }
 
     /// SC2's group move: `at` outside the units' bounding box sends each to `at` plus its offset from
-    /// the box's centre; inside, they converge on `at`. `[I]` ours, C272.
+    /// the box's centre; inside, they converge on `at`. `[I]` ours, C272. On the keep's cell they
+    /// converge too: `g_castleEntered` is one man's step at that cell (`Cell_TryEnter` 0x00490A44,
+    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239.
     fn group_dests(&self, ids: &[usize], at: (u8, u8)) -> Vec<(u8, u8)> {
         let pos = |u: &usize| (self.units.get(*u).x as i32, self.units.get(*u).y as i32);
         let xs = ids.iter().map(|u| pos(u).0);
         let ys = ids.iter().map(|u| pos(u).1);
         let (x0, x1) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
         let (y0, y1) = (ys.clone().min().unwrap_or(0), ys.max().unwrap_or(0));
-        let inside = (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
+        let keep = self.siege.is_siege
+            && self.field.at(at.0 as usize, at.1 as usize).flags & crate::siege::FLAG_KEEP != 0;
+        let inside = keep || (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
         let centre = ((x0 + x1) / 2, (y0 + y1) / 2);
         let clamp = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
         ids.iter()
@@ -218,18 +235,50 @@ impl BattleRunner {
         }
     }
 
-    /// `FUN_00478987` over the chosen units' men. Its quirks come with it (`docs/battle-controls.md`
-    /// §3); `figure.selected` is put back as found, selection staying presentation.
-    fn merge_units(&mut self, realm: u8, ids: &[usize]) -> usize {
+    /// The units that are exactly `men`: a unit all of whose men are listed is itself; the listed
+    /// part of any other leaves it for a new unit with its stance. `[I]` ours, C272, issue 201: the
+    /// original splits on the selection's release, this on the order, and into one unit where this
+    /// makes one per unit left: each regroup's `BattleUnits_RebuildFromFigures` counts the unit
+    /// timers down once more (00480000.c:3511-3528, every call).
+    fn units_of_men(&mut self, realm: u8, men: &[usize]) -> Vec<usize> {
+        let mut from: Vec<usize> = men.iter().map(|&m| self.unit_of(m)).collect();
+        from.sort_unstable();
+        from.dedup();
+        let mut ids = Vec::new();
+        for unit in from {
+            let part: Vec<usize> = men.iter().copied().filter(|&m| self.unit_of(m) == unit).collect();
+            let made = if part.len() == self.members(unit).len() { unit } else { self.regroup_men(realm, &part) };
+            if made != unit {
+                // `BattleUnit_Recentre` 0x004891AD: `group_dests` reads the unit's place this frame.
+                self.sync_positions();
+                self.units.recentre(made, &self.sim.figures, &self.positions);
+                let stance = self.modern.modes[unit].clone();
+                self.modern.modes[made] = UnitMode { queue: Vec::new(), engaged: false, ..stance };
+            }
+            ids.push(made);
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    }
+
+    /// `BattleUnits_RegroupSelection` (`0x00478987`) over `men`. Its quirks come with it
+    /// (`docs/battle-controls.md` §3): the last man decides the category, and with no free slot it
+    /// answers the first man's unit. `figure.selected` is put back as found, selection staying
+    /// presentation.
+    fn regroup_men(&mut self, realm: u8, men: &[usize]) -> usize {
         let before: Vec<u8> = self.sim.figures.iter().map(|f| f.selected).collect();
         for f in self.sim.figures.iter_mut() {
-            f.selected = if f.is_alive() && f.owner == realm && ids.contains(&(f.unit as usize)) { realm } else { 0 };
+            f.selected = 0;
         }
-        let merged = self.regroup_selection(realm);
+        for &m in men {
+            self.sim.figures[self.fighters[m].sim].selected = realm;
+        }
+        let made = self.regroup_selection(realm);
         for (f, s) in self.sim.figures.iter_mut().zip(before) {
             f.selected = s;
         }
-        merged
+        made
     }
 
     /// Every man stands on the cell he was sent to, none walking, and the unit is out of the fight.

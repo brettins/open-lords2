@@ -13,7 +13,7 @@
     { "file": "crates/l2-game/src/audio/director/mod.rs", "line": 78,
       "address": "0x00499ACA", "verdict": "departure",
       "note": "B293 fixed arm (Quirks::music_hears_new_county, default off): share from PctOf(+0x29, g_countyCount) at the re-pick instead of stored +0x60" },
-    { "file": "crates/l2-kingdom/src/industry/production.rs", "line": 16,
+    { "file": "crates/l2-kingdom/src/math.rs", "line": 9,
       "address": "0x00404DC1", "verdict": "match",
       "note": "" },
     { "file": "crates/l2-game/src/arrival.rs", "line": 132,

@@ -411,7 +411,7 @@ fn a_lord_builds_only_where_the_county_is_big_enough_and_has_no_castle() {
     let (mut counties, mut realms) = castle_realm(1, 100_000);
     counties[2].castle_type = 3; // already has one
     counties[3].population = 699; // below lord 1's floor of 700
-    let started = build_castles(T, &mut counties, 3, &mut realms, 2);
+    let started = build_castles(T, &mut counties, 3, &mut realms, 2, l2_net::Quirks::FAITHFUL);
     assert_eq!(started, vec![1]);
     assert_eq!(counties[1].castle_type, 5, "lord 1 reaches the royal castle");
     assert_eq!(counties[1].castle_building, 0, "and there was no castle before it");
@@ -422,17 +422,17 @@ fn a_lord_builds_only_where_the_county_is_big_enough_and_has_no_castle() {
 fn the_concurrency_limit_is_tested_before_the_pass_and_not_during_it() {
     let (mut counties, mut realms) = castle_realm(4, 100_000);
     assert_eq!(T.ai_personality(4).unwrap().castle_concurrent, 1);
-    let started = build_castles(T, &mut counties, 3, &mut realms, 2);
+    let started = build_castles(T, &mut counties, 3, &mut realms, 2, l2_net::Quirks::FAITHFUL);
     assert_eq!(started, vec![1, 2, 3], "one at a time, three at once");
 
-    let started = build_castles(T, &mut counties, 3, &mut realms, 2);
+    let started = build_castles(T, &mut counties, 3, &mut realms, 2, l2_net::Quirks::FAITHFUL);
     assert!(started.is_empty());
 }
 
 #[test]
 fn a_lord_with_no_personality_record_builds_nothing() {
     let (mut counties, mut realms) = castle_realm(5, 100_000);
-    assert!(build_castles(T, &mut counties, 3, &mut realms, 2).is_empty());
+    assert!(build_castles(T, &mut counties, 3, &mut realms, 2, l2_net::Quirks::FAITHFUL).is_empty());
 }
 
 

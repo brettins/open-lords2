@@ -70,6 +70,14 @@ pub fn encode_net(game: &Game, malformed: u32, out: &mut Canonical) {
     out.end_section();
 }
 
+/// The hash of [`encode_state`].
+#[cfg(test)]
+pub(crate) fn digest(game: &Game) -> u64 {
+    let mut c = Canonical::hashing();
+    encode_state(game, &mut c);
+    c.finish().hash
+}
+
 /// Everything two peers must agree on. Not the seat's view: `selected`,
 /// `event_posted`, the letter ring and `campaign` are per seat (C210).
 pub fn encode_state(game: &Game, out: &mut Canonical) {

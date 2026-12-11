@@ -76,7 +76,7 @@ fn the_view_counts_main_not_the_working_tree_and_dates_the_ledger_by_its_own_com
     let git = |args: &[&str]| scratch_git(&repo, &config, args);
     let Some(_) = git(&["init", "-q"]) else {
         let _ = std::fs::remove_dir_all(&dir);
-        return; // no git on this machine
+        l2_testkit::skip!("no git");
     };
     git(&["symbolic-ref", "HEAD", "refs/heads/main"]).expect("name the branch main");
     let mut add = vec!["add", "--"];
@@ -106,7 +106,7 @@ fn the_view_counts_main_not_the_working_tree_and_dates_the_ledger_by_its_own_com
         .output();
     let _ = std::fs::remove_dir_all(&dir);
     let Ok(out) = out else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
@@ -176,7 +176,7 @@ fn a_broken_ledger_fails_and_names_every_broken_row() {
     let out = work(&["--check", "--schema", "--file", file.to_str().expect("utf-8 temp path")]);
     let _ = std::fs::remove_dir_all(&dir);
     let Some(out) = out else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success(), "a ledger with nine defects passed:\n{stderr}");
@@ -289,7 +289,7 @@ fn a_broken_feature_list_fails_and_names_every_broken_feature() {
     let reported = work(&["--check", "--schema", "--file", &ledger, "--features", &clean]);
     let _ = std::fs::remove_dir_all(&dir);
     let (Some(schema), Some(full), Some(reported)) = (schema, full, reported) else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
 
     let stdout = String::from_utf8_lossy(&schema.stdout);
@@ -373,7 +373,7 @@ fn the_players_page_shows_every_feature_and_every_open_row_once_and_no_prose() {
     let git = |args: &[&str]| scratch_git(&repo, &config, args);
     let Some(_) = git(&["init", "-q"]) else {
         let _ = std::fs::remove_dir_all(&dir);
-        return; // no git on this machine
+        l2_testkit::skip!("no git");
     };
     git(&["symbolic-ref", "HEAD", "refs/heads/main"]).expect("name the branch main");
     let mut add = vec!["add", "--"];
@@ -406,7 +406,7 @@ fn the_players_page_shows_every_feature_and_every_open_row_once_and_no_prose() {
     let (html, detail_html, real_html) = (read(&page), read(&detail), read(&real_page));
     let _ = std::fs::remove_dir_all(&dir);
     let (Some(fixture), Some(check), Some(real)) = (fixture, check, real) else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
     assert!(fixture.status.success(), "the page failed on the fixture:\n{}", String::from_utf8_lossy(&fixture.stderr));
     assert!(real.status.success(), "the page failed on the real files:\n{}", String::from_utf8_lossy(&real.stderr));

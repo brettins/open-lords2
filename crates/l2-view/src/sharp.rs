@@ -24,7 +24,7 @@ impl Canvas {
 
     fn clipped(&self, x0: i32, y0: i32, x1: i32, y1: i32) -> (usize, usize, usize, usize) {
         let cx = |v: i32| (v + self.origin).clamp(0, self.width as i32) as usize;
-        let cy = |v: i32| v.clamp(0, self.height as i32) as usize;
+        let cy = |v: i32| (v + self.origin_y).clamp(0, self.height as i32) as usize;
         (cx(x0), cy(y0), cx(x1), cy(y1))
     }
 
@@ -60,7 +60,7 @@ impl Canvas {
     pub fn sharp_set(&mut self, px: i32, py: i32, index: u8) {
         let w = self.width;
         let (pw, ph) = ((w * SCALE) as i32, (self.height * SCALE) as i32);
-        let px = px + self.origin * SCALE as i32;
+        let (px, py) = (px + self.origin * SCALE as i32, py + self.origin_y * SCALE as i32);
         let Some(s) = self.sharp.as_mut() else { return };
         if px < 0 || py < 0 || px >= pw || py >= ph {
             return;
@@ -76,6 +76,9 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.on[i] = false;
         }
+        if let Some(f) = self.fine.as_mut() {
+            f.on[i] = false;
+        }
     }
 
     /// The plane copied from `other`, and every block off.
@@ -83,6 +86,9 @@ impl Canvas {
         self.pixels.copy_from_slice(&other.pixels);
         if let Some(s) = self.sharp.as_mut() {
             s.on.fill(false);
+        }
+        if let Some(f) = self.fine.as_mut() {
+            f.on.fill(false);
         }
     }
 
@@ -96,54 +102,32 @@ impl Canvas {
             _ => self.pixels[i],
         }
     }
+}
 
-    /// The picture at `k` x the logical size. Art is each logical pixel `k` x `k`;
-    /// a block that is `on` is its [`SCALE`] x [`SCALE`] patch of `hi`, averaged
-    /// to `k` x `k` by area (a copy at `k` = [`SCALE`]).
-    pub fn to_rgba_at(&self, palette: &l2_formats::Palette, k: usize, rgba: &mut [u8]) {
-        let k = k.max(1);
-        let lut: Vec<[u8; 4]> = (0..=255u8).map(|i| { let [r, g, b] = palette.rgb(i); [r, g, b, 0xff] }).collect();
-        let (lw, w) = (self.width, self.width * k);
-        // Output o of a block spans [SCALE*o, SCALE*o + SCALE); source s spans [k*s, k*s + k).
-        let taps: Vec<Vec<(usize, u32)>> = (0..k)
-            .map(|o| {
-                let (a, b) = (SCALE * o, SCALE * o + SCALE);
-                (a / k..b.div_ceil(k).min(SCALE)).map(|s| (s, (b.min(k * s + k) - a.max(k * s)) as u32)).collect()
-            })
-            .collect();
-        let n = (SCALE * SCALE) as u32;
-        for y in 0..self.height {
-            for x in 0..lw {
-                let i = y * lw + x;
-                let on = self.sharp.as_ref().is_some_and(|s| s.on[i]);
-                if !on {
-                    let c = lut[self.pixels[i] as usize];
-                    for dy in 0..k {
-                        let row = ((y * k + dy) * w + x * k) * 4;
-                        for px in rgba[row..row + k * 4].chunks_exact_mut(4) {
-                            px.copy_from_slice(&c);
-                        }
-                    }
-                    continue;
-                }
-                let hi = &self.sharp.as_ref().unwrap().hi;
-                let src = |sx: usize, sy: usize| lut[hi[(y * SCALE + sy) * lw * SCALE + x * SCALE + sx] as usize];
-                for (oy, ys) in taps.iter().enumerate() {
-                    for (ox, xs) in taps.iter().enumerate() {
-                        let mut acc = [0u32; 3];
-                        for &(sy, wy) in ys {
-                            for &(sx, wx) in xs {
-                                let c = src(sx, sy);
-                                for ch in 0..3 {
-                                    acc[ch] += c[ch] as u32 * wx * wy;
-                                }
-                            }
-                        }
-                        let at = ((y * k + oy) * w + x * k + ox) * 4;
-                        rgba[at..at + 4].copy_from_slice(&[(acc[0] / n) as u8, (acc[1] / n) as u8, (acc[2] / n) as u8, 0xff]);
+/// C259's area weights, for any plane scale `s` (C291's is 2).
+pub(crate) fn taps(s: usize, k: usize) -> Vec<Vec<(usize, u32)>> {
+    (0..k)
+        .map(|o| {
+            let (a, b) = (s * o, s * o + s);
+            (a / k..b.div_ceil(k).min(s)).map(|j| (j, (b.min(k * j + k) - a.max(k * j)) as u32)).collect()
+        })
+        .collect()
+}
+
+pub(crate) fn area(taps: &[Vec<(usize, u32)>], s: usize, src: impl Fn(usize, usize) -> [u8; 4], mut put: impl FnMut(usize, usize, [u8; 4])) {
+    let n = (s * s) as u32;
+    for (oy, ys) in taps.iter().enumerate() {
+        for (ox, xs) in taps.iter().enumerate() {
+            let mut acc = [0u32; 3];
+            for &(sy, wy) in ys {
+                for &(sx, wx) in xs {
+                    let c = src(sx, sy);
+                    for ch in 0..3 {
+                        acc[ch] += c[ch] as u32 * wx * wy;
                     }
                 }
             }
+            put(oy, ox, [(acc[0] / n) as u8, (acc[1] / n) as u8, (acc[2] / n) as u8, 0xff]);
         }
     }
 }

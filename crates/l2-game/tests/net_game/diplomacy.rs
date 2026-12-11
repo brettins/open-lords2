@@ -57,7 +57,8 @@ fn a_gift_to_an_ai_lord_moves_the_gold_on_every_world_alike() {
 }
 
 /// Ablation: the `0 =>` arm after `enqueue` in `SendLetter::run`; `gift_reply`'s
-/// `best_gift = gold`; `variant: self.gold` (a byte clamps 300).
+/// `best_gift = gold`; `variant: self.gold` (a byte clamps 300); #29's `offer_gift`
+/// call in `SendLetter::run`.
 #[test]
 fn a_gift_between_seats_lands_when_its_addressee_replies() {
     let Some(mut peers) = pair() else { l2_testkit::skip!("no install") };

@@ -80,8 +80,7 @@ impl Order for DismissReport {
 /// one with no seated side is anyone's. `[I]` ours, as `take_the_field`'s bystander rule.
 pub(crate) fn concerns(game: &Game, sides: Option<(u8, u8)>) -> bool {
     let Some((a, d)) = sides else { return true };
-    let seated = |r: u8| game.seats.iter().any(|&(_, realm)| realm == r);
-    !game.seated() || game.player == a || game.player == d || !(seated(a) || seated(d))
+    !game.seated() || game.player == a || game.player == d || !(game.has_seat(a) || game.has_seat(d))
 }
 
 /// C260: the host hands a seat's realm to the computer, on every seat at one tick.
@@ -89,8 +88,8 @@ pub(crate) fn concerns(game: &Game, sides: Option<(u8, u8)>) -> bool {
 impl Order for ToComputer {
     type Reply = bool;
     fn run(self, game: &mut Game) -> bool {
-        // [I] the host is slot 0: `Driver::host` seats it there.
-        if game.realm_of(l2_net::PlayerSlot::new(0)) != Some(game.player) || self.realm == game.player {
+        // The host's alone: `Claim::Host`.
+        if self.realm == game.player {
             return false;
         }
         let before = game.seats.len();
@@ -101,6 +100,7 @@ impl Order for ToComputer {
         if let Some(r) = game.kingdom.realms.get_mut(self.realm as usize) {
             r.is_human = false;
         }
+        l2_kingdom::diplomacy::forget_offers(&mut game.kingdom.realms, self.realm);
         for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == self.realm) {
             u.owner_is_human = false;
         }

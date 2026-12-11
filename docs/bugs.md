@@ -245,7 +245,7 @@ is a real behaviour."*
 | ~~**B11**~~ | ~~The ale allowance is never reset.~~ **RETRACTED — this was not a bug and the "[V]" was wrong.** `Happiness_UpdateAll` (`0x0044BAEA`) zeroes `+0x219` every season for every county, in the same run of statements that clears `shownAle`. The claim rested on a search for writers *in the ale code*; the writer is in the happiness code, one line from a field the same paragraph described. `Readme.txt`'s *"Ale Limitations"* had said the benefit was per season in English. | the reset is quoted in `decisions.md` C53 | `happiness.rs::update` clears it; `trade.rs`, and the seasonal test in `crates/l2-game/tests/merchant/main.rs` |
 | **B11a** | **An unowned county trading on its own account is checked for neither stock nor gold.** Both guards in `Merchant_Trade` are inside `if (realm != 0)`, so a county with no lord can sell grain it does not have and buy with a purse it has already emptied. `Ai_BuyGood` reaches this path for every unowned county on the map; its own purse test is all that stands in front of it, and it is applied before the lot size falls. `Ration_Apply` (`0x0044DF5F`) reads `grain` and `herd` and writes `grainAvailable`, `herdAvailable`, `rationAchieved`, `grainEaten`, `herdEaten` and `dHapRation`; it contains no store subtraction. The store is left negative, and the county has been paid for sacks. `docs/decisions.md` C149. | [V] — both guards read, and `Ration_Apply` re-read at the moment of writing | `trade.rs::trade` reproduces both missing guards; `an_unowned_county_trades_out_of_its_purse_and_is_never_refused` now asserts the store ends at −10 |
 | **B109** | **A ration split aimed at an empty store eats less food than the level costs.** `Ration_Apply` (`0x0044DF5F`) passes the wanted level against the whole larder, totals what Triple's split could fetch with each side capped at its store, lowers the level until demand fits that total, then re-splits the lower level and caps each side again. Nothing moves the capped side's share to the other store. 600 people with no herd, wanted Triple, slider at 33 % livestock: **Double achieved, 134 sacks eaten**, where Double asked for directly eats 200. A herd county with the slider at grain leaks the same way in heads. Reported by a player with a video; issue #15. Jen With a B's `RationFix` (lords2-hd 1.7.0) patches the same second cut (`0x0044E4A2`–`0x0044E523`), and only with the slider between its ends. | [V] — both descents and both caps read in `00440000.c` | `ration.rs::pay_in_full` behind `Quirk::SplitShortfallGoesUneaten`: the original's level, paid in full from the other store. **Always fixed in a network game** (`Quirk::fixed_online`, `Quirks::online`), because it is an exploit one player uses against another |
-| **B275** | **A grain field lost after sowing is charged at the loss and again at every later grain step.** `County_DestroyField` (`0x00469E5B`) and `FUN_0046965A` take the field's share out of the standing crop `crop[1]` and step `+0x206` down, but leave `+0x202` as sown. `Grain_FieldShare` (`0x0044D281`) then scales by `fieldsGrain / +0x202` at the top of `Grain_Grow`, whose result is written back to `crop[1]` in Summer and Autumn, and of `Grain_Harvest`. Four fields sown, one lost in Spring, 1,000 standing: 750 after the loss, then 562, 421 and 315 before labour, fertility and weather, where one charge leaves 750. Reported by lords2-hd (`WheatFix`, which scales by `+0x206` instead); issue #22. | [D] — both cuts (`00460000.c:6073`, `:6357`) and the three steps (`00440000.c:8603–8640`) read; not run | `land/fertility.rs::field_share`, `field/operations.rs::grain_to_pasture`, `movement/stepper.rs::destroy_field`: reproduced, no quirk yet |
+| **B275** | **A grain field lost after sowing is charged at the loss and again at every later grain step.** `County_DestroyField` (`0x00469E5B`) and `FUN_0046965A` take the field's share out of the standing crop `crop[1]` and step `+0x206` down, but leave `+0x202` as sown. `Grain_FieldShare` (`0x0044D281`) then scales by `fieldsGrain / +0x202` at the top of `Grain_Grow`, whose result is written back to `crop[1]` in Summer and Autumn, and of `Grain_Harvest`. Four fields sown, one lost in Spring, 1,000 standing: 750 after the loss, then 562, 421 and 315 before labour, fertility and weather, where one charge leaves 750. Reported by lords2-hd (`WheatFix`, which scales by `+0x206` instead); issue #22. | [D] — both cuts (`00460000.c:6073`, `:6357`) and the three steps (`00440000.c:8603–8640`) read; not run | `land/fertility.rs::field_share` behind `Quirk::LostFieldCutsCropAgain`: fixed, it divides by `+0x206` (lords2-hd's `WheatFix`), and `land/grain/actions.rs::grain_season_tick` lowers `+0x206` to the field count after each step, so a loss with no cut of its own (*Locusts*, the brush) is charged once too. The cut at the loss (`field/operations.rs::grain_to_pasture`, `movement/stepper.rs::destroy_field`) is kept either way |
 | **B294** | **A grain field painted after the sowing is drawn as a growing crop, though nothing was sown in it.** `Field_SetType` (`0x00438BEC`) paints the grain brush as terrain `2` in any season. Every arm of `Grain_SeasonTick` (`0x0044C8AE`) ends at `0x0044CF3B`, which calls `FUN_00469D21(county, band, variant, 2, 0x0E)`, and the sweep tests only the tile's county, its farmland bit `0x20` and its terrain against `2 … 0x0E` (`0x00469D92`, `0x00469DA0`). So a field painted in Spring is drawn in Summer and Autumn at the stage of the fields sown in Winter. It adds no crop of its own: `Grain_FieldShare` (`0x0044D281`) only scales the crop down, by `fieldsGrain / +0x202` while `fieldsGrain` is below `+0x202`, so a late field makes up for a sown field ploughed under since. A field lost to a raid (`County_DestroyField`, `0x00469E5B`) or turned to pasture (`FUN_0046965A`) has already taken its share of `crop[1]`, and a late field only stops the repeated cut (B275). The grain ceilings after the sowing search over `crop[1]`, not the field count. With *Advanced Farming* on it costs fertility like any grain field. It also misdirects raids: `Ai_FindStandingCropTile` (`0x004A689D`) aims at terrain above 2, so an AI can raid a field with nothing in it. A player read it as wheat that grew without a Winter sowing. | [V] — the sweep read at the instruction, and a side-by-side run under Wine on 2026-12-05 with *Advanced Farming* off: the original drew the Spring field at the sown field's stage and moved no crop word and no grain farmer. The `Grain_FieldShare` and `County_DestroyField` readings are `[D]`, read and not run (`docs/oracle-requests.md` §14) | `land/grain/display.rs::grain_repaint_fields` and `field/ui.rs::set_type` behind `Quirk::UnsownFieldLooksSown`: fixed, the Summer, Autumn and Winter repaints draw `+0x202` fields growing, those already staged first, and the rest bare; the grain brush keeps a sown field's stage |
 | **B274** | **A county at full health is banded Good, not Perfect.** `Health_UpdateAll` (`0x0044BD9F`) bands the meter with `Table_Lookup(meter, g_healthBandLadder, 5, 3)`, and `Table_Lookup` (`0x00404E4B`) is strict (`404e8a cmp [ebp+8],eax / jge`): the ladder's last row is `(100, 4)` and the meter is clamped to 100, so 100 matches no row and takes the fallback, 3. Good is 3 % deaths for Perfect's 0 and +1 happiness for +2, and band 3 adds +1/+2/+3 on Normal/Double/Triple, so a county fed Normal or better that reaches 100 stays Good for as long as it is fed. Reported by a player (Jen With a B); issue #16. | [D] — the decompilation and the instruction agree; the player's in-game observation agrees; an oracle read of a county at 100 would make it [V] | `health.rs::band` behind `Quirk::FullHealthBandsGood`: fixed, 100 is Perfect and every other threshold stays strict. **Always fixed in a network game** (`Quirk::fixed_online`) |
 | **B279** | **Upgrading an unfinished castle credits its full bill and forgives what it still owed.** `Castle_Order` (`0x00436D02`) writes `castleType` at the order, so a second order subtracts `g_castleMaterial[castleType-1]` for a castle not yet paid for, refunds any negative column into the realm, and overwrites `+0x1D0`/`+0x1D4`. `CastleBuild_Confirm` refuses only same type (`0x93`) and smaller (`0x122`), never a build in progress. On empty stores, stone castle then royal leaves 400 wood and 1,000 stone owing for a royal castle (800 and 3,000); palisade, motte, keep, stone in a row owes 1,000 stone and refunds 400 wood never paid. Named by a player (Socius) as "the free stone castle exploit"; that this is the one meant is [I]. Issue #21. | [V] on the code | `industry::castle_bill` behind `Quirk::UpgradeForgivesUnpaidCastle`: fixed, the unpaid remainder joins the new bill while a build is in progress; a finished castle still refunds. The build panel prints the same bill. **Always fixed in a network game** (`Quirk::fixed_online`) |
@@ -324,6 +324,7 @@ is a real behaviour."*
 | **B267** | **An archer who has just died can be ordered to fire, and keeps shooting at half damage.** `Order_ShootAtUnit` (`0x0048C974`) picks a unit's men by `owner != 0` alone (`00480000.c:5137`), and a body keeps its `owner` for the 80 frames `BattleMan_StateDead` counts before freeing the slot. An AI missile order in that window writes state 17 over state 2: the body stops counting down, fires with `men` 0 and so at band 3, `missileDamage / 2` (`:2082`), and is a target to `Missile_FindTarget` (`state != 2`) until any hit sets state 2 again (`00490000.c:1443-1445`, outside the casualty threshold). | [D] — the one test read in each function; the effect in play is unobserved | `ai/world/methods/moves.rs::shoot_at_unit` behind `Quirk::DeadArcherKeepsShooting`; `runner::is_corpse`, `missile::apply_hit`. The risen body is not given its cell back |
 | **B277** | **On Mop-Up a soldier stops after his first kill.** `BattleMan_StateMelee` (`0x004831D8`) sends the winner to chase (state 8) with `target` still the man he killed (`00480000.c:1388`). `BattleMan_StateChase` (`0x00483E55`) searches only when the target's `owner` is 0, which a corpse keeps for `BattleMan_StateDead`'s 80 frames, then sees state 2 and goes idle (`:1659–1667`). `BattleMan_StateIdle` (`0x004832EA`) is `Anim_Stand` and a missile shot, so only an enemy walking into him wakes him. The manual (p. 83) has Mop-Up attack the nearest enemy *"to end it quickly"*. Reported by lords2-hd (`MopUpFix`); issue #23. | [D]; [I] on calling it a bug, against the manual | `l2-sim/src/runner/orders/targeting.rs::retarget`, `tests_chase.rs`: reproduced, no quirk yet |
 | **B278** | **A unit on Mop-Up ignores every later order.** `Battle_ChargeAll` (`0x0047A76D`) sets `halted`. `BattleUnit_Order` (`0x00479E90`) only sets the unit's target; figures move through `BattleUnit_Reform`, which `BattleUnit_NeedsReform` (`0x00489654`) refuses while `halted` is set (`00480000.c:3682`). `halted` is cleared only by `UnitOrder_FieldFoot`/`FieldMelee` (`:4407`, `:4496`), which never run for a human unit. A box selection that is not exactly one whole unit escapes it: `BattleUnits_RegroupSelection` (`0x00478987`) allocates a fresh, zeroed unit. Reported by lords2-hd; issue #27. | [D] | `runner/modern_order_tests.rs:73` asserts the one shot stays: reproduced, no quirk yet |
+| **B295** | **An AI rally request outlives its battle.** `UnitOrder_FieldFoot` and `UnitOrder_FieldMelee` (`00480000.c:4400`, `:4489`) set `g_aiRallyRequest` (`0x0056D89C`) and `g_aiRallyX`/`Y` (`0x00522F70`/`74`); `Order_StepTowardRallyPoint` (`0x0048B7FC`, `:4678`) is the only clear. `Battle_Start` (`0x004778A0`) zeroes `g_aiCommitCounter` and `g_aiEngagementCount` but not these three, and the save table holds them (blocks 187–189). So a request no missile unit answered before the battle ended sends the next battle's first AI missile unit through `UnitOrder_FieldMissile`'s arm (`0x0048A9D2`, `:4313`) two cells toward the old battle's point, in single player too. Found by Matthew Wolfe's LotR2 Fix in multiplayer, where each peer keeps its own copy: he reports a battle desynced within 54 s of setting them on one peer, and clears them in `Battle_Start`. Issue #32. | [D] on the writers and the missing clear; [I] on the effect in play, unobserved; the desync is Wolfe's report | **Not reproduced**: `Ai::new_for_battle` (`l2-sim/src/ai/types.rs`) clears all three per battle. Planned (#32): carry them in `Campaign` beside `battle_selectors` behind `Quirk::AiRallyOutlivesBattle`, **always fixed in a network game** (`Quirk::fixed_online`) |
 
 ### B76 — Leaving a battle early throws the battle away, and only in single player
 
@@ -377,6 +378,7 @@ switch would go. `armies.md` §7.1.
 | **B53** | **Dying at the same moment as the last opponent is scored a win**, because the opponents test is checked before the is-it-me test. | — | `victory.rs:670` — *"Strange, and reproduced."* |
 | **B54** | **`County_ChangeOwner` cannot eliminate anybody.** `Realm_RecountStrength` runs one statement *before* `g_counties[c].owner = newOwner`, so the county being lost is still counted and a realm losing its last county survives until its own step 0. | — | `victory.rs:199`; reproduced by our caller doing the same in the same order |
 | **B55** | **The realm message variant goes negative for a human.** `lord * 4 + rot − 4` with lord byte 0. | — | `realm.rs:365`, reproduced with a wrapping subtraction *"so the shape of the expression stays visible"* |
+| **B302** | **Taking the last county is told with an ordinary capture letter.** `County_ChangeOwner` (`0x004A72FE`) tests `countyCount == g_countyCount - 1` (`dec eax; cmp ecx,eax; jne` at `0x004A73EF`) for group 123 and has no test for `g_countyCount` itself, so the final capture falls to the share ladder, which reads the share without the county just taken (B293). On four counties that is 75 (on five, 80) and group 122, *"…brings the whole country within your grasp"* (`cmp ecx,0x50; jg` at `0x004A763E`); on six and more it is 125. Group 124, *"Congratulations, Sire! Your final victory…"*, sits between 123 and 125 and no call site passes it. The rival's 194 and the 225 it raises follow at his step 0 (B54), or at once when the capture was a battle that killed his last army. [V] on the code; [I] that 124 was meant for this capture. | issue #189 | `arrival.rs` `capture_record`; `tests/arrival` `taking_the_last_county_of_four_…`. No switch. |
 | **D1 →** | The score's gold bracket pays 50 flat, not 50/100/200. That is **dead code**, not a behavioural bug, and it is §5's D1 — the shipped *behaviour* is what we reproduce, and it is the one entry already switchable by data (§6.1). | [V] from the bytes | `tables.rs:1315` |
 
 ## 2.6a Starting and reloading a game
@@ -500,6 +502,72 @@ descriptors match `g_syncBlocks` (`0x004D5B10`) byte for byte. `netcode.md`, `sy
 It is here so whoever builds the replication layer decides deliberately.
 inheriting a blind spot. Our answer should almost certainly be *don't*: §6.4.
 
+### B296 — A network End Turn tests an uninitialised local
+
+**What the original does.** `NetAct_EndTurn` (`0x004479E9`) is the deferred action that runs
+when a realm's End Turn falls due. Its frame has one local, `[ebp-4]`, and it compares that
+local with `g_localPlayer` before it writes it:
+
+```
+0x00447A0D  39 45 fc        cmp  [ebp-4], eax        ; eax = g_localPlayer
+            0f 85 0a 00 00 00  jne  skip
+            c7 05 3c 40 55 00 02 00 00 00  mov [0x0055403C], 2
+            a1 e8 58 51 00  mov  eax, [0x005158E8]   ; the realm, from the journal record
+            89 45 fc        mov  [ebp-4], eax        ; the only write
+```
+
+So whether `DAT_0055403C` becomes 2 depends on what `NetJournal_RunDue`'s stack left in that
+slot. `Turn_End` (`0x0043AC23`) sets it to 1, and to 2 at once only in single player, and
+the phase-4 arm of `Turn_Tick` restarts the turn timer only when it is above 1
+(`crates/l2-game/src/turn_clock/mod.rs`). The intended test is almost certainly
+`DAT_005158E8 == g_localPlayer`.
+
+**Evidence.** **[V]** on the order: the instruction bytes read from the GOG `Lords2.exe`
+(SHA-256 `6fec043e…`) and `00440000.c:5423-5435` agree. **[I]** on the intent. Matthew
+Wolfe's LotR2 Fix multiplayer source found it independently: his code cave changed what the
+slot held, `DAT_0055403C` never reached 2, and the map stayed locked from turn 2 on, so he
+patched the compare to read `0x005158E8`. In the stock game the effect depends on the stack
+and is unobserved.
+
+**Reproduced?** **No.** Our turn clock has no network arm (`turn_clock/mod.rs`) and our End
+Turn is a lockstep command with its own seat; there is no stack to read. Catalogue only.
+
+### B297 — A network game's last realm standing is not crowned when its last opponent goes remotely
+
+**What the original does.** `Score_RankRealms` (`0x0049AA0E`) is the only writer of
+`g_opponentsRemaining`. `Msg_DrawWindow`'s category-`0x0E` arm turns an elimination letter
+into the victory, `Msg_Enqueue(0, g_localPlayer, 0xE1, …)`, only when that count is 0
+(`00470000.c:1998`, `:2033`); with the count above 0 and a foreign sender it does nothing.
+Three paths remove a remote realm and none of them calls `Score_RankRealms`:
+
+* `NetCmd_Read_24` (`0x00443587`), command `0x24`, *"my realm is eliminated"*, sets the
+  realm's `strength` to 0 and its `+0x26` flag the moment the packet arrives. It has no
+  direct caller; `g_netCmdHandlers` entry `0x24` (`0x004D5A10`) holds it.
+* `Realm_Eliminate` (`0x0049CF20`) called from `Net_OnSessionEvent` at `0x0043E726`
+  (a player left).
+* `Realm_Eliminate` called from `Mp_DropDepartedPlayers` at `0x0049B331`.
+
+`Realm_Eliminate` posts group 224 from the departed realm, or 258, and returns. On the
+survivor the count still holds the departed realm, so the letter ends nothing.
+`Realm_RecountStrength` (`0x0049B42B`) does call `Score_RankRealms`, but its body is guarded
+on `strength != 0`, so once command `0x24` has zeroed the strength the survivor's own
+recount of that realm is skipped. The third `Realm_Eliminate` caller, `FUN_0049CEBE`, calls
+`Score_RankRealms` itself after its loop.
+
+**Evidence.** **[V]** on the call graph: the three bodies read, the two `call 0x0049CF20` and the table entry read as bytes from the exe, and `Score_RankRealms`'s nine
+callers listed by `dossier.js` do not include them. **[D]** on the letter arm. **[I]** on
+how long the survivor waits: `Turn_Tick`'s phase 7 calls `Score_RankRealms`, which crowns
+a sole survivor with group 225 itself, so the victory should come at the next season's end
+if the game reaches it. Matthew Wolfe's LotR2 Fix reports no victory screen and wraps all
+three paths to call `Score_RankRealms` after them; which of the two a stock game shows is
+for `docs/oracle-requests.md`.
+
+**Reproduced?** **No, and no equivalent gap.** We send no strength packet: every seat runs
+`recount_realm` (`crates/l2-game/src/game/game_methods/game_methods/game_methods.rs`) for
+every realm at the same tick, from `turn::ai_part::step_zero` and after a battle, and it
+always ends in `rank_realms`. A seat that leaves is handed to the computer (C260,
+`command::turn::ToComputer`), not eliminated, so its realm still has to be beaten.
+
 ## 2.8 Sieges
 
 B57–B61 arrived with the siege branch. Every one is reproduced.
@@ -559,6 +627,46 @@ Reproduced: `conquest::change_owner` runs the recount first, `audio::Audio::foll
 only on a caller. Presentation switch `l2_game::game::Quirks::music_hears_new_county`: fixed,
 the music reads the share with the new county; the stored `+0x60` the AI and the letter read
 is unchanged.
+
+### B298 — A unit on the campaign map is drawn over every herd and flag, even one in front of it
+
+`Map_DrawFrame` (`0x004050F6`) makes three whole-view passes (`00400000.c:2829-2831`):
+`Map_RenderIso` for the terrain; `FUN_00405602`, which for each tile calls `Sprite_TopIt`
+(`0x004071A0`) and then `Map_DrawPathMarker`; and `FUN_00405487` for `Map_DrawArmies`
+(`0x00408438`). `Sprite_TopIt` draws the town banner, the mercenary marker, the damage
+animation, the pasture herd, the besieger's mark and the garrison banner, so every one of them is
+drawn before every army, mob, merchant and transport. A merchant one row behind a pasture stands
+on its cows, and one behind a castle covers the garrison's flag. Reported by the maintainer;
+issue #156. [D] on the code; not watched in the original.
+
+Reproduced: ours draws each overlay kind over the whole view, then the path balls, then
+`draw_units`. Presentation switch `l2_game::game::Quirks::units_in_depth_order`: fixed, the
+overlays, the path balls and the units are drawn in one pass, tile by tile in
+`FUN_00405602`'s lattice order (`screens::map::row_order`): a tile's overlay, then its ball, then
+its units. A unit part-way
+across a step sorts with the deeper of its two tiles. The terrain pass, buildings and trees
+included, stays under every unit, as in the original.
+
+### B299 — A lord's last words, and the narrator's on a capture, are cut off when the film ends
+
+With Animations on, `Msg_DrawWindow` (`0x0047309E`) draws a capture (category `0x0D`) or a
+lord's fall (`0x0E`) as a window with a film in it: it calls `Msg_Dismiss`, `Smk_Play`, then
+`Msg_PlayVoice(DAT_004F0374, DAT_004F0354)` (`00470000.c:1930-1942`, `:2011-2028`), so the clip
+starts with the film and nothing ties their lengths. `Smk_PlayLoop` (`0x0042DBC7`) calls
+`Smk_OnFinished` (`0x0042E060`) on the last frame, the window goes, and `Smk_OnFinished` leaves
+the one-shot playing. The next `Msg_PlayVoice` (`0x004B35C1`) opens with `Sound_StopOneShot`:
+after the last opponent's fall that is group 225, *Victory!*, pulled by `Msg_Pump` on the next
+frame. `FUN_00475B41` picks the film by the game's age, and in the first six years a lord's is
+the shortest of the five; some of a lord's four takes of group 194 outlast it, as do some of
+the capture lines over the shortest capture film
+(`tests/movies/speech_hold.rs` measures the film and the clip from the install). `SmackWait` is
+`timeGetTime`, so Game Speed is not in it. Reported by the maintainer; issue #224. [V] on the
+code; not watched in the original.
+
+Reproduced: `screens::movie::MovieScreen` ends on the last frame. Presentation switch
+`l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the film's last frame
+until the clip's length has passed, so the next message opens after it; a click or a key still
+closes it at once, and with Speech off nothing is held.
 
 ## 2.10 Screens and navigation
 
@@ -1190,6 +1298,12 @@ interface: `pick_tile` yields a tile that exists.
   battle — *"which would be a bug worth reproducing."* **Not established**: the writers of
   `+0x18C` outside `Melee_Tick` were never traced. Reproduced faithfully and flagged rather
   than quietly fixed (`l2-sim/src/figure.rs:87`).
+* **A man beside a slot another unit stands on paces between two cells.** `FUN_004904EC`
+  (`0x004904EC`) side-steps a blocked man who is within one cell of his target, through up to
+  four rotations either way, and the next blocked step can take him back. `[D]` on the rule,
+  which ours runs (`BattleRunner::side_step`); that the original paces in play is **not
+  established**, nobody has watched it. Kept. `cargo test -p l2-sim --lib swap_loop_scan --
+  --ignored --nocapture` lists the seeds that show it (#206).
 * **Font overhang rows appear to be stored and never painted.** Plausible readings: a
   localised build, or a bug in the shipped exe. **Not established**; `formats/pl8-failures.md`.
   A decoder should consume the bytes either way.

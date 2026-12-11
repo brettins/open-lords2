@@ -104,14 +104,14 @@ fn load_planes(slot: &MapSlot<'_>) -> Result<MapWorld, MapError> {
             if marker == 0 {
                 continue;
             }
-            if tiles.flags[i] & bit::TOWN != 0 {
+            if tiles.flags[i] & flags::CASTLE != 0 {
                 let row = marker as usize - 1;
                 if let Some(cells) = rows.get_mut(row) {
                     if let Some(cell) = cells.iter_mut().find(|c| **c == 0) {
                         *cell = county;
                     }
                 }
-            } else if tiles.flags[i] & bit::SITE != 0 {
+            } else if tiles.flags[i] & flags::SETTLEMENT != 0 {
                 if let Some(cell) = player_start.get_mut(marker as usize) {
                     *cell = county;
                 }

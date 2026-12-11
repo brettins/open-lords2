@@ -17,7 +17,7 @@ pub const ITEM_H: i32 = 0x18;
 pub const ITEM_X: i32 = 0xE0;
 pub const ITEM_Y: i32 = 0x5B;
 pub const ITEM_STEP: i32 = 0x24;
-pub(super) const ITEM_TEXT: i32 = 5;
+pub const ITEM_TEXT: i32 = 5;
 
 pub fn item_rect(index: usize) -> Rect {
     Rect::new(ITEM_X, ITEM_Y + index as i32 * ITEM_STEP, ITEM_W, ITEM_H)

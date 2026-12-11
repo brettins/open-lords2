@@ -12474,6 +12474,8 @@ The original runs from its own folder and looks for nothing (`Ini_ReadConfig` `0
 
 **C239 — Save formats are frozen within a release; a save of another format says so.**
 Both layers carry a format version (`l2_game::save::VERSION`, the world's `l2_kingdom::save::VERSION`) and refuse any other with `UnsupportedVersion { found, supported }`. The policy: within a release neither format changes. A release that changes one bumps its `VERSION`, and keeps a reader for the previous release's version only when the change is a pure addition with defaults; then `MIN_READABLE` (beside each `VERSION`) is lowered to that version and a fixture of it must load (`every_fixture_either_loads_or_is_refused_on_its_version`). Otherwise `MIN_READABLE` equals `VERSION`. Between releases, on `main`, versions move freely and old saves are refused.
+> **Amended (#214):** on `main` too, a bump keeps the previous version readable, or says it
+> cannot in its PR title and goes to the maintainer first (`docs/agents.md` *A save format bump*).
 
 The refusal is `[D]` ours on screen: *"This save was made by an older (or newer) build of the game (save format N; this build reads M)."*, drawn in the save box's failure line under its latch (`SaveLoad_Tick` `0x004AD9F0` :5791-5794) on both the front-end and the in-game box, and held until the name is edited. No `L2.eng` string says this; 40/4 *"File error. Operation canceled."* stays for every other failure, and an in-game failure that is not a version still closes the box as the original's does (:5746). The original's `.sav` is an unversioned memory dump and has no equivalent to cite.
 
@@ -12888,7 +12890,7 @@ Modern is ours, the second place after the netcode where the original is not the
 its arms are `ours/…` in `docs/arms.json`. The scheme owns input, the quirk menu owns rules:
 B45–B50, B76 and B267 stay under `docs/bugs.md` §6 in both. Selection, control groups and the
 camera are presentation, out of the digest; every modern order is one `BattleOp::Command`
-naming its units, so classic's regroup on selection (`FUN_00478987`) does not run. Each new
+naming its men (units until issue 201; an order to part of a unit splits it), so classic's regroup on selection (`FUN_00478987`) does not run. Each new
 verb composes the original's primitives and names them (`Enemy_NearestUnit`,
 `Order_ChargeNearest`, `Order_ShootAtUnit`, `Order_HoldPosition`, `BattleUnit_JoinMelee`); what
 has no equivalent (shift-queue, group-move offsets, the stop-when-clear radius) is `[I]` ours
@@ -13031,6 +13033,8 @@ when it widens); a `Ctx` field (483 constructions); a per-screen placement hook;
 `the_info_panel_over_a_wide_map_closes_only_at_the_frames_edge`; each ablated.
 
 **C286 — One required `Screen::frame`: four placements, one Wide origin, and the blacksmith page covers the map's view columns with its art centred in them.**
+> **Superseded in part by C296:** the job page is `Centred`; `cover`, `art_x` and
+> `the_blacksmith_art_is_centred_in_the_map_columns_beside_the_sidebar` are gone.
 `[V]` as `screens/job/mod.rs` records it: `Panel_JobBlacksmith` (`0x00413155`) paints the shop at
 (0, 24), a 480 x 56 strip at y 424, and the `Ui_DrawBox(0, 0x180, 0x1E, 6)` footer, 480 x 96. Its
 extents stop at x 480, so the map's menu bar and sidebar show round it `[I]`.
@@ -13068,3 +13072,221 @@ words keep their painter literals, and so does Display's F5 note, `(0x48, 0x108)
 claim it; the divider now starts a body line under it. A colour for our rows was rejected: it needs a
 key and reads worse on the parchment. Sound and Help have no rows of ours and are unchanged. Test:
 `ours_rows_tests.rs` `a_captioned_rule_separates_the_original_rows_from_ours`, ablated.
+
+**C295 — The host is the network game's clock, and it sets one input delay for every seat (#26).**
+Before this, `Live::pump` ran up to four session ticks whenever packets were in hand. The
+network set the game's speed: 400 % on a LAN and 43 % at 100 ms one-way, measured over real
+TCP (`docs/netcode.md` §4 *Pacing*).
+
+Now:
+- The host runs one tick per pump and owes its clock at most `DEBT` = 3. A stall is not
+  replayed.
+- Joiners have no clock. They follow the host's packets one tick per pump, keep one tick in
+  hand, and catch up at 2× at most, so a catch-up shows as a brief speed-up, never a jump.
+- The host adapts one delay, 2…24 ticks, from stalls and arrival margins it sees itself, and
+  broadcasts it in `Message::Delay` (`PROTOCOL_VERSION` 7). It raises fast and lowers after
+  5 s of calm, per AoE's *1500 Archers*. A delay it stepped down to that then stalls is
+  held off for 60 s; without that, a 4-seat 50 ms star cycled through a stall every 15 s.
+
+Why this design:
+- The delay is local to each seat; packets carry their tick, so no tick of change is agreed.
+- Joiner reports were dropped from the approved plan: the host sees every joiner's lateness as
+  late packets, and nothing a joiner says can move the delay.
+
+Rejected:
+- A fixed larger delay: wrong for a LAN, or too small for five seats on the internet.
+- Slowing the seat that is ahead (OpenRA #19752, GGPO): deferred. The measured steady-state
+  stall frames are about 0.
+
+A side effect fixed here: the host's `ResyncAt` now follows its acks (C256's joiner dump).
+
+**C296 — Over a wide frame, boxes centre on the map area and the menu titles start at its left edge.**
+Issue #81, found reading #56. An `Inherit` overlay kept its 640 place over the map's right-hand
+640, and the original centres most boxes on its 480-wide map area (x 240), so on a wide map they
+sat beside the panel. `Frame::Centred` puts a box's 640 at `(fw − 640)/2`; a box centred at x 240
+then lands at `fw/2 − 80`, the centre of the widened area `0..fw − 160`, and at 640 nothing moves
+`[D]`. Twenty map-area overlays are `Centred` (the options pages, save/load, help, about, leave,
+the battle prompt and result, the films over a screen, net wait and halt, diplomacy and its
+letter, info, job, divide, siege, supplies, court, slider, tip); the county panels and the village
+stay `Inherit`, drawing into the panel's column, as do the dropdowns and the armoury rack. As a
+side effect *Wide screen* no longer moves the Options box on the monitor. `menubar::bar_left` puts
+*File · Options · Help* at the frame's left edge, the dropdowns following; the banners, year and
+treasury stay by the panel. A battle keeps its 640 bar until the battlefield widens (#55); a
+bystander seat, on its map through others' battle (`command::concerns`), keeps the wide bar.
+The frame-wide marks no longer follow the box on top (`Machine::marks`): the turn countdown
+draws on the base screen, by End turn; the net boxes centre on the frame; the wait glyph and
+heartbeat keep its left edge, the glyph under *File*.
+The pointer clamp into a page's columns stays: no page has a widget at x 0 or 639 but whole-page
+"click to continue" targets, where a click in the dark side acting is wanted. Tests:
+`menubar/wide_tests.rs`, each ablated; seen headless at 853.
+A `Centred` box opened over the village sits on the village (`Machine::placed`), as the
+original's job box (x 48..448) sits on it (64..427); centred on the map it hung off the village's
+left edge beside its dead close button (UX review of the main merge).
+**The blacksmith, against C286.** C286 kept the job page `Inherit`, painted the map's view columns
+black (`blacksmith_part::cover`) and moved the art `art_x` columns left, centred in them. With the
+job box `Centred` the art already sits on the original's map area, so the two together moved it
+twice. The cover and `art_x` are dropped: the map shows either side of the blacksmith, as round
+every other box over the map; the maintainer chose that. `[V]` as `screens/job/mod.rs` records it:
+`Panel_JobBlacksmith` (`0x00413155`) stops at x 480.
+
+**C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
+#163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and
+the files look as if they hold the whole picture. They do not: `Intro.smk` (560 × 144),
+`Credits.smk` (640 × 240) and `LOM.SMK` (500 × 144) carry header flags `0x02` and half the rows
+they are shown over; the other 42 films carry `0` and no scanlines (`node tools/media/smkinfo.js`,
+`[V]`). `Smackw32.dll`'s `_SmackToBuffer@28` (`0x403AF0`) doubles the pitch for `0x02` and keeps
+the one-row block writers, so the odd rows stay the black the game cleared (`docs/formats/smk.md`
+*Y-scaling*, `[V]`). Ours reproduced that. **Now each stored row is written twice by default**
+(`screens::movie::rows`, `l2_smk::Decoder::display_as`), `[D]`: the maintainer asked for the full
+picture by default. Repeat, not blend: it is what the DLL's own other scaling bit does (`0x20`,
+the writers at `0x0040B24C`), and a film is palette-indexed, so a row between two rows has no
+index to be without building a nearest-colour table per palette change. *Video scanlines*
+(`Prefs::video_scanlines`, `VideoScanlines=`, `ours/opt-video-scanlines`) is the third row of ours
+on Display, Off by default; On is the original's picture, for the Classic preset (#133) to set.
+Timing and sound are untouched: `Player::tick` and the track never see the row mode. Tests:
+`movies/playback/input_and_drawing.rs`, `options/widget_tests/ours_rows_tests.rs`,
+`l2-smk/src/tests/decoding.rs`.
+Display's box now ends near y 446 of 480 (UX review): one more row of ours fits, a sixth does not;
+the next display enhancement goes behind a fold or into the presets (#133).
+
+**C300 — The battlefield widens either side of the original window; its panel keeps the right edge.**
+Issue #85, split from #55 (C282). The battlefield is `Frame::Wide`, as the map: its 640 at the
+frame's right edge, so the panel, overview and buttons stay at x 480. The field runs from the
+frame's left edge to x 480. Unlike the map, which adds its columns on the left, the field keeps
+`cam` as the original 15 x 14 window and puts it in the field's middle (`scene::Wide`; the
+window's column `shift` is whole tiles from the edge, so the first column is whole and the
+window within half a tile of centre) `[D]`. So the start camera (0x20, 0x21), `look_at`'s
+`cell − 7`, group recall, the overview click and battle saves keep their meaning and come out
+centred, and a width change keeps the cells under the screen's centre. `FUN_0047ED34`'s clamp
+takes the width: every column drawn whole is on the field, so cells 0 and 79 can each be seen
+whole; at 2560 the field shows 75 of 80 columns. `Map_EdgeScroll`'s west edge is the frame's
+left pixel, as C285 reads the pointer against the shown frame; a pointer outside the shown
+columns, left when the frame narrows under it, is no edge `[D]` (the original's 640 has no outside). Hit tests (`cell_at`, `box_corners`, `view`) use the width fitted in `handle` and
+`update`; drawing uses the canvas's width, because a battle under a box is neither updated nor
+handed events. `LiveBattle::wide` is presentation, out of the digest and the save. The banner,
+PAUSED and the outcome window draw at the `Centred` origin, where the battle film (`Centred`,
+#81) lands in the window's recess. The menu bar runs the full width in battle too, so
+`menubar::bar_left` no longer reads the battle (C296's interim arm and its bystander case go).
+At 640 every width term is 0. Tests: `scene/wide.rs`, `battlefield/wide_tests.rs`,
+`battle_picture/wide.rs` (each ablated); seen headless at 853 (skirmish: field, overview jump,
+west edge scroll to the field's edge, Options over the field, Wide screen off mid-battle).
+
+**C291 — Zoomed out, the battlefield is the 32-pixel picture at half size, in a plane at twice the frame's pixels.**
+Issue #114; the maintainer asked for "an option for 2x on battlefields", like the campaign map's two zooms.
+**The original has the renderer and not the art.** `FUN_004BC142` draws the ground with `FUN_004BC8FC`
+at tile size 16 and `FUN_004BCBDC` at 32; `BattleFigure_Draw`, the horse and the catapult arm have a
+16 case, placing men by the table at `0x004E3BF0`, which is `0x004E4030` halved in 260 of 272 entries
+(the other 12 are `walking` 16, which `BattleMan_Step`'s 1, 3 … 15, 0 never reaches) `[V]`. The size
+is written only by `FUN_004BC020`, and its two callers pass 32 `[V]`; `FUN_004BD233`'s marker walk and
+`FUN_004BE33F`'s order mark step by a literal 0x20 `[V]`, so the 16 path was never finished.
+`T16_bat1.pl8` is 360 frames of 16 x 16, 281 of them empty outline squares, numbered unlike
+`T32_bat1`, its name absent from `Lords2.exe` `[V]`; the `A3*` sheets are full-size men with fewer
+poses (§14.4), not small ones `[V]`. **So ours halves the 32-pixel art and keeps every pixel of it**:
+the maintainer, 2026-12-06, on dropping pixels into the 640 frame instead: *"Of course we are drawing
+at higher resolution"*. `scene::Wide::far` is the field in a plane at `fine::FINE` (2) x the frame,
+32-pixel cells there being 16 on the frame: 28 rows and twice the columns, the camera's 15 x 14
+window in their middle, so `cam`, `look_at`, group recall and the overview click keep their meaning
+`[D]`. Everything drawn on cells (ground, men, missiles, banner, selection markers, the order mark)
+goes into the plane through the unchanged renderer; `Canvas::fine_claim` marks the field's frame
+pixels to present from it, and anything drawn over them later (the drag band) turns them off, as
+C259's sharp text. The presenter fills the buffer at the window's whole scale while the plane shows
+(exact at 2x and 4x, area-averaged at 1x and 3x). Hit tests multiply the frame pixel by the scale and
+divide by 32, which is the original's `(px − origin) / 16` and its quarter-tile box rounding at 16
+`[V]` by test. Past a 1440 frame the zoomed-out view is wider than the 80 cells, and the clamp
+centres them. **The switch**: `Prefs::battle_zoomed_out` (`BattleZoomedOut=`, off), Z on the
+battlefield in either scheme (`App_WndProc` has no Z arm and its battle `WM_CHAR` reads only H and V
+`[V]`), and Options ▸ Display *Battle zoom-out (Z)*. A zoom keeps the cell under the pointer under it; with the pointer off the field it keeps the view's middle cell and any field edge the view showed; keeps the pointer and drops a drag box; zoomed out, `Map_ScrollStep`'s one-cell step is two cells, the same 32 frame pixels `[D]`.
+Presentation only: out of the digest and the save, as C300's `wide`. At 32 pixels nothing changes.
+Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
+Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
+battle screen itself.
+*Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
+reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
+setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
+
+**C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
+Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
+`FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from
+`Opt_ToggleTipScreens`, and the table (`0x004F0298`) is outside the `g_options` block
+`Options_Save` writes, so the original shows every tip again on each launch. Off is that.
+**On is the default, a deliberate departure from the original by the maintainer's choice** (2026-12-08:
+"Disable showing tips on launch after the first time, even in classic mode"), so #133's Classic
+preset does not turn it off; a `prefs.ini` from before the key reads as on. Each tip shows the
+first time its screen is met, on whichever launch that is, and never again.
+On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
+`TipsRead=`: `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
+window, not where `Tip_Show` sets the byte, so a tip posted and never closed shows again;
+`App::persist_prefs` writes it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
+clears the bits with the table, so off and on shows them all again; turning the switch on keeps
+the tips of the run, turning it off keeps none. lords2-hd shows each scroll once.
+**The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
+`prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
+a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone
+calls (`tests/player_folder.rs` counts the call sites). One test wrote the real `prefs.ini`:
+`net_game/live_drop.rs` runs the binary with `--verify-replay`, and `launch::install_dir`
+remembered the install it was handed. The child now gets `LORDS2_SAVES`, and `--verify-replay`
+remembers nothing. The save after the event loop (`0x0040EBFE`) writes only a block that changed,
+so a copy of the game that exits late no longer reverts what another changed.
+
+**C305 — On a wide frame the map runs to the frame's last line, and the battlefield's part-column sits at the frame's left edge.**
+The maintainer, playing on a wide screen: the side panel was taller than the map, with about 10 px of
+black under the map beside it (#165). The original's near view ends at 474: `Map_DrawPathMarker`
+(`0x004081A6`) calls `Clip_Vertical(0x18, 0x1DA)`, and `DAT_00553254` and `FUN_00429BA4` agree
+(`docs/screens.md` §1.3) `[D]`; at 640 the panel's last six lines stand beside that. **On a frame wider
+than 640** `Zoom::widened` adds one near row, so the view, its clip and its hit test reach line 480,
+a part-row clipped `[D]`; at 640 the original's 474 stays. The south limit keeps the original's
+30 rows (`Map_ClampScroll` `0x00429B1D`, `0x80 - g_mapViewRows`), so row 127 stays whole and the
+part-row under it is the map's edge. FAR already shows all 128 map rows, so its
+band ends at 408 at any width.
+The UX review of #95 found a black band up to 21 px wide beside the panel with the battlefield
+scrolled fully east (#177): C300 lined the whole columns up from the frame's left edge, so a
+part-column fell at the panel, and at the east limit it was cell 80, which does not exist. Now
+`scene::Wide` lines them up from the panel, and a part-column falls at the frame's left edge, where
+the clamp's west limit shows it as a margin beside cell 0 `[D]`. Where the field is whole columns, the
+placement is C300's. Cells 0 and 79 can each still be seen whole (`first_whole`, `last_whole`).
+Also #130: a map built again at NEAR kept a far flag a far map left, and `Map_EdgeScroll` refused
+the edge. `Map_InitMode` (`0x00498270`) zeroes `g_mapZoom` at the map's bring-up; ours copies the
+map's zoom (`Screen::map_zoom_far`) to `Game::map_zoom_far` before `Machine::scroll_dir` each frame.
+Rejected: painting the band as a border (invented art beside the panel). Tests:
+`campaign` `a_wide_near_view_runs_to_the_frames_last_line`; `scene::wide`
+`a_wide_field_keeps_the_original_window_in_its_middle`; map `a_map_built_again_at_near_scrolls_on_its_first_frame`;
+each ablated.
+
+**C306 — An Options page with rows of ours centres its box on the map area's height.**
+The maintainer, playing the nightly full screen at 3840 × 2160 with Wide screen on: "The menus are
+not vertically centered" (#115). The original places each Options box at a fixed `Ui_DrawBoxStyle1` (`0x004093E0`) y:
+0x90 in `Screen_DisplayOptions` (`0x004152EA`), 0x60 in `Screen_AdvancedOptions` (`0x00414F68`)
+`[D]`. Its boxes are short, and these sit near the map area's middle. C283 and C290 grow Display
+and Advanced downward by the divider and the rows of ours, so with C291's zoom row Display ran from
+y 144 to the frame's last line, and Advanced to 460. **Now** `Page::lift` centres a page carrying rows
+of ours (and our bugs page) on the map area's height, y 24..474 (`NEAR`) `[D]`: Display, Advanced,
+and Help since C301's *Tips once* row. Sound, the original's own (`0x0041515C`), keeps its literal. The machine owns the placement: `Screen::origin_y` moves the
+page down, `Canvas::origin_y` draws it there, and `Event::map_y` maps the pointer back, as
+`Placement` does across (C286). The frame is 480 lines at every size, so the box sits at the same
+place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `ours_rows_tests.rs`
+`a_page_with_rows_of_ours_sits_centred_on_the_map_area_and_its_rows_answer_there`, ablated.
+
+**C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
+A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the
+pointer. Two causes, both measured (`LORDS2_REMOTE`'s `timing <name>`, `frame_log.rs`; the numbers
+are in the pull request, not here). `Canvas::to_rgba_at` wrote the 3840 x 1920 buffer one logical
+pixel at a time on one core, longer than a tick, so the battle was presented at well under the
+tick rate. And `about_to_wait` redrew only when a 16 ms tick was owed, so a pointer move waited for
+the next tick whatever the display's rate. `App_WinMain` (`0x0040E9AB`) draws on every idle pass
+with no wait `[V]` (`clock.rs`), so a tick-bound picture was ours, not the original's.
+**Now.** `screen::repaint::Repaint::wake` is the loop's one rule: a dirty picture asks the window
+for a redraw on any wake, tick or not, and `App::present` draws it when the redraw comes, from the
+state of that moment, so each display frame shows the latest pointer. A window that is sent no
+redraw for `HIDDEN_TICKS` is drawn on the tick as before `[I]`. `l2_view::rgba` builds each logical
+row once and copies it down, a fine block as `k / FINE` copies of its plane pixels, across up to
+four threads; `rgba_tests.rs` keeps the per-pixel rule and holds the two equal at every scale.
+The buffer is fitted on every redraw: before, a tick's redraw skipped `fit_buffer`, and a
+zoomed-out field stayed at the frame's 480 lines until a pointer event fell between a tick and its
+present. Ticks, commands and the digest are untouched: no tick runs in a paint, and
+`screens/battlefield/frame_tests.rs` holds a drag's selection, outbox and runner hash equal
+however often it is painted.
+**Left alone.** The pointer reaches a screen in frame pixels (`input::window::to_canvas`), so at
+2160 lines the box corner moves in 4-pixel steps of the screen (#157 draws the interface finer).
+Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3`) `[V]`, on the
+tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
+field is repainted whole each time; a cached field layer is #237.

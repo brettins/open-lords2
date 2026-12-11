@@ -35,25 +35,25 @@ mod tests {
             }
         }
         for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-            put(&mut buf, Plane::Flags, 10 + dx, 10 + dy, bit::TOWN);
+            put(&mut buf, Plane::Flags, 10 + dx, 10 + dy, flags::CASTLE);
             put(&mut buf, Plane::GfxBank, 10 + dx, 10 + dy, BANK_TOWN);
         }
         put(&mut buf, Plane::Marker, 10, 10, 1);
         for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-            put(&mut buf, Plane::Flags, 20 + dx, 20 + dy, bit::SITE);
+            put(&mut buf, Plane::Flags, 20 + dx, 20 + dy, flags::SETTLEMENT);
             put(&mut buf, Plane::GfxBank, 20 + dx, 20 + dy, BANK_BASE);
             put(&mut buf, Plane::GfxIndex, 20 + dx, 20 + dy, 6);
         }
         put(&mut buf, Plane::Marker, 20, 20, 1);
-        put(&mut buf, Plane::Flags, 30, 30, bit::SITE);
+        put(&mut buf, Plane::Flags, 30, 30, flags::SETTLEMENT);
         put(&mut buf, Plane::GfxBank, 30, 30, BANK_TOWN);
         put(&mut buf, Plane::GfxIndex, 30, 30, FRAME_MINE);
         for i in 0..4 {
-            put(&mut buf, Plane::Flags, 40 + i, 40, bit::PLOT);
+            put(&mut buf, Plane::Flags, 40 + i, 40, flags::PLOT);
             put(&mut buf, Plane::GfxIndex, 40 + i, 40, 7 + i as u8);
         }
         for i in 0..2 {
-            put(&mut buf, Plane::Flags, 12 + i, 12, bit::FARM);
+            put(&mut buf, Plane::Flags, 12 + i, 12, flags::FARMLAND);
             put(&mut buf, Plane::GfxBank, 12 + i, 12, BANK_ROADS);
             put(&mut buf, Plane::GfxIndex, 12 + i, 12, 80);
         }
@@ -89,7 +89,7 @@ mod tests {
         assert!(w.has_resource[1][IND_WEAPONS]);
         let smith = w.industry_site[1][IND_WEAPONS];
         assert_eq!(w.tiles.content[smith], TERRAIN_WEAPONS);
-        assert_ne!(w.tiles.flags[smith] & bit::SITE, 0);
+        assert_ne!(w.tiles.flags[smith] & flags::SETTLEMENT, 0);
     }
 
     #[test]
@@ -124,7 +124,7 @@ mod tests {
         let mut buf = one_county_slot();
         for i in 0..25usize {
             let (x, y) = (i % 5 + 20, i / 5 + 40);
-            buf[Plane::Flags as usize * PLANE_LEN + y * PLANE_DIM + x] = bit::FARM;
+            buf[Plane::Flags as usize * PLANE_LEN + y * PLANE_DIM + x] = flags::FARMLAND;
             buf[Plane::GfxBank as usize * PLANE_LEN + y * PLANE_DIM + x] = BANK_ROADS;
             buf[Plane::GfxIndex as usize * PLANE_LEN + y * PLANE_DIM + x] = 80;
         }
@@ -148,7 +148,7 @@ mod tests {
         let mut buf = one_county_slot();
         for i in 0..16usize {
             let (x, y) = (i + 20, 50);
-            buf[Plane::Flags as usize * PLANE_LEN + y * PLANE_DIM + x] = bit::FARM;
+            buf[Plane::Flags as usize * PLANE_LEN + y * PLANE_DIM + x] = flags::FARMLAND;
             buf[Plane::GfxBank as usize * PLANE_LEN + y * PLANE_DIM + x] = BANK_ROADS;
             buf[Plane::GfxIndex as usize * PLANE_LEN + y * PLANE_DIM + x] = 80;
         }

@@ -180,19 +180,47 @@ pub enum Home {
 pub struct QuirkRow {
     pub entry: &'static str,
     pub home: Home,
+    pub section: l2_kingdom::Section,
 }
 
+/// [D] #153: by group, in `Section::ALL`'s order, so the display and sound rows still come first (#108); by number within one.
 pub fn quirk_rows() -> Vec<QuirkRow> {
-    let mut rows: Vec<QuirkRow> = l2_kingdom::Quirk::ALL
+    let mut rows: Vec<QuirkRow> = PRESENTATION
         .iter()
-        .map(|q| QuirkRow { entry: q.entry(), home: Home::Behavioural(*q) })
+        .map(|(field, entry, section)| QuirkRow { entry, home: Home::Presentation(field), section: *section })
         .collect();
     rows.extend(
-        PRESENTATION
+        l2_kingdom::Quirk::ALL
             .iter()
-            .map(|(field, entry)| QuirkRow { entry, home: Home::Presentation(field) }),
+            .map(|q| QuirkRow { entry: q.entry(), home: Home::Behavioural(*q), section: q.section() }),
     );
+    rows.sort_by_key(|r| (r.section, entry_number(r.entry), r.entry));
     rows
+}
+
+/// #153: "B11a" sorts as 11, so a group reads in its entries' order.
+fn entry_number(entry: &str) -> u32 {
+    entry.trim_start_matches('B').chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0)
+}
+
+/// [D] #153: one line of the bugs page's list; a heading takes a line and no tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuirkItem {
+    Heading(l2_kingdom::Section),
+    /// An index into [`quirk_rows`].
+    Bug(usize),
+}
+
+pub fn quirk_items() -> Vec<QuirkItem> {
+    let rows = quirk_rows();
+    let mut items = Vec::new();
+    for (i, row) in rows.iter().enumerate() {
+        if i == 0 || rows[i - 1].section != row.section {
+            items.push(QuirkItem::Heading(row.section));
+        }
+        items.push(QuirkItem::Bug(i));
+    }
+    items
 }
 
 pub fn quirk_reproduced(row: QuirkRow, game: &crate::Game) -> bool {
@@ -244,24 +272,48 @@ pub fn set_all_quirks(reproduced: bool, game: &mut crate::Game) {
     }
 }
 
+/// #153: "none", "3 of 21" or "all 21", counted from the fixes' side.
+pub fn quirk_fixes_word(game: &crate::Game, capital: bool) -> String {
+    let (kept, total) = quirk_tally(game);
+    let word = match total - kept {
+        0 => "none".to_string(),
+        n if n == total => format!("all {total}"),
+        n => format!("{n} of {total}"),
+    };
+    match capital {
+        true => word[..1].to_uppercase() + &word[1..],
+        false => word,
+    }
+}
+
 pub fn quirk_tally(game: &crate::Game) -> (usize, usize) {
     let rows = quirk_rows();
     let on = rows.iter().filter(|r| quirk_reproduced(**r, game)).count();
     (on, rows.len())
 }
 
+/// #153: a tick is a fix; 2 is the mixed mark.
+pub fn quirk_parent_tick(game: &crate::Game) -> u8 {
+    tri(quirk_group(game))
+}
+
+/// #153: a tick is a fix.
+pub fn quirk_ticked(row: QuirkRow, game: &crate::Game) -> bool {
+    !quirk_reproduced(row, game)
+}
+
 fn tri(group: l2_net::Group) -> u8 {
     match group {
-        l2_net::Group::AllReproduced => 1,
-        l2_net::Group::AllFixed => 0,
+        l2_net::Group::AllReproduced => 0,
+        l2_net::Group::AllFixed => 1,
         l2_net::Group::Mixed => 2,
     }
 }
 
-fn summary_of(row: QuirkRow) -> &'static str {
+pub fn quirk_summary(row: QuirkRow) -> &'static str {
     match row.home {
         Home::Behavioural(q) => q.summary(),
-        Home::Presentation(field) => field,
+        Home::Presentation(field) => crate::game::Quirks::summary(field),
     }
 }
 

@@ -140,8 +140,10 @@ impl Screen for HelpScreen {
         }
     }
 
+    /// #81, C296 `[D]`: ours, `BOX` x 32..608, centred on the screen; the original opens
+    /// WinHelp (C241). At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Inherit
+        crate::screen::Frame::Centred
     }
 
     fn take_clicks(&mut self) -> u8 {

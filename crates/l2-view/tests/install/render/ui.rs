@@ -169,8 +169,7 @@ fn the_ringed_strip_icons_are_their_plain_twins_inside_a_blue_two_pixel_ring() {
 #[test]
 fn the_path_marker_ramp_is_one_ball_recoloured_and_only_the_first_is_grey() {
     let Some(dir) = asset_dir() else {
-        eprintln!("skipping: no install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let bytes = read(&dir, "Flags1a.pl8").expect("Flags1a.pl8");
     let sheet = Sheet::new(bytes).expect("parse");

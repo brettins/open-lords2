@@ -18,8 +18,8 @@ fn the_sprite_clip_is_the_one_fun_004bc020_stores() {
 
 #[test]
 fn the_camera_never_lets_the_viewport_leave_the_map() {
-    assert_eq!(Camera::clamped(-5, -5), Camera { x: 0, y: 0 });
-    assert_eq!(Camera::clamped(500, 500), Camera { x: 65, y: 66 });
+    assert_eq!(Camera::clamped(-5, -5), Camera { x: 0, y: 0, ..Default::default() });
+    assert_eq!(Camera::clamped(500, 500), Camera { x: 65, y: 66, ..Default::default() });
     let c = Camera::centred_on(40, 40);
     assert!(c.x + VIEW_COLS <= DIM && c.y + VIEW_ROWS <= DIM);
 }

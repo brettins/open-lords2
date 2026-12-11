@@ -49,6 +49,7 @@ mod triggers;
 pub use triggers::*;
 mod playback;
 mod audio_part;
+mod speech_hold;
 
 fn realms() -> Game {
     let mut g = Game::new(0xF11A);

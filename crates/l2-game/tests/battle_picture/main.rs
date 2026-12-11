@@ -32,6 +32,9 @@ mod plates;
 mod panel;
 mod entities;
 mod ui;
+mod wide;
+mod zoom;
+mod ram;
 
 use l2_formats::DecodedFrame;
 use l2_game::battlefield::{self as bf, LiveBattle};

@@ -1,0 +1,16 @@
+{ "reviewed": "66e45c0a857e4074730fce2ea737d2978d7aa06e",
+  "date": "2026-12-08",
+  "behaviours": [
+    { "file": "crates/l2-game/src/edge_scroll.rs", "line": 22,
+      "address": "0x00432221", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/edge_scroll.rs", "line": 63,
+      "address": "0x00432221", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/edge_scroll.rs", "line": 67,
+      "address": "0x00432221", "verdict": "departure",
+      "note": "[D] #155: held keys feed the 0..7 ladder; opposite keys cancel; no key arm in the original" },
+    { "file": "crates/l2-game/src/screen/machine/frame.rs", "line": 254,
+      "address": "0x004BBBE3", "verdict": "departure",
+      "note": "[D] #155: keys after the edge into the same direction the map throttles; edge wins" }
+  ] }

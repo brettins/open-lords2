@@ -37,22 +37,30 @@ fn overlays() -> Vec<(&'static str, ScreenId)> {
     ]
 }
 
+/// #121: `Screen_FrameInput` (`0x0042FF10`) epilogue, through `Machine::minimap_press`.
+/// The press is where the player sees the raster: the map's columns under an
+/// overlay, the page's own under a page (ratings).
+/// Ablation: `minimap_press` testing every screen in its own columns fails at 960.
 #[test]
 fn no_overlay_swallows_the_campaign_minimap() {
-    let (mut g, a) = world();
     let raster = l2_view::chrome::minimap_hit_area();
     let at = ((raster.x0 + raster.x1) / 2, (raster.y0 + raster.y1) / 2);
-
-    for (name, id) in overlays() {
-        let mut screen = id.build();
-        let mut ctx = Ctx { game: &mut g, assets: &a };
-        let t = screen.handle(Event::Click { x: at.0, y: at.1 }, &mut ctx);
-        assert!(
-            matches!(t, Transition::Pass),
-            "{name} answered {t:?} to a press on the minimap raster at {at:?}; \
-             the epilogue's Minimap_Click is live on every screen id but 0x12, so this \
-             screen has to hand the press down. `docs/arms.json` 0x0042FF10/minimap-closes-the-surface.",
-        );
+    for fw in [640, 960] {
+        for (name, id) in overlays() {
+            let (mut g, mut a) = world();
+            a.frame_w = fw;
+            let origin = if id == ScreenId::Ratings { (fw - 640) / 2 } else { fw - 640 };
+            let mut m = Machine::new(ScreenId::Campaign);
+            m.push(id);
+            let mut ctx = Ctx { game: &mut g, assets: &a };
+            m.handle(Event::Click { x: at.0 + origin, y: at.1 }, &mut ctx);
+            assert_eq!(
+                m.top_id(),
+                Some(ScreenId::Campaign),
+                "{name} at {fw}: a press on the minimap raster closes the box. \
+                 `docs/arms.json` 0x0042FF10/minimap-closes-the-surface.",
+            );
+        }
     }
 }
 

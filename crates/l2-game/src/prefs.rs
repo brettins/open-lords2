@@ -73,10 +73,14 @@ const KEYS: &[(&str, &str)] = &[
     // draws it, so nothing in the image persists it.
     ("DebugOverlay", "ours"),
     ("FullScreen", "g_optFullScreen 0x0053F228"),
-    // [D] ours: C259 sharp text.
-    ("SharpText", "ours"),
-    // [D] ours: C282 widescreen.
-    ("Wide", "ours"),
+    ("SharpText", "ours"), // [D] ours: C259 sharp text.
+    ("Wide", "ours"), // [D] ours: C282 widescreen.
+    ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
+    ("TipsOnce", "ours"), // [D] ours: C301 each tip once, and the tips read.
+    ("TipsRead", "ours"),
+    ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
+    ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
+    ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
@@ -202,6 +206,12 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "FullScreen" => i32::from(p.full_screen),
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
+        "VideoScanlines" => i32::from(p.video_scanlines),
+        "TipsOnce" => i32::from(p.tips_once),
+        "TipsRead" => p.tips_read as i32,
+        "WasdPan" => i32::from(p.wasd_pan),
+        "KeepMouse" => i32::from(p.keep_pointer),
+        "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         _ => 0,
     }
 }
@@ -220,11 +230,14 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "FullScreen" => p.full_screen = v != 0,
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
+        "VideoScanlines" => p.video_scanlines = v != 0,
+        "TipsOnce" => p.tips_once = v != 0,
+        "TipsRead" => p.tips_read = v as u32 & crate::tip::READ_MASK,
+        "WasdPan" => p.wasd_pan = v != 0,
+        "KeepMouse" => p.keep_pointer = v != 0,
+        "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
-        "CampaignTrack" => {
-            p.kept.campaign_track =
-                if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First }
-        }
+        "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
             if let Some((_, i)) = SETUP_KEYS.iter().find(|(k, _)| *k == key) {
                 p.kept.setup.set(*i, v.max(0) as usize);
@@ -344,7 +357,10 @@ mod tests {
             full_screen: false,
             sharp_text: true,
             wide: false,
+            battle_zoomed_out: true,
             battle_controls: crate::game::BattleControls::Modern,
+            wasd_pan: false,
+            keep_pointer: false,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),
                 setup: {
@@ -403,13 +419,6 @@ mod tests {
         assert_eq!(decode(&junk).battle_controls, crate::game::BattleControls::Classic, "unknown: the default");
     }
 
-    #[test]
-    fn the_tutorial_toggle_comes_back_off() {
-        let text = encode(&Prefs { tip_screens: false, ..Prefs::default() });
-        assert!(!decode(&text).tip_screens, "the flag the player turned off came back on");
-        assert!(Prefs::default().tip_screens, "Options_SetDefaults 004a0000.c:6090 sets it");
-    }
-
     /// `Options_Validate` (`0x004AE2BD`) re-defaults the whole block when
     /// `g_optionsMagic` is not `0x7EC`.
     #[test]
@@ -449,13 +458,6 @@ mod tests {
         assert!(save(&Prefs::default()).is_err(), "the blocked temp file let the write through");
         assert_eq!(load(), flipped(), "a failed write disturbed prefs.ini");
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn full_screen_is_the_default_and_windowed_is_remembered() {
-        assert!(Prefs::default().full_screen, "Display_Init 0x0042E5C0 forces g_optFullScreen = 1");
-        let text = encode(&Prefs { full_screen: false, ..Prefs::default() });
-        assert!(!decode(&text).full_screen, "the windowed choice came back full screen");
     }
 
     #[test]

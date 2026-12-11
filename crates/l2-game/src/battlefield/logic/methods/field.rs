@@ -16,7 +16,7 @@ impl LiveBattle {
     ///
     /// // arm: 0x0043BF07/begin-drag left-press
     pub fn press_field(&mut self, x: i32, y: i32) -> bool {
-        if self.mode != Mode::Field || !VIEW.contains(x, y) {
+        if self.mode != Mode::Field || !self.view().contains(x, y) {
             return false;
         }
         let cell = self.cell_at(x, y);
@@ -69,6 +69,13 @@ impl LiveBattle {
     }
 
     /// `FUN_00479CF7` (`0x00479CF7`) — which of the three things a release is.
+    /// `Battle_ClassifyDrag` (`0x00479CF7`) is not 0 for the held drag at `(x, y)`: a box, or a
+    /// friendly man under the pointer. Then `Battle_DragSelect` returns 1 and the field-edge test
+    /// behind it is never reached (00420000.c:7426-7436) `[D]`.
+    pub fn drag_holds(&self, x: i32, y: i32) -> bool {
+        self.drag.is_some_and(|d| self.drag_kind(d, x, y) != DragKind::Nothing)
+    }
+
     fn drag_kind(&self, d: Drag, x: i32, y: i32) -> DragKind {
         if (d.anchor_px.0 - x).abs() >= DRAG_SLOP || (d.anchor_px.1 - y).abs() >= DRAG_SLOP {
             return DragKind::Box;
@@ -169,7 +176,7 @@ impl LiveBattle {
     ///
     /// // arm: 0x0043C57D/order left-release
     pub fn order_at(&mut self, x: i32, y: i32) -> bool {
-        if !VIEW.contains(x, y) || !self.hover.on_field {
+        if !self.view().contains(x, y) || !self.hover.on_field {
             return false;
         }
         if self.hover.friendly_picked.is_some() || self.hover.friendly.is_some() {

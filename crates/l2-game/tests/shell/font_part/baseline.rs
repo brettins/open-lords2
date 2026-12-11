@@ -28,8 +28,7 @@ const ON_THE_BASELINE: &str = "abcdefiklmnorstuvwxz";
 #[test]
 fn every_font_puts_its_lowercase_on_one_baseline() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
 
     for (name, line) in [(font::EIGHT, 12), (font::SMALL, 12), (font::BODY, 16), (font::HEADING, 24)] {

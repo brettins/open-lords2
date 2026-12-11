@@ -27,6 +27,7 @@
 
 use l2_view::canvas::shade_table;
 use l2_view::Canvas;
+use l2_smk::YScale;
 
 use crate::input::Event;
 use crate::movie::{self, Film, Player, Step};
@@ -53,6 +54,8 @@ pub struct MovieScreen {
     film: Film,
     state: State,
     redraw: bool,
+    /// B299: ticks the window stays for the clip; 0 is `Smk_PlayLoop` (`0x0042DBC7`) as it is.
+    hold: u32,
 }
 
 impl MovieScreen {
@@ -70,7 +73,7 @@ impl MovieScreen {
     /// because the setup page fires that item on the release as the original
     /// does.
     pub fn new(film: Film) -> MovieScreen {
-        MovieScreen { film, state: State::Unopened, redraw: true }
+        MovieScreen { film, state: State::Unopened, redraw: true, hold: 0 }
     }
 
     pub fn film(&self) -> Film {
@@ -114,7 +117,20 @@ impl MovieScreen {
             Some(p) => State::Playing(Box::new(p)),
             None => State::Failed,
         };
+        self.hold = self.speech_hold(ctx);
         self.redraw = true;
+    }
+
+    /// B299 `[D]`: `Msg_DrawWindow` (`0x0047309E`) calls `Msg_PlayVoice` after `Smk_Play` and
+    /// nothing waits for it; fixed, the clip's length holds the last frame.
+    fn speech_hold(&self, ctx: &Ctx) -> u32 {
+        let fixed = ctx.game.presentation_quirks.film_waits_for_speech;
+        let Some((group, variant)) = self.film.voice().filter(|_| fixed && ctx.game.prefs.speech) else {
+            return 0;
+        };
+        crate::audio::names::message_voice(group, variant.into())
+            .and_then(|name| ctx.assets.films.speech_ticks(&name))
+            .unwrap_or(0)
     }
 }
 
@@ -127,9 +143,11 @@ impl Screen for MovieScreen {
         self.film.title().to_string()
     }
 
+    /// #81, C296 `[D]`: the capture and ending windows, and the battle film in the
+    /// outcome window's recess, sit on the original's map area; a film of its own is a `Page`.
     fn frame(&self) -> crate::screen::Frame {
         if self.film.is_over_a_screen() {
-            crate::screen::Frame::Inherit
+            crate::screen::Frame::Centred
         } else {
             crate::screen::Frame::Page
         }
@@ -174,6 +192,8 @@ impl Screen for MovieScreen {
                         self.redraw |= player.frame() != before;
                         Transition::Stay
                     }
+                    // B299: `Smk_PlayLoop` 0x0042DBC7 ends on the last frame; `hold` is 0 unless fixed.
+                    Ok(Step::Finished) if player.ticks() < self.hold => Transition::Stay,
                     Ok(Step::Finished) | Err(_) => self.finish(ctx),
                 }
             }
@@ -204,16 +224,24 @@ impl Screen for MovieScreen {
         let State::Playing(player) = &self.state else { return };
         let (w, _) = player.decoder().size();
         let (x, y) = self.film.at();
-        // **`_SmackToBuffer@28` (`0x403AF0`) writes a doubled film's even rows
-        // only**, and the three that are doubled are
-        // clear above covers, so the odd rows are the black it left.
-        canvas.blit_raster(&player.decoder().display(), w, x, y, 1);
+        let mode = rows(player.decoder().y_scale(), ctx.game.prefs.video_scanlines);
+        canvas.blit_raster(&player.decoder().display_as(mode), w, x, y, 1);
         for (line, at) in player.subtitles.lines.iter().zip(SUBTITLE_Y) {
             if let Some(i) = line {
                 let s = ctx.assets.shell.text(GROUP_SUBTITLES, *i).to_string();
                 pen.body_centred(canvas, 0, at, 0x280, &s, SUBTITLE_COLOUR);
             }
         }
+    }
+}
+
+/// `_SmackToBuffer@28` (`0x403AF0`) writes a `0x02` film's even rows only, over the
+/// black `FUN_004B1867` left: [`YScale::Interlace`]. [D] #163, C299: ours writes each
+/// row twice unless `Prefs::video_scanlines`, the writers at `0x0040B24C`.
+pub fn rows(header: YScale, scanlines: bool) -> YScale {
+    match header {
+        YScale::Interlace if !scanlines => YScale::Double,
+        y => y,
     }
 }
 

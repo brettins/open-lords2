@@ -128,6 +128,7 @@ impl Kingdom {
             advanced,
             realm,
             share,
+            self.options.quirks,
         );
     }
 

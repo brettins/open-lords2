@@ -79,7 +79,7 @@ fn find_town_tile(w: &mut MapWorld, county: usize) -> Option<(usize, (u8, u8))> 
         for x in 0..PLANE_DIM {
             let i = y * PLANE_DIM + x;
             if w.tiles.county[i] as usize != county
-                || w.tiles.flags[i] & bit::TOWN == 0
+                || w.tiles.flags[i] & flags::CASTLE == 0
                 || w.tiles.content[i] != 0
             {
                 continue;
@@ -114,7 +114,7 @@ fn find_dwelling_plots(w: &mut MapWorld, county: usize) -> [usize; 4] {
     let mut plots = [0usize; 4];
     let mut n = 0;
     for i in 0..MAP_TILES {
-        if w.tiles.flags[i] & bit::PLOT == 0 || w.tiles.county[i] as usize != county {
+        if w.tiles.flags[i] & flags::PLOT == 0 || w.tiles.county[i] as usize != county {
             continue;
         }
         if n < plots.len() {
@@ -162,7 +162,8 @@ fn neighbour_class(w: &MapWorld, tile: Option<usize>) -> u8 {
         return 0;
     }
     let layer = w.tiles.bank_layer(t);
-    let mut r = raw & !bit::BOUNDARY;
+    // `FUN_0046C147` masks the county boundary off before classifying a neighbour.
+    let mut r = raw & !flags::BOUNDARY;
     if r == 0x08 && layer != BANK_MTNS {
         r = 0x10;
     }
@@ -197,7 +198,7 @@ fn place_blacksmith(w: &mut MapWorld, county: usize) {
                 if !same_county {
                     continue;
                 }
-                if neighbour_class(w, slot) & bit::FARM == 0 {
+                if neighbour_class(w, slot) & flags::FARMLAND == 0 {
                     continue;
                 }
                 let d = chebyshev(anchor, (x as u8, y as u8));
@@ -213,7 +214,7 @@ fn place_blacksmith(w: &mut MapWorld, county: usize) {
     }
     w.has_resource[county][IND_WEAPONS] = true;
     w.industry_site[county][IND_WEAPONS] = best_tile;
-    w.tiles.flags[best_tile] |= bit::SITE;
+    w.tiles.flags[best_tile] |= flags::SETTLEMENT;
     w.tiles.content[best_tile] = TERRAIN_WEAPONS;
     w.tiles.bank[best_tile] = (w.tiles.bank[best_tile] & 0xE3) | BANK_TOWN | BANK_OVERLAY;
     w.tiles.frame[best_tile] = 10;
@@ -233,7 +234,7 @@ fn find_castle_tile(w: &mut MapWorld, county: usize) -> Option<(usize, (u8, u8))
         for x in 0..PLANE_DIM {
             let i = y * PLANE_DIM + x;
             if w.tiles.county[i] as usize != county
-                || w.tiles.flags[i] & bit::SITE == 0
+                || w.tiles.flags[i] & flags::SETTLEMENT == 0
                 || w.tiles.content[i] != 0
             {
                 continue;

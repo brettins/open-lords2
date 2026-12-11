@@ -38,11 +38,6 @@ impl JobScreen {
         Rect::new(BOX_X, BOX_Y, BOX_COLS * 16, BOX_ROWS[job.min(JOB_COUNT - 1)] * 16)
     }
 
-    /// C286: where this page's art starts in its own columns; only the blacksmith's moves.
-    fn art_x(&self, frame_w: i32) -> i32 {
-        if self.job == BLACKSMITH { art_x(frame_w) } else { 0 }
-    }
-
     pub fn ok_button(job: usize) -> Rect {
         let job = job.min(JOB_COUNT - 1);
         if job == BLACKSMITH {
@@ -61,19 +56,20 @@ impl Screen for JobScreen {
         format!("{} - county {}", JOB_NAMES[self.job], self.county)
     }
 
-    /// C22, C286: a `Ui_DrawBox` window over the map; the blacksmith covers the map's view columns
-    /// instead ([`cover`]) and keeps its menu bar and sidebar.
+    /// #81, C296 `[D]`: `BOX_X` 48, 25 cols: x 48..448, centred on the original's map area, so on the
+    /// widened one. The blacksmith too: `Panel_JobBlacksmith` (`0x00413155`) paints x 0..480 only.
+    /// At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Inherit
+        crate::screen::Frame::Centred
+    }
+
+    // arm: 0x0042FF10/minimap-under-the-job-popup left-press
+    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
+        (!right).then_some(Transition::Pass)
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        let art = self.art_x(ctx.assets.frame_w);
         match event {
-            // arm: 0x0042FF10/minimap-under-the-job-popup left-press
-            Event::Click { x, y } if l2_view::chrome::minimap_hit_area().contains(x, y) => {
-                Transition::Pass
-            }
             // `Screen_FrameInput`'s `0x0F` arm: the corner picture **or** a right release
             // closes the popup, and it returns to whichever screen opened it —
             // the village when `DAT_005533F4` is zero, the campaign map's
@@ -82,7 +78,7 @@ impl Screen for JobScreen {
             //
             // arm: 0x0042FF10/job-popup-closes right-release
             Event::RightClick { .. } => Transition::Pop,
-            Event::Click { x, y } if JobScreen::ok_button(self.job).contains(x - art, y) => {
+            Event::Click { x, y } if JobScreen::ok_button(self.job).contains(x, y) => {
                 Transition::Pop
             }
             // `Screen_HandleInput`'s (`0x004BA9C8`) `0x0F` arm:
@@ -98,7 +94,7 @@ impl Screen for JobScreen {
             //
             // arm: 0x004BA9C8/blacksmith-weapon-choice left-press
             Event::Click { x, y } if self.job == BLACKSMITH => {
-                match weapon_at(x - art, y) {
+                match weapon_at(x, y) {
                     Some(w) => {
                         let county = self.county as usize;
                         ctx.issue(crate::command::SetWeaponType { county, weapon: w });
@@ -132,18 +128,6 @@ impl Screen for JobScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        if self.job == BLACKSMITH {
-            cover(ctx, canvas);
-        }
-        let art = self.art_x(ctx.assets.frame_w);
-        canvas.origin += art;
-        self.paint(ctx, canvas);
-        canvas.origin -= art;
-    }
-}
-
-impl JobScreen {
-    fn paint(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let ink = &ctx.assets.ink;
         let pen = Pen {
             assets: &ctx.assets.shell,

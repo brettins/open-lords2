@@ -70,6 +70,22 @@ pub fn dir() -> Option<PathBuf> {
             return Some(PathBuf::from(v));
         }
     }
+    if !PROFILE.load(std::sync::atomic::Ordering::Relaxed) {
+        return None;
+    }
+    profile_dir()
+}
+
+/// [D] ours, C301: the player's own folder, which only the game's `main` opens.
+static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// C301: until this is called [`dir`] answers only a scoped folder or `LORDS2_SAVES`.
+/// One call site, `main.rs` (`tests/player_folder.rs` counts them).
+pub fn use_profile() {
+    PROFILE.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn profile_dir() -> Option<PathBuf> {
     Some(data_home()?.join(APP_DIR).join("saves"))
 }
 
@@ -361,7 +377,7 @@ mod tests {
 
     #[test]
     fn the_directory_is_under_the_users_profile_and_never_inside_an_install() {
-        let Some(d) = dir() else { return };
+        let Some(d) = dir() else { l2_testkit::skip!("no data home on this machine") };
         let shown = d.display().to_string().to_ascii_lowercase();
         assert!(
             !shown.contains("lords of the realm"),

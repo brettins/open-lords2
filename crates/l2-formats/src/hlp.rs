@@ -10,6 +10,7 @@
 //! [V] all 168 `|CONTEXT` offsets equal a topic header's TOPICOFFSET as [`Hlp::parse`]
 //! counts it. Not read: fonts, bitmaps, `|KWBTREE`.
 
+use crate::l2map::latin1;
 use self::rd::Rd;
 
 const MAGIC: i32 = 0x0003_5F3F;
@@ -115,9 +116,6 @@ fn i16_at(b: &[u8], o: usize) -> Option<i16> {
 }
 fn i32_at(b: &[u8], o: usize) -> Option<i32> {
     Some(i32::from_le_bytes(b.get(o..o + 4)?.try_into().ok()?))
-}
-fn latin1(b: &[u8]) -> String {
-    b.iter().map(|&c| c as char).collect()
 }
 
 /// Internal file body: FILEHEADER is ReservedSpace i32, UsedSpace i32, flags u8.
