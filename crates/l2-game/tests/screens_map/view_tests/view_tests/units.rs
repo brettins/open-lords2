@@ -135,6 +135,7 @@ fn a_merchant_is_drawn_and_opens_the_merchant_screen_from_the_county_it_is_in() 
         let c = &game.kingdom.counties[mine as usize];
         (c.anchor_x, c.anchor_y)
     };
+    let (ax, ay) = plain_tile_near(&game, mine, (ax, ay));
     {
         let u = game.kingdom.campaign.units.get_mut(merchant).expect("the merchant");
         u.x = ax;
@@ -159,7 +160,8 @@ fn a_merchant_is_drawn_and_opens_the_merchant_screen_from_the_county_it_is_in() 
     let theirs = (1..=game.kingdom.county_count as u8)
         .find(|&id| id != mine && !game.is_players(id))
         .expect("England has counties the player does not own");
-    game.kingdom.campaign.units.get_mut(merchant).expect("the merchant").county = theirs;
+    // `Map_Click` (`0x0043CE1A`) tests `g_pickedTileCounty`, the clicked tile's county (C311).
+    game.kingdom.campaign.map.county[l2_kingdom::map::index(ax, ay)] = theirs;
     let t = send(&mut screen, &mut game, &assets, Event::Click { x: cx, y: cy });
     assert_eq!(t, Transition::Stay, "a merchant in a county you do not own opens nothing");
 }
@@ -192,6 +194,7 @@ fn a_merchant_is_clickable_over_its_whole_tile_whichever_county_is_selected() {
         let c = &game.kingdom.counties[mine as usize];
         (c.anchor_x, c.anchor_y)
     };
+    let (ax, ay) = plain_tile_near(&game, mine, (ax, ay));
     {
         let u = game.kingdom.campaign.units.get_mut(merchant).expect("the merchant");
         u.x = ax;
@@ -271,5 +274,19 @@ fn a_merchant_is_clickable_over_its_whole_tile_whichever_county_is_selected() {
     assert_eq!(t, Transition::Push(ScreenId::Merchant(merchant)), "and it opens the merchant");
 }
 
-
-
+/// C311: `Map_ResolvePick` (`0x0046D5FE`) answers a town or castle block from its corner tile, so
+/// the merchant stands beside the county's anchor on a tile of no block and no other unit.
+fn plain_tile_near(game: &Game, county: u8, (ax, ay): (u8, u8)) -> (u8, u8) {
+    use l2_kingdom::map::{flags, index, MAP_DIM};
+    let m = &game.kingdom.campaign.map;
+    let block = flags::SETTLEMENT | flags::CASTLE | flags::PLOT;
+    (-3i32..=3)
+        .flat_map(|dy| (-3i32..=3).map(move |dx| (ax as i32 + dx, ay as i32 + dy)))
+        .filter(|&(x, y)| (0..MAP_DIM as i32).contains(&x) && (0..MAP_DIM as i32).contains(&y))
+        .map(|(x, y)| (x as u8, y as u8))
+        .find(|&(x, y)| {
+            let t = index(x, y);
+            m.county[t] == county && m.flags[t] & block == 0 && game.kingdom.campaign.units.at(x, y).is_none()
+        })
+        .expect("a plain tile of the county beside its anchor")
+}

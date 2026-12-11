@@ -153,7 +153,9 @@ impl Quirk {
             | Quirk::AiUnrestDeadBand
             | Quirk::FullHealthBandsGood => Section::Counties,
             Quirk::UnownedCountyTradesUnchecked | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
-            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting => Section::ArmiesAndBattles,
+            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting | Quirk::MergeFreesMercenaryBand => {
+                Section::ArmiesAndBattles
+            }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
                 Section::Winning
             }
