@@ -1,5 +1,4 @@
 { "reviewed": "564348c2b92e1c7d3f03451bc9fc587f8e9905fb",
-  "rebased": "read as 5490a8ce0800f36a141ab1480d630c864e0a08de; rebased onto 13f6d801, where only docs/draw-coords.json was regenerated",
   "date": "2026-12-10",
   "behaviours": [
     { "file": "crates/l2-game/src/turn/engine/tick.rs", "line": 117, "address": "0x00448440", "verdict": "match", "note": "" },
