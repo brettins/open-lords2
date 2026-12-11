@@ -5,7 +5,7 @@
   `git branch --show-current` before every commit. Never touch the main checkout.
 - Build output: `CARGO_TARGET_DIR=C:\Temp\l2-{slug}`. Game install and fixtures:
   `docs/environment.md` (the install is read-only).
-- Test with `powershell -File tools/run/changed.ps1` (touched crates only). Never
+- Test with `powershell -File tools/run/changed.ps1` (touched crates plus `l2-testkit`). Never
   `cargo test --workspace`; the lead runs the suite at merge.
 - Before reading any decompilation: `node tools/oracle/dossier.js <addr|name>`.
 - Parity work: invoke the `oracle-compare` skill (`.claude/skills/oracle-compare/SKILL.md`)

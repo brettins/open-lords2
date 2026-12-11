@@ -13225,3 +13225,28 @@ calls (`tests/player_folder.rs` counts the call sites). One test wrote the real 
 remembered the install it was handed. The child now gets `LORDS2_SAVES`, and `--verify-replay`
 remembers nothing. The save after the event loop (`0x0040EBFE`) writes only a block that changed,
 so a copy of the game that exits late no longer reverts what another changed.
+
+**C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
+A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the
+pointer. Two causes, both measured (`LORDS2_REMOTE`'s `timing <name>`, `frame_log.rs`; the numbers
+are in the pull request, not here). `Canvas::to_rgba_at` wrote the 3840 x 1920 buffer one logical
+pixel at a time on one core, longer than a tick, so the battle was presented at well under the
+tick rate. And `about_to_wait` redrew only when a 16 ms tick was owed, so a pointer move waited for
+the next tick whatever the display's rate. `App_WinMain` (`0x0040E9AB`) draws on every idle pass
+with no wait `[V]` (`clock.rs`), so a tick-bound picture was ours, not the original's.
+**Now.** `screen::repaint::Repaint::wake` is the loop's one rule: a dirty picture asks the window
+for a redraw on any wake, tick or not, and `App::present` draws it when the redraw comes, from the
+state of that moment, so each display frame shows the latest pointer. A window that is sent no
+redraw for `HIDDEN_TICKS` is drawn on the tick as before `[I]`. `l2_view::rgba` builds each logical
+row once and copies it down, a fine block as `k / FINE` copies of its plane pixels, across up to
+four threads; `rgba_tests.rs` keeps the per-pixel rule and holds the two equal at every scale.
+The buffer is fitted on every redraw: before, a tick's redraw skipped `fit_buffer`, and a
+zoomed-out field stayed at the frame's 480 lines until a pointer event fell between a tick and its
+present. Ticks, commands and the digest are untouched: no tick runs in a paint, and
+`screens/battlefield/frame_tests.rs` holds a drag's selection, outbox and runner hash equal
+however often it is painted.
+**Left alone.** The pointer reaches a screen in frame pixels (`input::window::to_canvas`), so at
+2160 lines the box corner moves in 4-pixel steps of the screen (#157 draws the interface finer).
+Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3`) `[V]`, on the
+tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
+field is repainted whole each time; a cached field layer is #237.

@@ -1,0 +1,16 @@
+{ "reviewed": "a95ab704e3824938121c713904d912a64be41e76",
+  "date": "2026-12-10",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 196,
+      "address": "0x0042DBC7", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 126,
+      "address": "0x0047309E", "verdict": "departure",
+      "note": "B299 [D] fix side: Msg_DrawWindow plays Msg_PlayVoice after Smk_Play with nothing waiting; fixed, the clip length holds the last frame" },
+    { "file": "crates/l2-game/src/movie/player.rs", "line": 76,
+      "address": "0x004B35C1", "verdict": "departure",
+      "note": "B299 fix side: measures the clip Msg_PlayVoice plays, the original never reads its length" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 74,
+      "address": "0x0042DBC7", "verdict": "departure",
+      "note": "B299 presentation switch; reproduced by default" }
+  ] }

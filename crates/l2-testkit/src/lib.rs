@@ -21,6 +21,19 @@ pub fn install_dir() -> Option<PathBuf> {
     dir(INSTALL_VAR)
 }
 
+/// A file of the install by name, whatever its case on disk: the GOG install has
+/// `Batfield.pl8` where `s_batfield_pl8` says `batfield.pl8`, and Linux tells them apart (#231).
+pub fn install_file(name: &str) -> Option<PathBuf> {
+    let dir = install_dir()?;
+    let exact = dir.join(name);
+    if exact.is_file() {
+        return Some(exact);
+    }
+    std::fs::read_dir(&dir).ok()?.filter_map(|e| e.ok()).map(|e| e.path()).find(|p| {
+        p.is_file() && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case(name))
+    })
+}
+
 pub fn fixtures_dir() -> Option<PathBuf> {
     dir(FIXTURES_VAR)
 }

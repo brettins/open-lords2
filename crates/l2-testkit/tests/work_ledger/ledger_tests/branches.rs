@@ -34,7 +34,7 @@ fn a_branch_cut_from_a_merged_branch_with_no_commits_is_not_merged() {
     let git = |args: &[&str]| scratch_git(&repo, &config, args);
     let Some(_) = git(&["init", "-q"]) else {
         let _ = std::fs::remove_dir_all(&dir);
-        return; // no git on this machine
+        l2_testkit::skip!("no git");
     };
     git(&["symbolic-ref", "HEAD", "refs/heads/main"]).unwrap();
     git(&["add", "-A"]).unwrap();
@@ -56,7 +56,7 @@ fn a_branch_cut_from_a_merged_branch_with_no_commits_is_not_merged() {
         .env("GIT_CONFIG_GLOBAL", &config)
         .output();
     let _ = std::fs::remove_dir_all(&dir);
-    let Ok(out) = out else { return };
+    let Ok(out) = out else { l2_testkit::skip!("no node") };
     let said = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert!(said.contains("worktree-agent-parent") && said.contains("already merged"), "the control did not fire:\n{said}");
     assert!(!said.contains("worktree-agent-child ("), "an unworked branch read as merged:\n{said}");

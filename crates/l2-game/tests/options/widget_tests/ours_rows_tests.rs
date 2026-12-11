@@ -63,24 +63,33 @@ fn the_wasd_row_turns_map_panning_off_and_on() {
 }
 
 #[test]
-/// #192: Full screen by default; the row goes round its three. Ablate the `Setting::KeepPointer` arm of `toggle`.
-fn the_keep_mouse_row_goes_round_its_three_settings() {
-    use l2_game::pointer_grab::KeepPointer;
+/// #192: the three-way file's 1 Full screen and 2 Always both load as Yes.
+/// Ablation, run: `v == 2` in `prefs::set`'s `KeepMouse` arm and the 1 row fails.
+fn keep_mouse_is_on_by_default_and_the_three_way_values_still_load() {
+    use l2_game::prefs::{decode, encode};
+    assert!(Prefs::default().keep_pointer);
+    for (old, on) in [("0", false), ("1", true), ("2", true)] {
+        let text = encode(&Prefs::default()).replace("KeepMouse=1", &format!("KeepMouse={old}"));
+        assert_eq!(decode(&text).keep_pointer, on, "KeepMouse={old}");
+    }
+}
+
+#[test]
+/// #192: Yes by default, in a window too; the row turns it off and on. Ablate the `Setting::KeepPointer` arm of `toggle`.
+fn the_keep_mouse_row_is_yes_by_default_and_says_when_the_desktop_refuses() {
     use l2_game::screens::options::state_word;
-    let (mut game, assets) = world();
+    let (mut game, mut assets) = world();
+    game.prefs.full_screen = false;
     let mut screen = OptionsScreen::new(Page::Advanced);
     let r = row(Page::Advanced, Setting::KeepPointer);
     let (x, y) = mid(r.hit());
-    for (want, word) in [
-        (KeepPointer::FullScreen, "Full screen"),
-        (KeepPointer::Always, "Always"),
-        (KeepPointer::Off, "Off"),
-        (KeepPointer::FullScreen, "Full screen"),
-    ] {
-        assert_eq!(game.prefs.keep_pointer, want);
-        assert_eq!(state_word(&r, &Ctx { game: &mut game, assets: &assets }), word);
-        assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
-    }
+    assert!(game.prefs.keep_pointer, "on by default");
+    assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
+    assert!(!game.prefs.keep_pointer);
+    assets.pointer_refused = true;
+    assert_ne!(state_word(&r, &Ctx { game: &mut game, assets: &assets }), "Unavailable", "No asks for nothing");
+    press_and_wait(&mut screen, &mut game, &assets, x, y);
+    assert_eq!(state_word(&r, &Ctx { game: &mut game, assets: &assets }), "Unavailable");
 }
 
 #[test]

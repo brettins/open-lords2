@@ -51,6 +51,8 @@ impl Reel {
 #[derive(Debug, Clone, Default)]
 pub struct FilmFiles {
     paths: BTreeMap<String, PathBuf>,
+    /// B299: the clips `Msg_PlayVoice` (`0x004B35C1`) reads over a film, for their length.
+    speech: BTreeMap<String, PathBuf>,
 }
 
 impl FilmFiles {
@@ -61,7 +63,21 @@ impl FilmFiles {
                 paths.insert(name.to_ascii_lowercase(), p.to_path_buf());
             }
         }
-        FilmFiles { paths }
+        let mut speech = BTreeMap::new();
+        for name in vfs.entries_with_extension("wav") {
+            if let Some(p) = vfs.resolve(name) {
+                speech.insert(name.to_ascii_lowercase(), p.to_path_buf());
+            }
+        }
+        FilmFiles { paths, speech }
+    }
+
+    /// B299: a clip's length in ticks of [`crate::TICK_MS`], rounded up.
+    pub fn speech_ticks(&self, name: &str) -> Option<u32> {
+        let bytes = std::fs::read(self.speech.get(&name.to_ascii_lowercase())?).ok()?;
+        let sound = crate::audio::wav::decode(&bytes).ok()?;
+        let ms = sound.frames() as u64 * 1000 / u64::from(sound.rate.max(1));
+        Some(ms.div_ceil(u64::from(crate::TICK_MS)) as u32)
     }
 
     pub fn len(&self) -> usize {
@@ -140,6 +156,10 @@ impl Player {
 
     pub fn frame(&self) -> usize {
         self.decoder.frame().unwrap_or(0)
+    }
+
+    pub fn ticks(&self) -> u32 {
+        self.ticks
     }
 
     pub fn tick(&mut self) -> Result<Step, l2_smk::Error> {

@@ -104,9 +104,6 @@ pub const CATTLE: usize = 5;
 pub const DISPATCH: usize = 6;
 pub const PROMPT: usize = 7;
 
-/// `L2.eng` group 100 — county names, twenty per scenario.
-pub const COUNTY_GROUP: usize = 100;
-pub const COUNTY_STRIDE: usize = 20;
 
 /// `FUN_004093E0(0x40, 0x30, 0x16, 0x16)`.
 pub const BOX: (i32, i32, i32, i32, usize) = (0x40, 0x30, 0x16, 0x16, 1);

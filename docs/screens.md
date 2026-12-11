@@ -983,7 +983,7 @@ into the gitignored `out/` so it can be looked at.
   key here; the arrow keys and `Z` were ours and were removed 2026-09-23;
 * **the pointer is kept in the window** while the game has focus, so the edge above is a wall
   as it was in the original's exclusive full screen; ours (#192, `ours/opt-keep-pointer`,
-  Options ▸ Advanced: Off, Full screen, Always). F10 lets it out (`ours/pointer-release`), and
+  Options ▸ Advanced, on by default). Alt-Tab lets it out, as does F10 (`ours/pointer-release`), and
   a window that loses focus stops scrolling (`Machine::focus_lost`). `docs/input.md` §5a;
 * one measured pixel difference: **4,600 of 436,176 diamond body pixels** across the ten
   tile banks hold palette index 0, which the original writes as black and we skip, because

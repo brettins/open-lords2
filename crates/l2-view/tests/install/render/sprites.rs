@@ -27,8 +27,7 @@ use l2_view::sheet::Sheet;
 #[test]
 fn the_pasture_herd_frames_are_full_tiles_and_grow_with_the_crowding() {
     let Some(dir) = asset_dir() else {
-        eprintln!("skipping: no install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let bytes = read(&dir, "Flags1a.pl8").expect("Flags1a.pl8");
     let sheet = Sheet::new(bytes).expect("parse");
@@ -124,8 +123,7 @@ fn the_pasture_herd_frames_are_full_tiles_and_grow_with_the_crowding() {
 #[test]
 fn the_flags_sheet_damage_and_mob_banner_blocks_are_where_sprite_topit_says() {
     let Some(dir) = asset_dir() else {
-        eprintln!("skipping: no install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let bytes = read(&dir, "Flags1a.pl8").expect("Flags1a.pl8");
     let sheet = Sheet::new(bytes).expect("parse");
@@ -170,8 +168,7 @@ fn the_flags_sheet_damage_and_mob_banner_blocks_are_where_sprite_topit_says() {
 #[test]
 fn the_four_wheat_variants_ripen_and_the_block_ends_where_the_next_base_begins() {
     let Some(dir) = asset_dir() else {
-        eprintln!("skipping: no install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let sheet = Sheet::new(read(&dir, "Roads1a.pl8").expect("Roads1a.pl8")).expect("parse");
     let palette = l2_formats::Palette::from_bytes(&read(&dir, "Base01.256").expect("Base01.256"))

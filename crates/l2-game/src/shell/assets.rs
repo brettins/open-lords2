@@ -159,6 +159,18 @@ impl ShellAssets {
         self.palettes.get(&key(name))
     }
 
+    /// `FUN_004015B9(c, &g_fontBody)` — one glyph's advance. `[I]` for a character
+    /// the font has no frame for: the original answers 0 and
+    /// [`crate::shell::font::Font::width`] answers a space's advance; no tip string
+    /// has been found to contain one.
+    pub fn glyph_width(&self, c: char) -> i32 {
+        let s = c.to_string();
+        match &self.body {
+            Some(f) => f.width(&s),
+            None => l2_view::text::width(&s),
+        }
+    }
+
     /// One `L2.eng` string, or `""`.
     pub fn text(&self, group: usize, index: usize) -> &str {
         self.eng.as_ref().map_or("", |e| e.text(group, index))

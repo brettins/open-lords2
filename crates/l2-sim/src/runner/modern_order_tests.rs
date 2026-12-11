@@ -81,3 +81,21 @@ fn a_move_undoes_the_sweeps_charge_but_not_the_charge_buttons() {
     swept.command(ME, &men(&swept, &[mine]), Verb::Move, (20, 41), None, false);
     assert!(!swept.units.get(mine).halted, "a new order ends the sweep's own charge");
 }
+
+/// `g_castleEntered` is one man's step at the cell flagged `0x08` (`Cell_TryEnter` 0x00490A44,
+/// 00490000.c:292-295). Ablate `keep ||` in `group_dests`: each unit keeps its offset from the
+/// group's centre and neither is sent to the flag's cell.
+#[test]
+fn a_group_order_at_the_keeps_flag_sends_every_unit_to_its_cell() {
+    let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Pikemen, 4)], &[(Troop::Peasants, 1)]);
+    let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
+    put(&mut r, a, 20, 60);
+    put(&mut r, b, 50, 60);
+    r.siege.is_siege = true;
+    r.field.cells[30 * DIM + 40].flags = crate::siege::FLAG_KEEP;
+    r.command(ME, &men(&r, &[a, b]), Verb::Move, (40, 30), None, false);
+    for unit in [a, b] {
+        let u = r.units.get(unit);
+        assert_eq!((u.target_x, u.target_y), (40, 30));
+    }
+}

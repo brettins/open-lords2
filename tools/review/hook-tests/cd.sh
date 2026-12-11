@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Issue #38: the directory push-gate.js and copy-gate.js read from a command's `cd`s, in throwaway repos.
+# The hooks run from / with no CLAUDE_PROJECT_DIR, so a case passes only if the parsing finds the repo.
+# Run from anywhere: bash tools/review/hook-tests/cd.sh   (exits non-zero on a FAIL)
+R=$(cd "$(dirname "$0")/../../.." && pwd); T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+cd $T
+git init -q --bare origin.git; git clone -q origin.git w 2>/dev/null; cd w
+git config user.email t@t; git config user.name t
+mkdir -p crates/k/src
+echo a > crates/k/src/lib.rs; git add -A; git commit -qm base; git push -q origin HEAD:main 2>/dev/null; git branch -q -u origin/main
+git clone -q $T/origin.git $T/m 2>/dev/null
+git switch -q -c t/1-work; git push -q -u origin t/1-work 2>/dev/null
+fails=0
+# run <command> <hook> <want exit> <label> [stderr pattern]; CWD= sets the input's cwd.
+run() {
+  out=$(node -e 'const [c, w] = process.argv.slice(1); console.log(JSON.stringify({ tool_input: { command: c }, ...(w ? { cwd: w } : {}) }))' "$1" "${CWD-}" |
+    (cd / && env -u CLAUDE_PROJECT_DIR node $R/.claude/hooks/$2 2>&1 >/dev/null)); got=$?
+  if [ "$got" = "$3" ] && { [ -z "${5-}" ] || grep -q "$5" <<<"$out"; }; then m=ok; else m=FAIL; fails=$((fails+1)); fi
+  echo "$m exit=$got want=$3 :: $4"
+}
+echo b > crates/k/src/lib.rs; git commit -qam "rule change"
+U="nobody has reviewed"
+run "cd $T/m && git push" push-gate.js 0 "control: the other repo has nothing to push"
+run "cd $T/w; git status; git push" push-gate.js 2 "cd ending in ; then another command" "$U"
+run "cd $T/m && cd $T/w && git push" push-gate.js 2 "the last cd before the push" "$U"
+run "cd $T/w && (cd $T/m && git fetch) && git push" push-gate.js 2 "a closed subshell's cd does not carry" "$U"
+run "cd $T/w && x=\$(cd $T/m && pwd) && git push" push-gate.js 2 "a \$( )'s cd does not carry" "$U"
+run "(cd $T/w && git push)" push-gate.js 2 "an open subshell's cd does" "$U"
+run "(cd $T/w && echo 'a)' && git push)" push-gate.js 2 "a quoted ) in an open subshell" "$U"
+mkdir -p "$T/p (x)"; git clone -q -b main $T/origin.git "$T/p (x)/w" 2>/dev/null
+(cd "$T/p (x)/w" && git config user.email t@t && git config user.name t && git switch -q -c t/2-x && echo c > crates/k/src/lib.rs && git commit -qam c)
+run "cd \"$T/p (x)/w\" && git push -u origin t/2-x" push-gate.js 2 "a quoted path with ( )" "$U"
+run "cd $T/w && (git push origin t/1-work)" push-gate.js 2 "a ) is not read into the refspec" "$U"
+run "cd $T && cd w && git push" push-gate.js 2 "a relative cd follows the one before" "$U"
+run "cd $T && git -C w push" push-gate.js 2 "a relative -C follows the cd" "$U"
+CWD=$T/w run "git push" push-gate.js 2 "no cd: the input's cwd" "$U"
+echo "hello body" > body.md
+node $R/tools/review/mark.js copy body.md --summary "read cold, cut one claim" >/dev/null
+P="gh issue create --title t --body-file"
+run "cd $T/m && $P body.md" copy-gate.js 2 "control: the other repo has no body.md" "does not exist"
+run "cd $T/w; $P $T/w/body.md" copy-gate.js 0 "cd ending in ; finds the marks"
+run "cd $T/w&&$P $T/w/body.md" copy-gate.js 0 "cd with no space before && finds the marks"
+run "cd $T/m && cd $T/w && $P body.md" copy-gate.js 0 "the last cd before the post"
+run "(cd $T/w && $P body.md)" copy-gate.js 0 "a subshell's ) is not part of the file name"
+run "cd $T/w && (cd $T/m && ls) && $P body.md" copy-gate.js 0 "a closed subshell's cd does not carry"
+run "cd $T && cd w && $P body.md" copy-gate.js 0 "a relative cd follows the one before"
+CWD=$T/w run "$P body.md" copy-gate.js 0 "no cd: the input's cwd"
+run "cd ~ && cd $T/w && $P body.md" copy-gate.js 0 "a cd to ~ before the last cd"
+HOME=$T/w run "cd ~ && $P body.md" copy-gate.js 0 "a cd to ~ is expanded to HOME"
+HOME=$T/w run "cd $T/w && $P ~/body.md" copy-gate.js 0 "a body file under ~ is expanded"
+HOME=$T/w run "cd $T/w && $P \"~/body.md\"" copy-gate.js 2 "a quoted ~ is not expanded" "does not exist"
+run "(cd $T/w && echo 'a)' && $P body.md)" copy-gate.js 0 "a quoted ) in an open subshell"
+run 'cd "$WT" && '"$P body.md" copy-gate.js 2 "a cd to a variable is refused, not guessed" "cannot resolve"
+run "cd $T/nowhere; $P body.md" copy-gate.js 2 "a body file that cannot be found is refused" "does not exist"
+echo "fails: $fails"
+[ "$fails" = 0 ]

@@ -210,7 +210,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
-        "KeepMouse" => p.keep_pointer.index(),
+        "KeepMouse" => i32::from(p.keep_pointer),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         _ => 0,
     }
@@ -234,7 +234,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "TipsOnce" => p.tips_once = v != 0,
         "TipsRead" => p.tips_read = v as u32 & crate::tip::READ_MASK,
         "WasdPan" => p.wasd_pan = v != 0,
-        "KeepMouse" => p.keep_pointer = crate::pointer_grab::KeepPointer::from_index(v),
+        "KeepMouse" => p.keep_pointer = v != 0,
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
@@ -360,7 +360,7 @@ mod tests {
             battle_zoomed_out: true,
             battle_controls: crate::game::BattleControls::Modern,
             wasd_pan: false,
-            keep_pointer: crate::pointer_grab::KeepPointer::Always,
+            keep_pointer: false,
             kept: Kept {
                 player_name: PlayerName::new("Ed; the Bold"),
                 setup: {

@@ -1,0 +1,146 @@
+{
+  "reviewed": "534cf0f3a0d7964425ad3f760580167fcabbda19",
+  "date": "2026-12-10",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 24,
+      "address": "0x00490A44",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 35,
+      "address": "0x00490A44",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/castle.rs",
+      "line": 58,
+      "address": "0x00484A0C",
+      "verdict": "departure",
+      "note": "[D] #243: a ram gets the man's role = 1 and strike pose; StateRamGate sets no role and draws by FUN_0048895E"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/melee.rs",
+      "line": 90,
+      "address": "0x00490616",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/melee.rs",
+      "line": 125,
+      "address": "0x00490A44",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/melee.rs",
+      "line": 166,
+      "address": "0x00491B1F",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 167,
+      "address": "0x00490A44",
+      "verdict": "departure",
+      "note": "[I] ours, #239: group move converges on the keep cell"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 25,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 32,
+      "address": "0x0048F1DD",
+      "verdict": "departure",
+      "note": "[D] old saves: route cleared each engine step; onRoute is set only by BattleMan_SetPath, whose one caller is the men's arm :6559"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 41,
+      "address": "0x00484A0C",
+      "verdict": "departure",
+      "note": "[D] #243: no state 14; ours hits on the edge-6 tick and re-tests the edge next tick"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 43,
+      "address": "0x00491492",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 49,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 56,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 65,
+      "address": "0x004912EC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 87,
+      "address": "0x00490C59",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/engine.rs",
+      "line": 154,
+      "address": "0x0048F1DD",
+      "verdict": "departure",
+      "note": "[D] ours: a dead occupant on the centre's new cell is cleared; a live one parks the engine"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 127,
+      "address": "0x00471D30",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 304,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/mod.rs",
+      "line": 161,
+      "address": "0x004912EC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/save.rs",
+      "line": 120,
+      "address": "0x004912EC",
+      "verdict": "departure",
+      "note": "[D] ours: +0x195 packed in polar's high nibble so old saves read 0"
+    }
+  ]
+}

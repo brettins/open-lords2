@@ -182,10 +182,8 @@ pub const ICON_FRAME_BASE: usize = 0x0F;
 
 pub const CONTINUE_LABEL_X: i32 = 0x180;
 
-/// `L2.eng` group 100 — the county names, **twenty per scenario**, indexed
-/// `scenarioIndex * 0x14 + county`. `Screen_RaiseArmy` prints one after 69/16.
-pub const COUNTY_NAMES: usize = 100;
-pub const COUNTY_NAMES_STRIDE: usize = 0x14;
+/// `Screen_RaiseArmy` prints a county name after 69/16.
+pub use crate::shell::{COUNTY_NAME_GROUP as COUNTY_NAMES, COUNTY_NAME_STRIDE as COUNTY_NAMES_STRIDE};
 
 pub const SLIDER_LEFT_ICON: usize = 0x51;
 pub const SLIDER_LEFT_ARROW: usize = 0x4E;

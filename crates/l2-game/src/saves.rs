@@ -377,7 +377,7 @@ mod tests {
 
     #[test]
     fn the_directory_is_under_the_users_profile_and_never_inside_an_install() {
-        let Some(d) = dir() else { return };
+        let Some(d) = dir() else { l2_testkit::skip!("no data home on this machine") };
         let shown = d.display().to_string().to_ascii_lowercase();
         assert!(
             !shown.contains("lords of the realm"),

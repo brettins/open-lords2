@@ -26,8 +26,7 @@ use l2_view::Canvas;
 #[test]
 fn the_glyph_map_is_the_table_in_the_users_own_executable() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let exe = std::fs::read(dir.join("Lords2.exe")).expect("Lords2.exe");
     // The image base is 0x400000

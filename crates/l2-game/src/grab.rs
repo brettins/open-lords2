@@ -40,7 +40,7 @@ impl super::App {
     pub(crate) fn sync_grab(&mut self) {
         let Some(w) = &self.window else { return };
         let p = &self.game.prefs;
-        if let Some(line) = self.grab.sync(p.keep_pointer, p.full_screen, &mut Win(w)) {
+        if let Some(line) = self.grab.sync(p.keep_pointer, &mut Win(w)) {
             eprintln!("{line}");
         }
         if self.assets.pointer_refused != self.grab.refused() {
