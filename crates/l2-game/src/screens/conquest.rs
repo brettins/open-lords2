@@ -144,7 +144,8 @@ impl ConquestScreen {
     fn next_game(&mut self, ctx: &mut Ctx) -> Transition {
         let campaign = ctx.game.campaign.clone();
         if campaign.is_complete() {
-            return Transition::Replace(ScreenId::Setup(SetupPage::Title));
+            // `DAT_005C9274 = 1` (`00420000.c:7531`), so FUN_00497A34 0x00497A34. [V]
+            return crate::screens::leave::to_front_end(ctx);
         }
         // [D] Setup_StartGame 0x004329EC runs on the setup globals the last game left set; ours
         // builds a fresh SetupScreen, so the shield (g_realms[local].shieldIndex) and prefs are re-read.
@@ -201,11 +202,11 @@ impl Screen for ConquestScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        let ctx: &Ctx = ctx;
         self.adopt(ctx);
-        // Screen_FrameInput 0x0042FF10 00420000.c:7521: `DAT_0055302c == 2` leaves on the frame. [V]
+        // Screen_FrameInput 0x0042FF10 00420000.c:7521-7523: `DAT_0055302c == 2` leaves on the
+        // frame with `DAT_005C9274 = 1`, so FUN_00497A34 0x00497A34. [V]
         if ctx.game.game_type == crate::victory::GameType::Custom {
-            return Transition::Replace(ScreenId::Setup(SetupPage::Title));
+            return crate::screens::leave::to_front_end(ctx);
         }
         Transition::Stay
     }

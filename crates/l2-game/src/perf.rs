@@ -5,15 +5,7 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::time::Instant;
 
-#[derive(Clone, Copy)]
-pub(crate) enum Phase {
-    Tick,
-    Draw,
-    Convert,
-    Render,
-}
-
-const NAMES: [&str; 4] = ["tick", "draw", "convert", "render"];
+use super::frame_log::{Span, NAMES};
 
 #[derive(Default, Clone, Copy)]
 struct Sum {
@@ -22,8 +14,6 @@ struct Sum {
     cpu: u64,
     max: u64,
 }
-
-pub(crate) struct Span(Instant, u64);
 
 /// What the window is showing, for the line's first fields.
 pub(crate) struct Shown {
@@ -36,7 +26,7 @@ pub(crate) struct Shown {
 }
 
 pub(crate) struct Perf {
-    out: Option<std::fs::File>,
+    out: std::fs::File,
     began: Instant,
     since: Instant,
     sums: [Sum; 4],
@@ -49,11 +39,11 @@ pub(crate) struct Perf {
 }
 
 impl Perf {
-    pub(crate) fn from_env() -> Perf {
+    pub(crate) fn from_env() -> Option<Perf> {
         let out = std::env::var_os("LORDS2_PERF")
-            .and_then(|p| std::fs::OpenOptions::new().create(true).append(true).open(p).ok());
+            .and_then(|p| std::fs::OpenOptions::new().create(true).append(true).open(p).ok())?;
         let now = Instant::now();
-        Perf {
+        Some(Perf {
             out,
             began: now,
             since: now,
@@ -64,24 +54,16 @@ impl Perf {
             threads: HashMap::new(),
             allocs: 0,
             first_tick: None,
-        }
+        })
     }
 
-    pub(crate) fn on(&self) -> bool {
-        self.out.is_some()
-    }
-
-    pub(crate) fn start(&self) -> Option<Span> {
-        self.on().then(|| Span(Instant::now(), thread_cpu_ns()))
-    }
-
-    pub(crate) fn end(&mut self, phase: Phase, span: Option<Span>) {
-        let Some(Span(t, cpu)) = span else { return };
-        let wall = t.elapsed().as_nanos() as u64;
-        let s = &mut self.sums[phase as usize];
+    /// `from`: `FrameLog::start`'s clock and `thread_cpu_ns` at the span's start.
+    pub(crate) fn end(&mut self, span: Span, from: (Instant, u64)) {
+        let wall = from.0.elapsed().as_nanos() as u64;
+        let s = &mut self.sums[span as usize];
         s.n += 1;
         s.wall += wall;
-        s.cpu += thread_cpu_ns().saturating_sub(cpu);
+        s.cpu += thread_cpu_ns().saturating_sub(from.1);
         s.max = s.max.max(wall);
     }
 
@@ -92,7 +74,7 @@ impl Perf {
     }
 
     pub(crate) fn report(&mut self, shown: impl FnOnce() -> Shown) {
-        if !self.on() || self.since.elapsed().as_millis() < 1000 {
+        if self.since.elapsed().as_millis() < 1000 {
             return;
         }
         let now = Instant::now();
@@ -134,9 +116,7 @@ impl Perf {
         line += &format!(" proc_cpu_pct={:.1} threads={}", total as f64 * 100.0 / wall as f64, busy.join(","));
         let allocs = alloc_count();
         line += &format!(" allocs={}", allocs - self.allocs);
-        if let Some(f) = self.out.as_mut() {
-            let _ = writeln!(f, "{line}");
-        }
+        let _ = writeln!(self.out, "{line}");
         self.allocs = allocs;
         self.main_cpu = main;
         self.since = now;
@@ -148,7 +128,7 @@ impl Perf {
 
 /// clock_gettime(2), `CLOCK_THREAD_CPUTIME_ID` = 3 in linux/time.h.
 #[cfg(target_os = "linux")]
-fn thread_cpu_ns() -> u64 {
+pub(crate) fn thread_cpu_ns() -> u64 {
     extern "C" {
         fn clock_gettime(clock: i32, ts: *mut [i64; 2]) -> i32;
     }
@@ -161,7 +141,7 @@ fn thread_cpu_ns() -> u64 {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn thread_cpu_ns() -> u64 {
+pub(crate) fn thread_cpu_ns() -> u64 {
     0
 }
 

@@ -2129,6 +2129,13 @@ fires only for a side-4 figure.
 
 So: **an attacker does not have to kill the garrison.** Getting one man to a
 cell carrying flag `0x08` wins the siege outright, with the defenders standing.
+`[V]` off the instructions: `test al, 8` at `0x00490C09`, `cmp eax, 4` on the
+side at `0x00490C26`, the write at `0x00490C2F`, and `Battle_CheckOutcome`'s read
+at `0x00478014`. The arm is reached only for a cell within one level of the man,
+with no figure on it and neither `0x10` nor `0x80` (`test al, 0x90`,
+`0x00490BA0`), so an engine's 3 × 3 over the cell shuts it. No count of men, no
+timer. An engine cannot take it: neither leaf of `Cell_TryEnterEngine` tests
+`0x08`. Issue 239.
 `[D]` for the mechanism — one write, one read, both unambiguous — and `[I]` for
 reading the cell as the keep's door, which is what `Battlefield_BuildCastle`'s
 structure codes and `L2.eng` 214/1 (*"Get your soldiers inside the castle to
@@ -3009,9 +3016,15 @@ Readme's *"can not be moved again"*, because the tower is gone. **A tower docks 
 exactly 2
 docks: that is our invented layout, not the rule, and it is why `proving.rs` exists.
 
-When the edge is refused and nothing docks, the original tries `FUN_004912EC` — a side-step through
-three rotations each way — then gives up within three cells of its destination or waits a hundred
-frames. The side-step is not built.
+When the edge is refused and nothing docks, the original tries `FUN_004912EC` (`0x004912EC`):
+`dir + k` then `dir − k` for k = 1, 2, 3, the first the edge test answers 1 to. Figure `+0x195`
+keeps the way it turned (1 or 2) and only that way is tried until a straight step succeeds
+(`00480000.c:6449`) or three tries fail. Then, refused within three cells of its destination
+(`cmp ecx, 3; jge` at `0x0048FAE9`), it takes where it stands for it, and this comes before the
+side-step is used; otherwise it steps aside, or waits a hundred frames. No engine is given a route:
+`BattleMan_SetPath`'s one caller is the men's arm (`:6559`). Built for all three engines,
+`runner/movement/engine.rs`, issue 239. `[I]`: that a ram ordered at a cell it cannot reach walks
+round the castle in the original as it does here (`docs/oracle-requests.md` §17).
 
 ### 17.7 A rampart too high to shoot down — `Missile_Step#2`
 
@@ -3035,19 +3048,17 @@ count on it; we accepted it until #9. The elevation split is the original's.
 * **Men attack siege engines in the original.** The 999 arm engages *any* enemy figure a walker
   steps at — tower, ram, catapult — and `Melee_Tick` then damages it. `melee::engage` refuses every
   engine. Only the oil half of that is reproduced.
-* **Rams and catapults still step as one cell**; only towers test the leading edge. Since #42 every
-  engine stamps `0x80` over its 3 × 3 (`FUN_0049207E` at `BattleUnit_Create` and each step,
-  `FUN_00491F17` before each step and in `BattleMan_Destroy`), so men and arrows stop at ours. A
-  one-cell ram or catapult would refuse its own marks, so it reads the path map, which holds `0x10`
-  only (`Path_BuildTerrainTemplate`); another engine's marks do not stop it, `[D]`.
+* ~~**Rams and catapults still step as one cell.**~~ **Built**, issue 239: every engine takes
+  `Cell_TryEnterEngine`'s leading edge, and a ram's 6 (a wall or a raised bridge in the edge) is
+  the battering, from two cells off. A one-cell ram drove into the gap beside the keep and its
+  `0x80` shut the flag's cell.
 * ~~**The player's fire arrow (state 17).**~~ **Built.** `BattleUnit_Order` writes unit
   `+0x30` under its fifth argument (`BattleUnit::target_cell`), `BattleMan_StateCloseToAttack`
   (`0x00484BF9`) looses on `BattleMan_FireMissile`'s own cadence and stamps `+0x44` from it, and
   `Missile_Step`'s first test lights that one cell and clears `targetCell` again — one ordered
   volley, one cell. `Order_StopShortOfTarget` and `Dest_FindReachableNear`, the same arm's
   destination pull-back, are still not built.
-* The engine side-step, and
-  `g_battleSizeClass`'s `scale × siegeEngines` term — `size_class` is fed the two armies' total
+* `g_battleSizeClass`'s `scale × siegeEngines` term — `size_class` is fed the two armies' total
   alone
 * ~~**A corpse's eighty frames now costs a picture too.**~~ **Built**, `C209`.
   `FUN_0047A814` puts a spent pot into state 2, whose collapse tick reaches `FUN_0048895E`

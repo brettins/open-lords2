@@ -129,8 +129,7 @@ pub(crate) fn question_for(
 
 /// The seat `question_for` works a seated question out from. `[I]` ours.
 pub(crate) fn chooser(game: &Game, attacker_owner: u8, defender_owner: u8) -> u8 {
-    let seated = game.seats.iter().any(|&(_, realm)| realm == attacker_owner);
-    if seated { attacker_owner } else { defender_owner }
+    if game.has_seat(attacker_owner) { attacker_owner } else { defender_owner }
 }
 
 impl Question {
@@ -138,14 +137,19 @@ impl Question {
     /// chooser's; the other side reads 2 (group 80 index 2), a bystander 0.
     /// `[I]` ours, `docs/netcode.md` §6: the prompt is presentation.
     pub fn choice_for(&self, game: &Game, seat: u8) -> u8 {
-        if !game.seated() || seat == chooser(game, self.attacker_owner, self.defender_owner) {
-            return self.choice_owner;
-        }
-        match (self.side_of(seat), self.choice_owner) {
-            (Some(_), 1) => 2,
-            (Some(_), c) => c,
-            (None, _) => 0,
-        }
+        choice_view(game, self.choice_owner, (self.attacker_owner, self.defender_owner), seat)
+    }
+}
+
+/// [`Question::choice_for`] for any `(attacker_owner, defender_owner)`: the live battle's too.
+pub(crate) fn choice_view(game: &Game, choice_owner: u8, (a, d): (u8, u8), seat: u8) -> u8 {
+    if !game.seated() || seat == chooser(game, a, d) {
+        return choice_owner;
+    }
+    match (seat == a || seat == d, choice_owner) {
+        (true, 1) => 2,
+        (true, c) => c,
+        (false, _) => 0,
     }
 }
 

@@ -186,8 +186,7 @@ fn every_setup_page_and_every_shell_draws_without_the_game() {
 #[test]
 fn the_each_turn_help_page_keeps_its_nine_bullets() {
     let Some(e) = eng() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no L2.eng in a game install");
     };
     assert_eq!(e.get(295, 0), Some("What should I do each turn?"));
     let bullet = e.get(295, 9).expect("295/9 reads back");

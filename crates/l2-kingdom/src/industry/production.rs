@@ -10,16 +10,7 @@ use crate::report::Message;
 use crate::tables::{Commodity, Tables, RESOURCE_LIMIT_UNLIMITED, WEAPON_TYPE_COUNT};
 use l2_net::{Quirk, Quirks};
 
-/// `PctOf(a, b) = a * 100 / b` — `FUN_00404DC1`, the companion to
-/// [`crate::math::pct`]. Zero denominator gives zero.
-#[inline]
-pub fn pct_of(a: i32, b: i32) -> i32 {
-    if b == 0 {
-        0
-    } else {
-        ((a as i64 * 100) / b as i64) as i32
-    }
-}
+pub use crate::math::pct_of;
 
 /// `FUN_0044F248` — the efficiency ramp `docs/kingdom.md` §12 lists as unknown.
 ///

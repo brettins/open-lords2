@@ -6,6 +6,9 @@ use super::*;
 #[path = "sidestep.rs"]
 mod sidestep;
 
+#[path = "engine.rs"]
+mod engine;
+
 #[cfg(test)]
 #[path = "tests_march.rs"]
 mod tests_march;
@@ -182,82 +185,6 @@ impl BattleRunner {
         None
     }
 
-    /// **A siege tower's step** — `Cell_TryEnterEngine`, and `FUN_00491492`
-    /// when it refuses.
-    ///
-    /// When the edge is refused and there is nowhere to dock, the original
-    /// tries `FUN_004912EC` — a side-step through three rotations each way —
-    /// and gives up on its destination within three cells of it, else waits a
-    /// hundred frames. The side-step is not built; the tower gives up within
-    /// three cells and otherwise stands.
-    pub(crate) fn tower_step(&mut self, i: usize, next: Pos) -> bool {
-        let (x, y) = (self.fighters[i].x, self.fighters[i].y);
-        let Some(dir) = facing_from_delta(next.x as i32 - x as i32, next.y as i32 - y as i32) else {
-            return false;
-        };
-        if self.engine_edge_is_clear(i, dir) {
-            return false;
-        }
-        if self.dock_tower(i) {
-            return true;
-        }
-        let f = &mut self.fighters[i];
-        if chebyshev(f.x as i16, f.y as i16, f.target.0 as i16, f.target.1 as i16) < 3 {
-            f.target = (f.x, f.y);
-            f.path.clear();
-        }
-        f.anim = Motion::Idle;
-        true
-    }
-
-    /// **`Cell_TryEnterEngine` (`0x00490C59`)** for a tower: the leading edge
-    /// of a 3 × 3 footprint, from [`crate::siege::ENGINE_EDGE_ORTHO`] or
-    /// [`crate::siege::ENGINE_EDGE_DIAG`].
-    fn engine_edge_is_clear(&self, i: usize, dir: u8) -> bool {
-        let (x, y) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
-        let (lo, hi) = (2, DIM as i32 - 2);
-        let off_edge = match dir {
-            0 => y < lo,
-            1 => x >= hi || y < lo,
-            2 => x >= hi,
-            3 => x >= hi || y >= hi,
-            4 => y >= hi,
-            5 => x < lo || y >= hi,
-            6 => x < lo,
-            _ => x < lo || y < lo,
-        };
-        if off_edge {
-            return false;
-        }
-        let own = self.field.cells[y as usize * DIM + x as usize].elevation as i32;
-        let edge: &[(i32, i32)] = if dir & 1 == 0 {
-            &crate::siege::ENGINE_EDGE_ORTHO[dir as usize]
-        } else {
-            &crate::siege::ENGINE_EDGE_DIAG[dir as usize]
-        };
-        let mut figures = 0;
-        for &(dx, dy) in edge {
-            let (cx, cy) = (x + dx, y + dy);
-            if !(0..DIM as i32).contains(&cx) || !(0..DIM as i32).contains(&cy) {
-                return false;
-            }
-            let c = cy as usize * DIM + cx as usize;
-            let cell = self.field.cells[c];
-            let e = cell.elevation as i32;
-            if e < own - 1 || e > own + 1 {
-                return false;
-            }
-            let refused = terrain::flag::NO_ENTRY | crate::siege::FLAG_WALL | crate::siege::FLAG_DRAWBRIDGE;
-            if cell.flags & refused != 0 {
-                return false;
-            }
-            if self.occupant[c].is_some() {
-                figures += 1;
-            }
-        }
-        figures == 0
-    }
-
     /// **A siege tower docks** — `FUN_00491492` (`0x00491492`), the whole of
     /// its success arm. See [`crate::siege::lay_tower_ramp`] for what it writes.
     ///
@@ -268,7 +195,7 @@ impl BattleRunner {
     /// g_siegeBreachScore += 3;  g_siegeApproachScore += 4;
     /// FUN_004262CF(0x11);                       /* siegedoc.wav */
     /// ```
-    fn dock_tower(&mut self, i: usize) -> bool {
+    pub(crate) fn dock_tower(&mut self, i: usize) -> bool {
         let (x, y, polar) = {
             let f = &self.fighters[i];
             (f.x as i32, f.y as i32, f.polar)

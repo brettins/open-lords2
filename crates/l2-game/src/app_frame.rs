@@ -2,6 +2,7 @@
 use super::*;
 use super::events::*;
 use super::app::*;
+use super::frame_log::Span;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use l2_game::audio::Audio;
@@ -25,19 +26,22 @@ impl App {
             self.fit_buffer();
         }
         let Some(pixels) = self.pixels.as_mut() else { return };
-        let span = self.perf.start();
+        let t = self.frame_log.start();
         self.machine.present(&self.assets, &self.canvas, pixels.frame_mut());
-        self.perf.end(perf::Phase::Convert, span);
-        let span = self.perf.start();
+        self.frame_log.end(Span::Convert, t);
+        let t = self.frame_log.start();
         if let Err(e) = pixels.render() {
             eprintln!("render failed: {e}");
         }
-        self.perf.end(perf::Phase::Render, span);
+        self.frame_log.end(Span::Render, t);
+        self.frame_log.presented();
+        self.repaint.presented();
     }
 
     pub(super) fn report_perf(&mut self) {
-        let App { perf, machine, window, canvas, pixels, ticker, .. } = self;
-        perf.report(|| perf::Shown {
+        let App { frame_log, machine, window, canvas, pixels, ticker, .. } = self;
+        let Some(log) = frame_log.perf.as_mut() else { return };
+        log.report(|| perf::Shown {
             screen: format!("{:?}", machine.ids()).replace(' ', ""),
             window: window.as_ref().map_or((0, 0), |w| w.inner_size().into()),
             canvas: (canvas.width, canvas.height),
@@ -66,7 +70,7 @@ impl App {
     }
 
     /// The buffer at [`Self::buffer_scale`]; C291's zoomed-out field changes it as it comes and goes.
-    fn fit_buffer(&mut self) {
+    pub(super) fn fit_buffer(&mut self) {
         let Some(w) = self.window.clone() else { return };
         let size = w.inner_size();
         let k = self.buffer_scale(size.width, size.height) as usize;
@@ -87,11 +91,13 @@ impl App {
     pub(crate) fn redraw(&mut self) {
         self.assets.quirks = self.game.presentation_quirks;
         self.sample_wall_clock();
-        let App { game, assets, machine, canvas, window, perf, .. } = self;
+        let t = self.frame_log.start();
+        let App { game, assets, machine, canvas, .. } = self;
         let ctx = Ctx { game, assets };
-        let span = perf.start();
         machine.draw(&ctx, canvas);
-        perf.end(perf::Phase::Draw, span);
+        self.frame_log.end(Span::Draw, t);
+        let App { game, assets, machine, window, .. } = self;
+        let ctx = Ctx { game, assets };
         let title = machine.title(&ctx);
         l2_game::crash::note_screen(&format!("{:?}", machine.top_id()));
         if let Some(w) = window {
@@ -201,10 +207,12 @@ impl App {
     }
 
     pub(super) fn tick(&mut self) {
+        let t = self.frame_log.start();
         self.sample_wall_clock();
         let App { game, assets, machine, .. } = self;
         let mut ctx = Ctx { game, assets };
         machine.update(&mut ctx);
+        self.frame_log.end(Span::Tick, t);
         self.autosave();
         self.listen();
     }

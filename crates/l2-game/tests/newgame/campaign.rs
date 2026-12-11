@@ -189,7 +189,7 @@ fn a_custom_games_conquest_screen_leaves_at_once_and_a_campaigns_waits() {
     assert_eq!(game.game_type, GameType::Custom, "FUN_00432CC8 :646");
     let mut s = ConquestScreen::new();
     let t = s.update(&mut Ctx { game: &mut game, assets: &assets });
-    assert_eq!(t, Transition::Replace(ScreenId::Setup(SetupPage::Title)));
+    assert_eq!(t, Transition::Goto(ScreenId::Setup(SetupPage::Title)));
 
     let mut game = Game::new(scenario::SEED);
     walk_to_campaign(&assets, &mut game, false);

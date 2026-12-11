@@ -2,6 +2,7 @@
 //! after it reroutes him: `FUN_004904EC`'s side-step (`0x004904EC`) and
 //! `Path_DetourTooLong`'s give-up (`0x00472227`). `docs/battle.md` §8.3a.
 
+use crate::runner::movement::place;
 use crate::runner::*;
 use crate::Troop;
 
@@ -21,19 +22,6 @@ fn comrades(r: &BattleRunner) -> [usize; 2] {
     let (a, b) = (find(Troop::Swordsmen), find(Troop::Archers));
     assert_eq!(r.fighters[a].side, r.fighters[b].side, "same army");
     [a, b]
-}
-
-fn place(r: &mut BattleRunner, i: usize, x: u8, y: u8) {
-    let old = r.fighters[i].y as usize * DIM + r.fighters[i].x as usize;
-    if r.occupant[old] == Some(i as u16) {
-        r.occupant[old] = None;
-    }
-    r.fighters[i].x = x;
-    r.fighters[i].y = y;
-    r.fighters[i].path.clear();
-    r.fighters[i].hold = 0;
-    r.fighters[i].barred = 0;
-    r.occupant[y as usize * DIM + x as usize] = Some(i as u16);
 }
 
 // --- the side-step, `FUN_004904EC` ---------------------------------------

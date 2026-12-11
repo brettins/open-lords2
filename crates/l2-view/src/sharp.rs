@@ -102,42 +102,10 @@ impl Canvas {
             _ => self.pixels[i],
         }
     }
-
-    /// The picture at `k` x the logical size. Art is each logical pixel `k` x `k`;
-    /// a block that is `on` is its [`SCALE`] x [`SCALE`] patch of `hi`, or C291's
-    /// [`crate::fine::FINE`] x `FINE` patch of the fine plane, averaged to `k` x `k`
-    /// by area (a copy when `k` is a multiple).
-    pub fn to_rgba_at(&self, palette: &l2_formats::Palette, k: usize, rgba: &mut [u8]) {
-        let k = k.max(1);
-        let lut: Vec<[u8; 4]> = (0..=255u8).map(|i| { let [r, g, b] = palette.rgb(i); [r, g, b, 0xff] }).collect();
-        let (lw, w) = (self.width, self.width * k);
-        let (sharp_taps, fine_taps) = (taps(SCALE, k), taps(crate::fine::FINE, k));
-        for y in 0..self.height {
-            for x in 0..lw {
-                let i = y * lw + x;
-                let at = |oy: usize, ox: usize| ((y * k + oy) * w + x * k + ox) * 4;
-                if let Some(s) = self.sharp.as_ref().filter(|s| s.on[i]) {
-                    let src = |sx: usize, sy: usize| lut[s.hi[(y * SCALE + sy) * lw * SCALE + x * SCALE + sx] as usize];
-                    area(&sharp_taps, SCALE, src, |oy, ox, c| rgba[at(oy, ox)..at(oy, ox) + 4].copy_from_slice(&c));
-                } else if let Some((plane, px, py)) = self.fine_block(i) {
-                    let src = |sx: usize, sy: usize| lut[plane.pixels[(py + sy) * plane.width + px + sx] as usize];
-                    area(&fine_taps, crate::fine::FINE, src, |oy, ox, c| rgba[at(oy, ox)..at(oy, ox) + 4].copy_from_slice(&c));
-                } else {
-                    let c = lut[self.pixels[i] as usize];
-                    for dy in 0..k {
-                        let row = at(dy, 0);
-                        for px in rgba[row..row + k * 4].chunks_exact_mut(4) {
-                            px.copy_from_slice(&c);
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 /// C259's area weights, for any plane scale `s` (C291's is 2).
-fn taps(s: usize, k: usize) -> Vec<Vec<(usize, u32)>> {
+pub(crate) fn taps(s: usize, k: usize) -> Vec<Vec<(usize, u32)>> {
     (0..k)
         .map(|o| {
             let (a, b) = (s * o, s * o + s);
@@ -146,7 +114,7 @@ fn taps(s: usize, k: usize) -> Vec<Vec<(usize, u32)>> {
         .collect()
 }
 
-fn area(taps: &[Vec<(usize, u32)>], s: usize, src: impl Fn(usize, usize) -> [u8; 4], mut put: impl FnMut(usize, usize, [u8; 4])) {
+pub(crate) fn area(taps: &[Vec<(usize, u32)>], s: usize, src: impl Fn(usize, usize) -> [u8; 4], mut put: impl FnMut(usize, usize, [u8; 4])) {
     let n = (s * s) as u32;
     for (oy, ys) in taps.iter().enumerate() {
         for (ox, xs) in taps.iter().enumerate() {

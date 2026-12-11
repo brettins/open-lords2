@@ -34,8 +34,7 @@ use l2_view::Canvas;
 #[test]
 fn font_10_is_a_numeral_face_read_through_the_shared_table() {
     let Some(dir) = install() else {
-        eprintln!("skipping: no game install");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let name = font::TEN;
     let bytes = std::fs::read(dir.join(name)).expect("Font_10.pl8");

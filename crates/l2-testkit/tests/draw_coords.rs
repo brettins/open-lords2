@@ -1,7 +1,7 @@
-// `docs/draw-coords.json` against today's tree: the stored counts and the stored
-// near misses are what `node tools/draws/drawcoords.js --check` measures now.
+// `docs/draw-coords.json` against today's tree: no fall below the stored floor, and the
+// stored near misses are the ones `node tools/draws/drawcoords.js --check` measures now.
 // Ablation: change `FROM_AT` in `screens/supplies/mod.rs` from `0x9E` to `0x9C`
-// and the check reports `supplies/screen.rs:239 … 2 px out` and `exact 57, stored 58`.
+// and the check reports `supplies/screen.rs:218 … 2 px out` and `exact fell to 146 from 147`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -25,13 +25,13 @@ fn our_coordinates_are_the_originals() {
         .output()
     {
         Ok(o) => o,
-        Err(_) => return, // no node: docs/environment.md says the suite still runs
+        Err(_) => l2_testkit::skip!("no node"),
     };
     let said = String::from_utf8_lossy(&out.stdout).to_string()
         + &String::from_utf8_lossy(&out.stderr);
     // No corpus is a skip, not a pass dressed as one: the tool says which.
     if said.contains("SKIP drawcoords") {
-        return;
+        l2_testkit::skip!("drawcoords.js skipped, no corpus");
     }
     assert!(out.status.success(), "drawcoords.js --check:\n{said}");
 }
@@ -44,12 +44,12 @@ fn the_screen_inventory_names_modules_that_exist() {
         .output()
     {
         Ok(o) => o,
-        Err(_) => return,
+        Err(_) => l2_testkit::skip!("no node"),
     };
     let said = String::from_utf8_lossy(&out.stdout).to_string()
         + &String::from_utf8_lossy(&out.stderr);
     if said.contains("SKIP screendraws") {
-        return;
+        l2_testkit::skip!("screendraws.js skipped itself");
     }
     assert!(out.status.success(), "screendraws.js --check:\n{said}");
 }

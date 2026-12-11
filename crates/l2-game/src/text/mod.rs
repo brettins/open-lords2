@@ -46,7 +46,7 @@ use l2_view::Canvas;
 
 use crate::input::{Event, Key};
 
-pub const PLAYER_NAME_LEN: usize = 0x1F;
+pub use l2_formats::save::PLAYER_NAME_LEN;
 
 pub const NAME_MAX_TYPED: usize = 0x10;
 

@@ -124,6 +124,20 @@ pub(crate) fn battle_sides(game: &Game) -> Option<(u8, u8)> {
     Some((owner(b.attacker), owner(b.defender)))
 }
 
+/// `g_battleChoiceOwner` as `seat` sees the live battle; 0 with none.
+pub(crate) fn battle_choice(game: &Game, seat: u8) -> u8 {
+    match (game.battle.as_deref(), battle_sides(game)) {
+        (Some(b), Some(sides)) => crate::turn::choice_view(game, b.choice_owner, sides, seat),
+        _ => 0,
+    }
+}
+
+/// The screen's `garrison_is_local` for `realm`: it owns the live battle's army B.
+pub(crate) fn holds_garrison(game: &Game, realm: u8) -> bool {
+    let b = game.battle.as_deref();
+    b.and_then(|l| game.kingdom.campaign.units.get(l.defender)).is_some_and(|u| u.owner == realm)
+}
+
 /// Seated, only a side's seat orders its men. `[I]` ours: the original has one seat.
 impl Order for BattleOrder {
     type Reply = bool;

@@ -10,6 +10,7 @@ pub mod fine;
 pub mod ink;
 pub mod missiles;
 pub mod pulses;
+pub mod rgba;
 pub mod scene;
 pub mod sheet;
 pub mod sharp;

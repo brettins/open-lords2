@@ -30,7 +30,7 @@ fn england() -> Option<Scenario> {
 /// `−herdEaten`, two separate rows.
 #[test]
 fn the_slaughtered_thirteen_never_lands_on_a_deaths_line() {
-    let Some(s) = england() else { return };
+    let Some(s) = england() else { l2_testkit::skip!("no england-turn1 fixture") };
     let k = s.kingdom(SEED);
     let mut counted = 0;
     for id in s.county_ids() {
@@ -65,7 +65,7 @@ fn the_slaughtered_thirteen_never_lands_on_a_deaths_line() {
 /// breeds.
 #[test]
 fn the_season_spends_the_slaughter_once() {
-    let Some(s) = england() else { return };
+    let Some(s) = england() else { l2_testkit::skip!("no england-turn1 fixture") };
     let k = s.kingdom(SEED);
     let id = s.county_ids().find(|&i| k.counties[i].herd_eaten == 13).expect("an unowned county");
 

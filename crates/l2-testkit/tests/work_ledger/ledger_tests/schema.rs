@@ -8,7 +8,7 @@ use std::process::{Command, Output};
 #[test]
 fn the_ledger_passes_its_schema_and_says_it_did_not_compare_git() {
     let Some(out) = work(&["--check", "--schema"]) else {
-        return; // no node on this machine; the CI job has one
+        l2_testkit::skip!("no node");
     };
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);

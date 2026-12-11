@@ -66,12 +66,10 @@ fn l2_kingdom_job_idle() -> usize {
 fn the_peasant_icons_account_for_every_frame_the_icon_table_names() {
     use l2_view::village as v;
     let Some(dir) = asset_dir() else {
-        eprintln!("LORDS2_DIR not set - skipping");
-        return;
+        l2_testkit::skip!("no game install");
     };
     let Some(bytes) = read(&dir, "Misc_cty.pl8") else {
-        eprintln!("no Misc_cty.pl8 - skipping");
-        return;
+        l2_testkit::skip!("no Misc_cty.pl8 in the install");
     };
     let sheet = Sheet::new(bytes.clone()).expect("Misc_cty.pl8 parses");
     let pl8 = l2_formats::Pl8::parse(&bytes).expect("Misc_cty.pl8 parses");
@@ -127,8 +125,7 @@ fn the_cluster_to_slot_table_and_the_two_words_the_balance_loop_overruns_into() 
 fn the_village_files_are_the_size_the_drawing_code_indexes_them_at() {
     use l2_view::village as v;
     let Some(dir) = asset_dir() else {
-        eprintln!("LORDS2_DIR not set - skipping");
-        return;
+        l2_testkit::skip!("no game install");
     };
 
     let scene_bytes = read(&dir, "vill.pl8").expect("vill.pl8");
