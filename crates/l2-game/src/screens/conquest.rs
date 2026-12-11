@@ -67,6 +67,7 @@ use l2_view::Canvas;
 use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
+use crate::screens::leave::Leaving;
 use crate::screens::setup::{SetupPage, SetupScreen};
 use crate::victory::ConquestBranch;
 
@@ -145,7 +146,7 @@ impl ConquestScreen {
         let campaign = ctx.game.campaign.clone();
         if campaign.is_complete() {
             // `DAT_005C9274 = 1` (`00420000.c:7531`), so FUN_00497A34 0x00497A34. [V]
-            return crate::screens::leave::to_front_end(ctx);
+            return to_title(ctx);
         }
         // [D] Setup_StartGame 0x004329EC runs on the setup globals the last game left set; ours
         // builds a fresh SetupScreen, so the shield (g_realms[local].shieldIndex) and prefs are re-read.
@@ -162,6 +163,20 @@ impl ConquestScreen {
             t => t,
         }
     }
+}
+
+/// `g_screenId = 0; DAT_005c9274 = 1` (00420000.c:7522, 7530). `[D]` #233: App_IdleFrame
+/// 00400000.c:8173 then runs `FUN_00497A34(1)`, whose multiplayer arm is `g_setupPage = 4`
+/// with the session open and no `Net_LeaveGameChecked` (`0x004B74CE`). Ours goes to the
+/// title and closes the session as the leave box does (C257).
+fn to_title(ctx: &mut Ctx) -> Transition {
+    if ctx.game.net.lockstep {
+        ctx.game.leaving = Some(match ctx.game.net.hosting {
+            true => Leaving::EndForEveryone,
+            false => Leaving::Leave,
+        });
+    }
+    crate::screens::leave::to_front_end(ctx)
 }
 
 impl Default for ConquestScreen {
@@ -205,8 +220,9 @@ impl Screen for ConquestScreen {
         self.adopt(ctx);
         // Screen_FrameInput 0x0042FF10 00420000.c:7521-7523: `DAT_0055302c == 2` leaves on the
         // frame with `DAT_005C9274 = 1`, so FUN_00497A34 0x00497A34. [V]
-        if ctx.game.game_type == crate::victory::GameType::Custom {
-            return crate::screens::leave::to_front_end(ctx);
+        // [D] #233: a network save from before `net::new_game` typed its world leaves the same way.
+        if ctx.game.game_type == crate::victory::GameType::Custom || ctx.game.net.lockstep {
+            return to_title(ctx);
         }
         Transition::Stay
     }

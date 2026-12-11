@@ -29,6 +29,7 @@ mod forged_seat;
 mod slow_link;
 mod pacing;
 mod speed;
+mod game_over;
 
 use l2_game::net::NetGame;
 use l2_kingdom::tables::Tables;
