@@ -28,16 +28,18 @@ git merge-base --is-ancestor <merge> <nightly commit> && echo nightly has it
 ```
 
 - The nightly has it: `gh release download nightly --pattern '*.AppImage'` into a new folder,
-  then `./<file>.AppImage --appimage-extract` and run `squashfs-root/l2-game`.
-- It does not: `cargo build -p l2-game --release` from a checkout of a `main` commit that
-  contains the merge, with `CARGO_TARGET_DIR` set to a folder of its own. One build serves
+  then `./<file>.AppImage --appimage-extract` and run it with `bash tools/run/agent.sh run squashfs-root/l2-game …`.
+- It does not: `bash tools/run/agent.sh cargo build -p l2-game --release` from a checkout of a
+  `main` commit that contains the merge; the sandbox gives it a target folder of its own. One build serves
   every merge it contains.
 
 Write down the commit. The title screen prints it bottom-left as `BUILD <sha>`.
 
 ## 3. Run it where nobody sees or hears it
 
-Use `tools/run/agent.sh start` when the checkout has it. Otherwise every run gets all of:
+Use `bash tools/run/agent.sh start` (or `run <binary>`); a bare `xvfb-run`, `xdotool` or
+built binary is refused by `.claude/hooks/run-guard.js` on Linux. A checkout from before
+#164 has neither, and there every run gets all of:
 
 ```bash
 export HOME=<scratch>/home XDG_DATA_HOME=<scratch>/home/.local/share XDG_CONFIG_HOME=<scratch>/home/.config
@@ -59,7 +61,8 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
 - `shot name` writes `name.ppm`; `magick name.ppm name.png`. Read every frame you rely on.
 - The remote sends no letter key, double click or bare pointer move, and its frames leave
   the pointer out. For those, use `xdotool` and `ffmpeg -f x11grab -draw_mouse 1` against the
-  run's own `DISPLAY`, after `xdotool windowfocus`. Never against the desktop's display.
+  run's own `DISPLAY`, after `xdotool windowfocus`
+  (`bash tools/run/agent.sh x xdotool …`). Never against the desktop's display.
 - Give each run its own name and folder. A second game started on a live run's remote
   folder reads the same commands.
 - End what you started (docs/agents.md *Clean up processes you start*).

@@ -296,8 +296,8 @@ detached watcher does it, since neither reaches an EXIT trap. Bare `xvfb-run` ha
 **Everything run through the script shares one CPU allowance.** The script moves itself
 into a systemd user slice, `l2agents.slice`, before it starts anything: `CPUWeight=10` and
 `IOWeight=10` against the desktop's 100, idle IO class, and a `CPUQuota` for all sandboxes
-together of half the cores. While an `l2-game` with `WAYLAND_DISPLAY` and no sandbox
-marker is running, which is a person playing, the quota is a sixteenth of the cores; a
+together of half the cores. While a game is on the desktop (`tools/nightly/run.sh --playing`: a Steam, Lutris or
+Heroic game, or an `l2-game` on a `wayland-N` display), the quota is a sixteenth of the cores; a
 governor (`agent.sh _govern`, one per machine) re-reads that every five seconds.
 `CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` default to a quarter of the cores plus one, and
 `RUSTC_WRAPPER` is emptied, because sccache's server compiles outside the slice.

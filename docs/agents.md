@@ -129,7 +129,7 @@ you cannot act on.
 which diffs against `main`, maps the touched files to crates and runs `cargo test -p` for
 each, plus `l2-testkit` every time: its tests read the whole tree (the gate census, the
 keyed files, the quirk catalogue), so a change in any crate can turn them red, and they are
-what failed CI (#231). On Linux: `cargo test --no-fail-fast -p <each touched crate> -p l2-testkit`.
+what failed CI (#231). On Linux: `bash tools/run/agent.sh test -p <each touched crate> -p l2-testkit`.
 The **integrator** runs the full workspace suite, once, per merge — not every agent
 on every edit.
 
@@ -247,8 +247,8 @@ taken headless, at 640x480 and at a wide frame (1920x1080). Before is `origin/ma
 the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are never committed
 (CLAUDE.md rule 1). The session shows them to the maintainer in its own chat. The PR description
 and the issue's note name the screens captured. The `#[ignore]`d tests in
-`crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run under
-`xvfb-run` with `LORDS2_REMOTE` (`docs/decisions.md` C261).
+`crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run by
+`bash tools/run/agent.sh start --size 1920x1080` (`docs/decisions.md` C261).
 
 Run `mark.js` in its own call: the hook reads the command before any of it runs, so
 `mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never committed. A commit that needs no
@@ -267,7 +267,7 @@ maintainer's own play:
 
 1. **The build.** The nightly release when its commit contains the merge
    (`git merge-base --is-ancestor <merge> <nightly commit>`), otherwise a release build of a
-   commit on `main` that contains it, in a target directory of its own.
+   commit on `main` that contains it (`bash tools/run/agent.sh cargo build -p l2-game --release`).
 2. **Test it**, headless, by the issue's **Where** and **Looks right when**, or the report
    when it has neither. A save the report names is copied to a scratch home first.
 3. **Pictures.** The whole frame before and after, from that build and from the PR's own

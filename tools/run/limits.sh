@@ -4,14 +4,8 @@
 # Every sandbox on the machine shares one slice: half the cores, a sixteenth while a game
 # is on the desktop. 2026-12-10: load 98 on 32 cores, agents at nice -8, the game at -4 (#164).
 slice=l2agents.slice
-playing() {
-  local p
-  for p in $(pgrep -x l2-game || true); do
-    if grep -qz '^WAYLAND_DISPLAY=' "/proc/$p/environ" 2>/dev/null &&
-      ! grep -qz '^L2_SANDBOX=' "/proc/$p/environ" 2>/dev/null; then return 0; fi
-  done
-  return 1
-}
+# One definition of "a game is on the desktop": tools/nightly/run.sh --playing (#231).
+playing() { bash "$root/tools/nightly/run.sh" --playing >/dev/null 2>&1; }
 quota() { if playing; then echo $(($cores * 100 / 16)); else echo $(($cores * 50)); fi; }
 cap() { systemctl --user set-property --runtime "$slice" "CPUQuota=$1%" CPUWeight=10 IOWeight=10; }
 cmd_govern() {
