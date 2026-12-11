@@ -62,6 +62,9 @@ pub fn build_castles(
     started
 }
 
+/// `AI_BuildCastles` (`0x0049EDC7`) walks the ladder from the top. Each rung is
+/// guarded `threshold != 0 && gold >= threshold`: the Baron's and the Countess's
+/// `+0xDC` is 0, and without the guard they would build a royal castle for free.
 pub fn largest_castle_affordable(ladder: &[i32; AI_CASTLE_LADDER_LEN], gold: i32) -> Option<u8> {
     for slot in (0..AI_CASTLE_LADDER_LEN).rev() {
         if ladder[slot] != 0 && gold >= ladder[slot] {

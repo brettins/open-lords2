@@ -404,26 +404,6 @@ pub struct AiPersonalityRow {
     pub reserve_iron: i32,
 }
 
-impl AiPersonalityRow {
-    /// `AI_BuildCastles` (`0x0049EDC7`) walks the ladder **from the top**,
-    /// realm that can afford a royal castle never builds a palisade. Each rung
-    /// is guarded `threshold != 0 && gold >= threshold`, and that guard is the
-    /// whole of *"the Baron and the Countess never build a royal castle"*: their
-    /// `+0xDC` is 0 and without the guard every one of them would build one for
-    /// free.
-    pub fn castle_for_gold(&self, gold: i32) -> Option<u8> {
-        let mut type_index = self.castle_gold.len();
-        while type_index > 0 {
-            type_index -= 1;
-            let threshold = self.castle_gold[type_index];
-            if threshold != 0 && gold >= threshold {
-                return Some(type_index as u8 + 1);
-            }
-        }
-        None
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AiTable {
     pub gold_grant: [[i32; 4]; 5],
