@@ -238,7 +238,9 @@ impl App {
         }
         if let Some(world) = started {
             eprintln!("net: started, seed {:#x}", world.turns_played);
+            let worlds = self.game.worlds.wrapping_add(1);
             self.game = world;
+            self.game.worlds = worlds;
             self.machine.mark_dirty();
             // `[I]` the replay's seed; the world carries its own from `Start`.
             let seed = self.game.turns_played as u64;

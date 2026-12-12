@@ -470,6 +470,12 @@ pub struct Game {
     ///
     /// not-encoded: presentation.
     pub music_cues: u32,
+    /// Worlds put in this `Game` since start-up: a load, a new game, a network start.
+    /// `Save_Read` (`0x004ADFE6`) and `Game_NewGame` (`0x00497CED`) call none of the bank
+    /// sounds [`crate::audio::Director`] hears by comparing frames. #285
+    ///
+    /// not-encoded: presentation.
+    pub worlds: u32,
     /// **The Battle Master's book** — `DAT_0051FBC0`, `DAT_0051FD00`,
     /// `DAT_0051FD28`, `DAT_0053E9E0`, `DAT_00568988`, `DAT_00568214` and the
     /// last skirmish's two scores. Screens `0x2E` and `0x2F` read it and

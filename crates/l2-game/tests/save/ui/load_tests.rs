@@ -56,6 +56,7 @@ fn a_load_keeps_the_battle_county_the_process_held() {
     let (mut game, assets) = bare();
     saves::write("kept", &furnished(0x5409)).expect("write");
     game.kingdom.campaign.battle_county = 17;
+    game.worlds = 4;
     let mut screen = SaveLoadScreen::new(Mode::Load);
     let r = SaveLoadScreen::row_rect(0);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
@@ -70,6 +71,8 @@ fn a_load_keeps_the_battle_county_the_process_held() {
     }
     assert_eq!(t, l2_game::Transition::Pop, "the load went through");
     assert_eq!(game.kingdom.campaign.battle_county, 17);
+    // #285. Ablation: `ctx.game.worlds = worlds` in the load arm, and this is 0.
+    assert_eq!(game.worlds, 5, "a load is one more world");
 }
 
 #[test]

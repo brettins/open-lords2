@@ -30,6 +30,7 @@ impl Director {
     ) {
         use crate::screen::ScreenId;
         self.ticks += 1;
+        self.meet_the_world(game);
         // `Tip_Show`'s `DAT_0052F004 = 0`, carried across the seam as a count.
         if game.tips.shows() != self.tip_shows {
             self.tip_shows = game.tips.shows();
@@ -615,6 +616,22 @@ impl Director {
             }
             _ => None,
         });
+    }
+
+    /// `Save_Read` (`0x004ADFE6`) and `Game_NewGame` (`0x00497CED`) call no `Sound_RestartSlot`:
+    /// slots 3, 5, 8, 0xb, 0xc are played from a unit's step and the smithy's setter. #285, #178
+    fn meet_the_world(&mut self, game: &crate::Game) {
+        if self.worlds == game.worlds {
+            return;
+        }
+        self.worlds = game.worlds;
+        self.terrain.clear();
+        self.tiles.clear();
+        self.weapons.clear();
+        self.brush_tile = None;
+        self.nobles_spoken = None;
+        self.spoken = None;
+        self.battles = game.turn.as_ref().map_or(0, |p| p.battle_reports().len());
     }
 
     fn hear_the_click(&mut self, audio: &mut Audio, machine: &crate::screen::Machine) {

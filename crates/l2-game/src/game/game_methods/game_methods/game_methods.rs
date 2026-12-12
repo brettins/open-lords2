@@ -75,6 +75,7 @@ impl Game {
             nobles_spoken: 0,
             spoken: (0, ""),
             music_cues: 0,
+            worlds: 0,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
     }
