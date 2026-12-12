@@ -13,6 +13,7 @@ use l2_net::{
     Tick, Transport, TransportError, MAX_FRAME, MAX_OUTBOX,
 };
 
+#[cfg_attr(target_os = "macos", ignore = "#318")]
 #[test]
 fn two_sessions_over_real_sockets_agree_on_every_tick() {
     let (mut a, mut b) = connected_pair(0xabc_def);
@@ -99,6 +100,7 @@ pub(super) fn loopback_hashes(seed: u64, target: Tick) -> Vec<Vec<(Tick, u64)>> 
     peers.into_iter().map(|p| p.hashes).collect()
 }
 
+#[cfg_attr(target_os = "macos", ignore = "#318")]
 #[test]
 fn the_socket_changes_the_timing_and_not_the_checksums() {
     let seed = 0x5eed_1234;

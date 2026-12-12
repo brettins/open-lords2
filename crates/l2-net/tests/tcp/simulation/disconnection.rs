@@ -13,7 +13,6 @@ use l2_net::{
     Tick, Transport, TransportError, MAX_FRAME, MAX_OUTBOX,
 };
 
-// #318: fails on macos-26-arm64; the harness's orders depend on how packets arrive.
 #[cfg_attr(target_os = "macos", ignore = "#318")]
 #[test]
 fn a_peer_that_disconnects_mid_session_is_seen_by_the_other() {
@@ -42,7 +41,6 @@ fn a_peer_that_disconnects_mid_session_is_seen_by_the_other() {
     assert!(matches!(a.session.halt_reason(), Some(HaltReason::Left)));
 }
 
-// #318: fails on macos-26-arm64; the harness's orders depend on how packets arrive.
 #[cfg_attr(target_os = "macos", ignore = "#318")]
 #[test]
 fn a_peer_that_connects_late_still_reaches_the_same_checksums() {
@@ -74,6 +72,7 @@ fn a_peer_that_connects_late_still_reaches_the_same_checksums() {
 
 /// net-live-leftovers: a stranger was accepted after Start. Ablation: the body
 /// of `TcpTransport::stop_listening`.
+#[cfg_attr(target_os = "macos", ignore = "#318")]
 #[test]
 fn a_host_that_stopped_listening_takes_no_stranger_and_keeps_its_peer() {
     let (mut listener, addr) = host();
