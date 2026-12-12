@@ -340,7 +340,8 @@ he had not seen, and all thirty were rewritten.
 
 A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
 `node tools/pm/close-out.js` lists merged PRs that have neither a note nor that line, and
-exits 1 while any is left: the project manager's check for strays, not a queue for one session. A PR that changes nothing under `crates/*/src/` needs neither.
+exits 1 while any is left. It is the project manager's check for PRs nobody closed out, not a
+queue for one session. A PR that changes nothing under `crates/*/src/` needs neither.
 
 Status moves one way, except that a PR closed unmerged puts `In progress` back to `Todo`
 (*Issue status*). PR events set `In progress`; close-out sets `In review` and adds
