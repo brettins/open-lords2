@@ -238,7 +238,8 @@ impl App {
         }
         if let Some(world) = started {
             eprintln!("net: started, seed {:#x}", world.turns_played);
-            let worlds = self.game.worlds.wrapping_add(1);
+            // [D] ours: a network start is a new world to `Director::meet_the_world`. Issue #285; no test.
+            let worlds = self.game.next_world();
             self.game = world;
             self.game.worlds = worlds;
             self.machine.mark_dirty();

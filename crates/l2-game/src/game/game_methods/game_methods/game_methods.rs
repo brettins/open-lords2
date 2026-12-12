@@ -80,6 +80,10 @@ impl Game {
         }
     }
 
+    /// [`Game::worlds`] for the world about to replace this one. Issue #285.
+    pub fn next_world(&self) -> u32 {
+        self.worlds.wrapping_add(1)
+    }
 
     /// `Sidebar_Button`'s hotspot 1 (`0x0043AE30`) — **open the levy.**
     ///

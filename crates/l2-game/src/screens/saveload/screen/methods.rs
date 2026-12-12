@@ -241,7 +241,7 @@ impl SaveLoadScreen {
                         game.kingdom.campaign.battle_county = ctx.game.kingdom.campaign.battle_county;
                         // g_moveCost 0x004F4080 is .bss and in no Save_Write block: a load keeps the last game's [V].
                         game.kingdom.campaign.move_cost = ctx.game.kingdom.campaign.move_cost.clone();
-                        let worlds = ctx.game.worlds.wrapping_add(1);
+                        let worlds = ctx.game.next_world();
                         *ctx.game = game;
                         ctx.game.worlds = worlds;
                         ctx.game.tips = tips;

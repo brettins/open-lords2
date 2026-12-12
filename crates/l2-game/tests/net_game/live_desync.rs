@@ -60,6 +60,8 @@ fn check(peers: &[Peer; 2], run: &Run, dir: &std::path::Path) {
     let after: Vec<_> = a.iter().filter(|(t, _)| *t > run.barrier).filter_map(|(t, h)| {
         b.iter().find(|(u, _)| u == t).map(|(_, g)| (*t, *h, *g))
     }).collect();
+    // Issue #285. Ablation: `game.worlds = game.next_world()` in `resync::adopt`, and all are 0.
+    assert!(peers.iter().any(|p| p.game.worlds > 0), "a resync is a new world to the sound director");
     assert!(after.len() >= 200, "only {} ticks compared after the resync", after.len());
     for (t, h, g) in &after {
         assert_eq!(h, g, "the seats disagree at {t}, after the resync at {}", run.barrier);

@@ -71,7 +71,7 @@ fn a_load_keeps_the_battle_county_the_process_held() {
     }
     assert_eq!(t, l2_game::Transition::Pop, "the load went through");
     assert_eq!(game.kingdom.campaign.battle_county, 17);
-    // #285. Ablation: `ctx.game.worlds = worlds` in the load arm, and this is 0.
+    // Issue #285. Ablation: `ctx.game.worlds = worlds` in the load arm, and this is 0.
     assert_eq!(game.worlds, 5, "a load is one more world");
 }
 

@@ -1,5 +1,5 @@
-//! #285, #178: `Save_Read` (`0x004ADFE6`) and `FUN_004976A1` (`0x004976A1`) call no
-//! `Sound_RestartSlot`; slot 3's six calls are `00460000.c:4562`, `:5629`-`:5667`, `:5699`.
+//! Issues #285, #178. [V] `Save_Read` (`0x004ADFE6`), `FUN_004976A1` and `Game_NewGame`
+//! (`0x00497CED`) call no `Sound_RestartSlot`: `Director::meet_the_world`.
 
 use super::*;
 use l2_kingdom::map::flags;
@@ -18,7 +18,7 @@ fn a_world(field: u8, weapon: usize, merchant_x: u8) -> Game {
     g
 }
 
-// Ablate: `self.meet_the_world(game)` in `Director::listen`, and all three are heard.
+// Ablation: `self.meet_the_world(game)` in `Director::listen`; all three are heard.
 #[test]
 fn a_world_that_replaces_another_is_met_in_silence_and_then_heard() {
     let Some(dir) = l2_testkit::install_dir() else {

@@ -563,8 +563,7 @@ impl Director {
     /// save and in the lockstep digest, for a sound. `[D]` that the diff is the
     /// same occasion: the other writers of `weapon_type` are `AI_ChooseIndustry`'s rota,
     /// never on the local player's county, and `County_Reset` (`0x00451150`) and the
-    /// save loader, which replace the world. A load over a county the player holds in
-    /// both worlds still sounds; `[D]`, issue 178.
+    /// save loader, which replace the world.
     ///
     // sfx: Blacksmith_SetWeaponType#1
     fn hear_the_smithy(&mut self, audio: &mut Audio, game: &crate::Game) {
@@ -616,22 +615,6 @@ impl Director {
             }
             _ => None,
         });
-    }
-
-    /// `Save_Read` (`0x004ADFE6`) and `Game_NewGame` (`0x00497CED`) call no `Sound_RestartSlot`:
-    /// slots 3, 5, 8, 0xb, 0xc are played from a unit's step and the smithy's setter. #285, #178
-    fn meet_the_world(&mut self, game: &crate::Game) {
-        if self.worlds == game.worlds {
-            return;
-        }
-        self.worlds = game.worlds;
-        self.terrain.clear();
-        self.tiles.clear();
-        self.weapons.clear();
-        self.brush_tile = None;
-        self.nobles_spoken = None;
-        self.spoken = None;
-        self.battles = game.turn.as_ref().map_or(0, |p| p.battle_reports().len());
     }
 
     fn hear_the_click(&mut self, audio: &mut Audio, machine: &crate::screen::Machine) {

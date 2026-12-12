@@ -119,12 +119,15 @@ fn two_maps_started_in_one_session_are_two_worlds() {
     pick_map(&mut screen, &mut game, &assets, SCOTLAND);
     press_start(&mut screen, &mut game, &assets);
     let scotland = (game.map_slot, game.kingdom.county_count, game.kingdom.campaign.map.clone());
+    // Issue #285. Ablation: `ctx.game.worlds = worlds` in `launch.rs`, and both are 0.
+    assert_eq!(game.worlds, 1, "a start is one more world");
 
     let mut screen = open(&assets, &mut game);
     pick_map(&mut screen, &mut game, &assets, IRELAND);
     press_start(&mut screen, &mut game, &assets);
     let ireland = (game.map_slot, game.kingdom.county_count, game.kingdom.campaign.map.clone());
 
+    assert_eq!(game.worlds, 2, "a second start is another");
     assert_ne!(scotland.0, ireland.0, "the slot");
     assert_ne!(scotland.2, ireland.2, "the tiles");
     assert_eq!(scotland.1, counties_in(&assets, SCOTLAND));
