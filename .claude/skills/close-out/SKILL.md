@@ -163,7 +163,9 @@ After:
 - Never write "reproduced" about a fix: to a tester it means the bug was seen.
 - The result is one of the four phrases. `Fix confirmed, with gaps` when the change was seen
   and part of the issue was not run. `Could not test` when the thing the issue reports was
-  never reached. `Fix not confirmed` when it was reached and still looks wrong.
+  never reached. `Fix not confirmed` when it was reached and still looks wrong, or when the
+  reported problem shows again even once: `with gaps` is for what was not run, never for a run
+  that failed (issue 239, PR 248).
 - No commit hash or file path in the title or the steps. A stranger with the build follows
   the steps from the title menu.
 - **Tested on** is what this run was, not what the maintainer plays on. When the build tested
@@ -194,12 +196,21 @@ gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",sta
 ```
 
 Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
-Never close the issue, set `Done`, or remove `needs play check`.
+Never close the issue or set `Done`. Remove `needs play check` only in section 7.
 
 ## 7. The fix is not confirmed
 
-The result reads `Fix not confirmed`. Add the label `fix not confirmed`. Tell the project manager
-in the same turn, with the issue, the build and what the frame showed. Do not fix it here.
+The result reads `Fix not confirmed`. The issue goes back to the session that owns it and is
+never put in front of the maintainer to check:
+
+```bash
+gh issue reopen <n>                      # only when the merge closed it
+node tools/pm/status.js <n> todo
+gh issue edit <n> --add-label "fix not confirmed" --remove-label "needs play check"
+```
+
+Tell the project manager in the same turn, with the issue, the build and what the frame
+showed. The fix is new work for the owning session, normally this one, on a new PR.
 
 ## 8. Report
 

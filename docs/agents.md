@@ -183,7 +183,7 @@ this is what each one means here.
 - Two labels carry what the list lacks. `needs decision`: the next step is the maintainer's
   answer; such an issue is never Todo. `needs play check`: goes with In review, gives the
   maintainer a list to filter, and lets the workflow reopen one a stray `Closes` shut. Never
-  remove `needs play check`.
+  remove `needs play check`, except close-out on `Fix not confirmed` (*Closing out*, step 6).
 - A session names the issue in its session title.
 - One command for each: `node tools/pm/status.js <N> progress`, `… review`, `… backlog`,
   `… duplicate --of <kept>`, `… --needs-decision`, `… --decided`.
@@ -332,8 +332,13 @@ maintainer's own play:
 5. **In review.** The issue is open with GitHub's issue Status set to `In review`, and
    carries the label `needs play check`. A merge that closed it is undone with
    `gh issue reopen`. Only the maintainer moves it to `Done`, by closing it.
-6. **Fix not confirmed.** The note's result says so, the issue gets the label
-   `fix not confirmed` as well, and the project manager is told at once.
+6. **Fix not confirmed.** If the run shows the reported problem again, even once, the result
+   is `Fix not confirmed`; `Fix confirmed, with gaps` is only for parts that were not run,
+   never for a run that failed. The issue goes back to the session that owns it, normally the
+   one closing out: open, Status `Todo`, label `fix not confirmed`, `needs play check`
+   removed. It is never put in front of the maintainer to check. The project manager is told at once. On issue 239 (PR 248,
+   2026-12-11) one order to the siege flag did not end the battle in 80 s, and the note first
+   read "confirmed, with gaps".
 
 Show one note of a new shape to the maintainer before posting many. Thirty went up in a shape
 he had not seen, and all thirty were rewritten.
@@ -344,9 +349,9 @@ exits 1 while any is left. It is the project manager's check for PRs nobody clos
 queue for one session. A PR that changes nothing under `crates/*/src/` needs neither.
 
 Status moves one way, except that a PR closed unmerged puts `In progress` back to `Todo`
-(*Issue status*). PR events set `In progress`; close-out sets `In review` and adds
-`needs play check` if it is missing. Close-out never sets `Done` and never removes
-`needs play check`.
+(*Issue status*), and so does `Fix not confirmed` (step 6). PR events set `In progress`;
+close-out sets `In review` and adds `needs play check` if it is missing. Close-out never sets
+`Done`, and removes `needs play check` only on `Fix not confirmed`.
 
 The earlier half of a close-out, before the merge: push what is unpushed, get CI green, and
 report the PR as waiting on the maintainer, naming what remains. An agent never merges.
