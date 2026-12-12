@@ -1,7 +1,7 @@
 { "reviewed": "0f8e8665c5bc7e05c8891d78ab4a337e6794930e",
   "date": "2026-12-12",
   "behaviours": [
-    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 215,
+    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 271,
       "address": "0x0040F7D3", "verdict": "match",
       "note": "" },
     { "file": "crates/l2-game/src/screens/options/screen.rs", "line": 190,

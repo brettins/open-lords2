@@ -82,6 +82,11 @@ pub fn quirk_lay(fine: bool) -> &'static QuirkLay {
     if fine { &FINE } else { &PLAIN }
 }
 
+/// [D] #276: the drawn pixels to one of the frame's.
+fn fine_k(fine: bool) -> i32 {
+    if fine { l2_view::fine::FINE as i32 } else { 1 }
+}
+
 /// [D] #276: where the words beside a box at `box_x` start; drawn fine (`k` 2) a position is doubled and the box is not.
 fn words_x(k: i32, box_x: i32) -> i32 {
     box_x * k + QUIRK_LIST_X - QUIRK_BOX_X
@@ -211,7 +216,7 @@ impl OptionsScreen {
     /// [D] #276: the box alone, so a press on the words beside it clears no one's picks.
     pub fn parent_hit(fine: bool) -> Rect {
         // [D] #276: drawn fine the box is 6 of the frame's pixels; the press reaches 4 up and left of it.
-        let (pad, n) = if fine { (4, QUIRK_BOX / l2_view::fine::FINE as i32) } else { (0, QUIRK_BOX) };
+        let (pad, n) = (if fine { 4 } else { 0 }, QUIRK_BOX / fine_k(fine));
         Rect::new(QUIRK_PARENT.0 - pad, QUIRK_PARENT.1 - pad, n + pad, n + pad)
     }
 
@@ -219,7 +224,7 @@ impl OptionsScreen {
     /// when `fine`), and its lines. `longest` is the widest row in view; `over` as [`quirk_tip_at`].
     /// It stays on the list and the note.
     pub fn quirk_tip(fine: bool, top: usize, slot: usize, longest: i32, over: bool, detail: &str, plain: &Pen) -> (Rect, Vec<String>) {
-        let k = if fine { l2_view::fine::FINE as i32 } else { 1 };
+        let k = fine_k(fine);
         let (r, list, strip) = (Self::quirk_hit(fine, top, slot), Self::quirk_list_area(fine), Self::quirk_strip_area(fine));
         let within = Rect::new(list.x * k, list.y * k, list.w * k, (strip.y + strip.h - list.y) * k);
         let words = plain.wrap_in(Face::Small, detail, TIP_W);
@@ -270,7 +275,7 @@ impl OptionsScreen {
 
         // [D] #276: drawn fine, a position is doubled and a glyph is not.
         let (fine, lay) = (self.fine, quirk_lay(self.fine));
-        let k = if fine { l2_view::fine::FINE as i32 } else { 1 };
+        let k = fine_k(fine);
         let (px, py) = QUIRK_PARENT;
         let strip = OptionsScreen::quirk_strip_area(fine);
         let area = l2_view::canvas::Clip::new(QUIRK_BOX_X, py - QUIRK_ROW_H - 1, QUIRK_TEXT_RIGHT, strip.y + strip.h);

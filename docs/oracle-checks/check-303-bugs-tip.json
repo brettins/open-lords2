@@ -4,10 +4,10 @@
     { "file": "crates/l2-game/src/screens/options/quirks_tip.rs", "line": 2,
       "address": "0x00476E95", "verdict": "match",
       "note": "" },
-    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 122,
+    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 127,
       "address": "0x00477131", "verdict": "match",
       "note": "" },
-    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 134,
+    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 139,
       "address": "0x00476E95", "verdict": "departure",
       "note": "[D]: the box shows whatever g_optToolTips says, where ToolTip_Draw shows nothing with it off" }
   ] }
