@@ -82,7 +82,7 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
 
 Follow the issue's **Where** and **Looks right when**, or its report. Keep the full frames
 in `docs/shots/close-out/<pr>/`, named `after-<what>-<sha8>.png`. Git ignores the folder;
-frames are working files, not source.
+never commit a frame: frames are working files.
 
 Before: the PR's own `docs/shots/<branch>/before-*` if it left one. Otherwise build the
 merge's parent (`<merge>^`) the same way and take the same screen in the same state.
@@ -102,7 +102,8 @@ large screen. A crop the size of a thumbnail is not a picture.
 
 Hosting: pictures are GitHub attachments, uploaded through the maintainer's own signed-in
 Chrome with the Claude in Chrome tools. A click on one opens it at full size. Release assets
-download when clicked and are not used. The attachment is the copy that lasts.
+download when clicked and are not used. The attachment is the copy that lasts; the frame
+is never committed.
 
 1. Pick the connected browser that is signed in to GitHub and open any issue of the
    repository in a tab of your own. If the page says "Sign in to comment", stop: see below.
