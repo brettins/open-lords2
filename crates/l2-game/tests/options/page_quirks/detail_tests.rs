@@ -163,7 +163,7 @@ fn the_half_size_fix_all_box_takes_a_press_beside_it_but_not_on_its_words() {
     assets.window_scale = 2;
     let mut screen = OptionsScreen::new(Page::Quirks);
     let (plain, p) = (OptionsScreen::parent_hit(false), OptionsScreen::parent_hit(true));
-    click(&mut screen, &mut game, &assets, plain.x + plain.w - 2, plain.y + 2);
+    click(&mut screen, &mut game, &assets, plain.x + plain.w - 3, plain.y + 2);
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced, "the words took the press");
     click(&mut screen, &mut game, &assets, p.x + 1, p.y + 1);
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
