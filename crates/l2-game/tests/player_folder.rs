@@ -78,16 +78,15 @@ fn a_preferences_file_with_keys_missing_keeps_the_keys_it_has() {
         full_screen: false,
         wide: false,
         tips_once: true,
-        tips_read: 0b11,
         battle_controls: BattleControls::Modern,
         ..d
     };
     let whole = encode(&mine);
-    let gone = ["Music=", "Wide=", "TipsRead=", "SetupOptCrowns="];
+    let gone = ["Music=", "Wide=", "SetupOptCrowns="];
     let cut: String =
         whole.lines().filter(|l| !gone.iter().any(|k| l.starts_with(k))).map(|l| format!("{l}\n")).collect();
     assert_ne!(cut, whole);
-    let want = Prefs { music: d.music, wide: d.wide, tips_read: 0, ..mine };
+    let want = Prefs { music: d.music, wide: d.wide, ..mine };
     assert_eq!(decode(&cut), want, "a missing key cost a key that was there");
 }
 
