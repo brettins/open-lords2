@@ -129,7 +129,7 @@ fn a_winning_attacker_takes_the_county_from_a_marked_defence() {
 
     let v = Verdict::a_won(a, d);
     let after =
-        return_to_campaign(T, &mut counties, &mut realms, &mut units, &mut names, v, 2, false, false, 1, &crate::map::CampaignMap::empty(), &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL);
+        return_to_campaign(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), v, 2, false, false, 1, &crate::map::CampaignMap::empty(), &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL);
 
     assert_eq!(after.county_taken_by, Some(1));
     assert_eq!(counties[2].owner, 1, "the county changed hands");
@@ -160,7 +160,7 @@ fn a_winning_defender_leaves_the_county_exactly_where_it_was() {
 
     let v = Verdict::b_won(a, d);
     let after =
-        return_to_campaign(T, &mut counties, &mut realms, &mut units, &mut names, v, 2, false, false, 1, &crate::map::CampaignMap::empty(), &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL);
+        return_to_campaign(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), v, 2, false, false, 1, &crate::map::CampaignMap::empty(), &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL);
 
     assert_eq!(after.county_taken_by, None);
     assert_eq!(counties[2].owner, 0, "still neutral");

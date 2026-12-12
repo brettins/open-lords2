@@ -155,6 +155,8 @@ mod words;
 pub use words::*;
 mod screen;
 pub use screen::*;
+mod quirks_page;
+pub use quirks_page::*;
 
 
 use crate::game::PRESENTATION;
@@ -242,13 +244,13 @@ pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
     matches!(row.home, Home::Behavioural(q) if q.fixed_online() && game.net.lockstep)
 }
 
-/// [D] #300: the page's first line, by whether a network game holds the rule rows.
+/// [D] #300: the page's note, by whether a network game holds the rule rows.
 pub fn quirk_note(game: &crate::Game) -> &'static str {
     match (game.net.lockstep, game.net.own_fixes) {
-        (true, _) => screen::QUIRK_NOTE_ONLINE,
+        (true, _) => quirks_page::QUIRK_NOTE_ONLINE,
         // After `net::continue_alone` the rows are this game's, not the next one's.
-        (false, Some(_)) => screen::QUIRK_NOTE_ALONE,
-        (false, None) => screen::QUIRK_NOTE,
+        (false, Some(_)) => quirks_page::QUIRK_NOTE_ALONE,
+        (false, None) => quirks_page::QUIRK_NOTE,
     }
 }
 
@@ -334,3 +336,10 @@ pub fn quirk_summary(row: QuirkRow) -> &'static str {
     }
 }
 
+/// [D] #276: the longer text the page shows for the row pointed at.
+pub fn quirk_detail(row: QuirkRow) -> &'static str {
+    match row.home {
+        Home::Behavioural(q) => q.detail(),
+        Home::Presentation(field) => crate::game::Quirks::detail(field),
+    }
+}

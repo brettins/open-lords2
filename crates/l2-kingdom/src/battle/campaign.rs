@@ -3,6 +3,7 @@ use super::*;
 use super::settlement::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::math::pct;
+use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
 use crate::unit::{ArmyNames, Unit, Units, TROOP_TYPES};
@@ -49,6 +50,7 @@ pub fn return_to_campaign(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut MercenaryBands,
     verdict: Verdict,
     county: u8,
     is_siege: bool,
@@ -146,7 +148,7 @@ pub fn return_to_campaign(
         }
         out.loser_siege_lifted = true;
     } else {
-        crate::unit::destroy(t, units, counties, realms, names, loser, difficulty);
+        crate::unit::destroy(t, units, counties, realms, names, bands, loser, difficulty);
         out.loser_destroyed = true;
     }
     out
@@ -209,6 +211,7 @@ pub fn disband_defence(
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
     names: &mut ArmyNames,
+    bands: &mut MercenaryBands,
     id: usize,
     difficulty: u8,
 ) -> i32 {
@@ -221,7 +224,7 @@ pub fn disband_defence(
                 c.population += men;
                 c.army += men;
             }
-            crate::unit::destroy(t, units, counties, realms, names, id, difficulty);
+            crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty);
             men
         }
         _ => {

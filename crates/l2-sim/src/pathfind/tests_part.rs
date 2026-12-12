@@ -256,5 +256,32 @@ mod tests {
         let path = extract(&g, &search(&g, start, dest), start, dest);
         assert!(path.len() <= MAX_WAYPOINTS, "got {}", path.len());
     }
-}
 
+    /// `Path_NearestReachedNear` (`0x0047265D`). A destination walled in: the answer is a cell
+    /// the flood reached beside the wall; none from the figure's own cell (`00470000.c:1193`),
+    /// and none at another elevation (`:1188`). Ablations: `if grid.elevation[c] != level`, and
+    /// the `return None` on the own cell.
+    #[test]
+    fn a_walled_in_destination_answers_the_nearest_cell_the_flood_reached() {
+        let mut g = Grid::open();
+        for d in -2i32..=2 {
+            for (x, y) in [(40 + d, 28), (40 + d, 32), (38, 30 + d), (42, 30 + d)] {
+                g.block(Pos::new(x as u8, y as u8));
+            }
+        }
+        let (start, dest) = (Pos::new(40, 60), Pos::new(40, 30));
+        let s = search(&g, start, dest);
+        assert_eq!(s.outcome, Outcome::Unreachable);
+        let near = nearest_reached_near(&g, &s, start, dest).expect("a reached cell");
+        assert_eq!(chebyshev(near, dest), 3, "{near:?}: the first square with a reached cell");
+        assert!(s.cost[near.y as usize * DIM + near.x as usize] != 0);
+
+        let beside = Pos::new(40, 33);
+        let s = search(&g, beside, dest);
+        assert_eq!(nearest_reached_near(&g, &s, beside, dest), None, "his own cell is in the square");
+
+        g.set_elevation(dest, 1);
+        let s = search(&g, start, dest);
+        assert_eq!(nearest_reached_near(&g, &s, start, dest), None, "no reached cell on the destination's level");
+    }
+}

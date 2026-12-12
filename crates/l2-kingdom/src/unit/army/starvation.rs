@@ -27,11 +27,16 @@ pub enum Starvation {
 /// `armies_eat` is `g_optArmiesEat`, `L2.eng` group 50 index 2 — the advanced
 /// option the game itself calls *"Army foraging"*, and it is **off in the
 /// shipped save**
+#[allow(clippy::too_many_arguments)]
 pub fn starve(
     t: &Tables,
     units: &mut Units,
-    counties: &[County; MAX_COUNTIES],
+    counties: &mut [County; MAX_COUNTIES],
+    realms: &mut [Realm; MAX_REALMS],
+    names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     armies_eat: bool,
+    difficulty: u8,
     out: &mut Vec<crate::report::Message>,
 ) -> Vec<(usize, Starvation)> {
     let ids: Vec<usize> = units
@@ -72,7 +77,8 @@ pub fn starve(
         }
     }
     for id in doomed {
-        units.remove(id);
+        // #295 [D] `Army_Starve` ends an army with `Army_Destroy` (`004a0000.c:5396`).
+        destroy(t, units, counties, realms, names, bands, id, difficulty);
     }
     outcomes
 }

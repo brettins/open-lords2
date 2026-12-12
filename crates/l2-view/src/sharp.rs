@@ -22,7 +22,7 @@ impl Canvas {
         self.sharp.is_some()
     }
 
-    fn clipped(&self, x0: i32, y0: i32, x1: i32, y1: i32) -> (usize, usize, usize, usize) {
+    pub(crate) fn clipped(&self, x0: i32, y0: i32, x1: i32, y1: i32) -> (usize, usize, usize, usize) {
         let cx = |v: i32| (v + self.origin).clamp(0, self.width as i32) as usize;
         let cy = |v: i32| (v + self.origin_y).clamp(0, self.height as i32) as usize;
         (cx(x0), cy(y0), cx(x1), cy(y1))

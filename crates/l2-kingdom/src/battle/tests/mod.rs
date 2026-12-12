@@ -2,6 +2,7 @@
 mod resolve;
 mod moves;
 mod retreat;
+mod band;
 
 use super::*;
 use crate::unit::{TroopType, UnitKind};

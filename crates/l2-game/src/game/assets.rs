@@ -30,6 +30,8 @@ pub struct Assets {
     pub pointer_refused: bool,
     /// C282: the frame's width, 640 or wider. Presentation; not in the digest.
     pub frame_w: i32,
+    /// #276: `window::scale`, the screen pixels to one of the frame's. Presentation; not in the digest.
+    pub window_scale: u32,
     pub chrome: Option<Chrome>,
     pub village: Option<VillageArt>,
     /// `T32_bat1.pl8`, its palette and six colours of seven troop sheets — the
@@ -95,6 +97,7 @@ impl Assets {
             wall_clock: None,
             pointer_refused: false,
             frame_w: l2_view::canvas::WIDTH as i32,
+            window_scale: 1,
             palette,
             map,
             chrome,
@@ -199,6 +202,7 @@ impl Assets {
             wall_clock: None,
             pointer_refused: false,
             frame_w: l2_view::canvas::WIDTH as i32,
+            window_scale: 1,
             palette,
             map,
             chrome: None,

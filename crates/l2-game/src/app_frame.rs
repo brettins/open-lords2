@@ -96,6 +96,7 @@ impl App {
             }
         }
         self.assets.frame_w = fw as i32;
+        self.assets.window_scale = window::scale(ww, wh);
         self.fit_buffer();
         self.machine.mark_dirty();
     }

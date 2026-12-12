@@ -13,7 +13,7 @@ fn a_network_game_holds_the_rule_rows_and_leaves_the_presentation_rows() {
     let mut screen = OptionsScreen::new(Page::Quirks);
     for (i, row) in options::quirk_rows().iter().enumerate() {
         let before = options::quirk_ticked(*row, &game);
-        let (x, y) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
+        let (x, y) = mid(hit(&mut screen, &mut game, &assets, i));
         click(&mut screen, &mut game, &assets, x, y);
         let rule = matches!(row.home, options::Home::Behavioural(_));
         assert_eq!(options::quirk_locked(*row, &game), rule, "{}", row.entry);
