@@ -1,5 +1,5 @@
 {
-  "reviewed": "8d3cce7ee0afaf9137858ee8da4d34cafb633c04",
+  "reviewed": "94d8719a62e92dc639600cfd1c07a6c81a2d0f2e",
   "date": "2026-12-11",
   "behaviours": [
     {
@@ -25,14 +25,21 @@
     },
     {
       "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
-      "line": 196,
+      "line": 197,
       "address": "0x0047265D",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
-      "line": 202,
+      "line": 198,
+      "address": "0x00472392",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 203,
       "address": "0x0048F1DD",
       "verdict": "match",
       "note": ""
@@ -60,28 +67,28 @@
     },
     {
       "file": "crates/l2-sim/src/runner/modern_flag.rs",
-      "line": 19,
+      "line": 20,
       "address": "0x00489B8D",
       "verdict": "departure",
       "note": "[I] ours, C272: Modern sends the unit's free man with the shortest walk every 16 frames"
     },
     {
       "file": "crates/l2-sim/src/runner/modern_flag.rs",
-      "line": 26,
+      "line": 27,
       "address": "0x00489B8D",
       "verdict": "departure",
       "note": "[I] ours: only a human Modern besieger's unit"
     },
     {
       "file": "crates/l2-sim/src/runner/modern_flag.rs",
-      "line": 44,
+      "line": 48,
       "address": "0x00489B8D",
       "verdict": "departure",
-      "note": "[I] ours: idle, chasing or dueling men; Formation_SendFigure's state = 3 (00480000.c:3887) takes a dueller too"
+      "note": "[I] ours: a man in a duel is sent only with no enemy beside him; the original's reform skips state 2 alone"
     },
     {
       "file": "crates/l2-sim/src/runner/modern_flag.rs",
-      "line": 76,
+      "line": 80,
       "address": "0x00490A44",
       "verdict": "match",
       "note": ""

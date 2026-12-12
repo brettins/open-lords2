@@ -16,7 +16,8 @@ impl BattleRunner {
     /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing or chasing, or in a
     /// duel with no enemy beside him. A man with an enemy beside him is left to fight: sending
     /// him would only start his duel again. `u.human` as in `engages`; no unit of a realm that
-    /// plays Modern is the computer's today, so no test holds that term.
+    /// plays Modern is the computer's today, so no test holds that term. None holds the duel
+    /// term either: it is for a man whose opponent has stepped away, and no battle here turned on it.
     pub(crate) fn keep_men_on_the_flag(&mut self) {
         if !self.siege.is_siege || self.tick % FLAG_LOOK != 0 {
             return;
