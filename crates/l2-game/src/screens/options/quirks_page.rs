@@ -1,6 +1,5 @@
 //! [D] C283, #153, #276: the bugs page's list. The original has no such page; the
 //! layout is ours and the faces are its own.
-use super::page::*;
 use super::*;
 use crate::input::Rect;
 use crate::screen::Ctx;
