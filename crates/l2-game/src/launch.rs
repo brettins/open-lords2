@@ -58,6 +58,9 @@ pub(crate) fn args() -> Args {
                 a.verify = Some(PathBuf::from(it.next().unwrap_or_else(|| crate::usage())))
             }
             "-h" | "--help" => crate::usage(),
+            // [I] #313: a process serial number, reported on a Mac app's first launch
+            // from Finder; not seen on macOS 26.6.
+            psn if cfg!(target_os = "macos") && psn.starts_with("-psn_") => {}
             other => a.dir = Some(PathBuf::from(other)),
         }
     }
@@ -98,7 +101,7 @@ pub(crate) fn fatal(text: &str) -> ! {
     std::process::exit(1)
 }
 
-/// [D] C238: argument, `LORDS2_DIR`, the remembered path, beside the exe or AppImage,
+/// [D] C238: argument, `LORDS2_DIR`, the remembered path, beside the exe, AppImage or Mac app,
 /// GOG's registry key, the common folders, then the picker. An argument that is not an
 /// install is an error, not a fall-through: the player named it.
 /// `prefs` is `None` for `--verify-replay`, which writes no preferences (C301).
@@ -118,7 +121,7 @@ pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: Option<&l2_game::game::Pr
         .filter(|_| in_appdir)
         .map(PathBuf::from)
         .or(current)
-        .and_then(|e| e.parent().map(PathBuf::from));
+        .and_then(|e| install::exe_dir(&e));
     let drive = env("SystemDrive").unwrap_or_else(|| "C:".into());
     let mut c: Vec<(Source, PathBuf)> = Vec::new();
     c.extend(env(install::DIR_VAR).map(|d| (Source::Environment, d.into())));
@@ -149,13 +152,23 @@ fn pick() -> PathBuf {
     loop {
         match os::pick_folder("The Lords of the Realm II folder (Lords2.exe, L2_maps.dat)") {
             Some(d) if install::is_install(&d) => return d,
-            Some(d) => os::error(TITLE, &not_an_install(&d)),
+            Some(d) => os::tell(TITLE, &not_an_install(&d)),
             None => std::process::exit(2),
         }
     }
 }
 
 fn not_an_install(d: &std::path::Path) -> String {
+    // [I] #313: macOS guards Desktop, Documents and Downloads; a refusal is not a wrong folder.
+    if std::fs::read_dir(d).is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied) {
+        let mac = " Allow it in System Settings > Privacy & Security > Files and Folders, \
+                   or move the folder to your home folder.";
+        return format!(
+            "open-lords2 was not allowed to read {}.{}",
+            d.display(),
+            if cfg!(target_os = "macos") { mac } else { "" }
+        );
+    }
     format!(
         "{} is not a Lords of the Realm II folder: it needs {} and one of {}.",
         d.display(),

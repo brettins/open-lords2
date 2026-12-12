@@ -154,7 +154,7 @@ mod imp {
 
 /// [D] ours: the desktop's own dialog tool, `kdialog` first under KDE, else
 /// `zenity` first. Neither installed: stderr, as before (#53).
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 mod imp {
     use std::path::PathBuf;
     use std::process::{Command, Output};
@@ -176,14 +176,23 @@ mod imp {
         v.iter().map(|a| a.to_string()).collect()
     }
 
+    fn error_args(t: &str, title: &str, text: &str) -> Vec<String> {
+        match t {
+            "kdialog" => s(&["--title", title, "--error", text]),
+            _ => s(&["--error", "--no-wrap", "--title", title, "--text", text]),
+        }
+    }
+
     /// Not waited on: a crash or fatal error exits at once and the box outlives it.
     pub fn error(title: &str, text: &str) {
         eprintln!("{title}: {text}");
-        let args = |t: &str| match t {
-            "kdialog" => s(&["--title", title, "--error", text]),
-            _ => s(&["--error", "--no-wrap", "--title", title, "--text", text]),
-        };
-        tools().into_iter().find(|t| Command::new(t).args(args(t)).spawn().is_ok());
+        tools().into_iter().find(|t| Command::new(t).args(error_args(t, title, text)).spawn().is_ok());
+    }
+
+    /// #313: waited on; `launch::pick` opens the chooser again behind it.
+    pub fn tell(title: &str, text: &str) {
+        eprintln!("{title}: {text}");
+        run(|t| error_args(t, title, text));
     }
 
     pub fn ask(title: &str, text: &str) -> bool {
@@ -228,7 +237,18 @@ mod imp {
     }
 }
 
+#[cfg(target_os = "macos")]
+#[path = "os_mac.rs"]
+mod imp;
+
 pub use imp::*;
+
+/// A message the caller follows with another dialog. `MessageBoxW` blocks, so
+/// `error` already waits here.
+#[cfg(windows)]
+pub fn tell(title: &str, text: &str) {
+    error(title, text)
+}
 
 /// #100: `LORDS2_PICK`, newline-separated paths, answers in place of the dialog for scripted runs.
 pub fn pick_map_files() -> Picked {
