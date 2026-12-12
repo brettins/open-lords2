@@ -101,6 +101,8 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
         let (line, detail) = (options::quirk_summary(row), options::quirk_detail(row));
         assert!(detail.len() > line.len() && detail != line, "{}: {detail}", row.entry);
         assert!(detail.is_ascii() && !detail.contains('_') && detail.contains("Fixed: "), "{}: {detail}", row.entry);
+        // #276: a row is a sentence; the code is the strip's last word. Ablation: `quirk_strip` without its code.
+        assert!(!line.contains(row.entry) && options::quirk_strip(row).ends_with(&format!("({})", row.entry)), "{}", row.entry);
     }
 }
 
@@ -167,4 +169,52 @@ fn the_half_size_fix_all_box_takes_a_press_beside_it_but_not_on_its_words() {
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced, "the words took the press");
     click(&mut screen, &mut game, &assets, p.x + 1, p.y + 1);
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
+}
+
+/// #303: a highlighted bug's explanation is a box on the list, at either size; none, no box.
+/// Ablation: `draw_quirk_tip` out of `draw_quirks`.
+#[test]
+fn a_highlighted_bug_draws_its_explanation_box() {
+    let (mut game, mut assets) = world();
+    for scale in [1, 2] {
+        assets.window_scale = scale;
+        let mut screen = OptionsScreen::new(Page::Quirks);
+        let fills = |screen: &mut OptionsScreen, game: &mut Game| {
+            let mut canvas = l2_view::Canvas::new(640, 480);
+            screen.draw(&Ctx { game, assets: &assets }, &mut canvas);
+            let on = canvas.fine.as_ref().map_or(&canvas, |f| &f.plane);
+            on.pixels.iter().filter(|p| **p == l2_game::tooltip::INK).count()
+        };
+        let bare = fills(&mut screen, &mut game);
+        key(&mut screen, &mut game, &assets, Key::Down);
+        assert!(screen.quirk_highlight().is_some());
+        let lit = fills(&mut screen, &mut game);
+        assert!(lit > bare + 500, "scale {scale}: no box beside the highlighted row ({bare} then {lit})");
+    }
+}
+
+/// #303: the pointer on a row brings its box up after the game's own tool-tip rest, not before;
+/// a box that is up follows the pointer to the next row at once, and leaves with it.
+/// Ablation: `rest_quirk` out of `update`; `self.tip &= at.is_some()` out of `point_quirk`; `!self.tip` out of its test.
+#[test]
+fn the_pointers_box_waits_a_second_then_follows_the_pointer() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let on = |slot: usize| OptionsScreen::quirk_hit(false, 0, slot);
+    let rest = (l2_game::tooltip::REST_MS / l2_game::TICK_MS) as usize;
+    screen.handle(Event::Pointer { x: on(1).x + 30, y: on(1).y + 1 }, &mut ctx);
+    for _ in 0..rest {
+        screen.update(&mut ctx);
+    }
+    assert!(screen.quirk_highlight().is_some() && !screen.quirk_tip_shown(), "the box came up early");
+    screen.update(&mut ctx);
+    assert!(screen.quirk_tip_shown() && screen.take_redraw());
+    screen.handle(Event::Pointer { x: on(2).x + 30, y: on(2).y + 1 }, &mut ctx);
+    assert!(screen.quirk_tip_shown(), "the box did not follow the pointer");
+    screen.handle(Event::Pointer { x: on(2).x + on(2).w + 4, y: on(2).y + 1 }, &mut ctx);
+    assert!(!screen.quirk_tip_shown());
+    screen.handle(Event::Pointer { x: on(1).x + 30, y: on(1).y + 1 }, &mut ctx);
+    screen.update(&mut ctx);
+    assert!(!screen.quirk_tip_shown(), "a row pointed at again did not wait again");
 }

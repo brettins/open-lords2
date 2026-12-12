@@ -157,6 +157,8 @@ mod screen;
 pub use screen::*;
 mod quirks_page;
 pub use quirks_page::*;
+mod quirks_tip;
+pub use quirks_tip::*;
 
 
 use crate::game::PRESENTATION;
