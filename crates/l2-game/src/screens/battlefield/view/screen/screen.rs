@@ -69,6 +69,7 @@ impl Screen for BattlefieldScreen {
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
         let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let scheme = ctx.game.prefs.battle_controls;
+        let view_box = ctx.game.prefs.minimap_view_on();
         if let Some(b) = ctx.game.battle.as_deref_mut() {
             b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
             b.latch_controls(scheme);
@@ -76,6 +77,8 @@ impl Screen for BattlefieldScreen {
         match event {
             Event::Pointer { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
+                // arm: ours/overview-pan hover
+                live.pan_to(x, y);
                 live.pointer = (x, y);
                 live.pointer_in = true;
                 live.update_hover();
@@ -130,6 +133,8 @@ impl Screen for BattlefieldScreen {
                     let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                     live.pointer = (x, y);
                     live.update_hover();
+                    // [D] ours, C307: only a press that looks is held; one that orders is not.
+                    live.pan = view_box && live.overview_looks(x, y);
                     // C272: Modern's left button selects, the overview looks, a tile keeps its unit.
                     let taken = if live.is_modern() {
                         live.m_press(x, y, shift)
@@ -151,6 +156,10 @@ impl Screen for BattlefieldScreen {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 live.pointer = (x, y);
                 live.update_hover();
+                // [D] ours, C307: the release that ends a pan is no order (`Battle_OrderClicked` below).
+                if std::mem::take(&mut live.pan) {
+                    return Transition::Stay;
+                }
                 if live.is_modern() {
                     self.redraw |= live.m_release(x, y, shift, ctrl);
                     return Transition::Stay;
@@ -184,6 +193,10 @@ impl Screen for BattlefieldScreen {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 live.pointer = (x, y);
                 live.update_hover();
+                // [D] ours, C307: the right button does nothing while the left holds the view.
+                if live.pan {
+                    return Transition::Stay;
+                }
                 match live.mode {
                     Mode::Outcome => {
                         live.skip_outcome();
@@ -276,6 +289,9 @@ impl Screen for BattlefieldScreen {
         if after_film {
             live.skip_outcome();
         }
+        // [D] ours, C307: a held pan owns the view; the pointer at a frame edge does not scroll it.
+        live.pan &= live.mode == Mode::Field;
+        let edge = if live.pan { None } else { edge };
         live.edge_scroll(edge, speed);
         // In a network game `net::frame` steps the battle on its tick.
         // Battle_Frame 004b0000.c:6940 runs the passes ticksDue times, FUN_004BB978 [V].
@@ -410,6 +426,11 @@ impl Screen for BattlefieldScreen {
         }
 
         draw_overview(canvas, &self.overview, live, ink, have_sheets);
+        // [D] ours, C307: `Overview_DrawRows` 0x004BC51A draws no outline. `BAND_INK` is white in
+        // t32_bat1.256 and t32_stn1.256, the drag band's own index.
+        if ctx.game.prefs.minimap_view_on() {
+            crate::widget::frame(canvas, battlefield::view_box(cam), BAND_INK);
+        }
         let art_column = draw_column_chrome(
             canvas,
             &p,

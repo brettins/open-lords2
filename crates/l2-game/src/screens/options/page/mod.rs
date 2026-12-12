@@ -97,6 +97,10 @@ pub enum Setting {
     VideoScanlines,
     /// [D] ours, C291: `Prefs::battle_zoomed_out`, the same switch as Z in a battle.
     BattleZoom,
+    /// [D] ours, C307: a button that opens [`Page::Battlefield`].
+    BattleView,
+    /// [D] ours, #169 / C307: `Prefs::minimap_view_on`.
+    MinimapView,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
     /// [D] ours, C301: `Prefs::tips_once`, Yes by default.
@@ -150,7 +154,7 @@ impl Row {
 
     /// A button opens something; #153: of the two, only `OriginalBugs` shows a state word.
     pub fn is_button(&self) -> bool {
-        matches!(self.setting, Setting::StartGameHelp | Setting::OriginalBugs)
+        matches!(self.setting, Setting::StartGameHelp | Setting::OriginalBugs | Setting::BattleView)
     }
 }
 
@@ -343,13 +347,36 @@ const DISPLAY: &[Row] = &[
         setting: Setting::VideoScanlines,
     },
     Row {
-        label: Label::Ours("Battle zoom-out (Z)"),
+        label: Label::Ours("Battlefield view"),
         label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 3),
         state_x: 0x140,
         widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 3),
+        kind: crate::arm!("ours/opt-battlefield-view", Delayed),
+        words: Words::YesNo,
+        setting: Setting::BattleView,
+    },
+];
+
+/// [D] ours, C307: Display's fold, over Display's box at its two original rows' places. No painter, no group.
+pub const BATTLEFIELD_HEADING: &str = "Battlefield";
+const BATTLEFIELD: &[Row] = &[
+    Row {
+        label: Label::Ours("Zoom out (Z)"),
+        label_at: DISPLAY[0].label_at,
+        state_x: 0x140,
+        widget_at: DISPLAY[0].widget_at,
         kind: crate::arm!("ours/opt-battle-zoom", Delayed),
         words: Words::YesNo,
         setting: Setting::BattleZoom,
+    },
+    Row {
+        label: Label::Ours("Minimap box, drag"),
+        label_at: DISPLAY[1].label_at,
+        state_x: 0x140,
+        widget_at: DISPLAY[1].widget_at,
+        kind: crate::arm!("ours/opt-minimap-view", Delayed),
+        words: Words::OnOff,
+        setting: Setting::MinimapView,
     },
 ];
 

@@ -22,7 +22,6 @@ const figures = [
   ['Sound triggers', fig(/Sound triggers: (\d+) of (\d+)/), 'trigger sites that fire'],
   ['Stored fields', fig(/Stored fields: (\d+) of (\d+)/), 'save fields carried by a load'],
 ].filter((f) => f[1]);
-const gated = (status.match(/Install-gated tests: (\d+)/) || [])[1];
 
 const byState = (s) => work.items.filter((i) => i.state === s);
 const rows = (list) => list.map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.title)}</td><td>${esc(r.track)}/${esc(r.system)}</td></tr>`).join('\n');
@@ -99,7 +98,7 @@ td:first-child{font-family:var(--mono);font-size:13px;white-space:nowrap}
 <div class="figs">
 ${figures.map(([name, f, what]) => `<div><span>${esc(name)}</span><b>${f.n} <span style="font-size:14px;letter-spacing:0;text-transform:none">of ${f.of}</span></b><small>${esc(what)}</small><div class="bar"><i style="width:${Math.round(100 * f.n / f.of)}%"></i></div></div>`).join('\n')}
 </div>
-<p class="muted">Each figure is measured by a check in the tree, not typed. ${gated ? `${gated} tests need the game installed to run.` : ''}</p>
+<p class="muted">Each figure is measured by a check in the tree, not typed.</p>
 <h2>What is left, by state</h2>
 <div class="tw"><table><tr><th>State</th><th>Rows</th><th>Meaning</th></tr>
 ${Object.entries(work.states).map(([s, m]) => `<tr><td>${esc(s)}</td><td>${byState(s).length}</td><td>${esc(m)}</td></tr>`).join('\n')}

@@ -167,6 +167,8 @@ pub enum Page {
     Display,
     Help,
     Quirks,
+    /// [D] ours, C307: Display's fold (C291), the battlefield's rows of ours.
+    Battlefield,
 }
 
 

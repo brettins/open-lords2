@@ -5,7 +5,11 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 
+/// `L2_CENSUS_ROOT` points the scan at another checkout: CI counts the base commit with it.
 pub(crate) fn repo_root() -> PathBuf {
+    if let Some(root) = std::env::var_os("L2_CENSUS_ROOT") {
+        return PathBuf::from(root);
+    }
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().parent().unwrap().to_path_buf()
 }
 

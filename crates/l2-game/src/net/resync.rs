@@ -90,6 +90,7 @@ fn keep_view(mine: &mut LiveBattle, theirs: &mut LiveBattle) {
     theirs.order_mark = mine.order_mark;
     theirs.order_mark_ticks = mine.order_mark_ticks;
     theirs.scroll_wait = mine.scroll_wait;
+    theirs.pan = mine.pan;
     theirs.redraw = mine.redraw;
     swap(&mut theirs.cries, &mut mine.cries);
     theirs.deferred = mine.deferred;

@@ -234,6 +234,7 @@ fn options_name(p: OptionsPage) -> &'static str {
         OptionsPage::Display => "DISPLAY OPTIONS",
         OptionsPage::Help => "HELP OPTIONS",
         OptionsPage::Quirks => "THE ORIGINAL'S BUGS (OURS)",
+        OptionsPage::Battlefield => "BATTLEFIELD (OURS)",
     }
 }
 
