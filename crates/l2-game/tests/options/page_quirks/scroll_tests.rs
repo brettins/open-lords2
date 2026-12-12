@@ -106,7 +106,8 @@ fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
             assert!(last.x + last.w <= arrows[0].rect.x.min(ok.x), "top {top}: a row runs under the arrows");
             tightest = tightest.min(lay.strip_y - (last.y + last.h));
         }
-        assert!((0..last_pitch(fine)).contains(&tightest), "fine {fine}: {tightest} px spare above the strip");
+        let empty = lay.lines.saturating_sub(options::quirk_items().len()) as i32 * last_pitch(fine);
+        assert!((0..last_pitch(fine)).contains(&(tightest - empty)), "fine {fine}: {tightest} px spare above the strip");
         let strip = OptionsScreen::quirk_strip_area(fine);
         assert!(inside(strip), "the strip at {strip:?} is on the frame");
         assert!(strip.x + strip.w <= ok.x, "the strip runs under the OK");

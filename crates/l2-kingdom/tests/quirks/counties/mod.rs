@@ -5,8 +5,6 @@ mod b274_full_health;
 mod b279_castle_upgrade;
 mod b275_lost_field;
 mod b294_unsown_grain;
-mod b11a_trade;
-pub use b11a_trade::*;
 mod b12_b15_quirks;
 pub use b12_b15_quirks::*;
 mod b16_b17_quirks;

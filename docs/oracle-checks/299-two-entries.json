@@ -1,0 +1,12 @@
+{ "reviewed": "77367f9c328a44ac075fb823dd92235c9f908dc1",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/trade/engine.rs", "line": 42, "address": "0x004284CE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/trade/engine.rs", "line": 43, "address": "0x004A4B12", "verdict": "match", "note": "" },
+    { "file": "crates/l2-net/src/quirks/mod.rs", "line": 131, "address": "0x004284CE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-net/src/quirks/mod.rs", "line": 132, "address": "0x004A4B12", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 75, "address": "0x004B35C1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 75, "address": "0x00476768", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 159, "address": "0x00476768", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 159, "address": "0x004B35C1", "verdict": "match", "note": "" }
+  ] }

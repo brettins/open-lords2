@@ -1720,6 +1720,8 @@ id, a buying price, a selling price, a realm and a county. Positive quantity buy
 Either way the trade is refused outright if the stock or the treasury will not cover it —
 A realm argument of **0** — an unowned county trading on its own
 1680: account — pays out of county `+0x1F4` instead of any realm's gold.
+Realm 0 only ever buys, and only behind `Ai_BuyGood`'s purse test, so skipping the two
+guards changes no trade (`docs/bugs.md` B11a, retracted).
 
 The good ids are `L2.eng` group 6, and where each one lands is the interesting part:
 
