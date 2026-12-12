@@ -1,8 +1,9 @@
 //! Modern controls, a besieger's order at the keep's flag (#239). `[I]` ours, C272: the original
 //! has one scheme, and Classic keeps what it does. There the flag's cell is offered once an order
-//! and once every 500 frames (`reTarg`, `Battle_UpdateAllUnits` `0x00489401`) to the unit's
-//! nearest man by straight distance, fighting or not (`Formation_NearestFreeFigure` `0x00489A62`
-//! skips state 2 alone), and a man in a fight loses the destination again.
+//! and, when `BattleUnit_NeedsReform` (`0x00489654`) passes, once every 500 frames (`reTarg`,
+//! `Battle_UpdateAllUnits` `0x00489401`), to the unit's nearest man by `Dist_Manhattan`, fighting
+//! or not (`Formation_NearestFreeFigure` `0x00489A62` skips state 2 alone), and a man in a fight
+//! loses the destination again.
 
 use super::*;
 
@@ -12,16 +13,17 @@ pub(crate) const FLAG_LOOK: u32 = 16;
 impl BattleRunner {
     /// Every [`FLAG_LOOK`] frames each Modern besieging unit ordered at the flag's cell sends it
     /// the free man with the shortest walk there, as a reform sends him (`Formation_SendFigure`
-    /// `0x00489B8D`). Free is alive, not an engine, and standing or chasing: not in a duel, not
-    /// shooting, not at the moat.
+    /// `0x00489B8D`). Free is alive, not an engine, and standing, chasing or in a duel, which a
+    /// reform takes a man out of too (`state = 3`, `00480000.c:3887`); not shooting, not at the
+    /// moat.
     pub(crate) fn keep_men_on_the_flag(&mut self) {
         if !self.siege.is_siege || self.tick % FLAG_LOOK != 0 {
             return;
         }
-        let mut walk: Option<Vec<u16>> = None;
+        let mut walked: Option<(usize, Vec<u16>)> = None;
         for unit in 1..=MAX_UNITS {
             let u = *self.units.get(unit);
-            if !u.is_live() || u.side != SIDE_B || !self.modern.plays(u.owner) {
+            if !u.is_live() || u.side != SIDE_B || !u.human || !self.modern.plays(u.owner) {
                 continue;
             }
             let (x, y) = self.unit_dest(unit);
@@ -29,14 +31,17 @@ impl BattleRunner {
             if self.field.cells[flag].flags & crate::siege::FLAG_KEEP == 0 {
                 continue;
             }
-            let walk = walk.get_or_insert_with(|| self.walk_from(flag));
+            if walked.as_ref().is_none_or(|w| w.0 != flag) {
+                walked = Some((flag, self.walk_from(flag)));
+            }
+            let walk = &walked.as_ref().expect("set above").1;
             let nearest = self
                 .members(unit)
                 .into_iter()
                 .filter(|&m| {
                     let f = &self.fighters[m];
                     let state = self.sim.figures[f.sim].state;
-                    !f.troop.is_siege() && self.is_alive(m) && matches!(state, State::Idle | State::Chasing)
+                    !f.troop.is_siege() && self.is_alive(m) && matches!(state, State::Idle | State::Chasing | State::Melee)
                 })
                 .filter_map(|m| {
                     let f = &self.fighters[m];

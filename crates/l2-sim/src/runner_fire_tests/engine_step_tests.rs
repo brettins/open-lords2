@@ -178,7 +178,7 @@ fn an_engines_hand_survives_a_save() {
     assert_eq!((back.polar, back.hand), (6, 2));
 }
 
-/// `BattleMan_Step` `00480000.c:6542-6556`: no route to a walled-in destination, so the route is
+/// `BattleMan_Step` `00480000.c:6544-6557`: no route to a walled-in destination, so the route is
 /// to `Path_NearestReachedNear`'s cell (`0x0047265D`) and the man goes round the bank to the wall.
 /// Ablation: the `nearest_reached_near` block of `request_path_with`; he stays south of the bank.
 #[test]

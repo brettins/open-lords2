@@ -1113,7 +1113,7 @@ Neither is reproduced; both are recorded here, not in a correction, because neit
 shown to matter yet.
 
 **When no route comes back, the figure is routed to where the search got to.**
-`Path_NearestReachedNear` (`0x0047265D`), called at `00480000.c:6545` after `barred + 1`: squares
+`Path_NearestReachedNear` (`0x0047265D`), called at `00480000.c:6547` after `barred + 1`: squares
 of radius 0 to 29 round the destination, each scanned whole, for the cheapest cell the flood
 reached at the destination's elevation; `Path_Extract` then runs to that cell. So a man sent
 inside a shut castle walks to the wall nearest his destination. `[V]`. Built in #239
