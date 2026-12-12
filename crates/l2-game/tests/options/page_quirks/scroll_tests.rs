@@ -82,7 +82,7 @@ fn a_heading_is_a_line_and_not_a_box() {
 
 /// #276: in every scroll position the last line in view ends above the explanation strip, and
 /// the strip's lines end above the bottom frame; the arrows and OK stay off the frame and right of the rows.
-/// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame; QUIRK_ROWS one more.
+/// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame; QUIRK_ROWS one more; QUIRK_DETAIL_LINES at 4.
 #[test]
 fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
     let (x, y, cols, rows, _) = Page::Quirks.window();
@@ -105,6 +105,9 @@ fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
         tightest = tightest.min(options::QUIRK_DETAIL_Y - (last.y + last.h));
     }
     assert!((0..last_pitch()).contains(&tightest), "{tightest} px spare above the strip");
+    let strip = OptionsScreen::quirk_strip_area();
+    assert!(inside(strip), "the strip at {strip:?} is on the frame");
+    assert!(strip.x + strip.w <= ok.x, "the strip runs under the OK");
 }
 
 fn last_pitch() -> i32 {

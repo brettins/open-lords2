@@ -6,14 +6,14 @@ use crate::screen::Ctx;
 use crate::shell::{self, font, Face, Pen};
 use l2_view::Canvas;
 
-/// [D] #276: `Fntl2_9.pl8`'s capital is 11 rows and its descender 3 more.
+/// [D] #276: `Fntl2_9.pl8`'s capital is 11 rows; a descender's last row shares the next line's first.
 const QUIRK_ROW_H: i32 = 13;
 /// [D] #276: clear rows above a group heading that is not the first line in view.
-const QUIRK_GAP: i32 = 3;
+const QUIRK_GAP: i32 = 4;
 const QUIRK_BOX_X: i32 = 0x20;
-/// [D] #276: the drawn box; the press is the whole row, [`OptionsScreen::quirk_hit`].
-const QUIRK_BOX: i32 = 9;
-pub const QUIRK_LIST_X: i32 = QUIRK_BOX_X + 14;
+/// [D] C283, #276: the drawn box; the press is the whole row, [`OptionsScreen::quirk_hit`].
+const QUIRK_BOX: i32 = 12;
+pub const QUIRK_LIST_X: i32 = QUIRK_BOX_X + 17;
 /// [D] #276: right of the title, under the count: the tick that fixes or restores every bug.
 const QUIRK_PARENT: (i32, i32) = (0x190, 0x40);
 const QUIRK_LIST_Y: i32 = 0x50;
@@ -21,13 +21,14 @@ const QUIRK_LIST_Y: i32 = 0x50;
 pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
 /// [D] #276: the rule over the strip that explains the highlighted bug; three lines under it end
 /// above the bottom frame.
-pub const QUIRK_DETAIL_Y: i32 = 0x180;
+pub const QUIRK_DETAIL_Y: i32 = 0x182;
 pub const QUIRK_DETAIL_LINES: usize = 3;
 /// [D] #153, #276: the default, said once in a player's words, where a bug's explanation goes.
 pub const QUIRK_NOTE: &str = "Unticked bugs play as in the original game. Tick one to fix it. Point at a bug, or press Up or Down, to read more about it.";
 /// [D] issue #110: in a network game a locked row keeps this and gives up the end of its summary.
 pub const QUIRK_LOCK: &str = "  (fixed online)";
-/// [D] #276: the group headings' ink, which no row is drawn in.
+/// [D] #276: the group headings' ink, which no row is drawn in: index 4 is (0, 0, 0x20) in
+/// `Base01.256`, `T32_bat1.256` and `T32_stn1.256` [V], the campaign's, the battle's and the siege's.
 const QUIRK_HEADING_INK: u8 = 0x04;
 
 /// [D] issue #110: `entry  summary` with `lock` after it, the summary cut to `...` until it fits in `room`.
@@ -45,6 +46,11 @@ pub fn quirk_line(entry: &str, summary: &str, lock: &str, room: i32, width: impl
         }
     }
     format!("{entry}{lock}")
+}
+
+/// [D] #276: the strip's words for one bug, its code first so the strip names the row it explains.
+pub fn quirk_strip(row: QuirkRow) -> String {
+    format!("{}: {}", row.entry, quirk_detail(row))
 }
 
 /// [D] #276: a press or Space on a row.
@@ -133,9 +139,20 @@ impl OptionsScreen {
         (self.top..self.top + QUIRK_ROWS).contains(&at).then(|| at - self.top)
     }
 
-    /// [D] #276: the box and its words.
+    /// [D] #276: the box alone, so a press on the count beside it clears no one's picks.
     pub fn parent_hit() -> Rect {
-        Rect::new(QUIRK_PARENT.0, QUIRK_PARENT.1, 0xA0, QUIRK_ROW_H)
+        Rect::new(QUIRK_PARENT.0, QUIRK_PARENT.1, QUIRK_BOX, QUIRK_BOX)
+    }
+
+    /// [D] #276: the rule and the explanation's lines under it.
+    pub fn quirk_strip_area() -> Rect {
+        let h = 4 + QUIRK_DETAIL_LINES as i32 * QUIRK_ROW_H;
+        Rect::new(QUIRK_BOX_X, QUIRK_DETAIL_Y, QUIRK_TEXT_RIGHT - QUIRK_BOX_X, h)
+    }
+
+    /// [D] #276: the lines' area; the pointer on a heading or a gap in it keeps the highlight.
+    pub fn quirk_list_area() -> Rect {
+        Rect::new(QUIRK_BOX_X, QUIRK_LIST_Y, QUIRK_TEXT_RIGHT - QUIRK_BOX_X, QUIRK_DETAIL_Y - QUIRK_LIST_Y)
     }
 
     /// [D] #276: the whole row takes the press, the box and the words.
@@ -165,10 +182,10 @@ impl OptionsScreen {
         let wide = |s: &str| plain.width_in(Face::Small, s);
 
         let (px, py) = QUIRK_PARENT;
-        say(canvas, px + 14, py - QUIRK_ROW_H, &self.quirk_span(), font::TEXT);
-        check_box(canvas, px, py + 1, quirk_parent_tick(ctx.game), self.hover_parent);
-        let fixed = format!("Bugs fixed: {}", quirk_fixes_word(ctx.game, false));
-        say(canvas, px + 14, py, &fixed, if self.hover_parent { font::HIGHLIGHT } else { font::TEXT });
+        let tx = px + QUIRK_LIST_X - QUIRK_BOX_X;
+        say(canvas, tx, py - QUIRK_ROW_H - 1, &self.quirk_span(), font::TEXT);
+        check_box(canvas, px, py, quirk_parent_tick(ctx.game), self.hover_parent);
+        say(canvas, tx, py, &format!("Bugs fixed: {}", quirk_fixes_word(ctx.game, false)), font::TEXT);
 
         let room = QUIRK_TEXT_RIGHT - QUIRK_LIST_X;
         let rows = quirk_rows();
@@ -184,17 +201,18 @@ impl OptionsScreen {
             };
             let row = &rows[i];
             let lit = self.hover == Some(i);
-            check_box(canvas, QUIRK_BOX_X, y + 1, u8::from(quirk_ticked(*row, ctx.game)), lit);
+            check_box(canvas, QUIRK_BOX_X, y, u8::from(quirk_ticked(*row, ctx.game)), lit);
             let lock = if quirk_locked(*row, ctx.game) { QUIRK_LOCK } else { "" };
             let line = quirk_line(row.entry, quirk_summary(*row), lock, room, wide);
             say(canvas, QUIRK_LIST_X, y, &line, if lit { font::HIGHLIGHT } else { font::TEXT });
         }
 
-        canvas.fill_rect(QUIRK_BOX_X, QUIRK_DETAIL_Y, QUIRK_TEXT_RIGHT - QUIRK_BOX_X, 1, font::TEXT);
-        let detail = self.hover.map_or(QUIRK_NOTE, |i| quirk_detail(rows[i]));
-        let lines = plain.wrap_in(Face::Small, detail, QUIRK_TEXT_RIGHT - QUIRK_BOX_X);
+        let strip = OptionsScreen::quirk_strip_area();
+        canvas.fill_rect(strip.x, strip.y, strip.w, 1, font::TEXT);
+        let detail = self.hover.map_or(QUIRK_NOTE.to_string(), |i| quirk_strip(rows[i]));
+        let lines = plain.wrap_in(Face::Small, &detail, strip.w);
         for (n, line) in lines.iter().take(QUIRK_DETAIL_LINES).enumerate() {
-            say(canvas, QUIRK_BOX_X, QUIRK_DETAIL_Y + 4 + n as i32 * QUIRK_ROW_H, line, font::TEXT);
+            say(canvas, strip.x, strip.y + 4 + n as i32 * QUIRK_ROW_H, line, font::TEXT);
         }
 
         let shown = self.quirk_arrows_shown();
@@ -219,7 +237,7 @@ fn check_box(canvas: &mut Canvas, x: i32, y: i32, state: u8, hover: bool) {
     }
     match state {
         1 => canvas.fill_rect(x + 2, y + 2, n - 4, n - 4, font::TEXT),
-        2 => canvas.fill_rect(x + 2, y + n / 2, n - 4, 1, font::TEXT),
+        2 => canvas.fill_rect(x + 2, y + n / 2 - 1, n - 4, 2, font::TEXT),
         _ => {}
     }
 }

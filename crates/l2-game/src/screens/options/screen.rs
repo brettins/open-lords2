@@ -129,7 +129,11 @@ impl Screen for OptionsScreen {
             Event::Pointer { x, y } => {
                 self.press.event(&self.widgets(), event);
                 if self.page.is_quirks() {
-                    self.hover = OptionsScreen::quirk_at(self.top, x, y);
+                    // [D] #276: a heading or a gap between rows keeps the last bug's explanation up.
+                    match OptionsScreen::quirk_at(self.top, x, y) {
+                        None if OptionsScreen::quirk_list_area().contains(x, y) => {}
+                        at => self.hover = at,
+                    }
                     self.hover_parent = OptionsScreen::parent_hit().contains(x, y);
                 } else {
                     self.hover = None;
@@ -180,6 +184,7 @@ impl Screen for OptionsScreen {
                 Transition::Stay
             }
 
+            // [D] #276; App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP or VK_DOWN case (004b0000.c:1903-2057) [V].
             // arm: ours/options-quirks-keys key
             Event::KeyDown(key) if self.page.is_quirks() => {
                 match key {

@@ -2,7 +2,7 @@
 use super::Quirk;
 
 impl Quirk {
-    /// [D] #276: what the original does, then what the tick changes; two lines of `Fntl2_9.pl8`.
+    /// [D] #276: what the original does, then what the tick changes; three lines of `Fntl2_9.pl8` with its code.
     pub const fn detail(self) -> &'static str {
         match self {
             // B1; land/grain/actions.rs.

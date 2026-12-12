@@ -6,7 +6,7 @@ fn key(screen: &mut OptionsScreen, game: &mut Game, assets: &Assets, k: Key) {
 }
 
 /// #276: the pointer on a row's words highlights that bug, and off the rows it highlights none.
-/// Ablation: `quirk_hit` back to the box's 12 px; `Event::Pointer` not setting `hover`.
+/// A heading's line keeps it. Ablation: `quirk_hit` back to the box's 12 px; the `None if` arm in `Event::Pointer`.
 #[test]
 fn pointing_at_a_rows_words_highlights_its_bug() {
     let (mut game, assets) = world();
@@ -16,8 +16,24 @@ fn pointing_at_a_rows_words_highlights_its_bug() {
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     screen.handle(Event::Pointer { x: r.x + r.w - 2, y: r.y + 1 }, &mut ctx);
     assert_eq!(screen.quirk_highlight(), Some(1), "the third line is the second bug");
+    let heading = OptionsScreen::quirk_hit(0, 0);
+    screen.handle(Event::Pointer { x: heading.x + 4, y: heading.y + 1 }, &mut ctx);
+    assert_eq!(screen.quirk_highlight(), Some(1), "a heading's line dropped the highlight");
     screen.handle(Event::Pointer { x: r.x + r.w + 4, y: r.y + 1 }, &mut ctx);
     assert_eq!(screen.quirk_highlight(), None);
+}
+
+/// #276: the words beside the box that fixes every bug take no press; the box does.
+/// Ablation: `parent_hit` as wide as its words.
+#[test]
+fn the_count_beside_the_fix_all_box_takes_no_press() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let p = OptionsScreen::parent_hit();
+    click(&mut screen, &mut game, &assets, p.x + p.w + 30, p.y + p.h / 2);
+    assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced);
+    click(&mut screen, &mut game, &assets, p.x + 1, p.y + 1);
+    assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
 }
 
 /// #276: a press on a row's words ticks it, as a press on its box does.

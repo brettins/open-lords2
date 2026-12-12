@@ -1,15 +1,13 @@
 use super::*;
-use l2_game::screens::options::{self, quirk_line, QUIRK_DETAIL_LINES, QUIRK_LIST_X, QUIRK_LOCK, QUIRK_SCROLL, QUIRK_TEXT_RIGHT};
+use l2_game::screens::options::{self, quirk_line, OptionsScreen, QUIRK_DETAIL_LINES, QUIRK_LIST_X, QUIRK_LOCK, QUIRK_SCROLL, QUIRK_TEXT_RIGHT};
 use l2_game::shell::Face;
-
-const BOX_X: i32 = 0x20;
 
 fn pen(assets: &l2_game::game::Assets) -> l2_game::shell::Pen<'_> {
     l2_game::shell::Pen { assets: &assets.shell, ink: &assets.ink, chrome: assets.chrome.as_ref(), shadow: None, caps: None }
 }
 
 /// Issues #110, #111, #276: every unlocked row fits whole in `Fntl2_9.pl8`.
-/// Ablation: `Face::Body` as the measure; B294's summary back to naming the raids at length.
+/// Ablation: `QUIRK_LIST_X` 0x80 further right; B294's summary back to naming the raids at length.
 #[test]
 fn every_quirk_row_fits_left_of_the_arrows_and_ok() {
     let (_, assets) = world!();
@@ -44,7 +42,7 @@ fn every_group_heading_leaves_room_for_its_rule() {
     let small = assets.shell.small.as_ref().expect("Fntl2_9.pl8");
     for s in l2_kingdom::Section::ALL {
         let w = small.width(s.heading());
-        assert!(w + 4 + 16 <= QUIRK_TEXT_RIGHT - BOX_X, "{} is {w} px", s.heading());
+        assert!(w + 4 + 16 <= OptionsScreen::quirk_list_area().w, "{} is {w} px", s.heading());
     }
 }
 
@@ -55,11 +53,11 @@ fn the_note_and_every_explanation_fit_the_strip() {
     let (_, assets) = world!();
     let pen = pen(&assets);
     let fits = |what: &str, s: &str| {
-        let lines = pen.wrap_in(Face::Small, s, QUIRK_TEXT_RIGHT - BOX_X);
+        let lines = pen.wrap_in(Face::Small, s, OptionsScreen::quirk_strip_area().w);
         assert!(lines.len() <= QUIRK_DETAIL_LINES, "{what} takes {} lines: {lines:?}", lines.len());
     };
     fits("the note", options::QUIRK_NOTE);
     for row in options::quirk_rows() {
-        fits(row.entry, options::quirk_detail(row));
+        fits(row.entry, &options::quirk_strip(row));
     }
 }

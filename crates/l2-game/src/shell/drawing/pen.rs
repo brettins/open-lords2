@@ -49,7 +49,7 @@ impl<'a> Pen<'a> {
     }
 
     pub fn body_width(&self, s: &str) -> i32 {
-        self.assets.body.as_ref().map_or_else(|| l2_view::text::width(s), |f| f.width(s))
+        self.width_in(Face::Body, s)
     }
 
     pub fn heading(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, colour: u8) -> i32 {
@@ -243,11 +243,7 @@ impl<'a> Pen<'a> {
         match face {
             Face::Body => self.body(canvas, x, y, s, colour),
             Face::Heading => self.heading(canvas, x, y, s, colour),
-            Face::Eight => match &self.assets.eight {
-                Some(f) => x + f.draw(canvas, x, y, s, &self.style(colour)) + TRAILING,
-                None => l2_view::text::draw(canvas, x, y, s, self.fallback(colour)) + TRAILING,
-            },
-            Face::Small => match &self.assets.small {
+            Face::Eight | Face::Small => match self.face(face) {
                 Some(f) => x + f.draw(canvas, x, y, s, &self.style(colour)) + TRAILING,
                 None => l2_view::text::draw(canvas, x, y, s, self.fallback(colour)) + TRAILING,
             },

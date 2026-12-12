@@ -1,0 +1,10 @@
+{ "reviewed": "9728b14e6e5af8e7332e319a1a40a432c0d5de0c",
+  "date": "2026-12-11",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 162,
+      "address": "0x0040F7D3", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/shell/mod.rs", "line": 242,
+      "address": "0x005C9A90", "verdict": "match",
+      "note": "" }
+  ] }
