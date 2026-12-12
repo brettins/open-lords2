@@ -199,7 +199,13 @@ impl Screen for ConfirmScreen {
         self.press.take_clicks()
     }
 
-    fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {
+    fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        // [D] ours, C313, N14: Ui_ConfirmClicked 0x00434E1F is reached by the two widgets only
+        // (`00430000.c:2276-2280`); ours takes Escape as the thumb down.
+        if event == Event::KeyDown(crate::input::Key::Escape) && !self.press.busy() {
+            self.redraw = true;
+            return self.answer(ctx, false);
+        }
         let fired = self.press.event(&CONFIRM_WIDGETS, event);
         if fired.is_some() || self.press.busy() {
             self.redraw = true;

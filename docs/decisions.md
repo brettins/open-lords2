@@ -13337,3 +13337,16 @@ however often it is painted.
 Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3`) `[V]`, on the
 tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
 field is repainted whole each time; a cached field layer is #237.
+
+**C313 — Escape over an open yes/no box answers it No. Ours; the original locks.**
+Issue #284; the maintainer: *"if I hit escape multiple times it will "stack" exit the game dialogs
+instead of just closing the one open (or doing nothing after the first escape)"*. **The original
+does neither.** `App_WndProc` (`0x004B29BE`) `case 0x1b` (`004b0000.c:1914-1916`) calls `Menu_Quit`
+on every Escape in a game, and `Ui_OpenConfirm` (`0x0040E6F2`, `00400000.c:8019`) saves `g_screenId`
+with no check for a box already open, so the box becomes its own return screen and No never leaves
+it `[D]`: N14 in `bugs.md`. Ours pushed a second `Confirm(Quit)` per key, which is not the original
+either. Now `Machine::handle_event` opens no exit box while a `Confirm(_)` is on the stack and
+`ConfirmScreen::handle` takes the key as the thumb down, on every yes/no box. The lock is not
+reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confirm_box.rs`
+`a_second_escape_closes_the_exit_box_and_opens_no_other`,
+`escape_over_another_yes_no_box_answers_it_no`, ablated.
