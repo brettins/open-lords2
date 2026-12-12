@@ -254,8 +254,12 @@ pub fn quirk_note(game: &crate::Game) -> &'static str {
     }
 }
 
+/// [D] #300: what a click on a held rule row says, as `battlefield::ZOOM_HELD`.
+pub const QUIRK_HELD: &str = "The host chose this game's fixes.";
+
 pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
     if quirk_locked(row, game) {
+        game.net.notice = Some((QUIRK_HELD.into(), crate::net::NOTICE));
         return;
     }
     match row.home {

@@ -20,6 +20,9 @@ fn a_network_game_holds_the_rule_rows_and_leaves_the_presentation_rows() {
         assert_eq!(options::quirk_ticked(*row, &game) == before, rule, "{}", row.entry);
     }
     assert!(game.net.outbox.is_empty(), "a held row sent an order to every seat");
+    // Ablation: the `notice` line in `set_quirk`.
+    let said = game.net.notice.take().map(|(text, _)| text);
+    assert_eq!(said.as_deref(), Some(options::QUIRK_HELD), "a held row says why");
     assert_eq!(game.kingdom.options.quirks, played);
     options::set_all_quirks(true, &mut game);
     assert_eq!(game.kingdom.options.quirks, played);
