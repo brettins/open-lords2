@@ -7,7 +7,7 @@ impl Quirk {
         match self {
             // B1; land/grain/actions.rs.
             Quirk::HarvestIgnoresLabourCap => {
-                "With Advanced Farming on, the weather ignores your reapers: one reaper in sun brings in one and a half times the whole crop. Fixed: weather scales only what the reapers cut."
+                "With Advanced farming on, the weather ignores your reapers: one reaper in sun brings in one and a half times the whole crop. Fixed: weather scales only what the reapers cut."
             }
             // B2; event/deck.rs.
             Quirk::EventDeckParityLocksOutEvenCounties => {
@@ -15,7 +15,7 @@ impl Quirk {
             }
             // B3; event/effects.rs.
             Quirk::FoundWeaponFollowsCountyId => {
-                "The weapon is picked by the county's number on the map, and crossbows can never be found or stolen. Fixed: it is the weapon the county's blacksmith makes."
+                "The weapon is picked by the county's number on the map, and crossbows can never be found or embezzled. Fixed: it is the weapon the county's blacksmith makes."
             }
             // B4; tax/calc.rs, realm/methods.rs.
             Quirk::EmpireTaxHappinessWraps => {

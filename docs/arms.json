@@ -4050,7 +4050,7 @@
       "screen": "ours",
       "gesture": "key",
       "what": "On the bugs page, Up and Down move the highlight a bug at a time and scroll the list to keep it in view; Space ticks the highlighted bug.",
-      "why": "Issue #276: the explanation strip needs a path with no pointer. The page is ours. App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case, and WM_CHAR is Battle_FormationKey then Edit_TypeChar 0x00401A20, a text-field filter, as ours/armoury-enter's removal records; this page has no text field, so the three keys shadow nothing [V], docs/oracle-checks/check-276-bugs-page.json.",
+      "why": "Issue #276: the explanation strip needs a path with no pointer. The page is ours. App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case, and WM_CHAR is Battle_FormationKey then Edit_TypeChar 0x00401A20, which calls FUN_00401D26, a no-op unless the text-field flag DAT_005AEB78 is set; this page has no text field, so the three keys shadow nothing [V], docs/oracle-checks/check-276-bugs-page.json.",
       "ours": "crates/l2-game/src/screens/options/screen.rs",
       "evidence": "V"
     },

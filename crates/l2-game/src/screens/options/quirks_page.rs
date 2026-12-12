@@ -139,7 +139,7 @@ impl OptionsScreen {
         (self.top..self.top + QUIRK_ROWS).contains(&at).then(|| at - self.top)
     }
 
-    /// [D] #276: the box alone, so a press on the count beside it clears no one's picks.
+    /// [D] #276: the box alone, so a press on the words beside it clears no one's picks.
     pub fn parent_hit() -> Rect {
         Rect::new(QUIRK_PARENT.0, QUIRK_PARENT.1, QUIRK_BOX, QUIRK_BOX)
     }
