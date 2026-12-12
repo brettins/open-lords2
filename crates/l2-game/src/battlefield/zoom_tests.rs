@@ -75,7 +75,7 @@ fn zoomed_out_the_view_stays_on_the_map() {
     b.cam = (0, 0);
     b.fit(640, true);
     assert_eq!(b.cam.1 + b.wide.first_row(), 0);
-    assert_eq!(b.cam.0 as i32 + b.wide.first(), 0);
+    assert_eq!(b.cam.0 as i32 + b.wide.first_whole(), 0);
     b.cam = (99, 99);
     b.clamp_cam();
     assert_eq!(b.cam.1 + b.wide.last_row(), DIM as i32 - 1);

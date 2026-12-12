@@ -173,3 +173,19 @@ fn step_two_writes_a_standing_a_war_target_and_an_ally() {
     assert_eq!(realms[2].target_county, 9);
 }
 
+
+/// #160. Ablation: `offer_alliance` in `ai_diplomacy`.
+#[test]
+fn an_ai_courting_a_person_records_the_offer_its_prompt_makes() {
+    let (mut realms, _) = world();
+    let t = Tables::DEFAULT;
+    realms[2].lord = LORD_BISHOP;
+    realms[2].rank = 3;
+    (realms[1].is_human, realms[1].rank) = (true, 2);
+    for r in 3..realms.len() {
+        realms[r].strength = 0;
+    }
+    let letters: Vec<_> = (0..4).flat_map(|_| ai_diplomacy(&mut realms, &t, 2, 1269, 0)).collect();
+    assert!(letters.iter().any(|l| l.category == category::ALLIANCE_PROMPT), "group 180 sent");
+    assert!(realms[1].pair(2).alliance_offered, "and the offer recorded");
+}

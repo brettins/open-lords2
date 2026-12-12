@@ -1,0 +1,13 @@
+{ "reviewed": "aa58aa8c678dd35f4e14b86f50e9acba782c7435",
+  "date": "2026-12-10",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 52,
+      "address": "0x00484A0C", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 161,
+      "address": "0x0048895E", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-view/src/engines.rs", "line": 146,
+      "address": "0x004BEAB9", "verdict": "match",
+      "note": "" }
+  ] }

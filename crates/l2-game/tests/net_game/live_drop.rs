@@ -175,6 +175,8 @@ fn a_recorded_network_game_replays_bit_exact_in_a_fresh_process() {
         let out = Command::new(env!("CARGO_BIN_EXE_l2-game"))
             .arg(&install)
             .args(["--no-sound", "--verify-replay"])
+            // #187: the child has no scope of ours; without this it opens the player's folder.
+            .env(l2_game::saves::DIR_VAR, dir.join("saves"))
             .arg(file)
             .output()
             .expect("the game runs");
@@ -185,6 +187,8 @@ fn a_recorded_network_game_replays_bit_exact_in_a_fresh_process() {
         assert_eq!(code, Some(0), "{}: {said}", file.display());
         assert!(said.contains("bit-exact"), "{said}");
     }
+    // #187. Ablate `verify.is_none().then_some(&prefs)` in `run`: the child remembers its install.
+    assert!(!dir.join("saves").join(l2_game::prefs::FILE).exists(), "--verify-replay wrote preferences");
     let mut bytes = std::fs::read(&written[0]).unwrap();
     let last = bytes.len() - 1;
     bytes[last] ^= 0x40;

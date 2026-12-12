@@ -80,7 +80,14 @@ impl super::App {
         }
         self.apply_display();
         self.saved_prefs = self.game.prefs;
-        if let Err(e) = l2_game::prefs::save(&self.game.prefs) {
+        self.write_prefs();
+    }
+
+    /// C301: a write that failed is tried once more after the event loop.
+    pub(super) fn write_prefs(&mut self) {
+        let wrote = l2_game::prefs::save(&self.game.prefs);
+        self.prefs_unwritten = wrote.is_err();
+        if let Err(e) = wrote {
             eprintln!("preferences: {e}");
         }
     }

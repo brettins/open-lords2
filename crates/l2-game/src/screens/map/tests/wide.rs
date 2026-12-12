@@ -46,6 +46,9 @@ fn widening_keeps_the_original_columns_and_adds_map_to_their_left() {
                 if zoom == FAR.id && x < PANEL_X as usize {
                     continue; // the whole map, re-centred
                 }
+                if x < PANEL_X as usize && y >= NEAR.bottom() as usize {
+                    continue; // #165: the wide near view runs on to the frame's last line
+                }
                 // C296: the titles move to the frame's left edge; their glyphs
                 // overhang the hit box one row up and three down.
                 let (xi, yi) = (x as i32, y as i32);

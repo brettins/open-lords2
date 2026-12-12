@@ -63,21 +63,21 @@ impl OptionsScreen {
     }
 
     fn scroll_quirks(&mut self, down: bool) {
-        let max = quirk_rows().len().saturating_sub(QUIRK_ROWS);
+        let max = quirk_items().len().saturating_sub(QUIRK_ROWS);
         self.top = if down { (self.top + 1).min(max) } else { self.top.saturating_sub(1) };
     }
 
     /// [D] issue #107: an arrow that cannot move is not drawn. `Widget_Draw` 0x0040CFD2 has no
     /// such frame [V], only the base and the pressed one, so the end state is ours.
     pub fn quirk_arrows_shown(&self) -> [bool; 2] {
-        let max = quirk_rows().len().saturating_sub(QUIRK_ROWS);
+        let max = quirk_items().len().saturating_sub(QUIRK_ROWS);
         [self.top > 0, self.top < max]
     }
 
     /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
     pub fn widgets(&self) -> Vec<Widget> {
         let mut table = self.page.widgets();
-        if self.page.is_ours() {
+        if self.page.is_quirks() {
             for (w, shown) in table.iter_mut().zip(self.quirk_arrows_shown()) {
                 if !shown {
                     w.rect = Rect::new(w.rect.x, w.rect.y, 0, 0);
@@ -87,11 +87,26 @@ impl OptionsScreen {
         table
     }
 
-    /// [D] issue #107: which rows are in view; not "of N", which the tally above uses.
-    /// SaveLoad_DrawStatus 0x004149EC shows no position [V], so this is ours.
+    /// [D] issue #107: which bugs are in view, headings not counted; #153: "Showing", so it does not
+    /// read as a range of B-codes. SaveLoad_DrawStatus 0x004149EC shows no position [V], so this is ours.
     pub fn quirk_span(&self) -> String {
-        let last = (self.top + QUIRK_ROWS).min(quirk_rows().len());
-        format!("Rows {}-{last}", self.top + 1)
+        let bugs: Vec<usize> = quirk_items()
+            .into_iter()
+            .skip(self.top)
+            .take(QUIRK_ROWS)
+            .filter_map(|it| match it {
+                QuirkItem::Bug(i) => Some(i + 1),
+                QuirkItem::Heading(_) => None,
+            })
+            .collect();
+        let total = quirk_rows().len();
+        format!("Showing {}-{} of {total}", bugs.first().unwrap_or(&0), bugs.last().unwrap_or(&0))
+    }
+
+    /// #153: the line a bug row sits on, when it is in view.
+    pub fn quirk_slot(&self, row: usize) -> Option<usize> {
+        let at = quirk_items().iter().position(|it| *it == QuirkItem::Bug(row))?;
+        (self.top..self.top + QUIRK_ROWS).contains(&at).then(|| at - self.top)
     }
 
     pub fn page(&self) -> Page {
@@ -107,7 +122,7 @@ impl OptionsScreen {
     }
 
     pub(crate) fn fire(&mut self, row: usize, ctx: &mut Ctx) -> Transition {
-        if self.page.is_ours() {
+        if self.page.is_quirks() {
             self.scroll_quirks(row == 1);
             return Transition::Stay;
         }
@@ -120,6 +135,7 @@ impl OptionsScreen {
                 Transition::Pop
             }
             Setting::OriginalBugs => Transition::Push(ScreenId::Options(Page::Quirks)),
+            Setting::BattleView => Transition::Push(ScreenId::Options(Page::Battlefield)),
             // Opt_GameHelpContents 0x00434942: WinHelpA(hwnd, "l2help.hlp", HELP_CONTENTS, 1); ours is a screen [D] C241.
             Setting::StartGameHelp => Transition::Push(ScreenId::Help),
             other => {
@@ -137,10 +153,15 @@ impl OptionsScreen {
         Rect::new(QUIRK_BOX_X, QUIRK_LIST_Y + slot as i32 * QUIRK_ROW_H, QUIRK_BOX, QUIRK_BOX)
     }
 
-    pub fn quirk_at(top: usize, count: usize, x: i32, y: i32) -> Option<usize> {
-        (0..QUIRK_ROWS.min(count.saturating_sub(top)))
-            .find(|s| OptionsScreen::quirk_hit(*s).contains(x, y))
-            .map(|s| top + s)
+    /// #153: the bug under (x, y), as an index into [`quirk_rows`]; a heading is none.
+    pub fn quirk_at(top: usize, x: i32, y: i32) -> Option<usize> {
+        let items = quirk_items();
+        let slot = (0..QUIRK_ROWS.min(items.len().saturating_sub(top)))
+            .find(|s| OptionsScreen::quirk_hit(*s).contains(x, y))?;
+        match items[top + slot] {
+            QuirkItem::Bug(i) => Some(i),
+            QuirkItem::Heading(_) => None,
+        }
     }
 }
 
@@ -149,9 +170,14 @@ impl Screen for OptionsScreen {
         ScreenId::Options(self.page)
     }
 
+    fn origin_y(&self) -> i32 {
+        self.page.lift()
+    }
+
     fn title(&self, ctx: &Ctx) -> String {
         match (self.page.group(), self.page.screen_id()) {
             (Some(g), Some(id)) => format!("{} — screen 0x{id:02X}", ctx.assets.shell.text(g, 0)),
+            _ if self.page == Page::Battlefield => BATTLEFIELD_HEADING.to_string(),
             _ => "The original game's bugs".to_string(),
         }
     }
@@ -191,8 +217,8 @@ impl Screen for OptionsScreen {
 
             Event::Pointer { x, y } => {
                 self.press.event(&self.widgets(), event);
-                if self.page.is_ours() {
-                    self.hover = OptionsScreen::quirk_at(self.top, quirk_rows().len(), x, y);
+                if self.page.is_quirks() {
+                    self.hover = OptionsScreen::quirk_at(self.top, x, y);
                     self.hover_parent = OptionsScreen::parent_hit().contains(x, y);
                 } else {
                     self.hover = None;
@@ -220,7 +246,7 @@ impl Screen for OptionsScreen {
                 Transition::Stay
             }
 
-            Event::Click { .. } | Event::DoubleClick { .. } if !self.page.is_ours() => {
+            Event::Click { .. } | Event::DoubleClick { .. } if !self.page.is_quirks() => {
                 let fired = self.press.event(&self.widgets(), event);
                 debug_assert!(fired.is_none(), "every options row is kind 5");
                 Transition::Stay
@@ -238,7 +264,7 @@ impl Screen for OptionsScreen {
                     return Transition::Stay;
                 }
                 let rows = quirk_rows();
-                if let Some(i) = OptionsScreen::quirk_at(self.top, rows.len(), x, y) {
+                if let Some(i) = OptionsScreen::quirk_at(self.top, x, y) {
                     let now = quirk_reproduced(rows[i], ctx.game);
                     set_quirk(rows[i], !now, ctx.game);
                 }
@@ -262,7 +288,7 @@ impl Screen for OptionsScreen {
         let (bx, by, cols, rows, set) = self.page.window();
         pen.window(canvas, bx, by, cols, rows, set);
 
-        if self.page.is_ours() {
+        if self.page.is_quirks() {
             self.draw_quirks(ctx, canvas, &pen);
         } else {
             self.draw_panel(ctx, canvas, &pen);
@@ -278,9 +304,13 @@ impl Screen for OptionsScreen {
 impl OptionsScreen {
     pub(super) fn draw_panel(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
         let a = &ctx.assets.shell;
-        let group = self.page.group().expect("one of the original's four");
+        // [D] C307: the fold has no group; its rows are all `Label::Ours`.
+        let group = self.page.group().unwrap_or(GROUP_DISPLAY);
         let (hx, hy) = self.page.heading_at();
-        let heading = a.text(group, 0).to_string();
+        let heading = match self.page.group() {
+            Some(g) => a.text(g, 0).to_string(),
+            None => BATTLEFIELD_HEADING.to_string(),
+        };
         pen.heading(canvas, hx, hy, &heading, font::TEXT);
 
         for (i, row) in self.page.rows().iter().enumerate() {
@@ -307,7 +337,8 @@ impl OptionsScreen {
         }
 
         if let Some(y) = self.page.divider_y() {
-            draw_divider(canvas, pen, y);
+            let x0 = self.page.rows().first().map_or(0x60, |r| r.label_at.0);
+            draw_divider(canvas, pen, OURS_CAPTION, (x0, self.page.close_at().0 + WIDGET), y);
         }
 
         // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note, colour 0x3f (00410000.c:1947).
@@ -336,8 +367,17 @@ impl OptionsScreen {
         pen.body(canvas, QUIRK_TEXT_RIGHT - pen.body_width(&span), QUIRK_PARENT.1 - 2, &span, font::TEXT);
 
         let room = QUIRK_TEXT_RIGHT - QUIRK_LIST_X;
-        for (i, row) in quirk_rows().iter().enumerate().skip(self.top).take(QUIRK_ROWS) {
-            let y = QUIRK_LIST_Y + (i - self.top) as i32 * QUIRK_ROW_H;
+        let rows = quirk_rows();
+        for (slot, item) in quirk_items().into_iter().skip(self.top).take(QUIRK_ROWS).enumerate() {
+            let y = QUIRK_LIST_Y + slot as i32 * QUIRK_ROW_H;
+            let i = match item {
+                QuirkItem::Bug(i) => i,
+                QuirkItem::Heading(section) => {
+                    draw_divider(canvas, pen, section.heading(), (QUIRK_BOX_X, QUIRK_TEXT_RIGHT), y - 2);
+                    continue;
+                }
+            };
+            let row = &rows[i];
             let ticked = quirk_ticked(*row, ctx.game);
             check_box(canvas, QUIRK_BOX_X, y, u8::from(ticked), self.hover == Some(i));
             let lock = if quirk_locked(*row, ctx.game) { QUIRK_LOCK } else { "" };
@@ -358,12 +398,11 @@ impl OptionsScreen {
     }
 }
 
-/// [D] C290: the caption centred between the label column and OK's right edge, a rule either side.
-fn draw_divider(canvas: &mut Canvas, pen: &Pen, y: i32) {
-    let (x0, x1) = (0x60, 0x188 + WIDGET);
-    let w = pen.body_width(OURS_CAPTION);
+/// [D] C290: the caption centred between `x0` and `x1`, a rule either side; #153's group headings too.
+fn draw_divider(canvas: &mut Canvas, pen: &Pen, caption: &str, (x0, x1): (i32, i32), y: i32) {
+    let w = pen.body_width(caption);
     let tx = x0 + (x1 - x0 - w) / 2;
-    pen.body(canvas, tx, y, OURS_CAPTION, font::TEXT);
+    pen.body(canvas, tx, y, caption, font::TEXT);
     let (gap, ry) = (8, y + DIVIDER_RULE_DY);
     canvas.fill_rect(x0, ry, tx - gap - x0, 1, font::TEXT);
     canvas.fill_rect(tx + w + gap, ry, x1 - (tx + w + gap), 1, font::TEXT);

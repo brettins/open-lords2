@@ -67,9 +67,6 @@ const OIL_IDLE_PERIOD: u16 = 0x30;
 const OIL_IDLE_BASE: usize = 0x23;
 const OIL_POUR_BASE: usize = 0x2A;
 
-/// The ram's beam counter, `FUN_0048895E`: `animPhase - 1`, clamped back up to
-/// `0x8F` when it underflows, then `>> 4`. Nine pictures, counting **down**.
-const RAM_PERIOD: u16 = 0x90;
 /// `FUN_004BEAB9` draws `+0x11 + 0x16` above the cell and `+0x11 + 0x0D`
 /// below it.
 const RAM_STRIP_UPPER: usize = 0x16;
@@ -134,20 +131,19 @@ pub fn arm_frame(facing: u8, swing: u16) -> usize {
 /// frames of `engine.pl8` above and below the carriage, and only while the
 /// figure is in **state 14**, `BattleMan_StateRamGate`.
 ///
-/// `FUN_0048895E` counts the beam **down**: `animPhase - 1`, clamped back to
-/// `0x8F` on underflow, `>> 4`, so the strip index walks 8 → 0 over 144 ticks
-/// and snaps back. `l2_sim`'s `phase` counts up, so it is subtracted here to
-/// give the same nine pictures in the same order.
+/// `phase` is `animPhase` as `FUN_0048895E` (`00480000.c:3429-3433`) leaves
+/// it: `l2_sim`'s `engine_work` counts it down from `RAM_BEAM_TOP`, and
+/// `>> 4` is the byte `RamBeam_Draw` adds to both bases, so the strips walk
+/// 8 → 0 over 144 ticks. **[V]**
 ///
-/// `[I]` on the state: our nearest thing to state 14 is a ram with
-/// [`Motion::Attacking`], which `BattleRunner::strike_castle` sets on exactly
-/// the step the original refuses into `BattleMan_StateRamGate`.
+/// `[I]` on the state: our state 14 is a ram with [`Motion::Attacking`],
+/// which `BattleRunner::strike_castle` sets on the step the original refuses
+/// into `BattleMan_StateRamGate`.
 pub fn ram_strips(anim: Motion, phase: u8) -> Option<((usize, i32), (usize, i32))> {
     if anim != Motion::Attacking {
         return None;
     }
-    let counting_down = (RAM_PERIOD - 1) - (phase as u16 % RAM_PERIOD);
-    let k = (counting_down >> 4) as usize;
+    let k = (phase.min(l2_sim::runner::RAM_BEAM_TOP) >> 4) as usize;
     Some(((RAM_STRIP_UPPER + k, -0x10), (RAM_STRIP_LOWER + k, 0x56)))
 }
 
@@ -251,7 +247,7 @@ mod tests {
         assert!(ram_strips(Motion::Walking, 0).is_none(), "only while it is beating");
         assert!(ram_strips(Motion::Idle, 0).is_none());
         let mut uppers = Vec::new();
-        for phase in 0..RAM_PERIOD as u8 {
+        for phase in (0..=l2_sim::runner::RAM_BEAM_TOP).rev() {
             let ((u, du), (l, dl)) = ram_strips(Motion::Attacking, phase).unwrap();
             assert!(u < ENGINE_FRAMES && l < ENGINE_FRAMES);
             assert_eq!(u - l, RAM_STRIP_UPPER - RAM_STRIP_LOWER);
@@ -261,6 +257,10 @@ mod tests {
         assert_eq!(uppers[0], 0x16 + 8, "the count starts at the top");
         assert_eq!(*uppers.last().unwrap(), 0x16, "and ends at the bottom");
         assert!(uppers.windows(2).all(|w| w[1] <= w[0]), "it counts down");
+        let mut pictures = uppers.clone();
+        pictures.dedup();
+        assert_eq!(pictures.len(), 9, "nine pictures, sixteen ticks each");
+        assert_eq!(ram_strips(Motion::Attacking, 255), ram_strips(Motion::Attacking, 0x8F));
     }
 
     /// The four codes are the centres of `DAT_004D9DD0`'s four rows, and they

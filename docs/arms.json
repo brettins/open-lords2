@@ -3905,8 +3905,20 @@
       "group": "options-panels",
       "screen": "0x43",
       "gesture": "left-press-delayed",
-      "what": "Display options row 5, 'Battle zoom-out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key).",
+      "what": "Battlefield view page (ours, no screen id) row 1, 'Zoom out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key). C307 moved it here from Display's row 5.",
       "why": "C291: a key alone is hidden; the setting needs a row, which names the key.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-battlefield-view",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 5, 'Battlefield view': a button that opens the Battlefield view page, a page of ours drawn over the Display panel's box, holding 'Zoom out (Z)' and 'Minimap box, drag'.",
+      "why": "C307, C291: Display is full, so the battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -3919,6 +3931,18 @@
       "gesture": "left-press-delayed",
       "what": "Advanced options, the row under WASD scrolls map, 'Keep mouse in game' Yes/No: Prefs::keep_pointer (KeepMouse= in prefs.ini; the first build's 1 Full screen and 2 Always both load as Yes). Yes by default, in a window as in full screen. The word reads 'Unavailable' while the setting is Yes and the desktop refuses. Nothing on the page names a key.",
       "why": "#192: every setting has a row. Display_Init 0x0042E5C0 forces exclusive full screen, where the pointer cannot pass Map_EdgeScroll 0x00432221's outermost pixel; ours is a window on a desktop that may have a second monitor. The maintainer, having played it in full screen on KDE Wayland: 'alt tab is the primary method for escaping, also I think it should be on by default'; so two states, on in a window too, where Alt-Tab reaches the title bar and the desktop. #133 will fold it into its Classic or Enhanced choice.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-minimap-view",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Battlefield view page row 2, 'Minimap box, drag' On/Off: Prefs::minimap_view (MinimapView= in prefs.ini). Unset, it is On with Modern battle controls and Off with Classic; a press makes it the player's own choice.",
+      "why": "C307, issue #169: the outline and the drag are ours, so one switch turns both off and the panel is the original's again.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -3943,6 +3967,18 @@
       "gesture": "left-press-delayed",
       "what": "Display options row 4, 'Sharp text' On/Off: Prefs::sharp_text, the same switch as F9 (ours/sharp-text-toggle).",
       "why": "C283: F9 alone is a hidden key; the setting needs a row.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-tips-once",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x31",
+      "gesture": "left-press-delayed",
+      "what": "Help options row 4, 'Tips once' Yes/No: Prefs::tips_once. Yes, the default, keeps the tips read in prefs.ini (TipsRead=) so each shows once, ever; No is the original, every tip again on each launch.",
+      "why": "C301, #187: FUN_00476A5D from App_WinMain (00400000.c:8251) clears g_tipShown on every launch and the table is outside g_options, so the original has no such record. On by default is the maintainer's choice.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4005,6 +4041,17 @@
       "removed": false,
       "ours": "crates/l2-game/src/screens/options/mod.rs",
       "evidence": "V"
+    },
+    {
+      "id": "ours/overview-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "0x29",
+      "gesture": "hover",
+      "what": "With 'Minimap box, drag' on: a left press on the overview that looks (not one that orders) is held, and while the button is down the view follows the pointer, the outline's middle under it, stopped at the field's edges, on or off the panel, until the release. The release, a right click meanwhile and the frame's edges do nothing. No command is sent. The same switch draws a one-pixel outline in index 0x20 round the cells in view.",
+      "why": "C307, issue #169. BattleMap_Click 0x00432443 runs from Screen_FrameInput's epilogue on g_mouseLeftPressed or g_mouseRightPressed (00420000.c:7702), one jump a press, and Overview_DrawRows 0x004BC51A draws no outline (C192) [V]. The maintainer asked for both.",
+      "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs"
     },
     {
       "id": "ours/pointer-release",

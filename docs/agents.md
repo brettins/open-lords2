@@ -129,7 +129,7 @@ you cannot act on.
 which diffs against `main`, maps the touched files to crates and runs `cargo test -p` for
 each, plus `l2-testkit` every time: its tests read the whole tree (the gate census, the
 keyed files, the quirk catalogue), so a change in any crate can turn them red, and they are
-what failed CI (#231). On Linux: `cargo test --no-fail-fast -p <each touched crate> -p l2-testkit`.
+what failed CI (#231). On Linux: `bash tools/run/agent.sh test -p <each touched crate> -p l2-testkit`.
 The **integrator** runs the full workspace suite, once, per merge — not every agent
 on every edit.
 
@@ -164,39 +164,87 @@ record's `reviewed` commit) and unchecked; `--json` feeds the one header line of
 The eight records dated 2026-09-14 carry `"source": "seeded from the conversation, not the
 report"`: verdict level only, taken from the branch diffs, nothing re-read (C234).
 
+## Issue status
+
+Every issue carries GitHub's native Status. The list is GitHub's own and cannot be changed;
+this is what each one means here.
+
+| Status | meaning | set by |
+|---|---|---|
+| Backlog | filed and real, not scheduled: milestone *Tooling and later*, or none yet | whoever files it |
+| Todo | ready: milestone 1, 2 or 3, a session could start from the issue text, no decision pending | the maintainer or the project manager; it is the "go" |
+| In progress | a session has taken it, or an open PR names it | the session, the moment it takes it; the workflow, when a PR opens |
+| In review | merged, reproduced on the built game, waiting for the maintainer's play check | the close-out step |
+| Done | the maintainer closed it after looking; or a tooling, docs or refactor fix its merge closed | the maintainer; GitHub, on a `Fixes` merge |
+| Not planned | looked at and deliberately not changed, the evidence in the closing note: "the original does the same", or a request declined | the maintainer |
+| Duplicate | closed in favour of the issue kept | the maintainer |
+
+- Unprompted or overnight work is taken only from Todo, highest milestone first.
+- Two labels carry what the list lacks. `needs decision`: the next step is the maintainer's
+  answer; such an issue is never Todo. `needs play check`: goes with In review, gives the
+  maintainer a list to filter, and lets the workflow reopen one a stray `Closes` shut. Never
+  remove `needs play check`.
+- A session names the issue in its session title.
+- One command for each: `node tools/pm/status.js <N> progress`, `… review`, `… backlog`,
+  `… duplicate --of <kept>`, `… --needs-decision`, `… --decided`.
+
+`.github/workflows/issue-status.yml` sets In progress when a PR naming the issue opens, and Todo
+again when the only PR naming it closes unmerged. When a `Refs` PR merges it keeps the issue open,
+reopening it if a commit closed it; close-out then sets In review.
+
 ## Before a push
 
 Our own work goes to a topic branch and a pull request, never straight to `main`. The
 maintainer merges; an agent never merges its own pull request, even once its checks pass.
-`push-gate.js` refuses a push that lands on `main` or `master`, and `--all`/`--mirror`.
 Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
 other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
 
-Two hooks enforce the reviews; neither trusts memory.
+**Public text names no person.** Commits, docs, issues, PRs and release notes say "the
+maintainer". The repository is public.
+
+Two hooks enforce the branch, issue and review rules, and a third sends a second review to
+the first reviewer; none trusts memory.
 
 | hook | when | needs |
 |---|---|---|
-| `.claude/hooks/push-gate.js` | `git push` | each pushed commit touching non-test `crates/*/src` is covered by an oracle-check record (`docs/oracle-checks/*.json`, `reviewed` among the pushed commits); each touching any source file is covered by a code-review marker |
+| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`, or `Issue: none <reason>`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target |
 | `.claude/hooks/push-gate.js` | `git push` | a green `cargo test -p l2-testkit` at the pushed tip, recorded by `node tools/review/mark.js testkit` |
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
+| `.claude/hooks/review-reuse.js` | spawning `standards-reviewer`, `copy-reviewer` or `oracle-check` | a second spawn for the same worktree in the same session is refused; the first reviewer is resumed instead |
 
 A record or marker at commit R covers R and everything before it; after a rebase, a commit
 whose patch is unchanged keeps its review. Only committed records count. Commits already in
 `origin/main` are never asked for, so merging main into a branch asks only for the merge's
 own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
 
-1. Oracle check: point `refs/heads/check/<name>` at HEAD and run the `oracle-check` agent
-   with that branch and the base the hook names. Fix or file each mismatch, commit the record.
-2. Reuse check, when a commit touches non-test `crates/*/src`: run the `reuse-check` agent
+1. **The issue.** Write its body to a file, have the `copy-reviewer` agent read it, then
+   `node tools/review/mark.js copy <file> --summary "<what changed>"` and
+   `gh issue create --body-file <file>`. Name the branch with its number (`area/<N>-<what>`),
+   or cite it as `Refs #<N>`, `Fixes #<N>`, `for #<N>` or `(#<N>)` in any commit since
+   `origin/main`. For work with no issue, put `Issue: none <reason>` in a commit
+   message.
+2. **Oracle check**, for changed game behaviour: point `refs/heads/check/<name>` at HEAD and
+   run the `oracle-check` agent with that branch, the base the hook names, and a
+   `Worktree: <path>` line so a second check resumes it. Fix or file each
+   mismatch, and commit the record.
+3. **Reuse check**, when a commit touches non-test `crates/*/src`: run the `reuse-check` agent
    on the branch with the same base. Fix or file each duplicate, then
    `node tools/review/mark.js reuse --summary "<its REUSE: line>"`. No hook asks for this
    mark yet (*One fact, one definition*).
-3. `/code-review` over the same commits. Fix or file the findings, then
+4. **Code review:** the `standards-reviewer` agent, prompted with `Worktree: <path>` and the
+   base, runs `.claude/skills/standards-review/`. Fix or file the findings, then
    `node tools/review/mark.js code --findings <n> --summary "<what you did>"`.
-4. `node tools/review/mark.js testkit`, last, at the commit you push: it runs `l2-testkit`
+5. **Words:** the `copy-reviewer` agent reads the branch's comments, docs and commit messages.
+   Text for GitHub follows step 1's route: a file, a mark, `--body-file`.
+6. `node tools/review/mark.js testkit`, last, at the commit you push: it runs `l2-testkit`
    and marks HEAD when green. A new commit needs a new run; no patch carries it over.
-5. Text for GitHub: write it to a file, have it read cold, then
-   `node tools/review/mark.js copy <file> --summary "<what changed>"`, post with `--body-file`.
+
+A second review of the same worktree in the same session goes to the reviewer that did the
+first: send it the diff since its last pass. `review-reuse.js` refuses a fresh spawn unless
+the prompt says `[fresh review]`, which is for work that reviewer has not seen: another branch,
+or another text in the same worktree. CI runs the same skill on every PR
+(`.github/workflows/claude-review.yml`) once the repository secret `CLAUDE_CODE_OAUTH_TOKEN`
+exists.
 
 **Closed means checked.** Before the PR goes up, each issue it fixes gets a note: what changed
 in one or two sentences, how it was verified (the function and address read in the original,
@@ -219,13 +267,15 @@ taken headless, at 640x480 and at a wide frame (1920x1080). Before is `origin/ma
 the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are never committed
 (CLAUDE.md rule 1). The session shows them to the maintainer in its own chat. The PR description
 and the issue's note name the screens captured. The `#[ignore]`d tests in
-`crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run under
-`xvfb-run` with `LORDS2_REMOTE` (`docs/decisions.md` C261).
+`crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run by
+`bash tools/run/agent.sh start --size 1920x1080` (`docs/decisions.md` C261).
 
 Run `mark.js` in its own call: the hook reads the command before any of it runs, so
-`mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never committed. A commit that needs no
-review (a pure move, a revert) carries `Oracle-check: skip <reason>` or `Code-review: skip
-<reason>` in its message, which keeps the exception in the public history.
+`mark.js … && git push` is still blocked. Markers live in `.git/l2-reviews/`, local and never
+committed. A commit that needs no review (a pure move, a revert) carries
+`Oracle-check: skip <reason>` or `Code-review: skip <reason>` in its message, which keeps the
+exception in the public history. The hooks' cases: `bash tools/review/hook-tests/gates.sh`,
+`cd.sh` and `review-reuse.sh` beside it.
 
 ## Closing out
 
@@ -239,7 +289,7 @@ maintainer's own play:
 
 1. **The build.** The nightly release when its commit contains the merge
    (`git merge-base --is-ancestor <merge> <nightly commit>`), otherwise a release build of a
-   commit on `main` that contains it, in a target directory of its own.
+   commit on `main` that contains it (`bash tools/run/agent.sh cargo build -p l2-game --release`).
 2. **Test it**, headless, by the issue's **Where** and **Looks right when**, or the report
    when it has neither. A save the report names is copied to a scratch home first.
 3. **Pictures.** The whole frame before and after, from that build and from the PR's own
@@ -284,12 +334,20 @@ A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
 `node tools/pm/close-out.js` lists merged PRs that have neither a note nor that line, and
 exits 1 while any is left. A PR that changes nothing under `crates/*/src/` needs neither.
 
-Status moves one way. PR events set `In progress`; close-out sets `In review` and adds
+Status moves one way, except that a PR closed unmerged puts `In progress` back to `Todo`
+(*Issue status*). PR events set `In progress`; close-out sets `In review` and adds
 `needs play check` if it is missing. Close-out never sets `Done` and never removes
 `needs play check`.
 
 The earlier half of a close-out, before the merge: push what is unpushed, get CI green, and
 report the PR as waiting on the maintainer, naming what remains. An agent never merges.
+
+## A save format bump keeps the last one readable
+
+A bump of either save `VERSION` (`l2_game::save`, `l2_kingdom::save`) keeps the previous
+version readable (`MIN_READABLE`), proven by a test that loads a stored save of it from
+`$LORDS2_FIXTURES/ours` (`save/older_world.rs` for the world). A bump that cannot says so in its
+PR title and goes to the maintainer before it is built. Amends C239; #214.
 
 ## The prose pass
 
@@ -427,6 +485,13 @@ it or abandoned it.
 Stop-Process -Name Lords2,l2-view,dxwnd -Force -ErrorAction SilentlyContinue
 ```
 
+On Linux that is `bash tools/run/agent.sh stop`, which ends what this worktree started and
+nothing else. Never `pkill` or `killall` by name: other sessions run the same binary, and
+on 2026-12-08 they killed each other's games that way (#164).
+
+At the start of work, `bash tools/run/agent.sh reap --stop`: it ends the displays and games
+earlier sessions left with no owner, and nothing that has one.
+
 Run that at the end of the task whether it succeeded or not. Put the requirement in the
 brief — an agent told it may run the game will not infer that it should also close it.
 
@@ -469,6 +534,12 @@ Two agents picked the same scratchpad filename on the same day, and one spliced 
 half-written symbol list into `docs/symbols.json` by mistake. It was caught, reverted and
 redone. What caught it was **a count check** — read the number of entries before the edit and
 after it, and confirm the difference is the number you meant to add.
+
+Builds, tests and headless games collided the same way, through a shared target dir, a
+reused display number and a kill by name (#164). That one is not left to a rule:
+`tools/run/agent.sh` gives each worktree its own, and `.claude/hooks/run-guard.js` refuses
+the bare commands (`docs/environment.md` *On Linux: agent.sh*). A brief says "run
+everything through `tools/run/agent.sh`".
 
 Two rules follow, and they are cheap:
 

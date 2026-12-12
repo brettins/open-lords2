@@ -34,7 +34,7 @@ fn the_wide_camera_stops_with_the_fields_edge_at_the_frames() {
     let mut b = battle();
     b.fit(960, false);
     b.look_at((0, 0));
-    assert_eq!(b.cam.0 + b.wide.first(), 0, "cell 0 is the first column, whole");
+    assert_eq!(b.cam.0 + b.wide.first_whole(), 0, "cell 0 is the first column, whole");
     b.look_at((79, 0));
     assert_eq!(b.cam.0 + b.wide.last_whole(), DIM as i32 - 1, "cell 79 is the last whole column");
 }

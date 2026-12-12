@@ -69,6 +69,13 @@ impl LiveBattle {
     }
 
     /// `FUN_00479CF7` (`0x00479CF7`) — which of the three things a release is.
+    /// `Battle_ClassifyDrag` (`0x00479CF7`) is not 0 for the held drag at `(x, y)`: a box, or a
+    /// friendly man under the pointer. Then `Battle_DragSelect` returns 1 and the field-edge test
+    /// behind it is never reached (00420000.c:7426-7436) `[D]`.
+    pub fn drag_holds(&self, x: i32, y: i32) -> bool {
+        self.drag.is_some_and(|d| self.drag_kind(d, x, y) != DragKind::Nothing)
+    }
+
     fn drag_kind(&self, d: Drag, x: i32, y: i32) -> DragKind {
         if (d.anchor_px.0 - x).abs() >= DRAG_SLOP || (d.anchor_px.1 - y).abs() >= DRAG_SLOP {
             return DragKind::Box;
@@ -251,11 +258,7 @@ impl LiveBattle {
             return false;
         }
         let cell = (((x - OVERVIEW.x) / 2) as u8, ((y - OVERVIEW.y) / 2) as u8);
-        let orderable = !right
-            && self.runner.selected_count(self.owner) > 0
-            && !self.oil_selected()
-            && !self.paused;
-        if orderable {
+        if self.overview_orders(right) {
             if !self.order_selection(cell) {
                 self.current_unit = 0;
             }
@@ -264,6 +267,12 @@ impl LiveBattle {
         }
         self.redraw = true;
         true
+    }
+
+    /// `BattleMap_Click` 0x00432443's guard, 00430000.c: `g_mouseRightPressed == 0 &&
+    /// DAT_00553078 != 0 && DAT_0053e8bc == 0 && DAT_0053f238 == 0` orders, else it looks [V].
+    pub(crate) fn overview_orders(&self, right: bool) -> bool {
+        !right && self.runner.selected_count(self.owner) > 0 && !self.oil_selected() && !self.paused
     }
 
     /// Battle_OrderSelection 0x0043C634: `DAT_00553F84 = 0x1E` (10 in multiplayer),

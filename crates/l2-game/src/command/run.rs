@@ -85,11 +85,11 @@ impl Order for PayForHelp {
     }
 }
 
-/// `FUN_00436872` (`0x00436872`).
+/// `FUN_00436872` (`0x00436872`); #160 refuses an alliance nobody offered.
 impl Order for FormAlliance {
-    type Reply = ();
-    fn run(self, game: &mut Game) {
-        l2_kingdom::diplomacy::form_alliance(&mut game.kingdom.realms, game.player, self.offerer);
+    type Reply = bool;
+    fn run(self, game: &mut Game) -> bool {
+        l2_kingdom::diplomacy::accept_alliance(&mut game.kingdom.realms, game.player, self.offerer)
     }
 }
 
@@ -217,10 +217,20 @@ via_game! {
     SetTaxRate -> bool = |g, o| g.set_tax_rate(o.county, o.rate);
     SetRation -> bool = |g, o| g.set_ration(o.county, o.level);
     SetRationSplit -> bool = |g, o| g.set_ration_split(o.county, o.split, o.sweep);
-    RaiseArmy -> Result<usize, l2_kingdom::LevyRefusal> =
-        |g, o| g.raise_army(o.county, &o.basket, o.happiness_cost, o.hire);
-    SplitArmy -> Result<usize, l2_kingdom::SplitRefusal> =
-        |g, o| g.split_army(o.army, &o.basket, o.into);
+    RaiseArmy -> Result<usize, l2_kingdom::LevyRefusal> = |g, o| match g.is_players(o.county)
+        && g.levy_offered(o.county, &o.basket, o.happiness_cost, o.hire)
+    {
+        true => g.raise_army(o.county, &o.basket, o.happiness_cost, o.hire),
+        false => Err(l2_kingdom::LevyRefusal::NowhereToStand),
+    };
+    // [D] #160: the columns hold the army's own men (`0x004378B3`, `0x004376BB`); `Army_SplitConfirm`
+    // (`0x00437AFB`) only moves them. A peer could send any.
+    SplitArmy -> Result<usize, l2_kingdom::SplitRefusal> = |g, o| {
+        match g.kingdom.campaign.units.get(o.army).is_some_and(|u| o.basket.holds(u)) {
+            true => g.split_army(o.army, &o.basket, o.into),
+            false => Err(l2_kingdom::SplitRefusal::Empty),
+        }
+    };
     LeaveCastle -> l2_kingdom::conquest::LeftCastle = |g, o| g.leave_castle(o.unit);
     DisbandArmy -> Result<(u8, i32), l2_kingdom::DisbandRefusal> = |g, o| g.disband_army(o.army);
     MoveUnit -> Option<usize> = |g, o| g.order_unit_move(o.unit, o.dest);
@@ -249,6 +259,9 @@ impl Order for SendLetter {
         letters[usize::from(from)] = self.text.chars().take(199).collect();
         if self.kind == 0 {
             l2_kingdom::diplomacy::offer_gift(&mut game.kingdom.realms, from, self.to, self.gold);
+        }
+        if self.kind == 3 {
+            l2_kingdom::diplomacy::offer_alliance(&mut game.kingdom.realms, from, self.to);
         }
         if self.kind > 0x0C {
             return;
