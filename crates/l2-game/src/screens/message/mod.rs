@@ -29,6 +29,8 @@
 
 mod help;
 use help::draw_help;
+mod county;
+pub use county::castle_lines;
 mod render;
 pub use render::*;
 
@@ -271,6 +273,8 @@ impl Screen for MessageScreen {
             // `Msg_DrawWindow`'s category-0x13 arm; `Menu_HelpHowDoI`
             // (`0x0043480C`) and its four siblings post the records.
             Shape::Help => draw_help(&pen, ctx, canvas, &record, frame),
+            Shape::CountyNotice => county::draw_county_notice(&pen, ctx, canvas, &record, frame),
+            Shape::Castle => county::draw_castle(&pen, ctx, canvas, &record, frame),
             _ => draw_notice(&pen, ctx, canvas, &record, frame),
         }
 

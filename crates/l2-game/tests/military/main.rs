@@ -27,6 +27,8 @@ pub(crate) fn world() -> (Game, Assets) {
         let c = &mut g.kingdom.counties[id];
         c.population = 1_000;
         c.happiness = 90;
+        // #257: a season letter opens a window; no flood (`DRYNESS_LADDER`), no unrest.
+        c.dryness = 40;
         c.grain = 500;
         c.herd = 100;
     }

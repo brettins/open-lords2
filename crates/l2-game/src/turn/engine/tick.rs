@@ -111,6 +111,11 @@ pub(super) fn run_phase_tick(game: &mut Game) {
     }
     let settled = settled(&mut game.kingdom, phase);
     let (_, report) = game.kingdom.tick(settled);
+    // `Battle_Frame` `004b0000.c:6940-6941`: `Turn_Tick(); Units_Tick();`, so phase 7's
+    // `Season_Advance` (`0x00448440`, `00490000.c:4718`) enqueues ahead of the frame's unit letters [V].
+    if let Some(report) = &report {
+        crate::season_letters::post(game, report);
+    }
 
     let moved = game.sweep_units();
     // `DAT_00553210`, the invasion tip's flag. See `crate::tip`.
