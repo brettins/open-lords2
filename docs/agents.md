@@ -264,8 +264,8 @@ what the maintainer should see. *Closing out* follows those two lines after the 
 
 A player-visible PR also comes with before and after screenshots: the same screen in the same state,
 taken headless, at 640x480 and at a wide frame (1920x1080). Before is `origin/main`, after is
-the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are never committed
-(CLAUDE.md rule 1). The session shows them to the maintainer in its own chat. The PR description
+the PR tip. They go in `docs/shots/<branch>/`, which git ignores: they are working files, not
+source. The session shows them to the maintainer in its own chat. The PR description
 and the issue's note name the screens captured. The `#[ignore]`d tests in
 `crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run by
 `bash tools/run/agent.sh start --size 1920x1080` (`docs/decisions.md` C261).
@@ -310,8 +310,8 @@ maintainer's own play:
    there, the note says pictures are pending and the project manager is told. A hand-off for a visible change always
    shows its pictures; if none exists, one is taken. Nothing posted to GitHub names a file or
    folder on someone's disk. No picture shows a person's name: test runs use the player
-   name `Player`, and every frame is looked at for a name before it goes up. No image is ever committed to this repository (CLAUDE.md rule 1);
-   the frames stay in the git-ignored `docs/shots/close-out/<pr>/`.
+   name `Player`, and every frame is looked at for a name before it goes up. The frames stay in
+   the git-ignored `docs/shots/close-out/<pr>/`; the GitHub attachment is the copy that lasts.
 4. **One note** on each issue the PR names, or on the PR when it names none, in the
    maintainer's QA hand-off shape and no other:
 
