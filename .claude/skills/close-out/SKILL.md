@@ -1,16 +1,21 @@
 ---
 name: close-out
-description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, and put it in review. Use after the maintainer merges, when asked to close out a PR or an issue, or when `node tools/pm/close-out.js` lists anything.
+description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, and put it in review. Use after your own PR is merged: the session that opened it closes it out. Another session uses it only when the author session no longer exists.
 ---
 
 # Close out a merged PR
+
+The session that opened the PR closes it out, as its last step, as soon as it learns of the
+merge; it does not wait to be asked or hand it on. Another session does so only when the author
+session no longer exists (archived, or gone from the session list), and says so on the note's
+**Tested on:** line.
 
 The rule is docs/agents.md *Closing out*. Merged is not done: the issue goes to review only
 after the fix was tested on the build made from the merge. The note is a QA hand-off: a
 person who has never seen the session must be able to follow its steps and know what was and
 was not tested.
 
-`node tools/pm/close-out.js` lists what is waiting. Work newest first.
+`node tools/pm/close-out.js` is the project manager's check for merged PRs nobody closed out.
 
 ## 1. Sort it
 

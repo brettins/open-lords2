@@ -284,7 +284,15 @@ the build made from the merge, and the issue is handed to QA with steps anyone c
 before and after pictures. The steps are the `close-out` skill
 (`.claude/skills/close-out/SKILL.md`); the rule is here.
 
-Every merged player-visible PR gets a hand-off note, written by a session, not by the
+**The session that opened the PR closes it out**, as its own last step, as soon as it learns
+of the merge: from the project manager, or from the PR's state when it is next woken. It does
+not wait to be asked and does not hand it on. A session is done when its PR is merged and its
+note is posted with the issue In review, or the PR carries its `No QA needed` line. Another
+session closes out a PR only when the author session no longer exists (archived, or gone from
+the session list), and says so on the note's **Tested on:** line. One separate session closed
+out 14 merges of 2026-12-10/11 and had to rediscover each fix (#261).
+
+Every merged player-visible PR gets a hand-off note, written by that session, not by the
 maintainer's own play:
 
 1. **The build.** The nightly release when its commit contains the merge
@@ -332,7 +340,7 @@ he had not seen, and all thirty were rewritten.
 
 A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
 `node tools/pm/close-out.js` lists merged PRs that have neither a note nor that line, and
-exits 1 while any is left. A PR that changes nothing under `crates/*/src/` needs neither.
+exits 1 while any is left: the project manager's check for strays, not a queue for one session. A PR that changes nothing under `crates/*/src/` needs neither.
 
 Status moves one way, except that a PR closed unmerged puts `In progress` back to `Todo`
 (*Issue status*). PR events set `In progress`; close-out sets `In review` and adds
