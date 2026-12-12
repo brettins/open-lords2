@@ -23,7 +23,10 @@ pub struct Grab {
 impl Grab {
     pub fn focus(&mut self, on: bool) {
         self.focused = on;
-        self.pressed = false;
+        // #286: only on loss; the press that focuses a window may come before its focus.
+        if !on {
+            self.pressed = false;
+        }
         if on {
             self.let_go = false;
             self.refused = false;
@@ -135,6 +138,18 @@ mod tests {
         g.focus(true);
         g.sync(true, false, &mut s);
         assert_eq!(s.calls, [true, false], "Alt-Tab back waits for a press again");
+    }
+
+    /// #286. Ablation, run: clear `pressed` on any focus change and this fails.
+    #[test]
+    fn the_click_that_focuses_a_window_takes_the_hold_whichever_comes_first() {
+        let (mut g, mut s) = (Grab::default(), Fake::default());
+        g.press();
+        g.sync(true, false, &mut s);
+        assert!(s.calls.is_empty(), "no focus yet");
+        g.focus(true);
+        g.sync(true, false, &mut s);
+        assert!(g.held(), "the press came before the focus");
     }
 
     /// #286. Ablation, run: drop `full_screen ||` from `asked` and the first row fails;
