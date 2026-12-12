@@ -165,8 +165,12 @@ impl Kingdom {
         crate::unit::starve(
             &self.tables,
             &mut self.campaign.units,
-            &self.counties,
+            &mut self.counties,
+            &mut self.realms,
+            &mut self.campaign.names,
+            &mut self.campaign.mercenaries,
             self.options.armies_eat,
+            self.options.difficulty,
             &mut report.messages,
         );
 
@@ -230,6 +234,7 @@ impl Kingdom {
                         &mut self.counties,
                         &mut self.realms,
                         &mut self.campaign.names,
+                        &mut self.campaign.mercenaries,
                         id,
                         self.options.difficulty,
                     );

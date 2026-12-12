@@ -7,6 +7,7 @@ use super::starvation::*;
 use super::combine_part::*;
 use super::*;
 use crate::county::{County, MAX_COUNTIES};
+use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
 
@@ -20,12 +21,14 @@ use crate::tables::Tables;
 /// 4. the realm's wage bill is recomputed from what is left.
 ///
 /// > Corrected in the document. `[D]`
+#[allow(clippy::too_many_arguments)]
 pub fn destroy(
     t: &Tables,
     units: &mut Units,
     counties: &mut [County; MAX_COUNTIES],
     realms: &mut [Realm; MAX_REALMS],
     names: &mut ArmyNames,
+    bands: &mut MercenaryBands,
     id: usize,
     difficulty: u8,
 ) -> Option<Unit> {
@@ -45,6 +48,9 @@ pub fn destroy(
             }
         }
     }
+    // #295 [D] `FUN_0046F0A9` opens with `Mercenary_Release` (`00460000.c:9000`): the band's
+    // hired-by word goes to 0 (`004a0000.c:5161`).
+    bands.release(units, id);
     units.remove(id);
     // #293 [V] `Army_Destroy` (`004a0000.c:4268`) calls `FUN_0046F0A9`, which zeroes the record
     // (`FUN_0046EAD0`), then calls `Army_RecountCountyTroops` (`00460000.c:9003`).

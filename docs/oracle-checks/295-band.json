@@ -1,0 +1,41 @@
+{
+  "reviewed": "1270f76d312f03f586b05f21e2e3922769d658fa",
+  "date": "2026-12-12",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/unit/army/destroy_part.rs",
+      "line": 53,
+      "address": "0x0046F0A9",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/unit/army/starvation.rs",
+      "line": 81,
+      "address": "0x004ACE5E",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/unit/army/combine_part.rs",
+      "line": 43,
+      "address": "0x004AA181",
+      "verdict": "mismatch",
+      "note": "Army_Combine ends `from` with Army_Destroy (004a0000.c:4353) after copying its band to `into`, so Mercenary_Release zeroes the band's hired-by word; ours calls `units.remove`, which keeps the band hired."
+    },
+    {
+      "file": "crates/l2-kingdom/src/conquest/castle.rs",
+      "line": 86,
+      "address": "0x00437535",
+      "verdict": "mismatch",
+      "note": "No free tile: the original calls Army_Destroy (00430000.c:4161), which releases the band; ours calls `units.remove`, which does not."
+    },
+    {
+      "file": "crates/l2-kingdom/src/ai_army/army/movement.rs",
+      "line": 367,
+      "address": "0x00437535",
+      "verdict": "mismatch",
+      "note": "Evicted garrison with no free tile: the original calls Army_Destroy (00430000.c:4161), which releases the band; ours calls `units.remove`, which does not."
+    }
+  ]
+}
