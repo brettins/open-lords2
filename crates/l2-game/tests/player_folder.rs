@@ -3,19 +3,18 @@
 use l2_game::saves;
 use std::path::{Path, PathBuf};
 
-/// Ablate the `PROFILE` test in `saves::dir`.
+/// Ablate the `PROFILE` test in `saves::unscoped`. #274: by the variable's value, not the environment's.
 #[test]
 fn a_test_that_scopes_no_folder_has_none() {
-    let profile = saves::profile_dir();
+    assert_eq!(saves::unscoped(None), None, "an unscoped test resolved a data folder");
+    assert_eq!(saves::unscoped(Some("")), None);
+    assert_eq!(saves::unscoped(Some("/named")), Some(PathBuf::from("/named")));
     if std::env::var_os(saves::DIR_VAR).is_none() {
-        assert_eq!(saves::dir(), None, "an unscoped test resolved a data folder");
+        assert_eq!(saves::dir(), None);
         assert_eq!(l2_game::prefs::path(), None);
         assert!(l2_game::prefs::save(&l2_game::game::Prefs::default()).is_err());
         assert_eq!(l2_game::prefs::load(), l2_game::game::Prefs::default());
         assert_eq!(l2_game::game::custom_maps::user_dir(), None);
-    }
-    if profile.is_some() {
-        assert_ne!(saves::dir(), profile, "a test resolved the player's own folder");
     }
     let scratch = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("player-folder-scope");
     let _scope = saves::scoped_dir(&scratch);
