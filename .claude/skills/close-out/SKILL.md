@@ -101,7 +101,8 @@ large screen. A crop the size of a thumbnail is not a picture.
 - PNG only, never a lossy format or a reduced palette. A few MB a file is fine.
 
 Hosting: pictures are GitHub attachments, uploaded through the maintainer's own signed-in
-Chrome with the Claude in Chrome tools. A click on one opens it at full size. Release assets
+Chrome with the Claude in Chrome tools; they post under the maintainer's account, not
+`brettins-ai`. A click on one opens it at full size. Release assets
 download when clicked and are not used; no image is ever committed (CLAUDE.md rule 1).
 
 1. Pick the connected browser that is signed in to GitHub and open any issue of the
@@ -180,7 +181,7 @@ After:
 Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 5).
 To correct a note, replace it in place and never add a second one:
 `node tools/review/edit-comment.js <comment-id> <file>`. `gh issue comment --edit-last` edits
-the account's newest comment, which here can be the maintainer's own.
+the machine account's newest comment, which can be another session's.
 Posting notes in a shape the maintainer has not seen: post one, show it, then the rest.
 
 ## 6. Put it in review

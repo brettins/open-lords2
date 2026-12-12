@@ -194,8 +194,11 @@ reopening it if a commit closed it; close-out then sets In review.
 
 ## Before a push
 
-Our own work goes to a topic branch and a pull request, never straight to `main`. The
-maintainer merges; an agent never merges its own pull request, even once its checks pass.
+Our own work goes to a topic branch and a pull request, never straight to `main`. Agents act
+as the machine account `brettins-ai` (Write access): its commits, pushes, issues, comments and
+pull requests (#278). The maintainer reviews, approves and merges; an agent never approves or
+merges, even once its checks pass, and never runs a command as the maintainer's account to get
+past a refusal.
 Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
 other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
 

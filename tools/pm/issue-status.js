@@ -43,13 +43,18 @@ const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8' });
 
-// null when a person closed it; a commit or a PR otherwise.
+// Agents act as this account (docs/agents.md *Before a push*); its closes are not the maintainer's.
+const AGENT = 'brettins-ai';
+
+// null when the maintainer closed it; a commit, a PR or the agents' account otherwise.
 function closer(repo, n) {
   const [owner, name] = repo.split('/');
-  const q = 'query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){timelineItems(itemTypes:CLOSED_EVENT,last:1){nodes{...on ClosedEvent{closer{__typename}}}}}}}';
+  const q = 'query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){timelineItems(itemTypes:CLOSED_EVENT,last:1){nodes{...on ClosedEvent{closer{__typename} actor{login}}}}}}}';
   const out = JSON.parse(gh(['api', 'graphql', '-f', `query=${q}`, '-f', `o=${owner}`, '-f', `r=${name}`, '-F', `n=${n}`]));
   const node = out.data.repository.issue.timelineItems.nodes[0];
-  return node && node.closer ? node.closer.__typename : null;
+  if (!node) return null;
+  if (node.closer) return node.closer.__typename;
+  return node.actor && node.actor.login === AGENT ? AGENT : null;
 }
 
 function apply(repo, step) {
@@ -73,7 +78,7 @@ function apply(repo, step) {
   if (step.op === 'land') {
     if (it.state === 'OPEN') return `${n}: open, ${it.status}; close-out sets In review`;
     const by = closer(repo, step.issue);
-    if (!by) return `${n}: closed by a person, left closed`;
+    if (!by) return `${n}: closed by the maintainer, left closed`;
     gh(['issue', 'reopen', String(step.issue), '-R', repo]);
     st.setStatus(it, 'In progress');
     return `${n}: reopened (closed by a ${by}), In progress until close-out`;
@@ -87,7 +92,7 @@ function apply(repo, step) {
     const by = closer(repo, step.issue);
     if (!by) {
       if (!had) label(false, st.PLAY);
-      return `${n}: closed by a person, left closed`;
+      return `${n}: closed by the maintainer, left closed`;
     }
     gh(['issue', 'reopen', String(step.issue), '-R', repo]);
   }
