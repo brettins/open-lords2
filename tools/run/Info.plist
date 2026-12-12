@@ -15,6 +15,6 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.strategy-games</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>MIT licence; see LICENSE.txt</string>
-  <key>NSLocalNetworkUsageDescription</key><string>Multiplayer games connect to other players on your network.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>open-lords2 talks to your router and to players on your network when you host or join a multiplayer game.</string>
 </dict>
 </plist>

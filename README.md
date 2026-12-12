@@ -10,7 +10,7 @@ see [NOTICE](NOTICE). The engine reads an installation you supply and never writ
 ## Download and play
 
 1. Install Lords of the Realm II (the GOG and Steam editions both work). On a Mac, see
-   below: the original needs a Windows computer.
+   [On a Mac](#on-a-mac): the original needs a Windows computer.
 2. Download open-lords2 from [Releases](https://github.com/brettins/open-lords2/releases): a numbered release, or
    **Nightly**, rebuilt each night from the newest code that passed its tests.
 3. **Windows:** run `open-lords2-…-setup.exe`; it adds open-lords2 to the Start menu
@@ -28,15 +28,19 @@ keys. Saves live in `%APPDATA%\open-lords2\saves` on Windows,
 The original is sold for Windows only, so its files come from a Windows computer:
 
 1. Install Lords of the Realm II on a Windows computer and copy its whole folder to the
-   Mac, anywhere you like (a USB stick or a shared folder will do).
+   Mac, into your home folder (a USB stick or a shared folder will carry it). GOG puts it
+   in `C:\GOG Games\Lords of the Realm II`; in Steam, right-click the game → Manage →
+   Browse local files.
 2. Open `open-lords2-…-macos.dmg` and drag **open-lords2** onto **Applications**. It runs
    on Apple Silicon and Intel Macs, macOS 11 or newer.
 3. Open open-lords2 from Applications. macOS refuses it, because no Apple developer signed
-   the app. Dismiss the message, open **System Settings → Privacy & Security** (**System
+   the app. Press **Done** (not Move to Trash), open **System Settings → Privacy & Security** (**System
    Preferences → Security & Privacy** on macOS 12 and older), scroll to the line saying
-   open-lords2 was blocked and press **Open Anyway**. (Or, in Terminal:
+   open-lords2 was blocked and press **Open Anyway**. macOS asks once more, and for your
+   Mac password. (Or, in Terminal:
    `xattr -dr com.apple.quarantine /Applications/open-lords2.app`.)
 4. open-lords2 asks once for the Lords of the Realm II folder you copied, and remembers it.
+   If macOS asks whether open-lords2 may access a folder, press Allow.
 
 ## What works
 

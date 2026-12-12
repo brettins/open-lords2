@@ -39,6 +39,12 @@ pub fn error(title: &str, text: &str) {
     let _ = script(&[ERROR], &[title, text]).spawn();
 }
 
+/// Waited on, unlike `error`: `launch::pick` opens the chooser again behind it.
+pub fn tell(title: &str, text: &str) {
+    eprintln!("{title}: {text}");
+    let _ = run(&[ERROR], &[title, text]);
+}
+
 pub fn ask(title: &str, text: &str) -> bool {
     run(&[ASK], &[title, text]).is_some_and(|o| o.status.success())
 }

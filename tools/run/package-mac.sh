@@ -40,10 +40,8 @@ files='
   "tools/run/icon/open-lords2.icns" = "open-lords2.app/Contents/Resources/open-lords2.icns"
   "LICENSE" = "open-lords2.app/Contents/Resources/LICENSE.txt"
   "NOTICE" = "open-lords2.app/Contents/Resources/NOTICE.txt"
-  "LICENSE" = "LICENSE.txt"
-  "NOTICE" = "NOTICE.txt"
+  "tools/run/privacy.txt" = "open-lords2.app/Contents/Resources/PRIVACY.txt"
   "tools/run/README-player.txt" = "README.txt"
-  "tools/run/privacy.txt" = "PRIVACY.txt"
   # files:end
 '
 

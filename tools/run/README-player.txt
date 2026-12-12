@@ -8,8 +8,8 @@ original game's art, sound, music, films or data.
 You need your own copy
 ----------------------
 
-Install Lords of the Realm II first (GOG's edition works). open-lords2 reads
-that folder and never writes to it. It looks, in order, at:
+Install Lords of the Realm II first (GOG's edition works; with a Mac, see
+"On a Mac" below). open-lords2 reads that folder and never writes to it. It looks, in order, at:
 
   1. a folder given on the command line: l2-game.exe "D:\Games\Lords of the Realm II"
   2. the LORDS2_DIR environment variable
@@ -96,17 +96,22 @@ On a Mac
 --------
 
 The original is sold for Windows only. Install it on a Windows computer and
-copy its whole folder to the Mac.
+copy its whole folder to your home folder on the Mac. GOG puts it in
+C:\GOG Games\Lords of the Realm II; in Steam, right-click the game > Manage >
+Browse local files.
 
   1. Drag open-lords2 onto Applications, then open it from there.
-  2. macOS refuses an app that no Apple developer signed. Dismiss the message,
-     open System Settings > Privacy & Security (System Preferences > Security
-     & Privacy before macOS 13), find the line about open-lords2 and press
-     Open Anyway.
-  3. open-lords2 asks once for the folder you copied, and remembers it.
+  2. macOS refuses an app that no Apple developer signed. Press Done (not
+     Move to Trash), open System Settings > Privacy & Security (System
+     Preferences > Security & Privacy before macOS 13), find the line about
+     open-lords2 and press Open Anyway. macOS asks once more, and for your
+     Mac password.
+  3. open-lords2 asks once for the folder you copied, and remembers it. If
+     macOS asks whether open-lords2 may access a folder, press Allow.
 
 To see your saves, choose Go > Go to Folder in Finder and paste
 ~/Library/Application Support/open-lords2/saves
+
 From Terminal the app takes the same arguments:
 
   /Applications/open-lords2.app/Contents/MacOS/l2-game "/path/to/Lords of the Realm II"

@@ -152,13 +152,21 @@ fn pick() -> PathBuf {
     loop {
         match os::pick_folder("The Lords of the Realm II folder (Lords2.exe, L2_maps.dat)") {
             Some(d) if install::is_install(&d) => return d,
-            Some(d) => os::error(TITLE, &not_an_install(&d)),
+            Some(d) => os::tell(TITLE, &not_an_install(&d)),
             None => std::process::exit(2),
         }
     }
 }
 
 fn not_an_install(d: &std::path::Path) -> String {
+    // [I] #313: macOS guards Desktop, Documents and Downloads; a refusal is not a wrong folder.
+    if std::fs::read_dir(d).is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied) {
+        return format!(
+            "open-lords2 was not allowed to read {}. On a Mac, allow it in System Settings > \
+             Privacy & Security > Files and Folders, or move the folder to your home folder.",
+            d.display()
+        );
+    }
     format!(
         "{} is not a Lords of the Realm II folder: it needs {} and one of {}.",
         d.display(),

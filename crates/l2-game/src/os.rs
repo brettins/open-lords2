@@ -234,6 +234,13 @@ mod imp;
 
 pub use imp::*;
 
+/// A message the caller follows with another dialog. #313: only macOS's `error` returns
+/// before the box is read where that matters; `MessageBoxW` blocks.
+#[cfg(not(target_os = "macos"))]
+pub fn tell(title: &str, text: &str) {
+    error(title, text)
+}
+
 /// #100: `LORDS2_PICK`, newline-separated paths, answers in place of the dialog for scripted runs.
 pub fn pick_map_files() -> Picked {
     match std::env::var("LORDS2_PICK") {
