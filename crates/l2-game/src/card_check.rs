@@ -83,11 +83,11 @@ fn expected(shot: &Shot) -> Vec<u8> {
     rgba
 }
 
-/// True when the card shows [`pattern`] as the processor does, at every scale tried.
-pub(crate) fn agrees(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> bool {
-    let Some(mut card) = Card::new(device, format) else { return false };
+/// The card, when it shows [`pattern`] as the processor does at every scale tried.
+fn agreeing(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Option<Card> {
+    let mut card = Card::new(device, format)?;
     let (canvas, palette) = pattern();
-    (1..=6).all(|k| {
+    let same = (1..=6).all(|k| {
         let shot = Shot { canvas: &canvas, palette: &palette, k, origin: (0, 0), shown: (2, 45) };
         let target = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("l2_card_check"),
@@ -104,7 +104,8 @@ pub(crate) fn agrees(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::T
         card.draw(&mut encoder, &target.create_view(&wgpu::TextureViewDescriptor::default()));
         queue.submit(Some(encoder.finish()));
         read_back(device, queue, &target).is_some_and(|got| got == expected(&shot))
-    })
+    });
+    same.then_some(card)
 }
 
 /// The card's path, when this device shows the pattern right; else why not.
@@ -117,7 +118,7 @@ pub(crate) fn checked(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::
     }
     let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::OutOfMemory, wgpu::ErrorFilter::Internal]
         .map(|f| device.push_error_scope(f));
-    let card = agrees(device, queue, format).then(|| Card::new(device, format)).flatten();
+    let card = agreeing(device, queue, format);
     let mut refused = None;
     for scope in scopes.into_iter().rev() {
         refused = refused.or(pollster::block_on(scope.pop()));

@@ -28,6 +28,8 @@ impl App {
         let Some(pixels) = self.pixels.as_mut() else { return };
         let t = self.frame_log.start();
         let size = self.window.as_ref().map_or((1, 1), |w| w.inner_size().into());
+        // #237: wgpu's own handler panics on a refused call; a scope hands it here.
+        let scope = self.card.is_some().then(|| pixels.device().push_error_scope(pixels::wgpu::ErrorFilter::Validation));
         match self.card.as_mut() {
             Some(card) => card.upload(
                 pixels.device(),
@@ -51,13 +53,15 @@ impl App {
             }),
             None => pixels.render(),
         };
-        if let Err(e) = shown {
+        if let Err(e) = &shown {
             eprintln!("render failed: {e}");
-            // #237: a card that fails once is left for the processor's path.
-            if self.card.take().is_some() {
-                self.fit_buffer();
-                self.machine.mark_dirty();
-            }
+        }
+        // #237: a card the device refuses once is left for the processor's path.
+        if let Some(e) = scope.and_then(|s| pollster::block_on(s.pop())) {
+            eprintln!("display: colours go back to the processor ({e})");
+            self.card = None;
+            self.fit_buffer();
+            self.machine.mark_dirty();
         }
         self.frame_log.end(Span::Render, t);
         self.frame_log.presented();
