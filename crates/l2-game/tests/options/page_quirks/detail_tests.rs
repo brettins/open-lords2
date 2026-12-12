@@ -193,9 +193,10 @@ fn a_highlighted_bug_draws_its_explanation_box() {
     }
 }
 
-/// #303: the pointer on a row brings its box up after the game's own tool-tip rest, not before;
-/// a box that is up follows the pointer to the next row at once, and leaves with it.
-/// Ablation: `rest_quirk` out of `update`; `self.tip &= at.is_some()` out of `point_quirk`; `!self.tip` out of its test.
+/// #303: the pointer still on a row brings its box up after the game's own tool-tip rest, not before,
+/// and a move on the row starts the rest over; a box that is up follows the pointer to the next
+/// row at once, and leaves with it.
+/// Ablation: `rest_quirk` out of `update`; `self.tip &= at.is_some()` or `self.rest = 0` out of `point_quirk`.
 #[test]
 fn the_pointers_box_waits_a_second_then_follows_the_pointer() {
     let (mut game, assets) = world();
@@ -208,6 +209,11 @@ fn the_pointers_box_waits_a_second_then_follows_the_pointer() {
         screen.update(&mut ctx);
     }
     assert!(screen.quirk_highlight().is_some() && !screen.quirk_tip_shown(), "the box came up early");
+    screen.handle(Event::Pointer { x: on(1).x + 40, y: on(1).y + 1 }, &mut ctx);
+    for _ in 0..rest {
+        screen.update(&mut ctx);
+    }
+    assert!(!screen.quirk_tip_shown(), "a move on the row did not start the rest over");
     screen.update(&mut ctx);
     assert!(screen.quirk_tip_shown() && screen.take_redraw());
     screen.handle(Event::Pointer { x: on(2).x + 30, y: on(2).y + 1 }, &mut ctx);

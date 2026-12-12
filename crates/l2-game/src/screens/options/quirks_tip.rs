@@ -12,22 +12,22 @@ const TIP_PAD: i32 = 8;
 const TIP_LINE: i32 = 16;
 const TIP_GAP: i32 = 14;
 
-/// [D] #303: right of the row's words when it fits `within`, else under the row, else over it.
-pub fn quirk_tip_at(row: Rect, text_end: i32, lines: usize, within: Rect) -> Rect {
+/// [D] #303: right of `text_end`, the longest row's last word, when it fits `within`, so it covers
+/// no row; else over or under the row, on the side the highlight came from (`over`) when it fits.
+pub fn quirk_tip_at(row: Rect, text_end: i32, lines: usize, within: Rect, over: bool) -> Rect {
     let (w, h) = (TIP_W + 2 * TIP_PAD, lines as i32 * TIP_LINE + 2 * TIP_PAD);
     let bottom = within.y + within.h;
     if text_end + TIP_GAP + w <= within.x + within.w {
         return Rect::new(text_end + TIP_GAP, (row.y - TIP_PAD).min(bottom - h).max(within.y), w, h);
     }
-    let y = if row.y + row.h + h <= bottom { row.y + row.h } else { row.y - h };
+    let (above, under) = (row.y - h, row.y + row.h);
+    let y = if (over && above >= within.y) || under + h > bottom { above } else { under };
     Rect::new(within.x + within.w - w, y, w, h)
 }
 
 pub fn draw_quirk_tip(canvas: &mut Canvas, plain: &Pen, at: Rect, lines: &[String]) {
     canvas.fill_rect(at.x, at.y, at.w, at.h, FILL);
-    for (rx, ry, w, h) in [(at.x, at.y, at.w, 1), (at.x, at.y + at.h - 1, at.w, 1), (at.x, at.y, 1, at.h), (at.x + at.w - 1, at.y, 1, at.h)] {
-        canvas.fill_rect(rx, ry, w, h, INK);
-    }
+    plain.outline(canvas, at.x, at.y, at.w, at.h, INK);
     for (n, line) in lines.iter().enumerate() {
         plain.text_in(Face::Small, canvas, at.x + TIP_PAD, at.y + TIP_PAD + n as i32 * TIP_LINE, line, font::TEXT);
     }

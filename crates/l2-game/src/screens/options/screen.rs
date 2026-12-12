@@ -18,6 +18,8 @@ pub struct OptionsScreen {
     pub(super) tip: bool,
     pub(super) rest: u32,
     pub(super) redraw: bool,
+    /// [D] #303: the highlight last moved down the list, so the rows ahead are below it.
+    pub(super) down: bool,
     pub(super) top: usize,
     /// #276: [`quirk_fine`], read off the window at each event and each draw.
     pub(super) fine: bool,
@@ -29,7 +31,7 @@ pub struct OptionsScreen {
 
 impl OptionsScreen {
     pub fn new(page: Page) -> OptionsScreen {
-        OptionsScreen { page, hover: None, hover_parent: false, tip: false, rest: 0, redraw: false, top: 0, fine: false, press: Press::new() }
+        OptionsScreen { page, hover: None, hover_parent: false, tip: false, rest: 0, redraw: false, down: false, top: 0, fine: false, press: Press::new() }
     }
 
     /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.

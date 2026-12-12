@@ -93,6 +93,11 @@ pub const COUNT: usize = 35;
 /// `FUN_00477131`'s `999 < (int)(now - stamp)`, in milliseconds.
 pub const REST_MS: u32 = 999;
 
+/// FUN_00477131's comparison: `frames` of [`crate::TICK_MS`] are more than [`REST_MS`].
+pub fn rested(frames: u64) -> bool {
+    frames * crate::TICK_MS as u64 > REST_MS as u64
+}
+
 /// **`DAT_004D6FB8`**, one byte per `g_screenId` `0x00 … 0x43`: `1` the
 /// campaign ladder, `2` the battlefield ladder, `0` no tips. `[V]`, read out of
 /// `Lords2.exe` and held against the player's own copy by
@@ -244,9 +249,7 @@ impl Tooltips {
             return changed && self.shown.take().is_some();
         }
         // FUN_00477131.
-        let rested = self
-            .stamp
-            .is_none_or(|s| (self.now - s) * crate::TICK_MS as u64 > REST_MS as u64);
+        let rested = self.stamp.is_none_or(|s| rested(self.now - s));
         if changed {
             self.stamp = Some(self.now);
             return false;
