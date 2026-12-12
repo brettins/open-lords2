@@ -161,10 +161,12 @@ fn pick() -> PathBuf {
 fn not_an_install(d: &std::path::Path) -> String {
     // [I] #313: macOS guards Desktop, Documents and Downloads; a refusal is not a wrong folder.
     if std::fs::read_dir(d).is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied) {
+        let mac = " Allow it in System Settings > Privacy & Security > Files and Folders, \
+                   or move the folder to your home folder.";
         return format!(
-            "open-lords2 was not allowed to read {}. On a Mac, allow it in System Settings > \
-             Privacy & Security > Files and Folders, or move the folder to your home folder.",
-            d.display()
+            "open-lords2 was not allowed to read {}.{}",
+            d.display(),
+            if cfg!(target_os = "macos") { mac } else { "" }
         );
     }
     format!(

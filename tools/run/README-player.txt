@@ -112,6 +112,9 @@ Browse local files.
 To see your saves, choose Go > Go to Folder in Finder and paste
 ~/Library/Application Support/open-lords2/saves
 
+LICENSE.txt, NOTICE.txt and PRIVACY.txt are inside the app: right-click
+open-lords2 > Show Package Contents > Contents > Resources.
+
 From Terminal the app takes the same arguments:
 
   /Applications/open-lords2.app/Contents/MacOS/l2-game "/path/to/Lords of the Realm II"

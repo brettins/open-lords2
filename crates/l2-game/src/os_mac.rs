@@ -7,8 +7,7 @@ use std::process::{Command, Output};
 
 fn script(lines: &[&str], args: &[&str]) -> Command {
     let mut c = Command::new("osascript");
-    // `activate`: osascript is a background process and its box opens behind Finder.
-    c.args(["-e", "on run argv", "-e", "activate"]);
+    c.args(["-e", "on run argv"]);
     for l in lines {
         c.args(["-e", l]);
     }
@@ -16,12 +15,16 @@ fn script(lines: &[&str], args: &[&str]) -> Command {
     c
 }
 
-/// osascript(1): exit 0, or 1 with error -128 when the person cancels.
-fn run(lines: &[&str], args: &[&str]) -> Option<Output> {
-    script(lines, args).output().ok()
+/// `activate`: osascript is a background process and its box opens behind Finder.
+fn front<'a>(lines: &[&'a str]) -> Vec<&'a str> {
+    [&["activate"], lines].concat()
 }
 
-/// Not waited on: a crash or fatal error exits at once and the box outlives it.
+/// osascript(1): exit 0, or 1 with error -128 when the person cancels.
+fn run(lines: &[&str], args: &[&str]) -> Option<Output> {
+    script(&front(lines), args).output().ok()
+}
+
 const ERROR: &str = "display alert (item 1 of argv) message (item 2 of argv) as critical";
 const ASK: &str = "display dialog (item 2 of argv) with title (item 1 of argv) buttons {\"Cancel\", \"OK\"} default button \"OK\" cancel button \"Cancel\"";
 const FOLDER: &str = "return POSIX path of (choose folder with prompt (item 1 of argv))";
@@ -34,9 +37,10 @@ const FILES: [&str; 6] = [
     "return out",
 ];
 
+/// Not waited on: a crash or fatal error exits at once and the box outlives it.
 pub fn error(title: &str, text: &str) {
     eprintln!("{title}: {text}");
-    let _ = script(&[ERROR], &[title, text]).spawn();
+    let _ = script(&front(&[ERROR]), &[title, text]).spawn();
 }
 
 /// Waited on, unlike `error`: `launch::pick` opens the chooser again behind it.
@@ -77,11 +81,12 @@ mod tests {
     /// Ablation: the `"--"` in `script`.
     #[test]
     fn text_reaches_the_script_as_arguments_even_when_it_starts_with_a_dash() {
-        let out = run(&["return (item 1 of argv) & \"|\" & (item 2 of argv)"], &["-a \"b\"", "c"]).unwrap();
+        let out = script(&["return (item 1 of argv) & \"|\" & (item 2 of argv)"], &["-a \"b\"", "c"]).output().unwrap();
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim_end(), "-a \"b\"|c");
     }
 
-    /// osacompile(1) checks the grammar and shows nothing.
+    /// osacompile(1) checks the grammar and shows nothing. Ablation: `cancel button` in `ASK`,
+    /// misspelt.
     #[test]
     fn every_dialog_script_compiles() {
         let scripts: [&[&str]; 4] = [&[ERROR], &[ASK], &[FOLDER], &FILES];

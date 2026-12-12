@@ -176,14 +176,23 @@ mod imp {
         v.iter().map(|a| a.to_string()).collect()
     }
 
+    fn error_args(t: &str, title: &str, text: &str) -> Vec<String> {
+        match t {
+            "kdialog" => s(&["--title", title, "--error", text]),
+            _ => s(&["--error", "--no-wrap", "--title", title, "--text", text]),
+        }
+    }
+
     /// Not waited on: a crash or fatal error exits at once and the box outlives it.
     pub fn error(title: &str, text: &str) {
         eprintln!("{title}: {text}");
-        let args = |t: &str| match t {
-            "kdialog" => s(&["--title", title, "--error", text]),
-            _ => s(&["--error", "--no-wrap", "--title", title, "--text", text]),
-        };
-        tools().into_iter().find(|t| Command::new(t).args(args(t)).spawn().is_ok());
+        tools().into_iter().find(|t| Command::new(t).args(error_args(t, title, text)).spawn().is_ok());
+    }
+
+    /// #313: waited on; `launch::pick` opens the chooser again behind it.
+    pub fn tell(title: &str, text: &str) {
+        eprintln!("{title}: {text}");
+        run(|t| error_args(t, title, text));
     }
 
     pub fn ask(title: &str, text: &str) -> bool {
@@ -234,9 +243,9 @@ mod imp;
 
 pub use imp::*;
 
-/// A message the caller follows with another dialog. #313: only macOS's `error` returns
-/// before the box is read where that matters; `MessageBoxW` blocks.
-#[cfg(not(target_os = "macos"))]
+/// A message the caller follows with another dialog. `MessageBoxW` blocks, so
+/// `error` already waits here.
+#[cfg(windows)]
 pub fn tell(title: &str, text: &str) {
     error(title, text)
 }
