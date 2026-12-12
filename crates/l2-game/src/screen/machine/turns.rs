@@ -15,6 +15,8 @@ impl Machine {
 /// test inside it is a test of `g_screenId`
     /// message knows: see [`Machine::pump_messages`].
     pub fn update(&mut self, ctx: &mut Ctx) {
+        // B299, #304: one frame of the clip, whatever Game Speed's steps are.
+        ctx.game.films.speech_wait = ctx.game.films.speech_wait.saturating_sub(1);
         self.update_screens(ctx);
         self.keep_halt_on_top(ctx.game);
     }
@@ -212,6 +214,7 @@ impl Machine {
             if let Some(film) = tick_gate::season_skips_film(&self.ids(), depth) {
                 // Smk_Skip 0x0042DF30 -> Smk_OnFinished
                 ctx.game.films.finished = Some(film);
+                ctx.game.films.speech_wait = 0;
             }
             // FUN_0043AD25 00430000.c:6185 `g_screenId = 0;` under every screen [V]. [D] after
             // Season_Advance, not before (00490000.c:4716): the stack is presentation and

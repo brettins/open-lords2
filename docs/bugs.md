@@ -679,11 +679,11 @@ lord off. Reported by the maintainer; issues #224 and #299. [V] on the code; not
 original.
 
 Reproduced: `screens::movie::MovieScreen` ends on the last frame and leaves the clip playing.
-Presentation switch `l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the
-film's last frame until the clip's length has passed, so the next message opens after it; a click
-or a key still closes it at once, and with Speech off nothing is held. [D] The hold also keeps a
-still frame up when no message is queued, where the original closes the window over a line
-still playing.
+Presentation switch `l2_game::game::Quirks::film_waits_for_speech`: fixed, the window still
+closes on the film's last frame, and `Machine::pump_messages` pulls no new message until the
+clip's length has passed since the film opened (`Reel::speech_wait`), so the line ends over the
+map before the next message can stop it. A click or a key on the film closes it and ends the
+wait, and with Speech off nothing waits. Issue #304. [D]
 
 ## 2.10 Screens and navigation
 

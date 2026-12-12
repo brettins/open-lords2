@@ -21,6 +21,9 @@ pub struct Reel {
     /// which is the difference between `Smk_OnFinished` running and not. The
     /// battlefield reads it for `if (g_screenId == 0x2B) DAT_00568470 = 5001`.
     pub finished: Option<Film>,
+    /// B299 `[D]`, #304: ticks left of the clip `Msg_PlayVoice` (`0x004B35C1`) started over a
+    /// film; `Machine::pump_messages` pulls nothing until it is 0. Always 0 unless fixed.
+    pub speech_wait: u32,
 }
 
 impl Reel {
