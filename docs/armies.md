@@ -1503,7 +1503,8 @@ zero men fails to fulfill certain principles of medieval troop management"*; **f
 if a mercenary band is being hired, since the band supplies the men. [V]
 
 `Army_Destroy` (`0x004AA039`) reverses the name counter, clears the garrison and siege links,
-frees the slot and recomputes the realm's wage bill.
+frees the slot through `FUN_0046F0A9` (`0x0046F0A9`), which ends in `Army_RecountCountyTroops`, and
+recomputes the realm's wage bill. [D]
 
 ### 6.4 Wages — the missing half
 

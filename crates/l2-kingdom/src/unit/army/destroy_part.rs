@@ -46,8 +46,8 @@ pub fn destroy(
         }
     }
     units.remove(id);
-    // #293, `FUN_0046F0A9` (`00460000.c:8997`), from `Army_Destroy` (`004a0000.c:4268`): the record
-    // is zeroed, then `Army_RecountCountyTroops` (`0x004AD6C0`).
+    // #293 [V] `Army_Destroy` (`004a0000.c:4268`) calls `FUN_0046F0A9`, which zeroes the record
+    // (`FUN_0046EAD0`), then calls `Army_RecountCountyTroops` (`00460000.c:9003`).
     units.recount_county_troops(counties, realms);
     names.release(unit.owner, unit.name_index);
     refresh_wages(t, units, realms, unit.owner, difficulty);
