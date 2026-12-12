@@ -333,6 +333,10 @@ impl Game {
             let k = &mut self.kingdom;
             let l2_kingdom::Kingdom { counties, realms, campaign, .. } = k;
             campaign.mercenaries.hire(&mut campaign.units, counties, realms, id, band);
+            // #291, `Army_Create` (`0x004A9A9A`, `004a0000.c:4131`): `Mercenary_Hire` (`0x004AC7F3`),
+            // then `Army_RecountCountyTroops` (`0x004AD6C0`). [V] order read in the decompilation.
+            // [D] `create_army` has already recounted once; the original recounts only here.
+            campaign.units.recount_county_troops(counties, realms);
             l2_kingdom::unit::refresh_wages(
                 &k.tables,
                 &mut k.campaign.units,
