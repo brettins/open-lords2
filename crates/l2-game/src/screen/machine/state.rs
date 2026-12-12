@@ -166,7 +166,9 @@ impl Machine {
         // [I] ours, C272: in Modern, Escape over an armed `A` goes to the field (`m_key`), not the box.
         let armed = self.top_id() == Some(ScreenId::Battlefield)
             && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
-        let leaving = self.ids().contains(&ScreenId::Leave);
+        // [I] ours, N14: the original re-opens the box over itself and locks; ours answers the open box No
+        // (`ConfirmScreen::handle`).
+        let leaving = self.ids().iter().any(|id| matches!(id, ScreenId::Leave | ScreenId::Confirm(_)));
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !leaving
             && !armed

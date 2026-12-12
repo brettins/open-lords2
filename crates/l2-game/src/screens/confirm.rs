@@ -199,7 +199,12 @@ impl Screen for ConfirmScreen {
         self.press.take_clicks()
     }
 
-    fn handle(&mut self, event: Event, _ctx: &mut Ctx) -> Transition {
+    fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        // [I] ours, N14: `Machine::handle_event` opens no second box; Escape is the thumb down.
+        if event == Event::KeyDown(crate::input::Key::Escape) && !self.press.busy() {
+            self.redraw = true;
+            return self.answer(ctx, false);
+        }
         let fired = self.press.event(&CONFIRM_WIDGETS, event);
         if fired.is_some() || self.press.busy() {
             self.redraw = true;
