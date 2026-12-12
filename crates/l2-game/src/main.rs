@@ -83,8 +83,6 @@ struct App {
     frame_log: frame_log::FrameLog,
     /// [D] ours, #237: `None` shows the picture by `Machine::present`.
     card: Option<card::Card>,
-    /// `--safe-display` clears it.
-    card_allowed: bool,
     /// [D] ours, #223.
     repaint: l2_game::screen::repaint::Repaint,
 }
@@ -110,7 +108,7 @@ fn main() {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let launch::Args { dir, mods, sound, card, verify, net } = launch::args();
+    let launch::Args { dir, mods, sound, verify, net } = launch::args();
     let prefs = l2_game::prefs::load();
     let dir = launch::install_dir(dir, verify.is_none().then_some(&prefs));
     if let Some(path) = verify {
@@ -220,7 +218,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         remote: remote::Remote::from_env(),
         frame_log: frame_log::FrameLog::new(),
         card: None,
-        card_allowed: card,
         grab: Default::default(),
         repaint: Default::default(),
     };

@@ -13,8 +13,6 @@ pub(crate) struct Args {
     pub dir: Option<PathBuf>,
     pub mods: Option<PathBuf>,
     pub sound: bool,
-    /// [D] ours, #237: false keeps `card::Card` out.
-    pub card: bool,
     pub verify: Option<PathBuf>,
     pub net: Option<NetFlags>,
 }
@@ -31,7 +29,7 @@ pub(crate) struct NetFlags {
 }
 
 pub(crate) fn args() -> Args {
-    let mut a = Args { dir: None, mods: None, sound: true, card: true, verify: None, net: None };
+    let mut a = Args { dir: None, mods: None, sound: true, verify: None, net: None };
     let mut n = NetFlags { host: None, join: None, players: None, name: None, shield: None };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut it = argv.iter().peekable();
@@ -39,7 +37,6 @@ pub(crate) fn args() -> Args {
         match s.as_str() {
             "--mods" => a.mods = Some(PathBuf::from(it.next().unwrap_or_else(|| crate::usage()))),
             "--no-sound" => a.sound = false,
-            "--safe-display" => a.card = false,
             "--host" => {
                 let port = it.peek().and_then(|p| p.parse::<u16>().ok());
                 if port.is_some() {
