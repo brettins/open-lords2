@@ -1,4 +1,4 @@
-{ "reviewed": "43ba1e77caf368e6b6b57b579bb39b785867857d",
+{ "reviewed": "026ec81de4e9fb79712dc6a7bbb1965027c87aa4",
   "date": "2026-12-12",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 48,
@@ -6,5 +6,14 @@
       "note": "Start's trigger and order unchanged; only the quirk set passed to commit changed (own_quirks), and the original has no quirk set (#153 bugs page is ours)." },
     { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 108,
       "address": "0x004329EC", "verdict": "departure",
-      "note": "Campaign start's trigger unchanged; only the quirk set passed to row.settings changed (own_quirks), which has no counterpart in the original." }
+      "note": "Campaign start's trigger unchanged; only the quirk set passed to row.settings changed (own_quirks), which has no counterpart in the original." },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 161,
+      "address": "0x004344F2", "verdict": "departure",
+      "note": "[D] #300: refuses every seat under lockstep; Menu_AdvancedOptions :1573 admits the master (g_netIsMaster), as the comment says." },
+    { "file": "crates/l2-game/src/net/start.rs", "line": 65,
+      "address": "0x004419F9", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/net/start.rs", "line": 65,
+      "address": "0x004420AD", "verdict": "match",
+      "note": "" }
   ] }
