@@ -1,5 +1,5 @@
 //! [D] #303: a bug's explanation, in a box beside its row while the row is highlighted. Ours;
-//! the box is `ToolTip_Draw` 0x00476E95's, its fill and its one-pixel edge.
+//! the box is `ToolTip_Draw` 0x00476E95's, its fill and its one-pixel edge [V] (`docs/oracle-checks/check-303-bugs-tip.json`).
 use crate::input::Rect;
 use crate::shell::{font, Face, Pen};
 use crate::tooltip::{FILL, INK};

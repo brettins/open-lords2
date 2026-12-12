@@ -124,8 +124,8 @@ impl OptionsScreen {
         }
     }
 
-    /// #303: the pointer moved, so its rest starts over, as `FUN_00477131` on `g_mouseInputChanged`.
-    /// [D]: a box already up follows it to the next row, where `FUN_004770B8` drops a tip; no row, no box.
+    /// #303: the pointer moved, so its rest starts over, as `FUN_00477131` on `g_mouseInputChanged` [V].
+    /// [D]: a box already up follows it to the next row, where `FUN_004770B8` drops a tip [V]; no row, no box.
     pub(super) fn point_quirk(&mut self, at: Option<usize>) {
         self.rest = 0;
         if let (Some(was), Some(now)) = (self.hover, at) {
@@ -136,7 +136,7 @@ impl OptionsScreen {
     }
 
     /// #303: a frame. The box comes up once the pointer has been still on a row for `FUN_00477131`'s
-    /// rest, which `ToolTip_Draw` 0x00476E95 calls. [D]: whatever `g_optToolTips` says, since the
+    /// rest, which `ToolTip_Draw` 0x00476E95 calls [V]. [D]: whatever `g_optToolTips` says, since the
     /// box is the only place the explanation is.
     pub(super) fn rest_quirk(&mut self) {
         if self.hover.is_some() && !self.tip {

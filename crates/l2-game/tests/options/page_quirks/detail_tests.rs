@@ -101,7 +101,7 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
         let (line, detail) = (options::quirk_summary(row), options::quirk_detail(row));
         assert!(detail.len() > line.len() && detail != line, "{}: {detail}", row.entry);
         assert!(detail.is_ascii() && !detail.contains('_') && detail.contains("Fixed: "), "{}: {detail}", row.entry);
-        // #276: a row is a sentence; the code is the strip's last word. Ablation: `quirk_strip` without its code.
+        // #303: a row is a sentence; the code is the box's last word. Ablation: `quirk_strip` without its code.
         assert!(!line.contains(row.entry) && options::quirk_strip(row).ends_with(&format!("({})", row.entry)), "{}", row.entry);
     }
 }
