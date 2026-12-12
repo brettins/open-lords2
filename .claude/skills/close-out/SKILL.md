@@ -156,6 +156,9 @@ After:
 ```
 
 - Never write "reproduced" about a fix: to a tester it means the bug was seen.
+- A run that shows the reported problem again, even once, is `Fix not confirmed`. A second
+  try that passes does not change that, and "with gaps" is only for things that were not run.
+  It goes back to the session that wrote the fix (step 7), never to the maintainer to check.
 - The result is one of the four phrases. `Fix confirmed, with gaps` when the change was seen
   and part of the issue was not run. `Could not test` when the thing the issue reports was
   never reached. `Fix not confirmed` when it was reached and still looks wrong.
@@ -193,8 +196,13 @@ Never close the issue, set `Done`, or remove `needs play check`.
 
 ## 7. The fix is not confirmed
 
-The result reads `Fix not confirmed`. Add the label `fix not confirmed`. Tell the project manager
-in the same turn, with the issue, the build and what the frame showed. Do not fix it here.
+The note's title starts `**Not ready for QA:` and its result reads `Fix not confirmed`, with
+what the run showed. Add the label `fix not confirmed`, set the Status to `Todo`
+(`node tools/pm/status.js <n> todo`), and leave `needs play check` off. Send the run (save,
+steps, what was seen, the build) to the session that wrote the fix and ask it to run it
+again, explain it, fix it and add a test for the failing case. Tell the project manager in
+the same turn. Do not fix it here. The maintainer is never asked to check a fix that a run
+has seen fail.
 
 ## 8. Report
 

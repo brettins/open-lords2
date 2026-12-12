@@ -324,8 +324,10 @@ maintainer's own play:
 5. **In review.** The issue is open with GitHub's issue Status set to `In review`, and
    carries the label `needs play check`. A merge that closed it is undone with
    `gh issue reopen`. Only the maintainer moves it to `Done`, by closing it.
-6. **Fix not confirmed.** The note's result says so, the issue gets the label
-   `fix not confirmed` as well, and the project manager is told at once.
+6. **Fix not confirmed.** A run that shows the reported problem again, even once, is not
+   confirmed, whatever a second try does. The note says so, the issue gets the label
+   `fix not confirmed` and the Status `Todo`, and it goes back to the session that wrote the
+   fix, with the project manager told at once. It never goes to the maintainer to check.
 
 Show one note of a new shape to the maintainer before posting many. Thirty went up in a shape
 he had not seen, and all thirty were rewritten.
