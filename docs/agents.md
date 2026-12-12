@@ -299,9 +299,15 @@ maintainer's own play:
    (`git merge-base --is-ancestor <merge> <nightly commit>`), otherwise a release build of a
    commit on `main` that contains it (`bash tools/run/agent.sh cargo build -p l2-game --release`).
 2. **Test it**, headless, by the issue's **Where** and **Looks right when**, or the report
-   when it has neither. A save the report names is copied to a scratch home first.
-3. **Pictures.** The whole frame before and after, from that build and from the PR's own
-   `docs/shots/<branch>/` or a build of the merge's parent, at a size a person can read: a
+   when it has neither. A save the report names is copied to a scratch home first. Evidence
+   comes only from that build, launched as a process and driven through its own inputs (the
+   remote-control file, or `xdotool` on the run's own display). A test, an example program or
+   any other code that draws frames without running the game never makes a picture or a
+   recording of it. When the real run cannot be done, the result is `Could not test`
+   (#314: a "Fix confirmed" went up on recordings from a test program).
+3. **Pictures.** The whole frame before and after, from that build and from a build of the
+   merge's parent run the same way, never from the PR's `docs/shots/<branch>/` (its 640x480
+   frames come from `screens_shoot.rs`, which draws in-process), at a size a person can read: a
    640x480 capture scaled by a whole number with nearest-neighbour, a wide or high-resolution
    change captured at 1920x1080 or larger, and a second, enlarged pair of the changed area
    when it is small on the frame. They are GitHub attachments, uploaded through the
@@ -321,6 +327,7 @@ maintainer's own play:
    | **Ready for QA:** | the fix in a player's words, as what is now true |
    | **Fix is in:** | the nightly's date "or later", its commit, and `Fixed by PR #<n>` |
    | **Tested on:** / **Not tested on:** | the system, automated or by hand, window size or full screen, single player or network; then every platform, size and mode that was not run |
+   | **Run:** | the exact command launched, with `<scratch>` and `$LORDS2_DIR` for paths on this machine, and how it was driven |
    | **Result:** | exactly one of `Fix confirmed`, `Fix confirmed, with gaps`, `Fix not confirmed`, `Could not test` |
    | **Steps to confirm** | numbered, one action each, from starting the game, in the words on the menus |
    | **Expected:** | what the tester should see, and one sentence on how it looked before |
