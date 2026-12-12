@@ -39,8 +39,8 @@ pub fn trade(kingdom: &mut Kingdom, order: Order) -> Result<Receipt, Refusal> {
     if order.qty.checked_abs().and_then(|q| price.checked_mul(q)).is_none() {
         return Ok(Receipt::default());
     }
-    // `Merchant_Trade` (`0x004284CE`): both guards sit inside `if (realm != 0)`. Realm 0 arrives only
-    // from `Ai_BuyGood` (`0x004A4B12`), behind `price * qty <= purse`; B11a retracted (#299).
+    // [V] `Merchant_Trade` (`0x004284CE`): both guards sit inside `if (realm != 0)`; realm 0 arrives
+    // only from `Ai_BuyGood` (`0x004A4B12`), behind `price * qty <= purse` (#299).
     let owned = order.realm != 0;
     let mut receipt = Receipt::default();
 

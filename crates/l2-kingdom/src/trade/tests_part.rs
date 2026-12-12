@@ -187,6 +187,8 @@ mod tests {
         k.counties[1].purse = 5;
         k.counties[1].population = 0;
         let q = quote(T, Good::Grain, 100);
+        // [V] B11a retracted (#299): no caller passes realm 0 past `Ai_BuyGood` (`0x004A4B12`)'s purse test;
+        // this pins `Merchant_Trade` (`0x004284CE`)'s skip, not a state the game reaches.
         let r = trade(&mut k, Order::buy(Good::Grain, 100, q, 0, 1)).unwrap();
         assert_eq!(r.moved, 100);
         assert_eq!(k.counties[1].purse, 5 - 100 * q.buy, "the purse goes negative");
@@ -207,7 +209,7 @@ mod tests {
         // > about a defect of ours as though it were a rule of the game's, and
         // > the test that held it in place was written from the same reading.
         //
-        // > `docs/decisions.md` C149; `docs/bugs.md` B11a.
+        // > `docs/decisions.md` C149; `docs/bugs.md` B11a (retracted).
         assert_eq!(k.counties[1].grain, -10, "the store really does go negative");
     }
 
