@@ -28,6 +28,7 @@ mod fighter;
 mod save;
 pub use save::{end_of, end_tag};
 mod modern;
+mod modern_flag;
 mod modern_save;
 pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
 #[cfg(test)]

@@ -190,3 +190,51 @@ fn the_flag_ends_a_siege_with_the_garrison_alive() {
     assert_eq!((end.winner, end.cause), (SIDE_B, End::BrokeIn));
     assert!(b.r.men_of_side(SIDE_A) > 0, "the garrison stands");
 }
+
+/// One Modern order at the flag for the whole army, 160 archers of an AI garrison on the walls,
+/// no second order (#239's close-out run). Ablation: `self.keep_men_on_the_flag()` out of
+/// `modern_sweep`; the men the reforms pick are lost one after another and the flag falls with
+/// one defender left of 160, where it falls with 138.
+#[test]
+fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
+    let s = sheets!();
+    let level = 0;
+    let sheet = s.get(level).unwrap();
+    let field = castle::build(level, sheet);
+    let k = field.cells.iter().position(|c| c.flags & FLAG_KEEP != 0).expect("a keep");
+    let r = BattleRunner::deploy_siege_on_sheet(
+        field,
+        &castle::tables(sheet),
+        77,
+        Muster {
+            troops: &[
+                (Troop::Swordsmen, 120u32),
+                (Troop::Archers, 80),
+                (Troop::Peasants, 80),
+                (Troop::BatteringRams, 1),
+                (Troop::SiegeTowers, 1),
+            ],
+            owner: 1,
+            human: true,
+            mercenaries: None,
+        },
+        Muster {
+            troops: &[(Troop::Archers, 160u32)],
+            owner: 2,
+            human: false,
+            mercenaries: None,
+        },
+        level,
+    );
+    let army: Vec<u8> =
+        (0..r.fighters.len()).filter(|&i| r.fighters[i].side == SIDE_B).map(|i| i as u8).collect();
+    let mut b = Siege { r, flag: ((k % DIM) as u8, (k / DIM) as u8), army: army.clone(), foot: Vec::new() };
+    order(&mut b, Controls::Modern, &army);
+    while !b.r.siege.broke_in {
+        b.r.run(1);
+        assert!(b.r.tick < FRAMES && b.r.men_of_side(SIDE_B) > 0, "frame {}: the flag stands", b.r.tick);
+    }
+    let left = b.r.men_of_side(SIDE_A);
+    assert!(left >= 80, "frame {}: the flag fell with {left} of 160 defenders left", b.r.tick);
+    assert_eq!(b.r.conclusion().map(|c| (c.winner, c.cause)), Some((SIDE_B, End::BrokeIn)));
+}

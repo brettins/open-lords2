@@ -1,0 +1,97 @@
+{
+  "reviewed": "94d8719a62e92dc639600cfd1c07a6c81a2d0f2e",
+  "date": "2026-12-11",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/pathfind/search_part.rs",
+      "line": 123,
+      "address": "0x0047265D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/pathfind/search_part.rs",
+      "line": 142,
+      "address": "0x0047265D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/pathfind/search_part.rs",
+      "line": 147,
+      "address": "0x0047265D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 197,
+      "address": "0x0047265D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 198,
+      "address": "0x00472392",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 203,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 175,
+      "address": "0x00490A44",
+      "verdict": "departure",
+      "note": "[I] ours, C272: only a besieger's group converges on the keep cell"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 3,
+      "address": "0x00489654",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 4,
+      "address": "0x00489A62",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 20,
+      "address": "0x00489B8D",
+      "verdict": "departure",
+      "note": "[I] ours, C272: Modern sends the unit's free man with the shortest walk every 16 frames"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 27,
+      "address": "0x00489B8D",
+      "verdict": "departure",
+      "note": "[I] ours: only a human Modern besieger's unit"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 48,
+      "address": "0x00489B8D",
+      "verdict": "departure",
+      "note": "[I] ours: a man in a duel is sent only with no enemy beside him; the original's reform skips state 2 alone"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 80,
+      "address": "0x00490A44",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

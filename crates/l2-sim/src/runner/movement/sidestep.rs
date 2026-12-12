@@ -187,7 +187,24 @@ impl BattleRunner {
                     }
                 }
             }
-            Outcome::Unreachable => f.barred = f.barred.saturating_add(1),
+            // `00480000.c:6544-6557`: `barred + 1`, then `Path_NearestReachedNear` (`0x0047265D`)
+            // and `Path_Extract` to the cell it found; a route under 150 steps is taken (`:6558`).
+            Outcome::Unreachable => {
+                f.barred = f.barred.saturating_add(1);
+                // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man
+                // (`00470000.c:1052-1054`), no route.
+                // Ablation: `seam::no_orders_field` leaves the defence 52 of 129, the save 60.
+                let near = pathfind::nearest_reached_near(&grid, &search, start, dest)
+                    .filter(|&n| pathfind::chebyshev(start, n) >= 2);
+                if let Some(near) = near {
+                    let reached = pathfind::Search { outcome: Outcome::Found, cost: search.cost };
+                    let mut path = pathfind::extract(&grid, &reached, start, near);
+                    path.reverse();
+                    if !path.is_empty() && path.len() < pathfind::MAX_WAYPOINTS {
+                        self.fighters[i].path = path;
+                    }
+                }
+            }
         }
         // **`00480000.c:6583-6586`, the tail of the blocked arm**: `local_10`
         // still 2 or 3 — `FUN_004904EC` answered 8 and no route came back — is
