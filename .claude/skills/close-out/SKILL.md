@@ -13,8 +13,8 @@ session no longer exists (archived, or gone from the session list), and says so 
 The rule is docs/agents.md *Closing out*. Merged is not done: the issue goes to review only
 after the fix was tested on the build made from the merge.
 
-Every picture and recording comes from that build of the game, launched as in section 3 and
-driven through its own inputs. A test, an example program or any other code that draws frames
+Every picture and recording comes from the game itself: that build, and for "before" a build
+of the merge's parent, launched as in section 3 and driven through its own inputs. A test, an example program or any other code that draws frames
 without running the game is never evidence. If the real run cannot be done, the result is
 `Could not test` (#314). The note is a QA hand-off: a
 person who has never seen the session must be able to follow its steps and know what was and
@@ -148,7 +148,7 @@ other section:
 
 **Tested on:** <system>, <automated run with no screen attached | played by hand>, <window size or full screen>, <single player | network>. **Not tested on:** <every platform, size and mode not run: Windows, full screen, wide screen, 4K, a network game, as apply>.
 
-**Run:** `<the exact command launched, with <scratch> and $LORDS2_DIR for paths on this machine>`, driven by <the remote-control file | xdotool on the run's own display | hand>.
+**Run:** <for each build: `<the command as launched, with <scratch> and $LORDS2_DIR in place of paths on this machine>`, driven by <the remote-control file | xdotool on the run's own display | a person playing>>.
 
 **Result: <Fix confirmed | Fix confirmed, with gaps | Fix not confirmed | Could not test>** (see "Not covered")
 
@@ -184,9 +184,10 @@ After:
   is older than the nightly named, say which commit was tested and list the nightly itself as
   not tested.
 - A hand-off for a visible change always shows its pictures in the note. If no picture
-  exists, take one. Only a change with nothing to see has no pictures, and its note says
-  `**Pictures:** none:` and why. Never name a folder, a file on someone's disk, or
-  `docs/shots/` in anything posted to GitHub: upload the picture and show it.
+  exists, take one from a real run, or the result is `Could not test`. Only a change with
+  nothing to see has no pictures, and its note says `**Pictures:** none:` and why. Never name
+  a folder, a file on someone's disk, or `docs/shots/` in anything posted to GitHub: upload the
+  picture and show it. The **Run:** line writes paths as `<scratch>` and `$LORDS2_DIR`.
 - Something seen on the way that is not this fix goes to the project manager, not in the note.
 
 Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 5).
