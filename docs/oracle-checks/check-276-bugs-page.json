@@ -1,0 +1,13 @@
+{ "reviewed": "ca449e908d3daf5f254fce2c50eb06ada7357ba7",
+  "date": "2026-12-11",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 179,
+      "address": "0x0040F7D3", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/screen.rs", "line": 187,
+      "address": "0x004B29BE", "verdict": "departure",
+      "note": "ours: Up/Down/Space on the bugs page; WM_KEYDOWN 1903-2057 has no 0x26/0x28, Space reaches FUN_00401d26 gated by DAT_005aeb78" },
+    { "file": "crates/l2-game/src/shell/mod.rs", "line": 242,
+      "address": "0x005C9A90", "verdict": "match",
+      "note": "" }
+  ] }

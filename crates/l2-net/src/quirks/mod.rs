@@ -72,6 +72,7 @@
 //! **not** variants here — they are rows in that catalogue marked unswitchable,
 //! with the reason written down.
 
+mod detail;
 mod impls;
 pub use impls::Section;
 

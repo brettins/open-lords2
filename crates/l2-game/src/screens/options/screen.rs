@@ -9,69 +9,21 @@ use crate::press::{Kind, Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
 
-
-const QUIRK_ROW_H: i32 = 16;
-const QUIRK_LIST_X: i32 = 0x30;
-/// [D] #153: one row lower than C283's 0x70, for [`QUIRK_NOTE`] above the parent line.
-const QUIRK_LIST_Y: i32 = 0x80;
-const QUIRK_BOX_X: i32 = 0x20;
-const QUIRK_PARENT: (i32, i32) = (0x20, 0x68);
-const QUIRK_NOTE_AT: (i32, i32) = (0x20, 0x52);
-/// [D] #153: the default, said once in a player's words.
-pub const QUIRK_NOTE: &str = "Unticked bugs play as in the original game. Tick one to fix it.";
-const QUIRK_BOX: i32 = 12;
-/// [D] issue #110: a row's text stops 8 px short of the arrows' and OK's column.
-pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
-/// [D] issue #110: in a network game a locked row keeps this and gives up the end of its summary.
-pub const QUIRK_LOCK: &str = "  (fixed online)";
-
-/// [D] issue #110: `entry  summary` with `lock` after it, the summary cut to `...` until it fits in `room`.
-pub fn quirk_line(entry: &str, summary: &str, lock: &str, room: i32, width: impl Fn(&str) -> i32) -> String {
-    let whole = format!("{entry}  {summary}{lock}");
-    if width(&whole) <= room {
-        return whole;
-    }
-    let mut cut: Vec<char> = summary.chars().collect();
-    while cut.pop().is_some() {
-        let kept: String = cut.iter().collect();
-        let line = format!("{entry}  {}...{lock}", kept.trim_end_matches([' ', ',']));
-        if width(&line) <= room {
-            return line;
-        }
-    }
-    format!("{entry}{lock}")
-}
-
 pub struct OptionsScreen {
-    page: Page,
-    hover: Option<usize>,
-    hover_parent: bool,
-    top: usize,
+    pub(super) page: Page,
+    /// #276: the bug pointed at, or reached with Up and Down.
+    pub(super) hover: Option<usize>,
+    pub(super) hover_parent: bool,
+    pub(super) top: usize,
     /// **`Widget_Test`'s per-record state for the page's table** — the press
     /// timer at `+0x0D` that holds the pressed frame up and fires the handler
     /// when it runs out. See [`Row::kind`].
-    press: Press,
+    pub(super) press: Press,
 }
 
 impl OptionsScreen {
     pub fn new(page: Page) -> OptionsScreen {
         OptionsScreen { page, hover: None, hover_parent: false, top: 0, press: Press::new() }
-    }
-
-    pub fn quirk_top(&self) -> usize {
-        self.top
-    }
-
-    fn scroll_quirks(&mut self, down: bool) {
-        let max = quirk_items().len().saturating_sub(QUIRK_ROWS);
-        self.top = if down { (self.top + 1).min(max) } else { self.top.saturating_sub(1) };
-    }
-
-    /// [D] issue #107: an arrow that cannot move is not drawn. `Widget_Draw` 0x0040CFD2 has no
-    /// such frame [V], only the base and the pressed one, so the end state is ours.
-    pub fn quirk_arrows_shown(&self) -> [bool; 2] {
-        let max = quirk_items().len().saturating_sub(QUIRK_ROWS);
-        [self.top > 0, self.top < max]
     }
 
     /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
@@ -85,28 +37,6 @@ impl OptionsScreen {
             }
         }
         table
-    }
-
-    /// [D] issue #107: which bugs are in view, headings not counted; #153: "Showing", so it does not
-    /// read as a range of B-codes. SaveLoad_DrawStatus 0x004149EC shows no position [V], so this is ours.
-    pub fn quirk_span(&self) -> String {
-        let bugs: Vec<usize> = quirk_items()
-            .into_iter()
-            .skip(self.top)
-            .take(QUIRK_ROWS)
-            .filter_map(|it| match it {
-                QuirkItem::Bug(i) => Some(i + 1),
-                QuirkItem::Heading(_) => None,
-            })
-            .collect();
-        let total = quirk_rows().len();
-        format!("Showing {}-{} of {total}", bugs.first().unwrap_or(&0), bugs.last().unwrap_or(&0))
-    }
-
-    /// #153: the line a bug row sits on, when it is in view.
-    pub fn quirk_slot(&self, row: usize) -> Option<usize> {
-        let at = quirk_items().iter().position(|it| *it == QuirkItem::Bug(row))?;
-        (self.top..self.top + QUIRK_ROWS).contains(&at).then(|| at - self.top)
     }
 
     pub fn page(&self) -> Page {
@@ -142,25 +72,6 @@ impl OptionsScreen {
                 toggle(other, ctx);
                 Transition::Stay
             }
-        }
-    }
-
-    pub fn parent_hit() -> Rect {
-        Rect::new(QUIRK_PARENT.0, QUIRK_PARENT.1, QUIRK_BOX, QUIRK_BOX)
-    }
-
-    pub fn quirk_hit(slot: usize) -> Rect {
-        Rect::new(QUIRK_BOX_X, QUIRK_LIST_Y + slot as i32 * QUIRK_ROW_H, QUIRK_BOX, QUIRK_BOX)
-    }
-
-    /// #153: the bug under (x, y), as an index into [`quirk_rows`]; a heading is none.
-    pub fn quirk_at(top: usize, x: i32, y: i32) -> Option<usize> {
-        let items = quirk_items();
-        let slot = (0..QUIRK_ROWS.min(items.len().saturating_sub(top)))
-            .find(|s| OptionsScreen::quirk_hit(*s).contains(x, y))?;
-        match items[top + slot] {
-            QuirkItem::Bug(i) => Some(i),
-            QuirkItem::Heading(_) => None,
         }
     }
 }
@@ -218,7 +129,11 @@ impl Screen for OptionsScreen {
             Event::Pointer { x, y } => {
                 self.press.event(&self.widgets(), event);
                 if self.page.is_quirks() {
-                    self.hover = OptionsScreen::quirk_at(self.top, x, y);
+                    // [D] #276: a heading or a gap between rows keeps the last bug's explanation up.
+                    match OptionsScreen::quirk_at(self.top, x, y) {
+                        None if OptionsScreen::quirk_list_area().contains(x, y) => {}
+                        at => self.hover = at,
+                    }
                     self.hover_parent = OptionsScreen::parent_hit().contains(x, y);
                 } else {
                     self.hover = None;
@@ -263,10 +178,24 @@ impl Screen for OptionsScreen {
                     set_all_quirks(reproduced, ctx.game);
                     return Transition::Stay;
                 }
-                let rows = quirk_rows();
                 if let Some(i) = OptionsScreen::quirk_at(self.top, x, y) {
-                    let now = quirk_reproduced(rows[i], ctx.game);
-                    set_quirk(rows[i], !now, ctx.game);
+                    toggle_quirk(i, ctx.game);
+                }
+                Transition::Stay
+            }
+
+            // [D] #276; App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP or VK_DOWN case (004b0000.c:1903-2057) [V].
+            // arm: ours/options-quirks-keys key
+            Event::KeyDown(key) if self.page.is_quirks() => {
+                match key {
+                    Key::Up => self.step_quirk(false),
+                    Key::Down => self.step_quirk(true),
+                    Key::Space => {
+                        if let Some(i) = self.hover {
+                            toggle_quirk(i, ctx.game);
+                        }
+                    }
+                    _ => {}
                 }
                 Transition::Stay
             }
@@ -353,52 +282,9 @@ impl OptionsScreen {
             );
         }
     }
-
-    fn draw_quirks(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
-        let ink = &ctx.assets.ink;
-        let (hx, hy) = self.page.heading_at();
-        pen.heading(canvas, hx, hy, "The original game's bugs", font::TEXT);
-
-        pen.body(canvas, QUIRK_NOTE_AT.0, QUIRK_NOTE_AT.1, QUIRK_NOTE, font::TEXT);
-        check_box(canvas, QUIRK_PARENT.0, QUIRK_PARENT.1, quirk_parent_tick(ctx.game), self.hover_parent);
-        let parent = format!("Bugs fixed: {}", quirk_fixes_word(ctx.game, false));
-        pen.body(canvas, QUIRK_PARENT.0 + 20, QUIRK_PARENT.1 - 2, &parent, font::TEXT);
-        let span = self.quirk_span();
-        pen.body(canvas, QUIRK_TEXT_RIGHT - pen.body_width(&span), QUIRK_PARENT.1 - 2, &span, font::TEXT);
-
-        let room = QUIRK_TEXT_RIGHT - QUIRK_LIST_X;
-        let rows = quirk_rows();
-        for (slot, item) in quirk_items().into_iter().skip(self.top).take(QUIRK_ROWS).enumerate() {
-            let y = QUIRK_LIST_Y + slot as i32 * QUIRK_ROW_H;
-            let i = match item {
-                QuirkItem::Bug(i) => i,
-                QuirkItem::Heading(section) => {
-                    draw_divider(canvas, pen, section.heading(), (QUIRK_BOX_X, QUIRK_TEXT_RIGHT), y - 2);
-                    continue;
-                }
-            };
-            let row = &rows[i];
-            let ticked = quirk_ticked(*row, ctx.game);
-            check_box(canvas, QUIRK_BOX_X, y, u8::from(ticked), self.hover == Some(i));
-            let lock = if quirk_locked(*row, ctx.game) { QUIRK_LOCK } else { "" };
-            let line = quirk_line(row.entry, quirk_summary(*row), lock, room, |s| pen.body_width(s));
-            pen.body(canvas, QUIRK_LIST_X, y - 2, &line, font::TEXT);
-        }
-
-        let shown = self.quirk_arrows_shown();
-        for (i, (x, y, frame)) in QUIRK_SCROLL.into_iter().enumerate().filter(|(i, _)| shown[*i]) {
-            if !pen.system_frame(canvas, frame + usize::from(self.press.is_pressed(i)), x, y) {
-                shell::button_recess(canvas, x, y, WIDGET, WIDGET);
-            }
-        }
-
-        if ctx.game.prefs.debug_overlay {
-        l2_view::text::draw(canvas, QUIRK_PARENT.0, 0x1C4, "OURS: THE ORIGINAL HAS NO SUCH PAGE. SEE DOCS/BUGS.MD", ink.dim);
-        }
-    }
 }
 
-/// [D] C290: the caption centred between `x0` and `x1`, a rule either side; #153's group headings too.
+/// [D] C290: the caption centred between `x0` and `x1`, a rule either side.
 fn draw_divider(canvas: &mut Canvas, pen: &Pen, caption: &str, (x0, x1): (i32, i32), y: i32) {
     let w = pen.body_width(caption);
     let tx = x0 + (x1 - x0 - w) / 2;
@@ -410,17 +296,3 @@ fn draw_divider(canvas: &mut Canvas, pen: &Pen, caption: &str, (x0, x1): (i32, i
 
 /// [D] C290: the rule's height under the caption's top, the body font's middle.
 const DIVIDER_RULE_DY: i32 = 8;
-
-fn check_box(canvas: &mut Canvas, x: i32, y: i32, state: u8, hover: bool) {
-    // [D] C283: an outline, dark when ticked, as a check box reads on the parchment.
-    let edge = if hover { font::HIGHLIGHT } else { font::TEXT };
-    let n = QUIRK_BOX;
-    for (rx, ry, w, h) in [(x, y, n, 1), (x, y + n - 1, n, 1), (x, y, 1, n), (x + n - 1, y, 1, n)] {
-        canvas.fill_rect(rx, ry, w, h, edge);
-    }
-    match state {
-        1 => canvas.fill_rect(x + 3, y + 3, n - 6, n - 6, font::TEXT),
-        2 => canvas.fill_rect(x + 3, y + n / 2 - 1, n - 6, 2, font::TEXT),
-        _ => {}
-    }
-}

@@ -3,6 +3,7 @@
 mod quirk_tests;
 pub use quirk_tests::*;
 mod scroll_tests;
+mod detail_tests;
 mod wording_tests;
 
 use super::*;
@@ -35,3 +36,8 @@ pub(crate) fn reveal(screen: &mut OptionsScreen, game: &mut Game, assets: &Asset
     }
 }
 
+/// #276: a bug's row, scrolled into view.
+pub(crate) fn hit(screen: &mut OptionsScreen, game: &mut Game, assets: &Assets, row: usize) -> l2_game::input::Rect {
+    let slot = reveal(screen, game, assets, row);
+    OptionsScreen::quirk_hit(screen.quirk_top(), slot)
+}

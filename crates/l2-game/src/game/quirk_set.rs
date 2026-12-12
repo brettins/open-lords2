@@ -167,5 +167,21 @@ impl Quirks {
             }
         }
     }
+    /// [D] #276: the bugs page's longer text for one field, as `l2_net::Quirk::detail`.
+    pub fn detail(field: &str) -> &str {
+        match field {
+            // B64; screens/county/strip/draw/main.rs.
+            "grey_county_name" => "On a county you do not own, the name keeps the pale yellow edge made for the parchment of your own counties. Fixed: it gets the black and grey edge of the line beneath it.",
+            // B280; screen/pace.rs.
+            "even_game_speed" => "Each notch adds little until the last, which jumps from 83 to 500 steps a second, and 0 freezes the turn and the battle. Fixed: every notch is an even step, and 0 still moves.",
+            // B293; audio/director/mod.rs.
+            "music_hears_new_county" => "The music changes as your share of the map grows, but the county that takes you past a mark is not counted until a later screen. Fixed: it is counted at once.",
+            // B298; screens/map/events/methods/screen_impl.rs.
+            "units_in_depth_order" => "Armies and merchants are drawn after every herd and flag, so a merchant behind a pasture stands on its cows. Fixed: units, herds and flags are drawn back to front together.",
+            // B299; screens/movie.rs.
+            "film_waits_for_speech" => "A fallen lord's last words can outlast the short film, and the next message cuts them off. Fixed: the last frame stays until the speech ends; a click still skips it.",
+            other => Self::summary(other),
+        }
+    }
 }
 
