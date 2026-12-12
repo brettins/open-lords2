@@ -9,6 +9,7 @@ mod app_frame;
 mod events;
 mod frame_log;
 mod card;
+mod perf;
 
 mod app;
 mod grab;
