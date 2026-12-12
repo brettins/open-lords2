@@ -138,7 +138,7 @@ pub fn settings_lines(link: &Link) -> Option<[String; 2]> {
     }
     let (kept, all) = crate::net::fixes(&link.roster).tally();
     let whose = match host_name(link) {
-        _ if !link.roster.saved.is_empty() => "The saved game's settings".to_string(),
+        _ if !link.roster.saved.is_empty() => "The game's settings".to_string(),
         Some(name) => format!("{name}'s settings"),
         None => "The host's settings".to_string(),
     };

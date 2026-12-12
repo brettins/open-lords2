@@ -1570,7 +1570,7 @@ host's roster.
 ## 6.3a Presentation quirks are a second set, and they do not go on `Options`
 
 **§6.3's argument is about quirks that change a rule.** All three of its constraints follow
-from that — reach the simulation as a value, be agreed in the lobby handshake, be stamped into
+from that — reach the simulation as a value, be agreed in the lobby, be stamped into
 replays — and all three are the reason a behavioural quirk costs a `save::VERSION` bump.
 
 **None of them applies to a defect you can only see.** B64 is a text shadow colour. It cannot

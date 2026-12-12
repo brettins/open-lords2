@@ -33,7 +33,11 @@ fn resume() {
     let resume = Resume::of(&saved, bytes);
     // #300. Ablation: `fixes` in `Resume::of`.
     assert_eq!(resume.fixes, saved.kingdom.options.quirks.online());
-    let (host, port) = kit::host_of(&assets, Some(resume));
+    let fixes = resume.fixes;
+    let mut own = l2_kingdom::Quirks::FAITHFUL;
+    own.set_reproduced(l2_kingdom::Quirk::AiUnrestDeadBand, false);
+    assert_ne!(own.online(), fixes);
+    let (host, port) = kit::host_fixing(&assets, Some(resume), own);
     let mut seats = vec![host, Seat::joiner("Eleanor", 9, port), Seat::joiner("Matilda", 1, port)];
     let t0 = Instant::now();
     while seats[0].game.net.roster.len() < 3 {
@@ -42,6 +46,8 @@ fn resume() {
         std::thread::sleep(Duration::from_millis(1));
     }
     let roster = &seats[0].game.net.roster;
+    // #300. Ablation: `|r| r.fixes` in `net::link::lobby`'s Host arm.
+    assert_eq!(roster.fixes, fixes.bits(), "a continued game keeps the save's fixes, not the host's own");
     let seat_of = |name: &str| roster.players.iter().find(|p| p.name == name).map(|p| (p.slot, p.realm)).unwrap();
     assert_eq!(seat_of("Richard").1, realms[0], "the host's install claims its realm");
     assert_eq!(seat_of("Matilda").1, realms[1], "Matilda's install claims hers");

@@ -248,8 +248,10 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::Wide => ctx.game.prefs.wide = !on,
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,
         Setting::VideoScanlines => ctx.game.prefs.video_scanlines = !on,
-        // [D] #300: in a network game the host set it; here it only shows, as C257.
-        Setting::BattleZoom if ctx.game.net.lockstep => {}
+        // [D] #300: in a network game the host set it; the row shows it and a click says so.
+        Setting::BattleZoom if ctx.game.net.lockstep => {
+            ctx.game.net.notice = Some((crate::screens::battlefield::ZOOM_HELD.into(), crate::net::NOTICE));
+        }
         Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out = !on,
         // [D] C301: on keeps this run's tips; off keeps none, as `App_WinMain` 00400000.c:8251.
         Setting::TipsOnce => {

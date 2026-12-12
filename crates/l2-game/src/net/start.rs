@@ -27,7 +27,7 @@ pub fn hello(tables: &Tables, seed: u64, slot: PlayerSlot) -> Hello {
     }
 }
 
-/// #300: the rule fixes a network game plays: the host's, from its roster, with
+/// #300: the rule fixes a network game plays: the host's, from its roster, plus
 /// every [`l2_net::Quirk::fixed_online`] bug. Identical on every peer because it has one source.
 pub fn fixes(roster: &l2_net::Roster) -> Quirks {
     Quirks::from_bits(roster.fixes).online()
@@ -60,6 +60,8 @@ pub fn new_game(
         detail: "the host's setup did not decode".into(),
     })?;
     let seats = seats(start);
+    // NetCmd_ReadStartGame 0x004419F9: every peer commits what the host sent
+    // (NetCmd_WriteSetupOptions 0x004420AD), never its own. The quirk set is ours, #300.
     let settings = setup.settings(seats.len(), fixes(&start.roster));
     let mut people = [0u8; MAX_REALMS];
     for (p, &(_, realm)) in start.roster.players.iter().zip(&seats) {

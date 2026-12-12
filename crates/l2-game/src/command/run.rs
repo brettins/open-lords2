@@ -157,11 +157,15 @@ impl Order for SetQuirk {
     type Reply = ();
     fn run(self, game: &mut Game) {
         // [D] #300: a network game keeps the fixes its host started it with, on every seat.
-        // Menu_AdvancedOptions 0x004344F2 00430000.c:1573 lets the master change its four rules.
+        // [V] Menu_AdvancedOptions 0x004344F2 00430000.c:1573 lets the master change its four rules.
         if game.net.lockstep {
             return;
         }
         game.kingdom.options.quirks.set_reproduced(self.quirk, self.reproduced);
+        // #300: after `net::continue_alone` the player's own set is kept aside; a tick is theirs too.
+        if let Some(own) = &mut game.net.own_fixes {
+            own.set_reproduced(self.quirk, self.reproduced);
+        }
         // B275: the grain forecast reads the switch through `Grain_FieldShare` (`0x0044D281`).
         if self.quirk == l2_net::Quirk::LostFieldCutsCropAgain {
             for id in 1..=game.kingdom.county_count {

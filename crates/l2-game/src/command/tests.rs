@@ -245,6 +245,10 @@ fn a_lockstep_game_keeps_the_fixes_it_started_with() {
     g.net.lockstep = false;
     SetQuirk { quirk: exploit, reproduced: true }.run(&mut g);
     assert!(g.kingdom.options.quirks.reproduces(exploit), "single player keeps the toggle");
+    // Ablation: the `own_fixes` arm of `SetQuirk::run`.
+    g.net.own_fixes = Some(l2_net::Quirks::FAITHFUL.online());
+    SetQuirk { quirk: Quirk::HarvestIgnoresLabourCap, reproduced: false }.run(&mut g);
+    assert!(g.own_quirks().is_fixed(Quirk::HarvestIgnoresLabourCap), "a tick made alone is the player's own too");
 }
 
 /// Ablation: the B275 `refresh_estimates` loop in `SetQuirk::run`.

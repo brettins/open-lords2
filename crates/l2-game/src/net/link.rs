@@ -310,8 +310,9 @@ pub fn lobby(
     started.or_else(|| d.lobby().started().cloned().filter(|_| link.hosting))
 }
 
-/// #300: the session is over, so the world's rule fixes are this player's own again,
-/// and the bugs page and the next game read one set. B275's forecast as `SetQuirk::run`.
+/// #300: the player has left the game, so the world's rule fixes are their own again, and
+/// the bugs page and the next game read one set. Refreshes every county's grain forecast
+/// as `SetQuirk::run` does (B275).
 pub fn restore_own(game: &mut Game) {
     let Some(own) = game.net.own_fixes.take() else { return };
     game.kingdom.options.quirks = own;
@@ -321,9 +322,10 @@ pub fn restore_own(game: &mut Game) {
 }
 
 /// `[D]` the session is over: this world is single-player from here (C240).
+/// #300: the game keeps the fixes it was played with, as a loaded save does; the player's
+/// own stay in `own_fixes` for their next game (`Game::own_quirks`).
 pub fn continue_alone(game: &mut Game) {
-    restore_own(game);
-    let identity = game.net.identity.take();
-    game.net = Link { identity, ..Link::default() };
+    let (identity, own_fixes) = (game.net.identity.take(), game.net.own_fixes);
+    game.net = Link { identity, own_fixes, ..Link::default() };
     game.multiplayer = false;
 }

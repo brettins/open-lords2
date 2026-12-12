@@ -619,7 +619,8 @@ commands. The set must be identical on every peer before the first tick.
 
 The handshake used to get that by comparing: `Hello::quirks`, and a refusal that
 sent the joiner to tick boxes until its list matched the host's. A mismatch is
-the right refusal only when the joiner **cannot** take the host's value: another build, another protocol, other mod tables. A quirk set is
+the right refusal only when the joiner **cannot** take the host's value: another
+build, another protocol, other mod tables. A quirk set is
 one `u64` that every copy of one build reads alike, and the build is already
 checked. So the host's set travels in `Roster::fixes`, in every roster and in
 `Start`, and each peer builds from it (`l2_game::net::fixes`). One source makes
@@ -628,21 +629,15 @@ is the shape this section gives the seed and the setup options.
 
 A joiner's own set never reaches the session. `Link::own_fixes` keeps it while
 the session runs and `net::restore_own` writes it back to the world when the
-session ends, so outside a network game the world's set is the player's own, as
-it is in single player. A save still carries its game's set and a load adopts it,
-a network game's autosave included. A network game's set does not change while
-it runs: `SetQuirk` is refused under lockstep, on every seat, so no player
-changes the rules under the others.
+player leaves. A game carried on alone (`continue_alone`) keeps the set it was
+played with, and the player's own waits in `own_fixes` for their next game. A
+save carries the set its game played and a load adopts it, a network autosave
+included. A network game's set does not change while it runs: `SetQuirk` is
+refused under lockstep, on every seat, so no player changes the rules under the
+others.
 
-**The battlefield zoom (C291) travels the same way, for another reason.** It
-cannot change a turn, so nothing would desync. But a seat zoomed out sees four
-times the field of one that is not, and the players did not agree to that. The
-host's `Prefs::battle_zoomed_out` goes out as `Roster::far_battles`; under
-lockstep `Game::battle_zoomed_out` reads it and the Z key and the Options row
-are held. Each player's own preference is untouched in `prefs.ini`.
-
-Three things about that placement are worth stating, because each is a decision
-somebody could reasonably make the other way:
+Three things about the quirk set's placement are worth stating, because each is a
+decision somebody could reasonably make the other way:
 
 * **It is its own field, not folded into `ruleset_hash`.** A quirk set is the
   host's choice on a settings page; a ruleset is a mod list. Hashing them together
@@ -660,6 +655,15 @@ divergence (dumped, then resynced: C256). But only at the first tick a quirk *to
   failure mode inverted. Presentation quirks live on `Assets`, above every crate
   that computes anything, and `crates/l2-testkit/tests/quirks_catalogue/main.rs`
   fails if one is filed in the other home.
+
+**The battlefield zoom (C291) travels the same way, for another reason.** It
+cannot change a turn, so nothing would desync. But a seat zoomed out sees more
+of the field than one that is not, and nothing in the room lets the players
+agree to it. The host's `Prefs::battle_zoomed_out` goes out as
+`Roster::far_battles`; under lockstep `Game::battle_zoomed_out` reads it and the
+Z key and the Options row are held. A preference, not a quirk: it is given, not
+compared, so nothing refuses. Each player's own preference is untouched in
+`prefs.ini`.
 
 ### Enforcing this
 

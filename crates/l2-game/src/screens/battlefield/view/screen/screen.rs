@@ -20,7 +20,7 @@ use crate::shell::{font, Pen};
 use crate::turn::{self, TurnStep};
 
 /// [D] #300: Z in a network battle; the zoom is `Roster::far_battles`.
-pub const ZOOM_HELD: &str = "The host set the battlefield zoom for this game.";
+pub const ZOOM_HELD: &str = "Zoom is the same for every player.";
 
 impl Screen for BattlefieldScreen {
     /// C300: the field widens either side of the original window; the panel keeps
@@ -227,7 +227,7 @@ impl Screen for BattlefieldScreen {
             // C291, `[D]` ours: Z zooms the field out to 16-pixel cells and back, both schemes.
             // arm: ours/battle-zoom-key key
             Event::KeyDown(Key::Char('Z')) => {
-                // [D] #300: in a network game the zoom is the host's and the key says so.
+                // [D] #300: in a network game the zoom is the host's on every seat and the key says so.
                 if ctx.game.net.lockstep {
                     ctx.game.net.notice = Some((ZOOM_HELD.into(), crate::net::NOTICE));
                     return Transition::Stay;
