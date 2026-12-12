@@ -13225,7 +13225,8 @@ started with no bit set and met every tip once more. `[I]` a build from before t
 `prefs.ini` without it, and a branch behind `main` still had the test that writes the player's
 real file. So the bits have a file no older build writes, written before `prefs.ini` on every
 save; and a `prefs.ini` with no `tips.read` beside it is an install already played, whose tips
-are all read. Only an install with neither file meets the tips. `TipsRead=` is no longer read.
+are all read. Only an install with neither file meets the tips. `TipsRead=` is still written,
+for a build between the two changes that reads it, and never read.
 **The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
 `prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
 a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone

@@ -77,6 +77,7 @@ const KEYS: &[(&str, &str)] = &[
     ("Wide", "ours"), // [D] ours: C282 widescreen.
     ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
     ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
+    ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
     ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
@@ -207,6 +208,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "Wide" => i32::from(p.wide),
         "VideoScanlines" => i32::from(p.video_scanlines),
         "TipsOnce" => i32::from(p.tips_once),
+        "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
         "KeepMouse" => i32::from(p.keep_pointer),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
@@ -303,8 +305,7 @@ pub fn decode(text: &str) -> Prefs {
 pub fn load() -> Prefs {
     let Some(path) = path() else { return Prefs::default() };
     let text = std::fs::read_to_string(&path).ok();
-    let dir = path.parent().expect("a file in the folder");
-    Prefs { tips_read: crate::tip::kept::load(dir, text.is_some()), ..text.as_deref().map_or_else(Prefs::default, decode) }
+    Prefs { tips_read: crate::tip::kept::load(&path, text.is_some()), ..text.as_deref().map_or_else(Prefs::default, decode) }
 }
 
 /// `Options_Save`. [D] ours: called whenever the block changes, not once after
@@ -338,10 +339,9 @@ fn write(p: &Prefs, install: Option<&Path>) -> Result<PathBuf, crate::saves::Err
     if let Some(d) = install {
         text.push_str(&format!("{INSTALL_KEY}={}\n", d.display()));
     }
-    // [D] C301, #187: the record first, so a `prefs.ini` this build wrote has one beside it.
-    let kept = crate::tip::kept::save(path.parent().expect("a file in the folder"), p.tips_read);
+    // [D] C301, #187: the record first; its failure waits for `Options_Save` 0x004AE15F's own write.
+    let kept = crate::tip::kept::save(&path, p.tips_read);
     crate::saves::replace(&path, text.as_bytes())?;
-    // [D] C301: a record that failed is reported, after `Options_Save` 0x004AE15F's own write.
     kept?;
     Ok(path)
 }

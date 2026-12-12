@@ -69,6 +69,8 @@ fn the_tips_read_are_kept_in_a_file_an_older_build_does_not_write() {
     let p = Prefs { tips_read: 0b101, ..d };
     prefs::save(&p).expect("a scoped folder");
     assert_eq!(prefs::load(), p);
+    assert!(encode(&p).contains("\nTipsRead=5\t"), "#187: still written, for a build of #198 that reads it");
+    assert_eq!(decode(&encode(&p)).tips_read, 0, "and never read");
     let ini = prefs::path().expect("scoped");
     let old: String = encode(&p).lines().filter(|l| !l.starts_with("Tips")).map(|l| format!("{l}\n")).collect();
     std::fs::write(&ini, old).unwrap();
