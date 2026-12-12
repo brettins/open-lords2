@@ -1,0 +1,19 @@
+{ "reviewed": "9872df374fcaa1f268df8edf356f59353c2dfc49",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/prefs.rs", "line": 79,
+      "address": "0x004AE15F", "verdict": "departure",
+      "note": "C301: TipsRead= leaves the key table; Options_Save writes only g_options (0x468 bytes from 0x0053F1E0), g_tipShown 0x004F0298 lies outside it, so the original persists no tips read; the other keys' encode/set arms are unchanged" },
+    { "file": "crates/l2-game/src/prefs.rs", "line": 307,
+      "address": "0x004AE1B8", "verdict": "departure",
+      "note": "C301: start-up load takes tips_read from tips.read; the original clears g_tipShown+200 for 0x14 in FUN_00476A5D from App_WinMain and Opt_ToggleTipScreens only; missing prefs.ini still gives the defaults as Options_Load's __open -1 does" },
+    { "file": "crates/l2-game/src/prefs.rs", "line": 342,
+      "address": "0x004AE15F", "verdict": "departure",
+      "note": "[D] C301: tips.read written first, prefs.ini written regardless of its result, its error returned after; prefs.ini's own write keeps Options_Save's single guard (the open of the file)" },
+    { "file": "crates/l2-game/src/tip/kept.rs", "line": 10,
+      "address": "0x00476A5D", "verdict": "departure",
+      "note": "[D] #187, C301: prefs.ini without tips.read reads as every tip read; the original starts every run with g_tipShown[200..220] clear (FUN_00476A5D from App_WinMain)" },
+    { "file": "crates/l2-game/src/tip/kept.rs", "line": 20,
+      "address": "0x004AE15F", "verdict": "departure",
+      "note": "[D] C301: the bits written to a file of ours; Options_Save writes g_options alone, which does not hold g_tipShown" }
+  ] }
