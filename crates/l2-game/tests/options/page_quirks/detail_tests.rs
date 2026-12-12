@@ -12,11 +12,11 @@ fn pointing_at_a_rows_words_highlights_its_bug() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
     assert_eq!(screen.quirk_highlight(), None);
-    let r = OptionsScreen::quirk_hit(0, 2);
+    let r = OptionsScreen::quirk_hit(false, 0, 2);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     screen.handle(Event::Pointer { x: r.x + r.w - 2, y: r.y + 1 }, &mut ctx);
     assert_eq!(screen.quirk_highlight(), Some(1), "the third line is the second bug");
-    let heading = OptionsScreen::quirk_hit(0, 0);
+    let heading = OptionsScreen::quirk_hit(false, 0, 0);
     screen.handle(Event::Pointer { x: heading.x + 4, y: heading.y + 1 }, &mut ctx);
     assert_eq!(screen.quirk_highlight(), Some(1), "a heading's line dropped the highlight");
     screen.handle(Event::Pointer { x: r.x + r.w + 4, y: r.y + 1 }, &mut ctx);
@@ -29,7 +29,7 @@ fn pointing_at_a_rows_words_highlights_its_bug() {
 fn the_count_beside_the_fix_all_box_takes_no_press() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let p = OptionsScreen::parent_hit();
+    let p = OptionsScreen::parent_hit(false);
     click(&mut screen, &mut game, &assets, p.x + p.w + 30, p.y + p.h / 2);
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced);
     click(&mut screen, &mut game, &assets, p.x + 1, p.y + 1);
@@ -43,7 +43,7 @@ fn a_press_on_a_rows_words_ticks_it() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
     let rows = options::quirk_rows();
-    let r = OptionsScreen::quirk_hit(0, 1);
+    let r = OptionsScreen::quirk_hit(false, 0, 1);
     click(&mut screen, &mut game, &assets, r.x + r.w - 2, r.y + r.h - 1);
     assert!(options::quirk_ticked(rows[0], &game), "{}", rows[0].entry);
 }
@@ -102,4 +102,31 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
         assert!(detail.len() > line.len() && detail != line, "{}: {detail}", row.entry);
         assert!(detail.is_ascii() && !detail.contains('_') && detail.contains("Fixed: "), "{}: {detail}", row.entry);
     }
+}
+
+/// #276: a window twice 640x480 or more draws the list on the fine plane, every line in view
+/// with no arrow to press; a row there takes the pointer and the press at its own pitch.
+/// Ablation: `QUIRK_FINE_FROM` at 9; `fit_quirks` out of `handle`; `fine_claim` out of `draw_quirks`.
+#[test]
+fn a_large_window_shows_the_whole_list_at_half_size() {
+    let (mut game, mut assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let mut canvas = l2_view::Canvas::new(640, 480);
+    screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+    assert!(!canvas.has_fine(), "a 640x480 window drew the list fine");
+    assert_ne!(screen.quirk_arrows_shown(), [false; 2]);
+
+    assets.window_scale = 2;
+    screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+    assert!(canvas.has_fine());
+    assert_eq!(screen.quirk_arrows_shown(), [false; 2], "the whole list is in view");
+    let last = options::quirk_rows().len() - 1;
+    let slot = screen.quirk_slot(last).expect("the last bug is in view");
+    let r = OptionsScreen::quirk_hit(true, 0, slot);
+    assert!(r.h < OptionsScreen::quirk_hit(false, 0, 1).h);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    screen.handle(Event::Pointer { x: r.x + 40, y: r.y + 1 }, &mut ctx);
+    assert_eq!(screen.quirk_highlight(), Some(last));
+    click(&mut screen, &mut game, &assets, r.x + 40, r.y + r.h - 1);
+    assert!(options::quirk_ticked(options::quirk_rows()[last], &game));
 }

@@ -170,6 +170,8 @@ pub const WIDGET_FRAME: usize = 25;
 pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, 35), (0x248, 0x58, 37)];
 /// [D] #276: the lines of `Fntl2_9.pl8` that fit between the "Bugs fixed" line and the explanation strip.
 pub const QUIRK_ROWS: usize = 22;
+/// [D] #276: the lines in view drawn fine, `quirk_lay`; every line of the list today.
+pub const QUIRK_ROWS_FINE: usize = 30;
 
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///

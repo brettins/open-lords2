@@ -1,5 +1,5 @@
 use super::*;
-use l2_game::screens::options::{self, quirk_line, OptionsScreen, QUIRK_DETAIL_LINES, QUIRK_LIST_X, QUIRK_LOCK, QUIRK_SCROLL, QUIRK_TEXT_RIGHT};
+use l2_game::screens::options::{self, quirk_line, OptionsScreen, QUIRK_LIST_X, QUIRK_LOCK, QUIRK_SCROLL, QUIRK_TEXT_RIGHT};
 use l2_game::shell::Face;
 
 fn pen(assets: &l2_game::game::Assets) -> l2_game::shell::Pen<'_> {
@@ -42,22 +42,25 @@ fn every_group_heading_leaves_room_for_its_rule() {
     let small = assets.shell.small.as_ref().expect("Fntl2_9.pl8");
     for s in l2_kingdom::Section::ALL {
         let w = small.width(s.heading());
-        assert!(w + 4 + 16 <= OptionsScreen::quirk_list_area().w, "{} is {w} px", s.heading());
+        assert!(w + 4 + 16 <= OptionsScreen::quirk_list_area(false).w, "{} is {w} px", s.heading());
     }
 }
 
-/// #276: the note and every bug's explanation fit the strip's lines whole.
-/// Ablation: a third sentence on any `detail`; `QUIRK_DETAIL_LINES` at 2.
+/// #276: the note and every bug's explanation fit the strip's lines whole, at either size.
+/// Ablation: a third sentence on any `detail`; `strip_lines` one fewer in either `QuirkLay`.
 #[test]
 fn the_note_and_every_explanation_fit_the_strip() {
     let (_, assets) = world!();
     let pen = pen(&assets);
-    let fits = |what: &str, s: &str| {
-        let lines = pen.wrap_in(Face::Small, s, OptionsScreen::quirk_strip_area().w);
-        assert!(lines.len() <= QUIRK_DETAIL_LINES, "{what} takes {} lines: {lines:?}", lines.len());
-    };
-    fits("the note", options::QUIRK_NOTE);
-    for row in options::quirk_rows() {
-        fits(row.entry, &options::quirk_strip(row));
+    for (fine, k) in [(false, 1), (true, l2_view::fine::FINE as i32)] {
+        let fits = |what: &str, s: &str| {
+            let lines = pen.wrap_in(Face::Small, s, OptionsScreen::quirk_strip_area(fine).w * k);
+            let room = options::quirk_lay(fine).strip_lines;
+            assert!(lines.len() <= room, "fine {fine}: {what} takes {} lines: {lines:?}", lines.len());
+        };
+        fits("the note", options::QUIRK_NOTE);
+        for row in options::quirk_rows() {
+            fits(row.entry, &options::quirk_strip(row));
+        }
     }
 }

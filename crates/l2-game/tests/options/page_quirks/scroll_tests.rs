@@ -14,7 +14,7 @@ fn the_last_quirk_is_reached_by_the_down_arrow() {
         arrow(&mut screen, &mut game, &assets, true);
     }
     assert_eq!(screen.quirk_top(), lines - options::QUIRK_ROWS);
-    let (x, y) = mid(OptionsScreen::quirk_hit(screen.quirk_top(), options::QUIRK_ROWS - 1));
+    let (x, y) = mid(OptionsScreen::quirk_hit(false, screen.quirk_top(), options::QUIRK_ROWS - 1));
     click(&mut screen, &mut game, &assets, x, y);
     assert!(!options::quirk_reproduced(rows[last], &game), "{} did not toggle", rows[last].entry);
 }
@@ -74,15 +74,15 @@ fn a_heading_is_a_line_and_not_a_box() {
         }
     }
     let before = (game.kingdom.options.quirks, game.presentation_quirks);
-    let (hx, hy) = mid(OptionsScreen::quirk_hit(0, 0));
-    assert_eq!(OptionsScreen::quirk_at(0, hx, hy), None);
+    let (hx, hy) = mid(OptionsScreen::quirk_hit(false, 0, 0));
+    assert_eq!(OptionsScreen::quirk_at(false, 0, hx, hy), None);
     click(&mut screen, &mut game, &assets, hx, hy);
     assert_eq!((game.kingdom.options.quirks, game.presentation_quirks), before, "a heading took a press");
 }
 
 /// #276: in every scroll position the last line in view ends above the explanation strip, and
 /// the strip's lines end above the bottom frame; the arrows and OK stay off the frame and right of the rows.
-/// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame; QUIRK_ROWS one more; QUIRK_DETAIL_LINES at 4.
+/// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame; `lines` one more or `strip_lines` two more in either `QuirkLay`.
 #[test]
 fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
     let (x, y, cols, rows, _) = Page::Quirks.window();
@@ -96,20 +96,23 @@ fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
     for w in &arrows {
         assert!(inside(w.rect), "an arrow at {:?} is on the frame", w.rect);
     }
-    let max = options::quirk_items().len() - options::QUIRK_ROWS;
-    let mut tightest = i32::MAX;
-    for top in 0..=max {
-        let last = OptionsScreen::quirk_hit(top, options::QUIRK_ROWS - 1);
-        assert!(inside(last), "top {top}: the last line in view at {last:?} is on the frame");
-        assert!(last.x + last.w <= arrows[0].rect.x.min(ok.x), "top {top}: a row runs under the arrows");
-        tightest = tightest.min(options::QUIRK_DETAIL_Y - (last.y + last.h));
+    for fine in [false, true] {
+        let lay = options::quirk_lay(fine);
+        let lines = lay.lines.min(options::quirk_items().len());
+        let mut tightest = i32::MAX;
+        for top in 0..=options::quirk_items().len() - lines {
+            let last = OptionsScreen::quirk_hit(fine, top, lines - 1);
+            assert!(inside(last), "top {top}: the last line in view at {last:?} is on the frame");
+            assert!(last.x + last.w <= arrows[0].rect.x.min(ok.x), "top {top}: a row runs under the arrows");
+            tightest = tightest.min(lay.strip_y - (last.y + last.h));
+        }
+        assert!((0..last_pitch(fine)).contains(&tightest), "fine {fine}: {tightest} px spare above the strip");
+        let strip = OptionsScreen::quirk_strip_area(fine);
+        assert!(inside(strip), "the strip at {strip:?} is on the frame");
+        assert!(strip.x + strip.w <= ok.x, "the strip runs under the OK");
     }
-    assert!((0..last_pitch()).contains(&tightest), "{tightest} px spare above the strip");
-    let strip = OptionsScreen::quirk_strip_area();
-    assert!(inside(strip), "the strip at {strip:?} is on the frame");
-    assert!(strip.x + strip.w <= ok.x, "the strip runs under the OK");
 }
 
-fn last_pitch() -> i32 {
-    OptionsScreen::quirk_hit(0, 1).y - OptionsScreen::quirk_hit(0, 0).y
+fn last_pitch(fine: bool) -> i32 {
+    OptionsScreen::quirk_hit(fine, 0, 1).y - OptionsScreen::quirk_hit(fine, 0, 0).y
 }

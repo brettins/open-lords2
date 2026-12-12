@@ -15,6 +15,8 @@ pub struct OptionsScreen {
     pub(super) hover: Option<usize>,
     pub(super) hover_parent: bool,
     pub(super) top: usize,
+    /// #276: [`quirk_fine`], read off the window at each event and each draw.
+    pub(super) fine: bool,
     /// **`Widget_Test`'s per-record state for the page's table** — the press
     /// timer at `+0x0D` that holds the pressed frame up and fires the handler
     /// when it runs out. See [`Row::kind`].
@@ -23,7 +25,7 @@ pub struct OptionsScreen {
 
 impl OptionsScreen {
     pub fn new(page: Page) -> OptionsScreen {
-        OptionsScreen { page, hover: None, hover_parent: false, top: 0, press: Press::new() }
+        OptionsScreen { page, hover: None, hover_parent: false, top: 0, fine: false, press: Press::new() }
     }
 
     /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
@@ -118,6 +120,7 @@ impl Screen for OptionsScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        self.fit_quirks(ctx.assets);
         match event {
             // `Screen_FrameInput` (`0x0042FF10`) tests `g_mouseRightReleased`
             // first on all four of these ids, and `L2.eng` group 12 index 0
@@ -130,11 +133,11 @@ impl Screen for OptionsScreen {
                 self.press.event(&self.widgets(), event);
                 if self.page.is_quirks() {
                     // [D] #276: a heading or a gap between rows keeps the last bug's explanation up.
-                    match OptionsScreen::quirk_at(self.top, x, y) {
-                        None if OptionsScreen::quirk_list_area().contains(x, y) => {}
+                    match OptionsScreen::quirk_at(self.fine, self.top, x, y) {
+                        None if OptionsScreen::quirk_list_area(self.fine).contains(x, y) => {}
                         at => self.hover = at,
                     }
-                    self.hover_parent = OptionsScreen::parent_hit().contains(x, y);
+                    self.hover_parent = OptionsScreen::parent_hit(self.fine).contains(x, y);
                 } else {
                     self.hover = None;
                     self.hover_parent = false;
@@ -173,12 +176,12 @@ impl Screen for OptionsScreen {
                     return self.fire(i, ctx);
                 }
                 let Event::Click { x, y } = event else { return Transition::Stay };
-                if OptionsScreen::parent_hit().contains(x, y) {
+                if OptionsScreen::parent_hit(self.fine).contains(x, y) {
                     let reproduced = quirk_group(ctx.game) == l2_net::Group::AllFixed;
                     set_all_quirks(reproduced, ctx.game);
                     return Transition::Stay;
                 }
-                if let Some(i) = OptionsScreen::quirk_at(self.top, x, y) {
+                if let Some(i) = OptionsScreen::quirk_at(self.fine, self.top, x, y) {
                     toggle_quirk(i, ctx.game);
                 }
                 Transition::Stay
@@ -205,6 +208,7 @@ impl Screen for OptionsScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        self.fit_quirks(ctx.assets);
         let a = &ctx.assets.shell;
         let pen = Pen {
             assets: a,
