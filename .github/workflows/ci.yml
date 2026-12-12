@@ -89,6 +89,12 @@ jobs:
           set -o pipefail
           cargo test --workspace --no-fail-fast 2>&1 | tee test.log
 
+      # #237: libtest hides a passing test's output; this prints the adapter the card's
+      # check ran on, or its SKIP line.
+      - name: Show the graphics card check
+        shell: bash
+        run: cargo test -p l2-game --bin l2-game card -- --nocapture
+
       # Job logs need a GitHub login; annotations do not
       # (`/check-runs/<id>/annotations`). One annotation, lines joined by %0A,
       # because a step may raise only ten.

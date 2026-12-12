@@ -27,11 +27,41 @@ impl App {
         }
         let Some(pixels) = self.pixels.as_mut() else { return };
         let t = self.frame_log.start();
-        self.machine.present(&self.assets, &self.canvas, pixels.frame_mut());
+        let size = self.window.as_ref().map_or((1, 1), |w| w.inner_size().into());
+        // #237: wgpu's own handler panics on a refused call; a scope hands it here.
+        let scope = self.card.is_some().then(|| pixels.device().push_error_scope(pixels::wgpu::ErrorFilter::Validation));
+        match self.card.as_mut() {
+            Some(card) => card.upload(
+                pixels.device(),
+                pixels.queue(),
+                &card::Shot {
+                    canvas: &self.canvas,
+                    palette: &self.machine.shown_palette(&self.assets),
+                    k: window::scale(size.0, size.1),
+                    origin: window::origin(size.0, size.1, self.canvas.width as u32),
+                    shown: { let (from, to) = self.machine.shown(self.canvas.width as i32); (from as u32, to as u32) },
+                },
+            ),
+            None => self.machine.present(&self.assets, &self.canvas, pixels.frame_mut()),
+        }
         self.frame_log.end(Span::Convert, t);
         let t = self.frame_log.start();
-        if let Err(e) = pixels.render() {
+        let shown = match self.card.as_ref() {
+            Some(card) => pixels.render_with(|encoder, target, _| {
+                card.draw(encoder, target);
+                Ok(())
+            }),
+            None => pixels.render(),
+        };
+        if let Err(e) = &shown {
             eprintln!("render failed: {e}");
+        }
+        // #237: a card the device refuses once is left for the processor's path.
+        if let Some(e) = scope.and_then(|s| pollster::block_on(s.pop())) {
+            eprintln!("display: colours go back to the processor ({e})");
+            self.card = None;
+            self.fit_buffer();
+            self.machine.mark_dirty();
         }
         self.frame_log.end(Span::Render, t);
         self.frame_log.presented();
@@ -62,6 +92,8 @@ impl App {
         let size = w.inner_size();
         let k = self.buffer_scale(size.width, size.height) as usize;
         let (bw, bh) = ((self.canvas.width * k) as u32, (l2_view::canvas::HEIGHT * k) as u32);
+        // #237: `Pixels::render_with` uploads its buffer whoever draws; the card's path leaves it one pixel.
+        let (bw, bh) = if self.card.is_some() { (1, 1) } else { (bw, bh) };
         if let Some(p) = self.pixels.as_mut().filter(|p| (p.texture().width(), p.texture().height()) != (bw, bh)) {
             if let Err(e) = p.resize_buffer(bw, bh) {
                 eprintln!("resize failed: {e}");

@@ -8,6 +8,7 @@
 mod app_frame;
 mod events;
 mod frame_log;
+mod card;
 
 mod app;
 mod grab;
@@ -80,6 +81,8 @@ struct App {
     /// [D] ours, #192.
     grab: l2_game::pointer_grab::Grab,
     frame_log: frame_log::FrameLog,
+    /// [D] ours, #237: `None` shows the picture by `Machine::present`.
+    card: Option<card::Card>,
     /// [D] ours, #223.
     repaint: l2_game::screen::repaint::Repaint,
 }
@@ -214,6 +217,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         live: None,
         remote: remote::Remote::from_env(),
         frame_log: frame_log::FrameLog::new(),
+        card: None,
         grab: Default::default(),
         repaint: Default::default(),
     };
