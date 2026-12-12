@@ -1,0 +1,5 @@
+{ "reviewed": "1f02f7cf8659932d65b216e9ef5254415e0b8f37",
+  "date": "2026-12-12",
+  "behaviours": [ { "file": "crates/l2-kingdom/src/unit/army/destroy_part.rs", "line": 51,
+                    "address": "0x004AA039", "verdict": "match",
+                    "note": "" } ] }
