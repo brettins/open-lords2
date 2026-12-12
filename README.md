@@ -42,6 +42,8 @@ The original is sold for Windows only, so its files come from a Windows computer
 4. open-lords2 asks once for the Lords of the Realm II folder you copied, and remembers it.
    If macOS asks whether open-lords2 may access a folder, press Allow.
 
+Multiplayer on a Mac is untested (#318).
+
 ## What works
 
 A single-player game plays from the front end to victory or defeat:
