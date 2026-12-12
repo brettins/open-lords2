@@ -338,9 +338,11 @@ fn write(p: &Prefs, install: Option<&Path>) -> Result<PathBuf, crate::saves::Err
     if let Some(d) = install {
         text.push_str(&format!("{INSTALL_KEY}={}\n", d.display()));
     }
-    // #187: the record first, so a `prefs.ini` this build wrote always has one beside it.
-    crate::tip::kept::save(path.parent().expect("a file in the folder"), p.tips_read)?;
+    // [D] C301, #187: the record first, so a `prefs.ini` this build wrote has one beside it.
+    let kept = crate::tip::kept::save(path.parent().expect("a file in the folder"), p.tips_read);
     crate::saves::replace(&path, text.as_bytes())?;
+    // [D] C301: a record that failed is reported, after `Options_Save` 0x004AE15F's own write.
+    kept?;
     Ok(path)
 }
 
