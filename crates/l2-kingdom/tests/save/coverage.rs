@@ -56,6 +56,11 @@ const FURNISHED_BY_CALL: &[(&str, &str, &str)] = &[
     ("County", "neighbour_count", "add_neighbour("),
     ("County", "neighbours", "add_neighbour("),
     ("Unit", "kind", "Unit::new(kind,"),
+    // C311: unit `+0x198` and county `+0x1BC` have one writer.
+    ("Unit", "posting", "station::restore("),
+    ("Posting", "garrison", "station::restore("),
+    ("County", "keep", "station::restore("),
+    ("Keep", "unit", "station::restore("),
     ("Explored", "seen", "explored.reveal_square("),
     // The deal is `PlayerStart_Shuffle` (`0x00497E65`) and the cursor is
     // `Battlefield_BuildRandom` (`0x0047AAA3`); neither is set field by field.

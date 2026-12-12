@@ -65,8 +65,9 @@ pub(super) fn furnish_campaign(k: &mut Kingdom) {
             men: 150 + n as u8,
         });
         u.men += u.mercenaries.map_or(0, |m| m.men as i32);
-        u.garrison_county = n as u8 + 3;
         u.besieging_county = n as u8 + 5;
+        // `+0x152`, `VERSION` 39.
+        u.merge_target = n as u8 + 9;
         u.besieged_by = n as u8 + 2;
         u.cargo_county = n as u8 + 6;
         // `+0x167`, the county-defence mark — `docs/armies.md` §8.1
@@ -126,6 +127,11 @@ pub(super) fn furnish_campaign(k: &mut Kingdom) {
     // `g_battleApproachLane` (`0x0056D6B0`) and `g_battleRallyGroup`, off zero.
     k.campaign.battle_selectors = (3, 1);
     k.campaign.battle_markers = ([[(9, 70); 4], [(40, 5); 4]], [[[(12, 34); 3]; 2], [[(56, 78); 3]; 2]]);
+
+    // C311: county `+0x1BC` is derived from unit `+0x198`; the army in slot 1 garrisons county 3.
+    let army = k.campaign.units.get_mut(1).expect("the furnished army");
+    (army.path, army.moving) = (Vec::new(), false);
+    l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(1, 3)]).expect("one garrison");
 
     k.diplomacy.help_price = 3400;
     k.diplomacy.help_county = 9;

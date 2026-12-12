@@ -20,9 +20,8 @@ fn besieged_county() -> ([County; MAX_COUNTIES], [Realm; MAX_REALMS], Units) {
     let mut garrison = Unit::new(UnitKind::Army, 2, 10, 10);
     garrison.men = 200;
     garrison.troops[0] = 200;
-    garrison.garrison_county = 4;
     let g = units.spawn(garrison).unwrap();
-    counties[4].garrison_unit = g;
+    crate::station::restore(&mut counties, &mut units, &[(g, 4)]).unwrap();
     (counties, realms, units)
 }
 

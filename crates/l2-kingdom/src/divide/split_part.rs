@@ -69,7 +69,7 @@ pub fn refuse_split(
             let c = counties.get(county as usize);
             let room = c.map_or(0, |c| {
                 let cap = crate::industry::garrison_cap(t, c.castle_type);
-                match units.get(c.garrison_unit) {
+                match units.get(c.garrison_unit()) {
                     Some(g) => cap - g.men,
                     None => cap,
                 }

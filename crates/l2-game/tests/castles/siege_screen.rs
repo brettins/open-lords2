@@ -9,8 +9,8 @@ fn besiege(g: &mut Game, owner: u8, county: u8) -> usize {
     l2_kingdom::map::stamp_castle_terrain(&mut g.kingdom.campaign.map, county, 1);
     let holder = g.kingdom.counties[county as usize].owner;
     let garrison = army_at(g, holder, county, 40, keep);
-    g.kingdom.campaign.units.get_mut(garrison).unwrap().garrison_county = county;
-    g.kingdom.counties[county as usize].garrison_unit = garrison;
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(garrison, county)])
+        .expect("one garrison");
 
     let besieger = army_at(g, owner, owner, 800, (keep.0 - 1, keep.1));
     let map = g.kingdom.campaign.map.clone();

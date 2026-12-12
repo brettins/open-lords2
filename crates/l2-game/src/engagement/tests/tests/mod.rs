@@ -202,11 +202,10 @@ fn siege_kingdom(castle_type: u8, engines: [i16; 3]) -> (Kingdom, usize, usize) 
     );
     k.counties[3].owner = 2;
     k.counties[3].castle_type = castle_type;
-    k.counties[3].garrison_unit = d;
+    l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(d, 3)]).unwrap();
     k.realms[2].in_play = true;
 
     let du = k.campaign.units.get_mut(d).unwrap();
-    du.garrison_county = 3;
     du.defence_mark = 0;
     du.besieged_by = a as u8;
     let au = k.campaign.units.get_mut(a).unwrap();
@@ -234,7 +233,7 @@ fn the_castle_level_reaches_the_autocalc_and_decides_the_siege() {
         won.push(report.verdict.attacker_won);
         if report.verdict.attacker_won {
             assert_eq!(k.counties[3].owner, 1, "the castle fell and the county with it");
-            assert_eq!(k.counties[3].garrison_unit, 0);
+            assert_eq!(k.counties[3].garrison_unit(), 0);
             assert!(k.campaign.units.get(d).is_none());
             assert_eq!(k.campaign.units.get(a).unwrap().besieging_county, 0);
         } else {

@@ -23,7 +23,7 @@ pub fn begin_siege(
         _ => return Err(SiegeRefusal::NotAnArmy),
     }
     let Some(c) = counties.get(county as usize) else { return Err(SiegeRefusal::NotAnArmy) };
-    if c.garrison_unit == 0 {
+    if c.garrison_unit() == 0 {
         return Err(SiegeRefusal::NoGarrison);
     }
     if c.castle_ruined {
@@ -32,7 +32,7 @@ pub fn begin_siege(
     if c.castle_degraded == CASTLE_DEGRADED_BUILDING && c.castle_building == 0 {
         return Err(SiegeRefusal::CastleUnderConstruction);
     }
-    if units.get(c.garrison_unit).is_some_and(|g| g.besieged_by != 0) {
+    if units.get(c.garrison_unit()).is_some_and(|g| g.besieged_by != 0) {
         return Err(SiegeRefusal::AlreadyBesieged);
     }
     link(t, counties, realms, units, army, county, season);
@@ -53,7 +53,7 @@ pub fn link(
     county: u8,
     season: u8,
 ) {
-    let garrison = counties[county as usize].garrison_unit;
+    let garrison = counties[county as usize].garrison_unit();
     if let Some(u) = units.get_mut(army) {
         u.needs_destination = true;
         u.besieging_county = county;
@@ -128,8 +128,8 @@ pub fn prepare(
 /// castle it is sitting outside no longer has the garrison it was pointed at.
 pub fn validate_link(counties: &[County; MAX_COUNTIES], units: &mut Units, army: usize) {
     let Some(county) = units.get(army).map(|u| u.besieging_county) else { return };
-    let garrison = counties.get(county as usize).map_or(0, |c| c.garrison_unit);
-    let still_inside = units.get(garrison).is_some_and(|g| g.garrison_county == county);
+    let garrison = counties.get(county as usize).map_or(0, |c| c.garrison_unit());
+    let still_inside = units.get(garrison).is_some_and(|g| g.garrison_county() == county);
     if garrison == 0 || !still_inside {
         if let Some(u) = units.get_mut(army) {
             u.besieging_county = 0;
@@ -140,7 +140,7 @@ pub fn validate_link(counties: &[County; MAX_COUNTIES], units: &mut Units, army:
 /// `Siege_StartPhase` (`0x004A82B9`) — the first call of turn phase 2.
 pub fn start_phase(counties: &[County; MAX_COUNTIES], units: &mut Units) -> SiegeCursor {
     for county in 1..=crate::county::MAX_COUNTY_ID {
-        let garrison = counties[county as usize].garrison_unit;
+        let garrison = counties[county as usize].garrison_unit();
         if garrison == 0 {
             continue;
         }
@@ -195,7 +195,7 @@ pub fn break_siege(counties: &[County; MAX_COUNTIES], units: &mut Units, army: u
     if county == 0 {
         return;
     }
-    let garrison = counties.get(county as usize).map_or(0, |c| c.garrison_unit);
+    let garrison = counties.get(county as usize).map_or(0, |c| c.garrison_unit());
     if let Some(u) = units.get_mut(army) {
         u.besieging_county = 0;
     }
@@ -231,7 +231,7 @@ pub fn order_engine(units: &mut Units, army: usize, engine: Engine, delta: i16) 
 pub fn garrison_is_besieged(counties: &[County; MAX_COUNTIES], units: &Units, county: u8) -> bool {
     counties
         .get(county as usize)
-        .map(|c| c.garrison_unit)
+        .map(|c| c.garrison_unit())
         .and_then(|g| units.get(g))
         .is_some_and(|g| g.besieged_by != 0)
 }

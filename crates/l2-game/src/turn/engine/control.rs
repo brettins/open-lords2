@@ -222,7 +222,6 @@ pub fn tick_units_only(game: &mut Game) -> usize {
         raise_idle_battle(game, e);
     }
     raise_sorties(game, &moved.sorties);
-    ask_combine(game, &moved.contacts);
     // Units_Tick 00460000.c:4000 -> Unit_Step :4404 -> Siege_Link 0x004A7E0A, on every frame [V].
     ask_siege(game, &moved.contacts);
     stepped
@@ -301,11 +300,9 @@ fn advance(game: &mut Game, resume: Resume, interactive: bool) -> TurnStep {
                     p.opening && p.stage == Stage::Begin && p.question.is_none() && p.unseen.is_none()
                 });
                 if opened && game.kingdom.turn.phase == Phase::PlayersTurn {
-                    // Units_Tick runs in every phase (C35): a march that met an own army in
-                    // phases 1-3 still asks to combine [V]. Headless keeps the progress.
+                    // C311: the combine question is asked at order time; headless keeps the progress.
                     if interactive {
-                        let contacts = game.turn.take().map(|p| p.contacts).unwrap_or_default();
-                        ask_combine(game, &contacts);
+                        game.turn.take();
                     }
                     open_players_turn(game);
                     return TurnStep::Running;

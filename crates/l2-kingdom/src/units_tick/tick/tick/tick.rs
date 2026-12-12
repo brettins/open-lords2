@@ -188,6 +188,7 @@ impl Kingdom {
                 &mut self.realms,
                 &mut self.campaign.units,
                 &mut self.campaign.names,
+                &mut self.campaign.mercenaries,
                 id,
                 county,
                 self.options.difficulty,
@@ -207,26 +208,32 @@ impl Kingdom {
         }
 
         if let Some(county) = step.reached_castle_building {
+            let owner = self.campaign.units.get(id).map_or(0, |u| u.owner);
             let arrival = conquest::reach_castle_building(
                 &self.tables,
                 &self.campaign.map,
                 &mut self.counties,
-                &self.realms,
+                &mut self.realms,
                 &mut self.campaign.units,
+                &mut self.campaign.names,
+                &mut self.campaign.mercenaries,
                 id,
                 county,
                 self.season,
+                self.options.difficulty,
+                self.options.quirks,
             );
+            // Army_Combine 0x004AA181 `Msg_Enqueue(0, owner[into], 0xA7, …)`, C311 [V].
+            if arrival == conquest::CastleArrival::TwoMercenaryBands {
+                out.posted.push(Posted::Letter(crate::diplomacy::Letter::system(owner, 167)));
+            }
             out.contacts.push(Contact::CastleBuilding { unit: id, county, arrival });
             return;
         }
 
-        if let Entry::Occupied(occupant) = step.entry {
+        if let (Entry::Occupied(occupant), Arm::Battle(_)) = (step.entry, arm) {
             let county = self.campaign.units.get(occupant).map_or(0, |o| o.county);
-            out.contacts.push(match arm {
-                Arm::Battle(_) => Contact::Battle(Encounter { mover: id, occupant, county }),
-                _ => Contact::Blocked { mover: id, occupant },
-            });
+            out.contacts.push(Contact::Battle(Encounter { mover: id, occupant, county }));
         }
     }
 

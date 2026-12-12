@@ -287,9 +287,8 @@ mod tests {
             refuse_split(T, &counties, &units, &b, into),
             Some(SplitRefusal::GarrisonFull(150)),
         );
-        let mut garrison = army([90, 0, 0, 0, 0, 0, 0]);
-        garrison.garrison_county = 2;
-        counties[2].garrison_unit = units.spawn(garrison).unwrap();
+        let g = units.spawn(army([90, 0, 0, 0, 0, 0, 0])).unwrap();
+        crate::station::restore(&mut counties, &mut units, &[(g, 2)]).unwrap();
         assert_eq!(
             refuse_split(T, &counties, &units, &b, into),
             Some(SplitRefusal::GarrisonFull(60)),

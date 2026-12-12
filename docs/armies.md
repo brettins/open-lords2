@@ -156,6 +156,9 @@ the next thing anything references — is exactly where that array ends.
 A garrisoned army (`+0x198 ≠ 0`) is **excluded from the county troop count**, never starves,
 and draws a different icon set. [V]
 
+Unit `+0x198` and county `+0x1BC` are owned by `l2_kingdom::station`, their one writer; a save or
+an import whose pair disagrees is refused. `docs/decisions.md` C311.
+
 ### 1.5 What is not traced
 
 `+0x03`–`+0x05`, `+0x0D`–`+0x0F`, `+0x18`, `+0x19`, `+0x159`–`+0x15B`, `+0x15D`–`+0x15F`,

@@ -71,7 +71,7 @@ fn one_turn_phase_two_builds_the_engines_assaults_and_takes_the_county() {
     let report = &reports[0];
     assert!(report.verdict.attacker_won, "a palisade against 350 men");
     assert_eq!(k.counties[3].owner, 1, "the county changed hands");
-    assert_eq!(k.counties[3].garrison_unit, 0);
+    assert_eq!(k.counties[3].garrison_unit(), 0);
     assert!(k.campaign.units.get(d).is_none());
     assert_eq!(k.campaign.units.get(a).unwrap().engines[0].percent, 100);
 

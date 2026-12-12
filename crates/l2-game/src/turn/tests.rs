@@ -67,7 +67,7 @@ mod tests {
         game.kingdom.realms[2].is_human = true;
         game.kingdom.turn.ai_cursor = 1;
         let mut granted = false;
-        drive_ai(&mut game.kingdom, &mut granted, &mut Vec::new());
+        drive_ai(&mut game.kingdom, &mut granted, &mut Vec::new(), &mut Vec::new());
         assert_eq!(game.kingdom.turn.ai_cursor, 3, "past realm 2");
         assert_eq!(game.kingdom.realms[1].ai_step, 0, "realm 1 skipped");
         assert_eq!(game.kingdom.realms[2].ai_step, 1, "realm 2 took step 0");
@@ -97,7 +97,7 @@ mod tests {
         assert_eq!(game.kingdom.realms[1].ai_step, 0, "not stepped yet");
         game.kingdom.realms[1].strength = 3; // the prologue recounted an empty map to 0
         game.kingdom.turn.ai_cursor = 1;
-        drive_ai(&mut game.kingdom, &mut false, &mut Vec::new());
+        drive_ai(&mut game.kingdom, &mut false, &mut Vec::new(), &mut Vec::new());
         assert_eq!(game.kingdom.realms[1].ai_step, 1, "his call ran step 0");
     }
 

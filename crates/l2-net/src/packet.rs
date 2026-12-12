@@ -2,7 +2,8 @@
 use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::{Command, PlayerSlot, Tick};
 
-pub const PROTOCOL_VERSION: u16 = 9;
+// C311: `MoveUnit` carries `+0x152`, and command 1 (`CombineArmies`) is retired.
+pub const PROTOCOL_VERSION: u16 = 10;
 
 pub const DEFAULT_PORT: u16 = 27962;
 

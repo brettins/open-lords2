@@ -73,8 +73,7 @@ fn a_march_onto_a_foreign_castle_asks_besiege_castle_and_yes_orders_it() {
     let (mut g, a, mut m) = on_the_map();
     let (here, there) = foreign_next_door(&mut g, flags::SETTLEMENT, 0x16);
     let keep = army_at(&mut g, 2, 2, 10, (0, 0));
-    g.kingdom.campaign.units.get_mut(keep).unwrap().garrison_county = 2;
-    g.kingdom.counties[2].garrison_unit = keep;
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 2)]).unwrap();
     let id = order(&mut g, &a, &mut m, here, there);
     assert!(matches!(m.top_id(), Some(ScreenId::Confirm(Ask::Siege { county: 2, .. }))));
     tick(&mut m, &mut g, &a);
@@ -102,7 +101,7 @@ fn besieging_a_castle_already_under_siege_refuses_with_message_275() {
     let (here, there) = foreign_next_door(&mut g, flags::SETTLEMENT, 0x16);
     let keep = army_at(&mut g, 2, 2, 10, (0, 0));
     g.kingdom.campaign.units.get_mut(keep).unwrap().besieged_by = 9;
-    g.kingdom.counties[2].garrison_unit = keep;
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 2)]).unwrap();
     let id = order(&mut g, &a, &mut m, here, there);
     press_and_wait(&mut m, &mut g, &a, on(CONFIRM_YES));
     assert!(!moving(&g, id));
@@ -116,7 +115,7 @@ fn marching_on_a_garrisoned_county_town_refuses_with_message_286() {
     let (mut g, a, mut m) = on_the_map();
     let (here, there) = foreign_next_door(&mut g, flags::CASTLE, 0);
     let keep = army_at(&mut g, 2, 2, 10, (0, 0));
-    g.kingdom.counties[2].garrison_unit = keep;
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 2)]).unwrap();
     let id = order(&mut g, &a, &mut m, here, there);
     assert_eq!(m.top_id(), Some(ScreenId::Campaign));
     assert!(!moving(&g, id));

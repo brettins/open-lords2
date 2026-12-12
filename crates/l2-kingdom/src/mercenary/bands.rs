@@ -152,6 +152,10 @@ impl MercenaryBands {
     /// which walks every mercenary in the realm out at once — `L2.eng` 160,
     /// *"Mercenaries desert!"*, `docs/kingdom.md` §7.4. Returns the men that
     /// left.
+    ///
+    /// [V] B309: the band is freed by `+0x195`, not by its hire record naming `unit`, as
+    /// `0x004AC6FE` writes it. With B309 reproduced, a survivor's later death frees the band again
+    /// even if another army has hired it since.
     pub fn release(&mut self, units: &mut Units, unit: usize) -> i32 {
         let Some(u) = units.get_mut(unit) else { return 0 };
         if u.kind != UnitKind::Army {
@@ -163,6 +167,13 @@ impl MercenaryBands {
             b.hired_by = 0;
         }
         band.men()
+    }
+
+    /// B309 (`0x004AA181`) fixed: a merged band's hire record names the survivor.
+    pub(crate) fn rehire(&mut self, band: u8, unit: usize) {
+        if let Some(b) = self.bands.get_mut(band as usize) {
+            b.hired_by = unit as u16;
+        }
     }
 
     pub fn release_realm(&mut self, units: &mut Units, realm: u8) -> i32 {

@@ -19,7 +19,7 @@ pub(crate) fn garrison_refusal(game: &Game, unit: usize, county: u8) -> Option<u
     let c = game.kingdom.counties.get(county as usize)?;
     // `DAT_004d8a0c[castleType]` is g_castleGarrisonCap for types 1..5 (job/castle.rs castle_word).
     let mut room = garrison_cap(&game.kingdom.tables, c.castle_type);
-    let garrison = (c.garrison_unit != 0).then(|| units.get(c.garrison_unit)).flatten();
+    let garrison = (c.garrison_unit() != 0).then(|| units.get(c.garrison_unit())).flatten();
     if let Some(g) = garrison {
         room -= g.men;
         if g.besieged_by != 0 {

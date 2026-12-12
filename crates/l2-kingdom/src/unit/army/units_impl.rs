@@ -71,9 +71,10 @@ impl Units {
     /// instead of the unit.
     ///
     /// `[V]`
+    /// [I] the lowest slot on the tile stands in for the chain head.
     pub fn at(&self, x: u8, y: u8) -> Option<usize> {
         self.iter()
-            .find(|(_, u)| u.x == x && u.y == y && !u.is_garrisoned())
+            .find(|(_, u)| u.tile() == (x, y) && u.is_linked())
             .map(|(i, _)| i)
     }
 

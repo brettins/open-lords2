@@ -119,7 +119,6 @@ macro_rules! claims {
 
 claims! {
     OrderCastle |o| vec![OwnCounty(o.county.into())];
-    CombineArmies |o| vec![OwnUnit(o.occupant), OwnUnit(o.mover)];
     ValidateSiegeLink |o| vec![OwnUnit(o.unit)];
     // [D] #136: `NetCmd_ReadMerchantTrade` (`0x004438C3`) trades in the packet's county.
     // [D] the merchant is unclaimed: `Map_Click` (`0x0043CE1A`) opens the stall on one in the
@@ -148,7 +147,13 @@ claims! {
     };
     LeaveCastle |o| vec![OwnUnit(o.unit)];
     DisbandArmy |o| vec![OwnUnit(o.army)];
-    MoveUnit |o| vec![OwnUnit(o.unit), Tile(o.dest)];
+    // [D] C311: `+0x152` names the mover's own army; `Unit_EnterOccupiedTile`
+    // (`0x004658C1`) merges only one owner's.
+    MoveUnit |o| if o.merge == 0 {
+        vec![OwnUnit(o.unit), Tile(o.dest)]
+    } else {
+        vec![OwnUnit(o.unit), Tile(o.dest), OwnUnit(o.merge)]
+    };
     MoveLabour |o| vec![OwnCounty(o.county.into())];
     BalanceLabour |o| vec![OwnCounty(o.county.into())];
     BalanceAllLabour |o| vec![OwnCounty(o.county.into())];

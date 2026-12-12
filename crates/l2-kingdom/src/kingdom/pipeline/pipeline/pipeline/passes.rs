@@ -164,9 +164,13 @@ impl Kingdom {
     fn wages_pay(&mut self, report: &mut SeasonReport) {
         crate::unit::starve(
             &self.tables,
+            &mut self.counties,
             &mut self.campaign.units,
-            &self.counties,
+            &mut self.realms,
+            &mut self.campaign.names,
+            &mut self.campaign.mercenaries,
             self.options.armies_eat,
+            self.options.difficulty,
             &mut report.messages,
         );
 
@@ -226,9 +230,11 @@ impl Kingdom {
                 for id in ids {
                     crate::unit::destroy(
                         &self.tables,
+                        &mut self.counties,
                         &mut self.campaign.units,
                         &mut self.realms,
                         &mut self.campaign.names,
+                        &mut self.campaign.mercenaries,
                         id,
                         self.options.difficulty,
                     );

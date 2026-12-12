@@ -660,7 +660,9 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 /// * 38 — `Pair::alliance_offered`, one byte a pair in a last section, `alliance_offers`
 ///   (#160). A 37 save still loads, with no offer recorded (`MIN_READABLE`, C239): an
 ///   offer it had queued is refused when accepted.
-pub const VERSION: u32 = 38;
+/// * 39 — `+0x152`, one byte per unit in a last section, `merge_targets` (C311). A 37 or 38
+///   save still loads, with no merge target and its castle link mended (`station::mend`).
+pub const VERSION: u32 = 39;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;
@@ -691,6 +693,8 @@ pub enum LoadError {
     MapSize(u32),
     /// More mercenary bands in play than there are bands.
     BandCount(u32),
+    /// C311: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
+    Station(crate::station::StationError),
 }
 
 impl core::fmt::Display for LoadError {
@@ -729,16 +733,7 @@ impl core::fmt::Display for LoadError {
                 "{n} mercenary bands in play, and there are {}",
                 crate::mercenary::MERCENARY_BANDS
             ),
+            LoadError::Station(e) => write!(f, "{e}"),
         }
     }
 }
-
-impl std::error::Error for LoadError {}
-
-impl From<CodecError> for LoadError {
-    fn from(e: CodecError) -> LoadError {
-        LoadError::Malformed(e)
-    }
-}
-
-

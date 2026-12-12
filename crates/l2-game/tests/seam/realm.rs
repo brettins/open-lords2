@@ -56,6 +56,7 @@ fn a_battle_re_manages_every_ai_realms_farms_and_nobody_elses() {
             realms,
             &mut campaign.units,
             &mut campaign.names,
+            &mut campaign.mercenaries,
             attacker,
             COUNTY,
             options.difficulty,

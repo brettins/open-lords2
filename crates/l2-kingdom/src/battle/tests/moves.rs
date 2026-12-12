@@ -16,6 +16,7 @@ fn the_move_charge_is_asymmetric_and_the_ai_is_the_one_that_pays() {
     units.get_mut(a).unwrap().moves_used = 8;
     return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,
+        &mut crate::mercenary::MercenaryBands::none(),
         Verdict::a_won(a, d), 2, false, false, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -29,6 +30,7 @@ fn the_move_charge_is_asymmetric_and_the_ai_is_the_one_that_pays() {
     let d = army(&mut units, 1, true, &[(TroopType::Knight, 100)]);
     return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,
+        &mut crate::mercenary::MercenaryBands::none(),
         Verdict::b_won(a, d), 2, false, false, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -41,6 +43,7 @@ fn the_move_charge_is_asymmetric_and_the_ai_is_the_one_that_pays() {
     let d = army(&mut units, 2, false, &[(TroopType::Knight, 100)]);
     return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,
+        &mut crate::mercenary::MercenaryBands::none(),
         Verdict::b_won(a, d), 2, false, false, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -60,6 +63,7 @@ fn an_unmarked_defender_that_loses_does_not_hand_over_its_county() {
 
     let after = return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,
+        &mut crate::mercenary::MercenaryBands::none(),
         Verdict::a_won(a, d), 2, false, false, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -79,13 +83,13 @@ fn a_besieger_that_loses_with_men_left_keeps_them_and_only_loses_the_siege() {
     let a = army(&mut units, 1, true, &[(TroopType::Peasant, 200)]);
     let d = army(&mut units, 2, false, &[(TroopType::Archer, 100)]);
     units.get_mut(a).unwrap().besieging_county = 2;
-    units.get_mut(d).unwrap().garrison_county = 2;
     units.get_mut(d).unwrap().besieged_by = a as u8;
     counties[2].owner = 2;
-    counties[2].garrison_unit = d;
+    crate::station::restore(&mut counties, &mut units, &[(d, 2)]).unwrap();
 
     let after = return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,
+        &mut crate::mercenary::MercenaryBands::none(),
         Verdict::b_won(a, d), 2, true, false, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -106,6 +110,7 @@ fn a_besieger_that_loses_with_men_left_keeps_them_and_only_loses_the_siege() {
     units.get_mut(a).unwrap().troops = [0; TROOP_TYPES];
     let after = return_to_campaign(
         T, &mut counties, &mut realms, &mut units, &mut names,
+        &mut crate::mercenary::MercenaryBands::none(),
         Verdict::b_won(a, d), 2, true, false, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -132,6 +137,7 @@ fn a_withdrawing_army_needs_a_hundred_men_to_walk_off_with_fifty() {
         let d = army(&mut units, 2, false, &[(TroopType::Archer, 100)]);
         let after = return_to_campaign(
             T, &mut counties, &mut realms, &mut units, &mut names,
+            &mut crate::mercenary::MercenaryBands::none(),
             Verdict::b_won(a, d), 2, false, true, 1,
             &crate::map::CampaignMap::empty(),
             &mut crate::explore::Explored::new(),

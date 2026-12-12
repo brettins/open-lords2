@@ -50,16 +50,10 @@ impl Kingdom {
         ) else {
             return;
         };
-        let realms = self.realms.clone();
-        crate::conquest::garrison_apply(
-            &self.tables,
-            &map,
-            &mut self.counties,
-            &realms,
-            &mut self.campaign.units,
-            unit,
-            county,
-        );
+        let Some(army) = crate::station::field_army(&self.campaign.units, unit) else { return };
+        let Kingdom { tables, counties, realms, campaign, options, .. } = self;
+        let (units, names, bands) = (&mut campaign.units, &mut campaign.names, &mut campaign.mercenaries);
+        crate::station::enter(tables, &map, counties, realms, units, names, bands, army, county, options.difficulty, options.quirks);
     }
 
     pub(crate) fn migration_update(&mut self) {

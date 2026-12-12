@@ -32,7 +32,7 @@ pub fn nearest_enemy_army(units: &Units, unit: usize) -> (i32, Option<usize>) {
     let mut best = 1000;
     let mut found = None;
     for (id, u) in units.iter() {
-        if u.owner == 0 || u.owner == me.owner || u.kind != UnitKind::Army || u.garrison_county != 0
+        if u.owner == 0 || u.owner == me.owner || u.kind != UnitKind::Army || u.garrison_county() != 0
         {
             continue;
         }
@@ -64,7 +64,7 @@ pub fn nearest_attackable_army_in_county(
         if !action_allowed(realms, mine, u.owner) {
             continue;
         }
-        if u.garrison_county != 0 || u.county != county {
+        if u.garrison_county() != 0 || u.county != county {
             continue;
         }
         let d = chebyshev(my_tile, u.tile());
@@ -124,7 +124,7 @@ pub fn first_castle_with_room(
         {
             continue;
         }
-        let sitting = units.get(c.garrison_unit).map_or(0, |u| u.men);
+        let sitting = units.get(c.garrison_unit()).map_or(0, |u| u.men);
         if men <= crate::industry::garrison_cap(t, c.castle_type) - sitting {
             return id as u8;
         }

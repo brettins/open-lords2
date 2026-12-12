@@ -128,6 +128,9 @@ impl Capture {
 pub enum CastleArrival {
     Garrisoned(usize),
     GarrisonFull,
+    /// `Army_Combine` (`0x004AA181`) refused the sitting garrison and the arrival: both carry a band.
+    /// `L2.eng` group 167 goes to the owner (C311).
+    TwoMercenaryBands,
     Siege(Result<(), crate::siege::SiegeRefusal>),
     NotAnArmy,
 }
@@ -143,6 +146,19 @@ pub enum LeftCastle {
     /// caller that does. The field is the original's `besiegedBy` test.
     Marched { tile: (u8, u8), sortie: Option<usize> },
     Destroyed,
+}
+
+impl LeftCastle {
+    /// `FUN_00437535`'s tail: `Battle_BeginFromCampaign` (`0x004A7158`) on the garrison and its
+    /// `+0x19A` besieger, then `g_battleCounty = county`.
+    pub fn sortie(self, unit: usize, county: u8) -> Option<crate::units_tick::Encounter> {
+        match self {
+            LeftCastle::Marched { sortie: Some(b), .. } => {
+                Some(crate::units_tick::Encounter { mover: unit, occupant: b, county })
+            }
+            _ => None,
+        }
+    }
 }
 
 #[cfg(test)]

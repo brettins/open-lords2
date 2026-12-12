@@ -35,6 +35,7 @@ impl Unit {
             name_index: 0,
             needs_destination: true,
             dest_county: 0,
+            merge_target: 0,
             moves_used: 0,
             move_allowance: kind.move_allowance(),
             starvation: 0,
@@ -44,7 +45,7 @@ impl Unit {
             men: 0,
             troops: [0; TROOP_TYPES],
             mercenaries: None,
-            garrison_county: 0,
+            posting: Default::default(),
             besieging_county: 0,
             besieged_by: 0,
             engines: [crate::siege::EngineBuild::default(); 3],
@@ -64,8 +65,18 @@ impl Unit {
         (self.move_allowance - self.moves_used).max(0)
     }
 
+    /// `+0x198`: the county whose castle holds this army, or 0.
+    pub fn garrison_county(&self) -> u8 {
+        self.posting.garrison_county()
+    }
+
     pub fn is_garrisoned(&self) -> bool {
-        self.garrison_county != 0
+        self.garrison_county() != 0
+    }
+
+    /// Unit_LinkToTile 0x0046EDDF `if (kind != 1 || garrisonCounty == 0)`: the units a tile's chain holds [V].
+    pub fn is_linked(&self) -> bool {
+        self.kind != UnitKind::Army || !self.is_garrisoned()
     }
 
     pub fn mercenary_men(&self) -> i32 {

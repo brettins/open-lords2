@@ -214,6 +214,11 @@ pub enum Quirk {
     /// later grain step. `Grain_FieldShare` (`0x0044D281`) divides by `+0x202`,
     /// which no loss lowers.
     LostFieldCutsCropAgain = 19,
+
+    /// **B309** — merging an army frees its mercenary band while the survivor keeps
+    /// the men. `Army_Combine` (`0x004AA181`) copies `+0x195`..`+0x197` to the survivor and leaves
+    /// them on the absorbed army, whose `Army_Destroy` runs `Mercenary_Release` (`0x004AC6FE`).
+    MergeFreesMercenaryBand = 20,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -295,6 +300,7 @@ mod tests {
         assert_eq!(Quirk::UpgradeForgivesUnpaidCastle.bit(), 17);
         assert_eq!(Quirk::UnsownFieldLooksSown.bit(), 18);
         assert_eq!(Quirk::LostFieldCutsCropAgain.bit(), 19);
+        assert_eq!(Quirk::MergeFreesMercenaryBand.bit(), 20);
     }
 
     /// Ablation: `online` returning `self` unchanged.

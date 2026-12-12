@@ -72,7 +72,7 @@ pub(crate) fn draw_castle(
     }
 
     // `DAT_00568474`, and the widget it counts.
-    let garrison = k.campaign.units.get(c.garrison_unit).filter(|_| c.garrison_unit != 0);
+    let garrison = k.campaign.units.get(c.garrison_unit()).filter(|_| c.garrison_unit() != 0);
     let widget = |canvas: &mut Canvas, y: i32| {
         say(canvas, CASTLE_GROUP, VIEW_THESE_TROOPS, BODY_X, y);
         // `System.pl8` frame 25 is the tick, which is what the record's `+4`

@@ -48,8 +48,8 @@ fn hostile(w: &World) -> Vec<GameCommand> {
     vec![
         OrderCastle { county: 1, castle: 1 }.into(),
         OrderCastle { county: 17, castle: 1 }.into(),
-        CombineArmies { occupant: mine, mover: rival }.into(),
-        CombineArmies { occupant: mine, mover: 70_000 }.into(),
+        MoveUnit { unit: mine, dest: (20, 10), merge: rival }.into(),
+        MoveUnit { unit: mine, dest: (20, 10), merge: 70_000 }.into(),
         ValidateSiegeLink { unit: rival }.into(),
         Trade { qty: -10, good: Good::Grain, merchant: 0, county: 1 }.into(),
         Trade { qty: 10, good: Good::Grain, merchant: 0, county: 99 }.into(),
@@ -71,8 +71,8 @@ fn hostile(w: &World) -> Vec<GameCommand> {
         SplitArmy { army: mine, basket: SplitBasket::default(), into: castle(50, (1, 1)) }.into(),
         LeaveCastle { unit: rival }.into(),
         DisbandArmy { army: rival }.into(),
-        MoveUnit { unit: rival, dest: (5, 5) }.into(),
-        MoveUnit { unit: mine, dest: (5, 64) }.into(),
+        MoveUnit { unit: rival, dest: (5, 5), merge: 0 }.into(),
+        MoveUnit { unit: mine, dest: (5, 64), merge: 0 }.into(),
         MoveLabour { county: 1, from: 0, to: 1, icons: 1 }.into(),
         BalanceLabour { county: 1, cluster: 0, fill: true }.into(),
         BalanceAllLabour { county: 33 }.into(),
@@ -133,8 +133,8 @@ fn a_seat_naming_its_own_is_admitted() {
     w.game.player = 2;
     let own: Vec<GameCommand> = vec![
         OrderCastle { county: 2, castle: 1 }.into(),
-        CombineArmies { occupant: mine, mover: mine2 }.into(),
-        MoveUnit { unit: mine, dest: (63, 63) }.into(),
+        MoveUnit { unit: mine, dest: (11, 10), merge: mine2 }.into(),
+        MoveUnit { unit: mine, dest: (63, 63), merge: 0 }.into(),
         SendSupplies { from: 2, to: 1, grain: 1, cattle: 0 }.into(),
         PostLetter { to: 1, kind: 0, gold: 0, county: 0 }.into(),
         ToggleOption { option: GameOption::Exploration }.into(),
@@ -144,4 +144,15 @@ fn a_seat_naming_its_own_is_admitted() {
     }
     w.game.player = 1;
     assert_eq!(w.game.refusal(&ToComputer { realm: 2 }.into()), None, "the host's");
+}
+
+/// [D] C311: a march's `+0x152` merge target is claimed as the sender's, since
+/// `Unit_EnterOccupiedTile` (`0x004658C1`) merges one owner's armies only. Its ablation: the
+/// `else` arm's `OwnUnit(o.merge)` in `admit.rs`.
+#[test]
+fn a_march_that_names_a_rivals_army_to_merge_is_refused() {
+    let mut w = world();
+    w.game.player = 2;
+    let cmd: GameCommand = MoveUnit { unit: w.mine, dest: (20, 10), merge: w.rival }.into();
+    assert_eq!(w.game.refusal(&cmd), Some(Claim::OwnUnit(w.rival)));
 }

@@ -66,12 +66,9 @@ pub fn disband(
         c.population += unit.men;
         c.labour[crate::tables::JOB_IDLE_TOWNSFOLK] += unit.men;
         c.army += unit.men;
-        if c.garrison_unit == army {
-            c.garrison_unit = 0;
-        }
     }
     let men = unit.men;
-    crate::unit::destroy(t, units, realms, names, army, difficulty);
+    crate::unit::destroy(t, counties, units, realms, names, bands, army, difficulty);
     let snapshot: [Realm; MAX_REALMS] = realms.clone();
     units.recount_county_troops(counties, &snapshot);
     Ok((county, men))

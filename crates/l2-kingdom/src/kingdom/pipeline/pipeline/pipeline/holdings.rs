@@ -65,25 +65,41 @@ impl Kingdom {
     /// starts `Battle_BeginFromCampaign(garrison, besiegedBy)` when the garrison is besieged; this
     /// crate cannot fight one, so the pair is returned for `l2_game::turn::raise_sortie`.
     fn march_garrison_out(&mut self, county: usize) -> Option<Encounter> {
-        let garrison = self.counties[county].garrison_unit;
-        if garrison == 0 {
-            return None;
-        }
-        let Kingdom { counties, realms, campaign, .. } = self;
-        let out = crate::conquest::hand_off(
+        let g = crate::station::garrison_of(&self.counties, &self.campaign.units, county as u8)?;
+        self.leave_castle(g).sortie(g.unit(), county as u8)
+    }
+
+    /// `FUN_00437535` (`0x00437535`) with the kingdom's arguments: [`crate::station::leave`].
+    pub fn leave_castle(&mut self, g: crate::station::Garrison) -> LeftCastle {
+        let Kingdom { tables, counties, realms, campaign, options, .. } = self;
+        crate::station::leave(
+            tables,
             &campaign.map,
             counties,
             realms,
             &mut campaign.units,
-            garrison,
-            county as u8,
-        );
-        match out {
-            LeftCastle::Marched { sortie: Some(besieger), .. } => {
-                Some(Encounter { mover: garrison, occupant: besieger, county: county as u8 })
-            }
-            _ => None,
-        }
+            &mut campaign.names,
+            &mut campaign.mercenaries,
+            g,
+            options.difficulty,
+        )
+    }
+
+    /// `FUN_004A60B9` (`0x004A60B9`)'s call on an army already out: [`crate::station::step_out`].
+    pub(crate) fn step_out(&mut self, army: crate::station::FieldArmy, county: u8) -> LeftCastle {
+        let Kingdom { tables, counties, realms, campaign, options, .. } = self;
+        crate::station::step_out(
+            tables,
+            &campaign.map,
+            counties,
+            realms,
+            &mut campaign.units,
+            &mut campaign.names,
+            &mut campaign.mercenaries,
+            army,
+            county,
+            options.difficulty,
+        )
     }
 
     /// The blacksmith's stockpile share ([`industry::weapon_shares`],

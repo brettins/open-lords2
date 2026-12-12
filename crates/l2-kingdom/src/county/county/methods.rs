@@ -8,6 +8,11 @@ use crate::tables::{
 };
 
 impl County {
+    /// `+0x1BC`: the slot of the army garrisoning this castle, or 0.
+    pub fn garrison_unit(&self) -> usize {
+        self.keep.unit()
+    }
+
     pub fn new() -> County {
         County {
             event_fired: false,
@@ -81,7 +86,7 @@ impl County {
             friendly_troops: 0,
             enemy_troops: 0,
             mercenary_offer: 0,
-            garrison_unit: 0,
+            keep: Default::default(),
             levy_surcharge: 0,
             castle_type: 0,
             castle_building: 0,

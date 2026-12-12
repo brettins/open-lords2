@@ -101,20 +101,16 @@ fn a_garrisoned_castle_flies_the_garrisons_shield_and_an_empty_one_flies_nothing
     let town_shield = game.kingdom.realms[owner].shield_index;
     let garrison_shield = if town_shield == 5 { 1 } else { town_shield + 1 };
 
-    let unit = game
-        .kingdom
-        .campaign
-        .units
-        .iter()
-        .map(|(id, _)| id)
-        .next()
-        .expect("the fixture carries units");
+    // C311: the garrison is an army, restored through the station.
+    let (ax, ay) = (game.kingdom.counties[county].anchor_x, game.kingdom.counties[county].anchor_y);
+    let army = l2_kingdom::Unit::new(l2_kingdom::UnitKind::Army, owner as u8, ax, ay);
+    let unit = game.kingdom.campaign.units.spawn(army).expect("a free slot");
     game.kingdom.campaign.units.get_mut(unit).expect("the slot exists").shield = garrison_shield;
     {
         let c = &mut game.kingdom.counties[county];
         c.castle_type = c.castle_type.max(1);
-        c.garrison_unit = unit;
     }
+    l2_kingdom::station::restore(&mut game.kingdom.counties, &mut game.kingdom.campaign.units, &[(unit, county as u8)]).expect("one garrison");
 
     let mut screen = MapScreen::new();
     {
@@ -140,7 +136,8 @@ fn a_garrisoned_castle_flies_the_garrisons_shield_and_an_empty_one_flies_nothing
     assert!(ink >= 200, "matched on {ink} opaque pixels, too few to be a flag");
     let towns_before = sprite_positions(&held, &town_flag).0.len();
 
-    game.kingdom.counties[county].garrison_unit = 0;
+    let held_unit = game.kingdom.campaign.units.remove(unit).expect("the garrison");
+    l2_kingdom::station::restore(&mut game.kingdom.counties, &mut game.kingdom.campaign.units, &[]).expect("one garrison");
     let empty = draw(&mut screen, &mut game, &assets);
     assert!(
         sprite_positions(&empty, &castle_flag).0.is_empty(),
@@ -152,11 +149,9 @@ fn a_garrisoned_castle_flies_the_garrisons_shield_and_an_empty_one_flies_nothing
         "and the town's own flag reads the county's owner, so it must not have moved"
     );
 
-    {
-        let c = &mut game.kingdom.counties[county];
-        c.castle_type = 0;
-        c.garrison_unit = unit;
-    }
+    game.kingdom.counties[county].castle_type = 0;
+    game.kingdom.campaign.units.put(unit, held_unit);
+    l2_kingdom::station::restore(&mut game.kingdom.counties, &mut game.kingdom.campaign.units, &[]).expect("one garrison");
     let bare = draw(&mut screen, &mut game, &assets);
     assert!(
         sprite_positions(&bare, &castle_flag).0.is_empty(),

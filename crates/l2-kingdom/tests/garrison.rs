@@ -12,7 +12,8 @@
 //! and noted because a parent standing between the daughter and the castle
 //! makes the split look broken.
 
-use l2_kingdom::conquest::{leave_castle, LeftCastle};
+use l2_kingdom::conquest::LeftCastle;
+use l2_kingdom::station;
 use l2_kingdom::county::County;
 use l2_kingdom::divide::{split, SplitBasket, SplitInto};
 use l2_kingdom::map::{flags, index, terrain, MAP_TILES};
@@ -93,13 +94,13 @@ fn a_split_into_a_castle_becomes_the_garrison() {
     )
     .expect("the castle has room for a hundred");
 
-    assert_eq!(k.counties[1].garrison_unit, 0, "she has not arrived yet");
+    assert_eq!(k.counties[1].garrison_unit(), 0, "she has not arrived yet");
     assert!(k.campaign.units.get(daughter).expect("the daughter").moving);
     until_still(&mut k);
 
-    assert_eq!(k.counties[1].garrison_unit, daughter, "the castle took her in");
+    assert_eq!(k.counties[1].garrison_unit(), daughter, "the castle took her in");
     let d = k.campaign.units.get(daughter).expect("the garrison");
-    assert_eq!(d.garrison_county, 1, "unit +0x198");
+    assert_eq!(d.garrison_county(), 1, "unit +0x198");
     assert_eq!(d.men, 100, "the men that left the parent");
     assert_eq!(d.tile(), CASTLE, "teleported onto county +0x74/+0x75");
     assert_eq!(d.moves_used, 17, "twelve walked and the garrison's five");
@@ -133,7 +134,7 @@ fn a_castle_split_may_be_under_fifty_men() {
     )
     .expect("twenty men may garrison");
     until_still(&mut k);
-    assert_eq!(k.counties[1].garrison_unit, daughter);
+    assert_eq!(k.counties[1].garrison_unit(), daughter);
     assert_eq!(k.campaign.units.get(daughter).expect("the garrison").men, 20);
 }
 
@@ -144,22 +145,17 @@ fn a_castle_split_may_be_under_fifty_men() {
 fn a_garrison_marches_out_onto_a_free_tile_and_pays_nothing() {
     let mut k = kingdom();
     let g = army(&mut k, CASTLE, 150);
-    {
-        let u = k.campaign.units.get_mut(g).expect("the garrison");
-        u.garrison_county = 1;
-        u.moves_used = 0;
-    }
-    k.counties[1].garrison_unit = g;
+    k.campaign.units.get_mut(g).expect("the garrison").moves_used = 0;
+    station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 1)]).expect("one garrison");
 
-    let Kingdom { counties, realms, campaign, .. } = &mut k;
-    let out = leave_castle(&campaign.map, counties, realms, &mut campaign.units, g, 1);
+    let out = k.leave_castle(station::garrison(&k.campaign.units, g).expect("a garrison"));
 
     let LeftCastle::Marched { tile, sortie } = out else { panic!("she marched: {out:?}") };
     assert_eq!(sortie, None, "nobody was besieging");
     assert_ne!(tile, CASTLE, "off the castle tile");
-    assert_eq!(k.counties[1].garrison_unit, 0, "county +0x1BC cleared");
+    assert_eq!(k.counties[1].garrison_unit(), 0, "county +0x1BC cleared");
     let u = k.campaign.units.get(g).expect("standing in the open");
-    assert_eq!(u.garrison_county, 0, "unit +0x198 cleared");
+    assert_eq!(u.garrison_county(), 0, "unit +0x198 cleared");
     assert_eq!(u.tile(), tile);
     assert_eq!(u.men, 150, "the men came out with her");
     assert_eq!(u.moves_used, 0, "the way out is free; only the way in costs five");
@@ -173,16 +169,11 @@ fn a_besieged_garrison_leaves_carrying_its_besieger() {
     let mut k = kingdom();
     let g = army(&mut k, CASTLE, 150);
     let besieger = army(&mut k, (24, 20), 200);
-    {
-        let u = k.campaign.units.get_mut(g).expect("the garrison");
-        u.garrison_county = 1;
-        u.besieged_by = besieger as u8;
-    }
-    k.counties[1].garrison_unit = g;
+    k.campaign.units.get_mut(g).expect("the garrison").besieged_by = besieger as u8;
+    station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 1)]).expect("one garrison");
     k.campaign.units.get_mut(besieger).expect("the besieger").besieging_county = 1;
 
-    let Kingdom { counties, realms, campaign, .. } = &mut k;
-    let out = leave_castle(&campaign.map, counties, realms, &mut campaign.units, g, 1);
+    let out = k.leave_castle(station::garrison(&k.campaign.units, g).expect("a garrison"));
     assert!(matches!(out, LeftCastle::Marched { sortie: Some(b), .. } if b == besieger));
     assert_eq!(
         k.campaign.units.get(g).expect("the garrison").besieged_by as usize,
@@ -195,24 +186,22 @@ fn a_besieged_garrison_leaves_carrying_its_besieger() {
 fn a_garrison_with_nowhere_to_stand_is_destroyed() {
     let mut k = kingdom();
     let g = army(&mut k, CASTLE, 150);
-    k.campaign.units.get_mut(g).expect("the garrison").garrison_county = 1;
-    k.counties[1].garrison_unit = g;
+    station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 1)]).expect("one garrison");
     for i in 0..MAP_TILES {
         k.campaign.map.county[i] = 0;
         k.campaign.map.flags[i] |= flags::NO_COUNTY;
     }
 
-    let Kingdom { counties, realms, campaign, .. } = &mut k;
-    let out = leave_castle(&campaign.map, counties, realms, &mut campaign.units, g, 1);
+    let out = k.leave_castle(station::garrison(&k.campaign.units, g).expect("a garrison"));
     assert_eq!(out, LeftCastle::Destroyed);
     assert!(k.campaign.units.get(g).is_none(), "Army_Destroy");
-    assert_eq!(k.counties[1].garrison_unit, 0);
+    assert_eq!(k.counties[1].garrison_unit(), 0);
 }
 
 /// **#59: an AI garrison stays in.** `Army_GarrisonApply` (`0x004A79A3`) writes unit `+0x1A = 5`,
 /// so `Ai_RunMission` hands the garrison to `Ai_MissionGarrisoned` (`0x004A60B9`), which returns 0
 /// in its own county and `Ai_AdvanceArmies` (`0x004A5667`) paths nobody. Ablation: the
-/// `u.mission = crate::ai_army::Mission::GARRISON;` line in `conquest::garrison_apply`.
+/// `u.mission = crate::ai_army::Mission::GARRISON;` line in `station::enter`.
 #[test]
 fn an_ai_garrison_is_not_marched_out_by_its_own_lord() {
     let mut k = kingdom();
@@ -235,15 +224,48 @@ fn an_ai_garrison_is_not_marched_out_by_its_own_lord() {
         counties,
         realms,
         &mut campaign.units,
+        &mut campaign.names,
+        &mut campaign.mercenaries,
         a,
         1,
         *season,
+        0,
+        l2_kingdom::Quirks::FAITHFUL,
     );
     assert_eq!(arrival, l2_kingdom::conquest::CastleArrival::Garrisoned(a));
     assert_eq!(k.campaign.units.get(a).expect("the garrison").mission, 5, "unit +0x1A");
 
     let report = k.run_ai_move_armies(1);
     assert!(report.marching.is_empty(), "the lord marched his garrison out: {report:?}");
-    assert_eq!(k.counties[1].garrison_unit, a);
+    assert_eq!(k.counties[1].garrison_unit(), a);
     assert_eq!(k.campaign.units.get(a).expect("the garrison").tile(), CASTLE);
+}
+
+/// `Army_GarrisonApply` (`0x004A79A3`) hands a second band to `Army_Combine` (`0x004AA181`), which
+/// posts `L2.eng` 167 and merges nothing; the arrival stays outside. C311. Its ablation: the
+/// `TwoMercenaryBands` letter in `tick.rs`'s castle-building arm.
+#[test]
+fn an_army_with_a_band_is_turned_away_from_a_garrison_with_one_and_told_why() {
+    let band = l2_kingdom::unit::Mercenaries { band: 3, troop: TroopType::Pikeman, men: 20 };
+    let mut k = kingdom();
+    let g = army(&mut k, CASTLE, 50);
+    k.campaign.units.get_mut(g).expect("the garrison").mercenaries = Some(band);
+    station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 1)]).expect("one garrison");
+    let a = army(&mut k, (24, 20), 40);
+    k.campaign.units.get_mut(a).expect("the arrival").mercenaries = Some(band);
+    let map = k.campaign.map.clone();
+    l2_kingdom::movement::order_move(&map, &mut k.campaign.units, a, CASTLE, l2_kingdom::Routing::Direct)
+        .expect("a path to the castle");
+    let mut posted = Vec::new();
+    for _ in 0..2_000 {
+        if !k.units_moving(UnitKind::Army) {
+            break;
+        }
+        posted.extend(k.tick_units().posted);
+    }
+    let told = l2_kingdom::units_tick::Posted::Letter(l2_kingdom::diplomacy::Letter::system(1, 167));
+    assert!(posted.contains(&told), "{posted:?}");
+    assert_eq!(k.counties[1].garrison_unit(), g);
+    assert_eq!(k.campaign.units.get(g).map(|u| u.men), Some(50), "nothing merged");
+    assert_eq!(k.campaign.units.get(a).map(|u| u.garrison_county()), Some(0));
 }

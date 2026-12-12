@@ -49,7 +49,7 @@ pub fn target_score(from: &County, cand: &County, wide_grain: bool) -> i32 {
         (from.anchor_x, from.anchor_y),
         (cand.anchor_x, cand.anchor_y),
     );
-    if cand.castle_type != 0 && cand.garrison_unit != 0 {
+    if cand.castle_type != 0 && cand.garrison_unit() != 0 {
         score += DEFENDED_CASTLE_PENALTY;
     }
     if cand.herd >= 201 {

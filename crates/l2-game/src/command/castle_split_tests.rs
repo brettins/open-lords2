@@ -52,7 +52,10 @@ fn a_castle_split_names_the_senders_own_castle_with_room() {
     let mut besieged = g.clone();
     let mut garrison = Unit::new(UnitKind::Army, 2, 5, 5);
     (garrison.men, garrison.besieged_by) = (10, 1);
-    besieged.kingdom.counties[2].garrison_unit = besieged.kingdom.campaign.units.spawn(garrison).unwrap();
+    let k = &mut besieged.kingdom;
+    let id = k.campaign.units.spawn(garrison).unwrap();
+    // C311: county `+0x1BC` is written only through the station.
+    l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(id, 2)]).unwrap();
     assert!(besieged.refusal(&split(army, 2, (5, 5))).is_some(), "a besieged garrison");
     let mut fits = g.clone();
     let u = fits.kingdom.campaign.units.get_mut(army).unwrap();

@@ -39,7 +39,7 @@ fn an_army_crossing_a_foreign_field_wrecks_it_during_the_turn() {
     g.kingdom.counties[2].crop[1] = 400;
 
     let id = army(&mut g, 1, 5, 20);
-    g.order_unit_move(id, (9, 20)).expect("a path across the fields");
+    g.order_unit_move(id, (9, 20), 0).expect("a path across the fields");
 
     let outcome = turn::end_turn(&mut g).unwrap();
 

@@ -19,7 +19,6 @@ fn samples() -> Vec<GameCommand> {
     split.mercenaries = Some(Mercenaries { band: 9, troop: TroopType::Knight, men: 200 });
     vec![
         OrderCastle { county: 7, castle: 3 }.into(),
-        CombineArmies { occupant: 70_000, mover: 2 }.into(),
         ValidateSiegeLink { unit: 5 }.into(),
         Trade { qty: -40, good: Good::Mail, merchant: 70_000, county: 12 }.into(),
         PayForHelp {}.into(),
@@ -38,7 +37,7 @@ fn samples() -> Vec<GameCommand> {
             .into(),
         LeaveCastle { unit: 10 }.into(),
         DisbandArmy { army: 11 }.into(),
-        MoveUnit { unit: 12, dest: (64, 3) }.into(),
+        MoveUnit { unit: 12, dest: (64, 3), merge: 70_000 }.into(),
         MoveLabour { county: 1, from: 2, to: 9, icons: -4 }.into(),
         BalanceLabour { county: 1, cluster: 6, fill: false }.into(),
         BalanceAllLabour { county: 33 }.into(),
@@ -90,18 +89,23 @@ fn every_battle_order_round_trips() {
 use crate::battlefield::{BattleOp, Verb};
 use l2_sim::runner::Formation;
 
+/// C311: tag 1, `CombineArmies`, is retired and decodes as a bad tag.
+const RETIRED: &[u8] = &[1];
+
 #[test]
 fn every_variant_round_trips_byte_identically() {
     let all = samples();
-    for (i, cmd) in all.iter().enumerate() {
-        assert_eq!(cmd.tag() as usize, i, "one sample per tag, in tag order");
+    let mut tags = (0u8..).filter(|t| !RETIRED.contains(t));
+    for cmd in all.iter() {
+        assert_eq!(Some(cmd.tag()), tags.next(), "one sample per live tag, in tag order");
         let bytes = Canonical::bytes_of(cmd);
         let back: GameCommand = decode_all(&bytes).expect("decodes");
         assert_eq!(&back, cmd);
         assert_eq!(Canonical::bytes_of(&back), bytes);
     }
-    let past = [all.len() as u8];
-    assert!(matches!(decode_all::<GameCommand>(&past), Err(CodecError::BadTag { .. })));
+    for past in RETIRED.iter().copied().chain(tags.next()) {
+        assert!(matches!(decode_all::<GameCommand>(&[past]), Err(CodecError::BadTag { .. })));
+    }
 }
 
 #[test]
