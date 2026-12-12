@@ -333,6 +333,8 @@ impl Game {
             let k = &mut self.kingdom;
             let l2_kingdom::Kingdom { counties, realms, campaign, .. } = k;
             campaign.mercenaries.hire(&mut campaign.units, counties, realms, id, band);
+            // #291 [D]: `Army_Create` (`0x004A9A9A`) calls `Mercenary_Hire` before `Army_RecountCountyTroops` (`0x004AD6C0`).
+            campaign.units.recount_county_troops(counties, realms);
             l2_kingdom::unit::refresh_wages(
                 &k.tables,
                 &mut k.campaign.units,
