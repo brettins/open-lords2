@@ -255,6 +255,15 @@ from the latest version, and offers to build first in that worktree; a failed bu
 the old one. `play.sh --release` writes the same file after a build from a clean tree and
 removes it after a build with uncommitted changes.
 
+### On a Mac
+
+`cargo run --release -p l2-game -- "<folder>"` needs Xcode's command line tools and nothing
+else (winit on AppKit, cpal on CoreAudio, wgpu on Metal); the `test (macos)` job in
+`.github/workflows/ci.yml` is the check, on pull requests, nightly and by hand.
+`crates/l2-game/src/os_mac.rs` is the message box and the folder and file pickers, through
+`osascript`. `tools/run/package-mac.sh` makes the release's disk image and needs both Rust
+targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`).
+
 ### On Linux: agent.sh
 
 **A session builds, tests and runs the game through `tools/run/agent.sh`, never bare.**

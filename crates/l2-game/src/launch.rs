@@ -58,6 +58,9 @@ pub(crate) fn args() -> Args {
                 a.verify = Some(PathBuf::from(it.next().unwrap_or_else(|| crate::usage())))
             }
             "-h" | "--help" => crate::usage(),
+            // [I] #313: a process serial number, reported on a Mac app's first launch
+            // from Finder; not seen on macOS 26.6.
+            psn if cfg!(target_os = "macos") && psn.starts_with("-psn_") => {}
             other => a.dir = Some(PathBuf::from(other)),
         }
     }
@@ -98,7 +101,7 @@ pub(crate) fn fatal(text: &str) -> ! {
     std::process::exit(1)
 }
 
-/// [D] C238: argument, `LORDS2_DIR`, the remembered path, beside the exe or AppImage,
+/// [D] C238: argument, `LORDS2_DIR`, the remembered path, beside the exe, AppImage or Mac app,
 /// GOG's registry key, the common folders, then the picker. An argument that is not an
 /// install is an error, not a fall-through: the player named it.
 /// `prefs` is `None` for `--verify-replay`, which writes no preferences (C301).
@@ -118,7 +121,7 @@ pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: Option<&l2_game::game::Pr
         .filter(|_| in_appdir)
         .map(PathBuf::from)
         .or(current)
-        .and_then(|e| e.parent().map(PathBuf::from));
+        .and_then(|e| install::exe_dir(&e));
     let drive = env("SystemDrive").unwrap_or_else(|| "C:".into());
     let mut c: Vec<(Source, PathBuf)> = Vec::new();
     c.extend(env(install::DIR_VAR).map(|d| (Source::Environment, d.into())));

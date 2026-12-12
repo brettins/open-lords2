@@ -154,7 +154,7 @@ mod imp {
 
 /// [D] ours: the desktop's own dialog tool, `kdialog` first under KDE, else
 /// `zenity` first. Neither installed: stderr, as before (#53).
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 mod imp {
     use std::path::PathBuf;
     use std::process::{Command, Output};
@@ -227,6 +227,10 @@ mod imp {
         None
     }
 }
+
+#[cfg(target_os = "macos")]
+#[path = "os_mac.rs"]
+mod imp;
 
 pub use imp::*;
 

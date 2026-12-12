@@ -1,7 +1,7 @@
 name: Release
 
-# Player downloads for a friend on either OS: a setup .exe and a portable zip,
-# and a Linux AppImage (#53). A tag `v*` publishes a GitHub release; "Run
+# Player downloads for a friend on any of three OSes: a setup .exe and a portable
+# zip, a Linux AppImage (#53) and a macOS disk image (#313). A tag `v*` publishes a GitHub release; "Run
 # workflow" builds the same files as artifacts without one.
 # Every night, if main has moved and CI passed on it, the `nightly` pre-release
 # is replaced with a build of main.
@@ -59,10 +59,18 @@ jobs:
             os: ubuntu-22.04
             package: sh tools/run/package.sh
             pattern: dist/*.AppImage
+          # #313: one app for Apple Silicon and Intel, so both targets.
+          - name: macos
+            os: macos-latest
+            package: sh tools/run/package-mac.sh
+            pattern: dist/*.dmg
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
     steps:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
 
       - uses: Swatinem/rust-cache@v2
 

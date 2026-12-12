@@ -14,7 +14,8 @@ that folder and never writes to it. It looks, in order, at:
   1. a folder given on the command line: l2-game.exe "D:\Games\Lords of the Realm II"
   2. the LORDS2_DIR environment variable
   3. the folder it found last time
-  4. its own folder, and the folder above it (on Linux: the AppImage's)
+  4. its own folder, and the folder above it (on Linux: the AppImage's;
+     on a Mac: the folder the app is in)
   5. the GOG install recorded in the registry
   6. C:\GOG Games\Lords of the Realm II, GOG Galaxy's and Steam's game folders,
      C:\SIERRA\LORDS2; on Linux, Steam's, Heroic's and Lutris's folders
@@ -29,6 +30,7 @@ Saves, settings (prefs.ini) and crash reports (crash-<date>-<time>.log) are in
 
   %APPDATA%\open-lords2\saves            on Windows
   ~/.local/share/open-lords2/saves       on Linux
+  ~/Library/Application Support/open-lords2/saves    on a Mac
 
 Set LORDS2_SAVES to put them elsewhere. If the game stops unexpectedly, the
 crash report there is what to attach to a bug report.
@@ -89,6 +91,25 @@ On Linux the AppImage takes the same arguments:
 
 It finds Steam's, Heroic's and Lutris's default folders by itself and
 asks for the folder otherwise (through kdialog or zenity).
+
+On a Mac
+--------
+
+The original is sold for Windows only. Install it on a Windows computer and
+copy its whole folder to the Mac.
+
+  1. Drag open-lords2 onto Applications, then open it from there.
+  2. macOS refuses an app that no Apple developer signed. Dismiss the message,
+     open System Settings > Privacy & Security (System Preferences > Security
+     & Privacy before macOS 13), find the line about open-lords2 and press
+     Open Anyway.
+  3. open-lords2 asks once for the folder you copied, and remembers it.
+
+To see your saves, choose Go > Go to Folder in Finder and paste
+~/Library/Application Support/open-lords2/saves
+From Terminal the app takes the same arguments:
+
+  /Applications/open-lords2.app/Contents/MacOS/l2-game "/path/to/Lords of the Realm II"
 
 Licence
 -------
