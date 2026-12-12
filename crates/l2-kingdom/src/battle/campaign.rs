@@ -146,7 +146,7 @@ pub fn return_to_campaign(
         }
         out.loser_siege_lifted = true;
     } else {
-        crate::unit::destroy(t, units, realms, names, loser, difficulty);
+        crate::unit::destroy(t, units, counties, realms, names, loser, difficulty);
         out.loser_destroyed = true;
     }
     out
@@ -221,7 +221,7 @@ pub fn disband_defence(
                 c.population += men;
                 c.army += men;
             }
-            crate::unit::destroy(t, units, realms, names, id, difficulty);
+            crate::unit::destroy(t, units, counties, realms, names, id, difficulty);
             men
         }
         _ => {

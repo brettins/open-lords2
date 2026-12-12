@@ -150,7 +150,7 @@ fn resetting_moves_touches_every_slot_regardless_of_type() {
 
 #[test]
 fn destroying_an_army_frees_the_slot_and_rebuilds_the_wage_bill() {
-    let (_, mut realms) = kingdom_bits();
+    let (mut counties, mut realms) = kingdom_bits();
     realms[1].is_human = true;
     let mut names = ArmyNames::new();
     let mut units = Units::new();
@@ -160,7 +160,7 @@ fn destroying_an_army_frees_the_slot_and_rebuilds_the_wage_bill() {
     refresh_wages(T, &mut units, &mut realms, 1, 0);
     assert_eq!(realms[1].wages, 100 + 200);
 
-    let gone = destroy(T, &mut units, &mut realms, &mut names, a, 0).unwrap();
+    let gone = destroy(T, &mut units, &mut counties, &mut realms, &mut names, a, 0).unwrap();
     assert_eq!(gone.men, 400);
     assert!(units.get(a).is_none());
     assert_eq!(realms[1].wages, 200, "the bill is recomputed from what is left");
@@ -169,7 +169,7 @@ fn destroying_an_army_frees_the_slot_and_rebuilds_the_wage_bill() {
 
 #[test]
 fn destroying_a_besieger_clears_the_garrisons_back_pointer() {
-    let (_, mut realms) = kingdom_bits();
+    let (mut counties, mut realms) = kingdom_bits();
     let mut names = ArmyNames::new();
     let mut units = Units::new();
     let garrison = units.spawn(army(1, 200)).unwrap();
@@ -178,12 +178,12 @@ fn destroying_a_besieger_clears_the_garrisons_back_pointer() {
     units.get_mut(besieger).unwrap().besieging_county = 4;
     units.get_mut(garrison).unwrap().besieged_by = besieger as u8;
 
-    destroy(T, &mut units, &mut realms, &mut names, besieger, 0);
+    destroy(T, &mut units, &mut counties, &mut realms, &mut names, besieger, 0);
     assert_eq!(units.get(garrison).unwrap().besieged_by, 0);
 
     let besieger = units.spawn(army(2, 400)).unwrap();
     units.get_mut(besieger).unwrap().besieging_county = 4;
-    destroy(T, &mut units, &mut realms, &mut names, garrison, 0);
+    destroy(T, &mut units, &mut counties, &mut realms, &mut names, garrison, 0);
     assert_eq!(units.get(besieger).unwrap().besieging_county, 0);
 }
 

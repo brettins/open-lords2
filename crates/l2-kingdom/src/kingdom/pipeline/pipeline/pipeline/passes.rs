@@ -227,6 +227,7 @@ impl Kingdom {
                     crate::unit::destroy(
                         &self.tables,
                         &mut self.campaign.units,
+                        &mut self.counties,
                         &mut self.realms,
                         &mut self.campaign.names,
                         id,
