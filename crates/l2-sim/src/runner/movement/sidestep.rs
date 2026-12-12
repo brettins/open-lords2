@@ -191,7 +191,8 @@ impl BattleRunner {
             // and `Path_Extract` to the cell it found; a route under 150 steps is taken (`:6558`).
             Outcome::Unreachable => {
                 f.barred = f.barred.saturating_add(1);
-                // `Path_Extract` answers 150 for a cell beside the man (`00470000.c:1052-1054`), no route.
+                // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man
+                // (`00470000.c:1052-1054`), no route.
                 // Ablation: `seam::no_orders_field` leaves the defence 52 of 129, the save 60.
                 let near = pathfind::nearest_reached_near(&grid, &search, start, dest)
                     .filter(|&n| pathfind::chebyshev(start, n) >= 2);

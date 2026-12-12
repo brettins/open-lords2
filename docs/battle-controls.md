@@ -83,8 +83,8 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 * **The keep's flag is the exception, for the besieger** (#239). One man's step at the flag's
   cell wins the siege (`docs/battle.md` §14.3a), so a group order on that cell converges, and
   while a unit's destination is that cell `keep_men_on_the_flag` sends it the unit's man
-  with the shortest walk every `FLAG_LOOK` frames, out of a duel if he is in one, as a fresh
-  order would. The original offers the cell once an order
+  with the shortest walk who is free to walk, every `FLAG_LOOK` frames; a man with an enemy
+  beside him is left to fight. The original offers the cell once an order
   and at most once every 500 frames to the nearest man, fighting or not, and Classic keeps that: there a
   second click is what puts a new man on the flag. [I] ours.
 * **An order to part of a unit splits it first.** The sim groups `men` by unit; a unit all of

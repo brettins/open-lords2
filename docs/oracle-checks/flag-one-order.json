@@ -1,5 +1,5 @@
 {
-  "reviewed": "75cb3dfbd1f313a6345fcfa47c3d530d3235556f",
+  "reviewed": "8d3cce7ee0afaf9137858ee8da4d34cafb633c04",
   "date": "2026-12-11",
   "behaviours": [
     {
@@ -25,14 +25,14 @@
     },
     {
       "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
-      "line": 194,
+      "line": 196,
       "address": "0x0047265D",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
-      "line": 198,
+      "line": 202,
       "address": "0x0048F1DD",
       "verdict": "match",
       "note": ""
@@ -46,28 +46,42 @@
     },
     {
       "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 3,
+      "address": "0x00489654",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
       "line": 4,
       "address": "0x00489A62",
-      "verdict": "mismatch",
-      "note": "Formation_NearestFreeFigure picks by Dist_Manhattan (00480000.c:3855), not straight distance"
+      "verdict": "match",
+      "note": ""
     },
     {
       "file": "crates/l2-sim/src/runner/modern_flag.rs",
-      "line": 3,
-      "address": "0x00489401",
-      "verdict": "mismatch",
-      "note": "the 500-frame reform runs only when BattleUnit_NeedsReform passes (00480000.c:3654); the comment omits that gate"
-    },
-    {
-      "file": "crates/l2-sim/src/runner/modern_flag.rs",
-      "line": 17,
+      "line": 19,
       "address": "0x00489B8D",
       "verdict": "departure",
       "note": "[I] ours, C272: Modern sends the unit's free man with the shortest walk every 16 frames"
     },
     {
       "file": "crates/l2-sim/src/runner/modern_flag.rs",
-      "line": 71,
+      "line": 26,
+      "address": "0x00489B8D",
+      "verdict": "departure",
+      "note": "[I] ours: only a human Modern besieger's unit"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 44,
+      "address": "0x00489B8D",
+      "verdict": "departure",
+      "note": "[I] ours: idle, chasing or dueling men; Formation_SendFigure's state = 3 (00480000.c:3887) takes a dueller too"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_flag.rs",
+      "line": 76,
       "address": "0x00490A44",
       "verdict": "match",
       "note": ""
