@@ -69,13 +69,14 @@ impl App {
     }
 
     pub(super) fn report_perf(&mut self) {
-        let App { frame_log, machine, window, canvas, pixels, ticker, .. } = self;
+        let App { frame_log, machine, window, canvas, pixels, ticker, card, .. } = self;
         let Some(log) = frame_log.perf.as_mut() else { return };
         log.report(|| perf::Shown {
             screen: format!("{:?}", machine.ids()).replace(' ', ""),
             window: window.as_ref().map_or((0, 0), |w| w.inner_size().into()),
             canvas: (canvas.width, canvas.height),
             buffer: pixels.as_ref().map_or((0, 0), |p| (p.texture().width(), p.texture().height())),
+            card: card.is_some(),
             ticks: ticker.ticks(),
             dropped: ticker.dropped(),
         });

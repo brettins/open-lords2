@@ -21,6 +21,8 @@ pub(crate) struct Shown {
     pub window: (u32, u32),
     pub canvas: (usize, usize),
     pub buffer: (u32, u32),
+    /// #237: the card looks the colours up, and `buffer` is one pixel.
+    pub card: bool,
     pub ticks: u64,
     pub dropped: u64,
 }
@@ -84,7 +86,7 @@ impl Perf {
         let (t0, k0) = *self.first_tick.get_or_insert((now, s.ticks));
         let game_ms = (s.ticks - k0) * l2_game::TICK_MS as u64;
         let mut line = format!(
-            "t={:.1} screen={} win={}x{} canvas={}x{} buf={}x{} loops={} late_max_ms={:.2} game_ms={} wall_ms={} dropped={}",
+            "t={:.1} screen={} win={}x{} canvas={}x{} buf={}x{} card={} loops={} late_max_ms={:.2} game_ms={} wall_ms={} dropped={}",
             now.duration_since(self.began).as_secs_f64(),
             s.screen,
             s.window.0,
@@ -93,6 +95,7 @@ impl Perf {
             s.canvas.1,
             s.buffer.0,
             s.buffer.1,
+            s.card as u8,
             self.loops,
             ms(self.late_max),
             game_ms,
@@ -103,7 +106,7 @@ impl Perf {
             line += &format!(" {name}={}/{:.2}/{:.2}/{:.2}", sum.n, ms(sum.wall), ms(sum.cpu), ms(sum.max));
         }
         let main = thread_cpu_ns();
-        line += &format!(" main_cpu_pct={:.1}", (main - self.main_cpu) as f64 * 100.0 / wall as f64);
+        line += &format!(" main_cpu_pct={:.1}", main.saturating_sub(self.main_cpu) as f64 * 100.0 / wall as f64);
         let mut total = 0;
         let mut busy = Vec::new();
         for (tid, name, ns) in threads() {
