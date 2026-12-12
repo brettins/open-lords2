@@ -275,7 +275,7 @@ next monitor, which stopped the scroll. `[D]`, all of it:
 | what | where |
 |---|---|
 | the setting, `KeepMouse=` 0 No, 1 Yes (default); the first build's 2 loads as Yes | `Prefs::keep_pointer`; Options ▸ Advanced, *Keep mouse in game* (`ours/opt-keep-pointer`) |
-| when the window holds the pointer: focused, the setting on, not let go by F10, not refused; a window and full screen alike | `pointer_grab::Grab::sync`, called after every window event and every frame |
+| when the window holds the pointer: focused, the setting on, not let go by F10, not refused; full screen from the moment of focus, a window from the first left press after it (#286: the maintainer found a hold on focus too eager and asked for a click) | `pointer_grab::Grab::sync`, called after every window event and every frame |
 | Alt-Tab is the way out and needs no teaching. F10 also lets go, named on no screen; F10 again, a left press or focus coming back takes it in | `ours/pointer-release`; `WM_KEYDOWN` has no `case 0x79` `[V]` |
 | focus lost: the pointer goes free, W/A/S/D are released and the edge stops scrolling. The original stops whole: `WM_ACTIVATEAPP` clears `g_windowActive` and the main loop sleeps (`00400000.c:8258`) `[V]`; ours keeps running and stops only the scroll | `Machine::focus_lost` |
 | the row's word reads *Unavailable* while the setting is Yes and the desktop refuses | `options::state_word`, `Assets::pointer_refused` |
