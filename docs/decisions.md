@@ -13214,11 +13214,19 @@ Issue #187: a player reopened the game and met the tip screens again. Nothing wa
 preset does not turn it off; a `prefs.ini` from before the key reads as on. Each tip shows the
 first time its screen is met, on whichever launch that is, and never again.
 On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
-`TipsRead=`: `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
+the file `tips.read` beside `prefs.ini` (`tip::kept`): `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
 window, not where `Tip_Show` sets the byte, so a tip posted and never closed shows again;
 `App::persist_prefs` writes it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
 clears the bits with the table, so off and on shows them all again; turning the switch on keeps
 the tips of the run, turning it off keeps none. lords2-hd shows each scroll once.
+**Amended 2026-12-12 (#187, fix not confirmed).** The bits were first a `TipsRead=` key in `prefs.ini`.
+Two things brought the tips back to the maintainer. `[V]` an install played before the key
+started with no bit set and met every tip once more. `[I]` a build from before the key rewrites
+`prefs.ini` without it, and a branch behind `main` still had the test that writes the player's
+real file. So the bits have a file no older build writes, written before `prefs.ini` on every
+save; and a `prefs.ini` with no `tips.read` beside it is an install already played, whose tips
+are all read. Only an install with neither file meets the tips. `TipsRead=` is still written,
+for a build between the two changes that reads it, and never read.
 **The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
 `prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
 a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone
