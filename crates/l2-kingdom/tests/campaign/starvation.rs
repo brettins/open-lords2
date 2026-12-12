@@ -173,3 +173,24 @@ fn marching_an_army_across_a_border_moves_which_county_feeds_it() {
     assert_eq!(k.counties[2].enemy_troops, 300, "an unowned county sees it as an enemy");
 }
 
+
+/// Issue #295. Ablation: `destroy(…)` for the doomed in `unit::starve` (`Units::remove` before).
+#[test]
+fn a_starved_armys_band_is_free_to_hire_again() {
+    let mut k = kingdom();
+    k.options.armies_eat = true;
+    k.counties[1].herd = 0;
+    k.counties[1].grain = 0;
+    k.counties[1].herd_available = 0;
+    k.counties[1].grain_available = 0;
+    let id = army(&mut k, 1, 1, 700, 5, 5);
+    let band = 1;
+    let Kingdom { counties, realms, campaign, .. } = &mut k;
+    assert!(campaign.mercenaries.hire(&mut campaign.units, counties, realms, id, band));
+    k.campaign.units.get_mut(id).unwrap().starvation = 4;
+
+    let mut report = l2_kingdom::report::SeasonReport::new();
+    k.run_pass(Pass::WagesPay, &mut report);
+    assert!(k.campaign.units.get(id).is_none(), "the fifth season destroys it");
+    assert_eq!(k.campaign.mercenaries.get(band).unwrap().hired_by, 0);
+}

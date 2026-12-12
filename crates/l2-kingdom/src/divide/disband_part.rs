@@ -71,7 +71,7 @@ pub fn disband(
         }
     }
     let men = unit.men;
-    crate::unit::destroy(t, units, counties, realms, names, army, difficulty);
+    crate::unit::destroy(t, units, counties, realms, names, bands, army, difficulty);
     Ok((county, men))
 }
 
