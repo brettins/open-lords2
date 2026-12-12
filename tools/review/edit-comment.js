@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Replaces one close-out note in place, by comment id (docs/agents.md "Closing out").
 //   node tools/review/edit-comment.js <comment-id> <body-file> [--expect "<text>"]
-// `gh issue comment --edit-last` edits the account's newest comment, which on this repository
-// can be the maintainer's own. This edits one named comment, and only when both hold:
+// `gh issue comment --edit-last` edits the newest comment by `brettins-ai`, which can be
+// another session's. This edits one named comment, and only when both hold:
 // the file's bytes carry a copy-review mark, as copy-gate.js asks of every post; and the
 // comment being replaced is a close-out note, or holds the --expect text word for word.
 
