@@ -155,6 +155,8 @@ mod words;
 pub use words::*;
 mod screen;
 pub use screen::*;
+mod quirks_page;
+pub use quirks_page::*;
 
 
 use crate::game::PRESENTATION;
@@ -319,3 +321,10 @@ pub fn quirk_summary(row: QuirkRow) -> &'static str {
     }
 }
 
+/// [D] #276: the longer text the page shows for the row pointed at.
+pub fn quirk_detail(row: QuirkRow) -> &'static str {
+    match row.home {
+        Home::Behavioural(q) => q.detail(),
+        Home::Presentation(field) => crate::game::Quirks::detail(field),
+    }
+}
