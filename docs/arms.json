@@ -4031,18 +4031,6 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
-      "id": "ours/options-quirks-page",
-      "status": "invention",
-      "group": "options-panels",
-      "screen": "ours",
-      "gesture": "left-press",
-      "what": "The fifth page: a tri-state parent check box and one row per switchable defect across both homes, answered on the press anywhere on the row, with a highlight whose explanation is drawn in a strip under the list (#276). OptionsScreen's QUIRK_ROWS lines show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll the list a line at a time.",
-      "note": "KEPT. The original has no such page and could not -- to it these are not settings. docs/decisions.md C62. Counted so that the markers in options.rs describe the whole module.",
-      "removed": false,
-      "ours": "crates/l2-game/src/screens/options/mod.rs",
-      "evidence": "V"
-    },
-    {
       "id": "ours/options-quirks-keys",
       "status": "invention",
       "removed": false,
@@ -4052,6 +4040,18 @@
       "what": "On the bugs page, Up and Down move the highlight a bug at a time and scroll the list to keep it in view; Space ticks the highlighted bug.",
       "why": "Issue #276: the explanation strip needs a path with no pointer. The page is ours. App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case, and WM_CHAR is Battle_FormationKey then Edit_TypeChar 0x00401A20, which calls FUN_00401D26, a no-op unless the text-field flag DAT_005AEB78 is set; this page has no text field, so the three keys shadow nothing [V], docs/oracle-checks/check-276-bugs-page.json.",
       "ours": "crates/l2-game/src/screens/options/screen.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/options-quirks-page",
+      "status": "invention",
+      "group": "options-panels",
+      "screen": "ours",
+      "gesture": "left-press",
+      "what": "The fifth page: a tri-state parent check box and one row per switchable defect across both homes, answered on the press anywhere on the row, with a highlight whose explanation is drawn in a strip under the list (#276). OptionsScreen's QUIRK_ROWS lines show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll the list a line at a time.",
+      "note": "KEPT. The original has no such page and could not -- to it these are not settings. docs/decisions.md C62. Counted so that the markers in options.rs describe the whole module.",
+      "removed": false,
+      "ours": "crates/l2-game/src/screens/options/mod.rs",
       "evidence": "V"
     },
     {
