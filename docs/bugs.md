@@ -647,26 +647,43 @@ its units. A unit part-way
 across a step sorts with the deeper of its two tiles. The terrain pass, buildings and trees
 included, stays under every unit, as in the original.
 
-### B299 — A lord's last words, and the narrator's on a capture, are cut off when the film ends
+### B299 — A lord's last words, and the narrator's on a capture, are cut off by the next message
 
 With Animations on, `Msg_DrawWindow` (`0x0047309E`) draws a capture (category `0x0D`) or a
 lord's fall (`0x0E`) as a window with a film in it: it calls `Msg_Dismiss`, `Smk_Play`, then
 `Msg_PlayVoice(DAT_004F0374, DAT_004F0354)` (`00470000.c:1930-1942`, `:2011-2028`), so the clip
-starts with the film and nothing ties their lengths. `Smk_PlayLoop` (`0x0042DBC7`) calls
-`Smk_OnFinished` (`0x0042E060`) on the last frame, the window goes, and `Smk_OnFinished` leaves
-the one-shot playing. The next `Msg_PlayVoice` (`0x004B35C1`) opens with `Sound_StopOneShot`:
-after the last opponent's fall that is group 225, *Victory!*, pulled by `Msg_Pump` on the next
-frame. `FUN_00475B41` picks the film by the game's age, and in the first six years a lord's is
-the shortest of the five; some of a lord's four takes of group 194 outlast it, as do some of
-the capture lines over the shortest capture film
+starts with the film and nothing ties their lengths. `FUN_00475B41` picks the film by the game's
+age, and in the first six years a lord's is the shortest of the five; some of a lord's four takes
+of group 194 outlast it, as do some of the capture lines over the shortest capture film
 (`tests/movies/speech_hold.rs` measures the film and the clip from the install). `SmackWait` is
-`timeGetTime`, so Game Speed is not in it. Reported by the maintainer; issue #224. [V] on the
-code; not watched in the original.
+`timeGetTime`, so Game Speed is not in it.
 
-Reproduced: `screens::movie::MovieScreen` ends on the last frame. Presentation switch
-`l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the film's last frame
-until the clip's length has passed, so the next message opens after it; a click or a key still
-closes it at once, and with Speech off nothing is held.
+**The film's end does not stop the clip.** `Smk_PlayLoop` (`0x0042DBC7`) calls `Smk_OnFinished`
+(`0x0042E060`) on the last frame and the window goes; `Smk_OnFinished` has no
+`Sound_StopOneShot` (`0x00427D19`), so the line carries on over the map. While the film is up
+`g_screenId` is `0x22`, where `Msg_Pump` (`0x00472E46`) pulls nothing. With no message queued
+the line plays to its end.
+
+**The next message stops it**, three ways:
+
+* its own line: `Msg_PlayVoice` (`0x004B35C1`) opens with `Sound_StopOneShot`;
+* its window closing: `Msg_Dismiss` (`0x00476768`) calls `Sound_StopOneShot` for every group but
+  `0xC2`;
+* its own film: a category `0x0D` or `0x0E` message with `g_messageTimer` over `0x7C6` calls
+  `Msg_Dismiss` on its first draw, so the earlier line stops on that frame.
+
+The last opponent's fall always meets the third. `Msg_DrawWindow` queues group 225, *Victory!*
+(`Msg_Enqueue(0, g_localPlayer, 0xE1, 0, 0x0E, …)`, `00470000.c:2009`), before it starts the
+lord's film; `Msg_Pump` pulls it on the frame after the film ends and its `Msg_Dismiss` cuts the
+lord off. Reported by the maintainer; issues #224 and #299. [V] on the code; not watched in the
+original.
+
+Reproduced: `screens::movie::MovieScreen` ends on the last frame and leaves the clip playing.
+Presentation switch `l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the
+film's last frame until the clip's length has passed, so the next message opens after it; a click
+or a key still closes it at once, and with Speech off nothing is held. The hold also keeps a
+still frame up when no message is queued, where the original closes the window over a line
+still playing.
 
 ## 2.10 Screens and navigation
 
