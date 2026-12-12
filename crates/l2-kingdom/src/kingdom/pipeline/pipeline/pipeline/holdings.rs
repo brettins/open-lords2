@@ -201,7 +201,12 @@ impl Kingdom {
                 self.realms[owner] = realm;
             }
             for m in messages {
-                report.message(m);
+                let from = report.notices.len();
+                report.tell(m, owner as u8);
+                // `00450000.c:357-362`: variant 1 when `castleDegraded == 2`.
+                for n in &mut report.notices[from..] {
+                    n.variant = u8::from(done.as_ref().is_some_and(|d| d.repaired));
+                }
             }
             if self.counties[id].castle_degraded != 0 || done.is_some() {
                 crate::map::stamp_castle_terrain(

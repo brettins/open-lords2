@@ -272,6 +272,7 @@ pub const TEXT: &[(u16, &[&str])] = &[
 
 pub fn transcribed(group: u16, index: usize) -> &'static str {
     TEXT.iter()
+        .chain(crate::season_letters::TEXT)
         .find(|(g, _)| *g == group)
         .and_then(|(_, s)| s.get(index))
         .copied()

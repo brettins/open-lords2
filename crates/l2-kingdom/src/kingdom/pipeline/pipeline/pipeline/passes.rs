@@ -128,6 +128,7 @@ impl Kingdom {
             move |owner: u8| owner != 0 && (owner as usize) < MAX_REALMS && humans[owner as usize];
         let advanced_farming = self.options.advanced_farming;
         let county_count = self.county_count;
+        let raised = report.messages.len();
         let Kingdom { tables, counties, campaign, rng, weather_county, .. } = self;
         weather::update_all(
             tables,
@@ -141,6 +142,8 @@ impl Kingdom {
             &owner_is_human,
             &mut report.messages,
         );
+        // `Weather_UpdateAll` (`0x00449889`) `00440000.c:7209`: `owner == g_localPlayer`.
+        report.address_from(raised, |county| self.counties[county as usize].owner);
     }
 
     /// `Tax_CollectAll` (`0x0044B59B`): `Tax_SumEmpireHappiness(owner)` per county, and
@@ -162,6 +165,7 @@ impl Kingdom {
     }
 
     fn wages_pay(&mut self, report: &mut SeasonReport) {
+        let raised = report.messages.len();
         crate::unit::starve(
             &self.tables,
             &mut self.campaign.units,
@@ -194,6 +198,8 @@ impl Kingdom {
             );
             self.apply_bankruptcy(id as u8, action);
         }
+        // `Wages_PayAll` (`0x004ACBD4`) and its `Army_Starve` (`0x004ACE5E`) name the realm.
+        report.address_from(raised, |_| 0);
     }
 
     fn apply_bankruptcy(&mut self, realm: u8, action: industry::BankruptcyAction) {
