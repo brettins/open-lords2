@@ -177,3 +177,26 @@ fn an_engines_hand_survives_a_save() {
     let back = Fighter::decode(&mut Reader::new(&bytes)).unwrap();
     assert_eq!((back.polar, back.hand), (6, 2));
 }
+
+/// `BattleMan_Step` `00480000.c:6542-6556`: no route to a walled-in destination, so the route is
+/// to `Path_NearestReachedNear`'s cell (`0x0047265D`) and the man goes round the bank to the wall.
+/// Ablation: the `nearest_reached_near` block of `request_path_with`; he stays south of the bank.
+#[test]
+fn a_man_with_no_way_in_walks_to_the_nearest_cell_he_can_reach() {
+    let mut r = field();
+    for x in 25..=55u8 {
+        r.field.cells[cell(x, 45)].flags |= terrain::flag::IMPASSABLE;
+    }
+    for d in 0..=4u8 {
+        for (x, y) in [(38 + d, 28), (38 + d, 32), (38, 28 + d), (42, 28 + d)] {
+            r.field.cells[cell(x, y)].flags |= terrain::flag::IMPASSABLE;
+        }
+    }
+    r.rebuild_blocked();
+    let man = stand(&mut r, Troop::Peasants, SIDE_B, 2, false, (40, 48));
+    r.fighters[man].target = (40, 30);
+    r.settle();
+    r.run(3000);
+    let (x, y) = at(&r, man);
+    assert!(y < 45 && (x as i32 - 40).abs().max((y as i32 - 30).abs()) <= 4, "he stands at ({x}, {y})");
+}

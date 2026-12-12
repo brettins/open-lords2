@@ -115,6 +115,42 @@ pub fn extract(grid: &Grid, s: &Search, start: Pos, dest: Pos) -> Vec<Pos> {
     path
 }
 
+/// `Path_NearestReachedNear` (`0x0047265D`): after `Path_Extract` fails, the squares of radius
+/// 0 to 29 round the destination, each scanned whole and row by row, for the cheapest cell the
+/// flood reached (`cost != 0 && cost < 900`) at the destination's elevation. The first square
+/// holding one answers. A square that comes to the figure's own cell at that elevation answers
+/// nothing (`00470000.c:1193-1195`).
+pub fn nearest_reached_near(grid: &Grid, s: &Search, start: Pos, dest: Pos) -> Option<Pos> {
+    let level = grid.elevation[dest.index()];
+    for radius in 0..30i32 {
+        let x0 = (dest.x as i32 - radius).max(0);
+        let y0 = (dest.y as i32 - radius).max(0);
+        let x1 = (dest.x as i32 + radius + 1).min(DIM as i32);
+        let y1 = (dest.y as i32 + radius + 1).min(DIM as i32);
+        let mut best: Option<(u16, usize)> = None;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let c = y as usize * DIM + x as usize;
+                if grid.elevation[c] != level {
+                    continue;
+                }
+                let cost = s.cost[c];
+                if cost != 0 && cost < best.map_or(900, |b| b.0) {
+                    best = Some((cost, c));
+                }
+                if (x as u8, y as u8) == (start.x, start.y) {
+                    return None;
+                }
+            }
+        }
+        // `if (local_24 != 0)`: cell 0 is never an answer
+        if let Some((_, c)) = best.filter(|b| b.1 != 0) {
+            return Some(Pos::new((c % DIM) as u8, (c / DIM) as u8));
+        }
+    }
+    None
+}
+
 fn cost_of(s: &Search, i: usize) -> u16 {
     s.cost[i]
 }

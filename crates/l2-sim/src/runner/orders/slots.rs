@@ -6,7 +6,7 @@ use super::missiles::*;
 use super::super::*;
 
 impl BattleRunner {
-    pub(super) fn unit_dest(&self, unit: usize) -> (i16, i16) {
+    pub(in crate::runner) fn unit_dest(&self, unit: usize) -> (i16, i16) {
         let u = self.units.get(unit);
         (u.target_x.clamp(1, 78), u.target_y.clamp(1, 78))
     }

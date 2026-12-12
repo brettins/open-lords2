@@ -80,6 +80,12 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   box sends each unit to `at + (its centre − the group's centre)`, clamped, where it forms up
   with its own `Formation_ComputeRect`; `at` inside it converges them. One `BattleUnit_Order`
   per unit; no unit is created or merged. [I] ours.
+* **The keep's flag is the exception, for the besieger** (#239). One man's step at the flag's
+  cell wins the siege (`docs/battle.md` §14.3a), so a group order on that cell converges, and
+  while a unit's destination is that cell `keep_men_on_the_flag` sends it the unit's free man
+  with the shortest walk every `FLAG_LOOK` frames. The original offers the cell once an order
+  and once every 500 frames to the nearest man, fighting or not, and Classic keeps that: there a
+  second click is what puts a new man on the flag. [I] ours.
 * **An order to part of a unit splits it first.** The sim groups `men` by unit; a unit all of
   whose men are named is ordered as it is, and the named part of any other leaves it for a new
   unit (`FUN_00478987` over those men), with the stance of the unit it left. The original splits
