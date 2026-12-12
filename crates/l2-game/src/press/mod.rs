@@ -55,8 +55,8 @@ macro_rules! arm {
     };
 }
 
-/// Page 12 custom with a castle is the longest table: 44 of `DAT_004DE000`
-/// and ten kind-2 records of `0x004DD130`, 54 (#260).
+/// [V] Longest table, page 12 custom with a castle: 44 count records of
+/// `DAT_004DE000` and ten kind-2 records of `0x004DD130`, 54. Issue #260.
 pub const MAX_WIDGETS: usize = 64;
 
 /// First every kind-5 record whose countdown reached zero, in record order —

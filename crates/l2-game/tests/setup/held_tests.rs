@@ -138,14 +138,15 @@ fn dragging_onto_the_other_arrow_pulses_the_other_arrow() {
     assert_eq!(s.skirmish().top, 1, "the up arrow, on the next pulse of the same divider");
 }
 
-
-/// #260. With `DAT_0056899C` up and a castle chosen, `held_table` is the 44
+/// Issue #260. With `DAT_0056899C` up and a castle chosen, `held_table` is the 44
 /// kind-4 records of `DAT_004DE000` and then the kind-2 records of
 /// `0x004DD130`: the second `FUN_0043DBAC` is record 52 and `FUN_0043DD83`
 /// record 53, and the last siege row's buttons are 40…43.
 ///
 /// Ablation: `press::MAX_WIDGETS` back to 32 and each click panics in
 /// `Press::slot`.
+/// Ablation: `Press::delayed` back to `u32` and the count button, record 41,
+/// overflows `1 << w` in `Press::press`, where overflow checks are on.
 #[test]
 fn the_custom_siege_page_answers_every_record_past_the_thirty_second() {
     use l2_game::screens::setup::{COUNT_PITCH, COUNT_X, COUNT_Y0, ONE_FEWER};
