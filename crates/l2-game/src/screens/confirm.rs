@@ -200,7 +200,8 @@ impl Screen for ConfirmScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        // [I] ours, N14: `Machine::handle_event` opens no second box; Escape is the thumb down.
+        // [D] ours, C313, N14: Ui_ConfirmClicked 0x00434E1F is reached by the two widgets only
+        // (`00430000.c:2276-2280`); ours takes Escape as the thumb down.
         if event == Event::KeyDown(crate::input::Key::Escape) && !self.press.busy() {
             self.redraw = true;
             return self.answer(ctx, false);
