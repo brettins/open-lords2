@@ -49,7 +49,7 @@ pub fn destroy(
         }
     }
     // #295 [D] `FUN_0046F0A9` opens with `Mercenary_Release` (`00460000.c:9000`): the band's
-    // hirer word goes to 0 (`004a0000.c:5161`).
+    // hired-by word goes to 0 (`004a0000.c:5161`).
     bands.release(units, id);
     units.remove(id);
     // #293 [V] `Army_Destroy` (`004a0000.c:4268`) calls `FUN_0046F0A9`, which zeroes the record

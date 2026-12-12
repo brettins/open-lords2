@@ -174,7 +174,7 @@ fn marching_an_army_across_a_border_moves_which_county_feeds_it() {
 }
 
 
-/// Issue #295. Ablation: `destroy(…)` for the doomed in `unit::starve` (`Units::remove` before).
+/// Issue #295. Ablation: `destroy(…)` for the doomed in `unit::starve`.
 #[test]
 fn a_starved_armys_band_is_free_to_hire_again() {
     let mut k = kingdom();
@@ -193,4 +193,9 @@ fn a_starved_armys_band_is_free_to_hire_again() {
     k.run_pass(Pass::WagesPay, &mut report);
     assert!(k.campaign.units.get(id).is_none(), "the fifth season destroys it");
     assert_eq!(k.campaign.mercenaries.get(band).unwrap().hired_by, 0);
+
+    let walk = k.campaign.mercenaries.get(band).unwrap().next_county;
+    let Kingdom { counties, campaign, options, .. } = &mut k;
+    campaign.mercenaries.advance(counties, 2, options.quirks);
+    assert_ne!(campaign.mercenaries.get(band).unwrap().next_county, walk, "and it walks on");
 }

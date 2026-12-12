@@ -23,7 +23,7 @@ fn a_band_whose_army_dies_in_battle_walks_again() {
         crate::conquest::Restore::NEUTRAL,
     );
     assert!(after.loser_destroyed);
-    assert_eq!(bands.get(5).unwrap().hired_by, 0, "the hirer word is cleared");
+    assert_eq!(bands.get(5).unwrap().hired_by, 0, "`hired_by` is 0");
 
     bands.advance(&mut counties, 14, Quirks::default());
     assert_ne!(bands.get(5).unwrap().next_county, before.next_county, "and it walks on");
