@@ -1,0 +1,89 @@
+use super::*;
+
+fn key(screen: &mut OptionsScreen, game: &mut Game, assets: &Assets, k: Key) {
+    let mut ctx = Ctx { game, assets };
+    assert_eq!(screen.handle(Event::KeyDown(k), &mut ctx), Transition::Stay);
+}
+
+/// #276: the pointer on a row's words highlights that bug, and off the rows it highlights none.
+/// Ablation: `quirk_hit` back to the box's 12 px; `Event::Pointer` not setting `hover`.
+#[test]
+fn pointing_at_a_rows_words_highlights_its_bug() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    assert_eq!(screen.quirk_highlight(), None);
+    let r = OptionsScreen::quirk_hit(0, 2);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    screen.handle(Event::Pointer { x: r.x + r.w - 2, y: r.y + 1 }, &mut ctx);
+    assert_eq!(screen.quirk_highlight(), Some(1), "the third line is the second bug");
+    screen.handle(Event::Pointer { x: r.x + r.w + 4, y: r.y + 1 }, &mut ctx);
+    assert_eq!(screen.quirk_highlight(), None);
+}
+
+/// #276: a press on a row's words ticks it, as a press on its box does.
+/// Ablation: `quirk_hit`'s width back to the box.
+#[test]
+fn a_press_on_a_rows_words_ticks_it() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let rows = options::quirk_rows();
+    let r = OptionsScreen::quirk_hit(0, 1);
+    click(&mut screen, &mut game, &assets, r.x + r.w - 2, r.y + r.h - 1);
+    assert!(options::quirk_ticked(rows[0], &game), "{}", rows[0].entry);
+}
+
+/// #276: Down walks every bug to the last and Up walks back, the list scrolling so the highlight
+/// stays in view; Space ticks the highlighted bug and nothing before a highlight exists.
+/// Ablation: `step_quirk` without its two `self.top =` lines; the `Key::Space` arm.
+#[test]
+fn up_down_and_space_work_the_list_without_a_pointer() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let rows = options::quirk_rows();
+    let before = (game.kingdom.options.quirks, game.presentation_quirks);
+    key(&mut screen, &mut game, &assets, Key::Space);
+    assert_eq!((game.kingdom.options.quirks, game.presentation_quirks), before, "Space with no highlight");
+
+    for want in 0..rows.len() {
+        key(&mut screen, &mut game, &assets, Key::Down);
+        assert_eq!(screen.quirk_highlight(), Some(want));
+        assert!(screen.quirk_slot(want).is_some(), "{} is highlighted out of view", rows[want].entry);
+    }
+    key(&mut screen, &mut game, &assets, Key::Down);
+    assert_eq!(screen.quirk_highlight(), Some(rows.len() - 1), "Down past the last bug");
+    key(&mut screen, &mut game, &assets, Key::Space);
+    assert!(options::quirk_ticked(rows[rows.len() - 1], &game));
+
+    for want in (0..rows.len() - 1).rev() {
+        key(&mut screen, &mut game, &assets, Key::Up);
+        assert_eq!(screen.quirk_highlight(), Some(want));
+        assert!(screen.quirk_slot(want).is_some(), "{} is highlighted out of view", rows[want].entry);
+    }
+    assert_eq!(screen.quirk_top(), 0, "the first group's heading is back in view");
+}
+
+/// #276: an arrow that scrolls the highlighted bug out of view drops the highlight, so the strip
+/// never explains a row the player cannot see.
+/// Ablation: the `self.hover = None` in `scroll_quirks`.
+#[test]
+fn scrolling_the_highlight_out_of_view_drops_it() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    key(&mut screen, &mut game, &assets, Key::Down);
+    assert_eq!(screen.quirk_highlight(), Some(0));
+    arrow(&mut screen, &mut game, &assets, true);
+    assert_eq!(screen.quirk_highlight(), Some(0), "still in view under its heading's old line");
+    arrow(&mut screen, &mut game, &assets, true);
+    assert_eq!(screen.quirk_highlight(), None);
+}
+
+/// #276: every bug has an explanation that is not its row's line, in plain characters.
+/// Ablation: a `PRESENTATION` field without its arm in `Quirks::detail`.
+#[test]
+fn every_bug_has_an_explanation_longer_than_its_row() {
+    for row in options::quirk_rows() {
+        let (line, detail) = (options::quirk_summary(row), options::quirk_detail(row));
+        assert!(detail.len() > line.len() && detail != line, "{}: {detail}", row.entry);
+        assert!(detail.is_ascii() && !detail.contains('_') && detail.contains("Fixed: "), "{}: {detail}", row.entry);
+    }
+}

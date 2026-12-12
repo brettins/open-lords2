@@ -247,7 +247,30 @@ impl<'a> Pen<'a> {
                 Some(f) => x + f.draw(canvas, x, y, s, &self.style(colour)) + TRAILING,
                 None => l2_view::text::draw(canvas, x, y, s, self.fallback(colour)) + TRAILING,
             },
+            Face::Small => match &self.assets.small {
+                Some(f) => x + f.draw(canvas, x, y, s, &self.style(colour)) + TRAILING,
+                None => l2_view::text::draw(canvas, x, y, s, self.fallback(colour)) + TRAILING,
+            },
         }
+    }
+
+    fn face(&self, face: Face) -> Option<&Font> {
+        match face {
+            Face::Body => self.assets.body.as_ref(),
+            Face::Heading => self.assets.heading.as_ref(),
+            Face::Eight => self.assets.eight.as_ref(),
+            Face::Small => self.assets.small.as_ref(),
+        }
+    }
+
+    /// #276: [`Pen::body_width`] in any face.
+    pub fn width_in(&self, face: Face, s: &str) -> i32 {
+        self.face(face).map_or_else(|| l2_view::text::width(s), |f| f.width(s))
+    }
+
+    /// #276: [`Pen::wrap`] in any face; `FUN_0040328E` 0x0040328E breaks the lines.
+    pub fn wrap_in(&self, face: Face, s: &str, width: i32) -> Vec<String> {
+        crate::message::break_lines(s, width, |c| self.width_in(face, c.encode_utf8(&mut [0; 4])))
     }
 
     /// `Ui_DrawNumber` (`0x00402F64`) writes the digits from index 1 of

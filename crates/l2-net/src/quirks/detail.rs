@@ -1,0 +1,86 @@
+//! #276: the bugs page's longer text for one bug, from its `docs/bugs.md` entry.
+use super::Quirk;
+
+impl Quirk {
+    /// [D] #276: what the original does, then what the tick changes; two lines of `Fntl2_9.pl8`.
+    pub const fn detail(self) -> &'static str {
+        match self {
+            // B1; land/grain/actions.rs.
+            Quirk::HarvestIgnoresLabourCap => {
+                "With Advanced Farming on, the weather ignores your reapers: one reaper in sun brings in one and a half times the whole crop. Fixed: weather scales only what the reapers cut."
+            }
+            // B2; event/deck.rs.
+            Quirk::EventDeckParityLocksOutEvenCounties => {
+                "Counties 2, 4, 6 and so on never get plague, rats or any other random event, all game long. Fixed: every county can get one."
+            }
+            // B3; event/effects.rs.
+            Quirk::FoundWeaponFollowsCountyId => {
+                "The weapon is picked by the county's number on the map, and crossbows can never be found or stolen. Fixed: it is the weapon the county's blacksmith makes."
+            }
+            // B4; tax/calc.rs, realm/methods.rs.
+            Quirk::EmpireTaxHappinessWraps => {
+                "Each county adds up to 15 to an empire-wide tax penalty that rolls over past 128, so sixteen counties at the top rate come out happier. Fixed: the penalty stops at 128."
+            }
+            // B10; happiness/actions.rs.
+            Quirk::AnyAleFillsATinyVillage => {
+                "A point of ale happiness costs a tenth of the county's people, which is nothing under ten people, so any ale gives all 5 points. Fixed: a point costs at least 1."
+            }
+            // B11a; trade/engine.rs.
+            Quirk::UnownedCountyTradesUnchecked => {
+                "A county with no lord can sell grain it does not have and buy with gold it has spent, and its store goes below zero. Fixed: the merchant refuses it as he would a lord."
+            }
+            // B15; population/migration.rs.
+            Quirk::InflowListHasNoBreak => {
+                "A county keeps 16 places for the counties its newcomers came from, and the first to send people fills all 16. Fixed: each county that sends people takes one place."
+            }
+            // B16; population/update.rs.
+            Quirk::ExtinctCountyRecordsNegativeDeaths => {
+                "When the last people die, the deaths shown are the count below zero: a county of one can report minus 2. Fixed: it reports the people it had when the season began."
+            }
+            // B17; unrest.rs.
+            Quirk::AiUnrestDeadBand => {
+                "A computer lord's unrest falls at happiness 11 to 40 and rises only below 1, so from 1 to 10 it never moves toward revolt. Fixed: unrest rises below 11."
+            }
+            // B42; mercenary/bands.rs.
+            Quirk::MercenaryBandOvershoots => {
+                "A band that offers itself in the last county steps past the end of the map and waits there a season before starting over. Fixed: it goes straight round."
+            }
+            // B51; victory/ranking.rs.
+            Quirk::EmptyGameIsWonBySlotZero => {
+                "With no lord left in play, the game still crowns a winner: the unused first place in its list of lords. Fixed: nobody is crowned."
+            }
+            // B52; victory/ranking.rs.
+            Quirk::DeadHumanCanStillWin => {
+                "When a computer lord is the last one standing he is crowned, and then you are told \"Victory!\" as well. Fixed: the victory message comes only if the winner is you."
+            }
+            // B53; victory/outcome.rs.
+            Quirk::MutualDestructionIsAWin => {
+                "If you fall at the same moment as your last opponent, the game looks for opponents before it looks at you, and you win. Fixed: your own fall is checked first."
+            }
+            // B267; l2-sim ai/world/methods/moves.rs.
+            Quirk::DeadArcherKeepsShooting => {
+                "For 80 frames after an archer falls, the computer's order to shoot stands the body up to fire at half damage until it is hit again. Fixed: only living men take the order."
+            }
+            // B109; ration.rs.
+            Quirk::SplitShortfallGoesUneaten => {
+                "600 people on Triple rations with a third set to cattle and no cattle get Double on 134 sacks, where Double costs 200. Fixed: the other store pays what the empty one cannot."
+            }
+            // B274; health.rs.
+            Quirk::FullHealthBandsGood => {
+                "Health of exactly 100 falls off the top of the scale and counts as Good: 3 in 100 die, where Perfect loses nobody and makes the people happier. Fixed: 100 is Perfect."
+            }
+            // B279; industry/castles.rs.
+            Quirk::UpgradeForgivesUnpaidCastle => {
+                "Order a stone castle and then a royal one on empty stores, and you owe 400 wood and 1,000 stone for a castle that costs 800 and 3,000. Fixed: what is owed joins the new bill."
+            }
+            // B294; land/grain/display.rs, field/ui.rs.
+            Quirk::UnsownFieldLooksSown => {
+                "A wheat field painted after the sowing is drawn growing like the rest but adds no crop, and a computer lord may raid it for nothing. Fixed: only sown fields are drawn growing."
+            }
+            // B275; land/fertility.rs, land/grain/actions.rs.
+            Quirk::LostFieldCutsCropAgain => {
+                "Lose 1 of 4 sown fields in spring with 1,000 standing and the crop drops to 750, then 562, 421 and 315 as the seasons pass. Fixed: the loss is charged once."
+            }
+        }
+    }
+}
