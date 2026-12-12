@@ -50,7 +50,7 @@ pub fn adopt(game: &mut Game, malformed: &mut u32, bytes: &[u8]) -> Result<(), S
     let (ai_granted, seats, progress, clock, (county, cost), m) = rest().map_err(|e| e.to_string())?;
     r.finish().map_err(|e| e.to_string())?;
     game.kingdom = host.kingdom;
-    // `FUN_0049B973` resyncs through `Save_Read` (`0x004ADFE6`), which plays no bank slot. Issue #285.
+    // [V] `FUN_0049B973` resyncs through `Save_Read` (`0x004ADFE6`), which plays no bank slot. Issue #285.
     game.worlds = game.next_world();
     // [D] in neither a save nor the digest (B108). Without `move_cost` the seats
     // diverge again (C256: tick 3,155, measured).

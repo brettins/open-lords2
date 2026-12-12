@@ -470,7 +470,8 @@ pub struct Game {
     ///
     /// not-encoded: presentation.
     pub music_cues: u32,
-    /// Worlds put in this `Game` since start-up: a load, a new game, a network start. Issue #285.
+    /// Worlds put in this `Game` since start-up: a load, a new game, a network start,
+    /// a network resync. Issue #285.
     ///
     /// not-encoded: presentation.
     pub worlds: u32,
