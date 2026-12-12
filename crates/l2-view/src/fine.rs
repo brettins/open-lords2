@@ -31,11 +31,15 @@ impl Canvas {
         let (x0, x1) = ((r.x0 + self.origin).clamp(0, w as i32) as usize, (r.x1 + self.origin).clamp(0, w as i32) as usize);
         let (y0, y1) = (r.y0.clamp(0, self.height as i32) as usize, r.y1.clamp(0, self.height as i32) as usize);
         let Some(f) = self.fine.as_mut() else { return };
+        if x0 >= x1 {
+            return;
+        }
         for y in y0..y1 {
-            for x in x0..x1 {
-                self.pixels[y * w + x] = f.plane.pixels[y * FINE * w * FINE + x * FINE];
-                f.on[y * w + x] = true;
+            let from = &f.plane.pixels[y * FINE * w * FINE + x0 * FINE..];
+            for (to, &px) in self.pixels[y * w + x0..y * w + x1].iter_mut().zip(from.iter().step_by(FINE)) {
+                *to = px;
             }
+            f.on[y * w + x0..y * w + x1].fill(true);
         }
     }
 

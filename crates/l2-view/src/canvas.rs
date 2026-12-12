@@ -300,28 +300,34 @@ impl Canvas {
     ) {
         l2_net::trace_do!(l2_net::trace_draw::blit(ox, oy););
         let (fw, fh) = (frame.width as i32, frame.height as i32);
-        for y in 0..fh {
-            let (ly, cy) = (oy + y, oy + y + self.origin_y);
-            if cy < 0 || cy >= self.height as i32 || ly < clip.y0 || ly >= clip.y1 {
+        // #232: the frame clipped once; a row at a time, the pixels the per-pixel test kept.
+        let x0 = ox.max(clip.x0).max(-self.origin);
+        let x1 = (ox + fw).min(clip.x1).min(self.width as i32 - self.origin);
+        let y0 = oy.max(clip.y0).max(-self.origin_y);
+        let y1 = (oy + fh).min(clip.y1).min(self.height as i32 - self.origin_y);
+        if x0 >= x1 {
+            return;
+        }
+        let n = (x1 - x0) as usize;
+        for ly in y0..y1 {
+            let cy = (ly + self.origin_y) as usize;
+            let src = ((ly - oy) * fw + (x0 - ox)) as usize;
+            let dst = cy * self.width + (x0 + self.origin) as usize;
+            if !mask && tags.is_none() {
+                self.pixels[dst..dst + n].copy_from_slice(&frame.indices[src..src + n]);
+                self.touch_run(dst, n);
                 continue;
             }
-            for x in 0..fw {
-                let lx = ox + x;
-                let cx = lx + self.origin;
-                if cx < 0 || cx >= self.width as i32 || lx < clip.x0 || lx >= clip.x1 {
+            for i in 0..n {
+                if mask && !frame.opaque[src + i] {
                     continue;
                 }
-                let src = (y * fw + x) as usize;
-                if mask && !frame.opaque[src] {
-                    continue;
-                }
-                self.pixels[cy as usize * self.width + cx as usize] = frame.indices[src];
-                self.touch(cy as usize * self.width + cx as usize);
+                self.pixels[dst + i] = frame.indices[src + i];
+                self.touch(dst + i);
                 if let Some((tags, id)) = tags.as_mut() {
-                    let (tw, th) = (tags.width, tags.height);
-                    let tx = lx + tags.origin;
-                    if tx >= 0 && (tx as usize) < tw && (cy as usize) < th {
-                        tags.ids[cy as usize * tw + tx as usize] = *id;
+                    let tx = x0 + i as i32 + tags.origin;
+                    if tx >= 0 && (tx as usize) < tags.width && cy < tags.height {
+                        tags.ids[cy * tags.width + tx as usize] = *id;
                     }
                 }
             }
@@ -435,3 +441,7 @@ mod tests {
         assert_eq!((t[0], t[1], t[2]), (0x3F, 0x3F - 16, 0x20));
     }
 }
+
+#[cfg(test)]
+#[path = "blit_tests.rs"]
+mod blit_tests;

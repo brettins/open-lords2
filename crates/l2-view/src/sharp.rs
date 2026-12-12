@@ -81,6 +81,16 @@ impl Canvas {
         }
     }
 
+    /// [`Canvas::touch`] for `n` pixels from `i`.
+    pub(crate) fn touch_run(&mut self, i: usize, n: usize) {
+        if let Some(s) = self.sharp.as_mut() {
+            s.on[i..i + n].fill(false);
+        }
+        if let Some(f) = self.fine.as_mut() {
+            f.on[i..i + n].fill(false);
+        }
+    }
+
     /// The plane copied from `other`, and every block off.
     pub fn copy_plane(&mut self, other: &Canvas) {
         self.pixels.copy_from_slice(&other.pixels);
