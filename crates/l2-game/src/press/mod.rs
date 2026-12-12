@@ -55,7 +55,9 @@ macro_rules! arm {
     };
 }
 
-pub const MAX_WIDGETS: usize = 32;
+/// Page 12 custom with a castle is the longest table: 44 of `DAT_004DE000`
+/// and ten kind-2 records of `0x004DD130`, 54 (#260).
+pub const MAX_WIDGETS: usize = 64;
 
 /// First every kind-5 record whose countdown reached zero, in record order —
 /// the loop at the top of `Widget_Test` (`0x0040DA1E`) walks the whole table
@@ -64,7 +66,7 @@ pub const MAX_WIDGETS: usize = 32;
 #[must_use = "a fire that is not run is a button that did nothing"]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Fired {
-    delayed: u32,
+    delayed: u64,
     held: Option<usize>,
 }
 

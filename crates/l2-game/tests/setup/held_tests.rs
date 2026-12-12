@@ -138,3 +138,33 @@ fn dragging_onto_the_other_arrow_pulses_the_other_arrow() {
     assert_eq!(s.skirmish().top, 1, "the up arrow, on the next pulse of the same divider");
 }
 
+
+/// #260. With `DAT_0056899C` up and a castle chosen, `held_table` is the 44
+/// kind-4 records of `DAT_004DE000` and then the kind-2 records of
+/// `0x004DD130`: the second `FUN_0043DBAC` is record 52 and `FUN_0043DD83`
+/// record 53, and the last siege row's buttons are 40…43.
+///
+/// Ablation: `press::MAX_WIDGETS` back to 32 and each click panics in
+/// `Press::slot`.
+#[test]
+fn the_custom_siege_page_answers_every_record_past_the_thirty_second() {
+    use l2_game::screens::setup::{COUNT_PITCH, COUNT_X, COUNT_Y0, ONE_FEWER};
+
+    let (mut game, assets) = world!();
+    let mut s = page12();
+    s.skirmish_mut().custom = true;
+    s.skirmish_mut().choose_kind(2);
+
+    click(&mut s, &mut game, &assets, 280 + 60, 373 + 13);
+    release(&mut s, &mut game, &assets, 280 + 60, 373 + 13);
+    assert_eq!(s.skirmish().difficulty[1], 3, "FUN_0043DBAC steps realm 2 off Normal");
+
+    let defends = s.skirmish().realm1_defends();
+    click(&mut s, &mut game, &assets, 267 + 16, 423 + 16);
+    release(&mut s, &mut game, &assets, 267 + 16, 423 + 16);
+    assert_ne!(s.skirmish().realm1_defends(), defends, "FUN_0043DD83 swaps the sides");
+
+    click(&mut s, &mut game, &assets, COUNT_X[ONE_FEWER] + 8, COUNT_Y0 + 10 * COUNT_PITCH + 8);
+    release(&mut s, &mut game, &assets, COUNT_X[ONE_FEWER] + 8, COUNT_Y0 + 10 * COUNT_PITCH + 8);
+    ticks(&mut s, &mut game, &assets, 4);
+}
