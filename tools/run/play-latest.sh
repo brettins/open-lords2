@@ -33,8 +33,8 @@ Expected: $bin"
   fi
   GIT_TERMINAL_PROMPT=0 timeout 5 git -C "$src" fetch -q origin main >/dev/null 2>&1
   latest=$(git -C "$src" rev-parse -q --verify 'origin/main^{commit}') || play "$@"
-  # A stamp older than the binary is another build's: .git/hooks/build-main.sh and a bare
-  # `cargo build --release` write the binary and no stamp.
+  # [V] 2026-12-11: a stamp older than the binary is another build's. A bare
+  # `cargo build --release`, or a local git hook that runs one, writes no stamp.
   [ ! "$stamp" -nt "$bin" ] || built=$(cat "$stamp" 2>/dev/null)
   if [ -x "$bin" ] && [ "$built" = "$latest" ]; then play "$@"; fi
   if ! can_ask; then

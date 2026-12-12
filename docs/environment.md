@@ -244,7 +244,7 @@ builds into `$CARGO_TARGET_DIR`, else `~/.cache/lords2-target`; the 22 GB `targe
 Windows build and sharing it forces a full rebuild on every switch.
 
 A desktop launcher runs `play-latest.sh "$LORDS2_DIR"` instead of `play.sh`, from a worktree
-that is always at `origin/main`: `$LORDS2_PLAY_SRC`, else `lords2-play-src` beside the target
+of its own that each build moves to `origin/main`: `$LORDS2_PLAY_SRC`, else `lords2-play-src` beside the target
 dir (`git worktree add --detach <that folder> origin/main`, once; the script adds it when run
 from another checkout). Its `Exec` line names `<that folder>/tools/run/play-latest.sh`, so the
 branch the working checkout is on never changes what the launcher runs or builds. The script
