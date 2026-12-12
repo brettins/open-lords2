@@ -26,18 +26,10 @@ impl Canvas {
         &mut f.plane
     }
 
-    /// `r` in the frame's own columns and rows, clamped to it.
-    fn fine_span(&self, r: Clip) -> (usize, usize, usize, usize) {
-        let (w, h) = (self.width as i32, self.height as i32);
-        let col = |x: i32| (x + self.origin).clamp(0, w) as usize;
-        let row = |y: i32| (y + self.origin_y).clamp(0, h) as usize;
-        (col(r.x0), col(r.x1), row(r.y0), row(r.y1))
-    }
-
     /// C291: the frame keeps each block's top-left pixel for what reads it alone.
     pub fn fine_claim(&mut self, r: Clip) {
         let w = self.width;
-        let (x0, x1, y0, y1) = self.fine_span(r);
+        let (x0, y0, x1, y1) = self.clipped(r.x0, r.y0, r.x1, r.y1);
         let Some(f) = self.fine.as_mut() else { return };
         for y in y0..y1 {
             for x in x0..x1 {
@@ -52,7 +44,7 @@ impl Canvas {
     pub fn fine_seed(&mut self, r: Clip) {
         self.fine_plane();
         let w = self.width;
-        let (x0, x1, y0, y1) = self.fine_span(r);
+        let (x0, y0, x1, y1) = self.clipped(r.x0, r.y0, r.x1, r.y1);
         let Some(f) = self.fine.as_mut() else { return };
         for y in y0..y1 {
             for x in x0..x1 {
@@ -104,7 +96,7 @@ mod tests {
     }
 
     /// #276. Ablation, run: `fine_seed` writing one pixel of each block, not all four;
-    /// `fine_span` or `fine_plane` without `origin_y`.
+    /// `fine_plane` without `origin_y`; `clipped` without it.
     #[test]
     fn a_seeded_block_is_the_frames_pixel_doubled_under_a_lift() {
         let mut c = Canvas::new(4, 6);

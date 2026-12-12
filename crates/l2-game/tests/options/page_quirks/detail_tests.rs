@@ -107,7 +107,7 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
 /// #276: a window twice 640x480 or more draws the list on the fine plane, every line in view
 /// with no arrow to press; a row there takes the pointer and the press at its own pitch.
 /// Ablation: `QUIRK_FINE_FROM` at 9; `fit_quirks` out of `handle`; `fine_claim` out of `draw_quirks`;
-/// `fine_span` without `origin_y`.
+/// `fine_plane` without `origin_y`.
 #[test]
 fn a_large_window_shows_the_whole_list_at_half_size() {
     let (mut game, mut assets) = world();
@@ -139,7 +139,7 @@ fn a_large_window_shows_the_whole_list_at_half_size() {
 }
 
 /// #276: a window shrunk under the fine layout drops a highlight its shorter list no longer shows.
-/// Ablation: the `hover` lines out of `fit_quirks`.
+/// Ablation: `hide_hover` out of `fit_quirks`.
 #[test]
 fn a_shrunk_window_drops_a_highlight_that_left_the_view() {
     let (mut game, mut assets) = world();
@@ -153,4 +153,18 @@ fn a_shrunk_window_drops_a_highlight_that_left_the_view() {
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     screen.handle(Event::PointerLeft, &mut ctx);
     assert_eq!((screen.quirk_top(), screen.quirk_highlight()), (0, None));
+}
+
+/// #276: drawn fine, the fix-all box takes a press a little up and left of itself and none on its words.
+/// Ablation: `parent_hit`'s pad added to the right as well.
+#[test]
+fn the_half_size_fix_all_box_takes_a_press_beside_it_but_not_on_its_words() {
+    let (mut game, mut assets) = world();
+    assets.window_scale = 2;
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let (plain, p) = (OptionsScreen::parent_hit(false), OptionsScreen::parent_hit(true));
+    click(&mut screen, &mut game, &assets, plain.x + plain.w - 2, plain.y + 2);
+    assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced, "the words took the press");
+    click(&mut screen, &mut game, &assets, p.x + 1, p.y + 1);
+    assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
 }

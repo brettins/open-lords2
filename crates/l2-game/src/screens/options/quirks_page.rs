@@ -102,6 +102,11 @@ impl OptionsScreen {
     pub(super) fn fit_quirks(&mut self, assets: &crate::game::Assets) {
         self.fine = quirk_fine(assets);
         self.top = self.top.min(quirk_items().len().saturating_sub(quirk_lay(self.fine).lines));
+        self.hide_hover();
+    }
+
+    /// [D] #276: the strip never explains a row out of view.
+    fn hide_hover(&mut self) {
         if self.hover.is_some_and(|i| self.quirk_slot(i).is_none()) {
             self.hover = None;
         }
@@ -110,10 +115,7 @@ impl OptionsScreen {
     pub(super) fn scroll_quirks(&mut self, down: bool) {
         let max = quirk_items().len().saturating_sub(quirk_lay(self.fine).lines);
         self.top = if down { (self.top + 1).min(max) } else { self.top.saturating_sub(1) };
-        // [D] #276: the strip never explains a row scrolled out of view.
-        if self.hover.is_some_and(|i| self.quirk_slot(i).is_none()) {
-            self.hover = None;
-        }
+        self.hide_hover();
     }
 
     /// [D] #276: Up and Down move the highlight a bug at a time, from the edge of the view when
