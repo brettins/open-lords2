@@ -54,20 +54,22 @@ pub(super) fn toggle_quirk(i: usize, game: &mut crate::Game) {
 }
 
 /// [D] #276: the list's measures in the frame's pixels. `gap` is the clear rows above a group
-/// heading that is not the first line in view; `strip_y` the rule over the explanation.
+/// heading that is not the first line in view; `strip_y` the rule over the explanation, `strip_w`
+/// its lines' width: drawn fine, two thirds of the list's, so a line is not twice a row's length.
 pub struct QuirkLay {
     pitch: i32,
     gap: i32,
     list_y: i32,
     pub lines: usize,
     pub strip_y: i32,
+    strip_w: i32,
     pub strip_lines: usize,
 }
 
 /// [D] #276: one glyph pixel to a frame pixel; `Fntl2_9.pl8`'s 14 rows at a pitch of 13.
-const PLAIN: QuirkLay = QuirkLay { pitch: QUIRK_ROW_H, gap: 4, list_y: 0x50, lines: QUIRK_ROWS, strip_y: 0x182, strip_lines: 3 };
+const PLAIN: QuirkLay = QuirkLay { pitch: QUIRK_ROW_H, gap: 4, list_y: 0x50, lines: QUIRK_ROWS, strip_y: 0x182, strip_w: QUIRK_TEXT_RIGHT - QUIRK_BOX_X, strip_lines: 3 };
 /// [D] #276: on C291's fine plane, half size with every glyph pixel: 14 rows at a pitch of 20 of the plane's.
-const FINE: QuirkLay = QuirkLay { pitch: 10, gap: 2, list_y: 0x54, lines: QUIRK_ROWS_FINE, strip_y: 0x18C, strip_lines: 2 };
+const FINE: QuirkLay = QuirkLay { pitch: 10, gap: 2, list_y: 0x50, lines: QUIRK_ROWS_FINE, strip_y: 0x188, strip_w: (QUIRK_TEXT_RIGHT - QUIRK_BOX_X) * 2 / 3, strip_lines: 3 };
 /// [D] #276: `window::scale` from which the list is drawn fine, a glyph pixel a screen pixel or more.
 const QUIRK_FINE_FROM: u32 = 2;
 
@@ -100,6 +102,9 @@ impl OptionsScreen {
     pub(super) fn fit_quirks(&mut self, assets: &crate::game::Assets) {
         self.fine = quirk_fine(assets);
         self.top = self.top.min(quirk_items().len().saturating_sub(quirk_lay(self.fine).lines));
+        if self.hover.is_some_and(|i| self.quirk_slot(i).is_none()) {
+            self.hover = None;
+        }
     }
 
     pub(super) fn scroll_quirks(&mut self, down: bool) {
@@ -167,14 +172,15 @@ impl OptionsScreen {
 
     /// [D] #276: the box alone, so a press on the words beside it clears no one's picks.
     pub fn parent_hit(fine: bool) -> Rect {
-        let n = if fine { QUIRK_BOX / l2_view::fine::FINE as i32 } else { QUIRK_BOX };
-        Rect::new(QUIRK_PARENT.0, QUIRK_PARENT.1, n, n)
+        // [D] #276: drawn fine the box is 6 of the frame's pixels; the press reaches 4 up and left of it.
+        let (pad, n) = if fine { (4, QUIRK_BOX / l2_view::fine::FINE as i32) } else { (0, QUIRK_BOX) };
+        Rect::new(QUIRK_PARENT.0 - pad, QUIRK_PARENT.1 - pad, n + pad, n + pad)
     }
 
     /// [D] #276: the rule and the explanation's lines under it.
     pub fn quirk_strip_area(fine: bool) -> Rect {
         let lay = quirk_lay(fine);
-        Rect::new(QUIRK_BOX_X, lay.strip_y, QUIRK_TEXT_RIGHT - QUIRK_BOX_X, 4 + lay.strip_lines as i32 * lay.pitch)
+        Rect::new(QUIRK_BOX_X, lay.strip_y, lay.strip_w, 4 + lay.strip_lines as i32 * lay.pitch)
     }
 
     /// [D] #276: the lines' area; the pointer on a heading or a gap in it keeps the highlight.
@@ -249,7 +255,7 @@ impl OptionsScreen {
             say(on, text_x(QUIRK_BOX_X), y, &line, if lit { font::HIGHLIGHT } else { font::TEXT });
         }
 
-        on.fill_rect(strip.x * k, strip.y * k, strip.w * k, 1, font::TEXT);
+        on.fill_rect(strip.x * k, strip.y * k, (QUIRK_TEXT_RIGHT - strip.x) * k, 1, font::TEXT);
         let detail = self.hover.map_or(QUIRK_NOTE.to_string(), |i| quirk_strip(rows[i]));
         let lines = plain.wrap_in(Face::Small, &detail, strip.w * k);
         for (n, line) in lines.iter().take(lay.strip_lines).enumerate() {

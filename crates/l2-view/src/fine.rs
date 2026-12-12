@@ -20,17 +20,24 @@ impl Canvas {
         if self.fine.as_ref().is_none_or(|f| f.plane.width != w || f.plane.height != h) {
             self.fine = Some(Box::new(Fine { plane: Canvas::new(w, h), on: vec![false; self.width * self.height] }));
         }
-        let origin = self.origin * FINE as i32;
+        let (origin, origin_y) = (self.origin * FINE as i32, self.origin_y * FINE as i32);
         let f = self.fine.as_mut().unwrap();
-        f.plane.origin = origin;
+        (f.plane.origin, f.plane.origin_y) = (origin, origin_y);
         &mut f.plane
+    }
+
+    /// `r` in the frame's own columns and rows, clamped to it.
+    fn fine_span(&self, r: Clip) -> (usize, usize, usize, usize) {
+        let (w, h) = (self.width as i32, self.height as i32);
+        let col = |x: i32| (x + self.origin).clamp(0, w) as usize;
+        let row = |y: i32| (y + self.origin_y).clamp(0, h) as usize;
+        (col(r.x0), col(r.x1), row(r.y0), row(r.y1))
     }
 
     /// C291: the frame keeps each block's top-left pixel for what reads it alone.
     pub fn fine_claim(&mut self, r: Clip) {
         let w = self.width;
-        let (x0, x1) = ((r.x0 + self.origin).clamp(0, w as i32) as usize, (r.x1 + self.origin).clamp(0, w as i32) as usize);
-        let (y0, y1) = (r.y0.clamp(0, self.height as i32) as usize, r.y1.clamp(0, self.height as i32) as usize);
+        let (x0, x1, y0, y1) = self.fine_span(r);
         let Some(f) = self.fine.as_mut() else { return };
         for y in y0..y1 {
             for x in x0..x1 {
@@ -45,8 +52,7 @@ impl Canvas {
     pub fn fine_seed(&mut self, r: Clip) {
         self.fine_plane();
         let w = self.width;
-        let (x0, x1) = ((r.x0 + self.origin).clamp(0, w as i32) as usize, (r.x1 + self.origin).clamp(0, w as i32) as usize);
-        let (y0, y1) = (r.y0.clamp(0, self.height as i32) as usize, r.y1.clamp(0, self.height as i32) as usize);
+        let (x0, x1, y0, y1) = self.fine_span(r);
         let Some(f) = self.fine.as_mut() else { return };
         for y in y0..y1 {
             for x in x0..x1 {
@@ -97,16 +103,21 @@ mod tests {
         assert!(!c.has_fine());
     }
 
-    /// #276. Ablation, run: `fine_seed` writing one pixel of each block, not all four.
+    /// #276. Ablation, run: `fine_seed` writing one pixel of each block, not all four;
+    /// `fine_span` or `fine_plane` without `origin_y`.
     #[test]
-    fn a_seeded_block_is_the_frames_pixel_doubled() {
-        let mut c = Canvas::new(4, 4);
+    fn a_seeded_block_is_the_frames_pixel_doubled_under_a_lift() {
+        let mut c = Canvas::new(4, 6);
         c.clear(5);
+        c.origin_y = 2;
         c.put(1, 2, 8);
         c.fine_seed(Clip::new(0, 0, 4, 4));
         let p = c.fine_plane();
         assert_eq!([p.at(2, 4), p.at(3, 4), p.at(2, 5), p.at(3, 5)], [8; 4]);
         assert_eq!(p.at(4, 4), 5);
         assert!(!c.has_fine(), "a seed alone claims nothing");
+        c.fine_claim(Clip::new(0, 0, 4, 4));
+        let on = &c.fine.as_ref().unwrap().on;
+        assert!(!on[4] && on[2 * 4] && on[5 * 4 + 3], "the claim is the lifted rows 2..6");
     }
 }

@@ -106,7 +106,8 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
 
 /// #276: a window twice 640x480 or more draws the list on the fine plane, every line in view
 /// with no arrow to press; a row there takes the pointer and the press at its own pitch.
-/// Ablation: `QUIRK_FINE_FROM` at 9; `fit_quirks` out of `handle`; `fine_claim` out of `draw_quirks`.
+/// Ablation: `QUIRK_FINE_FROM` at 9; `fit_quirks` out of `handle`; `fine_claim` out of `draw_quirks`;
+/// `fine_span` without `origin_y`.
 #[test]
 fn a_large_window_shows_the_whole_list_at_half_size() {
     let (mut game, mut assets) = world();
@@ -117,8 +118,14 @@ fn a_large_window_shows_the_whole_list_at_half_size() {
     assert_ne!(screen.quirk_arrows_shown(), [false; 2]);
 
     assets.window_scale = 2;
+    let lift = Page::Quirks.lift();
+    assert_ne!(lift, 0, "the page has no lift; this proves less");
+    canvas.origin_y = lift;
     screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
     assert!(canvas.has_fine());
+    let strip = OptionsScreen::quirk_strip_area(true);
+    let on = |y: i32| canvas.fine.as_ref().unwrap().on[(y + lift) as usize * canvas.width + strip.x as usize];
+    assert!(on(strip.y + strip.h - 1) && !on(strip.y + strip.h), "the fine band is not where the rows take the pointer");
     assert_eq!(screen.quirk_arrows_shown(), [false; 2], "the whole list is in view");
     let last = options::quirk_rows().len() - 1;
     let slot = screen.quirk_slot(last).expect("the last bug is in view");
@@ -129,4 +136,21 @@ fn a_large_window_shows_the_whole_list_at_half_size() {
     assert_eq!(screen.quirk_highlight(), Some(last));
     click(&mut screen, &mut game, &assets, r.x + 40, r.y + r.h - 1);
     assert!(options::quirk_ticked(options::quirk_rows()[last], &game));
+}
+
+/// #276: a window shrunk under the fine layout drops a highlight its shorter list no longer shows.
+/// Ablation: the `hover` lines out of `fit_quirks`.
+#[test]
+fn a_shrunk_window_drops_a_highlight_that_left_the_view() {
+    let (mut game, mut assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    assets.window_scale = 2;
+    for _ in 0..options::quirk_rows().len() {
+        key(&mut screen, &mut game, &assets, Key::Down);
+    }
+    assert_eq!(screen.quirk_highlight(), Some(options::quirk_rows().len() - 1));
+    assets.window_scale = 1;
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    screen.handle(Event::PointerLeft, &mut ctx);
+    assert_eq!((screen.quirk_top(), screen.quirk_highlight()), (0, None));
 }
