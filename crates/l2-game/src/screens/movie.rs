@@ -93,7 +93,7 @@ impl MovieScreen {
     fn skip(&mut self, ctx: &mut Ctx) -> Transition {
         match self.state {
             State::Playing(_) => {
-                // B299, #304: `Smk_Skip` (`0x0042DF30`) ends the wait with the window.
+                // B299 [D], #304: ours; `Smk_Skip` (`0x0042DF30`) closes the window, and the wait ends with it.
                 ctx.game.films.speech_wait = 0;
                 self.finish(ctx)
             }
@@ -119,12 +119,15 @@ impl MovieScreen {
             Some(p) => State::Playing(Box::new(p)),
             None => State::Failed,
         };
-        ctx.game.films.speech_wait = self.speech_wait(ctx);
+        // B299 [D], #304: a film with no clip (`Film::voice`) leaves a line already spoken its wait.
+        if self.film.voice().is_some() {
+            ctx.game.films.speech_wait = self.speech_wait(ctx);
+        }
         self.redraw = true;
     }
 
     /// B299 `[D]`, #304: `Msg_DrawWindow` (`0x0047309E`) calls `Msg_PlayVoice` after `Smk_Play` and
-    /// `Msg_Pump` (`0x00472E46`) does not wait for it; fixed, the clip's length is `Reel::speech_wait`.
+    /// `Msg_Pump` (`0x00472E46`) does not wait for it; fixed, the clip's length in ticks for `Reel::speech_wait`, else 0.
     fn speech_wait(&self, ctx: &Ctx) -> u32 {
         let fixed = ctx.game.presentation_quirks.film_waits_for_speech;
         let Some((group, variant)) = self.film.voice().filter(|_| fixed && ctx.game.prefs.speech) else {

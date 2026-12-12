@@ -53,7 +53,8 @@ fn a_lords_ending_closes_with_its_film_before_his_longest_take_is_over() {
     assert!(closed[0] < clip, "the window went at tick {} and the clip runs {clip}", closed[0]);
 }
 
-/// #304: fixed, `Smk_PlayLoop` (`0x0042DBC7`) still closes the window on the film's last frame.
+/// #304: fixed, the window closes on the film's last frame, as `Smk_PlayLoop` (`0x0042DBC7`) does.
+/// Guards a hold arm coming back to `MovieScreen::update`.
 #[test]
 fn fixed_the_window_closes_with_its_film() {
     let (_p, a) = install!();
@@ -74,6 +75,8 @@ fn fixed_the_window_closes_with_its_film() {
 fn ticks_until_victory(g: &mut Game, a: &Assets, skip_at: Option<u32>) -> u32 {
     knight_falls(g);
     let mut m = Machine::new(ScreenId::Campaign);
+    // `main.rs` paces by Game Speed; `Machine::new` does not.
+    m.pace_by_speed = true;
     tick(&mut m, g, a);
     g.campaign.ranking.opponents_remaining = 0;
     let player = g.player;
@@ -127,16 +130,30 @@ fn fixed_a_click_closes_the_film_and_ends_the_wait() {
     assert!(opened <= 23 && opened < clip, "Victory! opened at {opened} after a click at 20");
 }
 
-/// Game Speed's steps are not in the wait. Ablation: the countdown in `Machine::update`.
+/// Ablation: the countdown in `Machine::update`; without it *Victory!* never opens. The fixture
+/// runs one step a frame at both speeds, so a countdown per step is not told apart here.
 #[test]
-fn fixed_the_wait_is_the_clip_at_any_game_speed() {
+fn fixed_the_wait_runs_out_the_same_at_two_game_speeds() {
     let (_p, a) = install!();
     let mut opened = Vec::new();
-    for speed in [40, 90] {
+    for speed in [40, 100] {
         let mut g = realms();
         g.prefs.game_speed = speed;
         g.presentation_quirks.film_waits_for_speech = true;
         opened.push(ticks_until_victory(&mut g, &a, None));
     }
     assert_eq!(opened[0], opened[1]);
+}
+
+/// A castle film has no clip. Ablation: the `voice().is_some()` guard of `MovieScreen::open`.
+#[test]
+fn fixed_a_film_with_no_clip_leaves_the_wait_running() {
+    let (_p, a) = install!();
+    let mut g = realms();
+    g.presentation_quirks.film_waits_for_speech = true;
+    g.films.speech_wait = 500;
+    let mut m = Machine::new(ScreenId::Movie(Film::Castle(0)));
+    tick(&mut m, &mut g, &a);
+    tick(&mut m, &mut g, &a);
+    assert_eq!(g.films.speech_wait, 498);
 }

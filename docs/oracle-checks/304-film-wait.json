@@ -1,0 +1,15 @@
+{ "reviewed": "3d5f56ec8595048d8d9e82c353a3d4f1efb6e5e9",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 74, "address": "0x00472E46", "verdict": "departure", "note": "B299 [D] #304: Msg_Pump pulls whenever g_messageTimer < 1 (00470000.c:1475); the speech wait is ours" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 75, "address": "0x004B35C1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 75, "address": "0x00476768", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/movie/player.rs", "line": 24, "address": "0x004B35C1", "verdict": "departure", "note": "B299 [D] #304: the clip-length counter has no original; Msg_PlayVoice only stops and starts a one-shot" },
+    { "file": "crates/l2-game/src/screen/machine/frame.rs", "line": 103, "address": "0x00476768", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screen/machine/frame.rs", "line": 103, "address": "0x004B35C1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screen/machine/frame.rs", "line": 104, "address": "0x00472E46", "verdict": "departure", "note": "B299 [D] #304: gate on speech_wait == 0 is the fix; switch off it is always 0, so the pull is unchanged" },
+    { "file": "crates/l2-game/src/screen/machine/turns.rs", "line": 217, "address": "0x0042DF30", "verdict": "departure", "note": "B299 [D]: Smk_Skip (00420000.c:5592) closes the film and runs Smk_OnFinished but never calls Sound_StopOneShot; zeroing the wait is ours" },
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 97, "address": "0x0042DF30", "verdict": "departure", "note": "B299 [D]: Smk_Skip leaves the clip playing; ending the wait on a skip is ours (bugs.md B299 declares it)" },
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 126, "address": "0x0047309E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 127, "address": "0x00472E46", "verdict": "match", "note": "" }
+  ] }

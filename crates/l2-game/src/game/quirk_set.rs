@@ -71,7 +71,7 @@ pub struct Quirks {
     /// one pass by lattice row, so a herd or a flag in front of a unit covers it.
     /// [`crate::screens::map::row_order`].
     pub units_in_depth_order: bool,
-    /// B299: `Msg_Pump` (`0x00472E46`) pulls nothing while a capture or ending film's clip is spoken,
+    /// B299: fixed, `Msg_Pump` (`0x00472E46`) pulls nothing until the clip of a capture or ending film is over,
     /// so the next message's `Msg_PlayVoice` (`0x004B35C1`) and `Msg_Dismiss` (`0x00476768`) find it over. [`crate::movie::Reel::speech_wait`].
     pub film_waits_for_speech: bool,
 }
@@ -178,8 +178,8 @@ impl Quirks {
             "music_hears_new_county" => "The music changes as your share of the map grows, but the county that takes you past a mark is not counted until a later screen. Fixed: it is counted at once.",
             // B298; screens/map/events/methods/screen_impl.rs.
             "units_in_depth_order" => "Armies and merchants are drawn after every herd and flag, so a merchant behind a pasture stands on its cows. Fixed: units, herds and flags are drawn back to front together.",
-            // B299; screens/movie.rs.
-            "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the film closes as before and the next message waits until the speech ends; a click on the film skips the wait.",
+            // B299; screen/machine/frame.rs, screens/movie.rs.
+            "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
             other => Self::summary(other),
         }
     }
