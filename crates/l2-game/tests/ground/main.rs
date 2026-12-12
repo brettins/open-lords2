@@ -134,7 +134,7 @@ fn px(c: &Canvas, x: i32, y: i32) -> u8 {
 }
 
 fn frame_is_drawn(canvas: &Canvas, sheet: &Sheet, index: usize, x: i32, y: i32, what: &str) {
-    let f: DecodedFrame =
+    let f: std::sync::Arc<DecodedFrame> =
         sheet.frame(index).unwrap_or_else(|| panic!("{what}: frame {index:#x} is not in the sheet"));
     let mut opaque = 0usize;
     for row in 0..i32::from(f.height) {

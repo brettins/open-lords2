@@ -34,6 +34,7 @@ mod entities;
 mod ui;
 mod wide;
 mod zoom;
+mod cost;
 mod ram;
 
 use l2_formats::DecodedFrame;
