@@ -1,4 +1,4 @@
-{ "reviewed": "026ec81de4e9fb79712dc6a7bbb1965027c87aa4",
+{ "reviewed": "7e917096d7775d27aac47832c5ceb49c9df596c7",
   "date": "2026-12-12",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 48,
