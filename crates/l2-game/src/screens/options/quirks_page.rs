@@ -24,26 +24,27 @@ pub const QUIRK_LOCK: &str = "  (fixed online)";
 /// `Base01.256`, `T32_bat1.256` and `T32_stn1.256` [V], the campaign's, the battle's and the siege's.
 const QUIRK_HEADING_INK: u8 = 0x04;
 
-/// [D] issue #110: `entry  summary` with `lock` after it, the summary cut to `...` until it fits in `room`.
-pub fn quirk_line(entry: &str, summary: &str, lock: &str, room: i32, width: impl Fn(&str) -> i32) -> String {
-    let whole = format!("{entry}  {summary}{lock}");
+/// [D] issue #110, #276: `summary` with `lock` after it, the summary cut to `...` until it fits in
+/// `room`. #303: no code; a row is a sentence, and its code is in [`quirk_strip`].
+pub fn quirk_line(summary: &str, lock: &str, room: i32, width: impl Fn(&str) -> i32) -> String {
+    let whole = format!("{summary}{lock}");
     if width(&whole) <= room {
         return whole;
     }
     let mut cut: Vec<char> = summary.chars().collect();
     while cut.pop().is_some() {
         let kept: String = cut.iter().collect();
-        let line = format!("{entry}  {}...{lock}", kept.trim_end_matches([' ', ',']));
+        let line = format!("{}...{lock}", kept.trim_end_matches([' ', ',']));
         if width(&line) <= room {
             return line;
         }
     }
-    format!("{entry}{lock}")
+    lock.trim_start().to_string()
 }
 
-/// [D] #276: the strip's words for one bug, its code first so the strip names the row it explains.
+/// [D] #303: the box's words for one bug, and after them its code, `docs/bugs.md`'s name for it.
 pub fn quirk_strip(row: QuirkRow) -> String {
-    format!("{}: {}", row.entry, quirk_detail(row))
+    format!("{} ({})", quirk_detail(row), row.entry)
 }
 
 /// [D] #276: a press or Space on a row.
@@ -81,6 +82,16 @@ pub fn quirk_lay(fine: bool) -> &'static QuirkLay {
     if fine { &FINE } else { &PLAIN }
 }
 
+/// [D] #276: the drawn pixels to one of the frame's.
+fn fine_k(fine: bool) -> i32 {
+    if fine { l2_view::fine::FINE as i32 } else { 1 }
+}
+
+/// [D] #276: where the words beside a box at `box_x` start; drawn fine (`k` 2) a position is doubled and the box is not.
+fn words_x(k: i32, box_x: i32) -> i32 {
+    box_x * k + QUIRK_LIST_X - QUIRK_BOX_X
+}
+
 /// [D] #276: line `slot`'s top with line `top` first in view.
 fn line_y(fine: bool, top: usize, slot: usize) -> i32 {
     let lay = quirk_lay(fine);
@@ -105,11 +116,40 @@ impl OptionsScreen {
         self.hide_hover();
     }
 
-    /// [D] #276: the strip never explains a row out of view.
+    /// [D] #276: no box for a row out of view.
     fn hide_hover(&mut self) {
         if self.hover.is_some_and(|i| self.quirk_slot(i).is_none()) {
             self.hover = None;
+            self.tip = false;
         }
+    }
+
+    /// #303: the pointer moved, so its rest starts over, as `FUN_00477131` on `g_mouseInputChanged` [V].
+    /// [D]: a box already up follows it to the next row, where `FUN_004770B8` drops a tip [V]; no row, no box.
+    pub(super) fn point_quirk(&mut self, at: Option<usize>) {
+        self.rest = 0;
+        if let (Some(was), Some(now)) = (self.hover, at) {
+            self.down = if now == was { self.down } else { now > was };
+        }
+        self.hover = at;
+        self.tip &= at.is_some();
+    }
+
+    /// #303: a frame. The box comes up once the pointer has been still on a row for `FUN_00477131`'s
+    /// rest, which `ToolTip_Draw` 0x00476E95 calls [V]. [D]: whatever `g_optToolTips` says, since the
+    /// box is the only place the explanation is.
+    pub(super) fn rest_quirk(&mut self) {
+        if self.hover.is_some() && !self.tip {
+            self.rest += 1;
+            if crate::tooltip::rested(self.rest as u64) {
+                (self.tip, self.redraw) = (true, true);
+            }
+        }
+    }
+
+    /// #303: the highlighted bug's explanation box is drawn.
+    pub fn quirk_tip_shown(&self) -> bool {
+        self.tip && self.hover.is_some()
     }
 
     pub(super) fn scroll_quirks(&mut self, down: bool) {
@@ -140,7 +180,8 @@ impl OptionsScreen {
         } else if at >= self.top + quirk_lay(self.fine).lines {
             self.top = at + 1 - quirk_lay(self.fine).lines;
         }
-        self.hover = Some(next);
+        // [D] #303: a key picked the row; its box does not wait.
+        (self.hover, self.tip, self.down) = (Some(next), true, down);
     }
 
     /// [D] issue #107: an arrow that cannot move is not drawn. `Widget_Draw` 0x0040CFD2 has no
@@ -175,11 +216,23 @@ impl OptionsScreen {
     /// [D] #276: the box alone, so a press on the words beside it clears no one's picks.
     pub fn parent_hit(fine: bool) -> Rect {
         // [D] #276: drawn fine the box is 6 of the frame's pixels; the press reaches 4 up and left of it.
-        let (pad, n) = if fine { (4, QUIRK_BOX / l2_view::fine::FINE as i32) } else { (0, QUIRK_BOX) };
+        let (pad, n) = (if fine { 4 } else { 0 }, QUIRK_BOX / fine_k(fine));
         Rect::new(QUIRK_PARENT.0 - pad, QUIRK_PARENT.1 - pad, n + pad, n + pad)
     }
 
-    /// [D] #276: the rule and the explanation's lines under it.
+    /// [D] #303: the box for the bug on line `slot`, in the pixels it is drawn in (the fine plane's
+    /// when `fine`), and its lines. `longest` is the widest row in view; `over` as [`quirk_tip_at`].
+    /// It stays on the list and the note.
+    pub fn quirk_tip(fine: bool, top: usize, slot: usize, longest: i32, over: bool, detail: &str, plain: &Pen) -> (Rect, Vec<String>) {
+        let k = fine_k(fine);
+        let (r, list, strip) = (Self::quirk_hit(fine, top, slot), Self::quirk_list_area(fine), Self::quirk_strip_area(fine));
+        let within = Rect::new(list.x * k, list.y * k, list.w * k, (strip.y + strip.h - list.y) * k);
+        let words = plain.wrap_in(Face::Small, detail, TIP_W);
+        let row = Rect::new(r.x * k, r.y * k, r.w * k, r.h * k);
+        (quirk_tip_at(row, words_x(k, QUIRK_BOX_X) + longest, words.len(), within, over), words)
+    }
+
+    /// [D] #276: the rule and the note's lines under it.
     pub fn quirk_strip_area(fine: bool) -> Rect {
         let lay = quirk_lay(fine);
         Rect::new(QUIRK_BOX_X, lay.strip_y, lay.strip_w, 4 + lay.strip_lines as i32 * lay.pitch)
@@ -210,7 +263,10 @@ impl OptionsScreen {
     pub(super) fn draw_quirks(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
         let ink = &ctx.assets.ink;
         let (hx, hy) = self.page.heading_at();
-        pen.heading(canvas, hx, hy, "The original game's bugs", font::TEXT);
+        const TITLE: &str = "The original game's bugs";
+        if !self.fine {
+            pen.heading(canvas, hx, hy, TITLE, font::TEXT);
+        }
 
         // [D] #276: every line under the title is `Fntl2_9.pl8`, flat as `CountyStrip_Draw` 0x0040F7D3 draws it.
         let plain = pen.flat();
@@ -219,7 +275,7 @@ impl OptionsScreen {
 
         // [D] #276: drawn fine, a position is doubled and a glyph is not.
         let (fine, lay) = (self.fine, quirk_lay(self.fine));
-        let k = if fine { l2_view::fine::FINE as i32 } else { 1 };
+        let k = fine_k(fine);
         let (px, py) = QUIRK_PARENT;
         let strip = OptionsScreen::quirk_strip_area(fine);
         let area = l2_view::canvas::Clip::new(QUIRK_BOX_X, py - QUIRK_ROW_H - 1, QUIRK_TEXT_RIGHT, strip.y + strip.h);
@@ -228,8 +284,12 @@ impl OptionsScreen {
         }
         let span = (self.quirk_arrows_shown() != [false; 2]).then(|| self.quirk_span());
         let on: &mut Canvas = if fine { canvas.fine_plane() } else { canvas };
-        let text_x = |box_x: i32| box_x * k + QUIRK_LIST_X - QUIRK_BOX_X;
+        let text_x = |box_x: i32| words_x(k, box_x);
         let drop = (lay.pitch * k - QUIRK_ROW_H) / 2;
+        if fine {
+            // [D] #303: the title at half size as the list, its foot on the "Bugs fixed" line's.
+            pen.heading(on, hx * k, hy * k + 12, TITLE, font::TEXT);
+        }
         // [D] #276: a list all in view has no position to give.
         if let Some(span) = span {
             say(on, text_x(px), (py - QUIRK_ROW_H - 1) * k, &span, font::TEXT);
@@ -239,6 +299,7 @@ impl OptionsScreen {
 
         let room = QUIRK_TEXT_RIGHT * k - text_x(QUIRK_BOX_X);
         let rows = quirk_rows();
+        let (mut tip, mut longest) = (None, 0);
         for (slot, item) in quirk_items().into_iter().skip(self.top).take(quirk_lay(fine).lines).enumerate() {
             let y = line_y(fine, self.top, slot) * k + drop;
             let i = match item {
@@ -253,15 +314,22 @@ impl OptionsScreen {
             let lit = self.hover == Some(i);
             check_box(on, QUIRK_BOX_X * k, y, u8::from(quirk_ticked(*row, ctx.game)), lit);
             let lock = if quirk_locked(*row, ctx.game) { QUIRK_LOCK } else { "" };
-            let line = quirk_line(row.entry, quirk_summary(*row), lock, room, wide);
+            let line = quirk_line(quirk_summary(*row), lock, room, wide);
             say(on, text_x(QUIRK_BOX_X), y, &line, if lit { font::HIGHLIGHT } else { font::TEXT });
+            longest = longest.max(wide(&line));
+            if lit && self.tip {
+                tip = Some((slot, quirk_strip(*row)));
+            }
         }
 
         on.fill_rect(strip.x * k, strip.y * k, (QUIRK_TEXT_RIGHT - strip.x) * k, 1, font::TEXT);
-        let detail = self.hover.map_or(QUIRK_NOTE.to_string(), |i| quirk_strip(rows[i]));
-        let lines = plain.wrap_in(Face::Small, &detail, strip.w * k);
+        let lines = plain.wrap_in(Face::Small, QUIRK_NOTE, strip.w * k);
         for (n, line) in lines.iter().take(lay.strip_lines).enumerate() {
             say(on, strip.x * k, (strip.y + 4 + n as i32 * lay.pitch) * k + drop, line, font::TEXT);
+        }
+        if let Some((slot, detail)) = tip {
+            let (at, words) = OptionsScreen::quirk_tip(fine, self.top, slot, longest, self.down, &detail, &plain);
+            draw_quirk_tip(on, &plain, at, &words);
         }
         if fine {
             canvas.fine_claim(area);
