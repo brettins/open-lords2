@@ -96,6 +96,8 @@ pub struct Director {
     battles: usize,
     tiles: Vec<Option<(l2_kingdom::UnitKind, (u8, u8), bool)>>,
     terrain: Vec<u8>,
+    /// [`crate::Game::worlds`] at the previous tick.
+    worlds: u32,
     clicks: u32,
     /// **The message record on screen at the previous tick**, so that a window
     /// *closing* is an edge this can see — which is `Msg_Dismiss`

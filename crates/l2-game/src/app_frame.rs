@@ -238,7 +238,10 @@ impl App {
         }
         if let Some(world) = started {
             eprintln!("net: started, seed {:#x}", world.turns_played);
+            // [D] ours: a network start is a new world to `Director::meet_the_world`. Issue #285; no test.
+            let worlds = self.game.next_world();
             self.game = world;
+            self.game.worlds = worlds;
             self.machine.mark_dirty();
             // `[I]` the replay's seed; the world carries its own from `Start`.
             let seed = self.game.turns_played as u64;

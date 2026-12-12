@@ -144,7 +144,9 @@ impl SetupScreen {
                 let prefs = ctx.game.prefs;
                 let before = ctx.game.chosen_gold;
                 let markers = crate::setup::battle_process(ctx.game);
+                let worlds = ctx.game.next_world();
                 *ctx.game = game;
+                ctx.game.worlds = worlds;
                 crate::setup::carry_battle_markers(ctx.game, markers);
                 ctx.game.tips = tips;
                 ctx.game.prefs = prefs;
