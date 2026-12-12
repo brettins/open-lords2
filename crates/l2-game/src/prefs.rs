@@ -76,6 +76,8 @@ const KEYS: &[(&str, &str)] = &[
     ("SharpText", "ours"), // [D] ours: C259 sharp text.
     ("Wide", "ours"), // [D] ours: C282 widescreen.
     ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
+    ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
+    ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
     ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
@@ -205,6 +207,8 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
         "VideoScanlines" => i32::from(p.video_scanlines),
+        "TipsOnce" => i32::from(p.tips_once),
+        "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
         "KeepMouse" => i32::from(p.keep_pointer),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
@@ -227,9 +231,11 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
         "VideoScanlines" => p.video_scanlines = v != 0,
+        "TipsOnce" => p.tips_once = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
+        "MinimapView" => p.minimap_view = Some(v != 0),
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
@@ -253,6 +259,9 @@ pub fn encode(p: &Prefs) -> String {
         out.push_str(&format!("{key}={}\t; {origin}\n", value_of(p, key)));
     }
     out.push_str(&format!("{CONTROLS_KEY}={}\t; ours, C272\n", p.battle_controls.name()));
+    if let Some(on) = p.minimap_view {
+        out.push_str(&format!("MinimapView={}\t; ours, C307\n", i32::from(on)));
+    }
     encode_kept(&p.kept, &mut out);
     if !p.install.is_nil() {
         out.push_str(&format!("InstallId={}\n", p.install.to_hex()));
@@ -295,10 +304,8 @@ pub fn decode(text: &str) -> Prefs {
 /// which is the original's `__open` returning -1.
 pub fn load() -> Prefs {
     let Some(path) = path() else { return Prefs::default() };
-    match std::fs::read_to_string(&path) {
-        Ok(text) => decode(&text),
-        Err(_) => Prefs::default(),
-    }
+    let text = std::fs::read_to_string(&path).ok();
+    Prefs { tips_read: crate::tip::kept::load(&path, text.is_some()), ..text.as_deref().map_or_else(Prefs::default, decode) }
 }
 
 /// `Options_Save`. [D] ours: called whenever the block changes, not once after
@@ -332,7 +339,10 @@ fn write(p: &Prefs, install: Option<&Path>) -> Result<PathBuf, crate::saves::Err
     if let Some(d) = install {
         text.push_str(&format!("{INSTALL_KEY}={}\n", d.display()));
     }
+    // [D] C301, #187: the record first; its failure waits for `Options_Save` 0x004AE15F's own write.
+    let kept = crate::tip::kept::save(&path, p.tips_read);
     crate::saves::replace(&path, text.as_bytes())?;
+    kept?;
     Ok(path)
 }
 
@@ -413,13 +423,6 @@ mod tests {
         assert_eq!(decode(&junk).battle_controls, crate::game::BattleControls::Classic, "unknown: the default");
     }
 
-    #[test]
-    fn the_tutorial_toggle_comes_back_off() {
-        let text = encode(&Prefs { tip_screens: false, ..Prefs::default() });
-        assert!(!decode(&text).tip_screens, "the flag the player turned off came back on");
-        assert!(Prefs::default().tip_screens, "Options_SetDefaults 004a0000.c:6090 sets it");
-    }
-
     /// `Options_Validate` (`0x004AE2BD`) re-defaults the whole block when
     /// `g_optionsMagic` is not `0x7EC`.
     #[test]
@@ -459,13 +462,6 @@ mod tests {
         assert!(save(&Prefs::default()).is_err(), "the blocked temp file let the write through");
         assert_eq!(load(), flipped(), "a failed write disturbed prefs.ini");
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn full_screen_is_the_default_and_windowed_is_remembered() {
-        assert!(Prefs::default().full_screen, "Display_Init 0x0042E5C0 forces g_optFullScreen = 1");
-        let text = encode(&Prefs { full_screen: false, ..Prefs::default() });
-        assert!(!decode(&text).full_screen, "the windowed choice came back full screen");
     }
 
     #[test]

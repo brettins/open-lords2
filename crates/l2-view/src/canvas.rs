@@ -120,11 +120,13 @@ pub struct Canvas {
     /// C282: the buffer column logical x 0 lands on. 0 at 640 wide; a wide frame
     /// moves it so a 640 x 480 screen draws in its own coordinates.
     pub origin: i32,
+    /// C306: the buffer row logical y 0 lands on, for a screen the machine moves down; 0 else.
+    pub origin_y: i32,
 }
 
 impl Canvas {
     pub fn new(width: usize, height: usize) -> Self {
-        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None, fine: None, origin: 0 }
+        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None, fine: None, origin: 0, origin_y: 0 }
     }
 
     pub fn screen() -> Self {
@@ -155,7 +157,7 @@ impl Canvas {
 
     #[inline]
     pub fn at(&self, x: usize, y: usize) -> u8 {
-        self.pixels[y * self.width + (x as i32 + self.origin) as usize]
+        self.pixels[(y as i32 + self.origin_y) as usize * self.width + (x as i32 + self.origin) as usize]
     }
 
     #[inline]
@@ -166,7 +168,7 @@ impl Canvas {
     #[inline]
     pub fn put(&mut self, x: i32, y: i32, index: u8) {
         let (w, h) = (self.width, self.height);
-        let x = x + self.origin;
+        let (x, y) = (x + self.origin, y + self.origin_y);
         if x >= 0 && y >= 0 && (x as usize) < w && (y as usize) < h {
             let i = y as usize * w + x as usize;
             self.pixels[i] = index;
@@ -226,7 +228,7 @@ impl Canvas {
         if width == 0 || y_scale == 0 {
             return;
         }
-        let ox = ox + self.origin;
+        let (ox, oy) = (ox + self.origin, oy + self.origin_y);
         let rows = pixels.len() / width;
         for row in 0..rows {
             let src = &pixels[row * width..(row + 1) * width];
@@ -299,8 +301,8 @@ impl Canvas {
         l2_net::trace_do!(l2_net::trace_draw::blit(ox, oy););
         let (fw, fh) = (frame.width as i32, frame.height as i32);
         for y in 0..fh {
-            let cy = oy + y;
-            if cy < 0 || cy >= self.height as i32 || cy < clip.y0 || cy >= clip.y1 {
+            let (ly, cy) = (oy + y, oy + y + self.origin_y);
+            if cy < 0 || cy >= self.height as i32 || ly < clip.y0 || ly >= clip.y1 {
                 continue;
             }
             for x in 0..fw {
@@ -327,7 +329,7 @@ impl Canvas {
     }
 
     pub fn fill_rect(&mut self, x: i32, y: i32, w: i32, h: i32, index: u8) {
-        let x = x + self.origin;
+        let (x, y) = (x + self.origin, y + self.origin_y);
         for yy in y.max(0)..(y + h).min(self.height as i32) {
             for xx in x.max(0)..(x + w).min(self.width as i32) {
                 self.pixels[yy as usize * self.width + xx as usize] = index;

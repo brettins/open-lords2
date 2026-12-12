@@ -1,0 +1,5 @@
+{ "reviewed": "0c040faab0e26412df7349f4f9870984963fa56b",
+  "date": "2026-12-12",
+  "behaviours": [ { "file": "crates/l2-game/src/game/game_methods/game_methods/game_methods.rs", "line": 339,
+                    "address": "0x004A9A9A", "verdict": "departure",
+                    "note": "[D] as labelled: create_army already recounts before the hire, the original recounts only after Mercenary_Hire (004a0000.c:4131, recount 4133); final counts agree." } ] }

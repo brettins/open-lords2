@@ -6,7 +6,7 @@
 set -e
 root=$(cd "$(dirname "$0")/../.." && pwd)
 export PATH="$HOME/.cargo/bin:$PATH"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/lords2-target}"
+. "$root/tools/run/target.sh"
 profile=debug; flag=; build=1
 while :; do
   case "$1" in
@@ -17,5 +17,9 @@ while :; do
 done
 if [ -n "$build" ]; then
   (cd "$root" && cargo build -p l2-game $flag) || { echo "build failed - not launching." >&2; exit 1; }
+  # play-latest.sh compares release/l2-game.commit with origin/main (#280); a build with
+  # uncommitted changes is no commit's.
+  stamp=$(stamp_of "$profile")
+  if git -C "$root" diff --quiet HEAD 2>/dev/null; then git -C "$root" rev-parse HEAD > "$stamp"; else rm -f "$stamp"; fi
 fi
 exec "$CARGO_TARGET_DIR/$profile/l2-game" "$@"

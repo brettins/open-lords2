@@ -30,6 +30,7 @@ pub(crate) fn alliance_offer(from: u8) -> Record {
 fn a_player_can_accept_an_alliance() {
     let (mut g, a, mut m) = world();
     g.kingdom.realms[3].offer_pending = true;
+    l2_kingdom::diplomacy::offer_alliance(&mut g.kingdom.realms, 3, 1);
     post(&mut g, alliance_offer(3));
     open_the_scroll(&mut m, &mut g, &a);
 

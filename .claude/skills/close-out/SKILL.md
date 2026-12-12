@@ -1,16 +1,21 @@
 ---
 name: close-out
-description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, and put it in review. Use after the maintainer merges, when asked to close out a PR or an issue, or when `node tools/pm/close-out.js` lists anything.
+description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, and put it in review. Use after your own PR is merged: the session that opened it closes it out. Another session uses it only when the author session no longer exists, or when asked to close out such a PR.
 ---
 
 # Close out a merged PR
+
+The session that opened the PR closes it out, as its last step, as soon as it learns of the
+merge; it does not wait to be asked or hand it on. Another session does so only when the author
+session no longer exists (archived, or gone from the session list), and says so on the note's
+**Tested on:** line.
 
 The rule is docs/agents.md *Closing out*. Merged is not done: the issue goes to review only
 after the fix was tested on the build made from the merge. The note is a QA hand-off: a
 person who has never seen the session must be able to follow its steps and know what was and
 was not tested.
 
-`node tools/pm/close-out.js` lists what is waiting. Work newest first.
+`node tools/pm/close-out.js` is the project manager's check for merged PRs nobody closed out.
 
 ## 1. Sort it
 
@@ -28,16 +33,25 @@ git merge-base --is-ancestor <merge> <nightly commit> && echo nightly has it
 ```
 
 - The nightly has it: `gh release download nightly --pattern '*.AppImage'` into a new folder,
-  then `./<file>.AppImage --appimage-extract` and run `squashfs-root/l2-game`.
-- It does not: `cargo build -p l2-game --release` from a checkout of a `main` commit that
-  contains the merge, with `CARGO_TARGET_DIR` set to a folder of its own. One build serves
+  then `./<file>.AppImage --appimage-extract` and run `squashfs-root/l2-game` as section 3 shows.
+- It does not: `bash tools/run/agent.sh cargo build -p l2-game --release` from a checkout of a
+  `main` commit that contains the merge; the sandbox gives it a target folder of its own. One build serves
   every merge it contains.
 
 Write down the commit. The title screen prints it bottom-left as `BUILD <sha>`.
 
 ## 3. Run it where nobody sees or hears it
 
-Use `tools/run/agent.sh start` when the checkout has it. Otherwise every run gets all of:
+On Linux, `.claude/hooks/run-guard.js` refuses a bare `xvfb-run`, `xdotool` or built binary:
+
+- A build of this checkout: `bash tools/run/agent.sh start --release`, which prints its
+  `LORDS2_REMOTE`; `bash tools/run/agent.sh x xdotool …` reaches its display.
+- Another binary (the nightly): `run` gives it a display of its own and no remote folder,
+  and `x` does not reach that display, so the remote folder and any `xdotool` go inside the
+  one command:
+  `bash tools/run/agent.sh run sh -c 'LORDS2_REMOTE=<scratch>/remote exec squashfs-root/l2-game "$(node tools/paths.js LORDS2_DIR)" --no-sound'`
+
+Where that hook is not in force, every run gets all of:
 
 ```bash
 export HOME=<scratch>/home XDG_DATA_HOME=<scratch>/home/.local/share XDG_CONFIG_HOME=<scratch>/home/.config
@@ -149,7 +163,9 @@ After:
 - Never write "reproduced" about a fix: to a tester it means the bug was seen.
 - The result is one of the four phrases. `Fix confirmed, with gaps` when the change was seen
   and part of the issue was not run. `Could not test` when the thing the issue reports was
-  never reached. `Fix not confirmed` when it was reached and still looks wrong.
+  never reached. `Fix not confirmed` when it was reached and still looks wrong, or when the
+  reported problem shows again even once: `with gaps` is for what was not run, never for a run
+  that failed (issue 239, PR 248).
 - No commit hash or file path in the title or the steps. A stranger with the build follows
   the steps from the title menu.
 - **Tested on** is what this run was, not what the maintainer plays on. When the build tested
@@ -161,7 +177,7 @@ After:
   `docs/shots/` in anything posted to GitHub: upload the picture and show it.
 - Something seen on the way that is not this fix goes to the project manager, not in the note.
 
-Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 4).
+Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 5).
 To correct a note, replace it in place and never add a second one:
 `node tools/review/edit-comment.js <comment-id> <file>`. `gh issue comment --edit-last` edits
 the account's newest comment, which here can be the maintainer's own.
@@ -169,7 +185,8 @@ Posting notes in a shape the maintainer has not seen: post one, show it, then th
 
 ## 6. Put it in review
 
-The issue ends open, with GitHub's issue Status `In review` and the label `needs play check`.
+Unless the result is `Fix not confirmed` (section 7), the issue ends open, with GitHub's issue
+Status `In review` and the label `needs play check`.
 Use `node tools/pm/status.js <n> review` when the checkout has it. Otherwise:
 
 ```bash
@@ -180,12 +197,21 @@ gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",sta
 ```
 
 Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
-Never close the issue, set `Done`, or remove `needs play check`.
+Never close the issue or set `Done`. Remove `needs play check` only in section 7.
 
 ## 7. The fix is not confirmed
 
-The result reads `Fix not confirmed`. Add the label `fix not confirmed`. Tell the project manager
-in the same turn, with the issue, the build and what the frame showed. Do not fix it here.
+The result reads `Fix not confirmed`. The issue goes back to the session that owns it and is
+never put in front of the maintainer to check:
+
+```bash
+gh issue reopen <n>                      # only when the merge closed it
+node tools/pm/status.js <n> todo
+gh issue edit <n> --add-label "fix not confirmed" --remove-label "needs play check"
+```
+
+Tell the project manager in the same turn, with the issue, the build and what the frame
+showed. The fix is new work for the owning session, normally this one, on a new PR.
 
 ## 8. Report
 

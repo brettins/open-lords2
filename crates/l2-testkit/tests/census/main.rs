@@ -1,9 +1,5 @@
-//! So: **add a gated test tomorrow and this goes red** until `gated.txt` is
-//! rewritten (`L2_CENSUS_BLESS=1`), a one-line diff that makes the new gate
-//! visible in the history and merges by union. Remove a gate and it goes red the same way. The number is small
-//! enough to argue with, which is the point — 91 of 946 test functions were
-//! install-gated before anybody counted, and 42 of them resolved the install
-//! through a hard-coded path copied between files.
+//! The install-gated tests, counted from the tree on every run (#231): no stored record.
+//! CI prints what a pull request adds or removes against its base (`.github/workflows/ci.yml`).
 
 mod scanner;
 use scanner::*;
@@ -64,64 +60,18 @@ const NEEDLES: &[(&str, Gate)] = &[
     ("l2_testkit::skip!(", Gate::Other),
 ];
 
-const RECORD: &str = "crates/l2-testkit/tests/census/gated.txt";
-
 type Found = BTreeMap<(String, &'static str), usize>;
 
 fn render(found: &Found) -> String {
     found.iter().map(|((file, gate), n)| format!("{file} {gate} {n}\n")).collect()
 }
 
-/// A `merge=union` merge of two edits to one line leaves both: a duplicate key, refused.
-fn verdict(record: &str, found: &Found) -> Result<usize, String> {
-    let lines: Vec<&str> = record.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
-    let mut seen = std::collections::BTreeSet::new();
-    for line in &lines {
-        let mut it = line.split_whitespace();
-        let key = (it.next().unwrap_or(""), it.next().unwrap_or(""));
-        if !seen.insert(key) {
-            return Err(format!("{} {} is recorded twice", key.0, key.1));
-        }
-    }
-    let have: String = lines.iter().map(|l| format!("{l}\n")).collect();
-    if have != render(found) {
-        return Err(format!("the record has {} entries, the tree {}", lines.len(), found.len()));
-    }
-    Ok(found.values().sum())
-}
-
+/// Ablation: empty `NEEDLES` and the scan finds nothing.
 #[test]
-fn the_install_gated_tests_are_the_ones_we_have_written_down() {
+fn the_install_gated_tests_are_counted_from_the_tree() {
     let found = scan();
-    let path = repo_root().join(RECORD);
-    let record = std::fs::read_to_string(&path).unwrap_or_default();
-    match verdict(&record, &found) {
-        Ok(total) => eprintln!("gate census: {total} install-gated tests, {} entries", found.len()),
-        Err(why) if std::env::var_os("L2_CENSUS_BLESS").is_some() => {
-            std::fs::write(&path, render(&found)).expect("write the census record");
-            eprintln!("gate census rewritten: {why}");
-        }
-        Err(why) => panic!(
-            "the gate census has moved: {why}.\n\n\
-             A gated test does not run on CI, and nothing else in the suite says so. If the \
-             change is intended, rerun with L2_CENSUS_BLESS=1 to rewrite {RECORD}:\n\n{}",
-            render(&found)
-        ),
-    }
+    let total: usize = found.values().sum();
+    eprint!("{}", render(&found));
+    eprintln!("gate census: {total} install-gated tests, {} entries", found.len());
+    assert!(total > 0, "the scan found no gated test under {}", repo_root().display());
 }
-
-#[test]
-fn a_union_merge_that_doubled_a_line_is_refused() {
-    let found: Found = [(("crates/a.rs".to_string(), "install"), 2)].into_iter().collect();
-    assert_eq!(verdict("crates/a.rs install 2\n", &found), Ok(2));
-    assert!(verdict("crates/a.rs install 1\ncrates/a.rs install 2\n", &found).is_err());
-    assert!(verdict("crates/a.rs install 3\n", &found).is_err());
-    assert!(verdict("", &found).is_err());
-}
-
-#[test]
-fn the_record_merges_by_union() {
-    let attrs = std::fs::read_to_string(repo_root().join(".gitattributes")).unwrap();
-    assert!(attrs.lines().any(|l| l.trim() == format!("{RECORD} merge=union")));
-}
-

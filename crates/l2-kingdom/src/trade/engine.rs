@@ -34,6 +34,11 @@ pub fn trade(kingdom: &mut Kingdom, order: Order) -> Result<Receipt, Refusal> {
     if order.county >= kingdom.counties.len() || order.realm >= kingdom.realms.len() {
         return Ok(Receipt::default());
     }
+    // [D] #160: `Merchant_Trade` (`0x004284CE`)'s `price * qty` wraps; a peer's `qty` that overflows trades nothing.
+    let price = if order.qty < 0 { order.sell_price } else { order.buy_price };
+    if order.qty.checked_abs().and_then(|q| price.checked_mul(q)).is_none() {
+        return Ok(Receipt::default());
+    }
     let owned = order.realm != 0;
     let checked = owned || !kingdom.options.quirks.reproduces(Quirk::UnownedCountyTradesUnchecked);
     let mut receipt = Receipt::default();

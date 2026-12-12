@@ -40,7 +40,7 @@ use l2_kingdom::{Quirk, Quirks};
 #[test]
 fn every_row_goes_down_on_the_press_and_acts_twenty_ticks_later() {
     let mut seen = 0;
-    for page in ORIGINALS {
+    for page in ORIGINALS.into_iter().chain([Page::Battlefield]) {
         for (i, row) in page.rows().iter().enumerate() {
             let (mut game, assets) = world();
             let mut screen = OptionsScreen::new(page);
@@ -77,6 +77,7 @@ fn every_row_goes_down_on_the_press_and_acts_twenty_ticks_later() {
             match row.setting {
                 Setting::StartGameHelp => assert_eq!(last, Transition::Push(ScreenId::Help), "the button acts on the twentieth tick"),
                 Setting::OriginalBugs => assert_eq!(last, Transition::Push(ScreenId::Options(Page::Quirks))),
+                Setting::BattleView => assert_eq!(last, Transition::Push(ScreenId::Options(Page::Battlefield))),
                 _ => {
                     assert_ne!(
                         value(row.setting, &mut game, &assets),
@@ -91,7 +92,7 @@ fn every_row_goes_down_on_the_press_and_acts_twenty_ticks_later() {
             }
         }
     }
-    assert_eq!(seen, 18, "every row but the two buttons acts on the twentieth tick");
+    assert_eq!(seen, 20, "every row but the three buttons acts on the twentieth tick");
 }
 
 /// `+0x0D` is a byte of each 24-byte record, and `Widget_Test`'s countdown loop

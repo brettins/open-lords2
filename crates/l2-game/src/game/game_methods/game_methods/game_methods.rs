@@ -75,10 +75,15 @@ impl Game {
             nobles_spoken: 0,
             spoken: (0, ""),
             music_cues: 0,
+            worlds: 0,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
     }
 
+    /// [`Game::worlds`] for the world about to replace this one. Issue #285.
+    pub fn next_world(&self) -> u32 {
+        self.worlds.wrapping_add(1)
+    }
 
     /// `Sidebar_Button`'s hotspot 1 (`0x0043AE30`) — **open the levy.**
     ///
@@ -333,6 +338,10 @@ impl Game {
             let k = &mut self.kingdom;
             let l2_kingdom::Kingdom { counties, realms, campaign, .. } = k;
             campaign.mercenaries.hire(&mut campaign.units, counties, realms, id, band);
+            // #291, `Army_Create` (`0x004A9A9A`, `004a0000.c:4131`): `Mercenary_Hire` (`0x004AC7F3`),
+            // then `Army_RecountCountyTroops` (`0x004AD6C0`). [V] order read in the decompilation.
+            // [D] `create_army` has already recounted once; the original recounts only here.
+            campaign.units.recount_county_troops(counties, realms);
             l2_kingdom::unit::refresh_wages(
                 &k.tables,
                 &mut k.campaign.units,
@@ -342,6 +351,17 @@ impl Game {
             );
         }
         Ok(id)
+    }
+
+    /// [D] #160: `FUN_00435B4D` (`0x00435B4D`) takes these from its screen; a peer could send any.
+    pub(crate) fn levy_offered(&self, county: u8, basket: &l2_kingdom::LevyBasket, cost: i32, hire: Option<u8>) -> bool {
+        let k = &self.kingdom;
+        let (c, realm) = (&k.counties[county as usize], &k.realms[self.player as usize]);
+        // `Army_Create` (`0x004A9A9A`) hires `+0x1AD`; `Screen_RaiseArmy` (`0x00418653`) offers it at `gold >= price`.
+        let band = hire.is_none_or(|b| {
+            b != 0 && b == c.mercenary_offer && realm.gold >= l2_kingdom::mercenary::ROSTER[b as usize].price
+        });
+        band && basket.fits(realm) && l2_kingdom::levy::slider_gives(&k.tables, c, basket.total(), cost)
     }
 
     /// **Split an army** — `FUN_00437AFB` then `Army_Split` (`0x00437FD7`).

@@ -43,6 +43,10 @@ impl Machine {
     /// WM_ACTIVATEAPP clears g_windowActive (004b0000.c:1844-1851) and the loop sleeps whole (00400000.c:8258).
     pub fn focus_lost(&mut self, ctx: &mut Ctx) {
         self.release_pan_keys();
+        // [D] ours, C307: nor will the button's release; a pan held on the battle overview ends.
+        if let Some(b) = ctx.game.battle.as_deref_mut() {
+            b.pan = false;
+        }
         self.handle(Event::PointerLeft, ctx);
     }
 
@@ -146,6 +150,13 @@ impl Machine {
             self.dirty = true;
             return;
         }
+        // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends;
+        // a message scroll passes it down (`MessageScreen::handle`) and ends none.
+        if self.top_screen_id() != Some(ScreenId::Battlefield) {
+            if let Some(b) = ctx.game.battle.as_deref_mut() {
+                b.pan = false;
+            }
+        }
         // [V] App_WndProc 0x004B29BE `case 0x1b: if (g_appPhase == 3) Menu_Quit();`
         // — ungated by g_screenId, so in a game Escape raises the exit box over
         // any screen and closes none. Menu_Quit 0x004343F8 = Ui_OpenConfirm(0).
@@ -155,7 +166,9 @@ impl Machine {
         // [I] ours, C272: in Modern, Escape over an armed `A` goes to the field (`m_key`), not the box.
         let armed = self.top_id() == Some(ScreenId::Battlefield)
             && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
-        let leaving = self.ids().contains(&ScreenId::Leave);
+        // [D] ours, C313, N14: Ui_OpenConfirm 0x0040E6F2 re-opens over the open box (`00400000.c:8019`) and
+        // locks; ours opens none and the key answers the open box No (`ConfirmScreen::handle`).
+        let leaving = self.ids().iter().any(|id| matches!(id, ScreenId::Leave | ScreenId::Confirm(_)));
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !leaving
             && !armed
@@ -208,7 +221,8 @@ impl Machine {
             return;
         }
         for depth in (0..self.stack.len()).rev() {
-            let t = self.stack[depth].handle(event.map_x(|x| x - placed.origins[depth]), ctx);
+            let oy = self.stack[depth].origin_y();
+            let t = self.stack[depth].handle(event.map_x(|x| x - placed.origins[depth]).map_y(|y| y - oy), ctx);
             let clicked = self.stack[depth].take_clicks();
             self.clicks = self.clicks.wrapping_add(clicked as u32);
             self.autosave |= self.stack[depth].take_autosave();

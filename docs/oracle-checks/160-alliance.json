@@ -1,0 +1,22 @@
+{ "reviewed": "40d64c4190752b432977c4febab86f21b15201f0",
+  "date": "2026-12-10",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/diplomacy/ai.rs", "line": 96,
+      "address": "0x004A0C1D", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 264,
+      "address": "0x00445960", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/diplomacy/inbox.rs", "line": 77,
+      "address": "0x00445960", "verdict": "departure",
+      "note": "#160 ours: the original records no offer; from != to and bounds guards are ours" },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 92,
+      "address": "0x00436872", "verdict": "departure",
+      "note": "#160 [D]: Diplo_AcceptAllianceClicked forms unchecked; ours refuses without an offer, me == offerer, or an index past MAX_REALMS" },
+    { "file": "crates/l2-kingdom/src/diplomacy/inbox.rs", "line": 96,
+      "address": "0x00436872", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/diplomacy/inbox.rs", "line": 84,
+      "address": "0x0047309E", "verdict": "match",
+      "note": "fixed at 9d353cf1: accept_alliance refuses while me.ally != 0, the draw's test (00470000.c:1872-1876, 0x00475E07), and clears only the offer it takes up. Was a mismatch: original tests the reader's ally byte each time the prompt is drawn; ours clears offers for good at acceptance, so a prompt queued before an alliance that has since ended is refused" }
+  ] }

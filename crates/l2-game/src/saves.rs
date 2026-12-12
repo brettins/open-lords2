@@ -65,11 +65,30 @@ pub fn dir() -> Option<PathBuf> {
     if let Some(d) = SCOPED.with(|s| s.borrow().clone()) {
         return Some(d);
     }
-    if let Ok(v) = std::env::var(DIR_VAR) {
-        if !v.is_empty() {
-            return Some(PathBuf::from(v));
-        }
+    unscoped(std::env::var(DIR_VAR).ok().as_deref())
+}
+
+/// C301, #274: [`dir`] outside a scope, by the value of `LORDS2_SAVES`.
+pub fn unscoped(var: Option<&str>) -> Option<PathBuf> {
+    if let Some(v) = var.filter(|v| !v.is_empty()) {
+        return Some(PathBuf::from(v));
     }
+    if !PROFILE.load(std::sync::atomic::Ordering::Relaxed) {
+        return None;
+    }
+    profile_dir()
+}
+
+/// [D] ours, C301: the player's own folder, which only the game's `main` opens.
+static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// C301: until this is called [`dir`] answers only a scoped folder or `LORDS2_SAVES`.
+/// One call site, `main.rs` (`tests/player_folder.rs` counts them).
+pub fn use_profile() {
+    PROFILE.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn profile_dir() -> Option<PathBuf> {
     Some(data_home()?.join(APP_DIR).join("saves"))
 }
 

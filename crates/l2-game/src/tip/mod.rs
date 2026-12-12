@@ -101,6 +101,7 @@ mod update_part;
 pub use update_part::*;
 mod text;
 pub use text::*;
+pub mod kept;
 
 
 /// The first tip group. `FUN_00476A5D` clears `g_tipShown + 200` for `0x14`
@@ -108,6 +109,9 @@ pub use text::*;
 pub const FIRST: u16 = 200;
 /// How many groups the range holds.
 pub const COUNT: usize = 20;
+
+/// C301: [`crate::game::Prefs::tips_read`]'s bits, one per group.
+pub const READ_MASK: u32 = (1 << COUNT) - 1;
 
 /// `DAT_004F0358`'s re-arm: `0x14` frames, written by `FUN_00476E21` and
 /// `FUN_00476A5D` and by nothing else.
@@ -168,6 +172,9 @@ pub struct Tips {
     /// count the director diffs, the same shape as
     /// [`crate::screen::Machine::clicks`], and nothing flows back.
     shows: u32,
+    /// C301, `[D]` ours: the groups whose window `Msg_Dismiss` closed or an earlier run kept, as
+    /// [`READ_MASK`]'s bits. Not `shown`: `Tip_Show` and [`Tips::resume`] mark tips nobody read.
+    read: u32,
 }
 
 impl Default for Tips {
@@ -180,7 +187,21 @@ impl Tips {
     /// `FUN_00476A5D` as `App_WinMain` calls it: nothing shown, and twenty
     /// frames before the first tip.
     pub fn new() -> Tips {
-        Tips { shown: [false; COUNT], delay: DELAY, hosting: false, invaded: false, shows: 0 }
+        Tips { shown: [false; COUNT], delay: DELAY, hosting: false, invaded: false, shows: 0, read: 0 }
+    }
+
+    /// C301, `[D]` ours: `App_WinMain`'s reset, less the groups `read` names.
+    pub fn having_read(read: u32) -> Tips {
+        let mut tips = Tips { read: read & READ_MASK, ..Tips::new() };
+        for (i, s) in tips.shown.iter_mut().enumerate() {
+            *s = tips.read & (1 << i) != 0;
+        }
+        tips
+    }
+
+    /// C301: the tips read, as [`READ_MASK`]'s bits.
+    pub fn read(&self) -> u32 {
+        self.read
     }
 
     /// **`FUN_00476A5D` (`0x00476A5D`)** — every tip unshown and the delay
@@ -189,6 +210,7 @@ impl Tips {
     pub fn reset(&mut self) {
         self.shown = [false; COUNT];
         self.delay = DELAY;
+        self.read = 0;
     }
 
     /// **`FUN_00476E21` (`0x00476E21`)** — the restore `Msg_Dismiss` runs on

@@ -12474,6 +12474,8 @@ The original runs from its own folder and looks for nothing (`Ini_ReadConfig` `0
 
 **C239 — Save formats are frozen within a release; a save of another format says so.**
 Both layers carry a format version (`l2_game::save::VERSION`, the world's `l2_kingdom::save::VERSION`) and refuse any other with `UnsupportedVersion { found, supported }`. The policy: within a release neither format changes. A release that changes one bumps its `VERSION`, and keeps a reader for the previous release's version only when the change is a pure addition with defaults; then `MIN_READABLE` (beside each `VERSION`) is lowered to that version and a fixture of it must load (`every_fixture_either_loads_or_is_refused_on_its_version`). Otherwise `MIN_READABLE` equals `VERSION`. Between releases, on `main`, versions move freely and old saves are refused.
+> **Amended (#214):** on `main` too, a bump keeps the previous version readable, or says it
+> cannot in its PR title and goes to the maintainer first (`docs/agents.md` *A save format bump*).
 
 The refusal is `[D]` ours on screen: *"This save was made by an older (or newer) build of the game (save format N; this build reads M)."*, drawn in the save box's failure line under its latch (`SaveLoad_Tick` `0x004AD9F0` :5791-5794) on both the front-end and the in-game box, and held until the name is edited. No `L2.eng` string says this; 40/4 *"File error. Operation canceled."* stays for every other failure, and an in-game failure that is not a version still closes the box as the original's does (:5746). The original's `.sav` is an unversioned memory dump and has no equivalent to cite.
 
@@ -13202,6 +13204,123 @@ battle screen itself.
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
 
+**C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
+Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
+`FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from
+`Opt_ToggleTipScreens`, and the table (`0x004F0298`) is outside the `g_options` block
+`Options_Save` writes, so the original shows every tip again on each launch. Off is that.
+**On is the default, a deliberate departure from the original by the maintainer's choice** (2026-12-08:
+"Disable showing tips on launch after the first time, even in classic mode"), so #133's Classic
+preset does not turn it off; a `prefs.ini` from before the key reads as on. Each tip shows the
+first time its screen is met, on whichever launch that is, and never again.
+On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
+the file `tips.read` beside `prefs.ini` (`tip::kept`): `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
+window, not where `Tip_Show` sets the byte, so a tip posted and never closed shows again;
+`App::persist_prefs` writes it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
+clears the bits with the table, so off and on shows them all again; turning the switch on keeps
+the tips of the run, turning it off keeps none. lords2-hd shows each scroll once.
+**Amended 2026-12-12 (#187, fix not confirmed).** The bits were first a `TipsRead=` key in `prefs.ini`.
+Two things brought the tips back to the maintainer. `[V]` an install played before the key
+started with no bit set and met every tip once more. `[I]` a build from before the key rewrites
+`prefs.ini` without it, and a branch behind `main` still had the test that writes the player's
+real file. So the bits have a file no older build writes, written before `prefs.ini` on every
+save; and a `prefs.ini` with no `tips.read` beside it is an install already played, whose tips
+are all read. Only an install with neither file meets the tips. `TipsRead=` is still written,
+for a build between the two changes that reads it, and never read.
+**The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
+`prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
+a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone
+calls (`tests/player_folder.rs` counts the call sites). One test wrote the real `prefs.ini`:
+`net_game/live_drop.rs` runs the binary with `--verify-replay`, and `launch::install_dir`
+remembered the install it was handed. The child now gets `LORDS2_SAVES`, and `--verify-replay`
+remembers nothing. The save after the event loop (`0x0040EBFE`) writes only a block that changed,
+so a copy of the game that exits late no longer reverts what another changed.
+
+**C305 — On a wide frame the map runs to the frame's last line, and the battlefield's part-column sits at the frame's left edge.**
+The maintainer, playing on a wide screen: the side panel was taller than the map, with about 10 px of
+black under the map beside it (#165). The original's near view ends at 474: `Map_DrawPathMarker`
+(`0x004081A6`) calls `Clip_Vertical(0x18, 0x1DA)`, and `DAT_00553254` and `FUN_00429BA4` agree
+(`docs/screens.md` §1.3) `[D]`; at 640 the panel's last six lines stand beside that. **On a frame wider
+than 640** `Zoom::widened` adds one near row, so the view, its clip and its hit test reach line 480,
+a part-row clipped `[D]`; at 640 the original's 474 stays. The south limit keeps the original's
+30 rows (`Map_ClampScroll` `0x00429B1D`, `0x80 - g_mapViewRows`), so row 127 stays whole and the
+part-row under it is the map's edge. FAR already shows all 128 map rows, so its
+band ends at 408 at any width.
+The UX review of #95 found a black band up to 21 px wide beside the panel with the battlefield
+scrolled fully east (#177): C300 lined the whole columns up from the frame's left edge, so a
+part-column fell at the panel, and at the east limit it was cell 80, which does not exist. Now
+`scene::Wide` lines them up from the panel, and a part-column falls at the frame's left edge, where
+the clamp's west limit shows it as a margin beside cell 0 `[D]`. Where the field is whole columns, the
+placement is C300's. Cells 0 and 79 can each still be seen whole (`first_whole`, `last_whole`).
+Also #130: a map built again at NEAR kept a far flag a far map left, and `Map_EdgeScroll` refused
+the edge. `Map_InitMode` (`0x00498270`) zeroes `g_mapZoom` at the map's bring-up; ours copies the
+map's zoom (`Screen::map_zoom_far`) to `Game::map_zoom_far` before `Machine::scroll_dir` each frame.
+Rejected: painting the band as a border (invented art beside the panel). Tests:
+`campaign` `a_wide_near_view_runs_to_the_frames_last_line`; `scene::wide`
+`a_wide_field_keeps_the_original_window_in_its_middle`; map `a_map_built_again_at_near_scrolls_on_its_first_frame`;
+each ablated.
+
+**C306 — An Options page with rows of ours centres its box on the map area's height.**
+The maintainer, playing the nightly full screen at 3840 × 2160 with Wide screen on: "The menus are
+not vertically centered" (#115). The original places each Options box at a fixed `Ui_DrawBoxStyle1` (`0x004093E0`) y:
+0x90 in `Screen_DisplayOptions` (`0x004152EA`), 0x60 in `Screen_AdvancedOptions` (`0x00414F68`)
+`[D]`. Its boxes are short, and these sit near the map area's middle. C283 and C290 grow Display
+and Advanced downward by the divider and the rows of ours, so with C291's zoom row Display ran from
+y 144 to the frame's last line, and Advanced to 460. **Now** `Page::lift` centres a page carrying rows
+of ours (and our bugs page) on the map area's height, y 24..474 (`NEAR`) `[D]`: Display, Advanced,
+and Help since C301's *Tips once* row. Sound, the original's own (`0x0041515C`), keeps its literal. The machine owns the placement: `Screen::origin_y` moves the
+page down, `Canvas::origin_y` draws it there, and `Event::map_y` maps the pointer back, as
+`Placement` does across (C286). The frame is 480 lines at every size, so the box sits at the same
+place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `ours_rows_tests.rs`
+`a_page_with_rows_of_ours_sits_centred_on_the_map_area_and_its_rows_answer_there`, ablated.
+
+**C307 — The battle overview shows the view as an outline, and a held press on it moves the view. Ours, behind one switch.**
+Issue #169; the maintainer, in a battle with Modern controls on a wide screen: *"I cannot 'click and
+drag' the battle minimap as I would expect in an rts, I want the 'white window' that shows me what I
+am currently seeing"*. **The original has neither.** `Overview_DrawRows` (`0x004BC51A`) draws 2 × 2
+cell frames and no line (C192) `[V]`. `BattleMap_Click` (`0x00432443`) runs from
+`Screen_FrameInput`'s epilogue on `g_mouseLeftPressed || g_mouseRightPressed` (`00420000.c:7702`):
+a left press with men held (`DAT_00553078`), no oil-only selection (`DAT_0053E8BC`) and the battle
+running (`DAT_0053F238 == 0`) is `Battle_OrderSelection(x, y)`; any other press is
+`cam = (x − 7, y − 7)` and `FUN_0047ED34`'s clamp `[V]`. It reads no held button, so one press is
+one jump. On the campaign map `Minimap_Click` (`0x0043253A`) answers the left press only: off
+screens 5 and 6, a pixel of `g_minimapCounty` whose county has a town tile selects the county and
+runs `Map_CentreOnTile` on that tile, and any hit in the raster returns 1, which drops the screen
+to 0 `[V]`.
+**The outline**: `battlefield::view_box`, the overview's pixels over the cells the camera draws,
+`cam + Wide::first() ..= cam + Wide::last()` across and `first_row() ..= last_row()` down, a
+part-column counted, cut to the 80 cells, two pixels a cell. It reads the same `Camera` the field is
+drawn from, so it follows the scroll, C300's width and C291's zoom; past a 1440 frame zoomed out it
+is the whole panel across. One pixel in index `0x20`, the drag band's own (`Battlefield_DrawBand`
+`0x0041298A`), which is white in `t32_bat1.256` and `t32_stn1.256` `[V]` by reading both. No art.
+**The drag**: a left press on the overview that *looks* sets `LiveBattle::pan`, and while it is set
+each pointer move runs `look_at` on the pointer's cell (off the panel, the nearest cell), which is
+the press's own `− 7`: at 640 the outline's middle is the pointer's cell, wider or zoomed out it is
+within a cell of it. The release ends it. A press that *orders* holds nothing: Classic's ordering
+press above, and Modern's armed attack-move (C272). So:
+
+| | press on the overview | held and moved | release |
+|---|---|---|---|
+| Classic, men held, running | the original's order | nothing | nothing |
+| Classic, otherwise | the original's look | the view follows | ends the pan |
+| Modern, `A` armed | attack-move, as C272 | nothing | nothing |
+| Modern, otherwise | look, as C272 | the view follows | ends the pan |
+
+Modern's right click on the overview is still its move order. While a pan is held the right click
+does nothing, the release is not Classic's `Battle_OrderClicked` (`0x0043C57D`) order, and the
+pointer at a frame edge does not scroll (`Map_ScrollStep`): a drag sends no command. `pan` and
+`cam` are per seat, out of the digest and the save (`docs/netcode.md`).
+**The switch**: `Prefs::minimap_view`, `MinimapView=` in `prefs.ini`. Unset, it is on with Modern
+battle controls and off with Classic, so a Classic seat's panel is the original's; a press on the
+row makes it the player's own choice from then on. Display was full (C291), so its fourth row of
+ours is now the button *Battlefield view*, which opens a page of ours over Display's own box: *Zoom out (Z)*
+(C291's row, moved) and *Minimap box, drag*. The presets (#133) own it: Enhanced on, Classic off.
+**Left out: the campaign minimap.** Its raster is a drawn picture and no projection of the tile
+plane was found that places a view on it `[I]`: the original needs none, since `Minimap_Click` goes
+through the county's town tile. A drag there would also fight that press, which selects a county
+and centres on its town, not on the pointer. Both are in #229.
+Tests: `screens/battlefield/pan_tests.rs`, `tests/options/widget_tests/battlefield_page_tests.rs`.
+
 **C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
 A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the
 pointer. Two causes, both measured (`LORDS2_REMOTE`'s `timing <name>`, `frame_log.rs`; the numbers
@@ -13226,3 +13345,16 @@ however often it is painted.
 Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3`) `[V]`, on the
 tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
 field is repainted whole each time; a cached field layer is #237.
+
+**C313 — Escape over an open yes/no box answers it No. Ours; the original locks.**
+Issue #284; the maintainer: *"if I hit escape multiple times it will "stack" exit the game dialogs
+instead of just closing the one open (or doing nothing after the first escape)"*. **The original
+does neither.** `App_WndProc` (`0x004B29BE`) `case 0x1b` (`004b0000.c:1914-1916`) calls `Menu_Quit`
+on every Escape in a game, and `Ui_OpenConfirm` (`0x0040E6F2`, `00400000.c:8019`) saves `g_screenId`
+with no check for a box already open, so the box becomes its own return screen and No never leaves
+it `[D]`: N14 in `bugs.md`. Ours pushed a second `Confirm(Quit)` per key, which is not the original
+either. Now `Machine::handle_event` opens no exit box while a `Confirm(_)` is on the stack and
+`ConfirmScreen::handle` takes the key as the thumb down, on every yes/no box. The lock is not
+reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confirm_box.rs`
+`a_second_escape_closes_the_exit_box_and_opens_no_other`,
+`escape_over_another_yes_no_box_answers_it_no`, ablated.

@@ -49,15 +49,20 @@ impl BattleRunner {
     /// `Anim_StrikeA2`, the counters of [`crate::siege::strike_wall`], and
     /// `FUN_0049694F(mapX, mapY, 4)`, `Wall_Smash`, centred on the attacker. C100. A ram's
     /// `BattleMan_StateRamGate` (`0x00484A0C`) has the same counters at twenty a frame, sets no
-    /// role and draws by `FUN_0048895E`; ours gives it the man's role and pose, [D] #243.
+    /// role and draws by `FUN_0048895E` (`00480000.c:1915`), [`Self::engine_work`]; ours gives it
+    /// the man's role, [D] #243.
     pub(crate) fn batter(&mut self, i: usize, is_ram: bool) {
         let standing =
             self.field.cells[self.fighters[i].y as usize * DIM + self.fighters[i].x as usize].surface;
         let blow = crate::siege::strike_wall(&mut self.siege, standing, is_ram);
         let sim = self.fighters[i].sim;
         self.sim.figures[sim].role = crate::Role::Attacking;
-        let facing = self.fighters[i].facing;
-        self.strike(i, facing);
+        if is_ram {
+            self.engine_work(i);
+        } else {
+            let facing = self.fighters[i].facing;
+            self.strike(i, facing);
+        }
         let (ax, ay) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
         if blow != crate::siege::WallBlow::Absorbed {
             // `FUN_0049694F` opens with `Sound_PlayFile("bathit2.wav", 0, 0)`

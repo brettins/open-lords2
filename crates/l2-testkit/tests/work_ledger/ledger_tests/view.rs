@@ -43,7 +43,6 @@ fn the_view_counts_main_not_the_working_tree_and_dates_the_ledger_by_its_own_com
              const MOVED_TOTAL: usize = 279;\nconst MOVED_AGREE_TOTAL: usize = {moved_agree};\n"
         )
     };
-    let census = |n: usize| format!("crates/x/tests/y.rs install {n}\n");
     let ledger = |title: &str| {
         format!(
             "{{\n  \"about\": \"a fixture ledger\",\n  \"states\": {{\n    \"open\": \"known\"\n  }},\n  \"tracks\": {{\n    \"play\": \"a game plays\"\n  }},\n  \"items\": [\n    \
@@ -60,7 +59,6 @@ fn the_view_counts_main_not_the_working_tree_and_dates_the_ledger_by_its_own_com
         "{\"fields\": [{\"id\": \"County+0x000\", \"status\": \"imported\"}, {\"id\": \"County+0x001\", \"status\": \"excluded\"}]}\n",
     );
     put("crates/l2-game/tests/differential/main.rs", &differential(900, 258));
-    put("crates/l2-testkit/tests/census/gated.txt", &census(412));
     put("docs/work.json", &ledger("as committed"));
 
     let files = [
@@ -70,7 +68,6 @@ fn the_view_counts_main_not_the_working_tree_and_dates_the_ledger_by_its_own_com
         "docs/audio.json",
         "docs/stored-fields.json",
         "crates/l2-game/tests/differential/main.rs",
-        "crates/l2-testkit/tests/census/gated.txt",
         "docs/work.json",
     ];
     let git = |args: &[&str]| scratch_git(&repo, &config, args);
@@ -93,7 +90,6 @@ fn the_view_counts_main_not_the_working_tree_and_dates_the_ledger_by_its_own_com
     put("docs/audio.json", &audio(&["reproduced", "reproduced", "reproduced"]));
     std::fs::remove_file(repo.join("docs/stored-fields.json")).unwrap();
     put("crates/l2-game/tests/differential/main.rs", &differential(1, 2));
-    put("crates/l2-testkit/tests/census/gated.txt", &census(7));
     put("docs/work.json", &ledger("edited and not committed"));
 
     let out = Command::new("node")
@@ -119,7 +115,6 @@ fn the_view_counts_main_not_the_working_tree_and_dates_the_ledger_by_its_own_com
         ("Stored fields: 1 of 2 stored fields carried", "Stored fields: not in"),
         ("End Turn differential: 258 of 279", "End Turn differential: 2 of 279"),
         ("900 of 932 comparisons agree", "1 of 932 comparisons agree"),
-        ("Install-gated tests: 412 tests", "Install-gated tests: 7 tests"),
     ] {
         assert!(
             stdout.contains(main_says) && !stdout.contains(worktree_says),
@@ -350,7 +345,7 @@ fn the_players_page_shows_every_feature_and_every_open_row_once_and_no_prose() {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, body).unwrap();
     };
-    let files: [(&str, String); 9] = [
+    let files: [(&str, String); 8] = [
         ("tools/pm/work.js", std::fs::read_to_string(root.join("tools/pm/work.js")).unwrap()),
         ("tools/figures/figures.js", std::fs::read_to_string(root.join("tools/figures/figures.js")).unwrap()),
         (
@@ -363,7 +358,6 @@ fn the_players_page_shows_every_feature_and_every_open_row_once_and_no_prose() {
             "crates/l2-game/tests/differential/main.rs",
             "const COMPARED_TOTAL: usize = 10;\nconst AGREE_TOTAL: usize = 9;\nconst MOVED_TOTAL: usize = 4;\nconst MOVED_AGREE_TOTAL: usize = 3;\n".into(),
         ),
-        ("crates/l2-testkit/tests/census/gated.txt", "crates/x/tests/y.rs install 1\n".into()),
         ("docs/decisions.md", "**C1 — a fixture correction.**\n".into()),
         ("docs/features.json", PAGE_FEATURES.into()),
     ];

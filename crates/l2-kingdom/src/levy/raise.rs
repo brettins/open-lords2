@@ -45,6 +45,12 @@ pub fn set_percent(t: &Tables, county: &County, percent: i32) -> Levy {
     Levy { men, happiness_cost: cost, settled: pct_taken }
 }
 
+/// #160: `men` and `cost` are one [`set_percent`] pair: `Levy_SetPercent` writes
+/// `g_levyMen` and `g_levyHappinessCost` together and nothing else writes them.
+pub fn slider_gives(t: &Tables, county: &County, men: i32, cost: i32) -> bool {
+    (0..=100).map(|p| set_percent(t, county, p)).any(|l| (l.men, l.happiness_cost) == (men, cost))
+}
+
 /// `[V]` — `hireMercs` is `&&`-ed into both guards.
 pub fn refuse_levy(men: i32, hiring_mercenaries: bool) -> Option<LevyRefusal> {
     if hiring_mercenaries {

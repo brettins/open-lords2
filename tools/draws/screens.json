@@ -1230,7 +1230,7 @@
     },
     "missing": [],
     "invented": [
-      "C283's rows of ours under the originals' on Display (Wide screen, Sharp text) and Advanced (Battle controls, The original's bugs), in the panels' own font"
+      "C283's rows of ours under the originals' on Display (Wide screen, Sharp text) and Advanced (Battle controls, The original's bugs), and C301's on Help (Tips once), in the panels' own font"
     ],
     "literals_ours": [
       "OURS: THE ORIGINAL HAS NO SUCH PAGE. SEE DOCS/BUGS.MD — ours, and honest: the mark on the quirks page, which is ours and has no g_screenId."

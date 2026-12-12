@@ -50,7 +50,7 @@ fn the_page_speaks_a_players_words() {
 /// Ablation: a `PRESENTATION` field without its arm in `Quirks::summary`.
 #[test]
 fn every_row_names_the_bug_not_the_field() {
-    for (field, entry) in PRESENTATION {
+    for (field, entry, _) in PRESENTATION {
         let summary = l2_game::game::Quirks::summary(field);
         assert_ne!(summary, *field, "{entry} {field} has no summary in Quirks::summary");
         assert!(!summary.contains('_'), "{entry}: {summary}");

@@ -113,3 +113,28 @@ fn the_new_game_box_answers_yes_by_leaving_for_the_front_end() {
     );
     assert!(!m.should_quit());
 }
+
+/// N14, ours: **ablated** by dropping `ScreenId::Confirm(_)` from `leaving` in `Machine::handle_event`:
+/// the stack is `[Campaign, Confirm(Quit), Confirm(Quit)]` after the second key.
+#[test]
+fn a_second_escape_closes_the_exit_box_and_opens_no_other() {
+    let (mut game, assets) = world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign], "the second key is the thumb down");
+    assert!(!m.should_quit());
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::Quit)], "and the third asks again");
+}
+
+/// N14, ours: **ablated** by the same line: the exit box lands on top of the new-game box.
+#[test]
+fn escape_over_another_yes_no_box_answers_it_no() {
+    let (mut game, assets) = world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Confirm(Ask::NewGame));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign], "closed, and no exit box");
+    assert!(!m.should_quit());
+}

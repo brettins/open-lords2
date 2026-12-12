@@ -84,12 +84,13 @@ pub struct Quirks {
 /// stale: `quirks_catalogue.rs` fails if a field is missing from it, if a row
 /// names a field that does not exist, or if a row cites an entry `docs/bugs.md`
 /// does not have.
-pub const PRESENTATION: &[(&str, &str)] = &[
-    ("grey_county_name", "B64"),
-    ("even_game_speed", "B280"),
-    ("music_hears_new_county", "B293"),
-    ("units_in_depth_order", "B298"),
-    ("film_waits_for_speech", "B299"),
+/// #153: the third column is the bugs page's group; a row does not build without one.
+pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
+    ("grey_county_name", "B64", l2_net::Section::ScreenAndSound),
+    ("even_game_speed", "B280", l2_net::Section::ScreenAndSound),
+    ("music_hears_new_county", "B293", l2_net::Section::ScreenAndSound),
+    ("units_in_depth_order", "B298", l2_net::Section::ScreenAndSound),
+    ("film_waits_for_speech", "B299", l2_net::Section::ScreenAndSound),
 ];
 
 impl Quirks {
@@ -112,7 +113,7 @@ impl Quirks {
             "film_waits_for_speech" => self.film_waits_for_speech,
             other => {
                 debug_assert!(
-                    !PRESENTATION.iter().any(|(f, _)| *f == other),
+                    !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                     "{other} is in PRESENTATION and has no arm in Quirks::is_fixed"
                 );
                 false
@@ -132,7 +133,7 @@ impl Quirks {
             "units_in_depth_order" => self.units_in_depth_order = fixed,
             "film_waits_for_speech" => self.film_waits_for_speech = fixed,
             other => debug_assert!(
-                !PRESENTATION.iter().any(|(f, _)| *f == other),
+                !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
             ),
         }
@@ -140,7 +141,7 @@ impl Quirks {
 
     /// How many presentation defects are reproduced, of how many there are.
     pub fn tally(&self) -> (usize, usize) {
-        let fixed = PRESENTATION.iter().filter(|(f, _)| self.is_fixed(f)).count();
+        let fixed = PRESENTATION.iter().filter(|(f, _, _)| self.is_fixed(f)).count();
         (PRESENTATION.len() - fixed, PRESENTATION.len())
     }
 
@@ -159,7 +160,7 @@ impl Quirks {
             "film_waits_for_speech" => "Speech over a film is cut off when the film ends",
             other => {
                 debug_assert!(
-                    !PRESENTATION.iter().any(|(f, _)| *f == other),
+                    !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                     "{other} is in PRESENTATION and has no arm in Quirks::summary"
                 );
                 other

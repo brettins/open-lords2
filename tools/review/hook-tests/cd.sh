@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Issue #38: the directory push-gate.js and copy-gate.js read from a command's `cd`s, in throwaway repos.
+# Issues #38, #39: the directory push-gate.js and copy-gate.js read from a command's `cd`s, in throwaway repos.
 # The hooks run from / with no CLAUDE_PROJECT_DIR, so a case passes only if the parsing finds the repo.
 # Run from anywhere: bash tools/review/hook-tests/cd.sh   (exits non-zero on a FAIL)
 R=$(cd "$(dirname "$0")/../../.." && pwd); T=$(mktemp -d)
@@ -53,5 +53,18 @@ HOME=$T/w run "cd $T/w && $P \"~/body.md\"" copy-gate.js 2 "a quoted ~ is not ex
 run "(cd $T/w && echo 'a)' && $P body.md)" copy-gate.js 0 "a quoted ) in an open subshell"
 run 'cd "$WT" && '"$P body.md" copy-gate.js 2 "a cd to a variable is refused, not guessed" "cannot resolve"
 run "cd $T/nowhere; $P body.md" copy-gate.js 2 "a body file that cannot be found is refused" "does not exist"
+# Issue #39. Ablation: the no-repo block in push-gate.js.
+N="no git repository"
+HOME=$T/w run "cd ~/lords2; git push" push-gate.js 2 "cd ~/lords2 with no repo there" "$N"
+run 'cd "$WT"; git push' push-gate.js 2 "cd to an unexpanded variable" "$N"
+run "cd /nonexistent; git push" push-gate.js 2 "cd to a missing directory" "$N"
+run 'git -C "$WT" push' push-gate.js 2 "git -C to an unexpanded variable" "$N"
+# Issue #39. Ablation: `word` on -C in push-gate.js.
+git commit -q --amend -m "rule change
+
+Oracle-check: skip test of the trailer
+Code-review: skip test of the trailer"
+HOME=$T/w run "git -C ~ push" push-gate.js 0 "git -C ~ expands to HOME, reviewed"
+HOME=$T/w run "git -C ~/crates push" push-gate.js 0 "git -C ~/crates expands to HOME, reviewed"
 echo "fails: $fails"
 [ "$fails" = 0 ]

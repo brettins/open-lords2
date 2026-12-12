@@ -89,6 +89,12 @@ jobs:
           set -o pipefail
           cargo test --workspace --no-fail-fast 2>&1 | tee test.log
 
+      # #237: libtest hides a passing test's output; this prints the adapter the card's
+      # check ran on, or its SKIP line.
+      - name: Show the graphics card check
+        shell: bash
+        run: cargo test -p l2-game --bin l2-game card -- --nocapture
+
       # Job logs need a GitHub login; annotations do not
       # (`/check-runs/<id>/annotations`). One annotation, lines joined by %0A,
       # because a step may raise only ten.
@@ -153,6 +159,23 @@ jobs:
             | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::error title=failing tests::${body}"
 
+      # #231: the install-gated tests have no stored record; this prints the count at this
+      # commit and the entries the change adds or removes. It never fails the job.
+      - name: Install-gated tests against the base
+        if: needs.changes.outputs.code == 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          census() { cargo test -q -p l2-testkit --test census the_install_gated_tests_are_counted_from_the_tree -- --nocapture 2>&1 | grep -E '^crates/.* [a-z]+ [0-9]+$' | sort; }
+          census > head.txt
+          echo "install-gated tests at this commit: $(awk '{n+=$3} END{print n+0}' head.txt)"
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || exit 0
+          git worktree add -q ../census-base "$BASE" || exit 0
+          L2_CENSUS_ROOT="$PWD/../census-base" census > base.txt
+          echo "at the base:                         $(awk '{n+=$3} END{print n+0}' base.txt)"
+          diff base.txt head.txt | grep '^[<>]' | sed -e 's/^</removed:/' -e 's/^>/added:  /' | tee changed.txt || true
+          if [ -s changed.txt ]; then echo "::notice title=install-gated tests changed::$(sed 's/%/%25/g' changed.txt | head -40 | awk '{printf "%s%%0A", $0}')"; fi
+
       # symbols.md is generated from symbols.json the same way, and for the same
       # reason. Four agents can append to the database in an afternoon.
       - name: symbols.md is current
@@ -186,4 +209,7 @@ jobs:
 
       # #120: the reuse listing and the file-size hook's two warnings.
       - name: reuse.js and file-size.js detect what they name
-        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js tools/pm/close-out.test.js
+        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js tools/pm/close-out.test.js tools/run/run-guard.test.js
+
+      - name: issue-status.js reads Fixes and Refs from a PR body
+        run: node --test tools/pm/issue-status.test.js
