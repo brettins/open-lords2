@@ -11,7 +11,12 @@ session no longer exists (archived, or gone from the session list), and says so 
 **Tested on:** line.
 
 The rule is docs/agents.md *Closing out*. Merged is not done: the issue goes to review only
-after the fix was tested on the build made from the merge. The note is a QA hand-off: a
+after the fix was tested on the build made from the merge.
+
+Every picture and recording comes from the game itself: that build, and for "before" a build
+of the merge's parent, launched as in section 3 and driven through its own inputs. A test, an example program or any other code that draws frames
+without running the game is never evidence. If the real run cannot be done, the result is
+`Could not test` (#314). The note is a QA hand-off: a
 person who has never seen the session must be able to follow its steps and know what was and
 was not tested.
 
@@ -76,6 +81,8 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
   run's own `DISPLAY`, after `xdotool windowfocus`. Never against the desktop's display.
 - Give each run its own name and folder. A second game started on a live run's remote
   folder reads the same commands.
+- Keep the command exactly as launched, and how the run was driven: both go on the note's
+  **Run:** line.
 - End what you started (docs/agents.md *Clean up processes you start*).
 
 ## 4. Test it and take the pictures
@@ -84,8 +91,9 @@ Follow the issue's **Where** and **Looks right when**, or its report. Keep the f
 in `docs/shots/close-out/<pr>/`, named `after-<what>-<sha8>.png`. Git ignores the folder;
 never commit a frame: frames are working files.
 
-Before: the PR's own `docs/shots/<branch>/before-*` if it left one. Otherwise build the
-merge's parent (`<merge>^`) the same way and take the same screen in the same state.
+Before: build the merge's parent (`<merge>^`) the same way and take the same screen in the
+same state. Never the PR's `docs/shots/<branch>/`: some of its frames come from
+`screens_shoot.rs`, which draws in-process.
 
 Stop at what you can reach. A state you could not reach goes under **Not covered by this test**.
 
@@ -140,6 +148,8 @@ other section:
 
 **Tested on:** <system>, <automated run with no screen attached | played by hand>, <window size or full screen>, <single player | network>. **Not tested on:** <every platform, size and mode not run: Windows, full screen, wide screen, 4K, a network game, as apply>.
 
+**Run:** <for each build: `<the command as launched, with <scratch> and $LORDS2_DIR in place of paths on this machine>`, driven by <the remote-control file | xdotool on the run's own display | a person playing>>.
+
 **Result: <Fix confirmed | Fix confirmed, with gaps | Fix not confirmed | Could not test>** (see "Not covered")
 
 **Steps to confirm**
@@ -166,16 +176,18 @@ After:
   and part of the issue was not run. `Could not test` when the thing the issue reports was
   never reached. `Fix not confirmed` when it was reached and still looks wrong, or when the
   reported problem shows again even once: `with gaps` is for what was not run, never for a run
-  that failed (issue 239, PR 248).
+  that failed (issue 239, PR 248). `Could not test` also when the game itself could not be run
+  and driven: no other program's output stands in for it.
 - No commit hash or file path in the title or the steps. A stranger with the build follows
   the steps from the title menu.
 - **Tested on** is what this run was, not what the maintainer plays on. When the build tested
   is older than the nightly named, say which commit was tested and list the nightly itself as
   not tested.
 - A hand-off for a visible change always shows its pictures in the note. If no picture
-  exists, take one. Only a change with nothing to see has no pictures, and its note says
-  `**Pictures:** none:` and why. Never name a folder, a file on someone's disk, or
-  `docs/shots/` in anything posted to GitHub: upload the picture and show it.
+  exists, take one from a real run, or the result is `Could not test`. Only a change with
+  nothing to see has no pictures, and its note says `**Pictures:** none:` and why. Never name
+  a folder, a file on someone's disk, or `docs/shots/` in anything posted to GitHub: upload the
+  picture and show it. The **Run:** line writes paths as `<scratch>` and `$LORDS2_DIR`.
 - Something seen on the way that is not this fix goes to the project manager, not in the note.
 
 Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 5).
