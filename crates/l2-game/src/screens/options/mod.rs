@@ -232,9 +232,22 @@ pub fn quirk_reproduced(row: QuirkRow, game: &crate::Game) -> bool {
     }
 }
 
-/// Issue #15: a network game plays these fixed, whatever the host chose.
+/// #300: a network game keeps its host's rule fixes; presentation rows stay the player's.
 pub fn quirk_locked(row: QuirkRow, game: &crate::Game) -> bool {
+    matches!(row.home, Home::Behavioural(_)) && game.net.lockstep
+}
+
+/// Issue #15: a network game plays these fixed, whatever the host chose.
+pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
     matches!(row.home, Home::Behavioural(q) if q.fixed_online() && game.net.lockstep)
+}
+
+/// [D] #300: the page's first line, by whether a network game holds the rule rows.
+pub fn quirk_note(game: &crate::Game) -> &'static str {
+    match game.net.lockstep {
+        true => screen::QUIRK_NOTE_ONLINE,
+        false => screen::QUIRK_NOTE,
+    }
 }
 
 pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {

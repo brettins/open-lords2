@@ -210,8 +210,7 @@ impl Live {
         // #29: a rejoin past a save bump would fail the resync's decode.
         let same = h.protocol == PROTOCOL_VERSION
             && h.engine == super::super::start::engine()
-            && h.ruleset_hash == Canonical::hash_of(&game.kingdom.tables)
-            && h.quirks == game.kingdom.options.quirks.bits();
+            && h.ruleset_hash == Canonical::hash_of(&game.kingdom.tables);
         let mine = |i: &super::super::InstallId| !i.is_nil() && i.0 == join.install;
         let slot = game.net.installs.iter().find(|(_, i)| mine(i)).map(|&(s, _)| s);
         let retired = |s: PlayerSlot| self.session.retired().iter().any(|&(r, _)| r == s);

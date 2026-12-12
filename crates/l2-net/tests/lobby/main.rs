@@ -14,7 +14,6 @@ const SEED: u64 = 0x10_2517_9600;
 fn hello(slot: u8) -> Hello {
     Hello {
         protocol: PROTOCOL_VERSION,
-        quirks: 0,
         engine: "lords2 0.1.0-test".to_string(),
         ruleset_hash: 0xABCD_EF01_2345_6789,
         seed: SEED,

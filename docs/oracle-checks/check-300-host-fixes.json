@@ -1,0 +1,10 @@
+{ "reviewed": "43ba1e77caf368e6b6b57b579bb39b785867857d",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 48,
+      "address": "0x004335F0", "verdict": "departure",
+      "note": "Start's trigger and order unchanged; only the quirk set passed to commit changed (own_quirks), and the original has no quirk set (#153 bugs page is ours)." },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 108,
+      "address": "0x004329EC", "verdict": "departure",
+      "note": "Campaign start's trigger unchanged; only the quirk set passed to row.settings changed (own_quirks), which has no counterpart in the original." }
+  ] }

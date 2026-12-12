@@ -231,9 +231,9 @@ fn a_command_with_an_unknown_verb_does_not_decode_and_every_verb_has_its_own_tag
     assert_eq!(tags, (0..7).collect::<Vec<u8>>());
 }
 
-/// Issue #15. Ablation: the `fixed_online` guard in `SetQuirk::run`.
+/// Issue #15, #300. Ablation: the `lockstep` return in `SetQuirk::run`.
 #[test]
-fn a_lockstep_game_cannot_turn_an_online_fix_back_off() {
+fn a_lockstep_game_keeps_the_fixes_it_started_with() {
     let exploit = Quirk::SplitShortfallGoesUneaten;
     let mut g = Game::new(7);
     g.kingdom.options.quirks = g.kingdom.options.quirks.online();
@@ -241,7 +241,7 @@ fn a_lockstep_game_cannot_turn_an_online_fix_back_off() {
     SetQuirk { quirk: exploit, reproduced: true }.run(&mut g);
     assert!(g.kingdom.options.quirks.is_fixed(exploit), "refused online");
     SetQuirk { quirk: Quirk::HarvestIgnoresLabourCap, reproduced: false }.run(&mut g);
-    assert!(g.kingdom.options.quirks.is_fixed(Quirk::HarvestIgnoresLabourCap), "others still move");
+    assert!(g.kingdom.options.quirks.reproduces(Quirk::HarvestIgnoresLabourCap), "the host's set holds");
     g.net.lockstep = false;
     SetQuirk { quirk: exploit, reproduced: true }.run(&mut g);
     assert!(g.kingdom.options.quirks.reproduces(exploit), "single player keeps the toggle");

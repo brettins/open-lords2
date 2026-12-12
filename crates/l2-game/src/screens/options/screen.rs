@@ -19,6 +19,8 @@ const QUIRK_PARENT: (i32, i32) = (0x20, 0x68);
 const QUIRK_NOTE_AT: (i32, i32) = (0x20, 0x52);
 /// [D] #153: the default, said once in a player's words.
 pub const QUIRK_NOTE: &str = "Unticked bugs play as in the original game. Tick one to fix it.";
+/// [D] #300: a network game's rule rows are the host's and do not answer a click.
+pub const QUIRK_NOTE_ONLINE: &str = "The host's fixes apply. Only Screen and sound rows can change.";
 const QUIRK_BOX: i32 = 12;
 /// [D] issue #110: a row's text stops 8 px short of the arrows' and OK's column.
 pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
@@ -359,7 +361,7 @@ impl OptionsScreen {
         let (hx, hy) = self.page.heading_at();
         pen.heading(canvas, hx, hy, "The original game's bugs", font::TEXT);
 
-        pen.body(canvas, QUIRK_NOTE_AT.0, QUIRK_NOTE_AT.1, QUIRK_NOTE, font::TEXT);
+        pen.body(canvas, QUIRK_NOTE_AT.0, QUIRK_NOTE_AT.1, quirk_note(ctx.game), font::TEXT);
         check_box(canvas, QUIRK_PARENT.0, QUIRK_PARENT.1, quirk_parent_tick(ctx.game), self.hover_parent);
         let parent = format!("Bugs fixed: {}", quirk_fixes_word(ctx.game, false));
         pen.body(canvas, QUIRK_PARENT.0 + 20, QUIRK_PARENT.1 - 2, &parent, font::TEXT);
@@ -379,8 +381,10 @@ impl OptionsScreen {
             };
             let row = &rows[i];
             let ticked = quirk_ticked(*row, ctx.game);
-            check_box(canvas, QUIRK_BOX_X, y, u8::from(ticked), self.hover == Some(i));
-            let lock = if quirk_locked(*row, ctx.game) { QUIRK_LOCK } else { "" };
+            // [D] #300: a box that does not answer a click does not light under the pointer.
+            let lit = self.hover == Some(i) && !quirk_locked(*row, ctx.game);
+            check_box(canvas, QUIRK_BOX_X, y, u8::from(ticked), lit);
+            let lock = if quirk_fixed_online(*row, ctx.game) { QUIRK_LOCK } else { "" };
             let line = quirk_line(row.entry, quirk_summary(*row), lock, room, |s| pen.body_width(s));
             pen.body(canvas, QUIRK_LIST_X, y - 2, &line, font::TEXT);
         }

@@ -2,6 +2,7 @@
 
 mod quirk_tests;
 pub use quirk_tests::*;
+mod online_tests;
 mod scroll_tests;
 mod wording_tests;
 

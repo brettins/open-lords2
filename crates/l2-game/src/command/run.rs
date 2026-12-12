@@ -156,8 +156,9 @@ impl Order for ToggleOption {
 impl Order for SetQuirk {
     type Reply = ();
     fn run(self, game: &mut Game) {
-        // Issue #15: no peer turns an exploit back on mid-game.
-        if game.net.lockstep && self.reproduced && self.quirk.fixed_online() {
+        // [D] #300: a network game keeps the fixes its host started it with, on every seat.
+        // Menu_AdvancedOptions 0x004344F2 00430000.c:1573 lets the master change its four rules.
+        if game.net.lockstep {
             return;
         }
         game.kingdom.options.quirks.set_reproduced(self.quirk, self.reproduced);

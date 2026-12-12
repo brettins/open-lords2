@@ -18,7 +18,7 @@ use crate::screens::setup::SetupPage;
 use crate::text::FontMetrics;
 
 pub use item::{Item, Page};
-pub use room::{blocker, message, next_holder, reach_text, realm_at, waiting_for, CODE_CAPTION};
+pub use room::{blocker, message, next_holder, reach_text, realm_at, settings_lines, waiting_for, CODE_CAPTION};
 
 pub struct LobbyScreen {
     page: Page,

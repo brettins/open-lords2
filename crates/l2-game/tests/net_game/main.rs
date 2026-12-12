@@ -30,6 +30,7 @@ mod slow_link;
 mod pacing;
 mod speed;
 mod game_over;
+mod host_fixes;
 
 use l2_game::net::NetGame;
 use l2_kingdom::tables::Tables;

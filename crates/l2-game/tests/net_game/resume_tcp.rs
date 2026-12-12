@@ -31,6 +31,8 @@ fn resume() {
 
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
     let resume = Resume::of(&saved, bytes);
+    // #300. Ablation: `fixes` in `Resume::of`.
+    assert_eq!(resume.fixes, saved.kingdom.options.quirks.online());
     let (host, port) = kit::host_of(&assets, Some(resume));
     let mut seats = vec![host, Seat::joiner("Eleanor", 9, port), Seat::joiner("Matilda", 1, port)];
     let t0 = Instant::now();
