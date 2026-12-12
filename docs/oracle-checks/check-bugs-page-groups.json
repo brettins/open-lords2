@@ -1,7 +1,7 @@
 { "reviewed": "79a589f68cff5522d4c705d589da634fbcbba9d1",
   "date": "2026-12-10",
   "behaviours": [
-    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 115,
+    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 121,
       "address": "0x004149EC", "verdict": "departure",
       "note": "[D] #107/#153: the 'Showing a-b of n' span is ours; SaveLoad_DrawStatus draws the save names and a footer string, no position (00410000.c:1746-1790), as the comment says" },
     { "file": "crates/l2-game/src/screens/options/mod.rs", "line": 197,
