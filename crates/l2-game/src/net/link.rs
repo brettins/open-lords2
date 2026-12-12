@@ -110,8 +110,8 @@ pub struct Link {
     pub rejoin: Option<Box<l2_net::Rejoin>>,
     /// C263: the save the host's next `Request::Host` continues.
     pub resume: Option<Box<super::Resume>>,
-    /// #300: this player's own rule fixes while the world plays a host's;
-    /// [`restore_own`] writes them back when the session ends.
+    /// #300: this player's own rule fixes while the world plays a host's; [`restore_own`] writes
+    /// them back when the player leaves, and after `continue_alone` they wait for the next game.
     pub own_fixes: Option<l2_kingdom::Quirks>,
 }
 

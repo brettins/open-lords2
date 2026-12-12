@@ -9,7 +9,7 @@ fn the_bug_fixes_words_fit_their_places() {
     let (_game, assets) = world!();
     let pen = l2_game::shell::Pen { assets: &assets.shell, ink: &assets.ink, chrome: assets.chrome.as_ref(), shadow: None, caps: None };
     let (ax, _, _) = options::QUIRK_SCROLL[0];
-    for words in [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE] {
+    for words in [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE] {
         let note = pen.wrap(words, ax - 8 - 0x20);
         assert_eq!(note.len(), 1, "{note:?}");
     }

@@ -21,6 +21,8 @@ const QUIRK_NOTE_AT: (i32, i32) = (0x20, 0x52);
 pub const QUIRK_NOTE: &str = "Unticked bugs play as in the original game. Tick one to fix it.";
 /// [D] #300: a network game's rule rows are the host's and do not answer a click.
 pub const QUIRK_NOTE_ONLINE: &str = "The host's fixes apply. Only Screen and sound rows can change.";
+/// [D] #300: a network game carried on alone.
+pub const QUIRK_NOTE_ALONE: &str = "This game keeps its network fixes. A new game uses your own.";
 const QUIRK_BOX: i32 = 12;
 /// [D] issue #110: a row's text stops 8 px short of the arrows' and OK's column.
 pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;

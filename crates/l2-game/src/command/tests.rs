@@ -248,7 +248,7 @@ fn a_lockstep_game_keeps_the_fixes_it_started_with() {
     // Ablation: the `own_fixes` arm of `SetQuirk::run`.
     g.net.own_fixes = Some(l2_net::Quirks::FAITHFUL.online());
     SetQuirk { quirk: Quirk::HarvestIgnoresLabourCap, reproduced: false }.run(&mut g);
-    assert!(g.own_quirks().is_fixed(Quirk::HarvestIgnoresLabourCap), "a tick made alone is the player's own too");
+    assert!(g.own_quirks().is_fixed(Quirk::HarvestIgnoresLabourCap), "a box ticked alone reaches the player's own set too");
 }
 
 /// Ablation: the B275 `refresh_estimates` loop in `SetQuirk::run`.

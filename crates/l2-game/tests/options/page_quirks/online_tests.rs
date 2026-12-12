@@ -30,4 +30,11 @@ fn a_network_game_holds_the_rule_rows_and_leaves_the_presentation_rows() {
     assert_eq!(options::quirk_note(&game), options::QUIRK_NOTE_ONLINE);
     game.net.lockstep = false;
     assert_eq!(options::quirk_note(&game), options::QUIRK_NOTE);
+    // Ablations: the `Some(_)` arm of `quirk_note`; `restore_own` in `leave::to_front_end`.
+    let own = Quirks::FAITHFUL;
+    game.net.own_fixes = Some(own);
+    game.kingdom.options.quirks = own.online();
+    assert_eq!(options::quirk_note(&game), options::QUIRK_NOTE_ALONE);
+    l2_game::screens::leave::to_front_end(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!((game.kingdom.options.quirks, game.net.own_fixes), (own, None), "at the front end the page is the player's own");
 }

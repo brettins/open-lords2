@@ -162,7 +162,7 @@ impl Order for SetQuirk {
             return;
         }
         game.kingdom.options.quirks.set_reproduced(self.quirk, self.reproduced);
-        // #300: after `net::continue_alone` the player's own set is kept aside; a tick is theirs too.
+        // #300: after `net::continue_alone` the player's own set is kept aside; a box ticked here reaches it too.
         if let Some(own) = &mut game.net.own_fixes {
             own.set_reproduced(self.quirk, self.reproduced);
         }

@@ -244,9 +244,11 @@ pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
 
 /// [D] #300: the page's first line, by whether a network game holds the rule rows.
 pub fn quirk_note(game: &crate::Game) -> &'static str {
-    match game.net.lockstep {
-        true => screen::QUIRK_NOTE_ONLINE,
-        false => screen::QUIRK_NOTE,
+    match (game.net.lockstep, game.net.own_fixes) {
+        (true, _) => screen::QUIRK_NOTE_ONLINE,
+        // After `net::continue_alone` the rows are this game's, not the next one's.
+        (false, Some(_)) => screen::QUIRK_NOTE_ALONE,
+        (false, None) => screen::QUIRK_NOTE,
     }
 }
 

@@ -60,8 +60,8 @@ pub fn new_game(
         detail: "the host's setup did not decode".into(),
     })?;
     let seats = seats(start);
-    // NetCmd_ReadStartGame 0x004419F9: every peer commits what the host sent
-    // (NetCmd_WriteSetupOptions 0x004420AD), never its own. The quirk set is ours, #300.
+    // [V] NetCmd_ReadStartGame 0x004419F9: every peer commits what the host sent
+    // (NetCmd_WriteSetupOptions 0x004420AD), never its own. [D] #300: the quirk set is ours and travels the same way.
     let settings = setup.settings(seats.len(), fixes(&start.roster));
     let mut people = [0u8; MAX_REALMS];
     for (p, &(_, realm)) in start.roster.players.iter().zip(&seats) {
