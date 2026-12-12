@@ -39,14 +39,15 @@ pub fn trade(kingdom: &mut Kingdom, order: Order) -> Result<Receipt, Refusal> {
     if order.qty.checked_abs().and_then(|q| price.checked_mul(q)).is_none() {
         return Ok(Receipt::default());
     }
+    // `Merchant_Trade` (`0x004284CE`): both guards sit inside `if (realm != 0)`. Realm 0 arrives only
+    // from `Ai_BuyGood` (`0x004A4B12`), behind `price * qty <= purse`; B11a retracted (#299).
     let owned = order.realm != 0;
-    let checked = owned || !kingdom.options.quirks.reproduces(Quirk::UnownedCountyTradesUnchecked);
     let mut receipt = Receipt::default();
 
     if order.qty < 0 {
         let want = -order.qty;
         receipt.crowns = order.sell_price * want;
-        if checked
+        if owned
             && order.good.tradeable()
             && order.good != Good::Ale
             && stock(&kingdom.counties, &kingdom.realms, order.good, order.realm, order.county) < want
@@ -64,7 +65,7 @@ pub fn trade(kingdom: &mut Kingdom, order: Order) -> Result<Receipt, Refusal> {
     } else {
         receipt.crowns = order.buy_price * order.qty;
         let purse = if owned { kingdom.realms[order.realm].gold } else { kingdom.counties[order.county].purse };
-        if checked && purse < receipt.crowns {
+        if owned && purse < receipt.crowns {
             return Err(Refusal::NotEnoughGold);
         }
         if order.good == Good::Ale {
