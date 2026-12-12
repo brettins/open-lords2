@@ -49,6 +49,8 @@ l2-scenario = { path = "../l2-scenario" }
 l2-sim = { path = "../l2-sim" }
 l2-view = { path = "../l2-view" }
 pixels = "0.17.2"
+# 0.4 is the one pixels already builds; `card_check.rs` waits on an error scope with it.
+pollster = "0.4"
 winit = "0.30.13"
 # Sound, and the third thing in the workspace that touches the machine rather
 # than the world. It is here for the same reason `winit` is: `src/audio` opens

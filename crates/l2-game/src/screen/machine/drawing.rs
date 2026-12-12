@@ -96,7 +96,8 @@ impl Machine {
         None
     }
 
-    pub fn present(&self, assets: &crate::game::Assets, canvas: &Canvas, rgba: &mut [u8]) {
+    /// The palette the display holds now: the screen's, entry 0 black, faded.
+    pub fn shown_palette(&self, assets: &crate::game::Assets) -> l2_formats::Palette {
         let live = self.live_palette();
         let palette = live.as_ref().unwrap_or_else(|| {
             self.palette_name()
@@ -108,18 +109,24 @@ impl Machine {
         let mut entries = *palette.entries();
         entries[0] = [0, 0, 0];
         let set = l2_formats::Palette::from_entries(entries);
-        let palette = &set;
         // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
         // palette and lets the unchanged plane of indices resolve darker. See
         // `l2_view::fade` and [`Screen::fade`].
-        let faded = self.fade().map(|phase| l2_view::fade::at(palette, phase));
+        match self.fade() {
+            Some(phase) => l2_view::fade::at(&set, phase),
+            None => set,
+        }
+    }
+
+    pub fn present(&self, assets: &crate::game::Assets, canvas: &Canvas, rgba: &mut [u8]) {
+        let palette = &self.shown_palette(assets);
         // C259: a sharp canvas fills a buffer `k` x the logical size.
         let k = ((rgba.len() / 4 / (canvas.width * canvas.height)) as f64).sqrt().round() as usize;
         match (canvas.is_sharp() || canvas.has_fine(), k) {
-            (false, 1) => canvas.to_rgba(faded.as_ref().unwrap_or(palette), rgba),
-            _ => canvas.to_rgba_at(faded.as_ref().unwrap_or(palette), k, rgba),
+            (false, 1) => canvas.to_rgba(palette, rgba),
+            _ => canvas.to_rgba_at(palette, k, rgba),
         }
-        let (from, to) = self.placed(canvas.width as i32).shown;
+        let (from, to) = self.shown(canvas.width as i32);
         let (from, to, row) = (from as usize * k, to as usize * k, canvas.width * k);
         if from == 0 && to == row {
             return;
@@ -131,6 +138,11 @@ impl Machine {
                 px.copy_from_slice(&[0, 0, 0, 0xff]);
             }
         }
+    }
+
+    /// The frame's columns that show; the rest present black.
+    pub fn shown(&self, frame_w: i32) -> (i32, i32) {
+        self.placed(frame_w).shown
     }
 
     pub fn live_palette(&self) -> Option<l2_formats::Palette> {

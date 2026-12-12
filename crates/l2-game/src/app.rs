@@ -48,7 +48,7 @@ pub(super) fn translate(key: &WinitKey, ctrl: bool) -> Option<Key> {
 }
 
 pub(crate) fn usage() -> ! {
-    eprintln!("usage: l2-game <game dir> [--mods <dir>] [--no-sound] [--verify-replay <file>]");
+    eprintln!("usage: l2-game <game dir> [--mods <dir>] [--no-sound] [--safe-display] [--verify-replay <file>]");
     eprintln!("               [--host [port] | --join <addr|code>] [--relay <host:port>] [--players <n>]");
     eprintln!("               [--name <text>] [--shield <1-5>]");
     eprintln!();
@@ -57,6 +57,9 @@ pub(crate) fn usage() -> ! {
     eprintln!("  --no-sound   do not open an audio device. The game already runs");
     eprintln!("               silent on a machine that has none; this is for a");
     eprintln!("               machine that has one and would rather it stayed quiet.");
+    eprintln!("  --safe-display");
+    eprintln!("               turn the picture's colours on the processor, not the graphics");
+    eprintln!("               card. For a screen that comes up black or wrong.");
     eprintln!("  --verify-replay <file>");
     eprintln!("               replay a recorded network game (.l2nr) and check every");
     eprintln!("               tick's checksum; exits 0 when bit-exact, 1 otherwise.");

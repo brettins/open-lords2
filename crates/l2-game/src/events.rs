@@ -46,6 +46,12 @@ impl ApplicationHandler for App {
             SurfaceTexture::new(size.width.max(1), size.height.max(1), Arc::clone(&window));
         let k = self.buffer_scale(size.width, size.height);
         let pixels = Pixels::new(CANVAS_W * k, CANVAS_H * k, surface).expect("create pixels");
+        if self.card_allowed {
+            match card::check::checked(pixels.device(), pixels.queue(), pixels.render_texture_format()) {
+                Ok(card) => self.card = Some(card),
+                Err(why) => eprintln!("display: colours stay on the processor ({why})"),
+            }
+        }
         grab::remember(&window);
         self.window = Some(window);
         self.pixels = Some(pixels);
