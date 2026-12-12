@@ -172,7 +172,7 @@ this is what each one means here.
 | Status | meaning | set by |
 |---|---|---|
 | Backlog | filed and real, not scheduled: milestone *Tooling and later*, or none yet | whoever files it |
-| Todo | ready: milestone 1, 2 or 3, a session could start from the issue text, no decision pending | the maintainer or the project manager; it is the "go" |
+| Todo | ready: milestone 1, 2 or 3, a session could start from the issue text, no decision pending | the maintainer or the project manager; it is the "go". Close-out, on `Fix not confirmed` |
 | In progress | a session has taken it, or an open PR names it | the session, the moment it takes it; the workflow, when a PR opens |
 | In review | merged, reproduced on the built game, waiting for the maintainer's play check | the close-out step |
 | Done | the maintainer closed it after looking; or a tooling, docs or refactor fix its merge closed | the maintainer; GitHub, on a `Fixes` merge |
@@ -186,7 +186,7 @@ this is what each one means here.
   remove `needs play check`, except close-out on `Fix not confirmed` (*Closing out*, step 6).
 - A session names the issue in its session title.
 - One command for each: `node tools/pm/status.js <N> progress`, `… review`, `… backlog`,
-  `… duplicate --of <kept>`, `… --needs-decision`, `… --decided`.
+  `… todo`, `… duplicate --of <kept>`, `… --needs-decision`, `… --decided`.
 
 `.github/workflows/issue-status.yml` sets In progress when a PR naming the issue opens, and Todo
 again when the only PR naming it closes unmerged. When a `Refs` PR merges it keeps the issue open,
@@ -253,7 +253,7 @@ or the test), and its bucket. The PR description states the bucket in one line.
 | bucket | what | PR says | after merge |
 |---|---|---|---|
 | mechanical | tooling, docs, refactors, tests; a rule whose effect never reaches a screen, a sound or the controls | `Fixes #N` | closes |
-| player-visible | anything a player sees, hears or feels: screens, layout, wording, pacing, controls, sound, and a rule matched to the original whose effect shows on screen; anything `ui-triage` marks NEEDED | `Refs #N` | stays open; *Closing out* sets its Status to `In review` with the label `needs play check`; only the maintainer closes it |
+| player-visible | anything a player sees, hears or feels: screens, layout, wording, pacing, controls, sound, and a rule matched to the original whose effect shows on screen; anything `ui-triage` marks NEEDED | `Refs #N` | stays open; *Closing out* sets its Status to `In review` with the label `needs play check`, or to `Todo` on `Fix not confirmed`; only the maintainer closes it |
 
 A rule matched to an instruction read from the original is still player-visible when a player
 can watch its effect: reading the instruction says the rule is right, not that the game shows it.
@@ -284,13 +284,13 @@ the build made from the merge, and the issue is handed to QA with steps anyone c
 before and after pictures. The steps are the `close-out` skill
 (`.claude/skills/close-out/SKILL.md`); the rule is here.
 
-**The session that opened the PR closes it out**, as its own last step, as soon as it learns
-of the merge: from the project manager, or from the PR's state when it is next woken. It does
-not wait to be asked and does not hand it on. A session is done when its PR is merged and its
-note is posted with the issue In review, or the PR carries its `No QA needed` line. Another
-session closes out a PR only when the author session no longer exists (archived, or gone from
-the session list), and says so on the note's **Tested on:** line. One separate session closed
-out 14 merges of 2026-12-10/11 and had to rediscover each fix (#261).
+**The session that opened the PR closes it out**, as its own last step, as soon as it learns of
+the merge: from the project manager, or from the PR's state when it is next woken. It does not
+wait to be asked and does not hand it on. A session is done when its PR is merged and its note
+is posted with the issue In review (or Todo, step 6), or the PR carries its `No QA needed`
+line. Another session closes out a PR only when the author session no longer exists (archived,
+or gone from the session list), and says so on the note's **Tested on:** line. One separate
+session closed out 14 merges of 2026-12-10/11 and had to rediscover each fix (#261).
 
 Every merged player-visible PR gets a hand-off note, written by that session, not by the
 maintainer's own play:
@@ -329,8 +329,8 @@ maintainer's own play:
    The word "reproduced" never describes a fix: to a tester it means the bug was seen. No
    commit hash or file path goes in the title or the steps. The result is about the fix and
    uses those four phrases only.
-5. **In review.** The issue is open with GitHub's issue Status set to `In review`, and
-   carries the label `needs play check`. A merge that closed it is undone with
+5. **In review**, unless step 6 applies. The issue is open with GitHub's issue Status set to
+   `In review`, and carries the label `needs play check`. A merge that closed it is undone with
    `gh issue reopen`. Only the maintainer moves it to `Done`, by closing it.
 6. **Fix not confirmed.** If the run shows the reported problem again, even once, the result
    is `Fix not confirmed`; `Fix confirmed, with gaps` is only for parts that were not run,
@@ -348,8 +348,8 @@ A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
 exits 1 while any is left. It is the project manager's check for PRs nobody closed out, not a
 queue for one session. A PR that changes nothing under `crates/*/src/` needs neither.
 
-Status moves one way, except that a PR closed unmerged puts `In progress` back to `Todo`
-(*Issue status*), and so does `Fix not confirmed` (step 6). PR events set `In progress`;
+Status moves one way, with two moves back to `Todo`: a PR closed unmerged (*Issue status*),
+and `Fix not confirmed` (step 6). PR events set `In progress`;
 close-out sets `In review` and adds `needs play check` if it is missing. Close-out never sets
 `Done`, and removes `needs play check` only on `Fix not confirmed`.
 

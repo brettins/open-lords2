@@ -185,7 +185,8 @@ Posting notes in a shape the maintainer has not seen: post one, show it, then th
 
 ## 6. Put it in review
 
-The issue ends open, with GitHub's issue Status `In review` and the label `needs play check`.
+Unless the result is `Fix not confirmed` (section 7), the issue ends open, with GitHub's issue
+Status `In review` and the label `needs play check`.
 Use `node tools/pm/status.js <n> review` when the checkout has it. Otherwise:
 
 ```bash
