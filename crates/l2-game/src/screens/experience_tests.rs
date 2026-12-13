@@ -70,7 +70,7 @@ fn the_cards_and_ok_lie_inside_the_box_and_apart() {
     assert!(OK.y >= a.y + a.h, "OK is under the cards, not on one");
 }
 
-/// `FUN_004BB978` (`004b0000.c:7646`) holds the ticks under every panel the drop-down opens.
+/// `Sim_StepsThisFrame` (`0x004BB978`, `004b0000.c:7646`) holds the ticks under every panel the drop-down opens.
 /// Ablation: `ScreenId::Experience(false) => 0x43` in `turn_clock::screen_byte`.
 #[test]
 fn the_game_waits_under_the_box_as_it_does_under_display() {

@@ -1,5 +1,5 @@
-//! C315, `[D]` ours, #133: Classic or Enhanced, one choice that sets our added view settings.
-//! `App_WinMain` has no such question; `g_options` (`0x0053F1E0`) holds none of these fields.
+//! C315, `[D]` ours, #133: Classic or Enhanced sets four of the settings we added.
+//! `g_options` (`0x0053F1E0`) holds none of them `[I]`.
 
 use super::Prefs;
 
@@ -9,7 +9,7 @@ pub enum Experience {
     Enhanced,
 }
 
-/// The rows a choice owns. Battle controls, WASD, the pointer hold, tips and the bug fixes are not among them (C315).
+/// The rows a choice owns (C315).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Rows {
     wide: bool,
@@ -45,13 +45,13 @@ impl Experience {
             Experience::Classic => [
                 "4:3 picture, as in 1996",
                 "Battles at original size",
-                "Plain battle minimap",
+                "Battle minimap, no box",
                 "Films with scanlines",
             ],
             Experience::Enhanced => [
                 "Wide screen",
                 "Battles open zoomed out",
-                "Your view on the minimap",
+                "Battle minimap view box",
                 "Films without scanlines",
             ],
         }
@@ -77,7 +77,7 @@ impl Experience {
     }
 }
 
-/// C315: no `prefs.ini` was read. `skip` in `LORDS2_FIRST_START` is `tools/run/agent.sh`'s, for scripted runs.
+/// C315: `experience_asked` is off and `LORDS2_FIRST_START` is not `skip`, which `tools/run/agent.sh` sets for scripted runs.
 pub fn first_start(p: &Prefs, env: Option<&std::ffi::OsStr>) -> bool {
     !p.experience_asked && env.is_none_or(|v| v != "skip")
 }

@@ -93,7 +93,7 @@ pub const MENUS: [Menu; 3] = [
             (40, 3, Item::Options(Page::Display)),
             (60, 4, Item::Slider(crate::screens::slider::Spin::GameSpeed)),
             (80, 5, Item::Slider(crate::screens::slider::Spin::ScrollSpeed)),
-            // [D] C315: ours, after the original's five as #116 puts our rows after its rows.
+            // [D] C315: ours, after the original's five.
             (100, OURS, Item::Experience),
         ],
         fallback: "OPTIONS",

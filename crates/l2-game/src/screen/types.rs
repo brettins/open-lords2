@@ -64,7 +64,7 @@ pub enum ScreenId {
     MenuBar(usize),
     /// Ours, C257: leaving or ending a network game. [`crate::screens::leave`].
     Leave,
-    /// Ours, C315: Classic or Enhanced; `true` asked before the intro. [`crate::screens::experience`].
+    /// Ours, C315: Classic or Enhanced; `true` when asked before the intro. [`crate::screens::experience`].
     Experience(bool),
     About,
     Court,

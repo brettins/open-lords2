@@ -8,14 +8,14 @@ use crate::input::{Event, Key, Rect};
 use crate::movie::Film;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::conquest::WINDOW_SHEET;
-use crate::screens::lobby::draw::{storybook, Pens};
+use crate::screens::lobby::draw::{pens_over, storybook};
 use crate::screens::setup::SetupPage;
-use crate::shell::{self, font, Pen};
+use crate::shell::{self, font};
 
 pub const HEADING: &str = "Classic or Enhanced";
 pub const IN_USE: &str = "In use";
-pub const CUSTOM: &str = "Your settings match neither. A pick replaces them.";
-pub const LATER: &str = "Change it later in the Options menu.";
+pub const CUSTOM: &str = "Your settings match neither. A card sets the four it lists.";
+pub const LATER: &str = "Change it later: Options, Classic or Enhanced.";
 
 /// `Ui_DrawBox` (`0x00409397`) cells: x 32..608, y 64..416.
 pub const BOX: (i32, i32, i32, i32) = (0x20, 0x40, 0x24, 0x16);
@@ -34,7 +34,7 @@ const NAME_DY: i32 = 134;
 const LINES_DY: i32 = 162;
 const LINE_STEP: i32 = 17;
 const FOOT_Y: i32 = 370;
-pub const OK: Rect = Rect::new(568, 370, 24, 24);
+pub const OK: Rect = Rect::new(CARD_X[1] + CARD_W - 24, FOOT_Y, 24, 24);
 
 /// `[V]` 0x20 white to 0x3F black, the same grey ramp in `Gateway.256`, `Base01.256` and `Lords2.256`.
 const DARK: u8 = 0x3F;
@@ -46,7 +46,7 @@ pub fn card(e: Experience) -> Rect {
 }
 
 pub struct ExperienceScreen {
-    /// C315: asked ahead of the intro, where a pick moves on.
+    /// C315: `true` ahead of the intro; a pick then goes on to it.
     first: bool,
     /// C315: the lit card; ahead of the intro it starts on Enhanced, which Enter takes.
     selected: Option<Experience>,
@@ -76,7 +76,7 @@ impl ExperienceScreen {
             return Transition::Stay;
         }
         ctx.game.prefs.experience_asked = true;
-        // `App_WinMain` (`0x0040E9AB`) `FUN_004B3571(0)`: the intro.
+        // `App_WinMain` (`0x0040E9AB`) `Film_PlayOrSkip(0)` (`0x004B3571`): the intro.
         Transition::Replace(ScreenId::Movie(Film::Intro))
     }
 }
@@ -90,7 +90,6 @@ impl Screen for ExperienceScreen {
         HEADING.into()
     }
 
-    /// C315: a page in the title page's stone ahead of the intro, a box over the map in a game.
     fn frame(&self) -> crate::screen::Frame {
         match self.first {
             true => crate::screen::Frame::Page,
@@ -114,7 +113,7 @@ impl Screen for ExperienceScreen {
         self.redraw = true;
         match event {
             // `App_WndProc` 0x004B29BE `case 0x1b`: in a game Escape is `Machine::handle_event`'s.
-            // C315: ahead of the intro a skip takes the lit card, as Enter does.
+            // C315: ahead of the intro Escape takes the lit card.
             Event::KeyDown(Key::Escape) if self.first => self.pick(self.selected.unwrap_or(Experience::Enhanced), ctx),
             Event::RightClick { .. } => match self.first {
                 true => self.pick(self.selected.unwrap_or(Experience::Enhanced), ctx),
@@ -152,21 +151,14 @@ impl Screen for ExperienceScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let head = Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(if self.first { font::SHADOW_GATEWAY } else { font::SHADOW }),
-            caps: Some(1),
-        };
-        let pens = Pens { head, body: head.flat() };
+        let pens = pens_over(ctx, if self.first { font::SHADOW_GATEWAY } else { font::SHADOW });
         let pen = &pens.body;
         let (x, y, cols, rows) = BOX;
         if self.first {
             if !shell::background(canvas, &ctx.assets.shell, SetupPage::Title.background()) {
                 canvas.clear(ctx.assets.ink.background);
             }
-            // `FUN_00409346(panels2, …)`, the setup pages' window.
+            // `Sprite_GenBox` (`0x00409346`) over `panels2`, the setup pages' window.
             pen.window_from(canvas, WINDOW_SHEET, x, y, cols, rows);
         } else {
             pen.window(canvas, x, y, cols, rows, 1);
@@ -178,7 +170,7 @@ impl Screen for ExperienceScreen {
             let r = card(e);
             let chosen = self.selected == Some(e);
             match self.first {
-                // `FUN_00403EE4`, the setup pages' menu item.
+                // `Gfx_DrawBevel` (`0x00403EE4`), the setup pages' menu item.
                 true => shell::button_recess(canvas, r.x, r.y, r.w, r.h),
                 false => pen.inset(canvas, r),
             }

@@ -48,11 +48,16 @@ pub(crate) struct Pens<'a> {
 }
 
 pub(super) fn pens<'a>(ctx: &'a Ctx) -> Pens<'a> {
+    pens_over(ctx, font::SHADOW_GATEWAY)
+}
+
+/// C315: `pens` over another palette's shadow.
+pub(crate) fn pens_over<'a>(ctx: &'a Ctx, shadow: (u8, u8)) -> Pens<'a> {
     let head = Pen {
         assets: &ctx.assets.shell,
         ink: &ctx.assets.ink,
         chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW_GATEWAY),
+        shadow: Some(shadow),
         caps: Some(1),
     };
     Pens { head, body: head.flat() }
