@@ -51,7 +51,7 @@ pub struct ExperienceScreen {
     /// C315: the lit card; ahead of the intro it starts on Enhanced, which Enter takes.
     selected: Option<Experience>,
     redraw: bool,
-    /// `Widget_Test` (`0x0040DA1E`) `Sound_RestartSlot(1)`: one per card or OK pressed.
+    /// `Widget_Test` (`0x0040DA1E`) `Sound_RestartSlot(1)`: one per card pressed.
     clicks: u8,
 }
 
@@ -137,11 +137,7 @@ impl Screen for ExperienceScreen {
                 }
                 Transition::Stay
             }
-            // `Widget_Test` 0x0040DA1E (00400000.c:7624-7627) sounds on the press; `Ui_OkButtonClicked` 0x0040E7E4 acts on the release.
-            Event::Click { x, y } if !self.first && OK.contains(x, y) => {
-                self.clicks += 1;
-                Transition::Stay
-            }
+            // `Ui_OkButtonClicked` 0x0040E7E4: left release inside the 0x18 square, no sound. [I]
             Event::Release { x, y } if !self.first && OK.contains(x, y) => Transition::Pop,
             Event::Click { x, y } => match Experience::ALL.into_iter().find(|e| card(*e).contains(x, y)) {
                 Some(e) => {

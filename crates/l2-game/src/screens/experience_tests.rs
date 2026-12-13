@@ -57,7 +57,7 @@ fn in_a_game_a_card_sets_its_rows_and_the_box_stays_until_ok_or_a_right_click() 
     assert_eq!(screen.take_clicks(), 1, "`Sound_RestartSlot(1)`");
     assert_eq!(screen.handle(Event::Release { x, y }, &mut ctx), Transition::Stay);
     assert_eq!(screen.handle(Event::Click { x: OK.x + 2, y: OK.y + 2 }, &mut ctx), Transition::Stay);
-    assert_eq!(screen.take_clicks(), 1, "OK sounds on the press");
+    assert_eq!(screen.take_clicks(), 0, "`Ui_OkButtonClicked` plays none");
     assert_eq!(screen.handle(Event::Release { x: OK.x + 2, y: OK.y + 2 }, &mut ctx), Transition::Pop);
     assert_eq!(screen.take_clicks(), 0);
     assert_eq!(screen.handle(Event::RightClick { x, y }, &mut ctx), Transition::Pop);
