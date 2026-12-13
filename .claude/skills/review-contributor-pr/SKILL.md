@@ -18,13 +18,7 @@ gh pr view <N> --json title,body,author,commits,files,statusCheckRollup
 
 Diff against the merge-base: `git diff origin/main...pr-<N>`.
 
-## 2. Don't trust the "review" check
-
-On a fork the Claude review job has no token and skips itself, so its green tick means
-nothing. Read its log if unsure (`gh run view <id> --log`, look for "skipping the review").
-CI's test jobs do run and count.
-
-## 3. Oracle-check, reuse check and code review
+## 2. Oracle-check, reuse check and code review
 
 If the PR changes behaviour, run the `oracle-check` agent over it. Point
 `refs/heads/check/pr-<N>` at `pr-<N>` and give it that branch and `origin/main` as the base
@@ -37,7 +31,7 @@ If it touches non-test `crates/*/src`, check it against our own code. In a workt
 agent in that worktree, naming that command as its step 1 (docs/agents.md "Before a push",
 step 3). Its duplicates go in the report.
 
-## 4. Check split files are unchanged code
+## 3. Check split files are unchanged code
 
 When the PR splits a big file into smaller ones, the code should be cut and pasted unchanged.
 Compare what was deleted with what was added, ignoring indentation:
@@ -50,7 +44,7 @@ comm -3 del.txt add.txt
 
 Whatever is printed was edited, not moved. Read each line.
 
-## 5. Check the project's own records
+## 4. Check the project's own records
 
 - A new C-number in `docs/decisions.md` is not already used on `main` or any branch
   (`git grep -n "C<n>\b" <ref> -- docs/decisions.md`).
@@ -58,7 +52,7 @@ Whatever is printed was edited, not moved. Read each line.
   in the codec.
 - When code moved, the line references in `docs/oracle-checks/*.json` moved with it.
 
-## 6. Report
+## 5. Report
 
 To the maintainer, in plain words:
 
