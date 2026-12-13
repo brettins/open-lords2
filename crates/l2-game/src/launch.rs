@@ -146,6 +146,20 @@ pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: Option<&l2_game::game::Pr
 fn pick() -> PathBuf {
     let intro = "open-lords2 needs your own copy of Lords of the Realm II.\n\n\
         Choose the folder that holds Lords2.exe and L2_maps.dat.";
+    // #322: no dialog tool is no answer, not Cancel; the AppImage catalog's test machine has none.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    if !os::dialogs() {
+        let me = std::env::var("APPIMAGE").ok().filter(|_| std::env::var_os("APPDIR").is_some());
+        let me = me.as_deref().and_then(|p| p.rsplit('/').next()).unwrap_or("l2-game").to_string();
+        let text = format!(
+            "open-lords2 needs your own copy of Lords of the Realm II.\n\n\
+             Move {me} into the folder that holds Lords2.exe and L2_maps.dat, and open it there.\n\n\
+             Or start it with that folder:\n\n./{me} /path/to/folder\n\nPress Escape to close."
+        );
+        eprintln!("{text}");
+        crate::notice::show(TITLE, &text);
+        std::process::exit(2);
+    }
     if !os::ask(TITLE, intro) {
         std::process::exit(2);
     }

@@ -14,6 +14,8 @@ mod perf;
 mod app;
 mod grab;
 mod launch;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod notice;
 use l2_game::os;
 mod remote;
 use app::*;

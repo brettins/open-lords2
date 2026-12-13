@@ -83,6 +83,11 @@ windows-sys = { version = "0.52", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+# #322: glyphs for `src/notice.rs`, the window a Linux desktop without zenity or
+# kdialog gets before any game font is loaded. No dependencies of its own.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+font8x8 = { version = "0.3.1", default-features = false }
+
 # [D] ours: `perf`'s allocation count; off in every shipped build.
 [features]
 count-allocs = []

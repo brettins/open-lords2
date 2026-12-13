@@ -1,7 +1,7 @@
 #!/bin/sh
 # package.sh - the Linux half of package.ps1: build a release as one AppImage (#53).
 #
-#   tools/run/package.sh [--no-build]        # -> dist/open-lords2-<tag or commit>-x86_64.AppImage
+#   tools/run/package.sh [--no-build]        # -> dist/Open-Lords2-<tag or commit>-x86_64.AppImage
 #
 # The AppImage holds exactly the files listed between `files:begin` and
 # `files:end`, in package.ps1's own `'src' = 'name'` form so that
@@ -41,7 +41,7 @@ else
   [ -n "$build" ] || build=$(git rev-parse --short HEAD)
 fi
 stage="$root/dist/open-lords2.AppDir"
-out="$root/dist/open-lords2-$build-x86_64.AppImage"
+out="$root/dist/Open-Lords2-$build-x86_64.AppImage"
 rm -rf "$stage"; mkdir -p "$stage"
 printf '%s\n' "$files" | sed -n 's/^ *"\([^"]*\)" = "\([^"]*\)".*/\1 \2/p' | while read -r src name; do
   [ "$src" = '$exe' ] && src=$exe
