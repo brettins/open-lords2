@@ -13460,7 +13460,7 @@ Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_kee
 
 **C315 — Classic or Enhanced: one choice sets four of our view settings. Ours.**
 Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_Load`
-(`0x004AE1B8`) to the intro, and `g_options` (`0x0053F1E0`) holds none of these fields `[V]`.
+(`0x004AE1B8`) to the intro, and `g_options` (`0x0053F1E0`) holds none of these fields `[I]`.
 **What a choice sets** (`game::Experience`), and nothing else:
 
 | row | Classic | Enhanced |

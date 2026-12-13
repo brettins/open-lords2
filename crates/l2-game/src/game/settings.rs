@@ -137,7 +137,7 @@ pub struct Prefs {
     pub wasd_pan: bool,
     /// [D] ours, #192: the window holds the pointer while it has focus. On by default.
     pub keep_pointer: bool,
-    /// C315, `[D]` ours, #133: the first-start question was answered. Off until the question is answered.
+    /// C315, `[D]` ours, #133: the first-start question was answered; `ExperienceAsked=` in `prefs.ini`.
     pub experience_asked: bool,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
     pub kept: crate::prefs::Kept,

@@ -27,8 +27,10 @@ fn before_the_intro_a_click_on_a_card_sets_it_and_goes_on_to_the_intro() {
 fn enter_and_escape_both_take_the_lit_card() {
     let (mut game, assets) = (Game::new(1), Assets::placeholder());
     let mut ctx = Ctx { game: &mut game, assets: &assets };
-    let t = ExperienceScreen::new(true).handle(Event::KeyDown(Key::Enter), &mut ctx);
+    let mut screen = ExperienceScreen::new(true);
+    let t = screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
     assert_eq!(t, Transition::Replace(ScreenId::Movie(Film::Intro)));
+    assert_eq!(screen.take_clicks(), 0, "a key is no widget press");
     assert_eq!(Experience::of(&game.prefs), Some(Experience::Enhanced));
 
     let mut game = Game::new(1);
@@ -54,7 +56,10 @@ fn in_a_game_a_card_sets_its_rows_and_the_box_stays_until_ok_or_a_right_click() 
     assert_eq!(Experience::of(&ctx.game.prefs), Some(Experience::Classic));
     assert_eq!(screen.take_clicks(), 1, "`Sound_RestartSlot(1)`");
     assert_eq!(screen.handle(Event::Release { x, y }, &mut ctx), Transition::Stay);
+    assert_eq!(screen.handle(Event::Click { x: OK.x + 2, y: OK.y + 2 }, &mut ctx), Transition::Stay);
+    assert_eq!(screen.take_clicks(), 1, "OK sounds on the press");
     assert_eq!(screen.handle(Event::Release { x: OK.x + 2, y: OK.y + 2 }, &mut ctx), Transition::Pop);
+    assert_eq!(screen.take_clicks(), 0);
     assert_eq!(screen.handle(Event::RightClick { x, y }, &mut ctx), Transition::Pop);
 }
 

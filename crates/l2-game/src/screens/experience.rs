@@ -66,7 +66,6 @@ impl ExperienceScreen {
 
     fn pick(&mut self, e: Experience, ctx: &mut Ctx) -> Transition {
         e.apply(&mut ctx.game.prefs);
-        self.clicks += 1;
         self.selected = Some(e);
         self.leave(ctx)
     }
@@ -138,12 +137,17 @@ impl Screen for ExperienceScreen {
                 }
                 Transition::Stay
             }
-            Event::Release { x, y } if !self.first && OK.contains(x, y) => {
+            // `Widget_Test` 0x0040DA1E (00400000.c:7624-7627) sounds on the press; `Ui_OkButtonClicked` 0x0040E7E4 acts on the release.
+            Event::Click { x, y } if !self.first && OK.contains(x, y) => {
                 self.clicks += 1;
-                Transition::Pop
+                Transition::Stay
             }
+            Event::Release { x, y } if !self.first && OK.contains(x, y) => Transition::Pop,
             Event::Click { x, y } => match Experience::ALL.into_iter().find(|e| card(*e).contains(x, y)) {
-                Some(e) => self.pick(e, ctx),
+                Some(e) => {
+                    self.clicks += 1;
+                    self.pick(e, ctx)
+                }
                 None => Transition::Stay,
             },
             _ => Transition::Stay,
