@@ -18,6 +18,8 @@
 
 mod settings;
 pub use settings::*;
+mod experience;
+pub use experience::*;
 mod quirk_set;
 pub use quirk_set::*;
 

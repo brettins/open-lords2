@@ -84,6 +84,8 @@ impl DropdownScreen {
             }
             // arm: 0x0040DECA/help-about left-press
             Item::About => Transition::Replace(ScreenId::About),
+            // C315: ours, as `Item::LeaveGame` is; `Menu_OpenDropdown` has no sixth Options record.
+            Item::Experience => Transition::Replace(ScreenId::Experience(false)),
             // C257: `Menu_Quit`'s place in a network game, its own box.
             Item::LeaveGame | Item::EndGame => Transition::Replace(ScreenId::Leave),
         }

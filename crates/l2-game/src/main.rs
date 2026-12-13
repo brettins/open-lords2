@@ -178,6 +178,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             launch::open_lobby(&mut game, flags);
             machine.push(ScreenId::Lobby);
         }
+        // C315: a new install is asked once, ahead of the intro the answer shapes.
+        None if launch::first_start(&game.prefs) => machine.push(ScreenId::Experience(true)),
         None => l2_game::movie::start_up(&mut machine),
     }
 

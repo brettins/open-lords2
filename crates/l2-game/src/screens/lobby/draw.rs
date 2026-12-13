@@ -42,7 +42,7 @@ impl Look {
     }
 }
 
-pub(super) struct Pens<'a> {
+pub(crate) struct Pens<'a> {
     pub head: Pen<'a>,
     pub body: Pen<'a>,
 }
@@ -78,7 +78,7 @@ pub(super) fn backdrop(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, heading: Hea
 
 /// `[D]` the heading face is a drop capital, never a reading face (owner, C257):
 /// the first letter in it, the rest in the body face on the capital's foot.
-pub(super) fn storybook(canvas: &mut Canvas, pens: &Pens, x: i32, y: i32, width: i32, s: &str, ink: u8) {
+pub(crate) fn storybook(canvas: &mut Canvas, pens: &Pens, x: i32, y: i32, width: i32, s: &str, ink: u8) {
     let assets = pens.body.assets;
     let (Some(head), Some(body), Some(first)) = (&assets.heading, &assets.body, s.chars().next()) else {
         pens.body.body_centred(canvas, x, y, width, s, ink);

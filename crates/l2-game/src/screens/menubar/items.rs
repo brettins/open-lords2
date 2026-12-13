@@ -22,6 +22,8 @@ pub enum Item {
     About,
     /// C257: a joiner's Quit.
     LeaveGame,
+    /// Ours, C315.
+    Experience,
     /// C257: the host's Quit.
     EndGame,
 }
@@ -51,6 +53,7 @@ pub fn ours(item: Item) -> &'static str {
         Item::LeaveGame => "Leave game",
         // [D] the plate is the original's 192 px; the box it opens says "for everyone".
         Item::EndGame => "End game for all",
+        Item::Experience => crate::screens::experience::HEADING,
         _ => "",
     }
 }
@@ -70,6 +73,14 @@ pub struct Menu {
 /// Four items, five items, seven items; `L2.eng` groups 1, 2 and 3 hold exactly
 /// four, five and seven strings after their label, the `y` column is 0, 20,
 /// 40, … with no gaps and the string indices are 1, 2, 3, … with no gaps.
+impl Menu {
+    /// The rows `g_menuBarItems` (`0x004DC428`) has, without ours after them (C315).
+    pub fn originals(&self) -> &'static [(i32, usize, Item)] {
+        let n = self.items.iter().take_while(|r| r.1 != OURS).count();
+        &self.items[..n]
+    }
+}
+
 pub const MENUS: [Menu; 3] = [
     Menu {
         group: 1,
@@ -90,6 +101,8 @@ pub const MENUS: [Menu; 3] = [
             (40, 3, Item::Options(Page::Display)),
             (60, 4, Item::Slider(crate::screens::slider::Spin::GameSpeed)),
             (80, 5, Item::Slider(crate::screens::slider::Spin::ScrollSpeed)),
+            // [D] C315: ours, after the original's five as #116 puts our rows after its rows.
+            (100, OURS, Item::Experience),
         ],
         fallback: "OPTIONS",
         item_fallbacks: &["ADVANCED", "SOUNDS", "DISPLAY", "GAME SPEED", "SCROLL SPEED"],

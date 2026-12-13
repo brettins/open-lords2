@@ -5,7 +5,7 @@
 #
 #   agent.sh cargo <args>       cargo, in the sandbox
 #   agent.sh test <args>        cargo test --no-fail-fast; prints the install-gated skip count
-#   agent.sh start [--as NAME] [--release] [--no-build] [--size WxH] [l2-game flags]
+#   agent.sh start [--as NAME] [--release] [--no-build] [--size WxH] [--first-start] [l2-game flags]
 #   agent.sh exec <command>     a command in the sandbox, no display
 #   agent.sh x <command>        a command on the display the started games share
 #   agent.sh run <command>      a command with a display of its own for as long as it runs
@@ -144,13 +144,14 @@ cmd_test() {
 }
 
 cmd_start() {
-  local name=game profile=debug flag= build=1 size=
+  local name=game profile=debug flag= build=1 size= ask=skip
   while [ $# -gt 0 ]; do
     case "$1" in
       --as) name=$2; shift 2 ;;
       --release) profile=release; flag=--release; shift ;;
       --no-build) build=; shift ;;
       --size) size=$2; shift 2 ;;
+      --first-start) ask=; shift ;;
       *) break ;;
     esac
   done
@@ -164,6 +165,8 @@ cmd_start() {
   ! alive "$name" || die "'$name' is already running (pid $(cat "$run/$name.pid")); stop it or pick --as <other>"
   display_up xvfb "$size"; on_display xvfb
   export LORDS2_REMOTE=$state/remote/$name
+  # C315: a new sandbox has no prefs.ini; a scripted run starts at the intro unless it asks for the question.
+  [ -z "$ask" ] || export LORDS2_FIRST_START=$ask
   mkdir -p "$LORDS2_REMOTE"
   setsid "$CARGO_TARGET_DIR/$profile/l2-game" "$LORDS2_DIR" "$@" 9>&- >"$run/$name.log" 2>&1 &
   echo $! > "$run/$name.pid"

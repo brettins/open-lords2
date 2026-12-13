@@ -4002,7 +4002,7 @@
       "screen": "0x39",
       "gesture": "left-press-delayed",
       "what": "Advanced options, the row under Battle controls, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
-      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; #133 will fold both into its Classic or Enhanced choice.",
+      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; Classic or Enhanced sets neither (C315).",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
