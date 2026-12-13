@@ -39,7 +39,7 @@ impl Experience {
         }
     }
 
-    /// The card's words, one line per row of `rows`, in its order.
+    /// C315: the card's words, one line per row of `rows`, in its order.
     pub fn lines(self) -> [&'static str; 4] {
         match self {
             Experience::Classic => [
@@ -71,16 +71,32 @@ impl Experience {
         p.video_scanlines = r.video_scanlines;
     }
 
-    /// Read off the rows, never stored: `None` is Custom.
+    /// C315: read off the rows, never stored; `None` is neither.
     pub fn of(p: &Prefs) -> Option<Experience> {
         Experience::ALL.into_iter().find(|e| e.rows() == Rows::of(p))
     }
+}
+
+/// C315: no `prefs.ini` was read. `skip` in `LORDS2_FIRST_START` is `tools/run/agent.sh`'s, for scripted runs.
+pub fn first_start(p: &Prefs, env: Option<&std::ffi::OsStr>) -> bool {
+    !p.experience_asked && env.is_none_or(|v| v != "skip")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::game::BattleControls;
+
+    /// Ablation: `!p.experience_asked` or `v != "skip"` in `first_start`.
+    #[test]
+    fn only_a_new_install_is_asked_and_a_scripted_run_can_skip_it() {
+        use std::ffi::OsStr;
+        let (new, asked) = (Prefs::default(), Prefs { experience_asked: true, ..Prefs::default() });
+        assert!(first_start(&new, None));
+        assert!(first_start(&new, Some(OsStr::new("ask"))));
+        assert!(!first_start(&new, Some(OsStr::new("skip"))));
+        assert!(!first_start(&asked, None));
+    }
 
     /// Ablation: drop any one assignment in `apply` and that preset reads `None`.
     #[test]

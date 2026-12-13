@@ -1,6 +1,5 @@
 //! C315, `[D]` ours, #133: the Classic or Enhanced box. No `g_screenId`, no painter and no
-//! `L2.eng` group: the original asks nothing like it. Asked once before the intro, and
-//! opened again from the Options drop-down.
+//! `L2.eng` group: `App_WinMain` (`0x0040E9AB`) asks nothing between `Options_Load` and the intro.
 
 use l2_view::Canvas;
 
@@ -15,22 +14,21 @@ use crate::shell::{self, font, Pen};
 
 pub const HEADING: &str = "Classic or Enhanced";
 pub const IN_USE: &str = "In use";
-pub const CUSTOM: &str = "Your settings match neither.";
+pub const CUSTOM: &str = "Your settings match neither. A pick replaces them.";
 pub const LATER: &str = "Change it later in the Options menu.";
 
-/// `Ui_DrawBox` cells: x 32..608, y 64..416.
+/// `Ui_DrawBox` (`0x00409397`) cells: x 32..608, y 64..416.
 pub const BOX: (i32, i32, i32, i32) = (0x20, 0x40, 0x24, 0x16);
 const HEADING_Y: i32 = 0x50;
 const CARD_W: i32 = 256;
 const CARD_H: i32 = 236;
 const CARD_Y: i32 = 116;
 const CARD_X: [i32; 2] = [48, 336];
-/// The picture: a 16:9 screen, and the part of it the choice draws on.
 const SCREEN: (i32, i32) = (192, 108);
 const PAD: i32 = (CARD_W - SCREEN.0) / 2;
 const SCREEN_DY: i32 = 16;
 const CLASSIC_W: i32 = SCREEN.1 * 4 / 3;
-/// `Map_DrawFrame`'s right column is 160 of 640 columns: a quarter of the 4:3 picture.
+/// C282: the right column is 160 of the frame's 640 columns, a quarter of the 4:3 picture.
 const COLUMN_W: i32 = CLASSIC_W / 4;
 const NAME_DY: i32 = 134;
 const LINES_DY: i32 = 162;
@@ -38,7 +36,7 @@ const LINE_STEP: i32 = 17;
 const FOOT_Y: i32 = 370;
 pub const OK: Rect = Rect::new(568, 370, 24, 24);
 
-/// Greys every palette of the install shares: 0x20 white to 0x3F black.
+/// `[V]` 0x20 white to 0x3F black, the same grey ramp in `Gateway.256`, `Base01.256` and `Lords2.256`.
 const DARK: u8 = 0x3F;
 const FIELD: u8 = 0x2C;
 const COLUMN: u8 = 0x35;
@@ -48,16 +46,18 @@ pub fn card(e: Experience) -> Rect {
 }
 
 pub struct ExperienceScreen {
-    /// Before the intro: a pick moves on, and there is nothing to go back to.
+    /// C315: asked ahead of the intro, where a pick moves on.
     first: bool,
-    /// The card the pointer or the keys are on. Before the intro it starts on Enhanced, which Enter takes.
+    /// C315: the lit card; ahead of the intro it starts on Enhanced, which Enter takes.
     selected: Option<Experience>,
     redraw: bool,
+    /// `Widget_Test` (`0x0040DA1E`) `Sound_RestartSlot(1)`: one per card or OK pressed.
+    clicks: u8,
 }
 
 impl ExperienceScreen {
     pub fn new(first: bool) -> ExperienceScreen {
-        ExperienceScreen { first, selected: first.then_some(Experience::Enhanced), redraw: true }
+        ExperienceScreen { first, selected: first.then_some(Experience::Enhanced), redraw: true, clicks: 0 }
     }
 
     pub fn selected(&self) -> Option<Experience> {
@@ -66,6 +66,7 @@ impl ExperienceScreen {
 
     fn pick(&mut self, e: Experience, ctx: &mut Ctx) -> Transition {
         e.apply(&mut ctx.game.prefs);
+        self.clicks += 1;
         self.selected = Some(e);
         self.leave(ctx)
     }
@@ -75,7 +76,7 @@ impl ExperienceScreen {
             return Transition::Stay;
         }
         ctx.game.prefs.experience_asked = true;
-        // `App_WinMain`'s `FUN_004B3571(0)`: the intro this question was asked ahead of.
+        // `App_WinMain` (`0x0040E9AB`) `FUN_004B3571(0)`: the intro.
         Transition::Replace(ScreenId::Movie(Film::Intro))
     }
 }
@@ -89,7 +90,7 @@ impl Screen for ExperienceScreen {
         HEADING.into()
     }
 
-    /// Before the intro it is a page of its own in the title page's stone; in a game, a box over the map.
+    /// C315: a page in the title page's stone ahead of the intro, a box over the map in a game.
     fn frame(&self) -> crate::screen::Frame {
         match self.first {
             true => crate::screen::Frame::Page,
@@ -101,6 +102,10 @@ impl Screen for ExperienceScreen {
         self.first.then(|| SetupPage::Title.palette())
     }
 
+    fn take_clicks(&mut self) -> u8 {
+        core::mem::take(&mut self.clicks)
+    }
+
     fn take_redraw(&mut self) -> bool {
         core::mem::take(&mut self.redraw)
     }
@@ -108,8 +113,11 @@ impl Screen for ExperienceScreen {
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         self.redraw = true;
         match event {
-            Event::KeyDown(Key::Escape) | Event::RightClick { .. } => match self.first {
-                true => self.leave(ctx),
+            // `App_WndProc` 0x004B29BE `case 0x1b`: in a game Escape is `Machine::handle_event`'s.
+            // C315: ahead of the intro a skip takes the lit card, as Enter does.
+            Event::KeyDown(Key::Escape) if self.first => self.pick(self.selected.unwrap_or(Experience::Enhanced), ctx),
+            Event::RightClick { .. } => match self.first {
+                true => self.pick(self.selected.unwrap_or(Experience::Enhanced), ctx),
                 false => Transition::Pop,
             },
             Event::KeyDown(Key::Left) => {
@@ -131,7 +139,10 @@ impl Screen for ExperienceScreen {
                 }
                 Transition::Stay
             }
-            Event::Release { x, y } if !self.first && OK.contains(x, y) => Transition::Pop,
+            Event::Release { x, y } if !self.first && OK.contains(x, y) => {
+                self.clicks += 1;
+                Transition::Pop
+            }
             Event::Click { x, y } => match Experience::ALL.into_iter().find(|e| card(*e).contains(x, y)) {
                 Some(e) => self.pick(e, ctx),
                 None => Transition::Stay,
@@ -197,7 +208,7 @@ impl Screen for ExperienceScreen {
     }
 }
 
-/// A 16:9 screen: Classic lights the 4:3 middle, Enhanced all of it; the right column keeps its width.
+/// C315: a 16:9 screen; Classic lights the 4:3 middle, Enhanced all of it.
 fn picture(canvas: &mut Canvas, e: Experience, x: i32, y: i32) {
     let (w, h) = SCREEN;
     canvas.fill_rect(x, y, w, h, DARK);
@@ -211,85 +222,5 @@ fn picture(canvas: &mut Canvas, e: Experience, x: i32, y: i32) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::game::{Assets, Game, Prefs};
-    use crate::screens::menubar::{row_rect, titles, DropdownScreen, MENUS};
-
-    fn mid(e: Experience) -> (i32, i32) {
-        let r = card(e);
-        (r.x + r.w / 2, r.y + r.h / 2)
-    }
-
-    /// Ablation: `ctx.game.prefs.experience_asked = true` in `leave`, or `e.apply` in `pick`.
-    #[test]
-    fn before_the_intro_a_click_on_a_card_sets_it_and_goes_on_to_the_intro() {
-        for e in Experience::ALL {
-            let (mut game, assets) = (Game::new(1), Assets::placeholder());
-            assert!(!game.prefs.experience_asked, "no prefs.ini was read");
-            let mut ctx = Ctx { game: &mut game, assets: &assets };
-            let (x, y) = mid(e);
-            let t = ExperienceScreen::new(true).handle(Event::Click { x, y }, &mut ctx);
-            assert_eq!(t, Transition::Replace(ScreenId::Movie(Film::Intro)));
-            assert_eq!(Experience::of(&game.prefs), Some(e));
-            assert!(game.prefs.experience_asked);
-        }
-    }
-
-    /// Ablation: `first.then_some(Experience::Enhanced)` in `new`; the Escape arm's `self.leave`.
-    #[test]
-    fn enter_takes_enhanced_and_escape_goes_on_with_the_rows_as_they_were() {
-        let (mut game, assets) = (Game::new(1), Assets::placeholder());
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        let t = ExperienceScreen::new(true).handle(Event::KeyDown(Key::Enter), &mut ctx);
-        assert_eq!(t, Transition::Replace(ScreenId::Movie(Film::Intro)));
-        assert_eq!(Experience::of(&game.prefs), Some(Experience::Enhanced));
-
-        let mut game = Game::new(1);
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        let t = ExperienceScreen::new(true).handle(Event::KeyDown(Key::Escape), &mut ctx);
-        assert_eq!(t, Transition::Replace(ScreenId::Movie(Film::Intro)));
-        assert_eq!(game.prefs, Prefs { experience_asked: true, ..Prefs::default() });
-    }
-
-    /// Ablation: `if !self.first { return Transition::Stay; }` in `leave`.
-    #[test]
-    fn in_a_game_a_card_sets_its_rows_and_the_box_stays_until_ok_or_a_right_click() {
-        let (mut game, assets) = (Game::new(1), Assets::placeholder());
-        game.prefs.experience_asked = true;
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        let mut screen = ExperienceScreen::new(false);
-        assert_eq!(screen.selected(), None, "nothing is lit until the pointer is on a card");
-        assert_eq!(screen.handle(Event::KeyDown(Key::Enter), &mut ctx), Transition::Stay);
-        assert_eq!(Experience::of(&ctx.game.prefs), None);
-        let (x, y) = mid(Experience::Classic);
-        assert_eq!(screen.handle(Event::Click { x, y }, &mut ctx), Transition::Stay);
-        assert_eq!(Experience::of(&ctx.game.prefs), Some(Experience::Classic));
-        assert_eq!(screen.handle(Event::Release { x, y }, &mut ctx), Transition::Stay);
-        assert_eq!(screen.handle(Event::Release { x: OK.x + 2, y: OK.y + 2 }, &mut ctx), Transition::Pop);
-        assert_eq!(screen.handle(Event::RightClick { x, y }, &mut ctx), Transition::Pop);
-    }
-
-    #[test]
-    fn the_cards_and_ok_lie_inside_the_box_and_apart() {
-        let (bx, by, cols, rows) = BOX;
-        let inside = Rect::new(bx + 16, by + 16, cols * 16 - 32, rows * 16 - 32);
-        let [a, b] = Experience::ALL.map(card);
-        for r in [a, b, OK] {
-            assert!(inside.contains(r.x, r.y) && inside.contains(r.x + r.w - 1, r.y + r.h - 1), "{r:?}");
-        }
-        assert!(a.x + a.w <= b.x);
-        assert!(OK.y >= a.y + a.h, "OK is under the cards, not on one");
-    }
-
-    /// Ablation: the `Item::Experience` arm of `DropdownScreen::run`.
-    #[test]
-    fn the_last_item_of_the_options_menu_opens_the_box() {
-        let (mut game, assets) = (Game::new(1), Assets::placeholder());
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        let last = MENUS[1].items.len() - 1;
-        let r = row_rect(&titles(&ctx), 1, MENUS[1].items[last].0);
-        let t = DropdownScreen::new(1).handle(Event::Click { x: r.x + 4, y: r.y + 4 }, &mut ctx);
-        assert_eq!(t, Transition::Replace(ScreenId::Experience(false)));
-    }
-}
+#[path = "experience_tests.rs"]
+mod tests;

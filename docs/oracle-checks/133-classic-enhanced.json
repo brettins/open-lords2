@@ -1,0 +1,17 @@
+{ "reviewed": "f121b8f7df3a5ea39bacbb7dabd13d35badb9ba4",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/main.rs", "line": 182, "address": "0x004B3571", "verdict": "departure",
+      "note": "C315: App_WinMain goes Options_Load, Ini_ReadConfig, App_InitWindow, Sound_Init, setup.wav play/stop, FUN_004B3571(0) and asks nothing; the question ahead of the intro is ours" },
+    { "file": "crates/l2-game/src/screens/experience.rs", "line": 78, "address": "0x004B3571", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/prefs.rs", "line": 84, "address": "0x004AE1B8", "verdict": "departure",
+      "note": "C315: ExperienceAsked is ours; Options_Load leaves defaults on a missing lords2.inf and asks nothing" },
+    { "file": "crates/l2-game/src/screens/menubar/items.rs", "line": 104, "address": "0x004DC428", "verdict": "departure",
+      "note": "C315: widgets.js menu 4dc428 3 gives the Options table count=5 at 0x4DC390; the sixth row at y=100 is ours" },
+    { "file": "crates/l2-game/src/screens/menubar/dropdown.rs", "line": 87, "address": "0x0040DECA", "verdict": "departure",
+      "note": "C315: Menu_OpenDropdown has no sixth Options record; the arm is ours" },
+    { "file": "crates/l2-game/src/screens/experience.rs", "line": 159, "address": "0x00409346", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/experience.rs", "line": 171, "address": "0x00403EE4", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/turn_clock/screens.rs", "line": 80, "address": "0x004BB978", "verdict": "mismatch",
+      "note": "Experience(false) replaces the Options drop-down (0x32) and maps to None, so tick_gate::withheld lets campaign and battle ticks run in single player; DAT_004E31B0 is 1 for 0x32 and every screen that drop-down opens (0x21, 0x39, 0x42, 0x43), unlabelled" }
+  ] }

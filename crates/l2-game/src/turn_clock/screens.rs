@@ -61,7 +61,8 @@ pub fn screen_byte(id: ScreenId) -> Option<u8> {
         ScreenId::Siege(_) => 0x1D,
         ScreenId::Confirm(_) | ScreenId::Leave | ScreenId::NetHalt | ScreenId::NetWait => 0x1E,
         ScreenId::Slider(_) => 0x21,
-        ScreenId::Setup(_) | ScreenId::Lobby => 0x1F,
+        // [D] C315: asked ahead of the intro, the question stands where the front end's 0x1F does.
+        ScreenId::Setup(_) | ScreenId::Lobby | ScreenId::Experience(true) => 0x1F,
         ScreenId::Nobles => 0x20,
         ScreenId::Movie(_) => 0x22,
         ScreenId::About => 0x25,
@@ -77,7 +78,9 @@ pub fn screen_byte(id: ScreenId) -> Option<u8> {
         // [D] C307: the fold opens over Display and the player is still on 0x43, so
         // FUN_004BB978's `DAT_004E31B0[g_screenId]` (004b0000.c:7646) holds the ticks as it does there.
         ScreenId::Options(Page::Display | Page::Battlefield) => 0x43,
-        ScreenId::Options(Page::Quirks) | ScreenId::Experience(_) | ScreenId::Message | ScreenId::Menu | ScreenId::Index => {
+        // [D] C315: opened from the drop-down as Display is, so `DAT_004E31B0[0x43]` holds the ticks under it too.
+        ScreenId::Experience(false) => 0x43,
+        ScreenId::Options(Page::Quirks) | ScreenId::Message | ScreenId::Menu | ScreenId::Index => {
             return None
         }
     })

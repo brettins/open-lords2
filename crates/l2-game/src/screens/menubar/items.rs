@@ -73,14 +73,6 @@ pub struct Menu {
 /// Four items, five items, seven items; `L2.eng` groups 1, 2 and 3 hold exactly
 /// four, five and seven strings after their label, the `y` column is 0, 20,
 /// 40, … with no gaps and the string indices are 1, 2, 3, … with no gaps.
-impl Menu {
-    /// The rows `g_menuBarItems` (`0x004DC428`) has, without ours after them (C315).
-    pub fn originals(&self) -> &'static [(i32, usize, Item)] {
-        let n = self.items.iter().take_while(|r| r.1 != OURS).count();
-        &self.items[..n]
-    }
-}
-
 pub const MENUS: [Menu; 3] = [
     Menu {
         group: 1,
@@ -130,6 +122,14 @@ pub const MENUS: [Menu; 3] = [
         ],
     },
 ];
+
+impl Menu {
+    /// The rows `g_menuBarItems` (`0x004DC428`) has, without ours after them (C315).
+    pub fn originals(&self) -> &'static [(i32, usize, Item)] {
+        let n = self.items.iter().take_while(|r| r.1 != OURS).count();
+        &self.items[..n]
+    }
+}
 
 /// The title caption, from `L2.eng` group `n` index 0 or from the fallback.
 pub fn title_text(ctx: &Ctx, menu: usize) -> String {

@@ -166,7 +166,7 @@ cmd_start() {
   display_up xvfb "$size"; on_display xvfb
   export LORDS2_REMOTE=$state/remote/$name
   # C315: a new sandbox has no prefs.ini; a scripted run starts at the intro unless it asks for the question.
-  [ -z "$ask" ] || export LORDS2_FIRST_START=$ask
+  if [ -n "$ask" ]; then export LORDS2_FIRST_START=$ask; else unset LORDS2_FIRST_START; fi
   mkdir -p "$LORDS2_REMOTE"
   setsid "$CARGO_TARGET_DIR/$profile/l2-game" "$LORDS2_DIR" "$@" 9>&- >"$run/$name.log" 2>&1 &
   echo $! > "$run/$name.pid"

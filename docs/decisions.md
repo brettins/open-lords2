@@ -13471,14 +13471,14 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Video scanlines (C299) | On | Off |
 
 Both draw at the window's resolution. The choice is not stored: it is read off the rows, and
-rows that match neither read as neither ("Your settings match neither."). v0.3.0's defaults are
+rows that match neither read as neither ("Your settings match neither. A pick replaces them."). v0.3.0's defaults are
 such a set (wide, the rest the original's).
 **Left out, each for a reason.** Sharp text: the maintainer called it a failed test. Battle
 controls: Classic in both (Q270). WASD panning and tips once: on for everyone by the maintainer's
 word (#155, C301). Keep mouse in game: it is about the desktop, not the game. Full screen: Yes
 in both. The original's bugs: a rule, kept on its own page, so no choice reaches the lobby.
 **Where.** A new install is asked once, ahead of the intro, on a page of its own with Enhanced
-lit; Enter takes it, a click takes either, Escape goes on with the rows as they are. In a game it
+lit; Enter, Escape or a right click takes the lit card, a click takes either. In a game it
 is the sixth item of the Options drop-down, after the original's five, and a pick there leaves
 the box open with "In use" moved.
 **First start is a key, not the file.** `launch::install_dir` writes `prefs.ini` before the
@@ -13489,5 +13489,6 @@ still opens on the intro.
 **Left alone.** The cards' pictures are two grey diagrams of the frame, not views of the
 player's own map as the issue sketched. Under Xvfb a full-screen window keeps its opening
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
-Tests: `game/experience.rs`, `screens/experience.rs`, `prefs.rs`
+In a game the ticks wait under the box as under Display (`turn_clock::screen_byte`, 0x43).
+Tests: `game/experience.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.

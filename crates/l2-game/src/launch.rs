@@ -95,9 +95,9 @@ pub(crate) fn open_lobby(game: &mut l2_game::Game, flags: &NetFlags) {
     game.net.requests.push(request);
 }
 
-/// C315: no `prefs.ini` was read. `LORDS2_FIRST_START=skip` is `tools/run/agent.sh`'s, for scripted runs.
+/// C315: `game::first_start` with the process's `LORDS2_FIRST_START`.
 pub(crate) fn first_start(prefs: &l2_game::game::Prefs) -> bool {
-    !prefs.experience_asked && std::env::var_os("LORDS2_FIRST_START").is_none_or(|v| v != "skip")
+    l2_game::game::first_start(prefs, std::env::var_os("LORDS2_FIRST_START").as_deref())
 }
 
 pub(crate) fn fatal(text: &str) -> ! {
