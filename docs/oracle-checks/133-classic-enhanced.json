@@ -1,6 +1,6 @@
 {
-  "reviewed": "6d0d496847e53e994f78dfac89df2d4cb44b137d",
-  "date": "2026-12-12",
+  "reviewed": "a20976b66efbb2160e9638d64b10a4d89782a48d",
+  "date": "2026-12-13",
   "behaviours": [
     {
       "file": "crates/l2-game/src/main.rs",
@@ -11,14 +11,14 @@
     },
     {
       "file": "crates/l2-game/src/screens/experience.rs",
-      "line": 78,
+      "line": 79,
       "address": "0x004B3571",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/experience.rs",
-      "line": 116,
+      "line": 117,
       "address": "0x0040E9AB",
       "verdict": "departure",
       "note": "C315: ahead of the intro Escape and a right click take the lit card; App_WinMain has no such screen"
@@ -46,14 +46,14 @@
     },
     {
       "file": "crates/l2-game/src/screens/experience.rs",
-      "line": 162,
+      "line": 163,
       "address": "0x00409346",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/experience.rs",
-      "line": 174,
+      "line": 175,
       "address": "0x00403EE4",
       "verdict": "match",
       "note": ""
@@ -74,14 +74,14 @@
     },
     {
       "file": "crates/l2-game/src/screens/experience.rs",
-      "line": 144,
+      "line": 145,
       "address": "0x0040DA1E",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/experience.rs",
-      "line": 141,
+      "line": 142,
       "address": "0x0040E7E4",
       "verdict": "match",
       "note": ""
