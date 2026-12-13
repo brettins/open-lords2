@@ -149,7 +149,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     for c in game.kingdom.counties.iter_mut() {
         c.owner = 0;
     }
-    game.prefs = prefs;
+    game.keep_prefs(prefs);
     l2_game::tip::recall(&mut game);
     launch::install_id(&mut game.prefs);
     println!(

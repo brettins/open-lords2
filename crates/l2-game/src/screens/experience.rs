@@ -14,7 +14,7 @@ use crate::shell::{self, font};
 
 pub const HEADING: &str = "Classic or Enhanced";
 pub const IN_USE: &str = "In use";
-pub const CUSTOM: &str = "Your settings match neither. A card sets all it lists.";
+pub const CUSTOM: &str = "Your settings match neither. A card sets everything it lists.";
 pub const LATER: &str = "Change it later: Options, Classic or Enhanced.";
 
 /// `Ui_DrawBox` (`0x00409397`) cells: x 32..608, y 48..432.

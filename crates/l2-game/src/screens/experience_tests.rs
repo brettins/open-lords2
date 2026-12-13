@@ -120,3 +120,25 @@ fn a_pick_sets_this_games_fixes_and_the_bugs_page_is_kept_in_prefs() {
     assert_eq!(game.kingdom.options.quirks, l2_net::Quirks::FAITHFUL);
     assert_eq!(game.presentation_quirks, crate::game::Quirks::default());
 }
+
+/// Ablation: `if game.net.lockstep { return; }` in `quirks_follow_prefs`; `own` in `set_quirk`.
+#[test]
+fn a_network_games_rules_are_not_one_seats_to_pick_and_a_saves_stay_out_of_prefs() {
+    use l2_net::Quirk::HarvestIgnoresLabourCap as B1;
+    let (mut game, assets) = (Game::new(1), Assets::placeholder());
+    game.net.lockstep = true;
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let (x, y) = mid(Experience::Enhanced);
+    ExperienceScreen::new(false).handle(Event::Click { x, y }, &mut ctx);
+    assert_eq!(game.kingdom.options.quirks, l2_net::Quirks::FAITHFUL);
+    assert!(game.net.outbox.is_empty(), "no SetQuirk went to the other seats");
+    assert!(game.presentation_quirks.units_in_depth_order, "the screen fixes are this seat's");
+    assert_eq!(Experience::of(&game.prefs), Some(Experience::Enhanced));
+
+    // A loaded save's rules differ from the prefs: the bugs page changes the game alone.
+    game.net.lockstep = false;
+    let row = crate::screens::options::quirk_rows().into_iter().find(|r| r.entry == "B1").unwrap();
+    crate::screens::options::set_quirk(row, false, &mut game);
+    assert!(game.kingdom.options.quirks.is_fixed(B1));
+    assert!(game.prefs.fixes.reproduces(B1));
+}

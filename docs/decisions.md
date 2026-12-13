@@ -13470,24 +13470,29 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Video scanlines (C299) | On | Off |
 | Battle controls (C272) | Classic | Modern |
-| The original's bugs (C62) | all kept | fixed, but for three |
+| The original's bugs (`bugs.md` §6) | all kept | fixed, bar the entries named below |
 
 **The fixes are the maintainer's list** (#133, 2026-12-13): Enhanced fixes every entry of the
-bugs page but B1, B17 and B280 (`even_game_speed`), which it keeps; `game::experience::FIXED`
-and `SCREEN_FIXED` are the list, and an entry added to the page later joins neither choice
+bugs page but B1, B17 and B280 (B280 is `even_game_speed`), which it keeps; `game::experience::FIXED`
+and `SCREEN_FIXED` are the list, and an entry added to the page later is kept by both choices
 until it is put there. Classic keeps every bug and Classic controls `[D]`: the maintainer named
 only Enhanced's side.
-**The bugs page is now kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
-as `Fixes=` in `prefs.ini` by `docs/bugs.md` entry. Before this a fix lasted until the program
-closed, so a choice asked once could not have held it. The bugs page writes both the game and
-the prefs (`options::set_quirk`); a new game takes the prefs' rules; a loaded save keeps its
-own rules, and the screen fixes follow the prefs every frame (`App::redraw`). A pick sets the
-running game too (`options::quirks_follow_prefs`), by the same `SetQuirk` command as the page,
-so a network game's locked fixes stay fixed (#15).
-
-Both draw at the window's resolution. The choice is not stored: it is read off the rows, and
-rows that match neither read as neither. v0.3.0's defaults are
-such a set (wide, the rest the original's).
+**The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
+as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
+closed, so a choice asked once could not have held it. A new game and a hosted game take the
+prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs into every new
+`Game` (`Game::keep_prefs`). The bugs page writes the prefs only while the game plays the
+player's own set (`options::set_quirk`): a change made in a loaded save or a network game is
+that game's. "In use" is read off the prefs, so over a loaded save it names the player's
+choice, not that save's rules.
+**A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
+In a network game it does not: the rules there are every seat's, so only the view rows, the
+controls and the screen fixes change, and the rule fixes wait for the next game.
+**A joiner takes the host's fixes.** A host on one choice and a joiner on the other would
+differ in `Hello::quirks`, and `Lobby::on_join` refuses that (#153). When the fixes are the
+only mismatch the joiner joins once more with the host's set (`Driver::join_again`,
+`net::lobby`); its prefs are not changed. `docs/netcode.md` *What the original* is the licence:
+networking is ours.
 **Left out, each for a reason.** Sharp text: the maintainer called it a failed test. WASD panning and tips once: on for everyone by the maintainer's
 word (#155, C301). Keep mouse in game: it is about the desktop, not the game. Full screen: set
 by neither.

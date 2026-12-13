@@ -176,7 +176,7 @@ fn started(
             let own_fixes = Some(game.own_quirks());
             world.net =
                 Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, ..game.net.clone() };
-            world.prefs = game.prefs;
+            world.keep_prefs(game.prefs);
             world.tips = game.tips;
             Some(world)
         }
@@ -201,7 +201,7 @@ fn rejoined(driver: &mut Option<Driver>, game: &mut Game, assets: &Assets, table
             let own_fixes = Some(game.own_quirks());
             world.net =
                 Link { phase: Phase::Started, requests: Vec::new(), roster, rejoin: Some(r), own_fixes, ..game.net.clone() };
-            world.prefs = game.prefs;
+            world.keep_prefs(game.prefs);
             world.tips = game.tips;
             world.tips.resume();
             Some(world)

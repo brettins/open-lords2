@@ -4,7 +4,7 @@
 use super::{BattleControls, Prefs, Quirks};
 use l2_net::Quirk;
 
-/// C315, the maintainer's list on #133: what Enhanced fixes. Left kept: B1, B17 and B280 (`even_game_speed`).
+/// C315, the maintainer's list on #133: what Enhanced fixes. Kept: B1, B17 and B280 (B280 is `even_game_speed`).
 const FIXED: [Quirk; 16] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,
@@ -128,6 +128,14 @@ impl Experience {
     /// C315: read off the rows, never stored; `None` is neither.
     pub fn of(p: &Prefs) -> Option<Experience> {
         Experience::ALL.into_iter().find(|e| e.rows() == Rows::of(p))
+    }
+}
+
+impl super::Game {
+    /// C315: a new game, a load and a network world build a fresh `Game`; the screen fixes follow `prefs`.
+    pub fn keep_prefs(&mut self, prefs: Prefs) {
+        self.prefs = prefs;
+        self.presentation_quirks = prefs.screen_fixes;
     }
 }
 

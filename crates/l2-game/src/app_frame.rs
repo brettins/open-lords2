@@ -123,8 +123,6 @@ impl App {
     }
 
     pub(crate) fn redraw(&mut self) {
-        // C315: a new game and a load build a fresh `Game`; the screen fixes are the player's.
-        self.game.presentation_quirks = self.game.prefs.screen_fixes;
         self.assets.quirks = self.game.presentation_quirks;
         self.sample_wall_clock();
         let t = self.frame_log.start();
