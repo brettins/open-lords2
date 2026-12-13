@@ -3,7 +3,7 @@
 
 - **Windows:** `open-lords2-…-setup.exe`. Run it; it adds open-lords2 to the Start menu.
   No installer wanted? The `-windows-portable.zip` runs from any folder.
-- **Linux:** `open-lords2-…-x86_64.AppImage`. Mark it executable (right-click → Properties →
+- **Linux:** `Open-Lords2-…-x86_64.AppImage`. Mark it executable (right-click → Properties →
   Permissions, or `chmod +x`), then double-click it.
 - **Mac:** `open-lords2-…-macos.dmg`. Open it and drag open-lords2 onto Applications. No
   Apple developer signed the app, so macOS refuses it the first time: press Done (not Move

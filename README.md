@@ -15,7 +15,7 @@ see [NOTICE](NOTICE). The engine reads an installation you supply and never writ
    **Nightly**, rebuilt each night from the newest code that passed its tests.
 3. **Windows:** run `open-lords2-…-setup.exe`; it adds open-lords2 to the Start menu
    (the `-windows-portable.zip` runs from any folder instead). **Linux:** mark
-   `open-lords2-…-x86_64.AppImage` executable and double-click it. It finds most installs
+   `Open-Lords2-…-x86_64.AppImage` executable and double-click it. It finds most installs
    by itself and asks for the folder otherwise. **Mac:** see below.
 
 `README.txt` in the download says where saves, settings and crash logs go, and lists the

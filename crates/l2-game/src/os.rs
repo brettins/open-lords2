@@ -153,7 +153,7 @@ mod imp {
 }
 
 /// [D] ours: the desktop's own dialog tool, `kdialog` first under KDE, else
-/// `zenity` first. Neither installed: stderr, as before (#53).
+/// `zenity` first. Neither installed: stderr, and `notice` for the first run (#322).
 #[cfg(not(any(windows, target_os = "macos")))]
 mod imp {
     use std::path::PathBuf;
@@ -162,6 +162,12 @@ mod imp {
     fn tools() -> [&'static str; 2] {
         let kde = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.to_ascii_uppercase().contains("KDE"));
         if kde { ["kdialog", "zenity"] } else { ["zenity", "kdialog"] }
+    }
+
+    /// #322: neither tool on `PATH`; `launch::pick` then draws `notice` itself.
+    pub fn dialogs() -> bool {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        std::env::split_paths(&path).any(|d| tools().iter().any(|t| d.join(t).is_file()))
     }
 
     /// [D] exit 0 is OK, 1 Cancel; any other (no display) tries the next tool.

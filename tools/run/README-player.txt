@@ -20,6 +20,8 @@ Install Lords of the Realm II first (GOG's edition works; with a Mac, see
   6. C:\GOG Games\Lords of the Realm II, GOG Galaxy's and Steam's game folders,
      C:\SIERRA\LORDS2; on Linux, Steam's, Heroic's and Lutris's folders
   7. otherwise it asks you to choose the folder
+     (Linux: through zenity or kdialog; with neither installed, a window
+     says how to start it with the folder)
 
 A folder counts if it holds L2_maps.dat and Lords2.exe (or L2.eng).
 
@@ -87,7 +89,7 @@ Command line
 
 On Linux the AppImage takes the same arguments:
 
-  ./open-lords2-<build>-x86_64.AppImage "/path/to/Lords of the Realm II"
+  ./Open-Lords2-<build>-x86_64.AppImage "/path/to/Lords of the Realm II"
 
 It finds Steam's, Heroic's and Lutris's default folders by itself and
 asks for the folder otherwise (through kdialog or zenity).
