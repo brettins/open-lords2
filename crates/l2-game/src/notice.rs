@@ -11,7 +11,7 @@ use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
 
 const W: usize = 720;
-const H: usize = 336;
+const H: usize = 384;
 const MARGIN: usize = 24;
 const CELL: usize = 16;
 const LINE: usize = 24;

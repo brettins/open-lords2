@@ -153,8 +153,8 @@ fn pick() -> PathBuf {
         let me = me.as_deref().and_then(|p| p.rsplit('/').next()).unwrap_or("l2-game").to_string();
         let text = format!(
             "open-lords2 needs your own copy of Lords of the Realm II.\n\n\
-             Start it with the folder that holds Lords2.exe and L2_maps.dat:\n\n\
-             ./{me} /path/to/folder\n\nOr put this file inside that folder.\n\nPress Escape to close."
+             Move {me} into the folder that holds Lords2.exe and L2_maps.dat, and open it there.\n\n\
+             Or start it with that folder:\n\n./{me} /path/to/folder\n\nPress Escape to close."
         );
         eprintln!("{text}");
         crate::notice::show(TITLE, &text);
