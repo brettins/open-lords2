@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::{Assets, Game, Prefs};
+use crate::game::{Assets, Game};
 use crate::screens::menubar::{row_rect, titles, DropdownScreen, MENUS};
 
 fn mid(e: Experience) -> (i32, i32) {
@@ -94,4 +94,29 @@ fn the_last_item_of_the_options_menu_opens_the_box() {
     let r = row_rect(&titles(&ctx), 1, MENUS[1].items[last].0);
     let t = DropdownScreen::new(1).handle(Event::Click { x: r.x + 4, y: r.y + 4 }, &mut ctx);
     assert_eq!(t, Transition::Replace(ScreenId::Experience(false)));
+}
+
+/// Ablation: `quirks_follow_prefs` in `pick`; the `game.prefs` lines in `set_quirk`.
+#[test]
+fn a_pick_sets_this_games_fixes_and_the_bugs_page_is_kept_in_prefs() {
+    use l2_net::Quirk::{DeadArcherKeepsShooting as B267, HarvestIgnoresLabourCap as B1};
+    let (mut game, assets) = (Game::new(1), Assets::placeholder());
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let mut screen = ExperienceScreen::new(false);
+    let (x, y) = mid(Experience::Enhanced);
+    screen.handle(Event::Click { x, y }, &mut ctx);
+    assert!(game.kingdom.options.quirks.is_fixed(B267));
+    assert!(game.kingdom.options.quirks.reproduces(B1));
+    assert!(game.presentation_quirks.units_in_depth_order && !game.presentation_quirks.even_game_speed);
+
+    let row = crate::screens::options::quirk_rows().into_iter().find(|r| r.entry == "B1").unwrap();
+    crate::screens::options::set_quirk(row, false, &mut game);
+    assert!(game.prefs.fixes.is_fixed(B1));
+    assert_eq!(Experience::of(&game.prefs), None);
+
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let (x, y) = mid(Experience::Classic);
+    screen.handle(Event::Click { x, y }, &mut ctx);
+    assert_eq!(game.kingdom.options.quirks, l2_net::Quirks::FAITHFUL);
+    assert_eq!(game.presentation_quirks, crate::game::Quirks::default());
 }

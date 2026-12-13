@@ -14,15 +14,15 @@ use crate::shell::{self, font};
 
 pub const HEADING: &str = "Classic or Enhanced";
 pub const IN_USE: &str = "In use";
-pub const CUSTOM: &str = "Your settings match neither. A card sets the four it lists.";
+pub const CUSTOM: &str = "Your settings match neither. A card sets all it lists.";
 pub const LATER: &str = "Change it later: Options, Classic or Enhanced.";
 
-/// `Ui_DrawBox` (`0x00409397`) cells: x 32..608, y 64..416.
-pub const BOX: (i32, i32, i32, i32) = (0x20, 0x40, 0x24, 0x16);
-const HEADING_Y: i32 = 0x50;
+/// `Ui_DrawBox` (`0x00409397`) cells: x 32..608, y 48..432.
+pub const BOX: (i32, i32, i32, i32) = (0x20, 0x30, 0x24, 0x18);
+const HEADING_Y: i32 = 0x40;
 const CARD_W: i32 = 256;
-const CARD_H: i32 = 236;
-const CARD_Y: i32 = 116;
+const CARD_H: i32 = 270;
+const CARD_Y: i32 = 100;
 const CARD_X: [i32; 2] = [48, 336];
 const SCREEN: (i32, i32) = (192, 108);
 const PAD: i32 = (CARD_W - SCREEN.0) / 2;
@@ -33,7 +33,7 @@ const COLUMN_W: i32 = CLASSIC_W / 4;
 const NAME_DY: i32 = 134;
 const LINES_DY: i32 = 162;
 const LINE_STEP: i32 = 17;
-const FOOT_Y: i32 = 370;
+const FOOT_Y: i32 = 388;
 pub const OK: Rect = Rect::new(CARD_X[1] + CARD_W - 24, FOOT_Y, 24, 24);
 
 /// `[V]` 0x20 white to 0x3F black, the same grey ramp in `Gateway.256`, `Base01.256` and `Lords2.256`.
@@ -66,6 +66,7 @@ impl ExperienceScreen {
 
     fn pick(&mut self, e: Experience, ctx: &mut Ctx) -> Transition {
         e.apply(&mut ctx.game.prefs);
+        crate::screens::options::quirks_follow_prefs(ctx.game);
         self.selected = Some(e);
         self.leave(ctx)
     }

@@ -13458,7 +13458,7 @@ Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_kee
 `station/mend_tests.rs` (six); `tests/save/garrison_link.rs`;
 `an_ai_garrison_with_another_mission_is_dispatched_like_a_field_army`.
 
-**C315 — Classic or Enhanced: one choice sets four of our view settings. Ours.**
+**C315 — Classic or Enhanced: one choice sets our view settings, battle controls and bug fixes. Ours.**
 Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_Load`
 (`0x004AE1B8`) to the intro, and `g_options` (`0x0053F1E0`) holds none of these fields `[I]`.
 **What a choice sets** (`game::Experience`), and nothing else:
@@ -13469,14 +13469,28 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Video scanlines (C299) | On | Off |
+| Battle controls (C272) | Classic | Modern |
+| The original's bugs (C62) | all kept | fixed, but for three |
+
+**The fixes are the maintainer's list** (#133, 2026-12-13): Enhanced fixes every entry of the
+bugs page but B1, B17 and B280 (`even_game_speed`), which it keeps; `game::experience::FIXED`
+and `SCREEN_FIXED` are the list, and an entry added to the page later joins neither choice
+until it is put there. Classic keeps every bug and Classic controls `[D]`: the maintainer named
+only Enhanced's side.
+**The bugs page is now kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
+as `Fixes=` in `prefs.ini` by `docs/bugs.md` entry. Before this a fix lasted until the program
+closed, so a choice asked once could not have held it. The bugs page writes both the game and
+the prefs (`options::set_quirk`); a new game takes the prefs' rules; a loaded save keeps its
+own rules, and the screen fixes follow the prefs every frame (`App::redraw`). A pick sets the
+running game too (`options::quirks_follow_prefs`), by the same `SetQuirk` command as the page,
+so a network game's locked fixes stay fixed (#15).
 
 Both draw at the window's resolution. The choice is not stored: it is read off the rows, and
 rows that match neither read as neither. v0.3.0's defaults are
 such a set (wide, the rest the original's).
-**Left out, each for a reason.** Sharp text: the maintainer called it a failed test. Battle
-controls: Classic in both (Q270). WASD panning and tips once: on for everyone by the maintainer's
+**Left out, each for a reason.** Sharp text: the maintainer called it a failed test. WASD panning and tips once: on for everyone by the maintainer's
 word (#155, C301). Keep mouse in game: it is about the desktop, not the game. Full screen: set
-by neither. The original's bugs: a rule, which a network game's players must agree on; a view choice does not set it.
+by neither.
 **Where.** A new install is asked once, ahead of the intro, on a page of its own with Enhanced
 lit; Enter, Escape or a right click takes the lit card, a click takes either. In a game it
 is the sixth item of the Options drop-down, after the original's five, and a pick there leaves
@@ -13491,5 +13505,5 @@ still opens on the intro.
 **Left alone.** The cards' pictures are two grey diagrams of the frame, not views of the
 player's own map as the issue sketched. Under Xvfb a full-screen window keeps its opening
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
-Tests: `game/experience.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
+Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.

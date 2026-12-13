@@ -265,8 +265,26 @@ pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
         return;
     }
     match row.home {
-        Home::Behavioural(q) => game.issue(crate::command::SetQuirk { quirk: q, reproduced }),
-        Home::Presentation(field) => game.presentation_quirks.set_fixed(field, !reproduced),
+        Home::Behavioural(q) => {
+            game.issue(crate::command::SetQuirk { quirk: q, reproduced });
+            game.prefs.fixes.set_reproduced(q, reproduced);
+        }
+        Home::Presentation(field) => {
+            game.presentation_quirks.set_fixed(field, !reproduced);
+            game.prefs.screen_fixes.set_fixed(field, !reproduced);
+        }
+    }
+}
+
+/// C315: this game's rows set to the fixes `prefs` holds, after a Classic or Enhanced pick.
+pub fn quirks_follow_prefs(game: &mut crate::Game) {
+    let want = game.prefs;
+    for row in quirk_rows() {
+        let fixed = match row.home {
+            Home::Behavioural(q) => want.fixes.is_fixed(q),
+            Home::Presentation(field) => want.screen_fixes.is_fixed(field),
+        };
+        set_quirk(row, !fixed, game);
     }
 }
 

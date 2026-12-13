@@ -86,6 +86,8 @@ const KEYS: &[(&str, &str)] = &[
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
 const CONTROLS_KEY: &str = "BattleControls";
+/// [D] ours, C315: `docs/bugs.md` entries, comma separated.
+const FIXES_KEY: &str = "Fixes";
 
 /// `g_diploLetterDraft` (`0x0053F2B8`): four buffers of 200 bytes.
 pub const LETTER_BYTES: usize = 200;
@@ -262,6 +264,7 @@ pub fn encode(p: &Prefs) -> String {
         out.push_str(&format!("{key}={}\t; {origin}\n", value_of(p, key)));
     }
     out.push_str(&format!("{CONTROLS_KEY}={}\t; ours, C272\n", p.battle_controls.name()));
+    out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
     if let Some(on) = p.minimap_view {
         out.push_str(&format!("MinimapView={}\t; ours, C307\n", i32::from(on)));
     }
@@ -287,6 +290,10 @@ pub fn decode(text: &str) -> Prefs {
         if key == CONTROLS_KEY {
             let name = value.split(';').next().unwrap_or("");
             p.battle_controls = crate::game::BattleControls::from_name(name).unwrap_or_default();
+            continue;
+        }
+        if key == FIXES_KEY {
+            crate::game::fixes::read(&mut p, value.split(';').next().unwrap_or(""));
             continue;
         }
         if key == "InstallId" {

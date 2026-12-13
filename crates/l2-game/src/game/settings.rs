@@ -127,6 +127,10 @@ pub struct Prefs {
     pub minimap_view: Option<bool>,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
+    /// C315, `[D]` ours: the bugs page's choices, kept between runs; `Fixes=` in `prefs.ini`.
+    /// A new game takes `fixes`; a save keeps its own in `Options::quirks`.
+    pub fixes: l2_net::Quirks,
+    pub screen_fixes: crate::game::Quirks,
     /// C301, `[D]` ours: each tip screen once, ever. On by default, the maintainer's choice against
     /// the original. Off is the original: `App_WinMain` calls `FUN_00476A5D` (`00400000.c:8251`)
     /// and `g_tipShown` is outside `g_options`.
@@ -190,6 +194,8 @@ impl Default for Prefs {
             battle_zoomed_out: false,
             minimap_view: None,
             battle_controls: BattleControls::Classic,
+            fixes: l2_net::Quirks::FAITHFUL,
+            screen_fixes: crate::game::Quirks::default(),
             tips_once: true,
             tips_read: 0,
             wasd_pan: true,
