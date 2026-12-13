@@ -157,6 +157,8 @@ mod screen;
 pub use screen::*;
 mod quirks_page;
 pub use quirks_page::*;
+mod quirks_tip;
+pub use quirks_tip::*;
 
 
 use crate::game::PRESENTATION;
@@ -202,7 +204,7 @@ pub fn quirk_rows() -> Vec<QuirkRow> {
     rows
 }
 
-/// #153: "B11a" sorts as 11, so a group reads in its entries' order.
+/// #153: "B64" sorts before "B280", so a group reads in its entries' order.
 fn entry_number(entry: &str) -> u32 {
     entry.trim_start_matches('B').chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0)
 }

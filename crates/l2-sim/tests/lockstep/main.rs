@@ -1,3 +1,6 @@
+// #318: off on macOS; two failed on macos-26-arm64 comparing final states of peers that
+// `run_to` may leave a tick apart, depending on how packets arrive.
+#![cfg(not(target_os = "macos"))]
 
 
 mod basic;

@@ -24,7 +24,7 @@ pub struct Press {
     /// **`+0x0D` of every record**, the press timer, in frames. Non-zero means
     /// that record's pressed frame is showing.
     timers: [u8; MAX_WIDGETS],
-    delayed: u32,
+    delayed: u64,
     /// `Widget_Test` (`0x0040DA1E`) calls `Sound_RestartSlot(1)` — `click3.wav`
     /// — from inside the hit test, at two sites: the kind-4 arm and the kind-5
     /// arm. This module *is* that hit test, so the count belongs here and
@@ -212,7 +212,7 @@ impl Press {
         self.step = 0;
         self.since_step = 0;
         self.timers[w] = PRESS_FRAMES;
-        self.delayed &= !(1 << w);
+        self.delayed &= !(1u64 << w);
         true
     }
 
@@ -242,7 +242,7 @@ impl Press {
         self.step = 0;
         self.since_step = 0;
         self.timers[w] = DELAYED_FRAMES;
-        self.delayed |= 1 << w;
+        self.delayed |= 1u64 << w;
     }
 
     /// **The press has no memory of where it began.** `Hotspot_Test`'s kind-2
@@ -296,9 +296,9 @@ impl Press {
             *t -= 1;
             if *t == 0 {
                 came_up = true;
-                if self.delayed & (1 << i) != 0 {
-                    self.delayed &= !(1 << i);
-                    fired.delayed |= 1 << i;
+                if self.delayed & (1u64 << i) != 0 {
+                    self.delayed &= !(1u64 << i);
+                    fired.delayed |= 1u64 << i;
                 }
             }
         }

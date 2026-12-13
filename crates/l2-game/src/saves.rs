@@ -122,6 +122,12 @@ fn data_home() -> Option<PathBuf> {
             }
         }
     }
+    // [D] ours, #313: macOS keeps per-user app data in ~/Library/Application Support;
+    // Finder hides `~/.local`.
+    if cfg!(target_os = "macos") {
+        let home = std::env::var("HOME").ok().filter(|h| !h.is_empty())?;
+        return Some(PathBuf::from(home).join("Library").join("Application Support"));
+    }
     if let Ok(v) = std::env::var("XDG_DATA_HOME") {
         if !v.is_empty() {
             return Some(PathBuf::from(v));

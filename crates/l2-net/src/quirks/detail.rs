@@ -25,10 +25,6 @@ impl Quirk {
             Quirk::AnyAleFillsATinyVillage => {
                 "A point of ale happiness costs a tenth of the county's people, which is nothing under ten people, so any ale gives all 5 points. Fixed: a point costs at least 1."
             }
-            // B11a; trade/engine.rs.
-            Quirk::UnownedCountyTradesUnchecked => {
-                "A county with no lord can sell grain it does not have and buy with gold it has spent, and its store goes below zero. Fixed: the merchant refuses it as he would a lord."
-            }
             // B15; population/migration.rs.
             Quirk::InflowListHasNoBreak => {
                 "A county keeps 16 places for the counties its newcomers came from, and the first to send people fills all 16. Fixed: each county that sends people takes one place."

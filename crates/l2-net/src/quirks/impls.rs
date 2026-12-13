@@ -10,7 +10,6 @@ impl Quirk {
         Quirk::FoundWeaponFollowsCountyId,
         Quirk::EmpireTaxHappinessWraps,
         Quirk::AnyAleFillsATinyVillage,
-        Quirk::UnownedCountyTradesUnchecked,
         Quirk::InflowListHasNoBreak,
         Quirk::ExtinctCountyRecordsNegativeDeaths,
         Quirk::AiUnrestDeadBand,
@@ -37,7 +36,6 @@ impl Quirk {
             Quirk::FoundWeaponFollowsCountyId => "B3",
             Quirk::EmpireTaxHappinessWraps => "B4",
             Quirk::AnyAleFillsATinyVillage => "B10",
-            Quirk::UnownedCountyTradesUnchecked => "B11a",
             Quirk::InflowListHasNoBreak => "B15",
             Quirk::ExtinctCountyRecordsNegativeDeaths => "B16",
             Quirk::AiUnrestDeadBand => "B17",
@@ -63,7 +61,6 @@ impl Quirk {
             Quirk::FoundWeaponFollowsCountyId => "FoundWeaponFollowsCountyId",
             Quirk::EmpireTaxHappinessWraps => "EmpireTaxHappinessWraps",
             Quirk::AnyAleFillsATinyVillage => "AnyAleFillsATinyVillage",
-            Quirk::UnownedCountyTradesUnchecked => "UnownedCountyTradesUnchecked",
             Quirk::InflowListHasNoBreak => "InflowListHasNoBreak",
             Quirk::ExtinctCountyRecordsNegativeDeaths => {
                 "ExtinctCountyRecordsNegativeDeaths"
@@ -98,9 +95,6 @@ impl Quirk {
             }
             Quirk::AnyAleFillsATinyVillage => {
                 "One barrel buys full ale happiness under ten people"
-            }
-            Quirk::UnownedCountyTradesUnchecked => {
-                "Lordless counties trade with no stock and no gold"
             }
             Quirk::InflowListHasNoBreak => {
                 "The migration panel names the wrong county"
@@ -146,7 +140,7 @@ impl Quirk {
             | Quirk::ExtinctCountyRecordsNegativeDeaths
             | Quirk::AiUnrestDeadBand
             | Quirk::FullHealthBandsGood => Section::Counties,
-            Quirk::UnownedCountyTradesUnchecked | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
+            Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
             Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting => Section::ArmiesAndBattles,
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
                 Section::Winning

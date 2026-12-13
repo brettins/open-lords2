@@ -15,9 +15,8 @@ fn every_quirk_row_fits_left_of_the_arrows_and_ok() {
     assert!(QUIRK_TEXT_RIGHT < QUIRK_SCROLL[0].0, "the text column reaches the arrows");
     for row in options::quirk_rows() {
         let summary = options::quirk_summary(row);
-        let whole = format!("{}  {summary}", row.entry);
-        let line = quirk_line(row.entry, summary, "", QUIRK_TEXT_RIGHT - QUIRK_LIST_X, |s| small.width(s));
-        assert_eq!(line, whole, "{} is cut: {} px", row.entry, QUIRK_LIST_X + small.width(&whole));
+        let line = quirk_line(summary, "", QUIRK_TEXT_RIGHT - QUIRK_LIST_X, |s| small.width(s));
+        assert_eq!(line, summary, "{} is cut: {} px", row.entry, QUIRK_LIST_X + small.width(summary));
     }
 }
 
@@ -27,8 +26,9 @@ fn a_locked_row_gives_up_its_summary_not_its_lock() {
     let (_, assets) = world!();
     let small = assets.shell.small.as_ref().expect("Fntl2_9.pl8");
     for q in l2_kingdom::Quirk::ALL.iter().filter(|q| q.fixed_online()) {
-        let line = quirk_line(q.entry(), q.summary(), QUIRK_LOCK, QUIRK_TEXT_RIGHT - QUIRK_LIST_X, |s| small.width(s));
-        assert!(line.starts_with(q.entry()) && line.ends_with(QUIRK_LOCK), "{line}");
+        let line = quirk_line(q.summary(), QUIRK_LOCK, QUIRK_TEXT_RIGHT - QUIRK_LIST_X, |s| small.width(s));
+        assert!(line.starts_with(&q.summary()[..8]) && line.ends_with(QUIRK_LOCK), "{line}");
+        assert!(!line.contains(q.entry()), "{line} carries its code");
         assert!(QUIRK_LIST_X + small.width(&line) <= QUIRK_TEXT_RIGHT, "{line} ends past x {QUIRK_TEXT_RIGHT}");
         assert!(!line.contains(",..."), "{line} cut after a comma");
     }
@@ -46,24 +46,41 @@ fn every_group_heading_leaves_room_for_its_rule() {
     }
 }
 
-/// #276: the note and every bug's explanation fit the strip's lines whole, at either size.
-/// Ablation: a third sentence on any `detail`; `strip_lines` one fewer in either `QuirkLay`.
+/// #303: the note fits its lines at either size, and every bug's box stays on the list and the
+/// note, clear of its own row, wherever the list is scrolled.
+/// Ablation: `strip_lines` one fewer in either `QuirkLay`; `quirk_tip_at` with `under` alone; `longest` as the row's own width.
 #[test]
-fn the_note_and_every_explanation_fit_the_strip() {
+fn the_note_fits_and_every_explanation_box_stays_on_the_page() {
     let (_, assets) = world!();
     let pen = pen(&assets);
+    let rows = options::quirk_rows();
     for (fine, k) in [(false, 1), (true, l2_view::fine::FINE as i32)] {
-        let fits = |what: &str, s: &str| {
-            let lines = pen.wrap_in(Face::Small, s, OptionsScreen::quirk_strip_area(fine).w * k);
-            let room = options::quirk_lay(fine).strip_lines;
-            assert!(lines.len() <= room, "fine {fine}: {what} takes {} lines: {lines:?}", lines.len());
-        };
+        let (list, strip, lay) = (OptionsScreen::quirk_list_area(fine), OptionsScreen::quirk_strip_area(fine), options::quirk_lay(fine));
         // #300. Ablation: a third sentence on `QUIRK_NOTE_ONLINE` or `QUIRK_NOTE_ALONE`.
-        for note in [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE] {
-            fits("the note", note);
+        for words in [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE] {
+            let note = pen.wrap_in(Face::Small, words, strip.w * k);
+            assert!(note.len() <= lay.strip_lines, "fine {fine}: the note takes {} lines", note.len());
         }
-        for row in options::quirk_rows() {
-            fits(row.entry, &options::quirk_strip(row));
+        let items = options::quirk_items();
+        let line = |i: usize| quirk_line(options::quirk_summary(rows[i]), "", (QUIRK_TEXT_RIGHT - QUIRK_LIST_X) * k, |s| pen.width_in(Face::Small, s));
+        for top in 0..=items.len().saturating_sub(lay.lines) {
+            let view = || items.iter().skip(top).take(lay.lines).enumerate().filter_map(|(slot, it)| match it {
+                options::QuirkItem::Bug(i) => Some((slot, *i)),
+                options::QuirkItem::Heading(_) => None,
+            });
+            let longest = view().map(|(_, i)| pen.width_in(Face::Small, &line(i))).max().unwrap();
+            for ((slot, i), over) in view().flat_map(|v| [(v, false), (v, true)]) {
+                let (at, words) = OptionsScreen::quirk_tip(fine, top, slot, longest, over, &options::quirk_strip(rows[i]), &pen);
+                let r = OptionsScreen::quirk_hit(fine, top, slot);
+                let what = format!("fine {fine}, top {top}, over {over}: {} at {at:?}", rows[i].entry);
+                assert!(at.x >= list.x * k && at.x + at.w <= (list.x + list.w) * k, "{what}");
+                assert!(at.y >= list.y * k && at.y + at.h <= (strip.y + strip.h) * k, "{what}");
+                let beside = at.x >= r.x * k + QUIRK_LIST_X - list.x + longest;
+                assert!(beside || at.y >= (r.y + r.h) * k || at.y + at.h <= r.y * k, "{what} covers its row");
+                // #303: drawn fine the box is beside every row in view, and covers none.
+                assert!(beside || !fine, "{what} is not beside the rows");
+                assert!(words.iter().all(|w| pen.width_in(Face::Small, w) <= options::TIP_W), "{what}");
+            }
         }
     }
 }

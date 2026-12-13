@@ -71,8 +71,8 @@ pub struct Quirks {
     /// one pass by lattice row, so a herd or a flag in front of a unit covers it.
     /// [`crate::screens::map::row_order`].
     pub units_in_depth_order: bool,
-    /// B299: a capture or ending film holds its last frame until `Msg_PlayVoice`'s clip is over;
-    /// `Smk_PlayLoop` (`0x0042DBC7`) closes on the last frame. [`crate::screens::movie`].
+    /// B299: a capture or ending film holds its last frame until `Msg_PlayVoice`'s clip is over,
+    /// so the next message's `Msg_PlayVoice` (`0x004B35C1`) and `Msg_Dismiss` (`0x00476768`) find it over. [`crate::screens::movie`].
     pub film_waits_for_speech: bool,
 }
 
@@ -156,8 +156,8 @@ impl Quirks {
             "music_hears_new_county" => "Taking a county moves the music one county late",
             // Map_DrawFrame 0x004050F6: Sprite_TopIt's pass, then Map_DrawArmies 0x00408438.
             "units_in_depth_order" => "Units on the map cover the herds and flags in front of them",
-            // Smk_PlayLoop 0x0042DBC7, Msg_PlayVoice 0x004B35C1.
-            "film_waits_for_speech" => "Speech over a film is cut off when the film ends",
+            // Smk_PlayLoop 0x0042DBC7 ends the film and the clip plays on; Msg_Dismiss 0x00476768, Msg_PlayVoice 0x004B35C1 stop it.
+            "film_waits_for_speech" => "A message after a film cuts off the film's speech",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -179,7 +179,7 @@ impl Quirks {
             // B298; screens/map/events/methods/screen_impl.rs.
             "units_in_depth_order" => "Armies and merchants are drawn after every herd and flag, so a merchant behind a pasture stands on its cows. Fixed: units, herds and flags are drawn back to front together.",
             // B299; screens/movie.rs.
-            "film_waits_for_speech" => "A fallen lord's last words can outlast the short film, and the next message cuts them off. Fixed: the last frame stays until the speech ends; a click still skips it.",
+            "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the last frame stays until the speech ends; a click still skips it.",
             other => Self::summary(other),
         }
     }
