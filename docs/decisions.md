@@ -12476,6 +12476,9 @@ The original runs from its own folder and looks for nothing (`Ini_ReadConfig` `0
 Both layers carry a format version (`l2_game::save::VERSION`, the world's `l2_kingdom::save::VERSION`) and refuse any other with `UnsupportedVersion { found, supported }`. The policy: within a release neither format changes. A release that changes one bumps its `VERSION`, and keeps a reader for the previous release's version only when the change is a pure addition with defaults; then `MIN_READABLE` (beside each `VERSION`) is lowered to that version and a fixture of it must load (`every_fixture_either_loads_or_is_refused_on_its_version`). Otherwise `MIN_READABLE` equals `VERSION`. Between releases, on `main`, versions move freely and old saves are refused.
 > **Amended (#214):** on `main` too, a bump keeps the previous version readable, or says it
 > cannot in its PR title and goes to the maintainer first (`docs/agents.md` *A save format bump*).
+> **Amended (#326):** the default is reversed. Every build reads the last release's formats and
+> upgrades them on load; `MIN_READABLE` is never above the `VERSION` in the last `v*` tag.
+> Refusing the last release's format needs the maintainer's OK before the merge.
 
 The refusal is `[D]` ours on screen: *"This save was made by an older (or newer) build of the game (save format N; this build reads M)."*, drawn in the save box's failure line under its latch (`SaveLoad_Tick` `0x004AD9F0` :5791-5794) on both the front-end and the in-game box, and held until the name is edited. No `L2.eng` string says this; 40/4 *"File error. Operation canceled."* stays for every other failure, and an in-game failure that is not a version still closes the box as the original's does (:5746). The original's `.sav` is an unversioned memory dump and has no equivalent to cite.
 
