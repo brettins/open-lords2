@@ -350,6 +350,13 @@ maintainer's own play:
    2026-12-11) one order to the siege flag did not end the battle in 80 s, and the note first
    read "confirmed, with gaps".
 
+7. **Clean up.** Before reporting, end every headless run the close-out started, failed or
+   not: `bash tools/run/agent.sh stop` in each worktree it used, until `agent.sh status` names
+   nothing running, and anything started outside `agent.sh` by its process id. Sound is
+   recorded only with the `record-sound` skill, which stops by itself and writes to the
+   sandbox, never `/tmp`. On 2026-12-14 fourteen processes from earlier close-outs were still
+   running, one of them a recording that had filled `/tmp` with 29 GB (#329).
+
 Show one note of a new shape to the maintainer before posting many. Thirty went up in a shape
 he had not seen, and all thirty were rewritten.
 

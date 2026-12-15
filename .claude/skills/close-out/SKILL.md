@@ -83,7 +83,9 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
   folder reads the same commands.
 - Keep the command exactly as launched, and how the run was driven: both go on the note's
   **Run:** line.
-- End what you started (docs/agents.md *Clean up processes you start*).
+- For sound (music, effects, speech), record with the `record-sound` skill. Never start a
+  recorder or an audio server by hand.
+- End what you started: section 8.
 
 ## 4. Test it and take the pictures
 
@@ -226,7 +228,24 @@ gh issue edit <n> --add-label "fix not confirmed" --remove-label "needs play che
 Tell the project manager in the same turn, with the issue, the build and what the frame
 showed. The fix is new work for the owning session, normally this one, on a new PR.
 
-## 8. Report
+## 8. Clean up the headless runs
+
+Before the report, end every run this close-out started, failed or not. In each worktree it
+used:
+
+```bash
+bash tools/run/agent.sh stop      # every game, display, recorder and audio server it started
+bash tools/run/agent.sh status    # names nothing running
+```
+
+Then look for anything started outside `agent.sh`, such as an Xvfb, a game, a private
+`pipewire` or `wireplumber`, or a `pw-record`. Stop only what this session started, by its
+process id; ask the project manager about any other. Delete the recordings and frames once
+the note is posted. On 2026-12-14 fourteen processes were left from earlier close-outs: two
+headless games, their displays, a private pipewire and wireplumber, four idle Xvfb and a
+recording script that started over when its first run was stopped (#329).
+
+## 9. Report
 
 One row per PR: PR, issue, build commit, result, note posted. Then what needed no QA and
 why, and every **Not covered**.
