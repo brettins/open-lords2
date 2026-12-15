@@ -13482,17 +13482,14 @@ as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fi
 closed, so a choice asked once could not have held it. A new game and a hosted game take the
 prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs into every new
 `Game` (`Game::keep_prefs`). The bugs page writes the prefs only while the game plays the
-player's own set (`options::set_quirk`): a change made in a loaded save or a network game is
-that game's. "In use" is read off the prefs, so over a loaded save it names the player's
-choice, not that save's rules.
+player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
+"In use" is read off the prefs, so over a loaded save it names the player's choice, not that
+save's rules.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
-In a network game it does not: the rules there are every seat's, so only the view rows, the
-controls and the screen fixes change, and the rule fixes wait for the next game.
-**A joiner takes the host's fixes.** A host on one choice and a joiner on the other would
-differ in `Hello::quirks`, and `Lobby::on_join` refuses that (#153). When the fixes are the
-only mismatch the joiner joins once more with the host's set (`Driver::join_again`,
-`net::lobby`); its prefs are not changed. `docs/netcode.md` *What the original* is the licence:
-networking is ours.
+In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
+only the view rows, the controls and the screen fixes change, and the rule fixes wait for the
+next game. The player's own set is `Prefs::fixes` (`Game::own_quirks`); `Link::own_fixes`
+holds the same set while a host's is played, and a pick writes both.
 **Left out, each for a reason.** Sharp text: the maintainer called it a failed test. WASD panning and tips once: on for everyone by the maintainer's
 word (#155, C301). Keep mouse in game: it is about the desktop, not the game. Full screen: set
 by neither.

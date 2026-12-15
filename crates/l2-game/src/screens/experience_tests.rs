@@ -134,6 +134,7 @@ fn a_network_games_rules_are_not_one_seats_to_pick_and_a_saves_stay_out_of_prefs
     assert!(game.net.outbox.is_empty(), "no SetQuirk went to the other seats");
     assert!(game.presentation_quirks.units_in_depth_order, "the screen fixes are this seat's");
     assert_eq!(Experience::of(&game.prefs), Some(Experience::Enhanced));
+    assert_eq!(game.own_quirks(), game.prefs.fixes, "the next game is the pick's");
 
     // A loaded save's rules differ from the prefs: the bugs page changes the game alone.
     game.net.lockstep = false;
