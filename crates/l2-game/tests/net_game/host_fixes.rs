@@ -28,6 +28,7 @@ fn two_players_with_different_fixes_join_and_play_the_same_game() {
     let (host, port) = kit::host_fixing(&assets, None, hosts);
     let mut joiner = Seat::joiner("Matilda", 1, port);
     joiner.game.kingdom.options.quirks = joiners;
+    joiner.game.prefs.fixes = joiners;
     let mut seats = vec![host, joiner];
 
     kit::until(&mut seats, &assets, "the joiner is in the room", |s| {
