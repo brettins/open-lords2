@@ -105,7 +105,7 @@ pub fn host_of(assets: &Assets, resume: Option<net::Resume>) -> (Seat, u16) {
 /// #300: the host, with its own rule fixes chosen before it hosts; with any, its battles zoomed out.
 pub fn host_fixing(assets: &Assets, resume: Option<net::Resume>, fixes: l2_kingdom::Quirks) -> (Seat, u16) {
     let mut h = Seat::new("Richard", install(0), Request::Host { addr: crate::loopback::ANY_PORT }, 30);
-    h.game.kingdom.options.quirks = fixes;
+    // C315: `Game::own_quirks` reads the prefs, not the world.
     h.game.prefs.fixes = fixes;
     h.game.prefs.battle_zoomed_out = fixes != l2_kingdom::Quirks::FAITHFUL;
     h.game.net.resume = resume.map(Box::new);
