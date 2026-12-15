@@ -30,6 +30,7 @@ pub fn end_session(live: &mut Option<Live>, game: &mut Game) -> bool {
     if let Some(mut l) = live.take() {
         l.leave();
     }
+    super::restore_own(game);
     game.net = super::Link::default();
     true
 }

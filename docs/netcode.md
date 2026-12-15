@@ -516,8 +516,9 @@ collects and broadcasts. `l2_game::scenario::new_game` already takes it as a par
 than reading it off a screen, for the same reason `shuffle_starts` takes its seed as one.
 
 **And it does *not* belong in the `Hello` handshake**, which is the mistake worth naming
-because it is where `quirks` correctly went. `Hello` carries things that must **match** —
-protocol, engine build, ruleset hash, quirk set — and refuses the session when they differ.
+because the quirk set was once put there (#300). `Hello` carries things that must **match** and
+that a joiner cannot be handed — protocol, engine build, ruleset hash — and refuses the
+session when they differ.
 A shield is the opposite shape: it is *per player* and every player's is deliberately
 different, so there is nothing to compare and refusing on a difference would refuse every
 game. What it needs instead is **arbitration**, which the original already does: `FUN_00432FAB`
@@ -609,32 +610,60 @@ mismatch is a guaranteed desync with a confusing symptom. The session handshake
 must exchange a hash over the resolved ruleset — `l2-mods` already tracks which
 mod and line set each value, so the material for that hash exists.
 
-**And the quirk set,
-exist.** `l2_kingdom::kingdom::Options::quirks` says which of the original's
+**And the quirk set, which is agreed by being given, not by being compared.**
+`l2_kingdom::kingdom::Options::quirks` says which of the original's
 defects this game reproduces (`docs/bugs.md` §6, `decisions.md` C62). It changes
 what the simulation computes, so it is the same argument with a different noun:
 two peers who disagree about one compute different games from identical
-commands. `Hello::quirks` carries it and `Mismatch::Quirks` reports it.
+commands. The set must be identical on every peer before the first tick.
 
-Three things about that placement are worth stating, because each is a decision
-somebody could reasonably make the other way:
+The handshake used to get that by comparing: `Hello::quirks`, and a refusal that
+sent the joiner to tick boxes until its list matched the host's. A mismatch is
+the right refusal only when the joiner **cannot** take the host's value: another
+build, another protocol, other mod tables. A quirk set is
+one `u64` that every copy of one build reads alike, and the build is already
+checked. So the host's set travels in `Roster::fixes`, in every roster and in
+`Start`, and each peer builds from it (`l2_game::net::fixes`). One source makes
+the peers identical by construction, which a comparison could only test for. It
+is the shape this section gives the seed and the setup options.
 
-* **It is its own field, not folded into `ruleset_hash`.** A quirk set is a thing
-  a player chose on a settings page and can change in one click; a ruleset is a
-  mod list. Hashing them together would tell somebody whose mods match perfectly
-  that his *rules* differ, and send him looking in the wrong place.
+A joiner's own set never reaches the session. `Link::own_fixes` keeps it while
+the session runs and `net::restore_own` writes it back to the world when the
+player leaves. A game carried on alone (`continue_alone`) keeps the set it was
+played with, and the player's own waits in `own_fixes` for their next game. A
+save carries the set its game played and a load adopts it, a network autosave
+included. A network game's set does not change while it runs: `SetQuirk` is
+refused under lockstep, on every seat, so no player changes the rules under the
+others.
+
+Three things about the quirk set's placement are worth stating, because each is a
+decision somebody could reasonably make the other way:
+
+* **It is its own field, not folded into `ruleset_hash`.** A quirk set is the
+  host's choice on a settings page; a ruleset is a mod list. Hashing them together
+  would refuse a joiner whose mods match perfectly over a setting the host hands it
+  anyway.
 * **The per-tick digest covers the**
   same value: `Options` is in the save body and the save body is what
   `Canonical::hash_of(kingdom)` hashes, so a mismatch does eventually show as a
 divergence (dumped, then resynced: C256). But only at the first tick a quirk *touches* — for the
-  harvest rule, the end of the first Winter. The handshake refuses before a seed
-  is chosen. **Both, and neither alone.**
+  harvest rule, the end of the first Winter. `Start` settles it before the first
+  tick; the digest is the check that it did.
 * **A *presentation* quirk is not here and must not be** (`docs/bugs.md` §6.3a).
   It cannot change a turn, so putting it in the agreed configuration would make
   two peers who compute identical states refuse to play — which is D-12's own
   failure mode inverted. Presentation quirks live on `Assets`, above every crate
   that computes anything, and `crates/l2-testkit/tests/quirks_catalogue/main.rs`
   fails if one is filed in the other home.
+
+**The battlefield zoom (C291) travels the same way, for another reason.** It
+cannot change a turn, so nothing would desync. But a seat zoomed out sees more
+of the field than one that is not, and nothing in the room lets the players
+agree to it. The host's `Prefs::battle_zoomed_out` goes out as
+`Roster::far_battles`; under lockstep `Game::battle_zoomed_out` reads it and the
+Z key and the Options row are held. A preference, not a quirk: it is given, not
+compared, so nothing refuses. Each player's own preference is untouched in
+`prefs.ini`.
 
 ### Enforcing this
 

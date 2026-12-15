@@ -129,6 +129,23 @@ pub(super) fn rects(link: &Link, host: bool) -> Vec<Rect> {
     }
 }
 
+/// [D] #300: no `L2.eng` group covers these two lines: whose settings, then the rule
+/// bugs fixed and C291's zoom. None for a host, whose room code is drawn there.
+pub fn settings_lines(link: &Link) -> Option<[String; 2]> {
+    // The roster is the host's once it names this seat.
+    if link.hosting || link.me.is_none() {
+        return None;
+    }
+    let (kept, all) = crate::net::fixes(&link.roster).tally();
+    let whose = match host_name(link) {
+        _ if !link.roster.saved.is_empty() => "The game's settings".to_string(),
+        Some(name) => format!("{name}'s settings"),
+        None => "The host's settings".to_string(),
+    };
+    let zoom = if link.roster.far_battles { "zoomed out" } else { "not zoomed out" };
+    Some([format!("{whose}:"), format!("{} original bugs fixed, battlefield {zoom}", all - kept)])
+}
+
 /// Returns where the roster's rows begin, for [`realm_at`].
 pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, selected: usize) -> i32 {
     let link = &ctx.game.net;
@@ -159,6 +176,9 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
                     roster_y = roster_y.max(CODE_Y + height + 8);
                 }
             }
+        }
+        for (i, line) in settings_lines(link).iter().flatten().enumerate() {
+            pens.body.body_centred(canvas, LEFT, CODE_Y + 10 + 16 * i as i32, WIDTH, line, font::TEXT);
         }
         if link.roster.saved.is_empty() {
             draw_roster(canvas, pens, link, roster_y);

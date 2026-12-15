@@ -19,6 +19,9 @@ use crate::screens::menubar;
 use crate::shell::{font, Pen};
 use crate::turn::{self, TurnStep};
 
+/// [D] #300: Z in a network battle; the zoom is `Roster::far_battles`.
+pub const ZOOM_HELD: &str = "Zoom is the same for every player.";
+
 impl Screen for BattlefieldScreen {
     /// C300: the field widens either side of the original window; the panel keeps
     /// the right edge.
@@ -70,8 +73,9 @@ impl Screen for BattlefieldScreen {
         let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let scheme = ctx.game.prefs.battle_controls;
         let view_box = ctx.game.prefs.minimap_view_on();
+        let far = ctx.game.battle_zoomed_out();
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
+            b.fit(ctx.assets.frame_w, far);
             b.latch_controls(scheme);
         }
         match event {
@@ -223,6 +227,11 @@ impl Screen for BattlefieldScreen {
             // C291, `[D]` ours: Z zooms the field out to 16-pixel cells and back, both schemes.
             // arm: ours/battle-zoom-key key
             Event::KeyDown(Key::Char('Z')) => {
+                // [D] #300: in a network game the zoom is the host's on every seat and the key says so.
+                if ctx.game.net.lockstep {
+                    ctx.game.net.notice = Some((ZOOM_HELD.into(), crate::net::NOTICE));
+                    return Transition::Stay;
+                }
                 let far = !ctx.game.prefs.battle_zoomed_out;
                 ctx.game.prefs.battle_zoomed_out = far;
                 if let Some(b) = ctx.game.battle.as_deref_mut() {
@@ -260,8 +269,9 @@ impl Screen for BattlefieldScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        let far = ctx.game.battle_zoomed_out();
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w, ctx.game.prefs.battle_zoomed_out);
+            b.fit(ctx.assets.frame_w, far);
         }
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
@@ -390,7 +400,7 @@ impl Screen for BattlefieldScreen {
             caps: None,
         };
 
-        let cam = live.camera_at(canvas.width as i32, ctx.game.prefs.battle_zoomed_out);
+        let cam = live.camera_at(canvas.width as i32, ctx.game.battle_zoomed_out());
         let chrome = ctx.assets.chrome.as_ref();
         draw_field(canvas, cam, |canvas| {
             match ctx.assets.battle.as_ref() {

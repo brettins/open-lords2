@@ -35,7 +35,7 @@ fn room(hosting: bool, me: u8, players: Vec<Player>) -> Game {
     game.net = Link {
         phase: Phase::Lobby,
         hosting,
-        roster: Roster { players, saved: vec![] },
+        roster: Roster { players, ..Roster::default() },
         me: Some(PlayerSlot::new(me)),
         ..Link::default()
     };

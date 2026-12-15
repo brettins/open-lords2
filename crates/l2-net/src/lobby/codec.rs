@@ -66,6 +66,8 @@ impl Encode for Roster {
     fn encode(&self, out: &mut Canonical) {
         out.seq(&self.players, |c, p| p.encode(c));
         out.seq(&self.saved, |c, r| r.encode(c));
+        out.u64(self.fixes);
+        out.bool(self.far_battles);
     }
 }
 
@@ -80,7 +82,7 @@ impl Decode for Roster {
             });
         }
         let saved = input.seq(SavedRealm::decode)?;
-        Ok(Roster { players, saved })
+        Ok(Roster { players, saved, fixes: input.u64()?, far_battles: input.bool()? })
     }
 }
 

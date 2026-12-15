@@ -5,18 +5,17 @@
 use super::{new_game, Stepper};
 use crate::game::{Assets, Game};
 use l2_kingdom::tables::Tables;
-use l2_kingdom::Quirks;
 use l2_net::{decode_all, Canonical, CodecError, Decode, Encode, PlayerSlot, Reader, Replay, Start};
 use std::path::{Path, PathBuf};
 
 pub const MAGIC: [u8; 4] = *b"L2NR";
-pub const VERSION: u16 = 1;
+/// 2 (#300): the quirk set is `Start`'s `Roster::fixes`; 1 wrote it after `Start`.
+pub const VERSION: u16 = 2;
 
 /// What `net::new_game` was given: the rest of a peer's world is `Start`'s.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Origin {
     pub start: Start,
-    pub quirks: Quirks,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,7 +32,6 @@ impl Encode for Recording {
         out.raw(&MAGIC);
         out.u16(VERSION);
         self.origin.start.encode(out);
-        out.u64(self.origin.quirks.bits());
         out.u8(self.me.index());
         out.u64(self.tables);
         self.replay.encode(out);
@@ -44,16 +42,15 @@ impl Decode for Recording {
     fn decode(input: &mut Reader<'_>) -> Result<Self, CodecError> {
         let at = input.position();
         if input.raw(4)? != MAGIC || input.u16()? != VERSION {
-            return Err(CodecError::BadTag { tag: 0, expected: "network replay, version 1", at });
+            return Err(CodecError::BadTag { tag: 0, expected: "network replay, version 2", at });
         }
         let start = Start::decode(input)?;
-        let quirks = Quirks::from_bits(input.u64()?);
         let at = input.position();
         let me = PlayerSlot::from_wire(input.u8()?)
             .ok_or(CodecError::BadTag { tag: 0, expected: "player slot", at })?;
         let tables = input.u64()?;
         let replay = Replay::decode(input)?;
-        Ok(Recording { origin: Origin { start, quirks }, me, tables, replay })
+        Ok(Recording { origin: Origin { start }, me, tables, replay })
     }
 }
 
@@ -75,8 +72,7 @@ pub fn write(dir: &Path, record: &Recording) -> std::io::Result<PathBuf> {
 
 /// The world a peer played, as `net::service` then `Live::new` left it.
 pub fn rebuild(assets: &Assets, record: &Recording, tables: Tables) -> Result<Game, String> {
-    let Origin { start, quirks } = &record.origin;
-    let mut game = new_game(assets, start, record.me, *quirks, tables).map_err(|e| e.to_string())?;
+    let mut game = new_game(assets, &record.origin.start, record.me, tables).map_err(|e| e.to_string())?;
     game.net.me = Some(record.me);
     game.net.lockstep = true;
     Ok(game)

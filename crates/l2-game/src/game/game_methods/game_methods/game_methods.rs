@@ -177,6 +177,20 @@ impl Game {
         }
     }
 
+    /// #300: the rule fixes this player chose, which a network game's world does not hold.
+    pub fn own_quirks(&self) -> l2_kingdom::Quirks {
+        self.net.own_fixes.unwrap_or(self.kingdom.options.quirks)
+    }
+
+    /// #300: C291's zoom as this game plays it: the host's in a network game, so no
+    /// seat sees more of a battlefield than another; else `Prefs::battle_zoomed_out`.
+    pub fn battle_zoomed_out(&self) -> bool {
+        match self.net.lockstep {
+            true => self.net.roster.far_battles,
+            false => self.prefs.battle_zoomed_out,
+        }
+    }
+
     pub fn gold(&self) -> i32 {
         self.kingdom.realms.get(self.player as usize).map_or(0, |r| r.gold)
     }

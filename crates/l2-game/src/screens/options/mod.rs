@@ -236,13 +236,32 @@ pub fn quirk_reproduced(row: QuirkRow, game: &crate::Game) -> bool {
     }
 }
 
-/// Issue #15: a network game plays these fixed, whatever the host chose.
+/// #300: a network game keeps its host's rule fixes; presentation rows stay the player's.
 pub fn quirk_locked(row: QuirkRow, game: &crate::Game) -> bool {
+    matches!(row.home, Home::Behavioural(_)) && game.net.lockstep
+}
+
+/// Issue #15: a network game plays these fixed, whatever the host chose.
+pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
     matches!(row.home, Home::Behavioural(q) if q.fixed_online() && game.net.lockstep)
 }
 
+/// [D] #300: the page's note, by whether a network game holds the rule rows.
+pub fn quirk_note(game: &crate::Game) -> &'static str {
+    match (game.net.lockstep, game.net.own_fixes) {
+        (true, _) => quirks_page::QUIRK_NOTE_ONLINE,
+        // After `net::continue_alone` the rows are this game's, not the next one's.
+        (false, Some(_)) => quirks_page::QUIRK_NOTE_ALONE,
+        (false, None) => quirks_page::QUIRK_NOTE,
+    }
+}
+
+/// [D] #300: what a click on a held rule row says, as `battlefield::ZOOM_HELD`.
+pub const QUIRK_HELD: &str = "The host chose this game's fixes.";
+
 pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
     if quirk_locked(row, game) {
+        game.net.notice = Some((QUIRK_HELD.into(), crate::net::NOTICE));
         return;
     }
     match row.home {

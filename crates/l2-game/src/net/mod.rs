@@ -19,8 +19,8 @@ pub use driver::{Driver, DEFAULT_PORT};
 pub use end::{end_session, own_seat};
 pub use install::InstallId;
 pub use relay::{configure as configure_relay, DEFAULT_RELAY};
-pub use link::{continue_alone, lobby, service, service_adopting, AfterHalt, Identity, Link, Phase, PortMap, Request};
-pub use live::{Live, Stepper, CATCH_UP, QUIET, STALL_GRACE, TIMEOUT};
+pub use link::{continue_alone, lobby, restore_own, service, service_adopting, AfterHalt, Identity, Link, Phase, PortMap, Request};
+pub use live::{Live, Stepper, CATCH_UP, NOTICE, QUIET, STALL_GRACE, TIMEOUT};
 pub use status::{draw as draw_status, wrap, Beat};
 pub use setup::Setup;
 
@@ -28,4 +28,4 @@ pub use sim::{encode_state, frame, NetGame};
 #[cfg(test)]
 pub(crate) use sim::digest;
 pub use resume::Resume;
-pub use start::{hello, new_game, seats};
+pub use start::{fixes, hello, new_game, seats};

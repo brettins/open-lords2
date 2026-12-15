@@ -1571,10 +1571,10 @@ Three constraints, none optional:
 
 1. **It must reach the simulation as a value**, never as a global and never as a file read
    inside `l2-sim` / `l2-kingdom` (`netcode.md` D-12).
-2. **It must be in the lobby handshake and stamped into replays.** A quirk that changes the
+2. **It must be agreed in the lobby and stamped into replays.** A quirk that changes the
    simulation and is not agreed before the first tick is a desync, and a replay recorded under
-   one setting does not reproduce under the other. `session_digest` already carries the mod set
-   and load order; the quirk set has to travel the same way.
+   one setting does not reproduce under the other. Every peer takes the host's set from the
+   roster and `Start` (#300, `netcode.md` D-12); a replay holds that `Start`.
 3. **`decisions.md` C12 applies**: no quirk may be described as taking effect unless a
    simulation test reads a different answer with it flipped. Much of §2 currently has a test
    that asserts the *buggy* answer; each of those becomes a pair.
@@ -1582,12 +1582,12 @@ Three constraints, none optional:
 `l2-mods` could reasonably own the **defaults** for the quirk set — a `kingdom.quirks.*`
 boolean table feeding `Options::default()`, which would also be the first real use of a
 boolean in the ruleset. The authoritative value still has to travel in the save and the
-handshake.
+host's roster.
 
 ## 6.3a Presentation quirks are a second set, and they do not go on `Options`
 
 **§6.3's argument is about quirks that change a rule.** All three of its constraints follow
-from that — reach the simulation as a value, be agreed in the lobby handshake, be stamped into
+from that — reach the simulation as a value, be agreed in the lobby, be stamped into
 replays — and all three are the reason a behavioural quirk costs a `save::VERSION` bump.
 
 **None of them applies to a defect you can only see.** B64 is a text shadow colour. It cannot
@@ -1600,7 +1600,7 @@ So there are two sets and they live in different places:
 
 | | where | cost of a new flag | example |
 |---|---|---|---|
-| **behavioural** | `Options`, in the save body and the lockstep state | one `save::VERSION` bump, a handshake field, a replay stamp | B63's screen stack |
+| **behavioural** | `Options`, in the save body and the lockstep state | one `save::VERSION` bump, a roster field, a replay stamp | B63's screen stack |
 | **presentation** | `l2_game::game::Quirks`, on `Assets` | one `bool` | B64's emboss |
 
 The test that tells them apart is the one §6.3 already implies: **if flipping it can change a
@@ -1609,7 +1609,7 @@ from the same numbers, it is presentation. A flag that is hard to classify is a 
 doing two things.
 
 `l2-mods` can reasonably own the defaults for either set. The authoritative value for a
-behavioural quirk still has to travel in the save and the handshake; a presentation quirk has
+behavioural quirk still has to travel in the save and the host's roster; a presentation quirk has
 nowhere to travel to.
 
 ## 6.4 A coherent option group — and the game's own precedent for one
