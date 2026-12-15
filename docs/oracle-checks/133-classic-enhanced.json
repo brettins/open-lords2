@@ -1,6 +1,6 @@
 {
-  "reviewed": "a20976b66efbb2160e9638d64b10a4d89782a48d",
-  "date": "2026-12-13",
+  "reviewed": "33417a9beb623444812b31dabca06fcb6c609338",
+  "date": "2026-12-14",
   "behaviours": [
     {
       "file": "crates/l2-game/src/main.rs",
