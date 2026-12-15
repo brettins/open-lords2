@@ -5,7 +5,8 @@
 #   record.sh SECONDS NAME -- DRIVER [ARGS]
 #
 # DRIVER starts the game with `agent.sh run` and drives it; it finds the private server's
-# environment in $L2_AUDIO_ENV and the file's path in $L2_RECORDING.
+# environment in $L2_AUDIO_ENV and the file's path in $L2_RECORDING. It is stopped at
+# SECONDS + 60. The closing `agent.sh stop` ends everything in this worktree's sandbox.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -65,7 +66,9 @@ agent exec "${quiet[@]}" timeout -s INT -k 5 "$secs" pw-record --target l2rec \
   -P '{ stream.capture.sink=true }' --rate 44100 --channels 2 "$out" >"$pw/record.log" 2>&1 &
 rec=$!
 echo "recording for at most ${secs}s to $out"
-"$@" || echo "record.sh: the driver failed ($?); stopping" >&2
-pkill -INT -P "$rec" -x timeout 2>/dev/null || true
+# The driver is bounded too: a game that never closes would hold the trap off.
+timeout -k 10 $((secs + 60)) "$@" || echo "record.sh: the driver failed or ran over ($?); stopping" >&2
+# $! is the subshell running agent.sh, which execs into timeout; SIGINT reaches pw-record through it.
+pkill -INT -P "$rec" -x timeout 2>/dev/null || kill -INT "$rec" 2>/dev/null || true
 wait "$rec" 2>/dev/null || true
 echo "$out ($(du -h "$out" | cut -f1))"

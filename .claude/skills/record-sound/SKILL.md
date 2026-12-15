@@ -14,11 +14,12 @@ script stopped at a failed step without ending what it had started.
 ## The rules
 
 - Record only with `record.sh` beside this file. It stops the recorder after at most
-  `SECONDS` (1800 at most), even if the script driving the game fails or hangs.
+  `SECONDS` (1800 at most) and the driving script at `SECONDS` + 60, even if it fails or hangs.
 - The file goes to `<sandbox>/recordings/<name>.wav`, on `LORDS2_AGENT_DIR` (`/mnt/bigfast`).
   Never `/tmp` or the scratchpad: `/tmp` is memory, and a WAV grows 176 KB a second.
 - Every process goes through `bash tools/run/agent.sh`, so `agent.sh stop` ends all of them.
-  `record.sh` runs it when it returns, failed or not.
+  `record.sh` runs it when it returns, failed or not. That ends everything in this worktree's
+  sandbox, so run nothing else there while recording: build both binaries first.
 - The person's own audio is left alone (docs/environment.md *On Linux: agent.sh*). The
   private server opens no device. It has one null sink, `l2rec`, and every stream plays into it.
 
@@ -42,7 +43,8 @@ wait
 ```
 
 Close-out §3 has the rest: a `prefs.ini` with `Magic=2028`, `Music=1` and
-`PlayerName=Player`, and the remote's commands. Put `<scratch>` in the sandbox too, for example
+`PlayerName=Player`, in `<scratch>/saves` (the game reads it from `LORDS2_SAVES`), and the
+remote's commands. Put `<scratch>` in the sandbox too, for example
 `<sandbox>/rec-run`, not in `/tmp`.
 
 ## 2. Record
@@ -66,9 +68,11 @@ ffmpeg -hide_banner -i <sandbox>/recordings/before.wav -af volumedetect -f null 
 
 A `max_volume` near -91 dB is silence: the game did not reach `l2rec`. Listen to the parts the
 note relies on, or compare their levels. A recording that does not capture the reported sound
-gives the result `Could not test`, never `Fix confirmed`.
+gives the result `Could not test`, never `Fix confirmed`. Everything runs at the lowest CPU
+priority, so a gap can be the machine, not the game: record again before calling it a fault.
 
 ## 4. After
 
-`bash tools/run/agent.sh status` names nothing running. If something is, `agent.sh stop`.
-Recordings stay in `<sandbox>/recordings` until the note is posted; then delete them.
+Run `bash tools/run/agent.sh stop`, then check that no process carries the sandbox's marker:
+`grep -lzxF "L2_SANDBOX=<sandbox>" /proc/[0-9]*/environ` prints nothing. Recordings stay in
+`<sandbox>/recordings` until the note is posted; then delete them.

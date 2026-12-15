@@ -235,15 +235,18 @@ used:
 
 ```bash
 bash tools/run/agent.sh stop      # every game, display, recorder and audio server it started
-bash tools/run/agent.sh status    # names nothing running
+bash tools/run/agent.sh status    # prints <sandbox>
+grep -lzxF "L2_SANDBOX=<sandbox>" /proc/[0-9]*/environ   # prints nothing
 ```
+
+`status` alone lists only games from `start`; a run or an `exec` has no line there.
 
 Then look for anything started outside `agent.sh`, such as an Xvfb, a game, a private
 `pipewire` or `wireplumber`, or a `pw-record`. Stop only what this session started, by its
-process id; ask the project manager about any other. Delete the recordings and frames once
-the note is posted. On 2026-12-14 fourteen processes were left from earlier close-outs: two
-headless games, their displays, a private pipewire and wireplumber, four idle Xvfb and a
-recording script that started over when its first run was stopped (#329).
+process id; ask the project manager about any other. Delete the recordings once the note is
+posted. On 2026-12-14 these were left from earlier close-outs: two headless games, their
+displays, a private pipewire and wireplumber, four idle Xvfb and a recording script that
+started over when its first run was stopped (#329).
 
 ## 9. Report
 
