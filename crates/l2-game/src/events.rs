@@ -46,6 +46,10 @@ impl ApplicationHandler for App {
             SurfaceTexture::new(size.width.max(1), size.height.max(1), Arc::clone(&window));
         let k = self.buffer_scale(size.width, size.height);
         let pixels = Pixels::new(CANVAS_W * k, CANVAS_H * k, surface).expect("create pixels");
+        match card::check::checked(pixels.device(), pixels.queue(), pixels.render_texture_format()) {
+            Ok(card) => self.card = Some(card),
+            Err(why) => eprintln!("display: colours stay on the processor ({why})"),
+        }
         grab::remember(&window);
         self.window = Some(window);
         self.pixels = Some(pixels);
@@ -69,7 +73,12 @@ impl ApplicationHandler for App {
         // docs/netcode.md pacing rule 1: a network game makes up at most its own debt, so its cap stays.
         let net = self.live.is_some() || self.net.is_some() || self.game.net.lockstep;
         let cap = if net { l2_game::clock::MAX_CATCH_UP } else { l2_game::clock::SOLO_CATCH_UP };
-        let owed = self.ticker.due_within(self.started.elapsed().as_nanos() as u64, cap);
+        let now = self.started.elapsed().as_nanos() as u64;
+        if let Some(perf) = self.frame_log.perf.as_mut() {
+            perf.woke(self.ticker.next_ns().map_or(0, |next| now.saturating_sub(next)));
+        }
+        self.report_perf();
+        let owed = self.ticker.due_within(now, cap);
         if let Some(next) = self.ticker.next_ns() {
             let deadline = self.started + Duration::from_nanos(next);
             event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));

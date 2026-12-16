@@ -217,16 +217,20 @@ fn shoot_options() {
     }
 }
 
-/// Issues #107, #108, #110: the bugs page at the top, scrolled to the end, and in a network game.
+/// Issues #107, #108, #110, #276: the bugs page at the top, scrolled to the end, in a network game, and with a bug pointed at.
 #[test]
 #[ignore]
 fn shoot_quirks_page() {
     use l2_game::screen::Screen as _;
     use l2_game::screens::options::{OptionsScreen, Page, QUIRK_SCROLL};
     let (mut game, assets) = world!();
-    for (name, lockstep, down) in
-        [("quirks_top", false, 0), ("quirks_end", false, 9), ("quirks_online", true, 0), ("quirks_online_end", true, 9)]
-    {
+    for (name, lockstep, down, point) in [
+        ("quirks_top", false, 0, false),
+        ("quirks_end", false, 11, false),
+        ("quirks_online", true, 0, false),
+        ("quirks_online_end", true, 11, false),
+        ("quirks_pointed", false, 0, true),
+    ] {
         game.net.lockstep = lockstep;
         game.kingdom.options.quirks =
             if lockstep { l2_kingdom::Quirks::FAITHFUL.online() } else { l2_kingdom::Quirks::FAITHFUL };
@@ -238,6 +242,11 @@ fn shoot_quirks_page() {
         for _ in 0..down {
             panel.handle(Event::Click { x, y }, &mut ctx);
             panel.handle(Event::Release { x, y }, &mut ctx);
+        }
+        if point {
+            // #276: the pointer on the fourth line, so the strip explains that bug.
+            let r = OptionsScreen::quirk_hit(false, 0, 3);
+            panel.handle(Event::Pointer { x: r.x + 40, y: r.y + r.h / 2 }, &mut ctx);
         }
         panel.draw(&ctx, &mut canvas);
         save_png(&canvas, &assets, name);
@@ -262,4 +271,37 @@ fn shoot_quirks_page_wide() {
         std::fs::create_dir_all("out").unwrap();
         std::fs::write(format!("out/quirks_wide_{fw}.png"), png::encode(fw, 480, &rgb)).unwrap();
     }
+}
+
+/// #300: the lobby's room as a joiner and as a host see it.
+#[test]
+#[ignore]
+fn shoot_lobby_room() {
+    use l2_game::net::{Link, Phase};
+    use l2_game::screen::Screen as _;
+    use l2_net::{Player, PlayerSlot, Roster};
+    let (mut game, assets) = world!();
+    let seat = |i: u8, name: &str, ready| {
+        Player { slot: PlayerSlot::new(i), name: name.into(), ready, is_host: i == 0, shield: i + 1, realm: 0 }
+    };
+    let players = vec![seat(0, "Richard", true), seat(1, "Matilda", false), seat(2, "Edmund", true)];
+    for (name, me, code) in [("lobby_host", 0, Some("K7M2QX".to_string())), ("lobby_joiner", 1, None)] {
+        let roster = Roster { players: players.clone(), ..Roster::default() };
+        let me = Some(PlayerSlot::new(me));
+        game.net = Link { phase: Phase::Lobby, hosting: code.is_some(), roster, me, code, ..Link::default() };
+        let mut screen = l2_game::screens::lobby::LobbyScreen::new();
+        screen.update(&mut Ctx { game: &mut game, assets: &assets });
+        let canvas = draw(&mut screen, &mut game, &assets);
+        save_png(&canvas, &assets, name);
+    }
+    let (fw, mut wide) = (1138usize, assets);
+    wide.frame_w = fw as i32;
+    let mut m = Machine::new(ScreenId::Lobby);
+    m.update(&mut Ctx { game: &mut game, assets: &wide });
+    let mut canvas = Canvas::new(fw, 480);
+    m.draw(&Ctx { game: &mut game, assets: &wide }, &mut canvas);
+    let mut rgba = vec![0u8; fw * 480 * 4];
+    m.present(&wide, &canvas, &mut rgba);
+    let rgb: Vec<u8> = rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
+    std::fs::write(format!("out/lobby_joiner_wide_{fw}.png"), png::encode(fw, 480, &rgb)).unwrap();
 }

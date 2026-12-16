@@ -151,7 +151,7 @@ fn turn_out(
     let Some(u) = units.get(unit) else { return LeftCastle::NotAGarrison };
     let (from, sortie) = (u.tile(), (u.besieged_by != 0).then_some(u.besieged_by as usize));
     let Some((x, y)) = crate::divide::free_tile_near(map, units, from.0, from.1) else {
-        crate::unit::destroy(t, counties, units, realms, names, bands, unit, difficulty);
+        crate::unit::destroy(t, units, counties, realms, names, bands, unit, difficulty);
         return LeftCastle::Destroyed;
     };
     if let Some(u) = units.get_mut(unit) {

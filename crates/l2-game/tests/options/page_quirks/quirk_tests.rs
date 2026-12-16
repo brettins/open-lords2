@@ -156,7 +156,7 @@ fn a_new_game_reproduces_every_one_of_the_originals_bugs() {
 fn the_parent_walks_all_three_states_and_back() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let (px, py) = mid(OptionsScreen::parent_hit());
+    let (px, py) = mid(OptionsScreen::parent_hit(false));
 
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced);
 
@@ -169,21 +169,21 @@ fn the_parent_walks_all_three_states_and_back() {
 
     let rows = options::quirk_rows();
     for (i, row) in rows.iter().enumerate() {
-        let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
+        let (cx, cy) = mid(hit(&mut screen, &mut game, &assets, i));
         click(&mut screen, &mut game, &assets, cx, cy);
         assert_eq!(options::quirk_group(&game), l2_net::Group::Mixed, "{} alone", row.entry);
         click(&mut screen, &mut game, &assets, cx, cy);
         assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced, "{} back", row.entry);
     }
 
-    let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, 0)));
+    let (cx, cy) = mid(hit(&mut screen, &mut game, &assets, 0));
     click(&mut screen, &mut game, &assets, cx, cy);
     assert_eq!(options::quirk_group(&game), l2_net::Group::Mixed);
     click(&mut screen, &mut game, &assets, px, py);
     assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
 
     for (i, row) in rows.iter().enumerate() {
-        let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
+        let (cx, cy) = mid(hit(&mut screen, &mut game, &assets, i));
         click(&mut screen, &mut game, &assets, cx, cy);
         let expected = if i + 1 == rows.len() {
             l2_net::Group::AllReproduced
@@ -199,11 +199,11 @@ fn the_parent_does_not_restore_a_previous_mixture() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
     let first = options::quirk_rows().iter().position(|r| matches!(r.home, options::Home::Behavioural(_))).unwrap();
-    let (cx, cy) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, first)));
+    let (cx, cy) = mid(hit(&mut screen, &mut game, &assets, first));
     click(&mut screen, &mut game, &assets, cx, cy);
     let mixed = game.kingdom.options.quirks;
 
-    let (px, py) = mid(OptionsScreen::parent_hit());
+    let (px, py) = mid(OptionsScreen::parent_hit(false));
     click(&mut screen, &mut game, &assets, px, py); // all fixed
     click(&mut screen, &mut game, &assets, px, py); // all reproduced
     assert_ne!(game.kingdom.options.quirks, mixed, "the parent restored the old mixture");
@@ -217,17 +217,18 @@ fn a_near_miss_on_the_quirks_page_changes_nothing() {
     let before = game.kingdom.options.quirks;
     let rows = options::quirk_rows().len();
 
-    for i in 0..options::QUIRK_ROWS.min(rows) {
-        let r = OptionsScreen::quirk_hit(i);
-        for (x, y) in [
-            (r.x - 1, r.y + r.h / 2),
-            (r.x + r.w, r.y + r.h / 2),
-            (r.x + r.w / 2, r.y - 1),
-            (r.x + r.w / 2, r.y + r.h),
-        ] {
+    // #276: a row takes the press across its box and words, so a miss is left or right of it,
+    // above the first line or under the last.
+    let n = options::QUIRK_ROWS.min(rows);
+    for i in 0..n {
+        let r = OptionsScreen::quirk_hit(false, 0, i);
+        for (x, y) in [(r.x - 1, r.y + r.h / 2), (r.x + r.w, r.y + r.h / 2)] {
             assert_eq!(click(&mut screen, &mut game, &assets, x, y), Transition::Stay);
         }
     }
+    let (first, last) = (OptionsScreen::quirk_hit(false, 0, 0), OptionsScreen::quirk_hit(false, 0, n - 1));
+    click(&mut screen, &mut game, &assets, first.x + first.w / 2, first.y - 1);
+    click(&mut screen, &mut game, &assets, last.x + last.w / 2, last.y + last.h);
     click(&mut screen, &mut game, &assets, 400, 460);
     click(&mut screen, &mut game, &assets, 600, 300);
     assert_eq!(game.kingdom.options.quirks, before, "a miss moved a quirk");
@@ -237,7 +238,7 @@ fn a_near_miss_on_the_quirks_page_changes_nothing() {
 fn what_the_page_sets_is_what_a_new_game_is_played_with() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let (px, py) = mid(OptionsScreen::parent_hit());
+    let (px, py) = mid(OptionsScreen::parent_hit(false));
     click(&mut screen, &mut game, &assets, px, py);
     let chosen = game.kingdom.options.quirks;
     assert_eq!(chosen, Quirks::FIXED);
@@ -254,7 +255,7 @@ fn a_presentation_quirk_is_written_to_the_session_not_to_the_world() {
     let mut screen = OptionsScreen::new(Page::Quirks);
     for (i, row) in options::quirk_rows().iter().enumerate() {
         if matches!(row.home, options::Home::Presentation(_)) {
-            let (x, y) = mid(OptionsScreen::quirk_hit(reveal(&mut screen, &mut game, &assets, i)));
+            let (x, y) = mid(hit(&mut screen, &mut game, &assets, i));
             click(&mut screen, &mut game, &assets, x, y);
         }
     }

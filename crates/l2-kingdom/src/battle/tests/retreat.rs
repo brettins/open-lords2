@@ -55,8 +55,7 @@ fn an_army_of_small_lines_does_not_survive_a_retreat_at_all() {
     let d = army(&mut units, 2, false, &[(TroopType::Archer, 100)]);
     units.get_mut(a).unwrap().besieging_county = 2;
     let after = return_to_campaign(
-        T, &mut counties, &mut realms, &mut units, &mut names,
-        &mut crate::mercenary::MercenaryBands::none(),
+        T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(),
         Verdict::b_won(a, d), 2, true, true, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),
@@ -77,8 +76,7 @@ fn without_a_withdrawal_a_loser_with_men_is_still_destroyed() {
     let a = army(&mut units, 1, true, &[(TroopType::Peasant, 500)]);
     let d = army(&mut units, 2, false, &[(TroopType::Archer, 100)]);
     let after = return_to_campaign(
-        T, &mut counties, &mut realms, &mut units, &mut names,
-        &mut crate::mercenary::MercenaryBands::none(),
+        T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(),
         Verdict::b_won(a, d), 2, false, false, 1,
         &crate::map::CampaignMap::empty(),
         &mut crate::explore::Explored::new(),

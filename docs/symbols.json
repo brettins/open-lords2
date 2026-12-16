@@ -10034,7 +10034,7 @@
       "name": "Army_Destroy",
       "section": "units",
       "confidence": "verified",
-      "comment": "Frees an army: releases its garrison or siege link, decrements its name-slot counter, clears the unit record and recomputes the realm's wage bill.",
+      "comment": "Frees an army: releases its garrison or siege link, decrements its name-slot counter, clears the unit record through FUN_0046F0A9, which ends in Army_RecountCountyTroops, and recomputes the realm's wage bill.",
       "signature": "void Army_Destroy(uint unit)"
     },
     {

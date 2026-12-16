@@ -1,6 +1,6 @@
 [package]
 name = "l2-game"
-version = "0.2.0"
+version = "0.3.0"
 edition.workspace = true
 license.workspace = true
 description = "The application spine: the window, the input, the screens and the turn"
@@ -49,6 +49,8 @@ l2-scenario = { path = "../l2-scenario" }
 l2-sim = { path = "../l2-sim" }
 l2-view = { path = "../l2-view" }
 pixels = "0.17.2"
+# 0.4 is the one pixels already builds; `card_check.rs` waits on an error scope with it.
+pollster = "0.4"
 winit = "0.30.13"
 # Sound, and the third thing in the workspace that touches the machine rather
 # than the world. It is here for the same reason `winit` is: `src/audio` opens
@@ -80,6 +82,15 @@ windows-sys = { version = "0.52", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+# #322: glyphs for `src/notice.rs`, the window a Linux desktop without zenity or
+# kdialog gets before any game font is loaded. No dependencies of its own.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+font8x8 = { version = "0.3.1", default-features = false }
+
+# [D] ours: `perf`'s allocation count; off in every shipped build.
+[features]
+count-allocs = []
 
 [lib]
 name = "l2_game"

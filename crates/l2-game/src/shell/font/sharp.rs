@@ -52,7 +52,7 @@ pub fn lift(c: char) -> i32 {
 }
 
 struct Placed {
-    frame: DecodedFrame,
+    frame: std::sync::Arc<DecodedFrame>,
     from: i32,
     left: i32,
     dx: i32,

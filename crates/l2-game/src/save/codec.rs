@@ -314,6 +314,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         nobles_category: 0,
         nobles_spoken: 0,
         music_cues: 0,
+        worlds: 0,
         spoken: (0, ""),
     })
 }
@@ -354,7 +355,7 @@ pub(crate) fn decode_report(input: &mut Reader<'_>) -> Result<Result<SeasonRepor
         }
     }
     let revolts = input.bytes()?.to_vec();
-    Ok(Ok(SeasonReport { passes: collected, messages: kept, revolts, sorties: Vec::new() }))
+    Ok(Ok(SeasonReport { passes: collected, messages: kept, revolts, sorties: Vec::new(), notices: Vec::new() }))
 }
 
 fn encode_message(out: &mut Canonical, message: &Message) {

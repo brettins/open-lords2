@@ -1,6 +1,7 @@
 //! CLAUDE.md rule 1 for the player downloads: the file lists of
-//! `tools/run/package.ps1` (zip and setup) and `package.sh` (AppImage) name no
-//! game asset, and their one executable is ours.
+//! `tools/run/package.ps1` (zip and setup), `package.sh` (AppImage) and
+//! `package-mac.sh` (disk image, #313) name no game asset, and their one
+//! executable is ours.
 
 use std::path::{Path, PathBuf};
 
@@ -44,10 +45,14 @@ fn violations(list: &[(String, String)]) -> Vec<String> {
 
 #[test]
 fn the_package_list_holds_no_game_asset() {
-    for (script, exe, n) in [("tools/run/package.ps1", "l2-game.exe", 6), ("tools/run/package.sh", "l2-game", 7)] {
+    for (script, exe, n) in [
+        ("tools/run/package.ps1", "l2-game.exe", 6),
+        ("tools/run/package.sh", "l2-game", 7),
+        ("tools/run/package-mac.sh", "open-lords2.app/Contents/MacOS/l2-game", 7),
+    ] {
         let text = std::fs::read_to_string(root().join(script)).unwrap();
         let list = entries(&text);
-        assert_eq!(list.len(), n, "{script}: exe, LICENSE, NOTICE, README, PRIVACY, icon (+ desktop entry): {list:?}");
+        assert_eq!(list.len(), n, "{script}: exe, LICENSE, NOTICE, README, PRIVACY, icon (+ desktop entry, or a Mac's Info.plist): {list:?}");
         assert!(list.iter().any(|(_, n)| n == exe), "{script}: {list:?}");
         assert_eq!(violations(&list), Vec::<String>::new(), "{script}");
     }

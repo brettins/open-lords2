@@ -122,7 +122,8 @@ fn nothing_in_the_api_can_write_to_a_layer() {
     assert_eq!(std::fs::read_to_string(base.path().join("a.txt")).unwrap(), "before");
 }
 
-#[cfg(unix)]
+// #313: a Mac's default disk folds case, so the two names are one file there.
+#[cfg(all(unix, not(target_os = "macos")))]
 #[test]
 fn a_case_collision_within_one_layer_resolves_deterministically_and_is_reported() {
     let base = TempDir::new("collide");

@@ -79,7 +79,7 @@ pub fn unit_sprite_rect(
     zoom: &Zoom,
     tile: (usize, usize),
     sprite: UnitSprite,
-) -> Option<(i32, i32, l2_formats::pl8::DecodedFrame)> {
+) -> Option<(i32, i32, std::sync::Arc<l2_formats::pl8::DecodedFrame>)> {
     let decoded = assets.sprite_sheet(zoom, sprite.sheet)?.frame(sprite.frame)?;
     let (ax, ay) = unit_anchor(view, zoom, tile);
     let (nx, ny) = sprite.nudge;

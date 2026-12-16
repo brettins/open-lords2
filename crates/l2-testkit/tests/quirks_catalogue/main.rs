@@ -43,7 +43,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B9", Unwired("crates/l2-sim/src/ai/mod.rs — l2-sim takes no Quirks value yet")),
     ("B10", Switchable(Behavioural)),
     ("B11", Retracted),
-    ("B11a", Switchable(Behavioural)),
+    ("B11a", Retracted),
     ("B109", Switchable(Behavioural)),
     ("B274", Switchable(Behavioural)),
     ("B279", Switchable(Behavioural)),

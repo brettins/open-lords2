@@ -13214,11 +13214,19 @@ Issue #187: a player reopened the game and met the tip screens again. Nothing wa
 preset does not turn it off; a `prefs.ini` from before the key reads as on. Each tip shows the
 first time its screen is met, on whichever launch that is, and never again.
 On (Options ▸ Help, under the divider; `TipsOnce=`) keeps `g_tipShown[200..220]` as bits in
-`TipsRead=`: `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
+the file `tips.read` beside `prefs.ini` (`tip::kept`): `tip::dismissed` sets the bit when `Msg_Dismiss` (`0x00476768`) closes the tip's
 window, not where `Tip_Show` sets the byte, so a tip posted and never closed shows again;
 `App::persist_prefs` writes it that tick by rename (#67), and `tip::recall` gives it back at start-up. Flipping *Tip screens*
 clears the bits with the table, so off and on shows them all again; turning the switch on keeps
 the tips of the run, turning it off keeps none. lords2-hd shows each scroll once.
+**Amended 2026-12-12 (#187, fix not confirmed).** The bits were first a `TipsRead=` key in `prefs.ini`.
+Two things brought the tips back to the maintainer. `[V]` an install played before the key
+started with no bit set and met every tip once more. `[I]` a build from before the key rewrites
+`prefs.ini` without it, and a branch behind `main` still had the test that writes the player's
+real file. So the bits have a file no older build writes, written before `prefs.ini` on every
+save; and a `prefs.ini` with no `tips.read` beside it is an install already played, whose tips
+are all read. Only an install with neither file meets the tips. `TipsRead=` is still written,
+for a build between the two changes that reads it, and never read.
 **The folder.** `saves::dir()` answered the player's profile to any test that had scoped none;
 `prefs.ini`, saves, `score.dat`, replays, kept maps and desync dumps hang off it. Now it answers
 a scoped folder, `LORDS2_SAVES`, or `None` until `saves::use_profile()`, which `main.rs` alone
@@ -13338,6 +13346,18 @@ Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3
 tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
 field is repainted whole each time; a cached field layer is #237.
 
+**C313 — Escape over an open yes/no box answers it No. Ours; the original locks.**
+Issue #284; the maintainer: *"if I hit escape multiple times it will "stack" exit the game dialogs
+instead of just closing the one open (or doing nothing after the first escape)"*. **The original
+does neither.** `App_WndProc` (`0x004B29BE`) `case 0x1b` (`004b0000.c:1914-1916`) calls `Menu_Quit`
+on every Escape in a game, and `Ui_OpenConfirm` (`0x0040E6F2`, `00400000.c:8019`) saves `g_screenId`
+with no check for a box already open, so the box becomes its own return screen and No never leaves
+it `[D]`: N14 in `bugs.md`. Ours pushed a second `Confirm(Quit)` per key, which is not the original
+either. Now `Machine::handle_event` opens no exit box while a `Confirm(_)` is on the stack and
+`ConfirmScreen::handle` takes the key as the thumb down, on every yes/no box. The lock is not
+reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confirm_box.rs`
+`a_second_escape_closes_the_exit_box_and_opens_no_other`,
+`escape_over_another_yes_no_box_answers_it_no`, ablated.
 **C311 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
 A player's report: units inside a fort's garrison could be selected on the map and shown a march
 path that never moved; the original never selects a garrison from the map. The cause was that
@@ -13406,7 +13426,7 @@ out one off it as #59's repair did, and derives every keep from the postings, th
 named army first. `saves::write` and the autosave ask `save::link_check` first and refuse with
 `Error::Unsaveable`, so a broken link never overwrites a good save; `Ai_RunMission` (`0x004A57AC`)
 has no garrison test, so an imported garrison whose `+0x1A` is not 5 is marched like a field army
-[V]. `PROTOCOL_VERSION` 10. Every army now leaves
+[V]. `PROTOCOL_VERSION` 11. Every army now leaves
 the slot array through `unit::destroy`; only a transport's delivery and capture free a slot
 directly, as `FUN_0046F0A9` does in the original.
 *Oracle.* New `call` emits at the single owners: `Army_GarrisonApply` (`0x004A79A3`),

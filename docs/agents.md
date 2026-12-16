@@ -264,8 +264,8 @@ what the maintainer should see. *Closing out* follows those two lines after the 
 
 A player-visible PR also comes with before and after screenshots: the same screen in the same state,
 taken headless, at 640x480 and at a wide frame (1920x1080). Before is `origin/main`, after is
-the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are never committed
-(CLAUDE.md rule 1). The session shows them to the maintainer in its own chat. The PR description
+the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are not committed: they
+are working files. The session shows them to the maintainer in its own chat. The PR description
 and the issue's note name the screens captured. The `#[ignore]`d tests in
 `crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run by
 `bash tools/run/agent.sh start --size 1920x1080` (`docs/decisions.md` C261).
@@ -299,19 +299,28 @@ maintainer's own play:
    (`git merge-base --is-ancestor <merge> <nightly commit>`), otherwise a release build of a
    commit on `main` that contains it (`bash tools/run/agent.sh cargo build -p l2-game --release`).
 2. **Test it**, headless, by the issue's **Where** and **Looks right when**, or the report
-   when it has neither. A save the report names is copied to a scratch home first.
-3. **Pictures.** The whole frame before and after, from that build and from the PR's own
-   `docs/shots/<branch>/` or a build of the merge's parent, at a size a person can read: a
+   when it has neither. A save the report names is copied to a scratch home first. Evidence
+   comes only from the game itself: that build, and for "before" a build of the merge's
+   parent, each launched as a process and driven through its own inputs (a person playing,
+   the remote-control file, or `xdotool` on the run's own display). A test, an example program or
+   any other code that draws frames without running the game never makes a picture or a
+   recording of it. When the real run cannot be done, the result is `Could not test`
+   (#314: a "Fix confirmed" went up on recordings from a test program).
+3. **Pictures.** The whole frame before and after, from that build and from a build of the
+   merge's parent run the same way, never from the PR's `docs/shots/<branch>/` (its 640x480
+   frames come from `screens_shoot.rs`, which draws in-process), at a size a person can read: a
    640x480 capture scaled by a whole number with nearest-neighbour, a wide or high-resolution
    change captured at 1920x1080 or larger, and a second, enlarged pair of the changed area
    when it is small on the frame. They are GitHub attachments, uploaded through the
    maintainer's signed-in Chrome and shown with ordinary markdown image links, so a click
    opens the full picture; a release asset downloads and is not used. When his Chrome is not
    there, the note says pictures are pending and the project manager is told. A hand-off for a visible change always
-   shows its pictures; if none exists, one is taken. Nothing posted to GitHub names a file or
-   folder on someone's disk. No picture shows a person's name: test runs use the player
-   name `Player`, and every frame is looked at for a name before it goes up. No image is ever committed to this repository (CLAUDE.md rule 1);
-   the frames stay in the git-ignored `docs/shots/close-out/<pr>/`.
+   shows its pictures; if none exists, one is taken from a real run, or the result is
+   `Could not test`. Nothing posted to GitHub names a file or folder on someone's disk; the
+   **Run:** line writes them as `<scratch>` and `$LORDS2_DIR`. No picture shows a person's name: test runs use the player
+   name `Player`, and every frame is looked at for a name before it goes up. The frames stay in
+   the git-ignored `docs/shots/close-out/<pr>/` and are not committed; the GitHub attachment
+   is the copy that lasts.
 4. **One note** on each issue the PR names, or on the PR when it names none, in the
    maintainer's QA hand-off shape and no other:
 
@@ -320,6 +329,7 @@ maintainer's own play:
    | **Ready for QA:** | the fix in a player's words, as what is now true |
    | **Fix is in:** | the nightly's date "or later", its commit, and `Fixed by PR #<n>` |
    | **Tested on:** / **Not tested on:** | the system, automated or by hand, window size or full screen, single player or network; then every platform, size and mode that was not run |
+   | **Run:** | for each build, the command as launched, with `<scratch>` and `$LORDS2_DIR` in place of paths on this machine, and how it was driven |
    | **Result:** | exactly one of `Fix confirmed`, `Fix confirmed, with gaps`, `Fix not confirmed`, `Could not test` |
    | **Steps to confirm** | numbered, one action each, from starting the game, in the words on the menus |
    | **Expected:** | what the tester should see, and one sentence on how it looked before |

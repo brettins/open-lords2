@@ -7,6 +7,7 @@ use super::starvation::*;
 use super::combine_part::*;
 use super::*;
 use crate::county::{County, MAX_COUNTIES};
+use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
 
@@ -16,29 +17,33 @@ use crate::tables::Tables;
 /// 1. the garrison or siege link is broken, in whichever direction it points;
 /// 2. the realm's name counter at `+0x2D + nameIndex` is **decremented by
 ///    one**;
-/// 3. the realm's wage bill is recomputed from what is left.
-///
-/// Between 2 and 3, `Unit_Free` (`0x0046F0A9`): `Mercenary_Release` (`0x004AC6FE`), the slot, and
-/// `Army_RecountCountyTroops` (`0x004AD6C0`), so a dead army's band is free for hire again (C311) [V].
+/// 3. `Unit_Free` (`0x0046F0A9`): `Mercenary_Release` (`0x004AC6FE`), the slot, and
+///    `Army_RecountCountyTroops` (`0x004AD6C0`), so a dead army's band is free for hire again (C311) [V];
+/// 4. the realm's wage bill is recomputed from what is left.
 ///
 /// > Corrected in the document. `[D]`
+#[allow(clippy::too_many_arguments)]
 pub fn destroy(
     t: &Tables,
-    counties: &mut [County; MAX_COUNTIES],
     units: &mut Units,
+    counties: &mut [County; MAX_COUNTIES],
     realms: &mut [Realm; MAX_REALMS],
     names: &mut ArmyNames,
-    bands: &mut crate::mercenary::MercenaryBands,
+    bands: &mut MercenaryBands,
     id: usize,
     difficulty: u8,
 ) -> Option<Unit> {
     l2_net::trace!("call", 0x004AA039, "Army_Destroy", unit = id as i64);
     crate::station::detach(counties, units, id);
     let unit = units.get(id)?.clone();
-    names.release(unit.owner, unit.name_index);
+    // #295 [D] `FUN_0046F0A9` opens with `Mercenary_Release` (`00460000.c:9000`): the band's
+    // hired-by word goes to 0 (`004a0000.c:5161`).
     bands.release(units, id);
     units.remove(id);
+    // #293 [V] `Army_Destroy` (`004a0000.c:4268`) calls `FUN_0046F0A9`, which zeroes the record
+    // (`FUN_0046EAD0`), then calls `Army_RecountCountyTroops` (`00460000.c:9003`).
     units.recount_county_troops(counties, realms);
+    names.release(unit.owner, unit.name_index);
     refresh_wages(t, units, realms, unit.owner, difficulty);
     Some(unit)
 }

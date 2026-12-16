@@ -243,7 +243,7 @@ is a real behaviour."*
 |---|---|---|---|
 | **B10** | **Any ale at all buys the full five happiness in a village under ten people.** `Ale_Apply` (`0x00428C42`) walks rungs of `crowns >= rung × (population / 10)`; below ten people the step is 0, so `crowns >= 5 × 0` is true at the top rung. | [D] | `happiness.rs:136`, and the test at `:404` |
 | ~~**B11**~~ | ~~The ale allowance is never reset.~~ **RETRACTED — this was not a bug and the "[V]" was wrong.** `Happiness_UpdateAll` (`0x0044BAEA`) zeroes `+0x219` every season for every county, in the same run of statements that clears `shownAle`. The claim rested on a search for writers *in the ale code*; the writer is in the happiness code, one line from a field the same paragraph described. `Readme.txt`'s *"Ale Limitations"* had said the benefit was per season in English. | the reset is quoted in `decisions.md` C53 | `happiness.rs::update` clears it; `trade.rs`, and the seasonal test in `crates/l2-game/tests/merchant/main.rs` |
-| **B11a** | **An unowned county trading on its own account is checked for neither stock nor gold.** Both guards in `Merchant_Trade` are inside `if (realm != 0)`, so a county with no lord can sell grain it does not have and buy with a purse it has already emptied. `Ai_BuyGood` reaches this path for every unowned county on the map; its own purse test is all that stands in front of it, and it is applied before the lot size falls. `Ration_Apply` (`0x0044DF5F`) reads `grain` and `herd` and writes `grainAvailable`, `herdAvailable`, `rationAchieved`, `grainEaten`, `herdEaten` and `dHapRation`; it contains no store subtraction. The store is left negative, and the county has been paid for sacks. `docs/decisions.md` C149. | [V] — both guards read, and `Ration_Apply` re-read at the moment of writing | `trade.rs::trade` reproduces both missing guards; `an_unowned_county_trades_out_of_its_purse_and_is_never_refused` now asserts the store ends at −10 |
+| ~~**B11a**~~ | ~~An unowned county trading on its own account is checked for neither stock nor gold.~~ **RETRACTED — unreachable.** Both guards in `Merchant_Trade` (`0x004284CE`) are inside `if (realm != 0)`, and no caller sells with realm 0, or buys with realm 0 past a purse test of its own. Selling: `Ai_SellGood` (`0x004A4A3F`) is called by `Ai_TradeForCounty` (`0x0049E39B`), which the three AI-realm farming styles call under `Ai_ManageCountyFarms` (`0x0049DD01`, realms 1 to 5), and by `FUN_0049F431`, a lord's turn step 7; `AI_ManageFields(0)` (`0x0049DFC6`) dispatches `Ai_FarmStyleNeutralArable` and `Ai_FarmStyleNeutralGrazing`, which only buy. Buying: `Ai_BuyGood` (`0x004A4B12`) tests `price * qty <= purse` before its `Merchant_Trade` call; `Ai_BuyGoodDownTo` (`0x004A4C41`) is reached only from `Ai_TradeForCounty`. A player's trade passes `g_localPlayer`. So a trade never takes the store or the purse below zero. Issue #299. | [V] — every caller of `Ai_SellGood`, `Ai_BuyGood`, `Ai_BuyGoodDownTo` and `Merchant_Trade` read 2026-12-12; [I] that `NetCmd_ReadMerchantTrade`'s realm byte is always the sender's own | `trade::engine::trade` keeps both guards inside `owned`; `Quirk` bit 5 is retired; `an_unowned_county_trades_out_of_its_purse_and_is_never_refused` pins the realm 0 skip, a state no caller reaches |
 | **B109** | **A ration split aimed at an empty store eats less food than the level costs.** `Ration_Apply` (`0x0044DF5F`) passes the wanted level against the whole larder, totals what Triple's split could fetch with each side capped at its store, lowers the level until demand fits that total, then re-splits the lower level and caps each side again. Nothing moves the capped side's share to the other store. 600 people with no herd, wanted Triple, slider at 33 % livestock: **Double achieved, 134 sacks eaten**, where Double asked for directly eats 200. A herd county with the slider at grain leaks the same way in heads. Reported by a player with a video; issue #15. Jen With a B's `RationFix` (lords2-hd 1.7.0) patches the same second cut (`0x0044E4A2`–`0x0044E523`), and only with the slider between its ends. | [V] — both descents and both caps read in `00440000.c` | `ration.rs::pay_in_full` behind `Quirk::SplitShortfallGoesUneaten`: the original's level, paid in full from the other store. **Always fixed in a network game** (`Quirk::fixed_online`, `Quirks::online`), because it is an exploit one player uses against another |
 | **B275** | **A grain field lost after sowing is charged at the loss and again at every later grain step.** `County_DestroyField` (`0x00469E5B`) and `FUN_0046965A` take the field's share out of the standing crop `crop[1]` and step `+0x206` down, but leave `+0x202` as sown. `Grain_FieldShare` (`0x0044D281`) then scales by `fieldsGrain / +0x202` at the top of `Grain_Grow`, whose result is written back to `crop[1]` in Summer and Autumn, and of `Grain_Harvest`. Four fields sown, one lost in Spring, 1,000 standing: 750 after the loss, then 562, 421 and 315 before labour, fertility and weather, where one charge leaves 750. Reported by lords2-hd (`WheatFix`, which scales by `+0x206` instead); issue #22. | [D] — both cuts (`00460000.c:6073`, `:6357`) and the three steps (`00440000.c:8603–8640`) read; not run | `land/fertility.rs::field_share` behind `Quirk::LostFieldCutsCropAgain`: fixed, it divides by `+0x206` (lords2-hd's `WheatFix`), and `land/grain/actions.rs::grain_season_tick` lowers `+0x206` to the field count after each step, so a loss with no cut of its own (*Locusts*, the brush) is charged once too. The cut at the loss (`field/operations.rs::grain_to_pasture`, `movement/stepper.rs::destroy_field`) is kept either way |
 | **B294** | **A grain field painted after the sowing is drawn as a growing crop, though nothing was sown in it.** `Field_SetType` (`0x00438BEC`) paints the grain brush as terrain `2` in any season. Every arm of `Grain_SeasonTick` (`0x0044C8AE`) ends at `0x0044CF3B`, which calls `FUN_00469D21(county, band, variant, 2, 0x0E)`, and the sweep tests only the tile's county, its farmland bit `0x20` and its terrain against `2 … 0x0E` (`0x00469D92`, `0x00469DA0`). So a field painted in Spring is drawn in Summer and Autumn at the stage of the fields sown in Winter. It adds no crop of its own: `Grain_FieldShare` (`0x0044D281`) only scales the crop down, by `fieldsGrain / +0x202` while `fieldsGrain` is below `+0x202`, so a late field makes up for a sown field ploughed under since. A field lost to a raid (`County_DestroyField`, `0x00469E5B`) or turned to pasture (`FUN_0046965A`) has already taken its share of `crop[1]`, and a late field only stops the repeated cut (B275). The grain ceilings after the sowing search over `crop[1]`, not the field count. With *Advanced Farming* on it costs fertility like any grain field. It also misdirects raids: `Ai_FindStandingCropTile` (`0x004A689D`) aims at terrain above 2, so an AI can raid a field with nothing in it. A player read it as wheat that grew without a Winter sowing. | [V] — the sweep read at the instruction, and a side-by-side run under Wine on 2026-12-05 with *Advanced Farming* off: the original drew the Spring field at the sown field's stage and moved no crop word and no grain farmer. The `Grain_FieldShare` and `County_DestroyField` readings are `[D]`, read and not run (`docs/oracle-requests.md` §14) | `land/grain/display.rs::grain_repaint_fields` and `field/ui.rs::set_type` behind `Quirk::UnsownFieldLooksSown`: fixed, the Summer, Autumn and Winter repaints draw `+0x202` fields growing, those already staged first, and the rest bare; the grain brush keeps a sown field's stage |
@@ -648,26 +648,43 @@ its units. A unit part-way
 across a step sorts with the deeper of its two tiles. The terrain pass, buildings and trees
 included, stays under every unit, as in the original.
 
-### B299 — A lord's last words, and the narrator's on a capture, are cut off when the film ends
+### B299 — A lord's last words, and the narrator's on a capture, are cut off by the next message
 
 With Animations on, `Msg_DrawWindow` (`0x0047309E`) draws a capture (category `0x0D`) or a
 lord's fall (`0x0E`) as a window with a film in it: it calls `Msg_Dismiss`, `Smk_Play`, then
 `Msg_PlayVoice(DAT_004F0374, DAT_004F0354)` (`00470000.c:1930-1942`, `:2011-2028`), so the clip
-starts with the film and nothing ties their lengths. `Smk_PlayLoop` (`0x0042DBC7`) calls
-`Smk_OnFinished` (`0x0042E060`) on the last frame, the window goes, and `Smk_OnFinished` leaves
-the one-shot playing. The next `Msg_PlayVoice` (`0x004B35C1`) opens with `Sound_StopOneShot`:
-after the last opponent's fall that is group 225, *Victory!*, pulled by `Msg_Pump` on the next
-frame. `FUN_00475B41` picks the film by the game's age, and in the first six years a lord's is
-the shortest of the five; some of a lord's four takes of group 194 outlast it, as do some of
-the capture lines over the shortest capture film
+starts with the film and nothing ties their lengths. `FUN_00475B41` picks the film by the game's
+age, and in the first six years a lord's film is the shortest of the five films; some of a lord's four takes
+of group 194 outlast it, as do some of the capture lines over the shortest capture film
 (`tests/movies/speech_hold.rs` measures the film and the clip from the install). `SmackWait` is
-`timeGetTime`, so Game Speed is not in it. Reported by the maintainer; issue #224. [V] on the
-code; not watched in the original.
+`timeGetTime`, so Game Speed is not in it.
 
-Reproduced: `screens::movie::MovieScreen` ends on the last frame. Presentation switch
-`l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the film's last frame
-until the clip's length has passed, so the next message opens after it; a click or a key still
-closes it at once, and with Speech off nothing is held.
+**The film's end does not stop the clip.** `Smk_PlayLoop` (`0x0042DBC7`) calls `Smk_OnFinished`
+(`0x0042E060`) on the last frame and the window goes; `Smk_OnFinished` does not call
+`Sound_StopOneShot` (`0x00427D19`), so the line carries on over the map. While the film is up
+`g_screenId` is `0x22`, where `Msg_Pump` (`0x00472E46`) pulls nothing. With no message queued
+the line plays to its end.
+
+**The next message stops it**, three ways:
+
+* its own line: `Msg_PlayVoice` (`0x004B35C1`) calls `Sound_StopOneShot` before each clip it plays;
+* its window closing: `Msg_Dismiss` (`0x00476768`) calls `Sound_StopOneShot` unless the message
+  closed is group 194 (`0xC2`);
+* its own film: a category `0x0D` or `0x0E` message with `g_messageTimer` over `0x7C6` calls
+  `Msg_Dismiss` on its first draw, so the earlier line stops on that frame.
+
+The last opponent's fall always meets the third way. `Msg_DrawWindow` queues group 225, *Victory!*
+(`Msg_Enqueue(0, g_localPlayer, 0xE1, 0, 0x0E, …)`, `00470000.c:2009`), before it starts the
+lord's film; `Msg_Pump` pulls it on the frame after the film ends and its `Msg_Dismiss` cuts the
+lord off. Reported by the maintainer; issues #224 and #299. [V] on the code; not watched in the
+original.
+
+Reproduced: `screens::movie::MovieScreen` ends on the last frame and leaves the clip playing.
+Presentation switch `l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the
+film's last frame until the clip's length has passed, so the next message opens after it; a click
+or a key still closes it at once, and with Speech off nothing is held. [D] The hold also keeps a
+still frame up when no message is queued, where the original closes the window over a line
+still playing.
 
 ## 2.10 Screens and navigation
 
@@ -1178,7 +1195,7 @@ for it to live (§6.5).
 | **N11** | **`Map_PickTile` is pure geometry, so the top of a tall building belongs to the tile behind it.** The mine sprite is 58 × 47 on a 58 × 30 tile: in the original its upper half resolves to a tile where `Map_Click` finds no flags and does nothing at all. The forest is worse, at 22 rows of overhang. | **We test the frame's opacity mask when the diamond misses.** It can add an answer where the original had none; it can never move one. Reproducing the dead zone faithfully would reproduce a defect that **our own county-selection arm makes worse than it is in the original** — `Map_Click` has no such arm, so there a missed click does nothing, while ours falls through to selecting the county and opening a screen. A player reported it twice. `docs/decisions.md` C57. |
 | **N13** | **26 cells of `arm_grid.pl8` are hotspots that index the levy basket out of bounds.** The armoury's hit test (`FUN_0043582A`) accepts any non-zero cell as `g_uiHotspotId` and `FUN_004358B0` then reads `basket[id].available` — an eight-slot, 16-byte-stride array. The shipped grid holds 60…63 in 26 cells: column 0 for the first fifteen rows (x 0…7, y 0…119) and an eleven-cell sliver at y 216…223 between x 512 and 599. `basket[62]` is `0x0053F6A4 + 0x3E0`, past the end of all six realms' baskets. **[V]** on the cells and on the absence of a bound in both functions. | The 26 cells are asserted by position in `crates/l2-game/tests/armoury/main.rs` so a different `arm_grid.pl8` fails loudly. |
 | **N12** | **`g_moveOrderClickGuard` deadens the map for forty frames after a move order opens.** `Screen_FrameInput` polls the level of the mouse button, so without the guard the press that opens move-order mode is read again on the next frame as the press that confirms the destination. | Our `Event::Click` is edge-triggered: one press produces one event. The property is asserted, not the constant reproduced. `docs/decisions.md` C60. |
-| **N14** | **Escape over any yes/no box locks the game behind the exit box.** `App_WndProc` (`0x004B29BE`) answers Escape with `Menu_Quit` on any screen, and `Ui_OpenConfirm` (`0x0040E6F2`) saves `g_screenId` with no guard for a box already open (`00400000.c:8019`). The saved screen becomes the box itself (`0x1E`), *No* returns to it, and only *Yes*, which quits, gets out. [D]. Reported by lords2-hd and Jen With a B; issue #20. | **Undeclared.** Our screen stack pushes a second confirm (`screen/machine/state.rs:125`), so we never lock. To be reproduced, with the fix behind the bug-fix menu. |
+| **N14** | **Escape over any yes/no box locks the game behind the exit box.** `App_WndProc` (`0x004B29BE`) answers Escape with `Menu_Quit` on any screen, and `Ui_OpenConfirm` (`0x0040E6F2`) saves `g_screenId` with no guard for a box already open (`00400000.c:8019`). The saved screen becomes the box itself (`0x1E`), *No* returns to it, and only *Yes* gets out: it quits, or in a network game leaves for setup (`FUN_0043441C`, `00430000.c:1527-1529`). [D]. Reported by lords2-hd and Jen With a B; issue #20. | **Not reproduced.** While a yes/no box is open, Escape answers it No (`ConfirmScreen::handle`) and `Machine::handle_event` opens no second box; C313; a comment on issue #20 says lords2-hd's `h_yesno_open` answers No on a second open [I, not read by us]. Ours used to push one exit box per Escape (#284). The lock itself waits for the bug-fix menu. |
 | **N310** | **`FUN_004A60B9` turns out an AI army that is already out.** `County_MakeIndependent` (`0x004AC3C6`) marches a garrison out through `FUN_00437535` (`0x00437535`), which leaves the mission byte at 5, so on the army's next AI step `FUN_004A60B9` calls `FUN_00437535(unit, destCounty)` again: the army steps to another free tile and its old castle's county `+0x1BC` is written 0. If another realm has garrisoned that castle since, the castle is emptied with that realm's army still posted inside. [V] from both decompiles. | The step is reproduced (`l2_kingdom::station::step_out`); the `+0x1BC = 0` is not, because it breaks a castle link the station refuses (`docs/decisions.md` C311). Test `an_ai_army_turned_out_by_independence_steps_out_once_more_and_spares_the_new_keep`. |
 
 ---
@@ -1556,10 +1573,10 @@ Three constraints, none optional:
 
 1. **It must reach the simulation as a value**, never as a global and never as a file read
    inside `l2-sim` / `l2-kingdom` (`netcode.md` D-12).
-2. **It must be in the lobby handshake and stamped into replays.** A quirk that changes the
+2. **It must be agreed in the lobby and stamped into replays.** A quirk that changes the
    simulation and is not agreed before the first tick is a desync, and a replay recorded under
-   one setting does not reproduce under the other. `session_digest` already carries the mod set
-   and load order; the quirk set has to travel the same way.
+   one setting does not reproduce under the other. Every peer takes the host's set from the
+   roster and `Start` (#300, `netcode.md` D-12); a replay holds that `Start`.
 3. **`decisions.md` C12 applies**: no quirk may be described as taking effect unless a
    simulation test reads a different answer with it flipped. Much of §2 currently has a test
    that asserts the *buggy* answer; each of those becomes a pair.
@@ -1567,12 +1584,12 @@ Three constraints, none optional:
 `l2-mods` could reasonably own the **defaults** for the quirk set — a `kingdom.quirks.*`
 boolean table feeding `Options::default()`, which would also be the first real use of a
 boolean in the ruleset. The authoritative value still has to travel in the save and the
-handshake.
+host's roster.
 
 ## 6.3a Presentation quirks are a second set, and they do not go on `Options`
 
 **§6.3's argument is about quirks that change a rule.** All three of its constraints follow
-from that — reach the simulation as a value, be agreed in the lobby handshake, be stamped into
+from that — reach the simulation as a value, be agreed in the lobby, be stamped into
 replays — and all three are the reason a behavioural quirk costs a `save::VERSION` bump.
 
 **None of them applies to a defect you can only see.** B64 is a text shadow colour. It cannot
@@ -1585,7 +1602,7 @@ So there are two sets and they live in different places:
 
 | | where | cost of a new flag | example |
 |---|---|---|---|
-| **behavioural** | `Options`, in the save body and the lockstep state | one `save::VERSION` bump, a handshake field, a replay stamp | B63's screen stack |
+| **behavioural** | `Options`, in the save body and the lockstep state | one `save::VERSION` bump, a roster field, a replay stamp | B63's screen stack |
 | **presentation** | `l2_game::game::Quirks`, on `Assets` | one `bool` | B64's emboss |
 
 The test that tells them apart is the one §6.3 already implies: **if flipping it can change a
@@ -1594,7 +1611,7 @@ from the same numbers, it is presentation. A flag that is hard to classify is a 
 doing two things.
 
 `l2-mods` can reasonably own the defaults for either set. The authoritative value for a
-behavioural quirk still has to travel in the save and the handshake; a presentation quirk has
+behavioural quirk still has to travel in the save and the host's roster; a presentation quirk has
 nowhere to travel to.
 
 ## 6.4 A coherent option group — and the game's own precedent for one

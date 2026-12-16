@@ -8,17 +8,20 @@ original game's art, sound, music, films or data.
 You need your own copy
 ----------------------
 
-Install Lords of the Realm II first (GOG's edition works). open-lords2 reads
-that folder and never writes to it. It looks, in order, at:
+Install Lords of the Realm II first (GOG's edition works; with a Mac, see
+"On a Mac" below). open-lords2 reads that folder and never writes to it. It looks, in order, at:
 
   1. a folder given on the command line: l2-game.exe "D:\Games\Lords of the Realm II"
   2. the LORDS2_DIR environment variable
   3. the folder it found last time
-  4. its own folder, and the folder above it (on Linux: the AppImage's)
+  4. its own folder, and the folder above it (on Linux: the AppImage's;
+     on a Mac: the folder the app is in)
   5. the GOG install recorded in the registry
   6. C:\GOG Games\Lords of the Realm II, GOG Galaxy's and Steam's game folders,
      C:\SIERRA\LORDS2; on Linux, Steam's, Heroic's and Lutris's folders
   7. otherwise it asks you to choose the folder
+     (Linux: through zenity or kdialog; with neither installed, a window
+     says how to start it with the folder)
 
 A folder counts if it holds L2_maps.dat and Lords2.exe (or L2.eng).
 
@@ -29,6 +32,7 @@ Saves, settings (prefs.ini) and crash reports (crash-<date>-<time>.log) are in
 
   %APPDATA%\open-lords2\saves            on Windows
   ~/.local/share/open-lords2/saves       on Linux
+  ~/Library/Application Support/open-lords2/saves    on a Mac
 
 Set LORDS2_SAVES to put them elsewhere. If the game stops unexpectedly, the
 crash report there is what to attach to a bug report.
@@ -85,10 +89,37 @@ Command line
 
 On Linux the AppImage takes the same arguments:
 
-  ./open-lords2-<build>-x86_64.AppImage "/path/to/Lords of the Realm II"
+  ./Open-Lords2-<build>-x86_64.AppImage "/path/to/Lords of the Realm II"
 
 It finds Steam's, Heroic's and Lutris's default folders by itself and
 asks for the folder otherwise (through kdialog or zenity).
+
+On a Mac
+--------
+
+The original is sold for Windows only. Install it on a Windows computer and
+copy its whole folder to your home folder on the Mac. GOG puts it in
+C:\GOG Games\Lords of the Realm II; in Steam, right-click the game > Manage >
+Browse local files.
+
+  1. Drag open-lords2 onto Applications, then open it from there.
+  2. macOS refuses an app that no Apple developer signed. Press Done (not
+     Move to Trash), open System Settings > Privacy & Security (System
+     Preferences > Security & Privacy before macOS 13), find the line about
+     open-lords2 and press Open Anyway. macOS asks once more, and for your
+     Mac password.
+  3. open-lords2 asks once for the folder you copied, and remembers it. If
+     macOS asks whether open-lords2 may access a folder, press Allow.
+
+To see your saves, choose Go > Go to Folder in Finder and paste
+~/Library/Application Support/open-lords2/saves
+
+LICENSE.txt, NOTICE.txt and PRIVACY.txt are inside the app: right-click
+open-lords2 > Show Package Contents > Contents > Resources.
+
+From Terminal the app takes the same arguments:
+
+  /Applications/open-lords2.app/Contents/MacOS/l2-game "/path/to/Lords of the Realm II"
 
 Licence
 -------

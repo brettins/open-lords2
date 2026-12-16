@@ -1,0 +1,13 @@
+{ "reviewed": "2aa89cd59439730c846b6803386efb740888d15f",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/options/quirks_tip.rs", "line": 2,
+      "address": "0x00476E95", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 127,
+      "address": "0x00477131", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 139,
+      "address": "0x00476E95", "verdict": "departure",
+      "note": "[D]: the box shows whatever g_optToolTips says, where ToolTip_Draw shows nothing with it off" }
+  ] }

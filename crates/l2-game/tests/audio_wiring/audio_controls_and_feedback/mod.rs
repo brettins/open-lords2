@@ -13,6 +13,7 @@ pub use one_shot_stops::*;
 mod mercenary_offer_voice;
 pub use mercenary_offer_voice::*;
 mod garrison_march;
+mod world_replaced;
 
 use super::*;
 use super::routing::*;

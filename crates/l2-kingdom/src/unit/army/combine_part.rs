@@ -110,6 +110,6 @@ pub fn combine(
         }
         bands.rehire(m.band, into);
     }
-    destroy(t, counties, units, realms, names, bands, from, difficulty);
+    destroy(t, units, counties, realms, names, bands, from, difficulty);
     Ok(men)
 }

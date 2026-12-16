@@ -74,10 +74,15 @@ impl Game {
             nobles_spoken: 0,
             spoken: (0, ""),
             music_cues: 0,
+            worlds: 0,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
     }
 
+    /// [`Game::worlds`] for the world about to replace this one. Issue #285.
+    pub fn next_world(&self) -> u32 {
+        self.worlds.wrapping_add(1)
+    }
 
     /// `Sidebar_Button`'s hotspot 1 (`0x0043AE30`) — **open the levy.**
     ///
@@ -168,6 +173,20 @@ impl Game {
         );
         for msg in out {
             self.post_ending(msg);
+        }
+    }
+
+    /// #300: the rule fixes this player chose, which a network game's world does not hold.
+    pub fn own_quirks(&self) -> l2_kingdom::Quirks {
+        self.net.own_fixes.unwrap_or(self.kingdom.options.quirks)
+    }
+
+    /// #300: C291's zoom as this game plays it: the host's in a network game, so no
+    /// seat sees more of a battlefield than another; else `Prefs::battle_zoomed_out`.
+    pub fn battle_zoomed_out(&self) -> bool {
+        match self.net.lockstep {
+            true => self.net.roster.far_battles,
+            false => self.prefs.battle_zoomed_out,
         }
     }
 
@@ -288,6 +307,10 @@ impl Game {
             let k = &mut self.kingdom;
             let l2_kingdom::Kingdom { counties, realms, campaign, .. } = k;
             campaign.mercenaries.hire(&mut campaign.units, counties, realms, id, band);
+            // #291, `Army_Create` (`0x004A9A9A`, `004a0000.c:4131`): `Mercenary_Hire` (`0x004AC7F3`),
+            // then `Army_RecountCountyTroops` (`0x004AD6C0`). [V] order read in the decompilation.
+            // [D] `create_army` has already recounted once; the original recounts only here.
+            campaign.units.recount_county_troops(counties, realms);
             l2_kingdom::unit::refresh_wages(
                 &k.tables,
                 &mut k.campaign.units,

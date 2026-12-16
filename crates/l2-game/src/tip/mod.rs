@@ -101,6 +101,7 @@ mod update_part;
 pub use update_part::*;
 mod text;
 pub use text::*;
+pub mod kept;
 
 
 /// The first tip group. `FUN_00476A5D` clears `g_tipShown + 200` for `0x14`

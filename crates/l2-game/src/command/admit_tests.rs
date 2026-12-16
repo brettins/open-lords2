@@ -14,7 +14,7 @@ use crate::net::digest;
 
 const OPT_OUT: &[(&str, &str)] = &[
     ("PayForHelp", "pays the sender's own ally the price the world holds"),
-    ("SetQuirk", "any seat's options page; #15's online fixes are refused in `SetQuirk::run`"),
+    ("SetQuirk", "any seat's options page; #300: refused under lockstep in `SetQuirk::run`"),
     ("RankRealms", "recounts every realm; names nothing"),
     ("EndTurn", "the sender's own turn"),
     ("TakeTheField", "`take_the_field` tests the seat"),

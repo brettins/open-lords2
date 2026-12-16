@@ -44,42 +44,27 @@ fn a_joiners_seed_is_the_hosts_to_choose() {
     assert_eq!(t.host.roster().len(), 2);
 }
 
-/// A quirk changes what the simulation computes, so it is part of the agreed
-/// configuration, not a local preference — `docs/netcode.md` D-12 with a
-/// different noun, and `docs/decisions.md` C62.
+/// #300: the rule fixes are the host's and reach a joiner in its first roster and in `Start`.
+/// Ablation: `with_fixes`' assignment; `out.u64(self.fixes)` in `Roster::encode`.
 #[test]
-fn a_peer_with_a_different_quirk_set_is_refused_in_the_lobby() {
-    let faithful = hello(1);
-    let fixed = Hello { quirks: 0x3FFF, slot: PlayerSlot::new(2), ..hello(2) };
+fn a_joiner_is_given_the_hosts_fixes_and_is_not_asked_for_its_own() {
+    let mut t = Table::new("Richard");
+    t.host = Lobby::host(hello(0), "Richard").unwrap().with_fixes(0x3FFF);
+    assert!(t.join(1, hello(1), "Matilda").is_ok());
+    assert_eq!(t.client(0).roster().fixes, 0x3FFF);
+    let joiner = Lobby::join(hello(1), "Edmund").unwrap().with_fixes(0x15);
+    assert_eq!(joiner.roster().fixes, 0, "a joiner has no say");
 
-    let reasons = faithful.check(&fixed);
-    assert_eq!(
-        reasons,
-        vec![Mismatch::Quirks { ours: 0, theirs: 0x3FFF }],
-        "the quirk set is the only thing that differs, and it must be reported as itself"
-    );
-
-    let text = reasons[0].to_string();
-    assert!(text.contains("bugs"), "{text}");
-    assert!(!text.contains("mod set"), "{text}");
-
-    let same = Hello { quirks: 0x3FFF, slot: PlayerSlot::new(2), ..hello(2) };
-    let mine = Hello { quirks: 0x3FFF, ..hello(1) };
-    assert_eq!(mine.check(&same), vec![]);
-}
-
-#[test]
-fn the_quirk_set_round_trips_through_a_hello() {
-    for bits in [0u64, 1, 0x3FFF, u64::MAX] {
-        let h = Hello { quirks: bits, ..hello(1) };
-        let mut c = l2_net::Canonical::recording();
-        l2_net::canonical::Encode::encode(&h, &mut c);
-        let bytes = c.finish().bytes.expect("recording");
-        let mut r = l2_net::canonical::Reader::new(&bytes);
-        let back = <Hello as l2_net::canonical::Decode>::decode(&mut r).expect("round trip");
-        assert_eq!(back.quirks, bits);
-        assert_eq!(back, h);
+    let bytes = Canonical::bytes_of(&Message::Roster(t.host.roster().clone()));
+    match decode_all::<Message>(&bytes).expect("round trip") {
+        Message::Roster(back) => assert_eq!(&back, t.host.roster()),
+        other => panic!("{other:?}"),
     }
+
+    t.clients[0].1.set_ready(true).unwrap();
+    t.pump();
+    let start = t.host.start().expect("everyone is ready");
+    assert_eq!(start.roster.fixes, 0x3FFF);
+    t.pump();
+    assert_eq!(t.client(0).started().map(|s| s.roster.fixes), Some(0x3FFF));
 }
-
-

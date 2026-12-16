@@ -1,0 +1,90 @@
+//! Modern controls, a besieger's order at the keep's flag (#239). `[I]` ours, C272: the original
+//! has one scheme, and Classic keeps what it does. There the flag's cell is offered once an order
+//! and, when `BattleUnit_NeedsReform` (`0x00489654`) passes, once every 500 frames (`reTarg`,
+//! `Battle_UpdateAllUnits` `0x00489401`), to the unit's nearest man by `Dist_Manhattan`, fighting
+//! or not (`Formation_NearestFreeFigure` `0x00489A62` skips state 2 alone), and a man in a fight
+//! loses the destination again.
+
+use super::*;
+
+/// Frames between two looks. `[I]` ours.
+pub(crate) const FLAG_LOOK: u32 = 16;
+
+impl BattleRunner {
+    /// Every [`FLAG_LOOK`] frames each Modern besieging unit ordered at the flag's cell sends it
+    /// the man with the shortest walk there who can walk, as a reform sends him
+    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing or chasing, or in a
+    /// duel with no enemy beside him. A man with an enemy beside him is left to fight: sending
+    /// him would only start his duel again. `u.human` as in `engages`; no unit of a realm that
+    /// plays Modern is the computer's today, so no test holds that term. None holds the duel
+    /// term either: it is for a man whose opponent has stepped away, and no battle here turned on it.
+    pub(crate) fn keep_men_on_the_flag(&mut self) {
+        if !self.siege.is_siege || self.tick % FLAG_LOOK != 0 {
+            return;
+        }
+        let mut walked: Option<(usize, Vec<u16>)> = None;
+        for unit in 1..=MAX_UNITS {
+            let u = *self.units.get(unit);
+            if !u.is_live() || u.side != SIDE_B || !u.human || !self.modern.plays(u.owner) {
+                continue;
+            }
+            let (x, y) = self.unit_dest(unit);
+            let flag = y as usize * DIM + x as usize;
+            if self.field.cells[flag].flags & crate::siege::FLAG_KEEP == 0 {
+                continue;
+            }
+            if walked.as_ref().is_none_or(|w| w.0 != flag) {
+                walked = Some((flag, self.walk_from(flag)));
+            }
+            let walk = &walked.as_ref().expect("set above").1;
+            let nearest = self
+                .members(unit)
+                .into_iter()
+                .filter(|&m| {
+                    let f = &self.fighters[m];
+                    let state = self.sim.figures[f.sim].state;
+                    !f.troop.is_siege()
+                        && self.is_alive(m)
+                        && (matches!(state, State::Idle | State::Chasing)
+                            || state == State::Melee && self.adjacent_enemy(m).is_none())
+                })
+                .filter_map(|m| {
+                    let f = &self.fighters[m];
+                    let steps = walk[f.y as usize * DIM + f.x as usize];
+                    (steps != 0).then_some((steps, m))
+                })
+                .min();
+            if let Some((_, m)) = nearest {
+                if self.fighters[m].target != (x as u8, y as u8) || self.sim.figures[self.fighters[m].sim].state != State::Idle {
+                    self.send_figure(unit, m, x as i32, y as i32, false);
+                }
+            }
+        }
+    }
+
+    /// Steps to `from` for every cell a man can walk from, 0 where he cannot: the path map
+    /// (`0x10`) and the level rule of `Cell_TryEnter` (`0x00490A44`), figures and engines' marks
+    /// left out. `from` itself is 1.
+    fn walk_from(&self, from: usize) -> Vec<u16> {
+        let mut steps = vec![0u16; self.field.cells.len()];
+        let mut queue = std::collections::VecDeque::from([from]);
+        steps[from] = 1;
+        while let Some(cur) = queue.pop_front() {
+            let (cx, cy) = ((cur % DIM) as i32, (cur / DIM) as i32);
+            for (dx, dy) in FACING_DELTA {
+                let (nx, ny) = (cx + dx, cy + dy);
+                if !(0..DIM as i32).contains(&nx) || !(0..DIM as i32).contains(&ny) {
+                    continue;
+                }
+                let n = ny as usize * DIM + nx as usize;
+                let (a, b) = (self.field.cells[n].elevation as i32, self.field.cells[cur].elevation as i32);
+                if steps[n] != 0 || self.blocked[n] || !crate::movement::can_step_elevation(a, b) {
+                    continue;
+                }
+                steps[n] = steps[cur].saturating_add(1);
+                queue.push_back(n);
+            }
+        }
+        steps
+    }
+}

@@ -3,7 +3,7 @@ use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::{Command, PlayerSlot, Tick};
 
 // C311: `MoveUnit` carries `+0x152`, and command 1 (`CombineArmies`) is retired.
-pub const PROTOCOL_VERSION: u16 = 10;
+pub const PROTOCOL_VERSION: u16 = 11;
 
 pub const DEFAULT_PORT: u16 = 27962;
 
@@ -62,7 +62,6 @@ pub struct Hello {
     pub protocol: u16,
     pub engine: String,
     pub ruleset_hash: u64,
-    pub quirks: u64,
     pub seed: u64,
     pub slot: PlayerSlot,
 }
@@ -72,7 +71,6 @@ pub enum Mismatch {
     Protocol { ours: u16, theirs: u16 },
     Engine { ours: String, theirs: String },
     Ruleset { ours: u64, theirs: u64 },
-    Quirks { ours: u64, theirs: u64 },
     Seed { ours: u64, theirs: u64 },
     SameSlot(PlayerSlot),
 }
@@ -89,10 +87,6 @@ impl core::fmt::Display for Mismatch {
             Mismatch::Ruleset { ours, theirs } => write!(
                 f,
                 "the mod set differs: their rules hash to {theirs:016x}, ours to {ours:016x}"
-            ),
-            Mismatch::Quirks { ours, theirs } => write!(
-                f,
-                "the fixes for the original's bugs differ: theirs {theirs:016x}, ours {ours:016x} (zero fixes none)"
             ),
             Mismatch::Seed { ours, theirs } => {
                 write!(f, "session seed {theirs:016x} does not match ours ({ours:016x})")
@@ -118,9 +112,6 @@ impl Hello {
         if self.ruleset_hash != theirs.ruleset_hash {
             out.push(Mismatch::Ruleset { ours: self.ruleset_hash, theirs: theirs.ruleset_hash });
         }
-        if self.quirks != theirs.quirks {
-            out.push(Mismatch::Quirks { ours: self.quirks, theirs: theirs.quirks });
-        }
         if self.seed != theirs.seed {
             out.push(Mismatch::Seed { ours: self.seed, theirs: theirs.seed });
         }
@@ -136,7 +127,6 @@ impl Encode for Hello {
         out.u16(self.protocol);
         out.str(&self.engine);
         out.u64(self.ruleset_hash);
-        out.u64(self.quirks);
         out.u64(self.seed);
         out.u8(self.slot.index());
     }
@@ -147,12 +137,11 @@ impl Decode for Hello {
         let protocol = input.u16()?;
         let engine = input.str()?.to_string();
         let ruleset_hash = input.u64()?;
-        let quirks = input.u64()?;
         let seed = input.u64()?;
         let at = input.position();
         let slot = PlayerSlot::from_wire(input.u8()?)
             .ok_or(CodecError::BadTag { tag: 0, expected: "player slot", at })?;
-        Ok(Hello { protocol, engine, ruleset_hash, quirks, seed, slot })
+        Ok(Hello { protocol, engine, ruleset_hash, seed, slot })
     }
 }
 
@@ -341,11 +330,6 @@ impl Encode for Mismatch {
                 out.u64(*ours);
                 out.u64(*theirs);
             }
-            Mismatch::Quirks { ours, theirs } => {
-                out.u8(5);
-                out.u64(*ours);
-                out.u64(*theirs);
-            }
             Mismatch::Seed { ours, theirs } => {
                 out.u8(3);
                 out.u64(*ours);
@@ -375,7 +359,6 @@ impl Decode for Mismatch {
                     .ok_or(CodecError::BadTag { tag: 0, expected: "player slot", at })?;
                 Ok(Mismatch::SameSlot(slot))
             }
-            5 => Ok(Mismatch::Quirks { ours: input.u64()?, theirs: input.u64()? }),
             tag => Err(CodecError::BadTag { tag, expected: "mismatch kind", at }),
         }
     }

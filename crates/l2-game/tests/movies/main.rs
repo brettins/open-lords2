@@ -68,6 +68,9 @@ fn realms() -> Game {
         // *Defeat!* with it.
         g.kingdom.counties[7 + realm].owner = realm as u8;
     }
+    // #257: a season letter opens a window; no flood (`DRYNESS_LADDER`), no unrest.
+    g.kingdom.counties[8].dryness = 40;
+    g.kingdom.counties[8].happiness = 70;
     g.kingdom.realms[1].is_human = true;
     g.kingdom.realms[1].lord = 1;
     g.kingdom.year = movie::FIRST_YEAR + 1;

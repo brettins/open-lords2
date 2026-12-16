@@ -69,7 +69,7 @@ fn a_destroyed_army_frees_its_band_for_hire() {
     let mut b = bands.band_raw(1);
     b.hired_by = a as u16;
     bands.set_band_raw(1, b);
-    destroy(T, &mut counties, &mut units, &mut realms, &mut names, &mut bands, a, 0);
+    destroy(T, &mut units, &mut counties, &mut realms, &mut names, &mut bands, a, 0);
     assert!(bands.band_raw(1).is_available(), "the band walks the map again");
 }
 
@@ -86,6 +86,6 @@ fn a_destroyed_army_leaves_its_countys_troop_count() {
     units.recount_county_troops(&mut counties, &realms);
     assert_eq!(counties[1].friendly_troops, 400);
     let mut bands = crate::mercenary::MercenaryBands::none();
-    destroy(T, &mut counties, &mut units, &mut realms, &mut names, &mut bands, a, 0);
+    destroy(T, &mut units, &mut counties, &mut realms, &mut names, &mut bands, a, 0);
     assert_eq!(counties[1].friendly_troops, 0);
 }

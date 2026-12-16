@@ -250,7 +250,7 @@ pub fn nearest(palette: &Palette, rgb: [u8; 3]) -> u8 {
 }
 
 pub fn frame_size(sheet: &Sheet, index: usize) -> Option<(u16, u16)> {
-    sheet.frame(index).map(|f: DecodedFrame| (f.width, f.height))
+    sheet.frame(index).map(|f| (f.width, f.height))
 }
 
 #[cfg(test)]

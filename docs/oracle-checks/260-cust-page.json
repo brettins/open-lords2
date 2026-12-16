@@ -1,0 +1,12 @@
+{ "reviewed": "d62627e445472b148a0c0368387bac7ea4824f97",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/press/mod.rs", "line": 60,
+      "address": "0x004DE000", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/press/mod.rs", "line": 60,
+      "address": "0x004DD130", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/press/mod.rs", "line": 69,
+      "address": "0x0040DA1E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/press/press.rs", "line": 299,
+      "address": "0x0040DA1E", "verdict": "match", "note": "" }
+  ] }

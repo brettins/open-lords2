@@ -165,7 +165,7 @@ pub mod category {
     /// name.
     pub const COUNTY_PORTRAIT: u8 = 0x02;
     /// County name, then the group's label, then the body.
-    pub const COUNTY_NOTICE: u8 = 0x03;
+    pub const COUNTY_NOTICE: u8 = l2_kingdom::mob::CATEGORY_COUNTY_NOTICE;
     /// **The floating tip.** Placed at the click (`DAT_0053F0A0`), no OK button, and
     /// dismissed only by its own timer.
     pub const TIP: u8 = 0x04;
@@ -188,12 +188,12 @@ pub mod category {
     /// A county event, with an event-specific number line under the body.
     pub const EVENT: u8 = 0x0F;
     /// County name, group label, body — the taller cousin of [`COUNTY_NOTICE`].
-    pub const COUNTY_TALL: u8 = 0x10;
+    pub const COUNTY_TALL: u8 = l2_kingdom::report::CATEGORY_COUNTY_TALL;
     /// **The garrison prompt** — *"Cannot garrison castle."*, group 166,
     /// answered by `FUN_004376BB` (`0x004376BB`), which opens the divide screen.
     pub const GARRISON_PROMPT: u8 = 0x11;
     /// Castle building progress, group 163, with four sub-arms.
-    pub const CASTLE: u8 = 0x12;
+    pub const CASTLE: u8 = l2_kingdom::report::CATEGORY_CASTLE;
     /// **The help window**, groups `0x123 ..= 0x127`, whose geometry comes out
     /// of the table at `g_helpWindowGeom` (`0x004D6EB8`).
     pub const HELP: u8 = 0x13;

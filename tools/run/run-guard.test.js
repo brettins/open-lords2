@@ -75,6 +75,7 @@ test('a display, synthetic input or a bare game outside the wrapper is refused',
   blocked('DISPLAY=:99 target/debug/l2-game "$LORDS2_DIR"');
   blocked('tools/run/play.sh --release "$LORDS2_DIR"');
   blocked('bash tools/run/play.sh --release "$LORDS2_DIR"');
+  blocked('tools/run/play-latest.sh "$LORDS2_DIR"');
   blocked('watch -n1 xdotool key a');
   blocked('echo a | xargs -I{} xdotool key {}');
   blocked('function f { xdotool key a; }; f');

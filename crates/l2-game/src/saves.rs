@@ -68,10 +68,13 @@ pub fn dir() -> Option<PathBuf> {
     if let Some(d) = SCOPED.with(|s| s.borrow().clone()) {
         return Some(d);
     }
-    if let Ok(v) = std::env::var(DIR_VAR) {
-        if !v.is_empty() {
-            return Some(PathBuf::from(v));
-        }
+    unscoped(std::env::var(DIR_VAR).ok().as_deref())
+}
+
+/// C301, #274: [`dir`] outside a scope, by the value of `LORDS2_SAVES`.
+pub fn unscoped(var: Option<&str>) -> Option<PathBuf> {
+    if let Some(v) = var.filter(|v| !v.is_empty()) {
+        return Some(PathBuf::from(v));
     }
     if !PROFILE.load(std::sync::atomic::Ordering::Relaxed) {
         return None;
@@ -121,6 +124,12 @@ fn data_home() -> Option<PathBuf> {
                 return Some(PathBuf::from(v));
             }
         }
+    }
+    // [D] ours, #313: macOS keeps per-user app data in ~/Library/Application Support;
+    // Finder hides `~/.local`.
+    if cfg!(target_os = "macos") {
+        let home = std::env::var("HOME").ok().filter(|h| !h.is_empty())?;
+        return Some(PathBuf::from(home).join("Library").join("Application Support"));
     }
     if let Ok(v) = std::env::var("XDG_DATA_HOME") {
         if !v.is_empty() {

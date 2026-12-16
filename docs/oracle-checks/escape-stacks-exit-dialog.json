@@ -1,0 +1,14 @@
+{ "reviewed": "ef7279d042c188171b4e00a993f4ffa1d35d0fb2",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screen/machine/state.rs", "line": 160,
+      "address": "0x004B29BE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screen/machine/state.rs", "line": 162,
+      "address": "0x004343F8", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screen/machine/state.rs", "line": 171,
+      "address": "0x004B29BE", "verdict": "departure",
+      "note": "original re-opens Menu_Quit over screen 0x1E; ours opens nothing while a Confirm is on the stack; marked [I] N14, no [D] or C-number" },
+    { "file": "crates/l2-game/src/screens/confirm.rs", "line": 204,
+      "address": "0x00434E1F", "verdict": "departure",
+      "note": "original has no Escape answer on screen 0x1E; ours runs the open box's No arm; marked [I] N14, no [D] or C-number" }
+  ] }

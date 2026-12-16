@@ -79,6 +79,22 @@ impl Lobby {
         self
     }
 
+    /// #300: the host's rule fixes, in every `Roster` it sends.
+    pub fn with_fixes(mut self, fixes: u64) -> Lobby {
+        if self.role == Role::Host {
+            self.roster.fixes = fixes;
+        }
+        self
+    }
+
+    /// #300: the host's battlefield zoom, as [`Lobby::with_fixes`].
+    pub fn with_far_battles(mut self, far: bool) -> Lobby {
+        if self.role == Role::Host {
+            self.roster.far_battles = far;
+        }
+        self
+    }
+
     /// The host's game setup, carried to every peer in `Start`.
     pub fn with_setup(mut self, setup: Vec<u8>) -> Lobby {
         self.setup = setup;

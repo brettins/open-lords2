@@ -57,7 +57,13 @@ fn a_loaded_game_offers_and_hires_the_band_its_save_has_standing_in_the_county()
 
     let realm = g.kingdom.realms[player].clone();
     let basket = l2_kingdom::LevyBasket::seed(&realm, 50);
+    let counted = g.kingdom.counties[1].friendly_troops;
     let id = g.raise_army(county, &basket, 0, Some(2)).expect("the county raises an army with the band");
+    assert_eq!(
+        g.kingdom.counties[1].friendly_troops,
+        counted + 50 + 200,
+        "#291: the county's troop count holds the levy and the band as soon as it is hired; ablate `raise_army`'s `recount_county_troops` and this fails"
+    );
     let unit = g.kingdom.campaign.units.get(id).expect("the army");
     assert_eq!(
         unit.mercenaries,

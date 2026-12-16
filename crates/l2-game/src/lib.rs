@@ -35,6 +35,7 @@ pub mod scenario;
 pub mod saved_battle;
 pub mod screen;
 pub mod screens;
+pub mod season_letters;
 pub mod setup;
 pub mod shell;
 pub mod text;

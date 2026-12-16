@@ -42,6 +42,14 @@ fn the_battlefield_page_is_displays_box_with_the_zoom_and_the_view_box() {
     assert!(!game.prefs.battle_zoomed_out);
     assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
     assert!(game.prefs.battle_zoomed_out, "C291's row, moved here");
+    // #300. Ablation: the `BattleZoom if ctx.game.net.lockstep` arm in `toggle`.
+    game.net.lockstep = true;
+    assert!(!options::value(Setting::BattleZoom, &Ctx { game: &mut game, assets: &assets }), "the host's, not this seat's");
+    assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
+    assert!(game.prefs.battle_zoomed_out, "a network game holds the row");
+    let said = game.net.notice.take().map(|(text, _)| text);
+    assert_eq!(said.as_deref(), Some(l2_game::screens::battlefield::ZOOM_HELD), "and says why");
+    game.net.lockstep = false;
     let mut canvas = l2_view::Canvas::screen();
     screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
 }

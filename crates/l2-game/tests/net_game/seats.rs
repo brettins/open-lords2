@@ -6,7 +6,7 @@ use l2_game::setup::{SetupOptions, Settings};
 use l2_game::Game;
 use l2_kingdom::tables::Tables;
 use l2_net::{
-    decode_all, state_hash, Canonical, Lobby, LobbyError, Loopback, Message, Mismatch, PeerId,
+    decode_all, state_hash, Canonical, Lobby, LobbyError, Loopback, Message, PeerId,
     PlayerSlot, Quirks, Start, Transport,
 };
 
@@ -31,15 +31,15 @@ pub fn setup() -> net::Setup {
 }
 
 /// The host and one client over `Loopback`, each lobby fed only bytes.
-fn lobbies(client_quirks: Quirks) -> (Result<Start, LobbyError>, Option<Start>) {
+fn lobbies(host_fixes: Quirks) -> (Result<Start, LobbyError>, Option<Start>) {
     let tables = Tables::DEFAULT;
     let net = Loopback::with_peers(&[PeerId(0), PeerId(1)]);
     let (mut a, mut b) = (net.endpoint(PeerId(0)), net.endpoint(PeerId(1)));
     let (s0, s1) = (PlayerSlot::new(0), PlayerSlot::new(1));
-    let h0 = net::hello(&settings(Quirks::FAITHFUL), &tables, WORLD_SEED, s0);
-    let h1 = net::hello(&settings(client_quirks), &tables, WORLD_SEED, s1);
+    let h0 = net::hello(&tables, WORLD_SEED, s0);
+    let h1 = net::hello(&tables, WORLD_SEED, s1);
     let host = Lobby::host(h0, "Richard").unwrap().with_shield(4).with_unseated_gold(333);
-    let host = host.with_setup(setup().encode());
+    let host = host.with_setup(setup().encode()).with_fixes(host_fixes.bits());
     let mut host = host;
     let mut client = Lobby::join(h1, "Matilda").unwrap().with_shield(4);
     client.greet().unwrap();
@@ -79,15 +79,18 @@ fn a_send(from: &mut l2_net::Endpoint, to: PeerId, m: &Message) {
 
 /// Each peer builds from its own copy of `Start`, under its own wall clock.
 pub fn two_worlds(assets: &mut Assets) -> (Game, Game) {
-    let (host, client) = lobbies(Quirks::FAITHFUL);
+    worlds_fixing(assets, Quirks::FAITHFUL)
+}
+
+fn worlds_fixing(assets: &mut Assets, host_fixes: Quirks) -> (Game, Game) {
+    let (host, client) = lobbies(host_fixes);
     let (host, client) = (host.expect("the lobby starts"), client.expect("Start arrived"));
     assert_eq!(host, client);
     let mut build = |start: &Start, me: u8, clock: i64| {
         assets.wall_clock = Some(clock);
         let slot = PlayerSlot::new(me);
-        let mut g = net::new_game(assets, start, slot, Quirks::FAITHFUL, Tables::DEFAULT)
-            .expect("England builds");
-        let origin = net::replay::Origin { start: start.clone(), quirks: Quirks::FAITHFUL };
+        let mut g = net::new_game(assets, start, slot, Tables::DEFAULT).expect("England builds");
+        let origin = net::replay::Origin { start: start.clone() };
         g.net.origin = Some(Box::new(origin));
         g
     };
@@ -110,17 +113,22 @@ fn two_lobbies_over_loopback_build_one_world() {
     assert_eq!(realms[4].gold, 333, "an unseated realm holds the host's carried gold");
 }
 
-/// D-12. Ablation: `quirks` in `net::hello`.
+/// #300, D-12: every peer's world plays the fixes in the host's roster.
+/// Ablation: `fixes(&start.roster)` in `net::new_game`.
 #[test]
-fn a_quirks_mismatch_is_refused() {
-    let (host, client) = lobbies(Quirks::FIXED);
-    let Err(LobbyError::Incompatible(why)) = host else { panic!("started: {host:?}") };
-    assert!(matches!(why[..], [Mismatch::Quirks { .. }]), "{why:?}");
-    assert!(client.is_none());
+fn both_worlds_play_the_hosts_fixes() {
+    let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
+    let mut chosen = Quirks::FAITHFUL;
+    chosen.set_reproduced(l2_net::Quirk::HarvestIgnoresLabourCap, false);
+    let (a, b) = worlds_fixing(&mut assets, chosen);
+    assert_eq!(a.kingdom.options.quirks, chosen.online());
+    assert_eq!(b.kingdom.options.quirks, chosen.online());
+    let (a, b) = (NetGame::new(a), NetGame::new(b));
+    assert_eq!(state_hash(&a), state_hash(&b));
 }
 
 /// Issue #15: a network world plays B109 fixed though both lobbies sent faithful.
-/// Ablation: `quirks.online()` in `net::new_game`.
+/// Ablation: `.online()` in `net::fixes`.
 #[test]
 fn a_network_world_plays_the_online_fixes() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };

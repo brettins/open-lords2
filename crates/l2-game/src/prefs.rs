@@ -76,8 +76,8 @@ const KEYS: &[(&str, &str)] = &[
     ("SharpText", "ours"), // [D] ours: C259 sharp text.
     ("Wide", "ours"), // [D] ours: C282 widescreen.
     ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
-    ("TipsOnce", "ours"), // [D] ours: C301 each tip once, and the tips read.
-    ("TipsRead", "ours"),
+    ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
+    ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
     ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
@@ -232,7 +232,6 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "Wide" => p.wide = v != 0,
         "VideoScanlines" => p.video_scanlines = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
-        "TipsRead" => p.tips_read = v as u32 & crate::tip::READ_MASK,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
@@ -305,10 +304,8 @@ pub fn decode(text: &str) -> Prefs {
 /// which is the original's `__open` returning -1.
 pub fn load() -> Prefs {
     let Some(path) = path() else { return Prefs::default() };
-    match std::fs::read_to_string(&path) {
-        Ok(text) => decode(&text),
-        Err(_) => Prefs::default(),
-    }
+    let text = std::fs::read_to_string(&path).ok();
+    Prefs { tips_read: crate::tip::kept::load(&path, text.is_some()), ..text.as_deref().map_or_else(Prefs::default, decode) }
 }
 
 /// `Options_Save`. [D] ours: called whenever the block changes, not once after
@@ -342,7 +339,10 @@ fn write(p: &Prefs, install: Option<&Path>) -> Result<PathBuf, crate::saves::Err
     if let Some(d) = install {
         text.push_str(&format!("{INSTALL_KEY}={}\n", d.display()));
     }
+    // [D] C301, #187: the record first; its failure waits for `Options_Save` 0x004AE15F's own write.
+    let kept = crate::tip::kept::save(&path, p.tips_read);
     crate::saves::replace(&path, text.as_bytes())?;
+    kept?;
     Ok(path)
 }
 

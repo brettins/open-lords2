@@ -122,6 +122,10 @@ fn a_winning_attacker_takes_the_county_from_a_marked_defence() {
     units.get_mut(d).unwrap().defence_mark = 1;
     counties[2].owner = 0;
     units.get_mut(a).unwrap().moves_used = 8;
+    units.get_mut(a).unwrap().county = 2;
+    units.get_mut(d).unwrap().county = 2;
+    units.recount_county_troops(&mut counties, &realms);
+    assert_eq!(counties[2].friendly_troops + counties[2].enemy_troops, 150);
 
     let v = Verdict::a_won(a, d);
     let after =
@@ -131,6 +135,11 @@ fn a_winning_attacker_takes_the_county_from_a_marked_defence() {
     assert_eq!(counties[2].owner, 1, "the county changed hands");
     assert!(after.loser_destroyed);
     assert!(units.get(d).is_none(), "the loser is gone");
+    assert_eq!(
+        counties[2].friendly_troops + counties[2].enemy_troops,
+        100,
+        "#293: the dead leave the county's count; ablate `destroy`'s `recount_county_troops` and this fails"
+    );
     assert_eq!(
         units.get(a).unwrap().moves_used,
         16,

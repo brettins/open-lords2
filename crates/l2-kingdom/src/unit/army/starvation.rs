@@ -75,7 +75,7 @@ pub fn starve(
         } else {
             out.push(crate::report::Message::ArmyStarving { realm, unit: id, county: county_id, stage });
             outcomes.push((id, Starvation::Perished));
-            destroy(t, counties, units, realms, names, bands, id, difficulty);
+            destroy(t, units, counties, realms, names, bands, id, difficulty);
         }
     }
     outcomes

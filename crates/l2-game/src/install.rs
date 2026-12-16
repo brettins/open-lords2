@@ -64,6 +64,17 @@ pub fn common_linux(home: &Path) -> Vec<PathBuf> {
     ]
 }
 
+/// [D] ours, #313: `<folder>/open-lords2.app/Contents/MacOS/l2-game` -> `<folder>`.
+pub fn beside_bundle(exe: &Path) -> Option<PathBuf> {
+    let app = exe.ancestors().find(|a| a.extension().is_some_and(|e| e == "app"))?;
+    app.parent().map(PathBuf::from)
+}
+
+/// The folder a player would call "beside the game".
+pub fn exe_dir(exe: &Path) -> Option<PathBuf> {
+    beside_bundle(exe).or_else(|| exe.parent().map(PathBuf::from))
+}
+
 /// The first candidate that [`is_install`]; order is the caller's.
 pub fn first(candidates: impl IntoIterator<Item = (Source, PathBuf)>) -> Option<(Source, PathBuf)> {
     candidates.into_iter().find(|(_, d)| is_install(d))
@@ -120,6 +131,15 @@ mod tests {
         assert!(c.iter().all(|d| d.starts_with("/home/p")));
         assert!(c.contains(&PathBuf::from("/home/p/.local/share/Steam/steamapps/common/Lords of the Realm II")));
         assert!(c.contains(&PathBuf::from("/home/p/Games/Heroic/Lords of the Realm II")));
+    }
+
+    /// #313. Ablation: `beside_bundle(exe).or_else(` in `exe_dir`.
+    #[test]
+    fn beside_a_mac_bundle_is_the_folder_holding_the_app() {
+        let exe = Path::new("/Users/p/Games/open-lords2.app/Contents/MacOS/l2-game");
+        assert_eq!(exe_dir(exe), Some(PathBuf::from("/Users/p/Games")));
+        assert_eq!(beside_bundle(Path::new("/opt/l2/l2-game")), None);
+        assert_eq!(exe_dir(Path::new("/opt/l2/l2-game")), Some(PathBuf::from("/opt/l2")));
     }
 
     // Windows paths: on Linux `PathBuf::from(r"D:\PF86\Steam")` is one component.

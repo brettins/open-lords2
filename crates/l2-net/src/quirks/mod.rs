@@ -72,6 +72,7 @@
 //! **not** variants here — they are rows in that catalogue marked unswitchable,
 //! with the reason written down.
 
+mod detail;
 mod impls;
 pub use impls::Section;
 
@@ -127,11 +128,8 @@ pub enum Quirk {
     /// the top rung passes.
     AnyAleFillsATinyVillage = 4,
 
-    /// **B11a** — an unowned county trading on its own account is checked for
-    /// neither stock nor gold. Both guards in `Merchant_Trade` are inside
-    /// `if (realm != 0)`,
-    /// buys with a purse it has already emptied.
-    UnownedCountyTradesUnchecked = 5,
+    // Bit 5 retired, never reuse: B11a retracted, `Merchant_Trade` `0x004284CE` is reached with
+    // realm 0 only from `Ai_BuyGood` `0x004A4B12`, behind its purse test (#299).
 
     // Bit 6 retired, never reuse: B12 retracted, `Industry_ToggleFromMap`
     // `0x0043D309` calls the guarded share setter again with the new switch.
@@ -285,7 +283,7 @@ mod tests {
         assert_eq!(Quirk::FoundWeaponFollowsCountyId.bit(), 2);
         assert_eq!(Quirk::EmpireTaxHappinessWraps.bit(), 3);
         assert_eq!(Quirk::AnyAleFillsATinyVillage.bit(), 4);
-        assert_eq!(Quirk::UnownedCountyTradesUnchecked.bit(), 5);
+        assert!(Quirk::ALL.iter().all(|q| q.bit() != 5), "bit 5 is B11a's, retired");
         assert!(Quirk::ALL.iter().all(|q| q.bit() != 6), "bit 6 is B12's, retired");
         assert_eq!(Quirk::InflowListHasNoBreak.bit(), 7);
         assert_eq!(Quirk::ExtinctCountyRecordsNegativeDeaths.bit(), 8);

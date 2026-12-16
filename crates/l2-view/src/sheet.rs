@@ -1,12 +1,13 @@
 
 use std::cell::RefCell;
+use std::sync::Arc;
 
 use l2_formats::{DecodedFrame, Pl8, Result};
 
 pub struct Sheet {
     bytes: Vec<u8>,
     count: usize,
-    frames: RefCell<Vec<Option<DecodedFrame>>>,
+    frames: RefCell<Vec<Option<Arc<DecodedFrame>>>>,
 }
 
 impl Sheet {
@@ -20,7 +21,8 @@ impl Sheet {
         self.count
     }
 
-    pub fn frame(&self, index: usize) -> Option<DecodedFrame> {
+    /// #232: shared, so a blit copies no frame.
+    pub fn frame(&self, index: usize) -> Option<Arc<DecodedFrame>> {
         l2_net::trace_do!(l2_net::trace_draw::frame_of(self.bytes.as_ptr() as usize, index););
         if index >= self.count {
             return None;
@@ -28,7 +30,7 @@ impl Sheet {
         if let Some(f) = &self.frames.borrow()[index] {
             return Some(f.clone());
         }
-        let decoded = Pl8::parse(&self.bytes).ok()?.decode(index).ok()?;
+        let decoded = Arc::new(Pl8::parse(&self.bytes).ok()?.decode(index).ok()?);
         self.frames.borrow_mut()[index] = Some(decoded.clone());
         Some(decoded)
     }

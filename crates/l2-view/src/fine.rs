@@ -1,7 +1,8 @@
 //! #114, C291 `[D]` ours: the zoomed-out battlefield's plane, [`FINE`] x the frame's
 //! pixels, so 32-pixel art drawn at half size keeps every pixel. A frame pixel whose
 //! block is `on` presents from `plane`; any later write to it turns it off, as C259's
-//! sharp text. Presentation only.
+//! sharp text. #276: the bugs page's list is drawn on it too, over [`Canvas::fine_seed`]'s
+//! copy of the frame. Presentation only.
 
 use crate::canvas::{Canvas, Clip};
 
@@ -19,22 +20,43 @@ impl Canvas {
         if self.fine.as_ref().is_none_or(|f| f.plane.width != w || f.plane.height != h) {
             self.fine = Some(Box::new(Fine { plane: Canvas::new(w, h), on: vec![false; self.width * self.height] }));
         }
-        let origin = self.origin * FINE as i32;
+        let (origin, origin_y) = (self.origin * FINE as i32, self.origin_y * FINE as i32);
         let f = self.fine.as_mut().unwrap();
-        f.plane.origin = origin;
+        (f.plane.origin, f.plane.origin_y) = (origin, origin_y);
         &mut f.plane
     }
 
     /// C291: the frame keeps each block's top-left pixel for what reads it alone.
     pub fn fine_claim(&mut self, r: Clip) {
         let w = self.width;
-        let (x0, x1) = ((r.x0 + self.origin).clamp(0, w as i32) as usize, (r.x1 + self.origin).clamp(0, w as i32) as usize);
-        let (y0, y1) = (r.y0.clamp(0, self.height as i32) as usize, r.y1.clamp(0, self.height as i32) as usize);
+        let (x0, y0, x1, y1) = self.clipped(r.x0, r.y0, r.x1, r.y1);
+        let Some(f) = self.fine.as_mut() else { return };
+        if x0 >= x1 {
+            return;
+        }
+        for y in y0..y1 {
+            let from = &f.plane.pixels[y * FINE * w * FINE + x0 * FINE..];
+            for (to, &px) in self.pixels[y * w + x0..y * w + x1].iter_mut().zip(from.iter().step_by(FINE)) {
+                *to = px;
+            }
+            f.on[y * w + x0..y * w + x1].fill(true);
+        }
+    }
+
+    /// #276 `[D]` ours: the frame's pixels under `r` doubled into the plane, so text drawn
+    /// fine keeps the art it sits on.
+    pub fn fine_seed(&mut self, r: Clip) {
+        self.fine_plane();
+        let w = self.width;
+        let (x0, y0, x1, y1) = self.clipped(r.x0, r.y0, r.x1, r.y1);
         let Some(f) = self.fine.as_mut() else { return };
         for y in y0..y1 {
             for x in x0..x1 {
-                self.pixels[y * w + x] = f.plane.pixels[y * FINE * w * FINE + x * FINE];
-                f.on[y * w + x] = true;
+                let c = self.pixels[y * w + x];
+                for d in 0..FINE {
+                    let at = (y * FINE + d) * w * FINE + x * FINE;
+                    f.plane.pixels[at..at + FINE].fill(c);
+                }
             }
         }
     }
@@ -75,5 +97,23 @@ mod tests {
         assert_eq!(rgba[(2 * 8 + 3) * 4], 3, "a write over the field covers the plane");
         c.clear(0);
         assert!(!c.has_fine());
+    }
+
+    /// #276. Ablation, run: `fine_seed` writing one pixel of each block, not all four;
+    /// `fine_plane` without `origin_y`; `clipped` without it.
+    #[test]
+    fn a_seeded_block_is_the_frames_pixel_doubled_under_a_lift() {
+        let mut c = Canvas::new(4, 6);
+        c.clear(5);
+        c.origin_y = 2;
+        c.put(1, 2, 8);
+        c.fine_seed(Clip::new(0, 0, 4, 4));
+        let p = c.fine_plane();
+        assert_eq!([p.at(2, 4), p.at(3, 4), p.at(2, 5), p.at(3, 5)], [8; 4]);
+        assert_eq!(p.at(4, 4), 5);
+        assert!(!c.has_fine(), "a seed alone claims nothing");
+        c.fine_claim(Clip::new(0, 0, 4, 4));
+        let on = &c.fine.as_ref().unwrap().on;
+        assert!(!on[4] && on[2 * 4] && on[5 * 4 + 3], "the claim is the lifted rows 2..6");
     }
 }

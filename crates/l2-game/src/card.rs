@@ -1,0 +1,239 @@
+//! [D] ours, #237: the frame's indices sent to the graphics card as they are, one byte a
+//! pixel, and resolved through the palette there. `Machine::present` and
+//! `Canvas::to_rgba_at` stay as the picture's definition; `card_check.rs` holds this to them.
+
+use l2_view::Canvas;
+use pixels::wgpu;
+
+const UNIFORM_BYTES: u64 = 32;
+
+/// One frame to show: `k` screen pixels a logical one, `origin` its top-left on the
+/// target, `shown` the logical columns not blacked (`Machine::shown`).
+pub(crate) struct Shot<'a> {
+    pub canvas: &'a Canvas,
+    pub palette: &'a l2_formats::Palette,
+    pub k: u32,
+    pub origin: (i32, i32),
+    pub shown: (u32, u32),
+}
+
+struct Planes {
+    size: (usize, usize),
+    sharp: bool,
+    fine: bool,
+    frame: wgpu::Texture,
+    mask: wgpu::Texture,
+    hi: wgpu::Texture,
+    far: wgpu::Texture,
+    bind: wgpu::BindGroup,
+}
+
+pub(crate) struct Card {
+    pipeline: wgpu::RenderPipeline,
+    layout: wgpu::BindGroupLayout,
+    uniform: wgpu::Buffer,
+    palette: wgpu::Texture,
+    planes: Option<Planes>,
+    mask: Vec<u8>,
+    srgb: bool,
+}
+
+fn texture(device: &wgpu::Device, w: usize, h: usize, format: wgpu::TextureFormat) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("l2_card_plane"),
+        size: wgpu::Extent3d { width: w.max(1) as u32, height: h.max(1) as u32, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    })
+}
+
+fn write(queue: &wgpu::Queue, t: &wgpu::Texture, bytes: &[u8], texel: u32) {
+    let size = t.size();
+    queue.write_texture(
+        wgpu::TexelCopyTextureInfo { texture: t, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+        bytes,
+        wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(size.width * texel), rows_per_image: Some(size.height) },
+        size,
+    );
+}
+
+impl Card {
+    /// `None` for a target this does not know how to write bytes to.
+    pub(crate) fn new(device: &wgpu::Device, target: wgpu::TextureFormat) -> Option<Card> {
+        use wgpu::TextureFormat as F;
+        let srgb = match target {
+            F::Rgba8UnormSrgb | F::Bgra8UnormSrgb => true,
+            F::Rgba8Unorm | F::Bgra8Unorm => false,
+            _ => return None,
+        };
+        let source = format!(
+            "const SCALE: u32 = {}u;\nconst FINE: u32 = {}u;\n{}",
+            l2_view::sharp::SCALE,
+            l2_view::fine::FINE,
+            include_str!("card.wgsl")
+        );
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("l2_card_shader"),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
+        });
+        let plane = |binding| wgpu::BindGroupLayoutEntry {
+            binding,
+            visibility: wgpu::ShaderStages::FRAGMENT,
+            ty: wgpu::BindingType::Texture {
+                sample_type: wgpu::TextureSampleType::Uint,
+                multisampled: false,
+                view_dimension: wgpu::TextureViewDimension::D2,
+            },
+            count: None,
+        };
+        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("l2_card_layout"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(UNIFORM_BYTES),
+                    },
+                    count: None,
+                },
+                plane(1),
+                plane(2),
+                plane(3),
+                plane(4),
+                plane(5),
+            ],
+        });
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("l2_card_pipeline_layout"),
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
+        });
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("l2_card_pipeline"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &module,
+                entry_point: Some("vs_main"),
+                buffers: &[],
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+            },
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            fragment: Some(wgpu::FragmentState {
+                module: &module,
+                entry_point: Some("fs_main"),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                targets: &[Some(wgpu::ColorTargetState { format: target, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        });
+        let uniform = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("l2_card_uniform"),
+            size: UNIFORM_BYTES,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let palette = texture(device, 256, 1, F::Rgba8Uint);
+        Some(Card { pipeline, layout, uniform, palette, planes: None, mask: Vec::new(), srgb })
+    }
+
+    fn planes(&mut self, device: &wgpu::Device, canvas: &Canvas) -> &Planes {
+        let (size, sharp, fine) = ((canvas.width, canvas.height), canvas.is_sharp(), canvas.fine.is_some());
+        if self.planes.as_ref().is_some_and(|p| (p.size, p.sharp, p.fine) == (size, sharp, fine)) {
+            return self.planes.as_ref().unwrap();
+        }
+        self.planes = None;
+        let (w, h) = size;
+        let r8 = wgpu::TextureFormat::R8Uint;
+        let (s, f) = (l2_view::sharp::SCALE, l2_view::fine::FINE);
+        let frame = texture(device, w, h, r8);
+        let mask = texture(device, w, h, r8);
+        let hi = if sharp { texture(device, w * s, h * s, r8) } else { texture(device, 1, 1, r8) };
+        let far = if fine { texture(device, w * f, h * f, r8) } else { texture(device, 1, 1, r8) };
+        let view = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
+        let views = [view(&frame), view(&mask), view(&hi), view(&far), view(&self.palette)];
+        let mut entries = vec![wgpu::BindGroupEntry { binding: 0, resource: self.uniform.as_entire_binding() }];
+        for (i, v) in views.iter().enumerate() {
+            entries.push(wgpu::BindGroupEntry { binding: i as u32 + 1, resource: wgpu::BindingResource::TextureView(v) });
+        }
+        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("l2_card_bind_group"),
+            layout: &self.layout,
+            entries: &entries,
+        });
+        self.planes.insert(Planes { size, sharp, fine, frame, mask, hi, far, bind })
+    }
+
+    /// The frame's planes and palette, as they stand, to the card.
+    pub(crate) fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, shot: &Shot) {
+        let c = shot.canvas;
+        let sharp = c.sharp.as_ref();
+        let fine = c.fine.as_ref();
+        let mut mask = std::mem::take(&mut self.mask);
+        mask.clear();
+        mask.resize(c.width * c.height, 0);
+        if let Some(s) = sharp {
+            for (m, &on) in mask.iter_mut().zip(&s.on) {
+                *m = on as u8;
+            }
+        }
+        // `rows_to_rgba`: a sharp block covers a fine one.
+        if let Some(f) = fine {
+            for (m, &on) in mask.iter_mut().zip(&f.on) {
+                *m |= (on as u8) << 1;
+            }
+        }
+        let p = self.planes(device, c);
+        write(queue, &p.frame, &c.pixels, 1);
+        write(queue, &p.mask, &mask, 1);
+        if let Some(s) = sharp.filter(|s| s.on.contains(&true)) {
+            write(queue, &p.hi, &s.hi, 1);
+        }
+        if let Some(f) = fine.filter(|f| f.on.contains(&true)) {
+            write(queue, &p.far, &f.plane.pixels, 1);
+        }
+        self.mask = mask;
+        let mut rgba = [0u8; 256 * 4];
+        for (i, px) in rgba.chunks_exact_mut(4).enumerate() {
+            px[..3].copy_from_slice(&shot.palette.rgb(i as u8));
+            px[3] = 0xff;
+        }
+        write(queue, &self.palette, &rgba, 4);
+        let words = [shot.origin.0 as u32, shot.origin.1 as u32, shot.shown.0, shot.shown.1, shot.k.max(1), self.srgb as u32, 0, 0];
+        let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+        queue.write_buffer(&self.uniform, 0, &bytes);
+    }
+
+    /// The uploaded frame onto `target`, black round it.
+    pub(crate) fn draw(&self, encoder: &mut wgpu::CommandEncoder, target: &wgpu::TextureView) {
+        let Some(p) = self.planes.as_ref() else { return };
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("l2_card_pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: target,
+                resolve_target: None,
+                ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+                depth_slice: None,
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, &p.bind, &[]);
+        pass.draw(0..3, 0..1);
+    }
+}
+
+#[path = "card_check.rs"]
+pub(crate) mod check;

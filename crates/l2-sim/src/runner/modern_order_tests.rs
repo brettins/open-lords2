@@ -99,3 +99,42 @@ fn a_group_order_at_the_keeps_flag_sends_every_unit_to_its_cell() {
         assert_eq!((u.target_x, u.target_y), (40, 30));
     }
 }
+
+/// `[I]` ours, #239. The man a reform gave the flag's cell is lost; the unit's next free man is
+/// sent within `FLAG_LOOK` frames, not at the next `reTarg` (500, `0x00489401`). Ablation:
+/// `self.keep_men_on_the_flag()` out of `modern_sweep`.
+#[test]
+fn a_modern_unit_ordered_at_the_flag_sends_another_man_when_the_first_is_lost() {
+    let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 1)]);
+    let mine = unit_of_troop(&r, Troop::Swordsmen);
+    let foe = unit_of_troop(&r, Troop::Peasants);
+    put(&mut r, mine, 38, 38);
+    put(&mut r, foe, 70, 5);
+    r.siege.is_siege = true;
+    r.field.cells[30 * DIM + 40].flags = crate::siege::FLAG_KEEP;
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (40, 30), None, false);
+    r.run(crate::unit::REFORM_ON_ORDER as u32 + 2);
+    let sent: Vec<usize> = r.members(mine).into_iter().filter(|&m| r.fighters[m].target == (40, 30)).collect();
+    assert_eq!(sent.len(), 1, "one man holds the flag's cell");
+    let sim = r.fighters[sent[0]].sim;
+    r.sim.figures[sim].men = 0;
+    r.sim.figures[sim].state = State::Dead;
+    r.run(350);
+    assert!(r.tick < crate::unit::REFORM_INTERVAL as u32);
+    assert!(r.siege.broke_in, "nobody took his place before the next reform");
+}
+
+/// The rule is the besieger's: a garrison's units keep their shape round the keep. Ablation:
+/// the `SIDE_B` test of `group_dests`.
+#[test]
+fn a_garrisons_group_order_at_the_flag_keeps_its_shape() {
+    let mut r = duel(&[(Troop::Peasants, 1)], &[(Troop::Swordsmen, 4), (Troop::Pikemen, 4)]);
+    let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
+    put(&mut r, a, 20, 60);
+    put(&mut r, b, 50, 60);
+    r.siege.is_siege = true;
+    r.field.cells[30 * DIM + 40].flags = crate::siege::FLAG_KEEP;
+    r.command(FOE, &men(&r, &[a, b]), Verb::Move, (40, 30), None, false);
+    let dest = |u: usize| (r.units.get(u).target_x, r.units.get(u).target_y);
+    assert_ne!(dest(a), dest(b));
+}

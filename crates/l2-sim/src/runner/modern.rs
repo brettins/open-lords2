@@ -172,6 +172,7 @@ impl BattleRunner {
         let (x0, x1) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
         let (y0, y1) = (ys.clone().min().unwrap_or(0), ys.max().unwrap_or(0));
         let keep = self.siege.is_siege
+            && ids.first().is_some_and(|&u| self.units.get(u).side == SIDE_B)
             && self.field.at(at.0 as usize, at.1 as usize).flags & crate::siege::FLAG_KEEP != 0;
         let inside = keep || (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
         let centre = ((x0 + x1) / 2, (y0 + y1) / 2);
@@ -312,6 +313,7 @@ impl BattleRunner {
                 self.run_verb(unit, q.verb, q.at, q.target);
             }
         }
+        self.keep_men_on_the_flag();
     }
 
     /// Q271 `sc2`: touched (`BattleUnit_JoinMelee` `0x0048F079` without the `human` skip, in `join_melee`),
