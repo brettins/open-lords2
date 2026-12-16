@@ -13358,6 +13358,7 @@ either. Now `Machine::handle_event` opens no exit box while a `Confirm(_)` is on
 reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confirm_box.rs`
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
+
 **C311 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
 A player's report: units inside a fort's garrison could be selected on the map and shown a march
 path that never moved; the original never selects a garrison from the map. The cause was that

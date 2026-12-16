@@ -196,7 +196,7 @@ fn marching_an_army_across_a_border_moves_which_county_feeds_it() {
 }
 
 
-/// Issue #295. Ablation: `destroy(…)` for the doomed in `unit::starve`.
+/// Issue #295. Ablation: the fifth-season `destroy(…)` in `unit::starve`.
 #[test]
 fn a_starved_armys_band_is_free_to_hire_again() {
     let mut k = kingdom();
