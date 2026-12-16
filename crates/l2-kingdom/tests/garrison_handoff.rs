@@ -48,8 +48,7 @@ fn garrison(k: &mut Kingdom, owner: u8) -> usize {
     u.county = 1;
     u.home_county = 1;
     let g = k.campaign.units.spawn(u).expect("a free slot");
-    k.campaign.units.get_mut(g).expect("the garrison").garrison_county = 1;
-    k.counties[1].garrison_unit = g;
+    l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 1)]).expect("one garrison");
     g
 }
 
@@ -63,6 +62,8 @@ fn capture(k: &mut Kingdom, taker: u8) -> Capture {
         counties,
         realms,
         &mut campaign.units,
+        &mut campaign.names,
+        &mut campaign.mercenaries,
         taker,
         1,
         0,
@@ -89,10 +90,10 @@ fn a_captured_castles_garrison_marches_out_under_its_old_flag() {
 
     assert!(taken.governable, "realm 2 held nothing, so it may hold anything");
     assert_eq!(k.counties[1].owner, 2, "the county changed hands");
-    assert_eq!(k.counties[1].garrison_unit, 0, "the taker gets an empty castle");
+    assert_eq!(k.counties[1].garrison_unit(), 0, "the taker gets an empty castle");
     let u = k.campaign.units.get(g).expect("the men are not destroyed");
     assert_eq!(u.owner, 1, "FUN_00437535 writes no owner byte: the loser keeps the men");
-    assert_eq!(u.garrison_county, 0, "unit +0x198 cleared");
+    assert_eq!(u.garrison_county(), 0, "unit +0x198 cleared");
     assert_ne!(u.tile(), CASTLE, "off the castle tile");
     assert_eq!(u.men, 150, "and out with all of them");
     let Some(LeftCastle::Marched { tile, sortie }) = taken.garrison else {
@@ -144,7 +145,7 @@ fn a_captured_garrison_with_nowhere_to_stand_is_lost() {
 
     assert_eq!(taken.garrison, Some(LeftCastle::Destroyed));
     assert!(k.campaign.units.get(g).is_none(), "Army_Destroy");
-    assert_eq!(k.counties[1].garrison_unit, 0);
+    assert_eq!(k.counties[1].garrison_unit(), 0);
     assert_eq!(k.counties[1].owner, 2);
 }
 
@@ -162,9 +163,9 @@ fn the_takers_own_garrison_keeps_its_castle() {
     let taken = capture(&mut k, 2);
 
     assert_eq!(taken.garrison, None, "no hand-off");
-    assert_eq!(k.counties[1].garrison_unit, g, "county +0x1BC stands");
+    assert_eq!(k.counties[1].garrison_unit(), g, "county +0x1BC stands");
     let u = k.campaign.units.get(g).expect("in the castle still");
-    assert_eq!(u.garrison_county, 1);
+    assert_eq!(u.garrison_county(), 1);
     assert_eq!(u.tile(), CASTLE);
 }
 
@@ -183,10 +184,10 @@ fn a_county_too_far_to_govern_hands_its_garrison_off_too() {
 
     assert!(!taken.governable, "county 1 borders nothing of realm 2's");
     assert_eq!(k.counties[1].owner, 0, "County_MakeIndependent");
-    assert_eq!(k.counties[1].garrison_unit, 0);
+    assert_eq!(k.counties[1].garrison_unit(), 0);
     let u = k.campaign.units.get(g).expect("the men are not destroyed");
     assert_eq!(u.owner, 1, "still the loser's");
-    assert_eq!(u.garrison_county, 0);
+    assert_eq!(u.garrison_county(), 0);
     assert_ne!(u.tile(), CASTLE);
     assert!(matches!(taken.garrison, Some(LeftCastle::Marched { .. })));
 }

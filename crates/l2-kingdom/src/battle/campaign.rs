@@ -66,27 +66,23 @@ pub fn return_to_campaign(
     let Some(winner_unit) = units.get(winner).cloned() else { return out };
 
     if verdict.attacker_won {
-        if loser_unit.garrison_county != 0 {
-            if let Some(c) = counties.get_mut(county as usize) {
-                c.garrison_unit = 0;
-            }
+        if let Some(g) = crate::station::garrison(units, loser) {
+            crate::station::vacate(counties, units, g);
             out.captures[0] = Some(crate::conquest::change_owner(
-                t, counties, realms, units, winner_unit.owner, county, difficulty, map, explored,
-                restore,
+                t, counties, realms, units, names, bands, winner_unit.owner, county, difficulty, map,
+                explored, restore,
             ));
             out.county_taken_by = Some(winner_unit.owner);
         }
         if loser_unit.defence_mark != 0 {
             out.captures[1] = Some(crate::conquest::change_owner(
-                t, counties, realms, units, winner_unit.owner, county, difficulty, map, explored,
-                restore,
+                t, counties, realms, units, names, bands, winner_unit.owner, county, difficulty, map,
+                explored, restore,
             ));
             out.county_taken_by = Some(winner_unit.owner);
         }
-    } else if loser_unit.garrison_county != 0 {
-        if let Some(c) = counties.get_mut(county as usize) {
-            c.garrison_unit = 0;
-        }
+    } else if let Some(g) = crate::station::garrison(units, loser) {
+        crate::station::vacate(counties, units, g);
     }
 
     if let Some(w) = units.get_mut(winner) {
@@ -139,7 +135,7 @@ pub fn return_to_campaign(
         if let Some(l) = units.get_mut(loser) {
             l.besieging_county = 0;
         }
-        if let Some(g) = counties.get(county as usize).map(|c| c.garrison_unit) {
+        if let Some(g) = counties.get(county as usize).map(|c| c.garrison_unit()) {
             if let Some(g) = units.get_mut(g) {
                 if g.besieged_by == loser as u8 {
                     g.besieged_by = 0;

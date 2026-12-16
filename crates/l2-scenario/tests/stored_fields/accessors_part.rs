@@ -89,7 +89,7 @@ pub(super) fn accessors() -> Vec<(&'static str, Get)> {
         at("County+0x1AA", |k, i, _| k.counties[i].event_id as i64),
         at("County+0x1AD", |k, i, _| k.counties[i].mercenary_offer as i64),
         at("County+0x1B0", |k, i, _| k.counties[i].castle_switch as i64),
-        at("County+0x1BC", |k, i, _| k.counties[i].garrison_unit as i64),
+        at("County+0x1BC", |k, i, _| k.counties[i].garrison_unit() as i64),
         at("County+0x1C0", |k, i, _| k.counties[i].castle_type as i64),
         at("County+0x1C1", |k, i, _| k.counties[i].castle_building as i64),
         at("County+0x1C2", |k, i, _| k.counties[i].castle_ruined as i64),

@@ -69,7 +69,7 @@ impl Encode for crate::unit::Unit {
                 out.u8(m.men);
             }
         }
-        out.u8(self.garrison_county);
+        out.u8(self.posting.garrison_county());
         out.u8(self.besieging_county);
         out.u8(self.besieged_by);
         out.u8(self.cargo_county);
@@ -160,7 +160,7 @@ impl Decode for crate::unit::Unit {
         } else {
             None
         };
-        u.garrison_county = input.u8()?;
+        u.posting = crate::station::Posting::from_raw(input.u8()?);
         u.besieging_county = input.u8()?;
         u.besieged_by = input.u8()?;
         u.cargo_county = input.u8()?;

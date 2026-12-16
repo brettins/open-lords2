@@ -7,11 +7,11 @@ use crate::unit::{UnitKind, Units};
 /// another unit; a garrisoned army is never linked (`if (kind != 1 || garrisonCounty == 0)`) [V].
 pub fn link_to_tile(units: &mut Units, id: usize) {
     let Some(u) = units.get(id) else { return };
-    if u.kind == UnitKind::Army && u.is_garrisoned() {
+    if !u.is_linked() {
         return;
     }
     let (x, y) = u.tile();
-    let alone = !units.iter().any(|(i, o)| i != id && o.x == x && o.y == y && !o.is_garrisoned());
+    let alone = !units.iter().any(|(i, o)| i != id && o.tile() == (x, y) && o.is_linked());
     if let Some(u) = units.get_mut(id) {
         u.player_driven = alone;
     }

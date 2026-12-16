@@ -113,7 +113,7 @@ impl Peer {
             self.step = 1;
             g.issue(cmd::SetTaxRate { county: self.county, rate: 3 + self.realm as i32 });
             if self.realm == 1 {
-                g.issue(cmd::MoveUnit { unit: self.army, dest: self.target });
+                g.issue(cmd::MoveUnit { unit: self.army, dest: self.target, merge: 0 });
             }
         }
         if g.battle.is_some() {

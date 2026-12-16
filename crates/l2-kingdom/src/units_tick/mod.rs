@@ -62,7 +62,6 @@ pub enum Contact {
     Castle { unit: usize, county: u8, outcome: Attack },
     CastleBuilding { unit: usize, county: u8, arrival: conquest::CastleArrival },
     Merged { mover: usize, into: usize },
-    Blocked { mover: usize, occupant: usize },
 }
 
 /// **An army crossed into a county its owner does not own** — the comparison

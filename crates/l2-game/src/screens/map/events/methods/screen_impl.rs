@@ -112,16 +112,13 @@ impl Screen for MapScreen {
                         return Transition::Stay;
                     }
                 }
-                let target = self
-                    .pick_tile(x, y)
-                    .map(|(tx, ty)| {
-                        let tile = l2_kingdom::map::index(tx, ty);
-                        match ctx.game.kingdom.campaign.units.at(tx, ty) {
-                            Some(unit) => crate::screens::info::Target::Unit(unit),
-                            None => crate::screens::info::Target::Tile(tile),
-                        }
-                    })
-                    .unwrap_or(crate::screens::info::Target::Tile(0));
+                // FUN_0043CAF4 0x0043CAF4: Map_ResolvePick 0x0046D5FE, `DAT_00553E68 = g_pickedTileUnit` (C311).
+                let pick = self.pick_at(&Ctx { game: ctx.game, assets: ctx.assets }, x, y);
+                let target = match pick {
+                    Some(p) if p.unit != 0 => crate::screens::info::Target::Unit(p.unit),
+                    Some(p) => crate::screens::info::Target::Tile(p.tile),
+                    None => crate::screens::info::Target::Tile(0),
+                };
                 // **`FUN_0043CAF4`'s extra step, between the pick
                 // panel — the right button also selects a county.**
                 //
@@ -145,14 +142,11 @@ impl Screen for MapScreen {
                 //
                 // The redraw and `FUN_004050C0` outside the inner `if` are the
                 // sidebar repaint, which we do every frame.
-                if let crate::screens::info::Target::Tile(tile) = target {
-                    let county = ctx.game.kingdom.campaign.map.county[tile];
-                    if county != 0 && county != ctx.game.selected {
-                        if let Some(&town) = Self::town(ctx, county).first() {
-                            let (tx, ty) = l2_kingdom::map::coords(town);
-                            ctx.game.select(county);
-                            self.centre_on_tile(tx as usize, ty as usize);
-                        }
+                if let Some(p) = pick.filter(|p| p.county != 0 && p.county != ctx.game.selected && p.unit == 0) {
+                    if let Some(&town) = Self::town(ctx, p.county).first() {
+                        let (tx, ty) = l2_kingdom::map::coords(town);
+                        ctx.game.select(p.county);
+                        self.centre_on_tile(tx as usize, ty as usize);
                     }
                 }
                 // arm: 0x0042FF10/map-right-opens-info right-release
@@ -285,10 +279,6 @@ impl Screen for MapScreen {
             ctx.issue(crate::command::BeginMove {});
             let read = Ctx { game: ctx.game, assets: ctx.assets };
             self.begin_move_selection(&read, unit);
-        }
-        // C226: Map_ConfirmMoveOrder 0x004A9252 Ui_OpenConfirm(5, 0xA0, 0xA0, MoveOrder_ConfirmCombine) `004a0000.c:3861`: screen 0x1E.
-        if ctx.game.combine_ask.is_some() {
-            return Transition::Push(ScreenId::Confirm(confirm::Ask::Combine));
         }
         // Siege_Link 0x004A7E0A 004a0000.c:3292 `g_screenId = 0x1d;` [V]
         // [D] ours: taken when the map is next on top; a siege that ended since opens nothing.

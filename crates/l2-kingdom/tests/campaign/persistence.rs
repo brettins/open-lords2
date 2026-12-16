@@ -58,13 +58,13 @@ fn a_save_keeps_units_in_the_slots_they_were_in() {
     far.men = 100;
     units.put(90, far);
     k.campaign.units = units;
-    k.counties[1].garrison_unit = 90;
+    l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(90, 1)]).unwrap();
 
     let bytes = l2_kingdom::save::encode(&k);
     let restored = l2_kingdom::save::decode(&bytes, k.tables.clone()).unwrap();
     assert!(restored.campaign.units.get(90).is_some(), "slot 90, not slot 1");
     assert!(restored.campaign.units.get(1).is_none());
-    assert_eq!(restored.counties[1].garrison_unit, 90);
+    assert_eq!(restored.counties[1].garrison_unit(), 90);
 }
 
 #[test]

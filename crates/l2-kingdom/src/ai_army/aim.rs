@@ -100,7 +100,7 @@ pub fn aim_tile(
 /// > `[V]`
 pub fn aim_for_county(counties: &[County; MAX_COUNTIES], county: u8) -> Aim {
     match counties.get(county as usize) {
-        Some(c) if c.castle_type != 0 && c.garrison_unit != 0 => Aim::Castle,
+        Some(c) if c.castle_type != 0 && c.garrison_unit() != 0 => Aim::Castle,
         _ => Aim::Town,
     }
 }

@@ -11,9 +11,7 @@
     { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 55, "address": "0x004A8E0B", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 60, "address": "0x004A8E0B", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 66, "address": "0x004A9252", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 73, "address": "0x004A9252", "verdict": "departure", "note": "C226: merge rung asks no 10/5 here; asked on contact" },
     { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 90, "address": "0x004A983B", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 103, "address": "0x004A983B", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 126, "address": "0x004A960F", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/screens/map/units.rs", "line": 275, "address": "0x004A9252", "verdict": "departure", "note": "C226: with a merge target the no-dialog path marches without the 0x11E town check" }
+    { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 126, "address": "0x004A960F", "verdict": "match", "note": "" }
   ] }

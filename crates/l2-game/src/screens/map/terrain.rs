@@ -2,26 +2,6 @@ use super::*;
 use l2_view::pulses::Pulse;
 
 impl MapScreen {
-    pub(super) fn tile_at(&self, x: i32, y: i32, candidates: impl Iterator<Item = usize>) -> Option<usize> {
-        if !self.map_clip().contains(x, y) {
-            return None;
-        }
-        let (hw, hh) = (self.zoom.tile_w as f32 / 2.0, self.zoom.tile_h as f32 / 2.0);
-        for tile in candidates {
-            let (tx, ty) = l2_kingdom::map::coords(tile);
-            let Some((cx, cy)) =
-                campaign::tile_centre(self.view, &self.zoom, tx as usize, ty as usize)
-            else {
-                continue;
-            };
-            let (dx, dy) = ((x - cx).abs() as f32, (y - cy).abs() as f32);
-            if dx / hw + dy / hh <= 1.0 {
-                return Some(tile);
-            }
-        }
-        None
-    }
-
     pub(super) fn tiles_with(ctx: &Ctx, county: u8, bit: u8) -> Vec<usize> {
         let map = &ctx.game.kingdom.campaign.map;
         (0..map.terrain.len())
@@ -39,44 +19,6 @@ impl MapScreen {
 
     pub fn industry_sites_for_test(&self) -> Vec<(usize, u8, usize, u8)> {
         self.industry_sites.iter().map(|s| (s.tile, s.county, s.commodity, s.frame)).collect()
-    }
-
-    /// **This is a deliberate departure from the original
-    /// this path.** `Map_PickTile` (`0x00429ba4`) is pure geometry — it divides
-    /// by the pitch and resolves the diamond with a parity test, and never
-    /// looks at a pixel — so in the original the top of the mine belongs to the
-    /// tile behind it, where `Map_Click` finds no flags and does nothing. Ours
-    /// answers
-    /// one: the diamond is tried first and wins.
-    pub(super) fn settlement_at(&self, ctx: &Ctx, county: u8, x: i32, y: i32) -> Option<usize> {
-        let tiles = Self::settlements(ctx, county);
-        if let Some(tile) = self.tile_at(x, y, tiles.iter().copied()) {
-            return Some(tile);
-        }
-        if !self.map_clip().contains(x, y) {
-            return None;
-        }
-        let slot = ctx.assets.slot(ctx.game.map_slot)?;
-        for tile in tiles {
-            let (tx, ty) = l2_kingdom::map::coords(tile);
-            let (row, col) = campaign::tile_to_cell(tx as usize, ty as usize);
-            let (sx, sy) = campaign::cell_to_screen(self.view, &self.zoom, row, col);
-            let bank_byte = slot.at(Plane::GfxBank, tx as usize, ty as usize);
-            let frame = slot.at(Plane::GfxIndex, tx as usize, ty as usize) as usize;
-            let bank = ((bank_byte & campaign::BANK_MASK) >> 2) as usize;
-            let season = ctx.game.kingdom.season;
-            let Some(sheet) = ctx.assets.map.bank(&self.zoom, season, bank) else { continue };
-            let Some(decoded) = sheet.frame(frame) else { continue };
-            let overhang = (decoded.height as i32 - self.zoom.tile_h).max(0);
-            let (dx, dy) = (x - sx, y - (sy - overhang));
-            if dx < 0 || dy < 0 || dx >= decoded.width as i32 || dy >= decoded.height as i32 {
-                continue;
-            }
-            if decoded.opaque[dy as usize * decoded.width as usize + dx as usize] {
-                return Some(tile);
-            }
-        }
-        None
     }
 
     /// The constant is still spelled `CASTLE` in `l2-kingdom` and its own doc

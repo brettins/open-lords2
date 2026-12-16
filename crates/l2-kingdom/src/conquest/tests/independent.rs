@@ -12,10 +12,8 @@ fn held() -> (Kingdom, usize, usize) {
     k.counties[2].castle_type = 4;
     let g = k.campaign.units.spawn(Unit::new(UnitKind::Army, 1, 0, 0)).unwrap();
     let b = k.campaign.units.spawn(Unit::new(UnitKind::Army, 3, 1, 0)).unwrap();
-    k.counties[2].garrison_unit = g;
-    let u = k.campaign.units.get_mut(g).unwrap();
-    u.garrison_county = 2;
-    u.besieged_by = b as u8;
+    crate::station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 2)]).unwrap();
+    k.campaign.units.get_mut(g).unwrap().besieged_by = b as u8;
     k.campaign.units.get_mut(b).unwrap().besieging_county = 2;
     (k, g, b)
 }
@@ -28,9 +26,9 @@ fn a_county_that_goes_independent_sends_its_garrison_out() {
     // Ablation: without `march_garrison_out` the castle keeps realm 1's men.
     assert_eq!(k.make_county_independent(2), None, "nobody besieges it, so there is no sortie");
     assert_eq!(k.counties[2].owner, 0);
-    assert_eq!(k.counties[2].garrison_unit, 0);
+    assert_eq!(k.counties[2].garrison_unit(), 0);
     let u = k.campaign.units.get(g).expect("the men stand in the field");
-    assert_eq!((u.owner, u.garrison_county), (1, 0));
+    assert_eq!((u.owner, u.garrison_county()), (1, 0));
 }
 
 /// `FUN_00437535` (`0x00437535`) tail: `Battle_BeginFromCampaign(garrison, besiegedBy)`.
@@ -41,7 +39,7 @@ fn a_besieged_garrison_that_marches_out_returns_the_sortie() {
     let sortie = k.make_county_independent(2);
     assert_eq!(sortie, Some(Encounter { mover: g, occupant: b, county: 2 }));
     let u = k.campaign.units.get(g).expect("the men stand in the field");
-    assert_eq!((u.garrison_county, u.besieged_by), (0, b as u8), "the battle clears the link");
+    assert_eq!((u.garrison_county(), u.besieged_by), (0, b as u8), "the battle clears the link");
 }
 
 /// `Siege_StartPhase` (`0x004A82B9`) calls `Siege_ValidateLink` (`0x004A8426`) for each besieger,
@@ -73,9 +71,8 @@ fn a_secession_hands_up_the_sortie_of_a_besieged_garrison() {
     k.realms[2].strength = 3;
     let g = k.campaign.units.spawn(Unit::new(UnitKind::Army, 1, 0, 0)).unwrap();
     let b = k.campaign.units.spawn(Unit::new(UnitKind::Army, 3, 1, 0)).unwrap();
-    k.counties[1].garrison_unit = g;
-    let u = k.campaign.units.get_mut(g).unwrap();
-    (u.garrison_county, u.besieged_by) = (1, b as u8);
+    crate::station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 1)]).unwrap();
+    k.campaign.units.get_mut(g).unwrap().besieged_by = b as u8;
     k.campaign.units.get_mut(b).unwrap().besieging_county = 1;
 
     let mut report = SeasonReport::new();
