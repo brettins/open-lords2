@@ -242,8 +242,8 @@ gh project item-edit --project-id <project id> --id "$item" --field-id <QA resul
 gh project item-edit --project-id <project id> --id "$item" --field-id <Area id> --single-select-option-id <area option id>
 ```
 
-`item-add` returns the item an issue already has. If the account cannot write to the project,
-send the project manager the issue and its Area instead.
+`item-add` returns the item an issue already has, fields kept. The machine account writes to
+the project; if a command is refused, send the project manager the issue and its Area.
 
 ## 7. The fix is not confirmed
 
