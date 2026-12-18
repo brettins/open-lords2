@@ -351,8 +351,9 @@ maintainer's own play:
    gaps leave out nothing the issue reported: `gh issue close <N> --reason completed`. Any other
    fix stays open with GitHub's issue Status set to `In review`, and carries the label
    `needs play check`: a fix a person must judge, `Could not test`, or gaps that hold what the
-   issue reported. A merge that closed it is undone with `gh issue reopen`. Only the maintainer
-   moves one in review to `Done`, by closing it.
+   issue reported. It goes on the QA board, project 1, with Area and QA result `Not tested`
+   (close-out skill, section 6). A merge that closed it is undone with `gh issue reopen`. Only
+   the maintainer moves one in review to `Done`, by closing it.
 6. **Fix not confirmed.** If the run shows the reported problem again, even once, the result
    is `Fix not confirmed`; `Fix confirmed, with gaps` is only for parts that were not run,
    never for a run that failed. The issue goes back to the session that owns it, normally the

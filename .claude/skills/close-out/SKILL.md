@@ -230,6 +230,21 @@ gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",sta
 Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
 Never close an issue in review or set it `Done`. Remove `needs play check` only before closing a fix the run settled, or in section 7.
 
+Then put it on the QA board, the project https://github.com/users/brettins/projects/1 (view
+"QA"): the issue is an item there with **Area** set to the part of the game it is in and
+**QA result** `Not tested`.
+
+```bash
+gh project view 1 --owner brettins --format json --jq .id          # project id
+gh project field-list 1 --owner brettins --format json             # Area, QA result and their option ids
+item=$(gh project item-add 1 --owner brettins --url https://github.com/brettins/open-lords2/issues/<n> --format json --jq .id)
+gh project item-edit --project-id <project id> --id "$item" --field-id <QA result id> --single-select-option-id <Not tested id>
+gh project item-edit --project-id <project id> --id "$item" --field-id <Area id> --single-select-option-id <area option id>
+```
+
+`item-add` returns the item an issue already has, fields kept. The machine account writes to
+the project; if a command is refused, send the project manager the issue and its Area.
+
 ## 7. The fix is not confirmed
 
 The result reads `Fix not confirmed`. The issue goes back to the session that owns it and is
