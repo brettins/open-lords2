@@ -1,6 +1,6 @@
 ---
 name: close-out
-description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, and put it in review. Use after your own PR is merged: the session that opened it closes it out. Another session uses it only when the author session no longer exists, or when asked to close out such a PR.
+description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, then close it or put it in review. Use after your own PR is merged: the session that opened it closes it out. Another session uses it only when the author session no longer exists, or when asked to close out such a PR.
 ---
 
 # Close out a merged PR
@@ -10,8 +10,8 @@ merge; it does not wait to be asked or hand it on. Another session does so only 
 session no longer exists (archived, or gone from the session list), and says so on the note's
 **Tested on:** line.
 
-The rule is docs/agents.md *Closing out*. Merged is not done: the issue goes to review only
-after the fix was tested on the build made from the merge.
+The rule is docs/agents.md *Closing out*. Merged is not done: the issue is closed or goes to
+review only after the fix was tested on the build made from the merge.
 
 Every picture and recording comes from the game itself: that build, and for "before" a build
 of the merge's parent, launched as in section 3 and driven through its own inputs. A test, an example program or any other code that draws frames
@@ -203,12 +203,15 @@ Unless the result is `Fix not confirmed` (section 7), decide what the run settle
 (docs/agents.md *Closed means checked*):
 
 - **A fact the run settles** (a count on a panel, which screen opens, whether a message
-  arrives, a crash or a hang, an AI's choice), and the result is `Fix confirmed`, or
+  arrives, a crash or a hang, an AI's choice), with nothing a person must judge, and the result is `Fix confirmed`, or
   `Fix confirmed, with gaps` whose gaps leave out nothing the issue reported: close it.
 
   ```bash
+  gh issue edit <n> --remove-label "needs play check"   # only when it carries it
   gh issue close <n> --reason completed
   ```
+
+  Read it back: `issue(number:<n>){state status{name}}` reads `CLOSED` and `Done`.
 
 - **Anything else**: a fix a person must judge (how it looks, sounds, feels or handles:
   drawing, layout, wording, pacing, sound, what a key, click or drag does), `Could not test`,
@@ -225,7 +228,7 @@ gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",sta
 ```
 
 Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
-Never close an issue in review or set it `Done`. Remove `needs play check` only in section 7.
+Never close an issue in review or set it `Done`. Remove `needs play check` only before closing a fix the run settled, or in section 7.
 
 ## 7. The fix is not confirmed
 
