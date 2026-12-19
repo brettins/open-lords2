@@ -13457,3 +13457,55 @@ Tests, each ablated: `station::tests` (the source scan; `restore_derives_the_kee
 `a_destroyed_army_leaves_its_countys_troop_count`; `tests/quirks/counties/b309_merge_band.rs`;
 `station/mend_tests.rs` (six); `tests/save/garrison_link.rs`;
 `an_ai_garrison_with_another_mission_is_dispatched_like_a_field_army`.
+
+**C315 — Classic or Enhanced: one choice sets our view settings, battle controls and bug fixes. Ours.**
+Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_Load`
+(`0x004AE1B8`) to the intro, and `g_options` (`0x0053F1E0`) holds none of these fields `[I]`.
+**What a choice sets** (`game::Experience`), and nothing else:
+
+| row | Classic | Enhanced |
+|---|---|---|
+| Wide screen (C282) | No | Yes |
+| Battlefield view, Zoom out (C291) | No | Yes |
+| Battlefield view, Minimap box, drag (C307) | Off | On |
+| Video scanlines (C299) | On | Off |
+| Battle controls (C272) | Classic | Modern |
+| The original's bugs (`bugs.md` §6) | all kept | fixed, bar the entries named below |
+
+**The fixes are the maintainer's list** (#133, 2026-12-13): Enhanced fixes every entry of the
+bugs page but B1, B17 and B280 (B280 is `even_game_speed`), which it keeps; `game::experience::FIXED`
+and `SCREEN_FIXED` are the list, and an entry added to the page later is kept by both choices
+until it is put there. Classic keeps every bug and Classic controls `[D]`: the maintainer named
+only Enhanced's side.
+**The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
+as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
+closed, so a choice asked once could not have held it. A new game and a hosted game take the
+prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs into every new
+`Game` (`Game::keep_prefs`). The bugs page writes the prefs only while the game plays the
+player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
+"In use" is read off the prefs, so over a loaded save it names the player's choice, not that
+save's rules.
+**A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
+In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
+only the view rows, the controls and the screen fixes change, and the rule fixes wait for the
+next game. The player's own set is `Prefs::fixes` (`Game::own_quirks`); `Link::own_fixes`
+holds the same set while a host's is played, and a pick writes both.
+**Left out, each for a reason.** Sharp text: the maintainer called it a failed test. WASD panning and tips once: on for everyone by the maintainer's
+word (#155, C301). Keep mouse in game: it is about the desktop, not the game. Full screen: set
+by neither.
+**Where.** A new install is asked once, ahead of the intro, on a page of its own with Enhanced
+lit; Enter, Escape or a right click takes the lit card, a click takes either. In a game it
+is the sixth item of the Options drop-down, after the original's five, and a pick there leaves
+the box open with "In use" moved. The ticks wait under the box as under every panel the
+drop-down opens: `Sim_StepsThisFrame` (`0x004BB978`, `004b0000.c:7646`) `[V]`;
+`turn_clock::screen_byte` gives it Display's 0x43 `[D]`.
+**First start is a key, not the file.** `launch::install_dir` writes `prefs.ini` before the
+question can be answered, so `ExperienceAsked=` records the answer; a file without the key is
+an install from before the question and is not asked (`prefs::decode`). `tools/run/agent.sh start`
+sets `LORDS2_FIRST_START=skip` unless given `--first-start`, so a scripted run in a new sandbox
+still opens on the intro.
+**Left alone.** The cards' pictures are two grey diagrams of the frame, not views of the
+player's own map as the issue sketched. Under Xvfb a full-screen window keeps its opening
+shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
+Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
+`only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.

@@ -19,17 +19,19 @@ mod tests {
     /// table's own and has no gaps.
     #[test]
     fn the_three_tables_are_the_shapes_the_binary_has() {
-        assert_eq!(MENUS[0].items.len(), 4);
-        assert_eq!(MENUS[1].items.len(), 5);
-        assert_eq!(MENUS[2].items.len(), 7);
+        assert_eq!(MENUS[0].originals().len(), 4);
+        assert_eq!(MENUS[1].originals().len(), 5);
+        assert_eq!(MENUS[2].originals().len(), 7);
         for m in &MENUS {
-            assert_eq!(m.items.len(), m.item_fallbacks.len(), "group {}", m.group);
-            for (n, &(y, index, _)) in m.items.iter().enumerate() {
+            assert_eq!(m.originals().len(), m.item_fallbacks.len(), "group {}", m.group);
+            for (n, &(y, _, _)) in m.items.iter().enumerate() {
                 assert_eq!(y, n as i32 * ITEM_PITCH, "group {}: the y column has a gap", m.group);
+            }
+            for (n, &(_, index, _)) in m.originals().iter().enumerate() {
                 assert_eq!(index, n + 1, "group {}: the string indices have a gap", m.group);
             }
         }
-        assert_eq!(MENUS.iter().map(|m| m.items.len()).sum::<usize>(), 16);
+        assert_eq!(MENUS.iter().map(|m| m.originals().len()).sum::<usize>(), 16);
     }
 
     #[test]
@@ -95,7 +97,7 @@ mod tests {
         ];
         for (m, want) in MENUS.iter().zip(expected) {
             assert_eq!(
-                m.items.len(),
+                m.originals().len(),
                 want.len(),
                 "group {} has {} items in the table",
                 m.group,
@@ -108,7 +110,7 @@ mod tests {
                 m.group,
                 want.len()
             );
-            for (n, &(_, index, _)) in m.items.iter().enumerate() {
+            for (n, &(_, index, _)) in m.originals().iter().enumerate() {
                 assert_eq!(eng.get(m.group, index), Some(want[n]), "group {}", m.group);
             }
         }

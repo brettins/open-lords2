@@ -278,6 +278,7 @@ bash tools/run/agent.sh test -p l2-kingdom     # cargo test --no-fail-fast, then
 bash tools/run/agent.sh cargo build -p l2-game # any cargo command
 bash tools/run/agent.sh start                  # build, then a headless game; prints LORDS2_REMOTE
 bash tools/run/agent.sh start --as join --no-build   # a second game, same display
+bash tools/run/agent.sh start --first-start    # show the Classic or Enhanced question (C315)
 bash tools/run/agent.sh exec <command>         # a command in the sandbox, no display: a built tool, a script
 bash tools/run/agent.sh x xdotool key Escape   # a command on the display the started games share
 bash tools/run/agent.sh run <command>          # a command on a display of its own, gone when it ends
@@ -300,6 +301,7 @@ a large disk. What the sandbox fixes for everything run through it:
 | display | an `Xvfb` that picks its own free number (`-displayfd`) and takes a cookie only the sandbox holds; `DISPLAY`, `WAYLAND_DISPLAY` and `XDG_SESSION_TYPE` are unset for cargo and Qt and GTK are pinned to X11, so a test's error dialog has no desktop to open on. `--size` applies to the first `start`; a later one that asks for another size is refused |
 | sound | `PULSE_SINK=l2null` when that sink exists. When it does not, the audio servers are made unreachable and the game gets `--no-sound`. The script only reads the sink list: `pactl load-module module-null-sink sink_name=l2null`, once per login, is the maintainer's |
 | `LORDS2_REMOTE` | `<sandbox>/remote/<name>`, one folder per started game |
+| `LORDS2_FIRST_START` | `skip` for `start`, so a new sandbox opens on the intro and not on the Classic or Enhanced question (C315); `start --first-start` leaves it unset |
 
 `test` ends with `install-gated tests skipped: <n>` and the reasons; it adds
 `--show-output`, because libtest swallows a passing test's `SKIP` line. `stop` checks a

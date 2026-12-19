@@ -95,6 +95,11 @@ pub(crate) fn open_lobby(game: &mut l2_game::Game, flags: &NetFlags) {
     game.net.requests.push(request);
 }
 
+/// C315.
+pub(crate) fn first_start(prefs: &l2_game::game::Prefs) -> bool {
+    l2_game::game::first_start(prefs, std::env::var_os("LORDS2_FIRST_START").as_deref())
+}
+
 pub(crate) fn fatal(text: &str) -> ! {
     eprintln!("{text}");
     os::error(TITLE, text);

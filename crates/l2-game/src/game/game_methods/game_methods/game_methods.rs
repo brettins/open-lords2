@@ -177,8 +177,9 @@ impl Game {
     }
 
     /// #300: the rule fixes this player chose, which a network game's world does not hold.
+    /// C315: kept in `Prefs::fixes`, which a loaded save's set does not replace.
     pub fn own_quirks(&self) -> l2_kingdom::Quirks {
-        self.net.own_fixes.unwrap_or(self.kingdom.options.quirks)
+        self.net.own_fixes.unwrap_or(self.prefs.fixes)
     }
 
     /// #300: C291's zoom as this game plays it: the host's in a network game, so no

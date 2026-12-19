@@ -133,7 +133,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let game = scenario::new_game(
         &assets,
         0,
-        &l2_game::setup::SetupOptions::new().commit(1, l2_net::Quirks::default()),
+        &l2_game::setup::SetupOptions::new().commit(1, prefs.fixes),
         1,
         // Red, which is `FUN_004978AD`'s seed and what page 4 shows before
         // anybody clicks. This world is only what stands behind the title page.
@@ -149,7 +149,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     for c in game.kingdom.counties.iter_mut() {
         c.owner = 0;
     }
-    game.prefs = prefs;
+    game.keep_prefs(prefs);
     l2_game::tip::recall(&mut game);
     launch::install_id(&mut game.prefs);
     println!(
@@ -178,6 +178,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             launch::open_lobby(&mut game, flags);
             machine.push(ScreenId::Lobby);
         }
+        // C315: a new install is asked once, ahead of the intro, whose scanlines the answer sets (C299).
+        None if launch::first_start(&game.prefs) => machine.push(ScreenId::Experience(true)),
         None => l2_game::movie::start_up(&mut machine),
     }
 
