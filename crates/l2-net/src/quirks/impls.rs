@@ -10,7 +10,6 @@ impl Quirk {
         Quirk::FoundWeaponFollowsCountyId,
         Quirk::EmpireTaxHappinessWraps,
         Quirk::AnyAleFillsATinyVillage,
-        Quirk::UnownedCountyTradesUnchecked,
         Quirk::InflowListHasNoBreak,
         Quirk::ExtinctCountyRecordsNegativeDeaths,
         Quirk::AiUnrestDeadBand,
@@ -24,6 +23,7 @@ impl Quirk {
         Quirk::UpgradeForgivesUnpaidCastle,
         Quirk::UnsownFieldLooksSown,
         Quirk::LostFieldCutsCropAgain,
+        Quirk::MergeFreesMercenaryBand,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -37,7 +37,6 @@ impl Quirk {
             Quirk::FoundWeaponFollowsCountyId => "B3",
             Quirk::EmpireTaxHappinessWraps => "B4",
             Quirk::AnyAleFillsATinyVillage => "B10",
-            Quirk::UnownedCountyTradesUnchecked => "B11a",
             Quirk::InflowListHasNoBreak => "B15",
             Quirk::ExtinctCountyRecordsNegativeDeaths => "B16",
             Quirk::AiUnrestDeadBand => "B17",
@@ -51,6 +50,7 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
             Quirk::UnsownFieldLooksSown => "B294",
             Quirk::LostFieldCutsCropAgain => "B275",
+            Quirk::MergeFreesMercenaryBand => "B309",
         }
     }
 
@@ -63,7 +63,6 @@ impl Quirk {
             Quirk::FoundWeaponFollowsCountyId => "FoundWeaponFollowsCountyId",
             Quirk::EmpireTaxHappinessWraps => "EmpireTaxHappinessWraps",
             Quirk::AnyAleFillsATinyVillage => "AnyAleFillsATinyVillage",
-            Quirk::UnownedCountyTradesUnchecked => "UnownedCountyTradesUnchecked",
             Quirk::InflowListHasNoBreak => "InflowListHasNoBreak",
             Quirk::ExtinctCountyRecordsNegativeDeaths => {
                 "ExtinctCountyRecordsNegativeDeaths"
@@ -79,6 +78,7 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => "UpgradeForgivesUnpaidCastle",
             Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
             Quirk::LostFieldCutsCropAgain => "LostFieldCutsCropAgain",
+            Quirk::MergeFreesMercenaryBand => "MergeFreesMercenaryBand",
         }
     }
 
@@ -98,9 +98,6 @@ impl Quirk {
             }
             Quirk::AnyAleFillsATinyVillage => {
                 "One barrel buys full ale happiness under ten people"
-            }
-            Quirk::UnownedCountyTradesUnchecked => {
-                "Lordless counties trade with no stock and no gold"
             }
             Quirk::InflowListHasNoBreak => {
                 "The migration panel names the wrong county"
@@ -128,6 +125,9 @@ impl Quirk {
             // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
             Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
             Quirk::LostFieldCutsCropAgain => "A lost wheat field cuts the crop again each season",
+            Quirk::MergeFreesMercenaryBand => {
+                "Merging armies lets their mercenary band be hired twice"
+            }
         }
     }
 
@@ -146,8 +146,10 @@ impl Quirk {
             | Quirk::ExtinctCountyRecordsNegativeDeaths
             | Quirk::AiUnrestDeadBand
             | Quirk::FullHealthBandsGood => Section::Counties,
-            Quirk::UnownedCountyTradesUnchecked | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
-            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting => Section::ArmiesAndBattles,
+            Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
+            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting | Quirk::MergeFreesMercenaryBand => {
+                Section::ArmiesAndBattles
+            }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
                 Section::Winning
             }

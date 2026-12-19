@@ -1,0 +1,22 @@
+{ "reviewed": "564348c2b92e1c7d3f03451bc9fc587f8e9905fb",
+  "date": "2026-12-10",
+  "behaviours": [
+    { "file": "crates/l2-game/src/turn/engine/tick.rs", "line": 117, "address": "0x00448440", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/season_letters.rs", "line": 13, "address": "0x00472BC5", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/season_letters.rs", "line": 35, "address": "0x00497CED", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/report.rs", "line": 141, "address": "0x0044AA41", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/report.rs", "line": 145, "address": "0x00449889", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/report.rs", "line": 149, "address": "0x004ACBD4", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/report.rs", "line": 158, "address": "0x0044AE51", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/report.rs", "line": 162, "address": "0x004ACE5E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/report.rs", "line": 164, "address": "0x004508DE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/report.rs", "line": 165, "address": "0x004AC185", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs", "line": 146, "address": "0x00449889", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs", "line": 202, "address": "0x004ACBD4", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/seasonal.rs", "line": 90, "address": "0x0044AA41", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/seasonal.rs", "line": 268, "address": "0x0044AE51", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs", "line": 208, "address": "0x004508DE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/message/county.rs", "line": 23, "address": "0x0047309E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/message/county.rs", "line": 39, "address": "0x0047309E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/message/county.rs", "line": 66, "address": "0x0047309E", "verdict": "match", "note": "" }
+  ] }

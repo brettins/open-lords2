@@ -1,5 +1,7 @@
 
 mod transport;
+// #318: its tests are ignored on macOS; two failed on macos-26-arm64, and what a pump
+// issues and steps depends on how packets arrive.
 mod simulation;
 
 #[path = "../common/mod.rs"]

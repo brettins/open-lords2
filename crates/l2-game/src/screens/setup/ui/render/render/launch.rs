@@ -45,7 +45,7 @@ impl SetupScreen {
         if self.network {
             return self.open_lobby(ctx);
         }
-        let settings = self.options.commit(HUMAN_PLAYERS, ctx.game.kingdom.options.quirks);
+        let settings = self.options.commit(HUMAN_PLAYERS, ctx.game.own_quirks());
         self.unhonoured = settings.unhonoured();
         let slot = self.map;
         // FUN_004335F0 00430000.c:951 `Setup_StartGame(); DAT_0052afa4 = 1;` [V]
@@ -105,7 +105,7 @@ impl SetupScreen {
             self.failure = Some("the campaign has no first map".into());
             return Transition::Stay;
         };
-        let settings = row.settings(ctx.game.kingdom.options.quirks);
+        let settings = row.settings(ctx.game.own_quirks());
         self.unhonoured = settings.unhonoured();
         self.map = row.scenario;
         self.map_read = false;
@@ -144,7 +144,9 @@ impl SetupScreen {
                 let prefs = ctx.game.prefs;
                 let before = ctx.game.chosen_gold;
                 let markers = crate::setup::battle_process(ctx.game);
+                let worlds = ctx.game.next_world();
                 *ctx.game = game;
+                ctx.game.worlds = worlds;
                 crate::setup::carry_battle_markers(ctx.game, markers);
                 ctx.game.tips = tips;
                 ctx.game.prefs = prefs;

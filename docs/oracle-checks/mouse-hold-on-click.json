@@ -1,0 +1,14 @@
+{ "reviewed": "7d4398e7b034d3d0aafc20823503640165a99d74",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/pointer_grab.rs", "line": 1, "address": "0x0042E5C0",
+      "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/pointer_grab.rs", "line": 2, "address": "0x00432221",
+      "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/pointer_grab.rs", "line": 59, "address": "0x0042E5C0",
+      "verdict": "departure",
+      "note": "[D] #286: window holds from first left press, full screen from focus; original has no confinement (no ClipCursor/SetCapture in corpus)" },
+    { "file": "crates/l2-game/src/pointer_grab.rs", "line": 28, "address": "0x0042E5C0",
+      "verdict": "departure",
+      "note": "[D] #286: focus loss clears the press, focus gain keeps it; fired by WindowEvent::Focused, press by left MouseInput Pressed (events.rs:122,185)" }
+  ] }

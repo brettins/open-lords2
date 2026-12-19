@@ -29,8 +29,7 @@ fn seat(name: &str, shield: u8, auto: Option<u8>) -> (Game, Identity) {
 }
 
 fn hello(id: &Identity, seed: u64) -> l2_net::Hello {
-    let settings = id.setup.settings(1, Quirks::default());
-    net::hello(&settings, &Tables::DEFAULT, seed, PlayerSlot::new(0))
+    net::hello(&Tables::DEFAULT, seed, PlayerSlot::new(0))
 }
 
 fn host_driver(id: &Identity, gold: i32, relay: Option<String>) -> Driver {
@@ -42,7 +41,7 @@ fn host_driver(id: &Identity, gold: i32, relay: Option<String>) -> Driver {
 }
 
 fn joiner_driver(id: &Identity, text: &str, relay: Option<&str>) -> Result<Driver, String> {
-    Driver::join_via(text, relay, hello(id, 0), &id.name, id.shield, Quirks::default())
+    Driver::join_via(text, relay, hello(id, 0), &id.name, id.shield)
 }
 
 fn pump_until(

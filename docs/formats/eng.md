@@ -753,8 +753,8 @@ id, named in §5.4. **[I]** inferred from the strings; no code path reaches it.
 | 124 | 2 | `FREE` | The final-conquest congratulation of the same series. No call site passes 124; `County_ChangeOwner` stops at 123 and 125, and the last county gets 122 or 125 (`docs/bugs.md` B302). | [V] dead |
 | 125 | 2 | `FREE` | Capture letter, `0x0D`: share 81 % and above. | `County_ChangeOwner` [V] — `crates/l2-game/src/arrival.rs` |
 | 126 | 2 | `FREE` | Capture letter, `0x0D`: a capture that does not pass the peak — *"The county is yours. May you rule it wisely."* | `County_ChangeOwner` [V] — `crates/l2-game/src/arrival.rs` |
-| 127 | 2 | `FREE` | **Secession**: "Deeming itself too far from the heart of your empire…". | `Territory_SecedeMinorBlocks` [D] |
-| 128 | 2 | `Your lands divide.` | "Your lands divide." — the kingdom-level companion to 127. | `Territory_SecedeMinorBlocks` [D] |
+| 127 | 2 | `FREE` | **Secession**: "Deeming itself too far from the heart of your empire…". | `Territory_SecedeMinorBlocks` `Msg_Enqueue(0x7F)` [V] |
+| 128 | 2 | `Your lands divide.` | "Your lands divide." — the kingdom-level companion to 127. | `Territory_SecedeMinorBlocks` `Msg_Enqueue(0x80)` [V] |
 | 129 | 2 | `FREE` | Refusal: a county too far from the heart of your lands — posted to a local taker when the county borders none of his, and the county is then made independent. Category 0. **Not built**: |
 | 130 | 2 | `FREE` | Neutral county's greeting, category 2, to the army's owner: happiness below 10 — *"The people are wretched"*. | `County_GreetArmy` [V] — `crates/l2-kingdom/src/arrival.rs` |
 | 131 | 2 | `FREE` | Greeting: happiness below 30, or an army at least as large as the county's population — a welcome. | `County_GreetArmy` [V] — `crates/l2-kingdom/src/arrival.rs` |
@@ -772,24 +772,24 @@ id, named in §5.4. **[I]** inferred from the strings; no code path reaches it.
 | 143 | 2 | `Drought.` | Weather event: drought. | `Weather_UpdateAll` `Msg_Enqueue(0x8F)` [V] |
 | 144 | 2 | `Flooding.` | Weather event: flooding. | `Weather_UpdateAll` `Msg_Enqueue(0x90)` [V] |
 | 145 | 2 | `Cannot disband army` | Refusal: army must disband in its county of origin. | `Panel_DisbandButton` [D] |
-| 146 | 2 | `Uncertain times.` | Unrest level 0 warning. | `Unrest_UpdateAll` [D] |
+| 146 | 2 | `Uncertain times.` | Unrest level 0 warning. | `Unrest_UpdateAll` `Msg_Enqueue(0x92)` [V] |
 | 147 | 2 | `Cannot alter castle.` | Refusal: castle already of the proposed type. | `Msg_Enqueue` <- `FUN_00436b59` [D] |
 | 148 | 2 | `Army too small.` | Refusal: army below the minimum size. | `Msg_Enqueue` <- `FUN_00435b4d`, `FUN_00437afb` [D] |
 | 149 | 2 | `Cannot split army` | Refusal: splitting needs 15 movement points. | `Msg_Enqueue` <- `FUN_004378b3` [D] |
-| 150 | 2 | `Murmurs of unrest.` | Unrest level 1. | `Unrest_UpdateAll` [D] |
-| 151 | 2 | `Trouble in the county.` | Unrest level 2. | `Unrest_UpdateAll` [D] |
-| 152 | 2 | `Uproar in the shire.` | Unrest level 3. | `Unrest_UpdateAll` [D] |
-| 153 | 2 | `Revolution in your lands.` | Unrest level 4 — revolution. | `Unrest_UpdateAll` [D] |
+| 150 | 2 | `Murmurs of unrest.` | Unrest level 1. | `Unrest_UpdateAll` `Msg_Enqueue(0x96)` [V] |
+| 151 | 2 | `Trouble in the county.` | Unrest level 2. | `Unrest_UpdateAll` `Msg_Enqueue(0x97)` [V] |
+| 152 | 2 | `Uproar in the shire.` | Unrest level 3. | `Unrest_UpdateAll` `Msg_Enqueue(0x98)` [V] |
+| 153 | 2 | `Revolution in your lands.` | Unrest level 4 — revolution. | `Unrest_UpdateAll` `Msg_Enqueue(0x99)` [V] |
 | 154 | 2 | `Revolution in your lands.` | Unrest spreading from a neighbouring county. | `FUN_004abd0f` [D] |
 | 155 | 2 | `Trouble spreading.` | Unrest spreading from a neighbouring county. | `FUN_004abd0f` [D] |
 | 156 | 2 | `People are troubled.` | Unrest spreading from a neighbouring county. | `FUN_004abd0f` [D] |
 | 157 | 2 | `Drawbridge is down.` | Refusal: drawbridge already down. | `Msg_Enqueue` <- `FUN_0043bbe7` [D] |
 | 158 | 2 | `Congratulations.` | Skirmish/demo victory teaser ("In the forthcoming Lords of the Realm…"). `Msg_Dismiss` still special-cases 158/159/238/239 into screen 0x26, but **nothing enqueues them**. | [I] dead — the poster was removed, the handler was not |
 | 159 | 2 | `Defeat` | Skirmish/demo defeat teaser; see 158. | [I] dead |
-| 160 | 2 | `Mercenaries desert!` | Mercenaries desert for want of pay. | `Wages_PayAll` [D] |
+| 160 | 2 | `Mercenaries desert!` | Mercenaries desert for want of pay. | `Wages_PayAll` `Msg_Enqueue(0xA0)` [V] |
 | 161 | 2 | `Supplies lost.` | Supply transport intercepted (yours). | `Unit_EnterOccupiedTile` [D] |
 | 162 | 2 | `Supplies destroyed.` | Supply transport destroyed (theirs). | `Unit_EnterOccupiedTile` [D] |
-| 163 | 8 | `Castle complete` | Castle complete, with the tax-revenue variants. | `Castle_BuildTick` [D] |
+| 163 | 8 | `Castle complete` | Castle complete, with the tax-revenue variants. | `Castle_BuildTick` `Msg_Enqueue(0xA3)`; lines by `Msg_DrawWindow` category `0x12` [V] |
 | 164 | 2 | `Cannot garrison castle.` | Refusal: castle under construction. | `Msg_Enqueue` <- `MoveOrder_ConfirmGarrison` [D] |
 | 165 | 2 | `Cannot garrison castle.` | Refusal: castle is ruined. | `Msg_Enqueue` <- `MoveOrder_ConfirmGarrison` [D] |
 | 166 | 5 | `Cannot garrison castle.` | Refusal: castle capacity, with the "N more troops" variants. | `Msg_Enqueue` <- `MoveOrder_ConfirmGarrison` [D] |
@@ -896,24 +896,24 @@ id, named in §5.4. **[I]** inferred from the strings; no code path reaches it.
 | 267 | 0 | — | Empty. | [I] empty |
 | 268 | 0 | — | Empty. | [I] empty |
 | 269 | 0 | — | Empty. | [I] empty |
-| 270 | 2 | `Unpaid troops.` | Unpaid troops, first warning. | `Wages_PayAll` [D] |
-| 271 | 2 | `Mutinous troops.` | Mutinous troops — a year unpaid. | `Wages_PayAll` [D] |
-| 272 | 2 | `Mutiny!!!.` | Mutiny: the whole army deserts. | `Wages_PayAll` [D] |
-| 273 | 2 | `FREE` | Spy report: *another* lord's troops are mutinying. | `Wages_PayAll` [D] |
+| 270 | 2 | `Unpaid troops.` | Unpaid troops, first warning. | `Wages_PayAll` `Msg_Enqueue(0x10E)` [V] |
+| 271 | 2 | `Mutinous troops.` | Mutinous troops — a year unpaid. | `Wages_PayAll` `Msg_Enqueue(0x10F)` [V] |
+| 272 | 2 | `Mutiny!!!.` | Mutiny: the whole army deserts. | `Wages_PayAll` `Msg_Enqueue(0x110)` [V] |
+| 273 | 2 | `FREE` | Spy report: *another* lord's troops are mutinying. | `Wages_PayAll` `Msg_Enqueue(0x111)`, to the local player [V] |
 | 274 | 2 | `Army too large.` | Refusal: the merged army would be too large. | `MoveOrder_ConfirmCombine` [D] |
 | 275 | 2 | `Already besieged!.` | Refusal: that castle is already besieged. | `MoveOrder_ConfirmSiege` [D] |
 | 276 | 2 | `FREE` | "The following news has just come in, my Lord." — a generic news wrapper with no caller. | [I] dead |
 | 277 | 2 | `FREE` | "You cannot perform this action, my Lord." — a generic refusal with no caller. | [I] dead |
-| 278 | 2 | `Unfed troops.` | Unfed troops. | `Army_Starve` [D] |
-| 279 | 2 | `Starving troops.` | Starving troops. | `Army_Starve` [D] |
-| 280 | 2 | `Army perishes.` | Army perishes of hunger. | `Army_Starve` [D] |
+| 278 | 2 | `Unfed troops.` | Unfed troops. | `Army_Starve` `Msg_Enqueue(0x116)` [V] |
+| 279 | 2 | `Starving troops.` | Starving troops. | `Army_Starve` `Msg_Enqueue(0x117)` [V] |
+| 280 | 2 | `Army perishes.` | Army perishes of hunger. | `Army_Starve` `Msg_Enqueue(0x118)` [V] |
 | 281 | 2 | `Cannot siege castle` | Refusal: no siege engines built. | `Siege_LaunchAssault` [D] |
 | 282 | 2 | `Too many men.` | Refusal: too many men for the castle. | `Msg_Enqueue` <- `FUN_00437afb` [D] |
 | 283 | 2 | `Castle fully barracked.` | Refusal: castle already at full garrison. | `MoveOrder_ConfirmGarrison` [D] |
 | 284 | 2 | `Cannot siege castle.` | Refusal: castle under construction. | `MoveOrder_ConfirmSiege` [D] |
 | 285 | 2 | `Cannot siege castle.` | Refusal: castle deserted, fight in the county instead. | `MoveOrder_ConfirmSiege` [D] |
 | 286 | 2 | `Castle in county.` | A garrisoned castle must be besieged before the county falls. | `MoveOrder_Confirm` [D] |
-| 287 | 2 | `Angry troops.` | Angry troops — pay still owed. | `Wages_PayAll` [D] |
+| 287 | 2 | `Angry troops.` | Angry troops — pay still owed. | `Wages_PayAll` `Msg_Enqueue(0x11F)` [V] |
 | 288 | 2 | `Retreating army lost.` | A retreating army was lost (the < 50-men rule, C31). | `Battle_ReturnToCampaign` [D] |
 | 289 | 2 | `Cannot garrison castle.` | Refusal: castle under siege, no reinforcement. | `MoveOrder_ConfirmGarrison` [D] |
 | 290 | 2 | `Cannot alter castle.` | Refusal: no downgrading a castle. | `Msg_Enqueue` <- `FUN_00436b59` [D] |

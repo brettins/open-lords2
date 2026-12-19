@@ -239,6 +239,8 @@ pub enum Face {
     Body,
     Heading,
     Eight,
+    /// `Fntl2_9.pl8`, `g_fontSmall` 0x005C9A90; #276.
+    Small,
 }
 
 /// `L2.eng` group 26, `Ui_DrawYear`'s era: index 0 *"BC"*, index 1 *"AD"*.

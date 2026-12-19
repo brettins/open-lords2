@@ -1,8 +1,11 @@
 //! `[D]` ours, #223: frame timing behind `LORDS2_REMOTE` (C261). The remote's
 //! `timing <name>` writes `<dir>/<name>.txt` and starts the counters again; the first one starts them.
+//! #232: the same four spans feed `perf`, when `LORDS2_PERF` is set.
 
 use std::fmt::Write as _;
 use std::time::Instant;
+
+use super::perf::{thread_cpu_ns, Perf};
 
 #[derive(Default)]
 struct Samples(Vec<u32>);
@@ -29,6 +32,8 @@ pub(crate) enum Span {
     Render,
 }
 
+pub(crate) const NAMES: [&str; 4] = ["tick", "draw", "convert", "render"];
+
 pub(crate) struct FrameLog {
     on: bool,
     since: Instant,
@@ -41,10 +46,15 @@ pub(crate) struct FrameLog {
     last_present: Option<Instant>,
     last_move: Option<Instant>,
     undrawn: Option<(Instant, u32)>,
+    pub(crate) perf: Option<Perf>,
 }
 
 impl FrameLog {
     pub(crate) fn new() -> FrameLog {
+        FrameLog { perf: Perf::from_env(), ..FrameLog::blank() }
+    }
+
+    fn blank() -> FrameLog {
         FrameLog {
             on: false,
             since: Instant::now(),
@@ -56,16 +66,23 @@ impl FrameLog {
             last_present: None,
             last_move: None,
             undrawn: None,
+            perf: None,
         }
     }
 
-    pub(crate) fn start(&self) -> Option<Instant> {
-        self.on.then(Instant::now)
+    /// The clock, and the thread's CPU time when `perf` wants it.
+    pub(crate) fn start(&self) -> Option<(Instant, u64)> {
+        let cpu = if self.perf.is_some() { thread_cpu_ns() } else { 0 };
+        (self.on || self.perf.is_some()).then(|| (Instant::now(), cpu))
     }
 
-    pub(crate) fn end(&mut self, span: Span, from: Option<Instant>) {
-        if let Some(t) = from {
-            self.spans[span as usize].add(t);
+    pub(crate) fn end(&mut self, span: Span, from: Option<(Instant, u64)>) {
+        let Some(from) = from else { return };
+        if self.on {
+            self.spans[span as usize].add(from.0);
+        }
+        if let Some(perf) = self.perf.as_mut() {
+            perf.end(span, from);
         }
     }
 
@@ -97,14 +114,14 @@ impl FrameLog {
     pub(crate) fn report(&mut self) -> String {
         let mut out = String::new();
         let _ = writeln!(out, "seconds {:.3}", self.since.elapsed().as_secs_f64());
-        for (i, name) in ["tick", "draw", "convert", "render"].into_iter().enumerate() {
+        for (i, name) in NAMES.into_iter().enumerate() {
             self.spans[i].line(name, "us", &mut out);
         }
         self.present_gap.line("present_gap", "us", &mut out);
         self.move_gap.line("move_gap", "us", &mut out);
         self.lag.line("move_to_present", "us", &mut out);
         self.moves_per_present.line("moves_per_present", "moves", &mut out);
-        *self = FrameLog { on: true, ..FrameLog::new() };
+        *self = FrameLog { on: true, perf: self.perf.take(), ..FrameLog::blank() };
         out
     }
 }

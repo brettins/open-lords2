@@ -8,10 +8,14 @@
 mod app_frame;
 mod events;
 mod frame_log;
+mod card;
+mod perf;
 
 mod app;
 mod grab;
 mod launch;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod notice;
 use l2_game::os;
 mod remote;
 use app::*;
@@ -80,6 +84,8 @@ struct App {
     /// [D] ours, #192.
     grab: l2_game::pointer_grab::Grab,
     frame_log: frame_log::FrameLog,
+    /// [D] ours, #237: `None` shows the picture by `Machine::present`.
+    card: Option<card::Card>,
     /// [D] ours, #223.
     repaint: l2_game::screen::repaint::Repaint,
 }
@@ -214,6 +220,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         live: None,
         remote: remote::Remote::from_env(),
         frame_log: frame_log::FrameLog::new(),
+        card: None,
         grab: Default::default(),
         repaint: Default::default(),
     };

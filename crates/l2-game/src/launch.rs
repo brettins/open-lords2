@@ -58,6 +58,9 @@ pub(crate) fn args() -> Args {
                 a.verify = Some(PathBuf::from(it.next().unwrap_or_else(|| crate::usage())))
             }
             "-h" | "--help" => crate::usage(),
+            // [I] #313: a process serial number, reported on a Mac app's first launch
+            // from Finder; not seen on macOS 26.6.
+            psn if cfg!(target_os = "macos") && psn.starts_with("-psn_") => {}
             other => a.dir = Some(PathBuf::from(other)),
         }
     }
@@ -98,7 +101,7 @@ pub(crate) fn fatal(text: &str) -> ! {
     std::process::exit(1)
 }
 
-/// [D] C238: argument, `LORDS2_DIR`, the remembered path, beside the exe or AppImage,
+/// [D] C238: argument, `LORDS2_DIR`, the remembered path, beside the exe, AppImage or Mac app,
 /// GOG's registry key, the common folders, then the picker. An argument that is not an
 /// install is an error, not a fall-through: the player named it.
 /// `prefs` is `None` for `--verify-replay`, which writes no preferences (C301).
@@ -118,7 +121,7 @@ pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: Option<&l2_game::game::Pr
         .filter(|_| in_appdir)
         .map(PathBuf::from)
         .or(current)
-        .and_then(|e| e.parent().map(PathBuf::from));
+        .and_then(|e| install::exe_dir(&e));
     let drive = env("SystemDrive").unwrap_or_else(|| "C:".into());
     let mut c: Vec<(Source, PathBuf)> = Vec::new();
     c.extend(env(install::DIR_VAR).map(|d| (Source::Environment, d.into())));
@@ -143,19 +146,43 @@ pub(crate) fn install_dir(arg: Option<PathBuf>, prefs: Option<&l2_game::game::Pr
 fn pick() -> PathBuf {
     let intro = "open-lords2 needs your own copy of Lords of the Realm II.\n\n\
         Choose the folder that holds Lords2.exe and L2_maps.dat.";
+    // #322: no dialog tool is no answer, not Cancel; the AppImage catalog's test machine has none.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    if !os::dialogs() {
+        let me = std::env::var("APPIMAGE").ok().filter(|_| std::env::var_os("APPDIR").is_some());
+        let me = me.as_deref().and_then(|p| p.rsplit('/').next()).unwrap_or("l2-game").to_string();
+        let text = format!(
+            "open-lords2 needs your own copy of Lords of the Realm II.\n\n\
+             Move {me} into the folder that holds Lords2.exe and L2_maps.dat, and open it there.\n\n\
+             Or start it with that folder:\n\n./{me} /path/to/folder\n\nPress Escape to close."
+        );
+        eprintln!("{text}");
+        crate::notice::show(TITLE, &text);
+        std::process::exit(2);
+    }
     if !os::ask(TITLE, intro) {
         std::process::exit(2);
     }
     loop {
         match os::pick_folder("The Lords of the Realm II folder (Lords2.exe, L2_maps.dat)") {
             Some(d) if install::is_install(&d) => return d,
-            Some(d) => os::error(TITLE, &not_an_install(&d)),
+            Some(d) => os::tell(TITLE, &not_an_install(&d)),
             None => std::process::exit(2),
         }
     }
 }
 
 fn not_an_install(d: &std::path::Path) -> String {
+    // [I] #313: macOS guards Desktop, Documents and Downloads; a refusal is not a wrong folder.
+    if std::fs::read_dir(d).is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied) {
+        let mac = " Allow it in System Settings > Privacy & Security > Files and Folders, \
+                   or move the folder to your home folder.";
+        return format!(
+            "open-lords2 was not allowed to read {}.{}",
+            d.display(),
+            if cfg!(target_os = "macos") { mac } else { "" }
+        );
+    }
     format!(
         "{} is not a Lords of the Realm II folder: it needs {} and one of {}.",
         d.display(),

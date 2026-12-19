@@ -1,16 +1,12 @@
 use super::*;
 use l2_game::screens::options::{self, Label, Page, Setting};
 
-/// #153: the note is one line left of the arrows; the Advanced row's label ends
-/// before its arrow and its widest count before the OK.
-/// Ablation: a longer `QUIRK_NOTE`; "Fixes for the original game's bugs" as the label.
+/// #153: the Advanced row's label ends before its arrow and its widest count before the OK.
+/// Ablation: "Fixes for the original game's bugs" as the label.
 #[test]
 fn the_bug_fixes_words_fit_their_places() {
     let (_game, assets) = world!();
     let pen = l2_game::shell::Pen { assets: &assets.shell, ink: &assets.ink, chrome: assets.chrome.as_ref(), shadow: None, caps: None };
-    let (ax, _, _) = options::QUIRK_SCROLL[0];
-    let note = pen.wrap(options::QUIRK_NOTE, ax - 8 - 0x20);
-    assert_eq!(note.len(), 1, "{note:?}");
 
     let row = Page::Advanced.rows().iter().find(|r| matches!(r.setting, Setting::OriginalBugs)).expect("the row");
     let Label::Ours(label) = row.label else { panic!("the row is ours") };

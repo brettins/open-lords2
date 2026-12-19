@@ -57,7 +57,13 @@ fn a_loaded_game_offers_and_hires_the_band_its_save_has_standing_in_the_county()
 
     let realm = g.kingdom.realms[player].clone();
     let basket = l2_kingdom::LevyBasket::seed(&realm, 50);
+    let counted = g.kingdom.counties[1].friendly_troops;
     let id = g.raise_army(county, &basket, 0, Some(2)).expect("the county raises an army with the band");
+    assert_eq!(
+        g.kingdom.counties[1].friendly_troops,
+        counted + 50 + 200,
+        "#291: the county's troop count holds the levy and the band as soon as it is hired; ablate `raise_army`'s `recount_county_troops` and this fails"
+    );
     let unit = g.kingdom.campaign.units.get(id).expect("the army");
     assert_eq!(
         unit.mercenaries,
@@ -79,8 +85,7 @@ fn a_siege_laid_on_the_map_is_carried_to_its_assault_by_ending_the_turn() {
     g.kingdom.counties[2].population = 10;
 
     let garrison = army_at(&mut g, 2, 2, 40, keep);
-    g.kingdom.campaign.units.get_mut(garrison).unwrap().garrison_county = 2;
-    g.kingdom.counties[2].garrison_unit = garrison;
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(garrison, 2)]).unwrap();
 
     let besieger = army_at(&mut g, 1, 1, 800, camp);
     {

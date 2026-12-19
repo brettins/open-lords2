@@ -29,15 +29,11 @@ impl<'a> Pen<'a> {
 
     /// `FUN_004015B9` (`0x004015B9`): a glyph's frame width plus one, 4 for a space.
     fn glyph(&self, c: char) -> i32 {
-        let s = c.to_string();
-        match &self.assets.body {
-            Some(f) => f.width(&s),
-            None => l2_view::text::width(&s),
-        }
+        self.width_in(Face::Body, c.encode_utf8(&mut [0; 4]))
     }
 
     pub fn wrap(&self, s: &str, width: i32) -> Vec<String> {
-        crate::message::break_lines(s, width, |c| self.glyph(c))
+        self.wrap_in(Face::Body, s, width)
     }
 
     pub fn wrap_buffer(&self, s: &str, width: i32) -> Vec<String> {

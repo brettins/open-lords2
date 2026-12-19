@@ -45,7 +45,6 @@ impl Game {
             levy: LevyOrder::default(),
             battle: None,
             begin_move_order: None,
-            combine_ask: None,
             siege_ask: None,
             map_zoom_far: false,
             map_click_latch: false,
@@ -75,10 +74,15 @@ impl Game {
             nobles_spoken: 0,
             spoken: (0, ""),
             music_cues: 0,
+            worlds: 0,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
     }
 
+    /// [`Game::worlds`] for the world about to replace this one. Issue #285.
+    pub fn next_world(&self) -> u32 {
+        self.worlds.wrapping_add(1)
+    }
 
     /// `Sidebar_Button`'s hotspot 1 (`0x0043AE30`) — **open the levy.**
     ///
@@ -172,6 +176,20 @@ impl Game {
         }
     }
 
+    /// #300: the rule fixes this player chose, which a network game's world does not hold.
+    pub fn own_quirks(&self) -> l2_kingdom::Quirks {
+        self.net.own_fixes.unwrap_or(self.kingdom.options.quirks)
+    }
+
+    /// #300: C291's zoom as this game plays it: the host's in a network game, so no
+    /// seat sees more of a battlefield than another; else `Prefs::battle_zoomed_out`.
+    pub fn battle_zoomed_out(&self) -> bool {
+        match self.net.lockstep {
+            true => self.net.roster.far_battles,
+            false => self.prefs.battle_zoomed_out,
+        }
+    }
+
     pub fn gold(&self) -> i32 {
         self.kingdom.realms.get(self.player as usize).map_or(0, |r| r.gold)
     }
@@ -225,50 +243,6 @@ impl Game {
     /// has touched the unit since, and otherwise the one its record gives now.
     pub fn unit_frame(&self, id: usize, unit: &l2_kingdom::Unit) -> usize {
         self.unit_frames.frame(id, unit)
-    }
-
-    /// `Unit_OrderMove` (`0x004A7EEC`) — **the player's move order**, and the
-    /// way anything on the campaign map is set walking from outside the turn
-    /// machine.
-    pub fn order_unit_move(&mut self, unit: usize, dest: (u8, u8)) -> Option<usize> {
-        if !self.is_players_unit(unit) {
-            return None;
-        }
-        // Unit_OrderMove 0x004A98FE 004a0000.c:4060 `Move_BuildCostMap();` [V].
-        self.kingdom.campaign.rebuild_move_cost();
-        l2_kingdom::movement::order_move(
-            &self.kingdom.campaign.map,
-            &mut self.kingdom.campaign.units,
-            unit,
-            dest,
-            l2_kingdom::movement::Routing::Direct,
-        )
-    }
-
-    /// **`Army_LeaveCastle` (`0x004374C4`)** — the garrison marches out, by the
-    /// first button of the garrisoned info panel's table (`0x004DC5A8`).
-    ///
-    /// The original stashes `g_pickedTileUnit` and `g_pickedTileCounty`, closes
-    /// the panel and runs `FUN_00437535`, which is
-    /// [`l2_kingdom::conquest::leave_castle`]; under `g_multiplayer` it sends
-    /// command `0x36` instead.
-    ///
-    /// **The sortie is staged here**, which is `FUN_00437535`'s tail:
-    pub fn leave_castle(&mut self, unit: usize) -> l2_kingdom::conquest::LeftCastle {
-        let county = self.kingdom.campaign.units.get(unit).map_or(0, |u| u.garrison_county);
-        let l2_kingdom::Kingdom { counties, realms, campaign, .. } = &mut self.kingdom;
-        let out = l2_kingdom::conquest::leave_castle(
-            &campaign.map,
-            counties,
-            realms,
-            &mut campaign.units,
-            unit,
-            county,
-        );
-        if let l2_kingdom::conquest::LeftCastle::Marched { sortie: Some(besieger), .. } = out {
-            crate::turn::raise_sortie(self, unit, besieger, county);
-        }
-        out
     }
 
     pub fn player_units(&self) -> Vec<usize> {
@@ -333,6 +307,10 @@ impl Game {
             let k = &mut self.kingdom;
             let l2_kingdom::Kingdom { counties, realms, campaign, .. } = k;
             campaign.mercenaries.hire(&mut campaign.units, counties, realms, id, band);
+            // #291, `Army_Create` (`0x004A9A9A`, `004a0000.c:4131`): `Mercenary_Hire` (`0x004AC7F3`),
+            // then `Army_RecountCountyTroops` (`0x004AD6C0`). [V] order read in the decompilation.
+            // [D] `create_army` has already recounted once; the original recounts only here.
+            campaign.units.recount_county_troops(counties, realms);
             l2_kingdom::unit::refresh_wages(
                 &k.tables,
                 &mut k.campaign.units,

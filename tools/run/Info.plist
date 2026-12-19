@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>open-lords2</string>
+  <key>CFBundleDisplayName</key><string>open-lords2</string>
+  <key>CFBundleIdentifier</key><string>io.github.brettins.open-lords2</string>
+  <key>CFBundleExecutable</key><string>l2-game</string>
+  <key>CFBundleIconFile</key><string>open-lords2</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>LSMinimumSystemVersion</key><string>@MINIMUM@</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.strategy-games</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>MIT licence; see LICENSE.txt</string>
+  <key>NSLocalNetworkUsageDescription</key><string>open-lords2 talks to your router and to players on your network when you host or join a multiplayer game.</string>
+</dict>
+</plist>

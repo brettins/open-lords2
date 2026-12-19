@@ -120,7 +120,7 @@ impl Font {
         }
     }
 
-    pub(super) fn glyph(&self, c: char) -> Option<DecodedFrame> {
+    pub(super) fn glyph(&self, c: char) -> Option<std::sync::Arc<DecodedFrame>> {
         let code = c as u32;
         if code < GLYPH_MAP_BASE as u32 {
             return None;

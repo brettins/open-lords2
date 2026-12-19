@@ -243,6 +243,27 @@ box, no folder picker, no registry: pass the game dir on the command line or in
 builds into `$CARGO_TARGET_DIR`, else `~/.cache/lords2-target`; the 22 GB `target/` is the
 Windows build and sharing it forces a full rebuild on every switch.
 
+A desktop launcher runs `play-latest.sh "$LORDS2_DIR"` instead of `play.sh`, from a worktree
+of its own that each build moves to `origin/main`: `$LORDS2_PLAY_SRC`, else `lords2-play-src` beside the target
+dir (`git worktree add --detach <that folder> origin/main`, once; the script adds it when run
+from another checkout). Its `Exec` line names `<that folder>/tools/run/play-latest.sh`, so the
+branch the working checkout is on never changes what the launcher runs or builds. The script
+fetches `origin/main` (five seconds at most) and starts the release build at once when
+`$CARGO_TARGET_DIR/release/l2-game.commit` names that commit and is newer than the binary.
+Otherwise a `kdialog` box says how many changes behind the build is, or that it was not made
+from the latest version, and offers to build first in that worktree; a failed build offers
+the old one. `play.sh --release` writes the same file after a build from a clean tree and
+removes it after a build with uncommitted changes.
+
+### On a Mac
+
+`cargo run --release -p l2-game -- "<folder>"` needs Xcode's command line tools and nothing
+else (winit on AppKit, cpal on CoreAudio, wgpu on Metal); the `test (macos)` job in
+`.github/workflows/ci.yml` is the check, on pull requests, nightly and by hand.
+`crates/l2-game/src/os_mac.rs` is the message box and the folder and file pickers, through
+`osascript`. `tools/run/package-mac.sh` makes the release's disk image and needs both Rust
+targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`).
+
 ### On Linux: agent.sh
 
 **A session builds, tests and runs the game through `tools/run/agent.sh`, never bare.**
@@ -317,7 +338,7 @@ reason for each.
 
 - `pkill` or `killall` naming the game, Xvfb, xdotool, cargo or a build path, and `kill`
   fed by a search for those;
-- `xvfb-run`, `Xvfb`, `xdotool`, `l2-game` and `play.sh` outside the script;
+- `xvfb-run`, `Xvfb`, `xdotool`, `l2-game`, `play.sh` and `play-latest.sh` outside the script;
 - `cargo test`, `run`, `bench`, `build`, `check`, `clippy`, `doc` and `clean` outside the
   script, and a built binary run by its path (`…/debug/…`, `…/release/…`): `agent.sh exec
   <command>` runs one in the sandbox;

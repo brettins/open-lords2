@@ -1,13 +1,10 @@
 #![allow(unused_imports)]
 use super::*;
-use super::attack::*;
-use super::castle::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::levy::{self, Defence};
 use crate::map::CampaignMap;
 use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::{Season, Tables};
-use crate::unit::{ArmyNames, UnitKind, Units};
+use crate::tables::Tables;
+use crate::unit::{ArmyNames, Units};
 
 /// `County_MakeIndependent` (`0x004AC3C6`) — **the common ending of every way a
 /// county stops being owned**: secession, revolt, the elimination of a realm,
@@ -62,30 +59,6 @@ pub fn make_independent(
     );
     // `Tax_RecomputePreview` (`0x004AC462`) and its `Tax_SumEmpireHappiness(0)`. Issue #5.
     crate::tax::recompute(t, counties, realms, id, r.county_count, r.quirks);
-}
-
-/// `FUN_00437535` (`0x00437535`) for a capture — [`leave_castle`], plus the
-/// county link when the pair was half-written.
-///
-/// `FUN_00437535` tests neither half: `Army_GarrisonApply` writes county
-/// `+0x1BC` and unit `+0x198` together, so the original can never hold a county
-/// pointing at an army that does not point back. [`leave_castle`] does test,
-/// and a half-link would otherwise survive the capture.
-pub fn hand_off(
-    map: &CampaignMap,
-    counties: &mut [County; MAX_COUNTIES],
-    realms: &[Realm; MAX_REALMS],
-    units: &mut Units,
-    garrison: usize,
-    county: u8,
-) -> LeftCastle {
-    let out = leave_castle(map, counties, realms, units, garrison, county);
-    if out == LeftCastle::NotAGarrison {
-        if let Some(c) = counties.get_mut(county as usize) {
-            c.garrison_unit = 0;
-        }
-    }
-    out
 }
 
 /// `County_ChangeOwner` (`FUN_004A72FE`, `0x004A72FE`) — the county changes
@@ -148,6 +121,8 @@ pub fn change_owner(
     counties: &mut [County; MAX_COUNTIES],
     realms: &mut [Realm; MAX_REALMS],
     units: &mut Units,
+    names: &mut ArmyNames,
+    bands: &mut crate::mercenary::MercenaryBands,
     new_owner: u8,
     county: u8,
     difficulty: u8,
@@ -187,7 +162,7 @@ pub fn change_owner(
     capture.old_owner = c.owner;
 
     if !governable {
-        let garrison = c.garrison_unit;
+        let garrison = crate::station::garrison_of(counties, units, county);
         make_independent(t, counties, realms, county, map, restore);
         // `County_MakeIndependent`'s last statement, `FUN_00437535(garrison,
         // county)` (`0x004AC3C6` tail, `0x00437535`) — **the hand-off**, `[V]`
@@ -196,8 +171,8 @@ pub fn change_owner(
         // free tile, the new owner gets no garrison at all, and nowhere to
         // stand is `Army_Destroy` — the men are lost. Only `FUN_00437535`
         // clears county `+0x1BC`; `0x004AC3C6` does not touch it itself.
-        if garrison != 0 {
-            capture.garrison = Some(hand_off(map, counties, realms, units, garrison, county));
+        if let Some(g) = garrison {
+            capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty));
         }
         recount_realm_counties(counties, realms);
         return capture;
@@ -230,9 +205,10 @@ pub fn change_owner(
     // walk-in capture can reach it here, and `FUN_00437535` (`0x00437535`) is
     // the original's answer everywhere else it is asked — the men march out
     // under their old flag
-    let garrison = c.garrison_unit;
-    if garrison != 0 && units.get(garrison).map(|u| u.owner) != Some(new_owner) {
-        capture.garrison = Some(hand_off(map, counties, realms, units, garrison, county));
+    let foreign = crate::station::garrison_of(counties, units, county)
+        .filter(|g| units.get(g.unit()).map(|u| u.owner) != Some(new_owner));
+    if let Some(g) = foreign {
+        capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty));
     }
 
     if governable {

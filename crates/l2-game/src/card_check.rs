@@ -1,0 +1,156 @@
+//! [D] ours, #237: the card's picture read back and held to `Canvas::to_rgba_at`, byte
+//! for byte. The game runs it once at start and keeps the processor's path on any difference.
+
+use super::{Card, Shot};
+use l2_view::Canvas;
+use pixels::wgpu;
+
+/// `target`'s pixels as RGBA rows.
+fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::Texture) -> Option<Vec<u8>> {
+    let size = target.size();
+    let (w, h) = (size.width as usize, size.height as usize);
+    // wgpu::COPY_BYTES_PER_ROW_ALIGNMENT: a copy's rows are padded to it.
+    let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize);
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("l2_card_read_back"),
+        size: (row * h) as u64,
+        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("l2_card_read_back") });
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo { texture: target, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buffer,
+            layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row as u32), rows_per_image: Some(size.height) },
+        },
+        size,
+    );
+    queue.submit(Some(encoder.finish()));
+    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = done.clone();
+    buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| flag.store(r.is_ok(), std::sync::atomic::Ordering::SeqCst));
+    device.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(std::time::Duration::from_secs(5)) }).ok()?;
+    if !done.load(std::sync::atomic::Ordering::SeqCst) {
+        return None;
+    }
+    let data = buffer.slice(..).get_mapped_range();
+    let bgra = matches!(target.format(), wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb);
+    let mut out = Vec::with_capacity(w * h * 4);
+    for line in data.chunks_exact(row) {
+        for px in line[..w * 4].chunks_exact(4) {
+            let (r, b) = if bgra { (px[2], px[0]) } else { (px[0], px[2]) };
+            out.extend_from_slice(&[r, px[1], b, px[3]]);
+        }
+    }
+    Some(out)
+}
+
+fn lcg(seed: &mut u32) -> u8 {
+    *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+    (*seed >> 16) as u8
+}
+
+/// A frame with all three planes showing, and a palette that holds every byte value.
+fn pattern() -> (Canvas, l2_formats::Palette) {
+    let mut seed = 0x237;
+    let mut c = Canvas::new(48, 32);
+    c.enable_sharp();
+    c.fine_plane();
+    c.pixels.iter_mut().for_each(|p| *p = lcg(&mut seed));
+    let s = c.sharp.as_mut().unwrap();
+    s.hi.iter_mut().for_each(|p| *p = lcg(&mut seed));
+    s.on.iter_mut().for_each(|on| *on = lcg(&mut seed) % 3 == 0);
+    let f = c.fine.as_mut().unwrap();
+    f.plane.pixels.iter_mut().for_each(|p| *p = lcg(&mut seed));
+    f.on.iter_mut().for_each(|on| *on = lcg(&mut seed) % 2 == 0);
+    let palette = l2_formats::Palette::from_entries(std::array::from_fn(|i| [i as u8, 255 - i as u8, (i * 7) as u8]));
+    (c, palette)
+}
+
+/// What the processor's path shows for `shot`: `Machine::present`'s picture.
+fn expected(shot: &Shot) -> Vec<u8> {
+    let (c, k) = (shot.canvas, shot.k as usize);
+    let mut rgba = vec![0u8; c.width * k * c.height * k * 4];
+    c.to_rgba_at(shot.palette, k, &mut rgba);
+    for line in rgba.chunks_exact_mut(c.width * k * 4) {
+        for (x, px) in line.chunks_exact_mut(4).enumerate() {
+            if x < shot.shown.0 as usize * k || x >= shot.shown.1 as usize * k {
+                px.copy_from_slice(&[0, 0, 0, 0xff]);
+            }
+        }
+    }
+    rgba
+}
+
+/// The card, when it shows [`pattern`] as the processor does at every scale tried.
+fn agreeing(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Option<Card> {
+    let mut card = Card::new(device, format)?;
+    let (canvas, palette) = pattern();
+    let same = (1..=6).all(|k| {
+        let shot = Shot { canvas: &canvas, palette: &palette, k, origin: (0, 0), shown: (2, 45) };
+        let target = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("l2_card_check"),
+            size: wgpu::Extent3d { width: canvas.width as u32 * k, height: canvas.height as u32 * k, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        card.upload(device, queue, &shot);
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("l2_card_check") });
+        card.draw(&mut encoder, &target.create_view(&wgpu::TextureViewDescriptor::default()));
+        queue.submit(Some(encoder.finish()));
+        read_back(device, queue, &target).is_some_and(|got| got == expected(&shot))
+    });
+    same.then_some(card)
+}
+
+/// The card's path, when this device shows the pattern right; else why not.
+/// A device's refusal lands in the scopes, not in wgpu's handler, which panics.
+pub(crate) fn checked(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Result<Card, String> {
+    // `window::MAX_W` at `sharp::SCALE`: the widest plane `Card::planes` makes.
+    let widest = l2_game::input::window::MAX_W * l2_view::sharp::SCALE as u32;
+    if device.limits().max_texture_dimension_2d < widest {
+        return Err(format!("textures stop at {}", device.limits().max_texture_dimension_2d));
+    }
+    let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::OutOfMemory, wgpu::ErrorFilter::Internal]
+        .map(|f| device.push_error_scope(f));
+    let card = agreeing(device, queue, format);
+    let mut refused = None;
+    for scope in scopes.into_iter().rev() {
+        refused = refused.or(pollster::block_on(scope.pop()));
+    }
+    match (card, refused) {
+        (_, Some(e)) => Err(e.to_string()),
+        (Some(card), None) => Ok(card),
+        (None, None) => Err(format!("{format:?} came back different")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn device() -> Option<(wgpu::Device, wgpu::Queue)> {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle().with_env());
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
+        println!("card check on {:?}", adapter.get_info());
+        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
+    }
+
+    /// Ablation, run: `to_linear` left out of card.wgsl and the sRGB targets differ.
+    #[test]
+    fn the_card_shows_what_the_processor_shows() {
+        let Some((device, queue)) = device() else {
+            l2_testkit::skip!("no graphics adapter");
+        };
+        use wgpu::TextureFormat as F;
+        for format in [F::Rgba8UnormSrgb, F::Bgra8UnormSrgb, F::Rgba8Unorm, F::Bgra8Unorm] {
+            assert!(checked(&device, &queue, format).is_ok(), "{format:?}");
+        }
+        assert!(checked(&device, &queue, F::Rgba16Float).is_err(), "a target it cannot write bytes to");
+    }
+}

@@ -51,7 +51,7 @@ fn stage(game: Game) -> (Game, Stage) {
     let spot = near(3).into_iter().find(|&t| land(&game, t)).expect("land by the castle");
     let besieger = army(&mut game, 1, spot, 400);
     assert!(routable(&game, besieger, keep), "the march onto the castle routes");
-    if game.kingdom.counties[county as usize].garrison_unit == 0 {
+    if game.kingdom.counties[county as usize].garrison_unit() == 0 {
         let door = near(1).into_iter().find(|&t| land(&game, t)).expect("a tile by the keep");
         let garrison = army(&mut game, 2, door, 80);
         let c = &mut game.kingdom.campaign;
@@ -59,13 +59,13 @@ fn stage(game: Game) -> (Game, Stage) {
         let _ = l2_kingdom::movement::order_move(&c.map.clone(), &mut c.units, garrison, keep, direct);
         let mut sim = NetGame::new(game);
         for t in 0..600 {
-            if sim.game.kingdom.counties[county as usize].garrison_unit == garrison {
+            if sim.game.kingdom.counties[county as usize].garrison_unit() == garrison {
                 break;
             }
             sim.step(Tick(t), &[]);
         }
         game = sim.game;
-        assert_eq!(game.kingdom.counties[county as usize].garrison_unit, garrison, "garrisoned");
+        assert_eq!(game.kingdom.counties[county as usize].garrison_unit(), garrison, "garrisoned");
     }
     (game, Stage { county, keep, besieger })
 }
@@ -107,7 +107,7 @@ impl Peer {
         if t >= 2 && self.realm == 1 && !self.moved {
             self.moved = true;
             // MoveOrder_ConfirmSiege 0x004A960F `:3968`: the yes of 10/8 issues the move.
-            g.issue(cmd::MoveUnit { unit: s.besieger, dest: s.keep });
+            g.issue(cmd::MoveUnit { unit: s.besieger, dest: s.keep, merge: 0 });
         }
         if g.battle.is_some() {
             self.fought += 1;

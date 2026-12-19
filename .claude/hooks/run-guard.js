@@ -145,7 +145,7 @@ function check(command) {
     if (INPUT.has(cmd) && !ASKS.test(args[0] || '')) {
       return `\`${cmd}\` here types and clicks on whatever display the shell has: the desktop, or another session's game.\n${WRAP}`;
     }
-    if ((script === 'l2-game' || script === 'play.sh') && !ASKS.test(args[0] || '')) {
+    if ((script === 'l2-game' || script === 'play.sh' || script === 'play-latest.sh') && !ASKS.test(args[0] || '')) {
       return `\`${script}\` started bare opens on whatever display the shell has, with the player's own saves and sound.\n${WRAP}`;
     }
     if (BUILT.test(word) && !ASKS.test(args[0] || '')) {

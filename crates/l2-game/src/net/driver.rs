@@ -28,7 +28,6 @@ pub struct Driver {
     transport: Option<TcpTransport>,
     connecting: Option<Receiver<Result<TcpTransport, String>>>,
     lobby: Lobby,
-    quirks: Quirks,
     /// Where the others reach this host; empty for a client.
     reach: Vec<SocketAddr>,
     /// The router's answer, on its way (C252); a loopback host never asks.
@@ -52,19 +51,18 @@ impl Driver {
         shield: u8,
         setup: &[u8],
         unseated_gold: i32,
-        quirks: Quirks,
+        fixes: Quirks,
     ) -> Result<Driver, String> {
         let transport = TcpTransport::listen(addr).map_err(|e| e.to_string())?;
         let bound = transport.local_addr();
         let reach = bound.map_or_else(Vec::new, reach_of);
         let lobby = Lobby::host(hello, name).map_err(|e| e.to_string())?;
         let lobby = lobby.with_shield(shield).with_unseated_gold(unseated_gold);
-        let lobby = lobby.with_setup(setup.to_vec());
+        let lobby = lobby.with_setup(setup.to_vec()).with_fixes(fixes.bits());
         let mut d = Driver {
             transport: Some(transport),
             connecting: None,
             lobby,
-            quirks,
             reach,
             mapping: None,
             mapped: None,
@@ -84,6 +82,12 @@ impl Driver {
         Ok(d)
     }
 
+    /// #300: the host's battlefield zoom (C291) is every seat's.
+    pub fn with_far_battles(mut self, far: bool) -> Driver {
+        self.lobby = self.lobby.with_far_battles(far);
+        self
+    }
+
     /// A host asks the join-code service for a code (C254); off the loop.
     pub fn with_relay(mut self, relay: Option<String>) -> Driver {
         if let Some(at) = relay.filter(|_| self.lobby.role() == Role::Host) {
@@ -99,9 +103,8 @@ impl Driver {
         hello: Hello,
         name: &str,
         shield: u8,
-        quirks: Quirks,
     ) -> Result<Driver, String> {
-        Driver::join_via(address, relay::configured().as_deref(), hello, name, shield, quirks)
+        Driver::join_via(address, relay::configured().as_deref(), hello, name, shield)
     }
 
     /// `address` as six symbols of the code alphabet is a join code (C254):
@@ -112,7 +115,6 @@ impl Driver {
         hello: Hello,
         name: &str,
         shield: u8,
-        quirks: Quirks,
     ) -> Result<Driver, String> {
         let code = l2_relay::as_code(address);
         let relay = match (&code, relay) {
@@ -133,7 +135,6 @@ impl Driver {
             transport: None,
             connecting: Some(rx),
             lobby,
-            quirks,
             reach: Vec::new(),
             mapping: None,
             mapped: None,
@@ -331,7 +332,7 @@ impl Driver {
     /// The world this peer plays, from `Start`, on every peer alike.
     pub fn build(&self, assets: &Assets, start: &Start, tables: Tables) -> Result<Game, String> {
         let me = self.me().ok_or("this peer has no seat")?;
-        new_game(assets, start, me, self.quirks, tables).map_err(|e| e.to_string())
+        new_game(assets, start, me, tables).map_err(|e| e.to_string())
     }
 
     /// For the lockstep session that follows the lobby. C260: the host keeps its
@@ -410,11 +411,6 @@ fn refusal(e: &LobbyError) -> String {
             Mismatch::Protocol { ours, theirs } => return super::build::refused_protocol(*theirs, *ours),
             Mismatch::Engine { ours, theirs } => return super::build::refused_build(theirs, ours),
             _ => {}
-        }
-    }
-    for m in why {
-        if let Mismatch::Quirks { ours, theirs } = m {
-            return super::build::refused_fixes(l2_net::Quirks::from_bits(*ours), l2_net::Quirks::from_bits(*theirs));
         }
     }
     e.to_string()

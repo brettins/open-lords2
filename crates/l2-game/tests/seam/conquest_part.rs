@@ -26,6 +26,7 @@ fn attacking_county_three_levies_the_defence_the_saved_game_holds() {
         realms,
         &mut campaign.units,
         &mut campaign.names,
+        &mut campaign.mercenaries,
         attacker,
         COUNTY,
         options.difficulty,

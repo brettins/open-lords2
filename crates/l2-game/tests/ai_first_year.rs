@@ -165,7 +165,7 @@ fn a_winning_lord_taunts_the_person() {
     game.kingdom.turn.ai_cursor = 2;
     let mut granted = true;
     let mut letters = Vec::new();
-    l2_game::turn::drive_ai(&mut game.kingdom, &mut granted, &mut letters);
+    l2_game::turn::drive_ai(&mut game.kingdom, &mut granted, &mut letters, &mut Vec::new());
     let taunt = letters
         .iter()
         .find(|l| l.group == 0xC1)

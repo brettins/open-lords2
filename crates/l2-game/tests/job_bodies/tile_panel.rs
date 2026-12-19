@@ -55,7 +55,7 @@ fn the_tile_panel_draws_an_intact_castles_tax_bonus_barracks_and_garrison() {
         c.owner == player && c.castle_type == 3 && c.castle_degraded == 0 && !c.castle_ruined
     });
     let tile = a_castle_tile(&game.kingdom, id);
-    assert_eq!(game.kingdom.counties[id].garrison_unit, 0, "setup: nobody is barracked yet");
+    assert_eq!(game.kingdom.counties[id].garrison_unit(), 0, "setup: nobody is barracked yet");
 
     const R: i32 = 0x0E * 0x10;
     let canvas = draw_tile_panel(&mut game, &assets, tile);
@@ -71,30 +71,21 @@ fn the_tile_panel_draws_an_intact_castles_tax_bonus_barracks_and_garrison() {
         "an empty castle offers no \"View these troops?\""
     );
 
-    // **A garrison, and then the other owner's.** The fixture ships merchants
-    // and no army; the painter reads only `owner` and `+0x168`, and the branch
-    // it picks is the owner test.
-    let unit = game
-        .kingdom
-        .campaign
-        .units
-        .iter()
-        .find(|(_, u)| u.kind == l2_kingdom::UnitKind::Merchant)
-        .map(|(id, _)| id)
-        .expect("the fixture ships six merchants");
-    game.kingdom.counties[id].garrison_unit = unit;
-    {
-        let u = game.kingdom.campaign.units.get_mut(unit).expect("the merchant");
-        u.owner = player;
-        u.men = 40;
-    }
+    // **A garrison, and then the other owner's.** The painter reads only `owner` and `+0x168`;
+    // C311: the garrison is an army, restored through the station.
+    let (x, y) = l2_kingdom::map::coords(tile);
+    let mut army = l2_kingdom::Unit::new(l2_kingdom::UnitKind::Army, player, x, y);
+    army.men = 40;
+    let unit = game.kingdom.campaign.units.spawn(army).expect("a free slot");
+    let k = &mut game.kingdom;
+    l2_kingdom::station::restore(&mut k.counties, &mut k.campaign.units, &[(unit, id as u8)]).expect("one garrison");
     let canvas = draw_tile_panel(&mut game, &assets, tile);
     expect_at(&canvas, f, "40", INK, 0x68 + 4, R + 0xA8);
     word_at(&canvas, &assets, 71, 0x0D, 0x68 + advance(f, " 40 "), R + 0xA8);
     word_at(&canvas, &assets, 71, 0x0E, 0x68, R + 0xC4);
 
     let others = (1..=5u8).find(|&r| r != player).expect("another realm");
-    game.kingdom.campaign.units.get_mut(unit).expect("the merchant").owner = others;
+    game.kingdom.campaign.units.get_mut(unit).expect("the garrison").owner = others;
     let canvas = draw_tile_panel(&mut game, &assets, tile);
     word_at(&canvas, &assets, 71, 0x13, 0x68, R + 0xA8);
     word_at(&canvas, &assets, 71, 0x0E, 0x68, R + 0xC4);

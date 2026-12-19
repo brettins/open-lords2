@@ -110,6 +110,9 @@ pub struct Link {
     pub rejoin: Option<Box<l2_net::Rejoin>>,
     /// C263: the save the host's next `Request::Host` continues.
     pub resume: Option<Box<super::Resume>>,
+    /// #300: this player's own rule fixes while the world plays a host's; [`restore_own`] writes
+    /// them back when the player leaves, and after `continue_alone` they wait for the next game.
+    pub own_fixes: Option<l2_kingdom::Quirks>,
 }
 
 impl Link {
@@ -169,9 +172,10 @@ fn started(
     let seat_peers = driver.as_ref()?.lobby().seats().to_vec();
     match built {
         Ok(mut world) => {
-            let quirks = game.kingdom.options.quirks.online();
-            let origin = Some(Box::new(super::replay::Origin { start, quirks }));
-            world.net = Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, ..game.net.clone() };
+            let origin = Some(Box::new(super::replay::Origin { start }));
+            let own_fixes = Some(game.own_quirks());
+            world.net =
+                Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, ..game.net.clone() };
             world.prefs = game.prefs;
             world.tips = game.tips;
             Some(world)
@@ -194,7 +198,9 @@ fn rejoined(driver: &mut Option<Driver>, game: &mut Game, assets: &Assets, table
     match rebuilt {
         Ok(mut world) => {
             let roster = r.roster.clone();
-            world.net = Link { phase: Phase::Started, requests: Vec::new(), roster, rejoin: Some(r), ..game.net.clone() };
+            let own_fixes = Some(game.own_quirks());
+            world.net =
+                Link { phase: Phase::Started, requests: Vec::new(), roster, rejoin: Some(r), own_fixes, ..game.net.clone() };
             world.prefs = game.prefs;
             world.tips = game.tips;
             world.tips.resume();
@@ -216,23 +222,25 @@ pub fn lobby(
     wall_clock: Option<i64>,
     tables: Tables,
 ) -> Option<Start> {
+    // #300: a new game plays the host's own fixes, a resumed one the save's (`Resume::fixes`);
+    // a joiner's go to `Link::own_fixes`.
+    let own = game.own_quirks();
     let link = &mut game.net;
-    // Issue #15: Hello carries what `start::new_game` will play.
-    let quirks = game.kingdom.options.quirks.online();
     for request in std::mem::take(&mut link.requests) {
         let result = match (request, driver.as_mut(), link.identity.clone()) {
             (Request::Host { addr }, None, Some(id)) => {
-                let settings = id.setup.settings(1, quirks);
                 // `[I]` the host's seed, drawn as `new_game_seed` draws one.
                 let seed = crate::scenario::new_game_seed(wall_clock, None);
-                let hello = super::hello(&settings, &tables, seed, PlayerSlot::new(0));
+                let hello = super::hello(&tables, seed, PlayerSlot::new(0));
                 let gold = game.chosen_gold;
                 let install = game.prefs.install;
+                let far = game.prefs.battle_zoomed_out;
                 let resume = link.resume.take();
                 let file = resume.as_ref().map_or(id.map_file.clone(), |r| r.map_file.clone());
                 let setup = id.setup.encode_with(file.as_deref());
-                Driver::host(addr, hello, &id.name, id.shield, &setup, gold, quirks).map(|d| {
-                    let d = d.with_install(install).with_relay(super::relay::configured());
+                let fixes = resume.as_ref().map_or(own.online(), |r| r.fixes);
+                Driver::host(addr, hello, &id.name, id.shield, &setup, gold, fixes).map(|d| {
+                    let d = d.with_install(install).with_far_battles(far).with_relay(super::relay::configured());
                     *driver = Some(match resume {
                         Some(r) => d.with_save(*r),
                         None => d,
@@ -240,10 +248,9 @@ pub fn lobby(
                 })
             }
             (Request::Join { address }, None, Some(id)) => {
-                let settings = id.setup.settings(1, quirks);
                 // `[I]` a joiner asks for slot 0 and the host reseats it (`on_join`).
-                let hello = super::hello(&settings, &tables, 0, PlayerSlot::new(0));
-                let joined = Driver::join(&address, hello, &id.name, id.shield, quirks);
+                let hello = super::hello(&tables, 0, PlayerSlot::new(0));
+                let joined = Driver::join(&address, hello, &id.name, id.shield);
                 joined.map(|d| {
                     *driver = Some(d.with_install(game.prefs.install));
                     link.phase = Phase::Connecting(address);
@@ -303,9 +310,22 @@ pub fn lobby(
     started.or_else(|| d.lobby().started().cloned().filter(|_| link.hosting))
 }
 
+/// #300: the player has left the game, so the world's rule fixes are their own again, and
+/// the bugs page and the next game read one set. Refreshes every county's grain forecast
+/// as `SetQuirk::run` does (B275).
+pub fn restore_own(game: &mut Game) {
+    let Some(own) = game.net.own_fixes.take() else { return };
+    game.kingdom.options.quirks = own;
+    for id in 1..=game.kingdom.county_count {
+        game.kingdom.refresh_estimates(id);
+    }
+}
+
 /// `[D]` the session is over: this world is single-player from here (C240).
+/// #300: the game keeps the fixes it was played with, as a loaded save does; the player's
+/// own stay in `own_fixes` for their next game (`Game::own_quirks`).
 pub fn continue_alone(game: &mut Game) {
-    let identity = game.net.identity.take();
-    game.net = Link { identity, ..Link::default() };
+    let (identity, own_fixes) = (game.net.identity.take(), game.net.own_fixes);
+    game.net = Link { identity, own_fixes, ..Link::default() };
     game.multiplayer = false;
 }

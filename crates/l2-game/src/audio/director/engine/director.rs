@@ -30,6 +30,7 @@ impl Director {
     ) {
         use crate::screen::ScreenId;
         self.ticks += 1;
+        self.meet_the_world(game);
         // `Tip_Show`'s `DAT_0052F004 = 0`, carried across the seam as a count.
         if game.tips.shows() != self.tip_shows {
             self.tip_shows = game.tips.shows();
@@ -562,8 +563,7 @@ impl Director {
     /// save and in the lockstep digest, for a sound. `[D]` that the diff is the
     /// same occasion: the other writers of `weapon_type` are `AI_ChooseIndustry`'s rota,
     /// never on the local player's county, and `County_Reset` (`0x00451150`) and the
-    /// save loader, which replace the world. A load over a county the player holds in
-    /// both worlds still sounds; `[D]`, issue 178.
+    /// save loader, which replace the world.
     ///
     // sfx: Blacksmith_SetWeaponType#1
     fn hear_the_smithy(&mut self, audio: &mut Audio, game: &crate::Game) {
@@ -648,7 +648,10 @@ impl Director {
             // Unit_MoveInFacing, so code 6 (Unit_ReachCastleBuilding -> Army_GarrisonApply) is silent;
             // FUN_00437535 00430000.c:4164-4170 leaves by Unlink/LinkToTile, no Sound_PlaySlot. [V] #161
             // [I] a tile change on a frame the unit is or was garrisoned is one of those two jumps.
-            if *inside || *was_inside {
+            // [V] C311: a step is one tile (`Unit_MoveInFacing`, `0x00466D84`); a longer
+            // move is `FUN_00437535`'s (`0x00437535`) Unlink/LinkToTile jump.
+            let jumped = at.0.abs_diff(from.0) > 1 || at.1.abs_diff(from.1) > 1;
+            if *inside || *was_inside || jumped {
                 continue;
             }
             let slot = match kind {

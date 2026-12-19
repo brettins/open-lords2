@@ -27,7 +27,7 @@ fn a_town_is_about_to_be_attacked() -> (Game, Assets, Machine, usize) {
     g.kingdom.counties[2].anchor_x = town.0;
     g.kingdom.counties[2].anchor_y = town.1;
     let attacker = army_at(&mut g, 1, 1, 400, mine);
-    g.order_unit_move(attacker, town).expect("a path one tile long");
+    g.order_unit_move(attacker, town, 0).expect("a path one tile long");
     (g, a, m, attacker)
 }
 

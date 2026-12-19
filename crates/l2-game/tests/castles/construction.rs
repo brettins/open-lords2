@@ -143,12 +143,12 @@ fn ending_turns_finishes_the_castle_and_it_arrives_with_a_garrison() {
     assert_eq!(g.kingdom.counties[1].castle_type, 1);
     assert!(!g.kingdom.counties[1].castle_switch, "the builders go back to the fields");
 
-    let garrison = g.kingdom.counties[1].garrison_unit;
+    let garrison = g.kingdom.counties[1].garrison_unit();
     assert_ne!(garrison, 0, "a new castle comes with a garrison");
     let unit = g.kingdom.campaign.units.get(garrison).expect("the garrison");
     assert_eq!(unit.men, 50, "50 archers for a wooden palisade");
     assert_eq!(unit.troops[TroopType::Archer.index()], 50, "and they carry bows");
-    assert_eq!(unit.garrison_county, 1, "the unit knows which castle it is in");
+    assert_eq!(unit.garrison_county(), 1, "the unit knows which castle it is in");
     assert_eq!(
         (unit.x, unit.y),
         here,

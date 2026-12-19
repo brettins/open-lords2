@@ -45,95 +45,10 @@ impl MapScreen {
                 return Transition::Stay;
             }
         }
-        // `Map_HoverUnitTarget` collects a plane-0 `0x80` tile with
-        // terrain above `0x14` as a target for the selected army —
-        // as `g_hoverGarrisonCounty` when the county is the mover's
-        // and as `g_hoverSiegeCounty` when it is not, raising
-        // `L2.eng` 10/7 *"Garrison castle?"* or 10/8 *"Besiege
-        // castle?"*. The original never offers the garrison itself,
-        // because **it does not draw a garrisoned unit at all** — it
-        // flies a flag over the castle instead. Ours draws a hollow
-        // marker so a player can see his men are in there.
-        let castle_target = self.pick_tile(x, y).filter(|&(tx, ty)| {
-            let map = &ctx.game.kingdom.campaign.map;
-            map.has(tx, ty, l2_kingdom::map::flags::SETTLEMENT)
-                && map.terrain_at(tx, ty) > l2_kingdom::map::terrain::CASTLE_PLOT
-        });
-        if let (Some(unit), Some(dest)) = (self.selected_unit, castle_target) {
-            if ctx.game.is_players_unit(unit) {
-                return self.order_march(ctx, unit, dest);
-            }
+        // Map_Click 0x0043CE1A: Map_ResolvePick 0x0046D5FE, then one dispatch (C311).
+        if let Some(p) = self.pick_at(&Ctx { game: ctx.game, assets: ctx.assets }, x, y) {
+            return self.click_pick(ctx, p, (x, y));
         }
-        if let Some(unit) = self.unit_at(&Ctx { game: ctx.game, assets: ctx.assets }, x, y)
-        {
-            return self.click_unit(ctx, unit);
-        }
-        let county = self.county_at(x, y);
-        if county != 0 && ctx.game.is_players(county) {
-            // arm: 0x0043CE1A/industry-toggle left-release
-            if let Some(tile) = self.settlement_at(ctx, county, x, y) {
-                if county != ctx.game.selected {
-                    let Some(&town) = Self::town(ctx, county).first() else {
-                        self.status = "THAT COUNTY HAS NO TOWN".into();
-                        return Transition::Stay;
-                    };
-                    let (tx, ty) = l2_kingdom::map::coords(town);
-                    ctx.game.select(county);
-                    self.centre_on_tile(tx as usize, ty as usize);
-                }
-                let terrain = ctx.game.kingdom.campaign.map.terrain[tile];
-                match industry::map_toggle_for_graphic(terrain) {
-                    Some(what) => {
-                        let on = ctx.issue(crate::command::ToggleIndustry { county: county as usize, what });
-                        // C282: the map's x 0 is frame column `-left()`.
-                        let group = industry::toggle_message_group(what, on);
-                        crate::message::post_tip(ctx.game, group, (x - self.left(), y));
-                        self.status = format!(
-                            "{} {}",
-                            toggle_name(what),
-                            if on { "ON" } else { "OFF" }
-                        );
-                    }
-                    None => self.status = "NOTHING TO SWITCH THERE".into(),
-                }
-                return Transition::Stay;
-            }
-            // arm: 0x0043CE1A/village left-release
-            if let Some(tile) = self.tile_at(x, y, Self::town(ctx, county).into_iter())
-            {
-                return self.open_village(ctx, county, tile);
-            }
-            // ```c
-            // if ((flags & 0x20) && g_counties[pickedCounty].owner == g_localPlayer) {
-            //     _DAT_005681CC = 3; g_screenId = 4; FUN_0041B032();
-            // }
-            // ```
-            //
-            // arm: 0x0043CE1A/field-brush left-release
-            if let Some((tx, ty)) = self.pick_tile(x, y) {
-                let tile = l2_kingdom::map::index(tx, ty);
-                let map = &ctx.game.kingdom.campaign.map;
-                if map.flags[tile] & l2_kingdom::map::flags::FARMLAND != 0
-                    && ctx.game.is_players(map.county[tile])
-                {
-                    return Transition::Push(ScreenId::Info(
-                        crate::screens::info::Target::Tile(tile),
-                    ));
-                }
-            }
-        } else if county != 0 && self.settlement_at(ctx, county, x, y).is_some() {
-            // `(g_pickedTileFlags & 0x80)`, the owner test inside it.
-            Self::no_right_of_rule(ctx);
-            return Transition::Stay;
-        }
-        // A click that reaches here — plain ground, sea, a county
-        // that is not yours, your own county away from its town, its
-        // fields and its buildings — falls out of the bottom having
-        // changed nothing at all. The last statement in the original
-        // is `else { DAT_0056D64C = 0; }`, a scroll latch.
-        //
-        // `docs/decisions.md` C61.
-        let _ = county;
         Transition::Stay
     }
 }

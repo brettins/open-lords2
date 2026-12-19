@@ -122,7 +122,7 @@ pub(crate) fn flag_draws(screen: &MapScreen, ctx: &Ctx) -> Vec<FlagDraw> {
                 out.push(FlagDraw::Mercenary { tile });
             }
         }
-        if county.castle_type == 0 || county.garrison_unit == 0 {
+        if county.castle_type == 0 || county.garrison_unit() == 0 {
             continue;
         }
         let castle = MapScreen::settlements(ctx, id as u8)
@@ -135,12 +135,12 @@ pub(crate) fn flag_draws(screen: &MapScreen, ctx: &Ctx) -> Vec<FlagDraw> {
         // if (besieger != 0 && g_mapZoom == 0)
         //     FUN_00407f82(g_units[besieger].siegeSeasonsLeft, 8, -0x38);
         // ```
-        let besieger = k.campaign.units.get(county.garrison_unit).map_or(0, |u| u.besieged_by);
+        let besieger = k.campaign.units.get(county.garrison_unit()).map_or(0, |u| u.besieged_by);
         let besieger = (besieger != 0).then(|| {
             i32::from(k.campaign.units.get(besieger as usize).map_or(0, |u| u.siege_seasons_left))
         });
         let garrison_shield =
-            k.campaign.units.get(county.garrison_unit).map_or(0, |u| u.shield);
+            k.campaign.units.get(county.garrison_unit()).map_or(0, |u| u.shield);
         let frame = campaign::flag_frame(garrison_shield, phase);
         out.push(FlagDraw::Castle { tile, besieger, frame });
     }
@@ -380,8 +380,8 @@ pub(crate) fn draw_unit_banner(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ct
     );
     let where_to = if unit.besieging_county != 0 {
         format!("BESIEGING COUNTY {}", unit.besieging_county)
-    } else if unit.garrison_county != 0 {
-        format!("GARRISONING COUNTY {}", unit.garrison_county)
+    } else if unit.garrison_county() != 0 {
+        format!("GARRISONING COUNTY {}", unit.garrison_county())
     } else if !unit.path.is_empty() {
         format!("{} STEPS TO GO", unit.path.len())
     } else {

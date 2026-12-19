@@ -64,7 +64,7 @@ impl Kingdom {
             let sitting = self
                 .campaign
                 .units
-                .get(c.garrison_unit)
+                .get(c.garrison_unit())
                 .map_or(0, |u| u.men);
             let gap = crate::industry::garrison_cap(&self.tables, c.castle_type) - sitting;
             if gap <= GARRISON_GAP_MIN {
@@ -129,7 +129,7 @@ impl Kingdom {
         let year = self.year;
         for id in 1..=self.county_count.min(MAX_COUNTIES - 1) {
             let c = &self.counties[id];
-            if c.owner != realm_id || (c.castle_type != 0 && c.garrison_unit != 0) {
+            if c.owner != realm_id || (c.castle_type != 0 && c.garrison_unit() != 0) {
                 continue;
             }
             let enemy = men_in_county(&self.campaign.units, &self.realms, id as u8, realm_id, true);
@@ -327,7 +327,7 @@ impl Kingdom {
         let mut chosen = None;
         for (id, u) in self.campaign.units.iter() {
             if u.owner != realm_id
-                || u.garrison_county != 0
+                || u.garrison_county() != 0
                 || u.besieging_county != 0
                 || !u.needs_destination
                 || u.men < DIVERT_MIN_MEN

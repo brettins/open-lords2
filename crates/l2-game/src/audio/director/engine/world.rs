@@ -1,0 +1,21 @@
+use super::*;
+
+impl Director {
+    /// [V] `Save_Read` (`0x004ADFE6`), the `FUN_004976A1` it ends on and `Game_NewGame`
+    /// (`0x00497CED`) list no `Sound_RestartSlot` among their calls (`dossier.js`); slot 3's six
+    /// are `00460000.c:4562`, `:5629`-`:5667`, `:5699`. `FUN_0049B973`, the network resync, is a
+    /// caller of `Save_Read`. Issues #285, #178.
+    pub(super) fn meet_the_world(&mut self, game: &crate::Game) {
+        if self.worlds == game.worlds {
+            return;
+        }
+        self.worlds = game.worlds;
+        self.terrain.clear();
+        self.tiles.clear();
+        self.weapons.clear();
+        self.brush_tile = None;
+        self.nobles_spoken = None;
+        self.spoken = None;
+        self.battles = game.turn.as_ref().map_or(0, |p| p.battle_reports().len());
+    }
+}

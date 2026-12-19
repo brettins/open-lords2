@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 
 mod director;
+mod world;
 pub use director::*;
 
 use super::*;

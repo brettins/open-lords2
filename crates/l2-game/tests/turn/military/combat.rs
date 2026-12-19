@@ -21,7 +21,7 @@ fn two_enemy_armies_meeting_during_a_turn_fight_a_battle() {
     let mut g = with_a_map();
     let mine = army(&mut g, 1, 5, 10);
     let theirs = army(&mut g, 2, 6, 10);
-    g.order_unit_move(mine, (20, 10)).expect("a road runs the whole way");
+    g.order_unit_move(mine, (20, 10), 0).expect("a road runs the whole way");
 
     let outcome = turn::end_turn(&mut g).unwrap();
 
@@ -50,7 +50,7 @@ fn the_attacker_does_not_enter_the_defenders_tile() {
     let theirs = army(&mut g, 2, 6, 10);
     g.kingdom.campaign.units.get_mut(theirs).unwrap().men = 1200;
     g.kingdom.campaign.units.get_mut(theirs).unwrap().troops[0] = 1200;
-    g.order_unit_move(mine, (20, 10)).unwrap();
+    g.order_unit_move(mine, (20, 10), 0).unwrap();
 
     turn::end_turn(&mut g).unwrap();
 

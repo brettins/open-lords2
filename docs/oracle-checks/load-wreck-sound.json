@@ -1,0 +1,10 @@
+{ "reviewed": "799257f74208735932b61e4e48ce4e1ef90e35b4",
+  "date": "2026-12-12",
+  "behaviours": [
+    { "file": "crates/l2-game/src/audio/director/engine/world.rs", "line": 8,
+      "address": "0x004ADFE6", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/audio/director/engine/world.rs", "line": 8,
+      "address": "0x00497CED", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/net/resync.rs", "line": 54,
+      "address": "0x004ADFE6", "verdict": "match", "note": "" }
+  ] }

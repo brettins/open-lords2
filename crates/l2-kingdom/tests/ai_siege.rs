@@ -49,12 +49,11 @@ fn about_to_besiege(
     let mut units = Units::new();
     let mut garrison = Unit::new(UnitKind::Army, 1, 40, 40);
     garrison.men = 200;
-    garrison.garrison_county = CASTLE_COUNTY;
     let g = units.spawn(garrison).unwrap();
 
     counties[CASTLE_COUNTY as usize].owner = 1;
     counties[CASTLE_COUNTY as usize].castle_type = castle_type;
-    counties[CASTLE_COUNTY as usize].garrison_unit = g;
+    l2_kingdom::station::restore(&mut counties, &mut units, &[(g, CASTLE_COUNTY)]).unwrap();
 
     let mut army = Unit::new(UnitKind::Army, 2, 41, 40);
     army.owner_is_human = false;
@@ -72,7 +71,7 @@ fn an_ai_army_that_reaches_a_castle_lays_siege_and_orders_its_engines() {
         (3, 7, (3, 2, 0)),
         (4, 7, (3, 2, 0)),
     ] {
-        let (mut counties, realms, mut units, army) = about_to_besiege(2, lord);
+        let (mut counties, mut realms, mut units, army) = about_to_besiege(2, lord);
         assert_eq!(
             siege::siege_doctrine(&Tables::DEFAULT, lord),
             Some(doctrine),
@@ -83,11 +82,15 @@ fn an_ai_army_that_reaches_a_castle_lays_siege_and_orders_its_engines() {
             &Tables::DEFAULT,
             &CampaignMap::empty(),
             &mut counties,
-            &realms,
+            &mut realms,
             &mut units,
+            &mut l2_kingdom::unit::ArmyNames::new(),
+            &mut l2_kingdom::mercenary::MercenaryBands::none(),
             army,
             CASTLE_COUNTY,
             1,
+            0,
+            l2_kingdom::Quirks::FAITHFUL,
         );
         assert!(matches!(arrival, CastleArrival::Siege(Ok(()))), "lord {lord}: {arrival:?}");
 
@@ -108,16 +111,20 @@ fn an_ai_army_that_reaches_a_castle_lays_siege_and_orders_its_engines() {
 
 #[test]
 fn an_ai_besieging_a_stone_castle_builds_its_way_to_an_assault() {
-    let (mut counties, realms, mut units, army) = about_to_besiege(4, 3);
+    let (mut counties, mut realms, mut units, army) = about_to_besiege(4, 3);
     let arrival = conquest::reach_castle_building(
         &Tables::DEFAULT,
         &CampaignMap::empty(),
         &mut counties,
-        &realms,
+        &mut realms,
         &mut units,
+        &mut l2_kingdom::unit::ArmyNames::new(),
+        &mut l2_kingdom::mercenary::MercenaryBands::none(),
         army,
         CASTLE_COUNTY,
         3,
+        0,
+        l2_kingdom::Quirks::FAITHFUL,
     );
     assert!(matches!(arrival, CastleArrival::Siege(Ok(()))));
 
