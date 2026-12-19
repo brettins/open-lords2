@@ -2112,7 +2112,7 @@
       "gesture": "left-press",
       "addr": "0x00437002",
       "what": "Hotspot_Test on g_infoUnitButtons (0x004DC560) record 0, (48,352)-(88,392) plus the popup row -> Panel_MoveButton (0x004371CE), which is g_screenId = 0x10, the map in move-order mode.",
-      "note": "Panel_MoveButton is g_screenId = 0 then Map_BeginMoveSelection(). Move-order mode is MapScreen's own state here and the panel is a different screen, so the request goes on Game::begin_move_order and MapScreen::update takes it on the next tick -- the same two steps in the same order. NOT reproduced: the besieging case, where the original asks L2.eng 10/13 \"Lift the siege?\" through Ui_OpenConfirm first. We have no confirm box; ours marches.",
+      "note": "Panel_MoveButton is g_screenId = 0 then Map_BeginMoveSelection(). Move-order mode is MapScreen's own state here and the panel is a different screen, so the request goes on Game::begin_move_order and MapScreen::update takes it on the next tick -- the same two steps in the same order. The besieging case is reproduced (docs/decisions.md C311): on a +0x199 besieger Panel_MoveButton runs Ui_OpenConfirm(0xd, 0xa0, 0xa0, Map_BeginMoveSelection), L2.eng 10/13 \"Lift the siege?\", as Ask::LiftSiege; yes opens the move selection, and Unit_OrderMove's Siege_Break lifts the siege when the march is given.",
       "evidence": "V",
       "merged": "0x00437002/unit-panel-buttons (management-screens) was a second record for this arm and was folded in here. Its text: The information panel's UNIT half: for a type-1 unit of the local player's, three 40x40 buttons at (48, 352), (112, 352) and (176, 352) -- Panel_MoveButton, Panel_DisbandButton, Panel_SplitButton -- or, for a GARRISONED army, the same table with FUN_004374C4 in the first slot instead.",
       "ours": "crates/l2-game/src/screens/info/mod.rs"
@@ -2137,7 +2137,7 @@
       "gesture": "left-press",
       "addr": "0x004374C4",
       "what": "The GARRISONED table (0x004DC5A8) replaces the move button with FUN_004374C4: find a free tile near the castle with Map_FindFreeTileNear, move the army out, clear county.garrisonUnit and unit.garrisonCounty, and start a battle if the county was besieged - or Army_Destroy the army if no tile is free. Multiplayer command 0x36.",
-      "note": "Was already built (Game::leave_castle over l2_kingdom::conquest::leave_castle, sortie staged) and unmarked. Unverified against FUN_00437535: its no-tile path is Army_Destroy alone, where ours also clears county.garrisonUnit and recounts first.",
+      "note": "Was already built (Game::leave_castle, sortie staged) and unmarked. Since docs/decisions.md C311 its body is l2_kingdom::station::leave, FUN_00437535 statement for statement: the no-tile path is Army_Destroy alone, which clears county.garrisonUnit through station::detach, and the recount follows only the march.",
       "ours": "crates/l2-game/src/screens/info/screen/screen_impl.rs",
       "evidence": "V"
     },
@@ -2790,7 +2790,7 @@
       "addr": "0x0043CE1A",
       "what": "Plane-0 flag 0x20 (farmland), no 0x80 or 0x40 on the tile, no unit of kind 1 or 3, county owned by g_localPlayer: _DAT_005681CC = 3; g_screenId = 4; FUN_0041B032(). That is SCREEN 0x04, THE INFORMATION PANEL -- the same screen the right release opens through FUN_0043CAF4, which ends in the same _DAT_005681CC = 3 and the same FUN_0041B032(), and FUN_0041B032 picks the tile half (FUN_0041BEFE -> TileInfo_Draw, then FUN_0041C996's brush) on g_pickedTileUnit == 0. So on your own field the left and the right button open ONE screen. A foreign field falls out of the bottom: the owner test is inside the flag arm, not beside it.",
       "note": "CORRECTED. This record said the mode byte _DAT_005681CC 'is what makes the information panel draw the crop table instead of the tile panel'; nothing on that path reads it -- FUN_0041B032 decides on g_pickedTileUnit and DAT_0052AFB4 -- and both buttons write the same 3. And it was answered with a popup of ours on the map (ours/brush-popup-on-the-map, removed): a player reported the left click 'still brings up placeholder' while the right click opened the right screen. Now a Push of ScreenId::Info(Target::Tile) on Map_PickTile's tile, the tile the right button resolves. The two paths still differ in one thing, recorded rather than built here: FUN_0043CAF4 also selects and recentres on a county other than the selected one when no unit is picked, and Map_Click's farmland arm does not. crates/l2-game/tests/screens_info/main.rs a_left_click_on_your_own_field_opens_what_a_right_click_opens.",
-      "ours": "crates/l2-game/src/screens/map/events/mod.rs",
+      "ours": "crates/l2-game/src/screens/map/click.rs",
       "evidence": "V"
     },
     {
@@ -2814,7 +2814,7 @@
       "addr": "0x0043CE1A",
       "what": "No unit, plane-0 flag 0x80 (a settlement), county owned by g_localPlayer: if the county is not the selected one it is selected and the map recentred on its town -- and a county with NO town returns outright, before the toggle. Then a ladder on g_pickedTileGraphic picks the industry (0..3 iron, 4..6 stone, 7..9 weapons, 10..12 wood, 13..20 nothing, 21+ castle) and Industry_ToggleFromMap runs, ending in a floating-tip Msg_Enqueue.",
       "note": "THE PROLOGUE OF THIS ARM IS THE CODE C61 ONCE QUOTED AS A FREE-STANDING COUNTY-SELECTION ARM. It is not one: it is guarded by flag 0x80 and by the county being yours, and the three writes to g_selectedCounty in Map_Click are all inside branches that open something. Selection from the map is a side effect of arriving somewhere, never a verb of its own.",
-      "ours": "crates/l2-game/src/screens/map/events/mod.rs",
+      "ours": "crates/l2-game/src/screens/map/click.rs",
       "evidence": "V"
     },
     {
@@ -2860,7 +2860,7 @@
       "gesture": "left-release",
       "addr": "0x0043CE1A",
       "what": "Plane-0 flag 0x40 (the county town), county owned by g_localPlayer: `if (townTile != 0) { g_selectedCounty = county; Map_CentreOnTile(townTile); ... }` and then g_screenId = 2, Village_Draw(1) OUTSIDE that guard -- so a town-less county still opens the village. The only writer of g_screenId = 2 in the binary.",
-      "ours": "crates/l2-game/src/screens/map/events/mod.rs",
+      "ours": "crates/l2-game/src/screens/map/click.rs",
       "evidence": "V"
     },
     {

@@ -179,7 +179,7 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
         pen.year(canvas, w, l.y(0xA0), u.year_formed, 0, font::TEXT);
         let w = pen.eng(canvas, UNIT_GROUP, WAGES, 0xF8, l.y(0xA0), font::TEXT);
         pen.count(canvas, w, l.y(0xA0), u.wages, 0, font::TEXT);
-        if u.garrison_county == 0 {
+        if u.garrison_county() == 0 {
             let left = (MOVE_ALLOWANCE - u.moves_used as i32).max(0);
             // `Ui_DrawNumber(left, '@', &DAT_004D4228, 0xF8, …, body)`, and
             // `DAT_004D4228` is a NUL: the lead holds a column and there is
@@ -193,7 +193,7 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
         // UnitPanel_Draw 0x0041B19D: `Sprite_WGenSprite(0x28, DAT_004DC560, DAT_004DC562 +
         // DAT_00553D2C * 0x10)` — the widget record's `(48, 352)`
         // **plus the row**, which the `- l.row * 16` here cancelled.
-        let first = if u.garrison_county == 0 { icon::MOVE } else { icon::SORTIE };
+        let first = if u.garrison_county() == 0 { icon::MOVE } else { icon::SORTIE };
         for (i, &frame) in [first, icon::DISBAND, icon::SPLIT].iter().enumerate() {
             if let Some(f) = a.sheet(ICON_SHEET).and_then(|s| s.frame(frame)) {
                 canvas.blit(&f, BUTTON_X[i], l.y(BUTTON_DY));

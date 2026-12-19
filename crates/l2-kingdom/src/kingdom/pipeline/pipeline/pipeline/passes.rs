@@ -168,8 +168,8 @@ impl Kingdom {
         let raised = report.messages.len();
         crate::unit::starve(
             &self.tables,
-            &mut self.campaign.units,
             &mut self.counties,
+            &mut self.campaign.units,
             &mut self.realms,
             &mut self.campaign.names,
             &mut self.campaign.mercenaries,

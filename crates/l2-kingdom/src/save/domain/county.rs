@@ -100,7 +100,7 @@ impl Encode for County {
         out.i32(self.friendly_troops);
         out.i32(self.enemy_troops);
         out.u8(self.mercenary_offer);
-        out.u32(self.garrison_unit as u32);
+        out.u32(self.keep.unit() as u32);
         out.i32(self.levy_surcharge);
         out.u8(self.castle_type);
         out.u8(self.castle_building);
@@ -257,7 +257,7 @@ impl Decode for County {
         c.friendly_troops = input.i32()?;
         c.enemy_troops = input.i32()?;
         c.mercenary_offer = input.u8()?;
-        c.garrison_unit = input.u32()? as usize;
+        c.keep = crate::station::Keep::from_raw(input.u32()? as usize);
         c.levy_surcharge = input.i32()?;
         c.castle_type = input.u8()?;
         c.castle_building = input.u8()?;

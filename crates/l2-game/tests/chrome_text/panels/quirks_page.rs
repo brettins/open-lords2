@@ -56,8 +56,11 @@ fn the_note_fits_and_every_explanation_box_stays_on_the_page() {
     let rows = options::quirk_rows();
     for (fine, k) in [(false, 1), (true, l2_view::fine::FINE as i32)] {
         let (list, strip, lay) = (OptionsScreen::quirk_list_area(fine), OptionsScreen::quirk_strip_area(fine), options::quirk_lay(fine));
-        let note = pen.wrap_in(Face::Small, options::QUIRK_NOTE, strip.w * k);
-        assert!(note.len() <= lay.strip_lines, "fine {fine}: the note takes {} lines", note.len());
+        // #300. Ablation: a third sentence on `QUIRK_NOTE_ONLINE` or `QUIRK_NOTE_ALONE`.
+        for words in [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE] {
+            let note = pen.wrap_in(Face::Small, words, strip.w * k);
+            assert!(note.len() <= lay.strip_lines, "fine {fine}: the note takes {} lines", note.len());
+        }
         let items = options::quirk_items();
         let line = |i: usize| quirk_line(options::quirk_summary(rows[i]), "", (QUIRK_TEXT_RIGHT - QUIRK_LIST_X) * k, |s| pen.width_in(Face::Small, s));
         for top in 0..=items.len().saturating_sub(lay.lines) {

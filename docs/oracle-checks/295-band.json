@@ -24,11 +24,11 @@
       "note": "Army_Combine ends `from` with Army_Destroy (004a0000.c:4353) after copying its band to `into`, so Mercenary_Release zeroes the band's hired-by word; ours calls `units.remove`, which keeps the band hired."
     },
     {
-      "file": "crates/l2-kingdom/src/conquest/castle.rs",
-      "line": 86,
+      "file": "crates/l2-kingdom/src/station/garrison.rs",
+      "line": 154,
       "address": "0x00437535",
       "verdict": "mismatch",
-      "note": "No free tile: the original calls Army_Destroy (00430000.c:4161), which releases the band; ours calls `units.remove`, which does not."
+      "note": "No free tile: the original calls Army_Destroy (00430000.c:4161), which releases the band; ours calls `units.remove`, which does not. C311 moved this arm to `station::leave`, which calls `unit::destroy`."
     },
     {
       "file": "crates/l2-kingdom/src/ai_army/army/movement.rs",

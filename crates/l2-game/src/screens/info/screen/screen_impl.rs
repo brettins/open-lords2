@@ -165,38 +165,35 @@ impl Screen for InfoScreen {
                     // `Map_BeginMoveSelection()`. Ours has no global to write,
                     // so the request goes on [`crate::game::Game`] and the map
                     // picks it up on its next tick; the pop is the `g_screenId
-                    // = 0`.
-                    //
-                    // **The besieging case is not reproduced**: the original
-                    // asks `L2.eng` 10/13 *"Lift the siege?"* through
-                    // `Ui_OpenConfirm` first, and we have no confirm box. It is
-// named in `docs/arms.json`.
+                    // = 0`. On a `+0x199` besieger it asks `L2.eng` 10/13 first (C311).
                     //
                     // arm: 0x00437002/info-move left-press
+                    (0, false) if ctx.game.kingdom.campaign.units.get(id).is_some_and(|u| u.besieging_county != 0) => {
+                        Transition::Replace(ScreenId::Confirm(crate::screens::confirm::Ask::LiftSiege { unit: id }))
+                    }
                     (0, false) => {
                         ctx.game.begin_move_order = Some(id);
                         Transition::Pop
                     }
-                    // `Army_LeaveCastle` (`0x004374C4`) — **leave the castle**,
-                    // the garrisoned table's first slot, and `g_screenId = 0`
-                    // is the pop. [`crate::game::Game::leave_castle`] is its
-                    // body `FUN_00437535`, whose tail starts the sortie battle
-                    // when the castle is besieged — `Battle_BeginFromCampaign`
-                    // (`0x004A7158`), staged by `Game::leave_castle`; the
-                    // prompt comes up on the map behind this pop.
+                    // `Army_LeaveCastle` (`0x004374C4`), the garrisoned table's first slot; `g_screenId
+                    // = 0` is the pop. Its body `FUN_00437535` is [`crate::game::Game::leave_castle`],
+                    // whose tail stages `Battle_BeginFromCampaign` (`0x004A7158`) behind this pop.
                     //
                     // arm: 0x004374C4/info-leave-castle left-press
-                    (0, true) => match ctx.issue(crate::command::LeaveCastle { unit: id }) {
-                        LeftCastle::Marched { tile, .. } => {
-                            self.status = format!("MARCHED OUT TO {},{}", tile.0, tile.1);
-                            Transition::Pop
+                    (0, true) => {
+                        l2_net::trace!("call", 0x004374C4, "Army_LeaveCastle", unit = id as i64);
+                        match ctx.issue(crate::command::LeaveCastle { unit: id }) {
+                            LeftCastle::Marched { tile, .. } => {
+                                self.status = format!("MARCHED OUT TO {},{}", tile.0, tile.1);
+                                Transition::Pop
+                            }
+                            LeftCastle::Destroyed => {
+                                self.status = "NOWHERE TO STAND - THE GARRISON IS LOST".into();
+                                Transition::Pop
+                            }
+                            LeftCastle::NotAGarrison => Transition::Stay,
                         }
-                        LeftCastle::Destroyed => {
-                            self.status = "NOWHERE TO STAND - THE GARRISON IS LOST".into();
-                            Transition::Pop
-                        }
-                        LeftCastle::NotAGarrison => Transition::Stay,
-                    },
+                    }
                     // **`Panel_DisbandButton` (`0x0043733A`)**, in both tables.
                     //
                     // It picks the county the men would join — the home county,

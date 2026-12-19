@@ -26,8 +26,8 @@ fn a_turn_with_units_moving_is_still_a_pure_function_of_where_it_started() {
         m.year_formed = 1;
         g.kingdom.campaign.units.spawn(m).unwrap();
         g.kingdom.campaign.routes.set_route(0, &[1, 4, 7]);
-        g.order_unit_move(a, (20, 10)).unwrap();
-        g.order_unit_move(b, (25, 10)).unwrap();
+        g.order_unit_move(a, (20, 10), 0).unwrap();
+        g.order_unit_move(b, (25, 10), 0).unwrap();
     };
 
     let mut x = with_a_map();

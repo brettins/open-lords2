@@ -106,7 +106,7 @@ fn attacking_your_own_county_is_refused() {
     let mut names = ArmyNames::new();
     let a = attacker(&mut units, 1, 1);
     assert_eq!(
-        attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, a, 1, 0, 1268, &mut Explored::new(), Restore::NEUTRAL),
+        attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, 1, 0, 1268, &mut Explored::new(), Restore::NEUTRAL),
         Attack::Refused(Refusal::AlreadyYours)
     );
 }
@@ -119,7 +119,7 @@ fn a_merchant_cannot_take_a_county() {
     let mut names = ArmyNames::new();
     let trader = units.spawn(Unit::new(UnitKind::Merchant, 1, 40, 10)).unwrap();
     assert_eq!(
-        attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, trader, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL),
+        attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), trader, 2, 0, 1268, &mut Explored::new(), Restore::NEUTRAL),
         Attack::Refused(Refusal::NotAnArmy)
     );
 }

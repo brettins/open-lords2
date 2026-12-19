@@ -14,6 +14,9 @@ pub struct Resume {
     pub save: Vec<u8>,
     /// #48: the save's custom map, sent as a new game's is.
     pub map_file: Option<std::sync::Arc<[u8]>>,
+    /// #300: the save's rule fixes, sent as `Roster::fixes` for the room's line; [`build`] reads
+    /// them from the save.
+    pub fixes: l2_kingdom::Quirks,
 }
 
 impl Resume {
@@ -27,7 +30,7 @@ impl Resume {
                 SavedRealm { realm: i as u8, name: game.player_names[i].as_str().to_string(), shield: r.shield_index, owner }
             })
             .collect();
-        Resume { saved, save, map_file: None }
+        Resume { saved, save, map_file: None, fixes: game.kingdom.options.quirks.online() }
     }
 
     /// The realm this install played, for the host's own seat.

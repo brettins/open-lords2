@@ -31,16 +31,17 @@ fn a_besieged_castle_carries_the_besiegers_mark_and_his_seasons_left() {
         .expect("the player holds a county");
     game.select(county as u8);
 
-    let mut ids = game.kingdom.campaign.units.iter().map(|(id, _)| id);
-    let garrison = ids.next().expect("the fixture carries units");
-    let besieger = ids.next().expect("the fixture carries a second unit");
-    drop(ids);
+    let besieger = game.kingdom.campaign.units.iter().map(|(id, _)| id).next().expect("a fixture unit");
+    let owner = game.kingdom.counties[county].owner;
+    let (ax, ay) = (game.kingdom.counties[county].anchor_x, game.kingdom.counties[county].anchor_y);
+    let army = l2_kingdom::Unit::new(l2_kingdom::UnitKind::Army, owner, ax, ay);
+    let garrison = game.kingdom.campaign.units.spawn(army).expect("a free slot");
     const SEASONS: u8 = 4;
     {
         let c = &mut game.kingdom.counties[county];
         c.castle_type = c.castle_type.max(1);
-        c.garrison_unit = garrison;
     }
+    l2_kingdom::station::restore(&mut game.kingdom.counties, &mut game.kingdom.campaign.units, &[(garrison, county as u8)]).expect("one garrison");
     game.kingdom.campaign.units.get_mut(besieger).expect("the slot exists").siege_seasons_left =
         SEASONS;
 

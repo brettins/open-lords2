@@ -118,9 +118,8 @@ fn a_revolt_that_a_mob_raises_hands_up_the_sortie_of_a_besieged_garrison() {
     k.counties[2].unrest = 3;
     let g = k.campaign.units.spawn(Unit::new(UnitKind::Army, 2, 50, 10)).unwrap();
     let b = k.campaign.units.spawn(Unit::new(UnitKind::Army, 1, 51, 10)).unwrap();
-    k.counties[2].garrison_unit = g;
-    let u = k.campaign.units.get_mut(g).unwrap();
-    (u.garrison_county, u.besieged_by) = (2, b as u8);
+    crate::station::restore(&mut k.counties, &mut k.campaign.units, &[(g, 2)]).unwrap();
+    k.campaign.units.get_mut(g).unwrap().besieged_by = b as u8;
     k.campaign.units.get_mut(b).unwrap().besieging_county = 2;
     let (_, sorties) = walk_with_sorties(&mut k, UnitKind::PeasantMob, OWNERLESS);
     assert_eq!(k.counties[2].owner, 0);

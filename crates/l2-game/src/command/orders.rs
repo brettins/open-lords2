@@ -38,7 +38,6 @@ macro_rules! orders {
 
 orders! {
     OrderCastle { county: u8, castle: u8 }
-    CombineArmies { occupant: usize, mover: usize }
     ValidateSiegeLink { unit: usize }
     Trade { qty: i32, good: Good, merchant: usize, county: usize }
     PayForHelp {}
@@ -56,7 +55,7 @@ orders! {
     SplitArmy { army: usize, basket: SplitBasket, into: SplitInto }
     LeaveCastle { unit: usize }
     DisbandArmy { army: usize }
-    MoveUnit { unit: usize, dest: (u8, u8) }
+    MoveUnit { unit: usize, dest: (u8, u8), merge: usize }
     MoveLabour { county: u8, from: usize, to: usize, icons: i32 }
     BalanceLabour { county: u8, cluster: usize, fill: bool }
     BalanceAllLabour { county: u8 }

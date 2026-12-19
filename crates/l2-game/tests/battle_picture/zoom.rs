@@ -69,3 +69,27 @@ fn z_zooms_the_battlefield_out_and_back_in_either_scheme() {
         assert!(!g.prefs.battle_zoomed_out && !canvas.has_fine() && !live(&g).wide.is_far(), "{scheme:?}: back");
     }
 }
+
+/// #300: in a network game the zoom is the host's on every seat: the picture follows
+/// `Roster::far_battles`, and Z changes nothing and says why.
+/// Ablations, run: the `lockstep` arm of `Game::battle_zoomed_out`; the `lockstep`
+/// return in the Z arm.
+#[test]
+fn a_network_battle_is_fought_at_the_hosts_zoom_and_z_does_not_move_it() {
+    let Some((mut assets, _)) = install() else {
+        l2_testkit::skip!("no game install, so no battlefield art");
+    };
+    assets.frame_w = 640;
+    let (mut g, mut m) = staged(30, &[(Troop::Swordsmen, 20)], &[(Troop::Peasants, 20)], |(x, y)| {
+        (x as i32 - 7, y as i32 - 7)
+    });
+    g.net.lockstep = true;
+    g.net.roster.far_battles = true;
+    let mut canvas = Canvas::new(640, 480);
+    send(&mut m, &mut g, &assets, Event::KeyDown(Key::Char('Z')));
+    paint(&mut m, &mut g, &assets, &mut canvas);
+    assert!(!g.prefs.battle_zoomed_out, "the player's own choice is untouched");
+    assert!(canvas.has_fine() && live(&g).wide.is_far(), "the host's zoom is drawn");
+    let said = g.net.notice.as_ref().map(|(s, _)| s.as_str());
+    assert_eq!(said, Some(l2_game::screens::battlefield::ZOOM_HELD));
+}

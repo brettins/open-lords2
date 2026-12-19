@@ -143,9 +143,11 @@ fn the_castle_bonus_for_a_palisade_is_the_only_one_that_reproduces_the_aftermath
             let mut u = Unit::new(UnitKind::Army, 2, 45, 42);
             u.troops = core::array::from_fn(|t| d.troops[t]);
             u.men = d.men;
-            u.garrison_county = BESIEGED_COUNTY as u8;
             units.spawn(u).unwrap()
         };
+        let mut counties: [l2_kingdom::County; l2_kingdom::MAX_COUNTIES] =
+            core::array::from_fn(|_| l2_kingdom::County::new());
+        l2_kingdom::station::restore(&mut counties, &mut units, &[(defender, BESIEGED_COUNTY as u8)]).unwrap();
         let verdict =
             battle::auto_resolve(&mut units, attacker, defender, Some(level)).unwrap();
         let left = units.get(defender).unwrap();
@@ -181,12 +183,11 @@ fn the_fixture_position_drives_our_siege_from_the_guard_to_the_assault() {
     let mut garrison = Unit::new(UnitKind::Army, d.owner, 45, 42);
     garrison.troops = core::array::from_fn(|t| d.troops[t]);
     garrison.men = d.men;
-    garrison.garrison_county = BESIEGED_COUNTY as u8;
     let g = units.spawn(garrison).unwrap();
 
     counties[BESIEGED_COUNTY as usize].owner = d.owner;
     counties[BESIEGED_COUNTY as usize].castle_type = castle_type(&save);
-    counties[BESIEGED_COUNTY as usize].garrison_unit = g;
+    l2_kingdom::station::restore(&mut counties, &mut units, &[(g, BESIEGED_COUNTY as u8)]).unwrap();
 
     let mut army = Unit::new(UnitKind::Army, a.owner, 46, 41);
     army.owner_is_human = true;

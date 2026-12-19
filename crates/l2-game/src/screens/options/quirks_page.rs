@@ -18,6 +18,10 @@ const QUIRK_PARENT: (i32, i32) = (0x190, 0x40);
 pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
 /// [D] #153, #276: the default, said once in a player's words, where a bug's explanation goes.
 pub const QUIRK_NOTE: &str = "Unticked bugs play as in the original game. Tick one to fix it. Point at a bug, or press Up or Down, to read more about it.";
+/// [D] #300: a network game's rule rows are the host's and do not answer a click.
+pub const QUIRK_NOTE_ONLINE: &str = "The host's fixes apply. Only Screen and sound rows can change. Point at a bug, or press Up or Down, to read more about it.";
+/// [D] #300: a network game carried on alone.
+pub const QUIRK_NOTE_ALONE: &str = "This game keeps its network fixes. A new game uses your own. Point at a bug, or press Up or Down, to read more about it.";
 /// [D] issue #110: in a network game a locked row keeps this and gives up the end of its summary.
 pub const QUIRK_LOCK: &str = "  (fixed online)";
 /// [D] #276: the group headings' ink, which no row is drawn in: index 4 is (0, 0, 0x20) in
@@ -312,8 +316,10 @@ impl OptionsScreen {
             };
             let row = &rows[i];
             let lit = self.hover == Some(i);
-            check_box(on, QUIRK_BOX_X * k, y, u8::from(quirk_ticked(*row, ctx.game)), lit);
-            let lock = if quirk_locked(*row, ctx.game) { QUIRK_LOCK } else { "" };
+            // [D] #300: a box that does not answer a click does not light under the pointer.
+            let box_lit = lit && !quirk_locked(*row, ctx.game);
+            check_box(on, QUIRK_BOX_X * k, y, u8::from(quirk_ticked(*row, ctx.game)), box_lit);
+            let lock = if quirk_fixed_online(*row, ctx.game) { QUIRK_LOCK } else { "" };
             let line = quirk_line(quirk_summary(*row), lock, room, wide);
             say(on, text_x(QUIRK_BOX_X), y, &line, if lit { font::HIGHLIGHT } else { font::TEXT });
             longest = longest.max(wide(&line));
@@ -323,7 +329,7 @@ impl OptionsScreen {
         }
 
         on.fill_rect(strip.x * k, strip.y * k, (QUIRK_TEXT_RIGHT - strip.x) * k, 1, font::TEXT);
-        let lines = plain.wrap_in(Face::Small, QUIRK_NOTE, strip.w * k);
+        let lines = plain.wrap_in(Face::Small, quirk_note(ctx.game), strip.w * k);
         for (n, line) in lines.iter().take(lay.strip_lines).enumerate() {
             say(on, strip.x * k, (strip.y + 4 + n as i32 * lay.pitch) * k + drop, line, font::TEXT);
         }

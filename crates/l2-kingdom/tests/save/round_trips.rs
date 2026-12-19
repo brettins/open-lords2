@@ -145,7 +145,9 @@ fn the_body_covers_a_fixed_and_known_number_of_bytes() {
     // +144 at version 37 for `Pair::gift_offered` (#29): four bytes over 6 x 6 pairs.
     //
     // +36 at version 38 for `Pair::alliance_offered` (#160): one byte over 6 x 6 pairs.
-    assert_eq!(c.finish().len, 67_897, "the state encoding changed - bump VERSION?");
+    //
+    // +151 at version 39 for `Unit::merge_target`, `+0x152` (C311): one byte over 151 unit slots.
+    assert_eq!(c.finish().len, 68_048, "the state encoding changed - bump VERSION?");
 }
 
 /// The other half of the same property the census covers. A field can go

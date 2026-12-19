@@ -66,9 +66,6 @@ pub fn disband(
         c.population += unit.men;
         c.labour[crate::tables::JOB_IDLE_TOWNSFOLK] += unit.men;
         c.army += unit.men;
-        if c.garrison_unit == army {
-            c.garrison_unit = 0;
-        }
     }
     let men = unit.men;
     crate::unit::destroy(t, units, counties, realms, names, bands, army, difficulty);
