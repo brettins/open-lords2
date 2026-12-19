@@ -54,8 +54,6 @@ pub struct MovieScreen {
     film: Film,
     state: State,
     redraw: bool,
-    /// B299: ticks the window stays for the clip; 0 is `Smk_PlayLoop` (`0x0042DBC7`) as it is.
-    hold: u32,
 }
 
 impl MovieScreen {
@@ -73,7 +71,7 @@ impl MovieScreen {
     /// because the setup page fires that item on the release as the original
     /// does.
     pub fn new(film: Film) -> MovieScreen {
-        MovieScreen { film, state: State::Unopened, redraw: true, hold: 0 }
+        MovieScreen { film, state: State::Unopened, redraw: true }
     }
 
     pub fn film(&self) -> Film {
@@ -94,12 +92,16 @@ impl MovieScreen {
 
     fn skip(&mut self, ctx: &mut Ctx) -> Transition {
         match self.state {
-            State::Playing(_) => self.finish(ctx),
+            State::Playing(_) => {
+                // B299 [D], #304: ours; `Smk_Skip` (`0x0042DF30`) closes the window, and the wait ends with it.
+                ctx.game.films.speech_wait = 0;
+                self.finish(ctx)
+            }
             _ => Transition::Stay,
         }
     }
 
-    fn open(&mut self, ctx: &Ctx) {
+    fn open(&mut self, ctx: &mut Ctx) {
         if !matches!(self.state, State::Unopened) {
             return;
         }
@@ -117,13 +119,16 @@ impl MovieScreen {
             Some(p) => State::Playing(Box::new(p)),
             None => State::Failed,
         };
-        self.hold = self.speech_hold(ctx);
+        // B299 [D], #304: a film with no clip (`Film::voice`) leaves a line already spoken its wait.
+        if self.film.voice().is_some() {
+            ctx.game.films.speech_wait = self.speech_wait(ctx);
+        }
         self.redraw = true;
     }
 
-    /// B299 `[D]`: `Msg_DrawWindow` (`0x0047309E`) calls `Msg_PlayVoice` after `Smk_Play` and
-    /// nothing waits for it; fixed, the clip's length holds the last frame.
-    fn speech_hold(&self, ctx: &Ctx) -> u32 {
+    /// B299 `[D]`, #304: `Msg_DrawWindow` (`0x0047309E`) calls `Msg_PlayVoice` after `Smk_Play` and
+    /// `Msg_Pump` (`0x00472E46`) does not wait for it; fixed, the clip's length in ticks for `Reel::speech_wait`, else 0.
+    fn speech_wait(&self, ctx: &Ctx) -> u32 {
         let fixed = ctx.game.presentation_quirks.film_waits_for_speech;
         let Some((group, variant)) = self.film.voice().filter(|_| fixed && ctx.game.prefs.speech) else {
             return 0;
@@ -192,8 +197,6 @@ impl Screen for MovieScreen {
                         self.redraw |= player.frame() != before;
                         Transition::Stay
                     }
-                    // B299: `Smk_PlayLoop` 0x0042DBC7 ends on the last frame; `hold` is 0 unless fixed.
-                    Ok(Step::Finished) if player.ticks() < self.hold => Transition::Stay,
                     Ok(Step::Finished) | Err(_) => self.finish(ctx),
                 }
             }

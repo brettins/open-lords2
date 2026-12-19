@@ -99,7 +99,10 @@ impl Machine {
             // [D] ours, #217: the scroll is `g_messageGroup`, not a screen (`tick_gate::season_keeps`), so
             // a push from under it leaves the letter open with nothing drawn; under a tip's host
             // (`Tip_Update` runs first, 004b0000.c:6783) that took every click.
-            if ctx.game.messages.pull() || ctx.game.messages.is_open() {
+            // B299 [D], #304: fixed, the next message stays queued while a film's line is spoken;
+            // its `Msg_Dismiss` (`0x00476768`) or `Msg_PlayVoice` (`0x004B35C1`) would stop it.
+            let spoken = ctx.game.films.speech_wait == 0;
+            if (spoken && ctx.game.messages.pull()) || ctx.game.messages.is_open() {
                 self.stack.retain(|s| s.id() != ScreenId::Message);
                 self.push(ScreenId::Message);
             }

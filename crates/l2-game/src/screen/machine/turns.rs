@@ -15,6 +15,8 @@ impl Machine {
 /// test inside it is a test of `g_screenId`
     /// message knows: see [`Machine::pump_messages`].
     pub fn update(&mut self, ctx: &mut Ctx) {
+        // B299 [D], #304: ours, no counter in the original; counts frames, not Game Speed steps.
+        ctx.game.films.speech_wait = ctx.game.films.speech_wait.saturating_sub(1);
         self.update_screens(ctx);
         self.keep_halt_on_top(ctx.game);
     }

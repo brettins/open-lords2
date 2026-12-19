@@ -656,7 +656,7 @@ lord's fall (`0x0E`) as a window with a film in it: it calls `Msg_Dismiss`, `Smk
 starts with the film and nothing ties their lengths. `FUN_00475B41` picks the film by the game's
 age, and in the first six years a lord's film is the shortest of the five films; some of a lord's four takes
 of group 194 outlast it, as do some of the capture lines over the shortest capture film
-(`tests/movies/speech_hold.rs` measures the film and the clip from the install). `SmackWait` is
+(`tests/movies/speech_wait.rs` measures the film and the clip from the install). `SmackWait` is
 `timeGetTime`, so Game Speed is not in it.
 
 **The film's end does not stop the clip.** `Smk_PlayLoop` (`0x0042DBC7`) calls `Smk_OnFinished`
@@ -680,11 +680,13 @@ lord off. Reported by the maintainer; issues #224 and #299. [V] on the code; not
 original.
 
 Reproduced: `screens::movie::MovieScreen` ends on the last frame and leaves the clip playing.
-Presentation switch `l2_game::game::Quirks::film_waits_for_speech`: fixed, the window holds the
-film's last frame until the clip's length has passed, so the next message opens after it; a click
-or a key still closes it at once, and with Speech off nothing is held. [D] The hold also keeps a
-still frame up when no message is queued, where the original closes the window over a line
-still playing.
+Presentation switch `l2_game::game::Quirks::film_waits_for_speech`: fixed, the window
+closes on the film's last frame, and `Machine::pump_messages` pulls no new message until the
+clip's length has passed since the film opened (`Reel::speech_wait`), so the line ends over the
+map before the next message can stop it. A click or a key on the film closes it
+and ends the wait, so the next message cuts the line as before. With Speech off nothing waits. Issue #304.
+[D] the wait, and its end on a skip, are ours: `Msg_Pump` pulls as soon as the film is gone and
+`Smk_Skip` (`0x0042DF30`) leaves the clip playing.
 
 ## 2.10 Screens and navigation
 
