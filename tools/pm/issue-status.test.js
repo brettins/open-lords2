@@ -5,7 +5,7 @@
 
 const assert = require('node:assert');
 const test = require('node:test');
-const { parse, plan } = require('./issue-status.js');
+const { parse, plan, byWhom } = require('./issue-status.js');
 const { parseArgs } = require('./status.js');
 
 const R = 'brettins/open-lords2';
@@ -85,4 +85,13 @@ test('status.js reads a status, its kept issue and the decision flags', () => {
   assert.deepStrictEqual(parseArgs(['5', 'duplicate', '--of', '6']), { issue: '5', status: 'duplicate', of: '6', decide: null });
   assert.deepStrictEqual(parseArgs(['5', '--needs-decision']), { issue: '5', status: null, of: null, decide: true });
   assert.deepStrictEqual(parseArgs(['5', 'backlog', '--decided']), { issue: '5', status: 'backlog', of: null, decide: false });
+});
+
+test('a close by a commit, or by the agents account as completed, is undone; the maintainer\'s and a duplicate stand', () => {
+  assert.strictEqual(byWhom({ closer: { __typename: 'Commit' }, actor: { login: 'brettins-ai' } }), 'Commit');
+  assert.strictEqual(byWhom({ closer: null, actor: { login: 'brettins-ai' }, stateReason: 'COMPLETED' }), 'brettins-ai');
+  assert.strictEqual(byWhom({ closer: null, actor: { login: 'brettins-ai' }, stateReason: 'DUPLICATE' }), null);
+  assert.strictEqual(byWhom({ closer: null, actor: { login: 'brettins-ai' }, stateReason: 'NOT_PLANNED' }), null);
+  assert.strictEqual(byWhom({ closer: null, actor: { login: 'brettins' }, stateReason: 'COMPLETED' }), null);
+  assert.strictEqual(byWhom(undefined), null);
 });
