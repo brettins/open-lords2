@@ -22,8 +22,9 @@ pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
 pub const VERSION: u32 = 12;
 
-/// The oldest version this build reads. [D] ours, C239: raised to `VERSION` unless the
-/// change is a pure addition with defaults and the previous release's reader is kept.
+/// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
+/// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
+/// release's format needs the maintainer's OK before the merge.
 pub const MIN_READABLE: u32 = VERSION;
 
 pub const HEADER_LEN: usize = 8 + 4 + 4 + 4;
