@@ -17,7 +17,8 @@ use crate::tables::Tables;
 /// 1. the garrison or siege link is broken, in whichever direction it points;
 /// 2. the realm's name counter at `+0x2D + nameIndex` is **decremented by
 ///    one**;
-/// 3. every county's troop counts are rebuilt (`FUN_0046F0A9`);
+/// 3. `Unit_Free` (`0x0046F0A9`): `Mercenary_Release` (`0x004AC6FE`), the slot, and
+///    `Army_RecountCountyTroops` (`0x004AD6C0`), so a dead army's band is free for hire again (C311) [V];
 /// 4. the realm's wage bill is recomputed from what is left.
 ///
 /// > Corrected in the document. `[D]`
@@ -32,22 +33,9 @@ pub fn destroy(
     id: usize,
     difficulty: u8,
 ) -> Option<Unit> {
+    l2_net::trace!("call", 0x004AA039, "Army_Destroy", unit = id as i64);
+    crate::station::detach(counties, units, id);
     let unit = units.get(id)?.clone();
-    if unit.garrison_county == 0 {
-        if unit.besieging_county != 0 {
-            for (_, other) in units.iter_mut() {
-                if other.besieged_by == id as u8 {
-                    other.besieged_by = 0;
-                }
-            }
-        }
-    } else {
-        for (_, other) in units.iter_mut() {
-            if other.besieging_county == unit.garrison_county {
-                other.besieging_county = 0;
-            }
-        }
-    }
     // #295 [D] `FUN_0046F0A9` opens with `Mercenary_Release` (`00460000.c:9000`): the band's
     // hired-by word goes to 0 (`004a0000.c:5161`).
     bands.release(units, id);

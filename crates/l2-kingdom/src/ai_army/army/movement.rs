@@ -251,7 +251,7 @@ impl Kingdom {
         let Some(u) = self.campaign.units.get(unit) else { return false };
         let (owner, men, target) = (u.owner, u.men, u.dest_county);
         let ok = self.counties.get(target as usize).is_some_and(|c| {
-            let sitting = self.campaign.units.get(c.garrison_unit).map_or(0, |g| g.men);
+            let sitting = self.campaign.units.get(c.garrison_unit()).map_or(0, |g| g.men);
             c.castle_type != 0
                 && !c.castle_ruined
                 && c.castle_degraded != crate::siege::CASTLE_DEGRADED_BUILDING
@@ -307,7 +307,7 @@ impl Kingdom {
             && c.castle_degraded != crate::siege::CASTLE_DEGRADED_BUILDING
             && !c.castle_ruined;
         if !retake {
-            self.evict_garrison(unit, county, report);
+            self.turn_out(unit, county, report);
             if let Some(u) = self.campaign.units.get_mut(unit) {
                 u.mission = Mission::SEEK_ENEMY;
             }
@@ -316,7 +316,7 @@ impl Kingdom {
         if let Some(u) = self.campaign.units.get_mut(unit) {
             u.mission = Mission::SEEK_ENEMY;
         }
-        self.evict_garrison(unit, county, report);
+        self.turn_out(unit, county, report);
         let from = self.campaign.units.get(unit).map_or((0, 0), |u| u.tile());
         let tile = aim_tile(&self.campaign.map, &self.counties, from, county, Aim::Town);
         if let Some(u) = self.campaign.units.get_mut(unit) {
@@ -327,47 +327,17 @@ impl Kingdom {
         false
     }
 
-    /// `FUN_00437535` — turn a garrison out of its castle onto the nearest
-    /// free tile, or destroy it if there is nowhere to stand.
-    ///; see [`Eviction`].
-    /// **`[I]` on the search.** The original calls `Map_FindFreeTileNear`,
-    /// whose radius this crate has not read; the box walk here is the one
-    /// [`crate::levy::muster_tile`] and [`crate::merchant::find_free_road_tile`]
-    /// both use, growing 1, 2, 3 around the unit's own tile and taking any
-    /// passable unoccupied ground. The choice of tile is not observable in any
-    /// rule; whether one is *found* is, and at radius 3 around a castle it
-    /// always is on a real map.
-    pub fn evict_garrison(&mut self, unit: usize, county: u8, report: &mut MoveReport) {
-        let besieger = self.campaign.units.get(unit).and_then(|u| {
-            let b = u.besieged_by as usize;
-            if b == 0 {
-                None
-            } else {
-                Some(b)
-            }
-        });
-        let from = self.campaign.units.get(unit).map_or((0, 0), |u| u.tile());
-        let spot = free_tile_near(&self.campaign.map, &self.campaign.units, from);
-        if let Some(c) = self.counties.get_mut(county as usize) {
-            if c.garrison_unit == unit {
-                c.garrison_unit = 0;
-            }
-        }
-        match spot {
-            Some((x, y)) => {
-                if let Some(u) = self.campaign.units.get_mut(unit) {
-                    u.x = x;
-                    u.y = y;
-                    u.garrison_county = 0;
-                    u.besieged_by = 0;
-                }
-                report.evictions.push(Eviction { unit, county, besieger, destroyed: false });
-            }
-            None => {
-                self.campaign.units.remove(unit);
-                report.evictions.push(Eviction { unit, county, besieger, destroyed: true });
-            }
-        }
+    /// `FUN_004A60B9`'s `FUN_00437535(unit, destCounty)` (`0x00437535`), on every branch: a
+    /// garrison leaves, an army already out steps out again ([`crate::station::step_out`]).
+    fn turn_out(&mut self, unit: usize, county: u8, report: &mut MoveReport) {
+        let out = if let Some(g) = crate::station::garrison(&self.campaign.units, unit) {
+            self.leave_castle(g)
+        } else if let Some(a) = crate::station::field_army(&self.campaign.units, unit) {
+            self.step_out(a, county)
+        } else {
+            return;
+        };
+        report.sorties.extend(out.sortie(unit, county));
     }
 
     /// `FUN_004A64CA` — aim an army at a county, at its castle when that
@@ -382,21 +352,3 @@ impl Kingdom {
         }
     }
 }
-
-fn free_tile_near(map: &CampaignMap, units: &Units, (ax, ay): (u8, u8)) -> Option<(u8, u8)> {
-    for r in 1..=3i32 {
-        let (x0, y0) = ((ax as i32 - r).max(0), (ay as i32 - r).max(0));
-        let (x1, y1) = ((ax as i32 + r).min(MAP_DIM as i32 - 1), (ay as i32 + r).min(MAP_DIM as i32 - 1));
-        for y in y0..=y1 {
-            for x in x0..=x1 {
-                let (x, y) = (x as u8, y as u8);
-                if units.at(x, y).is_none() && map.flags_at(x, y) & flags::IMPASSABLE == 0 {
-                    return Some((x, y));
-                }
-            }
-        }
-    }
-    None
-}
-
-

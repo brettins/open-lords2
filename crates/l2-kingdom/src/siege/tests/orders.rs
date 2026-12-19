@@ -9,13 +9,12 @@ fn the_four_refusals_are_each_reachable() {
     let (mut counties, realms, mut units) = besieged_county();
     let army = besieger(&mut units, 400);
 
-    let saved = counties[4].garrison_unit;
-    counties[4].garrison_unit = 0;
+    counties[5].owner = 2;
+    counties[5].castle_type = 4;
     assert_eq!(
-        begin_siege(T, &counties, &realms, &mut units, army, 4, 1),
+        begin_siege(T, &counties, &realms, &mut units, army, 5, 1),
         Err(SiegeRefusal::NoGarrison)
     );
-    counties[4].garrison_unit = saved;
 
     counties[4].castle_ruined = true;
     assert_eq!(
@@ -32,12 +31,12 @@ fn the_four_refusals_are_each_reachable() {
     );
     counties[4].castle_degraded = 0;
 
-    units.get_mut(counties[4].garrison_unit).unwrap().besieged_by = 99;
+    units.get_mut(counties[4].garrison_unit()).unwrap().besieged_by = 99;
     assert_eq!(
         begin_siege(T, &counties, &realms, &mut units, army, 4, 1),
         Err(SiegeRefusal::AlreadyBesieged)
     );
-    units.get_mut(counties[4].garrison_unit).unwrap().besieged_by = 0;
+    units.get_mut(counties[4].garrison_unit()).unwrap().besieged_by = 0;
 
     assert_eq!(begin_siege(T, &counties, &realms, &mut units, army, 4, 1), Ok(()));
 }
@@ -48,11 +47,11 @@ fn the_link_is_a_pair_and_breaking_it_clears_both_halves() {
     let army = besieger(&mut units, 400);
     begin_siege(T, &counties, &realms, &mut units, army, 4, 1).unwrap();
     assert_eq!(units.get(army).unwrap().besieging_county, 4);
-    assert_eq!(units.get(counties[4].garrison_unit).unwrap().besieged_by, army as u8);
+    assert_eq!(units.get(counties[4].garrison_unit()).unwrap().besieged_by, army as u8);
 
     break_siege(&counties, &mut units, army);
     assert_eq!(units.get(army).unwrap().besieging_county, 0);
-    assert_eq!(units.get(counties[4].garrison_unit).unwrap().besieged_by, 0);
+    assert_eq!(units.get(counties[4].garrison_unit()).unwrap().besieged_by, 0);
 }
 
 #[test]
@@ -131,7 +130,7 @@ fn a_besieger_with_no_engines_against_a_stone_castle_lifts_its_own_siege() {
     begin_siege(T, &counties, &realms, &mut units, army, 4, 1).unwrap();
     assert_eq!(assault(&counties, &mut units, army), Assault::NoEngines);
     assert_eq!(units.get(army).unwrap().besieging_county, 0, "the siege was lifted");
-    assert_eq!(units.get(counties[4].garrison_unit).unwrap().besieged_by, 0);
+    assert_eq!(units.get(counties[4].garrison_unit()).unwrap().besieged_by, 0);
 }
 
 #[test]

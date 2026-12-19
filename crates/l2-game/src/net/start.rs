@@ -3,7 +3,6 @@
 use super::Setup;
 use crate::game::{Assets, Game};
 use crate::scenario::{self, Error};
-use crate::setup::Settings;
 use crate::text::{PlayerName, PLAYER_NAME_LEN};
 use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::tables::Tables;
@@ -17,16 +16,21 @@ pub fn engine() -> String {
 
 /// What two peers must hold identically, refused on mismatch (D-12).
 /// `[I]` the ruleset is the resolved `Tables`, which is where a mod lands.
-pub fn hello(settings: &Settings, tables: &Tables, seed: u64, slot: PlayerSlot) -> Hello {
+pub fn hello(tables: &Tables, seed: u64, slot: PlayerSlot) -> Hello {
     Hello {
         protocol: PROTOCOL_VERSION,
         // #29: the digest and a resync are the save encodings, so their versions are the build's.
         engine: engine(),
         ruleset_hash: Canonical::hash_of(tables),
-        quirks: settings.kingdom_options().quirks.bits(),
         seed,
         slot,
     }
+}
+
+/// #300: the rule fixes a network game plays: the host's, from its roster, plus
+/// every [`l2_net::Quirk::fixed_online`] bug. Identical on every peer because it has one source.
+pub fn fixes(roster: &l2_net::Roster) -> Quirks {
+    Quirks::from_bits(roster.fixes).online()
 }
 
 /// `[I]` the roster's k-th seat, in slot order, plays realm k + 1; C263: in a
@@ -41,12 +45,11 @@ pub fn seats(start: &Start) -> Vec<(PlayerSlot, u8)> {
 
 /// `SetupScreen::new_game`'s sequence with every input from `start`: the host's
 /// map and options, the seed, each seat's shield and name, and the unseated
-/// realms' gold. `me` picks only `Game::player`; `quirks` are Hello-checked.
+/// realms' gold. `me` picks only `Game::player`; the fixes are [`fixes`].
 pub fn new_game(
     assets: &Assets,
     start: &Start,
     me: PlayerSlot,
-    quirks: Quirks,
     tables: Tables,
 ) -> Result<Game, Error> {
     if !start.save.is_empty() {
@@ -57,7 +60,9 @@ pub fn new_game(
         detail: "the host's setup did not decode".into(),
     })?;
     let seats = seats(start);
-    let settings = setup.settings(seats.len(), quirks.online());
+    // [V] NetCmd_ReadStartGame 0x004419F9: every peer commits what the host sent
+    // (NetCmd_WriteSetupOptions 0x004420AD), never its own. [D] #300: the quirk set is ours and travels the same way.
+    let settings = setup.settings(seats.len(), fixes(&start.roster));
     let mut people = [0u8; MAX_REALMS];
     for (p, &(_, realm)) in start.roster.players.iter().zip(&seats) {
         people[realm as usize] = p.shield;

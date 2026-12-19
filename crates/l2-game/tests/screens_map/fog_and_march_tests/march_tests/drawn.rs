@@ -66,7 +66,7 @@ fn a_marching_army_is_drawn_part_way_across_its_tile_with_the_originals_walk_fra
     army.owner_is_human = true;
     army.facing = 0; // north, so the first commit is also a turn
     let id = game.kingdom.campaign.units.spawn(army).expect("a free unit slot");
-    assert_eq!(game.order_unit_move(id, (tx, ty)), Some(1), "one step east");
+    assert_eq!(game.order_unit_move(id, (tx, ty), 0), Some(1), "one step east");
 
     let mut near = MapScreen::new();
     draw(&mut near, &mut game, &assets);

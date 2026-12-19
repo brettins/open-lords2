@@ -148,13 +148,15 @@ fn a_loaded_game_paths_on_an_empty_cost_map_until_phase_seven() {
     l2_game::turn::end_turn_to_autosave(&mut loaded).unwrap();
     assert_ne!(ai_armies(&built), ai_armies(&loaded), "Ai_AdvanceArmies 0x004A5667 paths on the stored map");
 
-    let (army, owner) = built.kingdom.campaign.units.iter()
-        .find(|(_, u)| u.kind == UnitKind::Army).map(|(id, u)| (id, u.owner)).unwrap();
+    // C311: `Unit_OrderMove` is reached only from the field table `0x004DC560`, never a garrison,
+    // and every army here is one; a field army stands on the first one's castle tile.
+    let (x, y, owner) = built.kingdom.campaign.units.iter()
+        .find(|(_, u)| u.kind == UnitKind::Army).map(|(_, u)| (u.x, u.y, u.owner)).unwrap();
     let mut ordered = built.clone();
+    let army = ordered.kingdom.campaign.units.spawn(l2_kingdom::Unit::new(UnitKind::Army, owner, x, y)).unwrap();
     ordered.kingdom.campaign.move_cost = empty.clone();
     ordered.player = owner;
-    let (x, y) = ordered.kingdom.campaign.units.get(army).unwrap().tile();
-    ordered.order_unit_move(army, (x + 1, y));
+    ordered.order_unit_move(army, (x + 1, y), 0);
     assert_ne!(ordered.kingdom.campaign.move_cost, empty, "Unit_OrderMove 0x004A98FE rebuilds it");
 
     l2_game::turn::end_turn_to_autosave(&mut game).unwrap();

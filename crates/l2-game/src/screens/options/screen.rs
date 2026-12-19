@@ -14,6 +14,12 @@ pub struct OptionsScreen {
     /// #276: the bug pointed at, or reached with Up and Down.
     pub(super) hover: Option<usize>,
     pub(super) hover_parent: bool,
+    /// [D] #303: the explanation box is up; frames the pointer has been on `hover` without one.
+    pub(super) tip: bool,
+    pub(super) rest: u32,
+    pub(super) redraw: bool,
+    /// [D] #303: the highlight last moved down the list, so the rows ahead are below it.
+    pub(super) down: bool,
     pub(super) top: usize,
     /// #276: [`quirk_fine`], read off the window at each event and each draw.
     pub(super) fine: bool,
@@ -25,7 +31,7 @@ pub struct OptionsScreen {
 
 impl OptionsScreen {
     pub fn new(page: Page) -> OptionsScreen {
-        OptionsScreen { page, hover: None, hover_parent: false, top: 0, fine: false, press: Press::new() }
+        OptionsScreen { page, hover: None, hover_parent: false, tip: false, rest: 0, redraw: false, down: false, top: 0, fine: false, press: Press::new() }
     }
 
     /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
@@ -106,10 +112,11 @@ impl Screen for OptionsScreen {
     }
 
     fn take_redraw(&mut self) -> bool {
-        self.press.take_redraw()
+        std::mem::take(&mut self.redraw) | self.press.take_redraw()
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        self.rest_quirk();
         for row in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(row, ctx);
             if t != Transition::Stay {
@@ -135,7 +142,7 @@ impl Screen for OptionsScreen {
                     // [D] #276: a heading or a gap between rows keeps the last bug's explanation up.
                     match OptionsScreen::quirk_at(self.fine, self.top, x, y) {
                         None if OptionsScreen::quirk_list_area(self.fine).contains(x, y) => {}
-                        at => self.hover = at,
+                        at => self.point_quirk(at),
                     }
                     self.hover_parent = OptionsScreen::parent_hit(self.fine).contains(x, y);
                 } else {

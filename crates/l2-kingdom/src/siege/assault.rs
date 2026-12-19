@@ -122,7 +122,7 @@ pub fn assault(counties: &[County; MAX_COUNTIES], units: &mut Units, army: usize
         return Assault::NoSiege;
     }
     let Some(c) = counties.get(county as usize) else { return Assault::NoSiege };
-    let garrison = c.garrison_unit;
+    let garrison = c.garrison_unit();
     if garrison == 0 {
         return Assault::NoSiege;
     }

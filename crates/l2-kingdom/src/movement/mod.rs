@@ -25,6 +25,7 @@ mod aside;
 pub use aside::*;
 mod stepper;
 pub use stepper::*;
+mod order;
 mod tests_part;
 
 use crate::map::{coords, index};

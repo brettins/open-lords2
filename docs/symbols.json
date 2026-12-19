@@ -10175,7 +10175,7 @@
       "name": "Mercenary_Release",
       "section": "units",
       "confidence": "verified",
-      "comment": "Removes an army's mercenary band: subtracts its men from +0x168, clears the three fields and frees the band for hire again. Used on disband and by bankruptcy stage 1.",
+      "comment": "Removes an army's mercenary band: subtracts its men from +0x168, clears the three fields and frees the band for hire again. Used on disband, by bankruptcy stage 1, and by Unit_Free (0x0046F0A9), which Army_Destroy calls: every army that dies frees its band.",
       "signature": "void Mercenary_Release(int unit)"
     },
     {

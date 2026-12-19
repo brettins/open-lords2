@@ -1,6 +1,6 @@
 ---
 name: close-out
-description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, and put it in review. Use after your own PR is merged: the session that opened it closes it out. Another session uses it only when the author session no longer exists, or when asked to close out such a PR.
+description: Close out a merged pull request on brettins/open-lords2. Confirm the fix on the build made from the merge, headless, then hand the issue to QA with steps to confirm and before and after pictures, then close it or put it in review. Use after your own PR is merged: the session that opened it closes it out. Another session uses it only when the author session no longer exists, or when asked to close out such a PR.
 ---
 
 # Close out a merged PR
@@ -10,8 +10,13 @@ merge; it does not wait to be asked or hand it on. Another session does so only 
 session no longer exists (archived, or gone from the session list), and says so on the note's
 **Tested on:** line.
 
-The rule is docs/agents.md *Closing out*. Merged is not done: the issue goes to review only
-after the fix was tested on the build made from the merge. The note is a QA hand-off: a
+The rule is docs/agents.md *Closing out*. Merged is not done: the issue is closed or goes to
+review only after the fix was tested on the build made from the merge.
+
+Every picture and recording comes from the game itself: that build, and for "before" a build
+of the merge's parent, launched as in section 3 and driven through its own inputs. A test, an example program or any other code that draws frames
+without running the game is never evidence. If the real run cannot be done, the result is
+`Could not test` (#314). The note is a QA hand-off: a
 person who has never seen the session must be able to follow its steps and know what was and
 was not tested.
 
@@ -23,7 +28,8 @@ Read the PR and each issue it names (`Fixes`, `Closes`, `Refs`).
 
 - Tooling, docs, tests, a refactor, or a rule no screen, sound or control shows: write one
   line on the PR, `No QA needed: <why>`, and stop.
-- Anything a player sees, hears or feels: go on.
+- Anything a player sees, hears or feels: go on. Section 6 says whether it ends closed or in
+  review.
 
 ## 2. Get the build
 
@@ -76,16 +82,19 @@ xvfb-run -a -s "-screen 0 640x480x24 -nolisten tcp" <l2-game> "$LORDS2_DIR" --no
   run's own `DISPLAY`, after `xdotool windowfocus`. Never against the desktop's display.
 - Give each run its own name and folder. A second game started on a live run's remote
   folder reads the same commands.
+- Keep the command exactly as launched, and how the run was driven: both go on the note's
+  **Run:** line.
 - End what you started (docs/agents.md *Clean up processes you start*).
 
 ## 4. Test it and take the pictures
 
 Follow the issue's **Where** and **Looks right when**, or its report. Keep the full frames
 in `docs/shots/close-out/<pr>/`, named `after-<what>-<sha8>.png`. Git ignores the folder;
-never commit a frame (CLAUDE.md rule 1).
+never commit a frame: frames are working files.
 
-Before: the PR's own `docs/shots/<branch>/before-*` if it left one. Otherwise build the
-merge's parent (`<merge>^`) the same way and take the same screen in the same state.
+Before: build the merge's parent (`<merge>^`) the same way and take the same screen in the
+same state. Never the PR's `docs/shots/<branch>/`: some of its frames come from
+`screens_shoot.rs`, which draws in-process.
 
 Stop at what you can reach. A state you could not reach goes under **Not covered by this test**.
 
@@ -102,7 +111,8 @@ large screen. A crop the size of a thumbnail is not a picture.
 
 Hosting: pictures are GitHub attachments, uploaded through the maintainer's own signed-in
 Chrome with the Claude in Chrome tools. A click on one opens it at full size. Release assets
-download when clicked and are not used; no image is ever committed (CLAUDE.md rule 1).
+download when clicked and are not used. The attachment is the copy that lasts; the frame
+is never committed.
 
 1. Pick the connected browser that is signed in to GitHub and open any issue of the
    repository in a tab of your own. If the page says "Sign in to comment", stop: see below.
@@ -139,6 +149,8 @@ other section:
 
 **Tested on:** <system>, <automated run with no screen attached | played by hand>, <window size or full screen>, <single player | network>. **Not tested on:** <every platform, size and mode not run: Windows, full screen, wide screen, 4K, a network game, as apply>.
 
+**Run:** <for each build: `<the command as launched, with <scratch> and $LORDS2_DIR in place of paths on this machine>`, driven by <the remote-control file | xdotool on the run's own display | a person playing>>.
+
 **Result: <Fix confirmed | Fix confirmed, with gaps | Fix not confirmed | Could not test>** (see "Not covered")
 
 **Steps to confirm**
@@ -165,16 +177,18 @@ After:
   and part of the issue was not run. `Could not test` when the thing the issue reports was
   never reached. `Fix not confirmed` when it was reached and still looks wrong, or when the
   reported problem shows again even once: `with gaps` is for what was not run, never for a run
-  that failed (issue 239, PR 248).
+  that failed (issue 239, PR 248). `Could not test` also when the game itself could not be run
+  and driven: no other program's output stands in for it.
 - No commit hash or file path in the title or the steps. A stranger with the build follows
   the steps from the title menu.
 - **Tested on** is what this run was, not what the maintainer plays on. When the build tested
   is older than the nightly named, say which commit was tested and list the nightly itself as
   not tested.
 - A hand-off for a visible change always shows its pictures in the note. If no picture
-  exists, take one. Only a change with nothing to see has no pictures, and its note says
-  `**Pictures:** none:` and why. Never name a folder, a file on someone's disk, or
-  `docs/shots/` in anything posted to GitHub: upload the picture and show it.
+  exists, take one from a real run, or the result is `Could not test`. Only a change with
+  nothing to see has no pictures, and its note says `**Pictures:** none:` and why. Never name
+  a folder, a file on someone's disk, or `docs/shots/` in anything posted to GitHub: upload the
+  picture and show it. The **Run:** line writes paths as `<scratch>` and `$LORDS2_DIR`.
 - Something seen on the way that is not this fix goes to the project manager, not in the note.
 
 Text for GitHub goes through the copy review (docs/agents.md *Before a push*, step 5).
@@ -183,10 +197,27 @@ To correct a note, replace it in place and never add a second one:
 the account's newest comment, which here can be the maintainer's own.
 Posting notes in a shape the maintainer has not seen: post one, show it, then the rest.
 
-## 6. Put it in review
+## 6. Close it or put it in review
 
-Unless the result is `Fix not confirmed` (section 7), the issue ends open, with GitHub's issue
-Status `In review` and the label `needs play check`.
+Unless the result is `Fix not confirmed` (section 7), decide what the run settled
+(docs/agents.md *Closed means checked*):
+
+- **A fact the run settles** (a count on a panel, which screen opens, whether a message
+  arrives, a crash or a hang, an AI's choice), with nothing a person must judge, and the result is `Fix confirmed`, or
+  `Fix confirmed, with gaps` whose gaps leave out nothing the issue reported: close it.
+
+  ```bash
+  gh issue edit <n> --remove-label "needs play check"   # only when it carries it
+  gh issue close <n> --reason completed
+  ```
+
+  Read it back: `issue(number:<n>){state status{name}}` reads `CLOSED` and `Done`.
+
+- **Anything else**: a fix a person must judge (how it looks, sounds, feels or handles:
+  drawing, layout, wording, pacing, sound, what a key, click or drag does), `Could not test`,
+  or gaps that hold what the issue reported. The issue ends open, with GitHub's issue Status
+  `In review` and the label `needs play check`.
+
 Use `node tools/pm/status.js <n> review` when the checkout has it. Otherwise:
 
 ```bash
@@ -197,7 +228,22 @@ gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",sta
 ```
 
 Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
-Never close the issue or set `Done`. Remove `needs play check` only in section 7.
+Never close an issue in review or set it `Done`. Remove `needs play check` only before closing a fix the run settled, or in section 7.
+
+Then put it on the QA board, the project https://github.com/users/brettins/projects/1 (view
+"QA"): the issue is an item there with **Area** set to the part of the game it is in and
+**QA result** `Not tested`.
+
+```bash
+gh project view 1 --owner brettins --format json --jq .id          # project id
+gh project field-list 1 --owner brettins --format json             # Area, QA result and their option ids
+item=$(gh project item-add 1 --owner brettins --url https://github.com/brettins/open-lords2/issues/<n> --format json --jq .id)
+gh project item-edit --project-id <project id> --id "$item" --field-id <QA result id> --single-select-option-id <Not tested id>
+gh project item-edit --project-id <project id> --id "$item" --field-id <Area id> --single-select-option-id <area option id>
+```
+
+`item-add` returns the item an issue already has, fields kept. The machine account writes to
+the project; if a command is refused, send the project manager the issue and its Area.
 
 ## 7. The fix is not confirmed
 
@@ -220,4 +266,4 @@ why, and every **Not covered**.
 
 The project manager keeps the maintainer's play checklist. Send it two lists with the report:
 each issue newly in review, with one line of at most fifteen words on what to do and what
-should be seen; and each issue the maintainer has closed since the last run.
+should be seen; and each issue closed since the last run, by the maintainer or by section 6.

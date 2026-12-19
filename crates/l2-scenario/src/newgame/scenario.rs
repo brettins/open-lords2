@@ -125,6 +125,7 @@ impl Scenario {
             mercenaries: MercenaryBands::init(w.county_count),
             explored,
             units,
+            garrisons: Vec::new(),
             routes: w.routes.clone(),
             merchant_start: w.merchant_start,
         })

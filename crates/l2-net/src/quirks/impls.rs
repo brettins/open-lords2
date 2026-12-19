@@ -23,6 +23,7 @@ impl Quirk {
         Quirk::UpgradeForgivesUnpaidCastle,
         Quirk::UnsownFieldLooksSown,
         Quirk::LostFieldCutsCropAgain,
+        Quirk::MergeFreesMercenaryBand,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -49,6 +50,7 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => "B279",
             Quirk::UnsownFieldLooksSown => "B294",
             Quirk::LostFieldCutsCropAgain => "B275",
+            Quirk::MergeFreesMercenaryBand => "B309",
         }
     }
 
@@ -76,6 +78,7 @@ impl Quirk {
             Quirk::UpgradeForgivesUnpaidCastle => "UpgradeForgivesUnpaidCastle",
             Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
             Quirk::LostFieldCutsCropAgain => "LostFieldCutsCropAgain",
+            Quirk::MergeFreesMercenaryBand => "MergeFreesMercenaryBand",
         }
     }
 
@@ -122,6 +125,9 @@ impl Quirk {
             // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
             Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
             Quirk::LostFieldCutsCropAgain => "A lost wheat field cuts the crop again each season",
+            Quirk::MergeFreesMercenaryBand => {
+                "Merging armies lets their mercenary band be hired twice"
+            }
         }
     }
 
@@ -141,7 +147,9 @@ impl Quirk {
             | Quirk::AiUnrestDeadBand
             | Quirk::FullHealthBandsGood => Section::Counties,
             Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
-            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting => Section::ArmiesAndBattles,
+            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting | Quirk::MergeFreesMercenaryBand => {
+                Section::ArmiesAndBattles
+            }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
                 Section::Winning
             }

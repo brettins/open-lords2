@@ -114,17 +114,13 @@ fn put_contact(out: &mut Canonical, c: &Contact) {
                     out.u8(r as u8);
                 }
                 CastleArrival::NotAnArmy => out.u8(4),
+                CastleArrival::TwoMercenaryBands => out.u8(5),
             }
         }
         Contact::Merged { mover, into } => {
             out.u8(3);
             out.len32(mover);
             out.len32(into);
-        }
-        Contact::Blocked { mover, occupant } => {
-            out.u8(4);
-            out.len32(mover);
-            out.len32(occupant);
         }
     }
 }
@@ -153,12 +149,13 @@ fn get_contact(input: &mut Reader<'_>) -> Result<Contact, CodecError> {
                     }))
                 }
                 4 => CastleArrival::NotAnArmy,
+                5 => CastleArrival::TwoMercenaryBands,
                 t => return Err(bad(t, "castle arrival", at)),
             };
             Contact::CastleBuilding { unit, county, arrival }
         }
         3 => Contact::Merged { mover: input.len32()?, into: input.len32()? },
-        4 => Contact::Blocked { mover: input.len32()?, occupant: input.len32()? },
+        // 4: `Contact::Blocked`, retired by C311.
         t => return Err(bad(t, "contact", at)),
     })
 }

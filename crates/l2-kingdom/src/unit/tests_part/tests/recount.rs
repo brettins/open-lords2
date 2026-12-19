@@ -57,12 +57,12 @@ fn a_garrison_is_excluded_from_the_recount_but_a_besieger_is_not() {
     let mut units = Units::new();
     let mut inside = army(1, 500);
     inside.county = 1;
-    inside.garrison_county = 1;
     let mut outside = army(2, 300);
     outside.county = 1;
     outside.besieging_county = 1;
-    units.spawn(inside);
+    let inside = units.spawn(inside).unwrap();
     units.spawn(outside);
+    crate::station::restore(&mut counties, &mut units, &[(inside, 1)]).unwrap();
 
     units.recount_county_troops(&mut counties, &realms);
     assert_eq!(counties[1].friendly_troops, 0, "the garrison eats out of the castle");
@@ -123,12 +123,11 @@ fn the_wage_bill_covers_armies_only_and_charges_a_quarter_a_man() {
 
 #[test]
 fn a_garrisoned_army_is_still_paid() {
-    let (_, mut realms) = kingdom_bits();
+    let (mut counties, mut realms) = kingdom_bits();
     realms[1].is_human = true;
     let mut units = Units::new();
-    let mut inside = army(1, 400);
-    inside.garrison_county = 3;
-    units.spawn(inside);
+    let inside = units.spawn(army(1, 400)).unwrap();
+    crate::station::restore(&mut counties, &mut units, &[(inside, 3)]).unwrap();
     assert_eq!(refresh_wages(T, &mut units, &mut realms, 1, 0), 100);
 }
 
@@ -167,6 +166,7 @@ fn destroying_an_army_frees_the_slot_and_rebuilds_the_wage_bill() {
     assert!(units.get(b).is_some());
 }
 
+/// `Army_Destroy` (`0x004AA039`): a dying besieger clears `+0x199` and its garrison's `+0x19A`.
 #[test]
 fn destroying_a_besieger_clears_the_garrisons_back_pointer() {
     let (mut counties, mut realms) = kingdom_bits();
@@ -174,17 +174,32 @@ fn destroying_a_besieger_clears_the_garrisons_back_pointer() {
     let mut units = Units::new();
     let garrison = units.spawn(army(1, 200)).unwrap();
     let besieger = units.spawn(army(2, 400)).unwrap();
-    units.get_mut(garrison).unwrap().garrison_county = 4;
+    crate::station::restore(&mut counties, &mut units, &[(garrison, 4)]).unwrap();
     units.get_mut(besieger).unwrap().besieging_county = 4;
     units.get_mut(garrison).unwrap().besieged_by = besieger as u8;
 
     destroy(T, &mut units, &mut counties, &mut realms, &mut names, &mut crate::mercenary::MercenaryBands::none(), besieger, 0);
     assert_eq!(units.get(garrison).unwrap().besieged_by, 0);
+}
 
+/// `Army_Destroy` (`0x004AA039`): a dying garrison clears county `+0x1BC` and no besieger's
+/// `+0x199`, which `Siege_ValidateLink` (`0x004A8426`) breaks in phase 2. Its ablation: `detach`'s
+/// keep clear, against the first assertion.
+#[test]
+fn destroying_a_garrison_empties_its_castle() {
+    let (mut counties, mut realms) = kingdom_bits();
+    let mut names = ArmyNames::new();
+    let mut units = Units::new();
+    let garrison = units.spawn(army(1, 200)).unwrap();
+    crate::station::restore(&mut counties, &mut units, &[(garrison, 4)]).unwrap();
     let besieger = units.spawn(army(2, 400)).unwrap();
     units.get_mut(besieger).unwrap().besieging_county = 4;
+    units.get_mut(garrison).unwrap().besieged_by = besieger as u8;
+
     destroy(T, &mut units, &mut counties, &mut realms, &mut names, &mut crate::mercenary::MercenaryBands::none(), garrison, 0);
-    assert_eq!(units.get(besieger).unwrap().besieging_county, 0);
+    assert_eq!(counties[4].garrison_unit(), 0);
+    assert_eq!(units.get(besieger).unwrap().besieging_county, 4, "until Siege_StartPhase");
+    assert_eq!(crate::station::check(&counties, &units), Ok(()));
 }
 
 #[test]

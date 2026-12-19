@@ -77,6 +77,10 @@ impl Quirk {
             Quirk::LostFieldCutsCropAgain => {
                 "Lose 1 of 4 sown fields in spring with 1,000 standing and the crop drops to 750, then 562, 421 and 315 as the seasons pass. Fixed: the loss is charged once."
             }
+            // B309; unit/army/combine_part.rs.
+            Quirk::MergeFreesMercenaryBand => {
+                "Combine an army that has hired mercenaries into another, and the band is free to hire again while the new army keeps its men. Fixed: the band stays with the combined army."
+            }
         }
     }
 }

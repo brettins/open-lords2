@@ -31,6 +31,11 @@ pub struct Roster {
     pub players: Vec<Player>,
     /// C263: a resumed game's realms; empty for a new one.
     pub saved: Vec<SavedRealm>,
+    /// #300: the rule fixes this game plays, `Quirks::bits`. The host's, and every
+    /// peer builds from it (`docs/netcode.md` D-12).
+    pub fixes: u64,
+    /// #300: the battlefield zoom every seat plays at (C291), the host's choice.
+    pub far_battles: bool,
 }
 
 impl Roster {

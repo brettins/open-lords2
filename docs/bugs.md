@@ -306,6 +306,7 @@ is a real behaviour."*
 | **B40** | **`Move_FloodFill`'s first argument is not really a player.** Every call site but one passes literal 0 and `Unit_OrderMove` ignores its own parameter, so the two distance fields are "local player's" and "everyone else's" — and when the human is realm 0, the AI's searches land in the local field too. | — | `movement.rs:102` (`Routing`) |
 | **B41** | **`Units_Tick` returns the moment a battle opens**, leaving every higher slot unmoved: an army in slot 9 does not move on the tick an army in slot 4 picks a fight. | — | `units_tick.rs:180` |
 | **B42** | **A mercenary band overshoots a county after making an offer.** The second `nextCounty++` has no wrap guard, so the band sits at `countyCount + 1` for a season until the next call's guarded increment wraps it — costing the band a county. | [D] | `mercenary.rs:252` — *"Reproduce the sequence, not the invariant."* |
+| **B309** | **Merging an army that has hired mercenaries frees the band for hire again, while the merged army keeps its men.** `Army_Combine` (`0x004AA181`) copies the band bytes `+0x195`..`+0x197` to the survivor and does not clear them on the absorbed army; its `Army_Destroy` (`0x004AA039`) then runs `Unit_Free` (`0x0046F0A9`) and `Mercenary_Release` (`0x004AC6FE`), which writes the band's hire record to 0. The band walks the map again and can be offered and hired by a second army, so one band's men can stand in two armies. Merging a garrison reinforcement through `Army_GarrisonApply` (`0x004A79A3`) does the same. | [V] on the code | `unit::combine` behind `Quirk::MergeFreesMercenaryBand`: fixed, the hire record names the survivor and the absorbed army's band is cleared before `Army_Destroy` (`docs/decisions.md` C311) |
 | **B43** | **`Merchant_PickStartCounties` has a buggy dedup loop.** When it runs off the end of a row it switches to odd entries 3, 5, 7 …, **never trying entry 1**, gives up after five retries, and is unguarded against the value `0`. Two observable consequences: slot 15 *"Rorschach"* gives two merchants the **same** start county, and a zero start county `break`s `Merchant_SpawnAll` (`0x00427ED0`) instead of skipping it, leaving **12 non-empty routes across the 44 shipped maps that nothing ever walks** (slot 23 *"YinYang"* has six routes and two merchants). | [V] | reproduced by the route script; `formats/plane4.md` |
 | **B44** | **An out-of-range move click does nothing at all.** `Map_HoverUnitTarget` (`0x004A8E0B`) re-runs the pathfind against the hovered tile and, when the budget is short, **zeroes every interaction target it had collected** — so the click is discarded instead of walking as far as it can. | [D] | `armies.md` §2.3; the campaign UI is not built yet, so this is traced, not reproduced |
 
@@ -579,7 +580,7 @@ B57–B61 arrived with the siege branch. Every one is reproduced.
 | **B59** | **The engines that go into an assault are what was *ordered*, not what was finished.** The original copies each engine record's `ordered` field with no reference to the build percentages, and gets away with it only because the phase tick reaches the assault when `siegeSeasonsLeft` is zero. A caller that assaults early gets engines it has not paid for — and so does the original. | — | `siege.rs:731` — *"Reproduced as written"* |
 | **B60** | **`Army_BeginSiege`'s guard does not check whose garrison it is.** Besieging your own castle is refused only by the map's hover test never offering the order, not by the function. | — | `siege.rs:212` — *"Reproduced as the original has it"* |
 | **B61** | **A besieger starved to nothing reports stale readiness.** The whole body of the build-time recompute is inside `if (menTotal > 0)`, so an army with no men leaves `siegeSeasonsLeft` at whatever it held. | — | `siege.rs:361` |
-| **B276** | **An army arriving at its own besieged castle joins the garrison.** Readme.txt *Besieged Castles*: no army may enter the castle or strengthen the garrison until the siege is lifted. Only the order checks it: `MoveOrder_ConfirmGarrison` (`0x004A9372`) refuses on `besiegedBy` (unit `+0x19A`) with `L2.eng` 289. The arrival, `Unit_ReachCastleBuilding` (`0x004686A0`) → `Army_Garrison` (`0x004A78EA`) → `Army_GarrisonApply` (`0x004A79A3`), tests only room (`004a0000.c:3191`). So AI reinforcements (`FUN_0049F12F`, `Ai_MissionJoinGarrison` `0x004A6270`), and a human army ordered there before the siege began, merge into it. Reported by lords2-hd (`SiegeGarrisonFix`); issue #24. | [D] on the code; [I] that an army can reach the castle tile during a siege, not traced | `conquest/castle.rs::garrison_apply`: reproduced, no quirk yet |
+| **B276** | **An army arriving at its own besieged castle joins the garrison.** Readme.txt *Besieged Castles*: no army may enter the castle or strengthen the garrison until the siege is lifted. Only the order checks it: `MoveOrder_ConfirmGarrison` (`0x004A9372`) refuses on `besiegedBy` (unit `+0x19A`) with `L2.eng` 289. The arrival, `Unit_ReachCastleBuilding` (`0x004686A0`) → `Army_Garrison` (`0x004A78EA`) → `Army_GarrisonApply` (`0x004A79A3`), tests only room (`004a0000.c:3191`). So AI reinforcements (`FUN_0049F12F`, `Ai_MissionJoinGarrison` `0x004A6270`), and a human army ordered there before the siege began, merge into it. Reported by lords2-hd (`SiegeGarrisonFix`); issue #24. | [D] on the code; [I] that an army can reach the castle tile during a siege, not traced | `station/garrison.rs::enter`: reproduced, no quirk yet |
 
 ## 2.9 Sound
 
@@ -1197,6 +1198,7 @@ for it to live (§6.5).
 | **N13** | **26 cells of `arm_grid.pl8` are hotspots that index the levy basket out of bounds.** The armoury's hit test (`FUN_0043582A`) accepts any non-zero cell as `g_uiHotspotId` and `FUN_004358B0` then reads `basket[id].available` — an eight-slot, 16-byte-stride array. The shipped grid holds 60…63 in 26 cells: column 0 for the first fifteen rows (x 0…7, y 0…119) and an eleven-cell sliver at y 216…223 between x 512 and 599. `basket[62]` is `0x0053F6A4 + 0x3E0`, past the end of all six realms' baskets. **[V]** on the cells and on the absence of a bound in both functions. | The 26 cells are asserted by position in `crates/l2-game/tests/armoury/main.rs` so a different `arm_grid.pl8` fails loudly. |
 | **N12** | **`g_moveOrderClickGuard` deadens the map for forty frames after a move order opens.** `Screen_FrameInput` polls the level of the mouse button, so without the guard the press that opens move-order mode is read again on the next frame as the press that confirms the destination. | Our `Event::Click` is edge-triggered: one press produces one event. The property is asserted, not the constant reproduced. `docs/decisions.md` C60. |
 | **N14** | **Escape over any yes/no box locks the game behind the exit box.** `App_WndProc` (`0x004B29BE`) answers Escape with `Menu_Quit` on any screen, and `Ui_OpenConfirm` (`0x0040E6F2`) saves `g_screenId` with no guard for a box already open (`00400000.c:8019`). The saved screen becomes the box itself (`0x1E`), *No* returns to it, and only *Yes* gets out: it quits, or in a network game leaves for setup (`FUN_0043441C`, `00430000.c:1527-1529`). [D]. Reported by lords2-hd and Jen With a B; issue #20. | **Not reproduced.** While a yes/no box is open, Escape answers it No (`ConfirmScreen::handle`) and `Machine::handle_event` opens no second box; C313; a comment on issue #20 says lords2-hd's `h_yesno_open` answers No on a second open [I, not read by us]. Ours used to push one exit box per Escape (#284). The lock itself waits for the bug-fix menu. |
+| **N310** | **`FUN_004A60B9` turns out an AI army that is already out.** `County_MakeIndependent` (`0x004AC3C6`) marches a garrison out through `FUN_00437535` (`0x00437535`), which leaves the mission byte at 5, so on the army's next AI step `FUN_004A60B9` calls `FUN_00437535(unit, destCounty)` again: the army steps to another free tile and its old castle's county `+0x1BC` is written 0. If another realm has garrisoned that castle since, the castle is emptied with that realm's army still posted inside. [V] from both decompiles. | The step is reproduced (`l2_kingdom::station::step_out`); the `+0x1BC = 0` is not, because it breaks a castle link the station refuses (`docs/decisions.md` C311). Test `an_ai_army_turned_out_by_independence_steps_out_once_more_and_spares_the_new_keep`. |
 
 ---
 
@@ -1573,10 +1575,10 @@ Three constraints, none optional:
 
 1. **It must reach the simulation as a value**, never as a global and never as a file read
    inside `l2-sim` / `l2-kingdom` (`netcode.md` D-12).
-2. **It must be in the lobby handshake and stamped into replays.** A quirk that changes the
+2. **It must be agreed in the lobby and stamped into replays.** A quirk that changes the
    simulation and is not agreed before the first tick is a desync, and a replay recorded under
-   one setting does not reproduce under the other. `session_digest` already carries the mod set
-   and load order; the quirk set has to travel the same way.
+   one setting does not reproduce under the other. Every peer takes the host's set from the
+   roster and `Start` (#300, `netcode.md` D-12); a replay holds that `Start`.
 3. **`decisions.md` C12 applies**: no quirk may be described as taking effect unless a
    simulation test reads a different answer with it flipped. Much of §2 currently has a test
    that asserts the *buggy* answer; each of those becomes a pair.
@@ -1584,12 +1586,12 @@ Three constraints, none optional:
 `l2-mods` could reasonably own the **defaults** for the quirk set — a `kingdom.quirks.*`
 boolean table feeding `Options::default()`, which would also be the first real use of a
 boolean in the ruleset. The authoritative value still has to travel in the save and the
-handshake.
+host's roster.
 
 ## 6.3a Presentation quirks are a second set, and they do not go on `Options`
 
 **§6.3's argument is about quirks that change a rule.** All three of its constraints follow
-from that — reach the simulation as a value, be agreed in the lobby handshake, be stamped into
+from that — reach the simulation as a value, be agreed in the lobby, be stamped into
 replays — and all three are the reason a behavioural quirk costs a `save::VERSION` bump.
 
 **None of them applies to a defect you can only see.** B64 is a text shadow colour. It cannot
@@ -1602,7 +1604,7 @@ So there are two sets and they live in different places:
 
 | | where | cost of a new flag | example |
 |---|---|---|---|
-| **behavioural** | `Options`, in the save body and the lockstep state | one `save::VERSION` bump, a handshake field, a replay stamp | B63's screen stack |
+| **behavioural** | `Options`, in the save body and the lockstep state | one `save::VERSION` bump, a roster field, a replay stamp | B63's screen stack |
 | **presentation** | `l2_game::game::Quirks`, on `Assets` | one `bool` | B64's emboss |
 
 The test that tells them apart is the one §6.3 already implies: **if flipping it can change a
@@ -1611,7 +1613,7 @@ from the same numbers, it is presentation. A flag that is hard to classify is a 
 doing two things.
 
 `l2-mods` can reasonably own the defaults for either set. The authoritative value for a
-behavioural quirk still has to travel in the save and the handshake; a presentation quirk has
+behavioural quirk still has to travel in the save and the host's roster; a presentation quirk has
 nowhere to travel to.
 
 ## 6.4 A coherent option group — and the game's own precedent for one

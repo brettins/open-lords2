@@ -33,6 +33,8 @@ fn an_out_of_order_roster_is_rejected_by_the_decoder() {
             },
         ],
         saved: vec![],
+        fixes: 0x15,
+        far_battles: true,
     };
     let bytes = Canonical::bytes_of(&Message::Roster(good.clone()));
     assert_eq!(decode_all::<Message>(&bytes).unwrap(), Message::Roster(good.clone()));
@@ -62,6 +64,8 @@ fn every_lobby_message_round_trips() {
             shield: 3,
             realm: 2,
         }],
+        fixes: 0x15,
+        far_battles: true,
         saved: vec![l2_net::SavedRealm { realm: 2, name: "Richard".into(), shield: 3, owner: [0xA1; 16] }],
     };
     let messages = vec![

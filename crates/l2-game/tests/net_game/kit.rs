@@ -99,7 +99,14 @@ pub fn host(assets: &Assets) -> (Seat, u16) {
 
 /// C263: the host, continuing `resume` if given.
 pub fn host_of(assets: &Assets, resume: Option<net::Resume>) -> (Seat, u16) {
+    host_fixing(assets, resume, l2_kingdom::Quirks::FAITHFUL)
+}
+
+/// #300: the host, with its own rule fixes chosen before it hosts; with any, its battles zoomed out.
+pub fn host_fixing(assets: &Assets, resume: Option<net::Resume>, fixes: l2_kingdom::Quirks) -> (Seat, u16) {
     let mut h = Seat::new("Richard", install(0), Request::Host { addr: crate::loopback::ANY_PORT }, 30);
+    h.game.kingdom.options.quirks = fixes;
+    h.game.prefs.battle_zoomed_out = fixes != l2_kingdom::Quirks::FAITHFUL;
     h.game.net.resume = resume.map(Box::new);
     let t0 = Instant::now();
     while t0.elapsed() < PATIENCE {

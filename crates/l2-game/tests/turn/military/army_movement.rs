@@ -32,7 +32,7 @@ fn an_army_ordered_through_the_game_actually_moves_when_the_turn_is_ended() {
     let id = army(&mut g, 1, 5, 10);
     let from = g.kingdom.campaign.units.get(id).unwrap().tile();
 
-    assert_eq!(g.order_unit_move(id, (20, 10)), Some(15), "fifteen road tiles");
+    assert_eq!(g.order_unit_move(id, (20, 10), 0), Some(15), "fifteen road tiles");
 
     let outcome = turn::end_turn(&mut g).expect("the machine comes round");
 
@@ -62,7 +62,7 @@ fn an_army_ordered_through_the_game_actually_moves_when_the_turn_is_ended() {
     // no clock but the turn timer) and presses End Turn after it has arrived.
     assert!(!g.kingdom.campaign.units.get(id).unwrap().moving, "phase 7 stopped it");
 
-    g.order_unit_move(id, (20, 10)).expect("still on the road");
+    g.order_unit_move(id, (20, 10), 0).expect("still on the road");
     march(&mut g);
     let to = g.kingdom.campaign.units.get(id).unwrap().tile();
     assert_eq!(to, (20, 10), "and it arrived");
@@ -72,7 +72,7 @@ fn an_army_ordered_through_the_game_actually_moves_when_the_turn_is_ended() {
 fn another_realms_army_refuses_the_players_orders() {
     let mut g = with_a_map();
     let theirs = army(&mut g, 2, 5, 10);
-    assert_eq!(g.order_unit_move(theirs, (20, 10)), None);
+    assert_eq!(g.order_unit_move(theirs, (20, 10), 0), None);
     assert!(!g.kingdom.campaign.units.get(theirs).unwrap().moving);
     turn::end_turn(&mut g).unwrap();
     assert_eq!(g.kingdom.campaign.units.get(theirs).unwrap().tile(), (5, 10));
