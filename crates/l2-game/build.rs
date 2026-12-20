@@ -5,6 +5,7 @@ use std::process::Command;
 fn main() {
     make_room_for_the_link();
     version_resource();
+    main_stack();
     println!("cargo:rustc-env=L2_BUILD_ID={}", stamp());
 
     println!("cargo:rerun-if-env-changed=L2_ALWAYS_UNLOCK");
@@ -82,6 +83,23 @@ fn version_resource() {
 
 #[cfg(not(windows))]
 fn version_resource() {}
+
+/// [I] #335: MSVC reserves 1048576 bytes by default; a Linux or macOS main thread gets 8 MB.
+const MAIN_STACK: u32 = 8 << 20;
+
+/// #335: loading a save overflowed the default reserve. `tests/main_stack.rs` reads it back.
+fn main_stack() {
+    println!("cargo:rustc-env=L2_MAIN_STACK={MAIN_STACK}");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/STACK:{MAIN_STACK}");
+    } else {
+        // [I] no job builds windows-gnu.
+        println!("cargo:rustc-link-arg-bins=-Wl,--stack,{MAIN_STACK}");
+    }
+}
 
 fn git_dir() -> Option<PathBuf> {
     git(&["rev-parse", "--absolute-git-dir"]).map(PathBuf::from)
