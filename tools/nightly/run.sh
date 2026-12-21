@@ -77,42 +77,24 @@ PREV=$(grep -aoE 'skipped [0-9]+' "$LOG" 2>/dev/null | tail -1 | grep -oE '[0-9]
 VERDICT=green; [ "$CODE" -eq 0 ] || VERDICT=RED
 line "$SHA $VERDICT passed $PASSED failed $FAILED skipped $SKIPPED (was ${PREV:-none}) in ${SECS}s"
 
-# One rolling issue: opened or commented when red, closed on the next green night.
-TITLE='Nightly run with the game files'
 [ -z "${NIGHTLY_NO_ISSUE:-}" ] || exit 0
-command -v gh >/dev/null || exit 0
 cd "$WT" || exit 0
-NUM=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
-  -q "[.[]|select(.title==\"$TITLE\")][0].number" 2>/dev/null)
 BODY=$NIGHTLY_DIR/issue.md
 if [ "$VERDICT" = green ]; then
-  [ -n "$NUM" ] || exit 0
   echo "Green again at \`$SHA\`: $PASSED passed, $SKIPPED skipped, ${SECS} s." > "$BODY"
-  gh issue close "$NUM" --comment "$(cat "$BODY")" >/dev/null 2>&1
-  exit 0
-fi
-{
-  echo "The nightly run of the whole workspace with the game files failed at \`$SHA\` ($(stamp), ${SECS} s)."
-  echo
-  echo "Passed $PASSED, failed $FAILED, skipped $SKIPPED (the night before: ${PREV:-no record})."
-  echo
-  echo '```'
-  grep -aE '^test .* \.\.\. FAILED$|^error(\[|:)' "$OUT" | sort -u | head -60
-  [ "$FAILED" -gt 0 ] || tail -15 "$OUT"
-  echo '```'
-  echo
-  echo "Written by \`tools/nightly/run.sh\`, which closes this issue on the next green night."
-} > "$BODY"
-if [ -n "$NUM" ]; then
-  gh issue comment "$NUM" --body-file "$BODY" >/dev/null 2>&1
 else
-  URL=$(gh issue create --title "$TITLE" --milestone "Tooling and later" --body-file "$BODY" 2>/dev/null)
-  NUM=${URL##*/}
+  {
+    echo "The nightly run of the whole workspace with the game files failed at \`$SHA\` ($(stamp), ${SECS} s)."
+    echo
+    echo "Passed $PASSED, failed $FAILED, skipped $SKIPPED (the night before: ${PREV:-no record})."
+    echo
+    echo '```'
+    grep -aE '^test .* \.\.\. FAILED$|^error(\[|:)' "$OUT" | sort -u | head -60
+    [ "$FAILED" -gt 0 ] || tail -15 "$OUT"
+    echo '```'
+    echo
+    echo "Written by \`tools/nightly/run.sh\`, which closes this issue on the next green night."
+  } > "$BODY"
 fi
-[ -n "$NUM" ] || exit 0
-IDS=$(gh api graphql -F owner='{owner}' -F name='{repo}' -F number="$NUM" \
-  -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){id} planningStatuses(first:20){nodes{id name}}}}' \
-  -q '.data.repository|[.issue.id,(.planningStatuses.nodes[]|select(.name=="Todo")|.id)]|join(" ")' 2>/dev/null)
-set -- $IDS
-[ $# -eq 2 ] && gh api graphql -f query="mutation{setIssueStatus(input:{issueId:\"$1\",statusId:\"$2\"}){issue{id}}}" >/dev/null 2>&1
+bash "$(dirname "$0")/issue.sh" 'Nightly run with the game files' "${VERDICT/RED/red}" "$BODY" || line "$SHA: the issue was not written"
 exit 0

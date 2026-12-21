@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Installs the nightly run for the current user (#231). Writes four files and
+# Installs the nightly run for the current user (#231). Writes five files and
 # enables one timer; tools/nightly/uninstall.sh removes all of it.
 #   ~/.config/systemd/user/lords2-nightly.service
 #   ~/.config/systemd/user/lords2-nightly.timer
 #   ~/.config/lords2-nightly/env
-#   $LORDS2_AGENT_DIR/nightly/run.sh
+#   $LORDS2_AGENT_DIR/nightly/{run.sh,issue.sh}
 # The run keeps its worktree, target, scratch home and nightly.log beside run.sh.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -17,7 +17,7 @@ dos=$(path LORDS2_DOS_DIR)
 fixtures=$(path LORDS2_FIXTURES)
 work=$agent/nightly
 mkdir -p "$work" "$HOME/.config/systemd/user" "$HOME/.config/lords2-nightly"
-cp "$here/run.sh" "$work/run.sh"
+cp "$here/run.sh" "$here/issue.sh" "$work/"
 chmod +x "$work/run.sh"
 cat > "$HOME/.config/lords2-nightly/env" <<ENV
 NIGHTLY_SCRIPT=$work/run.sh

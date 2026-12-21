@@ -1,0 +1,11 @@
+# Installed by tools/nightly/windows-install.sh, removed by tools/nightly/windows-uninstall.sh (#337).
+[Unit]
+Description=lords2: the nightly Windows build, run on a Windows VM
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/lords2-nightly/windows-env
+ExecStart=/bin/sh -c 'exec bash "$L2WIN_SCRIPT"'
+TimeoutStartSec=20min
+KillMode=control-group
+Nice=19
