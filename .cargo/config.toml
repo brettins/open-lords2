@@ -1,0 +1,3 @@
+# #338 [V]: without +crt-static the exe imports VCRUNTIME140.dll; a fresh Windows 11 (build 26300.9457) has none, exit 0xC0000135.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

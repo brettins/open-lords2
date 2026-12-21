@@ -54,6 +54,11 @@ foreach ($src in $files.Keys) {
   if (-not (Test-Path $src)) { throw "missing: $src" }
   Copy-Item $src (Join-Path $stage $files[$src])
 }
+# #338 [V]: RUSTFLAGS in the environment replaces the config's flag with no error.
+$bytes = [IO.File]::ReadAllBytes((Join-Path $stage 'l2-game.exe'))
+if ([Text.Encoding]::ASCII.GetString($bytes) -match '(?i)vcruntime140') {
+  throw 'l2-game.exe names VCRUNTIME140.dll: built without +crt-static (.cargo/config.toml; RUSTFLAGS in the environment replaces it)'
+}
 $zip = Join-Path $dist "open-lords2-$build-windows-portable.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip

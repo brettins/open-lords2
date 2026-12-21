@@ -231,6 +231,15 @@ don't re-import:
 
 `DecompileFunc.java` takes any number of hex addresses as script arguments.
 
+### On Windows: the C runtime is linked in
+
+`.cargo/config.toml` sets `+crt-static` for Windows MSVC targets (#338): `l2-game.exe` then
+imports no `VCRUNTIME140.dll` `[I]`. Cargo takes rustc flags from the first of `RUSTFLAGS`, the
+`target` tables and `[build] rustflags`, and uses that one only `[V]`. `RUSTFLAGS` in the
+environment therefore drops `+crt-static`, and `+crt-static` drops a `[build] rustflags` in any
+other config file. `tools/run/package.ps1` refuses a staged `l2-game.exe` that names
+`VCRUNTIME140.dll`.
+
 ### On Linux
 
 `paths.local` takes Linux paths as well; list both spellings if the checkout is shared
