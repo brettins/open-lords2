@@ -149,7 +149,7 @@ impl SetupScreen {
                 ctx.game.worlds = worlds;
                 crate::setup::carry_battle_markers(ctx.game, markers);
                 ctx.game.tips = tips;
-                ctx.game.prefs = prefs;
+                ctx.game.keep_prefs(prefs);
                 // FUN_0049C995 0x0049C995 :5760-5763.
                 crate::setup::carry_chosen_gold(ctx.game, before, settings.gold);
                 self.failure = None;

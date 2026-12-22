@@ -265,8 +265,38 @@ pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
         return;
     }
     match row.home {
-        Home::Behavioural(q) => game.issue(crate::command::SetQuirk { quirk: q, reproduced }),
-        Home::Presentation(field) => game.presentation_quirks.set_fixed(field, !reproduced),
+        Home::Behavioural(q) => {
+            // C315: prefs keep the change while this game plays the player's own set; a save's is its own.
+            // #300: after `net::continue_alone` the box reaches `Link::own_fixes`, so prefs take it too.
+            let own = game.net.own_fixes.is_some() || game.kingdom.options.quirks == game.prefs.fixes;
+            game.issue(crate::command::SetQuirk { quirk: q, reproduced });
+            if own {
+                game.prefs.fixes.set_reproduced(q, reproduced);
+            }
+        }
+        Home::Presentation(field) => {
+            game.presentation_quirks.set_fixed(field, !reproduced);
+            game.prefs.screen_fixes.set_fixed(field, !reproduced);
+        }
+    }
+}
+
+/// C315: after a Classic or Enhanced pick, this game takes the fixes `prefs` holds.
+/// A network game's rules are every seat's, so there only the screen fixes follow.
+pub fn quirks_follow_prefs(game: &mut crate::Game) {
+    let want = game.prefs;
+    game.presentation_quirks = want.screen_fixes;
+    // #300: `Link::own_fixes` is the player's own set while a host's is played.
+    if let Some(own) = &mut game.net.own_fixes {
+        *own = want.fixes;
+    }
+    if game.net.lockstep {
+        return;
+    }
+    for q in l2_net::Quirk::ALL {
+        if game.kingdom.options.quirks.is_fixed(*q) != want.fixes.is_fixed(*q) {
+            game.issue(crate::command::SetQuirk { quirk: *q, reproduced: !want.fixes.is_fixed(*q) });
+        }
     }
 }
 

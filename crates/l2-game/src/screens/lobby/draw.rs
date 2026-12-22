@@ -42,17 +42,22 @@ impl Look {
     }
 }
 
-pub(super) struct Pens<'a> {
+pub(crate) struct Pens<'a> {
     pub head: Pen<'a>,
     pub body: Pen<'a>,
 }
 
 pub(super) fn pens<'a>(ctx: &'a Ctx) -> Pens<'a> {
+    pens_over(ctx, font::SHADOW_GATEWAY)
+}
+
+/// C315: `pens` over another palette's shadow.
+pub(crate) fn pens_over<'a>(ctx: &'a Ctx, shadow: (u8, u8)) -> Pens<'a> {
     let head = Pen {
         assets: &ctx.assets.shell,
         ink: &ctx.assets.ink,
         chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW_GATEWAY),
+        shadow: Some(shadow),
         caps: Some(1),
     };
     Pens { head, body: head.flat() }
@@ -78,7 +83,7 @@ pub(super) fn backdrop(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, heading: Hea
 
 /// `[D]` the heading face is a drop capital, never a reading face (owner, C257):
 /// the first letter in it, the rest in the body face on the capital's foot.
-pub(super) fn storybook(canvas: &mut Canvas, pens: &Pens, x: i32, y: i32, width: i32, s: &str, ink: u8) {
+pub(crate) fn storybook(canvas: &mut Canvas, pens: &Pens, x: i32, y: i32, width: i32, s: &str, ink: u8) {
     let assets = pens.body.assets;
     let (Some(head), Some(body), Some(first)) = (&assets.heading, &assets.body, s.chars().next()) else {
         pens.body.body_centred(canvas, x, y, width, s, ink);

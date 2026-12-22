@@ -247,7 +247,7 @@ impl SaveLoadScreen {
                         ctx.game.tips = tips;
                         ctx.game.chosen_gold = chosen;
                         ctx.game.music_cues = cues;
-                        ctx.game.prefs = prefs;
+                        ctx.game.keep_prefs(prefs);
                         if front {
                             return Transition::Push(ScreenId::Campaign);
                         }

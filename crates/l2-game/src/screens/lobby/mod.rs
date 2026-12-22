@@ -2,7 +2,7 @@
 //! handed this to DirectPlay's dialogs (`docs/netcode.md` Appendix A); page 7's
 //! backdrop and pens are reused. No `L2.eng` group covers it (rule 6, C255).
 
-mod draw;
+pub(crate) mod draw;
 mod entry;
 mod item;
 mod join;
