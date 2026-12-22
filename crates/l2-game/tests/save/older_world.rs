@@ -54,8 +54,8 @@ fn a_version_37_save_loads_with_its_queued_offers_and_no_others() {
 }
 
 
-/// The standing rule (`docs/agents.md` *A save format bump*): a stored save of the world
-/// version before this one loads. Ablation: `MIN_READABLE` at `VERSION`.
+/// A stored save of the world version before this one loads; `docs/agents.md` *A save format
+/// bump* asks for the last release's (#326). Ablation: `MIN_READABLE` at `VERSION`.
 #[test]
 fn a_stored_save_of_the_previous_world_version_loads() {
     let Ok(root) = std::env::var("LORDS2_FIXTURES") else { return };

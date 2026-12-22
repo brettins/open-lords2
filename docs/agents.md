@@ -380,12 +380,19 @@ is missing (step 5). Close-out never sets `Done` on an issue in review, and remo
 The earlier half of a close-out, before the merge: push what is unpushed, get CI green, and
 report the PR as waiting on the maintainer, naming what remains. An agent never merges.
 
-## A save format bump keeps the last one readable
+## A save format bump keeps the last release's saves loading
 
-A bump of either save `VERSION` (`l2_game::save`, `l2_kingdom::save`) keeps the previous
-version readable (`MIN_READABLE`), proven by a test that loads a stored save of it from
-`$LORDS2_FIXTURES/ours` (`save/older_world.rs` for the world). A bump that cannot says so in its
-PR title and goes to the maintainer before it is built. Amends C239; #214.
+The maintainer's policy: avoid breaking saves. A bump of either save `VERSION`
+(`l2_game::save`, `l2_kingdom::save`) upgrades older saves on load, back to at least the
+format of the last release: `MIN_READABLE` is never above the `VERSION` in the last `v*` tag
+(`git describe --tags --abbrev=0 --match 'v*'`, then
+`git grep 'pub const VERSION' <tag> -- crates/l2-kingdom/src/save crates/l2-game/src/save`).
+A new field gets a default; a changed one is converted from the old. `save/older_world.rs`
+loads a stored world save from `$LORDS2_FIXTURES/ours`, today only of the version just
+before this one.
+
+A bump that would refuse the last release's format says so in its PR title and needs the
+maintainer's OK before the merge. Amends C239; #214, #326.
 
 ## The prose pass
 

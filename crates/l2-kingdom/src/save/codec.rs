@@ -34,8 +34,9 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
     Canonical::hash_of(kingdom)
 }
 
-/// The oldest version this build reads. [D] ours, C239: raised to `VERSION` unless the
-/// change is a pure addition with defaults and the previous release's reader is kept.
+/// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
+/// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
+/// release's format needs the maintainer's OK before the merge.
 /// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer; 39 appends
 /// `merge_targets` and mends the castle link (C311).
 pub const MIN_READABLE: u32 = 37;
