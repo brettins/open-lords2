@@ -245,9 +245,7 @@ own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
 A second review of the same worktree in the same session goes to the reviewer that did the
 first: send it the diff since its last pass. `review-reuse.js` refuses a fresh spawn unless
 the prompt says `[fresh review]`, which is for work that reviewer has not seen: another branch,
-or another text in the same worktree. CI runs the same skill on every PR
-(`.github/workflows/claude-review.yml`) once the repository secret `CLAUDE_CODE_OAUTH_TOKEN`
-exists.
+or another text in the same worktree.
 
 **Closed means checked.** Before the PR goes up, each issue it fixes gets a note: what changed
 in one or two sentences, how it was verified (the function and address read in the original,
