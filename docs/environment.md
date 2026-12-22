@@ -365,6 +365,40 @@ What stays on Windows: everything that runs or reads the original *live* -
 and DirectPlay proxies), Ghidra headless. Those want the Windows boot or a VM;
 decompilation already on disk under `tools/oracle/decomp` reads fine from here.
 
+### The nightly Windows run
+
+`tools/nightly/windows.sh` (#337) runs the `nightly` release's portable zip on a libvirt Windows
+VM on the machine that runs the timer, and checks that the build starts, the title screen
+shows, a new game starts from the menus, File, Load on a saved game ends on the campaign map,
+and the process is still alive afterwards. A failure names the step, prints the exit code and
+the last 20 lines of the game's stderr, and opens or comments on the issue `Nightly Windows run`;
+the next night that passes closes it. A night that cannot start (no zip, the VM does not boot, ssh fails, no one signs in)
+writes a line to `windows.log` and opens no issue. A night the machine is off is skipped. A run
+started while another is going writes a line to `windows.log` and does not start.
+
+`L2WIN_VM=<domain> L2WIN_KEY=<ssh key file> bash tools/nightly/windows-install.sh` installs the
+timer and writes both names to its environment file. By hand, with `L2WIN_DIR`, `LORDS2_DIR`,
+`L2WIN_VM` and `L2WIN_KEY` set: `bash tools/nightly/windows.sh <zip>` runs any build;
+`NIGHTLY_NO_ISSUE=1` keeps a failure off GitHub, and `L2WIN_NOW=1` runs while a game is on
+the desktop.
+
+The VM is the script's own: one it finds running is powered off at once (`virsh destroy`), with
+or without a backing file. What the VM needs:
+
+- a fresh Windows with nothing else installed, so a missing DLL shows (`VCRUNTIME140.dll`, #338);
+- an account `l2` in Administrators that signs in by itself: a window needs the signed-in desktop;
+- OpenSSH Server with `cmd.exe` as its shell, and the public half of `L2WIN_KEY` in
+  `administrators_authorized_keys`;
+- a disk that is a qcow2 overlay of the image that holds the installed Windows (its backing
+  file). The script deletes the overlay and makes it again before each run, so a run cut short
+  changes nothing for the next night. Without a backing file the VM is shut down and keeps its
+  changes.
+
+The original's install (`$LORDS2_DIR`) is copied to `C:\l2\game` when it is not there; to have
+it in the backing image, run `windows.sh` once on a VM whose disk is the bare image (the first
+run copies the install and keeps it), then put the overlay in front. Otherwise it is copied
+every night.
+
 ## Keys of ours
 
 **Ctrl+D — the debug overlay, off by default.** It shows everything we draw that

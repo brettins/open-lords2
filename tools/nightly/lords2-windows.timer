@@ -1,0 +1,12 @@
+# Installed by tools/nightly/windows-install.sh, removed by tools/nightly/windows-uninstall.sh (#337).
+# release.yml builds the nightly at 07:00 UTC.
+[Unit]
+Description=lords2: the nightly Windows build on a Windows VM, 09:30 UTC
+
+[Timer]
+OnCalendar=*-*-* 09:30:00 UTC
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
