@@ -7,7 +7,8 @@ impl MapScreen {
         if self.zoom.id != NEAR.id {
             return;
         }
-        let best = busiest_county(&ctx.game.kingdom.campaign.map, self.view, &self.zoom, ctx.game.selected);
+        // C314 [D]: the original's 8 by 30 only; the columns and rows C282 adds are not tallied.
+        let best = busiest_county(&ctx.game.kingdom.campaign.map, self.original_view(), &NEAR, ctx.game.selected);
         if best != ctx.game.selected {
             ctx.game.selected = best;
         }
