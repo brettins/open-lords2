@@ -201,7 +201,7 @@ fn offers_from_the_queue(game: &mut Game) {
 /// level recomputed here.
 pub fn resume(game: &mut Game) {
     // `DAT_0055403C = 0; DAT_005440C8 += 10; _DAT_00568D9C = …` —
-    // `00490000.c:3080-3082`, the load's ten-second grace on the turn clock.
+    // `00490000.c:3110-3112`, the load's ten-second grace on the turn clock.
     game.turn_clock.resumed(game.kingdom.options.time_limit);
     game.kingdom.restart_ai_programs();
     // `FUN_00477C89` recomputes the level over block 125 rather than trusting

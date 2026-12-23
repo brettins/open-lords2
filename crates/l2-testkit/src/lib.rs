@@ -77,7 +77,7 @@ pub struct SaveFile {
 }
 
 impl SaveFile {
-    /// `g_turnPhase == 1` (`0x00569584`): an autosave; a File > Save in play keeps the live phase [V] issue 6.
+    /// `g_turnPhase == 1` (`0x00569584`), where every autosave is written; a File > Save in play keeps the live phase.
     pub fn at_turn_boundary(&self) -> bool {
         self.save.globals().is_ok_and(|g| g.turn_phase == 1)
     }

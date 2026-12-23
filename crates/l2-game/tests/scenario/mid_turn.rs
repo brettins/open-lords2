@@ -123,6 +123,7 @@ fn a_mid_turn_save_restarts_the_ai_programs_and_an_autosave_does_not() {
 }
 
 /// A real phase-2 save (step 82, cursor 5) finishes its opening and reaches phase 4.
+/// Ablation: delete `game.kingdom.turn = turn.clone()` in `resume_turn` and the phase-2 assert fails.
 #[test]
 fn a_real_phase_two_save_reaches_phase_four() {
     let Some(save) = patched("siege-aftersie.sav", &[]) else { l2_testkit::skip!("no siege-aftersie.sav") };
