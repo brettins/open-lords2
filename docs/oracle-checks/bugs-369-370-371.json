@@ -1,0 +1,16 @@
+{ "reviewed": "db0e1299a9eda557e6d10303f1e348ba1db82564",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 26,
+      "address": "0x00479B58", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 256,
+      "address": "0x004BC346", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 170,
+      "address": "0x004344F2", "verdict": "departure",
+      "note": "[D] C315 #370: bugs-page tick copied into the running battle, after the [D] #300 lockstep return; no counterpart in the original" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs", "line": 161,
+      "address": "0x004778A0", "verdict": "departure",
+      "note": "[D] C315 #369: skirmish writes own_quirks() into kingdom.options.quirks before Battle_Start; no counterpart in the original" }
+  ] }

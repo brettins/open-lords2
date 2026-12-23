@@ -301,8 +301,8 @@ impl Screen for BattlefieldScreen {
         }
         // [D] ours, C307: a held pan owns the view; the pointer at a frame edge does not scroll it.
         live.pan &= live.mode == Mode::Field;
-        // Screen_FrameInput 0x0042FF10 (00420000.c:7411, :7421) calls Map_EdgeScroll for 0x28 and 0x29; the 0x2A arm (:7427) never does [V].
-        let edge = if live.pan || live.mode == Mode::Drag { None } else { edge };
+        // Screen_FrameInput 0x0042FF10 (00420000.c:7411, :7421) calls Map_EdgeScroll for 0x28 and 0x29; the 0x2A arm (:7427) and the 0x2B arm (:7439) never do [V]; that Mode::Outcome is 0x2B is inferred from the banner [I].
+        let edge = if live.pan || matches!(live.mode, Mode::Drag | Mode::Outcome) { None } else { edge };
         live.edge_scroll(edge, speed);
         // In a network game `net::frame` steps the battle on its tick.
         // Battle_Frame 004b0000.c:6940 runs the passes ticksDue times, FUN_004BB978 [V].
@@ -408,6 +408,7 @@ impl Screen for BattlefieldScreen {
                 Some(art) => {
                     let (side4, side0) = side_colours(ctx.game, live);
                     art.set_sides(side4, side0);
+                    art.set_bow_by_arrow(ctx.game.presentation_quirks.bow_faces_its_arrow);
                     l2_view::scene::draw(canvas, &live.runner, art, self.ground, cam, banner);
                 }
                 None => draw_placeholder_field(canvas, live, ink, cam),

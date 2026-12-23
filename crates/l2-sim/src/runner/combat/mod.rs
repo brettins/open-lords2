@@ -8,4 +8,10 @@ mod castle;
 #[cfg(test)]
 #[path = "../tests_delay.rs"]
 mod tests_delay;
+#[cfg(test)]
+#[path = "../tests_facing.rs"]
+mod tests_facing;
+#[cfg(test)]
+#[path = "../tests_bow_facing.rs"]
+mod tests_bow_facing;
 

@@ -52,6 +52,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B294", Switchable(Behavioural)),
     ("B299", Switchable(Presentation)),
     ("B300", Switchable(Presentation)),
+    ("B324", Switchable(Presentation)),
     ("B309", Switchable(Behavioural)),
     ("B321", Unswitchable("invisible: every reader of the enemy count tests an owned county or adds it to the friendly count; bugs.md §6.4")),
     ("B322", Switchable(Behavioural)),

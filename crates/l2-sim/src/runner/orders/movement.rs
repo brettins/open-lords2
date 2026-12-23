@@ -41,7 +41,6 @@ impl BattleRunner {
         }
         let x = x.clamp(0, DIM as i32 - 1);
         let y = y.clamp(0, DIM as i32 - 1);
-        let cell = self.field.at(x as usize, y as usize);
         let troop = self.fighters[fighter].troop;
         let owner = self.sim.figures[sim].owner;
 
@@ -93,8 +92,11 @@ impl BattleRunner {
             new_state = State::Shooting;
             dest = (self.fighters[fighter].x, self.fighters[fighter].y);
         }
-        if weapon > 2 && (1..4).contains(&cell.elevation) {
+        // `00480000.c:3910-3917`: the man goes into state 12. `[D]` ours reads the slot's elevation, the
+        // original the unit's destination (`:3961`); ours has no aim cell to fire at: #378.
+        if weapon > 2 && (1..4).contains(&self.field.at(x as usize, y as usize).elevation) {
             dest = (self.fighters[fighter].x, self.fighters[fighter].y);
+            new_state = State::EngineFire;
         }
 
         self.sim.figures[sim].state = new_state;
@@ -142,7 +144,8 @@ impl BattleRunner {
         }
         if self.fighters[i].delay > 0 {
             self.fighters[i].delay -= 1;
-            self.fighters[i].anim = Motion::Idle;
+            // `BattleMan_StateDelay` (`0x00482F91`) opens on `Anim_Stand`, which steps the fidget `00480000.c:1304` [D], #208
+            self.stand(i);
             return;
         }
 
@@ -327,6 +330,7 @@ impl BattleRunner {
             self.stand(i);
             return;
         };
+        let before = self.fighters[i].facing;
         {
             let f = &mut self.fighters[i];
             let d = facing_from_delta(next.x as i32 - f.x as i32, next.y as i32 - f.y as i32);
@@ -339,7 +343,10 @@ impl BattleRunner {
             }
         }
         self.stand(i);
-        self.enter(i, next);
+        // `BattleMan_Step` (`0x0048F1DD`) writes `dirc` at `00480000.c:6585` only; a refusal that side-stepped began a crossing (`progress.free` clear) and keeps its own turn [D]
+        if !self.enter(i, next) && self.fighters[i].progress.free {
+            self.fighters[i].facing = before;
+        }
     }
 
 }

@@ -4,7 +4,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 
 // C311: `MoveUnit` carries `+0x152`, and command 1 (`CombineArmies`) is retired.
 // `[D]` #123: 12 adds `NoSeat::Name` and `NoSeat::Full`.
-pub const PROTOCOL_VERSION: u16 = 12;
+// `[D]` #365: 13 adds `Seated`.
+pub const PROTOCOL_VERSION: u16 = 13;
 
 pub const DEFAULT_PORT: u16 = 27962;
 
@@ -199,6 +200,8 @@ pub enum Message {
     NoSeat(crate::seat::NoSeat),
     /// `[D]` #26: the host's [`crate::Pace`] delay, for every seat.
     Delay(u8),
+    /// `[D]` #365: the seat the host gave a joiner, sent before the roster that holds it.
+    Seated(PlayerSlot),
 }
 
 /// C256: the host's world after `tick`, and its digest, which the joiner's load must reproduce.
@@ -266,6 +269,10 @@ impl Encode for Message {
                 out.u8(TAG_DELAY);
                 out.u8(*d);
             }
+            Message::Seated(slot) => {
+                out.u8(TAG_SEATED);
+                out.u8(slot.index());
+            }
             seat => crate::seat::encode(seat, out),
         }
     }
@@ -302,6 +309,7 @@ impl Decode for Message {
                 Ok(Message::Halt(reason))
             }
             TAG_DELAY => Ok(Message::Delay(input.u8()?)),
+            TAG_SEATED => Ok(Message::Seated(crate::seat::slot(input)?)),
             tag @ crate::seat::TAG_LEAVING..=crate::seat::TAG_NO_SEAT => crate::seat::decode(tag, input),
             tag => Err(CodecError::BadTag { tag, expected: "message kind", at }),
         }
@@ -319,6 +327,7 @@ const TAG_REFUSED: u8 = 8;
 const TAG_RESYNC_AT: u8 = 9;
 const TAG_RESYNC: u8 = 10;
 const TAG_DELAY: u8 = 17;
+const TAG_SEATED: u8 = 18;
 
 impl Encode for Mismatch {
     fn encode(&self, out: &mut Canonical) {

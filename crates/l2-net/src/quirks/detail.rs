@@ -95,7 +95,7 @@ impl Quirk {
             }
             // B322; l2-sim runner/movement/pathfinding.rs.
             Quirk::BoxWrapsPastLastColumn => {
-                "Drag a selection box from the field out over the side panel with the view at the right-hand edge, and your men standing in the first columns of the row below are selected too. Fixed: the box stops at the field's last column."
+                "With Classic battle controls, drag a box over the side panel with the view at the field's right edge, and men in the first columns of the row below are selected too. Fixed: the box stops at the last column."
             }
             // B325; turn/engine/tick.rs.
             Quirk::SeasonSortieIsNeverAsked => {

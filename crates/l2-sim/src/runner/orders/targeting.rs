@@ -77,7 +77,15 @@ impl BattleRunner {
 
         if counter + missile::ACQUIRE_LEAD == stats.reload {
             match self.missile_target(i, stats.range as i32) {
-                Some(t) => self.sim.figures[sim].target = Some(t),
+                Some(t) => {
+                    self.sim.figures[sim].target = Some(t);
+                    // `BattleMan_FireMissile` (`0x00483337`) `00480000.c:1467-1470`: `dirc = Dir_FromDeltaOctant(me, target)`, in the `troopType < 7` body [V]
+                    let at = self.fighters.iter().find(|f| f.sim == t).map(|f| (f.x as i32, f.y as i32));
+                    if let (Some((tx, ty)), true) = (at, self.fighters[i].troop.index() < 7) {
+                        let me = &mut self.fighters[i];
+                        me.facing = crate::facing::facing_octant(tx - me.x as i32, ty - me.y as i32);
+                    }
+                }
                 None => {
                     let f = &mut self.sim.figures[sim];
                     f.target = None;

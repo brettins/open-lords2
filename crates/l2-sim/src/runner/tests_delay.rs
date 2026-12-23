@@ -7,7 +7,7 @@ use crate::runner::*;
 use crate::Troop;
 
 /// One unit of two swordsmen against a pikeman.
-fn two_of_a_unit() -> (BattleRunner, usize, usize) {
+pub(super) fn two_of_a_unit() -> (BattleRunner, usize, usize) {
     let mut r =
         BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 2)], &[(Troop::Pikemen, 1)]);
     let two: Vec<usize> =

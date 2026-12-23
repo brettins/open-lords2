@@ -13502,7 +13502,7 @@ prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs in
 player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
 "In use" is read off the prefs, so over a loaded save it names the player's choice, not that
 save's rules.
-**A skirmish takes the prefs' rules too** (`runner.ai.quirks = own_quirks()` in `SetupScreen`'s skirmish start) [D]. A skirmish saved and loaded takes the save's rules, not the player's: open [D].
+**A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
 only the view rows, the controls and the screen fixes change, and the rule fixes wait for the
@@ -13591,3 +13591,10 @@ the far branch for an original save (`scenario.rs`), the `forget_map_view` calls
 director reset in `world.rs`. `[I]` open: a far save loaded with a battle in progress plays the zoom-out
 sound when the battle ends, because the map has not applied the load yet; the original plays none.
 Oracle check: `docs/oracle-checks/view-load.json`.
+
+**C324 — A firing catapult is not re-aimed; the rest of state 12 is filed (#19, #378).**
+`UnitOrder_SiegeAttCatapult` (`0x0048DB84`, `00480000.c:5670-5671`) skips a man in state 12 (`BattleMan_StateEngineFire`, `0x004843BC`) when it
+re-aims `[V]`. `State::EngineFire` is that byte; `send_figure` writes it, as `Formation_SendFigure` does (`:3910-3917`). Our skip is the original's, so no
+Bugs-page switch. `[D]` ours reads the slot's elevation and fires at men, not at an aim cell (issue #378). `[I]` The catapult's stall is one think, not for good (B35 note).
+Effect: the besieger's catapults now bring walls down in `the_same_besieger_bleeds_on_a_castle_held_in_strength…`, and its outcome changed from the garrison holding to a break-in.
+Tests: `ai/tests/tests/siege.rs`, `runner/orders/tests_chase.rs`, each ablated.

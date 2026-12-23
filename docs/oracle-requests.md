@@ -459,7 +459,28 @@ Is the man at the west end selected? Is anything else, or does the game stop?
 far column, so a box that reaches column 80 to 84 should take the first five cells of the next
 row down. We reproduce that from the code and have not seen it. Issue 92.
 
-## 19. A besieged garrison whose county secedes at the season's end — is the battle asked
+## 19. An archer shooting at a target five cells across and two along — which way is the bow drawn?
+
+In a battle, put an archer or crossbowman so that an enemy is five cells to one side and two cells
+up or down, and let him shoot. Watch the bow's direction and the arrow's.
+
+Does the man face along the diagonal while the arrow flies along the line? Does a target at four
+across and one along show both the same?
+
+**What it settles.** The man is turned by a 3 to 1 rule and the arrow flown by a 2 to 1 rule, read from
+the decompilation; a target between the two should show them apart. We have not seen it. Issue 60.
+
+## 20. The outcome banner with the pointer at the window's edge — does the view scroll?
+
+Finish a battle so that the result banner is up, then rest the pointer on the window's left or right
+edge, or the field's top or bottom edge, for a few seconds.
+
+Does the battlefield scroll under the banner?
+
+**What it settles.** The original's frame handler for the banner's screen (`0x2B`) calls no edge scroll,
+so it should not. We read that, and take the banner to be that screen from the way it is painted. Issue 374.
+
+## 21. A besieged garrison whose county secedes at the season's end — is the battle asked
 
 Two players, a besieger of yours beside an AI castle whose county will be cut off from its realm
 (leave one county between it and the rest, with "Fight humans only" off, the default). Press End Turn and wait

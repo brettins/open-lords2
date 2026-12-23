@@ -56,3 +56,27 @@ fn a_man_walking_east_is_drawn_further_east_every_tick() {
     assert!(steps >= 5 * 8, "{steps} forward steps over five cells: {xs:?}");
     assert_eq!((runner.fighters[man].x, runner.fighters[man].y), (x0 + 5, y0));
 }
+
+/// B324: five across and two along, the arrow flies east (`Missile_SetupLine`'s 2:1 snap) where the man's 3:1 octant is south-east.
+/// Ablation, run: `by_arrow.then(..)` in `shooting_facing` read as `true` always; the switch-off case draws 2, not 3.
+#[test]
+fn a_bow_is_drawn_by_the_arrows_rule_only_when_the_switch_is_set() {
+    let mut runner = BattleRunner::deploy_armies(
+        l2_sim::runner::blank_field(),
+        0x5EED,
+        Army { troops: &[(Troop::Peasants, 1)], owner: 2, human: false },
+        Army { troops: &[(Troop::Archers, 1)], owner: 1, human: true },
+    );
+    let a = runner.fighters.iter().position(|f| f.troop == Troop::Archers).unwrap();
+    let p = runner.fighters.iter().position(|f| f.troop == Troop::Peasants).unwrap();
+    (runner.fighters[a].x, runner.fighters[a].y) = (40, 40);
+    (runner.fighters[p].x, runner.fighters[p].y) = (45, 42);
+    runner.fighters[a].facing_drawn = l2_sim::facing::facing_octant(5, 2);
+    runner.sim.figures[runner.fighters[a].sim].target = Some(runner.fighters[p].sim);
+    assert_eq!(render::shooting_facing(true, &runner, a), 2);
+    assert_eq!(render::shooting_facing(false, &runner, a), 3);
+    runner.sim.figures[runner.fighters[a].sim].target = None;
+    let unit = runner.sim.figures[runner.fighters[a].sim].unit as usize;
+    runner.units.get_mut(unit).target_cell = l2_sim::fire::cell_byte_offset(45, 42);
+    assert_eq!(render::shooting_facing(true, &runner, a), 2, "a volley at the ground aims at the unit's cell");
+}
