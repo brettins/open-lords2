@@ -103,6 +103,7 @@ pub const SHEETS: &[&str] = &[
     "Caspics.pl8",
     "Cas_bits.pl8",
     "Score1.pl8",
+    "Score2.pl8",
     "Grtnoble.pl8",
     "Flags.pl8",
     "Sgeplans.pl8",
@@ -128,6 +129,7 @@ pub const PALETTES: &[&str] = &[
     "Armoury.256",
     "Cas_back.256",
     "Score1.256",
+    "Score2.256",
     "Grtnoble.256",
     // 0x29 … 0x2B, the battlefield. Not a painter's own read: `Res_LoadStatic`
     // (`0x00499859`) preloads it into `0x00568EE0` as record 2 of

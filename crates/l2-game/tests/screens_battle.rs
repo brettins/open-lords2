@@ -194,3 +194,23 @@ fn the_battle_masters_rank_is_capped_by_battles_played() {
     assert_eq!(book.rank, 5, "average 950 / 100 = 9, capped at local_14 = 5 for 11 battles");
     assert_eq!(book.mine[1], 0, "the duplicate name-and-score returns before every insert");
 }
+
+/// #265: `Screen_BattleMasterRank` (`0x00421D09`) reads `score2.pl8` and `score2.256`, and the rank
+/// sheet's text is ink 0x3F, black in that palette, so without the page behind it nothing shows.
+///
+/// **Ablation:** `crates/l2-game/src/shell/mod.rs`, `"Score2.pl8"` in `SHEETS` — leave it out and
+/// the page is cleared to one colour.
+#[test]
+fn the_rank_sheet_draws_its_own_page() {
+    use l2_game::screens::ratings::{RankScreen, RANK_BACKGROUND};
+
+    let (mut game, assets) = world!();
+    assert!(assets.shell.sheet(RANK_BACKGROUND).is_some(), "score2.pl8 is loaded with the shell");
+    let mut rank = RankScreen::new();
+    let canvas = draw(&mut rank, &mut game, &assets);
+    let page = assets.shell.sheet(RANK_BACKGROUND).and_then(|s| s.frame(0)).expect("one frame");
+    let mut canvas_blank = Canvas::new(640, 480);
+    canvas_blank.blit_opaque(&page, 0, 0);
+    assert_eq!(canvas.at(2, 2), canvas_blank.at(2, 2), "the corner is the page's, not a clear");
+    assert_eq!(canvas.at(630, 470), canvas_blank.at(630, 470));
+}
