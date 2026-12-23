@@ -241,6 +241,11 @@ pub enum Quirk {
     /// `Army_GarrisonApply` (`0x004A79A3`) tests only room; the siege test is in the human's
     /// order callback `MoveOrder_ConfirmGarrison` (`0x004A9372`).
     BesiegedCastleTakesArmies = 25,
+
+    /// **B323** — a sortie raised by the season's end is never asked and never fought.
+    /// `Battle_BeginFromCampaign` (`0x004A7158`) opens screen `0x12` inside `Turn_Tick` phase 7,
+    /// and the season fade `FUN_004B0CB4` overwrites `g_screenId` in the same call.
+    SeasonSortieIsNeverAsked = 26,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -328,6 +333,7 @@ mod tests {
         assert_eq!(Quirk::AiRallyOutlivesBattle.bit(), 23);
         assert_eq!(Quirk::BoxWrapsPastLastColumn.bit(), 24);
         assert_eq!(Quirk::BesiegedCastleTakesArmies.bit(), 25);
+        assert_eq!(Quirk::SeasonSortieIsNeverAsked.bit(), 26);
     }
 
     /// Ablation: `online` returning `self` unchanged.

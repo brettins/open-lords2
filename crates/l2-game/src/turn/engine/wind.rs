@@ -80,6 +80,7 @@ pub fn encode_progress(game: &Game, out: &mut Canonical) {
         c.option(p.tail.as_ref(), debug);
         c.seq(&p.reports, debug);
         c.option(p.unseen.as_ref(), debug);
+        c.seq(&p.sorties, debug);
     });
     out.end_section();
 }

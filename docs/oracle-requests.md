@@ -458,3 +458,15 @@ Is the man at the west end selected? Is anything else, or does the game stop?
 **What it settles.** The original walks the box's cells by a flat offset and never clamps its
 far column, so a box that reaches column 80 to 84 should take the first five cells of the next
 row down. We reproduce that from the code and have not seen it. Issue 92.
+
+## 19. A besieged garrison whose county secedes at the season's end — is the battle asked
+
+Two players, a besieger of yours beside an AI castle whose county will be cut off from its realm
+(leave one county between it and the rest, with "Fight humans only" on). Press End Turn and wait
+through the season change.
+
+Does *"A Battle is to be fought"* come up? Does the garrison stand beside the besieger afterwards?
+
+**What it settles.** `Battle_BeginFromCampaign` sets screen `0x12` inside phase 7, and the season fade
+sets the screen again in the same call, so the original should ask nothing. We reproduce that from the
+code (`docs/bugs.md` B323) and have not seen it. Issue 41.

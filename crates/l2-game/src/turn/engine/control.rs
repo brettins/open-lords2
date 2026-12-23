@@ -260,6 +260,11 @@ fn advance(game: &mut Game, resume: Resume, interactive: bool) -> TurnStep {
             continue;
         }
 
+        if let Some(e) = game.turn.as_mut().and_then(|p| (!p.sorties.is_empty()).then(|| p.sorties.remove(0))) {
+            raise_battle(game, e, interactive);
+            continue;
+        }
+
         if game.turn.as_ref().is_some_and(|p| p.idle) {
             game.turn = None;
             return TurnStep::Running;
