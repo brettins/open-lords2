@@ -1,0 +1,41 @@
+{
+  "reviewed": "2aa105dee99a175ba830fe57ec734902ff73fe9e",
+  "date": "2026-12-23",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/phase/mod.rs",
+      "line": 145,
+      "address": "0x0049CE51",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/scenario.rs",
+      "line": 314,
+      "address": "0x0049A010",
+      "verdict": "match",
+      "note": "step counts 1:1; phase-2 resume at step>=1 skips Siege_StartPhase; siege cursor re-ticks the saved unit"
+    },
+    {
+      "file": "crates/l2-game/src/scenario.rs",
+      "line": 319,
+      "address": "0x004976A1",
+      "verdict": "mismatch",
+      "note": "FUN_004976A1 sets aiStep=1 in every phase (00490000.c:3114-3118); kept only for phase 4, a phase 1-3 import keeps the saved aiStep because the differential compares an autosave with the original's own End Turn, and resetting drops realm 1's score in all five pairs"
+    },
+    {
+      "file": "crates/l2-game/src/engagement/siege.rs",
+      "line": 47,
+      "address": "0x0057CAD4",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/setup.rs",
+      "line": 143,
+      "address": "0x004976A1",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}
