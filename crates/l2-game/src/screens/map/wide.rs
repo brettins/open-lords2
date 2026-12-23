@@ -27,6 +27,12 @@ impl MapScreen {
         self.frame_w = fw;
     }
 
+    /// C314 [D]: the view the original would have. `Map_ClampScroll` (`0x00429B1D`) holds its
+    /// column to 0..=56 [V]; a widened view's is held to `64 - cols`.
+    pub(super) fn original_view(&self) -> Viewport {
+        Viewport::new(self.view.row, self.orig_col)
+    }
+
     /// C282: the frame's left edge, 0 at 640 wide.
     pub(crate) fn left(&self) -> i32 {
         -Frame::wide_origin(self.frame_w)

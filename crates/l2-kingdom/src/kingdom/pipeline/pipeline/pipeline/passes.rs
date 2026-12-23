@@ -193,7 +193,9 @@ impl Kingdom {
                 .campaign
                 .units
                 .iter()
-                .any(|(_, u)| u.owner == id as u8 && u.mercenaries.is_some());
+                .any(|(_, u)| {
+                    u.owner == id as u8 && u.kind == crate::unit::UnitKind::Army && u.mercenary_men() != 0
+                });
             let action = industry::pay(
                 &mut self.realms[id],
                 id as u8,
@@ -212,7 +214,7 @@ impl Kingdom {
             // `Realm_ReleaseMercenaries` (`0x004AD230`) — stage 0, and it runs
             // whichever message the release picked.
             A::MercenariesDesert | A::Warned => {
-                self.campaign.mercenaries.release_realm(&mut self.campaign.units, realm);
+                self.release_mercenaries(realm);
             }
             // `Realm_DesertArmies` (`0x004AD0E8`) — stages 1..=4, the four
             // seasons `L2.eng` 271 calls "over a year".
@@ -250,4 +252,30 @@ impl Kingdom {
         }
     }
 
+    /// `Realm_ReleaseMercenaries` (`0x004AD230`): each army with hired men is released, then
+    /// `Army_Destroy` (`0x004AA039`) if it has no men (`004a0000.c:5481`), slot by slot.
+    fn release_mercenaries(&mut self, realm: u8) {
+        let ids: Vec<usize> = self
+            .campaign
+            .units
+            .iter()
+            .filter(|(_, u)| u.owner == realm && u.kind == crate::unit::UnitKind::Army && u.mercenary_men() != 0)
+            .map(|(id, _)| id)
+            .collect();
+        for id in ids {
+            self.campaign.mercenaries.release(&mut self.campaign.units, id);
+            if self.campaign.units.get(id).is_some_and(|u| u.men == 0) {
+                crate::unit::destroy(
+                    &self.tables,
+                    &mut self.campaign.units,
+                    &mut self.counties,
+                    &mut self.realms,
+                    &mut self.campaign.names,
+                    &mut self.campaign.mercenaries,
+                    id,
+                    self.options.difficulty,
+                );
+            }
+        }
+    }
 }

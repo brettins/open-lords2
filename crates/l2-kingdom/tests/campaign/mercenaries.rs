@@ -136,3 +136,67 @@ fn six_unpaid_seasons_desert_four_times_and_then_disband_every_army() {
     assert_eq!(k.realms[1].wages, 0, "with nobody left to pay");
 }
 
+
+/// Issue #296. Ablation: the `crate::unit::destroy` call in `Kingdom::release_mercenaries`.
+#[test]
+fn an_army_that_was_only_mercenaries_is_destroyed_when_they_desert() {
+    let mut k = kingdom();
+    k.realms[1].gold = 0;
+    let id = army(&mut k, 1, 1, 0, 5, 5);
+    let spare = army(&mut k, 1, 1, 50, 6, 6);
+    let other = army(&mut k, 2, 2, 0, 7, 7);
+    k.campaign.mercenaries.set_band_raw(
+        2,
+        l2_kingdom::mercenary::Band { hired_by: other as u16, ..Default::default() },
+    );
+    k.campaign.units.get_mut(other).unwrap().mercenaries =
+        Some(l2_kingdom::Mercenaries { band: 2, troop: TroopType::Pikeman, men: 100 });
+    k.campaign.units.get_mut(other).unwrap().men = 100;
+    k.campaign.mercenaries.set_band_raw(
+        1,
+        l2_kingdom::mercenary::Band { hired_by: id as u16, ..Default::default() },
+    );
+    k.campaign.units.get_mut(id).unwrap().mercenaries =
+        Some(l2_kingdom::Mercenaries { band: 1, troop: TroopType::Pikeman, men: 100 });
+    k.campaign.units.get_mut(id).unwrap().men = 100;
+
+    let mut report = l2_kingdom::report::SeasonReport::new();
+    k.run_pass(Pass::WagesPay, &mut report);
+    assert!(k.campaign.units.get(id).is_none(), "nobody left in it");
+    assert!(k.campaign.units.get(spare).is_some(), "an army with men of its own stays");
+    assert_eq!(k.campaign.mercenaries.get(1).unwrap().hired_by, 0);
+    assert!(k.campaign.units.get(other).is_some(), "another realm's army is not touched");
+    assert_eq!(k.campaign.mercenaries.get(2).unwrap().hired_by, other as u16);
+}
+
+/// Issue #296. Ablation: the `destroy` call inside the `release_mercenaries` loop; the `mercenary_men() != 0` filter.
+#[test]
+fn each_emptied_army_is_destroyed_before_the_next_band_is_released() {
+    let mut k = kingdom();
+    k.realms[1].gold = 0;
+    let first = army(&mut k, 1, 1, 0, 5, 5);
+    let later = army(&mut k, 1, 1, 50, 6, 6);
+    let bare = army(&mut k, 1, 1, 0, 7, 7);
+    k.campaign.mercenaries.set_in_play(3);
+    for (id, band, men) in [(first, 1u8, 100), (later, 2, 200), (bare, 3, 0)] {
+        k.campaign.mercenaries.set_band_raw(
+            band as usize,
+            l2_kingdom::mercenary::Band { hired_by: id as u16, ..Default::default() },
+        );
+        let u = k.campaign.units.get_mut(id).unwrap();
+        u.mercenaries = Some(l2_kingdom::Mercenaries { band, troop: TroopType::Pikeman, men });
+        u.men += i32::from(men);
+    }
+
+    let mut report = l2_kingdom::report::SeasonReport::new();
+    k.run_pass(Pass::WagesPay, &mut report);
+    assert!(k.campaign.units.get(first).is_none());
+    assert_eq!(k.campaign.units.get(later).unwrap().men, 50);
+    assert!(k.campaign.units.get(bare).is_some(), "a band of no men is not released, so the army stays");
+    assert_eq!(k.campaign.mercenaries.get(3).unwrap().hired_by, bare as u16);
+
+    let stored = k.realms[1].wages;
+    let Kingdom { tables, campaign, realms, options, .. } = &mut k;
+    l2_kingdom::unit::refresh_wages(tables, &mut campaign.units, realms, 1, options.difficulty);
+    assert!(realms[1].wages < stored, "the bill was written while the later band was still hired");
+}

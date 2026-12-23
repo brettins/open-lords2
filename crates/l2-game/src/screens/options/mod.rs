@@ -341,6 +341,17 @@ pub fn quirk_fixes_word(game: &crate::Game, capital: bool) -> String {
     }
 }
 
+/// [D] #267: no such row in the original; the words are not in `L2.eng`.
+pub fn battle_view_word(ctx: &crate::screen::Ctx) -> String {
+    let rows = Page::Battlefield.rows();
+    let on = rows.iter().filter(|r| value(r.setting, ctx)).count();
+    match on {
+        0 => "None on".to_string(),
+        n if n == rows.len() => "Both on".to_string(),
+        n => format!("{n} of {} on", rows.len()),
+    }
+}
+
 pub fn quirk_tally(game: &crate::Game) -> (usize, usize) {
     let rows = quirk_rows();
     let on = rows.iter().filter(|r| quirk_reproduced(**r, game)).count();

@@ -148,8 +148,8 @@ impl MercenaryBands {
     ///
     /// `[D]`
     ///
-    /// Two callers matter: an army being destroyed, and **bankruptcy stage 1**,
-    /// which walks every mercenary in the realm out at once — `L2.eng` 160,
+    /// Two callers matter: an army being destroyed, and **bankruptcy stage 0**
+    /// (`Kingdom::release_mercenaries`, one army at a time) — `L2.eng` 160,
     /// *"Mercenaries desert!"*, `docs/kingdom.md` §7.4. Returns the men that
     /// left.
     ///
@@ -175,14 +175,4 @@ impl MercenaryBands {
             b.hired_by = unit as u16;
         }
     }
-
-    pub fn release_realm(&mut self, units: &mut Units, realm: u8) -> i32 {
-        let ids: Vec<usize> = units
-            .iter()
-            .filter(|(_, u)| u.owner == realm && u.mercenaries.is_some())
-            .map(|(i, _)| i)
-            .collect();
-        ids.into_iter().map(|i| self.release(units, i)).sum()
-    }
 }
-
