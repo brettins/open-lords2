@@ -1,0 +1,13 @@
+{ "reviewed": "5403ceab7e9a0b82cd02cc6c7f89c9286319c37f",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/ai/handlers/siege_att.rs", "line": 226,
+      "address": "0x0048DB84", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/ai/handlers/siege_att.rs", "line": 224,
+      "address": "0x0048DB84", "verdict": "mismatch",
+      "note": "00480000.c:5670 picks men by owner != 0 (a state-2 body keeps owner 80 frames, cf. B267); ours is_alive() skips the dying man" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 97,
+      "address": "0x00489B8D", "verdict": "departure",
+      "note": "[D] C324/#378: slot elevation instead of the unit destination's DAT_005440d0 (:3961); no aimX/aimY or tg2 write" }
+  ] }

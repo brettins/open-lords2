@@ -290,6 +290,7 @@ impl BattleRunner {
             && self.tick > self.modern.modes[unit].issued + crate::unit::REFORM_ON_ORDER as u32
             && self.members(unit).into_iter().all(|m| {
                 let f = &self.fighters[m];
+                // [D] ours: a catapult in state 12 (`00480000.c:3910-3917`) stands where `Idle` did (#19)
                 matches!(self.sim.figures[f.sim].state, State::Idle | State::EngineFire) && (f.x, f.y) == f.target
             })
     }
