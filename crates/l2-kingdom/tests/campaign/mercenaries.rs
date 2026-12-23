@@ -137,7 +137,7 @@ fn six_unpaid_seasons_desert_four_times_and_then_disband_every_army() {
 }
 
 
-/// Issue #296. Ablation: the `destroy(…)` loop over `release_realm` in `apply_bankruptcy`.
+/// Issue #296. Ablation: the `crate::unit::destroy` call in `Kingdom::release_mercenaries`.
 #[test]
 fn an_army_that_was_only_mercenaries_is_destroyed_when_they_desert() {
     let mut k = kingdom();
@@ -169,7 +169,7 @@ fn an_army_that_was_only_mercenaries_is_destroyed_when_they_desert() {
     assert_eq!(k.campaign.mercenaries.get(2).unwrap().hired_by, other as u16);
 }
 
-/// Issue #296. Ablation: destroying after the loop instead of inside it; the `mercenary_men() != 0` filter.
+/// Issue #296. Ablation: the `destroy` call inside the `release_mercenaries` loop; the `mercenary_men() != 0` filter.
 #[test]
 fn each_emptied_army_is_destroyed_before_the_next_band_is_released() {
     let mut k = kingdom();
