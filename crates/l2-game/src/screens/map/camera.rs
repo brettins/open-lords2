@@ -10,17 +10,26 @@ impl MapScreen {
 
     pub(super) fn toggle_zoom(&mut self, ctx: &mut Ctx) {
         if self.zoom.id == NEAR.id {
-            self.saved = self.view;
+            self.show_far_at(0x0C, 0x0E);
             self.set_zoom(ctx, FAR);
-            // `Map_ZoomOut` (`0x00434FD5`) 00430000.c:2453: (0x0C, 0x0E); C282 shifts it by the added columns.
-            let shift = self.zoom.shift(&FAR);
-            self.view = Viewport::new(0x0C, 0x0E - shift).clamped(&self.zoom);
             self.status = "ZOOMED OUT".into();
         } else {
             self.set_zoom(ctx, NEAR);
             self.view = self.saved.clamped(&self.zoom);
             self.status = "ZOOMED IN".into();
         }
+    }
+
+    /// `Map_ZoomOut` (`0x00434FD5`) 00430000.c:2453: (0x0C, 0x0E); C282 shifts it by the added columns.
+    pub(super) fn show_far_at(&mut self, row: i32, col: i32) {
+        self.saved = self.view;
+        self.zoom_to(FAR);
+        let shift = self.zoom.shift(&FAR);
+        self.view = Viewport::new(row, col - shift).clamped(&self.zoom);
+    }
+
+    pub(super) fn zoom_to(&mut self, zoom: Zoom) {
+        self.zoom = zoom.widened(Frame::wide_origin(self.frame_w));
     }
 
     /// `g_mapZoom` is a global in the original and is read from three arms that
@@ -31,7 +40,7 @@ impl MapScreen {
     /// to be somewhere they can see, and a projection written at the one write
     /// site cannot drift from the thing it projects.
     pub(super) fn set_zoom(&mut self, ctx: &mut Ctx, zoom: Zoom) {
-        self.zoom = zoom.widened(Frame::wide_origin(self.frame_w));
+        self.zoom_to(zoom);
         ctx.game.map_zoom_far = zoom.id == FAR.id;
     }
 

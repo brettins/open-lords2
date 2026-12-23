@@ -51,6 +51,7 @@ pub fn build(assets: &crate::game::Assets, start: &Start, me: PlayerSlot, tables
     let mut game = crate::save::decode(&start.save, tables).map_err(|e| missing(e.to_string()))?;
     crate::game::custom_maps::bind(&mut game, assets.custom_maps()).map_err(|e| missing(e.to_string()))?;
     crate::save::resume(&mut game);
+    game.forget_map_view();
     game.kingdom.options.quirks = game.kingdom.options.quirks.online();
     let seats = seats(start);
     let seated = |r: u8| seats.iter().any(|&(_, s)| s == r);

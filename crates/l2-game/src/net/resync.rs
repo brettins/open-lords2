@@ -112,5 +112,6 @@ pub fn rebuild(r: &l2_net::Rejoin, tables: l2_kingdom::tables::Tables) -> Result
     let (k, mine) = (&game.kingdom, game.player);
     game.selected = k.county_ids().find(|&c| k.counties[c].owner == mine).map_or(0, |c| c as u8);
     game.multiplayer = true;
+    game.forget_map_view();
     Ok(game)
 }

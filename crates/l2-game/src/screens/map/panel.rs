@@ -21,6 +21,7 @@ impl MapScreen {
             pointer: (CANVAS_W / 2, CANVAS_H / 2),
             scrolled: false,
             opened: false,
+            world: 0,
             flag_tick: 0,
             flag_phase: 0,
             herd_tick: 0,
@@ -152,12 +153,25 @@ impl MapScreen {
     /// left it.
     pub(super) fn open_on_the_player(&mut self, ctx: &Ctx) {
         self.opened = true;
+        self.open_near(ctx);
         let g = &ctx.game;
-        // FUN_004976A1 0x004976A1: a load keeps the saved g_mapStartRow/Col.
+        // FUN_004976A1 0x004976A1 `Map_SetZoom(g_mapZoom)` [V], whatever the near view found.
+        if g.loaded_far {
+            match g.loaded_far_view {
+                Some((row, col)) => self.show_far_at(row, col),
+                None => self.show_far_at(0x0C, 0x0E),
+            }
+        }
+    }
+
+    fn open_near(&mut self, ctx: &Ctx) {
+        let g = &ctx.game;
+        // FUN_004976A1 0x004976A1: a load keeps the saved g_mapStartRow/Col [V].
         if let Some((row, col)) = g.loaded_view {
-            self.view = Viewport::new(row, col).clamped(&self.zoom);
+            let near = Viewport::new(row, col).clamped(&NEAR);
+            self.orig_col = near.col;
+            self.view = self.centred_view(&self.zoom, near.row);
             self.saved = self.view;
-            self.orig_col = Viewport::new(row, col).clamped(&NEAR).col;
             return;
         }
         let county = if g.is_players(g.selected) {
@@ -172,5 +186,26 @@ impl MapScreen {
         let (x, y) = l2_kingdom::map::coords(tile);
         self.centre_on_tile(x as usize, y as usize);
         self.saved = self.view;
+    }
+
+    /// C320: a world that arrives with a view reopens the map there; the screen then publishes
+    /// the near view a save keeps. A world with none (a resync) leaves the map alone.
+    pub(super) fn follow_the_load(&mut self, ctx: &mut Ctx) {
+        let g = &mut ctx.game;
+        if self.world != g.worlds {
+            self.world = g.worlds;
+            if g.loaded_view.is_some() || g.loaded_far {
+                self.opened = false;
+                self.set_zoom(ctx, NEAR);
+            }
+        }
+        if !self.opened {
+            self.open_on_the_player(&Ctx { game: ctx.game, assets: ctx.assets });
+        }
+        self.set_zoom(ctx, self.zoom.base());
+        let g = &mut ctx.game;
+        (g.loaded_view, g.loaded_far, g.loaded_far_view) = (None, false, None);
+        let far = self.zoom.id == FAR.id;
+        g.map_near_view = Some((if far { self.saved.row } else { self.view.row }, self.orig_col));
     }
 }

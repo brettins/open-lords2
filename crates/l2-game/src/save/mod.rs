@@ -20,12 +20,12 @@ use crate::screens::setup::MAP_COUNT;
 
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
-pub const VERSION: u32 = 12;
+pub const VERSION: u32 = 13;
 
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
 /// release's format needs the maintainer's OK before the merge.
-pub const MIN_READABLE: u32 = VERSION;
+pub const MIN_READABLE: u32 = 12;
 
 pub const HEADER_LEN: usize = 8 + 4 + 4 + 4;
 
@@ -166,7 +166,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
     let kingdom = l2_kingdom::save::decode(world, tables)?;
 
     let mut reader = Reader::new(&body[..header.prefix_len]);
-    let mut game = decode_prefix(&mut reader, kingdom)?;
+    let mut game = decode_prefix(&mut reader, kingdom, header.version)?;
     reader.finish()?;
     if world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < 38) {
         offers_from_the_queue(&mut game);

@@ -151,7 +151,7 @@ fn ten_seasons_from_a_reloaded_england_are_the_same_ten() {
     let bytes = save::encode(&original);
     let mut resumed = save::decode(&bytes, Tables::DEFAULT).expect("our own bytes");
     carried(&mut resumed, &original);
-    // [D] Game::loaded_view is the original save's g_mapStartRow/Col (blocks 17/16), presentation, not in ours.
+    // [D] Game::loaded_view is the original save's g_mapStartRow/Col (blocks 17/16), presentation; ours keeps the near view the map publishes, which a never-mapped game has none of.
     resumed.loaded_view = original.loaded_view;
     assert_eq!(resumed, original, "the England position reloads field for field");
 

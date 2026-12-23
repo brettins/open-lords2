@@ -13,4 +13,5 @@ mod original_battle;
 
 
 mod older_world;
+mod view;
 mod garrison_link;

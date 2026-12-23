@@ -49,6 +49,9 @@ impl Game {
             map_zoom_far: false,
             map_click_latch: false,
             loaded_view: None,
+            loaded_far: false,
+            loaded_far_view: None,
+            map_near_view: None,
             messages: crate::message::MessageQueue::new(),
             tips: crate::tip::Tips::new(),
             chosen_gold: 0,
@@ -77,6 +80,12 @@ impl Game {
             worlds: 0,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
+    }
+
+    /// C320: a host's save or rejoin payload carries the host's map view; a seat opens on its own county.
+    pub fn forget_map_view(&mut self) {
+        (self.loaded_view, self.loaded_far, self.loaded_far_view, self.map_near_view) = (None, false, None, None);
+        self.map_zoom_far = false;
     }
 
     /// [`Game::worlds`] for the world about to replace this one. Issue #285.

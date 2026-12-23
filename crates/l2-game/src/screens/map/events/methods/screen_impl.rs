@@ -288,9 +288,7 @@ impl Screen for MapScreen {
                 return Transition::Push(ScreenId::Siege(unit));
             }
         }
-        if !self.opened {
-            self.open_on_the_player(&Ctx { game: ctx.game, assets: ctx.assets });
-        }
+        self.follow_the_load(ctx);
         if self.fading.is_some() {
             return Transition::Stay;
         }
