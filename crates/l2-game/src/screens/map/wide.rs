@@ -40,7 +40,7 @@ impl MapScreen {
     /// C320 [D], #345: the view that draws the original's 8 columns at `orig_col` in the middle of `zoom`'s
     /// columns, where a village click puts them (`Viewport::centred_on_cell`).
     pub(super) fn centred_view(&self, zoom: &Zoom, row: i32) -> Viewport {
-        Viewport::new(row, self.orig_col - (zoom.cols - NEAR.cols) / 2).clamped(zoom)
+        Viewport::new(row, self.orig_col - zoom.half_added()).clamped(zoom)
     }
 
     /// C282: the frame's left edge, 0 at 640 wide.

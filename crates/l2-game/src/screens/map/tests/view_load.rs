@@ -77,7 +77,7 @@ fn a_far_save_with_no_near_view_loads_far_at_its_own_far_view() {
 }
 
 /// C320: a rejoining seat and a resumed game's joiners keep their own view; the host's is dropped.
-/// Ablation: drop the `forget_map_view` call in `resync::rebuild`.
+/// Ablation: empty `Game::forget_map_view`; `resync::rebuild` and `resume::build` call it (not run here).
 #[test]
 fn a_host_view_is_forgotten() {
     let mut game = crate::Game::new(1);

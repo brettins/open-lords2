@@ -168,6 +168,11 @@ impl Zoom {
         if self.id == FAR.id { FAR } else { NEAR }
     }
 
+    /// C282: half the columns [`Zoom::widened`] added, the left of the middle a centred view starts at.
+    pub const fn half_added(&self) -> i32 {
+        (self.cols - self.base().cols) / 2
+    }
+
     /// C282: how many columns [`Zoom::widened`] added on the left.
     pub const fn shift(&self, base: &Zoom) -> i32 {
         (base.view_x - self.view_x + self.pitch - 1) / self.pitch
@@ -239,8 +244,7 @@ impl Viewport {
 
     pub fn centred_on_cell(row: i32, col: i32, zoom: &Zoom) -> Viewport {
         // `Map_CentreOnTile` (`0x0043278B`) 00430000.c:366: `col - 4`; C282 adds half the widened columns.
-        let wider = zoom.cols - zoom.base().cols;
-        Viewport { row: (row & !1) - 12, col: col - 4 - wider / 2 }.clamped(zoom)
+        Viewport { row: (row & !1) - 12, col: col - 4 - zoom.half_added() }.clamped(zoom)
     }
 
     pub fn centred_on_tile(x: usize, y: usize, zoom: &Zoom) -> Viewport {

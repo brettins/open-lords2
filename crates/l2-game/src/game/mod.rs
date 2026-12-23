@@ -309,7 +309,7 @@ pub struct Game {
     /// (`0x005651B8`/`0x005651B4`, blocks 17/16) of an original save, or what our save keeps;
     /// `FUN_004976A1` (`0x004976A1`) does not re-centre. The map screen takes it. not-encoded: presentation.
     pub loaded_view: Option<(i32, i32)>,
-    /// The far view of an original save made zoomed out, where `loaded_view` holds the far one. C320, `[D]`.
+    /// The far view of an original save made zoomed out, which has no near one in it. C320, `[D]`.
     /// not-encoded: presentation.
     pub loaded_far_view: Option<(i32, i32)>,
     /// `g_mapZoom` (`0x0057CB18`, block 15) of a loaded save, 2 = far: `FUN_004976A1` runs `Map_SetZoom(g_mapZoom)` [V].
