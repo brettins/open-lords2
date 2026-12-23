@@ -383,5 +383,18 @@ mod tests {
         });
         assert_eq!(sent, Some((2, 8, 4)), "thumb-down on 0xFA is kind 8");
     }
+    /// #122, C323 `[D]`: at 640 the box keeps `Msg_DrawWindow`'s `0x50..=0xF0`; a wide frame moves the limit and
+    /// the flip with the map area, so the box stays beside the click. Ablation: `extra` as 0 in `tip_corner`.
+    #[test]
+    fn a_tip_stays_beside_the_click_on_a_wide_frame() {
+        assert_eq!(tip_corner((200, 150), 640), (232, 182));
+        assert_eq!(tip_corner((480, 150), 640), (0xF0, 182), "the right edge of the original's map area");
+        for fw in [853, 960, 1280] {
+            for ax in [0, 40, 300, 450, 600, fw - 160 - 1] {
+                let (x, _) = tip_corner((ax, 150), fw);
+                let gap = if ax < x { x - ax } else { ax - (x + 0xB0) };
+                assert!(gap <= 0x50, "frame {fw}, click {ax}: box at {x} is {gap} px from it");
+            }
+        }
+    }
 }
-
