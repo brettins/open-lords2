@@ -148,7 +148,7 @@ impl SetupScreen {
             }
         }
         // Screen_FrameInput 00420000.c:7447 wraps the whole arm; **[D]** ours holds back only the right
-        // releases (#97), since the left arms of pages 3 and 0xD and the OK button are one frame of input too.
+        // releases: the issue names those four arms, and a held-back left click would be a click the player has to repeat.
         // arm: 0x0042FF10/setup-same-hover right-release
         if let Event::RightClick { x, y } = event {
             let guarded = matches!(self.page, SetupPage::Dropdown | SetupPage::SkirmishFile | SetupPage::NoCd);

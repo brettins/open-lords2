@@ -1,4 +1,4 @@
-//! #351: Go names the two realms, so the ratings and masters sheets have words to draw.
+//! #351: Go names the two realms, so the ratings and rank sheets have words to draw.
 #![allow(unused_imports)]
 use super::skirmish_tests::page12;
 use super::*;

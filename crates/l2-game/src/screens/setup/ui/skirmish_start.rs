@@ -198,7 +198,7 @@ impl SetupScreen {
     }
 
     /// The local name is `Player_SetHuman`'s copy (`FUN_00433155` `00430000.c:772`), the foe's is
-    /// `Eng_Seek(7, lord)` sixteen bytes (`FUN_0042BA40` `00420000.c:4642-4650`), both trimmed of
+    /// `Eng_Seek(7, lord)` into the sixteen-byte name buffer (`FUN_0042BA40` `00420000.c:4642-4650`), both trimmed of
     /// trailing spaces by `FUN_004013BC` (`Skirmish_Setup` `:4560-4561`). Written at Go, not on
     /// page 4: page 12 cannot change the name, so the result is the same [I].
     pub(crate) fn name_the_skirmish_lords(&self, ctx: &mut Ctx, foe: u8) {
