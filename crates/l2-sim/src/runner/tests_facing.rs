@@ -1,26 +1,7 @@
 //! #208: `BattleMan_Step` writes `dirc` only where the step succeeds, and `BattleMan_StateDelay` runs `Anim_Stand`.
 
 use crate::runner::*;
-use crate::Troop;
-
-fn two_of_a_unit() -> (BattleRunner, usize, usize) {
-    let mut r =
-        BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 2)], &[(Troop::Pikemen, 1)]);
-    let two: Vec<usize> =
-        (0..r.fighters.len()).filter(|&i| r.fighters[i].troop == Troop::Swordsmen).collect();
-    let (a, b) = (two[0], two[1]);
-    for (i, x, y) in [(a, 10u8, 10u8), (b, 10, 9)] {
-        let old = r.fighters[i].y as usize * DIM + r.fighters[i].x as usize;
-        if r.occupant[old] == Some(i as u16) {
-            r.occupant[old] = None;
-        }
-        let f = &mut r.fighters[i];
-        (f.x, f.y, f.hold, f.barred, f.delay) = (x, y, 0, 0, 0);
-        f.path.clear();
-        r.occupant[y as usize * DIM + x as usize] = Some(i as u16);
-    }
-    (r, a, b)
-}
+use super::tests_delay::two_of_a_unit;
 
 /// North of `a`, and a facing that is not north.
 fn north_and_other() -> (u8, u8) {
@@ -44,6 +25,7 @@ fn a_refused_step_leaves_the_man_facing_as_he_was() {
 }
 
 /// The step that is made still writes `dirc` (`00480000.c:6585`).
+/// Ablation, run: the `facing = before` restore in `step_one` made unconditional; the stepped man keeps the old facing.
 #[test]
 fn a_made_step_turns_the_man() {
     let (mut r, a, b) = two_of_a_unit();

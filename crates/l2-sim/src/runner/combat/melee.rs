@@ -82,7 +82,7 @@ impl BattleRunner {
         self.sim.engage_stepped(a, b);
     }
 
-    /// `true` when the man took the step or struck at what stood on it; `false` when it was refused.
+    /// `true` for an engine, and for a man who took the step or struck at what stood on it; `false` for any refusal, side-step or not.
     pub(crate) fn enter(&mut self, i: usize, next: Pos) -> bool {
         let troop = self.fighters[i].troop;
         // BattleMan_TryStepDir 0x00490616 00490000.c:246: `isSiegeEngine` takes Cell_TryEnterEngine

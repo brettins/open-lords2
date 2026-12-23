@@ -36,6 +36,7 @@ pub fn facing_octant(dx: i32, dy: i32) -> u8 {
 mod tests {
     use super::*;
 
+    /// Ablation, run: `>=` to `>` in `facing_octant`; (3, 1) turns diagonal.
     /// The 3:1 cone is wider than `facing_from_delta`'s 2:1 one, so (5, 2) is a diagonal here and an axis there.
     #[test]
     fn the_octant_snaps_at_three_to_one() {

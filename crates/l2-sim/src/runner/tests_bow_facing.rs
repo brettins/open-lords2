@@ -13,15 +13,9 @@ fn archer_and_peasant(shooter: Troop, at: (u8, u8)) -> (BattleRunner, usize, usi
     let s = r.fighters.iter().position(|f| f.troop == shooter).expect("the shooter");
     let t = r.fighters.iter().position(|f| f.troop == Troop::Peasants).expect("the peasant");
     for (i, (x, y)) in [(s, (40u8, 40u8)), (t, at)] {
-        let old = r.fighters[i].y as usize * DIM + r.fighters[i].x as usize;
-        if r.occupant[old] == Some(i as u16) {
-            r.occupant[old] = None;
-        }
-        let f = &mut r.fighters[i];
-        (f.x, f.y, f.target) = (x, y, (x, y));
-        f.path.clear();
-        f.progress = Progress::default();
-        r.occupant[y as usize * DIM + x as usize] = Some(i as u16);
+        crate::runner::movement::place(&mut r, i, x, y);
+        r.fighters[i].target = (x, y);
+        r.fighters[i].progress = Progress::default();
     }
     r.fighters[s].facing = 6;
     r.settle();
