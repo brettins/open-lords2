@@ -323,10 +323,10 @@ fn resume_turn(save: &Save, game: &mut Game) {
     let Ok(g) = save.globals() else { return };
     let turn = l2_kingdom::phase::TurnMachine::resumed(g.turn_phase, g.turn_phase_step, g.ai_cursor);
     game.kingdom.turn = turn.clone();
-    // The load resets every phase's AI programs (`FUN_004976A1`) [V]; phase 1 is kept as saved because the
-    // differential compares an autosave with the original's own End Turn, never a load: resetting there
-    // drops realm 1's score in all five pairs.
-    if turn.phase == Phase::PlayersTurn {
+    // `FUN_004976A1` resets every phase's AI programs on load [V]. [D] An autosave (phase 1, step 0) keeps its
+    // saved aiStep: the differential compares it with the original's own End Turn, never a load, and
+    // resetting there drops realm 1's score in all five pairs.
+    if (turn.phase, turn.step) != (Phase::NeutralCounties, 0) {
         game.kingdom.restart_ai_programs();
     }
     if turn.phase == Phase::ArmyMovement && turn.step >= 1 {

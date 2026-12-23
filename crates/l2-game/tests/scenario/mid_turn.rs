@@ -13,7 +13,7 @@ const SIEGE_CURSOR: u32 = 0x0057_CAD4;
 
 fn patched(name: &str, edits: &[(u32, i32)]) -> Option<Save> {
     let path = l2_testkit::find(&l2_testkit::fixtures_dir()?, name)?;
-    let exe = l2_testkit::executable().expect("an executable beside the fixtures");
+    let exe = l2_testkit::executable()?;
     let mut bytes = std::fs::read(path).unwrap();
     let layout = Save::open(&exe, &bytes).unwrap().layout().clone();
     for &(va, value) in edits {
@@ -38,6 +38,7 @@ fn seasons_left(game: &Game, id: usize) -> u8 {
 
 /// Phase 4 at step 48010 in a siege: phases 1-3 of that turn already ran, so the countdown
 /// stays where the save has it until the next turn's phase 2.
+/// Ablation: delete `game.kingdom.turn = turn.clone()` in `resume_turn` and the phase and step asserts fail.
 #[test]
 fn a_phase_four_save_does_not_run_the_turns_phases_one_to_three_again() {
     let edits = [(TURN_PHASE, 4), (TURN_PHASE_STEP, 48010)];
@@ -61,6 +62,7 @@ fn a_phase_four_save_does_not_run_the_turns_phases_one_to_three_again() {
 }
 
 /// Phase 2 past step 0: the sweep resumes at `g_siegeCursor`, so an army before it ticks and one after it does not.
+/// Ablation: delete the `crate::turn::resume_siege(…)` call in `resume_turn` and the cursor-on-the-army case fails.
 #[test]
 fn a_phase_two_save_resumes_the_siege_sweep_at_the_saved_cursor() {
     let Some(boundary) = patched("siege-old_turn.sav", &[]) else {
@@ -86,6 +88,7 @@ fn a_phase_two_save_resumes_the_siege_sweep_at_the_saved_cursor() {
 }
 
 /// A save from the original at phase 4 waits there: no opening to run, and End Turn runs 5-7 and wraps.
+/// Ablation: delete `game.kingdom.turn = turn.clone()` in `resume_turn` and the phase assert fails.
 #[test]
 fn a_real_phase_four_save_waits_in_phase_four() {
     let save = l2_testkit::fixture!("fought-end.sav");
@@ -98,4 +101,33 @@ fn a_real_phase_four_save_waits_in_phase_four() {
     assert_eq!(game.kingdom.turn.phase, Phase::PlayersTurn);
     end_turn_to_autosave(&mut game).expect("the turn machine asked nothing");
     assert_eq!((game.kingdom.turn.phase, game.kingdom.turn.step), (Phase::NeutralCounties, 0));
+}
+
+/// A load restarts the AI programs of every realm with strength, except an autosave (`FUN_004976A1`).
+/// Ablation: delete the `restart_ai_programs()` call in `resume_turn` and the first two asserts fail.
+#[test]
+fn a_mid_turn_save_restarts_the_ai_programs_and_an_autosave_does_not() {
+    let (Some(phase4), Some(phase2), Some(autosave)) = (
+        patched("fought-end.sav", &[]),
+        patched("siege-aftersie.sav", &[]),
+        patched("siege-old_turn.sav", &[]),
+    ) else {
+        l2_testkit::skip!("no fixtures")
+    };
+    let steps = |g: &Game| -> Vec<i32> {
+        g.kingdom.realms.iter().skip(1).filter(|r| r.strength != 0).map(|r| r.ai_step).collect()
+    };
+    assert!(steps(&load(&phase4)).iter().all(|&s| s == 1));
+    assert!(steps(&load(&phase2)).iter().all(|&s| s == 1));
+    assert!(steps(&load(&autosave)).iter().any(|&s| s != 1), "an autosave keeps what it saved");
+}
+
+/// A real phase-2 save (step 82, cursor 5) finishes its opening and reaches phase 4.
+#[test]
+fn a_real_phase_two_save_reaches_phase_four() {
+    let Some(save) = patched("siege-aftersie.sav", &[]) else { l2_testkit::skip!("no siege-aftersie.sav") };
+    let mut game = load(&save);
+    assert_eq!(game.kingdom.turn.phase, Phase::ArmyMovement);
+    reach_players_turn(&mut game).expect("the opening reaches phase 4");
+    assert_eq!(game.kingdom.turn.phase, Phase::PlayersTurn);
 }
