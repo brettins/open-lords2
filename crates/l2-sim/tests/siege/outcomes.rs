@@ -83,9 +83,10 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// `Battle_ChooseSettlement` `0x004A6A30` sends a battle with no human side to
 /// `Battle_AutoResolve` `0x004AAD07`; `Battle_UpdateStrengthAdvantage` 00470000.c:6752-6761
 /// splits by `ownerIsHuman`. [I] outcome not observed in the original.
-/// Ablation: the garrison `human: false` runs past 200,000 frames. Issue #19: a firing catapult is
-/// no longer re-aimed (`00480000.c:5670-5671`), so it breaches the wall and the idle garrison,
-/// which takes no orders, is broken into after bleeding the besieger; before, nothing was breached.
+/// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` ends it at about 84,500
+/// frames with `(SIDE_A, Annihilation)`. Issue #19: a firing catapult is no longer re-aimed
+/// (`00480000.c:5670-5671`), so it breaches the wall and the idle garrison, which takes no orders,
+/// is broken into after bleeding the besieger. [I] the outcome depends on #378 (ours fires only at men).
 #[test]
 fn the_same_besieger_bleeds_on_a_castle_held_in_strength_and_breaks_into_an_idle_garrison() {
     let mut r = BattleRunner::deploy_siege(
