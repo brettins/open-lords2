@@ -1,0 +1,4 @@
+{ "reviewed": "21f08d80ad7df50adc5be24542da94ac61f24698",
+  "date": "2026-12-22",
+  "source": "Voice::next lerp i32 -> i64 touches no original behaviour: Sound_LoadBank (0x00425E4B, 00420000.c:1887-1893) hands the WAV's own format to CreateSoundBuffer (flags 0xE2) and DirectSound does the rate conversion; the binary has no sample interpolation to compare. No address cited at the lerp.",
+  "behaviours": [] }
