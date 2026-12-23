@@ -103,6 +103,8 @@ pub const SHEETS: &[&str] = &[
     "Caspics.pl8",
     "Cas_bits.pl8",
     "Score1.pl8",
+    // `Screen_BattleMasterRank` (`0x00421D09`)
+    "Score2.pl8",
     "Grtnoble.pl8",
     "Flags.pl8",
     "Sgeplans.pl8",
@@ -128,6 +130,8 @@ pub const PALETTES: &[&str] = &[
     "Armoury.256",
     "Cas_back.256",
     "Score1.256",
+    // `Screen_BattleMasterRank` (`0x00421D09`)
+    "Score2.256",
     "Grtnoble.256",
     // 0x29 … 0x2B, the battlefield. Not a painter's own read: `Res_LoadStatic`
     // (`0x00499859`) preloads it into `0x00568EE0` as record 2 of
@@ -307,7 +311,13 @@ mod tests {
         assert_eq!(seen.len(), before);
     }
 
-/// The loop walks `Ground::ALL`, so a
+    #[test]
+    fn the_rank_sheets_palette_is_one_the_shell_loads() {
+        let name = crate::screen::ScreenId::Rank.build().palette().expect("the rank sheet names a palette");
+        assert!(PALETTES.iter().any(|p| key(p) == key(name)), "{name} is named by the rank sheet and loaded by nobody");
+    }
+
+    /// The loop walks `Ground::ALL`, so a
     /// ground added later cannot bring a palette nobody loads: that is C201's
     /// form, kept over C200's two-name list.
     #[test]

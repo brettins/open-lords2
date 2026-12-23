@@ -1,0 +1,104 @@
+{
+  "reviewed": "c293173273952a82035f5ab0a90fcf32d5681172",
+  "date": "2026-12-22",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/screens/battlefield/mod.rs",
+      "line": 180,
+      "address": "0x0042BA40",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/battlefield/mod.rs",
+      "line": 180,
+      "address": "0x004BD574",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/skirmish.rs",
+      "line": 285,
+      "address": "0x0043DA9E",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/skirmish_counts.rs",
+      "line": 86,
+      "address": "0x0042C476",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/skirmish_counts.rs",
+      "line": 86,
+      "address": "0x0042BF46",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs",
+      "line": 89,
+      "address": "0x0043D5B7",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/skirmish.rs",
+      "line": 217,
+      "address": "0x0043D929",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/skirmish.rs",
+      "line": 237,
+      "address": "0x0043D9CD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/skirmish.rs",
+      "line": 244,
+      "address": "0x0043DC1D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/skirmish.rs",
+      "line": 261,
+      "address": "0x0043DD83",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/skirmish.rs",
+      "line": 276,
+      "address": "0x0043DAF3",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/skirmish_table.rs",
+      "line": 89,
+      "address": "0x0043DBAC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/shell/mod.rs",
+      "line": 107,
+      "address": "0x00421D09",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/skirmish.rs",
+      "line": 312,
+      "address": "0x00434174",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

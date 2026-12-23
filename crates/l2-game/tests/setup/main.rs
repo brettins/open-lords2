@@ -36,6 +36,7 @@ mod setup_tests;
 mod custom_page_tests;
 mod skirmish_draw_tests;
 mod skirmish_file_tests;
+mod skirmish_cust_tests;
 mod skirmish_tests;
 mod title_tests;
 mod held_tests;
