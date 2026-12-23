@@ -288,7 +288,7 @@ cd <scratch>/copy && wine explorer /desktop=l2,640x480 'Z:\path\to\copy\Lords2.e
 
 `cargo run --release -p l2-game -- "<folder>"` needs Xcode's command line tools and nothing
 else (winit on AppKit, cpal on CoreAudio, wgpu on Metal); the `test (macos)` job in
-`.github/workflows/ci.yml` is the check, on pull requests, nightly and by hand.
+`.github/workflows/ci.yml` is the check, nightly and by hand.
 `crates/l2-game/src/os_mac.rs` is the message box and the folder and file pickers, through
 `osascript`. `tools/run/package-mac.sh` makes the release's disk image and needs both Rust
 targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`).

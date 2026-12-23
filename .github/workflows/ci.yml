@@ -1,9 +1,9 @@
 name: CI
 
-# Every push: the full suite on Linux. Windows and macOS (#313) run on pull
-# requests, nightly and by hand: the Windows runner takes ten minutes, and the
-# code only those two build (install lookup, folder picker, the save folder)
-# rarely changes.
+# Every push: the full suite on Linux. Windows (4 to 7 minutes) runs on pull requests,
+# nightly and by hand; macOS (#313, 3 to 5 minutes) nightly and by hand only (#376: jobs
+# cancelled for want of a runner). The code only they build (install lookup, folder
+# picker, the save folder) rarely changes; `os_mac.rs` is unchanged since it was added in #317.
 on:
   push:
     branches: [main]
@@ -113,7 +113,7 @@ jobs:
   macos:
     name: test (macos)
     needs: changes
-    if: needs.changes.outputs.code == 'true' && github.event_name != 'push'
+    if: needs.changes.outputs.code == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
