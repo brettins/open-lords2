@@ -164,7 +164,9 @@ bottom of each handler, and read as a program counter — `orders < 10`, `orders
 `UnitOrder_SiegeAttMelee` set `orders = 100` outright when the castle layout flag is set,
 skipping the rest of the approach script. Two others (`SiegeAttCatapult`, `SiegeAttTower`)
 `return` before the increment on their wall-found path, so a unit that is doing its job
-stops advancing its script.
+stops advancing its script. A catapult man in state 12 is skipped by that loop
+(`00480000.c:5670-5671`), so the catapult's stall lasts one think where the wall is at
+elevation 1 to 3 (`00480000.c:3910-3917`). `[I]` Issue #19.
 
 It is never reset, and it is an `i16` bumped once per 200 frames, so overflow is not
 reachable in a battle.

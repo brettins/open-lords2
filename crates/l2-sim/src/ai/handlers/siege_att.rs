@@ -220,7 +220,11 @@ pub(crate) fn siege_att_catapult(w: &mut World, cur: usize) {
                 (u.first as usize, u.last as usize)
             };
             for f in first..=last.min(w.figures.len().saturating_sub(1)) {
-                if !w.figures[f].is_alive() || w.figures[f].unit as usize != cur {
+                // `00480000.c:5670-5671`: `state != 0xc` — a firing catapult keeps its aim. `[V]` (#19)
+                if !w.figures[f].is_alive()
+                    || w.figures[f].unit as usize != cur
+                    || w.figures[f].state == State::EngineFire
+                {
                     continue;
                 }
                 let Some(&(x, y)) = w.positions.get(f) else { continue };

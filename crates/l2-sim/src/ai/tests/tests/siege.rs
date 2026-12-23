@@ -4,7 +4,7 @@ use super::thinking::*;
 use super::marching::*;
 use super::reform::*;
 use super::super::*;
-use crate::figure::{SIDE_A, SIDE_B};
+use crate::figure::{State, SIDE_A, SIDE_B};
 use crate::unit::CATEGORY_OF_TROOP;
 
 #[test]
@@ -216,3 +216,37 @@ fn a_catapult_that_has_found_its_wall_stops_advancing_its_script() {
     assert_eq!(fx.units.get(u).orders, pinned, "the script counter is stuck");
 }
 
+
+/// `UnitOrder_SiegeAttCatapult` (`0x0048DB84`, `00480000.c:5670-5671`): the re-aim skips `state == 0xc`.
+/// Ablation: drop the `State::EngineFire` test in `siege_att_catapult`. (#19)
+#[test]
+fn a_firing_catapult_keeps_its_aim_and_an_idle_one_is_re_aimed() {
+    let run = |firing: bool| {
+        let mut fx = Fixture::new(Troop::Swordsmen, Troop::Swordsmen, 2);
+        fx.ai.is_siege = true;
+        fx.ai.multiplayer = true;
+        fx.field.surface = vec![0u8; CELLS];
+        fx.field.surface[50 * DIM + 30] = 4;
+        let u = fx.units.create(3, false, SIDE_B, 5).unwrap();
+        let mut f = Figure::new(Troop::Catapults, SIDE_B, 4);
+        f.unit = u as u16;
+        f.owner = 3;
+        if firing {
+            f.state = State::EngineFire;
+        }
+        fx.figures.push(f);
+        fx.positions.push((30, 55));
+        for _ in 0..32 {
+            fx.frames(200);
+        }
+        let before = fx.units.get(u).orders;
+        fx.frames(200);
+        (fx.ai.last_action[u], before, fx.units.get(u).orders)
+    };
+    let (action, before, after) = run(false);
+    assert_eq!(action, Action::ToCell, "an idle catapult is aimed");
+    assert_eq!(after, before, "and its script is held");
+    let (action, before, after) = run(true);
+    assert_eq!(action, Action::DoNothing, "a firing one is left alone");
+    assert_eq!(after, before + 1, "and its script moves on");
+}
