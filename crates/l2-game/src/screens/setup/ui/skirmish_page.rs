@@ -73,7 +73,7 @@ impl SetupScreen {
             self.paint_skirmish_custom(ctx, canvas, pen);
         } else {
             self.paint_skirmish_battle(ctx, canvas, pen);
-            self.paint_skirmish_armies(canvas, pen);
+            self.paint_skirmish_armies(ctx, canvas, pen);
         }
     }
 
@@ -92,17 +92,18 @@ impl SetupScreen {
     }
 
     /// **`FUN_004209C1`** — the two names, the two roles and the strengths.
-    fn paint_skirmish_armies(&self, canvas: &mut Canvas, pen: &Pen) {
+    fn paint_skirmish_armies(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
         let s = &self.skirmish;
         // The two name boxes come first (`00420000.c:244-245`): `DAT_00553D80`
         // at x 0xE and `DAT_00553DAC` at x 0x118, both `FUN_004025D7`-centred
         // in 0x96. They are realm 1's and realm 2's, keyed to the realm and
         // not to the side, so they do not move when the sides swap.
         //
-        // **[D]** the right box is empty: `FUN_0042BA40` fills `DAT_00553DAC`
-        // from `L2.eng` group 7 by the opponent's lord index, out of the table
-        // at `0x004D4BC8`, and neither the table nor that read is built.
-        pen.body_centred(canvas, 0xE, 0x140, 0x96, &self.name(), font::TEXT);
+        // `FUN_0042BA40` fills `DAT_00553DAC` from `L2.eng` group 7 by the
+        // opponent's lord, `SKIRMISH_LORD`.
+        pen.body_centred(canvas, 0xE, 0x140, 0x96, &self.skirmish_name(), font::TEXT);
+        let foe = self.skirmish_foe_name(&ctx.assets.shell);
+        pen.body_centred(canvas, 0x118, 0x140, 0x96, &foe, font::TEXT);
 
         // The roles do move: `DAT_0053EF5C == 1` (`00420000.c:246`) — realm 1
         // is the defender — puts 11/0x17 on the left and 11/0x18 on the

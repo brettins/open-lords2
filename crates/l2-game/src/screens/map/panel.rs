@@ -95,6 +95,27 @@ impl MapScreen {
         crate::screen::pace::scroll_interval_ticks(self.scroll_speed, move_order)
     }
 
+    /// `Map_ScrollStep` (`0x00431F59`), as `Map_EdgeScroll` (`0x00432221`) runs it.
+    /// `[D]` ours: the wait counts only frames this map is on top, so it is frozen while a panel is open. #128.
+    pub(super) fn scroll_tick(&mut self, game: &crate::Game) {
+        // Map_ScrollThrottle 0x004BBBE3 reads g_optScrollSpeed, which screen 0x21 writes.
+        if game.prefs.scroll_speed != self.prefs_scroll {
+            self.prefs_scroll = game.prefs.scroll_speed;
+            self.set_scroll_speed(self.prefs_scroll);
+        }
+        let every = self.scroll_interval_ticks();
+        self.scroll_wait = self.scroll_wait.saturating_sub(1);
+        // arm: 0x00432221/map-edge-scroll hover-at-edge
+        if self.scroll_wait == 0 && every != u32::MAX {
+            if let Some(dir) = game.scroll_dir {
+                self.scroll_wait = every;
+                if self.scroll(dir) {
+                    self.scrolled = true;
+                }
+            }
+        }
+    }
+
     /// One frame of the farm/industry slider: `FUN_00439122`'s body, once the
     /// button is known to be down
     pub(super) fn drag_split(&mut self, ctx: &mut Ctx, x: i32) {

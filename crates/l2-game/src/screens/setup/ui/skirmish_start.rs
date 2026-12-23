@@ -69,7 +69,7 @@ impl SetupScreen {
         self.skirmish_file_top = top.max(0) as usize;
     }
 
-    /// ***Go*** — `FUN_0043D5B7` (`00430000.c:7781-7788`), whose body is
+    /// ***Go*** — `FUN_0043D5B7` (`00430000.c:7880-7890`), whose body is
     /// `FUN_0043F304`, `Msg_Reset`, `FUN_0042BA40`, `FUN_0042C5AD`,
     /// `g_battleChoiceOwner = 1`, `DAT_0053F018 = 0`, `Battle_Start`
     /// (`0x004778A0`) and `g_appPhase = 3` — the phase word, not
@@ -160,6 +160,7 @@ impl SetupScreen {
         };
         // [D] ours, C315: a skirmish plays the player's own bug-fix choices, as a new game does.
         runner.ai.quirks = ctx.game.own_quirks();
+        crate::engagement::rally_in(&ctx.game.kingdom, &mut runner);
         // Battle_Start 0x004778A0: the tables and selectors stay as this battle left them.
         let s = runner.session();
         ctx.game.kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
@@ -177,6 +178,7 @@ impl SetupScreen {
         // ratings sheet reads as *Before*.
         let local_side =
             if self.skirmish.local_defends { l2_sim::SIDE_A } else { l2_sim::SIDE_B };
+        self.name_the_skirmish_lords(ctx, foe);
         ctx.game.battle_master.seed_defaults(&ctx.assets.shell);
         ctx.game.battle_master.begin(
             (local, foe),
@@ -196,5 +198,25 @@ impl SetupScreen {
         battle.skirmish = true;
         ctx.game.battle = Some(Box::new(battle));
         Transition::Push(ScreenId::Battlefield)
+    }
+
+    /// The local name is `Player_SetHuman`'s copy (`FUN_00433155` `00430000.c:772`), the foe's is
+    /// `Eng_Seek(7, lord)` into the sixteen-byte name buffer (`FUN_0042BA40` `00420000.c:4642-4650`), both trimmed of
+    /// trailing spaces by `FUN_004013BC` (`Skirmish_Setup` `:4560-4561`). Written at Go, not on
+    /// page 4: page 12 cannot change the name, so the result is the same [I].
+    pub(crate) fn name_the_skirmish_lords(&self, ctx: &mut Ctx, foe: u8) {
+        ctx.game.player_names[ctx.game.player as usize] =
+            crate::text::PlayerName::new(&self.skirmish_name());
+        ctx.game.player_names[foe as usize] =
+            crate::text::PlayerName::new(&self.skirmish_foe_name(&ctx.assets.shell));
+    }
+
+    /// `FUN_004013BC`: the typed name without its trailing spaces.
+    pub(crate) fn skirmish_name(&self) -> String {
+        self.name().trim_end_matches(' ').to_string()
+    }
+
+    pub(crate) fn skirmish_foe_name(&self, shell: &crate::shell::ShellAssets) -> String {
+        super::cards::lord_title(shell, self.skirmish.foe_lord()).trim_end_matches(' ').to_string()
     }
 }

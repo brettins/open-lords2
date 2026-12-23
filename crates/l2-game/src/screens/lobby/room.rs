@@ -3,12 +3,12 @@
 
 use l2_view::Canvas;
 
-use super::draw::{self, Heading, Look, Pens, BUTTON_H, BUTTON_W, LEFT, WIDTH};
+use super::draw::{self, Heading, Look, Pens, BUTTON_H, BUTTON_W, LEFT, LOBBY_WINDOW, WIDTH};
 use super::Item;
 use crate::input::Rect;
 use crate::net::{Link, Phase, PortMap, DEFAULT_PORT};
 use crate::screen::Ctx;
-use crate::shell::font;
+use crate::shell::{font, Pen};
 
 pub const CODE_CAPTION: &str = "Tell your friends this code";
 const MESSAGE_COLS: usize = 44;
@@ -22,6 +22,32 @@ const ROW: i32 = 22;
 const STATE_X: i32 = LEFT + 0x110;
 const BUTTON_Y: i32 = 0x13C;
 const CAPTION_Y: i32 = BUTTON_Y + BUTTON_H + 6;
+
+/// `[D]` #123: the host's refusal line goes where the refused player's row would have been;
+/// with the roster too long for that, under the buttons, below Start's own caption if it has one.
+pub fn turned_y(roster_y: i32, seated: i32, height: i32, blocked: bool) -> i32 {
+    let below = roster_y + ROW * seated + 2;
+    if below + height <= BUTTON_Y - 2 {
+        return below;
+    }
+    let (_, top, _, rows) = LOBBY_WINDOW;
+    (CAPTION_Y + if blocked { height } else { 0 }).min(top + rows * 16 - height)
+}
+
+/// `[D]` #123: the refusal line on one row; a name too wide for it is cut and ends "..".
+pub fn one_row(pen: &Pen, line: &str) -> String {
+    let Some((head, why)) = line.rsplit_once(": ") else { return line.to_string() };
+    let mut head = head.to_string();
+    while pen.wrap(&format!("{head}: {why}"), WIDTH).len() > 1 && head.pop().is_some() {
+        head.push_str("..");
+        let fits = pen.wrap(&format!("{head}: {why}"), WIDTH).len() == 1;
+        if fits {
+            break;
+        }
+        head.truncate(head.len() - 2);
+    }
+    format!("{head}: {why}")
+}
 
 /// The host's whereabouts, one sentence: the relay's refusal (C254) and the
 /// port's state (C252). `None` for a joiner, or before the lobby.
@@ -185,6 +211,12 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
         } else {
             draw_saved(canvas, pens, link, roster_y);
         }
+    }
+    if let (true, Some(line)) = (host, &link.turned_away) {
+        let high = ctx.assets.shell.body.as_ref().map_or(16, |f| f.line);
+        let seated = link.roster.players.len().max(link.roster.saved.len()) as i32;
+        let y = turned_y(roster_y, seated, high, blocker(link).is_some());
+        pens.body.body_centred(canvas, LEFT, y, WIDTH, &one_row(&pens.body, line), font::TEXT);
     }
     for (i, (item, r)) in items(link, host).iter().zip(rects(link, host)).enumerate() {
         let enabled = *item != Item::Start || blocker(link).is_none();

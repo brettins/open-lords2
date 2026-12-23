@@ -74,6 +74,9 @@ pub struct Quirks {
     /// B299: fixed, `Msg_Pump` (`0x00472E46`) pulls nothing until the clip of a capture or ending film is over,
     /// so the next message's `Msg_PlayVoice` (`0x004B35C1`) and `Msg_Dismiss` (`0x00476768`) find it over. [`crate::movie::Reel::speech_wait`].
     pub film_waits_for_speech: bool,
+    /// B300: fixed, Escape closes an open menu or yes/no box and opens no exit box over it;
+    /// the original's `Menu_Quit` (`0x004343F8`) runs on every Escape, so a second Escape locks the box.
+    pub escape_closes_what_is_open: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -91,6 +94,7 @@ pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("music_hears_new_county", "B293", l2_net::Section::ScreenAndSound),
     ("units_in_depth_order", "B298", l2_net::Section::ScreenAndSound),
     ("film_waits_for_speech", "B299", l2_net::Section::ScreenAndSound),
+    ("escape_closes_what_is_open", "B300", l2_net::Section::ScreenAndSound),
 ];
 
 impl Quirks {
@@ -111,6 +115,7 @@ impl Quirks {
             "music_hears_new_county" => self.music_hears_new_county,
             "units_in_depth_order" => self.units_in_depth_order,
             "film_waits_for_speech" => self.film_waits_for_speech,
+            "escape_closes_what_is_open" => self.escape_closes_what_is_open,
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -132,6 +137,7 @@ impl Quirks {
             "music_hears_new_county" => self.music_hears_new_county = fixed,
             "units_in_depth_order" => self.units_in_depth_order = fixed,
             "film_waits_for_speech" => self.film_waits_for_speech = fixed,
+            "escape_closes_what_is_open" => self.escape_closes_what_is_open = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
@@ -158,6 +164,8 @@ impl Quirks {
             "units_in_depth_order" => "Units on the map cover the herds and flags in front of them",
             // Smk_PlayLoop 0x0042DBC7 ends the film and the clip plays on; Msg_Dismiss 0x00476768, Msg_PlayVoice 0x004B35C1 stop it.
             "film_waits_for_speech" => "A message after a film cuts off the film's speech",
+            // App_WndProc 0x004B29BE, Menu_Quit 0x004343F8, Ui_OpenConfirm 0x0040E6F2.
+            "escape_closes_what_is_open" => "Escape puts the exit box over menus and boxes",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -180,6 +188,8 @@ impl Quirks {
             "units_in_depth_order" => "Armies and merchants are drawn after every herd and flag, so a merchant behind a pasture stands on its cows. Fixed: units, herds and flags are drawn back to front together.",
             // B299; screen/machine/frame.rs, screens/movie.rs.
             "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
+            // B300; screen/machine/state.rs, screens/confirm.rs.
+            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
             other => Self::summary(other),
         }
     }

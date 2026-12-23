@@ -218,9 +218,24 @@ pub enum Quirk {
     /// them on the absorbed army, whose `Army_Destroy` runs `Mercenary_Release` (`0x004AC6FE`).
     MergeFreesMercenaryBand = 20,
 
+    /// **B277** — on Mop-Up a soldier stops after his first kill.
+    /// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1661-1669`) re-chooses only
+    /// when `target.owner == 0`; a corpse keeps its owner for 80 frames, so it sees state 2 and stands. [D]
+    MopUpSoldierStopsAfterKill = 21,
+
+    /// **B278** — a unit on Mop-Up ignores every later order. `Battle_ChargeAll`
+    /// (`0x0047A76D`) sets `halted`, which `BattleUnit_NeedsReform` (`0x00489654`) refuses
+    /// to reform; only the AI's field orders clear it. [D]
+    MopUpIgnoresOrders = 22,
+
+    /// **B295** — an AI rally request outlives its battle. `Battle_Start`
+    /// (`0x004778A0`) leaves `g_aiRallyRequest` (`0x0056D89C`) and its point
+    /// (`0x00522F70`/`74`) alone [D on the writers and the missing clear; I on the effect]. Always fixed online ([`Quirk::fixed_online`]).
+    AiRallyOutlivesBattle = 23,
+
     /// **B322** — a drag box dragged past the field's last column selects men from the next row.
     /// `BattleMen_SelectInBox` (`0x00479B58`) walks `(y * 0x50 + x) * 8` and never clamps the far column.
-    BoxWrapsPastLastColumn = 21,
+    BoxWrapsPastLastColumn = 24,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -303,7 +318,10 @@ mod tests {
         assert_eq!(Quirk::UnsownFieldLooksSown.bit(), 18);
         assert_eq!(Quirk::LostFieldCutsCropAgain.bit(), 19);
         assert_eq!(Quirk::MergeFreesMercenaryBand.bit(), 20);
-        assert_eq!(Quirk::BoxWrapsPastLastColumn.bit(), 21);
+        assert_eq!(Quirk::MopUpSoldierStopsAfterKill.bit(), 21);
+        assert_eq!(Quirk::MopUpIgnoresOrders.bit(), 22);
+        assert_eq!(Quirk::AiRallyOutlivesBattle.bit(), 23);
+        assert_eq!(Quirk::BoxWrapsPastLastColumn.bit(), 24);
     }
 
     /// Ablation: `online` returning `self` unchanged.

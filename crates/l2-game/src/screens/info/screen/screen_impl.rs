@@ -47,7 +47,7 @@ impl Screen for InfoScreen {
     /// has no garrison widget — so nothing is done with it.
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         let _ = self.press.tick(&mut ctx.game.pulses);
-        // Screen_FrameInput 0x0042FF10, 0x04 arm: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }` [V]. C285.
+        // Screen_FrameInput 0x0042FF10, 0x04 arm: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }` [V]; the step is `Machine`'s `edge_step`, #128. C285.
         // arm: 0x0042FF10/info-edge-scroll-closes hover-at-edge
         if ctx.game.scroll_dir.is_some() {
             return Transition::Pop;

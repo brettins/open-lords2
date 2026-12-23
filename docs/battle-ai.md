@@ -1022,8 +1022,9 @@ between two computer lords, but it
   run while it is set**, so one stuck figure silently stopped its whole unit
   thinking for the rest of the battle. It surfaced as a knights-versus-peasants
   battle that had not resolved after sixty thousand frames with two peasants
-  standing untouched two cells away. The original's state-4 handler drops back
-  to state 0 when its opponent is gone; `runner.rs` now does the same.
+  standing untouched two cells away. The original's state-4 handler
+  (`BattleMan_StateMelee`, `0x004831D8`) sends the winner to state 8 (chase), not 0
+  (`00480000.c:1388`) [V]; `crates/l2-sim/src/melee.rs:58-61` and `runner/orders/movement.rs:156` do the same [V]. B277 in `docs/bugs.md` is the bug this feeds.
 
 * **Still not driven.** `l2-sim::missile` resolves a hit and nothing calls it —
   no reload counter, no flight, no arrow. A unit ordered to shoot enters state

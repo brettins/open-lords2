@@ -73,8 +73,8 @@ pub struct QuirkLay {
 
 /// [D] #276: one glyph pixel to a frame pixel; `Fntl2_9.pl8`'s 14 rows at a pitch of 13.
 const PLAIN: QuirkLay = QuirkLay { pitch: QUIRK_ROW_H, gap: 4, list_y: 0x50, lines: QUIRK_ROWS, strip_y: 0x182, strip_w: QUIRK_TEXT_RIGHT - QUIRK_BOX_X, strip_lines: 3 };
-/// [D] #276: on C291's fine plane, half size with every glyph pixel: 14 rows at a pitch of 18 of the plane's.
-const FINE: QuirkLay = QuirkLay { pitch: 9, gap: 2, list_y: 0x50, lines: QUIRK_ROWS_FINE, strip_y: 0x179, strip_w: (QUIRK_TEXT_RIGHT - QUIRK_BOX_X) * 2 / 3, strip_lines: 3 };
+/// [D] #276: on C291's fine plane, half size with every glyph pixel: 14 rows at a pitch of 18 of the plane's, 9 of the frame's, so 34 lines fit.
+const FINE: QuirkLay = QuirkLay { pitch: 9, gap: 2, list_y: 0x48, lines: QUIRK_ROWS_FINE, strip_y: 0x188, strip_w: (QUIRK_TEXT_RIGHT - QUIRK_BOX_X) * 2 / 3, strip_lines: 3 };
 /// [D] #276: `window::scale` from which the list is drawn fine, a glyph pixel a screen pixel or more.
 const QUIRK_FINE_FROM: u32 = 2;
 

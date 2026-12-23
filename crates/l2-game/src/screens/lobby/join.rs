@@ -45,6 +45,8 @@ pub(super) struct JoinPage {
     name: TextField,
     shield: u8,
     focus: Focus,
+    /// `[D]` #123: the name refusal has moved the caret to the name once.
+    asked: bool,
 }
 
 impl JoinPage {
@@ -57,7 +59,21 @@ impl JoinPage {
             name: TextField::begin(name, text::NAME_MAX_TYPED, text::NAME_MAX_PIXELS, Kind::Text),
             shield: 1,
             focus: Focus::Target,
+            asked: false,
         }
+    }
+
+    /// `[D]` #123: a refused name puts the caret in the name field, once per refusal.
+    pub(super) fn refused(&mut self, why: Option<&str>) {
+        let name = why == Some(crate::net::words::no_seat(l2_net::NoSeat::Name).as_str());
+        if name && !self.asked {
+            self.focus = Focus::Name;
+            self.name.home();
+            for _ in 0..self.name.text().trim_end().chars().count() {
+                self.name.right();
+            }
+        }
+        self.asked = name;
     }
 
     /// C253's `--join`, already on the link: its code in the box, or its address in the field.
@@ -250,4 +266,29 @@ fn name_rect() -> Rect {
 
 fn shield_rect() -> Rect {
     Rect::new(SHIELD_X, SHIELD_Y, SHIELD_W, SHIELD_H)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use l2_net::NoSeat;
+
+    /// `[D]` #123. Ablation: the `asked` flag in `refused`; the `Name` comparison.
+    #[test]
+    fn a_name_refusal_moves_the_caret_to_the_name_once() {
+        let mut page = JoinPage::new("Richard");
+        let taken = crate::net::words::no_seat(NoSeat::Name);
+        page.refused(Some(&taken));
+        assert!(matches!(page.focus, Focus::Name));
+        assert_eq!(page.name.caret(), "Richard".len(), "the caret follows the last letter");
+        page.focus = Focus::Target;
+        page.refused(Some(&taken));
+        assert!(matches!(page.focus, Focus::Target), "the same refusal does not pull it again");
+        page.refused(None);
+        page.refused(Some(&taken));
+        assert!(matches!(page.focus, Focus::Name), "a new refusal does");
+        page.focus = Focus::Target;
+        page.refused(Some(&crate::net::words::no_seat(NoSeat::Full)));
+        assert!(matches!(page.focus, Focus::Target));
+    }
 }

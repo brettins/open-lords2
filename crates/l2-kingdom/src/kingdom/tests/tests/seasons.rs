@@ -3,7 +3,7 @@ use super::*;
 use super::ring::*;
 use super::taxes::*;
 use super::super::*;
-use crate::tables::Weather;
+use crate::tables::{Commodity, Weather};
 
 #[test]
 fn a_new_kingdom_holds_seventeen_counties_and_six_realms_with_slot_zero_unused() {
@@ -264,3 +264,26 @@ fn tax_is_collected_into_the_owning_realm_and_nowhere_else() {
     assert_eq!(k.realms[0].gold, 0, "realm 0 is not a realm");
 }
 
+
+/// #158: ablate `store_capacity`'s calls in `Kingdom::industry` and this fails.
+#[test]
+fn the_industry_passes_leave_each_records_capacity_at_its_jobs_workers() {
+    let mut k = Kingdom::new(1);
+    k.set_county_count(2);
+    k.realms[1].in_play = true;
+    k.counties[1].owner = 1;
+    k.counties[1].population = 100;
+    k.counties[1].pop_band = 4;
+    for (job, workers) in [(7, 11), (4, 12), (5, 13), (6, 14)] {
+        k.counties[1].labour[job] = workers;
+    }
+    k.counties[2].labour[6] = 9;
+
+    let mut report = SeasonReport::new();
+    for c in [Commodity::Weapons, Commodity::Iron, Commodity::Stone, Commodity::Wood] {
+        k.run_pass(Pass::Industry(c), &mut report);
+    }
+    let capacity = |id: usize| k.counties[id].industry.map(|r| r.capacity);
+    assert_eq!(capacity(1), [14, 12, 11, 13], "wood, iron, weapons, stone");
+    assert_eq!(capacity(2), [9, 0, 0, 0], "an unowned county's records are stored too");
+}

@@ -1,0 +1,34 @@
+{
+  "reviewed": "3638d745768c3b367ca791f35ee4dfa7ac0c3333",
+  "date": "2026-12-22",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/industry/production.rs",
+      "line": 277,
+      "address": "0x0044E852",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs",
+      "line": 160,
+      "address": "0x0044E852",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/unit/army/units_impl.rs",
+      "line": 118,
+      "address": "0x004AD6C0",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/county/mod.rs",
+      "line": 139,
+      "address": "0x00451150",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

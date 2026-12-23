@@ -6,7 +6,9 @@ use crate::kit::{self, Seat};
 use crate::seats::assets;
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key};
-use l2_game::net::{Phase, TIMEOUT};
+use l2_game::net::{Driver, Phase, TIMEOUT};
+use l2_kingdom::tables::Tables;
+use l2_net::{Hello, PlayerSlot};
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::net_wait::NetWaitScreen;
 use std::time::{Duration, Instant};
@@ -148,13 +150,51 @@ fn late() {
     seats[0].game.net.computer_plays = true;
     let frozen = seats[0].tick();
     kit::until(&mut seats, &assets, "the host plays on", |s| s[0].tick() > frozen + 50);
+    seats[0].game.net.notice = None;
     let why = knock(&mut seats, &assets, Seat::joiner("Matilda", 1, port)).unwrap_err();
     assert_eq!(why, "That game went on without you: the computer plays your realm now.");
+    let told = |s: &[Seat]| s[0].game.net.notice.as_ref().map(|n| n.0.clone());
+    assert_eq!(told(&seats).as_deref(), Some("Refused Matilda: the computer took over"));
     seats.pop();
     let why = knock(&mut seats, &assets, Seat::joiner("Geoffrey", 7, port)).unwrap_err();
     assert_eq!(why, "That game has already started without you.");
+    assert_eq!(told(&seats).as_deref(), Some("Refused Geoffrey: game started"));
+    seats.pop();
+    let shown = seats[0].game.net.notice.take().map(|(_, t)| ("Matilda is back.".to_string(), t));
+    seats[0].game.net.notice = shown;
+    knock(&mut seats, &assets, Seat::joiner("Geoffrey", 7, port)).unwrap_err();
+    assert_eq!(told(&seats).as_deref(), Some("Matilda is back."), "a refusal does not replace another notice");
     seats.pop();
     let at = seats[0].tick();
     kit::until(&mut seats, &assets, "the host is undisturbed", |s| s[0].tick() > at + 50);
     assert!(seats[0].game.net.halted.is_none());
+}
+
+/// #123. Ablations: `joinable` in `Live::knock`; `h.engine == start::engine()` in `Hello::check`.
+#[test]
+fn a_rejoin_on_another_build_is_refused_and_both_sides_are_told_why() {
+    kit::big_stack(another_build);
+}
+
+fn another_build() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let _scope = kit::scope("another-build");
+    let (mut seats, port) = kit::game(&assets, 2);
+    let name = drop_seat(&mut seats, &assets, 1);
+    let engine = format!("lords2 {} save 1.1", env!("CARGO_PKG_VERSION"));
+    let hello = Hello { engine, ..l2_game::net::hello(&Tables::DEFAULT, 0, PlayerSlot::new(0)) };
+    let mut d = Driver::join(&format!("127.0.0.1:{port}"), hello, &name, 1).unwrap().with_install(kit::install(1));
+    let t0 = Instant::now();
+    let why = loop {
+        assert!(t0.elapsed() < Duration::from_secs(30), "no answer to the rejoin");
+        kit::run(&mut seats, &assets, 1);
+        if let Err(why) = d.pump() {
+            break why;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    assert!(why.starts_with("Your copy is older than the host's: update it to join."), "{why}");
+    let told = seats[0].game.net.notice.as_ref().map(|n| n.0.clone());
+    assert_eq!(told.as_deref(), Some("Refused Matilda: their copy is older"));
+    assert_eq!(seats[0].game.net.waiting, vec![name], "the seat is still waited for");
 }

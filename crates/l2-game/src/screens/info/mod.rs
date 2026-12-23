@@ -126,6 +126,8 @@ pub use constants::*;
 mod screen;
 mod painters;
 pub use painters::*;
+#[cfg(test)]
+mod edge_tests;
 
 
 use crate::press::{Press, Widget};

@@ -273,6 +273,12 @@ pub fn refresh(
     preview(t, county, c, realm, weapon_share, advanced_farming);
 }
 
+/// `Industry_ProduceAll` (`0x0044E852`): `industry[c].capacity = (short)labour[job].workers`, last in each county's pass.
+pub fn store_capacity(t: &Tables, county: &mut County, c: Commodity) {
+    let workers = county.labour[t.commodity[c.index()].job];
+    county.industry[c.index()].capacity = workers as i16 as i32;
+}
+
 pub fn produce(
     t: &Tables,
     county: &mut County,

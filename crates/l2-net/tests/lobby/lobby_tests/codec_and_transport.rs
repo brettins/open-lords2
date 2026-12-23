@@ -76,6 +76,8 @@ fn every_lobby_message_round_trips() {
         Message::Back(PlayerSlot::new(3)),
         Message::NoSeat(l2_net::NoSeat::Started),
         Message::NoSeat(l2_net::NoSeat::Retired),
+        Message::NoSeat(l2_net::NoSeat::Name),
+        Message::NoSeat(l2_net::NoSeat::Full),
         Message::Halt(l2_net::HaltReason::Ended),
         Message::Rejoin(Box::new(l2_net::Rejoin {
             slot: PlayerSlot::new(1),

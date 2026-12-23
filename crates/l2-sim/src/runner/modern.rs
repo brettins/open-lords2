@@ -192,7 +192,7 @@ impl BattleRunner {
         // `BattleUnit_Order` 0x00479E90 never writes `halted` (+0x2A; 00470000.c:4297-4413): it is a
         // charge's, the Charge button's (`FUN_0047A76D`, one shot) or this sweep's. Only a charge the
         // sweep made (`engaged`) is undone by a new order. [I] ours, C272.
-        if self.modern.modes[unit].engaged {
+        if self.modern.modes[unit].engaged || !self.ai.quirks.reproduces(Quirk::MopUpIgnoresOrders) {
             self.units.get_mut(unit).halted = false;
         }
         let issued = self.tick;
