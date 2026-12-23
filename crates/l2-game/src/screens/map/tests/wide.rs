@@ -26,8 +26,9 @@ fn paint(s: &mut MapScreen, game: &mut crate::Game, assets: &crate::game::Assets
     c
 }
 
-/// C282. Ablation, run: drop `moved` from `MapScreen::fit` and the right 640 columns
-/// show the map six columns further west.
+/// C282, #345: the far view keeps its columns; the near view's original 8 move to the middle of the
+/// wider view, `dx` further east than C282 left them. Ablation, run: drop `moved` from
+/// `MapScreen::fit` and the far view's right 640 columns show the map six columns further west.
 #[test]
 fn widening_keeps_the_original_columns_and_adds_map_to_their_left() {
     for zoom in [NEAR.id, FAR.id] {
@@ -40,6 +41,7 @@ fn widening_keeps_the_original_columns_and_adds_map_to_their_left() {
         let titles = menubar::titles(&Ctx { game: &mut game, assets: &assets });
         assets.frame_w = 960;
         let wide = paint(&mut s, &mut game, &assets);
+        let dx = if zoom == NEAR.id { (s.zoom.shift(&NEAR) - (s.zoom.cols - NEAR.cols) / 2) * NEAR.pitch } else { 0 };
         let rows = if zoom == FAR.id { 0..FAR.bottom() as usize } else { 0..HEIGHT };
         for y in rows {
             for x in 1..CANVAS_W as usize {
@@ -55,7 +57,12 @@ fn widening_keeps_the_original_columns_and_adds_map_to_their_left() {
                 if titles.iter().any(|r| (r.x..r.x + r.w).contains(&xi) && (r.y - 1..r.y + r.h + 3).contains(&yi)) {
                     continue;
                 }
-                assert_eq!(wide.at(x, y), narrow.at(x, y), "zoom {zoom} at ({x}, {y})");
+                let on_map = x < PANEL_X as usize && (TOP_BAR..NEAR.bottom()).contains(&(y as i32));
+                if on_map && x as i32 + dx >= PANEL_X {
+                    continue;
+                }
+                let at = if on_map { x + dx as usize } else { x };
+                assert_eq!(wide.at(x, y), narrow.at(at, y), "zoom {zoom} at ({x}, {y})");
             }
         }
         let mut seen = [false; 256];

@@ -288,9 +288,20 @@ impl Screen for MapScreen {
                 return Transition::Push(ScreenId::Siege(unit));
             }
         }
+        if self.world != ctx.game.worlds {
+            self.world = ctx.game.worlds;
+            if ctx.game.loaded_view.is_some() || ctx.game.loaded_far {
+                self.opened = false;
+                self.zoom = NEAR.widened(Frame::wide_origin(self.frame_w));
+            }
+        }
         if !self.opened {
             self.open_on_the_player(&Ctx { game: ctx.game, assets: ctx.assets });
         }
+        ctx.game.loaded_view = None;
+        ctx.game.loaded_far = false;
+        let far = self.zoom.id == FAR.id;
+        ctx.game.map_near_view = Some((if far { self.saved.row } else { self.view.row }, self.orig_col));
         if self.fading.is_some() {
             return Transition::Stay;
         }

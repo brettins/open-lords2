@@ -2,6 +2,7 @@
 mod layout;
 mod picking;
 mod loaded_view;
+mod view_load;
 
 
 mod reselect;

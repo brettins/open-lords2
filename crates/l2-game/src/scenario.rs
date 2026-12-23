@@ -170,6 +170,12 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
     if let (Ok(row), Ok(col)) = (save.i32_at(0x0056_51B8), save.i32_at(0x0056_51B4)) {
         game.loaded_view = Some((row, col));
     }
+    // g_mapZoom 0x0057CB18, block 15; at 2 the saved row and column are the far view's, and the near one is not in the file [V] savedump layout
+    if save.i32_at(0x0057_CB18).is_ok_and(|z| z == 2) {
+        game.loaded_far = true;
+        game.map_zoom_far = true;
+        game.loaded_view = None;
+    }
     crate::saved_battle::resume(save, &mut game);
     // DAT_0053F084, the battle-film column, is in the save blocks (siege-sieging.sav 1,
     // battle-during.sav 0; measured) and only App_WinMain's two inits zero it [V].

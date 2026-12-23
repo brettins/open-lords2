@@ -95,6 +95,15 @@ pub(super) fn encode_prefix(game: &Game, out: &mut Canonical) {
         c.raw(&install.0);
     });
     out.end_section();
+
+    // [D] ours, C320, #346: the original's blocks 15-17 (`g_mapZoom`, `g_mapStartCol`, `g_mapStartRow`), as the near view.
+    out.section("view");
+    out.option(game.map_near_view.as_ref(), |c, &(row, col)| {
+        c.i32(row);
+        c.i32(col);
+    });
+    out.bool(game.map_zoom_far);
+    out.end_section();
 }
 
 fn encode_messages(out: &mut Canonical, game: &Game) {
@@ -180,7 +189,7 @@ fn decode_campaign(input: &mut Reader<'_>) -> Result<crate::victory::Campaign, L
     Ok(Campaign { track, map, outcome, ranking })
 }
 
-pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<Game, LoadError> {
+pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u32) -> Result<Game, LoadError> {
     let player = input.u8()?;
     if player as usize >= MAX_REALMS {
         return Err(LoadError::Player(player));
@@ -251,6 +260,11 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         id.copy_from_slice(r.raw(16)?);
         Ok((realm, crate::net::InstallId(id)))
     })?;
+    // Version 12 holds no view: the map stays where the player's county puts it.
+    let (map_near_view, far) = match version {
+        ..=12 => (None, false),
+        _ => (input.option(|r| Ok((r.i32()?, r.i32()?)))?, input.bool()?),
+    };
 
     Ok(Game {
         kingdom,
@@ -285,9 +299,11 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom) -> Result<
         battle,
         begin_move_order: None,
         siege_ask: None,
-        map_zoom_far: false,
+        map_zoom_far: far,
         map_click_latch: false,
-        loaded_view: None,
+        loaded_view: map_near_view,
+        loaded_far: far,
+        map_near_view,
         turn_clock,
         unit_frames: crate::game::UnitFrames::default(),
         map_slot: map_slot as usize,

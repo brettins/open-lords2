@@ -308,6 +308,11 @@ pub struct Game {
     /// `g_mapStartRow`/`g_mapStartCol` (`0x005651B8`/`0x005651B4`, save blocks 17/16) of a loaded
     /// original save; `FUN_004976A1` (`0x004976A1`) does not re-centre. not-encoded: presentation.
     pub loaded_view: Option<(i32, i32)>,
+    /// `g_mapZoom` (`0x0057CB18`, block 15) of a loaded save, 2 = far: `FUN_004976A1` runs `Map_SetZoom(g_mapZoom)` [V].
+    pub loaded_far: bool,
+    /// The near view the map shows or returns to, as the original's row and column; the map screen
+    /// writes it each frame and a save keeps it, outside the digest. #346.
+    pub map_near_view: Option<(i32, i32)>,
     /// **The message ring and the window over it.** `g_messageQueue`,
     /// `g_messageGroup`, `g_messageTimer` and their cursors.
     ///

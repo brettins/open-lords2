@@ -13554,3 +13554,23 @@ a box already open `[V]` read, not watched. B300, N14 in `bugs.md`. Default: `Co
 makes the box the exit box and locks it. Switch `escape_closes_what_is_open` (Enhanced sets it):
 Escape closes an open menu, answers an open box No and opens no exit box (C313's behaviour).
 In a network game the box becomes ours, `ScreenId::Leave` (C257). Tests: `confirm_box.rs`, ablated.
+
+**C320 — A load restores the map's view and zoom; a wide map keeps the original's 8 columns in the middle. Ours (#268, #345, #346).**
+`Save_Read` (`0x004ADFE6`) reads `g_mapZoom` (`0x0057CB18`, block 15), `g_mapStartCol` and
+`g_mapStartRow` (blocks 16, 17) with the rest, then `FUN_004976A1` (`0x004976A1`) runs
+`Map_SetZoom(g_mapZoom)` and re-centres nothing `[V]` (`node tools/kingdom/savedump.js layout`,
+`00490000.c:3094-3150`). So a load shows the view and zoom the save was made with, from the title
+screen or from inside a game; ours kept whatever the map screen had.
+**Ours `[D]`.** The map publishes its near view, the original's row and column, each frame; our
+save keeps it and the zoom (`save::VERSION` 13; a version-12 save has neither and the map stays
+where it is). A world that arrives with a view reopens the map there, at the saved zoom; the
+original does not save the near view of a far save (`DAT_00543fbc`, `DAT_00543fc8` are in no
+block), ours does. The original's own saves at the far zoom load far, and open near on the
+player's county. The map screen consumes the loaded view, so a network resync never moves it.
+**Where the original's 8 columns sit.** A load, a change of width and a village click put them in
+the middle of the drawn columns (`MapScreen::centred_view`; `Viewport::centred_on_cell` already
+did for a click), so the selected county is the one in the middle (#345). C282's
+*the original 480 columns keep showing what they showed* now holds for the far zoom only: on a
+change of width the near view re-centres. At the map's edge the view clamps and the middle moves
+off-centre; the tally stays the original's (C314).
+Tests: `map/tests/view_load.rs`, `tests/save/view.rs`, each ablated; `map/tests/wide.rs`.

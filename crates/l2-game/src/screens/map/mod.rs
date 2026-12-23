@@ -231,6 +231,8 @@ pub struct MapScreen {
     pointer: (i32, i32),
     scrolled: bool,
     opened: bool,
+    /// [`Game::worlds`] last seen; a load from inside a game moves it, #346.
+    world: u32,
     /// `DAT_0057D378`, the map's animation tick, and `DAT_0057D390`, the flag's
     /// wave phase, which is that counter mod `0x80` shifted right by four.
     ///

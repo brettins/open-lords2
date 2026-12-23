@@ -49,6 +49,8 @@ impl Game {
             map_zoom_far: false,
             map_click_latch: false,
             loaded_view: None,
+            loaded_far: false,
+            map_near_view: None,
             messages: crate::message::MessageQueue::new(),
             tips: crate::tip::Tips::new(),
             chosen_gold: 0,

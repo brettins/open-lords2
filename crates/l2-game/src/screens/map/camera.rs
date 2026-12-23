@@ -10,17 +10,22 @@ impl MapScreen {
 
     pub(super) fn toggle_zoom(&mut self, ctx: &mut Ctx) {
         if self.zoom.id == NEAR.id {
-            self.saved = self.view;
-            self.set_zoom(ctx, FAR);
-            // `Map_ZoomOut` (`0x00434FD5`) 00430000.c:2453: (0x0C, 0x0E); C282 shifts it by the added columns.
-            let shift = self.zoom.shift(&FAR);
-            self.view = Viewport::new(0x0C, 0x0E - shift).clamped(&self.zoom);
+            self.show_far();
+            ctx.game.map_zoom_far = true;
             self.status = "ZOOMED OUT".into();
         } else {
             self.set_zoom(ctx, NEAR);
             self.view = self.saved.clamped(&self.zoom);
             self.status = "ZOOMED IN".into();
         }
+    }
+
+    /// `Map_ZoomOut` (`0x00434FD5`) 00430000.c:2453: (0x0C, 0x0E); C282 shifts it by the added columns.
+    pub(super) fn show_far(&mut self) {
+        self.saved = self.view;
+        self.zoom = FAR.widened(Frame::wide_origin(self.frame_w));
+        let shift = self.zoom.shift(&FAR);
+        self.view = Viewport::new(0x0C, 0x0E - shift).clamped(&self.zoom);
     }
 
     /// `g_mapZoom` is a global in the original and is read from three arms that

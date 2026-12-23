@@ -15,6 +15,7 @@ impl Director {
         self.weapons.clear();
         self.brush_tile = None;
         self.nobles_spoken = None;
+        self.zoom_far = None;
         self.spoken = None;
         self.battles = game.turn.as_ref().map_or(0, |p| p.battle_reports().len());
     }
