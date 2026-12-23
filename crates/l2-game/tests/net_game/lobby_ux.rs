@@ -191,7 +191,7 @@ fn the_host_is_told_of_a_refused_join_and_a_taken_one_clears_it() {
 }
 
 /// #123: the room's refusal line and the entry page's build line fit their width, and sit
-/// inside the window below the content they follow. Ablation: `BUILD_Y` past 0x180; a longer line.
+/// inside the window below the content they follow. Ablation: `BUILD_Y` past 0x180; a longer line; `one_row` returning its line.
 #[test]
 fn the_refusal_line_and_the_build_line_fit() {
     let Some(assets) = crate::seats::assets() else { l2_testkit::skip!("no install") };
@@ -201,21 +201,18 @@ fn the_refusal_line_and_the_build_line_fit() {
     for s in [longest, l2_game::net::build::yours()] {
         assert_eq!(pen.wrap(&s, 0x180).len(), 1, "{s}");
     }
-    let mut widest = String::new();
-    while widest.len() < l2_game::text::NAME_MAX_TYPED && pen.body_width(&format!("{widest}W")) <= l2_game::text::NAME_MAX_PIXELS {
-        widest.push('W');
-    }
-    let wide = l2_game::net::words::turned_away(&widest, "the computer took over");
+    let wide = l2_game::net::words::turned_away(&"W".repeat(l2_net::MAX_NAME), "the computer took over");
+    assert!(pen.wrap(&wide, 0x180).len() > 1, "the test name must be too wide for one row");
     let cut = l2_game::screens::lobby::one_row(&pen, &wide);
     assert_eq!(pen.wrap(&cut, 0x180).len(), 1, "{cut}");
-    assert!(cut.ends_with(".: the computer took over") || cut == wide, "{cut}");
+    assert!(cut.ends_with(".: the computer took over"), "{cut}");
     assert_eq!(l2_game::screens::lobby::one_row(&pen, "Refused Matilda: game full"), "Refused Matilda: game full");
     let high = line;
     let window_foot = 0x40 + 0x14 * 16;
-    for (seated, blocked, tall) in [(1, false, 1), (2, true, 1), (5, true, 1), (5, false, 1)] {
-        let y = l2_game::screens::lobby::turned_y(0xC4, seated, high * tall, blocked);
-        assert!(y + high * tall <= window_foot, "{seated} seated, blocked {blocked}, {tall} rows: line at {y}");
-        assert!(seated < 5 || tall > 1 || y >= 0x13C + 0x18, "five rows leave no gap above the buttons: {y}");
+    for (seated, blocked) in [(1, false), (2, true), (5, true), (5, false)] {
+        let y = l2_game::screens::lobby::turned_y(0xC4, seated, high, blocked);
+        assert!(y + high <= window_foot, "{seated} seated, blocked {blocked}: line at {y}");
+        assert!(seated < 5 || y >= 0x13C + 0x18, "five rows leave no gap above the buttons: {y}");
     }
     assert!(l2_game::screens::lobby::BUILD_Y + line <= window_foot, "the build line stays inside the window");
 }
