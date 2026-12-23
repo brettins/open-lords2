@@ -113,6 +113,7 @@ pub struct SetupScreen {
     pub(crate) load_list_hit: bool,
     /// `DAT_0053F648`: last frame's hover; `None` is the -1 the page handlers reset it to.
     pub(crate) hover_stored: Option<i32>,
+    pub(crate) hover_reset: bool,
     pub(crate) pointer: Option<(i32, i32)>,
     /// #100: page 7's Import.
     pub(crate) import: super::ui::Import,

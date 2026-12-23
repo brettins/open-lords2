@@ -1209,7 +1209,7 @@
       "screen": "0x1F",
       "gesture": "right-release",
       "addr": "0x0042FF10",
-      "what": "Screen_FrameInput 00420000.c:7447 wraps the 0x1F arm in `DAT_0053F648 == DAT_00553114`; on a frame where the hover changed it only stores it. The right releases of pages 3, 9, 10 and 0xD act only on a repeated hover; FUN_00433998 and the page handlers reset the stored value to -1. Page 9's hover is the list row (FUN_00433CE4); the others never write it.",
+      "what": "Screen_FrameInput 00420000.c:7447 wraps the 0x1F arm in `DAT_0053F648 == DAT_00553114`; on a frame where the hover changed it only stores it. The original's guard wraps every input of the arm; ours holds back only the right releases of pages 3, 9, 10 and 0xD, which act only on a repeated hover [D]; FUN_00433998 and the page handlers reset the stored value to -1. Page 9's hover is the list row (FUN_00433CE4); the others never write it.",
       "ours": "crates/l2-game/src/screens/setup/ui/hover_guard.rs",
       "evidence": "V"
     },

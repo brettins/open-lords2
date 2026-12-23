@@ -19,6 +19,7 @@ fn the_load_box_returns_to_the_page_that_opened_it() {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
         let mut screen = opened_from(opener);
         screen.update(&mut ctx);
+        screen.update(&mut ctx);
         screen.load_event(Event::RightClick { x: 300, y: 300 }, &mut ctx);
         assert_eq!(screen.page, opener, "right release from {opener:?}");
 
@@ -37,6 +38,7 @@ fn a_file_picked_this_frame_swallows_the_right_release() {
     let mut game = Game::new(crate::scenario::SEED);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     let mut screen = opened_from(SetupPage::Custom);
+    screen.update(&mut ctx);
     screen.update(&mut ctx);
     let entry = Entry { name: "save00".into(), path: "save00.l2sav".into(), bytes: 0 };
     screen.load_box().set_entries(vec![entry]);
@@ -74,4 +76,23 @@ fn a_right_release_on_the_frame_the_box_opens_does_nothing() {
     let mut screen = opened_from(SetupPage::Custom);
     screen.load_event(Event::RightClick { x: 300, y: 300 }, &mut ctx);
     assert_eq!(screen.page, SetupPage::Load);
+}
+
+/// `go` into the box resets the guard (`FUN_004335F0` :934, `FUN_00432CC8` :611) and the frame after it
+/// is held back too. Ablate: `reset_hover` in `go`.
+#[test]
+fn the_load_box_ignores_a_right_release_for_two_frames_after_go() {
+    let assets = Assets::placeholder();
+    let mut game = Game::new(crate::scenario::SEED);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let mut screen = SetupScreen::new(SetupPage::Custom);
+    screen.update(&mut ctx);
+    screen.update(&mut ctx);
+    screen.go(SetupPage::Load);
+    screen.update(&mut ctx);
+    screen.load_event(Event::RightClick { x: 300, y: 300 }, &mut ctx);
+    assert_eq!(screen.page, SetupPage::Load);
+    screen.update(&mut ctx);
+    screen.load_event(Event::RightClick { x: 300, y: 300 }, &mut ctx);
+    assert_eq!(screen.page, SetupPage::Custom);
 }

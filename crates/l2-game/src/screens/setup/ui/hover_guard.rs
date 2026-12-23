@@ -34,13 +34,21 @@ impl SetupScreen {
     /// The `else DAT_0053F648 = DAT_00553114` arm, once per frame. [I] our frame is the events
     /// before one `update`.
     pub(crate) fn store_hover(&mut self) {
+        if core::mem::take(&mut self.hover_reset) {
+            return;
+        }
         let (x, y) = self.pointer.unwrap_or((-1, -1));
         self.hover_stored = Some(self.hover_at(x, y));
     }
 
     /// `DAT_0053F648 = 0xFFFFFFFF`: `FUN_00432B05`, `FUN_00432CC8`, `FUN_00433155`, `FUN_004335F0`
     /// (00430000.c:557, 611, 773, 934) and `FUN_00433998` (:1054). [V]
+    ///
+    /// The handler runs inside `Hotspot_Test`, which ends the frame before `Screen_FrameInput`
+    /// reads the stored value, so the reset survives that frame's store and the next release
+    /// is ignored too. [V] 00400000.c `Hotspot_Test`, 00420000.c:6787.
     pub(crate) fn reset_hover(&mut self) {
         self.hover_stored = None;
+        self.hover_reset = true;
     }
 }

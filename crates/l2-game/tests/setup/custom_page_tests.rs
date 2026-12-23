@@ -108,6 +108,7 @@ fn an_open_list_closes_off_itself_and_switches_on_another_box() {
 
     open(&mut screen, &mut game, 0);
     tick(&mut screen, &mut game, &assets);
+    tick(&mut screen, &mut game, &assets);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     screen.handle(Event::RightClick { x: 300, y: 300 }, &mut ctx);
     assert_eq!(screen.page(), SetupPage::Custom, "a right release");
