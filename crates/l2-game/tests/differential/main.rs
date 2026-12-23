@@ -263,12 +263,12 @@ const BASELINE: &[(&str, &str, usize)] = &[
     ("siege 13->14", "realm.gold", 1),
 ];
 
-const COMPARED_TOTAL: usize = 1200;
+const COMPARED_TOTAL: usize = 1320;
 
-const AGREE_TOTAL: usize = 1187;
+const AGREE_TOTAL: usize = 1307;
 
-const MOVED_TOTAL: usize = 352;
+const MOVED_TOTAL: usize = 371;
 
-const MOVED_AGREE_TOTAL: usize = 344;
+const MOVED_AGREE_TOTAL: usize = 363;
 
 
