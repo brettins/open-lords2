@@ -1,5 +1,5 @@
 {
-  "reviewed": "b5aa58430a57715b604428447b871ee8be46e984",
+  "reviewed": "110cd198f3d5db2fad75829033868e38e17fc66e",
   "date": "2026-12-23",
   "behaviours": [
     {
@@ -39,17 +39,17 @@
     },
     {
       "file": "crates/l2-game/src/engagement/fight/fight_session.rs",
-      "line": 105,
+      "line": 199,
       "address": "0x004778A0",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs",
-      "line": 161,
+      "line": 162,
       "address": "0x004778A0",
-      "verdict": "mismatch",
-      "note": "Battle_Start runs for a skirmish too and leaves g_aiRallyRequest/X/Y; ours neither loads Campaign::ai_rally into a skirmish runner nor writes it back after one"
+      "verdict": "match",
+      "note": ""
     },
     {
       "file": "crates/l2-kingdom/src/kingdom/mod.rs",
