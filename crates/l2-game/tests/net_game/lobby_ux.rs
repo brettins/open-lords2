@@ -205,11 +205,14 @@ fn the_refusal_line_and_the_build_line_fit() {
     while widest.len() < l2_game::text::NAME_MAX_TYPED && pen.body_width(&format!("{widest}W")) <= l2_game::text::NAME_MAX_PIXELS {
         widest.push('W');
     }
-    let rows = pen.wrap(&l2_game::net::words::turned_away(&widest, "the computer took over"), 0x180).len();
-    assert!(rows <= 2, "a name at the typed limit wraps to {rows} rows");
+    let wide = l2_game::net::words::turned_away(&widest, "the computer took over");
+    let cut = l2_game::screens::lobby::one_row(&pen, &wide);
+    assert_eq!(pen.wrap(&cut, 0x180).len(), 1, "{cut}");
+    assert!(cut.ends_with(".: the computer took over") || cut == wide, "{cut}");
+    assert_eq!(l2_game::screens::lobby::one_row(&pen, "Refused Matilda: game full"), "Refused Matilda: game full");
     let high = line;
     let window_foot = 0x40 + 0x14 * 16;
-    for (seated, blocked, tall) in [(1, false, 1), (2, true, 1), (5, true, 1), (5, false, 1), (5, true, 2), (4, true, 3)] {
+    for (seated, blocked, tall) in [(1, false, 1), (2, true, 1), (5, true, 1), (5, false, 1)] {
         let y = l2_game::screens::lobby::turned_y(0xC4, seated, high * tall, blocked);
         assert!(y + high * tall <= window_foot, "{seated} seated, blocked {blocked}, {tall} rows: line at {y}");
         assert!(seated < 5 || tall > 1 || y >= 0x13C + 0x18, "five rows leave no gap above the buttons: {y}");

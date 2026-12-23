@@ -8,7 +8,7 @@ use super::Item;
 use crate::input::Rect;
 use crate::net::{Link, Phase, PortMap, DEFAULT_PORT};
 use crate::screen::Ctx;
-use crate::shell::font;
+use crate::shell::{font, Pen};
 
 pub const CODE_CAPTION: &str = "Tell your friends this code";
 const MESSAGE_COLS: usize = 44;
@@ -32,6 +32,21 @@ pub fn turned_y(roster_y: i32, seated: i32, height: i32, blocked: bool) -> i32 {
     }
     let (_, top, _, rows) = LOBBY_WINDOW;
     (CAPTION_Y + if blocked { height } else { 0 }).min(top + rows * 16 - height)
+}
+
+/// `[D]` #123: the refusal line on one row; a name too wide for it is cut and ends "..".
+pub fn one_row(pen: &Pen, line: &str) -> String {
+    let Some((head, why)) = line.rsplit_once(": ") else { return line.to_string() };
+    let mut head = head.to_string();
+    while pen.wrap(&format!("{head}: {why}"), WIDTH).len() > 1 && head.pop().is_some() {
+        head.push_str("..");
+        let fits = pen.wrap(&format!("{head}: {why}"), WIDTH).len() == 1;
+        if fits {
+            break;
+        }
+        head.truncate(head.len() - 2);
+    }
+    format!("{head}: {why}")
 }
 
 /// The host's whereabouts, one sentence: the relay's refusal (C254) and the
@@ -198,18 +213,10 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
         }
     }
     if let (true, Some(line)) = (host, &link.turned_away) {
-        let rows = pens.body.wrap(line, WIDTH).len() as i32;
         let high = ctx.assets.shell.body.as_ref().map_or(16, |f| f.line);
         let seated = link.roster.players.len().max(link.roster.saved.len()) as i32;
-        let y = turned_y(roster_y, seated, rows * high, blocker(link).is_some());
-        match rows {
-            1 => {
-                pens.body.body_centred(canvas, LEFT, y, WIDTH, line, font::TEXT);
-            }
-            _ => {
-                pens.body.body_wrapped(canvas, LEFT, y, WIDTH, line, font::TEXT);
-            }
-        }
+        let y = turned_y(roster_y, seated, high, blocker(link).is_some());
+        pens.body.body_centred(canvas, LEFT, y, WIDTH, &one_row(&pens.body, line), font::TEXT);
     }
     for (i, (item, r)) in items(link, host).iter().zip(rects(link, host)).enumerate() {
         let enabled = *item != Item::Start || blocker(link).is_none();
