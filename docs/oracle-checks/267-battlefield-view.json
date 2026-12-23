@@ -1,0 +1,20 @@
+{
+  "reviewed": "441b4fc0f668751526ebf2addfae3d400ad39843",
+  "date": "2026-12-22",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/screens/options/mod.rs",
+      "line": 345,
+      "address": "0x004152EA",
+      "verdict": "departure",
+      "note": "[D] #267: the Battlefield view row and its None on / 1 of 2 on / Both on word are ours; Screen_DisplayOptions draws two rows only"
+    },
+    {
+      "file": "crates/l2-game/src/screens/options/screen.rs",
+      "line": 267,
+      "address": "0x004152EA",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

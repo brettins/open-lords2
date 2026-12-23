@@ -95,13 +95,14 @@ fn the_fold_holds_the_clock_as_display_does() {
 #[test]
 /// #267: the Battlefield view row counts the page's two switches. Ablate the `BattleView` arm in `draw_panel`.
 fn the_battlefield_view_row_says_how_many_switches_are_on() {
-    let (mut game, _) = world();
-    assert_eq!(options::battle_view_word(&game), "None on");
+    let (mut game, assets) = world();
+    let word = |game: &mut Game| options::battle_view_word(&Ctx { game, assets: &assets });
+    assert_eq!(word(&mut game), "None on");
     game.prefs.battle_zoomed_out = true;
-    assert_eq!(options::battle_view_word(&game), "1 of 2 on");
+    assert_eq!(word(&mut game), "1 of 2 on");
     game.prefs.minimap_view = Some(true);
-    assert_eq!(options::battle_view_word(&game), "Both on");
+    assert_eq!(word(&mut game), "Both on");
     game.prefs.battle_zoomed_out = false;
     game.prefs.minimap_view = Some(false);
-    assert_eq!(options::battle_view_word(&game), "None on");
+    assert_eq!(word(&mut game), "None on");
 }

@@ -264,7 +264,8 @@ impl OptionsScreen {
                 let word = quirk_fixes_word(ctx.game, true);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
             } else if matches!(row.setting, Setting::BattleView) {
-                pen.body(canvas, row.state_x, row.label_at.1, &battle_view_word(ctx.game), font::TEXT);
+                // [D] #267; the state words of `Screen_DisplayOptions` 0x004152EA, drawn the same way.
+                pen.body(canvas, row.state_x, row.label_at.1, &battle_view_word(ctx), font::TEXT);
             } else if !row.is_button() {
                 let word = state_word(row, ctx);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
