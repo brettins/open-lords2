@@ -267,6 +267,7 @@ impl BattlefieldScreen {
             let live = ctx.game.battle.take().expect("tested above");
             // C245: a skirmish starts from setup/, local and never deferred.
             debug_assert!(!live.deferred && !ctx.game.net.lockstep, "a skirmish in a network game");
+            crate::engagement::rally_out(&mut ctx.game.kingdom, &live.runner);
             let side = ctx.game.battle_master.local_side();
             let other = if side == l2_sim::SIDE_A { l2_sim::SIDE_B } else { l2_sim::SIDE_A };
             let ending = crate::screens::ratings::ending_of(live.conclusion, side);

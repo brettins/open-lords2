@@ -159,6 +159,7 @@ impl SetupScreen {
             ),
         };
         runner.ai.quirks = ctx.game.own_quirks();
+        crate::engagement::rally_in(&ctx.game.kingdom, &mut runner);
         // Battle_Start 0x004778A0: the tables and selectors stay as this battle left them.
         let s = runner.session();
         ctx.game.kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);

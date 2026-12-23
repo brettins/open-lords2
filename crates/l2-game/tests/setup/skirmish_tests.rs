@@ -138,6 +138,17 @@ fn a_skirmish_battle_plays_by_the_bugs_page() {
     assert!(b.runner.ai.quirks.reproduces(l2_net::Quirk::MopUpIgnoresOrders));
 }
 
+/// B295: a skirmish reads the rally request the last battle left. Ablation: `rally_in` in `skirmish_start.rs`.
+#[test]
+fn a_skirmish_starts_with_the_rally_request_the_last_battle_left() {
+    let (mut game, assets) = world!();
+    game.kingdom.campaign.ai_rally = (true, 33, 41);
+    let mut s = page12(&mut game, &assets);
+    click(&mut s, &mut game, &assets, 600, 440);
+    let ai = &game.battle.as_ref().expect("the skirmish raised a battle").runner.ai;
+    assert_eq!((ai.rally_request, ai.rally_x, ai.rally_y), (true, 33, 41));
+}
+
 #[test]
 fn go_raises_the_battlefield_with_the_two_armies_the_page_is_showing() {
     let (mut game, assets) = world!();
