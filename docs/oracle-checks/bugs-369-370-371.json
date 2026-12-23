@@ -1,0 +1,10 @@
+{ "reviewed": "7415a093b75fdaae093e1b16dc56e699188444d7",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 26,
+      "address": "0x00479B58", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 256,
+      "address": "0x004BC346", "verdict": "match",
+      "note": "" }
+  ] }

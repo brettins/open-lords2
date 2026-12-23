@@ -167,7 +167,7 @@ impl Order for SetQuirk {
             return;
         }
         game.kingdom.options.quirks.set_reproduced(self.quirk, self.reproduced);
-        // #370: a battle copies the rules at its start (fight_session.rs, skirmish_start.rs, save/codec.rs); a tick in it reaches it.
+        // [D] ours, C315, #370: a battle copies the rules at its start (fight_session.rs, skirmish_start.rs, save/codec.rs); a tick in it reaches it.
         if let Some(b) = game.battle.as_mut() {
             b.runner.ai.quirks = game.kingdom.options.quirks;
         }

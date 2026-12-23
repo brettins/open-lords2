@@ -118,8 +118,7 @@ fn last_pitch(fine: bool) -> i32 {
     OptionsScreen::quirk_hit(fine, 0, 1).y - OptionsScreen::quirk_hit(fine, 0, 0).y
 }
 
-/// #371: the large list keeps rows 10 apart and scrolls to its end.
-/// Ablation: FINE back to a pitch of 9 with 34 lines.
+/// #371: the large list keeps rows 10 apart and scrolls to its end; ablation: FINE back to a pitch of 9 with 34 lines.
 #[test]
 fn the_fine_list_keeps_its_row_height_and_scrolls() {
     assert!(last_pitch(true) >= 10);
