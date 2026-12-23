@@ -91,7 +91,7 @@ impl Quirk {
             }
             // B295; l2-game engagement/fight/fight_session.rs.
             Quirk::AiRallyOutlivesBattle => {
-                "A computer lord who called for a rally when a battle ended sends his first archers of the next battle toward the old battle's spot. Fixed: every battle starts with no call."
+                "A computer lord who called for a rally when a battle ended sends his first missile unit of the next battle toward the old battle's spot. Fixed: every battle starts with no call."
             }
         }
     }

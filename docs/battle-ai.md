@@ -1024,7 +1024,7 @@ between two computer lords, but it
   battle that had not resolved after sixty thousand frames with two peasants
   standing untouched two cells away. The original's state-4 handler
   (`BattleMan_StateMelee`, `0x004831D8`) sends the winner to state 8 (chase), not 0
-  (`00480000.c:1388`); `combat/melee.rs` does the same. B277.
+  (`00480000.c:1388`) [V]; `crates/l2-sim/src/runner/combat/melee.rs` sends the unit's men to chase when the melee ends [I]. B277 in `docs/bugs.md` is the bug this feeds.
 
 * **Still not driven.** `l2-sim::missile` resolves a hit and nothing calls it —
   no reload counter, no flight, no arrow. A unit ordered to shoot enters state
