@@ -150,3 +150,26 @@ fn the_window_frame_covers_the_map_under_it() {
     );
 }
 
+
+/// #122, C284 `[D]`: the tip over a wide frame is drawn beside the click, in the 640 the message screen
+/// centres. Ablation: drop `- canvas.origin` in `draw_tip` and the box lands `origin` columns right.
+#[test]
+fn a_floating_tip_on_a_wide_frame_is_drawn_beside_the_click() {
+    let (mut g, mut a, mut m) = world();
+    a.frame_w = 853;
+    g.prefs.tool_tips = false;
+    g.prefs.tip_screens = false;
+    let paint = |g: &mut Game, a: &Assets, m: &mut Machine| {
+        let mut canvas = l2_view::Canvas::new(853, 480);
+        m.draw(&Ctx { game: g, assets: a }, &mut canvas);
+        canvas
+    };
+    let bare = paint(&mut g, &a, &mut m);
+    message::post_tip(&mut g, 0xE6, (600, 150));
+    open_the_scroll(&mut m, &mut g, &a);
+    let tipped = paint(&mut g, &a, &mut m);
+    let columns: Vec<i32> =
+        (0..853).filter(|&x| (182..230).any(|y| tipped.pixels[y * 853 + x as usize] != bare.pixels[y * 853 + x as usize])).collect();
+    let (first, last) = (*columns.first().expect("the tip is drawn"), *columns.last().unwrap());
+    assert!((first - 432).abs() <= 8 && (last - 608).abs() <= 8, "the tip spans {first}..{last}, the click is at 600");
+}

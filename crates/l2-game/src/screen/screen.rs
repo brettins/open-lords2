@@ -35,6 +35,16 @@ pub trait Screen {
         Transition::Stay
     }
 
+    /// `Map_EdgeScroll` (`0x00432221`) runs `Map_ScrollStep` (`0x00431F59`) before it returns 1 and
+    /// `Screen_FrameInput`'s 0x04 arm closes the panel [V]: the machine calls this on the screen it uncovers. #128.
+    fn edge_step(&mut self, _ctx: &mut Ctx) {}
+
+    /// The campaign map's view, for a test to read.
+    #[cfg(test)]
+    fn campaign_view(&self) -> Option<l2_view::campaign::Viewport> {
+        None
+    }
+
     fn take_redraw(&mut self) -> bool {
         false
     }

@@ -297,23 +297,19 @@ impl Screen for MapScreen {
         // **`Map_ScrollThrottle` (`0x004BBBE3`)** — the map does not step on
         // every frame the pointer is at the edge. See
         // [`MapScreen::scroll_interval_ticks`].
-        // Map_ScrollThrottle 0x004BBBE3 reads g_optScrollSpeed, which screen 0x21 writes.
-        if ctx.game.prefs.scroll_speed != self.prefs_scroll {
-            self.prefs_scroll = ctx.game.prefs.scroll_speed;
-            self.set_scroll_speed(self.prefs_scroll);
-        }
-        let every = self.scroll_interval_ticks();
-        self.scroll_wait = self.scroll_wait.saturating_sub(1);
-        // arm: 0x00432221/map-edge-scroll hover-at-edge
-        if self.scroll_wait == 0 && every != u32::MAX {
-            if let Some(dir) = ctx.game.scroll_dir {
-                self.scroll_wait = every;
-                if self.scroll(dir) {
-                    self.scrolled = true;
-                }
-            }
-        }
+        // Map_EdgeScroll 0x00432221 -> Map_ScrollStep 0x00431F59: `MapScreen::scroll_tick`.
+        self.scroll_tick(ctx.game);
         Transition::Stay
+    }
+
+    // Map_ScrollThrottle 0x004BBBE3 inside Map_ScrollStep 00430000.c:93; g_screenId is still 4, so no +2 [V]. #128.
+    fn edge_step(&mut self, ctx: &mut Ctx) {
+        self.scroll_tick(ctx.game);
+    }
+
+    #[cfg(test)]
+    fn campaign_view(&self) -> Option<Viewport> {
+        Some(self.view)
     }
 
     /// Everything here used to sit in [`MapScreen::update`], which the machine

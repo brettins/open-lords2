@@ -333,16 +333,25 @@ use crate::shell::REPORT_GROUP as EVENT_GROUP;
 const EVENT_NOUN_SACK: usize = 2;
 const EVENT_NOUN_ANIMAL: usize = 4;
 
-/// `Msg_DrawWindow`'s (`0x0047309E`) category-4 arm places the box from `DAT_0053F0A0`/
+/// The tip window's top-left in frame columns, `at` being frame columns too.
+/// `Msg_DrawWindow` (`0x0047309E`)'s category-4 arm keeps the box in x `0x50..=0xF0` of a 640 frame [V]; a
+/// wider frame moves the right-hand limit and the flip with the widened map area. [D] ours, C284, #122.
+pub fn tip_corner(at: (i32, i32), frame_w: i32) -> (i32, i32) {
+    let (ax, ay) = at;
+    let extra = crate::screen::Frame::wide_origin(frame_w);
+    let x = if ax < 0xF1 + extra { ax + 0x20 } else { ax - 0xA8 }.clamp(0x50, 0xF0 + extra);
+    let y = if ay < 0xF1 { ay + 0x20 } else { ay - 0x50 }.clamp(0x50, 0xF0);
+    (x, y)
+}
+
+/// `Msg_DrawWindow` (`0x0047309E`) places the category-4 box from `DAT_0053F0A0`/
 /// `DAT_0053F09C`, latched at the click, not from the pointer [V]. C284.
 pub(super) fn draw_tip(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Record) {
     if record.category != category::TIP {
         return;
     }
-    let (ax, ay) = ctx.game.messages.tip_at();
-    let (mx, my) = (ax - canvas.origin, ay);
-    let x = if mx < 0xF1 { mx + 0x20 } else { mx - 0xA8 }.clamp(0x50, 0xF0);
-    let y = if my < 0xF1 { my + 0x20 } else { my - 0x50 }.clamp(0x50, 0xF0);
+    let (x, y) = tip_corner(ctx.game.messages.tip_at(), canvas.width as i32);
+    let x = x - canvas.origin;
     pen.window(canvas, x, y, 0xB, 3, BOX_SET);
     pen.body_centred(canvas, x, y + 0x10, 0xB0, &label(ctx, record.group), font::TEXT);
 }

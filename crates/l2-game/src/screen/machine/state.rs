@@ -74,6 +74,11 @@ impl Machine {
         self.stack.iter().map(|s| s.id()).collect()
     }
 
+    #[cfg(test)]
+    pub(crate) fn campaign_view(&self) -> Option<l2_view::campaign::Viewport> {
+        self.stack.iter().find_map(|s| s.campaign_view())
+    }
+
     pub fn top_id(&self) -> Option<ScreenId> {
         self.stack.last().map(|s| s.id())
     }
