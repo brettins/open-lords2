@@ -154,7 +154,7 @@ impl SetupScreen {
             // go back to 2; the two custom musters it draws instead
             // (`FUN_0042130F`, `FUN_00420DE4`) are not built.
             (SetupPage::Skirmish | SetupPage::SkirmishMulti, 1) => {
-                self.skirmish.toggle_custom();
+                self.skirmish.toggle_custom(&self.troops);
                 Transition::Stay
             }
             (SetupPage::Skirmish, 2) => self.go_skirmish(ctx),

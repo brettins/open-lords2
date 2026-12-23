@@ -9,7 +9,7 @@ use l2_game::screens::setup::skirmish::{
 use l2_game::screens::setup::{SetupPage, SetupScreen};
 use l2_game::screen::{ScreenId, Transition};
 
-fn table() -> TroopsTable {
+pub(crate) fn table() -> TroopsTable {
     let mut rows = Vec::new();
     for r in 0..55u16 {
         let mut row = [[[0i16; 11]; 5]; 2];

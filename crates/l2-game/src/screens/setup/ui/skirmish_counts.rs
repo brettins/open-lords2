@@ -79,10 +79,16 @@ impl Skirmish {
     /// row. So the allowance is the row's own strength, respent.
     pub fn spare_strength(&self, table: &TroopsTable) -> i32 {
         let row = table.counts(self.kind, self.row, self.side_of(true), self.difficulty[0]);
-        let allowance: i32 =
-            row.iter().zip(STRENGTH_WEIGHT).map(|(&c, w)| c as i32 * w).sum();
         let now = self.edited.unwrap_or(row);
-        allowance - now.iter().zip(STRENGTH_WEIGHT).map(|(&c, w)| c as i32 * w).sum::<i32>()
+        self.allowance(table) - now.iter().zip(STRENGTH_WEIGHT).map(|(&c, w)| c as i32 * w).sum::<i32>()
+    }
+
+    /// `DAT_0051FBBC`: the strength the last fill gave the table row, or what *Cust.* kept.
+    pub(crate) fn allowance(&self, table: &TroopsTable) -> i32 {
+        self.held_strength.unwrap_or_else(|| {
+            let row = table.counts(self.kind, self.row, self.side_of(true), self.difficulty[0]);
+            row.iter().zip(STRENGTH_WEIGHT).map(|(&c, w)| c as i32 * w).sum()
+        })
     }
 
     /// **`FUN_0042C4E2` (`0x0042C4E2`, `00420000.c:4821-4837`)** — may one
