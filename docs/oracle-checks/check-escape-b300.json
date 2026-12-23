@@ -1,4 +1,4 @@
-{ "reviewed": "785bfba1a8cdaf4daee999b2082a6008e93adb40",
+{ "reviewed": "85ddc658f48a9ab7c5ddb5fb263403680efa8b79",
   "date": "2026-12-22",
   "behaviours": [
     { "file": "crates/l2-game/src/screen/machine/state.rs", "line": 185,
