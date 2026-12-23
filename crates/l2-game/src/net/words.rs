@@ -26,7 +26,7 @@ pub fn handed_over(who: &str, fallen: bool) -> Option<String> {
     (!fallen).then(|| format!("The computer now plays {who}'s realm."))
 }
 
-/// The joiner's words for a refusal; the host sent the list, so `ours` is the host's.
+/// `[D]` #123: the joiner's words for a refusal; the host sent the list, so `ours` is the host's.
 pub fn refusal(e: &LobbyError) -> String {
     let LobbyError::Incompatible(why) = e else { return e.to_string() };
     if why.is_empty() {
@@ -53,13 +53,21 @@ pub fn no_seat(why: NoSeat) -> String {
     }
 }
 
-/// The host's line for a join it turned away. `why` is [`mismatch`] or [`NoSeat`]'s reason.
+/// `[D]` #123: the host's line for a join it turned away. `why` is [`mismatch`] or [`NoSeat`]'s reason.
 pub fn turned_away(who: &str, why: &str) -> String {
     let who = if who.is_empty() { "Someone" } else { who };
-    format!("Refused {who}: {why}")
+    let who: String = who.chars().take(l2_net::MAX_NAME).collect();
+    format!("{REFUSED} {who}: {why}")
 }
 
-/// Whose copy is older, from the host's side; `ours` is the host's, `theirs` the joiner's.
+const REFUSED: &str = "Refused";
+
+/// `[D]` #123: whether `line` is a [`turned_away`] line.
+pub fn is_turned_away(line: &str) -> bool {
+    line.strip_prefix(REFUSED).is_some_and(|rest| rest.starts_with(' '))
+}
+
+/// `[D]` #123: whose copy is older, from the host's side; `ours` is the host's, `theirs` the joiner's.
 pub fn mismatch(why: &[Mismatch]) -> &'static str {
     for m in why {
         match m {
@@ -77,20 +85,21 @@ pub fn mismatch(why: &[Mismatch]) -> &'static str {
             _ => {}
         }
     }
-    "different build"
+    "a different build"
 }
 
-/// The host's reason for a join the lobby refused before Start.
-pub fn lobby_refusal(e: &LobbyError) -> Option<&'static str> {
+/// `[D]` #123: the host's reason for a join the lobby refused before Start.
+pub fn lobby_refusal(e: &LobbyError, who: &str) -> Option<&'static str> {
     match e {
         LobbyError::Incompatible(why) => Some(mismatch(why)),
+        LobbyError::BadName(_) if who.is_empty() || who.len() > l2_net::MAX_NAME => Some("name not allowed"),
         LobbyError::BadName(_) => Some("name taken"),
         LobbyError::Full => Some("game full"),
         _ => None,
     }
 }
 
-/// The host's reason for a join after Start.
+/// `[D]` #123: the host's reason for a join after Start.
 pub fn late_refusal(why: &Result<NoSeat, &[Mismatch]>) -> &'static str {
     match why {
         Ok(NoSeat::Retired) => "the computer took over",
@@ -147,5 +156,17 @@ mod tests {
         assert_eq!(mismatch(&[Mismatch::Protocol { ours: 12, theirs: 11 }]), "their copy is older");
         assert_eq!(turned_away("", "name taken"), "Refused Someone: name taken");
         assert_eq!(turned_away("Matilda", "game full"), "Refused Matilda: game full");
+        assert!(is_turned_away(&turned_away("Matilda", "game full")));
+        assert!(!is_turned_away("Matilda is back."));
+        assert_eq!(turned_away(&"W".repeat(500), "x").len(), "Refused : x".len() + l2_net::MAX_NAME);
+    }
+
+    /// `[D]` #123. Ablation: the length arm of `lobby_refusal`.
+    #[test]
+    fn a_bad_name_is_not_called_taken() {
+        let bad = LobbyError::BadName(String::new());
+        assert_eq!(lobby_refusal(&bad, "Matilda"), Some("name taken"));
+        assert_eq!(lobby_refusal(&bad, ""), Some("name not allowed"));
+        assert_eq!(lobby_refusal(&bad, &"W".repeat(l2_net::MAX_NAME + 1)), Some("name not allowed"));
     }
 }

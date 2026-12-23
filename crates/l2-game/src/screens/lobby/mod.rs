@@ -17,6 +17,7 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::setup::SetupPage;
 use crate::text::FontMetrics;
 
+pub use entry::BUILD_Y;
 pub use item::{Item, Page};
 pub use room::{blocker, message, next_holder, reach_text, realm_at, settings_lines, turned_y, waiting_for, CODE_CAPTION};
 

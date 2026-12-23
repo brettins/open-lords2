@@ -331,8 +331,10 @@ impl Driver {
                 }
                 // A host refuses a joiner and carries on.
                 Err(e) => {
-                    if let (Some(why), Some(who)) = (words::lobby_refusal(&e), joiner) {
-                        self.turned_away = Some(words::turned_away(&who, why));
+                    if let Some(who) = joiner {
+                        if let Some(why) = words::lobby_refusal(&e, &who) {
+                            self.turned_away = Some(words::turned_away(&who, why));
+                        }
                     }
                 }
             }

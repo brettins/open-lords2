@@ -197,9 +197,7 @@ impl Live {
             let fallen = words::fallen(game, slot);
             game.issue(ToComputer { realm });
             if let Some(line) = words::handed_over(&name_of(game, slot), fallen) {
-                if game.net.notice.as_ref().is_none_or(|(n, _)| n.starts_with("Refused ")) {
-            game.net.notice = Some((line, NOTICE));
-        }
+                game.net.notice = Some((line, NOTICE));
             }
         }
         for (peer, _) in self.peers.iter().filter(|&&(_, s)| s == slot) {
@@ -210,7 +208,6 @@ impl Live {
 
     /// C260: a `Join` after `Start`. A dropped seat's install is taken back; one the
     /// computer took is told so; anyone else is told the game has started.
-    /// #123: a build or mods that differ are refused with the lobby's reasons.
     pub(super) fn knock(&mut self, game: &mut Game, peer: PeerId, join: &Join) {
         self.strangers.retain(|&p| p != peer);
         let host = super::super::start::hello(&game.kingdom.tables, 0, PlayerSlot::new(0));
@@ -232,7 +229,9 @@ impl Live {
             _ => Err(why.as_slice()),
         };
         let line = words::turned_away(&join.name, words::late_refusal(&reason));
-        game.net.notice = Some((line, NOTICE));
+        if game.net.notice.as_ref().is_none_or(|(n, _)| words::is_turned_away(n)) {
+            game.net.notice = Some((line, NOTICE));
+        }
         self.send(peer, &answer);
         let _ = self.transport.flush();
         self.transport.disconnect(peer);

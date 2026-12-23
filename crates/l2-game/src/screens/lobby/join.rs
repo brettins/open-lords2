@@ -263,3 +263,27 @@ fn name_rect() -> Rect {
 fn shield_rect() -> Rect {
     Rect::new(SHIELD_X, SHIELD_Y, SHIELD_W, SHIELD_H)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use l2_net::NoSeat;
+
+    /// `[D]` #123. Ablation: the `asked` flag in `refused`; the `Name` comparison.
+    #[test]
+    fn a_name_refusal_moves_the_caret_to_the_name_once() {
+        let mut page = JoinPage::new("Richard");
+        let taken = crate::net::words::no_seat(NoSeat::Name);
+        page.refused(Some(&taken));
+        assert!(matches!(page.focus, Focus::Name));
+        page.focus = Focus::Target;
+        page.refused(Some(&taken));
+        assert!(matches!(page.focus, Focus::Target), "the same refusal does not pull it again");
+        page.refused(None);
+        page.refused(Some(&taken));
+        assert!(matches!(page.focus, Focus::Name), "a new refusal does");
+        page.focus = Focus::Target;
+        page.refused(Some(&crate::net::words::no_seat(NoSeat::Full)));
+        assert!(matches!(page.focus, Focus::Target));
+    }
+}

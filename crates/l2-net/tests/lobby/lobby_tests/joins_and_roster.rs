@@ -94,7 +94,6 @@ fn a_full_game_refuses_the_next_arrival() {
     assert_eq!(t.host.roster().len(), l2_net::MAX_PLAYERS);
 }
 
-/// What the host sends one peer after `join` was received from it.
 fn answers_to(t: &mut Table, peer: u32, name: &str) -> Vec<Message> {
     let mut client = Lobby::join(hello(2), name).unwrap();
     client.greet().unwrap();

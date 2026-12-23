@@ -209,10 +209,10 @@ fn the_refusal_line_and_the_build_line_fit() {
     assert!(rows <= 2, "a name at the typed limit wraps to {rows} rows");
     let high = line;
     let window_foot = 0x40 + 0x14 * 16;
-    for (seated, blocked) in [(1, false), (2, true), (5, true), (5, false)] {
-        let y = l2_game::screens::lobby::turned_y(0xC4, seated, high, blocked);
-        assert!(y + high <= window_foot, "{seated} seated, blocked {blocked}: line at {y}");
-        assert!(seated < 5 || y >= 0x13C + 0x18, "five rows leave no gap above the buttons: {y}");
+    for (seated, blocked, tall) in [(1, false, 1), (2, true, 1), (5, true, 1), (5, false, 1), (5, true, 2), (4, true, 3)] {
+        let y = l2_game::screens::lobby::turned_y(0xC4, seated, high * tall, blocked);
+        assert!(y + high * tall <= window_foot, "{seated} seated, blocked {blocked}, {tall} rows: line at {y}");
+        assert!(seated < 5 || tall > 1 || y >= 0x13C + 0x18, "five rows leave no gap above the buttons: {y}");
     }
-    assert!(0x130 + 0x18 + 0x10 + line <= 0x40 + 0x14 * 16, "the build line stays inside the window");
+    assert!(l2_game::screens::lobby::BUILD_Y + line <= window_foot, "the build line stays inside the window");
 }

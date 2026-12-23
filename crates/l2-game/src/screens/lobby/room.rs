@@ -3,7 +3,7 @@
 
 use l2_view::Canvas;
 
-use super::draw::{self, Heading, Look, Pens, BUTTON_H, BUTTON_W, LEFT, WIDTH};
+use super::draw::{self, Heading, Look, Pens, BUTTON_H, BUTTON_W, LEFT, LOBBY_WINDOW, WIDTH};
 use super::Item;
 use crate::input::Rect;
 use crate::net::{Link, Phase, PortMap, DEFAULT_PORT};
@@ -30,7 +30,8 @@ pub fn turned_y(roster_y: i32, seated: i32, height: i32, blocked: bool) -> i32 {
     if below + height <= BUTTON_Y - 2 {
         return below;
     }
-    CAPTION_Y + if blocked { height } else { 0 }
+    let (_, top, _, rows) = LOBBY_WINDOW;
+    (CAPTION_Y + if blocked { height } else { 0 }).min(top + rows * 16 - height)
 }
 
 /// The host's whereabouts, one sentence: the relay's refusal (C254) and the

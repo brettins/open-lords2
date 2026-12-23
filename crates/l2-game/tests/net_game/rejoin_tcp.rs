@@ -150,6 +150,7 @@ fn late() {
     seats[0].game.net.computer_plays = true;
     let frozen = seats[0].tick();
     kit::until(&mut seats, &assets, "the host plays on", |s| s[0].tick() > frozen + 50);
+    seats[0].game.net.notice = None;
     let why = knock(&mut seats, &assets, Seat::joiner("Matilda", 1, port)).unwrap_err();
     assert_eq!(why, "That game went on without you: the computer plays your realm now.");
     let told = |s: &[Seat]| s[0].game.net.notice.as_ref().map(|n| n.0.clone());
@@ -158,6 +159,11 @@ fn late() {
     let why = knock(&mut seats, &assets, Seat::joiner("Geoffrey", 7, port)).unwrap_err();
     assert_eq!(why, "That game has already started without you.");
     assert_eq!(told(&seats).as_deref(), Some("Refused Geoffrey: game started"));
+    seats.pop();
+    let shown = seats[0].game.net.notice.take().map(|(_, t)| ("Matilda is back.".to_string(), t));
+    seats[0].game.net.notice = shown;
+    knock(&mut seats, &assets, Seat::joiner("Geoffrey", 7, port)).unwrap_err();
+    assert_eq!(told(&seats).as_deref(), Some("Matilda is back."), "a refusal does not replace another notice");
     seats.pop();
     let at = seats[0].tick();
     kit::until(&mut seats, &assets, "the host is undisturbed", |s| s[0].tick() > at + 50);
