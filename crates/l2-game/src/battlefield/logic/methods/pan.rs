@@ -13,7 +13,7 @@ pub fn view_box(cam: Camera) -> Rect {
     let (w, last) = (cam.wide, DIM as i32 - 1);
     let (cx, cy) = (cam.x as i32, cam.y as i32);
     let (x0, x1) = ((cx + w.first()).clamp(0, last), (cx + w.last()).clamp(0, last));
-    let (y0, y1) = ((cy + w.first_row()).clamp(0, last), (cy + w.last_row()).clamp(0, last));
+    let (y0, y1) = ((cy + w.first_row()).clamp(0, last), (cy + w.last_drawn_row()).clamp(0, last));
     Rect::new(OVERVIEW.x + x0 * 2, OVERVIEW.y + y0 * 2, (x1 - x0 + 1) * 2, (y1 - y0 + 1) * 2)
 }
 

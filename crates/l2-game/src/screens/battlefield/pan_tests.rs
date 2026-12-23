@@ -78,7 +78,7 @@ fn the_box_is_the_cells_the_view_draws_at_640_wide_and_zoomed() {
     };
     let (ox, oy) = (OVERVIEW.x, OVERVIEW.y);
     assert_eq!(at(640, false, (30, 30)), Rect::new(ox + 60, oy + 60, 30, 28), "15 x 14 cells");
-    assert_eq!(at(960, false, (30, 30)), Rect::new(ox + 50, oy + 60, 50, 28), "25 columns, five left of the camera's");
+    assert_eq!(at(960, false, (30, 30)), Rect::new(ox + 50, oy + 60, 50, 30), "25 columns, five left of the camera's, 14 rows and the part-row (#213)");
     assert_eq!(at(640, true, (30, 30)), Rect::new(ox + 44, oy + 46, 60, 56), "30 x 28 cells round the window");
     assert_eq!(at(640, false, (-9, -9)), Rect::new(ox, oy, 30, 28), "the field's corner");
     assert_eq!(at(640, false, (99, 99)), Rect::new(ox + 130, oy + 132, 30, 28), "the far corner");

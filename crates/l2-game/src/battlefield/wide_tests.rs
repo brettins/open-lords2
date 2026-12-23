@@ -120,3 +120,17 @@ fn input_follows_the_west_end_and_the_last_line() {
     b.fit(640, false);
     assert!(!b.view().contains(0, 472), "at 640 the field stops at 472");
 }
+
+/// #213: at the south limit the lines under row 79 are the field's edge: no hover, no order.
+/// Ablation, run: `view` without the `y1` cut holds the pointer at line 476 on row 79.
+#[test]
+fn the_lines_under_the_last_row_are_not_the_field() {
+    let mut b = battle();
+    b.fit(853, false);
+    b.look_at((40, 79));
+    let (left, edge) = (b.wide.left, b.wide.y(DIM as i32 - b.cam.1));
+    assert!(edge < 480, "row 79 ends above the frame's last line");
+    assert!(b.view().contains(left + 100, edge - 1) && !b.view().contains(left + 100, edge));
+    b.look_at((40, 40));
+    assert!(b.view().contains(left + 100, 479));
+}

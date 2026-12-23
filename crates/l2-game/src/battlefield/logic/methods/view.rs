@@ -164,7 +164,9 @@ impl LiveBattle {
         let r = view_of(w);
         let x0 = r.x.max(w.x(-self.cam.0) / w.scale);
         let x1 = (r.x + r.w).min(w.x(DIM as i32 - self.cam.0) / w.scale);
-        Rect::new(x0, r.y, x1 - x0, r.h)
+        // #213: the part-row's lines below row 79 are the field's edge, not a cell.
+        let y1 = (r.y + r.h).min(w.y(DIM as i32 - self.cam.1) / w.scale);
+        Rect::new(x0, r.y, x1 - x0, y1 - r.y)
     }
 
     /// C300: refit to a frame `frame_w` wide; the camera keeps the original
@@ -377,6 +379,7 @@ impl LiveBattle {
 
 }
 
+/// #213, C305 `[D]` ours: `VIEW` to the frame's last line on a wide frame.
 fn view_of(w: l2_view::scene::Wide) -> Rect {
     Rect::new(VIEW.x + w.frame_left(), VIEW.y, VIEW.w - w.frame_left(), VIEW.h + w.foot)
 }

@@ -66,13 +66,13 @@ impl Wide {
         // [D] C305, #177: a part-column falls at the frame's left edge, never beside the panel.
         let margin = if (spare - side) % TILE == 0 { spare - side } else { side };
         let shift = right - VIEW_COLS as i32 * TILE - margin - ORIGIN_X;
-        let foot = if extra > 0 { crate::canvas::HEIGHT as i32 - ORIGIN_Y - VIEW_ROWS as i32 * TILE } else { 0 };
+        let foot = if extra > 0 { crate::canvas::HEIGHT as i32 - FIELD_CLIP.y1 } else { 0 };
         Wide { left, shift, right, top: ORIGIN_Y * scale, rows, drop, scale, foot }
     }
 
     /// #270, C305 `[D]` ours: at the west limit the part-column's width goes to the panel, so cell 0 meets the frame's left edge.
     pub fn placed(self, cam_x: i32) -> Wide {
-        let (lo, hi) = (-self.first_whole(), DIM as i32 - 1 - self.last_whole());
+        let (lo, hi) = self.limits_x();
         if hi <= lo || cam_x > lo {
             return self;
         }
@@ -115,6 +115,11 @@ impl Wide {
         self.first_row() + self.rows - 1
     }
 
+    /// #213: the last row drawn, the part-row under the whole ones included.
+    pub fn last_drawn_row(self) -> i32 {
+        self.last_row() + i32::from(self.foot > 0)
+    }
+
     /// Screen x of column `col` from the camera's.
     pub fn x(self, col: i32) -> i32 {
         ORIGIN_X + self.shift + col * TILE
@@ -129,12 +134,18 @@ impl Wide {
         Clip::new(ORIGIN_X + self.left, self.top, self.right, self.top + self.rows * TILE + self.foot * self.scale)
     }
 
+    /// `FUN_0047ED34`'s west and east camera limits: cell 0 and cell 79 each whole.
+    fn limits_x(self) -> (i32, i32) {
+        (-self.first_whole(), DIM as i32 - 1 - self.last_whole())
+    }
+
     /// `FUN_0047ED34`'s clamp for this width: every column drawn whole is on the
     /// field, so cell 0 and cell 79 can each be seen whole. C291: a view wider
     /// than the 80 cells, zoomed out past a 1440 frame, centres them.
     pub fn camera(self, x: i32, y: i32) -> Camera {
         let fit = |v: i32, lo: i32, hi: i32| if hi < lo { (lo + hi) / 2 } else { v.clamp(lo, hi) };
-        let x = fit(x, -self.first_whole(), DIM as i32 - 1 - self.last_whole());
+        let (lo, hi) = self.limits_x();
+        let x = fit(x, lo, hi);
         let y = fit(y, -self.first_row(), DIM as i32 - 1 - self.last_row());
         Camera { x: x.max(0) as usize, y: y.max(0) as usize, wide: self.placed(x) }
     }
@@ -197,7 +208,7 @@ mod tests {
         for fw in [853, 960, 1706] {
             for scale in [1, 2] {
                 let w = Wide::span(Wide::extra(fw), scale);
-                if DIM as i32 - 1 - w.last_whole() <= -w.first_whole() {
+                if w.limits_x().1 <= w.limits_x().0 {
                     continue;
                 }
                 let west = w.camera(-99, 0);
@@ -216,6 +227,7 @@ mod tests {
     fn a_wide_field_runs_to_the_frames_last_line_and_640_keeps_472() {
         assert_eq!(Wide::of(640).clip(), FIELD_CLIP);
         assert_eq!(Wide::far(640).clip().y1, 472 * 2);
+        assert_eq!((Wide::of(640).last_drawn_row(), Wide::of(853).last_drawn_row()), (13, 14));
         for fw in [853, 960, 2560] {
             assert_eq!(Wide::of(fw).clip().y1, 480, "{fw}");
             assert_eq!(Wide::far(fw).clip().y1, 480 * 2, "{fw}: zoomed out, in the fine plane");

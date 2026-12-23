@@ -24,7 +24,7 @@ use crate::turn::{self, TurnStep};
 pub(super) fn draw_placeholder_field(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink, cam: Camera) {
     let view = field_rect(cam);
     canvas.fill_rect(view.x, view.y, view.w, view.h, ink.background);
-    for row in cam.wide.first_row()..=cam.wide.last_row() {
+    for row in cam.wide.first_row()..=cam.wide.last_drawn_row() {
         for col in cam.wide.first()..=cam.wide.last() {
             let (cx, cy) = (cam.x as i32 + col, cam.y as i32 + row);
             if !(0..l2_sim::terrain::DIM as i32).contains(&cx) || !(0..l2_sim::terrain::DIM as i32).contains(&cy) {
