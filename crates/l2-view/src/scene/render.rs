@@ -186,6 +186,7 @@ pub fn draw_figures(
                     // knight's body never follows the shuffle — only the men
                     // on foot do. The horse sheet reads `dirc` too.
                     Anim::Idle if f.troop == Troop::Knights => f.facing,
+                    Anim::Shooting => shooting_facing(assets.bow_by_arrow.get(), runner, i),
                     _ => f.facing_drawn,
                 };
                 figures::frame(f.troop, f.anim, facing, figures::pose_of(runner, i))
@@ -476,3 +477,15 @@ pub fn follow(runner: &BattleRunner) -> Camera {
         .unwrap_or_else(|| Camera::centred_on(DIM / 2, DIM / 2))
 }
 
+
+/// The facing of the arrow this man looses: `Missile_Spawn` (`0x0046E767`) takes `Dir_FromDelta`, `Missile_SetupLine` (`0x00493CB9`) snaps it to an axis (B324).
+pub(super) fn arrow_facing(runner: &BattleRunner, i: usize) -> Option<u8> {
+    let me = &runner.fighters[i];
+    let aim = runner.shot_aim(i)?;
+    l2_sim::facing::facing_from_delta(aim.0 as i32 - me.x as i32, aim.1 as i32 - me.y as i32)
+}
+
+/// The facing a man is drawn at while he shoots: the arrow's when the switch is set, else his own `facing_drawn`.
+pub(super) fn shooting_facing(by_arrow: bool, runner: &BattleRunner, i: usize) -> u8 {
+    by_arrow.then(|| arrow_facing(runner, i)).flatten().unwrap_or(runner.fighters[i].facing_drawn)
+}

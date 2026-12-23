@@ -79,9 +79,7 @@ impl BattleRunner {
         // `:2043-2047`
         {
             let f = &mut self.fighters[i];
-            if let Some(fc) = facing_from_delta(tx as i32 - sx as i32, ty as i32 - sy as i32) {
-                f.facing = fc;
-            }
+            f.facing = crate::facing::facing_octant(tx as i32 - sx as i32, ty as i32 - sy as i32);
             // `:2106` `Anim_DrawBow()` ends the arm every tick (oracle check 2026-09-17).
             f.anim = Motion::Shooting;
             f.facing_drawn = f.facing;
@@ -114,6 +112,13 @@ impl BattleRunner {
         }
         self.loose_from(i, class, (tx, ty), true);
         false
+    }
+
+    /// Where man `i`'s volley flies, as `closing_aim` with his unit's `targetCell` (`0x00484BF9`).
+    pub fn shot_aim(&self, i: usize) -> Option<(u8, u8)> {
+        let unit = self.sim.figures[self.fighters[i].sim].unit as usize;
+        let cell = if (1..=MAX_UNITS).contains(&unit) { self.units.get(unit).target_cell } else { 0 };
+        self.closing_aim(i, cell)
     }
 
     /// **What state 17 aims at** — `g_battleMen[g_otherBattleMan]`'s
