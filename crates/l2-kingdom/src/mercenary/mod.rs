@@ -389,7 +389,7 @@ mod tests {
         bands.hire(&mut units, &mut counties, &mut realms, b, 2);
         bands.hire(&mut units, &mut counties, &mut realms, other, 3);
 
-        assert_eq!(bands.release_realm(&mut units, 1), 100 + 200);
+        assert!(bands.release_realm(&mut units, 1).is_empty());
         assert!(units.get(a).unwrap().mercenaries.is_none());
         assert!(units.get(b).unwrap().mercenaries.is_none());
         assert!(units.get(other).unwrap().mercenaries.is_some(), "another realm's band stays");

@@ -176,13 +176,18 @@ impl MercenaryBands {
         }
     }
 
-    pub fn release_realm(&mut self, units: &mut Units, realm: u8) -> i32 {
+    /// `Realm_ReleaseMercenaries` (`0x004AD230`): returns the armies left with no men, which the caller destroys.
+    pub fn release_realm(&mut self, units: &mut Units, realm: u8) -> Vec<usize> {
         let ids: Vec<usize> = units
             .iter()
             .filter(|(_, u)| u.owner == realm && u.mercenaries.is_some())
             .map(|(i, _)| i)
             .collect();
-        ids.into_iter().map(|i| self.release(units, i)).sum()
+        ids.into_iter()
+            .filter(|&i| {
+                self.release(units, i);
+                units.get(i).is_some_and(|u| u.men == 0)
+            })
+            .collect()
     }
 }
-

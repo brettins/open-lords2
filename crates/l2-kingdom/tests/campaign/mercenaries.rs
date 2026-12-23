@@ -136,3 +136,25 @@ fn six_unpaid_seasons_desert_four_times_and_then_disband_every_army() {
     assert_eq!(k.realms[1].wages, 0, "with nobody left to pay");
 }
 
+
+/// Issue #296. Ablation: the `destroy(…)` loop over `release_realm` in `apply_bankruptcy`.
+#[test]
+fn an_army_that_was_only_mercenaries_is_destroyed_when_they_desert() {
+    let mut k = kingdom();
+    k.realms[1].gold = 0;
+    let id = army(&mut k, 1, 1, 0, 5, 5);
+    let spare = army(&mut k, 1, 1, 50, 6, 6);
+    k.campaign.mercenaries.set_band_raw(
+        1,
+        l2_kingdom::mercenary::Band { hired_by: id as u16, ..Default::default() },
+    );
+    k.campaign.units.get_mut(id).unwrap().mercenaries =
+        Some(l2_kingdom::Mercenaries { band: 1, troop: TroopType::Pikeman, men: 100 });
+    k.campaign.units.get_mut(id).unwrap().men = 100;
+
+    let mut report = l2_kingdom::report::SeasonReport::new();
+    k.run_pass(Pass::WagesPay, &mut report);
+    assert!(k.campaign.units.get(id).is_none(), "nobody left in it");
+    assert!(k.campaign.units.get(spare).is_some(), "an army with men of its own stays");
+    assert_eq!(k.campaign.mercenaries.get(1).unwrap().hired_by, 0);
+}

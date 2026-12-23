@@ -212,7 +212,19 @@ impl Kingdom {
             // `Realm_ReleaseMercenaries` (`0x004AD230`) — stage 0, and it runs
             // whichever message the release picked.
             A::MercenariesDesert | A::Warned => {
-                self.campaign.mercenaries.release_realm(&mut self.campaign.units, realm);
+                // #296 [D] `Army_Destroy` on an army left with no men (`004a0000.c:5481`).
+                for id in self.campaign.mercenaries.release_realm(&mut self.campaign.units, realm) {
+                    crate::unit::destroy(
+                        &self.tables,
+                        &mut self.campaign.units,
+                        &mut self.counties,
+                        &mut self.realms,
+                        &mut self.campaign.names,
+                        &mut self.campaign.mercenaries,
+                        id,
+                        self.options.difficulty,
+                    );
+                }
             }
             // `Realm_DesertArmies` (`0x004AD0E8`) — stages 1..=4, the four
             // seasons `L2.eng` 271 calls "over a year".
