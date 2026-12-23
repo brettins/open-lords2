@@ -341,8 +341,7 @@ impl BattleRunner {
             }
         }
         self.stand(i);
-        // `BattleMan_Step` (`0x0048F1DD`) writes `dirc` only where the step succeeds, `00480000.c:6585` [D], #208
-        // `BattleMan_Step` writes `dirc` at `00480000.c:6585` only; a refusal that side-stepped began a crossing (`progress.free` clear) and keeps its own turn [D]
+        // `BattleMan_Step` (`0x0048F1DD`) writes `dirc` at `00480000.c:6585` only; a refusal that side-stepped began a crossing (`progress.free` clear) and keeps its own turn [D]
         if !self.enter(i, next) && self.fighters[i].progress.free {
             self.fighters[i].facing = before;
         }
