@@ -1,4 +1,4 @@
-{ "reviewed": "7fa0aaf4f2d41178dcc0b8a653c7c5b4df72ef21",
+{ "reviewed": "c8c976fcdc2b561e6441cd4a1484874217976574",
   "date": "2026-12-23",
   "behaviours": [
     { "file": "crates/l2-game/src/screen/machine/turns.rs", "line": 135,
