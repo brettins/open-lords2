@@ -83,7 +83,7 @@ fn a_move_undoes_the_sweeps_charge_but_not_the_charge_buttons() {
 }
 
 /// B278 (#27): fixed, an order off Mop-Up takes the unit back, through the click's `order_full` and
-/// the Modern verb. Ablation: the `MopUpIgnoresOrders` test in `order_full` or in `run_verb`.
+/// the Modern verb. Ablation: the `MopUpIgnoresOrders` test in `order_full`; in `run_verb` (Hold goes only through it).
 #[test]
 fn a_fixed_mop_up_ends_with_the_next_order() {
     let mut fixed = l2_net::Quirks::FAITHFUL;
@@ -100,6 +100,9 @@ fn a_fixed_mop_up_ends_with_the_next_order() {
         r.charge_all(ME);
         r.command(ME, &men(&r, &[mine]), Verb::Move, (20, 41), None, false);
         assert_eq!(r.units.get(mine).halted, halted, "the verb");
+        r.charge_all(ME);
+        r.command(ME, &men(&r, &[mine]), Verb::Hold, (20, 41), None, false);
+        assert_eq!(r.units.get(mine).halted, halted, "hold");
     }
 }
 

@@ -39,6 +39,7 @@ mod skirmish_file_tests;
 mod skirmish_cust_tests;
 mod skirmish_tests;
 mod skirmish_names_tests;
+mod skirmish_quirk_tests;
 mod title_tests;
 mod held_tests;
 
