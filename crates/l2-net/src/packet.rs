@@ -3,7 +3,7 @@ use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::{Command, PlayerSlot, Tick};
 
 // C311: `MoveUnit` carries `+0x152`, and command 1 (`CombineArmies`) is retired.
-// `[D]` #123: `NoSeat` gains `Name` and `Full`.
+// `[D]` #123: 12 adds `NoSeat::Name` and `NoSeat::Full`.
 pub const PROTOCOL_VERSION: u16 = 12;
 
 pub const DEFAULT_PORT: u16 = 27962;

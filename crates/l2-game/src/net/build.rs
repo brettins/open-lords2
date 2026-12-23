@@ -31,7 +31,7 @@ fn by_saves(mine: Option<(u32, u32)>, host: Option<(u32, u32)>) -> Option<Orderi
 }
 
 /// `[D]` #358: the newer build by release, which the save numbers must not contradict
-/// (a build off `main` can carry either); `None` when the two cannot be ordered.
+/// (a build off `main` can carry the newer release with older saves, or the reverse); `None` when the two cannot be ordered.
 pub(super) fn newer(mine: &str, host: &str) -> Option<Ordering> {
     let (mr, ms) = parts(mine)?;
     let (hr, hs) = parts(host)?;
@@ -74,9 +74,9 @@ pub fn refused_build(mine: &str, host: &str) -> String {
 /// `[D]` #123: this build as the entry page shows it, the numbers a refusal quotes as "Yours".
 pub fn yours() -> String {
     match parts(&super::start::engine()) {
-        Some((release, Some((k, g)))) => format!("Your copy: {release} (saves {k}.{g})"),
+        Some((release, Some((k, g)))) => format!("Your copy: {release} (save format {k}.{g})"),
         Some((release, None)) => format!("Your copy: {release}"),
-        None => "Your copy".into(),
+        None => "Your copy: unknown".into(),
     }
 }
 
@@ -117,7 +117,7 @@ mod tests {
         let engine = super::super::start::engine();
         let (release, saves) = parts(&engine).unwrap();
         let (k, g) = saves.unwrap();
-        assert_eq!(line, format!("Your copy: {release} (saves {k}.{g})"));
+        assert_eq!(line, format!("Your copy: {release} (save format {k}.{g})"));
         let refused = refused_build(&engine, "lords2 0.0.1 save 1.1");
         assert!(refused.contains(&format!("Yours {release}")) || refused.contains(&format!("Yours {k}.{g}")), "{refused}");
     }

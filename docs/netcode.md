@@ -1501,9 +1501,12 @@ the host holds for later ticks; the seat starts its session there (`Session::rej
 replay) and the others hear `Back(slot)`. A seat the computer already took gets
 `NoSeat::Retired` (*"That game went on without you"*), any other install `NoSeat::Started`. #123: a
 known install on another build or mods gets `Refused` with the lobby's mismatches, so the
-joiner reads whose copy to update; the host's map says who was turned away. A held name and a
-full room get `NoSeat::Name` and `NoSeat::Full` (protocol 12); an older build sees the protocol
-refusal first.
+joiner reads whose copy to update, or that the mods differ; the host's map says who was turned away. A held name and a
+full room get `NoSeat::Name` and `NoSeat::Full` (protocol 12); a build on protocol 11 meets
+the protocol refusal first. `[D]` #241: the end-of-game words are ours (`L2.eng` 224 and 258 carry
+only the letters). A joiner reads "<host> was defeated." when the host's realm fell and "<host>
+ended the game." otherwise; the host reads "<name> left." and, only when a realm is left for the
+computer, "The computer now plays their realm."
 The id is not authentication (v1 has none, above).
 
 ### Continuing a saved game (C263)

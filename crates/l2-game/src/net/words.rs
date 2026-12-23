@@ -1,5 +1,6 @@
 //! `[D]` #123: what a refused or turned-away player reads, and what the host reads of it.
-//! The lobby is not the original's (`docs/netcode.md` §7); no `L2.eng` group covers these.
+//! The lobby is not the original's (`docs/netcode.md` §7). `L2.eng` groups 224 and 258 carry
+//! the defeat and leaving letters; the lines here are ours.
 
 use super::build;
 use core::cmp::Ordering;
@@ -53,7 +54,7 @@ pub fn no_seat(why: NoSeat) -> String {
     }
 }
 
-/// `[D]` #123: the host's line for a join it turned away. `why` is [`mismatch`] or [`NoSeat`]'s reason.
+/// `[D]` #123: the host's line for a join it turned away. `why` is [`lobby_refusal`]'s or [`late_refusal`]'s reason.
 pub fn turned_away(who: &str, why: &str) -> String {
     let who = if who.is_empty() { "Someone" } else { who };
     let who: String = who.chars().take(l2_net::MAX_NAME).collect();
@@ -78,14 +79,14 @@ pub fn mismatch(why: &[Mismatch]) -> &'static str {
                 return match build::newer(theirs, ours) {
                     Some(Ordering::Less) => "their copy is older",
                     Some(Ordering::Greater) => "your copy is older",
-                    _ => "a different build",
+                    _ => "a different copy",
                 };
             }
             Mismatch::Ruleset { .. } => return "different mods",
             _ => {}
         }
     }
-    "a different build"
+    "a different copy"
 }
 
 /// `[D]` #123: the host's reason for a join the lobby refused before Start.
@@ -152,7 +153,7 @@ mod tests {
         let (old, new) = ("lords2 0.2.0 save 36.12", "lords2 0.2.0 save 37.12");
         assert_eq!(mismatch(&engine(new, old)), "their copy is older");
         assert_eq!(mismatch(&engine(old, new)), "your copy is older");
-        assert_eq!(mismatch(&engine("lords2 0.2.0 save 37.11", old)), "a different build");
+        assert_eq!(mismatch(&engine("lords2 0.2.0 save 37.11", old)), "a different copy");
         assert_eq!(mismatch(&[Mismatch::Protocol { ours: 12, theirs: 11 }]), "their copy is older");
         assert_eq!(turned_away("", "name taken"), "Refused Someone: name taken");
         assert_eq!(turned_away("Matilda", "game full"), "Refused Matilda: game full");
