@@ -27,6 +27,17 @@ use l2_sim::Troop;
 /// `0xD2BB8`); `docs/symbols.md` still calls the four inferred.
 pub const ROW_BASE: [usize; 4] = [0, 10, 20, 35];
 
+/// `DAT_004D4BC8` — the opponent's lord (1..=4, an `L2.eng` group 7 index) for each of the 55
+/// table rows, which `FUN_0042BA40` (`00420000.c:4642-4650`) reads at `ROW_BASE[kind] + row`.
+///
+/// **[V]** — read out of `Lords2.exe` at `0x004D4BC8` (file offset `0xD2DC8`).
+pub const SKIRMISH_LORD: [u8; 55] = [
+    2, 1, 3, 4, 1, 3, 4, 2, 1, 3, //
+    2, 1, 3, 4, 4, 3, 2, 1, 4, 1, //
+    3, 2, 4, 1, 1, 3, 4, 2, 2, 3, 1, 3, 2, 2, 1, //
+    3, 4, 2, 3, 1, 4, 2, 3, 1, 1, 3, 2, 4, 1, 3, 2, 3, 1, 1, 3,
+];
+
 /// `g_troopStrengthWeight` (`0x004D4B98`) — **eleven** entries, not seven.
 ///
 /// `Army_StrengthScore` and `Battle_InitArmies` stop at the seven men types;
@@ -193,6 +204,12 @@ impl Default for Skirmish {
 }
 
 impl Skirmish {
+    /// The opponent's lord, `FUN_0042BA40` `00420000.c:4642-4647`; no branch on the category.
+    pub fn foe_lord(&self) -> u8 {
+        let i = ROW_BASE.get(self.kind).copied().unwrap_or(0) + self.row;
+        SKIRMISH_LORD.get(i).copied().unwrap_or(0)
+    }
+
     /// The seven arms that call `Skirmish_FillArmies` put both records back on the table.
     pub(crate) fn refill(&mut self) {
         self.edited = None;

@@ -65,6 +65,9 @@ fn page_13_closes_on_a_right_release_or_the_ok_and_nothing_else() {
     s.handle(Event::Release { x: ox + 4, y: oy + 4 }, &mut ctx);
     assert_eq!(at(&s), ScreenId::Setup(SetupPage::Skirmish), "Ui_OkButtonClicked");
     let mut s = page13(3);
+    drop(ctx);
+    super::tick(&mut s, &mut game, &assets);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
     s.handle(Event::RightClick { x: 10, y: 10 }, &mut ctx);
     assert_eq!(at(&s), ScreenId::Setup(SetupPage::Skirmish), "g_mouseRightReleased");
 }

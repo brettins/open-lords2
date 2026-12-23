@@ -89,14 +89,12 @@ impl SetupScreen {
         // `Pl8_DrawFrame(g_miscCtySheet, g_realms[n].shieldIndex + 0xD, 0xE6, …)`
         // at `:337` and `:348`, and `Ui_DrawText(&DAT_00553D80, 0x113, 0x6E)`
         // and `(&DAT_00553DAC, 0x113, 0x14D)` at `:338` and `:349`.
-        //
-        // **[D]** realm 2's name box is empty: `FUN_0042BA40` fills
-        // `DAT_00553DAC` from `L2.eng` group 7 by the opponent's lord index out
-        // of the table at `0x004D4BC8`, and neither is built.
+        // `DAT_00553DAC` is `FUN_0042BA40`'s `L2.eng` group 7 name for the opponent's lord.
         self.shield_frame(ctx, canvas, pen, 1, 0xD, 0xE6, 0x73);
         pen.body(canvas, 0x113, 0x6E, &self.name(), font::TEXT);
         self.shield_frame(ctx, canvas, pen, 2, 0xD, 0xE6, 0x152);
-        pen.body(canvas, 0x113, 0x14D, "", font::TEXT);
+        let foe = super::cards::lord_title(&ctx.assets.shell, s.foe_lord());
+        pen.body(canvas, 0x113, 0x14D, foe.trim_end_matches(' '), font::TEXT);
         for (y, army) in [(0x82, realm1), (0x161, realm2)] {
             let w = pen.eng(canvas, GROUP, 0x1C, 0x113, y, font::TEXT);
             pen.number_in(Face::Body, canvas, w, y, army.strength, ' ', SUFFIX, font::TEXT);
