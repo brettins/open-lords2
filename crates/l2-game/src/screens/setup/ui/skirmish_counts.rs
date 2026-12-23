@@ -82,7 +82,7 @@ impl Skirmish {
         self.allowance(table) - SkirmishArmy::from_counts(now).strength
     }
 
-    /// `DAT_0051FBBC`: the strength the last fill gave the table row, or what *Cust.* kept.
+    /// `DAT_0051FBBC`, written by `Skirmish_FillArmies` (`0x0042BF46`) and read by `FUN_0042C476`: the last fill's strength, or what *Cust.* kept.
     pub(crate) fn allowance(&self, table: &TroopsTable) -> i32 {
         self.held_strength.unwrap_or_else(|| SkirmishArmy::from_counts(self.local_row(table)).strength)
     }

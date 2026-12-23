@@ -31,3 +31,15 @@ fn a_refill_after_cust_reads_the_table_again() {
     assert_ne!(s.fill_armies(&t), before);
     assert_eq!(s.spare_strength(&t), 0);
 }
+
+/// `FUN_0043D9CD` refills only in its unclamped `else`: an arrow at the end of the list keeps the armies.
+#[test]
+fn an_arrow_at_the_end_of_the_list_keeps_the_armies_cust_kept() {
+    let t = table();
+    let mut s = Skirmish::default();
+    s.handicap(1);
+    let before = s.fill_armies(&t);
+    s.toggle_custom(&t);
+    s.scroll(-1);
+    assert_eq!(s.fill_armies(&t), before, "the top is already row 0, so nothing is refilled");
+}

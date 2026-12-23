@@ -164,7 +164,7 @@ pub struct Skirmish {
     /// The other army's record `DAT_00553F34`, kept as filled when *Cust.* ran:
     /// `FUN_0043DA9E` (`00430000.c:8100`) resets the handicaps and does not refill. [V]
     pub edited_foe: Option<[i16; 11]>,
-    /// `DAT_0051FBBC` as the last fill left it, which *Cust.* does not refresh.
+    /// `DAT_0051FBBC` as `Skirmish_FillArmies` (`0x0042BF46`) left it, which *Cust.* does not refresh.
     pub held_strength: Option<i32>,
 }
 
@@ -226,7 +226,6 @@ impl Skirmish {
     /// the lit row and the row that will be fought disagree until the next
     /// click. Kept, because it is what the game does.
     pub fn scroll(&mut self, delta: i32) {
-        self.refill();
         let last = self.rows.saturating_sub(ROWS_SHOWN) as i32;
         let top = self.top as i32 + delta;
         if top > last {
@@ -236,6 +235,7 @@ impl Skirmish {
         } else {
             self.top = top as usize;
             self.row = self.slot + self.top;
+            self.refill();
         }
     }
 

@@ -103,6 +103,7 @@ pub const SHEETS: &[&str] = &[
     "Caspics.pl8",
     "Cas_bits.pl8",
     "Score1.pl8",
+    // `Screen_BattleMasterRank` (`0x00421D09`)
     "Score2.pl8",
     "Grtnoble.pl8",
     "Flags.pl8",
@@ -129,6 +130,7 @@ pub const PALETTES: &[&str] = &[
     "Armoury.256",
     "Cas_back.256",
     "Score1.256",
+    // `Screen_BattleMasterRank` (`0x00421D09`)
     "Score2.256",
     "Grtnoble.256",
     // 0x29 … 0x2B, the battlefield. Not a painter's own read: `Res_LoadStatic`
