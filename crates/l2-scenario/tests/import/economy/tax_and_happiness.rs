@@ -55,29 +55,19 @@ fn pct(v: i32, p: i32) -> i32 {
 /// from that same constant*.
 const CASTLE_TAX_BASE: [i32; 6] = [320, 480, 560, 640, 720, 800];
 
-/// The one moment on this machine where `+0xC0` is **not** the current
-/// population's answer, named with its reason. fought-start.sav [V]: county 4
-/// holds 439 people and preview 42 in fought-lastturn, 391 and 42 at battle
-/// start (48 levied, preview unrefreshed), 391 and 37 in fought-end; noorders-start.sav
-/// is the same county at the same moment; btlstart and startbtl are the same two files
-/// under their names in the install.
-const PREVIEW_NOT_YET_REFRESHED: &[&str] = &[
-    "battle-during.sav",
-    "incombat.sav",
-    "fought-start.sav",
-    "noorders-start.sav",
-    "btlstart.sav",
-    "startbtl.sav",
-];
-
-/// **`+0x0F` is `5 - taxRate` in every owned county of every save**, which is
+/// **`+0x0F` is `5 - taxRate` in every owned county of every turn-boundary save**, which is
 /// `Tax_RecomputePreview` (`0x0044B80B`)'s second statement and is what says
 /// the offset is the right one. It is a different field from `+0x0E`, which
-/// carries the realm's empire term as well.
+/// carries the realm's empire term as well. A mid-turn save is skipped: the AI and neutral
+/// rate writers (`0x0049D638`, `0x0049F627`) store `+0xB9` without calling it, and the
+/// preview is refreshed for every county only at the season's end (`0x00448545`) [V] issue 7.
 #[test]
 fn the_local_tax_happiness_byte_is_five_minus_the_rate_in_every_save() {
     let mut checked = 0usize;
     for f in l2_testkit::saves!() {
+        if !f.at_turn_boundary() {
+            continue;
+        }
         let s = &f.save;
         for id in 1..17usize {
             let base = COUNTY_BASE + (id * COUNTY_STRIDE) as u32;
@@ -109,7 +99,7 @@ fn the_local_tax_happiness_byte_is_five_minus_the_rate_in_every_save() {
 fn the_tax_preview_byte_is_the_arithmetic_we_implement() {
     let mut agreed = 0usize;
     for f in l2_testkit::saves!() {
-        if PREVIEW_NOT_YET_REFRESHED.contains(&f.name.as_str()) {
+        if !f.at_turn_boundary() {
             continue;
         }
         let s = &f.save;

@@ -77,6 +77,11 @@ pub struct SaveFile {
 }
 
 impl SaveFile {
+    /// `g_turnPhase == 1` (`0x00569584`): an autosave; a File > Save in play keeps the live phase [V] issue 6.
+    pub fn at_turn_boundary(&self) -> bool {
+        self.save.globals().is_ok_and(|g| g.turn_phase == 1)
+    }
+
     pub fn label(&self) -> String {
         match self.origin {
             Origin::Fixture => format!("fixture {}", self.name),
