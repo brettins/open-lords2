@@ -1499,7 +1499,11 @@ the host keeps its port and code; a `Join` from a dropped seat's install gets
 `Message::Rejoin`, C256's resync payload for the tick the host is held at, then every packet
 the host holds for later ticks; the seat starts its session there (`Session::rejoin`, no
 replay) and the others hear `Back(slot)`. A seat the computer already took gets
-`NoSeat::Retired` (*"That game went on without you"*), any other install `NoSeat::Started`.
+`NoSeat::Retired` (*"That game went on without you"*), any other install `NoSeat::Started`. #123: a
+known install on another build or mods gets `Refused` with the lobby's mismatches, so the
+joiner reads whose copy to update; the host's map says who was turned away. A held name and a
+full room get `NoSeat::Name` and `NoSeat::Full` (protocol 12); an older build sees the protocol
+refusal first.
 The id is not authentication (v1 has none, above).
 
 ### Continuing a saved game (C263)
