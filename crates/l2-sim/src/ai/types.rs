@@ -177,7 +177,8 @@ pub struct Ai {
     /// networked game, so nothing may diverge". `[V]`.
     pub multiplayer: bool,
     /// not-encoded: copied from the encoded `kingdom.options.quirks` at battle start
-    /// (fight_session.rs) and on load (save/codec.rs), so the digest covers it there.
+    /// (fight_session.rs, skirmish_start.rs), on load (save/codec.rs) and on a bugs-page tick
+    /// (command/run.rs, #370), so the digest covers it there.
     pub quirks: l2_net::Quirks,
     pub rng: Pcg32,
     /// The mechanism is read; the names are **[I]**.

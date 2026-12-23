@@ -133,7 +133,7 @@ fn a_large_window_draws_the_list_at_half_size() {
         key(&mut screen, &mut game, &assets, Key::Down);
     }
     let slot = screen.quirk_slot(last).expect("the last bug is in view");
-    let r = OptionsScreen::quirk_hit(true, 0, slot);
+    let r = OptionsScreen::quirk_hit(true, screen.quirk_top(), slot);
     assert!(r.h < OptionsScreen::quirk_hit(false, 0, 1).h);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     screen.handle(Event::Pointer { x: r.x + 40, y: r.y + 1 }, &mut ctx);

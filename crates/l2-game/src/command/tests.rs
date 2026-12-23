@@ -256,6 +256,24 @@ fn a_lockstep_game_keeps_the_fixes_it_started_with() {
     assert!(g.own_quirks().is_fixed(Quirk::HarvestIgnoresLabourCap), "a box ticked alone reaches the player's own set too");
 }
 
+/// Ablation: the `game.battle` copy in `SetQuirk::run`; the lockstep return before it.
+#[test]
+fn a_tick_reaches_the_live_battle_but_not_a_network_battle() {
+    use l2_sim::runner::{Army, BattleRunner};
+    let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
+    let army = |owner| Army { troops: &[(l2_sim::Troop::Swordsmen, 4u16)], owner, human: true };
+    let runner = BattleRunner::deploy_armies(field, 7, army(1), army(2));
+    let mut g = Game::new(7);
+    g.battle = Some(Box::new(crate::battlefield::LiveBattle::new(runner, 0, 0, 1, None, 1, 1)));
+    let q = Quirk::BoxWrapsPastLastColumn;
+    g.battle.as_mut().unwrap().runner.ai.quirks = g.kingdom.options.quirks;
+    SetQuirk { quirk: q, reproduced: false }.run(&mut g);
+    assert!(g.battle.as_ref().unwrap().runner.ai.quirks.is_fixed(q), "a tick in a battle reaches it");
+    g.net.lockstep = true;
+    SetQuirk { quirk: q, reproduced: true }.run(&mut g);
+    assert!(g.battle.as_ref().unwrap().runner.ai.quirks.is_fixed(q), "a network battle keeps the host's set");
+}
+
 /// Ablation: the B275 `refresh_estimates` loop in `SetQuirk::run`.
 #[test]
 fn pressing_the_b275_switch_refreshes_the_grain_forecast() {

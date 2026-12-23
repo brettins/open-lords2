@@ -117,3 +117,20 @@ fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
 fn last_pitch(fine: bool) -> i32 {
     OptionsScreen::quirk_hit(fine, 0, 1).y - OptionsScreen::quirk_hit(fine, 0, 0).y
 }
+
+/// #371: the large list keeps rows 10 apart and scrolls to its end; ablation: FINE back to a pitch of 9 with 34 lines.
+#[test]
+fn the_fine_list_keeps_its_row_height_and_scrolls() {
+    assert!(last_pitch(true) >= 10);
+    let (mut game, mut assets) = world();
+    assets.window_scale = 2;
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let mut canvas = l2_view::Canvas::new(640, 480);
+    canvas.origin_y = Page::Quirks.lift();
+    screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+    assert_eq!(screen.quirk_arrows_shown(), [false, true]);
+    for _ in 0..options::quirk_items().len() {
+        arrow(&mut screen, &mut game, &assets, true);
+    }
+    assert_eq!(screen.quirk_top(), options::quirk_items().len() - options::QUIRK_ROWS_FINE);
+}
