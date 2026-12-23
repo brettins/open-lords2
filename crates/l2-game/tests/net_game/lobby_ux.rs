@@ -182,8 +182,13 @@ fn the_host_is_told_of_a_refused_join_and_a_taken_one_clears_it() {
         }
         (guest, gd)
     };
-    let (twin, _kept) = knock("Richard", &mut host, &mut hd, &|h| h.net.turned_away.is_some());
+    let (mut twin, mut kept) = knock("Richard", &mut host, &mut hd, &|h| h.net.turned_away.is_some());
     assert_eq!(host.net.turned_away.as_deref(), Some("Refused Richard: name taken"));
+    let until = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < until && !matches!(twin.net.phase, Phase::Failed(_)) {
+        let _ = net::lobby(&mut kept, &mut twin, None, Tables::DEFAULT);
+        std::thread::sleep(Duration::from_millis(5));
+    }
     assert!(matches!(twin.net.phase, Phase::Failed(_)), "{:?}", twin.net.phase);
     let (_ok, _kept) = knock("Matilda", &mut host, &mut hd, &|h| h.net.turned_away.is_none());
     assert!(host.net.turned_away.is_none(), "a join taken clears the line");
