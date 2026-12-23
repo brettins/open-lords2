@@ -13502,7 +13502,7 @@ prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs in
 player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
 "In use" is read off the prefs, so over a loaded save it names the player's choice, not that
 save's rules.
-**A skirmish takes the prefs' rules too** (`SetupScreen` skirmish start: `runner.ai.quirks = own_quirks()`); it played every bug as the original does whatever the page said. A skirmish saved and loaded goes back to the save's rules, not the player's: open.
+**A skirmish takes the prefs' rules too** (`runner.ai.quirks = own_quirks()` in `SetupScreen`'s skirmish start) [D]. A skirmish saved and loaded takes the save's rules, not the player's: open [D].
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
 only the view rows, the controls and the screen fixes change, and the rule fixes wait for the
