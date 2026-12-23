@@ -193,7 +193,9 @@ impl Kingdom {
                 .campaign
                 .units
                 .iter()
-                .any(|(_, u)| u.owner == id as u8 && u.mercenary_men() != 0);
+                .any(|(_, u)| {
+                    u.owner == id as u8 && u.kind == crate::unit::UnitKind::Army && u.mercenary_men() != 0
+                });
             let action = industry::pay(
                 &mut self.realms[id],
                 id as u8,
