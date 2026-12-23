@@ -341,6 +341,16 @@ pub fn quirk_fixes_word(game: &crate::Game, capital: bool) -> String {
     }
 }
 
+/// [D] #267: Display's Battlefield view row counts its page's two switches: "None on", "1 of 2 on", "Both on".
+pub fn battle_view_word(game: &crate::Game) -> String {
+    let on = [game.battle_zoomed_out(), game.prefs.minimap_view_on()].into_iter().filter(|&b| b).count();
+    match on {
+        0 => "None on".to_string(),
+        2 => "Both on".to_string(),
+        n => format!("{n} of 2 on"),
+    }
+}
+
 pub fn quirk_tally(game: &crate::Game) -> (usize, usize) {
     let rows = quirk_rows();
     let on = rows.iter().filter(|r| quirk_reproduced(**r, game)).count();

@@ -263,6 +263,8 @@ impl OptionsScreen {
             if matches!(row.setting, Setting::OriginalBugs) {
                 let word = quirk_fixes_word(ctx.game, true);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
+            } else if matches!(row.setting, Setting::BattleView) {
+                pen.body(canvas, row.state_x, row.label_at.1, &battle_view_word(ctx.game), font::TEXT);
             } else if !row.is_button() {
                 let word = state_word(row, ctx);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
