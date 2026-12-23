@@ -38,7 +38,7 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
 /// release's format needs the maintainer's OK before the merge.
 /// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer; 39 appends
-/// `merge_targets` and mends the castle link (C311).
+/// `merge_targets` and mends the castle link (C311); 40 appends `ai_rally`, which an older save reads as none.
 pub const MIN_READABLE: u32 = 37;
 
 pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
@@ -88,6 +88,9 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
                 u.merge_target = target;
             }
         }
+    }
+    if version >= 40 {
+        kingdom.campaign.ai_rally = (reader.bool()?, reader.i32()?, reader.i32()?);
     }
     reader.finish()?;
     kingdom.tables = tables;
@@ -173,6 +176,13 @@ impl Encode for Kingdom {
         for slot in 0..crate::unit::MAX_UNITS {
             out.u8(self.campaign.units.get(slot).map_or(0, |u| u.merge_target));
         }
+
+        // Version 40, last for the same reason (C239, B295).
+        out.section("ai_rally");
+        let (request, x, y) = self.campaign.ai_rally;
+        out.bool(request);
+        out.i32(x);
+        out.i32(y);
     }
 }
 

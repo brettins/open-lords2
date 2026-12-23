@@ -82,6 +82,27 @@ fn a_move_undoes_the_sweeps_charge_but_not_the_charge_buttons() {
     assert!(!swept.units.get(mine).halted, "a new order ends the sweep's own charge");
 }
 
+/// B278 (#27): fixed, an order off Mop-Up takes the unit back, through the click's `order_full` and
+/// the Modern verb. Ablation: the `MopUpIgnoresOrders` test in `order_full` or in `run_verb`.
+#[test]
+fn a_fixed_mop_up_ends_with_the_next_order() {
+    let mut fixed = l2_net::Quirks::FAITHFUL;
+    fixed.set_reproduced(l2_net::Quirk::MopUpIgnoresOrders, false);
+    for (quirks, halted) in [(l2_net::Quirks::FAITHFUL, true), (fixed, false)] {
+        let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 4)]);
+        r.ai.quirks = quirks;
+        let mine = unit_of_troop(&r, Troop::Swordsmen);
+        put(&mut r, mine, 20, 40);
+        announce(&mut r);
+        r.charge_all(ME);
+        r.order_full(mine, 20, 41, None, false, Formation::Keep);
+        assert_eq!(r.units.get(mine).halted, halted, "the click");
+        r.charge_all(ME);
+        r.command(ME, &men(&r, &[mine]), Verb::Move, (20, 41), None, false);
+        assert_eq!(r.units.get(mine).halted, halted, "the verb");
+    }
+}
+
 /// `g_castleEntered` is one man's step at the cell flagged `0x08` (`Cell_TryEnter` 0x00490A44,
 /// 00490000.c:292-295). Ablate `keep ||` in `group_dests`: each unit keeps its offset from the
 /// group's centre and neither is sent to the flag's cell.

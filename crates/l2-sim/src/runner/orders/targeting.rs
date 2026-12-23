@@ -19,7 +19,11 @@ impl BattleRunner {
             self.sim.figures[sim].state = State::Idle;
         }
         // :1661 `if (target == 0 || target.owner == 0) target = Melee_ChooseChaseTarget();`
-        let held = self.sim.figures[sim].target.filter(|&t| self.sim.figures[t].owner != 0);
+        // B277 (#23): the original keeps a corpse still holding its owner; fixed, a dead target is re-chosen.
+        let reproduce = self.ai.quirks.reproduces(Quirk::MopUpSoldierStopsAfterKill);
+        let held = self.sim.figures[sim]
+            .target
+            .filter(|&t| self.sim.figures[t].owner != 0 && (reproduce || self.sim.figures[t].state != State::Dead));
         if held.is_none() {
             let chosen = self.chase_target(i);
             self.sim.figures[sim].target = chosen;

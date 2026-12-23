@@ -277,6 +277,10 @@ impl BattleRunner {
         {
             let u = self.units.get_mut(unit);
             u.withdrawing = false;
+            // B278 (#27): `BattleUnit_Order` never writes `halted`; fixed, an order takes the unit off Mop-Up.
+            if !self.ai.quirks.reproduces(Quirk::MopUpIgnoresOrders) {
+                u.halted = false;
+            }
             if !woodland {
                 u.target_cell = 0;
             }

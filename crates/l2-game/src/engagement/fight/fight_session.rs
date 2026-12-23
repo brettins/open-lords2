@@ -101,6 +101,10 @@ pub fn begin_fight_in(
     // `Battle_Start` `00470000.c:3104-3118` writes the pair at the start, so an
     // autocalc or a retreat after it still leaves them stepped.
     runner.ai.quirks = kingdom.options.quirks;
+    // B295 (#32): `Battle_Start` leaves the rally request and its point as the last battle did.
+    if runner.ai.quirks.reproduces(l2_net::Quirk::AiRallyOutlivesBattle) {
+        (runner.ai.rally_request, runner.ai.rally_x, runner.ai.rally_y) = kingdom.campaign.ai_rally;
+    }
     let s = runner.session();
     kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
     kingdom.campaign.battle_markers = s.markers;
@@ -203,6 +207,7 @@ pub fn conclude_fight(
     runner: BattleRunner,
 ) -> (Verdict, Resolution) {
     let conclusion = runner.conclusion();
+    kingdom.campaign.ai_rally = (runner.ai.rally_request, runner.ai.rally_x, runner.ai.rally_y);
 
     // `FUN_0047F474` — the write-back. Both sides, all eleven slots, rebuilt
     // from what is still standing.

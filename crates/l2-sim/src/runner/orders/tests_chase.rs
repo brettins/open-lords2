@@ -74,6 +74,23 @@ fn a_chase_ends_when_its_target_dies() {
     assert_eq!(r.sim.figures[sim].target, None);
 }
 
+/// B277 (#23): fixed, a target in state 2 is re-chosen. Ablation: the `state != State::Dead` filter in `retarget`.
+#[test]
+fn a_fixed_chase_goes_on_to_the_next_enemy() {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Pikemen, 2)]);
+    r.ai.quirks.set_reproduced(l2_net::Quirk::MopUpSoldierStopsAfterKill, false);
+    let me = (0..r.fighters.len()).find(|&i| r.fighters[i].troop == Troop::Swordsmen).unwrap();
+    let foes: Vec<usize> =
+        (0..r.fighters.len()).filter(|&i| r.fighters[i].troop == Troop::Pikemen).collect();
+    let (sim, dead, alive) = (r.fighters[me].sim, r.fighters[foes[0]].sim, r.fighters[foes[1]].sim);
+    r.sim.figures[dead].state = State::Dead;
+    r.sim.figures[sim].state = State::Chasing;
+    r.sim.figures[sim].target = Some(dead);
+    assert!(!r.retarget(me), "he did not stand");
+    assert_eq!(r.sim.figures[sim].state, State::Chasing);
+    assert_eq!(r.sim.figures[sim].target, Some(alive));
+}
+
 /// `BattleUnit_JoinMelee` (`0x0048F079`, `00480000.c:6340`): `withdrawing = 0`.
 /// Ablation: delete that line in `combat/melee.rs`.
 #[test]

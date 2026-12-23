@@ -126,6 +126,7 @@ pub(super) fn furnish_campaign(k: &mut Kingdom) {
     k.campaign.explored.reveal_square(4, 16, 44, 3);
     // `g_battleApproachLane` (`0x0056D6B0`) and `g_battleRallyGroup`, off zero.
     k.campaign.battle_selectors = (3, 1);
+    k.campaign.ai_rally = (true, 33, 41);
     k.campaign.battle_markers = ([[(9, 70); 4], [(40, 5); 4]], [[[(12, 34); 3]; 2], [[(56, 78); 3]; 2]]);
 
     // C311: county `+0x1BC` is derived from unit `+0x198`; the army in slot 1 garrisons county 3.

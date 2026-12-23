@@ -662,7 +662,9 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   offer it had queued is refused when accepted.
 /// * 39 — `+0x152`, one byte per unit in a last section, `merge_targets` (C311). A 37 or 38
 ///   save still loads, with no merge target and its castle link mended (`station::mend`).
-pub const VERSION: u32 = 39;
+/// * 40 — `g_aiRallyRequest` and its point, 9 bytes in a last section, `ai_rally` (B295, #32). A 37, 38
+///   or 39 save still loads, with no request set.
+pub const VERSION: u32 = 40;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;
