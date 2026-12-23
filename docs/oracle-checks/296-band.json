@@ -1,0 +1,41 @@
+{
+  "reviewed": "70d8ecf74b8489fddafd2fcaf2aa5ccade2d37c1",
+  "date": "2026-12-22",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs",
+      "line": 215,
+      "address": "0x004ACBD4",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs",
+      "line": 196,
+      "address": "0x004AD230",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs",
+      "line": 260,
+      "address": "0x004AD230",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs",
+      "line": 265,
+      "address": "0x004AD230",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/passes.rs",
+      "line": 266,
+      "address": "0x004AA039",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}
