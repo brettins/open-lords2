@@ -309,6 +309,8 @@ impl Skirmish {
         }
         self.file = Some(name.to_string());
         self.kind = 3;
+        // `FUN_00434174` (`00430000.c:1396`), single player, calls `Skirmish_FillArmies`.
+        self.refill();
         true
     }
 

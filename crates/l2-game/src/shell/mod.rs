@@ -311,7 +311,13 @@ mod tests {
         assert_eq!(seen.len(), before);
     }
 
-/// The loop walks `Ground::ALL`, so a
+    #[test]
+    fn the_rank_sheets_palette_is_one_the_shell_loads() {
+        let name = crate::screen::ScreenId::Rank.build().palette().expect("the rank sheet names a palette");
+        assert!(PALETTES.iter().any(|p| key(p) == key(name)), "{name} is named by the rank sheet and loaded by nobody");
+    }
+
+    /// The loop walks `Ground::ALL`, so a
     /// ground added later cannot bring a palette nobody loads: that is C201's
     /// form, kept over C200's two-name list.
     #[test]
