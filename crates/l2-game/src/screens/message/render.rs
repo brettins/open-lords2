@@ -333,9 +333,8 @@ use crate::shell::REPORT_GROUP as EVENT_GROUP;
 const EVENT_NOUN_SACK: usize = 2;
 const EVENT_NOUN_ANIMAL: usize = 4;
 
-/// `Msg_DrawWindow` (`0x0047309E`)'s tip window top-left in frame columns, `at` being frame columns too.
-/// Its category-4 arm keeps the box in x `0x50..=0xF0` of a 640 frame [V]; a
-/// wider frame moves the right-hand limit and the flip with the widened map area. [D] ours, CNEW-edge-tip, #122.
+/// `Msg_DrawWindow` (`0x0047309E`) category 4 keeps the tip box in x `0x50..=0xF0` of a 640 frame [V]; `at` and the result are frame columns.
+/// [D] ours, CNEW-edge-tip, #122: a wider frame moves the right limit and the flip by `Frame::wide_origin`.
 pub fn tip_corner(at: (i32, i32), frame_w: i32) -> (i32, i32) {
     let (ax, ay) = at;
     let extra = crate::screen::Frame::wide_origin(frame_w);
