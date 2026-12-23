@@ -1,5 +1,5 @@
 {
-  "reviewed": "fcba0ed7c5c59b2525e2a7af1482818ddbcec2ef",
+  "reviewed": "3638d745768c3b367ca791f35ee4dfa7ac0c3333",
   "date": "2026-12-22",
   "behaviours": [
     {
@@ -25,10 +25,10 @@
     },
     {
       "file": "crates/l2-kingdom/src/county/mod.rs",
-      "line": 138,
+      "line": 139,
       "address": "0x00451150",
       "verdict": "match",
-      "note": "County_Reset never writes +0x29E; the 0 it leaves is FUN_0046EA28's 0x300-byte zeroing of the county record (called from FUN_0046F1DC)"
+      "note": ""
     }
   ]
 }
