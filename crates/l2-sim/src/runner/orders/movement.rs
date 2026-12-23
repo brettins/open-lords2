@@ -142,7 +142,8 @@ impl BattleRunner {
         }
         if self.fighters[i].delay > 0 {
             self.fighters[i].delay -= 1;
-            self.fighters[i].anim = Motion::Idle;
+            // `BattleMan_StateDelay` (`0x00482F91`) opens on `Anim_Stand`, which steps the fidget `00480000.c:1304` [D], #208
+            self.stand(i);
             return;
         }
 
@@ -327,6 +328,7 @@ impl BattleRunner {
             self.stand(i);
             return;
         };
+        let before = self.fighters[i].facing;
         {
             let f = &mut self.fighters[i];
             let d = facing_from_delta(next.x as i32 - f.x as i32, next.y as i32 - f.y as i32);
@@ -339,7 +341,11 @@ impl BattleRunner {
             }
         }
         self.stand(i);
-        self.enter(i, next);
+        // `BattleMan_Step` (`0x0048F1DD`) writes `dirc` only where the step succeeds, `00480000.c:6585` [D], #208
+        // A refusal that side-stepped into a free cell began a crossing and keeps the turn it wrote.
+        if !self.enter(i, next) && self.fighters[i].progress.free && !self.fighters[i].troop.is_siege() {
+            self.fighters[i].facing = before;
+        }
     }
 
 }

@@ -82,26 +82,29 @@ impl BattleRunner {
         self.sim.engage_stepped(a, b);
     }
 
-    pub(crate) fn enter(&mut self, i: usize, next: Pos) {
+    /// `true` when the man took the step or struck at what stood on it; `false` when it was refused.
+    pub(crate) fn enter(&mut self, i: usize, next: Pos) -> bool {
         let troop = self.fighters[i].troop;
         // BattleMan_TryStepDir 0x00490616 00490000.c:246: `isSiegeEngine` takes Cell_TryEnterEngine
         // 0x00490C59
         if fire::is_engine(troop) {
-            return self.engine_step(i, next);
+            self.engine_step(i, next);
+            return true;
         }
         let dst = next.y as usize * DIM + next.x as usize;
         let lights = self.fighters[i].side == SIDE_B
             && self.field.cells[dst].surface == fire::SURFACE_BRIDGE;
-        self.enter_cell(i, next);
+        let went = self.enter_cell(i, next);
         if lights {
             self.bridge_fire_at(next.x as i32, next.y as i32);
         }
+        went
     }
 
-    fn enter_cell(&mut self, i: usize, next: Pos) {
+    fn enter_cell(&mut self, i: usize, next: Pos) -> bool {
         let dst = next.y as usize * DIM + next.x as usize;
         if self.siege.is_siege && self.strike_castle(i, dst) {
-            return;
+            return true;
         }
         // `docs/battle.md` §7: *"a step is only allowed when the two cells'
         // elevations differ by at most 1, unless the destination's elevation is
@@ -118,7 +121,7 @@ impl BattleRunner {
                 (self.field.cells[src].elevation as i32, self.field.cells[dst].elevation as i32);
             if !crate::movement::can_step_elevation(a, b) {
                 self.request_path(i);
-                return;
+                return false;
             }
         }
         // Cell_TryEnter 0x00490A44 00490000.c:285-286 reads `0x90` only on an empty cell [V]
@@ -134,13 +137,16 @@ impl BattleRunner {
             if self.sim.figures[self.fighters[i].sim].state == State::FillingMoat {
                 self.fighters[i].moat_cell = Some(dst as u32);
                 self.fighters[i].moat_load = 0;
-                return;
+                return false;
             }
             self.request_path(i);
-            return;
+            return false;
         }
         match self.occupant[dst] {
-            None => self.move_into(i, next),
+            None => {
+                self.move_into(i, next);
+                true
+            }
             Some(other) => {
                 let other = other as usize;
                 if self.fighters[other].side == self.fighters[i].side {
@@ -148,13 +154,16 @@ impl BattleRunner {
                     // written together: [`Self::friendly_step`],
                     // `00480000.c:6442-6463`.
                     self.friendly_step(i, other);
+                    false
                 } else if self.is_alive(other) {
                     // The 999 arm puts a pot in state 4 like anyone; it pours on its own Melee_Tick, step_one [V]
                     self.step_at_enemy(i, other);
                     let facing = self.fighters[i].facing;
                     self.strike(i, facing);
+                    true
                 } else {
                     self.occupant[dst] = None;
+                    false
                 }
             }
         }
