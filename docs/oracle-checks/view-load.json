@@ -1,5 +1,5 @@
-{ "reviewed": "bda9ae1a661635edaa8fe63451ec8454adb2c9f6",
-  "date": "2026-12-22",
+{ "reviewed": "eccc0189cfa23fa30cbef084ca9770dccc2233cd",
+  "date": "2026-12-23",
   "behaviours": [
     { "file": "crates/l2-game/src/scenario.rs", "line": 174, "address": "0x0057CB18", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/scenario.rs", "line": 178, "address": "0x0057CB18", "verdict": "departure", "note": "C320 [D]: no near view in an original far save; ours keeps the saved far row/col as loaded_far_view" },
