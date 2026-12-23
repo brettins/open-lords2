@@ -17,9 +17,11 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::setup::SetupPage;
 use crate::text::FontMetrics;
 
+pub use draw::{heading_bottom, LEFT};
 pub use entry::BUILD_Y;
+pub use join::{NAME_X, WHO_LABEL};
 pub use item::{Item, Page};
-pub use room::{blocker, message, next_holder, one_row, reach_text, realm_at, settings_lines, turned_y, waiting_for, CODE_CAPTION};
+pub use room::{blocker, message, next_holder, one_row, reach_text, realm_at, settings_lines, turned_y, waiting_for, CODE_CAPTION, CODE_Y};
 
 pub struct LobbyScreen {
     page: Page,

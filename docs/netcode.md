@@ -1503,7 +1503,10 @@ replay) and the others hear `Back(slot)`. A seat the computer already took gets
 known install on another build or mods gets `Refused` with the lobby's mismatches, so the
 joiner reads whose copy to update, or that the mods differ; the host's map says who was turned away. A held name and a
 full room get `NoSeat::Name` and `NoSeat::Full` (protocol 12); a build on protocol 11 meets
-the protocol refusal first. `[D]` #241: the end-of-game words are ours (`L2.eng` 224 and 258 carry
+the protocol refusal first. `[D]` #365: a held default name ("Player1") is
+seated as the lowest free number with its padding kept, and the joiner is told its seat by
+`Message::Seated(slot)` ahead of the roster (protocol 13), since it can no longer find itself by
+the name it typed; any other held name, digits or not, is still `NoSeat::Name`. `[D]` #241: the end-of-game words are ours (`L2.eng` 224 and 258 carry
 only the letters). A joiner reads "<host> was defeated." when the host's realm fell and "<host>
 ended the game." otherwise; the host reads "<name> left." and, only when a realm is left for the
 computer, "The computer now plays their realm."

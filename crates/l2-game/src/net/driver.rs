@@ -60,7 +60,7 @@ impl Driver {
         let bound = transport.local_addr();
         let reach = bound.map_or_else(Vec::new, reach_of);
         let lobby = Lobby::host(hello, name).map_err(|e| e.to_string())?;
-        let lobby = lobby.with_shield(shield).with_unseated_gold(unseated_gold);
+        let lobby = lobby.with_shield(shield).with_unseated_gold(unseated_gold).with_numbered(crate::text::default_name_stem());
         let lobby = lobby.with_setup(setup.to_vec()).with_fixes(fixes.bits());
         let mut d = Driver {
             transport: Some(transport),
@@ -220,16 +220,8 @@ impl Driver {
         self.lobby.roster()
     }
 
-    /// This peer's seat: the host may have reseated a client, which finds
-    /// itself by its name (names are unique in a roster).
     pub fn me(&self) -> Option<PlayerSlot> {
-        match self.lobby.role() {
-            Role::Host => Some(self.lobby.local_slot()),
-            Role::Client => {
-                let name = self.lobby.name();
-                self.roster().players.iter().find(|p| p.name == name).map(|p| p.slot)
-            }
-        }
+        self.lobby.me()
     }
 
     pub fn set_ready(&mut self, ready: bool) -> Result<(), String> {

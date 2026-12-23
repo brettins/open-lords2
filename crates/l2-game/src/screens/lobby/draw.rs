@@ -11,7 +11,7 @@ use crate::text::{FontMetrics, TextField};
 
 /// `Ui_DrawBoxStyle1` (`0x004093E0`) at (0x60, 0x40), 0x1C by 0x14 cells: x 96..544, y 64..384.
 pub(super) const LOBBY_WINDOW: (i32, i32, i32, i32) = (0x60, 0x40, 0x1C, 0x14);
-pub(super) const LEFT: i32 = 0x80;
+pub const LEFT: i32 = 0x80;
 pub(super) const WIDTH: i32 = 0x180;
 pub(super) const HEAD_Y: i32 = 0x50;
 pub(super) use crate::screens::setup::{
@@ -94,8 +94,18 @@ pub(crate) fn storybook(canvas: &mut Canvas, pens: &Pens, x: i32, y: i32, width:
     let (cap_w, rest_w) = (head.width(&cap) + 1, body.width(rest));
     let x0 = x + ((width - cap_w - rest_w) / 2).max(0);
     pens.head.heading(canvas, x0, y, &cap, ink);
-    let foot = y + head.height(&cap) - body.height(rest).max(1);
+    let foot = cap_foot(head, y, &cap) - body.height(rest).max(1);
     pens.body.body(canvas, x0 + cap_w, foot, rest, ink);
+}
+
+fn cap_foot(head: &crate::shell::font::Font, y: i32, cap: &str) -> i32 {
+    y + head.height(cap)
+}
+
+/// `[D]` #367: where the drop capital of `s` ends, which the first line under a heading must clear.
+pub fn heading_bottom(assets: &crate::shell::ShellAssets, s: &str) -> i32 {
+    let cap = s.chars().next().map(String::from).unwrap_or_default();
+    assets.heading.as_ref().map_or(HEAD_Y, |f| cap_foot(f, HEAD_Y, &cap))
 }
 
 /// `[D]` one code symbol, body face, centred in its cell (owner, C257).

@@ -5,7 +5,7 @@ mod resume;
 pub use codec::*;
 pub use resume::SavedRealm;
 
-use crate::command::PlayerSlot;
+use crate::command::{PlayerSlot, MAX_PLAYERS};
 use crate::packet::{Hello, Mismatch};
 use crate::transport::PeerId;
 
@@ -166,15 +166,32 @@ pub struct Lobby {
     setup: Vec<u8>,
     install: [u8; 16],
     save: Vec<u8>,
+    seat: Option<PlayerSlot>,
+    /// `[D]` #365: the stem of the default name a host renumbers; empty renumbers nothing.
+    numbered: String,
+}
+
+fn holds(roster: &Roster, name: &str) -> bool {
+    roster.players.iter().any(|p| p.name.trim_end() == name.trim_end())
 }
 
 fn check_name(name: String, roster: &Roster) -> Result<String, LobbyError> {
-    if name.is_empty() || name.len() > MAX_NAME {
-        return Err(LobbyError::BadName(name));
-    }
-    if roster.players.iter().any(|p| p.name == name) {
+    if name.is_empty() || name.len() > MAX_NAME || holds(roster, &name) {
         return Err(LobbyError::BadName(name));
     }
     Ok(name)
+}
+
+/// `[D]` #365: a held "<stem><digits>" takes the lowest free number and keeps its padding;
+/// any other held name is the player's own and stays refused.
+fn renumbered(name: &str, roster: &Roster, numbered: &str) -> Option<String> {
+    let bare = name.trim_end();
+    let stem = bare.trim_end_matches(|c: char| c.is_ascii_digit());
+    if numbered.is_empty() || stem != numbered || stem.len() == bare.len() {
+        return None;
+    }
+    (1..=MAX_PLAYERS + 1)
+        .map(|n| format!("{:<width$}", format!("{stem}{n}"), width = name.len()))
+        .find(|s| s.len() <= MAX_NAME && !holds(roster, s))
 }
 

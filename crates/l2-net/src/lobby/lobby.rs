@@ -31,6 +31,8 @@ impl Lobby {
             setup: Vec::new(),
             install: [0; 16],
             save: Vec::new(),
+            seat: None,
+            numbered: String::new(),
         })
     }
 
@@ -49,6 +51,8 @@ impl Lobby {
             setup: Vec::new(),
             install: [0; 16],
             save: Vec::new(),
+            seat: None,
+            numbered: String::new(),
         })
     }
 
@@ -63,6 +67,12 @@ impl Lobby {
             let me = Player { slot, name: self.name.clone(), ready: true, is_host: true, shield, realm };
             self.roster.insert_sorted(me);
         }
+        self
+    }
+
+    /// `[D]` #365: a joiner holding "<stem><digits>" (the default name) is seated as the lowest free number.
+    pub fn with_numbered(mut self, stem: &str) -> Lobby {
+        self.numbered = stem.to_string();
         self
     }
 
@@ -115,6 +125,15 @@ impl Lobby {
 
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// `[D]` #365: this peer's seat: a host's own, a client's once the host has seated it and sent the roster.
+    pub fn me(&self) -> Option<PlayerSlot> {
+        let slot = match self.role {
+            Role::Host => Some(self.identity.slot),
+            Role::Client => self.seat,
+        };
+        slot.filter(|s| self.roster.get(*s).is_some())
     }
 
     pub fn local_slot(&self) -> PlayerSlot {
@@ -221,6 +240,10 @@ impl Lobby {
             (Role::Host, Message::Join(join)) => self.on_join(peer, join),
             (Role::Host, Message::Ready(ready)) => self.on_ready(peer, ready),
 
+            (Role::Client, Message::Seated(slot)) => {
+                self.seat = Some(slot);
+                Ok(LobbyEvent::Nothing)
+            }
             (Role::Client, Message::Roster(roster)) => {
                 self.roster = roster;
                 Ok(LobbyEvent::RosterReplaced)
@@ -250,8 +273,12 @@ impl Lobby {
             return Err(LobbyError::Incompatible(mismatches));
         }
 
-        let taken = self.roster.players.iter().any(|p| p.name == join.name);
-        let name = match check_name(join.name, &self.roster) {
+        let wanted = match holds(&self.roster, &join.name) {
+            true => renumbered(&join.name, &self.roster, &self.numbered).unwrap_or(join.name),
+            false => join.name,
+        };
+        let taken = holds(&self.roster, &wanted);
+        let name = match check_name(wanted, &self.roster) {
             Ok(n) => n,
             Err(e) => {
                 let message = match taken {
@@ -285,6 +312,7 @@ impl Lobby {
         self.roster.insert_sorted(Player { slot, name, ready: false, is_host: false, shield, realm: 0 });
         self.seats.push((peer, slot));
         self.claim(slot, join.install);
+        self.outbox.push(Outgoing { to: Some(peer), message: crate::packet::Message::Seated(slot) });
         self.broadcast_roster();
         Ok(LobbyEvent::Joined(slot))
     }

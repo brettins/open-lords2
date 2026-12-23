@@ -41,7 +41,7 @@ const TAG_BACK: u8 = 14;
 const TAG_REJOIN: u8 = 15;
 pub(crate) const TAG_NO_SEAT: u8 = 16;
 
-fn slot(input: &mut Reader<'_>) -> Result<PlayerSlot, CodecError> {
+pub(crate) fn slot(input: &mut Reader<'_>) -> Result<PlayerSlot, CodecError> {
     let at = input.position();
     PlayerSlot::from_wire(input.u8()?).ok_or(CodecError::BadTag { tag: 0, expected: "player slot", at })
 }

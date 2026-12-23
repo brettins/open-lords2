@@ -50,7 +50,7 @@ pub(super) fn newer(mine: &str, host: &str) -> Option<Ordering> {
 }
 
 const HOST_OLDER: &str = "The host's copy is older than yours: the host must update.";
-const MINE_OLDER: &str = "Your copy is older than the host's: update it to join.";
+const MINE_OLDER: &str = "Your copy is older than the host's: update to join.";
 const DIFFERENT: &str = "The host has a different build: you both need the same one.";
 
 /// `[D]` #35 UX: `mine` is `Mismatch::Engine`'s `theirs`, since `Hello::check` runs on the host.

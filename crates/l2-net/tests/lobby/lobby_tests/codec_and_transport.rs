@@ -92,6 +92,7 @@ fn every_lobby_message_round_trips() {
             delay: 9,
         })),
         Message::Delay(13),
+        Message::Seated(PlayerSlot::new(2)),
         Message::Ready(true),
         Message::Ready(false),
         Message::Roster(roster.clone()),

@@ -148,6 +148,7 @@ fn a_build_refusal_fits_above_playing_as() {
         net::build::refused_build("lords2 0.3.0 save 37.12", old),
         net::build::refused_build(new, "lords2 0.2.0"),
         net::build::refused_protocol(7, 6),
+        net::build::refused_protocol(6, 7),
         net::build::refused_build("lords2 0.3.1 save 37.12", "lords2 0.3.0 save 37.12"),
         net::build::refused_build("lords2 0.1.0-pre.2", "lords2 0.1.0-pre.1"),
         l2_game::net::words::no_seat(l2_net::NoSeat::Name),
@@ -157,6 +158,23 @@ fn a_build_refusal_fits_above_playing_as() {
     for s in cases {
         let lines = pen.wrap(&s, 0x180);
         assert!(lines.len() as i32 * line <= 0xF4 - 0xCC, "{} lines: {lines:?}", lines.len());
+        let last = lines.last().expect("a line");
+        assert!(lines.len() == 1 || last.trim().contains(' '), "a lone word ends {s:?}: {lines:?}");
+    }
+}
+
+/// #367. Ablation: `NAME_X` back to `LEFT + 0x50`; `CODE_Y` back to 0x66; a drop capital taller than the gap.
+#[test]
+fn the_join_label_clears_its_plate_and_the_room_clears_its_heading() {
+    let Some(assets) = crate::seats::assets() else { l2_testkit::skip!("no install") };
+    let label = assets.shell.body.as_ref().map_or(0, |f| f.width(l2_game::screens::lobby::WHO_LABEL));
+    let left = l2_game::screens::lobby::LEFT;
+    assert!(left + label < l2_game::screens::lobby::NAME_X, "'Playing as' ends at {}", left + label);
+    for first in ('A'..='Z').chain('a'..='z').chain('0'..='9') {
+        let bottom = l2_game::screens::lobby::heading_bottom(&assets.shell, &format!("{first}x"));
+        // `[I]` from the captured frame, #367: the Y's tail runs about 2 px under `Font::height`, so 4 px keeps a gap.
+        let overhang = 4;
+        assert!(bottom + overhang <= l2_game::screens::lobby::CODE_Y, "{first}: the drop capital ends at {bottom}");
     }
 }
 

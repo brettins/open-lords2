@@ -12,10 +12,10 @@ use crate::shell::{font, Pen};
 
 pub const CODE_CAPTION: &str = "Tell your friends this code";
 const MESSAGE_COLS: usize = 44;
-const CODE_Y: i32 = 0x66;
+pub const CODE_Y: i32 = 0x6C;
 const CODE_CELL: i32 = 32;
 const CODE_CELL_H: i32 = 24;
-const REACH_Y: i32 = 0x9C;
+const REACH_Y: i32 = 0xA2;
 const CODE_HINT: &str = "They choose Join a game and type it.";
 const ROSTER_Y: i32 = 0xC4;
 const ROW: i32 = 22;

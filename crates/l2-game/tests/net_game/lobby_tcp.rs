@@ -127,3 +127,24 @@ fn a_joiner_using_a_held_name_reads_why() {
     assert!(run(ok, Tables::DEFAULT, None).is_ok(), "a free name joins");
     assert!(host.join().unwrap().is_ok());
 }
+
+/// #365. Ablation: `Driver::me` back to a lookup by the typed name; the `renumbered` call in `Lobby::on_join`.
+#[test]
+fn two_fresh_installs_both_join_and_the_joiner_plays_player2() {
+    if assets().is_none() {
+        l2_testkit::skip!("no install");
+    }
+    let default = l2_game::text::DEFAULT_PLAYER_NAME;
+    let (tx, rx) = mpsc::channel();
+    let host = seat(default, 4, Request::Host { addr: crate::loopback::ANY_PORT });
+    let host = std::thread::spawn(move || run(host, Tables::DEFAULT, Some(tx)));
+    let port = rx.recv_timeout(PATIENCE).expect("the host listens");
+    let twin = seat(default, 2, Request::Join { address: format!("127.0.0.1:{port}") });
+    let twin = run(twin, Tables::DEFAULT, None).expect("a second Player1 joins");
+    let host = host.join().unwrap().expect("the host's world");
+    for g in [&host, &twin] {
+        assert_eq!(g.player_names[1].as_str().trim_end(), "Player1");
+        assert_eq!(g.player_names[2].as_str().trim_end(), "Player2");
+    }
+    assert_eq!(twin.player, 2, "the joiner drives the seat it was given");
+}
