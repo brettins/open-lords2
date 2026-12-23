@@ -87,7 +87,7 @@ impl Quirk {
             }
             // B278; l2-sim runner/movement/pathfinding.rs.
             Quirk::MopUpIgnoresOrders => {
-                "Press Mop-Up, then try to move or attack with a unit: it will not obey for the rest of the battle unless you box-select part of it. Fixed: a new order takes the unit back."
+                "Press Mop-Up, then try to move or attack with a unit: it will not obey for the rest of the battle, unless you box-select part of it. Fixed: it obeys."
             }
             // B295; l2-game engagement/fight/fight_session.rs.
             Quirk::AiRallyOutlivesBattle => {
