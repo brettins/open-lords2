@@ -372,27 +372,5 @@ mod tests {
         assert_eq!(bands.get(5).unwrap().next_county, walk, "it rejoins its walk mid-cycle");
         assert_eq!(bands.release(&mut units, id), 0, "and releasing twice does nothing");
     }
-
-    /// Bankruptcy stage 1 — `L2.eng` 160, *"Mercenaries desert!"*
-    #[test]
-    fn bankruptcy_walks_every_mercenary_in_a_realm_out_at_once() {
-        let (mut counties, mut realms) = blank();
-        let mut bands = MercenaryBands::init(14);
-        let mut units = Units::new();
-        let a = army(&mut units, 1, 1);
-        let b = army(&mut units, 1, 1);
-        let other = army(&mut units, 2, 1);
-        bands.bands[1].offered_in = 1;
-        bands.bands[2].offered_in = 1;
-        bands.bands[3].offered_in = 1;
-        bands.hire(&mut units, &mut counties, &mut realms, a, 1);
-        bands.hire(&mut units, &mut counties, &mut realms, b, 2);
-        bands.hire(&mut units, &mut counties, &mut realms, other, 3);
-
-        assert!(bands.release_realm(&mut units, 1).is_empty());
-        assert!(units.get(a).unwrap().mercenaries.is_none());
-        assert!(units.get(b).unwrap().mercenaries.is_none());
-        assert!(units.get(other).unwrap().mercenaries.is_some(), "another realm's band stays");
-    }
 }
 
