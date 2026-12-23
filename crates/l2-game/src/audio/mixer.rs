@@ -53,7 +53,7 @@ impl Voice {
             (0, 0)
         };
         let f = ((self.pos >> 16) & 0xffff) as i32;
-        let lerp = |a: i16, b: i16| (a as i32) + (((b as i32) - (a as i32)) * f >> 16);
+        let lerp = |a: i16, b: i16| (a as i32) + ((((b as i64) - (a as i64)) * f as i64 >> 16) as i32);
 
         self.pos = self.pos.wrapping_add(self.step);
         Some((
@@ -305,6 +305,15 @@ mod tests {
 
     fn constant(rate: u32, value: i16, frames: usize) -> Arc<Sound> {
         Arc::new(Sound { channels: 1, rate, samples: vec![value; frames] })
+    }
+
+    /// Ablation: `lerp` back in `i32` and this is red: a panic in debug, a wrong sample in release (#308).
+    #[test]
+    fn a_full_swing_between_two_samples_interpolates_without_overflow() {
+        let sound = Arc::new(Sound { channels: 1, rate: 11025, samples: vec![-32768, 32767] });
+        let mut voice = Voice::new("x".into(), sound, 11025, false, 256);
+        voice.pos = 0xffff << 16;
+        assert_eq!(voice.next(), Some((32766, 32766)));
     }
 
     #[test]
