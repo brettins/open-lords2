@@ -131,6 +131,11 @@ impl Kingdom {
             Commodity::Wood => &crate::tables::INDUSTRY_ESTIMATE_ORDER,
             Commodity::Iron | Commodity::Stone => &[],
         };
+        let stored: &[Commodity] = match commodity {
+            Commodity::Weapons => &crate::tables::INDUSTRY_ORDER[..1],
+            Commodity::Wood => &crate::tables::INDUSTRY_ORDER[1..],
+            Commodity::Iron | Commodity::Stone => &[],
+        };
         let (counties, realms, tables) = (&mut self.counties, &mut self.realms, &self.tables);
         for id in 1..=count {
             let owner = counties[id].owner as usize;
@@ -150,6 +155,9 @@ impl Kingdom {
             let realm = realms.get(owner).unwrap_or(&neutral);
             for &c in estimated {
                 industry::refresh(tables, &mut counties[id], c, realm, shares[owner], advanced);
+            }
+            for &c in stored {
+                industry::store_capacity(tables, &mut counties[id], c);
             }
         }
         // **`Industry_ProduceAll` (`0x0044E852`) has no owner test here, and

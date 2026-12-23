@@ -100,6 +100,10 @@ impl Units {
     /// many the map has; so does this, because a unit standing on a tile whose
     /// county byte is above `county_count` would otherwise leave a stale count
     /// behind. `[D]`
+    ///
+    /// The ally arm has no "has an ally" test, so an unallied army in an unowned
+    /// county (`0 == 0`) is friendly. `[D]` on the code; `[V]` in `old_turn.sav`
+    /// county 3. `docs/bugs.md`.
     pub fn recount_county_troops(&self, counties: &mut [County; MAX_COUNTIES], realms: &[Realm; MAX_REALMS]) {
         for c in counties.iter_mut().skip(1) {
             c.friendly_troops = 0;
@@ -111,7 +115,7 @@ impl Units {
             }
             let Some(county) = counties.get_mut(u.county as usize) else { continue };
             let ally = realms.get(u.owner as usize).map_or(0, |r| r.ally);
-            if county.owner == u.owner || (ally != 0 && ally == county.owner) {
+            if county.owner == u.owner || ally == county.owner {
                 county.friendly_troops += u.men;
             } else {
                 county.enemy_troops += u.men;

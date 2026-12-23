@@ -121,11 +121,13 @@ pub struct ConfirmScreen {
     /// `Ui_OpenConfirm` speaks once, as it opens. Ours has no enter hook, so
     /// the first `update` is it.
     spoke: bool,
+    /// B300: Escape over the box made it its own return screen, so No leads back to it.
+    locked: bool,
 }
 
 impl ConfirmScreen {
     pub fn new(ask: Ask) -> ConfirmScreen {
-        ConfirmScreen { ask, press: Press::default(), redraw: true, spoke: false }
+        ConfirmScreen { ask, press: Press::default(), redraw: true, spoke: false, locked: false }
     }
 
     /// `Ui_ConfirmClicked` (`0x00434E1F`) is `g_confirmAnswer = g_uiHotspotId;
@@ -157,7 +159,8 @@ impl ConfirmScreen {
             _ => {}
         }
         if !yes {
-            return Transition::Pop;
+            // [V] B300 watched: `FUN_0043441C` sets `g_screenId = g_screenIdSaved`, which a second Escape made `0x1E`.
+            return if self.locked { Transition::Stay } else { Transition::Pop };
         }
         match self.ask {
             Ask::Quit => Transition::Quit,
@@ -214,11 +217,27 @@ impl Screen for ConfirmScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        // [D] ours, C313, N14: Ui_ConfirmClicked 0x00434E1F is reached by the two widgets only
+        // [D] ours, C313, B300, fixed: Ui_ConfirmClicked 0x00434E1F is reached by the two widgets only
         // (`00430000.c:2276-2280`); ours takes Escape as the thumb down.
-        if event == Event::KeyDown(crate::input::Key::Escape) && !self.press.busy() {
+        // [V] B300, not fixed: `Menu_Quit` 0x004343F8 runs again over the box: `Ui_OpenConfirm` 0x0040E6F2 saves
+        // `g_screenId` (`0x1E`), and writes the exit prompt and callback over this box's own.
+        if event == Event::KeyDown(crate::input::Key::Escape) {
+            let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open;
+            if fixed && self.press.busy() {
+                return Transition::Stay;
+            }
             self.redraw = true;
-            return self.answer(ctx, false);
+            if fixed {
+                return self.answer(ctx, false);
+            }
+            // [D] ours, C257, C316: `FUN_0043441C`'s network arm leaves for setup; ours asks first, on the leave box.
+            if ctx.game.net.lockstep {
+                return Transition::Replace(ScreenId::Leave);
+            }
+            self.ask = Ask::Quit;
+            self.locked = true;
+            self.spoke = false;
+            return Transition::Stay;
         }
         let fired = self.press.event(&CONFIRM_WIDGETS, event);
         if fired.is_some() || self.press.busy() {

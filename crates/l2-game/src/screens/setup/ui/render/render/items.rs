@@ -186,6 +186,11 @@ impl SetupScreen {
             // FUN_004335F0 0x004335F0 00430000.c:975, FUN_00432CC8 :632 `DAT_00553e5c = g_setupPage`. [V]
             self.load_opener = self.page;
         }
+        // Only FUN_00432B05, FUN_00432CC8, FUN_00433155 and FUN_004335F0 write -1 (00430000.c:557, 611, 773,
+        // 934); FUN_0043DDF4, which opens page 13 from page 12, does not. [V]
+        if self.page != SetupPage::Skirmish && self.page != SetupPage::SkirmishFile {
+            self.reset_hover();
+        }
         self.page = page;
         self.selected = 0;
         Transition::Stay

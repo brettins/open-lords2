@@ -114,11 +114,17 @@ fn the_new_game_box_answers_yes_by_leaving_for_the_front_end() {
     assert!(!m.should_quit());
 }
 
-/// N14, ours: **ablated** by dropping `ScreenId::Confirm(_)` from `leaving` in `Machine::handle_event`:
+fn fixed_world() -> (Game, Assets) {
+    let (mut game, assets) = world();
+    game.presentation_quirks.escape_closes_what_is_open = true;
+    (game, assets)
+}
+
+/// B300 fixed, ours: **ablated** by deleting both box guards on the exit-box push in `Machine::handle_event`:
 /// the stack is `[Campaign, Confirm(Quit), Confirm(Quit)]` after the second key.
 #[test]
-fn a_second_escape_closes_the_exit_box_and_opens_no_other() {
-    let (mut game, assets) = world();
+fn fixed_a_second_escape_closes_the_exit_box_and_opens_no_other() {
+    let (mut game, assets) = fixed_world();
     let mut m = Machine::new(ScreenId::Campaign);
     send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
     send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
@@ -128,13 +134,96 @@ fn a_second_escape_closes_the_exit_box_and_opens_no_other() {
     assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::Quit)], "and the third asks again");
 }
 
-/// N14, ours: **ablated** by the same line: the exit box lands on top of the new-game box.
+/// B300 fixed, ours: **ablated** by the same two guards: the exit box lands on top of the new-game box.
 #[test]
-fn escape_over_another_yes_no_box_answers_it_no() {
-    let (mut game, assets) = world();
+fn fixed_escape_over_another_yes_no_box_answers_it_no() {
+    let (mut game, assets) = fixed_world();
     let mut m = Machine::new(ScreenId::Campaign);
     m.push(ScreenId::Confirm(Ask::NewGame));
     send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
     assert_eq!(m.ids(), vec![ScreenId::Campaign], "closed, and no exit box");
     assert!(!m.should_quit());
+}
+
+/// B300 fixed, ours, issue #269: **ablated** by deleting the `MenuBar` arm in `Machine::handle_event`:
+/// the exit box lands on the open menu.
+#[test]
+fn fixed_escape_closes_an_open_menu_and_opens_no_exit_box() {
+    let (mut game, assets) = fixed_world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::MenuBar(0));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign]);
+}
+
+/// B300 `[V]`, watched in the original (#269): the exit box comes up over the open menu, and No goes back to it.
+/// **Ablated** by returning early from the Escape arm when a `MenuBar` is on top.
+#[test]
+fn escape_over_an_open_menu_puts_the_exit_box_over_it_and_no_returns_to_the_menu() {
+    let (mut game, assets) = world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::MenuBar(0));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::MenuBar(0), ScreenId::Confirm(Ask::Quit)]);
+    answer(&mut m, &mut game, &assets, CONFIRM_NO);
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::MenuBar(0)]);
+}
+
+/// B300 `[V]`, watched in the original (#20): Escape over the box saves the box as its own return screen,
+/// so No leaves it up and only Yes gets out. **Ablated** by dropping `self.locked` from `ConfirmScreen::answer`.
+#[test]
+fn a_second_escape_locks_the_exit_box_and_only_yes_gets_out() {
+    let (mut game, assets) = world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::Quit)], "no second box");
+    answer(&mut m, &mut game, &assets, CONFIRM_NO);
+    answer(&mut m, &mut game, &assets, CONFIRM_NO);
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::Quit)], "No does not close it");
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::Quit)], "nor does Escape");
+    assert!(!m.should_quit());
+    answer(&mut m, &mut game, &assets, CONFIRM_YES);
+    assert!(m.should_quit());
+}
+
+/// B300 `[V]` read from `Ui_OpenConfirm` 0x0040E6F2 writing prompt and callback: over another yes/no box
+/// Escape turns it into the locked exit box. **Ablated** by not setting `self.ask` in `ConfirmScreen::handle`.
+#[test]
+fn escape_over_another_yes_no_box_turns_it_into_the_locked_exit_box() {
+    let (mut game, assets) = world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Confirm(Ask::NewGame));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::Quit)]);
+    answer(&mut m, &mut game, &assets, CONFIRM_NO);
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::Quit)]);
+}
+
+/// B300 `[V]` from `App_WndProc` 0x004B29BE: Escape has no test of the gauntlet's countdown, so one pressed in it
+/// still makes the exit box, and the pending No answers it. **Ablated** by gating the Escape arm on `!self.press.busy()`.
+#[test]
+fn escape_during_the_gauntlet_countdown_still_makes_the_locked_exit_box() {
+    let (mut game, assets) = world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Confirm(Ask::NewGame));
+    send(&mut m, &mut game, &assets, Event::Click { x: CONFIRM_NO.x + 4, y: CONFIRM_NO.y + 4 });
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    for _ in 0..press::DELAYED_FRAMES {
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        m.update(&mut ctx);
+    }
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::Quit)]);
+}
+
+/// B300, network game: the exit box is our leave box (C257), not a locked quit. **Ablated** by dropping the `lockstep` arm in `ConfirmScreen::handle`.
+#[test]
+fn escape_over_a_yes_no_box_in_a_network_game_opens_the_leave_box() {
+    let (mut game, assets) = world();
+    game.net.lockstep = true;
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Confirm(Ask::NewGame));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Leave]);
 }

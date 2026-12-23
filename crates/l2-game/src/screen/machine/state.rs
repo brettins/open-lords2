@@ -171,14 +171,27 @@ impl Machine {
         // [I] ours, C272: in Modern, Escape over an armed `A` goes to the field (`m_key`), not the box.
         let armed = self.top_id() == Some(ScreenId::Battlefield)
             && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
-        // [D] ours, C313, N14: Ui_OpenConfirm 0x0040E6F2 re-opens over the open box (`00400000.c:8019`) and
-        // locks; ours opens none and the key answers the open box No (`ConfirmScreen::handle`).
+        // [V] B300 watched in the original: Escape over an open drop-down puts the exit box over it,
+        // No returns to the menu; Escape twice leaves a box that No does not close (`ConfirmScreen::handle`).
+        // [D] ours, C313, B300, fixed: Escape closes the open menu and opens no exit box; over a yes/no box it answers No.
+        let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open;
         let leaving = self.ids().iter().any(|id| matches!(id, ScreenId::Leave | ScreenId::Confirm(_)));
+        let in_game = self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield));
+        if fixed
+            && event == Event::KeyDown(crate::input::Key::Escape)
+            && matches!(self.top_id(), Some(ScreenId::MenuBar(_)))
+            && in_game
+        {
+            self.apply(crate::screen::Transition::Pop);
+            self.dirty = true;
+            return;
+        }
         if event == Event::KeyDown(crate::input::Key::Escape)
-            && !leaving
+            && !(fixed && leaving)
+            && !matches!(self.top_id(), Some(ScreenId::Leave | ScreenId::Confirm(_)))
             && !armed
             && !matches!(self.top_id(), Some(ScreenId::NetHalt | ScreenId::NetWait))
-            && self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield))
+            && in_game
         {
             // C257: FUN_0043441C's network arm leaves the game; ours asks first.
             let ask = if ctx.game.net.lockstep {
