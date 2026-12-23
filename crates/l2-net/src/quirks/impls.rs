@@ -151,7 +151,7 @@ impl Quirk {
             Quirk::AiRallyOutlivesBattle => "A computer lord's rally call carries over into the next battle",
             Quirk::BoxWrapsPastLastColumn => "A box dragged past the field's edge takes men from the next row",
             Quirk::BesiegedCastleTakesArmies => "An army can still join a castle under siege",
-            Quirk::SeasonSortieIsNeverAsked => "A garrison freed at the season's end is never fought",
+            Quirk::SeasonSortieIsNeverAsked => "A garrison that marches out at the season's end is never asked",
         }
     }
 

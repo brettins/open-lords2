@@ -99,7 +99,7 @@ impl Quirk {
             }
             // B325; turn/engine/tick.rs.
             Quirk::SeasonSortieIsNeverAsked => {
-                "When a county goes independent at the season's end, its besieged garrison marches out, but the battle is never offered and never fought: the garrison stands beside the besieger. Fixed: each such battle is offered to a human besieger."
+                "When a besieged county goes independent at the season's end, its garrison marches out and no battle is asked: it stands beside the besieger. With Fight humans only? set to Yes the battle is fought instead, but its scroll is never shown. Fixed: the battle is asked of a human besieger, and a reported scroll is shown."
             }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
