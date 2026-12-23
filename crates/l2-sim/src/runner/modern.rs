@@ -290,7 +290,7 @@ impl BattleRunner {
             && self.tick > self.modern.modes[unit].issued + crate::unit::REFORM_ON_ORDER as u32
             && self.members(unit).into_iter().all(|m| {
                 let f = &self.fighters[m];
-                self.sim.figures[f.sim].state == State::Idle && (f.x, f.y) == f.target
+                matches!(self.sim.figures[f.sim].state, State::Idle | State::EngineFire) && (f.x, f.y) == f.target
             })
     }
 

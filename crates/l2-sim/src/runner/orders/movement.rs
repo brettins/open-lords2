@@ -41,7 +41,6 @@ impl BattleRunner {
         }
         let x = x.clamp(0, DIM as i32 - 1);
         let y = y.clamp(0, DIM as i32 - 1);
-        let cell = self.field.at(x as usize, y as usize);
         let troop = self.fighters[fighter].troop;
         let owner = self.sim.figures[sim].owner;
 
@@ -93,8 +92,11 @@ impl BattleRunner {
             new_state = State::Shooting;
             dest = (self.fighters[fighter].x, self.fighters[fighter].y);
         }
-        if weapon > 2 && (1..4).contains(&cell.elevation) {
+        // `00480000.c:3910-3917`: the man goes into state 12. `[D]` ours reads the slot's elevation, the
+        // original the unit's destination (`:3961`); ours has no aim cell to fire at: #378.
+        if weapon > 2 && (1..4).contains(&self.field.at(x as usize, y as usize).elevation) {
             dest = (self.fighters[fighter].x, self.fighters[fighter].y);
+            new_state = State::EngineFire;
         }
 
         self.sim.figures[sim].state = new_state;
