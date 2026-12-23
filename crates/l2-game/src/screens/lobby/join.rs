@@ -26,10 +26,11 @@ const LINK_Y: i32 = 0xB4;
 const LINK_W: i32 = 0xC8;
 const STATUS_Y: i32 = 0xCC;
 const WHO_Y: i32 = 0xF4;
-const NAME_X: i32 = LEFT + 0x50;
+pub const NAME_X: i32 = LEFT + 0x60;
 const SHIELD_X: i32 = 0x1C8;
 const SHIELD_Y: i32 = 0xE8;
 const BUTTON_Y: i32 = 0x138;
+pub const WHO_LABEL: &str = "Playing as";
 const CONNECTING: &str = "Connecting...";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -223,7 +224,7 @@ impl JoinPage {
         if let Some(s) = status {
             pens.body.body_wrapped(canvas, LEFT, STATUS_Y, WIDTH, &s, font::TEXT);
         }
-        pens.body.body(canvas, LEFT, WHO_Y + draw::ITEM_TEXT, "Playing as", font::TEXT);
+        pens.body.body(canvas, LEFT, WHO_Y + draw::ITEM_TEXT, WHO_LABEL, font::TEXT);
         draw::plate(canvas, &pens.body, name_rect(), &self.name, self.focus == Focus::Name);
         if !draw::shield(canvas, &pens.body, self.shield, SHIELD_X, SHIELD_Y) {
             draw::plaque(canvas, &pens.body, self.shield, SHIELD_X, WHO_Y + 4);

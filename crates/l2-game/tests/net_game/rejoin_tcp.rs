@@ -193,7 +193,7 @@ fn another_build() {
         }
         std::thread::sleep(Duration::from_millis(1));
     };
-    assert!(why.starts_with("Your copy is older than the host's: update it to join."), "{why}");
+    assert!(why.starts_with("Your copy is older than the host's: update to join."), "{why}");
     let told = seats[0].game.net.notice.as_ref().map(|n| n.0.clone());
     assert_eq!(told.as_deref(), Some("Refused Matilda: their copy is older"));
     assert_eq!(seats[0].game.net.waiting, vec![name], "the seat is still waited for");

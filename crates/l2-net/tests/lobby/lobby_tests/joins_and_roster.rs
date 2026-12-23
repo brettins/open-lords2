@@ -147,3 +147,26 @@ fn a_player_who_drops_leaves_the_roster() {
     );
 }
 
+
+/// #365. Ablation: the `renumbered` call in `on_join`; the `Seated` push; the client's `Seated` arm.
+#[test]
+fn a_held_default_name_is_renumbered_and_the_joiner_finds_its_seat() {
+    let default = format!("{:<20}", "Player1");
+    let mut t = Table { host: Lobby::host(hello(0), default.as_str()).unwrap().with_numbered("Player"), clients: Vec::new() };
+    t.join(1, hello(1), &default).unwrap();
+    t.join(2, hello(2), &default).unwrap();
+    let names: Vec<&str> = t.host.roster().players.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, [default.as_str(), &format!("{:<20}", "Player2"), &format!("{:<20}", "Player3")]);
+    assert_eq!(t.client(0).me(), Some(PlayerSlot::new(1)));
+    assert_eq!(t.client(1).me(), Some(PlayerSlot::new(2)));
+    assert_eq!(t.host.me(), Some(PlayerSlot::new(0)));
+}
+
+/// #365. Ablation: the `stem != numbered` or `stem.len() == bare.len()` test in `renumbered`; `trim_end` in `holds`.
+#[test]
+fn any_other_held_name_is_still_refused() {
+    let mut t = Table { host: Lobby::host(hello(0), "Knight7").unwrap().with_numbered("Player"), clients: Vec::new() };
+    assert_eq!(answers_to(&mut t, 2, "Knight7"), vec![Message::NoSeat(l2_net::NoSeat::Name)]);
+    let mut t = Table { host: Lobby::host(hello(0), "Player").unwrap().with_numbered("Player"), clients: Vec::new() };
+    assert_eq!(answers_to(&mut t, 2, "Player  "), vec![Message::NoSeat(l2_net::NoSeat::Name)]);
+}
