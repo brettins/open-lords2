@@ -7,6 +7,7 @@ impl MapScreen {
             zoom: NEAR,
             view,
             saved: view,
+            orig_col: view.col,
             base: Canvas::screen(),
             tags: Tags::screen(),
             frame_w: CANVAS_W,
@@ -135,6 +136,7 @@ impl MapScreen {
         if let Some((row, col)) = g.loaded_view {
             self.view = Viewport::new(row, col).clamped(&self.zoom);
             self.saved = self.view;
+            self.orig_col = Viewport::new(row, col).clamped(&NEAR).col;
             return;
         }
         let county = if g.is_players(g.selected) {

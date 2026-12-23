@@ -215,6 +215,8 @@ pub struct MapScreen {
     zoom: Zoom,
     view: Viewport,
     saved: Viewport,
+    /// C314: the original's `g_mapStartCol` under a widened view; [`MapScreen::original_view`].
+    orig_col: i32,
     base: Canvas,
     tags: Tags,
     /// C282: the frame width [`MapScreen::fit`] last fitted.

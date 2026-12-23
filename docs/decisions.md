@@ -13512,3 +13512,21 @@ player's own map as the issue sketched. Under Xvfb a full-screen window keeps it
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
+
+**C314 — A wide map picks its county from the original's 8 by 30 window. Ours (#343).**
+`Map_DrawFrame` (`0x004050F6`) reselects the county with the most tiles in the lattice it draws,
+8 columns by 30 rows `[V]` (`00400000.c:2828-2845`). C282 widened what we draw and the tally with
+it: 14 columns at a 960 frame, so the selected county's head start of 30 counted for less and a
+click on a village could open a neighbour's. `[V]` in play, a new Scotland game in a window that
+gives an 853-wide frame with *Wide screen* on: a click on Fife's village opens `Village(7)`,
+Angus's; with it off (640 wide) it opens `Village(5)`, Fife's.
+**Ours `[D]`.** The map keeps the column the original's view would have, `MapScreen::orig_col`,
+beside the widened view's own column, and `reselect_busiest` tallies `NEAR` there. It is set where
+the original sets `g_mapStartCol`: `Map_CentreOnTile` (`0x0043278B`, `col - 4`, then
+`Map_ClampScroll`, `0x00429B1D`, to 0..=56 `[V]`), a scroll, which steps it as it steps a 640 view, also where the widened view is at the map's
+edge and stays `[D]`,
+and a load (`FUN_004976A1`; that it passes the clamp is `[I]`). A widened view clamps at
+`64 - cols`, so at the map's edge its columns cannot say where the original's were.
+Left alone: which 8 of the drawn columns are the original's: the middle after a click, the left
+after a load, the right after a change of width. The tally is the original's in each.
+Tests: `map/tests/reselect.rs`, the three that name C314, each ablated.

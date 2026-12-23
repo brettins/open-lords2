@@ -1,0 +1,19 @@
+{ "reviewed": "1e999b171fbb623777d72d52de68583c08908f39",
+  "date": "2026-12-22",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/map/reselect.rs", "line": 11,
+      "address": "0x004050F6", "verdict": "departure",
+      "note": "C314 [D]: tallies NEAR at orig_col; at 640 orig_col equals view.col at every writer, so the 8 by 30 lattice is Map_RenderIso's" },
+    { "file": "crates/l2-game/src/screens/map/camera.rs", "line": 42,
+      "address": "0x00429B1D", "verdict": "departure",
+      "note": "C314 [D]: orig_col steps as a NEAR view, clamped 0..=0x40-8 as Map_ClampScroll; at 640 the same step and clamp as the view" },
+    { "file": "crates/l2-game/src/screens/map/camera.rs", "line": 62,
+      "address": "0x0043278B", "verdict": "departure",
+      "note": "C314: col-4 clamped to NEAR, only at zoom 0 as 00430000.c:365; at 640 equals the view's column" },
+    { "file": "crates/l2-game/src/screens/map/wide.rs", "line": 32,
+      "address": "0x00429B1D", "verdict": "departure",
+      "note": "C314 [D]: the original's row is the view's (max_row uses base rows) and the column orig_col" },
+    { "file": "crates/l2-game/src/screens/map/panel.rs", "line": 139,
+      "address": "0x004976A1", "verdict": "departure",
+      "note": "C314: the saved g_mapStartCol kept, clamped to NEAR; at 640 equals the loaded view's column" }
+  ] }

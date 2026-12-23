@@ -36,6 +36,12 @@ impl MapScreen {
     }
 
     pub(crate) fn scroll(&mut self, dir: Dir) -> bool {
+        // C314 [D]: the original's column takes the step, held to 0..=56 as Map_ClampScroll
+        // 0x00429B1D holds it [V], also where the widened view is at the map's edge and stays.
+        if self.zoom.id == NEAR.id {
+            let original = Viewport::new(self.view.row, self.orig_col).scrolled(dir, &NEAR);
+            self.orig_col = original.map_or(self.orig_col, |v| v.col);
+        }
         match self.view.scrolled(dir, &self.zoom) {
             Some(v) => {
                 self.view = v;
@@ -51,6 +57,10 @@ impl MapScreen {
     /// the map before it opens anything over it (`docs/decisions.md` C22).
     pub fn centre_on_tile(&mut self, x: usize, y: usize) {
         self.view = Viewport::centred_on_tile(x, y, &self.zoom);
+        // C314: Map_CentreOnTile 0x0043278B 00430000.c:365 moves the view at zoom 0 only [V].
+        if self.zoom.id == NEAR.id {
+            self.orig_col = Viewport::centred_on_tile(x, y, &NEAR).col;
+        }
         self.opened = true;
     }
 
