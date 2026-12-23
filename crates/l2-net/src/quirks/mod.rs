@@ -236,6 +236,11 @@ pub enum Quirk {
     /// **B322** — a drag box dragged past the field's last column selects men from the next row.
     /// `BattleMen_SelectInBox` (`0x00479B58`) walks `(y * 0x50 + x) * 8` and never clamps the far column.
     BoxWrapsPastLastColumn = 24,
+
+    /// **B276** — an army arriving at its own besieged castle joins the garrison.
+    /// `Army_GarrisonApply` (`0x004A79A3`) tests only room; the siege test is in the human's
+    /// order callback `MoveOrder_ConfirmGarrison` (`0x004A9372`).
+    BesiegedCastleTakesArmies = 25,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -322,6 +327,7 @@ mod tests {
         assert_eq!(Quirk::MopUpIgnoresOrders.bit(), 22);
         assert_eq!(Quirk::AiRallyOutlivesBattle.bit(), 23);
         assert_eq!(Quirk::BoxWrapsPastLastColumn.bit(), 24);
+        assert_eq!(Quirk::BesiegedCastleTakesArmies.bit(), 25);
     }
 
     /// Ablation: `online` returning `self` unchanged.

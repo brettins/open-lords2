@@ -48,11 +48,7 @@ pub fn enter(
     u.needs_destination = true;
     let men = u.men + units.get(sitting).map_or(0, |g| g.men);
     if men > crate::industry::garrison_cap(t, castle_type) {
-        if let Some(u) = units.get_mut(army) {
-            u.moving = false;
-            u.mission = crate::ai_army::Mission::SEEK_ENEMY;
-        }
-        return CastleArrival::GarrisonFull;
+        return turn_away(units, army);
     }
     let arrival = if sitting == 0 {
         let (x, y) = garrison_tile(map, counties, county);
@@ -80,6 +76,16 @@ pub fn enter(
     };
     units.recount_county_troops(counties, realms);
     arrival
+}
+
+/// `Army_GarrisonApply`'s over-cap arm (`0x004A79A3`, `004a0000.c:3189`): the army stops and seeks an enemy.
+pub fn turn_away(units: &mut Units, army: usize) -> CastleArrival {
+    if let Some(u) = units.get_mut(army) {
+        u.needs_destination = true;
+        u.moving = false;
+        u.mission = crate::ai_army::Mission::SEEK_ENEMY;
+    }
+    CastleArrival::GarrisonFull
 }
 
 /// **`FUN_00437535` (`0x00437535`)** — the garrison marches out, from `Army_LeaveCastle`
