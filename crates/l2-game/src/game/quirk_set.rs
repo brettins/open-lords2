@@ -189,7 +189,7 @@ impl Quirks {
             // B299; screen/machine/frame.rs, screens/movie.rs.
             "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
             // B300; screen/machine/state.rs, screens/confirm.rs.
-            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which ends the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
+            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
             other => Self::summary(other),
         }
     }

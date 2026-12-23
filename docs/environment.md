@@ -280,8 +280,8 @@ cd <scratch>/copy && wine explorer /desktop=l2,640x480 'Z:\path\to\copy\Lords2.e
 * Films: `xdotool key space` until the menu. Never Escape outside a game: it is the quit request.
 * A click needs the button held: `mousedown 1`, `sleep .2`, `mouseup 1`.
 * Shots: `import -window root -crop 640x480+0+0 +repage x.png`. Menu: Single player (320,106),
-  Load a game (320,140), a save's name, the load button, a gauntlet icon (415,87). The first message in a game is *Non 256
-  colour display*, as the display is a 24-bit Xvfb; each message closes with its own gauntlet icon button.
+  Load a game (320,140), a save's name, the load button, then the gauntlet icon at (415,87). The first message in a game is *Non 256
+  colour display*, as the display is a 24-bit Xvfb; each message closes with its gauntlet icon.
 * Run the script in the background: a foreground tool call times out at two minutes.
 
 ### On a Mac
