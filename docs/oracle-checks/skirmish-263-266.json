@@ -1,5 +1,5 @@
 {
-  "reviewed": "c0e8954be31206187e94b6eba6f793bc6101a8c4",
+  "reviewed": "c293173273952a82035f5ab0a90fcf32d5681172",
   "date": "2026-12-22",
   "behaviours": [
     {
@@ -18,7 +18,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/setup/skirmish.rs",
-      "line": 286,
+      "line": 285,
       "address": "0x0043DA9E",
       "verdict": "match",
       "note": ""
@@ -46,35 +46,35 @@
     },
     {
       "file": "crates/l2-game/src/screens/setup/skirmish.rs",
-      "line": 218,
+      "line": 217,
       "address": "0x0043D929",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/setup/skirmish.rs",
-      "line": 238,
+      "line": 237,
       "address": "0x0043D9CD",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/setup/skirmish.rs",
-      "line": 245,
+      "line": 244,
       "address": "0x0043DC1D",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/setup/skirmish.rs",
-      "line": 262,
+      "line": 261,
       "address": "0x0043DD83",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/setup/skirmish.rs",
-      "line": 277,
+      "line": 276,
       "address": "0x0043DAF3",
       "verdict": "match",
       "note": ""
@@ -95,7 +95,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/setup/skirmish.rs",
-      "line": 313,
+      "line": 312,
       "address": "0x00434174",
       "verdict": "match",
       "note": ""
