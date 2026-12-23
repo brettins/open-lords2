@@ -87,3 +87,31 @@ fn the_sample_battlefield_renders_with_no_holes() {
     assert_eq!(canvas.at(600, 300), 0, "the panel area should be untouched");
 }
 
+
+/// #213, #270, C305. Ablation, run: `foot` 0 leaves line 479 empty at 853; `placed` as `self` leaves column 0 empty at the west limit.
+#[test]
+fn a_wide_battlefield_has_no_hole_at_the_frames_west_edge_or_last_line() {
+    let Some(dir) = asset_dir() else {
+        l2_testkit::skip!("LORDS2_DIR not set - skipping");
+    };
+    let Some(skr) = read(&dir, "USER.SKR") else {
+        l2_testkit::skip!("USER.SKR not present - skipping");
+    };
+    let tiles = Sheet::new(read(&dir, scene::TILESET).expect(scene::TILESET)).unwrap();
+    let field = terrain::build(l2_formats::Skr::parse(&skr).unwrap().terrain(0).unwrap(), 1);
+    let w = scene::Wide::of(853);
+    let mut canvas = Canvas::new(853, 480);
+    for (cx, cy, west) in [(-99, 30, true), (999, 30, false), (-99, 999, true)] {
+        canvas.clear(0);
+        canvas.origin = -w.left;
+        let cam = w.camera(cx, cy);
+        scene::draw_terrain(&mut canvas, &field, &tiles, None, cam);
+        let (bottom, south) = (canvas.height as i32, cam.y as i32 + cam.wide.last_row() == terrain::DIM as i32 - 1);
+        for y in cam.wide.clip().y0..if south { cam.wide.y(cam.wide.last_row() + 1) } else { bottom } {
+            canvas.origin = 0;
+            for x in [0usize, 1, 300, 692] {
+                assert_ne!(canvas.at(x, y as usize), 0, "hole at ({x}, {y}), camera ({cx}, {cy}), west {west}");
+            }
+        }
+    }
+}

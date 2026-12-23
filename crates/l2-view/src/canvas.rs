@@ -192,6 +192,10 @@ impl Canvas {
         self.blit_inner(frame, ox, oy, false)
     }
 
+    pub fn blit_opaque_clipped(&mut self, frame: &DecodedFrame, ox: i32, oy: i32, clip: Clip) {
+        self.blit_full(frame, ox, oy, false, None, clip)
+    }
+
     pub fn blit_tagged(&mut self, frame: &DecodedFrame, ox: i32, oy: i32, tags: &mut Tags, id: u8) {
         self.blit_full(frame, ox, oy, true, Some((tags, id)), Clip::WHOLE)
     }

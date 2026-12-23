@@ -102,3 +102,21 @@ fn a_width_change_forgets_the_battles_pointer() {
     b.fit(640, false);
     assert!(!b.pointer_in);
 }
+
+/// #270, #213: input reads the layout the camera draws: at the west limit the field's first pixel is
+/// cell 0, and on a wide frame the last line is the field's.
+/// Ablation, run: `cell_at` from `self.wide` reads cell 1 at frame x 0 and `view_of` without `foot` leaves line 479 off the field.
+#[test]
+fn input_follows_the_west_end_and_the_last_line() {
+    let mut b = battle();
+    b.fit(853, false);
+    b.look_at((0, 0));
+    assert_eq!(b.cam.0 + b.wide.first_whole(), 0);
+    let left = b.wide.left;
+    assert_eq!(b.cell_at(left, 100).0, 0, "the frame's first pixel is cell 0");
+    assert_eq!(b.cell_at(left + 31, 100).0, 0);
+    assert_eq!(b.cell_at(left + 32, 100).0, 1);
+    assert!(b.view().contains(left, 479) && !b.view().contains(left, 480), "the field runs to line 479");
+    b.fit(640, false);
+    assert!(!b.view().contains(0, 472), "at 640 the field stops at 472");
+}

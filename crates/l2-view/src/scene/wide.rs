@@ -23,6 +23,8 @@ pub struct Wide {
     pub drop: i32,
     /// C291: 1, or [`crate::fine::FINE`] zoomed out.
     pub scale: i32,
+    /// #213, C305 `[D]` ours: frame lines the field runs on below its whole rows; 0 at 640.
+    pub foot: i32,
 }
 
 /// `FIELD_CLIP`'s right edge, the panel's left: `0x1E0`.
@@ -36,7 +38,7 @@ impl Default for Wide {
 
 impl Wide {
     pub const NONE: Wide =
-        Wide { left: 0, shift: 0, right: FIELD_RIGHT, top: ORIGIN_Y, rows: VIEW_ROWS as i32, drop: 0, scale: 1 };
+        Wide { left: 0, shift: 0, right: FIELD_RIGHT, top: ORIGIN_Y, rows: VIEW_ROWS as i32, drop: 0, scale: 1, foot: 0 };
 
     pub fn of(frame_w: i32) -> Wide {
         Wide::span(Self::extra(frame_w), 1)
@@ -64,7 +66,17 @@ impl Wide {
         // [D] C305, #177: a part-column falls at the frame's left edge, never beside the panel.
         let margin = if (spare - side) % TILE == 0 { spare - side } else { side };
         let shift = right - VIEW_COLS as i32 * TILE - margin - ORIGIN_X;
-        Wide { left, shift, right, top: ORIGIN_Y * scale, rows, drop, scale }
+        let foot = if extra > 0 { crate::canvas::HEIGHT as i32 - ORIGIN_Y - VIEW_ROWS as i32 * TILE } else { 0 };
+        Wide { left, shift, right, top: ORIGIN_Y * scale, rows, drop, scale, foot }
+    }
+
+    /// #270, C305 `[D]` ours: at the west limit the part-column's width goes to the panel, so cell 0 meets the frame's left edge.
+    pub fn placed(self, cam_x: i32) -> Wide {
+        let (lo, hi) = (-self.first_whole(), DIM as i32 - 1 - self.last_whole());
+        if hi <= lo || cam_x > lo {
+            return self;
+        }
+        Wide { shift: self.shift - (self.shift - self.left).rem_euclid(TILE), ..self }
     }
 
     pub fn is_far(self) -> bool {
@@ -112,9 +124,9 @@ impl Wide {
         self.top + self.drop + row * TILE
     }
 
-    /// `FIELD_CLIP` from the field's left edge.
+    /// `FIELD_CLIP` from the field's left edge; #213: to the frame's last line on a wide frame.
     pub fn clip(self) -> Clip {
-        Clip::new(ORIGIN_X + self.left, self.top, self.right, self.top + self.rows * TILE)
+        Clip::new(ORIGIN_X + self.left, self.top, self.right, self.top + self.rows * TILE + self.foot * self.scale)
     }
 
     /// `FUN_0047ED34`'s clamp for this width: every column drawn whole is on the
@@ -124,7 +136,7 @@ impl Wide {
         let fit = |v: i32, lo: i32, hi: i32| if hi < lo { (lo + hi) / 2 } else { v.clamp(lo, hi) };
         let x = fit(x, -self.first_whole(), DIM as i32 - 1 - self.last_whole());
         let y = fit(y, -self.first_row(), DIM as i32 - 1 - self.last_row());
-        Camera { x: x.max(0) as usize, y: y.max(0) as usize, wide: self }
+        Camera { x: x.max(0) as usize, y: y.max(0) as usize, wide: self.placed(x) }
     }
 }
 
@@ -164,7 +176,7 @@ mod tests {
         assert_eq!(past.x as i32 * 2 + past.wide.first_whole() + past.wide.last_whole(), DIM as i32 - 1, "2560: the 80 cells centred");
         for fw in [640, 853, 960, 1440] {
             let (n, f) = (Wide::of(fw), Wide::far(fw));
-            assert_eq!(f.clip(), Clip::new(n.left * 2, ORIGIN_Y * 2, FIELD_RIGHT * 2, (ORIGIN_Y + 448) * 2), "{fw}");
+            assert_eq!(f.clip(), Clip::new(n.left * 2, ORIGIN_Y * 2, FIELD_RIGHT * 2, (ORIGIN_Y + 448 + n.foot) * 2), "{fw}");
             assert_eq!(f.last_row() - f.first_row() + 1, 2 * VIEW_ROWS as i32, "{fw}: 28 rows");
             assert_eq!(f.x(f.last() + 1), f.right, "{fw}: the column by the panel is whole");
             let cols = |w: Wide| w.last_whole() - w.first_whole() + 1;
@@ -176,6 +188,39 @@ mod tests {
             assert_eq!(top.y as i32 + f.first_row(), 0, "{fw}: row 0 is the first row");
             let bottom = f.camera(0, 999);
             assert_eq!(bottom.y as i32 + f.last_row(), DIM as i32 - 1, "{fw}: row 79 is the last");
+        }
+    }
+
+    /// #270, C305. Ablation, run: `camera` returning `self` for `wide` leaves 21 px at 853 beside cell 0.
+    #[test]
+    fn scrolled_fully_west_cell_0_meets_the_frames_left_edge() {
+        for fw in [853, 960, 1706] {
+            for scale in [1, 2] {
+                let w = Wide::span(Wide::extra(fw), scale);
+                if DIM as i32 - 1 - w.last_whole() <= -w.first_whole() {
+                    continue;
+                }
+                let west = w.camera(-99, 0);
+                assert_eq!(west.wide.x(-(west.x as i32)), ORIGIN_X + w.left, "{fw}x{scale}: cell 0 at the frame's left");
+                assert!(west.wide.x(west.wide.last() + 1) >= w.right, "{fw}x{scale}: the field still runs to the panel");
+                let next = w.camera(west.x as i32 + 1, 0);
+                assert_eq!(next.wide, w, "{fw}x{scale}: one cell east is the panel-aligned layout");
+                assert_eq!(w.camera(999, 0).wide, w, "{fw}x{scale}: the east end is unchanged (#177)");
+            }
+        }
+        assert_eq!(Wide::NONE.camera(-5, 0).wide, Wide::NONE);
+    }
+
+    /// #213, C305. Ablation, run: `foot` 0 stops the field at line 472 on a wide frame.
+    #[test]
+    fn a_wide_field_runs_to_the_frames_last_line_and_640_keeps_472() {
+        assert_eq!(Wide::of(640).clip(), FIELD_CLIP);
+        assert_eq!(Wide::far(640).clip().y1, 472 * 2);
+        for fw in [853, 960, 2560] {
+            assert_eq!(Wide::of(fw).clip().y1, 480, "{fw}");
+            assert_eq!(Wide::far(fw).clip().y1, 480 * 2, "{fw}: zoomed out, in the fine plane");
+            let (n, south) = (Wide::of(fw), Wide::of(fw).camera(0, 999));
+            assert_eq!(south.y as i32 + n.last_row(), DIM as i32 - 1, "{fw}: row 79 stays whole at the south limit");
         }
     }
 }
