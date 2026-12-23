@@ -341,7 +341,7 @@ pub fn quirk_fixes_word(game: &crate::Game, capital: bool) -> String {
     }
 }
 
-/// [D] #267: Display's Battlefield view row counts its page's switches: "None on", "1 of 2 on", "Both on".
+/// [D] #267: no such row in the original; the words are not in `L2.eng`.
 pub fn battle_view_word(ctx: &crate::screen::Ctx) -> String {
     let rows = Page::Battlefield.rows();
     let on = rows.iter().filter(|r| value(r.setting, ctx)).count();
