@@ -98,7 +98,15 @@ fn the_battlefield_view_row_says_how_many_switches_are_on() {
     let (mut game, assets) = world();
     let word = |game: &mut Game| options::battle_view_word(&Ctx { game, assets: &assets });
     assert_eq!(word(&mut game), "None on");
+    let mut screen = OptionsScreen::new(Page::Display);
+    let mut drawn = |game: &mut Game| {
+        let mut canvas = l2_view::Canvas::screen();
+        screen.draw(&Ctx { game, assets: &assets }, &mut canvas);
+        canvas.pixels.clone()
+    };
+    let none = drawn(&mut game);
     game.prefs.battle_zoomed_out = true;
+    assert_ne!(drawn(&mut game), none, "the row draws its word");
     assert_eq!(word(&mut game), "1 of 2 on");
     game.prefs.minimap_view = Some(true);
     assert_eq!(word(&mut game), "Both on");

@@ -152,7 +152,7 @@ impl Row {
         matches!(self.label, Label::Ours(_))
     }
 
-    /// A button opens something; #153: of the two, only `OriginalBugs` shows a state word.
+    /// A button opens something; #153: of the two, `OriginalBugs` and `BattleView` show a count word instead of a toggle's.
     pub fn is_button(&self) -> bool {
         matches!(self.setting, Setting::StartGameHelp | Setting::OriginalBugs | Setting::BattleView)
     }
