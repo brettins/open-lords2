@@ -86,8 +86,6 @@ impl crate::screens::setup::skirmish::Skirmish {
     pub fn cycle_difficulty(&mut self, realm: usize) {
         let Some(d) = self.difficulty.get_mut(realm.saturating_sub(1)) else { return };
         *d = if *d >= 4 { 0 } else { *d + 1 };
-        self.edited = None;
-        self.edited_foe = None;
-        self.held_strength = None;
+        self.refill();
     }
 }

@@ -92,7 +92,7 @@ impl SkirmishArmy {
         Self::from_counts(counts)
     }
 
-    fn from_counts(counts: [i16; 11]) -> Self {
+    pub(crate) fn from_counts(counts: [i16; 11]) -> Self {
         let men = counts[..7].iter().map(|&c| c as i32).sum();
         let strength =
             counts.iter().zip(STRENGTH_WEIGHT).map(|(&c, w)| c as i32 * w).sum();
@@ -193,6 +193,18 @@ impl Default for Skirmish {
 }
 
 impl Skirmish {
+    /// The six arms that call `Skirmish_FillArmies` put both records back on the table.
+    pub(crate) fn refill(&mut self) {
+        self.edited = None;
+        self.edited_foe = None;
+        self.held_strength = None;
+    }
+
+    /// The table row the local army is filled from.
+    pub(crate) fn local_row(&self, table: &TroopsTable) -> [i16; 11] {
+        table.counts(self.kind, self.row, self.side_of(true), self.difficulty[0])
+    }
+
     /// **One of the six rows** — `FUN_0043D929`, whose whole body is guarded by
     /// `g_uiHotspotId != DAT_0053E9A8`: clicking the lit row is not a click.
     ///
@@ -203,9 +215,7 @@ impl Skirmish {
         }
         self.slot = slot;
         self.row = slot + self.top;
-        self.edited = None;
-        self.edited_foe = None;
-        self.held_strength = None;
+        self.refill();
         true
     }
 
@@ -216,9 +226,7 @@ impl Skirmish {
     /// the lit row and the row that will be fought disagree until the next
     /// click. Kept, because it is what the game does.
     pub fn scroll(&mut self, delta: i32) {
-        self.edited = None;
-        self.edited_foe = None;
-        self.held_strength = None;
+        self.refill();
         let last = self.rows.saturating_sub(ROWS_SHOWN) as i32;
         let top = self.top as i32 + delta;
         if top > last {
@@ -234,9 +242,7 @@ impl Skirmish {
     /// **One of the four categories** — `FUN_0043DC1D`, where the hotspot id
     /// *is* the category. Hotspot 3 with no `.skr` loaded falls back to 0.
     pub fn choose_kind(&mut self, kind: usize) {
-        self.edited = None;
-        self.edited_foe = None;
-        self.held_strength = None;
+        self.refill();
         self.kind = if kind == 3 && self.file.is_none() { 0 } else { kind };
         self.rows = rows_in(self.kind);
         self.top = 0;
@@ -253,9 +259,7 @@ impl Skirmish {
     /// picks the *file* — `TROOPS2.ENG` defending, `TROOPS3.ENG` attacking.
     /// `SetupScreen::load_troops` is that call.
     pub fn swap_sides(&mut self) {
-        self.edited = None;
-        self.edited_foe = None;
-        self.held_strength = None;
+        self.refill();
         self.local_defends = !self.local_defends;
     }
 
@@ -270,9 +274,7 @@ impl Skirmish {
             2 => (1, -1),
             _ => return,
         };
-        self.edited = None;
-        self.edited_foe = None;
-        self.held_strength = None;
+        self.refill();
         self.difficulty[0] = (self.difficulty[0] as i32 + a).clamp(1, 3) as u8;
         self.difficulty[1] = (self.difficulty[1] as i32 + b).clamp(1, 3) as u8;
     }
@@ -348,9 +350,8 @@ impl Skirmish {
     /// `(2, 1)` when the local player is the defender and `(1, 2)` when he is
     /// not — [`Skirmish::slots`].
     pub fn fill_armies(&self, table: &TroopsTable) -> (SkirmishArmy, SkirmishArmy) {
-        let row = table.counts(self.kind, self.row, self.side_of(true), self.difficulty[0]);
         // The record the +/- arms write, when they have written it.
-        let mine = self.edited.unwrap_or(row);
+        let mine = self.edited.unwrap_or_else(|| self.local_row(table));
         let theirs = self
             .edited_foe
             .unwrap_or_else(|| table.counts(self.kind, self.row, self.side_of(false), self.difficulty[1]));

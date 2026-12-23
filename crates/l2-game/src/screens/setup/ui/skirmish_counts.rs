@@ -1,6 +1,6 @@
 #![allow(unused_imports)]
 use super::*;
-use crate::screens::setup::skirmish::{Skirmish, TroopsTable, STRENGTH_WEIGHT};
+use crate::screens::setup::skirmish::{Skirmish, SkirmishArmy, TroopsTable, STRENGTH_WEIGHT};
 
 /// **The custom muster's `+`/`-` table** — `DAT_004DE000`, tested by
 /// `Screen_HandleInput`'s `g_setupPage == 0xC` arm as
@@ -78,17 +78,13 @@ impl Skirmish {
     /// `DAT_0051FBBC` is the strength `Skirmish_FillArmies` gave the table
     /// row. So the allowance is the row's own strength, respent.
     pub fn spare_strength(&self, table: &TroopsTable) -> i32 {
-        let row = table.counts(self.kind, self.row, self.side_of(true), self.difficulty[0]);
-        let now = self.edited.unwrap_or(row);
-        self.allowance(table) - now.iter().zip(STRENGTH_WEIGHT).map(|(&c, w)| c as i32 * w).sum::<i32>()
+        let now = self.edited.unwrap_or_else(|| self.local_row(table));
+        self.allowance(table) - SkirmishArmy::from_counts(now).strength
     }
 
     /// `DAT_0051FBBC`: the strength the last fill gave the table row, or what *Cust.* kept.
     pub(crate) fn allowance(&self, table: &TroopsTable) -> i32 {
-        self.held_strength.unwrap_or_else(|| {
-            let row = table.counts(self.kind, self.row, self.side_of(true), self.difficulty[0]);
-            row.iter().zip(STRENGTH_WEIGHT).map(|(&c, w)| c as i32 * w).sum()
-        })
+        self.held_strength.unwrap_or_else(|| SkirmishArmy::from_counts(self.local_row(table)).strength)
     }
 
     /// **`FUN_0042C4E2` (`0x0042C4E2`, `00420000.c:4821-4837`)** — may one
