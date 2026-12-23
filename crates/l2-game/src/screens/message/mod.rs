@@ -383,7 +383,7 @@ mod tests {
         });
         assert_eq!(sent, Some((2, 8, 4)), "thumb-down on 0xFA is kind 8");
     }
-    /// #122, CNEW-edge-tip `[D]`: at 640 the box keeps `Msg_DrawWindow`'s `0x50..=0xF0`; a wide frame moves the limit and
+    /// #122, C323 `[D]`: at 640 the box keeps `Msg_DrawWindow`'s `0x50..=0xF0`; a wide frame moves the limit and
     /// the flip with the map area, so the box stays beside the click. Ablation: `extra` as 0 in `tip_corner`.
     #[test]
     fn a_tip_stays_beside_the_click_on_a_wide_frame() {

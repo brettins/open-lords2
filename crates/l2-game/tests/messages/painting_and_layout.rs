@@ -151,7 +151,7 @@ fn the_window_frame_covers_the_map_under_it() {
 }
 
 
-/// #122, CNEW-edge-tip `[D]`: the tip over a wide frame is drawn beside the click, in the 640 the message screen
+/// #122, C323 `[D]`: the tip over a wide frame is drawn beside the click, in the 640 the message screen
 /// centres. Ablation: drop `- canvas.origin` in `draw_tip` and the box lands `origin` columns right.
 #[test]
 fn a_floating_tip_on_a_wide_frame_is_drawn_beside_the_click() {

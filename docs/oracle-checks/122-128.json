@@ -18,7 +18,7 @@
       "note": "" },
     { "file": "crates/l2-game/src/screens/message/render.rs", "line": 340,
       "address": "0x0047309E", "verdict": "departure",
-      "note": "[D] CNEW-edge-tip #122: on a wide frame the flip and right clamp move by fw-640; extra is 0 at 640" },
+      "note": "[D] C323 #122: on a wide frame the flip and right clamp move by fw-640; extra is 0 at 640" },
     { "file": "crates/l2-game/src/screens/message/render.rs", "line": 354,
       "address": "0x0047309E", "verdict": "match",
       "note": "" }

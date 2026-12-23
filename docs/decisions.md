@@ -13545,7 +13545,7 @@ Left alone: which 8 of the drawn columns are the original's: the middle after a 
 after a load, the right after a change of width. The tally is the original's in each.
 Tests: `map/tests/reselect.rs`, the three that name C314, each ablated.
 
-**CNEW-edge-tip — The panel's edge close steps the map first; a wide frame's tip stays beside its click (#128, #122).**
+**C323 — The panel's edge close steps the map first; a wide frame's tip stays beside its click (#128, #122).**
 `Screen_FrameInput` (`0x0042FF10`)'s 0x04 arm is `if (Map_EdgeScroll()) { g_screenId = 0; … }`, and `Map_EdgeScroll`
 (`0x00432221`) runs `Map_ScrollStep` (`0x00431F59`) before it returns 1; the step's throttle, `Map_ScrollThrottle`
 (`0x004BBBE3`), may refuse it, and the panel closes either way `[V]`. `Machine::update_screens` calls
