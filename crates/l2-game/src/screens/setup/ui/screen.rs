@@ -147,14 +147,15 @@ impl SetupScreen {
                 t => return t,
             }
         }
-        // Screen_FrameInput 00420000.c:7447: the pages' right releases wait for a repeated hover. [V]
+        // Screen_FrameInput 00420000.c:7447 wraps the whole arm; **[D]** ours holds back only the right
+        // releases (#97), since the left arms of pages 3 and 0xD and the OK button are one frame of input too.
         // arm: 0x0042FF10/setup-same-hover right-release
         if let Event::RightClick { x, y } = event {
             let guarded = matches!(self.page, SetupPage::Dropdown | SetupPage::SkirmishFile | SetupPage::NoCd);
             if guarded && !self.same_hover(x, y) {
                 return Transition::Stay;
             }
-            // 00420000.c:7449-7454 sets `g_setupPage = 1` after `Install_MeasurePumkin`, an install probe we do not have.
+            // 00420000.c:7449-7454 sets `g_setupPage = 1` after `Install_MeasurePumkin` and a `DAT_0058FD84` write. **[D]** we have no install probe.
             // arm: 0x0042FF10/no-cd-right right-release
             if self.page == SetupPage::NoCd {
                 return self.go(SetupPage::Title);

@@ -1,0 +1,16 @@
+{ "reviewed": "ff00b551d3866f23e31e137b83ae4665bd564efe",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/setup/ui/hover_guard.rs", "line": 18, "address": "0x0042FF10", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/hover_guard.rs", "line": 6, "address": "0x0042FF10", "verdict": "match", "note": "DAT_00553114 written only on pages 1,2,4,5,6,9 (004b0000.c:7346-7463); stale-constant on 3/10/0xD behaves as our constant 0" },
+    { "file": "crates/l2-game/src/screens/setup/ui/hover_guard.rs", "line": 36, "address": "0x0042FF10", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/hover_guard.rs", "line": 43, "address": "0x00433998", "verdict": "match", "note": "resets at entry of FUN_00432B05/00432CC8/00433155/004335F0/00433998; ours on go() off non-skirmish pages and dropdown open, same effect on guarded pages" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 153, "address": "0x0042FF10", "verdict": "mismatch", "note": "00420000.c:7447 gates the whole 0x1F page arm (page 3 FUN_0043400b(1), page 0xD FUN_00434174 and Ui_OkButtonClicked left release, pages 8/0xB net send); ours gates right releases only" },
+    { "file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 159, "address": "0x0042FF10", "verdict": "mismatch", "note": ":7450-7451 Install_MeasurePumkin and DAT_0058fd84 = DAT_005c9a74 omitted without a [D] mark" },
+    { "file": "crates/l2-game/src/screens/setup/ui/load_page.rs", "line": 20, "address": "0x0042FF10", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/skirmish.rs", "line": 34, "address": "0x004D4BC8", "verdict": "match", "note": "55 dwords at file 0xD2DC8 verified against the install exe; low bytes equal the table" },
+    { "file": "crates/l2-game/src/screens/setup/skirmish.rs", "line": 208, "address": "0x0042BA40", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs", "line": 204, "address": "0x0042BA40", "verdict": "match", "note": "[I] written at Go only; original writes at page entry, row/kind/swap changes and Go; trim is a no-op since group 7 titles carry no trailing spaces" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_page.rs", "line": 106, "address": "0x0042BA40", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_custom.rs", "line": 96, "address": "0x0042BA40", "verdict": "match", "note": "" }
+  ] }
