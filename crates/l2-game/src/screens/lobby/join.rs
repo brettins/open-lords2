@@ -68,6 +68,10 @@ impl JoinPage {
         let name = why == Some(crate::net::words::no_seat(l2_net::NoSeat::Name).as_str());
         if name && !self.asked {
             self.focus = Focus::Name;
+            self.name.home();
+            for _ in 0..self.name.text().trim_end().chars().count() {
+                self.name.right();
+            }
         }
         self.asked = name;
     }
@@ -276,6 +280,7 @@ mod tests {
         let taken = crate::net::words::no_seat(NoSeat::Name);
         page.refused(Some(&taken));
         assert!(matches!(page.focus, Focus::Name));
+        assert_eq!(page.name.caret(), "Richard".len(), "the caret follows the last letter");
         page.focus = Focus::Target;
         page.refused(Some(&taken));
         assert!(matches!(page.focus, Focus::Target), "the same refusal does not pull it again");
