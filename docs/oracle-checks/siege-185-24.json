@@ -1,4 +1,4 @@
-{ "reviewed": "070e77820e7eb477b0e7266df15bf9cc7e700035",
+{ "reviewed": "bd99339220ade1f71a9e63b161684d1a3c4fb015",
   "date": "2026-12-23",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/siege/view.rs", "line": 68,
