@@ -192,7 +192,8 @@ fn marching_an_army_across_a_border_moves_which_county_feeds_it() {
     let realms = k.realms.clone();
     k.campaign.units.recount_county_troops(&mut k.counties, &realms);
     assert_eq!(k.counties[1].friendly_troops, 0);
-    assert_eq!(k.counties[2].enemy_troops, 300, "an unowned county sees it as an enemy");
+    assert_eq!(k.counties[2].friendly_troops, 300, "an unallied army in an unowned county is friendly, #159");
+    assert_eq!(k.counties[2].enemy_troops, 0);
 }
 
 

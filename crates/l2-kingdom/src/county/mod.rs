@@ -133,7 +133,7 @@ pub struct Industry {
     /// County `+0x29E` — the worker count this industry can absorb at full
     /// value. Above it the ramp's increment is scaled down by
     /// `capacity / workers`, so piling on more serfs raises the output but
-    /// slows the improvement. `[V]` — `Industry_ProduceAll` (`0x0044E852`)
+    /// slows the improvement. `[V]` for records 0 to 2, `[D]` for record 3 — `Industry_ProduceAll` (`0x0044E852`)
     /// stores `labour[job].workers` into it at the end of each county's pass
     /// ([`crate::industry::store_capacity`]); `County_Reset` (`0x00451150`)
     /// never writes it, so a new game's zeroed record starts it at 0. #158.
