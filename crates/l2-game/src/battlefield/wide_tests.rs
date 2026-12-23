@@ -122,7 +122,7 @@ fn input_follows_the_west_end_and_the_last_line() {
 }
 
 /// #213: at the south limit the lines under row 79 are the field's edge: no hover, no order.
-/// Ablation, run: `view` without the `y1` cut holds the pointer at line 476 on row 79.
+/// Ablation, run: `view` without the `y1` cut holds the pointer at row 79's last line.
 #[test]
 fn the_lines_under_the_last_row_are_not_the_field() {
     let mut b = battle();

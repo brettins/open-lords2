@@ -13268,7 +13268,7 @@ width (`zoom_to` reads the unshifted layout). The original's multiplayer heartbe
 to (10, 479)) sat in those 8 lines, black but for it; ours redraws the frame each time and the field now fills them.
 Tests: `scene::wide` `scrolled_fully_west_cell_0_meets_the_frames_left_edge`,
 `a_wide_field_runs_to_the_frames_last_line_and_640_keeps_472`; `wide_tests`
-`input_follows_the_west_end_and_the_last_line`; install `a_wide_battlefield_has_no_hole_at_the_frames_west_edge_or_last_line`; each ablated.
+`input_follows_the_west_end_and_the_last_line`, `the_lines_under_the_last_row_are_not_the_field`; install `a_wide_battlefield_has_no_hole_at_the_frames_west_edge_or_last_line`; each ablated.
 Also #130: a map built again at NEAR kept a far flag a far map left, and `Map_EdgeScroll` refused
 the edge. `Map_InitMode` (`0x00498270`) zeroes `g_mapZoom` at the map's bring-up; ours copies the
 map's zoom (`Screen::map_zoom_far`) to `Game::map_zoom_far` before `Machine::scroll_dir` each frame.

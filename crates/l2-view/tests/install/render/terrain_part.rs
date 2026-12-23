@@ -88,7 +88,7 @@ fn the_sample_battlefield_renders_with_no_holes() {
 }
 
 
-/// #213, #270, C305. Ablation, run: `foot` 0 leaves line 479 empty at 853; `placed` as `self` leaves column 0 empty at the west limit.
+/// #213, #270, C305. Ablation, run: `foot` 0 leaves line 479 empty at 853; `placed` as `self` leaves column 0 empty at the west limit; dropping `x + TILE > w.right` from `draw_terrain` spills terrain into the panel.
 #[test]
 fn a_wide_battlefield_has_no_hole_at_the_frames_west_edge_or_last_line() {
     let Some(dir) = asset_dir() else {
@@ -109,6 +109,9 @@ fn a_wide_battlefield_has_no_hole_at_the_frames_west_edge_or_last_line() {
         let (bottom, south) = (canvas.height as i32, cam.y as i32 + cam.wide.last_row() == terrain::DIM as i32 - 1);
         for y in cam.wide.clip().y0..if south { cam.wide.y(cam.wide.last_row() + 1) } else { bottom } {
             canvas.origin = 0;
+            for x in (693..724).step_by(6) {
+                assert_eq!(canvas.at(x, y as usize), 0, "terrain in the panel at ({x}, {y}), camera ({cx}, {cy})");
+            }
             for x in [0usize, 1, 300, 692] {
                 assert_ne!(canvas.at(x, y as usize), 0, "hole at ({x}, {y}), camera ({cx}, {cy}), west {west}");
             }
