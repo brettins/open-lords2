@@ -101,9 +101,9 @@ impl Units {
     /// county byte is above `county_count` would otherwise leave a stale count
     /// behind. `[D]`
     ///
-    /// The ally arm has no "has an ally" test: a realm with none has `ally == 0`
-    /// and an unowned county has `owner == 0`, so those men are friendly. `[D]`,
-    /// `[V]` in `old_turn.sav` county 3 (`docs/bugs.md`, #159).
+    /// The ally arm has no "has an ally" test, so an unallied army in an unowned
+    /// county (`0 == 0`) is friendly. `[D]` on the code; `[V]` in `old_turn.sav`
+    /// county 3. `docs/bugs.md`.
     pub fn recount_county_troops(&self, counties: &mut [County; MAX_COUNTIES], realms: &[Realm; MAX_REALMS]) {
         for c in counties.iter_mut().skip(1) {
             c.friendly_troops = 0;
