@@ -14,7 +14,7 @@ fn displays_last_row_opens_the_battlefield_page_and_changes_nothing() {
     let prefs = game.prefs;
     assert_eq!(Page::Display.ours_rows(), 4, "never a fifth");
     let r = row(Page::Display, Setting::BattleView);
-    assert!(r.is_button(), "no state word beside a button");
+    assert!(r.is_button());
     let mut screen = OptionsScreen::new(Page::Display);
     let (x, y) = mid(r.hit());
     assert_eq!(
@@ -90,4 +90,27 @@ fn the_fold_holds_the_clock_as_display_does() {
     use l2_game::turn_clock::screen_byte;
     assert_eq!(screen_byte(ScreenId::Options(Page::Battlefield)), Some(0x43));
     assert_eq!(screen_byte(ScreenId::Options(Page::Display)), Some(0x43));
+}
+
+#[test]
+/// #267: the Battlefield view row counts the page's two switches. Ablate the `BattleView` arm in `draw_panel`.
+fn the_battlefield_view_row_says_how_many_switches_are_on() {
+    let (mut game, assets) = world();
+    let word = |game: &mut Game| options::battle_view_word(&Ctx { game, assets: &assets });
+    assert_eq!(word(&mut game), "None on");
+    let mut screen = OptionsScreen::new(Page::Display);
+    let mut drawn = |game: &mut Game| {
+        let mut canvas = l2_view::Canvas::screen();
+        screen.draw(&Ctx { game, assets: &assets }, &mut canvas);
+        canvas.pixels.clone()
+    };
+    let none = drawn(&mut game);
+    game.prefs.battle_zoomed_out = true;
+    assert_ne!(drawn(&mut game), none, "the row draws its word");
+    assert_eq!(word(&mut game), "1 of 2 on");
+    game.prefs.minimap_view = Some(true);
+    assert_eq!(word(&mut game), "Both on");
+    game.prefs.battle_zoomed_out = false;
+    game.prefs.minimap_view = Some(false);
+    assert_eq!(word(&mut game), "None on");
 }
