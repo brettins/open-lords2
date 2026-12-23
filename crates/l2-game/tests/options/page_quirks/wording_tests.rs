@@ -59,3 +59,9 @@ fn every_row_names_the_bug_not_the_field() {
         assert!(!options::quirk_summary(row).contains('_'), "{}", row.entry);
     }
 }
+
+/// #371. Ablation: "With Classic battle controls," out of the B322 explanation.
+#[test]
+fn the_box_wrap_row_names_classic_controls() {
+    assert!(l2_net::Quirk::BoxWrapsPastLastColumn.detail().contains("Classic"));
+}

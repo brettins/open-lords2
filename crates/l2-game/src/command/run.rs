@@ -167,6 +167,10 @@ impl Order for SetQuirk {
             return;
         }
         game.kingdom.options.quirks.set_reproduced(self.quirk, self.reproduced);
+        // #370: a battle copies the rules at its start (fight_session.rs, skirmish_start.rs, save/codec.rs); a tick in it reaches it.
+        if let Some(b) = game.battle.as_mut() {
+            b.runner.ai.quirks = game.kingdom.options.quirks;
+        }
         // #300: after `net::continue_alone` the player's own set is kept aside; a box ticked here reaches it too.
         if let Some(own) = &mut game.net.own_fixes {
             own.set_reproduced(self.quirk, self.reproduced);
