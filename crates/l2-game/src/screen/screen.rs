@@ -39,7 +39,7 @@ pub trait Screen {
     /// `Screen_FrameInput`'s 0x04 arm closes the panel [V]: the machine calls this on the screen it uncovers. #128.
     fn edge_step(&mut self, _ctx: &mut Ctx) {}
 
-    /// The campaign map's view, for a test to read.
+    /// `MapScreen::view`, for a test to read (`Map_ScrollStep` `0x00431F59` moves it).
     #[cfg(test)]
     fn campaign_view(&self) -> Option<l2_view::campaign::Viewport> {
         None

@@ -95,7 +95,7 @@ impl MapScreen {
         crate::screen::pace::scroll_interval_ticks(self.scroll_speed, move_order)
     }
 
-    /// One frame of `Map_EdgeScroll`'s step: the wait runs down, then the map moves a step toward `scroll_dir`.
+    /// One frame of `Map_EdgeScroll` (`0x00432221`)'s `Map_ScrollStep` (`0x00431F59`): the wait runs down, then the map moves a step toward `scroll_dir`.
     /// `[D]` ours: the wait counts only frames this map is on top, so it stays put while a panel is open. #128.
     pub(super) fn scroll_tick(&mut self, game: &crate::Game) {
         // Map_ScrollThrottle 0x004BBBE3 reads g_optScrollSpeed, which screen 0x21 writes.
