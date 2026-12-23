@@ -62,7 +62,7 @@ impl Quirk {
             Quirk::AiRallyOutlivesBattle => "B295",
             Quirk::BoxWrapsPastLastColumn => "B322",
             Quirk::BesiegedCastleTakesArmies => "B276",
-            Quirk::SeasonSortieIsNeverAsked => "B323",
+            Quirk::SeasonSortieIsNeverAsked => "B325",
         }
     }
 

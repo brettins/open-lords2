@@ -242,7 +242,7 @@ pub enum Quirk {
     /// order callback `MoveOrder_ConfirmGarrison` (`0x004A9372`).
     BesiegedCastleTakesArmies = 25,
 
-    /// **B323** — a sortie raised by the season's end is never asked and never fought.
+    /// **B325** — a sortie raised by the season's end is never asked and never fought.
     /// `Battle_BeginFromCampaign` (`0x004A7158`) opens screen `0x12` inside `Turn_Tick` phase 7,
     /// and the season fade `FUN_004B0CB4` overwrites `g_screenId` in the same call.
     SeasonSortieIsNeverAsked = 26,

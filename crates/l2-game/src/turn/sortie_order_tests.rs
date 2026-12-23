@@ -21,21 +21,8 @@ fn army(g: &mut Game, owner: u8, county: u8, men: i32, at: (u8, u8)) -> usize {
 /// Realm 2 holds counties 1, 3, 5, 6 of a chain, so county 1 secedes at the season's end; its garrison is besieged by realm 3.
 fn world() -> (Game, usize, usize) {
     let mut g = Game::new(0x5EA5);
-    g.kingdom.set_county_count(6);
-    l2_testkit::chain_neighbours!(g.kingdom);
-    for id in 1..=6usize {
-        let c = &mut g.kingdom.counties[id];
-        c.population = if id >= 5 { 900 } else { 200 };
-        c.happiness = 70;
-        c.grain = 60_000;
-        c.owner = if id == 2 || id == 4 { 3 } else { 2 };
-    }
-    for realm in 2..=4usize {
-        let r = &mut g.kingdom.realms[realm];
-        (r.in_play, r.strength, r.gold) = (true, 3, 5_000);
-    }
+    l2_testkit::secession_chain!(g.kingdom, ai: 2, other: 3);
     l2_kingdom::conquest::recount_realm_counties(&g.kingdom.counties, &mut g.kingdom.realms);
-    g.kingdom.season_next = 2;
     let mut map = CampaignMap::empty();
     map.county.fill(1);
     g.kingdom.campaign.map = map;
@@ -49,9 +36,10 @@ fn world() -> (Game, usize, usize) {
     (g, garrison, besieger)
 }
 
-/// `Battle_Frame` (`004b0000.c:6940`) runs `Turn_Tick` then `Units_Tick`, so a season's sortie is fought on the
-/// allowance the unit held going in: `Battle_ReturnToCampaign` charges an AI winner `moveAllowance - 1`, and the sweep's
-/// `Army_Tick` rewrites the allowance only afterwards. Ablation: `raise_sorties(.., &seasonal_sorties(..))` after `sweep_units()`.
+/// `Season_Advance` fights its sortie before `Units_Tick` (004b0000.c:6940, 00490000.c:4718): the winner is charged
+/// `moveAllowance - 1` on the allowance it held going in, before the sweep's `Army_Tick` rewrites it. Ours keeps that charge
+/// where the original's `Units_ResetMoves` wipes it (issue #382); the test pins the order only. Ablation: `raise_sorties(..,
+/// &seasonal_sorties(..))` after `sweep_units()`.
 #[test]
 fn a_season_sortie_is_fought_before_the_sweep_rewrites_the_allowance() {
     let (mut g, garrison, besieger) = world();

@@ -24,7 +24,7 @@ pub(crate) fn resolve_battle(
     seed: u64,
     fought: Option<BattleRunner>,
 ) -> Option<BattleReport> {
-    // g_battleCounty: Battle_BeginFromCampaign 0x004A7158 004a0000.c:2973, Siege_LaunchAssault :3621 [V]; a silent sortie keeps `g_units[DAT_00553f8c].county` there, not the castle's: `docs/bugs.md` N15 [I].
+    // g_battleCounty: Battle_BeginFromCampaign 0x004A7158 004a0000.c:2973, Siege_LaunchAssault :3621 [V]; a silent sortie keeps `g_units[DAT_00553f8c].county` there, not the castle's: `docs/bugs.md` N326 [I].
     kingdom.campaign.battle_county = county;
     let before = |k: &Kingdom, id: usize| k.campaign.units.get(id).map_or(0, |u| u.men);
     let (attacker_before, defender_before) = (before(kingdom, attacker), before(kingdom, defender));

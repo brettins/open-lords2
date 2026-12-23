@@ -40,6 +40,7 @@ pub(super) fn raise_idle_battle(game: &mut Game, e: Encounter) {
         e.occupant,
         game.kingdom.options.fight_humans_only_byte,
     );
+    // [D] ours: a later `Battle_BeginFromCampaign` in the frame overwrites `g_battleArmyA/B` (004a0000.c:2973-2975) and the first prompt is lost; here it waits, so each human is asked.
     if settlement == Settlement::Prompt {
         if let Some(p) = game.turn.as_mut() {
             p.sorties.push(e);
@@ -64,7 +65,7 @@ pub(super) fn raise_idle_battle(game: &mut Game, e: Encounter) {
     settle_question(game, q, answer);
 }
 
-/// The sorties `County_MakeIndependent` (`0x004AC3C6`) hands up in the season pass. B323 [V]: phase 7's
+/// The sorties `County_MakeIndependent` (`0x004AC3C6`) hands up in the season pass. B325 [V]: phase 7's
 /// fade (`FUN_004B0CB4`, `004b0000.c:418`) overwrites screen `0x12`, so the original never asks one.
 fn seasonal_sorties(game: &Game, report: Option<&SeasonReport>) -> Vec<Encounter> {
     let asks = game.kingdom.options.quirks.is_fixed(l2_net::Quirk::SeasonSortieIsNeverAsked);
@@ -82,7 +83,7 @@ fn seasonal_sorties(game: &Game, report: Option<&SeasonReport>) -> Vec<Encounter
 /// `Battle_BeginFromCampaign` (`0x004A7158`) takes the marching garrison as
 /// `g_battleArmyA` and the besieger as `g_battleArmyB`; the caller overwrites `g_battleCounty`
 /// with the castle's county only when the screen opens (`00430000.c:4171`). A silent sortie keeps
-/// the unit's county, not reproduced: `docs/bugs.md` N15 [I].
+/// the unit's county, not reproduced: `docs/bugs.md` N326 [I].
 pub(crate) fn raise_sortie(game: &mut Game, garrison: usize, besieger: usize, county: u8) {
     raise_idle_battle(game, Encounter { mover: garrison, occupant: besieger, county });
 }
@@ -115,8 +116,15 @@ pub(in crate::turn) fn run_phase_tick(game: &mut Game) {
         crate::season_letters::post(game, report);
     }
 
-    // `Turn_Tick` phase 7 fights a season's sortie before `Units_Tick` runs: `Battle_Frame` 004b0000.c:6940 [V].
+    // `Turn_Tick` phase 7, 00490000.c:4718: `Season_Advance` fights its sortie ahead of `Units_Tick` (004b0000.c:6940) [V].
+    // Ours still fights it after the season's `UnitsResetMoves`, which the original has not run yet [V], issue #382.
     raise_sorties(game, &seasonal_sorties(game, report.as_ref()));
+    if !game.kingdom.options.quirks.is_fixed(l2_net::Quirk::SeasonSortieIsNeverAsked) {
+        // B325: the reported scroll (`g_screenId = 0x13`, 004a0000.c:2988) is overwritten by the fade's 0x23 too [V].
+        if let Some(p) = game.turn.as_mut() {
+            p.unseen = None;
+        }
+    }
     let moved = game.sweep_units();
     // `DAT_00553210`, the invasion tip's flag. See `crate::tip`.
     game.tips.note_incursions(&moved.incursions, game.player);
@@ -162,7 +170,7 @@ pub fn launch_assault(game: &mut Game, army: usize) {
             let settlement = SiegePhase::settlement(&game.kingdom, assault).map(|(_, _, s)| s);
             let answer = game.field_policy;
             // [D] 004a0000.c:3656-3660 opens screen 0x12 whatever the turn is doing; a turn in flight settles
-            // at once with `field_policy`, as `raise_idle_battle` does.
+            // at once with `field_policy`; unlike `raise_idle_battle`, which queues a prompt, this stays (#41 follow-up).
             if settlement == Some(Settlement::Silently) || game.turn.is_some() {
                 let report = engagement::resolve_siege(&mut game.kingdom, assault, answer, seed);
                 record(game, report);

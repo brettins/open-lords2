@@ -1,4 +1,4 @@
-//! #41, #44, B323: the sorties a season's end hands up, driven through the interactive turn engine.
+//! #41, #44, B325: the sorties a season's end hands up, driven through the interactive turn engine.
 
 use l2_game::turn::{self, TurnStep};
 use l2_game::engagement::Answer;
@@ -18,28 +18,14 @@ fn army(g: &mut Game, owner: u8, county: u8, men: i32) -> usize {
     g.kingdom.campaign.units.spawn(u).expect("a free slot")
 }
 
-/// Counties 1..=6 in a chain: the AI holds 1, 3, 5 and 6 (5 and 6 are the populous block, so 1 and 3
-/// secede) and each of 1 and 3 holds an AI garrison besieged by a human army. Returns `(garrison, besieger)` pairs.
+/// The AI holds 1, 3, 5 and 6 of a chain (`secession_chain!`), so 1 and 3 secede; each of them holds an AI garrison besieged by a human army. Returns `(garrison, besieger)` pairs.
 fn world(fixed: bool) -> (Game, Vec<(usize, usize)>) {
     let mut g = Game::new(0x5EA5);
     g.player = HUMAN;
     g.prefs.tip_screens = false;
-    g.kingdom.set_county_count(6);
-    l2_testkit::chain_neighbours!(g.kingdom);
-    for id in 1..=6usize {
-        let c = &mut g.kingdom.counties[id];
-        c.population = if id >= 5 { 900 } else { 200 };
-        c.happiness = 70;
-        c.grain = 60_000;
-        c.owner = if id == 2 || id == 4 { HUMAN } else { AI };
-    }
-    for realm in [HUMAN, AI] {
-        let r = &mut g.kingdom.realms[realm as usize];
-        (r.in_play, r.strength, r.gold, r.lord) = (true, 3, 5_000, realm - 1);
-    }
+    l2_testkit::secession_chain!(g.kingdom, ai: AI, other: HUMAN);
     g.kingdom.realms[HUMAN as usize].is_human = true;
     l2_kingdom::conquest::recount_realm_counties(&g.kingdom.counties, &mut g.kingdom.realms);
-    g.kingdom.season_next = 2;
     g.kingdom.options.fight_humans_only_byte = 1;
     g.kingdom.options.quirks.set_reproduced(l2_net::Quirk::SeasonSortieIsNeverAsked, !fixed);
     let pairs = [1u8, 3].map(|county| {
@@ -58,6 +44,11 @@ fn world(fixed: bool) -> (Game, Vec<(usize, usize)>) {
 
 /// One turn to the next season's end, declining every battle asked; the questions put, in order.
 fn season(g: &mut Game) -> Vec<(usize, usize)> {
+    season_with_reports(g).0
+}
+
+/// [`season`], and how many reports were shown.
+fn season_with_reports(g: &mut Game) -> (Vec<(usize, usize)>, usize) {
     g.kingdom.turn.players_turn_open = true;
     g.kingdom.turn.phase = l2_kingdom::phase::Phase::PlayersTurn;
     for realm in g.kingdom.realms.iter_mut() {
@@ -65,16 +56,20 @@ fn season(g: &mut Game) -> Vec<(usize, usize)> {
     }
     g.kingdom.realms[HUMAN as usize].ai_step = 1;
     let mut asked = Vec::new();
+    let mut shown = 0;
     let mut step = turn::begin_turn(g);
     for _ in 0..turn::MAX_TICKS {
         step = match step {
-            TurnStep::Done(_) => return asked,
+            TurnStep::Done(_) => return (asked, shown),
             TurnStep::Ask(q) => {
                 assert!(!q.is_siege, "a sortie is a field battle");
                 asked.push((q.attacker, q.defender));
                 turn::answer_battle(g, Answer::Decline)
             }
-            TurnStep::Report(_) => turn::dismiss_report(g),
+            TurnStep::Report(_) => {
+                shown += 1;
+                turn::dismiss_report(g)
+            }
             TurnStep::Running => turn::tick_turn(g),
             TurnStep::Stuck => panic!("stuck"),
         };
@@ -82,7 +77,7 @@ fn season(g: &mut Game) -> Vec<(usize, usize)> {
     panic!("the turn never came round");
 }
 
-/// B323 fixed: each garrison a seceding county marches out is offered to its human besieger, one after the other.
+/// B325 fixed: each garrison a seceding county marches out is offered to its human besieger, one after the other.
 /// Ablation: the `p.sorties` pop in `advance`, or the push arm of `raise_idle_battle`.
 #[test]
 fn two_garrisons_released_in_one_pass_each_ask_their_besieger() {
@@ -90,7 +85,7 @@ fn two_garrisons_released_in_one_pass_each_ask_their_besieger() {
     assert_eq!(season(&mut g), pairs, "one question per sortie, in the order the pass released them");
 }
 
-/// B323 reproduced, the original's default: the season fade covers the prompt, so nothing is asked and the
+/// B325 reproduced, the original's default: the season fade covers the prompt, so nothing is asked and the
 /// garrison stands beside the besieger. Ablation: the settlement filter in `seasonal_sorties`.
 #[test]
 fn by_default_a_seasonal_sortie_that_would_ask_is_never_asked() {
@@ -115,4 +110,17 @@ fn a_second_sortie_waits_for_the_first_answer() {
     assert!(matches!(turn::answer_battle(&mut g, Answer::Decline), TurnStep::Report(_)), "the first is settled");
     let TurnStep::Ask(q) = turn::dismiss_report(&mut g) else { panic!("the second is asked") };
     assert_eq!((q.attacker, q.defender), pairs[1]);
+}
+
+/// B325 reproduced, reported case: the sortie is fought and its scroll lost to the fade (`g_screenId = 0x13`, 004a0000.c:2988,
+/// overwritten by 0x23). Ablation: the `unseen = None` after `seasonal_sorties` in `run_phase_tick`.
+#[test]
+fn by_default_a_reported_seasonal_sortie_is_fought_and_its_scroll_lost() {
+    let (mut g, pairs) = world(false);
+    g.kingdom.options.fight_humans_only_byte = 0;
+    let (asked, shown) = season_with_reports(&mut g);
+    assert_eq!((asked.len(), shown), (0, 0), "no question and no scroll");
+    for (garrison, besieger) in pairs {
+        assert!(g.kingdom.campaign.units.get(garrison).is_none_or(|u| u.besieged_by != besieger as u8), "it was fought");
+    }
 }

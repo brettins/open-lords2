@@ -97,7 +97,7 @@ impl Quirk {
             Quirk::BoxWrapsPastLastColumn => {
                 "Drag a selection box from the field out over the side panel with the view at the right-hand edge, and your men standing in the first columns of the row below are selected too. Fixed: the box stops at the field's last column."
             }
-            // B323; turn/engine/tick.rs.
+            // B325; turn/engine/tick.rs.
             Quirk::SeasonSortieIsNeverAsked => {
                 "When a county goes independent at the season's end, its besieged garrison marches out, but the battle is never offered and never fought: the garrison stands beside the besieger. Fixed: each such battle is offered to a human besieger."
             }
