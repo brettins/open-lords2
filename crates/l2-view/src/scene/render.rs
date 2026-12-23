@@ -186,6 +186,7 @@ pub fn draw_figures(
                     // knight's body never follows the shuffle — only the men
                     // on foot do. The horse sheet reads `dirc` too.
                     Anim::Idle if f.troop == Troop::Knights => f.facing,
+                    Anim::Shooting if assets.bow_by_arrow.get() => arrow_facing(runner, i).unwrap_or(f.facing_drawn),
                     _ => f.facing_drawn,
                 };
                 figures::frame(f.troop, f.anim, facing, figures::pose_of(runner, i))
@@ -476,3 +477,11 @@ pub fn follow(runner: &BattleRunner) -> Camera {
         .unwrap_or_else(|| Camera::centred_on(DIM / 2, DIM / 2))
 }
 
+
+/// `Missile_Spawn`'s rule for the arrow this man looses at his target: `Dir_FromDelta`, then `Missile_SetupLine`'s axis snap (B324).
+pub(super) fn arrow_facing(runner: &BattleRunner, i: usize) -> Option<u8> {
+    let me = &runner.fighters[i];
+    let t = runner.sim.figures[me.sim].target?;
+    let o = runner.fighters.iter().find(|f| f.sim == t)?;
+    l2_sim::facing::facing_from_delta(o.x as i32 - me.x as i32, o.y as i32 - me.y as i32)
+}

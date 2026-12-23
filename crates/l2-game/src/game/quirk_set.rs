@@ -77,6 +77,9 @@ pub struct Quirks {
     /// B300: fixed, Escape closes an open menu or yes/no box and opens no exit box over it;
     /// the original's `Menu_Quit` (`0x004343F8`) runs on every Escape, so a second Escape locks the box.
     pub escape_closes_what_is_open: bool,
+    /// B324: fixed, a bow is drawn facing the way its arrow flies; the original draws the man by `Dir_FromDeltaOctant`
+    /// and the arrow by `Missile_Spawn`'s `Dir_FromDelta`, which differ between 2:1 and 3:1.
+    pub bow_faces_its_arrow: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -95,6 +98,7 @@ pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("units_in_depth_order", "B298", l2_net::Section::ScreenAndSound),
     ("film_waits_for_speech", "B299", l2_net::Section::ScreenAndSound),
     ("escape_closes_what_is_open", "B300", l2_net::Section::ScreenAndSound),
+    ("bow_faces_its_arrow", "B324", l2_net::Section::ScreenAndSound),
 ];
 
 impl Quirks {
@@ -116,6 +120,7 @@ impl Quirks {
             "units_in_depth_order" => self.units_in_depth_order,
             "film_waits_for_speech" => self.film_waits_for_speech,
             "escape_closes_what_is_open" => self.escape_closes_what_is_open,
+            "bow_faces_its_arrow" => self.bow_faces_its_arrow,
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -138,6 +143,7 @@ impl Quirks {
             "units_in_depth_order" => self.units_in_depth_order = fixed,
             "film_waits_for_speech" => self.film_waits_for_speech = fixed,
             "escape_closes_what_is_open" => self.escape_closes_what_is_open = fixed,
+            "bow_faces_its_arrow" => self.bow_faces_its_arrow = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
@@ -166,6 +172,8 @@ impl Quirks {
             "film_waits_for_speech" => "A message after a film cuts off the film's speech",
             // App_WndProc 0x004B29BE, Menu_Quit 0x004343F8, Ui_OpenConfirm 0x0040E6F2.
             "escape_closes_what_is_open" => "Escape puts the exit box over menus and boxes",
+            // BattleMan_FireMissile 0x00483337, Missile_Spawn 0x0046E767, Dir_FromDeltaOctant 0x0046F525.
+            "bow_faces_its_arrow" => "Some archers face a different way from their arrow",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -190,6 +198,8 @@ impl Quirks {
             "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
             // B300; screen/machine/state.rs, screens/confirm.rs.
             "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
+            // B324; l2-view scene/render.rs.
+            "bow_faces_its_arrow" => "The man turns to his target by a 3 to 1 rule and the arrow flies by a 2 to 1 rule, so a shot about five across for two along shows a bow drawn diagonally and an arrow flying along the line. Fixed: the bow is drawn facing the way the arrow flies.",
             other => Self::summary(other),
         }
     }

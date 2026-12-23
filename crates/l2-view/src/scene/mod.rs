@@ -285,6 +285,7 @@ pub struct BattleAssets {
     /// Indexed by `Colour` (a2w_ … a2b_); `sides` picks side 4's and side 0's.
     banks: Vec<Vec<Option<Sheet>>>,
     sides: std::cell::Cell<[Colour; 2]>,
+    bow_by_arrow: std::cell::Cell<bool>,
     horse: Option<Sheet>,
     /// These three are on `BattleAssets` and not on [`GroundArt`] because they
     /// do not move with the ground: slots `0x12`…`0x1F` of the asset table are
@@ -365,7 +366,7 @@ impl BattleAssets {
         let engine = sheet(engines::ENGINE_SHEET);
         let catarm = [sheet(engines::ARM_SHEETS[0]), sheet(engines::ARM_SHEETS[1])];
 
-        Ok(BattleAssets { grounds, banks, sides: std::cell::Cell::new([side4, side0]), horse, missiles, engine, catarm })
+        Ok(BattleAssets { grounds, banks, sides: std::cell::Cell::new([side4, side0]), bow_by_arrow: std::cell::Cell::new(false), horse, missiles, engine, catarm })
     }
 
     pub fn ground(&self, g: Ground) -> &GroundArt {
@@ -395,6 +396,11 @@ impl BattleAssets {
     /// `g_units[g_battleArmyA].shield`, side 0 from `g_battleArmyB`'s. [V]
     pub fn set_sides(&self, side4: Colour, side0: Colour) {
         self.sides.set([side4, side0]);
+    }
+
+    /// B324: draw a shooting man by the arrow's facing rule, not the man's.
+    pub fn set_bow_by_arrow(&self, on: bool) {
+        self.bow_by_arrow.set(on);
     }
 
     pub fn sides(&self) -> [Colour; 2] {

@@ -56,3 +56,22 @@ fn a_man_walking_east_is_drawn_further_east_every_tick() {
     assert!(steps >= 5 * 8, "{steps} forward steps over five cells: {xs:?}");
     assert_eq!((runner.fighters[man].x, runner.fighters[man].y), (x0 + 5, y0));
 }
+
+/// B324: five across and two along, the arrow flies east (`Missile_SetupLine`'s 2:1 snap) where the man's 3:1 octant is south-east.
+/// `Dir_FromDeltaOctant` (`0x0046F525`) gives the man 3 for the same delta.
+#[test]
+fn a_bow_is_drawn_by_the_arrows_rule_when_the_switch_is_set() {
+    let mut runner = BattleRunner::deploy_armies(
+        l2_sim::runner::blank_field(),
+        0x5EED,
+        Army { troops: &[(Troop::Peasants, 1)], owner: 2, human: false },
+        Army { troops: &[(Troop::Archers, 1)], owner: 1, human: true },
+    );
+    let a = runner.fighters.iter().position(|f| f.troop == Troop::Archers).unwrap();
+    let p = runner.fighters.iter().position(|f| f.troop == Troop::Peasants).unwrap();
+    (runner.fighters[a].x, runner.fighters[a].y) = (40, 40);
+    (runner.fighters[p].x, runner.fighters[p].y) = (45, 42);
+    runner.sim.figures[runner.fighters[a].sim].target = Some(runner.fighters[p].sim);
+    assert_eq!(render::arrow_facing(&runner, a), Some(2));
+    assert_eq!(l2_sim::facing::facing_octant(5, 2), 3);
+}
