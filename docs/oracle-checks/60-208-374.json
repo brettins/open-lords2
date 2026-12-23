@@ -1,5 +1,5 @@
 {
-  "reviewed": "d476b5665",
+  "reviewed": "a77613978fd20eb43c925d8f9a141e066876755e",
   "date": "2026-12-23",
   "behaviours": [
     {
@@ -18,7 +18,7 @@
     },
     {
       "file": "crates/l2-sim/src/runner/orders/movement.rs",
-      "line": 347,
+      "line": 346,
       "address": "0x0048F1DD",
       "verdict": "departure",
       "note": "[D] #208: facing restored on any refusal, oil pots included; dirc written only on local_10==1 (:6585); strike at an enemy keeps it as ours has one facing for dirc and dirc2"
