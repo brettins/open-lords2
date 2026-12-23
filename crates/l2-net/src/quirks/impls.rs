@@ -24,6 +24,7 @@ impl Quirk {
         Quirk::UnsownFieldLooksSown,
         Quirk::LostFieldCutsCropAgain,
         Quirk::MergeFreesMercenaryBand,
+        Quirk::BoxWrapsPastLastColumn,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -51,6 +52,7 @@ impl Quirk {
             Quirk::UnsownFieldLooksSown => "B294",
             Quirk::LostFieldCutsCropAgain => "B275",
             Quirk::MergeFreesMercenaryBand => "B309",
+            Quirk::BoxWrapsPastLastColumn => "BNEW-box-wrap",
         }
     }
 
@@ -79,6 +81,7 @@ impl Quirk {
             Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
             Quirk::LostFieldCutsCropAgain => "LostFieldCutsCropAgain",
             Quirk::MergeFreesMercenaryBand => "MergeFreesMercenaryBand",
+            Quirk::BoxWrapsPastLastColumn => "BoxWrapsPastLastColumn",
         }
     }
 
@@ -128,6 +131,7 @@ impl Quirk {
             Quirk::MergeFreesMercenaryBand => {
                 "Merging armies lets their mercenary band be hired twice"
             }
+            Quirk::BoxWrapsPastLastColumn => "A box dragged past the field's edge takes men from the next row",
         }
     }
 
@@ -147,7 +151,10 @@ impl Quirk {
             | Quirk::AiUnrestDeadBand
             | Quirk::FullHealthBandsGood => Section::Counties,
             Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
-            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting | Quirk::MergeFreesMercenaryBand => {
+            Quirk::MercenaryBandOvershoots
+            | Quirk::DeadArcherKeepsShooting
+            | Quirk::MergeFreesMercenaryBand
+            | Quirk::BoxWrapsPastLastColumn => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {

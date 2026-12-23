@@ -77,3 +77,4 @@ fn press_start(screen: &mut SetupScreen, game: &mut Game, assets: &Assets) -> Tr
     click(screen, game, assets, 0xF3 + 20, 0xC6)
 }
 
+mod skirmish_quirks_tests;

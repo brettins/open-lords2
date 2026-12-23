@@ -81,6 +81,10 @@ impl Quirk {
             Quirk::MergeFreesMercenaryBand => {
                 "Combine an army that has hired mercenaries into another, and the band is free to hire again while the new army keeps its men. Fixed: the band stays with the combined army."
             }
+            // BNEW-box-wrap; l2-sim runner/movement/pathfinding.rs.
+            Quirk::BoxWrapsPastLastColumn => {
+                "Drag a selection box from the field out over the side panel with the view at the right-hand edge, and your men standing in the first columns of the row below are selected too. Fixed: the box stops at the field's last column."
+            }
         }
     }
 }

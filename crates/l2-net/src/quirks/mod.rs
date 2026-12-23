@@ -217,6 +217,10 @@ pub enum Quirk {
     /// the men. `Army_Combine` (`0x004AA181`) copies `+0x195`..`+0x197` to the survivor and leaves
     /// them on the absorbed army, whose `Army_Destroy` runs `Mercenary_Release` (`0x004AC6FE`).
     MergeFreesMercenaryBand = 20,
+
+    /// **BNEW-box-wrap** — a drag box dragged past the field's last column selects men from the next row.
+    /// `BattleMen_SelectInBox` (`0x00479B58`) walks `(y * 0x50 + x) * 8` and never clamps the far column.
+    BoxWrapsPastLastColumn = 21,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -299,6 +303,7 @@ mod tests {
         assert_eq!(Quirk::UnsownFieldLooksSown.bit(), 18);
         assert_eq!(Quirk::LostFieldCutsCropAgain.bit(), 19);
         assert_eq!(Quirk::MergeFreesMercenaryBand.bit(), 20);
+        assert_eq!(Quirk::BoxWrapsPastLastColumn.bit(), 21);
     }
 
     /// Ablation: `online` returning `self` unchanged.

@@ -445,3 +445,16 @@ some swordsmen, and fight the battle yourself.
 decompilation, and both of these fall out of it: a ram that cannot reach the cell it was sent to
 walks round the obstacle, and men do not walk round an engine in their way. Neither has been seen
 in the original. Issue 239.
+
+## 18. A selection box over the side panel at the field's east end — what it picks
+
+In a battle, scroll the view to the right-hand end of the field and put one of your men in the first
+five columns of a row, at the field's far west (a move order across the field does it). Then
+drag a box that starts on the field and ends over the side panel, with the box's rows covering
+the row *above* that man. Let go over the panel.
+
+Is the man at the west end selected? Is anything else, or does the game stop?
+
+**What it settles.** The original walks the box's cells by a flat offset and never clamps its
+far column, so a box that reaches column 80 to 84 should take the first five cells of the next
+row down. We reproduce that from the code and have not seen it. Issue 92.
