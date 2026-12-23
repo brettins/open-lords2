@@ -158,6 +158,7 @@ impl SetupScreen {
                 session,
             ),
         };
+        // [D] ours, C315: a skirmish plays the player's own bug-fix choices, as a new game does.
         runner.ai.quirks = ctx.game.own_quirks();
         crate::engagement::rally_in(&ctx.game.kingdom, &mut runner);
         // Battle_Start 0x004778A0: the tables and selectors stay as this battle left them.

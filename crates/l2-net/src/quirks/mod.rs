@@ -232,6 +232,10 @@ pub enum Quirk {
     /// (`0x004778A0`) leaves `g_aiRallyRequest` (`0x0056D89C`) and its point
     /// (`0x00522F70`/`74`) alone [D on the writers and the missing clear; I on the effect]. Always fixed online ([`Quirk::fixed_online`]).
     AiRallyOutlivesBattle = 23,
+
+    /// **B322** — a drag box dragged past the field's last column selects men from the next row.
+    /// `BattleMen_SelectInBox` (`0x00479B58`) walks `(y * 0x50 + x) * 8` and never clamps the far column.
+    BoxWrapsPastLastColumn = 24,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -317,6 +321,7 @@ mod tests {
         assert_eq!(Quirk::MopUpSoldierStopsAfterKill.bit(), 21);
         assert_eq!(Quirk::MopUpIgnoresOrders.bit(), 22);
         assert_eq!(Quirk::AiRallyOutlivesBattle.bit(), 23);
+        assert_eq!(Quirk::BoxWrapsPastLastColumn.bit(), 24);
     }
 
     /// Ablation: `online` returning `self` unchanged.

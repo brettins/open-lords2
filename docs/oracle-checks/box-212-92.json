@@ -1,0 +1,19 @@
+{ "reviewed": "a725dac3d71b57c4c0d1b2b63fc6f3d271c05837",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs", "line": 305,
+      "address": "0x0042FF10", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/field.rs", "line": 24,
+      "address": "0x0043BF07", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 262,
+      "address": "0x004BC346", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 31,
+      "address": "0x00479B58", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 28,
+      "address": "0x00479B58", "verdict": "departure",
+      "note": "Quirk::BoxWrapsPastLastColumn fixed clamps the far column to 79; the original never clamps it." }
+  ] }

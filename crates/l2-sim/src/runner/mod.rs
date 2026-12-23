@@ -24,6 +24,8 @@ mod anim_tests;
 mod dying_tests;
 #[cfg(test)]
 mod dead_archer_tests;
+#[cfg(test)]
+mod box_wrap_tests;
 mod fighter;
 mod save;
 pub use save::{end_of, end_tag};

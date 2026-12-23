@@ -27,6 +27,7 @@ impl Quirk {
         Quirk::MopUpSoldierStopsAfterKill,
         Quirk::MopUpIgnoresOrders,
         Quirk::AiRallyOutlivesBattle,
+        Quirk::BoxWrapsPastLastColumn,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -57,6 +58,7 @@ impl Quirk {
             Quirk::MopUpSoldierStopsAfterKill => "B277",
             Quirk::MopUpIgnoresOrders => "B278",
             Quirk::AiRallyOutlivesBattle => "B295",
+            Quirk::BoxWrapsPastLastColumn => "B322",
         }
     }
 
@@ -88,6 +90,7 @@ impl Quirk {
             Quirk::MopUpSoldierStopsAfterKill => "MopUpSoldierStopsAfterKill",
             Quirk::MopUpIgnoresOrders => "MopUpIgnoresOrders",
             Quirk::AiRallyOutlivesBattle => "AiRallyOutlivesBattle",
+            Quirk::BoxWrapsPastLastColumn => "BoxWrapsPastLastColumn",
         }
     }
 
@@ -140,6 +143,7 @@ impl Quirk {
             Quirk::MopUpSoldierStopsAfterKill => "On Mop-Up a soldier stands still after his first kill",
             Quirk::MopUpIgnoresOrders => "A unit sent on Mop-Up ignores every later order",
             Quirk::AiRallyOutlivesBattle => "A computer lord's rally call carries over into the next battle",
+            Quirk::BoxWrapsPastLastColumn => "A box dragged past the field's edge takes men from the next row",
         }
     }
 
@@ -164,7 +168,8 @@ impl Quirk {
             | Quirk::MergeFreesMercenaryBand
             | Quirk::MopUpSoldierStopsAfterKill
             | Quirk::MopUpIgnoresOrders
-            | Quirk::AiRallyOutlivesBattle => {
+            | Quirk::AiRallyOutlivesBattle
+            | Quirk::BoxWrapsPastLastColumn => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {

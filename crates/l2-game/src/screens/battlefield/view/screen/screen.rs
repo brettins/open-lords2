@@ -301,7 +301,8 @@ impl Screen for BattlefieldScreen {
         }
         // [D] ours, C307: a held pan owns the view; the pointer at a frame edge does not scroll it.
         live.pan &= live.mode == Mode::Field;
-        let edge = if live.pan { None } else { edge };
+        // Screen_FrameInput 0x0042FF10 (00420000.c:7411, :7421) calls Map_EdgeScroll for 0x28 and 0x29; the 0x2A arm (:7427) never does [V].
+        let edge = if live.pan || live.mode == Mode::Drag { None } else { edge };
         live.edge_scroll(edge, speed);
         // In a network game `net::frame` steps the battle on its tick.
         // Battle_Frame 004b0000.c:6940 runs the passes ticksDue times, FUN_004BB978 [V].

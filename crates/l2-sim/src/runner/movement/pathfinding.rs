@@ -2,6 +2,7 @@
 use super::movement::*;
 use super::*;
 use super::*;
+use l2_net::Quirk;
 
 impl BattleRunner {
     /// `FUN_00479A71` (`0x00479A71`) — **clear one player's whole selection**,
@@ -22,9 +23,12 @@ impl BattleRunner {
     pub fn select_box(&mut self, owner: u8, a: (u8, u8), b: (u8, u8)) {
         let (x0, x1) = (a.0.min(b.0), a.0.max(b.0));
         let (y0, y1) = (a.1.min(b.1), a.1.max(b.1));
+        // B322, BattleMen_SelectInBox 0x00479B58 [V]; past the last row it reads zeroed memory, nothing [I].
+        let wraps = self.ai.quirks.reproduces(Quirk::BoxWrapsPastLastColumn);
+        let x1 = if wraps { x1 as usize } else { (x1 as usize).min(DIM - 1) };
         for y in y0..=y1.min(DIM as u8 - 1) {
-            for x in x0..=x1.min(DIM as u8 - 1) {
-                let Some(o) = self.occupant[y as usize * DIM + x as usize] else {
+            for x in x0 as usize..=x1 {
+                let Some(o) = self.occupant.get(y as usize * DIM + x).copied().flatten() else {
                     continue;
                 };
                 let sim = self.fighters[o as usize].sim;

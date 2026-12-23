@@ -257,8 +257,9 @@ impl LiveBattle {
         // not the view's: a box dragged over the panel reaches the camera's column + 19.
         let hx = self.cam.0 + far(x1, w.x(0), DIM as i32);
         let hy = self.cam.1 + far(y1, w.y(0), DIM as i32);
+        // B322, BattleMen_SelectInBox 0x00479B58 [V]: the far column is not clamped to the field.
         let c = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
-        ((c(lx), c(ly)), (c(hx), c(hy)))
+        ((c(lx), c(ly)), (hx.clamp(0, u8::MAX as i32) as u8, c(hy)))
     }
 
 
