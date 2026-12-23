@@ -150,6 +150,7 @@ impl SetupScreen {
                     self.under = self.page;
                 }
                 self.open = i;
+                self.reset_hover();
                 self.page = SetupPage::Dropdown;
                 self.selected = self.options.get(i);
                 Transition::Stay

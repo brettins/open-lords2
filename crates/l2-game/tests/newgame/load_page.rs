@@ -25,6 +25,8 @@ fn the_front_end_load_box_closes_back_to_page_2() {
 
     let mut screen = to_load_page(&assets, &mut game);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
+    screen.update(&mut ctx);
+    screen.update(&mut ctx);
     screen.handle(Event::RightClick { x: 300, y: 300 }, &mut ctx);
     assert_eq!(screen.page(), SetupPage::Options);
 }

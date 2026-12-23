@@ -16,8 +16,8 @@ impl SetupScreen {
     pub(crate) fn load_event(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         // Screen_FrameInput 0x0042FF10, 00420000.c:7461-7466: `if (FUN_0043400b(1) != 0)` skips
         // the right release, else `g_setupPage = DAT_00553E5C`. [V]
-        if let Event::RightClick { .. } = event {
-            if self.load_list_hit {
+        if let Event::RightClick { x, y } = event {
+            if !self.same_hover(x, y) || self.load_list_hit {
                 return Transition::Stay;
             }
             return self.load_closed(Transition::Pop);

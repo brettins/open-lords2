@@ -26,6 +26,9 @@ mod held;
 mod network;
 pub use held::*;
 mod load_page;
+mod hover_guard;
+#[cfg(test)]
+mod hover_guard_tests;
 mod import;
 pub(crate) use import::Import;
 
