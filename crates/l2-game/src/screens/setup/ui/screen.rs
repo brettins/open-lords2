@@ -45,6 +45,7 @@ impl Screen for SetupScreen {
         } else {
             self.update_page(ctx)
         };
+        self.store_hover();
         self.keep_prefs(ctx);
         t
     }
@@ -70,6 +71,7 @@ impl Screen for SetupScreen {
             return Transition::Quit;
         }
         self.read_prefs(ctx);
+        self.note_pointer(event);
         // arm: 0x004BA9C8/setup-load-name key
         let t = if self.page == SetupPage::Load {
             self.load_event(event, ctx)
@@ -143,6 +145,19 @@ impl SetupScreen {
             match self.press_event(event, ctx) {
                 Transition::Stay => {}
                 t => return t,
+            }
+        }
+        // Screen_FrameInput 00420000.c:7447: the pages' right releases wait for a repeated hover. [V]
+        // arm: 0x0042FF10/setup-same-hover right-release
+        if let Event::RightClick { x, y } = event {
+            let guarded = matches!(self.page, SetupPage::Dropdown | SetupPage::SkirmishFile | SetupPage::NoCd);
+            if guarded && !self.same_hover(x, y) {
+                return Transition::Stay;
+            }
+            // 00420000.c:7449-7454 sets `g_setupPage = 1` after `Install_MeasurePumkin`, an install probe we do not have.
+            // arm: 0x0042FF10/no-cd-right right-release
+            if self.page == SetupPage::NoCd {
+                return self.go(SetupPage::Title);
             }
         }
         // Screen_FrameInput page 0xD, `00420000.c:7473-7482`: right release

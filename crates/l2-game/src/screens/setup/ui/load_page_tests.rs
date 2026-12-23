@@ -18,6 +18,7 @@ fn the_load_box_returns_to_the_page_that_opened_it() {
     for opener in [SetupPage::Options, SetupPage::Custom, SetupPage::CustomMulti] {
         let mut ctx = Ctx { game: &mut game, assets: &assets };
         let mut screen = opened_from(opener);
+        screen.update(&mut ctx);
         screen.load_event(Event::RightClick { x: 300, y: 300 }, &mut ctx);
         assert_eq!(screen.page, opener, "right release from {opener:?}");
 
@@ -36,13 +37,14 @@ fn a_file_picked_this_frame_swallows_the_right_release() {
     let mut game = Game::new(crate::scenario::SEED);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     let mut screen = opened_from(SetupPage::Custom);
+    screen.update(&mut ctx);
     let entry = Entry { name: "save00".into(), path: "save00.l2sav".into(), bytes: 0 };
     screen.load_box().set_entries(vec![entry]);
     let r = screen.load_box().row(0);
     screen.load_event(Event::Click { x: r.x + 2, y: r.y + r.h / 2 }, &mut ctx);
     screen.load_event(Event::RightClick { x: 300, y: 300 }, &mut ctx);
     assert_eq!(screen.page, SetupPage::Load, "same frame: FUN_0043400b(1) wins");
-    screen.load_update(&mut ctx);
+    screen.update(&mut ctx);
     screen.load_event(Event::RightClick { x: 300, y: 300 }, &mut ctx);
     assert_eq!(screen.page, SetupPage::Custom, "next frame: DAT_00553e5c");
 }
@@ -60,4 +62,16 @@ fn the_skirmish_pages_load_latches_the_map_click_and_the_options_pages_does_not(
         assert_eq!(screen.page, SetupPage::Load, "{opener:?}");
         assert_eq!(ctx.game.map_click_latch, latched, "{opener:?}");
     }
+}
+
+/// Screen_FrameInput 00420000.c:7447: the frame the box opens, the right release does nothing.
+/// Ablate: `same_hover` in `load_event`.
+#[test]
+fn a_right_release_on_the_frame_the_box_opens_does_nothing() {
+    let assets = Assets::placeholder();
+    let mut game = Game::new(crate::scenario::SEED);
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let mut screen = opened_from(SetupPage::Custom);
+    screen.load_event(Event::RightClick { x: 300, y: 300 }, &mut ctx);
+    assert_eq!(screen.page, SetupPage::Load);
 }

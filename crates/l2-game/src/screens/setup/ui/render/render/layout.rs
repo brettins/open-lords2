@@ -47,6 +47,8 @@ impl SetupScreen {
             load: None,
             load_opener: SetupPage::Options,
             load_list_hit: false,
+            hover_stored: None,
+            pointer: None,
             skirmish: Default::default(),
             troops: Default::default(),
             troops_file: None,
