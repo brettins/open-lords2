@@ -98,6 +98,7 @@ impl Order for OrderEngine {
 impl Order for ProceedSiege {
     type Reply = ();
     fn run(self, game: &mut Game) {
+        // [D] 00430000.c:6640 tests `+0x19C` once at the press; re-tested at the run so a late command is inert.
         let besieging = game.kingdom.campaign.units.get(self.unit).is_some_and(|u| u.siege_seasons_left == 0);
         if besieging {
             crate::turn::launch_assault(game, self.unit);

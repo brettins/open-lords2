@@ -167,6 +167,7 @@ pub(crate) fn settle_question(game: &mut Game, q: Question, answer: Answer) {
         return;
     }
     if let Some(castle_level) = q.castle_level {
+        // `Siege_LaunchAssault` 0x004A8AAB: the answered assault settles as a siege [V].
         let assault = l2_kingdom::siege::Assault::Battle { attacker: q.attacker, defender: q.defender, castle_level };
         let seed = siege_seed(&game.kingdom);
         let report = engagement::resolve_siege(&mut game.kingdom, assault, answer, seed);

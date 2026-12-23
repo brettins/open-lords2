@@ -48,7 +48,7 @@ fn arrive(quirks: Quirks, besieged: bool) -> (CastleArrival, usize, usize, Kingd
 }
 
 /// `Army_GarrisonApply` (`0x004A79A3`) tests only room, so an army walks into a besieged castle; fixed, it is
-/// turned away as a full one does. Ablation: the `garrison_is_besieged` clause in `reach_castle_building`.
+/// turned away as a full one does. Ablation: the `is_fixed` clause in `reach_castle_building`.
 #[test]
 fn an_army_reaches_a_besieged_garrison_only_unless_fixed() {
     let (faithful, fixed) = pair(Quirk::BesiegedCastleTakesArmies);
@@ -64,7 +64,7 @@ fn an_army_reaches_a_besieged_garrison_only_unless_fixed() {
     assert_eq!((u.mission, u.moving, u.tile()), (l2_kingdom::ai_army::Mission::SEEK_ENEMY, false, (21, 20)));
 }
 
-/// Fixed or not, a castle nobody besieges takes its own army. Ablation: drop the siege clause's `&&`.
+/// Fixed or not, a castle nobody besieges takes its own army. Ablation: the `garrison_is_besieged` clause in `reach_castle_building`.
 #[test]
 fn fixed_still_lets_an_army_into_a_castle_nobody_besieges() {
     let (_, fixed) = pair(Quirk::BesiegedCastleTakesArmies);

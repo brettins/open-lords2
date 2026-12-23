@@ -119,21 +119,30 @@ pub(super) fn run_phase_tick(game: &mut Game) {
 /// `L2.eng` 281 and a lifted siege. Unlike the phase-2 arm it leaves `DAT_0055403C` alone [V].
 pub fn launch_assault(game: &mut Game, army: usize) {
     use l2_kingdom::battle::Settlement;
-    let owner = game.kingdom.campaign.units.get(army).map_or(0, |u| u.owner);
+    let (owner, county) = game.kingdom.campaign.units.get(army).map_or((0, 0), |u| (u.owner, u.besieging_county));
     let assault = {
         let Kingdom { counties, campaign, .. } = &mut game.kingdom;
         l2_kingdom::siege::assault(counties, &mut campaign.units, army)
     };
     match assault {
         l2_kingdom::siege::Assault::NoEngines => {
-            let record = crate::message::Record { to: owner, group: 0x119, ..Default::default() };
-            let player = game.player;
+            // 004a0000.c:3678 `Msg_Enqueue(0, owner, 0x119, 0, 0x10, besiegingCounty, 0, 0)` [V].
+            let record = crate::message::Record {
+                to: owner,
+                group: 0x119,
+                category: crate::message::category::COUNTY_TALL,
+                county,
+                ..Default::default()
+            };
+            let player = game.local_realm();
             game.messages.enqueue(record, player);
         }
         l2_kingdom::siege::Assault::Battle { attacker, defender, castle_level } => {
             let seed = siege_seed(&game.kingdom);
             let settlement = SiegePhase::settlement(&game.kingdom, assault).map(|(_, _, s)| s);
             let answer = game.field_policy;
+            // [D] 004a0000.c:3656-3660 opens screen 0x12 whatever the turn is doing; a turn in flight settles
+            // at once with `field_policy`, as `raise_idle_battle` does.
             if settlement == Some(Settlement::Silently) || game.turn.is_some() {
                 let report = engagement::resolve_siege(&mut game.kingdom, assault, answer, seed);
                 record(game, report);

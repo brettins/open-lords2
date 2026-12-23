@@ -230,7 +230,7 @@ fn proceed_with_nothing_left_to_build_raises_the_battle_choice_at_once() {
     assert_eq!(q.castle_level, Some(0), "a palisade");
 }
 
-/// With seasons left the press only closes. Ablation: the `siege_seasons_left` guard in `ProceedSiege::run`.
+/// With seasons left the press only closes. Ablation: the `seasons(ctx)` guard in `proceed`.
 #[test]
 fn proceed_with_engines_still_building_launches_nothing() {
     let (mut g, a, mut m, id) = proceed_setup(1, 2);
@@ -248,6 +248,8 @@ fn proceed_against_stone_with_no_engines_lifts_the_siege_and_says_so() {
     assert!(l2_game::turn::pending_question(&g).is_none());
     assert_eq!(g.kingdom.campaign.units.get(id).map(|u| u.besieging_county), Some(0), "lifted");
     assert_eq!(g.messages.waiting().iter().map(|r| r.group).collect::<Vec<_>>(), [0x119], "L2.eng 281 queued");
+    let r = g.messages.waiting()[0];
+    assert_eq!((r.category, r.county), (l2_game::message::category::COUNTY_TALL, 2), "004a0000.c:3678");
 }
 
 /// Declining the question settles the assault as a siege, not a field battle: the link is cleared. Ablation: the
