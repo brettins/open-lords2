@@ -327,6 +327,8 @@ impl Save {
             turn_count: self.i32_at(globals::TURN_COUNT)?,
             turn_phase: self.i32_at(globals::TURN_PHASE)?,
             turn_phase_step: self.i32_at(globals::TURN_PHASE_STEP)?,
+            ai_cursor: self.i32_at(globals::AI_CURSOR)?,
+            siege_cursor: self.i32_at(globals::SIEGE_CURSOR)?,
             opt_difficulty: self.i32_at(globals::OPT_DIFFICULTY)?,
             opt_advanced_farming: self.i32_at(globals::OPT_ADVANCED_FARMING)?,
             opt_armies_eat: self.i32_at(globals::OPT_ARMIES_EAT)?,

@@ -203,14 +203,7 @@ pub fn resume(game: &mut Game) {
     // `DAT_0055403C = 0; DAT_005440C8 += 10; _DAT_00568D9C = …` —
     // `00490000.c:3080-3082`, the load's ten-second grace on the turn clock.
     game.turn_clock.resumed(game.kingdom.options.time_limit);
-    // `for (r = 1; r < 6; r++) if (g_realms[r].strength != 0) g_realms[r].aiStep = 1;`
-    // — `00490000.c:3084-3087`. A realm parked at `AI_STEP_DONE` restarts its
-    // program, and the step-0 prologue is skipped for every realm.
-    for realm in game.kingdom.realms.iter_mut().skip(1) {
-        if realm.strength != 0 {
-            realm.ai_step = 1;
-        }
-    }
+    game.kingdom.restart_ai_programs();
     // `FUN_00477C89` recomputes the level over block 125 rather than trusting
     // it — `00470000.c:3197-3208`, which is [`assault_castle_level`]'s ladder
     // field for field. Its skirmish arm is `g_castleLevel = DAT_0056D590`

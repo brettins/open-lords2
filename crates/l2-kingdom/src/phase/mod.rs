@@ -134,6 +134,20 @@ impl TurnMachine {
         TurnMachine { phase: Phase::NeutralCounties, step: 0, players_turn_open: false, ai_cursor: 1 }
     }
 
+    /// A machine parked where a save left it; a phase outside 1-7 restarts at 1, step 0, and a cursor outside 1-5 is 1.
+    pub fn resumed(phase: i32, step: i32, ai_cursor: i32) -> TurnMachine {
+        let Some(phase) = u8::try_from(phase).ok().and_then(Phase::from_index) else {
+            return TurnMachine::new();
+        };
+        TurnMachine {
+            phase,
+            step: step.max(0) as u32,
+            // Turn_BeginPlayersTurn already ran at the 7 -> 1 wrap, so a save in phase 4 is past it [V].
+            players_turn_open: phase == Phase::PlayersTurn,
+            ai_cursor: if (1..=5).contains(&ai_cursor) { ai_cursor as u8 } else { 1 },
+        }
+    }
+
     pub fn tick(&mut self, settled: bool) -> PhaseTick {
         let phase = self.phase;
         let started = self.step == 0;

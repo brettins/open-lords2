@@ -24,4 +24,5 @@ macro_rules! install {
 mod england_fixture;
 mod turn_execution;
 mod save_loading;
+mod mid_turn;
 
