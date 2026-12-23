@@ -49,6 +49,32 @@ fn an_allys_army_counts_as_friendly() {
     assert_eq!(counties[1].enemy_troops, 0);
 }
 
+/// #159: put `ally != 0 &&` back in `recount_county_troops` and this fails.
+#[test]
+fn an_unallied_army_in_an_unowned_county_is_friendly() {
+    let (mut counties, realms) = kingdom_bits();
+    let mut units = Units::new();
+    let mut u = army(1, 178);
+    u.county = 3;
+    units.spawn(u);
+
+    units.recount_county_troops(&mut counties, &realms);
+    assert_eq!((counties[3].friendly_troops, counties[3].enemy_troops), (178, 0));
+}
+
+#[test]
+fn an_unallied_army_in_another_realms_county_is_still_enemy() {
+    let (mut counties, realms) = kingdom_bits();
+    counties[3].owner = 2;
+    let mut units = Units::new();
+    let mut u = army(1, 178);
+    u.county = 3;
+    units.spawn(u);
+
+    units.recount_county_troops(&mut counties, &realms);
+    assert_eq!((counties[3].friendly_troops, counties[3].enemy_troops), (0, 178));
+}
+
 #[test]
 fn a_garrison_is_excluded_from_the_recount_but_a_besieger_is_not() {
     let (mut counties, realms) = kingdom_bits();

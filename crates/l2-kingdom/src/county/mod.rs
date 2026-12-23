@@ -133,9 +133,10 @@ pub struct Industry {
     /// County `+0x29E` — the worker count this industry can absorb at full
     /// value. Above it the ramp's increment is scaled down by
     /// `capacity / workers`, so piling on more serfs raises the output but
-    /// slows the improvement. `[D]` — the field is read by the ramp and
-    /// written by the industry driver from county `+0x108`, whose meaning was
-    /// not traced.
+    /// slows the improvement. `[V]` — `Industry_ProduceAll` (`0x0044E852`)
+    /// stores `labour[job].workers` into it at the end of each county's pass
+    /// ([`crate::industry::store_capacity`]); `County_Reset` (`0x00451150`)
+    /// leaves it 0 in a new game. #158.
     pub capacity: i32,
     /// County `+0x295` — the county has this resource in the ground at all
     /// (ore, stone, forest). Weapons ignore it.
