@@ -226,6 +226,7 @@ pub fn lobby(
     // a joiner's go to `Link::own_fixes`.
     let own = game.own_quirks();
     let link = &mut game.net;
+    let mut joined_now = false;
     for request in std::mem::take(&mut link.requests) {
         let result = match (request, driver.as_mut(), link.identity.clone()) {
             (Request::Host { addr }, None, Some(id)) => {
@@ -254,6 +255,7 @@ pub fn lobby(
                 joined.map(|d| {
                     *driver = Some(d.with_install(game.prefs.install));
                     link.phase = Phase::Connecting(address);
+                    joined_now = true;
                 })
             }
             (Request::Ready(r), Some(d), _) => d.set_ready(r),
@@ -275,6 +277,10 @@ pub fn lobby(
         }
     }
     let d = driver.as_mut()?;
+    // #181: a join shows Connecting for one pass before its result is read.
+    if joined_now {
+        return None;
+    }
     let started = match d.pump() {
         Ok(s) => s,
         Err(why) => {
