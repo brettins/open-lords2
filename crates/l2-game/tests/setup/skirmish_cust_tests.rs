@@ -35,6 +35,7 @@ fn a_refill_after_cust_reads_the_table_again() {
 }
 
 /// `FUN_00434174` (`00430000.c:1396`) refills too: picking a file after Cust. shows the file's row.
+/// Ablation: `self.refill()` in `Skirmish::choose_file`.
 #[test]
 fn picking_a_file_after_cust_refills() {
     let t = table();

@@ -158,7 +158,7 @@ pub struct Skirmish {
     pub file: Option<String>,
     /// `g_units[DAT_00553EFC]` `+0x16C` once a +/- arm has moved it off the
     /// table row: `FUN_0043D6C3` (`00430000.c:7946`) and `FUN_0043D7A7`
-    /// (`:7975`) write the record in place. The six arms that call
+    /// (`:7975`) write the record in place. The seven arms that call
     /// `Skirmish_FillArmies` put the row back and this goes to `None` with it.
     pub edited: Option<[i16; 11]>,
     /// The other army's record `DAT_00553F34`, kept as filled when *Cust.* ran:
@@ -193,7 +193,7 @@ impl Default for Skirmish {
 }
 
 impl Skirmish {
-    /// The six arms that call `Skirmish_FillArmies` put both records back on the table.
+    /// The seven arms that call `Skirmish_FillArmies` put both records back on the table.
     pub(crate) fn refill(&mut self) {
         self.edited = None;
         self.edited_foe = None;
