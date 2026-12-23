@@ -313,6 +313,7 @@ pub struct Game {
     /// not-encoded: presentation.
     pub loaded_far_view: Option<(i32, i32)>,
     /// `g_mapZoom` (`0x0057CB18`, block 15) of a loaded save, 2 = far: `FUN_004976A1` runs `Map_SetZoom(g_mapZoom)` [V].
+    /// not-encoded: the save's `map_zoom_far`, which is encoded, read once by the map screen.
     pub loaded_far: bool,
     /// The near view the map shows or returns to, as the original's row and column; the map screen
     /// writes it each frame and a save keeps it, outside the digest. #346.
