@@ -260,7 +260,8 @@ fn advance(game: &mut Game, resume: Resume, interactive: bool) -> TurnStep {
             continue;
         }
 
-        // [D] ours, B325: the queue of `raise_idle_battle`; nothing in the original pops one.
+        // [D] ours, B325: the queue of `raise_idle_battle`. `Battle_BeginFromCampaign` (0x004A7158)
+        // overwrites `g_battleArmyA/B` (004a0000.c:2970-2976) [V]; nothing in the original pops one.
         if let Some(e) = game.turn.as_mut().and_then(|p| (!p.sorties.is_empty()).then(|| p.sorties.remove(0))) {
             raise_battle(game, e, interactive);
             continue;
