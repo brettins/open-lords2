@@ -479,3 +479,15 @@ Does the battlefield scroll under the banner?
 
 **What it settles.** The original's frame handler for the banner's screen (`0x2B`) calls no edge scroll,
 so it should not. We read that, and take the banner to be that screen from the way it is painted. Issue 374.
+
+## 21. A besieged garrison whose county secedes at the season's end — is the battle asked
+
+Two players, a besieger of yours beside an AI castle whose county will be cut off from its realm
+(leave one county between it and the rest, with "Fight humans only" off, the default). Press End Turn and wait
+through the season change.
+
+Does *"A Battle is to be fought"* come up? Does the garrison stand beside the besieger afterwards?
+
+**What it settles.** `Battle_BeginFromCampaign` sets screen `0x12` inside phase 7, and the season fade
+sets the screen again in the same call, so the original should ask nothing. We reproduce that from the
+code (`docs/bugs.md` B325) and have not seen it. Issue 41.

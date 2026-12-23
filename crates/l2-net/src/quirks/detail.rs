@@ -97,6 +97,10 @@ impl Quirk {
             Quirk::BoxWrapsPastLastColumn => {
                 "With Classic battle controls, drag a box over the side panel with the view at the field's right edge, and men in the first columns of the row below are selected too. Fixed: the box stops at the last column."
             }
+            // B325; turn/engine/tick.rs.
+            Quirk::SeasonSortieIsNeverAsked => {
+                "When a besieged county goes independent at the season's end, its garrison marches out and no battle is asked: it stands beside the besieger. With Fight humans only? set to Yes the battle is fought instead, but its scroll is never shown. Fixed: the battle is asked of a human besieger, and a reported scroll is shown."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one sent before the siege began, walks into a besieged castle and joins its garrison. Fixed: it is turned away as if the castle were full."

@@ -29,6 +29,7 @@ impl Quirk {
         Quirk::AiRallyOutlivesBattle,
         Quirk::BoxWrapsPastLastColumn,
         Quirk::BesiegedCastleTakesArmies,
+        Quirk::SeasonSortieIsNeverAsked,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -61,6 +62,7 @@ impl Quirk {
             Quirk::AiRallyOutlivesBattle => "B295",
             Quirk::BoxWrapsPastLastColumn => "B322",
             Quirk::BesiegedCastleTakesArmies => "B276",
+            Quirk::SeasonSortieIsNeverAsked => "B325",
         }
     }
 
@@ -94,6 +96,7 @@ impl Quirk {
             Quirk::AiRallyOutlivesBattle => "AiRallyOutlivesBattle",
             Quirk::BoxWrapsPastLastColumn => "BoxWrapsPastLastColumn",
             Quirk::BesiegedCastleTakesArmies => "BesiegedCastleTakesArmies",
+            Quirk::SeasonSortieIsNeverAsked => "SeasonSortieIsNeverAsked",
         }
     }
 
@@ -148,6 +151,7 @@ impl Quirk {
             Quirk::AiRallyOutlivesBattle => "A computer lord's rally call carries over into the next battle",
             Quirk::BoxWrapsPastLastColumn => "A box dragged past the field's edge takes men from the next row",
             Quirk::BesiegedCastleTakesArmies => "An army can still join a castle under siege",
+            Quirk::SeasonSortieIsNeverAsked => "A garrison that marches out at the season's end is never asked",
         }
     }
 
@@ -174,7 +178,8 @@ impl Quirk {
             | Quirk::MopUpIgnoresOrders
             | Quirk::AiRallyOutlivesBattle
             | Quirk::BoxWrapsPastLastColumn
-            | Quirk::BesiegedCastleTakesArmies => {
+            | Quirk::BesiegedCastleTakesArmies
+            | Quirk::SeasonSortieIsNeverAsked => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {

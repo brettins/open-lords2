@@ -92,6 +92,7 @@ fn a_turn_in_flight_round_trips_every_field() {
         tail: Some(Tail { contacts: vec![Contact::Battle(meet)], report: Some(season), battle: Some(meet) }),
         reports: vec![report(1), report(2)],
         unseen: Some(report(3)),
+        sorties: vec![meet],
     };
     let bytes = {
         let mut out = Canonical::recording();

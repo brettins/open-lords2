@@ -16,6 +16,7 @@ pub fn encode(out: &mut Canonical, p: &TurnProgress) {
     out.len32(p.steps);
     out.seq(&p.contacts, put_contact);
     out.seq(&p.pending_battles, put_encounter);
+    out.seq(&p.sorties, put_encounter);
     out.bool(p.granted);
     out.u8(p.stage as u8);
     out.option(p.siege.as_ref(), |o, s| s.encode(o));
@@ -37,6 +38,7 @@ pub fn decode(input: &mut Reader<'_>) -> Result<TurnProgress, CodecError> {
     let steps = input.len32()?;
     let contacts = input.seq(get_contact)?;
     let pending_battles = input.seq(get_encounter)?;
+    let sorties = input.seq(get_encounter)?;
     let granted = input.bool()?;
     let at = input.position();
     let stage = match input.u8()? {
@@ -73,6 +75,7 @@ pub fn decode(input: &mut Reader<'_>) -> Result<TurnProgress, CodecError> {
         tail,
         reports,
         unseen,
+        sorties,
     })
 }
 

@@ -170,6 +170,7 @@ pub struct TurnProgress {
     pub(super) siege: Option<SiegePhase>,
     pub(super) question: Option<Question>,
     pub(super) pending_assault: Option<l2_kingdom::siege::Assault>,
+    pub(super) sorties: Vec<Encounter>,
     pub(super) tail: Option<Tail>,
     pub(super) reports: Vec<BattleReport>,
     pub(super) unseen: Option<BattleReport>,

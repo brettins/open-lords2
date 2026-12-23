@@ -1,0 +1,16 @@
+{ "reviewed": "a5b7db33190b884febd6949d7951580cc08e9c1a",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-game/src/turn/engine/tick.rs", "line": 72,
+      "address": "0x004B0CB4", "verdict": "departure",
+      "note": "[D] B325 default: 0x12 is overwritten by 0x23 (004b0000.c:418), only restore is DAT_004e65c8=0x24 (:526); Battle_BeginFromCampaign's slot clears (004a0000.c:2976-2977) and s080_0x.wav (:2996-3010) are skipped" },
+    { "file": "crates/l2-game/src/turn/engine/tick.rs", "line": 127,
+      "address": "0x004B0CB4", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/turn/engine/tick.rs", "line": 46,
+      "address": "0x004A7158", "verdict": "departure",
+      "note": "[D] queue: a later Battle_BeginFromCampaign overwrites g_battleArmyA/B (004a0000.c:2973-2975); ours asks each" },
+    { "file": "crates/l2-game/src/engagement/fight/battle_runner.rs", "line": 28,
+      "address": "0x004A7158", "verdict": "departure",
+      "note": "N326: g_battleCounty from g_units[DAT_00553f8c] on a silent sortie, not reproduced; Battle_ReturnToCampaign reads it only behind garrisonCounty/field_0x167 tests that a sortie fails" }
+  ] }
