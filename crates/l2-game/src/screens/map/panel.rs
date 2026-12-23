@@ -181,10 +181,10 @@ impl MapScreen {
         if !self.opened {
             self.open_on_the_player(&Ctx { game: ctx.game, assets: ctx.assets });
         }
+        self.set_zoom(ctx, self.zoom.base());
         let g = &mut ctx.game;
         (g.loaded_view, g.loaded_far, g.loaded_far_view) = (None, false, None);
         let far = self.zoom.id == FAR.id;
-        g.map_zoom_far = far;
         g.map_near_view = Some((if far { self.saved.row } else { self.view.row }, self.orig_col));
     }
 }
