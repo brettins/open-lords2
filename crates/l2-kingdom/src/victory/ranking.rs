@@ -9,6 +9,12 @@ use crate::tables::Tables;
 use crate::unit::{UnitKind, Units};
 use l2_net::{Quirk, Quirks};
 
+/// `Score_RankRealms` (`0x0049AA0E`)'s count of realms in play other than the local player's.
+/// `[D]` #241: also read directly, since the stored [`Ranking`] is stale until the next ranking.
+pub fn opponents_in_play(realms: &[Realm; MAX_REALMS], local_player: u8) -> u8 {
+    (1..MAX_REALMS).filter(|&id| id as u8 != local_player && realms[id].in_play).count() as u8
+}
+
 /// `Score_RankRealms` (`0x0049AA0E`) — score, rank, and crown the last realm
 /// standing.
 pub fn rank_and_crown(
@@ -20,16 +26,11 @@ pub fn rank_and_crown(
 ) -> Ranking {
     crate::ai::rank_realms(t, realms);
 
-    let mut r = Ranking::default();
-    for id in 1..MAX_REALMS {
-        if !realms[id].in_play {
-            continue;
-        }
-        r.realms_in_play += 1;
-        if id as u8 != local_player {
-            r.opponents_remaining += 1;
-        }
-    }
+    let mut r = Ranking {
+        opponents_remaining: opponents_in_play(realms, local_player),
+        realms_in_play: realms[1..].iter().filter(|r| r.in_play).count() as u8,
+        ..Ranking::default()
+    };
     for id in 1..MAX_REALMS {
         if !realms[id].in_play {
             continue;

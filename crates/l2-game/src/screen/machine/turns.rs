@@ -27,7 +27,9 @@ impl Machine {
     pub(crate) fn keep_halt_on_top(&mut self, game: &Game) {
         let net = &game.net;
         // [D] #233: a seat whose own game is over reads its ending under neither box.
-        let over = game.outcome().is_over();
+        // #241: and a seat whose last opponent has fallen, before its victory letter shows.
+        let over = game.outcome().is_over()
+            || (net.lockstep && l2_kingdom::victory::opponents_in_play(&game.kingdom.realms, game.player) == 0);
         let stopped = net.halted.is_some() && net.after_halt.is_none();
         let halt = stopped && !over;
         let awaited = !net.waiting.is_empty() || !net.quiet.is_empty();

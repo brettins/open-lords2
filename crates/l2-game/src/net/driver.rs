@@ -7,9 +7,10 @@ use l2_kingdom::tables::Tables;
 use l2_kingdom::Quirks;
 use super::link::PortMap;
 use super::relay;
+use super::words;
 use l2_net::{
-    decode_all, Canonical, Hello, Lobby, LobbyError, LobbyEvent, Mapping, Message, Mismatch, NatError,
-    NoSeat, PeerId, PlayerSlot, Rejoin, Role, Roster, Start, TcpTransport, Transport,
+    decode_all, Canonical, Hello, Lobby, LobbyError, LobbyEvent, Mapping, Message, NatError,
+    PeerId, PlayerSlot, Rejoin, Role, Roster, Start, TcpTransport, Transport,
 };
 use super::InstallId;
 use std::io::ErrorKind;
@@ -40,6 +41,8 @@ pub struct Driver {
     installs: Vec<(PlayerSlot, InstallId)>,
     /// C260: the host took this client back into a game under way.
     rejoined: Option<Box<Rejoin>>,
+    /// `[D]` #123: the host's line for the last join it refused; a join taken clears it.
+    turned_away: Option<String>,
 }
 
 impl Driver {
@@ -70,6 +73,7 @@ impl Driver {
             relay: None,
             installs: Vec::new(),
             rejoined: None,
+            turned_away: None,
         };
         if let Some(bound) = bound.filter(|b| b.ip().is_unspecified()) {
             let (tx, rx) = mpsc::channel();
@@ -142,6 +146,7 @@ impl Driver {
             relay: None,
             installs: Vec::new(),
             rejoined: None,
+            turned_away: None,
         })
     }
 
@@ -156,6 +161,10 @@ impl Driver {
 
     pub fn installs(&self) -> &[(PlayerSlot, InstallId)] {
         &self.installs
+    }
+
+    pub fn turned_away(&self) -> Option<&str> {
+        self.turned_away.as_deref()
     }
 
     /// C260: the host's `Rejoin`, once.
@@ -299,8 +308,12 @@ impl Driver {
                     self.rejoined = Some(r.clone());
                     break;
                 }
-                Message::NoSeat(why) if self.lobby.role() == Role::Client => return Err(no_seat(*why)),
+                Message::NoSeat(why) if self.lobby.role() == Role::Client => return Err(words::no_seat(*why)),
                 _ => InstallId::NIL,
+            };
+            let joiner = match &message {
+                Message::Join(j) => Some(j.name.clone()),
+                _ => None,
             };
             match self.lobby.receive(peer, message) {
                 // C261: as after `Rejoin`, the tick packets behind `Start` stay queued.
@@ -308,13 +321,20 @@ impl Driver {
                     started = Some(s);
                     break;
                 }
-                Ok(LobbyEvent::Joined(slot)) => self.installs.push((slot, install)),
+                Ok(LobbyEvent::Joined(slot)) => {
+                    self.turned_away = None;
+                    self.installs.push((slot, install));
+                }
                 Ok(_) => {}
                 Err(LobbyError::Incompatible(why)) if self.lobby.role() == Role::Client => {
-                    return Err(refusal(&LobbyError::Incompatible(why)));
+                    return Err(words::refusal(&LobbyError::Incompatible(why)));
                 }
                 // A host refuses a joiner and carries on.
-                Err(_) => {}
+                Err(e) => {
+                    if let (Some(why), Some(who)) = (words::lobby_refusal(&e), joiner) {
+                        self.turned_away = Some(words::turned_away(&who, why));
+                    }
+                }
             }
         }
         for peer in transport.take_disconnected() {
@@ -389,29 +409,4 @@ fn reach_of(bound: SocketAddr) -> Vec<SocketAddr> {
         Some(ip) => vec![SocketAddr::new(IpAddr::V4(ip), bound.port())],
         None => vec![SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), bound.port())],
     }
-}
-
-/// C260: `[D]` ours, in the joining player's words.
-fn no_seat(why: NoSeat) -> String {
-    match why {
-        NoSeat::Retired => "That game went on without you: the computer plays your realm now.".into(),
-        NoSeat::Started => "That game has already started without you.".into(),
-    }
-}
-
-/// #35 UX: a different build explains every other mismatch, so it leads. The host
-/// sent the list, so its `ours` is the host's and `theirs` this joiner's.
-fn refusal(e: &LobbyError) -> String {
-    let LobbyError::Incompatible(why) = e else { return e.to_string() };
-    if why.is_empty() {
-        return "The host refused the join.".into();
-    }
-    for m in why {
-        match m {
-            Mismatch::Protocol { ours, theirs } => return super::build::refused_protocol(*theirs, *ours),
-            Mismatch::Engine { ours, theirs } => return super::build::refused_build(theirs, ours),
-            _ => {}
-        }
-    }
-    e.to_string()
 }

@@ -7,6 +7,7 @@ use super::draw::{self, Heading, Look, Pens, BIG_H, BIG_W, BUTTON_H, BUTTON_W, L
 use super::Item;
 use crate::input::Rect;
 use crate::screen::Ctx;
+use crate::shell::font;
 
 /// `L2.eng` group 11 index 3, *"Multiple players"*, page 1's own item.
 pub(super) const HEADING: (usize, usize) = (11, 3);
@@ -14,6 +15,8 @@ const HOST_Y: i32 = 0x7C;
 const JOIN_Y: i32 = 0xBC;
 const RESUME_Y: i32 = 0xF8;
 const BACK_Y: i32 = 0x130;
+/// `[D]` #123: this build's line, under Back and inside the window.
+const BUILD_Y: i32 = BACK_Y + BUTTON_H + 0x0C;
 
 pub(super) const ITEMS: [Item; 4] = [Item::Host, Item::Join, Item::Resume, Item::Back];
 
@@ -29,6 +32,7 @@ pub(super) fn rects() -> Vec<Rect> {
 
 pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, selected: usize) {
     draw::backdrop(ctx, canvas, pens, Heading::Eng(HEADING.0, HEADING.1));
+    pens.body.body_centred(canvas, LEFT, BUILD_Y, WIDTH, &crate::net::build::yours(), font::TEXT);
     for (i, (item, r)) in ITEMS.iter().zip(&rects()).enumerate() {
         let look = if i == selected { Look::Selected } else { Look::Plain };
         if r.h == BIG_H {

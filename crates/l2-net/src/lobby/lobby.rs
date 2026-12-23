@@ -3,7 +3,7 @@ use super::*;
 use super::codec::*;
 use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::{PlayerSlot, MAX_PLAYERS};
-use crate::packet::{Hello, Mismatch};
+use crate::packet::Hello;
 use crate::transport::PeerId;
 
 impl Lobby {
@@ -241,13 +241,7 @@ impl Lobby {
             return Err(LobbyError::AlreadyStarted);
         }
 
-        let mismatches: Vec<Mismatch> = self
-            .identity
-            .check(&join.hello)
-            .into_iter()
-            // The host seats and seeds: a joiner cannot know either beforehand.
-            .filter(|m| !matches!(m, Mismatch::SameSlot(_) | Mismatch::Seed { .. }))
-            .collect();
+        let mismatches = self.identity.joinable(&join.hello);
         if !mismatches.is_empty() {
             self.outbox.push(Outgoing {
                 to: Some(peer),
@@ -256,13 +250,15 @@ impl Lobby {
             return Err(LobbyError::Incompatible(mismatches));
         }
 
+        let taken = self.roster.players.iter().any(|p| p.name == join.name);
         let name = match check_name(join.name, &self.roster) {
             Ok(n) => n,
             Err(e) => {
-                self.outbox.push(Outgoing {
-                    to: Some(peer),
-                    message: crate::packet::Message::Refused(Vec::new()),
-                });
+                let message = match taken {
+                    true => crate::packet::Message::NoSeat(crate::seat::NoSeat::Name),
+                    false => crate::packet::Message::Refused(Vec::new()),
+                };
+                self.outbox.push(Outgoing { to: Some(peer), message });
                 return Err(e);
             }
         };
@@ -278,7 +274,7 @@ impl Lobby {
                 None => {
                     self.outbox.push(Outgoing {
                         to: Some(peer),
-                        message: crate::packet::Message::Refused(Vec::new()),
+                        message: crate::packet::Message::NoSeat(crate::seat::NoSeat::Full),
                     });
                     return Err(LobbyError::Full);
                 }

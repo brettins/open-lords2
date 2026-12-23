@@ -74,6 +74,8 @@ pub struct Link {
     pub code: Option<String>,
     /// Why there is no code, in the player's words (C254).
     pub relay: Option<String>,
+    /// `[D]` #123: the host's line for a join it refused, in the room.
+    pub turned_away: Option<String>,
     /// `--players n` (C253): a host starts at n ready seats, a joiner readies at once.
     pub auto: Option<u8>,
     /// What a replay rebuilds the world from.
@@ -300,6 +302,7 @@ pub fn lobby(
     link.port = d.port().clone();
     link.code = d.code().map(String::from);
     link.relay = d.relay_status().map(String::from);
+    link.turned_away = d.turned_away().map(String::from);
     link.installs = d.installs().to_vec();
     if let Some(n) = link.auto {
         let me = link.me.and_then(|s| link.roster.get(s));

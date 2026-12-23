@@ -3,7 +3,8 @@ use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::{Command, PlayerSlot, Tick};
 
 // C311: `MoveUnit` carries `+0x152`, and command 1 (`CombineArmies`) is retired.
-pub const PROTOCOL_VERSION: u16 = 11;
+// #123: `NoSeat` gains `Name` and `Full`.
+pub const PROTOCOL_VERSION: u16 = 12;
 
 pub const DEFAULT_PORT: u16 = 27962;
 
@@ -118,6 +119,13 @@ impl Hello {
         if self.slot == theirs.slot {
             out.push(Mismatch::SameSlot(self.slot));
         }
+        out
+    }
+
+    /// `[D]` #123: what a joiner can know beforehand; the host seats and seeds.
+    pub fn joinable(&self, theirs: &Hello) -> Vec<Mismatch> {
+        let mut out = self.check(theirs);
+        out.retain(|m| !matches!(m, Mismatch::SameSlot(_) | Mismatch::Seed { .. }));
         out
     }
 }

@@ -94,6 +94,27 @@ fn a_full_game_refuses_the_next_arrival() {
     assert_eq!(t.host.roster().len(), l2_net::MAX_PLAYERS);
 }
 
+/// What the host sends one peer after `join` was received from it.
+fn answers_to(t: &mut Table, peer: u32, name: &str) -> Vec<Message> {
+    let mut client = Lobby::join(hello(2), name).unwrap();
+    client.greet().unwrap();
+    let join = client.next_outgoing().expect("a greeting").message;
+    let _ = t.host.receive(PeerId(peer), join);
+    std::iter::from_fn(|| t.host.next_outgoing()).filter(|o| o.to == Some(PeerId(peer))).map(|o| o.message).collect()
+}
+
+/// #123. Ablation: `NoSeat::Name` or `NoSeat::Full` back to `Refused(Vec::new())` in `on_join`.
+#[test]
+fn a_taken_name_or_a_full_game_is_answered_with_its_reason() {
+    let mut t = Table::new("Richard");
+    t.join(1, hello(1), "Matilda").unwrap();
+    assert_eq!(answers_to(&mut t, 2, "Matilda"), vec![Message::NoSeat(l2_net::NoSeat::Name)]);
+    for i in 2..l2_net::MAX_PLAYERS as u8 {
+        t.join(i as u32, hello(i), &format!("player{i}")).unwrap();
+    }
+    assert_eq!(answers_to(&mut t, 99, "latecomer"), vec![Message::NoSeat(l2_net::NoSeat::Full)]);
+}
+
 #[test]
 fn claiming_the_hosts_slot_reseats_rather_than_refuses() {
     let mut t = Table::new("Richard");

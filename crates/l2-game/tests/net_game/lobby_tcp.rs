@@ -100,7 +100,7 @@ fn a_mismatched_ruleset_is_refused_on_the_joining_screen() {
     modded.season[0].death_rate += 1;
     let (_, client) = two_peers(modded);
     let why = client.expect_err("a modded client joined");
-    assert!(why.contains("mod set differs"), "{why}");
+    assert!(why.contains("different mods"), "{why}");
     let mut game = Game::new(1);
     game.net = Link { phase: Phase::Failed(why), ..Link::default() };
     let mut screen = l2_game::screens::lobby::LobbyScreen::new();
@@ -108,4 +108,22 @@ fn a_mismatched_ruleset_is_refused_on_the_joining_screen() {
     l2_game::screen::Screen::update(&mut screen, &mut l2_game::screen::Ctx { game: &mut game, assets: &assets });
     let items = screen.items(&game.net);
     assert_eq!(items[0], l2_game::screens::lobby::Item::Connect, "the join page offers Join again");
+}
+
+/// #123. Ablations: `NoSeat::Name` in `Lobby::on_join`; the `Name` arm of `words::no_seat`.
+#[test]
+fn a_joiner_using_a_held_name_reads_why() {
+    if assets().is_none() {
+        l2_testkit::skip!("no install");
+    }
+    let (tx, rx) = mpsc::channel();
+    let host = seat("Richard", 4, Request::Host { addr: crate::loopback::ANY_PORT });
+    let host = std::thread::spawn(move || run(host, Tables::DEFAULT, Some(tx)));
+    let port = rx.recv_timeout(PATIENCE).expect("the host listens");
+    let twin = seat("Richard", 4, Request::Join { address: format!("127.0.0.1:{port}") });
+    let why = run(twin, Tables::DEFAULT, None).expect_err("a held name joined");
+    assert_eq!(why, "That name is taken in this game: choose another.");
+    let ok = seat("Matilda", 4, Request::Join { address: format!("127.0.0.1:{port}") });
+    assert!(run(ok, Tables::DEFAULT, None).is_ok(), "a free name joins");
+    assert!(host.join().unwrap().is_ok());
 }

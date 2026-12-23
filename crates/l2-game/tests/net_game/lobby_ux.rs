@@ -141,9 +141,64 @@ fn a_build_refusal_fits_above_playing_as() {
         net::build::refused_build("lords2 0.3.0 save 37.12", old),
         net::build::refused_build(new, "lords2 0.2.0"),
         net::build::refused_protocol(7, 6),
+        net::build::refused_build("lords2 0.3.1 save 37.12", "lords2 0.3.0 save 37.12"),
+        net::build::refused_build("lords2 0.1.0-pre.2", "lords2 0.1.0-pre.1"),
+        l2_game::net::words::no_seat(l2_net::NoSeat::Name),
+        l2_game::net::words::no_seat(l2_net::NoSeat::Full),
+        l2_game::net::words::refusal(&l2_net::LobbyError::Incompatible(vec![l2_net::Mismatch::Ruleset { ours: 1, theirs: 2 }])),
     ];
     for s in cases {
         let lines = pen.wrap(&s, 0x180);
         assert!(lines.len() as i32 * line <= 0xF4 - 0xCC, "{} lines: {lines:?}", lines.len());
     }
+}
+
+/// #123. Ablation: the `turned_away` assignment in `Driver::pump`, or its reset on `Joined`.
+#[test]
+fn the_host_is_told_of_a_refused_join_and_a_taken_one_clears_it() {
+    let mut host = Game::new(1);
+    host.net.identity = Some(Identity { name: "Richard".into(), shield: 4, setup: setup(), map_file: None });
+    host.net.requests.push(Request::Host { addr: crate::loopback::ANY_PORT });
+    let mut hd: Option<Driver> = None;
+    let _ = net::lobby(&mut hd, &mut host, None, Tables::DEFAULT);
+    let bound = hd.as_ref().and_then(|d| d.local_addr()).expect("listening");
+    let knock = |name: &str, host: &mut Game, hd: &mut Option<Driver>, done: &dyn Fn(&Game) -> bool| {
+        let mut guest = Game::new(1);
+        guest.net.identity = Some(Identity { name: name.into(), shield: 2, setup: setup(), map_file: None });
+        guest.net.requests.push(Request::Join { address: bound.to_string() });
+        let mut gd: Option<Driver> = None;
+        let until = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < until && !done(host) {
+            let _ = net::lobby(hd, host, None, Tables::DEFAULT);
+            let _ = net::lobby(&mut gd, &mut guest, None, Tables::DEFAULT);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        (guest, gd)
+    };
+    let (twin, _kept) = knock("Richard", &mut host, &mut hd, &|h| h.net.turned_away.is_some());
+    assert_eq!(host.net.turned_away.as_deref(), Some("Refused Richard: name taken"));
+    assert!(matches!(twin.net.phase, Phase::Failed(_)), "{:?}", twin.net.phase);
+    let (_ok, _kept) = knock("Matilda", &mut host, &mut hd, &|h| h.net.turned_away.is_none());
+    assert!(host.net.turned_away.is_none(), "a join taken clears the line");
+    assert_eq!(host.net.roster.len(), 2);
+}
+
+/// #123: the room's refusal line and the entry page's build line fit their width, and sit
+/// inside the window below the content they follow. Ablation: `BUILD_Y` past 0x180; a longer line.
+#[test]
+fn the_refusal_line_and_the_build_line_fit() {
+    let Some(assets) = crate::seats::assets() else { l2_testkit::skip!("no install") };
+    let pen = l2_game::shell::Pen { assets: &assets.shell, ink: &assets.ink, chrome: assets.chrome.as_ref(), shadow: None, caps: None };
+    let line = assets.shell.body.as_ref().map_or(16, |f| f.line);
+    let longest = l2_game::net::words::turned_away("Bartholomew", "the computer took over");
+    for s in [longest, l2_game::net::build::yours()] {
+        assert_eq!(pen.wrap(&s, 0x180).len(), 1, "{s}");
+    }
+    let mut widest = String::new();
+    while widest.len() < l2_game::text::NAME_MAX_TYPED && pen.body_width(&format!("{widest}W")) <= l2_game::text::NAME_MAX_PIXELS {
+        widest.push('W');
+    }
+    let rows = pen.wrap(&l2_game::net::words::turned_away(&widest, "the computer took over"), 0x180).len();
+    assert!(rows <= 2, "a name at the typed limit wraps to {rows} rows");
+    assert!(0x130 + 0x18 + 0x0C + line <= 0x40 + 0x14 * 16, "the build line stays inside the window");
 }

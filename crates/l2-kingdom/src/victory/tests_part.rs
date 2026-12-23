@@ -152,6 +152,19 @@ mod tests {
         assert!(out.is_empty());
     }
 
+    /// #241. Ablation: `id as u8 != local_player` in `opponents_in_play`.
+    #[test]
+    fn opponents_in_play_counts_the_flag_without_a_ranking() {
+        let (_, mut realms, _) = world();
+        for id in 1..MAX_REALMS {
+            realms[id].in_play = id <= 3;
+        }
+        assert_eq!(opponents_in_play(&realms, 1), 2);
+        realms[2].in_play = false;
+        realms[3].in_play = false;
+        assert_eq!(opponents_in_play(&realms, 1), 0);
+    }
+
     #[test]
     fn one_realm_standing_and_it_is_the_human_is_a_victory() {
         let (_, mut realms, _) = world();

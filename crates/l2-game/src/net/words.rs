@@ -1,0 +1,151 @@
+//! `[D]` #123: what a refused or turned-away player reads, and what the host reads of it.
+//! The lobby is not the original's (`docs/netcode.md` §7); no `L2.eng` group covers these.
+
+use super::build;
+use core::cmp::Ordering;
+use crate::game::Game;
+use l2_net::{LobbyError, Mismatch, NoSeat, PlayerSlot};
+
+/// `[D]` #241: this seat's realm is out of play (`ai::steps` clears `in_play` at no strength).
+pub fn fallen(game: &Game, slot: PlayerSlot) -> bool {
+    game.realm_of(slot).is_some_and(|r| !game.kingdom.realms[r as usize].in_play)
+}
+
+/// `[D]` #241: why a joiner's game stopped when the host's goodbye is `Ended`.
+pub fn ended(host: &str, fallen: bool) -> String {
+    if fallen { format!("{host} was defeated.") } else { format!("{host} ended the game.") }
+}
+
+/// `[D]` #241: the host's line when a joiner goes; a fallen realm has nothing for the computer to play.
+pub fn left(who: &str, fallen: bool) -> String {
+    if fallen { format!("{who} left.") } else { format!("{who} left. The computer now plays their realm.") }
+}
+
+/// `[D]` #241: the line when the computer takes a realm; none for one that has fallen.
+pub fn handed_over(who: &str, fallen: bool) -> Option<String> {
+    (!fallen).then(|| format!("The computer now plays {who}'s realm."))
+}
+
+/// The joiner's words for a refusal; the host sent the list, so `ours` is the host's.
+pub fn refusal(e: &LobbyError) -> String {
+    let LobbyError::Incompatible(why) = e else { return e.to_string() };
+    if why.is_empty() {
+        return "The host refused the join.".into();
+    }
+    for m in why {
+        match m {
+            Mismatch::Protocol { ours, theirs } => return build::refused_protocol(*theirs, *ours),
+            Mismatch::Engine { ours, theirs } => return build::refused_build(theirs, ours),
+            Mismatch::Ruleset { .. } => return "The host plays with different mods: you both need the same ones.".into(),
+            _ => {}
+        }
+    }
+    e.to_string()
+}
+
+/// C260, #123: `[D]` ours, in the joining player's words.
+pub fn no_seat(why: NoSeat) -> String {
+    match why {
+        NoSeat::Retired => "That game went on without you: the computer plays your realm now.".into(),
+        NoSeat::Started => "That game has already started without you.".into(),
+        NoSeat::Name => "That name is taken in this game: choose another.".into(),
+        NoSeat::Full => "That game is full.".into(),
+    }
+}
+
+/// The host's line for a join it turned away. `why` is [`mismatch`] or [`NoSeat`]'s reason.
+pub fn turned_away(who: &str, why: &str) -> String {
+    let who = if who.is_empty() { "Someone" } else { who };
+    format!("Refused {who}: {why}")
+}
+
+/// Whose copy is older, from the host's side; `ours` is the host's, `theirs` the joiner's.
+pub fn mismatch(why: &[Mismatch]) -> &'static str {
+    for m in why {
+        match m {
+            Mismatch::Protocol { ours, theirs } => {
+                return if theirs < ours { "their copy is older" } else { "your copy is older" };
+            }
+            Mismatch::Engine { ours, theirs } => {
+                return match build::newer(theirs, ours) {
+                    Some(Ordering::Less) => "their copy is older",
+                    Some(Ordering::Greater) => "your copy is older",
+                    _ => "a different build",
+                };
+            }
+            Mismatch::Ruleset { .. } => return "different mods",
+            _ => {}
+        }
+    }
+    "different build"
+}
+
+/// The host's reason for a join the lobby refused before Start.
+pub fn lobby_refusal(e: &LobbyError) -> Option<&'static str> {
+    match e {
+        LobbyError::Incompatible(why) => Some(mismatch(why)),
+        LobbyError::BadName(_) => Some("name taken"),
+        LobbyError::Full => Some("game full"),
+        _ => None,
+    }
+}
+
+/// The host's reason for a join after Start.
+pub fn late_refusal(why: &Result<NoSeat, &[Mismatch]>) -> &'static str {
+    match why {
+        Ok(NoSeat::Retired) => "the computer took over",
+        Ok(_) => "game started",
+        Err(ms) => mismatch(ms),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #123. Ablation: the `Name` arm of `no_seat`, or the `Ruleset` arm of `refusal`.
+    #[test]
+    fn a_refused_joiner_reads_why() {
+        assert_eq!(no_seat(NoSeat::Name), "That name is taken in this game: choose another.");
+        assert_eq!(no_seat(NoSeat::Full), "That game is full.");
+        let mods = LobbyError::Incompatible(vec![Mismatch::Ruleset { ours: 1, theirs: 2 }]);
+        assert!(refusal(&mods).contains("different mods"));
+        assert_eq!(refusal(&LobbyError::Incompatible(Vec::new())), "The host refused the join.");
+    }
+
+    /// #241. Ablation: the `fallen` arms of `ended`, `left` and `handed_over`.
+    #[test]
+    fn a_fallen_realm_is_not_called_quit_or_handed_over() {
+        assert_eq!(ended("Richard", true), "Richard was defeated.");
+        assert_eq!(ended("Richard", false), "Richard ended the game.");
+        assert_eq!(left("Matilda", true), "Matilda left.");
+        assert_eq!(left("Matilda", false), "Matilda left. The computer now plays their realm.");
+        assert_eq!(handed_over("Matilda", true), None);
+        assert_eq!(handed_over("Matilda", false).as_deref(), Some("The computer now plays Matilda's realm."));
+    }
+
+    /// #241. Ablation: the `in_play` read in `fallen`.
+    #[test]
+    fn a_realm_is_fallen_when_it_is_out_of_play() {
+        let mut game = Game::new(1);
+        let slot = PlayerSlot::new(1);
+        game.seats = vec![(slot, 3)];
+        game.kingdom.realms[3].in_play = true;
+        assert!(!fallen(&game, slot));
+        game.kingdom.realms[3].in_play = false;
+        assert!(fallen(&game, slot));
+    }
+
+    /// #123. Ablation: the `Engine` arm of `mismatch`.
+    #[test]
+    fn the_host_reads_whose_copy_is_older() {
+        let engine = |ours: &str, theirs: &str| vec![Mismatch::Engine { ours: ours.into(), theirs: theirs.into() }];
+        let (old, new) = ("lords2 0.2.0 save 36.12", "lords2 0.2.0 save 37.12");
+        assert_eq!(mismatch(&engine(new, old)), "their copy is older");
+        assert_eq!(mismatch(&engine(old, new)), "your copy is older");
+        assert_eq!(mismatch(&engine("lords2 0.2.0 save 37.11", old)), "a different build");
+        assert_eq!(mismatch(&[Mismatch::Protocol { ours: 12, theirs: 11 }]), "their copy is older");
+        assert_eq!(turned_away("", "name taken"), "Refused Someone: name taken");
+        assert_eq!(turned_away("Matilda", "game full"), "Refused Matilda: game full");
+    }
+}

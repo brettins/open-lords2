@@ -13,6 +13,7 @@ use l2_net::{
     Pace, PeerId, PlayerSlot, Resync, Session, Simulation, TcpTransport, Tick, Transport,
 };
 pub use seats::name_of;
+use super::words;
 use std::path::PathBuf;
 
 /// Pumps waiting before the stall is shown. `[I]` ours: §4's "short grace period".
@@ -286,7 +287,9 @@ impl Live {
                 self.session.retire(slot, from);
                 self.waiting.retain(|&s| s != slot);
                 self.quiet.retain(|&s| s != slot);
-                game.net.notice = Some((format!("The computer now plays {}'s realm.", name_of(game, slot)), NOTICE));
+                if let Some(line) = words::handed_over(&name_of(game, slot), words::fallen(game, slot)) {
+                    game.net.notice = Some((line, NOTICE));
+                }
             }
             Message::Away(slot) if !self.waiting.contains(&slot) => self.waiting.push(slot),
             Message::Back(slot) => {
@@ -386,8 +389,9 @@ impl Live {
                 format!("The connection to {host}'s game was lost. To play on together, leave and join it again with the same code or address.")
             }
             HaltReason::Ended => {
+                let beaten = words::fallen(game, self.session.authority());
                 hand_to_ai(game);
-                format!("{host} ended the game.")
+                words::ended(&host, beaten)
             }
             HaltReason::Protocol { detail } => format!("The connection to the other players failed ({detail})."),
         };

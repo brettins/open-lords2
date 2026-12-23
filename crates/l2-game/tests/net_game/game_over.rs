@@ -118,6 +118,7 @@ fn a_stopped_game_does_not_break_into_the_ending_of_a_seat_that_won() {
     let mut game = l2_game::Game::new(1);
     game.net.lockstep = true;
     game.net.halted = Some("Richard ended the game.".into());
+    game.kingdom.realms[game.player as usize + 1].in_play = true;
     let mut m = Machine::new(ScreenId::Campaign);
     m.update(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(m.top_id(), Some(ScreenId::NetHalt), "a game still in play is told");
@@ -128,4 +129,22 @@ fn a_stopped_game_does_not_break_into_the_ending_of_a_seat_that_won() {
     game.net.halted = None;
     m.update(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(m.ids(), vec![ScreenId::Campaign], "the waiting box over the ending");
+}
+
+/// #241: the box stays off a seat whose last opponent has fallen, before its victory letter
+/// shows. Ablation: the `opponents_in_play` arm of `Machine::keep_halt_on_top`.
+#[test]
+fn a_stopped_game_waits_for_the_winner_to_read_the_fall() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let mut game = l2_game::Game::new(1);
+    game.net.lockstep = true;
+    game.net.halted = Some("Richard was defeated.".into());
+    let foe = game.player as usize + 1;
+    game.kingdom.realms[foe].in_play = true;
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.update(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(m.top_id(), Some(ScreenId::NetHalt), "one opponent still stands");
+    game.kingdom.realms[foe].in_play = false;
+    m.update(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(m.ids(), vec![ScreenId::Campaign], "the box opened over the fall");
 }
