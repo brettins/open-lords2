@@ -25,9 +25,13 @@ pub struct Rejoin {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoSeat {
     /// C260: no seat in this game was this install's.
-    Started,
+    Started = 0,
     /// C260: the host let the computer play this install's realm.
-    Retired,
+    Retired = 1,
+    /// `[D]` #123: another player in the room holds this name.
+    Name = 2,
+    /// `[D]` #123: every seat is taken.
+    Full = 3,
 }
 
 pub(crate) const TAG_LEAVING: u8 = 11;
@@ -81,6 +85,8 @@ pub(crate) fn decode(tag: u8, input: &mut Reader<'_>) -> Result<Message, CodecEr
         _ => match input.u8()? {
             0 => Message::NoSeat(NoSeat::Started),
             1 => Message::NoSeat(NoSeat::Retired),
+            2 => Message::NoSeat(NoSeat::Name),
+            3 => Message::NoSeat(NoSeat::Full),
             tag => return Err(CodecError::BadTag { tag, expected: "no-seat reason", at }),
         },
     })

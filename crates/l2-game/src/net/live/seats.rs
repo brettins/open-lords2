@@ -4,7 +4,8 @@
 
 use super::*;
 use crate::command::ToComputer;
-use l2_net::{Join, NoSeat, Rejoin, PROTOCOL_VERSION};
+use super::super::words;
+use l2_net::{Join, NoSeat, Rejoin};
 
 /// Polls a leaving seat gives its goodbye to be written: about 200 ms. `[I]` ours.
 const GOODBYE: u32 = 200;
@@ -179,9 +180,9 @@ impl Live {
 
     pub(super) fn leaving(&mut self, game: &mut Game, peer: PeerId) {
         let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) else { return };
+        let fallen = words::fallen(game, slot);
         self.to_computer(game, slot);
-        let who = name_of(game, slot);
-        game.net.notice = Some((format!("{who} left. The computer now plays their realm."), NOTICE));
+        game.net.notice = Some((words::left(&name_of(game, slot), fallen), NOTICE));
     }
 
     /// C260: the host stops expecting `slot` after what it has, tells the others, and
@@ -193,8 +194,11 @@ impl Live {
         self.waiting.retain(|&s| s != slot);
         self.quiet.retain(|&s| s != slot);
         if let Some(realm) = game.realm_of(slot) {
+            let fallen = words::fallen(game, slot);
             game.issue(ToComputer { realm });
-            game.net.notice = Some((format!("The computer now plays {}'s realm.", name_of(game, slot)), NOTICE));
+            if let Some(line) = words::handed_over(&name_of(game, slot), fallen) {
+                game.net.notice = Some((line, NOTICE));
+            }
         }
         for (peer, _) in self.peers.iter().filter(|&&(_, s)| s == slot) {
             self.transport.disconnect(*peer);
@@ -204,25 +208,30 @@ impl Live {
 
     /// C260: a `Join` after `Start`. A dropped seat's install is taken back; one the
     /// computer took is told so; anyone else is told the game has started.
-    pub(super) fn knock(&mut self, game: &Game, peer: PeerId, join: &Join) {
+    pub(super) fn knock(&mut self, game: &mut Game, peer: PeerId, join: &Join) {
         self.strangers.retain(|&p| p != peer);
-        let h = &join.hello;
-        // #29: a rejoin past a save bump would fail the resync's decode.
-        let same = h.protocol == PROTOCOL_VERSION
-            && h.engine == super::super::start::engine()
-            && h.ruleset_hash == Canonical::hash_of(&game.kingdom.tables);
+        let host = super::super::start::hello(&game.kingdom.tables, 0, PlayerSlot::new(0));
+        let why = host.joinable(&join.hello);
         let mine = |i: &super::super::InstallId| !i.is_nil() && i.0 == join.install;
         let slot = game.net.installs.iter().find(|(_, i)| mine(i)).map(|&(s, _)| s);
         let retired = |s: PlayerSlot| self.session.retired().iter().any(|&(r, _)| r == s);
         let answer = match slot {
-            _ if !same => Message::Refused(Vec::new()),
+            Some(s) if retired(s) => Message::NoSeat(NoSeat::Retired),
+            Some(_) if !why.is_empty() => Message::Refused(why.clone()),
             Some(s) if self.waiting.contains(&s) => {
                 self.rejoining.push((peer, s));
                 return;
             }
-            Some(s) if retired(s) => Message::NoSeat(NoSeat::Retired),
             _ => Message::NoSeat(NoSeat::Started),
         };
+        let reason = match &answer {
+            Message::NoSeat(n) => Ok(*n),
+            _ => Err(why.as_slice()),
+        };
+        let line = words::turned_away(&join.name, words::late_refusal(&reason));
+        if game.net.notice.as_ref().is_none_or(|(n, _)| words::is_turned_away(n)) {
+            game.net.notice = Some((line, NOTICE));
+        }
         self.send(peer, &answer);
         let _ = self.transport.flush();
         self.transport.disconnect(peer);
