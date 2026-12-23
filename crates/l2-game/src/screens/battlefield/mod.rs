@@ -175,8 +175,12 @@ impl BattlefieldScreen {
         if !live.is_siege() {
             return None;
         }
-        let owner = ctx.game.kingdom.campaign.units.get(live.defender)?.owner;
-        let shield = ctx.game.kingdom.realms.get(owner as usize)?.shield_index;
+        let shield = if live.skirmish {
+            raw_shield(ctx.game, live, l2_sim::SIDE_A)
+        } else {
+            let owner = ctx.game.kingdom.campaign.units.get(live.defender)?.owner;
+            ctx.game.kingdom.realms.get(owner as usize)?.shield_index
+        };
         Some((shield, self.banner.phase))
     }
 
@@ -333,6 +337,8 @@ fn outcome_banner(game: &crate::Game, live: &LiveBattle) -> usize {
 mod modern_screen_tests;
 #[cfg(test)]
 mod frame_tests;
+#[cfg(test)]
+mod banner_tests;
 #[cfg(test)]
 mod pan_tests;
 

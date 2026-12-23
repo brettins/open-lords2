@@ -66,7 +66,7 @@ pub(crate) fn side_shield(game: &crate::Game, live: &LiveBattle, side: l2_sim::S
     if shield == 0 { 6 } else { shield }
 }
 
-fn raw_shield(game: &crate::Game, live: &LiveBattle, side: l2_sim::Side) -> u8 {
+pub(crate) fn raw_shield(game: &crate::Game, live: &LiveBattle, side: l2_sim::Side) -> u8 {
     let owner = live
         .runner
         .fighters
