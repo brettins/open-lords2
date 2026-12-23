@@ -147,7 +147,9 @@ fn the_body_covers_a_fixed_and_known_number_of_bytes() {
     // +36 at version 38 for `Pair::alliance_offered` (#160): one byte over 6 x 6 pairs.
     //
     // +151 at version 39 for `Unit::merge_target`, `+0x152` (C311): one byte over 151 unit slots.
-    assert_eq!(c.finish().len, 68_048, "the state encoding changed - bump VERSION?");
+    //
+    // +9 at version 40 for `g_aiRallyRequest` and its point (B295, #32): a bool and two i32.
+    assert_eq!(c.finish().len, 68_057, "the state encoding changed - bump VERSION?");
 }
 
 /// The other half of the same property the census covers. A field can go

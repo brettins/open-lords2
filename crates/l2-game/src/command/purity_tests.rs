@@ -132,6 +132,13 @@ const ALLOWED: &[Allowed] = &[
         why: "a skirmish is local, started from setup/",
     },
     Allowed {
+        file: "screens/battlefield/mod.rs",
+        pattern: "rally_out(",
+        gate: "debug_assert!(!live.deferred && !ctx.game.net.lockstep",
+        back: 2,
+        why: "B295: a skirmish is local; its battle's rally request is the next battle's",
+    },
+    Allowed {
         file: "screen/machine/frame.rs",
         pattern: "turn_clock.tick(",
         gate: "",

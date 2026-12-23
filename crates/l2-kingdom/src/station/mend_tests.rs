@@ -23,18 +23,25 @@ fn mend_all(k: &mut Kingdom) {
     mend(&campaign.map, counties, realms, &mut campaign.units);
 }
 
-/// The bytes a version-38 build wrote: this body less its last section, `merge_targets`.
-fn as_version_38(bytes: &[u8]) -> Vec<u8> {
+/// What a build of `version` wrote: this body less `cut` trailing bytes, the sections added since.
+fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     let h = crate::save::HEADER_LEN;
-    let body = &bytes[h..bytes.len() - 8 - crate::unit::MAX_UNITS];
+    let body = &bytes[h..bytes.len() - 8 - cut];
     let mut out = bytes[..h].to_vec();
-    out[8..12].copy_from_slice(&38u32.to_le_bytes());
+    out[8..12].copy_from_slice(&version.to_le_bytes());
     out[20..24].copy_from_slice(&(body.len() as u32).to_le_bytes());
     out.extend_from_slice(body);
     let mut c = Canonical::hashing();
     c.raw(body);
     out.extend_from_slice(&c.finish().hash.to_le_bytes());
     out
+}
+
+/// `merge_targets` (MAX_UNITS bytes) and `ai_rally` (9) are the last two sections.
+const AI_RALLY_BYTES: usize = 9;
+
+fn as_version_38(bytes: &[u8]) -> Vec<u8> {
+    as_version(bytes, 38, crate::unit::MAX_UNITS + AI_RALLY_BYTES)
 }
 
 /// #59: a garrison on its castle tile with another mission and a path. Its ablation: the
@@ -125,4 +132,17 @@ fn a_merge_target_is_saved() {
     k.campaign.units.get_mut(a).expect("the army").merge_target = 4;
     let back = crate::save::decode(&crate::save::encode(&k), k.tables.clone()).expect("loads");
     assert_eq!(back.campaign.units.get(a).map(|u| u.merge_target), Some(4));
+}
+
+/// B295, #32: a version-39 save loads with no rally request, a version-40 one keeps it. Its ablation:
+/// the `version >= 40` read in `save::decode`.
+#[test]
+fn an_ai_rally_request_is_saved_and_a_version_39_save_has_none() {
+    let mut k = kingdom();
+    k.campaign.ai_rally = (true, 33, 41);
+    let bytes = crate::save::encode(&k);
+    let back = crate::save::decode(&bytes, k.tables.clone()).expect("40 loads");
+    assert_eq!(back.campaign.ai_rally, (true, 33, 41));
+    let old = crate::save::decode(&as_version(&bytes, 39, AI_RALLY_BYTES), k.tables.clone()).expect("39 loads");
+    assert_eq!(old.campaign.ai_rally, (false, 0, 0));
 }

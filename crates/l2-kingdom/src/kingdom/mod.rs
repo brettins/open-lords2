@@ -147,6 +147,9 @@ pub struct Campaign {
     /// field left them; a castle field has no writer and reads these. `.bss`, so 0 at start.
     /// [D] saved and hashed, which the original's save is not: a loaded or lockstep game reads them.
     pub battle_markers: BattleMarkers,
+    /// `g_aiRallyRequest` (`0x0056D89C`), `g_aiRallyX`/`g_aiRallyY` (`0x00522F70`/`74`) as the last
+    /// battle left them; `Battle_Start` (`0x004778A0`) does not clear them (B295, #32). `.bss`, so 0 at start.
+    pub ai_rally: (bool, i32, i32),
     /// `g_battleCounty`, `.bss`: FUN_004A6C68 0x004A6C68 (004a0000.c:2865), Battle_BeginFromCampaign (:2973),
     /// Siege_LaunchAssault (:3621) and 00430000.c:4173 write it; the skirmish path does not [V].
     /// [D] not saved or hashed: the original's save does not hold it [I]; a load keeps the process value.
@@ -185,6 +188,7 @@ impl Campaign {
             explored: crate::explore::Explored::new(),
             battle_selectors: (0, 0),
             battle_markers: Default::default(),
+            ai_rally: (false, 0, 0),
             battle_county: 0,
             move_cost: crate::map::CostMap::uniform(0),
         }

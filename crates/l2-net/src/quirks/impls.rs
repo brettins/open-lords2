@@ -24,6 +24,9 @@ impl Quirk {
         Quirk::UnsownFieldLooksSown,
         Quirk::LostFieldCutsCropAgain,
         Quirk::MergeFreesMercenaryBand,
+        Quirk::MopUpSoldierStopsAfterKill,
+        Quirk::MopUpIgnoresOrders,
+        Quirk::AiRallyOutlivesBattle,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -51,6 +54,9 @@ impl Quirk {
             Quirk::UnsownFieldLooksSown => "B294",
             Quirk::LostFieldCutsCropAgain => "B275",
             Quirk::MergeFreesMercenaryBand => "B309",
+            Quirk::MopUpSoldierStopsAfterKill => "B277",
+            Quirk::MopUpIgnoresOrders => "B278",
+            Quirk::AiRallyOutlivesBattle => "B295",
         }
     }
 
@@ -79,6 +85,9 @@ impl Quirk {
             Quirk::UnsownFieldLooksSown => "UnsownFieldLooksSown",
             Quirk::LostFieldCutsCropAgain => "LostFieldCutsCropAgain",
             Quirk::MergeFreesMercenaryBand => "MergeFreesMercenaryBand",
+            Quirk::MopUpSoldierStopsAfterKill => "MopUpSoldierStopsAfterKill",
+            Quirk::MopUpIgnoresOrders => "MopUpIgnoresOrders",
+            Quirk::AiRallyOutlivesBattle => "AiRallyOutlivesBattle",
         }
     }
 
@@ -128,6 +137,9 @@ impl Quirk {
             Quirk::MergeFreesMercenaryBand => {
                 "Merging armies lets their mercenary band be hired twice"
             }
+            Quirk::MopUpSoldierStopsAfterKill => "On Mop-Up a soldier stands still after his first kill",
+            Quirk::MopUpIgnoresOrders => "A unit sent on Mop-Up ignores every later order",
+            Quirk::AiRallyOutlivesBattle => "A computer lord's rally call carries over into the next battle",
         }
     }
 
@@ -147,7 +159,12 @@ impl Quirk {
             | Quirk::AiUnrestDeadBand
             | Quirk::FullHealthBandsGood => Section::Counties,
             Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
-            Quirk::MercenaryBandOvershoots | Quirk::DeadArcherKeepsShooting | Quirk::MergeFreesMercenaryBand => {
+            Quirk::MercenaryBandOvershoots
+            | Quirk::DeadArcherKeepsShooting
+            | Quirk::MergeFreesMercenaryBand
+            | Quirk::MopUpSoldierStopsAfterKill
+            | Quirk::MopUpIgnoresOrders
+            | Quirk::AiRallyOutlivesBattle => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
@@ -156,13 +173,14 @@ impl Quirk {
         }
     }
 
-    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21.
+    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21, #32.
     pub const fn fixed_online(self) -> bool {
         matches!(
             self,
             Quirk::SplitShortfallGoesUneaten
                 | Quirk::FullHealthBandsGood
                 | Quirk::UpgradeForgivesUnpaidCastle
+                | Quirk::AiRallyOutlivesBattle
         )
     }
 }

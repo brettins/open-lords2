@@ -100,3 +100,26 @@ fn a_campaign_battle_leaves_its_county_for_the_next_skirmish() {
     resolve(&mut k, Attack::Battle { attacker: a, defender: d }, 12, Answer::TakeTheField, 7);
     assert_eq!(k.campaign.battle_county, 12);
 }
+
+/// B295 (#32): `Battle_Start` (`0x004778A0`) leaves `g_aiRallyRequest` and its point as the last battle
+/// left them; fixed, every battle starts with none. Ablation: the `reproduces` guard in `begin_fight_in`.
+#[test]
+fn a_rally_request_outlives_its_battle_unless_fixed() {
+    for (reproduced, carried) in [(true, (true, 33, 41)), (false, (false, 0, 0))] {
+        let (mut k, a, d) = two_armies();
+        k.options.quirks.set_reproduced(l2_net::Quirk::AiRallyOutlivesBattle, reproduced);
+        k.campaign.ai_rally = (true, 33, 41);
+        let r = begin_fight(&mut k, a, d, None, 7).unwrap();
+        assert_eq!((r.ai.rally_request, r.ai.rally_x, r.ai.rally_y), carried, "reproduced {reproduced}");
+    }
+}
+
+/// The request a battle ends with is what the next one reads. Ablation: the write-back in `conclude_fight`.
+#[test]
+fn a_battle_hands_its_rally_request_to_the_campaign() {
+    let (mut k, a, d) = two_armies();
+    let mut r = begin_fight(&mut k, a, d, None, 7).unwrap();
+    (r.ai.rally_request, r.ai.rally_x, r.ai.rally_y) = (true, 12, 34);
+    conclude_fight(&mut k, a, d, r);
+    assert_eq!(k.campaign.ai_rally, (true, 12, 34));
+}

@@ -101,6 +101,7 @@ pub fn begin_fight_in(
     // `Battle_Start` `00470000.c:3104-3118` writes the pair at the start, so an
     // autocalc or a retreat after it still leaves them stepped.
     runner.ai.quirks = kingdom.options.quirks;
+    rally_in(kingdom, &mut runner);
     let s = runner.session();
     kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
     kingdom.campaign.battle_markers = s.markers;
@@ -192,6 +193,18 @@ pub(super) fn point_again_for_the_absent_player(
     }
 }
 
+/// B295 (#32): `Battle_Start` (`0x004778A0`) leaves `g_aiRallyRequest` and its point as the last battle did.
+pub fn rally_in(kingdom: &Kingdom, runner: &mut BattleRunner) {
+    if runner.ai.quirks.reproduces(l2_net::Quirk::AiRallyOutlivesBattle) {
+        (runner.ai.rally_request, runner.ai.rally_x, runner.ai.rally_y) = kingdom.campaign.ai_rally;
+    }
+}
+
+/// B295: what a battle ends with, for the next `Battle_Start`; a skirmish's battle and a campaign's share it.
+pub fn rally_out(kingdom: &mut Kingdom, runner: &BattleRunner) {
+    kingdom.campaign.ai_rally = (runner.ai.rally_request, runner.ai.rally_x, runner.ai.rally_y);
+}
+
 /// `FUN_0047F474` rebuilds both campaign records from the figures still
 /// standing, and the winner is the side the conclusion names. The stall arm is
 /// ours — the original has no clock — and it is a separate [`Resolution`]
@@ -203,6 +216,7 @@ pub fn conclude_fight(
     runner: BattleRunner,
 ) -> (Verdict, Resolution) {
     let conclusion = runner.conclusion();
+    rally_out(kingdom, &runner);
 
     // `FUN_0047F474` — the write-back. Both sides, all eleven slots, rebuilt
     // from what is still standing.

@@ -1,0 +1,69 @@
+{
+  "reviewed": "fa8b8f491c25f5796e1448bd92d42b715e37c91b",
+  "date": "2026-12-23",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/runner/orders/targeting.rs",
+      "line": 26,
+      "address": "0x00483E55",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/pathfinding.rs",
+      "line": 281,
+      "address": "0x00479E90",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 195,
+      "address": "0x00479E90",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-net/src/quirks/mod.rs",
+      "line": 227,
+      "address": "0x0047A76D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-net/src/quirks/mod.rs",
+      "line": 227,
+      "address": "0x00489654",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/engagement/fight/fight_session.rs",
+      "line": 199,
+      "address": "0x004778A0",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs",
+      "line": 162,
+      "address": "0x004778A0",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/mod.rs",
+      "line": 152,
+      "address": "0x0056D89C",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-net/src/quirks/mod.rs",
+      "line": 233,
+      "address": "0x004778A0",
+      "verdict": "departure",
+      "note": "always fixed online (Quirk::fixed_online); netcode is not the oracle's"
+    }
+  ]
+}

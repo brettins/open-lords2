@@ -63,6 +63,7 @@ mod movement;
 mod tests;
 
 use crate::ai::{self, Ai, AiField};
+use l2_net::Quirk;
 use crate::facing::{facing_from_delta, FACING_DELTA};
 use crate::fire;
 use crate::formation::{self, FOOTPRINT, MAX_FIGURES_PER_UNIT, ROW_MAX, TYPE_PRIORITY, WEAPON_CLASS};

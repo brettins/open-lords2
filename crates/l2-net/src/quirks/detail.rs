@@ -81,6 +81,18 @@ impl Quirk {
             Quirk::MergeFreesMercenaryBand => {
                 "Combine an army that has hired mercenaries into another, and the band is free to hire again while the new army keeps its men. Fixed: the band stays with the combined army."
             }
+            // B277; l2-sim runner/orders/targeting.rs.
+            Quirk::MopUpSoldierStopsAfterKill => {
+                "Press Mop-Up and each soldier fights his first man, then stands where he is until an enemy walks into him. Fixed: he goes on to the nearest enemy."
+            }
+            // B278; l2-sim runner/movement/pathfinding.rs.
+            Quirk::MopUpIgnoresOrders => {
+                "Press Mop-Up, then try to move or attack with a unit: it will not obey for the rest of the battle, unless you box-select part of it. Fixed: it obeys."
+            }
+            // B295; l2-game engagement/fight/fight_session.rs.
+            Quirk::AiRallyOutlivesBattle => {
+                "A computer lord who called for a rally when a battle ended sends his first missile unit of the next battle toward the old battle's spot. Fixed: every battle starts with no call."
+            }
         }
     }
 }
