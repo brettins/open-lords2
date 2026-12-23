@@ -1,4 +1,4 @@
-{ "reviewed": "5403ceab7e9a0b82cd02cc6c7f89c9286319c37f",
+{ "reviewed": "930ac1a4a3fa1aee7843b463d386a380dad01bf7",
   "date": "2026-12-23",
   "behaviours": [
     { "file": "crates/l2-sim/src/ai/handlers/siege_att.rs", "line": 226,
