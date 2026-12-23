@@ -202,10 +202,18 @@ impl SetupScreen {
     /// trailing spaces by `FUN_004013BC` (`Skirmish_Setup` `:4560-4561`). Written at Go, not on
     /// page 4: page 12 cannot change the name, so the result is the same [I].
     pub(crate) fn name_the_skirmish_lords(&self, ctx: &mut Ctx, foe: u8) {
-        let mine = self.name();
         ctx.game.player_names[ctx.game.player as usize] =
-            crate::text::PlayerName::new(mine.trim_end_matches(' '));
-        let theirs = super::cards::lord_title(&ctx.assets.shell, self.skirmish.foe_lord());
-        ctx.game.player_names[foe as usize] = crate::text::PlayerName::new(theirs.trim_end_matches(' '));
+            crate::text::PlayerName::new(&self.skirmish_name());
+        ctx.game.player_names[foe as usize] =
+            crate::text::PlayerName::new(&self.skirmish_foe_name(&ctx.assets.shell));
+    }
+
+    /// `FUN_004013BC`: the typed name without its trailing spaces.
+    pub(crate) fn skirmish_name(&self) -> String {
+        self.name().trim_end_matches(' ').to_string()
+    }
+
+    pub(crate) fn skirmish_foe_name(&self, shell: &crate::shell::ShellAssets) -> String {
+        super::cards::lord_title(shell, self.skirmish.foe_lord()).trim_end_matches(' ').to_string()
     }
 }

@@ -101,9 +101,9 @@ impl SetupScreen {
         //
         // `FUN_0042BA40` fills `DAT_00553DAC` from `L2.eng` group 7 by the
         // opponent's lord, `SKIRMISH_LORD`.
-        pen.body_centred(canvas, 0xE, 0x140, 0x96, self.name().trim_end_matches(' '), font::TEXT);
-        let foe = super::cards::lord_title(&ctx.assets.shell, s.foe_lord());
-        pen.body_centred(canvas, 0x118, 0x140, 0x96, foe.trim_end_matches(' '), font::TEXT);
+        pen.body_centred(canvas, 0xE, 0x140, 0x96, &self.skirmish_name(), font::TEXT);
+        let foe = self.skirmish_foe_name(&ctx.assets.shell);
+        pen.body_centred(canvas, 0x118, 0x140, 0x96, &foe, font::TEXT);
 
         // The roles do move: `DAT_0053EF5C == 1` (`00420000.c:246`) — realm 1
         // is the defender — puts 11/0x17 on the left and 11/0x18 on the

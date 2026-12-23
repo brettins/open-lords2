@@ -91,10 +91,10 @@ impl SetupScreen {
         // and `(&DAT_00553DAC, 0x113, 0x14D)` at `:338` and `:349`.
         // `DAT_00553DAC` is `FUN_0042BA40`'s `L2.eng` group 7 name for the opponent's lord.
         self.shield_frame(ctx, canvas, pen, 1, 0xD, 0xE6, 0x73);
-        pen.body(canvas, 0x113, 0x6E, &self.name(), font::TEXT);
+        pen.body(canvas, 0x113, 0x6E, &self.skirmish_name(), font::TEXT);
         self.shield_frame(ctx, canvas, pen, 2, 0xD, 0xE6, 0x152);
-        let foe = super::cards::lord_title(&ctx.assets.shell, s.foe_lord());
-        pen.body(canvas, 0x113, 0x14D, foe.trim_end_matches(' '), font::TEXT);
+        let foe = self.skirmish_foe_name(&ctx.assets.shell);
+        pen.body(canvas, 0x113, 0x14D, &foe, font::TEXT);
         for (y, army) in [(0x82, realm1), (0x161, realm2)] {
             let w = pen.eng(canvas, GROUP, 0x1C, 0x113, y, font::TEXT);
             pen.number_in(Face::Body, canvas, w, y, army.strength, ' ', SUFFIX, font::TEXT);
