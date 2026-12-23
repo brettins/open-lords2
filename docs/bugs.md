@@ -691,6 +691,31 @@ and ends the wait, so the next message cuts the line as before. With Speech off 
 
 ## 2.10 Screens and navigation
 
+### B300 — Escape opens the exit box over anything, and a second Escape locks it
+
+`App_WndProc` (`0x004B29BE`) `case 0x1B` calls `Menu_Quit` (`0x004343F8`) on every Escape in a game,
+whatever `g_screenId` is. `Menu_Quit` is `Ui_OpenConfirm(0, 0xA0, 0xA0, FUN_0043441C)`
+(`0x0040E6F2`), which saves `g_screenId` and writes `0x1E`, the prompt and the callback, with no guard for a box
+already up. Two things follow. Both are **[V]** from the code; the first, and Escape twice over the
+exit box, were also watched in the original (Lords2.exe 1.03 under Wine, headless, the maintainer's
+`lastturn.sav`); Escape over any other box was read, not watched.
+
+* **An open menu** (screen `0x32`, a drop-down) keeps its drop-down and gets the exit box on top.
+  No gives the menu back. Reported as #269.
+* **A box already up**, the exit box or any other yes/no box (Autocalc, Garrison, …): Escape saves
+  `0x1E` as the return screen and overwrites the box's prompt and callback with the exit box's.
+  No sets `g_screenId = g_screenIdSaved`, which is the box, so it stays up and the menu bar does
+  not answer; only Yes gets out (it quits, or in a network game leaves for setup). Reported as #20.
+
+Lords2 HD fixes the second `[I, not read by us]`: a comment on #20 says its `h_yesno_open` answers No on a second open.
+
+Reproduced: `ConfirmScreen::handle` turns the box into the exit box on Escape and `answer` makes No
+leave it up; with a menu open `Machine::handle_event` opens the exit box on top.
+Presentation switch `l2_game::game::Quirks::escape_closes_what_is_open`: fixed, Escape closes an open
+menu and opens no exit box, and over a yes/no box it answers No. [D] the fix is ours. In a network game
+Escape over a box opens our leave box (`ScreenId::Leave`, C257, C316) in place of the locked exit box; the
+leave box itself closes on Escape in both settings.
+
 ### B79 — Typing your name over the default one leaves the tail of it behind
 
 It is the first thing anybody meets in the game.
@@ -1198,7 +1223,7 @@ for it to live (§6.5).
 | **N11** | **`Map_PickTile` is pure geometry, so the top of a tall building belongs to the tile behind it.** The mine sprite is 58 × 47 on a 58 × 30 tile: in the original its upper half resolves to a tile where `Map_Click` finds no flags and does nothing at all. The forest is worse, at 22 rows of overhang. | **We test the frame's opacity mask when the diamond misses.** It can add an answer where the original had none; it can never move one. Reproducing the dead zone faithfully would reproduce a defect that **our own county-selection arm makes worse than it is in the original** — `Map_Click` has no such arm, so there a missed click does nothing, while ours falls through to selecting the county and opening a screen. A player reported it twice. `docs/decisions.md` C57. |
 | **N13** | **26 cells of `arm_grid.pl8` are hotspots that index the levy basket out of bounds.** The armoury's hit test (`FUN_0043582A`) accepts any non-zero cell as `g_uiHotspotId` and `FUN_004358B0` then reads `basket[id].available` — an eight-slot, 16-byte-stride array. The shipped grid holds 60…63 in 26 cells: column 0 for the first fifteen rows (x 0…7, y 0…119) and an eleven-cell sliver at y 216…223 between x 512 and 599. `basket[62]` is `0x0053F6A4 + 0x3E0`, past the end of all six realms' baskets. **[V]** on the cells and on the absence of a bound in both functions. | The 26 cells are asserted by position in `crates/l2-game/tests/armoury/main.rs` so a different `arm_grid.pl8` fails loudly. |
 | **N12** | **`g_moveOrderClickGuard` deadens the map for forty frames after a move order opens.** `Screen_FrameInput` polls the level of the mouse button, so without the guard the press that opens move-order mode is read again on the next frame as the press that confirms the destination. | Our `Event::Click` is edge-triggered: one press produces one event. The property is asserted, not the constant reproduced. `docs/decisions.md` C60. |
-| **N14** | **Escape over any yes/no box locks the game behind the exit box.** `App_WndProc` (`0x004B29BE`) answers Escape with `Menu_Quit` on any screen, and `Ui_OpenConfirm` (`0x0040E6F2`) saves `g_screenId` with no guard for a box already open (`00400000.c:8019`). The saved screen becomes the box itself (`0x1E`), *No* returns to it, and only *Yes* gets out: it quits, or in a network game leaves for setup (`FUN_0043441C`, `00430000.c:1527-1529`). [D]. Reported by lords2-hd and Jen With a B; issue #20. | **Not reproduced.** While a yes/no box is open, Escape answers it No (`ConfirmScreen::handle`) and `Machine::handle_event` opens no second box; C313; a comment on issue #20 says lords2-hd's `h_yesno_open` answers No on a second open [I, not read by us]. Ours used to push one exit box per Escape (#284). The lock itself waits for the bug-fix menu. |
+| **N14** | **Escape over any yes/no box locks the game behind the exit box.** Filed as **B300** (§2.10), watched in the original. Issues #20, #269. | **Reproduced**, switch `escape_closes_what_is_open`; C316. |
 | **N310** | **`FUN_004A60B9` turns out an AI army that is already out.** `County_MakeIndependent` (`0x004AC3C6`) marches a garrison out through `FUN_00437535` (`0x00437535`), which leaves the mission byte at 5, so on the army's next AI step `FUN_004A60B9` calls `FUN_00437535(unit, destCounty)` again: the army steps to another free tile and its old castle's county `+0x1BC` is written 0. If another realm has garrisoned that castle since, the castle is emptied with that realm's army still posted inside. [V] from both decompiles. | The step is reproduced (`l2_kingdom::station::step_out`); the `+0x1BC = 0` is not, because it breaks a castle link the station refuses (`docs/decisions.md` C311). Test `an_ai_army_turned_out_by_independence_steps_out_once_more_and_spares_the_new_keep`. |
 
 ---
