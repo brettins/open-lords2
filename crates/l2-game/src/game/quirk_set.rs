@@ -199,7 +199,7 @@ impl Quirks {
             // B300; screen/machine/state.rs, screens/confirm.rs.
             "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
             // B324; l2-view scene/render.rs.
-            "bow_faces_its_arrow" => "The man turns to his target by a 3 to 1 rule and the arrow flies by a 2 to 1 rule, so a shot about five across for two along shows a bow drawn diagonally and an arrow flying along the line. Fixed: the bow is drawn facing the way the arrow flies.",
+            "bow_faces_its_arrow" => "An archer shooting at a slant can hold his bow on the diagonal while his arrow flies straight along one of the field's lines. Fixed: the bow is drawn facing the way the arrow flies.",
             other => Self::summary(other),
         }
     }
