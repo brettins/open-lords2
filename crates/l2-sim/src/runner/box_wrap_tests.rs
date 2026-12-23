@@ -1,4 +1,4 @@
-//! BNEW-box-wrap: `BattleMen_SelectInBox` (`0x00479B58`, `00470000.c:4169-4215`) walks a flat offset.
+//! B322: `BattleMen_SelectInBox` (`0x00479B58`, `00470000.c:4169-4215`) walks a flat offset.
 
 use super::blank_field;
 use super::movement::place;

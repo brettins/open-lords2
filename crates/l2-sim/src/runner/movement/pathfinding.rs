@@ -23,7 +23,7 @@ impl BattleRunner {
     pub fn select_box(&mut self, owner: u8, a: (u8, u8), b: (u8, u8)) {
         let (x0, x1) = (a.0.min(b.0), a.0.max(b.0));
         let (y0, y1) = (a.1.min(b.1), a.1.max(b.1));
-        // BNEW-box-wrap, BattleMen_SelectInBox 0x00479B58 [V]; past the last row it reads zeroed memory, nothing [I].
+        // B322, BattleMen_SelectInBox 0x00479B58 [V]; past the last row it reads zeroed memory, nothing [I].
         let wraps = self.ai.quirks.reproduces(Quirk::BoxWrapsPastLastColumn);
         let x1 = if wraps { x1 as usize } else { (x1 as usize).min(DIM - 1) };
         for y in y0..=y1.min(DIM as u8 - 1) {

@@ -52,7 +52,7 @@ impl Quirk {
             Quirk::UnsownFieldLooksSown => "B294",
             Quirk::LostFieldCutsCropAgain => "B275",
             Quirk::MergeFreesMercenaryBand => "B309",
-            Quirk::BoxWrapsPastLastColumn => "BNEW-box-wrap",
+            Quirk::BoxWrapsPastLastColumn => "B322",
         }
     }
 

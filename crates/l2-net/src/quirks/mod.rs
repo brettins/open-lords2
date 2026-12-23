@@ -218,7 +218,7 @@ pub enum Quirk {
     /// them on the absorbed army, whose `Army_Destroy` runs `Mercenary_Release` (`0x004AC6FE`).
     MergeFreesMercenaryBand = 20,
 
-    /// **BNEW-box-wrap** — a drag box dragged past the field's last column selects men from the next row.
+    /// **B322** — a drag box dragged past the field's last column selects men from the next row.
     /// `BattleMen_SelectInBox` (`0x00479B58`) walks `(y * 0x50 + x) * 8` and never clamps the far column.
     BoxWrapsPastLastColumn = 21,
 }

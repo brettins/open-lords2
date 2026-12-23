@@ -135,7 +135,7 @@ fn the_lines_under_the_last_row_are_not_the_field() {
     assert!(b.view().contains(left + 100, 479));
 }
 
-/// BNEW-box-wrap: with the view at the east limit the far column is 84.
+/// B322: with the view at the east limit the far column is 84.
 /// Ablation, run: `c(hx)` for `hx.clamp(..)` in `box_corners` stops it at 79.
 #[test]
 fn a_drag_box_over_the_panel_at_the_east_limit_reaches_column_84() {
