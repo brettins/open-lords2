@@ -142,7 +142,7 @@ impl TurnMachine {
         TurnMachine {
             phase,
             step: step.max(0) as u32,
-            // Turn_BeginPlayersTurn already ran at the 7 -> 1 wrap, so a save in phase 4 is past it [V].
+            // Turn_AdvancePhase (0x0049CE51) runs Turn_BeginPlayersTurn at the 7 -> 1 wrap, so a save in phase 4 is past it [V].
             players_turn_open: phase == Phase::PlayersTurn,
             ai_cursor: if (1..=5).contains(&ai_cursor) { ai_cursor as u8 } else { 1 },
         }
