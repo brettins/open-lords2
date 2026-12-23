@@ -13566,7 +13566,7 @@ save keeps it and the zoom (`save::VERSION` 13; a version-12 save has neither an
 where it is). A loaded game that carries a view reopens the map there, at the saved zoom; the
 original does not save the near view of a far save (`DAT_00543fbc`, `DAT_00543fc8` are in no
 block `[V]`), ours does `[D]`. The original's own saves at the far zoom load far at their own far view `[V]`, and
-open near on the player's county `[I]`. The map screen consumes the loaded view, so a resync never
+open near on the player's county `[D]`. The map screen consumes the loaded view, so a resync never
 moves it; a rejoin and a resumed game drop the host's view and each seat opens on its own county `[D]`.
 **Where the original's 8 columns sit.** A load, a change of width and a village click put them in
 the middle of the drawn columns (`MapScreen::centred_view`; `Viewport::centred_on_cell` already
