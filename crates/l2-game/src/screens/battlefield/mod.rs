@@ -175,7 +175,7 @@ impl BattlefieldScreen {
         if !live.is_siege() {
             return None;
         }
-        // `FUN_0042BA40` (`0x0042BA40`) writes `g_units[g_battleArmyB].shield` from the defending realm.
+        // [V] `FUN_0042BA40` (`0x0042BA40`) writes `g_units[g_battleArmyB].shield` from the defending realm.
         let shield = if live.skirmish {
             raw_shield(ctx.game, live, l2_sim::SIDE_A)
         } else {

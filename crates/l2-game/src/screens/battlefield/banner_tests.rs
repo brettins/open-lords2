@@ -5,8 +5,7 @@ use crate::battlefield::LiveBattle;
 use crate::game::{Assets, Game};
 use l2_sim::{runner::Army, Troop};
 
-/// Ablation: the `live.skirmish` arm of `banner_of` — without it the defender's campaign unit is
-/// looked up and the answer is `None`.
+/// Ablation: the `live.skirmish` arm of `banner_of` — without it the answer is `None`.
 #[test]
 fn a_skirmish_keep_flies_the_defending_realms_shield() {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);

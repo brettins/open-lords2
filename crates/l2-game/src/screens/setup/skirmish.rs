@@ -200,7 +200,6 @@ impl Skirmish {
         self.held_strength = None;
     }
 
-    /// The table row the local army is filled from.
     pub(crate) fn local_row(&self, table: &TroopsTable) -> [i16; 11] {
         table.counts(self.kind, self.row, self.side_of(true), self.difficulty[0])
     }
@@ -309,7 +308,7 @@ impl Skirmish {
         }
         self.file = Some(name.to_string());
         self.kind = 3;
-        // `FUN_00434174` (`00430000.c:1396`), single player, calls `Skirmish_FillArmies`.
+        // [V] `FUN_00434174` (`00430000.c:1396`), single player, calls `Skirmish_FillArmies`.
         self.refill();
         true
     }
