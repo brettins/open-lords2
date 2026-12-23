@@ -13573,5 +13573,9 @@ the middle of the drawn columns (`MapScreen::centred_view`; `Viewport::centred_o
 did for a click), so the selected county is the one in the middle (#345). C282's
 rule that the original's 480 pixel columns draw what they did now holds for the far zoom only: on a
 change of width the near view re-centres. At the map's edge the middle moves off-centre (clamp, C314).
-Tests: `map/tests/view_load.rs`, `tests/save/view.rs`, each ablated; `map/tests/wide.rs`.
+Amends C314's "Left alone" line (the original's columns sit in the middle after a load and a change of width).
+Tests: `map/tests/view_load.rs`, `tests/save/view.rs`, `map/tests/wide.rs`, each ablated except three lines no test reaches:
+the far branch for an original save (`scenario.rs`), the `forget_map_view` calls on rejoin and resume, and the
+director reset in `world.rs`. `[I]` open: a far save loaded with a battle in progress plays the zoom-out
+sound when the battle ends, because the map has not applied the load yet; the original plays none.
 Oracle check: `docs/oracle-checks/view-load.json`.

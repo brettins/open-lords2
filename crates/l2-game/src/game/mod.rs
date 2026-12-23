@@ -299,8 +299,7 @@ pub struct Game {
     /// the projection holds, which is what stops it becoming a field the map
     /// forgets to write.
     ///
-    /// not-encoded: presentation. Which zoom a person is looking at cannot
-    /// change a number in the world.
+    /// Encoded in the save's `view` section (C320): a save made zoomed out loads zoomed out.
     pub map_zoom_far: bool,
     /// `DAT_0052afa4`: Map_ZoomInAtTile 00430000.c:2522 and the overlay closers set it; the next map
     /// release on a tile (Map_Click :7772, FUN_0043CAF4 :7536) spends it [V]. not-encoded: presentation.
