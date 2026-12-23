@@ -1,0 +1,10 @@
+{ "reviewed": "83a34c13bbca4ce09c77b68083576497fb940499",
+  "date": "2026-12-22",
+  "behaviours": [
+    { "file": "crates/l2-game/src/scenario.rs", "line": 174, "address": "0x0057CB18", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/scenario.rs", "line": 177, "address": "0x0057CB18", "verdict": "mismatch", "note": "far load drops the saved g_mapStartRow/Col for Map_ZoomOut's (0x0C,0x0E); FUN_004976A1 keeps them, and Map_RotateCW at zoom 2 leaves (0x18,0x0D)" },
+    { "file": "crates/l2-game/src/screens/map/panel.rs", "line": 136, "address": "0x004976A1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/map/panel.rs", "line": 159, "address": "0x004976A1", "verdict": "departure", "note": "C320: far load zooms in to the player's county; Map_ZoomIn restores unsaved DAT_00543fbc/fc8; not labelled at the line" },
+    { "file": "crates/l2-game/src/screens/map/camera.rs", "line": 23, "address": "0x00434FD5", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/game/mod.rs", "line": 311, "address": "0x004976A1", "verdict": "match", "note": "" }
+  ] }

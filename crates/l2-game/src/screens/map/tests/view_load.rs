@@ -18,7 +18,7 @@ fn load(game: &mut crate::Game, view: (i32, i32), far: bool) {
 }
 
 /// #346, FUN_004976A1 0x004976A1: a load from inside a game puts the map where the save left it.
-/// Ablation: drop `self.opened &= ...` in `update` and the map stays at the scrolled view.
+/// Ablation: drop `self.opened = false` in `follow_the_load` and the map stays at the scrolled view.
 #[test]
 fn a_load_from_inside_a_game_shows_the_saved_view() {
     let (mut s, mut game, assets) = open_at(40, 20, 640);
@@ -33,7 +33,7 @@ fn a_load_from_inside_a_game_shows_the_saved_view() {
 }
 
 /// #268, FUN_004976A1 0x004976A1 `Map_SetZoom(g_mapZoom)`: a save made zoomed in loads zoomed in.
-/// Ablation: drop `self.zoom = NEAR.widened(..)` in `update` and the map stays far.
+/// Ablation: drop `self.set_zoom(ctx, NEAR)` in `follow_the_load` and the map stays far.
 #[test]
 fn a_load_zoomed_out_then_a_save_zoomed_in_comes_back_zoomed_in() {
     let (mut s, mut game, assets) = open_at(40, 20, 640);
@@ -46,15 +46,44 @@ fn a_load_zoomed_out_then_a_save_zoomed_in_comes_back_zoomed_in() {
 }
 
 /// #268: a save made zoomed out loads zoomed out and zooming in returns to the saved near view.
-/// Ablation: drop the `loaded_far` arm of `open_on_the_player`.
+/// Ablation: drop the `loaded_far` arm of `open_on_the_player`; a far save is also loaded with no town to open on.
 #[test]
 fn a_save_made_zoomed_out_loads_zoomed_out() {
     let (mut s, mut game, assets) = open_at(40, 20, 640);
     load(&mut game, (30, 10), true);
     s.update(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(s.zoom.id, FAR.id);
+    assert!(game.map_zoom_far, "the flag the sound director reads follows at once");
     s.toggle_zoom(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(s.view, Viewport::new(30, 10));
+}
+
+/// #268: a far save loads far with no near view in it, and an original far save shows the far view it
+/// was saved at (`Map_SetZoom(g_mapZoom)` re-centres nothing). Ablation: drop the `loaded_far_view` arm.
+#[test]
+fn a_far_save_with_no_near_view_loads_far_at_its_own_far_view() {
+    let mut game = crate::Game::new(1);
+    let assets = crate::game::Assets::placeholder();
+    game.loaded_far = true;
+    let mut s = MapScreen::new();
+    s.update(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!((s.zoom.id, s.view), (FAR.id, Viewport::new(0x0C, 0x0E).clamped(&s.zoom)));
+    let (mut s, mut game, assets) = open_at(40, 20, 640);
+    game.worlds = game.next_world();
+    game.loaded_far = true;
+    game.loaded_far_view = Some((0, 0x0D));
+    s.update(&mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!((s.zoom.id, s.view), (FAR.id, Viewport::new(0, 0x0D).clamped(&s.zoom)));
+}
+
+/// C320: a rejoining seat and a resumed game's joiners keep their own view; the host's is dropped.
+/// Ablation: drop the `forget_map_view` call in `resync::rebuild`.
+#[test]
+fn a_host_view_is_forgotten() {
+    let mut game = crate::Game::new(1);
+    (game.loaded_view, game.loaded_far, game.map_near_view) = (Some((1, 2)), true, Some((1, 2)));
+    game.forget_map_view();
+    assert_eq!((game.loaded_view, game.loaded_far, game.map_near_view, game.map_zoom_far), (None, false, None, false));
 }
 
 /// #346: the map publishes the near view a save keeps, zoomed out too; a world that moved with no

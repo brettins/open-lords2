@@ -171,10 +171,11 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
         game.loaded_view = Some((row, col));
     }
     // g_mapZoom 0x0057CB18, block 15; at 2 the saved row and column are the far view's, and the near one is not in the file [V] savedump layout
-    if save.i32_at(0x0057_CB18).is_ok_and(|z| z == 2) {
+    if save.i32_at(0x0057_CB18).is_ok_and(|z| z == l2_view::campaign::FAR.id as i32) {
         game.loaded_far = true;
         game.map_zoom_far = true;
-        game.loaded_view = None;
+        // C320 [D]: the original keeps no near view in the file (`DAT_00543fbc`, `DAT_00543fc8` are in no block).
+        game.loaded_far_view = game.loaded_view.take();
     }
     crate::saved_battle::resume(save, &mut game);
     // DAT_0053F084, the battle-film column, is in the save blocks (siege-sieging.sav 1,

@@ -260,7 +260,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u
         id.copy_from_slice(r.raw(16)?);
         Ok((realm, crate::net::InstallId(id)))
     })?;
-    // Version 12 holds no view: the map stays where the player's county puts it.
+    // C320: a version-12 save holds no view; the map stays where it is, or opens on the player's county.
     let (map_near_view, far) = match version {
         ..=12 => (None, false),
         _ => (input.option(|r| Ok((r.i32()?, r.i32()?)))?, input.bool()?),
@@ -303,6 +303,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u
         map_click_latch: false,
         loaded_view: map_near_view,
         loaded_far: far,
+        loaded_far_view: None,
         map_near_view,
         turn_clock,
         unit_frames: crate::game::UnitFrames::default(),

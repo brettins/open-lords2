@@ -13565,8 +13565,9 @@ screen or from inside a game; ours kept whatever the map screen had.
 save keeps it and the zoom (`save::VERSION` 13; a version-12 save has neither and the map stays
 where it is). A world that arrives with a view reopens the map there, at the saved zoom; the
 original does not save the near view of a far save (`DAT_00543fbc`, `DAT_00543fc8` are in no
-block), ours does. The original's own saves at the far zoom load far, and open near on the
-player's county. The map screen consumes the loaded view, so a network resync never moves it.
+block), ours does. The original's own saves at the far zoom load far at their own far view, and
+open near on the player's county. The map screen consumes the loaded view, so a resync never
+moves it; a rejoin and a resumed game drop the host's view, each seat opens on its own county.
 **Where the original's 8 columns sit.** A load, a change of width and a village click put them in
 the middle of the drawn columns (`MapScreen::centred_view`; `Viewport::centred_on_cell` already
 did for a click), so the selected county is the one in the middle (#345). C282's

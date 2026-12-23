@@ -305,9 +305,13 @@ pub struct Game {
     /// `DAT_0052afa4`: Map_ZoomInAtTile 00430000.c:2522 and the overlay closers set it; the next map
     /// release on a tile (Map_Click :7772, FUN_0043CAF4 :7536) spends it [V]. not-encoded: presentation.
     pub map_click_latch: bool,
-    /// `g_mapStartRow`/`g_mapStartCol` (`0x005651B8`/`0x005651B4`, save blocks 17/16) of a loaded
-    /// original save; `FUN_004976A1` (`0x004976A1`) does not re-centre. not-encoded: presentation.
+    /// The near view a load brings, the original's row and column: `g_mapStartRow`/`g_mapStartCol`
+    /// (`0x005651B8`/`0x005651B4`, blocks 17/16) of an original save, or what our save keeps;
+    /// `FUN_004976A1` (`0x004976A1`) does not re-centre. The map screen takes it. not-encoded: presentation.
     pub loaded_view: Option<(i32, i32)>,
+    /// The far view of an original save made zoomed out, where `loaded_view` holds the far one. C320, `[D]`.
+    /// not-encoded: presentation.
+    pub loaded_far_view: Option<(i32, i32)>,
     /// `g_mapZoom` (`0x0057CB18`, block 15) of a loaded save, 2 = far: `FUN_004976A1` runs `Map_SetZoom(g_mapZoom)` [V].
     pub loaded_far: bool,
     /// The near view the map shows or returns to, as the original's row and column; the map screen

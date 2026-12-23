@@ -6,8 +6,8 @@ use super::*;
 use l2_view::canvas::HEIGHT;
 
 impl MapScreen {
-    /// C282: the zoom, viewport and caches for a frame `fw` wide. The original
-    /// 480 columns keep showing what they showed; the new ones are to their left.
+    /// C282: the zoom, viewport and caches for a frame `fw` wide. The far view's original
+    /// 480 columns keep showing what they showed; the near view re-centres, C320.
     pub(crate) fn fit(&mut self, fw: i32) {
         if fw == self.frame_w {
             return;
