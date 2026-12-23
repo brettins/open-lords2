@@ -132,8 +132,8 @@ impl Kingdom {
             Commodity::Iron | Commodity::Stone => &[],
         };
         let stored: &[Commodity] = match commodity {
-            Commodity::Weapons => &[Commodity::Weapons],
-            Commodity::Wood => &[Commodity::Iron, Commodity::Stone, Commodity::Wood],
+            Commodity::Weapons => &crate::tables::INDUSTRY_ORDER[..1],
+            Commodity::Wood => &crate::tables::INDUSTRY_ORDER[1..],
             Commodity::Iron | Commodity::Stone => &[],
         };
         let (counties, realms, tables) = (&mut self.counties, &mut self.realms, &self.tables);

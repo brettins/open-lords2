@@ -136,7 +136,7 @@ pub struct Industry {
     /// slows the improvement. `[V]` — `Industry_ProduceAll` (`0x0044E852`)
     /// stores `labour[job].workers` into it at the end of each county's pass
     /// ([`crate::industry::store_capacity`]); `County_Reset` (`0x00451150`)
-    /// leaves it 0 in a new game. #158.
+    /// never writes it, so a new game's zeroed record starts it at 0. #158.
     pub capacity: i32,
     /// County `+0x295` — the county has this resource in the ground at all
     /// (ore, stone, forest). Weapons ignore it.

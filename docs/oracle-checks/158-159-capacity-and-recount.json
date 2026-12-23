@@ -1,0 +1,34 @@
+{
+  "reviewed": "fcba0ed7c5c59b2525e2a7af1482818ddbcec2ef",
+  "date": "2026-12-22",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/industry/production.rs",
+      "line": 277,
+      "address": "0x0044E852",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs",
+      "line": 160,
+      "address": "0x0044E852",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/unit/army/units_impl.rs",
+      "line": 118,
+      "address": "0x004AD6C0",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/county/mod.rs",
+      "line": 138,
+      "address": "0x00451150",
+      "verdict": "match",
+      "note": "County_Reset never writes +0x29E; the 0 it leaves is FUN_0046EA28's 0x300-byte zeroing of the county record (called from FUN_0046F1DC)"
+    }
+  ]
+}
