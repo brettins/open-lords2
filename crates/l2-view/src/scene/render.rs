@@ -481,11 +481,7 @@ pub fn follow(runner: &BattleRunner) -> Camera {
 /// The facing of the arrow this man looses: `Missile_Spawn` (`0x0046E767`) takes `Dir_FromDelta`, `Missile_SetupLine` (`0x00493CB9`) snaps it to an axis (B324).
 pub(super) fn arrow_facing(runner: &BattleRunner, i: usize) -> Option<u8> {
     let me = &runner.fighters[i];
-    let aim = match runner.sim.figures[me.sim].target {
-        Some(t) => runner.fighters.iter().find(|f| f.sim == t).map(|o| (o.x, o.y))?,
-        // a volley at the ground aims at the unit's cell, `closing_aim` (`0x00484BF9`)
-        None => me.target,
-    };
+    let aim = runner.shot_aim(i)?;
     l2_sim::facing::facing_from_delta(aim.0 as i32 - me.x as i32, aim.1 as i32 - me.y as i32)
 }
 

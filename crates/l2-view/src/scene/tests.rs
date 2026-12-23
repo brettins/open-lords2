@@ -76,6 +76,7 @@ fn a_bow_is_drawn_by_the_arrows_rule_only_when_the_switch_is_set() {
     assert_eq!(render::shooting_facing(true, &runner, a), 2);
     assert_eq!(render::shooting_facing(false, &runner, a), 3);
     runner.sim.figures[runner.fighters[a].sim].target = None;
-    runner.fighters[a].target = (45, 42);
+    let unit = runner.sim.figures[runner.fighters[a].sim].unit as usize;
+    runner.units.get_mut(unit).target_cell = l2_sim::fire::cell_byte_offset(45, 42);
     assert_eq!(render::shooting_facing(true, &runner, a), 2, "a volley at the ground aims at the unit's cell");
 }

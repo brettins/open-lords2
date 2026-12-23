@@ -114,6 +114,13 @@ impl BattleRunner {
         false
     }
 
+    /// Where man `i`'s volley flies, as `closing_aim` with his unit's `targetCell` (`0x00484BF9`).
+    pub fn shot_aim(&self, i: usize) -> Option<(u8, u8)> {
+        let unit = self.sim.figures[self.fighters[i].sim].unit as usize;
+        let cell = if (1..=MAX_UNITS).contains(&unit) { self.units.get(unit).target_cell } else { 0 };
+        self.closing_aim(i, cell)
+    }
+
     /// **What state 17 aims at** — `g_battleMen[g_otherBattleMan]`'s
     /// `mapX`/`mapY` at `:2021-2024`, `:2032-2033` and `:2059-2060`.
     ///
