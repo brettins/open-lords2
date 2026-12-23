@@ -23,8 +23,13 @@ const FIXED: [Quirk; 16] = [
     Quirk::DeadHumanCanStillWin,
     Quirk::MutualDestructionIsAWin,
 ];
-const SCREEN_FIXED: [&str; 4] =
-    ["grey_county_name", "music_hears_new_county", "units_in_depth_order", "film_waits_for_speech"];
+const SCREEN_FIXED: [&str; 5] = [
+    "grey_county_name",
+    "music_hears_new_county",
+    "units_in_depth_order",
+    "film_waits_for_speech",
+    "escape_closes_what_is_open",
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Experience {
@@ -207,7 +212,7 @@ mod tests {
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299,B300"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);

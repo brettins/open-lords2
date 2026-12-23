@@ -264,6 +264,26 @@ from the latest version, and offers to build first in that worktree; a failed bu
 the old one. `play.sh --release` writes the same file after a build from a clean tree and
 removes it after a build with uncommitted changes.
 
+### On Linux: the original under Wine, headless
+
+`Lords2.exe` runs under Wine 11 on a display of its own, silent, so a behaviour can be watched
+(B300, #20, #269) without the Windows oracle tooling. `[V]` run once. Copy the install to a scratch
+folder (the game writes saves and prefs beside the exe) and run the script with `bash tools/run/agent.sh run <script>`:
+
+```bash
+export WINEPREFIX=<scratch>/pfx WINEDLLOVERRIDES="winepulse.drv=d;winealsa.drv=d;mscoree=d;winemenubuilder.exe=d"
+cd <scratch>/copy && wine explorer /desktop=l2,640x480 'Z:\path\to\copy\Lords2.exe' &
+```
+
+* The virtual desktop is what lets it change mode; a bare `wine Lords2.exe` fails with display
+  settings `-2`, and a relative path to `explorer` starts nothing.
+* Films: `xdotool key space` until the menu. Never Escape outside a game: it is the quit request.
+* A click needs the button held: `mousedown 1`, `sleep .2`, `mouseup 1`.
+* Shots: `import -window root -crop 640x480+0+0 +repage x.png`. Menu: Single player (320,106),
+  Load a game (320,140), a save's name, the left gauntlet (415,87; the load button). The first message in a game is *Non 256
+  colour display*, as the display is a 24-bit Xvfb; each message's gauntlet (its close button) closes it.
+* Run the script in the background: a foreground tool call times out at two minutes.
+
 ### On a Mac
 
 `cargo run --release -p l2-game -- "<folder>"` needs Xcode's command line tools and nothing

@@ -13349,7 +13349,7 @@ Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3
 tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
 field is repainted whole each time; a cached field layer is #237.
 
-**C313 — Escape over an open yes/no box answers it No. Ours; the original locks.**
+**C313 — Escape over an open yes/no box answers it No. Ours; the original locks.** Superseded by C316: this is now the fixed setting.
 Issue #284; the maintainer: *"if I hit escape multiple times it will "stack" exit the game dialogs
 instead of just closing the one open (or doing nothing after the first escape)"*. **The original
 does neither.** `App_WndProc` (`0x004B29BE`) `case 0x1b` (`004b0000.c:1914-1916`) calls `Menu_Quit`
@@ -13512,3 +13512,13 @@ player's own map as the issue sketched. Under Xvfb a full-screen window keeps it
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
+
+**C316 — Escape reproduces the original's lock by default; a switch closes menus and boxes. Ours.**
+Reverses C313's "the lock is not reproduced": the bug-fix switches now exist and Enhanced sets this one (C315). Issues #20, #269.
+Watched in Lords2.exe under Wine, headless (`docs/environment.md`): over an open drop-down the exit
+box comes up on top and No gives the menu back; Escape twice leaves a box that No does not close
+and the menu bar stops answering. `Ui_OpenConfirm` (`0x0040E6F2`) writes prompt and callback over
+a box already open `[V]` read, not watched. B300, N14 in `bugs.md`. Default: `ConfirmScreen::handle`
+makes the box the exit box and locks it. Switch `escape_closes_what_is_open` (Enhanced sets it):
+Escape closes an open menu, answers an open box No and opens no exit box (C313's behaviour).
+In a network game the box becomes ours, `ScreenId::Leave` (C257). Tests: `confirm_box.rs`, ablated.
