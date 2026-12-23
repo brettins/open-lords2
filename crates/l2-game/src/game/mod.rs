@@ -165,8 +165,8 @@ pub struct Game {
     ///
     /// not-encoded: turn-local, like `TurnMachine::players_turn_open` beside it.
     ///
-    /// A loaded game is parked at phase 1, and the first map frame re-opens
-    /// phase 4 and clears this latch on its way in.
+    /// An original save is resumed at its saved phase (`scenario::from_save`); one
+    /// parked at phase 1 re-opens phase 4 on the first map frame and clears this latch.
     pub ai_granted: bool,
     /// **Whether this game is over, and where it sits in its campaign.**
     ///

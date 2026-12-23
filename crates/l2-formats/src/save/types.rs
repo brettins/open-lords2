@@ -266,6 +266,10 @@ pub struct Globals {
     pub turn_count: i32,
     pub turn_phase: i32,
     pub turn_phase_step: i32,
+    /// `DAT_0057C944`, `AI_RunTurnStep`'s realm cursor [V].
+    pub ai_cursor: i32,
+    /// `g_siegeCursor` (`0x0057CAD4`), phase 2's resumable position [V].
+    pub siege_cursor: i32,
     pub opt_difficulty: i32,
     pub opt_advanced_farming: i32,
     pub opt_armies_eat: i32,

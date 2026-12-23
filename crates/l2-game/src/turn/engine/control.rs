@@ -87,6 +87,15 @@ pub fn open_turn(game: &mut Game) -> TurnStep {
     advance(game, Resume::Start, true)
 }
 
+/// Phase 2 saved past its step 0: `Siege_StartPhase` has run, so the sweep goes on from the saved cursor.
+pub fn resume_siege(game: &mut Game, at: usize) {
+    game.turn = Some(TurnProgress {
+        opening: true,
+        siege: Some(SiegePhase::resume(at)),
+        ..TurnProgress::default()
+    });
+}
+
 pub fn answer_battle(game: &mut Game, answer: Answer) -> TurnStep {
     advance(game, Resume::Answer(answer), true)
 }

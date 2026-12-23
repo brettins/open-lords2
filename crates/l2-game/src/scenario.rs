@@ -1,6 +1,7 @@
 
 use l2_formats::maps::{MapSlot, PLANE_DIM};
 use l2_formats::save::Save;
+use l2_kingdom::phase::Phase;
 use l2_kingdom::tables::Tables;
 use l2_mods::vfs::Vfs;
 use l2_kingdom::realm::MAX_REALMS;
@@ -177,6 +178,7 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
         // C320 [D]: the original keeps no near view in the file (`DAT_00543fbc`, `DAT_00543fc8` are in no block).
         game.loaded_far_view = game.loaded_view.take();
     }
+    resume_turn(save, &mut game);
     crate::saved_battle::resume(save, &mut game);
     // DAT_0053F084, the battle-film column, is in the save blocks (siege-sieging.sav 1,
     // battle-during.sav 0; measured) and only App_WinMain's two inits zero it [V].
@@ -314,4 +316,20 @@ pub fn adjacency_from_map(map: &MapSlot<'_>, county_count: usize) -> Vec<Vec<u8>
             (1..=n as u8).filter(|&o| adjacent[id][o as usize]).collect()
         })
         .collect()
+}
+
+/// Parks the turn machine where the file left it, as `Turn_Tick` (`0x0049A010`) resumes a loaded game [V].
+fn resume_turn(save: &Save, game: &mut Game) {
+    let Ok(g) = save.globals() else { return };
+    let turn = l2_kingdom::phase::TurnMachine::resumed(g.turn_phase, g.turn_phase_step, g.ai_cursor);
+    game.kingdom.turn = turn.clone();
+    // `FUN_004976A1` resets every phase's AI programs on load [V]. [D] An autosave (phase 1, step 0) keeps its
+    // saved aiStep: the differential compares it with the original's own End Turn, never a load, and
+    // resetting there drops realm 1's score in all five pairs.
+    if (turn.phase, turn.step) != (Phase::NeutralCounties, 0) {
+        game.kingdom.restart_ai_programs();
+    }
+    if turn.phase == Phase::ArmyMovement && turn.step >= 1 {
+        crate::turn::resume_siege(game, g.siege_cursor.max(1) as usize);
+    }
 }

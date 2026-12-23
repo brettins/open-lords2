@@ -140,6 +140,15 @@ impl Kingdom {
         1..=self.county_count
     }
 
+    /// `FUN_004976A1` (`0x004976A1`, `00490000.c:3114-3118`): a load sets `aiStep = 1` for every realm with strength, so a realm parked at done restarts its program [V].
+    pub fn restart_ai_programs(&mut self) {
+        for realm in self.realms.iter_mut().skip(1) {
+            if realm.strength != 0 {
+                realm.ai_step = 1;
+            }
+        }
+    }
+
     pub fn tick(&mut self, settled: bool) -> (PhaseTick, Option<SeasonReport>) {
         let settled = if self.turn.phase == Phase::PlayersTurn {
             ai::all_realms_done(&self.realms)

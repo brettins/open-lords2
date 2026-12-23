@@ -112,6 +112,8 @@ mod globals {
     pub const TURN_COUNT: u32 = 0x0055_3240;
     pub const TURN_PHASE: u32 = 0x0056_9584;
     pub const TURN_PHASE_STEP: u32 = 0x0053_F658;
+    pub const AI_CURSOR: u32 = 0x0057_C944;
+    pub const SIEGE_CURSOR: u32 = 0x0057_CAD4;
     pub const OPT_DIFFICULTY: u32 = 0x0053_F23C;
     pub const OPT_ADVANCED_FARMING: u32 = 0x0053_F25C;
     pub const OPT_ARMIES_EAT: u32 = 0x0053_F260;

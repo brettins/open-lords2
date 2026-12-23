@@ -44,6 +44,11 @@ impl SiegePhase {
         SiegePhase { cursor: l2_kingdom::siege::start_phase(counties, &mut campaign.units), round: 0 }
     }
 
+    /// `Siege_TickPhase` picks up at `g_siegeCursor` (`0x0057CAD4`); `g_siegeCount` (`0x0052AFAC`) is in no save block [V].
+    pub fn resume(at: usize) -> SiegePhase {
+        SiegePhase { cursor: l2_kingdom::siege::SiegeCursor { at, count: 0 }, round: 0 }
+    }
+
     pub fn count(&self) -> u32 {
         self.cursor.count
     }
