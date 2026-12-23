@@ -108,12 +108,12 @@ impl LiveBattle {
 
     /// Every man of the pointed man's troop type in the view.
     fn kind_in_view(&self, f: usize) -> Vec<u8> {
-        let (troop, cam, w) = (self.runner.fighters[f].troop, self.cam, self.wide);
+        let (troop, cam, w) = (self.runner.fighters[f].troop, self.cam, self.placed());
         self.my_men(|fi| {
             let m = &self.runner.fighters[fi];
             m.troop == troop
                 && (cam.0 + w.first()..=cam.0 + w.last()).contains(&(m.x as i32))
-                && (cam.1 + w.first_row()..=cam.1 + w.last_row()).contains(&(m.y as i32))
+                && (cam.1 + w.first_row()..=cam.1 + w.last_drawn_row()).contains(&(m.y as i32))
         })
     }
 

@@ -13255,6 +13255,20 @@ part-column fell at the panel, and at the east limit it was cell 80, which does 
 `scene::Wide` lines them up from the panel, and a part-column falls at the frame's left edge, where
 the clamp's west limit shows it as a margin beside cell 0 `[D]`. Where the field is whole columns, the
 placement is C300's. Cells 0 and 79 can each still be seen whole (`first_whole`, `last_whole`).
+**Amended for #270 and #213.** The west margin (up to 31 px, 21 at 853) was the cost of that placement,
+and a margin is no art we may draw. At the west limit `Wide::placed` now moves the part-column's width
+to the panel, so cell 0 meets the frame's left edge and a part of cell 21 runs under the panel's edge; one
+cell east the panel-aligned layout is back (that one step is short by the margin). Input reads the same
+layout (`LiveBattle::placed`). #213: on a frame wider than 640 the field's clip, hit test and terrain run to
+line 480 (`Wide::foot`, 8 lines, 16 in the fine plane), a part-row `[D]`; the south limit keeps row 79
+whole, so there the 8 lines under it are the field's edge and answer no click. At 640 the original's 472 stays.
+Not fixed: zoomed out on a frame of about 1440 to 1455 exactly 80 cells fit, the west and east limits are one
+spot and the strip stays; a zoom that lands exactly on the west limit may move the pointed cell by the strip's
+width (`zoom_to` reads the unshifted layout). The original's multiplayer heartbeat box (`FUN_0041A844`, (1, 475)
+to (10, 479)) sat in those 8 lines, black but for it; ours redraws the frame each time and the field now fills them.
+Tests: `scene::wide` `scrolled_fully_west_cell_0_meets_the_frames_left_edge`,
+`a_wide_field_runs_to_the_frames_last_line_and_640_keeps_472`; `wide_tests`
+`input_follows_the_west_end_and_the_last_line`, `the_lines_under_the_last_row_are_not_the_field`; install `a_wide_battlefield_has_no_hole_at_the_frames_west_edge_or_last_line`; each ablated.
 Also #130: a map built again at NEAR kept a far flag a far map left, and `Map_EdgeScroll` refused
 the edge. `Map_InitMode` (`0x00498270`) zeroes `g_mapZoom` at the map's bring-up; ours copies the
 map's zoom (`Screen::map_zoom_far`) to `Game::map_zoom_far` before `Machine::scroll_dir` each frame.

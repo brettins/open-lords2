@@ -20,7 +20,8 @@ pub fn draw_terrain(
     cam: Camera,
 ) {
     let w = cam.wide;
-    for row in w.first_row()..=w.last_row() {
+    // #213, C305 `[D]` ours: the part-row under the whole ones, cut at the clip's last line.
+    for row in w.first_row()..=w.last_drawn_row() {
         for col in w.first()..=w.last() {
             let (mx, my) = (cam.x as i32 + col, cam.y as i32 + row);
             if mx < 0 || mx >= DIM as i32 || my < 0 || my >= DIM as i32 {
@@ -33,7 +34,11 @@ pub fn draw_terrain(
                 _ => two,
             };
             if let Some(frame) = sheet.and_then(|s| s.frame(cell.gfx as usize)) {
-                canvas.blit_opaque(&frame, x, y);
+                if row > w.last_row() || x + TILE > w.right {
+                    canvas.blit_opaque_clipped(&frame, x, y, w.clip());
+                } else {
+                    canvas.blit_opaque(&frame, x, y);
+                }
             }
             if cell.terrain != 0 && OVERLAY_ELEVATIONS.contains(&cell.elevation) {
                 let idx = match cell.terrain {
