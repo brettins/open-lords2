@@ -28,6 +28,7 @@ impl Quirk {
         Quirk::MopUpIgnoresOrders,
         Quirk::AiRallyOutlivesBattle,
         Quirk::BoxWrapsPastLastColumn,
+        Quirk::BesiegedCastleTakesArmies,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -59,6 +60,7 @@ impl Quirk {
             Quirk::MopUpIgnoresOrders => "B278",
             Quirk::AiRallyOutlivesBattle => "B295",
             Quirk::BoxWrapsPastLastColumn => "B322",
+            Quirk::BesiegedCastleTakesArmies => "B276",
         }
     }
 
@@ -91,6 +93,7 @@ impl Quirk {
             Quirk::MopUpIgnoresOrders => "MopUpIgnoresOrders",
             Quirk::AiRallyOutlivesBattle => "AiRallyOutlivesBattle",
             Quirk::BoxWrapsPastLastColumn => "BoxWrapsPastLastColumn",
+            Quirk::BesiegedCastleTakesArmies => "BesiegedCastleTakesArmies",
         }
     }
 
@@ -144,6 +147,7 @@ impl Quirk {
             Quirk::MopUpIgnoresOrders => "A unit sent on Mop-Up ignores every later order",
             Quirk::AiRallyOutlivesBattle => "A computer lord's rally call carries over into the next battle",
             Quirk::BoxWrapsPastLastColumn => "A box dragged past the field's edge takes men from the next row",
+            Quirk::BesiegedCastleTakesArmies => "An army can still join a castle under siege",
         }
     }
 
@@ -169,7 +173,8 @@ impl Quirk {
             | Quirk::MopUpSoldierStopsAfterKill
             | Quirk::MopUpIgnoresOrders
             | Quirk::AiRallyOutlivesBattle
-            | Quirk::BoxWrapsPastLastColumn => {
+            | Quirk::BoxWrapsPastLastColumn
+            | Quirk::BesiegedCastleTakesArmies => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {

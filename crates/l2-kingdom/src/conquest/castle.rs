@@ -29,6 +29,12 @@ pub fn reach_castle_building(
     let Some(field) = crate::station::field_army(units, army) else { return CastleArrival::NotAnArmy };
     let owner = units.get(army).map_or(0, |u| u.owner);
     if counties.get(county as usize).map(|c| c.owner) == Some(owner) {
+        // B276 fixed: the Readme's besieged-castle rule, which only `MoveOrder_ConfirmGarrison` (0x004A9372) enforces.
+        if quirks.is_fixed(l2_net::Quirk::BesiegedCastleTakesArmies)
+            && crate::siege::garrison_is_besieged(counties, units, county)
+        {
+            return crate::station::turn_away(units, field.unit());
+        }
         crate::station::enter(t, map, counties, realms, units, names, bands, field, county, difficulty, quirks)
     } else {
         CastleArrival::Siege(crate::siege::begin_siege(

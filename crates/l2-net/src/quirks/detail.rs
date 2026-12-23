@@ -97,6 +97,10 @@ impl Quirk {
             Quirk::BoxWrapsPastLastColumn => {
                 "Drag a selection box from the field out over the side panel with the view at the right-hand edge, and your men standing in the first columns of the row below are selected too. Fixed: the box stops at the field's last column."
             }
+            // B276; conquest/castle.rs.
+            Quirk::BesiegedCastleTakesArmies => {
+                "A computer lord's army, or one sent before the siege began, walks into a besieged castle and joins its garrison. Fixed: it is turned away as if the castle were full."
+            }
         }
     }
 }

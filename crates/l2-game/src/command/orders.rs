@@ -75,4 +75,5 @@ orders! {
     SetIndustryShare { county: usize, share: i32 }
     ToComputer { realm: u8 }
     BeginMove {}
+    ProceedSiege { unit: usize }
 }

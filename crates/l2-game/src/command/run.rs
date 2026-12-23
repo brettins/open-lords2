@@ -94,6 +94,18 @@ impl Order for OrderEngine {
     }
 }
 
+/// `SiegePrep_Button` (`0x0043B848`) hotspot 2, then `NetAct_SiegeProceed` (`0x00448276`) -> `Siege_LaunchAssault`.
+impl Order for ProceedSiege {
+    type Reply = ();
+    fn run(self, game: &mut Game) {
+        // [D] 00430000.c:6640 tests `+0x19C` once at the press; re-tested at the run so a late command is inert.
+        let besieging = game.kingdom.campaign.units.get(self.unit).is_some_and(|u| u.siege_seasons_left == 0);
+        if besieging {
+            crate::turn::launch_assault(game, self.unit);
+        }
+    }
+}
+
 impl Order for LiftSiege {
     type Reply = ();
     fn run(self, game: &mut Game) {

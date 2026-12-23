@@ -55,6 +55,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B309", Switchable(Behavioural)),
     ("B321", Unswitchable("invisible: every reader of the enemy count tests an owned county or adds it to the friendly count; bugs.md §6.4")),
     ("B322", Switchable(Behavioural)),
+    ("B276", Switchable(Behavioural)),
     ("B12", Retracted),
     ("B13", Unwired("crates/l2-kingdom/src/levy/mod.rs")),
     ("B14", Unwired("crates/l2-kingdom/src/industry/mod.rs")),
@@ -179,7 +180,6 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B59", Unwired("crates/l2-kingdom/src/siege/mod.rs")),
     ("B60", Unwired("crates/l2-kingdom/src/siege/mod.rs")),
     ("B61", Unwired("crates/l2-kingdom/src/siege/mod.rs")),
-    ("B276", Unwired("crates/l2-kingdom/src/conquest/castle.rs")),
     (
         "B62",
         Unswitchable("not yet applicable: there is no post-battle fanfare, because there is no battle screen"),

@@ -204,3 +204,60 @@ fn an_ai_sortie_that_asks_stops_the_frames_sweep() {
     let after = g.kingdom.campaign.units.get(marcher).map(|u| (u.tile(), u.sub_tile, u.path.len()));
     assert_eq!(after, before, "nothing stepped behind the question");
 }
+
+fn proceed_setup(castle: u8, seasons: u8) -> (Game, Assets, Machine, usize) {
+    let (mut g, a, mut m) = on_the_map();
+    let (camp, _) = adjacent_pair(|x| x < 30);
+    g.kingdom.counties[2].castle_type = castle;
+    let garrison = army_at(&mut g, 2, 2, 120, (camp.0, camp.1 + 2));
+    l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(garrison, 2)]).unwrap();
+    let id = army_at(&mut g, 1, 1, 400, camp);
+    let u = g.kingdom.campaign.units.get_mut(id).unwrap();
+    (u.besieging_county, u.siege_seasons_left) = (2, seasons);
+    g.kingdom.campaign.units.get_mut(garrison).unwrap().besieged_by = id as u8;
+    m.push(ScreenId::Siege(id));
+    (g, a, m, id)
+}
+
+/// `SiegePrep_Button` (`0x0043B848`) hotspot 2 calls `Siege_LaunchAssault` (`0x004A8AAB`) at once when the
+/// countdown is 0: the battle-choice question stands on the press. #185. Ablation: the `ProceedSiege` issue in `proceed`.
+#[test]
+fn proceed_with_nothing_left_to_build_raises_the_battle_choice_at_once() {
+    let (mut g, a, mut m, id) = proceed_setup(1, 0);
+    click(&mut m, &mut g, &a, (l2_game::screens::siege::PROCEED.x + 4, l2_game::screens::siege::PROCEED.y + 4));
+    let q = l2_game::turn::pending_question(&g).expect("the battle choice");
+    assert_eq!((q.attacker, q.is_siege), (id, true));
+    assert_eq!(q.castle_level, Some(0), "a palisade");
+}
+
+/// With seasons left the press only closes. Ablation: the `seasons(ctx)` guard in `proceed`.
+#[test]
+fn proceed_with_engines_still_building_launches_nothing() {
+    let (mut g, a, mut m, id) = proceed_setup(1, 2);
+    click(&mut m, &mut g, &a, (l2_game::screens::siege::PROCEED.x + 4, l2_game::screens::siege::PROCEED.y + 4));
+    assert!(l2_game::turn::pending_question(&g).is_none());
+    assert_eq!(g.kingdom.campaign.units.get(id).map(|u| u.besieging_county), Some(2), "the siege stands");
+}
+
+/// A stone castle with no engine ordered: message 281 and the siege lifted (`Siege_LaunchAssault`). Ablation: the
+/// `Msg_Enqueue` in `launch_assault`.
+#[test]
+fn proceed_against_stone_with_no_engines_lifts_the_siege_and_says_so() {
+    let (mut g, a, mut m, id) = proceed_setup(4, 0);
+    click(&mut m, &mut g, &a, (l2_game::screens::siege::PROCEED.x + 4, l2_game::screens::siege::PROCEED.y + 4));
+    assert!(l2_game::turn::pending_question(&g).is_none());
+    assert_eq!(g.kingdom.campaign.units.get(id).map(|u| u.besieging_county), Some(0), "lifted");
+    assert_eq!(g.messages.waiting().iter().map(|r| r.group).collect::<Vec<_>>(), [0x119], "L2.eng 281 queued");
+    let r = g.messages.waiting()[0];
+    assert_eq!((r.category, r.county), (l2_game::message::category::COUNTY_TALL, 2), "004a0000.c:3678");
+}
+
+/// Declining the question settles the assault as a siege, not a field battle: the link is cleared. Ablation: the
+/// `castle_level` arm in `settle_question`.
+#[test]
+fn declining_the_press_assault_settles_it_as_a_siege() {
+    let (mut g, a, mut m, id) = proceed_setup(1, 0);
+    click(&mut m, &mut g, &a, (l2_game::screens::siege::PROCEED.x + 4, l2_game::screens::siege::PROCEED.y + 4));
+    l2_game::turn::answer_battle(&mut g, l2_game::engagement::Answer::Decline);
+    assert!(g.kingdom.campaign.units.get(id).is_none_or(|u| u.besieging_county == 0), "the siege battle cleared the link");
+}

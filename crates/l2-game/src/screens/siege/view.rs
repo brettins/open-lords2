@@ -33,7 +33,7 @@ pub fn row_minus(row: usize) -> Rect {
 
 impl SiegeScreen {
     pub fn new(unit: usize) -> SiegeScreen {
-        SiegeScreen { unit, choice: SiegeChoice::None }
+        SiegeScreen { unit }
     }
 
     pub fn unit(&self) -> usize {
@@ -57,17 +57,16 @@ impl SiegeScreen {
     /// *"Lift siege"*, `L2.eng` 83/6.
     fn lift(&mut self, ctx: &mut Ctx) -> Transition {
         ctx.issue(crate::command::LiftSiege { unit: self.unit });
-        self.choice = SiegeChoice::Lift;
         Transition::Pop
     }
 
-    /// *"Proceed"*, `L2.eng` 83/7 — and the countdown decides which of the two
-    /// things it means.
+    /// *"Proceed"*, `L2.eng` 83/7: closes, and launches the assault when the countdown is zero.
     fn proceed(&mut self, ctx: &mut Ctx) -> Transition {
         // SiegePrep_Button 0x0043B848 00430000.c:6639 hotspot 2 `DAT_0052afa4 = 1` [V]
         ctx.game.map_click_latch = true;
-        self.choice =
-            if self.seasons(ctx) == 0 { SiegeChoice::Assault } else { SiegeChoice::Wait };
+        if self.seasons(ctx) == 0 {
+            ctx.issue(crate::command::ProceedSiege { unit: self.unit });
+        }
         Transition::Pop
     }
 }
