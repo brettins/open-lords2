@@ -165,7 +165,7 @@ impl Quirks {
             // Smk_PlayLoop 0x0042DBC7 ends the film and the clip plays on; Msg_Dismiss 0x00476768, Msg_PlayVoice 0x004B35C1 stop it.
             "film_waits_for_speech" => "A message after a film cuts off the film's speech",
             // App_WndProc 0x004B29BE, Menu_Quit 0x004343F8, Ui_OpenConfirm 0x0040E6F2.
-            "escape_closes_what_is_open" => "Escape twice locks the exit box",
+            "escape_closes_what_is_open" => "Escape puts the exit box over menus and boxes",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -189,7 +189,7 @@ impl Quirks {
             // B299; screen/machine/frame.rs, screens/movie.rs.
             "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
             // B300; screen/machine/state.rs, screens/confirm.rs.
-            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes gets out. Fixed: Escape closes an open menu or box and opens nothing.",
+            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which ends the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
             other => Self::summary(other),
         }
     }
