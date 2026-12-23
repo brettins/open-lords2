@@ -1,4 +1,4 @@
-{ "reviewed": "bc7aa7a262e92592e9e4c6be13a71cedbd053261",
+{ "reviewed": "a725dac3d71b57c4c0d1b2b63fc6f3d271c05837",
   "date": "2026-12-23",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs", "line": 305,
