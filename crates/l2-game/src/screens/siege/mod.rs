@@ -182,17 +182,8 @@ pub const BUTTON_DIM: i32 = 24;
 pub const WIDGET_FRAME_PLUS: usize = 21;
 pub const WIDGET_FRAME_MINUS: usize = 23;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SiegeChoice {
-    None,
-    Lift,
-    Assault,
-    Wait,
-}
-
 pub struct SiegeScreen {
     unit: usize,
-    pub choice: SiegeChoice,
 }
 
 #[cfg(test)]

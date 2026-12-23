@@ -115,6 +115,42 @@ pub(super) fn run_phase_tick(game: &mut Game) {
     p.tail = Some(Tail { battle: moved.battle(), contacts: moved.contacts, report });
 }
 
+/// `Siege_LaunchAssault` (`0x004A8AAB`) from the siege screen's *Proceed*: the battle-choice screen, or
+/// `L2.eng` 281 and a lifted siege. Unlike the phase-2 arm it leaves `DAT_0055403C` alone [V].
+pub fn launch_assault(game: &mut Game, army: usize) {
+    use l2_kingdom::battle::Settlement;
+    let owner = game.kingdom.campaign.units.get(army).map_or(0, |u| u.owner);
+    let assault = {
+        let Kingdom { counties, campaign, .. } = &mut game.kingdom;
+        l2_kingdom::siege::assault(counties, &mut campaign.units, army)
+    };
+    match assault {
+        l2_kingdom::siege::Assault::NoEngines => {
+            let record = crate::message::Record { to: owner, group: 0x119, ..Default::default() };
+            let player = game.player;
+            game.messages.enqueue(record, player);
+        }
+        l2_kingdom::siege::Assault::Battle { attacker, defender, castle_level } => {
+            let seed = siege_seed(&game.kingdom);
+            let settlement = SiegePhase::settlement(&game.kingdom, assault).map(|(_, _, s)| s);
+            let answer = game.field_policy;
+            if settlement == Some(Settlement::Silently) || game.turn.is_some() {
+                let report = engagement::resolve_siege(&mut game.kingdom, assault, answer, seed);
+                record(game, report);
+                return;
+            }
+            game.turn = Some(TurnProgress { idle: true, ..TurnProgress::default() });
+            let q = question_for(game, attacker, defender, Some(castle_level));
+            if settlement == Some(Settlement::Prompt) {
+                game.turn.as_mut().expect("just installed").question = Some(q);
+            } else {
+                settle_question(game, q, answer);
+            }
+        }
+        l2_kingdom::siege::Assault::NoSiege => {}
+    }
+}
+
 pub(super) fn pump_siege(game: &mut Game) {
     let Some(mut phase) = game.turn.as_mut().and_then(|p| p.siege.take()) else { return };
     let Some(assault) = phase.next(&mut game.kingdom) else {
@@ -127,6 +163,7 @@ pub(super) fn pump_siege(game: &mut Game) {
         l2_kingdom::siege::Assault::Battle { castle_level, .. } => Some(castle_level),
         _ => None,
     };
+
     let question = SiegePhase::settlement(&game.kingdom, assault).and_then(|(a, d, s)| {
         (s == l2_kingdom::battle::Settlement::Prompt).then(|| question_for(game, a, d, level))
     });

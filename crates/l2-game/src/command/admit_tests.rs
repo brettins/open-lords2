@@ -57,6 +57,7 @@ fn hostile(w: &World) -> Vec<GameCommand> {
         FormAlliance { offerer: 0 }.into(),
         OrderEngine { unit: rival, engine: Engine::BatteringRam, delta: -1 }.into(),
         LiftSiege { unit: rival }.into(),
+        ProceedSiege { unit: rival }.into(),
         SendSupplies { from: 1, to: 2, grain: 500, cattle: 5 }.into(),
         SendSupplies { from: 17, to: 2, grain: 500, cattle: 5 }.into(),
         SendSupplies { from: 2, to: 40, grain: 1, cattle: 0 }.into(),

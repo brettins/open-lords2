@@ -128,6 +128,7 @@ claims! {
     FormAlliance |o| vec![Realm(o.offerer)];
     OrderEngine |o| vec![OwnUnit(o.unit)];
     LiftSiege |o| vec![OwnUnit(o.unit)];
+    ProceedSiege |o| vec![OwnUnit(o.unit)];
     // `Sidebar_Button` (`0x0043AE30`) opens 0x18 and 0x17 only when `owner == g_localPlayer`.
     SendSupplies |o| vec![OwnCounty(o.from.into()), County(o.to.into())];
     // [D] C257: the room sets Advanced Farming; `options/page/handlers.rs` withholds it.

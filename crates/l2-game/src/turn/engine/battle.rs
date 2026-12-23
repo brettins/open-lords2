@@ -166,6 +166,12 @@ pub(crate) fn settle_question(game: &mut Game, q: Question, answer: Answer) {
         record(game, report);
         return;
     }
+    if let Some(castle_level) = q.castle_level {
+        let assault = l2_kingdom::siege::Assault::Battle { attacker: q.attacker, defender: q.defender, castle_level };
+        let seed = siege_seed(&game.kingdom);
+        let report = engagement::resolve_siege(&mut game.kingdom, assault, answer, seed);
+        return record(game, report);
+    }
     let attack = Attack::Battle { attacker: q.attacker, defender: q.defender };
     let seed = battle_seed(
         &game.kingdom,
