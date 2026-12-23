@@ -21,9 +21,17 @@ const ROSTER_Y: i32 = 0xC4;
 const ROW: i32 = 22;
 const STATE_X: i32 = LEFT + 0x110;
 const BUTTON_Y: i32 = 0x13C;
-/// `[D]` #123: the host's line for a refused join, clear of a fifth roster row.
-const TURNED_Y: i32 = BUTTON_Y - 16;
 const CAPTION_Y: i32 = BUTTON_Y + BUTTON_H + 6;
+
+/// `[D]` #123: the host's refusal line goes where the refused player's row would have been;
+/// with the roster too long for that, under the buttons, below Start's own caption if it has one.
+pub fn turned_y(roster_y: i32, seated: i32, height: i32, blocked: bool) -> i32 {
+    let below = roster_y + ROW * seated + 2;
+    if below + height <= BUTTON_Y - 2 {
+        return below;
+    }
+    CAPTION_Y + if blocked { height } else { 0 }
+}
 
 /// The host's whereabouts, one sentence: the relay's refusal (C254) and the
 /// port's state (C252). `None` for a joiner, or before the lobby.
@@ -191,12 +199,14 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
     if let (true, Some(line)) = (host, &link.turned_away) {
         let rows = pens.body.wrap(line, WIDTH).len() as i32;
         let high = ctx.assets.shell.body.as_ref().map_or(16, |f| f.line);
+        let seated = link.roster.players.len().max(link.roster.saved.len()) as i32;
+        let y = turned_y(roster_y, seated, rows * high, blocker(link).is_some());
         match rows {
             1 => {
-                pens.body.body_centred(canvas, LEFT, TURNED_Y, WIDTH, line, font::TEXT);
+                pens.body.body_centred(canvas, LEFT, y, WIDTH, line, font::TEXT);
             }
             _ => {
-                pens.body.body_wrapped(canvas, LEFT, TURNED_Y - (rows - 1) * high, WIDTH, line, font::TEXT);
+                pens.body.body_wrapped(canvas, LEFT, y, WIDTH, line, font::TEXT);
             }
         }
     }

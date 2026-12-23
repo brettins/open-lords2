@@ -16,7 +16,7 @@ const JOIN_Y: i32 = 0xBC;
 const RESUME_Y: i32 = 0xF8;
 const BACK_Y: i32 = 0x130;
 /// `[D]` #123: this build's line, under Back and inside the window.
-const BUILD_Y: i32 = BACK_Y + BUTTON_H + 0x0C;
+const BUILD_Y: i32 = BACK_Y + BUTTON_H + 0x10;
 
 pub(super) const ITEMS: [Item; 4] = [Item::Host, Item::Join, Item::Resume, Item::Back];
 

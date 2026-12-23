@@ -134,6 +134,13 @@ fn a_build_refusal_fits_above_playing_as() {
     let Some(assets) = crate::seats::assets() else { l2_testkit::skip!("no install") };
     let pen = l2_game::shell::Pen { assets: &assets.shell, ink: &assets.ink, chrome: assets.chrome.as_ref(), shadow: None, caps: None };
     let line = assets.shell.body.as_ref().map_or(16, |f| f.line);
+    for short in [
+        l2_game::net::words::no_seat(l2_net::NoSeat::Name),
+        l2_game::net::words::no_seat(l2_net::NoSeat::Full),
+        l2_game::net::words::refusal(&l2_net::LobbyError::Incompatible(vec![l2_net::Mismatch::Ruleset { ours: 1, theirs: 2 }])),
+    ] {
+        assert_eq!(pen.wrap(&short, 0x180).len(), 1, "{short}");
+    }
     let (old, new) = ("lords2 0.2.0 save 36.12", "lords2 0.2.0 save 37.12");
     let cases = [
         net::build::refused_build(new, old),
@@ -200,5 +207,12 @@ fn the_refusal_line_and_the_build_line_fit() {
     }
     let rows = pen.wrap(&l2_game::net::words::turned_away(&widest, "the computer took over"), 0x180).len();
     assert!(rows <= 2, "a name at the typed limit wraps to {rows} rows");
-    assert!(0x130 + 0x18 + 0x0C + line <= 0x40 + 0x14 * 16, "the build line stays inside the window");
+    let high = line;
+    let window_foot = 0x40 + 0x14 * 16;
+    for (seated, blocked) in [(1, false), (2, true), (5, true), (5, false)] {
+        let y = l2_game::screens::lobby::turned_y(0xC4, seated, high, blocked);
+        assert!(y + high <= window_foot, "{seated} seated, blocked {blocked}: line at {y}");
+        assert!(seated < 5 || y >= 0x13C + 0x18, "five rows leave no gap above the buttons: {y}");
+    }
+    assert!(0x130 + 0x18 + 0x10 + line <= 0x40 + 0x14 * 16, "the build line stays inside the window");
 }

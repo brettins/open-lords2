@@ -122,7 +122,7 @@ fn a_joiner_using_a_held_name_reads_why() {
     let port = rx.recv_timeout(PATIENCE).expect("the host listens");
     let twin = seat("Richard", 4, Request::Join { address: format!("127.0.0.1:{port}") });
     let why = run(twin, Tables::DEFAULT, None).expect_err("a held name joined");
-    assert_eq!(why, "That name is taken in this game: choose another.");
+    assert_eq!(why, "That name is taken: choose another.");
     let ok = seat("Matilda", 4, Request::Join { address: format!("127.0.0.1:{port}") });
     assert!(run(ok, Tables::DEFAULT, None).is_ok(), "a free name joins");
     assert!(host.join().unwrap().is_ok());

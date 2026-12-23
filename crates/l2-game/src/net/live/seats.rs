@@ -197,7 +197,9 @@ impl Live {
             let fallen = words::fallen(game, slot);
             game.issue(ToComputer { realm });
             if let Some(line) = words::handed_over(&name_of(game, slot), fallen) {
-                game.net.notice = Some((line, NOTICE));
+                if game.net.notice.as_ref().is_none_or(|(n, _)| n.starts_with("Refused ")) {
+            game.net.notice = Some((line, NOTICE));
+        }
             }
         }
         for (peer, _) in self.peers.iter().filter(|&&(_, s)| s == slot) {

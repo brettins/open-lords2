@@ -74,7 +74,7 @@ pub fn refused_build(mine: &str, host: &str) -> String {
 /// `[D]` #123: this build as the entry page shows it, the numbers a refusal quotes as "Yours".
 pub fn yours() -> String {
     match parts(&super::start::engine()) {
-        Some((release, Some((k, g)))) => format!("Your copy: {release} ({k}.{g})"),
+        Some((release, Some((k, g)))) => format!("Your copy: {release} (saves {k}.{g})"),
         Some((release, None)) => format!("Your copy: {release}"),
         None => "Your copy".into(),
     }
@@ -117,7 +117,7 @@ mod tests {
         let engine = super::super::start::engine();
         let (release, saves) = parts(&engine).unwrap();
         let (k, g) = saves.unwrap();
-        assert_eq!(line, format!("Your copy: {release} ({k}.{g})"));
+        assert_eq!(line, format!("Your copy: {release} (saves {k}.{g})"));
         let refused = refused_build(&engine, "lords2 0.0.1 save 1.1");
         assert!(refused.contains(&format!("Yours {release}")) || refused.contains(&format!("Yours {k}.{g}")), "{refused}");
     }

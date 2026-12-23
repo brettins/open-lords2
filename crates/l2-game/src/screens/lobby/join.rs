@@ -45,6 +45,8 @@ pub(super) struct JoinPage {
     name: TextField,
     shield: u8,
     focus: Focus,
+    /// `[D]` #123: the name refusal has moved the caret to the name once.
+    asked: bool,
 }
 
 impl JoinPage {
@@ -57,7 +59,17 @@ impl JoinPage {
             name: TextField::begin(name, text::NAME_MAX_TYPED, text::NAME_MAX_PIXELS, Kind::Text),
             shield: 1,
             focus: Focus::Target,
+            asked: false,
         }
+    }
+
+    /// `[D]` #123: a refused name puts the caret in the name field, once per refusal.
+    pub(super) fn refused(&mut self, why: Option<&str>) {
+        let name = why == Some(crate::net::words::no_seat(l2_net::NoSeat::Name).as_str());
+        if name && !self.asked {
+            self.focus = Focus::Name;
+        }
+        self.asked = name;
     }
 
     /// C253's `--join`, already on the link: its code in the box, or its address in the field.

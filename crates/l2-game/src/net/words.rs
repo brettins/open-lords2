@@ -36,7 +36,7 @@ pub fn refusal(e: &LobbyError) -> String {
         match m {
             Mismatch::Protocol { ours, theirs } => return build::refused_protocol(*theirs, *ours),
             Mismatch::Engine { ours, theirs } => return build::refused_build(theirs, ours),
-            Mismatch::Ruleset { .. } => return "The host plays with different mods: you both need the same ones.".into(),
+            Mismatch::Ruleset { .. } => return "The host has different mods: you need the same.".into(),
             _ => {}
         }
     }
@@ -48,7 +48,7 @@ pub fn no_seat(why: NoSeat) -> String {
     match why {
         NoSeat::Retired => "That game went on without you: the computer plays your realm now.".into(),
         NoSeat::Started => "That game has already started without you.".into(),
-        NoSeat::Name => "That name is taken in this game: choose another.".into(),
+        NoSeat::Name => "That name is taken: choose another.".into(),
         NoSeat::Full => "That game is full.".into(),
     }
 }
@@ -106,7 +106,7 @@ mod tests {
     /// #123. Ablation: the `Name` arm of `no_seat`, or the `Ruleset` arm of `refusal`.
     #[test]
     fn a_refused_joiner_reads_why() {
-        assert_eq!(no_seat(NoSeat::Name), "That name is taken in this game: choose another.");
+        assert_eq!(no_seat(NoSeat::Name), "That name is taken: choose another.");
         assert_eq!(no_seat(NoSeat::Full), "That game is full.");
         let mods = LobbyError::Incompatible(vec![Mismatch::Ruleset { ours: 1, theirs: 2 }]);
         assert!(refusal(&mods).contains("different mods"));
