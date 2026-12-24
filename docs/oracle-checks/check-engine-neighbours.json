@@ -1,0 +1,19 @@
+{ "reviewed": "77d564a807faf3793a8b4480616c09f4584f6c25",
+  "date": "2026-12-24",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/pathfind/grid.rs", "line": 33,
+      "address": "0x00471F45", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/grid.rs", "line": 72,
+      "address": "0x004710F2", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 17,
+      "address": "0x0047095E", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 151,
+      "address": "0x00471F45", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 140,
+      "address": "0x00471F45", "verdict": "departure",
+      "note": "centre cell marked for same side, not same owner, without the same-unit/frameScratch test (00470000.c:899-907); C328 [D]" }
+  ] }
