@@ -108,8 +108,8 @@ fn find_town_tile(w: &mut MapWorld, county: usize) -> Option<(usize, (u8, u8))> 
 /// counties of the 44 shipped maps have exactly four (`docs/formats/maps-layers.md`
 /// §2.3); community maps have three or five. A fifth offset lands on
 /// `fieldProgress[0..2]`, which `County_CollectFieldTiles(1)` (`0x0046DA4B`) clears at new-game
-/// setup `[V]`, so dropping it changes nothing the game reads. With three, slot 3 stays `0` (`Game_NewGame` zeroes the county records),
-/// which is tile 0, and `County_UpdateDwellings` (`0x004684C6`) walks all four slots.
+/// setup `[V]`, so dropping it changes nothing the game reads. With three, slot 3 stays `0`
+/// (`Game_NewGame` zeroes the county records), which is tile 0, and `County_UpdateDwellings` (`0x004684C6`) walks all four slots.
 fn find_dwelling_plots(w: &mut MapWorld, county: usize) -> [usize; 4] {
     let mut plots = [0usize; 4];
     let mut n = 0;
