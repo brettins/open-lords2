@@ -172,6 +172,7 @@ impl BattleRunner {
                     hand: 0,
                     corpse: 0,
                     delay: 0,
+                    tg2: (0, 0),
                 });
             }
             left -= unit_men;

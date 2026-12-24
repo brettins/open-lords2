@@ -99,6 +99,9 @@ impl Simulation for RunnerNetBattle {
             // `(other & 1) + 1`. Two peers that disagreed would disagree about
             // his cell a frame later.
             out.u8(f.delay);
+            // **A state-12 catapult's aim** — `+0x28`/`+0x2A`; it picks the cell the shot lands on.
+            out.u8(f.tg2.0);
+            out.u8(f.tg2.1);
         }
         out.end_section();
 

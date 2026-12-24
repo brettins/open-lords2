@@ -220,15 +220,16 @@ pub(crate) fn siege_att_catapult(w: &mut World, cur: usize) {
                 (u.first as usize, u.last as usize)
             };
             for f in first..=last.min(w.figures.len().saturating_sub(1)) {
-                // `00480000.c:5670-5671`: `state != 0xc` — a firing catapult keeps its aim. `[V]` (#19)
-                if !w.figures[f].is_alive()
+                // `00480000.c:5670-5671`: `owner != 0 && state != 0xc`, so a dying man is picked. `[V]` (#19, #383)
+                if w.figures[f].owner == 0
                     || w.figures[f].unit as usize != cur
                     || w.figures[f].state == State::EngineFire
                 {
                     continue;
                 }
                 let Some(&(x, y)) = w.positions.get(f) else { continue };
-                match w.nearest_surface(x as i32, y as i32, 20, 4, false) {
+                // `Siege_FindCellSurface4(.., 0x14, 2)` `:5672` [V] #377
+                match w.find_cell_surface4(x as i32, y as i32, 20, 2) {
                     Some((cx, cy)) => w.to_cell(cur, cy as usize * DIM + cx as usize),
                     None => w.to_castle_approach(cur, 5),
                 }
@@ -260,12 +261,17 @@ pub(crate) fn siege_att_tower(w: &mut World, cur: usize) {
             (u.first as usize, u.last as usize)
         };
         for f in first..=last.min(w.figures.len().saturating_sub(1)) {
-            if !w.figures[f].is_alive() || w.figures[f].unit as usize != cur {
+            // `00480000.c:5717-5718`: `owner != 0 && unit == cur && state != 0xc`. `[V]` #383
+            if w.figures[f].owner == 0
+                || w.figures[f].unit as usize != cur
+                || w.figures[f].state == State::EngineFire
+            {
                 continue;
             }
             let Some(&(x, y)) = w.positions.get(f) else { continue };
             for radius in 10..=30 {
-                if let Some((cx, cy)) = w.nearest_surface(x as i32, y as i32, radius, 4, false) {
+                // `Siege_FindCellSurface4(.., radius, 2)` `:5725` [V] #377
+                if let Some((cx, cy)) = w.find_cell_surface4(x as i32, y as i32, radius, 2) {
                     w.to_cell(cur, cy as usize * DIM + cx as usize);
                     return;
                 }

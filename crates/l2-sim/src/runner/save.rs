@@ -7,6 +7,7 @@ use l2_net::{Canonical, CodecError, Decode, Encode, Reader};
 use super::{BattleRunner, Conclusion, End, Fighter, Modern};
 use crate::ai::{Ai, AiField};
 use crate::battle::Battle;
+use crate::figure::State;
 use crate::missile::Missiles;
 use crate::pathfind::Pos;
 use crate::save::{motion_of, motion_tag, troop_of, troop_tag};
@@ -22,6 +23,10 @@ const NO_OCCUPANT: u16 = u16::MAX;
 
 /// `size_class` is 0 … 9; the high bit of its byte is [`Modern`]'s presence flag.
 const MODERN_BIT: u8 = 0x80;
+
+/// `[D]` ours, #378: bit 6 says an aim block follows the Modern block, naming each unit aim point and
+/// each man's `tg2`. No battle without a state-12 catapult sets it, so every other save and digest keeps its bytes.
+const AIM_BIT: u8 = 0x40;
 
 #[cfg(test)]
 mod tests {
@@ -165,6 +170,7 @@ impl Decode for Fighter {
             hand: packed >> 4,
             corpse: input.u16()?,
             delay: input.u8()?,
+            tg2: (0, 0),
         })
     }
 }
@@ -190,7 +196,19 @@ impl Encode for BattleRunner {
         // [D] ours, C272: bit 7 says a Modern block follows `tick`. No Classic battle sets it, so
         // Classic's bytes, digest and older saves are unchanged.
         let modern = !self.modern.is_default();
-        out.u8(self.size_class | if modern { MODERN_BIT } else { 0 });
+        let aims: Vec<(usize, (i16, i16))> = (1..=crate::unit::MAX_UNITS)
+            .map(|u| (u, self.units.get(u).aim))
+            .filter(|&(_, a)| a != (0, 0))
+            .collect();
+        let tg2s: Vec<(usize, (u8, u8))> = self
+            .fighters
+            .iter()
+            .enumerate()
+            .map(|(i, f)| (i, f.tg2))
+            .filter(|&(_, t)| t != (0, 0))
+            .collect();
+        let aimed = !aims.is_empty() || !tg2s.is_empty();
+        out.u8(self.size_class | if modern { MODERN_BIT } else { 0 } | if aimed { AIM_BIT } else { 0 });
         out.bool(self.wood_fire);
         // `humans_in_woods` is **not** here: `DAT_005530E8` is in no save block
         // (225 blocks, `node tools/kingdom/savedump.js layout`) because
@@ -209,6 +227,18 @@ impl Encode for BattleRunner {
         if modern {
             self.modern.encode(out);
         }
+        if aimed {
+            out.seq(&aims, |c, &(u, (x, y))| {
+                c.u8(u as u8);
+                c.i16(x);
+                c.i16(y);
+            });
+            out.seq(&tg2s, |c, &(i, (x, y))| {
+                c.len32(i);
+                c.u8(x);
+                c.u8(y);
+            });
+        }
         out.end_section();
     }
 }
@@ -217,8 +247,8 @@ impl Decode for BattleRunner {
     fn decode(input: &mut Reader<'_>) -> Result<BattleRunner, CodecError> {
         let sim = Battle::decode(input)?;
         let field = Battlefield::decode(input)?;
-        let fighters = input.seq(Fighter::decode)?;
-        let units = Units::decode(input)?;
+        let mut fighters = input.seq(Fighter::decode)?;
+        let mut units = Units::decode(input)?;
         let ai = Ai::decode(input)?;
         let ai_field = AiField::decode(input)?;
         let missiles = Missiles::decode(input)?;
@@ -245,6 +275,29 @@ impl Decode for BattleRunner {
         let tick = input.u32()?;
         let modern =
             if size_byte & MODERN_BIT != 0 { Modern::decode(input)? } else { Modern::default() };
+        if size_byte & AIM_BIT != 0 {
+            for (u, x, y) in input.seq(|r| Ok((r.u8()? as usize, r.i16()?, r.i16()?)))? {
+                if (1..=crate::unit::MAX_UNITS).contains(&u) {
+                    units.get_mut(u).aim = (x, y);
+                }
+            }
+            for (i, x, y) in input.seq(|r| Ok((r.len32()?, r.u8()?, r.u8()?)))? {
+                if let Some(f) = fighters.get_mut(i) {
+                    f.tg2 = (x, y);
+                }
+            }
+        } else {
+            // `[D]` a save from before #378 kept no aim: a man already in state 12 aims at his unit's destination
+            for f in &fighters {
+                if sim.figures[f.sim].state == State::EngineFire {
+                    let unit = sim.figures[f.sim].unit as usize;
+                    if (1..=crate::unit::MAX_UNITS).contains(&unit) {
+                        let u = units.get_mut(unit);
+                        u.aim = (u.target_x, u.target_y);
+                    }
+                }
+            }
+        }
         Ok(BattleRunner {
             sim,
             field,
@@ -260,7 +313,7 @@ impl Decode for BattleRunner {
             wall_missile_latch,
             withdrawn,
             men_per_figure,
-            size_class: size_byte & !MODERN_BIT,
+            size_class: size_byte & !(MODERN_BIT | AIM_BIT),
             wood_fire,
             humans_in_woods: 0,
             tick,

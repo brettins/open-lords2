@@ -153,7 +153,7 @@ impl World<'_> {
 
     pub(crate) fn to_nearest_wall_cell(&mut self, cur: usize) {
         let (sx, sy) = self.unit_pos(cur);
-        if let Some((x, y)) = self.nearest_surface(sx as i32, sy as i32, 40, 4, true) {
+        if let Some((x, y)) = self.find_cell_surface4(sx as i32, sy as i32, 40, 4) {
             self.set_target(cur, x as i16, y as i16);
             self.ai.record(cur, Action::ToNearestWallCell);
         } else {
@@ -164,7 +164,7 @@ impl World<'_> {
     pub(crate) fn to_wall_below_keep(&mut self, cur: usize) {
         let cell = self.field.castle_objective[0];
         let (x, y) = ((cell % DIM) as i32, (cell / DIM) as i32 + 4);
-        if let Some((wx, wy)) = self.nearest_surface(x, y, 5, 4, true) {
+        if let Some((wx, wy)) = self.find_cell_surface4(x, y, 5, 4) {
             self.set_target(cur, wx as i16, wy as i16);
             self.ai.record(cur, Action::ToWallBelowKeep);
         } else {
@@ -233,7 +233,7 @@ impl World<'_> {
             return;
         };
         let (tx, ty) = self.positions[target];
-        if let Some((wx, wy)) = self.nearest_surface(tx as i32, ty as i32, 5, 4, true) {
+        if let Some((wx, wy)) = self.find_cell_surface4(tx as i32, ty as i32, 5, 4) {
             self.set_target(cur, wx as i16, wy as i16);
             self.ai.record(cur, action);
         } else {

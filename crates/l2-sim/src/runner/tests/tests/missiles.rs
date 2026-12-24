@@ -38,6 +38,7 @@ pub(super) fn firing_line(shooter: Troop, target: Troop, gap: u8) -> BattleRunne
             hand: 0,
             corpse: 0,
             delay: 0,
+            tg2: (0, 0),
         });
         r.occupant[40 * DIM + x as usize] = Some((r.fighters.len() - 1) as u16);
     }
@@ -101,6 +102,7 @@ fn a_body_that_walks_into_the_flight_path_takes_the_arrow() {
         hand: 0,
         corpse: 0,
         delay: 0,
+        tg2: (0, 0),
     });
     r.occupant[40 * DIM + 24] = Some((r.fighters.len() - 1) as u16);
     let before = r.sim.figures[screen].hits;
@@ -166,6 +168,7 @@ fn an_arrow_passes_through_a_friendly_body() {
         hand: 0,
         corpse: 0,
         delay: 0,
+        tg2: (0, 0),
     });
     r.occupant[40 * DIM + 22] = Some((r.fighters.len() - 1) as u16);
     r.run(600);

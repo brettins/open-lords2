@@ -86,7 +86,8 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` ends it at about 84,500
 /// frames with `(SIDE_A, Annihilation)`. Issue #19: a firing catapult is no longer re-aimed
 /// (`00480000.c:5670-5671`), so it breaches the wall and the idle garrison, which takes no orders,
-/// is broken into after bleeding the besieger. [I] the outcome depends on #378 (ours fires only at men).
+/// is broken into after bleeding the besieger. #378: the catapults fire at the wall cell, so the
+/// breach comes at about 13,000 frames and the besieger keeps about 15 of its 848.
 #[test]
 fn the_same_besieger_bleeds_on_a_castle_held_in_strength_and_breaks_into_an_idle_garrison() {
     let mut r = BattleRunner::deploy_siege(
@@ -107,5 +108,5 @@ fn the_same_besieger_bleeds_on_a_castle_held_in_strength_and_breaks_into_an_idle
     };
     assert_eq!((end.winner, end.cause), (SIDE_B, End::BrokeIn), "{end:?} at {ticks}");
     assert!(r.ai.breach_score > 0, "by a wall the catapults brought down");
-    assert!(r.living(SIDE_B) <= 10, "after the garrison killed all but a handful of the 848 men");
+    assert!(r.living(SIDE_B) <= 42, "after the garrison killed all but a twentieth of the 848 men");
 }

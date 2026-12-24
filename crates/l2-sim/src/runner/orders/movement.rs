@@ -92,9 +92,11 @@ impl BattleRunner {
             new_state = State::Shooting;
             dest = (self.fighters[fighter].x, self.fighters[fighter].y);
         }
-        // `00480000.c:3910-3917`: the man goes into state 12. `[D]` ours reads the slot's elevation, the
-        // original the unit's destination (`:3961`); ours has no aim cell to fire at: #378.
-        if weapon > 2 && (1..4).contains(&self.field.at(x as usize, y as usize).elevation) {
+        // `00480000.c:3910-3917`: `DAT_005440d0`, the *unit's destination* elevation (`:3961`), 1 to 3 sends
+        // the man to state 12 with the slot as the unit's aim point and his `tg2` cleared. `[V]` #378
+        if weapon > 2 && (1..4).contains(&self.field.at(ux as usize, uy as usize).elevation) {
+            self.units.get_mut(unit).aim = (x as i16, y as i16);
+            self.fighters[fighter].tg2 = (0, 0);
             dest = (self.fighters[fighter].x, self.fighters[fighter].y);
             new_state = State::EngineFire;
         }
@@ -270,6 +272,10 @@ impl BattleRunner {
         let troop = self.fighters[i].troop;
         if !self.fighters[i].progress.tick(troop) {
             self.march(i, true);
+            return;
+        }
+
+        if self.sim.figures[self.fighters[i].sim].state == State::EngineFire && self.engine_fire_tick(i) {
             return;
         }
 
