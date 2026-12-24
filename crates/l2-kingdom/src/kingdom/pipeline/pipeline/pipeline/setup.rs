@@ -150,6 +150,18 @@ impl Kingdom {
     }
 
     pub fn tick(&mut self, settled: bool) -> (PhaseTick, Option<SeasonReport>) {
+        let (tick, mut report) = self.tick_open(settled);
+        if let Some(report) = report.as_mut() {
+            self.finish_season(report);
+        }
+        self.tick_close(&tick);
+        (tick, report)
+    }
+
+    /// [`Kingdom::tick`] up to the point where `Season_Advance` (`0x00448440`) has returned: the season's passes
+    /// stop before `Mercenary_AdvanceAll`, so a sortie is fought ahead of `Units_ResetMoves` (`00490000.c:4718-4722`) [V].
+    /// Issue #382. The caller runs [`Kingdom::finish_season`] and [`Kingdom::tick_close`].
+    pub fn tick_open(&mut self, settled: bool) -> (PhaseTick, Option<SeasonReport>) {
         let settled = if self.turn.phase == Phase::PlayersTurn {
             ai::all_realms_done(&self.realms)
         } else {
@@ -157,10 +169,22 @@ impl Kingdom {
         };
         let tick = self.turn.tick(settled);
         let report = if tick.phase == Phase::SeasonEnd && tick.started {
-            Some(self.advance_season())
+            Some(self.season_head())
         } else {
             None
         };
+        (tick, report)
+    }
+
+    /// `Turn_Tick` phase 7's tail after `Season_Advance`: the passes [`is_in_season_advance`](crate::phase::is_in_season_advance) refuses.
+    pub fn finish_season(&mut self, report: &mut SeasonReport) {
+        for pass in SEASON_PIPELINE.into_iter().skip(report.passes.len()) {
+            self.run_pass(pass, report);
+            report.passes.push(pass);
+        }
+    }
+
+    pub fn tick_close(&mut self, tick: &PhaseTick) {
         // Turn_AdvancePhase 0x0049CE51: `if (7 < g_turnPhase) { g_turnPhase = 1;
         // Turn_BeginPlayersTurn(); }` — on the wrap into phase 1, not the entry to 4 [V].
         if tick.phase == Phase::SeasonEnd && tick.advanced_to == Some(Phase::NeutralCounties) {
@@ -169,15 +193,23 @@ impl Kingdom {
         if tick.phase == Phase::PlayersTurn && tick.advanced_to.is_some() {
             self.turn.players_turn_open = false;
         }
-        (tick, report)
     }
 
-    pub fn advance_season(&mut self) -> SeasonReport {
+    fn season_head(&mut self) -> SeasonReport {
         let mut report = SeasonReport::new();
         for pass in SEASON_PIPELINE {
+            if pass == Pass::MercenaryAdvance {
+                break;
+            }
             self.run_pass(pass, &mut report);
             report.passes.push(pass);
         }
+        report
+    }
+
+    pub fn advance_season(&mut self) -> SeasonReport {
+        let mut report = self.season_head();
+        self.finish_season(&mut report);
         report
     }
 

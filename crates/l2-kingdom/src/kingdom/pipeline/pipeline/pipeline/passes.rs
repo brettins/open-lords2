@@ -166,6 +166,15 @@ impl Kingdom {
 
     fn wages_pay(&mut self, report: &mut SeasonReport) {
         let raised = report.messages.len();
+        crate::battle::return_defences(
+            &self.tables,
+            &mut self.counties,
+            &mut self.realms,
+            &mut self.campaign.units,
+            &mut self.campaign.names,
+            &mut self.campaign.mercenaries,
+            self.options.difficulty,
+        );
         crate::unit::starve(
             &self.tables,
             &mut self.counties,
