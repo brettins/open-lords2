@@ -21,15 +21,15 @@ fn table() {
     let settle: u32 = env("L2_SPEED_SETTLE", "190").parse().unwrap();
     for ms in env("L2_SPEED_MS", "0,8,16,32,50,100,150").split(',').map(|s| s.parse::<u64>().unwrap()) {
         let _scope = kit::scope(&format!("speed{ms}"));
-        let mut seats = slow_link::game(&assets, n, ms);
-        slow_link::frames(&mut seats, &assets, settle);
-        let r = slow_link::frames(&mut seats, &assets, env("L2_SPEED_FRAMES", "250").parse().unwrap());
-        let speed: Vec<String> = (0..seats.len()).map(|i| format!("{:.0}%", r.speed(i) * 100.0)).collect();
+        let mut slow = slow_link::game(&assets, n, ms);
+        slow_link::frames(&mut slow, &assets, settle);
+        let r = slow_link::frames(&mut slow, &assets, env("L2_SPEED_FRAMES", "250").parse().unwrap());
+        let speed: Vec<String> = (0..slow.seats.len()).map(|i| format!("{:.0}%", r.speed(i) * 100.0)).collect();
         println!(
             "seats {n} one-way {ms:>3} ms: speed {speed:?} idle {:?} uneven {:?} delay {}",
             r.idle,
             r.uneven,
-            delay(&seats[0])
+            delay(&slow.seats[0])
         );
     }
 }

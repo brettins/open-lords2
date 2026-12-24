@@ -195,10 +195,15 @@ fn a_population_change_reason_is_recorded_exactly_where_the_change_reaches_six_p
 /// identifies it as `Unrest_UpdateAll`'s warning latch (`0x0044AA41`: set when
 /// happiness is under `0x1E` and the byte is clear) — the flag
 /// `l2_kingdom::county::County::unrest_warned` described without an offset.
+/// Mid-turn saves are skipped: `Ale_Apply` (`0x00428C42`) raises `+0x0C` after the latch is set [V] `docs/kingdom.md` §4.4.
+/// The failing save is not on this machine; that it caused issue 7 is [I].
 #[test]
 fn the_unrest_warning_latch_is_set_only_in_a_county_below_thirty_happiness() {
     let mut set = 0usize;
     for f in l2_testkit::saves!() {
+        if !f.at_turn_boundary() {
+            continue;
+        }
         let s = &f.save;
         for id in 1..17usize {
             let base = COUNTY_BASE + (id * COUNTY_STRIDE) as u32;
