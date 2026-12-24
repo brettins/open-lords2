@@ -2,7 +2,9 @@
 // #164: refuse the commands by which one session's run reached another's on 2026-12-08:
 // a kill by name, a display or synthetic input outside tools/run/agent.sh, a test or game
 // run outside it, a cargo build or a built binary outside it (load 98 on 32 cores at
-// nice -8 over a game at -4, 2026-12-10); and any change to the audio graph. Exit 2 blocks and tells the model.
+// nice -8 over a game at -4, 2026-12-10); a busy loop or load generator outside it (64 loops
+// in app.slice froze the desktop, 2026-12-23, #418); and any change to the audio graph.
+// Exit 2 blocks and tells the model.
 // Cases: node --test tools/run/run-guard.test.js
 
 'use strict';
@@ -36,9 +38,23 @@ const INPUT = new Set(['xdotool', 'ydotool', 'wtype']);
 const BUILT = /target[^\/\s]*\/([\w-]+\/)?(debug|release)\/(deps\/|examples\/)?[\w.-]+$/;
 const ASKS = /^(--version|-v|version|--help|-h|help)$/;
 
+const SCRIPTS = new Set(['python', 'python3', 'perl', 'ruby', 'node', 'bun', 'deno', 'php', 'lua']);
+const FOREVER = [
+  /^\s*while\s+(True|1)\s*:\s*pass\s*;?\s*$/,
+  /^\s*(while\s*\(\s*(1|true)\s*\)|for\s*\(\s*;\s*;\s*\))\s*(\{\s*\}|;)\s*$/,
+  /^\s*1\s+while\s+1\s*;?\s*$/,
+  /^\s*loop\s*(\{\s*\}|do\s+end)\s*;?\s*$/,
+];
+const EVAL_FLAG = /^(-[a-zA-Z]*[ceEp]|--eval)$/;
+const programs = (args) => args.flatMap((a, i) => (EVAL_FLAG.test(a) ? [args[i + 1] || ''] : /^--eval=/.test(a) ? [a.slice(7)] : []));
+const BURNERS = new Set(['stress', 'stress-ng', 'sysbench', 'cpuburn', 'burnP6', 'mprime', 'cpuburn-a7']);
+const ENDLESS = /^\/dev\/(zero|urandom|random)$/;
+const IDLE = new Set(['', ':', 'true', 'continue']);
+
 const STOP = 'Use `bash tools/run/agent.sh stop [name]`: it kills what this worktree started and nothing else.';
 const WRAP = 'Use `bash tools/run/agent.sh start` for a headless game, `agent.sh x <command>` for a command on its display, `agent.sh run <command>` for one that needs a display of its own.';
 const SOUND = "Agents leave the audio graph alone: no modules, sinks, defaults, stream moves or restarts. The `l2null` sink is the maintainer's to create; tools/run/agent.sh uses it when it exists and runs silent when it does not.";
+const BURN = "Outside the wrapper this runs in the desktop's slice, not `l2agents.slice`. Use `bash tools/run/agent.sh exec <command>`.";
 const CARGO = 'Use `bash tools/run/agent.sh cargo <args>` or `bash tools/run/agent.sh test <args>`.';
 
 // A heredoc's body is text, unless a shell reads it.
@@ -110,9 +126,39 @@ function parse(words) {
   return { word: words[i] || '', cmd: path.basename(words[i] || ''), args: words.slice(i + 1) };
 }
 
+function flatten(text) {
+  let t = text;
+  for (let n = 0; n < 4; n++) {
+    t = t.replace(/\$\(\([^()]*\)\)/g, '0').replace(/\$\([^()]*\)/g, 'x')
+      .replace(/\b(while|until)\s+\(\(\s*1\s*\)\)/g, '$1 :')
+      .replace(/(^|[;&|\n]|\bdo)\s*\(\([^()]*\)\)/g, '$1 :');
+  }
+  return t;
+}
+
+function toNull(args) {
+  return args.some((a, i) => /^1?>>?\/dev\/null$/.test(a) || (/^1?>>?$/.test(a) && args[i + 1] === '/dev/null'));
+}
+
+function busyLoop(raw) {
+  for (let i = 0; i < raw.length; i++) {
+    const skip = (w) => w !== '{' && w !== '!';
+    const head = raw[i].find(skip), cond = parse(raw[i]);
+    const forever = (head === 'while' && (cond.cmd === ':' || cond.cmd === 'true' || (cond.cmd === 'test' && cond.args.join(' ') === '1') || (cond.cmd === '[[' && cond.args.join(' ') === '1 ]]') || (cond.cmd === '[' && cond.args.join(' ') === '1 ]')))
+      || (head === 'until' && cond.cmd === 'false');
+    if (!forever || raw[i + 1]?.find(skip) !== 'do') continue;
+    let j = i + 1;
+    while (j < raw.length && raw[j][0] !== 'done' && IDLE.has(parse(raw[j]).cmd)) j++;
+    if (raw[j]?.[0] === 'done') return true;
+  }
+  return false;
+}
+
 function check(command) {
   let finds = false, kills = false;
-  const all = segments(heredocs(command)).map(parse);
+  const raw = segments(heredocs(command));
+  if (busyLoop(raw) || busyLoop(segments(flatten(heredocs(command))))) return `A loop that never waits pins a core for as long as it runs.\n${BURN}`;
+  const all = raw.map(parse);
   const lists = all.some((s) => s.cmd === 'ps');
   for (const { word, cmd, args } of all) {
     const text = args.join(' ');
@@ -139,6 +185,15 @@ function check(command) {
     if ((cmd === 'pgrep' || cmd === 'pidof' || (lists && (cmd === 'grep' || cmd === 'awk'))) && (OURS.test(text) || AUDIO.test(text))) finds = true;
     if (cmd === 'kill' && !args.some((a) => /^(%?\d+|-0)$/.test(a))) kills = true;
 
+    const endless = args.some((a) => ENDLESS.test(a.replace(/^if=/, '')));
+    if (BURNERS.has(cmd) || (cmd === 'openssl' && args[0] === 'speed')
+      || (cmd === 'yes' && toNull(args))
+      || (cmd === 'dd' && endless && args.includes('of=/dev/null') && !args.some((a) => /^count=/.test(a)))
+      || (cmd === 'cat' && endless && toNull(args))
+      || (/^(sha\d*|md5|b2)sum$/.test(cmd) && endless)
+      || (SCRIPTS.has(cmd.replace(/[\d.]+$/, '')) && programs(args).some((p) => FOREVER.some((f) => f.test(p))))) {
+      return `\`${cmd}\` here is a load generator.\n${BURN}`;
+    }
     if (cmd === 'xvfb-run' || cmd === 'Xvfb') {
       return `\`${cmd}\` outside the wrapper can share a display number with another session.\n${WRAP}`;
     }
