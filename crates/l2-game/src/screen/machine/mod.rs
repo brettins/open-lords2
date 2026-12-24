@@ -9,6 +9,8 @@ pub use frame::*;
 mod drawing;
 pub use drawing::*;
 mod minimap;
+#[cfg(test)]
+mod escape_tests;
 
 use super::*;
 

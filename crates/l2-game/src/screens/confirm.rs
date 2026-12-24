@@ -227,8 +227,8 @@ impl Screen for ConfirmScreen {
                 return Transition::Stay;
             }
             self.redraw = true;
-            // [D] ours, C257, C316, #355: `FUN_0043441C`'s network arm leaves for setup; ours asks first, on the
-            // leave box over the question, so No comes back to it.
+            // [V] `FUN_0043441C`'s network arm leaves for setup on Yes only. [D] ours, C257, C316, #355: the leave box
+            // goes over the question, where the original's exit box replaces it, so No comes back to it.
             if ctx.game.net.lockstep && self.ask != Ask::Quit {
                 return Transition::Push(ScreenId::Leave);
             }

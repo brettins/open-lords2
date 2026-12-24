@@ -184,6 +184,8 @@ impl Screen for MovieScreen {
                 self.pressed = true;
                 Transition::Stay
             }
+            // [D] ours, #307: a second quick click arrives as a double click and no release follows it.
+            Event::DoubleClick { .. } if self.waited_for_speech => self.skip(ctx),
             // arm: 0x0042FF10/film-skip-right-release right-release
             Event::RightClick { .. } if self.release_counts() => self.skip(ctx),
             // arm: 0x0042FF10/film-skip-left-release left-release

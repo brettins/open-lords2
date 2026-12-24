@@ -242,12 +242,20 @@ fn fixed_escape_over_a_question_in_a_network_game_keeps_the_question_under_the_l
     assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::NewGame), ScreenId::Leave]);
 }
 
-/// #355 fixed, ours: **ablated** by deleting the `closes_on_escape` rewrite in `Machine::handle_event`:
-/// the exit box lands on the options page.
+/// #355 fixed, ours: **ablated** by deleting the `stands_for_right_click` rewrite in `Machine::handle_event`:
+/// the panel stays up.
 #[test]
 fn fixed_escape_closes_a_panel_and_opens_no_exit_box() {
     let (mut game, assets) = fixed_world();
-    for panel in [ScreenId::Options(l2_game::screens::options::Page::Quirks), ScreenId::About] {
+    for panel in [
+        ScreenId::Options(l2_game::screens::options::Page::Quirks),
+        ScreenId::About,
+        ScreenId::Help,
+        ScreenId::Court,
+        ScreenId::Supplies(1),
+        ScreenId::Diplomacy,
+        ScreenId::Armoury(1),
+    ] {
         let mut m = Machine::new(ScreenId::Campaign);
         m.push(panel);
         send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
@@ -256,7 +264,7 @@ fn fixed_escape_closes_a_panel_and_opens_no_exit_box() {
 }
 
 /// #355 fixed, ours: a panel that Escape does not close still gets no exit box over it.
-/// **Ablated** by dropping `on_map ||` from the exit-box push in `Machine::handle_event`.
+/// **Ablated** by deleting the whole `(on_map || !fixed)` clause of the exit-box push in `Machine::handle_event`.
 #[test]
 fn fixed_escape_over_a_panel_it_does_not_close_changes_nothing() {
     let (mut game, assets) = fixed_world();
@@ -267,6 +275,7 @@ fn fixed_escape_over_a_panel_it_does_not_close_changes_nothing() {
 }
 
 /// #355 `[V]`, `App_WndProc` 0x004B29BE: unfixed, the exit box goes over a panel.
+/// **Ablated** by gating the Escape arm in `Machine::handle_event` on `on_map`.
 #[test]
 fn escape_over_a_panel_puts_the_exit_box_over_it() {
     let (mut game, assets) = world();

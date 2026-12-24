@@ -180,6 +180,7 @@ fn fixed_a_release_without_its_press_leaves_the_film_playing() {
 }
 
 /// `Screen_FrameInput` `0x0042FF10`: unfixed, any release skips the film.
+/// Ablation: `release_counts` returning false whatever the switch.
 #[test]
 fn unfixed_a_release_alone_skips_the_film() {
     let (_p, a) = install!();
@@ -187,10 +188,11 @@ fn unfixed_a_release_alone_skips_the_film() {
     let clip = clip_ticks(&a);
     assert!(unfixed < clip);
     let skipped = ticks_until_victory_with(&mut realms(), &a, None, Some(20));
-    assert!(skipped <= unfixed, "{skipped} against {unfixed}");
+    assert!(skipped < unfixed, "{skipped} against {unfixed}");
 }
 
 /// #307: fixed, a right release alone is ignored as well; the press first makes it count.
+/// Ablation: the `Event::RightPress` arm of `MovieScreen::handle`.
 #[test]
 fn fixed_a_right_release_needs_its_press() {
     let (_p, a) = install!();
@@ -205,4 +207,19 @@ fn fixed_a_right_release_needs_its_press() {
     send(&mut m, &mut g, &a, Event::RightPress { x: 5, y: 5 });
     send(&mut m, &mut g, &a, Event::RightClick { x: 5, y: 5 });
     assert!(film_on_top(&m).is_none(), "press and release did not skip it");
+}
+
+/// #307: fixed, a quick second click (a double click, no release after it) skips the film.
+/// Ablation: the `Event::DoubleClick` arm of `MovieScreen::handle`.
+#[test]
+fn fixed_a_double_click_skips_the_film() {
+    let (_p, a) = install!();
+    let mut g = realms();
+    g.presentation_quirks.film_waits_for_speech = true;
+    knight_falls(&mut g);
+    let mut m = Machine::new(ScreenId::Campaign);
+    tick(&mut m, &mut g, &a);
+    assert!(film_on_top(&m).is_some());
+    send(&mut m, &mut g, &a, Event::DoubleClick { x: 5, y: 5 });
+    assert!(film_on_top(&m).is_none());
 }

@@ -690,6 +690,8 @@ closes on the film's last frame, and `Machine::pump_messages` pulls no new messa
 clip's length has passed since the film opened (`Reel::speech_wait`), so the line ends over the
 map before the next message can stop it. A click or a key on the film closes it
 and ends the wait, so the next message cuts the line as before. With Speech off nothing waits. Issue #304.
+[D] #307: fixed, such a film skips on a release only after it saw the press, so the end of a click begun on the map
+does not skip it; a double click skips. A key held from the map still does.
 [D] the wait, and its end on a skip, are ours: `Msg_Pump` pulls as soon as the film is gone and
 `Smk_Skip` (`0x0042DF30`) leaves the clip playing.
 
@@ -716,9 +718,10 @@ Lords2 HD fixes the second `[I, not read by us]`: a comment on #20 says its `h_y
 Reproduced: `ConfirmScreen::handle` turns the box into the exit box on Escape and `answer` makes No
 leave it up; with a menu open `Machine::handle_event` opens the exit box on top.
 Presentation switch `l2_game::game::Quirks::escape_closes_what_is_open`: fixed, Escape closes an open
-menu and opens no exit box, and over a yes/no box it answers No. [D] the fix is ours. In a network game
-Escape over a box opens our leave box (`ScreenId::Leave`, C257, C316) in place of the locked exit box; the
-leave box itself closes on Escape in both settings.
+menu and opens no exit box, over a yes/no box it answers No, and over a panel it does what Click Right
+to Exit does there; the exit box opens over the map alone. [D] the fix is ours (#355). In a network game
+Escape over a box opens our leave box (`ScreenId::Leave`, C257, C316) over the question, in both settings, so No comes
+back to it; the original's exit box replaces the question. The leave box itself closes on Escape in both settings.
 
 ### B79 — Typing your name over the default one leaves the tail of it behind
 

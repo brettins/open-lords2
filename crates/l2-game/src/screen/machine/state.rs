@@ -173,10 +173,10 @@ impl Machine {
             && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
         // [V] B300 watched in the original: Escape over an open drop-down puts the exit box over it,
         // No returns to the menu; Escape twice leaves a box that No does not close (`ConfirmScreen::handle`).
-        // [D] ours, C313, B300, fixed: Escape closes the open menu and opens no exit box; over a yes/no box it answers No.
+        // [D] ours, C313, B300, fixed: Escape closes the open menu and opens no exit box; over a yes/no box it answers No, in a network game it asks to leave over it.
         let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open;
         let leaving = self.ids().iter().any(|id| matches!(id, ScreenId::Leave | ScreenId::Confirm(_)));
-        let in_game = self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield));
+        let in_game = self.ids().iter().any(|id| is_map(*id));
         if fixed
             && event == Event::KeyDown(crate::input::Key::Escape)
             && matches!(self.top_id(), Some(ScreenId::MenuBar(_)))
@@ -187,12 +187,15 @@ impl Machine {
             return;
         }
         // [D] ours, #355, fixed: over a panel Escape is its Click Right to Exit; the exit box is for the map alone.
-        let on_map = matches!(self.top_id(), Some(ScreenId::Campaign | ScreenId::Battlefield));
-        let event = match self.top_id() {
-            Some(id) if fixed && in_game && event == Event::KeyDown(crate::input::Key::Escape) && closes_on_escape(id) => {
-                Event::RightClick { x: self.pointer.0, y: self.pointer.1 }
-            }
-            _ => event,
+        let on_map = self.top_id().is_some_and(is_map);
+        let stands_for_right_click = fixed
+            && in_game
+            && event == Event::KeyDown(crate::input::Key::Escape)
+            && self.top_id().is_some_and(closes_on_escape);
+        let event = if stands_for_right_click {
+            Event::RightClick { x: self.pointer.0, y: self.pointer.1 }
+        } else {
+            event
         };
         if event == Event::KeyDown(crate::input::Key::Escape)
             && (on_map || !fixed)
@@ -223,6 +226,7 @@ impl Machine {
         // `FUN_004B191E`'s `g_mouseInputChanged`: the position moved, or either
         // button went down or up. A key does not set it.
         match event {
+            _ if stands_for_right_click => {}
             Event::Pointer { x, y } => {
                 self.pointer_in = true;
                 if (x, y) != self.pointer {
@@ -265,11 +269,24 @@ impl Machine {
 
 }
 
-/// Panels whose right-click is a plain close, so Escape may stand for it.
+fn is_map(id: ScreenId) -> bool {
+    matches!(id, ScreenId::Campaign | ScreenId::Battlefield)
+}
+
+/// [D] ours, #355: panels whose right-click arm on `Screen_FrameInput` (`0x0042FF10`) only closes them, so Escape may stand for it.
 fn closes_on_escape(id: ScreenId) -> bool {
     matches!(
         id,
-        ScreenId::Options(_)
+        ScreenId::Diplomacy
+            | ScreenId::Divide(_)
+            | ScreenId::Job(..)
+            | ScreenId::Merchant(_)
+            | ScreenId::Trade(..)
+            | ScreenId::Slider(_)
+            | ScreenId::Armoury(_)
+            | ScreenId::Rack(..)
+            | ScreenId::Castle(_)
+            | ScreenId::Options(_)
             | ScreenId::County(..)
             | ScreenId::Info(_)
             | ScreenId::About
