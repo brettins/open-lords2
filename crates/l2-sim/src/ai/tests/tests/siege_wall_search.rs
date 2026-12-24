@@ -90,7 +90,7 @@ fn order_to_wall(fx: &mut Fixture, prefer: bool) -> (Action, (i16, i16)) {
 /// `Siege_FindCellSurface4(.., 0x14, 4)` (`00480000.c:5196-5206`, `:5238`) looks 20 cells round the enemy.
 /// Ablation: radius 5 in `to_wall_near_target` is `DoNothing`. (#407)
 #[test]
-fn the_wall_is_found_fifteen_cells_from_the_enemy() {
+fn the_wall_is_found_eighteen_cells_from_the_enemy() {
     let mut fx = Fixture::new(Troop::Swordsmen, Troop::Swordsmen, 1);
     fx.field.surface = vec![0u8; CELLS];
     fx.field.elevation = vec![0u8; CELLS];
@@ -109,4 +109,28 @@ fn a_man_whose_enemy_has_no_wall_near_is_passed_over_for_the_next_man() {
     fx.field.elevation = vec![0u8; CELLS];
     fx.field.surface[25 * DIM + 70] = 4;
     assert_eq!(order_to_wall(&mut fx, false), (Action::ToWallNearAvoidedTarget, (70, 25)));
+}
+
+/// `Missile_FindTargetPreferShooters` (`0x00495956`): a shooter scores half, a siege engine +35 and is
+/// skipped by a man with no missile weapon. Ablation: drop the halving in `weighted_target`. (#407)
+#[test]
+fn the_preferring_search_halves_a_shooter_and_a_melee_man_cannot_see_an_engine() {
+    let mut fx = Fixture::new(Troop::Swordsmen, Troop::Swordsmen, 2);
+    fx.figures[3] = Figure::new(Troop::Archers, SIDE_A, 8);
+    fx.figures[3].unit = fx.human_unit as u16;
+    fx.figures[3].owner = 2;
+    fx.positions = vec![(40, 50), (40, 50), (40, 40), (40, 35)];
+    let mut world = World {
+        units: &mut fx.units,
+        figures: &mut fx.figures,
+        positions: &fx.positions,
+        field: &fx.field,
+        ai: &mut fx.ai,
+    };
+    assert_eq!(world.weighted_target(0, true), Some(3), "15 halved beats 10");
+    assert_eq!(world.weighted_target(0, false), Some(2), "15 doubled loses to 10");
+    world.figures[2].troop = Troop::BatteringRams;
+    assert_eq!(world.weighted_target(0, false), Some(3), "the ram is hidden from a swordsman");
+    world.figures[0].troop = Troop::Archers;
+    assert_eq!(world.weighted_target(0, true), Some(3), "10 + 35 loses to 7");
 }

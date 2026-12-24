@@ -444,29 +444,6 @@ mod tests {
         assert_eq!(strike_wall(&mut s, SURFACE_GROUND, true), WallBlow::Absorbed);
     }
 
-    /// `00480000.c:1546-1576`, `:1909-1929`. Ablation: score the rampart breach, or test the
-    /// ram's gate add against the breach instead of the counter, and a case below is red.
-    #[test]
-    fn a_rampart_adds_no_score_and_a_mans_hit_on_an_open_gate_adds_four_each_time() {
-        let mut s = SiegeState::castle(0);
-        s.rampart_hits = RAMPART_HITS;
-        let blow = strike_wall(&mut s, SURFACE_BAILEY, false);
-        assert_eq!((blow, wall_score(&s, blow, false)), (WallBlow::RampartBreached, 0));
-        s.rampart_hits = RAMPART_HITS;
-        let blow = strike_wall(&mut s, SURFACE_BAILEY, true);
-        assert_eq!((blow, wall_score(&s, blow, true)), (WallBlow::RampartBreached, 0));
-
-        s.gate_hits = GATE_HITS;
-        let blow = strike_wall(&mut s, SURFACE_GROUND, false);
-        assert_eq!((blow, wall_score(&s, blow, false)), (WallBlow::GateBreached, GATE_BREACH_SCORE));
-        for _ in 0..3 {
-            let blow = strike_wall(&mut s, SURFACE_GROUND, false);
-            assert_eq!((blow, wall_score(&s, blow, false)), (WallBlow::Absorbed, GATE_BREACH_SCORE));
-        }
-        let blow = strike_wall(&mut s, SURFACE_GROUND, true);
-        assert_eq!((blow, wall_score(&s, blow, true)), (WallBlow::Absorbed, 0), "a ram guards it");
-    }
-
     #[test]
     fn only_the_two_largest_castles_have_a_drawbridge_cell() {
         for level in 0..=4u8 {

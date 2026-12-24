@@ -2108,8 +2108,8 @@ interchangeable:
 > `_DAT_0055307C` is not the moat flag either — see §14.3c.
 
 A man on foot adds **1** per frame; a battering ram in state 14 adds **20**. So
-one ram opens a gate in a thousand and one frames where a lone swordsman needs twenty
-breaches; the rampart counter does, so a wall can be chewed through repeatedly.
+one ram opens a gate in a thousand and one frames where a lone swordsman needs twenty thousand and one.
+The gate breaks once; the rampart counter resets, so a wall can be chewed through repeatedly.
 Surface 4 is what `Siege_FindCellSurface4` then hunts for, which is how the
 order layer learns the wall is down.
 

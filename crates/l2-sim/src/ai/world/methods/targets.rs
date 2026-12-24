@@ -15,6 +15,19 @@ impl World<'_> {
     /// `Missile_FindTarget` (`0x004956CC`), reduced to what the order handlers
     /// need of it.
     pub(crate) fn find_missile_target(&self, shooter: usize, range: i32, restrict: usize) -> Option<usize> {
+        self.best_target(shooter, range, restrict, |_, score| score)
+    }
+
+    /// The scan all three `Missile_FindTarget*` share (`0x004956CC`, `0x00495956`, `0x00495C41`): the
+    /// lowest score under `0xA0` among the enemies in a box of `range`, the first on a tie. A siege
+    /// engine scores +35 and is skipped by a man without a missile weapon; `weigh` rescores the rest. `[V]`
+    fn best_target(
+        &self,
+        shooter: usize,
+        range: i32,
+        restrict: usize,
+        weigh: impl Fn(&Figure, i32) -> i32,
+    ) -> Option<usize> {
         let me = &self.figures[shooter];
         let mine = me.owner;
         let melee_only = !me.troop.carries_missile();
@@ -37,17 +50,13 @@ impl World<'_> {
             if dx > range || dy > range {
                 continue;
             }
-            let mut score = (dx + dy).min(160);
-            if f.troop.is_siege() {
-                score += 35;
-            }
-            if best.is_none_or(|(b, _)| score < b) {
+            let score = if f.troop.is_siege() { dx + dy + 35 } else { weigh(f, dx + dy) };
+            if score < 160 && best.is_none_or(|(b, _)| score < b) {
                 best = Some((score, i));
             }
         }
         best.map(|(_, i)| i)
     }
-
 
     pub(crate) fn to_cell(&mut self, cur: usize, cell: usize) {
         let (x, y) = ((cell % DIM) as i16, (cell / DIM) as i16);
@@ -192,39 +201,20 @@ impl World<'_> {
     }
 
     /// `Missile_FindTargetPreferShooters` (`0x00495956`) and `Missile_FindTargetAvoidShooters`
-    /// (`0x00495C41`) for one man, range `0x28`, any unit: the enemy with the lowest weighted
-    /// Manhattan score under 160. A siege engine scores +35 and is skipped by a man with no missile
-    /// weapon; a digger scores a quarter, a shooter half (`prefer`) or double (`!prefer`). `[V]`
-    /// `unit.orderedTarget` is not read: an AI-owned unit never has one [I].
-    fn weighted_target(&self, man: usize, prefer_shooters: bool) -> Option<usize> {
-        let mine = self.figures[man].owner;
-        let &(sx, sy) = self.positions.get(man)?;
-        let mut best: Option<(i32, usize)> = None;
-        for (i, f) in self.figures.iter().enumerate() {
-            if f.state == State::Dead || f.owner == mine || f.owner == 0 {
-                continue;
-            }
-            let Some(&(x, y)) = self.positions.get(i) else { continue };
-            let (dx, dy) = ((x as i32 - sx as i32).abs(), (y as i32 - sy as i32).abs());
-            if dx > 0x28 || dy > 0x28 {
-                continue;
-            }
-            let mut score = dx + dy;
-            if f.troop.is_siege() {
-                if !self.figures[man].troop.carries_missile() {
-                    continue;
-                }
-                score += 35;
-            } else if f.state == State::FillingMoat {
-                score /= 4;
+    /// (`0x00495C41`) for one man, range `0x28`, any unit: a digger scores a quarter, a shooter half
+    /// (`prefer`) or double (`!prefer`). `[V]` `unit.orderedTarget` is not read: every AI order calls
+    /// `BattleUnit_Order` with no target, and only the UI (`00430000.c:7318`, `:7361`) and the
+    /// network replay (`00440000.c:6069`) set one [I].
+    pub(crate) fn weighted_target(&self, man: usize, prefer_shooters: bool) -> Option<usize> {
+        self.best_target(man, 0x28, 0, |f, score| {
+            if f.state == State::FillingMoat {
+                score / 4
             } else if matches!(f.troop, Troop::Crossbowmen | Troop::Archers) {
-                score = if prefer_shooters { score / 2 } else { score * 2 };
+                if prefer_shooters { score / 2 } else { score * 2 }
+            } else {
+                score
             }
-            if score < 160 && best.is_none_or(|(b, _)| score < b) {
-                best = Some((score, i));
-            }
-        }
-        best.map(|(_, i)| i)
+        })
     }
 
     /// `Order_ToWallNearPreferredTarget` (`0x0048CBA9`, `00480000.c:5185-5206`) and
