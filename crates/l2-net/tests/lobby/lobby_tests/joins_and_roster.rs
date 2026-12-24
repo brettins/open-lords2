@@ -170,3 +170,17 @@ fn any_other_held_name_is_still_refused() {
     let mut t = Table { host: Lobby::host(hello(0), "Player").unwrap().with_numbered("Player"), clients: Vec::new() };
     assert_eq!(answers_to(&mut t, 2, "Player  "), vec![Message::NoSeat(l2_net::NoSeat::Name)]);
 }
+
+/// #172. Ablation: the `AlreadySeated` test in `on_join`.
+#[test]
+fn one_connection_holds_one_seat() {
+    let mut t = Table::new("Richard");
+    t.join(1, hello(1), "Matilda").unwrap();
+    for (i, name) in ["Eleanor", "Geoffrey", "John"].into_iter().enumerate() {
+        let join = Message::Join(l2_net::Join { hello: hello(2 + i as u8), name: name.into(), shield: 0, install: [0; 16] });
+        assert_eq!(t.host.receive(PeerId(1), join), Err(LobbyError::AlreadySeated(PlayerSlot::new(1))));
+    }
+    assert_eq!(t.host.roster().slots(), vec![PlayerSlot::new(0), PlayerSlot::new(1)]);
+    t.host.peer_left(PeerId(1));
+    assert_eq!(t.join(1, hello(1), "Matilda"), Ok(LobbyEvent::Joined(PlayerSlot::new(1))), "a seat freed is a seat to take");
+}

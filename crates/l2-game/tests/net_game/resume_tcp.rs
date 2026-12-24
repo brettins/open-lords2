@@ -33,6 +33,9 @@ fn resume() {
     let resume = Resume::of(&saved, bytes);
     // #300. Ablation: `fixes` in `Resume::of`.
     assert_eq!(resume.fixes, saved.kingdom.options.quirks.online());
+    // #172. Ablation: `without_owners` in `Resume::of`.
+    assert!(l2_game::save::decode(&resume.save, Tables::DEFAULT).unwrap().owners.is_empty(), "Start's save names no install");
+    assert!(resume.saved.iter().any(|r| r.owner != [0; 16]), "the host's room still seats by install");
     let fixes = resume.fixes;
     let mut own = l2_kingdom::Quirks::FAITHFUL;
     own.set_reproduced(l2_kingdom::Quirk::AiUnrestDeadBand, false);

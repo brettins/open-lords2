@@ -185,6 +185,19 @@ impl Live {
         game.net.notice = Some((words::left(&name_of(game, slot), fallen), NOTICE));
     }
 
+    /// [D] #172: a joiner's refused tick hands its seat to the computer, as a leave does (C260), and tells it why (`NoSeat::Retired`).
+    pub(super) fn remove_seat(&mut self, game: &mut Game, peer: PeerId) {
+        let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) else {
+            self.transport.disconnect(peer);
+            return;
+        };
+        let fallen = words::fallen(game, slot);
+        self.send(peer, &Message::NoSeat(NoSeat::Retired));
+        let _ = self.transport.flush();
+        self.to_computer(game, slot);
+        game.net.notice = Some((words::removed(&name_of(game, slot), fallen), NOTICE));
+    }
+
     /// C260: the host stops expecting `slot` after what it has, tells the others, and
     /// orders the realm to the computer, which every seat runs at one tick.
     fn to_computer(&mut self, game: &mut Game, slot: PlayerSlot) {
