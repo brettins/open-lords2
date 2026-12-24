@@ -26,6 +26,8 @@ mod amount_tests;
 mod alliance_tests;
 #[cfg(test)]
 mod castle_split_tests;
+#[cfg(test)]
+mod b294_tests;
 
 pub use admit::Claim;
 pub use orders::*;

@@ -35,7 +35,7 @@ pub fn grain_repaint_fields(
     map: &mut crate::map::CampaignMap,
 ) {
     let band = grain_stage_band(county, season);
-    if season != Season::Spring && quirks.is_fixed(Quirk::UnsownFieldLooksSown) {
+    if b294_shows(season) && quirks.is_fixed(Quirk::UnsownFieldLooksSown) {
         let paid = if quirks.is_fixed(Quirk::LostFieldCutsCropAgain) {
             county.fields_grain_standing
         } else {
@@ -49,6 +49,11 @@ pub fn grain_repaint_fields(
         crate::field::paint_tile(map, tile, painted);
         seen = true;
     }
+}
+
+/// B294 changes no Spring picture: the Spring sweep paints every grain tile either way. [D] ours, #109
+pub fn b294_shows(season: Season) -> bool {
+    season != Season::Spring
 }
 
 /// B294 fixed. `Grain_FieldShare` (`0x0044D281`) cuts the crop only while
