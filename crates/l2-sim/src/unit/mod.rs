@@ -120,6 +120,7 @@ pub struct BattleUnit {
     pub shots_wasted: u8,
     /// `+0x16`/`+0x18` the aim point `Formation_SendFigure` writes for a state-12 catapult
     /// (`00480000.c:3912-3913`); rides the runner's aim block, not this record's codec. `[V]`
+    /// not-encoded: written by the runner's aim block (`AIM_BIT`, `runner/save.rs`)
     pub aim: (i16, i16),
 }
 

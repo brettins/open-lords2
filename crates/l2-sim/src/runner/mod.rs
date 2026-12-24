@@ -203,6 +203,7 @@ pub struct Fighter {
     pub delay: u8,
     /// Figure `+0x28`/`+0x2A`, `tg2`: the cell a state-12 catapult fires at, seeded from the unit's
     /// aim point while zero (`BattleMan_StateEngineFire`, `00480000.c:1801-1805`). `[V]`
+    /// not-encoded: rides the runner's aim block (`AIM_BIT`, `runner/save.rs`), not this record's codec
     pub tg2: (u8, u8),
 }
 
