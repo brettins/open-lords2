@@ -14,7 +14,7 @@ use l2_game::screens::net_wait::NetWaitScreen;
 use std::time::{Duration, Instant};
 
 /// The process goes without a goodbye; every other seat shows whom it waits for.
-fn drop_seat(seats: &mut Vec<Seat>, assets: &Assets, i: usize) -> String {
+pub fn drop_seat(seats: &mut Vec<Seat>, assets: &Assets, i: usize) -> String {
     let name = seats[i].game.net.identity.as_ref().unwrap().name.clone();
     drop(seats.remove(i));
     let want = vec![name.clone()];
@@ -29,7 +29,7 @@ fn drop_seat(seats: &mut Vec<Seat>, assets: &Assets, i: usize) -> String {
 }
 
 /// Pumps everyone until `seat` has a session or its join failed.
-fn knock(seats: &mut Vec<Seat>, assets: &Assets, seat: Seat) -> Result<(), String> {
+pub fn knock(seats: &mut Vec<Seat>, assets: &Assets, seat: Seat) -> Result<(), String> {
     seats.push(seat);
     let t0 = Instant::now();
     while seats.last().unwrap().live.is_none() {
