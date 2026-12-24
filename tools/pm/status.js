@@ -1,8 +1,9 @@
 // Sets an issue's native Status (docs/agents.md *Issue status*).
-//   node tools/pm/status.js <issue> <status> [--of <kept issue>] [--needs-decision | --decided]
+//   node tools/pm/status.js <issue> <status> [--of <kept issue>] [--needs-decision | --decided] [--no-play-check]
 //   node tools/pm/status.js <issue> --needs-decision      the label alone
 // status: backlog todo progress review done not-planned duplicate. review also adds the label
-// `needs play check`; duplicate needs --of. GraphQL setIssueStatus, ids read from the repository.
+// `needs play check`; --no-play-check (a `Could not test` fact fix, #420) leaves it off and takes
+// it off an issue that has it. duplicate needs --of. GraphQL setIssueStatus, ids read from the repository.
 'use strict';
 
 const { execFileSync } = require('child_process');
@@ -54,17 +55,18 @@ function setStatus(it, name, of) {
 const label = (n, add, name) => gh(['issue', 'edit', String(n), '-R', REPO, add ? '--add-label' : '--remove-label', name]);
 
 function parseArgs(argv) {
-  const out = { issue: null, status: null, of: null, decide: null, extra: null };
+  const out = { issue: null, status: null, of: null, decide: null, noPlay: false, extra: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--of') out.of = argv[++i];
     else if (a === '--needs-decision') out.decide = true;
     else if (a === '--decided') out.decide = false;
+    else if (a === '--no-play-check') out.noPlay = true;
     else if (out.issue === null) out.issue = a;
     else if (out.status === null) out.status = a;
     else out.extra = a;
   }
-  const bad = (m) => { throw new Error(`${m}\nusage: node tools/pm/status.js <issue> <${Object.keys(NAMES).join('|')}> [--of <N>] [--needs-decision|--decided]`); };
+  const bad = (m) => { throw new Error(`${m}\nusage: node tools/pm/status.js <issue> <${Object.keys(NAMES).join('|')}> [--of <N>] [--needs-decision|--decided] [--no-play-check]`); };
   if (!/^\d+$/.test(out.issue || '')) bad('an issue number comes first');
   if (out.extra !== null) bad(`one status only, not also "${out.extra}"`);
   if (out.status !== null && !NAMES[out.status]) bad(`unknown status "${out.status}"`);
@@ -72,8 +74,14 @@ function parseArgs(argv) {
   if ((out.status === 'duplicate') !== (out.of !== null)) bad('duplicate goes with --of <kept issue>, and only it');
   if (out.of !== null && !/^\d+$/.test(out.of)) bad('--of takes an issue number');
   if (out.status === 'todo' && out.decide === true) bad('an issue waiting on a decision is never Todo');
+  if (out.noPlay && out.status !== 'review') bad('--no-play-check goes with review, and only it');
   delete out.extra;
   return out;
+}
+
+function reviewLabel(labels, noPlay) {
+  if (!noPlay) return 'add';
+  return labels.includes(PLAY) ? 'remove' : null;
 }
 
 function run(argv) {
@@ -89,8 +97,8 @@ function run(argv) {
   if (a.decide === false && it.labels.includes(DECIDE)) { label(a.issue, false, DECIDE); done.push(`- ${DECIDE}`); }
   if (a.status) {
     if (a.status === 'review') {
-      label(a.issue, true, PLAY);
-      done.push(`+ ${PLAY}`);
+      const op = reviewLabel(it.labels, a.noPlay);
+      if (op) { label(a.issue, op === 'add', PLAY); done.push(`${op === 'add' ? '+' : '-'} ${PLAY}`); }
       if (it.state !== 'OPEN') { gh(['issue', 'reopen', String(a.issue), '-R', REPO]); done.push('reopened'); }
     }
     setStatus(it, NAMES[a.status], of);
@@ -108,4 +116,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { parseArgs, info, setStatus, NAMES, PLAY, DECIDE, REPO };
+module.exports = { parseArgs, reviewLabel, info, setStatus, NAMES, PLAY, DECIDE, REPO };
