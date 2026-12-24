@@ -1,4 +1,4 @@
-{ "reviewed": "12e4c4afe59b9c102da7e2cbec208499501d9d90",
+{ "reviewed": "06c59318c71e9ed5cb45b29a318b3ae6941579b3",
   "date": "2026-12-23",
   "behaviours": [
     {"file": "crates/l2-sim/src/ai/world/methods/surfaces.rs", "line": 28, "address": "0x00496566", "verdict": "match", "note": ""},
