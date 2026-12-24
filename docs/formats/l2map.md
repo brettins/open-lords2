@@ -62,8 +62,9 @@ invariants the 44 shipped maps keep (custom-map county invariants, issue #49):
   `Castle_StampTile` (`0x0046826C`) and `Castle_ClearTile` (`0x00468349`) then work on tile offset 0:
   a castle ordered there is drawn on the map's top-left 2×2 `[I]`: `Castle_StampTile` has no zero guard `[V]`; the drawing follows, and the county's own plot is not built on.
 * **Three dwelling plots.** The fourth `dwellingPlots` slot (`+0x8C`) is never written and `Game_NewGame` zeroes the county records, so it is 0, tile 0 `[V]`.
-  `County_UpdateDwellings` (`0x004684C6`) walks all four slots, so tile 0 is raised or razed with the
-  county's population `[I]` (read from the function, not watched). Ours has no `County_UpdateDwellings` yet.
+  `County_UpdateDwellings` (`0x004684C6`) walks all four slots with no zero guard, so tile 0 is raised
+  or razed with the county's population `[V]` read from the function, not watched. Ours does the same
+  (`CampaignMap::update_dwellings`, #429).
 * **Five dwelling plots.** The fifth offset lands on `fieldProgress[0..2]` (`+0x90`, `u16[20]`).
   `County_CollectFieldTiles(1)` (`0x0046DA4B`) clears all twenty at new-game setup, after
   `Counties_PlaceSites` and before anything reads them, so the overrun is inert `[V]`; we drop the fifth.

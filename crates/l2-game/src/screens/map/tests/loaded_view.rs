@@ -35,3 +35,26 @@ fn a_loaded_map_draws_the_saves_tile_frames() {
         assert_eq!(out.get(x as usize, y as usize), Some((t[2], t[3])), "tile {tile}");
     }
 }
+
+/// County_UpdateDwellings 0x004684C6 writes `frame` beside `content`; a new game has no frame
+/// plane, so the plot is drawn from its content. Ablation: drop `add_dwelling_graphics` and no plot is drawn.
+#[test]
+fn a_dwelling_is_drawn_when_built_and_the_ground_when_razed() {
+    let save = l2_testkit::fixture!("battle-before.sav");
+    let mut game = crate::scenario::from_save(&save, l2_kingdom::tables::Tables::DEFAULT).unwrap();
+    game.kingdom.campaign.map.frame.clear();
+    let plots = game.kingdom.counties[1].dwelling_plots;
+    let assets = crate::game::Assets::placeholder();
+    for (wanted, built) in [(4, true), (0, false)] {
+        game.kingdom.campaign.map.update_dwellings(&plots, wanted);
+        let ctx = Ctx { game: &mut game, assets: &assets };
+        let out = MapScreen::tile_graphics(&ctx);
+        let map = &ctx.game.kingdom.campaign.map;
+        for &plot in plots.iter().filter(|&&p| p != 0) {
+            let t = plot as usize;
+            let (x, y) = l2_kingdom::map::coords(t);
+            let frame = if built { 0x3B } else { map.saved_frame[t] };
+            assert_eq!(out.get(x as usize, y as usize), Some((map.bank[t], frame)), "tile {t} built {built}");
+        }
+    }
+}

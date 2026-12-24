@@ -664,7 +664,9 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   save still loads, with no merge target and its castle link mended (`station::mend`).
 /// * 40 — `g_aiRallyRequest` and its point, 9 bytes in a last section, `ai_rally` (B295, #32). A 37, 38
 ///   or 39 save still loads, with no request set.
-pub const VERSION: u32 = 40;
+/// * 41 — county `+0x80`, the four dwelling plots (136 bytes), and the `savedFrame` plane (`+6`; 4 bytes
+///   empty, 4,100 full) in a last section, `dwellings` (#429). A 37 to 40 save finds its plots again from the map.
+pub const VERSION: u32 = 41;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;
@@ -693,6 +695,8 @@ pub enum LoadError {
     UnitCount(u32),
     /// The map's planes are not [`crate::map::MAP_TILES`] bytes each.
     MapSize(u32),
+    /// A dwelling plot off the map.
+    DwellingPlot(u16),
     /// More mercenary bands in play than there are bands.
     BandCount(u32),
     /// C311: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
@@ -730,6 +734,7 @@ impl core::fmt::Display for LoadError {
             LoadError::MapSize(n) => {
                 write!(f, "a map plane of {n} tiles, and the map is {}", crate::map::MAP_TILES)
             }
+            LoadError::DwellingPlot(t) => write!(f, "a dwelling plot at tile {t}, off the map"),
             LoadError::BandCount(n) => write!(
                 f,
                 "{n} mercenary bands in play, and there are {}",

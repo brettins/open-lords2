@@ -6842,7 +6842,7 @@
       "section": "map",
       "confidence": "verified",
       "signature": "void County_UpdateDwellings(int county, int wanted)",
-      "comment": "Raises or clears a dwelling on each of the four plots County_FindDwellingPlots found. Population_UpdateAll calls it once per county per season with wanted banded on population: 0 below 601, 1 below 1001, 2 below 1401, 3 below 1601, else 4. Each of the first `wanted` plots steps g_tiles[t].content one size up the ladder 0x13 -> 0x12 -> 0x11 -> 0x10 (frame 0x3C for the two small sizes, 0x3B for the two large), sets the bank to Town (0x0C) with bit 0x80 and sets flags bit 0x10; each plot beyond `wanted` is razed - frame restored from savedFrame, bank cleared back to base, flags bit 0x10 cleared, content 0. This answers maps-layers.md 8's open question about the four 0x10 plots. [V] - the razing branch reads savedFrame, the byte maps-layers.md 5.3 predicted exists for exactly this and for nothing else; had +0x80 not been the plot list it would restore an unrelated tile's terrain. Unit_BurnDwelling is the inverse: it drives 0x10 back to 0x13 on one plot."
+      "comment": "Raises or clears a dwelling on each of the four plots County_FindDwellingPlots found. Population_UpdateAll calls it once per county per season with wanted banded on population: 0 below 601, 1 below 1001, 2 below 1401, 3 below 1601, else 4. Each of the first `wanted` plots steps g_tiles[t].content up the ladder 0x13 -> 0x12 -> 0x11 -> 0x10, any other content going straight to 0x10 (frame 0x3B beside 0x10, 0x3C beside 0x11 and 0x12); it sets the bank to Town (0x0C) with bit 0x80 and sets flags bit 0x10; each plot beyond `wanted` is razed - frame restored from savedFrame, bank cleared back to base, flags bit 0x10 cleared, content 0. This answers maps-layers.md 8's open question about the four 0x10 plots. [V] - the razing branch reads savedFrame, the byte maps-layers.md 5.3 predicted exists for exactly this and for nothing else; had +0x80 not been the plot list it would restore an unrelated tile's terrain. Unit_BurnDwelling is the inverse: it drives 0x10 back to 0x13 on one plot."
     },
     {
       "addr": "0x004686A0",
@@ -14256,7 +14256,7 @@
       "name": "g_wallHitsRampart",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Damage accumulated against the rampart a figure is standing on (surface 5): +1 per frame per man in BattleMan_StateAttackWall, +20 in BattleMan_StateRamGate. At 5000 the cell becomes surface 4, the counter resets and 0x0055307C is bumped."
+      "comment": "Damage accumulated against the rampart a figure is standing on (surface 5): +1 per frame per man in BattleMan_StateAttackWall, +20 in BattleMan_StateRamGate. Past 5000 (5000 < counter) Wall_Smash opens the 9 x 9 around the attacker, joining it to the bailey as surface 5; the counter resets and 0x0055307C is bumped. A rampart breach adds nothing to either siege score."
     },
     {
       "addr": "0x00554090",
@@ -14578,7 +14578,7 @@
       "name": "g_wallHitsGate",
       "section": "battle",
       "confidence": "verified",
-      "comment": "The same accumulator for a figure attacking a cell that is not a rampart. At 20000 it breaches once and for all, raising g_siegeApproachScore and g_siegeBreachScore by 4 each. It is never reset, so a siege has exactly one of these breaches."
+      "comment": "The same accumulator for a figure attacking a cell that is not a rampart. Past 20000 (20000 < counter) it breaches once and Wall_Smash opens the 9 x 9, raising g_siegeApproachScore and g_siegeBreachScore by 4 each. It is never reset, so a siege has exactly one breach. A man's hit in BattleMan_StateAttackWall adds the same 4 again on every hit while the counter is past 20000; a ram in BattleMan_StateRamGate adds it once."
     },
     {
       "addr": "0x00568DA8",

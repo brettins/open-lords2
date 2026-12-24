@@ -39,7 +39,7 @@ pub(super) mod brush {
 /// and 55 —
 pub(super) const TOWN_FRAME_BASE: [(i32, u8); 3] = [(801, 47), (1201, 51), (i32::MAX, 55)];
 
-pub(crate) const TOWN_BANK: u8 = 0x0c;
+pub(crate) use l2_kingdom::map::BANK_TOWN as TOWN_BANK;
 
 /// `g_optScrollSpeed`'s shipped default, written by the options-defaults
 /// routine at `0x004AE310`. **[V]**

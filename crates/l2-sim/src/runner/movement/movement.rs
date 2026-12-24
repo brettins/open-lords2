@@ -14,6 +14,10 @@ mod engine;
 #[path = "tests_march.rs"]
 mod tests_march;
 
+#[cfg(test)]
+#[path = "tests_route_end.rs"]
+mod tests_route_end;
+
 impl BattleRunner {
     pub(crate) fn next_step(&self, i: usize) -> Option<Pos> {
         let f = &self.fighters[i];
@@ -24,7 +28,7 @@ impl BattleRunner {
         // `no_drawn_man_ever_jumps_half_a_cell_in_one_tick` sees.
         let (dx, dy) = match f.path.last() {
             Some(&wp) => (wp.x as i32 - f.x as i32, wp.y as i32 - f.y as i32),
-            // `Dir_FromDelta`, `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6423`) [V]; [D] C327: the original stands the frame a route ends (`:6604`); ours takes this arm at once
+            // [V] `BattleMan_Step` `0x0048F1DD`, `00480000.c:6423`: with `onRoute` clear the direction is the target's
             None => (f.target.0 as i32 - f.x as i32, f.target.1 as i32 - f.y as i32),
         };
         let facing = dir_from_delta(dx, dy)?;

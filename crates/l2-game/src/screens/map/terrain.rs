@@ -126,8 +126,35 @@ impl MapScreen {
     pub fn tile_graphics(ctx: &Ctx) -> campaign::Overrides {
         let mut out = Self::town_graphics(ctx);
         Self::add_field_graphics(ctx, &mut out);
+        Self::add_dwelling_graphics(ctx, &mut out);
         Self::add_saved_frames(ctx, &mut out);
         out
+    }
+
+    /// County_UpdateDwellings 0x004684C6 and Unit_BurnDwelling 0x00468AE2 write `frame` with `content`.
+    fn add_dwelling_graphics(ctx: &Ctx, out: &mut campaign::Overrides) {
+        use l2_kingdom::map::{dwelling_frame, flags, terrain};
+        let slot = ctx.assets.slot(ctx.game.map_slot);
+        let k = &ctx.game.kingdom;
+        let map = &k.campaign.map;
+        for id in k.county_ids() {
+            for &plot in &k.counties[id].dwelling_plots {
+                let t = plot as usize;
+                let (x, y) = l2_kingdom::map::coords(t);
+                let (x, y) = (x as usize, y as usize);
+                let content = map.terrain[t];
+                if map.flags[t] & flags::PLOT != 0 {
+                    if (terrain::DWELLING..=terrain::DWELLING_BURNT).contains(&content) {
+                        out.set(x, y, map.bank[t], dwelling_frame(content));
+                    }
+                } else if content == 0 {
+                    let file = || slot.as_ref().map(|s| s.at(Plane::GfxIndex, x, y));
+                    if let Some(ground) = map.saved_frame.get(t).copied().or_else(file) {
+                        out.set(x, y, map.bank[t], ground);
+                    }
+                }
+            }
+        }
     }
 
     /// `FUN_0046DBF5` / `FUN_0046DD34` over the lattice; sea is `g_tiles[t].flags & 4`.
@@ -196,6 +223,11 @@ impl MapScreen {
         }
         for &f in &map.frame {
             h = (h ^ u64::from(f)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        let k = &ctx.game.kingdom;
+        for &t in k.county_ids().flat_map(|id| &k.counties[id].dwelling_plots) {
+            let t = t as usize;
+            h = (h ^ u64::from(map.terrain[t]) ^ u64::from(map.flags[t]) << 8).wrapping_mul(0x0000_0100_0000_01b3);
         }
         h
     }

@@ -41,6 +41,7 @@ fn pair(a_troop: Troop, b_troop: Troop, gap: u8) -> BattleRunner {
             moat_load: 0,
             polar: 0,
             hand: 0,
+            route_spent: false,
             corpse: 0,
             delay: 0,
             tg2: (0, 0),

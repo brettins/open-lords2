@@ -166,6 +166,7 @@ pub(crate) fn county_reset(id: usize) -> CountyState {
         },
         industry_share: reset::INDUSTRY_SHARE,
         field_tiles: [0; MAX_FIELDS],
+        dwelling_plots: [0; l2_kingdom::map::DWELLING_PLOTS],
         farm_style: (id & 1) as u8,
         purse: 0,
         merchant_count: 0,

@@ -93,6 +93,7 @@ impl Scenario {
                 labour_share: _,
                 industry_share: _,
                 field_tiles: _,
+                dwelling_plots: _,
                 farm_style: _,
                 purse,
                 merchant_count,

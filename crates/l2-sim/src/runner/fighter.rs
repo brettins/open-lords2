@@ -4,6 +4,11 @@ impl Fighter {
     pub(super) fn pos(&self) -> Pos {
         Pos::new(self.x, self.y)
     }
+    /// [V] `onRoute = 0` (`00480000.c:6444`, `:6453`, `:6484`, `:3925`, `:5111`), and clears the route.
+    pub(crate) fn drop_route(&mut self) {
+        self.path.clear();
+        self.route_spent = false;
+    }
     pub(super) fn at_target(&self) -> bool {
         (self.x, self.y) == self.target
     }

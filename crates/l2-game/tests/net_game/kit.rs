@@ -8,7 +8,7 @@ use l2_game::game::Assets;
 use l2_game::net::{self, Driver, Identity, InstallId, Live, Phase, Request};
 use l2_game::{turn, Game};
 use l2_kingdom::tables::Tables;
-use l2_net::Tick;
+use l2_net::{PeerId, TcpTransport, Tick};
 use std::time::{Duration, Instant};
 
 const PATIENCE: Duration = Duration::from_secs(30);
@@ -90,6 +90,12 @@ impl Seat {
             }
         }
     }
+}
+
+/// A bare connection to a host's port, with no lobby behind it.
+pub fn raw(port: u16) -> TcpTransport {
+    let addr = format!("127.0.0.1:{port}").parse().unwrap();
+    TcpTransport::connect_timeout(addr, PeerId(0), Duration::from_secs(3)).expect("a connection")
 }
 
 /// The host and its port, once its listener is up.

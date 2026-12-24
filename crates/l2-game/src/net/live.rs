@@ -233,6 +233,7 @@ impl Live {
         loop {
             self.note_strangers();
             let Some((peer, bytes)) = self.transport.poll() else { break };
+            self.mark_joined();
             let Ok(message) = decode_all::<Message>(&bytes) else { continue };
             if self.is_host() {
                 self.from_joiner(game, peer, message, &bytes);
@@ -274,7 +275,7 @@ impl Live {
                 self.dropped(&[peer]);
             }
             Message::Join(j) => self.knock(game, peer, &j),
-            Message::Leaving => self.leaving(game, peer),
+            Message::Leaving if self.is_seated(peer) => self.leaving(game, peer),
             _ => {}
         }
     }

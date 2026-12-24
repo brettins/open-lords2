@@ -260,6 +260,8 @@ pub struct CountyState {
     pub labour_share: [i32; JOB_COUNT - 1],
     pub industry_share: i32,
     pub field_tiles: [u16; MAX_FIELDS],
+    /// `+0x80` — the four dwelling plots, as tile indices.
+    pub dwelling_plots: [u16; l2_kingdom::map::DWELLING_PLOTS],
     /// `+0x1FE` — how this county farms. See [`FARM_STYLE`]: it is read by the
     /// neutral counties' own AI pass and was left at zero on every load until
     /// the map constructor made the omission visible.

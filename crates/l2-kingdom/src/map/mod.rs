@@ -6,6 +6,8 @@ pub use castle::*;
 mod campaign;
 mod cost;
 pub use cost::*;
+mod dwelling;
+pub use dwelling::*;
 
 
 pub const MAP_DIM: usize = 64;
@@ -69,8 +71,7 @@ pub mod terrain {
     pub const DWELLING: u8 = 0x10;
 
     /// `Unit_BurnDwelling` (`0x00468AE2`) writes `content = 0x13` over a `0x10`
-    /// plot and `frame = 0x3C` beside it; the frame is the renderer's and this
-    /// crate carries no frame plane.
+    /// plot and `frame = 0x3C` beside it ([`super::dwelling_frame`]).
     ///
     /// `[V]` and it is the *only* writer of this value: `County_UpdateDwellings`
     /// (`0x004684C6`) never leaves a live dwelling at `0x13` — every branch
@@ -124,10 +125,17 @@ pub struct CampaignMap {
     pub county: Vec<u8>,
     /// Byte `+3`, the frame `Map_DrawTile` (`0x004063C1`) blits. Empty unless read from a save [I].
     pub frame: Vec<u8>,
+    /// Byte `+6`, `savedFrame`: `County_FindDwellingPlots` (`0x00468C41`) copies a plot's `frame` here and razing puts it back.
+    /// Empty unless a save or a new game fills it.
+    pub saved_frame: Vec<u8>,
 }
 
 pub const BANK_SELECTOR: u8 = 0x1C;
 pub const BANK_MOUNTAIN: u8 = 0x04;
+pub const BANK_ROADS: u8 = 0x08;
+pub const BANK_TOWN: u8 = 0x0C;
+/// `bank & 0x80`: `FUN_00405EB5` calls `Sprite_TopIt` on the tile.
+pub const BANK_OVERLAY: u8 = 0x80;
 
 impl Default for CampaignMap {
     fn default() -> Self {

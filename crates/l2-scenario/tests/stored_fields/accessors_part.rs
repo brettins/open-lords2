@@ -55,6 +55,7 @@ pub(super) fn accessors() -> Vec<(&'static str, Get)> {
         at("County+0x05C", |k, i, e| k.counties[i].neighbours[e] as i64),
         at("County+0x06C", |k, i, _| k.counties[i].anchor_x as i64),
         at("County+0x06D", |k, i, _| k.counties[i].anchor_y as i64),
+        at("County+0x080", |k, i, e| k.counties[i].dwelling_plots[e] as i64 * 8),
         at("County+0x090", |k, i, e| k.counties[i].field_progress[e] as i64),
         at("County+0x0B8", |k, i, _| k.counties[i].pop_band as i64),
         at("County+0x0B9", |k, i, _| k.counties[i].tax_rate as i64),

@@ -2094,8 +2094,8 @@ interchangeable:
 
 | | counter | fed when | threshold | effect |
 |---|---|---|---:|---|
-| rampart | `g_wallHitsRampart` `0x00554034` | the figure stands on surface **5** — the bailey, or a stretch already opened (§3.2) | 5,000 | **`Wall_Smash` opens the whole 9 × 9 around the attacker**, the counter **resets**, `_DAT_0055307C` + 1 |
-| gate | `g_wallHitsGate` `0x00568DA4` | anything else | 20,000 | one-shot: `_DAT_00569588` = 1, the **same 9 × 9** comes down, and `g_siegeApproachScore` and `g_siegeBreachScore` both + 4 |
+| rampart | `g_wallHitsRampart` `0x00554034` | the figure stands on surface **5** — the bailey, or a stretch already opened (§3.2) | 5,000 (`5000 <`) | **`Wall_Smash` opens the whole 9 × 9 around the attacker**, the counter **resets**, `_DAT_0055307C` + 1; **no score** |
+| gate | `g_wallHitsGate` `0x00568DA4` | anything else | 20,000 (`20000 <`) | one-shot: `_DAT_00569588` = 1, the **same 9 × 9** comes down, and `g_siegeApproachScore` and `g_siegeBreachScore` both + 4; a man's hit adds the 4 again every time while the counter is past 20,000, a ram's does not (`BattleMan_StateAttackWall`, `BattleMan_StateRamGate`) |
 
 > **Both thresholds call `FUN_0049694F(mapX, mapY, 4)` — `Wall_Smash` — and this row used to say
 > *"that patch becomes surface 4"*, which is wrong twice.** It is not one patch: the radius is 4,
@@ -2108,8 +2108,8 @@ interchangeable:
 > `_DAT_0055307C` is not the moat flag either — see §14.3c.
 
 A man on foot adds **1** per frame; a battering ram in state 14 adds **20**. So
-one ram opens a gate in a thousand frames where a lone swordsman needs twenty
-breaches; the rampart counter does, so a wall can be chewed through repeatedly.
+one ram opens a gate in a thousand and one frames where a lone swordsman needs twenty thousand and one.
+The gate breaks once; the rampart counter resets, so a wall can be chewed through repeatedly.
 Surface 4 is what `Siege_FindCellSurface4` then hunts for, which is how the
 order layer learns the wall is down.
 

@@ -44,6 +44,25 @@ fn only_an_install_with_no_file_is_still_to_be_asked() {
     assert!(decode(&encode(&answered)).experience_asked);
 }
 
+/// #404. Ablation: write the card as `Enhanced` always, or skip `carry_forward` in `decode`.
+#[test]
+fn a_card_chosen_before_a_fix_joined_it_is_the_card_after_a_reload() {
+    use crate::game::Experience;
+    let mut p = Prefs::default();
+    Experience::Enhanced.apply(&mut p);
+    let mut thumbs = Prefs::default();
+    thumbs.screen_fixes.set_fixed("thumbs_down_closes_split_prompt", true);
+    let before_b94 = encode(&p).replace(&format!(",{}", crate::game::fixes::ids(&thumbs)), "");
+    assert_ne!(before_b94, encode(&p));
+    assert!(before_b94.contains("Experience=Enhanced"));
+    assert_eq!(Experience::of(&decode(&before_b94)), Some(Experience::Enhanced));
+    Experience::Enhanced.apply(&mut p);
+    p.fixes.set_reproduced(l2_net::Quirk::DeadHumanCanStillWin, true);
+    let by_hand = encode(&p);
+    assert!(by_hand.contains("Experience=Custom"));
+    assert_eq!(decode(&by_hand), p);
+}
+
 /// The shipped `lords2.inf`, 0x468 bytes, is the layout `Kept` cites.
 #[test]
 fn the_shipped_block_holds_the_fields_where_kept_says() {

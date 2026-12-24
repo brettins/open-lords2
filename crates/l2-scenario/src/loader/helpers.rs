@@ -30,12 +30,20 @@ pub(super) fn read_field_tiles(s: &CountyStored) -> [u16; MAX_FIELDS] {
     tiles
 }
 
+/// County `+0x80` — four byte offsets into `g_tiles`, read by `County_UpdateDwellings` (`0x004684C6`).
+/// [D] an offset outside `g_tiles` reads as tile 0; the original indexes with it unchecked.
+pub(super) fn read_dwelling_plots(s: &CountyStored) -> [u16; l2_kingdom::map::DWELLING_PLOTS] {
+    let tiles = 0..(MAP_TILES as i32 * TILE_STRIDE as i32);
+    s.dwelling_plots.map(|offset| if tiles.contains(&offset) { (offset / TILE_STRIDE as i32) as u16 } else { 0 })
+}
+
 pub(super) fn read_map(save: &Save) -> Result<CampaignMap, SaveError> {
     let mut terrain = vec![0u8; MAP_TILES];
     let mut flags = vec![0u8; MAP_TILES];
     let mut bank = vec![0u8; MAP_TILES];
     let mut county = vec![0u8; MAP_TILES];
     let mut frame = vec![0u8; MAP_TILES];
+    let mut saved_frame = vec![0u8; MAP_TILES];
     for tile in 0..MAP_TILES {
         let t = save.tile(tile)?;
         terrain[tile] = t[0];
@@ -43,11 +51,13 @@ pub(super) fn read_map(save: &Save) -> Result<CampaignMap, SaveError> {
         bank[tile] = t[TILE_BANK];
         county[tile] = t[7];
         frame[tile] = t[3];
+        saved_frame[tile] = t[6];
     }
     let mut map = CampaignMap::from_planes(&terrain, &flags, &bank, &county)
         .expect("four planes of MAP_TILES bytes each");
     // Map_DrawTile 0x004063C1: DAT_005c9288 = g_tiles[t].frame, save block 0 [V].
     map.frame = frame;
+    map.saved_frame = saved_frame;
     Ok(map)
 }
 

@@ -160,6 +160,7 @@ impl Scenario {
                 c.industry[slot].next_season = s.next_season;
             }
             c.field_tiles = s.field_tiles;
+            c.dwelling_plots = s.dwelling_plots;
             c.fertility = s.fertility;
             c.weather = s.weather;
             c.dryness = s.dryness;

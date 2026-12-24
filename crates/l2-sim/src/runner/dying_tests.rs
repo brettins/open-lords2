@@ -189,7 +189,7 @@ fn a_man_cut_down_is_freed_eighty_one_frames_on_a_man_burnt_eighty() {
 
 /// `BattleMan_Step` (`00480000.c:6507`) latches a digger on `state == 9 && DAT_004EEA94 == 2`, the
 /// refused cell's surface (`Cell_TryEnter`, `00490000.c:270`): water only.
-/// Ablation: drop the surface test in `enter_cell` and the first assert is red.
+/// Ablation: drop the surface test in `refuse_step` and the first assert is red.
 #[test]
 fn a_digger_latches_only_the_water_he_is_refused() {
     let mut r = fight(0x5EED);
@@ -203,6 +203,79 @@ fn a_digger_latches_only_the_water_he_is_refused() {
     r.enter(0, ahead);
     assert_eq!(r.fighters[0].moat_cell, None, "a refusal on dry ground is no ditch");
     r.field.cells[cell].surface = crate::siege::SURFACE_WATER;
+    r.enter(0, ahead);
+    assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
+}
+
+/// [V] The latch arm is `onRoute = 0` too (`00480000.c:6506`). Ablation, run: `drop_route` back to `path.clear()` in `refuse_step`; the spent route stays.
+#[test]
+fn a_digger_who_latches_a_ditch_forgets_his_spent_route() {
+    let mut r = fight(0x5EED);
+    let sim = r.fighters[0].sim;
+    let (x, y) = (r.fighters[0].x, r.fighters[0].y);
+    let cell = y as usize * DIM + x as usize + 1;
+    r.occupant[cell] = None;
+    r.field.cells[cell].flags |= crate::terrain::flag::BLOCKED;
+    r.field.cells[cell].surface = crate::siege::SURFACE_WATER;
+    r.sim.figures[sim].state = State::FillingMoat;
+    r.fighters[0].route_spent = true;
+    r.enter(0, Pos::new(x + 1, y));
+    assert!(!r.fighters[0].route_spent);
+}
+
+/// `Cell_TryEnter` (`00490000.c:270`) writes the surface before an elevation refusal (`:279-284`) and
+/// `BattleMan_Step` latches on its answer 2 (`00480000.c:6504-6507`). Ablation: `request_path` for
+/// `refuse_step` at the elevation test in `enter_cell` and this is red. (#398)
+#[test]
+fn a_digger_latches_the_water_he_is_refused_by_elevation() {
+    let mut r = fight(0x5EED);
+    let sim = r.fighters[0].sim;
+    let (x, y) = (r.fighters[0].x, r.fighters[0].y);
+    let ahead = Pos::new(x + 1, y);
+    let cell = y as usize * DIM + x as usize + 1;
+    r.occupant[cell] = None;
+    r.field.cells[cell].surface = crate::siege::SURFACE_WATER;
+    r.field.cells[cell].elevation = r.field.cells[cell - 1].elevation + 3;
+    r.sim.figures[sim].state = State::FillingMoat;
+    r.enter(0, ahead);
+    assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
+}
+
+fn digger_at_water(r: &mut BattleRunner) -> (Pos, usize) {
+    let sim = r.fighters[0].sim;
+    let (x, y) = (r.fighters[0].x, r.fighters[0].y);
+    let cell = y as usize * DIM + x as usize + 1;
+    r.field.cells[cell].surface = crate::siege::SURFACE_WATER;
+    r.sim.figures[sim].state = State::FillingMoat;
+    (Pos::new(x + 1, y), cell)
+}
+
+/// `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6472`): a friend of another unit on the cell answers 3.
+/// Ablation: `request_path` for `refuse_step` at the tail of `friendly_step`. (#398)
+#[test]
+fn a_digger_latches_the_water_a_friend_of_another_unit_stands_on() {
+    let mut r = fight(0x5EED);
+    let (ahead, cell) = digger_at_water(&mut r);
+    let side = r.fighters[0].side;
+    let friend = (0..r.fighters.len())
+        .find(|&j| j != 0 && r.fighters[j].side == side && r.unit_of(j) != r.unit_of(0))
+        .unwrap();
+    r.occupant[cell] = Some(friend as u16);
+    r.enter(0, ahead);
+    assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
+}
+
+/// `BattleMan_Step` (`00480000.c:6481`, `:6502`): a dead enemy on the cell answers 3.
+/// Ablation: drop the `refuse_step` in the dead-enemy arm of `enter_cell`. (#398)
+#[test]
+fn a_digger_latches_the_water_a_dead_enemy_lies_on() {
+    let mut r = fight(0x5EED);
+    let (ahead, cell) = digger_at_water(&mut r);
+    let side = r.fighters[0].side;
+    let foe = (0..r.fighters.len()).find(|&j| r.fighters[j].side != side).unwrap();
+    let sim = r.fighters[foe].sim;
+    r.sim.figures[sim].state = State::Dead;
+    r.occupant[cell] = Some(foe as u16);
     r.enter(0, ahead);
     assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
 }

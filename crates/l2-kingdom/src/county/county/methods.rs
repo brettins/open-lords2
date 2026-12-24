@@ -107,6 +107,7 @@ impl County {
             event_grain_pct: 0,
             event_herd_pct: 0,
             field_tiles: [0; MAX_FIELDS],
+            dwelling_plots: [0; crate::map::DWELLING_PLOTS],
             pasture_cursor: 0,
             blight_cursor: 0,
             fields_fallow: 0,

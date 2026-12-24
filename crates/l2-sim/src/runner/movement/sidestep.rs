@@ -22,6 +22,10 @@ mod tests_swap_arm;
 #[path = "tests_swap_loop.rs"]
 mod tests_swap_loop;
 
+#[cfg(test)]
+#[path = "tests_engine_route.rs"]
+mod tests_engine_route;
+
 impl BattleRunner {
     /// **`FUN_004904EC` (`0x004904EC`) — a blocked man side-steps.** He
     /// re-derives the direction to his target and tries it and its rotations,
@@ -104,7 +108,7 @@ impl BattleRunner {
         // (`0x0048F1DD`) clears it as the first statement under `local_10 == 2
         // || local_10 == 3`, before `FUN_004904EC`, and again before
         // `BattleMen_SwapPlaces` in the friendly arm. **[V]**, decompiled.
-        self.fighters[i].path.clear();
+        self.fighters[i].drop_route();
         // **The side-step comes first** — before the cooldown, before `barred`,
         // before any search: `DAT_00554474 = FUN_004904EC(); if (DAT_00554474
         // != 8) local_10 = 1;`, and `local_10 == 1` is the tail that moves him.
@@ -132,11 +136,19 @@ impl BattleRunner {
                 grid.blocked[c] = true;
             }
         }
+        // Path_BuildBlockedMap 0x00471F45 00470000.c:899-907 marks same-owner men, not same-side, and tests same unit [V]; ours [D] C328
         for (c, occ) in self.occupant.iter().enumerate() {
             if let Some(o) = occ {
                 if self.fighters[*o as usize].side == side && *o as usize != i {
                     grid.occupied[c] = true;
                 }
+            }
+        }
+
+        // Path_BuildBlockedMap 0x00471F45 00470000.c:909-954 [V]
+        for f in &self.fighters {
+            if self.sim.figures[f.sim].owner != 0 && crate::fire::is_engine(f.troop) {
+                grid.occupy_around_engine(f.pos());
             }
         }
 
@@ -238,10 +250,10 @@ impl BattleRunner {
     /// The **wait** is what makes the refusals mean anything: a man whose swap
     /// his own unit refuses stands a frame or two in formation and asks for no
     /// route.
-    pub(crate) fn friendly_step(&mut self, i: usize, other: usize) {
+    pub(crate) fn friendly_step(&mut self, i: usize, other: usize, dst: usize) {
         if self.is_alive(other) && self.unit_of(i) == self.unit_of(other) {
             // `cur.onRoute = 0`, `00480000.c:6444`, ahead of the call.
-            self.fighters[i].path.clear();
+            self.fighters[i].drop_route();
             match self.swap_verdict(i, other) {
                 2 => return self.swap_places(i, other),
                 0 => {
@@ -256,8 +268,8 @@ impl BattleRunner {
                 _ => {}
             }
         }
-        // `local_10 = 3`, `00480000.c:6463`: the side-step, then the search.
-        self.request_path(i)
+        // `local_10 = 3`, `BattleMan_Step` (`0x0048F1DD`) `00480000.c:6463`: the digger's latch, else the side-step and the search.
+        self.refuse_step(i, dst)
     }
 
     /// **`BattleMen_SwapPlaces` (`0x0049005F`) as its answer**: 2 exchange, 0

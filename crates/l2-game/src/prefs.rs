@@ -88,6 +88,8 @@ const KEYS: &[(&str, &str)] = &[
 const CONTROLS_KEY: &str = "BattleControls";
 /// [D] ours, C315: `docs/bugs.md` entries, comma separated.
 const FIXES_KEY: &str = "Fixes";
+/// [D] ours, C315, #404: the card the rows read as when saved, or `Custom`.
+const EXPERIENCE_KEY: &str = "Experience";
 
 /// `g_diploLetterDraft` (`0x0053F2B8`): four buffers of 200 bytes.
 pub const LETTER_BYTES: usize = 200;
@@ -265,6 +267,8 @@ pub fn encode(p: &Prefs) -> String {
     }
     out.push_str(&format!("{CONTROLS_KEY}={}\t; ours, C272\n", p.battle_controls.name()));
     out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
+    let card = crate::game::Experience::of(p).map_or("Custom", |e| e.name());
+    out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
     if let Some(on) = p.minimap_view {
         out.push_str(&format!("MinimapView={}\t; ours, C307\n", i32::from(on)));
     }
@@ -275,12 +279,17 @@ pub fn encode(p: &Prefs) -> String {
     out
 }
 
+fn before_comment(value: &str) -> &str {
+    value.split(';').next().unwrap_or("")
+}
+
 /// `Options_SetDefaults` then the file over it, then `Options_Validate`:
 /// a wrong or missing `Magic` keeps the defaults whole.
 pub fn decode(text: &str) -> Prefs {
     // C315: a file from before the question is an install already set up, and is not asked.
     let mut p = Prefs { experience_asked: true, ..Prefs::default() };
     let mut magic = None;
+    let mut card = crate::game::Written::Absent;
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
@@ -288,19 +297,23 @@ pub fn decode(text: &str) -> Prefs {
             continue;
         }
         if key == CONTROLS_KEY {
-            let name = value.split(';').next().unwrap_or("");
+            let name = before_comment(value);
             p.battle_controls = crate::game::BattleControls::from_name(name).unwrap_or_default();
             continue;
         }
         if key == FIXES_KEY {
-            crate::game::fixes::read(&mut p, value.split(';').next().unwrap_or(""));
+            crate::game::fixes::read(&mut p, before_comment(value));
+            continue;
+        }
+        if key == EXPERIENCE_KEY {
+            card = crate::game::Written::parse(before_comment(value));
             continue;
         }
         if key == "InstallId" {
             p.install = crate::net::InstallId::from_hex(value).unwrap_or_default();
             continue;
         }
-        let value = value.split(';').next().unwrap_or("").trim();
+        let value = before_comment(value).trim();
         let Ok(v) = value.parse::<i32>() else { continue };
         if key == "Magic" {
             magic = Some(v);
@@ -308,6 +321,7 @@ pub fn decode(text: &str) -> Prefs {
             set(&mut p, key, v);
         }
     }
+    crate::game::carry_forward(&mut p, card);
     if magic == Some(MAGIC) { p } else { Prefs::default() }
 }
 

@@ -13502,6 +13502,11 @@ prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs in
 player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
 "In use" is read off the prefs, so over a loaded save it names the player's choice, not that
 save's rules.
+**A fix joining Enhanced does not strand the player who chose it** (#404). `prefs.ini` also writes
+`Experience=` (the card the rows read as when saved, or `Custom`). `game::carry_forward` runs at load: a
+file naming Enhanced whose list is within today's gets today's; `Custom` is left alone; a file from before the key
+is brought up only when its list is exactly one of the three Enhanced lists `main` wrote before the key (`PAST_ENHANCED`, 2026-12-22 to 2026-12-24).
+`[D]` A fix switched off by hand on one of the first two lists is lost: the file cannot tell it from the list. A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more, for a file with the key or with one of the three lists.
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
@@ -13610,10 +13615,18 @@ Tests: `tests/right_column/overlays_part.rs`, `tests/screens_map/structures_test
 **C327 — A man or engine with no route turns by the sign of each axis, not a snap to a straight line past 2:1 (#379).**
 `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6423`), `BattleMan_NextPathDir` (`0x00491A34`) and `BattleMan_PickStepDir` (`FUN_004904EC`, `00490000.c:107`) all take their direction from `Dir_FromDelta`
 (`0x0046F434`), the sign of each axis `[V]`. `dir_from_delta` is that; `next_step` and the men's side-step use it. `Path_LineIsClear` (`0x004710F2`, `00470000.c:467-500`) seeds its walk the same way, so `Grid::walk_line` uses it too `[V]`. `facing_from_delta` snaps to a straight line past 2:1 and stays for missiles
-(`Missile_Spawn` takes `Dir_FromDelta`, `00460000.c:8682`, then `Missile_SetupLine` snaps it, B324), the oil stream and the melee turn; `[I]` none of those is read further. `[I]` when a route runs out the original
-spends one frame on `BattleMan_NextPathDir`'s 8 before the no-route arm (`00480000.c:6604`); ours takes the arm at once.
+(`Missile_Spawn` takes `Dir_FromDelta`, `00460000.c:8682`, then `Missile_SetupLine` snaps it, B324), the oil stream and the melee turn; `[I]` none of those is read further.
 Effect: a man ten cells east and one south goes south-east first. The 848-man siege ends three ways by seed (85-110): a break-in, the besieger annihilated, or a stall (#395).
 `the_same_besieger_breaks_into_an_idle_garrison…` pins seed 96, a break-in; its old seed 99 broke in under the snap and ends in annihilation now. Traced at seeds 90 and 97: a man's route starts inside a
 parked ram's 3 x 3 and is refused every 64 frames, `[V]` in our run; the other five stalls are not traced, and the original is `[I]`, though `Path_BuildTerrainTemplate` (`0x00471C1F`) keeping `0x80` out of the path
-map is `[V]`. The "bleeds the besieger" assertion went with the seed: seed 96 leaves most of the groups alive. Filed: the one-frame wait after a route runs out, `[I]` (#399); the tie-break of `Path_Extract` (#400).
-Tests: `facing::tests`, `runner/movement/tests_march.rs`, `pathfind/tests_part.rs`, `engine_step_tests.rs`, each ablated.
+map is `[V]`. The "bleeds the besieger" assertion went with the seed: seed 96 leaves most of the groups alive. Followed up: a spent route gives the man a standing frame `[I]` (`Fighter::route_spent`: `onRoute` still set when `BattleMan_NextPathDir` answers 8, `00480000.c:6422-6430`, `:6604`; #399), and
+`Path_Extract` walks the neighbours in facing order and on a tie takes the one `Dir_FromDelta` names toward the start (`00470000.c:1068-1083`, `[V]`; #400). `route_spent` rides bit 6 of the `polar` byte, so an older save reads 0.
+Tests: `facing::tests`, `runner/movement/tests_march.rs`, `pathfind/tests_part.rs`, `engine_step_tests.rs`, `tests_route_end.rs`, `pathfind/tests_extract.rs`, each ablated.
+
+**C328 — A route is planned round an engine's eight neighbours, as `Path_BuildBlockedMap` does (#395).**
+`Path_BuildBlockedMap` (`0x00471F45`, `00470000.c:909-954`) writes 998 on the eight cells around every engine with an owner, whoever owns it,
+and the write lands over terrain's 999 `[V]`. `Grid::occupy_around_engine` is that; `request_path_with` calls it, and `search_with` and `walk_line` let a 998 stand over a 999. State 13 spares two of the four orthogonal cells by `polarDirc`; no write of it turns up in the decompilation `[I]`.
+Before, ours marked only an engine's own cell, so a man's route began inside a parked ram's 3 x 3, `Cell_TryEnter` (`0x00490A44`) refused it, and he asked again every 64 frames: 12 of the 26 seeds 85-110 ran past 200,000 frames. None does now (7 break in, 19 end with the besieger annihilated).
+The original does not stall there: its search never hands a man a route through the 3 x 3 `[I]`. `[D]` a man's cell is marked here for the same side where the original marks the same owner (`00470000.c:899-907`), and its same-unit test (`frameScratch == 0`) is not reproduced: ours keeps no owner per cell, and the difference only adds blocked centre cells a mover refuses anyway `[I]`.
+Effect on a pinned test: `one_modern_order_takes_the_flag_with_the_garrison_standing` loses its ram. With the ram the flag falls at frame 4673 with 12 of 160 defenders left, not 104 at 4277; the ram wanders and up to 21 men have no route `[V]` in our run. Whether that is faithful is unread `[I]`. With the tower alone the flag falls with 129 defenders left, and with 0 when `keep_men_on_the_flag` is ablated.
+Tests: `tests_engine_route.rs`, `pathfind::tests_marks`, `outcomes.rs::a_parked_ram_does_not_stall_the_siege`, each ablated.

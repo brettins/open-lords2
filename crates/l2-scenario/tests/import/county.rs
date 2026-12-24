@@ -204,3 +204,29 @@ fn the_county_panels_three_numbers_survive_the_import() {
 }
 
 
+
+/// `County_UpdateDwellings` (`0x004684C6`) over every real save: the built plots are the first n,
+/// and running it again with n changes no byte of the map. Ablation: `BANK_TOWN` → `BANK_ROADS` in `update_dwellings`.
+#[test]
+fn every_save_s_dwellings_are_what_county_update_dwellings_leaves() {
+    use l2_kingdom::map::{flags, terrain};
+    let (mut built_total, mut saves) = (0, 0);
+    for f in l2_testkit::saves!() {
+        let Ok(s) = Scenario::from_save(&f.save) else { continue };
+        let k = s.kingdom(1);
+        saves += 1;
+        for id in s.county_ids() {
+            let plots = k.counties[id].dwelling_plots;
+            let map = &k.campaign.map;
+            let built = plots
+                .iter()
+                .take_while(|&&t| map.flags[t as usize] & flags::PLOT != 0 && map.terrain[t as usize] == terrain::DWELLING)
+                .count();
+            built_total += built;
+            let mut again = map.clone();
+            again.update_dwellings(&plots, built);
+            assert!(again == *map, "{} county {id}: {built} built", f.label());
+        }
+    }
+    assert!(built_total > 0, "{saves} saves and not one dwelling standing");
+}

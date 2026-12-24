@@ -7,6 +7,7 @@ use super::super::*;
 use super::super::handlers::*;
 use super::super::tests::*;
 use crate::figure::{Figure, State};
+use crate::formation::WEAPON_CLASS;
 use crate::troop::Troop;
 use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
 use l2_net::Pcg32;
@@ -15,9 +16,22 @@ impl World<'_> {
     /// `Missile_FindTarget` (`0x004956CC`), reduced to what the order handlers
     /// need of it.
     pub(crate) fn find_missile_target(&self, shooter: usize, range: i32, restrict: usize) -> Option<usize> {
+        self.best_target(shooter, range, restrict, |_, score| score)
+    }
+
+    /// The scan all three `Missile_FindTarget*` share (`0x004956CC`, `0x00495956`, `0x00495C41`): the
+    /// lowest score under `0xA0` among the enemies in a box of `range`, the first on a tie. A siege
+    /// engine scores +35 and is skipped by a man without a missile weapon; `weigh` rescores the rest. `[V]`
+    fn best_target(
+        &self,
+        shooter: usize,
+        range: i32,
+        restrict: usize,
+        weigh: impl Fn(&Figure, i32) -> i32,
+    ) -> Option<usize> {
         let me = &self.figures[shooter];
         let mine = me.owner;
-        let melee_only = !matches!(me.troop, Troop::Crossbowmen | Troop::Archers | Troop::Catapults);
+        let melee_only = WEAPON_CLASS[me.troop.index()] == 0;
         let &(sx, sy) = self.positions.get(shooter)?;
         let (sx, sy) = (sx as i32, sy as i32);
         let mut best: Option<(i32, usize)> = None;
@@ -37,17 +51,13 @@ impl World<'_> {
             if dx > range || dy > range {
                 continue;
             }
-            let mut score = (dx + dy).min(160);
-            if f.troop.is_siege() {
-                score += 35;
-            }
-            if best.is_none_or(|(b, _)| score < b) {
+            let score = if f.troop.is_siege() { dx + dy + 35 } else { weigh(f, dx + dy) };
+            if score < 160 && best.is_none_or(|(b, _)| score < b) {
                 best = Some((score, i));
             }
         }
         best.map(|(_, i)| i)
     }
-
 
     pub(crate) fn to_cell(&mut self, cur: usize, cell: usize) {
         let (x, y) = ((cell % DIM) as i16, (cell / DIM) as i16);
@@ -191,49 +201,40 @@ impl World<'_> {
         self.ai.record(cur, Action::ToSecondTarget);
     }
 
-    /// The two weighted variants of `Missile_FindTarget` choose *where to
-    /// stand*, not what to shoot: one halves the score of an enemy carrying a
-    /// missile weapon and the other doubles it, and the chosen enemy's nearest
-    /// wall cell becomes the destination. **[I]** on the wall step — the
-    /// weighting is read from the binary, the "then stand beside him" is how
-    /// the callers use the result.
-    pub(crate) fn to_wall_near_target(&mut self, cur: usize, prefer_shooters: bool) {
-        let (sx, sy) = self.unit_pos(cur);
-        let mine = self.units.get(cur).owner;
-        let mut best: Option<(i32, usize)> = None;
-        for (i, f) in self.figures.iter().enumerate() {
-            if !f.is_alive() || f.owner == mine || f.owner == 0 {
-                continue;
-            }
-            let Some(&(x, y)) = self.positions.get(i) else { continue };
-            let mut score =
-                ((x as i32 - sx as i32).abs() + (y as i32 - sy as i32).abs()).min(160);
+    /// `Missile_FindTargetPreferShooters` (`0x00495956`) and `Missile_FindTargetAvoidShooters`
+    /// (`0x00495C41`) for one man, range `0x28`, any unit: a digger scores a quarter, a shooter half
+    /// (`prefer`) or double (`!prefer`). `[V]` `unit.orderedTarget` is not read, `[I]`: every AI order
+    /// calls `BattleUnit_Order` with no target, and only the UI (`00430000.c:7318`, `:7361`) and the
+    /// network replay (`00440000.c:6069`) set one.
+    pub(crate) fn weighted_target(&self, man: usize, prefer_shooters: bool) -> Option<usize> {
+        self.best_target(man, 0x28, 0, |f, score| {
             if f.state == State::FillingMoat {
-                score /= 4;
+                score / 4
+            } else if WEAPON_CLASS[f.troop.index()] != 0 {
+                if prefer_shooters { score / 2 } else { score * 2 }
+            } else {
+                score
             }
-            let shooter = matches!(f.troop, Troop::Crossbowmen | Troop::Archers);
-            if shooter {
-                if prefer_shooters {
-                    score /= 2;
-                } else {
-                    score *= 2;
-                }
-            }
-            if best.is_none_or(|(b, _)| score < b) {
-                best = Some((score, i));
-            }
-        }
+        })
+    }
+
+    /// `Order_ToWallNearPreferredTarget` (`0x0048CBA9`, `00480000.c:5185-5206`) and
+    /// `Order_ToWallNearAvoidedTarget` (`0x0048CCE3`): walk the unit's men in order and take the
+    /// first whose target has a surface-4 cell within **20** (`0x14`, elevation 4) of it, `Siege_FindCellSurface4` (`0x00496566`). `[V]`
+    pub(crate) fn to_wall_near_target(&mut self, cur: usize, prefer_shooters: bool) {
+        let found = (0..self.figures.len())
+            .filter(|&m| self.figures[m].owner != 0 && self.figures[m].unit as usize == cur)
+            .find_map(|m| {
+                let t = self.weighted_target(m, prefer_shooters)?;
+                let (tx, ty) = self.positions[t];
+                self.find_cell_surface4(tx as i32, ty as i32, 20, 4)
+            });
         let action = if prefer_shooters {
             Action::ToWallNearPreferredTarget
         } else {
             Action::ToWallNearAvoidedTarget
         };
-        let Some((_, target)) = best else {
-            self.ai.record(cur, Action::DoNothing);
-            return;
-        };
-        let (tx, ty) = self.positions[target];
-        if let Some((wx, wy)) = self.find_cell_surface4(tx as i32, ty as i32, 5, 4) {
+        if let Some((wx, wy)) = found {
             self.set_target(cur, wx as i16, wy as i16);
             self.ai.record(cur, action);
         } else {

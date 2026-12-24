@@ -405,6 +405,11 @@ number. So a healthy county in Summer, which was going to lose nobody, loses ten
 in Winter can lose much more; and a village of forty loses its whole fifth. Only these two
 events move people.
 
+**Dwellings on the campaign map follow the population** at the end of each season: none below
+601 people, then one, two, three and four at 601, 1,001, 1,401 and 1,601, on the county's four
+fixed plots in order. A county that shrinks loses them in reverse. A dwelling an army burnt
+in a county not its own is rebuilt over three seasons, if the county still has the people for it.
+
 **Migration** moves people between neighbouring counties, driven by the happiness gap. The
 formula makes small gaps produce *nothing*: a county at 72 next to one at 77 moves nobody at
 all, so the England turn-one fixture's numbers work out with no migration in them.
@@ -901,7 +906,7 @@ and no longer; nothing survives it.
 
 **In the battle itself there are three ways to take a castle.** Break the gate (20,000 hits,
 one-shot — a battering ram is worth 20 men a frame at it, so one ram opens a gate in a
-thousand frames where a lone swordsman needs twenty thousand); chew through the rampart
+thousand and one frames where a lone swordsman needs twenty thousand and one); chew through the rampart
 (5,000 hits a patch, and the counter resets, so a wall can be breached repeatedly); or
 **get one man to the keep's door**, which ends the siege with the garrison
 untouched. And if the attacker runs out of engines with no breach, a small castle sends him
