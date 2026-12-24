@@ -1,0 +1,11 @@
+{ "reviewed": "00bcdb272af8340f38f854cd8589bb24cf4275f5",
+  "date": "2026-12-24",
+  "note": "read against Grain_SeasonTick 0x0044C8AE and FUN_00469D21; the SetQuirk trigger, season and Spring skip cite no address (season and Spring skip match)",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/seasonal.rs", "line": 149,
+      "address": "0x00469E5B", "verdict": "departure",
+      "note": "[I] labelled: band and tile set read mid-season; a field lost (County_DestroyField docks crop[1]) or painted since the tick can differ from the tick's picture" },
+    { "file": "crates/l2-game/src/command/run.rs", "line": 188,
+      "address": "0x0044D281", "verdict": "departure",
+      "note": "[D] ours, #109: B275 switch repaints when B294 is fixed; fixed path only, no original counterpart" }
+  ] }
