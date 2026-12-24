@@ -229,7 +229,7 @@ impl World<'_> {
 
     /// `Order_ToWallNearPreferredTarget` (`0x0048CBA9`, `00480000.c:5185-5206`) and
     /// `Order_ToWallNearAvoidedTarget` (`0x0048CCE3`): walk the unit's men in order and take the
-    /// first whose target has a surface-4 cell within **20** (`0x14`, elevation 4) of it. `[V]`
+    /// first whose target has a surface-4 cell within **20** (`0x14`, elevation 4) of it, `Siege_FindCellSurface4` (`0x00496566`). `[V]`
     pub(crate) fn to_wall_near_target(&mut self, cur: usize, prefer_shooters: bool) {
         let found = (0..self.figures.len())
             .filter(|&m| self.figures[m].owner != 0 && self.figures[m].unit as usize == cur)

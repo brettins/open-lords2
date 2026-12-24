@@ -256,7 +256,7 @@ impl BattleRunner {
                 _ => {}
             }
         }
-        // `local_10 = 3`, `00480000.c:6463`: the digger's latch, else the side-step and the search.
+        // `local_10 = 3`, `BattleMan_Step` (`0x0048F1DD`) `00480000.c:6463`: the digger's latch, else the side-step and the search.
         self.refuse_step(i, dst)
     }
 

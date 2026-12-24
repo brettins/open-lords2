@@ -158,7 +158,7 @@ impl BattleRunner {
         }
     }
 
-    /// `BattleMan_Step` (`00480000.c:6504-6507`): `Cell_TryEnter` answered 2 or 3 (an elevation or
+    /// `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6504-6507`): `Cell_TryEnter` answered 2 or 3 (an elevation or
     /// blocked-flag refusal, a friend who will not swap, a dead enemy on the cell). A state-9 man
     /// whose refused cell is water (`DAT_004EEA94 == 2`, written before the verdict, `00490000.c:270`)
     /// keeps it as his fill target; any other asks for a route. `[V]`
