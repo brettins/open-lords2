@@ -207,6 +207,22 @@ fn a_digger_latches_only_the_water_he_is_refused() {
     assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
 }
 
+/// [V] The latch arm is `onRoute = 0` too (`00480000.c:6506`). Ablation, run: `drop_route` back to `path.clear()` in `refuse_step`; the spent route stays.
+#[test]
+fn a_digger_who_latches_a_ditch_forgets_his_spent_route() {
+    let mut r = fight(0x5EED);
+    let sim = r.fighters[0].sim;
+    let (x, y) = (r.fighters[0].x, r.fighters[0].y);
+    let cell = y as usize * DIM + x as usize + 1;
+    r.occupant[cell] = None;
+    r.field.cells[cell].flags |= crate::terrain::flag::BLOCKED;
+    r.field.cells[cell].surface = crate::siege::SURFACE_WATER;
+    r.sim.figures[sim].state = State::FillingMoat;
+    r.fighters[0].route_spent = true;
+    r.enter(0, Pos::new(x + 1, y));
+    assert!(!r.fighters[0].route_spent);
+}
+
 /// `Cell_TryEnter` (`00490000.c:270`) writes the surface before an elevation refusal (`:279-284`) and
 /// `BattleMan_Step` latches on its answer 2 (`00480000.c:6504-6507`). Ablation: `request_path` for
 /// `refuse_step` at the elevation test in `enter_cell` and this is red. (#398)

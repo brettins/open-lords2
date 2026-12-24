@@ -170,7 +170,7 @@ impl BattleRunner {
     pub(crate) fn refuse_step(&mut self, i: usize, dst: usize) {
         let digging = self.sim.figures[self.fighters[i].sim].state == State::FillingMoat;
         if digging && self.field.cells[dst].surface == crate::siege::SURFACE_WATER {
-            self.fighters[i].path.clear();
+            self.fighters[i].drop_route();
             self.fighters[i].moat_cell = Some(dst as u32);
             self.fighters[i].moat_load = 0;
             return;
