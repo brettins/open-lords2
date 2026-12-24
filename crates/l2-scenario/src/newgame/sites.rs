@@ -7,7 +7,7 @@ use super::scenario::*;
 use super::tests_part::*;
 use l2_formats::maps::{MapSlot, Plane, PLANE_DIM};
 use l2_kingdom::county::{MAX_COUNTIES, MAX_COUNTY_ID, MAX_FIELDS, MAX_NEIGHBOURS};
-use l2_kingdom::map::{CampaignMap, MAP_TILES};
+use l2_kingdom::map::{CampaignMap, CASTLE_PLOT_LEN, MAP_TILES};
 use l2_kingdom::merchant::{self, MerchantRoutes, ROUTES, ROUTE_SLOTS};
 use l2_kingdom::mercenary::MercenaryBands;
 use l2_kingdom::realm::MAX_REALMS;
@@ -250,7 +250,7 @@ fn find_castle_tile(w: &mut MapWorld, county: usize, anchor: (u8, u8)) -> (usize
             }
             w.tiles.saved_frame[i] = w.tiles.frame[i];
             w.tiles.content[i] = TERRAIN_CASTLE_PLOT;
-            if found == 3 {
+            if found == CASTLE_PLOT_LEN - 1 {
                 return first.unwrap_or((0, anchor));
             }
             found += 1;

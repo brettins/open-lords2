@@ -22,6 +22,9 @@ pub fn castle_tiles(map: &CampaignMap, county: u8) -> Vec<usize> {
         .collect()
 }
 
+/// Bare `0x80` tiles `County_FindCastleTile` (`0x00468121`) must meet before it returns a plot.
+pub const CASTLE_PLOT_LEN: usize = 4;
+
 /// The corner of [`castle_tiles`] — county `+0x74`/`+0x75`, the tile an army
 /// garrisoning the castle is teleported onto.
 pub fn castle_tile(map: &CampaignMap, county: u8) -> Option<usize> {
@@ -38,7 +41,7 @@ pub fn castle_tile(map: &CampaignMap, county: u8) -> Option<usize> {
 /// top-left corner, as in the original `[V]` (#49).
 pub fn castle_plot_tiles(map: &CampaignMap, county: u8) -> Vec<usize> {
     let tiles = castle_tiles(map, county);
-    let corner = if tiles.len() >= 4 { tiles[0] } else { 0 };
+    let corner = if tiles.len() >= CASTLE_PLOT_LEN { tiles[0] } else { 0 };
     [0usize, 1, MAP_DIM, MAP_DIM + 1]
         .into_iter()
         .filter_map(|o| corner.checked_add(o).filter(|t| *t < MAP_TILES))
