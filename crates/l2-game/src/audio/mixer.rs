@@ -170,6 +170,12 @@ impl Mixer {
         self.music_name = None;
     }
 
+    /// `Sound_StopSlot` (`0x00426360`): `IDirectSoundBuffer::Stop` on one slot's buffer. [V]
+    /// `[D]` ours drops the voice; the original keeps its play position (#417).
+    pub fn stop_effect(&mut self, name: &str) {
+        self.effects.retain(|v| v.name != name);
+    }
+
     pub fn is_playing(&self, name: &str) -> bool {
         self.effects.iter().any(|v| v.name == name)
     }

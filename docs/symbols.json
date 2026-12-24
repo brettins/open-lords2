@@ -1637,11 +1637,11 @@
     },
     {
       "addr": "0x00426360",
-      "name": "Sound_RewindSlot",
+      "name": "Sound_StopSlot",
       "section": "sound",
       "confidence": "verified",
-      "signature": "void Sound_RewindSlot(int slot)",
-      "comment": "SetCurrentPosition(0) on one bank buffer."
+      "signature": "void Sound_StopSlot(int slot)",
+      "comment": "IDirectSoundBuffer::Stop (vtable +0x48) on one bank buffer. Was named Sound_RewindSlot."
     },
     {
       "addr": "0x004263AD",

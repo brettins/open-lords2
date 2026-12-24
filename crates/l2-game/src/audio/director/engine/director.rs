@@ -665,6 +665,14 @@ impl Director {
             }
         }
         self.tiles = now;
+        // Unit_Step#1,#2 0x00465D28: `if (ownerIsHuman != 0) Sound_StopSlot(0xc)`, at either stop arm. [V] #180
+        // [D] once per tick after every march play; the original stops in unit slot order (#417).
+        if self.march_stops.is_some_and(|n| n != game.march_stops) {
+            if let Some(name) = names::slot(names::Bank::Kingdom, 0xc) {
+                audio.stop_effect(name);
+            }
+        }
+        self.march_stops = Some(game.march_stops);
     }
 
     /// | site | what it wrecked | our tile write |

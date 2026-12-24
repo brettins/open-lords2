@@ -1,0 +1,55 @@
+{
+  "reviewed": "8a64a071653c6dd9a8861114bb669e6600393b12",
+  "date": "2026-12-23",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs",
+      "line": 79,
+      "address": "0x00465D28",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs",
+      "line": 79,
+      "address": "0x00465D28",
+      "verdict": "mismatch",
+      "note": "Arm 1 (00460000.c:4340-4341) also fires on DAT_00553fc8 == 1 or 2, the multiplayer sync latch; not modelled and not labeled [D]. Netcode, not copied from the original (docs/netcode.md), marked [D]."
+    },
+    {
+      "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs",
+      "line": 98,
+      "address": "0x00465D28",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/game/mod.rs",
+      "line": 466,
+      "address": "0x00465D28",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/audio/engine/engine.rs",
+      "line": 343,
+      "address": "0x00426360",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/audio/mixer.rs",
+      "line": 175,
+      "address": "0x00426360",
+      "verdict": "mismatch",
+      "note": "Stop (vtable +0x48) keeps the play position and Sound_PlaySlot 0x00426120 plays without rewinding, so the next march resumes mid-file; removing the voice restarts it from 0. Filed #417."
+    },
+    {
+      "file": "crates/l2-game/src/audio/director/engine/director.rs",
+      "line": 669,
+      "address": "0x00465D28",
+      "verdict": "mismatch",
+      "note": "The stop runs after every march play of the tick; the original interleaves Stop and Unit_MoveInFacing's Sound_PlaySlot(0xc) by unit slot, so a stop followed by a later slot's step leaves the march playing. Filed #417."
+    }
+  ]
+}
