@@ -191,14 +191,9 @@ fn the_flag_ends_a_siege_with_the_garrison_alive() {
     assert!(b.r.men_of_side(SIDE_A) > 0, "the garrison stands");
 }
 
-/// One Modern order at the flag for the whole army, 160 archers of an AI garrison on the walls,
-/// no second order (#239's close-out run). Ablation: `self.keep_men_on_the_flag()` out of
-/// `modern_sweep`; the men the reforms pick are lost one after another and the flag falls with
-/// 0 defenders left of 160, where it falls with 129. With a ram too the flag falls at frame 4673 with
-/// 12 left (the engines' 3 x 3 in the path map, #395, changes that fight); the army has a tower alone.
-#[test]
-fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
-    let s = sheets!();
+/// One Modern order at the flag for the whole army, 160 archers of an AI garrison on the walls, no second order
+/// (#239's close-out run); the flag's frame and the defenders left.
+fn one_modern_order_at_the_flag(s: &CastleSheets, rams: u32) -> (u32, u32) {
     let level = 0;
     let sheet = s.get(level).unwrap();
     let field = castle::build(level, sheet);
@@ -212,6 +207,7 @@ fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
                 (Troop::Swordsmen, 120u32),
                 (Troop::Archers, 80),
                 (Troop::Peasants, 80),
+                (Troop::BatteringRams, rams),
                 (Troop::SiegeTowers, 1),
             ],
             owner: 1,
@@ -234,7 +230,24 @@ fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
         b.r.run(1);
         assert!(b.r.tick < FRAMES && b.r.men_of_side(SIDE_B) > 0, "frame {}: the flag stands", b.r.tick);
     }
-    let left = b.r.men_of_side(SIDE_A);
-    assert!(left >= 80, "frame {}: the flag fell with {left} of 160 defenders left", b.r.tick);
     assert_eq!(b.r.conclusion().map(|c| (c.winner, c.cause)), Some((SIDE_B, End::BrokeIn)));
+    (b.r.tick, b.r.men_of_side(SIDE_A))
+}
+
+/// Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; the men the reforms pick are lost one
+/// after another and the flag falls with 112 defenders left of 160, where it falls with 140. A ram in the army
+/// hides the ablation (146 left ablated, 135 not), so this army has a tower alone.
+#[test]
+fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
+    let (tick, left) = one_modern_order_at_the_flag(&sheets!(), 0);
+    assert!(left >= 120, "frame {tick}: the flag fell with {left} of 160 defenders left");
+}
+
+/// The army #239's close-out fielded, a ram and a tower: the flag falls at frame 1726 with 135 left (146 left at
+/// 1591 on #436's merge commit, 12 at 4673 on its branch). With `occupy_around_engine` out of
+/// `request_path_with` it still passes: it is a floor on the observed run, and a floor of 136 fails it.
+#[test]
+fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
+    let (tick, left) = one_modern_order_at_the_flag(&sheets!(), 1);
+    assert!(left >= 120, "frame {tick}: the flag fell with {left} of 160 defenders left");
 }

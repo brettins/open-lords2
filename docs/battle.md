@@ -1017,7 +1017,7 @@ four times (`barred`) and its `hold it` timer has expired.
 
 | structure | address | what |
 |---|---|---|
-| `g_pathCost` | `0x00504030` | `u16` per cell: 0 unvisited, 1 the start, **998 a friendly figure, 999 impassable** |
+| `g_pathCost` | `0x00504030` | `u16` per cell: 0 unvisited, 1 the start, **998 a friendly figure or an engine's eight neighbours, 999 impassable** |
 | `g_pathQueue` | `0x004FA820` | circular frontier queue of `0x1900` cell indices |
 | `g_pathStepCost` | `0x004F2770` | `u8` per cell, the terrain cost |
 | `g_pathVisitCount` | `0x004F6470` | `u8` per cell, times reached so far |
@@ -1058,11 +1058,13 @@ four times (`barred`) and its `hold it` timer has expired.
   silently overwrites its own queue.
 
 **998 and 999 are not interchangeable.** `Path_BuildBlockedMap` (`0x00471F45`) writes 998
-where a *friendly* figure stands; `Path_BuildTerrainTemplate` (`0x00471C1F`) writes 999 for
-terrain and the map border. They part company at the destination: 998 is cleared to 0 and
+where a *friendly* figure stands and on the eight cells around every siege engine, whoever owns it
+(`00470000.c:909-954`); `Path_BuildTerrainTemplate` (`0x00471C1F`) writes 999 for
+terrain and the map border. The 998 lands over a 999. They part company at the destination: 998 is cleared to 0 and
 the search proceeds — the figure paths onto the occupied cell
-while ≥ 999 abandons the search before the first pop. Enemy figures are never marked at all,
-so the pathfinder routes straight through them and leaves contact to the mover.
+while ≥ 999 abandons the search before the first pop. Enemy *men* are never marked,
+so the pathfinder routes straight through them and leaves contact to the mover; an enemy engine's
+eight neighbours are marked, so a route plans round its 3 x 3.
 
 `Path_Extract` (`0x00472392`) then walks the cost field **downhill from the destination
 back to the start**, writing up to 150 `(x, y)` byte pairs into `g_pathWaypoints`
@@ -1082,7 +1084,7 @@ and what everyone including us built. It is none of the three
 whether an army can press through a gap.
 
 * **It marks friendly figures.** It opens by copying the blocked template over `g_pathCost` and
-  calling `Path_BuildBlockedMap` — the routine that writes **998** under every friendly figure — and
+  calling `Path_BuildBlockedMap` — the routine that writes **998** under every friendly figure and round every engine — and
   then tests that array as it walks. A comrade in the way blocks it
   destination is the one exception: a 998 there is cleared to 0 first, so walking *onto* an occupied
   cell is allowed and the mover settles it by swapping or waiting.
