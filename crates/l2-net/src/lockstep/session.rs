@@ -291,6 +291,17 @@ impl Session {
                 });
             }
         }
+        let mut seqs: Vec<u32> = packet.commands.iter().map(|c| c.seq).collect();
+        seqs.sort_unstable();
+        if seqs.windows(2).any(|w| w[0] == w[1]) {
+            return Err(SessionError::RepeatedSequence { slot: from });
+        }
+        if packet.acks.len() > MAX_ACKS {
+            return Err(SessionError::TooManyAcks { slot: from, count: packet.acks.len() });
+        }
+        if let Some(ack) = packet.acks.iter().find(|a| a.tick >= packet.tick) {
+            return Err(SessionError::AckAhead { slot: from, ack: ack.tick, packet: packet.tick });
+        }
         if let Some(simulated) = self.simulated {
             if packet.tick <= simulated {
                 return Err(SessionError::AlreadySimulated { tick: packet.tick });

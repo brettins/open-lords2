@@ -65,6 +65,10 @@ impl Table {
         }
     }
 
+    fn client_mut(&mut self, i: usize) -> &mut Lobby {
+        &mut self.clients[i].1
+    }
+
     fn client(&self, i: usize) -> &Lobby {
         &self.clients[i].1
     }

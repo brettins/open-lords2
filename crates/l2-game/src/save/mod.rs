@@ -129,10 +129,18 @@ pub fn peek(bytes: &[u8]) -> Result<Header, LoadError> {
 }
 
 pub fn encode(game: &Game) -> Vec<u8> {
+    seal(game, &game.owners, l2_kingdom::save::encode(&game.kingdom))
+}
+
+/// [D] #172: a resync and a rejoin go to every joiner; the install ids stay with the host.
+pub fn encode_anonymous(game: &Game) -> Vec<u8> {
+    seal(game, &[], l2_kingdom::save::encode(&game.kingdom))
+}
+
+fn seal(game: &Game, owners: &[(u8, crate::net::InstallId)], kingdom: Vec<u8>) -> Vec<u8> {
     let mut prefix = Canonical::recording();
-    encode_prefix(game, &mut prefix);
+    encode_prefix(game, owners, &mut prefix);
     let prefix = prefix.finish().bytes.expect("a recording encoder keeps its bytes");
-    let kingdom = l2_kingdom::save::encode(&game.kingdom);
 
     let mut out = Vec::with_capacity(HEADER_LEN + prefix.len() + kingdom.len() + 8);
     out.extend_from_slice(&MAGIC);

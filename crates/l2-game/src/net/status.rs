@@ -8,7 +8,7 @@ use crate::shell::{font, Pen};
 use l2_view::Canvas;
 
 const BOX: (i32, i32, i32) = (160, 200, 20);
-/// C256's one line, clear of the menu bar and the centre box. [D]
+/// C256's notice, clear of the menu bar and the centre box; it wraps to the box and grows. [D]
 const NOTICE_BOX: (i32, i32, i32) = (160, 40, 20);
 
 /// `FUN_0042476B` (`0x0042476B`, 00420000.c:1396) `(10, 0x1E)` from `Battle_Frame` (`004b0000.c:6786`):
@@ -57,8 +57,8 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
     }
     if let (Some((text, _)), None) = (&link.notice, &link.halted) {
         let (x, y, cols) = NOTICE_BOX;
-        pen(ctx).window(canvas, x, y, cols, 3, 1);
-        pen(ctx).body(canvas, x + 16, y + 16, text, font::TEXT);
+        let lines = pen(ctx).wrap(text, cols * 16 - 32);
+        boxed(ctx, canvas, (x, y, cols), &lines);
     }
     let in_battle = ctx.game.battle.is_some();
     let lines: Vec<String> = match (&link.halted, link.stalled) {
@@ -71,8 +71,11 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
         (None, true) => vec!["WAITING FOR THE OTHER PLAYERS...".to_string()],
         (None, false) => return,
     };
+    boxed(ctx, canvas, BOX, &lines);
+}
+
+fn boxed(ctx: &Ctx, canvas: &mut Canvas, (x, y, cols): (i32, i32, i32), lines: &[String]) {
     let pen = pen(ctx);
-    let (x, y, cols) = BOX;
     pen.window(canvas, x, y, cols, lines.len() as i32 + 2, 1);
     for (i, line) in lines.iter().enumerate() {
         pen.body(canvas, x + 16, y + 16 + 14 * i as i32, line, font::TEXT);
