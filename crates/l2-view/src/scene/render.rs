@@ -225,7 +225,7 @@ pub fn draw_figures(
         // above and below the carriage, and only while it is beating on a
         // gate. Neither carries the `+ 8` the body and the arm do.
         if f.troop == Troop::BatteringRams {
-            if let Some(strips) = engines::ram_strips(f.anim, f.phase) {
+            if let Some(strips) = engines::ram_strips(runner.sim.figures[f.sim].state == l2_sim::figure::State::Battering, f.phase) {
                 for (index, dy) in [strips.0, strips.1] {
                     let Some(frame) = sheet.frame(index) else { continue };
                     let w = frame.width as i32;

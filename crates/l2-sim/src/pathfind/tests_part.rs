@@ -16,6 +16,13 @@ mod tests {
         assert!(s.cost.is_empty(), "the cost field is never even allocated");
     }
 
+    /// `Path_LineIsClear` (`0x004710F2`, `00470000.c:467-500`) seeds by sign. Ablation, run: `walk_line` seeded by `facing_from_delta`; (11, 11) stays unvisited.
+    #[test]
+    fn the_line_walk_leaves_a_shallow_target_on_the_diagonal() {
+        let cost = Grid::open().walk_line(Pos::new(10, 10), Pos::new(20, 11)).expect("a clear line");
+        assert_ne!(cost[11 * DIM + 11], 0);
+    }
+
     #[test]
     fn a_clear_line_needs_no_search_either() {
         let g = Grid::open();

@@ -38,7 +38,7 @@ fn each_player_is_seated_on_the_realm_its_install_played() {
     arrive(&mut t, 1, "Matilda", MATILDA);
     assert_eq!(realms(t.host.roster()), vec![1, 2]);
     assert_eq!(realms(t.client(0).roster()), vec![1, 2], "the room travels with the roster");
-    assert_eq!(t.client(0).roster().saved, saved());
+    assert_eq!(on_the_wire(t.client(0).roster()).saved, on_the_wire(&Roster { saved: saved(), ..Roster::default() }).saved);
     arrive(&mut t, 2, "John", [0xC3; 16]);
     assert_eq!(realms(t.host.roster()), vec![1, 2, 0], "an unknown install waits for the host");
 }
@@ -65,4 +65,28 @@ fn the_host_seats_the_rest_and_start_carries_the_save() {
     assert_eq!(realms(&start.roster), vec![1, 3, 2]);
     t.pump();
     assert_eq!(t.client(1).started(), Some(&start));
+}
+
+fn on_the_wire(roster: &Roster) -> Roster {
+    let bytes = l2_net::Canonical::bytes_of(&Message::Roster(roster.clone()));
+    match l2_net::decode_all::<Message>(&bytes).unwrap() {
+        Message::Roster(r) => r,
+        _ => unreachable!(),
+    }
+}
+
+/// #172. Ablation: `out.raw(&[0; 16])` in `SavedRealm::encode` back to `self.owner`.
+#[test]
+fn no_install_id_reaches_a_joiner() {
+    let mut t = table();
+    arrive(&mut t, 1, "Matilda", MATILDA);
+    assert!(on_the_wire(t.host.roster()).saved.iter().all(|r| r.owner == [0; 16]), "the roster");
+    assert_eq!(t.host.roster().saved, saved(), "the host keeps them to seat by");
+    t.client_mut(0).set_ready(true).unwrap();
+    t.pump();
+    let start = t.host.start().unwrap();
+    let bytes = l2_net::Canonical::bytes_of(&Message::Start(start.clone()));
+    let Message::Start(sent) = l2_net::decode_all::<Message>(&bytes).unwrap() else { unreachable!() };
+    assert!(sent.roster.saved.iter().all(|r| r.owner == [0; 16]), "Start");
+    assert_eq!(start.roster.saved, saved(), "the host's own copy");
 }

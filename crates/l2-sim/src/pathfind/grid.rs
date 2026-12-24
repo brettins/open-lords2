@@ -85,7 +85,8 @@ impl Grid {
                 if cx == tx && cy == ty {
                     return Some(cost);
                 }
-                let Some(seed) = crate::facing::facing_from_delta(tx - cx, ty - cy) else {
+                // `Path_LineIsClear` (`0x004710F2`, `00470000.c:467-500`) seeds by the sign of each axis [V]
+                let Some(seed) = crate::facing::dir_from_delta(tx - cx, ty - cy) else {
                     continue;
                 };
                 let mut dir = seed as i32;

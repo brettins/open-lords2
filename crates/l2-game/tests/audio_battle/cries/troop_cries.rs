@@ -113,7 +113,7 @@ fn the_formation_key_turns_the_unit_while_the_battle_is_paused() {
 #[test]
 fn an_order_onto_the_moat_is_the_fourth_cry() {
     let a = Assets::placeholder();
-    let level = 2; // the first moated level
+    let level = 3; // the first moated level of the stand-in
     let runner = BattleRunner::deploy_siege(
         l2_sim::siege::our_castle(level),
         9,

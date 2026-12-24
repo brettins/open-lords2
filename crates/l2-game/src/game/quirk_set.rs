@@ -77,7 +77,7 @@ pub struct Quirks {
     /// B299: fixed, `Msg_Pump` (`0x00472E46`) pulls nothing until the clip of a capture or ending film is over,
     /// so the next message's `Msg_PlayVoice` (`0x004B35C1`) and `Msg_Dismiss` (`0x00476768`) find it over. [`crate::movie::Reel::speech_wait`].
     pub film_waits_for_speech: bool,
-    /// B300: fixed, Escape closes an open menu or yes/no box and opens no exit box over it;
+    /// B300: fixed, Escape closes an open menu, yes/no box or panel and opens no exit box over it;
     /// the original's `Menu_Quit` (`0x004343F8`) runs on every Escape, so a second Escape locks the box.
     pub escape_closes_what_is_open: bool,
     /// B324: fixed, a bow is drawn facing the way its arrow flies; the original draws the man by `Dir_FromDeltaOctant`
@@ -205,7 +205,7 @@ impl Quirks {
             // B299; screen/machine/frame.rs, screens/movie.rs.
             "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
             // B300; screen/machine/state.rs, screens/confirm.rs.
-            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
+            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu, yes/no box or panel, and the exit box opens only where Escape has nothing to close.",
             // B94; screens/message/mod.rs.
             "thumbs_down_closes_split_prompt" => "When an army is too big for a castle you are asked whether to split it. The thumbs-down leaves the box up; its corner button or the right mouse button closes it. Fixed: the thumbs-down closes it.",
             // B324; l2-view scene/render.rs.

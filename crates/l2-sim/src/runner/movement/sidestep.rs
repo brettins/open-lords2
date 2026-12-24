@@ -5,6 +5,7 @@
 
 #![allow(unused_imports)]
 use crate::pathfind::{self, Outcome, Pos};
+use crate::facing::dir_from_delta;
 use crate::runner::*;
 use crate::*;
 
@@ -44,7 +45,7 @@ impl BattleRunner {
         {
             return false;
         }
-        let Some(dir) = facing_from_delta(target.0 as i32 - x as i32, target.1 as i32 - y as i32)
+        let Some(dir) = dir_from_delta(target.0 as i32 - x as i32, target.1 as i32 - y as i32)
         else {
             return false;
         };

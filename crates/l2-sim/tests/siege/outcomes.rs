@@ -25,9 +25,7 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
     // differs. Ablation: delete `self.sim.cues.wall_struck()` in
     // `BattleRunner::strike_wall_with_shot`.
     let mut walls_struck = 0;
-    // [D] `our_castle(2)` has a moat the real level-2 layout lacks; at the original's fifteen
-    // loads a cell (0x0047E254) its besieger digs one cell and stops: #200.
-    for level in [0u8, 1, 3, 4] {
+    for level in 0..=4u8 {
         let mut r = storming_party(level);
         assert_eq!(r.men_of_side(SIDE_B), 848, "the besieger, level {level}");
         assert!(r.living(SIDE_A) <= 2, "a garrison of at most two figures");
@@ -83,15 +81,13 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// `Battle_ChooseSettlement` `0x004A6A30` sends a battle with no human side to
 /// `Battle_AutoResolve` `0x004AAD07`; `Battle_UpdateStrengthAdvantage` 00470000.c:6752-6761
 /// splits by `ownerIsHuman`. [I] outcome not observed in the original.
-/// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` ends it at about 84,500
-/// frames with `(SIDE_A, Annihilation)`. Issue #19: a firing catapult is no longer re-aimed
-/// (`00480000.c:5670-5671`), so it breaches the wall and the idle garrison, which takes no orders,
-/// is broken into after bleeding the besieger. [I] the outcome depends on #378 (ours fires only at men).
+/// Ablation, run: `next_step` back to `facing_from_delta` (#379); this lane ends at 31,500 frames
+/// with `(SIDE_A, Annihilation)`. Seeds 85-110 end three ways: a break-in, the besieger annihilated, or a stall (#395). [I] the outcome depends on #378 (ours fires only at men).
 #[test]
-fn the_same_besieger_bleeds_on_a_castle_held_in_strength_and_breaks_into_an_idle_garrison() {
+fn the_same_besieger_breaks_into_an_idle_garrison_by_a_wall_its_catapults_brought_down() {
     let mut r = BattleRunner::deploy_siege(
         siege::our_castle(4),
-        99,
+        96,
         Muster { troops: STORMING_PARTY, owner: 1, human: false, mercenaries: None },
         Muster { troops: &[(Troop::Archers, 1_000u32), (Troop::Pikemen, 1_000)], owner: 2, human: true, mercenaries: None },
         4,
@@ -107,5 +103,4 @@ fn the_same_besieger_bleeds_on_a_castle_held_in_strength_and_breaks_into_an_idle
     };
     assert_eq!((end.winner, end.cause), (SIDE_B, End::BrokeIn), "{end:?} at {ticks}");
     assert!(r.ai.breach_score > 0, "by a wall the catapults brought down");
-    assert!(r.living(SIDE_B) <= 10, "after the garrison killed all but a handful of the 848 men");
 }

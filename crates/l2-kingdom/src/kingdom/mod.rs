@@ -190,8 +190,13 @@ impl Campaign {
             battle_markers: Default::default(),
             ai_rally: (false, 0, 0),
             battle_county: 0,
-            move_cost: crate::map::CostMap::uniform(0),
+            move_cost: Self::unbuilt_move_cost(),
         }
+    }
+
+    /// `g_moveCost` before any `Move_BuildCostMap` has run: `.bss` zero [D]. B108.
+    pub fn unbuilt_move_cost() -> crate::map::CostMap {
+        crate::map::CostMap::uniform(0)
     }
 
     /// `Move_BuildCostMap` (`0x0046FF43`).

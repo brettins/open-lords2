@@ -163,3 +163,28 @@ fn the_fixture_battle_resolves_to_the_thirty_six_men_the_save_holds() {
     assert_eq!(units.get(a).unwrap().men, 0);
 }
 
+
+/// `Armies_ReturnDefences` (`0x004AD39A`): a raised defence goes home, a pressed army loses its mark, a stray county is destroyed. Ablation: the loop's `disband_defence` or the `STRAY_COUNTY_LIMIT` test.
+#[test]
+fn the_turn_end_sweep_returns_defences_and_destroys_strays() {
+    let (mut counties, mut realms) = world();
+    let mut names = ArmyNames::new();
+    let mut units = Units::new();
+    let raised = army(&mut units, 6, false, &[(TroopType::Peasant, 24)]);
+    let pressed = army(&mut units, 2, false, &[(TroopType::Knight, 40)]);
+    let stray = army(&mut units, 2, false, &[(TroopType::Knight, 40)]);
+    let sea = army(&mut units, 2, false, &[(TroopType::Knight, 40)]);
+    for (id, mark, county) in [(raised, 1, 3), (pressed, 2, 3), (stray, 0, STRAY_COUNTY_LIMIT + 1), (sea, 0, STRAY_COUNTY_LIMIT)] {
+        let u = units.get_mut(id).unwrap();
+        (u.defence_mark, u.home_county, u.county) = (mark, 3, county);
+    }
+    counties[3].population = 546;
+
+    return_defences(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), 1);
+
+    assert_eq!(counties[3].population, 570);
+    assert!(units.get(raised).is_none());
+    assert_eq!(units.get(pressed).map(|u| u.defence_mark), Some(0));
+    assert!(units.get(stray).is_none(), "a county byte above 16 is destroyed");
+    assert!(units.get(sea).is_some(), "16 is the last county");
+}

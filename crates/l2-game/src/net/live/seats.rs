@@ -12,8 +12,8 @@ const GOODBYE: u32 = 200;
 
 /// C260: a seat's player name: the room's, else the realm's lord.
 pub fn name_of(game: &Game, slot: PlayerSlot) -> String {
-    let roster = game.net.roster.get(slot).map(|p| p.name.clone());
-    let realm = game.realm_of(slot).map(|r| game.player_names[r as usize].as_str().to_string());
+    let roster = game.net.roster.get(slot).map(|p| crate::text::shown_name(&p.name).to_string());
+    let realm = game.realm_of(slot).map(|r| crate::text::shown_name(&game.player_names[r as usize].as_str()).to_string());
     roster.or(realm).unwrap_or_else(|| "A player".into())
 }
 
@@ -183,6 +183,19 @@ impl Live {
         let fallen = words::fallen(game, slot);
         self.to_computer(game, slot);
         game.net.notice = Some((words::left(&name_of(game, slot), fallen), NOTICE));
+    }
+
+    /// [D] #172: a joiner's refused tick hands its seat to the computer, as a leave does (C260), and tells it why (`NoSeat::Retired`).
+    pub(super) fn remove_seat(&mut self, game: &mut Game, peer: PeerId) {
+        let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) else {
+            self.transport.disconnect(peer);
+            return;
+        };
+        let fallen = words::fallen(game, slot);
+        self.send(peer, &Message::NoSeat(NoSeat::Retired));
+        let _ = self.transport.flush();
+        self.to_computer(game, slot);
+        game.net.notice = Some((words::removed(&name_of(game, slot), fallen), NOTICE));
     }
 
     /// C260: the host stops expecting `slot` after what it has, tells the others, and

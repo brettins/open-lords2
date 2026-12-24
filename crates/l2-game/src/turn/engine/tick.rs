@@ -111,7 +111,7 @@ pub(in crate::turn) fn run_phase_tick(game: &mut Game) {
         super::super::ai_part::post_letters(game, &letters);
     }
     let settled = settled(&mut game.kingdom, phase);
-    let (_, report) = game.kingdom.tick(settled);
+    let (tick, mut report) = game.kingdom.tick_open(settled);
     // `Battle_Frame` `004b0000.c:6940-6941`: `Turn_Tick(); Units_Tick();`, so phase 7's
     // `Season_Advance` (`0x00448440`, `00490000.c:4718`) enqueues ahead of the frame's unit letters [V].
     if let Some(report) = &report {
@@ -119,8 +119,14 @@ pub(in crate::turn) fn run_phase_tick(game: &mut Game) {
     }
 
     // `Turn_Tick` phase 7, 00490000.c:4718: `Season_Advance` fights its sortie ahead of `Units_Tick` (004b0000.c:6940) [V].
-    // [D] ours: the sortie is fought after `Units_ResetMoves` (00490000.c:4720); the original fights it before [V]. Issue #382.
+    // Issue #382: `tick_open` stops before `Mercenary_AdvanceAll`; the reset (00490000.c:4720) follows the fight [V].
+    // The original fights it inside `Season_Advance`, before the population and history passes [D], issue #44.
+    // An asked sortie (`Quirk::SeasonSortieIsNeverAsked` fixed) is fought after `finish_season` and keeps its charge [D].
     raise_sorties(game, &seasonal_sorties(game, report.as_ref()));
+    if let Some(report) = report.as_mut() {
+        game.kingdom.finish_season(report);
+    }
+    game.kingdom.tick_close(&tick);
     if !game.kingdom.options.quirks.is_fixed(l2_net::Quirk::SeasonSortieIsNeverAsked) {
         // B325: the reported scroll (`g_screenId = 0x13`, 004a0000.c:2988) is overwritten by the fade's 0x23 too [V].
         if let Some(p) = game.turn.as_mut() {
@@ -171,8 +177,16 @@ pub fn launch_assault(game: &mut Game, army: usize) {
             let seed = siege_seed(&game.kingdom);
             let settlement = SiegePhase::settlement(&game.kingdom, assault).map(|(_, _, s)| s);
             let answer = game.field_policy;
-            // [D] 004a0000.c:3656-3660 opens screen 0x12 whatever the turn is doing; a running turn (`game.turn` set)
-            // settles at once with `field_policy`; unlike `raise_idle_battle`, this does not queue the prompt (issue #385).
+            // [D] 004a0000.c:3656-3660 opens screen 0x12 whatever the turn is doing; a running turn asks at once, or queues behind the open question and the queued battles like `raise_idle_battle` (issue #385).
+            if let Some(p) = game.turn.as_mut().filter(|_| settlement == Some(Settlement::Prompt)) {
+                if p.question.is_some() || !p.sorties.is_empty() {
+                    p.sorties.push(Encounter { mover: attacker, occupant: defender, county });
+                } else {
+                    let q = question_for(game, attacker, defender, Some(castle_level));
+                    game.turn.as_mut().expect("checked").question = Some(q);
+                }
+                return;
+            }
             if settlement == Some(Settlement::Silently) || game.turn.is_some() {
                 let report = engagement::resolve_siege(&mut game.kingdom, assault, answer, seed);
                 record(game, report);

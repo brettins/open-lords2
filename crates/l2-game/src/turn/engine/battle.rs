@@ -48,8 +48,9 @@ pub(super) fn raise_battle(game: &mut Game, e: Encounter, interactive: bool) {
         e.occupant,
         game.kingdom.options.fight_humans_only_byte,
     );
+    let level = queued_assault_level(game, e);
     if interactive && settlement == l2_kingdom::battle::Settlement::Prompt {
-        let q = question_for(game, e.mover, e.occupant, None);
+        let q = question_for(game, e.mover, e.occupant, level);
         let p = game.turn.as_mut().expect("raised inside a turn");
         p.question = Some(Question { county: e.county, ..q });
         return;
@@ -57,9 +58,17 @@ pub(super) fn raise_battle(game: &mut Game, e: Encounter, interactive: bool) {
     let answer = game.field_policy;
     settle_question(
         game,
-        Question { county: e.county, ..question_for(game, e.mover, e.occupant, None) },
+        Question { county: e.county, ..question_for(game, e.mover, e.occupant, level) },
         answer,
     );
+}
+
+/// The castle level of a queued `Siege_LaunchAssault` (`0x004A8AAB`) battle: its mover besieges the county where the
+/// defender is garrisoned. A sortie's mover is the garrison and besieges nothing. Issue #385.
+fn queued_assault_level(game: &Game, e: Encounter) -> Option<u8> {
+    let besieging = game.kingdom.campaign.units.get(e.mover)?.besieging_county;
+    let county = game.kingdom.counties.get(besieging as usize).filter(|c| besieging != 0 && c.garrison_unit() == e.occupant)?;
+    Some(l2_kingdom::siege::assault_castle_level(county))
 }
 
 pub(crate) fn question_for(

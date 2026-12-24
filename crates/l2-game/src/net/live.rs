@@ -75,6 +75,8 @@ pub struct Live {
     quiet: Vec<PlayerSlot>,
     /// #28: joiners already reported for a packet naming another seat.
     refused: Vec<PeerId>,
+    /// [D] #172: the host's own words for why it closed this seat, shown in place of a lost connection.
+    told: Option<String>,
     /// `[D]` #26: the host's clock and delay; a joiner's goes unused.
     pace: Pace,
 }
@@ -132,6 +134,7 @@ impl Live {
             waiting: Vec::new(),
             quiet: Vec::new(),
             refused: Vec::new(),
+            told: None,
             pace: Pace::default(),
         }
     }
@@ -247,7 +250,7 @@ impl Live {
     fn from_joiner(&mut self, game: &mut Game, peer: PeerId, message: Message, bytes: &[u8]) {
         match message {
             Message::Tick(packet) if self.is_seated(peer) => {
-                if !seats::admit_sender(&mut self.peers, peer, packet.from) {
+                if packet.from == self.session.local_slot() || !seats::admit_sender(&mut self.peers, peer, packet.from) {
                     if !self.refused.contains(&peer) {
                         self.refused.push(peer);
                         eprintln!("network: {peer:?} sent a packet as {:?}; refused (#28)", packet.from);
@@ -259,10 +262,17 @@ impl Live {
                 match self.session.receive(packet) {
                     Ok(()) if !retired => self.send_but(peer, bytes),
                     Ok(()) => {}
-                    Err(e) => self.session.halt(HaltReason::Protocol { detail: e.to_string() }),
+                    Err(e) => {
+                        eprintln!("network: {peer:?} sent a refused tick ({e}); its seat is removed");
+                        self.remove_seat(game, peer);
+                    }
                 }
             }
-            Message::Halt(reason @ HaltReason::Protocol { .. }) if self.is_seated(peer) => self.session.halt(reason),
+            // [D] #172: a joiner's own protocol halt is a lost connection: the host waits and may rejoin it.
+            Message::Halt(HaltReason::Protocol { .. }) if self.is_seated(peer) => {
+                self.transport.disconnect(peer);
+                self.dropped(&[peer]);
+            }
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving => self.leaving(game, peer),
             _ => {}
@@ -280,6 +290,10 @@ impl Live {
                 }
             }
             Message::Halt(reason) => self.session.halt(reason),
+            Message::NoSeat(why) => {
+                self.told = Some(words::no_seat(why));
+                self.session.halt(HaltReason::Left);
+            }
             Message::ResyncAt(at) => self.session.resync_announced(at),
             Message::Delay(d) => self.session.set_input_delay(u32::from(d).clamp(l2_net::MIN_DELAY, l2_net::MAX_DELAY)),
             Message::Resync(r) => self.pending = Some(r),
@@ -287,7 +301,8 @@ impl Live {
                 self.session.retire(slot, from);
                 self.waiting.retain(|&s| s != slot);
                 self.quiet.retain(|&s| s != slot);
-                if let Some(line) = words::handed_over(&name_of(game, slot), words::fallen(game, slot)) {
+                let own = slot == self.session.local_slot();
+                if let Some(line) = words::handed_over(&name_of(game, slot), words::fallen(game, slot)).filter(|_| !own) {
                     game.net.notice = Some((line, NOTICE));
                 }
             }
@@ -386,7 +401,7 @@ impl Live {
         let text = match reason {
             HaltReason::Left | HaltReason::Timeout => {
                 hand_to_ai(game);
-                format!("The connection to {host}'s game was lost. To play on together, leave and join it again with the same code or address.")
+                self.told.take().unwrap_or_else(|| format!("The connection to {host}'s game was lost. To play on together, leave and join it again with the same code or address."))
             }
             HaltReason::Ended => {
                 let beaten = words::fallen(game, self.session.authority());

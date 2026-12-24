@@ -410,7 +410,7 @@ mod tests {
         }
         for level in 0..=4u8 {
             let moated = our_castle(level).cells.iter().any(|c| c.surface == SURFACE_WATER);
-            assert_eq!(moated, level >= 2, "level {level} moat");
+            assert_eq!(moated, level >= 3, "level {level} moat");
         }
         assert!(RAMPART_GAP_AT_BUILD[0] == 1 && RAMPART_GAP_AT_BUILD[2] == 0);
     }
@@ -455,11 +455,11 @@ mod tests {
     }
 
     #[test]
-    fn a_moat_appears_from_the_middle_castle_upward_and_is_water() {
+    fn a_moat_appears_from_the_fourth_castle_upward_and_is_water() {
         for level in 0..=4u8 {
             let field = our_castle(level);
             let moat = field.cells.iter().filter(|c| c.surface == SURFACE_WATER).count();
-            assert_eq!(moat > 0, level >= 2, "level {level}");
+            assert_eq!(moat > 0, level >= 3, "level {level}");
         }
     }
 

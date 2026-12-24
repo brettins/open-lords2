@@ -232,3 +232,25 @@ pub fn disband_defence(
     }
 }
 
+
+/// `Armies_ReturnDefences` (`0x004AD39A`, `004a0000.c:5522`): [`disband_defence`] on every army in slots 1 to 150, then
+/// `Army_Destroy` on one whose county byte is above [`STRAY_COUNTY_LIMIT`] [V]. Issue #375.
+pub fn return_defences(
+    t: &Tables,
+    counties: &mut [County; MAX_COUNTIES],
+    realms: &mut [Realm; MAX_REALMS],
+    units: &mut Units,
+    names: &mut ArmyNames,
+    bands: &mut MercenaryBands,
+    difficulty: u8,
+) {
+    for id in 1..=crate::unit::MAX_UNIT_ID {
+        if !units.get(id).is_some_and(|u| u.kind == crate::unit::UnitKind::Army) {
+            continue;
+        }
+        disband_defence(t, counties, realms, units, names, bands, id, difficulty);
+        if units.get(id).is_some_and(|u| u.county > STRAY_COUNTY_LIMIT) {
+            crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty);
+        }
+    }
+}

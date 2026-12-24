@@ -124,3 +124,23 @@ fn by_default_a_reported_seasonal_sortie_is_fought_and_its_scroll_lost() {
         assert!(g.kingdom.campaign.units.get(garrison).is_none_or(|u| u.besieged_by != besieger as u8), "it was fought");
     }
 }
+
+/// #385: a human's Proceed on a siege while a turn runs asks the battle prompt, and a second one waits behind the first answer.
+/// Ablation: the `Settlement::Prompt` arm of `launch_assault`, or the `queued_assault_level` read in `raise_battle`.
+#[test]
+fn an_assault_on_a_human_besieger_is_asked_and_a_second_waits() {
+    let (mut g, pairs) = world(true);
+    for &(_, besieger) in &pairs {
+        g.kingdom.campaign.units.get_mut(besieger).unwrap().siege_seasons_left = 0;
+    }
+    let _ = turn::begin_turn(&mut g);
+    for &(_, besieger) in &pairs {
+        turn::launch_assault(&mut g, besieger);
+    }
+    for &(garrison, besieger) in &pairs {
+        let TurnStep::Ask(q) = turn::tick_turn(&mut g) else { panic!("the assault is asked") };
+        assert_eq!((q.attacker, q.defender, q.is_siege), (besieger, garrison, true));
+        turn::answer_battle(&mut g, Answer::Decline);
+        let _ = turn::dismiss_report(&mut g);
+    }
+}

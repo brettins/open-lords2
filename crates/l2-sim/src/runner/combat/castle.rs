@@ -32,7 +32,7 @@ impl BattleRunner {
             if self.fighters[i].side == SIDE_A {
                 return false;
             }
-            self.batter(i, false);
+            self.batter(i);
             return true;
         }
         if cell.flags & FLAG_KEEP != 0 {
@@ -47,22 +47,44 @@ impl BattleRunner {
 
     /// `BattleMan_StateAttackWall` (`0x00483A88`): `role = 1` (`00480000.c:1556`),
     /// `Anim_StrikeA2`, the counters of [`crate::siege::strike_wall`], and
-    /// `FUN_0049694F(mapX, mapY, 4)`, `Wall_Smash`, centred on the attacker. C100. A ram's
-    /// `BattleMan_StateRamGate` (`0x00484A0C`) has the same counters at twenty a frame, sets no
-    /// role and draws by `FUN_0048895E` (`00480000.c:1915`), [`Self::engine_work`]; ours gives it
-    /// the man's role, [D] #243.
-    pub(crate) fn batter(&mut self, i: usize, is_ram: bool) {
+    /// `FUN_0049694F(mapX, mapY, 4)`, `Wall_Smash`, centred on the attacker. C100.
+    pub(crate) fn batter(&mut self, i: usize) {
         let standing =
             self.field.cells[self.fighters[i].y as usize * DIM + self.fighters[i].x as usize].surface;
-        let blow = crate::siege::strike_wall(&mut self.siege, standing, is_ram);
+        let blow = crate::siege::strike_wall(&mut self.siege, standing, false);
         let sim = self.fighters[i].sim;
         self.sim.figures[sim].role = crate::Role::Attacking;
-        if is_ram {
-            self.engine_work(i);
-        } else {
-            let facing = self.fighters[i].facing;
-            self.strike(i, facing);
+        let facing = self.fighters[i].facing;
+        self.strike(i, facing);
+        self.wall_blow(i, blow);
+    }
+
+    /// `BattleMan_StateRamGate` (`0x00484A0C`, `00480000.c:1909-1941`), state 14: `FUN_0048895E`,
+    /// twenty hits on the counter of the surface the ram stands on, and no role. It leaves for
+    /// state 11 (`FUN_0048437E`, `0x0048437E`, a pose and no step) when it has opened a rampart,
+    /// when it stands on surface 5 with a second gap open, or when it is off surface 5 with the
+    /// gate open. `[V]` [D] ours: state 11 keeps `tgX`/`tgY`; ours has one state for 10 and 11, so
+    /// the halt gives the destination up as [`Self::engine_step`] does at `:6576`, and the next
+    /// `Formation_SendFigure` ([`Self::send_figure`], `0x00489B8D`) gives it one again.
+    pub(crate) fn ram_gate(&mut self, i: usize) {
+        let standing =
+            self.field.cells[self.fighters[i].y as usize * DIM + self.fighters[i].x as usize].surface;
+        self.engine_work(i);
+        let blow = crate::siege::strike_wall(&mut self.siege, standing, true);
+        self.wall_blow(i, blow);
+        let on_rampart = standing == crate::siege::SURFACE_BAILEY;
+        let leaves = blow == crate::siege::WallBlow::RampartBreached
+            || (on_rampart && self.siege.ramparts_breached > 1)
+            || (!on_rampart && self.siege.gate_breached);
+        if leaves {
+            let sim = self.fighters[i].sim;
+            self.sim.figures[sim].state = State::Idle;
+            let f = &mut self.fighters[i];
+            f.target = (f.x, f.y);
         }
+    }
+
+    fn wall_blow(&mut self, i: usize, blow: crate::siege::WallBlow) {
         let (ax, ay) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
         if blow != crate::siege::WallBlow::Absorbed {
             // `FUN_0049694F` opens with `Sound_PlayFile("bathit2.wav", 0, 0)`

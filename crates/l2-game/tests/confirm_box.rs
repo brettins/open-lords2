@@ -225,5 +225,63 @@ fn escape_over_a_yes_no_box_in_a_network_game_opens_the_leave_box() {
     let mut m = Machine::new(ScreenId::Campaign);
     m.push(ScreenId::Confirm(Ask::NewGame));
     send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
-    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Leave]);
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::NewGame), ScreenId::Leave]);
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::NewGame)], "No returns to the question");
+}
+
+/// #355 fixed, ours, network game: Escape answers the question No, as in any game.
+/// **Ablated** by moving the `lockstep` arm in `ConfirmScreen::handle` above the `fixed` one.
+#[test]
+fn fixed_escape_over_a_question_in_a_network_game_answers_no() {
+    let (mut game, assets) = fixed_world();
+    game.net.lockstep = true;
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Confirm(Ask::NewGame));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign]);
+}
+
+/// #355 fixed, ours: **ablated** by deleting the `stands_for_right_click` rewrite in `Machine::handle_event`:
+/// the panel stays up.
+#[test]
+fn fixed_escape_closes_a_panel_and_opens_no_exit_box() {
+    let (mut game, assets) = fixed_world();
+    for panel in [
+        ScreenId::Options(l2_game::screens::options::Page::Quirks),
+        ScreenId::About,
+        ScreenId::Help,
+        ScreenId::Court,
+        ScreenId::Supplies(1),
+        ScreenId::Diplomacy,
+        ScreenId::Armoury(1),
+        ScreenId::Village(1),
+    ] {
+        let mut m = Machine::new(ScreenId::Campaign);
+        m.push(panel);
+        send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+        assert_eq!(m.ids(), vec![ScreenId::Campaign], "{panel:?}");
+    }
+}
+
+/// #355 fixed, ours: a screen with no plain right-click close keeps the exit box.
+/// **Ablated** by adding `ScreenId::Rank` to `closes_on_escape`.
+#[test]
+fn fixed_escape_over_a_screen_it_cannot_close_still_opens_the_exit_box() {
+    let (mut game, assets) = fixed_world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Rank);
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Rank, ScreenId::Confirm(Ask::Quit)]);
+}
+
+/// #355 `[V]`, `App_WndProc` 0x004B29BE: unfixed, the exit box goes over a panel.
+/// **Ablated** by letting `stands_for_right_click` ignore the `fixed` flag.
+#[test]
+fn escape_over_a_panel_puts_the_exit_box_over_it() {
+    let (mut game, assets) = world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::About);
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::About, ScreenId::Confirm(Ask::Quit)]);
 }

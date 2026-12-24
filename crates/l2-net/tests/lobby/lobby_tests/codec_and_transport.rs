@@ -66,7 +66,7 @@ fn every_lobby_message_round_trips() {
         }],
         fixes: 0x15,
         far_battles: true,
-        saved: vec![l2_net::SavedRealm { realm: 2, name: "Richard".into(), shield: 3, owner: [0xA1; 16] }],
+        saved: vec![l2_net::SavedRealm { realm: 2, name: "Richard".into(), shield: 3, owner: [0; 16] }],
     };
     let messages = vec![
         Message::Join(l2_net::Join { hello: hello(2), name: "Matilda".into(), shield: 4, install: [0xB2; 16] }),
