@@ -206,7 +206,7 @@ pub fn new_game(
     build(assets, slot, settings, (human_players, &people, 1), seed, tables)
 }
 
-/// The world that stands behind the title page, before anything has run `Game_NewGame`.
+/// The world behind the title page.
 pub fn title_world(
     assets: &crate::game::Assets,
     fixes: l2_kingdom::Quirks,
@@ -219,7 +219,7 @@ pub fn title_world(
     for c in game.kingdom.counties.iter_mut() {
         c.owner = 0;
     }
-    // g_moveCost 0x004F4080 is .bss: zero until the first Game_NewGame, and a first load keeps it. B108, #392.
+    // g_moveCost 0x004F4080 is .bss: zero until the first Game_NewGame, and a first load keeps it. [D] B108, #392.
     game.kingdom.campaign.move_cost = l2_kingdom::kingdom::Campaign::unbuilt_move_cost();
     Ok(game)
 }

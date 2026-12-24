@@ -194,7 +194,7 @@ impl Campaign {
         }
     }
 
-    /// `g_moveCost` before any `Move_BuildCostMap` has run: `.bss` zero. B108.
+    /// `g_moveCost` before any `Move_BuildCostMap` has run: `.bss` zero [D]. B108.
     pub fn unbuilt_move_cost() -> crate::map::CostMap {
         crate::map::CostMap::uniform(0)
     }

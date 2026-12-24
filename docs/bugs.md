@@ -441,9 +441,8 @@ nothing until phase 7 rebuilds it. The player opening a move order rebuilds it f
 
 **What we do.** Reproduced: `Campaign::move_cost` is not saved or hashed; the load screen
 moves the running game's map into the loaded one, so a first load in a process sees zeros and a
-later one the last game's map. The world behind the title page is built by `scenario::title_world`, which clears its map: it had
-kept slot 0's, and a first load marched AI armies into the sea (#392). It is rebuilt only where the original rebuilds it, including
-`Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): a network game starts from
+later one the last game's map. The world behind the title page, `scenario::title_world`, starts with it zeroed (#392).
+It is rebuilt only where the original rebuilds it, including `Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): a network game starts from
 `Game_NewGame`, which rebuilds it, and a load is refused in a network game (C245), so no peer ever
 reads a carried map; a networked load, if one is added, must start every peer from zeros.
 
