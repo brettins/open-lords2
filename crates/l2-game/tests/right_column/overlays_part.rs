@@ -25,21 +25,15 @@ pub(super) fn world() -> (Game, Assets) {
 fn overlays() -> Vec<(&'static str, ScreenId)> {
     vec![
         ("information panel 0x04", ScreenId::Info(info::Target::Tile(0))),
-        ("county population 0x14", ScreenId::County(1, county::Panel::Population)),
-        ("county tax 0x15", ScreenId::County(1, county::Panel::Tax)),
-        ("county happiness 0x16", ScreenId::County(1, county::Panel::Happiness)),
-        ("county rations 0x19", ScreenId::County(1, county::Panel::Ration)),
         ("village 0x02", ScreenId::Village(1)),
         ("job popup 0x0F", ScreenId::Job(1, 0)),
-        ("court 0x09", ScreenId::Court),
-        ("send supplies 0x18", ScreenId::Supplies(1)),
         ("ratings 0x2E", ScreenId::Ratings),
     ]
 }
 
-/// #121: `Screen_FrameInput` (`0x0042FF10`) epilogue, through `Machine::minimap_press`.
-/// The press is where the player sees the raster: the map's columns under an
-/// overlay, the page's own under a page (ratings).
+/// #121: `Screen_FrameInput` (`0x0042FF10`) epilogue, through `Machine::minimap_press`, for the screens
+/// whose arm falls through to it (#124). The press is where the player sees the raster: the map's
+/// columns under an overlay, the page's own under a page (ratings).
 /// Ablation: `minimap_press` testing every screen in its own columns fails at 960.
 #[test]
 fn no_overlay_swallows_the_campaign_minimap() {
@@ -60,6 +54,26 @@ fn no_overlay_swallows_the_campaign_minimap() {
                 "{name} at {fw}: a press on the minimap raster closes the box. \
                  `docs/arms.json` 0x0042FF10/minimap-closes-the-surface.",
             );
+        }
+    }
+}
+
+/// #394: the four county panels' arms end past the epilogue, and none of their six guards covers the
+/// raster (`00420000.c:7206-7318`). Ablation: drop the raster test from the panel's `handle` and it closes.
+#[test]
+fn the_county_panels_leave_the_raster_dead() {
+    let raster = l2_view::chrome::minimap_hit_area();
+    let at = ((raster.x0 + raster.x1) / 2, (raster.y0 + raster.y1) / 2);
+    for fw in [640, 960] {
+        for panel in [county::Panel::Population, county::Panel::Tax, county::Panel::Happiness, county::Panel::Ration] {
+            let (mut g, mut a) = world();
+            a.frame_w = fw;
+            let id = ScreenId::County(1, panel);
+            let mut m = Machine::new(ScreenId::Campaign);
+            m.push(id);
+            let mut ctx = Ctx { game: &mut g, assets: &a };
+            m.handle(Event::Click { x: at.0 + fw - 640, y: at.1 }, &mut ctx);
+            assert_eq!(m.top_id(), Some(id), "{id:?} at {fw}");
         }
     }
 }

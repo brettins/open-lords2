@@ -14,7 +14,9 @@ use l2_game::screen::Machine;
 use l2_game::screen::Screen;
 use l2_game::screen::ScreenId;
 use l2_game::screen::Transition;
+use l2_game::screens::confirm::Ask;
 use l2_game::screens::county::Panel;
+use l2_game::screens::options::Page;
 use l2_game::screens::map;
 use l2_game::screens::map::MapScreen;
 use l2_game::shell::font;
@@ -202,7 +204,12 @@ fn a_towns_overridden_graphic_survives_every_season() {
     assert_eq!(seasons_that_differ, 4, "all four seasons keep their towns");
 }
 
-/// `docs/arms.json` `0x0042FF10/minimap-closes-the-surface`.
+/// `docs/arms.json` `0x0042FF10/minimap-closes-the-surface`. The screens listed are those whose
+/// `Screen_FrameInput` arm falls through to the epilogue (`PASSES_THE_MINIMAP_PRESS`, #124); the
+/// others end `goto LAB_00431f25` and the press does nothing (#125, #394).
+/// Ablations: drop `0x1C` from the table and Conquest stays; drop the county arms' guard and the county
+/// panels close; make `on_minimap` answer `Pass` for every screen and the stay-list closes; drop the
+/// `RightPress` filter in `minimap_press` and Job and Ratings close.
 #[test]
 fn a_press_on_the_minimap_drops_whatever_is_open_over_the_map() {
     let (mut game, assets) = world!();
@@ -211,16 +218,46 @@ fn a_press_on_the_minimap_drops_whatever_is_open_over_the_map() {
     let (mx, my) = (hit.x0 + 40, hit.y0 + 40);
 
     for over in [
-        ScreenId::County(8, Panel::Tax),
         ScreenId::Job(8, 0),
-        ScreenId::Court,
         ScreenId::Ratings,
-        ScreenId::Supplies(8),
+        ScreenId::About,
+        ScreenId::Conquest,
+        ScreenId::Options(Page::Help),
+        ScreenId::Options(Page::Advanced),
+        ScreenId::Options(Page::Sound),
+        ScreenId::Options(Page::Display),
+        ScreenId::Confirm(Ask::Quit),
     ] {
         let mut m = over_the_map(over);
         send_stack(&mut m, &mut game, &assets, Event::Click { x: mx, y: my });
         assert_eq!(m.top_id(), Some(ScreenId::Campaign), "{over:?} gave way to the minimap");
         assert_eq!(m.depth(), 1, "{over:?}: the map is revealed, not rebuilt");
+    }
+
+    for over in [
+        ScreenId::County(8, Panel::Population),
+        ScreenId::County(8, Panel::Tax),
+        ScreenId::County(8, Panel::Happiness),
+        ScreenId::County(8, Panel::Ration),
+        ScreenId::Court,
+        ScreenId::Supplies(8),
+        ScreenId::Nobles,
+        ScreenId::Diplomacy,
+        ScreenId::Castle(8),
+        ScreenId::RaiseArmy(8),
+        ScreenId::Help,
+        ScreenId::Experience(false),
+        ScreenId::Options(Page::Battlefield),
+    ] {
+        let mut m = over_the_map(over);
+        send_stack(&mut m, &mut game, &assets, Event::Click { x: mx, y: my });
+        assert_eq!(m.top_id(), Some(over), "{over:?}: its arm ends past the epilogue, or it is ours");
+    }
+
+    for over in [ScreenId::Job(8, 0), ScreenId::Ratings] {
+        let mut m = over_the_map(over);
+        send_stack(&mut m, &mut game, &assets, Event::RightPress { x: mx, y: my });
+        assert_eq!(m.top_id(), Some(over), "{over:?}: `Minimap_Click` refuses a right press");
     }
 
     // The ablation: a press just OUTSIDE the raster leaves everything alone. An

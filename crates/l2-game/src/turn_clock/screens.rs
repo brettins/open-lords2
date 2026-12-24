@@ -32,6 +32,31 @@ pub const CLOSED_BY_TURN_END: [u8; 26] = [
 
 pub const CLOSED_BY_TURN_END_OUTSIDE_BATTLE: u8 = 0x39;
 
+/// **The screens whose `Screen_FrameInput` (`0x0042FF10`) arm falls through to the epilogue**
+/// (`00420000.c:7702-7712`) on a left press nothing else took, so `Minimap_Click` runs under them.
+/// **[V]** read arm by arm, `00420000.c:6830-7700`: every other arm ends `goto LAB_00431f25`, past it.
+/// `0x02` is not here: the village passes the column down itself. `0x2F` is reached only with no map beneath `[I]`.
+/// `0x27`, the tip, has no arm and its own answer. #124, #125.
+// arm: 0x0042FF10/minimap-under-the-fall-through-arms left-press
+pub const PASSES_THE_MINIMAP_PRESS: [u8; 12] =
+    [0x04, 0x0F, 0x11, 0x1C, 0x1D, 0x1E, 0x25, 0x2E, 0x31, 0x39, 0x42, 0x43];
+
+/// [`PASSES_THE_MINIMAP_PRESS`] `[D]` minus the screens with no original arm (`Leave`, `NetHalt`, `NetWait`, `Help`,
+/// `Experience`, `Options(Battlefield)`): their own controls sit under the raster.
+pub fn passes_the_minimap_press(id: ScreenId) -> bool {
+    use crate::screens::options::Page;
+    !matches!(
+        id,
+        ScreenId::Leave
+            | ScreenId::NetHalt
+            | ScreenId::NetWait
+            | ScreenId::Help
+            | ScreenId::Experience(_)
+            | ScreenId::Options(Page::Battlefield)
+    )
+        && screen_byte(id).is_some_and(|b| PASSES_THE_MINIMAP_PRESS.contains(&b))
+}
+
 pub fn screen_byte(id: ScreenId) -> Option<u8> {
     use crate::screens::county::Panel;
     use crate::screens::options::Page;

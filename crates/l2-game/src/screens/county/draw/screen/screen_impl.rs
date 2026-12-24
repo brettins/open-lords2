@@ -52,6 +52,13 @@ impl Screen for CountyScreen {
         // so the map's own `CountyStrip_Click` answers and its `Push` lands at
         // the map's depth — which is `g_screenId = 0x14` and not a second panel
         // stacked on the first.
+        // None of the six sidebar guards covers the raster for a left press and the arm ends `goto LAB_00431f25` (`00420000.c:7206-7318`),
+        // past the epilogue's `Minimap_Click`: a press there does nothing [V]. #394.
+        //
+        // arm: 0x0042FF10/county-panel-minimap-dead left-press
+        if matches!(event, Event::Click { x, y } if chrome::minimap_hit_area().contains(x, y)) {
+            return Transition::Stay;
+        }
         if crate::screens::belongs_to_the_right_column(event) {
             return Transition::Pass;
         }
