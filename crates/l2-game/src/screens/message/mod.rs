@@ -331,7 +331,7 @@ fn answer(ctx: &mut Ctx, prompt: Prompt, yes: bool) -> Transition {
             ctx.issue(crate::command::SendLetter { to, kind, gold: 0, county, text });
             Transition::Pop
         }
-        // `FUN_004376BB` (`0x004376BB`) — *"Cannot garrison castle."*
+        // `Msg_GarrisonSplitClicked` (`0x004376BB`) — *"Cannot garrison castle."*
         Prompt::Garrison => {
             if !yes {
                 // B94: `Msg_Dismiss` sits inside the thumb-up branch; the thumb-down leaves the scroll up.

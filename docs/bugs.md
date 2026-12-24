@@ -294,7 +294,7 @@ is a real behaviour."*
 | **B88** | **`Diplo_ReconcileAlliances` invents alliances.** A realm whose `ally` byte points at a partner that points at nobody causes the function to write `ally` back onto the partner and set `allied` in both directions. So a one-sided write anywhere in the game becomes a real, mutual alliance at the next `Turn_Tick`. | [D] | `diplomacy.rs::reconcile_alliances` — reproduced |
 | **B89** | **Asking an ally to attack a county of your own is refused with the wrong sentence.** `Diplo_SendClicked`'s kind-6 ladder answers `owner == localPlayer` with `L2.eng` **244**, *"This county is part of our alliance, my Lord. We can only ask that those territories belonging to our enemies be attacked"* — which is what the *next* rung is for. Group **242**, *"does not belong to us"*, exists and is raised only by kind 5. | **[V]** — the two branches send the same group id and 242 is unreached from kind 6 | `screens/diplomacy.rs::refusal` — reproduced, and the test names the case |
 | **B90** | **Declining an AI's alliance offer does nothing at all — not even a refusal.** `FUN_00436872`, the *"Accept alliance ?"* prompt, guards its whole body with `(realms[offerer].isHuman != 0) || (hotspot != 0)`. In single player the offerer is an AI, so a **no** fails the guard and the function returns having stored the answer in a global nothing reads. The offer lapses silently when the offering realm clears `offerPending`. | [D] | not reproduced — the prompt is not built, because `Msg_DrawWindow`'s window layouts have never been read. `docs/arms.json` `0x00436872/accept-alliance-prompt`, status `missing` |
-| **B94** | **Thumbs-down on the "split your army?" prompt leaves the prompt up.** `FUN_004376BB` (`0x004376BB`) runs both buttons of the 0xA6 prompt and calls `Msg_Dismiss` only inside its thumbs-up branch (full entry: B94 below). Issue #393. | [V] | `l2-game/src/screens/message/mod.rs` `Prompt::Garrison` behind `Quirks::thumbs_down_closes_split_prompt`: fixed, the thumbs-down dismisses the prompt. Presentation only. In Enhanced's list at the maintainer's report (`decisions.md` C315) |
+| **B94** | **Thumbs-down on the "split your army?" prompt leaves the prompt up.** `Msg_GarrisonSplitClicked` (`0x004376BB`) runs both buttons of the group 166 prompt and calls `Msg_Dismiss` only inside its thumbs-up branch. Issue #393. | [V] | `l2-game/src/screens/message/mod.rs` `Prompt::Garrison` behind `Quirks::thumbs_down_closes_split_prompt`: fixed, the thumbs-down dismisses the prompt. Presentation only. Enhanced sets it (`decisions.md` C315) |
 
 ## 2.4 Things that move
 
@@ -1916,9 +1916,9 @@ inside the branch it should be above. The sibling prompts do it the other way ro
 the hotspot at all — which is what makes this look like a slip, not a design.
 
 **Reproduced**, in `crates/l2-game/src/screens/message/mod.rs`: the `Prompt::Garrison` arm returns
-`Transition::Stay` for the thumb-down, leaving the scroll up and the click swallowed (`Msg_HandleInput` `0x0047685D`). **Switchable** (#393), a presentation
+`Transition::Stay` for the thumb-down, leaving the scroll up and swallowing the click [V] (`Msg_HandleInput`, `0x0047685D`). **Switchable** (#393), a presentation
 switch (`Quirks::thumbs_down_closes_split_prompt`): fixed, the thumb-down dismisses the scroll and
-leaves the campaign map. Enhanced turns it on.
+returns to the campaign map. Enhanced turns it on.
 
 ### B95 — The message ring's slot clear ignores the slot it is given
 

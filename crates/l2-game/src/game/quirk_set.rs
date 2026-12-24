@@ -61,7 +61,7 @@ pub struct Quirks {
 /// met, so the comment standing in this space said *"no
     /// presentation quirk has landed yet"* and named this one as the first.
     pub grey_county_name: bool,
-    /// B94: fixed, the thumbs-down on the "split your army?" prompt closes it; the original's `FUN_004376BB`
+    /// B94: fixed, the thumbs-down on the "split your army?" prompt closes it; the original's `Msg_GarrisonSplitClicked`
     /// (`0x004376BB`) calls `Msg_Dismiss` only on the thumbs-up.
     pub thumbs_down_closes_split_prompt: bool,
     /// B280: Game Speed on an even scale, 12 ms at 90 and times 2^(1/3) a notch, 0 the slowest,
@@ -180,7 +180,7 @@ impl Quirks {
             "escape_closes_what_is_open" => "Escape puts the exit box over menus and boxes",
             // BattleMan_FireMissile 0x00483337, Missile_Spawn 0x0046E767, Dir_FromDeltaOctant 0x0046F525.
             "bow_faces_its_arrow" => "Some archers face a different way from their arrow",
-            // FUN_004376BB 0x004376BB, Msg_Dismiss 0x00476768.
+            // Msg_GarrisonSplitClicked 0x004376BB, Msg_Dismiss 0x00476768.
             "thumbs_down_closes_split_prompt" => "Thumbs-down on the split-your-army box leaves it up",
             other => {
                 debug_assert!(
