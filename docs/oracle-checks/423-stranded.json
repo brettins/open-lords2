@@ -1,0 +1,41 @@
+{
+  "reviewed": "85071c39ded226d9bd4ef8a95e80fe8bed882a61",
+  "date": "2026-12-23",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/kingdom/stranded.rs",
+      "line": 1,
+      "address": "0x0046733C",
+      "verdict": "departure",
+      "note": "[D] #423 load-time repair, which Save_Read 0x004ADFE6 lacks; the original can reach the state too (stale g_moveCost after a load, and Unit_TryEnterTile 0x00466C3C has no 0x04 test), so the repair is wider than its stated cause"
+    },
+    {
+      "file": "crates/l2-kingdom/src/divide/split_part.rs",
+      "line": 25,
+      "address": "0x0046733C",
+      "verdict": "departure",
+      "note": "[D] radius parameter; the original stops at 5 < local_8 (00460000.c:4862)"
+    },
+    {
+      "file": "crates/l2-kingdom/src/divide/split_part.rs",
+      "line": 48,
+      "address": "0x0046733C",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/divide/split_part.rs",
+      "line": 36,
+      "address": "0x0046733C",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/divide/split_part.rs",
+      "line": 41,
+      "address": "0x0046D130",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

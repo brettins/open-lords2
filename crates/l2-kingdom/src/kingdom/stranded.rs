@@ -1,4 +1,5 @@
-//! `[D]` #423: an army a save holds on a sea tile (#392) is set down on a free land tile near it (`Map_FindFreeTileNear` 0x0046733C, wider).
+//! `[D]` #423: an army a save holds on a sea tile is set down on a free land tile near it (`Map_FindFreeTileNear` 0x0046733C, wider).
+//! The original can reach that state too: `Unit_TryEnterTile` 0x00466C3C (00460000.c:4697) does not test 0x04, only the stale cost map keeps armies off the sea (B108).
 
 use super::Kingdom;
 use crate::divide::free_tile_ring_within;
@@ -33,6 +34,7 @@ impl Kingdom {
                 u.sub_tile = 0;
                 u.needs_destination = true;
             }
+            // Unit_LinkToTile 0x0046EDDF then Army_RecountCountyTroops, as FUN_00437535 (00430000.c:4164) places a unit [V].
             crate::movement::link_to_tile(&mut campaign.units, id);
             moved += 1;
         }
