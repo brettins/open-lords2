@@ -225,5 +225,53 @@ fn escape_over_a_yes_no_box_in_a_network_game_opens_the_leave_box() {
     let mut m = Machine::new(ScreenId::Campaign);
     m.push(ScreenId::Confirm(Ask::NewGame));
     send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
-    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Leave]);
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::NewGame), ScreenId::Leave]);
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::NewGame)], "No returns to the question");
+}
+
+/// #355 fixed, ours, network game: the leave box goes over the question in Enhanced too.
+/// **Ablated** by moving the `lockstep` arm in `ConfirmScreen::handle` back below the `fixed` one.
+#[test]
+fn fixed_escape_over_a_question_in_a_network_game_keeps_the_question_under_the_leave_box() {
+    let (mut game, assets) = fixed_world();
+    game.net.lockstep = true;
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Confirm(Ask::NewGame));
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Confirm(Ask::NewGame), ScreenId::Leave]);
+}
+
+/// #355 fixed, ours: **ablated** by deleting the `closes_on_escape` rewrite in `Machine::handle_event`:
+/// the exit box lands on the options page.
+#[test]
+fn fixed_escape_closes_a_panel_and_opens_no_exit_box() {
+    let (mut game, assets) = fixed_world();
+    for panel in [ScreenId::Options(l2_game::screens::options::Page::Quirks), ScreenId::About] {
+        let mut m = Machine::new(ScreenId::Campaign);
+        m.push(panel);
+        send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+        assert_eq!(m.ids(), vec![ScreenId::Campaign], "{panel:?}");
+    }
+}
+
+/// #355 fixed, ours: a panel that Escape does not close still gets no exit box over it.
+/// **Ablated** by dropping `on_map ||` from the exit-box push in `Machine::handle_event`.
+#[test]
+fn fixed_escape_over_a_panel_it_does_not_close_changes_nothing() {
+    let (mut game, assets) = fixed_world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Rank);
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::Rank]);
+}
+
+/// #355 `[V]`, `App_WndProc` 0x004B29BE: unfixed, the exit box goes over a panel.
+#[test]
+fn escape_over_a_panel_puts_the_exit_box_over_it() {
+    let (mut game, assets) = world();
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::About);
+    send(&mut m, &mut game, &assets, Event::KeyDown(Key::Escape));
+    assert_eq!(m.ids(), vec![ScreenId::Campaign, ScreenId::About, ScreenId::Confirm(Ask::Quit)]);
 }

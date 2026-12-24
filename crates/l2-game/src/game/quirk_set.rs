@@ -74,7 +74,7 @@ pub struct Quirks {
     /// B299: fixed, `Msg_Pump` (`0x00472E46`) pulls nothing until the clip of a capture or ending film is over,
     /// so the next message's `Msg_PlayVoice` (`0x004B35C1`) and `Msg_Dismiss` (`0x00476768`) find it over. [`crate::movie::Reel::speech_wait`].
     pub film_waits_for_speech: bool,
-    /// B300: fixed, Escape closes an open menu or yes/no box and opens no exit box over it;
+    /// B300: fixed, Escape closes an open menu, yes/no box or panel and opens no exit box over it;
     /// the original's `Menu_Quit` (`0x004343F8`) runs on every Escape, so a second Escape locks the box.
     pub escape_closes_what_is_open: bool,
     /// B324: fixed, a bow is drawn facing the way its arrow flies; the original draws the man by `Dir_FromDeltaOctant`
@@ -197,7 +197,7 @@ impl Quirks {
             // B299; screen/machine/frame.rs, screens/movie.rs.
             "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
             // B300; screen/machine/state.rs, screens/confirm.rs.
-            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
+            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu, yes/no box or panel, and the exit box opens over the map alone.",
             // B324; l2-view scene/render.rs.
             "bow_faces_its_arrow" => "An archer shooting at a slant can hold his bow on the diagonal while his arrow flies straight along one of the field's lines. Fixed: the bow is drawn facing the way the arrow flies.",
             other => Self::summary(other),

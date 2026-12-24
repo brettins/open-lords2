@@ -186,7 +186,16 @@ impl Machine {
             self.dirty = true;
             return;
         }
+        // [D] ours, #355, fixed: over a panel Escape is its Click Right to Exit; the exit box is for the map alone.
+        let on_map = matches!(self.top_id(), Some(ScreenId::Campaign | ScreenId::Battlefield));
+        let event = match self.top_id() {
+            Some(id) if fixed && in_game && event == Event::KeyDown(crate::input::Key::Escape) && closes_on_escape(id) => {
+                Event::RightClick { x: self.pointer.0, y: self.pointer.1 }
+            }
+            _ => event,
+        };
         if event == Event::KeyDown(crate::input::Key::Escape)
+            && (on_map || !fixed)
             && !(fixed && leaving)
             && !matches!(self.top_id(), Some(ScreenId::Leave | ScreenId::Confirm(_)))
             && !armed
@@ -254,4 +263,20 @@ impl Machine {
         self.dirty = true;
     }
 
+}
+
+/// Panels whose right-click is a plain close, so Escape may stand for it.
+fn closes_on_escape(id: ScreenId) -> bool {
+    matches!(
+        id,
+        ScreenId::Options(_)
+            | ScreenId::County(..)
+            | ScreenId::Info(_)
+            | ScreenId::About
+            | ScreenId::Help
+            | ScreenId::Supplies(_)
+            | ScreenId::Court
+            | ScreenId::Message
+            | ScreenId::Nobles
+    )
 }

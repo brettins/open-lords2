@@ -71,8 +71,12 @@ fn fixed_the_window_closes_with_its_film() {
 }
 
 /// Ticks from the Knight's film opening until *Victory!* (group 225) opens; `skip_at` sends a
-/// release on that tick.
+/// click (press, then release) on that tick; `release_at` sends a release alone, the end of a click begun on the map.
 fn ticks_until_victory(g: &mut Game, a: &Assets, skip_at: Option<u32>) -> u32 {
+    ticks_until_victory_with(g, a, skip_at, None)
+}
+
+fn ticks_until_victory_with(g: &mut Game, a: &Assets, skip_at: Option<u32>, release_at: Option<u32>) -> u32 {
     knight_falls(g);
     let mut m = Machine::new(ScreenId::Campaign);
     // `main.rs` paces by Game Speed; `Machine::new` does not.
@@ -83,6 +87,10 @@ fn ticks_until_victory(g: &mut Game, a: &Assets, skip_at: Option<u32>) -> u32 {
     g.messages.enqueue(Record::from(l2_kingdom::victory::victory_message(player)), player);
     for n in 1..2000 {
         if skip_at == Some(n) {
+            send(&mut m, g, a, Event::Click { x: 5, y: 5 });
+            send(&mut m, g, a, Event::Release { x: 5, y: 5 });
+        }
+        if release_at == Some(n) {
             send(&mut m, g, a, Event::Release { x: 5, y: 5 });
         }
         tick(&mut m, g, a);
@@ -156,4 +164,45 @@ fn fixed_a_film_with_no_clip_leaves_the_wait_running() {
     tick(&mut m, &mut g, &a);
     tick(&mut m, &mut g, &a);
     assert_eq!(g.films.speech_wait, 498);
+}
+
+/// #307: fixed, the release of a click begun on the map does not skip the film.
+/// Ablation: the `release_counts` guards in `MovieScreen::handle`.
+#[test]
+fn fixed_a_release_without_its_press_leaves_the_film_playing() {
+    let (_p, a) = install!();
+    let mut g = realms();
+    g.presentation_quirks.film_waits_for_speech = true;
+    let held = ticks_until_victory_with(&mut g, &a, None, Some(20));
+    let mut g = realms();
+    g.presentation_quirks.film_waits_for_speech = true;
+    assert_eq!(held, ticks_until_victory(&mut g, &a, None));
+}
+
+/// `Screen_FrameInput` `0x0042FF10`: unfixed, any release skips the film.
+#[test]
+fn unfixed_a_release_alone_skips_the_film() {
+    let (_p, a) = install!();
+    let unfixed = ticks_until_victory(&mut realms(), &a, None);
+    let clip = clip_ticks(&a);
+    assert!(unfixed < clip);
+    let skipped = ticks_until_victory_with(&mut realms(), &a, None, Some(20));
+    assert!(skipped <= unfixed, "{skipped} against {unfixed}");
+}
+
+/// #307: fixed, a right release alone is ignored as well; the press first makes it count.
+#[test]
+fn fixed_a_right_release_needs_its_press() {
+    let (_p, a) = install!();
+    let mut g = realms();
+    g.presentation_quirks.film_waits_for_speech = true;
+    knight_falls(&mut g);
+    let mut m = Machine::new(ScreenId::Campaign);
+    tick(&mut m, &mut g, &a);
+    assert!(film_on_top(&m).is_some());
+    send(&mut m, &mut g, &a, Event::RightClick { x: 5, y: 5 });
+    assert!(film_on_top(&m).is_some(), "a right release alone skipped the film");
+    send(&mut m, &mut g, &a, Event::RightPress { x: 5, y: 5 });
+    send(&mut m, &mut g, &a, Event::RightClick { x: 5, y: 5 });
+    assert!(film_on_top(&m).is_none(), "press and release did not skip it");
 }
