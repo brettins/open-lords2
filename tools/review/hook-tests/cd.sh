@@ -15,7 +15,7 @@ fails=0
 # run <command> <hook> <want exit> <label> [stderr pattern]; CWD= sets the input's cwd.
 run() {
   out=$(node -e 'const [c, w] = process.argv.slice(1); console.log(JSON.stringify({ tool_input: { command: c }, ...(w ? { cwd: w } : {}) }))' "$1" "${CWD-}" |
-    (cd / && env -u CLAUDE_PROJECT_DIR node $R/.claude/hooks/$2 2>&1 >/dev/null)); got=$?
+    (cd / && env -u CLAUDE_PROJECT_DIR timeout 10 node $R/.claude/hooks/$2 2>&1 >/dev/null)); got=$?
   if [ "$got" = "$3" ] && { [ -z "${5-}" ] || grep -q "$5" <<<"$out"; }; then m=ok; else m=FAIL; fails=$((fails+1)); fi
   echo "$m exit=$got want=$3 :: $4"
 }
