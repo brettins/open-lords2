@@ -1,4 +1,4 @@
-//! #355: the right-click Escape stands for over a panel is not a pointer move.
+//! #355: Escape over a panel is not a pointer event.
 
 use crate::game::Assets;
 use crate::input::{Event, Key};

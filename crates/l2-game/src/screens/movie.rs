@@ -104,7 +104,7 @@ impl MovieScreen {
     }
 
     /// B299 `[D]`, #307: fixed, a release whose press the film never saw (the click began on the map,
-    /// while the next message waited for the speech) does not skip it; the original skips on any release.
+    /// while the next message waited for the speech) does not skip it; the original skips on any release, `Screen_FrameInput` `0x0042FF10`.
     fn release_counts(&mut self) -> bool {
         std::mem::take(&mut self.pressed) || !self.waited_for_speech
     }

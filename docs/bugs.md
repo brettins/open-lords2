@@ -719,9 +719,9 @@ Reproduced: `ConfirmScreen::handle` turns the box into the exit box on Escape an
 leave it up; with a menu open `Machine::handle_event` opens the exit box on top.
 Presentation switch `l2_game::game::Quirks::escape_closes_what_is_open`: fixed, Escape closes an open
 menu and opens no exit box, over a yes/no box it answers No, and over a panel it does what Click Right
-to Exit does there; the exit box opens over the map alone. [D] the fix is ours (#355). In a network game
-Escape over a box opens our leave box (`ScreenId::Leave`, C257, C316) over the question, in both settings, so No comes
-back to it; the original's exit box replaces the question. The leave box itself closes on Escape in both settings.
+to Exit does there; a screen whose right-click is no plain close keeps the exit box. [D] the fix is ours (#355).
+In a network game with the fix off, Escape over a box opens our leave box (`ScreenId::Leave`, C257, C316) over the
+question, so No comes back to it; the original's exit box replaces the question. The leave box itself closes on Escape.
 
 ### B79 — Typing your name over the default one leaves the tail of it behind
 

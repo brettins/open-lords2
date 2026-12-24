@@ -173,7 +173,7 @@ impl Machine {
             && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
         // [V] B300 watched in the original: Escape over an open drop-down puts the exit box over it,
         // No returns to the menu; Escape twice leaves a box that No does not close (`ConfirmScreen::handle`).
-        // [D] ours, C313, B300, fixed: Escape closes the open menu and opens no exit box; over a yes/no box it answers No, in a network game it asks to leave over it.
+        // [D] ours, C313, B300, fixed: Escape closes the open menu and opens no exit box; over a yes/no box it answers No.
         let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open;
         let leaving = self.ids().iter().any(|id| matches!(id, ScreenId::Leave | ScreenId::Confirm(_)));
         let in_game = self.ids().iter().any(|id| is_map(*id));
@@ -186,8 +186,7 @@ impl Machine {
             self.dirty = true;
             return;
         }
-        // [D] ours, #355, fixed: over a panel Escape is its Click Right to Exit; the exit box is for the map alone.
-        let on_map = self.top_id().is_some_and(is_map);
+        // [D] ours, #355, fixed: over a panel Escape is its Click Right to Exit; a screen with none keeps the exit box.
         let stands_for_right_click = fixed
             && in_game
             && event == Event::KeyDown(crate::input::Key::Escape)
@@ -198,7 +197,6 @@ impl Machine {
             event
         };
         if event == Event::KeyDown(crate::input::Key::Escape)
-            && (on_map || !fixed)
             && !(fixed && leaving)
             && !matches!(self.top_id(), Some(ScreenId::Leave | ScreenId::Confirm(_)))
             && !armed
@@ -273,7 +271,8 @@ fn is_map(id: ScreenId) -> bool {
     matches!(id, ScreenId::Campaign | ScreenId::Battlefield)
 }
 
-/// [D] ours, #355: panels whose right-click arm on `Screen_FrameInput` (`0x0042FF10`) only closes them, so Escape may stand for it.
+/// [D] ours, #355: panels whose right-click only closes them, so Escape may stand for it. [V] diplomacy, castle and slider read
+/// in `Screen_FrameInput` (`0x0042FF10`), screens 0x0B, 0x1B, 0x21; [I] the rest, from our own right-click arms.
 fn closes_on_escape(id: ScreenId) -> bool {
     matches!(
         id,
@@ -287,6 +286,8 @@ fn closes_on_escape(id: ScreenId) -> bool {
             | ScreenId::Armoury(_)
             | ScreenId::Rack(..)
             | ScreenId::Castle(_)
+            | ScreenId::Village(_)
+            | ScreenId::DiploCompose(..)
             | ScreenId::Options(_)
             | ScreenId::County(..)
             | ScreenId::Info(_)
