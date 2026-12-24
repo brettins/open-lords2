@@ -206,6 +206,24 @@ pub fn new_game(
     build(assets, slot, settings, (human_players, &people, 1), seed, tables)
 }
 
+/// The world behind the title page.
+pub fn title_world(
+    assets: &crate::game::Assets,
+    fixes: l2_kingdom::Quirks,
+    tables: Tables,
+) -> Result<Game, Error> {
+    // Red, which is `FUN_004978AD`'s seed and what page 4 shows before anybody clicks.
+    let mut game = new_game(assets, 0, &crate::setup::SetupOptions::new().commit(1, fixes), 1, 1, SEED, tables)?;
+    // g_counties 0x0053F9B0 lies past .data's raw bytes (0x004E5A00), so every owner is 0 until
+    // the first Game_NewGame and setup page 7's minimap tints nothing. [V] l2h 2026-12-02.
+    for c in game.kingdom.counties.iter_mut() {
+        c.owner = 0;
+    }
+    // g_moveCost 0x004F4080 is .bss: zero until the first Game_NewGame, and a first load keeps it. [D] B108, #392.
+    game.kingdom.campaign.move_cost = l2_kingdom::kingdom::Campaign::unbuilt_move_cost();
+    Ok(game)
+}
+
 /// A world with several people in it: `people[realm]` is each one's shield,
 /// 0 for a lord, and `local` is this machine's realm. `docs/netcode.md` D-3b.
 pub fn new_seated_game(

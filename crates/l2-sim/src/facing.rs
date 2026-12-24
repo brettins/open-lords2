@@ -4,6 +4,11 @@ pub const FACINGS: usize = 8;
 pub const FACING_DELTA: [(i32, i32); 8] =
     [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 
+/// `Dir_FromDelta` (`0x0046F434`, `00460000.c:9171`): the sign of each axis, so any delta off an axis goes diagonal [V].
+pub fn dir_from_delta(dx: i32, dy: i32) -> Option<u8> {
+    FACING_DELTA.iter().position(|&d| d == (dx.signum(), dy.signum())).map(|i| i as u8)
+}
+
 pub fn facing_from_delta(dx: i32, dy: i32) -> Option<u8> {
     if dx == 0 && dy == 0 {
         return None;
@@ -46,6 +51,17 @@ mod tests {
         assert_eq!(facing_octant(2, 1), 3);
         assert_eq!(facing_octant(-1, -3), 0);
         assert_eq!(facing_octant(0, 0), 0);
+    }
+
+    /// Ablation, run: `dir_from_delta` body to `facing_from_delta`; (10, 1) turns east, not south-east.
+    #[test]
+    fn a_step_with_no_route_turns_by_the_sign_of_each_axis() {
+        assert_eq!(dir_from_delta(10, 1), Some(3));
+        assert_eq!(dir_from_delta(-1, -10), Some(7));
+        assert_eq!(dir_from_delta(0, -4), Some(0));
+        assert_eq!(dir_from_delta(5, 0), Some(2));
+        assert_eq!(dir_from_delta(0, 0), None);
+        assert_eq!(facing_from_delta(10, 1), Some(2));
     }
 
     #[test]

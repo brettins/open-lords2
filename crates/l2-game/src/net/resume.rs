@@ -30,12 +30,20 @@ impl Resume {
                 SavedRealm { realm: i as u8, name: game.player_names[i].as_str().to_string(), shield: r.shield_index, owner }
             })
             .collect();
-        Resume { saved, save, map_file: None, fixes: game.kingdom.options.quirks.online() }
+        Resume { saved, save: without_owners(game, save), map_file: None, fixes: game.kingdom.options.quirks.online() }
     }
 
     /// The realm this install played, for the host's own seat.
     pub fn mine(&self, install: super::InstallId) -> Option<&SavedRealm> {
         self.saved.iter().find(|r| !install.is_nil() && r.owner == install.0)
+    }
+}
+
+/// [D] #172: `Start` carries the save to every seat; the install ids in it are the host's alone.
+fn without_owners(game: &Game, bytes: Vec<u8>) -> Vec<u8> {
+    match crate::save::decode(&bytes, game.kingdom.tables) {
+        Ok(g) if !g.owners.is_empty() => crate::save::encode_anonymous(&g),
+        _ => bytes,
     }
 }
 

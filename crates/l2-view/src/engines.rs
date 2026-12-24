@@ -136,11 +136,9 @@ pub fn arm_frame(facing: u8, swing: u16) -> usize {
 /// `>> 4` is the byte `RamBeam_Draw` adds to both bases, so the strips walk
 /// 8 → 0 over 144 ticks. **[V]**
 ///
-/// `[I]` on the state: our state 14 is a ram with [`Motion::Attacking`],
-/// which `BattleRunner::strike_castle` sets on the step the original refuses
-/// into `BattleMan_StateRamGate`.
-pub fn ram_strips(anim: Motion, phase: u8) -> Option<((usize, i32), (usize, i32))> {
-    if anim != Motion::Attacking {
+/// `battering` is our `State::Battering`, the original's state 14 (`BattleMan_Step` writes it, `00480000.c:6443`). **[V]**
+pub fn ram_strips(battering: bool, phase: u8) -> Option<((usize, i32), (usize, i32))> {
+    if !battering {
         return None;
     }
     let k = (phase.min(l2_sim::runner::RAM_BEAM_TOP) >> 4) as usize;
@@ -244,11 +242,11 @@ mod tests {
 
     #[test]
     fn a_ram_beating_a_gate_walks_nine_pictures_downward() {
-        assert!(ram_strips(Motion::Walking, 0).is_none(), "only while it is beating");
-        assert!(ram_strips(Motion::Idle, 0).is_none());
+        assert!(ram_strips(false, 0).is_none(), "only while it is beating");
+        assert!(ram_strips(false, 255).is_none());
         let mut uppers = Vec::new();
         for phase in (0..=l2_sim::runner::RAM_BEAM_TOP).rev() {
-            let ((u, du), (l, dl)) = ram_strips(Motion::Attacking, phase).unwrap();
+            let ((u, du), (l, dl)) = ram_strips(true, phase).unwrap();
             assert!(u < ENGINE_FRAMES && l < ENGINE_FRAMES);
             assert_eq!(u - l, RAM_STRIP_UPPER - RAM_STRIP_LOWER);
             assert_eq!((du, dl), (-0x10, 0x56));
@@ -260,7 +258,7 @@ mod tests {
         let mut pictures = uppers.clone();
         pictures.dedup();
         assert_eq!(pictures.len(), 9, "nine pictures, sixteen ticks each");
-        assert_eq!(ram_strips(Motion::Attacking, 255), ram_strips(Motion::Attacking, 0x8F));
+        assert_eq!(ram_strips(true, 255), ram_strips(true, 0x8F));
     }
 
     /// The four codes are the centres of `DAT_004D9DD0`'s four rows, and they

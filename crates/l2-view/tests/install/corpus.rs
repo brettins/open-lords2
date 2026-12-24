@@ -218,7 +218,7 @@ fn the_missile_and_engine_frame_maps_fit_the_shipped_sheets() {
         }
     }
     for phase in 0..=255u8 {
-        let ((u, _), (l, _)) = engines::ram_strips(Motion::Attacking, phase).unwrap();
+        let ((u, _), (l, _)) = engines::ram_strips(true, phase).unwrap();
         assert!(engine.frame(u).is_some() && engine.frame(l).is_some(), "the ram's strips");
     }
     for (_, f) in engines::DOCK_OVERLAY {

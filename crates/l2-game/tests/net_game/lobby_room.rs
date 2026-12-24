@@ -230,7 +230,7 @@ fn the_host_clicks_a_saved_realm_to_pass_it_round_the_room_and_start_waits_for_s
     screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
     assert!(!screen.enabled(Item::Start, &game.net));
     assert_eq!(blocker(&game.net).as_deref(), Some("Choose a realm for John"));
-    let baron = Event::Click { x: 0x90, y: screen.roster_top() + 22 + 5 };
+    let baron = Event::Click { x: 0x90, y: screen.roster_top(&Ctx { game: &mut game, assets: &assets }) + 22 + 5 };
     send(&mut screen, &mut game, &assets, baron);
     let john = Request::Assign { slot: PlayerSlot::new(1), realm: 3 };
     assert_eq!(game.net.requests, vec![john], "an empty realm goes to the player without one, not the host");
@@ -258,7 +258,7 @@ fn each_roster_plaque_is_filled_with_its_shields_realm_pen() {
     let mut canvas = l2_view::Canvas::screen();
     screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
     for (i, pens) in l2_view::chrome::REALM_PEN.iter().enumerate() {
-        let y = screen.roster_top() + 22 * i as i32 + 9;
+        let y = screen.roster_top(&Ctx { game: &mut game, assets: &assets }) + 22 * i as i32 + 9;
         assert_eq!(canvas.at(0x80 + 7, y as usize), pens[0], "shield {}", i + 1);
     }
 }

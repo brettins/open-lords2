@@ -22,6 +22,9 @@ pub enum State {
     /// The original's **state 12**, `BattleMan_StateEngineFire` (`0x004843BC`); its one writer is
     /// `Formation_SendFigure` (`00480000.c:3910-3917`). `[V]`
     EngineFire,
+    /// The original's **state 14**, `BattleMan_StateRamGate` (`0x00484A0C`); its one writer is
+    /// `BattleMan_Step` (`00480000.c:6443`). A battering ram only. `[V]`
+    Battering,
 }
 
 /// [`State`] is the original's state byte and decides what the figure will do

@@ -1,6 +1,6 @@
 //! C256: the host's world as bytes, and a joiner taking it in. `Sync_ResendState`
 //! (`0x0043F939`) is the original's: 80,000 raw bytes of snapshot from the master
-//! machine. Ours is `save::encode` plus what a save leaves out because a load starts
+//! machine. Ours is `save::encode_anonymous` plus what a save leaves out because a load starts
 //! the turn afresh; [`l2_net::Session::resynced`] checks the digest it reproduces.
 
 use crate::battlefield::{LiveBattle, Mode};
@@ -10,7 +10,7 @@ use l2_net::{Canonical, PlayerSlot, Reader};
 
 pub fn encode(game: &Game, malformed: u32) -> Vec<u8> {
     let mut out = Canonical::recording();
-    out.bytes(&save::encode(game));
+    out.bytes(&save::encode_anonymous(game));
     out.bool(game.ai_granted);
     out.seq(&game.seats, |c, &(slot, realm)| {
         c.u8(slot.index());

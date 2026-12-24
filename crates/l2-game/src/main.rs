@@ -130,25 +130,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     // The front end is up from the first frame and `Setup`'s own *Start* builds
     // the real game
     // until then. `docs/decisions.md` C117.
-    let game = scenario::new_game(
-        &assets,
-        0,
-        &l2_game::setup::SetupOptions::new().commit(1, prefs.fixes),
-        1,
-        // Red, which is `FUN_004978AD`'s seed and what page 4 shows before
-        // anybody clicks. This world is only what stands behind the title page.
-        1,
-        scenario::SEED,
-        tables,
-    )?;
-    // `App_WinMain`'s `Options_Load()` (`00400000.c:8221`), after `L2.eng` and
-    // before `App_InitWindow`: `Options_Load` `0x004AE1B8`. `l2_game::prefs`.
-    let mut game = game;
-    // g_counties 0x0053F9B0 lies past .data's raw bytes (0x004E5A00), so every owner is 0 until
-    // the first Game_NewGame and setup page 7's minimap tints nothing. [V] l2h 2026-12-02.
-    for c in game.kingdom.counties.iter_mut() {
-        c.owner = 0;
-    }
+    let mut game = scenario::title_world(&assets, prefs.fixes, tables)?;
     game.keep_prefs(prefs);
     l2_game::tip::recall(&mut game);
     launch::install_id(&mut game.prefs);

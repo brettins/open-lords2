@@ -441,8 +441,8 @@ nothing until phase 7 rebuilds it. The player opening a move order rebuilds it f
 
 **What we do.** Reproduced: `Campaign::move_cost` is not saved or hashed; the load screen
 moves the running game's map into the loaded one, so a first load in a process sees zeros and a
-later one the last game's map. It is rebuilt only where the original rebuilds it, including
-`Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): a network game starts from
+later one the last game's map. The world behind the title page, `scenario::title_world`, starts with it zeroed (#392).
+It is rebuilt only where the original rebuilds it, including `Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): a network game starts from
 `Game_NewGame`, which rebuilds it, and a load is refused in a network game (C245), so no peer ever
 reads a carried map; a networked load, if one is added, must start every peer from zeros.
 
@@ -690,6 +690,8 @@ closes on the film's last frame, and `Machine::pump_messages` pulls no new messa
 clip's length has passed since the film opened (`Reel::speech_wait`), so the line ends over the
 map before the next message can stop it. A click or a key on the film closes it
 and ends the wait, so the next message cuts the line as before. With Speech off nothing waits. Issue #304.
+[D] #307: fixed, such a film skips on a release only after it saw the press, so the end of a click begun on the map
+does not skip it; a double click skips. A key held from the map still does.
 [D] the wait, and its end on a skip, are ours: `Msg_Pump` pulls as soon as the film is gone and
 `Smk_Skip` (`0x0042DF30`) leaves the clip playing.
 
@@ -716,9 +718,10 @@ Lords2 HD fixes the second `[I, not read by us]`: a comment on #20 says its `h_y
 Reproduced: `ConfirmScreen::handle` turns the box into the exit box on Escape and `answer` makes No
 leave it up; with a menu open `Machine::handle_event` opens the exit box on top.
 Presentation switch `l2_game::game::Quirks::escape_closes_what_is_open`: fixed, Escape closes an open
-menu and opens no exit box, and over a yes/no box it answers No. [D] the fix is ours. In a network game
-Escape over a box opens our leave box (`ScreenId::Leave`, C257, C316) in place of the locked exit box; the
-leave box itself closes on Escape in both settings.
+menu and opens no exit box, over a yes/no box it answers No, and over a panel it does what Click Right
+to Exit does there; a screen whose right-click is no plain close keeps the exit box. [D] the fix is ours (#355).
+In a network game with the fix off, Escape over a box opens our leave box (`ScreenId::Leave`, C257, C316) over the
+question, so No comes back to it; the original's exit box replaces the question. The leave box itself closes on Escape.
 
 ### B79 — Typing your name over the default one leaves the tail of it behind
 

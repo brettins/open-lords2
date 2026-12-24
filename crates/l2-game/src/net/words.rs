@@ -22,6 +22,11 @@ pub fn left(who: &str, fallen: bool) -> String {
     if fallen { format!("{who} left.") } else { format!("{who} left. The computer now plays their realm.") }
 }
 
+/// `[D]` #172: the host's line when a joiner's refused tick costs it its seat.
+pub fn removed(who: &str, fallen: bool) -> String {
+    if fallen { format!("{who} was removed.") } else { format!("{who} was removed. The computer now plays their realm.") }
+}
+
 /// `[D]` #241: the line when the computer takes a realm; none for one that has fallen.
 pub fn handed_over(who: &str, fallen: bool) -> Option<String> {
     (!fallen).then(|| format!("The computer now plays {who}'s realm."))
@@ -56,6 +61,7 @@ pub fn no_seat(why: NoSeat) -> String {
 
 /// `[D]` #123: the host's line for a join it turned away. `why` is [`lobby_refusal`]'s or [`late_refusal`]'s reason.
 pub fn turned_away(who: &str, why: &str) -> String {
+    let who = crate::text::shown_name(who);
     let who = if who.is_empty() { "Someone" } else { who };
     let who: String = who.chars().take(l2_net::MAX_NAME).collect();
     format!("{REFUSED} {who}: {why}")

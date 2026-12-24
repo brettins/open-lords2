@@ -1923,7 +1923,8 @@ Running it after the return is what makes it correct in both directions: a defen
 standing with its survivors in `+0x168`. §7.2's 36 men are the ones this walks home.
 
 `Armies_ReturnDefences` (`0x004AD39A`) is the turn-end backstop, sweeping every army slot
-before the wage pass.
+before the wage pass. Ours: `battle::return_defences`, the first call of `wages_pay` (issue #375); the
+sweep's second step destroys an army whose county byte is above 16 [V].
 
 `Army_StrengthScore` (`0x004AB2AA`), used by the AI and the autocalc, is
 `Σ troops[t] × g_troopStrengthWeight[t]` plus the mercenary band, floored at 1 and `+ 20`

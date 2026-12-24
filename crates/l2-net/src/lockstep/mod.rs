@@ -90,6 +90,12 @@ pub enum SessionError {
     ForgedCommand { packet_from: PlayerSlot, command_from: PlayerSlot },
     TooFarAhead { tick: Tick, horizon: Tick },
     AlreadySimulated { tick: Tick },
+    /// [D] #172: more acks than `MAX_ACKS`, the most `seal` sends.
+    TooManyAcks { slot: PlayerSlot, count: usize },
+    /// [D] #172: two commands of one packet share a sequence number, which `advance` halts on.
+    RepeatedSequence { slot: PlayerSlot },
+    /// [D] #172: an ack is for a tick before the packet's own; this one is at or after it.
+    AckAhead { slot: PlayerSlot, ack: Tick, packet: Tick },
 }
 
 impl core::fmt::Display for SessionError {
@@ -108,6 +114,11 @@ impl core::fmt::Display for SessionError {
                 write!(f, "{tick} is beyond the horizon ({horizon})")
             }
             SessionError::AlreadySimulated { tick } => write!(f, "{tick} has already been run"),
+            SessionError::RepeatedSequence { slot } => write!(f, "a packet from {slot} repeats a command's sequence number"),
+            SessionError::TooManyAcks { slot, count } => write!(f, "{count} acks in one packet from {slot}"),
+            SessionError::AckAhead { slot, ack, packet } => {
+                write!(f, "{slot} acked {ack} in a packet for {packet}")
+            }
         }
     }
 }

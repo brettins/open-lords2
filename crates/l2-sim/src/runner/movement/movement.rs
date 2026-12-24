@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use super::*;
 use super::pathfinding::*;
+use crate::facing::dir_from_delta;
 use super::*;
 
 #[path = "sidestep.rs"]
@@ -23,9 +24,10 @@ impl BattleRunner {
         // `no_drawn_man_ever_jumps_half_a_cell_in_one_tick` sees.
         let (dx, dy) = match f.path.last() {
             Some(&wp) => (wp.x as i32 - f.x as i32, wp.y as i32 - f.y as i32),
+            // `Dir_FromDelta`, `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6423`) [V]; [D] C327: the original stands the frame a route ends (`:6604`); ours takes this arm at once
             None => (f.target.0 as i32 - f.x as i32, f.target.1 as i32 - f.y as i32),
         };
-        let facing = facing_from_delta(dx, dy)?;
+        let facing = dir_from_delta(dx, dy)?;
         let (sx, sy) = FACING_DELTA[facing as usize];
         let nx = f.x as i32 + sx;
         let ny = f.y as i32 + sy;

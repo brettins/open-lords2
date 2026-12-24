@@ -2196,7 +2196,7 @@ Six sites, and they settle a field `crates/l2-sim` had called *"the moat flag"* 
 * and **carried between assaults** at county `+0x1F0` by the pair `Siege_RecordCastleDamage` /
   `Siege_RestoreCastleDamage`.
 
-The seed rules the old name out on its own: a moat appears from castle level 2 upward and this is
+The seed rules the old name out on its own: a moat appears at castle levels 1, 3 and 4 only and this is
 set at levels **0 and 3**. `[V]` on the writers and readers; `[I]` on *"a gap in the outer wall"*
 as against some other per-layout property a rampart breach also creates.
 `docs/decisions.md` `C102`.
