@@ -20,13 +20,32 @@ impl World<'_> {
         surface: u8,
         manhattan: bool,
     ) -> Option<(i32, i32)> {
+        self.nearest_where(x, y, radius, manhattan, |cx, cy| self.field.surface_at(cx, cy) == Some(surface))
+    }
+
+    /// `Siege_FindCellSurface4` (`0x00496566`, `00490000.c:2513-2520`): a surface-4 cell no higher than
+    /// `max_elevation`; Manhattan distance at 4, `min(dx, dy)` below 4. `[V]`
+    pub(crate) fn find_cell_surface4(&self, x: i32, y: i32, radius: i32, max_elevation: u8) -> Option<(i32, i32)> {
+        self.nearest_where(x, y, radius, max_elevation == 4, |cx, cy| {
+            self.field.surface_at(cx, cy) == Some(4) && self.field.elevation_at(cx, cy) <= max_elevation
+        })
+    }
+
+    fn nearest_where(
+        &self,
+        x: i32,
+        y: i32,
+        radius: i32,
+        manhattan: bool,
+        keep: impl Fn(i32, i32) -> bool,
+    ) -> Option<(i32, i32)> {
         if self.field.surface.is_empty() {
             return None;
         }
         let mut best: Option<(i32, i32, i32)> = None;
         for cy in (y - radius).max(0)..=(y + radius).min(DIM as i32 - 1) {
             for cx in (x - radius).max(0)..=(x + radius).min(DIM as i32 - 1) {
-                if self.field.surface_at(cx, cy) != Some(surface) {
+                if !keep(cx, cy) {
                     continue;
                 }
                 let (dx, dy) = ((cx - x).abs(), (cy - y).abs());

@@ -206,21 +206,25 @@ fn of_two_attackers_the_one_whose_tick_it_is_gives_way() {
     assert_eq!(bt.figures[0].recovery_counter, 5, "a defender does not wear the other down");
 }
 
-/// `Formation_SendFigure` (`00480000.c:3910-3917`): a catapult sent to a cell 1 to 3 high fires in place.
-/// Ablation: write no `State::EngineFire` in `send_figure`. (#19)
+/// `Formation_SendFigure` (`00480000.c:3910-3917`): the *unit's destination* at 1 to 3 high sends a catapult to state 12.
+/// Ablation: read the slot's elevation in `send_figure`, not the destination's. (#19, #378)
 #[test]
-fn a_catapult_sent_to_a_rampart_cell_fires_in_place() {
+fn a_catapult_sent_at_a_rampart_cell_takes_the_cell_as_its_aim() {
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Catapults, 1)]);
     let me = (0..r.fighters.len()).find(|&i| r.fighters[i].troop == Troop::Catapults).unwrap();
     let sim = r.fighters[me].sim;
     r.sim.figures[sim].owner_is_human = false;
     let unit = r.unit_of(me);
     r.field.cells[10 * DIM + 10].elevation = 2;
-    r.send_figure(unit, me, 10, 10, false);
+    r.units.get_mut(unit).target_x = 10;
+    r.units.get_mut(unit).target_y = 10;
+    r.send_figure(unit, me, 12, 11, false);
     assert_eq!(r.sim.figures[sim].state, State::EngineFire);
     assert_eq!(r.fighters[me].target, (r.fighters[me].x, r.fighters[me].y));
-    r.field.cells[10 * DIM + 10].elevation = 0;
-    r.send_figure(unit, me, 10, 10, false);
-    assert_eq!(r.sim.figures[sim].state, State::Idle, "level ground: it walks");
-    assert_eq!(r.fighters[me].target, (10, 10));
+    assert_eq!(r.units.get(unit).aim, (12, 11), "the slot the call was given");
+    assert_eq!(r.fighters[me].tg2, (0, 0));
+    r.units.get_mut(unit).target_x = 20;
+    r.send_figure(unit, me, 12, 11, false);
+    assert_eq!(r.sim.figures[sim].state, State::Idle, "level destination: it walks, whatever the slot's height");
+    assert_eq!(r.fighters[me].target, (12, 11));
 }

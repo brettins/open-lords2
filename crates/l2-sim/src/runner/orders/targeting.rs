@@ -112,7 +112,7 @@ impl BattleRunner {
         self.loose(i, class, (self.fighters[t].x, self.fighters[t].y));
     }
 
-    fn loose(&mut self, shooter: usize, class: WeaponClass, at: (u8, u8)) {
+    pub(super) fn loose(&mut self, shooter: usize, class: WeaponClass, at: (u8, u8)) {
         self.loose_from(shooter, class, at, false);
     }
 
