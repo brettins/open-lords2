@@ -8,12 +8,6 @@ pub const DWELLING_PLOTS: usize = 4;
 const DWELLINGS_BY_POPULATION: [(i32, usize); DWELLING_PLOTS] =
     [(0x259, 0), (0x3E9, 1), (0x579, 2), (0x641, 3)];
 
-/// `bank | 0xC`: the `Town` set.
-pub const DWELLING_BANK: u8 = 0x0C;
-const BANK_OVERLAY: u8 = 0x80;
-/// The razing branch's `bank | 8` on a boundary tile: the `Roads` set, which draws plots on a border.
-const BANK_ROADS: u8 = 0x08;
-
 pub fn dwellings_wanted(population: i32) -> usize {
     DWELLINGS_BY_POPULATION
         .iter()
@@ -62,7 +56,7 @@ impl CampaignMap {
                     _ => terrain::DWELLING,
                 };
                 self.terrain[t] = content;
-                self.bank[t] = (self.bank[t] & !BANK_SELECTOR) | DWELLING_BANK | BANK_OVERLAY;
+                self.bank[t] = (self.bank[t] & !BANK_SELECTOR) | BANK_TOWN | BANK_OVERLAY;
                 self.flags[t] |= flags::PLOT;
                 if let Some(f) = self.frame.get_mut(t) {
                     *f = dwelling_frame(content);

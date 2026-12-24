@@ -131,6 +131,10 @@ pub struct CampaignMap {
 
 pub const BANK_SELECTOR: u8 = 0x1C;
 pub const BANK_MOUNTAIN: u8 = 0x04;
+pub const BANK_ROADS: u8 = 0x08;
+pub const BANK_TOWN: u8 = 0x0C;
+/// `bank & 0x80`: `FUN_00405EB5` calls `Sprite_TopIt` on the tile.
+pub const BANK_OVERLAY: u8 = 0x80;
 
 impl Default for CampaignMap {
     fn default() -> Self {

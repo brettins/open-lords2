@@ -113,10 +113,8 @@ fn find_town_tile(w: &mut MapWorld, county: usize) -> Option<(usize, (u8, u8))> 
 fn find_dwelling_plots(w: &mut MapWorld, county: usize) -> [usize; 4] {
     let mut plots = [0usize; 4];
     let mut n = 0;
-    for i in 0..MAP_TILES {
-        if w.tiles.flags[i] & flags::PLOT == 0 || w.tiles.county[i] as usize != county {
-            continue;
-        }
+    let found: Vec<usize> = l2_kingdom::map::plot_tiles(&w.tiles.flags, &w.tiles.county, county as u8).collect();
+    for i in found {
         if n < plots.len() {
             plots[n] = i;
         }
