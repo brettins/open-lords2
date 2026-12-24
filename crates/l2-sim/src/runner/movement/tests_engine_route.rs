@@ -16,7 +16,7 @@ fn ram_and_man() -> (BattleRunner, usize, usize) {
     (r, ram, man)
 }
 
-/// `00470000.c:886-950` writes 998 on the engine's eight neighbours for every figure's search. Ablation:
+/// `00470000.c:909-954` writes 998 on the engine's eight neighbours for every figure's search. Ablation:
 /// the `occupy_around_engine` loop in `request_path_with`; the route then crosses the ram's 3 x 3 (#395).
 #[test]
 fn a_route_keeps_out_of_a_parked_rams_three_by_three() {
@@ -32,7 +32,7 @@ fn a_route_keeps_out_of_a_parked_rams_three_by_three() {
 }
 
 /// The cell a man stands on is his start whoever is beside him: a man already inside the 3 x 3 is routed out.
-/// Ablation: `cost[si] = 1` in `Grid::walk_line`; the start cell keeps its 998 and the route comes back empty.
+/// Ablation: `cost[si] = 1` in `search_with`; the start cell keeps its 998 and the route comes back empty.
 #[test]
 fn a_man_beside_the_ram_is_still_routed_out() {
     let (mut r, _, man) = ram_and_man();

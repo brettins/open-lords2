@@ -194,8 +194,8 @@ fn the_flag_ends_a_siege_with_the_garrison_alive() {
 /// One Modern order at the flag for the whole army, 160 archers of an AI garrison on the walls,
 /// no second order (#239's close-out run). Ablation: `self.keep_men_on_the_flag()` out of
 /// `modern_sweep`; the men the reforms pick are lost one after another and the flag falls with
-/// no defender left of 160, where it falls with 129. With a ram too the flag falls at 4673 with
-/// 12 left: the engines' 3 x 3 in the path map (#395) changes that fight, so the army has a tower alone.
+/// 0 defenders left of 160, where it falls with 129. With a ram too the flag falls at frame 4673 with
+/// 12 left (the engines' 3 x 3 in the path map, #395, changes that fight); the army has a tower alone.
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     let s = sheets!();

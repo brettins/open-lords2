@@ -28,8 +28,8 @@ impl Grid {
         self.occupied[p.index()] = true;
     }
 
-    /// `Path_BuildBlockedMap` (`0x00471F45`, `00470000.c:886-950`): an engine writes 998 on its
-    /// eight neighbours, whoever owns it; its own cell is the owner's business. `[V]`
+    /// `Path_BuildBlockedMap` (`0x00471F45`, `00470000.c:909-954`): an engine writes 998 on its
+    /// eight neighbours, whoever owns it; its own cell only through the same-owner rule. `[V]`
     pub fn occupy_around_engine(&mut self, p: Pos) {
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
