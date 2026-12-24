@@ -878,12 +878,12 @@ pop -= emigrants; pop += immigrants;
 County_UpdateDwellings(county, pop < 601 ? 0 : pop < 1001 ? 1 : pop < 1401 ? 2 : pop < 1601 ? 3 : 4);
 ```
 
+**[V]** and reproduced exactly from the save — §9 gets both births and deaths right, twice
+each, on two different happiness bands.
+
 `County_UpdateDwellings` (`0x004684C6`) builds a dwelling on the first n of the county's four
 plots and razes the rest (`docs/formats/maps-layers.md` §8). **[V]**: every plot of every
 original save is what it leaves, and the five End Turn pairs agree plot for plot (#429).
-
-**[V]** and reproduced exactly from the save — §9 gets both births and deaths right, twice
-each, on two different happiness bands.
 
 ### 5.1 The birth-rate ladder
 

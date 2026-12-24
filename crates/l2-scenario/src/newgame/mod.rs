@@ -58,9 +58,7 @@ const _: () = {
     assert!(l2_formats::maps::MAX_COUNTY_ID == MAX_COUNTY_ID);
 };
 
-const BANK_LAYER: u8 = 0x1C;
-const BANK_MTNS: u8 = 0x04;
-use l2_kingdom::map::{BANK_OVERLAY, BANK_ROADS, BANK_TOWN};
+use l2_kingdom::map::{BANK_MOUNTAIN, BANK_OVERLAY, BANK_ROADS, BANK_SELECTOR, BANK_TOWN};
 
 /// `Town1?.pl8` frames the *file* stores on an industry site, and what each
 /// one is. `County_PlaceResourceSites` (`0x00468E61`) reads exactly these three.

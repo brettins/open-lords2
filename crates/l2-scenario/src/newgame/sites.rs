@@ -162,7 +162,7 @@ fn neighbour_class(w: &MapWorld, tile: Option<usize>) -> u8 {
     let layer = w.tiles.bank_layer(t);
     // `FUN_0046C147` masks the county boundary off before classifying a neighbour.
     let mut r = raw & !flags::BOUNDARY;
-    if r == 0x08 && layer != BANK_MTNS {
+    if r == 0x08 && layer != BANK_MOUNTAIN {
         r = 0x10;
     }
     if r == 0x10 && layer != BANK_ROADS {

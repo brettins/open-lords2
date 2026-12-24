@@ -97,6 +97,9 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
         for county in kingdom.counties.iter_mut() {
             for plot in county.dwelling_plots.iter_mut() {
                 *plot = reader.u16()?;
+                if *plot as usize >= crate::map::MAP_TILES {
+                    return Err(LoadError::DwellingPlot(*plot));
+                }
             }
         }
         let frames = reader.u32()? as usize;

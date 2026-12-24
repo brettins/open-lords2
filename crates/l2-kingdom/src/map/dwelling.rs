@@ -47,10 +47,6 @@ impl CampaignMap {
     pub fn update_dwellings(&mut self, plots: &[u16; DWELLING_PLOTS], wanted: usize) {
         for (slot, &plot) in plots.iter().enumerate() {
             let t = plot as usize;
-            // [D] a corrupt save's plot is skipped; the original indexes `g_tiles` unchecked.
-            if t >= MAP_TILES {
-                continue;
-            }
             if slot < wanted {
                 let content = match self.terrain[t] {
                     terrain::DWELLING_BURNT => 0x12,
