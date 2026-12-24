@@ -1,0 +1,18 @@
+{
+  "reviewed": "69717bca195a0c765fe8602481c7433bab640908",
+  "date": "2026-12-24",
+  "behaviours": [
+    { "file": "crates/l2-game/src/prefs.rs", "line": 271,
+      "address": "0x004AE15F", "verdict": "departure",
+      "note": "C315, #404: Experience= in prefs.ini is ours; Options_Save writes g_options as 0x468 raw bytes to lords2.inf and has no such field" },
+    { "file": "crates/l2-game/src/prefs.rs", "line": 308,
+      "address": "0x004AE1B8", "verdict": "departure",
+      "note": "C315, #404: reading Experience= is ours; Options_Load does __read(&g_options, 0x468) then Options_Validate, no keys" },
+    { "file": "crates/l2-game/src/prefs.rs", "line": 324,
+      "address": "0x004AE1B8", "verdict": "departure",
+      "note": "C315, #404: carry_forward after the read is ours; Options_Load's only post-read pass is Options_Validate and +0x64=0; runs once at start-up (main.rs:115) as Options_Load does from 0x0040E9AB" },
+    { "file": "crates/l2-game/src/game/experience.rs", "line": 160,
+      "address": "0x0053F1E0", "verdict": "departure",
+      "note": "C315, #404: carry_forward writes only the C315 rows (view, controls, fixes), none in g_options; no original counterpart" }
+  ]
+}

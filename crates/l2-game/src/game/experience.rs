@@ -141,7 +141,7 @@ impl Experience {
     }
 }
 
-/// What `Experience=` in `prefs.ini` said; an absent key is a file from before #404.
+/// C315, #404: what `Experience=` in `prefs.ini` said; an absent key is a file from before #404.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Written {
     Absent,
@@ -155,8 +155,14 @@ impl Written {
     }
 }
 
+/// C315, #404: the `Fixes=` lists `main` wrote for Enhanced, 2026-12-22 (1ed03d1bf) and 2026-12-23 (a62b6317d), before B94.
+const PAST_ENHANCED: [&str; 2] = [
+    "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299",
+    "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299,B300",
+];
+
 /// C315, #404: Enhanced chosen under a build with a shorter fix list reads as Enhanced again.
-/// An absent key counts only a list an earlier build wrote; a `Custom` one is left as the player made it.
+/// An absent key counts only a `PAST_ENHANCED` list; a `Custom` one is left as the player made it.
 pub fn carry_forward(p: &mut Prefs, saved: Written) {
     let enhanced = Experience::Enhanced.rows();
     let mut same_but_fixes = Rows::of(p);
@@ -170,18 +176,10 @@ pub fn carry_forward(p: &mut Prefs, saved: Written) {
     let mut within = full;
     fixes::read(&mut within, &have);
     let held_back = within == full;
-    let past = (SCREEN_FIXED.len() - 2..SCREEN_FIXED.len()).any(|n| have == fixes::ids(&enhanced_with(p, n)));
+    let past = PAST_ENHANCED.contains(&have.as_str());
     if (saved == Written::Card(Experience::Enhanced) && held_back) || (saved == Written::Absent && past) {
         Experience::Enhanced.apply(p);
     }
-}
-
-/// Enhanced as it stood when `SCREEN_FIXED` had `n` entries.
-fn enhanced_with(p: &Prefs, n: usize) -> Prefs {
-    let mut q = *p;
-    Experience::Enhanced.apply(&mut q);
-    SCREEN_FIXED[n..].iter().for_each(|f| q.screen_fixes.set_fixed(f, false));
-    q
 }
 
 impl super::Game {
@@ -279,37 +277,56 @@ mod tests {
         assert_eq!(Experience::of(&p), None);
     }
 
-    fn earlier_build(drop: usize) -> Prefs {
-        enhanced_with(&Prefs::default(), SCREEN_FIXED.len() - drop)
+    const BEFORE_B94: &str = "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299,B300";
+    const BEFORE_B300: &str = "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299";
+
+    fn enhanced_with_list(list: &str) -> Prefs {
+        let mut p = Prefs::default();
+        Experience::Enhanced.apply(&mut p);
+        (p.fixes, p.screen_fixes) = (l2_net::Quirks::FAITHFUL, Quirks::default());
+        fixes::read(&mut p, list);
+        p
     }
 
-    /// #404. Ablation: drop the `Written::Card` arm or the `held_back` test in `carry_forward`.
+    /// #404. Ablation: drop the `Written::Card` arm of the `if` in `carry_forward`.
     #[test]
     fn enhanced_chosen_before_a_fix_joined_it_still_reads_enhanced() {
-        for drop in [1, 2] {
-            let mut p = earlier_build(drop);
+        for list in [BEFORE_B94, BEFORE_B300] {
+            let mut p = enhanced_with_list(list);
             assert_eq!(Experience::of(&p), None);
             carry_forward(&mut p, Written::Card(Experience::Enhanced));
-            assert_eq!(Experience::of(&p), Some(Experience::Enhanced), "{drop}");
+            assert_eq!(Experience::of(&p), Some(Experience::Enhanced), "{list}");
         }
     }
 
-    /// #404, files written before the key. Ablation: drop the `past` test, or widen it to any subset.
+    /// #404. Ablation: drop `&& held_back` in `carry_forward`.
+    #[test]
+    fn a_card_file_holding_a_fix_enhanced_does_not_list_is_left_alone() {
+        let mut p = enhanced_with_list(BEFORE_B94);
+        p.fixes.set_reproduced(Quirk::HarvestIgnoresLabourCap, false);
+        let before = p;
+        carry_forward(&mut p, Written::Card(Experience::Enhanced));
+        assert_eq!(p, before);
+    }
+
+    /// #404, files written before the key. Ablation: drop the `past` test, or test `have` as a subset of Enhanced.
     #[test]
     fn a_file_with_no_card_gets_the_fix_only_when_its_list_is_an_earlier_enhanced_list() {
-        let mut old = earlier_build(1);
-        carry_forward(&mut old, Written::Absent);
-        assert_eq!(Experience::of(&old), Some(Experience::Enhanced));
-        let mut by_hand = earlier_build(1);
+        for list in [BEFORE_B94, BEFORE_B300] {
+            let mut old = enhanced_with_list(list);
+            carry_forward(&mut old, Written::Absent);
+            assert_eq!(Experience::of(&old), Some(Experience::Enhanced), "{list}");
+        }
+        let mut by_hand = enhanced_with_list(BEFORE_B94);
         by_hand.fixes.set_reproduced(Quirk::DeadHumanCanStillWin, true);
         carry_forward(&mut by_hand, Written::Absent);
         assert_eq!(Experience::of(&by_hand), None);
     }
 
-    /// #404. Ablation: drop the `Written::Custom` arm, and a fix switched off by hand comes back at the next load.
+    /// #404. Ablation: widen `== Written::Card(Experience::Enhanced)` to `!= Written::Absent` in `carry_forward`.
     #[test]
     fn a_fix_switched_off_by_hand_stays_off() {
-        let mut p = earlier_build(1);
+        let mut p = enhanced_with_list(BEFORE_B94);
         carry_forward(&mut p, Written::Custom);
         assert_eq!(Experience::of(&p), None);
     }
