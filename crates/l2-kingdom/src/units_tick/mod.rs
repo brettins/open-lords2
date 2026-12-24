@@ -102,6 +102,9 @@ pub struct UnitsTick {
     pub posted: Vec<Posted>,
     /// Sorties that `County_MakeIndependent` (`0x004AC3C6`) starts in this sweep.
     pub sorties: Vec<Encounter>,
+    /// `Sound_StopSlot(0xc)` calls: a human-owned unit met `Unit_Step`'s two stop arms
+    /// (`00460000.c:4344`, `:4362`). [V]
+    pub stopped: usize,
 }
 
 impl UnitsTick {

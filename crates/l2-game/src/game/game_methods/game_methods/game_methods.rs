@@ -77,6 +77,7 @@ impl Game {
             nobles_spoken: 0,
             spoken: (0, ""),
             music_cues: 0,
+            march_stops: 0,
             worlds: 0,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
@@ -244,6 +245,7 @@ impl Game {
     pub fn sweep_units(&mut self) -> l2_kingdom::units_tick::UnitsTick {
         let written = UnitFrames::written(&self.kingdom.campaign.units);
         let moved = self.kingdom.tick_units();
+        self.march_stops = self.march_stops.wrapping_add(moved.stopped as u32);
         self.unit_frames.hold(written, &self.kingdom.campaign.units);
         moved
     }

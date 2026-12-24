@@ -339,6 +339,14 @@ impl Audio {
         }
     }
 
+    /// Cut a slot's sound off — `Sound_StopSlot` (`0x00426360`), one `Stop` through vtable `+0x48`.
+    pub fn stop_effect(&mut self, name: &str) {
+        l2_net::trace!("sound", 0x00426360, "Sound_StopSlot", file = name);
+        if let Ok(mut m) = self.mixer.lock() {
+            m.stop_effect(&name.to_ascii_lowercase());
+        }
+    }
+
     pub fn play_film(&mut self, name: &str) {
         match self.decode_film(name) {
             Some(sound) => {

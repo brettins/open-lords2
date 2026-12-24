@@ -462,6 +462,16 @@ moving unit**, with no guard on owner or visibility — a *rate*, not a trigger 
 and `Sound_PlaySlot` being the drop-if-busy verb is the entire reason a per-step
 call does not become a roar.
 
+**It stops when a human's unit stops.** `Unit_Step` (`0x00465D28`) calls
+`Sound_StopSlot(0xc)` (`0x00426360`, `IDirectSoundBuffer::Stop`) at both stop arms,
+out of moves (`00460000.c:4344`) and path ended (`:4362`), only when `ownerIsHuman`
+is set. `[V]` Ours: `UnitsTick::stopped` → `Game::march_stops` →
+`Director::hear_the_march`. Slot `0xc` is stopped whatever kind the stopping unit is. #180
+
+Not reproduced, all `[D]`: `Stop` keeps the play position, so the original's next march
+resumes mid-file and ours restarts; the stop runs in unit slot order, ours once per tick after
+every march play; arm 1 also fires on `DAT_00553fc8` 1 or 2, the multiplayer sync latch.
+
 ## A correction this produced, and a correction of it
 
 **The pointer click is two live call sites behind one hit-tester.** This section
