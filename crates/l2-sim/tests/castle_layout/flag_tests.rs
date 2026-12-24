@@ -244,8 +244,8 @@ fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
 }
 
 /// The army #239's close-out fielded, a ram and a tower: the flag falls at frame 1726 with 135 left (146 left at
-/// 1591 on #436's merge commit, 12 at 4673 on its branch). No one line fails it: the engines' marks
-/// out of `request_path_with` still pass, so it is a floor on the observed run, failed once on purpose at 136.
+/// 1591 on #436's merge commit, 12 at 4673 on its branch). With `occupy_around_engine` out of
+/// `request_path_with` it still passes: it is a floor on the observed run, and a floor of 136 fails it.
 #[test]
 fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
     let (tick, left) = one_modern_order_at_the_flag(&sheets!(), 1);
