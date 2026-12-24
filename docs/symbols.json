@@ -14256,7 +14256,7 @@
       "name": "g_wallHitsRampart",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Damage accumulated against the rampart a figure is standing on (surface 5): +1 per frame per man in BattleMan_StateAttackWall, +20 in BattleMan_StateRamGate. At 5000 the cell becomes surface 4, the counter resets and 0x0055307C is bumped."
+      "comment": "Damage accumulated against the rampart a figure is standing on (surface 5): +1 per frame per man in BattleMan_StateAttackWall, +20 in BattleMan_StateRamGate. Past 5000 (5000 < counter) Wall_Smash opens the 9 x 9 around the attacker, joining it to the bailey as surface 5; the counter resets and 0x0055307C is bumped. A rampart breach adds nothing to either siege score."
     },
     {
       "addr": "0x00554090",
@@ -14578,7 +14578,7 @@
       "name": "g_wallHitsGate",
       "section": "battle",
       "confidence": "verified",
-      "comment": "The same accumulator for a figure attacking a cell that is not a rampart. At 20000 it breaches once and for all, raising g_siegeApproachScore and g_siegeBreachScore by 4 each. It is never reset, so a siege has exactly one of these breaches."
+      "comment": "The same accumulator for a figure attacking a cell that is not a rampart. Past 20000 (20000 < counter) it breaches once and Wall_Smash opens the 9 x 9, raising g_siegeApproachScore and g_siegeBreachScore by 4 each. It is never reset, so a siege has exactly one breach. A man's hit in BattleMan_StateAttackWall adds the same 4 again on every hit while the counter is past 20000; a ram in BattleMan_StateRamGate adds it once."
     },
     {
       "addr": "0x00568DA8",

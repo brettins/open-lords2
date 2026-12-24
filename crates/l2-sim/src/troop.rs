@@ -33,12 +33,6 @@ impl Troop {
         self as usize
     }
 
-    /// `weaponClass != 0` for the missile troops: `Missile_FindTarget` (`0x004956CC`, `00490000.c:2085`)
-    /// hides a siege engine from a man without one.
-    pub const fn carries_missile(self) -> bool {
-        matches!(self, Troop::Crossbowmen | Troop::Archers | Troop::Catapults)
-    }
-
     pub const fn is_siege(self) -> bool {
         matches!(
             self,
