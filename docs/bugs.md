@@ -1916,10 +1916,9 @@ inside the branch it should be above. The sibling prompts do it the other way ro
 the hotspot at all — which is what makes this look like a slip, not a design.
 
 **Reproduced**, in `crates/l2-game/src/screens/message/mod.rs`: the `Prompt::Garrison` arm returns
-`Transition::Pass` for the thumb-down, leaving the scroll up. **Switchable** (#393), a presentation
+`Transition::Stay` for the thumb-down, leaving the scroll up and the click swallowed (`Msg_HandleInput` `0x0047685D`). **Switchable** (#393), a presentation
 switch (`Quirks::thumbs_down_closes_split_prompt`): fixed, the thumb-down dismisses the scroll and
 leaves the campaign map. Enhanced turns it on.
-the map or on the scroll, and the divide screen it leads to spends men.
 
 ### B95 — The message ring's slot clear ignores the slot it is given
 

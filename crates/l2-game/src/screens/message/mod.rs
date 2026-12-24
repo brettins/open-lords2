@@ -339,7 +339,8 @@ fn answer(ctx: &mut Ctx, prompt: Prompt, yes: bool) -> Transition {
                     message::dismiss(ctx.game);
                     return Transition::Pop;
                 }
-                return Transition::Pass;
+                // `Msg_HandleInput` `00470000.c:2504`: a `Widget_Test` hit returns 1, so the click goes no further.
+                return Transition::Stay;
             }
             // `DAT_00553F5C`, `DAT_0055CD54`, `DAT_00553F0C`: the variant, the
             // county byte and the payload `g_hoverTileOffset` (`004a0000.c:3913`).

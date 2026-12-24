@@ -150,11 +150,12 @@ fn answer_split_prompt_no(fixed: bool) -> (bool, Option<ScreenId>) {
 }
 
 /// `Msg_GarrisonSplitClicked` (`0x004376BB`), B94: `Msg_Dismiss` is inside the thumb-up branch, so the
-/// original's thumb-down leaves the 0xA6 prompt up. Ablation: the `thumbs_down_closes_split_prompt` arm.
+/// original's thumb-down leaves the 0xA6 prompt up. Ablation: the `if ctx.game.presentation_quirks.thumbs_down_closes_split_prompt` branch in `Prompt::Garrison`.
 #[test]
 fn the_split_prompts_thumb_down_leaves_it_up_as_the_original_does_unless_fixed() {
-    let (still_open, _) = answer_split_prompt_no(false);
+    let (still_open, top) = answer_split_prompt_no(false);
     assert!(still_open, "the original's thumb-down: the prompt stays");
+    assert_eq!(top, Some(ScreenId::Message), "and the click goes no further");
     let (still_open, top) = answer_split_prompt_no(true);
     assert!(!still_open, "fixed: the thumb-down dismisses it");
     assert_ne!(top, Some(ScreenId::DivideCastle(0, 1, (0, 0))));
