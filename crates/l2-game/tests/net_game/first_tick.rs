@@ -1,7 +1,5 @@
 //! #397: a connection that names a waiting player's seat in its first frame, read in the
 //! call that accepts it, neither takes the seat nor costs its owner the realm.
-//! Real TCP on 127.0.0.1.
-
 use crate::kit::{self, Seat};
 use crate::rejoin_tcp::{drop_seat, knock};
 use crate::seats::assets;
@@ -37,10 +35,10 @@ fn seat_is_kept(seats: &mut Vec<Seat>, assets: &Assets, port: u16, slot: PlayerS
     kit::run(seats, assets, hold);
     let host = &seats[0];
     assert!(host.game.net.halted.is_none(), "{:?}", host.game.net.halted);
-    assert_eq!(host.game.net.waiting, vec!["Matilda".to_string()], "the host still waits for her");
-    assert!(host.live().session.retired().iter().all(|&(s, _)| s != slot), "her seat was handed to the computer");
-    assert!(host.game.kingdom.realms[realm as usize].is_human, "her realm went to the computer");
-    knock(seats, assets, Seat::joiner("Matilda", 1, port)).expect("she is taken back on her own seat");
+    assert_eq!(host.game.net.waiting, vec!["Matilda".to_string()], "the host still waits for the player");
+    assert!(host.live().session.retired().iter().all(|&(s, _)| s != slot), "the waiting seat was handed to the computer");
+    assert!(host.game.kingdom.realms[realm as usize].is_human, "the waiting player's realm went to the computer");
+    knock(seats, assets, Seat::joiner("Matilda", 1, port)).expect("the player is taken back on their own seat");
     let at = seats[0].tick();
     kit::until(seats, assets, "both run on", |s| s.iter().all(|x| x.tick() > at + 100));
     let t = kit::common_tick(seats);
@@ -48,7 +46,7 @@ fn seat_is_kept(seats: &mut Vec<Seat>, assets: &Assets, port: u16, slot: PlayerS
 }
 
 /// Ablation: `self.mark_joined()` after `transport.poll()` in `Live::exchange` (the frame
-/// binds the connection to her seat and the host stops waiting for her).
+/// binds the connection to the waiting seat and the host stops waiting for that player).
 #[test]
 fn a_first_tick_naming_a_waiting_seat_does_not_take_it() {
     kit::big_stack(|| {
@@ -62,7 +60,7 @@ fn a_first_tick_naming_a_waiting_seat_does_not_take_it() {
     });
 }
 
-/// Ablation: the same call, with a tick the session refuses (her realm goes to the computer).
+/// Ablation: the same call, with a tick the session refuses (the waiting player's realm goes to the computer).
 #[test]
 fn a_refused_first_tick_does_not_cost_the_waiting_player_the_realm() {
     kit::big_stack(|| {
@@ -75,10 +73,10 @@ fn a_refused_first_tick_does_not_cost_the_waiting_player_the_realm() {
     });
 }
 
-/// Ablation: the same call, then `Leaving` (her seat is retired twice).
-/// The `is_seated` check on that arm has no test of its own: a stranger is never in `peers`.
+/// Ablation: the same call, then `Leaving` (the waiting seat is retired twice).
+/// [V] The `Message::Leaving if self.is_seated(peer)` guard has no ablation: a stranger or a rejoiner is never in `peers`.
 #[test]
-fn a_leaving_from_an_unseated_connection_retires_no_seat() {
+fn a_leaving_after_a_first_tick_keeps_the_waiting_seat() {
     kit::big_stack(|| {
         let Some(assets) = assets() else { l2_testkit::skip!("no install") };
         let _scope = kit::scope("first-leaving");
