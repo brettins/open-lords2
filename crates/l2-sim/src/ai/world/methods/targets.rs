@@ -17,7 +17,7 @@ impl World<'_> {
     pub(crate) fn find_missile_target(&self, shooter: usize, range: i32, restrict: usize) -> Option<usize> {
         let me = &self.figures[shooter];
         let mine = me.owner;
-        let melee_only = !matches!(me.troop, Troop::Crossbowmen | Troop::Archers | Troop::Catapults);
+        let melee_only = !me.troop.carries_missile();
         let &(sx, sy) = self.positions.get(shooter)?;
         let (sx, sy) = (sx as i32, sy as i32);
         let mut best: Option<(i32, usize)> = None;
@@ -199,7 +199,6 @@ impl World<'_> {
     fn weighted_target(&self, man: usize, prefer_shooters: bool) -> Option<usize> {
         let mine = self.figures[man].owner;
         let &(sx, sy) = self.positions.get(man)?;
-        let shoots = |t: Troop| matches!(t, Troop::Crossbowmen | Troop::Archers | Troop::Catapults);
         let mut best: Option<(i32, usize)> = None;
         for (i, f) in self.figures.iter().enumerate() {
             if f.state == State::Dead || f.owner == mine || f.owner == 0 {
@@ -212,7 +211,7 @@ impl World<'_> {
             }
             let mut score = dx + dy;
             if f.troop.is_siege() {
-                if !shoots(self.figures[man].troop) {
+                if !self.figures[man].troop.carries_missile() {
                     continue;
                 }
                 score += 35;
