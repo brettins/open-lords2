@@ -36,6 +36,7 @@ fn state_tag(s: State) -> u8 {
         State::Shooting => 4,
         State::FillingMoat => 5,
         State::EngineFire => 6,
+        State::Battering => 7,
     }
 }
 
@@ -48,6 +49,7 @@ fn state_of(tag: u8, at: usize) -> Result<State, CodecError> {
         4 => State::Shooting,
         5 => State::FillingMoat,
         6 => State::EngineFire,
+        7 => State::Battering,
         _ => return Err(CodecError::BadTag { tag, expected: "figure state", at }),
     })
 }

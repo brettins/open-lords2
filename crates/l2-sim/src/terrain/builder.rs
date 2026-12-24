@@ -275,6 +275,14 @@ pub fn moat_autotile(terrain: &[u8]) -> Vec<u8> {
 }
 
 pub fn build(layer: &[u8], seed: u32) -> Battlefield {
+    let mut field = build_with_ids(layer, seed);
+    // Battlefield_BuildFromSkr 0x0047B8B2 ends `FUN_0046C7FC(0)` (00470000.c:5091): byte +0 is zero [V]
+    field.cells.iter_mut().for_each(|c| c.terrain = 0);
+    field
+}
+
+/// [`build`] before the `FUN_0046C7FC(0)` clear of `Battlefield_BuildFromSkr` (`0x0047B8B2`): byte +0 still holds the terrain id. [D] ours: tests and tools read it.
+pub fn build_with_ids(layer: &[u8], seed: u32) -> Battlefield {
     assert_eq!(layer.len(), CELLS, "a .skr terrain layer is exactly 80 x 80 bytes");
 
     let mut src = layer.to_vec();

@@ -35,10 +35,11 @@ impl BattleRunner {
                 self.fighters[i].hand = 0;
                 self.engine_move(i, dir);
             }
-            // [D] #243: `:6442-6444` only writes `state = 0xE`; `BattleMan_StateRamGate`
-            // (`0x00484A0C`) then hits every frame until one of its three `state = 0xB` exits.
-            // Ours hits on this tick and asks the edge again on the next.
-            Edge::Wall => self.batter(i, true),
+            // `:6442-6444` writes `state = 0xE` and nothing else; `BattleMan_StateRamGate` (`0x00484A0C`), [`Self::ram_gate`], hits from the next frame
+            Edge::Wall => {
+                let sim = self.fighters[i].sim;
+                self.sim.figures[sim].state = State::Battering;
+            }
             Edge::Refused => {
                 if self.fighters[i].troop == Troop::SiegeTowers && self.dock_tower(i) {
                     return;
