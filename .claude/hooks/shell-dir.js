@@ -4,7 +4,8 @@
 
 const path = require('path');
 
-const CD = /(?:^|[;&|(\n])\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|)]+)/g;
+const START = String.raw`(?:^|[;&|(\n])\s*(?:(?:then|do|else|elif|if|while|until|!|\{)\s+)*`;
+const CD = new RegExp(`${START}(?:cd|pushd)\\s+("[^"]+"|'[^']+'|[^\\s;&|)]+)`, 'g');
 const unquote = (s) => s.replace(/^["']|["']$/g, '');
 const home = (d) => d.replace(/^~(?=\/|$)/, process.env.HOME || '~');
 const word = (t) => (t[0] === '~' ? home(t) : unquote(t)).replace(/\uE000/g, '(').replace(/\uE001/g, ')');
@@ -25,4 +26,4 @@ function shellDir(command, upTo, fallback) {
 // [I] the hook input's cwd follows the Bash tool's earlier `cd`s; cd.sh "no cd: the input's cwd".
 const startDir = (input) => input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
 
-module.exports = { shellDir, startDir, unquote, word };
+module.exports = { shellDir, startDir, unquote, word, START };
