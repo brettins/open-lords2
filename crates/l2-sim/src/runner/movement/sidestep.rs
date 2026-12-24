@@ -136,6 +136,7 @@ impl BattleRunner {
                 grid.blocked[c] = true;
             }
         }
+        // Path_BuildBlockedMap 0x00471F45 00470000.c:895-907: same owner, not same side, and the same-unit test [D] C328
         for (c, occ) in self.occupant.iter().enumerate() {
             if let Some(o) = occ {
                 if self.fighters[*o as usize].side == side && *o as usize != i {
@@ -144,6 +145,7 @@ impl BattleRunner {
             }
         }
 
+        // Path_BuildBlockedMap 0x00471F45 00470000.c:909-952 [V]
         for f in &self.fighters {
             if self.sim.figures[f.sim].owner != 0 && crate::fire::is_engine(f.troop) {
                 grid.occupy_around_engine(f.pos());

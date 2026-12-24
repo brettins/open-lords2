@@ -1,0 +1,10 @@
+{ "reviewed": "6e09862f978797e7a6daacc9be1a0abf1d13987f",
+  "date": "2026-12-24",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/pathfind/grid.rs", "line": 33,
+      "address": "0x00471F45", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/grid.rs", "line": 68,
+      "address": "0x004710F2", "verdict": "match",
+      "note": "" }
+  ] }
