@@ -169,9 +169,10 @@ function gate(repo, r, kind, needs, reviews, key) {
 }
 
 const DIR = String.raw`"[^"]+"|'[^']+'|[^\s;&|)]+`;
-const GIT_OPT = String.raw`(?:-C\s+(?:${DIR})|-c\s+\S+|--(?:git-dir|work-tree|namespace|exec-path)(?:=\S*|\s+\S+)|-{1,2}[A-Za-z][\w-]*(?:=\S*)?)`;
+const GIT_OPT = String.raw`(?:-C\s+(?:${DIR})|-c\s+\S+|--(?:git-dir|work-tree|namespace|exec-path)(?:=\S*|\s+\S+)|-{1,2}(?![cC](?![\w-])|(?:git-dir|work-tree|namespace|exec-path)(?![\w-]))[A-Za-z][\w-]*(?:=\S*)?)`;
 const WRAP = String.raw`(?:(?:command|exec|builtin|time|env|sudo|nohup|nice|timeout|stdbuf)\s+(?:(?:-\S+|\d+[smhd]?)\s+)*)*`;
-const PUSH = new RegExp(`${START}(?:\\w+=\\S*\\s+)*${WRAP}(?:\\S*/)?git\\s+((?:${GIT_OPT}\\s+)*?)push\\b([^;&|)\\n]*)`, 'g');
+const ASSIGN = String.raw`(?:\w+=(?:"[^"]*"|'[^']*'|\S*)\s+)*`;
+const PUSH = new RegExp(`${START}${ASSIGN}${WRAP}${ASSIGN}(?:\\S*/)?git\\s+((?:${GIT_OPT}\\s+)*?)push\\b([^;&|)\\n]*)`, 'g');
 const C_DIR = new RegExp(`-C\\s+(${DIR})`, 'g');
 // Issue #141. Ablation: this pattern; the two bash -c cd.sh cases want 2.
 const GIT_PUSH = String.raw`\bgit\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+\S+\s+|-\S+\s+)*push\b`;

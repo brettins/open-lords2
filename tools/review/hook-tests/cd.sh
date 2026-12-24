@@ -120,6 +120,8 @@ run "cd $T/w && git push \\
   origin HEAD:main" push-gate.js 2 "a backslash-newline before the refspec" "not go to main"
 run "cd $T/w && git push --repo=origin HEAD:main" push-gate.js 2 "--repo=origin keeps HEAD:main a refspec" "not go to main"
 run "cd $T/w && git push origin HEAD:ma\\in" push-gate.js 2 "a backslash in the branch name" "not go to main"
+run "cd $T/w && GIT_SSH_COMMAND='ssh -i k' git push" push-gate.js 2 "a quoted assignment before git" "$U"
+run "cd $T/w && env X=1 git push" push-gate.js 2 "env with an assignment" "$U"
 run "cd $T/w && git push origin t/1-work >/dev/null" push-gate.js 2 "a redirect is not a refspec" "$U"
 run "cd $T/w && git push origin t/1-work 2>&1" push-gate.js 2 "a 2>&1 is not a refspec" "$U"
 # Issue #39. Ablation: `word` on -C in push-gate.js.
