@@ -7,6 +7,7 @@ use super::super::*;
 use super::super::handlers::*;
 use super::super::tests::*;
 use crate::figure::{Figure, State};
+use crate::formation::WEAPON_CLASS;
 use crate::troop::Troop;
 use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
 use l2_net::Pcg32;
@@ -30,7 +31,7 @@ impl World<'_> {
     ) -> Option<usize> {
         let me = &self.figures[shooter];
         let mine = me.owner;
-        let melee_only = !me.troop.carries_missile();
+        let melee_only = WEAPON_CLASS[me.troop.index()] == 0;
         let &(sx, sy) = self.positions.get(shooter)?;
         let (sx, sy) = (sx as i32, sy as i32);
         let mut best: Option<(i32, usize)> = None;
@@ -209,7 +210,7 @@ impl World<'_> {
         self.best_target(man, 0x28, 0, |f, score| {
             if f.state == State::FillingMoat {
                 score / 4
-            } else if matches!(f.troop, Troop::Crossbowmen | Troop::Archers) {
+            } else if WEAPON_CLASS[f.troop.index()] != 0 {
                 if prefer_shooters { score / 2 } else { score * 2 }
             } else {
                 score

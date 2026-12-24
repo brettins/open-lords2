@@ -30,7 +30,7 @@ pub fn strike_wall(state: &mut SiegeState, standing_on: u8, is_ram: bool) -> Wal
 
 /// The breach and approach score of one blow: a rampart breach adds none, the gate adds
 /// [`GATE_BREACH_SCORE`] once for a ram, and for a man on every hit while `20000 < gate_hits`,
-/// the add sitting outside the already-breached guard (`BattleMan_StateAttackWall` `0x00483A88`, `00480000.c:1570-1576`; `BattleMan_StateRamGate` `0x00484A0C`, `:1924-1929`). `[V]`
+/// the add sitting outside the already-breached guard, B326 (`BattleMan_StateAttackWall` `0x00483A88`, `00480000.c:1570-1576`; `BattleMan_StateRamGate` `0x00484A0C`, `:1929-1933`). `[V]`
 pub fn wall_score(state: &SiegeState, blow: WallBlow, is_ram: bool) -> i32 {
     let gate = if is_ram { blow == WallBlow::GateBreached } else { state.gate_hits > GATE_HITS };
     if gate { GATE_BREACH_SCORE } else { 0 }
