@@ -1,5 +1,5 @@
 {
- "reviewed": "8f6b79d4c61371e9c202c8c57fa619f72a734b22",
+ "reviewed": "800f7e05b20e1a528c2b53990672ce20808b3373",
  "date": "2026-12-23",
  "behaviours": [
   {
@@ -50,6 +50,20 @@
    "address": "0x0047B8B2",
    "verdict": "match",
    "note": ""
+  },
+  {
+   "file": "crates/l2-view/src/engines.rs",
+   "line": 130,
+   "address": "0x004BEAB9",
+   "verdict": "match",
+   "note": "RamBeam_Draw (004b0000.c:8957) draws for troop 9 in state 14; ours keys on State::Battering"
+  },
+  {
+   "file": "crates/l2-view/src/scene/render.rs",
+   "line": 224,
+   "address": "0x004BEAB9",
+   "verdict": "match",
+   "note": "RamBeam_Draw (004b0000.c:8957) draws for troop 9 in state 14; ours keys on State::Battering"
   }
  ]
 }
