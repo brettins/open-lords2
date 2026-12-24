@@ -92,7 +92,7 @@ impl Screen for SuppliesScreen {
         ScreenId::Supplies(self.to)
     }
 
-    /// `Sidebar_Button` (`0x0043AE30`) fills the cart before it sets `g_screenId` [V], #401.
+    /// `Sidebar_Button` (`0x0043AE30`) sets `g_screenId = 0x18` and fills the cart in the same click, 00430000.c:6237-6242 [V], #401.
     fn opened(&mut self, ctx: &mut Ctx) {
         self.open(ctx);
     }
