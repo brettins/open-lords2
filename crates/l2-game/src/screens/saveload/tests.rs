@@ -150,7 +150,7 @@ mod tests {
         let mut s = SaveLoadScreen::front_end();
         s.confirm(&mut Ctx { game: &mut game, assets: &assets });
         assert_eq!(game.map_slot, 1, "the save was not loaded");
-        assert_eq!(game.kingdom.campaign.move_cost, l2_kingdom::map::CostMap::uniform(0));
+        assert_eq!(game.kingdom.campaign.move_cost, l2_kingdom::kingdom::Campaign::unbuilt_move_cost());
         let _ = std::fs::remove_dir_all(&saves_dir);
     }
 

@@ -220,7 +220,7 @@ pub fn title_world(
         c.owner = 0;
     }
     // g_moveCost 0x004F4080 is .bss: zero until the first Game_NewGame, and a first load keeps it. B108, #392.
-    game.kingdom.campaign.move_cost = l2_kingdom::map::CostMap::uniform(0);
+    game.kingdom.campaign.move_cost = l2_kingdom::kingdom::Campaign::unbuilt_move_cost();
     Ok(game)
 }
 
