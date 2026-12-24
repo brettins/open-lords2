@@ -245,7 +245,11 @@ other config file. `tools/run/package.ps1` refuses a staged `l2-game.exe` that n
 `paths.local` takes Linux paths as well; list both spellings if the checkout is shared
 with a Windows boot.
 
-Rust comes from rustup into `~/.cargo/bin`. `l2-game` builds and runs as is
+Rust comes from rustup into `~/.cargo/bin`; `rust-toolchain.toml` names `rustfmt` and `clippy`.
+Lint with `bash tools/run/agent.sh cargo clippy --workspace --all-targets`; `cargo fmt --all --check`
+likewise. Neither is clean on `main` (issue 424), so read only the findings in files you changed.
+
+`l2-game` builds and runs as is
 (winit on Wayland, cpal on ALSA; `os.rs` has the non-Windows shim, so no message
 box, no folder picker, no registry: pass the game dir on the command line or in
 `LORDS2_DIR`). A person playing uses `tools/run/play.sh --release "$LORDS2_DIR"`, which
