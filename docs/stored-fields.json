@@ -73,7 +73,7 @@
     {"id": "County+0x074", "name": "castleX", "type": "u8", "status": "excluded", "why": "not a field of County; Counties_PlaceSites writes it from the map planes, which the scenario carries"},
     {"id": "County+0x075", "name": "castleY", "type": "u8", "status": "excluded", "why": "not a field of County; Counties_PlaceSites writes it from the map planes, which the scenario carries"},
     {"id": "County+0x078", "name": "castleTile", "type": "i32", "status": "excluded", "why": "not a field of County; Counties_PlaceSites writes it from the map planes, which the scenario carries"},
-    {"id": "County+0x080", "name": "dwellingPlots", "type": "i32", "count": 4, "status": "excluded", "why": "not a field of County; County_FindDwellingPlots scans them out of the map's 0x10 plots, which the scenario carries"},
+    {"id": "County+0x080", "name": "dwellingPlots", "type": "i32", "count": 4, "status": "imported"},
     {"id": "County+0x090", "name": "fieldProgress", "type": "u16", "count": 20, "status": "imported"},
     {"id": "County+0x0B8", "name": "popBand", "type": "u8", "status": "imported"},
     {"id": "County+0x0B9", "name": "taxRate", "type": "u8", "status": "imported"},

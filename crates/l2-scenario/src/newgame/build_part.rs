@@ -53,7 +53,7 @@ impl Tiles {
     }
 
     pub(crate) fn bank_layer(&self, tile: usize) -> u8 {
-        self.bank[tile] & BANK_LAYER
+        self.bank[tile] & BANK_SELECTOR
     }
 
     /// `FUN_0046AC22(frameBase, 2, tile, layerBit, content)` — stamp a 2×2

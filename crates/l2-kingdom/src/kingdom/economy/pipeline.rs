@@ -69,6 +69,10 @@ impl Kingdom {
             season,
             self.options.quirks,
         );
+        // Population_UpdateAll 0x00449EF3: `County_UpdateDwellings(county, band)` after the town stamp.
+        for c in &self.counties[1..=self.county_count] {
+            self.campaign.map.update_dwellings(&c.dwelling_plots, crate::map::dwellings_wanted(c.population));
+        }
     }
 
     /// The history ring — `FUN_004AE7DD`. See [`History`].

@@ -1,5 +1,5 @@
-//! #160, C311, B295: kingdom saves 38, 39 and 40 only append `alliance_offers`, `merge_targets` and
-//! `ai_rally`, so a version-37 save still loads.
+//! #160, C311, B295, #429: kingdom saves 38 to 41 only append `alliance_offers`, `merge_targets`,
+//! `ai_rally` and `dwellings`, so a version-37 save still loads.
 
 use l2_game::message::{category, Record};
 use l2_game::{save, Game};
@@ -12,15 +12,17 @@ fn hash(body: &[u8]) -> [u8; 8] {
     c.finish().hash.to_le_bytes()
 }
 
-/// The bytes a version-37 build wrote for this save: the world without its last three sections,
-/// `alliance_offers`, `merge_targets` (C311) and `ai_rally` (B295, 9 bytes).
+/// The bytes a version-37 build wrote for this save: the world without its last four sections,
+/// `alliance_offers`, `merge_targets` (C311), `ai_rally` (B295, 9 bytes) and `dwellings` (#429, 140
+/// bytes with no `savedFrame` plane).
 fn as_world_37(bytes: &[u8]) -> Vec<u8> {
     let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
     let (prefix_len, world_len) = (word(12), word(16));
     let start = save::HEADER_LEN + prefix_len;
     let world = &bytes[start..start + world_len];
     let k = l2_kingdom::save::HEADER_LEN;
-    let body = &world[k..world.len() - 8 - 36 - l2_kingdom::unit::MAX_UNITS - 9];
+    let dwellings = l2_kingdom::county::MAX_COUNTIES * 8 + 4;
+    let body = &world[k..world.len() - 8 - 36 - l2_kingdom::unit::MAX_UNITS - 9 - dwellings];
     let mut old = world[..k].to_vec();
     old[8..12].copy_from_slice(&37u32.to_le_bytes());
     old[20..24].copy_from_slice(&(body.len() as u32).to_le_bytes());

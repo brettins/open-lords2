@@ -52,6 +52,8 @@ pub struct CountyStored {
     pub industry: [IndustryRecord; INDUSTRIES],
     /// `g_countyFieldTiles[county]`, not the county record.
     pub field_tiles: [i32; COUNTY_FIELD_SLOTS],
+    /// `+0x080` — four byte offsets into `g_tiles`.
+    pub dwelling_plots: [i32; 4],
     // C161 — `docs/stored-fields.json` rows with status `imported`.
     pub event_fired: u8,
     pub tax_hap_other: i8,
@@ -150,6 +152,10 @@ impl Save {
         for (slot, id) in inflow_sources.iter_mut().enumerate() {
             *id = self.u8_at(b + 0x048 + slot as u32)?;
         }
+        let mut dwelling_plots = [0i32; 4];
+        for (slot, t) in dwelling_plots.iter_mut().enumerate() {
+            *t = self.i32_at(b + 0x080 + slot as u32 * 4)?;
+        }
         let mut field_progress = [0u16; 20];
         for (slot, p) in field_progress.iter_mut().enumerate() {
             *p = self.u16_at(b + 0x090 + slot as u32 * 2)?;
@@ -168,6 +174,7 @@ impl Save {
             farm_style: self.u8_at(b + 0x1FE)?,
             industry,
             field_tiles,
+            dwelling_plots,
             event_fired: self.u8_at(b + 0x000)?,
             tax_hap_other: self.i8_at(b + 0x016)?,
             unrest_warned: self.u8_at(b + 0x021)?,

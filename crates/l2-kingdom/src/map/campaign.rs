@@ -13,6 +13,7 @@ impl CampaignMap {
             bank: vec![0; MAP_TILES],
             county: vec![0; MAP_TILES],
             frame: Vec::new(),
+            saved_frame: Vec::new(),
         }
     }
 
@@ -35,6 +36,7 @@ impl CampaignMap {
             bank: bank.to_vec(),
             county: county.to_vec(),
             frame: Vec::new(),
+            saved_frame: Vec::new(),
         })
     }
 

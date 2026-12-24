@@ -42,6 +42,7 @@ impl Scenario {
             c.anchor = w.anchor[id];
             c.neighbours = w.neighbours[id].clone();
             c.field_tiles = w.field_tiles[id];
+            c.dwelling_plots = w.dwelling_plots[id].map(|t| t as u16);
             for (record, slot) in c.industry.iter_mut().enumerate() {
                 slot.has_resource = w.has_resource[id][record];
             }
@@ -91,7 +92,8 @@ impl Scenario {
             c.castle_switch = true;
         }
 
-        let map = w.tiles.campaign_map();
+        let mut map = w.tiles.campaign_map();
+        map.saved_frame = w.tiles.saved_frame.clone();
         let units = spawn_merchants(w, &map);
 
         // **`Game_SetupRealmsAndCounties`' last statement** (`0x0049BD99`):
