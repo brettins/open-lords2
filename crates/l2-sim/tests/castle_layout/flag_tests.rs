@@ -243,9 +243,9 @@ fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     assert!(left >= 120, "frame {tick}: the flag fell with {left} of 160 defenders left");
 }
 
-/// The army #239's close-out fielded, a ram and a tower: the flag falls at frame 1726 with 135 left. Before
-/// the engines' 3 x 3 went into the path map (#395) it fell at 4277 with 104 left, and with that change alone
-/// at 4673 with 12; #439's route fixes moved it to here.
+/// The army #239's close-out fielded, a ram and a tower: the flag falls at frame 1726 with 135 left (146 left at
+/// 1591 on #436's merge commit, 12 at 4673 on its branch). No one line fails it: the engines' marks
+/// out of `request_path_with` still pass, so it is a floor on the observed run, failed once on purpose at 136.
 #[test]
 fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
     let (tick, left) = one_modern_order_at_the_flag(&sheets!(), 1);
