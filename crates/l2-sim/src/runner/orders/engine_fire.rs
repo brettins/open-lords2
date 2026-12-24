@@ -23,7 +23,8 @@ impl BattleRunner {
         }
         // [D] ours: standing in range is arrival (`Modern`'s `arrived` reads `target`)
         if self.fighters[i].target != (x, y) {
-            self.fighters[i].path.clear();
+            // [V] `onRoute = 0` with a new target, `00480000.c:3925`
+            self.fighters[i].drop_route();
             self.fighters[i].barred = 0;
             self.fighters[i].target = (x, y);
         }

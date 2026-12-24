@@ -165,6 +165,9 @@ pub struct Fighter {
     /// Figure `+0x195`: the way an engine's side-step turned, `FUN_004912EC` (`0x004912EC`);
     /// 0 none, 1 `dir + k`, 2 `dir - k`.
     pub hand: u8,
+    /// A spent route: `onRoute` (`BattleMan_SetPath` `0x00472875`) still set after the last waypoint was consumed.
+    /// The next `BattleMan_NextPathDir` answers 8, clears it, and the man has a standing frame (`00480000.c:6604`) [I]
+    pub route_spent: bool,
     /// **How long this body has lain here** — figure record `+0x173`, counted
     /// by the corpse state's own tick.
     ///

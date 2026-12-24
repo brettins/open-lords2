@@ -7,6 +7,8 @@ pub use grid::*;
 mod search_part;
 pub use search_part::*;
 mod tests_part;
+#[cfg(test)]
+mod tests_extract;
 
 pub use crate::terrain::{CELLS, DIM};
 

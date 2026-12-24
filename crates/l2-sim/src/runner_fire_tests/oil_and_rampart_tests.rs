@@ -212,3 +212,16 @@ fn a_man_with_no_next_step_still_engages_an_adjacent_pot() {
     assert_eq!(r.sim.figures[ms].opponent, Some(ps));
     assert_eq!(r.sim.figures[ps].state, State::Melee);
 }
+
+/// A pot beside a man with a spent route is struck before the standing frame, 00480000.c:6416-6421 [V]. Ablation, run: drop `adjacent_oil` from `spent` in `step_one`; he stands instead.
+#[test]
+fn a_spent_route_does_not_stand_a_man_beside_a_pot() {
+    let mut r = BattleRunner::empty(blank_field(), DEFAULT_SEED);
+    let pot = stand(&mut r, Troop::Oil, SIDE_A, 1, false, (40, 40));
+    let man = stand(&mut r, Troop::Swordsmen, SIDE_B, 2, false, (40, 41));
+    r.fighters[man].target = (40, 30);
+    r.fighters[man].route_spent = true;
+    r.settle();
+    r.step_one(man);
+    assert_eq!(r.sim.figures[r.fighters[man].sim].opponent, Some(r.fighters[pot].sim));
+}
