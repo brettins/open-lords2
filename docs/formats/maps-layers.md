@@ -910,7 +910,8 @@ with as few separate process spawns as possible, and take the memory dumps
 **The count is the storage:** the loop has no bound check and the four
   slots end exactly on `county.fieldProgress` at `+0x90`, so a fifth `0x10` tile in one
   county would overwrite a field's reclamation progress. §2.3's exactly-four-per-county
-  invariant over all 434 counties is what keeps that from happening.
+  invariant over all 434 counties is what keeps that from happening. Community maps break it;
+  `l2map.md` says what the original does with three and five.
 * **The six tiles per map with plane 0 == `0x01`** that the loader numbers 1…6
   (§5.3) — observed on one map only, and not distinguishable in the file from
   the other 12,000-odd road tiles.

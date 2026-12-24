@@ -353,9 +353,8 @@ impl MapScreen {
             return;
         };
         for (quadrant, tile) in
-            l2_kingdom::map::castle_tiles(&ctx.game.kingdom.campaign.map, county)
+            l2_kingdom::map::castle_plot_tiles(&ctx.game.kingdom.campaign.map, county)
                 .into_iter()
-                .take(4)
                 .enumerate()
         {
             let (x, y) = l2_kingdom::map::coords(tile);

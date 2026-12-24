@@ -64,10 +64,9 @@ pub(super) fn place_sites(w: &mut MapWorld) {
         w.dwelling_plots[county] = find_dwelling_plots(w, county);
         place_resource_sites(w, county);
         place_blacksmith(w, county);
-        if let Some((tile, xy)) = find_castle_tile(w, county) {
-            w.castle_tile[county] = tile;
-            w.castle[county] = xy;
-        }
+        let (tile, xy) = find_castle_tile(w, county, anchor);
+        w.castle_tile[county] = tile;
+        w.castle[county] = xy;
     }
 }
 
@@ -105,11 +104,12 @@ fn find_town_tile(w: &mut MapWorld, county: usize) -> Option<(usize, (u8, u8))> 
 /// terrain frames saved so razing one can put the ground back.
 ///
 /// **Four is the storage, not a rule.** The original's counter has no bound and
-/// the four `i32` slots at county `+0x80` end exactly on `fieldProgress`,
-/// fifth plot in one county would corrupt a field's reclamation. All 434
-/// counties of the 44 shipped maps have exactly four
-/// (`docs/formats/maps-layers.md` §2.3); this one drops the fifth
-/// reproducing the overrun, because the overrun is a memory bug and not a rule.
+/// the four `i32` slots at county `+0x80` end exactly on `fieldProgress`. All 434
+/// counties of the 44 shipped maps have exactly four (`docs/formats/maps-layers.md`
+/// §2.3); community maps have three or five (#49). A fifth offset lands in field 0's
+/// progress, which `County_DestroyField` zeroes before `Field_ReclaimTick` reads it [I],
+/// so dropping it is the same game. With three, slot 3 stays `0`, which is tile 0, as in
+/// the original, where `County_UpdateDwellings` walks all four slots.
 fn find_dwelling_plots(w: &mut MapWorld, county: usize) -> [usize; 4] {
     let mut plots = [0usize; 4];
     let mut n = 0;
@@ -227,7 +227,12 @@ fn place_blacksmith(w: &mut MapWorld, county: usize) {
 /// terrain `0x14` on all four and saves their terrain frames. Raising a castle
 /// on the plot is `FUN_0046826C`, which is keyed on the castle's level and its
 /// build percentage, and is not done here.
-fn find_castle_tile(w: &mut MapWorld, county: usize) -> Option<(usize, (u8, u8))> {
+///
+/// **A county with fewer than four such tiles keeps them stamped and gets `castleTile` 0**:
+/// the function returns 0 and `Counties_PlaceSites` stores it. `castleX`/`castleY` are the
+/// first tile it stamped, or, with none, the anchor `County_FindDwellingPlots`'s caller
+/// restores `[V]` (#49).
+fn find_castle_tile(w: &mut MapWorld, county: usize, anchor: (u8, u8)) -> (usize, (u8, u8)) {
     let mut found = 0;
     let mut first = None;
     for y in 0..PLANE_DIM {
@@ -246,11 +251,11 @@ fn find_castle_tile(w: &mut MapWorld, county: usize) -> Option<(usize, (u8, u8))
             w.tiles.saved_frame[i] = w.tiles.frame[i];
             w.tiles.content[i] = TERRAIN_CASTLE_PLOT;
             if found == 3 {
-                return first;
+                return first.unwrap_or((0, anchor));
             }
             found += 1;
         }
     }
-    None
+    (0, first.map_or(anchor, |(_, xy)| xy))
 }
 
