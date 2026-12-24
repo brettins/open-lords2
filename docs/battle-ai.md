@@ -661,7 +661,7 @@ values and they mean different things: **[D]**
 | value | written by | meaning |
 |---|---|---|
 | **999** | `Path_BuildTerrainTemplate` (`0x00471C1F`) | terrain: flags `0x10` or `0x40`, or the one-cell map border |
-| **998** | `Path_BuildBlockedMap` (`0x00471F45`) | a **friendly** figure is standing here |
+| **998** | `Path_BuildBlockedMap` (`0x00471F45`) | a **friendly** figure is standing here, or the cell is one of the eight around any siege engine |
 
 and `Path_Search` treats them differently at the destination: **998 is cleared to 0** (walk
 onto the friendly figure's cell anyway — the mover will swap or wait), while **≥ 999 aborts

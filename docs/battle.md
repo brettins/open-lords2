@@ -1058,11 +1058,13 @@ four times (`barred`) and its `hold it` timer has expired.
   silently overwrites its own queue.
 
 **998 and 999 are not interchangeable.** `Path_BuildBlockedMap` (`0x00471F45`) writes 998
-where a *friendly* figure stands; `Path_BuildTerrainTemplate` (`0x00471C1F`) writes 999 for
-terrain and the map border. They part company at the destination: 998 is cleared to 0 and
+where a *friendly* figure stands and on the eight cells around every siege engine, whoever owns it
+(`00470000.c:909-954`); `Path_BuildTerrainTemplate` (`0x00471C1F`) writes 999 for
+terrain and the map border. The 998 lands over a 999. They part company at the destination: 998 is cleared to 0 and
 the search proceeds — the figure paths onto the occupied cell
-while ≥ 999 abandons the search before the first pop. Enemy figures are never marked at all,
-so the pathfinder routes straight through them and leaves contact to the mover.
+while ≥ 999 abandons the search before the first pop. Enemy *men* are never marked,
+so the pathfinder routes straight through them and leaves contact to the mover; an enemy engine's
+eight neighbours are marked, so a route plans round its 3 x 3.
 
 `Path_Extract` (`0x00472392`) then walks the cost field **downhill from the destination
 back to the start**, writing up to 150 `(x, y)` byte pairs into `g_pathWaypoints`

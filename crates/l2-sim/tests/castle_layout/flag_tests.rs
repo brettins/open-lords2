@@ -194,8 +194,8 @@ fn the_flag_ends_a_siege_with_the_garrison_alive() {
 /// One Modern order at the flag for the whole army, 160 archers of an AI garrison on the walls,
 /// no second order (#239's close-out run). Ablation: `self.keep_men_on_the_flag()` out of
 /// `modern_sweep`; the men the reforms pick are lost one after another and the flag falls with
-/// 0 defenders left of 160, where it falls with 129. With a ram too the flag falls at frame 4673 with
-/// 12 left (the engines' 3 x 3 in the path map, #395, changes that fight); the army has a tower alone.
+/// 112 defenders left of 160, where it falls with 140. With a ram too it falls at frame 1726 with 135 left;
+/// the army has a tower alone.
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     let s = sheets!();
@@ -235,6 +235,6 @@ fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
         assert!(b.r.tick < FRAMES && b.r.men_of_side(SIDE_B) > 0, "frame {}: the flag stands", b.r.tick);
     }
     let left = b.r.men_of_side(SIDE_A);
-    assert!(left >= 80, "frame {}: the flag fell with {left} of 160 defenders left", b.r.tick);
+    assert!(left >= 120, "frame {}: the flag fell with {left} of 160 defenders left", b.r.tick);
     assert_eq!(b.r.conclusion().map(|c| (c.winner, c.cause)), Some((SIDE_B, End::BrokeIn)));
 }
