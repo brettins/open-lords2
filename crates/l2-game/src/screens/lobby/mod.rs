@@ -21,7 +21,7 @@ pub use draw::{heading_bottom, LEFT};
 pub use entry::BUILD_Y;
 pub use join::{NAME_X, WHO_LABEL};
 pub use item::{Item, Page};
-pub use room::{blocker, message, next_holder, one_row, reach_text, realm_at, settings_lines, turned_y, waiting_for, CODE_CAPTION, CODE_Y};
+pub use room::{blocker, heading, message, next_holder, one_row, reach_text, realm_at, settings_lines, turned_y, waiting_for, CODE_CAPTION, CODE_Y};
 
 pub struct LobbyScreen {
     page: Page,
@@ -33,8 +33,6 @@ pub struct LobbyScreen {
     redraw: bool,
     /// C263: *Continue a saved game*'s file box, open over the entry page.
     pick: Option<crate::screens::saveload::SaveLoadScreen>,
-    /// Where the room's roster rows began when last drawn.
-    roster_top: i32,
 }
 
 impl LobbyScreen {
@@ -48,7 +46,6 @@ impl LobbyScreen {
             lit: false,
             redraw: false,
             pick: None,
-            roster_top: 0,
         }
     }
 
@@ -93,11 +90,6 @@ impl LobbyScreen {
         self.pick.is_some()
     }
 
-    /// The room's roster rows begin here.
-    pub fn roster_top(&self) -> i32 {
-        self.roster_top
-    }
-
     /// C263: the picker closed; with a save chosen, host it.
     fn picked(&mut self, t: Transition, ctx: &mut Ctx) -> Transition {
         if t == Transition::Stay {
@@ -124,6 +116,11 @@ impl LobbyScreen {
             Page::Join => self.join.rects(link),
             Page::Room => room::rects(link, self.host),
         }
+    }
+
+    /// The room's roster rows begin here.
+    pub fn roster_top(&self, ctx: &Ctx) -> i32 {
+        room::roster_top(ctx, &draw::pens(ctx), self.host)
     }
 
     pub fn hit(&self, link: &Link, x: i32, y: i32) -> Option<usize> {
@@ -318,7 +315,7 @@ impl Screen for LobbyScreen {
                         self.join.click(x, y);
                     }
                     let link = &ctx.game.net;
-                    let realm = realm_at(link, self.roster_top, x, y).filter(|_| self.page == Page::Room && self.host);
+                    let realm = realm_at(link, self.roster_top(ctx), x, y).filter(|_| self.page == Page::Room && self.host);
                     if let Some(request) = realm.and_then(|r| next_holder(link, r)) {
                         ctx.game.net.requests.push(request);
                     }
@@ -339,7 +336,7 @@ impl Screen for LobbyScreen {
         match self.page {
             Page::Entry => entry::draw(ctx, canvas, &pens, self.selected),
             Page::Join => self.join.draw(ctx, canvas, &pens, self.selected),
-            Page::Room => self.roster_top = room::draw(ctx, canvas, &pens, self.host, self.selected),
+            Page::Room => room::draw(ctx, canvas, &pens, self.host, self.selected),
         }
         if let Some(pick) = self.pick.as_mut() {
             pick.draw(ctx, canvas);

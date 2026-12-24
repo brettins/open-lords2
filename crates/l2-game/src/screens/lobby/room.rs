@@ -99,7 +99,7 @@ pub fn message(link: &Link) -> Vec<String> {
 }
 
 pub fn waiting_for(link: &Link) -> Option<String> {
-    link.roster.players.iter().find(|p| !p.is_host && !p.ready).map(|p| p.name.clone())
+    link.roster.players.iter().find(|p| !p.is_host && !p.ready).map(|p| crate::text::shown_name(&p.name).to_string())
 }
 
 /// What keeps Start greyed, as its caption: a player not ready, or C263's unseated one.
@@ -107,7 +107,7 @@ pub fn blocker(link: &Link) -> Option<String> {
     if let Some(name) = waiting_for(link) {
         return Some(format!("Waiting for {name}"));
     }
-    link.roster.unseated().map(|p| format!("Choose a realm for {}", p.name))
+    link.roster.unseated().map(|p| format!("Choose a realm for {}", crate::text::shown_name(&p.name)))
 }
 
 /// C263: the saved realm row at (x, y), rows from `top`.
@@ -132,7 +132,7 @@ pub fn next_holder(link: &Link, realm: u8) -> Option<crate::net::Request> {
 }
 
 fn host_name(link: &Link) -> Option<String> {
-    link.roster.players.iter().find(|p| p.is_host).map(|p| p.name.clone())
+    link.roster.players.iter().find(|p| p.is_host).map(|p| crate::text::shown_name(&p.name).to_string())
 }
 
 pub(super) fn items(link: &Link, host: bool) -> Vec<Item> {
@@ -172,16 +172,29 @@ pub fn settings_lines(link: &Link) -> Option<[String; 2]> {
     Some([format!("{whose}:"), format!("{} original bugs fixed, battlefield {zoom}", all - kept)])
 }
 
-/// Returns where the roster's rows begin, for [`realm_at`].
-pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, selected: usize) -> i32 {
-    let link = &ctx.game.net;
-    let heading = match host_name(link) {
+pub fn heading(link: &Link, host: bool) -> String {
+    match host_name(link) {
         _ if host => "Your game".to_string(),
         Some(name) => format!("{name}'s game"),
         None => "Joining".to_string(),
-    };
-    draw::backdrop(ctx, canvas, pens, Heading::Text(&heading));
-    let mut roster_y = ROSTER_Y;
+    }
+}
+
+/// Where the roster's rows begin, for [`realm_at`]: under the wrapped reach text.
+pub(super) fn roster_top(ctx: &Ctx, pens: &Pens, host: bool) -> i32 {
+    let link = &ctx.game.net;
+    if matches!(link.phase, Phase::Failed(_)) || (link.code.is_some() && host) {
+        return ROSTER_Y;
+    }
+    let Some(text) = reach_text(link) else { return ROSTER_Y };
+    let line = ctx.assets.shell.body.as_ref().map_or(16, |f| f.line);
+    ROSTER_Y.max(CODE_Y + line * pens.body.wrap(&text, WIDTH).len() as i32 + 8)
+}
+
+pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, selected: usize) {
+    let link = &ctx.game.net;
+    draw::backdrop(ctx, canvas, pens, Heading::Text(&heading(link, host)));
+    let roster_y = roster_top(ctx, pens, host);
     if let Phase::Failed(why) = &link.phase {
         pens.body.body_wrapped(canvas, LEFT, ROSTER_Y, WIDTH, why, font::TEXT);
     } else {
@@ -198,8 +211,7 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
             }
             _ => {
                 if let Some(text) = reach_text(link) {
-                    let height = pens.body.body_wrapped(canvas, LEFT, CODE_Y, WIDTH, &text, font::TEXT);
-                    roster_y = roster_y.max(CODE_Y + height + 8);
+                    pens.body.body_wrapped(canvas, LEFT, CODE_Y, WIDTH, &text, font::TEXT);
                 }
             }
         }
@@ -232,7 +244,6 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
             }
         }
     }
-    roster_y
 }
 
 /// C263: the saved game's realms, each with the player the host seated on it.
@@ -246,7 +257,8 @@ fn draw_saved(canvas: &mut Canvas, pens: &Pens, link: &Link, top: i32) {
         pens.body.body(canvas, LEFT + 22, y + 2, &r.name, ink);
         match holder {
             Some(p) => {
-                let who = if mine { format!("{} (you)", p.name) } else { p.name.clone() };
+                let name = crate::text::shown_name(&p.name);
+                let who = if mine { format!("{name} (you)") } else { name.to_string() };
                 if p.ready || p.is_host {
                     draw::tick(canvas, STATE_X - 20, y + 1);
                 }
@@ -265,7 +277,8 @@ fn draw_roster(canvas: &mut Canvas, pens: &Pens, link: &Link, top: i32) {
         let mine = Some(p.slot) == link.me;
         let ink = if mine { font::HIGHLIGHT } else { font::TEXT };
         draw::plaque(canvas, &pens.body, p.shield, LEFT, y + 1);
-        let name = if mine { format!("{} (you)", p.name) } else { p.name.clone() };
+        let shown = crate::text::shown_name(&p.name);
+        let name = if mine { format!("{shown} (you)") } else { shown.to_string() };
         pens.body.body(canvas, LEFT + 22, y + 2, &name, ink);
         if p.is_host {
             pens.body.body(canvas, STATE_X, y + 2, "host", ink);

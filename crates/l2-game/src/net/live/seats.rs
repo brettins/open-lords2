@@ -12,7 +12,7 @@ const GOODBYE: u32 = 200;
 
 /// C260: a seat's player name: the room's, else the realm's lord.
 pub fn name_of(game: &Game, slot: PlayerSlot) -> String {
-    let roster = game.net.roster.get(slot).map(|p| p.name.clone());
+    let roster = game.net.roster.get(slot).map(|p| crate::text::shown_name(&p.name).to_string());
     let realm = game.realm_of(slot).map(|r| game.player_names[r as usize].as_str().to_string());
     roster.or(realm).unwrap_or_else(|| "A player".into())
 }
