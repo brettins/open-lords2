@@ -271,8 +271,9 @@ fn is_map(id: ScreenId) -> bool {
     matches!(id, ScreenId::Campaign | ScreenId::Battlefield)
 }
 
-/// [D] ours, #355: panels whose right-click only closes them, so Escape may stand for it. [V] diplomacy, castle and slider read
-/// in `Screen_FrameInput` (`0x0042FF10`), screens 0x0B, 0x1B, 0x21; [I] the rest, from our own right-click arms.
+/// [D] ours, #355: panels whose right-click closes them, so Escape may stand for it; the village first puts carried
+/// peasants back. [V] diplomacy, castle and slider read in `Screen_FrameInput` (`0x0042FF10`), screens 0x0B, 0x1B, 0x21;
+/// [I] the rest, from our own right-click arms.
 fn closes_on_escape(id: ScreenId) -> bool {
     matches!(
         id,
@@ -287,7 +288,6 @@ fn closes_on_escape(id: ScreenId) -> bool {
             | ScreenId::Rack(..)
             | ScreenId::Castle(_)
             | ScreenId::Village(_)
-            | ScreenId::DiploCompose(..)
             | ScreenId::Options(_)
             | ScreenId::County(..)
             | ScreenId::Info(_)
