@@ -445,8 +445,8 @@ later one the last game's map. The world behind the title page, `scenario::title
 It is rebuilt only where the original rebuilds it, including `Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): a network game starts from
 `Game_NewGame`, which rebuilds it, and a load is refused in a network game (C245), so no peer ever
 reads a carried map; a networked load, if one is added, must start every peer from zeros.
-A save made before #392's fix can hold armies standing in the sea; a load sets each on the nearest free
-land tile with its order cleared (`Campaign::land_stranded_armies`, [D] #423).
+A save made before #392's fix can hold armies standing in the sea; a load sets each on a free
+land tile with its order cleared (`Kingdom::land_stranded_armies`, [D] #423).
 
 ### B66 — `Options_SetDefaults` defaults one sound flag twice and, apparently, another not at all
 

@@ -405,7 +405,7 @@ mod tests {
 
     /// #423. Ablation: delete the `land_stranded_armies` call in `save::resume` and the army stays at sea.
     #[test]
-    fn loading_a_save_sets_an_ai_army_standing_in_the_sea_back_on_land() {
+    fn loading_a_save_sets_an_army_standing_in_the_sea_back_on_land() {
         let Some(dir) = l2_testkit::install_dir() else { l2_testkit::skip!("no game install") };
         let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
         let assets = crate::game::Assets::load(&platform.vfs).expect("assets load");
