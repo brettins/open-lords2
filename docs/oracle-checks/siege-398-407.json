@@ -12,7 +12,7 @@
     { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 130, "address": "0x00490A44", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 260, "address": "0x0048F1DD", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 154, "address": "0x0048F1DD", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/troop.rs", "line": 38, "address": "0x004956CC", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 48, "address": "0x00483A88", "verdict": "mismatch", "note": "#442: the original holds state 6 and strikes every frame (00480000.c:1546-1580); ours strikes when enter_cell reaches strike_castle, at the step rate" },
     { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 17, "address": "0x004956CC", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 39, "address": "0x004956CC", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 42, "address": "0x004956CC", "verdict": "match", "note": "" },
