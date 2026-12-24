@@ -35,7 +35,7 @@ impl BattleRunner {
                 self.fighters[i].hand = 0;
                 self.engine_move(i, dir);
             }
-            // `:6442-6444` writes `state = 0xE` and nothing else; [`Self::ram_gate`] hits from the next frame
+            // `:6442-6444` writes `state = 0xE` and nothing else; `BattleMan_StateRamGate` (`0x00484A0C`), [`Self::ram_gate`], hits from the next frame
             Edge::Wall => {
                 let sim = self.fighters[i].sim;
                 self.sim.figures[sim].state = State::Battering;

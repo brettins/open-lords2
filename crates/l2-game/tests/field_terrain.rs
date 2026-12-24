@@ -4,7 +4,7 @@
 //! `batfield.pl8` out of, and the muster the runner deploys onto it.
 
 use l2_sim::runner::{blank_field, BattleRunner, Muster};
-use l2_sim::terrain::{id, FieldSheets, CELLS, DIM, RASTER_BYTES};
+use l2_sim::terrain::{flag, id, FieldSheets, DIM, RASTER_BYTES};
 use l2_sim::{Battlefield, Troop};
 
 /// One synthetic `batfield.pl8`: a directory record at `+0x0C` and one 80 x 80
@@ -38,14 +38,22 @@ fn kinds(f: &Battlefield) -> usize {
     seen.iter().filter(|s| **s).count()
 }
 
+/// What a built field's cells can tell apart once byte +0 is zero.
+fn shapes(f: &Battlefield) -> usize {
+    let mut seen = std::collections::HashSet::new();
+    for c in &f.cells {
+        seen.insert((c.flags, c.surface));
+    }
+    seen.len()
+}
+
 #[test]
 fn a_field_battle_deploys_onto_terrain_and_a_blank_field_has_none() {
     // **The ablation first**, because the publish below is irreversible: this
     // is what every field battle used to get, and what a checkout with no
     // install still gets.
     let blank = blank_field();
-    assert_eq!(kinds(&blank), 1, "the blank template is open ground and nothing else");
-    assert!(blank.cells.iter().all(|c| c.terrain == id::OPEN));
+    assert_eq!(shapes(&blank), 1, "the blank template is open ground and nothing else");
 
     let sheets = FieldSheets::parse(&file()).expect("one whole plane");
     assert_eq!(sheets.len(), 1);
@@ -53,12 +61,13 @@ fn a_field_battle_deploys_onto_terrain_and_a_blank_field_has_none() {
     assert!(l2_game::batfield::loaded());
 
     let field = l2_game::batfield::field(0x5EED);
-    assert!(kinds(&field) > 1, "a built field carries more than open ground");
-    let count = |t: u8| field.cells.iter().filter(|c| c.terrain == t).count();
-    assert_eq!(count(id::WATER), 100);
-    assert_eq!(count(id::WOODLAND), 100);
-    assert_eq!(count(id::OBSTACLE), 100);
-    assert_eq!(count(id::OPEN), CELLS - 300);
+    assert!(shapes(&field) > 1, "a built field carries more than open ground");
+    // `FUN_0046C7FC(0)` ends the builder (`00470000.c:4829`): byte +0 is zero, so the kinds read off flags
+    assert!(field.cells.iter().all(|c| c.terrain == 0));
+    let count = |f: &dyn Fn(&l2_sim::terrain::Cell) -> bool| field.cells.iter().filter(|c| f(c)).count();
+    assert_eq!(count(&|c| c.flags & flag::IMPASSABLE != 0 && c.flags & flag::BLOCKED == 0), 100, "water");
+    assert_eq!(count(&|c| c.surface == 0x0F), 100, "woodland");
+    assert_eq!(count(&|c| c.flags & flag::BLOCKED != 0), 100, "hills");
     assert_eq!(field.deploy_side0[0], (42, 20));
     assert_eq!(field.deploy_side4[0], (42, 60));
 
@@ -86,7 +95,7 @@ fn the_shipped_batfield_holds_forty_eight_fields() {
     let mut featured = 0;
     let mut across = [false; 256];
     for map in 0..sheets.len() {
-        let f = l2_sim::terrain::build_field(sheets.get(map).unwrap(), 1);
+        let f = l2_sim::terrain::build_field_with_ids(sheets.get(map).unwrap(), 1);
         assert!(kinds(&f) >= 2, "field {map} is not even open ground");
         featured += usize::from(kinds(&f) >= 3);
         assert_ne!(f.home_side0, (0, 0), "field {map} has no side-0 marker");

@@ -36,7 +36,7 @@ fn a_dry_castle_opens_at_five_hundred_and_a_moated_one_at_zero() {
     for level in 0..=4u8 {
         let r = storming_party(level);
         let moated = r.field.cells.iter().any(|c| c.surface == siege::SURFACE_WATER);
-        assert_eq!(moated, level >= 2, "level {level}");
+        assert_eq!(moated, level >= 3, "level {level}");
         assert_eq!(
             r.ai.approach_score,
             if moated { 0 } else { siege::APPROACH_SCORE_START },

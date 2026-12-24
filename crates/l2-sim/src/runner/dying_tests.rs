@@ -186,3 +186,23 @@ fn a_man_cut_down_is_freed_eighty_one_frames_on_a_man_burnt_eighty() {
     }
     panic!("the burnt man was never freed (died {d:?})");
 }
+
+/// `BattleMan_Step` (`00480000.c:6507`) latches a digger on `state == 9 && DAT_004EEA94 == 2`, the
+/// refused cell's surface (`Cell_TryEnter`, `00490000.c:270`): water only.
+/// Ablation: drop the surface test in `enter_cell` and the first assert is red.
+#[test]
+fn a_digger_latches_only_the_water_he_is_refused() {
+    let mut r = fight(0x5EED);
+    let sim = r.fighters[0].sim;
+    let (x, y) = (r.fighters[0].x, r.fighters[0].y);
+    let ahead = Pos::new(x + 1, y);
+    let cell = y as usize * DIM + x as usize + 1;
+    r.occupant[cell] = None;
+    r.field.cells[cell].flags |= crate::terrain::flag::BLOCKED;
+    r.sim.figures[sim].state = State::FillingMoat;
+    r.enter(0, ahead);
+    assert_eq!(r.fighters[0].moat_cell, None, "a refusal on dry ground is no ditch");
+    r.field.cells[cell].surface = crate::siege::SURFACE_WATER;
+    r.enter(0, ahead);
+    assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
+}

@@ -37,7 +37,7 @@ fn translation_table_is_battle_md_3_0() {
     r[10 * DIM + 10] = 0x2A;
     r[10 * DIM + 20] = 0x57;
     r[10 * DIM + 30] = 0x6B;
-    let f = build_field(&r, 7);
+    let f = build_field_with_ids(&r, 7);
 
     for (n, (src, id)) in want.iter().enumerate() {
         let c = f.at(4 + n * 5, 40);
@@ -72,7 +72,7 @@ fn an_open_field_is_flat() {
 
 #[test]
 fn markers_fill_the_slot_the_third_cell_names() {
-    let f = build_field(&raster(), 3);
+    let f = build_field_with_ids(&raster(), 3);
     assert_eq!(f.deploy_side0[3], (12, 20));
     assert_eq!(f.deploy_side4[0], (12, 60));
     assert_eq!(f.home_side0, (10, 20));
@@ -97,7 +97,7 @@ fn marker_blocks_fill_the_enemy_end_and_rally_tables() {
     r[41 * DIM + 50] = 0x08;
     r[41 * DIM + 51] = 0x07;
     r[40 * DIM + 51] = 0x42;
-    let f = build_field(&r, 3);
+    let f = build_field_with_ids(&r, 3);
     assert_eq!(f.enemy_end[0][2], (42, 30), "DAT_00544050 slot 2");
     assert!(!f.unwritten.0[0][2] && f.unwritten.0[0][0] && !f.unwritten.1[1][1][2]);
     let mut kept = f.clone();
@@ -118,7 +118,7 @@ fn a_lone_marker_cell_claims_no_slot() {
     let mut r = vec![0u8; RASTER_BYTES];
     r[20 * DIM + 10] = 0x04;
     r[20 * DIM + 12] = 0x43;
-    let f = build_field(&r, 3);
+    let f = build_field_with_ids(&r, 3);
     assert_eq!(f.deploy_side0, [(0, 0); 12]);
     assert_eq!(f.at(10, 20).terrain, field_id::MARKER_SIDE0);
 }
@@ -132,7 +132,7 @@ fn woodland_and_water_take_a_frame_and_a_surface() {
             r[y * DIM + x + 20] = 0x09;
         }
     }
-    let f = build_field(&r, 11);
+    let f = build_field_with_ids(&r, 11);
     let wood = f.at(35, 35);
     assert_eq!((wood.terrain, wood.surface), (id::WOODLAND, 0x0F));
     assert_ne!(wood.gfx, 0);
@@ -156,4 +156,14 @@ fn parse_reads_sixteen_byte_directory_records() {
     assert_eq!(sheets.len(), 2);
     assert_eq!(sheets.get(1).unwrap()[0], 0x09);
     assert_eq!(sheets.pick(3)[0], sheets.pick(5)[0]);
+}
+
+/// `Battlefield_BuildRandom` (`0x0047AAA3`) ends `FUN_0046C7FC(0)` (`00470000.c:4829`).
+/// Ablation: drop the clear in `build_field` and this is red.
+#[test]
+fn a_built_field_carries_no_byte_zero() {
+    let mut r = raster();
+    r[30 * DIM + 30] = 0x09;
+    assert!(build_field_with_ids(&r, 3).cells.iter().any(|c| c.terrain != 0));
+    assert!(build_field(&r, 3).cells.iter().all(|c| c.terrain == 0));
 }

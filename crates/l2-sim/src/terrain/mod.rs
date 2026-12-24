@@ -212,7 +212,7 @@ mod tests {
 
     #[test]
     fn the_blank_template_becomes_open_ground_with_two_deployment_fans() {
-        let bf = build(&blank_layer(), 1);
+        let bf = build_with_ids(&blank_layer(), 1);
         assert!(bf.cells.iter().all(|c| c.terrain == id::OPEN));
         assert!(bf.cells.iter().all(|c| !c.impassable()));
         assert_eq!(bf.home_side0, (40, 20));
@@ -222,6 +222,16 @@ mod tests {
         assert_eq!(bf.deploy_side0[11], (30, 14));
         assert_eq!(bf.deploy_side4[0], (40, 60));
         assert_eq!(bf.deploy_side4[9], (40, 66));
+    }
+
+    /// `Battlefield_BuildFromSkr` (`0x0047B8B2`) ends `FUN_0046C7FC(0)` (`00470000.c:5091`).
+    /// Ablation: drop the clear in `build` and this is red.
+    #[test]
+    fn a_built_field_carries_no_byte_zero() {
+        let mut v = blank_layer();
+        v[32 * DIM + 32] = 0x09;
+        assert!(build_with_ids(&v, 1).cells.iter().any(|c| c.terrain != 0));
+        assert!(build(&v, 1).cells.iter().all(|c| c.terrain == 0));
     }
 
     #[test]
@@ -255,7 +265,7 @@ mod tests {
                 v[y * DIM + x] = 0x09;
             }
         }
-        let bf = build(&v, 1);
+        let bf = build_with_ids(&v, 1);
         let middle = bf.at(32, 32);
         let corner = bf.at(30, 30);
         let edge = bf.at(32, 30);
@@ -278,7 +288,7 @@ mod tests {
                 }
             }
         }
-        let bf = build(&v, 12345);
+        let bf = build_with_ids(&v, 12345);
         for c in &bf.cells {
             assert!((c.gfx as usize) < 252, "graphic index {} is off the tileset", c.gfx);
         }
