@@ -22,18 +22,26 @@ pub fn castle_tiles(map: &CampaignMap, county: u8) -> Vec<usize> {
         .collect()
 }
 
+/// Bare `0x80` tiles `County_FindCastleTile` (`0x00468121`) must meet before it returns a plot.
+pub const CASTLE_PLOT_LEN: usize = 4;
+
 /// The corner of [`castle_tiles`] — county `+0x74`/`+0x75`, the tile an army
 /// garrisoning the castle is teleported onto.
 pub fn castle_tile(map: &CampaignMap, county: u8) -> Option<usize> {
     castle_tiles(map, county).first().copied()
 }
 
-/// `Map_StampBlock(frame, 2, county.castleTile, …)` — the corner [`castle_tile`]
-/// returns and the three tiles of its 2×2, the offsets [`BLOCK_QUADRANTS_2`]
-/// indexes. `Castle_StampTile` (`0x0046826C`) writes the whole block, not every
-/// castle-terrain tile of the county.
+/// `Map_StampBlock(frame, 2, county.castleTile, …)` — the plot's first tile and the
+/// three tiles of its 2×2, the offsets [`BLOCK_QUADRANTS_2`] indexes.
+/// `Castle_StampTile` (`0x0046826C`) writes the whole block, not every castle-terrain
+/// tile of the county.
+///
+/// **A county whose plot has fewer than four tiles has `castleTile` 0**
+/// (`County_FindCastleTile` returns 0 then), so the block is stamped at the map's
+/// top-left corner, as in the original `[V]`.
 pub fn castle_plot_tiles(map: &CampaignMap, county: u8) -> Vec<usize> {
-    let Some(corner) = castle_tile(map, county) else { return Vec::new() };
+    let tiles = castle_tiles(map, county);
+    let corner = if tiles.len() >= CASTLE_PLOT_LEN { tiles[0] } else { 0 };
     [0usize, 1, MAP_DIM, MAP_DIM + 1]
         .into_iter()
         .filter_map(|o| corner.checked_add(o).filter(|t| *t < MAP_TILES))
@@ -98,6 +106,22 @@ pub fn castle_stamp(castle_type: u8, castle_degraded: u8, castle_percent: u8) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Line ablation: `castle_plot_tiles` taking `tiles[0]` as the corner whatever the length turns red.
+    #[test]
+    fn a_plot_short_of_four_tiles_is_stamped_at_the_map_corner() {
+        let mut map = CampaignMap::empty();
+        for t in [10 * MAP_DIM + 10, 10 * MAP_DIM + 11, 11 * MAP_DIM + 11] {
+            map.county[t] = 3;
+            map.flags[t] = flags::SETTLEMENT;
+            map.terrain[t] = terrain::CASTLE_PLOT;
+        }
+        assert_eq!(castle_tile(&map, 3), Some(10 * MAP_DIM + 10), "castleX/castleY");
+        assert_eq!(castle_plot_tiles(&map, 3), [0, 1, MAP_DIM, MAP_DIM + 1], "castleTile 0");
+        assert_eq!(stamp_castle_terrain(&mut map, 3, 1), 4);
+        assert_eq!(map.terrain[0], 0x15);
+        assert_eq!(map.terrain[10 * MAP_DIM + 10], terrain::CASTLE_PLOT, "the bare plot stays");
+    }
 
     #[test]
     fn stamping_a_castle_sets_the_castle_bank_bits_on_its_block() {

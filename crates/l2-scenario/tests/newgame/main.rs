@@ -14,6 +14,7 @@ macro_rules! maps {
 
 mod build;
 mod comparison;
+mod plots;
 
 
 /// Slot 0 is England — `L2.eng` group 101 names it, and rendering it produces
