@@ -1,21 +1,13 @@
-//! `[D]` #423: an army a save holds on a sea tile (#392) is set down on the nearest free land tile.
+//! `[D]` #423: an army a save holds on a sea tile (#392) is set down on a free land tile near it (`Map_FindFreeTileNear` 0x0046733C, wider).
 
 use super::Campaign;
 use crate::map::{flags, MAP_DIM};
-use crate::tables::{MOVE_COST_BLOCKED, MOVE_COST_IMPASSABLE};
+use crate::divide::free_tile_ring_within;
 use crate::unit::UnitKind;
 
 impl Campaign {
     /// Returns how many armies were moved; each loses its order, as a halted army does.
     pub fn land_stranded_armies(&mut self) -> usize {
-        let cost = self.map.cost_map();
-        let landable = |c: &Campaign, x: u8, y: u8| {
-            let step = cost.at(x, y);
-            c.map.flags_at(x, y) & flags::NO_COUNTY == 0
-                && step != MOVE_COST_IMPASSABLE as i16
-                && step != MOVE_COST_BLOCKED as i16
-                && c.units.at(x, y).is_none()
-        };
         let stranded: Vec<usize> = self
             .units
             .iter()
@@ -24,29 +16,8 @@ impl Campaign {
             .collect();
         let mut moved = 0;
         for id in stranded {
-            let Some(unit) = self.units.get(id) else { continue };
-            let (x, y) = unit.tile();
-            let found = (1..MAP_DIM as i32).find_map(|ring| {
-                let mut best: Option<(i32, u8, u8)> = None;
-                for dy in -ring..=ring {
-                    for dx in -ring..=ring {
-                        if dx.abs().max(dy.abs()) != ring {
-                            continue;
-                        }
-                        let (nx, ny) = (x as i32 + dx, y as i32 + dy);
-                        if !(0..MAP_DIM as i32).contains(&nx) || !(0..MAP_DIM as i32).contains(&ny) {
-                            continue;
-                        }
-                        let (nx, ny) = (nx as u8, ny as u8);
-                        let d2 = dx * dx + dy * dy;
-                        if landable(self, nx, ny) && best.map_or(true, |(b, _, _)| d2 < b) {
-                            best = Some((d2, nx, ny));
-                        }
-                    }
-                }
-                best
-            });
-            let Some((_, nx, ny)) = found else { continue };
+            let Some((x, y)) = self.units.get(id).map(|u| u.tile()) else { continue };
+            let Some((_, (nx, ny))) = free_tile_ring_within(&self.map, &self.units, x, y, MAP_DIM as i32) else { continue };
             let county = self.map.county_at(nx, ny);
             if let Some(u) = self.units.get_mut(id) {
                 u.x = nx;
@@ -82,10 +53,10 @@ mod tests {
         c
     }
 
-    /// Ablation: delete the `dest`/`path` clearing and the path assertion fails; make `landable` ignore
-    /// `NO_COUNTY` and the army stays at sea.
+    /// Ablation: delete the `dest`/`path` clearing and the path assertion fails; drop the `NO_COUNTY` filter and
+    /// the on-land test army is moved.
     #[test]
-    fn a_stranded_army_is_set_on_the_nearest_free_land_tile_with_its_order_cleared() {
+    fn a_stranded_army_is_set_on_the_free_land_tile_near_it_with_its_order_cleared() {
         let mut c = sea_off_the_west_coast();
         let mut army = Unit::new(UnitKind::Army, 2, 27, 20);
         army.dest = Some((20, 20));
@@ -97,7 +68,7 @@ mod tests {
         c.units.spawn(blocker).unwrap();
         assert_eq!(c.land_stranded_armies(), 1);
         let u = c.units.get(id).unwrap();
-        assert_eq!((u.tile(), u.county, u.dest, u.path.len(), u.moving), ((30, 19), 1, None, 0, false));
+        assert_eq!((u.tile(), u.county, u.dest, u.path.len(), u.moving), ((30, 17), 1, None, 0, false));
     }
 
     #[test]

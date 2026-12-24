@@ -18,6 +18,11 @@ pub fn free_tile_near(map: &CampaignMap, units: &Units, x: u8, y: u8) -> Option<
 
 /// Map_FindFreeTileNear 0x0046733C returns the ring `local_8` it found the tile on (00460000.c:4870) [V].
 pub fn free_tile_ring(map: &CampaignMap, units: &Units, x: u8, y: u8) -> Option<(i32, (u8, u8))> {
+    free_tile_ring_within(map, units, x, y, SPLIT_SEARCH_RADIUS)
+}
+
+/// [`free_tile_ring`] to `radius` rings instead of the original's five [D].
+pub fn free_tile_ring_within(map: &CampaignMap, units: &Units, x: u8, y: u8, radius: i32) -> Option<(i32, (u8, u8))> {
     let scan = |r: i32, road: bool| -> Option<(u8, u8)> {
         let dim = crate::map::MAP_DIM as i32;
         let (x0, y0) = ((x as i32 - r).max(0), (y as i32 - r).max(0));
@@ -40,7 +45,7 @@ pub fn free_tile_ring(map: &CampaignMap, units: &Units, x: u8, y: u8) -> Option<
         }
         None
     };
-    for r in 1..=SPLIT_SEARCH_RADIUS {
+    for r in 1..=radius {
         if let Some(t) = scan(r + 1, true) {
             return Some((r, t));
         }
