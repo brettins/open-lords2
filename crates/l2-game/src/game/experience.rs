@@ -1,7 +1,7 @@
 //! C315, `[D]` ours, #133: Classic or Enhanced sets our view settings, battle controls and bug fixes.
 //! `g_options` (`0x0053F1E0`) holds none of them `[I]`.
 
-use super::{BattleControls, Prefs, Quirks};
+use super::{fixes, BattleControls, Prefs, Quirks};
 use l2_net::Quirk;
 
 /// C315, the maintainer's list on #133: what Enhanced fixes. Kept: B1, B17 and B280 (B280 is `even_game_speed`).
@@ -131,10 +131,55 @@ impl Experience {
         p.screen_fixes = r.screen_fixes;
     }
 
-    /// C315: read off the rows, never stored; `None` is neither.
+    /// C315: read off the rows; `None` is neither.
     pub fn of(p: &Prefs) -> Option<Experience> {
         Experience::ALL.into_iter().find(|e| e.rows() == Rows::of(p))
     }
+
+    pub fn from_name(name: &str) -> Option<Experience> {
+        Experience::ALL.into_iter().find(|e| e.name() == name.trim())
+    }
+}
+
+/// What `Experience=` in `prefs.ini` said; an absent key is a file from before #404.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Written {
+    Absent,
+    Card(Experience),
+    Custom,
+}
+
+impl Written {
+    pub fn parse(value: &str) -> Written {
+        Experience::from_name(value).map_or(Written::Custom, Written::Card)
+    }
+}
+
+/// C315, #404: Enhanced chosen under a build with a shorter fix list reads as Enhanced again.
+/// An absent key counts only a list an earlier build wrote; a `Custom` one is left as the player made it.
+pub fn carry_forward(p: &mut Prefs, saved: Written) {
+    let enhanced = Experience::Enhanced.rows();
+    let mut same_but_fixes = Rows::of(p);
+    (same_but_fixes.fixes, same_but_fixes.screen_fixes) = (enhanced.fixes, enhanced.screen_fixes);
+    if Rows::of(p) == enhanced || same_but_fixes != enhanced {
+        return;
+    }
+    let mut full = *p;
+    Experience::Enhanced.apply(&mut full);
+    let (have, now) = (fixes::ids(p), fixes::ids(&full));
+    let held_back = have.split(',').filter(|id| !id.is_empty()).all(|id| now.split(',').any(|n| n == id));
+    let past = (SCREEN_FIXED.len() - 2..SCREEN_FIXED.len()).any(|n| have == fixes::ids(&enhanced_with(p, n)));
+    if (saved == Written::Card(Experience::Enhanced) && held_back) || (saved == Written::Absent && past) {
+        Experience::Enhanced.apply(p);
+    }
+}
+
+/// Enhanced as it stood when `SCREEN_FIXED` had `n` entries.
+fn enhanced_with(p: &Prefs, n: usize) -> Prefs {
+    let mut q = *p;
+    Experience::Enhanced.apply(&mut q);
+    SCREEN_FIXED[n..].iter().for_each(|f| q.screen_fixes.set_fixed(f, false));
+    q
 }
 
 impl super::Game {
@@ -229,6 +274,44 @@ mod tests {
         assert_eq!(Experience::of(&p), None);
         Experience::Enhanced.apply(&mut p);
         p.battle_controls = BattleControls::Classic;
+        assert_eq!(Experience::of(&p), None);
+    }
+
+    fn earlier_build(drop: usize) -> Prefs {
+        let mut p = Prefs::default();
+        Experience::Enhanced.apply(&mut p);
+        SCREEN_FIXED[SCREEN_FIXED.len() - drop..].iter().for_each(|f| p.screen_fixes.set_fixed(f, false));
+        p
+    }
+
+    /// #404. Ablation: drop the `Written::Card` arm or the `held_back` test in `carry_forward`.
+    #[test]
+    fn enhanced_chosen_before_a_fix_joined_it_still_reads_enhanced() {
+        for drop in [1, 2] {
+            let mut p = earlier_build(drop);
+            assert_eq!(Experience::of(&p), None);
+            carry_forward(&mut p, Written::Card(Experience::Enhanced));
+            assert_eq!(Experience::of(&p), Some(Experience::Enhanced), "{drop}");
+        }
+    }
+
+    /// #404, files written before the key. Ablation: drop the `past` test, or widen it to any subset.
+    #[test]
+    fn a_file_with_no_card_gets_the_fix_only_when_its_list_is_an_earlier_enhanced_list() {
+        let mut old = earlier_build(1);
+        carry_forward(&mut old, Written::Absent);
+        assert_eq!(Experience::of(&old), Some(Experience::Enhanced));
+        let mut by_hand = earlier_build(1);
+        by_hand.fixes.set_reproduced(Quirk::DeadHumanCanStillWin, true);
+        carry_forward(&mut by_hand, Written::Absent);
+        assert_eq!(Experience::of(&by_hand), None);
+    }
+
+    /// #404. Ablation: drop the `Written::Custom` arm, and a fix switched off by hand comes back at the next load.
+    #[test]
+    fn a_fix_switched_off_by_hand_stays_off() {
+        let mut p = earlier_build(1);
+        carry_forward(&mut p, Written::Custom);
         assert_eq!(Experience::of(&p), None);
     }
 }
