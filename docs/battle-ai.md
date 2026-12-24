@@ -666,9 +666,11 @@ onto the friendly figure's cell anyway — the mover will swap or wait), while *
 the search before it starts**.
 
 Two further properties of the blocked map: **enemy figures are never marked**, so the
-pathfinder routes straight through the enemy and leaves contact to the mover; and a siege
-engine blocks its diagonal neighbours as well as itself, in a pattern that depends on its
-facing.
+pathfinder routes straight through the enemy and leaves contact to the mover; and **every siege
+engine marks its eight neighbours**, whoever owns it, over terrain's 999 too (`00470000.c:886-950`
+`[V]`). The one exception is state 13, which nothing in the binary writes, so the four
+orthogonal cells it would spare never occur. Its own cell is marked for its owner's men.
+A route is therefore planned round a parked ram's 3 x 3, C328.
 
 **[D] The pathfinder's map is more permissive than the mover's.**
 `Path_BuildTerrainTemplate` blocks on flags `0x10` and `0x40`. `Cell_TryEnter`

@@ -108,3 +108,25 @@ fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
     assert!(r.siege.wall_damage > 0, "{end:?} at {ticks}");
     assert!(r.living(SIDE_B) < besiegers, "the idle garrison bled the besieger: {end:?} at {ticks}");
 }
+
+/// Seeds 86, 90 and 97 ran past 200,000 frames with men's routes starting inside a parked ram's
+/// 3 x 3 (#395); `Path_BuildBlockedMap` (`0x00471F45`) marks those cells for the route search. They end now,
+/// at about 15,500 frames. Ablation: the `occupy_around_engine` loop in `request_path_with`.
+#[test]
+fn a_parked_ram_does_not_stall_the_siege() {
+    for seed in [86, 90, 97] {
+        let mut r = BattleRunner::deploy_siege(
+            siege::our_castle(4),
+            seed,
+            Muster { troops: STORMING_PARTY, owner: 1, human: false, mercenaries: None },
+            Muster { troops: &[(Troop::Archers, 1_000u32), (Troop::Pikemen, 1_000)], owner: 2, human: true, mercenaries: None },
+            4,
+        );
+        let mut ticks = 0;
+        while r.conclusion().is_none() {
+            r.run(500);
+            ticks += 500;
+            assert!(ticks < 100_000, "seed {seed}: no end after {ticks} frames");
+        }
+    }
+}

@@ -13617,3 +13617,11 @@ Effect: a man ten cells east and one south goes south-east first. The 848-man si
 parked ram's 3 x 3 and is refused every 64 frames, `[V]` in our run; the other five stalls are not traced, and the original is `[I]`, though `Path_BuildTerrainTemplate` (`0x00471C1F`) keeping `0x80` out of the path
 map is `[V]`. The "bleeds the besieger" assertion went with the seed: seed 96 leaves most of the groups alive. Filed: the one-frame wait after a route runs out, `[I]` (#399); the tie-break of `Path_Extract` (#400).
 Tests: `facing::tests`, `runner/movement/tests_march.rs`, `pathfind/tests_part.rs`, `engine_step_tests.rs`, each ablated.
+
+**C328 — A route is planned round an engine's eight neighbours, as `Path_BuildBlockedMap` does (#395).**
+`Path_BuildBlockedMap` (`0x00471F45`, `00470000.c:886-950`) writes 998 on the eight cells around every engine with an owner, whoever owns it,
+and the write lands over terrain's 999 `[V]`. `Grid::occupy_around_engine` is that; `request_path_with` calls it, and `search_with` and `walk_line` let a 998 stand over a 999. State 13, whose arm spares four of the cells, has no writer in the binary `[V]`.
+Before, ours marked only an engine's own cell, so a man's route began inside a parked ram's 3 x 3, `Cell_TryEnter` (`0x00490A44`) refused it, and he asked again every 64 frames: 12 of the 26 seeds 85-110 ran past 200,000 frames. None does now (7 break in, 19 end with the besieger annihilated).
+The original does not stall there: its search never hands a man a route through the 3 x 3. `[D]` the centre cell is marked here for the same side, not the same owner as the original, and without its same-unit test.
+Effect on a pinned test: `one_modern_order_takes_the_flag_with_the_garrison_standing` loses its ram (ram and tower together wipe the besieger before the flag, with and without this change; the tower alone keeps the ablation's 129 against 0).
+Tests: `tests_engine_route.rs`, `pathfind::tests_part`, `outcomes.rs::a_parked_ram_does_not_stall_the_siege`, each ablated.

@@ -15,10 +15,10 @@ pub fn search_with(scratch: &mut Scratch, grid: &Grid, start: Pos, dest: Pos) ->
 
     let mut cost = vec![0u16; CELLS];
     for (i, c) in cost.iter_mut().enumerate() {
-        if grid.blocked[i] {
-            *c = IMPASSABLE;
-        } else if grid.occupied[i] {
+        if grid.occupied[i] {
             *c = OCCUPIED;
+        } else if grid.blocked[i] {
+            *c = IMPASSABLE;
         }
     }
     scratch.begin();

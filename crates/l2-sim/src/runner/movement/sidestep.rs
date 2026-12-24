@@ -22,6 +22,10 @@ mod tests_swap_arm;
 #[path = "tests_swap_loop.rs"]
 mod tests_swap_loop;
 
+#[cfg(test)]
+#[path = "tests_engine_route.rs"]
+mod tests_engine_route;
+
 impl BattleRunner {
     /// **`FUN_004904EC` (`0x004904EC`) — a blocked man side-steps.** He
     /// re-derives the direction to his target and tries it and its rotations,
@@ -137,6 +141,12 @@ impl BattleRunner {
                 if self.fighters[*o as usize].side == side && *o as usize != i {
                     grid.occupied[c] = true;
                 }
+            }
+        }
+
+        for f in &self.fighters {
+            if self.sim.figures[f.sim].owner != 0 && crate::fire::is_engine(f.troop) {
+                grid.occupy_around_engine(f.pos());
             }
         }
 

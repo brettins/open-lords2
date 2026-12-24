@@ -28,6 +28,19 @@ impl Grid {
         self.occupied[p.index()] = true;
     }
 
+    /// `Path_BuildBlockedMap` (`0x00471F45`, `00470000.c:886-950`): an engine writes 998 on its
+    /// eight neighbours, whoever owns it; its own cell is the owner's business. `[V]`
+    pub fn occupy_around_engine(&mut self, p: Pos) {
+        for dy in -1i32..=1 {
+            for dx in -1i32..=1 {
+                let (x, y) = (p.x as i32 + dx, p.y as i32 + dy);
+                if (dx, dy) != (0, 0) && (0..DIM as i32).contains(&x) && (0..DIM as i32).contains(&y) {
+                    self.occupied[y as usize * DIM + x as usize] = true;
+                }
+            }
+        }
+    }
+
     pub fn set_cost(&mut self, p: Pos, cost: u8) {
         self.step_cost[p.index()] = cost;
     }
@@ -52,10 +65,10 @@ impl Grid {
     pub fn walk_line(&self, from: Pos, to: Pos) -> Option<Vec<u16>> {
         let mut cost = vec![0u16; CELLS];
         for (i, c) in cost.iter_mut().enumerate() {
-            if self.blocked[i] {
-                *c = IMPASSABLE;
-            } else if self.occupied[i] {
+            if self.occupied[i] {
                 *c = OCCUPIED;
+            } else if self.blocked[i] {
+                *c = IMPASSABLE;
             }
         }
         let (si, di) = (from.index(), to.index());
