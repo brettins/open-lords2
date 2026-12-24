@@ -667,7 +667,7 @@ and `Path_Search` treats them differently at the destination: **998 is cleared t
 onto the friendly figure's cell anyway — the mover will swap or wait), while **≥ 999 aborts
 the search before it starts**.
 
-Two further properties of the blocked map: **enemy figures are never marked**, so the
+Two further properties of the blocked map: **enemy men are never marked**, so the
 pathfinder routes straight through the enemy and leaves contact to the mover; and **every siege
 engine marks its eight neighbours**, whoever owns it, over terrain's 999 too (`00470000.c:909-954`
 `[V]`). In state 13 (`state == 0xd`, `00470000.c:922`) it spares two of the four orthogonal cells, by `polarDirc`;
@@ -812,7 +812,7 @@ For that document's owner; nothing outside `battle-ai.md`, `symbols.json`, `symb
   are present: the recorded cost is `cost[cur] + 1 + stepCost[neighbour]` *and* an expensive
   cell is re-queued. Also worth adding that the step cost is all zeros on a `.skr`
   battlefield, so the field pathfinder is a plain BFS. §7.1.
-* **§8.3, "`g_pathCost` … 998 blocked."** 998 (a friendly figure) and 999 (terrain or
+* **§8.3, "`g_pathCost` … 998 blocked."** 998 (a friendly figure, or an engine's eight neighbours) and 999 (terrain or
   border) are distinct and the search treats them differently at the destination. §7.2.
 * **§6.4, "no random numbers."** Still true of the damage path. The AI layer *does* use a
   PRNG — a different one from the battlefield builder's — and the AI's estimate of its own

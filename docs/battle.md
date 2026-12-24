@@ -1017,7 +1017,7 @@ four times (`barred`) and its `hold it` timer has expired.
 
 | structure | address | what |
 |---|---|---|
-| `g_pathCost` | `0x00504030` | `u16` per cell: 0 unvisited, 1 the start, **998 a friendly figure, 999 impassable** |
+| `g_pathCost` | `0x00504030` | `u16` per cell: 0 unvisited, 1 the start, **998 a friendly figure or an engine's eight neighbours, 999 impassable** |
 | `g_pathQueue` | `0x004FA820` | circular frontier queue of `0x1900` cell indices |
 | `g_pathStepCost` | `0x004F2770` | `u8` per cell, the terrain cost |
 | `g_pathVisitCount` | `0x004F6470` | `u8` per cell, times reached so far |
@@ -1084,7 +1084,7 @@ and what everyone including us built. It is none of the three
 whether an army can press through a gap.
 
 * **It marks friendly figures.** It opens by copying the blocked template over `g_pathCost` and
-  calling `Path_BuildBlockedMap` — the routine that writes **998** under every friendly figure — and
+  calling `Path_BuildBlockedMap` — the routine that writes **998** under every friendly figure and round every engine — and
   then tests that array as it walks. A comrade in the way blocks it
   destination is the one exception: a 998 there is cleared to 0 first, so walking *onto* an occupied
   cell is allowed and the mover settles it by swapping or waiting.

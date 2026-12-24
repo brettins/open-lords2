@@ -83,8 +83,8 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// splits by `ownerIsHuman`. [I] outcome not observed in the original.
 /// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` leaves no breach (#19).
 /// Who wins is not asserted. An engaged AI catapult withdraws to `castle_approach[5]` (`00480000.c:1872`),
-/// which our stand-in castle invents (`siege/castle.rs`): 2 cells off the wall the besieger breaks in at about
-/// 13,000 frames, at the wall the garrison annihilates it at about 56,500 with the wall down. `[I]`
+/// which our stand-in castle invents (`siege/castle.rs`); by seed the siege ends in a break-in or in the besieger's
+/// annihilation (C328). `[I]`
 #[test]
 fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
     let mut r = BattleRunner::deploy_siege(
