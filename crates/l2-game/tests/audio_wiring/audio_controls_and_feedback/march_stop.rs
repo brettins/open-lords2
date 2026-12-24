@@ -96,7 +96,7 @@ fn sounding_when_the_short_march_stops(platform: &l2_mods::Platform, short_first
     panic!("the short march never stopped");
 }
 
-/// Ablation: move the `game.march_stops` loop in `Director::hear_the_march` after the step loop and this is red.
+/// Ablation: move the stop in `Director::hear_the_march`'s per-unit loop after that unit's step and this is red.
 #[test]
 fn a_stop_in_a_lower_slot_is_followed_by_a_later_armys_step_and_the_march_sounds_on() {
     let Some(dir) = l2_testkit::install_dir() else {

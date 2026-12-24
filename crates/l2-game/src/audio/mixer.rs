@@ -180,7 +180,7 @@ impl Mixer {
         }
     }
 
-    /// A paused buffer is not sounding, so the cap takes it before an audible one.
+    /// [D] ours: the original has one buffer per slot and no cap; a paused buffer is not sounding, so the cap takes it first.
     fn evict_for_new_voice(&mut self) {
         if self.effects.len() >= MAX_EFFECTS {
             let at = self.effects.iter().position(|v| v.paused).unwrap_or(0);
@@ -471,13 +471,14 @@ mod tests {
     #[test]
     fn the_cap_takes_a_paused_voice_before_an_audible_one() {
         let mut m = Mixer::new(11025);
+        m.play_effect("first".into(), constant(11025, 100, 1000));
         m.play_effect_if_idle("army.wav".into(), constant(11025, 3000, 2000));
         m.stop_effect("army.wav");
-        for i in 0..MAX_EFFECTS - 1 {
+        for i in 0..MAX_EFFECTS - 2 {
             m.play_effect(format!("{i}"), constant(11025, 100, 1000));
         }
         m.play_effect("click.wav".into(), constant(11025, 100, 1000));
-        assert!(m.is_playing("0"), "the oldest audible voice was evicted");
+        assert!(m.is_playing("first"), "the oldest audible voice was evicted");
         assert!(!m.effects.iter().any(|v| v.name == "army.wav"));
     }
 }
