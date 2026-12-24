@@ -45,7 +45,8 @@ const FOREVER = [
   /^\s*1\s+while\s+1\s*;?\s*$/,
   /^\s*loop\s*(\{\s*\}|do\s+end)\s*;?\s*$/,
 ];
-const EVAL_FLAG = /^(-c|-e|-E|-p|--eval)$/;
+const EVAL_FLAG = /^(-[a-zA-Z]*[ceEp]|--eval)$/;
+const programs = (args) => args.flatMap((a, i) => (EVAL_FLAG.test(a) ? [args[i + 1] || ''] : /^--eval=/.test(a) ? [a.slice(7)] : []));
 const BURNERS = new Set(['stress', 'stress-ng', 'sysbench', 'cpuburn', 'burnP6', 'mprime', 'cpuburn-a7']);
 const ENDLESS = /^\/dev\/(zero|urandom|random)$/;
 const IDLE = new Set(['', ':', 'true', 'continue']);
@@ -125,7 +126,6 @@ function parse(words) {
   return { word: words[i] || '', cmd: path.basename(words[i] || ''), args: words.slice(i + 1) };
 }
 
-// A substitution or arithmetic body becomes a plain word, so a loop's pieces stay in order.
 function flatten(text) {
   let t = text;
   for (let n = 0; n < 4; n++) {
@@ -137,15 +137,16 @@ function flatten(text) {
 }
 
 function toNull(args) {
-  return args.some((a, i) => /^(1|&)?>>?\/dev\/null$/.test(a) || (/^(1|&)?>>?$/.test(a) && args[i + 1] === '/dev/null'));
+  return args.some((a, i) => /^1?>>?\/dev\/null$/.test(a) || (/^1?>>?$/.test(a) && args[i + 1] === '/dev/null'));
 }
 
 function busyLoop(raw) {
   for (let i = 0; i < raw.length; i++) {
-    const head = raw[i][0], cond = parse(raw[i]);
+    const skip = (w) => w !== '{' && w !== '!';
+    const head = raw[i].find(skip), cond = parse(raw[i]);
     const forever = (head === 'while' && (cond.cmd === ':' || cond.cmd === 'true' || (cond.cmd === 'test' && cond.args.join(' ') === '1') || (cond.cmd === '[[' && cond.args.join(' ') === '1 ]]') || (cond.cmd === '[' && cond.args.join(' ') === '1 ]')))
       || (head === 'until' && cond.cmd === 'false');
-    if (!forever || raw[i + 1]?.[0] !== 'do') continue;
+    if (!forever || raw[i + 1]?.find(skip) !== 'do') continue;
     let j = i + 1;
     while (j < raw.length && raw[j][0] !== 'done' && IDLE.has(parse(raw[j]).cmd)) j++;
     if (raw[j]?.[0] === 'done') return true;
@@ -156,7 +157,7 @@ function busyLoop(raw) {
 function check(command) {
   let finds = false, kills = false;
   const raw = segments(heredocs(command));
-  if (busyLoop(segments(flatten(heredocs(command))))) return `A loop that never waits pins a core for as long as it runs.\n${BURN}`;
+  if (busyLoop(raw) || busyLoop(segments(flatten(heredocs(command))))) return `A loop that never waits pins a core for as long as it runs.\n${BURN}`;
   const all = raw.map(parse);
   const lists = all.some((s) => s.cmd === 'ps');
   for (const { word, cmd, args } of all) {
@@ -190,8 +191,8 @@ function check(command) {
       || (cmd === 'dd' && endless && args.includes('of=/dev/null') && !args.some((a) => /^count=/.test(a)))
       || (cmd === 'cat' && endless && toNull(args))
       || (/^(sha\d*|md5|b2)sum$/.test(cmd) && endless)
-      || (SCRIPTS.has(cmd.replace(/[\d.]+$/, '')) && FOREVER.some((f) => f.test(args[args.findIndex((a) => EVAL_FLAG.test(a)) + 1] || '')) && args.some((a) => EVAL_FLAG.test(a)))) {
-      return `\`${cmd}\` here would run flat out.\n${BURN}`;
+      || (SCRIPTS.has(cmd.replace(/[\d.]+$/, '')) && programs(args).some((p) => FOREVER.some((f) => f.test(p))))) {
+      return `\`${cmd}\` here is a load generator.\n${BURN}`;
     }
     if (cmd === 'xvfb-run' || cmd === 'Xvfb') {
       return `\`${cmd}\` outside the wrapper can share a display number with another session.\n${WRAP}`;

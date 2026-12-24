@@ -411,8 +411,9 @@ reason for each.
   <command>` runs one in the sandbox;
 - a busy loop or load generator outside the script (#418): `while :; do :; done`, `until
   false`, `yes >/dev/null`, `stress-ng`, `dd if=/dev/zero of=/dev/null`, `openssl speed`,
-  an empty endless loop given to `python`, `node`, `perl` or `ruby` with `-c` or `-e`.
-  `[V]` Run bare they land in `app.slice`, not `l2agents.slice`: 64 loops there froze the
+  an empty endless loop given to `python`, `node`, `perl`, `ruby`, `bun`, `deno`, `php` or
+  `lua` with an eval flag (`-c`, `-e`, `--eval`).
+  `[V]` Run bare they land in `app.slice`, not `l2agents.slice`: 64 loops in `app.slice` froze the
   maintainer's desktop on 2026-12-23 (`ps` and `systemctl --user show l2agents.slice`, #418);
   `agent.sh exec <command>` is allowed;
 - any change to the audio graph: `pactl load-module`, `unload-module`, `set-default-*`,

@@ -189,18 +189,21 @@ test('a busy loop or load generator outside the wrapper is refused (#418)', () =
   blocked('python3 -c "while True: pass"');
   blocked("node -e 'while(1){}'");
   blocked("perl -e '1 while 1'");
-  blocked('python3 -c "while True: pass"');
   blocked("node -e 'for(;;){}'");
   blocked("ruby -e 'loop do end'");
   blocked('while true; do i=$((i+1)); done');
   blocked('while :; do x=$(:); done');
   blocked('while :; do ((i++)); done');
   blocked('while true; do continue; done');
+  blocked('echo "$(while :; do :; done)"');
+  blocked('{ while :; do :; done; } &');
+  blocked("perl -ne 'while(1){}'");
+  blocked("node --eval='while(1){}'");
   blocked('while (( 1 )); do :; done');
   blocked('while [[ 1 ]]; do :; done');
 });
 
-test('a loop that waits, or the same under the wrapper, passes (#418)', () => {
+test('a loop that waits, the same under the wrapper, and text that only names one, pass (#418)', () => {
   allowed('bash tools/run/agent.sh exec timeout 150 sh -c "while :; do :; done"');
   allowed('bash tools/run/agent.sh exec stress-ng --cpu 4');
   allowed('while :; do sleep 1; done');
