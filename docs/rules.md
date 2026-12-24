@@ -901,7 +901,7 @@ and no longer; nothing survives it.
 
 **In the battle itself there are three ways to take a castle.** Break the gate (20,000 hits,
 one-shot — a battering ram is worth 20 men a frame at it, so one ram opens a gate in a
-thousand frames where a lone swordsman needs twenty thousand); chew through the rampart
+thousand and one frames where a lone swordsman needs twenty thousand and one); chew through the rampart
 (5,000 hits a patch, and the counter resets, so a wall can be breached repeatedly); or
 **get one man to the keep's door**, which ends the siege with the garrison
 untouched. And if the attacker runs out of engines with no breach, a small castle sends him

@@ -398,6 +398,8 @@ a melee figure; and the *range* test is a square box (`|dx| <= range && |dy| <= 
 even though the *score* is Manhattan. Only the two siege-defender positioning routines use
 the weighted variants, and they use them to choose where to *stand*, not what to shoot.
 
+Both orders walk the unit's men in slot order (`owner != 0`), call the variant with range `0x28` from each man, and keep the first whose target has a surface-4 cell within **20** (`Siege_FindCellSurface4(x, y, 0x14, 4)`); a man whose target has none is passed over. `[V]` (`00480000.c:5185-5250`)
+
 ---
 
 ## 4. What a handler can do

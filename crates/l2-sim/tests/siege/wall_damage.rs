@@ -24,7 +24,7 @@ fn a_smashed_wall_joins_the_bailey_and_a_collapsed_one_does_not() {
     assert_eq!(siege::SURFACE_COLLAPSED, 9, "what Wall_Collapse leaves");
 
     let mut s = SiegeState::castle(2);
-    for _ in 0..siege::RAMPART_HITS - 1 {
+    for _ in 0..siege::RAMPART_HITS {
         siege::strike_wall(&mut s, SURFACE_BAILEY, false);
     }
     assert_eq!(
@@ -176,4 +176,27 @@ fn a_collapsed_wall_is_rubble_from_the_ground_sheet() {
 
     siege::collapse_wall(&mut field, &mut s, at(39, 40));
     assert_eq!(field.cells[at(40, 40)].gfx, 0x20, "entry 0: open all round");
+}
+
+/// `00480000.c:1546-1576`, `:1909-1929`. Ablation: `wall_score` answers 4 for `RampartBreached`, or
+/// drops the `is_ram` split so a ram repeats the gate's add, and an assert below is red.
+#[test]
+fn a_rampart_adds_no_score_and_a_mans_hit_on_an_open_gate_adds_four_each_time() {
+    let four = siege::GATE_BREACH_SCORE;
+    let mut s = SiegeState::castle(0);
+    let mut hit = |s: &mut SiegeState, on, ram| {
+        let blow = siege::strike_wall(s, on, ram);
+        (blow, siege::wall_score(s, blow, ram))
+    };
+    s.rampart_hits = siege::RAMPART_HITS;
+    assert_eq!(hit(&mut s, SURFACE_BAILEY, false), (siege::WallBlow::RampartBreached, 0));
+    s.rampart_hits = siege::RAMPART_HITS;
+    assert_eq!(hit(&mut s, SURFACE_BAILEY, true), (siege::WallBlow::RampartBreached, 0));
+
+    s.gate_hits = siege::GATE_HITS;
+    assert_eq!(hit(&mut s, siege::SURFACE_GROUND, false), (siege::WallBlow::GateBreached, four));
+    for _ in 0..3 {
+        assert_eq!(hit(&mut s, siege::SURFACE_GROUND, false), (siege::WallBlow::Absorbed, four));
+    }
+    assert_eq!(hit(&mut s, siege::SURFACE_GROUND, true), (siege::WallBlow::Absorbed, 0), "a ram guards it");
 }
