@@ -121,6 +121,7 @@ run "cd $T/w && git push \\
 run "cd $T/w && git push --repo=origin HEAD:main" push-gate.js 2 "--repo=origin keeps HEAD:main a refspec" "not go to main"
 run "cd $T/w && git push origin HEAD:ma\\in" push-gate.js 2 "a backslash in the branch name" "not go to main"
 run "cd $T/w && GIT_SSH_COMMAND='ssh -i k' git push" push-gate.js 2 "a quoted assignment before git" "$U"
+run "$(for i in $(seq 30); do printf "A='x' "; done) true; $(for i in $(seq 30); do printf "a=\"x\" "; done) true" push-gate.js 0 "thirty quoted assignments do not stall the hook"
 run "cd $T/w && env X=1 git push" push-gate.js 2 "env with an assignment" "$U"
 run "cd $T/w && git push origin t/1-work >/dev/null" push-gate.js 2 "a redirect is not a refspec" "$U"
 run "cd $T/w && git push origin t/1-work 2>&1" push-gate.js 2 "a 2>&1 is not a refspec" "$U"
