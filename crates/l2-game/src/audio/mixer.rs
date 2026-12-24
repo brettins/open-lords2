@@ -180,6 +180,14 @@ impl Mixer {
         }
     }
 
+    /// A paused buffer is not sounding, so the cap takes it before an audible one.
+    fn evict_for_new_voice(&mut self) {
+        if self.effects.len() >= MAX_EFFECTS {
+            let at = self.effects.iter().position(|v| v.paused).unwrap_or(0);
+            self.effects.remove(at);
+        }
+    }
+
     pub fn is_playing(&self, name: &str) -> bool {
         self.effects.iter().any(|v| v.name == name && !v.paused)
     }
@@ -198,9 +206,7 @@ impl Mixer {
     /// then `Play` unconditionally. This is what a click uses.
     pub fn play_effect(&mut self, name: String, sound: Arc<Sound>) {
         self.effects.retain(|v| v.name != name);
-        if self.effects.len() >= MAX_EFFECTS {
-            self.effects.remove(0);
-        }
+        self.evict_for_new_voice();
         self.effects.push(Voice::new(name, sound, self.out_rate, false, 256));
     }
 
@@ -246,9 +252,7 @@ impl Mixer {
         if let Some(v) = self.effects.iter_mut().find(|v| v.name == name) {
             return std::mem::take(&mut v.paused);
         }
-        if self.effects.len() >= MAX_EFFECTS {
-            self.effects.remove(0);
-        }
+        self.evict_for_new_voice();
         self.effects.push(Voice::new(name, sound, self.out_rate, false, 256));
         true
     }
@@ -461,5 +465,19 @@ mod tests {
         assert!(m.play_effect_if_idle("army.wav".into(), constant(11025, 3000, 2000)));
         assert_eq!(m.effects[0].pos, at, "Sound_PlaySlot plays without rewinding");
         assert_eq!(m.effects.len(), 1);
+    }
+
+    /// Ablation: `position(|v| v.paused)` in `evict_for_new_voice`.
+    #[test]
+    fn the_cap_takes_a_paused_voice_before_an_audible_one() {
+        let mut m = Mixer::new(11025);
+        m.play_effect_if_idle("army.wav".into(), constant(11025, 3000, 2000));
+        m.stop_effect("army.wav");
+        for i in 0..MAX_EFFECTS - 1 {
+            m.play_effect(format!("{i}"), constant(11025, 100, 1000));
+        }
+        m.play_effect("click.wav".into(), constant(11025, 100, 1000));
+        assert!(m.is_playing("0"), "the oldest audible voice was evicted");
+        assert!(!m.effects.iter().any(|v| v.name == "army.wav"));
     }
 }

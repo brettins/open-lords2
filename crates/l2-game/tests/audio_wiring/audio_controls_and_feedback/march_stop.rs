@@ -37,7 +37,7 @@ fn sounding_after_march(platform: &l2_mods::Platform, human: bool) -> (bool, boo
     (marched, audio.is_playing("army.wav"))
 }
 
-/// Ablation: `self.march_stops` edge in `Director::hear_the_march`, or `Game::march_stops`'s bump in `sweep_units`.
+/// Ablation: the `new_sweeps` stop in `Director::hear_the_march`, or `Game::march_stops`'s `extend` in `sweep_units`.
 #[test]
 fn a_human_army_coming_to_rest_cuts_its_march_sound() {
     let Some(dir) = l2_testkit::install_dir() else {
@@ -96,7 +96,7 @@ fn sounding_when_the_short_march_stops(platform: &l2_mods::Platform, short_first
     panic!("the short march never stopped");
 }
 
-/// Ablation: the `game.march_stops.contains(&id)` placement in `Director::hear_the_march`'s loop.
+/// Ablation: move the `game.march_stops` loop in `Director::hear_the_march` after the step loop and this is red.
 #[test]
 fn a_stop_in_a_lower_slot_is_followed_by_a_later_armys_step_and_the_march_sounds_on() {
     let Some(dir) = l2_testkit::install_dir() else {
@@ -106,7 +106,7 @@ fn a_stop_in_a_lower_slot_is_followed_by_a_later_armys_step_and_the_march_sounds
     assert!(sounding_when_the_short_march_stops(&platform, true), "Unit_Step's stop came after the later slot's march play");
 }
 
-/// Ablation: the same placement; a stop after every march play of the sweep is the old once-per-frame stop.
+/// Ablation: `audio.stop_effect` in `Director::hear_the_march`'s loop, or `Mixer::stop_effect`'s `paused`.
 #[test]
 fn a_stop_in_a_higher_slot_comes_after_the_lower_armys_step_and_the_march_goes_silent() {
     let Some(dir) = l2_testkit::install_dir() else {
