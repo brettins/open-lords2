@@ -62,7 +62,7 @@ fn an_ai_army_coming_to_rest_leaves_its_march_sound_playing() {
 }
 
 /// Whether `army.wav` sounds right after the sweep in which the short march's army stopped, the other
-/// army, 20 tiles out, still stepping. `short_first`: the short march is the lower slot.
+/// army, 19 tiles out (21 to 40, the short one 3 tiles), still stepping. `short_first`: the short march is the lower slot.
 fn sounding_when_the_short_march_stops(platform: &l2_mods::Platform, short_first: bool) -> bool {
     let mut g = Game::new(11);
     g.kingdom.set_county_count(1);
@@ -96,7 +96,7 @@ fn sounding_when_the_short_march_stops(platform: &l2_mods::Platform, short_first
     panic!("the short march never stopped");
 }
 
-/// Ablation: move the stop in `Director::hear_the_march`'s per-unit loop after that unit's step and this is red.
+/// Ablation: move the stop in `Director::hear_the_march` after the per-unit loop (once per frame) and this is red.
 #[test]
 fn a_stop_in_a_lower_slot_is_followed_by_a_later_armys_step_and_the_march_sounds_on() {
     let Some(dir) = l2_testkit::install_dir() else {

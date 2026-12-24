@@ -202,8 +202,8 @@ impl Mixer {
     }
 
     /// Fire a one-shot, restarting it if it is already sounding —
-    /// `Sound_RestartSlot` (`0x00426216`), which does `SetCurrentPosition(0)`
-    /// then `Play` unconditionally. This is what a click uses.
+    /// `Sound_RestartSlot` (`0x00426216`): `[I]` `SetCurrentPosition(0)` then `Play`; the binary
+    /// reads Stop then Play `[V]` (#445). This is what a click uses.
     pub fn play_effect(&mut self, name: String, sound: Arc<Sound>) {
         self.effects.retain(|v| v.name != name);
         self.evict_for_new_voice();

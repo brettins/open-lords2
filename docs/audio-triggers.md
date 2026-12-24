@@ -466,12 +466,14 @@ call does not become a roar.
 `Sound_StopSlot(0xc)` (`0x00426360`, `IDirectSoundBuffer::Stop`) at both stop arms,
 out of moves (`00460000.c:4344`) and path ended (`:4362`), only when `ownerIsHuman`
 is set. `[V]` Ours: `UnitsTick::stopped` (unit slots) → `Game::march_stops` →
-`Director::hear_the_march`, which stops right after that slot's own march play, so a later
+`Director::hear_the_march`, which stops before that unit's own step, in slot order, so a later
 slot's step resumes the buffer. `Stop` keeps the play position (`Mixer::stop_effect` pauses
 the voice), so the next march resumes mid-file. Slot `0xc` is stopped whatever kind the
 stopping unit is. #180 #417
 
 Not reproduced, `[D]`: arm 1 also fires on `DAT_00553fc8` 1 or 2, the multiplayer sync latch.
+Ours only, `[D]`: the mixer's 8-voice cap evicts a paused march voice first, and the director keeps
+the last 8 sweeps' stops. `[I]`: a buffer that played to its end starts over.
 
 ## A correction this produced, and a correction of it
 
