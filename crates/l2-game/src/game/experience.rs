@@ -166,7 +166,7 @@ const PAST_ENHANCED: [&str; 3] = [
 ];
 
 /// C315, #404: Enhanced chosen under a build with a shorter fix list reads as Enhanced again.
-/// An absent key counts only a `PAST_ENHANCED` list; a `Custom` one is left as the player made it.
+/// C315: an absent key counts only a `PAST_ENHANCED` list; a `Custom` one is left as the player made it.
 pub fn carry_forward(p: &mut Prefs, saved: Written) {
     carry_to(p, saved, Experience::Enhanced.rows());
 }
