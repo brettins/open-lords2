@@ -13,14 +13,7 @@ pub fn search_with(scratch: &mut Scratch, grid: &Grid, start: Pos, dest: Pos) ->
         return Search { outcome: Outcome::NoSearchNeeded, cost: Vec::new() };
     }
 
-    let mut cost = vec![0u16; CELLS];
-    for (i, c) in cost.iter_mut().enumerate() {
-        if grid.occupied[i] {
-            *c = OCCUPIED;
-        } else if grid.blocked[i] {
-            *c = IMPASSABLE;
-        }
-    }
+    let mut cost = grid.cost_template();
     scratch.begin();
     let visits = &mut scratch.visits;
 

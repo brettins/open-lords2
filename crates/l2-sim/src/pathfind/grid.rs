@@ -41,6 +41,13 @@ impl Grid {
         }
     }
 
+    /// `g_pathBlockedTemplate` (999) with `Path_BuildBlockedMap`'s 998 written over it.
+    pub(super) fn cost_template(&self) -> Vec<u16> {
+        (0..CELLS)
+            .map(|i| if self.occupied[i] { OCCUPIED } else if self.blocked[i] { IMPASSABLE } else { 0 })
+            .collect()
+    }
+
     pub fn set_cost(&mut self, p: Pos, cost: u8) {
         self.step_cost[p.index()] = cost;
     }
@@ -63,14 +70,7 @@ impl Grid {
     /// the two rotation directions, the eight-try inner loop, the 80-round cap
     /// and the `step_cost == 0` requirement are all read straight out of it.
     pub fn walk_line(&self, from: Pos, to: Pos) -> Option<Vec<u16>> {
-        let mut cost = vec![0u16; CELLS];
-        for (i, c) in cost.iter_mut().enumerate() {
-            if self.occupied[i] {
-                *c = OCCUPIED;
-            } else if self.blocked[i] {
-                *c = IMPASSABLE;
-            }
-        }
+        let mut cost = self.cost_template();
         let (si, di) = (from.index(), to.index());
         if cost[di] == OCCUPIED {
             cost[di] = 0;
