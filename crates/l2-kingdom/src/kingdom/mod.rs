@@ -3,6 +3,7 @@
 //! driver here is a loop over an array:
 
 mod history;
+mod stranded;
 mod pipeline;
 mod economy;
 mod state;

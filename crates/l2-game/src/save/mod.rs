@@ -212,6 +212,8 @@ pub fn resume(game: &mut Game) {
     // `00490000.c:3110-3112`, the load's ten-second grace on the turn clock.
     game.turn_clock.resumed(game.kingdom.options.time_limit);
     game.kingdom.restart_ai_programs();
+    // [D] #423: a save from before the #392 fix, or a load over another game's stale g_moveCost (B108), can hold armies at sea.
+    game.kingdom.land_stranded_armies();
     // `FUN_00477C89` recomputes the level over block 125 rather than trusting
     // it — `00470000.c:3197-3208`, which is [`assault_castle_level`]'s ladder
     // field for field. Its skirmish arm is `g_castleLevel = DAT_0056D590`
