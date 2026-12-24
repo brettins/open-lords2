@@ -56,6 +56,7 @@ impl BattleRunner {
         let (tx, ty) = self.ai_field.castle_approach[5][self.ai.approach_lane & 3];
         let u = self.units.get_mut(unit);
         u.withdrawing = false;
+        // `BattleUnit_Order(.., 0, 0, 0)`: `destIsWoodland == 0` clears `targetCell` (`00470000.c:4330-4331`) `[V]`
         u.target_cell = 0;
         let surface = self.field.at(tx as usize, ty as usize).surface;
         self.units.order(&mut self.sim.figures, unit, (tx, ty), Some(surface));

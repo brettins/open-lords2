@@ -53,6 +53,7 @@ fn he_takes_the_units_aim_point_for_his_own() {
 }
 
 /// `:1808-1815` walks toward `tg2` while it is beyond `range >> 3`, and does not count the timer.
+/// Ablation: drop the `> range` return in `engine_fire_tick`; he fires from out of range.
 #[test]
 fn out_of_range_he_walks_toward_the_aim_and_does_not_count() {
     let (mut r, me, _) = catapult();
@@ -85,6 +86,7 @@ fn an_engaged_ai_catapult_withdraws_and_a_humans_goes_on_firing() {
 }
 
 /// A man in range stands where he is: `Modern`'s arrival test reads `target`. [D]
+/// Ablation: drop the `target = (x, y)` write in `engine_fire_tick`.
 #[test]
 fn standing_in_range_he_has_arrived() {
     let (mut r, me, _) = catapult();
@@ -116,6 +118,7 @@ fn the_aim_survives_a_save_and_a_battle_without_one_writes_no_block() {
 }
 
 /// A save from before #378 has no aim block: a man already in state 12 aims at his unit's destination. [D]
+/// Ablation: drop the `else` arm of the aim block in `BattleRunner::decode`.
 #[test]
 fn a_save_without_an_aim_block_aims_at_the_units_destination() {
     let (mut r, _, unit) = catapult();

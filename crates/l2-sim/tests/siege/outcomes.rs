@@ -84,12 +84,13 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// `Battle_AutoResolve` `0x004AAD07`; `Battle_UpdateStrengthAdvantage` 00470000.c:6752-6761
 /// splits by `ownerIsHuman`. [I] outcome not observed in the original.
 /// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` ends it at about 84,500
-/// frames with `(SIDE_A, Annihilation)`. Issue #19: a firing catapult is no longer re-aimed
-/// (`00480000.c:5670-5671`), so it breaches the wall and the idle garrison, which takes no orders,
-/// is broken into after bleeding the besieger. #378: the catapults fire at the wall cell, so the
-/// breach comes at about 13,000 frames and the besieger keeps about 15 of its 848.
+/// frames with `(SIDE_A, Annihilation)` and no breach (#19). #378: the catapults fire at the wall
+/// cell and bring a wall down. **Who wins is not asserted:** an engaged AI catapult withdraws to
+/// `castle_approach[5]` (`00480000.c:1872`), which our stand-in castle invents (`siege/castle.rs`),
+/// and the garrison's archers then reach it; with the point 2 cells off the wall the besieger breaks in
+/// at about 13,000 frames, with it at the wall it is annihilated at about 56,500 with the wall down. [I]
 #[test]
-fn the_same_besieger_bleeds_on_a_castle_held_in_strength_and_breaks_into_an_idle_garrison() {
+fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
     let mut r = BattleRunner::deploy_siege(
         siege::our_castle(4),
         99,
@@ -106,7 +107,7 @@ fn the_same_besieger_bleeds_on_a_castle_held_in_strength_and_breaks_into_an_idle
         }
         assert!(ticks < 200_000, "neither side could finish it");
     };
-    assert_eq!((end.winner, end.cause), (SIDE_B, End::BrokeIn), "{end:?} at {ticks}");
-    assert!(r.ai.breach_score > 0, "by a wall the catapults brought down");
-    assert!(r.living(SIDE_B) <= 42, "after the garrison killed all but a twentieth of the 848 men");
+    assert!(r.ai.breach_score > 0, "by a wall the catapults brought down: {end:?} at {ticks}");
+    assert!(r.siege.wall_damage > 0, "{end:?} at {ticks}");
+    assert!(r.living(SIDE_A) < 2_000, "the idle garrison bled the besieger: {end:?} at {ticks}");
 }

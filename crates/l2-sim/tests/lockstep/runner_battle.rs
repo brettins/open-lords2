@@ -207,6 +207,9 @@ impl Simulation for RunnerNetBattle {
             out.i32(u.target_y as i32);
             out.i32(u.target_cell);
             out.bool(u.halted);
+            // `+0x16`/`+0x18`, the aim a state-12 catapult seeds its `tg2` from
+            out.i16(u.aim.0);
+            out.i16(u.aim.1);
         }
         out.end_section();
 
