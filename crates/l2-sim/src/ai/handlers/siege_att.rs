@@ -228,7 +228,7 @@ pub(crate) fn siege_att_catapult(w: &mut World, cur: usize) {
                     continue;
                 }
                 let Some(&(x, y)) = w.positions.get(f) else { continue };
-                // `Siege_FindCellSurface4(.., 0x14, 2)` `:5672` [V] #377
+                // `Siege_FindCellSurface4(.., 0x14, 2)` (`:5672`) `[V]` #377
                 match w.find_cell_surface4(x as i32, y as i32, 20, 2) {
                     Some((cx, cy)) => w.to_cell(cur, cy as usize * DIM + cx as usize),
                     None => w.to_castle_approach(cur, 5),
@@ -270,7 +270,7 @@ pub(crate) fn siege_att_tower(w: &mut World, cur: usize) {
             }
             let Some(&(x, y)) = w.positions.get(f) else { continue };
             for radius in 10..=30 {
-                // `Siege_FindCellSurface4(.., radius, 2)` `:5725` [V] #377
+                // `Siege_FindCellSurface4(.., radius, 2)` (`:5725`) `[V]` #377
                 if let Some((cx, cy)) = w.find_cell_surface4(x as i32, y as i32, radius, 2) {
                     w.to_cell(cur, cy as usize * DIM + cx as usize);
                     return;

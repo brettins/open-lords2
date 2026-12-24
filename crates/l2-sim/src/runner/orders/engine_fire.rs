@@ -50,7 +50,7 @@ impl BattleRunner {
         true
     }
 
-    /// `:1866-1876`: an AI catapult whose shots stopped counting walks the unit back to `castle_approach[5][lane]` (`0x0055CE30`).
+    /// `:1866-1876`: an engaged AI catapult (`engaged` set by `Missile_Step` or a wall shot it could not count) walks the unit back to `castle_approach[5][lane]` (`0x0055CE30`).
     fn engine_withdraw(&mut self, sim: usize, unit: usize) {
         self.sim.figures[sim].engaged = false;
         let (tx, ty) = self.ai_field.castle_approach[5][self.ai.approach_lane & 3];

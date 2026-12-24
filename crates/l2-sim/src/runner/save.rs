@@ -24,8 +24,8 @@ const NO_OCCUPANT: u16 = u16::MAX;
 /// `size_class` is 0 … 9; the high bit of its byte is [`Modern`]'s presence flag.
 const MODERN_BIT: u8 = 0x80;
 
-/// `[D]` ours, #378: bit 6 says an aim block follows the Modern block, naming each unit aim point and
-/// each man's `tg2`. No battle without a state-12 catapult sets it, so every other save and digest keeps its bytes.
+/// `[D]` ours, #378: bit 6 says an aim block follows the Modern block, naming each unit's aim point and
+/// each man's `tg2`. Only a battle with a state-12 catapult sets it, so every other save and digest keeps its bytes. `[I]`
 const AIM_BIT: u8 = 0x40;
 
 #[cfg(test)]

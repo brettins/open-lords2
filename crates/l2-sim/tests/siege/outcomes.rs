@@ -83,12 +83,10 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// `Battle_ChooseSettlement` `0x004A6A30` sends a battle with no human side to
 /// `Battle_AutoResolve` `0x004AAD07`; `Battle_UpdateStrengthAdvantage` 00470000.c:6752-6761
 /// splits by `ownerIsHuman`. [I] outcome not observed in the original.
-/// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` ends it at about 84,500
-/// frames with `(SIDE_A, Annihilation)` and no breach (#19). #378: the catapults fire at the wall
-/// cell and bring a wall down. **Who wins is not asserted:** an engaged AI catapult withdraws to
-/// `castle_approach[5]` (`00480000.c:1872`), which our stand-in castle invents (`siege/castle.rs`),
-/// and the garrison's archers then reach it; with the point 2 cells off the wall the besieger breaks in
-/// at about 13,000 frames, with it at the wall it is annihilated at about 56,500 with the wall down. [I]
+/// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` leaves no breach (#19).
+/// Who wins is not asserted. An engaged AI catapult withdraws to `castle_approach[5]` (`00480000.c:1872`),
+/// which our stand-in castle invents (`siege/castle.rs`): 2 cells off the wall the besieger breaks in at about
+/// 13,000 frames, at the wall the garrison annihilates it at about 56,500 with the wall down. `[I]`
 #[test]
 fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
     let mut r = BattleRunner::deploy_siege(
