@@ -409,14 +409,21 @@ reason for each.
 - `cargo test`, `run`, `bench`, `build`, `check`, `clippy`, `doc` and `clean` outside the
   script, and a built binary run by its path (`…/debug/…`, `…/release/…`): `agent.sh exec
   <command>` runs one in the sandbox;
+- a busy loop or load generator outside the script (#418): `while :; do :; done`, `until
+  false`, `yes >/dev/null`, `stress-ng`, `dd if=/dev/zero of=/dev/null`, `openssl speed`,
+  an empty endless loop given to `python`, `node`, `perl` or `ruby` with `-c` or `-e`.
+  `[V]` Run bare they land in `app.slice`, not `l2agents.slice`: 64 loops there froze the
+  maintainer's desktop on 2026-12-23 (`ps` and `systemctl --user show l2agents.slice`, #418);
+  `agent.sh exec <command>` is allowed;
 - any change to the audio graph: `pactl load-module`, `unload-module`, `set-default-*`,
   `move-*`; `pw-cli destroy`; `wpctl set-default`; a restart or kill of pipewire or
   wireplumber. A person may be playing on the same machine.
 
 Cases: `node --test tools/run/run-guard.test.js`. Limits: it reads the command as text,
-so a script file that runs these is not seen; it allows the call when it cannot parse the
-tool call or faults; it does nothing on Windows; and a session whose branch predates it
-has no guard.
+so a script file that runs these is not seen, nor a loop whose body does anything but
+assign, `:`, `true` or `continue`, a `for ((;;))` loop, or a renamed or compiled load
+generator; it allows the call when it cannot parse the tool call or faults; it does
+nothing on Windows; and a session whose branch predates it has no guard.
 
 What stays on Windows: everything that runs or reads the original *live* -
 `tools/oracle/trace*.ps1`, `runtime.ps1`, `probe.ps1`, `native/` (the DirectDraw

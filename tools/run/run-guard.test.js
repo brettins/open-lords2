@@ -170,3 +170,57 @@ test('reading the audio graph, and other services, pass', () => {
   allowed('systemctl --user restart some-other.service');
   allowed('PULSE_SINK=l2null bash tools/run/agent.sh start');
 });
+
+test('a busy loop or load generator outside the wrapper is refused (#418)', () => {
+  blocked("timeout 150 sh -c 'while :; do :; done'");
+  blocked('while :; do :; done');
+  blocked('while true; do :; done &');
+  blocked('while true\ndo\n  x=1\ndone');
+  blocked('until false; do true; done');
+  blocked('while [ 1 ]; do :; done');
+  blocked('for i in 1 2 3; do bash -c "while :; do :; done" & done');
+  blocked('stress-ng --cpu 64');
+  blocked('yes > /dev/null');
+  blocked('yes >/dev/null &');
+  blocked('dd if=/dev/zero of=/dev/null');
+  blocked('cat /dev/zero > /dev/null');
+  blocked('sha256sum /dev/zero');
+  blocked('openssl speed');
+  blocked('python3 -c "while True: pass"');
+  blocked("node -e 'while(1){}'");
+  blocked("perl -e '1 while 1'");
+  blocked('python3 -c "while True: pass"');
+  blocked("node -e 'for(;;){}'");
+  blocked("ruby -e 'loop do end'");
+  blocked('while true; do i=$((i+1)); done');
+  blocked('while :; do x=$(:); done');
+  blocked('while :; do ((i++)); done');
+  blocked('while true; do continue; done');
+  blocked('while (( 1 )); do :; done');
+  blocked('while [[ 1 ]]; do :; done');
+});
+
+test('a loop that waits, or the same under the wrapper, passes (#418)', () => {
+  allowed('bash tools/run/agent.sh exec timeout 150 sh -c "while :; do :; done"');
+  allowed('bash tools/run/agent.sh exec stress-ng --cpu 4');
+  allowed('while :; do sleep 1; done');
+  allowed('while true; do pgrep -f x || break; sleep 2; done');
+  allowed('while read l; do :; done < file');
+  allowed('until [ -f ready ]; do sleep 1; done');
+  allowed('yes | head -3');
+  allowed('cat /dev/zero | head -c 10 > out');
+  allowed('dd if=/dev/zero of=/tmp/x bs=1M count=1');
+  allowed('git commit -m "no more while :; do :; done loops"');
+  allowed('grep -rn "stress-ng" docs');
+  allowed('python3 -c "print(1)"');
+  allowed('node tools/review/mark.js code --findings 0 --summary "run-guard refuses while true loops"');
+  allowed('node tools/pm/hub.js --note "wait awhile 1 minute"');
+  allowed('python3 tools/foo.py --pattern "while True"');
+  allowed('python3 -c "import sys\nwhile True:\n    l = sys.stdin.readline()\n    if not l: break"');
+  allowed("node -e 'const s = \"while(1)\"; console.log(s.length)'");
+  allowed('yes 2>/dev/null | head -3');
+  allowed('cat /dev/urandom 2>/dev/null | head -c 16 | xxd');
+  allowed('dd if=/dev/zero of=/dev/null bs=1M count=10');
+  allowed('i=0; while (( i < 10 )); do ((i++)); sleep 1; done');
+  allowed('while true; do x=$(date); sleep 1; done');
+});
