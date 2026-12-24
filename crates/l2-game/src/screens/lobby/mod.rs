@@ -119,7 +119,6 @@ impl LobbyScreen {
         }
     }
 
-    /// The room's roster rows begin here.
     pub fn roster_top(&self, ctx: &Ctx) -> i32 {
         room::roster_top(ctx, &draw::pens(ctx), self.host)
     }

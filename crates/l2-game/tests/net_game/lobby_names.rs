@@ -1,4 +1,4 @@
-//! #389, #238: the room names a padded host as it reads, and its click rows do not wait for a draw.
+//! #389, #238: a padded name is shown without its spaces; a click on a saved-realm row works before the room is drawn.
 
 use l2_game::game::Assets;
 use l2_game::input::Event;
@@ -36,7 +36,7 @@ fn a_joiner_reads_the_hosts_default_name_without_its_padding() {
 
 /// Red on ablation of `shown_name` in `waiting_for` or in `blocker`.
 #[test]
-fn the_start_caption_names_a_padded_seat_as_it_reads() {
+fn the_start_caption_names_a_padded_seat_without_its_padding() {
     let mut game = room(true, 0, vec![player(0, "Richard", true, true), player(1, "Bob            ", false, false)]);
     assert_eq!(waiting_for(&game.net).as_deref(), Some("Bob"));
     game.net.roster.players[1].ready = true;

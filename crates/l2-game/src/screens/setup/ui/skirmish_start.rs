@@ -212,7 +212,6 @@ impl SetupScreen {
             crate::text::PlayerName::new(&self.skirmish_foe_name(&ctx.assets.shell));
     }
 
-    /// `FUN_004013BC`: the typed name without its trailing spaces.
     pub(crate) fn skirmish_name(&self) -> String {
         crate::text::shown_name(&self.name()).to_string()
     }

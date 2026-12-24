@@ -17,7 +17,6 @@ impl<'a> Pen<'a> {
             self.lines(canvas, x, y, &self.wrap_buffer(s, width), colour) })
     }
 
-    /// The height [`Self::body_wrapped`] paints `s` at in `width`.
     pub fn wrapped_height(&self, s: &str, width: i32) -> i32 {
         self.line_step() * self.wrap(s, width).len() as i32
     }

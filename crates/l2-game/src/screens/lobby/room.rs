@@ -180,7 +180,6 @@ pub fn heading(link: &Link, host: bool) -> String {
     }
 }
 
-/// Where the roster's rows begin, for [`realm_at`]: under the wrapped reach text.
 pub(super) fn roster_top(ctx: &Ctx, pens: &Pens, host: bool) -> i32 {
     let link = &ctx.game.net;
     if matches!(link.phase, Phase::Failed(_)) || (link.code.is_some() && host) {
