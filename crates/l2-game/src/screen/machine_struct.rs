@@ -42,6 +42,9 @@ pub struct Machine {
     pub(crate) clock_seen: Option<i32>,
     /// [D] ours, #155: presentation, never on [`Game`], so never in the save or the digest.
     pub(crate) pan_keys: crate::edge_scroll::PanKeys,
+    /// `Msg_HandleInput` (`0x0047685D`) returned 1 since the last frame's `Map_EdgeScroll`: the frame
+    /// reaches none (`00420000.c:6787-6788`). #132.
+    pub(crate) msg_took_input: bool,
 }
 
 

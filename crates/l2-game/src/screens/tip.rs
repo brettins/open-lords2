@@ -71,22 +71,12 @@ impl Screen for TipScreen {
         crate::screen::Frame::Centred
     }
 
-    /// `FUN_004323FE` → `Minimap_Click` (`0x0043253A`) picks the county under
-    /// the pointer and recentres the map on it before the byte is dropped. That
-    /// needs the county raster, which belongs to `MapScreen` and is not reachable
-    /// from here; `docs/arms.json` `0x0043253A/minimap-click` is that arm, and it
-    /// is reproduced on the map's own ladder and not on this path.
-    ///
-    /// `g_mouseLeftPressed || g_mouseRightPressed`, so the right button does the
-    /// *same* job here as the left on the *same* edge — the one place in the
-    /// image where it does. This used to answer the left press alone and say the
-    /// right half could not be said, our vocabulary having no right press;
-    /// [`Event::RightPress`] is that edge now (`g_mouseRightPressed`,
-    /// `0x004EABE0`)
-    /// [`Event::RightClick`], the **release**, which would fire one edge late.
+    /// `FUN_004323FE` → `Minimap_Click` (`0x0043253A`) picks the county under the pointer; that is the map's
+    /// half, by [`Transition::Pass`] elsewhere. Here the byte drops and the window stands. A right press
+    /// never hits: `Minimap_Click` opens `if (g_mouseRightPressed == 0)` (`00430000.c:268`) [V]. #125.
     ///
     // arm: 0x0042FF10/minimap-under-a-tip left-press
-    fn on_minimap(&mut self, _right: bool, ctx: &mut Ctx) -> Option<Transition> {
+    fn on_minimap(&mut self, ctx: &mut Ctx) -> Option<Transition> {
         ctx.game.tips.unhost();
         Some(Transition::Stay)
     }

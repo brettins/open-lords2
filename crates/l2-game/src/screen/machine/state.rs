@@ -26,6 +26,7 @@ impl Machine {
             tip_seat: None,
             clock_seen: None,
             pan_keys: Default::default(),
+            msg_took_input: false,
         }
     }
 
@@ -233,6 +234,10 @@ impl Machine {
             Event::PointerLeft => self.pointer_in = false,
             Event::KeyDown(_) | Event::Text(_) => {}
         }
+        if self.edge_ends_input(event, placed.shown, ctx) {
+            self.trace_screen(ctx.game);
+            return;
+        }
         if self.minimap_press(event, &placed.origins, ctx) {
             self.trace_screen(ctx.game);
             self.dirty = true;
@@ -247,6 +252,7 @@ impl Machine {
             if t == Transition::Pass {
                 continue;
             }
+            self.msg_took_input |= self.stack[depth].id() == ScreenId::Message;
             self.apply_at(depth, t);
             break;
         }

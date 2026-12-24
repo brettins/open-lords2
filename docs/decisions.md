@@ -13598,3 +13598,11 @@ re-aims `[V]`. `State::EngineFire` is that byte; `send_figure` writes it, as `Fo
 Bugs-page switch. `[D]` ours reads the slot's elevation and fires at men, not at an aim cell (issue #378). `[I]` The catapult's stall is one think, not for good (B35 note).
 Effect: the besieger's catapults now bring walls down in `the_same_besieger_bleeds_on_a_castle_held_in_strength…`, and its outcome changed from the garrison holding to a break-in.
 Tests: `ai/tests/tests/siege.rs`, `runner/orders/tests_chase.rs`, each ablated.
+
+**C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
+`Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.
+`turn_clock::PASSES_THE_MINIMAP_PRESS` lists the twelve screen ids that fall through and is the default of `Screen::on_minimap`. The court, supplies, standings and the four county panels leave a raster press dead. Only a left press hits (`00430000.c:268`).
+`Map_EdgeScroll` (`0x00432221`) returns 1 for any pointer edge: on the map (`0x00`, `0x10`) and on `0x29` after the menu bar, the machine drops the button event (`Machine::edge_ends_input`),
+and the frame after a message took input does not scroll (`msg_took_input`). `[I]` `DAT_0052afa8` (`:6789`) has no non-zero writer in the decompilation (`:7715` writes 0), so that gate is not built.
+`[V]` The menu titles (y 6..17) and the sidebar's last button (to x 638) are not on an edge row, so the menu-bar and sidebar edge cases of #132 cannot occur here. `[D]` The tip (`0x27`) drops the minimap press but does not select or recentre the county (`Minimap_Click` does); left alone.
+Tests: `tests/right_column/overlays_part.rs`, `tests/screens_map/structures_tests/minimap_and_seasons.rs`, `tests/edge_input/main.rs`, `screens/battlefield/drag_scroll_tests.rs`, each ablated.

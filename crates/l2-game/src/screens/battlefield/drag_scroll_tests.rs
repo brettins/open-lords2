@@ -49,3 +49,22 @@ fn the_outcome_banner_held_at_the_edge_does_not_scroll_the_view() {
         assert_eq!(g.battle.as_deref().expect("a battle").cam, (30, 30), "{controls:?}: the banner let the view scroll");
     }
 }
+
+/// #132: `Screen_FrameInput`'s `0x29` arm (`00420000.c:7421`) runs `Map_EdgeScroll` after `Menu_OpenDropdown`
+/// (the bar's titles sit at y 6, never on an edge row) and an edge skips `Battle_DragSelect` and the rest.
+/// Ablation, run: drop the `Battlefield` arm of `Machine::edge_ends_input` and the x 0 press starts a box.
+#[test]
+fn a_press_on_the_west_edge_orders_nothing() {
+    for controls in [BattleControls::Classic, BattleControls::Modern] {
+        let assets = Assets::placeholder();
+        for (x, mode) in [(0, Mode::Field), (40, Mode::Drag)] {
+            let mut g = game(controls);
+            let mut m = crate::screen::Machine::new(crate::screen::ScreenId::Battlefield);
+            let y = VIEW.y + 40;
+            for e in [Event::Pointer { x, y }, Event::Click { x, y }, Event::Pointer { x: x + 40, y: y + 40 }] {
+                m.handle(e, &mut Ctx { game: &mut g, assets: &assets });
+            }
+            assert_eq!(g.battle.as_deref().expect("a battle").mode, mode, "{controls:?} at x {x}");
+        }
+    }
+}

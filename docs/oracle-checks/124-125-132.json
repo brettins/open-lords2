@@ -1,0 +1,69 @@
+{
+  "reviewed": "0672cecc9eb2e2b01721fdf009fd966784c2f35f",
+  "date": "2026-12-23",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/turn_clock/screens.rs",
+      "line": 42,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/screen.rs",
+      "line": 129,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/minimap.rs",
+      "line": 16,
+      "address": "0x0043253A",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/county/draw/screen/screen_impl.rs",
+      "line": 59,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/tip.rs",
+      "line": 79,
+      "address": "0x0043253A",
+      "verdict": "mismatch",
+      "note": "Under 0x27 a Minimap_Click hit selects the county, calls Map_CentreOnTile and sets g_screenId = 0; ours unhosts the tip and returns Stay with no selection or recentre."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/edge.rs",
+      "line": 22,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/edge.rs",
+      "line": 13,
+      "address": "0x00432221",
+      "verdict": "mismatch",
+      "note": "On 0x29 a non-zero Map_EdgeScroll (00420000.c:7421) ends the frame for any button, right release included; ours sets on_field false for right events so the battlefield's RightClick arm still runs at an edge."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/edge.rs",
+      "line": 32,
+      "address": "0x00432221",
+      "verdict": "mismatch",
+      "note": "Passes the press unfiltered; scroll_dir drops a pointer outside the shown columns as no edge (C300), so a press there is swallowed on a frame that does not scroll."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine_struct.rs",
+      "line": 47,
+      "address": "0x0047685D",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

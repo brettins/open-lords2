@@ -112,11 +112,6 @@ impl Screen for SuppliesScreen {
         crate::screen::Frame::Centred
     }
 
-    // arm: 0x0042FF10/minimap-under-supplies left-press
-    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
-        (!right).then_some(Transition::Pass)
-    }
-
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         let Event::Click { x, y } = event else {
             return match event {

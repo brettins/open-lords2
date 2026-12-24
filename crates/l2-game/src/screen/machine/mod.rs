@@ -9,6 +9,7 @@ pub use frame::*;
 mod drawing;
 pub use drawing::*;
 mod minimap;
+mod edge;
 
 use super::*;
 
