@@ -59,6 +59,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B322", Switchable(Behavioural)),
     ("B276", Switchable(Behavioural)),
     ("B325", Switchable(Behavioural)),
+    ("B326", Unwired("crates/l2-sim/src/siege/damage.rs")),
     ("B12", Retracted),
     ("B13", Unwired("crates/l2-kingdom/src/levy/mod.rs")),
     ("B14", Unwired("crates/l2-kingdom/src/industry/mod.rs")),
