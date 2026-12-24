@@ -31,6 +31,7 @@ pub(super) fn read_field_tiles(s: &CountyStored) -> [u16; MAX_FIELDS] {
 }
 
 /// County `+0x80` — four byte offsets into `g_tiles`, read by `County_UpdateDwellings` (`0x004684C6`).
+/// [D] an offset outside `g_tiles` reads as tile 0; the original indexes with it unchecked.
 pub(super) fn read_dwelling_plots(s: &CountyStored) -> [u16; l2_kingdom::map::DWELLING_PLOTS] {
     let tiles = 0..(MAP_TILES as i32 * TILE_STRIDE as i32);
     s.dwelling_plots.map(|offset| if tiles.contains(&offset) { (offset / TILE_STRIDE as i32) as u16 } else { 0 })

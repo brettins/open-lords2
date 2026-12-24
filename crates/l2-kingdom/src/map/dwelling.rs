@@ -32,6 +32,8 @@ pub fn plot_tiles<'a>(flags: &'a [u8], county: &'a [u8], id: u8) -> impl Iterato
 
 impl CampaignMap {
     /// `County_FindDwellingPlots`' four slots; a county with three leaves slot 3 at tile 0.
+    /// [D] a fifth is dropped: the original writes it onto `fieldProgress` (`+0x90`), which
+    /// `County_CollectFieldTiles(1)` (`0x0046DA4B`) zeroes before anything reads it.
     pub fn find_dwelling_plots(&self, id: u8) -> [u16; DWELLING_PLOTS] {
         let mut plots = [0u16; DWELLING_PLOTS];
         for (slot, t) in plots.iter_mut().zip(plot_tiles(&self.flags, &self.county, id)) {

@@ -1,0 +1,83 @@
+{
+  "reviewed": "9f5c74f017e5cf351a8f7b95dcf497ba7e508d0d",
+  "date": "2026-12-24",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/kingdom/economy/pipeline.rs",
+      "line": 73,
+      "address": "0x00449EF3",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/map/dwelling.rs",
+      "line": 8,
+      "address": "0x00449EF3",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/map/dwelling.rs",
+      "line": 59,
+      "address": "0x004684C6",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/map/dwelling.rs",
+      "line": 65,
+      "address": "0x004684C6",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/map/dwelling.rs",
+      "line": 72,
+      "address": "0x004684C6",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/map/dwelling.rs",
+      "line": 55,
+      "address": "0x004684C6",
+      "verdict": "departure",
+      "note": "[D] a plot index past the map is skipped; the original indexes g_tiles unchecked"
+    },
+    {
+      "file": "crates/l2-kingdom/src/map/dwelling.rs",
+      "line": 74,
+      "address": "0x004684C6",
+      "verdict": "departure",
+      "note": "[D] frame = savedFrame only where both planes are carried"
+    },
+    {
+      "file": "crates/l2-kingdom/src/map/dwelling.rs",
+      "line": 25,
+      "address": "0x004684C6",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/map/dwelling.rs",
+      "line": 41,
+      "address": "0x00468C41",
+      "verdict": "mismatch",
+      "note": "zip caps the sweep at four slots; the original's counter is unbounded and a fifth plot overwrites fieldProgress at +0x90, unlabeled"
+    },
+    {
+      "file": "crates/l2-scenario/src/loader/helpers.rs",
+      "line": 36,
+      "address": "0x004684C6",
+      "verdict": "mismatch",
+      "note": "an out-of-range +0x80 offset becomes tile 0 with no [D]; the original indexes g_tiles with the raw offset"
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/terrain.rs",
+      "line": 136,
+      "address": "0x004684C6",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}
