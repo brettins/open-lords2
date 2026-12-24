@@ -102,6 +102,7 @@ impl Scenario {
                 labour_share: s.labour_share,
                 industry_share: s.industry_share as i32,
                 field_tiles: read_field_tiles(s),
+                dwelling_plots: read_dwelling_plots(s),
                 farm_style: s.farm_style,
                 purse: s.purse,
                 merchant_count: s.merchant_count as i32,

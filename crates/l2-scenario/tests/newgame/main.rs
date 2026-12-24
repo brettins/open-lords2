@@ -14,6 +14,7 @@ macro_rules! maps {
 
 mod build;
 mod comparison;
+mod dwellings;
 mod plots;
 
 
@@ -106,6 +107,7 @@ const JUDGED: &[&str] = &[
     "labour_share",
     "industry_share",
     "field_tiles",
+    "dwelling_plots",
     "farm_style",
     "purse",
     "merchant_count",

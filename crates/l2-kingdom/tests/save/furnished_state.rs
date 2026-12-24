@@ -247,6 +247,9 @@ pub(crate) fn furnished(seed: u64) -> Kingdom {
         for slot in 0..c.field_tiles.len() {
             c.field_tiles[slot] = ((slot as u16 * 11 + id as u16) % 4096) + 1;
         }
+        for slot in 0..c.dwelling_plots.len() {
+            c.dwelling_plots[slot] = slot as u16 * 13 + id as u16 + 1;
+        }
         c.tax_suppressed = id % 4 == 0;
         c.unrest_warned = id % 2 == 0;
         c.event_id = id as u16 * 3;

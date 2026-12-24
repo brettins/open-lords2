@@ -149,7 +149,10 @@ fn the_body_covers_a_fixed_and_known_number_of_bytes() {
     // +151 at version 39 for `Unit::merge_target`, `+0x152` (C311): one byte over 151 unit slots.
     //
     // +9 at version 40 for `g_aiRallyRequest` and its point (B295, #32): a bool and two i32.
-    assert_eq!(c.finish().len, 68_057, "the state encoding changed - bump VERSION?");
+    //
+    // +140 at version 41 for the dwelling plots (#429): four u16 over 17 county slots, and the
+    // savedFrame plane's length; the plane is empty here.
+    assert_eq!(c.finish().len, 68_197, "the state encoding changed - bump VERSION?");
 }
 
 /// The other half of the same property the census covers. A field can go

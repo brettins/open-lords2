@@ -38,7 +38,8 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
 /// release's format needs the maintainer's OK before the merge.
 /// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer; 39 appends
-/// `merge_targets` and mends the castle link (C311); 40 appends `ai_rally`, which an older save reads as none.
+/// `merge_targets` and mends the castle link (C311); 40 appends `ai_rally`, which an older save reads as none;
+/// 41 appends `dwellings`, which an older save finds again from the map's plot bits (#429).
 pub const MIN_READABLE: u32 = 37;
 
 pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
@@ -91,6 +92,24 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
     }
     if version >= 40 {
         kingdom.campaign.ai_rally = (reader.bool()?, reader.i32()?, reader.i32()?);
+    }
+    if version >= 41 {
+        for county in kingdom.counties.iter_mut() {
+            for plot in county.dwelling_plots.iter_mut() {
+                *plot = reader.u16()?;
+            }
+        }
+        let frames = reader.u32()? as usize;
+        if frames != 0 && frames != crate::map::MAP_TILES {
+            return Err(LoadError::MapSize(frames as u32));
+        }
+        kingdom.campaign.map.saved_frame = reader.raw(frames)?.to_vec();
+    } else {
+        // No release before 41 cleared a plot bit, so `County_FindDwellingPlots`' sweep finds them all.
+        let Kingdom { counties, campaign, county_count, .. } = &mut kingdom;
+        for id in 1..=*county_count {
+            counties[id].dwelling_plots = campaign.map.find_dwelling_plots(id as u8);
+        }
     }
     reader.finish()?;
     kingdom.tables = tables;
@@ -183,6 +202,16 @@ impl Encode for Kingdom {
         out.bool(request);
         out.i32(x);
         out.i32(y);
+
+        // Version 41, last for the same reason (C239, #429).
+        out.section("dwellings");
+        for county in &self.counties {
+            for &plot in &county.dwelling_plots {
+                out.u16(plot);
+            }
+        }
+        out.u32(self.campaign.map.saved_frame.len() as u32);
+        out.raw(&self.campaign.map.saved_frame);
     }
 }
 

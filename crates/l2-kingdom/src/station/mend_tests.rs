@@ -39,9 +39,11 @@ fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
 
 /// `merge_targets` (MAX_UNITS bytes) and `ai_rally` (9) are the last two sections.
 const AI_RALLY_BYTES: usize = 9;
+/// Version 41's `dwellings` with an empty `savedFrame` plane.
+const DWELLING_BYTES: usize = crate::county::MAX_COUNTIES * 8 + 4;
 
 fn as_version_38(bytes: &[u8]) -> Vec<u8> {
-    as_version(bytes, 38, crate::unit::MAX_UNITS + AI_RALLY_BYTES)
+    as_version(bytes, 38, crate::unit::MAX_UNITS + AI_RALLY_BYTES + DWELLING_BYTES)
 }
 
 /// #59: a garrison on its castle tile with another mission and a path. Its ablation: the
@@ -143,6 +145,29 @@ fn an_ai_rally_request_is_saved_and_a_version_39_save_has_none() {
     let bytes = crate::save::encode(&k);
     let back = crate::save::decode(&bytes, k.tables.clone()).expect("40 loads");
     assert_eq!(back.campaign.ai_rally, (true, 33, 41));
-    let old = crate::save::decode(&as_version(&bytes, 39, AI_RALLY_BYTES), k.tables.clone()).expect("39 loads");
+    let old = crate::save::decode(&as_version(&bytes, 39, AI_RALLY_BYTES + DWELLING_BYTES), k.tables.clone()).expect("39 loads");
     assert_eq!(old.campaign.ai_rally, (false, 0, 0));
+}
+
+/// #429: county `+0x80` and `savedFrame` survive a save; a version-40 save finds its plots from the
+/// map's plot bits. Its ablation: the `version < 41` sweep in `save::decode`.
+#[test]
+fn dwelling_plots_are_saved_and_a_version_40_save_finds_them_on_the_map() {
+    use crate::map::{flags, index};
+    let mut k = kingdom();
+    for (n, x) in [3u8, 9, 20, 30].into_iter().enumerate() {
+        let t = index(x, 7);
+        k.campaign.map.flags[t] = flags::PLOT;
+        k.campaign.map.county[t] = 2;
+        k.counties[2].dwelling_plots[n] = t as u16;
+    }
+    k.campaign.map.saved_frame = vec![9; crate::map::MAP_TILES];
+    let bytes = crate::save::encode(&k);
+    let back = crate::save::decode(&bytes, k.tables.clone()).expect("41 loads");
+    assert_eq!((back.counties[2].dwelling_plots, &back.campaign.map.saved_frame), (k.counties[2].dwelling_plots, &k.campaign.map.saved_frame));
+    k.campaign.map.saved_frame.clear();
+    let mut old = crate::save::encode(&k);
+    old = as_version(&old, 40, DWELLING_BYTES);
+    let old = crate::save::decode(&old, k.tables.clone()).expect("40 loads");
+    assert_eq!(old.counties[2].dwelling_plots, k.counties[2].dwelling_plots);
 }

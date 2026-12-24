@@ -6,6 +6,8 @@ pub use castle::*;
 mod campaign;
 mod cost;
 pub use cost::*;
+mod dwelling;
+pub use dwelling::*;
 
 
 pub const MAP_DIM: usize = 64;
@@ -69,8 +71,7 @@ pub mod terrain {
     pub const DWELLING: u8 = 0x10;
 
     /// `Unit_BurnDwelling` (`0x00468AE2`) writes `content = 0x13` over a `0x10`
-    /// plot and `frame = 0x3C` beside it; the frame is the renderer's and this
-    /// crate carries no frame plane.
+    /// plot and `frame = 0x3C` beside it ([`super::dwelling_frame`]).
     ///
     /// `[V]` and it is the *only* writer of this value: `County_UpdateDwellings`
     /// (`0x004684C6`) never leaves a live dwelling at `0x13` — every branch
@@ -124,6 +125,8 @@ pub struct CampaignMap {
     pub county: Vec<u8>,
     /// Byte `+3`, the frame `Map_DrawTile` (`0x004063C1`) blits. Empty unless read from a save [I].
     pub frame: Vec<u8>,
+    /// Byte `+6`, `savedFrame`: a dwelling plot's ground, which razing it puts back. Empty when unknown.
+    pub saved_frame: Vec<u8>,
 }
 
 pub const BANK_SELECTOR: u8 = 0x1C;

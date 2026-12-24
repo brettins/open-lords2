@@ -362,6 +362,8 @@ pub struct County {
     /// twenty map tiles that are this county's fields**, or 0 for an empty
     /// slot.
     pub field_tiles: [u16; MAX_FIELDS],
+    /// `+0x80` — the four dwelling plots, as tile indices. [`crate::map::DWELLING_PLOTS`].
+    pub dwelling_plots: [u16; crate::map::DWELLING_PLOTS],
     /// `+0x15A` — the round-robin slot the pasture sweeps last stopped on.
     ///
     /// `FUN_0046958F` (fallow → pasture) and `FUN_0046965A` (grain → pasture)
