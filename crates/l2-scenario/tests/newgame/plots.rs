@@ -1,4 +1,4 @@
-//! Castle plots short of four tiles and counties with 3 or 5 dwelling plots, `County_FindCastleTile` 0x00468121 `[V]` (#49).
+//! Castle plots short of four tiles and counties with 3 or 5 dwelling plots, `County_FindCastleTile` 0x00468121 `[V]`.
 
 use super::*;
 use l2_formats::l2map::L2Map;

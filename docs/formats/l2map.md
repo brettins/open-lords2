@@ -45,13 +45,13 @@ no string here.
 ## What the files do that shipped maps do not
 
 Every one of the 24 distinct maps (the 21 files, and Britannia, Gauntlet and InnerRealm from the pack) passes `l2_scenario::newgame::build`. Two break
-invariants the 44 shipped maps keep (#49):
+invariants the 44 shipped maps keep (custom-map county invariants, issue #49):
 
 * InnerRealm: county 8 has three bare `0x80` tiles, `(48,36)`, `(49,36)` and `(49,37)`, and no fourth.
 * Patches V2: county 7 has 5 `0x10` dwelling plots and county 11 has 3 instead of 4 (`New_Patches.l2map`);
   the other copy, `New_Patches (1).l2map`, also has 3 in counties 1 and 13.
 
-**What the original does, and we copy (#49).**
+**What the original does, and we copy.**
 
 * **A short castle plot.** `County_FindCastleTile` (`0x00468121`) stamps terrain `0x14` on every bare
   `0x80` tile it meets but returns 0 unless it met four, and `Counties_PlaceSites` (`0x00468D4F`)
@@ -60,7 +60,7 @@ invariants the 44 shipped maps keep (#49):
   `lastturn.sav` (Lords2.exe 1.03 under Wine, headless, a new custom game on the pack's slot 28):
   `castleTile` 0, `castleX`/`castleY` `(48,36)`, the three tiles `0x14` and `(48,37)` a road tile.
   `Castle_StampTile` (`0x0046826C`) and `Castle_ClearTile` (`0x00468349`) then work on tile offset 0:
-  a castle ordered there is drawn on the map's top-left 2×2 `[I]` (the stamp has no zero guard, `[V]`; the drawing follows from it), and the county's own plot is not built on.
+  a castle ordered there is drawn on the map's top-left 2×2 `[I]`: `Castle_StampTile` has no zero guard `[V]`; the drawing follows, and the county's own plot is not built on.
 * **Three dwelling plots.** The fourth `dwellingPlots` slot (`+0x8C`) is never written and `Game_NewGame` zeroes the county records, so it is 0, tile 0 `[V]`.
   `County_UpdateDwellings` (`0x004684C6`) walks all four slots, so tile 0 is raised or razed with the
   county's population `[I]` (read from the function, not watched). Ours has no `County_UpdateDwellings` yet.
