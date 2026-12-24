@@ -56,7 +56,7 @@ impl BattleRunner {
         self.sim.figures[sim].role = crate::Role::Attacking;
         let facing = self.fighters[i].facing;
         self.strike(i, facing);
-        self.wall_blow(i, blow);
+        self.wall_blow(i, blow, false);
     }
 
     /// `BattleMan_StateRamGate` (`0x00484A0C`, `00480000.c:1909-1941`), state 14: `FUN_0048895E`,
@@ -71,7 +71,7 @@ impl BattleRunner {
             self.field.cells[self.fighters[i].y as usize * DIM + self.fighters[i].x as usize].surface;
         self.engine_work(i);
         let blow = crate::siege::strike_wall(&mut self.siege, standing, true);
-        self.wall_blow(i, blow);
+        self.wall_blow(i, blow, true);
         let on_rampart = standing == crate::siege::SURFACE_BAILEY;
         let leaves = blow == crate::siege::WallBlow::RampartBreached
             || (on_rampart && self.siege.ramparts_breached > 1)
@@ -84,21 +84,18 @@ impl BattleRunner {
         }
     }
 
-    fn wall_blow(&mut self, i: usize, blow: crate::siege::WallBlow) {
+    fn wall_blow(&mut self, i: usize, blow: crate::siege::WallBlow, is_ram: bool) {
         let (ax, ay) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
-        if blow != crate::siege::WallBlow::Absorbed {
-            // `FUN_0049694F` opens with `Sound_PlayFile("bathit2.wav", 0, 0)`
-            self.sim.cues.wall_smashed();
-        }
-        let score = match blow {
-            crate::siege::WallBlow::RampartBreached => 1,
-            crate::siege::WallBlow::GateBreached => crate::siege::GATE_BREACH_SCORE,
-            crate::siege::WallBlow::Absorbed => return,
-        };
-        crate::siege::smash_walls(&mut self.field, ax, ay, crate::siege::SMASH_RADIUS);
-        self.rebuild_blocked();
+        let score = crate::siege::wall_score(&self.siege, blow, is_ram);
         self.ai.breach_score += score;
         self.ai.approach_score += score;
+        if blow == crate::siege::WallBlow::Absorbed {
+            return;
+        }
+        // `FUN_0049694F` opens with `Sound_PlayFile("bathit2.wav", 0, 0)`
+        self.sim.cues.wall_smashed();
+        crate::siege::smash_walls(&mut self.field, ax, ay, crate::siege::SMASH_RADIUS);
+        self.rebuild_blocked();
     }
 
     /// `FUN_0048EE46` — file a cell in the twenty-entry defence-post table.

@@ -206,3 +206,21 @@ fn a_digger_latches_only_the_water_he_is_refused() {
     r.enter(0, ahead);
     assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
 }
+
+/// `Cell_TryEnter` (`00490000.c:270`) writes the surface before an elevation refusal (`:279-284`) and
+/// `BattleMan_Step` latches on its answer 2 (`00480000.c:6504-6507`). Ablation: `request_path` for
+/// `refuse_step` at the elevation test in `enter_cell` and this is red. (#398)
+#[test]
+fn a_digger_latches_the_water_he_is_refused_by_elevation() {
+    let mut r = fight(0x5EED);
+    let sim = r.fighters[0].sim;
+    let (x, y) = (r.fighters[0].x, r.fighters[0].y);
+    let ahead = Pos::new(x + 1, y);
+    let cell = y as usize * DIM + x as usize + 1;
+    r.occupant[cell] = None;
+    r.field.cells[cell].surface = crate::siege::SURFACE_WATER;
+    r.field.cells[cell].elevation = r.field.cells[cell - 1].elevation + 3;
+    r.sim.figures[sim].state = State::FillingMoat;
+    r.enter(0, ahead);
+    assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
+}

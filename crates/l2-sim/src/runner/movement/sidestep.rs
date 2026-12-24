@@ -238,7 +238,7 @@ impl BattleRunner {
     /// The **wait** is what makes the refusals mean anything: a man whose swap
     /// his own unit refuses stands a frame or two in formation and asks for no
     /// route.
-    pub(crate) fn friendly_step(&mut self, i: usize, other: usize) {
+    pub(crate) fn friendly_step(&mut self, i: usize, other: usize, dst: usize) {
         if self.is_alive(other) && self.unit_of(i) == self.unit_of(other) {
             // `cur.onRoute = 0`, `00480000.c:6444`, ahead of the call.
             self.fighters[i].path.clear();
@@ -256,8 +256,8 @@ impl BattleRunner {
                 _ => {}
             }
         }
-        // `local_10 = 3`, `00480000.c:6463`: the side-step, then the search.
-        self.request_path(i)
+        // `local_10 = 3`, `00480000.c:6463`: the digger's latch, else the side-step and the search.
+        self.refuse_step(i, dst)
     }
 
     /// **`BattleMen_SwapPlaces` (`0x0049005F`) as its answer**: 2 exchange, 0

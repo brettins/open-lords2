@@ -177,11 +177,11 @@ pub const WALL_ELEVATION: u8 = 1;
 /// `[V]` — the literal in the collapse routine.
 pub const BREACH_ELEVATION: u8 = 0;
 
-/// Hits one rampart patch absorbs before it becomes [`SURFACE_BAILEY`] and the
-/// counter resets. `g_wallHitsRampart` (`0x00554034`).
+/// The rampart counter a hit must pass (`5000 < g_wallHitsRampart`, `0x00554034`) for the patch to
+/// become [`SURFACE_BAILEY`] and the counter to reset.
 pub const RAMPART_HITS: u32 = 5_000;
-/// Hits the gate absorbs. `g_wallHitsGate` (`0x00568DA4`) — **one-shot**: it
-/// never resets, so a siege gets exactly one gate breach.
+/// The gate counter a hit must pass (`20000 < g_wallHitsGate`, `0x00568DA4`): it never resets, so
+/// a siege gets one gate breach.
 pub const GATE_HITS: u32 = 20_000;
 pub const RAM_HITS_PER_FRAME: u32 = 20;
 pub const WALL_HITS_PER_MAN: u32 = 1;
@@ -371,7 +371,7 @@ mod tests {
     fn a_man_on_the_rampart_chews_the_wall_and_a_man_on_the_ground_chews_the_gate() {
         let mut s = SiegeState::castle(1);
         assert_eq!(s.ramparts_breached, 0);
-        for _ in 0..RAMPART_HITS - 1 {
+        for _ in 0..RAMPART_HITS {
             assert_eq!(strike_wall(&mut s, SURFACE_BAILEY, false), WallBlow::Absorbed);
         }
         assert_eq!(strike_wall(&mut s, SURFACE_BAILEY, false), WallBlow::RampartBreached);
@@ -379,7 +379,7 @@ mod tests {
         assert_eq!(s.ramparts_breached, 1);
         assert_eq!(s.gate_hits, 0, "and the gate is untouched");
 
-        for _ in 0..RAMPART_HITS {
+        for _ in 0..=RAMPART_HITS {
             strike_wall(&mut s, SURFACE_BAILEY, false);
         }
         assert_eq!(s.ramparts_breached, 2);
@@ -416,14 +416,14 @@ mod tests {
     }
 
     #[test]
-    fn one_ram_opens_a_gate_in_a_thousand_frames_and_a_swordsman_needs_twenty_thousand() {
+    fn one_ram_opens_a_gate_in_a_thousand_and_one_frames_and_a_swordsman_needs_twenty_thousand_and_one() {
         let mut ram = SiegeState::castle(4);
         let mut frames = 0;
         while !ram.gate_breached {
             strike_wall(&mut ram, SURFACE_GROUND, true);
             frames += 1;
         }
-        assert_eq!(frames, 1_000);
+        assert_eq!(frames, 1_001, "20000 < 20 x 1001 and not 20 x 1000");
 
         let mut man = SiegeState::castle(4);
         let mut frames = 0;
@@ -431,8 +431,7 @@ mod tests {
             strike_wall(&mut man, SURFACE_GROUND, false);
             frames += 1;
         }
-        assert_eq!(frames, 20_000);
-        assert_eq!(frames / 1_000, RAM_HITS_PER_FRAME as i32);
+        assert_eq!(frames, 20_001, "20000 < hits, so the 20001st");
     }
 
     #[test]
@@ -443,6 +442,29 @@ mod tests {
         }
         assert!(s.gate_breached);
         assert_eq!(strike_wall(&mut s, SURFACE_GROUND, true), WallBlow::Absorbed);
+    }
+
+    /// `00480000.c:1546-1576`, `:1909-1929`. Ablation: score the rampart breach, or test the
+    /// ram's gate add against the breach instead of the counter, and a case below is red.
+    #[test]
+    fn a_rampart_adds_no_score_and_a_mans_hit_on_an_open_gate_adds_four_each_time() {
+        let mut s = SiegeState::castle(0);
+        s.rampart_hits = RAMPART_HITS;
+        let blow = strike_wall(&mut s, SURFACE_BAILEY, false);
+        assert_eq!((blow, wall_score(&s, blow, false)), (WallBlow::RampartBreached, 0));
+        s.rampart_hits = RAMPART_HITS;
+        let blow = strike_wall(&mut s, SURFACE_BAILEY, true);
+        assert_eq!((blow, wall_score(&s, blow, true)), (WallBlow::RampartBreached, 0));
+
+        s.gate_hits = GATE_HITS;
+        let blow = strike_wall(&mut s, SURFACE_GROUND, false);
+        assert_eq!((blow, wall_score(&s, blow, false)), (WallBlow::GateBreached, GATE_BREACH_SCORE));
+        for _ in 0..3 {
+            let blow = strike_wall(&mut s, SURFACE_GROUND, false);
+            assert_eq!((blow, wall_score(&s, blow, false)), (WallBlow::Absorbed, GATE_BREACH_SCORE));
+        }
+        let blow = strike_wall(&mut s, SURFACE_GROUND, true);
+        assert_eq!((blow, wall_score(&s, blow, true)), (WallBlow::Absorbed, 0), "a ram guards it");
     }
 
     #[test]

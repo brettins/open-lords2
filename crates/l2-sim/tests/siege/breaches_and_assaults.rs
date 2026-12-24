@@ -19,7 +19,7 @@ fn a_battering_ram_opens_the_gate_and_the_breach_reaches_the_order_layer() {
         siege::strike_wall(&mut s, siege::SURFACE_GROUND, true);
         frames += 1;
     }
-    assert_eq!(frames, 1_000, "one ram, one thousand frames");
+    assert_eq!(frames, 1_001, "one ram: 20000 < 20 x 1001");
 
     let field = siege::our_castle(1);
     let wall_cells = field.cells.iter().filter(|c| c.flags & FLAG_WALL != 0).count();

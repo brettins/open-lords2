@@ -191,49 +191,60 @@ impl World<'_> {
         self.ai.record(cur, Action::ToSecondTarget);
     }
 
-    /// The two weighted variants of `Missile_FindTarget` choose *where to
-    /// stand*, not what to shoot: one halves the score of an enemy carrying a
-    /// missile weapon and the other doubles it, and the chosen enemy's nearest
-    /// wall cell becomes the destination. **[I]** on the wall step — the
-    /// weighting is read from the binary, the "then stand beside him" is how
-    /// the callers use the result.
-    pub(crate) fn to_wall_near_target(&mut self, cur: usize, prefer_shooters: bool) {
-        let (sx, sy) = self.unit_pos(cur);
-        let mine = self.units.get(cur).owner;
+    /// `Missile_FindTargetPreferShooters` (`0x00495956`) and `Missile_FindTargetAvoidShooters`
+    /// (`0x00495C41`) for one man, range `0x28`, any unit: the enemy with the lowest weighted
+    /// Manhattan score under 160. A siege engine scores +35 and is skipped by a man with no missile
+    /// weapon; a digger scores a quarter, a shooter half (`prefer`) or double (`!prefer`). `[V]`
+    /// `unit.orderedTarget` is not read: an AI-owned unit never has one [I].
+    fn weighted_target(&self, man: usize, prefer_shooters: bool) -> Option<usize> {
+        let mine = self.figures[man].owner;
+        let &(sx, sy) = self.positions.get(man)?;
+        let shoots = |t: Troop| matches!(t, Troop::Crossbowmen | Troop::Archers | Troop::Catapults);
         let mut best: Option<(i32, usize)> = None;
         for (i, f) in self.figures.iter().enumerate() {
-            if !f.is_alive() || f.owner == mine || f.owner == 0 {
+            if f.state == State::Dead || f.owner == mine || f.owner == 0 {
                 continue;
             }
             let Some(&(x, y)) = self.positions.get(i) else { continue };
-            let mut score =
-                ((x as i32 - sx as i32).abs() + (y as i32 - sy as i32).abs()).min(160);
-            if f.state == State::FillingMoat {
-                score /= 4;
+            let (dx, dy) = ((x as i32 - sx as i32).abs(), (y as i32 - sy as i32).abs());
+            if dx > 0x28 || dy > 0x28 {
+                continue;
             }
-            let shooter = matches!(f.troop, Troop::Crossbowmen | Troop::Archers);
-            if shooter {
-                if prefer_shooters {
-                    score /= 2;
-                } else {
-                    score *= 2;
+            let mut score = dx + dy;
+            if f.troop.is_siege() {
+                if !shoots(self.figures[man].troop) {
+                    continue;
                 }
+                score += 35;
+            } else if f.state == State::FillingMoat {
+                score /= 4;
+            } else if matches!(f.troop, Troop::Crossbowmen | Troop::Archers) {
+                score = if prefer_shooters { score / 2 } else { score * 2 };
             }
-            if best.is_none_or(|(b, _)| score < b) {
+            if score < 160 && best.is_none_or(|(b, _)| score < b) {
                 best = Some((score, i));
             }
         }
+        best.map(|(_, i)| i)
+    }
+
+    /// `Order_ToWallNearPreferredTarget` (`0x0048CBA9`, `00480000.c:5185-5206`) and
+    /// `Order_ToWallNearAvoidedTarget` (`0x0048CCE3`): walk the unit's men in order and take the
+    /// first whose target has a surface-4 cell within **20** (`0x14`, elevation 4) of it. `[V]`
+    pub(crate) fn to_wall_near_target(&mut self, cur: usize, prefer_shooters: bool) {
+        let found = (0..self.figures.len())
+            .filter(|&m| self.figures[m].owner != 0 && self.figures[m].unit as usize == cur)
+            .find_map(|m| {
+                let t = self.weighted_target(m, prefer_shooters)?;
+                let (tx, ty) = self.positions[t];
+                self.find_cell_surface4(tx as i32, ty as i32, 20, 4)
+            });
         let action = if prefer_shooters {
             Action::ToWallNearPreferredTarget
         } else {
             Action::ToWallNearAvoidedTarget
         };
-        let Some((_, target)) = best else {
-            self.ai.record(cur, Action::DoNothing);
-            return;
-        };
-        let (tx, ty) = self.positions[target];
-        if let Some((wx, wy)) = self.find_cell_surface4(tx as i32, ty as i32, 5, 4) {
+        if let Some((wx, wy)) = found {
             self.set_target(cur, wx as i16, wy as i16);
             self.ai.record(cur, action);
         } else {

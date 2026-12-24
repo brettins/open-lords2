@@ -24,7 +24,7 @@ fn a_smashed_wall_joins_the_bailey_and_a_collapsed_one_does_not() {
     assert_eq!(siege::SURFACE_COLLAPSED, 9, "what Wall_Collapse leaves");
 
     let mut s = SiegeState::castle(2);
-    for _ in 0..siege::RAMPART_HITS - 1 {
+    for _ in 0..siege::RAMPART_HITS {
         siege::strike_wall(&mut s, SURFACE_BAILEY, false);
     }
     assert_eq!(

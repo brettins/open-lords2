@@ -73,3 +73,40 @@ fn the_tower_starts_its_search_from_a_dying_man() {
     let u = engine(&mut fx, Troop::SiegeTowers, &[(55, State::Dead), (2, State::Idle)]);
     assert_eq!(settle(&mut fx, u), (Action::ToCell, (30, 40)));
 }
+
+fn order_to_wall(fx: &mut Fixture, prefer: bool) -> (Action, (i16, i16)) {
+    let mut world = World {
+        units: &mut fx.units,
+        figures: &mut fx.figures,
+        positions: &fx.positions,
+        field: &fx.field,
+        ai: &mut fx.ai,
+    };
+    world.to_wall_near_target(fx.ai_unit, prefer);
+    let unit = fx.units.get(fx.ai_unit);
+    (fx.ai.last_action[fx.ai_unit], (unit.target_x, unit.target_y))
+}
+
+/// `Siege_FindCellSurface4(.., 0x14, 4)` (`00480000.c:5196-5206`, `:5238`) looks 20 cells round the enemy.
+/// Ablation: radius 5 in `to_wall_near_target` is `DoNothing`. (#407)
+#[test]
+fn the_wall_is_found_fifteen_cells_from_the_enemy() {
+    let mut fx = Fixture::new(Troop::Swordsmen, Troop::Swordsmen, 1);
+    fx.field.surface = vec![0u8; CELLS];
+    fx.field.elevation = vec![0u8; CELLS];
+    fx.field.surface[12 * DIM + 40] = 4;
+    assert_eq!(order_to_wall(&mut fx, true), (Action::ToWallNearPreferredTarget, (40, 12)));
+}
+
+/// `00480000.c:5190-5206` walks the unit's men in order and keeps the first whose target has a wall
+/// in reach; the first man's nearer enemy has none. Ablation: score the enemies from the unit's
+/// centre and search once, as before, and this is `DoNothing`. (#407)
+#[test]
+fn a_man_whose_enemy_has_no_wall_near_is_passed_over_for_the_next_man() {
+    let mut fx = Fixture::new(Troop::Swordsmen, Troop::Swordsmen, 2);
+    fx.positions = vec![(10, 50), (70, 50), (10, 45), (70, 40)];
+    fx.field.surface = vec![0u8; CELLS];
+    fx.field.elevation = vec![0u8; CELLS];
+    fx.field.surface[25 * DIM + 70] = 4;
+    assert_eq!(order_to_wall(&mut fx, false), (Action::ToWallNearAvoidedTarget, (70, 25)));
+}

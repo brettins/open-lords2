@@ -120,28 +120,14 @@ impl BattleRunner {
             let (a, b) =
                 (self.field.cells[src].elevation as i32, self.field.cells[dst].elevation as i32);
             if !crate::movement::can_step_elevation(a, b) {
-                self.request_path(i);
+                self.refuse_step(i, dst);
                 return false;
             }
         }
         // Cell_TryEnter 0x00490A44 00490000.c:285-286 reads `0x90` only on an empty cell [V]
         let refused = self.no_entry(dst);
         if self.occupant[dst].is_none() && refused {
-            // ```c
-            // if (state == 9 && DAT_004EEA94 == 2) {
-            //     man.field_0x190 = DAT_004EEAD4;   /* the cell it could not enter */
-            //     man.field_0x18F = 1;
-            //     return 0;
-            // }
-            // ```
-            if self.sim.figures[self.fighters[i].sim].state == State::FillingMoat
-                && self.field.cells[dst].surface == crate::siege::SURFACE_WATER
-            {
-                self.fighters[i].moat_cell = Some(dst as u32);
-                self.fighters[i].moat_load = 0;
-                return false;
-            }
-            self.request_path(i);
+            self.refuse_step(i, dst);
             return false;
         }
         match self.occupant[dst] {
@@ -155,7 +141,7 @@ impl BattleRunner {
                     // The swap, the wait and the side-step are one arm and are
                     // written together: [`Self::friendly_step`],
                     // `00480000.c:6442-6463`.
-                    self.friendly_step(i, other);
+                    self.friendly_step(i, other, dst);
                     false
                 } else if self.is_alive(other) {
                     // The 999 arm puts a pot in state 4 like anyone; it pours on its own Melee_Tick, step_one [V]
@@ -165,10 +151,26 @@ impl BattleRunner {
                     true
                 } else {
                     self.occupant[dst] = None;
+                    self.refuse_step(i, dst);
                     false
                 }
             }
         }
+    }
+
+    /// `BattleMan_Step` (`00480000.c:6504-6507`): `Cell_TryEnter` answered 2 or 3 (an elevation or
+    /// blocked-flag refusal, a friend who will not swap, a dead enemy on the cell). A state-9 man
+    /// whose refused cell is water (`DAT_004EEA94 == 2`, written before the verdict, `00490000.c:270`)
+    /// keeps it as his fill target; any other asks for a route. `[V]`
+    pub(crate) fn refuse_step(&mut self, i: usize, dst: usize) {
+        let digging = self.sim.figures[self.fighters[i].sim].state == State::FillingMoat;
+        if digging && self.field.cells[dst].surface == crate::siege::SURFACE_WATER {
+            self.fighters[i].path.clear();
+            self.fighters[i].moat_cell = Some(dst as u32);
+            self.fighters[i].moat_load = 0;
+            return;
+        }
+        self.request_path(i);
     }
 
     /// `BattleMan_Step`'s tail, `00480000.c:6581-6588`: `barred = 0; holdIt = 0; stepFlags &= ~1;
