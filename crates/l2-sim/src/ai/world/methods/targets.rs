@@ -202,9 +202,9 @@ impl World<'_> {
 
     /// `Missile_FindTargetPreferShooters` (`0x00495956`) and `Missile_FindTargetAvoidShooters`
     /// (`0x00495C41`) for one man, range `0x28`, any unit: a digger scores a quarter, a shooter half
-    /// (`prefer`) or double (`!prefer`). `[V]` `unit.orderedTarget` is not read: every AI order calls
-    /// `BattleUnit_Order` with no target, and only the UI (`00430000.c:7318`, `:7361`) and the
-    /// network replay (`00440000.c:6069`) set one [I].
+    /// (`prefer`) or double (`!prefer`). `[V]` `unit.orderedTarget` is not read, `[I]`: every AI order
+    /// calls `BattleUnit_Order` with no target, and only the UI (`00430000.c:7318`, `:7361`) and the
+    /// network replay (`00440000.c:6069`) set one.
     pub(crate) fn weighted_target(&self, man: usize, prefer_shooters: bool) -> Option<usize> {
         self.best_target(man, 0x28, 0, |f, score| {
             if f.state == State::FillingMoat {

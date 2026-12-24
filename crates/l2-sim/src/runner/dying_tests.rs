@@ -235,7 +235,7 @@ fn digger_at_water(r: &mut BattleRunner) -> (Pos, usize) {
 }
 
 /// `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6472`): a friend of another unit on the cell answers 3.
-/// Ablation: `request_path` for `refuse_step` at the tail of `friendly_step`.  (#398)
+/// Ablation: `request_path` for `refuse_step` at the tail of `friendly_step`. (#398)
 #[test]
 fn a_digger_latches_the_water_a_friend_of_another_unit_stands_on() {
     let mut r = fight(0x5EED);
@@ -250,7 +250,7 @@ fn a_digger_latches_the_water_a_friend_of_another_unit_stands_on() {
 }
 
 /// `BattleMan_Step` (`00480000.c:6481`, `:6502`): a dead enemy on the cell answers 3.
-/// Ablation: drop the `refuse_step` in the dead-enemy arm of `enter_cell`.  (#398)
+/// Ablation: drop the `refuse_step` in the dead-enemy arm of `enter_cell`. (#398)
 #[test]
 fn a_digger_latches_the_water_a_dead_enemy_lies_on() {
     let mut r = fight(0x5EED);

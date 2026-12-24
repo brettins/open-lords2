@@ -100,7 +100,7 @@ fn the_wall_is_found_eighteen_cells_from_the_enemy() {
 
 /// `00480000.c:5190-5206` walks the unit's men in order and keeps the first whose target has a wall
 /// in reach; the first man's nearer enemy has none. Ablation: score the enemies from the unit's
-/// centre and search once, as before, and this is `DoNothing`. (#407)
+/// centre and search once, and this is `DoNothing`. (#407)
 #[test]
 fn a_man_whose_enemy_has_no_wall_near_is_passed_over_for_the_next_man() {
     let mut fx = Fixture::new(Troop::Swordsmen, Troop::Swordsmen, 2);
