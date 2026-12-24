@@ -1,8 +1,8 @@
 use super::*;
 use l2_kingdom::map::flags;
 
-/// `County_FindDwellingPlots` (`0x00468C41`): the real game's county `+0x80` and `savedFrame` are
-/// ours from the map. Ablation: `w.tiles.saved_frame[i] = w.tiles.frame[i]` in `find_dwelling_plots`.
+/// `County_FindDwellingPlots` (`0x00468C41`): England's county `+0x80` and `savedFrame` in the real
+/// game's save equal what a new game sweeps from the map. Ablation: `w.tiles.saved_frame[i] = w.tiles.frame[i]` in `find_dwelling_plots`.
 #[test]
 fn england_s_dwelling_plots_and_their_ground_are_the_real_games() {
     let save = l2_testkit::england!();
@@ -20,8 +20,8 @@ fn england_s_dwelling_plots_and_their_ground_are_the_real_games() {
 }
 
 /// `Population_UpdateAll` (`0x00449EF3`) → `County_UpdateDwellings` (`0x004684C6`) in the opening
-/// season: every England county is under 601, so the real game's turn one has every plot razed,
-/// bit `0x10` cleared. Ablation: the `update_dwellings` loop in `population_update`.
+/// season: England turn one's save has every plot razed, bit `0x10` cleared [V], so every county
+/// was under 601 [I]. Ablation: the `update_dwellings` loop in `population_update`.
 #[test]
 fn a_new_games_opening_season_razes_every_plot_as_england_turn_one_shows() {
     let save = l2_testkit::england!();

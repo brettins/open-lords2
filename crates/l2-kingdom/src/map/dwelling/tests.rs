@@ -18,7 +18,7 @@ fn plotted() -> CampaignMap {
 
 /// Ablation: `(0x579, 2)` → `(0x578, 2)` and 1400 people want three.
 #[test]
-fn the_dwelling_count_follows_population_population_update_alls_five_bands() {
+fn the_dwelling_count_follows_population_update_alls_five_bands() {
     for (pop, n) in [(0, 0), (600, 0), (601, 1), (1000, 1), (1001, 2), (1400, 2), (1401, 3), (1600, 3), (1601, 4), (9999, 4)] {
         assert_eq!(dwellings_wanted(pop), n, "{pop} people");
     }
@@ -42,13 +42,13 @@ fn the_first_wanted_plots_are_built_and_the_rest_razed_back_to_their_ground() {
         assert_eq!(m.terrain[t], 0, "tile {t}");
         assert_eq!(m.flags[t] & flags::PLOT, 0, "tile {t}");
         assert_eq!(m.frame[t], ground, "tile {t}: savedFrame");
-        assert_eq!(m.bank[t], bank, "tile {t}: a boundary plot goes back to Roads");
+        assert_eq!(m.bank[t], bank, "tile {t}: Roads only on a boundary plot");
     }
     m.update_dwellings(&PLOTS, 0);
     assert_eq!((m.terrain[100], m.frame[100], m.bank[100]), (0, 6, 0x20), "a fall in population razes it");
 }
 
-/// Ablation: `terrain::DWELLING_BURNT => 0x12` → `=> terrain::DWELLING` and a burnt house is whole next season.
+/// Ablation: `terrain::DWELLING_BURNT => 0x12` → `=> terrain::DWELLING` and a burnt dwelling is whole next season.
 #[test]
 fn a_burnt_dwelling_is_rebuilt_over_three_seasons() {
     let mut m = plotted();
@@ -62,7 +62,7 @@ fn a_burnt_dwelling_is_rebuilt_over_three_seasons() {
     assert_eq!(seen, [(0x12, 0x3C), (0x11, 0x3C), (0x10, 0x3B), (0x10, 0x3B)]);
 }
 
-/// Ablation: `if t >= MAP_TILES` → `if t == 0` and tile 0 is never built.
+/// Ablation: `if t == 0 { continue }` at the head of the `update_dwellings` loop and tile 0 is never built.
 #[test]
 fn a_three_plot_county_builds_its_fourth_dwelling_on_tile_zero() {
     let mut m = plotted();

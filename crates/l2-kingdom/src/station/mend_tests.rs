@@ -37,7 +37,7 @@ fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     out
 }
 
-/// `merge_targets` (MAX_UNITS bytes) and `ai_rally` (9) are the last two sections.
+/// `merge_targets` (MAX_UNITS bytes), `ai_rally` (9) and `dwellings` are the last three sections.
 const AI_RALLY_BYTES: usize = 9;
 /// Version 41's `dwellings` with an empty `savedFrame` plane.
 const DWELLING_BYTES: usize = crate::county::MAX_COUNTIES * 8 + 4;

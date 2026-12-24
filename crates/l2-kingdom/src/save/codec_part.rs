@@ -664,8 +664,8 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   save still loads, with no merge target and its castle link mended (`station::mend`).
 /// * 40 — `g_aiRallyRequest` and its point, 9 bytes in a last section, `ai_rally` (B295, #32). A 37, 38
 ///   or 39 save still loads, with no request set.
-/// * 41 — county `+0x80`, the four dwelling plots, and the `savedFrame` plane (`+6`), 136 bytes and
-///   4 or 4,100 in a last section, `dwellings` (#429). An older save finds its plots again from the map.
+/// * 41 — county `+0x80`, the four dwelling plots (136 bytes), and the `savedFrame` plane (`+6`; 4 bytes
+///   empty, 4,100 full) in a last section, `dwellings` (#429). A 37 to 40 save finds its plots again from the map.
 pub const VERSION: u32 = 41;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.

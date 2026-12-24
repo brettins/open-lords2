@@ -131,8 +131,7 @@ impl MapScreen {
         out
     }
 
-    /// County_UpdateDwellings 0x004684C6 and Unit_BurnDwelling 0x00468AE2 write `frame` with `content`:
-    /// a plot is drawn from `bank` and [`l2_kingdom::map::dwelling_frame`], a razed one from `savedFrame`.
+    /// County_UpdateDwellings 0x004684C6 and Unit_BurnDwelling 0x00468AE2 write `frame` with `content`.
     fn add_dwelling_graphics(ctx: &Ctx, out: &mut campaign::Overrides) {
         use l2_kingdom::map::{dwelling_frame, flags, terrain};
         let slot = ctx.assets.slot(ctx.game.map_slot);

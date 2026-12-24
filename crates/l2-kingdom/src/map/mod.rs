@@ -125,7 +125,8 @@ pub struct CampaignMap {
     pub county: Vec<u8>,
     /// Byte `+3`, the frame `Map_DrawTile` (`0x004063C1`) blits. Empty unless read from a save [I].
     pub frame: Vec<u8>,
-    /// Byte `+6`, `savedFrame`: a dwelling plot's ground, which razing it puts back. Empty when unknown.
+    /// Byte `+6`, `savedFrame`: `County_FindDwellingPlots` (`0x00468C41`) copies a plot's `frame` here and razing puts it back.
+    /// Empty unless a save or a new game fills it.
     pub saved_frame: Vec<u8>,
 }
 

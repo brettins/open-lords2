@@ -4,7 +4,7 @@ use super::*;
 /// County `+0x80`, four `i32` slots ending on `fieldProgress` at `+0x90`.
 pub const DWELLING_PLOTS: usize = 4;
 
-/// `Population_UpdateAll` (`0x00449EF3`): `pop < 0x259` → 0 … `< 0x641` → 3, else 4. [V] its five calls.
+/// [V] `Population_UpdateAll` (`0x00449EF3`) makes five `County_UpdateDwellings` calls: `pop < 0x259` → 0 … `< 0x641` → 3, else 4.
 const DWELLINGS_BY_POPULATION: [(i32, usize); DWELLING_PLOTS] =
     [(0x259, 0), (0x3E9, 1), (0x579, 2), (0x641, 3)];
 
@@ -15,7 +15,7 @@ pub fn dwellings_wanted(population: i32) -> usize {
         .map_or(DWELLING_PLOTS, |&(_, n)| n)
 }
 
-/// `0x3B` beside `0x10`, `0x3C` beside `0x11`/`0x12` (`County_UpdateDwellings`) and `0x13` (`Unit_BurnDwelling`).
+/// `0x3B` beside `0x10`, `0x3C` beside `0x11`/`0x12` (`County_UpdateDwellings`) and `0x13` (`Unit_BurnDwelling`, `0x00468AE2`).
 pub fn dwelling_frame(content: u8) -> u8 {
     if content == terrain::DWELLING {
         0x3B
@@ -44,6 +44,7 @@ impl CampaignMap {
 
     /// `County_UpdateDwellings` (`0x004684C6`). Slot 3 of a three-plot county is tile 0, raised
     /// and razed like the rest: the original has no zero guard [V].
+    /// [D] `frame` and `savedFrame` are used only where the map carries them; a new game draws from the file.
     pub fn update_dwellings(&mut self, plots: &[u16; DWELLING_PLOTS], wanted: usize) {
         for (slot, &plot) in plots.iter().enumerate() {
             let t = plot as usize;
@@ -60,9 +61,8 @@ impl CampaignMap {
                     *f = dwelling_frame(content);
                 }
             } else {
-                // `bVar1` is the flags byte read before `flags &= 0xEF`.
+                // 00460000.c:5538, 5566: `bVar1` is the flags byte read before `flags &= 0xEF`.
                 let boundary = self.flags[t] & flags::BOUNDARY != 0;
-                // [D] `frame = savedFrame` only where both planes are carried; a new game draws from the file.
                 if let (Some(f), Some(&saved)) = (self.frame.get_mut(t), self.saved_frame.get(t)) {
                     *f = saved;
                 }

@@ -902,9 +902,9 @@ with as few separate process spawns as possible, and take the memory dumps
   `content`. `County_UpdateDwellings` (`0x004684C6`) is then called once per county per
   season from `Population_UpdateAll` with a count banded on population: **0 dwellings below
   601, 1 below 1001, 2 below 1401, 3 below 1601, 4 above**. Each of the first *n* plots steps
-  `content` one size up the ladder `0x13 → 0x12 → 0x11 → 0x10` (frame `0x3B` beside `0x10`,
-  `0x3C` beside `0x11` and `0x12`), moves the tile to the Town bank with the overlay
-  bit, and sets `flags` bit `0x10`; every plot beyond *n* is razed — `frame` restored from
+  `content` up the ladder `0x13 → 0x12 → 0x11 → 0x10`, any other `content` going straight to
+  `0x10` (frame `0x3B` beside `0x10`, `0x3C` beside `0x11` and `0x12`); it moves the tile to the
+  Town bank with the overlay bit and sets `flags` bit `0x10`. Every plot beyond *n* is razed — `frame` restored from
   `savedFrame`, bank cleared back to base, `flags` bit `0x10` cleared, `content` zeroed.
   `Unit_BurnDwelling` is the inverse, driving one plot from `0x10` straight back to `0x13`.
 **The count is the storage:** the loop has no bound check and the four

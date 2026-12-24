@@ -1,9 +1,9 @@
 use super::*;
 use l2_kingdom::tables::Tables;
 
-/// `County_UpdateDwellings` (`0x004684C6`) at End Turn: every dwelling plot of every pair's after
-/// save, content, plot bit and bank, is ours. Ablation: the `update_dwellings` loop in
-/// `population_update`: battle 3->4 county 1 crosses 601 and its dwelling stays unbuilt.
+/// `County_UpdateDwellings` (`0x004684C6`) at End Turn: content, plot bit and bank of every dwelling
+/// plot equal each pair's after save. Ablation: the `update_dwellings` loop in `population_update`:
+/// battle 3->4 county 1 crosses 601 and its dwelling stays unbuilt.
 #[test]
 fn every_pairs_dwellings_after_end_turn_are_the_original_s() {
     if l2_testkit::fixtures_dir().is_none() {

@@ -206,7 +206,7 @@ fn the_county_panels_three_numbers_survive_the_import() {
 
 
 /// `County_UpdateDwellings` (`0x004684C6`) over every real save: the built plots are the first n,
-/// and raising n again rewrites none of the real game's bytes. Ablation: `| DWELLING_BANK` dropped.
+/// and running it again with n changes no byte of the map. Ablation: `BANK_TOWN` → `BANK_ROADS` in `update_dwellings`.
 #[test]
 fn every_save_s_dwellings_are_what_county_update_dwellings_leaves() {
     use l2_kingdom::map::{flags, terrain};

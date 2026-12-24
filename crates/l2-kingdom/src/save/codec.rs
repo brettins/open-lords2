@@ -109,7 +109,8 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
         kingdom.campaign.map.saved_frame = reader.raw(frames)?.to_vec();
     } else {
         // No release before 41 cleared a plot bit, so `County_FindDwellingPlots` (`0x00468C41`)'s sweep
-        // finds them all. [I] A `.sav` imported and saved before 41 loses its razed plots: the original cleared their bit.
+        // finds them all. [I] Not for a `.sav` imported and saved before 41: the original cleared the bit on a razed
+        // plot, and that slot stays tile 0.
         let Kingdom { counties, campaign, county_count, .. } = &mut kingdom;
         for id in 1..=*county_count {
             counties[id].dwelling_plots = campaign.map.find_dwelling_plots(id as u8);

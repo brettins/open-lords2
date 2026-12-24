@@ -407,8 +407,8 @@ events move people.
 
 **Dwellings on the campaign map follow the population** at the end of each season: none below
 601 people, then one, two, three and four at 601, 1,001, 1,401 and 1,601, on the county's four
-fixed plots in order. A county that shrinks loses them in reverse. A dwelling an enemy army
-burnt is rebuilt over three seasons.
+fixed plots in order. A county that shrinks loses them in reverse. A dwelling an army burnt
+in a county not its own is rebuilt over three seasons, if the county still has the people for it.
 
 **Migration** moves people between neighbouring counties, driven by the happiness gap. The
 formula makes small gaps produce *nothing*: a county at 72 next to one at 77 moves nobody at
