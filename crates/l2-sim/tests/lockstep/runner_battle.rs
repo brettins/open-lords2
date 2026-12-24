@@ -85,6 +85,7 @@ impl Simulation for RunnerNetBattle {
             out.u8(f.moat_load);
             out.u8(f.polar);
             out.u8(f.hand);
+            out.bool(f.route_spent);
             // **How long the body has lain here** — `+0x173`, stepped by the
             // corpse state's own tick. Simulation state, not a picture:
             //

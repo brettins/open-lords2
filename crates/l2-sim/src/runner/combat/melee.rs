@@ -73,6 +73,11 @@ impl BattleRunner {
     pub(crate) fn step_at_enemy(&mut self, i: usize, other: usize) {
         let (a, b) = (self.fighters[i].sim, self.fighters[other].sim);
         let fighting = self.sim.figures[b].state == State::Melee;
+        // [V] BattleMan_Step 0x0048F1DD `onRoute = 0`: this man `00480000.c:6484`, the other when `state != 4` (melee) `:6492`
+        self.fighters[i].drop_route();
+        if !fighting {
+            self.fighters[other].drop_route();
+        }
         let ua = self.unit_of(i);
         self.join_melee(ua);
         if !fighting {
@@ -165,7 +170,7 @@ impl BattleRunner {
     pub(crate) fn refuse_step(&mut self, i: usize, dst: usize) {
         let digging = self.sim.figures[self.fighters[i].sim].state == State::FillingMoat;
         if digging && self.field.cells[dst].surface == crate::siege::SURFACE_WATER {
-            self.fighters[i].path.clear();
+            self.fighters[i].drop_route();
             self.fighters[i].moat_cell = Some(dst as u32);
             self.fighters[i].moat_load = 0;
             return;
@@ -193,6 +198,8 @@ impl BattleRunner {
         f.y = next.y;
         if f.path.last() == Some(&next) {
             f.path.pop();
+            // `BattleMan_NextPathDir` (`0x00491A34`) spends the waypoint when it is chosen; `onRoute` stays set until its next 8 [I]
+            f.route_spent = f.path.is_empty();
         }
         f.barred = 0;
         f.hold = 0;

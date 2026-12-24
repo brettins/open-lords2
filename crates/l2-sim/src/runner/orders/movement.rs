@@ -104,7 +104,7 @@ impl BattleRunner {
         self.sim.figures[sim].state = new_state;
         let f = &mut self.fighters[fighter];
         if f.target != dest {
-            f.path.clear();
+            f.drop_route();
             f.barred = 0;
         }
         f.target = dest;
@@ -286,6 +286,10 @@ impl BattleRunner {
         }
 
         if let Some(enemy) = self.adjacent_enemy(i) {
+            self.fighters[i].drop_route();
+            if self.sim.figures[self.fighters[enemy].sim].state != State::Melee {
+                self.fighters[enemy].drop_route();
+            }
             let (ex, ey) = (self.fighters[enemy].x as i32, self.fighters[enemy].y as i32);
             {
                 let f = &mut self.fighters[i];
@@ -304,10 +308,19 @@ impl BattleRunner {
             return;
         }
 
+        // [I] A spent route: `BattleMan_NextPathDir` answers 8, `BattleMan_Step` clears `onRoute` and does not move (`00480000.c:6422-6430`, `:6604`); arrival is seen only after (`:6601`).
+        // A man in state 17 (shooting) reaches `BattleMan_Step` through its own handler (`:2003`), so he spends the route once that has run. A pot beside the man is struck first (`:6416-6421`).
+        let spent = self.fighters[i].route_spent && !(troop.index() < 7 && self.adjacent_oil(i).is_some());
+
         if self.sim.figures[self.fighters[i].sim].state == State::Shooting {
             // **State 17 is its own handler.** It never reaches
             // `BattleMan_FireMissile`; it decides for itself whether to walk.
             if !self.close_to_attack_tick(i) {
+                return;
+            }
+            if spent {
+                self.fighters[i].route_spent = false;
+                self.stand(i);
                 return;
             }
             if self.fighters[i].at_target() {
@@ -315,6 +328,10 @@ impl BattleRunner {
                 self.fighters[i].progress = Progress::default();
                 return;
             }
+        } else if spent {
+            self.fighters[i].route_spent = false;
+            self.stand(i);
+            return;
         } else if self.fighters[i].at_target() {
             self.stand(i);
             self.fighters[i].progress = Progress::default();

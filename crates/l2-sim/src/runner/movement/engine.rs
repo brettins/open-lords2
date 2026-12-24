@@ -27,9 +27,9 @@ impl BattleRunner {
         let Some(dir) = facing_from_delta(next.x as i32 - x as i32, next.y as i32 - y as i32) else {
             return;
         };
-        // [D] ours: a save from before #239 may hold a route; `BattleMan_SetPath` (`:6559`) is
-        // never reached for an engine, so `onRoute` is 0 in the original
-        self.fighters[i].path.clear();
+        // [V] `BattleMan_SetPath` (`0x00472875`, called at `00480000.c:6559`) is never reached for an engine, so `onRoute` is 0.
+        // [D] ours: a save from before #239 may hold a route
+        self.fighters[i].drop_route();
         match self.engine_edge(i, dir) {
             Edge::Clear => {
                 self.fighters[i].hand = 0;

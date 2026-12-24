@@ -364,6 +364,8 @@ impl BattleRunner {
                 self.units.get_mut(unit).halted = true;
             }
             self.sim.figures[sim].state = State::Chasing;
+            // [V] `Order_ChargeNearest` (`0x0048C8AF`) `onRoute = 0`, `00480000.c:5111`
+            self.fighters[i].drop_route();
         }
     }
 

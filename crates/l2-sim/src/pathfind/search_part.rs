@@ -75,6 +75,8 @@ pub fn search_with(scratch: &mut Scratch, grid: &Grid, start: Pos, dest: Pos) ->
     Search { outcome, cost }
 }
 
+/// `Path_Extract` (`0x00472392`, `00470000.c:1068-1083`) [V]: neighbours in facing order, the
+/// running best starts at the cell's own cost, a tie takes the neighbour on `Dir_FromDelta` toward the start.
 pub fn extract(grid: &Grid, s: &Search, start: Pos, dest: Pos) -> Vec<Pos> {
     if s.outcome != Outcome::Found {
         return Vec::new();
@@ -83,27 +85,38 @@ pub fn extract(grid: &Grid, s: &Search, start: Pos, dest: Pos) -> Vec<Pos> {
     let mut cur = dest.index();
     let si = start.index();
 
-    while cur != si && path.len() < MAX_WAYPOINTS {
+    while cur != si {
+        // [V] 0x96 waypoints answer 150, no route, reached or not (`00470000.c:1126-1127`, `00480000.c:6558`)
+        if path.len() >= MAX_WAYPOINTS {
+            return Vec::new();
+        }
         path.push(Pos::new((cur % DIM) as u8, (cur / DIM) as u8));
+        let (cx, cy) = ((cur % DIM) as i32, (cur / DIM) as i32);
+        let toward = crate::facing::dir_from_delta(start.x as i32 - cx, start.y as i32 - cy);
         let mut best: Option<usize> = None;
-        for (dx, dy) in NEIGHBOURS {
-            let nx = (cur % DIM) as i32 + dx;
-            let ny = (cur / DIM) as i32 + dy;
+        let mut best_cost = cost_of(s, cur);
+        for (dir, (dx, dy)) in crate::facing::FACING_DELTA.into_iter().enumerate() {
+            let (nx, ny) = (cx + dx, cy + dy);
             if nx < 0 || ny < 0 || nx >= DIM as i32 || ny >= DIM as i32 {
                 continue;
             }
             let n = ny as usize * DIM + nx as usize;
-            if cost_of(s, n) == 0 || cost_of(s, n) >= OCCUPIED || !grid.step_allowed(cur, n) {
+            let c = cost_of(s, n);
+            if c == 0 || c >= OCCUPIED || !grid.step_allowed(cur, n) {
                 continue;
             }
-            if best.is_none() || cost_of(s, n) < cost_of(s, best.unwrap()) {
+            if c < best_cost || (c == best_cost && Some(dir as u8) == toward) {
                 best = Some(n);
+                best_cost = c;
             }
         }
         match best {
-            Some(n) if cost_of(s, n) < cost_of(s, cur) => cur = n,
-            _ => return Vec::new(),
+            Some(n) => cur = n,
+            None => return Vec::new(),
         }
+    }
+    if path.len() >= MAX_WAYPOINTS {
+        return Vec::new();
     }
     path.reverse();
     path

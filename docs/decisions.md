@@ -13610,13 +13610,13 @@ Tests: `tests/right_column/overlays_part.rs`, `tests/screens_map/structures_test
 **C327 — A man or engine with no route turns by the sign of each axis, not a snap to a straight line past 2:1 (#379).**
 `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6423`), `BattleMan_NextPathDir` (`0x00491A34`) and `BattleMan_PickStepDir` (`FUN_004904EC`, `00490000.c:107`) all take their direction from `Dir_FromDelta`
 (`0x0046F434`), the sign of each axis `[V]`. `dir_from_delta` is that; `next_step` and the men's side-step use it. `Path_LineIsClear` (`0x004710F2`, `00470000.c:467-500`) seeds its walk the same way, so `Grid::walk_line` uses it too `[V]`. `facing_from_delta` snaps to a straight line past 2:1 and stays for missiles
-(`Missile_Spawn` takes `Dir_FromDelta`, `00460000.c:8682`, then `Missile_SetupLine` snaps it, B324), the oil stream and the melee turn; `[I]` none of those is read further. `[I]` when a route runs out the original
-spends one frame on `BattleMan_NextPathDir`'s 8 before the no-route arm (`00480000.c:6604`); ours takes the arm at once.
+(`Missile_Spawn` takes `Dir_FromDelta`, `00460000.c:8682`, then `Missile_SetupLine` snaps it, B324), the oil stream and the melee turn; `[I]` none of those is read further.
 Effect: a man ten cells east and one south goes south-east first. The 848-man siege ends three ways by seed (85-110): a break-in, the besieger annihilated, or a stall (#395).
 `the_same_besieger_breaks_into_an_idle_garrison…` pins seed 96, a break-in; its old seed 99 broke in under the snap and ends in annihilation now. Traced at seeds 90 and 97: a man's route starts inside a
 parked ram's 3 x 3 and is refused every 64 frames, `[V]` in our run; the other five stalls are not traced, and the original is `[I]`, though `Path_BuildTerrainTemplate` (`0x00471C1F`) keeping `0x80` out of the path
-map is `[V]`. The "bleeds the besieger" assertion went with the seed: seed 96 leaves most of the groups alive. Filed: the one-frame wait after a route runs out, `[I]` (#399); the tie-break of `Path_Extract` (#400).
-Tests: `facing::tests`, `runner/movement/tests_march.rs`, `pathfind/tests_part.rs`, `engine_step_tests.rs`, each ablated.
+map is `[V]`. The "bleeds the besieger" assertion went with the seed: seed 96 leaves most of the groups alive. Followed up: a spent route gives the man a standing frame `[I]` (`Fighter::route_spent`: `onRoute` still set when `BattleMan_NextPathDir` answers 8, `00480000.c:6422-6430`, `:6604`; #399), and
+`Path_Extract` walks the neighbours in facing order and on a tie takes the one `Dir_FromDelta` names toward the start (`00470000.c:1068-1083`, `[V]`; #400). `route_spent` rides bit 6 of the `polar` byte, so an older save reads 0.
+Tests: `facing::tests`, `runner/movement/tests_march.rs`, `pathfind/tests_part.rs`, `engine_step_tests.rs`, `tests_route_end.rs`, `pathfind/tests_extract.rs`, each ablated.
 
 **C328 — A route is planned round an engine's eight neighbours, as `Path_BuildBlockedMap` does (#395).**
 `Path_BuildBlockedMap` (`0x00471F45`, `00470000.c:909-954`) writes 998 on the eight cells around every engine with an owner, whoever owns it,

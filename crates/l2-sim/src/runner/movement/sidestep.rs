@@ -108,7 +108,7 @@ impl BattleRunner {
         // (`0x0048F1DD`) clears it as the first statement under `local_10 == 2
         // || local_10 == 3`, before `FUN_004904EC`, and again before
         // `BattleMen_SwapPlaces` in the friendly arm. **[V]**, decompiled.
-        self.fighters[i].path.clear();
+        self.fighters[i].drop_route();
         // **The side-step comes first** — before the cooldown, before `barred`,
         // before any search: `DAT_00554474 = FUN_004904EC(); if (DAT_00554474
         // != 8) local_10 = 1;`, and `local_10 == 1` is the tail that moves him.
@@ -253,7 +253,7 @@ impl BattleRunner {
     pub(crate) fn friendly_step(&mut self, i: usize, other: usize, dst: usize) {
         if self.is_alive(other) && self.unit_of(i) == self.unit_of(other) {
             // `cur.onRoute = 0`, `00480000.c:6444`, ahead of the call.
-            self.fighters[i].path.clear();
+            self.fighters[i].drop_route();
             match self.swap_verdict(i, other) {
                 2 => return self.swap_places(i, other),
                 0 => {
