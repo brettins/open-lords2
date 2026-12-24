@@ -6,7 +6,8 @@ impl Machine {
     /// `Screen_FrameInput` (`0x0042FF10`): a non-zero `Map_EdgeScroll` (`0x00432221`) ends the frame's
     /// input on the campaign map (`00420000.c:6791-6793`; the move-order arm `0x10`, `:7325`) and, past
     /// `Menu_OpenDropdown`, on the battlefield `0x29` (`:7421`) [V]. It returns 1 for any pointer edge,
-    /// whether or not the throttle let the step through. Mouse-up events pass; `Click`, `DoubleClick`, `RightClick` and `RightPress` are the button events. #132.
+    /// whether or not the throttle let the step through. Mouse-up events pass `[D]`: the original's
+    /// release handlers do not run on an edge frame, but ours also end held presses (C325). #132.
     pub(super) fn edge_ends_input(&self, event: Event, shown: (i32, i32), ctx: &Ctx) -> bool {
         let (Event::Click { x, y }
         | Event::DoubleClick { x, y }

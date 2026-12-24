@@ -73,7 +73,8 @@ impl Screen for TipScreen {
 
     /// `FUN_004323FE` → `Minimap_Click` (`0x0043253A`) picks the county under the pointer; that is the map's
     /// half, by [`Transition::Pass`] elsewhere. Here the byte drops and the window stands. A right press
-    /// never hits: `Minimap_Click` opens `if (g_mouseRightPressed == 0)` (`00430000.c:268`) [V]. #125.
+    /// never hits: `Minimap_Click` opens `if (g_mouseRightPressed == 0)` (`00430000.c:268`) [V].
+    /// [D] It does not select the county or recentre the map (`:281-284`); C325.
     ///
     // arm: 0x0042FF10/minimap-under-a-tip left-press
     fn on_minimap(&mut self, ctx: &mut Ctx) -> Option<Transition> {

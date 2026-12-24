@@ -1,20 +1,27 @@
 {
-  "reviewed": "0672cecc9eb2e2b01721fdf009fd966784c2f35f",
+  "reviewed": "baa25f42a507c6513dd373addb38ea33de1d3b4e",
   "date": "2026-12-23",
   "behaviours": [
     {
       "file": "crates/l2-game/src/turn_clock/screens.rs",
-      "line": 42,
+      "line": 41,
       "address": "0x0042FF10",
       "verdict": "match",
       "note": ""
     },
     {
-      "file": "crates/l2-game/src/screen/screen.rs",
-      "line": 129,
+      "file": "crates/l2-game/src/turn_clock/screens.rs",
+      "line": 46,
       "address": "0x0042FF10",
-      "verdict": "match",
-      "note": ""
+      "verdict": "departure",
+      "note": "[D]: Leave, NetHalt, NetWait, Help, Experience and Options(Battlefield) do not pass, though 0x1E, 0x31 and 0x43 fall through to the epilogue."
+    },
+    {
+      "file": "crates/l2-game/src/screen/screen.rs",
+      "line": 126,
+      "address": "0x0042FF10",
+      "verdict": "mismatch",
+      "note": "Ours tests the raster before the screen's own handler; the original runs Screen_HandleInput (widget tables for 0x0F, 0x11, 0x1D, 0x1E) and the arm first, and only then the epilogue's Minimap_Click."
     },
     {
       "file": "crates/l2-game/src/screen/machine/minimap.rs",
@@ -35,28 +42,35 @@
       "line": 79,
       "address": "0x0043253A",
       "verdict": "mismatch",
-      "note": "Under 0x27 a Minimap_Click hit selects the county, calls Map_CentreOnTile and sets g_screenId = 0; ours unhosts the tip and returns Stay with no selection or recentre."
+      "note": "Minimap_Click selects the county and calls Map_CentreOnTile; ours drops the press. C325 records this, but tip.rs cites neither [D] nor C325."
     },
     {
       "file": "crates/l2-game/src/screen/machine/edge.rs",
-      "line": 22,
+      "line": 11,
+      "address": "0x00432221",
+      "verdict": "mismatch",
+      "note": "Map_EdgeScroll returns 1 for any pointer edge, whatever the buttons, and ends the frame, so left-release consumers (Map_Click 00420000.c:6811, Battle_DragSelect/Battle_OrderClicked :7421) do not run; ours lets Release through to them."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/edge.rs",
+      "line": 28,
       "address": "0x00432221",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screen/machine/edge.rs",
-      "line": 13,
+      "line": 20,
       "address": "0x00432221",
-      "verdict": "mismatch",
-      "note": "On 0x29 a non-zero Map_EdgeScroll (00420000.c:7421) ends the frame for any button, right release included; ours sets on_field false for right events so the battlefield's RightClick arm still runs at an edge."
+      "verdict": "departure",
+      "note": "[D] C300: a pointer outside the shown columns is no edge."
     },
     {
-      "file": "crates/l2-game/src/screen/machine/edge.rs",
-      "line": 32,
-      "address": "0x00432221",
-      "verdict": "mismatch",
-      "note": "Passes the press unfiltered; scroll_dir drops a pointer outside the shown columns as no edge (C300), so a press there is swallowed on a frame that does not scroll."
+      "file": "crates/l2-game/src/screen/machine/turns.rs",
+      "line": 120,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
     },
     {
       "file": "crates/l2-game/src/screen/machine_struct.rs",
