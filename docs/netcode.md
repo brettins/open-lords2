@@ -1509,8 +1509,20 @@ seated as the lowest free number with its padding kept, and the joiner is told i
 the name it typed; any other held name, digits or not, is still `NoSeat::Name`. `[D]` #241: the end-of-game words are ours (`L2.eng` 224 and 258 carry
 only the letters). A joiner reads "<host> was defeated." when the host's realm fell and "<host>
 ended the game." otherwise; the host reads "<name> left." and, only when a realm is left for the
-computer, "The computer now plays their realm."
-The id is not authentication (v1 has none, above).
+computer, "The computer now plays their realm." `[D]` #172: a joiner removed for a refused tick reads
+"<name> was removed." with the same second line, and the removed joiner's stopped box says "That
+game went on without you: the computer plays your realm now." (`NoSeat::Retired`).
+The id is not authentication (v1 has none, above). `[D]` #172: the id is not sent either. The
+room's roster, `Start` and `Rejoin` carry `SavedRealm::owner` as zeros, and the saves in `Start`,
+`Resync` and `Rejoin` have their `owners` cleared (`save::encode_anonymous`); only the host holds
+the ids it seats by, so a peer has no rival's id to copy. One connection holds one seat
+(`LobbyError::AlreadySeated`). A joiner whose tick the session refuses (`SessionError`, now also
+more than `MAX_ACKS` acks, an ack for a tick at or after the packet's own, or a repeated command
+sequence number) loses its seat to the computer (`Live::remove_seat`), as a leave does; the others
+play on. A joiner's own protocol `Halt` is a lost connection: the host waits, as for a lost connection, and
+the joiner may rejoin. A tick claiming the host's own seat is refused like one claiming another
+peer's (#28). `[I]` an ack carrying a wrong state hash still forces a resync, as a real divergence
+does: the host cannot tell them apart.
 
 ### Continuing a saved game (C263)
 

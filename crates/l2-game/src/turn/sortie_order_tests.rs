@@ -36,12 +36,10 @@ fn world() -> (Game, usize, usize) {
     (g, garrison, besieger)
 }
 
-/// `Season_Advance` fights its sortie before `Units_Tick` (004b0000.c:6940, 00490000.c:4718): the winner is charged
-/// `moveAllowance - 1` on the allowance it held going in, before the sweep's `Army_Tick` rewrites it. Ours keeps that charge
-/// where the original's `Units_ResetMoves` wipes it (issue #382); the test pins the order only. Ablation: `raise_sorties(..,
-/// &seasonal_sorties(..))` after `sweep_units()`.
+/// `Season_Advance` fights its sortie before `Units_Tick` and `Units_ResetMoves` (004b0000.c:6940, 00490000.c:4718-4720):
+/// the winner's charge (`004a0000.c:4736`) is wiped by the reset [V]. Ablation: `finish_season` before `raise_sorties` in `run_phase_tick`.
 #[test]
-fn a_season_sortie_is_fought_before_the_sweep_rewrites_the_allowance() {
+fn a_season_sortie_winner_starts_the_season_with_no_moves_used() {
     let (mut g, garrison, besieger) = world();
     for (id, men) in [(garrison, 400), (besieger, 30)] {
         let u = g.kingdom.campaign.units.get_mut(id).unwrap();
@@ -57,5 +55,5 @@ fn a_season_sortie_is_fought_before_the_sweep_rewrites_the_allowance() {
 
     assert!(g.kingdom.campaign.units.get(besieger).is_none(), "the besieger lost");
     let won = g.kingdom.campaign.units.get(garrison).expect("the garrison won");
-    assert_eq!(won.moves_used, 4, "charged on the allowance it held going in");
+    assert_eq!(won.moves_used, 0, "the season's reset wiped the sortie's charge");
 }

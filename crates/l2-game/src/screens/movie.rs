@@ -54,6 +54,8 @@ pub struct MovieScreen {
     film: Film,
     state: State,
     redraw: bool,
+    pressed: bool,
+    waited_for_speech: bool,
 }
 
 impl MovieScreen {
@@ -71,7 +73,7 @@ impl MovieScreen {
     /// because the setup page fires that item on the release as the original
     /// does.
     pub fn new(film: Film) -> MovieScreen {
-        MovieScreen { film, state: State::Unopened, redraw: true }
+        MovieScreen { film, state: State::Unopened, redraw: true, pressed: false, waited_for_speech: false }
     }
 
     pub fn film(&self) -> Film {
@@ -101,6 +103,12 @@ impl MovieScreen {
         }
     }
 
+    /// B299 `[D]`, #307: fixed, a release whose press the film never saw (the click began on the map,
+    /// while the next message waited for the speech) does not skip it; the original skips on any release, `Screen_FrameInput` `0x0042FF10`.
+    fn release_counts(&mut self) -> bool {
+        std::mem::take(&mut self.pressed) || !self.waited_for_speech
+    }
+
     fn open(&mut self, ctx: &mut Ctx) {
         if !matches!(self.state, State::Unopened) {
             return;
@@ -122,6 +130,7 @@ impl MovieScreen {
         // B299 [D], #304: a film with no clip (`Film::voice`) leaves a line already spoken its wait.
         if self.film.voice().is_some() {
             ctx.game.films.speech_wait = self.speech_wait(ctx);
+            self.waited_for_speech = ctx.game.presentation_quirks.film_waits_for_speech;
         }
         self.redraw = true;
     }
@@ -171,10 +180,16 @@ impl Screen for MovieScreen {
             return Transition::Pass;
         }
         match event {
+            Event::Click { .. } | Event::RightPress { .. } => {
+                self.pressed = true;
+                Transition::Stay
+            }
+            // [D] ours, #307: a second quick click arrives as a double click and no release follows it.
+            Event::DoubleClick { .. } if self.waited_for_speech => self.skip(ctx),
             // arm: 0x0042FF10/film-skip-right-release right-release
-            Event::RightClick { .. } => self.skip(ctx),
+            Event::RightClick { .. } if self.release_counts() => self.skip(ctx),
             // arm: 0x0042FF10/film-skip-left-release left-release
-            Event::Release { .. } => self.skip(ctx),
+            Event::Release { .. } if self.release_counts() => self.skip(ctx),
             // `DAT_004EABB4` is set on every `WM_KEYDOWN`, whichever key.
             //
             // arm: 0x0042FF10/film-skip-key key

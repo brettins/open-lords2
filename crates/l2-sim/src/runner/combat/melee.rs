@@ -134,7 +134,9 @@ impl BattleRunner {
             //     return 0;
             // }
             // ```
-            if self.sim.figures[self.fighters[i].sim].state == State::FillingMoat {
+            if self.sim.figures[self.fighters[i].sim].state == State::FillingMoat
+                && self.field.cells[dst].surface == crate::siege::SURFACE_WATER
+            {
                 self.fighters[i].moat_cell = Some(dst as u32);
                 self.fighters[i].moat_load = 0;
                 return false;

@@ -13,6 +13,7 @@ pub struct SavedRealm {
     pub realm: u8,
     pub name: String,
     pub shield: u8,
+    /// not-encoded: the wire carries zeros (#172); the host keeps the id it seats by.
     pub owner: [u8; 16],
 }
 
@@ -21,7 +22,8 @@ impl Encode for SavedRealm {
         out.u8(self.realm);
         out.str(&self.name);
         out.u8(self.shield);
-        out.raw(&self.owner);
+        // [D] #172: the host keeps the ids; a roster that carries them lets a peer copy a rival's.
+        out.raw(&[0; 16]);
     }
 }
 

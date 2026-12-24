@@ -7,7 +7,7 @@ use l2_sim::{BattleRunner, Muster, Troop};
 
 #[test]
 fn filling_a_moat_cell_scores_the_approach_and_bills_only_the_digging() {
-    let mut r = siege_battle(2, 5);
+    let mut r = siege_battle(3, 5);
     let cell = r
         .field
         .cells
@@ -53,11 +53,11 @@ fn a_man_ordered_onto_the_moat_shovels_it_full_over_fifteen_loads() {
     // this test measures the digging.
     let defender = [(Troop::Swordsmen, 40u32)];
     let mut r = BattleRunner::deploy_siege(
-        siege::our_castle(2),
+        siege::our_castle(3),
         17,
         Muster { troops: &attacker, owner: 1, human: true, mercenaries: None },
         Muster { troops: &defender, owner: 2, human: false, mercenaries: None },
-        2,
+        3,
     );
     let moat = r
         .field

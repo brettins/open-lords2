@@ -59,8 +59,9 @@ fn the_sample_battlefield_renders_with_no_holes() {
     let skr = l2_formats::Skr::parse(&skr).unwrap();
     let field = terrain::build(skr.terrain(0).unwrap(), 1);
 
-    let water = field.cells.iter().filter(|c| c.terrain == terrain::id::WATER).count();
-    let wood = field.cells.iter().filter(|c| c.terrain == terrain::id::WOODLAND).count();
+    let ids = terrain::build_with_ids(skr.terrain(0).unwrap(), 1);
+    let water = ids.cells.iter().filter(|c| c.terrain == terrain::id::WATER).count();
+    let wood = ids.cells.iter().filter(|c| c.terrain == terrain::id::WOODLAND).count();
     assert!(water > 100, "map 0 should be mostly river; found {water} water cells");
     assert!(wood > 0, "map 0 should have woodland");
 

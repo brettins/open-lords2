@@ -153,6 +153,12 @@ impl BattleRunner {
             return;
         }
 
+        // g_manStateTable[14] `BattleMan_StateRamGate` 0x00484A0C
+        if self.sim.figures[self.fighters[i].sim].state == State::Battering {
+            self.ram_gate(i);
+            return;
+        }
+
         let sim = self.fighters[i].sim;
         if self.sim.figures[sim].state == State::Melee {
             let mutual = self.sim.figures[sim].opponent.is_some_and(|o| {

@@ -113,6 +113,7 @@ impl Screen for SuppliesScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        self.open(ctx);
         let Event::Click { x, y } = event else {
             return match event {
                 // arm: 0x0042FF10/supplies-right right-release
@@ -170,6 +171,7 @@ impl Screen for SuppliesScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        self.open(ctx);
         for i in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, i);
             if t != Transition::Stay {
@@ -180,9 +182,7 @@ impl Screen for SuppliesScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let mut me = std::mem::replace(self, SuppliesScreen::new(self.to));
-        me.open(ctx);
-        *self = me;
+        self.open(ctx);
 
         let a = &ctx.assets.shell;
         let pen = Pen {

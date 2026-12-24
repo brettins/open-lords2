@@ -99,6 +99,8 @@ pub enum LobbyError {
     WrongRole,
     Unknown(PeerId),
     AlreadyStarted,
+    /// [D] #172: one connection holds one seat.
+    AlreadySeated(PlayerSlot),
     /// C263: no saved realm of that number.
     NoRealm(u8),
     /// C263: a resumed game cannot start with this player unseated.
@@ -124,6 +126,7 @@ impl core::fmt::Display for LobbyError {
             LobbyError::WrongRole => write!(f, "that message is not the sender's to send"),
             LobbyError::Unknown(p) => write!(f, "no player joined from {p:?}"),
             LobbyError::AlreadyStarted => write!(f, "the game has already started"),
+            LobbyError::AlreadySeated(s) => write!(f, "this connection already holds {s}"),
             LobbyError::NoRealm(r) => write!(f, "the saved game has no realm {r}"),
             LobbyError::Unseated(n) => write!(f, "{n} has no realm in the saved game"),
         }

@@ -119,3 +119,36 @@ fn recording_can_be_turned_off() {
 
 
 
+
+/// #172. Ablation: the `RepeatedSequence` test in `receive`.
+#[test]
+fn a_packet_repeating_a_sequence_number_is_refused() {
+    let (mut session, _sim, slots) = lone_session();
+    let mut packet = l2_net::TickPacket::empty(Tick(1), slots[1]);
+    packet.commands = vec![l2_net::Command::new(slots[1], 5, vec![1]), l2_net::Command::new(slots[1], 5, vec![2])];
+    assert_eq!(session.receive(packet), Err(SessionError::RepeatedSequence { slot: slots[1] }));
+}
+
+/// #172. Ablation: the `MAX_ACKS` test in `receive`.
+#[test]
+fn a_packet_with_more_acks_than_a_session_sends_is_refused() {
+    let (mut session, _sim, slots) = lone_session();
+    let mut packet = l2_net::TickPacket::empty(Tick(1), slots[1]);
+    packet.acks = (0..=l2_net::MAX_ACKS as u32).map(|t| l2_net::Ack { tick: Tick(0).plus(t), state_hash: 0 }).collect();
+    assert_eq!(
+        session.receive(packet),
+        Err(SessionError::TooManyAcks { slot: slots[1], count: l2_net::MAX_ACKS + 1 })
+    );
+}
+
+/// #172. Ablation: the `AckAhead` test in `receive`.
+#[test]
+fn an_ack_for_a_tick_the_sender_has_not_run_is_refused() {
+    let (mut session, _sim, slots) = lone_session();
+    let mut packet = l2_net::TickPacket::empty(Tick(1), slots[1]);
+    packet.acks = vec![l2_net::Ack { tick: Tick(1), state_hash: 0 }];
+    assert_eq!(
+        session.receive(packet),
+        Err(SessionError::AckAhead { slot: slots[1], ack: Tick(1), packet: Tick(1) })
+    );
+}

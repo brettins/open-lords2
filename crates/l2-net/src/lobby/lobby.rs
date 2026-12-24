@@ -263,6 +263,9 @@ impl Lobby {
         if self.started.is_some() {
             return Err(LobbyError::AlreadyStarted);
         }
+        if let Some((_, slot)) = self.seats.iter().find(|(p, _)| *p == peer) {
+            return Err(LobbyError::AlreadySeated(*slot));
+        }
 
         let mismatches = self.identity.joinable(&join.hello);
         if !mismatches.is_empty() {

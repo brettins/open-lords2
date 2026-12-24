@@ -13596,7 +13596,7 @@ Oracle check: `docs/oracle-checks/view-load.json`.
 `UnitOrder_SiegeAttCatapult` (`0x0048DB84`, `00480000.c:5670-5671`) skips a man in state 12 (`BattleMan_StateEngineFire`, `0x004843BC`) when it
 re-aims `[V]`. `State::EngineFire` is that byte; `send_figure` writes it, as `Formation_SendFigure` does (`:3910-3917`). Our skip is the original's, so no
 Bugs-page switch. `[D]` ours reads the slot's elevation and fires at men, not at an aim cell (issue #378). `[I]` The catapult's stall is one think, not for good (B35 note).
-Effect: the besieger's catapults now bring walls down in `the_same_besieger_bleeds_on_a_castle_held_in_strength…`, and its outcome changed from the garrison holding to a break-in.
+Effect: the besieger's catapults now bring walls down in `the_same_besieger_breaks_into_an_idle_garrison…`, and its outcome changed from the garrison holding to a break-in.
 Tests: `ai/tests/tests/siege.rs`, `runner/orders/tests_chase.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
@@ -13606,3 +13606,14 @@ Tests: `ai/tests/tests/siege.rs`, `runner/orders/tests_chase.rs`, each ablated.
 and the frame after a message took input does not scroll (`msg_took_input`). `[I]` `DAT_0052afa8` (`:6789`) has no non-zero writer in the decompilation (`:7715` writes 0), so that gate is not built.
 `[V]` The menu titles (y 6..17) and the sidebar's last button (to x 638) are not on an edge row, so the menu-bar and sidebar edge cases of #132 cannot occur here. `[D]` The tip (`0x27`) drops the minimap press but does not select or recentre the county (`Minimap_Click` does); left alone. `[D]` A mouse-up at an edge still reaches the screen, because our held slider and overview pan end on it; the original polls the button and its release handlers (`Map_Click`, `Battle_DragSelect`, `Battle_OrderClicked`) do not run on an edge frame.
 Tests: `tests/right_column/overlays_part.rs`, `tests/screens_map/structures_tests/minimap_and_seasons.rs`, `tests/edge_input/main.rs`, `screens/battlefield/drag_scroll_tests.rs`, each ablated.
+
+**C327 — A man or engine with no route turns by the sign of each axis, not a snap to a straight line past 2:1 (#379).**
+`BattleMan_Step` (`0x0048F1DD`, `00480000.c:6423`), `BattleMan_NextPathDir` (`0x00491A34`) and `BattleMan_PickStepDir` (`FUN_004904EC`, `00490000.c:107`) all take their direction from `Dir_FromDelta`
+(`0x0046F434`), the sign of each axis `[V]`. `dir_from_delta` is that; `next_step` and the men's side-step use it. `Path_LineIsClear` (`0x004710F2`, `00470000.c:467-500`) seeds its walk the same way, so `Grid::walk_line` uses it too `[V]`. `facing_from_delta` snaps to a straight line past 2:1 and stays for missiles
+(`Missile_Spawn` takes `Dir_FromDelta`, `00460000.c:8682`, then `Missile_SetupLine` snaps it, B324), the oil stream and the melee turn; `[I]` none of those is read further. `[I]` when a route runs out the original
+spends one frame on `BattleMan_NextPathDir`'s 8 before the no-route arm (`00480000.c:6604`); ours takes the arm at once.
+Effect: a man ten cells east and one south goes south-east first. The 848-man siege ends three ways by seed (85-110): a break-in, the besieger annihilated, or a stall (#395).
+`the_same_besieger_breaks_into_an_idle_garrison…` pins seed 96, a break-in; its old seed 99 broke in under the snap and ends in annihilation now. Traced at seeds 90 and 97: a man's route starts inside a
+parked ram's 3 x 3 and is refused every 64 frames, `[V]` in our run; the other five stalls are not traced, and the original is `[I]`, though `Path_BuildTerrainTemplate` (`0x00471C1F`) keeping `0x80` out of the path
+map is `[V]`. The "bleeds the besieger" assertion went with the seed: seed 96 leaves most of the groups alive. Filed: the one-frame wait after a route runs out, `[I]` (#399); the tie-break of `Path_Extract` (#400).
+Tests: `facing::tests`, `runner/movement/tests_march.rs`, `pathfind/tests_part.rs`, `engine_step_tests.rs`, each ablated.

@@ -1,0 +1,69 @@
+{
+ "reviewed": "800f7e05b20e1a528c2b53990672ce20808b3373",
+ "date": "2026-12-23",
+ "behaviours": [
+  {
+   "file": "crates/l2-sim/src/runner/movement/engine.rs",
+   "line": 39,
+   "address": "0x0048F1DD",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/castle.rs",
+   "line": 68,
+   "address": "0x00484A0C",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/castle.rs",
+   "line": 93,
+   "address": "0x00484A0C",
+   "verdict": "mismatch",
+   "note": "a rampart breach adds 1 to breach and approach score; the original adds none, for men and rams alike. Filed #398"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/castle.rs",
+   "line": 82,
+   "address": "0x0048437E",
+   "verdict": "departure",
+   "note": "state 11 keeps tgX/tgY; ours has one state for 10 and 11, so the halt gives the destination up as engine_step does (:6576). [D] #243"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/melee.rs",
+   "line": 137,
+   "address": "0x0048F1DD",
+   "verdict": "match",
+   "note": "guard matches :6507; the original also records the cell on an elevation refusal and an occupied cell. Filed #398"
+  },
+  {
+   "file": "crates/l2-sim/src/terrain/field.rs",
+   "line": 106,
+   "address": "0x0047AAA3",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/terrain/builder.rs",
+   "line": 280,
+   "address": "0x0047B8B2",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-view/src/engines.rs",
+   "line": 130,
+   "address": "0x004BEAB9",
+   "verdict": "match",
+   "note": "RamBeam_Draw (004b0000.c:8957) draws for troop 9 in state 14; ours keys on State::Battering"
+  },
+  {
+   "file": "crates/l2-view/src/scene/render.rs",
+   "line": 224,
+   "address": "0x004BEAB9",
+   "verdict": "match",
+   "note": "RamBeam_Draw (004b0000.c:8957) draws for troop 9 in state 14; ours keys on State::Battering"
+  }
+ ]
+}
