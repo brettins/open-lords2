@@ -176,7 +176,7 @@ impl Kingdom {
         (tick, report)
     }
 
-    /// `Turn_Tick` phase 7's tail after `Season_Advance`: the passes [`is_in_season_advance`](crate::phase::is_in_season_advance) refuses.
+    /// `Turn_Tick` phase 7's tail after `Season_Advance`: the passes from `Pass::MercenaryAdvance` on.
     pub fn finish_season(&mut self, report: &mut SeasonReport) {
         for pass in SEASON_PIPELINE.into_iter().skip(report.passes.len()) {
             self.run_pass(pass, report);

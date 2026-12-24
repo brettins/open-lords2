@@ -119,7 +119,7 @@ pub(in crate::turn) fn run_phase_tick(game: &mut Game) {
     }
 
     // `Turn_Tick` phase 7, 00490000.c:4718: `Season_Advance` fights its sortie ahead of `Units_Tick` (004b0000.c:6940) [V].
-    // Issue #382: `tick_open` stops before `Mercenary_AdvanceAll`, so the winner's `movesUsed` is wiped by `Units_ResetMoves` (00490000.c:4720) as in the original [V].
+    // Issue #382: `tick_open` stops before `Mercenary_AdvanceAll`, so the reset (00490000.c:4720) follows the fight as in the original [V]; the original fights inside `Season_Advance`, before the population and history passes [D] (#44); an asked sortie (`Quirk::SeasonSortieIsNeverAsked` fixed) is fought after `finish_season` and keeps its charge [D].
     raise_sorties(game, &seasonal_sorties(game, report.as_ref()));
     if let Some(report) = report.as_mut() {
         game.kingdom.finish_season(report);
@@ -175,9 +175,9 @@ pub fn launch_assault(game: &mut Game, army: usize) {
             let seed = siege_seed(&game.kingdom);
             let settlement = SiegePhase::settlement(&game.kingdom, assault).map(|(_, _, s)| s);
             let answer = game.field_policy;
-            // [D] 004a0000.c:3656-3660 opens screen 0x12 whatever the turn is doing; a running turn asks at once, or queues behind the open question like `raise_idle_battle` (issue #385).
+            // [D] 004a0000.c:3656-3660 opens screen 0x12 whatever the turn is doing; a running turn asks at once, or queues behind the open question and the queued battles like `raise_idle_battle` (issue #385).
             if let Some(p) = game.turn.as_mut().filter(|_| settlement == Some(Settlement::Prompt)) {
-                if p.question.is_some() {
+                if p.question.is_some() || !p.sorties.is_empty() {
                     p.sorties.push(Encounter { mover: attacker, occupant: defender, county });
                 } else {
                     let q = question_for(game, attacker, defender, Some(castle_level));

@@ -166,6 +166,7 @@ impl Kingdom {
 
     fn wages_pay(&mut self, report: &mut SeasonReport) {
         let raised = report.messages.len();
+        // `Wages_PayAll` 004a0000.c:5309 opens with `Armies_ReturnDefences`, #375.
         crate::battle::return_defences(
             &self.tables,
             &mut self.counties,
