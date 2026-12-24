@@ -639,8 +639,14 @@ impl Director {
         }
         // Unit_Step#1,#2 0x00465D28: `if (ownerIsHuman != 0) Sound_StopSlot(0xc)` at either stop arm, inside that unit's turn
         // in the sweep, so a later slot's `Unit_MoveInFacing` resumes the paused buffer. [V] #180 #417
-        let swept = self.march_sweeps.is_some_and(|n| n != game.march_sweeps);
+        let new_sweeps = self.march_sweeps.map_or(0, |n| game.march_sweeps.wrapping_sub(n));
         for (id, entry) in now.iter().enumerate() {
+            // Unit_Step 00460000.c:4362-4368: the stop precedes the fall-through into Unit_StepOnce, so a stop is heard before the same unit's step. [V]
+            if new_sweeps > 0 && game.march_stops.iter().any(|&(s, u)| u == id && game.march_sweeps.wrapping_sub(s) < new_sweeps) {
+                if let Some(name) = names::slot(names::Bank::Kingdom, 0xc) {
+                    audio.stop_effect(name);
+                }
+            }
             if let (Some((kind, at, inside)), Some(Some((was, from, was_inside)))) = (entry, self.tiles.get(id)) {
                 // Unit_StepOnce 0x0046634D: `else if (4 < local_8) return local_8;` precedes
                 // Unit_MoveInFacing, so code 6 (Unit_ReachCastleBuilding -> Army_GarrisonApply) is silent;
@@ -659,11 +665,6 @@ impl Director {
                     if let Some(name) = names::slot(names::Bank::Kingdom, slot) {
                         audio.play_effect_if_idle(name);
                     }
-                }
-            }
-            if swept && game.march_stops.contains(&id) {
-                if let Some(name) = names::slot(names::Bank::Kingdom, 0xc) {
-                    audio.stop_effect(name);
                 }
             }
         }

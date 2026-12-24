@@ -5,6 +5,7 @@ use super::*;
 use super::*;
 use super::unit_frames::*;
 use super::levy::*;
+use super::MARCH_STOPS_KEPT;
 use l2_formats::maps::{MapSet, MapSlot};
 use l2_formats::Palette;
 use l2_kingdom::county::MAX_COUNTIES;
@@ -247,7 +248,9 @@ impl Game {
         let written = UnitFrames::written(&self.kingdom.campaign.units);
         let moved = self.kingdom.tick_units();
         self.march_sweeps = self.march_sweeps.wrapping_add(1);
-        self.march_stops.clone_from(&moved.stopped);
+        let sweeps = self.march_sweeps;
+        self.march_stops.retain(|&(s, _)| sweeps.wrapping_sub(s) < MARCH_STOPS_KEPT);
+        self.march_stops.extend(moved.stopped.iter().map(|&id| (sweeps, id)));
         self.unit_frames.hold(written, &self.kingdom.campaign.units);
         moved
     }
