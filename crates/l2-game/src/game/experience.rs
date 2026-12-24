@@ -51,6 +51,16 @@ struct Rows {
 }
 
 impl Rows {
+    fn write(self, p: &mut Prefs) {
+        p.wide = self.wide;
+        p.battle_zoomed_out = self.battle_zoomed_out;
+        p.minimap_view = Some(self.minimap_view);
+        p.video_scanlines = self.video_scanlines;
+        p.battle_controls = self.battle_controls;
+        p.fixes = self.fixes;
+        p.screen_fixes = self.screen_fixes;
+    }
+
     fn of(p: &Prefs) -> Rows {
         Rows {
             wide: p.wide,
@@ -121,14 +131,7 @@ impl Experience {
     }
 
     pub fn apply(self, p: &mut Prefs) {
-        let r = self.rows();
-        p.wide = r.wide;
-        p.battle_zoomed_out = r.battle_zoomed_out;
-        p.minimap_view = Some(r.minimap_view);
-        p.video_scanlines = r.video_scanlines;
-        p.battle_controls = r.battle_controls;
-        p.fixes = r.fixes;
-        p.screen_fixes = r.screen_fixes;
+        self.rows().write(p);
     }
 
     /// C315: read off the rows; `None` is neither.
@@ -155,30 +158,34 @@ impl Written {
     }
 }
 
-/// C315, #404: Enhanced's `Fixes=` list at 1ed03d1bf (2026-12-22, Classic or Enhanced added) and at a62b6317d (2026-12-23, B300 added). B94 joined later (c4dd206ab).
-const PAST_ENHANCED: [&str; 2] = [
+/// C315, #404: Enhanced's `Fixes=` list at 1ed03d1bf (2026-12-22, Classic or Enhanced added), at a62b6317d (2026-12-23, B300 added) and at c4dd206ab (B94 added), the last one `main` wrote before `Experience=` existed.
+const PAST_ENHANCED: [&str; 3] = [
     "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299",
     "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299,B300",
+    "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B94,B293,B298,B299,B300",
 ];
 
 /// C315, #404: Enhanced chosen under a build with a shorter fix list reads as Enhanced again.
 /// An absent key counts only a `PAST_ENHANCED` list; a `Custom` one is left as the player made it.
 pub fn carry_forward(p: &mut Prefs, saved: Written) {
-    let enhanced = Experience::Enhanced.rows();
+    carry_to(p, saved, Experience::Enhanced.rows());
+}
+
+fn carry_to(p: &mut Prefs, saved: Written, enhanced: Rows) {
     let mut same_but_fixes = Rows::of(p);
     (same_but_fixes.fixes, same_but_fixes.screen_fixes) = (enhanced.fixes, enhanced.screen_fixes);
     if Rows::of(p) == enhanced || same_but_fixes != enhanced {
         return;
     }
     let mut full = *p;
-    Experience::Enhanced.apply(&mut full);
+    enhanced.write(&mut full);
     let have = fixes::ids(p);
     let mut within = full;
     fixes::read(&mut within, &have);
     let held_back = within == full;
     let past = PAST_ENHANCED.contains(&have.as_str());
     if (saved == Written::Card(Experience::Enhanced) && held_back) || (saved == Written::Absent && past) {
-        Experience::Enhanced.apply(p);
+        enhanced.write(p);
     }
 }
 
@@ -280,6 +287,8 @@ mod tests {
     const BEFORE_B94: &str = "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299,B300";
     const BEFORE_B300: &str = "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299";
 
+    const BEFORE_THIS: &str = "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B94,B293,B298,B299,B300";
+
     fn enhanced_with_list(list: &str) -> Prefs {
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
@@ -307,6 +316,17 @@ mod tests {
         let before = p;
         carry_forward(&mut p, Written::Card(Experience::Enhanced));
         assert_eq!(p, before);
+    }
+
+    /// #404: a file written after B94 joined and before the key existed, when one more fix joins Enhanced. Ablation: drop the last `PAST_ENHANCED` entry.
+    #[test]
+    fn a_keyless_file_from_after_b94_gets_the_next_fix() {
+        let mut next = Experience::Enhanced.rows();
+        next.fixes.set_reproduced(Quirk::HarvestIgnoresLabourCap, false);
+        let mut p = enhanced_with_list(BEFORE_THIS);
+        carry_to(&mut p, Written::Absent, next);
+        assert!(p.fixes.is_fixed(Quirk::HarvestIgnoresLabourCap));
+        assert_eq!(Rows::of(&p), next);
     }
 
     /// #404, files written before the key. Ablation: drop the `past` test, or test `have` as a subset of Enhanced.
