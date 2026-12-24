@@ -1,0 +1,19 @@
+{ "reviewed": "219e25324c93e0477ae59e8767741923d06e4549",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-game/src/text/mod.rs", "line": 60,
+      "address": "0x004013BC", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs", "line": 216,
+      "address": "0x004013BC", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs", "line": 220,
+      "address": "0x004013BC", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/supplies/mod.rs", "line": 83,
+      "address": "0x0043AE30", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/supplies/mod.rs", "line": 86,
+      "address": "0x0043AE30", "verdict": "mismatch",
+      "note": "screen.rs:121/179/190: Sidebar_Button seeds the 0x005678C0 record in the click handler; ours seeds on the new screen's first handle/update/draw" }
+  ] }

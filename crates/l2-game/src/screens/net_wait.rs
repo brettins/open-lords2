@@ -62,7 +62,7 @@ impl NetWaitScreen {
     /// C262: a silent seat still has its connection, so it is waited for until it answers.
     pub fn text(ctx: &Ctx) -> String {
         let net = &ctx.game.net;
-        let host = net.roster.players.iter().find(|p| p.is_host).map_or("The host".to_string(), |p| p.name.clone());
+        let host = super::lobby::host_name(net).unwrap_or_else(|| "The host".to_string());
         let mut said = Vec::new();
         if !net.waiting.is_empty() {
             said.push(format!("{} lost the connection.", net.waiting.join(" and ")));
