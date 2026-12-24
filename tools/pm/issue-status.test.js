@@ -6,7 +6,7 @@
 const assert = require('node:assert');
 const test = require('node:test');
 const { parse, plan, byWhom } = require('./issue-status.js');
-const { parseArgs } = require('./status.js');
+const { parseArgs, reviewLabel } = require('./status.js');
 
 const R = 'brettins/open-lords2';
 const nums = (s) => [...s].sort((a, b) => a - b);
@@ -78,13 +78,23 @@ test('status.js refuses what it cannot do', () => {
   assert.throws(() => parseArgs(['5', 'done', '--of', '6']), /--of/);
   assert.throws(() => parseArgs(['5', 'duplicate', '--of', 'x']), /--of takes/);
   assert.throws(() => parseArgs(['5', 'todo', '--needs-decision']), /never Todo/);
+  assert.throws(() => parseArgs(['5', 'todo', '--no-play-check']), /goes with review/);
 });
 
-// Ablation: the `--of` and `--needs-decision` arms of parseArgs.
-test('status.js reads a status, its kept issue and the decision flags', () => {
-  assert.deepStrictEqual(parseArgs(['5', 'duplicate', '--of', '6']), { issue: '5', status: 'duplicate', of: '6', decide: null });
-  assert.deepStrictEqual(parseArgs(['5', '--needs-decision']), { issue: '5', status: null, of: null, decide: true });
-  assert.deepStrictEqual(parseArgs(['5', 'backlog', '--decided']), { issue: '5', status: 'backlog', of: null, decide: false });
+// Ablation: the `--of`, `--needs-decision` and `--no-play-check` arms of parseArgs.
+test('status.js reads a status, its kept issue, the decision flags and the play-check flag', () => {
+  assert.deepStrictEqual(parseArgs(['5', 'review', '--no-play-check']), { issue: '5', status: 'review', of: null, decide: null, noPlay: true });
+  assert.deepStrictEqual(parseArgs(['5', 'duplicate', '--of', '6']), { issue: '5', status: 'duplicate', of: '6', decide: null, noPlay: false });
+  assert.deepStrictEqual(parseArgs(['5', '--needs-decision']), { issue: '5', status: null, of: null, decide: true, noPlay: false });
+  assert.deepStrictEqual(parseArgs(['5', 'backlog', '--decided']), { issue: '5', status: 'backlog', of: null, decide: false, noPlay: false });
+});
+
+// Ablation: each arm of reviewLabel.
+test('review adds the play-check label; --no-play-check leaves it off or takes it off', () => {
+  assert.strictEqual(reviewLabel([], false), 'add');
+  assert.strictEqual(reviewLabel(['needs play check'], false), 'add');
+  assert.strictEqual(reviewLabel([], true), null);
+  assert.strictEqual(reviewLabel(['needs play check'], true), 'remove');
 });
 
 test('a close by a commit, or by the agents account as completed, is undone; the maintainer\'s and a duplicate stand', () => {

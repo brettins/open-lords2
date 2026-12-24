@@ -204,9 +204,10 @@ Posting notes in a shape the maintainer has not seen: post one, show it, then th
 Unless the result is `Fix not confirmed` (section 7), decide what the run settled
 (docs/agents.md *Closed means checked*):
 
-- **A fact the run settles** (a count on a panel, which screen opens, whether a message
-  arrives, a crash or a hang, an AI's choice), with nothing a person must judge, and the result is `Fix confirmed`, or
-  `Fix confirmed, with gaps` whose gaps leave out nothing the issue reported: close it.
+- **A fact fix**: a fix whose rightness is a fact the run settles (a count on a panel, which
+  screen opens, whether a message arrives, a crash or a hang, an AI's choice), with nothing a
+  person must judge. When its result is `Fix confirmed`, or `Fix confirmed, with gaps` whose gaps
+  leave out nothing the issue reported: close it.
 
   ```bash
   gh issue edit <n> --remove-label "needs play check"   # only when it carries it
@@ -215,26 +216,34 @@ Unless the result is `Fix not confirmed` (section 7), decide what the run settle
 
   Read it back: `issue(number:<n>){state status{name}}` reads `CLOSED` and `Done`.
 
-- **Anything else**: a fix a person must judge (how it looks, sounds, feels or handles:
-  drawing, layout, wording, pacing, sound, what a key, click or drag does), `Could not test`,
-  or gaps that hold what the issue reported. The issue ends open, with GitHub's issue Status
-  `In review` and the label `needs play check`.
+- **A fact fix whose result is `Could not test`**: it ends open, with Status `In review` and its
+  note, and no `needs play check`. It is not on the play checklist (section 9). A later run of
+  the real game that settles it closes it under the first bullet, with its result in place of
+  the note (section 5).
 
-Use `node tools/pm/status.js <n> review` when the checkout has it. Otherwise:
+- **Anything else**: a fix a person must judge, `Could not test` or not (how it looks, sounds,
+  feels or handles: drawing, layout, wording, pacing, sound, what a key, click or drag does), or
+  gaps that hold what the issue reported. The issue ends open, with GitHub's issue Status `In review` and the label
+  `needs play check`.
+
+Use `node tools/pm/status.js <n> review` when the checkout has it, with `--no-play-check` for
+a fact fix whose result is `Could not test` (it takes the label off one that has it). Otherwise:
 
 ```bash
 gh issue reopen <n>                      # only when the merge closed it
-gh issue edit <n> --add-label "needs play check"
+gh issue edit <n> --add-label "needs play check"   # not for a fact fix whose result is `Could not test`
 gh api graphql -f query='{repository(owner:"brettins",name:"open-lords2"){planningStatuses(first:20){nodes{id name}} issue(number:<n>){id}}}'
 gh api graphql -f query='mutation{setIssueStatus(input:{issueId:"<issue id>",statusId:"<In review id>"}){clientMutationId}}'
 ```
 
 Reopen first: a reopened issue comes back as `Backlog`. Read it back with `issue(number:<n>){state status{name}}`.
-Never close an issue in review or set it `Done`. Remove `needs play check` only before closing a fix the run settled, or in section 7.
+Never close an issue in review that carries `needs play check`, or set it `Done`: both are the
+maintainer's. Remove `needs play check` only before closing a fix the run settled, in section 7,
+or from a fact fix whose result is `Could not test`.
 
-Then put it on the QA board, the project https://github.com/users/brettins/projects/1 (view
-"QA"): the issue is an item there with **Area** set to the part of the game it is in and
-**QA result** `Not tested`.
+Then, unless it is a fact fix whose result is `Could not test`, put it on the QA board, the project
+https://github.com/users/brettins/projects/1 (view "QA"): the issue is an item there with **Area**
+set to the part of the game it is in and **QA result** `Not tested`.
 
 ```bash
 gh project view 1 --owner brettins --format json --jq .id          # project id
@@ -286,6 +295,8 @@ started over when its first run was stopped (#329).
 One row per PR: PR, issue, build commit, result, note posted. Then what needed no QA and
 why, and every **Not covered**.
 
-The project manager keeps the maintainer's play checklist. Send it two lists with the report:
-each issue newly in review, with one line of at most fifteen words on what to do and what
-should be seen; and each issue closed since the last run, by the maintainer or by section 6.
+The project manager keeps the maintainer's play checklist. Send them three lists
+with the report, two for the checklist and a third that stays off it: each issue newly In review
+that carries `needs play check`, with one line of at most fifteen words on what to do and what
+should be seen; each issue closed since the last run, by the maintainer or by section 6; and each
+fact fix left In review with the result `Could not test`, with what stopped the run.
