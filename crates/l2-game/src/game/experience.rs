@@ -166,8 +166,10 @@ pub fn carry_forward(p: &mut Prefs, saved: Written) {
     }
     let mut full = *p;
     Experience::Enhanced.apply(&mut full);
-    let (have, now) = (fixes::ids(p), fixes::ids(&full));
-    let held_back = have.split(',').filter(|id| !id.is_empty()).all(|id| now.split(',').any(|n| n == id));
+    let have = fixes::ids(p);
+    let mut within = full;
+    fixes::read(&mut within, &have);
+    let held_back = within == full;
     let past = (SCREEN_FIXED.len() - 2..SCREEN_FIXED.len()).any(|n| have == fixes::ids(&enhanced_with(p, n)));
     if (saved == Written::Card(Experience::Enhanced) && held_back) || (saved == Written::Absent && past) {
         Experience::Enhanced.apply(p);
@@ -278,10 +280,7 @@ mod tests {
     }
 
     fn earlier_build(drop: usize) -> Prefs {
-        let mut p = Prefs::default();
-        Experience::Enhanced.apply(&mut p);
-        SCREEN_FIXED[SCREEN_FIXED.len() - drop..].iter().for_each(|f| p.screen_fixes.set_fixed(f, false));
-        p
+        enhanced_with(&Prefs::default(), SCREEN_FIXED.len() - drop)
     }
 
     /// #404. Ablation: drop the `Written::Card` arm or the `held_back` test in `carry_forward`.

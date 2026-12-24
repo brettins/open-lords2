@@ -279,6 +279,10 @@ pub fn encode(p: &Prefs) -> String {
     out
 }
 
+fn before_comment(value: &str) -> &str {
+    value.split(';').next().unwrap_or("")
+}
+
 /// `Options_SetDefaults` then the file over it, then `Options_Validate`:
 /// a wrong or missing `Magic` keeps the defaults whole.
 pub fn decode(text: &str) -> Prefs {
@@ -293,23 +297,23 @@ pub fn decode(text: &str) -> Prefs {
             continue;
         }
         if key == CONTROLS_KEY {
-            let name = value.split(';').next().unwrap_or("");
+            let name = before_comment(value);
             p.battle_controls = crate::game::BattleControls::from_name(name).unwrap_or_default();
             continue;
         }
         if key == FIXES_KEY {
-            crate::game::fixes::read(&mut p, value.split(';').next().unwrap_or(""));
+            crate::game::fixes::read(&mut p, before_comment(value));
             continue;
         }
         if key == EXPERIENCE_KEY {
-            card = crate::game::Written::parse(value.split(';').next().unwrap_or(""));
+            card = crate::game::Written::parse(before_comment(value));
             continue;
         }
         if key == "InstallId" {
             p.install = crate::net::InstallId::from_hex(value).unwrap_or_default();
             continue;
         }
-        let value = value.split(';').next().unwrap_or("").trim();
+        let value = before_comment(value).trim();
         let Ok(v) = value.parse::<i32>() else { continue };
         if key == "Magic" {
             magic = Some(v);
