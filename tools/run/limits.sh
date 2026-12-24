@@ -24,6 +24,7 @@ cmd_govern() {
 # systemd-run expands $ in the command it is given.
 limit() {
   local i
+  [ -z "${L2_NO_LIMIT:-}" ] || return 0  # slot.test.js: a test joins no cgroup (#412)
   renice -n 19 -p $$ >/dev/null 2>&1 || true
   ionice -c 3 -p $$ 2>/dev/null || true
   env -u L2_SANDBOX setsid bash "$root/tools/run/agent.sh" _govern 9>&- </dev/null >/dev/null 2>&1 &

@@ -305,12 +305,12 @@ and `pkill -f l2-game` killed every session's game.
 ```bash
 bash tools/run/agent.sh test -p l2-kingdom     # cargo test --no-fail-fast, then the skip count
 bash tools/run/agent.sh cargo build -p l2-game # any cargo command
-bash tools/run/agent.sh start                  # build, then a headless game; prints LORDS2_REMOTE
+bash tools/run/agent.sh start                  # build, wait for the game's turn, then a headless game; prints LORDS2_REMOTE
 bash tools/run/agent.sh start --as join --no-build   # a second game, same display
 bash tools/run/agent.sh start --first-start    # show the Classic or Enhanced question (C315)
 bash tools/run/agent.sh exec <command>         # a command in the sandbox, no display: a built tool, a script
 bash tools/run/agent.sh x xdotool key Escape   # a command on the display the started games share
-bash tools/run/agent.sh run <command>          # a command on a display of its own, gone when it ends
+bash tools/run/agent.sh run <command>          # wait for the game's turn, then a command on a display of its own, gone when it ends
 bash tools/run/agent.sh stop [name]            # ends what this worktree started, nothing else
 bash tools/run/agent.sh status
 bash tools/run/agent.sh prune [--delete]       # sandboxes whose worktree is gone
@@ -356,6 +356,42 @@ Measured on 32 cores: 64 busy loops under four `agent.sh exec` used 1599% of a c
 `ananicy-cpp` on this machine re-nices by process name within seconds (a wrapped `bash`
 went from 19 to -4), so the slice is what holds. Before this, 2026-12-10: load 98 on 32
 cores, agents at nice -8, the game at -4 (#164).
+
+**One session's game runs at a time.** `start` and `run` wait for their turn (the slot,
+in `tools/run/slot.sh`) before they launch (#412): on 2026-12-23 eight or more games at once
+nearly stopped the machine under a player.
+
+- A sandbox holds the turn while its run folder lists a live game (`start`'s pid file) or a
+  `run` display, and the process began no later than the file was written (a reused pid did not). A process
+  with no pid file is not counted and nothing here ends it: the maintainer's game and the
+  replay check a `cargo test` starts.
+- A holder's own later games go straight through: `start --as join` beside a host, or a `run`.
+- The others wait in the order they asked: one ticket per sandbox in `$LORDS2_AGENT_DIR/queue`,
+  touched by the waiting call and dropped once untouched for `L2_SLOT_TTL` seconds (60). The
+  call prints who has the game and how many are ahead, again each minute, and gives up after
+  `L2_GAME_WAIT` seconds (100, under the two-minute default timeout of an agent's Bash call)
+  with status 75. Run it again within `L2_SLOT_TTL` seconds and it keeps its place; with
+  `L2_GAME_WAIT=0`, in the background, it waits as long as it takes.
+  `agent.sh status` names the holder and the queue. A call whose session has ended stops waiting.
+- The build comes first, outside the turn; `test`, `cargo`, `exec` and `x` never wait. A `run`
+  holds the turn for its whole command, a `cargo run` example included.
+- A game ends with its session, and a session can sit idle with a game running. The call at the
+  head of the queue ends the holder's games and `run` commands once the newest is older than
+  `L2_GAME_MAX` seconds (1800); its builds and tests are left. The game's log says so.
+  `L2_GAME_MAX=0` turns it off.
+- The turn is taken under `$LORDS2_AGENT_DIR/slot.lock`, held only while the queue is checked.
+  Each call leaves a file in `$LORDS2_AGENT_DIR/claims` until its game or display is listed; a
+  claim nobody released lapses after 30 seconds. `touch $LORDS2_AGENT_DIR/slot.off` lifts the
+  queue for every session at once; removing it brings it back.
+- The queue never opens the `flock` file some sessions wrapped round `start` as a stopgap, so it
+  cannot deadlock against it. A session still wrapped in that flock waits for every game on the
+  machine, its own earlier game included. A branch that predates the queue does not wait, and
+  its games count for branches that have it.
+  A wall clock set forward by over 5 seconds while a game runs hides that game from the queue
+  until it ends.
+
+Cases: `node --test tools/run/slot.test.js`, over stand-in processes; `L2_SLOT_POLL` (seconds
+between checks) and `L2_NO_LIMIT` (no cgroup) are for the tests.
 
 `reap` lists what no session owns: an `Xvfb` whose launcher is gone and which has no
 client, a game, `ffmpeg`, `xdotool` or `xvfb-run` whose display has no server, an X lock
