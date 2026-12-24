@@ -1,4 +1,4 @@
-{ "reviewed": "b6effd57a439a2f49d7033e076612a09c0ca3819",
+{ "reviewed": "12e4c4afe59b9c102da7e2cbec208499501d9d90",
   "date": "2026-12-23",
   "behaviours": [
     {"file": "crates/l2-sim/src/ai/world/methods/surfaces.rs", "line": 28, "address": "0x00496566", "verdict": "match", "note": ""},
@@ -13,6 +13,9 @@
     {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 31, "address": "0x004843BC", "verdict": "match", "note": ""},
     {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 44, "address": "0x004843BC", "verdict": "match", "note": ""},
     {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 47, "address": "0x004843BC", "verdict": "match", "note": ""},
-    {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 56, "address": "0x004843BC", "verdict": "match", "note": "fixed after the check: reads castle_approach[5][lane] (0x0055CE30) as :1872 does"},
-    {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 62, "address": "0x004843BC", "verdict": "match", "note": ""}
+    {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 55, "address": "0x004843BC", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 59, "address": "0x004843BC", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 61, "address": "0x004843BC", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/orders/engine_fire.rs", "line": 62, "address": "0x004843BC", "verdict": "match", "note": ""},
+    {"file": "crates/l2-game/src/audio/events.rs", "line": 187, "address": "0x004843BC", "verdict": "match", "note": ""}
   ] }
