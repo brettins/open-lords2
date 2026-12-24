@@ -121,3 +121,50 @@ fn b294_with_b275_fixed_a_field_painted_after_a_raid_stays_bare() {
     assert_ne!(late, 2, "B275 reproduced: the late field stops the cut, so it is paid for");
     assert_eq!(summer(true), (grown, 2), "B275 fixed: the crop pays for +0x206 fields");
 }
+
+fn terrain_pair(k: &Kingdom) -> (u8, u8) {
+    (k.campaign.map.terrain_at(A.0, A.1), k.campaign.map.terrain_at(C.0, C.1))
+}
+
+/// #109 [I]: with nothing changed since the tick, the stage worked out mid-season is the tick's; Winter reads `crop[2]`.
+/// Ablation: `repaint_grain_fields` taking another season than `self.season()`.
+#[test]
+fn b294_a_repaint_mid_season_draws_what_the_last_tick_drew() {
+    let (faithful, fixed) = pair(Quirk::UnsownFieldLooksSown);
+    for (quirks, season) in [(faithful, 2), (fixed, 2), (faithful, 3), (fixed, 3), (faithful, 4), (fixed, 4)] {
+        let mut k = two_fields(quirks, 11, 2);
+        let c = &mut k.counties[3];
+        (c.crop, c.fields_grain, c.fields_grain_sown, c.fields_grain_standing) = ([10, 120, 60], 2, 1, 1);
+        let drawn = tick(&mut k, season);
+        k.repaint_grain_fields();
+        assert_eq!(terrain_pair(&k), drawn, "{quirks:?} season {season}");
+    }
+}
+
+/// #109. Ablation: the call in `SetQuirk::run`, `Kingdom::repaint_grain_fields` returning early.
+#[test]
+fn b294_the_switch_redraws_a_late_field_at_once_both_ways() {
+    let (faithful, fixed) = pair(Quirk::UnsownFieldLooksSown);
+    let mut k = two_fields(faithful, 11, 2);
+    let c = &mut k.counties[3];
+    (c.crop, c.fields_grain, c.fields_grain_sown, c.fields_grain_standing) = ([10, 120, 0], 2, 1, 1);
+    assert_eq!(tick(&mut k, 2), (11, 11), "reproduced");
+    k.options.quirks = fixed;
+    k.repaint_grain_fields();
+    assert_eq!(terrain_pair(&k), (11, 2), "fixed, drawn bare at once");
+    k.options.quirks = faithful;
+    k.repaint_grain_fields();
+    assert_eq!(terrain_pair(&k), (11, 11), "reproduced again, drawn growing at once");
+}
+
+/// Ablation: the `!land::b294_shows(season)` return in `repaint_grain_fields`.
+#[test]
+fn b294_the_switch_leaves_a_spring_map_alone() {
+    let (faithful, fixed) = pair(Quirk::UnsownFieldLooksSown);
+    let mut k = two_fields(faithful, 11, 2);
+    k.counties[3].crop = [10, 120, 0];
+    (k.season, k.season_next) = (1, 2);
+    k.options.quirks = fixed;
+    k.repaint_grain_fields();
+    assert_eq!(terrain_pair(&k), (11, 2));
+}

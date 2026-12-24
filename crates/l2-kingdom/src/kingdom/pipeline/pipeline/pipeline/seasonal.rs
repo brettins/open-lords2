@@ -145,6 +145,19 @@ impl Kingdom {
         }
     }
 
+    /// B294's switch, mid-season: `grain_repaint_fields` for every county at the season in play. [D] ours, #109
+    /// A field lost or painted since the tick can move the band (`County_DestroyField` 0x00469E5B); the original redraws only at the tick. [I]
+    pub fn repaint_grain_fields(&mut self) {
+        let Some(season) = self.season() else { return };
+        if !land::b294_shows(season) {
+            return;
+        }
+        let quirks = self.options.quirks;
+        for id in 1..=self.county_count {
+            land::grain_repaint_fields(id, &self.counties[id], season, quirks, &mut self.campaign.map);
+        }
+    }
+
     pub(super) fn herd_season_tick(&mut self) {
         for id in 1..=self.county_count {
             land::herd_season_tick(

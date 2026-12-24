@@ -175,10 +175,18 @@ impl Order for SetQuirk {
         if let Some(own) = &mut game.net.own_fixes {
             own.set_reproduced(self.quirk, self.reproduced);
         }
+        // [D] ours, #109.
+        if self.quirk == l2_net::Quirk::UnsownFieldLooksSown {
+            game.kingdom.repaint_grain_fields();
+        }
         // B275: the grain forecast reads the switch through `Grain_FieldShare` (`0x0044D281`).
         if self.quirk == l2_net::Quirk::LostFieldCutsCropAgain {
             for id in 1..=game.kingdom.county_count {
                 game.kingdom.refresh_estimates(id);
+            }
+            // [D] ours, #109: with B294 fixed the paid fields follow B275's divisor.
+            if game.kingdom.options.quirks.is_fixed(l2_net::Quirk::UnsownFieldLooksSown) {
+                game.kingdom.repaint_grain_fields();
             }
         }
     }
