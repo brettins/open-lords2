@@ -93,14 +93,35 @@ run "cd $T/w && git push origin 'HEAD:main'" push-gate.js 2 "a quoted push to ma
 run "cd $T/w && git push --delete origin 'main'" push-gate.js 2 "a quoted delete of main" "not go to main"
 run "cd $T/w && git push origin ':main'" push-gate.js 2 "a quoted delete refspec of main" "not go to main"
 run "cd $T/w && git push 'origin' HEAD:t/1-work" push-gate.js 2 "a quoted remote" "$U"
-# Issue #259. Ablation: DYNAMIC in main(); the $ cases want the message.
+# Issue #259. Ablation: the DYNAMIC block in pushCheck(); the $ cases want the message.
 D="Write the branch name out"
 run "cd $T/w && git push origin \"\$b\"" push-gate.js 2 "a refspec from a variable" "$D"
 run "cd $T/w && git push origin \${B:-HEAD}:t/1-x" push-gate.js 2 "a refspec with a default expansion" "$D"
 run "cd $T/w && b=main; git push origin HEAD:\$b" push-gate.js 2 "a destination from a variable" "$D"
 run "cd $T/w && git push origin \`git branch --show-current\`" push-gate.js 2 "a refspec from a command substitution" "$D"
-run "cd $T/w && git push \$R HEAD:t/1-x" push-gate.js 2 "a variable remote is still checked" "$U"
+run "cd $T/w && git push \$R HEAD:t/1-x" push-gate.js 2 "a variable remote is refused" "$D"
+run "cd $T/w && git push \$ARGS" push-gate.js 2 "a lone variable may hold a refspec" "$D"
+run "cd $T/w && git push \"\$@\"" push-gate.js 2 "a pushed \$@" "$D"
+run "cd $T/w && git push \$FLAGS origin" push-gate.js 2 "a variable before the remote" "$D"
 run "cd $T/w && for b in x; do git push origin t/1-work; done" push-gate.js 2 "a push in a loop with the name written out" "$U"
+# Issue #141, review F1-F6. Ablation: the START keywords, GIT_PUSH, WRAP, `\` joins and pushWords in push-gate.js.
+run "cd $T/w && while true; do git push; done" push-gate.js 2 "a push after while" "$U"
+run "cd $T/w && until false; do git push; done" push-gate.js 2 "a push after until" "$U"
+run "cd $T/w && ! git push" push-gate.js 2 "a push after !" "$U"
+run "if false; then :; elif git -C $T/w push; then :; fi" push-gate.js 2 "a push after elif" "$U"
+run "cd $T/w && git commit --allow-empty -m 'retry if git push fails'" push-gate.js 0 "keyword text inside a quoted message is not a push"
+run "bash -c 'git stash push'" push-gate.js 0 "bash -c with git stash push"
+run "bash -c 'git status && echo push done'" push-gate.js 0 "bash -c with the word push after git"
+run "bash -c 'git -C $T/w push'" push-gate.js 2 "bash -c with git -C then push" "cannot read"
+run "cd $T/w && timeout 60 git push" push-gate.js 2 "a leading timeout" "$U"
+run "cd $T/w && nice -10 git push" push-gate.js 2 "nice -10" "$U"
+run "cd $T/w && /usr/bin/git push" push-gate.js 2 "a git by path" "$U"
+run "cd $T/w && git push \\
+  origin HEAD:main" push-gate.js 2 "a backslash-newline before the refspec" "not go to main"
+run "cd $T/w && git push --repo=origin HEAD:main" push-gate.js 2 "--repo=origin keeps HEAD:main a refspec" "not go to main"
+run "cd $T/w && git push origin HEAD:ma\\in" push-gate.js 2 "a backslash in the branch name" "not go to main"
+run "cd $T/w && git push origin t/1-work >/dev/null" push-gate.js 2 "a redirect is not a refspec" "$U"
+run "cd $T/w && git push origin t/1-work 2>&1" push-gate.js 2 "a 2>&1 is not a refspec" "$U"
 # Issue #39. Ablation: `word` on -C in push-gate.js.
 git commit -q --amend -m "rule change
 

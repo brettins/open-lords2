@@ -39,20 +39,29 @@ const lines = (s) => (s ? s.split('\n').filter(Boolean) : []);
 
 const { shellDir, startDir, unquote, word, START } = require('./shell-dir');
 
-const VALUED = /^(-o|--push-option|--repo|--receive-pack|--exec)$/;
+const VALUED = /^(-o|--push-option|--receive-pack|--exec)$/;
 const DYNAMIC = /[$`]/;
 const short = (ref) => (ref || '').replace(/^refs\/heads\//, '');
 
 // `git push [remote] [refspec…]`: per refspec, the tip sent, the remote ref it
 // lands on, and that ref's branch name. A bare push asks git for @{push}.
-function targets(repo, args) {
+function pushWords(args) {
   const words = [];
-  const toks = args.trim().split(/\s+/).filter(Boolean).map((t) => t.replace(/['"]/g, ''));
+  let repo = null;
+  const toks = args.trim().split(/\s+/).filter(Boolean).map((t) => t.replace(/['"\\]/g, ''));
   for (let i = 0; i < toks.length; i++) {
-    if (VALUED.test(toks[i])) i++;
+    const rep = /^--repo=(.+)$/.exec(toks[i]);
+    if (rep) repo = rep[1];
+    else if (toks[i] === '--repo') repo = toks[++i];
+    else if (VALUED.test(toks[i])) i++;
+    else if (/^\d*[<>]/.test(toks[i])) i += /^\d*[<>]+&?$/.test(toks[i]) ? 1 : 0;
     else if (!toks[i].startsWith('-')) words.push(toks[i]);
   }
-  const [remote, ...specs] = words;
+  return { words: repo ? [repo, ...words] : words };
+}
+
+function targets(repo, args) {
+  const [remote, ...specs] = pushWords(args).words;
   const current = tryGit(repo, 'symbolic-ref', '--short', '-q', 'HEAD');
   if (specs.length === 0 && /\s--tags\b/.test(' ' + args)) return [];
   if (!remote || specs.length === 0) {
@@ -63,13 +72,13 @@ function targets(repo, args) {
     return [{ tip: 'HEAD', up, dest, deletion: false }];
   }
   if (/\s(--delete|-d)\b/.test(' ' + args)) {
-    return specs.map((spec) => ({ tip: 'HEAD', up: null, dest: short(spec), deletion: true, dynamic: DYNAMIC.test(spec) }));
+    return specs.map((spec) => ({ tip: 'HEAD', up: null, dest: short(spec), deletion: true }));
   }
   return specs.map((spec) => {
     const [src, dst] = spec.replace(/^\+/, '').split(':');
     const dest = short(dst || (src === 'HEAD' ? current : src));
     const up = tryGit(repo, 'rev-parse', '--verify', '-q', `refs/remotes/${remote}/${dest}`);
-    return { tip: src || 'HEAD', up, dest, deletion: spec.includes(':') && !src, dynamic: DYNAMIC.test(spec) };
+    return { tip: src || 'HEAD', up, dest, deletion: spec.includes(':') && !src };
   });
 }
 
@@ -160,14 +169,16 @@ function gate(repo, r, kind, needs, reviews, key) {
 }
 
 const DIR = String.raw`"[^"]+"|'[^']+'|[^\s;&|)]+`;
-const GIT_OPT = String.raw`(?:-C\s+(?:${DIR})|-c\s+\S+|--(?:git-dir|work-tree|namespace|exec-path)(?:=\S*|\s+\S+)|--?[\w-]+(?:=\S*)?)`;
-const WRAP = String.raw`(?:(?:command|exec|builtin|time|env|sudo|nice(?:\s+-n\s*-?\d+)?)\s+)*`;
-const PUSH = new RegExp(`${START}(?:\\w+=\\S*\\s+)*${WRAP}git\\s+((?:${GIT_OPT}\\s+)*?)push\\b([^;&|)\\n]*)`, 'g');
+const GIT_OPT = String.raw`(?:-C\s+(?:${DIR})|-c\s+\S+|--(?:git-dir|work-tree|namespace|exec-path)(?:=\S*|\s+\S+)|-{1,2}[A-Za-z][\w-]*(?:=\S*)?)`;
+const WRAP = String.raw`(?:(?:command|exec|builtin|time|env|sudo|nohup|nice|timeout|stdbuf)\s+(?:(?:-\S+|\d+[smhd]?)\s+)*)*`;
+const PUSH = new RegExp(`${START}(?:\\w+=\\S*\\s+)*${WRAP}(?:\\S*/)?git\\s+((?:${GIT_OPT}\\s+)*?)push\\b([^;&|)\\n]*)`, 'g');
 const C_DIR = new RegExp(`-C\\s+(${DIR})`, 'g');
 // Issue #141. Ablation: this pattern; the two bash -c cd.sh cases want 2.
-const SHELL_C = /\b(?:ba|z|da|k|c)?sh\s+(?:-\w+\s+)*-\w*c\s+(?:'[^']*\bgit\b[^']*\bpush\b|"[^"]*\bgit\b[^"]*\bpush\b)/;
+const GIT_PUSH = String.raw`\bgit\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+\S+\s+|-\S+\s+)*push\b`;
+const SHELL_C = new RegExp(String.raw`\b(?:ba|z|da|k|c)?sh\s+(?:-\w+\s+)*-\w*c\s+(?:'[^']*${GIT_PUSH}|"[^"]*${GIT_PUSH})`);
 
-function main(command, from) {
+function main(raw, from) {
+  const command = raw.replace(/\\\n/g, ' ');
   if (SHELL_C.test(command)) {
     process.stderr.write(
       'Blocked: a push inside `bash -c` or `sh -c` cannot read its directory or branch, so it cannot be checked (docs/agents.md *Before a push*).\n' +
@@ -194,8 +205,8 @@ function pushCheck(command, from, m) {
     return 2;
   }
   const ts = targets(repo, args);
-  // Issue #259. Ablation: this block; the four cd.sh cases with a $ or backtick refspec want 2.
-  if (ts.some((t) => t.dynamic)) {
+  // Issue #259. Ablation: this block; the cd.sh cases with a $ or backtick word want 2.
+  if (pushWords(args).words.some((w) => DYNAMIC.test(w))) {
     process.stderr.write(
       'Blocked: a refspec built from a shell variable or a command cannot be checked, because the hook reads the command before the shell expands it (docs/agents.md *Before a push*).\n' +
         'Write the branch name out:   git push origin HEAD:<branch>\n'

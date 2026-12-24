@@ -4,7 +4,7 @@
 
 const path = require('path');
 
-const START = String.raw`(?:^|[;&|(\n]|(?:^|\s)\{(?=\s)|\b(?:then|do|else|elif|if|while|until)\b|(?:^|\s)!(?=\s))\s*`;
+const START = String.raw`(?:^|[;&|(\n])\s*(?:(?:then|do|else|elif|if|while|until|!|\{)\s+)*`;
 const CD = new RegExp(`${START}(?:cd|pushd)\\s+("[^"]+"|'[^']+'|[^\\s;&|)]+)`, 'g');
 const unquote = (s) => s.replace(/^["']|["']$/g, '');
 const home = (d) => d.replace(/^~(?=\/|$)/, process.env.HOME || '~');
