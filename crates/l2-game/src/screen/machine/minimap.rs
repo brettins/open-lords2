@@ -43,7 +43,7 @@ impl Machine {
         };
         self.clicks = self.clicks.wrapping_add(self.stack[depth].take_clicks() as u32);
         self.autosave |= self.stack[depth].take_autosave();
-        self.apply_at(depth, t);
+        self.apply_in(ctx, depth, t);
         true
     }
 }
