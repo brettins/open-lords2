@@ -39,7 +39,7 @@ pub fn our_castle(level: u8) -> Battlefield {
         inside(x, y) && ((x - cx).abs() == half || (y - cy).abs() == half)
     };
 
-    // [D] ours: the real layout has a ditch at levels 1, 3 and 4 only (`stnfield.pl8`); ours has none at 1 and 2
+    // [D] ours: the real layout has a ditch at levels 1, 3 and 4 only (`stnfield.pl8`, #200); ours has none at 1 and 2
     let moated = level >= 3;
     if moated {
         for y in (cy - half - 1)..=(cy + half + 1) {

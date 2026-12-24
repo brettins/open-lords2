@@ -38,7 +38,7 @@ fn kinds(f: &Battlefield) -> usize {
     seen.iter().filter(|s| **s).count()
 }
 
-/// What a built field's cells can tell apart once byte +0 is zero.
+/// What a built field's cells can tell apart once `FUN_0046C7FC(0)` has zeroed byte +0 (`00470000.c:4829`).
 fn shapes(f: &Battlefield) -> usize {
     let mut seen = std::collections::HashSet::new();
     for c in &f.cells {

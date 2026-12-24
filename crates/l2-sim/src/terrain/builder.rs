@@ -281,7 +281,7 @@ pub fn build(layer: &[u8], seed: u32) -> Battlefield {
     field
 }
 
-/// [`build`] before the clear: byte +0 still holds the terrain id the passes read, for tests and tools.
+/// [`build`] before the `FUN_0046C7FC(0)` clear of `Battlefield_BuildFromSkr` (`0x0047B8B2`): byte +0 still holds the terrain id. [D] ours: tests and tools read it.
 pub fn build_with_ids(layer: &[u8], seed: u32) -> Battlefield {
     assert_eq!(layer.len(), CELLS, "a .skr terrain layer is exactly 80 x 80 bytes");
 

@@ -7697,7 +7697,7 @@
       "section": "battle",
       "confidence": "verified",
       "signature": "void Moat_Fill(int cellOffset)",
-      "comment": "One cell of the ditch is shovelled full. Reached only from BattleMan_StateFillMoat (state 9), once the cell's byte +0 - which Battlefield_ClassifySurfaces (0x0047E254) zeroes before any battle frame, so the fill counter that reuses it starts at 0 - has reached g_moatFillSteps (15). Writes surface = 1, flags = 0, frame &= 0x0F, then adds one to g_siegeApproachScore for each of the four orthogonal neighbours whose surface is 3, 5 or 4 (so a cell against the castle scores up to four and one out in open water scores nothing, which is what makes the fill work inward), and adds ONE to DAT_0057A0D8. That increment is the only one in the binary, which is what fixes DAT_0057A0D8's meaning: cells of ditch filled in, billed at five man-seasons each by Siege_RecordCastleDamage and never in wood or stone. Ends with a sweep re-tiling every remaining surface-2 cell and Path_BuildTerrainTemplate."
+      "comment": "One cell of the ditch is shovelled full. Reached only from BattleMan_StateFillMoat (state 9), once the cell's byte +0 - which Battlefield_ClassifySurfaces (0x0047E230) zeroes through its closing FUN_0046C7FC(0) call (0x0047E254) before any battle frame, so the fill counter that reuses it starts at 0 - has reached g_moatFillSteps (15). Writes surface = 1, flags = 0, frame &= 0x0F, then adds one to g_siegeApproachScore for each of the four orthogonal neighbours whose surface is 3, 5 or 4 (so a cell against the castle scores up to four and one out in open water scores nothing, which is what makes the fill work inward), and adds ONE to DAT_0057A0D8. That increment is the only one in the binary, which is what fixes DAT_0057A0D8's meaning: cells of ditch filled in, billed at five man-seasons each by Siege_RecordCastleDamage and never in wood or stone. Ends with a sweep re-tiling every remaining surface-2 cell and Path_BuildTerrainTemplate."
     },
     {
       "addr": "0x0047DFE0",
@@ -7720,7 +7720,7 @@
       "section": "battle",
       "confidence": "verified",
       "signature": "void Battlefield_ClassifySurfaces(void)",
-      "comment": "Battlefield_BuildCastle's last act on the raster: the SIX flood passes in order - keep (6), bailey (5), rampart walk (4), outside ground (3), open field (1), then the leftovers - and Path_BuildTerrainTemplate. Each pass loops to a fixed point on its own. The surface numbers a siege runs on are entirely this function's output; nothing else writes them at build time. docs/decisions.md C99."
+      "comment": "Battlefield_BuildCastle's last act on the raster: the SIX flood passes in order - keep (6), bailey (5), rampart walk (4), outside ground (3), open field (1), then the leftovers - and FUN_0046C7FC(0), which zeroes every cell's byte +0. Each pass loops to a fixed point on its own. The surface numbers a siege runs on are entirely this function's output; nothing else writes them at build time. docs/decisions.md C99."
     },
     {
       "addr": "0x0047E263",

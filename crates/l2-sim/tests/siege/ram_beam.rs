@@ -4,8 +4,8 @@ use l2_sim::runner::RAM_BEAM_TOP;
 use l2_sim::siege::{self, FLAG_KEEP};
 use l2_sim::{BattleRunner, Motion, Muster, State, Troop, SIDE_B};
 
-/// One ram and nobody else to hit the gate, ordered at the keep and run until it beats.
-pub fn ram_at_the_gate() -> (BattleRunner, usize) {
+/// One ram and nobody else to hit the gate, ordered at the keep.
+fn ram_ordered_at_the_keep() -> (BattleRunner, usize) {
     let level = 1;
     let field = siege::our_castle(level);
     let keep = field.cells.iter().position(|c| c.flags & FLAG_KEEP != 0).expect("a keep");
@@ -18,6 +18,12 @@ pub fn ram_at_the_gate() -> (BattleRunner, usize) {
     );
     let ram = r.fighters.iter().position(|f| f.troop == Troop::BatteringRams).expect("a ram");
     r.order_side(SIDE_B, (keep % 80) as u8, (keep / 80) as u8);
+    (r, ram)
+}
+
+/// The ram ordered at the keep and run until it beats.
+pub fn ram_at_the_gate() -> (BattleRunner, usize) {
+    let (mut r, ram) = ram_ordered_at_the_keep();
     for _ in 0..4000 {
         if r.fighters[ram].anim == Motion::Attacking {
             return (r, ram);
@@ -83,20 +89,7 @@ fn ram_meeting_the_gate() -> (BattleRunner, usize) {
 /// the wall is not a hit. Ablation: hit in `engine_step`'s `Edge::Wall` arm and the first assert is red.
 #[test]
 fn a_ram_hits_from_the_frame_after_its_edge_meets_the_wall() {
-    let (mut r, ram) = {
-        let field = siege::our_castle(1);
-        let keep = field.cells.iter().position(|c| c.flags & FLAG_KEEP != 0).expect("a keep");
-        let mut r = BattleRunner::deploy_siege(
-            field,
-            21,
-            Muster { troops: &[(Troop::BatteringRams, 1u32)], owner: 1, human: true, mercenaries: None },
-            Muster { troops: &[(Troop::Peasants, 1u32)], owner: 2, human: false, mercenaries: None },
-            1,
-        );
-        let ram = r.fighters.iter().position(|f| f.troop == Troop::BatteringRams).expect("a ram");
-        r.order_side(SIDE_B, (keep % 80) as u8, (keep / 80) as u8);
-        (r, ram)
-    };
+    let (mut r, ram) = ram_ordered_at_the_keep();
     for _ in 0..4000 {
         r.run(1);
         if state_of(&r, ram) == State::Battering {
@@ -136,4 +129,17 @@ fn a_battering_ram_keeps_hitting_with_no_wall_before_it_and_leaves_on_the_three_
     r.siege.gate_breached = true;
     r.run(1);
     assert_eq!(state_of(&r, ram), State::Idle, "off a rampart with the gate open");
+}
+
+/// `:1927-1931`: a rampart that opens under the beam sends the ram to state 11 on that frame.
+/// Ablation: drop `blow == WallBlow::RampartBreached ||` from `ram_gate` and this is red.
+#[test]
+fn a_ram_that_opens_a_rampart_halts() {
+    let (mut r, ram) = ram_meeting_the_gate();
+    let (x, y) = (r.fighters[ram].x as usize, r.fighters[ram].y as usize);
+    r.field.cells[y * l2_sim::terrain::DIM + x].surface = siege::SURFACE_BAILEY;
+    r.siege.rampart_hits = siege::RAMPART_HITS - 1;
+    r.run(1);
+    assert_eq!(r.siege.ramparts_breached, 1);
+    assert_eq!(state_of(&r, ram), State::Idle);
 }

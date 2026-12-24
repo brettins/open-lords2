@@ -153,6 +153,7 @@ impl BattleRunner {
             return;
         }
 
+        // g_manStateTable[14] `BattleMan_StateRamGate` 0x00484A0C
         if self.sim.figures[self.fighters[i].sim].state == State::Battering {
             self.ram_gate(i);
             return;

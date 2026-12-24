@@ -61,10 +61,11 @@ impl BattleRunner {
 
     /// `BattleMan_StateRamGate` (`0x00484A0C`, `00480000.c:1909-1941`), state 14: `FUN_0048895E`,
     /// twenty hits on the counter of the surface the ram stands on, and no role. It leaves for
-    /// state 11 (`BattleMan_StateEngineHalt`, `0x0048437E`, a pose and no step) when it has opened
-    /// a rampart, when it stands on surface 5 with a second gap open, or when it is off surface 5
-    /// with the gate open. Ours halts it by giving up the destination, as [`Self::engine_step`]
-    /// does; the next `Formation_SendFigure` ([`Self::send_figure`]) gives it one again. `[V]`
+    /// state 11 (`FUN_0048437E`, `0x0048437E`, a pose and no step) when it has opened a rampart,
+    /// when it stands on surface 5 with a second gap open, or when it is off surface 5 with the
+    /// gate open. `[V]` [D] ours: state 11 keeps `tgX`/`tgY`; ours has one state for 10 and 11, so
+    /// the halt gives the destination up as [`Self::engine_step`] does at `:6576`, and the next
+    /// `Formation_SendFigure` ([`Self::send_figure`], `0x00489B8D`) gives it one again.
     pub(crate) fn ram_gate(&mut self, i: usize) {
         let standing =
             self.field.cells[self.fighters[i].y as usize * DIM + self.fighters[i].x as usize].surface;
