@@ -279,6 +279,7 @@ fn closes_on_escape(id: ScreenId) -> bool {
         id,
         ScreenId::Diplomacy
             | ScreenId::Divide(_)
+            | ScreenId::DivideCastle(..)
             | ScreenId::Job(..)
             | ScreenId::Merchant(_)
             | ScreenId::Trade(..)
