@@ -173,3 +173,20 @@ fn no_man_alternates_between_two_cells() {
         }
     }
 }
+
+/// `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6423`) aims a man with no route by `Dir_FromDelta`:
+/// ten across and one down is south-east at once. Ablation, run: `next_step` back to `facing_from_delta`; he walks east first.
+#[test]
+fn a_man_with_no_route_steps_diagonally_toward_a_shallow_target() {
+    let (mut r, a) = face_off(|_| (20, 11));
+    let i = a[0];
+    assert!(r.fighters[i].path.is_empty());
+    r.step_one(i);
+    for _ in 0..40 {
+        if (r.fighters[i].x, r.fighters[i].y) != (10, 10) {
+            break;
+        }
+        r.step_one(i);
+    }
+    assert_eq!((r.fighters[i].x, r.fighters[i].y), (11, 11));
+}

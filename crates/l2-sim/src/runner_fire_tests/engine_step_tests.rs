@@ -39,8 +39,13 @@ fn a_friend_in_an_engines_leading_edge_turns_it_the_free_way() {
         r.settle();
         assert_eq!(until_moved(&mut r, engine), (39, 49), "{troop:?}");
         assert_eq!(r.fighters[engine].hand, 2, "{troop:?}");
-        // `:6449`: the next step the edge lets through clears the hand
+        // `Dir_FromDelta` (`00480000.c:6423`) aims (39, 49) at (40, 30) north-east, the friend's edge
+        // refuses it again and the hand takes north. Ablation, run: `hand = 0` out of `engine_step`'s `Edge::Clear` arm (`:6449`); the hand stays 2
         assert_eq!(until_moved(&mut r, engine), (39, 48), "{troop:?}");
+        assert_eq!(r.fighters[engine].hand, 2, "{troop:?}");
+        assert_eq!(until_moved(&mut r, engine), (39, 47), "{troop:?}");
+        assert_eq!(r.fighters[engine].hand, 2, "{troop:?}");
+        assert_eq!(until_moved(&mut r, engine), (40, 46), "{troop:?}");
         assert_eq!(r.fighters[engine].hand, 0, "{troop:?}");
     }
 }
