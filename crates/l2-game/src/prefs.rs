@@ -268,7 +268,7 @@ pub fn encode(p: &Prefs) -> String {
     out.push_str(&format!("{CONTROLS_KEY}={}\t; ours, C272\n", p.battle_controls.name()));
     out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
     let card = crate::game::Experience::of(p).map_or("Custom", |e| e.name());
-    out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, #404\n"));
+    out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
     if let Some(on) = p.minimap_view {
         out.push_str(&format!("MinimapView={}\t; ours, C307\n", i32::from(on)));
     }

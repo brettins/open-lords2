@@ -141,7 +141,7 @@ impl Experience {
     }
 }
 
-/// C315, #404: what `Experience=` in `prefs.ini` said; an absent key is a file from before #404.
+/// C315, #404: what `Experience=` in `prefs.ini` said; an absent key is a `prefs.ini` written before the key existed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Written {
     Absent,
@@ -155,7 +155,7 @@ impl Written {
     }
 }
 
-/// C315, #404: the `Fixes=` lists `main` wrote for Enhanced, 2026-12-22 (1ed03d1bf) and 2026-12-23 (a62b6317d), before B94.
+/// C315, #404: Enhanced's `Fixes=` list at 1ed03d1bf (2026-12-22, Classic or Enhanced added) and at a62b6317d (2026-12-23, B300 added). B94 joined later (c4dd206ab).
 const PAST_ENHANCED: [&str; 2] = [
     "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299",
     "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299,B300",
