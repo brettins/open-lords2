@@ -9,6 +9,8 @@ pub use search_part::*;
 mod tests_part;
 #[cfg(test)]
 mod tests_extract;
+#[cfg(test)]
+mod tests_marks;
 
 pub use crate::terrain::{CELLS, DIM};
 

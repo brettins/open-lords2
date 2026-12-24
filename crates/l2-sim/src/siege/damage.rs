@@ -6,27 +6,34 @@ use super::moat::*;
 use super::siegetower::*;
 use crate::terrain::{Battlefield, Cell, DIM};
 
+/// `BattleMan_StateAttackWall` (`0x00483A88`, `00480000.c:1546-1570`) and `BattleMan_StateRamGate`
+/// (`0x00484A0C`, `:1909-1929`): add the hits, then break at `5000 < rampart` or `20000 < gate`. `[V]`
 pub fn strike_wall(state: &mut SiegeState, standing_on: u8, is_ram: bool) -> WallBlow {
     let hits = if is_ram { RAM_HITS_PER_FRAME } else { WALL_HITS_PER_MAN };
     if standing_on == SURFACE_BAILEY {
         state.rampart_hits += hits;
-        if state.rampart_hits >= RAMPART_HITS {
-            state.rampart_hits = 0;
-            state.ramparts_breached += 1;
-            return WallBlow::RampartBreached;
-        }
-        return WallBlow::Absorbed;
-    }
-    if state.gate_breached {
+    } else {
         state.gate_hits += hits;
-        return WallBlow::Absorbed;
     }
-    state.gate_hits += hits;
-    if state.gate_hits >= GATE_HITS {
+    let mut blow = WallBlow::Absorbed;
+    if state.rampart_hits > RAMPART_HITS {
+        state.rampart_hits = 0;
+        state.ramparts_breached += 1;
+        blow = WallBlow::RampartBreached;
+    }
+    if state.gate_hits > GATE_HITS && !state.gate_breached {
         state.gate_breached = true;
-        return WallBlow::GateBreached;
+        blow = WallBlow::GateBreached;
     }
-    WallBlow::Absorbed
+    blow
+}
+
+/// The breach and approach score of one blow: a rampart breach adds none, the gate adds
+/// [`GATE_BREACH_SCORE`] once for a ram, and for a man on every hit while `20000 < gate_hits`,
+/// the add sitting outside the already-breached guard (`BattleMan_StateAttackWall` `0x00483A88`, `00480000.c:1570-1576`; `BattleMan_StateRamGate` `0x00484A0C`, `:1924-1929`). `[V]`
+pub fn wall_score(state: &SiegeState, blow: WallBlow, is_ram: bool) -> i32 {
+    let gate = if is_ram { blow == WallBlow::GateBreached } else { state.gate_hits > GATE_HITS };
+    if gate { GATE_BREACH_SCORE } else { 0 }
 }
 
 /// **Open the wall** — `Wall_Smash`, `FUN_0049694F` (`0x0049694F`), which both

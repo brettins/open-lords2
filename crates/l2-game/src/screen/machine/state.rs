@@ -264,7 +264,7 @@ impl Machine {
                 continue;
             }
             self.msg_took_input |= self.stack[depth].id() == ScreenId::Message;
-            self.apply_at(depth, t);
+            self.apply_in(ctx, depth, t);
             break;
         }
         self.trace_screen(ctx.game);

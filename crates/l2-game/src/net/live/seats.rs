@@ -82,9 +82,13 @@ impl Live {
                 let _ = self.transport.add(stream);
             }
         }
-        let open = self.transport.peers();
+        self.mark_joined();
+    }
+
+    /// Marks connections `poll` accepted as strangers, closed ones too; `dropped` clears them (#397).
+    pub(super) fn mark_joined(&mut self) {
         for peer in self.transport.take_joined() {
-            if self.is_seated(peer) && open.contains(&peer) {
+            if self.is_seated(peer) {
                 self.strangers.push(peer);
             }
         }

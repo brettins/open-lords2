@@ -28,6 +28,26 @@ impl Grid {
         self.occupied[p.index()] = true;
     }
 
+    /// `Path_BuildBlockedMap` (`0x00471F45`, `00470000.c:909-954`): an engine writes 998 on its
+    /// eight neighbours, whoever owns it; its own cell only through the same-owner rule. `[V]`
+    pub fn occupy_around_engine(&mut self, p: Pos) {
+        for dy in -1i32..=1 {
+            for dx in -1i32..=1 {
+                let (x, y) = (p.x as i32 + dx, p.y as i32 + dy);
+                if (dx, dy) != (0, 0) && (0..DIM as i32).contains(&x) && (0..DIM as i32).contains(&y) {
+                    self.occupied[y as usize * DIM + x as usize] = true;
+                }
+            }
+        }
+    }
+
+    /// `g_pathBlockedTemplate` (999) with `Path_BuildBlockedMap`'s 998 written over it.
+    pub(super) fn cost_template(&self) -> Vec<u16> {
+        (0..CELLS)
+            .map(|i| if self.occupied[i] { OCCUPIED } else if self.blocked[i] { IMPASSABLE } else { 0 })
+            .collect()
+    }
+
     pub fn set_cost(&mut self, p: Pos, cost: u8) {
         self.step_cost[p.index()] = cost;
     }
@@ -50,14 +70,7 @@ impl Grid {
     /// the two rotation directions, the eight-try inner loop, the 80-round cap
     /// and the `step_cost == 0` requirement are all read straight out of it.
     pub fn walk_line(&self, from: Pos, to: Pos) -> Option<Vec<u16>> {
-        let mut cost = vec![0u16; CELLS];
-        for (i, c) in cost.iter_mut().enumerate() {
-            if self.blocked[i] {
-                *c = IMPASSABLE;
-            } else if self.occupied[i] {
-                *c = OCCUPIED;
-            }
-        }
+        let mut cost = self.cost_template();
         let (si, di) = (from.index(), to.index());
         if cost[di] == OCCUPIED {
             cost[di] = 0;
