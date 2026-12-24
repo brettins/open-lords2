@@ -1,6 +1,6 @@
 // Sets an issue's native Status from pull request events (docs/agents.md *Issue status*).
 //   node tools/pm/issue-status.js     run by .github/workflows/issue-status.yml; reads $GITHUB_EVENT_PATH
-// It runs from the default branch under pull_request_target: a PR body is only ever parsed.
+// The script is checked out from the default branch: a PR body is only ever parsed.
 'use strict';
 
 const { execFileSync } = require('child_process');
@@ -27,7 +27,7 @@ function parse(body, repo) {
   return { fixes, refs };
 }
 
-// One pull_request_target event to steps. `landed`: merged into the default branch. `others`:
+// One pull_request event to steps. `landed`: merged into the default branch. `others`:
 // issue numbers that open PRs other than this one name. A Fixes issue that lands is closed by
 // GitHub, which sets Done; a Refs issue stays open and In progress until close-out sets In review
 // (docs/agents.md *Closing out*, step 5).

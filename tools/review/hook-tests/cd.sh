@@ -59,6 +59,48 @@ HOME=$T/w run "cd ~/lords2; git push" push-gate.js 2 "cd ~/lords2 with no repo t
 run 'cd "$WT"; git push' push-gate.js 2 "cd to an unexpanded variable" "$N"
 run "cd /nonexistent; git push" push-gate.js 2 "cd to a missing directory" "$N"
 run 'git -C "$WT" push' push-gate.js 2 "git -C to an unexpanded variable" "$N"
+# Issue #141. Ablation: the push loop in main(); the second-push cases want 2.
+run "cd $T/w && git push --dry-run && git push" push-gate.js 2 "a second push after a dry run" "$U"
+run "git -C $T/m push -n; git -C $T/w push" push-gate.js 2 "a second push after -n" "$U"
+run "git -C $T/m push && git -C $T/w push" push-gate.js 2 "a second push after a clean one" "$U"
+# Issue #141. Ablation: the keyword and option allowances before `git` and `push` in PUSH.
+run "if true; then git -C $T/w push; fi" push-gate.js 2 "a push after then" "$U"
+run "{ git -C $T/w push; }" push-gate.js 2 "a push in braces" "$U"
+run "for i in 1; do git -C $T/w push; done" push-gate.js 2 "a push after do" "$U"
+run "if git -C $T/w push; then echo ok; fi" push-gate.js 2 "a push after if" "$U"
+run "if false; then :; else git -C $T/w push; fi" push-gate.js 2 "a push after else" "$U"
+run "cd $T/w && git -c k=v push" push-gate.js 2 "git -c k=v before push" "$U"
+run "cd $T/w && git --no-pager push" push-gate.js 2 "git --no-pager before push" "$U"
+run "cd $T/w && git --git-dir $T/w/.git push" push-gate.js 2 "git --git-dir before push" "$U"
+run "cd $T/w && command git push" push-gate.js 2 "a leading command" "$U"
+run "cd $T/w && nice -n 19 git push" push-gate.js 2 "a leading nice" "$U"
+# Issue #141. Ablation: `{`, then, do, else and pushd in shell-dir.js CD.
+run "{ cd $T/w && git push; }" push-gate.js 2 "a cd in braces" "$U"
+run "if true; then cd $T/w; fi; git push" push-gate.js 2 "a cd after then" "$U"
+run "for i in 1; do cd $T/w; done; git push" push-gate.js 2 "a cd after do" "$U"
+run "pushd $T/w && git push" push-gate.js 2 "pushd" "$U"
+run "pushd $T/w >/dev/null && git push" push-gate.js 2 "pushd with a redirect" "$U"
+# Issue #141. Ablation: SHELL_C in main().
+run "bash -c 'cd $T/w && git push'" push-gate.js 2 "git push inside bash -c is refused" "cannot read"
+run "sh -c \"git -C $T/w push\"" push-gate.js 2 "git push inside sh -c is refused" "cannot read"
+run "bash -c 'echo hi'" push-gate.js 0 "bash -c without a push"
+run "bash -c 'true' && git -C $T/m push" push-gate.js 0 "a push after bash -c is read as itself"
+# Issue #141. Ablation: the quote strip in targets().
+run "cd $T/w && git push origin 'HEAD:t/1-work'" push-gate.js 2 "a single-quoted refspec" "$U"
+run "cd $T/w && git push origin \"HEAD:t/1-work\"" push-gate.js 2 "a double-quoted refspec" "$U"
+run "cd $T/w && git push origin HEAD:'t/1-work'" push-gate.js 2 "a quoted destination" "$U"
+run "cd $T/w && git push origin 'HEAD:main'" push-gate.js 2 "a quoted push to main" "not go to main"
+run "cd $T/w && git push --delete origin 'main'" push-gate.js 2 "a quoted delete of main" "not go to main"
+run "cd $T/w && git push origin ':main'" push-gate.js 2 "a quoted delete refspec of main" "not go to main"
+run "cd $T/w && git push 'origin' HEAD:t/1-work" push-gate.js 2 "a quoted remote" "$U"
+# Issue #259. Ablation: DYNAMIC in main(); the $ cases want the message.
+D="Write the branch name out"
+run "cd $T/w && git push origin \"\$b\"" push-gate.js 2 "a refspec from a variable" "$D"
+run "cd $T/w && git push origin \${B:-HEAD}:t/1-x" push-gate.js 2 "a refspec with a default expansion" "$D"
+run "cd $T/w && b=main; git push origin HEAD:\$b" push-gate.js 2 "a destination from a variable" "$D"
+run "cd $T/w && git push origin \`git branch --show-current\`" push-gate.js 2 "a refspec from a command substitution" "$D"
+run "cd $T/w && git push \$R HEAD:t/1-x" push-gate.js 2 "a variable remote is still checked" "$U"
+run "cd $T/w && for b in x; do git push origin t/1-work; done" push-gate.js 2 "a push in a loop with the name written out" "$U"
 # Issue #39. Ablation: `word` on -C in push-gate.js.
 git commit -q --amend -m "rule change
 
