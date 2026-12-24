@@ -98,6 +98,7 @@ fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
         Muster { troops: &[(Troop::Archers, 1_000u32), (Troop::Pikemen, 1_000)], owner: 2, human: true, mercenaries: None },
         4,
     );
+    let besiegers = r.living(SIDE_B);
     let mut ticks = 0;
     let end = loop {
         r.run(500);
@@ -109,5 +110,5 @@ fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
     };
     assert!(r.ai.breach_score > 0, "by a wall the catapults brought down: {end:?} at {ticks}");
     assert!(r.siege.wall_damage > 0, "{end:?} at {ticks}");
-    assert!(r.living(SIDE_A) < 2_000, "the idle garrison bled the besieger: {end:?} at {ticks}");
+    assert!(r.living(SIDE_B) < besiegers, "the idle garrison bled the besieger: {end:?} at {ticks}");
 }
