@@ -1,10 +1,13 @@
-{ "reviewed": "bc8e3f0e50e57678972d682b4d569793972f4b17",
+{ "reviewed": "4300fba8f44c687d4226904ab9b1f9fe6a61d08d",
   "date": "2026-12-24",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/supplies/screen.rs", "line": 96,
       "address": "0x0043AE30", "verdict": "match",
       "note": "" },
     { "file": "crates/l2-game/src/screens/supplies/screen.rs", "line": 95,
-      "address": "0x0043AE30", "verdict": "mismatch",
-      "note": "comment says the cart is filled before g_screenId is set; 00430000.c:6237 sets g_screenId = 0x18 first, fill follows at 6238-6242 (same function, no behavioural effect)" }
+      "address": "0x0043AE30", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screen/screen.rs", "line": 16,
+      "address": "0x0043AE30", "verdict": "match",
+      "note": "" }
   ] }
