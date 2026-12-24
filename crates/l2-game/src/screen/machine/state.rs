@@ -176,7 +176,7 @@ impl Machine {
         // [D] ours, C313, B300, fixed: Escape closes the open menu and opens no exit box; over a yes/no box it answers No.
         let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open;
         let leaving = self.ids().iter().any(|id| matches!(id, ScreenId::Leave | ScreenId::Confirm(_)));
-        let in_game = self.ids().iter().any(|id| matches!(id, ScreenId::Campaign | ScreenId::Battlefield));
+        let in_game = self.ids().iter().any(|id| is_map(*id));
         if fixed
             && event == Event::KeyDown(crate::input::Key::Escape)
             && matches!(self.top_id(), Some(ScreenId::MenuBar(_)))
@@ -186,6 +186,16 @@ impl Machine {
             self.dirty = true;
             return;
         }
+        // [D] ours, #355, fixed: over a panel Escape is its Click Right to Exit; a screen with none keeps the exit box.
+        let stands_for_right_click = fixed
+            && in_game
+            && event == Event::KeyDown(crate::input::Key::Escape)
+            && self.top_id().is_some_and(closes_on_escape);
+        let event = if stands_for_right_click {
+            Event::RightClick { x: self.pointer.0, y: self.pointer.1 }
+        } else {
+            event
+        };
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !(fixed && leaving)
             && !matches!(self.top_id(), Some(ScreenId::Leave | ScreenId::Confirm(_)))
@@ -214,6 +224,7 @@ impl Machine {
         // `FUN_004B191E`'s `g_mouseInputChanged`: the position moved, or either
         // button went down or up. A key does not set it.
         match event {
+            _ if stands_for_right_click => {}
             Event::Pointer { x, y } => {
                 self.pointer_in = true;
                 if (x, y) != self.pointer {
@@ -254,4 +265,37 @@ impl Machine {
         self.dirty = true;
     }
 
+}
+
+fn is_map(id: ScreenId) -> bool {
+    matches!(id, ScreenId::Campaign | ScreenId::Battlefield)
+}
+
+/// [D] ours, #355: panels whose right-click closes them, so Escape may stand for it; the village first puts carried
+/// peasants back and ignores it while a box is dragged. [V] diplomacy, castle and slider read in `Screen_FrameInput` (`0x0042FF10`), screens 0x0B, 0x1B, 0x21;
+/// [I] the rest, from our own right-click arms.
+fn closes_on_escape(id: ScreenId) -> bool {
+    matches!(
+        id,
+        ScreenId::Diplomacy
+            | ScreenId::Divide(_)
+            | ScreenId::DivideCastle(..)
+            | ScreenId::Job(..)
+            | ScreenId::Merchant(_)
+            | ScreenId::Trade(..)
+            | ScreenId::Slider(_)
+            | ScreenId::Armoury(_)
+            | ScreenId::Rack(..)
+            | ScreenId::Castle(_)
+            | ScreenId::Village(_)
+            | ScreenId::Options(_)
+            | ScreenId::County(..)
+            | ScreenId::Info(_)
+            | ScreenId::About
+            | ScreenId::Help
+            | ScreenId::Supplies(_)
+            | ScreenId::Court
+            | ScreenId::Message
+            | ScreenId::Nobles
+    )
 }
