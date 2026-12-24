@@ -56,6 +56,7 @@ pub fn no_seat(why: NoSeat) -> String {
 
 /// `[D]` #123: the host's line for a join it turned away. `why` is [`lobby_refusal`]'s or [`late_refusal`]'s reason.
 pub fn turned_away(who: &str, why: &str) -> String {
+    let who = crate::text::shown_name(who);
     let who = if who.is_empty() { "Someone" } else { who };
     let who: String = who.chars().take(l2_net::MAX_NAME).collect();
     format!("{REFUSED} {who}: {why}")

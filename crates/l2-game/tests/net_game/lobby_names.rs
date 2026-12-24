@@ -54,12 +54,17 @@ fn a_click_on_a_saved_realm_before_the_room_is_drawn_picks_that_row() {
     let mut game = room(true, 0, players);
     let realm = |realm, name: &str| SavedRealm { realm, name: name.into(), shield: realm, owner: [0; 16] };
     game.net.roster.saved = vec![realm(1, "Richard"), realm(3, "Baron")];
-    let mut drawn = LobbyScreen::new();
-    drawn.update(&mut Ctx { game: &mut game, assets: &assets });
-    drawn.draw(&Ctx { game: &mut game, assets: &assets }, &mut l2_view::Canvas::screen());
-    let top = drawn.roster_top(&Ctx { game: &mut game, assets: &assets });
     let mut fresh = LobbyScreen::new();
+    fresh.update(&mut Ctx { game: &mut game, assets: &assets });
+    let top = fresh.roster_top(&Ctx { game: &mut game, assets: &assets });
     fresh.handle(Event::Click { x: 0x90, y: top + 22 + 5 }, &mut Ctx { game: &mut game, assets: &assets });
     let john = Request::Assign { slot: PlayerSlot::new(1), realm: 3 };
     assert_eq!(game.net.requests, vec![john]);
+}
+
+/// Red on ablation of `shown_name` in `turned_away`: the host's refusal line keeps the padding.
+#[test]
+fn the_refusal_line_names_a_default_named_joiner_without_its_padding() {
+    let line = l2_game::net::words::turned_away(DEFAULT_PLAYER_NAME, "That game is full.");
+    assert_eq!(line, "Refused Player1: That game is full.");
 }
