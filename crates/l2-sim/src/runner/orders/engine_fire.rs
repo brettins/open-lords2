@@ -50,10 +50,10 @@ impl BattleRunner {
         true
     }
 
-    /// `:1866-1876`: an AI catapult whose shots stopped counting walks the unit back to its staging cell.
+    /// `:1866-1876`: an AI catapult whose shots stopped counting walks the unit back to `castle_approach[5][lane]` (`0x0055CE30`).
     fn engine_withdraw(&mut self, sim: usize, unit: usize) {
         self.sim.figures[sim].engaged = false;
-        let (tx, ty) = self.ai_field.staging[self.ai.approach_lane & 3];
+        let (tx, ty) = self.ai_field.castle_approach[5][self.ai.approach_lane & 3];
         let u = self.units.get_mut(unit);
         u.withdrawing = false;
         u.target_cell = 0;

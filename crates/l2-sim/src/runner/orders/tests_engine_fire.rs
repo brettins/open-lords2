@@ -69,7 +69,8 @@ fn out_of_range_he_walks_toward_the_aim_and_does_not_count() {
 fn an_engaged_ai_catapult_withdraws_and_a_humans_goes_on_firing() {
     let (mut r, me, unit) = catapult();
     let sim = r.fighters[me].sim;
-    r.ai_field.staging = [(33, 44); 4];
+    r.ai_field.castle_approach[5] = [(33, 44); 4];
+    r.ai_field.staging = [(1, 1); 4];
     r.sim.figures[sim].engaged = true;
     r.sim.figures[sim].owner_is_human = true;
     r.engine_fire_tick(me);
