@@ -85,7 +85,7 @@ mod tests {
         assert_eq!((u.tile(), u.county), ((30, 18), 1));
         assert_eq!((u.dest, u.path.len(), u.moving, u.ordered, u.sub_tile, u.needs_destination), (None, 0, false, false, 0, true));
         assert!(u.player_driven, "alone on its tile");
-        assert_eq!(k.counties[1].friendly_troops + k.counties[1].enemy_troops, 300 + 0, "county 1's troop count was not recounted");
+        assert_eq!(k.counties[1].friendly_troops + k.counties[1].enemy_troops, 300, "county 1's troop count was not recounted");
     }
 
     /// Ablation: drop the `NO_COUNTY` filter and the army on land is moved.
