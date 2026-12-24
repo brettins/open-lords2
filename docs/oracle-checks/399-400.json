@@ -1,0 +1,21 @@
+{ "reviewed": "5c280bd396098fbfe24628d2be4763122649051d",
+  "date": "2026-12-24",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 104, "address": "0x00472392", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 103, "address": "0x00472392", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 114, "address": "0x00472392", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 96, "address": "0x00472392", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 111, "address": "0x00472392", "verdict": "mismatch", "note": "step_allowed admits a level-5 neighbour; Path_Extract 00470000.c:1074 tests only |elev diff| <= 1; grid-wide, shared with the flood fill, to be filed" },
+    { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 200, "address": "0x00491A34", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 313, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 331, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 321, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 289, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 107, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 77, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 60, "address": "0x0048F079", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 107, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 244, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 368, "address": "0x0048C8AF", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/save.rs", "line": 125, "address": "0x004912EC", "verdict": "departure", "note": "[D] route_spent packed into bit 6 of the polar/hand byte" }
+  ] }
