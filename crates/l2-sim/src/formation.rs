@@ -158,6 +158,16 @@ mod tests {
         assert!(ROW_MAX.iter().zip(MAX_FIGURES_PER_UNIT).all(|(&r, n)| r as u16 <= n));
     }
 
+    /// `Missile_FindTarget*` (`0x004956CC`, `00490000.c:2085`) and the `weaponClass != 0` weights read this
+    /// table, and the siege target scan relies on exactly these three. Ablation: a nonzero entry for
+    /// Swordsmen, or a zero one for Archers, is red.
+    #[test]
+    fn weapon_class_is_nonzero_for_exactly_the_missile_troops() {
+        let missile: Vec<Troop> =
+            crate::troop::ALL_TROOPS.into_iter().filter(|t| WEAPON_CLASS[t.index()] != 0).collect();
+        assert_eq!(missile, [Troop::Crossbowmen, Troop::Archers, Troop::Catapults]);
+    }
+
     #[test]
     fn the_formation_priority_puts_siege_engines_first_and_peasants_last() {
         let best = |ts: &[Troop]| -> Troop {
