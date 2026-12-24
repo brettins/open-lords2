@@ -171,3 +171,12 @@ fn dwelling_plots_are_saved_and_a_version_40_save_finds_them_on_the_map() {
     let old = crate::save::decode(&old, k.tables.clone()).expect("40 loads");
     assert_eq!(old.counties[2].dwelling_plots, k.counties[2].dwelling_plots);
 }
+
+/// Ablation: drop the version-41 plot check in `decode` and the map screen indexes past `g_tiles`.
+#[test]
+fn a_dwelling_plot_off_the_map_is_refused() {
+    let mut k = kingdom();
+    k.counties[2].dwelling_plots[0] = crate::map::MAP_TILES as u16;
+    let err = crate::save::decode(&crate::save::encode(&k), k.tables.clone()).err();
+    assert!(matches!(err, Some(crate::save::LoadError::DwellingPlot(_))), "{err:?}");
+}
