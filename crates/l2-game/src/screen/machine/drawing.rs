@@ -162,7 +162,6 @@ impl Machine {
         self.apply_at(depth, t);
     }
 
-    /// [`Self::apply_at`], then the built screen's [`Screen::opened`].
     pub(crate) fn apply_in(&mut self, ctx: &mut Ctx, depth: usize, t: Transition) {
         if self.apply_at(depth, t) {
             if let Some(top) = self.stack.last_mut() {

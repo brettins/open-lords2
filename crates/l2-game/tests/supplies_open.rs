@@ -1,5 +1,4 @@
 //! #238: the supplies screen fills its cart from the selected county on its first input, drawn or not.
-//! #401: and at the sidebar click, before any input.
 
 use l2_game::game::Assets;
 use l2_game::input::Event;
