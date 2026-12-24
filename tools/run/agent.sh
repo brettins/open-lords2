@@ -12,6 +12,7 @@
 #   agent.sh stop [NAME]        kill what this worktree's sandbox started, and nothing else
 #   agent.sh reap [--stop]      leftovers no session owns, any worktree's (reap.sh)
 #   agent.sh status | target | prune [--delete]
+#   start and run wait while another session has a game, up to L2_GAME_WAIT seconds, then exit 75
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
@@ -30,6 +31,7 @@ fresh=
 cores=$(getconf _NPROCESSORS_ONLN)
 . "$root/tools/run/limits.sh"
 . "$root/tools/run/watch.sh"
+. "$root/tools/run/slot.sh"
 
 # Reads only: loading a module here would change the audio graph under a person's game.
 has_sink() { command -v pactl >/dev/null && pactl list short sinks 2>/dev/null | grep -w l2null >/dev/null; }
@@ -160,6 +162,8 @@ cmd_start() {
   if [ -n "$build" ]; then
     (cd "$root" && cargo build -p l2-game $flag) || die "build failed - not launching."
   fi
+  slot_take
+  trap slot_release EXIT
   [ -z "$silent" ] || { echo "agent.sh: no l2null sink; adding --no-sound" >&2; set -- "$@" --no-sound; }
   lock
   ! alive "$name" || die "'$name' is already running (pid $(cat "$run/$name.pid")); stop it or pick --as <other>"
@@ -175,6 +179,7 @@ cmd_start() {
   unlock
   sleep 1
   alive "$name" || die "'$name' exited at once: $(tail -5 "$run/$name.log")"
+  slot_release
   echo "started '$name': pid $(cat "$run/$name.pid"), display $DISPLAY ($(cat "$run/xvfb.size"))"
   echo "  LORDS2_REMOTE=$LORDS2_REMOTE"
   echo "  log=$run/$name.log   saves=$LORDS2_SAVES"
@@ -183,9 +188,11 @@ cmd_start() {
 cmd_run() {
   [ $# -gt 0 ] || die "run <command>"
   local tag="run-$$"
-  trap 'sweep "'"$tag"'"' EXIT
+  trap 'slot_release; sweep "'"$tag"'"' EXIT
+  slot_take
   display_up "$tag"; on_display "$tag"
   tie "$(cat "$run/$tag.pid")" $$ "$tag"
+  slot_release
   export L2_RUN=$tag
   "$@"
 }
@@ -221,6 +228,7 @@ cmd_status() {
     if alive "$n"; then echo "running:  $n pid $(cat "$f")"; fi
   done
   if alive xvfb; then echo "display:  :$(cat "$run/xvfb.display") ($(cat "$run/xvfb.size"))"; fi
+  slot_info
 }
 
 # A sandbox whose worktree is gone. Lists; --delete ends what it left running, then removes it.
@@ -240,6 +248,7 @@ cmd_prune() {
   done
 }
 
+[ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 cmd=${1:-}; [ $# -eq 0 ] || shift
 case "$cmd" in
   target) echo "$state/target" ;;

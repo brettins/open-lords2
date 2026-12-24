@@ -13,15 +13,15 @@ owner() {
 # launchers between 2026-12-05 and 12-10 (#164).
 detach() { setsid bash "$root/tools/run/agent.sh" "$@" 9>&- </dev/null >/dev/null 2>&1 & }
 tie() { [ -z "$2" ] || detach _watch "$1" "$2" "$(born "$2")" "${3:-}"; }
-# Ends what `run` TAG started: its display, its command, its files.
+# Ends what `run` TAG started: its display, its command, its files. Optional STATE: the sandbox that ran it, for slot_reclaim (#412).
 sweep() {
-  local f p
-  end "$(cat "$run/$1.pid" 2>/dev/null || echo 0)"
+  local st=${2:-$state} f p
+  end "$(cat "$st/run/$1.pid" 2>/dev/null || echo 0)" "$st"
   for f in $(grep -lzxF "L2_RUN=$1" /proc/[0-9]*/environ 2>/dev/null || true); do
     p=${f#/proc/}; p=${p%/environ}
-    [ "$p" = $$ ] || end "$p"
+    [ "$p" = $$ ] || end "$p" "$st"
   done
-  rm -f "$run/$1".*
+  rm -f "$st/run/$1".*
 }
 cmd_watch() {
   while mine "$1"; do

@@ -114,7 +114,11 @@ impl Machine {
         if let Some(far) = self.stack.iter().find_map(|s| s.map_zoom_far()) {
             ctx.game.map_zoom_far = far;
         }
-        ctx.game.scroll_dir = self.scroll_dir(ctx.game, ctx.assets.frame_w);
+        // `Screen_FrameInput` 00420000.c:6787-6788: `Map_EdgeScroll` follows `Msg_HandleInput` returning 0. `DAT_0052afa8` (:6789)
+        // has no non-zero writer in the decompilation (`:7715` writes 0), so that gate never closes [I]. #132.
+        // arm: 0x0042FF10/edge-scroll-follows-the-message-handler frame
+        let msg_took_input = std::mem::take(&mut self.msg_took_input);
+        ctx.game.scroll_dir = if msg_took_input { None } else { self.scroll_dir(ctx.game, ctx.assets.frame_w) };
         if let Some(top) = self.stack.last_mut() {
             let t = top.update(ctx);
             if top.take_redraw() {

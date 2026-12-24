@@ -1,0 +1,75 @@
+#![allow(unused_imports)]
+use super::*;
+use super::super::*;
+use crate::figure::{State, SIDE_A, SIDE_B};
+use crate::unit::CATEGORY_OF_TROOP;
+
+fn walled(columns: &[(usize, u8)]) -> Fixture {
+    let mut fx = Fixture::new(Troop::Swordsmen, Troop::Swordsmen, 2);
+    fx.ai.is_siege = true;
+    fx.ai.multiplayer = true;
+    fx.field.surface = vec![0u8; CELLS];
+    fx.field.elevation = vec![0u8; CELLS];
+    for &(y, elevation) in columns {
+        fx.field.surface[y * DIM + 30] = 4;
+        fx.field.elevation[y * DIM + 30] = elevation;
+    }
+    fx
+}
+
+fn engine(fx: &mut Fixture, troop: Troop, men: &[(u8, State)]) -> usize {
+    let u = fx.units.create(3, false, SIDE_B, CATEGORY_OF_TROOP[troop.index()]).unwrap();
+    for &(y, state) in men {
+        let mut f = Figure::new(troop, SIDE_B, 4);
+        f.unit = u as u16;
+        f.owner = 3;
+        f.state = state;
+        fx.figures.push(f);
+        fx.positions.push((30, y));
+    }
+    u
+}
+
+fn settle(fx: &mut Fixture, u: usize) -> (Action, (i16, i16)) {
+    for _ in 0..40 {
+        fx.frames(200);
+    }
+    let unit = fx.units.get(u);
+    (fx.ai.last_action[u], (unit.target_x, unit.target_y))
+}
+
+/// `Siege_FindCellSurface4(.., 0x14, 2)` (`00480000.c:5672`) skips a surface-4 cell above elevation 2.
+/// Ablation: pass 4 for `max_elevation` in `siege_att_catapult`. (#377)
+#[test]
+fn the_catapult_passes_over_a_wall_cell_it_cannot_hurt() {
+    let mut fx = walled(&[(50, 3), (40, 2)]);
+    let u = engine(&mut fx, Troop::Catapults, &[(55, State::Idle)]);
+    assert_eq!(settle(&mut fx, u), (Action::ToCell, (30, 40)), "the near cell is at elevation 3");
+}
+
+/// `Siege_FindCellSurface4(.., radius, 2)` (`00480000.c:5725`). Ablation: pass 4 in `siege_att_tower`. (#377)
+#[test]
+fn the_tower_passes_over_a_wall_cell_above_elevation_two() {
+    let mut fx = walled(&[(43, 3), (41, 2)]);
+    fx.ai.approach_score = 11;
+    let u = engine(&mut fx, Troop::SiegeTowers, &[(55, State::Idle)]);
+    assert_eq!(settle(&mut fx, u), (Action::ToCell, (30, 41)));
+}
+
+/// `UnitOrder_SiegeAttCatapult` (`:5670`) picks the first man with `owner != 0`, a dying one too.
+/// Ablation: `is_alive()` for `owner == 0` in `siege_att_catapult`. (#383)
+#[test]
+fn the_catapult_starts_its_search_from_a_dying_man() {
+    let mut fx = walled(&[(40, 2)]);
+    let u = engine(&mut fx, Troop::Catapults, &[(55, State::Dead), (5, State::Idle)]);
+    assert_eq!(settle(&mut fx, u), (Action::ToCell, (30, 40)), "the live man is 35 cells from any wall");
+}
+
+/// `UnitOrder_SiegeAttTower` (`:5717`) tests `owner != 0` too. Ablation: `is_alive()` in `siege_att_tower`. (#383)
+#[test]
+fn the_tower_starts_its_search_from_a_dying_man() {
+    let mut fx = walled(&[(40, 2)]);
+    fx.ai.approach_score = 11;
+    let u = engine(&mut fx, Troop::SiegeTowers, &[(55, State::Dead), (2, State::Idle)]);
+    assert_eq!(settle(&mut fx, u), (Action::ToCell, (30, 40)));
+}

@@ -56,23 +56,15 @@ fn a_minimap_press_under_a_tip_drops_the_screen_without_re_arming_the_delay() {
     assert_eq!(ticks_until_posted(&mut m, &mut g, &a, 100), Some(1), "the next tip, immediately");
 }
 
-/// **The right press does the same, on the same edge** — the epilogue's guard
-/// is `g_mouseLeftPressed || g_mouseRightPressed` (`0x0042FF10`)
-/// host is the one arm we build that reads the down edge of the right button
-/// (`g_mouseRightPressed`, `0x004EABE0`).
+/// **A right press on the raster does nothing**: `Minimap_Click` opens
+/// `if (g_mouseRightPressed == 0)` (`0x0043253A`, `00430000.c:268`) and returns 0 otherwise, so the
+/// epilogue's `FUN_004323FE` never hits. #125.
 ///
-/// Driven as the *press*, not the release: `Event::RightClick` on this screen is
-/// `Msg_Dismiss`'s road, which restores the screen underneath and re-arms
-/// `DAT_004F0358`. The two must not be confused, so the second half asserts the
-/// no-restore signature — no re-arm, window still up — that tells this arm from
-/// that one.
+/// Driven as the *press*; `Event::RightClick` here is `Msg_Dismiss`'s road.
 ///
-/// **Ablation, run:** drop `Event::RightPress` from `Machine::minimap_press`'s match
-/// and the first assertion goes red (the host is still seated); answer it with
-/// `Event::RightClick` instead and `delay()` comes back 20, the dismissal's
-/// re-arm, which is the wrong arm firing.
+/// **Ablation, run:** let `Machine::minimap_press` match `Event::RightPress` again and the host is gone.
 #[test]
-fn a_right_press_on_the_minimap_under_a_tip_drops_the_screen_like_the_left() {
+fn a_right_press_on_the_minimap_under_a_tip_does_nothing() {
     let (mut g, a, mut m) = campaign();
     assert_eq!(ticks_until_posted(&mut m, &mut g, &a, 100), Some(21));
     assert!(g.tips.hosting(), "the tip is hosting 0x27");
@@ -80,9 +72,8 @@ fn a_right_press_on_the_minimap_under_a_tip_drops_the_screen_like_the_left() {
     let mini = l2_view::chrome::minimap_hit_area();
     send(&mut m, &mut g, &a, Event::RightPress { x: mini.x0 + 4, y: mini.y0 + 4 });
 
-    assert!(!g.tips.hosting(), "either button drops the byte: the guard names both flags");
-    assert_eq!(g.tips.delay(), 0, "an assignment, not FUN_00476E21: no re-arm");
-    assert!(g.messages.is_open(), "and the window stays over the map");
+    assert!(g.tips.hosting(), "a right press never hits `Minimap_Click`: the byte stays 0x27");
+    assert!(g.messages.is_open(), "and the window stays");
 }
 
 /// **Off the raster it does nothing**, because `FUN_004323FE` → `Minimap_Click`

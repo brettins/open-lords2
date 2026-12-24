@@ -1,0 +1,83 @@
+{
+  "reviewed": "baa25f42a507c6513dd373addb38ea33de1d3b4e",
+  "date": "2026-12-23",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/turn_clock/screens.rs",
+      "line": 41,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/turn_clock/screens.rs",
+      "line": 46,
+      "address": "0x0042FF10",
+      "verdict": "departure",
+      "note": "[D]: Leave, NetHalt, NetWait, Help, Experience and Options(Battlefield) do not pass, though 0x1E, 0x31 and 0x43 fall through to the epilogue."
+    },
+    {
+      "file": "crates/l2-game/src/screen/screen.rs",
+      "line": 126,
+      "address": "0x0042FF10",
+      "verdict": "mismatch",
+      "note": "Ours tests the raster before the screen's own handler; the original runs Screen_HandleInput (widget tables for 0x0F, 0x11, 0x1D, 0x1E) and the arm first, and only then the epilogue's Minimap_Click."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/minimap.rs",
+      "line": 16,
+      "address": "0x0043253A",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/county/draw/screen/screen_impl.rs",
+      "line": 59,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/tip.rs",
+      "line": 79,
+      "address": "0x0043253A",
+      "verdict": "mismatch",
+      "note": "Minimap_Click selects the county and calls Map_CentreOnTile; ours drops the press. C325 records this, but tip.rs cites neither [D] nor C325."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/edge.rs",
+      "line": 11,
+      "address": "0x00432221",
+      "verdict": "mismatch",
+      "note": "Map_EdgeScroll returns 1 for any pointer edge, whatever the buttons, and ends the frame, so left-release consumers (Map_Click 00420000.c:6811, Battle_DragSelect/Battle_OrderClicked :7421) do not run; ours lets Release through to them."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/edge.rs",
+      "line": 28,
+      "address": "0x00432221",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/edge.rs",
+      "line": 20,
+      "address": "0x00432221",
+      "verdict": "departure",
+      "note": "[D] C300: a pointer outside the shown columns is no edge."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/turns.rs",
+      "line": 120,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine_struct.rs",
+      "line": 47,
+      "address": "0x0047685D",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

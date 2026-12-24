@@ -49,6 +49,7 @@ fn stand(r: &mut BattleRunner, troop: Troop, side: Side, owner: u8, human: bool,
         hand: 0,
         corpse: 0,
         delay: 0,
+        tg2: (0, 0),
     });
     let i = r.fighters.len() - 1;
     r.occupant[cell(at.0, at.1)] = Some(i as u16);

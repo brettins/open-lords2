@@ -122,6 +122,11 @@ pub fn host_fixing(assets: &Assets, resume: Option<net::Resume>, fixes: l2_kingd
 
 /// Pumps every seat until each has a session; joiners ready, the host starts with `n`.
 pub fn start(seats: &mut [Seat], assets: &Assets, n: usize) {
+    start_with(seats, assets, n, &mut || {});
+}
+
+/// [`start`] with `between` called after each seat's pump.
+pub fn start_with(seats: &mut [Seat], assets: &Assets, n: usize, between: &mut dyn FnMut()) {
     let t0 = Instant::now();
     let mut readied = vec![false; seats.len()];
     let mut started = false;
@@ -129,6 +134,7 @@ pub fn start(seats: &mut [Seat], assets: &Assets, n: usize) {
         assert!(t0.elapsed() < PATIENCE, "no start: {:?}", seats.iter().map(|s| s.game.net.phase.clone()).collect::<Vec<_>>());
         for (i, s) in seats.iter_mut().enumerate() {
             s.pump(assets);
+            between();
             if let Phase::Failed(why) = &s.game.net.phase {
                 panic!("seat {i} failed: {why}");
             }

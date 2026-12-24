@@ -7,6 +7,7 @@ mod siege;
 pub use siege::*;
 mod reform;
 mod dead_archer;
+mod siege_wall_search;
 pub use reform::*;
 
 use super::*;

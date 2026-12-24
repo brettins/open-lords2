@@ -4,17 +4,17 @@ use crate::input::Event;
 
 impl Machine {
     /// #121: `Screen_FrameInput` (`0x0042FF10`) epilogue, `00420000.c:7702-7712` [V]:
-    /// a left or right press on any screen but `0x12` runs `FUN_004323FE` →
-    /// `Minimap_Click` (`0x0043253A`); a hit sets `g_screenId = 0`. One check for
-    /// every box, which says through `Screen::on_minimap` whether it takes part.
+    /// a press on any screen but `0x12` that the screen's arm did not take runs `FUN_004323FE` →
+    /// `Minimap_Click` (`0x0043253A`); a hit sets `g_screenId = 0`. One check for every box, which
+    /// says through `Screen::on_minimap` whether its arm falls through to it (#124).
+    /// `Minimap_Click` returns 0 while `g_mouseRightPressed` is set (`00430000.c:268`) [V], so only
+    /// a left press hits (#125).
     ///
     /// `[D]` C296: the raster is tested where the player sees it, in the columns
     /// of the nearest page at or below the deciding screen, or the map's.
     pub(super) fn minimap_press(&mut self, event: Event, at: &[i32], ctx: &mut Ctx) -> bool {
-        let (right, x, y) = match event {
-            Event::Click { x, y } => (false, x, y),
-            Event::RightPress { x, y } => (true, x, y),
-            _ => return false,
+        let Event::Click { x, y } = event else {
+            return false;
         };
         // The scroll's buttons never reach the raster and it passes the rest
         // (`message-ok-dismiss`), so the tip's host decides, as in `tip_origin`.
@@ -33,12 +33,11 @@ impl Machine {
         if !l2_view::chrome::minimap_hit_area().contains(mx, y) {
             return false;
         }
-        let Some(t) = self.stack[top].on_minimap(right, ctx) else {
+        let Some(t) = self.stack[top].on_minimap(ctx) else {
             return false;
         };
         let (depth, t) = if t == Transition::Pass {
-            let e = if right { Event::RightPress { x: mx, y } } else { Event::Click { x: mx, y } };
-            (map, self.stack[map].handle(e, ctx))
+            (map, self.stack[map].handle(Event::Click { x: mx, y }, ctx))
         } else {
             (top, t)
         };

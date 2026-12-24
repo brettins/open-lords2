@@ -63,11 +63,6 @@ impl Screen for JobScreen {
         crate::screen::Frame::Centred
     }
 
-    // arm: 0x0042FF10/minimap-under-the-job-popup left-press
-    fn on_minimap(&mut self, right: bool, _ctx: &mut Ctx) -> Option<Transition> {
-        (!right).then_some(Transition::Pass)
-    }
-
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
             // `Screen_FrameInput`'s `0x0F` arm: the corner picture **or** a right release

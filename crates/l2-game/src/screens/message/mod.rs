@@ -331,10 +331,16 @@ fn answer(ctx: &mut Ctx, prompt: Prompt, yes: bool) -> Transition {
             ctx.issue(crate::command::SendLetter { to, kind, gold: 0, county, text });
             Transition::Pop
         }
-        // `FUN_004376BB` (`0x004376BB`) — *"Cannot garrison castle."*
+        // `Msg_GarrisonSplitClicked` (`0x004376BB`) — *"Cannot garrison castle."*
         Prompt::Garrison => {
             if !yes {
-                return Transition::Pass;
+                // B94: `Msg_Dismiss` sits inside the thumb-up branch; the thumb-down leaves the scroll up.
+                if ctx.game.presentation_quirks.thumbs_down_closes_split_prompt {
+                    message::dismiss(ctx.game);
+                    return Transition::Pop;
+                }
+                // `Msg_HandleInput` `00470000.c:2504`: a `Widget_Test` hit returns 1, so the click goes no further.
+                return Transition::Stay;
             }
             // `DAT_00553F5C`, `DAT_0055CD54`, `DAT_00553F0C`: the variant, the
             // county byte and the payload `g_hoverTileOffset` (`004a0000.c:3913`).

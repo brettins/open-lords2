@@ -81,10 +81,12 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// `Battle_ChooseSettlement` `0x004A6A30` sends a battle with no human side to
 /// `Battle_AutoResolve` `0x004AAD07`; `Battle_UpdateStrengthAdvantage` 00470000.c:6752-6761
 /// splits by `ownerIsHuman`. [I] outcome not observed in the original.
-/// Ablation, run: `next_step` back to `facing_from_delta` (#379); this lane ends at 31,500 frames
-/// with `(SIDE_A, Annihilation)`. Seeds 85-110 end three ways: a break-in, the besieger annihilated, or a stall (#395). [I] the outcome depends on #378 (ours fires only at men).
+/// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` leaves no breach (#19).
+/// Who wins is not asserted. An engaged AI catapult withdraws to `castle_approach[5]` (`00480000.c:1872`),
+/// which our stand-in castle invents (`siege/castle.rs`): 2 cells off the wall the besieger breaks in at about
+/// 13,000 frames, at the wall the garrison annihilates it at about 56,500 with the wall down. `[I]`
 #[test]
-fn the_same_besieger_breaks_into_an_idle_garrison_by_a_wall_its_catapults_brought_down() {
+fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
     let mut r = BattleRunner::deploy_siege(
         siege::our_castle(4),
         96,
@@ -92,6 +94,7 @@ fn the_same_besieger_breaks_into_an_idle_garrison_by_a_wall_its_catapults_brough
         Muster { troops: &[(Troop::Archers, 1_000u32), (Troop::Pikemen, 1_000)], owner: 2, human: true, mercenaries: None },
         4,
     );
+    let besiegers = r.living(SIDE_B);
     let mut ticks = 0;
     let end = loop {
         r.run(500);
@@ -101,6 +104,7 @@ fn the_same_besieger_breaks_into_an_idle_garrison_by_a_wall_its_catapults_brough
         }
         assert!(ticks < 200_000, "neither side could finish it");
     };
-    assert_eq!((end.winner, end.cause), (SIDE_B, End::BrokeIn), "{end:?} at {ticks}");
-    assert!(r.ai.breach_score > 0, "by a wall the catapults brought down");
+    assert!(r.ai.breach_score > 0, "by a wall the catapults brought down: {end:?} at {ticks}");
+    assert!(r.siege.wall_damage > 0, "{end:?} at {ticks}");
+    assert!(r.living(SIDE_B) < besiegers, "the idle garrison bled the besieger: {end:?} at {ticks}");
 }

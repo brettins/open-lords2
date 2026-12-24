@@ -145,16 +145,18 @@ fn the_corner_picture_and_a_right_click_go_to_the_map() {
     assert_eq!(m.top_id(), Some(ScreenId::Nobles), "a press in the middle does nothing");
 }
 
+/// `Screen_FrameInput`'s `0x20` arm ends `goto LAB_00431f25` (`00420000.c:6963-6981`), past the epilogue's
+/// `Minimap_Click` [V]. #125. Ablation: add `0x20` to `PASSES_THE_MINIMAP_PRESS`.
 #[test]
-fn the_page_passes_the_minimap_down() {
+fn the_page_does_not_pass_the_minimap_down() {
     let (mut game, assets) = bare_world();
     let hit = l2_view::chrome::minimap_hit_area();
     let mut m = Machine::new(ScreenId::Campaign);
     m.push(ScreenId::Nobles);
     let mut c = Ctx { game: &mut game, assets: &assets };
     m.handle(Event::Click { x: hit.x0 + 40, y: hit.y0 + 40 }, &mut c);
-    assert_eq!(m.top_id(), Some(ScreenId::Campaign), "the map is revealed");
-    assert_eq!(m.depth(), 1);
+    assert_eq!(m.top_id(), Some(ScreenId::Nobles), "the press does nothing");
+    assert_eq!(m.depth(), 2);
 }
 
 /// [V] App_WndProc 0x004B29BE `case 0x1b: if (g_appPhase == 3) Menu_Quit();`, ungated by

@@ -61,6 +61,9 @@ pub struct Quirks {
 /// met, so the comment standing in this space said *"no
     /// presentation quirk has landed yet"* and named this one as the first.
     pub grey_county_name: bool,
+    /// B94: fixed, the thumbs-down on the "split your army?" prompt closes it; the original's `Msg_GarrisonSplitClicked`
+    /// (`0x004376BB`) calls `Msg_Dismiss` only on the thumbs-up.
+    pub thumbs_down_closes_split_prompt: bool,
     /// B280: Game Speed on an even scale, 12 ms at 90 and times 2^(1/3) a notch, 0 the slowest,
     /// where the original's runs 2 ms at 100 and stops at 0. [`crate::screen::pace::Pace`].
     pub even_game_speed: bool,
@@ -93,6 +96,7 @@ pub struct Quirks {
 /// #153: the third column is the bugs page's group; a row does not build without one.
 pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("grey_county_name", "B64", l2_net::Section::ScreenAndSound),
+    ("thumbs_down_closes_split_prompt", "B94", l2_net::Section::ScreenAndSound),
     ("even_game_speed", "B280", l2_net::Section::ScreenAndSound),
     ("music_hears_new_county", "B293", l2_net::Section::ScreenAndSound),
     ("units_in_depth_order", "B298", l2_net::Section::ScreenAndSound),
@@ -121,6 +125,7 @@ impl Quirks {
             "film_waits_for_speech" => self.film_waits_for_speech,
             "escape_closes_what_is_open" => self.escape_closes_what_is_open,
             "bow_faces_its_arrow" => self.bow_faces_its_arrow,
+            "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt,
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -144,6 +149,7 @@ impl Quirks {
             "film_waits_for_speech" => self.film_waits_for_speech = fixed,
             "escape_closes_what_is_open" => self.escape_closes_what_is_open = fixed,
             "bow_faces_its_arrow" => self.bow_faces_its_arrow = fixed,
+            "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
@@ -174,6 +180,8 @@ impl Quirks {
             "escape_closes_what_is_open" => "Escape puts the exit box over menus and boxes",
             // BattleMan_FireMissile 0x00483337, Missile_Spawn 0x0046E767, Dir_FromDeltaOctant 0x0046F525.
             "bow_faces_its_arrow" => "Some archers face a different way from their arrow",
+            // Msg_GarrisonSplitClicked 0x004376BB, Msg_Dismiss 0x00476768.
+            "thumbs_down_closes_split_prompt" => "Thumbs-down on the split-your-army box leaves it up",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -198,6 +206,8 @@ impl Quirks {
             "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
             // B300; screen/machine/state.rs, screens/confirm.rs.
             "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu, yes/no box or panel, and the exit box opens only where Escape has nothing to close.",
+            // B94; screens/message/mod.rs.
+            "thumbs_down_closes_split_prompt" => "When an army is too big for a castle you are asked whether to split it. The thumbs-down leaves the box up; its corner button or the right mouse button closes it. Fixed: the thumbs-down closes it.",
             // B324; l2-view scene/render.rs.
             "bow_faces_its_arrow" => "An archer shooting at a slant can hold his bow on the diagonal while his arrow flies straight along one of the field's lines. Fixed: the bow is drawn facing the way the arrow flies.",
             other => Self::summary(other),

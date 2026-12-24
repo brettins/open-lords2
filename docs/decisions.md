@@ -13599,6 +13599,14 @@ Bugs-page switch. `[D]` ours reads the slot's elevation and fires at men, not at
 Effect: the besieger's catapults now bring walls down in `the_same_besieger_breaks_into_an_idle_garrison…`, and its outcome changed from the garrison holding to a break-in.
 Tests: `ai/tests/tests/siege.rs`, `runner/orders/tests_chase.rs`, each ablated.
 
+**C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
+`Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.
+`turn_clock::PASSES_THE_MINIMAP_PRESS` lists the twelve screen ids that fall through and is the default of `Screen::on_minimap`. The court, supplies, standings and the four county panels leave a raster press dead. Only a left press hits (`00430000.c:268`).
+`Map_EdgeScroll` (`0x00432221`) returns 1 for any pointer edge: on the map (`0x00`, `0x10`) and on `0x29` after the menu bar, the machine drops the button event (`Machine::edge_ends_input`),
+and the frame after a message took input does not scroll (`msg_took_input`). `[I]` `DAT_0052afa8` (`:6789`) has no non-zero writer in the decompilation (`:7715` writes 0), so that gate is not built.
+`[V]` The menu titles (y 6..17) and the sidebar's last button (to x 638) are not on an edge row, so the menu-bar and sidebar edge cases of #132 cannot occur here. `[D]` The tip (`0x27`) drops the minimap press but does not select or recentre the county (`Minimap_Click` does); left alone. `[D]` A mouse-up at an edge still reaches the screen, because our held slider and overview pan end on it; the original polls the button and its release handlers (`Map_Click`, `Battle_DragSelect`, `Battle_OrderClicked`) do not run on an edge frame.
+Tests: `tests/right_column/overlays_part.rs`, `tests/screens_map/structures_tests/minimap_and_seasons.rs`, `tests/edge_input/main.rs`, `screens/battlefield/drag_scroll_tests.rs`, each ablated.
+
 **C327 — A man or engine with no route turns by the sign of each axis, not a snap to a straight line past 2:1 (#379).**
 `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6423`), `BattleMan_NextPathDir` (`0x00491A34`) and `BattleMan_PickStepDir` (`FUN_004904EC`, `00490000.c:107`) all take their direction from `Dir_FromDelta`
 (`0x0046F434`), the sign of each axis `[V]`. `dir_from_delta` is that; `next_step` and the men's side-step use it. `Path_LineIsClear` (`0x004710F2`, `00470000.c:467-500`) seeds its walk the same way, so `Grid::walk_line` uses it too `[V]`. `facing_from_delta` snaps to a straight line past 2:1 and stays for missiles
