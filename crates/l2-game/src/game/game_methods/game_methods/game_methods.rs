@@ -5,6 +5,7 @@ use super::*;
 use super::*;
 use super::unit_frames::*;
 use super::levy::*;
+use super::MARCH_STOPS_KEPT;
 use l2_formats::maps::{MapSet, MapSlot};
 use l2_formats::Palette;
 use l2_kingdom::county::MAX_COUNTIES;
@@ -77,7 +78,8 @@ impl Game {
             nobles_spoken: 0,
             spoken: (0, ""),
             music_cues: 0,
-            march_stops: 0,
+            march_sweeps: 0,
+            march_stops: Vec::new(),
             worlds: 0,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
@@ -245,7 +247,10 @@ impl Game {
     pub fn sweep_units(&mut self) -> l2_kingdom::units_tick::UnitsTick {
         let written = UnitFrames::written(&self.kingdom.campaign.units);
         let moved = self.kingdom.tick_units();
-        self.march_stops = self.march_stops.wrapping_add(moved.stopped as u32);
+        self.march_sweeps = self.march_sweeps.wrapping_add(1);
+        let sweeps = self.march_sweeps;
+        self.march_stops.retain(|&(s, _)| sweeps.wrapping_sub(s) < MARCH_STOPS_KEPT);
+        self.march_stops.extend(moved.stopped.iter().map(|&id| (sweeps, id)));
         self.unit_frames.hold(written, &self.kingdom.campaign.units);
         moved
     }

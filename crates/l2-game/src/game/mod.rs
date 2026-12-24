@@ -62,6 +62,9 @@ pub use l2_kingdom::tables::MAX_TAX_RATE;
 /// widget.
 pub use l2_kingdom::county::MAX_RATION_SPLIT;
 
+/// Sweeps of stops [`Game::march_stops`] holds for the director.
+pub const MARCH_STOPS_KEPT: u32 = 8;
+
 /// The world.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Game {
@@ -463,10 +466,14 @@ pub struct Game {
     ///
     /// not-encoded: presentation.
     pub music_cues: u32,
-    /// `Sound_StopSlot(0xc)` calls from `Unit_Step` (`0x00465D28`): a human-owned unit stopped. Monotone. #180
+    /// [`Game::sweep_units`] calls since start-up, wrapping. #417
     ///
     /// not-encoded: presentation.
-    pub march_stops: u32,
+    pub march_sweeps: u32,
+    /// Unit slots that called `Sound_StopSlot(0xc)` in `Unit_Step` (`0x00465D28`) as (sweep, slot) over the last [`MARCH_STOPS_KEPT`] sweeps, in order. #180
+    ///
+    /// not-encoded: presentation.
+    pub march_stops: Vec<(u32, usize)>,
     /// Worlds put in this `Game` since start-up: a load, a new game, a network start,
     /// a network resync. Issue #285.
     ///

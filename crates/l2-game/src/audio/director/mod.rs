@@ -93,8 +93,8 @@ pub struct Director {
     /// `FUN_004B3994`'s edge. `None` until the first tick.
     nobles_spoken: Option<u32>,
     spoken: Option<u32>,
-    /// [`crate::Game::march_stops`] at the previous tick; `None` until the first.
-    march_stops: Option<u32>,
+    /// [`crate::Game::march_sweeps`] at the previous tick; `None` until the first.
+    march_sweeps: Option<u32>,
     battles: usize,
     tiles: Vec<Option<(l2_kingdom::UnitKind, (u8, u8), bool)>>,
     terrain: Vec<u8>,

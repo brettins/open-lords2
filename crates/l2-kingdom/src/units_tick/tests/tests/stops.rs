@@ -9,7 +9,7 @@ fn stops_marching(owner: u8, to: (u8, u8)) -> usize {
     movement::order_move(&k.campaign.map, &mut k.campaign.units, a, to, movement::Routing::Direct).unwrap();
     let mut stopped = 0;
     for _ in 0..400 {
-        stopped += k.tick_units().stopped;
+        stopped += k.tick_units().stopped.len();
     }
     assert!(!k.campaign.units.get(a).unwrap().moving, "the army has stopped");
     stopped

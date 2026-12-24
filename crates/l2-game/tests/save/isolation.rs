@@ -109,6 +109,7 @@ fn a_save_written_by_another_test_is_in_neither_this_listing_nor_this_load_scree
 /// g_moveCost 0x004F4080 is in no Save_Write block; the load screen carries the running game's across (saveload methods.rs) [V].
 pub(crate) fn carried(back: &mut Game, was: &Game) {
     back.kingdom.campaign.move_cost = was.kingdom.campaign.move_cost.clone();
+    (back.march_sweeps, back.march_stops) = (was.march_sweeps, was.march_stops.clone());
 }
 
 /// **A read is not the identity.** `saves::read` runs `save::resume`, which is

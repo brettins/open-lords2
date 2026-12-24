@@ -76,7 +76,9 @@ impl Kingdom {
             let (mut stacked, mut at_end) = (false, false);
             if let Some(u) = self.campaign.units.get_mut(id) {
                 // Unit_Step 00460000.c:4344 and :4362 `if (ownerIsHuman != 0) Sound_StopSlot(0xc);` [V]; :4340's DAT_00553fc8 == 1/2 test is the sync latch, not modelled [D].
-                out.stopped += usize::from(u.owner_is_human);
+                if u.owner_is_human {
+                    out.stopped.push(id);
+                }
                 // :4337 tests the allowance before :4350's pathLen; that branch returns.
                 at_end = u.moves_used < u.move_allowance;
                 u.moving = false;

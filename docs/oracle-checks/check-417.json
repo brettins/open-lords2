@@ -1,0 +1,23 @@
+{ "reviewed": "d04703f7e154c5a414f700449de47fc8c32a871f",
+  "date": "2026-12-24",
+  "behaviours": [
+    { "file": "crates/l2-game/src/audio/mixer.rs", "line": 179,
+      "address": "0x00426360", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/audio/mixer.rs", "line": 192,
+      "address": "0x00426120", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/audio/mixer.rs", "line": 253,
+      "address": "0x00426120", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/audio/mixer.rs", "line": 294,
+      "address": "0x00426360", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs", "line": 80,
+      "address": "0x00465D28", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/audio/director/engine/director.rs", "line": 647,
+      "address": "0x00465D28", "verdict": "match",
+      "note": "" }
+  ]
+}

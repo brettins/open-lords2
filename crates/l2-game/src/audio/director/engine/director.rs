@@ -637,42 +637,39 @@ impl Director {
         for (id, u) in game.kingdom.campaign.units.iter() {
             now[id] = Some((u.kind, u.tile(), u.is_garrisoned()));
         }
+        // Unit_Step#1,#2 0x00465D28: `if (ownerIsHuman != 0) Sound_StopSlot(0xc)` at either stop arm, inside that unit's turn
+        // in the sweep, so a later slot's `Unit_MoveInFacing` resumes the paused buffer. [V] #180 #417
+        let new_sweeps = self.march_sweeps.map_or(0, |n| game.march_sweeps.wrapping_sub(n));
         for (id, entry) in now.iter().enumerate() {
-            let (Some((kind, at, inside)), Some(Some((was, from, was_inside)))) = (entry, self.tiles.get(id)) else {
-                continue;
-            };
-            if kind != was || at == from {
-                continue;
+            // Unit_Step 00460000.c:4362-4368: the stop precedes the fall-through into Unit_StepOnce, so a stop is heard before the same unit's step. [V]
+            if new_sweeps > 0 && game.march_stops.iter().any(|&(s, u)| u == id && game.march_sweeps.wrapping_sub(s) < new_sweeps) {
+                if let Some(name) = names::slot(names::Bank::Kingdom, 0xc) {
+                    audio.stop_effect(name);
+                }
             }
-            // Unit_StepOnce 0x0046634D: `else if (4 < local_8) return local_8;` precedes
-            // Unit_MoveInFacing, so code 6 (Unit_ReachCastleBuilding -> Army_GarrisonApply) is silent;
-            // FUN_00437535 00430000.c:4164-4170 leaves by Unlink/LinkToTile, no Sound_PlaySlot. [V] #161
-            // [I] a tile change on a frame the unit is or was garrisoned is one of those two jumps.
-            // [V] C311: a step is one tile (`Unit_MoveInFacing`, `0x00466D84`); a longer
-            // move is `FUN_00437535`'s (`0x00437535`) Unlink/LinkToTile jump.
-            let jumped = at.0.abs_diff(from.0) > 1 || at.1.abs_diff(from.1) > 1;
-            if *inside || *was_inside || jumped {
-                continue;
-            }
-            let slot = match kind {
-                UnitKind::Army => 0xc,
-                UnitKind::PeasantMob => 5,
-                UnitKind::Merchant | UnitKind::Transport => 0xb,
-            };
-            // sfx: Unit_MoveInFacing#1,Unit_MoveInFacing#2,Unit_MoveInFacing#3,Unit_MoveInFacing#4
-            if let Some(name) = names::slot(names::Bank::Kingdom, slot) {
-                audio.play_effect_if_idle(name);
+            if let (Some((kind, at, inside)), Some(Some((was, from, was_inside)))) = (entry, self.tiles.get(id)) {
+                // Unit_StepOnce 0x0046634D: `else if (4 < local_8) return local_8;` precedes
+                // Unit_MoveInFacing, so code 6 (Unit_ReachCastleBuilding -> Army_GarrisonApply) is silent;
+                // FUN_00437535 00430000.c:4164-4170 leaves by Unlink/LinkToTile, no Sound_PlaySlot. [V] #161
+                // [I] a tile change on a frame the unit is or was garrisoned is one of those two jumps.
+                // [V] C311: a step is one tile (`Unit_MoveInFacing`, `0x00466D84`); a longer
+                // move is `FUN_00437535`'s (`0x00437535`) Unlink/LinkToTile jump.
+                let jumped = at.0.abs_diff(from.0) > 1 || at.1.abs_diff(from.1) > 1;
+                if kind == was && at != from && !*inside && !*was_inside && !jumped {
+                    let slot = match kind {
+                        UnitKind::Army => 0xc,
+                        UnitKind::PeasantMob => 5,
+                        UnitKind::Merchant | UnitKind::Transport => 0xb,
+                    };
+                    // sfx: Unit_MoveInFacing#1,Unit_MoveInFacing#2,Unit_MoveInFacing#3,Unit_MoveInFacing#4
+                    if let Some(name) = names::slot(names::Bank::Kingdom, slot) {
+                        audio.play_effect_if_idle(name);
+                    }
+                }
             }
         }
         self.tiles = now;
-        // Unit_Step#1,#2 0x00465D28: `if (ownerIsHuman != 0) Sound_StopSlot(0xc)`, at either stop arm. [V] #180
-        // [D] once per tick after every march play; the original stops in unit slot order (#417).
-        if self.march_stops.is_some_and(|n| n != game.march_stops) {
-            if let Some(name) = names::slot(names::Bank::Kingdom, 0xc) {
-                audio.stop_effect(name);
-            }
-        }
-        self.march_stops = Some(game.march_stops);
+        self.march_sweeps = Some(game.march_sweeps);
     }
 
     /// | site | what it wrecked | our tile write |
