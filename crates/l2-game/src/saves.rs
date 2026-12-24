@@ -402,4 +402,27 @@ mod tests {
             "the default directory is named after this project: {shown}"
         );
     }
+
+    /// #423. Ablation: delete the `land_stranded_armies` call in `save::resume` and the army stays at sea.
+    #[test]
+    fn loading_a_save_sets_an_ai_army_standing_in_the_sea_back_on_land() {
+        let Some(dir) = l2_testkit::install_dir() else { l2_testkit::skip!("no game install") };
+        let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
+        let assets = crate::game::Assets::load(&platform.vfs).expect("assets load");
+        let settings = crate::setup::SetupOptions::new().commit(1, l2_kingdom::Quirks::default());
+        let tables = Tables::DEFAULT;
+        let mut game = crate::scenario::new_game(&assets, 1, &settings, 1, 1, crate::scenario::SEED, tables).expect("a map");
+        let map = &game.kingdom.campaign.map;
+        let sea = (0..64u8).flat_map(|y| (0..64u8).map(move |x| (x, y)))
+            .find(|&(x, y)| map.flags_at(x, y) & l2_kingdom::map::flags::NO_COUNTY != 0).expect("a sea tile");
+        let army = l2_kingdom::Unit::new(l2_kingdom::UnitKind::Army, 2, sea.0, sea.1);
+        let id = game.kingdom.campaign.units.spawn(army).expect("a free slot");
+        let saves_dir = std::env::temp_dir().join(format!("l2-stranded-{}", std::process::id()));
+        let _scope = scoped_dir(&saves_dir);
+        write("stranded", &game).expect("write a save");
+        let loaded = read("stranded", tables).expect("read it back");
+        let (x, y) = loaded.kingdom.campaign.units.get(id).expect("the army is kept").tile();
+        assert_eq!(loaded.kingdom.campaign.map.flags_at(x, y) & l2_kingdom::map::flags::NO_COUNTY, 0, "still at sea at ({x},{y})");
+        let _ = std::fs::remove_dir_all(&saves_dir);
+    }
 }
