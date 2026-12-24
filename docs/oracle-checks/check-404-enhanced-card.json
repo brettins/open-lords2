@@ -1,4 +1,4 @@
-{ "reviewed": "a368748b94e57af0ad58a8ce07bcdd5429c50538",
+{ "reviewed": "bf62cb7ac5935767934b3ad43eda96b692b6a268",
   "date": "2026-12-24",
   "behaviours": [
     { "file": "crates/l2-game/src/prefs.rs", "line": 271,
@@ -10,11 +10,11 @@
     { "file": "crates/l2-game/src/prefs.rs", "line": 324,
       "address": "0x004AE1B8", "verdict": "departure",
       "note": "C315, #404: carry_forward after the read is ours; Options_Load's only post-read pass is Options_Validate and +0x64=0; runs once at start-up (main.rs:115) as Options_Load does from 0x0040E9AB" },
-    { "file": "crates/l2-game/src/game/experience.rs", "line": 166,
+    { "file": "crates/l2-game/src/game/experience.rs", "line": 174,
       "address": "0x0053F1E0", "verdict": "departure",
-      "note": "C315, #404: carry_forward writes only the C315 rows (view, controls, fixes), none in g_options; no original counterpart" },
-    { "file": "crates/l2-game/src/game/experience.rs", "line": 159,
+      "note": "C315, #404: carry_to writes only the C315 rows (view, controls, fixes) through Rows::write, none in g_options; no original counterpart" },
+    { "file": "crates/l2-game/src/game/experience.rs", "line": 162,
       "address": "0x0053F1E0", "verdict": "departure",
-      "note": "C315, #404: PAST_ENHANCED pins two of our own earlier Fixes= lists for files without Experience=; no original counterpart" }
+      "note": "C315, #404: PAST_ENHANCED pins three of our own earlier Fixes= lists for files without Experience=; no original counterpart" }
   ]
 }
