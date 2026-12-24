@@ -76,7 +76,7 @@ fn a_refused_first_tick_does_not_cost_the_waiting_player_the_realm() {
 }
 
 /// Ablation: the same call, then `Leaving` (her seat is retired twice).
-/// The `is_seated` test on that arm has no test of its own: a stranger is never in `peers`.
+/// The `is_seated` check on that arm has no test of its own: a stranger is never in `peers`.
 #[test]
 fn a_leaving_from_an_unseated_connection_retires_no_seat() {
     kit::big_stack(|| {
