@@ -13502,6 +13502,11 @@ prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs in
 player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
 "In use" is read off the prefs, so over a loaded save it names the player's choice, not that
 save's rules.
+**A fix joining Enhanced does not strand the player who chose it** (#404). `prefs.ini` also writes
+`Experience=` (the card the rows read as when saved, or `Custom`). `game::carry_forward` runs at load: a
+file naming Enhanced whose list is within today's gets today's; `Custom` is left alone; a file from before the key
+is brought up only when its list is exactly Enhanced's at an earlier release (`SCREEN_FIXED` less its last one or two).
+`[D]` ours. A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
