@@ -1797,7 +1797,7 @@ sounds depending on the screen.
 | `0x00426216` | `Sound_RestartSlot(slot)` | verified | SetCurrentPosition(0) then Play, unconditionally - the other verb, and the one that does NOT drop when busy. Widget_Test (0x0040DA1E) uses it for slot 1, click3.wav, on every widget press. Slot numbers are 1-based; see Sound_PlaySlot. |
 | `0x004262CF` | `Sound_PlaySlotWrap` | verified | Calls Sound_PlaySlot(slot); the whole body. |
 | `0x004262EB` | `Sound_FreeSlot(slot)` | verified | Stop and Release one bank buffer. |
-| `0x00426360` | `Sound_StopSlot(slot)` | verified | `IDirectSoundBuffer::Stop` (vtable `+0x48`, as `Sound_RestartSlot` and `Sound_FreeSlot` use it) on one bank buffer. Was named `Sound_RewindSlot`; nothing here moves the play position (`+0x34`). |
+| `0x00426360` | `Sound_StopSlot(slot)` | verified | IDirectSoundBuffer::Stop (vtable +0x48) on one bank buffer. Was named Sound_RewindSlot. |
 | `0x004263AD` | `Music_Play(name, channel, loop)` | verified | Start a STREAMED track on a channel: channel 0 is music and is gated on g_optMusic, channel 1 is a looping effect and is gated on g_optSoundEffects. Stops whatever the channel held, copies the 16-byte name into g_musicChannelName, opens the stream and starts the refill timer. Both music pickers end here. |
 | `0x004264AC` | `Music_IsActive(channel)` | verified | Whether a streaming channel is playing, with the same two option gates in front of it. |
 | `0x00426534` | `Music_OpenStream(channel, loop)` | verified | Opens the RIFF through the mmio helpers and sizes a DirectSound buffer to a fixed number of slices. The streaming half of Music_Play. |
