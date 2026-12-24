@@ -1,17 +1,17 @@
 {
-  "reviewed": "f2c8ee6a13816ce353f72653fde90029e7b2ad4d",
+  "reviewed": "91425565b80b5357a17a895e748f0f609307d86b",
   "date": "2026-12-23",
   "behaviours": [
     {
       "file": "crates/l2-game/src/screen/machine/state.rs",
-      "line": 201,
+      "line": 199,
       "address": "0x004B29BE",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screen/machine/state.rs",
-      "line": 191,
+      "line": 190,
       "address": "0x004B29BE",
       "verdict": "departure",
       "note": "B300 fixed, #355: Escape over a listed panel becomes a right release; the original runs Menu_Quit on every Escape when g_appPhase == 3."
@@ -21,14 +21,21 @@
       "line": 277,
       "address": "0x0042FF10",
       "verdict": "departure",
-      "note": "#355: listed panels' right-release arms close only (0x04, 0x09, 0x0B, 0x1B, 0x21 read); 0x04 and 0x18 test other hotspots first."
+      "note": "#355: 0x0B, 0x1B, 0x21 read, close only; Village's own right-click puts carried peasants back and in Band does nothing, the comment names the first only."
     },
     {
       "file": "crates/l2-game/src/screens/confirm.rs",
-      "line": 232,
+      "line": 230,
+      "address": "0x00434E1F",
+      "verdict": "departure",
+      "note": "C313, B300 fixed: Escape answers No; Ui_ConfirmClicked is reached by the two widgets only."
+    },
+    {
+      "file": "crates/l2-game/src/screens/confirm.rs",
+      "line": 235,
       "address": "0x0043441C",
       "verdict": "departure",
-      "note": "C257, C316, #355, Classic too: leave box pushed over the question; the original's Menu_Quit writes prompt 0 and FUN_0043441C over it, Yes-only leave holds."
+      "note": "C257, C316, #355, Classic: leave box pushed over the question; the original's Menu_Quit writes prompt 0 and FUN_0043441C over it."
     },
     {
       "file": "crates/l2-game/src/screens/confirm.rs",

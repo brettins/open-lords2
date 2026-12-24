@@ -272,7 +272,7 @@ fn is_map(id: ScreenId) -> bool {
 }
 
 /// [D] ours, #355: panels whose right-click closes them, so Escape may stand for it; the village first puts carried
-/// peasants back. [V] diplomacy, castle and slider read in `Screen_FrameInput` (`0x0042FF10`), screens 0x0B, 0x1B, 0x21;
+/// peasants back and ignores it while a box is dragged. [V] diplomacy, castle and slider read in `Screen_FrameInput` (`0x0042FF10`), screens 0x0B, 0x1B, 0x21;
 /// [I] the rest, from our own right-click arms.
 fn closes_on_escape(id: ScreenId) -> bool {
     matches!(
