@@ -234,7 +234,7 @@ fn digger_at_water(r: &mut BattleRunner) -> (Pos, usize) {
     (Pos::new(x + 1, y), cell)
 }
 
-/// `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6463`): a friend of another unit on the cell answers 3.
+/// `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6472`): a friend of another unit on the cell answers 3.
 /// Ablation: `request_path` for `refuse_step` at the tail of `friendly_step`.  (#398)
 #[test]
 fn a_digger_latches_the_water_a_friend_of_another_unit_stands_on() {
@@ -249,7 +249,7 @@ fn a_digger_latches_the_water_a_friend_of_another_unit_stands_on() {
     assert_eq!(r.fighters[0].moat_cell, Some(cell as u32));
 }
 
-/// `BattleMan_Step` (`00480000.c:6493`): a dead enemy on the cell answers 3.
+/// `BattleMan_Step` (`00480000.c:6481`, `:6502`): a dead enemy on the cell answers 3.
 /// Ablation: drop the `refuse_step` in the dead-enemy arm of `enter_cell`.  (#398)
 #[test]
 fn a_digger_latches_the_water_a_dead_enemy_lies_on() {

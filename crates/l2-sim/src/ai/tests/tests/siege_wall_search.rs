@@ -112,7 +112,7 @@ fn a_man_whose_enemy_has_no_wall_near_is_passed_over_for_the_next_man() {
 }
 
 /// `Missile_FindTargetPreferShooters` (`0x00495956`): a shooter scores half, a siege engine +35 and is
-/// skipped by a man with no missile weapon. Ablation: drop the halving in `weighted_target`. (#407)
+/// skipped by a man with no missile weapon. Ablation: drop the halving, the skip or the +35 in `best_target`. (#407)
 #[test]
 fn the_preferring_search_halves_a_shooter_and_a_melee_man_cannot_see_an_engine() {
     let mut fx = Fixture::new(Troop::Swordsmen, Troop::Swordsmen, 2);
@@ -130,7 +130,11 @@ fn the_preferring_search_halves_a_shooter_and_a_melee_man_cannot_see_an_engine()
     assert_eq!(world.weighted_target(0, true), Some(3), "15 halved beats 10");
     assert_eq!(world.weighted_target(0, false), Some(2), "15 doubled loses to 10");
     world.figures[2].troop = Troop::BatteringRams;
-    assert_eq!(world.weighted_target(0, false), Some(3), "the ram is hidden from a swordsman");
+    world.positions = &[(40, 50), (40, 50), (40, 40), (40, 25)];
+    assert_eq!(world.weighted_target(0, false), Some(3), "a ram at 10 is hidden from a swordsman; the archer is 50 doubled");
     world.figures[0].troop = Troop::Archers;
-    assert_eq!(world.weighted_target(0, true), Some(3), "10 + 35 loses to 7");
+    assert_eq!(world.weighted_target(0, false), Some(2), "an archer sees it: 10 + 35 beats 50");
+    world.figures[3].troop = Troop::Swordsmen;
+    world.positions = &[(40, 50), (40, 50), (40, 40), (40, 30)];
+    assert_eq!(world.weighted_target(0, false), Some(3), "10 + 35 loses to 20");
 }
