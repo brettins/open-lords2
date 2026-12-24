@@ -7,7 +7,6 @@ use crate::rejoin_tcp::{drop_seat, knock};
 use crate::seats::assets;
 use l2_game::game::Assets;
 use l2_net::{Ack, Canonical, Message, PeerId, PlayerSlot, TcpTransport, Tick, TickPacket, Transport};
-use std::time::Duration;
 
 /// Two seats, the joiner dropped and waited for: the host has no other traffic, so the
 /// connection's first frame is read in the call that accepts it.
@@ -21,8 +20,7 @@ fn waiting(assets: &Assets) -> (Vec<Seat>, u16, PlayerSlot, u8) {
 
 /// One connection that sends `frames` the moment it connects, before the host polls.
 fn knocker(port: u16, frames: &[Message]) -> TcpTransport {
-    let addr = format!("127.0.0.1:{port}").parse().unwrap();
-    let mut raw = TcpTransport::connect_timeout(addr, PeerId(0), Duration::from_secs(3)).expect("a connection");
+    let mut raw = kit::raw(port);
     for frame in frames {
         raw.send(PeerId(0), &Canonical::bytes_of(frame)).expect("sent");
     }
@@ -78,6 +76,7 @@ fn a_refused_first_tick_does_not_cost_the_waiting_player_the_realm() {
 }
 
 /// Ablation: the same call, then `Leaving` (her seat is retired twice).
+/// The `is_seated` test on that arm has no test of its own: a stranger is never in `peers`.
 #[test]
 fn a_leaving_from_an_unseated_connection_retires_no_seat() {
     kit::big_stack(|| {
@@ -87,6 +86,20 @@ fn a_leaving_from_an_unseated_connection_retires_no_seat() {
         let at = seats[0].tick();
         let ok = Message::Tick(TickPacket::empty(Tick(at + 3), slot));
         let _raw = knocker(port, &[ok, Message::Leaving]);
+        seat_is_kept(&mut seats, &assets, port, slot, realm, 60);
+    });
+}
+
+/// Ablation: `open.contains(&peer)` back into `Live::mark_joined` (a connection that
+/// sends and closes within one poll is seated by its frame).
+#[test]
+fn a_connection_that_sends_and_closes_does_not_cost_the_waiting_player_the_realm() {
+    kit::big_stack(|| {
+        let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+        let _scope = kit::scope("first-closed");
+        let (mut seats, port, slot, realm) = waiting(&assets);
+        let at = seats[0].tick();
+        drop(knocker(port, &[refused(slot, at)]));
         seat_is_kept(&mut seats, &assets, port, slot, realm, 60);
     });
 }

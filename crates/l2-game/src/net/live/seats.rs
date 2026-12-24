@@ -85,11 +85,10 @@ impl Live {
         self.mark_joined();
     }
 
-    /// #397: a connection `poll` accepted is a stranger before its first frame is read.
+    /// #397: a connection `poll` accepted is a stranger before its first frame is read, even one already closed; `dropped` clears it.
     pub(super) fn mark_joined(&mut self) {
-        let open = self.transport.peers();
         for peer in self.transport.take_joined() {
-            if self.is_seated(peer) && open.contains(&peer) {
+            if self.is_seated(peer) {
                 self.strangers.push(peer);
             }
         }
