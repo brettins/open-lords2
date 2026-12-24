@@ -61,11 +61,11 @@ invariants the 44 shipped maps keep (#49):
   `castleTile` 0, `castleX`/`castleY` `(48,36)`, the three tiles `0x14` and `(48,37)` a road tile.
   `Castle_StampTile` (`0x0046826C`) and `Castle_ClearTile` (`0x00468349`) then work on tile offset 0:
   a castle ordered there is drawn on the map's top-left 2×2 `[D]`, and the county's own plot stays bare.
-* **Three dwelling plots.** The fourth `dwellingPlots` slot (`+0x8C`) is never written, so it is 0, tile 0.
+* **Three dwelling plots.** The fourth `dwellingPlots` slot (`+0x8C`) is never written and `Game_NewGame` zeroes the county records, so it is 0, tile 0 `[V]`.
   `County_UpdateDwellings` (`0x004684C6`) walks all four slots, so tile 0 is raised or razed with the
   county's population `[D]`. Ours has no `County_UpdateDwellings` yet.
-* **Five dwelling plots.** The fifth offset lands on `fieldProgress[0]` (`+0x90`, a `u16`). Field
-  reclamation reads that slot only for a field tile above `0x18`, and `County_DestroyField` zeroes
-  it first, so the overrun is inert `[I]`; we drop the fifth.
+* **Five dwelling plots.** The fifth offset lands on `fieldProgress[0..2]` (`+0x90`, `u16[20]`).
+  `County_CollectFieldTiles(1)` (`0x0046DA4B`) clears all twenty at new-game setup, after
+  `Counties_PlaceSites` and before anything reads them, so the overrun is inert `[V]`; we drop the fifth.
 * **Not read.** Patches V2 was not started in the original: with its slot installed, Lords2.exe
   stopped answering as soon as the custom-game list selected it (cause unknown).
