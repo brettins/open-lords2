@@ -166,6 +166,16 @@ impl Kingdom {
 
     fn wages_pay(&mut self, report: &mut SeasonReport) {
         let raised = report.messages.len();
+        // `Wages_PayAll` 004a0000.c:5309 opens with `Armies_ReturnDefences`, issue #375 [V].
+        crate::battle::return_defences(
+            &self.tables,
+            &mut self.counties,
+            &mut self.realms,
+            &mut self.campaign.units,
+            &mut self.campaign.names,
+            &mut self.campaign.mercenaries,
+            self.options.difficulty,
+        );
         crate::unit::starve(
             &self.tables,
             &mut self.counties,
