@@ -223,15 +223,13 @@ fn place_blacksmith(w: &mut MapWorld, county: usize) {
 /// `County_FindCastleTile` (`0x00468121`) — the bare plot, and **only** the
 /// bare plot.
 ///
-/// Finds the county's 2×2 of `0x80` tiles that no resource site took, stamps
-/// terrain `0x14` on all four and saves their terrain frames. Raising a castle
-/// on the plot is `FUN_0046826C`, which is keyed on the castle's level and its
-/// build percentage, and is not done here.
+/// Stamps terrain `0x14` on the county's bare `0x80` tiles that no resource site took, and saves
+/// their terrain frames. Raising a castle on the plot is `FUN_0046826C`, keyed on the castle's
+/// level and its build percentage, and is not done here.
 ///
-/// **A county with fewer than four such tiles keeps them stamped and gets `castleTile` 0**:
-/// the function returns 0 and `Counties_PlaceSites` stores it. `castleX`/`castleY` are the
-/// first tile it stamped, or, with none, the anchor `County_FindDwellingPlots`'s caller
-/// restores `[V]` (#49).
+/// **With fewer than four such tiles they stay stamped and `castleTile` is 0**: the function
+/// returns 0 and `Counties_PlaceSites` stores it `[V]` (#49). `castleX`/`castleY` are the first
+/// tile stamped, or, with none, the anchor that `County_FindDwellingPlots`'s caller restores.
 fn find_castle_tile(w: &mut MapWorld, county: usize, anchor: (u8, u8)) -> (usize, (u8, u8)) {
     let mut found = 0;
     let mut first = None;
@@ -251,7 +249,7 @@ fn find_castle_tile(w: &mut MapWorld, county: usize, anchor: (u8, u8)) -> (usize
             w.tiles.saved_frame[i] = w.tiles.frame[i];
             w.tiles.content[i] = TERRAIN_CASTLE_PLOT;
             if found == CASTLE_PLOT_LEN - 1 {
-                return first.unwrap_or((0, anchor));
+                return first.expect("found == 0 set it");
             }
             found += 1;
         }

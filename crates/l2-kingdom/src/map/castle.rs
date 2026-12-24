@@ -31,9 +31,8 @@ pub fn castle_tile(map: &CampaignMap, county: u8) -> Option<usize> {
     castle_tiles(map, county).first().copied()
 }
 
-/// `Map_StampBlock(frame, 2, county.castleTile, …)` — the corner [`castle_tile`]
-/// returns and the three tiles of its 2×2, the offsets [`BLOCK_QUADRANTS_2`]
-/// indexes. `Castle_StampTile` (`0x0046826C`) writes the whole block, not every
+/// `Map_StampBlock(frame, 2, county.castleTile, …)` — the plot's first tile and the
+/// three tiles of its 2×2, the offsets [`BLOCK_QUADRANTS_2`] indexes. `Castle_StampTile` (`0x0046826C`) writes the whole block, not every
 /// castle-terrain tile of the county.
 ///
 /// **A county whose plot has fewer than four tiles has `castleTile` 0**
@@ -107,6 +106,7 @@ pub fn castle_stamp(castle_type: u8, castle_degraded: u8, castle_percent: u8) ->
 mod tests {
     use super::*;
 
+    /// Ablation: `castle_plot_tiles` taking `tiles[0]` as the corner whatever the length turns it red.
     #[test]
     fn a_plot_short_of_four_tiles_is_stamped_at_the_map_corner() {
         let mut map = CampaignMap::empty();

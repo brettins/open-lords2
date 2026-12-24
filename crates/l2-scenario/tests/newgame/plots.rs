@@ -1,4 +1,4 @@
-//! #49: counties whose plots are not the shipped maps' one castle block and four dwellings.
+//! Castle plots short of four tiles and counties with 3 or 5 dwelling plots, `County_FindCastleTile` 0x00468121 `[V]` (#49).
 
 use super::*;
 use l2_formats::l2map::L2Map;
@@ -41,6 +41,7 @@ fn built(buf: &[u8]) -> MapWorld {
     newgame::build(&set.slot(0).unwrap(), &NewGame::default()).unwrap()
 }
 
+/// Ablation: `find_castle_tile`'s final `(0, first.map_or(anchor, …))` returning `(0, anchor)` turns it red.
 #[test]
 fn a_plot_of_three_tiles_has_no_castle_tile_but_keeps_its_first_tile_as_the_castle_position() {
     let w = built(&county_with(&[(20, 20), (21, 20), (21, 21)], 4));
@@ -51,6 +52,7 @@ fn a_plot_of_three_tiles_has_no_castle_tile_but_keeps_its_first_tile_as_the_cast
     }
 }
 
+/// Ablation: replacing `anchor` by `(0, 0)` in that same final line turns it red.
 #[test]
 fn a_county_with_no_castle_tile_at_all_puts_its_castle_position_on_the_town() {
     let w = built(&county_with(&[], 4));
@@ -58,6 +60,7 @@ fn a_county_with_no_castle_tile_at_all_puts_its_castle_position_on_the_town() {
     assert_eq!(w.castle[1], w.anchor[1]);
 }
 
+/// Ablation: removing the `if n < plots.len()` guard in `find_dwelling_plots` turns the five-plot half red.
 #[test]
 fn three_dwelling_plots_leave_the_fourth_slot_at_tile_zero_and_five_keep_four() {
     let three = built(&county_with(&[(20, 20), (21, 20), (20, 21), (21, 21)], 3));
@@ -81,6 +84,7 @@ fn plots(w: &MapWorld, county: usize) -> usize {
         .count()
 }
 
+/// Ablation: `castle_plot_tiles` using `tiles[0]` as the corner whatever the length turns the corner assertion red.
 #[test]
 fn inner_realm_county_8_has_no_castle_tile_and_its_three_plot_tiles_give_the_position() {
     let Some(pack) = fixture("pack/L2_maps.dat") else {
@@ -90,11 +94,18 @@ fn inner_realm_county_8_has_no_castle_tile_and_its_three_plot_tiles_give_the_pos
     let w = world_of(&set.slot(28).unwrap());
     assert_eq!(w.castle_tile[8], 0);
     assert_eq!(w.castle[8], (48, 36));
+    let map = l2_kingdom::CampaignMap::from_planes(&w.tiles.content, &w.tiles.flags, &w.tiles.bank, &w.tiles.county).unwrap();
+    assert_eq!(
+        l2_kingdom::map::castle_plot_tiles(&map, 8),
+        [0, 1, l2_kingdom::map::MAP_DIM, l2_kingdom::map::MAP_DIM + 1],
+        "Castle_StampTile at castleTile 0"
+    );
     for c in (1..=w.county_count).filter(|&c| c != 8) {
         assert_ne!(w.castle_tile[c], 0, "county {c}");
     }
 }
 
+/// Ablation: the `if n < plots.len()` guard again, on the fixture's five-plot county 7.
 #[test]
 fn patches_v2_counties_keep_their_odd_plot_counts() {
     let Some(bytes) = fixture("New_Patches (1).l2map") else {
