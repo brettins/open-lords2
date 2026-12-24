@@ -41,8 +41,8 @@
       "file": "crates/l2-scenario/src/newgame/sites.rs",
       "line": 110,
       "address": "0x00468C41",
-      "verdict": "mismatch",
-      "note": "Comment only: fieldProgress is u16[20], so a fifth i32 plot covers fields 0 and 1; County_CollectFieldTiles(1) 0x0046DA4B clears it in Map_InitScenario, not County_DestroyField"
+      "verdict": "match",
+      "note": "Was a comment-only mismatch, fixed after the review: fieldProgress is u16[20], so a fifth i32 plot covers fields 0 and 1; County_CollectFieldTiles(1) 0x0046DA4B clears it in Map_InitScenario, not County_DestroyField"
     },
     {
       "file": "crates/l2-kingdom/src/map/castle.rs",

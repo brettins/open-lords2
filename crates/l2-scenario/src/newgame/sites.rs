@@ -108,7 +108,7 @@ fn find_town_tile(w: &mut MapWorld, county: usize) -> Option<(usize, (u8, u8))> 
 /// counties of the 44 shipped maps have exactly four (`docs/formats/maps-layers.md`
 /// §2.3); community maps have three or five (#49). A fifth offset lands on `fieldProgress[0..2]`,
 /// which `County_CollectFieldTiles(1)` (`0x0046DA4B`) clears at new-game setup `[V]`, so dropping
-/// it is the same game. With three, slot 3 stays `0` (`Game_NewGame` zeroes the county records),
+/// it changes nothing the game reads. With three, slot 3 stays `0` (`Game_NewGame` zeroes the county records),
 /// which is tile 0, and `County_UpdateDwellings` (`0x004684C6`) walks all four slots.
 fn find_dwelling_plots(w: &mut MapWorld, county: usize) -> [usize; 4] {
     let mut plots = [0usize; 4];
@@ -228,8 +228,8 @@ fn place_blacksmith(w: &mut MapWorld, county: usize) {
 /// level and its build percentage, and is not done here.
 ///
 /// **With fewer than four such tiles they stay stamped and `castleTile` is 0**: the function
-/// returns 0 and `Counties_PlaceSites` stores it `[V]` (#49). `castleX`/`castleY` are the first
-/// tile stamped, or, with none, the anchor that `County_FindDwellingPlots`'s caller restores.
+/// returns 0 and `Counties_PlaceSites` stores it `[V]`. `castleX`/`castleY` are the first
+/// tile stamped, or, with none, the town anchor.
 fn find_castle_tile(w: &mut MapWorld, county: usize, anchor: (u8, u8)) -> (usize, (u8, u8)) {
     let mut found = 0;
     let mut first = None;
