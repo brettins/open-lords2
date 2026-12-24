@@ -1149,6 +1149,41 @@ move hides it and the next still frame shows it again at the new pointer, with n
 restamping where the hiding arm does not. Reproduced: `tooltip::Tooltips::frame`, tested
 by `tests/tooltips/behavior.rs` *"no rest after a one-tick nudge"*. Unswitchable.
 
+### B94 — *"No"* on the garrison prompt does not close the prompt
+
+`L2.eng` group 166, *"Cannot garrison castle."*, arrives as message category `0x11` when an
+army is ordered into a castle that cannot hold it, and it carries a thumb-up / thumb-down
+pair from the widget table at `0x004DDB50`. Both buttons run one handler, `FUN_004376BB`
+(`0x004376BB`), and its first two statements are outside the test:
+
+```c
+void FUN_004376bb(void) {
+    g_screenId = 0;                 /* the campaign map          */
+    g_redrawRequest = 2;
+    if (g_uiHotspotId != 0) {       /* ...only the thumb-UP...   */
+        …seed the levy basket from the army…
+        Msg_Dismiss();              /* ...dismisses the window   */
+        g_screenId = 0x11;          /* ...and opens the divide screen */
+        …
+    }
+}
+```
+
+So **the thumb-down puts you back on the campaign map with the prompt still on it.** The
+scroll has to be closed a second time, with the corner button or the right button — both of
+which work, so nothing is stuck; the button just does not do the one thing a *No* looks like
+it should.
+
+It is a placement, not a missing call: `Msg_Dismiss` is *in* the function, two lines
+inside the branch it should be above. The sibling prompts do it the other way round —
+`Diplo_PayHelpClicked` and `FUN_00436872` both open with `Msg_Dismiss()` before they look at
+the hotspot at all — which is what makes this look like a slip, not a design.
+
+**Reproduced**, in `crates/l2-game/src/screens/message/mod.rs`: the `Prompt::Garrison` arm returns
+`Transition::Stay` for the thumb-down, leaving the scroll up and swallowing the click [V] (`Msg_HandleInput`, `0x0047685D`). **Switchable** (#393), a presentation
+switch (`Quirks::thumbs_down_closes_split_prompt`): fixed, the thumb-down dismisses the scroll and
+returns to the campaign map. Enhanced turns it on.
+
 ## 2.11 The turn timer
 
 ### B99 — End a turn early and a slow turn can end the next one before you see it
@@ -1886,41 +1921,6 @@ make this unreachable, and it is a twenty-minute read for whoever needs the answ
 county holds a garrison, because our count is a function of the target, not a global
 left over from a previous paint. Reproducing it would mean modelling the leftover, which is
 a global we do not have and a switch nobody has asked for.
-
-### B94 — *"No"* on the garrison prompt does not close the prompt
-
-`L2.eng` group 166, *"Cannot garrison castle."*, arrives as message category `0x11` when an
-army is ordered into a castle that cannot hold it, and it carries a thumb-up / thumb-down
-pair from the widget table at `0x004DDB50`. Both buttons run one handler, `FUN_004376BB`
-(`0x004376BB`), and its first two statements are outside the test:
-
-```c
-void FUN_004376bb(void) {
-    g_screenId = 0;                 /* the campaign map          */
-    g_redrawRequest = 2;
-    if (g_uiHotspotId != 0) {       /* ...only the thumb-UP...   */
-        …seed the levy basket from the army…
-        Msg_Dismiss();              /* ...dismisses the window   */
-        g_screenId = 0x11;          /* ...and opens the divide screen */
-        …
-    }
-}
-```
-
-So **the thumb-down puts you back on the campaign map with the prompt still on it.** The
-scroll has to be closed a second time, with the corner button or the right button — both of
-which work, so nothing is stuck; the button just does not do the one thing a *No* looks like
-it should.
-
-It is a placement, not a missing call: `Msg_Dismiss` is *in* the function, two lines
-inside the branch it should be above. The sibling prompts do it the other way round —
-`Diplo_PayHelpClicked` and `FUN_00436872` both open with `Msg_Dismiss()` before they look at
-the hotspot at all — which is what makes this look like a slip, not a design.
-
-**Reproduced**, in `crates/l2-game/src/screens/message/mod.rs`: the `Prompt::Garrison` arm returns
-`Transition::Pass` for the thumb-down, leaving the scroll up. A switch would go on `Options`
-it changes which screen is on top and whether a later click lands on it.
-the map or on the scroll, and the divide screen it leads to spends men.
 
 ### B95 — The message ring's slot clear ignores the slot it is given
 

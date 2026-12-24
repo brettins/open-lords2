@@ -1,0 +1,16 @@
+{ "reviewed": "8f69aa4efb6351d58d872b9d839de7ca0870e052",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/message/mod.rs", "line": 343,
+      "address": "0x0047685D", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/message/mod.rs", "line": 338,
+      "address": "0x004376BB", "verdict": "departure",
+      "note": "B94 switch thumbs_down_closes_split_prompt: thumb-down dismisses and pops, consuming the click; off by default." },
+    { "file": "crates/l2-game/src/screens/message/mod.rs", "line": 347,
+      "address": "0x004376BB", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 184,
+      "address": "0x004376BB", "verdict": "match",
+      "note": "" }
+  ] }
