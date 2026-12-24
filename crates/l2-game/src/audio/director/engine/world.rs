@@ -17,7 +17,7 @@ impl Director {
         self.nobles_spoken = None;
         self.zoom_far = None; // `FUN_004976A1` runs `Map_SetZoom` (0x00451FCC), which calls nothing: a load plays no zoom sound [V]
         self.spoken = None;
-        self.march_stops = None;
+        self.march_sweeps = None;
         self.battles = game.turn.as_ref().map_or(0, |p| p.battle_reports().len());
     }
 }

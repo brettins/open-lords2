@@ -331,7 +331,8 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u
         nobles_category: 0,
         nobles_spoken: 0,
         music_cues: 0,
-        march_stops: 0,
+        march_sweeps: 0,
+        march_stops: Vec::new(),
         worlds: 0,
         spoken: (0, ""),
     })

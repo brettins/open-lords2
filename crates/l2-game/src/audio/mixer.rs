@@ -17,11 +17,13 @@ struct Voice {
     step: u64,
     looping: bool,
     gain: i32,
+    /// `Sound_StopSlot`'s `Stop`: the buffer keeps its play position and is not `PLAYING`. [V]
+    paused: bool,
 }
 
 impl Voice {
     pub(super) fn new(name: String, sound: Arc<Sound>, out_rate: u32, looping: bool, gain: i32) -> Voice {
-        let mut voice = Voice { id: 0, name, sound, pos: 0, step: 0, looping, gain };
+        let mut voice = Voice { id: 0, name, sound, pos: 0, step: 0, looping, gain, paused: false };
         voice.retune(out_rate);
         voice
     }
@@ -170,14 +172,16 @@ impl Mixer {
         self.music_name = None;
     }
 
-    /// `Sound_StopSlot` (`0x00426360`): `IDirectSoundBuffer::Stop` on one slot's buffer. [V]
-    /// `[D]` ours drops the voice; the original keeps its play position (#417).
+    /// `Sound_StopSlot` (`0x00426360`): `IDirectSoundBuffer::Stop` on one slot's buffer, which keeps its
+    /// play position, so `Sound_PlaySlot` (`0x00426120`) resumes it mid-file. [V] #417
     pub fn stop_effect(&mut self, name: &str) {
-        self.effects.retain(|v| v.name != name);
+        for v in self.effects.iter_mut().filter(|v| v.name == name) {
+            v.paused = true;
+        }
     }
 
     pub fn is_playing(&self, name: &str) -> bool {
-        self.effects.iter().any(|v| v.name == name)
+        self.effects.iter().any(|v| v.name == name && !v.paused)
     }
 
     /// Whether that file is sounding **anywhere** — a slot or the one-shot
@@ -239,8 +243,8 @@ impl Mixer {
     /// turns a burst of identical requests into one continuous march, and what
     /// stops twelve units marching at once from being twelve times as loud.
     pub fn play_effect_if_idle(&mut self, name: String, sound: Arc<Sound>) -> bool {
-        if self.effects.iter().any(|v| v.name == name) {
-            return false;
+        if let Some(v) = self.effects.iter_mut().find(|v| v.name == name) {
+            return std::mem::take(&mut v.paused);
         }
         if self.effects.len() >= MAX_EFFECTS {
             self.effects.remove(0);
@@ -283,7 +287,7 @@ impl Mixer {
                         None => self.one_shot = None,
                     }
                 }
-                self.effects.retain_mut(|v| match v.next() {
+                self.effects.retain_mut(|v| v.paused || match v.next() {
                     Some((a, b)) => {
                         l += a;
                         r += b;
@@ -440,5 +444,22 @@ mod tests {
         m.play_effect("click3.wav".into(), constant(11025, 3000, 200));
         assert_eq!(m.effects.len(), 1, "one voice, rewound - not two stacked");
         assert_eq!(m.effects[0].pos, 0, "and it started over");
+    }
+
+    /// Ablation: `v.paused = true` in `stop_effect`, or the resume in `play_effect_if_idle` (#417).
+    #[test]
+    fn a_stopped_slot_resumes_where_it_was_cut() {
+        let mut m = Mixer::new(11025);
+        m.play_effect_if_idle("army.wav".into(), constant(11025, 3000, 2000));
+        let mut buf = [0f32; 2 * 500];
+        m.fill(&mut buf);
+        m.stop_effect("army.wav");
+        assert!(!m.is_playing("army.wav"), "a stopped buffer is not PLAYING");
+        let at = m.effects[0].pos;
+        m.fill(&mut buf);
+        assert_eq!(m.effects[0].pos, at, "a stopped buffer does not advance");
+        assert!(m.play_effect_if_idle("army.wav".into(), constant(11025, 3000, 2000)));
+        assert_eq!(m.effects[0].pos, at, "Sound_PlaySlot plays without rewinding");
+        assert_eq!(m.effects.len(), 1);
     }
 }
