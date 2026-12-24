@@ -162,7 +162,7 @@ impl Machine {
         self.apply_at(depth, t);
     }
 
-    /// [`Self::apply_at`], then the built screen's [`Screen::opened`]: the game is in hand at the click.
+    /// [`Self::apply_at`], then the built screen's [`Screen::opened`].
     pub(crate) fn apply_in(&mut self, ctx: &mut Ctx, depth: usize, t: Transition) {
         if self.apply_at(depth, t) {
             if let Some(top) = self.stack.last_mut() {
@@ -171,7 +171,6 @@ impl Machine {
         }
     }
 
-    /// True when it built a screen.
     pub(crate) fn apply_at(&mut self, depth: usize, t: Transition) -> bool {
         match t {
             Transition::Stay | Transition::Pass => false,

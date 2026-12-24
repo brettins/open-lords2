@@ -139,7 +139,8 @@ impl Machine {
             if t != Transition::Stay {
                 // Screen_FrameInput 0x0042FF10 00420000.c:6941: Map_EdgeScroll 0x00432221 runs Map_ScrollStep 0x00431F59 before g_screenId = 0 [V]. #128.
                 let edge = t == Transition::Pop && ctx.game.scroll_dir.is_some() && matches!(top.id(), ScreenId::Info(_));
-                self.apply(t);
+                let depth = self.stack.len().saturating_sub(1);
+                self.apply_in(ctx, depth, t);
                 self.dirty = true;
                 if let Some(under) = self.stack.last_mut().filter(|_| edge) {
                     under.edge_step(ctx);

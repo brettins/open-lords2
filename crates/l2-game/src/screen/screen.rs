@@ -12,7 +12,7 @@ pub trait Screen {
 
     fn title(&self, ctx: &Ctx) -> String;
 
-    /// Called once, in the step that builds the screen, with the game in hand.
+    /// `Sidebar_Button` (`0x0043AE30`) fills the supplies cart in the click that opens it, #401.
     fn opened(&mut self, _ctx: &mut Ctx) {}
 
     fn handle(&mut self, _event: Event, _ctx: &mut Ctx) -> Transition {
