@@ -17,8 +17,17 @@ impl<'a> Pen<'a> {
             self.lines(canvas, x, y, &self.wrap_buffer(s, width), colour) })
     }
 
+    /// The height [`Self::body_wrapped`] paints `s` at in `width`.
+    pub fn wrapped_height(&self, s: &str, width: i32) -> i32 {
+        self.line_step() * self.wrap(s, width).len() as i32
+    }
+
+    fn line_step(&self) -> i32 {
+        self.assets.body.as_ref().map_or(16, |f| f.line)
+    }
+
     fn lines(&self, canvas: &mut Canvas, x: i32, y: i32, lines: &[String], colour: u8) -> i32 {
-        let step = self.assets.body.as_ref().map_or(16, |f| f.line);
+        let step = self.line_step();
         let mut line = y;
         for text in lines {
             self.body(canvas, x, line, text, colour);

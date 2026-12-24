@@ -214,10 +214,10 @@ impl SetupScreen {
 
     /// `FUN_004013BC`: the typed name without its trailing spaces.
     pub(crate) fn skirmish_name(&self) -> String {
-        self.name().trim_end_matches(' ').to_string()
+        crate::text::shown_name(&self.name()).to_string()
     }
 
     pub(crate) fn skirmish_foe_name(&self, shell: &crate::shell::ShellAssets) -> String {
-        super::cards::lord_title(shell, self.skirmish.foe_lord()).trim_end_matches(' ').to_string()
+        crate::text::shown_name(&super::cards::lord_title(shell, self.skirmish.foe_lord())).to_string()
     }
 }

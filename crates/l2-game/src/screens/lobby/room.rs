@@ -131,7 +131,7 @@ pub fn next_holder(link: &Link, realm: u8) -> Option<crate::net::Request> {
     }
 }
 
-fn host_name(link: &Link) -> Option<String> {
+pub(crate) fn host_name(link: &Link) -> Option<String> {
     link.roster.players.iter().find(|p| p.is_host).map(|p| crate::text::shown_name(&p.name).to_string())
 }
 
@@ -187,8 +187,7 @@ pub(super) fn roster_top(ctx: &Ctx, pens: &Pens, host: bool) -> i32 {
         return ROSTER_Y;
     }
     let Some(text) = reach_text(link) else { return ROSTER_Y };
-    let line = ctx.assets.shell.body.as_ref().map_or(16, |f| f.line);
-    ROSTER_Y.max(CODE_Y + line * pens.body.wrap(&text, WIDTH).len() as i32 + 8)
+    ROSTER_Y.max(CODE_Y + pens.body.wrapped_height(&text, WIDTH) + 8)
 }
 
 pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, selected: usize) {

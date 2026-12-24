@@ -21,6 +21,7 @@ pub use draw::{heading_bottom, LEFT};
 pub use entry::BUILD_Y;
 pub use join::{NAME_X, WHO_LABEL};
 pub use item::{Item, Page};
+pub(crate) use room::host_name;
 pub use room::{blocker, heading, message, next_holder, one_row, reach_text, realm_at, settings_lines, turned_y, waiting_for, CODE_CAPTION, CODE_Y};
 
 pub struct LobbyScreen {

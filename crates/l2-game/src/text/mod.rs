@@ -56,9 +56,9 @@ pub const NAME_MAX_PIXELS: i32 = 0xC0;
 /// "Player1", and the centred card on setup page 7 measures them. [V] bytes, l2h 2026-12-02
 pub const DEFAULT_PLAYER_NAME: &str = "Player1             ";
 
-/// `[D]` #389: a roster name as a player reads it, without the default name's padding.
+/// `FUN_004013BC`: a name without its trailing spaces; the default name's padding is thirteen of them.
 pub fn shown_name(name: &str) -> &str {
-    name.trim_end()
+    name.trim_end_matches(' ')
 }
 
 /// `[D]` #365: "Player", the name a host renumbers when two peers both kept the default.
