@@ -133,6 +133,27 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// B108, #392: the first load after launch finds `g_moveCost` zero, not a map built for the title page.
+    /// Ablation: delete the `move_cost` line in `scenario::title_world` and the load carries slot 0's map.
+    #[test]
+    fn the_first_load_after_launch_finds_no_move_cost_map() {
+        let Some(dir) = l2_testkit::install_dir() else { l2_testkit::skip!("no game install") };
+        let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
+        let assets = crate::game::Assets::load(&platform.vfs).expect("assets load");
+        let tables = l2_kingdom::tables::Tables::DEFAULT;
+        let saves_dir = std::env::temp_dir().join(format!("l2-firstload-{}", std::process::id()));
+        let _scope = saves::scoped_dir(&saves_dir);
+        let settings = crate::setup::SetupOptions::new().commit(1, l2_kingdom::Quirks::default());
+        let other = crate::scenario::new_game(&assets, 1, &settings, 1, 1, crate::scenario::SEED, tables).expect("a map");
+        saves::write("other", &other).expect("write a save");
+        let mut game = crate::scenario::title_world(&assets, l2_kingdom::Quirks::default(), tables).expect("the title world");
+        let mut s = SaveLoadScreen::front_end();
+        s.confirm(&mut Ctx { game: &mut game, assets: &assets });
+        assert_eq!(game.map_slot, 1, "the save was not loaded");
+        assert_eq!(game.kingdom.campaign.move_cost, l2_kingdom::map::CostMap::uniform(0));
+        let _ = std::fs::remove_dir_all(&saves_dir);
+    }
+
     /// C257. Ablation: the `lockstep && !hosting` gate in `confirm`'s Save arm.
     #[test]
     fn a_joiner_writes_no_save_and_the_host_does() {
