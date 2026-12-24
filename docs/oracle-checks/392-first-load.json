@@ -1,0 +1,7 @@
+{ "reviewed": "12a6d69a43d70981110ee93304964e4989857b1c",
+  "date": "2026-12-23",
+  "behaviours": [
+    { "file": "crates/l2-game/src/scenario.rs", "line": 223,
+      "address": "0x004F4080", "verdict": "match",
+      "note": "" }
+  ] }
