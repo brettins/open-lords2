@@ -13620,8 +13620,8 @@ Tests: `facing::tests`, `runner/movement/tests_march.rs`, `pathfind/tests_part.r
 
 **C328 — A route is planned round an engine's eight neighbours, as `Path_BuildBlockedMap` does (#395).**
 `Path_BuildBlockedMap` (`0x00471F45`, `00470000.c:886-950`) writes 998 on the eight cells around every engine with an owner, whoever owns it,
-and the write lands over terrain's 999 `[V]`. `Grid::occupy_around_engine` is that; `request_path_with` calls it, and `search_with` and `walk_line` let a 998 stand over a 999. State 13, whose arm spares four of the cells, has no writer in the binary `[V]`.
+and the write lands over terrain's 999 `[V]`. `Grid::occupy_around_engine` is that; `request_path_with` calls it, and `search_with` and `walk_line` let a 998 stand over a 999. State 13 spares two of the four orthogonal cells by `polarDirc`; no write of it turns up in the decompilation `[I]`.
 Before, ours marked only an engine's own cell, so a man's route began inside a parked ram's 3 x 3, `Cell_TryEnter` (`0x00490A44`) refused it, and he asked again every 64 frames: 12 of the 26 seeds 85-110 ran past 200,000 frames. None does now (7 break in, 19 end with the besieger annihilated).
 The original does not stall there: its search never hands a man a route through the 3 x 3. `[D]` the centre cell is marked here for the same side, not the same owner as the original, and without its same-unit test.
-Effect on a pinned test: `one_modern_order_takes_the_flag_with_the_garrison_standing` loses its ram (ram and tower together wipe the besieger before the flag, with and without this change; the tower alone keeps the ablation's 129 against 0).
-Tests: `tests_engine_route.rs`, `pathfind::tests_part`, `outcomes.rs::a_parked_ram_does_not_stall_the_siege`, each ablated.
+Effect on a pinned test: `one_modern_order_takes_the_flag_with_the_garrison_standing` loses its ram. With the ram the flag falls at frame 4673 with 12 of 160 defenders left, not 104 at 4277; the ram wanders and up to 21 men have no route. Whether that is faithful is `[I]`, filed as its own issue. The tower alone keeps the ablation's 129 against 0.
+Tests: `tests_engine_route.rs`, `pathfind::tests_marks`, `outcomes.rs::a_parked_ram_does_not_stall_the_siege`, each ablated.

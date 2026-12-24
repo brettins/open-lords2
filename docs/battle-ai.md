@@ -668,8 +668,8 @@ the search before it starts**.
 Two further properties of the blocked map: **enemy figures are never marked**, so the
 pathfinder routes straight through the enemy and leaves contact to the mover; and **every siege
 engine marks its eight neighbours**, whoever owns it, over terrain's 999 too (`00470000.c:886-950`
-`[V]`). The one exception is state 13, which nothing in the binary writes, so the four
-orthogonal cells it would spare never occur. Its own cell is marked for its owner's men.
+`[V]`). In state 13 it spares two of the four orthogonal cells, by `polarDirc`; nothing in the
+binary writes that state `[I]`, so the full 3 x 3 always stands. Its own cell is marked for its owner's men.
 A route is therefore planned round a parked ram's 3 x 3, C328.
 
 **[D] The pathfinder's map is more permissive than the mover's.**

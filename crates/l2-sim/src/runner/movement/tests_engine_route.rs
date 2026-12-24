@@ -32,7 +32,7 @@ fn a_route_keeps_out_of_a_parked_rams_three_by_three() {
 }
 
 /// The cell a man stands on is his start whoever is beside him: a man already inside the 3 x 3 is routed out.
-/// Ablation: none; this holds the start cell's `cost = 1` against the new marks.
+/// Ablation: `cost[si] = 1` in `Grid::walk_line`; the start cell keeps its 998 and the route comes back empty.
 #[test]
 fn a_man_beside_the_ram_is_still_routed_out() {
     let (mut r, _, man) = ram_and_man();
