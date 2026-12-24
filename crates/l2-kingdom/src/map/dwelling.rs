@@ -51,6 +51,7 @@ impl CampaignMap {
     pub fn update_dwellings(&mut self, plots: &[u16; DWELLING_PLOTS], wanted: usize) {
         for (slot, &plot) in plots.iter().enumerate() {
             let t = plot as usize;
+            // [D] a corrupt save's plot is skipped; the original indexes `g_tiles` unchecked.
             if t >= MAP_TILES {
                 continue;
             }
@@ -69,6 +70,7 @@ impl CampaignMap {
             } else {
                 // `bVar1` is the flags byte read before `flags &= 0xEF`.
                 let boundary = self.flags[t] & flags::BOUNDARY != 0;
+                // [D] `frame = savedFrame` only where both planes are carried; a new game draws from the file.
                 if let (Some(f), Some(&saved)) = (self.frame.get_mut(t), self.saved_frame.get(t)) {
                     *f = saved;
                 }

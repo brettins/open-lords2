@@ -405,6 +405,11 @@ number. So a healthy county in Summer, which was going to lose nobody, loses ten
 in Winter can lose much more; and a village of forty loses its whole fifth. Only these two
 events move people.
 
+**Dwellings on the campaign map follow the population** at the end of each season: none below
+601 people, then one, two, three and four at 601, 1,001, 1,401 and 1,601, on the county's four
+fixed plots in order. A county that shrinks loses them in reverse. A dwelling an enemy army
+burnt is rebuilt over three seasons.
+
 **Migration** moves people between neighbouring counties, driven by the happiness gap. The
 formula makes small gaps produce *nothing*: a county at 72 next to one at 77 moves nobody at
 all, so the England turn-one fixture's numbers work out with no migration in them.
