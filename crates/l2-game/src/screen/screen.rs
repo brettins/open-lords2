@@ -12,6 +12,9 @@ pub trait Screen {
 
     fn title(&self, ctx: &Ctx) -> String;
 
+    /// Called once, in the step that builds the screen, with the game in hand.
+    fn opened(&mut self, _ctx: &mut Ctx) {}
+
     fn handle(&mut self, _event: Event, _ctx: &mut Ctx) -> Transition {
         Transition::Stay
     }

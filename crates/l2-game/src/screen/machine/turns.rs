@@ -190,7 +190,7 @@ impl Machine {
         let Some(depth) = self.stack.iter().position(|s| s.id() == ScreenId::Campaign) else {
             return false;
         };
-        self.apply_at(depth, Transition::Push(ScreenId::Battlefield));
+        self.apply_in(ctx, depth, Transition::Push(ScreenId::Battlefield));
         self.dirty = true;
         true
     }
@@ -252,7 +252,7 @@ impl Machine {
         if t == Transition::Stay {
             return false;
         }
-        self.apply_at(depth, t);
+        self.apply_in(ctx, depth, t);
         self.dirty = true;
         true
     }
@@ -272,7 +272,7 @@ impl Machine {
             }
         }
         if t != Transition::Stay {
-            self.apply_at(depth, t);
+            self.apply_in(ctx, depth, t);
             self.dirty = true;
         }
     }

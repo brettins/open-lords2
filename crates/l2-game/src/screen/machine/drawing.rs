@@ -162,33 +162,54 @@ impl Machine {
         self.apply_at(depth, t);
     }
 
-    pub(crate) fn apply_at(&mut self, depth: usize, t: Transition) {
+    /// [`Self::apply_at`], then the built screen's [`Screen::opened`]: the game is in hand at the click.
+    pub(crate) fn apply_in(&mut self, ctx: &mut Ctx, depth: usize, t: Transition) {
+        if self.apply_at(depth, t) {
+            if let Some(top) = self.stack.last_mut() {
+                top.opened(ctx);
+            }
+        }
+    }
+
+    /// True when it built a screen.
+    pub(crate) fn apply_at(&mut self, depth: usize, t: Transition) -> bool {
         match t {
-            Transition::Stay | Transition::Pass => {}
-            Transition::Reveal => self.stack.truncate(depth + 1),
+            Transition::Stay | Transition::Pass => false,
+            Transition::Reveal => {
+                self.stack.truncate(depth + 1);
+                false
+            }
             Transition::Push(id) => {
                 self.stack.truncate(depth + 1);
                 self.stack.push(id.build());
+                true
             }
             Transition::Pop => {
                 self.stack.truncate(depth);
                 if self.stack.is_empty() {
                     self.quit = true;
                 }
+                false
             }
             Transition::Replace(id) => {
                 self.stack.truncate(depth);
                 self.stack.push(id.build());
+                true
             }
             Transition::Quit => {
                 self.stack.clear();
                 self.quit = true;
+                false
             }
             Transition::Goto(id) => match self.stack.iter().position(|s| s.id() == id) {
-                Some(at) => self.stack.truncate(at + 1),
+                Some(at) => {
+                    self.stack.truncate(at + 1);
+                    false
+                }
                 None => {
                     self.stack.clear();
                     self.stack.push(id.build());
+                    true
                 }
             },
             // `[D]`: the loader `FUN_004976A1` (`0x004976A1`) writes the screen
@@ -198,10 +219,14 @@ impl Machine {
             // have one. Truncating to `depth` is what keeps the campaign map
             // under a battlefield raised here.
             Transition::Resume(id) => match self.stack.iter().position(|s| s.id() == id) {
-                Some(at) => self.stack.truncate(at + 1),
+                Some(at) => {
+                    self.stack.truncate(at + 1);
+                    false
+                }
                 None => {
                     self.stack.truncate(depth);
                     self.stack.push(id.build());
+                    true
                 }
             },
         }
