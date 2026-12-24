@@ -334,6 +334,11 @@ fn answer(ctx: &mut Ctx, prompt: Prompt, yes: bool) -> Transition {
         // `FUN_004376BB` (`0x004376BB`) — *"Cannot garrison castle."*
         Prompt::Garrison => {
             if !yes {
+                // B94: `Msg_Dismiss` sits inside the thumb-up branch; the thumb-down leaves the scroll up.
+                if ctx.game.presentation_quirks.thumbs_down_closes_split_prompt {
+                    message::dismiss(ctx.game);
+                    return Transition::Pop;
+                }
                 return Transition::Pass;
             }
             // `DAT_00553F5C`, `DAT_0055CD54`, `DAT_00553F0C`: the variant, the

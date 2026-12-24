@@ -133,3 +133,30 @@ fn right_clicking_a_garrisoned_castle_opens_the_tile_panel() {
     let corner = there.1 as usize * MAP_DIM + there.0 as usize;
     assert_eq!(m.top_id(), Some(ScreenId::Info(info::Target::Tile(corner))));
 }
+
+fn answer_split_prompt_no(fixed: bool) -> (bool, Option<ScreenId>) {
+    let (mut g, a, mut m) = on_the_map();
+    g.presentation_quirks.thumbs_down_closes_split_prompt = fixed;
+    let cap = l2_kingdom::industry::garrison_cap(&g.kingdom.tables, 2);
+    ask_to_garrison(&mut g, &a, &mut m, cap + 1);
+    press_and_wait(&mut m, &mut g, &a, on(l2_game::screens::battlefield::CONFIRM_YES));
+    tick(&mut m, &mut g, &a);
+    assert_eq!(g.messages.open().map(|r| r.group), Some(0xA6));
+    let [_, no] = l2_game::message::Prompt::Garrison.widgets();
+    let side = l2_game::message::Prompt::SIDE;
+    click(&mut m, &mut g, &a, (no.0 + side / 2, no.1 + side / 2));
+    tick(&mut m, &mut g, &a);
+    (g.messages.open().is_some(), m.top_id())
+}
+
+/// `Msg_GarrisonSplitClicked` (`0x004376BB`), B94: `Msg_Dismiss` is inside the thumb-up branch, so the
+/// original's thumb-down leaves the 0xA6 prompt up. Ablation: the `thumbs_down_closes_split_prompt` arm.
+#[test]
+fn the_split_prompts_thumb_down_leaves_it_up_as_the_original_does_unless_fixed() {
+    let (still_open, _) = answer_split_prompt_no(false);
+    assert!(still_open, "the original's thumb-down: the prompt stays");
+    let (still_open, top) = answer_split_prompt_no(true);
+    assert!(!still_open, "fixed: the thumb-down dismisses it");
+    assert_ne!(top, Some(ScreenId::DivideCastle(0, 1, (0, 0))));
+    assert!(!matches!(top, Some(ScreenId::DivideCastle(..))), "and opens no divide screen");
+}

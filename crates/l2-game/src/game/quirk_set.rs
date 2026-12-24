@@ -80,6 +80,9 @@ pub struct Quirks {
     /// B324: fixed, a bow is drawn facing the way its arrow flies; the original draws the man by `Dir_FromDeltaOctant`
     /// and the arrow by `Missile_Spawn`'s `Dir_FromDelta`, which differ between 2:1 and 3:1.
     pub bow_faces_its_arrow: bool,
+    /// B94: fixed, the thumbs-down on the "split your army?" prompt closes it; the original's `FUN_004376BB`
+    /// (`0x004376BB`) calls `Msg_Dismiss` only on the thumbs-up.
+    pub thumbs_down_closes_split_prompt: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -93,6 +96,7 @@ pub struct Quirks {
 /// #153: the third column is the bugs page's group; a row does not build without one.
 pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("grey_county_name", "B64", l2_net::Section::ScreenAndSound),
+    ("thumbs_down_closes_split_prompt", "B94", l2_net::Section::ScreenAndSound),
     ("even_game_speed", "B280", l2_net::Section::ScreenAndSound),
     ("music_hears_new_county", "B293", l2_net::Section::ScreenAndSound),
     ("units_in_depth_order", "B298", l2_net::Section::ScreenAndSound),
@@ -121,6 +125,7 @@ impl Quirks {
             "film_waits_for_speech" => self.film_waits_for_speech,
             "escape_closes_what_is_open" => self.escape_closes_what_is_open,
             "bow_faces_its_arrow" => self.bow_faces_its_arrow,
+            "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt,
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -144,6 +149,7 @@ impl Quirks {
             "film_waits_for_speech" => self.film_waits_for_speech = fixed,
             "escape_closes_what_is_open" => self.escape_closes_what_is_open = fixed,
             "bow_faces_its_arrow" => self.bow_faces_its_arrow = fixed,
+            "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
                 "{other} is in PRESENTATION and has no arm in Quirks::set_fixed"
@@ -174,6 +180,8 @@ impl Quirks {
             "escape_closes_what_is_open" => "Escape puts the exit box over menus and boxes",
             // BattleMan_FireMissile 0x00483337, Missile_Spawn 0x0046E767, Dir_FromDeltaOctant 0x0046F525.
             "bow_faces_its_arrow" => "Some archers face a different way from their arrow",
+            // FUN_004376BB 0x004376BB, Msg_Dismiss 0x00476768.
+            "thumbs_down_closes_split_prompt" => "No on the split-your-army box leaves the box up",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -198,6 +206,8 @@ impl Quirks {
             "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
             // B300; screen/machine/state.rs, screens/confirm.rs.
             "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu or yes/no box and opens no exit box.",
+            // B94; screens/message/mod.rs.
+            "thumbs_down_closes_split_prompt" => "When an army is too big for a castle you are asked whether to split it. The thumbs-down does nothing and the box stays up until you close it with its corner button or the right mouse button. Fixed: the thumbs-down closes the box.",
             // B324; l2-view scene/render.rs.
             "bow_faces_its_arrow" => "An archer shooting at a slant can hold his bow on the diagonal while his arrow flies straight along one of the field's lines. Fixed: the bow is drawn facing the way the arrow flies.",
             other => Self::summary(other),
