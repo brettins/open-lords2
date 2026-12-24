@@ -1,0 +1,62 @@
+{
+  "reviewed": "f2c8ee6a13816ce353f72653fde90029e7b2ad4d",
+  "date": "2026-12-23",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/screen/machine/state.rs",
+      "line": 201,
+      "address": "0x004B29BE",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/state.rs",
+      "line": 191,
+      "address": "0x004B29BE",
+      "verdict": "departure",
+      "note": "B300 fixed, #355: Escape over a listed panel becomes a right release; the original runs Menu_Quit on every Escape when g_appPhase == 3."
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/state.rs",
+      "line": 277,
+      "address": "0x0042FF10",
+      "verdict": "departure",
+      "note": "#355: listed panels' right-release arms close only (0x04, 0x09, 0x0B, 0x1B, 0x21 read); 0x04 and 0x18 test other hotspots first."
+    },
+    {
+      "file": "crates/l2-game/src/screens/confirm.rs",
+      "line": 232,
+      "address": "0x0043441C",
+      "verdict": "departure",
+      "note": "C257, C316, #355, Classic too: leave box pushed over the question; the original's Menu_Quit writes prompt 0 and FUN_0043441C over it, Yes-only leave holds."
+    },
+    {
+      "file": "crates/l2-game/src/screens/confirm.rs",
+      "line": 238,
+      "address": "0x004343F8",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/movie.rs",
+      "line": 108,
+      "address": "0x0042FF10",
+      "verdict": "departure",
+      "note": "B299 fixed, #307: a release without a seen press does not skip; screen 0x22 calls Smk_Skip on any left or right release."
+    },
+    {
+      "file": "crates/l2-game/src/screens/movie.rs",
+      "line": 190,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/movie.rs",
+      "line": 192,
+      "address": "0x0042FF10",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}
