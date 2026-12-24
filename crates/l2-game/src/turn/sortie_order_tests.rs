@@ -37,7 +37,7 @@ fn world() -> (Game, usize, usize) {
 }
 
 /// `Season_Advance` fights its sortie before `Units_Tick` and `Units_ResetMoves` (004b0000.c:6940, 00490000.c:4718-4720):
-/// the winner's charge (`004a0000.c:4736`) is wiped by the reset. Ablation: `finish_season` before `raise_sorties` in `run_phase_tick`.
+/// the winner's charge (`004a0000.c:4736`) is wiped by the reset [V]. Ablation: `finish_season` before `raise_sorties` in `run_phase_tick`.
 #[test]
 fn a_season_sortie_winner_starts_the_season_with_no_moves_used() {
     let (mut g, garrison, besieger) = world();

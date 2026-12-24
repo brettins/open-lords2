@@ -119,7 +119,9 @@ pub(in crate::turn) fn run_phase_tick(game: &mut Game) {
     }
 
     // `Turn_Tick` phase 7, 00490000.c:4718: `Season_Advance` fights its sortie ahead of `Units_Tick` (004b0000.c:6940) [V].
-    // Issue #382: `tick_open` stops before `Mercenary_AdvanceAll`, so the reset (00490000.c:4720) follows the fight as in the original [V]; the original fights inside `Season_Advance`, before the population and history passes [D] (#44); an asked sortie (`Quirk::SeasonSortieIsNeverAsked` fixed) is fought after `finish_season` and keeps its charge [D].
+    // Issue #382: `tick_open` stops before `Mercenary_AdvanceAll`; the reset (00490000.c:4720) follows the fight [V].
+    // The original fights it inside `Season_Advance`, before the population and history passes [D], issue #44.
+    // An asked sortie (`Quirk::SeasonSortieIsNeverAsked` fixed) is fought after `finish_season` and keeps its charge [D].
     raise_sorties(game, &seasonal_sorties(game, report.as_ref()));
     if let Some(report) = report.as_mut() {
         game.kingdom.finish_season(report);

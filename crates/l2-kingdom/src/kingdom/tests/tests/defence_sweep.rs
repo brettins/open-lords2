@@ -1,6 +1,6 @@
 use super::super::*;
 
-/// `Wages_PayAll` (`0x004ACBD4`) opens with `Armies_ReturnDefences`: a defence still marked when the season turns goes home. #375. Ablation: the `return_defences` call in `wages_pay`.
+/// `Wages_PayAll` (`0x004ACBD4`) opens with `Armies_ReturnDefences`: a defence still marked when the season turns goes home. Issue #375 [V]. Ablation: the `return_defences` call in `wages_pay`.
 #[test]
 fn the_season_returns_a_defence_still_standing() {
     let mut k = Kingdom::new(1);

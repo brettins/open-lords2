@@ -160,7 +160,7 @@ impl Kingdom {
 
     /// [`Kingdom::tick`] up to the point where `Season_Advance` (`0x00448440`) has returned: the season's passes
     /// stop before `Mercenary_AdvanceAll`, so a sortie is fought ahead of `Units_ResetMoves` (`00490000.c:4718-4722`) [V].
-    /// Issue #382. The caller runs [`Kingdom::finish_season`] and [`Kingdom::tick_close`].
+    /// Issue #382.
     pub fn tick_open(&mut self, settled: bool) -> (PhaseTick, Option<SeasonReport>) {
         let settled = if self.turn.phase == Phase::PlayersTurn {
             ai::all_realms_done(&self.realms)
