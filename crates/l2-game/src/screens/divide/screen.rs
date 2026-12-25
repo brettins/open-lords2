@@ -304,7 +304,7 @@ impl Screen for DivideScreen {
 
         if let Some(m) = band {
             let y = row_y(MERC_ROW);
-            let nationality = ctx.assets.shell.text(GROUP_NATIONALITY, m.band as usize).to_string();
+            let nationality = ctx.assets.shell.text(NATIONALITY_GROUP, m.band as usize).to_string();
             let label = if nationality.is_empty() {
                 l2_kingdom::mercenary::ROSTER[m.band as usize].nationality.to_string()
             } else {

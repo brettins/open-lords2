@@ -233,7 +233,7 @@ impl Screen for RaiseArmyScreen {
             // `Pen::number(…, true)` drew. **[V]**
             let heading = shell::Face::Heading;
             let x = pen.number_in(heading, canvas, 0x70, b + 0x60, rules.men, '@', "", font::TEXT);
-            let s = ctx.assets.shell.text(GROUP_NATIONALITY, band as usize).to_string();
+            let s = ctx.assets.shell.text(NATIONALITY_GROUP, band as usize).to_string();
             let s = if s.is_empty() { rules.nationality.to_string() } else { s };
             let x = pen.heading(canvas, x, b + 0x60, &s, font::TEXT);
             let index = NOUN_BASE + rules.troop.index() * 2 + usize::from(rules.men != 1);
@@ -264,7 +264,7 @@ impl Screen for RaiseArmyScreen {
 
                 pen.eng(canvas, GROUP, HIRE_QUESTION, 0x92, b + 0xA4, font::TEXT);
                 let yes_no = if levy.hire { 0 } else { 1 };
-                let t = ctx.assets.shell.text(GROUP_YESNO, yes_no).to_string();
+                let t = ctx.assets.shell.text(YES_NO_GROUP, yes_no).to_string();
                 let label = if t.is_empty() {
                     if levy.hire { "YES" } else { "NO" }.to_string()
                 } else {

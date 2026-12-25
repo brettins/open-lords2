@@ -250,7 +250,7 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
                 let w = pen.eng_in(
                     Face::Heading,
                     canvas,
-                    MERC_GROUP,
+                    NATIONALITY_GROUP,
                     m.band as usize,
                     w,
                     y,
@@ -271,7 +271,7 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
                 pen.eng_in(
                     Face::Heading,
                     canvas,
-                    MERC_GROUP,
+                    NATIONALITY_GROUP,
                     0,
                     MERC_LINE_AT.0,
                     y,

@@ -256,6 +256,11 @@ pub const YEAR_AD: usize = 1;
 /// `Eng_DrawString(100, g_scenarioIndex * 0x14 + g_selectedCounty, …)` (`00410000.c:412`).
 pub const COUNTY_NAME_GROUP: usize = 100;
 pub const COUNTY_NAME_STRIDE: usize = 0x14;
+/// `L2.eng` group 16 — index 0 *"No mercenaries in the army."*, then the twelve
+/// nationalities by band id.
+pub const NATIONALITY_GROUP: usize = 16;
+/// `L2.eng` group 18 — *"Yes"*, *"No"*, *"Cancel"*.
+pub const YES_NO_GROUP: usize = 18;
 /// `L2.eng` group 22 — the seven fertility phrases, index `(fertility + 100) / 29`.
 pub const FERTILITY_GROUP: usize = 22;
 /// `L2.eng` group 71 — castle selection and status; the first argument of all six
