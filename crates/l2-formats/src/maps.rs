@@ -123,7 +123,7 @@ impl<'a> MapSlot<'a> {
     /// picking a map calls `FUN_004AE5E2(g_playerStartCount)`, which sets the
     /// *Nobles* drop-down from it, and the drop-down is shortened to match.
     pub fn player_start_count(&self) -> usize {
-        // `docs/decisions.md` C25 renamed what the two bits mean, not the constants.
+        // `flags::CASTLE` (0x40) is the town, `flags::SETTLEMENT` (0x80) the castle: C25.
         let start = |f: u8| f & (flags::CASTLE | flags::SETTLEMENT) == flags::SETTLEMENT;
         let (markers, bits) = (self.plane(Plane::Marker), self.plane(Plane::Flags));
         markers.iter().zip(bits).filter(|&(&m, &f)| m != 0 && start(f)).count()

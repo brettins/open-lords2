@@ -86,13 +86,13 @@ pub mod category {
 }
 
 pub mod offence {
-    /// Taking a transport — `Unit_EnterOccupiedTile` (`0x004658C1`) passes `'\x05'`, `00460000.c:4305`.
+    /// Taking a transport — `Unit_EnterOccupiedTile` (`0x004658C1`) passes `'\x05'`, `00460000.c:4305` `[V]`.
     pub const TRANSPORT: i8 = 5;
     /// Trampling a field in another realm's county — `Unit_CrossField`
     /// (`0x0046673C`), and **only when the trampling realm is human**.
     pub const FIELD: i8 = 10;
     /// Burning a dwelling — `Unit_BurnDwelling` (`0x00468AE2`). No human guard. The original names
-    /// `g_units[g_movingUnit].owner` as the offender and ours the unit it was handed; the mover
+    /// `g_units[g_movingUnit].owner` as the offender and `step_over` the unit it was handed; the mover
     /// sets `g_movingUnit` to that unit first, so the two are one value on every path. `[D]`
     pub const DWELLING: i8 = 20;
     /// Winning a battle — `Battle_ReturnToCampaign` (`0x004AB383`).

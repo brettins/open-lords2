@@ -1,0 +1,167 @@
+{
+  "reviewed": "07e176014cec3a6545f36ae2afb327efb626a946",
+  "date": "2026-12-25",
+  "behaviours": [
+    {
+      "file": "crates/l2-formats/src/maps.rs",
+      "line": 127,
+      "address": "0x00467770",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-formats/src/maps.rs",
+      "line": 129,
+      "address": "0x0049BBE8",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-scenario/src/newgame/build_part.rs",
+      "line": 134,
+      "address": "0x00467770",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/engagement/fight/battle_runner.rs",
+      "line": 157,
+      "address": "0x004AB383",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/castle/constants.rs",
+      "line": 74,
+      "address": "0x00419789",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/merchant/merchant.rs",
+      "line": 70,
+      "address": "0x00415FB7",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/nobles/mod.rs",
+      "line": 166,
+      "address": "0x0041593B",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/county/draw/helpers.rs",
+      "line": 86,
+      "address": "0x0041AC95",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/county/draw/helpers.rs",
+      "line": 92,
+      "address": "0x00402E0C",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/ratings/render.rs",
+      "line": 74,
+      "address": "0x00421707",
+      "verdict": "departure",
+      "note": "the draw matches; for an empty name lord_name falls back to group 7 (C189), where the original draws the g_playerNames buffer as it stands"
+    },
+    {
+      "file": "crates/l2-game/src/screens/ratings/score_part.rs",
+      "line": 13,
+      "address": "0x0042C64F",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/skirmish.rs",
+      "line": 42,
+      "address": "0x004D4B98",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/diplomacy/mod.rs",
+      "line": 90,
+      "address": "0x004658C1",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/diplomacy/mod.rs",
+      "line": 97,
+      "address": "0x00468AE2",
+      "verdict": "departure",
+      "note": "[D] offender is the unit handed in, not g_units[g_movingUnit]; the one call site (00460000.c:4409) passes g_movingUnit, so they are equal"
+    },
+    {
+      "file": "crates/l2-kingdom/src/diplomacy/standing.rs",
+      "line": 141,
+      "address": "0x004A16F7",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/math.rs",
+      "line": 15,
+      "address": "0x00404DC1",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/movement/stepper.rs",
+      "line": 120,
+      "address": "0x004658C1",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/movement/stepper.rs",
+      "line": 343,
+      "address": "0x0046673C",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/unit/mod.rs",
+      "line": 52,
+      "address": "0x004D6A78",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/unit/mod.rs",
+      "line": 174,
+      "address": "0x004D4B98",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/units_tick/tick/tick/occupied.rs",
+      "line": 31,
+      "address": "0x004658C1",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/units_tick/tick/tick/occupied.rs",
+      "line": 62,
+      "address": "0x004A16F7",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/units_tick/tick/tick/occupied.rs",
+      "line": 72,
+      "address": "0x004658C1",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

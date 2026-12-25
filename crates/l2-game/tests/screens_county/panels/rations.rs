@@ -116,7 +116,7 @@ fn moving_the_ration_slider_changes_a_number_on_the_panel_in_the_same_frame() {
 
 
 /// `Ui_DrawHappinessDelta` (`0x0041AC95`) at (340, 186), the health row: `Ui_DrawDelta` (`0x00402E0C`)
-/// in mode 1 leads a zero with `'@'`, as wide as `Ui_DrawText`'s blank, 4 (`00400000.c:1381`, `:1131`).
+/// in mode 1 leads a zero with `'@'`, as wide as `Ui_DrawText`'s blank, 4 (`00400000.c:1381`, `:1131`) `[V]`.
 /// Ablation: the `'@'` lead in `happiness_delta`.
 #[test]
 fn a_zero_happiness_delta_keeps_the_blank_sign_column() {
@@ -131,7 +131,7 @@ fn a_zero_happiness_delta_keeps_the_blank_sign_column() {
 }
 
 /// `Trade_DrawPanel` calls `Ui_DrawHappinessDelta` (`0x0041AC95`) at `g_penAdvance + 0x90`, 0x6E
-/// (`00410000.c:2520`): the empty prefix advances the pen 4 past the bracket (`00400000.c:1191`).
+/// (`00410000.c:2520`): the empty prefix advances the pen 4 past the bracket (`00400000.c:1191`) `[V]`.
 /// Ablation: `after_bracket + TRAILING` in `happiness_delta` without the `+ TRAILING`.
 #[test]
 fn the_ale_preview_stands_four_pixels_right_of_its_bracket() {

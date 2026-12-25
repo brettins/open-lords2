@@ -130,7 +130,7 @@ pub fn reconcile_alliances(realms: &mut [Realm]) {
 
 /// `Diplo_ActionAllowed` (`0x004A16F7`) — **not a predicate.**
 ///
-/// It bounds no actor: a mob's owner 6 reads `ally` at `0x0057BF81 + 6 * 0x160` = `0x0057C7C1`
+/// It bounds no actor: for a mob's owner 6 it reads `ally` at `0x0057BF81 + 6 * 0x160` = `0x0057C7C1`
 /// (`0x004A1721`), past the six records `g_syncBlocks` counts `[V]`. No instruction in `Lords2.exe`
 /// names an address in `0x0057C740..0x0057C8A0` `[V]`, so that byte stays 0 and only
 /// `actor != target` decides `[I]`.

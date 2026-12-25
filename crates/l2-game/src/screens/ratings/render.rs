@@ -70,7 +70,7 @@ impl Screen for RatingsScreen {
             let top = BLOCK_Y[b];
             pen.misc_frame(canvas, shield_frame(ctx, realm), SHIELD_X, top);
             // Screen_BattleMasterRatings 0x00421707 draws `g_playerNames + realm * 0x2C`
-            // (`00420000.c:556`, `:579`), the string every other screen draws [V].
+            // (`00420000.c:556`, `:579`) [V]; the fallback for an empty name is ours, C189 [D].
             let name = crate::screens::message::lord_name(ctx, realm);
             // **[`Pen::body`] returns an absolute x, not a width** — see its
             // own doc comment and `docs/decisions.md` C61. These three lines

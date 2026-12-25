@@ -13632,12 +13632,12 @@ Effect on a pinned test: `one_modern_order_takes_the_flag_with_the_garrison_stan
 Tests: `tests_engine_route.rs`, `pathfind::tests_marks`, `outcomes.rs::a_parked_ram_does_not_stall_the_siege`, each ablated.
 
 **CNEW-duplicates — Nine duplicated facts read against the original and merged (#147).**
-`PctOf` (`0x00404DC1`) multiplies in 32 bits, so the widened copy was wrong past 21,474,836 `[V]`; `Pct` (`0x00404D6B`) and `0x00404D96` do too and still widen here.
-`Ui_DrawHappinessDelta` (`0x0041AC95`): the digits start 8 px past the bracket for a zero, not 4, and the ale preview 4 px past it, not 0 `[V]`; both screens draw one function.
-`Map_LoadPlanes` (`0x00467770`) counts every castle tile with a marker, not each marker once `[V]`; the shipped maps give the same count.
-`Diplo_ActionAllowed` (`0x004A16F7`) for a mob's owner 6 answers `actor != target`: it reads a byte past the six realm records that no instruction names `[I]`.
-`g_unitWalkFrames` (`0x004D6A78`) has sixteen entries and `g_troopStrengthWeight` eleven, at `0x004D4B98`; `0x004D6A18` is another table `[V]`.
-`Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames`, so it takes the shared name fallback `[V]`. The offence amounts and the merchant walk-through guard were equal and now have one owner each.
+`PctOf` (`0x00404DC1`) multiplies in 32 bits, so our 64-bit `pct_of` was wrong past 21,474,836 `[V]`; `Pct` (`0x00404D6B`) and `FUN_00404D96` do too `[V]`, and ours still widens both.
+`Ui_DrawHappinessDelta` (`0x0041AC95`): the digits start 8 px past the bracket for a zero, not 4, and the ale preview 4 px past it, not 0 `[V]`; the county panels and the trade screen draw one function.
+`Map_LoadPlanes` (`0x00467770`) counts every castle tile with a marker, not each marker once `[V]`; the shipped maps give the same count `[V]`.
+`Diplo_ActionAllowed` (`0x004A16F7`) for a mob's owner 6 answers `actor != target`: it reads `ally` at `0x0057C7C1`, past the six realm records; no instruction names that byte `[V]`, so it stays 0 `[I]`.
+`g_unitWalkFrames` (`0x004D6A78`) has sixteen entries and `g_troopStrengthWeight` eleven, at `0x004D4B98`, not `0x004D6A18` `[V]`.
+`Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames` `[V]`; an unnamed lord there now reads `L2.eng` group 7, not `REALM n`, by our own fallback (C189) `[D]`. The offence amounts and the merchant walk-through guard were equal and now have one owner each.
 The corner OK is three `Ui_OkButton` calls in three painters (`0x0041593B`, `0x00415FB7`, `0x00419789`), so three facts; each constant names its own.
-Left: the l2-sim and l2-view rows, and `Grain_Sow` and `County_FindFreeRoadTile`, whose files an open pull request changes.
+Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, whose files #475 changes.
 Tests: `math::tests`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.

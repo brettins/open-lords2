@@ -48,7 +48,8 @@ pub const MOB_SPRITE_BANK: usize = 0x90;
 
 /// `g_unitWalkFrames` (`0x004D6A78`), read out of `Lords2.exe`: sixteen `i32`, `0, 1, 2, 1` four
 /// times, up to `g_merchantWalkFrames` 64 bytes on `[V]`. `Army_Tick` (`0x0046521F`) indexes it by
-/// `+0x1B` with no mask; `Unit_StepOnce` (`0x0046634D`) zeroes that on the eighth count `[V]`.
+/// `+0x1B` with no mask; `Unit_StepOnce` (`0x0046634D`) zeroes that
+/// when a tile is crossed, after 8 steps (4 in a network game), so it stays under 16 `[V]`.
 pub const UNIT_WALK_FRAMES: [usize; 16] = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1];
 
 /// `g_merchantWalkFrames` (`0x004D6AB8`): six `i32`, `0 … 5` — a plain
@@ -166,7 +167,7 @@ impl TroopType {
     }
 }
 
-/// `g_troopStrengthWeight` (`0x004D4B98`) — **eleven** entries, not seven.
+/// `g_troopStrengthWeight` (`0x004D4B98`): what one man of each type is worth.
 ///
 /// `Army_StrengthScore` (`0x004AB2AA`) and `Battle_InitArmies` (`0x0047EFEE`) stop at the seven men
 /// types; `Skirmish_FillArmies` runs the whole width, so a skirmish's strength counts the four

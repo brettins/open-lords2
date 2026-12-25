@@ -82,7 +82,7 @@ pub(super) fn delta_value(pen: &Pen, canvas: &mut Canvas, y: i32, value: i32) {
 ///
 /// The trade screen calls it only for ale with `g_alePreviewHappiness` (`0x0053E8C0`) non-zero;
 /// `Ale_PreviewGain` (`0x00435673`) writes that from the pending purchase, capped at
-/// `5 - county.aleHappinessGiven`.
+/// `5 - county.aleHappinessGiven` `[V]`.
 pub(crate) fn happiness_delta(pen: &Pen, canvas: &mut Canvas, x: i32, y: i32, value: i32) {
     let after_bracket = pen.body(canvas, x, y, "(", font::TEXT) - TRAILING;
     let colour = if value < 0 { font::HIGHLIGHT } else { font::TEXT };
