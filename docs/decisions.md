@@ -10203,7 +10203,8 @@ in neither the save nor the lockstep digest.
 return screen is `g_screenId` *read after `Msg_Dismiss` has already entered `0x1C`*, so there
 is no screen on the stack to unwind to and "become this" is what the byte is saying. And
 `DAT_00553260`, the guard that suppresses the rotation, is not built — it is raised only by
-`FUN_0049B973`, the multiplayer com-link-error resync, and we have no network game.
+`FUN_0049B973`, the multiplayer com-link-error resync, and we have no network game. Correction (#449): we have one
+now; the guard is still not built.
 
 ---
 
@@ -10501,7 +10502,8 @@ not the court it was opened from — and ours pops onto the court. That is `C190
 because one byte has nowhere to keep it, and the court is where the button was.
 `docs/arms.json` `0x0042FF10/standings-ok` carries the reasoning. The multiplayer arm,
 `Net_SendCommand(0x3B, 0)`, is not built; there is no network game, and the single-player
-arm is what `Game::multiplayer` being false already means everywhere else.
+arm is what `Game::multiplayer` being false already means everywhere else. Correction (#449): it is built since, as
+`command::RankRealms`.
 
 ---
 
@@ -12508,7 +12510,7 @@ The index (`screens/index.rs`) is ours, not the original's: `App_WndProc` (`0x00
 
 **C245 — in a network game, the world changes only through commands; Load is refused.**
 
-Presentation code (screens, the frame driver, the letter ring, sound, the app shell) may not change hashed state (`net::sim::encode_state`, `encode_progress`) except by `GameCommand`. Three exceptions were one peer's alone: Load swapped the whole world (`screens/saveload/screen/methods.rs`), so in a network game it is refused with *"A network game cannot load a save. Saving is allowed; resuming one is not, yet."* `[D]`, no `L2.eng` string; saving stays per seat and resuming a network game is out of scope. F4's `add_hits` (`App_WndProc` `0x004B29BE` `case 0x73`) is off under `net.lockstep`. A skirmish's `battle.take()` is local by construction (`setup/`) and `debug_assert`s so. `command/purity_tests.rs` scans for mutation patterns; each allowed hit names its file, pattern and the gate that must stand beside it. Single player is unchanged.
+Presentation code (screens, the frame driver, the letter ring, sound, the app shell) may not change hashed state (`net::sim::encode_state`, `encode_progress`) except by `GameCommand`. Three exceptions were one peer's alone: Load swapped the whole world (`screens/saveload/screen/methods.rs`), so in a network game it is refused with *"A network game cannot load a save. Saving is allowed; resuming one is not, yet."* `[D]`, no `L2.eng` string; saving stays per seat and resuming a network game is out of scope. Correction (#449): C257 made saving the host's alone, C263 resumes a network game from the lobby, and the refusal now says so (`NETWORK_LINES`). F4's `add_hits` (`App_WndProc` `0x004B29BE` `case 0x73`) is off under `net.lockstep`. A skirmish's `battle.take()` is local by construction (`setup/`) and `debug_assert`s so. `command/purity_tests.rs` scans for mutation patterns; each allowed hit names its file, pattern and the gate that must stand beside it. Single player is unchanged.
 
 **C246 — our event trace lives in `l2-net` behind a `trace` feature that only tests turn on.**
 
@@ -13600,8 +13602,8 @@ Oracle check: `docs/oracle-checks/view-load.json`.
 **C324 — A firing catapult is not re-aimed; the rest of state 12 is filed (#19, #378).**
 `UnitOrder_SiegeAttCatapult` (`0x0048DB84`, `00480000.c:5670-5671`) skips a man in state 12 (`BattleMan_StateEngineFire`, `0x004843BC`) when it
 re-aims `[V]`. `State::EngineFire` is that byte; `send_figure` writes it, as `Formation_SendFigure` does (`:3910-3917`). Our skip is the original's, so no
-Bugs-page switch. `[D]` ours reads the slot's elevation and fires at men, not at an aim cell (issue #378). `[I]` The catapult's stall is one think, not for good (B35 note).
-Effect: the besieger's catapults now bring walls down in `the_same_besieger_breaks_into_an_idle_garrison…`, and its outcome changed from the garrison holding to a break-in. Correction (#395): #410 renamed that test `the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength`.
+Bugs-page switch. `[D]` ours reads the slot's elevation and fires at men, not at an aim cell (issue #378). Correction (#449): #410 (#378) gave state 12 its aim point (`BattleUnit::aim`, `BattleRunner::engine_fire_tick`); the elevation read is now the unit's destination's (`runner/orders/movement.rs`). `[I]` The catapult's stall is one think, not for good (B35 note).
+Effect: the besieger's catapults now bring walls down in `the_same_besieger_breaks_into_an_idle_garrison…`, and its outcome changed from the garrison holding to a break-in. Correction (#395): #410 renamed that test `the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength`. It asserts a wall brought down and the besieger bled, not who wins (C327).
 Tests: `ai/tests/tests/siege.rs`, `runner/orders/tests_chase.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**

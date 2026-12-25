@@ -9646,7 +9646,7 @@
       "section": "diplomacy",
       "confidence": "verified",
       "signature": "void Ai_BuyGoodDownTo(uint county, int qty, int good)",
-      "comment": "As Ai_BuyGood but walks the price down until the purse covers the lot instead of refusing outright."
+      "comment": "As Ai_BuyGood but, where the purse does not cover the lot, halves the quantity and tries again until it does or the lot reaches 0."
     },
     {
       "addr": "0x004A4E3D",

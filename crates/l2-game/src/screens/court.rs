@@ -67,10 +67,8 @@
 //! [`crate::screens::nobles::recount`] on the same edge.
 //!
 //! The multiplayer arm sends network command `0x3B`, whose deferred action
-//! `NetAct_RankRealms` (`0x00448422`) is the same recount on every peer. We
-//! have no network game, and calling the single-player arm is what
-//! [`crate::game::Game::multiplayer`] being false already means everywhere
-//! else.
+//! `NetAct_RankRealms` (`0x00448422`) is the same recount on every peer:
+//! [`crate::command::RankRealms`], which `recount` issues in both modes.
 //!
 //! `Sidebar_Button` (`0x0043AE30`), hotspot id 2, the rectangle **x 512…542,
 //! y 430…458**, and it is **ungated** — unlike ids 1 and 3

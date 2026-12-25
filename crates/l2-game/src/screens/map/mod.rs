@@ -16,11 +16,8 @@
 //! | the menu bar's three titles | `Menu_OpenDropdown` `0x0040DECA` — [`crate::screens::menubar`] |
 //! | right release clears the minimap mode | `FUN_00439079` `0x00439079` |
 //! | the sidebar's job rows | `CountyStrip_JobClick` `0x00438E3B` |
-//! | **not reproduced:** a left press at zoom 2 zooms in on the tile | `Map_ZoomInAtTile` |
-//! | **not reproduced:** a right release dismisses the message scroll | `Msg_Dismiss` |
-//!
-//! *(The last three rows used to read* **not reproduced** *for the menu bar,
-//! `FUN_00439079` and the job rows.
+//! | a left press at zoom 2 zooms in on the tile | `Map_ZoomInAtTile` |
+//! | a right release dismisses the message scroll | `Msg_HandleInput` `0x0047685D`, before this ladder |
 //!
 //! 1. your army, not besieging → move-order mode (`Panel_MoveButton` `0x004371CE`)
 //! 2. your army, besieging → the siege screen `0x1D`
