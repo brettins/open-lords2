@@ -81,22 +81,36 @@ fn a_man_ordered_onto_the_moat_shovels_it_full_over_fifteen_loads() {
         .count();
     assert!(filling > 1, "only {filling} figure(s) went to the ditch");
 
+    // Every man at a cell adds his own loads to its one counter (`BattleMan_StateFillMoat`, `0x00483FE1`), so the
+    // charge is counted in man-frames of digging, not elapsed frames, less those spent on loads not yet dropped.
+    let mut dug = std::collections::BTreeMap::<u32, u32>::new();
+    let mut on_shovel = std::collections::BTreeMap::<u32, u32>::new();
+    let mut loaded = std::collections::BTreeMap::<u32, u32>::new();
     let mut ticks = 0;
     while r.siege.moat_filled == 0 && ticks < 6_000 {
+        on_shovel.clear();
+        for f in &r.fighters {
+            if let Some(cell) = f.moat_cell {
+                *dug.entry(cell).or_default() += 1;
+                *on_shovel.entry(cell).or_default() += u32::from(f.moat_load) + 1;
+                loaded.insert(cell, u32::from(r.field.cells[cell as usize].terrain));
+            }
+        }
         r.step();
         ticks += 1;
     }
-    eprintln!("{filling} men at the ditch ({mx},{my}); the first cell was full after {ticks}");
     assert!(r.siege.moat_filled > 0, "the ditch was never filled");
-    assert!(
-        ticks > loads * u32::from(siege::MOAT_TICKS_PER_LOAD_HUMAN),
-        "filled in {ticks} frames, faster than fifteen loads of \
-         {} — the shovelling is not being charged",
-        siege::MOAT_TICKS_PER_LOAD_HUMAN,
-    );
-    assert!(
-        r.field.cells.iter().any(|c| c.surface == siege::SURFACE_FILLED),
-        "a cell of ditch became ground",
+    let cell = *dug
+        .keys()
+        .find(|&&c| r.field.cells[c as usize].surface == siege::SURFACE_FILLED)
+        .expect("a cell of ditch became ground");
+    // `loaded` is read before the filling frame, so it may hold fourteen.
+    assert!((loads - 1..=loads).contains(&loaded[&cell]), "filled after {} loads", loaded[&cell]);
+    assert_eq!(
+        dug[&cell] - on_shovel[&cell],
+        loaded[&cell] * (u32::from(siege::MOAT_TICKS_PER_LOAD_HUMAN) + 1),
+        "man-frames for {} loads",
+        loaded[&cell],
     );
 
     // **And they go and fill the next one.** `FUN_004926FB` retargets a figure

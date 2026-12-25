@@ -102,7 +102,8 @@ pub fn extract(grid: &Grid, s: &Search, start: Pos, dest: Pos) -> Vec<Pos> {
             }
             let n = ny as usize * DIM + nx as usize;
             let c = cost_of(s, n);
-            if c == 0 || c >= OCCUPIED || !grid.step_allowed(cur, n) {
+            // [V] one level either way, with no exception for elevation 5 (`00470000.c:1074`)
+            if c == 0 || c >= OCCUPIED || grid.elevation[cur].abs_diff(grid.elevation[n]) > 1 {
                 continue;
             }
             if c < best_cost || (c == best_cost && Some(dir as u8) == toward) {
