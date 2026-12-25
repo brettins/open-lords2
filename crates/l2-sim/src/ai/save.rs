@@ -132,7 +132,7 @@ impl Encode for Ai {
         out.i32(self.ramparts_breached);
         out.i32(self.attackers_on_wall);
         out.i32(self.siege_engine_count);
-        out.bool(self.drawbridge_down);
+        out.bool(self.gate_open);
         out.option(self.withdrawal.as_ref(), |c, s| c.u8(*s));
         out.i32(self.rot_missile3);
         out.i32(self.rot_missile16);
@@ -178,7 +178,7 @@ impl Decode for Ai {
         a.ramparts_breached = input.i32()?;
         a.attackers_on_wall = input.i32()?;
         a.siege_engine_count = input.i32()?;
-        a.drawbridge_down = input.bool()?;
+        a.gate_open = input.bool()?;
         a.withdrawal = input.option(|r| r.u8())?;
         a.rot_missile3 = input.i32()?;
         a.rot_missile16 = input.i32()?;

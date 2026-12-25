@@ -155,17 +155,7 @@ impl BattleRunner {
             if self.field.at(tx as usize, ty as usize).surface == crate::siege::SURFACE_WATER {
                 return false;
             }
-            match self.nearest_water(self.fighters[i].x, self.fighters[i].y) {
-                Some((x, y)) => {
-                    if self.fighters[i].target != (x, y) {
-                        self.fighters[i].target = (x, y);
-                        // [V] `onRoute = 0` with a new target, `00480000.c:3925`
-                        self.fighters[i].drop_route();
-                        self.fighters[i].barred = 0;
-                    }
-                }
-                None => self.sim.figures[sim].state = State::Idle,
-            }
+            self.aim_at_water(i);
             return false;
         };
         if self.field.cells[cell].surface != crate::siege::SURFACE_WATER {
@@ -201,31 +191,19 @@ impl BattleRunner {
         true
     }
 
-    /// `FUN_00496768` through `FUN_004926FB` — the **nearest cell of surface 2**
-    /// within nineteen, by the expanding-radius scan `Siege_FindCellSurface5`
-    /// uses for the rampart.
-    fn nearest_water(&self, x: u8, y: u8) -> Option<(u8, u8)> {
-        let (x, y) = (x as i32, y as i32);
-        for radius in 1..20i32 {
-            let mut best: Option<(i32, u8, u8)> = None;
-            for cy in (y - radius).max(0)..=(y + radius).min(DIM as i32 - 1) {
-                for cx in (x - radius).max(0)..=(x + radius).min(DIM as i32 - 1) {
-                    if self.field.at(cx as usize, cy as usize).surface
-                        != crate::siege::SURFACE_WATER
-                    {
-                        continue;
-                    }
-                    let d = (cx - x).abs() + (cy - y).abs();
-                    if best.is_none_or(|(b, _, _)| d < b) {
-                        best = Some((d, cx as u8, cy as u8));
-                    }
-                }
-            }
-            if let Some((_, cx, cy)) = best {
-                return Some((cx, cy));
-            }
+    /// `FUN_004926FB` (`0x004926FB`) and `FUN_004927FA` (`0x004927FA`): the digger's target becomes the ditch
+    /// cell `Siege_FindCellSurface2` finds in the first square of radius 1 to 19 that holds one, and his route and
+    /// `barred` stay; with no ditch he stops digging. `[V]`
+    pub(crate) fn aim_at_water(&mut self, i: usize) {
+        let (x, y) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
+        let found = (1..20).find_map(|radius| {
+            crate::ai::nearest_in_box(x, y, radius, false, |cx, cy| {
+                self.field.at(cx as usize, cy as usize).surface == crate::siege::SURFACE_WATER
+            })
+        });
+        match found {
+            Some((cx, cy)) => self.fighters[i].target = (cx as u8, cy as u8),
+            None => self.sim.figures[self.fighters[i].sim].state = State::Idle,
         }
-        None
     }
-
 }

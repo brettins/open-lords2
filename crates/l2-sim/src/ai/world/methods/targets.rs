@@ -192,10 +192,9 @@ impl World<'_> {
         }
     }
 
-    /// `Order_ToSecondTarget`: the unit's stored second destination. We have no
-    /// second destination pair, so this holds the destination it already has —
-    /// which is what copying `+0x26/+0x28` onto `+0x22/+0x24` does on a unit
-    /// that has never been given one.
+    /// `Order_ToSecondTarget` (`0x0048B546`) orders the unit back to where it was raised
+    /// (`00480000.c:283-284`) `[V]`. Ours stores no such point: the unit keeps the destination
+    /// it has, C329 `[D]`.
     pub(crate) fn to_second_target(&mut self, cur: usize) {
         self.clear_withdrawing(cur);
         self.ai.record(cur, Action::ToSecondTarget);

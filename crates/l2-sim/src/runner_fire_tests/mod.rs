@@ -5,6 +5,7 @@ mod wood_and_proving_tests;
 mod ground_fire_tests;
 mod order_tests;
 mod engine_step_tests;
+mod raised_bridge_tests;
 use ground_fire_tests::*;
 
 use super::*;

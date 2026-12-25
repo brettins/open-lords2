@@ -26,6 +26,10 @@ mod tests_swap_loop;
 #[path = "tests_engine_route.rs"]
 mod tests_engine_route;
 
+#[cfg(test)]
+#[path = "tests_digger.rs"]
+mod tests_digger;
+
 impl BattleRunner {
     /// **`FUN_004904EC` (`0x004904EC`) — a blocked man side-steps.** He
     /// re-derives the direction to his target and tries it and its rotations,
@@ -91,8 +95,7 @@ impl BattleRunner {
         ) {
             return false;
         }
-        let castle =
-            crate::siege::FLAG_WALL | crate::siege::FLAG_DRAWBRIDGE | crate::siege::FLAG_KEEP;
+        let castle = crate::siege::FLAG_WALL | crate::siege::FLAG_KEEP;
         !(self.siege.is_siege && self.field.cells[dst].flags & castle != 0)
     }
 
@@ -152,7 +155,10 @@ impl BattleRunner {
             }
         }
 
-        let search = pathfind::search(&grid, start, dest);
+        // [V] `BattleMan_Step` `00480000.c:6520-6530`: `Path_SearchSiege` in state 9
+        let digging = self.sim.figures[self.fighters[i].sim].state == State::FillingMoat;
+        let search =
+            if digging { grid.walk_siege(start, dest) } else { pathfind::search(&grid, start, dest) };
         let is_siege = self.siege.is_siege;
         let human = self.sim.figures[self.fighters[i].sim].owner_is_human;
         let f = &mut self.fighters[i];
@@ -175,12 +181,13 @@ impl BattleRunner {
             return;
         }
         match search.outcome {
+            // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man, before it reads the cost: no route, `barred` as it was `[V]`. Ours does so for a digger alone `[D]`
+            _ if digging && pathfind::chebyshev(start, dest) < 2 => {}
             Outcome::Found => {
                 let mut path = pathfind::extract(&grid, &search, start, dest);
                 path.reverse(); // consumed from the end
-                if path.is_empty() {
-                    f.barred = f.barred.saturating_add(1);
-                } else {
+                // A way `Path_Extract` cannot read back is 150, `barred` as it was `[V]`; its 0 is `Unreachable`, below
+                if !path.is_empty() {
                     f.path = path;
                     f.barred = 0;
                 }

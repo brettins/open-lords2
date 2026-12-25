@@ -121,7 +121,7 @@ fn a_garrison_only_sorties_when_it_believes_it_is_three_and_a_half_times_stronge
         fx.figures.push(f);
         fx.positions.push((40, 40));
         fx.think_at(advantage);
-        (fx.ai.last_action[def], fx.ai.drawbridge_down)
+        (fx.ai.last_action[def], fx.ai.sally)
     };
     let (held, bridge) = sortied(SORTIE_THRESHOLD);
     assert_ne!(held, Action::Charge, "260 is not above 260");

@@ -11,16 +11,12 @@ use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
 use l2_net::Pcg32;
 
 /// The threshold is 260, so a garrison sallies out only when it believes it is
-/// 3.6× the attacker's strength. **[V]** on the number; the drawbridge routine
-/// demonstrably paints 7 × 4 cells and bumps both progress counters — whether
-/// that is a drawbridge, a sally port or a siege ramp is **[I]**.
+/// 3.6× the attacker's strength. **[V]** on the number. The four handlers that call this
+/// call `Siege_LowerDrawbridge` (`0x00496B9F`) at that point (`00480000.c:5800`, `:5903`, `:5950`, `:6012`);
+/// this asks for it, and `BattleRunner::step`, which holds the field, lowers it after the pass [D].
 fn sortie(w: &mut World, _cur: usize) -> bool {
     if w.ai.strength_advantage > SORTIE_THRESHOLD {
-        if !w.ai.drawbridge_down {
-            w.ai.drawbridge_down = true;
-            w.ai.approach_score += 4;
-            w.ai.breach_score += 4;
-        }
+        w.ai.sally = true;
         true
     } else {
         false
