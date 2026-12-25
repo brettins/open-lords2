@@ -114,3 +114,42 @@ fn moving_the_ration_slider_changes_a_number_on_the_panel_in_the_same_frame() {
     );
 }
 
+
+/// `Ui_DrawHappinessDelta` (`0x0041AC95`) at (340, 186), the health row: `Ui_DrawDelta` (`0x00402E0C`)
+/// in mode 1 leads a zero with `'@'`, as wide as `Ui_DrawText`'s blank, 4 (`00400000.c:1381`, `:1131`) `[V]`.
+/// Ablation: the `'@'` lead in `happiness_delta`.
+#[test]
+fn a_zero_happiness_delta_keeps_the_blank_sign_column() {
+    let (mut game, assets) = world!();
+    let county = 8usize;
+    game.kingdom.counties[county].d_hap_health = 0;
+    let mut m = over_the_map(ScreenId::County(county as u8, Panel::Ration));
+    let canvas = draw_stack(&mut m, &mut game, &assets);
+    let row = crop(&canvas, 340, 180, 60, 24);
+    let digits = body_width(&assets, "(") + 4 + 4;
+    assert_eq!(find_body(&row, &assets, "0", font::TEXT).map(|p| p.0), Some(digits));
+}
+
+/// `Trade_DrawPanel` calls `Ui_DrawHappinessDelta` (`0x0041AC95`) at `g_penAdvance + 0x90`, 0x6E
+/// (`00410000.c:2520`): the empty prefix advances the pen 4 past the bracket (`00400000.c:1191`) `[V]`.
+/// Ablation: `after_bracket + TRAILING` in `happiness_delta` without the `+ TRAILING`.
+#[test]
+fn the_ale_preview_stands_four_pixels_right_of_its_bracket() {
+    use l2_game::screens::merchant::{ceiling_button, TradeScreen};
+    let (mut game, assets) = world!();
+    let county = 8usize;
+    game.kingdom.counties[county].population = 1000;
+    game.kingdom.realms[game.player as usize].gold = 1000;
+    let units = &mut game.kingdom.campaign.units;
+    let id = units.iter().find(|(_, u)| u.kind == l2_kingdom::UnitKind::Merchant).expect("a merchant").0;
+    units.get_mut(id).unwrap().county = county as u8;
+    let mut panel = TradeScreen::new(id, l2_kingdom::trade::Good::Ale.id() as u8);
+    let max = ceiling_button();
+    send(&mut panel, &mut game, &assets, Event::Click { x: max.x + 2, y: max.y + 2 });
+    let canvas = draw(&mut panel, &mut game, &assets);
+    let after = body_width(&assets, "(") + 4;
+    let row = crop(&canvas, 0x88, 0x66, 0x180, 32);
+    let five = 0x88 + find_body(&row, &assets, "+5", font::TEXT).expect("the preview").0;
+    let bracket = crop(&canvas, five - after, 0x66, 2 * after, 32);
+    assert_eq!(find_body(&bracket, &assets, "(", font::TEXT).map(|p| p.0), Some(0));
+}

@@ -162,6 +162,7 @@ pub const LEVEL_BAR_PCT: i32 = 50;
 pub const LINE_AT: (i32, i32) = (0x148, 0x1BE);
 pub const NAME_DX: i32 = 0x14A - 0x148;
 
+/// `Screen_GreatestNoble` (`0x0041593B`, `00410000.c:2236`): its own `Ui_OkButton` call `[V]`.
 pub const OK: Rect = Rect::new(640 - 0x1C, 480 - 0x1C, 24, 24);
 pub const OK_MODE: usize = 1;
 

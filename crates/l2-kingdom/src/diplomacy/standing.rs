@@ -129,18 +129,22 @@ pub fn reconcile_alliances(realms: &mut [Realm]) {
 }
 
 /// `Diplo_ActionAllowed` (`0x004A16F7`) — **not a predicate.**
+///
+/// It bounds no actor: for a mob's owner 6 it reads `ally` at `0x0057BF81 + 6 * 0x160` = `0x0057C7C1`
+/// (`0x004A1721`), past the six records `g_syncBlocks` counts `[V]`. No instruction in `Lords2.exe`
+/// names an address in `0x0057C740..0x0057C8A0` `[V]`, so that byte stays 0 and only
+/// `actor != target` decides `[I]`.
 pub fn action_allowed(realms: &mut [Realm], actor: u8, target: u8) -> bool {
     if target == 0 {
         return true;
     }
-    if realms[actor as usize].ally == target {
-        let p = realms[actor as usize].pair_mut(target);
+    if let Some(me) = realms.get_mut(actor as usize).filter(|me| me.ally == target) {
+        let p = me.pair_mut(target);
         p.grudge = p.grudge.wrapping_add(1);
         return false;
     }
     actor != target
 }
-
 
 /// `Diplo_Offend(offended, offender, amount)` (`0x004A1EE1`) — **the single
 /// hook every relationship-damaging act goes through.**

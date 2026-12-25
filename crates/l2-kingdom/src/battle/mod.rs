@@ -118,8 +118,6 @@ pub struct Aftermath {
     pub captures: [Option<crate::conquest::Capture>; 2],
 }
 
-pub const BATTLE_OFFENCE: i32 = 20;
-
 pub const WINNER_MOVE_COST: i32 = 8;
 
 pub const AI_DEFENDER_MOVE_COST: i32 = 7;

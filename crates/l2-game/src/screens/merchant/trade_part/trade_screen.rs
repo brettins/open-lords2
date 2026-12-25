@@ -8,6 +8,7 @@ use l2_view::{text, Canvas};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screens::county::draw::happiness_delta;
 use crate::shell::{self, font, Pen};
 
 impl TradeScreen {
@@ -301,8 +302,9 @@ impl Screen for TradeScreen {
         let x = caps.heading(canvas, x, HEADING_AT.1, &name, font::TEXT);
 
         let ale = self.ale_preview(ctx);
+        // Trade_DrawPanel 0x0041635F, 00410000.c:2519-2520 [V].
         if self.good == Good::Ale && ale != 0 {
-            happiness_delta(&pen, canvas, ale, x + ALE_DELTA_DX, ALE_DELTA_Y);
+            happiness_delta(&pen, canvas, x + ALE_DELTA_DX, ALE_DELTA_Y, ale);
         }
 
         if self.qty != 0 {
