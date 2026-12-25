@@ -60,12 +60,7 @@ pub fn county_name(ctx: &Ctx, id: u8) -> String {
 /// No case handling here: [`l2_view::text::glyph`] upper-cases, so a lower-case
 /// string out of `L2.eng` draws the same as our shouted fallback.
 pub(super) fn eng(ctx: &Ctx, group: usize, index: usize, fallback: &str) -> String {
-    let s = ctx.assets.shell.text(group, index);
-    if s.is_empty() {
-        fallback.to_string()
-    } else {
-        s.to_string()
-    }
+    ctx.assets.shell.text_or(group, index, fallback)
 }
 
 /// The ration level's name — `L2.eng` group 21, which is what `CountyStrip_Draw`

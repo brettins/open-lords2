@@ -50,12 +50,7 @@ pub const TEXT: [&str; COUNT] = [
 /// `FUN_0040328E(0xDC, id, …)`'s string: the player's `L2.eng`, and ours only
 /// where the file gave nothing.
 pub fn words(shell: &crate::shell::ShellAssets, id: u8) -> String {
-    let s = shell.text(GROUP, id as usize);
-    if s.is_empty() {
-        TEXT.get(id as usize).copied().unwrap_or("").to_string()
-    } else {
-        s.to_string()
-    }
+    shell.text_or(GROUP, id as usize, TEXT.get(id as usize).copied().unwrap_or(""))
 }
 
 pub fn layout(ctx: &Ctx, tip: Shown) -> (crate::input::Rect, Vec<String>) {

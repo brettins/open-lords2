@@ -176,6 +176,15 @@ impl ShellAssets {
         self.eng.as_ref().map_or("", |e| e.text(group, index))
     }
 
+    /// `CLAUDE.md` rule 6 **[D]**: the player's own `L2.eng`, and `ours` only where the
+    /// file gave nothing.
+    pub fn text_or(&self, group: usize, index: usize, ours: &str) -> String {
+        match self.text(group, index) {
+            "" => ours.to_string(),
+            s => s.to_string(),
+        }
+    }
+
     /// The table `Troops_Load` (`00420000.c:4349-4369`) would have parsed:
     /// `TROOPS.ENG` in multiplayer, else `TROOPS2.ENG` when the local player
     /// attacks and `TROOPS3.ENG` when he does not.

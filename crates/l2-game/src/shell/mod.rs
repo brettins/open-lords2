@@ -256,6 +256,14 @@ pub const YEAR_AD: usize = 1;
 /// `Eng_DrawString(100, g_scenarioIndex * 0x14 + g_selectedCounty, …)` (`00410000.c:412`).
 pub const COUNTY_NAME_GROUP: usize = 100;
 pub const COUNTY_NAME_STRIDE: usize = 0x14;
+/// A transcription of `L2.eng` groups: each group's id and its strings.
+pub type Transcription = [(u16, &'static [&'static str])];
+
+pub fn transcribed(table: &Transcription, group: u16, index: usize) -> &'static str {
+    let strings = table.iter().find(|(g, _)| *g == group).map_or(&[][..], |&(_, s)| s);
+    strings.get(index).copied().unwrap_or("")
+}
+
 /// `L2.eng` group 7 — index 0 *"No player"*, 1 … 4 the AI lords' titles.
 pub const LORD_TITLE_GROUP: usize = 7;
 
