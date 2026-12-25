@@ -61,7 +61,7 @@ mod tests {
     }
 
     #[test]
-    fn in_a_network_game_a_message_expires_after_three_hundred_and_ninety_nine_ticks() {
+    fn in_a_network_game_a_message_expires_after_four_hundred_ticks() {
         let mut q = MessageQueue::new();
         q.enqueue(notice(0, 0x92), 1);
         q.pull();

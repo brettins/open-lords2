@@ -88,7 +88,7 @@ pub const RING: usize = 50;
 /// first frame arm of `Msg_DrawWindow` compares against.
 pub const TIMER_START: i32 = 2000;
 
-/// `Msg_Pump` dismisses an ordinary message once the timer falls below `0x641` (399
+/// `Msg_Pump` dismisses an ordinary message once the timer falls below `0x641` (400
 /// ticks after it opened); in single player the timer clamps to 1 so it never
 /// times out and waits for a click.
 pub const MULTIPLAYER_TIMEOUT: i32 = 0x641;

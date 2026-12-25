@@ -224,6 +224,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B79", Unwired("crates/l2-game/src/text/mod.rs, the overwrite branch")),
     ("B101", Unswitchable("it changes which advice a player sees and when, never a number in the world")),
     ("B80", Unwired("crates/l2-game/src/text/mod.rs, the End-key arm")),
+    ("B329", Unwired("crates/l2-game/src/screens/map/map_click.rs, the zoom arm")),
     ("B84", Unwired("crates/l2-sim/src/runner/mod.rs, the repair bill")),
     ("B85", Unswitchable("no observable difference: the scan finds the same cell")),
     ("B86", Unwired("crates/l2-kingdom/src/diplomacy/mod.rs::ai_diplomacy")),
