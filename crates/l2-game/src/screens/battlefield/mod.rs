@@ -283,6 +283,8 @@ impl BattlefieldScreen {
                 ctx.game.player_names.get(r as usize).map_or(String::new(), |n| n.as_str().into())
             };
             let (mine_name, foe_name) = (name(realms.0), name(realms.1));
+            // Score_Defaults (0x0042D179) fills the table once, at App_WinMain; our load builds a fresh `Game` without it. #457
+            ctx.game.battle_master.seed_defaults(&ctx.assets.shell);
             let file = crate::screens::ratings::score_dat::path();
             ctx.game.battle_master.record_to_file(file.as_deref(), &mine_name, &foe_name, a, b);
             return Transition::Replace(ScreenId::Ratings);

@@ -332,8 +332,7 @@ mod tests {
         b.skirmish = true;
         let mut game = crate::Game::new(1);
         game.battle = Some(Box::new(b));
-        let mut mustered = [0i16; 11];
-        mustered[0] = 20;
+        let mustered = crate::screens::ratings::Snapshot::of([20, 0, 0, 0, 0, 0, 0]);
         game.battle_master.begin((1, 2), l2_sim::SIDE_B, mustered, mustered);
         let assets = crate::game::Assets::placeholder();
         let mut ctx = Ctx { game: &mut game, assets: &assets };
