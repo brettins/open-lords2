@@ -57,7 +57,7 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
     }
     if let (Some((text, _)), None) = (&link.notice, &link.halted) {
         let (x, y, cols) = NOTICE_BOX;
-        let lines = pen(ctx).wrap(text, cols * 16 - 32);
+        let lines = Pen::for_screen(ctx).wrap(text, cols * 16 - 32);
         boxed(ctx, canvas, (x, y, cols), &lines);
     }
     let in_battle = ctx.game.battle.is_some();
@@ -75,20 +75,10 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
 }
 
 fn boxed(ctx: &Ctx, canvas: &mut Canvas, (x, y, cols): (i32, i32, i32), lines: &[String]) {
-    let pen = pen(ctx);
+    let pen = Pen::for_screen(ctx);
     pen.window(canvas, x, y, cols, lines.len() as i32 + 2, 1);
     for (i, line) in lines.iter().enumerate() {
         pen.body(canvas, x + 16, y + 16 + 14 * i as i32, line, font::TEXT);
-    }
-}
-
-fn pen<'a>(ctx: &'a Ctx) -> Pen<'a> {
-    Pen {
-        assets: &ctx.assets.shell,
-        ink: &ctx.assets.ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
     }
 }
 
@@ -97,7 +87,7 @@ fn wait_glyph(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
     let x = x + left;
     let drawn = ctx.assets.chrome.as_ref().is_some_and(|c| c.draw_panel_frame(canvas, frame, x, y));
     if !drawn {
-        pen(ctx).outline(canvas, x, y, 48, 48, HEART_RIM.4);
+        Pen::for_screen(ctx).outline(canvas, x, y, 48, 48, HEART_RIM.4);
     }
 }
 
@@ -108,7 +98,7 @@ fn heartbeat(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
     canvas.fill_rect(x, y, w, h, colour);
     let (x, y, w, h, rim) = HEART_RIM;
     let x = x + left;
-    pen(ctx).outline(canvas, x, y, w, h, rim);
+    Pen::for_screen(ctx).outline(canvas, x, y, w, h, rim);
 }
 
 pub fn wrap(text: &str, width: usize) -> Vec<String> {

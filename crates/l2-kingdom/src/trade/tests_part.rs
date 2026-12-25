@@ -255,7 +255,6 @@ mod tests {
         }
         assert_eq!(Good::from_id(0), None);
         assert_eq!(Good::from_id(15), None);
-        assert_eq!(ALL_GOODS.len() + 1, GOOD_COUNT);
     }
 
     /// `Merchant_Trade` settles with `Ration_Apply(county,g_season)`

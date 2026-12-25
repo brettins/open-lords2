@@ -258,13 +258,7 @@ impl Screen for TradeScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
         let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         // `FUN_00408FCB("merchant.pl8", 0x1E0)` — the stall again, as a
 // backdrop, so the panel needs no clear.
         if !shell::background(canvas, a, BACKDROP) {
@@ -274,7 +268,7 @@ impl Screen for TradeScreen {
         pen.window(canvas, PANEL.x, PANEL.y, 0x22, 0x10, 1);
         pen.ok_button(canvas, PANEL_OK.x, PANEL_OK.y, 0);
 
-        bevel_rect(canvas, ICON_WELL.x, ICON_WELL.y, ICON_WELL.w, ICON_WELL.h);
+        shell::bevel_rect(canvas, ICON_WELL.x, ICON_WELL.y, ICON_WELL.w, ICON_WELL.h);
         if let Some(f) = a.sheet(ICONS).and_then(|s| s.frame(self.good.id() - 1)) {
             canvas.blit(&f, ICON_AT.0, ICON_AT.1);
         }

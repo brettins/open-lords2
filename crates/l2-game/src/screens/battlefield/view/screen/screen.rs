@@ -393,13 +393,7 @@ impl Screen for BattlefieldScreen {
         };
         let Some(live) = ctx.game.battle.as_ref() else { return };
         let ink = &ctx.assets.ink;
-        let p = Pen {
-            assets: &ctx.assets.shell,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let p = Pen::for_screen(ctx);
 
         let cam = live.camera_at(canvas.width as i32, ctx.game.battle_zoomed_out());
         let chrome = ctx.assets.chrome.as_ref();

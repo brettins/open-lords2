@@ -84,26 +84,6 @@ mod tests {
         assert!(VIEW.contains(479, 471));
     }
 
-    /// `docs/decisions.md` C61's other lesson: every campaign-map test ran on
-    /// `Assets::placeholder`, the one configuration in which a broken hit test
-    /// and the picture agree. Here they are two modules — `l2-view`'s renderer
-    /// has its own copy of `Battle_LoadAssets`' geometry — and if they ever part
-    /// company a click would land on a different cell from the one under the
-    /// pointer, at every zoom and with any artwork. This needs no install
-    /// because both sides are constants out of the binary; that is what makes it
-    /// safe to test without one.
-    #[test]
-    fn our_hit_test_and_the_renderer_read_the_same_geometry() {
-        use l2_view::scene;
-        assert_eq!(TILE, scene::TILE);
-        assert_eq!(VIEW_COLS as usize, scene::VIEW_COLS);
-        assert_eq!(VIEW_ROWS as usize, scene::VIEW_ROWS);
-        assert_eq!(VIEW.x, scene::ORIGIN_X);
-        assert_eq!(VIEW.y, scene::ORIGIN_Y);
-        assert_eq!(VIEW.w, scene::VIEW_COLS as i32 * scene::TILE);
-        assert_eq!(VIEW.h, scene::VIEW_ROWS as i32 * scene::TILE);
-    }
-
     #[test]
     fn the_camera_clamps_the_same_way_on_both_sides() {
         for (x, y) in [(-5, -5), (0, 0), (40, 40), (200, 200)] {

@@ -216,14 +216,7 @@ impl Screen for OptionsScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         self.fit_quirks(ctx.assets);
-        let a = &ctx.assets.shell;
-        let pen = Pen {
-            assets: a,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
 
         let (bx, by, cols, rows, set) = self.page.window();
         pen.window(canvas, bx, by, cols, rows, set);

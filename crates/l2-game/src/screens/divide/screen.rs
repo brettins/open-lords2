@@ -265,13 +265,7 @@ impl Screen for DivideScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         let w = window();
         pen.window(canvas, w.x, w.y, BOX_COLS, BOX_ROWS, 0);
         pen.eng(canvas, GROUP, 0, 0x68, 0x44, font::TEXT);
@@ -304,7 +298,7 @@ impl Screen for DivideScreen {
 
         if let Some(m) = band {
             let y = row_y(MERC_ROW);
-            let nationality = ctx.assets.shell.text(GROUP_NATIONALITY, m.band as usize).to_string();
+            let nationality = ctx.assets.shell.text(NATIONALITY_GROUP, m.band as usize).to_string();
             let label = if nationality.is_empty() {
                 l2_kingdom::mercenary::ROSTER[m.band as usize].nationality.to_string()
             } else {

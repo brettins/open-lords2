@@ -32,13 +32,7 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas) {
     let Some(seconds) = shown(ctx.game) else { return };
     // Nothing in `FUN_0041A639` touches `DAT_005AEA40` or `DAT_0058FE2C`, so
     // this is the ordinary embossed body pen, the menu bar's.
-    let pen = Pen {
-        assets: &ctx.assets.shell,
-        ink: &ctx.assets.ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
-    };
+    let pen = Pen::for_screen(ctx);
     pen.misc_frame(canvas, FRAME, FRAME_X, FRAME_Y);
     pen.number_centred(canvas, NUMBER_X, NUMBER_Y, NUMBER_W, seconds, LEAD, SUFFIX, COLOUR);
 }

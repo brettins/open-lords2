@@ -132,8 +132,6 @@ mod tests_part;
 use l2_view::chrome::system;
 
 use crate::input::Rect;
-use crate::screen::Ctx;
-use crate::shell::{font, Pen};
 
 /// `L2.eng` group 80 — the prompt's own text.
 pub const GROUP_PROMPT: usize = 80;
@@ -212,14 +210,3 @@ pub fn widget_rect(w: (i32, i32, usize, i32)) -> Rect {
 pub fn ok_rect() -> Rect {
     Rect::new(OK.0, OK.1, system::OK_DIM, system::OK_DIM)
 }
-
-fn pen<'a>(ctx: &'a Ctx) -> Pen<'a> {
-    Pen {
-        assets: &ctx.assets.shell,
-        ink: &ctx.assets.ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
-    }
-}
-

@@ -188,13 +188,7 @@ impl Screen for HelpScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         pen.window(canvas, BOX.0, BOX.1, BOX.2, BOX.3, 0);
         let top = self.top;
         let can_back = !self.back.is_empty();

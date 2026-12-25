@@ -35,11 +35,11 @@ pub fn lord_name(ctx: &Ctx, realm: u8) -> String {
         return named;
     }
     let lord = ctx.game.kingdom.realms.get(realm as usize).map_or(0, |r| r.lord);
-    let s = ctx.assets.shell.text(7, lord.min(4) as usize);
-    if s.is_empty() {
+    let title = shell::lord_title(&ctx.assets.shell, lord);
+    if title.is_empty() {
         format!("REALM {realm}")
     } else {
-        s.to_string()
+        title
     }
 }
 
@@ -394,13 +394,7 @@ fn realm_face_frame(ctx: &Ctx, realm: u8) -> usize {
 /// because the test may not know the geometry — computing the probe from the
 /// same constants the code reads is what makes an ablation prove nothing.
 pub fn repaint_clickables(ctx: &Ctx, canvas: &mut Canvas, record: &Record) {
-    let pen = Pen {
-        assets: &ctx.assets.shell,
-        ink: &ctx.assets.ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
-    };
+    let pen = Pen::for_screen(ctx);
     if let Some(prompt) = record.answer_widgets() {
         draw_prompt(&pen, canvas, prompt, &Press::new());
     }

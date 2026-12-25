@@ -183,7 +183,7 @@ impl Default for Prefs {
             animations: true,
             tip_screens: true,
             tool_tips: true,
-            scroll_speed: 60,
+            scroll_speed: crate::screens::map::DEFAULT_SCROLL_SPEED,
             game_speed: 90,
             // Ours, and off: see the field.
             debug_overlay: false,
@@ -217,22 +217,6 @@ impl Prefs {
     pub const SPEED_STEP: i32 = 10;
     pub const SPEED_MIN: i32 = 0;
     pub const SPEED_MAX: i32 = 100;
-
-    /// `Map_ScrollThrottle`'s delay in milliseconds, or `None` when scrolling is
-    /// off altogether.
-    ///
-    /// **The early return is the whole reason this returns an `Option`.** The
-    /// original tests `q >= 10` and returns 0 — *"do not scroll this frame"* —
-/// so speed 0 is not "very slow",
-    /// it is "never". A reimplementation that only computed the delay would
-    /// creep instead of stopping.
-    pub fn scroll_delay_ms(&self) -> Option<i32> {
-        let q = (Prefs::SPEED_MAX - self.scroll_speed) / Prefs::SPEED_STEP;
-        if q >= 10 {
-            return None;
-        }
-        Some(q * 12 + 2)
-    }
 
     /// Step a speed the way `Ui_SliderUp` / `Ui_SliderDown` do.
     ///

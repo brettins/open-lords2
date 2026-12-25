@@ -41,6 +41,12 @@ pub(super) const TOWN_FRAME_BASE: [(i32, u8); 3] = [(801, 47), (1201, 51), (i32:
 
 pub(crate) use l2_kingdom::map::BANK_TOWN as TOWN_BANK;
 
+// `[D]` l2-view and l2-kingdom do not depend on each other, so each names the bank bits.
+const _: () = {
+    assert!(campaign::BANK_MASK == l2_kingdom::map::BANK_SELECTOR);
+    assert!(campaign::BANK_ROADS == l2_kingdom::map::BANK_ROADS);
+};
+
 /// `g_optScrollSpeed`'s shipped default, written by the options-defaults
 /// routine at `0x004AE310`. **[V]**
 pub const DEFAULT_SCROLL_SPEED: i32 = 60;
@@ -62,11 +68,7 @@ pub fn season_name(season: u8) -> &'static str {
 /// words here, and not the same in a localised install, which is the whole
 /// point of reading them out of the file.
 pub fn season_text(assets: &crate::game::Assets, season: u8) -> String {
-    let s = assets.shell.text(SEASON_GROUP, season as usize);
-    if s.is_empty() {
-        return season_name(season).to_string();
-    }
-    s.to_string()
+    assets.shell.text_or(SEASON_GROUP, season as usize, season_name(season))
 }
 
 

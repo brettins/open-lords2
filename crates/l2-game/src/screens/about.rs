@@ -98,13 +98,7 @@ impl Screen for AboutScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
-        let pen = Pen {
-            assets: a,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         pen.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, BOX_SET);
         let title = a.text(GROUP, TITLE).to_string();
         let copyright = a.text(GROUP, COPYRIGHT).to_string();

@@ -96,20 +96,7 @@ pub fn body(f: Frame) -> (i32, i32, i32) {
 /// One of the window's strings, `CLAUDE.md` rule 6: the player's own `L2.eng`
 /// group, and [`TEXT`] only where the file is silent.
 pub fn words(shell: &crate::shell::ShellAssets, group: u16, index: usize) -> String {
-    let s = shell.text(group as usize, index);
-    if s.is_empty() {
-        transcribed(group, index).to_string()
-    } else {
-        s.to_string()
-    }
-}
-
-fn transcribed(group: u16, index: usize) -> &'static str {
-    TEXT.iter()
-        .find(|(g, _)| *g == group)
-        .and_then(|(_, strings)| strings.get(index))
-        .copied()
-        .unwrap_or("")
+    shell.text_or(group as usize, index, crate::shell::transcribed(TEXT, group, index))
 }
 
 /// **Our transcription of groups 291…295**, for an install whose `L2.eng`

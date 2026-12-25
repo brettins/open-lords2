@@ -40,7 +40,7 @@ use crate::input::{Event, Rect};
 use crate::press::{Press, Widget};
 use crate::message::{self, Prompt, Record, Shape};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen};
+use crate::shell::Pen;
 
 /// `FUN_004093E0(…, …, …, …)`'s border set. Every one of `Msg_DrawWindow`'s
 /// arms passes the four-argument form, which is border set 1.
@@ -241,13 +241,7 @@ impl Screen for MessageScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let Some(record) = MessageScreen::record(ctx) else { return };
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         if let Shape::Paragraphs(n) = record.shape() {
             draw_paragraphs(&pen, ctx, canvas, &record, n);
             return;

@@ -271,23 +271,14 @@ pub const TEXT: &[(u16, &[&str])] = &[
 ];
 
 pub fn transcribed(group: u16, index: usize) -> &'static str {
-    TEXT.iter()
-        .chain(crate::season_letters::TEXT)
-        .find(|(g, _)| *g == group)
-        .and_then(|(_, s)| s.get(index))
-        .copied()
-        .unwrap_or("")
+    let table = if TEXT.iter().any(|(g, _)| *g == group) { TEXT } else { crate::season_letters::TEXT };
+    crate::shell::transcribed(table, group, index)
 }
 
 /// **`Eng_DrawString(group, index)`**: the player's own `L2.eng`, and our
 /// transcription only where the file gave nothing.
 pub fn words(shell: &crate::shell::ShellAssets, group: u16, index: usize) -> String {
-    let s = shell.text(group as usize, index);
-    if s.is_empty() {
-        transcribed(group, index).to_string()
-    } else {
-        s.to_string()
-    }
+    shell.text_or(group as usize, index, transcribed(group, index))
 }
 
 #[cfg(test)]

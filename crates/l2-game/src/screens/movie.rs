@@ -227,13 +227,7 @@ impl Screen for MovieScreen {
             // `FUN_004B11CE` → `FUN_004B1867`: the back buffer cleared.
             canvas.clear(0);
         }
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         match self.film {
             Film::Capture { record, .. } => draw_capture_window(&pen, ctx, canvas, &record),
             Film::Ending { record, .. } => draw_ending_window(&pen, ctx, canvas, &record),

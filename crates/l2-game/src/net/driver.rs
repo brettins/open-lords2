@@ -10,7 +10,7 @@ use super::relay;
 use super::words;
 use l2_net::{
     decode_all, Canonical, Hello, Lobby, LobbyError, LobbyEvent, Mapping, Message, NatError,
-    PeerId, PlayerSlot, Rejoin, Role, Roster, Start, TcpTransport, Transport,
+    PeerId, PlayerSlot, Rejoin, Role, Roster, Start, TcpTransport, Transport, DEFAULT_PORT,
 };
 use super::InstallId;
 use std::io::ErrorKind;
@@ -18,8 +18,6 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::Duration;
 
-/// Ours; any free port serves.
-pub const DEFAULT_PORT: u16 = 4712;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 /// The client's name for the host's connection.
 const HOST: PeerId = PeerId(0);

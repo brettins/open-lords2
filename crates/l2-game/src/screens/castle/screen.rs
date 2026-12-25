@@ -208,13 +208,7 @@ impl Screen for CastleScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
         let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         let level = self.level(ctx);
         let castle_type = level as u8 + 1;
         let standing = ctx.game.kingdom.counties[self.county as usize].castle_type;
