@@ -28,6 +28,8 @@ impl Machine {
             return false;
         };
         // `FUN_004323FE` calls `Minimap_Click` only when `g_battlePhase == 0`.
+        // [D] #127: `NetCmd_ReadStartBattle` (`0x00444A9B`) runs `Battle_Start` on every peer, so there a seat on
+        // neither side is on the field too, at phase 2; ours keeps its map (`command::concerns`), and the map's press.
         if map == top || self.stack[map + 1..=top].iter().any(|s| s.id() == ScreenId::Battlefield) {
             return false;
         }
