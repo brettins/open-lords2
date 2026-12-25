@@ -372,7 +372,3 @@ pub struct LiveBattle {
     pub pan: bool,
 }
 
-/// `g_optScrollSpeed`'s default, written by the options-defaults routine at
-/// `0x004AE310`.
-pub const DEFAULT_SCROLL_SPEED: i32 = 60;
-
