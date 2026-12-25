@@ -152,7 +152,7 @@ fn the_fixture_battle_resolves_to_the_thirty_six_men_the_save_holds() {
     assert_eq!(units.get(a).unwrap().strength_score(), 926);
     assert_eq!(units.get(d).unwrap().strength_score(), 1044);
 
-    let v = auto_resolve(&mut units, a, d, None).unwrap();
+    let v = auto_resolve(&mut units, &mut crate::mercenary::MercenaryBands::none(), a, d, None).unwrap();
     assert!(!v.attacker_won, "the player lost that battle, and the save says so");
     assert_eq!(v.survival_percent, Some(20));
 

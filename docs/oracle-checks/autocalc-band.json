@@ -1,0 +1,13 @@
+{ "reviewed": "90780a74c0446b80cc29ba4b221456ec53e22a88",
+  "date": "2026-12-25",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/battle/settlement.rs", "line": 111,
+      "address": "0x004AC6FE", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/battle/settlement.rs", "line": 115,
+      "address": "0x004AAD07", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/battle/settlement.rs", "line": 75,
+      "address": "0x004AAD07", "verdict": "match",
+      "note": "" }
+  ] }
