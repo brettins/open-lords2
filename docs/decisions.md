@@ -13502,11 +13502,17 @@ prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs in
 player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
 "In use" is read off the prefs, so over a loaded save it names the player's choice, not that
 save's rules.
-**A fix joining Enhanced does not strand the player who chose it** (#404). `prefs.ini` also writes
-`Experience=` (the card the rows read as when saved, or `Custom`). `game::carry_forward` runs at load: a
-file naming Enhanced whose list is within today's gets today's; `Custom` is left alone; a file from before the key
-is brought up only when its list is exactly one of the three Enhanced lists `main` wrote before the key (`PAST_ENHANCED`, 2026-12-22 to 2026-12-24).
-`[D]` A fix switched off by hand on one of the first two lists is lost: the file cannot tell it from the list. A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more, for a file with the key or with one of the three lists.
+**A fix joining Enhanced does not strand the player who chose it** (#404, #437). `prefs.ini` also writes
+`Experience=` (the card the rows read as when saved, or `Custom`) and `FixesFrom=` (`Enhanced` when the fix list
+alone was Enhanced's when saved, or `Custom`). `game::carry_forward` runs at load: a list saved as Enhanced's and
+within today's gets today's, whatever the view rows and the controls say, and only the fixes are written.
+`FixesFrom=Custom` is left alone. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
+With `Experience=Custom` or no `Experience=`, the list is taken as Enhanced's only when it is exactly one of the three
+in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a view row or the controls differ from Enhanced's too.
+`[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
+switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
+was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
+A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so

@@ -1,0 +1,34 @@
+{
+  "reviewed": "cab65ebad2e2b2df5144db147a96b395d903587e",
+  "date": "2026-12-25",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/prefs.rs",
+      "line": 274,
+      "address": "0x004AE15F",
+      "verdict": "departure",
+      "note": "C315 [D]: FixesFrom= is ours; Options_Save writes the 0x468 bytes of g_options and no fix list"
+    },
+    {
+      "file": "crates/l2-game/src/prefs.rs",
+      "line": 317,
+      "address": "0x004AE1B8",
+      "verdict": "departure",
+      "note": "C315 [D]: FixesFrom= is ours; Options_Load reads 0x468 bytes over the defaults, with no such key"
+    },
+    {
+      "file": "crates/l2-game/src/prefs.rs",
+      "line": 333,
+      "address": "0x004AE1B8",
+      "verdict": "departure",
+      "note": "C315: after the read the original runs Options_Validate alone; bringing an old fix list up to date is ours, and a bad magic still discards the file whole"
+    },
+    {
+      "file": "crates/l2-game/src/game/experience.rs",
+      "line": 180,
+      "address": "0x0053F1E0",
+      "verdict": "departure",
+      "note": "C315 [D]: which saved lists count as Enhanced's, and writing the fixes only, are ours; Options_SetDefaults and Options_Validate set no bug-fix field in g_options"
+    }
+  ]
+}
