@@ -171,12 +171,18 @@ pub(super) fn draw_column_chrome(
 /// `g_screenId == 0x2A`. Being held shows in this column and nowhere else.
 ///
 /// **[V]** on the caller set.
+///
+/// `[I]` ours, issue 205: a Modern tile holding part of its unit is greyed by [`shade_table`], and
+/// up to 18 tiles a second line gives the unit's living men, `/125`.
+///
+/// [`shade_table`]: l2_view::canvas::shade_table
 pub(super) fn draw_banner_plates(
     canvas: &mut Canvas,
     p: &Pen,
     chrome: Option<&l2_view::chrome::Chrome>,
     live: &LiveBattle,
     ink: &l2_view::Ink,
+    grey: &[u8; 256],
 ) -> bool {
     let Some(c) = chrome.filter(|c| c.misc_bat().is_some()) else {
         draw_banners(canvas, live, ink);
@@ -194,9 +200,19 @@ pub(super) fn draw_banner_plates(
             continue;
         }
         c.draw_misc_bat(canvas, layout.frame + fighter.troop.index(), r.x, r.y);
+        let part_of = live.tile_part_of((f, men));
+        if part_of.is_some() {
+            canvas.remap_rect(grey, r.x, r.y, r.w, r.h);
+        }
         if layout.slots < crate::battlefield::BANNERS_MANY.slots {
             let dx = if men < 0x65 { 0x14 } else { 0xC };
-            p.body(canvas, r.x + dx, r.y + 2, &men.to_string(), font::TEXT);
+            // 0x20, the men counts' white (`FUN_00423530`): 0x3F is unreadable on the grey.
+            let pen = if part_of.is_some() { 0x20 } else { font::TEXT };
+            p.body(canvas, r.x + dx, r.y + 2, &men.to_string(), pen);
+            if let Some(all) = part_of {
+                let all = format!("/{all}");
+                p.body(canvas, r.x + r.w - 2 - p.body_width(&all), r.y + r.h - 16, &all, pen);
+            }
         }
     }
     true

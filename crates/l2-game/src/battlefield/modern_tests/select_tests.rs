@@ -119,6 +119,25 @@ fn a_tile_keeps_its_units_men_and_shift_drops_them() {
     assert_eq!(b.sel, first);
 }
 
+/// Issue 205. Ablate `men < all` in `tile_part_of`: the whole unit reads as a part. Ablate `is_modern`
+/// there: a Classic figure does.
+#[test]
+fn a_tile_says_when_it_holds_a_part_and_of_how_many_living_men() {
+    let mut b = seat();
+    let a = units_of(&b, ME)[0];
+    let p = man_px(&mut b, a);
+    click(&mut b, p, false);
+    let tile = b.banner_tiles()[0];
+    assert_eq!((tile.1, b.tile_part_of(tile)), (4, Some(32)), "a figure of 4, a unit of 8 figures");
+    let dead = men(&b, a).into_iter().find(|m| !b.sel.contains(m)).expect("a man not held");
+    b.runner.sim.figures[b.runner.fighters[dead as usize].sim].men = 0;
+    assert_eq!(b.tile_part_of(tile), Some(28), "the fallen are not counted");
+    hold(&mut b, a);
+    assert_eq!(b.tile_part_of(b.banner_tiles()[0]), None, "a whole unit");
+    b.controls = BattleControls::Classic;
+    assert_eq!(b.tile_part_of(tile), None, "a Classic tile is one figure");
+}
+
 /// Ablate the `is_armed()` arm of `m_double_click`: armed, a quick second press on a man selects his
 /// unit and orders nothing. A click while `A` is armed is an order, whichever click it is.
 #[test]

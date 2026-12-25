@@ -451,7 +451,7 @@ impl Screen for BattlefieldScreen {
             side_men(live),
             live.paused,
         );
-        draw_banner_plates(canvas, &p, ctx.assets.chrome.as_ref(), live, ink);
+        draw_banner_plates(canvas, &p, ctx.assets.chrome.as_ref(), live, ink, &battle_grey(ctx.assets, self.ground));
         if !art_column {
             for b in Button::ALL {
                 let r = b.rect();
@@ -476,7 +476,7 @@ impl Screen for BattlefieldScreen {
             let s = if s.is_empty() { "PAUSED".to_string() } else { s };
             p.heading(canvas, 0x10E, 0x1AE, &s, font::TEXT);
         }
-        draw_outcome(&p, canvas, ctx, live);
+        draw_outcome(&p, canvas, ctx, live, self.ground);
         canvas.origin = own;
 
         // **`Screen_DrawMenuBar` (`0x00419C78`), and it is the last thing

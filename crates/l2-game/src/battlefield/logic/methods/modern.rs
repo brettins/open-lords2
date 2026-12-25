@@ -53,7 +53,7 @@ impl LiveBattle {
     /// One tile per picked figure (Classic), or per unit with a man held and those men (Modern):
     /// `(a figure to draw, men)`. `FUN_0043C2A9`'s column.
     pub fn banner_tiles(&self) -> Vec<(usize, u32)> {
-        let men = |f: usize| u32::from(self.runner.sim.figures[self.runner.fighters[f].sim].men);
+        let men = |f: usize| self.men_at(f);
         if !self.is_modern() {
             return self.runner.selected_fighters(self.owner).into_iter().map(|f| (f, men(f))).collect();
         }
@@ -67,6 +67,22 @@ impl LiveBattle {
             }
         }
         tiles
+    }
+
+    /// The living men of a tile's unit when the tile's `men` is fewer; `None` for a
+    /// whole unit and for Classic, whose tile is one figure. `[I]` ours, issue 205.
+    pub fn tile_part_of(&self, (f, men): (usize, u32)) -> Option<u32> {
+        if !self.is_modern() {
+            return None;
+        }
+        let unit = self.runner.unit_of(f);
+        let mine = self.my_men(|m| self.runner.unit_of(m) == unit);
+        let all = mine.iter().map(|&m| self.men_at(m as usize)).sum();
+        (men < all).then_some(all)
+    }
+
+    fn men_at(&self, f: usize) -> u32 {
+        u32::from(self.runner.sim.figures[self.runner.fighters[f].sim].men)
     }
 
     /// `A` is armed and can still fire: the cursor, the clicks and Escape all read this. [I] ours, C272.

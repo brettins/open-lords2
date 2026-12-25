@@ -24,3 +24,19 @@ fn a_skirmish_keep_flies_the_defending_realms_shield() {
     let ctx = Ctx { game: &mut game, assets: &assets };
     assert_eq!(BattlefieldScreen::new().banner_of(&ctx), Some((4, 0)));
 }
+
+/// `FUN_004B1310` greys through the live palette: `Palette_Set(0x5675A0)` in a siege.
+/// Ablate `ground.palette()` in `battle_grey` (the field's for both): the two tables are equal.
+#[test]
+fn a_siege_greys_through_its_own_palette() {
+    use l2_view::scene::Ground;
+    let Some(dir) = l2_testkit::install_dir() else {
+        l2_testkit::skip!("no game install, so no T32_stn1.256");
+    };
+    let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
+    let assets = Assets::load(&platform.vfs).expect("assets load");
+    let siege = assets.shell.palette("T32_stn1.256").expect("the siege palette");
+    let grey = battle_grey(&assets, Ground::Stone);
+    assert!(grey == l2_view::canvas::shade_table(siege));
+    assert!(grey != battle_grey(&assets, Ground::Field), "the two palettes differ");
+}

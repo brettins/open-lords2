@@ -282,8 +282,10 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   pointer), minimap left looks and right commands, SC2 control groups (Ctrl/Shift+N, N, N N), the §6
   command keys, orders while paused, arrows pan, `+`/`-` speed (single player). Selection is
   `LiveBattle::sel`, men; `figure.selected` is never written. The right column shows one tile per
-  unit with a man held, and the men held.
-* **Not built:** pixel-smooth scroll and middle-drag pan, F5-F8 saved views, queued-waypoint drawing,
+  unit with a man held, and the men held. A tile that holds part of its unit is grey, and its
+  second line is the unit's living men: `64` over `/125` (issue 205). Past 18 tiles no number is
+  drawn, as in the original (`FUN_004239D5` [V]), and the grey alone says it.
+* **Not built:** a list of these gestures and keys inside the game (issue 205), pixel-smooth scroll and middle-drag pan, F5-F8 saved views, queued-waypoint drawing,
   Backspace ping jump (P3), hover text, `docs/arms.json` records for the `ours/modern-*` arms, Shift+digit
   on a non-US layout (the window reports the shifted glyph; rebinding is P5), `A` while Shift is
   held as a queue modifier for hotkeys other than click.

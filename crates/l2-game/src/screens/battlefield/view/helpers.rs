@@ -107,3 +107,10 @@ pub fn cursor_of(live: &LiveBattle) -> Cursor {
 }
 
 
+
+/// `FUN_004B1310` (`004b0000.c:651`) builds its grey table from the live `g_paletteRgb`, which
+/// `Screen_DrawBattlefield` (`00420000.c:1040`) sets to the siege's palette or the field's. [V]
+pub(crate) fn battle_grey(assets: &crate::Assets, ground: l2_view::scene::Ground) -> [u8; 256] {
+    let palette = assets.shell.palette(ground.palette()).unwrap_or(&assets.palette);
+    l2_view::canvas::shade_table(palette)
+}
