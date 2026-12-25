@@ -215,8 +215,8 @@ impl Audio {
             self.stop_one_shot();
         }
         // `Battle_Start` (`0x004778A0`, `00470000.c:3100`) and `FUN_00477C89` (`:3279`) load the battle bank and
-        // `FUN_004788C6` (`:3647`) the kingdom bank. A skirmish's end, on the ratings sheet (`:3322`), and New Game
-        // from a battle, on the title (`FUN_00433DEB`, `00430000.c:1221`), load none. [V] #445
+        // `FUN_004788C6` (`:3647`) the kingdom bank. A skirmish's end (`Battle_CheckOutcome` `0x00477DFC`, `:3322`) and
+        // New Game in a campaign battle (`FUN_00433DEB`, `00430000.c:1221`) load none: the sheet, the setup pages. [V] #445
         if battle_now != self.in_battle && !matches!(scene, Scene::Sheet | Scene::FrontEnd | Scene::Skirmish) {
             self.free_slots();
         }
