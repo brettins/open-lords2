@@ -1,0 +1,21 @@
+{ "reviewed": "4e09d3af709d34f685af8d7b16c1063a61fe6e56",
+  "date": "2026-12-25",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/terrain/builder.rs", "line": 11, "address": "0x00471C1F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 49, "address": "0x00490A44", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 8, "address": "0x00490A44", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 132, "address": "0x00490A44", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 166, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 83, "address": "0x00490A44", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 135, "address": "0x0048F1DD", "verdict": "departure", "note": "[D] C329: a state-9 man is routed by Path_SearchSiege (0x00471718, called at 00480000.c:6521), which reads no template; ours blocks 0x10 and 0x40 for him too" },
+    { "file": "crates/l2-sim/src/runner/simulation/queries.rs", "line": 78, "address": "0x0046E70E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/siege/castle.rs", "line": 334, "address": "0x0055CDD0", "verdict": "departure", "note": "[D] the stand-in has no marker layer: its point, and levels 0 to 2 without one, are ours" },
+    { "file": "crates/l2-sim/src/siege/castle.rs", "line": 325, "address": "0x00542CD4", "verdict": "departure", "note": "[D] C329: the flag is 1 at castle level 1 alone; the stand-in sets it at 3 and 4, so its rams go at once where the original's wait for approach score 8" },
+    { "file": "crates/l2-sim/src/ai/handlers/siege_def.rs", "line": 15, "address": "0x00496B9F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/simulation/stepping.rs", "line": 22, "address": "0x00496B9F", "verdict": "departure", "note": "[D] C329: lowered after the pass over the units, where the original lowers it inside the handler" },
+    { "file": "crates/l2-game/src/command/battle.rs", "line": 138, "address": "0x0042BA40", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/ai/handlers/siege_att.rs", "line": 286, "address": "0x0048DFBB", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/ai/types.rs", "line": 212, "address": "0x00569588", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/siege/drawbridge.rs", "line": 9, "address": "0x00496B9F", "verdict": "departure", "note": "[D] C329: in a skirmish the original asks DAT_004D4B18[row] first (00490000.c:2702); ours raises the campaign's castles by row and asks the field. The patch's flags2 matches" },
+    { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 195, "address": "0x0048B546", "verdict": "departure", "note": "[D] C329: the original orders the unit back to dest2, its raising point (00480000.c:283-284); ours stores none and the unit keeps the destination it has" }
+  ] }
