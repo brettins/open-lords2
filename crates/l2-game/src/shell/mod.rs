@@ -261,7 +261,6 @@ pub const YEAR_AD: usize = 1;
 /// `Eng_DrawString(100, g_scenarioIndex * 0x14 + g_selectedCounty, …)` (`00410000.c:412`).
 pub const COUNTY_NAME_GROUP: usize = 100;
 pub const COUNTY_NAME_STRIDE: usize = 0x14;
-/// A transcription of `L2.eng` groups: each group's id and its strings.
 pub type Transcription = [(u16, &'static [&'static str])];
 
 pub fn transcribed(table: &Transcription, group: u16, index: usize) -> &'static str {
@@ -269,18 +268,19 @@ pub fn transcribed(table: &Transcription, group: u16, index: usize) -> &'static 
     strings.get(index).copied().unwrap_or("")
 }
 
-/// `L2.eng` group 7 — index 0 *"No player"*, 1 … 4 the AI lords' titles.
+/// `L2.eng` group 7 — index 0 *"No player"*, 1 … 4 the AI lords' titles. **[V]**
 pub const LORD_TITLE_GROUP: usize = 7;
 
-/// `Realms_AssignLords` (`0x0049CAAA`): `Eng_Seek(7, lord)`, sixteen bytes copied. **[D]**
+/// `Realms_AssignLords` (`0x0049CAAA`): `Eng_Seek(7, lord)`, sixteen bytes copied. **[V]**
+/// The clamp to 4 is ours **[D]**: group 7 has five strings.
 pub fn lord_title(shell: &ShellAssets, lord: u8) -> String {
     shell.text(LORD_TITLE_GROUP, (lord as usize).min(4)).chars().take(0x10).collect()
 }
 
 /// `L2.eng` group 16 — index 0 *"No mercenaries in the army."*, then the twelve
-/// nationalities by band id.
+/// nationalities by band id. **[V]**
 pub const NATIONALITY_GROUP: usize = 16;
-/// `L2.eng` group 18 — *"Yes"*, *"No"*, *"Cancel"*.
+/// `L2.eng` group 18 — *"Yes"*, *"No"*, *"Cancel"*. **[V]**
 pub const YES_NO_GROUP: usize = 18;
 /// `L2.eng` group 22 — the seven fertility phrases, index `(fertility + 100) / 29`.
 pub const FERTILITY_GROUP: usize = 22;

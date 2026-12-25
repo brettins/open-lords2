@@ -394,13 +394,7 @@ fn realm_face_frame(ctx: &Ctx, realm: u8) -> usize {
 /// because the test may not know the geometry — computing the probe from the
 /// same constants the code reads is what makes an ablation prove nothing.
 pub fn repaint_clickables(ctx: &Ctx, canvas: &mut Canvas, record: &Record) {
-    let pen = Pen {
-        assets: &ctx.assets.shell,
-        ink: &ctx.assets.ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
-    };
+    let pen = Pen::for_screen(ctx);
     if let Some(prompt) = record.answer_widgets() {
         draw_prompt(&pen, canvas, prompt, &Press::new());
     }

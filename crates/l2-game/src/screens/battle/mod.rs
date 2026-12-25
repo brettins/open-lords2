@@ -210,5 +210,3 @@ pub fn widget_rect(w: (i32, i32, usize, i32)) -> Rect {
 pub fn ok_rect() -> Rect {
     Rect::new(OK.0, OK.1, system::OK_DIM, system::OK_DIM)
 }
-
-

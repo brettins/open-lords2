@@ -23,7 +23,7 @@ pub(super) const BUTTON_H: i32 = 0x18;
 const ROWS_Y: i32 = 0xD8;
 pub(super) const ROW_STEP: i32 = 0x1C;
 
-/// `[D]` ours: the body font's line height in the network boxes, 10 with no font.
+/// `[D]` ours: the boxes grow with their text, so rows step by the font's own height.
 pub(super) fn line(ctx: &Ctx) -> i32 {
     ctx.assets.shell.body.as_ref().map_or(10, |f| f.line)
 }

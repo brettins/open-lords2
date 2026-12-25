@@ -190,13 +190,7 @@ impl Screen for SuppliesScreen {
         self.open(ctx);
 
         let a = &ctx.assets.shell;
-        let pen = Pen {
-            assets: a,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         pen.window(canvas, BOX.0, BOX.1, BOX.2, BOX.3, BOX.4);
 
         if let Some(m) = ctx.assets.minimap(ctx.game.map_slot) {

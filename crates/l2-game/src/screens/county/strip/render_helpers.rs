@@ -68,7 +68,7 @@ pub(crate) fn strip_centred(ctx: &Ctx, canvas: &mut Canvas, x: i32, y: i32, widt
 ///
 /// `Ui_DrawNumber(value, lead, suffix, x, y, &g_fontSmall, colour)` — the
 /// numeric block's population, happiness and tax rate, which are flat
-/// (`DAT_005AEA40 = 1`). The jobs plate's numbers are [`Face::Ten`].
+/// (`DAT_005AEA40 = 1`). The jobs plate's numbers are drawn in [`Face::Ten`].
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn strip_number(
     ctx: &Ctx,

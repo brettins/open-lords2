@@ -93,13 +93,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
     // `Screen_DrawMenuBar` touches neither `DAT_005AEA40` nor `DAT_0058FE2C`
     // around these three, so it is the ordinary embossed body pen — the same
     // one `menubar::draw_titles` uses two lines below.
-    let pen = crate::shell::Pen {
-        assets: &ctx.assets.shell,
-        ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
-    };
+    let pen = crate::shell::Pen::for_screen(ctx);
 
     if !battle {
         // `Ui_DrawYear(g_year, 0x168, 6, 3)` — style 3 is

@@ -134,7 +134,6 @@ mod raise;
 use crate::input::Rect;
 use crate::screens::armoury;
 
-/// `L2.eng` group 69, shared with the armoury.
 pub use crate::screens::armoury::GROUP;
 pub const CROWNS_TO_HIRE: usize = 0;
 pub const CROWNS_WAGES: usize = 1;
@@ -150,8 +149,9 @@ pub const TOTAL_WEAPONS: usize = 14;
 pub const YOU_HAVE: usize = 15;
 pub const RAISING_IN: usize = 16;
 
-/// The painter draws 18/0 when the hire flag is set, 18/1 when it is clear, 18/2 never.
-pub use crate::shell::{NATIONALITY_GROUP, YES_NO_GROUP};
+pub use crate::shell::NATIONALITY_GROUP;
+/// `Screen_RaiseArmy` draws 18/0 when the hire flag is set and 18/1 when it is clear. **[V]**
+pub use crate::shell::YES_NO_GROUP;
 /// `L2.eng` group 8 — the noun table. `Ui_DrawCount(gold, 0)` takes 0/1
 /// *"Crown."*/*"Crowns."*; `Ui_DrawUnitNoun(men, 0x34 + t*2)` the troop nouns.
 pub const NOUN_GROUP: usize = 8;

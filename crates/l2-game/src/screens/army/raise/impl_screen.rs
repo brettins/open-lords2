@@ -133,13 +133,7 @@ impl Screen for RaiseArmyScreen {
         armoury::page(ctx, canvas, false);
 
         let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         let band = self.offer(ctx);
         let on = band != 0;
         let b = base(on);
