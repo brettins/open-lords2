@@ -806,9 +806,10 @@ sites *"a limit of the design"*: a sword swing is an event inside a
 
   791: **[V] There are exactly two verbs, and the difference is the whole mixing policy.**
   `Sound_PlaySlot` (`0x00426120`) checks `GetStatus` and **drops the request if that
-  buffer is still playing**; `Sound_RestartSlot` (`0x00426216`) rewinds and plays
-  regardless. That is why `Unit_MoveInFacing` (`0x00466D84`) can ask for a movement sound
-  on *every step of every moving unit* — slot 12 `Army.wav` for an army, 11
+  buffer is still playing**; `Sound_RestartSlot` (`0x00426216`) calls `Stop` then
+  `Play`, busy or not; a sound still playing plays on from where it was (`[I]`, #445).
+  That is why `Unit_MoveInFacing` (`0x00466D84`) can ask for a movement sound on
+  *every step of every moving unit* — slot 12 `Army.wav` for an army, 11
   `Merchant.wav` for a merchant or transport, 5 `Rioters.wav` for a peasant mob — and get
 a continuous march. Twelve units crossing the map at once cost one
   voice.

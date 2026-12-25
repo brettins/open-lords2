@@ -1707,7 +1707,7 @@
       "gesture": "left-press-delayed",
       "addr": "0x00434A29",
       "what": "Sound options row 2: record 1 (0x004DDC88) at (280, 188), kind 5. Flips g_optSoundEffects and, when it comes on, reloads the kingdom or the battle sample bank by g_battlePhase.",
-      "note": "The flag gates every effect in audio::Director. The bank reload has no counterpart because nothing in this engine unloads a bank.",
+      "note": "The flag gates every effect in audio::Director. The bank reload is Audio::set_options freeing the slots.",
       "ours": "crates/l2-game/src/screens/options/mod.rs",
       "evidence": "V"
     },
