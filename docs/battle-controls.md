@@ -283,6 +283,8 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   command keys, orders while paused, arrows pan, `+`/`-` speed (single player). Selection is
   `LiveBattle::sel`, men; `figure.selected` is never written. The right column shows one tile per
   unit with a man held, and the men held.
+* **The list in the game** (issue 205): Help ▸ *Battle controls*, a row a Modern battle alone has, opens
+  the main gestures and keys of §6, `screens/battle_keys.rs`. A key added there is added to the list.
 * **Not built:** pixel-smooth scroll and middle-drag pan, F5-F8 saved views, queued-waypoint drawing,
   Backspace ping jump (P3), hover text, `docs/arms.json` records for the `ours/modern-*` arms, Shift+digit
   on a non-US layout (the window reports the shifted glyph; rebinding is P5), `A` while Shift is

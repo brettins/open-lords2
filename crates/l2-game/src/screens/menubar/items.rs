@@ -24,6 +24,8 @@ pub enum Item {
     LeaveGame,
     /// Ours, C315.
     Experience,
+    /// Ours, issue 205.
+    BattleKeys,
     /// C257: the host's Quit.
     EndGame,
 }
@@ -43,6 +45,7 @@ pub fn rows(game: &crate::Game, menu: usize) -> &'static [(i32, usize, Item)] {
     match (menu, game.net.lockstep, game.net.hosting) {
         (0, true, true) => HOST_FILE,
         (0, true, false) => JOINER_FILE,
+        (2, ..) if !game.battle.as_ref().is_some_and(|b| b.is_modern()) => MENUS[2].originals(),
         _ => MENUS[menu].items,
     }
 }
@@ -53,6 +56,7 @@ pub fn ours(item: Item) -> &'static str {
         Item::LeaveGame => "Leave game",
         // [D] the plate is the original's 192 px; the box it opens says "for everyone".
         Item::EndGame => "End game for all",
+        Item::BattleKeys => crate::screens::battle_keys::CAPTION,
         Item::Experience => crate::screens::experience::HEADING,
         _ => "",
     }
@@ -109,6 +113,7 @@ pub const MENUS: [Menu; 3] = [
             (80, 5, Item::Help(0x126)),
             (100, 6, Item::Help(0x127)),
             (120, 7, Item::About),
+            (140, OURS, Item::BattleKeys),
         ],
         fallback: "HELP",
         item_fallbacks: &[

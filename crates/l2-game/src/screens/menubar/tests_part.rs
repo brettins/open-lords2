@@ -53,12 +53,12 @@ mod tests {
         assert_eq!(plate_rows(5), 8);
         assert_eq!(plate_rows(7), 11);
         let t = [Rect::new(10, 6, 30, 12), Rect::new(72, 6, 50, 12), Rect::new(154, 6, 30, 12)];
-        let p = plate_rect(&t, 2);
+        let p = plate_rect_of(&t, 2, MENUS[2].originals().len());
         assert_eq!((p.x, p.y, p.w, p.h), (154, 6 + 0x12, 192, 11 * 16));
         assert_eq!(HIGHLIGHT_W, 176);
         assert_eq!(ITEM_W, 144);
         assert!(HIGHLIGHT_W < p.w && ITEM_W < HIGHLIGHT_W);
-        for i in 0..MENUS[2].items.len() {
+        for i in 0..MENUS[2].originals().len() {
             let x = p.x + CAPTION_DX;
             let y = BAR_Y + MENUS[2].items[i].0 + CAPTION_DY;
             assert!(x > p.x && x < p.x + p.w, "caption {i} starts outside the plate");
