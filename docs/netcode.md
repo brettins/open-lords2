@@ -1299,7 +1299,7 @@ Anything else, an over-long line or an unknown version is closed without an answ
 4 joiners waiting on one code (the game seats 5), 64 KiB buffered per
 direction (one buffer, `write_all` before the next read), and per address 4 live codes, 36 open
 connections and one new connection a second after a burst of 36; 768 connections and 256 codes
-in all (CNEW-relay-limits; `tools/relay/README.md` *Limits per address*). A host past a code
+in all (C331; `tools/relay/README.md` *Limits per address*). A host past a code
 limit is told `NO too many games from your address` or `NO too many games`; a connection past
 its address's limit `NO too many connections from your address`; past 768 it is closed without an
 answer. A pair with no bytes either way for an hour is closed. The pair closes when either side
