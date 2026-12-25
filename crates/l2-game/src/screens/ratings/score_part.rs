@@ -7,6 +7,10 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, Face, Pen};
 
 impl Snapshot {
+    pub fn of(troops: [i32; COLUMNS]) -> Snapshot {
+        Snapshot { troops, men: troops.iter().sum() }
+    }
+
     pub fn strength(&self) -> i32 {
         self.troops.iter().zip(STRENGTH_WEIGHT).map(|(n, w)| n * w).sum()
     }

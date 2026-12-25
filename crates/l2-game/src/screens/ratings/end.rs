@@ -25,15 +25,11 @@ impl BattleMaster {
     /// `Mem_CopyBytes(0x52F254, 0x52F59C, 0x1A4)` and
     /// `Mem_CopyBytes(0x52F3F8, 0x52F740, 0x1A4)` — the two musters copied
     /// into the records the ratings sheet reads as *Before*.
-    pub fn begin(&mut self, realms: (u8, u8), local_side: u8, mine: [i16; 11], theirs: [i16; 11]) {
-        let snap = |c: [i16; 11]| Snapshot {
-            troops: std::array::from_fn(|i| c[i] as i32),
-            men: c[..COLUMNS].iter().map(|&n| n as i32).sum(),
-        };
+    pub fn begin(&mut self, realms: (u8, u8), local_side: u8, mine: Snapshot, theirs: Snapshot) {
         self.local_side = local_side;
         self.last = Ratings {
-            mine: (snap(mine), snap(mine)),
-            theirs: (snap(theirs), snap(theirs)),
+            mine: (mine, mine),
+            theirs: (theirs, theirs),
             ending: Ending::Fought,
             realms,
         };
@@ -43,10 +39,7 @@ impl BattleMaster {
     /// `FUN_0042C64F`: the survivors become *after*, and the two scores are
     /// computed once, here, and only read by the sheet.
     pub fn finish(&mut self, mine: [u32; 11], theirs: [u32; 11], ending: Ending) {
-        let snap = |c: [u32; 11]| Snapshot {
-            troops: std::array::from_fn(|i| c[i] as i32),
-            men: c[..COLUMNS].iter().map(|&n| n as i32).sum(),
-        };
+        let snap = |c: [u32; 11]| Snapshot::of(std::array::from_fn(|i| c[i] as i32));
         self.last.mine.1 = snap(mine);
         self.last.theirs.1 = snap(theirs);
         self.last.ending = ending;
