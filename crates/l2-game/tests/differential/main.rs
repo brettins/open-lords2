@@ -110,6 +110,7 @@ mod turns;
 mod chain;
 mod compare;
 mod fields;
+mod units;
 mod dwellings;
 
 
@@ -219,16 +220,24 @@ const SAME_TURN_TRIPLES: &[[&str; 3]] = &[
 /// Ablation: put the two defaults back and these thirteen rows return — run,
 /// on this tree. `docs/decisions.md` C235.
 ///
-/// **What is left on siege 13->14 is `realm.gold` realm 1, +500**, and it is
-/// not the siege: it is the player's own half of the step, an armoury or castle
-/// spend this pair cannot replay. `[I]`.
+/// **What is left on siege 13->14 is `realm.gold` realm 1, +500: the original's event draw.** [V]
+/// County 1 (realm 1's) carries `+0x1AA` = 312, *Fraud* (`EventKind::Fraud`, gold -500), written
+/// this turn. We drew no event there: ours is the before-save's 311, which `Event_RollAll`
+/// (`0x00448819`) does not clear (C210).
+///
+/// # The unit rows (#8)
+///
+/// The three merchants agree on every compared field of every pair, once `run_saves` builds the
+/// move-cost map (B108); without `rebuild_move_cost` none of them walks and 33 rows diverge. [V]
+/// `unit.x`/`unit.y` on battle 3->4 and 4->5 are unit 5, the human player's army of 178 men [V],
+/// marched by an order no pair records [I].
 ///
 /// # `advfarm 3->4`, the first pair played with *Advanced Farming* on
 ///
 /// `county.crop.1` (`+0x244`, row weather-draw-not-in-save) is the eighth: county
 /// 2, 316 against our 474, through `grain_weather_change` — the same draw.
 ///
-/// It arrives at 226 of 233, and the seven are one cause. Six are
+/// Its seven economy divergences are one cause. Six are
 /// `county.herd`/`county.herd_available` on counties 1, 2 and 3, each +5, and
 /// each is that county's `herd_weather_change` (`+0x270`): our weather byte
 /// came out *Sunny* where the original's is *Cloudy*, and
@@ -258,18 +267,22 @@ const BASELINE: &[(&str, &str, usize)] = &[
     ("advfarm 3->4", "county.herd_available", 3),
     ("advfarm 3->4", "global.ai_lords", 1),
     ("battle 3->4", "global.ai_lords", 1),
+    ("battle 3->4", "unit.x", 1),
+    ("battle 3->4", "unit.y", 1),
     ("battle 4->5", "global.ai_lords", 1),
+    ("battle 4->5", "unit.x", 1),
+    ("battle 4->5", "unit.y", 1),
     ("siege 12->13", "global.ai_lords", 1),
     ("siege 13->14", "global.ai_lords", 1),
     ("siege 13->14", "realm.gold", 1),
 ];
 
-const COMPARED_TOTAL: usize = 1320;
+const COMPARED_TOTAL: usize = 1652;
 
-const AGREE_TOTAL: usize = 1307;
+const AGREE_TOTAL: usize = 1635;
 
-const MOVED_TOTAL: usize = 371;
+const MOVED_TOTAL: usize = 411;
 
-const MOVED_AGREE_TOTAL: usize = 363;
+const MOVED_AGREE_TOTAL: usize = 399;
 
 

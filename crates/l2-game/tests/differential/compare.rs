@@ -7,6 +7,7 @@ use l2_formats::save::Save;
 use l2_kingdom::tables::Tables;
 
 use crate::fields::*;
+use crate::units::{slots, UNIT_FIELDS};
 
 pub struct Row {
     pub pair: String,
@@ -35,6 +36,7 @@ pub struct PairReport {
     pub moved: usize,
     pub moved_agree: usize,
     pub diverged: Vec<Row>,
+    pub excluded: Vec<Row>,
     /// Per field path: (records compared, records that agree).
     pub per_field: BTreeMap<&'static str, (usize, usize)>,
 }
@@ -58,15 +60,15 @@ pub fn run_saves(
 ) -> Result<PairReport, String> {
     let mut game = l2_game::scenario::from_save(before, Tables::DEFAULT)
         .map_err(|e| format!("{name} does not import: {e:?}"))?;
+    // B108: `g_moveCost` (`0x004F4080`) is in no save. The game that wrote these pairs played on
+    // with the map phase 7 had just built [I]; an import has none.
+    game.kingdom.campaign.rebuild_move_cost();
     l2_game::turn::end_turn_to_autosave(&mut game)
         .ok_or_else(|| format!("the turn machine did not come round on {name}"))?;
 
     let mut r = PairReport::default();
     let mut note =
         |kind: Kind, path: &'static str, record: String, was: i64, theirs: i64, ours: i64| {
-            if !kind.compared() {
-                return;
-            }
             let row = Row {
                 pair: label.to_string(),
                 path,
@@ -76,8 +78,14 @@ pub fn run_saves(
                 theirs,
                 ours,
             };
-            r.compared += 1;
             let agrees = row.ours == row.theirs;
+            if !kind.compared() {
+                if !agrees {
+                    r.excluded.push(row);
+                }
+                return;
+            }
+            r.compared += 1;
             let f = r.per_field.entry(path).or_default();
             f.0 += 1;
             if agrees {
@@ -148,6 +156,22 @@ pub fn run_saves(
                     (f.ours)(&game.kingdom.realms[id].pairs[other]),
                 );
             }
+        }
+    }
+
+    let was_units = before.units().map_err(|e| e.to_string())?;
+    let units = after.units().map_err(|e| e.to_string())?;
+    let ours = &game.kingdom.campaign.units;
+    for slot in slots(&was_units, &units, ours) {
+        for f in UNIT_FIELDS {
+            note(
+                f.kind,
+                f.path,
+                format!("unit {slot}"),
+                f.theirs(&was_units[slot]),
+                f.theirs(&units[slot]),
+                f.ours(ours, slot),
+            );
         }
     }
 

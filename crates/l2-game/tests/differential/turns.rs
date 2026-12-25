@@ -129,6 +129,17 @@ fn one_end_turn_of_ours_against_one_end_turn_of_the_originals() {
                 if row.moved() { "  [moved]" } else { "" }
             );
         }
+        for row in &r.excluded {
+            eprintln!(
+                "  {:<12} {:<26} {:<14} was {:>8}   original {:>8}   ours {:>8}   (not counted)",
+                row.kind.tag(),
+                row.path,
+                row.record,
+                row.was,
+                row.theirs,
+                row.ours
+            );
+        }
     }
 
     eprintln!("\n--- divergences by kind (total, of which the original moved) ---");
