@@ -1223,7 +1223,7 @@ extra battle unit (`BattleUnit_Create`'s last argument is 1 for it), and:
 
 * two armies **cannot merge if both carry mercenaries** (§2.7);
 * `Mercenary_Release` (`0x004AC6FE`) subtracts the band from `+0x168` and frees it for hire
-  again — used when the army is destroyed;
+  again — used when the army is destroyed or loses the autocalc (§7.2);
 * bankruptcy stage 1 walks every mercenary out: `kingdom.md` §7.4's `FUN_004AD230`, `L2.eng`
   160 *"Mercenaries desert!"*, which is the same `Mercenary_Release`.
 

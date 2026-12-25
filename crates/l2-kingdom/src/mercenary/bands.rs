@@ -148,7 +148,8 @@ impl MercenaryBands {
     ///
     /// `[D]`
     ///
-    /// Two callers matter: an army being destroyed, and **bankruptcy stage 0**
+    /// Three callers matter: an army being destroyed, the loser of an autocalc
+    /// (`Battle_AutoResolve`, `0x004AAD07`), and **bankruptcy stage 0**
     /// (`Kingdom::release_mercenaries`, one army at a time) — `L2.eng` 160,
     /// *"Mercenaries desert!"*, `docs/kingdom.md` §7.4. Returns the men that
     /// left.

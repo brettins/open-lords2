@@ -106,9 +106,11 @@ pub fn auto_resolve(
     if let Some(l) = units.get_mut(verdict.loser()) {
         l.troops = [0; TROOP_TYPES];
     }
-    // #295 [V] `Mercenary_Release` (`0x004AC6FE`) on the loser, then `+0x168 = 0`
+    // #295 [V] `if (mercMen != 0) Mercenary_Release(loser)` (`0x004AC6FE`), then `+0x168 = 0`
     // (`004a0000.c:4613-4616`, `:4642-4645`).
-    bands.release(units, verdict.loser());
+    if units.get(verdict.loser()).is_some_and(|l| l.mercenary_men() != 0) {
+        bands.release(units, verdict.loser());
+    }
     if let Some(l) = units.get_mut(verdict.loser()) {
         l.men = 0;
     }

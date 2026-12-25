@@ -13424,8 +13424,9 @@ does, where ours refused in silence; `Army_Starve` (`0x004ACE5E`)'s fifth season
 (`0x004AC6FE`) and `Army_RecountCountyTroops` (`0x004AD6C0`), so the band of an army that dies in
 battle, a mutiny, starvation, a merge or with nowhere to stand is free for hire again, where ours
 kept it out of play for the rest of the game; the band table is passed wherever `ArmyNames` is.
+That exposes the original's B309, reproduced behind `Quirk::MergeFreesMercenaryBand`.
 Correction (#295): `auto_resolve` still dropped the loser's band without freeing it; it now calls `Mercenary_Release` as `Battle_AutoResolve` (`0x004AAD07`) does `[V]`.
-That exposes the original's B309, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added:
+Added:
 `step_out` skips `FUN_004A60B9`'s repeat `+0x1BC = 0` (docs/bugs.md N310); a computer lord's
 `FUN_004A60B9` sortie that asks ends the frame before the unit sweep, where `0x004B99C0` runs
 `Turn_Tick` and the sweep (`0x004650B0`) in one tick and the sweep stops only on `DAT_0050a49e`,
