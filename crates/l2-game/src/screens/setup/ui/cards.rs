@@ -2,7 +2,7 @@
 use super::*;
 use super::super::*;
 use l2_view::Canvas;
-use crate::shell::{Pen, ShellAssets};
+use crate::shell::{lord_title, Pen};
 use crate::text;
 
 /// `FUN_0041FBCB`: card n is drawn at y = 0x5E n. [D]
@@ -16,11 +16,6 @@ pub struct Card {
     pub shield: u8,
     /// Realm `+0x07`, 0 for the person.
     pub lord: u8,
-}
-
-/// `Realms_AssignLords` 0x0049CAAA: `Eng_Seek(7, lord)`, sixteen bytes copied. [D]
-pub(crate) fn lord_title(shell: &ShellAssets, lord: u8) -> String {
-    shell.text(LORD_TITLE_GROUP, (lord as usize).min(4)).chars().take(0x10).collect()
 }
 
 impl SetupScreen {

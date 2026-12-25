@@ -217,6 +217,6 @@ impl SetupScreen {
     }
 
     pub(crate) fn skirmish_foe_name(&self, shell: &crate::shell::ShellAssets) -> String {
-        crate::text::shown_name(&super::cards::lord_title(shell, self.skirmish.foe_lord())).to_string()
+        crate::text::shown_name(&crate::shell::lord_title(shell, self.skirmish.foe_lord())).to_string()
     }
 }

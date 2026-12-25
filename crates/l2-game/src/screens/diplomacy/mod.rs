@@ -144,11 +144,6 @@ pub const THERMOMETER_HIGH: u8 = 0xFA;
 pub const THERMOMETER_MID: u8 = 0xFC;
 pub const THERMOMETER_LOW: u8 = 0xF9;
 
-/// `L2.eng` group 7 — the five lord titles. **Only a fallback here**: the
-/// painter draws `g_playerNames`, and this is what the card shows when there is
-/// no `Faces.pl8` to put a portrait in.
-pub const LORD_TITLE_GROUP: usize = 7;
-
 pub struct DiplomacyScreen {
     /// `g_diploTarget` (`0x0053F03C`). `None` until the first draw, because
     /// `Diplo_DefaultTarget` needs the realm array and a screen is built

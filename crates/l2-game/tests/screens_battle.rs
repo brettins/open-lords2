@@ -137,10 +137,11 @@ fn the_ratings_sheet_goes_forward_to_the_rank_sheet_and_that_goes_to_page_12() {
 /// the *"The Baron"* assertion is red, because row 0 is group 7 index **2**.
 #[test]
 fn the_rank_sheet_is_the_default_top_ten_out_of_the_executable() {
-    use l2_game::screens::ratings::{RankScreen, DEFAULT_NAME_ENG, DEFAULT_SCORES, GROUP_LORDS};
+    use l2_game::screens::ratings::{RankScreen, DEFAULT_NAME_ENG, DEFAULT_SCORES};
+    use l2_game::shell::LORD_TITLE_GROUP;
 
     let (mut game, assets) = world!();
-    assert_eq!(assets.shell.text(GROUP_LORDS, DEFAULT_NAME_ENG[0]), "The Baron");
+    assert_eq!(assets.shell.text(LORD_TITLE_GROUP, DEFAULT_NAME_ENG[0]), "The Baron");
     assert_eq!(assets.shell.text(38, 11), "Rank of Supreme commander");
     assert_eq!(assets.shell.text(37, 5), "The skirmish masters!!");
     assert_eq!(DEFAULT_SCORES[0], 500);

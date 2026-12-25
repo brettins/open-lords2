@@ -231,7 +231,8 @@ impl DiplomacyScreen {
             .map(|b| canvas.blit(&b, r.x + 1, r.y + 1))
             .is_some();
         if !drew {
-            let title = pen.assets.text(LORD_TITLE_GROUP, rr.lord.min(4) as usize).to_string();
+            // [D] ours: the painter draws `g_playerNames`; group 7 stands in for a missing `Faces.pl8`.
+            let title = crate::shell::lord_title(pen.assets, rr.lord);
             pen.body(canvas, r.x + 4, r.y + 4, &title, font::TEXT);
         }
         let shield = rr.shield_index.clamp(1, 5);

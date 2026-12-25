@@ -35,11 +35,11 @@ pub fn lord_name(ctx: &Ctx, realm: u8) -> String {
         return named;
     }
     let lord = ctx.game.kingdom.realms.get(realm as usize).map_or(0, |r| r.lord);
-    let s = ctx.assets.shell.text(7, lord.min(4) as usize);
-    if s.is_empty() {
+    let title = shell::lord_title(&ctx.assets.shell, lord);
+    if title.is_empty() {
         format!("REALM {realm}")
     } else {
-        s.to_string()
+        title
     }
 }
 
