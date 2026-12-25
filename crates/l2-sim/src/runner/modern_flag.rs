@@ -63,7 +63,7 @@ impl BattleRunner {
     }
 
     /// Steps to `from` for every cell a man can walk from, 0 where he cannot: the path map
-    /// (`0x10`) and the level rule of `Cell_TryEnter` (`0x00490A44`), figures and engines' marks
+    /// (`0x10`, `0x40`) and the level rule of `Cell_TryEnter` (`0x00490A44`), figures and engines' marks
     /// left out. `from` itself is 1.
     fn walk_from(&self, from: usize) -> Vec<u16> {
         let mut steps = vec![0u16; self.field.cells.len()];

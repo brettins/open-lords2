@@ -17,14 +17,13 @@ impl BattleRunner {
     /// come first: none of the three arms runs for a cell two levels away, one with a figure on
     /// it, or one under an engine's mark.
     pub(crate) fn strike_castle(&mut self, i: usize, dst: usize) -> bool {
-        use crate::siege::{FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL};
+        use crate::siege::{FLAG_KEEP, FLAG_WALL};
         let cell = self.field.cells[dst];
         let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
         let own = self.field.cells[src].elevation as i32;
         if !crate::movement::can_step_elevation(own, cell.elevation as i32)
             || self.occupant[dst].is_some()
             || self.no_entry(dst)
-            || cell.flags & FLAG_DRAWBRIDGE != 0
         {
             return false;
         }

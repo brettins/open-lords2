@@ -61,7 +61,7 @@ pub const CASTLE_LEVEL: [u8; 15] = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 /// same row in place of its `g_castleLevel >= 3` guard once `DAT_0057A0F0` is
 /// up. **[V]** from `Lords2.exe` at `0x004D4B18` (file offset `0xD2D18`): 1 at
 /// rows 5, 6 and 9…13, where `docs/symbols.md` 0x00496B9F names 5, 6 and 9
-/// only. Nothing of ours reads it yet.
+/// only. Nothing of ours reads it: C329.
 pub const CASTLE_DRAWBRIDGE: [bool; 15] = [
     false, false, false, false, false, true, true, false, false, true, true, true, true, true,
     false,

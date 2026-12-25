@@ -67,10 +67,16 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
             r.siege.wall_damage,
             r.siege.moat_filled,
         );
-        assert!(
-            r.sim.cues.loosed(l2_sim::WeaponClass::Catapult) > 0,
-            "level {level}: the storming party's catapults never fired"
-        );
+        // The rams open a castle with a drawbridge before the catapults are in range.
+        // Ablation: the `castle_approach[2]` line of `our_castle_ai_field`, no gate opened at level 3.
+        if level >= 3 {
+            assert!(r.siege.gate_breached, "level {level}: the rams never opened the gate");
+        } else {
+            assert!(
+                r.sim.cues.loosed(l2_sim::WeaponClass::Catapult) > 0,
+                "level {level}: the storming party's catapults never fired"
+            );
+        }
         walls_struck += r.sim.cues.walls_struck();
     }
     assert!(walls_struck > 0, "no catapult shot was ever counted against a wall");

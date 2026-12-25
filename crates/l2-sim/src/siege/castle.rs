@@ -330,6 +330,12 @@ pub fn our_castle_ai_field(field: &Battlefield, level: u8) -> crate::AiField {
             *point = (cx + (lane as i16 - 2) * (h / 2).max(1), cy + back);
         }
     }
+    // Battlefield_ReadStructureLayer 0x0047CEC1, 00470000.c:5468-5476: marker 0x43 is one point behind
+    // the gate in all four lanes of row 2 (0x0055CDD0), so a ram walks into the gate [V]. Ours has no
+    // marker layer: the point, and leaving levels 0 to 2 without it, are ours [D].
+    if level >= 3 {
+        f.castle_approach[2] = [(cx, cy + h - 2); 4];
+    }
     for (lane, point) in f.staging.iter_mut().enumerate() {
         *point = (cx + (lane as i16 - 2) * (h / 2).max(1), cy + h + 4);
     }

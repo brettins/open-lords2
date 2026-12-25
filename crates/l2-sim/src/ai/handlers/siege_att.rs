@@ -293,7 +293,7 @@ pub(crate) fn siege_att_ram(w: &mut World, cur: usize) {
     }
     if !w.field.castle_layout_flag && w.ai.approach_score < 8 {
         w.to_second_target(cur);
-    } else if !w.ai.drawbridge_down {
+    } else if !w.ai.gate_open {
         w.to_castle_approach(cur, 2);
     } else {
         w.to_second_target(cur);

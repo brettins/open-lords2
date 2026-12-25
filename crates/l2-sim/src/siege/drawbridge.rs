@@ -49,6 +49,7 @@ pub fn lower_drawbridge(field: &mut Battlefield, state: &mut SiegeState) -> Opti
             let c = &mut field.cells[y * DIM + x];
             c.flags = 0;
             c.surface = SURFACE_GROUND;
+            c.flags2 = (c.flags2 | 1) & !crate::terrain::tileset::MASK;
             c.gfx = DRAWBRIDGE_FRAMES[row * DRAWBRIDGE_COLS + col];
         }
     }

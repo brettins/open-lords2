@@ -91,8 +91,7 @@ impl BattleRunner {
         ) {
             return false;
         }
-        let castle =
-            crate::siege::FLAG_WALL | crate::siege::FLAG_DRAWBRIDGE | crate::siege::FLAG_KEEP;
+        let castle = crate::siege::FLAG_WALL | crate::siege::FLAG_KEEP;
         !(self.siege.is_siege && self.field.cells[dst].flags & castle != 0)
     }
 
