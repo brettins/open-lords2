@@ -3,7 +3,7 @@ use super::*;
 use super::pathfinding::*;
 use super::tests_part::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::map::{coords, index, terrain, CampaignMap, CostMap, MAP_DIM, MAP_TILES};
+use crate::map::{coords, dwelling_frame, index, terrain, CampaignMap, CostMap, MAP_DIM, MAP_TILES};
 use crate::realm::{Realm, MAX_REALMS};
 use crate::unit::{UnitKind, Units, MAX_PATH};
 
@@ -220,6 +220,10 @@ pub fn step_over(
                 // function.** `Unit_BurnDwelling` (`0x00468AE2`), `[V]` from
                 // the decompilation, in its own order:
                 map.set_terrain(nx, ny, terrain::DWELLING_BURNT);
+                // 00460000.c:5694 [V]. [D] only where the map carries the plane; a new game draws a plot from its content.
+                if let Some(f) = map.frame.get_mut(index(nx, ny)) {
+                    *f = dwelling_frame(terrain::DWELLING_BURNT);
+                }
                 out.dwelling_burnt = Some(tile_county);
                 if let Some(c) = counties.get_mut(tile_county as usize) {
                     c.population -= c.population / 4;

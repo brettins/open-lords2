@@ -1,0 +1,7 @@
+{ "reviewed": "95142760583d99d2c9fd4214e3b47a8bc0bb66ce",
+  "date": "2026-12-25",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/movement/stepper.rs", "line": 225,
+      "address": "0x00468AE2", "verdict": "departure",
+      "note": "frame 0x3C beside content 0x13 as 00460000.c:5694, same guards, order and trigger (Unit_Step code 7, :4408-4409); the labelled [D] skips the write where the map carries no frame plane" }
+  ] }
