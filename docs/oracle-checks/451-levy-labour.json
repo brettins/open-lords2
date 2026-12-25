@@ -1,5 +1,5 @@
 {
-  "reviewed": "496e7deac1232df4c1d8da667fa050654257272c",
+  "reviewed": "6b7d8b7b69b51a9bfeacb52b12bacb3ed5b59ffd",
   "date": "2026-12-25",
   "behaviours": [
     {
@@ -69,26 +69,26 @@
       "file": "crates/l2-kingdom/src/labour/redeal.rs",
       "line": 31,
       "address": "0x004AD6C0",
-      "verdict": "mismatch",
-      "note": "Count, order and g_seasonNext match, but Grain_LabourEstimate (0x0044D374) and Herd_LabourEstimate (0x0044DD4D) also write the forecasts (+0x22C, +0x230, +0x2FC, crop[2]; herd births, deaths, overall change). recount_troops writes only wanted and useful; grain_preview and herd_preview are not called."
+      "verdict": "match",
+      "note": ""
     },
     {
       "file": "crates/l2-kingdom/src/labour/redeal.rs",
-      "line": 57,
+      "line": 58,
       "address": "0x0044F6E7",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-kingdom/src/labour/redeal.rs",
-      "line": 66,
+      "line": 59,
       "address": "0x0044DF5F",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/seasonal.rs",
-      "line": 197,
+      "line": 182,
       "address": "0x004AD6C0",
       "verdict": "match",
       "note": ""
@@ -169,6 +169,48 @@
       "address": "0x004A6270",
       "verdict": "mismatch",
       "note": "Predates the branch, filed as #463: Ai_MissionJoinGarrison calls Army_Disband with no test and the men go to the county the army stands in, whoever owns it. Ours refuses with NowhereToGo, drops the error and reports the unit disbanded."
+    },
+    {
+      "file": "crates/l2-kingdom/src/land/grain/display.rs",
+      "line": 132,
+      "address": "0x0044D374",
+      "verdict": "mismatch",
+      "note": "Grain_Sow, called for the actual staff in every season, writes +0x1A7, which FUN_00469D21 (0x00469D21) reads at the Summer, Autumn and Winter ticks. grain_estimate drops the flag. Predates the branch, filed as #472."
+    },
+    {
+      "file": "crates/l2-kingdom/src/land/herd.rs",
+      "line": 224,
+      "address": "0x0044DD4D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/land/herd.rs",
+      "line": 220,
+      "address": "0x0044D60D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/field/ui.rs",
+      "line": 104,
+      "address": "0x004485A5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/field/ui.rs",
+      "line": 105,
+      "address": "0x004485A5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/economy/county_reset.rs",
+      "line": 38,
+      "address": "0x00451150",
+      "verdict": "match",
+      "note": ""
     }
   ]
 }

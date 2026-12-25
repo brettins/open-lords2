@@ -10286,7 +10286,7 @@
       "name": "Army_RecountCountyTroops",
       "section": "units",
       "confidence": "verified",
-      "comment": "Zeroes county +0x198 and +0x19C for all 16 counties, then adds every non-garrisoned type-1 or type-2 unit's men to the friendly or enemy total of the county it stands in (an ally, by realm +0x81, counts friendly), and re-runs Ration_Apply for every county.",
+      "comment": "Zeroes county +0x198 and +0x19C for all 16 counties, then adds every non-garrisoned type-1 or type-2 unit's men to the friendly or enemy total of the county it stands in (an ally, by realm +0x81, counts friendly), and re-runs Ration_Apply, Grain_LabourEstimate and Herd_LabourEstimate for every county.",
       "signature": "void Army_RecountCountyTroops(void)"
     },
     {

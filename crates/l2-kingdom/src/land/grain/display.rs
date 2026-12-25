@@ -127,7 +127,8 @@ pub fn grain_preview(
     };
 }
 
-/// `Grain_LabourEstimate` (`0x0044D374`) whole: [`grain_labour_estimate`] stored in labour record 0, and [`grain_preview`]. `[V]`
+/// `Grain_LabourEstimate` (`0x0044D374`): [`grain_labour_estimate`] stored in labour record 0, and [`grain_preview`]. `[V]`
+/// Left out: the `+0x1A7` its `Grain_Sow` calls write, #472. `[D]`
 pub fn grain_estimate(
     t: &Tables,
     county: &mut County,

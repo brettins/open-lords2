@@ -716,7 +716,7 @@ else if (realm[unit.owner].ally == county.owner)   county.friendlyTroops += unit
 else                                               county.enemyTroops    += unit.men
 ```
 
-then re-runs `Ration_Apply` for every county. Called from `Army_Create`, `Unit_EnterCounty`
+then re-runs `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` for every county. Called from `Army_Create`, `Unit_EnterCounty`
 and the garrison path — whenever the distribution changes. [D]
 
 Realm `+0x81` as an alliance flag is **[I]**: it is read here as "an ally's troops eat as
