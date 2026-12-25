@@ -5,7 +5,7 @@ use super::{BattleReport, Resolution, Roster, SiegePhase};
 use l2_kingdom::battle::{Aftermath, Settlement, Verdict};
 use l2_kingdom::conquest::{Attack, Capture, LeftCastle, Refusal};
 use l2_net::{Canonical, CodecError, Reader};
-use l2_sim::End;
+use l2_sim::runner::{end_of, end_tag};
 
 pub(crate) fn bad(tag: u8, expected: &'static str, at: usize) -> CodecError {
     CodecError::BadTag { tag, expected, at }
@@ -104,26 +104,6 @@ pub(crate) fn get_attack(input: &mut Reader<'_>) -> Result<Attack, CodecError> {
     })
 }
 
-fn end_tag(e: End) -> u8 {
-    match e {
-        End::Annihilation => 0,
-        End::Withdrawal => 1,
-        End::BrokeIn => 2,
-        End::AssaultFailed => 3,
-    }
-}
-
-fn end_of(input: &mut Reader<'_>) -> Result<End, CodecError> {
-    let at = input.position();
-    Ok(match input.u8()? {
-        0 => End::Annihilation,
-        1 => End::Withdrawal,
-        2 => End::BrokeIn,
-        3 => End::AssaultFailed,
-        t => return Err(bad(t, "battle end", at)),
-    })
-}
-
 fn put_pair(out: &mut Canonical, p: (i32, i32)) {
     out.i32(p.0);
     out.i32(p.1);
@@ -194,7 +174,11 @@ pub(crate) fn get_report(input: &mut Reader<'_>) -> Result<BattleReport, CodecEr
     let at = input.position();
     let resolution = match input.u8()? {
         0 => Resolution::Autocalc,
-        1 => Resolution::Fought { ticks: input.u32()?, cause: end_of(input)? },
+        1 => {
+            let ticks = input.u32()?;
+            let at = input.position();
+            Resolution::Fought { ticks, cause: end_of(input.u8()?, at)? }
+        }
         2 => Resolution::Stalled { ticks: input.u32()? },
         t => return Err(bad(t, "resolution", at)),
     };
