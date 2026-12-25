@@ -142,7 +142,8 @@ pub enum Transition {
     /// byte.
     Goto(ScreenId),
     /// [`Goto`] that **keeps what is underneath**: the screen if the stack
-    /// already holds it, otherwise in the place of the screen that asked.
+    /// already holds it, otherwise in the place of the screen that asked, or, with
+    /// no `Campaign` in the stack, above that screen and a new `Campaign` (#453).
     ///
     /// A load is the case. `g_battlePhase` (`0x0057C8FC`) is save block **14**
     /// and `g_screenId` (`0x004EAC50`) is in no block at all, so the original

@@ -248,8 +248,16 @@ impl SaveLoadScreen {
                         ctx.game.chosen_gold = chosen;
                         ctx.game.music_cues = cues;
                         ctx.game.keep_prefs(prefs);
+                        // FUN_004976A1 `0x004977CF`: `g_battlePhase == 2` lands on 0x29 from setup page 3 too; Setup_StartGame
+                        // `0x00432A82` skips `g_screenId = 0` when DAT_005AEB8C, "a game was loaded", is set. [V]
                         if front {
-                            return Transition::Push(ScreenId::Campaign);
+                            match ctx.game.battle.as_deref() {
+                                None => return Transition::Push(ScreenId::Campaign),
+                                // DAT_0057A0F0 (skirmish, save block 201): Battle_CheckOutcome `0x00477DFC` ends a skirmish
+                                // on 0x2E with g_appPhase 2, the front end, so no map goes under it. [V]
+                                Some(b) if b.skirmish => return Transition::Push(ScreenId::Battlefield),
+                                Some(_) => {}
+                            }
                         }
                         self.landing(ctx)
                     }
