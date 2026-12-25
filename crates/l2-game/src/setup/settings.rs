@@ -120,9 +120,7 @@ impl Settings {
             county.health_band = l2_kingdom::tables::NEW_GAME_HEALTH_BAND;
             county.happiness = self.county.happiness;
             county.happiness_last = self.county.happiness;
-            if !owned {
-                county.grain += UNOWNED_COUNTY_GRAIN_BONUS;
-            } else {
+            if owned {
                 county.castle_type = self.castle_type;
             }
             // ```c
@@ -173,20 +171,10 @@ impl Settings {
         // `FUN_0049BD99` runs the two lines after `Army_Create` unconditionally,
         // so a failed spawn adds a stale `g_lastUnitIndex`' wages; ours runs them
         // only on success. [I]
-        if self.garrison.iter().any(|&n| n != 0) {
-            for id in 1..MAX_REALMS {
-                if dropped[id] {
-                    continue;
-                }
-                let realm = &game.kingdom.realms[id];
-                if !realm.in_play && !realm.is_human {
-                    continue;
-                }
-                let Some(county) =
-                    game.kingdom.county_ids().find(|&c| game.kingdom.counties[c].owner as usize == id)
-                else {
-                    continue;
-                };
+        for id in 1..MAX_REALMS {
+            let in_game = !dropped[id] && (game.kingdom.realms[id].in_play || game.kingdom.realms[id].is_human);
+            let county = game.kingdom.county_ids().find(|&c| game.kingdom.counties[c].owner as usize == id);
+            if let (true, Some(county)) = (in_game && self.garrison.iter().any(|&n| n != 0), county) {
                 let mut basket = l2_kingdom::LevyBasket::default();
                 for t in 0..TROOP_TYPES {
                     basket.slots[t].chosen = self.garrison[t];
@@ -206,33 +194,43 @@ impl Settings {
                 // weapons are free. Ours has already written the row, so it is
                 // put back. [V]
                 let armoury = k.realms[id].weapons;
-                let raised = l2_kingdom::levy::create_army(
-                    &k.tables,
-                    &k.campaign.map,
-                    &mut k.counties,
-                    &mut k.realms,
-                    &mut k.campaign.units,
-                    &mut k.campaign.names,
-                    &basket,
-                    muster,
-                    &mut k.campaign.explored,
-                );
+                let restore = k.restore();
+                let raised = k.with_industries_off(county, |k| {
+                    l2_kingdom::levy::create_army(
+                        &k.tables,
+                        &k.campaign.map,
+                        &mut k.counties,
+                        &mut k.realms,
+                        &mut k.campaign.units,
+                        &mut k.campaign.names,
+                        &basket,
+                        muster,
+                        None,
+                        &mut k.campaign.explored,
+                        restore,
+                    )
+                });
                 k.realms[id].weapons = armoury;
                 if let Ok(unit) = raised {
                     k.counties[county].levy_surcharge = 0;
                     k.realms[id].gold += k.campaign.units.get(unit).map_or(0, |u| u.wages);
                 }
             }
+            // `00490000.c:5708-5713`: the two `Labour_Allocate / Ration_Apply / County_RefreshEstimates` rounds, before
+            // the next realm's `Army_Create` recounts every county. The only allocation a person's county gets
+            // before the opening season. [V]
+            for c in game.kingdom.county_ids() {
+                if game.kingdom.counties[c].owner as usize == id {
+                    game.kingdom.settle_start_county(c);
+                }
+            }
         }
 
-        // **`FUN_0049BD99`'s two `Labour_Allocate / Ration_Apply /
-        // County_RefreshEstimates` rounds, per start county** — after the
-        // county-status row has given it people, and with its switches off as
-        // the original has them at that line. The only allocation a person's
-        // county gets before the opening season. `Kingdom::settle_start_county`.
+        // `00490000.c:5590-5597`: the unowned counties' hundred sacks come after every garrison. [V]
         for id in game.kingdom.county_ids() {
-            if game.kingdom.counties[id].owner != 0 {
-                game.kingdom.settle_start_county(id);
+            let county = &mut game.kingdom.counties[id];
+            if county.owner == 0 {
+                county.grain += UNOWNED_COUNTY_GRAIN_BONUS;
             }
         }
 

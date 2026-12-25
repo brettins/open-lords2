@@ -2990,7 +2990,7 @@
       "section": "units",
       "confidence": "verified",
       "signature": "void Army_Disband(uint unit)",
-      "comment": "Releases any mercenary band, returns troops[1..6] to the realm's weapons[0..5] - troop type t maps to weapon slot t-1, the same off-by-one Levy_Init uses in the other direction - and returns the men to the county's population, its labour[8].workers and its popArmy. Then Army_Destroy, clear the garrison link, recompute the realm wage bill and re-run the labour allocator and Ration_Apply three times over. The county is the home county, or the current one when the home county has changed hands."
+      "comment": "Releases any mercenary band, returns troops[1..6] to the realm's weapons[0..5] - troop type t maps to weapon slot t-1, the same off-by-one Levy_Init uses in the other direction - and returns the men to the county's population, its labour[8].workers and its popArmy. Then Army_Destroy, clear the garrison link, recompute the realm wage bill and run Labour_Allocate, Ration_Apply and County_RefreshEstimates twice; County_RefreshEstimates also runs once before Army_Destroy. The county is the home county, or the current one when the home county has changed hands."
     },
     {
       "addr": "0x00438990",

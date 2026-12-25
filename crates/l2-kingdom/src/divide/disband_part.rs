@@ -36,7 +36,7 @@ pub fn disband_county(counties: &[County; MAX_COUNTIES], units: &Units, army: us
 }
 
 /// **`Army_Disband` (`0x00438681`)** — the army goes home and stops being an
-/// army.
+/// army. His county's estimates run once before the army is gone, then its labour, ration and estimates twice. `[V]`
 #[allow(clippy::too_many_arguments)]
 pub fn disband(
     t: &Tables,
@@ -47,6 +47,8 @@ pub fn disband(
     bands: &mut MercenaryBands,
     army: usize,
     difficulty: u8,
+    map: &CampaignMap,
+    restore: crate::conquest::Restore,
 ) -> Result<(u8, i32), DisbandRefusal> {
     if units.get(army).filter(|u| u.kind == UnitKind::Army).is_none() {
         return Err(DisbandRefusal::NotAnArmy);
@@ -68,7 +70,14 @@ pub fn disband(
         c.army += unit.men;
     }
     let men = unit.men;
+    let (r, at) = (restore, county as usize);
+    crate::labour::estimate(t, counties, r.county_count, realms, map, at, r.season_next, r.advanced_farming, r.quirks);
     crate::unit::destroy(t, units, counties, realms, names, bands, army, difficulty);
+    // `Army_Destroy` ends its recount with this tail (`004a0000.c:4268`, `00460000.c:9003`); `destroy` only counts. [V]
+    crate::labour::recount_troops(t, units, counties, realms, restore);
+    for _ in 0..2 {
+        crate::labour::redeal(t, counties, realms, map, county as usize, restore);
+    }
     Ok((county, men))
 }
 

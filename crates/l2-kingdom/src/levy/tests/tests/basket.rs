@@ -180,7 +180,9 @@ fn raising_an_army_takes_the_men_out_of_the_county_and_charges_its_happiness() {
         &mut names,
         &basket,
         Muster { realm: 1, county: 1, happiness_cost: levy.happiness_cost, year: 1268 },
+        None,
         &mut crate::explore::Explored::new(),
+        crate::conquest::Restore::NEUTRAL,
     )
     .expect("there is room in the county");
 

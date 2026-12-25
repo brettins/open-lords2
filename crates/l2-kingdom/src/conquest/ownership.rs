@@ -42,21 +42,7 @@ pub fn make_independent(
         }
         c.castle_switch = false;
     }
-    crate::labour::allocate(&mut counties[id]);
-    crate::ration::apply(t, &mut counties[id], r.armies_eat, r.sowing);
-    let share = crate::industry::weapon_shares(t, counties, r.county_count, 0);
-    let neutral = Realm::new();
-    let realm = realms.first().unwrap_or(&neutral);
-    crate::field::refresh_estimates(
-        &mut counties[id],
-        map,
-        r.season_next,
-        t,
-        r.advanced_farming,
-        realm,
-        share,
-        r.sowing.quirks,
-    );
+    crate::labour::redeal(t, counties, realms, map, id, r);
     // `Tax_RecomputePreview` (`0x004AC462`) and its `Tax_SumEmpireHappiness(0)`. Issue #5.
     crate::tax::recompute(t, counties, realms, id, r.county_count, r.quirks);
 }

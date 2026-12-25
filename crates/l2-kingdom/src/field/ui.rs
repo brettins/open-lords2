@@ -68,15 +68,12 @@ pub fn set_type(
         on,
         crate::labour::FARM_GROUP_DIVISOR,
     );
-    let owner = counties[county].owner;
-    let neutral = crate::realm::Realm::new();
     for _ in 0..2 {
         crate::labour::allocate(&mut counties[county]);
-        let share = crate::industry::weapon_shares(tables, counties, county_count, owner);
-        let realm = realms.get(owner as usize).unwrap_or(&neutral);
-        let c = &mut counties[county];
-        herd_update_crowding(tables, c, map);
-        refresh_estimates(c, map, season_next, tables, advanced_farming, realm, share, quirks);
+        herd_update_crowding(tables, &mut counties[county], map);
+        crate::labour::estimate(
+            tables, counties, county_count, realms, map, county, season_next, advanced_farming, quirks,
+        );
     }
     Ok(())
 }

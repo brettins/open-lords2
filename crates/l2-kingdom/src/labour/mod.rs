@@ -13,6 +13,10 @@ mod allocation;
 pub use allocation::*;
 mod shares;
 pub use shares::*;
+mod redeal;
+pub use redeal::*;
+#[cfg(test)]
+mod redeal_tests;
 
 #[cfg(test)]
 use crate::county::County;
