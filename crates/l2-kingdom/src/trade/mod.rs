@@ -71,7 +71,7 @@ pub enum Good {
 
 /// Every good, in id order — which is `L2.eng` group 6's order, the merchant
 /// screen's order, and the order `g_goodsPrice` is indexed in.
-pub const ALL_GOODS: [Good; 14] = [
+pub const ALL_GOODS: [Good; GOOD_COUNT - 1] = [
     Good::Grain,
     Good::Cattle,
     Good::Sheep,
