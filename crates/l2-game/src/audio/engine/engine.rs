@@ -159,13 +159,18 @@ impl Audio {
     /// it.
     pub fn set_options(&mut self, options: Options) {
         let was_music = self.options.music;
+        // `Opt_ToggleSoundEffects` (`0x00434A29`, `00430000.c:1904`): the on arm reloads the bank. [V]
+        // 0 and 2 are the only values stored to `g_battlePhase`, so its two arms cover every case. [V]
+        let bank_reload = options.effects && !self.options.effects;
         self.options = options;
         if let Ok(mut m) = self.mixer.lock() {
             m.music_on = options.music;
-            m.effects_on = options.effects;
             if !options.music {
                 m.stop_music();
             }
+        }
+        if bank_reload {
+            self.free_slots();
         }
         if !options.music {
             // `Opt_ToggleMusic` (`0x004349A4`, `00430000.c:1856`) stops the one-shot only
@@ -208,6 +213,12 @@ impl Audio {
         };
         if battle_now && !self.in_battle {
             self.stop_one_shot();
+        }
+        // `Battle_Start` (`0x004778A0`, `00470000.c:3100`) and `FUN_00477C89` (`:3279`) load the battle bank and
+        // `FUN_004788C6` (`:3647`) the kingdom bank. A skirmish's end, on the ratings sheet (`:3322`), and New Game
+        // from a battle, on the title (`FUN_00433DEB`, `00430000.c:1221`), load none. [V] #445
+        if battle_now != self.in_battle && !matches!(scene, Scene::Sheet | Scene::FrontEnd | Scene::Skirmish) {
+            self.free_slots();
         }
         self.in_battle = battle_now;
         if !self.options.music {
@@ -307,8 +318,8 @@ impl Audio {
         }
     }
 
-    /// Fire a one-shot by file name, restarting it if it is already sounding —
-    /// `Sound_RestartSlot` (`0x00426216`), the verb a click uses.
+    /// `Sound_RestartSlot` (`0x00426216`), the verb a click uses: not dropped when busy, and
+    /// a slot still sounding plays on [I] ([`mixer::Mixer::play_effect`], #445).
     pub fn play_effect(&mut self, name: &str) {
         l2_net::trace!("sound", 0x00426216, "Sound_RestartSlot", file = name);
         if !self.options.effects {
@@ -336,6 +347,13 @@ impl Audio {
         let Some(sound) = self.load(name) else { return };
         if let Ok(mut m) = self.mixer.lock() {
             m.play_effect_if_idle(key, sound);
+        }
+    }
+
+    /// The first loop of `Sound_LoadBank` (`0x00425E4B`): [`mixer::Mixer::free_slots`].
+    pub(crate) fn free_slots(&mut self) {
+        if let Ok(mut m) = self.mixer.lock() {
+            m.free_slots();
         }
     }
 

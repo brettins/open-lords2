@@ -140,9 +140,8 @@ pub struct Audio {
     /// into. The original has one, so "is the one-shot busy" is a question about
     /// whatever was put there last; ours are many voices, so the **handle** of
     /// the voice [`Audio::play_file`] started is kept and the mixer is asked
-    /// about that. A name would not do: [`crate::audio::Mixer::play_effect`]
-    /// replaces a voice of the same file and the voice cap evicts the oldest,
-    /// either of which makes a name answer for a clip the buffer does not hold.
+    /// about that. A name would not do: a slot can sound the
+    /// same file ([`crate::audio::Mixer::play_effect`]), and would answer for this buffer.
     ///
     /// The buffer is the mixer's own voice, as `DAT_00522AEC` is the original's
     /// own buffer — [`crate::audio::Mixer::play_one_shot`].
@@ -289,5 +288,47 @@ mod tests {
         a.follow(Scene::Campaign { county_count: 4, share_of_map_pct: 30, cue: 0 });
         assert_eq!(a.scene, None, "and follow does nothing while music is off");
     }
-}
 
+    fn with_a_click_sounding() -> Audio {
+        let a = Audio::silent();
+        let sound = std::sync::Arc::new(wav::Sound { channels: 1, rate: 44_100, samples: vec![3000; 200] });
+        let mut m = a.mixer.lock().unwrap();
+        m.play_effect("click3.wav".into(), sound.clone());
+        m.play_one_shot("s010_01.wav".into(), sound);
+        drop(m);
+        a
+    }
+
+    /// Ablation: `free_slots` in `Audio::set_options`; `bank_reload` true on the off flip; an effects
+    /// gate round either voice in `Mixer::fill` (#445).
+    #[test]
+    fn effects_off_stops_nothing_and_back_on_reloads_the_bank() {
+        let mut a = with_a_click_sounding();
+        a.set_options(Options { effects: false, ..Options::default() });
+        let mut buf = [0f32; 2 * 50];
+        a.mixer.lock().unwrap().fill(&mut buf);
+        let both = 2.0 * (3000 * 256 >> 8) as f32 / 32768.0;
+        assert!(buf.iter().all(|&s| s == both), "the slot and the one-shot both play on");
+        a.set_options(Options::default());
+        a.mixer.lock().unwrap().fill(&mut buf);
+        assert!(buf.iter().all(|&s| s == both / 2.0), "Sound_LoadBank frees the slots, not the one-shot");
+    }
+
+    /// Ablation: `free_slots` in `Audio::follow`; its guard made `battle_now && !self.in_battle`, or without
+    /// `Scene::Sheet` or `Scene::FrontEnd` (#445).
+    #[test]
+    fn a_battle_loads_a_bank_on_the_way_in_and_out() {
+        let campaign = Scene::Campaign { county_count: 4, share_of_map_pct: 30, cue: 0 };
+        let mut a = with_a_click_sounding();
+        a.follow(campaign);
+        assert!(a.mixer.lock().unwrap().is_playing("click3.wav"), "no bank load on the campaign");
+        a.follow(Scene::Battle(BattleKind::Field));
+        assert!(!a.mixer.lock().unwrap().is_playing("click3.wav"), "Battle_Start");
+        for (scene, plays_on) in [(campaign, false), (Scene::Sheet, true), (Scene::FrontEnd, true)] {
+            let mut a = with_a_click_sounding();
+            a.in_battle = true;
+            a.follow(scene);
+            assert_eq!(a.mixer.lock().unwrap().is_playing("click3.wav"), plays_on, "{scene:?}: FUN_004788C6, Battle_CheckOutcome, FUN_00433DEB");
+        }
+    }
+}
