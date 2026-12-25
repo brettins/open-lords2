@@ -51,7 +51,8 @@ fn every_row_fits_its_column_and_the_window() {
     let bytes = std::fs::read(dir.join(font::BODY)).expect("Fntl2_14.pl8");
     let f = crate::shell::Font::new(bytes, 16).expect("Fntl2_14.pl8 decodes");
     for (gesture, does) in ROWS {
-        assert!(GESTURE_X + f.width(gesture) + 8 <= DOES_X, "{gesture}");
+        let column = if does.is_empty() { OK.0 } else { DOES_X };
+        assert!(GESTURE_X + f.width(gesture) + 8 <= column, "{gesture}");
         assert!(DOES_X + f.width(does) + 8 <= OK.0, "{does}");
     }
     assert!(TOP + ROWS.len() as i32 * ROW_H <= BOX_Y + (BOX.3 - 1) * 16);
