@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lords of the Realm 2 on Windows, Mac and Linux | Open Lords 2</title>
+<meta name="description" content="Play Lords of the Realm II (1996) on a modern PC, Mac or Linux. Open Lords 2 is a free, open-source engine with widescreen, network play and mods. Needs your own copy.">
+<link rel="canonical" href="https://open-lords2.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Open Lords 2">
+<meta property="og:title" content="Play Lords of the Realm 2 on Windows, Mac and Linux">
+<meta property="og:description" content="A free, open-source engine for the 1996 strategy game, with widescreen, network play and mods.">
+<meta property="og:url" content="https://open-lords2.com/">
+<meta name="theme-color" content="#7fc0d0">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/grenze-gotisch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {"@type": "WebSite", "name": "Open Lords 2", "alternateName": ["open-lords2", "OpenLords2"], "url": "https://open-lords2.com/"},
+    {
+      "@type": "SoftwareApplication",
+      "name": "Open Lords 2",
+      "description": "A free, open-source engine that plays Lords of the Realm II (1996) from your own copy of the game.",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Windows, macOS 11 or newer, Linux",
+      "url": "https://open-lords2.com/",
+      "downloadUrl": "https://github.com/brettins/open-lords2/releases/latest",
+      "license": "https://github.com/brettins/open-lords2/blob/main/LICENSE",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="hero">
+  <nav aria-label="Main">
+    <a class="home" href="/"><img src="/icon.svg" alt="" width="38" height="38">Open Lords 2</a>
+    <a href="#new">What’s new</a>
+    <a href="#play">How to play</a>
+    <a href="#questions">Questions</a>
+    <a class="code" href="https://github.com/brettins/open-lords2">GitHub</a>
+  </nav>
+  <div class="say">
+    <h1>Play Lords of the Realm 2 on Windows, Mac and Linux</h1>
+    <p>Open Lords 2 is a free, open-source engine for the 1996 strategy game. It plays the campaign, battles and sieges from the game files you already own.</p>
+    <div class="get">
+      <a class="button" href="https://github.com/brettins/open-lords2/releases/latest">Download the latest release</a>
+      <a class="button plain" href="#play">How to install</a>
+    </div>
+    <p class="own">You need your own copy of the game, from <a href="https://www.gog.com/game/lords_of_the_realm_royal_edition">GOG</a> or <a href="https://store.steampowered.com/app/397350">Steam</a>.</p>
+  </div>
+  <svg class="scene" viewBox="0 0 1440 600" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="far" x2="0" y2="1"><stop stop-color="#9cc7b4"/><stop offset="1" stop-color="#7fb391"/></linearGradient>
+      <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#6aa35b"/><stop offset="1" stop-color="#3f7a45"/></linearGradient>
+      <linearGradient id="near" x2="0" y2="1"><stop stop-color="#3b7142"/><stop offset="1" stop-color="#234a30"/></linearGradient>
+      <pattern id="wheat" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><path fill="#eec25a" d="M0 0h16v16H0z"/><path fill="#d9a53f" d="M0 0h6v16H0z"/></pattern>
+      <pattern id="plough" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(62)"><path fill="#a87246" d="M0 0h14v14H0z"/><path fill="#8c5a36" d="M0 0h6v14H0z"/></pattern>
+      <g id="tree"><ellipse cx="6" cy="2" rx="22" ry="5" fill="#1d3f29" opacity=".45"/><path d="M-3-14h6V2h-6z" fill="#5b3b26"/><circle cy="-28" r="18" fill="#2d6238"/><path d="M-13-40a18 18 0 0 1 24-2 20 20 0 0 0-20 24 18 18 0 0 1-4-22z" fill="#5c9450"/></g>
+      <g id="house"><path d="M0 0v-20h34V0z" fill="#f3e6cb"/><path d="M34 0v-20l14-6V-6z" fill="#cdb78f"/><path d="M-4-19 8-40h36L38-19z" fill="#a8452f"/><path d="M38-19 44-40l9 15z" fill="#7e3122"/><path d="M12 0v-12h8V0z" fill="#5b3b26"/></g>
+      <g id="tower"><path d="M0 0v-150h64V0z" fill="#ece3cf"/><path d="M40 0v-150h24V0z" fill="#bfb296"/><path d="M-7-146v-34h15v12h12v-12h15v12h12v-12h15v12H62v-12h9v34z" fill="#f6efdf"/><path d="M42-146v-22h5v-12h15v12h0v-12h9v34z" fill="#cbbea2"/><path d="M17-86v-22a6 6 0 0 1 12 0v22z" fill="#43382c"/></g>
+      <g id="man"><path d="M-5 0-3-16h7L6 0z" fill="#43382c"/><path d="M-7-14v-16q7-7 14 0v16z" fill="#8d2626"/><circle cy="-37" r="5.500" fill="#e5b98f"/><path d="M-7-37a7 7 0 0 1 14 0z" fill="#9aa5a8"/><path d="M9 0v-62" stroke="#5b3b26" stroke-width="2.500"/><path d="m9-72 4 11H5z" fill="#dfe6e6"/></g>
+    </defs>
+    <g fill="#fff" opacity=".75"><path d="M870 70q18-32 52-18 22-36 62-10 40-6 42 28z"/><path d="M1240 150q14-24 40-14 18-26 48-8 30-4 32 22z"/></g>
+    <path d="M0 330Q170 230 380 300T780 270T1130 250T1440 290V600H0z" fill="url(#far)"/>
+    <path d="M0 420Q250 310 560 385T1010 300Q1240 260 1440 350V600H0z" fill="url(#hill)"/>
+    <path d="M560 385q130 26 262-4l66 72q-170 44-346 12z" fill="url(#wheat)"/>
+    <path d="M250 366q120-20 248 6l-34 74q-150-26-268 4z" fill="url(#plough)"/>
+    <path d="M1290 304q80 12 150 46v84q-90-46-176-58z" fill="url(#wheat)"/>
+    <g>
+      <path d="M886 336q180-62 390-6l-20 40q-180 30-350 0z" fill="#2f6239" opacity=".55"/>
+      <use href="#tower" transform="translate(1040 320) scale(1.050 1.250)"/>
+      <path d="M940 338v-104h280v104z" fill="#dcd1b8"/>
+      <path d="M940 236v-22h16v11h16v-11h18v11h16v-11h18v11h16v-11h18v11h16v-11h18v11h16v-11h18v11h16v-11h18v11h16v-11h18v11h16v-11h10v22z" fill="#efe6d2"/>
+      <use href="#tower" transform="translate(900 344)"/>
+      <use href="#tower" transform="translate(1196 344)"/>
+      <path d="M1034 340v-54a34 34 0 0 1 68 0v54z" fill="#43382c"/>
+      <path d="M1046 340v-60m14 60v-74m15 74v-74m14 74v-60M1036 296h64m-65 22h66" stroke="#8c7455" stroke-width="3" fill="none"/>
+      <path d="M1074 98V22" stroke="#43382c" stroke-width="4"/><path d="M1076 22q30-10 54 6t40 0q-10 16 0 32-22 12-46-2t-48 4z" fill="#8d2626"/>
+      <path d="M932 166v-54M1228 166v-54" stroke="#43382c" stroke-width="3"/><path d="m934 112 44 13-44 13zM1230 112l44 13-44 13z" fill="#f0c75e"/>
+    </g>
+    <path d="M1040 340h58q-6 50-90 86t-170 84-150 90h-90q70-84 190-126t200-76 52-58z" fill="#e3cf9c"/>
+    <path d="M0 520Q240 430 520 500T1010 520Q1240 440 1440 490V600H0z" fill="url(#near)"/>
+    <path d="M838 510q-90 40-140 90h-118q60-60 158-96 50 14 100 6z" fill="#e3cf9c"/>
+    <g><use href="#house" x="1170" y="440"/><use href="#house" x="1240" y="424"/><use href="#house" x="1210" y="470"/></g>
+    <g><use href="#tree" x="90" y="410"/><use href="#tree" x="136" y="402"/><use href="#tree" x="520" y="398"/><use href="#tree" x="1330" y="470"/><use href="#tree" x="1382" y="462"/><use href="#tree" x="1100" y="452"/></g>
+    <g transform="translate(860 548)"><path d="M-14 2h290l20 8H-6z" fill="#1d3f29" opacity=".5"/><use href="#man" x="0"/><use href="#man" x="34"/><use href="#man" x="68"/><use href="#man" x="102"/><use href="#man" x="150"/><use href="#man" x="184"/><use href="#man" x="218"/><use href="#man" x="252"/><path d="M127 2v-104" stroke="#43382c" stroke-width="4"/><path d="M125-102H84q8 16 0 34h41z" fill="#f0c75e"/></g>
+  </svg>
+</header>
+
+<main>
+<section class="band">
+  <div class="about">
+    <h2>The 1996 game, on a new engine</h2>
+    <div>
+      <p>Lords of the Realm II is Impressions Games’ mix of turn-based kingdom management and real-time battles, published by Sierra. You feed your counties, raise armies, build castles and besiege your rivals until one lord holds the crown.</p>
+      <p>Open Lords 2 replaces the program and keeps the game. The rules are worked out from the original program, and the art, music, speech and films come from your own installation, which it never changes. A single-player game runs from the title screen to victory or defeat.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band new" id="new">
+  <h2>What the new engine adds</h2>
+  <ul>
+    <li><h3>Windows, Mac and Linux</h3>One download for Apple silicon and Intel Macs, an AppImage for Linux, and an installer for Windows.</li>
+    <li><h3>Widescreen battles</h3>The battlefield widens to fit your window. Press Z to zoom out and see more of it.</li>
+    <li><h3>New network play</h3>The host gets a six-character code to give to friends. Still being tested.</li>
+    <li><h3>Old bugs, your choice</h3>A page in the game explains the original’s bugs and the fixes for them.</li>
+    <li><h3>Community maps</h3>Import custom maps from inside the game.</li>
+    <li><h3>Mods</h3>Economy rules such as crop yields are plain text files that a mod can change. <a href="https://github.com/brettins/open-lords2/blob/main/docs/modding.md" style="color:inherit">Read the modding guide</a>.</li>
+  </ul>
+</section>
+
+<section class="band play" id="play">
+  <h2>How to play</h2>
+  <ol>
+    <li><h3>Install Lords of the Realm II</h3>Buy it from <a href="https://www.gog.com/game/lords_of_the_realm_royal_edition">GOG</a> or <a href="https://store.steampowered.com/app/397350">Steam</a>, or use the copy you have.</li>
+    <li><h3>Download Open Lords 2</h3>Get the <a href="https://github.com/brettins/open-lords2/releases/latest">latest release</a>: setup.exe for Windows, AppImage for Linux, dmg for Mac.</li>
+    <li><h3>Start it</h3>It finds most installations by itself. If it does not find yours, it asks for the folder.</li>
+  </ol>
+  <p class="more">On a Mac, the original’s files have to be copied from a Windows computer first, and macOS asks you to approve the app. <a href="https://github.com/brettins/open-lords2#on-a-mac">Follow the Mac steps</a>.</p>
+</section>
+
+<section class="band faq" id="questions">
+  <h2>Questions</h2>
+  <dl>
+    <div><dt>Is Open Lords 2 free?</dt><dd>Yes. It is open source under the MIT licence. You supply the original game.</dd></div>
+    <div><dt>Can I download Lords of the Realm 2 here?</dt><dd>No. Open Lords 2 contains none of the original’s art, sound or data. GOG and Steam sell the game.</dd></div>
+    <div><dt>Can I play Lords of the Realm 2 multiplayer over the internet?</dt><dd>Open Lords 2 has network play by code or by address. Every player needs the same version of Open Lords 2 and their own copy of the game. Expect rough edges, and please report them.</dd></div>
+    <div><dt>Does it run on a Mac?</dt><dd>Yes, on macOS 11 or newer. You need the game’s folder from a Windows installation. It has had little testing: Intel Macs, sound and network play are untried.</dd></div>
+    <div><dt>Will my old saved games load?</dt><dd>No. Open Lords 2 has its own save format, and it leaves your original saves alone.</dd></div>
+    <div><dt>How close is it to the original?</dt><dd>Close, with a few known gaps, such as parts of the computer lords’ warfare and some narration. The <a href="https://github.com/brettins/open-lords2#what-works">project page</a> lists what works.</dd></div>
+    <div><dt>I remember something differently. Who do I tell?</dt><dd><a href="https://github.com/brettins/open-lords2/issues/new/choose">Open an issue</a>. Memories of the original are the most useful help you can give.</dd></div>
+  </dl>
+</section>
+</main>
+
+<footer class="band">
+  <p>Open Lords 2 is an independent project. It is not affiliated with or endorsed by the rights holders of Lords of the Realm II, whose name and trademarks belong to them.</p>
+  <p><a href="https://github.com/brettins/open-lords2">Source code</a> · <a href="https://github.com/brettins/open-lords2/releases">All releases</a> · <a href="https://github.com/brettins/open-lords2#privacy">Privacy</a></p>
+</footer>
+</body>
+</html>
