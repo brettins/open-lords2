@@ -3,6 +3,7 @@ use super::*;
 use super::campaign::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::math::pct;
+use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
 use crate::unit::{ArmyNames, Unit, Units, TROOP_TYPES};
@@ -73,6 +74,7 @@ impl Verdict {
 /// nobody watches.
 pub fn auto_resolve(
     units: &mut Units,
+    bands: &mut MercenaryBands,
     attacker: usize,
     defender: usize,
     castle_level: Option<u8>,
@@ -103,7 +105,11 @@ pub fn auto_resolve(
     }
     if let Some(l) = units.get_mut(verdict.loser()) {
         l.troops = [0; TROOP_TYPES];
-        l.mercenaries = None;
+    }
+    // #295 [V] `Mercenary_Release` (`0x004AC6FE`) on the loser, then `+0x168 = 0`
+    // (`004a0000.c:4613-4616`, `:4642-4645`).
+    bands.release(units, verdict.loser());
+    if let Some(l) = units.get_mut(verdict.loser()) {
         l.men = 0;
     }
     Some(verdict)

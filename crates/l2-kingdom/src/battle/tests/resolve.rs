@@ -3,6 +3,7 @@ use super::*;
 use super::moves::*;
 use super::retreat::*;
 use super::super::*;
+use crate::mercenary::MercenaryBands;
 use crate::unit::{TroopType, UnitKind};
 
 #[test]
@@ -42,7 +43,7 @@ fn a_tie_goes_to_the_attacker() {
     let mut units = Units::new();
     let a = army(&mut units, 1, true, &[(TroopType::Peasant, 100)]);
     let b = army(&mut units, 2, false, &[(TroopType::Peasant, 100)]);
-    let v = auto_resolve(&mut units, a, b, None).unwrap();
+    let v = auto_resolve(&mut units, &mut MercenaryBands::none(), a, b, None).unwrap();
     assert!(v.attacker_won, "equal scores, and the test is `sA < sB`");
     assert_eq!(v.winner(), a);
     assert_eq!(v.loser(), b);
@@ -60,7 +61,7 @@ fn the_winners_total_is_the_sum_of_its_surviving_counts() {
         &[(TroopType::Knight, 100), (TroopType::Archer, 33), (TroopType::Peasant, 7)],
     );
     let b = army(&mut units, 2, false, &[(TroopType::Peasant, 3)]);
-    let v = auto_resolve(&mut units, a, b, None).unwrap();
+    let v = auto_resolve(&mut units, &mut MercenaryBands::none(), a, b, None).unwrap();
     assert!(v.attacker_won);
     let w = units.get(a).unwrap();
     assert_eq!(w.men, w.troops.iter().sum::<i32>());
@@ -73,9 +74,9 @@ fn the_castle_bonus_can_turn_a_losing_defence_into_a_winning_one() {
     let mut units = Units::new();
     let a = army(&mut units, 1, true, &[(TroopType::Swordsman, 100)]);
     let b = army(&mut units, 2, false, &[(TroopType::Swordsman, 90)]);
-    let open = auto_resolve(&mut units.clone(), a, b, None).unwrap();
+    let open = auto_resolve(&mut units.clone(), &mut MercenaryBands::none(), a, b, None).unwrap();
     assert!(open.attacker_won, "in the open the bigger army wins");
-    let sieged = auto_resolve(&mut units, a, b, Some(0)).unwrap();
+    let sieged = auto_resolve(&mut units, &mut MercenaryBands::none(), a, b, Some(0)).unwrap();
     assert!(!sieged.attacker_won, "160% of 90 beats 100");
 }
 
