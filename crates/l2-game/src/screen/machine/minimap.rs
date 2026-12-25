@@ -9,6 +9,9 @@ impl Machine {
     /// says through `Screen::on_minimap` whether its arm falls through to it (#124).
     /// `Minimap_Click` returns 0 while `g_mouseRightPressed` is set (`00430000.c:268`) [V], so only
     /// a left press hits (#125).
+    /// `[D]` #448: asked before the screen's `handle`, where the original runs `Screen_HandleInput`'s tables and
+    /// the arm first (`00420000.c:6788`). No control of a screen that passes the press is over the raster
+    /// (`tests/right_column/press_order.rs`), so the order shows nowhere.
     ///
     /// `[D]` C296: the raster is tested where the player sees it, in the columns
     /// of the nearest page at or below the deciding screen, or the map's.
