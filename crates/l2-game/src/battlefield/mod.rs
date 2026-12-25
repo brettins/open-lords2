@@ -45,13 +45,11 @@ use l2_sim::runner::{BattleRunner, Conclusion};
 
 use crate::input::Rect;
 
-/// `Battle_LoadAssets` (`0x004987B7`) hands the tile renderer
-/// `FUN_004BC020(…, 0x50, 0x50, 8, 0, 0x18, 0xF, 0xE, 0x20)`: an 80 × 80 array
-/// of 8-byte cells, origin `(0, 24)`, **15 × 14 tiles of 32 pixels**. **[V]**
-pub const TILE: i32 = 32;
-pub const VIEW_COLS: i32 = 15;
-pub const VIEW_ROWS: i32 = 14;
-pub const VIEW: Rect = Rect::new(0, 24, VIEW_COLS * TILE, VIEW_ROWS * TILE);
+pub use l2_view::scene::TILE;
+pub const VIEW_COLS: i32 = l2_view::scene::VIEW_COLS as i32;
+pub const VIEW_ROWS: i32 = l2_view::scene::VIEW_ROWS as i32;
+pub const VIEW: Rect =
+    Rect::new(l2_view::scene::ORIGIN_X, l2_view::scene::ORIGIN_Y, VIEW_COLS * TILE, VIEW_ROWS * TILE);
 
 /// `BattleMap_Click` (`0x00432443`): x 480 … 639, y 24 … 183, two pixels a cell
 /// over the whole 80 × 80 field. **[V]**
