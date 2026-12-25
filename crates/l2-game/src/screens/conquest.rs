@@ -165,10 +165,12 @@ impl ConquestScreen {
     }
 }
 
-/// `g_screenId = 0; DAT_005c9274 = 1` (00420000.c:7522, 7530). `[D]` #233: App_IdleFrame
-/// 00400000.c:8173 then runs `FUN_00497A34(1)`, whose multiplayer arm is `g_setupPage = 4`
-/// with the session open and no `Net_LeaveGameChecked` (`0x004B74CE`). Ours goes to the
-/// title and closes the session as the leave box does (C257).
+/// `g_screenId = 0; DAT_005c9274 = 1` (00420000.c:7522, 7530). [V] #360: after a win or loss
+/// film `Smk_OnFinished` 0x0042E060 runs `Net_LeaveGame` 0x004B743B (00420000.c:5688-5689). Its
+/// DirectPlay arm closes the session, so `App_IdleFrame` 0x0040E8BB (00400000.c:8173) runs
+/// `FUN_00497A34(0)`, the title; its `g_sigs` arm sets the title page itself. [D] With no film
+/// (Animations off, or it cannot open) `FUN_00497A34(1)` sets `g_setupPage = 4`, session open;
+/// ours still goes to the title and closes it, as the leave box does (C257).
 fn to_title(ctx: &mut Ctx) -> Transition {
     if ctx.game.net.lockstep {
         ctx.game.leaving = Some(match ctx.game.net.hosting {
