@@ -13631,7 +13631,7 @@ The original does not stall there `[I]`: it was not run on this siege. The eight
 Effect on a pinned test: `one_modern_order_takes_the_flag_with_the_garrison_standing` loses its ram. With the ram the flag falls at frame 4673 with 12 of 160 defenders left, not 104 at 4277; the ram wanders and up to 21 men have no route `[V]` in our run. Whether that is faithful is unread `[I]`. With the tower alone the flag falls with 129 defenders left, and with 0 when `keep_men_on_the_flag` is ablated. Correction: the ram is back in a second test, and on `main` after #439 the numbers are 140 left at frame 1738 with the tower alone (112 at 2332 ablated, so the test's `>= 80` no longer caught the ablation; it is `>= 120` now) and 135 at frame 1726 with the ram too. The sweep of seeds 85-110 holds: 7 break in, 19 annihilated.
 Tests: `tests_engine_route.rs`, `pathfind::tests_marks`, `outcomes.rs::a_parked_ram_does_not_stall_the_siege`, each ablated.
 
-**CNEW-duplicates — Nine duplicated facts read against the original and merged (#147).**
+**C333 — Nine duplicated facts read against the original and merged (#147).**
 `PctOf` (`0x00404DC1`) multiplies in 32 bits, so our 64-bit `pct_of` was wrong past 21,474,836 `[V]`; `Pct` (`0x00404D6B`) and `FUN_00404D96` do too `[V]`, and ours still widens both.
 `Ui_DrawHappinessDelta` (`0x0041AC95`): the digits start 8 px past the bracket for a zero, not 4, and the ale preview 4 px past it, not 0 `[V]`; the county panels and the trade screen draw one function.
 `Map_LoadPlanes` (`0x00467770`) counts every castle tile with a marker, not each marker once `[V]`; the shipped maps give the same count `[V]`.
