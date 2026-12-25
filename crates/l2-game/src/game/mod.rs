@@ -485,7 +485,7 @@ pub struct Game {
     /// `FUN_0042CC4A` writes it.
     ///
     /// codec-via: the `skirmish` section (`save/skirmish.rs`) for a running skirmish's side and
-    /// starting armies; the book is in `score.dat` (`FUN_0042D216`, `FUN_0042D2DC`), not in the save.
+    /// starting armies; the score table is in `score.dat` (`FUN_0042D216`, `FUN_0042D2DC`), not in the save.
     pub battle_master: crate::screens::ratings::BattleMaster,
 }
 

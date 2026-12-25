@@ -1,7 +1,7 @@
 //! What `Save_Write` (`0x004ADE93`) stores for a skirmish's ratings sheet, off the block table at
 //! `0x004DE960` `[V]`: `g_units` (block 5) with the *Before* copies `FUN_0042C5AD` puts in records
-//! 3 and 4, `DAT_00553EFC` and `DAT_00553F34` (213, 214) naming the local and the foe's record,
-//! and `DAT_0056D5CC` (215), the opponent. C332, #457.
+//! 3 and 4, `DAT_00553EFC` and `DAT_00553F34` (blocks 213, 214) naming the local and the foe's record,
+//! and `DAT_0056D5CC` (block 215), the opponent. C332, #457.
 
 use l2_net::{Canonical, CodecError, Reader};
 use l2_sim::{Side, SIDE_A, SIDE_B};

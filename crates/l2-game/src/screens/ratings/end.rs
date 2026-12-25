@@ -55,7 +55,7 @@ impl BattleMaster {
 /// `g_battleWithdrawal` with `DAT_005656F8` naming who withdrew, then
 /// `g_castleEntered` with `DAT_0053EF5C`. The flag names the side that
 /// **suffered** it, which is why `Ending::Withdrew { local: true }` scores the
-/// local player 0. The castle arm is keyed on the attacker, not the winner:
+/// local player 0. The castle arm is keyed on the defender, not the winner:
 /// `if ((g_castleEntered == 0) || (DAT_0053ef5c != g_localPlayer))`,
 /// `00420000.c:4934`. [V]
 pub fn ending_of(c: Option<l2_sim::runner::Conclusion>, local_side: u8) -> Ending {
@@ -75,13 +75,13 @@ mod tests {
     use l2_sim::runner::{Conclusion, End};
 
     #[test]
-    fn a_castle_ending_is_charged_to_the_attacker_whoever_won() {
+    fn a_castle_ending_is_charged_to_the_defender_whoever_won() {
         let c = |winner| Some(Conclusion { winner, cause: End::BrokeIn });
         for w in [l2_sim::SIDE_A, l2_sim::SIDE_B] {
-            let at = ending_of(c(w), l2_sim::SIDE_A);
-            assert_eq!(at, Ending::CastleFell { local: true }, "00420000.c:4934");
-            let def = ending_of(c(w), l2_sim::SIDE_B);
-            assert_eq!(def, Ending::CastleFell { local: false });
+            let def = ending_of(c(w), l2_sim::SIDE_A);
+            assert_eq!(def, Ending::CastleFell { local: true }, "00420000.c:4934");
+            let att = ending_of(c(w), l2_sim::SIDE_B);
+            assert_eq!(att, Ending::CastleFell { local: false });
         }
     }
 }

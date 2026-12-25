@@ -17,8 +17,8 @@ impl Snapshot {
 }
 
 /// **`DAT_0056D5CC`, the skirmish opponent's realm**, written by
-/// `Skirmish_Setup` (`0x0042B7F7`): `g_localPlayer == 1 ? 2 : 1`. **[V]** The other
-/// writes are network ones (`00440000.c:576`, `:635`); our skirmishes are local, C245.
+/// `Skirmish_Setup` (`0x0042B7F7`): `g_localPlayer == 1 ? 2 : 1`. **[V]** `Save_Read`
+/// (block 215) and the network reads (e.g. `00440000.c:576`) also write it; our skirmishes are local, C245.
 pub fn skirmish_opponent(local: u8) -> u8 {
     if local == 1 {
         2

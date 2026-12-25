@@ -1,0 +1,12 @@
+{ "reviewed": "ac4988cbef9b7ce573ddc6313995ad8e045890c3",
+  "date": "2026-12-25",
+  "behaviours": [
+    { "file": "crates/l2-game/src/save/skirmish.rs", "line": 20, "address": "0x004ADE93", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/save/skirmish.rs", "line": 53, "address": "0x004ADE93", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/save/skirmish.rs", "line": 47, "address": "0x0042C5AD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/save/skirmish.rs", "line": 34, "address": "0x004ADE93", "verdict": "departure", "note": "[D] a version 12 or 13 save has no starting armies; the sheet counts from the men standing" },
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 287, "address": "0x0042D179", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs", "line": 186, "address": "0x0042C5AD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/ratings/end.rs", "line": 67, "address": "0x0042C64F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/ratings/score_part.rs", "line": 22, "address": "0x0042B7F7", "verdict": "match", "note": "" }
+  ] }
