@@ -22,7 +22,9 @@ fn morale_is_the_countys_happiness_before_the_levy_is_charged() {
         &mut names,
         &basket,
         Muster { realm: 1, county: 1, happiness_cost: 40, year: 1268 },
+        None,
         &mut crate::explore::Explored::new(),
+        crate::conquest::Restore::NEUTRAL,
     )
     .unwrap();
     assert_eq!(units.get(id).unwrap().morale, 100, "not the 60 it is left at");
@@ -47,7 +49,9 @@ fn a_county_that_cannot_afford_the_cost_goes_to_zero_and_the_panel_agrees() {
         &mut names,
         &basket,
         Muster { realm: 1, county: 1, happiness_cost: 50, year: 1268 },
+        None,
         &mut crate::explore::Explored::new(),
+        crate::conquest::Restore::NEUTRAL,
     )
     .unwrap();
     assert_eq!(counties[1].happiness, 0);
@@ -114,7 +118,9 @@ fn a_county_with_nowhere_to_stand_refuses_the_army() {
             &mut names,
             &basket,
             Muster { realm: 1, county: 1, happiness_cost: 0, year: 1268 },
+            None,
             &mut crate::explore::Explored::new(),
+            crate::conquest::Restore::NEUTRAL,
         ),
         Err(LevyRefusal::NowhereToStand)
     );
@@ -142,7 +148,7 @@ fn a_neutral_countys_defence_is_ownerless_rather_than_owned_by_realm_zero() {
 
     let id = raise_defence(
         T, &m2, &mut counties, &mut realms, &mut units, &mut names, 2, 25, Defence::Militia, 1268,
-        &mut crate::explore::Explored::new(),
+        &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL,
     )
     .expect("five hundred people can defend themselves");
     let u = units.get(id).unwrap();

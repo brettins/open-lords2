@@ -35,7 +35,7 @@ fn a_county_of_fewer_than_forty_people_raises_no_defence_at_all() {
     let mut names = ArmyNames::new();
     assert!(raise_defence(
         T, &m, &mut counties, &mut realms, &mut units, &mut names, 1, 40, Defence::AiCounty, 1268,
-        &mut crate::explore::Explored::new(),
+        &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL,
     )
     .is_none());
     assert_eq!(units.len(), 0);
@@ -51,7 +51,7 @@ fn a_human_countys_defence_is_all_peasants_however_full_the_armoury_is() {
 
     let id = raise_defence(
         T, &m, &mut counties, &mut realms, &mut units, &mut names, 1, DEFENCE_PERCENT,
-        Defence::HumanCounty, 1268, &mut crate::explore::Explored::new(),
+        Defence::HumanCounty, 1268, &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL,
     )
     .unwrap();
     let u = units.get(id).unwrap();
@@ -71,7 +71,7 @@ fn an_ai_countys_defence_is_equipped_from_its_own_armoury() {
 
     let id = raise_defence(
         T, &m, &mut counties, &mut realms, &mut units, &mut names, 1, DEFENCE_PERCENT,
-        Defence::AiCounty, 1268, &mut crate::explore::Explored::new(),
+        Defence::AiCounty, 1268, &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL,
     )
     .unwrap();
     let u = units.get(id).unwrap();

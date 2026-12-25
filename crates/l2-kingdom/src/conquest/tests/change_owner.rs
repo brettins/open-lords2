@@ -78,7 +78,9 @@ fn an_army_can_be_raised_marched_across_a_border_and_take_a_county() {
     let army = levy::create_army(
         T, &map, &mut counties, &mut realms, &mut units, &mut names, &basket,
         Muster { realm: 1, county: 1, happiness_cost: levy.happiness_cost, year: 1268 },
+        None,
         &mut Explored::new(),
+        crate::conquest::Restore::NEUTRAL,
     )
     .expect("county 1 has room");
     assert_eq!(counties[1].population, 400);

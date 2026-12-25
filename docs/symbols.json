@@ -2990,7 +2990,7 @@
       "section": "units",
       "confidence": "verified",
       "signature": "void Army_Disband(uint unit)",
-      "comment": "Releases any mercenary band, returns troops[1..6] to the realm's weapons[0..5] - troop type t maps to weapon slot t-1, the same off-by-one Levy_Init uses in the other direction - and returns the men to the county's population, its labour[8].workers and its popArmy. Then Army_Destroy, clear the garrison link, recompute the realm wage bill and re-run the labour allocator and Ration_Apply three times over. The county is the home county, or the current one when the home county has changed hands."
+      "comment": "Releases any mercenary band, returns troops[1..6] to the realm's weapons[0..5] - troop type t maps to weapon slot t-1, the same off-by-one Levy_Init uses in the other direction - and returns the men to the county's population, its labour[8].workers and its popArmy. Then Army_Destroy, clear the garrison link, recompute the realm wage bill and run Labour_Allocate, Ration_Apply and County_RefreshEstimates twice; County_RefreshEstimates also runs once before Army_Destroy. The county is the home county, or the current one when the home county has changed hands."
     },
     {
       "addr": "0x00438990",
@@ -10286,7 +10286,7 @@
       "name": "Army_RecountCountyTroops",
       "section": "units",
       "confidence": "verified",
-      "comment": "Zeroes county +0x198 and +0x19C for all 16 counties, then adds every non-garrisoned type-1 or type-2 unit's men to the friendly or enemy total of the county it stands in (an ally, by realm +0x81, counts friendly), and re-runs Ration_Apply for every county.",
+      "comment": "Zeroes county +0x198 and +0x19C for all 16 counties, then adds every non-garrisoned type-1 or type-2 unit's men to the friendly or enemy total of the county it stands in (an ally, by realm +0x81, counts friendly), and re-runs Ration_Apply, Grain_LabourEstimate and Herd_LabourEstimate for every county.",
       "signature": "void Army_RecountCountyTroops(void)"
     },
     {

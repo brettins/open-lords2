@@ -716,7 +716,7 @@ else if (realm[unit.owner].ally == county.owner)   county.friendlyTroops += unit
 else                                               county.enemyTroops    += unit.men
 ```
 
-then re-runs `Ration_Apply` for every county. Called from `Army_Create`, `Unit_EnterCounty`
+then re-runs `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` for every county. Called from `Army_Create`, `Unit_EnterCounty`
 and the garrison path — whenever the distribution changes. [D]
 
 Realm `+0x81` as an alliance flag is **[I]**: it is read here as "an ally's troops eat as
@@ -1454,7 +1454,7 @@ u.nameIndex = Army_PickName(realm);                             /* 0x004A9F72 */
 Levy_ConsumeWeapons(realm);                                     /* 0x004A9EB1 */
 if (hireMercs) Mercenary_Hire(unit, county.mercOffer);
 Army_RecountCountyTroops();  Wages_ForUnit(unit);
-/* re-run the county's food passes twice */
+twice: Labour_Allocate(county);  Ration_Apply(county, g_season);  County_RefreshEstimates(county, g_seasonNext);
 county.happiness -= cost;  county[+0x15] /* shownArmy */ -= cost;
 county[+0x2F4] = 15;
 realm.wages = Wages_ForRealm(realm);                            /* realm +0xFC */
@@ -2221,6 +2221,8 @@ states the rule itself: `L2.eng` **145**, *"Your army must disband to its county
 you no longer rule the county, the army must then disband inside a county that you do rule."*
 `Panel_DisbandButton` implements exactly that, clause for clause, and refuses with 145 when
 neither holds. [V]
+`Army_Disband` runs `County_RefreshEstimates` once before `Army_Destroy`, then `Labour_Allocate`, `Ration_Apply` and
+`County_RefreshEstimates` twice, so the men are dealt jobs at once. [V] C331.
 
 ### 8.7 What the shipped position means for all of this
 

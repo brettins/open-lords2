@@ -243,6 +243,7 @@ impl Kingdom {
             if done.free_archers > 0 {
                 self.raise_free_garrison(id as u8, done.free_archers);
             }
+            industry::finish_castle(&mut self.counties[id]);
         }
     }
 

@@ -87,7 +87,7 @@ pub fn attack_county(
                 [(difficulty as usize).min(levy::MILITIA_PERCENT_BY_DIFFICULTY.len() - 1)];
             levy::raise_defence(
                 t, map, counties, realms, units, names, county, percent, Defence::Militia, year,
-                explored,
+                explored, restore,
             )
         }
     } else {
@@ -104,7 +104,7 @@ pub fn attack_county(
                 let mode = if owner_is_human { Defence::HumanCounty } else { Defence::AiCounty };
                 levy::raise_defence(
                     t, map, counties, realms, units, names, county, levy::DEFENCE_PERCENT, mode, year,
-                    explored,
+                    explored, restore,
                 )
             }
         }

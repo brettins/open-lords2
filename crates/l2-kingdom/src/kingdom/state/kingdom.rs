@@ -329,20 +329,15 @@ impl Kingdom {
                 continue;
             }
             crate::labour::allocate(&mut self.counties[id]);
-            let share = crate::industry::weapon_shares(
+            crate::labour::estimate(
                 &self.tables,
-                &self.counties,
+                &mut self.counties,
                 self.county_count,
-                realm_id,
-            );
-            crate::field::refresh_estimates(
-                &mut self.counties[id],
+                &self.realms,
                 &self.campaign.map,
+                id,
                 season_next,
-                &self.tables,
                 self.options.advanced_farming,
-                &self.realms[realm_id as usize],
-                share,
                 self.options.quirks,
             );
         }

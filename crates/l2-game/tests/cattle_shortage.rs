@@ -54,11 +54,8 @@ fn his_county(game: &mut Game) -> usize {
 
 /// **All four readers of `+0xD4`, on the county that lost the sixteen cows.**
 ///
-/// **Ablation, run:** drop the `labour_wanted` write from
-/// `l2_kingdom::field::refresh_estimates` — red at claim 1, `Right` instead of
-/// `Short`. Drop it from `Kingdom::herd_season_tick` instead and the sibling
-/// test in `crates/l2-kingdom/tests/cattle.rs` is red where this one is green,
-///.
+/// Red when ablated: `herd_estimate` in `l2_kingdom::field::refresh_estimates`, at claim 1. Dropped from
+/// `l2_kingdom::land::herd_season_tick` instead, `crates/l2-kingdom/tests/cattle.rs` is red and this is not.
 #[test]
 fn the_understaffed_herd_is_drawn_short_everywhere_the_original_draws_it() {
     let Some(_assets) = assets() else {

@@ -3,8 +3,10 @@ use super::*;
 use super::basket::*;
 use super::tests::*;
 use crate::county::{County, MAX_COUNTIES};
+use crate::conquest::Restore;
 use crate::map::{flags, CampaignMap};
 use crate::math::pct;
+use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::{Tables, WEAPON_TYPE_COUNT};
 use crate::unit::{ArmyNames, TroopType, Unit, UnitKind, Units, TROOP_TYPES};
@@ -116,7 +118,8 @@ fn search_near(
 
 /// `Army_Create` (`0x004A9A9A`) — put a levy on the map.
 ///
-/// > **Three corrections to `docs/armies.md` §6.3, all `[V]`.**
+/// `hire` is the band `Mercenary_Hire` (`0x004AC7F3`) adds before the county's labour, ration and estimates are run
+/// twice; the happiness is charged after them. `[V]`
 #[allow(clippy::too_many_arguments)]
 pub fn create_army(
     t: &Tables,
@@ -127,7 +130,9 @@ pub fn create_army(
     names: &mut ArmyNames,
     basket: &LevyBasket,
     muster: Muster,
+    hire: Option<(&mut MercenaryBands, u8)>,
     explored: &mut crate::explore::Explored,
+    restore: Restore,
 ) -> Result<usize, LevyRefusal> {
     // `County_FindFree*Tile` searches around the county's **anchor**, not over
     // the county — C47, and see [`muster_tile`].
@@ -173,7 +178,18 @@ pub fn create_army(
         // transient; `+0x24` is the real population.
         county.population -= basket.total();
         county.army -= basket.total();
-
+    }
+    if let Some(realm) = realms.get_mut(muster.realm as usize) {
+        basket.consume_weapons(realm);
+    }
+    if let Some((bands, band)) = hire {
+        bands.hire(units, counties, realms, id, band);
+    }
+    crate::labour::recount_troops(t, units, counties, realms, restore);
+    for _ in 0..2 {
+        crate::labour::redeal(t, counties, realms, map, muster.county as usize, restore);
+    }
+    if let Some(county) = counties.get_mut(muster.county as usize) {
         if county.happiness < muster.happiness_cost {
             county.shown_army -= county.happiness;
             county.happiness = 0;
@@ -183,11 +199,6 @@ pub fn create_army(
         }
         county.levy_surcharge = crate::tables::LEVY_SURCHARGE;
     }
-    if let Some(realm) = realms.get_mut(muster.realm as usize) {
-        basket.consume_weapons(realm);
-    }
-    let realms_snapshot: [Realm; MAX_REALMS] = realms.clone();
-    units.recount_county_troops(counties, &realms_snapshot);
     crate::unit::refresh_wages(t, units, realms, muster.realm, 0);
     // ```c
     // if (g_localPlayer == realm) { FUN_0046E067(unit.x, unit.y, 6); Gfx_MarkAllDirty(); }
@@ -210,6 +221,7 @@ pub fn raise_defence(
     mode: Defence,
     year: i32,
     explored: &mut crate::explore::Explored,
+    restore: Restore,
 ) -> Option<usize> {
     let c = counties.get(county as usize)?;
     if c.population < DEFENCE_MIN_POPULATION {
@@ -250,7 +262,9 @@ pub fn raise_defence(
         names,
         &basket,
         Muster { realm, county, happiness_cost, year },
+        None,
         explored,
+        restore,
     )
     .ok()
 }
