@@ -46,9 +46,10 @@ pub const SPRITE_BANKS: [usize; 3] = [0x48, 0x60, 0x78];
 /// twenty-four frames at `0x90` are the last of `Sprite1a.pl8`'s 168.
 pub const MOB_SPRITE_BANK: usize = 0x90;
 
-/// `g_unitWalkFrames` (`0x004D6A78`), read out of `Lords2.exe`: four `i32`,
-/// `0, 1, 2, 1` — a three-frame walk played there and back.
-pub const UNIT_WALK_FRAMES: [usize; 4] = [0, 1, 2, 1];
+/// `g_unitWalkFrames` (`0x004D6A78`), read out of `Lords2.exe`: sixteen `i32`, `0, 1, 2, 1` four
+/// times, up to `g_merchantWalkFrames` 64 bytes on `[V]`. `Army_Tick` (`0x0046521F`) indexes it by
+/// `+0x1B` with no mask; `Unit_StepOnce` (`0x0046634D`) zeroes that on the eighth count `[V]`.
+pub const UNIT_WALK_FRAMES: [usize; 16] = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1];
 
 /// `g_merchantWalkFrames` (`0x004D6AB8`): six `i32`, `0 … 5` — a plain
 /// six-frame cycle, which is what makes a merchant's facing block six frames
@@ -165,9 +166,12 @@ impl TroopType {
     }
 }
 
-/// `g_troopStrengthWeight` (`0x004D6A18`) — what one man of each type is worth
-/// to [`Unit::strength_score`]
-pub const TROOP_STRENGTH_WEIGHT: [i32; TROOP_TYPES] = [2, 16, 8, 13, 9, 13, 22];
+/// `g_troopStrengthWeight` (`0x004D4B98`) — **eleven** entries, not seven.
+///
+/// `Army_StrengthScore` (`0x004AB2AA`) and `Battle_InitArmies` (`0x0047EFEE`) stop at the seven men
+/// types; `Skirmish_FillArmies` runs the whole width, so a skirmish's strength counts the four
+/// engines at 100, 100, 100 and 150. **[V]**, read out of the exe.
+pub const TROOP_STRENGTH_WEIGHT: [i32; 11] = [2, 16, 8, 13, 9, 13, 22, 100, 100, 100, 150];
 
 /// The mercenary band riding with an army — record fields `+0x195`, `+0x196`
 /// and `+0x197`.

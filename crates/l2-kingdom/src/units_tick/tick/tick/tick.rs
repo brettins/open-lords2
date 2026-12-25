@@ -117,7 +117,7 @@ impl Kingdom {
                 &mut self.realms,
                 o.against,
                 o.by,
-                o.amount.clamp(i8::MIN as i32, i8::MAX as i32) as i8,
+                o.amount,
             );
             out.offences.push(o);
         }

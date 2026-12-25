@@ -66,6 +66,7 @@ pub fn plaque(good: Good) -> Rect {
     }
 }
 
+/// `Screen_Merchant` (`0x00415FB7`, `00410000.c:2385`): its own `Ui_OkButton` call `[V]`.
 pub const STALL_OK: Rect = Rect::new(640 - 0x1C, 480 - 0x1C, 24, 24);
 
 

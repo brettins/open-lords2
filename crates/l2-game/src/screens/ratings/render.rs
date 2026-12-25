@@ -6,13 +6,6 @@ use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, Face, Pen};
 
-fn lord_name(ctx: &Ctx, realm: u8) -> String {
-    match ctx.game.player_names.get(realm as usize).map(|n| n.as_str()) {
-        Some(n) if !n.is_empty() => n.to_string(),
-        _ => format!("REALM {realm}"),
-    }
-}
-
 fn shield_frame(ctx: &Ctx, realm: u8) -> usize {
     let index = ctx.game.kingdom.realms.get(realm as usize).map_or(0, |r| r.shield_index);
     SHIELD_FRAME0 + index as usize
@@ -76,7 +69,9 @@ impl Screen for RatingsScreen {
         {
             let top = BLOCK_Y[b];
             pen.misc_frame(canvas, shield_frame(ctx, realm), SHIELD_X, top);
-            let name = lord_name(ctx, realm);
+            // Screen_BattleMasterRatings 0x00421707 draws `g_playerNames + realm * 0x2C`
+            // (`00420000.c:556`, `:579`), the string every other screen draws [V].
+            let name = crate::screens::message::lord_name(ctx, realm);
             // **[`Pen::body`] returns an absolute x, not a width** — see its
             // own doc comment and `docs/decisions.md` C61. These three lines
             // added it to `NAME_AT.0` a second time

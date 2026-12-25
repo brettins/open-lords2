@@ -14,7 +14,7 @@ use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen, TRAILING};
+use crate::shell::{font, Face, Pen, TRAILING};
 use crate::widget;
 
 /// One `L2.eng` string, from the install if it has one and from our own
@@ -75,17 +75,25 @@ pub(super) fn delta_value(pen: &Pen, canvas: &mut Canvas, y: i32, value: i32) {
     pen.body(canvas, VALUE_LEFT + TRAILING, y, &format!("{sign}{}", value.abs()), colour);
 }
 
-/// `Ui_DrawHappinessDelta` (`0x0041AC95`), whole:
+/// `Ui_DrawHappinessDelta` (`0x0041AC95`), whole: a bracket, `Ui_DrawDelta` (`0x00402E0C`) in mode
+/// 1, `g_miscCtySheet` frame `0x17`, a closing bracket. The delta's empty prefix (`DAT_004D4200`)
+/// still advances the pen [`TRAILING`] (`00400000.c:1191`), and a zero leads with `'@'`, a blank
+/// four pixels wide (`00400000.c:1381`) `[V]`.
+///
+/// The trade screen calls it only for ale with `g_alePreviewHappiness` (`0x0053E8C0`) non-zero;
+/// `Ale_PreviewGain` (`0x00435673`) writes that from the pending purchase, capped at
+/// `5 - county.aleHappinessGiven`.
 pub(crate) fn happiness_delta(pen: &Pen, canvas: &mut Canvas, x: i32, y: i32, value: i32) {
     let after_bracket = pen.body(canvas, x, y, "(", font::TEXT) - TRAILING;
     let colour = if value < 0 { font::HIGHLIGHT } else { font::TEXT };
-    let sign = match value.signum() {
-        -1 => "-",
-        1 => "+",
-        _ => "",
+    let lead = match value.signum() {
+        -1 => '-',
+        1 => '+',
+        _ => '@',
     };
+    let digits = value.abs();
     let face_x =
-        pen.body(canvas, after_bracket + TRAILING, y, &format!("{sign}{}", value.abs()), colour);
+        pen.number_in(Face::Body, canvas, after_bracket + TRAILING, y, digits, lead, "", colour);
     pen.misc_frame(canvas, FRAME_FACE, face_x, y - 2);
     pen.body(canvas, face_x + FACE_W, y, ")", font::TEXT);
 }

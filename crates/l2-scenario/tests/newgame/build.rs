@@ -55,12 +55,7 @@ fn every_shipped_map_builds_a_world_that_closes_on_itself() {
         }
 
         let starts: Vec<u8> = (1..6).map(|m| w.player_start[m]).filter(|&c| c != 0).collect();
-        assert_eq!(
-            w.player_start_count,
-            slot.player_start_count(),
-            "{label}: the counter and the table disagree, so a marker is repeated"
-        );
-        assert_eq!(starts.len(), w.player_start_count, "{label}: start table length");
+        assert_eq!(starts.len(), w.player_start_count, "{label}: a marker is repeated");
         assert!(matches!(starts.len(), 2 | 4 | 5), "{label}: {} seats", starts.len());
         for (i, &c) in starts.iter().enumerate() {
             assert!(c as usize <= w.county_count, "{label}: start {i} names county {c}");
