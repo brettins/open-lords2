@@ -8,20 +8,6 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, Face, Pen};
 use crate::widget;
 
-/// **`Ui_DrawBevelRect(x, y, w, h)` (`0x00403FDD`) — four lines and no fill**,
-/// top and right in palette `0x1F` and bottom and left in `0x10`.
-pub fn bevel_rect(canvas: &mut Canvas, x: i32, y: i32, w: i32, h: i32) {
-    const LIGHT: u8 = 0x1F;
-    const DARK: u8 = 0x10;
-    if w < 1 || h < 1 {
-        return;
-    }
-    canvas.fill_rect(x, y, w, 1, LIGHT);
-    canvas.fill_rect(x + w - 1, y, 1, h, LIGHT);
-    canvas.fill_rect(x, y + h - 1, w, 1, DARK);
-    canvas.fill_rect(x, y, 1, h, DARK);
-}
-
 pub fn row_plus(row: usize) -> Rect {
     Rect::new(BUTTON_X, BUTTON_Y[row.min(2)], BUTTON_DIM, BUTTON_DIM)
 }
@@ -192,7 +178,7 @@ impl Screen for SiegeScreen {
 
         // `Ui_DrawBevelRect` + `FUN_0040437D` + the caption, twice.
         for (r, index) in [(LIFT, LIFT_SIEGE), (PROCEED, PROCEED_LABEL)] {
-            bevel_rect(canvas, r.x, r.y, r.w, r.h);
+            crate::shell::bevel_rect(canvas, r.x, r.y, r.w, r.h);
             canvas.fill_rect(r.x + 1, r.y + 1, 0x62, 0x1A, BUTTON_FILL);
             p.eng(canvas, GROUP, index, r.x + BUTTON_LABEL_DX, BUTTON_LABEL_Y, font::TEXT);
         }

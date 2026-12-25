@@ -51,7 +51,7 @@ pub(crate) fn draw_frame(
     p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, BOX_SET);
     p.body_centred(canvas, COUNTY.0, COUNTY.1, COUNTY.2, &county_name(ctx, county), font::TEXT);
 
-    super::super::siege::bevel_rect(canvas, MEDALLION.x, MEDALLION.y, MEDALLION.w, MEDALLION.h);
+    crate::shell::bevel_rect(canvas, MEDALLION.x, MEDALLION.y, MEDALLION.w, MEDALLION.h);
 
     let sheet = p.assets.sheet(MEDALLION_SHEET);
     let blit = |canvas: &mut Canvas, frame: usize, x: i32, y: i32| {

@@ -274,7 +274,7 @@ impl Screen for TradeScreen {
         pen.window(canvas, PANEL.x, PANEL.y, 0x22, 0x10, 1);
         pen.ok_button(canvas, PANEL_OK.x, PANEL_OK.y, 0);
 
-        bevel_rect(canvas, ICON_WELL.x, ICON_WELL.y, ICON_WELL.w, ICON_WELL.h);
+        shell::bevel_rect(canvas, ICON_WELL.x, ICON_WELL.y, ICON_WELL.w, ICON_WELL.h);
         if let Some(f) = a.sheet(ICONS).and_then(|s| s.frame(self.good.id() - 1)) {
             canvas.blit(&f, ICON_AT.0, ICON_AT.1);
         }

@@ -81,6 +81,20 @@ pub fn inset_rect(canvas: &mut Canvas, x: i32, y: i32, w: i32, h: i32) {
     canvas.fill_rect(x, y, 1, h, BOTTOM_LEFT);
 }
 
+/// `Ui_DrawBevelRect` (`0x00403FDD`): [`inset_rect`] with its two colours exchanged,
+/// `0x1F` along the top and right edges, `0x10` along the bottom and left, no fill.
+pub fn bevel_rect(canvas: &mut Canvas, x: i32, y: i32, w: i32, h: i32) {
+    const TOP_RIGHT: u8 = 0x1F;
+    const BOTTOM_LEFT: u8 = 0x10;
+    if w < 1 || h < 1 {
+        return;
+    }
+    canvas.fill_rect(x, y, w, 1, TOP_RIGHT);
+    canvas.fill_rect(x + w - 1, y, 1, h, TOP_RIGHT);
+    canvas.fill_rect(x, y + h - 1, w, 1, BOTTOM_LEFT);
+    canvas.fill_rect(x, y, 1, h, BOTTOM_LEFT);
+}
+
 /// The recessed rectangle the setup pages put every menu item in —
 /// `FUN_00403EE4(x, y, w, h)`. **[D]** from its own body: the top and right
 /// edges are colour `0x35` and the bottom and left `0x28`, which is the
