@@ -146,3 +146,24 @@ fn an_army_raised_or_disbanded_in_autumn_holds_back_the_neighbours_seed() {
     w.disband(army, r);
     assert_eq!(w.counties[2].grain_available, 1_000 - seed);
 }
+
+/// `Army_RecountCountyTroops` (`0x004AD6C0`) calls `Grain_LabourEstimate` (`0x0044D374`) and `Herd_LabourEstimate`
+/// (`0x0044DD4D`) whole, so the neighbour's grain and cattle forecasts are worked out again too. `[V]`
+/// Red when ablated: `grain_preview` in `grain_estimate`, or `herd_preview` in `herd_estimate`.
+#[test]
+fn an_army_raised_next_door_works_the_forecasts_out_again() {
+    let r = Restore { county_count: 2, season_next: Season::Winter, ..R };
+    let mut w = world();
+    let n = &mut w.counties[2];
+    n.owner = 1;
+    n.population = 500;
+    n.pop_band = n.compute_pop_band();
+    n.ration_wanted = 3;
+    n.grain = 5_000;
+    n.herd = 20;
+    n.ration_split = 0;
+    (n.grain_change_expected, n.herd_change_expected, n.herd_deaths_expected) = (777, 777, 777);
+    w.raise_with(100, None, r);
+    let n = &w.counties[2];
+    assert_eq!((n.herd_eaten, n.grain_eaten, n.grain_change_expected, n.herd_deaths_expected, n.herd_change_expected), (0, 67, -67, 10, -10));
+}

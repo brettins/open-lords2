@@ -2,7 +2,7 @@ use crate::conquest::Restore;
 use crate::county::{County, MAX_COUNTIES};
 use crate::map::CampaignMap;
 use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::{Season, Tables, JOB_CATTLE_FARMING, JOB_GRAIN_FARMING};
+use crate::tables::{Season, Tables};
 use crate::unit::Units;
 use l2_net::Quirks;
 
@@ -39,15 +39,8 @@ pub fn recount_troops(
     let sowing = crate::ration::Sowing::new(r.season_next, r.advanced_farming).with_quirks(r.quirks);
     for county in counties.iter_mut().take(r.county_count + 1).skip(1) {
         crate::ration::preview(t, county, r.armies_eat, sowing);
-        if let Some(grain) = crate::land::grain_labour_estimate(t, county, r.season_next, r.advanced_farming, r.quirks) {
-            county.labour_wanted[JOB_GRAIN_FARMING] = grain.wanted;
-            county.labour_useful[JOB_GRAIN_FARMING] = grain.useful;
-        }
-        if county.pop_band != 0 {
-            let herd = crate::land::herd_labour_estimate(t, county, r.season_next as u8);
-            county.labour_wanted[JOB_CATTLE_FARMING] = herd.wanted;
-            county.labour_useful[JOB_CATTLE_FARMING] = herd.useful;
-        }
+        crate::land::grain_estimate(t, county, r.season_next, r.advanced_farming, r.quirks);
+        crate::land::herd_estimate(t, county, r.season_next.index());
     }
 }
 

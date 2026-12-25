@@ -35,14 +35,7 @@ impl Kingdom {
             &mut self.campaign.map,
         );
 
-        if self.counties[county].pop_band != 0 {
-            let herd =
-                crate::land::herd_labour_estimate(&self.tables, &self.counties[county], season_next);
-            let c = &mut self.counties[county];
-            c.labour_wanted[crate::tables::JOB_CATTLE_FARMING] = herd.wanted;
-            c.labour_useful[crate::tables::JOB_CATTLE_FARMING] = herd.useful;
-        }
-        crate::land::herd_preview(&self.tables, &mut self.counties[county], season_next);
+        crate::land::herd_estimate(&self.tables, &mut self.counties[county], season_next);
 
         self.counties[county].labour_wanted[crate::tables::JOB_FIELD_RECLAMATION] =
             crate::county::LABOUR_NO_FLOOR;

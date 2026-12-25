@@ -132,16 +132,7 @@ impl Kingdom {
         for id in 1..=self.county_count {
             land::grain_season_tick(&self.tables, &mut self.counties[id], season, advanced, quirks);
             land::grain_repaint_fields(id, &self.counties[id], season, quirks, &mut self.campaign.map);
-            if let Some(grain) = land::grain_labour_estimate(
-                &self.tables,
-                &self.counties[id],
-                season_next,
-                advanced,
-                quirks,
-            ) {
-                self.counties[id].labour_wanted[crate::tables::JOB_GRAIN_FARMING] = grain.wanted;
-                self.counties[id].labour_useful[crate::tables::JOB_GRAIN_FARMING] = grain.useful;
-            }
+            land::grain_estimate(&self.tables, &mut self.counties[id], season_next, advanced, quirks);
         }
     }
 
@@ -171,12 +162,6 @@ impl Kingdom {
                 &mut self.counties[id],
                 &mut self.campaign.map,
             );
-            if self.counties[id].pop_band != 0 {
-                let herd =
-                    land::herd_labour_estimate(&self.tables, &self.counties[id], self.season_next);
-                self.counties[id].labour_wanted[crate::tables::JOB_CATTLE_FARMING] = herd.wanted;
-                self.counties[id].labour_useful[crate::tables::JOB_CATTLE_FARMING] = herd.useful;
-            }
         }
     }
 

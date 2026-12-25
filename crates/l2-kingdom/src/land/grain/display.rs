@@ -127,6 +127,21 @@ pub fn grain_preview(
     };
 }
 
+/// `Grain_LabourEstimate` (`0x0044D374`) whole: [`grain_labour_estimate`] stored in labour record 0, and [`grain_preview`]. `[V]`
+pub fn grain_estimate(
+    t: &Tables,
+    county: &mut County,
+    season_next: Season,
+    advanced_farming: bool,
+    quirks: Quirks,
+) {
+    if let Some(grain) = grain_labour_estimate(t, county, season_next, advanced_farming, quirks) {
+        county.labour_wanted[crate::tables::JOB_GRAIN_FARMING] = grain.wanted;
+        county.labour_useful[crate::tables::JOB_GRAIN_FARMING] = grain.useful;
+    }
+    grain_preview(t, county, season_next, advanced_farming, quirks);
+}
+
 /// `Grain_LabourEstimate` (`0x0044D374`) — the **grain** ceiling, for the
 /// season the sowing happens in.
 ///
