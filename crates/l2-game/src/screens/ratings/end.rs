@@ -63,7 +63,7 @@ pub fn ending_of(c: Option<l2_sim::runner::Conclusion>, local_side: u8) -> Endin
     let local_lost = c.winner != local_side;
     match c.cause {
         l2_sim::runner::End::Withdrawal => Ending::Withdrew { local: local_lost },
-        // `DAT_0053EF5C == g_localPlayer`: the local muster is `SIDE_A` when he attacks (skirmish_start.rs).
+        // `DAT_0053EF5C == g_localPlayer`: the local muster is `SIDE_A` when he defends (skirmish_start.rs).
         l2_sim::runner::End::BrokeIn => Ending::CastleFell { local: local_side == l2_sim::SIDE_A },
         _ => Ending::Fought,
     }

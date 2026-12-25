@@ -331,8 +331,7 @@ pub struct LiveBattle {
     /// of a battle reads it three times, to skip the castle-damage record, the
     /// casualty write-back and the return to the campaign — there is no
     /// campaign behind a skirmish for any of the three to reach. Ours is
-    /// raised by `SetupScreen::go_skirmish` and **read nowhere yet**: none of
-    /// the three ends of a battle is built.
+    /// raised by `SetupScreen::go_skirmish` and read by `BattlefieldScreen::settle`.
     pub skirmish: bool,
     pub conclusion: Option<Conclusion>,
     /// The player asked for the rest of the battle to be calculated — the

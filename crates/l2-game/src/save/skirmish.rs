@@ -23,7 +23,7 @@ pub(super) fn encode(game: &Game, out: &mut Canonical) {
     out.option(book, |c, book| {
         c.u8(book.local_side());
         for army in [book.last.mine.0, book.last.theirs.0] {
-            army.troops.iter().for_each(|&n| c.i32(n));
+            army.troops.iter().for_each(|&n| c.i16(n as i16));
         }
     });
     out.end_section();
@@ -49,10 +49,11 @@ pub(super) fn decode(input: &mut Reader<'_>, game: &mut Game, version: u32) -> R
     Ok(())
 }
 
+/// `g_units` `+0x16C`: `i16` counts.
 fn troops(input: &mut Reader<'_>) -> Result<[i32; COLUMNS], CodecError> {
     let mut out = [0; COLUMNS];
     for n in &mut out {
-        *n = input.i32()?;
+        *n = i32::from(input.i16()?);
     }
     Ok(out)
 }
