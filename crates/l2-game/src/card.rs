@@ -7,6 +7,10 @@ use pixels::wgpu;
 
 const UNIFORM_BYTES: u64 = 32;
 
+/// [D] #298: runs of blocks with at most this many unused rows between them go up as one
+/// copy, since each copy costs a call; 8 is a guess, not measured.
+const GAP: usize = 8;
+
 /// One frame to show: `k` screen pixels a logical one, `origin` its top-left on the
 /// target, `shown` the logical columns not blacked (`Machine::shown`).
 pub(crate) struct Shot<'a> {
@@ -52,13 +56,46 @@ fn texture(device: &wgpu::Device, w: usize, h: usize, format: wgpu::TextureForma
 }
 
 fn write(queue: &wgpu::Queue, t: &wgpu::Texture, bytes: &[u8], texel: u32) {
-    let size = t.size();
+    write_rect(queue, t, bytes, texel, (0, 0, t.width(), t.height()));
+}
+
+/// #298: `bytes` is the whole texture; `x1`, `y1` exclusive.
+fn write_rect(queue: &wgpu::Queue, t: &wgpu::Texture, bytes: &[u8], texel: u32, (x0, y0, x1, y1): (u32, u32, u32, u32)) {
+    let stride = t.width() * texel;
     queue.write_texture(
-        wgpu::TexelCopyTextureInfo { texture: t, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+        wgpu::TexelCopyTextureInfo {
+            texture: t,
+            mip_level: 0,
+            origin: wgpu::Origin3d { x: x0, y: y0, z: 0 },
+            aspect: wgpu::TextureAspect::All,
+        },
         bytes,
-        wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(size.width * texel), rows_per_image: Some(size.height) },
-        size,
+        wgpu::TexelCopyBufferLayout { offset: (y0 * stride + x0 * texel) as u64, bytes_per_row: Some(stride), rows_per_image: None },
+        wgpu::Extent3d { width: x1 - x0, height: y1 - y0, depth_or_array_layers: 1 },
     );
+}
+
+/// #298: rectangles `(x0, y0, x1, y1)` covering the `true` blocks of `on`, `w` a row, top to bottom.
+fn used(on: &[bool], w: usize) -> Vec<(usize, usize, usize, usize)> {
+    let mut out: Vec<(usize, usize, usize, usize)> = Vec::new();
+    for (y, row) in on.chunks_exact(w).enumerate().filter(|(_, row)| row.contains(&true)) {
+        let x0 = row.iter().position(|&b| b).unwrap();
+        let x1 = row.iter().rposition(|&b| b).unwrap() + 1;
+        match out.last_mut().filter(|r| y <= r.3 + GAP) {
+            Some(r) => *r = (r.0.min(x0), r.1, r.2.max(x1), y + 1),
+            None => out.push((x0, y, x1, y + 1)),
+        }
+    }
+    out
+}
+
+/// #298: uploads `used(on)`, `s` x `s` texels a block. card.wgsl reads a plane only where
+/// the mask names it; the rest may be stale.
+fn write_used(queue: &wgpu::Queue, t: &wgpu::Texture, bytes: &[u8], on: &[bool], s: usize) {
+    for (x0, y0, x1, y1) in used(on, t.width() as usize / s) {
+        let texels = |blocks: usize| (blocks * s) as u32;
+        write_rect(queue, t, bytes, 1, (texels(x0), texels(y0), texels(x1), texels(y1)));
+    }
 }
 
 impl Card {
@@ -195,11 +232,11 @@ impl Card {
         let p = self.planes(device, c);
         write(queue, &p.frame, &c.pixels, 1);
         write(queue, &p.mask, &mask, 1);
-        if let Some(s) = sharp.filter(|s| s.on.contains(&true)) {
-            write(queue, &p.hi, &s.hi, 1);
+        if let Some(s) = sharp {
+            write_used(queue, &p.hi, &s.hi, &s.on, l2_view::sharp::SCALE);
         }
-        if let Some(f) = fine.filter(|f| f.on.contains(&true)) {
-            write(queue, &p.far, &f.plane.pixels, 1);
+        if let Some(f) = fine {
+            write_used(queue, &p.far, &f.plane.pixels, &f.on, l2_view::fine::FINE);
         }
         self.mask = mask;
         let mut rgba = [0u8; 256 * 4];
