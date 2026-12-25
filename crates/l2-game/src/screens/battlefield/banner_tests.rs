@@ -25,7 +25,7 @@ fn a_skirmish_keep_flies_the_defending_realms_shield() {
     assert_eq!(BattlefieldScreen::new().banner_of(&ctx), Some((4, 0)));
 }
 
-/// `FUN_004B1310` greys through the live palette: `Palette_Set(0x5675A0)` in a siege.
+/// `FUN_004B1310` greys through the live palette: `Palette_Set(0x5675A0)` in a siege. [V]
 /// Ablate `ground.palette()` in `battle_grey` (the field's for both): the two tables are equal.
 #[test]
 fn a_siege_greys_through_its_own_palette() {

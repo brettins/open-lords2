@@ -206,7 +206,7 @@ pub(super) fn draw_banner_plates(
         }
         if layout.slots < crate::battlefield::BANNERS_MANY.slots {
             let dx = if men < 0x65 { 0x14 } else { 0xC };
-            // 0x20, the men counts' white (`FUN_00423530`): 0x3F is unreadable on the grey.
+            // 0x20, the men counts' white (`FUN_00423530` [V]): 0x3F is unreadable on the grey.
             let pen = if part_of.is_some() { 0x20 } else { font::TEXT };
             p.body(canvas, r.x + dx, r.y + 2, &men.to_string(), pen);
             if let Some(all) = part_of {
