@@ -375,7 +375,7 @@ mod tests {
         }
     }
 
-    /// #437: Enhanced before B94, a view row changed, then saved by a build that wrote `Experience=Custom` and no `FixesFrom=`. Ablation: make the `Written::Custom` arm of `carry_to` `false`.
+    /// #437. Ablation: make the `Written::Custom` arm of `carry_to` `false`.
     #[test]
     fn a_custom_file_from_before_the_key_gets_the_fixes_it_missed() {
         for list in [BEFORE_B94, BEFORE_B300] {

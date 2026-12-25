@@ -13509,9 +13509,9 @@ within today's gets today's, whatever the view rows and the controls say, and on
 `FixesFrom=Custom` is left alone. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
 With `Experience=Custom` or no `Experience=`, the list is taken as Enhanced's only when it is exactly one of the three
 in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a view row or the controls differ from Enhanced's too.
-`[D]` Both guess where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
-switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose view row was
-changed and changed back before `FixesFrom=` existed reads the same, and misses the fix.
+`[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
+switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
+was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
 A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
