@@ -1294,9 +1294,15 @@ then raw bytes piped. The alphabet is `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 32 sym
 | Joiner | `JOIN 1 ABCDEF` | `OK` once paired, then bytes; `NO unknown code`; `NO host did not answer` after 10 s; `NO too many waiting` past 4 |
 | Host, a *new* connection per joiner | `ACCEPT 1 <token>` | `OK`, then bytes; `NO unknown token` |
 
+Behind a proxy (`--proxy-protocol`) a PROXY v1 line of at most 107 bytes comes first (#14).
 Anything else, an over-long line or an unknown version is closed without an answer. Limits:
-256 live codes, 4 joiners waiting on one code (the game seats 5), 64 KiB buffered per
-direction (one buffer, `write_all` before the next read). The pair closes when either side
+4 joiners waiting on one code (the game seats 5), 64 KiB buffered per
+direction (one buffer, `write_all` before the next read), and per address 4 live codes, 36 open
+connections and one new connection a second after a burst of 36; 768 connections and 256 codes
+in all (C331; `tools/relay/README.md` *Limits per address*). A host past a code
+limit is told `NO too many games from your address` or `NO too many games`; a connection past
+its address's limit `NO too many connections from your address`; past 768 it is closed without an
+answer. A pair with no bytes either way for an hour is closed. The pair closes when either side
 does. The binary logs one line per event, `code issued`, `join`, `pair`, `close`, with the
 code and the host's IP; never a token, never a game byte.
 
