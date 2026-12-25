@@ -258,6 +258,16 @@ impl<'a> Pen<'a> {
                 Some(f) => x + f.draw(canvas, x, y, s, &self.style(colour)) + TRAILING,
                 None => l2_view::text::draw(canvas, x, y, s, self.fallback(colour)) + TRAILING,
             },
+            Face::Ten => {
+                debug_assert!(
+                    !s.chars().any(|c| c.is_ascii_alphabetic()),
+                    "{s:?} drawn in Font_10.pl8, whose letters are 2x2 stubs: words on the strip are g_fontSmall"
+                );
+                match self.face(face) {
+                    Some(f) => x + f.draw_dropped(canvas, x, y, s, colour) + TRAILING,
+                    None => l2_view::text::draw(canvas, x, y, s, colour) + TRAILING,
+                }
+            }
         }
     }
 
@@ -267,6 +277,7 @@ impl<'a> Pen<'a> {
             Face::Heading => self.assets.heading.as_ref(),
             Face::Eight => self.assets.eight.as_ref(),
             Face::Small => self.assets.small.as_ref(),
+            Face::Ten => self.assets.ten.as_ref(),
         }
     }
 

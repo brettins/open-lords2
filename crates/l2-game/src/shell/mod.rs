@@ -245,6 +245,11 @@ pub enum Face {
     Eight,
     /// `Fntl2_9.pl8`, `g_fontSmall` 0x005C9A90; #276.
     Small,
+    /// `Font_10.pl8`, `&g_font10`. All nine call sites in the image are inside the jobs
+    /// plate's eight row painters, and each of those sets `g_dropShadow = 1` on entry with
+    /// `DAT_005AEA40` already clear, so [`Pen::text_in`] draws it dropped
+    /// ([`font::DROP_SHADOW_COLOUR`]). **[V]**
+    Ten,
 }
 
 /// `L2.eng` group 26, `Ui_DrawYear`'s era: index 0 *"BC"*, index 1 *"AD"*.
