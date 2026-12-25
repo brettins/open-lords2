@@ -144,7 +144,7 @@ impl Screen for BattlePromptScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let Some(q) = BattlePromptScreen::question(ctx) else { return };
-        let p = pen(ctx);
+        let p = Pen::for_screen(ctx);
         draw_frame(ctx, canvas, q.county, q.attacker_owner, q.defender_owner, q.is_siege);
 
         let heading = if q.is_siege { 7 } else { 0 };

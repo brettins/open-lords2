@@ -15,12 +15,18 @@ use crate::screens::setup::SetupPage;
 use crate::shell::{self, font, Pen};
 
 pub const BOX: (i32, i32, i32, i32) = (0x80, 0xA0, 0x12, 9);
-const TEXT_X: i32 = 0x90;
-const TEXT_W: i32 = 0x12 * 16 - 0x20;
+pub(super) const INSET: i32 = 0x10;
+const TEXT_X: i32 = BOX.0 + INSET;
+pub(super) const TEXT_W: i32 = BOX.2 * 16 - 2 * INSET;
 const HEAD_Y: i32 = 0xB8;
-const BUTTON_H: i32 = 0x18;
+pub(super) const BUTTON_H: i32 = 0x18;
 const ROWS_Y: i32 = 0xD8;
-const ROW_STEP: i32 = 0x1C;
+pub(super) const ROW_STEP: i32 = 0x1C;
+
+/// `[D]` ours: the body font's line height in the network boxes, 10 with no font.
+pub(super) fn line(ctx: &Ctx) -> i32 {
+    ctx.assets.shell.body.as_ref().map_or(10, |f| f.line)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leaving {
@@ -174,13 +180,7 @@ impl Screen for LeaveScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         let (x, y, cols, rows) = BOX;
         pen.window(canvas, x, y, cols, rows, 1);
         for (i, line) in LeaveScreen::lines(ctx).iter().enumerate() {

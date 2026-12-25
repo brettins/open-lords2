@@ -47,7 +47,7 @@ pub(crate) fn draw_frame(
     b_owner: u8,
     is_siege: bool,
 ) {
-    let p = pen(ctx);
+    let p = Pen::for_screen(ctx);
     p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, BOX_SET);
     p.body_centred(canvas, COUNTY.0, COUNTY.1, COUNTY.2, &county_name(ctx, county), font::TEXT);
 
@@ -80,7 +80,7 @@ pub(crate) fn draw_roster(
     b: (&Roster, Option<&Roster>),
     totals: (i32, i32),
 ) {
-    let p = pen(ctx);
+    let p = Pen::for_screen(ctx);
     let ink = &ctx.assets.ink;
     for (row, troop) in ALL_TROOP_TYPES.iter().enumerate() {
         let y = ROSTER_Y + row as i32 * ROW_PITCH + 4;

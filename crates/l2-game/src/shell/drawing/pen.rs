@@ -11,6 +11,17 @@ use eng::Eng;
 use font::Font;
 
 impl<'a> Pen<'a> {
+    /// `Ui_DrawText` (`0x00402637`) as most screens call it: the [`font::SHADOW`] emboss, no drop capital.
+    pub fn for_screen(ctx: &'a crate::screen::Ctx) -> Pen<'a> {
+        Pen {
+            assets: &ctx.assets.shell,
+            ink: &ctx.assets.ink,
+            chrome: ctx.assets.chrome.as_ref(),
+            shadow: Some(font::SHADOW),
+            caps: None,
+        }
+    }
+
     /// The same pen with the emboss switched off — `DAT_005AEA40 = 1`, which
     /// is what the front end sets around every menu item and body line.
     pub fn flat(&self) -> Pen<'a> {
