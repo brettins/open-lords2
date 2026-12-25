@@ -49,3 +49,18 @@ fn a_band_whose_army_loses_the_autocalc_is_free_for_hire() {
         assert_eq!((lost.men, lost.mercenaries.is_none()), (0, true));
     }
 }
+
+/// `004a0000.c:4642`: a band at 0 men waits for `Army_Destroy`. Ablation: the `mercenary_men() != 0` test in `auto_resolve`.
+#[test]
+fn a_band_at_no_men_is_not_released_by_the_autocalc() {
+    let (mut counties, mut realms) = world();
+    let mut units = Units::new();
+    let mut bands = MercenaryBands::init(14);
+    let a = army(&mut units, 2, false, &[(TroopType::Knight, 1000)]);
+    let d = army(&mut units, 1, true, &[(TroopType::Peasant, 10)]);
+    assert!(bands.hire(&mut units, &mut counties, &mut realms, d, 5));
+    units.get_mut(d).unwrap().mercenaries.as_mut().unwrap().men = 0;
+
+    auto_resolve(&mut units, &mut bands, a, d, None).unwrap();
+    assert_eq!(bands.get(5).unwrap().hired_by, d as u16);
+}
