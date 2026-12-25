@@ -6,23 +6,25 @@ use l2_game::screens::{confirm::Ask, info, options::Page};
 use l2_game::turn_clock::{passes_the_minimap_press, screen_byte, PASSES_THE_MINIMAP_PRESS};
 use l2_game::Game;
 use l2_kingdom::{Unit, UnitKind};
+use l2_view::canvas::Clip;
+use l2_view::chrome::minimap_hit_area;
 
-/// `Minimap_Click` (`0x0043253A`, `00430000.c:272-277`): `0x1E0..=0x25F`, `0x19..=0x98`.
-const RASTER: Rect = Rect::new(0x1E0, 0x19, 0x80, 0x80);
+/// `Minimap_Click` (`0x0043253A`, `00430000.c:272-277`).
+const RASTER: Clip = minimap_hit_area();
 
 fn meets_the_raster(r: Rect) -> bool {
-    r.x < RASTER.x + RASTER.w && RASTER.x < r.x + r.w && r.y < RASTER.y + RASTER.h && RASTER.y < r.y + r.h
+    r.x < RASTER.x1 && RASTER.x0 < r.x + r.w && r.y < RASTER.y1 && RASTER.y0 < r.y + r.h
 }
 
-/// The press-taking tables `Screen_HandleInput` (`0x004BA9C8`) and `Screen_FrameInput`'s arms run before the
+/// The tables `Screen_HandleInput` (`0x004BA9C8`) and `Screen_FrameInput`'s arms run before the
 /// epilogue on the twelve screens of [`PASSES_THE_MINIMAP_PRESS`]: `(g_screenId, table, records, x, y, widget)`.
-/// `0x1C`, `0x25` and `0x2E` have none. `0x04`'s y offset is `DAT_00553D2C << 4`; 0 here, its x alone clears.
+/// `0x1C`, `0x25` and `0x2E` have none. `0x04`'s rows slide with `DAT_00553D2C` (`00430000.c:4642`), so x alone is asked.
 const TABLES: [(u8, u32, usize, i32, i32, bool); 14] = [
     (0x0F, 0x004D_CA10, 6, 0, 0x18, false),
-    (0x11, 0x004D_D388, 18, 0, 0, true),
+    (0x11, super::SPLIT_TABLE, 18, 0, 0, true),
     (0x1D, 0x004D_DF10, 6, 0, 0, true),
     (0x1D, 0x004D_CB18, 2, 0, 0, false),
-    // All fourteen `Ui_OpenConfirm` (`0x0040E6F2`) calls pass (0xA0, 0xA0).
+    // All thirteen `Ui_OpenConfirm` (`0x0040E6F2`) calls pass (0xA0, 0xA0).
     (0x1E, 0x004D_D310, 2, 0xA0, 0xA0, true),
     (0x31, 0x004D_DCE8, 3, 0, 0, true),
     (0x39, 0x004D_DC10, 4, 0, 0, true),
@@ -36,7 +38,7 @@ const TABLES: [(u8, u32, usize, i32, i32, bool); 14] = [
     (0x04, 0x004D_C5A8, 3, 0, 0, false),
 ];
 
-/// #448: no control of the original's is over the raster, so its order (tables, arm, epilogue) shows nowhere.
+/// #448: no table record of the original's is over the raster.
 /// Ablation: `0x11`'s x offset 0 → 0xE0 puts `SplitScreen_ToParent` on it.
 #[test]
 fn no_table_of_the_originals_reaches_the_raster() {
@@ -46,8 +48,7 @@ fn no_table_of_the_originals_reaches_the_raster() {
         for i in 0..records {
             let r = if is_widget { super::widget(&t, i, (dx, dy)) } else { super::hotspot(&t, i, (dx, dy)) };
             assert!(r.w > 0 && r.h > 0, "0x{id:02X} {va:#010X} record {i} is empty: {r:?}");
-            // `0x04`'s rows slide down the panel with its text, so its columns alone are asked.
-            let r = if id == 0x04 { Rect::new(r.x, RASTER.y, r.w, r.h) } else { r };
+            let r = if id == 0x04 { Rect::new(r.x, RASTER.y0, r.w, r.h) } else { r };
             assert!(!meets_the_raster(r), "0x{id:02X} {va:#010X} record {i}: {r:?}");
         }
     }
@@ -98,7 +99,7 @@ fn takes(id: ScreenId, g: &mut Game, a: &Assets, (x, y): (i32, i32)) -> bool {
 
 /// #448: `Machine::minimap_press` asks the raster before the screen's `handle`, where `Screen_FrameInput`
 /// (`0x0042FF10`) runs the screen's tables and arm first (`00420000.c:6788`, `:7702`). Nothing shows it while no
-/// control of a screen that passes the press is over the raster. A wider frame only moves the raster right of a
+/// control of a screen that passes the press but `0x2E` is over the raster. A wider frame only moves the raster right of a
 /// `Centred` box (C296), so x 480..640 in the box's own columns is every size.
 /// `0x2E` takes any press, and the epilogue then writes `g_screenId = 0` over its `0x2F` (`:7500`, `:7709`).
 /// Ablation: `divide::PARENT_BUTTON_X` 256 → 496.
@@ -116,14 +117,14 @@ fn no_screen_that_passes_the_press_has_a_control_over_the_raster() {
         if id == ScreenId::Ratings {
             continue;
         }
-        let over = (RASTER.x..640)
+        let over = (RASTER.x0..640)
             .step_by(8)
-            .flat_map(|x| (RASTER.y..RASTER.y + RASTER.h).step_by(8).map(move |y| (x, y)))
+            .flat_map(|x| (RASTER.y0..RASTER.y1).step_by(8).map(move |y| (x, y)))
             .find(|&at| takes(id, &mut g, &a, at));
         assert_eq!(over, None, "{id:?} has a control under the minimap: the order of the two now shows");
 
         // The probe sees a control where there is one; `0x1C` answers a release alone (`:7525`).
-        let seen = (0..RASTER.x)
+        let seen = (0..RASTER.x0)
             .step_by(8)
             .flat_map(|x| (24..480).step_by(8).map(move |y| (x, y)))
             .any(|at| takes(id, &mut g, &a, at));
