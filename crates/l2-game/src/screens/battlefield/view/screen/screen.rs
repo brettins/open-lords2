@@ -186,8 +186,8 @@ impl Screen for BattlefieldScreen {
                 if live.is_modern() {
                     live.pointer = (x, y);
                     live.update_hover();
-                    // A quick second press on an icon is a press on the icon now there.
-                    let _ = live.m_click_banner(x, y, shift, ctrl) || live.m_double_click(shift);
+                    // [I] ours, issue 205: `FUN_0043C2A9` loses a quick second press on an icon.
+                    let _ = mode == Mode::Field && live.m_click_banner(x, y, shift, ctrl) || live.m_double_click(shift);
                 } else {
                     live.double_click_field(x, y);
                 }

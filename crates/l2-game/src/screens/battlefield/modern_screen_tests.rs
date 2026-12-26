@@ -115,6 +115,7 @@ fn a_box_dragged_onto_the_panel_keeps_its_men_in_both_schemes() {
 }
 
 /// Ablate `m_click_banner` in the `Event::DoubleClick` arm: the second of two quick clicks is lost.
+/// Ablate `mode == Mode::Field` there: the icon answers behind the outcome box.
 #[test]
 fn two_quick_shift_clicks_on_an_icon_drop_two_units() {
     let mut g = game(BattleControls::Modern);
@@ -131,5 +132,10 @@ fn two_quick_shift_clicks_on_an_icon_drop_two_units() {
     let mut ctx = Ctx { game: &mut g, assets: &assets };
     s.handle(Event::Click { x, y }, &mut ctx);
     s.handle(Event::DoubleClick { x, y }, &mut ctx);
-    assert_eq!(g.battle.as_deref().expect("a battle").banner_tiles().len(), icons - 2);
+    let b = g.battle.as_deref_mut().expect("a battle");
+    assert_eq!(b.banner_tiles().len(), icons - 2);
+    b.select_all();
+    b.mode = crate::battlefield::Mode::Outcome;
+    s.handle(Event::DoubleClick { x, y }, &mut Ctx { game: &mut g, assets: &assets });
+    assert_eq!(g.battle.as_deref().expect("a battle").banner_tiles().len(), icons);
 }

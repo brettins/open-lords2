@@ -172,7 +172,7 @@ pub(super) fn draw_column_chrome(
 ///
 /// **[V]** on the caller set.
 ///
-/// `[I]` ours, issue 205: a Modern icon is a whole unit, and [`draw_pips`] says how much is held.
+/// `[I]` ours, issue 205: a Modern icon is a whole unit.
 pub(super) fn draw_banner_plates(
     canvas: &mut Canvas,
     p: &Pen,
@@ -224,7 +224,7 @@ pub(crate) fn draw_pips(canvas: &mut Canvas, r: Rect, held: i32, all: i32) {
         }
         return;
     }
-    let w = if held == all { room } else { (room * held / all.max(1)).clamp(1, room - 1) };
+    let w = (room * held / all.max(1)).max(1);
     canvas.fill_rect(x - 1, y - 1, room + 2, 5, back);
     canvas.fill_rect(x, y, room, 3, dim);
     canvas.fill_rect(x, y, w, 3, lit);

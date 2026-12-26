@@ -41,7 +41,7 @@ fn a_siege_greys_through_its_own_palette() {
     assert!(grey != battle_grey(&assets, Ground::Field), "the two palettes differ");
 }
 
-/// Ablate the `clamp` in `draw_pips`: one of 40 held lights nothing, or 39 of 40 the whole bar.
+/// Ablate `.max(1)` on the bar in `draw_pips`: one of 40 held lights nothing.
 #[test]
 fn a_unit_too_big_for_pips_gets_a_bar_that_is_full_only_when_all_are_held() {
     let r = crate::battlefield::BANNERS_MANY.rect(0);
