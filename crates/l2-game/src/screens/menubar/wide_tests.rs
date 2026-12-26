@@ -64,6 +64,7 @@ fn boxes_over_the_wide_map_centre_on_its_map_area() {
         ScreenId::Options(Page::Display),
         ScreenId::SaveLoad(Mode::Save),
         ScreenId::Help,
+        ScreenId::BattleKeys,
         ScreenId::About,
         ScreenId::Leave,
         ScreenId::BattlePrompt,

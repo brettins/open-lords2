@@ -234,6 +234,9 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | click a tile in the right column | only that unit's held men; with Shift, drops them |
 | left click the ground | nothing |
 
+**The list in the game** (issue 205): Help ▸ *Battle controls*, a row a Modern battle alone has, opens
+the main gestures and keys of §6, `screens/battle_keys.rs`. A key added there is added to the list.
+
 lords2-hd's Modern scheme selects whole groups on a click and has no way to hold part of one.
 
 ## 7. Risks, and what this leaves alone

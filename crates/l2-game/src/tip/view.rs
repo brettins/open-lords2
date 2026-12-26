@@ -60,6 +60,7 @@ pub fn screen_byte(id: ScreenId, game: &Game) -> Option<u8> {
         S::Menu
         | S::Index
         | S::Experience(_)
+        | S::BattleKeys
         | S::Message
         | S::County(..)
         | S::Setup(_)
