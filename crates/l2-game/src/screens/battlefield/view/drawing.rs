@@ -208,11 +208,11 @@ pub(super) fn draw_banner_plates(
 }
 
 /// Black, white and a dim grey of the battle palettes' grey ramp, `0x20` to `0x3F` (`FUN_004B1310` [V]).
-pub(crate) const PIP_INKS: [u8; 3] = [0x3F, 0x20, 0x35];
+const PIP_INKS: [u8; 3] = [0x3F, 0x20, 0x35];
 
 /// One pip a figure of the unit along the icon's foot, the held ones white; a unit too big for
 /// 2-pixel pips gets one bar in the same proportion. `[I]` ours, issue 205.
-fn draw_pips(canvas: &mut Canvas, r: Rect, held: i32, all: i32) {
+pub(crate) fn draw_pips(canvas: &mut Canvas, r: Rect, held: i32, all: i32) {
     let [back, lit, dim] = PIP_INKS;
     let (x, y, room) = (r.x + 3, r.y + r.h - 6, r.w - 6);
     let pitch = (room + 1) / all.max(1);

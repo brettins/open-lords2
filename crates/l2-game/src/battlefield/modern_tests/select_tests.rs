@@ -133,10 +133,31 @@ fn icons_stand_by_type_and_ctrl_click_holds_the_type() {
     assert!(kinds.windows(2).all(|w| w[0] <= w[1]) && kinds[0] != kinds[kinds.len() - 1], "{kinds:?}");
     let slot = (0..kinds.len()).find(|&s| kinds.iter().filter(|&&k| k == kinds[s]).count() > 1).expect("two of a type");
     let r = BannerLayout::for_count(tiles.len()).rect(slot);
-    let want: Vec<u8> = b.sel.iter().copied().filter(|&m| troop(&b, m as usize) == kinds[slot]).collect();
+    let all = b.sel.clone();
+    let of_kind = |b: &LiveBattle, m: u8| troop(b, m as usize) == kinds[slot];
+    let mut want: Vec<u8> = all.iter().copied().filter(|&m| of_kind(&b, m)).collect();
+    want.sort();
     assert!(b.m_click_banner(r.x + 1, r.y + 1, false, true));
-    assert_eq!(b.sel.len(), want.len());
-    assert!(b.sel.iter().all(|m| want.contains(m)));
+    assert_eq!(b.sel, want);
+    b.sel = all.clone();
+    assert!(b.m_click_banner(r.x + 1, r.y + 1, true, true));
+    assert!(b.sel.len() + want.len() == all.len() && !b.sel.iter().any(|m| want.contains(m)), "Shift drops the type");
+}
+
+/// Ablate `tiles` as the source of `units` in `m_click_banner` (every unit of the type): one not held
+/// joins. Ablate `last_group = None` there: the group key after a click on an icon moves the camera.
+#[test]
+fn ctrl_click_on_an_icon_fills_the_held_unit_and_leaves_one_not_held() {
+    let mut b = seat();
+    let us = units_of(&b, ME);
+    let kind = |b: &LiveBattle, u: u8| b.runner.fighters[men(b, u)[0] as usize].troop.index();
+    let a = *us.iter().find(|&&u| us.iter().any(|&v| v != u && kind(&b, v) == kind(&b, u))).expect("two of a type");
+    b.sel = men(&b, a)[..1].to_vec();
+    assert!(b.m_key(Key::CtrlChar('1'), false) && b.m_key(Key::Char('1'), false));
+    let r = BannerLayout::for_count(1).rect(0);
+    assert!(b.m_click_banner(r.x + 1, r.y + 1, false, true));
+    assert_eq!(b.sel, men(&b, a));
+    assert_eq!(b.last_group, None);
 }
 
 /// Issue 205. Ablate `is_modern` in `tile_figures`: a Classic figure counts its unit.

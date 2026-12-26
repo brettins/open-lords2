@@ -66,7 +66,7 @@ impl LiveBattle {
                 None => tiles.push((f, men(f))),
             }
         }
-        // SC2 keeps a type's icons together. `[I]` ours, issue 205.
+        // SC2 keeps a type's icons together; `FUN_0043C2A9` goes by figure index. `[I]` ours, issue 205.
         tiles.sort_by_key(|t| self.runner.fighters[t.0].troop.index());
         tiles
     }
@@ -223,7 +223,7 @@ impl LiveBattle {
 
     /// An icon in the right column is its whole unit, however few of its men are held: a click holds
     /// that unit, Ctrl + click every held unit of its troop type, Shift drops them instead (SC2).
-    /// `[I]` ours, issue 205.
+    /// `[I]` ours, issue 205: the original's click, `FUN_0043C2A9`, drops the one figure (`FUN_0043C4C6`).
     pub fn m_click_banner(&mut self, x: i32, y: i32, shift: bool, ctrl: bool) -> bool {
         let tiles = self.banner_tiles();
         let layout = BannerLayout::for_count(tiles.len());
@@ -237,6 +237,7 @@ impl LiveBattle {
             .filter(|t| t.0 == icon || ctrl && troop(t.0) == troop(icon))
             .map(|t| self.runner.unit_of(t.0))
             .collect();
+        self.last_group = None;
         let picked = |m: usize| units.contains(&self.runner.unit_of(m));
         self.sel = if shift {
             self.live_sel().into_iter().filter(|&m| !picked(m as usize)).collect()

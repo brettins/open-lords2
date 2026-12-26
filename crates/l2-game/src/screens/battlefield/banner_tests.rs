@@ -40,3 +40,15 @@ fn a_siege_greys_through_its_own_palette() {
     assert!(grey == l2_view::canvas::shade_table(siege));
     assert!(grey != battle_grey(&assets, Ground::Field), "the two palettes differ");
 }
+
+/// Ablate the `clamp` in `draw_pips`: one of 40 held lights nothing, or 39 of 40 the whole bar.
+#[test]
+fn a_unit_too_big_for_pips_gets_a_bar_that_is_full_only_when_all_are_held() {
+    let r = crate::battlefield::BANNERS_MANY.rect(0);
+    let lit = |held, all| {
+        let mut c = l2_view::Canvas::screen();
+        draw_pips(&mut c, r, held, all);
+        (0..r.w).filter(|&i| c.at((r.x + i) as usize, (r.y + r.h - 5) as usize) == 0x20).count()
+    };
+    assert_eq!([lit(1, 40), lit(4, 8), lit(39, 40), lit(40, 40)], [1, 8, 15, 16]);
+}
