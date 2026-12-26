@@ -142,7 +142,7 @@ impl Screen for BattlefieldScreen {
                     // C272: Modern's left button selects, the overview looks, a tile keeps its unit.
                     let taken = if live.is_modern() {
                         live.m_press(x, y, shift)
-                            || live.m_click_banner(x, y, shift)
+                            || live.m_click_banner(x, y, shift, ctrl)
                             || live.m_overview(x, y, false, shift)
                     } else {
                         live.press_field(x, y) || live.click_banner(x, y)
@@ -451,7 +451,7 @@ impl Screen for BattlefieldScreen {
             side_men(live),
             live.paused,
         );
-        draw_banner_plates(canvas, &p, ctx.assets.chrome.as_ref(), live, ink, &battle_grey(ctx.assets, self.ground));
+        draw_banner_plates(canvas, &p, ctx.assets.chrome.as_ref(), live, ink);
         if !art_column {
             for b in Button::ALL {
                 let r = b.rect();

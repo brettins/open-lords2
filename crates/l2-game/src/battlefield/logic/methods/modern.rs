@@ -66,19 +66,19 @@ impl LiveBattle {
                 None => tiles.push((f, men(f))),
             }
         }
+        // SC2 keeps a type's icons together. `[I]` ours, issue 205.
+        tiles.sort_by_key(|t| self.runner.fighters[t.0].troop.index());
         tiles
     }
 
-    /// The living men of a tile's unit when the tile's `men` is fewer; `None` for a
-    /// whole unit and for Classic, whose tile is one figure. `[I]` ours, issue 205.
-    pub fn tile_part_of(&self, (f, men): (usize, u32)) -> Option<u32> {
+    /// `(held, all)` living figures of a Modern icon's unit; `None` for Classic, whose tile is one
+    /// figure. `[I]` ours, issue 205.
+    pub fn tile_figures(&self, f: usize) -> Option<(usize, usize)> {
         if !self.is_modern() {
             return None;
         }
-        let unit = self.runner.unit_of(f);
-        let mine = self.my_men(|m| self.runner.unit_of(m) == unit);
-        let all = mine.iter().map(|&m| self.men_at(m as usize)).sum();
-        (men < all).then_some(all)
+        let of = |m: usize| self.runner.unit_of(m) == self.runner.unit_of(f);
+        Some((self.live_sel().iter().filter(|&&m| of(m as usize)).count(), self.my_men(of).len()))
     }
 
     fn men_at(&self, f: usize) -> u32 {
@@ -221,16 +221,28 @@ impl LiveBattle {
         true
     }
 
-    /// A tile in the right column: Shift drops that unit's men, plain keeps only them.
-    pub fn m_click_banner(&mut self, x: i32, y: i32, shift: bool) -> bool {
+    /// An icon in the right column is its whole unit, however few of its men are held: a click holds
+    /// that unit, Ctrl + click every held unit of its troop type, Shift drops them instead (SC2).
+    /// `[I]` ours, issue 205.
+    pub fn m_click_banner(&mut self, x: i32, y: i32, shift: bool, ctrl: bool) -> bool {
         let tiles = self.banner_tiles();
         let layout = BannerLayout::for_count(tiles.len());
         let Some(slot) = (0..tiles.len().min(layout.slots)).find(|&s| layout.rect(s).contains(x, y)) else {
             return false;
         };
-        let unit = self.runner.unit_of(tiles[slot].0);
-        let in_unit = |m: &u8| self.runner.unit_of(*m as usize) == unit;
-        self.sel = self.live_sel().into_iter().filter(|m| in_unit(m) != shift).collect();
+        let troop = |f: usize| self.runner.fighters[f].troop;
+        let icon = tiles[slot].0;
+        let units: Vec<_> = tiles
+            .iter()
+            .filter(|t| t.0 == icon || ctrl && troop(t.0) == troop(icon))
+            .map(|t| self.runner.unit_of(t.0))
+            .collect();
+        let picked = |m: usize| units.contains(&self.runner.unit_of(m));
+        self.sel = if shift {
+            self.live_sel().into_iter().filter(|&m| !picked(m as usize)).collect()
+        } else {
+            self.my_men(picked)
+        };
         self.redraw = true;
         true
     }

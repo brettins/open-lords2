@@ -172,17 +172,13 @@ pub(super) fn draw_column_chrome(
 ///
 /// **[V]** on the caller set.
 ///
-/// `[I]` ours, issue 205: a Modern tile holding part of its unit is greyed by [`shade_table`], and
-/// up to 18 tiles a second line gives the unit's living men, `/125`.
-///
-/// [`shade_table`]: l2_view::canvas::shade_table
+/// `[I]` ours, issue 205: a Modern icon is a whole unit, and [`draw_pips`] says how much is held.
 pub(super) fn draw_banner_plates(
     canvas: &mut Canvas,
     p: &Pen,
     chrome: Option<&l2_view::chrome::Chrome>,
     live: &LiveBattle,
     ink: &l2_view::Ink,
-    grey: &[u8; 256],
 ) -> bool {
     let Some(c) = chrome.filter(|c| c.misc_bat().is_some()) else {
         draw_banners(canvas, live, ink);
@@ -200,22 +196,38 @@ pub(super) fn draw_banner_plates(
             continue;
         }
         c.draw_misc_bat(canvas, layout.frame + fighter.troop.index(), r.x, r.y);
-        let part_of = live.tile_part_of((f, men));
-        if part_of.is_some() {
-            canvas.remap_rect(grey, r.x, r.y, r.w, r.h);
-        }
         if layout.slots < crate::battlefield::BANNERS_MANY.slots {
             let dx = if men < 0x65 { 0x14 } else { 0xC };
-            // 0x20, the men counts' white (`FUN_00423530` [V]): 0x3F is unreadable on the grey.
-            let pen = if part_of.is_some() { 0x20 } else { font::TEXT };
-            p.body(canvas, r.x + dx, r.y + 2, &men.to_string(), pen);
-            if let Some(all) = part_of {
-                let all = format!("/{all}");
-                p.body(canvas, r.x + r.w - 2 - p.body_width(&all), r.y + r.h - 16, &all, pen);
-            }
+            p.body(canvas, r.x + dx, r.y + 2, &men.to_string(), font::TEXT);
+        }
+        if let Some((held, all)) = live.tile_figures(f) {
+            draw_pips(canvas, r, held as i32, all as i32);
         }
     }
     true
+}
+
+/// Black, white and a dim grey of the battle palettes' grey ramp, `0x20` to `0x3F` (`FUN_004B1310` [V]).
+pub(crate) const PIP_INKS: [u8; 3] = [0x3F, 0x20, 0x35];
+
+/// One pip a figure of the unit along the icon's foot, the held ones white; a unit too big for
+/// 2-pixel pips gets one bar in the same proportion. `[I]` ours, issue 205.
+fn draw_pips(canvas: &mut Canvas, r: Rect, held: i32, all: i32) {
+    let [back, lit, dim] = PIP_INKS;
+    let (x, y, room) = (r.x + 3, r.y + r.h - 6, r.w - 6);
+    let pitch = (room + 1) / all.max(1);
+    if pitch >= 3 {
+        let pitch = pitch.min(8);
+        canvas.fill_rect(x - 1, y - 1, all * pitch + 1, 5, back);
+        for i in 0..all {
+            canvas.fill_rect(x + i * pitch, y, pitch - 1, 3, if i < held { lit } else { dim });
+        }
+        return;
+    }
+    let w = if held == all { room } else { (room * held / all.max(1)).clamp(1, room - 1) };
+    canvas.fill_rect(x - 1, y - 1, room + 2, 5, back);
+    canvas.fill_rect(x, y, room, 3, dim);
+    canvas.fill_rect(x, y, w, 3, lit);
 }
 
 /// `Battlefield_DrawBand` (`0x0041298A`): `Ui_DrawRectOutline(…, 0x20)`. [V]
