@@ -139,10 +139,10 @@ impl Screen for BattlefieldScreen {
                     live.update_hover();
                     // [D] ours, C307: only a press that looks is held; one that orders is not.
                     live.pan = view_box && live.overview_looks(x, y);
-                    // C272: Modern's left button selects, the overview looks, a tile keeps its unit.
+                    // C272: Modern's left button selects, the overview looks, an icon holds its unit.
                     let taken = if live.is_modern() {
                         live.m_press(x, y, shift)
-                            || live.m_click_banner(x, y, shift)
+                            || live.m_click_banner(x, y, shift, ctrl)
                             || live.m_overview(x, y, false, shift)
                     } else {
                         live.press_field(x, y) || live.click_banner(x, y)
@@ -186,7 +186,8 @@ impl Screen for BattlefieldScreen {
                 if live.is_modern() {
                     live.pointer = (x, y);
                     live.update_hover();
-                    live.m_double_click(shift);
+                    // [I] ours, issue 205: `FUN_0043C2A9` loses a quick second press on an icon.
+                    let _ = mode == Mode::Field && live.m_click_banner(x, y, shift, ctrl) || live.m_double_click(shift);
                 } else {
                     live.double_click_field(x, y);
                 }
@@ -476,7 +477,7 @@ impl Screen for BattlefieldScreen {
             let s = if s.is_empty() { "PAUSED".to_string() } else { s };
             p.heading(canvas, 0x10E, 0x1AE, &s, font::TEXT);
         }
-        draw_outcome(&p, canvas, ctx, live);
+        draw_outcome(&p, canvas, ctx, live, self.ground);
         canvas.origin = own;
 
         // **`Screen_DrawMenuBar` (`0x00419C78`), and it is the last thing

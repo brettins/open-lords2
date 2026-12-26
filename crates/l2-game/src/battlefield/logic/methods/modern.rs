@@ -53,7 +53,7 @@ impl LiveBattle {
     /// One tile per picked figure (Classic), or per unit with a man held and those men (Modern):
     /// `(a figure to draw, men)`. `FUN_0043C2A9`'s column.
     pub fn banner_tiles(&self) -> Vec<(usize, u32)> {
-        let men = |f: usize| u32::from(self.runner.sim.figures[self.runner.fighters[f].sim].men);
+        let men = |f: usize| self.men_at(f);
         if !self.is_modern() {
             return self.runner.selected_fighters(self.owner).into_iter().map(|f| (f, men(f))).collect();
         }
@@ -66,7 +66,23 @@ impl LiveBattle {
                 None => tiles.push((f, men(f))),
             }
         }
+        // SC2 keeps a type's icons together; `FUN_0043C2A9` goes by figure index. `[I]` ours, issue 205.
+        tiles.sort_by_key(|t| self.runner.fighters[t.0].troop.index());
         tiles
+    }
+
+    /// `(held, all)` living figures of a Modern icon's unit; `None` for Classic, whose tile is one
+    /// figure. `[I]` ours, issue 205.
+    pub fn tile_figures(&self, f: usize) -> Option<(usize, usize)> {
+        if !self.is_modern() {
+            return None;
+        }
+        let of = |m: usize| self.runner.unit_of(m) == self.runner.unit_of(f);
+        Some((self.live_sel().iter().filter(|&&m| of(m as usize)).count(), self.my_men(of).len()))
+    }
+
+    fn men_at(&self, f: usize) -> u32 {
+        u32::from(self.runner.sim.figures[self.runner.fighters[f].sim].men)
     }
 
     /// `A` is armed and can still fire: the cursor, the clicks and Escape all read this. [I] ours, C272.
@@ -205,16 +221,29 @@ impl LiveBattle {
         true
     }
 
-    /// A tile in the right column: Shift drops that unit's men, plain keeps only them.
-    pub fn m_click_banner(&mut self, x: i32, y: i32, shift: bool) -> bool {
+    /// An icon in the right column is its whole unit, however few of its men are held: a click holds
+    /// that unit, Ctrl + click every held unit of its troop type, Shift drops them instead (SC2).
+    /// `[I]` ours, issue 205: the original's click, `FUN_0043C2A9`, drops the one figure (`FUN_0043C4C6`).
+    pub fn m_click_banner(&mut self, x: i32, y: i32, shift: bool, ctrl: bool) -> bool {
         let tiles = self.banner_tiles();
         let layout = BannerLayout::for_count(tiles.len());
         let Some(slot) = (0..tiles.len().min(layout.slots)).find(|&s| layout.rect(s).contains(x, y)) else {
             return false;
         };
-        let unit = self.runner.unit_of(tiles[slot].0);
-        let in_unit = |m: &u8| self.runner.unit_of(*m as usize) == unit;
-        self.sel = self.live_sel().into_iter().filter(|m| in_unit(m) != shift).collect();
+        let troop = |f: usize| self.runner.fighters[f].troop;
+        let icon = tiles[slot].0;
+        let units: Vec<_> = tiles
+            .iter()
+            .filter(|t| t.0 == icon || ctrl && troop(t.0) == troop(icon))
+            .map(|t| self.runner.unit_of(t.0))
+            .collect();
+        self.last_group = None;
+        let picked = |m: usize| units.contains(&self.runner.unit_of(m));
+        self.sel = if shift {
+            self.live_sel().into_iter().filter(|&m| !picked(m as usize)).collect()
+        } else {
+            self.my_men(picked)
+        };
         self.redraw = true;
         true
     }

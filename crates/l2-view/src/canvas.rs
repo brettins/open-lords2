@@ -100,7 +100,8 @@ impl Tags {
 pub fn shade_table(palette: &l2_formats::Palette) -> [u8; 256] {
     let mut t = [0u8; 256];
     for (i, slot) in t.iter_mut().enumerate() {
-        let [r, g, b] = palette.rgb(i as u8);
+        // Palette_Set (004b0000.c:318-320) zeroes entry 0 of g_paletteRgb whatever the file holds. [V]
+        let [r, g, b] = if i == 0 { [0; 3] } else { palette.rgb(i as u8) };
         let rgb = |v: u8| (v as u32 * 63 + 254) / 255 * 4;
         let lum = (rgb(r) + rgb(g) + rgb(b)) / 3;
         *slot = 0x3F - (lum >> 3) as u8;
@@ -275,6 +276,7 @@ impl Canvas {
     pub fn remap_rect(&mut self, table: &[u8; 256], x: i32, y: i32, w: i32, h: i32) {
         use crate::sharp::SCALE;
         let width = self.width;
+        let (x, y) = (x + self.origin, y + self.origin_y);
         for yy in y.max(0)..(y + h).min(self.height as i32) {
             for xx in x.max(0)..(x + w).min(width as i32) {
                 let i = yy as usize * width + xx as usize;
@@ -439,6 +441,7 @@ mod tests {
     #[test]
     fn the_shade_table_reads_the_palette_times_four() {
         let mut six = [0u8; 768];
+        six[..3].copy_from_slice(&[0, 59, 63]); // T32_stn1.256's; ablate the `i == 0` arm: 0x2B.
         six[3..6].copy_from_slice(&[32, 32, 32]);
         six[6..9].copy_from_slice(&[63, 63, 63]);
         let t = shade_table(&l2_formats::Palette::from_bytes(&six).unwrap());
