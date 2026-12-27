@@ -1,0 +1,12 @@
+{
+  "reviewed": "f01ce5515dbdb1b490a71b10357a6669d0fb5933",
+  "date": "2026-12-25",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/menubar/items.rs", "line": 48, "address": "0x004DC428", "verdict": "departure", "note": "Issue 205, C272: the original's Help record has seven rows in every screen; the eighth (line 116), Modern battle only, is ours" },
+    { "file": "crates/l2-game/src/screens/menubar/dropdown.rs", "line": 91, "address": "0x0040DECA", "verdict": "departure", "note": "Issue 205: no original row opens such a list; ours" },
+    { "file": "crates/l2-game/src/screen/machine/state.rs", "line": 302, "address": "0x0042FF10", "verdict": "departure", "note": "#355 [D]: Escape stands for the right click; the list itself is ours" },
+    { "file": "crates/l2-game/src/turn_clock/screens.rs", "line": 54, "address": "0x0042FF10", "verdict": "departure", "note": "[D]: the 0x31 arm passes a minimap press through; ours does not under this list" },
+    { "file": "crates/l2-game/src/turn_clock/screens.rs", "line": 101, "address": "0x004E31B0", "verdict": "departure", "note": "[D] issue 205: 0x31 borrowed so the tick gate holds the battle; the table's 0x31 entry is 1" },
+    { "file": "crates/l2-game/src/tooltip/mod.rs", "line": 171, "address": "0x004D6FB8", "verdict": "departure", "note": "Issue 205: a screen the original lacks has no byte, so no tooltip ladder" }
+  ]
+}
