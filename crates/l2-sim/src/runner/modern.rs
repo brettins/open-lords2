@@ -165,17 +165,20 @@ impl BattleRunner {
     /// SC2's group move: `at` outside the units' bounding box sends each to `at` plus its offset from
     /// the box's centre; inside, they converge on `at`. `[I]` ours, C272. On the keep's cell they
     /// converge too: `g_castleEntered` is one man's step at that cell (`Cell_TryEnter` 0x00490A44,
-    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239.
+    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239. On a wall's cell too:
+    /// the order is to attack the castle, and an offset would make it a move (`attacks_castle`). `[I]` ours, #442.
     fn group_dests(&self, ids: &[usize], at: (u8, u8)) -> Vec<(u8, u8)> {
         let pos = |u: &usize| (self.units.get(*u).x as i32, self.units.get(*u).y as i32);
         let xs = ids.iter().map(|u| pos(u).0);
         let ys = ids.iter().map(|u| pos(u).1);
         let (x0, x1) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
         let (y0, y1) = (ys.clone().min().unwrap_or(0), ys.max().unwrap_or(0));
-        let keep = self.siege.is_siege
+        let castle = self.siege.is_siege
             && ids.first().is_some_and(|&u| self.units.get(u).side == SIDE_B)
-            && self.field.at(at.0 as usize, at.1 as usize).flags & crate::siege::FLAG_KEEP != 0;
-        let inside = keep || (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
+            && self.field.at(at.0 as usize, at.1 as usize).flags
+                & (crate::siege::FLAG_KEEP | crate::siege::FLAG_WALL)
+                != 0;
+        let inside = castle || (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
         let centre = ((x0 + x1) / 2, (y0 + y1) / 2);
         let clamp = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
         ids.iter()
@@ -327,6 +330,8 @@ impl BattleRunner {
     fn engage(&mut self, unit: usize) {
         let u = *self.units.get(unit);
         let missile = u.category == 1;
+        // Ordered at the castle and hitting it, only a fight takes the unit off. `[I]` ours, #442.
+        let at_castle = !missile && self.is_at_the_castle(unit);
         // Radius: the AI's charge radius, 8 (foot) / 9 (melee), `Enemy_NearestUnit(unit, 8|9, 3)`
         // 00480000.c:4407, :4498 [V]. A bow's is `range - 2`, state 17's in-range test
         // `range >> 3 < Dist_Chebyshev + 2` (`docs/battle.md` §14.2a, `closing.rs:72`): an idle Modern bow
@@ -347,8 +352,8 @@ impl BattleRunner {
             field: &self.ai_field,
             ai: &mut self.ai,
         };
-        let near = w.nearest_enemy_unit(unit, radius, min_figures);
-        let hit = u.hit_memory > 0 && w.units.get(u.last_attacker as usize).is_live();
+        let near = if at_castle { 0 } else { w.nearest_enemy_unit(unit, radius, min_figures) };
+        let hit = !at_castle && u.hit_memory > 0 && w.units.get(u.last_attacker as usize).is_live();
         let engaged = self.modern.modes[unit].engaged;
         if missile {
             // Not while a man is already shooting: `Order_ShootAtUnit` re-aims every figure, and the AI

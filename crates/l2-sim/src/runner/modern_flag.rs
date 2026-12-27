@@ -66,6 +66,33 @@ impl BattleRunner {
         }
     }
 
+    /// The unit's destination is a cell of standing wall or the keep's: it was ordered to attack the
+    /// castle, not to move past it. `[I]` ours, C272, #442: the original has one order for both
+    /// (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`).
+    pub(crate) fn attacks_castle(&self, unit: usize) -> bool {
+        use crate::siege::{FLAG_KEEP, FLAG_WALL};
+        let (x, y) = self.unit_dest(unit);
+        self.siege.is_siege
+            && self.units.get(unit).side == SIDE_B
+            && self.field.at(x as usize, y as usize).flags & (FLAG_KEEP | FLAG_WALL) != 0
+    }
+
+    /// A Modern man at a wall that was only in his way turns to an enemy beside him. State 6
+    /// (`BattleMan_StateAttackWall` `0x00483A88`) looks for none, and Classic keeps that. `[I]` ours, #442.
+    pub(crate) fn leaves_wall_to_fight(&self, i: usize) -> bool {
+        let unit = self.unit_of(i);
+        let u = self.units.get(unit);
+        u.human && self.modern.plays(u.owner) && !self.attacks_castle(unit) && self.adjacent_enemy(i).is_some()
+    }
+
+    /// The unit was ordered to attack the castle and one of its men is at a wall.
+    pub(super) fn is_at_the_castle(&self, unit: usize) -> bool {
+        self.attacks_castle(unit)
+            && self.members(unit).iter().any(|&m| {
+                matches!(self.sim.figures[self.fighters[m].sim].state, State::AttackingWall(_))
+            })
+    }
+
     /// Steps to `from` for every cell a man can walk from, 0 where he cannot: the path map
     /// (`0x10`, `0x40`) and the level rule of `Cell_TryEnter` (`0x00490A44`), figures and engines' marks
     /// left out. `from` itself is 1.

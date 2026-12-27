@@ -1,0 +1,129 @@
+//! #442: a Modern unit ordered to attack the castle keeps at its wall; one only told to move turns to an
+//! enemy beside it. Each test names the line whose removal turns it red.
+
+use super::modern_tests::*;
+use super::*;
+use crate::siege::{FLAG_WALL, SURFACE_WALL};
+use crate::Resume;
+
+const WALL: (u8, u8) = (21, 39);
+const PAST_IT: (u8, u8) = (21, 30);
+
+/// Four of our swordsmen at (20..=23, 40) under a long wall at y = 39, and pikemen well away.
+fn at_the_wall() -> (BattleRunner, usize, usize) {
+    let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Pikemen, 4)]);
+    r.siege.is_siege = true;
+    let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
+    for x in 5..40 {
+        let c = 39 * DIM + x;
+        r.field.cells[c].surface = SURFACE_WALL;
+        r.field.cells[c].flags |= FLAG_WALL;
+        r.sync_cell(c);
+    }
+    put(&mut r, mine, 20, 40);
+    put(&mut r, foe, 60, 70);
+    r.units.get_mut(mine).side = SIDE_B;
+    for m in r.members(mine) {
+        r.fighters[m].side = SIDE_B;
+    }
+    (r, mine, foe)
+}
+
+/// The first man, hitting the wall under `verb` to `at`, with a pikeman put beside him.
+fn man_with_an_enemy_beside_him(verb: Option<(Verb, (u8, u8))>) -> (BattleRunner, usize, usize) {
+    let (mut r, mine, foe) = at_the_wall();
+    match verb {
+        Some((verb, at)) => assert!(r.command(ME, &men(&r, &[mine]), verb, at, None, false).is_some()),
+        None => r.order_unit(mine, PAST_IT.0, PAST_IT.1),
+    }
+    let man = r.members(mine)[0];
+    let sim = r.fighters[man].sim;
+    r.sim.figures[sim].state = State::AttackingWall(Resume::Idle);
+    let enemy = r.members(foe)[0];
+    let x = r.fighters[man].x;
+    crate::runner::movement::place(&mut r, enemy, x as _, 41);
+    (r, man, mine)
+}
+
+fn state(r: &BattleRunner, man: usize) -> State {
+    r.sim.figures[r.fighters[man].sim].state
+}
+
+/// Ablate `!self.attacks_castle(unit)` and the man sent at the wall turns; ablate `adjacent_enemy` and he
+/// leaves the wall for nobody; ablate `plays` and the Classic man turns, whom `0x00483A88` keeps at it.
+#[test]
+fn a_modern_man_turns_from_a_wall_in_his_way_and_not_from_one_he_was_sent_at() {
+    for (order, turns) in [
+        (Some((Verb::Move, WALL)), false),
+        (Some((Verb::AttackMove, WALL)), false),
+        (Some((Verb::Move, PAST_IT)), true),
+        (Some((Verb::AttackMove, PAST_IT)), true),
+        (None, false),
+    ] {
+        let (mut r, man, _) = man_with_an_enemy_beside_him(order);
+        r.step_one(man);
+        assert_eq!(state(&r, man) == State::Melee, turns, "{order:?}");
+        assert_eq!(matches!(state(&r, man), State::AttackingWall(_)), !turns, "{order:?}");
+    }
+}
+
+/// With nobody beside him the man told to move hits the wall in his way, as in Classic.
+/// Ablate `self.adjacent_enemy(i).is_some()`.
+#[test]
+fn a_modern_man_told_to_move_hits_the_wall_in_his_way_while_no_enemy_is_beside_him() {
+    let (mut r, mine, _) = at_the_wall();
+    r.command(ME, &men(&r, &[mine]), Verb::Move, PAST_IT, None, false);
+    let man = r.members(mine)[0];
+    let sim = r.fighters[man].sim;
+    r.sim.figures[sim].state = State::AttackingWall(Resume::Idle);
+    let before = r.siege.gate_hits;
+    r.step_one(man);
+    assert_eq!(r.siege.gate_hits, before + 1);
+}
+
+/// Attack-move charges an enemy unit near it on the way, and not once it is at the castle it was sent at.
+/// Ablate `at_castle` from `near`, and from `hit`: the unit leaves the wall.
+#[test]
+fn an_attack_move_at_the_castle_leaves_the_wall_only_for_a_fight() {
+    for (at, hit, charges) in [(WALL, false, false), (WALL, true, false), (PAST_IT, false, true)] {
+        let (mut r, mine, foe) = at_the_wall();
+        put(&mut r, foe, 20, 45);
+        r.command(ME, &men(&r, &[mine]), Verb::AttackMove, at, None, false);
+        for m in r.members(mine) {
+            let sim = r.fighters[m].sim;
+            r.sim.figures[sim].state = State::AttackingWall(Resume::Idle);
+        }
+        if hit {
+            let u = r.units.get_mut(mine);
+            (u.hit_memory, u.last_attacker) = (50, foe as _);
+        }
+        r.modern_sweep();
+        assert_eq!(states(&r, mine).contains(&State::Chasing), charges, "{at:?}, hit {hit}");
+    }
+    let (mut r, mine, foe) = at_the_wall();
+    put(&mut r, foe, 20, 45);
+    r.command(ME, &men(&r, &[mine]), Verb::AttackMove, WALL, None, false);
+    let sim = r.fighters[r.members(mine)[0]].sim;
+    r.sim.figures[sim].state = State::AttackingWall(Resume::Idle);
+    r.units.get_mut(mine).in_melee = true;
+    r.modern_sweep();
+    assert!(states(&r, mine).iter().all(|&s| s == State::Chasing), "his unit is in a fight");
+}
+
+/// Ablate `FLAG_WALL` in `group_dests` and the units beside the clicked cell are only told to move.
+#[test]
+fn every_unit_of_a_group_sent_at_a_wall_is_sent_at_that_wall() {
+    let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Macemen, 4)], &[(Troop::Pikemen, 4)]);
+    r.siege.is_siege = true;
+    let units = [unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Macemen)];
+    for (u, x) in units.into_iter().zip([20, 40]) {
+        put(&mut r, u, x, 50);
+        r.units.get_mut(u).side = SIDE_B;
+    }
+    let c = 30 * DIM + 30;
+    r.field.cells[c].surface = SURFACE_WALL;
+    r.field.cells[c].flags |= FLAG_WALL;
+    r.sync_cell(c);
+    r.command(ME, &men(&r, &units), Verb::Move, (30, 30), None, false);
+    assert!(units.iter().all(|&u| r.attacks_castle(u)));
+}
