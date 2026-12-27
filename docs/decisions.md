@@ -4509,7 +4509,7 @@ settles all of it, and the second half of that sentence is false.
 | 0x0B | build code 9, with flag `0x40` | the raised drawbridge |
 
 Three of those are decisive on their own. `BattleMan_StateAttackWall` keeps swinging while
-`Cell_NeighbourHasSurface(x, y-1, off, 8)` still finds wall to the north — so **8** is the standing
+`Cell_NeighbourHasSurface(x, y-1, off, 8)` still finds a wall beside him (CNEW-wallstate) — so **8** is the standing
 wall. `Wall_Collapse` writes surface **9**, not 4. And **nothing anywhere writes surface 4 outside
 the classifier**, so *"what a breach leaves behind"* cannot be 4.
 
@@ -13658,3 +13658,16 @@ Castles taken by the AI in 60 seeds of 60,000 frames against 150 men, before C32
 The counts do not show which change did what. Many seeds replay the same siege (seeds 1016, 1020 and 1050 end cell for cell alike). Before the last fixes, reverting any one of four of the changes moved a row by up to 14 castles, up or down; the fifth, the `barred` rule, was not reverted alone. The counts above are from the final code; the one-by-one reverts were not repeated on it. Neither the 42 nor the 56 can be put down to one change. All five were ported because the original has them, not for the count.
 The 18 sieges with no end, over all four rows, stop one way: the approach score reaches 16 or more and the ditch before the gate is still not cleared. From 16, `Order_ToBreachOrStaging` (`0x0048CE81`) and `Order_ToSiegeStaging` (`0x0048D013`) send the men on foot to a staging point and give no more digging orders, and water refuses an engine's step (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. From reading that code, the original would stand still in the same position too; it was not run, and whether its sieges reach that position, or how often, is not known `[I]`.
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
+
+**CNEW-wallstate — A man at a castle wall is in a state of his own, the original's 6 (#442).**
+#442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
+`BattleMan_Step` (`0x0048F1DD`, `00480000.c:6436-6440`) only writes state 6, and `BattleMan_StateAttackWall` (`0x00483A88`) hits from the next frame. Ours hit on the frame he met the wall.
+The handler leaves state 6 when none of the man's own four neighbours is standing wall. Its three `Cell_NeighbourHasSurface` calls look like north, north-east and north-west, but all pass his own cell offset (`0x00483BB6`, `0x00483C0F`, `0x00483C69`). So a man who meets a wall corner to corner hits every other frame. Ours hit every frame.
+State 6 looks for no enemy and picks no new target. A man at a wall is drawn off by an enemy who attacks him, by an order, or by his unit joining a fight (`BattleUnit_JoinMelee`, `0x0048F079`). Ours turned on any enemy who came beside him.
+`BattleMan_NextPathDir` (`0x00491A34`, `00490000.c:814`) uses up a waypoint when it is chosen, also when a wall is what he meets. Ours used it up only on a step, so a man at a corner went for the same waypoint again after each hit.
+`BattleMen_SwapPlaces` (`0x0049005F`, `00490000.c:50`) never swaps a man in state 6. Ours let a friend pull him off the wall.
+The state he came from (`delayState`) is kept with state 6, as save tags 8 to 11; older saves load. An older build cannot load a battle saved with a man at a wall.
+Castles taken by the AI in 16 seeds of 40,000 frames, the same before and now in all ten rows (levels 0 to 4, each with a ram and either two catapults or a tower): 16 of 16, except 15 at level 3 with a tower and 12 at level 4 with a tower. Many seeds replay the same siege. The median length moved by at most 7%.
+A Modern army sent once at the flag of a palisade does very differently by army size. Over ten sizes, 80 to 170 swordsmen, the mean of 160 defenders left when the flag falls (0 when it never does) went from 121 to 99 with a tower, and from 125 to 120 with a tower and a ram; in one of the ten the tower's army never takes it, before and now. The spread within ten sizes is 10 to 151, so the fall may be chance `[I]`. The two tests of it in `castle_layout/flag_tests.rs` held a floor on one army size and now hold the mean of the ten.
+Save `VERSION` is not raised: a new state tag was added the same way for the ram's state 14. Two builds with one package version but either side of this change cannot share a network battle, as with any change to a battle rule.
+Tests: `runner/combat/tests_wall.rs`, `a_bow_unit_held_up_at_a_wall_keeps_its_target`, each ablated.

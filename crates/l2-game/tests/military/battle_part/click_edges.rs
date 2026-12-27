@@ -42,7 +42,7 @@ fn a_snapshot(g: &Game) -> (Vec<(u8, u8, (u8, u8), u8)>, Vec<(i16, i16)>) {
     let men = (0..live.runner.fighters.len())
         .map(|i| {
             let f = &live.runner.fighters[i];
-            (f.x, f.y, f.target, live.runner.sim.figures[f.sim].state as u8)
+            (f.x, f.y, f.target, live.runner.sim.figures[f.sim].state.tag())
         })
         .collect();
     let units = (1..=80usize)

@@ -80,7 +80,7 @@ impl Simulation for NetBattle {
             out.u16(f.men);
             out.u16(f.hits);
             out.i32(f.recovery_counter);
-            out.u8(f.state as u8);
+            out.u8(f.state.tag());
             out.u8(f.role as u8);
             out.option(f.opponent.as_ref(), |c, i| c.len32(*i));
             out.i32(f.exchange);

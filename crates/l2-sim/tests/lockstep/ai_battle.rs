@@ -174,7 +174,7 @@ impl Simulation for AiNetBattle {
             out.u8(f.troop as u8);
             out.u16(f.men);
             out.u16(f.hits);
-            out.u8(f.state as u8);
+            out.u8(f.state.tag());
             out.u16(f.unit);
             out.u8(self.positions[i].0);
             out.u8(self.positions[i].1);

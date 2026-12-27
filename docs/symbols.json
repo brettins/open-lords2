@@ -8063,7 +8063,7 @@
       "name": "BattleMan_StateAttackWall",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Slot 6 of g_manStateTable, and it is not merely \"blocked\". A figure enters it from BattleMan_Step when BattleMan_TryStepDir returns 5, which Cell_TryEnter returns for a cell flagged 0x20 against a non-zero side - the castle wall. The handler plays the strike animation, adds 1 per frame to the rampart counter at 0x00554034 when it stands on surface 5 and to the gate counter at 0x00568DA4 otherwise, converts a rampart cell to surface 4 at 5000, breaches at 20000, and returns to `dly state` once Cell_NeighbourHasSurface finds no more wall to the north."
+      "comment": "Slot 6 of g_manStateTable, and it is not merely \"blocked\". A figure enters it from BattleMan_Step when BattleMan_TryStepDir returns 5, which Cell_TryEnter returns for a cell flagged 0x20 against a non-zero side - the castle wall. The handler plays the strike animation, adds 1 per frame to the rampart counter at 0x00554034 when it stands on surface 5 and to the gate counter at 0x00568DA4 otherwise, converts a rampart cell to surface 4 at 5000, breaches at 20000, and returns to `dly state` once none of his four neighbours holds surface 8: the three Cell_NeighbourHasSurface calls all pass his own cellOffset (0x00483BB6, 0x00483C0F, 0x00483C69), and the mapY-1 and mapX+/-1 they pass only clip."
     },
     {
       "addr": "0x00483CE1",

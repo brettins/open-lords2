@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::ai::World;
+use crate::Resume;
 
 /// Orders a unit holds behind the one it is carrying out. `[I]` ours, C272.
 pub const QUEUE_MAX: usize = 8;
@@ -352,7 +353,10 @@ impl BattleRunner {
         if missile {
             // Not while a man is already shooting: `Order_ShootAtUnit` re-aims every figure, and the AI
             // issues it once per 200-frame think, not every frame. [I] ours, C272.
-            let firing = w.figures.iter().any(|f| f.unit as usize == unit && f.state == State::Shooting);
+            let firing = w.figures.iter().any(|f| {
+                f.unit as usize == unit
+                    && matches!(f.state, State::Shooting | State::AttackingWall(Resume::Shooting))
+            });
             if near != 0 && !firing {
                 w.shoot_at_unit(unit, near);
                 // So the unit does not walk to its range: state 17 sets `straffed` only once in range

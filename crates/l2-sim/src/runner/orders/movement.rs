@@ -161,6 +161,12 @@ impl BattleRunner {
             return;
         }
 
+        // g_manStateTable[6] `BattleMan_StateAttackWall` 0x00483A88
+        if let State::AttackingWall(resume) = self.sim.figures[self.fighters[i].sim].state {
+            self.batter(i, resume);
+            return;
+        }
+
         let sim = self.fighters[i].sim;
         if self.sim.figures[sim].state == State::Melee {
             let mutual = self.sim.figures[sim].opponent.is_some_and(|o| {

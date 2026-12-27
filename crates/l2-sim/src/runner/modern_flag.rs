@@ -6,6 +6,7 @@
 //! loses the destination again.
 
 use super::*;
+use crate::Resume;
 
 /// Frames between two looks. `[I]` ours.
 pub(crate) const FLAG_LOOK: u32 = 16;
@@ -45,7 +46,7 @@ impl BattleRunner {
                     let state = self.sim.figures[f.sim].state;
                     !f.troop.is_siege()
                         && self.is_alive(m)
-                        && (matches!(state, State::Idle | State::Chasing)
+                        && (matches!(state, State::Idle | State::Chasing | State::AttackingWall(Resume::Idle | Resume::Chasing))
                             || state == State::Melee && self.adjacent_enemy(m).is_none())
                 })
                 .filter_map(|m| {
@@ -55,7 +56,10 @@ impl BattleRunner {
                 })
                 .min();
             if let Some((_, m)) = nearest {
-                if self.fighters[m].target != (x as u8, y as u8) || self.sim.figures[self.fighters[m].sim].state != State::Idle {
+                let state = self.sim.figures[self.fighters[m].sim].state;
+                // [D] ours: a man at a wall on his way to the flag (state 6) is not sent again: an order would end the state and cost him the next hit
+                let on_his_way = matches!(state, State::Idle | State::AttackingWall(Resume::Idle));
+                if self.fighters[m].target != (x as u8, y as u8) || !on_his_way {
                     self.send_figure(unit, m, x as i32, y as i32, false);
                 }
             }

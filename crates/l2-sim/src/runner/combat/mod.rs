@@ -15,3 +15,5 @@ mod tests_facing;
 #[path = "../tests_bow_facing.rs"]
 mod tests_bow_facing;
 
+#[cfg(test)]
+mod tests_wall;
