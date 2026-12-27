@@ -8,6 +8,7 @@ use l2_game::input::Event;
 use l2_game::net::{QUIET, TIMEOUT};
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::setup::SetupPage;
+use l2_kingdom::ai_army::Mission;
 use l2_kingdom::unit::UnitKind;
 use l2_kingdom::victory::Outcome;
 
@@ -30,6 +31,10 @@ fn hand_every_county_to_the_host(seats: &mut [Seat], assets: &Assets) {
             k.counties[id].owner = 1;
         }
         l2_kingdom::conquest::recount_realm_counties(&k.counties, &mut k.realms);
+        // #463: on JOIN_GARRISON (`0x004A6270`) with no castle left it disbands, and its lord falls too.
+        for (_, u) in k.campaign.units.iter_mut().filter(|(_, u)| u.mission == Mission::JOIN_GARRISON) {
+            u.mission = Mission::SEEK_ENEMY;
+        }
     }
 }
 
