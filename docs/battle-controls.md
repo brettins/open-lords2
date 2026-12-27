@@ -106,7 +106,7 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 | | what | note |
 |---|---|---|
 | 1 | Left selects, right commands: ground moves, an enemy is attacked | needs §3 |
-| 2 | A click picks **one man**, a double click his unit, Ctrl-click his kind on screen, a box the men in it; Shift adds or removes; F2 the whole army (§6 *Selecting*, issue 201) | presentation |
+| 2 | A click picks **one man**, a double click or Ctrl-click his kind on screen, a box the men in it; Shift adds or removes; F2 the whole army (§6 *Selecting*, issue 201) | presentation |
 | 3 | Groups the SC2 way: Ctrl+N set, Shift+N add, N select, N twice centres the camera | classic's store/recall stays as it is |
 | 4 | Command hotkeys, §6 | |
 | 5 | Camera: arrows pan, middle-drag pans, **pixel-smooth** scrolling (classic jumps 32 px), minimap left looks and right commands, Ctrl+F5…F8 store and F5…F8 recall a view | presentation |
@@ -227,8 +227,7 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | gesture | holds |
 |---|---|
 | left click a man | that man (one figure) |
-| double click a man | his whole unit |
-| Ctrl + click a man | every man of his kind in view |
+| double click, or Ctrl + click, a man | every man of his kind in view |
 | drag a box | the men standing in it |
 | Shift + any of these | adds; Shift + click on a held man drops him |
 | click an icon in the right column | that whole unit, however few of its men were held |

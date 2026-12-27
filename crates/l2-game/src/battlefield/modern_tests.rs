@@ -50,11 +50,12 @@ fn click(b: &mut LiveBattle, p: (i32, i32), shift: bool) {
     b.m_release(p.0, p.1, shift, false);
 }
 
-/// A click on one of the unit's men, then the double click that takes his whole unit.
+/// A click on one of the unit's men, then on the icon that takes his whole unit.
 fn hold(b: &mut LiveBattle, unit: u8) {
     let p = man_px(b, unit);
     click(b, p, false);
-    assert!(b.m_double_click(false));
+    let r = BannerLayout::for_count(1).rect(0);
+    assert!(b.m_click_banner(r.x + 1, r.y + 1, false, false));
 }
 
 /// The unit's living men, as the selection lists them.

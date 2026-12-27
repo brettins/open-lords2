@@ -200,7 +200,7 @@ impl LiveBattle {
         self.redraw = true;
     }
 
-    /// Double-click: the clicked man's whole unit; armed, the order. `[I]` ours, C272, issue 201.
+    /// Double-click: every man of his kind in view (SC2); armed, the order. `[I]` ours, C272, issue 205.
     pub fn m_double_click(&mut self, shift: bool) -> bool {
         // Armed, the second press of a quick pair is still the order's click. [I] ours, C272.
         if self.is_armed() {
@@ -208,9 +208,7 @@ impl LiveBattle {
             return self.m_press(x, y, shift);
         }
         let Some(f) = self.under_pointer() else { return false };
-        let unit = self.runner.unit_of(f);
-        let unit_men = self.my_men(|m| self.runner.unit_of(m) == unit);
-        self.take(unit_men, shift, false);
+        self.take(self.kind_in_view(f), shift, false);
         true
     }
 
