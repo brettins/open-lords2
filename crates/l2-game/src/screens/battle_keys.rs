@@ -22,15 +22,14 @@ const DOES_X: i32 = 232;
 
 /// A gesture and what it does; an empty second half is a section's name. A "unit" is one figure
 /// and a "unit group" the sim's unit, as SC2 players read the words. `[I]` ours, issue 205.
-pub const ROWS: [(&str, &str); 24] = [
+pub const ROWS: [(&str, &str); 23] = [
     ("Selection", ""),
     ("Click", "Select unit"),
-    ("Double click", "Select its whole unit group"),
-    ("Ctrl + click", "Select all of that type in view"),
+    ("Double or Ctrl + click", "Select all of that type in view"),
     ("Drag", "Box select"),
     ("Shift + click", "Add to selection, or remove"),
     ("Click the ground", "Deselect all"),
-    ("Click an icon", "Select only that unit group"),
+    ("Click an icon", "Select only that unit"),
     ("F2", "Select whole army"),
     ("Ctrl or Shift + 1 to 9", "Set control group, or add to it"),
     ("1 to 9", "Select control group; twice, go to it"),
