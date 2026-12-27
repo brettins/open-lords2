@@ -3,6 +3,7 @@
 mod screen;
 pub use screen::*;
 mod drawing;
+pub(super) mod icons;
 pub use drawing::*;
 mod helpers;
 pub use helpers::*;
