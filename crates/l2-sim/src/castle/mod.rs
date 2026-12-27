@@ -63,7 +63,8 @@ impl CastleSheets {
     /// The campaign file — `s_stnfield_pl8` (`0x004D9EF8`, `0x004D9F18`), index
     /// 1 of the builder's string table.
     pub const FILE: &'static str = "stnfield.pl8";
-    /// The skirmish file, index 3 — `DAT_0057A0F0` picks it. Not loaded here:
+    /// The skirmish file, index 3 — `DAT_0057A0F0` picks it: fifteen castles, one a row of
+    /// the skirmish page's list. **[V]**
     pub const SKIRMISH_FILE: &'static str = "stnfiel2.pl8";
 
     pub fn parse(bytes: &[u8]) -> Option<CastleSheets> {

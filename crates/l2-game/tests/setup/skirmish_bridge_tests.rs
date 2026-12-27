@@ -11,7 +11,7 @@ fn the_player_who_holds_a_skirmish_castle_can_lower_its_drawbridge() {
     troops.rows.iter_mut().flatten().flatten().for_each(|n| *n = [40, 40, 40, 40, 40, 40, 40, 0, 0, 0, 0]);
     s.set_troops(troops);
     click(&mut s, &mut game, &assets, 470, 299 + 7);
-    click(&mut s, &mut game, &assets, 500, 185 + 3 * 16 + 7);
+    click(&mut s, &mut game, &assets, 500, 185 + 5 * 16 + 7);
     click(&mut s, &mut game, &assets, 600, 440);
     assert!(game.battle.as_ref().unwrap().runner.has_drawbridge());
     let mut field = l2_game::screens::battlefield::BattlefieldScreen::new();

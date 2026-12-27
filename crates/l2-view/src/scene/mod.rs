@@ -125,11 +125,12 @@ impl Ground {
     pub const ALL: [Ground; 3] = [Ground::Field, Ground::Stone, Ground::Wood];
 
     /// `g_battleIsSiege` and `DAT_0057C910`, as the loader reads them.
-    pub fn for_battle(castle_level: Option<u8>) -> Ground {
-        match castle_level {
+    /// `stone_castle` is the second, and `None` a field battle.
+    pub fn for_battle(stone_castle: Option<bool>) -> Ground {
+        match stone_castle {
             None => Ground::Field,
-            Some(level) if level > 1 => Ground::Stone,
-            Some(_) => Ground::Wood,
+            Some(true) => Ground::Stone,
+            Some(false) => Ground::Wood,
         }
     }
 

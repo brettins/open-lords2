@@ -4,7 +4,7 @@
 #![allow(unused_imports)]
 use super::*;
 use l2_game::screens::setup::skirmish::{
-    Skirmish, SkirmishArmy, TroopsTable, CASTLE_LEVEL, ROW_BASE,
+    Skirmish, SkirmishArmy, TroopsTable, ROW_BASE,
 };
 use l2_game::screens::setup::{SetupPage, SetupScreen};
 use l2_game::screen::{ScreenId, Transition};
@@ -267,10 +267,9 @@ fn page_13_reads_its_rows_through_the_scroll_base() {
 }
 
 #[test]
-fn the_castle_level_is_the_row_and_the_table_is_the_cost_flag() {
+fn the_castle_level_is_the_row() {
     // `Battlefield_BuildCastle(DAT_0056D590)` (`00420000.c:4615`) makes the row
-    // the level (`00470000.c:5060`); `DAT_004D4B58[row]` goes to `DAT_0057C910`, the
-    // diagonal-cost flag (`00430000.c:7950`), and only when the category is 2.
+    // the level (`00470000.c:5130`), and only when the category is 2.
     let mut s = Skirmish::default();
     s.choose_kind(2);
     let got: Vec<u8> = (0..15usize)
@@ -280,7 +279,6 @@ fn the_castle_level_is_the_row_and_the_table_is_the_cost_flag() {
         })
         .collect();
     assert_eq!(got, (0..15u8).collect::<Vec<_>>(), "the row is the level");
-    assert_eq!(CASTLE_LEVEL, [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "DAT_004D4B58");
     s.choose_kind(0);
     assert_eq!(s.castle_level(), None, "no other category writes DAT_0057C910");
 }

@@ -188,7 +188,7 @@ impl BattlefieldScreen {
     fn note_ground(&mut self, ctx: &Ctx) -> bool {
         let was = self.ground;
         self.ground = l2_view::scene::Ground::for_battle(
-            ctx.game.battle.as_ref().and_then(|b| b.castle_level),
+            ctx.game.battle.as_ref().filter(|b| b.is_siege()).map(|b| b.runner.stone_castle()),
         );
         was != self.ground
     }

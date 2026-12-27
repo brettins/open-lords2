@@ -23,11 +23,19 @@ pub const ESCAPE_GROUND: u8 = 0xEF;
 /// arms
 /// through `0x10` even where the table says the tile is. **[V]**
 ///
-/// `level` picks the table the same way `DAT_0057C910` does: `1 < level` is
-/// stone, and 0 or 1 wooden.
+/// The campaign's castles: `DAT_0057C910` is [`crate::siege::stone_level`].
 pub fn build(level: u8, sheet: &CastleSheet) -> Battlefield {
+    build_of(crate::siege::stone_level(level), sheet)
+}
+
+/// The skirmish's, `stnfiel2.pl8` by row: `DAT_0057C910` is [`crate::siege::STONE_SKIRMISH`].
+pub fn build_skirmish(row: u8, sheet: &CastleSheet) -> Battlefield {
+    build_of(crate::siege::skirmish_row(&crate::siege::STONE_SKIRMISH, row), sheet)
+}
+
+/// `stone` is `DAT_0057C910`, which picks the structure table.
+fn build_of(stone: bool, sheet: &CastleSheet) -> Battlefield {
     assert_eq!(sheet.frames.len(), LAYER_BYTES, "a castle layer is exactly 80 x 80 bytes");
-    let stone = level > 1;
     let table: &[u8; 512] = if stone { &STRUCTURE_STONE } else { &STRUCTURE_WOOD };
     let raster = &sheet.frames;
 
