@@ -192,11 +192,12 @@ impl World<'_> {
         }
     }
 
-    /// `Order_ToSecondTarget` (`0x0048B546`) orders the unit back to where it was raised
-    /// (`00480000.c:283-284`) `[V]`. Ours stores no such point: the unit keeps the destination
-    /// it has, C329 `[D]`.
+    /// `Order_ToSecondTarget` (`0x0048B546`, `00480000.c:4584-4588`) orders the unit back to where
+    /// it was raised. `[V]`
     pub(crate) fn to_second_target(&mut self, cur: usize) {
         self.clear_withdrawing(cur);
+        let (x, y) = self.units.get(cur).start;
+        self.set_target(cur, x, y);
         self.ai.record(cur, Action::ToSecondTarget);
     }
 

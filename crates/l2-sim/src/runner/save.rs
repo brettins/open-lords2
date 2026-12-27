@@ -13,7 +13,7 @@ use crate::pathfind::Pos;
 use crate::save::{motion_of, motion_tag, troop_of, troop_tag};
 use crate::siege::SiegeState;
 use crate::terrain::{Battlefield, DIM};
-use crate::unit::Units;
+use crate::unit::{BattleUnit, Units};
 
 /// `[D]`: the table at `0x004DE960` has no occupancy block — the original's
 /// cell record is 8 bytes (`g_battlefield`, block 1) and carries no figure
@@ -27,6 +27,9 @@ const MODERN_BIT: u8 = 0x80;
 /// `[D]` ours, #378: bit 6 says an aim block follows the Modern block, naming each unit's aim point and
 /// each man's `tg2`. Only a battle with a state-12 catapult sets it, so every other save and digest keeps its bytes. `[I]`
 const AIM_BIT: u8 = 0x40;
+
+/// `[D]` ours, #458: bit 5 says a block of unit starts (`+0x26`/`+0x28`) follows the aim block.
+const START_BIT: u8 = 0x20;
 
 #[cfg(test)]
 mod tests {
@@ -60,6 +63,35 @@ mod tests {
         back.step();
         assert_eq!(back.humans_in_woods, kept.humans_in_woods, "the sweep counts it again");
         assert_eq!(back.fighters, kept.fighters, "and the step agrees figure for figure");
+    }
+
+    fn reloaded(r: &BattleRunner) -> BattleRunner {
+        let mut out = Canonical::recording();
+        r.encode(&mut out);
+        let bytes = out.finish().bytes.expect("a recording encoder keeps its bytes");
+        let mut reader = Reader::new(&bytes);
+        let back = BattleRunner::decode(&mut reader).expect("our own bytes");
+        reader.finish().expect("nothing left over");
+        back
+    }
+
+    /// `+0x26`/`+0x28` ride `Save_Write`'s unit block 9. Ablations: the `if started` block of the
+    /// encoder; the `else` arm of the decoder, and a ram in an older save is ordered to (0, 0).
+    #[test]
+    fn a_units_start_is_saved_and_an_older_save_takes_its_destination() {
+        let army = [(Troop::BatteringRams, 1)];
+        let mut r = BattleRunner::deploy(blank_field(), &army, &[(Troop::Pikemen, 6)]);
+        let ram = r.units.live().find(|&u| r.units.get(u).category == 7).expect("a ram");
+        let raised = r.units.get(ram).start;
+        assert_eq!(raised, (r.units.get(ram).x, r.units.get(ram).y));
+        r.units.get_mut(ram).target_x = 33;
+        r.units.get_mut(ram).target_y = 44;
+        assert_eq!(reloaded(&r).units, r.units);
+
+        for u in 1..=crate::unit::MAX_UNITS {
+            r.units.get_mut(u).start = (0, 0);
+        }
+        assert_eq!(reloaded(&r).units.get(ram).start, (33, 44), "the bytes of a save before #458");
     }
 }
 
@@ -176,6 +208,23 @@ impl Decode for Fighter {
     }
 }
 
+fn put_points(out: &mut Canonical, points: &[(usize, (i16, i16))]) {
+    out.seq(points, |c, &(u, (x, y))| {
+        c.u8(u as u8);
+        c.i16(x);
+        c.i16(y);
+    });
+}
+
+fn get_points(input: &mut Reader<'_>, mut put: impl FnMut(usize, (i16, i16))) -> Result<(), CodecError> {
+    for (u, at) in input.seq(|r| Ok((r.u8()? as usize, (r.i16()?, r.i16()?))))? {
+        if (1..=crate::unit::MAX_UNITS).contains(&u) {
+            put(u, at);
+        }
+    }
+    Ok(())
+}
+
 impl Encode for BattleRunner {
     fn encode(&self, out: &mut Canonical) {
         self.sim.encode(out);
@@ -197,10 +246,12 @@ impl Encode for BattleRunner {
         // [D] ours, C272: bit 7 says a Modern block follows `tick`. No Classic battle sets it, so
         // Classic's bytes, digest and older saves are unchanged.
         let modern = !self.modern.is_default();
-        let aims: Vec<(usize, (i16, i16))> = (1..=crate::unit::MAX_UNITS)
-            .map(|u| (u, self.units.get(u).aim))
-            .filter(|&(_, a)| a != (0, 0))
-            .collect();
+        let points = |of: fn(&BattleUnit) -> (i16, i16)| -> Vec<(usize, (i16, i16))> {
+            let all = (1..=crate::unit::MAX_UNITS).map(|u| (u, of(self.units.get(u))));
+            all.filter(|&(_, p)| p != (0, 0)).collect()
+        };
+        let aims = points(|u| u.aim);
+        let starts = points(|u| u.start);
         let tg2s: Vec<(usize, (u8, u8))> = self
             .fighters
             .iter()
@@ -209,7 +260,9 @@ impl Encode for BattleRunner {
             .filter(|&(_, t)| t != (0, 0))
             .collect();
         let aimed = !aims.is_empty() || !tg2s.is_empty();
-        out.u8(self.size_class | if modern { MODERN_BIT } else { 0 } | if aimed { AIM_BIT } else { 0 });
+        let started = !starts.is_empty();
+        let bit = |on: bool, bit: u8| if on { bit } else { 0 };
+        out.u8(self.size_class | bit(modern, MODERN_BIT) | bit(aimed, AIM_BIT) | bit(started, START_BIT));
         out.bool(self.wood_fire);
         // `humans_in_woods` is **not** here: `DAT_005530E8` is in no save block
         // (225 blocks, `node tools/kingdom/savedump.js layout`) because
@@ -229,16 +282,15 @@ impl Encode for BattleRunner {
             self.modern.encode(out);
         }
         if aimed {
-            out.seq(&aims, |c, &(u, (x, y))| {
-                c.u8(u as u8);
-                c.i16(x);
-                c.i16(y);
-            });
+            put_points(out, &aims);
             out.seq(&tg2s, |c, &(i, (x, y))| {
                 c.len32(i);
                 c.u8(x);
                 c.u8(y);
             });
+        }
+        if started {
+            put_points(out, &starts);
         }
         out.end_section();
     }
@@ -277,11 +329,7 @@ impl Decode for BattleRunner {
         let modern =
             if size_byte & MODERN_BIT != 0 { Modern::decode(input)? } else { Modern::default() };
         if size_byte & AIM_BIT != 0 {
-            for (u, x, y) in input.seq(|r| Ok((r.u8()? as usize, r.i16()?, r.i16()?)))? {
-                if (1..=crate::unit::MAX_UNITS).contains(&u) {
-                    units.get_mut(u).aim = (x, y);
-                }
-            }
+            get_points(input, |u, at| units.get_mut(u).aim = at)?;
             for (i, x, y) in input.seq(|r| Ok((r.len32()?, r.u8()?, r.u8()?)))? {
                 if let Some(f) = fighters.get_mut(i) {
                     f.tg2 = (x, y);
@@ -299,6 +347,15 @@ impl Decode for BattleRunner {
                 }
             }
         }
+        if size_byte & START_BIT != 0 {
+            get_points(input, |u, at| units.get_mut(u).start = at)?;
+        } else {
+            // `[D]` a save from before #458 kept no start: the unit is sent where it already goes
+            for i in 1..=crate::unit::MAX_UNITS {
+                let u = units.get_mut(i);
+                u.start = (u.target_x, u.target_y);
+            }
+        }
         Ok(BattleRunner {
             sim,
             field,
@@ -314,7 +371,7 @@ impl Decode for BattleRunner {
             wall_missile_latch,
             withdrawn,
             men_per_figure,
-            size_class: size_byte & !(MODERN_BIT | AIM_BIT),
+            size_class: size_byte & !(MODERN_BIT | AIM_BIT | START_BIT),
             wood_fire,
             humans_in_woods: 0,
             tick,
