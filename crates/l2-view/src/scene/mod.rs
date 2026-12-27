@@ -108,8 +108,8 @@ pub const SIEGE_PALETTE: &str = "T32_stn1.256";
 /// 0…5 are `t32_bat1, t32_bat2, t32_stn1, t32_stn2, t32_wod1, t32_wod2` and
 /// `0x0B`…`0x10` the matching `t2_*`. **[V]** — read out of `Lords2.exe`.
 ///
-/// `DAT_0057C910` is `Siege_LaunchAssault`'s `(uint)(1 < g_castleLevel)`
-/// (`0x004A8AAB`), or `DAT_004D4B58[row]` in a skirmish, so in the campaign **levels 0 and 1 are the wooden sheets and 2, 3 and 4 the
+/// `DAT_0057C910` is `(uint)(1 < g_castleLevel)` in the campaign (`Siege_LaunchAssault`
+/// `0x004A8AAB`) and `DAT_004D4B58[row]` in a skirmish. Campaign **levels 0 and 1 are the wooden sheets and 2, 3 and 4 the
 /// stone ones**. `FUN_00498DCB`, the skirmish loader, picks the same two
 /// families from `DAT_0057C96C`, its copy of the same flag. **[V]**
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -368,7 +368,7 @@ impl Skirmish {
     /// **[D]** a seed that is a pure function of the page — no clock and no
     /// counter, `docs/netcode.md`. The original has no seed here: the field's
     /// identity comes from the category and the row through `FUN_0042B9C4`
-    /// (`0x0042B9C4`, `00420000.c:4608-4619`), which picks the builder, and
+    /// (`0x0042B9C4`, `00420000.c:4612-4632`), which picks the builder, and
     /// `Battlefield_BuildRandom` draws on the global PRNG.
     pub fn seed(&self) -> u64 {
         let d = self.difficulty;

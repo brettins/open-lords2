@@ -226,7 +226,7 @@ fn the_file_field_is_not_a_button_with_no_files() {
 
 #[test]
 fn the_castle_category_raises_a_siege_of_the_chosen_row() {
-    // `FUN_0042B9C4` (`00420000.c:4608-4619`): category 2 is
+    // `FUN_0042B9C4` (`00420000.c:4612-4632`): category 2 is
     // `Battlefield_BuildCastle(DAT_0056D590)`, and `g_battleIsSiege = 1`
     // goes with it (`00430000.c:8090`).
     let (mut game, assets) = world!();
