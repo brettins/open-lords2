@@ -30,7 +30,7 @@ fn skirmishing() -> Game {
     game
 }
 
-/// The stack after `save` is loaded by the in-game box over `open`, without the new game's own tip and message.
+/// The stack after `save` is loaded by the in-game box over `open`, `Tip` and `Message` filtered out.
 fn loaded_over(tag: &str, save: &Game, open: &[ScreenId], mut game: Game) -> Vec<ScreenId> {
     let _own = Saves::new(tag);
     saves::write(NAME, save).expect("write");

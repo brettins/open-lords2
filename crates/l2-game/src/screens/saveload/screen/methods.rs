@@ -178,7 +178,7 @@ impl SaveLoadScreen {
 
     /// `FUN_004976A1` (`0x004976A1`), which `Save_Read` calls last (`004a0000.c:5954`): `g_screenId = 0`
     /// (`00490000.c:3128`), then `if (g_battlePhase == 2) FUN_00477C89()` (`0x004977CF`), which sets `0x29`
-    /// (`00470000.c:3240`). `g_battlePhase` (`0x0057C8FC`) is only ever 0 or 2. Setup page 3 takes the same road:
+    /// (`00470000.c:3240`). `g_battlePhase` (`0x0057C8FC`) is only ever 0 or 2. Setup page 3 lands the same way:
     /// Setup_StartGame `0x00432A82` skips `g_screenId = 0` when DAT_005AEB8C, "a game was loaded", is set. [V]
     fn landing(ctx: &Ctx) -> Transition {
         Transition::Resume(match ctx.game.battle.as_deref() {
