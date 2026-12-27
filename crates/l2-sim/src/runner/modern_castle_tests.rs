@@ -1,9 +1,10 @@
 //! #442: a Modern unit ordered to attack the castle keeps at its wall; one only told to move turns to an
 //! enemy beside it. Each test names the line whose removal turns it red.
 
+use super::combat::tests_wall::{state, wall};
 use super::modern_tests::*;
 use super::*;
-use crate::siege::{FLAG_WALL, SURFACE_RAMPART_WALK, SURFACE_WALL};
+use crate::siege::*;
 use crate::Resume;
 
 const WALL: (u8, u8) = (21, 39);
@@ -15,10 +16,7 @@ fn at_the_wall() -> (BattleRunner, usize, usize) {
     r.siege.is_siege = true;
     let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
     for x in 5..40 {
-        let c = 39 * DIM + x;
-        r.field.cells[c].surface = SURFACE_WALL;
-        r.field.cells[c].flags |= FLAG_WALL;
-        r.sync_cell(c);
+        wall(&mut r, x, 39);
     }
     put(&mut r, mine, 20, 40);
     put(&mut r, foe, 60, 70);
@@ -43,10 +41,6 @@ fn man_with_an_enemy_beside_him(verb: Option<(Verb, (u8, u8))>) -> (BattleRunner
     let x = r.fighters[man].x;
     crate::runner::movement::place(&mut r, enemy, x as _, 41);
     (r, man, mine)
-}
-
-fn state(r: &BattleRunner, man: usize) -> State {
-    r.sim.figures[r.fighters[man].sim].state
 }
 
 /// Ablate `!self.attacks_castle(unit)` and the man sent at the wall turns; ablate `adjacent_enemy` and he
@@ -110,10 +104,17 @@ fn an_attack_move_at_the_castle_leaves_the_wall_only_for_a_fight() {
     assert!(states(&r, mine).iter().all(|&s| s == State::Chasing), "his unit is in a fight");
 }
 
-/// Ablate `FLAG_WALL` or `SURFACE_RAMPART_WALK` in `is_castle`, or `castle ||` in `group_dests`: a unit is only told to move.
+/// Ablate any flag or surface in `is_castle`, or `castle ||` in `group_dests`: a unit is only told to move.
 #[test]
-fn every_unit_of_a_group_sent_at_a_wall_or_a_rampart_is_sent_at_the_castle() {
-    for (surface, flags, castle) in [(SURFACE_WALL, FLAG_WALL, true), (SURFACE_RAMPART_WALK, 0, true), (1, 0, false)] {
+fn every_unit_of_a_group_sent_at_any_part_of_a_castle_is_sent_at_the_castle() {
+    for (surface, flags, castle) in [
+        (SURFACE_WALL, FLAG_WALL, true),
+        (SURFACE_RAMPART_WALK, 0, true),
+        (SURFACE_KEEP, 0, true),
+        (SURFACE_BAILEY, FLAG_KEEP, true),
+        (SURFACE_DRAWBRIDGE, FLAG_DRAWBRIDGE, true),
+        (SURFACE_BAILEY, 0, false),
+    ] {
         let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Macemen, 4)], &[(Troop::Pikemen, 4)]);
         r.siege.is_siege = true;
         let units = [unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Macemen)];
@@ -130,4 +131,21 @@ fn every_unit_of_a_group_sent_at_a_wall_or_a_rampart_is_sent_at_the_castle() {
             assert_eq!(r.attacks_castle(u), castle, "surface {surface}");
         }
     }
+}
+
+/// Bows sent at the castle still shoot an enemy in range. Ablate `!missile` in `at_castle`.
+#[test]
+fn bows_sent_at_the_castle_still_shoot() {
+    let mut r = duel(&[(Troop::Archers, 4)], &[(Troop::Peasants, 4)]);
+    r.siege.is_siege = true;
+    let (mine, foe) = (unit_of_troop(&r, Troop::Archers), unit_of_troop(&r, Troop::Peasants));
+    put(&mut r, mine, 20, 40);
+    put(&mut r, foe, 27, 40);
+    wall(&mut r, 20, 39);
+    r.units.get_mut(mine).side = SIDE_B;
+    r.command(ME, &men(&r, &[mine]), Verb::AttackMove, (20, 39), None, false);
+    let sim = r.fighters[r.members(mine)[0]].sim;
+    r.sim.figures[sim].state = State::AttackingWall(Resume::Idle);
+    r.modern_sweep();
+    assert!(states(&r, mine).contains(&State::Shooting));
 }

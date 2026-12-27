@@ -6,7 +6,7 @@ use crate::runner::*;
 use crate::siege::{FLAG_WALL, SURFACE_WALL};
 use crate::Troop;
 
-fn wall(r: &mut BattleRunner, x: usize, y: usize) {
+pub(in crate::runner) fn wall(r: &mut BattleRunner, x: usize, y: usize) {
     let c = y * DIM + x;
     r.field.cells[c].surface = SURFACE_WALL;
     r.field.cells[c].flags |= FLAG_WALL;
@@ -36,7 +36,7 @@ fn hits(r: &mut BattleRunner, man: usize, frames: usize) -> Vec<u32> {
         .collect()
 }
 
-fn state(r: &BattleRunner, man: usize) -> State {
+pub(in crate::runner) fn state(r: &BattleRunner, man: usize) -> State {
     r.sim.figures[r.fighters[man].sim].state
 }
 

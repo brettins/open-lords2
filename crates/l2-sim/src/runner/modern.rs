@@ -165,7 +165,7 @@ impl BattleRunner {
     /// SC2's group move: `at` outside the units' bounding box sends each to `at` plus its offset from
     /// the box's centre; inside, they converge on `at`. `[I]` ours, C272. On the keep's cell they
     /// converge too: `g_castleEntered` is one man's step at that cell (`Cell_TryEnter` 0x00490A44,
-    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239. On a wall or rampart too:
+    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239. On any castle cell too (`is_castle`):
     /// the order is to attack the castle, and an offset would make it a move (`attacks_castle`). `[I]` ours, #442.
     fn group_dests(&self, ids: &[usize], at: (u8, u8)) -> Vec<(u8, u8)> {
         let pos = |u: &usize| (self.units.get(*u).x as i32, self.units.get(*u).y as i32);

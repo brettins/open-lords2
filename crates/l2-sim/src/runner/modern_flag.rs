@@ -66,14 +66,16 @@ impl BattleRunner {
         }
     }
 
-    /// A cell of the castle a besieger can be sent at: standing wall, rampart or the keep's. `[I]` ours, #442.
+    /// A cell of the castle a besieger can be sent at: standing wall, rampart, raised drawbridge or keep. `[I]` ours, #442.
     pub(super) fn is_castle(&self, x: usize, y: usize) -> bool {
-        use crate::siege::{FLAG_KEEP, FLAG_WALL, SURFACE_RAMPART_WALK};
+        use crate::siege::{FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL, SURFACE_KEEP, SURFACE_RAMPART_WALK};
         let c = self.field.at(x, y);
-        self.siege.is_siege && (c.flags & (FLAG_KEEP | FLAG_WALL) != 0 || c.surface == SURFACE_RAMPART_WALK)
+        self.siege.is_siege
+            && (c.flags & (FLAG_DRAWBRIDGE | FLAG_KEEP | FLAG_WALL) != 0
+                || matches!(c.surface, SURFACE_KEEP | SURFACE_RAMPART_WALK))
     }
 
-    /// The unit was ordered to attack the castle, not to move past it. `[I]` ours, C272, #442: the
+    /// The unit was ordered to attack the castle, not to move past it. `[I]` ours, C272, #442: for men the
     /// original has one order for both (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`).
     pub(crate) fn attacks_castle(&self, unit: usize) -> bool {
         let (x, y) = self.unit_dest(unit);
@@ -88,7 +90,7 @@ impl BattleRunner {
         u.human && self.modern.plays(u.owner) && !self.attacks_castle(unit) && self.adjacent_enemy(i).is_some()
     }
 
-    /// The unit was ordered to attack the castle and one of its men is at a wall.
+    /// The unit was ordered to attack the castle and one of its men is at a wall. `[I]` ours, #442.
     pub(super) fn is_at_the_castle(&self, unit: usize) -> bool {
         self.attacks_castle(unit)
             && self.members(unit).iter().any(|&m| {

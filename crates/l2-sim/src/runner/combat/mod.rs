@@ -16,4 +16,4 @@ mod tests_facing;
 mod tests_bow_facing;
 
 #[cfg(test)]
-mod tests_wall;
+pub(super) mod tests_wall;
