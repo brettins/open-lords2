@@ -112,77 +112,45 @@ fn a_right_click_with_one_man_held_sends_him_alone_and_he_stays_held() {
     assert_eq!(b.sel, vec![man]);
 }
 
-/// Ablate the `shift` arm of `m_click_banner`: Shift holds the unit. Ablate `my_men(picked)` there
-/// (filter `live_sel`): a click on a part-held unit's icon leaves the rest of it out.
+/// Ablate `!= shift` in `m_click_banner`: a click and a Shift click do the same. Ablate `sort_by_key`
+/// in `banner_tiles`: the types come in the order they were picked. Ablate its `ctrl` test: one man.
+/// Ablate `last_group = None`: the group key after a click on an icon moves the camera.
 #[test]
-fn an_icon_holds_its_whole_unit_and_shift_drops_it() {
-    let mut b = seat();
-    b.select_all();
-    let (all, tiles) = (b.sel.clone(), b.banner_tiles());
-    assert_eq!(tiles.len(), units_of(&b, ME).len(), "an icon a unit");
-    let r = BannerLayout::for_count(tiles.len()).rect(0);
-    let first = men(&b, b.runner.unit_of(tiles[0].0) as u8);
-    assert!(b.m_click_banner(r.x + 1, r.y + 1, true, false));
-    assert_eq!(b.sel, all.iter().copied().filter(|m| !first.contains(m)).collect::<Vec<u8>>());
-    b.sel = first[..1].to_vec();
-    assert!(b.m_click_banner(r.x + 1, r.y + 1, false, false));
-    assert_eq!(b.sel, first);
-}
-
-/// Ablate `sort_by_key` in `banner_tiles`: the types come in the order they were picked. Ablate the
-/// `ctrl` test in `m_click_banner`: one unit, not the type.
-#[test]
-fn icons_stand_by_type_and_ctrl_click_holds_the_type() {
+fn an_icon_is_one_man_and_ctrl_takes_his_kind() {
     let mut b = seat();
     b.select_all();
     b.sel.reverse();
+    let (all, tiles) = (b.sel.clone(), b.banner_tiles());
+    assert_eq!(tiles.len(), all.len(), "an icon a man");
     let troop = |b: &LiveBattle, f: usize| b.runner.fighters[f].troop.index();
-    let tiles = b.banner_tiles();
     let kinds: Vec<usize> = tiles.iter().map(|t| troop(&b, t.0)).collect();
     assert!(kinds.windows(2).all(|w| w[0] <= w[1]) && kinds[0] != kinds[kinds.len() - 1], "{kinds:?}");
-    let slot = (0..kinds.len()).find(|&s| kinds.iter().filter(|&&k| k == kinds[s]).count() > 1).expect("two of a type");
-    let r = BannerLayout::for_count(tiles.len()).rect(slot);
-    let all = b.sel.clone();
-    let of_kind = |b: &LiveBattle, m: u8| troop(b, m as usize) == kinds[slot];
-    let mut want: Vec<u8> = all.iter().copied().filter(|&m| of_kind(&b, m)).collect();
-    want.sort();
-    assert!(b.m_click_banner(r.x + 1, r.y + 1, false, true));
-    assert_eq!(b.sel, want);
-    b.sel = all.clone();
-    assert!(b.m_click_banner(r.x + 1, r.y + 1, true, true));
-    assert!(b.sel.len() + want.len() == all.len() && !b.sel.iter().any(|m| want.contains(m)), "Shift drops the type");
+    let (r, man) = (b.banner_layout(tiles.len()).rect(1), tiles[1].0 as u8);
+    let mut press = |shift, ctrl| {
+        b.sel = all.clone();
+        b.last_group = Some(0);
+        assert!(b.m_click_banner(r.x + 1, r.y + 1, shift, ctrl));
+        assert_eq!(b.last_group, None);
+        b.sel.clone()
+    };
+    let but = |out: &dyn Fn(u8) -> bool| all.iter().copied().filter(|&m| !out(m)).collect::<Vec<u8>>();
+    let (one, dropped, kind, no_kind) = (press(false, false), press(true, false), press(false, true), press(true, true));
+    let of_kind = |m: u8| troop(&b, m as usize) == kinds[1];
+    assert_eq!((one, dropped), (vec![man], but(&|m| m == man)));
+    assert_eq!((kind, no_kind), (but(&|m| !of_kind(m)), but(&of_kind)));
 }
 
-/// Ablate `tiles` as the source of `units` in `m_click_banner` (every unit of the type): one not held
-/// joins. Ablate `last_group = None` there: the group key after a click on an icon moves the camera.
+/// Issue 205. Ablate `ICONS_ALL` in `for_modern`: 73 men have 72 icons. Set its `pitch` to 26: the
+/// seventh column leaves the panel.
 #[test]
-fn ctrl_click_on_an_icon_fills_the_held_unit_and_leaves_one_not_held() {
-    let mut b = seat();
-    let us = units_of(&b, ME);
-    let kind = |b: &LiveBattle, u: u8| b.runner.fighters[men(b, u)[0] as usize].troop.index();
-    let a = *us.iter().find(|&&u| us.iter().any(|&v| v != u && kind(&b, v) == kind(&b, u))).expect("two of a type");
-    b.sel = men(&b, a)[..1].to_vec();
-    assert!(b.m_key(Key::CtrlChar('1'), false) && b.m_key(Key::Char('1'), false));
-    let r = BannerLayout::for_count(1).rect(0);
-    assert!(b.m_click_banner(r.x + 1, r.y + 1, false, true));
-    assert_eq!(b.sel, men(&b, a));
-    assert_eq!(b.last_group, None);
-}
-
-/// Issue 205. Ablate `is_modern` in `tile_figures`: a Classic figure counts its unit.
-#[test]
-fn an_icon_counts_the_held_and_the_living_figures_of_its_unit() {
-    let mut b = seat();
-    let a = units_of(&b, ME)[0];
-    let p = man_px(&mut b, a);
-    click(&mut b, p, false);
-    let f = b.banner_tiles()[0].0;
-    assert_eq!(b.tile_figures(f), Some((1, 8)));
-    let dead = men(&b, a).into_iter().find(|m| !b.sel.contains(m)).expect("a man not held");
-    b.runner.sim.figures[b.runner.fighters[dead as usize].sim].men = 0;
-    assert_eq!(b.tile_figures(f), Some((1, 7)), "the fallen are not counted");
-    b.controls = BattleControls::Classic;
-    assert_eq!(b.tile_figures(f), None, "a Classic tile is one figure");
+fn every_man_a_battle_can_hold_has_an_icon_inside_the_panel() {
+    for n in 1..=l2_sim::MAX_FIGURES {
+        let layout = BannerLayout::for_modern(n);
+        assert!(layout.slots >= n, "{n}");
+        let rects: Vec<Rect> = (0..n).map(|s| layout.rect(s)).collect();
+        assert!(rects.iter().all(|r| r.x >= 480 && r.x + r.w <= 640 && r.y >= 0xB8 && r.y + r.h <= 0x19C), "{n}");
+        assert!(rects.iter().enumerate().all(|(i, r)| rects[..i].iter().all(|q| !q.contains(r.x, r.y))), "{n}");
+    }
 }
 
 /// Ablate the `is_armed()` arm of `m_double_click`: armed, a quick second press on a man selects his

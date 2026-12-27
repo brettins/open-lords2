@@ -172,7 +172,7 @@ pub(super) fn draw_column_chrome(
 ///
 /// **[V]** on the caller set.
 ///
-/// `[I]` ours, issue 205: a Modern icon is a whole unit.
+/// `[I]` ours, issue 205: a Modern icon carries its man's strength marker, as he does on the field.
 pub(super) fn draw_banner_plates(
     canvas: &mut Canvas,
     p: &Pen,
@@ -185,7 +185,7 @@ pub(super) fn draw_banner_plates(
         return false;
     };
     let tiles = live.banner_tiles();
-    let layout = BannerLayout::for_count(tiles.len());
+    let layout = live.banner_layout(tiles.len());
     for (slot, &(f, men)) in tiles.iter().enumerate() {
         if slot >= layout.slots {
             break;
@@ -196,38 +196,18 @@ pub(super) fn draw_banner_plates(
             continue;
         }
         c.draw_misc_bat(canvas, layout.frame + fighter.troop.index(), r.x, r.y);
-        if layout.slots < crate::battlefield::BANNERS_MANY.slots {
+        if layout.size != crate::battlefield::BANNERS_MANY.size {
             let dx = if men < 0x65 { 0x14 } else { 0xC };
             p.body(canvas, r.x + dx, r.y + 2, &men.to_string(), font::TEXT);
         }
-        if let Some((held, all)) = live.tile_figures(f) {
-            draw_pips(canvas, r, held as i32, all as i32);
+        if live.is_modern() {
+            let (frame, ..) = selection_marker(live.runner.size_class(), men as u16, fighter.troop.index());
+            if let Some(m) = c.misc_bat().and_then(|s| s.frame(frame)) {
+                canvas.blit(&m, r.x + (r.w - m.width as i32) / 2, r.y + r.h - m.height as i32 - 2);
+            }
         }
     }
     true
-}
-
-/// Black, white and a dim grey of the battle palettes' grey ramp, `0x20` to `0x3F` (`FUN_004B1310` [V]).
-const PIP_INKS: [u8; 3] = [0x3F, 0x20, 0x35];
-
-/// One pip a figure of the unit along the icon's foot, the held ones white; a unit too big for
-/// 2-pixel pips gets one bar in the same proportion. `[I]` ours, issue 205.
-pub(crate) fn draw_pips(canvas: &mut Canvas, r: Rect, held: i32, all: i32) {
-    let [back, lit, dim] = PIP_INKS;
-    let (x, y, room) = (r.x + 3, r.y + r.h - 6, r.w - 6);
-    let pitch = (room + 1) / all.max(1);
-    if pitch >= 3 {
-        let pitch = pitch.min(8);
-        canvas.fill_rect(x - 1, y - 1, all * pitch + 1, 5, back);
-        for i in 0..all {
-            canvas.fill_rect(x + i * pitch, y, pitch - 1, 3, if i < held { lit } else { dim });
-        }
-        return;
-    }
-    let w = (room * held / all.max(1)).max(1);
-    canvas.fill_rect(x - 1, y - 1, room + 2, 5, back);
-    canvas.fill_rect(x, y, room, 3, dim);
-    canvas.fill_rect(x, y, w, 3, lit);
 }
 
 /// `Battlefield_DrawBand` (`0x0041298A`): `Ui_DrawRectOutline(…, 0x20)`. [V]
@@ -318,7 +298,7 @@ pub(super) fn draw_field(canvas: &mut Canvas, cam: Camera, paint: impl FnOnce(&m
 
 pub(super) fn draw_banners(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink) {
     let picked: Vec<usize> = live.banner_tiles().into_iter().map(|(f, _)| f).collect();
-    let layout = BannerLayout::for_count(picked.len());
+    let layout = live.banner_layout(picked.len());
     for (slot, &f) in picked.iter().enumerate() {
         if slot >= layout.slots {
             break;

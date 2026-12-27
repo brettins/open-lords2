@@ -230,8 +230,8 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | double click, or Ctrl + click, a man | every man of his kind in view |
 | drag a box | the men standing in it |
 | Shift + any of these | adds; Shift + click on a held man drops him |
-| click an icon in the right column | that whole unit, however few of its men were held |
-| Ctrl + click an icon | every held unit of its troop type, whole |
+| click an icon in the right column | that man alone |
+| Ctrl + click an icon | every held man of his kind |
 | Shift + either of those | drops them |
 | left click the ground | nothing |
 
@@ -283,9 +283,9 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   pointer), minimap left looks and right commands, SC2 control groups (Ctrl/Shift+N, N, N N), the §6
   command keys, orders while paused, arrows pan, `+`/`-` speed (single player). Selection is
   `LiveBattle::sel`, men; `figure.selected` is never written. The right column shows one icon per
-  unit with a man held, ordered by troop type, with the number of men held. Each has a pip a living
-  figure of the unit, white for a held one; past 13 figures (5 on the smallest icon), one bar in
-  proportion (issue 205). Past 18 icons no number is drawn, as in the original (`FUN_004239D5` [V]).
+  held man, ordered by troop type and then unit, with his strength marker (issue 205). Past 18 icons
+  no number is drawn, as in the original (`FUN_004239D5` [V]). Ours holds all 80 figures a battle
+  can have, seven icons a row past 72; the original stops at 50 [V].
 * **Not built:** pixel-smooth scroll and middle-drag pan, F5-F8 saved views, queued-waypoint drawing,
   Backspace ping jump (P3), hover text, `docs/arms.json` records for the `ours/modern-*` arms, Shift+digit
   on a non-US layout (the window reports the shifted glyph; rebinding is P5), `A` while Shift is

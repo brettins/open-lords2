@@ -1,5 +1,5 @@
-//! Issue 205: a Modern icon is its whole unit, with a pip a figure and the held ones lit.
-//! `[I]` ours; the plate is `FUN_004238B8`'s and its number `FUN_004239D5`'s.
+//! Issue 205: a Modern icon is one man: his plate, his number and his strength marker.
+//! `[I]` ours; the plate is `FUN_004238B8`'s, the number `FUN_004239D5`'s, the marker `FUN_004BE070`'s.
 
 use super::*;
 use l2_game::game::BattleControls;
@@ -7,8 +7,8 @@ use l2_game::shell::{font, Pen};
 
 const WIDE: usize = 853;
 
-/// The first tile's 45 x 50 plate, in a wide frame, with one man held or his whole unit.
-fn tile(assets: &Assets, whole: bool) -> (Vec<u8>, u32) {
+/// The first icon's 45 x 50 plate, in a wide frame, with one man held; and his men.
+fn icon(assets: &Assets) -> (Vec<u8>, usize) {
     let (mut g, mut m) = staged(30, &[(Troop::Peasants, 8)], &[(Troop::Peasants, 8)], |(x, y)| {
         (x as i32 - 4, y as i32 - 6)
     });
@@ -16,13 +16,10 @@ fn tile(assets: &Assets, whole: bool) -> (Vec<u8>, u32) {
     let man = human_figure(&g);
     let at = pixel(live(&g), (live(&g).runner.fighters[man].x, live(&g).runner.fighters[man].y));
     click_at(&mut m, &mut g, assets, at);
-    if whole {
-        send(&mut m, &mut g, assets, Event::DoubleClick { x: at.0, y: at.1 });
-    }
-    assert_eq!(live(&g).sel.len(), if whole { 8 } else { 1 });
+    assert_eq!(live(&g).sel.len(), 1);
     let mut canvas = Canvas::new(WIDE, 480);
     paint(&mut m, &mut g, assets, &mut canvas);
-    (crop(&canvas, (WIDE - 640) as i32), live(&g).banner_tiles()[0].1)
+    (crop(&canvas, (WIDE - 640) as i32), live(&g).banner_tiles()[0].1 as usize)
 }
 
 fn crop(canvas: &Canvas, dx: i32) -> Vec<u8> {
@@ -31,9 +28,9 @@ fn crop(canvas: &Canvas, dx: i32) -> Vec<u8> {
     (r.y..r.y + r.h).flat_map(|y| &canvas.pixels[from(y)..from(y) + r.w as usize]).copied().collect()
 }
 
-/// Ablate `i < held` in `draw_pips`: both icons read as whole.
+/// Ablate the `is_modern` arm of `draw_banner_plates`: no marker on the icon.
 #[test]
-fn an_icon_has_a_pip_a_figure_and_lights_the_held_ones() {
+fn an_icon_carries_its_man_s_number_and_strength_marker() {
     let Some((assets, platform)) = install() else {
         l2_testkit::skip!("no game install, so no Misc_bat.PL8 to draw the plates from");
     };
@@ -49,14 +46,10 @@ fn an_icon_has_a_pip_a_figure_and_lights_the_held_ones() {
         shadow: Some(font::SHADOW),
         caps: None,
     };
-    for (whole, lit) in [(true, 8), (false, 1)] {
-        let (drawn, men) = tile(&assets, whole);
-        let mut want = bare.clone();
-        p.body(&mut want, r.x + 0x14, r.y + 2, &men.to_string(), font::TEXT);
-        want.fill_rect(r.x + 2, r.y + 43, 8 * 5 + 1, 5, 0x3F);
-        for i in 0..8 {
-            want.fill_rect(r.x + 3 + i * 5, r.y + 44, 4, 3, if i < lit { 0x20 } else { 0x35 });
-        }
-        assert!(drawn == crop(&want, 0), "whole: {whole}");
-    }
+    let (drawn, men) = icon(&assets);
+    p.body(&mut bare, r.x + 0x14, r.y + 2, &men.to_string(), font::TEXT);
+    let marker = sheet.frame((men << 2) + 0x2E).expect("size class 0's marker");
+    let (w, h) = (marker.width as i32, marker.height as i32);
+    bare.blit(&marker, r.x + (r.w - w) / 2, r.y + r.h - h - 2);
+    assert!(drawn == crop(&bare, 0));
 }

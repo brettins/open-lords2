@@ -50,35 +50,18 @@ impl LiveBattle {
         if self.is_modern() { self.live_sel().len() } else { self.runner.selected_count(self.owner) }
     }
 
-    /// One tile per picked figure (Classic), or per unit with a man held and those men (Modern):
-    /// `(a figure to draw, men)`. `FUN_0043C2A9`'s column.
+    /// One tile a held figure: `(figure, men)`, `FUN_0043C2A9`'s column, in its figure order for
+    /// Classic. Modern puts a troop type together, and in it a unit (SC2). `[I]` ours, issue 205.
     pub fn banner_tiles(&self) -> Vec<(usize, u32)> {
-        let men = |f: usize| self.men_at(f);
-        if !self.is_modern() {
-            return self.runner.selected_fighters(self.owner).into_iter().map(|f| (f, men(f))).collect();
+        let mut held = self.picked_fighters();
+        if self.is_modern() {
+            held.sort_by_key(|&f| (self.runner.fighters[f].troop.index(), self.runner.unit_of(f), f));
         }
-        let held = self.picked_fighters();
-        let mut tiles: Vec<(usize, u32)> = Vec::new();
-        for &f in &held {
-            let unit = self.runner.unit_of(f);
-            match tiles.iter_mut().find(|t| self.runner.unit_of(t.0) == unit) {
-                Some(t) => t.1 += men(f),
-                None => tiles.push((f, men(f))),
-            }
-        }
-        // SC2 keeps a type's icons together; `FUN_0043C2A9` goes by figure index. `[I]` ours, issue 205.
-        tiles.sort_by_key(|t| self.runner.fighters[t.0].troop.index());
-        tiles
+        held.into_iter().map(|f| (f, self.men_at(f))).collect()
     }
 
-    /// `(held, all)` living figures of a Modern icon's unit; `None` for Classic, whose tile is one
-    /// figure. `[I]` ours, issue 205.
-    pub fn tile_figures(&self, f: usize) -> Option<(usize, usize)> {
-        if !self.is_modern() {
-            return None;
-        }
-        let of = |m: usize| self.runner.unit_of(m) == self.runner.unit_of(f);
-        Some((self.live_sel().iter().filter(|&&m| of(m as usize)).count(), self.my_men(of).len()))
+    pub fn banner_layout(&self, tiles: usize) -> &'static BannerLayout {
+        if self.is_modern() { BannerLayout::for_modern(tiles) } else { BannerLayout::for_count(tiles) }
     }
 
     fn men_at(&self, f: usize) -> u32 {
@@ -219,29 +202,20 @@ impl LiveBattle {
         true
     }
 
-    /// An icon in the right column is its whole unit, however few of its men are held: a click holds
-    /// that unit, Ctrl + click every held unit of its troop type, Shift drops them instead (SC2).
-    /// `[I]` ours, issue 205: the original's click, `FUN_0043C2A9`, drops the one figure (`FUN_0043C4C6`).
+    /// An icon in the right column: a click holds that man alone, Ctrl + click every held man of his
+    /// kind, Shift drops them instead (SC2). `[I]` ours, issue 205: the original's click,
+    /// `FUN_0043C2A9`, drops the one figure (`FUN_0043C4C6`).
     pub fn m_click_banner(&mut self, x: i32, y: i32, shift: bool, ctrl: bool) -> bool {
         let tiles = self.banner_tiles();
-        let layout = BannerLayout::for_count(tiles.len());
+        let layout = self.banner_layout(tiles.len());
         let Some(slot) = (0..tiles.len().min(layout.slots)).find(|&s| layout.rect(s).contains(x, y)) else {
             return false;
         };
         let troop = |f: usize| self.runner.fighters[f].troop;
         let icon = tiles[slot].0;
-        let units: Vec<_> = tiles
-            .iter()
-            .filter(|t| t.0 == icon || ctrl && troop(t.0) == troop(icon))
-            .map(|t| self.runner.unit_of(t.0))
-            .collect();
+        let picked = |f: usize| f == icon || ctrl && troop(f) == troop(icon);
+        self.sel = self.live_sel().into_iter().filter(|&m| picked(m as usize) != shift).collect();
         self.last_group = None;
-        let picked = |m: usize| units.contains(&self.runner.unit_of(m));
-        self.sel = if shift {
-            self.live_sel().into_iter().filter(|&m| !picked(m as usize)).collect()
-        } else {
-            self.my_men(picked)
-        };
         self.redraw = true;
         true
     }

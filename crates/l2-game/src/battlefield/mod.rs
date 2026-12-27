@@ -154,7 +154,20 @@ pub const BANNERS_MANY: BannerLayout = BannerLayout {
     frame: 35,
 };
 
+/// `[I]` ours, issue 205: a Modern panel shows every held figure, and [`l2_sim::MAX_FIGURES`] is 80,
+/// where [`BANNERS_MANY`] stops at 50. The same plates, twelve rows down to the counts at 0x19C.
+pub const ICONS_MANY: BannerLayout = BannerLayout { slots: 72, ..BANNERS_MANY };
+pub const ICONS_ALL: BannerLayout = BannerLayout { origin: (483, 185), pitch: (22, 19), cols: 7, slots: 84, ..BANNERS_MANY };
+
 impl BannerLayout {
+    pub fn for_modern(held: usize) -> &'static BannerLayout {
+        match held {
+            0..=18 => BannerLayout::for_count(held),
+            19..=72 => &ICONS_MANY,
+            _ => &ICONS_ALL,
+        }
+    }
+
     /// `FUN_0043C2A9`'s three-way choice.
     pub fn for_count(picked: usize) -> &'static BannerLayout {
         if picked < 13 {
