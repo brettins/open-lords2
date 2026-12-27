@@ -54,7 +54,8 @@ impl BattleRunner {
             if mid_step || pot || f.route_spent || !f.path.is_empty() {
                 return true;
             }
-            // `:2006-2010`: `stepFlags & 2`, state 5.
+            // `:6420`, then `:2006-2010`: `stepFlags & 2`, state 5.
+            f.just_ordered = false;
             f.anim = Motion::Idle;
             self.sim.figures[sim].state = State::Idle;
             return false;

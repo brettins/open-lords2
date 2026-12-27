@@ -290,7 +290,7 @@ impl BattleRunner {
             return;
         }
 
-        // An enemy man is met even with `just_ordered` set, where the original looks past him for that one step [D]
+        // An enemy man is met even with `just_ordered` set, where the original looks past him for that one step [D]: it decides how men leave a melee, outside #438
         if let Some(enemy) = self.adjacent_enemy(i) {
             self.fighters[i].just_ordered = false;
             self.fighters[i].drop_route();

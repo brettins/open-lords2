@@ -108,7 +108,7 @@ fn a_man_beside_a_taken_target_is_given_no_route() {
 }
 
 /// `Melee_AdjacentEnemyDir` answers 8 while `+0x18D` is set (`00490000.c:2959`), one step after an order `[V]`. Ablations: `just_ordered`
-/// in `pot_to_strike`; `f.just_ordered = true` in `send_figure`.
+/// in `pot_to_strike`; `f.just_ordered = true` in `send_figure`; `just_ordered = false` before the `pot` arm of `step_one`.
 #[test]
 fn the_first_step_after_an_order_leaves_a_pot_alone() {
     let (mut r, man, pot) = man_and_pot(Troop::Swordsmen);
@@ -118,6 +118,11 @@ fn the_first_step_after_an_order_leaves_a_pot_alone() {
     r.step_one(man);
     let sim = r.fighters[man].sim;
     assert_eq!((r.sim.figures[sim].opponent, r.fighters[man].y), (None, 9));
+    place(&mut r, pot, 11, 7);
+    for _ in 0..100 {
+        r.step_one(man);
+    }
+    assert_eq!(r.sim.figures[sim].opponent, Some(r.fighters[pot].sim), "the step after sees one");
 
     let (mut r, man, pot) = man_and_pot(Troop::Swordsmen);
     place(&mut r, pot, 10, 11);
@@ -140,7 +145,7 @@ fn an_archer_closing_to_attack_decides_the_frame_after_he_lands() {
     assert_eq!(r.sim.figures[sim].state, State::Idle);
 }
 
-/// Ablation: `| (self.just_ordered as u8) << 7` in `encode`.
+/// `[D]` `just_ordered` rides bit 7 of the `polar` byte. Ablation: `| (self.just_ordered as u8) << 7` in `encode`.
 #[test]
 fn a_saved_game_keeps_the_order_not_yet_stepped() {
     use l2_net::{Canonical, Decode, Encode, Reader};
