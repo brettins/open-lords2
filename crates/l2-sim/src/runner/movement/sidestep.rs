@@ -181,8 +181,8 @@ impl BattleRunner {
             return;
         }
         match search.outcome {
-            // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man, before it reads the cost: no route, `barred` as it was `[V]`. Ours does so for a digger alone `[D]`
-            _ if digging && pathfind::chebyshev(start, dest) < 2 => {}
+            // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man, before it reads the cost: no route, `barred` as it was `[V]`
+            _ if pathfind::chebyshev(start, dest) < 2 => {}
             Outcome::Found => {
                 let mut path = pathfind::extract(&grid, &search, start, dest);
                 path.reverse(); // consumed from the end

@@ -897,7 +897,8 @@ Direction each cell:
    figure or flag `0x40`, 2 impassable, 5 side-gated (`0x20`), 999 enemy present.
 
 **[V] A step is only allowed when the two cells' elevations differ by at most 1**, unless
-the destination's elevation is exactly 5. That is the whole terrain-height movement rule.
+the destination's elevation is exactly 5. That is the whole terrain-height rule of the step. A route has no level 5
+arm: `Path_Search`, `Path_LineIsClear` and `Path_Extract` take one level either way (CNEW-route-order).
 
 Blocked by a figure of his own unit and the same troop type, bound somewhere *else*?
 `BattleMen_SwapPlaces` (`0x0049005F`) exchanges `mapX`, `mapY`, `cellOffset`, `hits` and `men`

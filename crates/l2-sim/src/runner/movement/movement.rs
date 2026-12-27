@@ -18,6 +18,10 @@ mod tests_march;
 #[path = "tests_route_end.rs"]
 mod tests_route_end;
 
+#[cfg(test)]
+#[path = "tests_step_order.rs"]
+mod tests_step_order;
+
 impl BattleRunner {
     pub(crate) fn next_step(&self, i: usize) -> Option<Pos> {
         let f = &self.fighters[i];

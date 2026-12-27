@@ -276,6 +276,7 @@ impl BattleRunner {
         // man back on the square he never left. `docs/decisions.md`
         // C200.
         let troop = self.fighters[i].troop;
+        let landed = !self.fighters[i].progress.free;
         if !self.fighters[i].progress.tick(troop) {
             self.march(i, true);
             return;
@@ -308,54 +309,54 @@ impl BattleRunner {
             return;
         }
 
-        // [I] A spent route: `BattleMan_NextPathDir` answers 8, `BattleMan_Step` clears `onRoute` and does not move (`00480000.c:6422-6430`, `:6604`); arrival is seen only after (`:6601`).
-        // A man in state 17 (shooting) reaches `BattleMan_Step` through its own handler (`:2003`), so he spends the route once that has run. A pot beside the man is struck first (`:6416-6421`).
-        let spent = self.fighters[i].route_spent && !(troop.index() < 7 && self.adjacent_oil(i).is_some());
+        // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
+        // target with no crossing just ended and no route is our state 5 [I]
+        let idle = self.sim.figures[self.fighters[i].sim].state == State::Idle && !landed && {
+            let f = &self.fighters[i];
+            f.at_target() && !f.route_spent && f.path.is_empty()
+        };
+        // Melee_AdjacentEnemyDir 0x004972F9 runs before the path direction and arrival, 00480000.c:6416-6430, :6601 [V]
+        let pot = if troop.index() < 7 && !idle { self.adjacent_oil(i) } else { None };
 
-        if self.sim.figures[self.fighters[i].sim].state == State::Shooting {
-            // **State 17 is its own handler.** It never reaches
-            // `BattleMan_FireMissile`; it decides for itself whether to walk.
-            if !self.close_to_attack_tick(i) {
-                return;
+        // **State 17 is its own handler.** It never reaches
+        // `BattleMan_FireMissile`; it decides for itself whether to walk.
+        let shooting = self.sim.figures[self.fighters[i].sim].state == State::Shooting;
+        if shooting && !self.close_to_attack_tick(i) {
+            return;
+        }
+
+        if let Some(pot) = pot {
+            // Cell_TryEnter gives 999, 00480000.c:6476-6498 [V]
+            let (px, py) = (self.fighters[pot].x as i32, self.fighters[pot].y as i32);
+            let f = &mut self.fighters[i];
+            if let Some(fc) = facing_from_delta(px - f.x as i32, py - f.y as i32) {
+                f.facing = fc;
             }
-            if spent {
-                self.fighters[i].route_spent = false;
-                self.stand(i);
-                return;
-            }
-            if self.fighters[i].at_target() {
-                self.fighters[i].anim = Motion::Idle;
-                self.fighters[i].progress = Progress::default();
-                return;
-            }
-        } else if spent {
+            self.step_at_enemy(i, pot);
+            let facing = self.fighters[i].facing;
+            self.strike(i, facing);
+            return;
+        }
+
+        // [I] A spent route: `BattleMan_NextPathDir` answers 8, `BattleMan_Step` clears `onRoute` and does not move (`00480000.c:6422-6430`, `:6604`); arrival is seen only after (`:6601`).
+        if self.fighters[i].route_spent {
             self.fighters[i].route_spent = false;
             self.stand(i);
             if self.digger_is_near(i) {
                 self.aim_at_water(i);
             }
             return;
-        } else if self.fighters[i].at_target() {
-            self.stand(i);
-            self.fighters[i].progress = Progress::default();
-            self.fire_tick(i);
-            return;
         }
-
-        // Melee_AdjacentEnemyDir 0x004972F9 runs before the path direction, 00480000.c:6416-6421 [V]
-        if troop.index() < 7 {
-            if let Some(pot) = self.adjacent_oil(i) {
-                // Cell_TryEnter gives 999, 00480000.c:6476-6498 [V]
-                let (px, py) = (self.fighters[pot].x as i32, self.fighters[pot].y as i32);
-                let f = &mut self.fighters[i];
-                if let Some(fc) = facing_from_delta(px - f.x as i32, py - f.y as i32) {
-                    f.facing = fc;
-                }
-                self.step_at_enemy(i, pot);
-                let facing = self.fighters[i].facing;
-                self.strike(i, facing);
-                return;
+        // `onRoute` is asked before the target, `00480000.c:6422-6430` [V]
+        if self.fighters[i].at_target() && self.fighters[i].path.is_empty() {
+            self.fighters[i].progress = Progress::default();
+            if shooting {
+                self.fighters[i].anim = Motion::Idle;
+            } else {
+                self.stand(i);
+                self.fire_tick(i);
             }
+            return;
         }
 
         let Some(next) = self.next_step(i) else {
