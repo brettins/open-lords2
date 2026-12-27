@@ -1432,7 +1432,7 @@ the player's own file.
 layers, `castle` being the list row `DAT_0056D590` (`00470000.c:5130-5137`). Rows 5 and 6 hold
 the frames of the campaign's castles 3 and 4. The row is not a level: wood or stone is
 `DAT_004D4B58[row]` (0 at rows 0 to 3), and whether a drawbridge lowers is `DAT_004D4B18[row]` (1 at
-rows 5, 6 and 9 to 13). **[V]**, `docs/decisions.md` CNEW-skirmish-castles.
+rows 5, 6 and 9 to 13). **[V]**, `docs/decisions.md` C337.
 
 **The structure layer is a grammar, not a raster.**
 `Battlefield_ReadStructureLayer` (`0x0047CEC1`) walks it for 2 × 2 marker

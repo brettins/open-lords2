@@ -68,7 +68,7 @@ pub struct AiField {
     pub castle_layout_flag: bool,
     /// `DAT_0056D590`, a skirmish's list row (`Order_ToCastleObjective` 0x0048BFF9, 00480000.c:4897);
     /// 13 picks the primary objective. **[V]**
-    /// [D] The campaign's castles and the stand-in hold 13: CNEW-skirmish-castles.
+    /// [D] The campaign's castles and the stand-in hold 13: C337.
     pub castle_index: u8,
     pub surface: Vec<u8>,
     pub elevation: Vec<u8>,
