@@ -105,6 +105,8 @@ pub enum ScreenId {
     Movie(crate::movie::Film),
     /// Ours [D]: the help viewer standing in for `WinHelpA`. See [`crate::screens::help`].
     Help,
+    /// Ours, issue 205. [`crate::screens::battle_keys`].
+    BattleKeys,
     Index,
 }
 
@@ -237,6 +239,7 @@ impl ScreenId {
             ScreenId::Tip => Box::new(crate::screens::tip::TipScreen::new()),
             ScreenId::Movie(film) => Box::new(crate::screens::movie::MovieScreen::new(film)),
             ScreenId::Index => Box::new(crate::screens::index::IndexScreen::new()),
+            ScreenId::BattleKeys => Box::new(crate::screens::battle_keys::BattleKeysScreen),
             ScreenId::Help => Box::new(crate::screens::help::HelpScreen::new()),
         }
     }
