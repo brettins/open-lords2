@@ -183,7 +183,7 @@ pub(super) fn draw_banner_plates(
         return false;
     };
     let tiles = live.banner_tiles();
-    let layout = BannerLayout::for_count(tiles.len());
+    let layout = live.banner_layout(tiles.len());
     for (slot, &(f, men)) in tiles.iter().enumerate() {
         if slot >= layout.slots {
             break;
@@ -290,7 +290,7 @@ pub(super) fn draw_field(canvas: &mut Canvas, cam: Camera, paint: impl FnOnce(&m
 
 pub(super) fn draw_banners(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink) {
     let picked: Vec<usize> = live.banner_tiles().into_iter().map(|(f, _)| f).collect();
-    let layout = BannerLayout::for_count(picked.len());
+    let layout = live.banner_layout(picked.len());
     for (slot, &f) in picked.iter().enumerate() {
         if slot >= layout.slots {
             break;

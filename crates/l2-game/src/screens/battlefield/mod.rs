@@ -154,6 +154,7 @@ pub struct BattlefieldScreen {
     /// `BattleBanner_Draw` (`0x004BD574`) steps it on `g_pulse80` and wraps it
     /// past 7. Stepped here because `Screen::draw` is handed no clock.
     banner: Banner,
+    icons: view::icons::IconPlates,
 }
 
 impl BattlefieldScreen {
@@ -164,6 +165,7 @@ impl BattlefieldScreen {
             overview: Overview::new(),
             ground: l2_view::scene::Ground::Field,
             banner: Banner::default(),
+            icons: Default::default(),
         }
     }
 

@@ -153,7 +153,7 @@ fn before_the_campaign(id: crate::screen::ScreenId) -> bool {
         | S::Message
         | S::Tip
         | S::Options(_)
-        | S::Help
+        | S::Help | S::BattleKeys
         | S::Battlefield
         | S::MenuBar(_)
         | S::About

@@ -331,6 +331,9 @@ impl BattleRunner {
         } else if spent {
             self.fighters[i].route_spent = false;
             self.stand(i);
+            if self.digger_is_near(i) {
+                self.aim_at_water(i);
+            }
             return;
         } else if self.fighters[i].at_target() {
             self.stand(i);
@@ -373,9 +376,22 @@ impl BattleRunner {
         }
         self.stand(i);
         // `BattleMan_Step` (`0x0048F1DD`) writes `dirc` at `00480000.c:6585` only; a refusal that side-stepped began a crossing (`progress.free` clear) and keeps its own turn [D]
+        let near = self.digger_is_near(i);
         if !self.enter(i, next) && self.fighters[i].progress.free {
             self.fighters[i].facing = before;
+            if near && self.fighters[i].moat_cell.is_none() {
+                self.aim_at_water(i);
+            }
         }
+    }
+
+    /// `BattleMan_StateFillMoat` (`0x00483FE1`, `00480000.c:1738-1741`): a digger under 5 cells from his target looks for
+    /// ditch again when `BattleMan_Step` answers 0, a refused step or a spent route (`:6599-6606`) `[V]`.
+    /// Ours does not look again when he meets an enemy, C330 `[D]`.
+    fn digger_is_near(&self, i: usize) -> bool {
+        let f = &self.fighters[i];
+        self.sim.figures[f.sim].state == State::FillingMoat
+            && chebyshev(f.x as i16, f.y as i16, f.target.0 as i16, f.target.1 as i16) < 5
     }
 
 }
