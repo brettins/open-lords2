@@ -61,7 +61,7 @@ fn the_rams_drive_back_to_where_they_started_once_the_gate_is_open() {
         let mut home = vec![false; rams.len()];
         while home.contains(&false) {
             r.step();
-            assert!(r.conclusion().is_none(), "level {level}: over at frame {}, home {home:?}", r.tick);
+            assert!(r.tick < 60_000 && r.conclusion().is_none(), "level {level}: over at frame {}, home {home:?}", r.tick);
             for (i, h) in home.iter_mut().enumerate() {
                 *h |= away(&r, i) <= 3;
             }

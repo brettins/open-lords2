@@ -75,7 +75,7 @@ mod tests {
         back
     }
 
-    /// `+0x26`/`+0x28` ride `Save_Write`'s unit block 9. Ablations: the `if started` block of the
+    /// `+0x26`/`+0x28` ride `Save_Write`'s unit block 9 `[V]`. Ablations: the `if started` block of the
     /// encoder; the `else` arm of the decoder, and a ram in an older save is ordered to (0, 0).
     #[test]
     fn a_units_start_is_saved_and_an_older_save_takes_its_destination() {
@@ -350,7 +350,7 @@ impl Decode for BattleRunner {
         if size_byte & START_BIT != 0 {
             get_points(input, |u, at| units.get_mut(u).start = at)?;
         } else {
-            // `[D]` a save from before #458 kept no start: the unit is sent where it already goes
+            // `[D]` a save from before #458 has no start block: a unit's start is its destination
             for i in 1..=crate::unit::MAX_UNITS {
                 let u = units.get_mut(i);
                 u.start = (u.target_x, u.target_y);
