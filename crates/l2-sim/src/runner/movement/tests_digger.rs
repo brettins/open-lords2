@@ -54,8 +54,8 @@ fn a_refused_digger_near_his_ditch_cell_looks_for_the_nearest_again() {
     }
 }
 
-/// The 999 arm of `BattleMan_Step` (`00480000.c:6476-6498`) answers 0 to `BattleMan_StateFillMoat`, which looks for
-/// ditch again within 5 cells. Ablation: the `aim_at_water` call beside `engage` in `step_one` (the pikeman) and the one in
+/// `BattleMan_Step` answers 0 when a man meets an enemy (`00480000.c:6476-6498`); `BattleMan_StateFillMoat` then looks
+/// for ditch again under 5 cells from his target. Ablation: the `aim_at_water` call beside `engage` in `step_one` (the pikeman) and the one in
 /// `step_at_enemy` (the pot and the catapult).
 #[test]
 fn a_digger_who_meets_an_enemy_near_his_ditch_cell_looks_for_the_nearest_again() {
