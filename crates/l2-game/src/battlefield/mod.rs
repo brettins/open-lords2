@@ -154,9 +154,10 @@ pub const BANNERS_MANY: BannerLayout = BannerLayout {
     frame: 35,
 };
 
-/// `[I]` ours, issue 205: a Modern panel shows every held figure, and [`l2_sim::MAX_FIGURES`] is 80,
-/// where [`BANNERS_MANY`] stops at 50. The same plates, twelve rows down to the counts at 0x19C.
+/// The original's small plates, all 72 records of `0x004D31F0`'s third run: `FUN_004238B8` draws them,
+/// `FUN_0043C2A9` hits the first 50 (`00430000.c:7158`). [V]
 pub const ICONS_MANY: BannerLayout = BannerLayout { slots: 72, ..BANNERS_MANY };
+/// `[I]` ours, issue 205: the same plates closer, for the 80 figures `BattleMan_Create` (0x0046E4C8) allows.
 pub const ICONS_ALL: BannerLayout = BannerLayout { origin: (483, 185), pitch: (22, 19), cols: 7, slots: 84, ..BANNERS_MANY };
 
 impl BannerLayout {

@@ -139,7 +139,7 @@ impl Screen for BattlefieldScreen {
                     live.update_hover();
                     // [D] ours, C307: only a press that looks is held; one that orders is not.
                     live.pan = view_box && live.overview_looks(x, y);
-                    // C272: Modern's left button selects, the overview looks, an icon holds its unit.
+                    // C272: Modern's left button selects, the overview looks, an icon holds its man.
                     let taken = if live.is_modern() {
                         live.m_press(x, y, shift)
                             || live.m_click_banner(x, y, shift, ctrl)

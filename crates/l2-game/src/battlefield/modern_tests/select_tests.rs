@@ -120,11 +120,19 @@ fn an_icon_is_one_man_and_ctrl_takes_his_kind() {
     let mut b = seat();
     b.select_all();
     b.sel.reverse();
+    // The first man changes places with one of the next unit: unit order is no longer figure order.
+    let us = units_of(&b, ME);
+    let (x, y) = (men(&b, us[0])[0], men(&b, us[1])[0]);
+    let sim = |b: &LiveBattle, m: u8| b.runner.fighters[m as usize].sim;
+    let (x, y) = (sim(&b, x), sim(&b, y));
+    (b.runner.sim.figures[x].unit, b.runner.sim.figures[y].unit) = (us[1] as u16, us[0] as u16);
     let (all, tiles) = (b.sel.clone(), b.banner_tiles());
     assert_eq!(tiles.len(), all.len(), "an icon a man");
     let troop = |b: &LiveBattle, f: usize| b.runner.fighters[f].troop.index();
     let kinds: Vec<usize> = tiles.iter().map(|t| troop(&b, t.0)).collect();
     assert!(kinds.windows(2).all(|w| w[0] <= w[1]) && kinds[0] != kinds[kinds.len() - 1], "{kinds:?}");
+    let order: Vec<_> = tiles.iter().map(|t| (troop(&b, t.0), b.runner.unit_of(t.0), t.0)).collect();
+    assert!(order.is_sorted(), "a type, then a unit in it: {order:?}");
     let (r, man) = (b.banner_layout(tiles.len()).rect(1), tiles[1].0 as u8);
     let mut press = |shift, ctrl| {
         b.sel = all.clone();
