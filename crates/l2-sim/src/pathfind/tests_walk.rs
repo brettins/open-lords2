@@ -1,12 +1,12 @@
 use super::*;
-use crate::siege::{FLAG_DRAWBRIDGE, FLAG_WALL, SURFACE_BAILEY};
+use crate::siege::{SiegeState, FLAG_DRAWBRIDGE, FLAG_WALL, SURFACE_BAILEY};
 use crate::terrain::Cell;
 
 const CUP: [(u8, u8); 8] = [(11, 8), (12, 8), (13, 8), (13, 9), (13, 10), (13, 11), (12, 11), (11, 11)];
 
 /// Eight comrades in a cup before the man. `Path_LineIsClear` (`0x004710F2`) reads their 998, both walkers
 /// end in the cup, and `Path_Search` (`0x0047095E`) floods. Ablation: the flood fill skipped where
-/// terrain alone leaves the line clear, as before #435; no route comes back.
+/// terrain alone leaves the line clear; no route comes back.
 #[test]
 fn a_man_before_a_cup_of_comrades_is_routed_round_it() {
     let mut g = Grid::open();
@@ -64,4 +64,13 @@ fn a_stone_castle_charges_bailey_diagonal_to_a_step_up() {
     let cost = Grid::build_step_cost(&cells, true);
     let charged: Vec<usize> = (0..CELLS).filter(|&c| cost[c] == 4).collect();
     assert_eq!(charged, [19 * DIM + 29, 19 * DIM + 31, 21 * DIM + 29, 21 * DIM + 31]);
+}
+
+/// `DAT_0057C910`: `g_castleLevel >= 2` (`00470000.c:3258-3265`), or `DAT_004D4B58[row]`. Ablations: `>= 3`; the
+/// skirmish arm.
+#[test]
+fn a_skirmish_castle_is_stone_by_its_row() {
+    let stone = |level, skirmish| SiegeState { skirmish, ..SiegeState::castle(level) }.is_stone();
+    assert_eq!([0, 1, 2, 3, 4].map(|l| stone(l, false)), [false, false, true, true, true]);
+    assert_eq!([0, 1, 2, 3, 4].map(|l| stone(l, true)), [false, false, false, false, true]);
 }

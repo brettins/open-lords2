@@ -204,8 +204,8 @@ fn offers_from_the_queue(game: &mut Game) {
 /// [`l2_sim::BattleRunner::decode`] already does from the decoded field.
 ///
 /// `[D]` on `DAT_0057C910` (`00470000.c:3212-3218`, block 202): it is
-/// `(uint)(1 < g_castleLevel)` and we hold no such word — `l2_sim::siege` and
-/// `l2_sim::castle::builder` derive `1 < level` where they need it, from the
+/// `(uint)(1 < g_castleLevel)` and we hold no such word — `SiegeState::is_stone` and
+/// `l2_sim::castle::builder` derive it where they need it, from the
 /// level recomputed here.
 pub fn resume(game: &mut Game) {
     // `DAT_0055403C = 0; DAT_005440C8 += 10; _DAT_00568D9C = …` —

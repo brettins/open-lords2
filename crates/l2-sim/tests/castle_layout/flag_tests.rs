@@ -192,8 +192,8 @@ fn the_flag_ends_a_siege_with_the_garrison_alive() {
     assert!(b.r.men_of_side(SIDE_A) > 0, "the garrison stands");
 }
 
-/// One Modern order at the flag for the whole army, 173 archers of an AI garrison on the walls, no second order
-/// (#239's close-out run); the flag's frame and the defenders left.
+/// One Modern order at the flag for the whole army, 173 archers of an AI garrison on the walls, no second order;
+/// the flag's frame and the defenders left.
 fn one_modern_order_at_the_flag(s: &CastleSheets, rams: u32) -> (u32, u32) {
     let level = 0;
     let sheet = s.get(level).unwrap();
@@ -235,16 +235,16 @@ fn one_modern_order_at_the_flag(s: &CastleSheets, rams: u32) -> (u32, u32) {
     (b.r.tick, b.r.men_of_side(SIDE_A))
 }
 
-/// Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; the army is lost with the flag standing, where
-/// it falls at frame 3149 with 128 left. The army is one of 40 tried: the outcome turns on the numbers (CNEW-walk).
+/// Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; the army is lost and the flag stands; unablated
+/// it falls at frame 3149 with 128 defenders left. The army is one of 40 tried: the outcome turns on the numbers (CNEW-walk).
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     let (tick, left) = one_modern_order_at_the_flag(&sheets!(), 0);
     assert!(left >= 100, "frame {tick}: the flag fell with {left} of 173 defenders left");
 }
 
-/// The army #239's close-out fielded, a ram and a tower: the flag falls at frame 2693 with 127 left.
-/// Ablation: the same line, the army is lost.
+/// The same army with a ram added: the flag falls at frame 2693 with 127 defenders left. Ablation:
+/// `self.keep_men_on_the_flag()` out of `modern_sweep`; the army is lost.
 #[test]
 fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
     let (tick, left) = one_modern_order_at_the_flag(&sheets!(), 1);

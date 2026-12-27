@@ -120,7 +120,7 @@ impl SetupScreen {
         // The list row **is** the castle level: `Battlefield_BuildCastle(DAT_0056D590)`
         // (`00420000.c:4615`) sets `g_castleLevel = DAT_0056D590` (`00470000.c:5060`);
         // `Siege_LowerDrawbridge` (`0x00496B9F`) reads `DAT_004D4B18[row]` under the
-        // skirmish flag, and nothing in the siege reads `DAT_0057C910`.
+        // skirmish flag; `SiegeState::is_stone` is `DAT_0057C910`.
         let level = self.skirmish.castle_level();
         let session = crate::setup::skirmish_session(ctx.game);
         let mut runner = match level {

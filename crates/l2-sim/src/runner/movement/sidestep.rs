@@ -134,7 +134,7 @@ impl BattleRunner {
         for (c, cell) in self.field.cells.iter().enumerate() {
             grid.elevation[c] = cell.elevation;
         }
-        // [D] CNEW-walk: built afresh, where `Path_BuildStepCost` (`0x00471DA6`) runs at the build and in `Wall_Smash` (`00490000.c:2664`) alone
+        // [D] CNEW-walk: `Path_BuildStepCost` (`0x00471DA6`) runs at a build, a battle's start and in `Wall_Smash` (`00490000.c:2664`); ours for each request
         grid.step_cost = Grid::build_step_cost(&self.field.cells, self.siege.is_stone());
         for (c, blocked) in self.blocked.iter().enumerate() {
             if *blocked {
@@ -159,6 +159,7 @@ impl BattleRunner {
 
         // [V] `BattleMan_Step` `00480000.c:6520-6530`: `Path_SearchSiege` in state 9
         let digging = self.sim.figures[self.fighters[i].sim].state == State::FillingMoat;
+        // [D] CNEW-walk: `search` counts visits afresh; `Path_Search` (`0x0047095E`) carries rows 51 to 79 over, B5
         let search =
             if digging { grid.walk_siege(start, dest) } else { pathfind::search(&grid, start, dest) };
         let is_siege = self.siege.is_siege;
@@ -175,7 +176,7 @@ impl BattleRunner {
         // does not depend on another figure's leftovers. `[D]`.
         let cost = search.cost.get(dest.y as usize * DIM + dest.x as usize).copied().unwrap_or(0);
         let straight = chebyshev(f.x as i16, f.y as i16, dest.x as i16, dest.y as i16);
-        // [D] CNEW-walk: ours, a Modern besieger keeps his order; a shut inner gate alone costs 100
+        // [D] CNEW-walk: a Modern besieger keeps his order: a shut inner gate costs 100 of the 150 cap
         let keeps_order = is_siege && plays_modern;
         if !keeps_order && crate::movement::detour_too_long(human, is_siege, f.side, cost, straight) {
             // `00480000.c:6525-6529`: `tgX = mapX; tgY = mapY; return 0` —
@@ -197,7 +198,7 @@ impl BattleRunner {
                     f.barred = 0;
                 }
             }
-            // [D] a cell beside him: `Path_Extract` answers 150, no route (`00470000.c:1052-1054`); ours gives the one step
+            // [D] ours gives the one step where the walk of `Path_LineIsClear` (`0x004710F2`) takes it: a charged cell gives none
             Outcome::NoSearchNeeded => {
                 if let Some(cost) = grid.walk_line(start, dest) {
                     let walked = pathfind::Search { outcome: Outcome::Found, cost };

@@ -284,13 +284,13 @@ pub struct SiegeState {
 /// assault on skirmish castle row `i` ends the battle. **[V]**
 pub const ASSAULT_ENDS_SKIRMISH: [u8; 15] = [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0];
 
-/// `DAT_004D4B58`, fifteen int32s read from Lords2.exe: `DAT_0057C910` for skirmish castle row `i`
-/// (`00430000.c:8053`). **[V]**
+/// `DAT_004D4B58`, fifteen int32s read from Lords2.exe: `DAT_0057C910` for skirmish castle row `i`,
+/// `FUN_0043D929` (`0x0043D929`, `00430000.c:8053`). **[V]**
 pub const STONE_SKIRMISH: [u8; 15] = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 
 impl SiegeState {
-    /// `DAT_0057C910`: campaign `g_castleLevel >= 2` (`00470000.c:3258-3265`), skirmish
-    /// [`STONE_SKIRMISH`]. **[V]**
+    /// `DAT_0057C910`: campaign `g_castleLevel >= 2` (`FUN_00477C89` `0x00477C89`, `00470000.c:3258-3265`),
+    /// skirmish [`STONE_SKIRMISH`]. **[V]**
     pub fn is_stone(&self) -> bool {
         if self.skirmish {
             // [I] a row past the table's fifteen reads as 0.

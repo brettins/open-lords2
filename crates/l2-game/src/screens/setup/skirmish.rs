@@ -50,9 +50,7 @@ pub const STRENGTH_WEIGHT: [i32; 11] = [2, 16, 8, 13, 9, 13, 22, 100, 100, 100, 
 /// into `DAT_0057C910` (the surface-5 diagonal cost flag `Path_BuildStepCost`
 /// reads, docs/symbols.md; **not** the castle level) whenever the category is 2, and
 /// `FUN_0043DC1D` (`00430000.c:8098`) puts entry 0 back when the category is
-/// picked. **[V]**, fifteen `int`s read out of `Lords2.exe` at `0x004D4B58`
-/// (file offset `0xD2D58`); the sixteenth is padding before
-/// `g_troopStrengthWeight`.
+/// picked. **[V]**
 pub const CASTLE_LEVEL: [u8; 15] = l2_sim::siege::STONE_SKIRMISH;
 
 /// `DAT_004D4B18` — which of the same fifteen has a drawbridge.

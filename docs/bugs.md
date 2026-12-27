@@ -150,9 +150,10 @@ per cell, and `0x004F6470 + 6400` lands exactly on the next global the same func
 
 **Evidence.** **[V]**, from the instruction bytes.
 
-**Reproduced.** `crates/l2-sim/src/pathfind/mod.rs:185`, and `Scratch` is a struct that survives
-between searches so the carry-over is modelled — *"modelling them as a local would
-quietly fix the original's bug"*.
+**Not reproduced in play `[D]`.** `Scratch` (`crates/l2-sim/src/pathfind/mod.rs`) models the carry-over and a
+test holds it, but the game's one call, `pathfind::search`, makes a new `Scratch` each time. Castles
+charge step costs since CNEW-walk (`docs/decisions.md`), so the difference is live there. Carrying the
+counters would put them in the save and the digest.
 
 **Reachability.** Inert on `.skr` skirmish maps, where every step costs zero (§5, D14). Live
 on random and castle battlefields.
