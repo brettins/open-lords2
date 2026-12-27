@@ -135,6 +135,10 @@ pub(crate) fn battle_choice(game: &Game, seat: u8) -> u8 {
 /// The screen's `garrison_is_local` for `realm`: it owns the live battle's army B.
 pub(crate) fn holds_garrison(game: &Game, realm: u8) -> bool {
     let b = game.battle.as_deref();
+    // FUN_0042BA40 0x0042BA40 00420000.c:4673-4691 gives g_units[g_battleArmyB] its owner; ours has no unit there. [V]
+    if let Some(l) = b.filter(|l| l.skirmish) {
+        return l.runner.sim.figures.iter().any(|f| f.side == l2_sim::SIDE_A && f.owner == realm);
+    }
     b.and_then(|l| game.kingdom.campaign.units.get(l.defender)).is_some_and(|u| u.owner == realm)
 }
 
