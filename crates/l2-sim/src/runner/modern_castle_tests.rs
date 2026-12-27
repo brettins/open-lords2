@@ -3,7 +3,7 @@
 
 use super::modern_tests::*;
 use super::*;
-use crate::siege::{FLAG_WALL, SURFACE_WALL};
+use crate::siege::{FLAG_WALL, SURFACE_RAMPART_WALK, SURFACE_WALL};
 use crate::Resume;
 
 const WALL: (u8, u8) = (21, 39);
@@ -110,20 +110,24 @@ fn an_attack_move_at_the_castle_leaves_the_wall_only_for_a_fight() {
     assert!(states(&r, mine).iter().all(|&s| s == State::Chasing), "his unit is in a fight");
 }
 
-/// Ablate `FLAG_WALL` in `group_dests` and the units beside the clicked cell are only told to move.
+/// Ablate `FLAG_WALL` or `SURFACE_RAMPART_WALK` in `is_castle`, or `castle ||` in `group_dests`: a unit is only told to move.
 #[test]
-fn every_unit_of_a_group_sent_at_a_wall_is_sent_at_that_wall() {
-    let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Macemen, 4)], &[(Troop::Pikemen, 4)]);
-    r.siege.is_siege = true;
-    let units = [unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Macemen)];
-    for (u, x) in units.into_iter().zip([20, 40]) {
-        put(&mut r, u, x, 50);
-        r.units.get_mut(u).side = SIDE_B;
+fn every_unit_of_a_group_sent_at_a_wall_or_a_rampart_is_sent_at_the_castle() {
+    for (surface, flags, castle) in [(SURFACE_WALL, FLAG_WALL, true), (SURFACE_RAMPART_WALK, 0, true), (1, 0, false)] {
+        let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Macemen, 4)], &[(Troop::Pikemen, 4)]);
+        r.siege.is_siege = true;
+        let units = [unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Macemen)];
+        for (u, x) in units.into_iter().zip([20, 40]) {
+            put(&mut r, u, x, 50);
+            r.units.get_mut(u).side = SIDE_B;
+        }
+        let c = 30 * DIM + 30;
+        r.field.cells[c].surface = surface;
+        r.field.cells[c].flags |= flags;
+        r.sync_cell(c);
+        r.command(ME, &men(&r, &units), Verb::Move, (30, 30), None, false);
+        for u in units {
+            assert_eq!(r.attacks_castle(u), castle, "surface {surface}");
+        }
     }
-    let c = 30 * DIM + 30;
-    r.field.cells[c].surface = SURFACE_WALL;
-    r.field.cells[c].flags |= FLAG_WALL;
-    r.sync_cell(c);
-    r.command(ME, &men(&r, &units), Verb::Move, (30, 30), None, false);
-    assert!(units.iter().all(|&u| r.attacks_castle(u)));
 }

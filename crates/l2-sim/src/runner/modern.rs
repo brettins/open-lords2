@@ -165,7 +165,7 @@ impl BattleRunner {
     /// SC2's group move: `at` outside the units' bounding box sends each to `at` plus its offset from
     /// the box's centre; inside, they converge on `at`. `[I]` ours, C272. On the keep's cell they
     /// converge too: `g_castleEntered` is one man's step at that cell (`Cell_TryEnter` 0x00490A44,
-    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239. On a wall's cell too:
+    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239. On a wall or rampart too:
     /// the order is to attack the castle, and an offset would make it a move (`attacks_castle`). `[I]` ours, #442.
     fn group_dests(&self, ids: &[usize], at: (u8, u8)) -> Vec<(u8, u8)> {
         let pos = |u: &usize| (self.units.get(*u).x as i32, self.units.get(*u).y as i32);
@@ -173,11 +173,8 @@ impl BattleRunner {
         let ys = ids.iter().map(|u| pos(u).1);
         let (x0, x1) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
         let (y0, y1) = (ys.clone().min().unwrap_or(0), ys.max().unwrap_or(0));
-        let castle = self.siege.is_siege
-            && ids.first().is_some_and(|&u| self.units.get(u).side == SIDE_B)
-            && self.field.at(at.0 as usize, at.1 as usize).flags
-                & (crate::siege::FLAG_KEEP | crate::siege::FLAG_WALL)
-                != 0;
+        let castle = ids.first().is_some_and(|&u| self.units.get(u).side == SIDE_B)
+            && self.is_castle(at.0 as usize, at.1 as usize);
         let inside = castle || (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
         let centre = ((x0 + x1) / 2, (y0 + y1) / 2);
         let clamp = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;

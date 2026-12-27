@@ -87,6 +87,11 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   beside him is left to fight. The original offers the cell once an order
   and at most once every 500 frames to the nearest man, fighting or not, and Classic keeps that: there a
   second click is what puts a new man on the flag. [I] ours.
+* **A besieger's order at the castle is an attack on it** (#442): a wall, a rampart or the keep. A man
+  hitting a wall under that order keeps hitting it until he is attacked or his unit joins a fight; a near enemy
+  or an arrow does not take an attack-move off it. The group converges on that cell. Under any other
+  order, a man held up at a wall turns to an enemy beside him. The original has one order and its man
+  never turns (`BattleMan_StateAttackWall` `0x00483A88`); Classic keeps that. [I] ours.
 * **An order to part of a unit splits it first.** The sim groups `men` by unit; a unit all of
   whose men are named is ordered as it is, and the named part of any other leaves it for a new
   unit (`FUN_00478987` over those men), with the stance of the unit it left. The original splits

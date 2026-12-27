@@ -1,4 +1,4 @@
-//! Modern controls, a besieger's order at the keep's flag (#239). `[I]` ours, C272: the original
+//! Modern controls, a besieger's order at the castle (#442) and at the keep's flag (#239). `[I]` ours, C272: the original
 //! has one scheme, and Classic keeps what it does. There the flag's cell is offered once an order
 //! and, when `BattleUnit_NeedsReform` (`0x00489654`) passes, once every 500 frames (`reTarg`,
 //! `Battle_UpdateAllUnits` `0x00489401`), to the unit's nearest man by `Dist_Manhattan`, fighting
@@ -66,15 +66,18 @@ impl BattleRunner {
         }
     }
 
-    /// The unit's destination is a cell of standing wall or the keep's: it was ordered to attack the
-    /// castle, not to move past it. `[I]` ours, C272, #442: the original has one order for both
-    /// (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`).
+    /// A cell of the castle a besieger can be sent at: standing wall, rampart or the keep's. `[I]` ours, #442.
+    pub(super) fn is_castle(&self, x: usize, y: usize) -> bool {
+        use crate::siege::{FLAG_KEEP, FLAG_WALL, SURFACE_RAMPART_WALK};
+        let c = self.field.at(x, y);
+        self.siege.is_siege && (c.flags & (FLAG_KEEP | FLAG_WALL) != 0 || c.surface == SURFACE_RAMPART_WALK)
+    }
+
+    /// The unit was ordered to attack the castle, not to move past it. `[I]` ours, C272, #442: the
+    /// original has one order for both (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`).
     pub(crate) fn attacks_castle(&self, unit: usize) -> bool {
-        use crate::siege::{FLAG_KEEP, FLAG_WALL};
         let (x, y) = self.unit_dest(unit);
-        self.siege.is_siege
-            && self.units.get(unit).side == SIDE_B
-            && self.field.at(x as usize, y as usize).flags & (FLAG_KEEP | FLAG_WALL) != 0
+        self.units.get(unit).side == SIDE_B && self.is_castle(x as usize, y as usize)
     }
 
     /// A Modern man at a wall that was only in his way turns to an enemy beside him. State 6
