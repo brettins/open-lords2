@@ -180,6 +180,7 @@ impl Kingdom {
             restore,
         );
         // `Defence_Disband` (`0x004ABA5A`) mark 1, `004a0000.c:4843`, before `Army_Starve` reads the food [V].
+        // [D] once after the sweep, not per levy: it differs only if a later slot holds an army in a county above 16.
         if levied {
             self.refresh_panels_all();
         }
