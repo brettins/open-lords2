@@ -129,7 +129,7 @@ function main() {
   const pr = event.pull_request;
   if (event.action === 'edited' && pr.state !== 'open') return;
   const landed = pr.merged && pr.base.ref === event.repository.default_branch;
-  // Only a merge, which the maintainer makes, counts from someone without write access.
+  // A PR from an author without write access counts only once merged.
   if (!landed && !TRUSTED.includes(pr.author_association)) return;
   const parsed = parse(pr.body, repo);
   const others = event.action === 'closed' ? openRefs(repo, pr.number) : new Set();
