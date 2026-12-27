@@ -24,6 +24,7 @@ fn morale_is_the_countys_happiness_before_the_levy_is_charged() {
         Muster { realm: 1, county: 1, happiness_cost: 40, year: 1268 },
         None,
         &mut crate::explore::Explored::new(),
+        0,
         crate::conquest::Restore::NEUTRAL,
     )
     .unwrap();
@@ -51,6 +52,7 @@ fn a_county_that_cannot_afford_the_cost_goes_to_zero_and_the_panel_agrees() {
         Muster { realm: 1, county: 1, happiness_cost: 50, year: 1268 },
         None,
         &mut crate::explore::Explored::new(),
+        0,
         crate::conquest::Restore::NEUTRAL,
     )
     .unwrap();
@@ -120,6 +122,7 @@ fn a_county_with_nowhere_to_stand_refuses_the_army() {
             Muster { realm: 1, county: 1, happiness_cost: 0, year: 1268 },
             None,
             &mut crate::explore::Explored::new(),
+            0,
             crate::conquest::Restore::NEUTRAL,
         ),
         Err(LevyRefusal::NowhereToStand)
@@ -148,7 +151,9 @@ fn a_neutral_countys_defence_is_ownerless_rather_than_owned_by_realm_zero() {
 
     let id = raise_defence(
         T, &m2, &mut counties, &mut realms, &mut units, &mut names, 2, 25, Defence::Militia, 1268,
-        &mut crate::explore::Explored::new(), crate::conquest::Restore::NEUTRAL,
+        &mut crate::explore::Explored::new(),
+        0,
+        crate::conquest::Restore::NEUTRAL,
     )
     .expect("five hundred people can defend themselves");
     let u = units.get(id).unwrap();
@@ -160,3 +165,34 @@ fn a_neutral_countys_defence_is_ownerless_rather_than_owned_by_realm_zero() {
     assert_eq!(counties[2].happiness, 77, "a militia costs the county nothing");
 }
 
+
+/// `Army_Create` (`0x004A9A9A`) bills through `Wages_ForUnit` (`0x004AD52B`): an AI's men over
+/// 3, 5, 10 or 10 by `g_optDifficulty`, a person's over 4 at every difficulty. #462 [V]
+#[test]
+fn a_levy_is_billed_at_the_games_difficulty() {
+    for (human, bills) in [(false, [100, 60, 30, 30]), (true, [75; 4])] {
+        for (difficulty, bill) in (0u8..).zip(bills) {
+            let (mut counties, mut realms) = world();
+            realms[1].is_human = human;
+            let mut units = Units::new();
+            let basket = LevyBasket::seed(&realms[1], 300);
+            let id = create_army(
+                T,
+                &open_map(),
+                &mut counties,
+                &mut realms,
+                &mut units,
+                &mut ArmyNames::new(),
+                &basket,
+                Muster { realm: 1, county: 1, happiness_cost: 0, year: 1268 },
+                None,
+                &mut crate::explore::Explored::new(),
+                difficulty,
+                crate::conquest::Restore::NEUTRAL,
+            )
+            .unwrap();
+            let unit = units.get(id).unwrap().wages;
+            assert_eq!((unit, realms[1].wages), (bill, bill), "human {human}, difficulty {difficulty}");
+        }
+    }
+}

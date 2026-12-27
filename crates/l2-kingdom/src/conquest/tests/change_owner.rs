@@ -80,6 +80,7 @@ fn an_army_can_be_raised_marched_across_a_border_and_take_a_county() {
         Muster { realm: 1, county: 1, happiness_cost: levy.happiness_cost, year: 1268 },
         None,
         &mut Explored::new(),
+        0,
         crate::conquest::Restore::NEUTRAL,
     )
     .expect("county 1 has room");

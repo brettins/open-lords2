@@ -52,6 +52,7 @@ impl World {
             Muster { realm: 1, county: 1, happiness_cost: 0, year: 1268 },
             band.map(|b| (&mut self.bands, b)),
             &mut Explored::new(),
+            0,
             r,
         )
         .expect("the county raises an army")

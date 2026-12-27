@@ -309,12 +309,12 @@ impl Game {
             happiness_cost,
             year: k.year,
         };
-        let restore = k.restore();
+        let (difficulty, restore) = (k.options.difficulty, k.restore());
         let l2_kingdom::Kingdom { tables, counties, realms, campaign, .. } = k;
         let l2_kingdom::kingdom::Campaign { units, map, mercenaries, names, explored, .. } = campaign;
         let hire = hire.map(|band| (mercenaries, band));
         l2_kingdom::levy::create_army(
-            tables, map, counties, realms, units, names, basket, muster, hire, explored, restore,
+            tables, map, counties, realms, units, names, basket, muster, hire, explored, difficulty, restore,
         )
     }
 
