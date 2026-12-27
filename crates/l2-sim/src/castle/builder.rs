@@ -33,7 +33,8 @@ pub fn build_skirmish(row: u8, sheet: &CastleSheet) -> Battlefield {
     build_of(crate::siege::skirmish_row(&crate::siege::STONE_SKIRMISH, row), sheet)
 }
 
-/// `stone` is `DAT_0057C910`, which picks the structure table.
+/// `stone` is `DAT_0057C910`, which picks the structure table (`Battlefield_BuildCastle`
+/// `0x0047C4BA`, 00470000.c:5221). **[V]**
 fn build_of(stone: bool, sheet: &CastleSheet) -> Battlefield {
     assert_eq!(sheet.frames.len(), LAYER_BYTES, "a castle layer is exactly 80 x 80 bytes");
     let table: &[u8; 512] = if stone { &STRUCTURE_STONE } else { &STRUCTURE_WOOD };

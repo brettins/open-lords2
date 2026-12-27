@@ -317,7 +317,7 @@ impl Skirmish {
     }
 
     /// The skirmish castle level **is the row**: `Battlefield_BuildCastle(DAT_0056D590)`
-    /// (`00420000.c:4615`) and its skirmish arm `g_castleLevel = DAT_0056D590`
+    /// (`00420000.c:4624`) and its skirmish arm `g_castleLevel = DAT_0056D590`
     /// (`00470000.c:5130`). Wood or stone is [`l2_sim::siege::STONE_SKIRMISH`], not the level.
     pub fn castle_level(&self) -> Option<u8> {
         (self.kind == 2).then(|| self.row as u8)

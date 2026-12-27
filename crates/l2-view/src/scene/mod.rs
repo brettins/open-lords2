@@ -109,7 +109,7 @@ pub const SIEGE_PALETTE: &str = "T32_stn1.256";
 /// `0x0B`…`0x10` the matching `t2_*`. **[V]** — read out of `Lords2.exe`.
 ///
 /// `DAT_0057C910` is `Siege_LaunchAssault`'s `(uint)(1 < g_castleLevel)`
-/// (`0x004A8AAB`), so **levels 0 and 1 are the wooden sheets and 2, 3 and 4 the
+/// (`0x004A8AAB`), or `DAT_004D4B58[row]` in a skirmish, so in the campaign **levels 0 and 1 are the wooden sheets and 2, 3 and 4 the
 /// stone ones**. `FUN_00498DCB`, the skirmish loader, picks the same two
 /// families from `DAT_0057C96C`, its copy of the same flag. **[V]**
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,7 +125,6 @@ impl Ground {
     pub const ALL: [Ground; 3] = [Ground::Field, Ground::Stone, Ground::Wood];
 
     /// `g_battleIsSiege` and `DAT_0057C910`, as the loader reads them.
-    /// `stone_castle` is the second, and `None` a field battle.
     pub fn for_battle(stone_castle: Option<bool>) -> Ground {
         match stone_castle {
             None => Ground::Field,

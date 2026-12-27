@@ -83,7 +83,7 @@ impl LiveBattle {
         }
         if !self.act(BattleOp::Sally) {
             // Siege_LowerDrawbridge 0x00496B9F returns without a message: a skirmish row with no
-            // bridge (00490000.c:2702), or no cell flagged 0x40 (:2717).
+            // bridge (00490000.c:2702), or no cell flagged 0x40 (:2716) [V].
             return Err(0);
         }
         self.redraw = true;

@@ -28,7 +28,7 @@ fn siege(s: &CastleSheets, row: u8) -> BattleRunner {
     r
 }
 
-/// Three tables and the file agree on the castles: rows 5 and 6 hold the frames of the campaign's 3
+/// The file and the two skirmish tables agree: rows 5 and 6 hold the frames of the campaign's 3
 /// and 4, and `DAT_004D4B18` is 1 on exactly the rows whose field, built wooden or stone by
 /// `DAT_004D4B58`, has a cell flagged `0x40`. Ablation: `STONE_SKIRMISH[2] = 1`, and row 2 has a bridge.
 #[test]

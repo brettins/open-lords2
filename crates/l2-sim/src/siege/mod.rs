@@ -276,7 +276,7 @@ pub struct SiegeState {
     /// repair is charged in **wood or stone** — `docs/bugs.md` B69. `[V]`.
     pub wall_damage: u16,
     /// `DAT_0057A0F0`, the custom-battle flag; `castle_level` is then the
-    /// list row `DAT_0056D590` (00470000.c:5060). **[V]**
+    /// list row `DAT_0056D590` (00470000.c:5130). **[V]**
     pub skirmish: bool,
 }
 

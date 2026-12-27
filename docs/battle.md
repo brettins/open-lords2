@@ -1324,7 +1324,7 @@ else if (DAT_0057C910 == 0) { entry = slot == 1 ? 5 : 4; }
 else                        { entry = slot == 1 ? 3 : 2; }
 ```
 
-`DAT_0057C910` is `(uint)(1 < g_castleLevel)` — `Siege_LaunchAssault`
+In the campaign (a skirmish reads `DAT_004D4B58`, below) `DAT_0057C910` is `(uint)(1 < g_castleLevel)` — `Siege_LaunchAssault`
 (`0x004A8AAB`) — so **levels 0 and 1 are wooden and 2, 3 and 4 stone**; `FUN_00498DCB`, the skirmish loader, reads
 the same flag out of its copy `DAT_0057C96C`. The table's first six entries and
 `0x0B`…`0x10` are: **[V]**, read out of `Lords2.exe`.
@@ -1428,10 +1428,10 @@ frames, five castles of two layers, `castle` being `g_castleLevel` 0…4. **[V]*
 and `the_layout_file_holds_five_castles_of_two_layers_each` re-derives it from
 the player's own file.
 
-**`stnfiel2.pl8` is the same file for a skirmish**: 192,488 bytes, fifteen castles of two
+**`stnfiel2.pl8` is the skirmish's, in the same format**: 192,488 bytes, fifteen castles of two
 layers, `castle` being the list row `DAT_0056D590` (`00470000.c:5130-5137`). Rows 5 and 6 hold
 the frames of the campaign's castles 3 and 4. The row is not a level: wood or stone is
-`DAT_004D4B58[row]` (0 at rows 0 to 3) and a drawbridge that lowers `DAT_004D4B18[row]` (1 at
+`DAT_004D4B58[row]` (0 at rows 0 to 3), and whether a drawbridge lowers is `DAT_004D4B18[row]` (1 at
 rows 5, 6 and 9 to 13). **[V]**, `docs/decisions.md` CNEW-skirmish-castles.
 
 **The structure layer is a grammar, not a raster.**

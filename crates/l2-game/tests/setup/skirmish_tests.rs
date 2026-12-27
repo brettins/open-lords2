@@ -237,7 +237,7 @@ fn the_castle_category_raises_a_siege_of_the_chosen_row() {
     let t = click(&mut s, &mut game, &assets, 600, 440);
     assert_eq!(t, Transition::Push(ScreenId::Battlefield));
     let b = game.battle.as_ref().expect("the skirmish raised a battle");
-    assert_eq!(b.castle_level, Some(2), "`g_castleLevel = DAT_0056D590`, the row (`00470000.c:5060`)");
+    assert_eq!(b.castle_level, Some(2), "`g_castleLevel = DAT_0056D590`, the row (`00470000.c:5130`)");
     // `FUN_0042BA40` `00420000.c:4673-4675`: `DAT_0053EF5C == g_localPlayer`
     // (the default) puts him in record 2, `g_battleArmyB`, which
     // `Battle_InitArmies` raises as the garrison on side 0. Ablation: raise
@@ -268,7 +268,7 @@ fn page_13_reads_its_rows_through_the_scroll_base() {
 
 #[test]
 fn the_castle_level_is_the_row() {
-    // `Battlefield_BuildCastle(DAT_0056D590)` (`00420000.c:4615`) makes the row
+    // `Battlefield_BuildCastle(DAT_0056D590)` (`00420000.c:4624`) makes the row
     // the level (`00470000.c:5130`), and only when the category is 2.
     let mut s = Skirmish::default();
     s.choose_kind(2);
@@ -280,7 +280,7 @@ fn the_castle_level_is_the_row() {
         .collect();
     assert_eq!(got, (0..15u8).collect::<Vec<_>>(), "the row is the level");
     s.choose_kind(0);
-    assert_eq!(s.castle_level(), None, "no other category writes DAT_0057C910");
+    assert_eq!(s.castle_level(), None, "no other category has a castle");
 }
 
 #[test]

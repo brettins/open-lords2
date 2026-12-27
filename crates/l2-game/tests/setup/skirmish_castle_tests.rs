@@ -30,8 +30,8 @@ fn go_raises_the_castle_of_the_row_picked() {
     }
 }
 
-/// `Battle_GateButton` (`0x0043BBE7`, 00430000.c:6824) says *No drawbridge!* below row 3; from
-/// there `Siege_LowerDrawbridge` (`0x00496B9F`) leaves a row with none without a word.
+/// `Battle_GateButton` (`0x0043BBE7`, 00430000.c:6824) says *No drawbridge!* below row 3;
+/// from row 3 up `Siege_LowerDrawbridge` (`0x00496B9F`) leaves a row with none without a word.
 /// Ablation: `Err(0x6F)` for the `Err(0)`.
 #[test]
 fn a_castle_with_no_drawbridge_refuses_by_its_row() {

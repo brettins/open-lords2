@@ -111,7 +111,7 @@ impl SetupScreen {
         let (att, def) = if my_slot == 1 { (a, b) } else { (b, a) };
         let (att_slot, def_slot) = (1, 2);
         debug_assert_eq!(their_slot, 3 - my_slot);
-        // **`FUN_0042B9C4` (`0x0042B9C4`, `00420000.c:4608-4619`)** — which
+        // **`FUN_0042B9C4` (`0x0042B9C4`, `00420000.c:4612-4632`)** — which
         // builder raises the field, by category: 0 and 1
         // `Battlefield_BuildRandom`, 2 `Battlefield_BuildCastle(DAT_0056D590)`
         // with `g_battleIsSiege = 1` (`00430000.c:8090`), 3

@@ -11,7 +11,6 @@ use std::sync::OnceLock;
 use l2_sim::CastleSheets;
 
 static SHEETS: OnceLock<CastleSheets> = OnceLock::new();
-/// `stnfiel2.pl8`, which the builder opens instead under `DAT_0057A0F0`.
 static SKIRMISH_SHEETS: OnceLock<CastleSheets> = OnceLock::new();
 
 pub fn publish(sheets: CastleSheets) -> bool {
@@ -36,7 +35,7 @@ pub fn sheet(level: u8) -> Option<&'static l2_sim::CastleSheet> {
     SHEETS.get()?.get(level)
 }
 
-/// `Battlefield_BuildCastle(DAT_0056D590)` (`00420000.c:4624`): the list row is the castle.
+/// `Battlefield_BuildCastle` (`0x0047C4BA`) of `DAT_0056D590` (`00420000.c:4624`): the list row is the castle.
 pub fn skirmish_sheet(row: u8) -> Option<&'static l2_sim::CastleSheet> {
     SKIRMISH_SHEETS.get()?.get(row)
 }

@@ -162,7 +162,7 @@ pub fn our_castle(level: u8) -> Battlefield {
 /// `crates/l2-game/tests/siege_picture/main.rs` re-reads the player's own copy and
 /// fails if these bytes drift.
 ///
-/// **Which castle gets which is `DAT_0057C910`**, `(uint)(1 < g_castleLevel)`
+/// **Which castle gets which is `DAT_0057C910`** ([`STONE_SKIRMISH`] in a skirmish), `(uint)(1 < g_castleLevel)`
 /// — the same flag that picks `t32_stn1` over `t32_wod1`, so the table and
 /// the sheet always agree. **[V]**
 pub const STRUCTURE_STONE: [u8; 512] = [
@@ -390,8 +390,8 @@ pub fn stone_level(level: u8) -> bool {
 
 impl crate::BattleRunner {
     /// The field is row `castle_level` of `stnfiel2.pl8`: `Order_ToCastleObjective` (0x0048BFF9)
-    /// reads the row out of `DAT_0056D590`. [D] The stand-in castle, and a skirmish saved
-    /// before #460, keep `castle_index` at 13 and answer as the campaign's castles do.
+    /// reads the row out of `DAT_0056D590` [V]. [D] The stand-in castle, and a skirmish saved
+    /// before #460, keep `castle_index` at 13 and are treated as campaign castles.
     pub fn mark_skirmish_castle(&mut self) {
         self.ai_field.castle_index = self.siege.castle_level;
     }
