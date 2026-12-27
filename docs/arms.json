@@ -3645,6 +3645,28 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call."
     },
     {
+      "id": "ours/battle-keys-close",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "none",
+      "gesture": "left-press",
+      "what": "OK closes the list of Modern gestures and keys; so does the right button.",
+      "why": "Issue 205, C272. The original has one control scheme and no list of it.",
+      "ours": "crates/l2-game/src/screens/battle_keys.rs"
+    },
+    {
+      "id": "ours/battle-keys-open",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "0x32",
+      "gesture": "left-press",
+      "what": "Help, Battle controls: an eighth row in a Modern battle's Help menu opens the list of its gestures and keys.",
+      "why": "Issue 205, C272. g_menuBarItems (0x004DC428) has seven Help records and L2.eng group 3 seven strings; the row stands after them, in a Modern battle alone.",
+      "ours": "crates/l2-game/src/screens/menubar/dropdown.rs"
+    },
+    {
       "id": "ours/battle-zoom-key",
       "status": "invention",
       "removed": false,
