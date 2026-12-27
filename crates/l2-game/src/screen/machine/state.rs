@@ -299,6 +299,7 @@ fn closes_on_escape(id: ScreenId) -> bool {
             | ScreenId::Info(_)
             | ScreenId::About
             | ScreenId::Help
+            | ScreenId::BattleKeys
             | ScreenId::Supplies(_)
             | ScreenId::Court
             | ScreenId::Message
