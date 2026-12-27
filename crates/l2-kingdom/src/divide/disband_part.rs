@@ -40,8 +40,8 @@ fn owns(counties: &[County; MAX_COUNTIES], unit: &Unit, county: u8) -> bool {
 /// **`Army_Disband` (`0x00438681`)** — the army goes home and stops being an
 /// army. His county's estimates run once before the army is gone, then its labour, ration and estimates twice. `[V]`
 ///
-/// `None` only when `army` is not an army: `Army_Disband` has no refusal `[V]`. The player's is
-/// [`disband_county`]'s.
+/// `None` only when `army` is not an army: `Army_Disband` has no refusal `[V]`. The player's
+/// refusal is [`disband_county`].
 #[allow(clippy::too_many_arguments)]
 pub fn disband(
     t: &Tables,

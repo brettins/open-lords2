@@ -2220,8 +2220,8 @@ uses in the other direction — and returns the men to the county's population, 
 states the rule itself: `L2.eng` **145**, *"Your army must disband to its county of origin. If
 you no longer rule the county, the army must then disband inside a county that you do rule."*
 `Panel_DisbandButton` implements exactly that, clause for clause, and refuses with 145 when
-neither holds. [V] The refusal is the button's alone: `Army_Disband` puts the men in the county
-the army stands in, whoever owns it, and `Ai_MissionJoinGarrison` calls it unchecked
+neither holds. [V] The refusal is the button's alone: `Army_Disband` makes the same choice without
+it, the home county, else the county stood in, whoever owns it, and `Ai_MissionJoinGarrison` calls it unchecked
 (`004a0000.c:2580`). [V] #463.
 `Army_Disband` runs `County_RefreshEstimates` once before `Army_Destroy`, then `Labour_Allocate`, `Ration_Apply` and
 `County_RefreshEstimates` twice, so the men are dealt jobs at once. [V] C331.

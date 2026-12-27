@@ -31,7 +31,8 @@ fn hand_every_county_to_the_host(seats: &mut [Seat], assets: &Assets) {
             k.counties[id].owner = 1;
         }
         l2_kingdom::conquest::recount_realm_counties(&k.counties, &mut k.realms);
-        // #463: on JOIN_GARRISON (`0x004A6270`) with no castle left it disbands, and its lord falls too.
+        // #463: on JOIN_GARRISON (`0x004A6270`) with no castle left it disbands, and its lord's
+        // fall (group 194) resets the loser's outcome (`00470000.c:2032`) before this test reads it.
         for (_, u) in k.campaign.units.iter_mut().filter(|(_, u)| u.mission == Mission::JOIN_GARRISON) {
             u.mission = Mission::SEEK_ENEMY;
         }
