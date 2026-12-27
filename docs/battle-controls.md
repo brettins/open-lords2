@@ -283,9 +283,10 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   pointer), minimap left looks and right commands, SC2 control groups (Ctrl/Shift+N, N, N N), the §6
   command keys, orders while paused, arrows pan, `+`/`-` speed (single player). Selection is
   `LiveBattle::sel`, men; `figure.selected` is never written. The right column shows one icon per
-  held man, ordered by troop type and then unit, with his strength marker (issue 205). Past 18 icons
-  no number is drawn, as in the original (`FUN_004239D5` [V]). All 80 figures a battle can have
-  get one: up to 72 on the original's own small plates (`FUN_004238B8` [V]), past that seven a row.
+  held man, ordered by troop type and then unit, with his strength marker (issue 205). All 80
+  men a battle can have get one. Past 12 the 45 x 50 plate shrinks in its own proportions, in
+  five steps down to 18 x 20 (`ICONS`, `view/icons.rs`); past 20 no number is drawn (the original's
+  numbers stop at 18, `FUN_004239D5` [V]) and the weapon fills the room over the marker.
 * **Not built:** pixel-smooth scroll and middle-drag pan, F5-F8 saved views, queued-waypoint drawing,
   Backspace ping jump (P3), hover text, `docs/arms.json` records for the `ours/modern-*` arms, Shift+digit
   on a non-US layout (the window reports the shifted glyph; rebinding is P5), `A` while Shift is

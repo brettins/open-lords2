@@ -171,8 +171,6 @@ pub(super) fn draw_column_chrome(
 /// `g_screenId == 0x2A`. Being held shows in this column and nowhere else.
 ///
 /// **[V]** on the caller set.
-///
-/// `[I]` ours, issue 205: a Modern icon carries its man's strength marker, as he does on the field.
 pub(super) fn draw_banner_plates(
     canvas: &mut Canvas,
     p: &Pen,
@@ -196,15 +194,9 @@ pub(super) fn draw_banner_plates(
             continue;
         }
         c.draw_misc_bat(canvas, layout.frame + fighter.troop.index(), r.x, r.y);
-        if layout.size != crate::battlefield::BANNERS_MANY.size {
+        if layout.slots < crate::battlefield::BANNERS_MANY.slots {
             let dx = if men < 0x65 { 0x14 } else { 0xC };
             p.body(canvas, r.x + dx, r.y + 2, &men.to_string(), font::TEXT);
-        }
-        if live.is_modern() {
-            let (frame, ..) = selection_marker(live.runner.size_class(), men as u16, fighter.troop.index());
-            if let Some(m) = c.misc_bat().and_then(|s| s.frame(frame)) {
-                canvas.blit(&m, r.x + (r.w - m.width as i32) / 2, r.y + r.h - m.height as i32 - 2);
-            }
         }
     }
     true

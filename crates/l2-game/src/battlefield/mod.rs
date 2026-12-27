@@ -154,19 +154,27 @@ pub const BANNERS_MANY: BannerLayout = BannerLayout {
     frame: 35,
 };
 
-/// The original's small plates, all 72 records of `0x004D31F0`'s third run: `FUN_004238B8` draws them,
-/// `FUN_0043C2A9` hits the first 50 (`00430000.c:7158`). [V]
-pub const ICONS_MANY: BannerLayout = BannerLayout { slots: 72, ..BANNERS_MANY };
-/// `[I]` ours, issue 205: the same plates closer, for the 80 figures `BattleMan_Create` (0x0046E4C8) allows.
-pub const ICONS_ALL: BannerLayout = BannerLayout { origin: (483, 185), pitch: (22, 19), cols: 7, slots: 84, ..BANNERS_MANY };
+/// Modern's icons: [`BANNERS_FEW`]'s plates at its proportions, smaller as more are held, to the 80
+/// figures `BattleMan_Create` (0x0046E4C8) allows. `[I]` ours, issue 205: the original's two other
+/// sizes are wider than tall (45 x 35, 22 x 18).
+pub const ICONS: [BannerLayout; 6] = [
+    BANNERS_FEW,
+    icons((36, 40), (39, 44), 4, 5),
+    icons((30, 33), (31, 37), 5, 6),
+    icons((24, 27), (26, 28), 6, 8),
+    icons((21, 23), (22, 25), 7, 9),
+    icons((18, 20), (19, 22), 8, 10),
+];
+
+/// `cols` centred in the column's 160 pixels; y 186 is [`BANNERS_SOME`]'s.
+const fn icons(size: (i32, i32), pitch: (i32, i32), cols: usize, rows: usize) -> BannerLayout {
+    let wide = (cols as i32 - 1) * pitch.0 + size.0;
+    BannerLayout { origin: (480 + (160 - wide) / 2, 186), size, pitch, cols, slots: cols * rows, frame: BANNERS_FEW.frame }
+}
 
 impl BannerLayout {
     pub fn for_modern(held: usize) -> &'static BannerLayout {
-        match held {
-            0..=18 => BannerLayout::for_count(held),
-            19..=72 => &ICONS_MANY,
-            _ => &ICONS_ALL,
-        }
+        ICONS.iter().find(|l| held <= l.slots).unwrap_or(&ICONS[ICONS.len() - 1])
     }
 
     /// `FUN_0043C2A9`'s three-way choice.

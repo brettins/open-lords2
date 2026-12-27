@@ -149,13 +149,16 @@ fn an_icon_is_one_man_and_ctrl_takes_his_kind() {
     assert_eq!((kind, no_kind), (but(&|m| !of_kind(m)), but(&of_kind)));
 }
 
-/// Issue 205. Ablate `ICONS_ALL` in `for_modern`: 73 men have 72 icons. Set its `pitch` to 26: the
-/// seventh column leaves the panel.
+/// Issue 205. Ablate the last row of `ICONS`: 80 men have 63 icons. Set a `size` to 22 x 18, the
+/// original's small plate: the proportion assert fails.
 #[test]
-fn every_man_a_battle_can_hold_has_an_icon_inside_the_panel() {
+fn every_man_a_battle_can_hold_has_an_icon_in_the_panel_in_the_large_ones_shape() {
+    let (w, h) = BANNERS_FEW.size;
     for n in 1..=l2_sim::MAX_FIGURES {
         let layout = BannerLayout::for_modern(n);
         assert!(layout.slots >= n, "{n}");
+        let (iw, ih) = layout.size;
+        assert!((iw * h - ih * w).abs() <= h, "{n}: {iw} x {ih}");
         let rects: Vec<Rect> = (0..n).map(|s| layout.rect(s)).collect();
         assert!(rects.iter().all(|r| r.x >= 480 && r.x + r.w <= 640 && r.y >= 0xB8 && r.y + r.h <= 0x19C), "{n}");
         assert!(rects.iter().enumerate().all(|(i, r)| rects[..i].iter().all(|q| !q.contains(r.x, r.y))), "{n}");

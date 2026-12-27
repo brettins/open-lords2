@@ -452,7 +452,10 @@ impl Screen for BattlefieldScreen {
             side_men(live),
             live.paused,
         );
-        draw_banner_plates(canvas, &p, ctx.assets.chrome.as_ref(), live, ink);
+        let palette = ctx.assets.shell.palette(self.ground.palette()).unwrap_or(&ctx.assets.palette);
+        if !(live.is_modern() && self.icons.draw(canvas, &p, live, palette, self.ground)) {
+            draw_banner_plates(canvas, &p, ctx.assets.chrome.as_ref(), live, ink);
+        }
         if !art_column {
             for b in Button::ALL {
                 let r = b.rect();
