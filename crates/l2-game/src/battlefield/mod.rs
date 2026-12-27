@@ -118,7 +118,7 @@ impl Button {
 /// The record is 28 bytes from `DAT_004D31F0`: `frame, x, y, w, h` and two
 /// zeroes. `FUN_004B1DEB` hit-tests `(x, y, w, h)`, a plain
 /// `x ≤ mx < x + w, y ≤ my < y + h`; `FUN_004238B8` (`0x004238B8`) blits
-/// `Misc_bat` frame `record.frame + troopType` at `(x, y)`. **[V]**, the 80
+/// `Misc_bat` frame `record.frame + troopType` at `(x, y)`. **[V]**, the 102
 /// records read out of `Lords2.exe` at file offset `0xD13F0`.
 pub struct BannerLayout {
     pub origin: (i32, i32),

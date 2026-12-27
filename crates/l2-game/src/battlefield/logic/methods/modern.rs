@@ -50,8 +50,8 @@ impl LiveBattle {
         if self.is_modern() { self.live_sel().len() } else { self.runner.selected_count(self.owner) }
     }
 
-    /// One tile a held figure: `(figure, men)`, `FUN_0043C2A9`'s column, in its figure order for
-    /// Classic. Modern puts a troop type together, and in it a unit (SC2). `[I]` ours, issue 205.
+    /// One tile per held figure: `(figure, men)`, `FUN_0043C2A9`'s column. Classic: figure order.
+    /// Modern (SC2): troop type, then unit. `[I]` ours, issue 205.
     pub fn banner_tiles(&self) -> Vec<(usize, u32)> {
         let mut held = self.picked_fighters();
         if self.is_modern() {

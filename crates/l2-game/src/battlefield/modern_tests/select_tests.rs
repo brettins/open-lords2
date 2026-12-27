@@ -113,7 +113,8 @@ fn a_right_click_with_one_man_held_sends_him_alone_and_he_stays_held() {
 }
 
 /// Ablate `!= shift` in `m_click_banner`: a click and a Shift click do the same. Ablate `sort_by_key`
-/// in `banner_tiles`: the types come in the order they were picked. Ablate its `ctrl` test: one man.
+/// in `banner_tiles`: the types come in the order they were picked; ablate
+/// `unit_of(f)` in its key: a unit's men stand apart. Ablate its `ctrl` test: one man.
 /// Ablate `last_group = None`: the group key after a click on an icon moves the camera.
 #[test]
 fn an_icon_is_one_man_and_ctrl_takes_his_kind() {
