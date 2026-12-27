@@ -169,8 +169,6 @@ pub fn split(
             crate::movement::repath(cost, map, units, id, tile, crate::movement::Routing::Direct);
         }
     }
-    let snapshot: [Realm; MAX_REALMS] = realms.clone();
-    units.recount_county_troops(counties, &snapshot);
     crate::unit::refresh_wages(t, units, realms, parent.owner, 0);
     Ok(id)
 }

@@ -100,7 +100,7 @@ fn a_levied_defence_walks_its_survivors_back_into_the_county() {
     }
     counties[3].population = 546;
 
-    let back = disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), d, 1);
+    let back = disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), d, 1, crate::conquest::Restore::NEUTRAL);
     assert_eq!(back, 36);
     assert_eq!(counties[3].population, 582);
     assert!(units.get(d).is_none(), "a levied defence does not survive the battle it won");
@@ -119,7 +119,7 @@ fn an_existing_army_pressed_into_defending_only_loses_the_mark() {
     }
     counties[3].population = 546;
 
-    let back = disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), d, 1);
+    let back = disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), d, 1, crate::conquest::Restore::NEUTRAL);
     assert_eq!(back, 0);
     assert_eq!(counties[3].population, 546, "nobody goes home; it was never a levy");
     assert_eq!(units.get(d).unwrap().defence_mark, 0);
@@ -133,7 +133,7 @@ fn disbanding_an_army_that_never_defended_anything_does_nothing() {
     let mut units = Units::new();
     let u = army(&mut units, 1, true, &[(TroopType::Peasant, 100)]);
     counties[3].population = 546;
-    assert_eq!(disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), u, 1), 0);
+    assert_eq!(disband_defence(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), u, 1, crate::conquest::Restore::NEUTRAL), 0);
     assert_eq!(counties[3].population, 546);
     assert!(units.get(u).is_some());
 }
@@ -180,7 +180,7 @@ fn the_turn_end_sweep_returns_defences_and_destroys_strays() {
     }
     counties[3].population = 546;
 
-    return_defences(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), 1);
+    return_defences(T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), 1, crate::conquest::Restore::NEUTRAL);
 
     assert_eq!(counties[3].population, 570);
     assert!(units.get(raised).is_none());

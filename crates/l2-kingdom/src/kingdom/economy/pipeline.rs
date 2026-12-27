@@ -56,7 +56,7 @@ impl Kingdom {
         let Some(army) = crate::station::field_army(&self.campaign.units, unit) else { return };
         let Kingdom { tables, counties, realms, campaign, options, .. } = self;
         let (units, names, bands) = (&mut campaign.units, &mut campaign.names, &mut campaign.mercenaries);
-        crate::station::enter(tables, &map, counties, realms, units, names, bands, army, county, options.difficulty, options.quirks);
+        crate::station::enter(tables, &map, counties, realms, units, names, bands, army, county, options.difficulty, restore);
     }
 
     pub(crate) fn migration_update(&mut self) {

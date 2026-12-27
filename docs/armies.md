@@ -716,8 +716,11 @@ else if (realm[unit.owner].ally == county.owner)   county.friendlyTroops += unit
 else                                               county.enemyTroops    += unit.men
 ```
 
-then re-runs `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` for every county. Called from `Army_Create`, `Unit_EnterCounty`
-and the garrison path — whenever the distribution changes. [D]
+then re-runs `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` for every county. Its callers are
+`Army_Create`, `Army_Tick` and `PeasantMob_Tick` on a border crossing, `Army_GarrisonApply`, `Garrison_Eject`
+(`0x00437535`), `Unit_Free` (`0x0046F0A9`: an army destroyed or merged away, a transport delivered or taken, a mob under
+30 men) and `Season_Advance`. [V] `Army_Split` (`0x00437FD7`) is not one. [V]
+(`docs/decisions.md` CNEW-recount-tail.) `PeasantMob_Tick` counts before it writes the mob's county byte (`docs/bugs.md` BNEW-mob-count).
 
 Realm `+0x81` as an alliance flag is **[I]**: it is read here as "an ally's troops eat as
 friendlies", and the diplomacy layer was not traced.

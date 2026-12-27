@@ -56,6 +56,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B94", Switchable(Presentation)),
     ("B309", Switchable(Behavioural)),
     ("B321", Unswitchable("invisible: every reader of the enemy count tests an owned county or adds it to the friendly count; bugs.md §6.4")),
+    ("BNEW-mob-count", Unwired("crates/l2-kingdom/src/units_tick/tick/tick/tick.rs")),
     ("B322", Switchable(Behavioural)),
     ("B276", Switchable(Behavioural)),
     ("B325", Switchable(Behavioural)),

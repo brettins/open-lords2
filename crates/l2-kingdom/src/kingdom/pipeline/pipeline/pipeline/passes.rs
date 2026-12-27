@@ -166,6 +166,8 @@ impl Kingdom {
 
     fn wages_pay(&mut self, report: &mut SeasonReport) {
         let raised = report.messages.len();
+        let restore = self.restore();
+        let levied = self.campaign.units.iter().any(|(_, u)| u.kind == crate::unit::UnitKind::Army && u.defence_mark == 1);
         // `Wages_PayAll` 004a0000.c:5309 opens with `Armies_ReturnDefences`, issue #375 [V].
         crate::battle::return_defences(
             &self.tables,
@@ -175,7 +177,12 @@ impl Kingdom {
             &mut self.campaign.names,
             &mut self.campaign.mercenaries,
             self.options.difficulty,
+            restore,
         );
+        // `Defence_Disband` (`0x004ABA5A`) mark 1, `004a0000.c:4843`, before `Army_Starve` reads the food [V].
+        if levied {
+            self.refresh_panels_all();
+        }
         crate::unit::starve(
             &self.tables,
             &mut self.counties,
@@ -183,8 +190,8 @@ impl Kingdom {
             &mut self.realms,
             &mut self.campaign.names,
             &mut self.campaign.mercenaries,
-            self.options.armies_eat,
             self.options.difficulty,
+            restore,
             &mut report.messages,
         );
 
@@ -220,6 +227,7 @@ impl Kingdom {
 
     fn apply_bankruptcy(&mut self, realm: u8, action: industry::BankruptcyAction) {
         use industry::BankruptcyAction as A;
+        let restore = self.restore();
         match action {
             // `Realm_ReleaseMercenaries` (`0x004AD230`) — stage 0, and it runs
             // whichever message the release picked.
@@ -255,6 +263,7 @@ impl Kingdom {
                         &mut self.campaign.mercenaries,
                         id,
                         self.options.difficulty,
+                        restore,
                     );
                 }
             }
@@ -265,6 +274,7 @@ impl Kingdom {
     /// `Realm_ReleaseMercenaries` (`0x004AD230`): each army with hired men is released, then
     /// `Army_Destroy` (`0x004AA039`) if it has no men (`004a0000.c:5481`), slot by slot.
     fn release_mercenaries(&mut self, realm: u8) {
+        let restore = self.restore();
         let ids: Vec<usize> = self
             .campaign
             .units
@@ -284,6 +294,7 @@ impl Kingdom {
                     &mut self.campaign.mercenaries,
                     id,
                     self.options.difficulty,
+                    restore,
                 );
             }
         }

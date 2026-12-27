@@ -112,8 +112,8 @@ pub(crate) fn resolve_battle(
     // after `FUN_004AD426` and `Panels_RefreshAll`, and so **before**
     // `Defence_Disband` below, which the original runs after the return. Every
     // AI realm on the map re-manages its farms when any battle ends.
-    // `Panels_RefreshAll`, the middle call of that tail: its tax half. Issue #5.
-    kingdom.refresh_tax_all();
+    // `Panels_RefreshAll`, the middle call of that tail. Issue #5.
+    kingdom.refresh_panels_all();
     kingdom.ai_manage_farms_after_battle();
 
     // **`Realm_RecountStrength` (`0x0049B42B`) on the loser's realm** is the
@@ -137,6 +137,7 @@ pub(crate) fn resolve_battle(
         };
 
     let levied = kingdom.campaign.units.get(defender).is_some_and(|u| u.defence_mark == 1);
+    let restore = kingdom.restore();
     let Kingdom { counties, realms, campaign, options, tables, .. } = kingdom;
     let defenders_returned = battle::disband_defence(
         tables,
@@ -147,6 +148,7 @@ pub(crate) fn resolve_battle(
         &mut campaign.mercenaries,
         defender,
         options.difficulty,
+        restore,
     );
 
     // `Diplo_Offend(loserOwner, winnerOwner, 20)` — `Battle_ReturnToCampaign`
@@ -158,7 +160,7 @@ pub(crate) fn resolve_battle(
     }
     // `Defence_Disband` (`0x004ABA5A`)'s mark-1 arm ends in `Panels_RefreshAll` (`004a0000.c:4843`).
     if levied {
-        kingdom.refresh_tax_all();
+        kingdom.refresh_panels_all();
     }
 
     Some(BattleReport {

@@ -177,7 +177,7 @@ impl Kingdom {
     /// The `Ration_Apply` here is [`crate::ration::preview`]: the original's
     /// never debits a store — `Ration_ApplyAll` shadows what it priced into
     /// `+0x18C`/`+0x190` and `Herd_SeasonTick` (`0x0044D60D`) spends the shadow.
-    pub(super) fn army_recount_troops(&mut self) {
+    pub(crate) fn army_recount_troops(&mut self) {
         let restore = self.restore();
         crate::labour::recount_troops(&self.tables, &self.campaign.units, &mut self.counties, &self.realms, restore);
     }
@@ -204,21 +204,12 @@ impl Kingdom {
         }
     }
 
-    /// `Panels_RefreshAll` (`0x00448545`)'s `Tax_RecomputePreview` for every county, for its
-    /// callers outside the season: `Battle_ReturnToCampaign` (`004a0000.c:4814`) and
-    /// `Defence_Disband` (`:4843`). [D] its `Ration_Apply` (`00440000.c:6411`) and
-    /// `County_RefreshEstimates` are not run there. Issue #5.
-    pub fn refresh_tax_all(&mut self) {
-        for id in 1..=self.county_count {
-            crate::tax::recompute(
-                &self.tables,
-                &mut self.counties,
-                &mut self.realms,
-                id,
-                self.county_count,
-                self.options.quirks,
-            );
-        }
+    /// `Panels_RefreshAll` (`0x00448545`, `00440000.c:6411-6413`) for its callers outside the season:
+    /// `Battle_ReturnToCampaign` (`004a0000.c:4814`) and `Defence_Disband` (`:4843`). `Ration_Apply` gets `g_season`,
+    /// where the recount before it handed `g_seasonNext`. [V] Issues #5, #461.
+    pub fn refresh_panels_all(&mut self) {
+        self.ration_apply(true);
+        self.refresh_estimates_all();
     }
 
     /// `Realm_SecedeIsolatedCounties` (`0x0044AE3C`) — `docs/kingdom.md` §6.1.

@@ -30,13 +30,14 @@ fn heard_after(platform: &l2_mods::Platform, to: To, leave: bool) -> Vec<String>
     if let To::Field(x) = to {
         g.kingdom.campaign.units.get_mut(army).unwrap().x = x;
     } else {
+        let restore = g.kingdom.restore();
         let k = &mut g.kingdom;
         let field = station::field_army(&k.campaign.units, army).expect("a field army");
         let (units, names, bands) = (&mut k.campaign.units, &mut k.campaign.names, &mut k.campaign.mercenaries);
         let map = &k.campaign.map;
-        let (difficulty, quirks) = (k.options.difficulty, k.options.quirks);
+        let difficulty = k.options.difficulty;
         let arrival =
-            station::enter(&k.tables, map, &mut k.counties, &mut k.realms, units, names, bands, field, 1, difficulty, quirks);
+            station::enter(&k.tables, map, &mut k.counties, &mut k.realms, units, names, bands, field, 1, difficulty, restore);
         assert!(matches!(arrival, l2_kingdom::conquest::CastleArrival::Garrisoned(_)), "{arrival:?}");
         assert_eq!(g.kingdom.campaign.units.get(army).unwrap().tile(), (22, 20), "garrisoning moved it");
     }

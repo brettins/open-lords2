@@ -45,9 +45,10 @@ impl Kingdom {
                     return Arm::Over;
                 }
                 // :4280 Army_Combine(g_movingUnit, occupant): the mover absorbs and walks on [V].
+                let restore = self.restore();
                 let Kingdom { tables, counties, realms, campaign, options, .. } = self;
                 let (units, names, bands) = (&mut campaign.units, &mut campaign.names, &mut campaign.mercenaries);
-                match crate::unit::combine(tables, counties, units, realms, names, bands, id, occ, options.difficulty, options.quirks) {
+                match crate::unit::combine(tables, counties, units, realms, names, bands, id, occ, options.difficulty, restore) {
                     Ok(_) => out.contacts.push(Contact::Merged { mover: id, into: id }),
                     // Army_Combine 004a0000.c:4356 `Msg_Enqueue(0, owner, 0xa7, ...)` [V].
                     Err(crate::unit::CombineRefusal::TwoMercenaryBands) => {
@@ -75,6 +76,7 @@ impl Kingdom {
             out.posted.push(Posted::Letter(Letter::system(mo, 162)));
             out.posted.push(Posted::Letter(Letter::system(oo, 161)));
             self.campaign.units.remove(occ);
+            self.army_recount_troops();
             return Arm::Captured;
         }
         Arm::Over

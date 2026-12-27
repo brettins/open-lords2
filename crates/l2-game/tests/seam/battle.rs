@@ -40,6 +40,13 @@ fn the_battle_runs_from_the_campaign_and_lands_on_the_saved_aftermath() {
     for id in 1..=k.county_count {
         k.counties[id].tax_hap_other = 99;
     }
+    (k.season, k.season_next) = (3, 4);
+    let c = &mut k.counties[1];
+    (c.population, c.grain) = (500, 1_000);
+    c.set_field_tile(0, Some(1));
+    k.campaign.map.terrain[1] = l2_kingdom::field::terrain::GRAIN;
+    c.pop_band = c.compute_pop_band();
+    c.labour[l2_kingdom::tables::JOB_GRAIN_FARMING] = 200;
 
     let report = engagement::resolve(
         &mut k,
@@ -74,11 +81,14 @@ fn the_battle_runs_from_the_campaign_and_lands_on_the_saved_aftermath() {
     assert_eq!(after_county.population, 582);
     assert_eq!(report.defender_men, (182, 36));
     assert_eq!(report.attacker_men, (178, 0));
-    // Ablation: both `refresh_tax_all` calls in battle_runner.rs; the battle-return one alone is covered by the disband here.
+    // Ablation: both `refresh_panels_all` calls in battle_runner.rs; the battle-return one alone is covered by the disband here.
     for id in 1..=k.county_count {
         let fresh = l2_kingdom::tax::empire_contribution(&k.tables, k.counties[id].tax_rate);
         assert_eq!(k.counties[id].tax_hap_other, fresh, "county {id}: Panels_RefreshAll after the battle (#5)");
     }
+    // `Army_RecountCountyTroops` holds winter's seed back, `Panels_RefreshAll` prices autumn again (`00440000.c:6411`) [V].
+    // Ablation: `ration_apply` in `refresh_panels_all`.
+    assert_eq!(k.counties[1].grain_available, 1_000);
 }
 
 /// **The same position, taken to the field.** The save's verdict is the
