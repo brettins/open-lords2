@@ -286,6 +286,7 @@ impl BattleRunner {
         }
 
         if let Some(enemy) = self.adjacent_enemy(i) {
+            let near = self.digger_is_near(i);
             self.fighters[i].drop_route();
             if self.sim.figures[self.fighters[enemy].sim].state != State::Melee {
                 self.fighters[enemy].drop_route();
@@ -305,6 +306,9 @@ impl BattleRunner {
             self.join_melee(ub);
             let (a, b) = (self.fighters[i].sim, self.fighters[enemy].sim);
             self.sim.engage(a, b);
+            if near {
+                self.aim_at_water(i);
+            }
             return;
         }
 
@@ -386,9 +390,8 @@ impl BattleRunner {
     }
 
     /// `BattleMan_StateFillMoat` (`0x00483FE1`, `00480000.c:1738-1741`): a digger under 5 cells from his target looks for
-    /// ditch again when `BattleMan_Step` answers 0, a refused step or a spent route (`:6599-6606`) `[V]`.
-    /// Ours does not look again when he meets an enemy, C330 `[D]`.
-    fn digger_is_near(&self, i: usize) -> bool {
+    /// ditch again when `BattleMan_Step` answers 0: a refused step, a spent route (`:6599-6606`), or an enemy met (`:6476-6498`) `[V]`.
+    pub(crate) fn digger_is_near(&self, i: usize) -> bool {
         let f = &self.fighters[i];
         self.sim.figures[f.sim].state == State::FillingMoat
             && chebyshev(f.x as i16, f.y as i16, f.target.0 as i16, f.target.1 as i16) < 5
