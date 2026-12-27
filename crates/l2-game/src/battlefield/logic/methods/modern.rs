@@ -50,23 +50,22 @@ impl LiveBattle {
         if self.is_modern() { self.live_sel().len() } else { self.runner.selected_count(self.owner) }
     }
 
-    /// One tile per picked figure (Classic), or per unit with a man held and those men (Modern):
-    /// `(a figure to draw, men)`. `FUN_0043C2A9`'s column.
+    /// One tile per held figure: `(figure, men)`, `FUN_0043C2A9`'s column. Classic: figure order.
+    /// Modern (SC2): troop type, then unit. `[I]` ours, issue 205.
     pub fn banner_tiles(&self) -> Vec<(usize, u32)> {
-        let men = |f: usize| u32::from(self.runner.sim.figures[self.runner.fighters[f].sim].men);
-        if !self.is_modern() {
-            return self.runner.selected_fighters(self.owner).into_iter().map(|f| (f, men(f))).collect();
+        let mut held = self.picked_fighters();
+        if self.is_modern() {
+            held.sort_by_key(|&f| (self.runner.fighters[f].troop.index(), self.runner.unit_of(f), f));
         }
-        let held = self.picked_fighters();
-        let mut tiles: Vec<(usize, u32)> = Vec::new();
-        for &f in &held {
-            let unit = self.runner.unit_of(f);
-            match tiles.iter_mut().find(|t| self.runner.unit_of(t.0) == unit) {
-                Some(t) => t.1 += men(f),
-                None => tiles.push((f, men(f))),
-            }
-        }
-        tiles
+        held.into_iter().map(|f| (f, self.men_at(f))).collect()
+    }
+
+    pub fn banner_layout(&self, tiles: usize) -> &'static BannerLayout {
+        if self.is_modern() { BannerLayout::for_modern(tiles) } else { BannerLayout::for_count(tiles) }
+    }
+
+    fn men_at(&self, f: usize) -> u32 {
+        u32::from(self.runner.sim.figures[self.runner.fighters[f].sim].men)
     }
 
     /// `A` is armed and can still fire: the cursor, the clicks and Escape all read this. [I] ours, C272.
@@ -184,7 +183,7 @@ impl LiveBattle {
         self.redraw = true;
     }
 
-    /// Double-click: the clicked man's whole unit; armed, the order. `[I]` ours, C272, issue 201.
+    /// Double-click: every man of his kind in view (SC2); armed, the order. `[I]` ours, C272, issue 205.
     pub fn m_double_click(&mut self, shift: bool) -> bool {
         // Armed, the second press of a quick pair is still the order's click. [I] ours, C272.
         if self.is_armed() {
@@ -192,9 +191,7 @@ impl LiveBattle {
             return self.m_press(x, y, shift);
         }
         let Some(f) = self.under_pointer() else { return false };
-        let unit = self.runner.unit_of(f);
-        let unit_men = self.my_men(|m| self.runner.unit_of(m) == unit);
-        self.take(unit_men, shift, false);
+        self.take(self.kind_in_view(f), shift, false);
         true
     }
 
@@ -205,16 +202,20 @@ impl LiveBattle {
         true
     }
 
-    /// A tile in the right column: Shift drops that unit's men, plain keeps only them.
-    pub fn m_click_banner(&mut self, x: i32, y: i32, shift: bool) -> bool {
+    /// An icon in the right column: a click holds that man alone, Ctrl + click every held man of his
+    /// kind, Shift drops them instead (SC2). `[I]` ours, issue 205: the original's click,
+    /// `FUN_0043C2A9`, drops the one figure (`FUN_0043C4C6`).
+    pub fn m_click_banner(&mut self, x: i32, y: i32, shift: bool, ctrl: bool) -> bool {
         let tiles = self.banner_tiles();
-        let layout = BannerLayout::for_count(tiles.len());
+        let layout = self.banner_layout(tiles.len());
         let Some(slot) = (0..tiles.len().min(layout.slots)).find(|&s| layout.rect(s).contains(x, y)) else {
             return false;
         };
-        let unit = self.runner.unit_of(tiles[slot].0);
-        let in_unit = |m: &u8| self.runner.unit_of(*m as usize) == unit;
-        self.sel = self.live_sel().into_iter().filter(|m| in_unit(m) != shift).collect();
+        let troop = |f: usize| self.runner.fighters[f].troop;
+        let icon = tiles[slot].0;
+        let picked = |f: usize| f == icon || ctrl && troop(f) == troop(icon);
+        self.sel = self.live_sel().into_iter().filter(|&m| picked(m as usize) != shift).collect();
+        self.last_group = None;
         self.redraw = true;
         true
     }

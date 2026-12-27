@@ -70,3 +70,18 @@ fn a_blit_by_rows_writes_what_the_per_pixel_blit_wrote() {
         assert_eq!(ta.ids, tb.ids, "case {case}: tags");
     }
 }
+
+/// C282. Ablate `x + self.origin` in `remap_rect`: a wide frame's box lands left of its page.
+#[test]
+fn a_remapped_box_starts_at_the_canvas_origin() {
+    let mut c = Canvas::new(12, 10);
+    c.clear(1);
+    (c.origin, c.origin_y) = (5, 2);
+    let mut table = [0u8; 256];
+    table[1] = 7;
+    c.remap_rect(&table, 1, 1, 3, 2);
+    let mut want = c.clone();
+    want.clear(1);
+    want.fill_rect(1, 1, 3, 2, 7);
+    assert!(c == want);
+}
