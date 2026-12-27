@@ -168,6 +168,7 @@ fn a_neutral_countys_defence_is_ownerless_rather_than_owned_by_realm_zero() {
 
 /// `Army_Create` (`0x004A9A9A`) bills through `Wages_ForUnit` (`0x004AD52B`): an AI's men over
 /// 3, 5, 10 or 10 by `g_optDifficulty`, a person's over 4 at every difficulty. #462 [V]
+/// Red when ablated: `difficulty` in `create_army`'s `refresh_wages`.
 #[test]
 fn a_levy_is_billed_at_the_games_difficulty() {
     for (human, bills) in [(false, [100, 60, 30, 30]), (true, [75; 4])] {

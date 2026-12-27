@@ -131,4 +131,21 @@ fn an_existing_army_in_an_owned_county_defends_it_rather_than_a_fresh_levy() {
     assert_eq!(counties[2].population, 500, "and nobody was called up");
 }
 
-
+/// `Wages_ForUnit` (`0x004AD52B`): an AI county's defenders are billed at `g_optDifficulty`, men over 10 at difficulty 3. #462 [V]
+/// Red when ablated: `difficulty` in `attack_county`'s `raise_defence` for an owned county.
+#[test]
+fn an_ai_countys_fresh_defenders_are_billed_at_the_games_difficulty() {
+    let m = two_county_map();
+    let (mut counties, mut realms) = world();
+    counties[2].owner = 2;
+    counties[2].anchor_x = 45;
+    counties[2].anchor_y = 20;
+    let mut units = Units::new();
+    let mut names = ArmyNames::new();
+    let a = attacker(&mut units, 1, 2);
+    let out = attack_county(T, &m, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, 2, 3, 1268, &mut Explored::new(), Restore::NEUTRAL);
+    let Attack::Battle { defender, .. } = out else { panic!("got {out:?}") };
+    let d = units.get(defender).unwrap();
+    assert!(d.men >= 50);
+    assert_eq!((d.wages, realms[2].wages), (d.men / 10, d.men / 10));
+}
