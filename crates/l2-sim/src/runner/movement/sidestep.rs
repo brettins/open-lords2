@@ -134,6 +134,8 @@ impl BattleRunner {
         for (c, cell) in self.field.cells.iter().enumerate() {
             grid.elevation[c] = cell.elevation;
         }
+        // [D] CNEW-walk: built afresh, where `Path_BuildStepCost` (`0x00471DA6`) runs at the build and in `Wall_Smash` (`00490000.c:2664`) alone
+        grid.step_cost = Grid::build_step_cost(&self.field.cells, self.siege.is_stone());
         for (c, blocked) in self.blocked.iter().enumerate() {
             if *blocked {
                 grid.blocked[c] = true;
@@ -161,18 +163,21 @@ impl BattleRunner {
             if digging { grid.walk_siege(start, dest) } else { pathfind::search(&grid, start, dest) };
         let is_siege = self.siege.is_siege;
         let human = self.sim.figures[self.fighters[i].sim].owner_is_human;
+        let plays_modern = self.modern.plays(self.sim.figures[self.fighters[i].sim].owner);
         let f = &mut self.fighters[i];
         f.hold = 64;
         f.reroutes = f.reroutes.saturating_add(1);
         // **`Path_DetourTooLong` (`0x00472227`), where the original asks it**:
         //
-        // `Outcome::NoSearchNeeded` returns an empty cost field, and the
+        // `Outcome::NoSearchNeeded` (a cell beside him) returns an empty cost field, and the
         // original's skipped search leaves `g_pathCost` holding the last
         // search's. Reading 0 there is "not too long", the only reading that
         // does not depend on another figure's leftovers. `[D]`.
         let cost = search.cost.get(dest.y as usize * DIM + dest.x as usize).copied().unwrap_or(0);
         let straight = chebyshev(f.x as i16, f.y as i16, dest.x as i16, dest.y as i16);
-        if crate::movement::detour_too_long(human, is_siege, f.side, cost, straight) {
+        // [D] CNEW-walk: ours, a Modern besieger keeps his order; a shut inner gate alone costs 100
+        let keeps_order = is_siege && plays_modern;
+        if !keeps_order && crate::movement::detour_too_long(human, is_siege, f.side, cost, straight) {
             // `00480000.c:6525-6529`: `tgX = mapX; tgY = mapY; return 0` —
             // ahead of the tail, so no `state = 1` and no `delay`; the
             // `holdIt = 64` above is what holds him. **[V]**.
@@ -192,9 +197,7 @@ impl BattleRunner {
                     f.barred = 0;
                 }
             }
-            // `BattleMan_Step` runs `Path_Extract` on it whether or not the
-            // flood fill ran. [`pathfind::Grid::walk_line`] is that walk, out
-            // of `0x004710F2`. Applied only here.
+            // [D] a cell beside him: `Path_Extract` answers 150, no route (`00470000.c:1052-1054`); ours gives the one step
             Outcome::NoSearchNeeded => {
                 if let Some(cost) = grid.walk_line(start, dest) {
                     let walked = pathfind::Search { outcome: Outcome::Found, cost };

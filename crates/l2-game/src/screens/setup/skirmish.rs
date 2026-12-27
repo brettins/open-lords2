@@ -53,7 +53,7 @@ pub const STRENGTH_WEIGHT: [i32; 11] = [2, 16, 8, 13, 9, 13, 22, 100, 100, 100, 
 /// picked. **[V]**, fifteen `int`s read out of `Lords2.exe` at `0x004D4B58`
 /// (file offset `0xD2D58`); the sixteenth is padding before
 /// `g_troopStrengthWeight`.
-pub const CASTLE_LEVEL: [u8; 15] = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+pub const CASTLE_LEVEL: [u8; 15] = l2_sim::siege::STONE_SKIRMISH;
 
 /// `DAT_004D4B18` — which of the same fifteen has a drawbridge.
 ///
