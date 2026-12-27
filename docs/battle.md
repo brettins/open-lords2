@@ -2824,7 +2824,11 @@ if (latched) {
 }
 if (!latched) {
     if (Siege_FindCellSurface2(cur) == 0) state = 5;  /* no ditch left within 19 */
-    else { Anim_Walk(); BattleMan_Step(0); }          /* go to the next one      */
+    else {
+        Anim_Walk();                                  /* go to the next one      */
+        if (BattleMan_Step(0) == 0 && !latched && distance to the target < 5)
+            if (FUN_004927FA(cur) == 0) state = 5;    /* the nearest ditch again */
+    }
 }
 ```
 
