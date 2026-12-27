@@ -246,6 +246,7 @@ fn a_press_on_the_minimap_drops_whatever_is_open_over_the_map() {
         ScreenId::Castle(8),
         ScreenId::RaiseArmy(8),
         ScreenId::Help,
+        ScreenId::BattleKeys,
         ScreenId::Experience(false),
         ScreenId::Options(Page::Battlefield),
     ] {

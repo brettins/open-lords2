@@ -14,6 +14,7 @@ pub mod rgba;
 pub mod scene;
 pub mod sheet;
 pub mod sharp;
+pub mod shrink;
 pub mod text;
 pub mod village;
 

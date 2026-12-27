@@ -118,7 +118,7 @@ impl Button {
 /// The record is 28 bytes from `DAT_004D31F0`: `frame, x, y, w, h` and two
 /// zeroes. `FUN_004B1DEB` hit-tests `(x, y, w, h)`, a plain
 /// `x ≤ mx < x + w, y ≤ my < y + h`; `FUN_004238B8` (`0x004238B8`) blits
-/// `Misc_bat` frame `record.frame + troopType` at `(x, y)`. **[V]**, the 80
+/// `Misc_bat` frame `record.frame + troopType` at `(x, y)`. **[V]**, the 102
 /// records read out of `Lords2.exe` at file offset `0xD13F0`.
 pub struct BannerLayout {
     pub origin: (i32, i32),
@@ -154,7 +154,29 @@ pub const BANNERS_MANY: BannerLayout = BannerLayout {
     frame: 35,
 };
 
+/// Modern's icons: [`BANNERS_FEW`]'s plates at its proportions, smaller as more are held, to the 80
+/// figures `BattleMan_Create` (0x0046E4C8) allows. `[I]` ours, issue 205: the original's two other
+/// sizes are wider than tall (45 x 35, 22 x 18).
+pub const ICONS: [BannerLayout; 6] = [
+    BANNERS_FEW,
+    icons((36, 40), (39, 44), 4, 5),
+    icons((30, 33), (31, 37), 5, 6),
+    icons((24, 27), (26, 28), 6, 8),
+    icons((21, 23), (22, 25), 7, 9),
+    icons((18, 20), (19, 22), 8, 10),
+];
+
+/// `cols` centred in the column's 160 pixels; y 186 is [`BANNERS_SOME`]'s.
+const fn icons(size: (i32, i32), pitch: (i32, i32), cols: usize, rows: usize) -> BannerLayout {
+    let wide = (cols as i32 - 1) * pitch.0 + size.0;
+    BannerLayout { origin: (480 + (160 - wide) / 2, 186), size, pitch, cols, slots: cols * rows, frame: BANNERS_FEW.frame }
+}
+
 impl BannerLayout {
+    pub fn for_modern(held: usize) -> &'static BannerLayout {
+        ICONS.iter().find(|l| held <= l.slots).unwrap_or(&ICONS[ICONS.len() - 1])
+    }
+
     /// `FUN_0043C2A9`'s three-way choice.
     pub fn for_count(picked: usize) -> &'static BannerLayout {
         if picked < 13 {

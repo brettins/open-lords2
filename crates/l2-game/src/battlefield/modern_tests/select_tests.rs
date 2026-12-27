@@ -29,28 +29,37 @@ fn a_click_picks_one_man_and_leaves_the_simulation_alone() {
     assert!(b.sel.is_empty(), "empty ground deselects");
 }
 
-/// Ablate `m_double_click`'s `my_men` (take the one man): the unit is not whole.
+/// Ablate `kind_in_view` in `m_double_click` (take his unit): the type's other unit is left out. Ablate
+/// the `ctrl` arm in `m_release`: Ctrl + click holds one man. Ablate the view's bounds in
+/// `kind_in_view`: the men off the screen are held too.
 #[test]
-fn a_double_click_takes_his_whole_unit_and_only_it() {
+fn a_double_click_and_a_ctrl_click_take_every_man_of_his_kind_in_view() {
     let mut b = seat();
-    let a = units_of(&b, ME)[0];
-    hold(&mut b, a);
-    assert_eq!(b.sel, men(&b, a));
-    assert_eq!(b.banner_tiles().len(), 1, "one tile for the unit");
-}
-
-/// Ablate the `ctrl` arm in `m_release`: Ctrl + click holds one man.
-#[test]
-fn ctrl_click_takes_every_man_of_his_kind_in_view() {
-    let mut b = seat();
-    let a = units_of(&b, ME)[0];
+    let us = units_of(&b, ME);
+    let kind = |b: &LiveBattle, m: u8| b.runner.fighters[m as usize].troop;
+    let a = *us.iter().find(|&&u| us.iter().any(|&v| v != u && kind(&b, men(&b, v)[0]) == kind(&b, men(&b, u)[0]))).expect("two of a type");
     let p = man_px(&mut b, a);
-    b.pointer = p;
-    b.update_hover();
+    let troop = kind(&b, men(&b, a)[0]);
+    let mut want: Vec<u8> = us.iter().flat_map(|&u| men(&b, u)).filter(|&m| kind(&b, m) == troop).collect();
+    want.sort();
+    let in_view = |b: &LiveBattle, m: u8| {
+        let f = &b.runner.fighters[m as usize];
+        (0..VIEW_COLS).contains(&(f.x as i32 - b.cam.0)) && (0..VIEW_ROWS).contains(&(f.y as i32 - b.cam.1))
+    };
+    want.retain(|&m| in_view(&b, m));
+    assert!(want.len() > men(&b, a).len(), "a second unit of the type is in view");
+    click(&mut b, p, false);
+    assert!(b.m_double_click(false));
+    assert_eq!(b.sel, want);
+    b.sel.clear();
     b.m_press(p.0, p.1, false);
     b.m_release(p.0, p.1, false, true);
-    let troop = b.runner.fighters[b.sel[0] as usize].troop;
-    assert!(b.sel.len() > 1 && b.sel.iter().all(|&m| b.runner.fighters[m as usize].troop == troop));
+    assert_eq!(b.sel, want);
+    let away = want[want.len() - 1];
+    let f = &mut b.runner.fighters[away as usize];
+    f.x = if f.x > 40 { 0 } else { 79 };
+    assert!(b.m_double_click(false));
+    assert!(!b.sel.contains(&away), "a man off the screen stays out");
 }
 
 /// Ablate `toggle` in `take`: a Shift click on a held man leaves him held. Ablate `add`: Shift replaces.
@@ -103,24 +112,61 @@ fn a_right_click_with_one_man_held_sends_him_alone_and_he_stays_held() {
     assert_eq!(b.sel, vec![man]);
 }
 
-/// Ablate `in_unit(m) != shift` in `m_click_banner`: a tile click keeps or drops the wrong men.
+/// Ablate `!= shift` in `m_click_banner`: a click and a Shift click do the same. Ablate `sort_by_key`
+/// in `banner_tiles`: the types come in the order they were picked; ablate
+/// `unit_of(f)` in its key: a unit's men stand apart. Ablate its `ctrl` test: one man.
+/// Ablate `last_group = None`: the group key after a click on an icon moves the camera.
 #[test]
-fn a_tile_keeps_its_units_men_and_shift_drops_them() {
+fn an_icon_is_one_man_and_ctrl_takes_his_kind() {
     let mut b = seat();
     b.select_all();
+    b.sel.reverse();
+    // The first man changes places with one of the next unit: unit order is no longer figure order.
+    let us = units_of(&b, ME);
+    let (x, y) = (men(&b, us[0])[0], men(&b, us[1])[0]);
+    let sim = |b: &LiveBattle, m: u8| b.runner.fighters[m as usize].sim;
+    let (x, y) = (sim(&b, x), sim(&b, y));
+    (b.runner.sim.figures[x].unit, b.runner.sim.figures[y].unit) = (us[1] as u16, us[0] as u16);
     let (all, tiles) = (b.sel.clone(), b.banner_tiles());
-    assert_eq!(tiles.len(), units_of(&b, ME).len(), "a tile a unit");
-    let r = BannerLayout::for_count(tiles.len()).rect(0);
-    let first = men(&b, b.runner.unit_of(tiles[0].0) as u8);
-    assert!(b.m_click_banner(r.x + 1, r.y + 1, true));
-    assert_eq!(b.sel, all.iter().copied().filter(|m| !first.contains(m)).collect::<Vec<u8>>());
-    b.select_all();
-    assert!(b.m_click_banner(r.x + 1, r.y + 1, false));
-    assert_eq!(b.sel, first);
+    assert_eq!(tiles.len(), all.len(), "an icon a man");
+    let troop = |b: &LiveBattle, f: usize| b.runner.fighters[f].troop.index();
+    let kinds: Vec<usize> = tiles.iter().map(|t| troop(&b, t.0)).collect();
+    assert!(kinds.windows(2).all(|w| w[0] <= w[1]) && kinds[0] != kinds[kinds.len() - 1], "{kinds:?}");
+    let order: Vec<_> = tiles.iter().map(|t| (troop(&b, t.0), b.runner.unit_of(t.0), t.0)).collect();
+    assert!(order.is_sorted(), "a type, then a unit in it: {order:?}");
+    let (r, man) = (b.banner_layout(tiles.len()).rect(1), tiles[1].0 as u8);
+    let mut press = |shift, ctrl| {
+        b.sel = all.clone();
+        b.last_group = Some(0);
+        assert!(b.m_click_banner(r.x + 1, r.y + 1, shift, ctrl));
+        assert_eq!(b.last_group, None);
+        b.sel.clone()
+    };
+    let but = |out: &dyn Fn(u8) -> bool| all.iter().copied().filter(|&m| !out(m)).collect::<Vec<u8>>();
+    let (one, dropped, kind, no_kind) = (press(false, false), press(true, false), press(false, true), press(true, true));
+    let of_kind = |m: u8| troop(&b, m as usize) == kinds[1];
+    assert_eq!((one, dropped), (vec![man], but(&|m| m == man)));
+    assert_eq!((kind, no_kind), (but(&|m| !of_kind(m)), but(&of_kind)));
+}
+
+/// Issue 205. Ablate the last row of `ICONS`: 80 men have 63 icons. Set a `size` to 22 x 18, the
+/// original's small plate: the proportion assert fails.
+#[test]
+fn every_man_a_battle_can_hold_has_an_icon_in_the_panel_in_the_large_ones_shape() {
+    let (w, h) = BANNERS_FEW.size;
+    for n in 1..=l2_sim::MAX_FIGURES {
+        let layout = BannerLayout::for_modern(n);
+        assert!(layout.slots >= n, "{n}");
+        let (iw, ih) = layout.size;
+        assert!((iw * h - ih * w).abs() <= h, "{n}: {iw} x {ih}");
+        let rects: Vec<Rect> = (0..n).map(|s| layout.rect(s)).collect();
+        assert!(rects.iter().all(|r| r.x >= 480 && r.x + r.w <= 640 && r.y >= 0xB8 && r.y + r.h <= 0x19C), "{n}");
+        assert!(rects.iter().enumerate().all(|(i, r)| rects[..i].iter().all(|q| !q.contains(r.x, r.y))), "{n}");
+    }
 }
 
 /// Ablate the `is_armed()` arm of `m_double_click`: armed, a quick second press on a man selects his
-/// unit and orders nothing. A click while `A` is armed is an order, whichever click it is.
+/// kind and orders nothing. A click while `A` is armed is an order, whichever click it is.
 #[test]
 fn armed_a_click_a_box_and_a_double_click_order_and_leave_the_selection() {
     for gesture in 0..3 {
