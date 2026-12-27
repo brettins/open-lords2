@@ -196,6 +196,11 @@ impl BattleRunner {
         None
     }
 
+    /// The pot [`Self::adjacent_oil`] finds, once the first step after an order is past (`+0x18D`, `00490000.c:2959`). [V]
+    pub(crate) fn pot_to_strike(&self, i: usize) -> Option<usize> {
+        if self.fighters[i].just_ordered { None } else { self.adjacent_oil(i) }
+    }
+
     /// **A siege tower docks** — `FUN_00491492` (`0x00491492`), the whole of
     /// its success arm. See [`crate::siege::lay_tower_ramp`] for what it writes.
     ///

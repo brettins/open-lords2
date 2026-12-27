@@ -231,9 +231,7 @@ mod tests {
     /// `[V]`. Ablation: `|| self.elevation[to] == 5` in `step_allowed`.
     #[test]
     fn a_cliff_cannot_be_climbed_and_neither_can_level_five() {
-        for level in [4, 5] {
-            goes_round(level);
-        }
+        [4, 5].into_iter().for_each(goes_round);
     }
 
     fn goes_round(level: u8) {
@@ -245,7 +243,6 @@ mod tests {
         }
         let (start, dest) = (Pos::new(5, 10), Pos::new(35, 10));
         assert!(!g.line_is_clear(start, dest), "a cliff blocks line of sight");
-
         let s = search(&g, start, dest);
         assert_eq!(s.outcome, Outcome::Found);
         let path = extract(&g, &s, start, dest);

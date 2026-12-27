@@ -46,9 +46,9 @@ impl BattleRunner {
 
         let mid_step = !self.fighters[i].progress.free;
         let Some((tx, ty)) = self.closing_aim(i, cell) else {
-            // `:2000-2003`: its own cell is its target, then `BattleMan_Step`, which strikes a pot
+            // `:2000-2003`: its own cell is its target, then `BattleMan_Step` (`0x0048F1DD`), which strikes a pot
             // (`:6416`) and walks a route to its end and spends it (`:6422-6430`, `:6604`) [V]
-            let pot = self.adjacent_oil(i).is_some();
+            let pot = self.pot_to_strike(i).is_some();
             let f = &mut self.fighters[i];
             f.target = (f.x, f.y);
             if mid_step || pot || f.route_spent || !f.path.is_empty() {

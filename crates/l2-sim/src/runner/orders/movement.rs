@@ -103,6 +103,7 @@ impl BattleRunner {
 
         self.sim.figures[sim].state = new_state;
         let f = &mut self.fighters[fighter];
+        f.just_ordered = true;
         if f.target != dest {
             f.drop_route();
             f.barred = 0;
@@ -277,7 +278,10 @@ impl BattleRunner {
         // C200.
         let troop = self.fighters[i].troop;
         let landed = !self.fighters[i].progress.free;
-        if !self.fighters[i].progress.tick(troop) {
+        // `BattleMan_StateCloseToAttack` (`0x00484BF9`) passes `noInterrupt` 1: `BattleMan_Step` returns on the landing
+        // frame before it decides (`00480000.c:2003`, `:2015`, `:2036`, `:6404`) [V]
+        let shooting = self.sim.figures[self.fighters[i].sim].state == State::Shooting;
+        if !self.fighters[i].progress.tick(troop) || (landed && shooting) {
             self.march(i, true);
             return;
         }
@@ -286,7 +290,9 @@ impl BattleRunner {
             return;
         }
 
+        // An enemy man is met even with `just_ordered` set, where the original looks past him for that one step [D]
         if let Some(enemy) = self.adjacent_enemy(i) {
+            self.fighters[i].just_ordered = false;
             self.fighters[i].drop_route();
             if self.sim.figures[self.fighters[enemy].sim].state != State::Melee {
                 self.fighters[enemy].drop_route();
@@ -315,16 +321,15 @@ impl BattleRunner {
             let f = &self.fighters[i];
             f.at_target() && !f.route_spent && f.path.is_empty()
         };
-        // Melee_AdjacentEnemyDir 0x004972F9 runs before the path direction and arrival, 00480000.c:6416-6430, :6601 [V]
-        let pot = if troop.index() < 7 && !idle { self.adjacent_oil(i) } else { None };
-
         // **State 17 is its own handler.** It never reaches
         // `BattleMan_FireMissile`; it decides for itself whether to walk.
-        let shooting = self.sim.figures[self.fighters[i].sim].state == State::Shooting;
         if shooting && !self.close_to_attack_tick(i) {
             return;
         }
 
+        // Melee_AdjacentEnemyDir 0x004972F9 runs before the path direction and arrival, 00480000.c:6416-6430, :6601 [V]
+        let pot = if troop.index() < 7 && !idle { self.pot_to_strike(i) } else { None };
+        self.fighters[i].just_ordered = false;
         if let Some(pot) = pot {
             // Cell_TryEnter gives 999, 00480000.c:6476-6498 [V]
             let (px, py) = (self.fighters[pot].x as i32, self.fighters[pot].y as i32);
@@ -347,7 +352,7 @@ impl BattleRunner {
             }
             return;
         }
-        // `onRoute` is asked before the target, `00480000.c:6422-6430` [V]
+        // `BattleMan_Step` (`0x0048F1DD`) asks `onRoute` before the target, `00480000.c:6422-6430` [V]
         if self.fighters[i].at_target() && self.fighters[i].path.is_empty() {
             self.fighters[i].progress = Progress::default();
             if shooting {

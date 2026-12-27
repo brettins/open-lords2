@@ -106,3 +106,48 @@ fn a_man_beside_a_taken_target_is_given_no_route() {
     let f = &r.fighters[man];
     assert_eq!((f.path.is_empty(), f.barred, f.delay), (true, 2, 100));
 }
+
+/// `Melee_AdjacentEnemyDir` answers 8 while `+0x18D` is set (`00490000.c:2959`), one step after an order `[V]`. Ablations: `just_ordered`
+/// in `pot_to_strike`; `f.just_ordered = true` in `send_figure`.
+#[test]
+fn the_first_step_after_an_order_leaves_a_pot_alone() {
+    let (mut r, man, pot) = man_and_pot(Troop::Swordsmen);
+    place(&mut r, pot, 10, 11);
+    let unit = r.unit_of(man);
+    r.send_figure(unit, man, 10, 5, false);
+    r.step_one(man);
+    let sim = r.fighters[man].sim;
+    assert_eq!((r.sim.figures[sim].opponent, r.fighters[man].y), (None, 9));
+
+    let (mut r, man, pot) = man_and_pot(Troop::Swordsmen);
+    place(&mut r, pot, 10, 11);
+    r.fighters[man].target = (10, 5);
+    r.step_one(man);
+    assert_eq!(r.sim.figures[r.fighters[man].sim].opponent, Some(r.fighters[pot].sim));
+}
+
+/// `BattleMan_Step(1)` returns on the landing frame (`00480000.c:6404`) `[V]`. Ablation: `|| (landed && shooting)` in `step_one`.
+#[test]
+fn an_archer_closing_to_attack_decides_the_frame_after_he_lands() {
+    let (mut r, man, _) = archer_with_nothing_to_shoot();
+    let sim = r.fighters[man].sim;
+    r.fighters[man].progress.begin_crossing();
+    while !r.fighters[man].progress.free {
+        r.step_one(man);
+    }
+    assert_eq!(r.sim.figures[sim].state, State::Shooting);
+    r.step_one(man);
+    assert_eq!(r.sim.figures[sim].state, State::Idle);
+}
+
+/// Ablation: `| (self.just_ordered as u8) << 7` in `encode`.
+#[test]
+fn a_saved_game_keeps_the_order_not_yet_stepped() {
+    use l2_net::{Canonical, Decode, Encode, Reader};
+    let (mut r, man, _) = man_and_pot(Troop::Swordsmen);
+    r.fighters[man].just_ordered = true;
+    let mut out = Canonical::recording();
+    r.encode(&mut out);
+    let bytes = out.finish().bytes.unwrap();
+    assert!(BattleRunner::decode(&mut Reader::new(&bytes)).unwrap().fighters[man].just_ordered);
+}

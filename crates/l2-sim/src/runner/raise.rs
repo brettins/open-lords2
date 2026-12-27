@@ -171,6 +171,7 @@ impl BattleRunner {
                     polar: 0,
                     hand: 0,
                     route_spent: false,
+            just_ordered: false,
                     corpse: 0,
                     delay: 0,
                     tg2: (0, 0),
