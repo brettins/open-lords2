@@ -322,7 +322,7 @@ Three readings are decisive and each is a single unambiguous site:
 * `BattleMan_StateAttackWall` keeps swinging while `Cell_NeighbourHasSurface(x, y−1, off, **8**)`
   or its two siblings (`x±1`, `y−1`) find a wall, and drops back to `dly state` when none is left.
   All three pass the man's own `off`, so they read his own four neighbours; `x` and `y` only clip
-  at the field's edge (CNEW-wallstate). **8 is the standing wall.**
+  at the field's edge (C335). **8 is the standing wall.**
 * `FUN_0047DFE0` writes `surface = **9**`, `flags = 2`, `elevation = 0`. **A collapsed wall is 9.**
 * **Nothing anywhere writes surface 4 outside the classifier**, so 4 cannot be *"what a breach
   leaves behind"*, which is what `crates/l2-sim` called it. `docs/decisions.md` `C99`.

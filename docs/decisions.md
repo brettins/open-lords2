@@ -4509,7 +4509,7 @@ settles all of it, and the second half of that sentence is false.
 | 0x0B | build code 9, with flag `0x40` | the raised drawbridge |
 
 Three of those are decisive on their own. `BattleMan_StateAttackWall` keeps swinging while
-`Cell_NeighbourHasSurface(x, y-1, off, 8)` still finds a wall beside him (CNEW-wallstate) — so **8** is the standing
+`Cell_NeighbourHasSurface(x, y-1, off, 8)` still finds a wall beside him (C335) — so **8** is the standing
 wall. `Wall_Collapse` writes surface **9**, not 4. And **nothing anywhere writes surface 4 outside
 the classifier**, so *"what a breach leaves behind"* cannot be 4.
 
@@ -13659,7 +13659,7 @@ The counts do not show which change did what. Many seeds replay the same siege (
 The 18 sieges with no end, over all four rows, stop one way: the approach score reaches 16 or more and the ditch before the gate is still not cleared. From 16, `Order_ToBreachOrStaging` (`0x0048CE81`) and `Order_ToSiegeStaging` (`0x0048D013`) send the men on foot to a staging point and give no more digging orders, and water refuses an engine's step (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. From reading that code, the original would stand still in the same position too; it was not run, and whether its sieges reach that position, or how often, is not known `[I]`.
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
 
-**CNEW-wallstate — A man at a castle wall is in a state of his own, the original's 6 (#442).**
+**C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
 `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6436-6440`) only writes state 6, and `BattleMan_StateAttackWall` (`0x00483A88`) hits from the next frame. Ours hit on the frame he met the wall.
 The handler leaves state 6 when none of the man's own four neighbours is standing wall. Its three `Cell_NeighbourHasSurface` calls look like north, north-east and north-west, but all pass his own cell offset (`0x00483BB6`, `0x00483C0F`, `0x00483C69`). So a man who meets a wall corner to corner hits every other frame. Ours hit every frame.
