@@ -47,6 +47,7 @@ pub mod about;
 pub mod armoury;
 pub mod army;
 pub mod battle;
+pub mod battle_keys;
 pub mod battlefield;
 pub mod castle;
 pub mod confirm;

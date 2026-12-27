@@ -19,6 +19,10 @@ impl BattleRunner {
             let BattleRunner { units, sim, positions, ai_field, ai, .. } = self;
             ai::update_all_units(units, &mut sim.figures, positions, ai_field, ai)
         };
+        // Siege_LowerDrawbridge 0x00496B9F writes nothing when no cell holds 0x40 (00490000.c:2696-2712) [V]
+        if std::mem::take(&mut self.ai.sally) {
+            self.lower_drawbridge();
+        }
         if let Some(side) = self.ai.withdrawal {
             self.withdrawn = Some(side);
         }
@@ -143,6 +147,7 @@ impl BattleRunner {
         self.ai.attackers_on_wall = on_wall;
         self.ai.siege_engine_count = engines;
         self.ai.ramparts_breached = self.siege.ramparts_breached as i32;
+        self.ai.gate_open = self.siege.gate_breached;
         if rams == 0 {
             self.ai_field.orientation = 0;
         }

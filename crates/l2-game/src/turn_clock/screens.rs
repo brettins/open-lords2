@@ -42,7 +42,7 @@ pub const PASSES_THE_MINIMAP_PRESS: [u8; 12] =
     [0x04, 0x0F, 0x11, 0x1C, 0x1D, 0x1E, 0x25, 0x2E, 0x31, 0x39, 0x42, 0x43];
 
 /// [`PASSES_THE_MINIMAP_PRESS`] `[D]` minus the screens with no original arm (`Leave`, `NetHalt`, `NetWait`, `Help`,
-/// `Experience`, `Options(Battlefield)`): their own controls sit under the raster.
+/// `BattleKeys`, `Experience`, `Options(Battlefield)`): their own controls sit under the raster.
 pub fn passes_the_minimap_press(id: ScreenId) -> bool {
     use crate::screens::options::Page;
     !matches!(
@@ -51,6 +51,7 @@ pub fn passes_the_minimap_press(id: ScreenId) -> bool {
             | ScreenId::NetHalt
             | ScreenId::NetWait
             | ScreenId::Help
+            | ScreenId::BattleKeys
             | ScreenId::Experience(_)
             | ScreenId::Options(Page::Battlefield)
     )
@@ -96,6 +97,8 @@ pub fn screen_byte(id: ScreenId) -> Option<u8> {
         ScreenId::Ratings => 0x2E,
         ScreenId::Rank => 0x2F,
         ScreenId::Options(Page::Help) | ScreenId::Help => 0x31,
+        // [D] issue 205: ours; `DAT_004E31B0[0x31]` (004b0000.c:7646) holds the battle under the list.
+        ScreenId::BattleKeys => 0x31,
         ScreenId::MenuBar(_) => 0x32,
         ScreenId::SaveLoad(mode) => mode.screen_id(),
         ScreenId::Options(Page::Advanced) => 0x39,
