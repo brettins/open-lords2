@@ -1,0 +1,10 @@
+{ "reviewed": "7d3dd724488de00a5417b344a85da989b40caecb",
+  "date": "2026-12-27",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 167, "address": "0x00490A44", "verdict": "departure", "note": "[I] ours, #239, #442: a Modern group converges on a wall, rampart, raised drawbridge or keep cell" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 322, "address": "0x0048EF45", "verdict": "departure", "note": "[I] ours, #442: at the castle, near enemies and hits do not make an engaging unit charge" },
+    { "file": "crates/l2-sim/src/runner/modern_flag.rs", "line": 79, "address": "0x0043C634", "verdict": "departure", "note": "[I] ours, #442: the click makes one order for men; Modern tells an attack on the castle from a move by the ordered cell" },
+    { "file": "crates/l2-sim/src/runner/modern_flag.rs", "line": 79, "address": "0x00479E90", "verdict": "departure", "note": "[I] ours, #442: as above; the claim is now limited to men, a catapult's state 12 is the exception (00480000.c:3910-3917)" },
+    { "file": "crates/l2-sim/src/runner/modern_flag.rs", "line": 86, "address": "0x00483A88", "verdict": "departure", "note": "[I] ours, #442: state 6 looks for no enemy; a Modern man told to move does" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 164, "address": "0x00483A88", "verdict": "departure", "note": "[I] ours, #442: Modern only, the Classic path still calls batter and returns" }
+  ] }

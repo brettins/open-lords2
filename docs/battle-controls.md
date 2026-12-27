@@ -88,11 +88,12 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   and at most once every 500 frames to the nearest man, fighting or not, and Classic keeps that: there a
   second click is what puts a new man on the flag. [I] ours.
 * **A besieger's order at the castle is an attack on it** (#442): a wall, a rampart, a raised drawbridge or the
-  keep, also when the click is on an enemy standing there. A man hitting a wall under that order keeps
-  hitting it until an enemy attacks him; under attack-move also until his unit joins a fight, but not for a
-  near enemy or an arrow. The group converges on that cell. Under any other order, and once the ordered wall
-  is down, a man held up at a wall turns to an enemy beside him. The original has one order for men, and a
-  man at a wall looks for no enemy (`BattleMan_StateAttackWall` `0x00483A88`); Classic keeps that. [I] ours.
+  keep, also when a melee unit is sent at an enemy standing there. A man hitting a wall under that order keeps
+  hitting it until he is ordered away or an enemy attacks him. Under attack-move a melee unit also leaves when
+  it joins a fight, but not for a near enemy or an arrow; bows still shoot an enemy in range. The group
+  converges on that cell. Under any other order, and once the ordered wall is down, a man held up at a wall
+  turns to an enemy beside him. The original has one order for men, and a man at a wall looks for no enemy
+  (`BattleMan_StateAttackWall` `0x00483A88`) [V]; Classic keeps that. The Modern rule is [I] ours.
 * **An order to part of a unit splits it first.** The sim groups `men` by unit; a unit all of
   whose men are named is ordered as it is, and the named part of any other leaves it for a new
   unit (`FUN_00478987` over those men), with the stance of the unit it left. The original splits

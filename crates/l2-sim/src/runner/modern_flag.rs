@@ -75,7 +75,7 @@ impl BattleRunner {
                 || matches!(c.surface, SURFACE_KEEP | SURFACE_RAMPART_WALK))
     }
 
-    /// The unit was ordered to attack the castle, not to move past it. `[I]` ours, C272, #442: for men the
+    /// The unit was ordered to attack the castle, not to move past it. `[I]` ours, C272, #442. `[V]` for men the
     /// original has one order for both (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`).
     pub(crate) fn attacks_castle(&self, unit: usize) -> bool {
         let (x, y) = self.unit_dest(unit);
