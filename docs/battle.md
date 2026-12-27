@@ -2735,9 +2735,9 @@ the cross-check this section could otherwise not have.
   `Screen_HandleInput` has no `0x29` arm; whether the original refuses, saves a
   broken file, or saves the campaign underneath was not established.
 * **The banner painter's own bound.** The click loop stops at fifty. The painter
-  (`FUN_004238B8` / `FUN_004239D5`) is handed a count clamped to `0x50`
-  fifty-slot layout has fifty entries; whether it reads past the table for
-  banners 50 … 79 was not checked.
+  (`FUN_004238B8` / `FUN_004239D5`) is handed a count clamped to `0x50`;
+  the small layout has 72 records, so it draws those and reads past the table for
+  banners 72 … 79 [V].
 * **Why surface 15 specifically** makes a missile unit stop short (§15.6).
 * **`DAT_00553C6C`**, which gates the whole selection and order path, and is
   written where nothing here looked.
