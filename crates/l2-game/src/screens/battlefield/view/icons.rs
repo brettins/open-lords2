@@ -95,11 +95,13 @@ mod tests {
     use super::*;
     use crate::battlefield::ICONS;
 
-    /// A 45 x 50 plate as `Misc_bat`'s: light edge 1, dark edge 2, stone 10, a weapon 60 at y 14..48.
+    /// A 45 x 50 plate as `Misc_bat`'s: light edge 1, dark edge 2, stone 10, a weapon 60 at y 14..48
+    /// with its top row 0.
     fn large() -> DecodedFrame {
         let at = |x: usize, y: usize| match (x, y) {
             (_, 0) | (0, _) => 1,
             (44, _) | (_, 49) => 2,
+            (_, 14) => 0,
             (_, 14..48) => 60,
             _ => 10,
         };
@@ -109,6 +111,7 @@ mod tests {
 
     /// Ablate `h - 1 - FOOT` (use `h - 2`): the marker covers the weapon.
     /// Ablate `1 + ih - ph` (use 1): the plate's empty top stays and the weapon's foot is cut.
+    /// Ablate `FOOT` (7) or `div_ceil` (`/`): at 18 x 20 the weapon's top row is cut.
     #[test]
     fn with_no_number_the_whole_weapon_is_over_the_marker() {
         let mut six = [0u8; 768];
@@ -119,6 +122,7 @@ mod tests {
             let p = plate(&large(), (w, h), false, &palette);
             let column: Vec<u8> = (0..h).map(|y| p.indices[y * w + w / 2]).collect();
             assert_eq!((column[0], column[h - 1]), (1, 2), "the edge stays");
+            assert!(column[1] < 60, "{w} x {h}: the top row is cut, {column:?}");
             let weapon = column.iter().filter(|&&c| c > 35).count();
             let whole = 34.0 * (w - 2) as f32 / 43.0;
             assert!((weapon as f32 - whole).abs() <= 1.5, "{w} x {h}: {weapon} rows of {whole}");
