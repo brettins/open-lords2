@@ -1,6 +1,6 @@
 //! A route is planned around a parked engine's eight neighbours: `Path_BuildBlockedMap` (`0x00471F45`).
 
-use crate::runner::movement::place;
+use crate::runner::movement::{of, place};
 use crate::runner::*;
 use crate::Troop;
 
@@ -10,8 +10,7 @@ fn ram_and_man() -> (BattleRunner, usize, usize) {
         &[(Troop::BatteringRams, 1), (Troop::Swordsmen, 1)],
         &[(Troop::Pikemen, 1)],
     );
-    let find = |t: Troop| r.fighters.iter().position(|f| f.troop == t).unwrap();
-    let (ram, man) = (find(Troop::BatteringRams), find(Troop::Swordsmen));
+    let (ram, man) = (of(&r, Troop::BatteringRams), of(&r, Troop::Swordsmen));
     place(&mut r, ram, 20, 20);
     (r, ram, man)
 }

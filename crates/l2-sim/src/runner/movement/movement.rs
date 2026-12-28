@@ -68,7 +68,7 @@ impl BattleRunner {
     }
 
     /// [`Self::no_entry`] for man `i`. [D] C354, B340 fixed: he may enter the cells of an engine he [`Self::may_reach_engine`],
-    /// unless another engine covers them too; `Cell_TryEnter` (`0x00490A44`, `00490000.c:286`) refuses `0x80` to everyone.
+    /// unless an engine he may not reach covers them too; `Cell_TryEnter` (`0x00490A44`, `00490000.c:286`) refuses `0x80` to everyone.
     pub(crate) fn no_entry_for(&self, i: usize, c: usize) -> bool {
         if !self.no_entry(c) || self.blocked[c] {
             return self.blocked[c];
@@ -85,7 +85,8 @@ impl BattleRunner {
         self.sim.figures[f.sim].owner != 0 && fire::is_engine(f.troop)
     }
 
-    /// [D] C354, B340 fixed: a live enemy engine that man `i` was pointed at, or whose 3 x 3 holds his destination.
+    /// [D] C354, B340 fixed: a live enemy engine whose 3 x 3 holds man `i`'s destination, or that he was pointed at. A bow's
+    /// `target` is one he may have picked himself (`Missile_FindTarget`, `0x004956CC`).
     pub(crate) fn may_reach_engine(&self, i: usize, e: &Fighter) -> bool {
         let f = &self.fighters[i];
         let (man, engine) = (&self.sim.figures[f.sim], &self.sim.figures[e.sim]);
@@ -94,7 +95,8 @@ impl BattleRunner {
             && !man.troop.is_siege()
             && engine.is_alive()
             && engine.owner != man.owner
-            && (man.target == Some(e.sim) || crate::pathfind::chebyshev(e.pos(), dest) < 2)
+            && (WEAPON_CLASS[f.troop.index()] == 0 && man.target == Some(e.sim)
+                || crate::pathfind::chebyshev(e.pos(), dest) < 2)
     }
 
     pub(crate) fn sync_cell(&mut self, c: usize) {

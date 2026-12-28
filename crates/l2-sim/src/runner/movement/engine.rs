@@ -5,6 +5,7 @@
 
 #![allow(unused_imports)]
 use crate::pathfind::Pos;
+use l2_net::Quirk;
 use super::sidestep::PARK;
 use crate::runner::*;
 use crate::*;
@@ -155,12 +156,26 @@ impl BattleRunner {
         if self.occupant[dst].is_some_and(|o| !self.is_alive(o as usize)) {
             self.occupant[dst] = None;
         }
-        if self.occupant[dst].is_some() {
+        if let Some(o) = self.occupant[dst] {
+            // [D] C354, B340 fixed: an enemy man in its way fights it, whatever he was doing; parked, it would stay for good.
+            // `FUN_00491B1F` (`0x00491B1F`, `00490000.c:876`) moves the engine onto him
+            let o = o as usize;
+            if self.may_be_stopped_by(i, o) {
+                self.step_at_enemy(o, i);
+                return;
+            }
             let f = &mut self.fighters[i];
             f.anim = Motion::Idle;
             f.delay = PARK;
             return;
         }
         self.move_into(i, next);
+    }
+
+    fn may_be_stopped_by(&self, i: usize, o: usize) -> bool {
+        let owner = |k: usize| self.sim.figures[self.fighters[k].sim].owner;
+        !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
+            && !self.fighters[o].troop.is_siege()
+            && owner(o) != owner(i)
     }
 }

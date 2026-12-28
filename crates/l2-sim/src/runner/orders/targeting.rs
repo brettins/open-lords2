@@ -17,7 +17,7 @@ impl BattleRunner {
         // for BattleMan_StateEngineHalt 0x0048437E, as send_figure's Idle does for 10.
         if self.fighters[i].troop.is_siege() {
             self.sim.figures[sim].state = State::Idle;
-            // [D] C354, B340 fixed: the engine, or its pair in the unit, goes on where it was sent; `:1673` aims it at the nearest enemy
+            // [D] C354, B340 fixed: the engine, or its pair when `BattleUnit_JoinMelee` (`0x0048F079`) sent that here, goes on where it was sent; `:1673` aims it at the nearest enemy
             if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
                 return false;
             }

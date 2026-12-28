@@ -248,7 +248,7 @@ pub enum Quirk {
     SeasonSortieIsNeverAsked = 26,
 
     /// **B340** — a man rarely gets beside a siege engine `[I]`. `Cell_TryEnter` (`0x00490A44`) refuses the `0x80` that
-    /// `FUN_0049207E` (`0x0049207E`) writes on an engine's 3 x 3 `[V]`, so `Melee_AdjacentEnemyDir` (`0x004972F9`) rarely finds one.
+    /// `FUN_0049207E` (`0x0049207E`) writes on an engine's 3 x 3 `[V]`.
     EnginesCannotBeReached = 27,
 }
 

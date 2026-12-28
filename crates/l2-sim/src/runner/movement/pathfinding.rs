@@ -297,7 +297,7 @@ impl BattleRunner {
                 self.sim.figures[sim].target = Some(self.fighters[t].sim);
             }
         } else if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
-            // [D] C354, B340 fixed: an order elsewhere forgets the engine they were pointed at; the original keeps `target`
+            // [D] C354, B340 fixed: an order elsewhere forgets the engine they were pointed at; `BattleUnit_Order` (`0x00479E90`) writes no man's `target`
             for m in self.members(unit) {
                 let sim = self.fighters[m].sim;
                 let engine = |t: usize| fire::is_engine(self.sim.figures[t].troop);

@@ -161,17 +161,20 @@ fn an_engine_whose_attacker_is_gone_keeps_its_destination() {
     }
 }
 
+fn walks_past(r: &mut BattleRunner, e: usize, man: usize) {
+    r.fighters[man].target = (30, 24);
+    for _ in 0..1000 {
+        run(r, 1, e, man);
+        assert!(!beside(r, man, e));
+    }
+    assert_eq!((r.fighters[man].x, r.fighters[man].y), (30, 24));
+}
+
 /// Ablation: the destination test in `may_reach_engine`; he is caught at (30, 31).
 #[test]
 fn a_man_sent_past_an_engine_walks_round_it() {
     let (mut r, e, man) = sent_at(Troop::BatteringRams, true);
-    r.fighters[man].target = (30, 24);
-    for _ in 0..1000 {
-        run(&mut r, 1, e, man);
-        assert!(!beside(&r, man, e));
-    }
-    assert_eq!((r.fighters[man].x, r.fighters[man].y), (30, 24));
-    assert!(r.is_alive(e));
+    walks_past(&mut r, e, man);
 }
 
 /// The engine has moved on from the cell he was sent to. Ablation: `man.target == Some(e.sim)` in `may_reach_engine`.
@@ -199,11 +202,33 @@ fn an_order_elsewhere_forgets_the_engine_he_was_pointed_at() {
     assert!(!pointed(&r));
 }
 
-/// `Cell_TryEnterEngine` (`0x00490C59`) reads the edge two cells out, so a man closer in is not seen and stops the engine
-/// for good. Ablation: `|| reached` in `step_one`.
+/// A bowman's `target` is his own pick (`Missile_FindTarget`, `0x004956CC`). Ablation: the `WEAPON_CLASS` test in `may_reach_engine`.
 #[test]
-fn a_man_standing_in_the_engines_way_fights_it() {
+fn a_bowman_sent_past_the_engine_he_was_shooting_walks_round_it() {
     let (mut r, e, man) = sent_at(Troop::BatteringRams, true);
+    let sim = r.fighters[man].sim;
+    r.fighters[man].troop = Troop::Archers;
+    r.sim.figures[sim].troop = Troop::Archers;
+    r.sim.figures[sim].target = Some(r.fighters[e].sim);
+    walks_past(&mut r, e, man);
+}
+
+/// Ablation: `|| reached` in `step_one`.
+#[test]
+fn an_idle_man_beside_an_engine_fights_it() {
+    let (mut r, e, man) = sent_at(Troop::BatteringRams, true);
+    place(&mut r, man, 30, 31);
+    r.fighters[man].target = (30, 31);
+    run(&mut r, 4000, e, man);
+    assert!(!r.is_alive(e));
+}
+
+/// One level up he sees no engine beside him; the original drives over him (`FUN_00491B1F`, `00490000.c:876`).
+/// Ablation: the `may_be_stopped_by` arm in `engine_move`; the ram stands still for good.
+#[test]
+fn a_man_in_an_engines_way_fights_it_from_another_level() {
+    let (mut r, e, man) = sent_at(Troop::BatteringRams, true);
+    r.field.cells[31 * DIM..].iter_mut().for_each(|c| c.elevation = 1);
     place(&mut r, man, 30, 31);
     r.fighters[man].target = (30, 31);
     r.fighters[e].target = (30, 45);
