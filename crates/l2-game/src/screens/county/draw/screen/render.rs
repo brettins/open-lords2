@@ -96,18 +96,8 @@ impl CountyScreen {
 }
 
 impl CountyScreen {
-    fn pen<'a>(&self, ctx: &'a Ctx) -> Pen<'a> {
-        Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        }
-    }
-
     pub(super) fn draw_panel(&self, ctx: &Ctx, canvas: &mut Canvas) {
-        let pen = self.pen(ctx);
+        let pen = Pen::for_screen(ctx);
         let armies_eat = ctx.game.kingdom.options.armies_eat;
         let (bx, by, cols, rows) = self.panel.box_cells_for(armies_eat);
         pen.window(canvas, bx, by, cols, rows, 0);
@@ -304,7 +294,7 @@ impl CountyScreen {
     }
 
     fn draw_buttons(&self, ctx: &Ctx, canvas: &mut Canvas, armies_eat: bool) {
-        let pen = self.pen(ctx);
+        let pen = Pen::for_screen(ctx);
         let ink = &ctx.assets.ink;
         let ok = self.panel.ok_button_for(armies_eat);
         pen.ok_button(canvas, ok.x, ok.y, 0);
@@ -346,7 +336,7 @@ impl CountyScreen {
     /// `(200, 0xDC, 24, 24)`, `(0x145, 0xDC, 24, 24)` and
     /// `(0xE0, 0xDC, 0x66, 24)`, every one of them at **0xDC = 220**.
     fn draw_split_slider(&self, ctx: &Ctx, canvas: &mut Canvas, split: i32) {
-        let pen = self.pen(ctx);
+        let pen = Pen::for_screen(ctx);
         let ink = &ctx.assets.ink;
         pen.box_interior(canvas, 220, SLIDER_KNOB_Y, 8, 2);
         let (x0, x1) = (SLIDER_TRACK_X, SLIDER_TRACK_X + SLIDER_TRACK_W - 1);

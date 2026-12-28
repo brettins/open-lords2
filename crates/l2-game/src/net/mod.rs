@@ -16,7 +16,8 @@ mod sim;
 mod start;
 pub mod words;
 
-pub use driver::{Driver, DEFAULT_PORT};
+pub use driver::Driver;
+pub use l2_net::DEFAULT_PORT;
 pub use end::{end_session, own_seat};
 pub use install::InstallId;
 pub use relay::{configure as configure_relay, DEFAULT_RELAY};

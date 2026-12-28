@@ -22,7 +22,7 @@ pub enum Words {
 impl Words {
     pub fn group(self) -> Option<usize> {
         match self {
-            Words::YesNo => Some(GROUP_YES_NO),
+            Words::YesNo => Some(YES_NO_GROUP),
             Words::OnOff => Some(GROUP_ON_OFF),
             Words::Controls => None,
         }

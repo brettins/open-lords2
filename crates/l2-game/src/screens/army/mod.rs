@@ -134,8 +134,7 @@ mod raise;
 use crate::input::Rect;
 use crate::screens::armoury;
 
-/// `L2.eng` group 69 — this screen's own text, shared with the armoury.
-pub const GROUP: usize = 69;
+pub use crate::screens::armoury::GROUP;
 pub const CROWNS_TO_HIRE: usize = 0;
 pub const CROWNS_WAGES: usize = 1;
 pub const HIRE_QUESTION: usize = 2;
@@ -150,11 +149,9 @@ pub const TOTAL_WEAPONS: usize = 14;
 pub const YOU_HAVE: usize = 15;
 pub const RAISING_IN: usize = 16;
 
-/// `L2.eng` group 16 — the twelve nationalities, indexed by band id.
-pub const GROUP_NATIONALITY: usize = 16;
-/// `L2.eng` group 18 — *"Yes"*, *"No"*, *"Cancel"*. Index 0 is *"Yes"*: the
-/// painter draws 18/1 when the hire flag is clear. Index 2 is not drawn here.
-pub const GROUP_YESNO: usize = 18;
+pub use crate::shell::NATIONALITY_GROUP;
+/// `Screen_RaiseArmy` draws 18/0 when the hire flag is set and 18/1 when it is clear. **[V]**
+pub use crate::shell::YES_NO_GROUP;
 /// `L2.eng` group 8 — the noun table. `Ui_DrawCount(gold, 0)` takes 0/1
 /// *"Crown."*/*"Crowns."*; `Ui_DrawUnitNoun(men, 0x34 + t*2)` the troop nouns.
 pub const NOUN_GROUP: usize = 8;

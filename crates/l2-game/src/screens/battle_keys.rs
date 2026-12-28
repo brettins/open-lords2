@@ -74,13 +74,7 @@ impl Screen for BattleKeysScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         pen.window(canvas, BOX.0, BOX_Y, BOX.2, BOX.3, 0);
         pen.heading(canvas, GESTURE_X, HEADING_Y, HEADING, font::TEXT);
         for (i, (gesture, does)) in ROWS.iter().enumerate() {

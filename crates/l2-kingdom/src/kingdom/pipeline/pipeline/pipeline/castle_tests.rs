@@ -7,6 +7,7 @@ use crate::tables::{JOB_CASTLE_BUILDING, JOB_WOOD_CUTTING};
 fn a_finished_castle_raises_its_garrison_before_the_builders_leave() {
     let mut k = Kingdom::new(1);
     k.county_count = 1;
+    k.options.difficulty = 3;
     k.campaign.map.county = [1; crate::map::MAP_TILES].into();
     k.realms[1].in_play = true;
     let c = &mut k.counties[1];
@@ -23,4 +24,6 @@ fn a_finished_castle_raises_its_garrison_before_the_builders_leave() {
     assert_eq!(c.population, 1_850, "150 archers left with the keep");
     assert_eq!((c.castle_degraded, c.labour_share[JOB_CASTLE_BUILDING]), (0, 0));
     assert_eq!(c.labour[JOB_WOOD_CUTTING], 308);
+    // #462: `Wages_ForUnit` (`0x004AD52B`), 150 men over 10. Red when ablated: `options.difficulty` in `raise_free_garrison`.
+    assert_eq!(k.realms[1].wages, 15);
 }

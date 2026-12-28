@@ -8,7 +8,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #360: 14 adds `Finished`.
 pub const PROTOCOL_VERSION: u16 = 14;
 
-pub const DEFAULT_PORT: u16 = 27962;
+/// `[D]` ours; any free port serves.
+pub const DEFAULT_PORT: u16 = 4712;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TickPacket {

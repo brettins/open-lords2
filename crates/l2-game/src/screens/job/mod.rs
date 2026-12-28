@@ -270,16 +270,8 @@ pub struct JobScreen {
     dirty: Dirty,
 }
 
-/// One `L2.eng` string, from the install if it has one and from our own
-/// transcription if it does not — the same shape
-/// [`screens::county`](crate::screens::county) uses.
 pub(super) fn eng(ctx: &Ctx, group: usize, index: usize, fallback: &str) -> String {
-    let s = ctx.assets.shell.text(group, index);
-    if s.is_empty() {
-        fallback.to_uppercase()
-    } else {
-        s.to_string()
-    }
+    ctx.assets.shell.text_or(group, index, &fallback.to_uppercase())
 }
 
 #[cfg(test)]

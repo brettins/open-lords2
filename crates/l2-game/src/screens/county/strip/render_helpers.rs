@@ -13,7 +13,7 @@ use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen, TRAILING};
+use crate::shell::{font, Face, Pen, TRAILING};
 use crate::widget;
 
 fn strip_text(ctx: &Ctx, canvas: &mut Canvas, x: i32, y: i32, s: &str, colour: u8) {
@@ -68,7 +68,7 @@ pub(crate) fn strip_centred(ctx: &Ctx, canvas: &mut Canvas, x: i32, y: i32, widt
 ///
 /// `Ui_DrawNumber(value, lead, suffix, x, y, &g_fontSmall, colour)` — the
 /// numeric block's population, happiness and tax rate, which are flat
-/// (`DAT_005AEA40 = 1`). The jobs plate's numbers are [`ten_number`].
+/// (`DAT_005AEA40 = 1`). The jobs plate's numbers are drawn in [`Face::Ten`].
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn strip_number(
     ctx: &Ctx,
@@ -81,43 +81,6 @@ pub(crate) fn strip_number(
     colour: u8,
 ) {
     strip_text(ctx, canvas, x, y, &format!("{lead}{value}{suffix}"), colour);
-}
-
-/// **`Ui_DrawText(s, x, y, &g_font10, colour)` with `g_dropShadow` set** — how
-/// every number on the jobs plate is drawn. **[V]**
-///
-/// All nine `&g_font10` call sites in the image are inside the eight row
-/// painters, and every one of those sets `g_dropShadow = 1` on entry with
-/// `DAT_005AEA40` already clear, so the face and the shadow always travel
-/// together; see [`font::DROP_SHADOW_COLOUR`](crate::shell::font::DROP_SHADOW_COLOUR).
-fn ten_text(ctx: &Ctx, canvas: &mut Canvas, x: i32, y: i32, s: &str, colour: u8) {
-    debug_assert!(
-        !s.chars().any(|c| c.is_ascii_alphabetic()),
-        "{s:?} drawn in Font_10.pl8, whose letters are 2x2 stubs: words on the strip are g_fontSmall"
-    );
-    match ctx.assets.shell.ten.as_ref() {
-        Some(f) => {
-            f.draw_dropped(canvas, x, y, s, colour);
-        }
-        None => {
-            text::draw(canvas, x, y, s, colour);
-        }
-    }
-}
-
-/// `Ui_DrawNumber(value, lead, suffix, x, y, &g_font10, colour)` (`0x00402F64`):
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn ten_number(
-    ctx: &Ctx,
-    canvas: &mut Canvas,
-    value: i32,
-    lead: char,
-    suffix: &str,
-    x: i32,
-    y: i32,
-    colour: u8,
-) {
-    ten_text(ctx, canvas, x, y, &format!("{lead}{value}{suffix}"), colour);
 }
 
 /// **`&g_fontSmall` with `g_dropShadow` set** — the castle cell's two captions,
@@ -169,12 +132,10 @@ pub(crate) fn strip_delta(ctx: &Ctx, canvas: &mut Canvas, value: i32, x: i32, y:
     let colour = if value < 0 { DELTA_NEG } else { DELTA_POS };
     let lead = if value < 0 { '-' } else { '+' };
     let prefix = " ";
-    let advance = match ctx.assets.shell.ten.as_ref() {
-        Some(f) => f.width(prefix),
-        None => text::width(prefix),
-    } + crate::shell::TRAILING;
-    ten_text(ctx, canvas, x, y, prefix, colour);
-    ten_number(ctx, canvas, value.abs(), lead, " ", x + advance, y, colour);
+    let pen = Pen::for_screen(ctx);
+    let advance = pen.width_in(Face::Ten, prefix) + TRAILING;
+    pen.text_in(Face::Ten, canvas, x, y, prefix, colour);
+    pen.number_in(Face::Ten, canvas, x + advance, y, value.abs(), lead, " ", colour);
 }
 
 /// **`Ui_DrawNumberRight` (`0x004030C6`) centres.** It is not right-aligned and

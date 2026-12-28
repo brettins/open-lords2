@@ -135,13 +135,7 @@ impl Screen for SliderScreen {
     /// `Screen_SliderBox` 0x0040CD58, then `Screen_DrawWidgets`' `Widget_Draw(g_sliderX,
     /// g_sliderY, &g_sliderWidgets, 2)`. `DAT_0056D8B8 = 10` before the well is not modelled. [I]
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let p = Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let p = Pen::for_screen(ctx);
         let (x, y) = AT;
         // Ui_DrawBox(x - 0x10, y - 0x10, 0xF, 7): Ui_DrawBoxBorder(0, …).
         p.window(canvas, x - 0x10, y - 0x10, 0xF, 7, 0);

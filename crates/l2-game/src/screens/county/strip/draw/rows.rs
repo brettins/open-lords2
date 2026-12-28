@@ -16,7 +16,7 @@ use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen, TRAILING};
+use crate::shell::{font, Face, Pen, TRAILING};
 use crate::widget;
 
 /// The plate below the slider — `Misc_cty` frame `0x38` at (478, 302) — carries
@@ -130,7 +130,9 @@ pub(super) fn draw_produce_rows(
 // own `if`.
         if slot == 2 && c.reclaim_seasons_to_next != 0 {
             // `&DAT_004D3D60` is `" "`, read out of the image.
-            ten_number(ctx, canvas, c.reclaim_seasons_to_next, ' ', " ", 0x20A, y + 0x143, DELTA_POS);
+            Pen::for_screen(ctx).number_in(
+                Face::Ten, canvas, 0x20A, y + 0x143, c.reclaim_seasons_to_next, ' ', " ", DELTA_POS,
+            );
         }
         // **`Ui_DrawNumberRight` centres.** Its tail is `FUN_004025D7`, which
         // computes `x + (width − textWidth) / 2`; the name and the
@@ -298,7 +300,7 @@ fn draw_castle_row(
             // &g_font10, 0xFA)` — and `&DAT_004D3D84` is `" "`. This used to be
             // `"{seasons} "` with no lead, in `Fntl2_9.pl8`, so the digits sat
             // four pixels left of the original's in the wrong face.
-            ten_number(ctx, canvas, seasons, ' ', " ", 0x23C, y + 0x13A, DELTA_POS);
+            Pen::for_screen(ctx).number_in(Face::Ten, canvas, 0x23C, y + 0x13A, seasons, ' ', " ", DELTA_POS);
             // `Ui_DrawUnitNoun(seasons, 0x42, 0x234, …+0x146, &g_fontSmall,
             // 0xFA)` (`0x0041AC3E`) — `L2.eng` group 8 index `0x42`/`0x43`,
             // *"Season"* and *"Seasons"*. Its rule is `value == 1`, not

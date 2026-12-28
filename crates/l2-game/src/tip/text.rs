@@ -125,22 +125,13 @@ pub const TEXT: &[(u16, &[&str])] = &[
 ];
 
 pub fn transcribed(group: u16, index: usize) -> &'static str {
-    TEXT.iter()
-        .find(|(g, _)| *g == group)
-        .and_then(|(_, s)| s.get(index))
-        .copied()
-        .unwrap_or("")
+    crate::shell::transcribed(TEXT, group, index)
 }
 
 /// **`Eng_DrawString(group, index)` for a tip**: the player's own `L2.eng`,
 /// and our transcription only where the file gave nothing.
 pub fn words(shell: &crate::shell::ShellAssets, group: u16, index: usize) -> String {
-    let s = shell.text(group as usize, index);
-    if s.is_empty() {
-        transcribed(group, index).to_string()
-    } else {
-        s.to_string()
-    }
+    shell.text_or(group as usize, index, transcribed(group, index))
 }
 
 pub fn is_tip_window(record: &Record) -> bool {

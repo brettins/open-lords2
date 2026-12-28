@@ -11,6 +11,17 @@ use eng::Eng;
 use font::Font;
 
 impl<'a> Pen<'a> {
+    /// `Ui_DrawText` (`0x00402637`) as most screens call it: the [`font::SHADOW`] emboss, no drop capital.
+    pub fn for_screen(ctx: &'a crate::screen::Ctx) -> Pen<'a> {
+        Pen {
+            assets: &ctx.assets.shell,
+            ink: &ctx.assets.ink,
+            chrome: ctx.assets.chrome.as_ref(),
+            shadow: Some(font::SHADOW),
+            caps: None,
+        }
+    }
+
     /// The same pen with the emboss switched off — `DAT_005AEA40 = 1`, which
     /// is what the front end sets around every menu item and body line.
     pub fn flat(&self) -> Pen<'a> {
@@ -247,6 +258,16 @@ impl<'a> Pen<'a> {
                 Some(f) => x + f.draw(canvas, x, y, s, &self.style(colour)) + TRAILING,
                 None => l2_view::text::draw(canvas, x, y, s, self.fallback(colour)) + TRAILING,
             },
+            Face::Ten => {
+                debug_assert!(
+                    !s.chars().any(|c| c.is_ascii_alphabetic()),
+                    "{s:?} drawn in Font_10.pl8, whose letters are 2x2 stubs: words on the strip are g_fontSmall"
+                );
+                match self.face(face) {
+                    Some(f) => x + f.draw_dropped(canvas, x, y, s, colour) + TRAILING,
+                    None => l2_view::text::draw(canvas, x, y, s, colour) + TRAILING,
+                }
+            }
         }
     }
 
@@ -256,6 +277,7 @@ impl<'a> Pen<'a> {
             Face::Heading => self.assets.heading.as_ref(),
             Face::Eight => self.assets.eight.as_ref(),
             Face::Small => self.assets.small.as_ref(),
+            Face::Ten => self.assets.ten.as_ref(),
         }
     }
 

@@ -207,6 +207,7 @@ impl Settings {
                         muster,
                         None,
                         &mut k.campaign.explored,
+                        k.options.difficulty,
                         restore,
                     )
                 });
