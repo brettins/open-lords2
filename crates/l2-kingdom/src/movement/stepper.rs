@@ -109,12 +109,16 @@ fn pass_through(
     y: u8,
 ) -> Entry {
     let Entry::Occupied(other) = entry else { return entry };
-    let mover_ignores = matches!(kind, UnitKind::Merchant | UnitKind::Transport);
-    let occupant_is_merchant = units.get(other).map(|u| u.kind) == Some(UnitKind::Merchant);
-    if !mover_ignores && !occupant_is_merchant {
-        return entry;
+    match units.get(other) {
+        Some(o) if walks_through(kind, o.kind) => road_or_open(map, x, y),
+        _ => entry,
     }
-    road_or_open(map, x, y)
+}
+
+/// `Unit_EnterOccupiedTile` (`0x004658C1`, `00460000.c:4256-4264`): a merchant or a transport
+/// walks through anything, and anything walks through a merchant `[V]`.
+pub(crate) fn walks_through(mover: UnitKind, occupant: UnitKind) -> bool {
+    matches!(mover, UnitKind::Merchant | UnitKind::Transport) || occupant == UnitKind::Merchant
 }
 
 /// Unit_EnterOccupiedTile 00460000.c:4248-4252 `local_8 = (flags & 1) ? 3 : 1` [V].
@@ -227,7 +231,7 @@ pub fn step_over(
                 out.offence = Some(Offence {
                     against: counties.get(tile_county as usize).map_or(0, |c| c.owner),
                     by: owner,
-                    amount: DWELLING_BURN_OFFENCE,
+                    amount: crate::diplomacy::offence::DWELLING,
                 });
             }
             stop_spent(units, id)?;
@@ -336,7 +340,7 @@ fn cross_field(
     let offence = owner_is_human.then_some(Offence {
         against: county_owner,
         by: owner,
-        amount: FIELD_TRAMPLE_OFFENCE,
+        amount: crate::diplomacy::offence::FIELD,
     });
     if let Some(county) = counties.get_mut(tile_county as usize) {
         destroy_field(county, map, x, y);

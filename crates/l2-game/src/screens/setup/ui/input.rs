@@ -291,9 +291,8 @@ impl SetupScreen {
     /// 0 when the total is 0, so all three heights come out 0 and the
     /// correction hands the whole 44 to the middle segment.
     fn paint_scrollbar(&self, canvas: &mut Canvas, total: i32) {
-        // ScenarioList_Draw divides by DAT_00554018, FUN_0046A101's count. [V]
-        let pct_of = |a: i32, b: i32| if b == 0 { 0 } else { a * 100 / b };
-        let pct = |x: i32, p: i32| p * x / 100;
+        // ScenarioList_Draw 0x0041F98B divides by DAT_00554018, FUN_0046A101's count. [V]
+        use l2_kingdom::math::{pct, pct_of};
         let top = self.map_top as i32;
         let rows = MAP_LIST_ROWS as i32;
         let above = pct(SCROLLBAR_H, pct_of(top, total));

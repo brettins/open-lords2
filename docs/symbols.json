@@ -11316,7 +11316,7 @@
       "name": "g_troopStrengthWeight",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Seven ints, the autocalc strength weight of one soldier by troop type: peasant 2, crossbowman 16, maceman 8, swordsman 13, pikeman 9, archer 13, knight 22. Used only for army strength comparisons, not by the real-time battle."
+      "comment": "Eleven ints, the autocalc strength weight of one soldier by troop type: peasant 2, crossbowman 16, maceman 8, swordsman 13, pikeman 9, archer 13, knight 22, then the four engines 100, 100, 100, 150, which only Skirmish_FillArmies reaches. Used only for army strength comparisons, not by the real-time battle."
     },
     {
       "addr": "0x004D4CA8",
@@ -11498,7 +11498,7 @@
       "name": "g_unitWalkFrames",
       "section": "units",
       "confidence": "verified",
-      "comment": "Eight i32 walk-cycle frame offsets, 0,1,2,1,0,1,2,1 - a ping-pong over three frames, added to the unit sprite base."
+      "comment": "Sixteen i32 walk-cycle frame offsets, 0,1,2,1 four times - a ping-pong over three frames, added to the unit sprite base. Army_Tick and PeasantMob_Tick index it by unit +0x1B unmasked."
     },
     {
       "addr": "0x004D6AB8",
