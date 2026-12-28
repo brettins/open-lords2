@@ -218,7 +218,7 @@ pub const BOX_SET: usize = 1;
 pub const FILL_CELL: i32 = 16;
 
 /// `FUN_00409346` takes the front end's and the conquest scroll's window out of it, and
-/// `FUN_0041F1DD` page 4's five shields, frames 0xCD, 0xCF, … 0xD5. **[I]** the shields.
+/// `FUN_0041F1DD` page 4's five shields, frames 0xCD, 0xCF, … 0xD5. **[V]**
 pub const WINDOW_SHEET: &str = "Panels2.pl8";
 
 /// The portraits: `lord * 3 - 3`, 12 for a human.
