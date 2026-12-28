@@ -148,6 +148,27 @@ fn a_modern_unit_ordered_at_the_flag_sends_another_man_when_the_first_is_lost() 
     assert!(r.siege.broke_in, "nobody took his place before the next reform");
 }
 
+/// `[I]` ours, #492: a man who has just lost his opponent is chasing, and an enemy still beside him keeps him in the fight.
+/// Ablation: `State::Chasing` moved to the first `matches!` in `keep_men_on_the_flag`.
+#[test]
+fn a_modern_man_chasing_an_enemy_beside_him_is_not_sent_to_the_flag() {
+    for (beside, sent) in [(true, false), (false, true)] {
+        let mut r = duel(&[(Troop::Swordsmen, 1)], &[(Troop::Peasants, 1)]);
+        let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
+        put(&mut r, mine, 38, 38);
+        put(&mut r, foe, if beside { 39 } else { 70 }, 38);
+        r.siege.is_siege = true;
+        r.field.cells[30 * DIM + 40].flags = crate::siege::FLAG_KEEP;
+        r.command(ME, &men(&r, &[mine]), Verb::Move, (40, 30), None, false);
+        let man = r.members(mine)[0];
+        let sim = r.fighters[man].sim;
+        r.sim.figures[sim].state = State::Chasing;
+        r.tick = 0;
+        r.keep_men_on_the_flag();
+        assert_eq!(r.fighters[man].target == (40, 30), sent, "enemy beside him: {beside}");
+    }
+}
+
 /// The rule is the besieger's: a garrison's units keep their shape round the keep. Ablation:
 /// the `SIDE_B` test of `group_dests`.
 #[test]

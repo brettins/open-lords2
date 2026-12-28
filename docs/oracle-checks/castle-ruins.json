@@ -1,0 +1,18 @@
+{ "reviewed": "9b8d4312a6c53084c7672a1d4a99581590b89e2d",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/siege/ruins.rs", "line": 10, "address": "0x004AE968", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/siege/ruins.rs", "line": 27, "address": "0x004AEA70", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/siege/ruins.rs", "line": 58, "address": "0x004917DD", "verdict": "mismatch", "note": "flags2 |= 0x80 on the ramp's centre (00490000.c:761-763) is not written and not labelled; no visible effect found, our stair overlay goes by frame code" },
+    { "file": "crates/l2-sim/src/siege/ruins.rs", "line": 55, "address": "0x004917DD", "verdict": "departure", "note": "[D] a ramp whose wall is off the field is not laid" },
+    { "file": "crates/l2-sim/src/siege/siegetower.rs", "line": 191, "address": "0x00491492", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/siege_works.rs", "line": 108, "address": "0x004AEA70", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/siege_works.rs", "line": 110, "address": "0x004AEA70", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 135, "address": "0x00471D30", "verdict": "mismatch", "note": "after a restore with no tower ramp the original's g_pathElevation is still the whole castle's (built 00470000.c:5312, not again after :5344); ours reads the ruins' heights at once, unlabelled (C351 covers step costs only)" },
+    { "file": "crates/l2-sim/src/runner/simulation/deploy_part.rs", "line": 91, "address": "0x0047C4BA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/engagement/siege.rs", "line": 123, "address": "0x004787A4", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/engagement/fight/battle_runner.rs", "line": 92, "address": "0x004784CA", "verdict": "departure", "note": "C361: a network game keeps the damage, the original's FUN_004782C5 tests !g_multiplayer; the code quotes the test but does not cite C361" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_field.rs", "line": 41, "address": "0x004AEA70", "verdict": "departure", "note": "[D] C348: a skirmish castle takes no campaign ruins" },
+    { "file": "crates/l2-kingdom/src/siege/assault.rs", "line": 86, "address": "0x004787A4", "verdict": "departure", "note": "[D] the else arm drops the cells; the original leaves its castles.dat block" },
+    { "file": "crates/l2-formats/src/save/save.rs", "line": 124, "address": "0x004AE968", "verdict": "match", "note": "" }
+  ] }

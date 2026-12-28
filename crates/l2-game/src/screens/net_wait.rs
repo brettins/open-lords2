@@ -1,19 +1,23 @@
 //! C260: a network game waits for a dropped player (C262: or a silent one). Every seat sees who and why; the
 //! host's way on is *Let the computer play*, a joiner's is to leave. `[D]` ours:
-//! `L2.eng` has no group for it (C243). The leave box's frame (`ExitConfirm_Draw`
-//! `0x00414790`, [`super::leave::BOX`]), grown to its text; it takes every event,
+//! `L2.eng` has no group for it (C243). The frame is `ExitConfirm_Draw`'s
+//! (`0x00414790`, 0x12 cells at (0x80, 0xA0)), grown to its text; it takes every event,
 //! Escape too, and `Machine::keep_halt_on_top` holds it over anything opened under it.
 
 use l2_view::Canvas;
 
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::leave::{carry_out, line, Choice, BOX, BUTTON_H, INSET, ROW_STEP, TEXT_W};
+use crate::screens::leave::{carry_out, line, Choice};
 use crate::shell::{self, font, Pen};
 
-const X: i32 = BOX.0;
-const Y: i32 = BOX.1;
-const COLS: i32 = BOX.2;
+const X: i32 = 0x80;
+const Y: i32 = 0xA0;
+const COLS: i32 = 0x12;
+const INSET: i32 = 0x10;
+const TEXT_W: i32 = COLS * 16 - 2 * INSET;
+const BUTTON_H: i32 = 0x18;
+const ROW_STEP: i32 = 0x1C;
 const FOOT: i32 = 0x18;
 pub const COMPUTER: &str = "Let the computer play";
 
@@ -119,7 +123,7 @@ impl Screen for NetWaitScreen {
         NetWaitScreen::heading(ctx)
     }
 
-    /// #81, C296 `[D]`: `BOX.0` 0x80, centred on the original's map area, so on the
+    /// #81, C296 `[D]`: `X` 0x80, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred

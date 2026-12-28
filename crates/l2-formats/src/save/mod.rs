@@ -20,7 +20,8 @@ pub use realm_stored::*;
 const SAVE_TABLE_VA: u32 = 0x004D_E960;
 const MAX_ENTRIES: usize = 0xE1;
 const CASTLE_BLOCKS: usize = 16;
-const CASTLE_BLOCK: usize = 0x3200;
+/// One county's block of `castles.dat`, 6,400 cells of two bytes.
+pub const CASTLE_BLOCK: usize = 0x3200;
 
 pub const IMAGE_BASE: u32 = 0x0040_0000;
 
