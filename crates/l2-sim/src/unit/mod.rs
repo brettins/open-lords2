@@ -95,6 +95,11 @@ pub struct BattleUnit {
     /// in the AI's vocabulary is a way of choosing these two numbers.
     pub target_x: i16,
     pub target_y: i16,
+    /// `+0x26`/`+0x28` where the unit was raised: `BattleUnit_Create` (`0x00480662`,
+    /// `00480000.c:282-284`) copies `mapX`/`mapY` here, and nothing writes it again. A unit split off
+    /// another keeps the zeros of `BattleUnit_Alloc` (`0x0046E97A`). `[V]`
+    /// not-encoded: written by the runner's start block (`START_BIT`, `runner/save.rs`)
+    pub start: (i16, i16),
     /// `+0x30` **`targetCell`** — the cell the player ordered this unit onto,
     /// as a byte offset `(y * 80 + x) * 8`, or 0. `BattleUnit_Order`
     /// (`0x00479E90`) clears it on every order and writes it only under its
@@ -150,6 +155,7 @@ impl BattleUnit {
         y: 0,
         target_x: 0,
         target_y: 0,
+        start: (0, 0),
         target_cell: 0,
         halted: false,
         withdrawals: 0,

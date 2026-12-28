@@ -1,0 +1,13 @@
+{ "reviewed": "eeba07c87448400afe9b82f7fb546940ed9672b2",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 182, "address": "0x004972F9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 198, "address": "0x004972F9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 299, "address": "0x004972F9", "verdict": "departure", "note": "[D] C353: a pot has its own check after the men, a dying man is passed over, an engine looks for nobody" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 305, "address": "0x004832EA", "verdict": "departure", "note": "[D] C353: an idle man still meets an enemy man; he leaves engines and pots alone as state 5 does" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 312, "address": "0x00484BF9", "verdict": "departure", "note": "[D] C353: a state-17 man in range still meets an enemy man; one still closing meets no engine, where the original would" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 313, "address": "0x004972F9", "verdict": "departure", "note": "[D] C353: an enemy man is met with +0x18D set, and an enemy already in state 4 has his duel started over (00480000.c:6489)" },
+    { "file": "crates/l2-sim/src/runner/modern_flag.rs", "line": 50, "address": "0x00489B8D", "verdict": "departure", "note": "[I] ours, C353, Modern controls only: a man in a duel is left to it while an enemy or his live opponent is beside him" },
+    { "file": "crates/l2-sim/src/runner/modern_flag.rs", "line": 71, "address": "0x00490A44", "verdict": "departure", "note": "[I] ours, Modern controls only; the cited fact, a duel one level up or down, matches" },
+    { "file": "crates/l2-sim/src/runner/modern_flag.rs", "line": 96, "address": "0x00483A88", "verdict": "departure", "note": "[I] ours, #442, Modern controls only: state 6 looks for no enemy; an engine now counts too" }
+  ] }

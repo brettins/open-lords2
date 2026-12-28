@@ -212,7 +212,7 @@ impl Machine {
         // Battle_Frame 004b0000.c:6711 Season_FinishFade() sits after the tick loop: the fade
         // finishes whatever FUN_004BB978 returns.
         let fading = self.stack.iter().any(|s| s.id() == ScreenId::Campaign && s.fade().is_some());
-        if withheld && !fading {
+        if withheld && !fading && !crate::turn::fade_due(ctx.game) {
             return false;
         }
         if !withheld && (ctx.game.battle.is_some() || self.stack.iter().any(|s| s.id() == ScreenId::Battlefield)) {

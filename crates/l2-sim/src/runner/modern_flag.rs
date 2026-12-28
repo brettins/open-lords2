@@ -17,8 +17,7 @@ impl BattleRunner {
     /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing or chasing, or in a
     /// duel with no enemy beside him. A man with an enemy beside him is left to fight: sending
     /// him would only start his duel again. `u.human` as in `engages`; no unit of a realm that
-    /// plays Modern is the computer's today, so no test holds that term. None holds the duel
-    /// term either: it is for a man whose opponent has stepped away, and no battle here turned on it.
+    /// plays Modern is the computer's today, so no test holds that term.
     pub(crate) fn keep_men_on_the_flag(&mut self) {
         if !self.siege.is_siege || self.tick % FLAG_LOOK != 0 {
             return;
@@ -47,7 +46,7 @@ impl BattleRunner {
                     !f.troop.is_siege()
                         && self.is_alive(m)
                         && (matches!(state, State::Idle | State::Chasing | State::AttackingWall(Resume::Idle | Resume::Chasing))
-                            || state == State::Melee && self.adjacent_enemy(m).is_none())
+                            || state == State::Melee && self.adjacent_enemy(m, true).is_none() && !self.touches_opponent(m))
                 })
                 .filter_map(|m| {
                     let f = &self.fighters[m];
@@ -66,6 +65,15 @@ impl BattleRunner {
         }
     }
 
+    /// His opponent is on one of the eight cells beside him, at any height: `Cell_TryEnter` (`0x00490A44`) starts a
+    /// duel one level up or down, where [`Self::adjacent_enemy`] sees nobody. `[I]` ours, #498.
+    fn touches_opponent(&self, i: usize) -> bool {
+        self.opponent_of(i).filter(|&o| self.is_alive(o)).is_some_and(|o| {
+            let (a, b) = (&self.fighters[i], &self.fighters[o]);
+            chebyshev(a.x as i16, a.y as i16, b.x as i16, b.y as i16) < 2
+        })
+    }
+
     /// A cell of the castle a besieger can be sent at: standing wall, rampart, raised drawbridge or keep. `[I]` ours, #442.
     pub(super) fn is_castle(&self, x: usize, y: usize) -> bool {
         use crate::siege::{FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL, SURFACE_KEEP, SURFACE_RAMPART_WALK};
@@ -82,12 +90,12 @@ impl BattleRunner {
         self.units.get(unit).side == SIDE_B && self.is_castle(x as usize, y as usize)
     }
 
-    /// A Modern man at a wall that was only in his way turns to an enemy beside him. State 6
+    /// A Modern man at a wall that was only in his way turns to an enemy beside him, man or engine. State 6
     /// (`BattleMan_StateAttackWall` `0x00483A88`) looks for none, and Classic keeps that. `[I]` ours, #442.
     pub(crate) fn leaves_wall_to_fight(&self, i: usize) -> bool {
         let unit = self.unit_of(i);
         let u = self.units.get(unit);
-        u.human && self.modern.plays(u.owner) && !self.attacks_castle(unit) && self.adjacent_enemy(i).is_some()
+        u.human && self.modern.plays(u.owner) && !self.attacks_castle(unit) && self.adjacent_enemy(i, true).is_some()
     }
 
     /// The unit was ordered to attack the castle and one of its men is at a wall. `[I]` ours, #442.

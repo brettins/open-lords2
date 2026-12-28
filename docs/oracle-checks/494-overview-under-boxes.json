@@ -1,0 +1,11 @@
+{ "reviewed": "1782b38b05e9f9e90ddccfbd9fab583c377c3fd2",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screen/machine/minimap.rs", "line": 30, "address": "0x00432443", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/turn_clock/screens.rs", "line": 63, "address": "0x004323FE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 317, "address": "0x00432443", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 329, "address": "0x0047ED9B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 273, "address": "0x0047ED9B", "verdict": "mismatch", "note": "off the field ours zeroes hover.surface; the original leaves g_battleHoverSurface at the last field cell, so an overview order can cry 3 (moat). Line older than the branch, reached by its new call" },
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 331, "address": "0x00432443", "verdict": "departure", "note": "[D] C272: Modern's right press under a box does nothing; the original looks" },
+    { "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs", "line": 256, "address": "0x004EABE0", "verdict": "departure", "note": "[D] the original looks on the right press; ours on the release" }
+  ] }

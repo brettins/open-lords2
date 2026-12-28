@@ -87,7 +87,7 @@ contiguous *range* of figure indices.
 | `+0x1A` | i16 | orders | [V] | order state within the category handler. |
 | `+0x1E` `+0x20` | i16 | map x, map y | [V] | the unit's own position: the centre of the bounding box of its live figures (`BattleUnit_Recentre`). |
 | `+0x22` `+0x24` | i16 | targ x, targ y | [V] | ordered destination. |
-| `+0x26` `+0x28` | i16 | — | [D] | a second destination pair, initialised to the unit's position. |
+| `+0x26` `+0x28` | i16 | dest2 x, dest2 y | [V] | where the unit was raised (`BattleUnit_Create`, `00480000.c:282-284`); the rams go back there, `Order_ToSecondTarget` `0x0048B546`. |
 | `+0x2C` | u8 | orderedTarget | [D] | index of an enemy **figure** the player told this unit to attack. Cleared when that figure dies. |
 | `+0x30` | i32 | targetCell | [D] | destination as a battlefield cell byte offset, `(y*80 + x)*8`. |
 
@@ -893,7 +893,8 @@ BattleMan_Step(1)) Anim_Walk();`, finishing the crossing before it strikes. **[V
 Direction each cell:
 
 1. `Melee_AdjacentEnemyDir` — if an enemy figure stands in one of the eight neighbours **at
-   the same elevation**, go for it and stop moving.
+   the same elevation**, go for it and stop moving. The first in facing order is taken, siege
+   engines count, and a man on the outermost row or column finds nobody `[V]` (C353).
 2. otherwise `BattleMan_NextPathDir` if the figure is *on route*, else `Dir_FromDelta`
    straight at `tg x, tg y`.
 3. `BattleMan_TryStepDir` → `Cell_TryEnter`, which returns 1 free, 0 blocked by a friendly
@@ -2644,7 +2645,9 @@ Anything else, the right button included → the camera goes there
 It is reached from `Screen_FrameInput`'s **epilogue** —
 `if ((leftPressed || rightPressed) && g_screenId != 0x12 && FUN_004323FE())` —
 which runs after every per-screen arm on every screen but `0x12`. So the
-overview is live on `0x29`, `0x2A` and `0x2B` alike.
+overview is live on `0x29`, `0x2A` and `0x2B` alike, and under the boxes whose press
+reaches it: `0x1E`, `0x25`, `0x31`, `0x39`, `0x42`, `0x43` and the tip `0x27`.
+`g_battlePhase` is 2, so the press leaves the box up (`00420000.c:7708`) **[V]**.
 
 ### 15.9 The keyboard — the window procedure, `0x004B29BE`
 
@@ -3069,9 +3072,9 @@ count on it; we accepted it until #9. The elevation split is the original's.
 
 ### 17.8 Found here and not built
 
-* **Men attack siege engines in the original.** The 999 arm engages *any* enemy figure a walker
-  steps at — tower, ram, catapult — and `Melee_Tick` then damages it. `melee::engage` refuses every
-  engine. Only the oil half of that is reproduced.
+* ~~**Men attack siege engines in the original.**~~ **Built**, C353: the 999 arm engages *any* enemy
+  figure a walker steps at, and the scan before it counts engines `[V]`. An engine's `0x80` cells let
+  no man in `[V]`, so one rarely gets beside it `[I]`.
 * ~~**Rams and catapults still step as one cell.**~~ **Built**, issue 239: every engine takes
   `Cell_TryEnterEngine`'s leading edge, and a ram's 6 (a wall or a raised bridge in the edge) is
   the battering, from two cells off. A one-cell ram drove into the gap beside the keep and its

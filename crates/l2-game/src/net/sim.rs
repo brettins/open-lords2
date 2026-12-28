@@ -43,11 +43,15 @@ pub fn frame(game: &mut Game) {
     };
     if let turn::TurnStep::Done(outcome) = step {
         game.net.done = Some(outcome);
-        // C257: the host's autosave is this tick's world; `Save_RotateAndWrite` 0x0049A453.
-        // C311: not one `decode` would refuse, so the last good season save stands.
-        if game.net.lockstep && game.net.hosting && l2_kingdom::save::link_check(&game.kingdom).is_ok() {
-            game.season_save = Some(crate::save::encode(game));
-        }
+        keep_season_save(game);
+    }
+}
+
+/// C257: the host's autosave is this tick's world; `Save_RotateAndWrite` 0x0049A453.
+/// C311: not one `decode` would refuse, so the last good season save stands.
+fn keep_season_save(game: &mut Game) {
+    if game.net.lockstep && game.net.hosting && l2_kingdom::save::link_check(&game.kingdom).is_ok() {
+        game.season_save = Some(crate::save::encode(game));
     }
 }
 
@@ -55,11 +59,16 @@ pub fn frame(game: &mut Game) {
 pub fn step_game(game: &mut Game, malformed: &mut u32, commands: &[Command]) {
     let mut ordered = commands.to_vec();
     order_commands(&mut ordered);
+    let season = game.turns_played;
     for c in &ordered {
         match decode_all::<GameCommand>(&c.payload) {
             Ok(cmd) => game.apply(c.slot, &cmd),
             Err(_) => *malformed += 1,
         }
+    }
+    // #493: `DismissReport` can end the season; saved here, since `Game::apply` lends `player` to the seat.
+    if game.turns_played != season {
+        keep_season_save(game);
     }
     frame(game);
 }

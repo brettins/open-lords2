@@ -74,7 +74,7 @@ fn scratch(tag: &str) -> std::path::PathBuf {
     dir
 }
 
-/// Ablations: `game.net.hosting` in `net::frame`'s season save (the joiner holds
+/// Ablations: `game.net.hosting` in `keep_season_save` (the joiner holds
 /// one too); `write_season` in `end_session` (nothing on disk); `own_seat` (the save
 /// names no install); `alone` in `saves::read_path` (realm 2 waits for nobody).
 #[test]

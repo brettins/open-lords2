@@ -199,6 +199,9 @@ impl BattleRunner {
             if self.units.get(u).is_live() {
                 let BattleRunner { units, sim, positions, .. } = self;
                 units.recentre(u, &sim.figures, positions);
+                // `BattleUnit_Create` (`0x00480662`, `00480000.c:282-284`) `[V]`
+                let raised = units.get_mut(u);
+                raised.start = (raised.x, raised.y);
             }
         }
     }

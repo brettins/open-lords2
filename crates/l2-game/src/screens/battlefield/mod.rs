@@ -89,7 +89,7 @@ use l2_sim::terrain::DIM;
 use crate::battlefield::{
     Button, LiveBattle,
 };
-use crate::input::Rect;
+use crate::input::{Event, Rect};
 use crate::press::Widget;
 use crate::screen::{Ctx, ScreenId, Transition};
 use crate::screens::confirm::Ask;
@@ -307,6 +307,38 @@ impl BattlefieldScreen {
         match BattlefieldScreen::live(ctx) {
             Some(live) => live.click_overview(x, y, right),
             None => false,
+        }
+    }
+
+    /// #494: the epilogue under a box whose press reaches it. `BattleMap_Click`
+    /// (`0x00432443`) looks or orders and leaves `g_screenId`, so the box stays (`00420000.c:7708`) [V].
+    /// [D] Ours: no held pan (C307), and Modern's right press does nothing, because its right button orders (C272).
+    pub(crate) fn press_under_a_box(ctx: &mut Ctx, event: Event) -> bool {
+        let (x, y, right) = match event {
+            Event::Click { x, y } => (x, y, false),
+            Event::RightPress { x, y } => (x, y, true),
+            _ => return false,
+        };
+        BattlefieldScreen::refit(ctx);
+        let shift = ctx.game.shift_held;
+        let Some(live) = BattlefieldScreen::live(ctx) else { return false };
+        // `Battle_Frame` (`0x004B99C0`) runs `Battle_UpdateHover` (`0x0047ED9B`) under any screen
+        // (`004b0000.c:6751`), so a pointer on the overview has no enemy or wood under it [V].
+        (live.pointer, live.pointer_in) = ((x, y), true);
+        live.update_hover();
+        if live.is_modern() {
+            return !right && live.m_overview(x, y, false, shift);
+        }
+        BattlefieldScreen::epilogue(ctx, x, y, right)
+    }
+
+    /// C300, C272: the battle takes the frame's width and the seat's scheme before it reads an event.
+    fn refit(ctx: &mut Ctx) {
+        let scheme = ctx.game.prefs.battle_controls;
+        let far = ctx.game.battle_zoomed_out();
+        if let Some(b) = ctx.game.battle.as_deref_mut() {
+            b.fit(ctx.assets.frame_w, far);
+            b.latch_controls(scheme);
         }
     }
 }

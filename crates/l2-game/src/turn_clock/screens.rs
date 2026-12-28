@@ -58,6 +58,12 @@ pub fn passes_the_minimap_press(id: ScreenId) -> bool {
         && screen_byte(id).is_some_and(|b| PASSES_THE_MINIMAP_PRESS.contains(&b))
 }
 
+/// #494: `FUN_004323FE` (`0x004323FE`) calls `BattleMap_Click` at `g_battlePhase == 2`, from the epilogue the same
+/// arms reach [V]. The tip's `0x27` has no arm, so it reaches it too.
+pub fn passes_the_overview_press(id: ScreenId) -> bool {
+    id == ScreenId::Tip || passes_the_minimap_press(id)
+}
+
 pub fn screen_byte(id: ScreenId) -> Option<u8> {
     use crate::screens::county::Panel;
     use crate::screens::options::Page;

@@ -688,7 +688,7 @@ Rust cannot `#![forbid(float)]`, so enforcement is structural plus mechanical:
 
 The session tick is the game's own tick, **16 ms** (`TICK_MS`, C193), not a separate
 network clock. Each due game tick calls `Live::pump` once. One session tick is one
-`step_game` (`net/sim.rs:54`): that tick's commands, then `frame`, which advances the turn
+`step_game` (`net/sim.rs`): that tick's commands, then `frame`, which advances the turn
 clock and either the battle in progress or turn resolution. The same session carries the
 overworld and every battle (§5), so whatever paces the session paces both.
 
@@ -875,7 +875,7 @@ order of operations, and D-7 depends on it being fixed.
 
 There is no per-turn snapshot exchange. What the code keeps instead:
 
-- **The host's autosave** at the end of each turn's resolution (`net/sim.rs:47`,
+- **The host's autosave** at the end of each turn's resolution (`keep_season_save` in `net/sim.rs`,
   `Save_RotateAndWrite` `0x0049A453`, C257): crash recovery.
 - **The resync message** (§6, C256): the host's world sent on demand, the same
   encoding a rejoining seat loads (`Live::rejoin`, C260): late join.
@@ -1468,7 +1468,7 @@ have enabled.
 ### The host's save (C257)
 
 **The host's save is the game's.** Only the host's File menu has Save, and the host autosaves
-every season: `net::frame` encodes the world at the tick the season ends, and the app writes it
+every season: `net/sim.rs` encodes the world at the tick the season ends, and the app writes it
 between ticks (`saves::NET_AUTOSAVES`). One local write is a consistent snapshot because under
 lockstep every seat's world at a tick is the same world, which the digest checks every tick;
 the season's tick is a clean boundary, with no turn in flight. Joiners keep no copy. The
