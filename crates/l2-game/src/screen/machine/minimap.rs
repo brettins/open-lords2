@@ -14,7 +14,8 @@ impl Machine {
     /// (`0x004BA9C8`) tables and the arm first (`00420000.c:6788`), and no control of a screen that passes the press is
     /// over the raster (`tests/right_column/press_order.rs`) but `0x2E`'s, which takes a press anywhere (`:7500`);
     /// the epilogue then returns to the map (`:7709`), so the order cannot be seen.
-    /// #494: over a battlefield the same press is `BattleMap_Click`'s (`0x00432443`), from either button [V].
+    /// #494: over a battlefield the same press is `BattleMap_Click`'s (`0x00432443`), from either button [V];
+    /// `turn_clock::passes_the_overview_press` says under which boxes.
     ///
     /// `[D]` C296: the raster is tested where the player sees it, in the columns
     /// of the nearest page at or below the deciding screen, or the map's.

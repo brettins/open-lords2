@@ -310,10 +310,9 @@ impl BattlefieldScreen {
         }
     }
 
-    /// #494: the epilogue under a box whose arm falls through to it, on the box's press. `BattleMap_Click`
+    /// #494: the epilogue under a box whose press reaches it. `BattleMap_Click`
     /// (`0x00432443`) looks or orders and leaves `g_screenId`, so the box stays (`00420000.c:7708`) [V].
-    /// [D] Ours: no held pan (C307), and Modern's right press does nothing: its right button orders (C272), and
-    /// the release closes the box.
+    /// [D] Ours: no held pan (C307), and Modern's right press does nothing, because its right button orders (C272).
     pub(crate) fn press_under_a_box(ctx: &mut Ctx, event: Event) -> bool {
         let (x, y, right) = match event {
             Event::Click { x, y } => (x, y, false),
@@ -324,7 +323,7 @@ impl BattlefieldScreen {
         let shift = ctx.game.shift_held;
         let Some(live) = BattlefieldScreen::live(ctx) else { return false };
         // `Battle_Frame` (`0x004B99C0`) runs `Battle_UpdateHover` (`0x0047ED9B`) under any screen
-        // (`004b0000.c:6751`), so off the field no enemy or wood is under the pointer [V].
+        // (`004b0000.c:6751`), so a pointer on the overview has no enemy or wood under it [V].
         (live.pointer, live.pointer_in) = ((x, y), true);
         live.update_hover();
         if live.is_modern() {
