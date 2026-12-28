@@ -95,3 +95,59 @@ fn a_man_ordered_with_another_unit_keeps_his_place_beside_it() {
     let gap = (r.units.get(b).target_x - r.units.get(made).target_x).abs();
     assert!(made != a && (4..=8).contains(&gap), "six cells apart before, {gap} after");
 }
+
+/// Two units of eight whose charges are over, `foe` at `(20, 42)`.
+fn stood_down() -> (BattleRunner, usize, usize) {
+    let mut r = duel(&[(Troop::Swordsmen, 16)], &[(Troop::Pikemen, 16)]);
+    let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
+    put(&mut r, mine, 20, 40);
+    put(&mut r, foe, 20, 42);
+    r.command(ME, &men(&r, &[mine]), Verb::Stop, (0, 0), None, false);
+    r.command(FOE, &men(&r, &[foe]), Verb::Stop, (0, 0), None, false);
+    for unit in [mine, foe] {
+        r.modern.modes[unit].engaged = true;
+        r.units.get_mut(unit).halted = true;
+        for m in r.members(unit) {
+            let sim = r.fighters[m].sim;
+            r.sim.figures[sim].state = State::Standing;
+        }
+    }
+    (r, mine, foe)
+}
+
+/// `[I]` ours, #497. Ablations: `|| stood` out of `engage`; `contains` to "every man" in `stood_near_an_enemy` (a man a
+/// friend swapped with is `Idle`).
+#[test]
+fn two_units_left_standing_side_by_side_fight_on() {
+    for one_idle in [false, true] {
+        let (mut r, mine, foe) = stood_down();
+        for unit in [mine, foe] {
+            let far = *r.members(unit).iter().max_by_key(|&&m| r.fighters[m].y.abs_diff(if unit == mine { 42 } else { 41 })).unwrap();
+            if one_idle {
+                let sim = r.fighters[far].sim;
+                r.sim.figures[sim].state = State::Idle;
+            }
+        }
+        let fought = (0..1000).any(|_| {
+            r.step();
+            r.sim.figures.iter().any(|f| f.state == State::Melee)
+        });
+        assert!(fought, "one idle: {one_idle}");
+    }
+}
+
+/// `[I]` ours, #497: bodies near are no enemy. Ablation: the distance test out of `stood_near_an_enemy`.
+#[test]
+fn a_unit_standing_among_bodies_does_not_cross_the_map() {
+    let (mut r, mine, foe) = stood_down();
+    let men = r.members(foe);
+    for &m in &men[..men.len() - 1] {
+        let sim = r.fighters[m].sim;
+        r.sim.figures[sim].state = State::Dead;
+        r.sim.figures[sim].men = 0;
+    }
+    crate::runner::movement::place(&mut r, men[men.len() - 1], 70, 5);
+    r.units.get_mut(mine).in_melee = true;
+    r.engage(mine);
+    assert!(r.members(mine).iter().all(|&m| r.sim.figures[r.fighters[m].sim].state == State::Standing));
+}

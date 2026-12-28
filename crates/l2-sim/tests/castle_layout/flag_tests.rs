@@ -235,13 +235,13 @@ fn one_modern_order_at_the_flag(s: &CastleSheets, swords: u32, rams: u32) -> u32
     b.r.men_of_side(SIDE_A)
 }
 
-/// The mean of fifty armies, 60 to 256 swordsmen: one army alone leaves 0 to 126, and a mean of twenty is up to 15 off the mean of 200 armies (C352).
+/// The mean of fifty armies, 60 to 256 swordsmen: one army alone leaves 0 to 133, and a mean of twenty is up to 11 off the mean of 200 armies (C352).
 fn mean_left(rams: u32) -> Option<u32> {
     let sheets = layouts(l2_testkit::install_dir())?;
     Some((60..260).step_by(4).map(|swords| one_modern_order_at_the_flag(&sheets, swords, rams)).sum::<u32>() / 50)
 }
 
-/// 80 of 160 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 69 left.
+/// 82 of 160 left. No ablation fails it: without `self.keep_men_on_the_flag()` in `modern_sweep`, 87 are left.
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();
@@ -249,10 +249,10 @@ fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     assert!(left >= 75, "the flag fell with {left} of 160 defenders left, the mean of fifty armies");
 }
 
-/// With a ram and a tower, as #239's close-out fielded: 76 left. The ablation above leaves 61.
+/// With a ram and a tower, as #239's close-out fielded: 96 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 80 left.
 #[test]
 fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();
     let left = mean_left(1).expect("sheets");
-    assert!(left >= 69, "the flag fell with {left} of 160 defenders left, the mean of fifty armies");
+    assert!(left >= 88, "the flag fell with {left} of 160 defenders left, the mean of fifty armies");
 }

@@ -320,13 +320,26 @@ impl BattleRunner {
         self.keep_men_on_the_flag();
     }
 
+    /// A man's chase is over, no man still chases or fights, and a living enemy is within `radius` cells of the unit.
+    /// `[I]` ours, C352: `nearest_enemy_unit` counts bodies, and `charge_nearest` has no range limit.
+    fn stood_near_an_enemy(&self, unit: usize, radius: i32) -> bool {
+        let u = self.units.get(unit);
+        let states: Vec<State> = self.members(unit).iter().map(|&m| self.sim.figures[self.fighters[m].sim].state).collect();
+        states.contains(&State::Standing)
+            && !states.iter().any(|s| matches!(s, State::Chasing | State::Melee | State::AttackingWall(_)))
+            && (0..self.fighters.len()).any(|i| {
+                let f = &self.fighters[i];
+                self.is_alive(i) && f.side != u.side && chebyshev(f.x as i16, f.y as i16, u.x as i16, u.y as i16) as i32 <= radius
+            })
+    }
+
     /// Q271 `sc2`: touched (`BattleUnit_JoinMelee` `0x0048F079` without the `human` skip, in `join_melee`),
     /// hit (unit `+0x0A`/`+0x0C`) or an enemy unit within `Enemy_NearestUnit`'s (`0x0048EF45`) 8 cells
     /// (foot) / 9 (melee, `docs/battle-ai.md` §2.3 `[V]`), the men go: melee `Order_ChargeNearest`
     /// (`0x0048C8AF`), bows `Order_ShootAtUnit` (`0x0048C974`) held in place by `straffed`.
     /// Clear again, the unit stops and reforms: `[I]` ours, C272 (a charged chase has no range limit,
     /// `Melee_ChooseChaseTarget` `0x004954DD`).
-    fn engage(&mut self, unit: usize) {
+    pub(super) fn engage(&mut self, unit: usize) {
         let u = *self.units.get(unit);
         let missile = u.category == 1;
         // Ordered at the castle and hitting it, only a fight takes the unit off. `[I]` ours, #442.
@@ -344,6 +357,7 @@ impl BattleRunner {
             (_, 2) => 8,
             _ => 9,
         };
+        let stood = self.stood_near_an_enemy(unit, radius);
         let mut w = World {
             units: &mut self.units,
             figures: &mut self.sim.figures,
@@ -371,9 +385,14 @@ impl BattleRunner {
                 self.modern.modes[unit].engaged = true;
             }
         // One charge per engagement; the release below ends it. The AI re-charges on its 200-frame
-        // think (00480000.c:4404-4407); this sweep runs every frame. [I] ours, C272.
-        } else if (near != 0 || hit || u.in_melee) && !u.halted {
+        // think (00480000.c:4404-4407); this sweep runs every frame. One that has stood down charges again (C352). [I] ours, C272.
+        } else if (near != 0 || hit || u.in_melee) && (!u.halted || stood) {
             w.charge_nearest(unit);
+            // `Order_ChargeNearest` (`0x0048C8AF`): `onRoute = 0; barred = 0` for each man (`00480000.c:5111`) [V]
+            for m in self.members(unit) {
+                self.fighters[m].drop_route();
+                self.fighters[m].barred = 0;
+            }
             self.modern.modes[unit].engaged = true;
         }
         let clear = near == 0 && !hit && !u.in_melee;

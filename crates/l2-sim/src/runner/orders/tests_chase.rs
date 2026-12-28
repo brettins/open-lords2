@@ -170,13 +170,13 @@ fn a_saved_battle_keeps_a_man_whose_chase_is_over() {
     assert_eq!(back.sim.figures[sim].state, State::Standing);
 }
 
-/// State 5 looks for no enemy (`0x004832EA`), so the engine beside him is left alone; a man he does meet [D] C352.
-/// Ablation: `state == State::Standing ||` out of `idle` in `step_one`.
+/// State 5 looks for no enemy; the enemy's own step brings him in (`BattleMan_Step` `0x0048F1DD`, `00480000.c:6476-6498`).
+/// Ablation: the `State::Standing` arm below the `adjacent_enemy` one in `step_one`.
 #[test]
-fn a_man_whose_chase_is_over_leaves_an_engine_alone() {
-    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Catapults, 1)]);
+fn a_man_whose_chase_is_over_waits_for_the_enemy_to_strike() {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Pikemen, 1)]);
     let (me, sim) = chase(&mut r, Troop::Swordsmen);
-    let foe = (0..r.fighters.len()).find(|&i| r.fighters[i].troop == Troop::Catapults).unwrap();
+    let foe = (0..r.fighters.len()).find(|&i| r.fighters[i].troop == Troop::Pikemen).unwrap();
     crate::runner::movement::place(&mut r, me, 20, 20);
     crate::runner::movement::place(&mut r, foe, 20, 21);
     r.sim.figures[sim].state = State::Standing;
@@ -184,6 +184,9 @@ fn a_man_whose_chase_is_over_leaves_an_engine_alone() {
         r.step_one(me);
         assert_eq!(r.sim.figures[sim].state, State::Standing);
     }
+    r.fighters[foe].target = (20, 20);
+    r.step_one(foe);
+    assert_eq!(r.sim.figures[sim].state, State::Melee);
 }
 
 /// `BattleMan_FireMissile` from state 5 (`0x004832EA`). Ablation: `fire_tick` out of `step_one`'s `Standing` arm.

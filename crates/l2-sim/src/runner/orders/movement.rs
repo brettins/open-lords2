@@ -301,10 +301,17 @@ impl BattleRunner {
             return;
         }
 
+        // `BattleMan_StateIdle` (`0x004832EA`): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();`, no look
+        // for an enemy beside him [V]
+        if self.sim.figures[self.fighters[i].sim].state == State::Standing {
+            self.stand(i);
+            self.fire_tick(i);
+            return;
+        }
+
         // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
         // target with no crossing just ended and no route is our state 5 [I]
-        let state = self.sim.figures[self.fighters[i].sim].state;
-        let idle = state == State::Standing || state == State::Idle && !landed && {
+        let idle = self.sim.figures[self.fighters[i].sim].state == State::Idle && !landed && {
             let f = &self.fighters[i];
             f.at_target() && !f.route_spent && f.path.is_empty()
         };
@@ -338,14 +345,6 @@ impl BattleRunner {
             if near {
                 self.aim_at_water(i);
             }
-            return;
-        }
-
-        // `BattleMan_StateIdle` (`0x004832EA`): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();` [V]. It looks for no
-        // enemy; ours has met one above, as `Idle` does [D] C352
-        if self.sim.figures[self.fighters[i].sim].state == State::Standing {
-            self.stand(i);
-            self.fire_tick(i);
             return;
         }
 

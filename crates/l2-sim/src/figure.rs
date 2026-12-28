@@ -30,7 +30,7 @@ pub enum State {
     AttackingWall(Resume),
     /// The original's **state 5** (`BattleMan_StateIdle`, `0x004832EA`) of a man away from his tgX/tgY, written by
     /// `BattleMan_StateChase` (`00480000.c:1669`). He never steps. `[V]` `[D]` C352: ours
-    /// finishes the crossing he is on and fights an enemy beside him, as `Idle` does. Where the original writes state 5
+    /// finishes the crossing he is on. Where the original writes state 5
     /// elsewhere, ours writes `Idle`.
     Standing,
 }
