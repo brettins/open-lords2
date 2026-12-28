@@ -191,9 +191,9 @@ fn the_flag_ends_a_siege_with_the_garrison_alive() {
     assert!(b.r.men_of_side(SIDE_A) > 0, "the garrison stands");
 }
 
-/// One Modern order at the flag for the whole army, 160 archers of an AI garrison on the walls, no second order
+/// One Modern order at the flag for the whole army, an AI garrison of archers on the walls, no second order
 /// (#239's close-out run); the defenders left when the flag falls, 0 when it never does.
-fn one_modern_order_at_the_flag(s: &CastleSheets, swords: u32, rams: u32) -> u32 {
+fn one_modern_order_at_the_flag(s: &CastleSheets, rams: u32, (swords, peasants, garrison): (u32, u32, u32)) -> u32 {
     let level = 0;
     let sheet = s.get(level).unwrap();
     let field = castle::build(level, sheet);
@@ -206,7 +206,7 @@ fn one_modern_order_at_the_flag(s: &CastleSheets, swords: u32, rams: u32) -> u32
             troops: &[
                 (Troop::Swordsmen, swords),
                 (Troop::Archers, 80),
-                (Troop::Peasants, 80),
+                (Troop::Peasants, peasants),
                 (Troop::BatteringRams, rams),
                 (Troop::SiegeTowers, 1),
             ],
@@ -215,7 +215,7 @@ fn one_modern_order_at_the_flag(s: &CastleSheets, swords: u32, rams: u32) -> u32
             mercenaries: None,
         },
         Muster {
-            troops: &[(Troop::Archers, 160u32)],
+            troops: &[(Troop::Archers, garrison)],
             owner: 2,
             human: false,
             mercenaries: None,
@@ -235,24 +235,36 @@ fn one_modern_order_at_the_flag(s: &CastleSheets, swords: u32, rams: u32) -> u32
     b.r.men_of_side(SIDE_A)
 }
 
-/// The mean of twenty armies, 80 to 175 swordsmen: one army alone leaves 0 to 122 and says nothing.
+/// The mean of 160 armies. Sizes a few swordsmen apart fight much the same battle: 80 to 199 swordsmen against one
+/// garrison put the zeros in runs of neighbours (170 to 176, 193 to 199), so peasants and garrison vary too.
 fn mean_left(rams: u32) -> Option<u32> {
     let sheets = layouts(l2_testkit::install_dir())?;
-    Some((80..180).step_by(5).map(|swords| one_modern_order_at_the_flag(&sheets, swords, rams)).sum::<u32>() / 20)
+    let left = |peasants: u32| -> u32 {
+        let sizes = (80..200).step_by(12).flat_map(|swords| [130, 145, 160, 175].map(|garrison| (swords, peasants, garrison)));
+        sizes.map(|size| one_modern_order_at_the_flag(&sheets, rams, size)).sum()
+    };
+    let sum: u32 = std::thread::scope(|t| {
+        let runs = [50, 65, 80, 95].map(|peasants| {
+            let left = &left;
+            t.spawn(move || left(peasants))
+        });
+        runs.into_iter().map(|run| run.join().unwrap()).sum()
+    });
+    Some(sum / 160)
 }
 
-/// 95 of 160 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 66 left.
+/// 88 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 77 left.
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();
     let left = mean_left(0).expect("sheets");
-    assert!(left >= 85, "the flag fell with {left} of 160 defenders left, the mean of twenty armies");
+    assert!(left >= 83, "the flag fell with {left} defenders left, the mean of 160 armies");
 }
 
-/// The army #239's close-out fielded, a ram and a tower: 70 left. The ablation above does not fail it: 105 left. Kept as a measurement of that army.
+/// The army #239's close-out fielded, a ram and a tower: 89 left. The ablation above leaves 72.
 #[test]
 fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();
     let left = mean_left(1).expect("sheets");
-    assert!(left >= 67, "the flag fell with {left} of 160 defenders left, the mean of twenty armies");
+    assert!(left >= 81, "the flag fell with {left} defenders left, the mean of 160 armies");
 }

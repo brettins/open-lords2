@@ -375,8 +375,7 @@ Three properties, and all three are visible to a player:
   are already running at stops being the cheapest choice. This is a load balancer, not a
   focus-fire rule.
 * **They never chase siege engines.** Same exclusion `Melee_FindAdjacentEnemy` applies
-  (`battle.md` §6.1), so catapults are safe from being *hunted* as well as from being
-  meleed.
+  (`battle.md` §6.1), so catapults are never *hunted*.
 
 **[V]** `targeted` is the debug panel's own label for `+0x175`, per `battle.md` §0 — so the
 field this rule balances against is one the developers named.

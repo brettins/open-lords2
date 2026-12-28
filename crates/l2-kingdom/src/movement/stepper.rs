@@ -448,6 +448,10 @@ fn trample(
         return (0, None);
     }
     map.set_terrain(x, y, ruined);
+    // [D] No write on a map without the frame plane (a new game): it draws a site from its content.
+    if let Some(f) = map.frame.get_mut(index(x, y)) {
+        *f = terrain::INDUSTRY_WRECKED_FRAME[record];
+    }
     county.industry[record].efficiency = 0;
     county.industry[record].disabled_seasons = crate::tables::TRAMPLE_DISABLED_SEASONS;
     if let Some(u) = units.get_mut(id) {

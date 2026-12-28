@@ -274,7 +274,17 @@ impl BattleRunner {
             return;
         }
 
-        if let Some(enemy) = self.enemy_to_meet(i) {
+        // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
+        // target with no crossing just ended and no route is our state 5 [I]
+        let idle = self.sim.figures[self.fighters[i].sim].state == State::Idle && !landed && {
+            let f = &self.fighters[i];
+            f.at_target() && !f.route_spent && f.path.is_empty()
+        };
+        // [D] #527: an enemy man is met with `idle` set, and by a man in state 17 in range (`BattleMan_StateCloseToAttack`
+        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine. [D] nor does a
+        // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
+        let engines = !idle && !shooting;
+        if let Some(enemy) = self.enemy_to_meet(i, engines) {
             let near = self.digger_is_near(i);
             self.fighters[i].drop_route();
             if self.sim.figures[self.fighters[enemy].sim].state != State::Melee {
@@ -292,6 +302,7 @@ impl BattleRunner {
             self.strike(i, facing);
             let (ua, ub) = (self.unit_of(i), self.unit_of(enemy));
             self.join_melee(ua);
+            // [D] #527: both also run for an enemy already in state 4, whom `BattleMan_Step` leaves to his duel (`00480000.c:6489`)
             self.join_melee(ub);
             let (a, b) = (self.fighters[i].sim, self.fighters[enemy].sim);
             self.sim.engage(a, b);
@@ -301,12 +312,6 @@ impl BattleRunner {
             return;
         }
 
-        // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
-        // target with no crossing just ended and no route is our state 5 [I]
-        let idle = self.sim.figures[self.fighters[i].sim].state == State::Idle && !landed && {
-            let f = &self.fighters[i];
-            f.at_target() && !f.route_spent && f.path.is_empty()
-        };
         // **State 17 is its own handler.** It never reaches
         // `BattleMan_FireMissile`; it decides for itself whether to walk.
         if shooting && !self.close_to_attack_tick(i) {

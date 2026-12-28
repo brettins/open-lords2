@@ -128,15 +128,14 @@ pub fn field_frame(terrain: u8, stored_frame: u8) -> u8 {
 }
 
 
-/// Each entry is `(idle, first working, last working, wrecked)`, and all
-/// sixteen numbers are literals read out of the four arms of `Sprite_TopIt`
+/// Each entry is `(idle, first working, last working)`, and all twelve
+/// numbers are literals read out of the four arms of `Sprite_TopIt`
 /// (`0x004071A0`) and `Industry_UpdateSiteTile` (`0x0044EDC2`), which supplies
-/// the idle column:
-pub const INDUSTRY_FRAMES: [(u8, u8, u8, u8); 4] =
-    [(20, 20, 28, 29), (30, 30, 45, 46), (10, 10, 18, 19), (0, 1, 4, 9)];
+/// the idle column. Wrecked: `l2_kingdom::map::terrain::INDUSTRY_WRECKED_FRAME`.
+pub const INDUSTRY_FRAMES: [(u8, u8, u8); 4] = [(20, 20, 28), (30, 30, 45), (10, 10, 18), (0, 1, 4)];
 
 pub fn industry_step(commodity: usize, frame: u8) -> u8 {
-    let (_, first, last, _) = INDUSTRY_FRAMES[commodity.min(3)];
+    let (_, first, last) = INDUSTRY_FRAMES[commodity.min(3)];
     let next = frame.saturating_add(1);
     if next > last {
         first
