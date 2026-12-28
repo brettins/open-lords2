@@ -38,6 +38,12 @@ pub const SKIRMISH_LORD: [u8; 55] = [
     3, 4, 2, 3, 1, 4, 2, 3, 1, 1, 3, 2, 4, 1, 3, 2, 3, 1, 1, 3,
 ];
 
+/// `g_battleLordShield` (`0x004D4CA8`): the shield each lord wants and the one he takes when the player
+/// holds it, by lord, from entry 1 (entry 0 is `2 4`, never read).
+///
+/// **[V]** — read out of `Lords2.exe` at `0x004D4CA8` (file offset `0xD2EA8`).
+pub const LORD_SHIELD: [[u8; 2]; 5] = [[2, 4], [2, 4], [1, 5], [5, 1], [4, 2]];
+
 /// `g_troopStrengthWeight` (`0x004D4B98`), all eleven: `Skirmish_FillArmies` (`0x0042BF46`) counts the engines.
 pub use l2_kingdom::unit::TROOP_STRENGTH_WEIGHT as STRENGTH_WEIGHT;
 
@@ -182,6 +188,13 @@ impl Skirmish {
     pub fn foe_lord(&self) -> u8 {
         let i = ROW_BASE.get(self.kind).copied().unwrap_or(0) + self.row;
         SKIRMISH_LORD.get(i).copied().unwrap_or(0)
+    }
+
+    /// `g_realms[DAT_0056D5CC].shieldIndex`, `FUN_0042BA40` `00420000.c:4653-4658`; the equality test is on
+    /// the preferred shield alone. [V]
+    pub fn foe_shield(&self, mine: u8) -> u8 {
+        let [wants, else_takes] = LORD_SHIELD[self.foe_lord() as usize];
+        if mine == wants { else_takes } else { wants }
     }
 
     /// The seven arms that call `Skirmish_FillArmies` put both records back on the table.

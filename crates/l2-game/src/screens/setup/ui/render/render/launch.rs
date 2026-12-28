@@ -75,6 +75,10 @@ impl SetupScreen {
     /// arm: 0x00433155/continue left-press
     pub(super) fn continue_pressed(&mut self, ctx: &mut Ctx) -> Transition {
         if !self.campaign {
+            if self.via_skirmish {
+                // FUN_004330C6 `00430000.c:758-759`, which FUN_00433155 calls at :833: the claimed shield is the realm's. [V]
+                ctx.game.kingdom.realms[ctx.game.player as usize].shield_index = self.shield();
+            }
             // FUN_00433155 0x00433155 :794-808, single-player arms: DAT_0055302C == 3 -> 0xC, else 7.
             return self.go(if self.via_skirmish { SetupPage::Skirmish } else { SetupPage::Custom });
         }
