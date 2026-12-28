@@ -127,34 +127,41 @@ fn the_budget_walks_the_rota_from_the_leading_field() {
 
 #[test]
 fn a_well_supplied_county_sows_ten_sacks_a_field_not_five() {
-    assert_eq!(sacks_per_field(T, 6, 10_000, 10_000, true), 10);
-    assert_eq!(sacks_per_field(T, 9, 10_000, 10_000, true), 10);
-    assert_eq!(6 * sacks_per_field(T, 6, 10_000, 10_000, true), 60);
-    assert_eq!(9 * sacks_per_field(T, 9, 10_000, 10_000, true), 90);
+    assert_eq!(sow_seed(T, 6, 10_000, 10_000, true), (60, Some(false)));
+    assert_eq!(sow_seed(T, 9, 10_000, 10_000, true), (90, Some(false)));
 }
 
+/// Ablation: the fallback answering 0.
 #[test]
 fn the_seed_store_is_the_binding_constraint_when_labour_is_plentiful() {
-    assert_eq!(sacks_per_field(T, 6, 30, 100_000, true), 5);
-    assert_eq!(sacks_per_field(T, 6, 29, 100_000, true), 4);
-    assert_eq!(sacks_per_field(T, 6, 5, 100_000, true), 0, "not even one a field");
+    assert_eq!(sow_seed(T, 6, 30, 100_000, true), (30, Some(false)));
+    assert_eq!(sow_seed(T, 6, 29, 100_000, true), (24, Some(false)));
+    assert_eq!(sow_seed(T, 6, 5, 100_000, true), (5, Some(true)), "short of one a field");
+}
+
+/// `grainStore < 1` and `labour < 1` return before `+0x1A7` is written (`00440000.c:8698`, `:8701`). `[V]`
+/// Ablation: the first guard of `sow_seed`.
+#[test]
+fn an_empty_store_or_workforce_leaves_the_shortfall_flag_alone() {
+    assert_eq!(sow_seed(T, 6, 0, 10_000, true), (0, None));
+    assert_eq!(sow_seed(T, 6, 10_000, 0, true), (0, None));
 }
 
 #[test]
 fn advanced_farming_needs_less_labour_for_the_same_sowing() {
+    let sown = |fields, labour, advanced| sow_seed(T, fields, 10_000, labour, advanced).0;
     for fields in 1..=16 {
-        let advanced = sacks_per_field(T, fields, 10_000, 200, true);
-        let basic = sacks_per_field(T, fields, 10_000, 200, false);
+        let (advanced, basic) = (sown(fields, 200, true), sown(fields, 200, false));
         assert!(advanced >= basic, "{fields} fields: {advanced} vs {basic}");
     }
-    assert_eq!(sacks_per_field(T, 8, 10_000, 192, true), 10);
-    assert_eq!(sacks_per_field(T, 8, 10_000, 191, true), 9);
-    assert_eq!(sacks_per_field(T, 8, 10_000, 192, false), 4);
+    assert_eq!(sown(8, 192, true), 80);
+    assert_eq!(sown(8, 191, true), 72);
+    assert_eq!(sown(8, 192, false), 32);
 }
 
 #[test]
 fn a_county_with_no_grain_fields_sows_nothing() {
-    assert_eq!(sacks_per_field(T, 0, 10_000, 10_000, true), 0);
+    assert_eq!(sow_seed(T, 0, 10_000, 10_000, true), (0, Some(false)));
     let mut c = County::new();
     c.grain = 500;
     sow(T, &mut c, true);

@@ -63,7 +63,7 @@ fn the_near_view_is_a_window_of_england_and_not_the_whole_map() {
 ///   outside the eight the near view holds, so the player opened the game
 ///   looking at somebody else's country.
 ///
-/// * **C47** — `muster_tile` scanned the whole map for the county's lowest
+/// * **C47** — the muster search scanned the whole map for the county's lowest
 ///   free road tile. `County_FindFreeRoadTile` (`0x00428007`) searches a box of
 ///   radius 1, 2 then 3 **around the county's anchor**, so the original never
 ///   puts a new army more than three tiles from the county's centre.

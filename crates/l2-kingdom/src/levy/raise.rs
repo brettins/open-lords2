@@ -4,6 +4,7 @@ use super::basket::*;
 use super::tests::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::conquest::Restore;
+use crate::free_tile::county_tile;
 use crate::map::{flags, CampaignMap};
 use crate::math::pct;
 use crate::mercenary::MercenaryBands;
@@ -67,55 +68,6 @@ pub fn refuse_levy(men: i32, hiring_mercenaries: bool) -> Option<LevyRefusal> {
     }
 }
 
-/// `County_FindFreeRoadTile` (`0x00428007`), then `County_FindFreeOpenTile`
-/// (`0x00428078`) — where a new army is put.
-///
-/// **Correction C47.** This used to scan the whole 64 × 64 map row-major for
-/// the first free road tile *of the county*, and that is not what the original
-/// does. Both finders are a **box search around the county's anchor tile**, at
-/// radius 1, then 2, then 3, and neither of them looks at the county id at all:
-///
-/// ```c
-/// County_FindFreeRoadTile(county):
-///     for r in 1..=3: if Map_FindFreeRoadTileNear(county.anchorX, county.anchorY, r) return 1;
-///     return 0;
-/// Map_FindFreeRoadTileNear(x, y, r):          /* 0x0046CFBD */
-///     scan the (2r+1)² box from (x−r, y−r), clipped to [0, 64), row-major;
-///     accept the first tile with  tile.unit == 0  &&  (tile.flags & 0x01);
-/// Map_FindFreeOpenTileNear(x, y, r):          /* 0x0046D130 */
-///     the same box; accept  tile.unit == 0  &&  (tile.flags & 0xFD) == 0;
-/// ```
-///
-/// `anchor` is `County +0x6C`/`+0x6D`.
-pub fn muster_tile(map: &CampaignMap, units: &Units, anchor: (u8, u8)) -> Option<(u8, u8)> {
-    if let Some(at) = search_near(map, units, anchor, |f| f & flags::ROAD != 0) {
-        return Some(at);
-    }
-    search_near(map, units, anchor, |f| f & !flags::BOUNDARY == 0)
-}
-
-fn search_near(
-    map: &CampaignMap,
-    units: &Units,
-    (ax, ay): (u8, u8),
-    accept: impl Fn(u8) -> bool,
-) -> Option<(u8, u8)> {
-    let dim = crate::map::MAP_DIM as i32;
-    for r in 1..=MUSTER_RADIUS {
-        let (x0, y0) = ((ax as i32 - r).max(0), (ay as i32 - r).max(0));
-        let (x1, y1) = ((ax as i32 + r).min(dim - 1), (ay as i32 + r).min(dim - 1));
-        for y in y0..=y1 {
-            for x in x0..=x1 {
-                let (x, y) = (x as u8, y as u8);
-                if units.at(x, y).is_none() && accept(map.flags_at(x, y)) {
-                    return Some((x, y));
-                }
-            }
-        }
-    }
-    None
-}
-
 /// `Army_Create` (`0x004A9A9A`) — put a levy on the map.
 ///
 /// `hire` is the band `Mercenary_Hire` (`0x004AC7F3`) adds before the county's labour, ration and estimates are run
@@ -134,12 +86,11 @@ pub fn create_army(
     explored: &mut crate::explore::Explored,
     restore: Restore,
 ) -> Result<usize, LevyRefusal> {
-    // `County_FindFree*Tile` searches around the county's **anchor**, not over
-    // the county — C47, and see [`muster_tile`].
+    // C47: around the county's anchor, not over the county.
     let anchor = counties
         .get(muster.county as usize)
         .map_or((0, 0), |c| (c.anchor_x, c.anchor_y));
-    let (x, y) = muster_tile(map, units, anchor).ok_or(LevyRefusal::NowhereToStand)?;
+    let (x, y) = county_tile(map, units, anchor).ok_or(LevyRefusal::NowhereToStand)?;
     if map.flags_at(x, y) & !(flags::ROAD | flags::BOUNDARY) != 0 {
         return Err(LevyRefusal::NowhereToStand);
     }

@@ -264,9 +264,7 @@ pub(super) fn spawn_merchants(w: &MapWorld, map: &CampaignMap) -> Vec<(usize, Un
             break;
         }
         let anchor = w.anchor.get(county as usize).copied().unwrap_or((0, 0));
-        let Some((x, y)) = merchant::find_free_road_tile(map, &units, anchor)
-            .or_else(|| merchant::find_free_open_tile(map, &units, anchor))
-        else {
+        let Some((x, y)) = l2_kingdom::free_tile::county_tile(map, &units, anchor) else {
             continue;
         };
         let mut u = Unit::new(UnitKind::Merchant, 6, x, y);
