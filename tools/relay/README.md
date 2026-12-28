@@ -16,9 +16,54 @@ no accounts, no persistence, nothing on disk.
   with the code and the host's IP, never a token or a game byte.
 - No matchmaking, no listing of open games, no chat. A code is given out of band, like an
   address was.
-- Limits: 256 live codes, 4 joiners waiting on one code, a 64-byte handshake line, 64 KiB
-  buffered per direction. Idle hosts are pinged every 20 s and dropped after 90 s of
+- Limits: 4 joiners waiting on one code, a 64-byte handshake line, 64 KiB buffered per
+  direction, and those of *Limits per address* below. Idle hosts are pinged every 20 s and dropped after 90 s of
   silence; a joiner whose host does not answer within 10 s is told so.
+
+## Limits per address
+
+So that one script cannot take every code (#14, `crates/l2-relay/src/limits.rs`):
+
+| Limit | Value | Past it |
+|---|---|---|
+| Live codes, one address | 4 | `NO too many games from your address` |
+| Open connections, one address | 36: 4 full games behind one router | `NO too many connections from your address` |
+| New connections, one address | a burst of 36, then one a second | the same |
+| Open connections, everyone | 768 (`--connections`) | closed without an answer |
+| Live codes, everyone | a third of those, 256 | `NO too many games` |
+| Time to say the handshake line | 10 s for the whole line | closed without an answer |
+| A pair with no bytes either way | 1 hour, a quiet lobby included | closed |
+
+An IPv6 address counts as its /48. Players who share an IPv4 or a /48 with others of their
+carrier share its limits. A `NO` for too many connections usually arrives, but the close can overtake it.
+Many addresses together can still fill the relay.
+
+**Behind a proxy the relay sees the proxy's address, not the player's**, and every player
+would share one address's limits. fly.io is such a proxy. `--proxy-protocol` makes the relay
+read the player's address from a [PROXY protocol v1](https://www.haproxy.org/download/1.8/doc/proxy-protocol.txt)
+line, which `handlers = ["proxy_proto"]` in `fly.toml` has fly.io send. Set both or neither: with
+one alone no game connects. Never set the flag where players can reach the relay directly, since
+a client could then name any address.
+
+### What one machine carries
+
+Each open connection holds one thread. A five-seat game is 9 connections, a two-player game 3.
+Measured 2026-12-25 with `load.py` on a 16 GB x86-64 Linux machine, over loopback:
+
+| Connections | Threads | Resident memory | 1 KiB there and back |
+|---|---|---|---|
+| 768 (85 five-seat games) | 769 | 21 MB | 72 µs median |
+| 9,000 (1,000 five-seat games) | 9,001 | 179 MB | 74 µs median |
+
+The kernel's memory for threads and sockets is not in those figures. Each connection also
+takes two file handles, so 768 need `ulimit -n` at 1600 or more; the systemd unit sets
+4096, and fly.io's own limit is unread. With enough handles, threads run out first: Linux allows
+one user about one per 256 KiB of memory, so about 900 on the 256 MB machine (worked out
+from the kernel's rule, not measured on fly.io). 768 stays under that. For more games,
+give the machine more memory and raise `--connections` with it: 512 MB takes 1536, which
+is 512 codes. When either runs out the relay
+keeps the games it has: a new connection waits for a free handle, or is closed for want of
+a thread.
 
 ## The game's side
 
@@ -53,7 +98,7 @@ home, no writable system and no devices beyond the pseudo ones; it needs none of
 ### On fly.io
 
 The app is `open-lords2-relay` in `yyz` (Toronto), personal org; `tools/relay/fly.toml`
-describes it: one raw TCP service on 4714 (no handlers), one `shared-cpu-1x` 256 MB machine
+describes it: one raw TCP service on 4714 (handler `proxy_proto`), one `shared-cpu-1x` 256 MB machine
 that stops when idle and starts on the first connection (allow a few seconds), built from
 `tools/relay/Dockerfile` with the repo root as context. Deploy and redeploy from the repo root:
 
@@ -63,6 +108,14 @@ flyctl logs --app open-lords2-relay
 flyctl status --app open-lords2-relay
 ```
 
+**Do not deploy while games are live.** A deploy restarts the machine and drops every game on
+it; the relay does not drain. In `flyctl logs`, a game in progress is a `pair` line whose
+`close pair` has not come.
+
+After a deploy, host a game and read the log: `code issued ABCDEF to` must be followed by your
+own public address. An address starting `172.16.` is fly.io's proxy, and the limits are then
+shared by everyone.
+
 Raw TCP needs a dedicated IPv4 (`flyctl ips allocate-v4 --app open-lords2-relay --yes`,
 $2/month; a v6 is free with `ips allocate-v6`). Players use the IPv4 literally,
 `<v4>:4714`: the `open-lords2-relay.fly.dev` name resolves to the shared address, which
@@ -70,7 +123,7 @@ serves HTTP only. Deployed 2026-10-11: machine `897359a2724048`, IPv4 `37.16.14.
 `2a09:8280:1::1b2:214:0`; `l2_game::net::DEFAULT_RELAY` is `37.16.14.84:4714`. Smoke test
 that day over the public address: `HOST 1` answered in 0.3 s, a joiner's code paired,
 bytes crossed both ways, `JOIN 1 ZZZZZZ` got `NO unknown code`. One machine is more than enough: a five-seat game is a few kilobytes a
-second through two threads.
+second through 9 threads.
 
 ### Docker, anywhere
 
@@ -83,5 +136,6 @@ docker run -d --restart unless-stopped -p 4714:4714 l2-relay
 
 ```
 printf 'HOST 1\n' | nc host 4714        # CODE ABCDEF, then PING every 20 s
-cargo test -p l2-relay                   # the protocol against an in-process relay
+cargo test -p l2-relay                   # the protocol and the limits, in-process
+python3 tools/relay/load.py              # what a machine carries; its header says how
 ```
