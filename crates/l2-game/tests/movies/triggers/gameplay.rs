@@ -168,7 +168,7 @@ fn a_decided_battle_plays_the_film_for_its_outcome_in_rotation() {
 
 
 /// `Battle_CheckOutcome` (`00470000.c:3394-3401`) reads `s_bat_win5_smk` in a skirmish.
-/// Ablate the `skirmish` arm of `battle_films`: `cas_win1.smk`. Ablate the one of `side_owner`: `sge_los1.smk`.
+/// Ablate the `skirmish` arm of `battle_films`: `cas_win1.smk`. Ablate the `skirmish` arm of `side_owner`: `sge_los1.smk`.
 #[test]
 fn a_won_skirmish_siege_plays_the_skirmish_films_of_a_won_siege() {
     let a = Assets::placeholder();

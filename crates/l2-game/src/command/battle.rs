@@ -135,7 +135,7 @@ pub(crate) fn battle_choice(game: &Game, seat: u8) -> u8 {
 /// `g_units[…].owner` of one side: `SIDE_B` is `g_battleArmyA`, `SIDE_A` `g_battleArmyB`.
 pub(crate) fn side_owner(game: &Game, live: &LiveBattle, side: l2_sim::Side) -> Option<u8> {
     // FUN_0042BA40 0x0042BA40 00420000.c:4673-4691 gives both records an owner in a skirmish; ours has no unit there, and a
-    // figure's owner is cleared with its corpse, so the ratings book answers. [V]
+    // figure's owner is cleared with its corpse, so the ratings sheet answers. [V]
     if live.skirmish {
         return Some(game.battle_master.owner_of(side));
     }
