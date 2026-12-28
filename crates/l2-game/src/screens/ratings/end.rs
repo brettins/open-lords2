@@ -49,6 +49,12 @@ impl BattleMaster {
     pub fn local_side(&self) -> u8 {
         self.local_side
     }
+
+    /// The owner `FUN_0042BA40` (`00420000.c:4673-4691`) gives the record on `side`.
+    pub fn owner_of(&self, side: u8) -> u8 {
+        let (local, foe) = self.last.realms;
+        if side == self.local_side { local } else { foe }
+    }
 }
 
 /// `Conclusion` → the three endings `FUN_0042C64F` branches on:

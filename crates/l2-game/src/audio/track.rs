@@ -16,11 +16,7 @@
 //!
 //! `[V]` — it is `n = n + 1; if (1 < n) n = 0;` and the globals start at zero.
 //!
-//! `DAT_0057A0F0` is not identified. It also picks how `g_castleLevel` is
-//! derived a few lines later in `FUN_00477C89`, so it distinguishes a battle
-//! fought on the campaign's own map from one that is not; [`BattleKind`]
-//! carries the two we can name and leaves the third out
-//! at it.
+//! `DAT_0057A0F0` is a skirmish's flag (C358). [`BattleKind`] has no arm for it.
 //!
 //! Both pickers open with `FUN_004AF841("scroll2.wav")` / `("battle2.wav")` —
 //! **a file-existence probe**, not a "is it playing" query: it opens the file,

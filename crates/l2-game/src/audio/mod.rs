@@ -1,7 +1,7 @@
 //! **A previous count here said 12 and was wrong at 11**, by reading the battle
 //! table instead of driving it — `battle5.wav` ships, decodes, and cannot be
-//! asked for, because the counter that selects it is `DAT_0057A0F0`, the third
-//! battle mode [`track::BattleKind`] declines to guess at.
+//! asked for, because the counter that selects it is `DAT_0057A0F0`, a skirmish's
+//! flag, which [`track::BattleKind`] has no arm for (C358).
 //!
 //! written.** `crates/l2-game/tests/sfx/main.rs` requires the set of sites that file
 //! calls `reproduced` to equal the set of `// sfx:` markers in `crates/`, and
@@ -132,8 +132,8 @@ pub struct Audio {
     decodes: bool,
     /// time it was typed it was wrong: `battle5.wav` is in the table, ships,
     /// and is **unreachable**, because the counter that selects it is
-    /// `DAT_0057A0F0` — the third battle mode [`BattleKind`] deliberately does
-    /// not name. A set collected by driving beats a set assembled by reading.
+    /// `DAT_0057A0F0` — a skirmish's flag, which [`BattleKind`] has no arm
+    /// for. A set collected by driving beats a set assembled by reading.
     heard: std::collections::BTreeSet<String>,
     /// **What the one-shot buffer holds** — `DAT_00522AEC`, the single
     /// DirectSound buffer `Sound_PlayFile` (`0x00427990`) builds every file

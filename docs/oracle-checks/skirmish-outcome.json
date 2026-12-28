@@ -1,0 +1,22 @@
+{ "reviewed": "548bef84b376512d1c6e6ba98bde12ae24c78877",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-game/src/command/battle.rs", "line": 137,
+      "address": "0x0042BA40", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/movie/mod.rs", "line": 154,
+      "address": "0x0042B7F7", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/movie/mod.rs", "line": 164,
+      "address": "0x00477DFC", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 173,
+      "address": "0x0042BA40", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 341,
+      "address": "0x00478419", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs", "line": 319,
+      "address": "0x00477DFC", "verdict": "departure",
+      "note": "[D] no g_siegeCount gate; in a skirmish the original's gate always passes (00470000.c:3390)" }
+  ] }

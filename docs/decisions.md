@@ -13330,7 +13330,7 @@ Left alone: the two repairs of a loaded save (`station::mend`, `Kingdom::land_st
 Tests: `units_tick/tests/tests/recount.rs`, `seam/battle.rs` and `defence_sweep.rs`, each ablated.
 
 **C358 — A skirmish tells its winner that he won, with the skirmish's own films (#533).**
-`Battle_SelectOutcomeBanner` (`0x00478419`) compares `g_localPlayer` with the winner's `g_units[…].owner`, which `FUN_0042BA40` (`00420000.c:4673-4691`) fills in for a skirmish's two records `[V]`. Ours has no campaign unit there, so every skirmish read as lost. `command::side_owner` asks the side's men in a skirmish, and the keep's banner (#263), the drawbridge button (C329) and the outcome all read it.
+`Battle_SelectOutcomeBanner` (`0x00478419`) compares `g_localPlayer` with the winner's `g_units[…].owner`, which `FUN_0042BA40` (`00420000.c:4673-4691`) fills in for a skirmish's two records `[V]`. Ours has no campaign unit there, so every won skirmish read as lost. `command::side_owner` reads the two owners off the ratings book in a skirmish. The outcome, the keep's banner (#263), the drawbridge button (C329) and the two shields by the men's counts all read it. The shields and the banner read a figure's owner before, which is cleared to 0 with its corpse, so a wiped-out side changed colour.
 `Battle_CheckOutcome` (`0x00477DFC`, `00470000.c:3394-3401`) takes the film from `s_bat_win5_smk` (`0x004D93F8`) in a skirmish `[V]`. Ours held that table and played the campaign's.
 Left alone: `Music_StartBattle` (`0x00477B2F`, `00470000.c:3223-3229`) has a skirmish arm too, `battle4.wav` and `battle5.wav` by turns `[V]`; ours plays the campaign's pairs.
 Tests: `screens/battlefield/banner_tests.rs`, `tests/movies/triggers/gameplay.rs`, each ablated.

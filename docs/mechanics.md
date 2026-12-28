@@ -692,7 +692,7 @@ turned out to be counted because their names resolved
   called it.
 
   683: Two things the fraction hides. **`Battle5` is unreachable**: it ships, it decodes, and
-  the counter that selects it is `DAT_0057A0F0`, the unidentified third battle mode, so
+  the counter that selects it is `DAT_0057A0F0`, a skirmish's flag (C358), which our music does not read, so
   nothing can ask for it. And **the three battle tips cannot be posted**, so five tip
   files ship and stay silent — `S212_01`, `S212_02`, `S214_01`, `S214_02`, `S214_03`
   (215 has no clip). `Tip_Update` guards them on `g_screenId == 0` *during* a battle,
@@ -779,7 +779,7 @@ sites *"a limit of the design"*: a sword swing is an event inside a
   **[V] The battle music alternates in pairs**, it does not choose. `Music_StartBattle`
   (`0x00477B2F`) keeps two 0/1 toggles: a field battle flips `DAT_00553D28` between
   `Battle1` and `Battle2`, a siege flips `DAT_00553540` between `Battle3` and `Battle4`,
-  and an unidentified third mode (`DAT_0057A0F0`, which also picks how `g_castleLevel` is
+  and a skirmish (`DAT_0057A0F0`, which also picks how `g_castleLevel` is
   derived) uses `Battle4`/`Battle5`. The counter is stepped *before* use from zero, so the
   first battle of a session plays the **second** track of its pair.
 

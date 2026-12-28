@@ -6,6 +6,7 @@ use crate::game::{Assets, Game};
 use l2_sim::{runner::Army, Troop};
 
 /// Ablation: the `live.skirmish` arm of `side_owner` — without it the answer is `None`.
+/// The dead garrison's figures carry owner 0 (`BattleMan_StateDead`'s clear, `l2_sim` `stepping.rs`).
 #[test]
 fn a_skirmish_keep_flies_the_defending_realms_shield() {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
@@ -17,7 +18,9 @@ fn a_skirmish_keep_flies_the_defending_realms_shield() {
     );
     let mut live = LiveBattle::new(runner, 1, 2, 0, Some(0), 1, 1);
     live.skirmish = true;
+    live.runner.sim.figures.iter_mut().for_each(|f| f.owner = 0);
     let mut game = Game::new(1);
+    game.battle_master.begin((1, 2), l2_sim::SIDE_B, Default::default(), Default::default());
     game.kingdom.realms[2].shield_index = 4;
     game.battle = Some(Box::new(live));
     let assets = Assets::placeholder();
@@ -59,7 +62,9 @@ fn a_skirmish_tells_its_winner_that_he_won() {
         let mut live = LiveBattle::new(runner, 1, 2, 0, castle, 1, 1);
         live.skirmish = true;
         live.conclusion = Some(l2_sim::runner::Conclusion { winner, cause: End::Annihilation });
-        outcome_banner(&Game::new(1), &live)
+        let mut game = Game::new(1);
+        game.battle_master.begin((1, 2), if attacks { SIDE_B } else { SIDE_A }, Default::default(), Default::default());
+        outcome_banner(&game, &live)
     };
     assert_eq!(pair(None, true, SIDE_B), 0, "a field battle won in attack");
     assert_eq!(pair(None, false, SIDE_A), 0, "a field battle won in defence");

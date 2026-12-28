@@ -113,8 +113,8 @@ fn the_industry_toggle_groups_all_have_a_voice_that_ships() {
 ///
 /// — in three documents, by typing — it was wrong: `battle5.wav` is in the
 /// table, ships, decodes, and **cannot be reached**, because the counter that
-/// selects it is `DAT_0057A0F0`, the third battle mode `BattleKind` does not
-/// name.
+/// selects it is `DAT_0057A0F0`, a skirmish's flag, which `BattleKind` has no arm
+/// for.
 #[test]
 fn the_voice_class_is_84_percent_of_the_games_audio() {
     let Some(dir) = l2_testkit::install_dir() else {
@@ -304,8 +304,8 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_six_more() {
     );
     assert_eq!(audio.heard().len(), 56, "56 of 771 outside the voice class");
 
-    // gap in the wiring, it is `DAT_0057A0F0` being unidentified, and
-    // `BattleKind` refusing to guess at a third mode is why.
+    // gap in the wiring, it is `DAT_0057A0F0` being a skirmish's flag, and
+    // `BattleKind` having no arm for it is why.
     assert!(!audio.heard().contains(&"battle5.wav"));
 }
 

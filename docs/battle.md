@@ -437,8 +437,8 @@ as their own 4-byte blocks (92 and 93): that save holds 3 and 1.
 
 ### 4.4a The third battle mode is the **custom battle**, and its flag is `DAT_0057A0F0`
 
-**[V]** The six films `smk.md` lists as unreachable — `bat_win5/6`, `bat_los5/6`,
-`cas_win3`, `cas_los3` — hang off one branch. `Battle_CheckOutcome` (`0x00477DFC`) picks
+**[V]** The six films `bat_win5/6`, `bat_los5/6`, `cas_win3` and
+`cas_los3` hang off one branch. `Battle_CheckOutcome` (`0x00477DFC`) picks
 between **two name tables** of 16-byte slots indexed `(g_battleOutcome * 4 +
 DAT_0053F084) * 0x10`: `s_bat_win1_smk` (`0x004D9278`) when `DAT_0057A0F0` is 0 and
 `s_bat_win5_smk` (`0x004D93F8`) when it is not. `DAT_0057A0F0` is set to 1 by

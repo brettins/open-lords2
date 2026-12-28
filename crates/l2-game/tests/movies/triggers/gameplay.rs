@@ -167,14 +167,15 @@ fn a_decided_battle_plays_the_film_for_its_outcome_in_rotation() {
 }
 
 
-/// `Battle_CheckOutcome` (`00470000.c:3394-3401`) reads `s_bat_win5_smk` in a skirmish, whose armies are no campaign
-/// units here. Ablate the `skirmish` arm of `battle_films`: `cas_win1.smk`. Ablate `side_owner`'s: `sge_los1.smk`.
+/// `Battle_CheckOutcome` (`00470000.c:3394-3401`) reads `s_bat_win5_smk` in a skirmish.
+/// Ablate the `skirmish` arm of `battle_films`: `cas_win1.smk`. Ablate the one of `side_owner`: `sge_los1.smk`.
 #[test]
 fn a_won_skirmish_siege_plays_the_skirmish_films_of_a_won_siege() {
-    let (_p, a) = install!();
+    let a = Assets::placeholder();
     let (mut g, mut m) = decided(1, Some(3), l2_sim::SIDE_B);
     g.battle.as_mut().expect("decided").skirmish = true;
     g.kingdom.campaign.units = Default::default();
+    g.battle_master.begin((1, 2), l2_sim::SIDE_B, Default::default(), Default::default());
     tick(&mut m, &mut g, &a);
     assert_eq!(film_on_top(&m), Some(Film::Battle { file: "cas_win3.smk" }), "outcome 2, take 0");
 }

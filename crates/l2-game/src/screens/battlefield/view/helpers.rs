@@ -67,7 +67,7 @@ pub(crate) fn side_shield(game: &crate::Game, live: &LiveBattle, side: l2_sim::S
 }
 
 pub(crate) fn raw_shield(game: &crate::Game, live: &LiveBattle, side: l2_sim::Side) -> u8 {
-    live.men_owner(side).and_then(|o| game.kingdom.realms.get(o as usize)).map_or(0, |r| r.shield_index)
+    crate::command::side_owner(game, live, side).and_then(|o| game.kingdom.realms.get(o as usize)).map_or(0, |r| r.shield_index)
 }
 
 /// The men's sheets: `FUN_004987B7` (`0x004987B7`) indexes the asset table by the
