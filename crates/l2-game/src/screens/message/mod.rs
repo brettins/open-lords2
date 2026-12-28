@@ -282,11 +282,9 @@ impl Screen for MessageScreen {
     }
 }
 
+/// `Msg_Dismiss` (`0x00476768`).
 fn leave(ctx: &mut Ctx) -> Transition {
-    match message::dismiss(ctx.game) {
-        message::Dismissal::GameOver(_) => Transition::Replace(ScreenId::Conquest),
-        _ => Transition::Pop,
-    }
+    message::dismiss(ctx.game).end_screen().unwrap_or(Transition::Pop)
 }
 
 fn answer(ctx: &mut Ctx, prompt: Prompt, yes: bool) -> Transition {

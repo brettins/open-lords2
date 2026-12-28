@@ -19,7 +19,7 @@ fn the_clocks_expiry_closes_the_seats_open_letter() {
     let mut seen = None;
     for t in 0..3_000 {
         sim.step(Tick(t), &[]);
-        if seat_saw_expiry(&mut sim.game, &mut seen) {
+        if seat_saw_expiry(&mut sim.game, &mut seen).is_some() {
             assert_eq!(sim.game.turn_clock.remaining(), EXPIRED);
             assert!(!sim.game.messages.is_open(), "the letter stayed up");
             return;

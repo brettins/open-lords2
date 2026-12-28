@@ -85,7 +85,11 @@ impl Machine {
             self.run_turn_clock(ctx, withheld);
         } else {
             // Screen_FrameInput 0x0042FF10 force_close, per seat off the shared clock [I]
-            self.dirty |= crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen);
+            if let Some(closed) = crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen) {
+                // [D] C346: `Turn_Tick` 0x0049A010 calls `Turn_End` 0x0043AC23, which puts the map back.
+                self.letter_closed(ctx, closed);
+                self.dirty = true;
+            }
             self.dirty |= tick_gate::close_on_turn_end(&mut self.stack, ctx.game);
         }
         let mut wound = self.join_battle(ctx) || self.wind_turn(ctx, withheld);
@@ -250,7 +254,11 @@ impl Machine {
                 return false;
             }
         }
-        if t == Transition::Stay {
+        // [D] C346: a lockstep battle's prompt or report does not cover the letter, film or 0x1C that
+        // ends this seat's game. FUN_004BB978 0x004BB978 stops the original's ticks under all three [V].
+        let ending = (ctx.game.messages.is_open() && ctx.game.outcome().is_over())
+            || self.stack[depth + 1..].iter().any(|s| tick_gate::ends_the_game(s.id()));
+        if t == Transition::Stay || ending {
             return false;
         }
         self.apply_in(ctx, depth, t);

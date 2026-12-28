@@ -130,7 +130,7 @@ fn the_map_does_not_reselect_during_the_end_of_turn_fade() {
     s.update(&mut Ctx { game: &mut game, assets: &assets });
     s.animate(&mut Ctx { game: &mut game, assets: &assets });
     game.selected = 3;
-    s.fading = Some(Fading { phase: 0, status: String::new(), over: false });
+    s.fading = Some(Fading { phase: 0, status: String::new() });
     s.update(&mut Ctx { game: &mut game, assets: &assets });
     s.animate(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(game.selected, 3);

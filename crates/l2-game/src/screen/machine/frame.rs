@@ -74,7 +74,7 @@ impl Machine {
         // arm: 0x00472E46/battle-phase-swallows-messages frame
         let fighting = self.ids().iter().any(|id| matches!(id, ScreenId::Battlefield));
         if fighting && ctx.game.messages.is_open() {
-            crate::message::dismiss(ctx.game);
+            self.dismiss_letter(ctx);
             self.dirty = true;
             return;
         }
@@ -107,8 +107,22 @@ impl Machine {
                 self.push(ScreenId::Message);
             }
         } else if ctx.game.messages.is_open() {
-            crate::message::dismiss(ctx.game);
+            self.dismiss_letter(ctx);
             self.dirty = true;
+        }
+    }
+
+    /// `Msg_Dismiss` (`0x00476768`) from the frame driver.
+    fn dismiss_letter(&mut self, ctx: &mut Ctx) {
+        let closed = crate::message::dismiss(ctx.game);
+        self.letter_closed(ctx, closed);
+    }
+
+    /// [`crate::message::Dismissal::end_screen`] at the game's own depth.
+    pub(super) fn letter_closed(&mut self, ctx: &mut Ctx, closed: crate::message::Dismissal) {
+        let Some(end) = closed.end_screen() else { return };
+        if let Some(depth) = self.game_depth() {
+            self.apply_in(ctx, depth, end);
         }
     }
 
@@ -133,7 +147,8 @@ impl Machine {
         } else if ctx.game.turn_clock.tick(frame) == crate::turn_clock::Tick::Expired
             && ctx.game.messages.is_open()
         {
-            crate::message::dismiss(ctx.game);
+            // [D] C346: `Turn_End` (`0x0043AC23`) would put the map back after an ending letter.
+            self.dismiss_letter(ctx);
             self.dirty = true;
         }
         //   if (DAT_00553FC8 != 0 || (DAT_0055403C != 0 && DAT_00553018 == 0))

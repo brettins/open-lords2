@@ -59,8 +59,6 @@ fn map_click_dismiss(ctx: &mut Ctx) -> Option<Transition> {
     if !ctx.game.messages.is_open() {
         return None;
     }
-    Some(match crate::message::dismiss_unless_question(ctx.game) {
-        Some(crate::message::Dismissal::GameOver(_)) => Transition::Replace(ScreenId::Conquest),
-        _ => Transition::Stay,
-    })
+    let closed = crate::message::dismiss_unless_question(ctx.game);
+    Some(closed.and_then(|d| d.end_screen()).unwrap_or(Transition::Stay))
 }
