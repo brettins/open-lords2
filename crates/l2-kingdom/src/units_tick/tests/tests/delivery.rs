@@ -33,7 +33,7 @@ fn deliver(k: &mut Kingdom, grain: i32, cattle: i32) {
     assert!(k.campaign.units.get(id).is_none(), "unloaded");
 }
 
-/// Ablations: `ensure_pasture` in `supply::deliver`; the allocate, the crowding or the first `price` in `labour::settle`.
+/// Ablations: `ensure_pasture` in `supply::deliver`; the crowding, the `estimate` or the `redeal` in `labour::settle`.
 #[test]
 fn a_first_herd_gets_a_pasture_and_dairy_maids_at_once() {
     let mut k = town(terrain::FALLOW);
@@ -61,7 +61,7 @@ fn a_cart_of_grain_makes_no_pasture_without_cattle() {
     assert_eq!((k.counties[2].grain, k.counties[2].fields_cattle, k.counties[2].fields_fallow), (300, 0, 4));
 }
 
-/// `:3556`, the second `County_RefreshEstimates`, reads the jobs just dealt. Ablation: the last `price` in `labour::settle`.
+/// `:3556`, the second `County_RefreshEstimates`, reads the jobs just dealt. Ablation: the `estimate` in `labour::redeal`.
 #[test]
 fn the_reclamation_forecast_counts_the_men_the_delivery_put_on_it() {
     let mut k = town(terrain::FALLOW);
