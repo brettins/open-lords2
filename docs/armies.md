@@ -720,7 +720,7 @@ then re-runs `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` fo
 `Army_Create`, `Army_Tick` and `PeasantMob_Tick` on a border crossing, `Army_GarrisonApply`, `Garrison_Eject`
 (`0x00437535`), `Unit_Free` (`0x0046F0A9`: an army destroyed or merged away, a transport delivered or taken, a mob under
 30 men) and `Season_Advance`. [V] `Army_Split` (`0x00437FD7`) is not one. [V]
-(`docs/decisions.md` CNEW-recount-tail.) `PeasantMob_Tick` counts before it writes the mob's county byte (`docs/bugs.md` BNEW-mob-count).
+(`docs/decisions.md` C338.) `PeasantMob_Tick` counts before it writes the mob's county byte (`docs/bugs.md` B339).
 
 Realm `+0x81` as an alliance flag is **[I]**: it is read here as "an ally's troops eat as
 friendlies", and the diplomacy layer was not traced.

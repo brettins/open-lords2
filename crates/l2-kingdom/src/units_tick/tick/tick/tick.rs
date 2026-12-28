@@ -130,7 +130,7 @@ impl Kingdom {
         }
         if let (Some(county), Some(kind)) = (step.entered_county, self.campaign.units.get(id).map(|u| u.kind)) {
             // PeasantMob_Tick (0x00465486) recounts at 00460000.c:4132, before Unit_SetCounty (0x004ABD0F, :4134) writes `+0x10`:
-            // the mob is counted in the county it left. Army_Tick writes it first, :4088 [V]. BNEW-mob-count.
+            // the mob is counted in the county it left. Army_Tick writes it first, :4088 [V]. B339.
             let counted_in = if kind == UnitKind::PeasantMob { from } else { county };
             if kind.is_combatant() {
                 self.set_unit_county(id, counted_in);

@@ -25,5 +25,6 @@ macro_rules! sheets {
 mod layout_tests;
 mod siege_tests;
 mod flag_tests;
+mod raised_bridge_tests;
 
 
