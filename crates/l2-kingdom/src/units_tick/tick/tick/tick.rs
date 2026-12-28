@@ -189,12 +189,8 @@ impl Kingdom {
                 if u.kind == UnitKind::Transport {
                     if u.cargo_county == county {
                         let u = u.clone();
-                        crate::supply::deliver(&mut self.counties, &u);
-                        crate::field::herd_update_crowding(
-                            &self.tables,
-                            &mut self.counties[county as usize],
-                            &mut self.campaign.map,
-                        );
+                        let r = self.restore();
+                        crate::supply::deliver(&self.tables, &mut self.counties, &self.realms, &mut self.campaign.map, &u, r);
                         self.campaign.units.remove(id);
                         self.army_recount_troops();
                     }

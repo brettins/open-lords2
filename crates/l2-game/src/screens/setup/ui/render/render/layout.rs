@@ -59,6 +59,7 @@ impl SetupScreen {
             skirmish_files: Vec::new(),
             skirmish_file_top: 0,
             clock_minute: None,
+            field_picture: None,
             clock_redraw: false,
             press: crate::press::Press::new(),
             import: Default::default(),

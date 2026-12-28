@@ -24,3 +24,20 @@ fn a_tie_off_the_straight_line_takes_the_first_neighbour_in_facing_order() {
     let path = extract(&Grid::open(), &s, Pos::new(10, 10), Pos::new(12, 10));
     assert_eq!(path, vec![Pos::new(11, 11), Pos::new(12, 10)]);
 }
+
+/// `00470000.c:1126-1127` [V]: a 150th waypoint answers 150, no route. Ablation: both `path.len() >= MAX_WAYPOINTS` tests in `extract`.
+#[test]
+fn a_route_of_150_waypoints_is_no_route() {
+    for (steps, want) in [(149usize, 149), (150, 0)] {
+        // rows 0, 2, 4 joined corner to corner at alternate ends, so there is one way through
+        let mut snake = Vec::new();
+        for (row, y) in [0u8, 2, 4].into_iter().enumerate() {
+            let xs: Vec<u8> = if row % 2 == 0 { (1..78).collect() } else { (1..78).rev().collect() };
+            snake.extend(xs.iter().map(|&x| (x, y)));
+            snake.push((if row % 2 == 0 { 78 } else { 0 }, y + 1));
+        }
+        let cells: Vec<_> = snake[..=steps].iter().enumerate().map(|(n, &c)| (c, n as u16 + 1)).collect();
+        let at = |n: usize| Pos::new(snake[n].0, snake[n].1);
+        assert_eq!(extract(&Grid::open(), &field(&cells), at(0), at(steps)).len(), want);
+    }
+}

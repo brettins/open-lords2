@@ -74,7 +74,7 @@ pub fn grain_to_pasture(county: &mut County, map: &mut CampaignMap) -> Option<us
 /// pasture converts a field into one.
 ///
 /// `Merchant_Trade` (`0x004284CE`) calls it on `good == 2 && qty >= 0`, and
-/// `Transport_Deliver` on a cattle delivery.
+/// `Transport_Deliver` on any delivery to a county with `herd > 0` (`00420000.c:3548`).
 pub fn ensure_pasture(county: &mut County, map: &mut CampaignMap) {
     recount(county, map);
     if county.fields_cattle != 0 {
