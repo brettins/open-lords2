@@ -15,10 +15,10 @@ pub fn lay_out(
     // `Ai_TradeForCounty` (`0x0049E39B`) is the **first statement of each of
     // the three realm styles**, before the food cascade it pays for.
     if style.sells_first() {
-        market.trade_for_county(id, &mut counties[id], map);
+        market.trade_for_county(id, counties, map);
     }
     counties[id].purse += neutral_purse_top_up(style, &counties[id]);
-    run_buys(style, id, &mut counties[id], map, market);
+    run_buys(style, id, counties, map, market);
 
     let total = counties[id].field_total();
 

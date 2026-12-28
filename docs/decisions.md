@@ -12717,8 +12717,8 @@ install (`Game::owners`, save `VERSION` 11); each install makes a 16-byte id onc
 in `prefs.ini` (`net::InstallId`). Data only: the id is not on the wire, so a save names the
 host's realm alone; a network save loaded by one player gives every other human realm to the
 computer. (4) In game: no New Game, no Load; Quit is *Leave game* for a joiner and *End game for
-all* for the host (the menu plate is the original's 192 px; the box says "for everyone"), one
-box on `ExitConfirm_Draw`'s geometry (`0x00414790`, whose group 48 no caller reaches); the
+all* for the host (the menu plate is the original's 192 px; the box says who it ends for), one
+box on `ExitConfirm_Draw`'s geometry (`0x00414790`, whose group 48 no caller reaches; its layout is now C345); the
 host's offers *Save, then end the game*. Its yes is `Live::leave`, the existing API, and the
 title page: the other seat stops as C240 says. Escape in a network game opens the same box.
 Advanced farming no longer changes in game under lockstep: the host chose it in setup.
@@ -12730,6 +12730,15 @@ Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_
 `leave_game_closes_the_joiners_session_and_the_computer_takes_its_realm`,
 `end_game_for_everyone_stops_the_joiner` (TCP); `menubar::net_tests`, `saves::tests`,
 `saveload::tests`, `net::install::tests`, `prefs::tests`, `save::tests`.
+
+**C345 — The network leave box is laid out as the diplomacy menu. Ours.** (#495) The original asks a yes/no question in
+`Screen_ConfirmBox` (`0x0040CCFA`) with two gauntlets (`g_confirmWidgets` `0x004DD310`). `[V]` A list of choices in play is
+`Diplo_DrawScreen` (`0x00416CF3`): a name in the heading face, and in one inset a label and an arrow (`System.pl8` frame 64)
+every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414790`), which has no known caller, and its text
+and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
+besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), the chosen row in red for the
+arrow keys, and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
+the campaign's. The waiting box (C260) keeps the old frame. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
 Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`
@@ -13340,8 +13349,14 @@ Tests: `runner/movement/tests_notice.rs`, `runner/modern_castle_tests.rs`, each 
 
 **C350 — A delivered cart lays a pasture and deals the county's jobs at once (#507).**
 `Transport_Deliver` (`0x004296B5`, `00420000.c:3546-3557`) adds the cargo, calls `County_EnsurePasture` (`0x0046921D`) when the county now has any cattle, then runs `Herd_UpdateCrowding`, `Ration_Apply`, `County_RefreshEstimates`, `Labour_Allocate`, `Ration_Apply` and `County_RefreshEstimates`, and frees the cart `[V]`. Ours stopped at the crowding. The test before the pasture reads the county's herd, not the cargo, so a cart of grain also lays one for a herd with no pasture `[V]`.
-`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; our `trade::settle_county` runs `land::herd_preview` in place of `County_RefreshEstimates`, so it does not write how many people each job can use: #521.
+`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; ours: C360.
 Tests: `units_tick/tests/tests/delivery.rs`, each ablated.
+
+**C360 — A merchant's trade deals the county's jobs at once, and an AI's or unowned county's first cattle lay a pasture (#521).**
+`Merchant_Trade` (`0x004284CE`, `00420000.c:3168-3176`) calls `County_EnsurePasture` (`0x0046921D`) when cattle are bought, then the six calls of `labour::settle`, for every good and both directions `[V]`. Ours ran `land::herd_preview` in place of `County_RefreshEstimates` (`0x004485A5`), so `Labour_Allocate` dealt by the ceilings from before the trade and a first herd got no dairy maids.
+`Ai_BuyGood` (`0x004A4B12`), `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) all end in `Merchant_Trade` `[V]`. Our `CountyStall` repeats `Merchant_Trade`'s store and money lines; its cattle purchase had skipped `County_EnsurePasture`. `CountyStall` passes every county to `labour::settle`: a blacksmith's ceiling depends on his realm's other counties (`Industry_WeaponShares`, `0x0044F15B`).
+Left alone `[V]`: `Merchant_Trade` calls `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`) before the pasture; ours runs it only with the season (#540). The AI farm styles' closing estimates read the realm's stores from before its trades (#541).
+Tests: `trade/first_herd_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
 
 **C347 — A peasant mob under 30 men leaves the map (#499).**
 `PeasantMob_Tick` (`0x00465486`) opens with `if (menTotal < 0x1E)` and frees the mob with `Unit_Free` (`0x0046F0A9`), standing or walking; `Army_Tick` (`0x0046521F`) has no such test `[V]`. Ours carried the 30 in `mob_destroyed_below_men` and never read it. `Kingdom::tick_units` now tests it before the unit moves, and recounts the county troops as `0x0046F0A9` does. A revolt takes 30% of the county (`County_RaiseRevolt`, `0x004AC185`), so one in a county of fewer than 100 people leaves no mob.
@@ -13424,7 +13439,7 @@ Tests: `l2-sim/tests/castle_layout/skirmish_tests.rs`, `l2-game/tests/setup/skir
 `FUN_0042B9C4` (`0x0042B9C4`) builds the field when the page opens and on each new category, row or file. Go builds it again (`Battle_Start` `0x004778A0`, `00470000.c:3148-3157`), from the next random numbers: the same map with other grass `[V]`. Ours builds both through `SetupScreen::raise_field` from one seed, so the picture and the battle match to the cell `[D]`.
 The swap (`FUN_0043DD83`) and the handicap (`FUN_0043DAF3`) do not build it `[V]`. Our field's seed is the category and the row alone `[D]`.
 `FUN_00434174` (`0x00434174`, `00430000.c:1391-1398`) builds a picked file's field and neither loads its sheets nor clears `g_battleIsSiege`. After the castles the original's picture keeps the castle's sheets, and Go opens the castle of that row and not the file `[V]`. Ours shows and fights the file, since that is what was picked `[D]`; `docs/bugs.md` N500.
-`Battlefield_BuildCastle` ends in `Siege_RestoreCastleDamage` (`00470000.c:5344`). When the last campaign battle's county has a damaged castle, `FUN_004AEA70` (`0x004AEA70`) lays that county's cells from `castles.dat` over the field `[V]`, so a skirmish castle can show and be fought in another castle's ruins. Ours restores the scores at Go and not the cells, there or in the picture `[D]`.
+`Battlefield_BuildCastle` ends in `Siege_RestoreCastleDamage` (`00470000.c:5344`). When the last campaign battle's county has a damaged castle, `Castle_LoadRuins` (`0x004AEA70`) lays that county's cells from `castles.dat` over the field `[V]`, so a skirmish castle can show and be fought in another castle's ruins. Ours restores the scores at Go and not the cells, there or in the picture `[D]`.
 The multiplayer page 11 draws the picture too (`FUN_00420630`, `0x00420630`, `:160`) `[V]`. Ours has the lobby in that page's place and draws none `[D]`.
 Tests: `l2-game/tests/setup/skirmish_field_tests.rs`, each ablated.
 
@@ -13482,6 +13497,15 @@ either. Now `Machine::handle_event` opens no exit box while a `Confirm(_)` is on
 reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confirm_box.rs`
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
+
+**C361 — A castle damaged in one siege is still damaged in the next (#515).**
+Ours put back the six numbers of the last siege (`+0x1E4` to `+0x1F1`) and built the castle whole. `Siege_RestoreCastleDamage` (`0x004787A4`, `00470000.c:3618`) also calls `Castle_LoadRuins` (`0x004AEA70`), which lays the cells `Castle_SaveRuins` (`0x004AE968`) kept in `castles.dat`: frame and flags of all 6,400 `[V]`.
+The surfaces are worked out again from the flags, so they are not all as the battle left them: a smashed wall is open on surface 8, where `Wall_Smash` left 5 `[V]`. The field is laid after the markers are read off the whole castle and before the armies are raised `[V]`; ours does the same (`BattleRunner::deploy_on_ruins`).
+Kingdom save 42 appends the cells of each damaged castle. A 37 to 41 save has none, so a castle damaged before this change is whole at its next assault, with the scores of the last. An original `.sav` brings its own `castles.dat` block.
+`[D]` Ours drops the cells when the repair ends, to keep a save small; the original leaves a block nothing reads. A skirmish castle still takes no ruins from the campaign (C348). A network game keeps the damage too, as it did the numbers; the original records none (`FUN_004782C5`, `0x004782C5`: `!g_multiplayer`) `[V]`.
+`[D]` The original's pathfinder keeps the whole castle's heights after the restore, until `Path_BuildElevation` (`0x00471D30`) next runs; a tower ramp among the ruins runs it at once. Ours reads the ruins' heights from the start. The effect on routes was not measured.
+The marks of an engine still standing at the end come back with the cells: N515.
+Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_ones_field`, `a_castles_ruins_are_saved_and_a_version_41_save_has_none`, each ablated.
 
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:

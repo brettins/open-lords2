@@ -226,6 +226,7 @@ pub(crate) fn county_reset(id: usize) -> CountyState {
         castle_wood_owed: 0,
         castle_wood_total: 0,
         siege_scars: l2_kingdom::siege::SiegeScars::default(),
+        castle_ruins: Vec::new(),
         crop: [0; 3],
         pasture_cursor: 0,
         blight_cursor: 0,

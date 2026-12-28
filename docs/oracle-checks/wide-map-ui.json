@@ -74,10 +74,10 @@
   },
   {
    "file": "crates/l2-game/src/screens/leave.rs",
-   "line": 141,
-   "address": "0x00414790",
+   "line": 181,
+   "address": "0x00416CF3",
    "verdict": "departure",
-   "note": "Centred [D]; ExitConfirm_Draw FUN_0040914b(0x80,0xA0,0x12,9) x 128..416"
+   "note": "Centred [D]; C345 moved the box off ExitConfirm_Draw's frame to Diplo_DrawScreen's list, x 64..416"
   },
   {
    "file": "crates/l2-game/src/screens/net_wait.rs",

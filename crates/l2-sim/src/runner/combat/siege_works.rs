@@ -96,20 +96,23 @@ impl BattleRunner {
         }
     }
 
-    /// **What the last siege on this castle left** — `FUN_004787A4`
-    /// (`0x004787A4`), the **last statement but one of
-    /// `Battlefield_BuildCastle`**, so it overwrites the fresh scores
-    /// `Battle_Start` had just written.
-    ///
-    /// > **It restores the *numbers* and not the field.** The moat is water
-    /// > again, the breaches are walls again, and only the six counters carry
-    /// > over — plus the castle *level*, which `assault_castle_level` lowers on
-    /// > the campaign side. That asymmetry is the original's and it has a
-    /// > consequence worth naming: because the two accumulators come back
-    /// > non-zero, the **next** assault's `Siege_RecordCastleDamage` fires even
-    /// > if nothing new is damaged, and bills the same repair a second time on
-    /// > top of the first. `docs/bugs.md` `B84`. `[V]` on the
-    /// > round trip, `[I]` that nobody meant the double bill.
+    /// The field's half of [`Self::castle_damage`], `Castle_SaveRuins` (`0x004AE968`).
+    pub fn castle_ruins(&self) -> Vec<u8> {
+        crate::siege::read_ruins(&self.field)
+    }
+
+    /// `Castle_LoadRuins` (`0x004AEA70`), [`crate::siege::lay_ruins`], then `Path_BuildTerrainTemplate`
+    /// (`00470000.c:5345`). `[V]`
+    pub(crate) fn lay_ruins(&mut self, saved: &[u8]) {
+        for post in crate::siege::lay_ruins(&mut self.field, saved) {
+            self.file_defence_post(post);
+        }
+        self.rebuild_blocked();
+    }
+
+    /// `Siege_RestoreCastleDamage` (`0x004787A4`, `00470000.c:3611-3617`): the six numbers. The cells are
+    /// [`Self::lay_ruins`]'s. Both accumulators come back non-zero, so the next `Siege_RecordCastleDamage` bills
+    /// the same repair again: `docs/bugs.md` `B84`. `[V]`
     pub fn restore_castle_damage(&mut self, d: crate::siege::CastleDamage) {
         self.siege.moat_filled = d.moat_filled;
         self.siege.wall_damage = d.wall_damage;

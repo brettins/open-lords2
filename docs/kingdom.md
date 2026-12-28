@@ -1554,7 +1554,8 @@ iron, taking the smaller. **[D]** on the two denominators (`0x0057C904` and `0x0
 written by `FUN_0044F15B`), which were not traced.
 
 A pass on a disabled industry produces nothing, zeroes the running total at `+0x2A0`,
-decrements `+0x296` and reinstates the industry when it reaches zero.
+decrements `+0x296` and, when it reaches zero, repaints the site. It has no owner test, so
+neutral counties repair too, and it does not write the switch at `+0x297` (`00440000.c:9606-9615`) `[V]`.
 
 Weapons debit **`g_weaponCost` (`0x004D8990`)**, six `{wood, iron}` pairs:
 
@@ -2369,7 +2370,7 @@ loaded from a data file.
 | `l2_maps.dat` | the campaign map, county partition, merchant routes ([`maps.md`](formats/maps.md)) |
 | `l2.eng` | all UI text, including the strings that name the enumerations above ([`eng.md`](formats/eng.md)) |
 | `troops.eng`, `troops2.eng`, `troops3.eng`, `battles.eng` | **skirmish only** — see `battle.md` §10 |
-| `castles.dat` | sixteen 12,800-byte castle *plans*, one per county slot. Working state, not rules: `Castles_CreateFile` writes it out zeroed at the start of a new game |
+| `castles.dat` | sixteen 12,800-byte blocks, one per county slot: the frame and flags of the 6,400 cells of the county's damaged castle (`Castle_SaveRuins` `0x004AE968`, `Castle_LoadRuins` `0x004AEA70`; `battle.md` §16.1). Working state, not rules: `Castles_CreateFile` writes it out zeroed at the start of a new game |
 | `lastturn.sav`, `old_turn.sav`, `safeturn.sav`, `net1game.sav`, `testgame.sav` | state snapshots, per §0 |
 | `score.dat`, `l2.ini`, `sierra.ini`, `lords2.inf`, `l2help.hlp` | scores, settings, help |
 
