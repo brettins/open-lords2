@@ -245,6 +245,11 @@ pub enum Face {
     Eight,
     /// `Fntl2_9.pl8`, `g_fontSmall` 0x005C9A90; #276.
     Small,
+    /// `Font_10.pl8`, `&g_font10`. All nine call sites in the image are inside the jobs
+    /// plate's eight row painters, and each of those sets `g_dropShadow = 1` on entry with
+    /// `DAT_005AEA40` already clear, so [`Pen::text_in`] draws it dropped
+    /// ([`font::DROP_SHADOW_COLOUR`]). **[V]**
+    Ten,
 }
 
 /// `L2.eng` group 26, `Ui_DrawYear`'s era: index 0 *"BC"*, index 1 *"AD"*.
@@ -256,6 +261,27 @@ pub const YEAR_AD: usize = 1;
 /// `Eng_DrawString(100, g_scenarioIndex * 0x14 + g_selectedCounty, …)` (`00410000.c:412`).
 pub const COUNTY_NAME_GROUP: usize = 100;
 pub const COUNTY_NAME_STRIDE: usize = 0x14;
+pub type Transcription = [(u16, &'static [&'static str])];
+
+pub fn transcribed(table: &Transcription, group: u16, index: usize) -> &'static str {
+    let strings = table.iter().find(|(g, _)| *g == group).map_or(&[][..], |&(_, s)| s);
+    strings.get(index).copied().unwrap_or("")
+}
+
+/// `L2.eng` group 7 — index 0 *"No player"*, 1 … 4 the AI lords' titles. **[V]**
+pub const LORD_TITLE_GROUP: usize = 7;
+
+/// `Realms_AssignLords` (`0x0049CAAA`): `Eng_Seek(7, lord)`, sixteen bytes copied. **[V]**
+/// The clamp to 4 is ours **[D]**: group 7 has five strings.
+pub fn lord_title(shell: &ShellAssets, lord: u8) -> String {
+    shell.text(LORD_TITLE_GROUP, (lord as usize).min(4)).chars().take(0x10).collect()
+}
+
+/// `L2.eng` group 16 — index 0 *"No mercenaries in the army."*, then the twelve
+/// nationalities by band id. **[V]**
+pub const NATIONALITY_GROUP: usize = 16;
+/// `L2.eng` group 18 — *"Yes"*, *"No"*, *"Cancel"*. **[V]**
+pub const YES_NO_GROUP: usize = 18;
 /// `L2.eng` group 22 — the seven fertility phrases, index `(fertility + 100) / 29`.
 pub const FERTILITY_GROUP: usize = 22;
 /// `L2.eng` group 71 — castle selection and status; the first argument of all six

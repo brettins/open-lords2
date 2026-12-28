@@ -8,7 +8,7 @@ use l2_view::{text, Canvas};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::saves::{self, Entry};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screen::{Ctx, Landing, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
 
 impl SaveLoadScreen {
@@ -176,23 +176,17 @@ impl SaveLoadScreen {
         }
     }
 
-    /// Where a load lands, **read from the loader** and no longer inferred from
-    /// the block table: `FUN_004976A1` (`0x004976A1`), which `Save_Read` calls
-    /// last (`004a0000.c:5956`), sets `g_screenId = 0` (`00490000.c:3098`) and
-    /// then `if (g_battlePhase == 2) FUN_00477C89()`, whose only caller that is
-    /// and which sets `g_screenId = 0x29` (`00470000.c:3194`). `g_battlePhase`
-    /// (`0x0057C8FC`) is block **14** and is only ever 0 or 2 — seventeen
-    /// writes, `grep "g_battlePhase = "` — while `g_screenId` (`0x004EAC50`) is
-    /// in no block. `[V]`
-    fn landing(&self, ctx: &Ctx) -> Transition {
-        if ctx.game.battle.is_some() {
-            Transition::Resume(ScreenId::Battlefield)
-        } else {
-            // A battlefield left standing over a save with no battle pops
-            // itself: `BattlefieldScreen::handle`'s first statement is
-            // `if ctx.game.battle.is_none() { return Transition::Pop }`.
-            Transition::Pop
-        }
+    /// `FUN_004976A1` (`0x004976A1`), which `Save_Read` calls last (`004a0000.c:5954`): `g_screenId = 0`
+    /// (`00490000.c:3128`), then `if (g_battlePhase == 2) FUN_00477C89()` (`0x004977CF`), which sets `0x29`
+    /// (`00470000.c:3240`). `g_battlePhase` (`0x0057C8FC`) is only ever 0 or 2. Setup page 3 lands the same way:
+    /// Setup_StartGame `0x00432A82` skips `g_screenId = 0` when DAT_005AEB8C, "a game was loaded", is set. [V]
+    fn landing(ctx: &Ctx) -> Transition {
+        Transition::Resume(match ctx.game.battle.as_deref() {
+            None => Landing::Map,
+            // DAT_0057A0F0: Battle_CheckOutcome `0x00477DFC`.
+            Some(b) if b.skirmish => Landing::Skirmish,
+            Some(_) => Landing::Battle,
+        })
     }
 
     /// The load or the save itself — what `SaveLoad_Tick` does when
@@ -248,10 +242,7 @@ impl SaveLoadScreen {
                         ctx.game.chosen_gold = chosen;
                         ctx.game.music_cues = cues;
                         ctx.game.keep_prefs(prefs);
-                        if front {
-                            return Transition::Push(ScreenId::Campaign);
-                        }
-                        self.landing(ctx)
+                        Self::landing(ctx)
                     }
                     // [D] C239: a version mismatch keeps the in-game box up too.
                     Err(e) => match load_failure(&e, front) {

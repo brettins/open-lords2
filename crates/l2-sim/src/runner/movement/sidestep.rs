@@ -135,7 +135,7 @@ impl BattleRunner {
             grid.elevation[c] = cell.elevation;
         }
         // [D] CNEW-walk: `Path_BuildStepCost` (`0x00471DA6`) runs at a build, a battle's start and in `Wall_Smash` (`00490000.c:2664`); ours for each request
-        grid.step_cost = Grid::build_step_cost(&self.field.cells, self.siege.is_stone());
+        grid.step_cost = Grid::build_step_cost(&self.field.cells, self.stone_castle());
         for (c, blocked) in self.blocked.iter().enumerate() {
             if *blocked {
                 grid.blocked[c] = true;
@@ -187,8 +187,8 @@ impl BattleRunner {
             return;
         }
         match search.outcome {
-            // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man, before it reads the cost: no route, `barred` as it was `[V]`. Ours does so for a digger alone `[D]`
-            _ if digging && pathfind::chebyshev(start, dest) < 2 => {}
+            // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man, before it reads the cost: no route, `barred` as it was `[V]`
+            _ if pathfind::chebyshev(start, dest) < 2 => {}
             Outcome::Found => {
                 let mut path = pathfind::extract(&grid, &search, start, dest);
                 path.reverse(); // consumed from the end
@@ -198,19 +198,7 @@ impl BattleRunner {
                     f.barred = 0;
                 }
             }
-            // [D] ours gives the one step where the walk of `Path_LineIsClear` (`0x004710F2`) takes it: a charged cell gives none
-            Outcome::NoSearchNeeded => {
-                if let Some(cost) = grid.walk_line(start, dest) {
-                    let walked = pathfind::Search { outcome: Outcome::Found, cost };
-                    let mut path = pathfind::extract(&grid, &walked, start, dest);
-                    path.reverse();
-                    let f = &mut self.fighters[i];
-                    if !path.is_empty() {
-                        f.path = path;
-                        f.barred = 0;
-                    }
-                }
-            }
+            Outcome::NoSearchNeeded => {}
             // `00480000.c:6544-6557`: `barred + 1`, then `Path_NearestReachedNear` (`0x0047265D`)
             // and `Path_Extract` to the cell it found; a route under 150 steps is taken (`:6558`).
             Outcome::Unreachable => {
@@ -323,9 +311,8 @@ impl BattleRunner {
         // `00490000.c:44-51`: **states 4, 9 and 6 answer 1** — stepped around,
         // never pulled off the cell. 4 is `BattleMan_StateMelee`, 9
         // `BattleMan_StateFillMoat`; 6 is `BattleMan_StateAttackWall`
-        // (`0x00483A88`), which no fighter of ours holds as a state. `[D]` on
-        // that one missing row.
-        if matches!(state, State::Melee | State::FillingMoat) {
+        // (`0x00483A88`).
+        if matches!(state, State::Melee | State::FillingMoat | State::AttackingWall(_)) {
             return 1;
         }
         // `00490000.c:53-56`: `if (cur.tgX == other.tgX && cur.tgY ==

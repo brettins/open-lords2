@@ -108,14 +108,7 @@ impl Screen for SaveLoadScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
-        let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
 
         pen.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, 0);
         let heading = a.text(GROUP, self.mode.heading_index()).to_string();

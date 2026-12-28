@@ -4,6 +4,7 @@ mod stacking;
 mod occupied;
 mod merging;
 mod stops;
+mod recount;
 pub use marching::*;
 
 use super::*;

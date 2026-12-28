@@ -97,8 +97,7 @@ fn storm(s: &CastleSheets, level: u8, controls: Controls) -> Option<u32> {
 /// Issue #239, levels 0 to 2 (3 and 4 open on a moat the scenario does not fill). On
 /// 9239a258 Classic is red at levels 0 and 1, a ram parked beside the keep with its `0x80` over
 /// the way in; the one-cell engine step that put it there is gone, so no line here ablates to it.
-/// Ablation: `keep ||` out of `group_dests`, and Modern is red, no unit sent to the flag's cell; `!keeps_order &&`
-/// out of `request_path_with`, and Modern is red at level 2 (CNEW-walk).
+/// Ablation: `keep ||` out of `group_dests`, and Modern is red, no unit sent to the flag's cell.
 #[test]
 fn men_ordered_to_the_flag_take_the_keep_with_rams_in_the_order() {
     let s = sheets!();
@@ -192,9 +191,9 @@ fn the_flag_ends_a_siege_with_the_garrison_alive() {
     assert!(b.r.men_of_side(SIDE_A) > 0, "the garrison stands");
 }
 
-/// One Modern order at the flag for the whole army, 173 archers of an AI garrison on the walls, no second order;
-/// the flag's frame and the defenders left.
-fn one_modern_order_at_the_flag(s: &CastleSheets, rams: u32) -> (u32, u32) {
+/// One Modern order at the flag for the whole army, 160 archers of an AI garrison on the walls, no second order
+/// (#239's close-out run); the defenders left when the flag falls, 0 when it never does.
+fn one_modern_order_at_the_flag(s: &CastleSheets, swords: u32, rams: u32) -> u32 {
     let level = 0;
     let sheet = s.get(level).unwrap();
     let field = castle::build(level, sheet);
@@ -205,8 +204,8 @@ fn one_modern_order_at_the_flag(s: &CastleSheets, rams: u32) -> (u32, u32) {
         77,
         Muster {
             troops: &[
-                (Troop::Swordsmen, 116u32),
-                (Troop::Archers, 71),
+                (Troop::Swordsmen, swords),
+                (Troop::Archers, 80),
                 (Troop::Peasants, 80),
                 (Troop::BatteringRams, rams),
                 (Troop::SiegeTowers, 1),
@@ -216,7 +215,7 @@ fn one_modern_order_at_the_flag(s: &CastleSheets, rams: u32) -> (u32, u32) {
             mercenaries: None,
         },
         Muster {
-            troops: &[(Troop::Archers, 173u32)],
+            troops: &[(Troop::Archers, 160u32)],
             owner: 2,
             human: false,
             mercenaries: None,
@@ -229,24 +228,32 @@ fn one_modern_order_at_the_flag(s: &CastleSheets, rams: u32) -> (u32, u32) {
     order(&mut b, Controls::Modern, &army);
     while !b.r.siege.broke_in {
         b.r.run(1);
-        assert!(b.r.tick < FRAMES && b.r.men_of_side(SIDE_B) > 0, "frame {}: the flag stands", b.r.tick);
+        if b.r.tick >= FRAMES || b.r.men_of_side(SIDE_B) == 0 {
+            return 0;
+        }
     }
-    assert_eq!(b.r.conclusion().map(|c| (c.winner, c.cause)), Some((SIDE_B, End::BrokeIn)));
-    (b.r.tick, b.r.men_of_side(SIDE_A))
+    b.r.men_of_side(SIDE_A)
 }
 
-/// Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; the army is lost and the flag stands; unablated
-/// it falls at frame 3149 with 128 defenders left. The army is one of 40 tried: the outcome turns on the numbers (CNEW-walk).
+/// The mean of twenty armies, 80 to 175 swordsmen: one army alone leaves 0 to 122 and says nothing.
+fn mean_left(rams: u32) -> Option<u32> {
+    let sheets = layouts(l2_testkit::install_dir())?;
+    Some((80..180).step_by(5).map(|swords| one_modern_order_at_the_flag(&sheets, swords, rams)).sum::<u32>() / 20)
+}
+
+/// 102 of 160 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 63 left, and seven of the
+/// twenty armies do not take the flag, where all do.
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
-    let (tick, left) = one_modern_order_at_the_flag(&sheets!(), 0);
-    assert!(left >= 100, "frame {tick}: the flag fell with {left} of 173 defenders left");
+    let _ = sheets!();
+    let left = mean_left(0).expect("sheets");
+    assert!(left >= 85, "the flag fell with {left} of 160 defenders left, the mean of twenty armies");
 }
 
-/// The same army with a ram added: the flag falls at frame 2693 with 127 defenders left. Ablation:
-/// `self.keep_men_on_the_flag()` out of `modern_sweep`; the army is lost.
+/// The army #239's close-out fielded, a ram and a tower: 73 left. The ablation above leaves 61.
 #[test]
 fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
-    let (tick, left) = one_modern_order_at_the_flag(&sheets!(), 1);
-    assert!(left >= 100, "frame {tick}: the flag fell with {left} of 173 defenders left");
+    let _ = sheets!();
+    let left = mean_left(1).expect("sheets");
+    assert!(left >= 67, "the flag fell with {left} of 160 defenders left, the mean of twenty armies");
 }

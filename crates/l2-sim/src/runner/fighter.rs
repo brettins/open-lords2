@@ -9,6 +9,13 @@ impl Fighter {
         self.path.clear();
         self.route_spent = false;
     }
+    /// `BattleMan_NextPathDir` (`0x00491A34`, `00490000.c:814`) spends the waypoint when it is chosen, before
+    /// `BattleMan_TryStepDir` answers a step or a wall [V]; `onRoute` stays set until its next 8 [I]
+    pub(crate) fn spend_waypoint(&mut self) {
+        if self.path.pop().is_some() {
+            self.route_spent = self.path.is_empty();
+        }
+    }
     pub(super) fn at_target(&self) -> bool {
         (self.x, self.y) == self.target
     }

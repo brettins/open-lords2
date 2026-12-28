@@ -6,7 +6,13 @@ primary_region = "yyz"
 [build]
   dockerfile = "Dockerfile"
 
+# Without this and `proxy_proto` below the relay sees fly's proxy as every client's
+# address, and the per-address limits (#14) would hold all players to 4 codes between them.
+[processes]
+  app = "--proxy-protocol"
+
 [[services]]
+  processes = ["app"]
   internal_port = 4714
   protocol = "tcp"
   auto_stop_machines = "stop"
@@ -15,6 +21,7 @@ primary_region = "yyz"
 
   [[services.ports]]
     port = 4714
+    handlers = ["proxy_proto"]
 
 [[vm]]
   size = "shared-cpu-1x"

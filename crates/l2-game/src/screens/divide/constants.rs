@@ -20,8 +20,7 @@ pub const NOUN_BASE: usize = 0x34;
 /// group 17. The heading and the question are 17; every troop name is 8.
 pub const NOUN_GROUP: usize = 8;
 pub const TOTAL_MEN_NOUN: usize = 72;
-/// The mercenary band's nationality — group 16, indexed by the band.
-pub const GROUP_NATIONALITY: usize = 16;
+pub use crate::shell::NATIONALITY_GROUP;
 
 pub const BOX_X: i32 = 8;
 pub const BOX_Y: i32 = 0x30;

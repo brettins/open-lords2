@@ -42,7 +42,10 @@ fn raise(k: &mut Kingdom, realm: u8) -> usize {
         &mut campaign.names,
         &basket,
         Muster { realm, county: 1, happiness_cost: 0, year: *year },
+        None,
         &mut campaign.explored,
+        0,
+        l2_kingdom::conquest::Restore::NEUTRAL,
     )
     .expect("open ground round the anchor")
 }

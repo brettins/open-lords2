@@ -70,7 +70,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
             // C282, C300: the bar runs to the frame's left edge, on the map and the field.
             let left = canvas.left().min(0);
             c.draw_menu_bar_left(canvas);
-            crate::screens::siege::bevel_rect(canvas, left, 0, 0x280 - left, 0x18);
+            crate::shell::bevel_rect(canvas, left, 0, 0x280 - left, 0x18);
             // `Screen_DrawMenuBar` (`0x00419C78`): realms 1..=5 under
             // `strength != 0 && aiStep < 999`, banner at 270 + 16 * slot.
             let mut slot = 0;
@@ -93,13 +93,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
     // `Screen_DrawMenuBar` touches neither `DAT_005AEA40` nor `DAT_0058FE2C`
     // around these three, so it is the ordinary embossed body pen — the same
     // one `menubar::draw_titles` uses two lines below.
-    let pen = crate::shell::Pen {
-        assets: &ctx.assets.shell,
-        ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
-    };
+    let pen = crate::shell::Pen::for_screen(ctx);
 
     if !battle {
         // `Ui_DrawYear(g_year, 0x168, 6, 3)` — style 3 is

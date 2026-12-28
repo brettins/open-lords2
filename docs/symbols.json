@@ -1618,7 +1618,7 @@
       "section": "sound",
       "confidence": "verified",
       "signature": "undefined4 Sound_RestartSlot(int slot)",
-      "comment": "SetCurrentPosition(0) then Play, unconditionally - the other verb, and the one that does NOT drop when busy. Widget_Test (0x0040DA1E) uses it for slot 1, click3.wav, on every widget press. Slot numbers are 1-based; see Sound_PlaySlot."
+      "comment": "IDirectSoundBuffer::Stop (vtable +0x48) then Play (+0x30) - the other verb, and the one that does NOT drop when busy. Stop keeps the play position, so a slot still sounding plays on from there (inferred from DirectSound's contract; #445). Widget_Test (0x0040DA1E) uses it for slot 1, click3.wav, on every widget press. Slot numbers are 1-based; see Sound_PlaySlot."
     },
     {
       "addr": "0x004262CF",
@@ -2990,7 +2990,7 @@
       "section": "units",
       "confidence": "verified",
       "signature": "void Army_Disband(uint unit)",
-      "comment": "Releases any mercenary band, returns troops[1..6] to the realm's weapons[0..5] - troop type t maps to weapon slot t-1, the same off-by-one Levy_Init uses in the other direction - and returns the men to the county's population, its labour[8].workers and its popArmy. Then Army_Destroy, clear the garrison link, recompute the realm wage bill and re-run the labour allocator and Ration_Apply three times over. The county is the home county, or the current one when the home county has changed hands."
+      "comment": "Releases any mercenary band, returns troops[1..6] to the realm's weapons[0..5] - troop type t maps to weapon slot t-1, the same off-by-one Levy_Init uses in the other direction - and returns the men to the county's population, its labour[8].workers and its popArmy. Then Army_Destroy, clear the garrison link, recompute the realm wage bill and run Labour_Allocate, Ration_Apply and County_RefreshEstimates twice; County_RefreshEstimates also runs once before Army_Destroy. The county is the home county, or the current one when the home county has changed hands."
     },
     {
       "addr": "0x00438990",
@@ -8063,7 +8063,7 @@
       "name": "BattleMan_StateAttackWall",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Slot 6 of g_manStateTable, and it is not merely \"blocked\". A figure enters it from BattleMan_Step when BattleMan_TryStepDir returns 5, which Cell_TryEnter returns for a cell flagged 0x20 against a non-zero side - the castle wall. The handler plays the strike animation, adds 1 per frame to the rampart counter at 0x00554034 when it stands on surface 5 and to the gate counter at 0x00568DA4 otherwise, converts a rampart cell to surface 4 at 5000, breaches at 20000, and returns to `dly state` once Cell_NeighbourHasSurface finds no more wall to the north."
+      "comment": "Slot 6 of g_manStateTable, and it is not merely \"blocked\". A figure enters it from BattleMan_Step when BattleMan_TryStepDir returns 5, which Cell_TryEnter returns for a cell flagged 0x20 against a non-zero side - the castle wall. The handler plays the strike animation, adds 1 per frame to the rampart counter at 0x00554034 when it stands on surface 5 and to the gate counter at 0x00568DA4 otherwise, converts a rampart cell to surface 4 at 5000, breaches at 20000, and returns to `dly state` once none of his four neighbours holds surface 8: the three Cell_NeighbourHasSurface calls all pass his own cellOffset (0x00483BB6, 0x00483C0F, 0x00483C69), and the mapY-1 and mapX+/-1 they pass only clip."
     },
     {
       "addr": "0x00483CE1",
@@ -9040,7 +9040,7 @@
       "section": "battle",
       "confidence": "verified",
       "signature": "void Siege_LowerDrawbridge(void)",
-      "comment": "The garrison lowers its own drawbridge - battlefield button 2, FUN_0043BBE7, guarded on a siege, the local player owning army B, g_castleLevel >= 3 and the DAT_0052AF9C latch. THE GAME NAMES THE VERB ITSELF: the button's three refusals are L2.eng 110 'Sieges only!', 111 'No drawbridge!' and 157 'Drawbridge is down.', the level guard is exactly the shipped Readme's 'only the Stone and Royal castles have drawbridges', and the routine's own search is for cells flagged 0x40. It scans the 80x80 field row-major for the FIRST such cell, then writes a 7-row by 4-column patch running south and east from it - flags = 0, surface = 3, frame = DAT_004D9E18[i] (28 int32s at file offset 0xD8018, fifteen of them the filler 197), flags2 |= 1 then &= 0xE3 - and finishes with _DAT_00569588 = 1, DAT_0052AF9C = 1, both siege scores += 4, Path_BuildTerrainTemplate and Path_BuildElevation. In skirmish (DAT_0057A0F0) the level guard is replaced by DAT_004D4B18[castleIndex], which is 1 at indices 5, 6 and 9. The scan is missing a break on its outer loop; the offset is unaffected but g_foundTileX/Y are left at (0, 0x50)."
+      "comment": "The garrison lowers its own drawbridge - battlefield button 2, FUN_0043BBE7, guarded on a siege, the local player owning army B, g_castleLevel >= 3 and the DAT_0052AF9C latch. THE GAME NAMES THE VERB ITSELF: the button's three refusals are L2.eng 110 'Sieges only!', 111 'No drawbridge!' and 157 'Drawbridge is down.', the level guard is exactly the shipped Readme's 'only the Stone and Royal castles have drawbridges', and the routine's own search is for cells flagged 0x40. It scans the 80x80 field row-major for the FIRST such cell, then writes a 7-row by 4-column patch running south and east from it - flags = 0, surface = 3, frame = DAT_004D9E18[i] (28 int32s at file offset 0xD8018, fifteen of them the filler 197), flags2 |= 1 then &= 0xE3 - and finishes with _DAT_00569588 = 1, DAT_0052AF9C = 1, both siege scores += 4, Path_BuildTerrainTemplate and Path_BuildElevation. In skirmish (DAT_0057A0F0) the level guard is replaced by DAT_004D4B18[castleIndex], which is 1 at indices 5, 6 and 9 to 13. The scan is missing a break on its outer loop; the offset is unaffected but g_foundTileX/Y are left at (0, 0x50)."
     },
     {
       "addr": "0x00496D76",
@@ -9646,7 +9646,7 @@
       "section": "diplomacy",
       "confidence": "verified",
       "signature": "void Ai_BuyGoodDownTo(uint county, int qty, int good)",
-      "comment": "As Ai_BuyGood but walks the price down until the purse covers the lot instead of refusing outright."
+      "comment": "As Ai_BuyGood but, where the purse does not cover the lot, halves the quantity and tries again until it does or the lot reaches 0."
     },
     {
       "addr": "0x004A4E3D",
@@ -10175,7 +10175,7 @@
       "name": "Mercenary_Release",
       "section": "units",
       "confidence": "verified",
-      "comment": "Removes an army's mercenary band: subtracts its men from +0x168, clears the three fields and frees the band for hire again. Used on disband, by bankruptcy stage 1, and by Unit_Free (0x0046F0A9), which Army_Destroy calls: every army that dies frees its band.",
+      "comment": "Removes an army's mercenary band: subtracts its men from +0x168, clears the three fields and frees the band for hire again. Used on disband, by bankruptcy stage 1, by Battle_AutoResolve (0x004AAD07) on the loser, and by Unit_Free (0x0046F0A9), which Army_Destroy calls: every army that dies frees its band.",
       "signature": "void Mercenary_Release(int unit)"
     },
     {
@@ -10286,7 +10286,7 @@
       "name": "Army_RecountCountyTroops",
       "section": "units",
       "confidence": "verified",
-      "comment": "Zeroes county +0x198 and +0x19C for all 16 counties, then adds every non-garrisoned type-1 or type-2 unit's men to the friendly or enemy total of the county it stands in (an ally, by realm +0x81, counts friendly), and re-runs Ration_Apply for every county.",
+      "comment": "Zeroes county +0x198 and +0x19C for all 16 counties, then adds every non-garrisoned type-1 or type-2 unit's men to the friendly or enemy total of the county it stands in (an ally, by realm +0x81, counts friendly), and re-runs Ration_Apply, Grain_LabourEstimate and Herd_LabourEstimate for every county.",
       "signature": "void Army_RecountCountyTroops(void)"
     },
     {
@@ -11316,7 +11316,7 @@
       "name": "g_troopStrengthWeight",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Seven ints, the autocalc strength weight of one soldier by troop type: peasant 2, crossbowman 16, maceman 8, swordsman 13, pikeman 9, archer 13, knight 22. Used only for army strength comparisons, not by the real-time battle."
+      "comment": "Eleven ints, the autocalc strength weight of one soldier by troop type: peasant 2, crossbowman 16, maceman 8, swordsman 13, pikeman 9, archer 13, knight 22, then the four engines 100, 100, 100, 150, which only Skirmish_FillArmies reaches. Used only for army strength comparisons, not by the real-time battle."
     },
     {
       "addr": "0x004D4CA8",
@@ -11498,7 +11498,7 @@
       "name": "g_unitWalkFrames",
       "section": "units",
       "confidence": "verified",
-      "comment": "Eight i32 walk-cycle frame offsets, 0,1,2,1,0,1,2,1 - a ping-pong over three frames, added to the unit sprite base."
+      "comment": "Sixteen i32 walk-cycle frame offsets, 0,1,2,1 four times - a ping-pong over three frames, added to the unit sprite base. Army_Tick and PeasantMob_Tick index it by unit +0x1B unmasked."
     },
     {
       "addr": "0x004D6AB8",

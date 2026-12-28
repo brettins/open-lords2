@@ -1,6 +1,7 @@
 
 mod battle;
 mod codec;
+mod skirmish;
 use codec::*;
 pub(crate) use codec::{decode_report, encode_report};
 
@@ -20,7 +21,7 @@ use crate::screens::setup::MAP_COUNT;
 
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
-pub const VERSION: u32 = 13;
+pub const VERSION: u32 = 14;
 
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
@@ -140,6 +141,7 @@ pub fn encode_anonymous(game: &Game) -> Vec<u8> {
 fn seal(game: &Game, owners: &[(u8, crate::net::InstallId)], kingdom: Vec<u8>) -> Vec<u8> {
     let mut prefix = Canonical::recording();
     encode_prefix(game, owners, &mut prefix);
+    skirmish::encode(game, &mut prefix);
     let prefix = prefix.finish().bytes.expect("a recording encoder keeps its bytes");
 
     let mut out = Vec::with_capacity(HEADER_LEN + prefix.len() + kingdom.len() + 8);
@@ -175,6 +177,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
 
     let mut reader = Reader::new(&body[..header.prefix_len]);
     let mut game = decode_prefix(&mut reader, kingdom, header.version)?;
+    skirmish::decode(&mut reader, &mut game, header.version)?;
     reader.finish()?;
     if world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < 38) {
         offers_from_the_queue(&mut game);
@@ -192,10 +195,10 @@ fn offers_from_the_queue(game: &mut Game) {
 }
 
 /// **`FUN_004976A1` (`0x004976A1`)** — what `Save_Read` (`0x004ADFE6`) runs once
-/// the blocks are read, `004a0000.c:5956`, and the answer to where a load lands:
-/// `g_screenId = 0` (`00490000.c:3098`), then `if (g_battlePhase == 2)
+/// the blocks are read, `004a0000.c:5954`, and the answer to where a load lands:
+/// `g_screenId = 0` (`00490000.c:3128`), then `if (g_battlePhase == 2)
 /// FUN_00477C89()`, whose **only caller** this is and which sets
-/// `g_screenId = 0x29` (`00470000.c:3194`). `g_screenId` (`0x004EAC50`) is in no
+/// `g_screenId = 0x29` (`00470000.c:3240`). `g_screenId` (`0x004EAC50`) is in no
 /// block — `node tools/kingdom/savedump.js layout`, 225 blocks — so the pair of
 /// `g_battlePhase` (block 14) tests is the whole rule. `[V]`
 ///
@@ -204,9 +207,9 @@ fn offers_from_the_queue(game: &mut Game) {
 /// [`l2_sim::BattleRunner::decode`] already does from the decoded field.
 ///
 /// `[D]` on `DAT_0057C910` (`00470000.c:3212-3218`, block 202): it is
-/// `(uint)(1 < g_castleLevel)` and we hold no such word — `SiegeState::is_stone` and
-/// `l2_sim::castle::builder` derive it where they need it, from the
-/// level recomputed here.
+/// `(uint)(1 < g_castleLevel)` and we hold no such word —
+/// `l2_sim::BattleRunner::stone_castle` derives it from the level recomputed here, or in a
+/// skirmish from the list row (`0x004D4B58`).
 pub fn resume(game: &mut Game) {
     // `DAT_0055403C = 0; DAT_005440C8 += 10; _DAT_00568D9C = …` —
     // `00490000.c:3110-3112`, the load's ten-second grace on the turn clock.

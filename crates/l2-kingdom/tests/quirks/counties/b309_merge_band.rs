@@ -1,4 +1,5 @@
 use super::*;
+use l2_kingdom::conquest::Restore;
 use l2_kingdom::county::MAX_COUNTIES;
 use l2_kingdom::mercenary::MercenaryBands;
 use l2_kingdom::realm::MAX_REALMS;
@@ -23,7 +24,7 @@ fn merged(quirks: Quirks) -> (usize, Units, MercenaryBands) {
     let mut b = bands.band_raw(1);
     b.hired_by = from as u16;
     bands.set_band_raw(1, b);
-    combine(T, &mut counties, &mut units, &mut realms, &mut ArmyNames::new(), &mut bands, into, from, 0, quirks)
+    combine(T, &mut counties, &mut units, &mut realms, &mut ArmyNames::new(), &mut bands, into, from, 0, Restore { quirks, ..Restore::NEUTRAL })
         .expect("a merge");
     (into, units, bands)
 }

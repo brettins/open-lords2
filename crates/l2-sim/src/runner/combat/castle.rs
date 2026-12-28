@@ -3,6 +3,7 @@ use super::*;
 use super::siege_works::*;
 use super::melee::*;
 use super::super::*;
+use crate::Resume;
 
 impl BattleRunner {
     /// A man's step at a castle cell, `Cell_TryEnter` `0x00490A44` `00490000.c:287-303`:
@@ -31,7 +32,14 @@ impl BattleRunner {
             if self.fighters[i].side == SIDE_A {
                 return false;
             }
-            self.batter(i);
+            // `BattleMan_Step` 0x0048F1DD 00480000.c:6436-6440: `delayState = state; state = 6`, and the
+            // first hit falls on the next frame [V]. The walk pose is BattleMan_StateWalk's, `:1357`.
+            // [D] `:1357` walks him in his old `dirc` and `:6439` turns `dirc2` alone; we carry one facing, already turned
+            self.fighters[i].spend_waypoint();
+            let sim = self.fighters[i].sim;
+            let from = Resume::from_state(self.sim.figures[sim].state);
+            self.sim.figures[sim].state = State::AttackingWall(from);
+            self.march(i, true);
             return true;
         }
         if cell.flags & FLAG_KEEP != 0 {
@@ -44,10 +52,16 @@ impl BattleRunner {
         false
     }
 
-    /// `BattleMan_StateAttackWall` (`0x00483A88`): `role = 1` (`00480000.c:1556`),
+    /// `BattleMan_StateAttackWall` (`0x00483A88`), state 6: `role = 1` (`00480000.c:1556`),
     /// `Anim_StrikeA2`, the counters of [`crate::siege::strike_wall`], and
     /// `FUN_0049694F(mapX, mapY, 4)`, `Wall_Smash`, centred on the attacker. C100.
-    pub(crate) fn batter(&mut self, i: usize) {
+    ///
+    /// He leaves for `resume` when no cell beside him is wall (`:1578-1589`). All three
+    /// `Cell_NeighbourHasSurface` (`0x00496F72`) calls pass his own `cellOffset` (`0x00483BB6`,
+    /// `0x00483C0F`, `0x00483C69`), so they read his own four neighbours and `mapY - 1`,
+    /// `mapX +/- 1` only clip `[V]`. A wall met corner to corner is hit once, then he steps again.
+    /// `[D]` one call for the three: their clips differ only in the field's outermost rows and columns.
+    pub(crate) fn batter(&mut self, i: usize, resume: Resume) {
         let standing =
             self.field.cells[self.fighters[i].y as usize * DIM + self.fighters[i].x as usize].surface;
         let blow = crate::siege::strike_wall(&mut self.siege, standing, false);
@@ -56,6 +70,10 @@ impl BattleRunner {
         let facing = self.fighters[i].facing;
         self.strike(i, facing);
         self.wall_blow(i, blow, false);
+        let (x, y) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
+        if !crate::fire::neighbour_has_surface(&self.field, x, y, crate::siege::SURFACE_WALL) {
+            self.sim.figures[sim].state = resume.state();
+        }
     }
 
     /// `BattleMan_StateRamGate` (`0x00484A0C`, `00480000.c:1909-1941`), state 14: `FUN_0048895E`,

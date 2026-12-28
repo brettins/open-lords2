@@ -8,6 +8,8 @@ mod seasonal;
 pub use seasonal::*;
 mod holdings;
 pub use holdings::*;
+#[cfg(test)]
+mod castle_tests;
 
 use super::*;
 

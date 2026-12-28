@@ -240,13 +240,7 @@ impl Screen for InfoScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
         let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         let l = self.layout(ctx);
         let b = l.box_at();
         pen.window(canvas, b.x, b.y, b.w / 16, b.h / 16, 0);

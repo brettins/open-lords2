@@ -95,13 +95,7 @@ impl MapScreen {
                 Some(c) => c.draw_box(canvas, dx, 412, 30 - dx / 16, 4, 0),
                 None => widget::panel(canvas, ink, Rect::new(dx, 412, 480 - dx, 64)),
             }
-            let pen = crate::shell::Pen {
-                assets: &ctx.assets.shell,
-                ink,
-                chrome: ctx.assets.chrome.as_ref(),
-                shadow: Some(font::SHADOW),
-                caps: None,
-            };
+            let pen = crate::shell::Pen::for_screen(ctx);
             // `DAT_0058FE2C = 1` over the three heading draws.
             let caps = pen.drop_caps();
             let face = crate::shell::Face::Heading;

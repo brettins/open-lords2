@@ -51,11 +51,7 @@ impl Sowing {
 ///
 /// `Grain_Sow` (`0x0044CFE1`) is called for its return value and is otherwise
 /// pure but for [`County::sow_shortfall`] (`+0x1A7`), which it writes here as
-/// from every other caller. Nothing reads that flag between this write and the
-/// sowing that overwrites it, so the write is faithful rather than load-bearing
-/// — the argument [`crate::land::grain::sow_seed`] records for the labour
-/// estimate. **`[V]`** on the reservation, **`[D]`** on the flag being
-/// unobservable.
+/// from every other caller `[V]`. The labour estimate's own writes are left out: #472.
 pub fn seed_reserved(t: &Tables, county: &mut County, sowing: Sowing) -> i32 {
     if sowing.season != Some(Season::Winter) {
         return 0;

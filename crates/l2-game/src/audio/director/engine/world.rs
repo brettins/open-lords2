@@ -5,11 +5,13 @@ impl Director {
     /// (`0x00497CED`) list no `Sound_RestartSlot` among their calls (`dossier.js`); slot 3's six
     /// are `00460000.c:4562`, `:5629`-`:5667`, `:5699`. `FUN_0049B973`, the network resync, is a
     /// caller of `Save_Read`. Issues #285, #178.
-    pub(super) fn meet_the_world(&mut self, game: &crate::Game) {
+    pub(super) fn meet_the_world(&mut self, audio: &mut Audio, game: &crate::Game) {
         if self.worlds == game.worlds {
             return;
         }
         self.worlds = game.worlds;
+        // `Sound_LoadBank`: `FUN_004976A1` `00490000.c:3143`, `:3146`; `Game_NewGame` `:3389`. [V] #445
+        audio.free_slots();
         self.terrain.clear();
         self.tiles.clear();
         self.weapons.clear();

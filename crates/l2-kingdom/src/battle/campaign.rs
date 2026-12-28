@@ -144,7 +144,7 @@ pub fn return_to_campaign(
         }
         out.loser_siege_lifted = true;
     } else {
-        crate::unit::destroy(t, units, counties, realms, names, bands, loser, difficulty);
+        crate::unit::destroy(t, units, counties, realms, names, bands, loser, difficulty, restore);
         out.loser_destroyed = true;
     }
     out
@@ -210,6 +210,7 @@ pub fn disband_defence(
     bands: &mut MercenaryBands,
     id: usize,
     difficulty: u8,
+    restore: crate::conquest::Restore,
 ) -> i32 {
     let Some(unit) = units.get(id) else { return 0 };
     match unit.defence_mark {
@@ -220,7 +221,7 @@ pub fn disband_defence(
                 c.population += men;
                 c.army += men;
             }
-            crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty);
+            crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty, restore);
             men
         }
         _ => {
@@ -243,14 +244,15 @@ pub fn return_defences(
     names: &mut ArmyNames,
     bands: &mut MercenaryBands,
     difficulty: u8,
+    restore: crate::conquest::Restore,
 ) {
     for id in 1..=crate::unit::MAX_UNIT_ID {
         if !units.get(id).is_some_and(|u| u.kind == crate::unit::UnitKind::Army) {
             continue;
         }
-        disband_defence(t, counties, realms, units, names, bands, id, difficulty);
+        disband_defence(t, counties, realms, units, names, bands, id, difficulty, restore);
         if units.get(id).is_some_and(|u| u.county > STRAY_COUNTY_LIMIT) {
-            crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty);
+            crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty, restore);
         }
     }
 }

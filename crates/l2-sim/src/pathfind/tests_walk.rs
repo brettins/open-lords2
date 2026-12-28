@@ -1,5 +1,5 @@
 use super::*;
-use crate::siege::{SiegeState, FLAG_DRAWBRIDGE, FLAG_WALL, SURFACE_BAILEY};
+use crate::siege::{FLAG_DRAWBRIDGE, FLAG_WALL, SURFACE_BAILEY};
 use crate::terrain::Cell;
 
 const CUP: [(u8, u8); 8] = [(11, 8), (12, 8), (13, 8), (13, 9), (13, 10), (13, 11), (12, 11), (11, 11)];
@@ -64,13 +64,4 @@ fn a_stone_castle_charges_bailey_diagonal_to_a_step_up() {
     let cost = Grid::build_step_cost(&cells, true);
     let charged: Vec<usize> = (0..CELLS).filter(|&c| cost[c] == 4).collect();
     assert_eq!(charged, [19 * DIM + 29, 19 * DIM + 31, 21 * DIM + 29, 21 * DIM + 31]);
-}
-
-/// `DAT_0057C910`: `g_castleLevel >= 2` (`00470000.c:3258-3265`), or `DAT_004D4B58[row]`. Ablations: `>= 3`; the
-/// skirmish arm.
-#[test]
-fn a_skirmish_castle_is_stone_by_its_row() {
-    let stone = |level, skirmish| SiegeState { skirmish, ..SiegeState::castle(level) }.is_stone();
-    assert_eq!([0, 1, 2, 3, 4].map(|l| stone(l, false)), [false, false, true, true, true]);
-    assert_eq!([0, 1, 2, 3, 4].map(|l| stone(l, true)), [false, false, false, false, true]);
 }

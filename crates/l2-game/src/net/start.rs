@@ -113,16 +113,11 @@ pub fn adopt_map(assets: &mut Assets, start: &Start) -> Result<bool, String> {
 /// `Player_SetHuman` (`0x0049BAE9`) per seat, with its roster name; the rest
 /// `Eng_Seek(7, lord)`, sixteen bytes — as `SetupScreen::name_the_lords`.
 fn name_the_lords(game: &mut Game, assets: &Assets, start: &Start, seats: &[(PlayerSlot, u8)]) {
-    use crate::screens::setup::LORD_TITLE_GROUP;
     for realm in 0..MAX_REALMS {
         let seated = seats.iter().find(|&&(_, r)| r as usize == realm);
         let name: String = match seated.and_then(|&(s, _)| start.roster.get(s)) {
             Some(p) => p.name.chars().take(PLAYER_NAME_LEN).collect(),
-            None => {
-                let lord = game.kingdom.realms[realm].lord as usize;
-                let title = assets.shell.text(LORD_TITLE_GROUP, lord.min(4));
-                title.chars().take(0x10).collect()
-            }
+            None => crate::shell::lord_title(&assets.shell, game.kingdom.realms[realm].lord),
         };
         game.player_names[realm] = PlayerName::new(&name);
     }

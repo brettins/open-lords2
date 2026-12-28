@@ -1,0 +1,111 @@
+{
+  "reviewed": "520b8c8ae598f7971e7116862d8ab8652955bf53",
+  "date": "2026-12-27",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/pathfind/grid.rs",
+      "line": 62,
+      "address": "0x0047095E",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/pathfind/grid.rs",
+      "line": 62,
+      "address": "0x004710F2",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/pathfind/search_part.rs",
+      "line": 105,
+      "address": "0x00472392",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 185,
+      "address": "0x00472392",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/closing.rs",
+      "line": 54,
+      "address": "0x00484BF9",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/closing.rs",
+      "line": 58,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/mod.rs",
+      "line": 173,
+      "address": "0x00489B8D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 106,
+      "address": "0x00489B8D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 284,
+      "address": "0x00484BF9",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 294,
+      "address": "0x004972F9",
+      "verdict": "departure",
+      "note": "[D] an enemy man is met on the first step after an order, where +0x18D hides him (00490000.c:2959); reason given: it decides how men leave a melee, outside #438"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 320,
+      "address": "0x004832EA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 331,
+      "address": "0x004972F9",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 332,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 356,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/save.rs",
+      "line": 125,
+      "address": "0x004912EC",
+      "verdict": "departure",
+      "note": "[D] ours: save layout, just_ordered in bit 7 of the polar byte"
+    }
+  ]
+}

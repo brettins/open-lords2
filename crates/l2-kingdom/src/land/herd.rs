@@ -217,9 +217,18 @@ pub fn herd_season_tick(t: &Tables, county: &mut County, season: u8, season_next
     county.herd += births - deaths;
     county.herd = county.herd.max(0);
     county.herd_crowding = herd_crowding(t, county.herd, county.fields_cattle);
-    herd_preview(t, county, season_next);
+    herd_estimate(t, county, season_next);
 }
 
+/// `Herd_LabourEstimate` (`0x0044DD4D`) whole: [`herd_labour_estimate`] stored in labour record 1, and [`herd_preview`]. `[V]`
+pub fn herd_estimate(t: &Tables, county: &mut County, season_next: u8) {
+    if county.pop_band != 0 {
+        let herd = herd_labour_estimate(t, county, season_next);
+        county.labour_wanted[crate::tables::JOB_CATTLE_FARMING] = herd.wanted;
+        county.labour_useful[crate::tables::JOB_CATTLE_FARMING] = herd.useful;
+    }
+    herd_preview(t, county, season_next);
+}
 
 /// `Herd_LabourEstimate` (`0x0044DD4D`) — the **cattle** floor *and* ceiling.
 ///

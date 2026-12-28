@@ -194,16 +194,18 @@ pub fn build_tick(
 
     let repaired = county.castle_degraded == crate::siege::CASTLE_DEGRADED_DAMAGED;
     let free_archers = if repaired { 0 } else { free_garrison_archers(t, county) };
-    county.castle_degraded = 0;
-    // `Castle_BuildTick` (`0x004508DE`) ends the degraded branch with
-    // `castleDegraded = 0; Labour_ToggleIndustryShare(county, 3, 0)` — the
-    // builders go back to the fields the moment the castle tops out. `[V]`
-    // It does not write `+0x1B0`; we clear the switch with it so the flag and
-    // the share agree, which `Industry_ToggleFromMap` assumes. `[I]`
-    crate::labour::toggle_industry_share(county, crate::tables::JOB_CASTLE_BUILDING, false);
-    county.castle_switch = false;
     out.push(Message::CastleBuilt { county: id, castle_type: county.castle_type });
     Some(CastleComplete { free_archers, repaired })
+}
+
+/// `Castle_BuildTick` (`0x004508DE`) ends the degraded branch with `castleDegraded = 0;
+/// Labour_ToggleIndustryShare(county, 3, 0)`, after the free garrison is raised (`00450000.c:349-364`). `[V]`
+/// It does not write `+0x1B0`; the switch is cleared too, so it agrees with the share, which
+/// `Industry_ToggleFromMap` assumes. `[I]`
+pub fn finish_castle(county: &mut County) {
+    county.castle_degraded = 0;
+    crate::labour::toggle_industry_share(county, crate::tables::JOB_CASTLE_BUILDING, false);
+    county.castle_switch = false;
 }
 
 /// `Castle_RaiseFreeGarrison` (`0x004A551B`) — how many archers a finished

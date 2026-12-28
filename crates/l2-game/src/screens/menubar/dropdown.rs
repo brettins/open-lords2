@@ -86,6 +86,9 @@ impl DropdownScreen {
             Item::About => Transition::Replace(ScreenId::About),
             // C315: ours, as `Item::LeaveGame` is; `Menu_OpenDropdown` has no sixth Options record.
             Item::Experience => Transition::Replace(ScreenId::Experience(false)),
+            // Issue 205: ours, as `Item::Experience` is.
+            // arm: ours/battle-keys-open left-press
+            Item::BattleKeys => Transition::Replace(ScreenId::BattleKeys),
             // C257: `Menu_Quit`'s place in a network game, its own box.
             Item::LeaveGame | Item::EndGame => Transition::Replace(ScreenId::Leave),
         }
@@ -160,14 +163,8 @@ impl Screen for DropdownScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let ink = &ctx.assets.ink;
         let t = titles(ctx);
-        let pen = crate::shell::Pen {
-            assets: &ctx.assets.shell,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            // `FUN_0040C725`'s else arm: `Eng_DrawString(…, &g_fontBody, 0x3f)`, embossed.
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        // `FUN_0040C725`'s else arm: `Eng_DrawString(…, &g_fontBody, 0x3f)`, embossed.
+        let pen = crate::shell::Pen::for_screen(ctx);
         // `FUN_0040C725`'s picked arm: `DAT_005aea40 = 1; FUN_004b414a(…);
         // Eng_DrawString(…, 0x18); DAT_005aea40 = 0;` — flat. [V]
         let flat = crate::shell::Pen { shadow: None, ..pen };

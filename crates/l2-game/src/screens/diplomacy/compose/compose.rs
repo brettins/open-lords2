@@ -260,7 +260,6 @@ impl Screen for ComposeScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let ink = &ctx.assets.ink;
         let a = &ctx.assets.shell;
         let me = ctx.game.player;
         // **[V]** Each of the three painters brackets everything it draws in
@@ -270,13 +269,7 @@ impl Screen for ComposeScreen {
         // is neither `0x1C` nor `0x1F`, so `Ui_DrawText`'s shadow pair is the
         // ordinary [`font::SHADOW`]. Both facts are `docs/screens-county.md`
 // §4.4's four emboss details, applied.
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: Some(1),
-        };
+        let pen = Pen::for_screen(ctx).drop_caps();
         let name = lord_name(ctx, self.target);
 
         match self.kind {

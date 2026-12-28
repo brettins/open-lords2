@@ -138,10 +138,3 @@ pub const LEVY_AUTO_EQUIP_ROUNDS: i32 = 50;
 
 pub const ARMY_SIZE_CLASS_MAX: [i32; 2] = [300, 600];
 
-/// `g_unitWalkFrames` (`0x004D6A78`) — the walk-cycle ping-pong `Army_Tick`
-/// adds to the sprite bank. **Sixteen entries**, `0,1,2,1` four times over:
-///
-/// `0x004D6A78 + 64` is `0x004D6AB8`, where a different table (0,1,2,3…)
-/// begins, which is what fixes the length.
-pub const UNIT_WALK_FRAMES: [i32; 16] = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1];
-

@@ -105,6 +105,8 @@ pub enum ScreenId {
     Movie(crate::movie::Film),
     /// Ours [D]: the help viewer standing in for `WinHelpA`. See [`crate::screens::help`].
     Help,
+    /// Ours, issue 205. [`crate::screens::battle_keys`].
+    BattleKeys,
     Index,
 }
 
@@ -141,14 +143,32 @@ pub enum Transition {
     /// it, because the original has no stack to leave it on: `g_screenId` is one
     /// byte.
     Goto(ScreenId),
-    /// [`Goto`] that **keeps what is underneath**: the screen if the stack
-    /// already holds it, otherwise in the place of the screen that asked.
-    ///
-    /// A load is the case. `g_battlePhase` (`0x0057C8FC`) is save block **14**
-    /// and `g_screenId` (`0x004EAC50`) is in no block at all, so the original
-    /// restores *whether a battle is running* and not *which screen was open* —
-    /// and it has no stack to clear or to leave a duplicate on.
-    Resume(ScreenId),
+    /// A load: the screens of the game it read, in place of the old game's. `g_battlePhase`
+    /// (`0x0057C8FC`) is save block **14** and `g_screenId` (`0x004EAC50`) is in no block, so the original
+    /// restores *whether a battle is running* and not *which screen was open*. [V]
+    Resume(Landing),
+}
+
+/// Where the loader `FUN_004976A1` (`0x004976A1`) leaves a save, as our stack holds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Landing {
+    /// `g_battlePhase == 0`: screen 0.
+    Map,
+    /// `g_battlePhase == 2`: `0x29`, whose end is the map.
+    Battle,
+    /// `0x29` with `DAT_0057A0F0` (save block 201) set: Battle_CheckOutcome `0x00477DFC` ends it on
+    /// `0x2E` with `g_appPhase` 2, the front end, so no map goes under it. [V]
+    Skirmish,
+}
+
+impl Landing {
+    pub fn screens(self) -> &'static [ScreenId] {
+        match self {
+            Landing::Map => &[ScreenId::Campaign],
+            Landing::Battle => &[ScreenId::Campaign, ScreenId::Battlefield],
+            Landing::Skirmish => &[ScreenId::Battlefield],
+        }
+    }
 }
 
 pub struct Ctx<'a> {
@@ -237,6 +257,7 @@ impl ScreenId {
             ScreenId::Tip => Box::new(crate::screens::tip::TipScreen::new()),
             ScreenId::Movie(film) => Box::new(crate::screens::movie::MovieScreen::new(film)),
             ScreenId::Index => Box::new(crate::screens::index::IndexScreen::new()),
+            ScreenId::BattleKeys => Box::new(crate::screens::battle_keys::BattleKeysScreen),
             ScreenId::Help => Box::new(crate::screens::help::HelpScreen::new()),
         }
     }

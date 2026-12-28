@@ -108,3 +108,26 @@ fn an_ai_garrison_with_another_mission_is_dispatched_like_a_field_army() {
     let u = k.campaign.units.get(g).expect("the garrison");
     assert_eq!((u.mission, u.garrison_county()), (Mission::SEEK_ENEMY, 1));
 }
+
+/// `Ai_MissionJoinGarrison` (`0x004A6270`) with no castle to join calls `Army_Disband`
+/// (`0x00438681`), which takes the county stood in when home is lost, whoever owns it [V] #463.
+/// Its ablation: `disband_county(..)?` in place of `receiving_county` in `divide::disband`.
+#[test]
+fn an_ai_army_with_no_castle_and_no_county_of_its_own_disbands_where_it_stands() {
+    for holder in [0, 2] {
+        let mut k = kingdom();
+        k.counties[1].owner = 2;
+        k.counties[2].owner = holder;
+        k.counties[2].population = 500;
+        let a = army(&mut k, 1, (30, 30), 150);
+        let u = k.campaign.units.get_mut(a).expect("the army");
+        u.mission = Mission::JOIN_GARRISON;
+        u.county = 2;
+
+        let report = k.run_ai_move_armies(1);
+
+        assert_eq!(report.disbanded, vec![a]);
+        assert!(k.campaign.units.get(a).is_none(), "off the map");
+        assert_eq!((k.counties[1].population, k.counties[2].population), (2_000, 650));
+    }
+}

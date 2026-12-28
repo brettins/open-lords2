@@ -68,7 +68,7 @@ impl BattleRunner {
     ///
     /// // arm: 0x00496B9F/lower-drawbridge left-press
     pub fn lower_drawbridge(&mut self) -> bool {
-        if !self.siege.is_siege {
+        if !self.siege.is_siege || !self.drawbridge_lowers() {
             return false;
         }
         let Some(_anchor) = crate::siege::lower_drawbridge(&mut self.field, &mut self.siege) else {

@@ -5,6 +5,7 @@ mod isolation;
 use isolation::*;
 mod ui;
 use ui::*;
+mod skirmish;
 mod speed;
 mod autosave;
 mod battle;
@@ -12,6 +13,7 @@ mod original_battle;
 
 
 
+mod older_prefix;
 mod older_world;
 mod view;
 mod garrison_link;

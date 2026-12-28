@@ -42,6 +42,7 @@ fn pair(a_troop: Troop, b_troop: Troop, gap: u8) -> BattleRunner {
             polar: 0,
             hand: 0,
             route_spent: false,
+            just_ordered: false,
             corpse: 0,
             delay: 0,
             tg2: (0, 0),
@@ -229,6 +230,8 @@ fn a_man_hitting_a_wall_takes_the_attacking_role() {
     r.field.cells[dst].flags |= crate::siege::FLAG_WALL;
     r.field.cells[y as usize * DIM + x as usize].surface = crate::siege::SURFACE_BAILEY;
     assert!(r.strike_castle(1, dst), "the wall arm did not run");
+    assert_eq!(r.fighters[1].anim, Motion::Walking, "state 6 swings from the next frame, 00480000.c:6438");
+    r.step_one(1);
     assert_eq!(r.sim.figures[sim].role, crate::Role::Attacking);
     assert_eq!(r.fighters[1].anim, Motion::Attacking);
 }

@@ -204,7 +204,7 @@ impl Screen for ConfirmScreen {
         "Confirm - screen 0x1E".into()
     }
 
-    /// C282: lords2-hd re-centres it. `[V]` all 14 `Ui_OpenConfirm` (`0x0040E6F2`) callers pass
+    /// C282: lords2-hd re-centres it. `[V]` all 13 `Ui_OpenConfirm` (`0x0040E6F2`) calls pass
     /// (0xA0, 0xA0): 004a0000.c:3853-3869, 00430000.c:1205, 1497, 4008, 4081, 6275, 6743, 6746, 6882.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred
@@ -332,8 +332,7 @@ mod tests {
         b.skirmish = true;
         let mut game = crate::Game::new(1);
         game.battle = Some(Box::new(b));
-        let mut mustered = [0i16; 11];
-        mustered[0] = 20;
+        let mustered = crate::screens::ratings::Snapshot::of([20, 0, 0, 0, 0, 0, 0]);
         game.battle_master.begin((1, 2), l2_sim::SIDE_B, mustered, mustered);
         let assets = crate::game::Assets::placeholder();
         let mut ctx = Ctx { game: &mut game, assets: &assets };

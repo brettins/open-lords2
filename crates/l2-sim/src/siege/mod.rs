@@ -104,7 +104,7 @@ pub const FLAG_KEEP: u8 = 0x08;
 // | 10, 0x11 | the oil and fire effects | burning |
 
 /// the handler keeps swinging while `Cell_NeighbourHasSurface(x, y-1, off, 8)`
-/// — or its two diagonal siblings — still finds one, and drops back to `dly
+/// or its two siblings find a wall beside the man (`off` is his own cell), and drops back to `dly
 /// state` when none is left. That test is the whole reason this value has to be
 /// distinguishable from what a smashed wall becomes. `[V]`.
 pub const SURFACE_WALL: u8 = 8;
@@ -276,7 +276,7 @@ pub struct SiegeState {
     /// repair is charged in **wood or stone** — `docs/bugs.md` B69. `[V]`.
     pub wall_damage: u16,
     /// `DAT_0057A0F0`, the custom-battle flag; `castle_level` is then the
-    /// list row `DAT_0056D590` (00470000.c:5060). **[V]**
+    /// list row `DAT_0056D590` (00470000.c:5130). **[V]**
     pub skirmish: bool,
 }
 
@@ -284,22 +284,7 @@ pub struct SiegeState {
 /// assault on skirmish castle row `i` ends the battle. **[V]**
 pub const ASSAULT_ENDS_SKIRMISH: [u8; 15] = [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0];
 
-/// `DAT_004D4B58`, fifteen int32s read from Lords2.exe: `DAT_0057C910` for skirmish castle row `i`,
-/// `FUN_0043D929` (`0x0043D929`, `00430000.c:8053`). **[V]**
-pub const STONE_SKIRMISH: [u8; 15] = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
-
 impl SiegeState {
-    /// `DAT_0057C910`: campaign `g_castleLevel >= 2` (`FUN_00477C89` `0x00477C89`, `00470000.c:3258-3265`),
-    /// skirmish [`STONE_SKIRMISH`]. **[V]**
-    pub fn is_stone(&self) -> bool {
-        if self.skirmish {
-            // [I] a row past the table's fifteen reads as 0.
-            STONE_SKIRMISH.get(usize::from(self.castle_level)) == Some(&1)
-        } else {
-            self.castle_level >= 2
-        }
-    }
-
     /// Battle_CheckOutcome (`0x00477DFC`) 00470000.c:3350-3359: campaign
     /// `g_castleLevel >= 3`, skirmish `DAT_004D4A58[DAT_0056D590]`.
     pub fn failed_assault_ends(&self) -> bool {

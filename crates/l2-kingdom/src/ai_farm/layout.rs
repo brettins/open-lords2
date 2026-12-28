@@ -95,22 +95,8 @@ fn refresh(
     realms: &[Realm],
     env: &FarmEnv,
 ) {
-    let owner = counties[id].owner;
-    let share = crate::industry::weapon_shares(t, counties, county_count, owner);
-    let neutral = Realm::new();
-    let realm = realms.get(owner as usize).unwrap_or(&neutral);
-    field::refresh_estimates(
-        &mut counties[id],
-        map,
-        env.season_next,
-        t,
-        env.advanced_farming,
-        realm,
-        share,
-        env.quirks,
-    );
+    labour::estimate(t, counties, county_count, realms, map, id, env.season_next, env.advanced_farming, env.quirks);
 }
-
 
 pub fn order_fields(county: &County, map: &mut CampaignMap) -> i32 {
     let total = county.field_total();

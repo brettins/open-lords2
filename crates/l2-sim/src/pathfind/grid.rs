@@ -97,9 +97,10 @@ impl Grid {
         self.elevation[p.index()] = e;
     }
 
+    /// `Path_Search` (`0x0047095E`), `Path_LineIsClear` (`0x004710F2`) and `Path_Extract` (`0x00472392`, `00470000.c:1074`)
+    /// take one level either way. Level 5 from any height is `Cell_TryEnter`'s alone, [`crate::movement::can_step_elevation`]. `[V]`
     pub(super) fn step_allowed(&self, from: usize, to: usize) -> bool {
-        let (a, b) = (self.elevation[from] as i32, self.elevation[to] as i32);
-        (b - a).abs() <= 1 || b == 5
+        self.elevation[from].abs_diff(self.elevation[to]) <= 1
     }
 
 /// **`Path_LineIsClear` (`0x004710F2`) as the original writes it**

@@ -154,6 +154,7 @@ pub struct BattlefieldScreen {
     /// `BattleBanner_Draw` (`0x004BD574`) steps it on `g_pulse80` and wraps it
     /// past 7. Stepped here because `Screen::draw` is handed no clock.
     banner: Banner,
+    icons: view::icons::IconPlates,
 }
 
 impl BattlefieldScreen {
@@ -164,6 +165,7 @@ impl BattlefieldScreen {
             overview: Overview::new(),
             ground: l2_view::scene::Ground::Field,
             banner: Banner::default(),
+            icons: Default::default(),
         }
     }
 
@@ -188,7 +190,7 @@ impl BattlefieldScreen {
     fn note_ground(&mut self, ctx: &Ctx) -> bool {
         let was = self.ground;
         self.ground = l2_view::scene::Ground::for_battle(
-            ctx.game.battle.as_ref().and_then(|b| b.castle_level),
+            ctx.game.battle.as_ref().filter(|b| b.is_siege()).map(|b| b.runner.stone_castle()),
         );
         was != self.ground
     }
@@ -283,6 +285,8 @@ impl BattlefieldScreen {
                 ctx.game.player_names.get(r as usize).map_or(String::new(), |n| n.as_str().into())
             };
             let (mine_name, foe_name) = (name(realms.0), name(realms.1));
+            // Score_Defaults (0x0042D179) fills the table once, at App_WinMain; our load builds a fresh `Game` without it. #457
+            ctx.game.battle_master.seed_defaults(&ctx.assets.shell);
             let file = crate::screens::ratings::score_dat::path();
             ctx.game.battle_master.record_to_file(file.as_deref(), &mine_name, &foe_name, a, b);
             return Transition::Replace(ScreenId::Ratings);

@@ -5,7 +5,11 @@
 use l2_sim::castle::CastleSheets;
 
 fn layouts(dir: Option<std::path::PathBuf>) -> Option<CastleSheets> {
-    let path = l2_testkit::find(&dir?, CastleSheets::FILE)?;
+    file(dir, CastleSheets::FILE)
+}
+
+fn file(dir: Option<std::path::PathBuf>, name: &str) -> Option<CastleSheets> {
+    let path = l2_testkit::find(&dir?, name)?;
     CastleSheets::parse(&std::fs::read(path).ok()?)
 }
 
@@ -26,5 +30,6 @@ mod layout_tests;
 mod siege_tests;
 mod flag_tests;
 mod raised_bridge_tests;
+mod skirmish_tests;
 
 

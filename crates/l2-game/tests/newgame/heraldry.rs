@@ -136,7 +136,7 @@ fn taking_a_middle_colour_moves_which_lord_flies_which_shield() {
     let red = by_shield(1);
     assert_eq!(
         game.player_names[red].as_str(),
-        assets.shell.text(l2_game::screens::setup::LORD_TITLE_GROUP, BARON as usize),
+        assets.shell.text(l2_game::shell::LORD_TITLE_GROUP, BARON as usize),
         "the red realm should be named The Baron"
     );
 }

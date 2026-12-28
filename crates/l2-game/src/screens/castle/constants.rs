@@ -70,6 +70,7 @@ pub const BARRACKS_PLAQUE: (i32, i32, i32, i32) = (8, 200, 8, 3);
 pub const BARRACKS_AT: (i32, i32) = (0xC, 0xD2);
 pub const GARRISON_AT: (i32, i32) = (0xC, 0xE2);
 
+/// `Screen_CastleBuild` (`0x00419789`, `00410000.c:3587`): its own `Ui_OkButton` call `[V]`.
 pub const CORNER_OK: Rect = Rect::new(640 - 0x1C, 480 - 0x1C, 24, 24);
 
 pub const THUMB_UP: usize = 29;

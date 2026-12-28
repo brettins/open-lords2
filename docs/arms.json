@@ -1707,7 +1707,7 @@
       "gesture": "left-press-delayed",
       "addr": "0x00434A29",
       "what": "Sound options row 2: record 1 (0x004DDC88) at (280, 188), kind 5. Flips g_optSoundEffects and, when it comes on, reloads the kingdom or the battle sample bank by g_battlePhase.",
-      "note": "The flag gates every effect in audio::Director. The bank reload has no counterpart because nothing in this engine unloads a bank.",
+      "note": "The flag gates every effect in audio::Director. The bank reload is Audio::set_options freeing the slots.",
       "ours": "crates/l2-game/src/screens/options/mod.rs",
       "evidence": "V"
     },
@@ -2880,7 +2880,7 @@
       "screen": "0x1F",
       "gesture": "left-press",
       "addr": "0x0043D5B7",
-      "what": "PAGE 12'S *Go* -- FUN_0043D5B7 (00430000.c:7781-7788): FUN_0043F304, Msg_Reset, FUN_0042BA40, FUN_0042C5AD, g_battleChoiceOwner = 1, DAT_0053F018 = 0, Battle_Start (0x004778A0) and g_appPhase = 3 -- the phase word, not g_battleState. Which field is raised is FUN_0042B9C4's (0x0042B9C4, 00420000.c:4608-4619) by category: 0 and 1 Battlefield_BuildRandom, 2 Battlefield_BuildCastle(DAT_0056D590) with g_battleIsSiege = 1, 3 Battlefield_BuildFromSkr.",
+      "what": "PAGE 12'S *Go* -- FUN_0043D5B7 (00430000.c:7781-7788): FUN_0043F304, Msg_Reset, FUN_0042BA40, FUN_0042C5AD, g_battleChoiceOwner = 1, DAT_0053F018 = 0, Battle_Start (0x004778A0) and g_appPhase = 3 -- the phase word, not g_battleState. Which field is raised is FUN_0042B9C4's (0x0042B9C4, 00420000.c:4612-4632) by category: 0 and 1 Battlefield_BuildRandom, 2 Battlefield_BuildCastle(DAT_0056D590) with g_battleIsSiege = 1, 3 Battlefield_BuildFromSkr.",
       "note": "What arrives at Battle_Start was put there on the way IN: Skirmish_Setup (0x0042B7F7) runs when page 12 opens, not on this button. DAT_0053F018 is unnamed and nothing of ours reads it. ALL FOUR CATEGORIES NOW RAISE THE RIGHT FIELD: 0 and 1 batfiel2.pl8 frame DAT_0056D590 (+10 for 1), 2 the castle, 3 Battlefield_BuildFromSkr on the chosen file's layer. Two empty musters still return Stay rather than panicking, where the original tests only the multiplayer condition.",
       "ours": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs",
       "evidence": "D"
@@ -2917,7 +2917,7 @@
       "gesture": "left-press",
       "addr": "0x0043D929",
       "what": "ONE OF THE SIX VISIBLE BATTLE ROWS -- FUN_0043D929 (00430000.c:7950), whose whole body is guarded by g_uiHotspotId != DAT_0053E9A8: clicking the LIT row is not a click. The lit slot becomes the hotspot and DAT_0056D590, the row that will be fought, becomes slot + top. DAT_004D4B58 is the per-row flag it copies.",
-      "note": "The row is also the castle level in category 2 -- Battlefield_BuildCastle(DAT_0056D590), 00420000.c:4615 -- so this arm picks the siege's castle as well as the battle.",
+      "note": "The row is also the castle level in category 2 -- Battlefield_BuildCastle(DAT_0056D590), 00420000.c:4624 -- so this arm picks the siege's castle as well as the battle.",
       "ours": "crates/l2-game/src/screens/setup/skirmish.rs",
       "evidence": "D"
     },
@@ -3643,6 +3643,28 @@
       "what": "Enter confirmed the armoury.",
       "why": "No WndProc route.",
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right; VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C. WM_CHAR (0x102) is Battle_FormationKey (H/V, g_battlePhase == 2 only) then Edit_TypeChar 0x00401A20, a text-field filter: no screen reads a letter. No GetAsyncKeyState/GetKeyState call."
+    },
+    {
+      "id": "ours/battle-keys-close",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "none",
+      "gesture": "left-press",
+      "what": "OK closes the list of Modern gestures and keys; so does the right button.",
+      "why": "Issue 205, C272. The original has one control scheme and no list of it.",
+      "ours": "crates/l2-game/src/screens/battle_keys.rs"
+    },
+    {
+      "id": "ours/battle-keys-open",
+      "status": "invention",
+      "removed": false,
+      "group": "battlefield",
+      "screen": "0x32",
+      "gesture": "left-press",
+      "what": "Help, Battle controls: an eighth row in a Modern battle's Help menu opens the list of its gestures and keys.",
+      "why": "Issue 205, C272. g_menuBarItems (0x004DC428) has seven Help records and L2.eng group 3 seven strings; the row stands after them, in a Modern battle alone.",
+      "ours": "crates/l2-game/src/screens/menubar/dropdown.rs"
     },
     {
       "id": "ours/battle-zoom-key",

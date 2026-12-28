@@ -1,6 +1,5 @@
 #![allow(unused_imports)]
 use super::*;
-use super::render::*;
 use super::*;
 use super::merchant::*;
 use l2_kingdom::trade::{self, Good, Order, Quote, Refusal};
@@ -8,6 +7,7 @@ use l2_view::{text, Canvas};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screens::county::draw::happiness_delta;
 use crate::shell::{self, font, Pen};
 
 impl TradeScreen {
@@ -258,13 +258,7 @@ impl Screen for TradeScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
         let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         // `FUN_00408FCB("merchant.pl8", 0x1E0)` — the stall again, as a
 // backdrop, so the panel needs no clear.
         if !shell::background(canvas, a, BACKDROP) {
@@ -274,7 +268,7 @@ impl Screen for TradeScreen {
         pen.window(canvas, PANEL.x, PANEL.y, 0x22, 0x10, 1);
         pen.ok_button(canvas, PANEL_OK.x, PANEL_OK.y, 0);
 
-        bevel_rect(canvas, ICON_WELL.x, ICON_WELL.y, ICON_WELL.w, ICON_WELL.h);
+        shell::bevel_rect(canvas, ICON_WELL.x, ICON_WELL.y, ICON_WELL.w, ICON_WELL.h);
         if let Some(f) = a.sheet(ICONS).and_then(|s| s.frame(self.good.id() - 1)) {
             canvas.blit(&f, ICON_AT.0, ICON_AT.1);
         }
@@ -301,8 +295,9 @@ impl Screen for TradeScreen {
         let x = caps.heading(canvas, x, HEADING_AT.1, &name, font::TEXT);
 
         let ale = self.ale_preview(ctx);
+        // Trade_DrawPanel 0x0041635F, 00410000.c:2519-2520 [V].
         if self.good == Good::Ale && ale != 0 {
-            happiness_delta(&pen, canvas, ale, x + ALE_DELTA_DX, ALE_DELTA_Y);
+            happiness_delta(&pen, canvas, x + ALE_DELTA_DX, ALE_DELTA_Y, ale);
         }
 
         if self.qty != 0 {

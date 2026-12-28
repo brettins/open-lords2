@@ -79,6 +79,8 @@ pub const COUNTY_FIELDS: &[CountyField] = &[
     CountyField { path: "county.health_meter", kind: Kind::Simulated, ours: |c| c.health_meter as i64, theirs: |c| c.health_meter as i64 },
     CountyField { path: "county.health_band", kind: Kind::Simulated, ours: |c| c.health_band as i64, theirs: |c| c.health_band as i64 },
     CountyField { path: "county.unrest", kind: Kind::Simulated, ours: |c| c.unrest as i64, theirs: |c| c.unrest as i64 },
+    CountyField { path: "county.unrest_warned", kind: Kind::Simulated, ours: |c| c.unrest_warned as i64, theirs: |c| (c.stored.unrest_warned != 0) as i64 },
+    CountyField { path: "county.event_id", kind: Kind::Excluded("the event deck draws from the original's two 31-bit LFSRs, whose state Save_Write does not store"), ours: |c| c.event_id as i64, theirs: |c| c.stored.event_id as i64 },
     CountyField { path: "county.population", kind: Kind::Simulated, ours: |c| c.population as i64, theirs: |c| c.population as i64 },
     CountyField { path: "county.pop_last", kind: Kind::Simulated, ours: |c| c.pop_last as i64, theirs: |c| c.pop_last as i64 },
     CountyField { path: "county.births", kind: Kind::Simulated, ours: |c| c.births as i64, theirs: |c| c.births as i64 },

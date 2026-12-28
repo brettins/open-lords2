@@ -32,6 +32,7 @@ pub fn destroy(
     bands: &mut MercenaryBands,
     id: usize,
     difficulty: u8,
+    restore: crate::conquest::Restore,
 ) -> Option<Unit> {
     l2_net::trace!("call", 0x004AA039, "Army_Destroy", unit = id as i64);
     crate::station::detach(counties, units, id);
@@ -42,7 +43,7 @@ pub fn destroy(
     units.remove(id);
     // #293 [V] `Army_Destroy` (`004a0000.c:4268`) calls `FUN_0046F0A9`, which zeroes the record
     // (`FUN_0046EAD0`), then calls `Army_RecountCountyTroops` (`00460000.c:9003`).
-    units.recount_county_troops(counties, realms);
+    crate::labour::recount_troops(t, units, counties, realms, restore);
     names.release(unit.owner, unit.name_index);
     refresh_wages(t, units, realms, unit.owner, difficulty);
     Some(unit)

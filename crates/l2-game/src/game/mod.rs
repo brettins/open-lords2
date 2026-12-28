@@ -346,11 +346,8 @@ pub struct Game {
     /// `g_startingGoldChosen` (`0x0053F278`), not-encoded: per run, like [`Self::tips`].
     /// Setup_CommitOptions 0x00499DC3 sets it; FUN_0049C995 0x0049C995 reads it earlier. [V]
     pub chosen_gold: i32,
-    /// **`g_multiplayer`** (`0x00553D18`). False in every game this workspace
-    /// can start; it is here because two rules branch on it and neither is
-    /// reachable without it — `Msg_Pump`'s 399-tick message timeout, and the
-    /// battle prompt's answer timeout. A flag nothing can set is a rule nothing
-    /// can test, which is `docs/decisions.md`'s C27 in miniature.
+    /// **`g_multiplayer`** (`0x00553030`): set by `net::start`, `net::resume` and `net::resync`,
+    /// cleared by `net::link`.
     ///
     /// not-encoded: a property of the session, not of the world.
     pub multiplayer: bool,
@@ -484,8 +481,8 @@ pub struct Game {
     /// last skirmish's two scores. Screens `0x2E` and `0x2F` read it and
     /// `FUN_0042CC4A` writes it.
     ///
-    /// not-encoded: the original keeps it in `score.dat` (`FUN_0042D216`,
-    /// `FUN_0042D2DC`) and not in the save, and no rule reads it.
+    /// codec-via: the `skirmish` section (`save/skirmish.rs`) for a running skirmish's side and
+    /// starting armies; the score table is in `score.dat` (`FUN_0042D216`, `FUN_0042D2DC`), not in the save.
     pub battle_master: crate::screens::ratings::BattleMaster,
 }
 

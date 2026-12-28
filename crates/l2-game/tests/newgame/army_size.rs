@@ -75,3 +75,66 @@ fn army_size_raises_the_starting_garrison() {
     }
 }
 
+
+/// `Game_SetupRealmsAndCounties` (`0x0049BD99`) calls `Army_Create` before it writes any `+0x297`, so the garrison's
+/// labour rounds see no industry on. `[V]` Ablation: `with_industries_off` round `create_army` in `apply_to`.
+#[test]
+fn a_starting_garrison_leaves_the_industries_as_a_start_without_one() {
+    let assets = assets!();
+    let industries = |row: usize| {
+        let base = l2_game::setup::SetupOptions::new().commit(1, l2_kingdom::Quirks::default());
+        let settings = l2_game::setup::Settings { ai_lords: 3, garrison: l2_game::setup::START_TROOPS[row], ..base };
+        let tables = Game::new(scenario::SEED).kingdom.tables;
+        let mut game = scenario::new_game(&assets, ENGLAND, &settings, 1, 1, scenario::SEED, tables)
+            .expect("England builds");
+        settings.apply_to(&mut game);
+        game.kingdom.county_ids().map(|c| game.kingdom.counties[c].industry).collect::<Vec<_>>()
+    };
+    let without = industries(0);
+    assert!(without.iter().flatten().any(|i| i.enabled), "a start county has an industry on");
+    for row in 1..l2_game::setup::START_TROOPS.len() {
+        assert_eq!(industries(row), without, "row {row}");
+    }
+}
+
+/// `Game_SetupRealmsAndCounties` (`0x0049BD99`): each `Army_Create`'s recount prices every county on its opening herd,
+/// and an unowned county's hundred sacks come after the last one (`00490000.c:5590-5597`). `[V]`
+/// Red when ablated: `recount_troops` in `create_army`, or the hundred sacks moved back above the garrisons.
+#[test]
+fn a_starting_garrison_prices_the_unowned_counties_on_their_opening_herd() {
+    let assets = assets!();
+    let base = l2_game::setup::SetupOptions::new().commit(1, l2_kingdom::Quirks::default());
+    let settings = l2_game::setup::Settings { ai_lords: 3, garrison: l2_game::setup::START_TROOPS[1], ..base };
+    let tables = Game::new(scenario::SEED).kingdom.tables;
+    let mut game =
+        scenario::new_game(&assets, ENGLAND, &settings, 1, 1, scenario::SEED, tables).expect("England builds");
+    settings.apply_to(&mut game);
+    let unowned: Vec<_> = game.kingdom.county_ids().filter(|&c| game.kingdom.counties[c].owner == 0).collect();
+    assert!(!unowned.is_empty());
+    for c in unowned {
+        let c = &game.kingdom.counties[c];
+        assert_eq!((c.herd_available, c.grain_available), (settings.county.herd, settings.county.grain));
+        assert_eq!(c.grain, settings.county.grain + l2_game::setup::UNOWNED_COUNTY_GRAIN_BONUS);
+    }
+}
+
+/// `Game_SetupRealmsAndCounties` (`0x0049BD99`) adds the garrison's wages to its realm's gold (`00490000.c:5706`), and
+/// `Wages_ForUnit` (`0x004AD52B`) reads `g_optDifficulty`. #462 `[V]` Red when ablated: `difficulty` in `create_army`.
+#[test]
+fn a_starting_garrison_adds_its_wages_at_the_games_difficulty_to_the_gold() {
+    let assets = assets!();
+    for (difficulty, ai_wages) in [100, 60, 30, 30].into_iter().enumerate() {
+        let mut options = l2_game::setup::SetupOptions::new();
+        options.set(l2_game::setup::option::DIFFICULTY, difficulty);
+        options.set(l2_game::setup::option::ARMY_SIZE, 3);
+        let settings = options.commit(1, l2_kingdom::Quirks::default());
+        let tables = Game::new(scenario::SEED).kingdom.tables;
+        let mut game =
+            scenario::new_game(&assets, ENGLAND, &settings, 1, 1, scenario::SEED, tables).expect("England builds");
+        settings.apply_to(&mut game);
+        for r in game.kingdom.realms[1..].iter().filter(|r| r.in_play) {
+            let wages = if r.is_human { 75 } else { ai_wages };
+            assert_eq!((r.wages, r.gold), (wages, settings.gold + wages), "difficulty {difficulty}");
+        }
+    }
+}

@@ -94,6 +94,21 @@ fn the_ratings_blocks_name_the_two_lords() {
     );
 }
 
+/// `Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames` (`00420000.c:556`), which
+/// `Realms_AssignLords` fills from `L2.eng` group 7. Ablation: `REALM n` for an empty name.
+#[test]
+fn a_ratings_block_with_no_name_reads_the_lords_own() {
+    use l2_game::screens::ratings::{Ratings, RatingsScreen};
+    use l2_game::text::PlayerName;
+    let (mut game, assets) = world!();
+    game.player_names[2] = PlayerName::EMPTY;
+    game.kingdom.realms[2].lord = 3;
+    let mut screen = RatingsScreen::with(Ratings::for_local(1));
+    let canvas = draw(&mut screen, &mut game, &assets);
+    let lord = assets.shell.text(7, 3).to_string();
+    assert!(!lord.is_empty() && find_body(&canvas, &assets, &lord, l2_game::shell::font::TEXT).is_some(), "{lord:?}");
+}
+
 /// **`Screen_FrameInput`'s two sheets** (`00420000.c:7500-7518`): `0x2E` goes
 /// FORWARD to `0x2F` on either button pressed anywhere, and `0x2F` leaves
 /// through `FUN_0042B780`, which writes `g_screenId = 0x1F` and
@@ -137,10 +152,11 @@ fn the_ratings_sheet_goes_forward_to_the_rank_sheet_and_that_goes_to_page_12() {
 /// the *"The Baron"* assertion is red, because row 0 is group 7 index **2**.
 #[test]
 fn the_rank_sheet_is_the_default_top_ten_out_of_the_executable() {
-    use l2_game::screens::ratings::{RankScreen, DEFAULT_NAME_ENG, DEFAULT_SCORES, GROUP_LORDS};
+    use l2_game::screens::ratings::{RankScreen, DEFAULT_NAME_ENG, DEFAULT_SCORES};
+    use l2_game::shell::LORD_TITLE_GROUP;
 
     let (mut game, assets) = world!();
-    assert_eq!(assets.shell.text(GROUP_LORDS, DEFAULT_NAME_ENG[0]), "The Baron");
+    assert_eq!(assets.shell.text(LORD_TITLE_GROUP, DEFAULT_NAME_ENG[0]), "The Baron");
     assert_eq!(assets.shell.text(38, 11), "Rank of Supreme commander");
     assert_eq!(assets.shell.text(37, 5), "The skirmish masters!!");
     assert_eq!(DEFAULT_SCORES[0], 500);

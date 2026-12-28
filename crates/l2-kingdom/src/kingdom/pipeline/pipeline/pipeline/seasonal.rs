@@ -132,16 +132,7 @@ impl Kingdom {
         for id in 1..=self.county_count {
             land::grain_season_tick(&self.tables, &mut self.counties[id], season, advanced, quirks);
             land::grain_repaint_fields(id, &self.counties[id], season, quirks, &mut self.campaign.map);
-            if let Some(grain) = land::grain_labour_estimate(
-                &self.tables,
-                &self.counties[id],
-                season_next,
-                advanced,
-                quirks,
-            ) {
-                self.counties[id].labour_wanted[crate::tables::JOB_GRAIN_FARMING] = grain.wanted;
-                self.counties[id].labour_useful[crate::tables::JOB_GRAIN_FARMING] = grain.useful;
-            }
+            land::grain_estimate(&self.tables, &mut self.counties[id], season_next, advanced, quirks);
         }
     }
 
@@ -171,12 +162,6 @@ impl Kingdom {
                 &mut self.counties[id],
                 &mut self.campaign.map,
             );
-            if self.counties[id].pop_band != 0 {
-                let herd =
-                    land::herd_labour_estimate(&self.tables, &self.counties[id], self.season_next);
-                self.counties[id].labour_wanted[crate::tables::JOB_CATTLE_FARMING] = herd.wanted;
-                self.counties[id].labour_useful[crate::tables::JOB_CATTLE_FARMING] = herd.useful;
-            }
         }
     }
 
@@ -192,36 +177,9 @@ impl Kingdom {
     /// The `Ration_Apply` here is [`crate::ration::preview`]: the original's
     /// never debits a store — `Ration_ApplyAll` shadows what it priced into
     /// `+0x18C`/`+0x190` and `Herd_SeasonTick` (`0x0044D60D`) spends the shadow.
-    pub(super) fn army_recount_troops(&mut self) {
-        self.campaign.units.recount_county_troops(&mut self.counties, &self.realms);
-        let season_next = Season::from_index(self.season_next).unwrap_or(Season::Spring);
-        let advanced = self.options.advanced_farming;
-        let armies_eat = self.options.armies_eat;
-        let sowing = ration::Sowing::from_index(self.season, advanced).with_quirks(self.options.quirks);
-        for id in 1..=self.county_count {
-            ration::preview(&self.tables, &mut self.counties[id], armies_eat, sowing);
-            if let Some(grain) =
-                land::grain_labour_estimate(
-                    &self.tables,
-                    &self.counties[id],
-                    season_next,
-                    advanced,
-                    self.options.quirks,
-                )
-            {
-                self.counties[id].labour_wanted[crate::tables::JOB_GRAIN_FARMING] = grain.wanted;
-                self.counties[id].labour_useful[crate::tables::JOB_GRAIN_FARMING] = grain.useful;
-            }
-            if self.counties[id].pop_band != 0 {
-                let herd = land::herd_labour_estimate(
-                    &self.tables,
-                    &self.counties[id],
-                    self.season_next,
-                );
-                self.counties[id].labour_wanted[crate::tables::JOB_CATTLE_FARMING] = herd.wanted;
-                self.counties[id].labour_useful[crate::tables::JOB_CATTLE_FARMING] = herd.useful;
-            }
-        }
+    pub(crate) fn army_recount_troops(&mut self) {
+        let restore = self.restore();
+        crate::labour::recount_troops(&self.tables, &self.campaign.units, &mut self.counties, &self.realms, restore);
     }
 
     pub(super) fn labour_allocate_all(&mut self) {
@@ -246,21 +204,12 @@ impl Kingdom {
         }
     }
 
-    /// `Panels_RefreshAll` (`0x00448545`)'s `Tax_RecomputePreview` for every county, for its
-    /// callers outside the season: `Battle_ReturnToCampaign` (`004a0000.c:4814`) and
-    /// `Defence_Disband` (`:4843`). [D] its `Ration_Apply` (`00440000.c:6411`) and
-    /// `County_RefreshEstimates` are not run there. Issue #5.
-    pub fn refresh_tax_all(&mut self) {
-        for id in 1..=self.county_count {
-            crate::tax::recompute(
-                &self.tables,
-                &mut self.counties,
-                &mut self.realms,
-                id,
-                self.county_count,
-                self.options.quirks,
-            );
-        }
+    /// `Panels_RefreshAll` (`0x00448545`, `00440000.c:6411-6413`) for its callers outside the season:
+    /// `Battle_ReturnToCampaign` (`004a0000.c:4814`) and `Defence_Disband` (`:4843`). `Ration_Apply` gets `g_season`,
+    /// where the recount before it handed `g_seasonNext`. [V] Issues #5, #461.
+    pub fn refresh_panels_all(&mut self) {
+        self.ration_apply(true);
+        self.refresh_estimates_all();
     }
 
     /// `Realm_SecedeIsolatedCounties` (`0x0044AE3C`) — `docs/kingdom.md` §6.1.

@@ -195,7 +195,7 @@ const globals = [
   gv('0x00591560', 'g_absDx', 'verified', 'Absolute x distance left by Dist_Manhattan / Dist_Chebyshev.'),
   gv('0x0058FEA0', 'g_absDy', 'verified', 'Absolute y distance left by Dist_Manhattan / Dist_Chebyshev.'),
   gv('0x004D4B98', 'g_troopStrengthWeight', 'verified',
-    'Seven ints, the autocalc strength weight of one soldier by troop type: peasant 2, crossbowman 16, maceman 8, swordsman 13, pikeman 9, archer 13, knight 22. Used only for army strength comparisons, not by the real-time battle.'),
+    'Eleven ints, the autocalc strength weight of one soldier by troop type: peasant 2, crossbowman 16, maceman 8, swordsman 13, pikeman 9, archer 13, knight 22, then the four engines 100, 100, 100, 150, which only Skirmish_FillArmies reaches. Used only for army strength comparisons, not by the real-time battle.'),
   gv('0x004D96D0', 'g_troopBattleStats', 'verified',
     'Per troop type, 11 rows of 5 ints: max figures per unit, cell footprint, max figures per formation row, weapon class (index into g_missileStats), move delay in ticks.'),
   gv('0x004D97B0', 'g_missileStats', 'verified',

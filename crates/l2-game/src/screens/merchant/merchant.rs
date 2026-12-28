@@ -66,6 +66,7 @@ pub fn plaque(good: Good) -> Rect {
     }
 }
 
+/// `Screen_Merchant` (`0x00415FB7`, `00410000.c:2385`): its own `Ui_OkButton` call `[V]`.
 pub const STALL_OK: Rect = Rect::new(640 - 0x1C, 480 - 0x1C, 24, 24);
 
 
@@ -189,13 +190,7 @@ impl Screen for MerchantScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
         let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         // `FUN_00408FCB("merchant.pl8", 0x1E0)`, and it is the whole screen.
         let have_backdrop = shell::background(canvas, a, BACKDROP);
         if !have_backdrop {

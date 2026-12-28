@@ -280,7 +280,6 @@ use crate::input::Rect;
 /// `L2.eng` group 11 — the front end's own strings, from index 0
 /// *"Lords of the Realm 2"* to index 49.
 pub const GROUP: usize = 11;
-pub const LORD_TITLE_GROUP: usize = 7;
 
 pub const GROUP_EXPANSION: usize = 39;
 pub const GROUP_FILE: usize = 40;
@@ -378,8 +377,7 @@ mod tests {
     /// full length of the track and five rows of *"England"*.
     #[test]
     fn the_scroll_bar_is_always_forty_four_pixels() {
-        let pct_of = |a: i32, b: i32| if b == 0 { 0 } else { a * 100 / b };
-        let pct = |x: i32, p: i32| p * x / 100;
+        use l2_kingdom::math::{pct, pct_of};
         for total in [0, 1, 5, 44, 60] {
             for top in 0..=total.max(0) {
                 let above = pct(SCROLLBAR_H, pct_of(top, total));
