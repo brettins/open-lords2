@@ -161,6 +161,17 @@ fn an_engine_whose_attacker_is_gone_keeps_its_destination() {
     }
 }
 
+/// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1673`) re-aims a pot of oil, and with B340 fixed it still does [V].
+/// Ablation: `fire::is_engine` in `retarget`.
+#[test]
+fn a_pot_of_oil_is_still_aimed_at_the_nearest_enemy() {
+    let (mut r, e, man) = sent_at(Troop::Oil, true);
+    r.fighters[e].target = (30, 45);
+    r.sim.figures[r.fighters[e].sim].state = State::Chasing;
+    r.retarget(e);
+    assert_eq!(r.fighters[e].target, (r.fighters[man].x, r.fighters[man].y));
+}
+
 fn walks_past(r: &mut BattleRunner, e: usize, man: usize) {
     r.fighters[man].target = (30, 24);
     for _ in 0..1000 {

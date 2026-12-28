@@ -35,6 +35,7 @@ impl BattleRunner {
 
     /// Man `i` meets `other`: `BattleMan_Step` (`0x0048F1DD`) calls `BattleUnit_JoinMelee` for his unit, and for the other's with
     /// `both` (`00480000.c:6489`) [V]. [D] ours, C354, B340 fixed: not over an engine, which free pursuit never picks.
+    /// So `:6340` does not run either: a withdrawing unit that meets an engine stays withdrawing until its next order.
     pub(crate) fn contact(&mut self, i: usize, other: usize, both: bool) {
         if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) && fire::is_engine(self.fighters[other].troop) {
             return;
