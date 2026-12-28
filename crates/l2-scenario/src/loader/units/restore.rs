@@ -17,6 +17,8 @@ use l2_kingdom::tables::{health_band, Tables, Weather, JOB_COUNT};
 use l2_kingdom::unit::{Mercenaries, TroopType, Unit, UnitKind, Units, MAX_UNITS, TROOP_TYPES};
 use l2_kingdom::{field, land, CampaignMap, Kingdom, Options};
 
+const _: () = assert!(l2_formats::save::CASTLE_BLOCK == l2_kingdom::siege::CASTLE_RUINS_LEN, "one block of `castles.dat`");
+
 impl Scenario {
     pub fn from_save(save: &Save) -> Result<Scenario, ImportError> {
         let g = save.globals()?;

@@ -31,7 +31,7 @@ fn a_collapsed_wall_and_a_filled_ditch_come_back() {
     assert!(posts.is_empty());
 }
 
-/// `:6402-6403` writes the flags alone: a smashed wall lets a man through and is still surface 8, where
+/// `004a0000.c:6402-6403` copies frame and flags, and no arm sets a smashed wall's surface: a smashed wall lets a man through and is still surface 8, where
 /// `Wall_Smash` (`0x0049694F`) had left 5. Ablation: any write of `surface` for a cell with flags 4.
 #[test]
 fn a_smashed_wall_comes_back_open_on_the_walls_own_surface() {
@@ -80,7 +80,7 @@ fn a_burnt_bridge_comes_back_as_ground() {
 }
 
 /// `flags` is one byte: a siege engine's `0x80` marks (`FUN_0049207E`, `0x0049207E`) at the battle's end are in the file,
-/// and nothing between the restore and the first frame clears them. Ablation: mask `0x80` in `read_ruins`.
+/// and nothing between the restore and the first frame clears them, `[V]` from the decompiles. Ablation: mask `0x80` in `read_ruins`.
 #[test]
 fn an_engine_left_standing_leaves_its_marks() {
     let mut first = our_castle(0);

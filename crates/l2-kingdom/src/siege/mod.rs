@@ -193,17 +193,10 @@ pub const CASTLE_DEGRADED_DAMAGED: u8 = 2;
 /// One county's block of `castles.dat` (`Castles_CreateFile`, `0x004AE8A9`). `[V]`
 pub const CASTLE_RUINS_LEN: usize = 0x3200;
 
-/// **What a siege left on a castle** — county `+0x1E4` … `+0x1F1`, the six
-/// values `Siege_RecordCastleDamage` (`0x004784CA`) writes and `FUN_004787A4`
-/// (`0x004787A4`) reads back into the battle when the *next* assault opens on
-/// the same castle.
-///
-/// That pairing is the whole reason these are stored. A
-/// besieger thrown off a half-wrecked castle comes back to a half-wrecked
-/// castle: the moat it filled is still filled, the walls it opened are still
-/// open, and the gate it broke is still broken. Without the round trip the six
-/// numbers would be write-only, which is `docs/decisions.md` C27's shape and
-/// the exact hole this type exists to avoid re-opening.
+/// **What a siege left on a castle** — county `+0x1E4` … `+0x1F1`, the six values
+/// `Siege_RecordCastleDamage` (`0x004784CA`) writes and `Siege_RestoreCastleDamage` (`0x004787A4`) reads back
+/// into the battle when the *next* assault opens on the same castle. The cells come back from `castles.dat`,
+/// [`County::castle_ruins`](crate::county::County::castle_ruins). C27, C361.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SiegeScars {
     /// `+0x1E4` — `DAT_0057A0D8`, **moat cells filled in**. Five man-seasons

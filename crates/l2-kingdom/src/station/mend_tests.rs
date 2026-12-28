@@ -23,8 +23,7 @@ fn mend_all(k: &mut Kingdom) {
     mend(&campaign.map, counties, realms, &mut campaign.units);
 }
 
-/// What a build of `version` wrote: this body less `cut` bytes and version 42's `castle_ruins` with no castle
-/// damaged, the sections added since.
+/// What a build of `version` wrote: this body less the sections added since, `cut` bytes and an empty `castle_ruins`.
 fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     let h = crate::save::HEADER_LEN;
     let body = &bytes[h..bytes.len() - 8 - cut - RUINS_BYTES];
@@ -38,7 +37,7 @@ fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     out
 }
 
-/// `castle_ruins`, empty; before it `dwellings`, `ai_rally` (9) and `merge_targets` (MAX_UNITS bytes).
+/// The last four sections: `merge_targets` (MAX_UNITS bytes), `ai_rally` (9), `dwellings`, `castle_ruins` (empty).
 const RUINS_BYTES: usize = crate::county::MAX_COUNTIES * 4;
 const AI_RALLY_BYTES: usize = 9;
 /// Version 41's `dwellings` with an empty `savedFrame` plane.

@@ -87,7 +87,8 @@ pub(crate) fn resolve_battle(
     // ```
     if let Some(level) = castle_level {
         if let Some(c) = kingdom.counties.get_mut(county as usize) {
-            // `Castle_SaveRuins(g_battleCounty)` is its last statement (`00470000.c:3587`). [V]
+            // `Siege_RecordCastleDamage`'s last statement is `Castle_SaveRuins(g_battleCounty)` (`00470000.c:3587`). [V]
+            // [D] C361: a network game records both too, without the `!multiplayer` above.
             if l2_kingdom::siege::record_castle_damage(c, level, to_scars(castle_damage)) {
                 c.castle_ruins = ruins;
             }

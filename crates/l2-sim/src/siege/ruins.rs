@@ -46,6 +46,7 @@ pub fn lay_ruins(field: &mut Battlefield, saved: &[u8]) -> Vec<usize> {
 
 /// `FUN_004917DD` (`0x004917DD`): only the ramp's north-west cell, frame 0x40, 0x43, 0x58 or 0x5B, acts, and it writes
 /// what [`lay_tower_ramp`] writes. That sets flag 1 too, on cells the sweep has still to overwrite. `[V]`
+/// [D] Neither sets the centre's `flags2 | 0x80` (`00490000.c:761-763`, `:663-665`): our stair is drawn from flag 1.
 fn lay_ramp_again(field: &mut Battlefield, corner: usize) -> Option<usize> {
     let d = [0usize, 2, 4, 6].into_iter().find(|d| DOCK_FRAMES[d * 9] == field.cells[corner].gfx)?;
     let (x, y) = ((corner % DIM) as i32 + 1, (corner / DIM) as i32 + 1);

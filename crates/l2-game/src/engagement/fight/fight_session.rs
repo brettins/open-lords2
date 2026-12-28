@@ -104,7 +104,7 @@ pub fn begin_fight_in(
     kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
     kingdom.campaign.battle_markers = s.markers;
 
-    // **What the last siege on this castle left.** `FUN_004787A4` is the last
+    // **What the last siege on this castle left.** `Siege_RestoreCastleDamage` is the last
     // statement but one of `Battlefield_BuildCastle`, so it runs *after* the
 // fresh scores and overwrites them — so this sits below
 // `deploy_siege`.

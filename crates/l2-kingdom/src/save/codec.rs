@@ -227,9 +227,7 @@ impl Encode for Kingdom {
         }
         out.u32(self.campaign.map.saved_frame.len() as u32);
         out.raw(&self.campaign.map.saved_frame);
-
-        // Version 42, last for the same reason (C239, #515).
-        out.section("castle_ruins");
+        out.section("castle_ruins"); // version 42, last for the same reason
         for county in &self.counties {
             out.u32(county.castle_ruins.len() as u32);
             out.raw(&county.castle_ruins);

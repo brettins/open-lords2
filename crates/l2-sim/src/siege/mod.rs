@@ -262,7 +262,7 @@ pub struct SiegeState {
     /// > **`docs/symbols.md` calls this `breachDamage` and that is a
     /// > misnomer.** The whole binary holds three writers of `DAT_0057A0D8`:
     ///
-    /// > `Battle_Start` zeroes it, `FUN_004787A4` restores it from the county,
+    /// > `Battle_Start` zeroes it, `Siege_RestoreCastleDamage` restores it from the county,
     /// > and **`FUN_0047DD86` — the moat fill — adds one**. Nothing about a
     /// > breach touches it. It counts cells of water that were shovelled full,
 /// > so it costs the county **work and no materials**: five

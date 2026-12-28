@@ -68,15 +68,15 @@ pub fn record_castle_damage(county: &mut County, castle_level: u8, scars: SiegeS
     true
 }
 
-/// **The other half of the round trip** — `FUN_004787A4` (`0x004787A4`), which
+/// **The other half of the round trip** — `Siege_RestoreCastleDamage` (`0x004787A4`), which
 /// `Battle_Start` runs on the way *into* an assault.
 ///
 /// ```c
 /// if (county.castleDegraded == 2) { the six globals = county[+0x1E4 .. +0x1F1]; }
 /// else                            { county[+0x1E4 .. +0x1F1] = 0; }
 /// ```
-/// [D] The else arm drops [`County::castle_ruins`] too. The original leaves its `castles.dat` block, and
-/// the next writer of 2, [`record_castle_damage`]'s caller, writes the block again.
+/// [D] The else arm drops [`County::castle_ruins`] too, to keep a save small. The original leaves its `castles.dat`
+/// block; the next [`record_castle_damage`] that returns true is followed by a write over it.
 /// `None` on the else arm: the six globals keep what `Battle_Start` wrote (00470000.c:3610-3628) [V].
 pub fn scars_for_assault(county: &mut County) -> Option<SiegeScars> {
     if county.castle_degraded == CASTLE_DEGRADED_DAMAGED {

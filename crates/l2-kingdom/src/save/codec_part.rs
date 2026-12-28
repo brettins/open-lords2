@@ -666,7 +666,7 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   or 39 save still loads, with no request set.
 /// * 41 — county `+0x80`, the four dwelling plots (136 bytes), and the `savedFrame` plane (`+6`; 4 bytes
 ///   empty, 4,100 full) in a last section, `dwellings` (#429). A 37 to 40 save finds its plots again from the map.
-/// * 42 — `castles.dat`, 0x3200 bytes for each county with a damaged castle and 4 for every county, in a last
+/// * 42 — `castles.dat`: a 4-byte length for every county and 0x3200 bytes for each damaged castle, in a last
 ///   section, `castle_ruins` (#515). A 37 to 41 save has none: its damaged castle is whole at the next assault.
 pub const VERSION: u32 = 42;
 
