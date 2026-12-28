@@ -13307,9 +13307,9 @@ Correction to C331's count of seven and to #461: a split is not one of the calls
 Left alone: the two repairs of a loaded save (`station::mend`, `Kingdom::land_stranded_armies`), which the original does not have, still only count. `PeasantMob_Tick` frees a mob under 30 men (`00460000.c:4122`); ours had no such rule until C347. `Transport_Deliver` also deals the county's jobs before it frees the cart; ours does not.
 Tests: `units_tick/tests/tests/recount.rs`, `seam/battle.rs` and `defence_sweep.rs`, each ablated.
 
-**C347 — A band of revolting peasants under 30 men leaves the map (#499).**
-`PeasantMob_Tick` (`0x00465486`) opens with `if (menTotal < 0x1E)` and frees the mob with `Unit_Free` (`0x0046F0A9`), standing or walking; `Army_Tick` (`0x0046521F`) has no such test `[V]`. Ours carried the 30 in `mob_destroyed_below_men` and never read it. `Kingdom::tick_units` now tests it before the unit moves, and recounts the county troops as `0x0046F0A9` does. A revolt takes 30% of the county (`County_RaiseRevolt`, `0x004AC185`), so one in a county of fewer than 100 people leaves no band.
-The one revolt in the hundred-turn England game is in a county that small, so `long_game/england.rs` no longer expects a mob there.
+**C347 — A peasant mob under 30 men leaves the map (#499).**
+`PeasantMob_Tick` (`0x00465486`) opens with `if (menTotal < 0x1E)` and frees the mob with `Unit_Free` (`0x0046F0A9`), standing or walking; `Army_Tick` (`0x0046521F`) has no such test `[V]`. Ours carried the 30 in `mob_destroyed_below_men` and never read it. `Kingdom::tick_units` now tests it before the unit moves, and recounts the county troops as `0x0046F0A9` does. A revolt takes 30% of the county (`County_RaiseRevolt`, `0x004AC185`), so one in a county of fewer than 100 people leaves no mob.
+The one revolt in the hundred-turn England game is in a county that small, so `long_game/england.rs` now expects no mob on the map.
 Tests: `mob/tick_tests.rs` and `units_tick/tests/tests/recount.rs`, each ablated.
 
 **C306 — An Options page with rows of ours centres its box on the map area's height.**

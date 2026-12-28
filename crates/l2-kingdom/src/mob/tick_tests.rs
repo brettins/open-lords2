@@ -126,31 +126,31 @@ fn a_revolt_that_a_mob_raises_hands_up_the_sortie_of_a_besieged_garrison() {
     assert_eq!(sorties, vec![Encounter { mover: g, occupant: b, county: 2 }]);
 }
 
-fn band(k: &mut Kingdom, kind: UnitKind, men: i32, x: u8) -> usize {
+fn stand(k: &mut Kingdom, kind: UnitKind, men: i32, x: u8) -> usize {
     let mut u = Unit::new(kind, if kind == UnitKind::Army { 1 } else { OWNERLESS }, x, 10);
     (u.men, u.troops[0], u.county) = (men, men, 1);
     k.campaign.units.spawn(u).unwrap()
 }
 
 /// `PeasantMob_Tick` (`0x00465486`) frees a standing or walking mob at `menTotal < 0x1E`; `Army_Tick` (`0x0046521F`) has no
-/// such test. Ablations: the test in `tick_units`; its `<` as `<=`; its kind test.
+/// such test [V]. Ablations: the test in `tick_units`; its `<` as `<=`; its kind test.
 #[test]
 fn a_mob_under_thirty_men_is_gone_on_the_next_tick() {
     let mut k = kingdom(70);
-    let standing = band(&mut k, UnitKind::PeasantMob, 29, 5);
-    let walking = band(&mut k, UnitKind::PeasantMob, 29, 8);
-    let thirty = band(&mut k, UnitKind::PeasantMob, 30, 12);
-    let army = band(&mut k, UnitKind::Army, 29, 16);
+    let standing = stand(&mut k, UnitKind::PeasantMob, 29, 5);
+    let walking = stand(&mut k, UnitKind::PeasantMob, 29, 8);
+    let thirty = stand(&mut k, UnitKind::PeasantMob, 30, 12);
+    let army = stand(&mut k, UnitKind::Army, 29, 16);
     movement::order_move(&k.campaign.map, &mut k.campaign.units, walking, (11, 10), movement::Routing::Direct).unwrap();
     k.tick_units();
     let left = [standing, walking, thirty, army].map(|id| k.campaign.units.get(id).is_some());
     assert_eq!(left, [false, false, true, true]);
 }
 
-/// `County_RaiseRevolt` (`0x004AC185`) takes 30% of 90 people, 27: they leave the county and no band stays.
+/// `County_RaiseRevolt` (`0x004AC185`) takes 30% of 90 people, 27.
 /// Ablation: the men test in `tick_units`.
 #[test]
-fn a_revolt_in_a_county_under_a_hundred_people_leaves_no_band() {
+fn a_revolt_in_a_county_under_a_hundred_people_leaves_no_mob() {
     let mut k = kingdom(4);
     k.counties[2].population = 90;
     walk(&mut k, UnitKind::PeasantMob, OWNERLESS);
