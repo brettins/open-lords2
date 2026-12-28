@@ -159,7 +159,7 @@ impl BattleRunner {
 
         // [V] `BattleMan_Step` `00480000.c:6520-6530`: `Path_SearchSiege` in state 9
         let digging = self.sim.figures[self.fighters[i].sim].state == State::FillingMoat;
-        // [D] CNEW-walk: `search` counts visits afresh; `Path_Search` (`0x0047095E`) carries rows 51 to 79 over, B5
+        // `search` asks `Path_LineIsClear` (`0x004710F2`) before it floods. [D] CNEW-walk: it counts visits afresh; `Path_Search` (`0x0047095E`) carries rows 51 to 79 over, B5
         let search =
             if digging { grid.walk_siege(start, dest) } else { pathfind::search(&grid, start, dest) };
         let is_siege = self.siege.is_siege;
