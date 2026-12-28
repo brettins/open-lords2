@@ -7241,9 +7241,9 @@
       "addr": "0x00471718",
       "name": "Path_SearchSiege",
       "section": "battle",
-      "confidence": "inferred",
+      "confidence": "verified",
       "signature": "void Path_SearchSiege(int x, int y, int tx, int ty)",
-      "comment": "The variant of Path_Search used by figures in state 9 - the siege/wall path."
+      "comment": "The route of a man filling the moat (state 9): the two walkers of Path_LineIsClear, 80 rounds, over a map that holds Path_BuildBlockedMap's 998 alone. It copies no terrain template and tests no elevation; a target cell holding 998 returns at once."
     },
     {
       "addr": "0x00471C1F",

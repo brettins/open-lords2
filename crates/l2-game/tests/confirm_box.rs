@@ -251,6 +251,7 @@ fn fixed_escape_closes_a_panel_and_opens_no_exit_box() {
         ScreenId::Options(l2_game::screens::options::Page::Quirks),
         ScreenId::About,
         ScreenId::Help,
+        ScreenId::BattleKeys,
         ScreenId::Court,
         ScreenId::Supplies(1),
         ScreenId::Diplomacy,

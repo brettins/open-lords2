@@ -4,6 +4,7 @@ mod save_tests;
 pub use save_tests::*;
 mod tip_tests;
 pub use tip_tests::*;
+mod battle_load_tests;
 mod load_tests;
 pub use load_tests::*;
 
