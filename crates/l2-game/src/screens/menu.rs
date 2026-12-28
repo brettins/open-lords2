@@ -8,7 +8,7 @@
 //! `crates/l2-game/tests/` ever pushes it.** Verified by grep, both ways.
 //!
 //! It drew `"LORDS OF THE REALM II"`. `L2.eng` group 11 index 0 — which
-//! `crates/l2-game/tests/shell/main.rs` has asserted for weeks — is
+//! `crates/l2-game/tests/shell/eng_part.rs` has asserted for weeks — is
 //! **`"Lords of the Realm 2"`**, with a digit. [`FRONT_END_GROUP`] draws the
 //! game's own string where the install has one, so the one line on this screen
 //! that has a right answer now has it.
