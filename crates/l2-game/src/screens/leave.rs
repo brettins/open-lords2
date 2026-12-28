@@ -196,8 +196,9 @@ impl Screen for LeaveScreen {
         let pen = Pen::for_screen(ctx);
         let (x, y, cols, rows) = BOX;
         pen.window(canvas, x, y, cols, rows, 1);
-        for (i, line) in LeaveScreen::lines(ctx).iter().enumerate() {
-            pen.body(canvas, TEXT_X, HEAD_Y + 14 * i as i32, line, font::TEXT);
+        let mut text_y = HEAD_Y;
+        for line in LeaveScreen::lines(ctx) {
+            text_y += pen.body_wrapped(canvas, TEXT_X, text_y, TEXT_W, line, font::TEXT);
         }
         let flat = pen.flat();
         for (i, (c, r)) in LeaveScreen::choices(ctx).iter().zip(LeaveScreen::rects(ctx)).enumerate() {

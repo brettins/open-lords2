@@ -29,16 +29,6 @@ fn tick(screen: &mut MapScreen, game: &mut l2_game::Game, assets: &Assets, n: u3
     }
 }
 
-fn differences(a: &l2_view::Canvas, b: &l2_view::Canvas) -> Vec<(i32, i32)> {
-    a.pixels
-        .iter()
-        .zip(b.pixels.iter())
-        .enumerate()
-        .filter(|(_, (p, q))| p != q)
-        .map(|(i, _)| ((i % 640) as i32, (i / 640) as i32))
-        .collect()
-}
-
 /// **Ablation.** Delete `MapScreen::add_industry_graphics`'s `out.set(…)` and
 /// the first claim goes red — the sites then draw the frame `L2_maps.dat`
 /// stores and the wheel turns invisibly
@@ -76,7 +66,7 @@ fn a_turning_wheel_changes_the_screen_and_a_stopped_one_changes_nothing() {
          {frame_before} and the pixel claim below would be asserting nothing"
     );
 
-    let moved = differences(&before, &after);
+    let moved = before.diff_pixels(&after);
     assert!(
         !moved.is_empty(),
         "county {county}'s site went from frame {frame_before} to {frame_after} and not \
@@ -105,7 +95,7 @@ fn a_turning_wheel_changes_the_screen_and_a_stopped_one_changes_nothing() {
     let still = draw_map(&mut screen, &mut game, &assets);
     tick(&mut screen, &mut game, &assets, CYCLE);
     let still_again = draw_map(&mut screen, &mut game, &assets);
-    let drift = differences(&still, &still_again);
+    let drift = still.diff_pixels(&still_again);
     assert!(
         drift.is_empty(),
         "with every site switched off, {CYCLE} ticks moved {} pixels — the first at {:?}",
