@@ -1618,7 +1618,7 @@
       "section": "sound",
       "confidence": "verified",
       "signature": "undefined4 Sound_RestartSlot(int slot)",
-      "comment": "SetCurrentPosition(0) then Play, unconditionally - the other verb, and the one that does NOT drop when busy. Widget_Test (0x0040DA1E) uses it for slot 1, click3.wav, on every widget press. Slot numbers are 1-based; see Sound_PlaySlot."
+      "comment": "IDirectSoundBuffer::Stop (vtable +0x48) then Play (+0x30) - the other verb, and the one that does NOT drop when busy. Stop keeps the play position, so a slot still sounding plays on from there (inferred from DirectSound's contract; #445). Widget_Test (0x0040DA1E) uses it for slot 1, click3.wav, on every widget press. Slot numbers are 1-based; see Sound_PlaySlot."
     },
     {
       "addr": "0x004262CF",
