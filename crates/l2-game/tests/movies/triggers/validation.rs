@@ -25,22 +25,14 @@ fn every_trigger_names_a_film_the_install_ships() {
     played.extend(movie::ENDING_FILMS.iter().flatten());
     played.push(movie::VICTORY_FILM);
     played.extend(movie::BATTLE_FILMS.iter().flatten());
+    played.extend(movie::BATTLE_FILMS_SKIRMISH.iter().flatten());
     for name in &played {
         assert!(a.films.path(name).is_some(), "{name} is asked for and not shipped");
     }
     let unplayed: Vec<&str> = a.films.names().filter(|n| !played.contains(n)).collect();
     assert_eq!(
         unplayed,
-        vec![
-            "axemen.smk",
-            // `DAT_0057A0F0`'s table, the third battle mode.
-            "bat_los5.smk",
-            "bat_los6.smk",
-            "bat_win5.smk",
-            "bat_win6.smk",
-            "cas_los3.smk",
-            "cas_win3.smk",
-        ],
+        vec!["axemen.smk"],
     );
 }
 

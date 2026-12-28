@@ -449,9 +449,8 @@ definition"*, and `Skirmish_Setup`'s three front-end callers are `FUN_00433155`,
 `FUN_0043338E` and `FUN_00433551`. The same flag is read in three other places on the way
 in and out: it takes the `.skr` terrain (`Battlefield_BuildFromSkr` when `DAT_0053E91C`
 is 3), it bypasses the `g_siegeCount < 2` gate on the outcome film, and it suppresses the
-campaign-map tip ladder at `g_screenId == 0` with `g_battlePhase == 2`. We do not have the
-mode, so the six films are unreachable in ours for the reason they are reachable in the
-original.
+campaign-map tip ladder at `g_screenId == 0` with `g_battlePhase == 2`. Our skirmish is this
+mode, and `movie::battle_films` picks between the two tables (C358).
 
 ---
 

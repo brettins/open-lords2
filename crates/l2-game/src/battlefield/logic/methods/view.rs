@@ -12,6 +12,14 @@ use l2_sim::terrain::DIM;
 use crate::input::Rect;
 
 impl LiveBattle {
+    /// Figure record's owner byte, off one of `side`'s men: a live one, or a dead one when none is left.
+    pub(crate) fn men_owner(&self, side: l2_sim::Side) -> Option<u8> {
+        let r = &self.runner;
+        let mut of_side = r.fighters.iter().enumerate().filter(|(_, f)| f.side == side);
+        let first = of_side.clone().next();
+        of_side.find(|(i, _)| r.is_alive(*i)).or(first).map(|(_, f)| r.sim.figures[f.sim].owner)
+    }
+
     /// `Battle_Start` (`0x004778A0`)'s tail, in the order it writes: the groups
     /// are cleared, the pause word is set to `0xFFFFFFFF`, the screen becomes
     /// `0x29`, `g_battlePhase` becomes 2, input is armed (`DAT_00568964 = 1`)

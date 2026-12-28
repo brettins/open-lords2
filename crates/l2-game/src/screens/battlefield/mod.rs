@@ -76,7 +76,7 @@
 //! the local player one of the two sides — dims the field, draws a taller
 //! window with a 402 × 194 recess at (39, 72) and moves its text down 168
 //! pixels, and `Battle_CheckOutcome` then plays one of
-//! [`crate::movie::BATTLE_FILMS`] in the recess; when the film ends the banner
+//! [`crate::movie::battle_films`] in the recess; when the film ends the banner
 //! goes with it. The third arm — `g_battleChoiceOwner == 0`, a battle between
 //! two other realms — is the neutral pair 12/13. Which pair is
 //! `Battle_SelectOutcomeBanner`'s four-way siege reading, [`outcome_banner`].
@@ -171,12 +171,8 @@ impl BattlefieldScreen {
             return None;
         }
         // [V] `FUN_0042BA40` (`0x0042BA40`) writes `g_units[g_battleArmyB].shield` from the defending realm.
-        let shield = if live.skirmish {
-            raw_shield(ctx.game, live, l2_sim::SIDE_A)
-        } else {
-            let owner = ctx.game.kingdom.campaign.units.get(live.defender)?.owner;
-            ctx.game.kingdom.realms.get(owner as usize)?.shield_index
-        };
+        let owner = crate::command::side_owner(ctx.game, live, l2_sim::SIDE_A)?;
+        let shield = ctx.game.kingdom.realms.get(owner as usize)?.shield_index;
         Some((shield, self.banner.phase))
     }
 
@@ -343,7 +339,7 @@ impl Default for BattlefieldScreen {
 }
 
 /// **`Battle_SelectOutcomeBanner` (`0x00478419`)** — which of group 82's pairs,
-/// and so which row of [`crate::movie::BATTLE_FILMS`].
+/// and so which row of [`crate::movie::battle_films`].
 fn outcome_banner(game: &crate::Game, live: &LiveBattle) -> usize {
     // Screen_BattleOutcome 0x00423241, `00420000.c:983-984`: owner 0 draws 0xC/0xD.
     if live.choice_owner == 0 {
@@ -351,8 +347,8 @@ fn outcome_banner(game: &crate::Game, live: &LiveBattle) -> usize {
     }
     let Some(c) = live.conclusion else { return 1 };
     let attacker_won = c.winner == l2_sim::SIDE_B;
-    let winner = if attacker_won { live.attacker } else { live.defender };
-    let mine = game.kingdom.campaign.units.get(winner).is_some_and(|u| u.owner == game.player);
+    // `g_battleWinnerOwner` is the winner's `g_units[…].owner` (`00470000.c:3336-3383`) [V].
+    let mine = crate::command::side_owner(game, live, c.winner) == Some(game.player);
     match (live.is_siege(), mine, attacker_won) {
         (false, true, _) => 0,
         (false, false, _) => 1,

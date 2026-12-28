@@ -3,7 +3,7 @@
 
 use super::codec::Wire;
 use super::*;
-use crate::battlefield::{BattleOp, Verb};
+use crate::battlefield::{BattleOp, LiveBattle, Verb};
 use l2_net::{Canonical, CodecError, Reader};
 use l2_sim::runner::Formation;
 
@@ -132,14 +132,19 @@ pub(crate) fn battle_choice(game: &Game, seat: u8) -> u8 {
     }
 }
 
+/// `g_units[…].owner` of one side: `SIDE_B` is `g_battleArmyA`, `SIDE_A` `g_battleArmyB`.
+pub(crate) fn side_owner(game: &Game, live: &LiveBattle, side: l2_sim::Side) -> Option<u8> {
+    // FUN_0042BA40 0x0042BA40 00420000.c:4673-4691 gives both records an owner in a skirmish; ours has no unit there. [V]
+    if live.skirmish {
+        return live.men_owner(side);
+    }
+    let unit = if side == l2_sim::SIDE_B { live.attacker } else { live.defender };
+    game.kingdom.campaign.units.get(unit).map(|u| u.owner)
+}
+
 /// The screen's `garrison_is_local` for `realm`: it owns the live battle's army B.
 pub(crate) fn holds_garrison(game: &Game, realm: u8) -> bool {
-    let b = game.battle.as_deref();
-    // FUN_0042BA40 0x0042BA40 00420000.c:4673-4691 gives g_units[g_battleArmyB] its owner; ours has no unit there. [V]
-    if let Some(l) = b.filter(|l| l.skirmish) {
-        return l.runner.sim.figures.iter().any(|f| f.side == l2_sim::SIDE_A && f.owner == realm);
-    }
-    b.and_then(|l| game.kingdom.campaign.units.get(l.defender)).is_some_and(|u| u.owner == realm)
+    game.battle.as_deref().is_some_and(|l| side_owner(game, l, l2_sim::SIDE_A) == Some(realm))
 }
 
 /// Seated, only a side's seat orders its men. `[I]` ours: the original has one seat.

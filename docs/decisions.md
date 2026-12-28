@@ -13329,6 +13329,12 @@ Correction to C331's count of seven and to #461: a split is not one of the calls
 Left alone: the two repairs of a loaded save (`station::mend`, `Kingdom::land_stranded_armies`), which the original does not have, still only count. `PeasantMob_Tick` frees a mob under 30 men (`00460000.c:4122`); ours had no such rule until C347. The job deal in `Transport_Deliver` is C350.
 Tests: `units_tick/tests/tests/recount.rs`, `seam/battle.rs` and `defence_sweep.rs`, each ablated.
 
+**C358 — A skirmish tells its winner that he won, with the skirmish's own films (#533).**
+`Battle_SelectOutcomeBanner` (`0x00478419`) compares `g_localPlayer` with the winner's `g_units[…].owner`, which `FUN_0042BA40` (`00420000.c:4673-4691`) fills in for a skirmish's two records `[V]`. Ours has no campaign unit there, so every skirmish read as lost. `command::side_owner` asks the side's men in a skirmish, and the keep's banner (#263), the drawbridge button (C329) and the outcome all read it.
+`Battle_CheckOutcome` (`0x00477DFC`, `00470000.c:3394-3401`) takes the film from `s_bat_win5_smk` (`0x004D93F8`) in a skirmish `[V]`. Ours held that table and played the campaign's.
+Left alone: `Music_StartBattle` (`0x00477B2F`, `00470000.c:3223-3229`) has a skirmish arm too, `battle4.wav` and `battle5.wav` by turns `[V]`; ours plays the campaign's pairs.
+Tests: `screens/battlefield/banner_tests.rs`, `tests/movies/triggers/gameplay.rs`, each ablated.
+
 **C353 — A man notices an enemy beside him only at his own height, and not while he stands on the field's edge (#498).**
 `Melee_AdjacentEnemyDir` (`0x004972F9`, `00490000.c:2959-2966`) looks at the eight cells round a man in facing order. It wants an enemy by owner on a cell of the man's own height, answers nobody for a man on the outermost row or column, and tests no troop type `[V]`. Ours tested neither height nor edge, passed over siege engines, and looked in the order of `Melee_FindAdjacentEnemy` (`0x00494E3F`), whose caller is a state nothing is seen to set `[I]` (`docs/bugs.md` D44). `enemies_beside` is now the one scan, for men, engines and pots.
 A duel still starts one level up or down, when the man's own way leads onto the enemy's cell (`Cell_TryEnter`, `0x00490A44`) `[V]`.
