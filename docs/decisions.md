@@ -13959,6 +13959,12 @@ Ours did none of it, so the jobs still added up to the people before the levy un
 `Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
 Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.
 
+**C370 — Every smithy shares the stock the season opened with.**
+`Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from those copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
+Ours read the live stock, so each county's share was of what the earlier counties had left. With 200 iron and two smithies on a 10-iron weapon the original makes 10 and 10; ours made 10 and 5.
+The labour estimate still reads the live stock, as before.
+Tests: `every_smithy_in_a_realm_shares_the_stock_the_season_opened_with`, ablated.
+
 **C371 — A castle switched off takes no builders.**
 `Labour_Allocate` (`0x0044F6E7`) zeroes the castle ceiling when `+0x1C3` is 0 or `+0x1B0` is 0 `[V]`: the original routine was run on generated counties and agreed with that rule, 464 of them reaching the switch. Ours gated on `+0x1C3` alone, so *"Building off"* moved the share and the builders stayed on the site.
 The gate had been left out because the switch seemed to have no computer writer. It has one: `FUN_0049E77D` turns it on for a computer realm's counties, and ours already does (`ai/economy/industry.rs`).
