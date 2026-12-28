@@ -254,8 +254,10 @@ impl Machine {
                 return false;
             }
         }
-        // [D] C346: a lockstep battle's prompt or report does not cover the end of this seat's game.
-        let ending = self.stack[depth + 1..].iter().any(|s| tick_gate::ends_the_game(s.id()));
+        // [D] C346: a lockstep battle's prompt or report does not cover the letter, film or 0x1C that
+        // ends this seat's game. FUN_004BB978 0x004BB978 stops the original's ticks under the last two [V].
+        let ending = (ctx.game.messages.is_open() && ctx.game.outcome().is_over())
+            || self.stack[depth + 1..].iter().any(|s| tick_gate::ends_the_game(s.id()));
         if t == Transition::Stay || ending {
             return false;
         }

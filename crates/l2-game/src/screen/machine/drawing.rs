@@ -214,12 +214,15 @@ impl Machine {
         }
     }
 
+    pub(super) fn game_depth(&self) -> Option<usize> {
+        self.stack.iter().position(|s| matches!(s.id(), ScreenId::Campaign | ScreenId::Battlefield))
+    }
+
     /// The loader `FUN_004976A1` (`0x004976A1`) writes one screen, `g_screenId = 0` (`00490000.c:3128`), then
     /// `0x29` on `g_battlePhase == 2` (`FUN_00477C89`, `00470000.c:3240`), whatever was open. [V]
     /// [D] #453, #456: ours has a stack. The old game's screens go, except the ones the landing also has.
     fn land(&mut self, depth: usize, landing: Landing) -> bool {
-        let of_a_game = |s: &Box<dyn Screen>| matches!(s.id(), ScreenId::Campaign | ScreenId::Battlefield);
-        let mut at = self.stack.iter().position(of_a_game).unwrap_or_else(|| {
+        let mut at = self.game_depth().unwrap_or_else(|| {
             // Setup page 3 is the asker itself and stays below the game; the in-game box goes.
             let front = self.stack.get(depth).is_some_and(|s| matches!(s.id(), ScreenId::Setup(_)));
             depth + usize::from(front)

@@ -121,8 +121,7 @@ impl Machine {
     /// [`crate::message::Dismissal::end_screen`] at the game's own depth.
     pub(super) fn letter_closed(&mut self, ctx: &mut Ctx, closed: crate::message::Dismissal) {
         let Some(end) = closed.end_screen() else { return };
-        let of_a_game = |s: &Box<dyn Screen>| matches!(s.id(), ScreenId::Campaign | ScreenId::Battlefield);
-        if let Some(depth) = self.stack.iter().position(of_a_game) {
+        if let Some(depth) = self.game_depth() {
             self.apply_in(ctx, depth, end);
         }
     }

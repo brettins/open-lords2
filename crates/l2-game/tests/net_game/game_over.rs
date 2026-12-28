@@ -123,8 +123,8 @@ fn played_out() {
     is_out_of_the_game(&mut seats[0], &mut screens[0], &assets, "the winner");
 }
 
-/// #496: another lord falls in the season that turns under the loser's film. Ablation: the
-/// `Film::Ending` arm of `tick_gate::season_keeps` (the loser's outcome is `InPlay`).
+/// #496: another lord falls in the season that turns under the loser's film. Ablation:
+/// `|| ends_the_game(id)` in `tick_gate::season_keeps` (the loser's outcome is `InPlay`).
 #[test]
 fn a_lord_who_falls_during_the_losers_film_does_not_undo_the_loss() {
     kit::big_stack(|| {

@@ -28,7 +28,7 @@ fn lost(m: &Machine, g: &Game) {
     assert_eq!(g.messages.queued(), 1, "the other lord's letter is not shown");
 }
 
-/// Ablation: the `GameOver` arm of `MapScreen::end_turn`.
+/// Ablation: the `return end` in `MapScreen::end_turn`.
 #[test]
 fn end_turn_over_the_defeat_letter_ends_the_game() {
     let (mut g, a, mut m) = defeat_open();
