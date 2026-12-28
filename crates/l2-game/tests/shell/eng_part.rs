@@ -138,9 +138,25 @@ fn l2_eng_says_what_every_screen_in_the_table_claims_it_says() {
         assert!(e.get(diplomacy::GROUP, diplomacy::REQUEST_PROMPT + k).is_some());
         assert!(e.get(diplomacy::GROUP, diplomacy::REQUEST_PICKED + k).is_some());
     }
-    // `Ui_DrawCount(value, 0, …)`: group 8's crown pair, singular then plural.
-    assert_eq!(e.get(l2_game::shell::COUNT_NOUN_GROUP, l2_game::shell::noun::CROWN), Some("Crown."));
-    assert_eq!(e.get(l2_game::shell::COUNT_NOUN_GROUP, l2_game::shell::noun::CROWN + 1), Some("Crowns."));
+    use l2_game::shell::{noun, COUNT_NOUN_GROUP};
+    for (index, one, many) in [
+        (noun::CROWN, "Crown.", "Crowns."),
+        (noun::SACK, "Sack", "Sacks"),
+        (noun::ANIMAL, "Animal", "Animals"),
+        (noun::IRON, "Tonne", "Tonnes"),
+        (noun::STONE, "Tonne", "Tonnes"),
+        (noun::WOOD, "Tonne", "Tonnes"),
+        (noun::WORKER, "Farmer", "Farmers"),
+        (noun::BUILDER, "Builder", "Builders"),
+        (noun::TROOP, "Peasant", "Peasants"),
+        (noun::SEASON, "Season", "Seasons"),
+        (noun::GRAIN, "Grain", "Grain"),
+        (noun::COW, "Cow", "Cows"),
+        (noun::TOTAL_MEN, "Total men", "Total men"),
+    ] {
+        let read = [index, index + 1].map(|i| e.get(COUNT_NOUN_GROUP, i).unwrap());
+        assert_eq!(read, [one, many], "L2.eng 8/{index}");
+    }
 
     assert_eq!(e.get(setup::GROUP, 1), Some("\"The siege is on\""), "page 1's subtitle");
     let title: Vec<&str> =

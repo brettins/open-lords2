@@ -102,9 +102,6 @@ mod screen;
 pub use screen::*;
 mod tests_part;
 
-
-
-
 // ---------------------------------------------------------------------------
 // `L2.eng` group 71, and every index this screen draws
 // ---------------------------------------------------------------------------
@@ -125,6 +122,4 @@ pub const BARRACKS_FOR: usize = 0xB;
 pub const TROOPS: usize = 0xC;
 pub const START_CONSTRUCTION: usize = 0xF;
 pub const BOOSTS_TAX: usize = 0x10;
-
-
 

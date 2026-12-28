@@ -4,6 +4,7 @@ use super::constants::*;
 use super::tests_part::*;
 use l2_kingdom::divide::{SplitBasket, SplitInto, SplitRefusal};
 use l2_kingdom::unit::{ALL_TROOP_TYPES, TroopType};
+use l2_view::chrome::system;
 use l2_view::{text, Canvas};
 use crate::press::{Press, Widget};
 use crate::input::{Event, Key, Rect};
@@ -341,8 +342,8 @@ impl Screen for DivideScreen {
             widget::frame(canvas, OK, ink.border);
         }
 
-        let tick = if self.press.is_pressed(TICK_INDEX) { 30 } else { 29 };
-        let cross = if self.press.is_pressed(TICK_INDEX + 1) { 32 } else { 31 };
+        let tick = system::THUMB_UP + usize::from(self.press.is_pressed(TICK_INDEX));
+        let cross = system::THUMB_DOWN + usize::from(self.press.is_pressed(TICK_INDEX + 1));
         if !pen.system_frame(canvas, tick, SPLIT_TICK.x, SPLIT_TICK.y) {
             widget::frame(canvas, SPLIT_TICK, ink.highlight);
         }

@@ -264,8 +264,8 @@ impl Screen for TradeScreen {
         if !shell::background(canvas, a, BACKDROP) {
             canvas.clear(ink.background);
         }
-        // `FUN_004093E0(0x30, 0x40, 0x22, 0x10)` — border **set 1**.
-        pen.window(canvas, PANEL.x, PANEL.y, 0x22, 0x10, 1);
+        // `FUN_004093E0(0x30, 0x40, 0x22, 0x10)`.
+        pen.window(canvas, PANEL.x, PANEL.y, 0x22, 0x10, shell::BOX_SET);
         pen.ok_button(canvas, PANEL_OK.x, PANEL_OK.y, 0);
 
         shell::bevel_rect(canvas, ICON_WELL.x, ICON_WELL.y, ICON_WELL.w, ICON_WELL.h);

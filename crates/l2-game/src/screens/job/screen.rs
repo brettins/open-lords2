@@ -163,9 +163,9 @@ impl Screen for JobScreen {
             // `Ui_DrawCount(labour[job].workers, job * 2 + 0x1E, 0x80, 0x88,
             // body, colour)` — the number, then group 8's singular or plural.
             let (one, many) = WORKER_NOUN[self.job];
-            let singular = n.abs() == 1;
-            let index = noun::WORKER + self.job * noun::WORKER_STRIDE + usize::from(!singular);
-            let ours = if singular { one } else { many };
+            let base = noun::WORKER + self.job * noun::WORKER_STRIDE;
+            let index = count_noun(i32::from(n), base);
+            let ours = if index == base { one } else { many };
             let noun = eng(ctx, COUNT_NOUN_GROUP, index, ours);
             pen.count_with_noun(face, canvas, NAME_X, COUNT_Y, i32::from(n), &noun, colour);
         }

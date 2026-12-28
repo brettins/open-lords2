@@ -256,7 +256,7 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
                     y,
                     font::TEXT,
                 );
-                let index = noun::TROOP + m.troop as usize * 2 + usize::from(m.men != 1);
+                let index = crate::shell::unit_noun(i32::from(m.men), noun::TROOP + m.troop as usize * 2);
                 pen.eng_in(
                     Face::Heading,
                     canvas,

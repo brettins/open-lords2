@@ -115,7 +115,7 @@ impl SetupScreen {
             (None, None) => return,
         };
         let (ox, oy, top) = ok_at(&lines);
-        pen.window(canvas, BOX_X, top, BOX_COLS, rows(&lines), 1);
+        pen.window(canvas, BOX_X, top, BOX_COLS, rows(&lines), crate::shell::BOX_SET);
         let style = Style { colour: font::TEXT, shadow: pen.shadow, caps: None };
         let mut y = top + PAD_TOP;
         for line in &lines {

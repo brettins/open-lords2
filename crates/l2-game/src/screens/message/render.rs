@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use super::*;
 
+use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
@@ -447,7 +448,7 @@ pub(super) fn draw_paragraphs(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record:
 pub(super) fn draw_prompt(pen: &Pen, canvas: &mut Canvas, prompt: Prompt, press: &Press) {
     let [yes, no] = prompt.widgets();
     // `Widget_Draw` adds one to the frame while `+0x0D` runs.
-    for (i, (at, frame)) in [(yes, Prompt::FRAME_YES), (no, Prompt::FRAME_NO)].into_iter().enumerate() {
+    for (i, (at, frame)) in [(yes, system::THUMB_UP), (no, system::THUMB_DOWN)].into_iter().enumerate() {
         let frame = if press.is_pressed(i) { frame + 1 } else { frame };
         if !pen.system_frame(canvas, frame, at.0, at.1) {
             crate::shell::button_recess(canvas, at.0, at.1, Prompt::SIDE, Prompt::SIDE);

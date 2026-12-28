@@ -306,7 +306,8 @@ fn draw_castle_row(
             // *"Season"* and *"Seasons"*. Its rule is `value == 1`, not
             // `Ui_DrawCount`'s `|value| == 1`; a castle's seasons are never
             // negative, so the two agree here, and this is the one it calls.
-            let (index, ours) = if seasons == 1 { (noun::SEASON, "SEASON") } else { (noun::SEASON + 1, "SEASONS") };
+            let index = crate::shell::unit_noun(seasons, noun::SEASON);
+            let ours = if index == noun::SEASON { "SEASON" } else { "SEASONS" };
             let word = eng(ctx, COUNT_NOUN_GROUP, index, ours);
             small_dropped(ctx, canvas, 0x234, y + 0x146, &word, DELTA_POS);
         }

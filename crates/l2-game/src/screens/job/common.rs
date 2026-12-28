@@ -36,14 +36,12 @@ pub(super) const ICON_AT: (i32, i32) = (0x41, 0x69);
 /// shipped exe; the sheet's 17 frames are the check on the 16.
 pub(super) const JOB_ICON: [usize; JOB_COUNT] = [0, 2, 3, 5, 6, 7, 8, 9, 16];
 
-
 pub use crate::shell::REPORT_GROUP as FORECAST_GROUP;
 /// **`L2.eng` group 76** — the industry lines. `Panel_JobIndustry` draws 0…3,
 /// `Panel_JobBlacksmith` 4…8.
 pub const INDUSTRY_GROUP: usize = 76;
 /// This body draws `L2.eng` group 71's 6, 7, 8, 11, 12, 16 and 17.
 pub use crate::shell::{CASTLE_GROUP, FERTILITY_GROUP};
-
 
 pub(super) const BODY_INK: u8 = font::TEXT;
 const DELTA_NEG: u8 = 0xF9;

@@ -125,11 +125,7 @@ pub(crate) fn draw_roster(
     // the rows add up to this figure again.
     for (x, n) in [(TOTAL_A_X, totals.0), (TOTAL_B_X, totals.1)] {
         // `FUN_004224E7`: `Ui_DrawCount(unit.menTotal, 0x48, x + 0x14, …, font)`
-        // — group 8's *"Total man"* / *"Total men"* **as the file spells it**,
-        // singular at ±1. We upper-cased it, which in `Fntl2_14.pl8` is a line of
-        // blackletter capitals — the illegibility a player reported of the title
-        // screen, here on the battle result — and built it as `"{n} {noun}"`,
-        // with no `'@'` lead, so the whole line sat four pixels left.
+        // — group 8's *"Total men"*, the same words at 72 and 73 **[V]**.
         let index = shell::count_noun(n, noun::TOTAL_MEN);
         let word = ctx.assets.shell.text_or(shell::COUNT_NOUN_GROUP, index, "Total men");
         p.count_with_noun(shell::Face::Body, canvas, x, TOTAL_Y, n, &word, font::TEXT);

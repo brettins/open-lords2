@@ -227,7 +227,6 @@ impl Screen for CourtScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
-        let ink = &ctx.assets.ink;
         let pen = Pen::for_screen(ctx);
         let player = ctx.game.player;
         let realm = ctx.game.kingdom.realms.get(player as usize);

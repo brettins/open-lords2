@@ -231,7 +231,7 @@ impl Screen for RaiseArmyScreen {
             let s = ctx.assets.shell.text(NATIONALITY_GROUP, band as usize).to_string();
             let s = if s.is_empty() { rules.nationality.to_string() } else { s };
             let x = pen.heading(canvas, x, b + 0x60, &s, font::TEXT);
-            let index = noun::TROOP + rules.troop.index() * 2 + usize::from(rules.men != 1);
+            let index = shell::unit_noun(rules.men, noun::TROOP + rules.troop.index() * 2);
             let s = ctx.assets.shell.text(shell::COUNT_NOUN_GROUP, index).to_string();
             let s = if s.is_empty() { format!("{}s", rules.troop.name()) } else { s };
             pen.heading(canvas, x, b + 0x60, &s, font::TEXT);

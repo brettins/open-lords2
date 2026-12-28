@@ -328,6 +328,11 @@ pub fn count_noun(value: i32, noun: usize) -> usize {
     }
 }
 
+/// `Ui_DrawUnitNoun` (`0x0041AC3E`): singular at 1 alone, where [`count_noun`] takes -1 too. **[V]**
+pub fn unit_noun(value: i32, noun: usize) -> usize {
+    noun + usize::from(value != 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
