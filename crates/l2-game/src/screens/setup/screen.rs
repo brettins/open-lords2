@@ -99,6 +99,8 @@ pub struct SetupScreen {
     pub(crate) skirmish_files: Vec<String>,
     /// `g_fileListTop` (`0x004EA1A0`) — the index page 13's ten rows start at.
     pub(crate) skirmish_file_top: usize,
+    /// The battlefield picture of pages 12 and 13; `None` until one is drawn.
+    pub(crate) field_picture: Option<super::ui::FieldPicture>,
     pub(crate) clock_redraw: bool,
     /// The 320 ms pulse of `Hotspot_Test` (`0x0040E3EE`) kind 2, which five of
     /// the records in the widget table at `0x004DCF68` are. `held_kind` says

@@ -16,6 +16,8 @@ mod skirmish_file;
 pub use skirmish_file::*;
 mod skirmish_load;
 pub use skirmish_load::*;
+mod skirmish_field;
+pub(crate) use skirmish_field::FieldPicture;
 mod skirmish_start;
 pub use skirmish_start::*;
 mod input;

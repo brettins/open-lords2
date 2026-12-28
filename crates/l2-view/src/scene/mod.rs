@@ -197,6 +197,16 @@ impl Ground {
             Ground::Wood => Some("T2_wod2.pl8"),
         }
     }
+
+    /// `FUN_00498DCB` (`0x00498DCB`, `00490000.c:4031-4044`): the pair the skirmish page's
+    /// overview is drawn from, in `skirmish.256`. A field loads `t2xbat1` into both slots. **[V]**
+    pub fn setup_overview_tilesets(self) -> [&'static str; 2] {
+        match self {
+            Ground::Field => ["T2xbat1.pl8", "T2xbat1.pl8"],
+            Ground::Stone => ["T2xstn1.pl8", "T2xstn2.pl8"],
+            Ground::Wood => ["T2xwod1.pl8", "T2xwod2.pl8"],
+        }
+    }
 }
 
 /// **The overview panel's two sheets.** `Battle_LoadAssets` (`0x004987B7`)
@@ -229,6 +239,8 @@ pub const OVERVIEW_SPRITES: &str = "T2_spri.pl8";
 /// **[V]**
 pub const OVERVIEW_ORIGIN_X: i32 = 0x1E0;
 pub const OVERVIEW_ORIGIN_Y: i32 = 0x18;
+/// `FUN_00498DCB` (`0x00498DCB`, `00490000.c:4046`): `Overview_SetSheets(…, 0x1D2, 0xB, 2)`. **[V]**
+pub const SETUP_OVERVIEW_ORIGIN: (i32, i32) = (0x1D2, 0x0B);
 pub const OVERVIEW_SCALE: i32 = 2;
 pub const OVERVIEW_SIDE: usize = DIM * OVERVIEW_SCALE as usize;
 
@@ -281,6 +293,8 @@ pub struct GroundArt {
     pub tiles: Sheet,
     pub tiles2: Option<Sheet>,
     pub overview: Option<OverviewSheets>,
+    /// [`Ground::setup_overview_tilesets`].
+    pub setup_overview: Option<OverviewSheets>,
 }
 
 pub struct BattleAssets {
@@ -343,7 +357,14 @@ impl BattleAssets {
                 }
                 _ => None,
             };
-            grounds[g.index()] = Some(GroundArt { palette, tiles, tiles2, overview });
+            let [one, two] = g.setup_overview_tilesets();
+            let setup_overview = match (opt(one), opt(two), opt(OVERVIEW_SPRITES)) {
+                (Some(tiles), tiles2 @ Some(_), Some(men)) => {
+                    Some(OverviewSheets { tiles, tiles2, men })
+                }
+                _ => None,
+            };
+            grounds[g.index()] = Some(GroundArt { palette, tiles, tiles2, overview, setup_overview });
         }
 
         let mut load_side = |colour: Colour| -> Result<Vec<Option<Sheet>>, String> {

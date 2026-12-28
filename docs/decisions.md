@@ -10353,7 +10353,7 @@ stale — is the original's.
 the same painter at `(0x1D2, 0x0B)` over the `t2x*` sheets with `Misc_ske.PL8` beside it, and it
 is called by `Skirmish_Setup` (`0x0042B7F7`) and `Screen_BattleMasterRatings` (`0x00421707`).
 All seven of those files ship. Skirmish is `missing` in `docs/features.json` and this says what
-its sidebar is made of when somebody builds it. Found, not built.
+its sidebar is made of when somebody builds it. Built for the skirmish pages: C348.
 
 **Left alone: cell byte `+2`.** The original's per-cell dirty bits (`flags & 3`) and its sheet
 selector (`flags & 0x1C`) live in a byte `l2_sim::terrain::Cell` does not carry — it keeps `+0`,
@@ -13319,8 +13319,13 @@ Tests: `pathfind/tests_walk.rs`, `castle_layout/flag_tests.rs`, each ablated.
 `Army_RecountCountyTroops` (`0x004AD6C0`) goes on from the count to `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` on every county. Ours now does the same (`labour::recount_troops`) where an army or a mob crosses a border (`Army_Tick`, `00460000.c:4087`; `PeasantMob_Tick`, `:4132`), at `Army_GarrisonApply` (`0x004A79A3`) and `Garrison_Eject` (`0x00437535`), and at `Unit_Free` (`0x0046F0A9`), which `Army_Destroy` (`0x004AA039`) ends in `[V]`. `unit::destroy` runs it, so a merge, a starved, bankrupt or beaten army and a disbanded defence do too. A transport delivered (`0x004296B5`) or taken (`0x004658C1`) is freed by the same function; ours removed it without counting.
 The recount prices the food for `g_seasonNext`. After a battle and after a disbanded defence the original puts `g_season`'s price back with `Panels_RefreshAll` (`0x00448545`; `004a0000.c:4814`, `:4843`) `[V]`. Ours ran only its tax line there (#5); `Kingdom::refresh_panels_all` is the whole of it.
 Correction to C331's count of seven and to #461: a split is not one of the calls. `Army_Split` (`0x00437FD7`), `Unit_Spawn` (`0x0046E1B0`) and `Army_SplitConfirm` (`0x00437AFB`) never call the count `[V]`, so the one in `divide::split` is gone. It shows only when a garrison is split: the men who come out are not counted until the next recount, as in the original.
-Left alone: the two repairs of a loaded save (`station::mend`, `Kingdom::land_stranded_armies`), which the original does not have, still only count. `PeasantMob_Tick` frees a mob under 30 men (`00460000.c:4122`); ours has no such rule yet. `Transport_Deliver` also deals the county's jobs before it frees the cart; ours does not.
+Left alone: the two repairs of a loaded save (`station::mend`, `Kingdom::land_stranded_armies`), which the original does not have, still only count. `PeasantMob_Tick` frees a mob under 30 men (`00460000.c:4122`); ours has no such rule yet. The job deal in `Transport_Deliver` is C350.
 Tests: `units_tick/tests/tests/recount.rs`, `seam/battle.rs` and `defence_sweep.rs`, each ablated.
+
+**C350 — A delivered cart lays a pasture and deals the county's jobs at once (#507).**
+`Transport_Deliver` (`0x004296B5`, `00420000.c:3546-3557`) adds the cargo, calls `County_EnsurePasture` (`0x0046921D`) when the county now has any cattle, then runs `Herd_UpdateCrowding`, `Ration_Apply`, `County_RefreshEstimates`, `Labour_Allocate`, `Ration_Apply` and `County_RefreshEstimates`, and frees the cart `[V]`. Ours stopped at the crowding. The test before the pasture reads the county's herd, not the cargo, so a cart of grain also lays one for a herd with no pasture `[V]`.
+`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; our `trade::settle_county` runs `land::herd_preview` in place of `County_RefreshEstimates`, so it does not write how many people each job can use: #521.
+Tests: `units_tick/tests/tests/delivery.rs`, each ablated.
 
 **C306 — An Options page with rows of ours centres its box on the map area's height.**
 The maintainer, playing the nightly full screen at 3840 × 2160 with Wide screen on: "The menus are
@@ -13392,6 +13397,15 @@ The file and the two tables check each other: built wooden or stone by `DAT_004D
 The save format is unchanged. `castle_index` was 13 in every skirmish before this, so a 13 there at any other row marks a siege saved on the old castle, or a new one on our stand-in, and either keeps the campaign's sheets and bridge `[D]`; row 13 is stone with a bridge either way.
 One AI siege of each row (400 men, two catapults and a ram against 60 archers, one seed, 60,000 frames): the castle fell at rows 0 to 4 and 10 and held at 5, 7, 9, 11, 12 and 14. Rows 6, 8 and 13 had no end. C330 describes sieges with no end at the campaign's castles; whether these three stop the same way was not looked at.
 Tests: `l2-sim/tests/castle_layout/skirmish_tests.rs`, `l2-game/tests/setup/skirmish_castle_tests.rs`, `l2-game/tests/siege_picture/tables_and_sheets.rs`, each ablated.
+
+**C348 — The skirmish page draws the battlefield that Go opens (#500).**
+`FUN_0042051C` (`0x0042051C`, `00420000.c:119`) and `FUN_0042150B` (`0x0042150B`, `:510`), pages 12 and 13, call `Overview_Step(0x50)`: the battle's overview of all eighty rows, at (0x1D2, 0x0B), from the `t2x*` sheets `FUN_00498DCB` (`0x00498DCB`, `00490000.c:4031-4046`) loads `[V]`. Ours left the space empty.
+`FUN_0042B9C4` (`0x0042B9C4`) builds the field when the page opens and on each new category, row or file. Go builds it again (`Battle_Start` `0x004778A0`, `00470000.c:3148-3157`), from the next random numbers: the same map with other grass `[V]`. Ours builds both through `SetupScreen::raise_field` from one seed, so the picture and the battle match to the cell `[D]`.
+The swap (`FUN_0043DD83`) and the handicap (`FUN_0043DAF3`) do not build it `[V]`. Our field's seed is the category and the row alone `[D]`.
+`FUN_00434174` (`0x00434174`, `00430000.c:1391-1398`) builds a picked file's field and neither loads its sheets nor clears `g_battleIsSiege`. After the castles the original's picture keeps the castle's sheets, and Go opens the castle of that row and not the file `[V]`. Ours shows and fights the file, since that is what was picked `[D]`; `docs/bugs.md` N500.
+`Battlefield_BuildCastle` ends in `Siege_RestoreCastleDamage` (`00470000.c:5344`). When the last campaign battle's county has a damaged castle, `FUN_004AEA70` (`0x004AEA70`) lays that county's cells from `castles.dat` over the field `[V]`, so a skirmish castle can show and be fought in another castle's ruins. Ours restores the scores at Go and not the cells, there or in the picture `[D]`.
+The multiplayer page 11 draws the picture too (`FUN_00420630`, `0x00420630`, `:160`) `[V]`. Ours has the lobby in that page's place and draws none `[D]`.
+Tests: `l2-game/tests/setup/skirmish_field_tests.rs`, each ablated.
 
 **C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**
 A player at 3840 x 2160, 240 Hz, wide, zoomed-out battlefield: the troop selection box trailed the

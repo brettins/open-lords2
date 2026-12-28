@@ -40,6 +40,7 @@ mod skirmish_cust_tests;
 mod skirmish_tests;
 mod skirmish_bridge_tests;
 mod skirmish_castle_tests;
+mod skirmish_field_tests;
 mod skirmish_names_tests;
 mod skirmish_quirk_tests;
 mod title_tests;
