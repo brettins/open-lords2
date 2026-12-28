@@ -1,5 +1,6 @@
 //! B340 fixed under Modern controls (C354): the orders an Enhanced player gives at an enemy's ram.
 
+use super::movement::of;
 use super::modern_tests::{duel, men, put, states, ME};
 use super::*;
 use l2_net::Quirk;
@@ -17,7 +18,7 @@ fn at_a_ram_with(n: usize, foot: u16) -> (BattleRunner, Vec<usize>, usize) {
         }
     }
     r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, false);
-    let ram = r.fighters.iter().position(|f| f.troop == Troop::BatteringRams).unwrap();
+    let ram = of(&r, Troop::BatteringRams);
     let mut units: Vec<usize> = (1..=MAX_UNITS).filter(|&u| r.units.get(u).owner == ME).collect();
     units.truncate(n);
     assert_eq!(units.len(), n);
