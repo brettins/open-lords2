@@ -658,7 +658,7 @@ like optional content and it holds the button that creates the army. C61.
   647: `Audio` is not in `Ctx`, so no screen can reach it, and the event loop derives what
   648: should be audible from what already happened.
 
-  **The number that keeps this row honest is 703 of 771.** 668 of them are measured
+  **The number that keeps this row honest is 704 of 771.** 669 of them are measured
 `crates/l2-game/tests/audio_wiring/main.rs` and `tests/audio_battle.rs`
 652: drive the real paths and read back what was opened — and the other
   the tip screens**, of which `crates/l2-game/tests/tips/main.rs` drives one tip's three clips
@@ -691,9 +691,7 @@ turned out to be counted because their names resolved
   680: about the original and; what was in doubt was whether anything
   called it.
 
-  683: Two things the fraction hides. **`Battle5` is unreachable**: it ships, it decodes, and
-  the counter that selects it is `DAT_0057A0F0`, the unidentified third battle mode, so
-  nothing can ask for it. And **the three battle tips cannot be posted**, so five tip
+  A skirmish asks for `Battle5` (C366). One thing the fraction hides: **the three battle tips cannot be posted**, so five tip
   files ship and stay silent — `S212_01`, `S212_02`, `S214_01`, `S214_02`, `S214_03`
   (215 has no clip). `Tip_Update` guards them on `g_screenId == 0` *during* a battle,
   every writer of `g_battlePhase = 2` writes `0x29` beside it, and `Msg_Pump` closes
@@ -779,8 +777,8 @@ sites *"a limit of the design"*: a sword swing is an event inside a
   **[V] The battle music alternates in pairs**, it does not choose. `Music_StartBattle`
   (`0x00477B2F`) keeps two 0/1 toggles: a field battle flips `DAT_00553D28` between
   `Battle1` and `Battle2`, a siege flips `DAT_00553540` between `Battle3` and `Battle4`,
-  and an unidentified third mode (`DAT_0057A0F0`, which also picks how `g_castleLevel` is
-  derived) uses `Battle4`/`Battle5`. The counter is stepped *before* use from zero, so the
+  and a skirmish, field or siege (`DAT_0057A0F0`), flips the siege's toggle between
+  `Battle4` and `Battle5` (C366). The counter is stepped *before* use from zero, so the
   first battle of a session plays the **second** track of its pair.
 
   **[V] Both pickers open with a branch that cannot run.** `FUN_004AF841("scroll2.wav")`

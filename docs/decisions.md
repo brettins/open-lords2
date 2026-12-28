@@ -10037,7 +10037,7 @@ Three of them are now built — `Sidebar_Button` hotspot 1's mercenary offer
 `Panel_OpenPopulation`'s health line (`FUN_004B3768`), and the map information panel's
 sentence about whatever it opened on (`FUN_004B37BC`, both openers of screen `0x04`).
 `reproduced` 86 → **89** of 143; `blocked` 23 → **19**; the non-voice files this engine can
-reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771.
+reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; 57 since a skirmish's `battle5.wav`, C366; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771 (704 since C366).
 
 **Three things the reading found that building would not have.**
 
@@ -13506,6 +13506,10 @@ Kingdom save 42 appends the cells of each damaged castle. A 37 to 41 save has no
 `[D]` The original's pathfinder keeps the whole castle's heights after the restore, until `Path_BuildElevation` (`0x00471D30`) next runs; a tower ramp among the ruins runs it at once. Ours reads the ruins' heights from the start. The effect on routes was not measured.
 The marks of an engine still standing at the end come back with the cells: N515.
 Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_ones_field`, `a_castles_ruins_are_saved_and_a_version_41_save_has_none`, each ablated.
+
+**C366 — A skirmish has battle music of its own (#543).**
+`Music_StartBattle` (`0x00477B2F`, `00470000.c:3207-3229`) tests `DAT_0057A0F0` before `g_battleIsSiege`. In a skirmish, field or siege, it steps `g_battleTrackSiege` and plays `battle4.wav` or `battle5.wav` `[V]`. The first skirmish of a session plays `battle5.wav`. Ours played the campaign's pairs and never `battle5.wav`; `BattleKind::Skirmish` is the third arm. Amends C116, which called `battle5.wav` unreachable.
+Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
 
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:

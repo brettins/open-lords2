@@ -110,11 +110,6 @@ fn the_industry_toggle_groups_all_have_a_voice_that_ships() {
 /// 771 files ship. The number that matters is how many of them any code path
 /// can reach, and it was **0** until the fix in `docs/decisions.md`
 /// C116.
-///
-/// — in three documents, by typing — it was wrong: `battle5.wav` is in the
-/// table, ships, decodes, and **cannot be reached**, because the counter that
-/// selects it is `DAT_0057A0F0`, the third battle mode `BattleKind` does not
-/// name.
 #[test]
 fn the_voice_class_is_84_percent_of_the_games_audio() {
     let Some(dir) = l2_testkit::install_dir() else {
@@ -164,7 +159,7 @@ fn the_voice_class_is_84_percent_of_the_games_audio() {
 }
 
 #[test]
-fn the_music_fanfares_screens_and_the_click_are_fifty_six_more() {
+fn the_music_fanfares_screens_and_the_click_are_fifty_seven_more() {
     let Some(dir) = l2_testkit::install_dir() else {
         l2_testkit::skip!("no game install, so nothing to open");
     };
@@ -176,11 +171,9 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_six_more() {
     for (cue, (counties, share)) in [(1, 7), (2, 7), (2, 8), (2, 15), (2, 29), (2, 43)].into_iter().enumerate() {
         audio.follow(Scene::Campaign { county_count: counties, share_of_map_pct: share, cue: cue as u32 });
     }
-    for _ in 0..2 {
-        for kind in [
-            l2_game::audio::track::BattleKind::Field,
-            l2_game::audio::track::BattleKind::Siege,
-        ] {
+    use l2_game::audio::track::BattleKind;
+    for kind in [BattleKind::Field, BattleKind::Siege, BattleKind::Skirmish] {
+        for _ in 0..2 {
             audio.follow(Scene::Campaign { county_count: 1, share_of_map_pct: 7, cue: 0 });
             audio.follow(Scene::Battle(kind));
         }
@@ -246,6 +239,7 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_six_more() {
             "battle2.wav",
             "battle3.wav",
             "battle4.wav",
+            "battle5.wav",
             "click3.wav",
             "fallow.wav",
             "ff_batl.wav",
@@ -302,11 +296,7 @@ fn the_music_fanfares_screens_and_the_click_are_fifty_six_more() {
          ADDED this is good news and the number in crates/l2-game/src/audio/mod.rs, \
          docs/mechanics.md and docs/decisions.md C188 moves with it."
     );
-    assert_eq!(audio.heard().len(), 56, "56 of 771 outside the voice class");
-
-    // gap in the wiring, it is `DAT_0057A0F0` being unidentified, and
-    // `BattleKind` refusing to guess at a third mode is why.
-    assert!(!audio.heard().contains(&"battle5.wav"));
+    assert_eq!(audio.heard().len(), 57, "57 of 771 outside the voice class");
 }
 
 
