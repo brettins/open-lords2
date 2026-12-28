@@ -691,7 +691,7 @@ turned out to be counted because their names resolved
   680: about the original and; what was in doubt was whether anything
   called it.
 
-  A skirmish asks for `Battle5` (C366). One thing the fraction hides: **the three battle tips cannot be posted**, so five tip
+  The fraction hides one thing: **the three battle tips cannot be posted**, so five tip
   files ship and stay silent — `S212_01`, `S212_02`, `S214_01`, `S214_02`, `S214_03`
   (215 has no clip). `Tip_Update` guards them on `g_screenId == 0` *during* a battle,
   every writer of `g_battlePhase = 2` writes `0x29` beside it, and `Msg_Pump` closes
@@ -778,8 +778,8 @@ sites *"a limit of the design"*: a sword swing is an event inside a
   (`0x00477B2F`) keeps two 0/1 toggles: a field battle flips `DAT_00553D28` between
   `Battle1` and `Battle2`, a siege flips `DAT_00553540` between `Battle3` and `Battle4`,
   and a skirmish, field or siege (`DAT_0057A0F0`), flips the siege's toggle between
-  `Battle4` and `Battle5` (C366). The counter is stepped *before* use from zero, so the
-  first battle of a session plays the **second** track of its pair.
+  `Battle4` and `Battle5` (C366). Each toggle is stepped *before* use from zero, so its
+  first step plays the **second** track of the pair.
 
   **[V] Both pickers open with a branch that cannot run.** `FUN_004AF841("scroll2.wav")`
   and `("battle2.wav")` are **file-existence probes** — open, close, retry once after a

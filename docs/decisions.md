@@ -10050,8 +10050,7 @@ reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34
   _05, …` — entries 3 and 4 are the *same file*. `healthBand` is `0 ..= 4`, so a
   `format!("S020_{:02}", band + 1)` would have spoken `S020_05.wav` — a file that ships —
   for the healthiest county in the game, and nothing would have gone red. It follows that
-  **`S020_05.wav` is named in the binary and unreachable in play**, `battle5.wav`'s
-  situation. `S246`'s table is out of order too (`_02, _04, _03, _01`). Every table here is
+  **`S020_05.wav` is named in the binary and unreachable in play**. `S246`'s table is out of order too (`_02, _04, _03, _01`). Every table here is
   transcribed from `.data`.
 * **The eighth thunk has no caller, and that is a finding about the original.**
   `FUN_004B39E8` plays the degraded castle's three lines, `S075_02`/`_03`/`_04`, all of
@@ -13508,7 +13507,8 @@ The marks of an engine still standing at the end come back with the cells: N515.
 Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_ones_field`, `a_castles_ruins_are_saved_and_a_version_41_save_has_none`, each ablated.
 
 **C366 — A skirmish has battle music of its own (#543).**
-`Music_StartBattle` (`0x00477B2F`, `00470000.c:3207-3229`) tests `DAT_0057A0F0` before `g_battleIsSiege`. In a skirmish, field or siege, it steps `g_battleTrackSiege` and plays `battle4.wav` or `battle5.wav` `[V]`. The first skirmish of a session plays `battle5.wav`. Ours played the campaign's pairs and never `battle5.wav`; `BattleKind::Skirmish` is the third arm. Amends C116, which called `battle5.wav` unreachable.
+`Music_StartBattle` (`0x00477B2F`, `00470000.c:3207-3229`) tests `DAT_0057A0F0` before `g_battleIsSiege`. In a skirmish, field or siege, it steps `g_battleTrackSiege` and plays `battle4.wav` or `battle5.wav` `[V]`. The toggle starts at 0 and is stepped before use, so the first skirmish of a session plays `battle5.wav` unless a siege came first `[V]`. Ours played the campaign's pairs and never `battle5.wav`; `BattleKind::Skirmish` is the third arm. Amends C116, which called `battle5.wav` unreachable.
+Left alone: a load steps the toggle twice in the original, and a battle begun with music off steps it too `[V]`. Ours steps once at a load, and not with music off.
 Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
 
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
