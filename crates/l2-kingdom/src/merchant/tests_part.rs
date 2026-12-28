@@ -1,7 +1,6 @@
 #![allow(unused_imports)]
 use super::*;
 use super::traversal::*;
-use super::placement::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::map::{flags, CampaignMap};
 use crate::movement;
@@ -11,6 +10,7 @@ use crate::unit::{UnitKind, Units};
 mod tests {
     use super::*;
     use crate::county::County;
+    use crate::free_tile::{county_open, county_road};
     use crate::map::MAP_TILES;
     use crate::unit::Unit;
 
@@ -115,11 +115,11 @@ mod tests {
         let mut map = CampaignMap::empty();
         map.set_flags(20, 17, flags::ROAD);
         let units = Units::new();
-        assert_eq!(find_free_road_tile(&map, &units, (20, 20)), Some((20, 17)));
+        assert_eq!(county_road(&map, &units, (20, 20)), Some((20, 17)));
 
         let plain = CampaignMap::empty();
-        assert_eq!(find_free_road_tile(&plain, &units, (20, 20)), None);
-        assert!(find_free_open_tile(&plain, &units, (20, 20)).is_some());
+        assert_eq!(county_road(&plain, &units, (20, 20)), None);
+        assert!(county_open(&plain, &units, (20, 20)).is_some());
     }
 
     #[test]
@@ -129,7 +129,7 @@ mod tests {
         map.set_flags(21, 19, flags::ROAD);
         let mut units = Units::new();
         units.put(1, Unit::new(UnitKind::Merchant, 6, 20, 19));
-        assert_eq!(find_free_road_tile(&map, &units, (20, 20)), Some((21, 19)));
+        assert_eq!(county_road(&map, &units, (20, 20)), Some((21, 19)));
     }
 
     #[test]
@@ -140,7 +140,7 @@ mod tests {
         }
         map.set_flags(21, 21, flags::BOUNDARY);
         let units = Units::new();
-        assert_eq!(find_free_open_tile(&map, &units, (20, 20)), Some((21, 21)));
+        assert_eq!(county_open(&map, &units, (20, 20)), Some((21, 21)));
     }
 
     #[test]
