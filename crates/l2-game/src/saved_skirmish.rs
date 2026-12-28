@@ -1,6 +1,6 @@
 //! An original save taken inside a skirmish: `DAT_0057A0F0` (`0x0057A0F0`, block 201) set. C368, #545.
 //!
-//! Of the campaign blocks only `g_season` (`0x0057C934`) is read, for `UnitOrder_FieldFoot` (`0x0048ACD2`).
+//! Of the campaign only the field playlist and `g_season` (`0x0057C934`) are read, the season for `UnitOrder_FieldFoot` (`0x0048ACD2`).
 //! It is `.bss` and only `Game_NewGame` (`0x00497CED`) and `Season_Advance` (`0x00448440`) write it, so a
 //! skirmish saved before any campaign holds season 0, which `Scenario::from_save` refuses `[V]`. No map
 //! follows: the battle ends on the ratings sheet (`Battle_CheckOutcome` `0x00477DFC`), then the skirmish page. `[V]`
@@ -80,7 +80,7 @@ pub fn resume(save: &Save, tables: Tables) -> Result<Option<Game>, Error> {
     let session = l2_sim::Session { resumed: true, ..crate::setup::skirmish_session(&game) };
     let mut runner =
         crate::engagement::begin_skirmish(&mut game, field, castle.as_ref(), SEED, armies, level, session);
-    // UnitOrder_FieldFoot 0x0048ACD2 reads these, and Battle_EnterScreen 0x00477C89 resets none [V].
+    // Battle_EnterScreen 0x00477C89 resets none of these [V]. C368 names what is not carried.
     let ai = &mut runner.ai;
     ai.season = save.globals()?.season as u8;
     (ai.commit_counter, ai.engagement_count) = (save.i32_at(COMMITS)?, save.i32_at(ENGAGEMENTS)?);
