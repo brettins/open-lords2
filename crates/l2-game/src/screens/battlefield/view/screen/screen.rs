@@ -71,13 +71,8 @@ impl Screen for BattlefieldScreen {
         }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
         let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
-        let scheme = ctx.game.prefs.battle_controls;
         let view_box = ctx.game.prefs.minimap_view_on();
-        let far = ctx.game.battle_zoomed_out();
-        if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w, far);
-            b.latch_controls(scheme);
-        }
+        BattlefieldScreen::refit(ctx);
         match event {
             Event::Pointer { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
@@ -256,10 +251,8 @@ impl Screen for BattlefieldScreen {
                 Transition::Stay
             }
             Event::Text(_) => Transition::Stay,
-            // **The right button's down edge is nothing here.** The epilogue
-            // that reads `g_mouseRightPressed` (`0x004EABE0`) is guarded on
-            // `g_screenId != 0x12` and on `g_battlePhase == 0`, so it drops no
-            // byte during a battle; `0x2A`'s own arms all read the release.
+            // `[D]` the epilogue reads `g_mouseRightPressed` (`0x004EABE0`) in a battle too (`00420000.c:7702`), and
+            // `BattleMap_Click` looks on it; ours looks on the release, `RightClick` above.
             Event::RightPress { .. } => Transition::Stay,
         }
     }
