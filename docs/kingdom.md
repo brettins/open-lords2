@@ -1680,9 +1680,8 @@ button's only two refusals are *the castle you already have* (message `0x93`, `L
 and *anything smaller* (`0x122`, `L2.eng` 290). You may order a royal castle with an empty
 store; the bill stays owing in `+0x1D0` / `+0x1D4` and
 `Castle_DeliverMaterials` (`0x00450CCD`) takes whatever the realm has at the top of every
-season, and at every trade with a merchant in the county, until it is clear. Its two callers are
-`Castle_BuildTick` (`0x004509BD`) and `Merchant_Trade` (`0x00428BB5`) **[V]**; `Readme.txt`
-says the season only (C363). Until it *is* clear, `Castle_BuildEstimate` gives the castle job a
+season (called at `0x004509BD`), and at every trade with a merchant in the county (`0x00428BB5`),
+until it is clear **[V]**. `Readme.txt` says the season only (C363). Until it *is* clear, `Castle_BuildEstimate` gives the castle job a
 1635: ceiling of **zero** — so the builders stand idle and the county eats its own quarry output
 as it arrives.
 

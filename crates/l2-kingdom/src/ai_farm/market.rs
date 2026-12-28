@@ -269,7 +269,7 @@ impl Market for CountyStall<'_> {
             (crate::ai_army::WANT_STONE, p.reserve_stone, crate::trade::Good::Stone),
         ] {
             if want[want_index] == 0 {
-                // [V] Read at each good (`0049e39b`): the trade before it may have sent stone to the castle.
+                // [V] Read at each good (`Ai_TradeForCounty`, `0x0049E39B`): the trade before it may have sent stone to the castle.
                 let held = crate::trade::stock(counties, self.realms, good, owner, id);
                 if reserve < held {
                     self.sell_good(id, counties, map, morale, held - reserve, good);

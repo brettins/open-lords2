@@ -185,7 +185,7 @@ fn a_lords_sale_and_his_weapon_order_each_deal_the_jobs() {
 }
 
 /// `Merchant_Trade`'s `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), reached from all three stall calls.
-/// The Knight keeps 250 stone; the 50 wood he sells sends 100 of his 300 to the castle, so none is left to sell. #540.
+/// The Knight keeps 250 stone. In the sale case, selling 50 wood sends 100 of his 300 stone to the castle, leaving none to sell. #540.
 ///
 /// *Ablation*: `trade::close` put back to `labour::settle` in `sell_good`, `buy_good_down_to` or `buy`, one case each;
 /// `held` in `trade_for_county` read once before the loop reddens the first.

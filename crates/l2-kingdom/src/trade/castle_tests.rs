@@ -4,7 +4,7 @@ use crate::kingdom::Kingdom;
 use crate::tables::JOB_CASTLE_BUILDING;
 use l2_net::Quirks;
 
-/// County 1 of realm 1, 500 people, a palisade (400 wood, 40 stone) ordered on `wood` and `stone`.
+/// County 1 of realm 1, 500 people, a palisade (400 wood, 40 stone) ordered with `wood` and `stone` in store.
 fn site(wood: i32, stone: i32) -> Kingdom {
     let mut k = Kingdom::new(1);
     k.county_count = 1;

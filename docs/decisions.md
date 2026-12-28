@@ -13351,9 +13351,9 @@ Tests: `trade/first_herd_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each abl
 
 **C363 — A merchant's trade sends a castle its owed wood and stone at once (#540).**
 `Merchant_Trade` (`0x004284CE`) calls `Castle_DeliverMaterials` (`0x00450CCD`) at `0x00428BB5`, past every branch on the good and the direction and before the pasture and the job deal, so a sale or a barrel of ale sends the realm's wood and stone too `[V]`. The county's owner pays, not the trader `[V]`. Ours ran it only in `Castle_BuildTick` (`0x004508DE`), so the stone that completed a bill found no builders, and that season's work was lost `[V]`.
-`Readme.txt` says stone and wood are allocated "at the end of a season (not immediately)". The install's own `Lords2.exe` holds the call, so the code is followed; no run of the original has been watched.
-`Ai_TradeForCounty` (`0x0049E39B`) reads the realm's stock again before each good `[V]`. Ours read all three before the first, which now matters: a sale of wood can send the stone to the castle.
-`trade::close` is the one tail of the four ways a trade is made here.
+`Readme.txt` says stone and wood are allocated "at the end of a season (not immediately)". `Lords2.exe` makes the call, so the code is followed; no run of the original has been watched.
+`Ai_TradeForCounty` (`0x0049E39B`) reads the realm's stock again before each good `[V]`. Ours read all three before the first: a sale of wood can send the stone to the castle.
+`trade::close` ends `trade`, `sell_good`, `buy_good_down_to` and `buy`.
 Tests: `trade/castle_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
 
 **C347 — A peasant mob under 30 men leaves the map (#499).**
