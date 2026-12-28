@@ -227,8 +227,7 @@ pub fn frame(troop: Troop, anim: Anim, facing: u8, pose: impl Into<Pose>) -> usi
         // `Anim_WalkA2` (`00480000.c:2760`) and `Anim_StandA2` (`2896`) have
         // their own, much shorter knight arm: the **rider** frame is the bare
         // facing 0 … 7 and the cadence goes on the horse sheet
-        // (`Fighter::horse_frame`). Ours put walk and stand on the strike formula, so
-        // a riding knight's body flickered through the swing.
+        // (`Fighter::horse_frame`).
         let base = knight_base(facing, facing) as usize;
         return match anim {
             Anim::Attacking => base + strike_cycle(troop)[((phase % 40) / 4) as usize] as usize,

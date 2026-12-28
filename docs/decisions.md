@@ -13151,7 +13151,7 @@ The corner OK is three `Ui_OkButton` calls in three painters (`0x0041593B`, `0x0
 Left: the rest of #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, whose files #475 changes.
 The battle rows, first part: `pct_of` lives in `l2-net`, the one crate `l2-sim` and `l2-kingdom` share, so `l2-sim`'s wraps too. `Battlefield_BuildRandom`, `Battlefield_BuildFromSkr` and `Battlefield_ReadStructureLayer` test `0x04` and `0x0F` in `DAT_004EABEC` `[V]`; the `.skr` and castle markers are `skr::markers`.
 A standing or striking knight's horse shows its facing's first pose (`|dirc| * 6`), a walking one cycles six; `Anim_CollapseA2` (`0x00487CE4`) stands it as he falls `[V]`. A raised knight's horse stands too `[D]`: `BattleMan_Create` leaves `+0x11` 0. `Fighter::horse_frame` holds the frame, read from an original save's `+0x11`; the view draws it.
-Tests: `math::tests`, `l2-net`'s `pct::tests`, `runner/horse_tests.rs`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
+Tests: `math::tests`, `l2-net`'s `pct::tests`, `runner/horse_tests.rs`, `the_horse_is_drawn_from_the_figures_own_frame`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
 
 **C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
 #163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and

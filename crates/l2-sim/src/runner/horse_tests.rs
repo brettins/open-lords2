@@ -45,7 +45,7 @@ fn a_knights_horse_stands_when_he_is_raised_and_when_he_falls() {
     assert_eq!(r.fighters[i].horse_frame, r.fighters[i].facing * 6);
 }
 
-/// `BattleMan_Step` writes `dirc` on success only (`00480000.c:6585`), so a refused knight's horse keeps his facing.
+/// `BattleMan_Step` writes `dirc` on success only (`00480000.c:6585`), so a refused knight's horse keeps his facing. `[V]`
 /// Ablation: `still_horse` after `step_one`'s restore.
 #[test]
 fn a_standing_horse_never_faces_away_from_its_rider() {

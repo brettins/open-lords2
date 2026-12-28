@@ -151,7 +151,7 @@ impl<'a> Skr<'a> {
 }
 
 /// `0x04`/`0x0F`: `Battlefield_BuildRandom` (`0x0047AAA3`, `00470000.c:4602`-`4605`), `Battlefield_BuildFromSkr`
-/// (`0x0047B8B2`, `:4890`-`4893`) and `Battlefield_ReadStructureLayer` (`:5409`-`5444`) test them in `DAT_004EABEC`.
+/// (`0x0047B8B2`, `:4890`-`4893`) and `Battlefield_ReadStructureLayer` (`0x0047CEC1`, `:5409`-`5444`) test them in `DAT_004EABEC`.
 /// The first two test the bridge bytes too (`:4590`-`4598`, `:4872`-`4878`). `[V]`
 pub mod markers {
     pub const SIDE0: u8 = 0x04;

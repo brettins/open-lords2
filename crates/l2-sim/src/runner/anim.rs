@@ -67,7 +67,6 @@ impl BattleRunner {
                 false => (f.facing_drawn + 1) % 8,
             };
         }
-        // `00480000.c:2896`, after the fidget: the knight arm writes the body `+0x10` as the bare `|dirc|`.
         f.still_horse();
     }
 
@@ -93,13 +92,13 @@ impl BattleRunner {
         // calls `Anim_StandA2` on a refused step whatever the troop is.
         if f.troop.index() < 7 {
             f.facing_drawn = f.facing;
-            // `animPhase += 1; if (0x17 < animPhase) animPhase = 0` (`00480000.c:2756`):
+            // `animPhase += 1; if (0x17 < animPhase) animPhase = 0` (`00480000.c:2752`-`2753`):
             f.phase += 1;
             if f.phase > 0x17 {
                 f.phase = 0;
             }
             // `00480000.c:2761-2768`: the knight arm's horse `+0x11` is
-            // `|dirc| * 6 + animPhase >> 2`, read after the step at `2756`. `[D]` on a new facing's first
+            // `|dirc| * 6 + animPhase >> 2`, read after the step at `2752`. `[D]` on a new facing's first
             // tick: ours turns him before the march, `BattleMan_StateWalk` after it (`1357`-`1358`, `6585`).
             if f.troop.index() == 6 {
                 f.horse_frame = (f.facing % 8) * HORSE_POSES + (f.phase >> 2);
