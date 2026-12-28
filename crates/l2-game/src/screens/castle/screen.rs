@@ -3,6 +3,7 @@ use super::*;
 use super::constants::*;
 use super::tests_part::*;
 use l2_kingdom::industry::{self, CastleRefusal};
+use l2_view::chrome::system;
 use l2_view::{text, Canvas};
 use crate::press::{Press, Widget};
 use crate::input::{Event, Key, Rect};
@@ -301,10 +302,10 @@ impl Screen for CastleScreen {
         let x = pen.number_in(shell::Face::Body, canvas, gx, gy, cap, '@', " ", font::TEXT);
         pen.eng(canvas, GROUP, TROOPS, x + 2, GARRISON_AT.1, font::TEXT);
 
-        pen.system_frame(canvas, THUMB_UP + usize::from(self.press.is_pressed(0)), OK.x, OK.y);
+        pen.system_frame(canvas, system::THUMB_UP + usize::from(self.press.is_pressed(0)), OK.x, OK.y);
         pen.system_frame(
             canvas,
-            THUMB_DOWN + usize::from(self.press.is_pressed(1)),
+            system::THUMB_DOWN + usize::from(self.press.is_pressed(1)),
             CANCEL.x,
             CANCEL.y,
         );

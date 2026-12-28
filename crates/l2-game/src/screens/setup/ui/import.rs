@@ -167,7 +167,7 @@ fn rows(lines: &[Line]) -> i32 {
 /// `(x, y)` of the seal, then the box's top.
 fn ok_at(lines: &[Line]) -> (i32, i32, i32) {
     let h = rows(lines) * 16;
-    let top = ((480 - h) / 2).max(8);
+    let top = ((l2_view::canvas::HEIGHT as i32 - h) / 2).max(8);
     (BOX_X + BOX_W - 52, top + h - 40, top)
 }
 

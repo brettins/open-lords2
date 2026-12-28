@@ -190,8 +190,6 @@ pub const HAPPINESS_ICON: usize = 0x53;
 /// `FUN_00435C89` and told apart by the hotspot id. The tick and the cross are
 /// 32 pixels; Continue is 24.
 pub const CONTINUE_FRAME: usize = 33;
-pub const HIRE_YES_FRAME: usize = 29;
-pub const HIRE_NO_FRAME: usize = 31;
 /// `DAT_004DD340` is three records long, and `DAT_00522F58` is 1 or 3.
 pub const WIDGET_RECORDS: usize = 3;
 pub const WIDGETS_NO_OFFER: usize = 1;

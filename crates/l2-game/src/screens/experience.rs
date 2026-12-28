@@ -162,7 +162,7 @@ impl Screen for ExperienceScreen {
             // `Sprite_GenBox` (`0x00409346`) over `panels2`, the setup pages' window.
             pen.window_from(canvas, WINDOW_SHEET, x, y, cols, rows);
         } else {
-            pen.window(canvas, x, y, cols, rows, 1);
+            pen.window(canvas, x, y, cols, rows, shell::BOX_SET);
         }
         storybook(canvas, &pens, x, HEADING_Y, cols * 16, HEADING, font::TEXT);
 

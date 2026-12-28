@@ -103,11 +103,6 @@ pub const GROUP_PAUSED: usize = 32;
 /// `L2.eng` group 82 — the seven outcome heading/body pairs, drawn on `0x2B`.
 pub const GROUP_BANNER: usize = 82;
 
-/// **The border set every one of these boxes is drawn in.** `FUN_004093E0` is
-/// `Ui_DrawBoxBorder(1, …)` followed by `Ui_DrawBoxInterior` inset a cell —
-/// the four-argument form is *always* set 1, and both painters below use it.
-pub const BOX_SET: usize = 1;
-
 /// `Ui_OpenConfirm(prompt, 0xA0, 0xA0, …)` and `Screen_ConfirmBox`
 /// (`0x0040CCFA`): a 14 × 8 cell box at `(0xA0 − 0x10, 0xA0 − 0x10)`.
 pub const CONFIRM_BOX: Rect = Rect::new(0xA0 - 0x10, 0xA0 - 0x10, 14 * 16, 8 * 16);
@@ -116,8 +111,6 @@ pub const CONFIRM_ROWS: i32 = 8;
 /// `g_confirmWidgets` (`0x004DD310`), offset by `(g_confirmX, g_confirmY)`.
 pub const CONFIRM_YES: Rect = Rect::new(0xA0 + 64, 0xA0 + 46, 32, 32);
 pub const CONFIRM_NO: Rect = Rect::new(0xA0 + 112, 0xA0 + 50, 32, 32);
-pub const CONFIRM_YES_FRAME: usize = 29;
-pub const CONFIRM_NO_FRAME: usize = 31;
 
 /// Both are `Widget_Test` kind **5**, read out of `0x004DD310` and `0x004DD328`:
 ///

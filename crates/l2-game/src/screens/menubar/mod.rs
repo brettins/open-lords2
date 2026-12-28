@@ -161,10 +161,6 @@ const ITEM_H: i32 = 0x0F;
 const ITEM_TOP: i32 = 0x1F;
 pub const ITEM_PITCH: i32 = 20;
 
-/// **`FUN_004B414A`'s width unit** — it writes four dwords, sixteen bytes, per
-/// iteration of `g_spriteWidth`. `[V]` at `0x004B414A`.
-const PLATE_CELL: i32 = 16;
-
 /// `FUN_00409429(x, y + 0x12, 0x0C, h)` — the drop-down's plate. Twelve cells
 /// is 192 pixels; the offset from the title's `y` is 18.
 const PLATE_COLS: i32 = 0x0C;
@@ -174,7 +170,7 @@ const PLATE_DY: i32 = 0x12;
 /// and 1 and draws set 1's artwork for this.
 const PLATE_SET: usize = 2;
 fn plate_rows(count: usize) -> i32 {
-    (count as i32 * 0x15) / PLATE_CELL + 2
+    (count as i32 * 0x15) / l2_view::chrome::panels::CELL + 2
 }
 
 const CAPTION_DX: i32 = 0x10;
@@ -182,7 +178,7 @@ const CAPTION_DY: i32 = 0x20;
 /// `g_spriteWidth = 0x0B; g_spriteHeight = 0x10; FUN_004B414A(x + 8,
 /// item.y + y + 0x1E, 0x3F)` — a **176 × 16** plate under the picked caption,
 /// eight pixels in from the box's left edge and two above the hit box.
-const HIGHLIGHT_W: i32 = 0x0B * PLATE_CELL;
+const HIGHLIGHT_W: i32 = 0x0B * crate::shell::FILL_CELL;
 const HIGHLIGHT_H: i32 = 0x10;
 const HIGHLIGHT_DX: i32 = 8;
 const HIGHLIGHT_DY: i32 = 0x1E;

@@ -4,6 +4,7 @@ use super::screen::*;
 use super::*;
 use l2_kingdom::mercenary::ROSTER;
 use l2_kingdom::unit::TroopType;
+use l2_view::chrome::system;
 use l2_view::{text, Canvas};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
@@ -268,10 +269,10 @@ impl Screen for RaiseArmyScreen {
                 pen.heading(canvas, r.x, r.y + 2, &label, font::TEXT);
                 let (yes, no) = (hire_yes(on), hire_no(on));
                 let up = |i: usize| usize::from(self.press.is_pressed(i));
-                if !pen.system_frame(canvas, HIRE_YES_FRAME + up(1), yes.x, yes.y) {
+                if !pen.system_frame(canvas, system::THUMB_UP + up(1), yes.x, yes.y) {
                     widget::frame(canvas, yes, if levy.hire { ink.highlight } else { ink.border });
                 }
-                if !pen.system_frame(canvas, HIRE_NO_FRAME + up(2), no.x, no.y) {
+                if !pen.system_frame(canvas, system::THUMB_DOWN + up(2), no.x, no.y) {
                     widget::frame(canvas, no, if levy.hire { ink.border } else { ink.highlight });
                 }
             }

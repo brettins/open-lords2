@@ -167,6 +167,11 @@ impl Frame {
     pub const fn wide_origin(fw: i32) -> i32 {
         fw - l2_view::canvas::WIDTH as i32
     }
+
+    /// C282: where a centred screen's x 0 lands in a frame `fw` wide.
+    pub const fn page_origin(fw: i32) -> i32 {
+        Frame::wide_origin(fw) / 2
+    }
 }
 
 /// C282: each stacked screen's x 0 in frame columns, and the frame columns `[from, to)` shown;
@@ -181,7 +186,8 @@ impl Placement {
     /// C282: a stack's frames, bottom first, in a frame `fw` wide.
     pub(crate) fn of(frames: impl Iterator<Item = Frame>, fw: i32) -> Placement {
         let side = Frame::wide_origin(fw);
-        let page = (side / 2, side / 2 + l2_view::canvas::WIDTH as i32);
+        let left = Frame::page_origin(fw);
+        let page = (left, left + l2_view::canvas::WIDTH as i32);
         let (mut origin, mut shown) = (page.0, page);
         let mut origins = Vec::new();
         for frame in frames {

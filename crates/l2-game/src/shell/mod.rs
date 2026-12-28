@@ -99,7 +99,7 @@ pub const SHEETS: &[&str] = &[
     "Trp_pi_b.pl8",
     "Trp_ar_b.pl8",
     "Trp_kn_b.pl8",
-    "Faces.pl8",
+    FACES,
     "Cas_back.pl8",
     "Caspics.pl8",
     "Cas_bits.pl8",
@@ -210,6 +210,16 @@ pub const GRID_HEADER: usize = 24;
 
 impl ShellAssets {
 }
+/// The border set of `FUN_004093E0`, whose body is `Ui_DrawBoxBorder(1, …)` then
+/// `Ui_DrawBoxInterior` inset a cell. `Ui_DrawBox` (`0x00409397`) is set 0. **[V]**
+pub const BOX_SET: usize = 1;
+
+/// `FUN_004B414A`'s width unit: `g_spriteWidth` iterations of four dwords a row. **[V]**
+pub const FILL_CELL: i32 = 16;
+
+/// The portraits: `lord * 3 - 3`, 12 for a human.
+pub const FACES: &str = "Faces.pl8";
+
 #[derive(Clone, Copy)]
 pub struct Pen<'a> {
     pub assets: &'a ShellAssets,

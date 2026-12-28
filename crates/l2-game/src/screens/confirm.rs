@@ -23,14 +23,14 @@
 //! `x 0x90`, `y 0xB8/0xE0/0x108`. **No caller reaches it** in the xref, and
 //! neither quit path above leads to it; it is recorded here and left alone
 
+use l2_view::chrome::system;
 use l2_view::Canvas;
 
 use crate::input::{Event, Rect};
 use crate::press::Press;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::battlefield::{
-    BOX_SET, CONFIRM_BOX, CONFIRM_COLS, CONFIRM_NO_FRAME, CONFIRM_ROWS, CONFIRM_WIDGETS,
-    CONFIRM_YES_FRAME, GROUP_CONFIRM,
+    CONFIRM_BOX, CONFIRM_COLS, CONFIRM_ROWS, CONFIRM_WIDGETS, GROUP_CONFIRM,
 };
 use crate::shell::{font, Pen};
 
@@ -275,21 +275,13 @@ impl Screen for ConfirmScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let p = Pen {
-            assets: &ctx.assets.shell,
-            ink: &ctx.assets.ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
-        p.window(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y, CONFIRM_COLS, CONFIRM_ROWS, BOX_SET);
+        let p = Pen::for_screen(ctx);
+        p.window(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y, CONFIRM_COLS, CONFIRM_ROWS, crate::shell::BOX_SET);
         // Rule 6: the player's own `L2.eng` group 10 says the words.
         // Screen_ConfirmBox 0x0040CCFA: `Eng_DrawString(10, g_confirmPrompt, …)` draws the group's bytes as
         // they are; the `to_uppercase` that stood here widened *"Exit the
         // game?"* past the box's own right edge at `0x90 + 14 * 16`.
-        let from_eng = ctx.assets.shell.text(GROUP_CONFIRM, self.ask.prompt());
-        let s =
-            if from_eng.is_empty() { self.ask.ours().to_string() } else { from_eng.to_string() };
+        let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
         p.body(canvas, CONFIRM_BOX.x + PROMPT_INSET, CONFIRM_BOX.y + PROMPT_INSET, &s, font::TEXT);
         draw_gauntlets(&p, canvas, ctx, &self.press);
     }
@@ -299,7 +291,7 @@ impl Screen for ConfirmScreen {
 /// `Widget_Draw` (`0x0040CFD2`) drawing `base + 1` while one is held.
 fn draw_gauntlets(p: &Pen, canvas: &mut Canvas, ctx: &Ctx, press: &Press) {
     for (i, (w, label)) in CONFIRM_WIDGETS.iter().zip(["YES", "NO"]).enumerate() {
-        let frame = if i == 0 { CONFIRM_YES_FRAME } else { CONFIRM_NO_FRAME };
+        let frame = if i == 0 { system::THUMB_UP } else { system::THUMB_DOWN };
         let frame = if press.is_pressed(i) { frame + 1 } else { frame };
         let drawn = p.chrome.is_some_and(|c| c.draw_system(canvas, frame, w.rect.x, w.rect.y));
         if !drawn {

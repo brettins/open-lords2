@@ -48,7 +48,7 @@ pub(crate) fn draw_frame(
     is_siege: bool,
 ) {
     let p = Pen::for_screen(ctx);
-    p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, BOX_SET);
+    p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, shell::BOX_SET);
     p.body_centred(canvas, COUNTY.0, COUNTY.1, COUNTY.2, &county_name(ctx, county), font::TEXT);
 
     crate::shell::bevel_rect(canvas, MEDALLION.x, MEDALLION.y, MEDALLION.w, MEDALLION.h);

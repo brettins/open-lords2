@@ -102,8 +102,8 @@ impl Screen for SiegeScreen {
         // `DAT_0058FE2C := 1` is the painter's second statement and `:= 0` its
         // last, so every string on this screen is drawn with drop capitals.
         let p = Pen::for_screen(ctx).drop_caps();
-        // `FUN_004093E0(0x10, 0x30, 0x1C, 0x19)` — **set 1**, see [`BOX_SET`].
-        p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, BOX_SET);
+        // `FUN_004093E0(0x10, 0x30, 0x1C, 0x19)`.
+        p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, crate::shell::BOX_SET);
 
         let Some(unit) = ctx.game.kingdom.campaign.units.get(self.unit) else { return };
 

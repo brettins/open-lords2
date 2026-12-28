@@ -283,8 +283,8 @@ mod tests {
     #[test]
     fn the_widget_frames_are_the_tables_own_and_end_in_the_mailed_hand() {
         assert_eq!(WIDGET_FRAMES, [21, 23, 72, 70, 29, 31]);
-        assert_eq!(WIDGET_FRAMES[4], crate::screens::castle::THUMB_UP);
-        assert_eq!(WIDGET_FRAMES[5], crate::screens::castle::THUMB_DOWN);
+        assert_eq!(WIDGET_FRAMES[4], l2_view::chrome::system::THUMB_UP);
+        assert_eq!(WIDGET_FRAMES[5], l2_view::chrome::system::THUMB_DOWN);
         for i in 0..4 {
             assert_eq!(widget_rect(i).w, 24, "record {i}");
         }

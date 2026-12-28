@@ -6,6 +6,7 @@ pub use handlers::*;
 use super::*;
 use super::words::*;
 use super::screen::*;
+use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::game::PRESENTATION;
 use crate::input::{Event, Key, Rect};
@@ -164,9 +165,8 @@ pub(super) const WIDGET: i32 = 24;
 /// `Widget_Draw` (`0x0040CFD2`) draws `base + 1` while the press timer runs.
 pub const WIDGET_FRAME: usize = 25;
 
-/// [D] C241: the help viewer's arrows, `System.pl8` 35/37 (`SaveLoad_Scroll`
-/// `0x00434346`), right of the heading and clear of every row.
-pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, 35), (0x248, 0x58, 37)];
+/// [D] C241: the help viewer's arrows, the save box's, right of the heading and clear of every row.
+pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, system::SCROLL_UP), (0x248, 0x58, system::SCROLL_DOWN)];
 /// [D] #276: the lines of `Fntl2_9.pl8` that fit between the "Bugs fixed" line and the explanation strip.
 pub const QUIRK_ROWS: usize = 22;
 /// [D] #276, #371: the lines in view drawn fine, `quirk_lay`; the arrows scroll the rest.

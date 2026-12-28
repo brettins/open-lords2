@@ -6,6 +6,7 @@ use super::main::*;
 use super::tests::*;
 use l2_kingdom::diplomacy::{group, Kind};
 use l2_kingdom::realm::MAX_REALMS;
+use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
@@ -274,7 +275,7 @@ impl Screen for ComposeScreen {
 
         match self.kind {
             Kind::Gift => {
-                pen.window(canvas, GIFT_WINDOW.x, GIFT_WINDOW.y, 0x16, 0x0B, WINDOW_SET);
+                pen.window(canvas, GIFT_WINDOW.x, GIFT_WINDOW.y, 0x16, 0x0B, crate::shell::BOX_SET);
                 pen.ok_button(canvas, GIFT_OK.x, GIFT_OK.y, 0);
                 let w = pen.eng(canvas, GROUP, GIFT_TO, 0x60, 0xB8, font::TEXT);
                 pen.body(canvas, w, 0xB8, &name, font::TEXT);
@@ -297,7 +298,7 @@ impl Screen for ComposeScreen {
             }
             Kind::AskHelp | Kind::AskAttack => {
                 let k = usize::from(self.kind == Kind::AskAttack);
-                pen.window(canvas, COUNTY_WINDOW.x, COUNTY_WINDOW.y, 0x18, 0x0F, WINDOW_SET);
+                pen.window(canvas, COUNTY_WINDOW.x, COUNTY_WINDOW.y, 0x18, 0x0F, crate::shell::BOX_SET);
                 pen.ok_button(canvas, COUNTY_OK.x, COUNTY_OK.y, 0);
                 let w = pen.eng(canvas, GROUP, REQUEST_BASE + k, 0x50, 0x98, font::TEXT);
                 pen.body(canvas, w, 0x98, &name, font::TEXT);
@@ -337,7 +338,7 @@ impl Screen for ComposeScreen {
                 pen.eng(canvas, GROUP, DISPATCH, 0x140, 0xE0, font::TEXT);
             }
             _ => {
-                pen.window(canvas, LETTER_WINDOW.x, LETTER_WINDOW.y, 0x1C, 0x0D, WINDOW_SET);
+                pen.window(canvas, LETTER_WINDOW.x, LETTER_WINDOW.y, 0x1C, 0x0D, crate::shell::BOX_SET);
                 pen.ok_button(canvas, LETTER_OK.x, LETTER_OK.y, 0);
                 let row = LETTER_BASE + self.kind.byte() as usize - 1;
                 let w = pen.eng(canvas, GROUP, row, 0x30, 0xA8, font::TEXT);
@@ -365,8 +366,8 @@ impl Screen for ComposeScreen {
             }
         }
         let (send, cancel) = self.buttons();
-        self.widget(&pen, canvas, THUMB_UP_FRAME, send, 0);
-        self.widget(&pen, canvas, THUMB_DOWN_FRAME, cancel, 1);
+        self.widget(&pen, canvas, system::THUMB_UP, send, 0);
+        self.widget(&pen, canvas, system::THUMB_DOWN, cancel, 1);
     }
 }
 

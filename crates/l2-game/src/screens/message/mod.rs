@@ -42,15 +42,10 @@ use crate::message::{self, Prompt, Record, Shape};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::Pen;
 
-/// `FUN_004093E0(…, …, …, …)`'s border set. Every one of `Msg_DrawWindow`'s
-/// arms passes the four-argument form, which is border set 1.
-const BOX_SET: usize = 1;
-
 /// `Faces.pl8` — the portrait beside a lord's letter, blitted at
 /// `(x + 0x10, y + 0x12)` into a `Ui_DrawInsetRect(x + 0xF, y + 0x11, 0x52,
 /// 0x4E)` well. `FUN_00475D73` picks the frame: `lord * 3 - 3`, **12 for a
 /// human**, 16 for realm 0 and 17 for a realm above 5.
-const FACES: &str = "Faces.pl8";
 const FACE_AT: (i32, i32) = (0x10, 0x12);
 const FACE_WELL: (i32, i32, i32, i32) = (0xF, 0x11, 0x52, 0x4E);
 
@@ -254,7 +249,7 @@ impl Screen for MessageScreen {
             draw_tip(&pen, ctx, canvas, &record);
             return;
         };
-        pen.window(canvas, frame.x, frame.y, frame.w / 16, frame.h / 16, BOX_SET);
+        pen.window(canvas, frame.x, frame.y, frame.w / 16, frame.h / 16, crate::shell::BOX_SET);
 
         match record.shape() {
             Shape::Letter | Shape::Prompt => draw_letter(&pen, ctx, canvas, &record, frame),

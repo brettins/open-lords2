@@ -101,6 +101,7 @@ pub use screen::*;
 mod tests;
 
 
+use l2_view::chrome::system;
 use crate::input::Rect;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -177,19 +178,12 @@ pub const SCROLL_STEP: usize = COLS;
 
 pub const STATUS: (i32, i32) = (BOX_X + 0x20, BOX_Y + 0x11A);
 
-/// **`FUN_004B414A`'s width unit is sixteen pixels.** It writes
-/// `g_spriteWidth` iterations of four dwords per row, and four dwords is
-/// sixteen bytes.
-///
-/// body at `0x004B414A`. Getting this wrong is worth a factor of sixteen and it
-/// was got wrong here once.
-pub const HIGHLIGHT_CELL: i32 = 16;
-pub const HIGHLIGHT_W: i32 = 6 * HIGHLIGHT_CELL;
+pub const HIGHLIGHT_W: i32 = 6 * crate::shell::FILL_CELL;
 
-pub const CONFIRM: (i32, i32, usize, i32) = (BOX_X + 304, BOX_Y + 64, 29, 32);
-pub const CANCEL: (i32, i32, usize, i32) = (BOX_X + 352, BOX_Y + 64, 31, 32);
-pub const SCROLL_UP: (i32, i32, usize, i32) = (BOX_X + 384, BOX_Y + 144, 35, 24);
-pub const SCROLL_DOWN: (i32, i32, usize, i32) = (BOX_X + 384, BOX_Y + 176, 37, 24);
+pub const CONFIRM: (i32, i32, usize, i32) = (BOX_X + 304, BOX_Y + 64, system::THUMB_UP, 32);
+pub const CANCEL: (i32, i32, usize, i32) = (BOX_X + 352, BOX_Y + 64, system::THUMB_DOWN, 32);
+pub const SCROLL_UP: (i32, i32, usize, i32) = (BOX_X + 384, BOX_Y + 144, system::SCROLL_UP, 24);
+pub const SCROLL_DOWN: (i32, i32, usize, i32) = (BOX_X + 384, BOX_Y + 176, system::SCROLL_DOWN, 24);
 
 pub(super) fn widget_rect(w: (i32, i32, usize, i32), shift: (i32, i32)) -> Rect {
     Rect::new(w.0 + shift.0, w.1 + shift.1, w.3, w.3)

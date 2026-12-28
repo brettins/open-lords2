@@ -349,7 +349,7 @@ pub(super) fn draw_tip(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Recor
     }
     let (x, y) = tip_corner(ctx.game.messages.tip_at(), canvas.width as i32);
     let x = x - canvas.origin;
-    pen.window(canvas, x, y, 0xB, 3, BOX_SET);
+    pen.window(canvas, x, y, 0xB, 3, shell::BOX_SET);
     pen.body_centred(canvas, x, y + 0x10, 0xB0, &label(ctx, record.group), font::TEXT);
 }
 
@@ -365,7 +365,7 @@ fn draw_portrait_well(pen: &Pen, canvas: &mut Canvas, f: message::Frame) {
 /// a portrait writes it out identically.
 fn draw_face(pen: &Pen, canvas: &mut Canvas, frame: usize, f: message::Frame) {
     draw_portrait_well(pen, canvas, f);
-    if let Some(sheet) = pen.assets.sheet(FACES) {
+    if let Some(sheet) = pen.assets.sheet(shell::FACES) {
         if let Some(bitmap) = sheet.frame(frame) {
             canvas.blit(&bitmap, f.x + FACE_AT.0, f.y + FACE_AT.1);
         }
@@ -432,7 +432,7 @@ pub fn tip_layout(ctx: &Ctx, record: &Record, n: usize) -> (message::Paragraphs,
 pub(super) fn draw_paragraphs(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Record, n: usize) {
     let (layout, texts) = tip_layout(ctx, record, n);
     let f = layout.frame;
-    pen.window(canvas, f.x, f.y, f.w / 16, f.h / 16, BOX_SET);
+    pen.window(canvas, f.x, f.y, f.w / 16, f.h / 16, shell::BOX_SET);
     let heading = crate::tip::words(&ctx.assets.shell, record.group, 0);
     pen.heading(canvas, layout.heading.0, layout.heading.1, &heading, font::TEXT);
     for (lines, top) in texts.iter().zip(&layout.tops) {

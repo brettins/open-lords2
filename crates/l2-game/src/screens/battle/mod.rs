@@ -147,7 +147,6 @@ pub const BOX_X: i32 = 0x20;
 pub const BOX_Y: i32 = 0x30;
 pub const BOX_COLS: i32 = 0x1A;
 pub const BOX_ROWS: i32 = 0x19;
-pub const BOX_SET: usize = 1;
 
 pub fn window() -> Rect {
     Rect::new(BOX_X, BOX_Y, BOX_COLS * 16, BOX_ROWS * 16)
@@ -193,8 +192,8 @@ const TOTAL_B_X: i32 = 282;
 
 /// The two widgets of `DAT_004DDBB0`, **box-relative**
 /// holds them: `(x, y, System.pl8 frame, side)`.
-pub const TAKE_THE_FIELD: (i32, i32, usize, i32) = (BOX_X + 300, BOX_Y + 68, 29, 32);
-pub const DECLINE: (i32, i32, usize, i32) = (BOX_X + 340, BOX_Y + 68, 31, 32);
+pub const TAKE_THE_FIELD: (i32, i32, usize, i32) = (BOX_X + 300, BOX_Y + 68, system::THUMB_UP, 32);
+pub const DECLINE: (i32, i32, usize, i32) = (BOX_X + 340, BOX_Y + 68, system::THUMB_DOWN, 32);
 
 pub const OK: (i32, i32) = (400, 400);
 

@@ -34,7 +34,7 @@ impl Machine {
     /// `left` from the net origin. At 640 all three are 0.
     pub(crate) fn marks(&self, fw: i32) -> (i32, i32, i32) {
         let p = self.placed(fw);
-        let page = Frame::wide_origin(fw) / 2;
+        let page = Frame::page_origin(fw);
         (p.origins.get(self.base()).copied().unwrap_or(0), page, p.shown.0 - page)
     }
 
