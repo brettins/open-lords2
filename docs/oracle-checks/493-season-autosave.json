@@ -1,0 +1,22 @@
+{ "reviewed": "2166a59893db0aeb3974cb3897278e9c2caf4f36",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-game/src/command/turn.rs", "line": 85,
+      "address": "0x0049A010", "verdict": "departure",
+      "note": "B325 fixed (tick.rs:124 [D], issue #44): the sortie is asked, so its order ends the season; the original's fade covers the prompt and starts in phase 7's own tick" },
+    { "file": "crates/l2-game/src/command/turn.rs", "line": 83,
+      "address": "0x0049A3E6", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/net/sim.rs", "line": 52,
+      "address": "0x0049A453", "verdict": "departure",
+      "note": "C257: the host alone saves, at the season's tick; the original also writes the .svb triple on a client, after the fade down" },
+    { "file": "crates/l2-game/src/screens/map/camera.rs", "line": 109,
+      "address": "0x0049A010", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/turn/engine/wind.rs", "line": 22,
+      "address": "0x0049A010", "verdict": "mismatch",
+      "note": "guards End Turn only: until the next frame the map's other input (screen_impl.rs:46, :166) is open on the new season; the original is on screen 0x23 when Turn_Tick returns" },
+    { "file": "crates/l2-game/src/screen/machine/turns.rs", "line": 211,
+      "address": "0x004BB978", "verdict": "match",
+      "note": "" }
+  ] }

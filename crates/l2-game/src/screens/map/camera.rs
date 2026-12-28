@@ -93,7 +93,7 @@ impl MapScreen {
             ctx.game.turn_clock.defer_end_turn();
             return Transition::Stay;
         }
-        if turn::turn_in_flight(ctx.game) || self.fading.is_some() {
+        if turn::turn_in_flight(ctx.game) || self.fading.is_some() || turn::fade_due(ctx.game) {
             return Transition::Stay;
         }
         self.gold_at_turn_start = ctx.game.gold();
@@ -109,6 +109,11 @@ impl MapScreen {
     }
 
     pub(super) fn wind(&mut self, ctx: &mut Ctx) -> Transition {
+        // #493: a season `net::frame` or a battle's order finished; its fade is `Turn_Tick`'s, 0x0049A010.
+        if let Some(done) = ctx.game.net.done.take() {
+            let before = self.gold_at_turn_start;
+            return self.finish_turn(ctx, *done, before);
+        }
         // A network game's world winds in `net::frame`; the screen only watches.
         let wound = if ctx.game.net.lockstep { turn::observe(ctx.game) } else { turn::wind(ctx.game) };
         match wound {
