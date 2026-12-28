@@ -174,8 +174,8 @@ const WOOD: [Pattern; 17] = [
     e(2, 2, 2, 2, 2, 2, 2, 2, 0x0c, 2),
 ];
 
-/// The rotating counters that `FUN_0046C2DE` advances. One per table entry,
-/// reset at the start of every build.
+/// The rotating counters that `FUN_0046C2DE` advances. One per table entry, 0 at the start of a build.
+/// [D] The original clears them only for an open field (`00470000.c:4737`, `:4991`), not for a castle.
 struct Counters {
     hill: [u8; HILL.len()],
     fringe: [u8; GROUND_FRINGE.len()],
