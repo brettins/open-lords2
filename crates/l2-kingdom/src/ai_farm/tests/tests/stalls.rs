@@ -183,3 +183,26 @@ fn a_lords_sale_and_his_weapon_order_each_deal_the_jobs() {
         assert_eq!(c.labour[crate::tables::JOB_CATTLE_FARMING], 118, "wood {wood}, gold {gold}");
     }
 }
+
+/// `County_RefreshEstimates` (`0x004485A5`) near the end of each realm style reads the iron `Ai_TradeForCounty`
+/// (`0x0049E39B`) has just bought: `Industry_ResourceLimit`, `00440000.c:9710`, `:9720`. #541.
+///
+/// *Ablation*: hand [`CountyStall`]'s `realms` a copy from before the trades.
+#[test]
+fn iron_bought_this_turn_puts_smiths_to_work() {
+    for style in [FarmStyle::RealmArable, FarmStyle::RealmGrazing, FarmStyle::RealmMixed] {
+        for (want, working) in [(50, true), (0, false)] {
+            let (mut c, mut map, units) = neutral_with_purse(0);
+            (c.owner, c.grain, c.weapon_type, c.pop_band) = (1, 2_000, 2, c.compute_pop_band());
+            let smithy = &mut c.industry[crate::tables::Commodity::Weapons.index()];
+            (smithy.enabled, smithy.has_resource) = (true, true);
+            let mut rs = realms();
+            (rs[1].gold, rs[1].wood, rs[1].want[crate::ai_army::WANT_IRON]) = (900, 200, want);
+            let mut m = stall_with(T, &c, &units, &mut rs);
+            let mut counties = vec![County::new(), c];
+            lay_out(T, style, &mut counties, 1, 1, &mut map, &mut m, &env());
+            let smiths = counties[1].labour[crate::tables::JOB_BLACKSMITH];
+            assert_eq!(smiths > 0, working, "{style:?}, iron wanted {want}: {smiths} smiths");
+        }
+    }
+}
