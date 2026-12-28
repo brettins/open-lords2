@@ -212,12 +212,7 @@ const COUNT_Y: i32 = 136;
 /// is unreachable: `Panel_JobDetail` returns when `g_jobPanelJob` is 0.
 pub const JOB_GROUP: usize = 74;
 
-/// `L2.eng` group 8, the countable-noun table, whose pairs are singular then
-/// plural. `Ui_DrawCount(n, job * 2 + 0x1E)` with the original's 1-based job is
-/// `job * 2 + 32` with ours, so [`WORKER_NOUN_0`] is *Farmer* / *Farmers*.
-pub const COUNT_NOUN_GROUP: usize = 8;
-pub const WORKER_NOUN_0: usize = 32;
-pub const WORKER_NOUN_STRIDE: usize = 2;
+pub use crate::shell::COUNT_NOUN_GROUP;
 
 #[derive(Debug, Default)]
 struct Forge {
@@ -277,6 +272,7 @@ pub(super) fn eng(ctx: &Ctx, group: usize, index: usize, fallback: &str) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shell::noun;
     use l2_kingdom::county::{LABOUR_NO_FLOOR, LABOUR_UNBOUNDED};
     use l2_kingdom::tables::{JOB_CATTLE_FARMING, JOB_WOOD_CUTTING};
 
@@ -382,13 +378,13 @@ mod tests {
     #[test]
     fn the_worker_noun_is_group_eight_at_job_times_two_plus_thirty() {
         assert_eq!(COUNT_NOUN_GROUP, 8);
-        assert_eq!(WORKER_NOUN_0, 32, "job 1 one-based is 1 * 2 + 30");
+        assert_eq!(noun::WORKER, 32, "job 1 one-based is 1 * 2 + 30");
         for job in 0..JOB_COUNT {
-            let singular = WORKER_NOUN_0 + job * WORKER_NOUN_STRIDE;
+            let singular = noun::WORKER + job * noun::WORKER_STRIDE;
             assert_eq!(singular % 2, 0, "group 8 is singular at even indices");
             assert!(singular + 1 < 74, "group 8 has 74 strings");
         }
-        assert_eq!(WORKER_NOUN_0 + BLACKSMITH * WORKER_NOUN_STRIDE, 46, "8/46 Blacksmith");
+        assert_eq!(noun::WORKER + BLACKSMITH * noun::WORKER_STRIDE, 46, "8/46 Blacksmith");
         assert_eq!(JOB_GROUP, 74, "L2.eng 74, index job + 1");
     }
 }

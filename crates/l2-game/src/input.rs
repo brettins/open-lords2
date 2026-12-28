@@ -1,7 +1,7 @@
 
 pub mod window {
-    pub const CANVAS_W: u32 = 640;
-    pub const CANVAS_H: u32 = 480;
+    pub const CANVAS_W: u32 = l2_view::canvas::WIDTH as u32;
+    pub const CANVAS_H: u32 = l2_view::canvas::HEIGHT as u32;
 
     /// C282: lords2-hd's widest frame, 32:9 at 480 lines. `[I]` its source.
     pub const MAX_W: u32 = 2560;

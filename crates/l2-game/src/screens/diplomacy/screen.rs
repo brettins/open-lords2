@@ -152,7 +152,7 @@ impl Screen for DiplomacyScreen {
 // painters below set the caps flag, so their pen differs.
         let pen = Pen::for_screen(ctx);
         // `FUN_004093E0(0x10, 0x20, 0x1C, 0x1B)` — border set **1**.
-        pen.window(canvas, WINDOW.x, WINDOW.y, WINDOW_COLS, WINDOW_ROWS, WINDOW_SET);
+        pen.window(canvas, WINDOW.x, WINDOW.y, WINDOW_COLS, WINDOW_ROWS, crate::shell::BOX_SET);
         pen.ok_button(canvas, OK.x, OK.y, 0);
 
         let target = self.target(ctx);
@@ -220,7 +220,7 @@ impl DiplomacyScreen {
         let frame = super::super::message::face_frame(rr.lord, rr.is_human, realm);
         let drew = pen
             .assets
-            .sheet(FACES)
+            .sheet(crate::shell::FACES)
             .and_then(|s| s.frame(frame))
             .map(|b| canvas.blit(&b, r.x + 1, r.y + 1))
             .is_some();
@@ -253,7 +253,7 @@ impl DiplomacyScreen {
             icons.push((AT_WAR_ICON, 0x92, r.y + 0x10, "W"));
         }
         for (frame, x, y, letter) in icons {
-            match pen.assets.sheet(FACES).and_then(|s| s.frame(frame)) {
+            match pen.assets.sheet(crate::shell::FACES).and_then(|s| s.frame(frame)) {
                 Some(b) => canvas.blit(&b, x, y),
                 None => {
                     pen.body(canvas, x, y, letter, font::HIGHLIGHT);

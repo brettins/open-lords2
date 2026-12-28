@@ -109,7 +109,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
     }
     // `Ui_DrawCount(g_realms[g_localPlayer].gold, 0, 500, 6, &g_fontBody, 0x3F)`
     // — the number, then group 8 index 0 or 1, *"Crown."* or *"Crowns."*.
-    pen.count(canvas, GOLD_X, CLOCK_Y, game.gold(), GOLD_NOUN, font::TEXT);
+    pen.count(canvas, GOLD_X, CLOCK_Y, game.gold(), crate::shell::noun::CROWN, font::TEXT);
 
     menubar::draw_titles(ctx, canvas, None);
 

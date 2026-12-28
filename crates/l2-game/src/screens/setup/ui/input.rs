@@ -261,7 +261,7 @@ impl SetupScreen {
             pen.body_wrapped(canvas, x, labely, OPTION_LABEL_W, &label, font::TEXT);
             match chrome {
                 // `FUN_004093E0` is `Ui_DrawBox` with border set 1.
-                Some(c) => c.draw_box(canvas, x, boxy, 6, 3, 1),
+                Some(c) => c.draw_box(canvas, x, boxy, 6, 3, shell::BOX_SET),
                 None => shell::button_recess(canvas, x, boxy, OPTION_BOX_W, OPTION_BOX_H),
             }
             let value = a.text(GROUP_VALUES, self.option_value(i)).to_string();
@@ -336,7 +336,7 @@ impl SetupScreen {
         let n = self.rows(self.open);
         let (x, y, _) = OPTION_LIST[self.open];
         let y = self.dropdown_y(y, n);
-        pen.window(canvas, x, y, 6, n as i32 + 2, 1);
+        pen.window(canvas, x, y, 6, n as i32 + 2, shell::BOX_SET);
         for i in 0..n {
             let s = pen.assets.text(GROUP_VALUES, OPTION_BASE[self.open] + i).to_string();
             let colour = if i == self.selected { font::HIGHLIGHT } else { font::TEXT };

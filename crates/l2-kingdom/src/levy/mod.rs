@@ -94,8 +94,6 @@ pub enum LevyRefusal {
     NowhereToStand,
 }
 
-const MUSTER_RADIUS: i32 = 3;
-
 #[derive(Debug, Clone, Copy)]
 pub struct Muster {
     pub realm: u8,

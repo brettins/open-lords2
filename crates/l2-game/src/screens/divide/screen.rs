@@ -4,11 +4,12 @@ use super::constants::*;
 use super::tests_part::*;
 use l2_kingdom::divide::{SplitBasket, SplitInto, SplitRefusal};
 use l2_kingdom::unit::{ALL_TROOP_TYPES, TroopType};
+use l2_view::chrome::system;
 use l2_view::{text, Canvas};
 use crate::press::{Press, Widget};
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
+use crate::shell::{font, noun, Face, Pen};
 
 /// `Army_SplitConfirm` 0x00437AFB `00430000.c:4353`, `:4357`; the other
 /// refusals are ours or silent there.
@@ -285,7 +286,7 @@ impl Screen for DivideScreen {
             let y = row_y(row);
             let (left, right) =
                 (self.basket.parent[troop.index()], self.basket.daughter[troop.index()]);
-            let noun = ctx.assets.shell.text(NOUN_GROUP, NOUN_BASE + row * 2 + 1).to_string();
+            let noun = ctx.assets.shell.text(crate::shell::COUNT_NOUN_GROUP, noun::TROOP + row * 2 + 1).to_string();
             let label = if noun.is_empty() { format!("{}s", troop.name()) } else { noun };
             pen.body(canvas, NOUN_X, y, &label, font::TEXT);
             arrows(&pen, canvas, row, &self.press);
@@ -308,7 +309,7 @@ impl Screen for DivideScreen {
             let troop_noun = ctx
                 .assets
                 .shell
-                .text(NOUN_GROUP, NOUN_BASE + m.troop.index() * 2 + 1)
+                .text(crate::shell::COUNT_NOUN_GROUP, noun::TROOP + m.troop.index() * 2 + 1)
                 .to_string();
             let troop_noun =
                 if troop_noun.is_empty() { format!("{}s", m.troop.name()) } else { troop_noun };
@@ -324,7 +325,7 @@ impl Screen for DivideScreen {
         }
 
         let ty = totals_y(band.is_some());
-        let total = ctx.assets.shell.text(NOUN_GROUP, TOTAL_MEN_NOUN).to_string();
+        let total = ctx.assets.shell.text(crate::shell::COUNT_NOUN_GROUP, noun::TOTAL_MEN).to_string();
         let total = if total.is_empty() { "Total men".to_string() } else { total };
         pen.body(canvas, NOUN_X, ty, &total, font::TEXT);
         // `Ui_DrawNumber(DAT_00554468, '@', …, 0xD8, y)` and
@@ -341,8 +342,8 @@ impl Screen for DivideScreen {
             widget::frame(canvas, OK, ink.border);
         }
 
-        let tick = if self.press.is_pressed(TICK_INDEX) { 30 } else { 29 };
-        let cross = if self.press.is_pressed(TICK_INDEX + 1) { 32 } else { 31 };
+        let tick = system::THUMB_UP + usize::from(self.press.is_pressed(TICK_INDEX));
+        let cross = system::THUMB_DOWN + usize::from(self.press.is_pressed(TICK_INDEX + 1));
         if !pen.system_frame(canvas, tick, SPLIT_TICK.x, SPLIT_TICK.y) {
             widget::frame(canvas, SPLIT_TICK, ink.highlight);
         }

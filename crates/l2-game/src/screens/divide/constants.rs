@@ -13,13 +13,6 @@ use crate::widget;
 
 /// `L2.eng` group 17 — *"Army Division."* and *"Split the army?"*.
 pub const GROUP: usize = 17;
-/// `L2.eng` group 8's troop nouns begin at index `0x34`, two apiece: singular
-/// then plural. `Ui_DrawUnitNoun(count, 0x34 + t*2)` picks between them.
-pub const NOUN_BASE: usize = 0x34;
-/// `Ui_DrawUnitNoun` reads its plural out of **group 8**, not this screen's
-/// group 17. The heading and the question are 17; every troop name is 8.
-pub const NOUN_GROUP: usize = 8;
-pub const TOTAL_MEN_NOUN: usize = 72;
 pub use crate::shell::NATIONALITY_GROUP;
 
 pub const BOX_X: i32 = 8;

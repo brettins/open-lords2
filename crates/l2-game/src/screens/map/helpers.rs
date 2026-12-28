@@ -12,8 +12,7 @@ use crate::input::{Event, Key, Rect};
 use crate::press::Press;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::battlefield::{
-    BOX_SET, CONFIRM_BOX, CONFIRM_COLS, CONFIRM_NO_FRAME, CONFIRM_ROWS, CONFIRM_WIDGETS,
-    CONFIRM_YES_FRAME, GROUP_CONFIRM,
+    CONFIRM_BOX, CONFIRM_COLS, CONFIRM_ROWS, CONFIRM_WIDGETS, GROUP_CONFIRM,
 };
 use crate::screens::county;
 use crate::screens::menubar;
@@ -73,10 +72,7 @@ pub fn season_text(assets: &crate::game::Assets, season: u8) -> String {
 
 
 pub fn map_name(ctx: &Ctx) -> String {
-    let s = ctx.assets.shell.text(FAR_BOX_MAP_GROUP, ctx.game.map_slot);
-    if s.is_empty() {
-        return format!("MAP {}", ctx.game.map_slot);
-    }
-    s.to_string()
+    let slot = ctx.game.map_slot;
+    ctx.assets.shell.text_or(FAR_BOX_MAP_GROUP, slot, &format!("MAP {slot}"))
 }
 
