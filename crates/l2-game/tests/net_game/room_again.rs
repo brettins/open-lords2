@@ -22,7 +22,7 @@ fn end_for_everyone(seats: &mut [Seat], assets: &Assets, back: &[usize]) {
 
 /// Ablations: `Lobby::seat`'s `ready: false` (the host could start without them); in
 /// `net::end::to_the_room` the seed's `next_u64` (the second game deals the first one again) and
-/// the host's fixes; `d.installs` in `Driver::reopen` (nobody dropped could come back);
+/// the host's fixes, gold and zoom; `d.installs` in `Driver::reopen` (nobody dropped could come back);
 /// `strangers` from every open connection in `Live::new` (the outsider hears the second game).
 #[test]
 fn the_players_go_back_to_the_room_and_start_another_game() {
@@ -39,7 +39,10 @@ fn another_game() {
     kit::run(&mut seats, &assets, 40);
     let installs = seats[0].game.net.installs.clone();
     let start = |s: &Seat| s.game.net.origin.as_ref().expect("played from Start").start.clone();
+    let hosts = |s: &l2_net::Start| (s.roster.fixes, s.roster.far_battles);
     let first = start(&seats[0]);
+    let chosen = seats[0].game.chosen_gold;
+    assert_ne!(chosen, 0);
     let seated = |r: &l2_net::Roster| r.players.iter().map(|p| (p.slot, p.name.clone(), p.shield)).collect::<Vec<_>>();
     end_for_everyone(&mut seats, &assets, &[1, 2]);
     kit::until(&mut seats, &assets, "all in the room", |s| s.iter().all(|x| x.live.is_none() && x.game.net.me.is_some()));
@@ -52,9 +55,10 @@ fn another_game() {
 
     kit::start(&mut seats, &assets, 3);
     let second = start(&seats[0]);
-    assert_eq!((second.setup, second.save), (first.setup, first.save), "the same map and options");
+    assert_eq!((&second.setup, &second.save), (&first.setup, &first.save), "the same map and options");
     assert_ne!(second.seed, first.seed);
-    assert_eq!(second.roster.fixes, first.roster.fixes, "and the host's rule fixes");
+    assert_eq!(hosts(&second), hosts(&first), "and the host's fixes and zoom");
+    assert_eq!(second.unseated_gold, chosen, "`carry_chosen_gold`'s, from the first game");
     assert_eq!(seats[0].game.net.installs, installs);
     kit::until(&mut seats, &assets, "the second game runs", |s| s.iter().all(|x| x.tick() > 300));
     let t = kit::common_tick(&seats);
@@ -108,7 +112,8 @@ fn closed_room() {
 }
 
 /// As above, but one pass of a stalled joiner reads the host's `Halt` and its disconnect together.
-/// Ablation: `transport.peers().is_empty()` in `Driver::pump` (the joiner waits for ever).
+/// Ablation: `transport.peers().is_empty()` in `Driver::pump` (the joiner waits for ever);
+/// `back_to = None` in `link::lobby` (the next room is headed with the lost host's name).
 #[test]
 fn a_joiner_that_stalled_while_the_host_left_is_told_too() {
     kit::big_stack(stalled);
@@ -126,6 +131,12 @@ fn stalled() {
     kit::until(&mut seats[1..], &assets, "the box", |s| s[0].game.net.room);
     seats[1].game.leaving = Some(Leaving::ToRoom);
     kit::until(&mut seats[1..], &assets, "told", |s| matches!(&s[0].game.net.phase, Phase::Failed(w) if w == "The host has left the game."));
+
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let address = silent.local_addr().unwrap().to_string();
+    seats[1].game.net.requests.push(l2_game::net::Request::Join { address });
+    kit::until(&mut seats[1..], &assets, "in another room", |s| s[0].game.net.phase == Phase::Lobby);
+    assert_eq!(seats[1].game.net.back_to, None);
 }
 
 /// A continued game's next one is new, on the save's own map.

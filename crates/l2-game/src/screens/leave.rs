@@ -4,9 +4,10 @@
 //! x 0x90, the three-line shape of `L2.eng` group 48 (*"Exit the game?"* / *"Save the
 //! game and exit ?"* / *"Return to the game ?"*), which no caller reaches. `[D]` the
 //! words are ours: group 48 says "exit", and this ends a game for others too.
-//! A joiner's yes lands on the title page, as `FUN_0043441C`'s arm for the old Sierra service
-//! does (`DAT_00568464`, `Net_LeaveGameChecked` then `g_screenId = 0x1F; g_setupPage = 1`); its
-//! other arm, DirectPlay's too, quits the program `[V]`. C342 `[D]`: the host's goes to the room, where the players still connected can start another game.
+//! `[V]` `FUN_0043441C`'s yes goes to the title page only on the old Sierra service
+//! (`DAT_00568464`: `Net_LeaveGameChecked`, `g_screenId = 0x1F; g_setupPage = 1`); otherwise,
+//! DirectPlay included, it quits. `[D]` a joiner's yes goes to the title page. C342 `[D]`: the
+//! host's goes to the room.
 
 use l2_view::Canvas;
 

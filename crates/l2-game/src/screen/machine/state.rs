@@ -204,7 +204,7 @@ impl Machine {
             && !matches!(self.top_id(), Some(ScreenId::NetHalt | ScreenId::NetWait))
             && in_game
         {
-            // C257: FUN_0043441C's network arm leaves the game; ours asks first.
+            // C257 [D]: FUN_0043441C leaves or quits on Yes; ours asks what to do with the game.
             let ask = if ctx.game.net.lockstep {
                 ScreenId::Leave
             } else {

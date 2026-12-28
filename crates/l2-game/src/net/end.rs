@@ -1,8 +1,6 @@
 //! C257: between ticks, the app carries out what this seat asked of its network
-//! game: the season's save on the host, and a leave. `FUN_0043441C`'s arm for
-//! the old Sierra service (`DAT_00568464`) is `Net_LeaveGameChecked()` then the front end;
-//! ours says goodbye and closes the connections through `Live::leave` (C260): a joiner's
-//! realm goes to the computer.
+//! game: the season's save on the host, and a leave. `[D]` ours closes the
+//! connections through `Live::leave` (C260): a joiner's realm goes to the computer.
 //! C342: a game that is over, or that the host ends, goes to the room instead.
 
 use super::{Driver, Identity, Live, Phase, Setup};
@@ -57,7 +55,7 @@ fn to_the_room(l: Live, game: &mut Game) -> Driver {
     let hosting = old.hosting;
     let last = old.origin.map(|o| o.start);
     let lobby = if hosting {
-        // `[D]` a seed no game of this room has had; the last game's makes the next.
+        // `[D]` the next seed is drawn from the last one.
         let seed = Pcg32::from_seed(last.as_ref().map_or(game.turns_played as u64, |s| s.seed)).next_u64();
         // C263: a continued game's map is the save's, not the setup page's.
         if last.as_ref().is_some_and(|s| !s.save.is_empty()) {

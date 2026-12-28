@@ -16,7 +16,7 @@ pub const CODE_Y: i32 = 0x6C;
 const CODE_CELL: i32 = 32;
 const CODE_CELL_H: i32 = 24;
 const REACH_Y: i32 = 0xA2;
-/// C342: a joiner whose own game is over, while the others play on.
+/// `[D]` C342.
 pub const STILL_PLAYED: &str = "The others are still playing. You will all be back here when their game ends.";
 const CODE_HINT: &str = "They choose Join a game and type it.";
 const ROSTER_Y: i32 = 0xC4;

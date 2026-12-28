@@ -261,6 +261,7 @@ pub fn lobby(
                 joined.map(|d| {
                     *driver = Some(d.with_install(game.prefs.install));
                     link.phase = Phase::Connecting(address);
+                    link.back_to = None;
                     joined_now = true;
                 })
             }
@@ -273,7 +274,6 @@ pub fn lobby(
                 }
                 *driver = None;
                 link.phase = Phase::Idle;
-                link.back_to = None;
                 Ok(())
             }
             _ => Ok(()),

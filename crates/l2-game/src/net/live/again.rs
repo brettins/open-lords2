@@ -13,8 +13,7 @@ pub struct Mates {
 }
 
 impl Live {
-    /// The host's goodbye is C260's `Halt(Ended)`; no connection closes. The room is told by
-    /// `Driver::reopen`.
+    /// The host's goodbye is C260's `Halt(Ended)`; no connection closes.
     pub fn into_room(mut self, game: &Game) -> Mates {
         let host = self.is_host();
         if host {

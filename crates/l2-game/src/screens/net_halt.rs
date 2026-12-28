@@ -1,6 +1,6 @@
 //! A network game stopped (`docs/netcode.md` §8 *A dropped seat*, C240): what
-//! happened, then Continue alone or Leave game (C342: or back to the lobby). `[D]` ours: `L2.eng` has no group
-//! for it (C243). At the confirm box's place, (0xA0, 0xA0) (`Ui_OpenConfirm`
+//! happened, then Continue alone or Leave game (C342: *To the lobby* in its place when the
+//! host ended the game). `[D]` ours: `L2.eng` has no group for it (C243). At the confirm box's place, (0xA0, 0xA0) (`Ui_OpenConfirm`
 //! `0x0040E6F2` from `Menu_Quit`), and it takes every event until answered.
 
 use l2_view::Canvas;
@@ -21,7 +21,7 @@ const HEADING: &str = "The game has stopped";
 const ALONE_TEXT: &str = "Continue alone: the computer plays the other realms.";
 pub const ALONE: &str = "Continue alone";
 pub const LEAVE: &str = "Leave game";
-/// C342: the host ended the game and is in the room.
+/// `[D]` C342: shown when the host ended the game.
 pub const ROOM: &str = "To the lobby";
 
 #[derive(Default)]
