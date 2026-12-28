@@ -80,7 +80,7 @@ use l2_view::Canvas;
 use crate::input::{Event, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen};
+use crate::shell::{font, noun, Pen};
 
 /// `L2.eng` group 70.
 pub const GROUP: usize = 70;
@@ -94,10 +94,6 @@ pub const COURT_OF: usize = 5;
 pub const NOBLES: usize = 6;
 pub const WAGES: usize = 7;
 pub const TAX_EXPECTED: usize = 8;
-
-/// `L2.eng` group 8 index 0/1 — *"Crown."* / *"Crowns."*, which
-/// `Ui_DrawCount(v, 0, …)` picks between.
-pub const CROWN_NOUN: usize = 0;
 
 /// `FUN_004093E0(0x40, 0x30, 0x18, 0x16)` — border set 1, in 16-pixel cells.
 pub const BOX: (i32, i32, i32, i32, usize) = (0x40, 0x30, 0x18, 0x16, 1);
@@ -281,7 +277,7 @@ impl Screen for CourtScreen {
             // space, read out of the shipped exe. **[V]**
             let face = crate::shell::Face::Heading;
             if row == 0 {
-                pen.count_in(face, canvas, STORE_VALUE_X, y, value, CROWN_NOUN, font::TEXT);
+                pen.count_in(face, canvas, STORE_VALUE_X, y, value, noun::CROWN, font::TEXT);
             } else {
                 pen.number_in(face, canvas, STORE_VALUE_X, y, value, ' ', " ", font::TEXT);
                 pen.misc_frame(canvas, STORE_ICON_FRAME[row - 1], STORE_ICON_X, y);
@@ -321,7 +317,7 @@ impl Screen for CourtScreen {
             w,
             WAGES_Y,
             realm.map_or(0, |r| r.wages),
-            CROWN_NOUN,
+            noun::CROWN,
             font::TEXT,
         );
 
@@ -333,7 +329,7 @@ impl Screen for CourtScreen {
             w,
             TAX_Y,
             tax_expected(ctx, player),
-            CROWN_NOUN,
+            noun::CROWN,
             font::TEXT,
         );
 

@@ -9,7 +9,7 @@ use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::armoury;
-use crate::shell::{self, font, Pen};
+use crate::shell::{self, font, noun, Pen};
 use crate::widget;
 use crate::screens::armoury::Raised;
 
@@ -230,8 +230,8 @@ impl Screen for RaiseArmyScreen {
             let s = ctx.assets.shell.text(NATIONALITY_GROUP, band as usize).to_string();
             let s = if s.is_empty() { rules.nationality.to_string() } else { s };
             let x = pen.heading(canvas, x, b + 0x60, &s, font::TEXT);
-            let index = NOUN_BASE + rules.troop.index() * 2 + usize::from(rules.men != 1);
-            let s = ctx.assets.shell.text(NOUN_GROUP, index).to_string();
+            let index = noun::TROOP + rules.troop.index() * 2 + usize::from(rules.men != 1);
+            let s = ctx.assets.shell.text(shell::COUNT_NOUN_GROUP, index).to_string();
             let s = if s.is_empty() { format!("{}s", rules.troop.name()) } else { s };
             pen.heading(canvas, x, b + 0x60, &s, font::TEXT);
 
@@ -254,7 +254,7 @@ impl Screen for RaiseArmyScreen {
             } else {
                 let x = pen.eng(canvas, GROUP, YOU_HAVE, 0x72, b + 0x92, font::TEXT);
                 let gold = ctx.game.gold();
-                pen.count(canvas, x, b + 0x92, gold, CROWN_NOUN, font::TEXT);
+                pen.count(canvas, x, b + 0x92, gold, noun::CROWN, font::TEXT);
 
                 pen.eng(canvas, GROUP, HIRE_QUESTION, 0x92, b + 0xA4, font::TEXT);
                 let yes_no = if levy.hire { 0 } else { 1 };

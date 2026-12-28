@@ -7,7 +7,7 @@ use l2_view::{text, Canvas};
 use crate::press::{Press, Widget};
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::shell::{self, font, noun, Pen};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CastleChoice {
@@ -269,8 +269,9 @@ impl Screen for CastleScreen {
 
         let work = industry::castle_workforce(t, castle_type);
         pen.eng(canvas, GROUP, WILL_TAKE, WILL_TAKE_AT.0, WILL_TAKE_AT.1, font::TEXT);
-        pen.count(canvas, WORKFORCE_AT.0, WORKFORCE_AT.1, work, BUILDER_NOUN, font::TEXT);
-        pen.count(canvas, SEASON_AT.0, SEASON_AT.1, 1, SEASON_NOUN, font::TEXT);
+        pen.count(canvas, WORKFORCE_AT.0, WORKFORCE_AT.1, work, noun::BUILDER, font::TEXT);
+        // `Ui_DrawCount(1, 0x42, …)`: the value is the **literal 1**, one season for every type.
+        pen.count(canvas, SEASON_AT.0, SEASON_AT.1, 1, noun::SEASON, font::TEXT);
         pen.eng(canvas, GROUP, TO_BUILD, TO_BUILD_AT.0, TO_BUILD_AT.1, font::TEXT);
 
         // `Ui_DrawBox(0x70, 0x1AC, 0x1A, 3)` — border **set 0**, unlike the

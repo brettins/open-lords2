@@ -140,11 +140,6 @@ pub const GROUP_RESULT: usize = 81;
 /// `L2.eng` group 99 — one string, `"The people."`, quotes included, which the
 /// original draws in place of a lord's name for an ownerless army.
 pub const GROUP_OWNERLESS: usize = 99;
-/// `L2.eng` group 8's troop nouns, two apiece: singular then plural. The battle
-/// roster always takes the plural, because `Ui_DrawUnitNoun`'s count argument
-/// is the literal 2.
-pub const NOUN_BASE: usize = 0x34;
-pub const NOUN_TOTAL: usize = 0x48;
 
 /// `FUN_004093E0(0x20, 0x30, 0x1A, 0x19)` — **border set 1**, 26 × 25 cells of
 /// sixteen pixels, so 416 × 400 at (32, 48).

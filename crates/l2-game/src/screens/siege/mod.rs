@@ -95,12 +95,6 @@ pub const LIFT_SIEGE: usize = 6;
 pub const PROCEED_LABEL: usize = 7;
 pub const NO_ENGINES: usize = 8;
 
-/// `Ui_DrawCount(seasons, 0x42, …)` — **group 8**, not group 83: index 66
-/// *"Season"* and 67 *"Seasons"*. The singular/plural rule is
-/// [`crate::shell::count_noun`] — `±1` takes the singular and everything else,
-/// **zero included**, takes the plural.
-pub const SEASON_NOUN: usize = 0x42;
-
 pub const PLAN_SHEET: &str = "Sgeplans.pl8";
 pub const PLAN_AT: (i32, i32) = (0x150, 0x40);
 

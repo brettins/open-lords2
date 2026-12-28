@@ -8,7 +8,7 @@ use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::county::draw::happiness_delta;
-use crate::shell::{self, font, Pen};
+use crate::shell::{self, font, noun, Pen};
 
 impl TradeScreen {
     pub fn new(unit: usize, good: u8) -> TradeScreen {
@@ -304,12 +304,12 @@ impl Screen for TradeScreen {
             let (idx, price) =
                 if self.qty < 1 { (SELLING_PRICE, q.sell) } else { (BUYING_PRICE, q.buy) };
             let x = caps.eng(canvas, GROUP, idx, PRICE_AT.0, PRICE_AT.1, font::TEXT);
-            caps.count(canvas, x, PRICE_AT.1, price, CROWN_NOUN, font::TEXT);
+            caps.count(canvas, x, PRICE_AT.1, price, noun::CROWN, font::TEXT);
         }
 
         let gold = ctx.game.gold();
         let mut x = caps.eng(canvas, GROUP, YOU_HAVE, HAVE_AT.0, HAVE_AT.1, font::TEXT);
-        x = caps.count(canvas, x, HAVE_AT.1, gold, CROWN_NOUN, font::TEXT);
+        x = caps.count(canvas, x, HAVE_AT.1, gold, noun::CROWN, font::TEXT);
         let icon = stall_row(self.good).icon;
         if icon != 0 {
             x = caps.eng(canvas, GROUP, AND, x, HAVE_AT.1, font::TEXT);
@@ -352,7 +352,7 @@ impl Screen for TradeScreen {
             pen.number_in(body, canvas, QTY_AT.0, QTY_AT.1, q, '@', "", font::TEXT);
             let idx = if self.qty < 1 { WE_RECEIVE } else { TOTAL_COST_OF };
             let x = pen.eng(canvas, GROUP, idx, TOTAL_AT.0, TOTAL_AT.1, font::TEXT);
-            pen.count(canvas, x, TOTAL_AT.1, self.crowns(ctx), CROWN_NOUN, font::TEXT);
+            pen.count(canvas, x, TOTAL_AT.1, self.crowns(ctx), noun::CROWN, font::TEXT);
         }
 
         // `Widget_Draw(0x30, 0x50, &DAT_004DD838, DAT_00553F58)` — four records

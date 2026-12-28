@@ -139,8 +139,8 @@ fn l2_eng_says_what_every_screen_in_the_table_claims_it_says() {
         assert!(e.get(diplomacy::GROUP, diplomacy::REQUEST_PICKED + k).is_some());
     }
     // `Ui_DrawCount(value, 0, …)`: group 8's crown pair, singular then plural.
-    assert_eq!(e.get(l2_game::shell::COUNT_NOUN_GROUP, diplomacy::CROWN_NOUN), Some("Crown."));
-    assert_eq!(e.get(l2_game::shell::COUNT_NOUN_GROUP, diplomacy::CROWN_NOUN + 1), Some("Crowns."));
+    assert_eq!(e.get(l2_game::shell::COUNT_NOUN_GROUP, l2_game::shell::noun::CROWN), Some("Crown."));
+    assert_eq!(e.get(l2_game::shell::COUNT_NOUN_GROUP, l2_game::shell::noun::CROWN + 1), Some("Crowns."));
 
     assert_eq!(e.get(setup::GROUP, 1), Some("\"The siege is on\""), "page 1's subtitle");
     let title: Vec<&str> =

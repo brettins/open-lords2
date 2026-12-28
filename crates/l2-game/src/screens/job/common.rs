@@ -44,13 +44,6 @@ pub const INDUSTRY_GROUP: usize = 76;
 /// This body draws `L2.eng` group 71's 6, 7, 8, 11, 12, 16 and 17.
 pub use crate::shell::{CASTLE_GROUP, FERTILITY_GROUP};
 
-pub const NOUN_SACK: usize = 2;
-pub const NOUN_ANIMAL: usize = 4;
-pub const NOUN_IRON: usize = 0x0C;
-pub const NOUN_STONE: usize = 0x0E;
-pub const NOUN_WOOD: usize = 0x10;
-pub const NOUN_BUILDER: usize = 0x26;
-pub const NOUN_SEASON: usize = 0x42;
 
 pub(super) const BODY_INK: u8 = font::TEXT;
 const DELTA_NEG: u8 = 0xF9;

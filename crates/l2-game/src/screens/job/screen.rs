@@ -13,7 +13,7 @@ use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Dirty, Screen, ScreenId, Transition};
-use crate::shell::{count_noun, font, Face, Pen};
+use crate::shell::{count_noun, font, noun, Face, Pen};
 
 
 impl JobScreen {
@@ -164,7 +164,7 @@ impl Screen for JobScreen {
             // body, colour)` — the number, then group 8's singular or plural.
             let (one, many) = WORKER_NOUN[self.job];
             let singular = n.abs() == 1;
-            let index = WORKER_NOUN_0 + self.job * WORKER_NOUN_STRIDE + usize::from(!singular);
+            let index = noun::WORKER + self.job * noun::WORKER_STRIDE + usize::from(!singular);
             let ours = if singular { one } else { many };
             let noun = eng(ctx, COUNT_NOUN_GROUP, index, ours);
             pen.count_with_noun(face, canvas, NAME_X, COUNT_Y, i32::from(n), &noun, colour);

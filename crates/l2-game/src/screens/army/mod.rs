@@ -152,11 +152,6 @@ pub const RAISING_IN: usize = 16;
 pub use crate::shell::NATIONALITY_GROUP;
 /// `Screen_RaiseArmy` draws 18/0 when the hire flag is set and 18/1 when it is clear. **[V]**
 pub use crate::shell::YES_NO_GROUP;
-/// `L2.eng` group 8 — the noun table. `Ui_DrawCount(gold, 0)` takes 0/1
-/// *"Crown."*/*"Crowns."*; `Ui_DrawUnitNoun(men, 0x34 + t*2)` the troop nouns.
-pub const NOUN_GROUP: usize = 8;
-pub const NOUN_BASE: usize = 0x34;
-pub const CROWN_NOUN: usize = 0;
 
 pub const BOX_X: i32 = 0x50;
 pub const BOX_COLS: i32 = 0x1E;

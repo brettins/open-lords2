@@ -13,7 +13,7 @@ use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{count_noun, font, Face, Pen};
+use crate::shell::{count_noun, font, noun, Face, Pen};
 
 /// **`Castle_DrawStatusBlock(county, x, y, row)` (`0x0041DEDB`)**, 13 call
 /// sites, at a caller-chosen origin. The job popup passes `(-0x20, 0x40, 0)`,
@@ -54,9 +54,9 @@ pub fn castle_status_block(
     let at = pen.number_in(Face::Body, canvas, at, top + 0x78, barracks, ' ', " ", BODY_INK);
     say(pen, ctx, canvas, CASTLE_GROUP, 0x0C, at, top + 0x78);
 
-    let at = count(pen, ctx, canvas, c.castle_stone_owed, NOUN_STONE, left, top + 0x90);
+    let at = count(pen, ctx, canvas, c.castle_stone_owed, noun::STONE, left, top + 0x90);
     say(pen, ctx, canvas, CASTLE_GROUP, 6, at, top + 0x90);
-    let at = count(pen, ctx, canvas, c.castle_wood_owed, NOUN_WOOD, left, top + 0xA0);
+    let at = count(pen, ctx, canvas, c.castle_wood_owed, noun::WOOD, left, top + 0xA0);
     say(pen, ctx, canvas, CASTLE_GROUP, 7, at, top + 0xA0);
 
     let seasons = l2_kingdom::industry::castle_seasons_left(t, c) as u8;
@@ -64,9 +64,9 @@ pub fn castle_status_block(
         say(pen, ctx, canvas, CASTLE_GROUP, 0x11, left, top + 0xB0);
     } else {
         let builders = c.labour[JOB_CASTLE_BUILDING];
-        let at = count(pen, ctx, canvas, builders, NOUN_BUILDER, left, top + 0xB0);
+        let at = count(pen, ctx, canvas, builders, noun::BUILDER, left, top + 0xB0);
         let at = say(pen, ctx, canvas, CASTLE_GROUP, 8, at, top + 0xB0);
-        count(pen, ctx, canvas, i32::from(seasons), NOUN_SEASON, at, top + 0xB0);
+        count(pen, ctx, canvas, i32::from(seasons), noun::SEASON, at, top + 0xB0);
     }
 }
 

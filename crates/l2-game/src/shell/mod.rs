@@ -20,6 +20,7 @@ pub use drawing::*;
 
 pub mod eng;
 pub mod font;
+pub mod noun;
 
 use std::collections::BTreeMap;
 
@@ -233,9 +234,7 @@ pub struct Pen<'a> {
 pub const TRAILING: i32 = 4;
 
 /// **`L2.eng` group 8 is the noun table**, and `Ui_DrawCount`'s second argument
-/// is an index into it. Seventy-four strings in singular/plural pairs: 0/1
-/// *"Crown."*, 2/3 *"Sack."*, 4/5 *"Animal."*, `0x34 + t * 2` the seven troop
-/// types, 68 *"Grain"*, 70/71 *"Cow."*, 72/73 *"Total men"*.
+/// is an index into it. Seventy-four strings in singular/plural pairs; [`noun`] names them.
 pub const COUNT_NOUN_GROUP: usize = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

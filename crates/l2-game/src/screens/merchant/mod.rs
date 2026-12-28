@@ -193,11 +193,6 @@ pub const MY_LORD: usize = 0xD;
 pub const PURCHASE_ASK: usize = 0xE;
 pub const SALE_ASK: usize = 0xF;
 
-/// `L2.eng` group 8 index 0/1 — *"Crown."* / *"Crowns."*. Every
-/// `Ui_DrawCount(v, 0, …)` on the panel: the gold, the unit price and the
-/// total. **[V]** against the words.
-pub const CROWN_NOUN: usize = 0;
-
 pub const ASK_BUY_COLOUR: u8 = 0xF9;
 pub const ASK_SELL_COLOUR: u8 = 0xFC;
 
