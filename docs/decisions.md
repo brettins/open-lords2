@@ -13146,10 +13146,11 @@ Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`,
 Tests: `math::tests`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
 
 **C341 — One free-tile search and one grain sowing (#147).**
-`Map_FindFreeRoadTileNear` (`0x0046CFBD`) walks its box row by row from the north-west corner, y outside x (`00460000.c:7889`-`7901`) `[V]`, which settles the scan order the merchant's copy marked `[I]`.
+`Map_FindFreeRoadTileNear` (`0x0046CFBD`) walks its box row by row from the north-west corner, y outside x (`00460000.c:7889`-`7901`) `[V]`; that settles the scan order the merchant's copy marked `[I]`.
 Our three copies (the levy's, the merchant's, the split's) already walked it that way, so no tile chosen changes. `free_tile.rs` is the one copy.
-`Grain_Sow` (`0x0044CFE1`): `sacks_per_field` was its first loop alone, and only tests called it. Its tests now read `sow_seed`, so 5 sacks for 6 fields sows 5 with the shortfall flag set, not 0 `[V]`.
-Tests: `free_tile::tests`, `land/tests/fertility_tests.rs`.
+`Grain_Sow` (`0x0044CFE1`): `sacks_per_field` was its first loop alone, and only tests called it. Its tests now read `sow_seed`, so a store of 5 sacks over 6 fields sows 5 with the shortfall flag set, not 0 `[V]`.
+Left: `Unit_Spawn` (`0x0046E1B0`) refuses a tile with any of `flags & 0xFC` `[V]`, and of our spawns only `create_army` tests it (C47). No road tile on the 44 shipped maps (13,431 of them) carries such a bit when the map loads `[V]`, so only a custom map could show it `[I]`.
+Tests: `free_tile::tests`, `land/tests/fertility_tests.rs`, each ablated.
 
 **C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
 #163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and

@@ -125,6 +125,7 @@ fn the_budget_walks_the_rota_from_the_leading_field() {
     assert_eq!(c.field_progress[0], 200);
 }
 
+/// Ablation: `max` halved in `sow_seed`.
 #[test]
 fn a_well_supplied_county_sows_ten_sacks_a_field_not_five() {
     assert_eq!(sow_seed(T, 6, 10_000, 10_000, true), (60, Some(false)));
@@ -147,6 +148,7 @@ fn an_empty_store_or_workforce_leaves_the_shortfall_flag_alone() {
     assert_eq!(sow_seed(T, 6, 10_000, 0, true), (0, None));
 }
 
+/// Ablation: `sow_divisor` always the basic one.
 #[test]
 fn advanced_farming_needs_less_labour_for_the_same_sowing() {
     let sown = |fields, labour, advanced| sow_seed(T, fields, 10_000, labour, advanced).0;
@@ -159,6 +161,7 @@ fn advanced_farming_needs_less_labour_for_the_same_sowing() {
     assert_eq!(sown(8, 192, false), 32);
 }
 
+/// Ablation: `sow_seed` counting at least one field.
 #[test]
 fn a_county_with_no_grain_fields_sows_nothing() {
     assert_eq!(sow_seed(T, 0, 10_000, 10_000, true), (0, Some(false)));

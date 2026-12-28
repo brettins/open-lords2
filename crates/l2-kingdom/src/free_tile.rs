@@ -1,5 +1,4 @@
-//! The free-tile box search, one copy for every caller (#147): a new army, a revolt, a transport,
-//! a merchant and its next stop, a split army.
+//! The free-tile box search (#147).
 
 use crate::map::{flags, CampaignMap, MAP_DIM};
 use crate::unit::Units;
@@ -37,7 +36,7 @@ pub fn county_tile(map: &CampaignMap, units: &Units, anchor: (u8, u8)) -> Option
 }
 
 /// The `(2r+1)²` box from `(x-r, y-r)`, clipped to the map, y outside x
-/// (`00460000.c:7889`-`7901`). `[V]`
+/// (`00460000.c:7868`-`7901`). `[V]`
 fn scan_box(
     map: &CampaignMap,
     units: &Units,
