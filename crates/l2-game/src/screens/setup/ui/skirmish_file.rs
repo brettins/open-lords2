@@ -28,7 +28,8 @@ pub const WIDGET_SIDE: i32 = 24;
 
 /// The two records' `+0x04`; `Widget_Draw` (`0x0040CFD2`) adds one while the
 /// press timer at `+0x0D` runs, so 36 and 38 are the pressed frames.
-pub const SCROLL_FRAME: [usize; 2] = [35, 37];
+pub const SCROLL_FRAME: [usize; 2] =
+    [l2_view::chrome::system::SCROLL_UP, l2_view::chrome::system::SCROLL_DOWN];
 
 /// `FUN_00414E06`'s ten rows and `FUN_00434174`'s ten-row box, `0x80 ≤ x ≤
 /// 0x1DF`, `0xB0 ≤ y ≤ 0x14F` (`00430000.c:1373-1379`).

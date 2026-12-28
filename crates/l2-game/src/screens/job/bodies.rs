@@ -13,7 +13,7 @@ use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{count_noun, font, Face, Pen};
+use crate::shell::{count_noun, font, noun, Face, Pen};
 
 fn weather_line(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, v: i32, noun: usize) {
     const Y: i32 = 0xC0;
@@ -53,7 +53,7 @@ fn weather_line(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, v: i32, noun: usize) 
 pub(super) fn grain(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County) {
     let k = &ctx.game.kingdom;
     let advanced = k.options.advanced_farming;
-    count(pen, ctx, canvas, c.grain, NOUN_SACK, 0x130, 0x88);
+    count(pen, ctx, canvas, c.grain, noun::SACK, 0x130, 0x88);
     if advanced {
         // `(fertility + 100) / 0x1D`, C division; `+0x208` is -100…100, so the
         // band is 0…6 and group 22 has exactly seven strings.
@@ -66,7 +66,7 @@ pub(super) fn grain(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County) {
     if c.grain_event_change == 0 {
         say(pen, ctx, canvas, FORECAST_GROUP, 0x18, 0x40, EVENT_Y);
     } else {
-        let at = count(pen, ctx, canvas, c.grain_event_change, NOUN_SACK, 0x40, EVENT_Y);
+        let at = count(pen, ctx, canvas, c.grain_event_change, noun::SACK, 0x40, EVENT_Y);
         // `county.eventId`, the county's own `+0x1AA`: *Rats* and *Grain
         // found*. Any other id leaves the number with no words after it.
         match c.event_id {
@@ -80,15 +80,15 @@ pub(super) fn grain(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County) {
         }
     }
     if advanced {
-        weather_line(pen, ctx, canvas, c.grain_weather_change, NOUN_SACK);
+        weather_line(pen, ctx, canvas, c.grain_weather_change, noun::SACK);
     }
 
     if k.season_next == 1 {
-        let at = count(pen, ctx, canvas, c.grain_sown_expected, NOUN_SACK, 0x40, 0xD8);
+        let at = count(pen, ctx, canvas, c.grain_sown_expected, noun::SACK, 0x40, 0xD8);
         say(pen, ctx, canvas, FORECAST_GROUP, 1, at, 0xD8);
         // `+0x230 * g_grainYieldPerSack`, an i32 product in the original.
         let yielded = c.grain_sown_expected.wrapping_mul(k.tables.grain.yield_per_sack);
-        let at = count(pen, ctx, canvas, yielded, NOUN_SACK, 0x40, 0xE8);
+        let at = count(pen, ctx, canvas, yielded, noun::SACK, 0x40, 0xE8);
         say(pen, ctx, canvas, FORECAST_GROUP, 2, at, 0xE8);
     } else {
         let seasons = match k.season_next {
@@ -97,11 +97,11 @@ pub(super) fn grain(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County) {
             _ => 1,
         };
         let crop = if k.season_next == 4 { c.crop[2] } else { c.grain_grown_expected };
-        let at = count(pen, ctx, canvas, crop, NOUN_SACK, 0x40, 0xD8);
+        let at = count(pen, ctx, canvas, crop, noun::SACK, 0x40, 0xD8);
         let at = say(pen, ctx, canvas, FORECAST_GROUP, 3, at, 0xD8);
-        count(pen, ctx, canvas, seasons, NOUN_SEASON, at, 0xD8);
+        count(pen, ctx, canvas, seasons, noun::SEASON, at, 0xD8);
         let at = say(pen, ctx, canvas, FORECAST_GROUP, 0, 0x40, 0xE8);
-        let at = count(pen, ctx, canvas, c.crop[0], NOUN_SACK, at, 0xE8);
+        let at = count(pen, ctx, canvas, c.crop[0], noun::SACK, at, 0xE8);
         say(pen, ctx, canvas, FORECAST_GROUP, 4, at, 0xE8);
     }
 
@@ -135,7 +135,7 @@ pub(super) fn grain(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County) {
 /// ```
 pub(super) fn cattle(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County) {
     let advanced = ctx.game.kingdom.options.advanced_farming;
-    count(pen, ctx, canvas, c.herd, NOUN_ANIMAL, 0x130, 0x88);
+    count(pen, ctx, canvas, c.herd, noun::ANIMAL, 0x130, 0x88);
     let band = match c.herd_crowding {
         10 => 8,
         20 => 9,
@@ -149,7 +149,7 @@ pub(super) fn cattle(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County) {
     if c.herd_event_change == 0 {
         say(pen, ctx, canvas, FORECAST_GROUP, 0x13, 0x40, EVENT_Y);
     } else {
-        let at = count(pen, ctx, canvas, c.herd_event_change, NOUN_ANIMAL, 0x40, EVENT_Y);
+        let at = count(pen, ctx, canvas, c.herd_event_change, noun::ANIMAL, 0x40, EVENT_Y);
         let word = match c.event_id {
             0x88 => Some(0x14),
             0x89 => Some(0x15),
@@ -162,13 +162,13 @@ pub(super) fn cattle(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County) {
         }
     }
     if advanced {
-        weather_line(pen, ctx, canvas, c.herd_weather_change, NOUN_ANIMAL);
+        weather_line(pen, ctx, canvas, c.herd_weather_change, noun::ANIMAL);
     }
 
     say(pen, ctx, canvas, FORECAST_GROUP, 5, 0x40, 0xD8);
-    count(pen, ctx, canvas, c.herd_births_expected, NOUN_ANIMAL, 0x130, 0xD8);
+    count(pen, ctx, canvas, c.herd_births_expected, noun::ANIMAL, 0x130, 0xD8);
     say(pen, ctx, canvas, FORECAST_GROUP, 6, 0x40, 0xE8);
-    count(pen, ctx, canvas, c.herd_deaths_expected, NOUN_ANIMAL, 0x130, 0xE8);
+    count(pen, ctx, canvas, c.herd_deaths_expected, noun::ANIMAL, 0x130, 0xE8);
 
     say(pen, ctx, canvas, FORECAST_GROUP, 7, 0x40, 0xF8);
     if c.herd_births_expected == c.herd_deaths_expected {
@@ -208,7 +208,7 @@ pub(super) fn reclamation(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County)
         say(pen, ctx, canvas, FORECAST_GROUP, 0x0F, 0x40, 200);
     } else {
         let at = say(pen, ctx, canvas, FORECAST_GROUP, 0x0E, 0x40, 200);
-        count(pen, ctx, canvas, c.reclaim_seasons_to_next, NOUN_SEASON, at, 200);
+        count(pen, ctx, canvas, c.reclaim_seasons_to_next, noun::SEASON, at, 200);
     }
 }
 
@@ -233,9 +233,9 @@ pub(super) fn reclamation(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County)
 pub(super) fn industry(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, c: &County, job: usize) {
     let k = &ctx.game.kingdom;
     let (record, noun) = match job {
-        JOB_IRON_MINING => (Commodity::Iron, NOUN_IRON),
-        JOB_STONE_QUARRYING => (Commodity::Stone, NOUN_STONE),
-        _ => (Commodity::Wood, NOUN_WOOD),
+        JOB_IRON_MINING => (Commodity::Iron, noun::IRON),
+        JOB_STONE_QUARRYING => (Commodity::Stone, noun::STONE),
+        _ => (Commodity::Wood, noun::WOOD),
     };
     let r = &c.industry[record.index()];
     if k.options.advanced_farming {

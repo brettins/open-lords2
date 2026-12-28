@@ -211,11 +211,6 @@ pub const CREATE: usize = 6;
 pub const CHANGE: usize = 7;
 pub const CANCEL: usize = 8;
 
-/// `L2.eng` group 8's troop nouns, two apiece from index `0x34`: singular then
-/// plural. `Ui_DrawCount(n, 0x34 + t * 2)` picks between them.
-pub const NOUN_GROUP: usize = 8;
-pub const NOUN_BASE: usize = 0x34;
-
 /// `g_armouryItemSheets` (`0x004D2C88`), stride `0x10`, indexed by the realm's
 /// `shield_index`.
 ///

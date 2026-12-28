@@ -16,7 +16,7 @@
 //!     if (tipId) {
 //!       DAT_005AEA40 = 1; DAT_005CD4F8 = 0; g_penAdvance = 0;       /* flat text */
 //!       FUN_0040328E(0xDC, tipId, x + 4, y + 4, 0xB4, 200, 0, 0, body, 0x3F);
-//!       w = 0xC - (0xB0 - widest) / 16;                /* in 16-pixel units */
+//!       w = 0xC - (0xB0 - widest) / FILL_CELL;                /* in 16-pixel units */
 //!       h = DAT_005CD4F8 < 0x11 ? 0x16 : 0x28;         /* one line, or more */
 //!       FUN_004B414A(x, y, 0x20);                      /* fill w*16 x h */
 //!       FUN_0040328E(0xDC, tipId, x + 4, y + 4, 0xB0, 200, 0, 0, body, 0x3F);
@@ -184,9 +184,10 @@ pub const LINE: i32 = 0x10;
 /// `0xC - (0xB0 - widest) / 16` units of sixteen pixels — C division, toward
 /// zero — and 22 pixels tall for one line (`DAT_005CD4F8 < 0x11`), 40 for more.
 pub fn box_size(lines: usize, widest: i32) -> (i32, i32) {
-    let units = 0xC - (0xB0 - widest) / 16;
+    use crate::shell::FILL_CELL;
+    let units = 0xC - (0xB0 - widest) / FILL_CELL;
     let h = if (lines as i32) * LINE < 0x11 { 0x16 } else { 0x28 };
-    (units * 16, h)
+    (units * FILL_CELL, h)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

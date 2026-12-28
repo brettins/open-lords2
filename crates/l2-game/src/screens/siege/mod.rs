@@ -95,12 +95,6 @@ pub const LIFT_SIEGE: usize = 6;
 pub const PROCEED_LABEL: usize = 7;
 pub const NO_ENGINES: usize = 8;
 
-/// `Ui_DrawCount(seasons, 0x42, …)` — **group 8**, not group 83: index 66
-/// *"Season"* and 67 *"Seasons"*. The singular/plural rule is
-/// [`crate::shell::count_noun`] — `±1` takes the singular and everything else,
-/// **zero included**, takes the plural.
-pub const SEASON_NOUN: usize = 0x42;
-
 pub const PLAN_SHEET: &str = "Sgeplans.pl8";
 pub const PLAN_AT: (i32, i32) = (0x150, 0x40);
 
@@ -113,11 +107,6 @@ pub const BOX_X: i32 = 0x10;
 pub const BOX_Y: i32 = 0x30;
 pub const BOX_COLS: i32 = 0x1C;
 pub const BOX_ROWS: i32 = 0x19;
-/// **Border set one.** `FUN_004093E0`'s whole body is
-/// `Ui_DrawBoxBorder(1, x, y, cols, rows)` followed by `Ui_DrawBoxInterior`
-/// inset one cell; passing 0 draws the other frame kit and a visibly wrong
-/// window. `screens/battle.rs` carries the same constant for the same reason.
-pub const BOX_SET: usize = 1;
 
 pub const HEADING_AT: (i32, i32) = (0x30, 0x58);
 pub const WILL_TAKE_AT: (i32, i32) = (0x40, 0x78);

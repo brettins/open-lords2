@@ -16,7 +16,7 @@ use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen, TRAILING};
+use crate::shell::{font, noun, Face, Pen, COUNT_NOUN_GROUP, TRAILING};
 use crate::widget;
 
 /// The plate below the slider — `Misc_cty` frame `0x38` at (478, 302) — carries
@@ -306,9 +306,10 @@ fn draw_castle_row(
             // *"Season"* and *"Seasons"*. Its rule is `value == 1`, not
             // `Ui_DrawCount`'s `|value| == 1`; a castle's seasons are never
             // negative, so the two agree here, and this is the one it calls.
-            let index = if seasons == 1 { 0x42 } else { 0x43 };
-            let noun = eng(ctx, 8, index, if index == 0x42 { "SEASON" } else { "SEASONS" });
-            small_dropped(ctx, canvas, 0x234, y + 0x146, &noun, DELTA_POS);
+            let index = crate::shell::unit_noun(seasons, noun::SEASON);
+            let ours = if index == noun::SEASON { "SEASON" } else { "SEASONS" };
+            let word = eng(ctx, COUNT_NOUN_GROUP, index, ours);
+            small_dropped(ctx, canvas, 0x234, y + 0x146, &word, DELTA_POS);
         }
         return;
     }

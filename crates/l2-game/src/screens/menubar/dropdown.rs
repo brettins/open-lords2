@@ -179,7 +179,7 @@ impl Screen for DropdownScreen {
             plate.x,
             plate.y,
             PLATE_COLS,
-            plate.h / PLATE_CELL,
+            plate.h / l2_view::chrome::panels::CELL,
             PLATE_SET,
         );
 

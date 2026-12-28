@@ -115,7 +115,7 @@ impl SetupScreen {
             (None, None) => return,
         };
         let (ox, oy, top) = ok_at(&lines);
-        pen.window(canvas, BOX_X, top, BOX_COLS, rows(&lines), 1);
+        pen.window(canvas, BOX_X, top, BOX_COLS, rows(&lines), crate::shell::BOX_SET);
         let style = Style { colour: font::TEXT, shadow: pen.shadow, caps: None };
         let mut y = top + PAD_TOP;
         for line in &lines {
@@ -167,7 +167,7 @@ fn rows(lines: &[Line]) -> i32 {
 /// `(x, y)` of the seal, then the box's top.
 fn ok_at(lines: &[Line]) -> (i32, i32, i32) {
     let h = rows(lines) * 16;
-    let top = ((480 - h) / 2).max(8);
+    let top = ((l2_view::canvas::HEIGHT as i32 - h) / 2).max(8);
     (BOX_X + BOX_W - 52, top + h - 40, top)
 }
 

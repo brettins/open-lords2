@@ -293,11 +293,11 @@ impl MapScreen {
     }
 
     pub(super) fn industry_rest_frame(ctx: &Ctx, tile: usize, commodity: usize) -> u8 {
-        let (idle, _, _, wrecked) = campaign::INDUSTRY_FRAMES[commodity.min(3)];
+        let c = commodity.min(3);
         let terrain = ctx.game.kingdom.campaign.map.terrain.get(tile).copied().unwrap_or(0);
         match l2_kingdom::map::industry_state(terrain) {
-            Some((_, l2_kingdom::map::SiteState::Wrecked)) => wrecked,
-            _ => idle,
+            Some((_, l2_kingdom::map::SiteState::Wrecked)) => l2_kingdom::map::terrain::INDUSTRY_WRECKED_FRAME[c],
+            _ => campaign::INDUSTRY_FRAMES[c].0,
         }
     }
 
@@ -317,11 +317,7 @@ impl MapScreen {
                 Some((_, l2_kingdom::map::SiteState::Working))
             );
             if !working {
-                let (idle, _, _, wrecked) = campaign::INDUSTRY_FRAMES[site.commodity];
-                let rest = match l2_kingdom::map::industry_state(terrain) {
-                    Some((_, l2_kingdom::map::SiteState::Wrecked)) => wrecked,
-                    _ => idle,
-                };
+                let rest = Self::industry_rest_frame(ctx, site.tile, site.commodity);
                 if site.frame != rest {
                     site.frame = rest;
                     moved = true;

@@ -62,7 +62,7 @@ fn a_modern_man_turns_from_a_wall_in_his_way_and_not_from_one_he_was_sent_at() {
 }
 
 /// With nobody beside him the man told to move hits the wall in his way, as in Classic.
-/// Ablate `self.adjacent_enemy(i).is_some()`.
+/// Ablate `self.adjacent_enemy(i, true).is_some()`.
 #[test]
 fn a_modern_man_told_to_move_hits_the_wall_in_his_way_while_no_enemy_is_beside_him() {
     let (mut r, mine, _) = at_the_wall();
@@ -148,4 +148,29 @@ fn bows_sent_at_the_castle_still_shoot() {
     r.sim.figures[sim].state = State::AttackingWall(Resume::Idle);
     r.modern_sweep();
     assert!(states(&r, mine).contains(&State::Shooting));
+}
+
+/// A duel can start one level up or down (`Cell_TryEnter`, `0x00490A44`) `[V]`, where a walking man notices nobody (#498). Ablations: `!self.touches_opponent(m)`; `is_alive` in `touches_opponent`.
+#[test]
+fn a_man_in_a_duel_across_a_level_is_left_to_it_and_not_sent_to_the_flag() {
+    for (x, dead, sent) in [(21, false, false), (21, true, true), (23, false, true)] {
+        let (mut r, mine, foe) = at_the_wall();
+        let flag = (20u8, 60u8);
+        r.field.cells[flag.1 as usize * DIM + flag.0 as usize].flags |= FLAG_KEEP;
+        r.command(ME, &men(&r, &[mine]), Verb::Move, flag, None, false);
+        let (man, enemy) = (r.members(mine)[0], r.members(foe)[0]);
+        for m in r.members(mine).into_iter().skip(1) {
+            crate::runner::movement::place(&mut r, m, 5 + m as u8, 5);
+        }
+        crate::runner::movement::place(&mut r, man, 20, 50);
+        crate::runner::movement::place(&mut r, enemy, x, 50);
+        r.field.cells[50 * DIM + x as usize].elevation = 1;
+        r.sim.engage(r.fighters[man].sim, r.fighters[enemy].sim);
+        if dead {
+            r.sim.figures[r.fighters[enemy].sim].state = State::Dead;
+        }
+        r.tick = 0;
+        r.keep_men_on_the_flag();
+        assert_eq!(state(&r, man) != State::Melee, sent, "enemy at x = {x}, dead {dead}");
+    }
 }

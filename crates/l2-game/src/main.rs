@@ -34,8 +34,7 @@ use pixels::Pixels;
 use winit::event_loop::{ControlFlow, EventLoop};
 use winit::window::{CustomCursor, Window};
 
-const CANVAS_W: u32 = l2_view::canvas::WIDTH as u32;
-const CANVAS_H: u32 = l2_view::canvas::HEIGHT as u32;
+use l2_game::input::window::{CANVAS_H, CANVAS_W};
 
 const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 
