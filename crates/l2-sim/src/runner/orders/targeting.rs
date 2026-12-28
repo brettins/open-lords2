@@ -43,7 +43,8 @@ impl BattleRunner {
             }
             None => {
                 self.sim.figures[sim].target = None;
-                self.sim.figures[sim].state = State::Idle;
+                // tgX/tgY and `onRoute` stay as they are [V]; a swap walks him by them again (C352)
+                self.sim.figures[sim].state = State::Standing;
                 self.stand(i);
                 true
             }

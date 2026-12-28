@@ -70,7 +70,7 @@ fn a_chase_ends_when_its_target_dies() {
     r.sim.figures[sim].state = State::Chasing;
     r.sim.figures[sim].target = Some(dead);
     r.retarget(me);
-    assert_eq!(r.sim.figures[sim].state, State::Idle);
+    assert_eq!(r.sim.figures[sim].state, State::Standing);
     assert_eq!(r.sim.figures[sim].target, None);
 }
 
@@ -133,17 +133,59 @@ fn an_ownerless_target_is_chosen_again() {
     assert_eq!(r.sim.figures[sim].target, Some(foes[1]));
 }
 
-/// 00480000.c:1667-1669: state 5 writes no tgX/tgY. Ablation: rewrite the target to own cell.
+/// 00480000.c:1667-1669 puts a man with no living target in state 5 and writes no tgX/tgY; `BattleMan_StateIdle`
+/// (`0x004832EA`) never steps (#497). Ablation: the `State::Standing` arm out of `step_one`.
 #[test]
-fn a_dropped_chase_keeps_its_point() {
+fn a_man_whose_chase_is_over_stands_where_he_is() {
+    for routed in [false, true] {
+        let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Pikemen, 1)]);
+        let (me, sim) = chase(&mut r, Troop::Swordsmen);
+        let foe = (0..r.fighters.len()).find(|&i| r.fighters[i].troop == Troop::Pikemen).unwrap();
+        r.sim.figures[r.fighters[foe].sim].state = State::Dead;
+        r.sim.figures[sim].target = Some(r.fighters[foe].sim);
+        let (x, y) = (r.fighters[me].x, r.fighters[me].y);
+        r.fighters[me].target = (40, 40);
+        if routed {
+            r.fighters[me].path = vec![Pos::new(x + 2, y), Pos::new(x + 1, y)];
+        }
+        for _ in 0..200 {
+            r.step_one(me);
+            assert_eq!((r.fighters[me].x, r.fighters[me].y), (x, y), "routed: {routed}");
+        }
+        assert_eq!((r.sim.figures[sim].state, r.fighters[me].target), (State::Standing, (40, 40)));
+    }
+}
+
+/// Ablation: `12 => State::Standing` out of `state_of`.
+#[test]
+fn a_saved_battle_keeps_a_man_whose_chase_is_over() {
+    use l2_net::{Canonical, Decode, Encode, Reader};
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Pikemen, 1)]);
-    let (me, sim) = chase(&mut r, Troop::Swordsmen);
+    let (_, sim) = chase(&mut r, Troop::Swordsmen);
+    r.sim.figures[sim].state = State::Standing;
+    let mut out = Canonical::recording();
+    r.encode(&mut out);
+    let bytes = out.finish().bytes.expect("a recording encoder keeps its bytes");
+    let back = BattleRunner::decode(&mut Reader::new(&bytes)).expect("our own bytes");
+    assert_eq!(back.sim.figures[sim].state, State::Standing);
+}
+
+/// `BattleMan_FireMissile` from state 5 (`0x004832EA`). Ablation: `fire_tick` out of `step_one`'s `Standing` arm.
+#[test]
+fn an_archer_whose_chase_is_over_shoots() {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Archers, 1)], &[(Troop::Pikemen, 1)]);
+    let (me, sim) = chase(&mut r, Troop::Archers);
     let foe = (0..r.fighters.len()).find(|&i| r.fighters[i].troop == Troop::Pikemen).unwrap();
-    r.sim.figures[r.fighters[foe].sim].state = State::Dead;
-    r.sim.figures[sim].target = Some(r.fighters[foe].sim);
+    crate::runner::movement::place(&mut r, me, 20, 20);
+    crate::runner::movement::place(&mut r, foe, 20, 26);
+    r.sim.figures[sim].state = State::Standing;
     r.fighters[me].target = (40, 40);
-    assert!(r.retarget(me), "state 5 returns");
-    assert_eq!(r.fighters[me].target, (40, 40));
+    let shot = (0..400).any(|_| {
+        r.step_one(me);
+        r.sim.figures[sim].firing != 0
+    });
+    assert!(shot);
+    assert_eq!((r.fighters[me].x, r.fighters[me].y), (20, 20));
 }
 
 /// Formation_SendFigure 0x00489B8D (00480000.c:3884-3887) has no state-4 guard.

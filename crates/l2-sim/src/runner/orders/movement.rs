@@ -291,6 +291,7 @@ impl BattleRunner {
         // `BattleMan_StateCloseToAttack` (`0x00484BF9`) passes `noInterrupt` 1: `BattleMan_Step` returns on the landing
         // frame before it decides (`00480000.c:2003`, `:2015`, `:2036`, `:6404`) [V]
         let shooting = self.sim.figures[self.fighters[i].sim].state == State::Shooting;
+        // A `Standing` man finishes his crossing here too [D] C352
         if !self.fighters[i].progress.tick(troop) || (landed && shooting) {
             self.march(i, true);
             return;
@@ -326,6 +327,14 @@ impl BattleRunner {
             if near {
                 self.aim_at_water(i);
             }
+            return;
+        }
+
+        // `BattleMan_StateIdle` (`0x004832EA`): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();` [V]. It looks for no
+        // enemy; ours has met one above, as `Idle` does [D] C352
+        if self.sim.figures[self.fighters[i].sim].state == State::Standing {
+            self.stand(i);
+            self.fire_tick(i);
             return;
         }
 

@@ -14,7 +14,7 @@ pub(crate) const FLAG_LOOK: u32 = 16;
 impl BattleRunner {
     /// Every [`FLAG_LOOK`] frames each Modern besieging unit ordered at the flag's cell sends it
     /// the man with the shortest walk there who can walk, as a reform sends him
-    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing or chasing, or in a
+    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing (also after a chase, C352) or chasing, or in a
     /// duel with no enemy beside him. A man with an enemy beside him is left to fight: sending
     /// him would only start his duel again. `u.human` as in `engages`; no unit of a realm that
     /// plays Modern is the computer's today, so no test holds that term. None holds the duel
@@ -46,7 +46,7 @@ impl BattleRunner {
                     let state = self.sim.figures[f.sim].state;
                     !f.troop.is_siege()
                         && self.is_alive(m)
-                        && (matches!(state, State::Idle | State::Chasing | State::AttackingWall(Resume::Idle | Resume::Chasing))
+                        && (matches!(state, State::Idle | State::Standing | State::Chasing | State::AttackingWall(Resume::Idle | Resume::Chasing))
                             || state == State::Melee && self.adjacent_enemy(m).is_none())
                 })
                 .filter_map(|m| {
