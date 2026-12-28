@@ -51,7 +51,6 @@ pub(crate) struct IndustrySite {
 pub(crate) struct Fading {
     pub(super) phase: u8,
     pub(super) status: String,
-    pub(super) over: bool,
 }
 
 /// `Map_BeginMoveSelection` (`0x0043723A`) runs `Move_FloodFill` **once**, when

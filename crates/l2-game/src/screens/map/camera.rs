@@ -82,8 +82,12 @@ impl MapScreen {
 /// campaign counter on a win — and sets `g_screenId = 0x1C`.
     pub(crate) fn end_turn(&mut self, ctx: &mut Ctx) -> Transition {
         // Turn_End 0x0043AC23: `if (g_messageGroup != 0) Msg_Dismiss();` ahead of its 999 test [V].
-        if ctx.game.messages.is_open() {
-            crate::message::dismiss(ctx.game);
+        // [D] #496: a letter that ended the game leaves for 0x1C. `Turn_End` goes on to `FUN_0043AD25`
+        // (`0x0043AD25`), whose `g_screenId = 0` puts the map back until the next letter closes [V].
+        if ctx.game.messages.is_open()
+            && matches!(crate::message::dismiss(ctx.game), crate::message::Dismissal::GameOver(_))
+        {
+            return Transition::Replace(ScreenId::Conquest);
         }
         if turn::turn_opening(ctx.game) && !ctx.game.net.lockstep {
             ctx.game.turn_clock.defer_end_turn();
@@ -152,17 +156,12 @@ impl MapScreen {
             outcome.report.messages.len(),
             if fought == 0 { String::new() } else { format!(" - {fought} BATTLE") }
         );
-        let over = outcome.outcome.is_over();
-        if over {
-            ctx.game.campaign.enter_conquest_screen();
-            ctx.game.prefs.kept.remember(&ctx.game.campaign);
-        }
         // **`Turn_Tick`'s phase 7 fades the screen the instant `Season_Advance`
         // returns**, and this is that instant. `FUN_004B0CB4(_, 1, _)` down to
         // a quarter, the seasonal art reloaded in the dark, `FUN_0049A3E6`'s
         // `FUN_004B0CB4(_, 0, _)` back up. See [`l2_view::fade`] and
         // [`Fading`].
-        self.fading = Some(Fading { phase: 0, status, over });
+        self.fading = Some(Fading { phase: 0, status });
         // FUN_0043AD25 00430000.c:6185 `g_screenId = 0` ends move mode 0x10; the unit stays selected [V]
         self.move_order = None;
         self.scrolled = true;
@@ -195,9 +194,6 @@ impl MapScreen {
             return Transition::Stay;
         }
         self.status = f.status;
-        if f.over {
-            return Transition::Replace(ScreenId::Conquest);
-        }
         Transition::Stay
     }
 

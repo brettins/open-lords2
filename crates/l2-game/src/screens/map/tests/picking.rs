@@ -149,7 +149,7 @@ fn picking_up_an_army_is_screen_0x10_and_putting_it_down_is_not() {
 #[test]
 fn the_end_of_turn_fade_is_screens_0x23_then_0x24_then_0x23_then_the_map() {
     let mut s = MapScreen::new();
-    s.fading = Some(Fading { phase: 0, status: String::new(), over: false });
+    s.fading = Some(Fading { phase: 0, status: String::new() });
     let mut seen = vec![s.mode_screen_id()];
     while s.fading.is_some() {
         s.tick_fade();

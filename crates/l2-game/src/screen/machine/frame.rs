@@ -74,7 +74,7 @@ impl Machine {
         // arm: 0x00472E46/battle-phase-swallows-messages frame
         let fighting = self.ids().iter().any(|id| matches!(id, ScreenId::Battlefield));
         if fighting && ctx.game.messages.is_open() {
-            crate::message::dismiss(ctx.game);
+            self.dismiss_letter(ctx);
             self.dirty = true;
             return;
         }
@@ -107,8 +107,25 @@ impl Machine {
                 self.push(ScreenId::Message);
             }
         } else if ctx.game.messages.is_open() {
-            crate::message::dismiss(ctx.game);
+            self.dismiss_letter(ctx);
             self.dirty = true;
+        }
+    }
+
+    /// `Msg_Dismiss` (`0x00476768`) from the frame driver.
+    fn dismiss_letter(&mut self, ctx: &mut Ctx) {
+        let closed = crate::message::dismiss(ctx.game);
+        self.letter_closed(ctx, closed);
+    }
+
+    /// `00470000.c:2467`: outcome 10 or 11 sets `g_screenId = 0x1C`, whoever closed the letter. [V] #496
+    pub(super) fn letter_closed(&mut self, ctx: &mut Ctx, closed: crate::message::Dismissal) {
+        if !matches!(closed, crate::message::Dismissal::GameOver(_)) {
+            return;
+        }
+        let of_a_game = |s: &Box<dyn Screen>| matches!(s.id(), ScreenId::Campaign | ScreenId::Battlefield);
+        if let Some(depth) = self.stack.iter().position(of_a_game) {
+            self.apply_in(ctx, depth, Transition::Replace(ScreenId::Conquest));
         }
     }
 
@@ -133,7 +150,7 @@ impl Machine {
         } else if ctx.game.turn_clock.tick(frame) == crate::turn_clock::Tick::Expired
             && ctx.game.messages.is_open()
         {
-            crate::message::dismiss(ctx.game);
+            self.dismiss_letter(ctx);
             self.dirty = true;
         }
         //   if (DAT_00553FC8 != 0 || (DAT_0055403C != 0 && DAT_00553018 == 0))

@@ -31,9 +31,15 @@ fn hand_every_county_to_the_host(seats: &mut [Seat], assets: &Assets) {
             k.counties[id].owner = 1;
         }
         l2_kingdom::conquest::recount_realm_counties(&k.counties, &mut k.realms);
-        // #463: on JOIN_GARRISON (`0x004A6270`) with no castle left it disbands, and its lord's
-        // fall (group 194) resets the loser's outcome (`00470000.c:2032`) before this test reads it.
-        for (_, u) in k.campaign.units.iter_mut().filter(|(_, u)| u.mission == Mission::JOIN_GARRISON) {
+    }
+}
+
+/// #463: an army on JOIN_GARRISON (`0x004A6270`) with no castle left disbands, and its lord falls
+/// (`L2.eng` 194). Off that mission the lord stays in play and the host has not won yet.
+fn keep_the_last_lord_in_play(seats: &mut [Seat]) {
+    for s in seats.iter_mut() {
+        let units = s.game.kingdom.campaign.units.iter_mut();
+        for (_, u) in units.filter(|(_, u)| u.mission == Mission::JOIN_GARRISON) {
             u.mission = Mission::SEEK_ENEMY;
         }
     }
@@ -95,6 +101,7 @@ fn played_out() {
     let _scope = kit::scope("over");
     let (mut seats, _) = kit::game(&assets, 2);
     hand_every_county_to_the_host(&mut seats, &assets);
+    keep_the_last_lord_in_play(&mut seats);
     let mut screens = [Machine::new(ScreenId::Campaign), Machine::new(ScreenId::Campaign)];
 
     to_the_title(&mut seats, &mut screens, &assets, 1);
@@ -114,6 +121,22 @@ fn played_out() {
     to_the_title(&mut seats, &mut screens, &assets, 0);
     assert_eq!(seats[0].game.outcome(), Outcome::Won);
     is_out_of_the_game(&mut seats[0], &mut screens[0], &assets, "the winner");
+}
+
+/// #496: another lord falls in the season that turns under the loser's film. Ablation: the
+/// `Film::Ending` arm of `tick_gate::season_keeps` (the loser's outcome is `InPlay`).
+#[test]
+fn a_lord_who_falls_during_the_losers_film_does_not_undo_the_loss() {
+    kit::big_stack(|| {
+        let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+        let _scope = kit::scope("over-496");
+        let (mut seats, _) = kit::game(&assets, 2);
+        hand_every_county_to_the_host(&mut seats, &assets);
+        let mut screens = [Machine::new(ScreenId::Campaign), Machine::new(ScreenId::Campaign)];
+        to_the_title(&mut seats, &mut screens, &assets, 1);
+        assert_eq!(seats[1].game.outcome(), Outcome::Lost);
+        assert!(!seats[1].game.kingdom.realms[3].in_play, "the other lord fell meanwhile");
+    });
 }
 
 /// #233: the loser's leave reaches the winner mid-ending. Ablation: either `!over` in

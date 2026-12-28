@@ -16,15 +16,14 @@ pub fn shown(game: &Game) -> Option<i32> {
 /// letter `Machine::run_turn_clock` closes on `Tick::Expired` is the seat's,
 /// closed when it sees `remaining` fall to [`EXPIRED`]. `[I]` ours,
 /// `docs/netcode.md` §5; `Msg_Dismiss` as in `0x0049A010`'s arm.
-pub fn seat_saw_expiry(game: &mut Game, last: &mut Option<i32>) -> bool {
+pub fn seat_saw_expiry(game: &mut Game, last: &mut Option<i32>) -> Option<crate::message::Dismissal> {
     let now = game.turn_clock.remaining();
     let fell = last.is_some_and(|l| l != EXPIRED) && now == EXPIRED;
     *last = Some(now);
     if !fell || !game.messages.is_open() {
-        return false;
+        return None;
     }
-    crate::message::dismiss(game);
-    true
+    Some(crate::message::dismiss(game))
 }
 
 /// **`FUN_0041A639`'s two draws.** The caller has already tested the screen.

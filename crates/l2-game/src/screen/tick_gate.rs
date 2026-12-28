@@ -40,7 +40,7 @@ pub fn withheld(byte: Option<u8>, message_open: bool, multiplayer: bool) -> bool
 /// only, where [`withheld`] pauses nothing [D] netcode (lockstep cannot pause per peer).
 pub fn season_skips_film(ids: &[super::ScreenId], depth: usize) -> Option<crate::movie::Film> {
     ids.get(depth + 1..)?.iter().rev().find_map(|id| match id {
-        super::ScreenId::Movie(f) => Some(*f),
+        super::ScreenId::Movie(f) if !season_keeps(*id) => Some(*f),
         _ => None,
     })
 }
@@ -49,8 +49,19 @@ pub fn season_skips_film(ids: &[super::ScreenId], depth: usize) -> Option<crate:
 /// (`00430000.c:6185`), which every arm reaches; the arms differ only in
 /// `Gfx_LoadCountyMode` and `Screen_Draw(1|2)`, no game state [V]. The scroll is
 /// `g_messageGroup`, not a screen [V]; the tip host re-seats from `g_tips` [I].
+///
+/// [D] #496: the film that ends this seat's game and screen `0x1C` stay. `DAT_004E31B0` stops the
+/// ticks under both in the original, so no season turns there, and `Smk_OnFinished` (`0x0042E060`)
+/// leaves the session [V]; a lockstep season does turn.
 pub fn season_keeps(id: super::ScreenId) -> bool {
-    matches!(id, super::ScreenId::Message | super::ScreenId::Tip)
+    use crate::movie::Film;
+    matches!(
+        id,
+        super::ScreenId::Message
+            | super::ScreenId::Tip
+            | super::ScreenId::Conquest
+            | super::ScreenId::Movie(Film::Ending { game_over: true, .. })
+    )
 }
 
 /// Screen_FrameInput 0x0042FF10's force_close: pops what `closed_by_turn_end` names while
@@ -87,9 +98,16 @@ mod tests {
 
     /// FUN_0043AD25 0x0043AD25 writes g_screenId only.
     #[test]
-    fn the_season_keeps_only_the_scroll_and_the_tip() {
+    fn the_season_keeps_the_scroll_the_tip_and_the_end_of_the_game() {
         use super::super::ScreenId;
         assert!(season_keeps(ScreenId::Message) && season_keeps(ScreenId::Tip), "g_messageGroup, g_tips");
+        let film = |game_over| {
+            let record = crate::message::Record::default();
+            ScreenId::Movie(crate::movie::Film::Ending { file: "jail.smk", record, game_over })
+        };
+        assert!(season_keeps(ScreenId::Conquest) && season_keeps(film(true)), "#496");
+        assert_eq!(season_skips_film(&[ScreenId::Campaign, film(true)], 0), None);
+        assert!(!season_keeps(film(false)), "another lord's film is skipped");
         assert!(!season_keeps(ScreenId::RaiseArmy(1)) && !season_keeps(ScreenId::Court), "0x17, 0x09");
     }
 

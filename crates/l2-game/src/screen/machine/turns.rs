@@ -85,7 +85,10 @@ impl Machine {
             self.run_turn_clock(ctx, withheld);
         } else {
             // Screen_FrameInput 0x0042FF10 force_close, per seat off the shared clock [I]
-            self.dirty |= crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen);
+            if let Some(closed) = crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen) {
+                self.letter_closed(ctx, closed);
+                self.dirty = true;
+            }
             self.dirty |= tick_gate::close_on_turn_end(&mut self.stack, ctx.game);
         }
         let mut wound = self.join_battle(ctx) || self.wind_turn(ctx, withheld);
