@@ -5,38 +5,9 @@ use super::stepping::*;
 use super::super::*;
 
 impl BattleRunner {
-    /// `BattleUnit_Order` (`0x00479E90`) is the entry point for a click. Only
-    /// the part this crate can honour is here — the destination and the
-    /// re-issue to the figures. The original also runs `Dest_FindReachableNear`
-    /// on the cell and `Order_StopShortOfTarget` for a missile unit, and sets a
-    /// 64-frame order lock when the unit is already in melee; the lock is
-    /// reproduced because `BattleUnit_JoinMelee` reads it.
+    /// `BattleUnit_Order(unit, x, y, 0, 0, 0)` (`0x00479E90`), the form every AI call site passes. `[V]`
     pub fn order_unit(&mut self, unit: usize, x: u8, y: u8) {
-        if unit == 0 || unit > MAX_UNITS || !self.units.get(unit).is_live() {
-            return;
-        }
-        {
-            let u = self.units.get_mut(unit);
-            u.target_x = x as i16;
-            u.target_y = y as i16;
-            u.withdrawing = false;
-            // > It was set by nothing here, which left one figure state
-            // > permanently out of a player's reach. `Formation_SendFigure`
-            // > refuses to re-issue a destination to a figure **in state 9**
-            // > *unless the gate is set* — that is what stops a reform pulling
-            // > men out of the ditch every 500 frames — so with the gate never
-            // > set, a man ordered to fill a moat in could never be ordered to
-            // > do anything else for the rest of the battle. `[V]` — the
-            // > original sets it unconditionally at `0x004A...`'s order tail and
-            // > clears it again only for a *non-human* unit under one arm.
-            u.reform_gate = true;
-            if u.in_melee {
-                u.order_lock = crate::unit::ORDER_LOCK;
-            }
-        }
-        self.pour_on_order(unit, x as i16, y as i16);
-        self.clear_straff(unit);
-        self.reform_unit(unit);
+        self.order_full(unit, x, y, None, false, Formation::Keep);
     }
 
     pub fn order_side(&mut self, side: Side, x: u8, y: u8) {

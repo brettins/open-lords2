@@ -70,6 +70,8 @@ fn a_man_ordered_onto_the_moat_shovels_it_full_over_fifteen_loads() {
         .expect("a moat");
     let (mx, my) = ((moat % DIM) as u8, (moat / DIM) as u8);
     r.order_side(l2_sim::SIDE_B, mx, my);
+    // `reTarg = 0x14`, 00470000.c:4405
+    r.run(20);
 
     // **Every figure of the unit is in state 9**, not only the ones whose slot
     // happens to be wet — that is `DAT_00553FE4` being the *unit's* destination

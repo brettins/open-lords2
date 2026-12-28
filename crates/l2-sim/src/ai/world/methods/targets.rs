@@ -12,6 +12,43 @@ use crate::troop::Troop;
 use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
 use l2_net::Pcg32;
 
+/// The scan all three `Missile_FindTarget*` share (`0x004956CC`, `0x00495956`, `0x00495C41`): the
+/// lowest score under `0xA0` among the enemies in a box of `range`, the first on a tie. A siege
+/// engine scores +35 and is skipped by a man without a missile weapon; `weigh` rescores the rest. `[V]`
+/// `[D]` `unit.orderedTarget`, which scores 0 there (`00490000.c:2067`-`2087`), is not kept.
+pub(crate) fn best_target(
+    figures: &[Figure],
+    at: impl Fn(usize) -> Option<(u8, u8)>,
+    shooter: usize,
+    range: i32,
+    restrict: usize,
+    weigh: impl Fn(&Figure, i32) -> i32,
+) -> Option<usize> {
+    let me = &figures[shooter];
+    let melee_only = WEAPON_CLASS[me.troop.index()] == 0;
+    let (sx, sy) = at(shooter)?;
+    let mut best: Option<(i32, usize)> = None;
+    for (i, f) in figures.iter().enumerate() {
+        // Missile_FindTarget 0x004956CC: owner != 0, other owner, `state != 2` [V]
+        if f.state == State::Dead || f.owner == me.owner || f.owner == 0 {
+            continue;
+        }
+        if restrict != 0 && f.unit as usize != restrict || f.troop.is_siege() && melee_only {
+            continue;
+        }
+        let Some((x, y)) = at(i) else { continue };
+        let (dx, dy) = ((x as i32 - sx as i32).abs(), (y as i32 - sy as i32).abs());
+        if dx > range || dy > range {
+            continue;
+        }
+        let score = if f.troop.is_siege() { dx + dy + 35 } else { weigh(f, dx + dy) };
+        if score < 160 && best.is_none_or(|(b, _)| score < b) {
+            best = Some((score, i));
+        }
+    }
+    best.map(|(_, i)| i)
+}
+
 impl World<'_> {
     /// `Missile_FindTarget` (`0x004956CC`), reduced to what the order handlers
     /// need of it.
@@ -19,44 +56,9 @@ impl World<'_> {
         self.best_target(shooter, range, restrict, |_, score| score)
     }
 
-    /// The scan all three `Missile_FindTarget*` share (`0x004956CC`, `0x00495956`, `0x00495C41`): the
-    /// lowest score under `0xA0` among the enemies in a box of `range`, the first on a tie. A siege
-    /// engine scores +35 and is skipped by a man without a missile weapon; `weigh` rescores the rest. `[V]`
-    fn best_target(
-        &self,
-        shooter: usize,
-        range: i32,
-        restrict: usize,
-        weigh: impl Fn(&Figure, i32) -> i32,
-    ) -> Option<usize> {
-        let me = &self.figures[shooter];
-        let mine = me.owner;
-        let melee_only = WEAPON_CLASS[me.troop.index()] == 0;
-        let &(sx, sy) = self.positions.get(shooter)?;
-        let (sx, sy) = (sx as i32, sy as i32);
-        let mut best: Option<(i32, usize)> = None;
-        for (i, f) in self.figures.iter().enumerate() {
-            // Missile_FindTarget 0x004956CC: owner != 0, other owner, `state != 2` [V]
-            if f.state == State::Dead || f.owner == mine || f.owner == 0 {
-                continue;
-            }
-            if restrict != 0 && f.unit as usize != restrict {
-                continue;
-            }
-            if f.troop.is_siege() && melee_only {
-                continue;
-            }
-            let Some(&(x, y)) = self.positions.get(i) else { continue };
-            let (dx, dy) = ((x as i32 - sx).abs(), (y as i32 - sy).abs());
-            if dx > range || dy > range {
-                continue;
-            }
-            let score = if f.troop.is_siege() { dx + dy + 35 } else { weigh(f, dx + dy) };
-            if score < 160 && best.is_none_or(|(b, _)| score < b) {
-                best = Some((score, i));
-            }
-        }
-        best.map(|(_, i)| i)
+    /// [`best_target`] over the figures where the tick began.
+    fn best_target(&self, shooter: usize, range: i32, restrict: usize, weigh: impl Fn(&Figure, i32) -> i32) -> Option<usize> {
+        best_target(&self.figures[..], |i| self.positions.get(i).copied(), shooter, range, restrict, weigh)
     }
 
     pub(crate) fn to_cell(&mut self, cur: usize, cell: usize) {

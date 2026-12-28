@@ -59,6 +59,7 @@ mod tests {
             let (ssim, tsim) = (r.fighters[s].sim, r.fighters[t].sim);
             let unit = r.unit_of(s);
             r.order_unit(unit, 40, 40);
+            r.reform_unit(unit);
             assert_eq!(
                 r.sim.figures[ssim].state,
                 State::Shooting,
@@ -133,6 +134,7 @@ mod tests {
         }
         r.settle();
         r.order_unit(unit, 40, 40);
+        r.reform_unit(unit);
         let tsim = r.fighters[t].sim;
         let got: Vec<(usize, State, Option<usize>)> = archers
             .iter()
