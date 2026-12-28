@@ -93,7 +93,10 @@ pub fn trade(kingdom: &mut Kingdom, order: Order) -> Result<Receipt, Refusal> {
         let Kingdom { counties, campaign, .. } = &mut *kingdom;
         crate::field::ensure_pasture(&mut counties[order.county], &mut campaign.map);
     }
-    settle(kingdom, order.county);
+    // [V] `00420000.c:3171-3176`, for every good and both directions.
+    let r = kingdom.restore();
+    let Kingdom { tables, counties, realms, campaign, .. } = kingdom;
+    crate::labour::settle(tables, counties, realms, &mut campaign.map, order.county, r);
     Ok(receipt)
 }
 
@@ -112,45 +115,3 @@ fn move_stock(kingdom: &mut Kingdom, good: Good, qty: i32, realm: usize, county:
     }
     qty
 }
-
-fn settle(kingdom: &mut Kingdom, county: usize) {
-    let t = kingdom.tables;
-    let armies_eat = kingdom.options.armies_eat;
-    let season_next = kingdom.season_next;
-    // `Merchant_Trade`'s tail is `Ration_Apply(county,g_season)` twice
-    // (`00420000.c:3163`, `3166`), interleaved with
-    // `County_RefreshEstimates(county,g_seasonNext)` — the two globals differ
-    // and each line takes one. `Transport_Deliver` (`00420000.c:3543`, `3546`)
-    // repeats the tail verbatim. `Ai_BuyGood` (`0x004A4B12`) has no tail of its
-    // own: it ends at `Merchant_Trade(0,qty,good,…)`, so every AI stall call
-    // site inherits `g_season` here, unlike `Ai_SetRations`
-    // (`004a0000.c:1794/1805/1816`), which passes `g_seasonNext`. `[V]`
-    let sowing = kingdom.sowing();
-    let Kingdom { counties, campaign, .. } = kingdom;
-    settle_county(&t, &mut counties[county], &mut campaign.map, armies_eat, season_next, sowing);
-}
-
-pub fn settle_county(
-    t: &Tables,
-    county: &mut County,
-    map: &mut crate::map::CampaignMap,
-    armies_eat: bool,
-    season_next: u8,
-    sowing: crate::ration::Sowing,
-) {
-    crate::field::herd_update_crowding(t, county, map);
-    // >
-    // > `[V]`. `Ration_Apply` (`0x0044DF5F`) reads `grain` and `herd` and
-    // > writes `grainAvailable`, `herdAvailable`, `rationAchieved`,
-    // > `grainEaten`, `herdEaten` and `dHapRation`. **It contains no store
-    // > `-=` of any kind**, on either of its two passes over the ladder. The
-    // > food is taken out of the county later in the season, and
-    // > `docs/decisions.md` C149 records that our own
-    // > `ration::apply` is therefore a pass the original splits in two.
-    crate::ration::preview(t, county, armies_eat, sowing);
-    crate::land::herd_preview(t, county, season_next);
-    crate::labour::allocate(county);
-    crate::ration::preview(t, county, armies_eat, sowing);
-    crate::land::herd_preview(t, county, season_next);
-}
-
