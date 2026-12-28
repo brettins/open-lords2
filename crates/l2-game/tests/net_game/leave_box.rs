@@ -4,37 +4,58 @@ use crate::seats::assets;
 use l2_game::game::Game;
 use l2_game::input::Rect;
 use l2_game::screen::{Ctx, Screen};
-use l2_game::screens::leave::{LeaveScreen, BOX};
+use l2_game::screens::leave::LeaveScreen;
 use l2_game::shell::Pen;
 use l2_view::Canvas;
 
-fn inked(hosting: bool) -> Option<(Vec<(i32, i32)>, Vec<Rect>)> {
+struct Drawn {
+    ink: Vec<(i32, i32)>,
+    buttons: Vec<Rect>,
+    window: (i32, i32, i32, i32),
+}
+
+fn drawn(hosting: bool) -> Option<Drawn> {
     let assets = assets()?;
     let mut game = Game::new(1);
     (game.net.lockstep, game.net.hosting) = (true, hosting);
     let ctx = Ctx { game: &mut game, assets: &assets };
-    let (mut bare, mut drawn) = (Canvas::screen(), Canvas::screen());
-    let (x, y, cols, rows) = BOX;
+    let (mut bare, mut full) = (Canvas::screen(), Canvas::screen());
+    let window = LeaveScreen::window(&ctx);
+    let (x, y, cols, rows) = window;
     Pen::for_screen(&ctx).window(&mut bare, x, y, cols, rows, 1);
-    LeaveScreen::new().draw(&ctx, &mut drawn);
-    Some((bare.diff_pixels(&drawn), LeaveScreen::rects(&ctx)))
+    LeaveScreen::new().draw(&ctx, &mut full);
+    Some(Drawn { ink: bare.diff_pixels(&full), buttons: LeaveScreen::rects(&ctx), window })
 }
 
-/// Ablations in `LeaveScreen::draw`: `pen.body` for `body_wrapped` (a joiner's "realm." runs
-/// past x 400); `text_y +=` dropped (its two lines paint over each other);
-/// `BOX`'s 9 rows and `ROWS_Y` 0xD8 (the host's text to y 214, buttons from 216).
+/// Ablations in `leave.rs`: `COLS` 0x12 (the joiner's line leaves the parchment); `ITEMS_DY`
+/// 0x40 (the text meets the first button); `FOOT` 0 (the last button meets the bottom roll).
 #[test]
-fn every_line_of_the_leave_box_stays_inside_the_parchment() {
+fn the_leave_box_keeps_its_words_and_buttons_apart_and_on_the_parchment() {
     for hosting in [false, true] {
-        let Some((ink, buttons)) = inked(hosting) else { l2_testkit::skip!("no install") };
-        let (left, top) = (BOX.0 + 0x10, BOX.1 + 0x10);
-        let (right, bottom) = (BOX.0 + BOX.2 * 16 - 0x10, BOX.1 + BOX.3 * 16 - 0x10);
-        let out: Vec<_> = ink.iter().filter(|p| p.0 < left || p.0 >= right || p.1 < top || p.1 >= bottom).collect();
+        let Some(d) = drawn(hosting) else { l2_testkit::skip!("no install") };
+        let (x, y, cols, rows) = d.window;
+        let (left, top, right, bottom) = (x + 0x10, y + 0x10, x + cols * 16 - 0x10, y + rows * 16 - 0x10);
+        let out: Vec<_> = d.ink.iter().filter(|p| p.0 < left || p.0 >= right || p.1 < top || p.1 >= bottom).collect();
         assert!(out.is_empty(), "hosting {hosting}: {} pixels off the parchment, first {:?}", out.len(), out[0]);
 
-        let text = ink.iter().filter(|p| p.1 < buttons[0].y).map(|p| p.1);
-        let last = text.max().expect("the box says something");
-        assert!(hosting || last >= BOX.1 + 0x38, "a joiner's third line is missing: text ends at y {last}");
-        assert!(last + 8 < buttons[0].y, "hosting {hosting}: text to y {last} meets the buttons at {}", buttons[0].y);
+        let first = d.buttons[0].y;
+        let last = d.ink.iter().filter(|p| p.1 < first).map(|p| p.1).max().expect("the box says something");
+        assert!(last + 12 < first, "hosting {hosting}: text to y {last}, buttons from {first}");
+    }
+}
+
+/// Ablation: `BUTTON_W` 0xC0 (the host's "Save, then end the game" crosses the frame).
+#[test]
+fn every_leave_button_holds_its_own_label() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    for hosting in [false, true] {
+        let mut game = Game::new(1);
+        (game.net.lockstep, game.net.hosting) = (true, hosting);
+        let ctx = Ctx { game: &mut game, assets: &assets };
+        let pen = Pen::for_screen(&ctx);
+        for (c, r) in LeaveScreen::choices(&ctx).iter().zip(LeaveScreen::rects(&ctx)) {
+            let w = pen.width_in(l2_game::shell::Face::Body, c.label());
+            assert!(w + 8 <= r.w, "{}: {w} px in a {} px button", c.label(), r.w);
+        }
     }
 }
