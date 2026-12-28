@@ -66,7 +66,9 @@ pub struct AiField {
     /// `0x00542CD4`, the castle layout flag two handlers jump their `orders` to
     /// 100 on. **[I]**
     pub castle_layout_flag: bool,
-    /// `0x0056D590`, the castle index; 13 picks the primary objective. **[I]**
+    /// `DAT_0056D590`, a skirmish's list row (`Order_ToCastleObjective` 0x0048BFF9, 00480000.c:4897);
+    /// 13 picks the primary objective. **[V]**
+    /// [D] The campaign's castles and the stand-in hold 13: C337.
     pub castle_index: u8,
     pub surface: Vec<u8>,
     pub elevation: Vec<u8>,
@@ -209,8 +211,13 @@ pub struct Ai {
     pub attackers_on_wall: i32,
     /// `g_siegeEngineCount`: live figures of troop type 7, 8 or 9. **[D]**
     pub siege_engine_count: i32,
-    /// `0x00569588` — whether the drawbridge patch has been laid. **[I]**
-    pub drawbridge_down: bool,
+    /// `_DAT_00569588`, the gate is open: `SiegeState::gate_breached`, copied in every frame.
+    /// Written by the ram, a man, the bridge and the restored damage (`00480000.c:1574`, `:1931`,
+    /// `00490000.c:2730`, `00470000.c:3617`) **[V]**
+    pub gate_open: bool,
+    /// A garrison handler called `Siege_LowerDrawbridge` this pass.
+    /// not-encoded: `BattleRunner::step` takes it in the same frame, so it is false between frames.
+    pub sally: bool,
     /// **`g_battleWithdrawal` (`0x0056D5C8`) and `DAT_005656F8`** — a side has
     /// given up and left the field, and which side it was.
     ///
@@ -288,7 +295,8 @@ impl Ai {
             ramparts_breached: 0,
             attackers_on_wall: 0,
             siege_engine_count: 0,
-            drawbridge_down: false,
+            gate_open: false,
+            sally: false,
             withdrawal: None,
             rot_missile3: 0,
             rot_missile16: 0,

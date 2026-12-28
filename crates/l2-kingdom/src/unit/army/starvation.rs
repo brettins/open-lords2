@@ -24,7 +24,7 @@ pub enum Starvation {
 ///
 /// Four things worth pinning down, all `[D]`:
 ///
-/// `armies_eat` is `g_optArmiesEat`, `L2.eng` group 50 index 2 — the advanced
+/// `restore.armies_eat` is `g_optArmiesEat`, `L2.eng` group 50 index 2 — the advanced
 /// option the game itself calls *"Army foraging"*, and it is **off in the
 /// shipped save**
 ///
@@ -38,8 +38,8 @@ pub fn starve(
     realms: &mut [Realm; MAX_REALMS],
     names: &mut ArmyNames,
     bands: &mut crate::mercenary::MercenaryBands,
-    armies_eat: bool,
     difficulty: u8,
+    restore: crate::conquest::Restore,
     out: &mut Vec<crate::report::Message>,
 ) -> Vec<(usize, Starvation)> {
     let ids: Vec<usize> = units
@@ -56,7 +56,7 @@ pub fn starve(
             .get(county_id as usize)
             .map_or(0, |c| crate::ration::food_available(t, c));
 
-        let fed = !armies_eat || men < food || garrisoned;
+        let fed = !restore.armies_eat || men < food || garrisoned;
         let u = units.get_mut(id).expect("still there");
         if fed {
             u.starvation = 0;
@@ -75,7 +75,7 @@ pub fn starve(
         } else {
             out.push(crate::report::Message::ArmyStarving { realm, unit: id, county: county_id, stage });
             outcomes.push((id, Starvation::Perished));
-            destroy(t, units, counties, realms, names, bands, id, difficulty);
+            destroy(t, units, counties, realms, names, bands, id, difficulty, restore);
         }
     }
     outcomes

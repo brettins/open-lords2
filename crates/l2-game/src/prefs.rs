@@ -90,6 +90,8 @@ const CONTROLS_KEY: &str = "BattleControls";
 const FIXES_KEY: &str = "Fixes";
 /// [D] ours, C315, #404: the card the rows read as when saved, or `Custom`.
 const EXPERIENCE_KEY: &str = "Experience";
+/// [D] ours, C315, #437: `Enhanced` when the fix list was Enhanced's when saved, whatever the card, or `Custom`.
+const FIXES_FROM_KEY: &str = "FixesFrom";
 
 /// `g_diploLetterDraft` (`0x0053F2B8`): four buffers of 200 bytes.
 pub const LETTER_BYTES: usize = 200;
@@ -269,6 +271,8 @@ pub fn encode(p: &Prefs) -> String {
     out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
     let card = crate::game::Experience::of(p).map_or("Custom", |e| e.name());
     out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
+    let from = if crate::game::fixes_are_enhanced(p) { "Enhanced" } else { "Custom" };
+    out.push_str(&format!("{FIXES_FROM_KEY}={from}\t; ours, C315\n"));
     if let Some(on) = p.minimap_view {
         out.push_str(&format!("MinimapView={}\t; ours, C307\n", i32::from(on)));
     }
@@ -290,6 +294,7 @@ pub fn decode(text: &str) -> Prefs {
     let mut p = Prefs { experience_asked: true, ..Prefs::default() };
     let mut magic = None;
     let mut card = crate::game::Written::Absent;
+    let mut fixes_from = None;
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
@@ -309,6 +314,10 @@ pub fn decode(text: &str) -> Prefs {
             card = crate::game::Written::parse(before_comment(value));
             continue;
         }
+        if key == FIXES_FROM_KEY {
+            fixes_from = Some(before_comment(value).trim() == "Enhanced");
+            continue;
+        }
         if key == "InstallId" {
             p.install = crate::net::InstallId::from_hex(value).unwrap_or_default();
             continue;
@@ -321,7 +330,7 @@ pub fn decode(text: &str) -> Prefs {
             set(&mut p, key, v);
         }
     }
-    crate::game::carry_forward(&mut p, card);
+    crate::game::carry_forward(&mut p, card, fixes_from);
     if magic == Some(MAGIC) { p } else { Prefs::default() }
 }
 

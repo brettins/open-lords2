@@ -23,8 +23,6 @@ pub const ICON_AT: (i32, i32) = (0x45, 0x67);
 pub const HEADING_AT: (i32, i32) = (0x88, 0x68);
 pub const ALE_DELTA_DX: i32 = 0x90 - HEADING_AT.0;
 pub const ALE_DELTA_Y: i32 = 0x6E;
-pub const HAPPINESS_FACE: usize = 0x17;
-pub const HAPPINESS_CLOSE_DX: i32 = 0x14;
 
 pub const PRICE_AT: (i32, i32) = (0x88, 0x88);
 pub const HAVE_AT: (i32, i32) = (0x58, 0xB0);

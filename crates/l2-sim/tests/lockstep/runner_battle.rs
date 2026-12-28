@@ -138,7 +138,7 @@ impl Simulation for RunnerNetBattle {
         for f in &self.runner.sim.figures {
             out.u16(f.men);
             out.u16(f.hits);
-            out.u8(f.state as u8);
+            out.u8(f.state.tag());
             out.u16(f.unit);
             out.u8(f.targeted);
             out.option(f.opponent.as_ref(), |c, i| c.len32(*i));

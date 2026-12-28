@@ -151,11 +151,6 @@ pub const COL_PITCH: i32 = 0x32;
 pub const COL_W: i32 = 0x3C;
 pub const COLUMNS: usize = 7;
 
-/// `g_troopStrengthWeight` (`0x004D4B98`), read out of `Lords2.exe`, in the
-/// `TROOPS*.ENG` column order the seven rating columns are drawn in: peasant,
-/// crossbowman, maceman, swordsman, pikeman, archer, knight.
-pub const STRENGTH_WEIGHT: [i32; COLUMNS] = [2, 16, 8, 13, 9, 13, 22];
-
 pub const KILL_SHARE_SCALE: i32 = 6;
 pub const SURVIVAL_SCALE: i32 = 3;
 pub const WIN_BONUS: i32 = 500;

@@ -87,6 +87,13 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   beside him is left to fight. The original offers the cell once an order
   and at most once every 500 frames to the nearest man, fighting or not, and Classic keeps that: there a
   second click is what puts a new man on the flag. [I] ours.
+* **A besieger's order at the castle is an attack on it** (#442): a wall, a rampart, a raised drawbridge or the
+  keep, also when a melee unit is sent at an enemy standing there. A man hitting a wall under that order keeps
+  hitting it until he is ordered away or an enemy attacks him. Under attack-move a melee unit also leaves when
+  it joins a fight, but not for a near enemy or an arrow; bows still shoot an enemy in range. The group
+  converges on that cell. Under any other order, and once the ordered wall is down, a man held up at a wall
+  turns to an enemy beside him. The original has one order for men, and a man at a wall looks for no enemy
+  (`BattleMan_StateAttackWall` `0x00483A88`) [V]; Classic keeps that. The Modern rule is [I] ours.
 * **An order to part of a unit splits it first.** The sim groups `men` by unit; a unit all of
   whose men are named is ordered as it is, and the named part of any other leaves it for a new
   unit (`FUN_00478987` over those men), with the stance of the unit it left. The original splits
@@ -106,7 +113,7 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 | | what | note |
 |---|---|---|
 | 1 | Left selects, right commands: ground moves, an enemy is attacked | needs §3 |
-| 2 | A click picks **one man**, a double click his unit, Ctrl-click his kind on screen, a box the men in it; Shift adds or removes; F2 the whole army (§6 *Selecting*, issue 201) | presentation |
+| 2 | A click picks **one man**, a double click or Ctrl-click his kind on screen, a box the men in it; Shift adds or removes; F2 the whole army (§6 *Selecting*, issue 201) | presentation |
 | 3 | Groups the SC2 way: Ctrl+N set, Shift+N add, N select, N twice centres the camera | classic's store/recall stays as it is |
 | 4 | Command hotkeys, §6 | |
 | 5 | Camera: arrows pan, middle-drag pans, **pixel-smooth** scrolling (classic jumps 32 px), minimap left looks and right commands, Ctrl+F5…F8 store and F5…F8 recall a view | presentation |
@@ -227,12 +234,16 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | gesture | holds |
 |---|---|
 | left click a man | that man (one figure) |
-| double click a man | his whole unit |
-| Ctrl + click a man | every man of his kind in view |
+| double click, or Ctrl + click, a man | every man of his kind in view |
 | drag a box | the men standing in it |
 | Shift + any of these | adds; Shift + click on a held man drops him |
-| click a tile in the right column | only that unit's held men; with Shift, drops them |
+| click an icon in the right column | that man alone |
+| Ctrl + click an icon | every held man of his kind |
+| Shift + either of those | drops them |
 | left click the ground | nothing |
+
+**The list in the game** (issue 205): Help ▸ *Battle controls*, a row a Modern battle alone has, opens
+the main gestures and keys of §6, `screens/battle_keys.rs`. A key added there is added to the list.
 
 lords2-hd's Modern scheme selects whole groups on a click and has no way to hold part of one.
 
@@ -281,8 +292,11 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   army), right commands (move, or attack the enemy under the
   pointer), minimap left looks and right commands, SC2 control groups (Ctrl/Shift+N, N, N N), the §6
   command keys, orders while paused, arrows pan, `+`/`-` speed (single player). Selection is
-  `LiveBattle::sel`, men; `figure.selected` is never written. The right column shows one tile per
-  unit with a man held, and the men held.
+  `LiveBattle::sel`, men; `figure.selected` is never written. The right column shows one icon per
+  held man, ordered by troop type and then unit, with his strength marker (issue 205). All 80
+  men a battle can have get one. Past 12 the 45 x 50 plate shrinks in its own proportions, in
+  five steps down to 18 x 20 (`ICONS`, `view/icons.rs`); past 20 no number is drawn (the original's
+  numbers stop at 18, `FUN_004239D5` [V]) and the weapon fills the room over the marker.
 * **Not built:** pixel-smooth scroll and middle-drag pan, F5-F8 saved views, queued-waypoint drawing,
   Backspace ping jump (P3), hover text, `docs/arms.json` records for the `ours/modern-*` arms, Shift+digit
   on a non-US layout (the window reports the shifted glyph; rebinding is P5), `A` while Shift is

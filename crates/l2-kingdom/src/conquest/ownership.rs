@@ -42,21 +42,7 @@ pub fn make_independent(
         }
         c.castle_switch = false;
     }
-    crate::labour::allocate(&mut counties[id]);
-    crate::ration::apply(t, &mut counties[id], r.armies_eat, r.sowing);
-    let share = crate::industry::weapon_shares(t, counties, r.county_count, 0);
-    let neutral = Realm::new();
-    let realm = realms.first().unwrap_or(&neutral);
-    crate::field::refresh_estimates(
-        &mut counties[id],
-        map,
-        r.season_next,
-        t,
-        r.advanced_farming,
-        realm,
-        share,
-        r.sowing.quirks,
-    );
+    crate::labour::redeal(t, counties, realms, map, id, r);
     // `Tax_RecomputePreview` (`0x004AC462`) and its `Tax_SumEmpireHappiness(0)`. Issue #5.
     crate::tax::recompute(t, counties, realms, id, r.county_count, r.quirks);
 }
@@ -172,7 +158,7 @@ pub fn change_owner(
         // stand is `Army_Destroy` — the men are lost. Only `FUN_00437535`
         // clears county `+0x1BC`; `0x004AC3C6` does not touch it itself.
         if let Some(g) = garrison {
-            capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty));
+            capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty, restore));
         }
         recount_realm_counties(counties, realms);
         return capture;
@@ -208,7 +194,7 @@ pub fn change_owner(
     let foreign = crate::station::garrison_of(counties, units, county)
         .filter(|g| units.get(g.unit()).map(|u| u.owner) != Some(new_owner));
     if let Some(g) = foreign {
-        capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty));
+        capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty, restore));
     }
 
     if governable {

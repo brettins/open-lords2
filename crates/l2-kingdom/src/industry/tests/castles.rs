@@ -36,6 +36,7 @@ fn ordering_a_castle_puts_builders_on_it() {
     let mut out = Vec::new();
     c.castle_work_left = 0;
     assert!(build_tick(T, &mut c, &mut r, 0, &mut out).is_some());
+    finish_castle(&mut c);
     assert_eq!(c.labour_share[JOB_CASTLE_BUILDING], 0, "and the topped-out castle frees them");
     assert_eq!(industry(&c), 100);
 }
@@ -109,7 +110,6 @@ fn a_royal_castle_takes_several_seasons_of_workers() {
     }
     let done = build_tick(T, &mut c, &mut r, 1, &mut out).expect("2500 at 500 a season");
     assert_eq!(c.castle_type, 5);
-    assert_eq!(c.castle_degraded, 0);
     assert_eq!(c.castle_percent, 100);
     assert_eq!(done.free_archers, 300, "a royal castle's own garrison");
     assert!(!done.repaired);

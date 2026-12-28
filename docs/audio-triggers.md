@@ -96,7 +96,7 @@ second instance. `sounds.js --check` is the version a machine enforces.
 |---|---|---|---:|---:|---|
 | `Sound_PlaySlot` | `0x00426120` | bank | 14 | 11 | **drops** the request if that buffer is still playing |
 | `FUN_004262cf` | `0x004262CF` | bank | 13 | 8 | a 28-byte thunk onto `Sound_PlaySlot` |
-| `Sound_RestartSlot` | `0x00426216` | bank | 22 | 8 | rewinds and plays regardless — and the pointer click is two of these |
+| `Sound_RestartSlot` | `0x00426216` | bank | 22 | 8 | `Stop` then `Play`, busy or not (the pointer click is two of these); a slot still sounding plays on from where it was `[I]` (#445) |
 | `Sound_PlayFile` | `0x00427990` | file | 49 | 16 | one-shot by name; arg 2 picks the speech or effects flag; **drops** the request while its one buffer is busy |
 | `Msg_PlayVoice` | `0x004B35C1` | voice | 16 | 14 | an `L2.eng` group to a filename, then `Sound_PlayFile` |
 | `Sound_PlayTroopCry` | `0x00499CB1` | cry | 6 | 6 | 11 × 4 × 4 by a round robin, then `Sound_PlayFile` |

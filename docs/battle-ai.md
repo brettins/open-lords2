@@ -786,8 +786,8 @@ that.
   the coincidence of the number five is exactly the shape of `decisions.md` C3. `battle.md`
   §6.4 already records that no caller pushes group 47 to `Eng_DrawString`, so the panel may
   not ship enabled at all. Left unassigned deliberately.
-* **`Path_SearchSiege`** (`0x00471718`), the state-9 variant, was read only far enough to
-  confirm it is the same shape. Its differences were not enumerated.
+* **`Path_SearchSiege`** (`0x00471718`), the state-9 variant, is the two
+  walkers of `Path_LineIsClear` over a map of figures alone. `[V]`, `decisions.md` C330.
 * **Frame rate.** As in `battle.md` §11: "thinks once per 200 frames" cannot be converted
   to seconds.
 

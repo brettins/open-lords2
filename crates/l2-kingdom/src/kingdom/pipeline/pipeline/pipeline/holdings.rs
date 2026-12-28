@@ -71,6 +71,7 @@ impl Kingdom {
 
     /// `FUN_00437535` (`0x00437535`) with the kingdom's arguments: [`crate::station::leave`].
     pub fn leave_castle(&mut self, g: crate::station::Garrison) -> LeftCastle {
+        let restore = self.restore();
         let Kingdom { tables, counties, realms, campaign, options, .. } = self;
         crate::station::leave(
             tables,
@@ -82,11 +83,13 @@ impl Kingdom {
             &mut campaign.mercenaries,
             g,
             options.difficulty,
+            restore,
         )
     }
 
     /// `FUN_004A60B9` (`0x004A60B9`)'s call on an army already out: [`crate::station::step_out`].
     pub(crate) fn step_out(&mut self, army: crate::station::FieldArmy, county: u8) -> LeftCastle {
+        let restore = self.restore();
         let Kingdom { tables, counties, realms, campaign, options, .. } = self;
         crate::station::step_out(
             tables,
@@ -99,6 +102,7 @@ impl Kingdom {
             army,
             county,
             options.difficulty,
+            restore,
         )
     }
 
@@ -243,6 +247,7 @@ impl Kingdom {
             if done.free_archers > 0 {
                 self.raise_free_garrison(id as u8, done.free_archers);
             }
+            industry::finish_castle(&mut self.counties[id]);
         }
     }
 

@@ -118,8 +118,6 @@ pub struct Aftermath {
     pub captures: [Option<crate::conquest::Capture>; 2],
 }
 
-pub const BATTLE_OFFENCE: i32 = 20;
-
 pub const WINNER_MOVE_COST: i32 = 8;
 
 pub const AI_DEFENDER_MOVE_COST: i32 = 7;
@@ -132,7 +130,8 @@ pub const WITHDRAWAL_SURVIVAL_MEN: i32 = 50;
 
 pub const WITHDRAWAL_WIPE_BELOW: i32 = 11;
 
-/// `Armies_ReturnDefences` (`0x004AD39A`) — the turn-end backstop.
+/// `Armies_ReturnDefences` (`0x004AD39A`), the turn-end backstop: `0x10 < county`, `004a0000.c:5528` [V].
+/// That it means the last county id, [`crate::county::MAX_COUNTY_ID`], is [I].
 pub const STRAY_COUNTY_LIMIT: u8 = 16;
 
 #[cfg(test)]

@@ -71,22 +71,39 @@ impl Grid {
     /// and the `step_cost == 0` requirement are all read straight out of it.
     pub fn walk_line(&self, from: Pos, to: Pos) -> Option<Vec<u16>> {
         let mut cost = self.cost_template();
-        let (si, di) = (from.index(), to.index());
+        let di = to.index();
         if cost[di] == OCCUPIED {
             cost[di] = 0;
         } else if cost[di] > OCCUPIED {
             return None;
         }
-        cost[si] = 1;
+        self.walk(&mut cost, from, to, |at, n| self.step_allowed(at, n) && self.step_cost[n] == 0);
+        (cost[di] != 0).then_some(cost)
+    }
 
+    /// `Path_SearchSiege` (`0x00471718`, `00470000.c:586-746`), a moat digger's route: the two walkers of
+    /// `Path_LineIsClear` over a map of figures alone, so ditch, wall and height do not turn him. `[V]`
+    pub fn walk_siege(&self, from: Pos, to: Pos) -> Search {
+        let mut cost: Vec<u16> = self.occupied.iter().map(|&o| if o { OCCUPIED } else { 0 }).collect();
+        let di = to.index();
+        if cost[di] == OCCUPIED {
+            return Search { outcome: Outcome::Unreachable, cost };
+        }
+        self.walk(&mut cost, from, to, |_, _| true);
+        let outcome = if cost[di] != 0 { Outcome::Found } else { Outcome::Unreachable };
+        Search { outcome, cost }
+    }
+
+    /// The two walkers `Path_LineIsClear` (`0x004710F2`) and `Path_SearchSiege` (`0x00471718`) share:
+    /// one turns clockwise, one the other way.
+    fn walk(&self, cost: &mut [u16], from: Pos, to: Pos, may_step: impl Fn(usize, usize) -> bool) {
+        let (si, di) = (from.index(), to.index());
+        cost[si] = 1;
         let mut at = [si, si];
         let mut live = [true, true];
         for _ in 0..80 {
-            if cost[di] != 0 {
-                break;
-            }
-            if !live[0] && !live[1] {
-                break;
+            if cost[di] != 0 || !(live[0] || live[1]) {
+                return;
             }
             for w in 0..2 {
                 if !live[w] {
@@ -94,13 +111,9 @@ impl Grid {
                 }
                 live[w] = false;
                 let (cx, cy) = ((at[w] % DIM) as i32, (at[w] / DIM) as i32);
-                let (tx, ty) = (to.x as i32, to.y as i32);
-                if cx == tx && cy == ty {
-                    return Some(cost);
-                }
                 // `Path_LineIsClear` (`0x004710F2`, `00470000.c:467-500`) seeds by the sign of each axis [V]
-                let Some(seed) = crate::facing::dir_from_delta(tx - cx, ty - cy) else {
-                    continue;
+                let Some(seed) = crate::facing::dir_from_delta(to.x as i32 - cx, to.y as i32 - cy) else {
+                    return;
                 };
                 let mut dir = seed as i32;
                 for _ in 0..8 {
@@ -108,10 +121,7 @@ impl Grid {
                     let (nx, ny) = (cx + dx, cy + dy);
                     if (0..DIM as i32).contains(&nx) && (0..DIM as i32).contains(&ny) {
                         let n = ny as usize * DIM + nx as usize;
-                        if cost[n] == 0
-                            && self.step_allowed(at[w], n)
-                            && self.step_cost[n] == 0
-                        {
+                        if cost[n] == 0 && may_step(at[w], n) {
                             cost[n] = cost[at[w]] + 1;
                             at[w] = n;
                             live[w] = true;
@@ -122,7 +132,6 @@ impl Grid {
                 }
             }
         }
-        (cost[di] != 0).then_some(cost)
     }
 
     /// `Path_LineIsClear` (`0x004710F2`) opens by copying the blocked template

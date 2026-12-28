@@ -66,6 +66,16 @@ fn asking_whether_an_act_against_an_ally_counts_corrodes_the_alliance() {
     assert!(!action_allowed(&mut realms, 2, 2), "acting on yourself is not");
 }
 
+/// `Diplo_ActionAllowed` (`0x004A16F7`) for a mob's owner 6. Ablation: `get_mut(actor)` with no
+/// record answering false, or indexing `realms[actor]`.
+#[test]
+fn a_mob_has_no_ally_and_may_act_against_every_realm() {
+    let (mut realms, _) = world();
+    let mob = crate::levy::OWNERLESS;
+    assert!(action_allowed(&mut realms, mob, 2));
+    assert!(!action_allowed(&mut realms, mob, mob));
+}
+
 #[test]
 fn reconciling_repairs_a_one_sided_pairing_and_drops_a_contested_one() {
     let (mut realms, _) = world();

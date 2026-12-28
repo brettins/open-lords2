@@ -40,7 +40,26 @@ fn burning_a_dwelling_burns_the_plot_and_takes_a_quarter_of_the_people() {
     assert_eq!(s.dwelling_burnt, Some(1));
     assert_eq!(m.terrain_at(11, 10), terrain::DWELLING_BURNT);
     assert_eq!(counties[1].population, 300);
-    assert_eq!(s.offence.map(|o| o.amount), Some(DWELLING_BURN_OFFENCE));
+    assert_eq!(s.offence.map(|o| o.amount), Some(crate::diplomacy::offence::DWELLING));
+}
+
+/// `Unit_BurnDwelling` (`0x00468AE2`) writes frame `0x3C` beside content `0x13`
+/// (00460000.c:5693-5694 [V]). Ablation: the `*f = dwelling_frame(..)` line in `step_over`.
+#[test]
+fn burning_a_dwelling_writes_the_plots_frame_and_no_other_tiles() {
+    let mut m = open_map();
+    m.frame = vec![0x3B; MAP_TILES];
+    m.set_flags(11, 10, flags::PLOT);
+    m.set_terrain(11, 10, terrain::DWELLING);
+    let (mut counties, realms) = blank();
+    counties[1].owner = 1;
+    let mut units = Units::new();
+    let id = army_at(&mut units, 2, 10, 10);
+    units.get_mut(id).unwrap().path = vec![(11, 10)];
+    step(&mut m, &mut counties, &realms, &mut units, id).unwrap();
+    let mut want = vec![0x3B; MAP_TILES];
+    want[index(11, 10)] = 0x3C;
+    assert_eq!((m.terrain_at(11, 10), m.frame), (0x13, want));
 }
 
 #[test]

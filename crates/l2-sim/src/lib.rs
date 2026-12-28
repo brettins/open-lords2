@@ -24,7 +24,7 @@ pub use battle::Battle;
 pub use castle::{CastleSheet, CastleSheets, CastleTables};
 pub use cue::Cues;
 pub use facing::{facing_from_delta, FACINGS, FACING_DELTA};
-pub use figure::{Figure, Motion, Role, Side, State, SIDE_A, SIDE_B};
+pub use figure::{Figure, Motion, Resume, Role, Side, State, SIDE_A, SIDE_B};
 pub use missile::{MissileStats, WeaponClass};
 pub use movement::{move_delay, ticks_per_cell, CellEntry, Progress};
 pub use pathfind::{Grid, Outcome, Pos};

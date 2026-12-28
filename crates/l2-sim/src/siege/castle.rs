@@ -162,7 +162,7 @@ pub fn our_castle(level: u8) -> Battlefield {
 /// `crates/l2-game/tests/siege_picture/main.rs` re-reads the player's own copy and
 /// fails if these bytes drift.
 ///
-/// **Which castle gets which is `DAT_0057C910`**, `(uint)(1 < g_castleLevel)`
+/// **Which castle gets which is `DAT_0057C910`** ([`STONE_SKIRMISH`] in a skirmish), `(uint)(1 < g_castleLevel)`
 /// — the same flag that picks `t32_stn1` over `t32_wod1`, so the table and
 /// the sheet always agree. **[V]**
 pub const STRUCTURE_STONE: [u8; 512] = [
@@ -237,7 +237,7 @@ pub const STRUCTURE_WOOD: [u8; 512] = [
 ];
 
 pub fn frames_with_code(level: u8, want: u8) -> Vec<u8> {
-    let table = if level > 1 { &STRUCTURE_STONE } else { &STRUCTURE_WOOD };
+    let table = if stone_level(level) { &STRUCTURE_STONE } else { &STRUCTURE_WOOD };
     (0..256u16).filter(|&f| table[f as usize * 2] == want).map(|f| f as u8).collect()
 }
 
@@ -330,6 +330,12 @@ pub fn our_castle_ai_field(field: &Battlefield, level: u8) -> crate::AiField {
             *point = (cx + (lane as i16 - 2) * (h / 2).max(1), cy + back);
         }
     }
+    // Battlefield_ReadStructureLayer 0x0047CEC1, 00470000.c:5468-5476: marker 0x43 is one point behind
+    // the gate in all four lanes of row 2 (0x0055CDD0), so a ram walks into the gate [V]. Ours has no
+    // marker layer: the point, and leaving levels 0 to 2 without it, are ours [D].
+    if level >= 3 {
+        f.castle_approach[2] = [(cx, cy + h - 2); 4];
+    }
     for (lane, point) in f.staging.iter_mut().enumerate() {
         *point = (cx + (lane as i16 - 2) * (h / 2).max(1), cy + h + 4);
     }
@@ -364,19 +370,61 @@ pub const LAYOUT_FLAG_SKIRMISH: [u8; 20] = [0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 
 /// castle row `i` (00470000.c:5172-5174). **[V]**
 pub const APPROACH_RESET_SKIRMISH: [u8; 20] = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
+/// `DAT_004D4B58`, fifteen int32s read from Lords2.exe: `DAT_0057C910` for skirmish castle row
+/// `i`, 0 wooden and 1 stone (`FUN_0043D929`, 00430000.c:8053). **[V]**
+pub const STONE_SKIRMISH: [u8; 15] = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+
+/// `DAT_004D4B18`, fifteen int32s read from Lords2.exe: whether skirmish castle row `i` has a
+/// drawbridge to lower (`Siege_LowerDrawbridge` 0x00496B9F, 00490000.c:2702). **[V]**
+pub const DRAWBRIDGE_SKIRMISH: [u8; 15] = [0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0];
+
+/// One of the per-row flags above. [I] a row past its table reads as 0.
+pub fn skirmish_row(table: &[u8], row: u8) -> bool {
+    table.get(usize::from(row)).is_some_and(|&v| v != 0)
+}
+
+/// `DAT_0057C910` in the campaign: `(uint)(1 < g_castleLevel)` (`Siege_LaunchAssault` 0x004A8AAB). **[V]**
+pub fn stone_level(level: u8) -> bool {
+    level > 1
+}
+
 impl crate::BattleRunner {
+    /// The field is row `castle_level` of `stnfiel2.pl8`: `Order_ToCastleObjective` (0x0048BFF9)
+    /// reads the row out of `DAT_0056D590` [V]. [D] The stand-in castle, and a skirmish saved
+    /// before #460, keep `castle_index` at 13 and are treated as campaign castles.
+    pub fn mark_skirmish_castle(&mut self) {
+        self.ai_field.castle_index = self.siege.castle_level;
+    }
+
+    fn skirmish_castle(&self) -> Option<u8> {
+        let row = self.siege.castle_level;
+        (self.siege.skirmish && self.ai_field.castle_index == row).then_some(row)
+    }
+
+    /// `DAT_0057C910`: which castle sheets and structure table this castle uses.
+    pub fn stone_castle(&self) -> bool {
+        match self.skirmish_castle() {
+            Some(row) => skirmish_row(&STONE_SKIRMISH, row),
+            None => stone_level(self.siege.castle_level),
+        }
+    }
+
+    /// `Siege_LowerDrawbridge` 0x00496B9F, 00490000.c:2697-2704: the row's flag in a skirmish.
+    pub(crate) fn drawbridge_lowers(&self) -> bool {
+        self.skirmish_castle().is_none_or(|row| skirmish_row(&DRAWBRIDGE_SKIRMISH, row))
+    }
+
     /// `DAT_0057A0F0 != 0` in `Battlefield_BuildCastle` 0x0047C4BA: the three per-row reads.
     pub fn mark_skirmish(&mut self) {
         self.siege.mark_skirmish();
         if !self.siege.is_siege {
             return;
         }
-        // [I] a row past the tables' twenty reads as 0.
-        let row = usize::from(self.siege.castle_level);
+        let row = self.siege.castle_level;
         self.ai.ramparts_breached = self.siege.ramparts_breached as i32;
-        self.ai_field.castle_layout_flag = LAYOUT_FLAG_SKIRMISH.get(row).is_some_and(|&v| v != 0);
+        self.ai_field.castle_layout_flag = skirmish_row(&LAYOUT_FLAG_SKIRMISH, row);
         // :5313-5316, after Battlefield_PlaceMoatCell 0x0047DCCE zeroed it on a moat.
-        if APPROACH_RESET_SKIRMISH.get(row).is_some_and(|&v| v != 0) {
+        if skirmish_row(&APPROACH_RESET_SKIRMISH, row) {
             self.ai.approach_score = APPROACH_SCORE_START;
         }
     }

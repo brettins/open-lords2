@@ -191,6 +191,7 @@ mod tests {
     use crate::tables::Tables;
 
     const T: &Tables = &Tables::DEFAULT;
+    const R: crate::conquest::Restore = crate::conquest::Restore::NEUTRAL;
 
     fn army(men: [i32; TROOP_TYPES]) -> Unit {
         let mut u = Unit::new(UnitKind::Army, 1, 10, 10);
@@ -303,7 +304,7 @@ mod tests {
         u.owner = 1;
         let id = units.spawn(u).unwrap();
         let (county, men) =
-            disband(T, &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, 0)
+            disband(T, &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, 0, &CampaignMap::empty(), R)
                 .unwrap();
         assert_eq!((county, men), (1, 100));
         assert_eq!(counties[1].population, 1_100, "the men join the county");
@@ -328,10 +329,11 @@ mod tests {
         units.get_mut(id).unwrap().county = 2;
         assert_eq!(disband_county(&counties, &units, id), None);
         assert_eq!(
-            disband(T, &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, 0),
-            Err(DisbandRefusal::NowhereToGo),
+            disband(T, &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, 0, &CampaignMap::empty(), R),
+            Some((2, 100)),
+            "Army_Disband (0x00438681) refuses nothing",
         );
-        assert!(units.get(id).is_some(), "a refused disband changes nothing");
+        assert!(units.get(id).is_none());
     }
 
     #[test]
@@ -345,7 +347,7 @@ mod tests {
         bands.hire(&mut units, &mut counties, &mut realms, id, 1);
         assert!(units.get(id).unwrap().men > 100, "the band joined the total");
         let (_, men) =
-            disband(T, &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, 0)
+            disband(T, &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, 0, &CampaignMap::empty(), R)
                 .unwrap();
         assert_eq!(men, 100, "only the levy joins the county");
         assert_eq!(counties[1].population, 600);

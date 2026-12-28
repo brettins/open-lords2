@@ -1,4 +1,4 @@
-//! Modern controls, a besieger's order at the keep's flag (#239). `[I]` ours, C272: the original
+//! Modern controls, a besieger's order at the castle (#442) and at the keep's flag (#239). `[I]` ours, C272: the original
 //! has one scheme, and Classic keeps what it does. There the flag's cell is offered once an order
 //! and, when `BattleUnit_NeedsReform` (`0x00489654`) passes, once every 500 frames (`reTarg`,
 //! `Battle_UpdateAllUnits` `0x00489401`), to the unit's nearest man by `Dist_Manhattan`, fighting
@@ -6,6 +6,7 @@
 //! loses the destination again.
 
 use super::*;
+use crate::Resume;
 
 /// Frames between two looks. `[I]` ours.
 pub(crate) const FLAG_LOOK: u32 = 16;
@@ -45,7 +46,7 @@ impl BattleRunner {
                     let state = self.sim.figures[f.sim].state;
                     !f.troop.is_siege()
                         && self.is_alive(m)
-                        && (matches!(state, State::Idle | State::Chasing)
+                        && (matches!(state, State::Idle | State::Chasing | State::AttackingWall(Resume::Idle | Resume::Chasing))
                             || state == State::Melee && self.adjacent_enemy(m).is_none())
                 })
                 .filter_map(|m| {
@@ -55,15 +56,50 @@ impl BattleRunner {
                 })
                 .min();
             if let Some((_, m)) = nearest {
-                if self.fighters[m].target != (x as u8, y as u8) || self.sim.figures[self.fighters[m].sim].state != State::Idle {
+                let state = self.sim.figures[self.fighters[m].sim].state;
+                // [D] ours: a man at a wall on his way to the flag (state 6) is not sent again: an order would end the state and cost him the next hit
+                let on_his_way = matches!(state, State::Idle | State::AttackingWall(Resume::Idle));
+                if self.fighters[m].target != (x as u8, y as u8) || !on_his_way {
                     self.send_figure(unit, m, x as i32, y as i32, false);
                 }
             }
         }
     }
 
+    /// A cell of the castle a besieger can be sent at: standing wall, rampart, raised drawbridge or keep. `[I]` ours, #442.
+    pub(super) fn is_castle(&self, x: usize, y: usize) -> bool {
+        use crate::siege::{FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL, SURFACE_KEEP, SURFACE_RAMPART_WALK};
+        let c = self.field.at(x, y);
+        self.siege.is_siege
+            && (c.flags & (FLAG_DRAWBRIDGE | FLAG_KEEP | FLAG_WALL) != 0
+                || matches!(c.surface, SURFACE_KEEP | SURFACE_RAMPART_WALK))
+    }
+
+    /// The unit was ordered to attack the castle, not to move past it. `[I]` ours, C272, #442. `[V]` for men the
+    /// original has one order for both (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`).
+    pub(crate) fn attacks_castle(&self, unit: usize) -> bool {
+        let (x, y) = self.unit_dest(unit);
+        self.units.get(unit).side == SIDE_B && self.is_castle(x as usize, y as usize)
+    }
+
+    /// A Modern man at a wall that was only in his way turns to an enemy beside him. State 6
+    /// (`BattleMan_StateAttackWall` `0x00483A88`) looks for none, and Classic keeps that. `[I]` ours, #442.
+    pub(crate) fn leaves_wall_to_fight(&self, i: usize) -> bool {
+        let unit = self.unit_of(i);
+        let u = self.units.get(unit);
+        u.human && self.modern.plays(u.owner) && !self.attacks_castle(unit) && self.adjacent_enemy(i).is_some()
+    }
+
+    /// The unit was ordered to attack the castle and one of its men is at a wall. `[I]` ours, #442.
+    pub(super) fn is_at_the_castle(&self, unit: usize) -> bool {
+        self.attacks_castle(unit)
+            && self.members(unit).iter().any(|&m| {
+                matches!(self.sim.figures[self.fighters[m].sim].state, State::AttackingWall(_))
+            })
+    }
+
     /// Steps to `from` for every cell a man can walk from, 0 where he cannot: the path map
-    /// (`0x10`) and the level rule of `Cell_TryEnter` (`0x00490A44`), figures and engines' marks
+    /// (`0x10`, `0x40`) and the level rule of `Cell_TryEnter` (`0x00490A44`), figures and engines' marks
     /// left out. `from` itself is 1.
     fn walk_from(&self, from: usize) -> Vec<u16> {
         let mut steps = vec![0u16; self.field.cells.len()];
