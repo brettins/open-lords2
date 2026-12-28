@@ -1,6 +1,5 @@
 #![allow(unused_imports)]
 use super::*;
-use super::placement::*;
 use super::tests_part::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::map::{flags, CampaignMap};
@@ -57,7 +56,7 @@ pub fn advance_all(
             let Some(dest_county) = dest_county else { continue };
             let Some(county) = counties.get(dest_county as usize) else { continue };
             let anchor = (county.anchor_x, county.anchor_y);
-            let Some(tile) = find_free_road_tile(map, units, anchor) else { continue };
+            let Some(tile) = crate::free_tile::county_road(map, units, anchor) else { continue };
             let Some(u) = units.get_mut(id) else { continue };
             u.dest = Some(tile);
             u.dest_county = dest_county;

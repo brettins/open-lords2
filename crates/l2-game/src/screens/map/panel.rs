@@ -145,7 +145,7 @@ impl MapScreen {
     /// county 8's town is fourteen columns outside it, so his county, his
     /// merchants
     /// That is the second half of *"I raised an army and nothing appeared"*;
-    /// the first half is `l2_kingdom::levy::muster_tile`, C47.
+    /// the first half is `l2_kingdom::free_tile::county_tile`, C47.
     ///
     /// The guard is the original's too: `FUN_00432746` does nothing at all when
     /// the county's town tile is zero,

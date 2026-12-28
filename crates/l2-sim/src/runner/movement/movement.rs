@@ -199,9 +199,13 @@ impl BattleRunner {
         self.enemies_beside(i).next().filter(|&o| self.fighters[o].troop == Troop::Oil && self.is_alive(o))
     }
 
-    /// The pot [`Self::adjacent_oil`] finds, once the first step after an order is past (`+0x18D`, `00490000.c:2959`). [V]
+    /// `Melee_AdjacentEnemyDir` (`0x004972F9`, `00490000.c:2959`) answers 8 until the first step after an order is past (`+0x18D`). [V]
+    fn sees_neighbours(&self, i: usize) -> bool {
+        !self.fighters[i].just_ordered
+    }
+
     pub(crate) fn pot_to_strike(&self, i: usize) -> Option<usize> {
-        if self.fighters[i].just_ordered { None } else { self.adjacent_oil(i) }
+        if self.sees_neighbours(i) { self.adjacent_oil(i) } else { None }
     }
 
     /// **A siege tower docks** — `FUN_00491492` (`0x00491492`), the whole of
@@ -292,6 +296,10 @@ impl BattleRunner {
     pub(crate) fn opponent_of(&self, i: usize) -> Option<usize> {
         let op = self.sim.figures[self.fighters[i].sim].opponent?;
         self.fighters.iter().position(|f| f.sim == op)
+    }
+
+    pub(crate) fn enemy_to_meet(&self, i: usize, engines: bool) -> Option<usize> {
+        if self.sees_neighbours(i) { self.adjacent_enemy(i, engines) } else { None }
     }
 
     /// The first live man of [`Self::enemies_beside`]; `engines` admits rams, towers and catapults. `[D]` ours: a pot is
