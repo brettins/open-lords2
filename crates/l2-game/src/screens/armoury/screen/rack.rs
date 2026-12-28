@@ -11,7 +11,7 @@ use l2_kingdom::unit::TroopType;
 use l2_view::{text, Canvas};
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::shell::{self, font, noun, Pen};
 use crate::widget;
 
 impl RackScreen {
@@ -183,8 +183,8 @@ impl Screen for RackScreen {
 /// 1 — the rack panel draws the first, the army-division rows the second, and
 /// they are two different ladders in the binary. [`shell::count_noun`].
 fn noun(a: &shell::ShellAssets, troop: usize, n: i32, ty: Option<TroopType>) -> String {
-    let index = shell::count_noun(n, NOUN_BASE + troop * 2);
-    let s = a.text(NOUN_GROUP, index);
+    let index = shell::count_noun(n, noun::TROOP + troop * 2);
+    let s = a.text(shell::COUNT_NOUN_GROUP, index);
     if !s.is_empty() {
         return s.to_string();
     }

@@ -6,12 +6,13 @@ use super::main::*;
 use super::tests::*;
 use l2_kingdom::diplomacy::{group, Kind};
 use l2_kingdom::realm::MAX_REALMS;
+use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::message::lord_name;
-use crate::shell::{font, Pen};
+use crate::shell::{font, noun, Pen};
 use crate::widget;
 
 impl ComposeScreen {
@@ -274,7 +275,7 @@ impl Screen for ComposeScreen {
 
         match self.kind {
             Kind::Gift => {
-                pen.window(canvas, GIFT_WINDOW.x, GIFT_WINDOW.y, 0x16, 0x0B, WINDOW_SET);
+                pen.window(canvas, GIFT_WINDOW.x, GIFT_WINDOW.y, 0x16, 0x0B, crate::shell::BOX_SET);
                 pen.ok_button(canvas, GIFT_OK.x, GIFT_OK.y, 0);
                 let w = pen.eng(canvas, GROUP, GIFT_TO, 0x60, 0xB8, font::TEXT);
                 pen.body(canvas, w, 0xB8, &name, font::TEXT);
@@ -288,16 +289,16 @@ impl Screen for ComposeScreen {
                 // `Ui_DrawCount` is a number *and* a group 8 noun
                 // noun was missing: the line read "Last gift was 40" where the
                 // original reads "Last gift was 40 Crowns."
-                pen.count(canvas, w, 0xD8, best, CROWN_NOUN, font::TEXT);
+                pen.count(canvas, w, 0xD8, best, noun::CROWN, font::TEXT);
                 pen.eng(canvas, GROUP, GIFT_OF, 0x60, 0xF8, font::TEXT);
-                pen.count(canvas, 0x100, 0xF8, self.gold, CROWN_NOUN, font::TEXT);
+                pen.count(canvas, 0x100, 0xF8, self.gold, noun::CROWN, font::TEXT);
                 pen.eng(canvas, GROUP, DISPATCH, 0xA0, 0x120, font::TEXT);
                 self.widget(&pen, canvas, PLUS_FRAME, GIFT_MORE, 2);
                 self.widget(&pen, canvas, MINUS_FRAME, GIFT_LESS, 3);
             }
             Kind::AskHelp | Kind::AskAttack => {
                 let k = usize::from(self.kind == Kind::AskAttack);
-                pen.window(canvas, COUNTY_WINDOW.x, COUNTY_WINDOW.y, 0x18, 0x0F, WINDOW_SET);
+                pen.window(canvas, COUNTY_WINDOW.x, COUNTY_WINDOW.y, 0x18, 0x0F, crate::shell::BOX_SET);
                 pen.ok_button(canvas, COUNTY_OK.x, COUNTY_OK.y, 0);
                 let w = pen.eng(canvas, GROUP, REQUEST_BASE + k, 0x50, 0x98, font::TEXT);
                 pen.body(canvas, w, 0x98, &name, font::TEXT);
@@ -337,7 +338,7 @@ impl Screen for ComposeScreen {
                 pen.eng(canvas, GROUP, DISPATCH, 0x140, 0xE0, font::TEXT);
             }
             _ => {
-                pen.window(canvas, LETTER_WINDOW.x, LETTER_WINDOW.y, 0x1C, 0x0D, WINDOW_SET);
+                pen.window(canvas, LETTER_WINDOW.x, LETTER_WINDOW.y, 0x1C, 0x0D, crate::shell::BOX_SET);
                 pen.ok_button(canvas, LETTER_OK.x, LETTER_OK.y, 0);
                 let row = LETTER_BASE + self.kind.byte() as usize - 1;
                 let w = pen.eng(canvas, GROUP, row, 0x30, 0xA8, font::TEXT);
@@ -365,8 +366,8 @@ impl Screen for ComposeScreen {
             }
         }
         let (send, cancel) = self.buttons();
-        self.widget(&pen, canvas, THUMB_UP_FRAME, send, 0);
-        self.widget(&pen, canvas, THUMB_DOWN_FRAME, cancel, 1);
+        self.widget(&pen, canvas, system::THUMB_UP, send, 0);
+        self.widget(&pen, canvas, system::THUMB_DOWN, cancel, 1);
     }
 }
 

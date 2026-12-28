@@ -11,7 +11,7 @@ use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
+use crate::shell::{font, noun, Face, Pen};
 
 /// **`TileInfo_Draw` (`0x0041C208`) for a `0x80` castle tile, and
 /// `TileInfo_DrawCastle` (`0x0041DA2F`) under it.**
@@ -116,7 +116,7 @@ pub(crate) fn draw_castle(
             BODY_X,
             l.y(0x88),
             c.labour[l2_kingdom::tables::JOB_CASTLE_BUILDING],
-            0x26,
+            noun::BUILDER,
             font::TEXT,
         );
         super::super::super::job::castle_status_block(pen, ctx, canvas, c, 8, 0x30, l.row);

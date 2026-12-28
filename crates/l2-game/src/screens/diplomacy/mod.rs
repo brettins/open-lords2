@@ -94,7 +94,6 @@ pub const OK: Rect = Rect::new(0x1A8, 0x1A6, 32, 32);
 /// painter's literals, the identification of 13/14/15 as allied, at-war and
 /// mail is the branch each is drawn under and has not been checked against the
 /// pictures.
-const FACES: &str = "Faces.pl8";
 const ALLIED_ICON: usize = 13;
 const AT_WAR_ICON: usize = 14;
 const MAIL_ICON: usize = 15;

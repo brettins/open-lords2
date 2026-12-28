@@ -39,18 +39,12 @@ pub const COUNTY_CANCEL: Rect = Rect::new(356, 248, 32, 32);
 /// reads `if (id == 1) g_diploGold += 10` — and **66 is minus**.
 pub const PLUS_FRAME: usize = 68;
 pub const MINUS_FRAME: usize = 66;
-pub const THUMB_UP_FRAME: usize = 29;
-pub const THUMB_DOWN_FRAME: usize = 31;
 pub const WIDGET_DIM: i32 = 32;
 
 /// The three windows, `FUN_004093E0(x, y, cols, rows)` from the three painters.
-///
-/// `FUN_004093E0` is `Ui_DrawBoxBorder(**1**, …)` plus `Ui_DrawBoxInterior`
-/// inset a cell, so the border set is 1 on all three.
 pub const GIFT_WINDOW: Rect = Rect::new(0x40, 0xA0, 0x16 * 16, 0x0B * 16);
 pub const LETTER_WINDOW: Rect = Rect::new(0x10, 0x90, 0x1C * 16, 0x0D * 16);
 pub const COUNTY_WINDOW: Rect = Rect::new(0x30, 0x80, 0x18 * 16, 0x0F * 16);
-pub const WINDOW_SET: usize = 1;
 
 pub const GIFT_OK: Rect = Rect::new(0x178, 0x126, 24, 24);
 pub const LETTER_OK: Rect = Rect::new(0x1A8, 0x136, 24, 24);
@@ -69,10 +63,6 @@ pub const REQUEST_BASE: usize = 15;
 pub const REQUEST_PROMPT: usize = 19;
 pub const REQUEST_PICKED: usize = 21;
 pub use crate::shell::COUNTY_NAME_GROUP;
-/// `Ui_DrawCount(value, **0**, …)`, so `L2.eng` group 8 index 0 *"Crown."* or
-/// index 1 *"Crowns."* — the noun the amount is drawn with.
-pub const CROWN_NOUN: usize = 0;
-
 /// `FUN_00417BD3`'s draft box: `Ui_DrawBoxInterior(0x20, 0xC0, 0x1A, 6)` and
 /// `Ui_DrawInsetRect(0x20, 0xC0, 0x1A0, 0x60)` over the top of it, the same
 /// 416 × 96 twice.

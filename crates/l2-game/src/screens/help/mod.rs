@@ -6,6 +6,7 @@
 
 pub mod layout;
 
+use l2_view::chrome::system;
 use l2_view::Canvas;
 
 use self::layout::Row;
@@ -21,9 +22,9 @@ pub const ROWS: usize = 22;
 pub const ROW_H: i32 = 16;
 /// [D] the save box's step is a row of three; ours is three lines.
 pub const STEP: usize = 3;
-/// System.pl8 frames 35/37, the save box's scroll arrows (`SaveLoad_Scroll` 0x00434346).
-pub const UP: (i32, i32, usize) = (528, 72, 35);
-pub const DOWN: (i32, i32, usize) = (528, 104, 37);
+/// The save box's scroll arrows (`SaveLoad_Scroll` 0x00434346).
+pub const UP: (i32, i32, usize) = (528, 72, system::SCROLL_UP);
+pub const DOWN: (i32, i32, usize) = (528, 104, system::SCROLL_DOWN);
 pub const OK: (i32, i32) = (528, 424);
 pub const BACK: Rect = Rect::new(60, 428, 64, 20);
 /// `L2.eng` 11/9, the front end's *"Back"*.

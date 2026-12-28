@@ -20,7 +20,7 @@ fn pinned() {
     );
     assert_eq!(diplomacy::WINDOW_COLS, 0x1C);
     assert_eq!(diplomacy::WINDOW_ROWS, 0x1B);
-    assert_eq!(diplomacy::WINDOW_SET, 1, "FUN_004093E0 is Ui_DrawBoxBorder(1, …)");
+    assert_eq!(l2_game::shell::BOX_SET, 1, "FUN_004093E0 is Ui_DrawBoxBorder(1, …)");
     assert_eq!((diplomacy::OK.x, diplomacy::OK.y), DIPLO_OK_AT);
     assert_eq!(diplomacy::MENU_FRAME, MENU_WIDGET_FRAME, "g_diploWidgets record 0, +4");
     assert_eq!((diplomacy::menu_widget(0).x, diplomacy::menu_widget(0).y), MENU_WIDGET_AT);
@@ -58,13 +58,12 @@ fn pinned() {
         (CONFIRM_AT.0, CONFIRM_AT.1),
     );
     assert_eq!((battlefield::CONFIRM_COLS, battlefield::CONFIRM_ROWS), (CONFIRM_AT.2, CONFIRM_AT.3));
-    assert_eq!(battlefield::BOX_SET, 1);
     assert_eq!((battlefield::CONFIRM_YES.x, battlefield::CONFIRM_YES.y), CONFIRM_YES_AT);
     assert_eq!((battlefield::CONFIRM_NO.x, battlefield::CONFIRM_NO.y), CONFIRM_NO_AT);
-    assert_eq!(battlefield::CONFIRM_YES_FRAME, CONFIRM_YES_FRAME, "g_confirmWidgets record 0");
-    assert_eq!(battlefield::CONFIRM_NO_FRAME, CONFIRM_NO_FRAME, "g_confirmWidgets record 1");
+    assert_eq!(l2_view::chrome::system::THUMB_UP, CONFIRM_YES_FRAME, "g_confirmWidgets record 0");
+    assert_eq!(l2_view::chrome::system::THUMB_DOWN, CONFIRM_NO_FRAME, "g_confirmWidgets record 1");
     assert_ne!(
-        battlefield::CONFIRM_YES_FRAME,
+        l2_view::chrome::system::THUMB_UP,
         OK_FRAME,
         "the yes button is not Ui_OkButton's close corner, which is what this screen drew",
     );
