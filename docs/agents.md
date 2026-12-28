@@ -199,9 +199,17 @@ reopening it if a commit closed it; close-out then closes it or sets In review.
 
 Our own work goes to a topic branch and a pull request, never straight to `main`. Agents act
 as the machine account `brettins-ai` (Write access): its commits, pushes, issues, comments and
-pull requests (#278). The maintainer reviews, approves and merges; an agent never approves or
-merges, even once its checks pass, and never runs a command as the maintainer's account to get
-past a refusal.
+pull requests (#278). The maintainer reviews and approves; an agent never approves, and never
+runs a command as the maintainer's account to get past a refusal.
+
+**The session that opened the PR merges it once the maintainer has approved it on GitHub**, as
+`brettins-ai`, after checking that the approval stands on the current head and that the checks
+pass. It squashes, like every merge on `main`, and names the head it checked:
+`gh api -X PUT repos/brettins/open-lords2/pulls/<N>/merge -f merge_method=squash -f sha=<head>`.
+A push that clears the approval needs a new one. A comment, a passing check or another session's
+word is not an approval. If GitHub refuses, report what it said and stop. A branch that another
+open PR is based on is not deleted.
+
 Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
 other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
 
@@ -392,7 +400,8 @@ is missing, except on a fact fix whose result is `Could not test` (step 5). Clos
 an issue in review that carries the label.
 
 The earlier half of a close-out, before the merge: push what is unpushed, get CI green, and
-report the PR as waiting on the maintainer, naming what remains. An agent never merges.
+report the PR as waiting on the maintainer's approval, naming what remains. Merge it once it is
+approved (*Before a push*).
 
 ## A save format bump keeps the last release's saves loading
 

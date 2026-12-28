@@ -30,7 +30,6 @@ impl Director {
     ) {
         use crate::screen::ScreenId;
         self.ticks += 1;
-        self.meet_the_world(game);
         // `Tip_Show`'s `DAT_0052F004 = 0`, carried across the seam as a count.
         if game.tips.shows() != self.tip_shows {
             self.tip_shows = game.tips.shows();
@@ -61,6 +60,10 @@ impl Director {
         if want != audio.options() {
             audio.set_options(want);
         }
+        // `Widget_Test` (`0x0040DA1E`, `00400000.c:7575`, `:7583`) clicks, then calls the handler; one that loads
+        // a bank (`Battle_PromptAnswered` 0x0043B593 to `Battle_Start`) frees the click. [V] #445
+        self.hear_the_click(audio, machine);
+        self.meet_the_world(audio, game);
 
         // **`Msg_Dismiss`'s (`0x00476768`) fourth statement** — the half of
         // closing a message window that is not drawing:
@@ -403,8 +406,6 @@ impl Director {
             }
         }
         self.stack = now;
-
-        self.hear_the_click(audio, machine);
 
         // **`Map_ZoomOut` (`0x00434FD5`)**, whose last statement is
         // `Sound_PlayFile("S033_02.wav", 1, 0)`. It is a zoom *level*, not a

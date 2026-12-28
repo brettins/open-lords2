@@ -63,6 +63,24 @@ fn a_card_chosen_before_a_fix_joined_it_is_the_card_after_a_reload() {
     assert_eq!(decode(&by_hand), p);
 }
 
+/// #437. Ablation: write `FixesFrom=` off `Experience::of` in `encode`, or drop its arm in `decode`.
+#[test]
+fn enhanced_with_a_view_row_changed_still_gets_a_fix_that_joined_later() {
+    use crate::game::{fixes_are_enhanced, Experience};
+    let mut p = Prefs::default();
+    Experience::Enhanced.apply(&mut p);
+    p.video_scanlines = true;
+    let saved = encode(&p);
+    assert!(saved.contains("\nExperience=Custom") && saved.contains("\nFixesFrom=Enhanced"));
+    let shorter = saved.replace("B2,B3,", "B2,");
+    assert_ne!(shorter, saved);
+    assert_eq!(decode(&shorter), p);
+    p.fixes.set_reproduced(l2_net::Quirk::SplitShortfallGoesUneaten, true);
+    assert!(!fixes_are_enhanced(&p));
+    assert!(encode(&p).contains("\nFixesFrom=Custom"));
+    assert_eq!(decode(&encode(&p)).fixes, p.fixes, "switched off by hand");
+}
+
 /// The shipped `lords2.inf`, 0x468 bytes, is the layout `Kept` cites.
 #[test]
 fn the_shipped_block_holds_the_fields_where_kept_says() {

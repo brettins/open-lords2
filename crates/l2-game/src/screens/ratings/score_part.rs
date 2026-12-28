@@ -7,14 +7,18 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, Face, Pen};
 
 impl Snapshot {
+    pub fn of(troops: [i32; COLUMNS]) -> Snapshot {
+        Snapshot { troops, men: troops.iter().sum() }
+    }
+
     pub fn strength(&self) -> i32 {
         self.troops.iter().zip(STRENGTH_WEIGHT).map(|(n, w)| n * w).sum()
     }
 }
 
-/// **`DAT_0056D5CC`, the skirmish opponent's realm**, written only by
-/// `Skirmish_Setup` (`0x0042B7F7`): `g_localPlayer == 1 ? 2 : 1`. **[V]**, the
-/// one write in the binary.
+/// **`DAT_0056D5CC`, the skirmish opponent's realm**, written by
+/// `Skirmish_Setup` (`0x0042B7F7`): `g_localPlayer == 1 ? 2 : 1`. **[V]** `Save_Read`
+/// (block 215) and the network reads (e.g. `00440000.c:576`) also write it; our skirmishes are local, C245.
 pub fn skirmish_opponent(local: u8) -> u8 {
     if local == 1 {
         2

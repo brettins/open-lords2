@@ -51,10 +51,9 @@ pub fn sow_sacks(
 
 /// Returns the seed and what `Grain_Sow` writes to `+0x1A7` — `None` on the two
 /// early exits, which leave the flag alone. `Grain_LabourEstimate` calls
-/// `Grain_Sow` `population + 1` times a season and every one of those calls
-/// moves the real flag in the original; nothing reads it between the sowing
-/// that sets it and the next season's, so the search here is pure and the
-/// difference is unobservable. **`[D]`**
+/// `Grain_Sow` once, and `population` times more before a sowing; each call can
+/// move the real flag. `FUN_00469D21` (`0x00469D21`, `00460000.c:6303`) reads it at every
+/// season's repaint `[V]`; ours moves it only at the sowing and in `Ration_Apply`'s Winter call, #472. **`[D]`**
 pub fn sow_seed(
     t: &Tables,
     fields_grain: i32,

@@ -13207,6 +13207,14 @@ battle screen itself.
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
 
+**C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
+`Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).
+Ours left them out, so a loaded skirmish counted from empty armies: "Killed" was negative and both scores were wrong. `save/skirmish.rs` writes the side and both armies while a skirmish runs (`l2_game::save::VERSION` 14); the opponent follows from the player (`skirmish_opponent`).
+`[D]` ours: a version 12 or 13 save never held the starting armies, so its sheet counts from the men standing in the save.
+`Score_Defaults` (`0x0042D179`) fills the score table once, in `App_WinMain` (`00400000.c:8249`), and no save block holds it `[V]`; our load builds a fresh `Game`, so `BattlefieldScreen::settle` fills it before the score goes in.
+Left alone: an original `.sav` made in a skirmish still loads as a campaign battle (`saved_battle::resume` does not read `DAT_0057A0F0`, block 201); no such save was at hand.
+Tests: `tests/save/skirmish.rs`, each ablated.
+
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
 `FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from
@@ -13363,6 +13371,19 @@ Edge scroll and W/A/S/D pan step on `Map_ScrollThrottle`'s interval (`0x004BBBE3
 tick, as the original. A battle frame at 3840 x 1920 still costs more than a 240 Hz frame: the
 field is repainted whole each time; a cached field layer is #237.
 
+**C334 — A route never climbs to level 5 from below 4, and a man's step asks for the pot, then his route, then his target (#438).**
+Five leftovers of the #399 and #400 reviews, each read off the decompilation:
+`Path_Search` (`0x0047095E`), `Path_LineIsClear` (`0x004710F2`) and `Path_Extract` (`0x00472392`) compare two levels and allow a difference of 1 `[V]`. Only the step has the exception for level 5 (`Cell_TryEnter`, `0x00490A44`) `[V]`. `Grid::step_allowed` had it too, so a route could be planned up a cliff.
+`Path_Extract` answers 0 for a cell the search did not reach and 150 for a route of 150 waypoints, and only the 0 adds to `barred` (`00480000.c:6544-6558`) `[V]`. C330 fixed this; the 150 has its own test.
+It also answers 150 for a cell beside the man (`00470000.c:1052-1054`) `[V]`. Any man gets no route and waits 100 frames; C330 covered diggers alone.
+`BattleMan_Step` (`0x0048F1DD`) asks `Melee_AdjacentEnemyDir` before it sees that a man has arrived (`00480000.c:6416-6430`, `:6601`) `[V]`, so a man who arrives beside a pot of oil strikes it. A man already idle does not: `BattleMan_StateIdle` (`0x004832EA`) never calls the step `[V]`. We carry no walking state, so idle is read as on his target, no crossing just ended and no route `[I]`.
+`BattleMan_StateCloseToAttack` (`0x00484BF9`, `00480000.c:1999-2010`) gives an archer with nothing left to shoot his own cell as target and runs the step, which follows a route before it looks at the target `[V]`. He walks his route to its end, spends it, and is idle on the next frame. Ours stood him at once with the route still held.
+In that state the step returns on the frame a crossing ends, before it decides (`noInterrupt`, `00480000.c:6404`) `[V]`; ours decided on that frame.
+The first step after an order sees no neighbour: `Formation_SendFigure` sets figure `+0x18D` (`:3920`), `Melee_AdjacentEnemyDir` answers 8 while it is set (`00490000.c:2959`) and the step clears it (`00480000.c:6420`) `[V]`. `Fighter::just_ordered` holds it, in bit 7 of the `polar` byte, so an older save reads 0. Only the pot check reads it.
+AI sieges of the shipped castles, 60 seeds of 60,000 frames for each of levels 0 to 4 with catapults and with towers, 400 men, two rams and two engines against an AI's 150 men and 3 pots (not C330's armies, so not its counts). Levels 0 to 2: all 360 taken, before and after. Castles taken at level 3 and 4, before and after: catapults 50 and 44, now 52 and 59; towers 48 and 35, now 48 and 45. Sieges with no end: 52 before, 21 now. The counts do not show which change did what.
+Left alone, each outside #438: ours clears `barred` when a route is found, the original when a step begins (`00480000.c:6582`) `[V]`. An enemy man beside a man just ordered is still met on that first step `[D]`; the original looks past him, which decides how men leave a melee. A siege engine in state 12 decides on its landing frame `[D]`; the original's step returns on that frame (`00480000.c:1880`).
+Tests: `runner/movement/tests_step_order.rs`, `pathfind/tests_part.rs`, `pathfind/tests_extract.rs`, each ablated.
+
 **C313 — Escape over an open yes/no box answers it No. Ours; the original locks.** Superseded by C316: this is now the fixed setting.
 Issue #284; the maintainer: *"if I hit escape multiple times it will "stack" exit the game dialogs
 instead of just closing the one open (or doing nothing after the first escape)"*. **The original
@@ -13424,7 +13445,10 @@ does, where ours refused in silence; `Army_Starve` (`0x004ACE5E`)'s fifth season
 (`0x004AC6FE`) and `Army_RecountCountyTroops` (`0x004AD6C0`), so the band of an army that dies in
 battle, a mutiny, starvation, a merge or with nowhere to stand is free for hire again, where ours
 kept it out of play for the rest of the game; the band table is passed wherever `ArmyNames` is.
-That exposes the original's B309, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added:
+That exposes the original's B309, reproduced behind `Quirk::MergeFreesMercenaryBand`.
+Correction (#295): `auto_resolve` still dropped the loser's band without freeing it; it now
+releases a band that has men, as `Battle_AutoResolve` (`0x004AAD07`) does `[V]`.
+Added:
 `step_out` skips `FUN_004A60B9`'s repeat `+0x1BC = 0` (docs/bugs.md N310); a computer lord's
 `FUN_004A60B9` sortie that asks ends the frame before the unit sweep, where `0x004B99C0` runs
 `Turn_Tick` and the sweep (`0x004650B0`) in one tick and the sweep stops only on `DAT_0050a49e`,
@@ -13502,11 +13526,17 @@ prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs in
 player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
 "In use" is read off the prefs, so over a loaded save it names the player's choice, not that
 save's rules.
-**A fix joining Enhanced does not strand the player who chose it** (#404). `prefs.ini` also writes
-`Experience=` (the card the rows read as when saved, or `Custom`). `game::carry_forward` runs at load: a
-file naming Enhanced whose list is within today's gets today's; `Custom` is left alone; a file from before the key
-is brought up only when its list is exactly one of the three Enhanced lists `main` wrote before the key (`PAST_ENHANCED`, 2026-12-22 to 2026-12-24).
-`[D]` A fix switched off by hand on one of the first two lists is lost: the file cannot tell it from the list. A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more, for a file with the key or with one of the three lists.
+**A fix joining Enhanced does not strand the player who chose it** (#404, #437). `prefs.ini` also writes
+`Experience=` (the card the rows read as when saved, or `Custom`) and `FixesFrom=` (`Enhanced` when the fix list
+alone was Enhanced's when saved, or `Custom`). `game::carry_forward` runs at load: a list saved as Enhanced's and
+within today's gets today's, whatever the view rows and the controls say, and only the fixes are written.
+`FixesFrom=Custom` is left alone. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
+With `Experience=Custom` or no `Experience=`, the list is taken as Enhanced's only when it is exactly one of the three
+in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a view row or the controls differ from Enhanced's too.
+`[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
+switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
+was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
+A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
@@ -13660,15 +13690,11 @@ The counts do not show which change did what. Many seeds replay the same siege (
 The 18 sieges with no end, over all four rows, stop one way: the approach score reaches 16 or more and the ditch before the gate is still not cleared. From 16, `Order_ToBreachOrStaging` (`0x0048CE81`) and `Order_ToSiegeStaging` (`0x0048D013`) send the men on foot to a staging point and give no more digging orders, and water refuses an engine's step (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. From reading that code, the original would stand still in the same position too; it was not run, and whether its sieges reach that position, or how often, is not known `[I]`.
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
 
-**C334 — A route never climbs to level 5 from below 4, and a man's step asks for the pot, then his route, then his target (#438).**
-Five leftovers of the #399 and #400 reviews, each read off the decompilation:
-`Path_Search` (`0x0047095E`), `Path_LineIsClear` (`0x004710F2`) and `Path_Extract` (`0x00472392`) compare two levels and allow a difference of 1 `[V]`. Only the step has the exception for level 5 (`Cell_TryEnter`, `0x00490A44`) `[V]`. `Grid::step_allowed` had it too, so a route could be planned up a cliff.
-`Path_Extract` answers 0 for a cell the search did not reach and 150 for a route of 150 waypoints, and only the 0 adds to `barred` (`00480000.c:6544-6558`) `[V]`. C330 fixed this; the 150 has its own test.
-It also answers 150 for a cell beside the man (`00470000.c:1052-1054`) `[V]`. Any man gets no route and waits 100 frames; C330 covered diggers alone.
-`BattleMan_Step` (`0x0048F1DD`) asks `Melee_AdjacentEnemyDir` before it sees that a man has arrived (`00480000.c:6416-6430`, `:6601`) `[V]`, so a man who arrives beside a pot of oil strikes it. A man already idle does not: `BattleMan_StateIdle` (`0x004832EA`) never calls the step `[V]`. We carry no walking state, so idle is read as on his target, no crossing just ended and no route `[I]`.
-`BattleMan_StateCloseToAttack` (`0x00484BF9`, `00480000.c:1999-2010`) gives an archer with nothing left to shoot his own cell as target and runs the step, which follows a route before it looks at the target `[V]`. He walks his route to its end, spends it, and is idle on the next frame. Ours stood him at once with the route still held.
-In that state the step returns on the frame a crossing ends, before it decides (`noInterrupt`, `00480000.c:6404`) `[V]`; ours decided on that frame.
-The first step after an order sees no neighbour: `Formation_SendFigure` sets figure `+0x18D` (`:3920`), `Melee_AdjacentEnemyDir` answers 8 while it is set (`00490000.c:2959`) and the step clears it (`00480000.c:6420`) `[V]`. `Fighter::just_ordered` holds it, in bit 7 of the `polar` byte, so an older save reads 0. Only the pot check reads it.
-AI sieges of the shipped castles, 60 seeds of 60,000 frames for each of levels 0 to 4 with catapults and with towers, 400 men, two rams and two engines against an AI's 150 men and 3 pots (not C330's armies, so not its counts). Levels 0 to 2: all 360 taken, before and after. Castles taken at level 3 and 4, before and after: catapults 50 and 44, now 52 and 59; towers 48 and 35, now 48 and 45. Sieges with no end: 52 before, 21 now. The counts do not show which change did what.
-Left alone, each outside #438: ours clears `barred` when a route is found, the original when a step begins (`00480000.c:6582`) `[V]`. An enemy man beside a man just ordered is still met on that first step `[D]`; the original looks past him, which decides how men leave a melee. A siege engine in state 12 decides on its landing frame `[D]`; the original's step returns on that frame (`00480000.c:1880`).
-Tests: `runner/movement/tests_step_order.rs`, `pathfind/tests_part.rs`, `pathfind/tests_extract.rs`, each ablated.
+**C331 — Raising or disbanding an army deals the county's jobs again at once (#451).**
+`Army_Create` (`0x004A9A9A`, `004a0000.c:4121-4149`) takes the men out of the county, hires the band and recounts the troops, then runs `Labour_Allocate` (`0x0044F6E7`), `Ration_Apply` (`0x0044DF5F`) and `County_RefreshEstimates` (`0x004485A5`) twice, and charges the happiness after them `[V]`.
+`Army_Disband` (`0x00438681`) adds the men to the population and to the idle, runs `County_RefreshEstimates` once, destroys the army, which recounts the troops, then runs the same three twice `[V]`. `Army_Create` and `Army_Disband` run these on every path, so the AI's levies, a county's defence and the starting garrison go through it too.
+Ours did none of it, so the jobs still added up to the people before the levy until the season turned. `labour::redeal` is the three calls; `County_MakeIndependent` (`0x004AC3C6`) and the start counties use it as well. For a county going independent ours had run `ration::apply`, which also writes the season's eaten food (`+0x18C`, `+0x190`); that is `Ration_ApplyAll` (`0x0044BF04`), not `Ration_Apply`, so it calls `ration::preview` now `[V]`.
+`Army_RecountCountyTroops` (`0x004AD6C0`, `004a0000.c:5649-5653`) ends with `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` on every county, handed `g_seasonNext` `[V]`. `labour::recount_troops` is that, for the levy, the disband and the season's own pass, which had handed the ration the current season. Both estimates also write the grain and cattle forecasts, so a neighbour's change with the levy: `land::grain_estimate` and `land::herd_estimate` hold the limits and the forecasts together, for the recount, `County_RefreshEstimates`, `County_Reset` and the season ticks `[V]`. Left out is the sowing flag (`+0x1A7`) that `Grain_LabourEstimate` also moves: #472. Seven other calls of the count still skip that tail `[D]`, not yet ported: the follow-up issue #461.
+`Castle_BuildTick` (`0x004508DE`, `00450000.c:349-364`) raises a new castle's free garrison before it clears `castleDegraded` and the builders' share `[V]`; ours cleared them first, which mattered once the garrison dealt jobs.
+`Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
+Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.

@@ -271,6 +271,7 @@ impl Kingdom {
             )
         };
         if county == 0 {
+            let restore = self.restore();
             let Kingdom { tables, counties, realms, campaign, options, .. } = self;
             let _ = crate::divide::disband(
                 tables,
@@ -281,6 +282,8 @@ impl Kingdom {
                 &mut campaign.mercenaries,
                 unit,
                 options.difficulty,
+                &campaign.map,
+                restore,
             );
             report.disbanded.push(unit);
             return true;

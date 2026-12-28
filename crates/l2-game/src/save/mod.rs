@@ -1,6 +1,7 @@
 
 mod battle;
 mod codec;
+mod skirmish;
 use codec::*;
 pub(crate) use codec::{decode_report, encode_report};
 
@@ -20,7 +21,7 @@ use crate::screens::setup::MAP_COUNT;
 
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
-pub const VERSION: u32 = 13;
+pub const VERSION: u32 = 14;
 
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
@@ -140,6 +141,7 @@ pub fn encode_anonymous(game: &Game) -> Vec<u8> {
 fn seal(game: &Game, owners: &[(u8, crate::net::InstallId)], kingdom: Vec<u8>) -> Vec<u8> {
     let mut prefix = Canonical::recording();
     encode_prefix(game, owners, &mut prefix);
+    skirmish::encode(game, &mut prefix);
     let prefix = prefix.finish().bytes.expect("a recording encoder keeps its bytes");
 
     let mut out = Vec::with_capacity(HEADER_LEN + prefix.len() + kingdom.len() + 8);
@@ -175,6 +177,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
 
     let mut reader = Reader::new(&body[..header.prefix_len]);
     let mut game = decode_prefix(&mut reader, kingdom, header.version)?;
+    skirmish::decode(&mut reader, &mut game, header.version)?;
     reader.finish()?;
     if world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < 38) {
         offers_from_the_queue(&mut game);

@@ -309,34 +309,13 @@ impl Game {
             happiness_cost,
             year: k.year,
         };
-        let id = l2_kingdom::levy::create_army(
-            &k.tables,
-            &k.campaign.map,
-            &mut k.counties,
-            &mut k.realms,
-            &mut k.campaign.units,
-            &mut k.campaign.names,
-            basket,
-            muster,
-            &mut k.campaign.explored,
-        )?;
-        if let Some(band) = hire {
-            let k = &mut self.kingdom;
-            let l2_kingdom::Kingdom { counties, realms, campaign, .. } = k;
-            campaign.mercenaries.hire(&mut campaign.units, counties, realms, id, band);
-            // #291, `Army_Create` (`0x004A9A9A`, `004a0000.c:4131`): `Mercenary_Hire` (`0x004AC7F3`),
-            // then `Army_RecountCountyTroops` (`0x004AD6C0`). [V] order read in the decompilation.
-            // [D] `create_army` has already recounted once; the original recounts only here.
-            campaign.units.recount_county_troops(counties, realms);
-            l2_kingdom::unit::refresh_wages(
-                &k.tables,
-                &mut k.campaign.units,
-                &mut k.realms,
-                self.player,
-                0,
-            );
-        }
-        Ok(id)
+        let restore = k.restore();
+        let l2_kingdom::Kingdom { tables, counties, realms, campaign, .. } = k;
+        let l2_kingdom::kingdom::Campaign { units, map, mercenaries, names, explored, .. } = campaign;
+        let hire = hire.map(|band| (mercenaries, band));
+        l2_kingdom::levy::create_army(
+            tables, map, counties, realms, units, names, basket, muster, hire, explored, restore,
+        )
     }
 
     /// [D] #160: `FUN_00435B4D` (`0x00435B4D`) takes these from its screen; a peer could send any.
@@ -376,11 +355,11 @@ impl Game {
             return Err(l2_kingdom::DisbandRefusal::NotAnArmy);
         }
         let k = &mut self.kingdom;
-        let difficulty = k.options.difficulty;
+        let (difficulty, restore) = (k.options.difficulty, k.restore());
         let l2_kingdom::Kingdom { tables, counties, realms, campaign, .. } = k;
-        let l2_kingdom::kingdom::Campaign { units, mercenaries, names, .. } = campaign;
+        let l2_kingdom::kingdom::Campaign { units, map, mercenaries, names, .. } = campaign;
         l2_kingdom::divide::disband(
-            tables, counties, realms, units, names, mercenaries, army, difficulty,
+            tables, counties, realms, units, names, mercenaries, army, difficulty, map, restore,
         )
     }
 

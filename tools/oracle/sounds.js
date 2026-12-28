@@ -44,7 +44,7 @@ const DECOMP = corpus();
 const PRIMITIVES = [
   ['Sound_PlaySlot', '0x00426120', 'bank', 'drops the request if that buffer is still playing'],
   ['FUN_004262cf', '0x004262CF', 'bank', 'a 28-byte thunk that forwards to Sound_PlaySlot'],
-  ['Sound_RestartSlot', '0x00426216', 'bank', 'rewinds and plays regardless'],
+  ['Sound_RestartSlot', '0x00426216', 'bank', 'Stop then Play, busy or not'],
   ['Sound_PlayFile', '0x00427990', 'file', 'one-shot by name; arg 2 picks the speech or effects flag'],
   ['Msg_PlayVoice', '0x004B35C1', 'voice', 'an L2.eng group to a filename, then Sound_PlayFile'],
   ['Sound_PlayTroopCry', '0x00499CB1', 'cry', '11 x 4 x 4, then Sound_PlayFile'],
