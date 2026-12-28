@@ -25,18 +25,23 @@ use crate::unit::{
 /// works, and it is the same two clauses in the same order. `[V]`
 pub fn disband_county(counties: &[County; MAX_COUNTIES], units: &Units, army: usize) -> Option<u8> {
     let unit = units.get(army).filter(|u| u.kind == UnitKind::Army)?;
-    let owned = |c: u8| counties.get(c as usize).is_some_and(|county| county.owner == unit.owner);
-    if owned(unit.home_county) {
-        Some(unit.home_county)
-    } else if owned(unit.county) {
-        Some(unit.county)
-    } else {
-        None
-    }
+    Some(receiving_county(counties, unit)).filter(|&c| owns(counties, unit, c))
+}
+
+/// `Army_Disband` `00430000.c:4571-4574`: the home county, else the one stood in, whoever owns it. `[V]`
+fn receiving_county(counties: &[County; MAX_COUNTIES], unit: &Unit) -> u8 {
+    if owns(counties, unit, unit.home_county) { unit.home_county } else { unit.county }
+}
+
+fn owns(counties: &[County; MAX_COUNTIES], unit: &Unit, county: u8) -> bool {
+    counties.get(county as usize).is_some_and(|c| c.owner == unit.owner)
 }
 
 /// **`Army_Disband` (`0x00438681`)** — the army goes home and stops being an
 /// army. His county's estimates run once before the army is gone, then its labour, ration and estimates twice. `[V]`
+///
+/// `None` only when `army` is not an army: `Army_Disband` has no refusal `[V]`. The player's
+/// refusal is [`disband_county`].
 #[allow(clippy::too_many_arguments)]
 pub fn disband(
     t: &Tables,
@@ -49,11 +54,8 @@ pub fn disband(
     difficulty: u8,
     map: &CampaignMap,
     restore: crate::conquest::Restore,
-) -> Result<(u8, i32), DisbandRefusal> {
-    if units.get(army).filter(|u| u.kind == UnitKind::Army).is_none() {
-        return Err(DisbandRefusal::NotAnArmy);
-    }
-    let county = disband_county(counties, units, army).ok_or(DisbandRefusal::NowhereToGo)?;
+) -> Option<(u8, i32)> {
+    let county = receiving_county(counties, units.get(army).filter(|u| u.kind == UnitKind::Army)?);
     bands.release(units, army);
 
     let unit = units.get(army).expect("still an army").clone();
@@ -78,7 +80,7 @@ pub fn disband(
     for _ in 0..2 {
         crate::labour::redeal(t, counties, realms, map, county as usize, restore);
     }
-    Ok((county, men))
+    Some((county, men))
 }
 
 pub fn has_room(units: &Units) -> bool {

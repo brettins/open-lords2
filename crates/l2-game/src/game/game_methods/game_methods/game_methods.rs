@@ -358,9 +358,15 @@ impl Game {
         let (difficulty, restore) = (k.options.difficulty, k.restore());
         let l2_kingdom::Kingdom { tables, counties, realms, campaign, .. } = k;
         let l2_kingdom::kingdom::Campaign { units, map, mercenaries, names, .. } = campaign;
+        // `00430000.c:4080-4084`: the button's test, which `Army_Disband` does not repeat [V].
+        // [D] #160: a network order is tested again when it falls due, since a peer could send any disband;
+        // `NetAct_DisbandArmy` (`0x00447D9D`) has no test.
+        l2_kingdom::divide::disband_county(counties, units, army)
+            .ok_or(l2_kingdom::DisbandRefusal::NowhereToGo)?;
         l2_kingdom::divide::disband(
             tables, counties, realms, units, names, mercenaries, army, difficulty, map, restore,
         )
+        .ok_or(l2_kingdom::DisbandRefusal::NotAnArmy)
     }
 
     pub fn select(&mut self, id: u8) -> bool {
