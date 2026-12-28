@@ -159,9 +159,9 @@ impl BattleRunner {
                     // `00460000.c:8262-8296`) takes the first slot with
                     // `owner == 0` and writes twelve fields, `+0x11` not
                     // among them, so a recycled slot keeps the old horse
-                    // frame. Harmless — the first walk, stand or strike
-                    // tick overwrites it before any state-9 read.
-                    horse_frame: 0,
+                    // frame until the first tick. Ours stands the horse
+                    // under its rider: a frame drawn before that tick shows it.
+                    horse_frame: if troop == Troop::Knights { facing * super::anim::HORSE_POSES } else { 0 },
                     path: Vec::new(),
                     barred: 0,
                     hold: 0,

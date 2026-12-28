@@ -79,6 +79,7 @@ impl BattleRunner {
                     self.occupant[cell] = None;
                 }
                 self.fighters[i].anim = Motion::Dying;
+                self.fighters[i].still_horse();
                 self.fighters[i].phase = 0;
                 self.fighters[i].path.clear();
             }

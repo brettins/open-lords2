@@ -1,5 +1,6 @@
 #![allow(unused_imports)]
 use super::*;
+use l2_formats::skr::markers;
 
 
 
@@ -293,19 +294,19 @@ pub fn build_with_ids(layer: &[u8], seed: u32) -> Battlefield {
             terrain[i] = match src[i] {
                 0x00 => id::OPEN,
                 0x02 => id::OBSTACLE,
-                0x10 => id::BRIDGE_NEAR,
-                0x14 => id::BRIDGE_FAR,
-                0x12 => {
+                markers::BRIDGE_HEAD => id::BRIDGE_NEAR,
+                markers::BRIDGE_END => id::BRIDGE_FAR,
+                markers::BRIDGE_SPAN => {
                     for step in [DIM, 2 * DIM] {
-                        if i + step < CELLS && src[i + step] == 0x10 {
-                            src[i + step] = 0x14;
+                        if i + step < CELLS && src[i + step] == markers::BRIDGE_HEAD {
+                            src[i + step] = markers::BRIDGE_END;
                         }
                     }
                     id::BRIDGE_SPAN
                 }
                 0x09 => id::WATER,
-                0x04 => id::MARKER_SIDE0,
-                0x0F => id::MARKER_SIDE4,
+                markers::SIDE0 => id::MARKER_SIDE0,
+                markers::SIDE4 => id::MARKER_SIDE4,
                 0x20 => id::ROCKS,
                 0x50 => id::UNUSED6,
                 0x0A => id::WOODLAND,

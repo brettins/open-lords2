@@ -70,7 +70,6 @@ pub fn sprite_file(colour: Colour, troop: Troop) -> Option<String> {
 }
 
 pub const HORSE_FILE: &str = "A2_horse.pl8";
-pub const HORSE_POSES: u8 = 6;
 
 /// Poses per facing. **[V]** from the animation handlers, and cross-checked
 /// against every shipped sheet — see the module docs.
@@ -228,7 +227,7 @@ pub fn frame(troop: Troop, anim: Anim, facing: u8, pose: impl Into<Pose>) -> usi
         // `Anim_WalkA2` (`00480000.c:2896`) and `Anim_StandA2` (`2873`) have
         // their own, much shorter knight arm: the **rider** frame is the bare
         // facing 0 … 7 and the cadence goes on the horse sheet
-        // ([`horse_frame`]). Ours put walk and stand on the strike formula, so
+        // (`Fighter::horse_frame`). Ours put walk and stand on the strike formula, so
         // a riding knight's body flickered through the swing.
         let base = knight_base(facing, facing) as usize;
         return match anim {
@@ -302,20 +301,6 @@ fn knight_base(body: usize, target: usize) -> u8 {
         }
     }
     0
-}
-
-/// `horseFrame = |dirc| * 6 + (animPhase >> 2)` in `Anim_WalkA2`
-/// (`0x00486D83`, `00480000.c:2762`), over that handler's 24-tick loop — so
-/// the six poses are exactly covered. `Anim_StandA2` (`0x004872AE`) and
-/// `Anim_StrikeA2` write `|dirc| * 6` with no phase term: a standing or
-/// swinging knight sits a still horse. **[V]**
-pub fn horse_frame(facing: u8, anim: Anim, phase: u8) -> usize {
-    let facing = (facing % FACINGS as u8) as usize;
-    let step = match anim {
-        Anim::Walking => ((phase % 24) / 4) as usize,
-        _ => 0,
-    };
-    facing * HORSE_POSES as usize + step
 }
 
 /// `BattleFigure_Draw` adds `g_walkOffset32[facing][walking]` to the cell's

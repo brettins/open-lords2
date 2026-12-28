@@ -142,17 +142,19 @@ impl<'a> Skr<'a> {
         Ok(g.iter().enumerate().all(|(i, &b)| {
             let (x, y) = (i % GRID_DIM, i / GRID_DIM);
             match (x, y) {
-                (40, 20) => b == markers::ATTACKER,
-                (40, 60) => b == markers::DEFENDER,
+                (40, 20) => b == markers::SIDE0,
+                (40, 60) => b == markers::SIDE4,
                 _ => b == 0,
             }
         }))
     }
 }
 
+/// The raster bytes all three field builders test in the one buffer they read their file into,
+/// `DAT_004EABEC` (`00470000.c:4602`-`4605`, `:4890`-`4893`, `:5409`-`5444`). `[V]`
 pub mod markers {
-    pub const ATTACKER: u8 = 0x04;
-    pub const DEFENDER: u8 = 0x0F;
+    pub const SIDE0: u8 = 0x04;
+    pub const SIDE4: u8 = 0x0F;
     pub const BRIDGE_HEAD: u8 = 0x10;
     pub const BRIDGE_SPAN: u8 = 0x12;
     pub const BRIDGE_END: u8 = 0x14;
@@ -180,8 +182,8 @@ mod tests {
         let mut v = vec![0u8; FILE_LEN];
         for m in 0..MAP_COUNT {
             let g = TERRAIN_ORIGIN + m * TERRAIN_STRIDE;
-            v[g + 20 * GRID_DIM + 40] = markers::ATTACKER;
-            v[g + 60 * GRID_DIM + 40] = markers::DEFENDER;
+            v[g + 20 * GRID_DIM + 40] = markers::SIDE0;
+            v[g + 60 * GRID_DIM + 40] = markers::SIDE4;
         }
         v
     }
@@ -218,8 +220,8 @@ mod tests {
         let skr = Skr::parse(&v).unwrap();
         for m in 0..MAP_COUNT {
             assert!(skr.is_blank(m).unwrap(), "map {m} should read as blank");
-            assert_eq!(skr.terrain_at(m, 40, 20).unwrap(), markers::ATTACKER);
-            assert_eq!(skr.terrain_at(m, 40, 60).unwrap(), markers::DEFENDER);
+            assert_eq!(skr.terrain_at(m, 40, 20).unwrap(), markers::SIDE0);
+            assert_eq!(skr.terrain_at(m, 40, 60).unwrap(), markers::SIDE4);
         }
 
         let mut dirty = v.clone();

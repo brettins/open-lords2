@@ -20,6 +20,19 @@ use crate::{Motion, Role};
 /// `FUN_0048895E` `00480000.c:3430-3431`: the ram's `animPhase` ceiling, `0x8F`.
 pub const RAM_BEAM_TOP: u8 = 0x8F;
 
+/// `A2_horse.pl8` holds six poses a facing: `|dirc| * 6`, `00480000.c:2762`.
+pub const HORSE_POSES: u8 = 6;
+
+impl super::Fighter {
+    /// `horseFrame` (`+0x11`) `= |dirc| * 6`, the knight arm of `Anim_StandA2` (`00480000.c:2900`)
+    /// and `Anim_StrikeA2` (`:2574`). `Anim_CollapseA2` (`0x00487CE4`) stands a dead knight. `[V]`
+    pub(super) fn still_horse(&mut self) {
+        if self.troop.index() == 6 {
+            self.horse_frame = (self.facing % 8) * HORSE_POSES;
+        }
+    }
+}
+
 impl BattleRunner {
     /// `Anim_StandA2` (`0x004872AE`) — **stand, and fidget.**
     ///
@@ -57,9 +70,7 @@ impl BattleRunner {
         // `00480000.c:2900-2904`, after the fidget: the knight arm writes the
         // body `+0x10` as the bare `|dirc|` and the horse `+0x11` as
         // `|dirc| * 6` — no phase term, so a standing knight's horse stands.
-        if f.troop.index() == 6 {
-            f.horse_frame = (f.facing % 8) * 6;
-        }
+        f.still_horse();
     }
 
     /// `Anim_WalkA2` (`0x00486D83`) — **march**, poses 0 … 5, one every four
@@ -92,7 +103,7 @@ impl BattleRunner {
             // `00480000.c:2761-2768`: the knight arm's horse `+0x11` is
             // `|dirc| * 6 + animPhase >> 2`, read after the step at `2756`.
             if f.troop.index() == 6 {
-                f.horse_frame = (f.facing % 8) * 6 + (f.phase >> 2);
+                f.horse_frame = (f.facing % 8) * HORSE_POSES + (f.phase >> 2);
             }
         } else if f.troop.index() == 10 {
             // `FUN_00488436` (`00480000.c:3327`): the siege walk steps the oil pot's
@@ -129,9 +140,7 @@ impl BattleRunner {
         // term. `[D]`: the arm first rotates `dirc` itself over `DAT_004D9C30`
         // (`2542-2563`), and that table is `l2_view`'s `KNIGHT_FRAMES`, so we
         // write the unrotated `dirc`.
-        if f.troop.index() == 6 {
-            f.horse_frame = (f.facing % 8) * 6;
-        }
+        f.still_horse();
         f.facing_drawn = facing % 8;
         if swinging {
             // `animPhase += 1; if (0x27 < animPhase) animPhase = 0` (`00480000.c:2510`):

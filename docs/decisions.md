@@ -13149,6 +13149,8 @@ every other box over the map; the maintainer chose that. `[V]` as `screens/job/m
 `Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames` `[V]`; an unnamed lord there now reads `L2.eng` group 7, not `REALM n`, by our own fallback (C189) `[D]`. The offence amounts and the merchant walk-through guard were equal and now have one owner each.
 The corner OK is three `Ui_OkButton` calls in three painters (`0x0041593B`, `0x00415FB7`, `0x00419789`), so three facts; each constant names its own.
 Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, whose files #475 changes.
+The battle rows, first part: `pct_of` lives in `l2-net`, the one crate `l2-sim` and `l2-kingdom` share, so `l2-sim`'s wraps too. The three field builders read their file into one buffer, `DAT_004EABEC`, so the `.skr` and castle markers are one set of bytes `[V]`.
+A knight's horse stands on its first pose and walks through six; `Anim_CollapseA2` (`0x00487CE4`) stands it as he falls `[V]`. The figure holds that frame and the view only draws it.
 Tests: `math::tests`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
 
 **C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**

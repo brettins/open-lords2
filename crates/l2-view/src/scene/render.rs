@@ -142,17 +142,9 @@ pub fn draw_figures(
         // the same clip.
         if f.troop == Troop::Knights {
             if let Some(horse) = &assets.horse {
-                // **A shovelling knight's horse is held.** `Anim_DyingA2`
-                // (`0x00487908`) returns for `troopType` 6 at
-                // `00480000.c:3004-3006` before writing `horseFrame` (`+0x11`),
-                // so the painter draws the byte the last walk, stand or strike
-                // tick left — `Fighter::horse_frame`, not a fresh pose. Ours
-                // recomputed it and stood the horse up mid-dig.
-                let pose = match f.anim {
-                    Anim::Shovelling => f.horse_frame as usize,
-                    _ => figures::horse_frame(f.facing, f.anim, f.phase),
-                };
-                if let Some(frame) = horse.frame(pose) {
+                // `FUN_004BE4DF` draws the stored byte, `horseFrame` `+0x11` (004b0000.c:9094); a digging
+                // knight's is held, `Anim_DyingA2` (`0x00487908`) returning before it writes one [V].
+                if let Some(frame) = horse.frame(f.horse_frame as usize) {
                     let w = frame.width as i32;
                     canvas.blit_clipped(
                         &frame,
