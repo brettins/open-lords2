@@ -893,7 +893,8 @@ BattleMan_Step(1)) Anim_Walk();`, finishing the crossing before it strikes. **[V
 Direction each cell:
 
 1. `Melee_AdjacentEnemyDir` — if an enemy figure stands in one of the eight neighbours **at
-   the same elevation**, go for it and stop moving.
+   the same elevation**, go for it and stop moving. The first in facing order is taken, siege
+   engines count, and a man on the outermost row or column finds nobody `[V]` (C353).
 2. otherwise `BattleMan_NextPathDir` if the figure is *on route*, else `Dir_FromDelta`
    straight at `tg x, tg y`.
 3. `BattleMan_TryStepDir` → `Cell_TryEnter`, which returns 1 free, 0 blocked by a friendly
@@ -3071,9 +3072,9 @@ count on it; we accepted it until #9. The elevation split is the original's.
 
 ### 17.8 Found here and not built
 
-* **Men attack siege engines in the original.** The 999 arm engages *any* enemy figure a walker
-  steps at — tower, ram, catapult — and `Melee_Tick` then damages it. `melee::engage` refuses every
-  engine. Only the oil half of that is reproduced.
+* ~~**Men attack siege engines in the original.**~~ **Built**, C353: the 999 arm engages *any* enemy
+  figure a walker steps at, and the scan before it counts engines. An engine's `0x80` cells keep men
+  from reaching one.
 * ~~**Rams and catapults still step as one cell.**~~ **Built**, issue 239: every engine takes
   `Cell_TryEnterEngine`'s leading edge, and a ram's 6 (a wall or a raised bridge in the edge) is
   the battering, from two cells off. A one-cell ram drove into the gap beside the keep and its

@@ -24,6 +24,9 @@ mod tests_detour;
 #[cfg(test)]
 #[path = "tests_step_order.rs"]
 mod tests_step_order;
+#[cfg(test)]
+#[path = "tests_notice.rs"]
+mod tests_notice;
 
 impl BattleRunner {
     pub(crate) fn next_step(&self, i: usize) -> Option<Pos> {
@@ -173,30 +176,27 @@ impl BattleRunner {
         }
     }
 
-    /// `Melee_AdjacentEnemyDir` (`0x004972F9`) reduced to the question
-    /// [`Self::step_one`] asks of it: **is the first enemy it would step at a
-    /// pot of oil?** Eight neighbours in facing order, an enemy by owner, at
-    /// the figure's own height, and not within a cell of the field's edge.
-    pub(crate) fn adjacent_oil(&self, i: usize) -> Option<usize> {
+    /// `Melee_AdjacentEnemyDir` (`0x004972F9`, `00490000.c:2959-2966`): the eight neighbours in facing order
+    /// (`g_cellNeighbourOffsets` `0x004D8588`), an enemy by owner at the man's own height, nobody when the man
+    /// is on the field's edge. No test of troop type; `+0x18D` is the callers'. `[V]`
+    fn enemies_beside(&self, i: usize) -> impl Iterator<Item = usize> + '_ {
         let f = &self.fighters[i];
         let (x, y) = (f.x as i32, f.y as i32);
-        if x < 1 || y < 1 || x >= DIM as i32 - 1 || y >= DIM as i32 - 1 {
-            return None;
-        }
+        let inner = 1..DIM as i32 - 1;
+        let inside = inner.contains(&x) && inner.contains(&y);
         let mine = self.sim.figures[f.sim].owner;
         let here = self.field.cells[y as usize * DIM + x as usize].elevation;
-        for (dx, dy) in FACING_DELTA {
+        FACING_DELTA.iter().filter(move |_| inside).filter_map(move |&(dx, dy)| {
             let c = (y + dy) as usize * DIM + (x + dx) as usize;
-            let Some(o) = self.occupant[c] else { continue };
-            let o = o as usize;
-            if self.sim.figures[self.fighters[o].sim].owner == mine
-                || self.field.cells[c].elevation != here
-            {
-                continue;
-            }
-            return (self.fighters[o].troop == Troop::Oil && self.is_alive(o)).then_some(o);
-        }
-        None
+            let o = self.occupant[c]? as usize;
+            let enemy = self.sim.figures[self.fighters[o].sim].owner != mine;
+            (enemy && self.field.cells[c].elevation == here).then_some(o)
+        })
+    }
+
+    /// The first of [`Self::enemies_beside`], when it is a pot of oil.
+    pub(crate) fn adjacent_oil(&self, i: usize) -> Option<usize> {
+        self.enemies_beside(i).next().filter(|&o| self.fighters[o].troop == Troop::Oil && self.is_alive(o))
     }
 
     /// The pot [`Self::adjacent_oil`] finds, once the first step after an order is past (`+0x18D`, `00490000.c:2959`). [V]
@@ -294,37 +294,15 @@ impl BattleRunner {
         self.fighters.iter().position(|f| f.sim == op)
     }
 
-    pub(crate) fn adjacent_enemy(&self, i: usize) -> Option<usize> {
-        const ORDER: [(i32, i32); 8] = [
-            (0, -1),
-            (-1, -1),
-            (1, -1),
-            (-1, 0),
-            (1, 0),
-            (-1, 1),
-            (1, 1),
-            (0, 1),
-        ];
-        let f = &self.fighters[i];
-        if f.troop.is_siege() {
+    /// The first live man of [`Self::enemies_beside`]; `engines` admits rams, towers and catapults. `[D]` ours: a pot is
+    /// [`Self::adjacent_oil`]'s, a dying man is passed over, and an engine looks for nobody.
+    pub(crate) fn adjacent_enemy(&self, i: usize, engines: bool) -> Option<usize> {
+        if self.fighters[i].troop.is_siege() {
             return None;
         }
-        for (dx, dy) in ORDER {
-            let nx = f.x as i32 + dx;
-            let ny = f.y as i32 + dy;
-            if !(0..DIM as i32).contains(&nx) || !(0..DIM as i32).contains(&ny) {
-                continue;
-            }
-            let Some(o) = self.occupant[ny as usize * DIM + nx as usize] else { continue };
-            let o = o as usize;
-            if self.fighters[o].side != f.side
-                && self.is_alive(o)
-                && !self.fighters[o].troop.is_siege()
-            {
-                return Some(o);
-            }
-        }
-        None
+        self.enemies_beside(i).find(|&o| {
+            let troop = self.fighters[o].troop;
+            self.is_alive(o) && (!troop.is_siege() || engines && fire::is_engine(troop))
+        })
     }
 }
-
