@@ -344,8 +344,8 @@ impl SetupScreen {
         }
     }
 
-    /// Pages 11, 12 and 13. The battlefield itself is `l2-sim`'s, and the
-    /// skirmish editor's palette of tools is `L2.eng` group 41; neither is
+    /// Pages 11, 12 and 13. `draw_field_picture` has drawn the battlefield already; the
+    /// skirmish editor's palette of tools is `L2.eng` group 41 and is not
     /// drawn here. What is drawn is the page's own furniture: the background,
     /// and the three captions at `y = 0x1B8` that `FUN_0042051C` and
     /// `FUN_00420630` put there.
