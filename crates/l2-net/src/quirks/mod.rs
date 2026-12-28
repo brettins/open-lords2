@@ -247,8 +247,8 @@ pub enum Quirk {
     /// and the season fade `FUN_004B0CB4` overwrites `g_screenId` in the same call.
     SeasonSortieIsNeverAsked = 26,
 
-    /// **B340** — no man gets beside a siege engine. `Cell_TryEnter` (`0x00490A44`) refuses the `0x80` that
-    /// `FUN_0049207E` (`0x0049207E`) writes on an engine's 3 x 3, so `Melee_AdjacentEnemyDir` (`0x004972F9`) never finds one.
+    /// **B340** — a man rarely gets beside a siege engine `[I]`. `Cell_TryEnter` (`0x00490A44`) refuses the `0x80` that
+    /// `FUN_0049207E` (`0x0049207E`) writes on an engine's 3 x 3 `[V]`, so `Melee_AdjacentEnemyDir` (`0x004972F9`) rarely finds one.
     EnginesCannotBeReached = 27,
 }
 

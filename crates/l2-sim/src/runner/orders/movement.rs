@@ -309,7 +309,9 @@ impl BattleRunner {
         // [D] #492, #527: an enemy man is met with `just_ordered` or `idle` set, and by a man in state 17 in range (`BattleMan_StateCloseToAttack`
         // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. None of the three meets an engine. [D] nor does a
         // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
-        let engines = !idle && !shooting && !self.fighters[i].just_ordered;
+        // [D] C354, B340 fixed: an idle man beside an engine fights it; standing in its way he would hold it there for good
+        let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
+        let engines = (!idle || reached) && !shooting && !self.fighters[i].just_ordered;
         if let Some(enemy) = self.adjacent_enemy(i, engines) {
             self.fighters[i].just_ordered = false;
             let near = self.digger_is_near(i);

@@ -152,9 +152,8 @@ impl BattleRunner {
 
         // Path_BuildBlockedMap 0x00471F45 00470000.c:909-954 [V]
         for f in &self.fighters {
-            // B340 fixed: a man sent beside an enemy engine is routed up to it
-            let sent = pathfind::chebyshev(f.pos(), dest) < 2 && self.may_reach_engine(i, f);
-            if self.sim.figures[f.sim].owner != 0 && crate::fire::is_engine(f.troop) && !sent {
+            // [D] C354, B340 fixed: he is routed up to an engine he was sent at
+            if self.marks_cells(f) && !self.may_reach_engine(i, f) {
                 grid.occupy_around_engine(f.pos());
             }
         }

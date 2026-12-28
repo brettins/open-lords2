@@ -13785,10 +13785,15 @@ Effect on a pinned test: `one_modern_order_takes_the_flag_with_the_garrison_stan
 Tests: `tests_engine_route.rs`, `pathfind::tests_marks`, `outcomes.rs::a_parked_ram_does_not_stall_the_siege`, each ablated.
 
 **C354 — Enhanced lets soldiers walk up to an enemy's siege engine and break it. Ours (#531).**
-The original keeps every man off the 3 × 3 under an engine, so its own code for a man attacking one is almost never reached (`bugs.md` B340). The maintainer asked for the fix and for Enhanced to turn it on. Classic keeps the original's rule.
-Fixed (`Quirk::EnginesCannotBeReached`): a man may enter the cells of an enemy's live engine, though not one that his own side's engine covers too, nor a wreck's. The path search leaves such an engine's cells open only when his destination is one of them, so a man sent elsewhere is still routed round it. He starts the fight by the rule he meets any enemy by (C353): an idle man, or an archer shooting, leaves an engine alone. The engine stands while it is attacked, cannot hit back, and is destroyed at 100 hits. `[D]` An engine freed of its attacker keeps its destination; a catapult that was bombarding a wall has to be ordered to again. `[D]` Free pursuit and Mop-Up still never pick an engine (`Melee_ChooseChaseTarget`, `0x004954DD`).
-Measured, off and on. 72 sieges, a garrison's swordsmen sent at one to three rams: no ram reached off; a ram reached and destroyed in all 72 on. Castles taken did not change in any row: the AI attacking, 360 sieges over levels 1 to 4; a player's army sent at the flag, 180 over levels 0 to 2; and 80 Modern orders at the level 0 flag. In those the garrison is not sent out.
-Tests: `runner/movement/tests_engine_reach.rs`, each ablated.
+The original keeps every man off the 3 × 3 under an engine `[V]`, so its own code for a man attacking one is almost never reached `[I]` (`bugs.md` B340). The maintainer asked for the fix and for Enhanced to turn it on. Classic keeps the original's rule.
+Fixed (`Quirk::EnginesCannotBeReached`), all `[D]`:
+* A man may enter the cells of a live enemy engine when his destination is one of them or he was pointed at the engine. He may not enter a cell that another engine covers too, or a wreck's. A man sent elsewhere still walks round it. An order elsewhere forgets the engine he was pointed at.
+* Beside it he starts the fight by the rule he meets any enemy by (C353), and so does an idle man there: `Cell_TryEnterEngine` (`0x00490C59`) tests the edge two cells out, so a man standing nearer would hold the engine up for good.
+* An engine cannot hit back, stands while it is attacked and loses one of its men for every 100 hits. When its attacker is gone it keeps its destination, as does the other engine of its unit; the original aims both at the nearest enemy (`00480000.c:1673`). A catapult that was bombarding a wall has to be ordered to again.
+
+Free pursuit and Mop-Up never pick an engine, as in the original (`Melee_ChooseChaseTarget`, `0x004954DD`) `[V]`.
+Measured, off and on. 72 sieges, a garrison's swordsmen ordered to a ram's cell every 300 frames, one to three rams: off, no man got beside a ram; on, a ram was destroyed in all 72. Ordered only every 2,000 frames, a ram was destroyed in 62; pointed at the ram as often, in all 72. Castles taken were the same off and on: the AI attacking, 360 sieges over castle levels 1 to 4; a player's army sent at the flag, 180 over levels 0 to 2; 80 Modern orders at the level 0 flag. The garrison makes no sortie in these three.
+Tests: `runner/movement/tests_engine_reach.rs`, each ablated; `runner_fire_tests/bridge_and_tower_tests.rs`, a man beside a tower that docks.
 
 **C329 — Nobody walks onto a raised drawbridge, attacker or garrison (#452).**
 `Cell_TryEnter` (`0x00490A44`, `00490000.c:285-309`) tests an empty cell's flags in the order `0x90`, `0x40`, `0x20`, `0x08`, and answers 0 for `0x40` before it reads the side `[V]`.

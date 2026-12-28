@@ -296,6 +296,15 @@ impl BattleRunner {
                 let sim = self.fighters[m].sim;
                 self.sim.figures[sim].target = Some(self.fighters[t].sim);
             }
+        } else if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
+            // [D] C354, B340 fixed: an order elsewhere forgets the engine they were pointed at; the original keeps `target`
+            for m in self.members(unit) {
+                let sim = self.fighters[m].sim;
+                let engine = |t: usize| fire::is_engine(self.sim.figures[t].troop);
+                if self.sim.figures[sim].target.is_some_and(engine) {
+                    self.sim.figures[sim].target = None;
+                }
+            }
         }
         // **The two arms that pull a missile unit's destination back**, and
         // `targetCell`, `+0x30` — the player's fire arrow. `BattleUnit_Order`

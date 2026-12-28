@@ -102,6 +102,31 @@ fn a_tower_docks_against_a_wall_two_high_and_becomes_a_ramp() {
     assert!(!r.blocked[cell(x, 30)] && r.blocked[cell(24, 32)], "and the blocked map has it");
 }
 
+/// C354: with B340 fixed a man can stand in the 3 x 3 when `FUN_004921E5` (`0x004921E5`) lays the ramp over it.
+/// Ablation: 3 for the `step` cells' elevation in `lay_tower_ramp`.
+#[test]
+fn a_man_beside_a_tower_that_docks_can_walk_off() {
+    let (x, y) = proving::TOWER_DOCKS_AT;
+    for (dx, dy) in crate::facing::FACING_DELTA {
+        let mut r = proving::deploy();
+        let tower = proving::fighter_of(&r, SIDE_B, Troop::SiegeTowers).unwrap();
+        while r.fighters[tower].y > y || r.fighters[tower].x != x {
+            proving::orders(&mut r);
+            r.step();
+            assert!(r.tick < 1_500);
+        }
+        let man = r.fighters.iter().position(|f| f.side == SIDE_A && !f.troop.is_siege()).unwrap();
+        let from = ((x as i32 + dx) as u8, (y as i32 + dy) as u8);
+        crate::runner::movement::place(&mut r, man, from.0, from.1);
+        assert!(r.dock_tower(tower));
+        r.fighters[man].target = (x, y + 8);
+        for _ in 0..2_000 {
+            r.step_one(man);
+        }
+        assert_eq!((r.fighters[man].x, r.fighters[man].y), (x, y + 8), "from {from:?}");
+    }
+}
+
 #[test]
 fn a_knight_climbs_the_ramp_a_docked_tower_leaves() {
     let r = proving::run(1_000);
