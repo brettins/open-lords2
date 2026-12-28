@@ -1,0 +1,10 @@
+{ "reviewed": "f548509218a0b87e91a3a13912adb7b558693667",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/movement/stepper.rs", "line": 453,
+      "address": "0x0046873F", "verdict": "departure",
+      "note": "[D] the frame is written only where the map carries the plane; values, guards and Unit_Step call site match" },
+    { "file": "crates/l2-kingdom/src/map/mod.rs", "line": 101,
+      "address": "0x004071A0", "verdict": "match",
+      "note": "used by the map screen rest frame, map/terrain.rs:299, which cites no address itself" }
+  ] }
