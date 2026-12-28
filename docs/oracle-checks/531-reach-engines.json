@@ -1,5 +1,5 @@
 {
- "reviewed": "afff3a2b3825a68c49983d558f601440381e7018",
+ "reviewed": "2eb9a0a4536658afe0a6391c325461aeefa814b8",
  "date": "2026-12-28",
  "behaviours": [
   {
@@ -25,7 +25,7 @@
   },
   {
    "file": "crates/l2-sim/src/runner/combat/melee.rs",
-   "line": 144,
+   "line": 145,
    "address": "0x00490A44",
    "verdict": "departure",
    "note": "[D] C354 through no_entry_for; reproduced: match, 0x90 read only with nobody on the cell"
@@ -70,7 +70,7 @@
    "line": 21,
    "address": "0x00483E55",
    "verdict": "departure",
-   "note": "[D] C354: fixed, an engine out of state 8 keeps its destination; is_siege lets an oil pot in too, which C354 does not say; reproduced: unchanged (00480000.c:1658-1673)"
+   "note": "[D] C354: fixed, an engine (7..=9) out of state 8 keeps its destination; a pot of oil is re-aimed as the original does; reproduced: unchanged (00480000.c:1658-1673)"
   },
   {
    "file": "crates/l2-net/src/quirks/mod.rs",
@@ -102,7 +102,7 @@
   },
   {
    "file": "crates/l2-sim/src/runner/combat/melee.rs",
-   "line": 38,
+   "line": 39,
    "address": "0x0048F1DD",
    "verdict": "departure",
    "note": "[D] C354: fixed, no BattleUnit_JoinMelee for either unit over an engine; reproduced: match (00480000.c:6482, :6489-6490)"
