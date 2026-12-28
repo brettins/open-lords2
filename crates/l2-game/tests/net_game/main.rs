@@ -20,6 +20,7 @@ mod host_saves;
 mod relay_play;
 mod halt_box;
 mod kit;
+mod leave_box;
 mod leave_tcp;
 mod rejoin_tcp;
 mod start_burst;
