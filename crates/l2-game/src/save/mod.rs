@@ -21,7 +21,7 @@ use crate::screens::setup::MAP_COUNT;
 
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
-pub const VERSION: u32 = 14;
+pub const VERSION: u32 = 15;
 
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
