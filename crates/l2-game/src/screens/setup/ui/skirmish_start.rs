@@ -112,22 +112,22 @@ impl SetupScreen {
         let (att, def) = if my_slot == 1 { (a, b) } else { (b, a) };
         let (att_slot, def_slot) = (1, 2);
         debug_assert_eq!(their_slot, 3 - my_slot);
-        // **`FUN_0042B9C4` (`0x0042B9C4`, `00420000.c:4608-4619`)** — which
+        // **`FUN_0042B9C4` (`0x0042B9C4`, `00420000.c:4612-4632`)** — which
         // builder raises the field, by category: 0 and 1
         // `Battlefield_BuildRandom`, 2 `Battlefield_BuildCastle(DAT_0056D590)`
         // with `g_battleIsSiege = 1` (`00430000.c:8090`), 3
         // `Battlefield_BuildFromSkr`.
         //
         // The list row **is** the castle level: `Battlefield_BuildCastle(DAT_0056D590)`
-        // (`00420000.c:4615`) sets `g_castleLevel = DAT_0056D590` (`00470000.c:5060`);
-        // `Siege_LowerDrawbridge` (`0x00496B9F`) reads `DAT_004D4B18[row]` under the
-        // skirmish flag, and nothing in the siege reads `DAT_0057C910`.
+        // (`00420000.c:4624`) sets `g_castleLevel = DAT_0056D590` (`00470000.c:5130`) and
+        // reads that row of `stnfiel2.pl8` (`:5135`). **[V]**
         let level = self.skirmish.castle_level();
         let session = crate::setup::skirmish_session(ctx.game);
+        let sheet = level.and_then(crate::castle::skirmish_sheet);
         let mut runner = match level {
-            Some(level) => match crate::castle::sheet(level) {
+            Some(level) => match sheet {
                 Some(sheet) => BattleRunner::deploy_in_session(
-                    l2_sim::castle::build(level, sheet),
+                    l2_sim::castle::build_skirmish(level, sheet),
                     Some(&l2_sim::castle::tables(sheet)),
                     seed,
                     att,
@@ -169,6 +169,9 @@ impl SetupScreen {
         ctx.game.kingdom.campaign.battle_markers = s.markers;
         // `DAT_0057A0F0`: Battle_CheckOutcome's failed-assault arm reads `0x004D4A58`.
         runner.mark_skirmish();
+        if sheet.is_some() {
+            runner.mark_skirmish_castle();
+        }
         if level.is_some() {
             // Battlefield_BuildCastle 0x0047C4BA:5344, after the skirmish seeds; the county is
             // the last campaign battle's.

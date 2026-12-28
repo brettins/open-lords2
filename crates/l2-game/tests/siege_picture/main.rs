@@ -8,7 +8,7 @@
 //! else                        { entry = slot == 1 ? 3 : 2; }               /* t32_stn1/2   */
 //! ```
 //!
-//! with `DAT_0057C910 = (uint)(1 < g_castleLevel)` (`Siege_LaunchAssault`, `0x004A8AAB`).
+//! with `DAT_0057C910 = (uint)(1 < g_castleLevel)` (`Siege_LaunchAssault`, `0x004A8AAB`), or `DAT_004D4B58[row]` in a skirmish.
 //!
 //! `Screen_DrawBattlefield` (`0x004233F7`) then ends the repaint with
 //! `Palette_Set(0x568EE0)` or `Palette_Set(0x5675A0)` on the same siege flag.
