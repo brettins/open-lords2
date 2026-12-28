@@ -9,6 +9,10 @@ impl Machine {
     /// says through `Screen::on_minimap` whether its arm falls through to it (#124).
     /// `Minimap_Click` returns 0 while `g_mouseRightPressed` is set (`00430000.c:268`) [V], so only
     /// a left press hits (#125).
+    /// `[D]` #448: the raster is asked before the screen's `handle`. `[V]` the original runs `Screen_HandleInput`'s
+    /// (`0x004BA9C8`) tables and the arm first (`00420000.c:6788`), and no control of a screen that passes the press is
+    /// over the raster (`tests/right_column/press_order.rs`) but `0x2E`'s, which takes a press anywhere (`:7500`);
+    /// the epilogue then returns to the map (`:7709`), so the order cannot be seen.
     ///
     /// `[D]` C296: the raster is tested where the player sees it, in the columns
     /// of the nearest page at or below the deciding screen, or the map's.
@@ -25,6 +29,8 @@ impl Machine {
             return false;
         };
         // `FUN_004323FE` calls `Minimap_Click` only when `g_battlePhase == 0`.
+        // [V] #127: `NetCmd_ReadStartBattle` (`0x00444A9B`) runs `Battle_Start` with no seat test, so a seat on
+        // neither side is at phase 2 too. [D] ours keeps it on its map (`command::concerns`), where the press works.
         if map == top || self.stack[map + 1..=top].iter().any(|s| s.id() == ScreenId::Battlefield) {
             return false;
         }
