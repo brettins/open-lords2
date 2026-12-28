@@ -1,0 +1,12 @@
+{ "reviewed": "57025fb656d9cbc98296e464b2a9199fe8d27e15",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 47, "address": "0x00483E55", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 46, "address": "0x00483E55", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 295, "address": "0x004832EA", "verdict": "departure", "note": "C352: a Standing man finishes the crossing he is on; state 5 never steps" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 305, "address": "0x004832EA", "verdict": "departure", "note": "C352: a Standing man meets an adjacent enemy; state 5 looks for none" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 336, "address": "0x004832EA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 337, "address": "0x004832EA", "verdict": "mismatch", "note": "bows and crossbows match; a Standing catapult also shoots, where BattleMan_FireMissile 0x00483337 does nothing for troopType >= 7 (00480000.c:1444). fire_tick is older than this branch" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 173, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 307, "address": "0x0049005F", "verdict": "match", "note": "" }
+  ] }
