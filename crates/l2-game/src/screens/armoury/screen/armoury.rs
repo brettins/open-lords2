@@ -175,13 +175,7 @@ impl Screen for ArmouryScreen {
         overlay(ctx, canvas);
         let ink = &ctx.assets.ink;
 
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         pen.ok_button(canvas, OK.x, OK.y, 1);
 
         if ctx.game.prefs.debug_overlay && !self.status.is_empty() {

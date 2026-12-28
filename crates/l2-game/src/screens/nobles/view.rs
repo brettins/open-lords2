@@ -72,13 +72,7 @@ impl Screen for NoblesScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
         let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         if !crate::shell::background(canvas, a, BACKGROUND) {
             canvas.clear(ink.background);
         }

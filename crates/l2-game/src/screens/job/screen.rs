@@ -123,14 +123,7 @@ impl Screen for JobScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let ink = &ctx.assets.ink;
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         let w = JobScreen::window(self.job);
         let face = crate::shell::Face::Body;
 

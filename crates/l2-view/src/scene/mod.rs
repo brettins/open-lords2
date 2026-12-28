@@ -45,6 +45,9 @@ use crate::figures::{self, Colour};
 use crate::missiles;
 use crate::sheet::Sheet;
 
+/// `Battle_LoadAssets` (`0x004987B7`) hands the tile renderer
+/// `FUN_004BC020(…, 0x50, 0x50, 8, 0, 0x18, 0xF, 0xE, 0x20)`: an 80 × 80 array
+/// of 8-byte cells, origin `(0, 24)`, **15 × 14 tiles of 32 pixels**. **[V]**
 pub const TILE: i32 = 32;
 pub const VIEW_COLS: usize = 15;
 pub const VIEW_ROWS: usize = 14;

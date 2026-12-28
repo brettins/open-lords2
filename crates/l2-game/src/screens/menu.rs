@@ -117,13 +117,7 @@ impl Screen for MenuScreen {
         // **The game's own title, in the game's own font**, where the install
         // has one. This drew `"LORDS OF THE REALM II"` in our 5 x 7 font, which
         // is a misspelling of `L2.eng` 11/0, *"Lords of the Realm 2"*.
-        let pen = Pen {
-            assets: &ctx.assets.shell,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         let title = ctx.assets.shell.text(TITLE_GROUP, TITLE_INDEX).to_string();
         if title.is_empty() {
             text::draw_centred(canvas, mid, 150, TITLE_FALLBACK, ink.dim);

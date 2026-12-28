@@ -79,7 +79,7 @@ pub const HEALTH0: usize = 0x1B;
 /// `local_8 = 0xF9` in `UnitPanel_Draw` (`0x0041B19D`), the same red the county
 /// panel's negative deltas take.
 pub const STARVING: u8 = 0xF9;
-pub const MERC_GROUP: usize = 16;
+pub use crate::shell::NATIONALITY_GROUP;
 /// `L2.eng` group 5 — the merchants' names, indexed by the route number.
 pub const MERCHANT_NAME_GROUP: usize = 5;
 

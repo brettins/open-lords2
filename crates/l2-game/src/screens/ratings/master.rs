@@ -18,9 +18,6 @@ pub const DEFAULT_SCORES: [i32; TOP] = [500, 400, 300, 200, 100, 80, 60, 40, 20,
 /// `DAT_004D49F0` — the `Eng_Seek(7, …)` index of each default name.
 pub const DEFAULT_NAME_ENG: [usize; TOP] = [2, 1, 3, 4, 1, 2, 3, 2, 1, 4];
 
-/// `L2.eng` group 7, the four lord titles `FUN_0042D179` seeks into.
-pub const GROUP_LORDS: usize = 7;
-
 /// The ten rows `Screen_BattleMasterRank` draws from `0x0051FBC0` /
 /// `0x0051FD00`, and the ten `FUN_0042CC4A` inserts into.
 pub const TOP: usize = 10;
@@ -121,7 +118,7 @@ impl BattleMaster {
         }
         self.top = (0..TOP)
             .map(|i| Entry {
-                name: assets.text(GROUP_LORDS, DEFAULT_NAME_ENG[i]).to_string(),
+                name: assets.text(crate::shell::LORD_TITLE_GROUP, DEFAULT_NAME_ENG[i]).to_string(),
                 score: DEFAULT_SCORES[i],
             })
             .collect();

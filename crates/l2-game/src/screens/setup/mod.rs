@@ -280,7 +280,6 @@ use crate::input::Rect;
 /// `L2.eng` group 11 — the front end's own strings, from index 0
 /// *"Lords of the Realm 2"* to index 49.
 pub const GROUP: usize = 11;
-pub const LORD_TITLE_GROUP: usize = 7;
 
 pub const GROUP_EXPANSION: usize = 39;
 pub const GROUP_FILE: usize = 40;

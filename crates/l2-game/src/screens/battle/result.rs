@@ -60,7 +60,7 @@ impl Screen for BattleResultScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let Some(r) = turn::pending_report(ctx.game) else { return };
-        let p = pen(ctx);
+        let p = Pen::for_screen(ctx);
         draw_frame(ctx, canvas, r.county, r.attacker_owner, r.defender_owner, r.is_siege);
 
         let heading = if r.is_siege { 8 } else { 0 };
