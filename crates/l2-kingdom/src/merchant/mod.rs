@@ -22,18 +22,12 @@
 
 mod traversal;
 pub use traversal::*;
-mod placement;
-pub use placement::*;
 mod tests_part;
 
 
 pub const ROUTES: usize = 6;
 
 pub const ROUTE_SLOTS: usize = 16;
-
-/// `County_FindFreeRoadTile` (`0x00428007`) tries the `(2r+1)²` box around the
-/// county's anchor for **r = 1, 2, 3**.
-pub const FREE_TILE_RADIUS: u8 = 3;
 
 /// `g_merchantRoutes` (`0x00567970`) — six rows of sixteen county ids, `0`
 /// meaning "no more".

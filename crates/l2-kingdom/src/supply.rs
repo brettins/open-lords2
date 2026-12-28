@@ -33,7 +33,7 @@ pub enum Sent {
 
 /// `Transport_Spawn` (`0x004292AF`).
 ///
-/// The tile search is `crate::levy::muster_tile` — the same
+/// The tile search is [`crate::free_tile::county_tile`] — the same
 /// `County_FindFreeRoadTile` then `County_FindFreeOpenTile` box walk around the
 /// county's **anchor**, radius 1 then 2 then 3, that an army is raised on
 /// (`docs/decisions.md` C47).
@@ -54,7 +54,7 @@ pub fn spawn(
     cattle: i32,
 ) -> Sent {
     let anchor = counties.get(from as usize).map_or((0, 0), |c| (c.anchor_x, c.anchor_y));
-    let Some((x, y)) = crate::levy::muster_tile(map, units, anchor) else {
+    let Some((x, y)) = crate::free_tile::county_tile(map, units, anchor) else {
         return Sent::Nowhere;
     };
     let Some(c) = counties.get_mut(from as usize) else { return Sent::Nowhere };

@@ -6,32 +6,6 @@ use super::bands::*;
 use super::display::*;
 use super::*;
 
-/// `Grain_Sow` (`0x0044CFE1`) chooses sacks-per-field by descending from 10 to
-/// 1, taking the first value for which **both** `grainStore >= fields * sacks`
-/// and `labour >= 12 * fields * sacks / divisor` hold.
-pub fn sacks_per_field(
-    t: &Tables,
-    fields: i32,
-    grain_store: i32,
-    labour: i32,
-    advanced_farming: bool,
-) -> i32 {
-    if fields <= 0 {
-        return 0;
-    }
-    let divisor = sow_divisor(t, advanced_farming);
-    let mut sacks = t.grain.max_sacks_per_field;
-    while sacks >= 1 {
-        let seed = fields * sacks;
-        let work = t.grain.yield_per_sack * seed / divisor;
-        if grain_store >= seed && labour >= work {
-            return sacks;
-        }
-        sacks -= 1;
-    }
-    0
-}
-
 /// `Grain_Sow` in full (`0x0044CFE1`) — **the sacks that go into the
 /// ground**, and the fallback that keeps a poor county from sowing nothing.
 pub fn sow_sacks(
