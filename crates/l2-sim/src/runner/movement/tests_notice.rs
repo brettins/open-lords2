@@ -74,10 +74,16 @@ fn an_idle_man_one_just_ordered_and_an_archer_shooting_leave_an_engine_alone() {
     let (mut r, man, _) = meet(Troop::BatteringRams, (30, 30), (30, 31));
     r.fighters[man].just_ordered = true;
     assert!(!fights(&mut r, man), "just ordered");
-    let (mut r, man, _) = meet(Troop::BatteringRams, (30, 30), (30, 31));
-    let sim = r.fighters[man].sim;
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Archers, 1)], &[(Troop::BatteringRams, 1), (Troop::Pikemen, 1)]);
+    let (man, ram, far) = (of(&r, Troop::Archers), of(&r, Troop::BatteringRams), of(&r, Troop::Pikemen));
+    place(&mut r, man, 30, 30);
+    place(&mut r, ram, 30, 31);
+    place(&mut r, far, 36, 30);
+    let (sim, target) = (r.fighters[man].sim, r.fighters[far].sim);
     r.sim.figures[sim].state = State::Shooting;
+    r.sim.figures[sim].target = Some(target);
     assert!(!fights(&mut r, man), "shooting");
+    assert_eq!((r.sim.figures[sim].state, r.sim.figures[sim].target), (State::Shooting, Some(target)));
 }
 
 /// `g_cellNeighbourOffsets` (`0x004D8588`) is in facing order, so east comes before west `[V]`. Ablation: `.rev()` on `FACING_DELTA`.

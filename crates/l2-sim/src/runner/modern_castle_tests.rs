@@ -150,7 +150,7 @@ fn bows_sent_at_the_castle_still_shoot() {
     assert!(states(&r, mine).contains(&State::Shooting));
 }
 
-/// A duel can start one level up or down (`Cell_TryEnter`, `0x00490A44`) `[V]`, where a walking man notices nobody (#498). Ablations: `!self.touches_opponent(m)`; `is_alive` in it.
+/// A duel can start one level up or down (`Cell_TryEnter`, `0x00490A44`) `[V]`, where a walking man notices nobody (#498). Ablations: `!self.touches_opponent(m)`; `is_alive` in `touches_opponent`.
 #[test]
 fn a_man_in_a_duel_across_a_level_is_left_to_it_and_not_sent_to_the_flag() {
     for (x, dead, sent) in [(21, false, false), (21, true, true), (23, false, true)] {

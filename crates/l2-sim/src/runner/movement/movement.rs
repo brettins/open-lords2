@@ -178,7 +178,7 @@ impl BattleRunner {
 
     /// `Melee_AdjacentEnemyDir` (`0x004972F9`, `00490000.c:2959-2966`): the eight neighbours in facing order
     /// (`g_cellNeighbourOffsets` `0x004D8588`), an enemy by owner at the man's own height, nobody when the man
-    /// is on the field's edge. No test of troop type; `+0x18D` is the callers'. `[V]`
+    /// is on the field's edge. No test of troop type; the callers test `+0x18D`, just ordered. `[V]`
     fn enemies_beside(&self, i: usize) -> impl Iterator<Item = usize> + '_ {
         let f = &self.fighters[i];
         let (x, y) = (f.x as i32, f.y as i32);

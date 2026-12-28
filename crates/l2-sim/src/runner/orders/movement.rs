@@ -306,9 +306,9 @@ impl BattleRunner {
             let f = &self.fighters[i];
             f.at_target() && !f.route_spent && f.path.is_empty()
         };
-        // [D] an enemy man is met with `just_ordered` or `idle` set, and by a man in state 17 in range (`BattleMan_StateCloseToAttack`
-        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. None of the three meets an engine; a state-17
-        // man still closing would, there [D]
+        // [D] #492, #527: an enemy man is met with `just_ordered` or `idle` set, and by a man in state 17 in range (`BattleMan_StateCloseToAttack`
+        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. None of the three meets an engine. [D] nor does a
+        // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
         let engines = !idle && !shooting && !self.fighters[i].just_ordered;
         if let Some(enemy) = self.adjacent_enemy(i, engines) {
             self.fighters[i].just_ordered = false;
@@ -329,6 +329,7 @@ impl BattleRunner {
             self.strike(i, facing);
             let (ua, ub) = (self.unit_of(i), self.unit_of(enemy));
             self.join_melee(ua);
+            // [D] #527: both also run for an enemy already in state 4, whom `BattleMan_Step` leaves to his duel (`00480000.c:6489`)
             self.join_melee(ub);
             let (a, b) = (self.fighters[i].sim, self.fighters[enemy].sim);
             self.sim.engage(a, b);

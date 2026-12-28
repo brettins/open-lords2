@@ -3073,8 +3073,8 @@ count on it; we accepted it until #9. The elevation split is the original's.
 ### 17.8 Found here and not built
 
 * ~~**Men attack siege engines in the original.**~~ **Built**, C353: the 999 arm engages *any* enemy
-  figure a walker steps at, and the scan before it counts engines. An engine's `0x80` cells keep men
-  from reaching one.
+  figure a walker steps at, and the scan before it counts engines `[V]`. An engine's `0x80` cells let
+  no man in `[V]`, so one rarely gets beside it `[I]`.
 * ~~**Rams and catapults still step as one cell.**~~ **Built**, issue 239: every engine takes
   `Cell_TryEnterEngine`'s leading edge, and a ram's 6 (a wall or a raised bridge in the edge) is
   the battering, from two cells off. A one-cell ram drove into the gap beside the keep and its
