@@ -89,6 +89,15 @@ fn a_version_13_skirmish_counts_from_the_men_standing_in_it() {
     assert_eq!(last.realms, (1, 2));
 }
 
+/// #458 took 15 and left the section alone. Ablation: `SINCE` at 15 in `save/skirmish.rs`.
+#[test]
+fn a_version_14_skirmish_keeps_the_armies_it_started_with() {
+    let game = half_fought(SIDE_B);
+    let old = as_version(&save::encode(&game), 14, 0);
+    let back = save::decode(&old, Tables::DEFAULT).expect("14 loads");
+    assert_eq!(back.battle_master, game.battle_master);
+}
+
 /// Ablation: the `seed_defaults` call in `BattlefieldScreen::settle`; with no `score.dat` the ten names are blank rows.
 #[test]
 fn a_loaded_skirmish_enters_its_score_in_a_full_table() {

@@ -1,0 +1,8 @@
+{ "reviewed": "ffd23fc97d3870ec7bce5dbaf37478fdddba76ac",
+  "date": "2026-12-27",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 197, "address": "0x0048B546", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/ai/handlers/siege_att.rs", "line": 289, "address": "0x0048DFBB", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/simulation/deploy_part.rs", "line": 204, "address": "0x00480662", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/unit/mod.rs", "line": 102, "address": "0x0046E97A", "verdict": "match", "note": "" }
+  ] }

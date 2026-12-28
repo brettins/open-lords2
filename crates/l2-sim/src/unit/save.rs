@@ -65,6 +65,7 @@ impl Decode for BattleUnit {
             y: input.i16()?,
             target_x: input.i16()?,
             target_y: input.i16()?,
+            start: (0, 0),
             target_cell: input.i32()?,
             halted: input.bool()?,
             withdrawals: input.u8()?,
