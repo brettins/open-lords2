@@ -13340,8 +13340,14 @@ Tests: `runner/movement/tests_notice.rs`, `runner/modern_castle_tests.rs`, each 
 
 **C350 — A delivered cart lays a pasture and deals the county's jobs at once (#507).**
 `Transport_Deliver` (`0x004296B5`, `00420000.c:3546-3557`) adds the cargo, calls `County_EnsurePasture` (`0x0046921D`) when the county now has any cattle, then runs `Herd_UpdateCrowding`, `Ration_Apply`, `County_RefreshEstimates`, `Labour_Allocate`, `Ration_Apply` and `County_RefreshEstimates`, and frees the cart `[V]`. Ours stopped at the crowding. The test before the pasture reads the county's herd, not the cargo, so a cart of grain also lays one for a herd with no pasture `[V]`.
-`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; our `trade::settle_county` runs `land::herd_preview` in place of `County_RefreshEstimates`, so it does not write how many people each job can use: #521.
+`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; ours is C360.
 Tests: `units_tick/tests/tests/delivery.rs`, each ablated.
+
+**C360 — A merchant's trade deals the county's jobs at once, and an AI's or unowned county's first cattle lay a pasture (#521).**
+`Merchant_Trade` (`0x004284CE`, `00420000.c:3168-3176`) calls `County_EnsurePasture` (`0x0046921D`) when cattle are bought, then the six calls of `labour::settle`, for every good and both directions `[V]`. Ours ran `land::herd_preview` in place of `County_RefreshEstimates` (`0x004485A5`), so the first `Labour_Allocate` dealt by the ceilings from before the trade and a first herd got no dairy maids.
+`Ai_BuyGood` (`0x004A4B12`), `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) all end in `Merchant_Trade` `[V]`. Our `CountyStall` repeats its store and money lines, and its cattle purchase had no `County_EnsurePasture`; it has now. The stall takes every county, since `County_RefreshEstimates` prices a blacksmith by his realm's other counties.
+Left alone: `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), which `Merchant_Trade` calls before the pasture and ours still runs only with the season.
+Tests: `trade/first_herd_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
 
 **C347 — A peasant mob under 30 men leaves the map (#499).**
 `PeasantMob_Tick` (`0x00465486`) opens with `if (menTotal < 0x1E)` and frees the mob with `Unit_Free` (`0x0046F0A9`), standing or walking; `Army_Tick` (`0x0046521F`) has no such test `[V]`. Ours carried the 30 in `mob_destroyed_below_men` and never read it. `Kingdom::tick_units` now tests it before the unit moves, and recounts the county troops as `0x0046F0A9` does. A revolt takes 30% of the county (`County_RaiseRevolt`, `0x004AC185`), so one in a county of fewer than 100 people leaves no mob.

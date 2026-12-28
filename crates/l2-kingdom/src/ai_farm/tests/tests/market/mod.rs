@@ -36,7 +36,7 @@ fn the_lot_an_unowned_county_takes_is_the_largest_its_purse_covers() {
         let (mut c, mut map, units) = neutral_with_purse(purse);
         let before = c.grain;
         let mut m = stall(T, &c, &units);
-        run_buys(FarmStyle::NeutralGrazing, 1, &mut c, &mut map, &mut m);
+        buys(FarmStyle::NeutralGrazing, &mut c, &mut map, &mut m);
         assert_eq!(c.grain - before, expect_lot, "purse {purse}: {why}");
         assert_eq!(c.purse, purse - expect_lot * 4, "purse {purse}: {why}");
     }
@@ -50,16 +50,16 @@ fn a_county_with_no_merchant_in_it_cannot_buy_at_any_price() {
     let (mut c, mut map, units) = neutral_with_purse(1_000);
     c.merchant_count = 0;
     let mut m = stall(T, &c, &units);
-    run_buys(FarmStyle::NeutralGrazing, 1, &mut c, &mut map, &mut m);
+    buys(FarmStyle::NeutralGrazing, &mut c, &mut map, &mut m);
     assert_eq!(c.grain, 57, "the stall gate refuses before the purse is even read");
     assert_eq!(c.purse, 1_000);
 }
 
 /// `Ration_Apply` (`0x0044DF5F`) has no store `-=` anywhere in it, and
-/// `crate::trade::settle_county` used to call the debiting `ration::apply`
+/// the trade's tail used to call the debiting `ration::apply`
 /// twice —
 ///
-/// *Ablation*: put either `ration::preview` in `settle_county` back to
+/// *Ablation*: put either `ration::preview` in `labour::settle` or `labour::redeal` back to
 /// `ration::apply` and this goes red, because the store loses two meals it
 /// should not. **The herd is cut to 11 on purpose**: the first draft of
 /// this test left the fixture's 135 head in place, the dairy alone fed the
@@ -84,7 +84,7 @@ fn buying_grain_does_not_make_the_county_eat_it() {
         "the fixture must actually eat grain for this to test anything"
     );
 
-    run_buys(FarmStyle::NeutralGrazing, 1, &mut c, &mut map, &mut m);
+    buys(FarmStyle::NeutralGrazing, &mut c, &mut map, &mut m);
     assert_eq!(
         c.grain, 157,
         "57 in store plus the 100-sack lot, with nothing eaten on the way through"

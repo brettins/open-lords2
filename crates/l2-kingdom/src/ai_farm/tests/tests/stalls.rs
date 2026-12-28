@@ -41,10 +41,20 @@ fn stall_with<'a>(
         &counties,
         units,
         realms,
-        Season::Spring,
-        true,
-        crate::ration::Sowing::new(Season::Spring, false),
+        crate::conquest::Restore {
+            sowing: crate::ration::Sowing::new(Season::Spring, false),
+            season_next: Season::Spring,
+            armies_eat: true,
+            county_count: 1,
+            ..crate::conquest::Restore::NEUTRAL
+        },
     )
+}
+
+fn trades(c: &mut County, map: &mut CampaignMap, m: &mut CountyStall) {
+    let mut counties = vec![County::new(), c.clone()];
+    m.trade_for_county(1, &mut counties, map);
+    *c = counties.remove(1);
 }
 
 /// `Ai_TradeForCounty` (`0x0049E39B`) — the surplus sale, then the weapon
@@ -63,7 +73,7 @@ fn a_lord_sells_his_surplus_and_buys_the_countys_weapon() {
     rs[1].iron = 100;
     rs[1].stone = 250;
     let mut m = stall_with(T, &c, &units, &mut rs);
-    m.trade_for_county(1, &mut c, &mut map);
+    trades(&mut c, &mut map, &mut m);
     drop(m);
     assert_eq!((rs[1].wood, rs[1].iron, rs[1].stone), (250, 100, 250));
     assert_eq!(rs[1].weapons[1], 100, "good 11 lands in weapons[1]");
@@ -83,7 +93,7 @@ fn the_weapon_order_halves_until_the_treasury_covers_it() {
         let mut rs = realms();
         rs[1].gold = gold;
         let mut m = stall_with(T, &c, &units, &mut rs);
-        m.trade_for_county(1, &mut c, &mut map);
+        trades(&mut c, &mut map, &mut m);
         drop(m);
         assert_eq!(rs[1].weapons[1], bought, "treasury {gold}");
         assert_eq!(rs[1].gold, gold - bought * 20, "treasury {gold}");
@@ -107,7 +117,7 @@ fn a_lord_with_no_stall_or_no_credit_trades_nothing() {
             rs[1].bankrupt_stage = 1;
         }
         let mut m = stall_with(T, &c, &units, &mut rs);
-        m.trade_for_county(1, &mut c, &mut map);
+        trades(&mut c, &mut map, &mut m);
         drop(m);
         assert_eq!((rs[1].gold, rs[1].wood, rs[1].weapons[1]), (5_000, 5_000, 0), "{case}");
     }
@@ -126,7 +136,7 @@ fn an_ai_lords_county_pays_for_its_grain_out_of_the_treasury() {
         let mut rs = realms();
         rs[2].gold = gold;
         let mut m = stall_with(T, &c, &units, &mut rs);
-        run_buys(FarmStyle::RealmGrazing, 1, &mut c, &mut map, &mut m);
+        buys(FarmStyle::RealmGrazing, &mut c, &mut map, &mut m);
         drop(m);
         assert_eq!(c.grain, bought, "treasury {gold}");
         assert_eq!(c.purse, 10_000, "treasury {gold}: an owned county's purse is not spent");
@@ -140,3 +150,18 @@ fn an_ai_lords_county_pays_for_its_grain_out_of_the_treasury() {
 }
 
 
+
+/// `Ai_BuyGood` (`0x004A4B12`) ends in `Merchant_Trade` (`0x004284CE`), so its first cattle lay a pasture
+/// and get dairy maids as the player's do. #521.
+///
+/// *Ablation*: `ensure_pasture` or `labour::settle` in [`CountyStall`]'s `buy`.
+#[test]
+fn an_unowned_countys_first_cattle_get_a_pasture_and_dairy_maids() {
+    let (mut c, mut map, units) = neutral_with_purse(10_000);
+    (c.herd, c.grain, c.pop_band) = (0, 500, c.compute_pop_band());
+    let mut m = stall(T, &c, &units);
+    buys(FarmStyle::NeutralGrazing, &mut c, &mut map, &mut m);
+    let maids = crate::tables::JOB_CATTLE_FARMING;
+    assert_eq!((c.herd, c.fields_cattle), (10, 1));
+    assert_eq!((c.labour[maids], c.labour_useful[maids]), (6, 6));
+}

@@ -37,6 +37,8 @@
 
 mod engine;
 pub use engine::*;
+#[cfg(test)]
+mod first_herd_tests;
 mod tests_part;
 
 use crate::county::County;
