@@ -161,7 +161,7 @@ impl<'a> Pen<'a> {
     /// set 0 or 1. Falls back to a flat plate in the interface colours, which
     /// is visibly ours.
     pub fn window(&self, canvas: &mut Canvas, x: i32, y: i32, cols: i32, rows: i32, set: usize) {
-        l2_net::trace_do!(if set == 1 { l2_net::trace_leaf!("draw", 0x004093E0, "Ui_DrawBoxStyle1", a0 = x, a1 = y, a2 = cols, a3 = rows; ()) } else { l2_net::trace_leaf!("draw", 0x00409397, "Ui_DrawBox", x = x, y = y, cols = cols, rows = rows; ()) });
+        l2_net::trace_do!(if set == BOX_SET { l2_net::trace_leaf!("draw", 0x004093E0, "Ui_DrawBoxStyle1", a0 = x, a1 = y, a2 = cols, a3 = rows; ()) } else { l2_net::trace_leaf!("draw", 0x00409397, "Ui_DrawBox", x = x, y = y, cols = cols, rows = rows; ()) });
         l2_net::trace_leaf!("draw", 0, "hold"; match self.chrome {
             Some(c) => c.draw_box(canvas, x, y, cols, rows, set),
             None => {

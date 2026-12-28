@@ -26,11 +26,11 @@ pub fn draw_titles(ctx: &Ctx, canvas: &mut Canvas, open: Option<usize>) {
             // pixels wider than the word. This drew `w + 4`
             // until `FUN_004B414A`'s body was read.
             // FUN_004014F0's measure, without the trailing 4 the hit box carries.
-            let cells = (r.w - font::SPACE_ADVANCE + 4) / PLATE_CELL + 2;
+            let cells = (r.w - font::SPACE_ADVANCE + 4) / crate::shell::FILL_CELL + 2;
             canvas.fill_rect(
                 r.x + TITLE_PLATE_DX,
                 r.y + TITLE_PLATE_DY,
-                cells * PLATE_CELL,
+                cells * crate::shell::FILL_CELL,
                 TITLE_PLATE_H,
                 font::TEXT,
             );

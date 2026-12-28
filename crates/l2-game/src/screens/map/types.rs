@@ -14,8 +14,7 @@ use crate::input::{Event, Key, Rect};
 use crate::press::Press;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::battlefield::{
-    BOX_SET, CONFIRM_BOX, CONFIRM_COLS, CONFIRM_NO_FRAME, CONFIRM_ROWS, CONFIRM_WIDGETS,
-    CONFIRM_YES_FRAME, GROUP_CONFIRM,
+    CONFIRM_BOX, CONFIRM_COLS, CONFIRM_ROWS, CONFIRM_WIDGETS, GROUP_CONFIRM,
 };
 use crate::screens::county;
 use crate::screens::menubar;

@@ -193,11 +193,6 @@ pub const MY_LORD: usize = 0xD;
 pub const PURCHASE_ASK: usize = 0xE;
 pub const SALE_ASK: usize = 0xF;
 
-/// `L2.eng` group 8 index 0/1 — *"Crown."* / *"Crowns."*. Every
-/// `Ui_DrawCount(v, 0, …)` on the panel: the gold, the unit price and the
-/// total. **[V]** against the words.
-pub const CROWN_NOUN: usize = 0;
-
 pub const ASK_BUY_COLOUR: u8 = 0xF9;
 pub const ASK_SELL_COLOUR: u8 = 0xFC;
 
@@ -210,7 +205,7 @@ pub const ICONS: &str = "Icontrad.pl8";
 pub const BACKDROP: &str = "Merchant.pl8";
 
 /// `System.pl8` frames for the six records of `DAT_004DD838`, in table order:
-pub const WIDGET_FRAMES: [usize; 6] = [21, 23, 72, 70, 29, 31];
+pub const WIDGET_FRAMES: [usize; 6] = [21, 23, 72, 70, l2_view::chrome::system::THUMB_UP, l2_view::chrome::system::THUMB_DOWN];
 
 #[cfg(test)]
 mod tests {
@@ -288,8 +283,6 @@ mod tests {
     #[test]
     fn the_widget_frames_are_the_tables_own_and_end_in_the_mailed_hand() {
         assert_eq!(WIDGET_FRAMES, [21, 23, 72, 70, 29, 31]);
-        assert_eq!(WIDGET_FRAMES[4], crate::screens::castle::THUMB_UP);
-        assert_eq!(WIDGET_FRAMES[5], crate::screens::castle::THUMB_DOWN);
         for i in 0..4 {
             assert_eq!(widget_rect(i).w, 24, "record {i}");
         }

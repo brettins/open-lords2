@@ -16,7 +16,7 @@ use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen, TRAILING};
+use crate::shell::{font, noun, Pen, TRAILING};
 use crate::widget;
 
 impl CountyScreen {
@@ -181,7 +181,7 @@ impl CountyScreen {
                 let x = pen.body(canvas, 96, 200, &line_text(ctx, g86::PEOPLE_PAY), font::TEXT);
                 // `Ui_DrawCount(taxShown, 0, …)` — the number and then group 8's
                 // *"Crown."* / *"Crowns."*. We used to write "CROWNS" ourselves.
-                pen.count(canvas, x, 200, c.tax_shown, CROWN_NOUN, font::TEXT);
+                pen.count(canvas, x, 200, c.tax_shown, noun::CROWN, font::TEXT);
 
                 pen.body(canvas, 96, 232, &line_text(ctx, g86::THIS_COUNTY), font::TEXT);
                 let empire = ctx

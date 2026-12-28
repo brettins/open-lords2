@@ -324,10 +324,6 @@ impl Prompt {
     /// The widget hit box: a square of side `+0x06`, which is 32 in all five.
     pub const SIDE: i32 = 32;
 
-    /// `System.pl8` frames — 29 yes, 31 no.
-    pub const FRAME_YES: usize = 29;
-    pub const FRAME_NO: usize = 31;
-
     /// Which widget, if either, a click at `(x, y)` is in. `true` is *yes*,
     /// hotspot id 1.
     pub fn hit(self, x: i32, y: i32) -> Option<bool> {

@@ -47,7 +47,6 @@ pub const BOX_X: i32 = 0x60;
 pub const BOX_Y: i32 = 0xE0;
 pub const BOX_COLS: i32 = 0x16;
 pub const BOX_ROWS: i32 = 0x09;
-pub const BOX_SET: usize = 1;
 
 pub const TEXT_X: i32 = 0x80;
 pub const TITLE_Y: i32 = 0x0F4;
@@ -99,7 +98,7 @@ impl Screen for AboutScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let a = &ctx.assets.shell;
         let pen = Pen::for_screen(ctx);
-        pen.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, BOX_SET);
+        pen.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, crate::shell::BOX_SET);
         let title = a.text(GROUP, TITLE).to_string();
         let copyright = a.text(GROUP, COPYRIGHT).to_string();
         let version = a.text(GROUP, VERSION).to_string();

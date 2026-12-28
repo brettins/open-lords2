@@ -102,9 +102,6 @@ mod screen;
 pub use screen::*;
 mod tests_part;
 
-
-
-
 // ---------------------------------------------------------------------------
 // `L2.eng` group 71, and every index this screen draws
 // ---------------------------------------------------------------------------
@@ -125,13 +122,4 @@ pub const BARRACKS_FOR: usize = 0xB;
 pub const TROOPS: usize = 0xC;
 pub const START_CONSTRUCTION: usize = 0xF;
 pub const BOOSTS_TAX: usize = 0x10;
-
-/// `Ui_DrawCount(workforce, 0x26, …)` — `L2.eng` group 8 `0x26`/`0x27`,
-/// *"Builder"* / *"Builders"*. **[V]** against the words.
-pub const BUILDER_NOUN: usize = 0x26;
-/// `Ui_DrawCount(1, 0x42, …)` — group 8 `0x42`/`0x43`, *"Season"* /
-/// *"Seasons"*, and the value is the **literal 1**: every castle takes one
-/// season regardless of type, which is a rule stated only by this draw call.
-pub const SEASON_NOUN: usize = 0x42;
-
 

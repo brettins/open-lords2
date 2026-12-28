@@ -132,6 +132,13 @@ pub mod system {
     pub const ARROW_UP: usize = 0x15;
     pub const ARROW_DOWN: usize = 0x17;
     pub const ARROW: i32 = 24;
+    /// The mailed hand, thumb up and thumb down: `g_confirmWidgets` (`0x004DD310`). **[V]**
+    pub const THUMB_UP: usize = 29;
+    pub const THUMB_DOWN: usize = 31;
+    /// The list arrows of the save box (`SaveLoad_Scroll` `0x00434346`) and `g_sliderWidgets`
+    /// (`0x004DDBE0`). **[V]**
+    pub const SCROLL_UP: usize = 35;
+    pub const SCROLL_DOWN: usize = 37;
     pub const OK: usize = 0x33;
     pub const OK_ALT: usize = 0x10;
     pub const OK_DIM: i32 = 24;
