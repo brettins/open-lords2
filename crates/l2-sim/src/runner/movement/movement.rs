@@ -1,5 +1,6 @@
 #![allow(unused_imports)]
 use super::*;
+use l2_net::Quirk;
 use super::pathfinding::*;
 use crate::facing::dir_from_delta;
 use super::*;
@@ -27,6 +28,9 @@ mod tests_step_order;
 #[cfg(test)]
 #[path = "tests_notice.rs"]
 mod tests_notice;
+#[cfg(test)]
+#[path = "tests_engine_reach.rs"]
+mod tests_engine_reach;
 
 impl BattleRunner {
     pub(crate) fn next_step(&self, i: usize) -> Option<Pos> {
@@ -61,6 +65,28 @@ impl BattleRunner {
     /// `0x80` an engine moves (#42) [V]
     pub(crate) fn no_entry(&self, c: usize) -> bool {
         self.blocked[c] || self.field.cells[c].flags & terrain::flag::BLOCKED != 0
+    }
+
+    /// [`Self::no_entry`] for man `i`. B340 fixed: he may stand beside an enemy's live engine, though not under one of his own.
+    /// [D] ours: `Cell_TryEnter` (`0x00490A44`, `00490000.c:286`) refuses `0x80` to everyone.
+    pub(crate) fn no_entry_for(&self, i: usize, c: usize) -> bool {
+        if !self.no_entry(c) || self.blocked[c] {
+            return self.blocked[c];
+        }
+        let at = Pos::new((c % DIM) as u8, (c / DIM) as u8);
+        let over = || self.fighters.iter().filter(|f| {
+            fire::is_engine(f.troop) && self.sim.figures[f.sim].owner != 0 && crate::pathfind::chebyshev(f.pos(), at) < 2
+        });
+        over().next().is_none() || !over().all(|f| self.may_reach_engine(i, f))
+    }
+
+    /// B340 fixed: engine `e` is alive and an enemy of man `i`.
+    pub(crate) fn may_reach_engine(&self, i: usize, e: &Fighter) -> bool {
+        let (man, engine) = (&self.sim.figures[self.fighters[i].sim], &self.sim.figures[e.sim]);
+        !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
+            && !man.troop.is_siege()
+            && engine.is_alive()
+            && engine.owner != man.owner
     }
 
     pub(crate) fn sync_cell(&mut self, c: usize) {

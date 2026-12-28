@@ -4,8 +4,8 @@
 use super::{fixes, BattleControls, Prefs, Quirks};
 use l2_net::Quirk;
 
-/// C315, the maintainer's list on #133: what Enhanced fixes. Kept: B1, B17 and B280 (B280 is `even_game_speed`).
-const FIXED: [Quirk; 16] = [
+/// C315, the maintainer's list on #133, and B340 (#531): what Enhanced fixes. Kept: B1, B17 and B280 (B280 is `even_game_speed`).
+const FIXED: [Quirk; 17] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,
     Quirk::LostFieldCutsCropAgain,
@@ -22,6 +22,7 @@ const FIXED: [Quirk; 16] = [
     Quirk::EmptyGameIsWonBySlotZero,
     Quirk::DeadHumanCanStillWin,
     Quirk::MutualDestructionIsAWin,
+    Quirk::EnginesCannotBeReached,
 ];
 const SCREEN_FIXED: [&str; 6] = [
     "grey_county_name",
@@ -271,7 +272,7 @@ mod tests {
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B94,B293,B298,B299,B300"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B340,B64,B94,B293,B298,B299,B300"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);

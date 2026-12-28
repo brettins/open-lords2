@@ -134,7 +134,7 @@ impl BattleRunner {
             }
         }
         // Cell_TryEnter 0x00490A44 00490000.c:285-286 reads `0x90` only on an empty cell [V]
-        let refused = self.no_entry(dst);
+        let refused = self.no_entry_for(i, dst);
         if self.occupant[dst].is_none() && refused {
             self.refuse_step(i, dst);
             return false;

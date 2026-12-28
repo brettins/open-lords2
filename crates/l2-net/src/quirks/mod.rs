@@ -246,6 +246,10 @@ pub enum Quirk {
     /// `Battle_BeginFromCampaign` (`0x004A7158`) opens screen `0x12` inside `Turn_Tick` phase 7,
     /// and the season fade `FUN_004B0CB4` overwrites `g_screenId` in the same call.
     SeasonSortieIsNeverAsked = 26,
+
+    /// **B340** — no man gets beside a siege engine. `Cell_TryEnter` (`0x00490A44`) refuses the `0x80` that
+    /// `FUN_0049207E` (`0x0049207E`) writes on an engine's 3 x 3, so `Melee_AdjacentEnemyDir` (`0x004972F9`) never finds one.
+    EnginesCannotBeReached = 27,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -334,6 +338,7 @@ mod tests {
         assert_eq!(Quirk::BoxWrapsPastLastColumn.bit(), 24);
         assert_eq!(Quirk::BesiegedCastleTakesArmies.bit(), 25);
         assert_eq!(Quirk::SeasonSortieIsNeverAsked.bit(), 26);
+        assert_eq!(Quirk::EnginesCannotBeReached.bit(), 27);
     }
 
     /// Ablation: `online` returning `self` unchanged.

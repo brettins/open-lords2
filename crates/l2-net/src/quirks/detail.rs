@@ -101,6 +101,10 @@ impl Quirk {
             Quirk::SeasonSortieIsNeverAsked => {
                 "When a besieged county goes independent at the season's end, its garrison marches out and no battle is asked: it stands beside the besieger. With Fight humans only? set to Yes the battle is fought instead, but its scroll is never shown. Fixed: the battle is asked of a human besieger, and a reported scroll is shown."
             }
+            // B340 (#531); l2-sim runner/movement/movement.rs.
+            Quirk::EnginesCannotBeReached => {
+                "Send soldiers at an enemy ram, tower or catapult and they stop two cells from it; only missiles and fire can destroy it. Fixed: they walk up to it and break it."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one sent before the siege began, walks into a besieged castle and joins its garrison. Fixed: it is turned away as if the castle were full."

@@ -1,0 +1,155 @@
+//! B340, `Quirk::EnginesCannotBeReached`: `Cell_TryEnter` (`0x00490A44`, `00490000.c:286`) keeps every man off the
+//! `0x80` round a siege engine; fixed, an enemy's engine is walked up to and broken.
+
+use crate::runner::movement::place;
+use crate::runner::*;
+use crate::Troop;
+use l2_net::Quirk;
+
+/// A parked `engine` at (30, 30) and swordsmen at (30, 36), both orders given by hand.
+fn sent_at(engine: Troop, fixed: bool) -> (BattleRunner, usize, usize) {
+    let mut r = BattleRunner::deploy(blank_field(), &[(engine, 1)], &[(Troop::Swordsmen, 1)]);
+    r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, !fixed);
+    let find = |t: Troop| r.fighters.iter().position(|f| f.troop == t).unwrap();
+    let (e, man) = (find(engine), find(Troop::Swordsmen));
+    move_engine(&mut r, e, 30, 30);
+    place(&mut r, man, 30, 36);
+    for i in [e, man] {
+        r.fighters[i].target = (r.fighters[i].x, r.fighters[i].y);
+        r.sim.figures[r.fighters[i].sim].unit = 0;
+    }
+    r.fighters[man].target = (30, 30);
+    (r, e, man)
+}
+
+fn move_engine(r: &mut BattleRunner, e: usize, x: u8, y: u8) {
+    r.field.mark_engine(r.fighters[e].x, r.fighters[e].y, false);
+    place(r, e, x, y);
+    r.field.mark_engine(x, y, true);
+}
+
+fn beside(r: &BattleRunner, a: usize, b: usize) -> bool {
+    let (a, b) = (&r.fighters[a], &r.fighters[b]);
+    a.x.abs_diff(b.x).max(a.y.abs_diff(b.y)) == 1
+}
+
+/// Ablation: `no_entry` for `no_entry_for` in `enter_cell`.
+#[test]
+fn a_man_sent_at_an_enemy_engine_breaks_it_only_when_fixed() {
+    for engine in [Troop::BatteringRams, Troop::SiegeTowers, Troop::Catapults] {
+        for fixed in [false, true] {
+            let (mut r, e, man) = sent_at(engine, fixed);
+            let mut reached = false;
+            for _ in 0..4000 {
+                r.step_one(man);
+                r.step_one(e);
+                reached |= beside(&r, man, e);
+            }
+            assert_eq!(reached, fixed, "{engine:?}: he stands beside it");
+            assert_eq!(!r.is_alive(e), fixed, "{engine:?}: and breaks it");
+        }
+    }
+}
+
+/// Ablation: `engine.owner != man.owner` in `may_reach_engine`, or the `is_none` in `no_entry_for`.
+#[test]
+fn his_own_sides_engine_still_keeps_him_off() {
+    let (mut r, e, man) = sent_at(Troop::BatteringRams, true);
+    let near = 31 * DIM + 30;
+    assert!(!r.no_entry_for(man, near), "an enemy's ram");
+    let mine = r.sim.figures[r.fighters[man].sim].owner;
+    let theirs = std::mem::replace(&mut r.sim.figures[r.fighters[e].sim].owner, mine);
+    assert!(r.no_entry_for(man, near), "his own ram");
+    r.sim.figures[r.fighters[e].sim].owner = theirs;
+    r.fighters[e].troop = Troop::Swordsmen;
+    assert!(r.no_entry_for(man, near), "a mark no engine made");
+}
+
+/// A cell under an enemy's ram and his own catapult at once. Ablation: `any` for `all` in `no_entry_for`.
+#[test]
+fn a_cell_under_both_sides_engines_keeps_him_off() {
+    let own = [(Troop::Swordsmen, 1), (Troop::Catapults, 1)];
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::BatteringRams, 1)], &own);
+    r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, false);
+    let find = |t: Troop| r.fighters.iter().position(|f| f.troop == t).unwrap();
+    let (ram, own, man) = (find(Troop::BatteringRams), find(Troop::Catapults), find(Troop::Swordsmen));
+    move_engine(&mut r, ram, 30, 30);
+    move_engine(&mut r, own, 30, 32);
+    assert!(!r.no_entry_for(man, 29 * DIM + 30), "the ram's alone");
+    assert!(r.no_entry_for(man, 31 * DIM + 30), "under both");
+}
+
+/// `FUN_004904EC` (`0x004904EC`). Ablation: `no_entry` for `no_entry_for` in `side_step_cell_is_free`.
+#[test]
+fn he_side_steps_in_beside_the_engine_only_when_fixed() {
+    for fixed in [false, true] {
+        let (mut r, e, man) = sent_at(Troop::BatteringRams, fixed);
+        place(&mut r, man, 30, 32);
+        for (x, y) in [(29, 32), (31, 32), (29, 33), (30, 33), (31, 33), (30, 31)] {
+            r.blocked[y * DIM + x] = true;
+        }
+        r.fighters[man].target = (30, 31);
+        r.request_path(man);
+        assert_eq!(beside(&r, man, e), fixed);
+    }
+}
+
+/// `Cell_TryEnter` (`0x00490A44`, `00490000.c:287`) sends a besieger at a wall cell to state 6. Ablation: `no_entry` for
+/// `no_entry_for` in `strike_castle`; he walks onto the wall.
+#[test]
+fn a_wall_cell_beside_an_enemy_engine_is_struck_and_not_walked_onto() {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Catapults, 1)]);
+    r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, false);
+    r.siege.is_siege = true;
+    let man = r.fighters.iter().position(|f| f.side == SIDE_B).unwrap();
+    assert_eq!(r.fighters[man].troop, Troop::Swordsmen);
+    move_engine(&mut r, 1 - man, 30, 30);
+    place(&mut r, man, 30, 32);
+    r.field.cells[31 * DIM + 30].flags |= crate::siege::FLAG_WALL;
+    r.enter(man, crate::pathfind::Pos::new(30, 31));
+    assert!(matches!(r.sim.figures[r.fighters[man].sim].state, State::AttackingWall(_)));
+    assert_eq!(r.fighters[man].y, 32);
+}
+
+/// Ablation: `engine.is_alive()` in `may_reach_engine`.
+#[test]
+fn a_wreck_keeps_him_off_until_it_is_cleared() {
+    let (mut r, e, man) = sent_at(Troop::BatteringRams, true);
+    let sim = r.fighters[e].sim;
+    r.sim.figures[sim].men = 0;
+    assert!(r.no_entry_for(man, 31 * DIM + 30));
+}
+
+/// `Path_BuildBlockedMap` (`0x00471F45`) marks the cells round every engine. Ablation: `sent` in `request_path_with`,
+/// as `false` (he gets no route up to the ram) or without its distance test (he is routed through its cells).
+#[test]
+fn he_is_routed_up_to_the_engine_he_is_sent_at_and_round_any_other() {
+    let near_ram = |p: &crate::pathfind::Pos| p.x.abs_diff(30) < 2 && p.y.abs_diff(30) < 2;
+    let (mut r, _, man) = sent_at(Troop::BatteringRams, true);
+    // The far side of the ram, reached only by way of its own cells.
+    for x in 29..=31 {
+        r.blocked[28 * DIM + x] = true;
+    }
+    r.fighters[man].target = (30, 29);
+    r.request_path_with(man, false);
+    let path = &r.fighters[man].path;
+    assert_eq!(path.first().map(|p| (p.x, p.y)), Some((30, 29)), "up to the ram he was sent at");
+    r.fighters[man].hold = 0;
+    r.fighters[man].target = (30, 24);
+    r.request_path_with(man, false);
+    assert!(!r.fighters[man].path.is_empty(), "a way past exists");
+    assert!(!r.fighters[man].path.iter().any(near_ram), "round a ram he was not sent at");
+}
+
+/// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1658-1673`) aims the engine at the nearest enemy.
+/// Ablation: the `return false` in `retarget`.
+#[test]
+fn an_engine_whose_attacker_is_gone_keeps_its_destination() {
+    for fixed in [false, true] {
+        let (mut r, e, _) = sent_at(Troop::BatteringRams, fixed);
+        r.fighters[e].target = (30, 20);
+        r.sim.figures[r.fighters[e].sim].state = State::Chasing;
+        assert!(!r.retarget(e));
+        assert_eq!(r.fighters[e].target == (30, 20), fixed);
+    }
+}
