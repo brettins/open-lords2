@@ -4,12 +4,13 @@ use super::screen::*;
 use super::*;
 use l2_kingdom::mercenary::ROSTER;
 use l2_kingdom::unit::TroopType;
+use l2_view::chrome::system;
 use l2_view::{text, Canvas};
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::armoury;
-use crate::shell::{self, font, Pen};
+use crate::shell::{self, font, noun, Pen};
 use crate::widget;
 use crate::screens::armoury::Raised;
 
@@ -230,8 +231,8 @@ impl Screen for RaiseArmyScreen {
             let s = ctx.assets.shell.text(NATIONALITY_GROUP, band as usize).to_string();
             let s = if s.is_empty() { rules.nationality.to_string() } else { s };
             let x = pen.heading(canvas, x, b + 0x60, &s, font::TEXT);
-            let index = NOUN_BASE + rules.troop.index() * 2 + usize::from(rules.men != 1);
-            let s = ctx.assets.shell.text(NOUN_GROUP, index).to_string();
+            let index = shell::unit_noun(rules.men, noun::TROOP + rules.troop.index() * 2);
+            let s = ctx.assets.shell.text(shell::COUNT_NOUN_GROUP, index).to_string();
             let s = if s.is_empty() { format!("{}s", rules.troop.name()) } else { s };
             pen.heading(canvas, x, b + 0x60, &s, font::TEXT);
 
@@ -254,7 +255,7 @@ impl Screen for RaiseArmyScreen {
             } else {
                 let x = pen.eng(canvas, GROUP, YOU_HAVE, 0x72, b + 0x92, font::TEXT);
                 let gold = ctx.game.gold();
-                pen.count(canvas, x, b + 0x92, gold, CROWN_NOUN, font::TEXT);
+                pen.count(canvas, x, b + 0x92, gold, noun::CROWN, font::TEXT);
 
                 pen.eng(canvas, GROUP, HIRE_QUESTION, 0x92, b + 0xA4, font::TEXT);
                 let yes_no = if levy.hire { 0 } else { 1 };
@@ -268,10 +269,10 @@ impl Screen for RaiseArmyScreen {
                 pen.heading(canvas, r.x, r.y + 2, &label, font::TEXT);
                 let (yes, no) = (hire_yes(on), hire_no(on));
                 let up = |i: usize| usize::from(self.press.is_pressed(i));
-                if !pen.system_frame(canvas, HIRE_YES_FRAME + up(1), yes.x, yes.y) {
+                if !pen.system_frame(canvas, system::THUMB_UP + up(1), yes.x, yes.y) {
                     widget::frame(canvas, yes, if levy.hire { ink.highlight } else { ink.border });
                 }
-                if !pen.system_frame(canvas, HIRE_NO_FRAME + up(2), no.x, no.y) {
+                if !pen.system_frame(canvas, system::THUMB_DOWN + up(2), no.x, no.y) {
                     widget::frame(canvas, no, if levy.hire { ink.border } else { ink.highlight });
                 }
             }

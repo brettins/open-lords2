@@ -5,7 +5,7 @@ use l2_kingdom::siege::{self, Engine, ENGINES, ENGINE_ORDER_CAP};
 use l2_view::{text, Canvas};
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
+use crate::shell::{font, noun, Face, Pen};
 use crate::widget;
 
 pub fn row_plus(row: usize) -> Rect {
@@ -102,8 +102,8 @@ impl Screen for SiegeScreen {
         // `DAT_0058FE2C := 1` is the painter's second statement and `:= 0` its
         // last, so every string on this screen is drawn with drop capitals.
         let p = Pen::for_screen(ctx).drop_caps();
-        // `FUN_004093E0(0x10, 0x30, 0x1C, 0x19)` — **set 1**, see [`BOX_SET`].
-        p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, BOX_SET);
+        // `FUN_004093E0(0x10, 0x30, 0x1C, 0x19)`.
+        p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, crate::shell::BOX_SET);
 
         let Some(unit) = ctx.game.kingdom.campaign.units.get(self.unit) else { return };
 
@@ -132,7 +132,7 @@ impl Screen for SiegeScreen {
         // suffix was not.
         p.eng(canvas, GROUP, WILL_TAKE, WILL_TAKE_AT.0, WILL_TAKE_AT.1, font::TEXT);
         let seasons = unit.siege_seasons_left;
-        let end = p.count(canvas, SEASONS_AT.0, SEASONS_AT.1, seasons as i32, SEASON_NOUN, font::TEXT);
+        let end = p.count(canvas, SEASONS_AT.0, SEASONS_AT.1, seasons as i32, noun::SEASON, font::TEXT);
         p.eng(canvas, GROUP, TO_MAKE_READY, end, SEASONS_AT.1, font::TEXT);
 
         for (row, engine) in ENGINES.iter().enumerate() {

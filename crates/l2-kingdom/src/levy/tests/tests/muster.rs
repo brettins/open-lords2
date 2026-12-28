@@ -3,6 +3,7 @@ use super::*;
 use super::basket::*;
 use super::militia::*;
 use super::super::*;
+use crate::free_tile::county_tile;
 use crate::map::MAP_TILES;
 
 #[test]
@@ -65,11 +66,11 @@ fn an_army_is_mustered_on_a_road_tile_where_there_is_one() {
     let mut m = open_map();
     m.set_flags(20, 20, flags::ROAD);
     let units = Units::new();
-    assert_eq!(muster_tile(&m, &units, (20, 20)), Some((20, 20)));
+    assert_eq!(county_tile(&m, &units, (20, 20)), Some((20, 20)));
 
     let mut units = Units::new();
     units.spawn(Unit::new(UnitKind::Army, 1, 20, 20));
-    assert_eq!(muster_tile(&m, &units, (20, 20)), Some((19, 19)));
+    assert_eq!(county_tile(&m, &units, (20, 20)), Some((19, 19)));
 }
 
 /// **C47.** The finders search a box around the county's *anchor*, radius 1
@@ -80,11 +81,11 @@ fn the_muster_never_reaches_further_than_three_tiles_from_the_anchor() {
     m.set_flags(0, 0, flags::ROAD);
     m.set_flags(24, 20, flags::ROAD); // four east of the anchor
     let units = Units::new();
-    let at = muster_tile(&m, &units, (20, 20)).expect("open ground beside the anchor");
+    let at = county_tile(&m, &units, (20, 20)).expect("open ground beside the anchor");
     assert_eq!(at, (19, 19), "neither road is within three of (20, 20)");
 
     m.set_flags(23, 20, flags::ROAD);
-    assert_eq!(muster_tile(&m, &units, (20, 20)), Some((23, 20)));
+    assert_eq!(county_tile(&m, &units, (20, 20)), Some((23, 20)));
 }
 
 #[test]
@@ -96,7 +97,7 @@ fn farmland_is_not_open_ground_for_a_muster() {
         }
     }
     let units = Units::new();
-    assert_eq!(muster_tile(&m, &units, (20, 20)), None);
+    assert_eq!(county_tile(&m, &units, (20, 20)), None);
 }
 
 #[test]

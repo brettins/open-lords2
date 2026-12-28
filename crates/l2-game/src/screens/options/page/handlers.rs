@@ -51,11 +51,11 @@ impl Page {
     pub fn window(self) -> (i32, i32, i32, i32, usize) {
         let ours = self.ours_shift() / 16;
         match self {
-            Page::Advanced => (0x30, 0x60, 0x18, 0x0D + ours, 1),
-            Page::Sound => (0x30, 0x60, 0x18, 0x0C, 1),
-            Page::Display => (0x30, 0x90, 0x18, 0x0A + ours, 1),
-            Page::Help => (0x60, 0x80, 0x16, 0x0B + ours, 1),
-            Page::Quirks => (0x10, 0x20, 0x26, 0x1A, 1),
+            Page::Advanced => (0x30, 0x60, 0x18, 0x0D + ours, crate::shell::BOX_SET),
+            Page::Sound => (0x30, 0x60, 0x18, 0x0C, crate::shell::BOX_SET),
+            Page::Display => (0x30, 0x90, 0x18, 0x0A + ours, crate::shell::BOX_SET),
+            Page::Help => (0x60, 0x80, 0x16, 0x0B + ours, crate::shell::BOX_SET),
+            Page::Quirks => (0x10, 0x20, 0x26, 0x1A, crate::shell::BOX_SET),
             // [D] C307: Display's box, heading and OK, so the fold covers the panel it opens from.
             Page::Battlefield => Page::Display.window(),
         }

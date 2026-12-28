@@ -153,7 +153,7 @@
         assert_eq!((g73::GROUP, g85::GROUP, g86::GROUP, g87::GROUP), (73, 85, 86, 87));
         assert_eq!(g61::GROUP, 61, "the strip's captions are group 61, not the tax panel's");
         assert_eq!((GROUP_HEALTH_BANDS, GROUP_RATION_LEVELS), (20, 21));
-        assert_eq!(CROWN_NOUN, 0, "L2.eng 8/0 and 8/1, Crown. / Crowns.");
+        assert_eq!(crate::shell::noun::CROWN, 0, "L2.eng 8/0 and 8/1, Crown. / Crowns.");
 
         assert_eq!(g86::TITLE_NEVER_DRAWN.index, 0);
         for l in [g86::RATE, g86::PEOPLE_PAY, g86::THIS_COUNTY, g86::OTHER_COUNTIES] {

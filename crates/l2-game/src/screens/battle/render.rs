@@ -12,7 +12,7 @@ use crate::input::{Event, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::county::county_name;
-use crate::shell::{self, font, Pen};
+use crate::shell::{self, font, noun, Pen};
 use crate::turn::{self, Question, TurnStep};
 
 /// What to write over a side. The original draws a lord's name from
@@ -48,7 +48,7 @@ pub(crate) fn draw_frame(
     is_siege: bool,
 ) {
     let p = Pen::for_screen(ctx);
-    p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, BOX_SET);
+    p.window(canvas, BOX_X, BOX_Y, BOX_COLS, BOX_ROWS, shell::BOX_SET);
     p.body_centred(canvas, COUNTY.0, COUNTY.1, COUNTY.2, &county_name(ctx, county), font::TEXT);
 
     crate::shell::bevel_rect(canvas, MEDALLION.x, MEDALLION.y, MEDALLION.w, MEDALLION.h);
@@ -90,8 +90,8 @@ pub(crate) fn draw_roster(
         for x in [COL_A_ICON, COL_B_ICON] {
             p.misc_frame(canvas, TROOP_ICON_FRAME0 + row, x, y - 4);
         }
-        let noun = ctx.assets.shell.text(8, NOUN_BASE + row * 2 + 1).to_string();
-        let label = if noun.is_empty() { troop.name().to_string() } else { noun };
+        // Always the plural: `Ui_DrawUnitNoun`'s count argument is the literal 2.
+        let label = ctx.assets.shell.text_or(shell::COUNT_NOUN_GROUP, noun::TROOP + row * 2 + 1, troop.name());
         p.body(canvas, COL_NOUN, y, &label, font::TEXT);
 
         // `Ui_DrawNumber(n, ' ', &DAT_004D4410 | …14 | …1C | …20, x, y, font,
@@ -125,14 +125,10 @@ pub(crate) fn draw_roster(
     // the rows add up to this figure again.
     for (x, n) in [(TOTAL_A_X, totals.0), (TOTAL_B_X, totals.1)] {
         // `FUN_004224E7`: `Ui_DrawCount(unit.menTotal, 0x48, x + 0x14, …, font)`
-        // — group 8's *"Total man"* / *"Total men"* **as the file spells it**,
-        // singular at ±1. We upper-cased it, which in `Fntl2_14.pl8` is a line of
-        // blackletter capitals — the illegibility a player reported of the title
-        // screen, here on the battle result — and built it as `"{n} {noun}"`,
-        // with no `'@'` lead, so the whole line sat four pixels left.
-        let noun = ctx.assets.shell.text(8, crate::shell::count_noun(n, NOUN_TOTAL)).to_string();
-        let noun = if noun.is_empty() { "Total men".to_string() } else { noun };
-        p.count_with_noun(crate::shell::Face::Body, canvas, x, TOTAL_Y, n, &noun, font::TEXT);
+        // — group 8's *"Total men"*, the same words at 72 and 73 **[V]**.
+        let index = shell::count_noun(n, noun::TOTAL_MEN);
+        let word = ctx.assets.shell.text_or(shell::COUNT_NOUN_GROUP, index, "Total men");
+        p.count_with_noun(shell::Face::Body, canvas, x, TOTAL_Y, n, &word, font::TEXT);
     }
     let _ = ink;
 }

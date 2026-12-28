@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use l2_game::input::{Event as GameEvent, Key};
 use l2_game::screen::Ctx;
+use l2_view::canvas::HEIGHT;
 use l2_view::Canvas;
 
 use super::App;
@@ -123,16 +124,16 @@ impl App {
 
     fn remote_shot(&mut self, dir: &std::path::Path, name: &str) {
         let fw = self.canvas.width;
-        let mut canvas = Canvas::new(fw, 480);
+        let mut canvas = Canvas::new(fw, HEIGHT);
         let mut k = if self.game.prefs.sharp_text { canvas.enable_sharp(); l2_view::sharp::SCALE } else { 1 };
         let App { game, assets, machine, .. } = self;
         machine.draw(&Ctx { game, assets }, &mut canvas);
         if k == 1 && canvas.has_fine() {
             k = l2_view::fine::FINE;
         }
-        let mut rgba = vec![0u8; fw * 480 * 4 * k * k];
+        let mut rgba = vec![0u8; fw * HEIGHT * 4 * k * k];
         self.machine.present(&self.assets, &canvas, &mut rgba);
-        let mut out = format!("P6 {} {} 255\n", fw * k, 480 * k).into_bytes();
+        let mut out = format!("P6 {} {} 255\n", fw * k, HEIGHT * k).into_bytes();
         out.extend(rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]));
         let _ = std::fs::write(dir.join(format!("{name}.ppm")), out);
     }

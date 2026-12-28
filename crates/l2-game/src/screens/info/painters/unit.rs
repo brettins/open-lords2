@@ -11,7 +11,7 @@ use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
+use crate::shell::{font, noun, Face, Pen};
 
 /// `UnitPanel_Draw` (`0x0041B19D`) [V].
 pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id: usize) {
@@ -164,9 +164,9 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
         // `troops[0]` is grain and `troops[2]` cattle — group 8
         // nouns `0x44` and `0x46`, and the two `Misc_cty` icons.
         pen.misc_frame(canvas, 0x21, 0x38, l.y(0xA0));
-        pen.count(canvas, 0x60, l.y(0xA4), u.troops[0], 0x44, font::TEXT);
+        pen.count(canvas, 0x60, l.y(0xA4), u.troops[0], noun::GRAIN, font::TEXT);
         pen.misc_frame(canvas, 0x26, 0x104, l.y(0xA0));
-        pen.count(canvas, 0x12E, l.y(0xA4), u.troops[2], 0x46, font::TEXT);
+        pen.count(canvas, 0x12E, l.y(0xA4), u.troops[2], noun::COW, font::TEXT);
     }
     if u.kind == UnitKind::Army && u.owner == ctx.game.player {
         // UnitPanel_Draw 0x0041B19D: `Ui_DrawInsetRect(0x18, (R + 8) * 0x10 + 0x18, 0x1A0,
@@ -178,7 +178,7 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
         // **style 0, which appends `L2.eng` 26/1 "AD"**. Rule 6.
         pen.year(canvas, w, l.y(0xA0), u.year_formed, 0, font::TEXT);
         let w = pen.eng(canvas, UNIT_GROUP, WAGES, 0xF8, l.y(0xA0), font::TEXT);
-        pen.count(canvas, w, l.y(0xA0), u.wages, 0, font::TEXT);
+        pen.count(canvas, w, l.y(0xA0), u.wages, noun::CROWN, font::TEXT);
         if u.garrison_county() == 0 {
             let left = (MOVE_ALLOWANCE - u.moves_used as i32).max(0);
             // `Ui_DrawNumber(left, '@', &DAT_004D4228, 0xF8, …, body)`, and
@@ -214,13 +214,13 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
                 nx,
                 l.y(0xC2 + row),
                 u.troops[t],
-                0x34 + t * 2,
+                noun::TROOP + t * 2,
                 font::TEXT,
             );
         }
         // The loop's last statement, after `c` has left it at 6:
         // `Ui_DrawCount(menTotal, 0x48, x + 0xE0, 6 * 0xD + y + 4)`.
-        pen.count(canvas, 0x118, l.y(0xC2 + 3 * 0x1A), u.men, 0x48, font::TEXT);
+        pen.count(canvas, 0x118, l.y(0xC2 + 3 * 0x1A), u.men, noun::TOTAL_MEN, font::TEXT);
         // ```c
         // if (unit.mercMen == 0) {
         //   Eng_DrawString(0x10, 0, 0x38, R * 0x10 + 0x130, &g_fontHeading, 0x3f);
@@ -256,12 +256,12 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
                     y,
                     font::TEXT,
                 );
-                let noun = 0x34 + m.troop as usize * 2 + usize::from(m.men != 1);
+                let index = crate::shell::unit_noun(i32::from(m.men), noun::TROOP + m.troop as usize * 2);
                 pen.eng_in(
                     Face::Heading,
                     canvas,
                     crate::shell::COUNT_NOUN_GROUP,
-                    noun,
+                    index,
                     w,
                     y,
                     font::TEXT,

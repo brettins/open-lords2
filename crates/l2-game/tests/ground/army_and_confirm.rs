@@ -58,17 +58,17 @@ fn the_yes_no_box_is_the_shared_ground_and_the_thumb_pair() {
         battlefield::CONFIRM_BOX.y,
         battlefield::CONFIRM_COLS,
         battlefield::CONFIRM_ROWS,
-        battlefield::BOX_SET,
+        l2_game::shell::BOX_SET,
     );
     pen.system_frame(
         &mut c,
-        battlefield::CONFIRM_YES_FRAME,
+        l2_view::chrome::system::THUMB_UP,
         battlefield::CONFIRM_YES.x,
         battlefield::CONFIRM_YES.y,
     );
     pen.system_frame(
         &mut c,
-        battlefield::CONFIRM_NO_FRAME,
+        l2_view::chrome::system::THUMB_DOWN,
         battlefield::CONFIRM_NO.x,
         battlefield::CONFIRM_NO.y,
     );

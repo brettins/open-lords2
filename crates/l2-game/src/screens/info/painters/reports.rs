@@ -11,7 +11,7 @@ use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
+use crate::shell::{font, noun, Face, Pen};
 
 /// The zero is drawn, not skipped: mode 0 would draw nothing, and the painters
 /// test for it first and print `0` instead. Every one of the ten string
@@ -65,8 +65,8 @@ pub(super) fn draw_grain_report(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: La
     let say = |canvas: &mut Canvas, x: i32, y: i32, index: usize| {
         pen.body(canvas, x, y, &words(a, REPORT_GROUP, index), font::TEXT)
     };
-    pen.count(canvas, 0x68, l.y(0x68), c.labour[0], 0x20, workers_colour(c, 0));
-    pen.count(canvas, 0x128, l.y(0x68), c.grain, 2, font::TEXT);
+    pen.count(canvas, 0x68, l.y(0x68), c.labour[0], noun::WORKER, workers_colour(c, 0));
+    pen.count(canvas, 0x128, l.y(0x68), c.grain, noun::SACK, font::TEXT);
     if k.options.advanced_farming {
         let band = ((c.fertility + 100) / 0x1D).clamp(0, 6) as usize;
         pen.body(canvas, 0x68, l.y(0x78), &words(a, FERTILITY_GROUP, band), font::TEXT);
@@ -77,7 +77,7 @@ pub(super) fn draw_grain_report(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: La
     if c.grain_event_change == 0 {
         say(canvas, 0x28, l.y(0x94), 0x18);
     } else {
-        let at = pen.count(canvas, 0x28, l.y(0x94), c.grain_event_change, 2, font::TEXT);
+        let at = pen.count(canvas, 0x28, l.y(0x94), c.grain_event_change, noun::SACK, font::TEXT);
         match c.event_id {
             0x87 => {
                 say(canvas, at, l.y(0x94), 0x19);
@@ -90,14 +90,14 @@ pub(super) fn draw_grain_report(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: La
     }
     // `if (g_optAdvancedFarming == 1)` — the `+0x24C` weather line.
     if k.options.advanced_farming {
-        weather_line(pen, canvas, l.y(0xA4), c.grain_weather_change, 2);
+        weather_line(pen, canvas, l.y(0xA4), c.grain_weather_change, noun::SACK);
     }
 
     if k.season_next == 1 {
-        let x = pen.count(canvas, 0x28, l.y(0xC0), c.grain_sown_expected, 2, font::TEXT);
+        let x = pen.count(canvas, 0x28, l.y(0xC0), c.grain_sown_expected, noun::SACK, font::TEXT);
         say(canvas, x, l.y(0xC0), 1);
         let yielding = c.grain_sown_expected * k.tables.grain.yield_per_sack;
-        let x = pen.count(canvas, 0x28, l.y(0xD0), yielding, 2, font::TEXT);
+        let x = pen.count(canvas, 0x28, l.y(0xD0), yielding, noun::SACK, font::TEXT);
         say(canvas, x, l.y(0xD0), 2);
     } else {
         let seasons = match k.season_next {
@@ -106,11 +106,11 @@ pub(super) fn draw_grain_report(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: La
             _ => 1,
         };
         let crop = if k.season_next == 4 { c.crop[2] } else { c.grain_grown_expected };
-        let x = pen.count(canvas, 0x28, l.y(0xC0), crop, 2, font::TEXT);
+        let x = pen.count(canvas, 0x28, l.y(0xC0), crop, noun::SACK, font::TEXT);
         let x = say(canvas, x, l.y(0xC0), 3);
-        pen.count(canvas, x, l.y(0xC0), seasons, 0x42, font::TEXT);
+        pen.count(canvas, x, l.y(0xC0), seasons, noun::SEASON, font::TEXT);
         let x = say(canvas, 0x28, l.y(0xD0), 0);
-        let x = pen.count(canvas, x, l.y(0xD0), c.crop[0], 2, font::TEXT);
+        let x = pen.count(canvas, x, l.y(0xD0), c.crop[0], noun::SACK, font::TEXT);
         say(canvas, x, l.y(0xD0), 4);
     }
     say(canvas, 0x28, l.y(0xE0), 0x1B);
@@ -132,8 +132,8 @@ pub(super) fn draw_herd_report(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Lay
     let say = |canvas: &mut Canvas, x: i32, y: i32, index: usize| {
         pen.body(canvas, x, y, &words(a, REPORT_GROUP, index), font::TEXT)
     };
-    pen.count(canvas, 0x68, l.y(0x68), c.labour[1], 0x22, workers_colour(c, 1));
-    pen.count(canvas, 0x128, l.y(0x68), c.herd, 4, font::TEXT);
+    pen.count(canvas, 0x68, l.y(0x68), c.labour[1], noun::WORKER + noun::WORKER_STRIDE, workers_colour(c, 1));
+    pen.count(canvas, 0x128, l.y(0x68), c.herd, noun::ANIMAL, font::TEXT);
     if c.fields_cattle != 0 {
         let crowding = match c.herd_crowding {
             10 => 8,
@@ -147,7 +147,7 @@ pub(super) fn draw_herd_report(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Lay
     if c.herd_event_change == 0 {
         say(canvas, 0x28, l.y(0x94), 0x13);
     } else {
-        let at = pen.count(canvas, 0x28, l.y(0x94), c.herd_event_change, 4, font::TEXT);
+        let at = pen.count(canvas, 0x28, l.y(0x94), c.herd_event_change, noun::ANIMAL, font::TEXT);
         let word = match c.event_id {
             0x88 => Some(0x14),
             0x89 => Some(0x15),
@@ -161,13 +161,13 @@ pub(super) fn draw_herd_report(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Lay
     }
     // `if (g_optAdvancedFarming == 1)` — the `+0x270` weather line.
     if ctx.game.kingdom.options.advanced_farming {
-        weather_line(pen, canvas, l.y(0xA4), c.herd_weather_change, 4);
+        weather_line(pen, canvas, l.y(0xA4), c.herd_weather_change, noun::ANIMAL);
     }
 
     say(canvas, 0x28, l.y(0xC0), 5);
-    pen.count(canvas, 0x108, l.y(0xC0), c.herd_births_expected, 4, font::TEXT);
+    pen.count(canvas, 0x108, l.y(0xC0), c.herd_births_expected, noun::ANIMAL, font::TEXT);
     say(canvas, 0x28, l.y(0xD0), 6);
-    pen.count(canvas, 0x108, l.y(0xD0), c.herd_deaths_expected, 4, font::TEXT);
+    pen.count(canvas, 0x108, l.y(0xD0), c.herd_deaths_expected, noun::ANIMAL, font::TEXT);
     say(canvas, 0x28, l.y(0xE0), 7);
     report_value(pen, canvas, l.y(0xE0), c.herd_births_expected - c.herd_deaths_expected);
     say(canvas, 0x28, l.y(0xF0), 0x1B);

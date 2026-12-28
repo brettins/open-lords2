@@ -106,7 +106,7 @@ pub const PROMPT: usize = 7;
 
 
 /// `FUN_004093E0(0x40, 0x30, 0x16, 0x16)`.
-pub const BOX: (i32, i32, i32, i32, usize) = (0x40, 0x30, 0x16, 0x16, 1);
+pub const BOX: (i32, i32, i32, i32, usize) = (0x40, 0x30, 0x16, 0x16, crate::shell::BOX_SET);
 
 pub const MINIMAP_DRAW: (i32, i32) = (94, 107);
 pub const MINIMAP_HIT: Rect = Rect::new(0x60, 0x68, 0x80, 0x80);
@@ -171,8 +171,6 @@ pub const SHEEP_ROW: [(i32, i32); 2] = [(216, 296), (296, 296)];
 
 pub const THUMB_UP: Rect = Rect::new(320, 342, 32, 32);
 pub const THUMB_DOWN: Rect = Rect::new(360, 346, 32, 32);
-pub const THUMB_UP_FRAME: usize = 29;
-pub const THUMB_DOWN_FRAME: usize = 31;
 pub const MINUS_FRAME: usize = 27;
 pub const PLUS_FRAME: usize = 25;
 

@@ -269,9 +269,6 @@ const fn line(group: usize, index: usize, ours: &'static str) -> Line {
     Line { group, index, ours }
 }
 
-/// `L2.eng` group 8 index 0/1 — *"Crown."* / *"Crowns."*, which the tax panel's
-/// `Ui_DrawCount(taxShown, 0, …)` picks between.
-const CROWN_NOUN: usize = 0;
 /// `L2.eng` group 20, indexed by county `+0x09` — the five health words.
 const GROUP_HEALTH_BANDS: usize = 20;
 /// `L2.eng` group 21, indexed by county `+0x15D`/`+0x15E` — the six ration

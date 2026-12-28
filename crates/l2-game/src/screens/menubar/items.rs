@@ -216,8 +216,8 @@ pub fn plate_rect_of(titles: &[Rect; 3], menu: usize, count: usize) -> Rect {
     Rect::new(
         titles[menu].x,
         BAR_Y + PLATE_DY,
-        PLATE_COLS * PLATE_CELL,
-        rows * PLATE_CELL,
+        PLATE_COLS * l2_view::chrome::panels::CELL,
+        rows * l2_view::chrome::panels::CELL,
     )
 }
 

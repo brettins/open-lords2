@@ -91,7 +91,7 @@ pub const TOP_BAR: i32 = campaign::TOP_BAR_H;
 pub const CANVAS_W: i32 = l2_view::canvas::WIDTH as i32;
 pub const CANVAS_H: i32 = l2_view::canvas::HEIGHT as i32;
 
-pub const PANEL: Rect = Rect::new(PANEL_X, TOP_BAR, PANEL_W, 480 - TOP_BAR);
+pub const PANEL: Rect = Rect::new(PANEL_X, TOP_BAR, PANEL_W, CANVAS_H - TOP_BAR);
 
 /// The End Turn strip — `Misc_cty` frame 59 at (478, 460), with `L2.eng` group
 /// 4 centred in it.
