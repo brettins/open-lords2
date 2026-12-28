@@ -294,6 +294,11 @@ impl BattleRunner {
         self.fighters.iter().position(|f| f.sim == op)
     }
 
+    /// [`Self::adjacent_enemy`], once the first step after an order is past (`+0x18D`, `00490000.c:2959`). [V]
+    pub(crate) fn enemy_to_meet(&self, i: usize) -> Option<usize> {
+        if self.fighters[i].just_ordered { None } else { self.adjacent_enemy(i) }
+    }
+
     pub(crate) fn adjacent_enemy(&self, i: usize) -> Option<usize> {
         const ORDER: [(i32, i32); 8] = [
             (0, -1),

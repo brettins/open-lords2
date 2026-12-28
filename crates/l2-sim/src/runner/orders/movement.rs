@@ -182,37 +182,11 @@ impl BattleRunner {
             if !mutual {
                 self.sim.figures[sim].state = State::Chasing;
                 self.sim.figures[sim].opponent = None;
-                // **And he stops swinging.** `BattleMan_StateMelee`
-                // (`0x004831D8`) runs `Anim_Strike` at its *top*, so the tick
-                // that drops a figure back to state 0 is the last tick that
-                // draws him striking; the state-0 handler then stands him.
-                //
-                // `00480000.c:1384`: `BattleMan_StateMelee` calls `Anim_Strike`
-                // at its *top* and only then writes the new state, so the last
-                // tick of a duel is drawn swinging and the figure reaches state
-                // 8 on the next one. Ours stood him here.
-                //
-                // **[D]** The original *returns* from the handler here, giving
-                // the figure a tick in which he only swings. Ours writes the
-                // pose and falls through to the arms below, so an arm that acts
-                // this tick overwrites it; returning instead turns the seam's
-                // militia from 4 of 8 into 3 of 8
-                // (`seam::the_same_position_can_be_fought_for_real…`).
-                //
-                // **The counter step stays behind with the return.** Not
-                // because a handler animates a man once — `BattleMan_StateMelee`
-                // runs `Anim_Strike` at `00480000.c:1384` and `Anim_Walk` at
-                // `00480000.c:1396` in the one tick whose opponent is in state
-                // 4 — but because this arm and the arm that acts below would
-                // each step `animPhase`: `Anim_StrikeA2` (`0x00486249`,
-                // `00480000.c:2510`) and then `Anim_WalkA2` (`00480000.c:2756`)
-                // stepped `animPhase` twice in one tick — figure 3, 21 → 23,
-                // read through `(phase + 23) % 24` by `battle_picture`'s
-                // `a_marching_man_is_drawn_at_the_phase_he_ended_the_last_tick_with`.
+                // `BattleMan_StateMelee` (`0x004831D8`) runs `Anim_Strike` first and returns after `state = 8`: he meets
+                // nobody until his next frame, `00480000.c:1384-1401` [V] #492
                 let facing = self.fighters[i].facing;
-                let phase = self.fighters[i].phase;
                 self.strike(i, facing);
-                self.fighters[i].phase = phase;
+                return;
             } else {
                 // `else if (other.state == 4) { Melee_Tick();` 0x004831D8 00480000.c:1395 [V]
                 if self.fighters[i].troop == Troop::Oil {
@@ -300,9 +274,7 @@ impl BattleRunner {
             return;
         }
 
-        // An enemy man is met even with `just_ordered` set, where the original looks past him for that one step [D]: it decides how men leave a melee, outside #438
-        if let Some(enemy) = self.adjacent_enemy(i) {
-            self.fighters[i].just_ordered = false;
+        if let Some(enemy) = self.enemy_to_meet(i) {
             let near = self.digger_is_near(i);
             self.fighters[i].drop_route();
             if self.sim.figures[self.fighters[enemy].sim].state != State::Melee {

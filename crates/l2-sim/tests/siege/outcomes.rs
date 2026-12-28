@@ -87,16 +87,18 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// `Battle_ChooseSettlement` `0x004A6A30` sends a battle with no human side to
 /// `Battle_AutoResolve` `0x004AAD07`; `Battle_UpdateStrengthAdvantage` 00470000.c:6752-6761
 /// splits by `ownerIsHuman`. [I] outcome not observed in the original.
-/// Ablation: dropping the `State::EngineFire` test in `siege_att_catapult` leaves no breach (#19).
+/// Ablation: the `state.wall_damage` line of `siege/damage.rs`.
 /// Who wins is not asserted. An engaged AI catapult withdraws to `castle_approach[5]` (`00480000.c:1872`),
 /// which our stand-in castle invents (`siege/castle.rs`); by seed the siege ends in a break-in or in the besieger's
 /// annihilation (C328). `[I]`
+/// No knights: one ordered on out of a fight reaches the keep at frame 3939, before the catapults are in range (#492).
 #[test]
 fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
+    let on_foot: Vec<_> = STORMING_PARTY.iter().copied().filter(|t| t.0 != Troop::Knights).collect();
     let mut r = BattleRunner::deploy_siege(
         siege::our_castle(4),
         96,
-        Muster { troops: STORMING_PARTY, owner: 1, human: false, mercenaries: None },
+        Muster { troops: &on_foot, owner: 1, human: false, mercenaries: None },
         Muster { troops: &[(Troop::Archers, 1_000u32), (Troop::Pikemen, 1_000)], owner: 2, human: true, mercenaries: None },
         4,
     );
