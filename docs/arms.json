@@ -1356,7 +1356,8 @@
       "screen": "0x29",
       "gesture": "left-press",
       "addr": "0x00432443",
-      "what": "BattleMap_Click: the 160x160 panel at (480, 24), two pixels a cell over the whole 80x80 field. Left button with a selection, no oil selected and unpaused ORDERS to that cell; anything else, the right button included, puts the camera there. Reached from Screen_FrameInput's EPILOGUE, so it is live on 0x29, 0x2A and 0x2B alike.",
+      "what": "BattleMap_Click: the 160x160 panel at (480, 24), two pixels a cell over the whole 80x80 field. Left button with a selection, no oil selected and unpaused ORDERS to that cell; anything else, the right button included, puts the camera there. Reached from Screen_FrameInput's EPILOGUE, so it is live on 0x29, 0x2A and 0x2B alike, and under every box minimap-under-the-fall-through-arms lists and the tip, 0x27. g_battlePhase is 2, so the box stays up (00420000.c:7708).",
+      "note": "Under a box: Machine::minimap_press asks turn_clock::passes_the_overview_press (#494). No record of those boxes' tables reaches x 480..639, y 24..183 (tests/right_column/press_order.rs).",
       "ours": "crates/l2-game/src/battlefield/mod.rs",
       "evidence": "V"
     },

@@ -2644,7 +2644,9 @@ Anything else, the right button included → the camera goes there
 It is reached from `Screen_FrameInput`'s **epilogue** —
 `if ((leftPressed || rightPressed) && g_screenId != 0x12 && FUN_004323FE())` —
 which runs after every per-screen arm on every screen but `0x12`. So the
-overview is live on `0x29`, `0x2A` and `0x2B` alike.
+overview is live on `0x29`, `0x2A` and `0x2B` alike, and under the boxes whose press
+reaches it: `0x1E`, `0x25`, `0x31`, `0x39`, `0x42`, `0x43` and the tip `0x27`.
+`g_battlePhase` is 2, so the press leaves the box up (`00420000.c:7708`) **[V]**.
 
 ### 15.9 The keyboard — the window procedure, `0x004B29BE`
 

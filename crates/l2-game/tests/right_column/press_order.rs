@@ -12,8 +12,22 @@ use l2_view::chrome::minimap_hit_area;
 /// `Minimap_Click` (`0x0043253A`, `00430000.c:272-277`).
 const RASTER: Clip = minimap_hit_area();
 
-fn meets_the_raster(r: Rect) -> bool {
-    r.x < RASTER.x1 && RASTER.x0 < r.x + r.w && r.y < RASTER.y1 && RASTER.y0 < r.y + r.h
+/// #494: the ids a battle's menu bar and buttons open, whose press reaches `BattleMap_Click` (`0x00432443`) instead.
+const OVER_A_BATTLE: [u8; 6] = [0x1E, 0x25, 0x31, 0x39, 0x42, 0x43];
+
+/// The panel under a box: the battle's overview, which holds the whole raster, or the raster.
+fn panel(byte: u8) -> Clip {
+    if !OVER_A_BATTLE.contains(&byte) {
+        return RASTER;
+    }
+    let r = l2_game::battlefield::OVERVIEW;
+    let c = Clip { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h };
+    assert!(c.x0 <= RASTER.x0 && c.y0 <= RASTER.y0 && RASTER.x1 <= c.x1 && RASTER.y1 <= c.y1);
+    c
+}
+
+fn meets(r: Rect, p: Clip) -> bool {
+    r.x < p.x1 && p.x0 < r.x + r.w && r.y < p.y1 && p.y0 < r.y + r.h
 }
 
 /// The tables `Screen_HandleInput` (`0x004BA9C8`) and `Screen_FrameInput`'s arms run before the
@@ -38,8 +52,8 @@ const TABLES: [(u8, u32, usize, i32, i32, bool); 14] = [
     (0x04, 0x004D_C5A8, 3, 0, 0, false),
 ];
 
-/// #448: no table record of the original's is over the raster.
-/// Ablation: `0x11`'s x offset 0 → 0xE0 puts `SplitScreen_ToParent` on it.
+/// #448, #494: no table record of the original's is over the raster, nor over the overview for a battle's box.
+/// Ablation: `0x11`'s x offset 0 → 0xE0 puts `SplitScreen_ToParent` on it; `0x39`'s 0 → 0xE0 puts its rows on the overview.
 #[test]
 fn no_table_of_the_originals_reaches_the_raster() {
     let exe = l2_testkit::executable!();
@@ -49,7 +63,7 @@ fn no_table_of_the_originals_reaches_the_raster() {
             let r = if is_widget { super::widget(&t, i, (dx, dy)) } else { super::hotspot(&t, i, (dx, dy)) };
             assert!(r.w > 0 && r.h > 0, "0x{id:02X} {va:#010X} record {i} is empty: {r:?}");
             let r = if id == 0x04 { Rect::new(r.x, RASTER.y0, r.w, r.h) } else { r };
-            assert!(!meets_the_raster(r), "0x{id:02X} {va:#010X} record {i}: {r:?}");
+            assert!(!meets(r, panel(id)), "0x{id:02X} {va:#010X} record {i}: {r:?}");
         }
     }
 }
@@ -102,7 +116,7 @@ fn takes(id: ScreenId, g: &mut Game, a: &Assets, (x, y): (i32, i32)) -> bool {
 /// control of a screen that passes the press but `0x2E` is over the raster. A wider frame only moves the raster right of a
 /// `Centred` box (C296), so x 480..640 in the box's own columns is every size.
 /// `0x2E` takes any press, and the epilogue then writes `g_screenId = 0` over its `0x2F` (`:7500`, `:7709`).
-/// Ablation: `divide::PARENT_BUTTON_X` 256 → 496.
+/// Ablation: `divide::PARENT_BUTTON_X` 256 → 496; `about::OK` at (612, 160), on the overview alone.
 #[test]
 fn no_screen_that_passes_the_press_has_a_control_over_the_raster() {
     let (mut g, a) = world();
@@ -117,9 +131,10 @@ fn no_screen_that_passes_the_press_has_a_control_over_the_raster() {
         if id == ScreenId::Ratings {
             continue;
         }
+        let under = panel(screen_byte(id).expect("a byte"));
         let over = (RASTER.x0..640)
             .step_by(8)
-            .flat_map(|x| (RASTER.y0..RASTER.y1).step_by(8).map(move |y| (x, y)))
+            .flat_map(|x| (under.y0..under.y1).step_by(8).map(move |y| (x, y)))
             .find(|&at| takes(id, &mut g, &a, at));
         assert_eq!(over, None, "{id:?} has a control under the minimap: the order of the two now shows");
 
