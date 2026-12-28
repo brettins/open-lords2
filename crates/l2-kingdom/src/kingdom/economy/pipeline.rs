@@ -49,6 +49,7 @@ impl Kingdom {
             muster,
             None,
             &mut self.campaign.explored,
+            self.options.difficulty,
             restore,
         ) else {
             return;

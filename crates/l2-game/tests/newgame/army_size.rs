@@ -117,3 +117,24 @@ fn a_starting_garrison_prices_the_unowned_counties_on_their_opening_herd() {
         assert_eq!(c.grain, settings.county.grain + l2_game::setup::UNOWNED_COUNTY_GRAIN_BONUS);
     }
 }
+
+/// `Game_SetupRealmsAndCounties` (`0x0049BD99`) adds the garrison's wages to its realm's gold (`00490000.c:5706`), and
+/// `Wages_ForUnit` (`0x004AD52B`) reads `g_optDifficulty`. #462 `[V]` Red when ablated: `difficulty` in `create_army`.
+#[test]
+fn a_starting_garrison_adds_its_wages_at_the_games_difficulty_to_the_gold() {
+    let assets = assets!();
+    for (difficulty, ai_wages) in [100, 60, 30, 30].into_iter().enumerate() {
+        let mut options = l2_game::setup::SetupOptions::new();
+        options.set(l2_game::setup::option::DIFFICULTY, difficulty);
+        options.set(l2_game::setup::option::ARMY_SIZE, 3);
+        let settings = options.commit(1, l2_kingdom::Quirks::default());
+        let tables = Game::new(scenario::SEED).kingdom.tables;
+        let mut game =
+            scenario::new_game(&assets, ENGLAND, &settings, 1, 1, scenario::SEED, tables).expect("England builds");
+        settings.apply_to(&mut game);
+        for r in game.kingdom.realms[1..].iter().filter(|r| r.in_play) {
+            let wages = if r.is_human { 75 } else { ai_wages };
+            assert_eq!((r.wages, r.gold), (wages, settings.gold + wages), "difficulty {difficulty}");
+        }
+    }
+}

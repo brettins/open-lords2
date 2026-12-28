@@ -132,6 +132,7 @@ pub fn create_army(
     muster: Muster,
     hire: Option<(&mut MercenaryBands, u8)>,
     explored: &mut crate::explore::Explored,
+    difficulty: u8,
     restore: Restore,
 ) -> Result<usize, LevyRefusal> {
     // `County_FindFree*Tile` searches around the county's **anchor**, not over
@@ -199,7 +200,7 @@ pub fn create_army(
         }
         county.levy_surcharge = crate::tables::LEVY_SURCHARGE;
     }
-    crate::unit::refresh_wages(t, units, realms, muster.realm, 0);
+    crate::unit::refresh_wages(t, units, realms, muster.realm, difficulty);
     // ```c
     // if (g_localPlayer == realm) { FUN_0046E067(unit.x, unit.y, 6); Gfx_MarkAllDirty(); }
     // ```
@@ -221,6 +222,7 @@ pub fn raise_defence(
     mode: Defence,
     year: i32,
     explored: &mut crate::explore::Explored,
+    difficulty: u8,
     restore: Restore,
 ) -> Option<usize> {
     let c = counties.get(county as usize)?;
@@ -264,6 +266,7 @@ pub fn raise_defence(
         Muster { realm, county, happiness_cost, year },
         None,
         explored,
+        difficulty,
         restore,
     )
     .ok()
