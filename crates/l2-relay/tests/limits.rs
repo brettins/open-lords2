@@ -90,9 +90,13 @@ fn half_open_connections_of_one_address_do_not_shut_out_another() {
         write_line(&mut s, &format!("PROXY TCP4 {ip} {ip} 50000 4714\r")).unwrap();
         s
     };
-    let _half: Vec<_> = (0..3).map(|_| open("192.0.2.7")).collect();
-    std::thread::sleep(Duration::from_millis(200));
-    assert!(closed(&mut open("192.0.2.7")), "a fourth half-open handshake");
+    // [V] `Relay::serve` gives each connection a thread, so any of the four can be the one counted last.
+    let mut half: Vec<_> = (0..4).map(|_| open("192.0.2.7")).collect();
+    half.iter().for_each(|s| s.set_read_timeout(Some(Duration::from_millis(50))).unwrap());
+    let until = Instant::now() + T;
+    while !half.iter_mut().any(closed) {
+        assert!(Instant::now() < until, "a fourth half-open handshake");
+    }
     assert!(matches!(answer(&mut from(&at, "192.0.2.8", &Request::Host)), Some(Answer::Code(_))));
 }
 
