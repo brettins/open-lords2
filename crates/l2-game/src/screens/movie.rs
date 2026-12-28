@@ -41,9 +41,6 @@ const GROUP_SUBTITLES: usize = 301;
 const SUBTITLE_Y: [i32; 2] = [400, 0x1A0];
 const SUBTITLE_COLOUR: u8 = 0xF5;
 
-/// `FUN_004093E0`'s border set for every window drawn here.
-const BOX_SET: usize = 1;
-
 enum State {
     Unopened,
     Failed,
@@ -270,7 +267,7 @@ pub fn rows(header: YScale, scanlines: bool) -> YScale {
 /// capture is announced; `[I]` for a capture announced over anything else.
 fn draw_capture_window(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &crate::message::Record) {
     canvas.remap(&shade_table(&ctx.assets.palette));
-    pen.window(canvas, 0x10, 0x30, 0x1C, 0x17, BOX_SET);
+    pen.window(canvas, 0x10, 0x30, 0x1C, 0x17, crate::shell::BOX_SET);
     shell::inset_rect(canvas, 0x27, 0x68, 0x192, 0xC2);
     pen.ok_button(canvas, 0x1A0, 0x170, 0);
     let county = super::message::county_name(ctx, record.county);
@@ -290,7 +287,7 @@ fn draw_capture_window(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &crate
 /// ```
 fn draw_ending_window(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &crate::message::Record) {
     canvas.remap(&shade_table(&ctx.assets.palette));
-    pen.window(canvas, 0x10, 0x30, 0x1C, 0x18, BOX_SET);
+    pen.window(canvas, 0x10, 0x30, 0x1C, 0x18, crate::shell::BOX_SET);
     shell::inset_rect(canvas, 0x58, 0x68, 0x12A, 0xBA);
     pen.ok_button(canvas, 0x1A0, 0x180, 0);
     let who = if record.group == l2_kingdom::victory::MSG_VICTORY { ctx.game.player } else { record.from };

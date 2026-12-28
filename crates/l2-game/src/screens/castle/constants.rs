@@ -73,9 +73,6 @@ pub const GARRISON_AT: (i32, i32) = (0xC, 0xE2);
 /// `Screen_CastleBuild` (`0x00419789`, `00410000.c:3587`): its own `Ui_OkButton` call `[V]`.
 pub const CORNER_OK: Rect = Rect::new(640 - 0x1C, 480 - 0x1C, 24, 24);
 
-pub const THUMB_UP: usize = 29;
-pub const THUMB_DOWN: usize = 31;
-
 /// `g_castleTypeWidgets` (`0x004DC818`) — the five picture strips, as
 /// `(x1, y1, x2, y2)`
 pub const TYPE_BOUNDS: [(i32, i32, i32, i32); 5] = [
