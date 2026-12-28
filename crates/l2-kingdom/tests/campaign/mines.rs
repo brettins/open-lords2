@@ -46,7 +46,7 @@ fn a_trampled_mine_is_dead_for_three_seasons_and_then_reopens() {
 }
 
 /// `Industry_Produce` (`0x0044EA92`) calls `Industry_UpdateSiteTile` (`0x0044EDC2`) the season the
-/// count ends, 00440000.c:9607-9613 [V]. #509.
+/// count ends, 00440000.c:9607-9613 [V]. #509. Ablation: the `*f =` line in `update_industry_site`.
 #[test]
 fn a_reopened_mine_loses_its_wrecked_frame() {
     let mut k = kingdom();
@@ -89,22 +89,19 @@ fn a_site_with_no_output_takes_its_idle_frame_and_a_producing_one_keeps_its_own(
     }
 }
 
+/// `Industry_Produce` (`0x0044EA92`), 00440000.c:9606-9615 [V]: no owner test on the count.
+/// Ablation: an `owner != 0` guard round `produce_with_share` in `Kingdom::industry`.
 #[test]
-fn a_neutral_countys_trampled_mine_stays_shut_until_somebody_owns_it() {
+fn a_neutral_countys_wrecked_mine_is_repaired_like_any_other() {
     let mut k = kingdom();
     assert_eq!(k.counties[2].owner, 0);
     k.counties[2].industry[1].disabled_seasons = 3;
-
-    for _ in 0..6 {
+    let mut left = Vec::new();
+    for _ in 0..4 {
         k.advance_season();
+        left.push(k.counties[2].industry[1].disabled_seasons);
     }
-    assert_eq!(k.counties[2].industry[1].disabled_seasons, 3, "nothing ticked it");
-
-    k.counties[2].owner = 1;
-    for _ in 0..3 {
-        k.advance_season();
-    }
-    assert_eq!(k.counties[2].industry[1].disabled_seasons, 0);
+    assert_eq!(left, vec![2, 1, 0, 0]);
 }
 
 #[test]

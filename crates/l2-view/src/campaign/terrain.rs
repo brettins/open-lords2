@@ -129,7 +129,7 @@ pub fn field_frame(terrain: u8, stored_frame: u8) -> u8 {
 
 
 /// Each entry is `(first working, last working)`, literals read out of the four arms of
-/// `Sprite_TopIt` (`0x004071A0`). Idle and wrecked: `l2_kingdom::map::terrain::INDUSTRY_IDLE_FRAME` and
+/// `Sprite_TopIt` (`0x004071A0`) [V]. Idle and wrecked: `l2_kingdom::map::terrain::INDUSTRY_IDLE_FRAME` and
 /// `INDUSTRY_WRECKED_FRAME`.
 pub const INDUSTRY_FRAMES: [(u8, u8); 4] = [(20, 28), (30, 45), (10, 18), (1, 4)];
 

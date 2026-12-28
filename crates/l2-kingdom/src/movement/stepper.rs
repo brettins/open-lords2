@@ -454,7 +454,7 @@ fn trample(
     }
     county.industry[record].efficiency = 0;
     county.industry[record].disabled_seasons = crate::tables::TRAMPLE_DISABLED_SEASONS;
-    // 00460000.c:5626-5628 and the same three in the other arms [V]. #510.
+    // 00460000.c:5626-5628 and the same three in the other arms [V]. #510. [D] The arms' own job slots: a mod's `commodity.<id>.job` is not followed.
     county.industry[record].next_season = 0;
     let job = crate::tables::Commodity::ALL[record].job();
     county.labour_wanted[job] = crate::county::LABOUR_NO_FLOOR;
