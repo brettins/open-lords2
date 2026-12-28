@@ -131,8 +131,7 @@ fn played_out() {
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
     for s in &seats {
-        let names: Vec<&str> = s.game.net.roster.players.iter().map(|p| p.name.as_str()).collect();
-        assert_eq!(names, ["Richard", "Matilda"], "one room holds both");
+        assert_eq!(s.names(), ["Richard", "Matilda"], "one room holds both");
         assert!(s.live.is_none() && s.game.net.back_to.is_none());
     }
 }

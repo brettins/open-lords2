@@ -10,12 +10,8 @@ impl Lobby {
         if self.role != Role::Host || self.roster.get(slot).is_some() {
             return;
         }
-        let shield = self.roster.free_shield(shield);
-        let name = name.to_string();
-        self.roster.insert_sorted(Player { slot, name, ready: false, is_host: false, shield, realm: 0 });
-        self.seats.push((peer, slot));
-        self.outbox.push(Outgoing { to: Some(peer), message: Message::Seated(slot) });
-        self.broadcast_roster();
+        // No install: a reopened room resumes no save for `claim` to match.
+        self.seat(peer, slot, name.to_string(), shield, [0; 16]);
     }
 
     /// A client whose game is over asks for its seat; the host answers once it is in the room.

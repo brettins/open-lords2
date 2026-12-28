@@ -1539,6 +1539,7 @@ name and shield, not ready, and the roster goes out. A joiner sends `Message::Fi
 its `Seated`: a host still playing answers `Finished` and gives the realm to the computer, a host in
 the room answers with the seat and the roster. Packets of the ended session still in flight are not
 lobby messages, and the lobby ignores them. The next `Start` carries a seed drawn from the last one.
+A connection that is open but was never seated stays a stranger in the next game too (#28).
 The original closes the session here (`Net_LeaveGame` `0x004B743B`, #360).
 
 ### Continuing a saved game (C263)

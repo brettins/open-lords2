@@ -1,7 +1,8 @@
 //! C257: between ticks, the app carries out what this seat asked of its network
-//! game: the season's save on the host, and a leave. `FUN_0043441C`'s network arm
-//! is `Net_LeaveGameChecked()` then the front end; ours says goodbye and closes the
-//! connections through `Live::leave` (C260): a joiner's realm goes to the computer.
+//! game: the season's save on the host, and a leave. `FUN_0043441C`'s arm for
+//! the old Sierra service (`DAT_00568464`) is `Net_LeaveGameChecked()` then the front end;
+//! ours says goodbye and closes the connections through `Live::leave` (C260): a joiner's
+//! realm goes to the computer.
 //! C342: a game that is over, or that the host ends, goes to the room instead.
 
 use super::{Driver, Identity, Live, Phase, Setup};
@@ -64,18 +65,14 @@ fn to_the_room(l: Live, game: &mut Game) -> Driver {
             identity.map_file = last.as_ref().and_then(|s| Setup::map_file(&s.setup)).map(Into::into);
         }
         let setup = identity.setup.encode_with(identity.map_file.as_deref());
-        Lobby::host(super::hello(&tables, seed, slot), identity.name.clone()).map(|l| {
-            l.with_shield(identity.shield)
-                .with_unseated_gold(game.chosen_gold)
-                .with_setup(setup)
-                .with_fixes(game.own_quirks().online().bits())
-                .with_far_battles(game.prefs.battle_zoomed_out)
-        })
+        let (hello, fixes) = (super::hello(&tables, seed, slot), game.own_quirks().online());
+        super::driver::host_lobby(hello, &identity.name, identity.shield, &setup, game.chosen_gold, fixes)
+            .map(|l| l.with_far_battles(game.prefs.battle_zoomed_out))
     } else {
-        Lobby::join(super::hello(&tables, 0, slot), identity.name.clone())
+        Lobby::join(super::hello(&tables, 0, slot), identity.name.clone()).map_err(|e| e.to_string())
     };
     let lobby = lobby.expect("the name the last game was joined with");
-    let host = game.net.roster.players.iter().find(|p| p.is_host).map(|p| p.name.clone());
+    let host = game.net.roster.host().map(|p| p.name.clone());
     game.net = super::Link {
         identity: Some(identity),
         phase: Phase::Lobby,

@@ -10,26 +10,14 @@ const ASK_EVERY: Duration = Duration::from_secs(20);
 impl Driver {
     fn on(mates: Mates, lobby: Lobby) -> Driver {
         let bound = mates.transport.local_addr();
-        Driver {
-            transport: Some(mates.transport),
-            connecting: None,
-            lobby,
-            reach: bound.map_or_else(Vec::new, reach_of),
-            mapping: None,
-            mapped: None,
-            port: PortMap::Off,
-            relay: mates.relay,
-            installs: Vec::new(),
-            rejoined: None,
-            turned_away: None,
-            asking: None,
-        }
+        let reach = bound.map_or_else(Vec::new, reach_of);
+        Driver { reach, relay: mates.relay, ..Driver::over(Some(mates.transport), lobby) }
     }
 
     /// The host's room, `lobby` holding its own seat, with everyone still connected in it.
     pub fn reopen(mates: Mates, lobby: Lobby, installs: &[(PlayerSlot, InstallId)]) -> Driver {
         let here = mates.players.clone();
-        let mut d = Driver::on(mates, lobby.with_numbered(crate::text::default_name_stem()));
+        let mut d = Driver::on(mates, lobby);
         for (peer, p) in &here {
             d.lobby.seat_again(*peer, p.slot, &p.name, p.shield);
         }

@@ -134,7 +134,7 @@ pub fn next_holder(link: &Link, realm: u8) -> Option<crate::net::Request> {
 }
 
 pub(crate) fn host_name(link: &Link) -> Option<String> {
-    link.roster.players.iter().find(|p| p.is_host).map(|p| crate::text::shown_name(&p.name).to_string())
+    link.roster.host().map(|p| crate::text::shown_name(&p.name).to_string())
 }
 
 pub(super) fn items(link: &Link, host: bool) -> Vec<Item> {

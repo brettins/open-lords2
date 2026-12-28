@@ -72,7 +72,8 @@ fn a_held_shield_goes_to_the_lowest_free_and_start_carries_both() {
 }
 
 
-/// C342. Ablations: the `Finished` arm of `Lobby::receive`; the `Unknown` refusal in `on_finished`.
+/// C342. Ablations: the `Finished` arm of `Lobby::receive`; the `Unknown` refusal and
+/// the `Seated` in `on_finished`.
 #[test]
 fn a_room_reopened_seats_the_last_games_players_and_answers_only_them() {
     let mut host = Lobby::host(hello(0), "Richard").unwrap().with_shield(2);

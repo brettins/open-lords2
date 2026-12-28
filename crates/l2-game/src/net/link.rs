@@ -273,6 +273,7 @@ pub fn lobby(
                 }
                 *driver = None;
                 link.phase = Phase::Idle;
+                link.back_to = None;
                 Ok(())
             }
             _ => Ok(()),

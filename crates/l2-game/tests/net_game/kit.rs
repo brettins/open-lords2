@@ -38,6 +38,11 @@ impl Seat {
         Seat::new(name, install(n), Request::Join { address: format!("127.0.0.1:{port}") }, 40 + 15 * n as u32)
     }
 
+    /// The players in this seat's room.
+    pub fn names(&self) -> Vec<&str> {
+        self.game.net.roster.players.iter().map(|p| p.name.as_str()).collect()
+    }
+
     pub fn live(&self) -> &Live {
         self.live.as_ref().expect("a session")
     }
@@ -162,7 +167,12 @@ pub fn start_with(seats: &mut [Seat], assets: &Assets, n: usize, between: &mut d
 
 /// A host and `n - 1` joiners in a game that has run a while.
 pub fn game(assets: &Assets, n: u8) -> (Vec<Seat>, u16) {
-    let (host, port) = host(assets);
+    game_fixing(assets, n, l2_kingdom::Quirks::FAITHFUL)
+}
+
+/// [`game`] under a host with its own rule fixes.
+pub fn game_fixing(assets: &Assets, n: u8, fixes: l2_kingdom::Quirks) -> (Vec<Seat>, u16) {
+    let (host, port) = host_fixing(assets, None, fixes);
     let mut seats = vec![host];
     let names = ["Matilda", "John", "Geoffrey"];
     seats.extend((1..n).map(|i| Seat::joiner(names[i as usize - 1], i, port)));

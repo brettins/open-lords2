@@ -312,13 +312,17 @@ impl Lobby {
             }
         };
 
-        let shield = self.roster.free_shield(join.shield);
+        self.seat(peer, slot, name, join.shield, join.install);
+        Ok(LobbyEvent::Joined(slot))
+    }
+
+    pub(super) fn seat(&mut self, peer: PeerId, slot: PlayerSlot, name: String, shield: u8, install: [u8; 16]) {
+        let shield = self.roster.free_shield(shield);
         self.roster.insert_sorted(Player { slot, name, ready: false, is_host: false, shield, realm: 0 });
         self.seats.push((peer, slot));
-        self.claim(slot, join.install);
+        self.claim(slot, install);
         self.outbox.push(Outgoing { to: Some(peer), message: crate::packet::Message::Seated(slot) });
         self.broadcast_roster();
-        Ok(LobbyEvent::Joined(slot))
     }
 
     fn on_ready(&mut self, peer: PeerId, ready: bool) -> Result<LobbyEvent, LobbyError> {

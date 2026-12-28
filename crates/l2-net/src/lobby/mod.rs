@@ -44,6 +44,10 @@ impl Roster {
         self.players.iter().map(|p| p.slot).collect()
     }
 
+    pub fn host(&self) -> Option<&Player> {
+        self.players.iter().find(|p| p.is_host)
+    }
+
     pub fn get(&self, slot: PlayerSlot) -> Option<&Player> {
         self.players.iter().find(|p| p.slot == slot)
     }

@@ -14,7 +14,7 @@ fn fixing(bugs: &[Quirk]) -> Quirks {
     q
 }
 
-/// Ablations: `with_fixes` in `Driver::host` (the room's line counts none of the host's);
+/// Ablations: `with_fixes` in `host_lobby` (the room's line counts none of the host's);
 /// `fixes(&start.roster)` in `net::new_game` given the joiner's own set (the worlds'
 /// sets and hashes part); `own_fixes` in `link::started` or in `continue_alone`'s `Link`
 /// (the next game is the host's set); `restore_own` in `end_session`;

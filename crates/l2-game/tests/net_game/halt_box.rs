@@ -89,7 +89,7 @@ fn front_end_palette() {
     let _scope = kit::scope("palette");
     let (mut seats, _) = kit::game(&assets, 2);
     let mut m = Machine::new(ScreenId::Campaign);
-    let mut frame = |seats: &mut Vec<kit::Seat>, m: &mut Machine, e: Option<Event>| {
+    let frame = |seats: &mut Vec<kit::Seat>, m: &mut Machine, e: Option<Event>| {
         kit::run(seats, &assets, 1);
         let mut ctx = Ctx { game: &mut seats[0].game, assets: &assets };
         if let Some(e) = e {

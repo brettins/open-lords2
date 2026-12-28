@@ -14,7 +14,7 @@ pub struct Mates {
 
 impl Live {
     /// The host's goodbye is C260's `Halt(Ended)`; no connection closes. The room is told by
-    /// `Driver::again`.
+    /// `Driver::reopen`.
     pub fn into_room(mut self, game: &Game) -> Mates {
         let host = self.is_host();
         if host {
@@ -40,5 +40,31 @@ impl Live {
             return;
         }
         self.send(peer, &Message::Finished);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Ablation: either `.chain` in `into_room`.
+    #[test]
+    fn every_connected_player_is_in_the_room_and_a_dropped_one_is_not() {
+        let slots = || (0..5).map(PlayerSlot::new);
+        let mut game = Game::new(1);
+        game.seats = slots().map(|s| (s, s.index() + 1)).collect();
+        game.net.hosting = true;
+        game.net.me = Some(PlayerSlot::new(0));
+        let player = |slot: PlayerSlot| {
+            let is_host = slot.index() == 0;
+            Player { slot, name: format!("P{}", slot.index()), ready: true, is_host, shield: 1, realm: 0 }
+        };
+        game.net.roster.players = slots().map(player).collect();
+        let mut live = Live::new(TcpTransport::empty(), &mut game, 1).expect("a seat");
+        let at = |n: u8| (PeerId(n as u32 + 10), PlayerSlot::new(n));
+        (live.peers, live.resting, live.rejoining) = (vec![at(1)], vec![at(2)], vec![at(3)]);
+        live.waiting = vec![PlayerSlot::new(4)];
+        let back: Vec<_> = live.into_room(&game).players.into_iter().map(|(p, m)| (p, m.slot)).collect();
+        assert_eq!(back, [at(1), at(2), at(3)]);
     }
 }
