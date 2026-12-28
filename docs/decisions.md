@@ -12717,8 +12717,8 @@ install (`Game::owners`, save `VERSION` 11); each install makes a 16-byte id onc
 in `prefs.ini` (`net::InstallId`). Data only: the id is not on the wire, so a save names the
 host's realm alone; a network save loaded by one player gives every other human realm to the
 computer. (4) In game: no New Game, no Load; Quit is *Leave game* for a joiner and *End game for
-all* for the host (the menu plate is the original's 192 px; the box says "for everyone"), one
-box on `ExitConfirm_Draw`'s geometry (`0x00414790`, whose group 48 no caller reaches), now C345; the
+all* for the host (the menu plate is the original's 192 px; the box says who it ends for), one
+box on `ExitConfirm_Draw`'s geometry (`0x00414790`, whose group 48 no caller reaches; its layout is now C345); the
 host's offers *Save, then end the game*. Its yes is `Live::leave`, the existing API, and the
 title page: the other seat stops as C240 says. Escape in a network game opens the same box.
 Advanced farming no longer changes in game under lockstep: the host chose it in setup.
@@ -12731,13 +12731,14 @@ Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_
 `end_game_for_everyone_stops_the_joiner` (TCP); `menubar::net_tests`, `saves::tests`,
 `saveload::tests`, `net::install::tests`, `prefs::tests`, `save::tests`.
 
-**C345 — The network leave box is the title page's menu on parchment. Ours.** (#495) The maintainer asked how the
-original presents several options. `[V]` In play, `Screen_ConfirmBox` (`0x0040CCFA`) asks a yes/no question with two
-gauntlets. A list of choices is a front-end page: `FrontEnd_DrawTitle` (`0x0041EA14`) centres a heading, a line under it and
-items 0xC0 wide, 0x24 apart. C257's box was the 9 rows of `ExitConfirm_Draw` (`0x00414790`), which has no caller; text and
-three buttons did not fit it. `[D]` The host has three answers, so its box takes the page's layout, and the joiner's takes the
-same one. The buttons are 0xE0 wide, because "Save, then end the game" is 193 pixels, and the window is as tall as they need.
-The waiting box (C260) keeps the old frame. Tests: `net_game/leave_box.rs`, each line ablated.
+**C345 — The network leave box is laid out as the diplomacy menu. Ours.** (#495) The original asks a yes/no question in
+`Screen_ConfirmBox` (`0x0040CCFA`) with two gauntlets (`g_confirmWidgets` `0x004DD310`). `[V]` A list of choices in play is
+`Diplo_DrawScreen` (`0x00416CF3`): a name in the heading face, and in one inset a label and an arrow (`System.pl8` frame 64)
+every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414790`), which has no known caller, and its text
+and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
+besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), the chosen row in red for the
+arrow keys, and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
+the campaign's. The waiting box (C260) keeps the old frame. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
 Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`

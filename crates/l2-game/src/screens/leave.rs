@@ -1,9 +1,7 @@
 //! C257: leaving a network game. A joiner's *Leave game* hands its realm to the
-//! computer; the host's *End game for everyone* offers a save first. The box is
-//! the title page's menu (`FrontEnd_DrawTitle` `0x0041EA14`) on the in-game parchment: a heading, a line
-//! under it, recessed items 0x24 apart, all centred. `[D]` the words are ours, and so is the use
-//! of the menu here (C345): the original's in-game box, `Screen_ConfirmBox` (`0x0040CCFA`), has
-//! two answers, and `L2.eng` group 48's three-line box (`ExitConfirm_Draw` `0x00414790`) no caller.
+//! computer; the host's *End game for all* offers a save first. The box is
+//! the diplomacy menu's list (`Diplo_DrawScreen` `0x00416CF3`): a heading, and in one inset a
+//! label and an arrow a row. `[D]` ours (C345): the words, the line under the heading, the width.
 //! `[V]` `FUN_0043441C`'s yes goes to the title page only on the old Sierra service
 //! (`DAT_00568464`: `Net_LeaveGameChecked`, `g_screenId = 0x1F; g_setupPage = 1`); otherwise,
 //! DirectPlay included, it quits. `[D]` a joiner's yes goes to the title page. C342 `[D]`: the
@@ -13,22 +11,36 @@ use l2_view::Canvas;
 
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::lobby::draw::{pens_over, storybook};
-use crate::screens::setup::{SetupPage, ITEM_H, ITEM_STEP, ITEM_TEXT};
-use crate::shell::{self, font};
+use crate::screens::diplomacy::{
+    menu_label_y, menu_widget, MENU_FRAME, MENU_INSET_W, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
+};
+use crate::screens::setup::SetupPage;
+use crate::shell::{font, Pen, BOX_SET};
 
-/// `[D]` the title page's 0x14 cells, centred on the map's 480 columns.
-const COLS: i32 = 0x14;
-const X: i32 = (480 - COLS * 16) / 2;
-const Y: i32 = 0x90;
-const TEXT_W: i32 = COLS * 16 - 0x20;
-/// Page 1 from its window's y 10: the heading at 0x1E, the line under it at 0x3A, items from 0x5C.
+/// `[D]` 0x16 cells, x 64..416, centred in the map's 480 pixels.
+const COLS: i32 = 0x16;
+const X: i32 = 0x40;
+const Y: i32 = 0x70;
 const HEAD_DY: i32 = 0x14;
 const TEXT_DY: i32 = 0x30;
-const ITEMS_DY: i32 = 0x52;
-/// `[D]` page 1's 0xC0 is a pixel short of "Save, then end the game".
-const BUTTON_W: i32 = 0xE0;
-const FOOT: i32 = 0x1A;
+const INSET_DX: i32 = 0x18;
+const INSET_DY: i32 = 0x4A;
+const FOOT: i32 = 0x18;
+const LABEL_DX: i32 = MENU_LABEL_X - MENU_INSET_X;
+
+/// `[D]` 8 pixels past the last row, as `Diplo_DrawScreen`'s 0xD0 for four; its 0xA0 for three and
+/// 0x130 for six are literals 2 taller and 4 shorter.
+fn inset(n: i32) -> Rect {
+    let step = menu_widget(1).y - menu_widget(0).y;
+    Rect::new(X + INSET_DX, Y + INSET_DY, COLS * 16 - 2 * INSET_DX, n * step + 8)
+}
+
+/// Row `i`'s arrow, as `menu_widget` stands in the diplomacy inset.
+fn arrow(i: usize, inset: Rect) -> Rect {
+    let w = menu_widget(i);
+    let right = MENU_INSET_X + MENU_INSET_W - w.x;
+    Rect::new(inset.x + inset.w - right, inset.y + w.y - MENU_INSET_Y, w.w, w.h)
+}
 
 /// `[D]` ours: the boxes grow with their text, so rows step by the font's own height.
 pub(super) fn line(ctx: &Ctx) -> i32 {
@@ -81,23 +93,22 @@ impl LeaveScreen {
 
     pub fn lines(ctx: &Ctx) -> [&'static str; 2] {
         if ctx.game.net.hosting {
-            ["End the game for everyone?", "You all go back to the lobby."]
+            ["End the game?", "Everyone goes back to the lobby."]
         } else {
             ["Leave the game?", "The computer will play your realm."]
         }
     }
 
-    /// The parchment, x, y, columns and rows: as tall as its items need.
     pub fn window(ctx: &Ctx) -> (i32, i32, i32, i32) {
-        let n = LeaveScreen::choices(ctx).len() as i32;
-        let h = ITEMS_DY + (n - 1) * ITEM_STEP + ITEM_H + FOOT;
-        (X, Y, COLS, (h + 15) / 16)
+        let i = inset(LeaveScreen::choices(ctx).len() as i32);
+        (X, Y, COLS, (i.y + i.h + FOOT - Y + 15) / 16)
     }
 
+    /// `[D]` a whole row answers, label and arrow; the original's answers on the arrow.
     pub fn rects(ctx: &Ctx) -> Vec<Rect> {
-        let x = X + (COLS * 16 - BUTTON_W) / 2;
-        let n = LeaveScreen::choices(ctx).len() as i32;
-        (0..n).map(|i| Rect::new(x, Y + ITEMS_DY + i * ITEM_STEP, BUTTON_W, ITEM_H)).collect()
+        let n = LeaveScreen::choices(ctx).len();
+        let i = inset(n as i32);
+        (0..n).map(|k| Rect::new(i.x + LABEL_DX, arrow(k, i).y, i.w - LABEL_DX, arrow(k, i).h)).collect()
     }
 
     fn press(&mut self, choice: Choice, ctx: &mut Ctx) -> Transition {
@@ -165,7 +176,7 @@ impl Screen for LeaveScreen {
         "Leave the game".into()
     }
 
-    /// #81, C296 `[D]`: x 80..400, centred on the original's map area, so on the widened one.
+    /// #81, C296 `[D]`: centred on the original's map area, so on the widened one.
     /// At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
         crate::screen::Frame::Centred
@@ -205,16 +216,22 @@ impl Screen for LeaveScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let pens = pens_over(ctx, font::SHADOW);
+        let pen = Pen::for_screen(ctx);
         let (x, y, cols, rows) = LeaveScreen::window(ctx);
-        pens.head.window(canvas, x, y, cols, rows, 1);
+        pen.window(canvas, x, y, cols, rows, BOX_SET);
         let [heading, under] = LeaveScreen::lines(ctx);
-        storybook(canvas, &pens, x, y + HEAD_DY, cols * 16, heading, font::TEXT);
-        pens.body.body_centred(canvas, x + 0x10, y + TEXT_DY, TEXT_W, under, font::TEXT);
-        for (i, (c, r)) in LeaveScreen::choices(ctx).iter().zip(LeaveScreen::rects(ctx)).enumerate() {
-            shell::button_recess(canvas, r.x, r.y, r.w, r.h);
+        pen.heading(canvas, x + INSET_DX, y + HEAD_DY, heading, font::TEXT);
+        pen.body(canvas, x + INSET_DX, y + TEXT_DY, under, font::TEXT);
+        let choices = LeaveScreen::choices(ctx);
+        let list = inset(choices.len() as i32);
+        pen.inset(canvas, list);
+        for (i, c) in choices.iter().enumerate() {
+            let a = arrow(i, list);
+            if !pen.system_frame(canvas, MENU_FRAME, a.x, a.y) {
+                crate::widget::frame(canvas, a, ctx.assets.ink.border);
+            }
             let ink = if i == self.selected { font::HIGHLIGHT } else { font::TEXT };
-            pens.body.body_centred(canvas, r.x, r.y + ITEM_TEXT, r.w, c.label(), ink);
+            pen.body(canvas, list.x + LABEL_DX, list.y + menu_label_y(i) - MENU_INSET_Y, c.label(), ink);
         }
     }
 }
