@@ -67,7 +67,7 @@ fn the_original_campaign_starts_on_quaintville() {
 
     assert_eq!(game.map_slot, QUAINTVILLE, "the campaign did not start on its first map");
     assert_eq!(
-        assets.shell.text(l2_game::screens::setup::GROUP_MAPS, game.map_slot),
+        assets.shell.text(l2_game::shell::MAP_NAME_GROUP, game.map_slot),
         "Quaintville",
         "L2.eng group 101 does not call the started slot Quaintville"
     );

@@ -73,6 +73,6 @@ pub fn season_text(assets: &crate::game::Assets, season: u8) -> String {
 
 pub fn map_name(ctx: &Ctx) -> String {
     let slot = ctx.game.map_slot;
-    ctx.assets.shell.text_or(FAR_BOX_MAP_GROUP, slot, &format!("MAP {slot}"))
+    ctx.assets.shell.text_or(crate::shell::MAP_NAME_GROUP, slot, &format!("MAP {slot}"))
 }
 

@@ -24,9 +24,6 @@ use crate::shell::{font, Pen};
 use crate::widget;
 use paint::*;
 
-/// `L2.eng` group 101 — the sixty map names `g_scenarioIndex` indexes, the same
-/// group `ScenarioList_Draw` and `Screen_DrawConquest` read.
-pub(super) const FAR_BOX_MAP_GROUP: usize = 101;
 const FAR_BOX_YEAR_GROUP: usize = 34;
 pub(super) const FAR_BOX_YEAR_LABEL: usize = 0;
 pub(super) const FAR_BOX_ADVICE: usize = 1;

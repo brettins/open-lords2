@@ -64,7 +64,6 @@
 mod types;
 use types::*;
 mod far_box;
-use far_box::*;
 
 mod sidebar;
 pub use sidebar::*;

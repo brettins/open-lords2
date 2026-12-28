@@ -206,8 +206,8 @@ fn l2_eng_says_what_every_screen_in_the_table_claims_it_says() {
     assert_eq!(e.get(setup::GROUP, 48), Some("Siege Pack"), "drawn in colour 1, not 0x3F");
     assert!(e.get(setup::GROUP, 49).unwrap().contains("Siege pack CD"));
     // The scenario list's rows come out of group 101, sixty map names.
-    assert_eq!(e.get(setup::GROUP_MAPS, 0), Some("England"));
-    assert_eq!(e.group(setup::GROUP_MAPS).len(), setup::MAP_COUNT, "one name per map slot");
+    assert_eq!(e.get(l2_game::shell::MAP_NAME_GROUP, 0), Some("England"));
+    assert_eq!(e.group(l2_game::shell::MAP_NAME_GROUP).len(), setup::MAP_COUNT, "one name per map slot");
 }
 
 #[test]
