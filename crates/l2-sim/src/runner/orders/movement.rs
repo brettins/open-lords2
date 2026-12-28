@@ -301,8 +301,18 @@ impl BattleRunner {
             return;
         }
 
-        // An enemy man is met even with `just_ordered` set, where the original looks past him for that one step [D]: it decides how men leave a melee, outside #438
-        if let Some(enemy) = self.adjacent_enemy(i) {
+        // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
+        // target with no crossing just ended and no route is our state 5 [I]
+        let state = self.sim.figures[self.fighters[i].sim].state;
+        let idle = state == State::Standing || state == State::Idle && !landed && {
+            let f = &self.fighters[i];
+            f.at_target() && !f.route_spent && f.path.is_empty()
+        };
+        // [D] #492, #527: an enemy man is met with `just_ordered` or `idle` set, and by a man in state 17 in range (`BattleMan_StateCloseToAttack`
+        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. None of the three meets an engine. [D] nor does a
+        // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
+        let engines = !idle && !shooting && !self.fighters[i].just_ordered;
+        if let Some(enemy) = self.adjacent_enemy(i, engines) {
             self.fighters[i].just_ordered = false;
             let near = self.digger_is_near(i);
             self.fighters[i].drop_route();
@@ -321,6 +331,7 @@ impl BattleRunner {
             self.strike(i, facing);
             let (ua, ub) = (self.unit_of(i), self.unit_of(enemy));
             self.join_melee(ua);
+            // [D] #527: both also run for an enemy already in state 4, whom `BattleMan_Step` leaves to his duel (`00480000.c:6489`)
             self.join_melee(ub);
             let (a, b) = (self.fighters[i].sim, self.fighters[enemy].sim);
             self.sim.engage(a, b);
@@ -338,12 +349,6 @@ impl BattleRunner {
             return;
         }
 
-        // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
-        // target with no crossing just ended and no route is our state 5 [I]
-        let idle = self.sim.figures[self.fighters[i].sim].state == State::Idle && !landed && {
-            let f = &self.fighters[i];
-            f.at_target() && !f.route_spent && f.path.is_empty()
-        };
         // **State 17 is its own handler.** It never reaches
         // `BattleMan_FireMissile`; it decides for itself whether to walk.
         if shooting && !self.close_to_attack_tick(i) {
