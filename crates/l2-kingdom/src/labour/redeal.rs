@@ -59,3 +59,19 @@ pub fn redeal(
     crate::ration::preview(t, &mut counties[county], r.armies_eat, r.sowing);
     estimate(t, counties, r.county_count, realms, map, county, r.season_next, r.advanced_farming, r.quirks);
 }
+
+/// The tail `Transport_Deliver` (`0x004296B5`, `00420000.c:3551-3556`) and `Merchant_Trade` (`0x004284CE`, `:3171-3176`) share:
+/// `Herd_UpdateCrowding`, `Ration_Apply(county, g_season)`, [`estimate`], then [`redeal`]. `[V]`
+pub fn settle(
+    t: &Tables,
+    counties: &mut [County; MAX_COUNTIES],
+    realms: &[Realm; MAX_REALMS],
+    map: &mut CampaignMap,
+    county: usize,
+    r: Restore,
+) {
+    crate::field::herd_update_crowding(t, &mut counties[county], map);
+    crate::ration::preview(t, &mut counties[county], r.armies_eat, r.sowing);
+    estimate(t, counties, r.county_count, realms, map, county, r.season_next, r.advanced_farming, r.quirks);
+    redeal(t, counties, realms, map, county, r);
+}

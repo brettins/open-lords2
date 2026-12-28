@@ -17,8 +17,11 @@
 //! and group 8's noun `0x44` is *"Grain"* and `0x46` is *"Cow."*/*"Cows."*
 //! **[V]**
 
+use crate::conquest::Restore;
 use crate::county::County;
 use crate::map::CampaignMap;
+use crate::realm::{Realm, MAX_REALMS};
+use crate::tables::Tables;
 use crate::unit::{Unit, UnitKind, Units};
 use crate::MAX_COUNTIES;
 
@@ -74,12 +77,22 @@ pub fn spawn(
     Sent::Unit(slot)
 }
 
-/// `Transport_Deliver` (`0x004296B5`) — unload into the destination county.
-pub fn deliver(counties: &mut [County; MAX_COUNTIES], unit: &Unit) -> (i32, i32) {
-    let (grain, cattle) = (unit.troops[0], unit.troops[2]);
-    if let Some(c) = counties.get_mut(unit.cargo_county as usize) {
-        c.grain += grain;
-        c.herd += cattle;
+/// `Transport_Deliver` (`0x004296B5`, `00420000.c:3546-3556`): the cargo, a pasture when the county now has any
+/// cattle (`:3548`, the herd and not the cargo), and [`crate::labour::settle`]. `[V]`
+pub fn deliver(
+    t: &Tables,
+    counties: &mut [County; MAX_COUNTIES],
+    realms: &[Realm; MAX_REALMS],
+    map: &mut CampaignMap,
+    unit: &Unit,
+    r: Restore,
+) {
+    let id = unit.cargo_county as usize;
+    let Some(c) = counties.get_mut(id) else { return };
+    c.grain += unit.troops[0];
+    c.herd += unit.troops[2];
+    if c.herd > 0 {
+        crate::field::ensure_pasture(c, map);
     }
-    (grain, cattle)
+    crate::labour::settle(t, counties, realms, map, id, r);
 }
