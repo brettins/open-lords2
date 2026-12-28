@@ -248,6 +248,9 @@ impl SetupScreen {
                 format!("SETUP PAGE {} - NO {}", base.number(), background.to_uppercase());
             l2_view::text::draw(canvas, 4, 4, &line, ctx.assets.ink.dim);
         }
+        if matches!(base, SetupPage::Skirmish | SetupPage::SkirmishFile) {
+            self.draw_field_picture(ctx, canvas);
+        }
         self.paint(ctx, canvas, &pen, &head, base);
         if base == SetupPage::Load {
             self.draw_load(ctx, canvas);
