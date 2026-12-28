@@ -307,7 +307,7 @@ pub fn rotate_and_write_as(names: [&str; 3], bytes: &[u8]) -> Result<PathBuf, Er
     write_bytes(names[0], bytes)
 }
 
-/// C257: the host's season save, encoded by `net::frame` at the tick the season
+/// C257: the host's season save, encoded by `net::sim` at the tick the season
 /// ended, written between ticks (D-5). A joiner never holds one.
 pub fn write_season(game: &mut Game) -> Option<Result<PathBuf, Error>> {
     let bytes = game.season_save.take()?;

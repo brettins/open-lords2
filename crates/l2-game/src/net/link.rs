@@ -93,7 +93,7 @@ pub struct Link {
     pub after_halt: Option<AfterHalt>,
     /// C256: a passing line, such as a resync; counts down in pumps.
     pub notice: Option<(String, u32)>,
-    /// The season `net::frame` finished, for the campaign screen to show.
+    /// The season `net::frame` or a battle's order finished, for the campaign screen to show. #493, either kind of game.
     pub done: Option<Box<crate::turn::TurnOutcome>>,
     /// `FUN_0041A844`'s heartbeat, per seat.
     pub beat: super::status::Beat,

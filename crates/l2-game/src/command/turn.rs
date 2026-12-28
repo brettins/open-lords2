@@ -41,7 +41,8 @@ impl Order for AnswerBattle {
         if !concerns(game, turn::pending_question(game).map(|q| (q.attacker_owner, q.defender_owner))) {
             return TurnStep::Stuck;
         }
-        turn::answer_battle(game, self.answer)
+        let step = turn::answer_battle(game, self.answer);
+        hand_to_map(game, step)
     }
 }
 
@@ -60,7 +61,8 @@ impl Order for FinishBattle {
         if !concerns(game, super::battle::battle_sides(game)) {
             return TurnStep::Stuck;
         }
-        turn::finish_battle(game)
+        let step = turn::finish_battle(game);
+        hand_to_map(game, step)
     }
 }
 
@@ -72,8 +74,18 @@ impl Order for DismissReport {
         if !concerns(game, sides) {
             return TurnStep::Stuck;
         }
-        turn::dismiss_report(game)
+        let step = turn::dismiss_report(game);
+        hand_to_map(game, step)
     }
+}
+
+/// #493: a season these orders end is the campaign map's to finish: `Turn_Tick` phase 7
+/// (`0x0049A010`) starts the fade, `Season_FinishFade` (`0x0049A3E6`) writes the autosave [V].
+fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
+    if let TurnStep::Done(outcome) = &step {
+        game.net.done = Some(outcome.clone());
+    }
+    step
 }
 
 /// Seated, a battle's question, field and report are its sides' seats' alone;

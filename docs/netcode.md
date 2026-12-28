@@ -875,7 +875,7 @@ order of operations, and D-7 depends on it being fixed.
 
 There is no per-turn snapshot exchange. What the code keeps instead:
 
-- **The host's autosave** at the end of each turn's resolution (`net/sim.rs:47`,
+- **The host's autosave** at the end of each turn's resolution (`keep_season_save` in `net/sim.rs`,
   `Save_RotateAndWrite` `0x0049A453`, C257): crash recovery.
 - **The resync message** (§6, C256): the host's world sent on demand, the same
   encoding a rejoining seat loads (`Live::rejoin`, C260): late join.

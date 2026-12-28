@@ -18,10 +18,7 @@ pub enum Wound {
 
 /// [`wind`] for a seat whose world a lockstep session winds: what the screen
 /// shows, no step taken. `docs/netcode.md` §5.
-pub fn observe(game: &mut Game) -> Wound {
-    if let Some(done) = game.net.done.take() {
-        return Wound::Stepped(TurnStep::Done(done));
-    }
+pub fn observe(game: &Game) -> Wound {
     if pending_question(game).is_some() {
         return Wound::Asking;
     }
