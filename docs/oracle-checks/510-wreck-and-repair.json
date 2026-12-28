@@ -18,7 +18,7 @@
       "note": "" },
     { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs", "line": 183,
       "address": "0x0044EA92", "verdict": "mismatch",
-      "note": "an unowned county skips Industry_Produce whole: output stays stale where +0x14 = +0x10 makes it 0, and disabledSeasons never counts down" },
+      "note": "an unowned county skips Industry_Produce whole: output stays stale where +0x10 = +0x0C makes it 0, and disabledSeasons never counts down" },
     { "file": "crates/l2-kingdom/src/industry/production.rs", "line": 309,
       "address": "0x0044EA92", "verdict": "mismatch",
       "note": "reopening sets enabled = true; the original writes no enable byte, so a site switched off stays off (predates the branch)" },

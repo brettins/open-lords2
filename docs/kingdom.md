@@ -1555,7 +1555,7 @@ written by `FUN_0044F15B`), which were not traced.
 
 A pass on a disabled industry produces nothing, zeroes the running total at `+0x2A0`,
 decrements `+0x296` and, when it reaches zero, repaints the site. It has no owner test, so
-neutral counties repair too, and it does not write the switch at `+0x297` (`00440000.c:9606-9615`).
+neutral counties repair too, and it does not write the switch at `+0x297` (`00440000.c:9606-9615`) `[V]`.
 
 Weapons debit **`g_weaponCost` (`0x004D8990`)**, six `{wood, iron}` pairs:
 

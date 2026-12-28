@@ -2460,8 +2460,9 @@ way is not an obstacle to a merchant, nor a merchant an obstacle to anything els
   rule anything reads, but the typing is wrong and a reader would infer a sign that is not
   there.
 * **`L2.eng` 31/26** *"Foraging in your county."* has no reachable caller in the panel.
-* **The fourth write in each `Unit_TrampleTile` branch**, `industryRecord + 0x18`, which is the
-  *next* record's first field. That is what the code does and it is not explained.
+* ~~**The fourth write in each `Unit_TrampleTile` branch**~~ **Closed `[V]`:** it is the same
+  record's `nextSeason` (C153). The next two are the job's `labour.wanted = -1` and
+  `labour.useful = 0` (`00460000.c:5626-5628`).
 * ~~~~
   **Closed by the fixture set, not by the shipped save** — see §8b, which uses the battle
   triple to turn five of this document's `[D]` readings into `[V]`. The paragraph below is
