@@ -11,7 +11,7 @@ use l2_net::{Canonical, CodecError, Decode, Encode, Reader};
 
 use crate::battle::Battle;
 use crate::cue::Cues;
-use crate::figure::{Figure, Motion, Role, State};
+use crate::figure::{Figure, Motion, Resume, Role, State};
 use crate::movement::Progress;
 use crate::pathfind::Pos;
 use crate::troop::{Troop, TroopStats, TroopTable, ALL_TROOPS};
@@ -27,6 +27,13 @@ pub(crate) fn troop_of(tag: u8, at: usize) -> Result<Troop, CodecError> {
         .ok_or(CodecError::BadTag { tag, expected: "troop", at })
 }
 
+impl State {
+    /// Its byte in a save and in a digest. [D] ours, not the original's numbers.
+    pub fn tag(self) -> u8 {
+        state_tag(self)
+    }
+}
+
 fn state_tag(s: State) -> u8 {
     match s {
         State::Idle => 0,
@@ -37,6 +44,10 @@ fn state_tag(s: State) -> u8 {
         State::FillingMoat => 5,
         State::EngineFire => 6,
         State::Battering => 7,
+        State::AttackingWall(Resume::Idle) => 8,
+        State::AttackingWall(Resume::Chasing) => 9,
+        State::AttackingWall(Resume::Shooting) => 10,
+        State::AttackingWall(Resume::FillingMoat) => 11,
     }
 }
 
@@ -50,6 +61,10 @@ fn state_of(tag: u8, at: usize) -> Result<State, CodecError> {
         5 => State::FillingMoat,
         6 => State::EngineFire,
         7 => State::Battering,
+        8 => State::AttackingWall(Resume::Idle),
+        9 => State::AttackingWall(Resume::Chasing),
+        10 => State::AttackingWall(Resume::Shooting),
+        11 => State::AttackingWall(Resume::FillingMoat),
         _ => return Err(CodecError::BadTag { tag, expected: "figure state", at }),
     })
 }

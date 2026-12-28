@@ -197,11 +197,8 @@ impl BattleRunner {
         let f = &mut self.fighters[i];
         f.x = next.x;
         f.y = next.y;
-        if f.path.last() == Some(&next) {
-            f.path.pop();
-            // `BattleMan_NextPathDir` (`0x00491A34`) spends the waypoint when it is chosen; `onRoute` stays set until its next 8 [I]
-            f.route_spent = f.path.is_empty();
-        }
+        // `BattleMan_NextPathDir` 0x00491A34 00490000.c:814
+        f.spend_waypoint();
         f.barred = 0;
         f.hold = 0;
         f.progress.begin_crossing();

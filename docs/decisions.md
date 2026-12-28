@@ -4509,7 +4509,7 @@ settles all of it, and the second half of that sentence is false.
 | 0x0B | build code 9, with flag `0x40` | the raised drawbridge |
 
 Three of those are decisive on their own. `BattleMan_StateAttackWall` keeps swinging while
-`Cell_NeighbourHasSurface(x, y-1, off, 8)` still finds wall to the north — so **8** is the standing
+`Cell_NeighbourHasSurface(x, y-1, off, 8)` still finds a wall beside him (C335) — so **8** is the standing
 wall. `Wall_Collapse` writes surface **9**, not 4. And **nothing anywhere writes surface 4 outside
 the classifier**, so *"what a breach leaves behind"* cannot be 4.
 
@@ -13394,6 +13394,20 @@ either. Now `Machine::handle_event` opens no exit box while a `Confirm(_)` is on
 reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confirm_box.rs`
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
+
+**C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
+#442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
+`BattleMan_Step` (`0x0048F1DD`, `00480000.c:6436-6440`) only writes state 6, and `BattleMan_StateAttackWall` (`0x00483A88`) hits from the next frame. Ours hit on the frame he met the wall.
+The handler leaves state 6 when none of the man's own four neighbours is standing wall. Its three `Cell_NeighbourHasSurface` calls look like north, north-east and north-west, but all pass his own cell offset (`0x00483BB6`, `0x00483C0F`, `0x00483C69`). So a man who meets a wall corner to corner hits every other frame. Ours hit every frame.
+State 6 looks for no enemy and picks no new target. A man at a wall is drawn off by an enemy who attacks him, by an order, or by his unit joining a fight (`BattleUnit_JoinMelee`, `0x0048F079`). Ours turned on any enemy who came beside him.
+`BattleMan_NextPathDir` (`0x00491A34`, `00490000.c:814`) uses up a waypoint when it is chosen, also when a wall is what he meets. Ours used it up only on a step, so a man at a corner went for the same waypoint again after each hit.
+`BattleMen_SwapPlaces` (`0x0049005F`, `00490000.c:50`) never swaps a man in state 6. Ours let a friend pull him off the wall.
+The state he came from (`delayState`) is kept with state 6, as save tags 8 to 11; older saves load. An older build cannot load a battle saved with a man at a wall.
+Castles taken by the AI in 16 seeds of 40,000 frames, the same before and now in all ten rows (levels 0 to 4, each with a ram and either two catapults or a tower): 16 of 16, except 15 at level 3 with a tower and 12 at level 4 with a tower. Many seeds replay the same siege. The median length moved by at most 7%.
+The result of a Modern army sent once at the flag of a palisade varies widely with its size. Over ten sizes, 80 to 170 swordsmen, the mean number of the 160 defenders left when the flag falls (0 when it never does) went from 121 to 99 with a tower, and from 125 to 120 with a tower and a ram; in one of the ten the tower's army never takes it, before and now. Single armies range from 10 to 151 where the flag falls, so the change may be chance `[I]`. The two tests of it in `castle_layout/flag_tests.rs` set a minimum for one army size and now set it for the mean of the ten.
+Save `VERSION` is not raised: a new state tag was added the same way for the ram's state 14. Two builds with one package version but either side of this change cannot share a network battle, as with any change to a battle rule.
+For men the original cannot tell an attack on the castle from a move: a click makes one order (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`) and a man hits a wall because his next step runs into it (`Cell_TryEnter` `0x00490A44`) `[V]`. Only a catapult differs: sent at a cell of elevation 1 to 3 it stands and fires (`00480000.c:3910-3917`) `[V]`. Classic keeps that. Modern tells them apart by where the order points, at the maintainer's request `[I]` ours: a man sent at a wall, a rampart, a raised drawbridge or the keep keeps hitting; a man sent anywhere else turns to an enemy beside him (`runner/modern_flag.rs`, `docs/battle-controls.md` §3).
+Tests: `runner/modern_castle_tests.rs`, `runner/combat/tests_wall.rs`, `a_bow_unit_held_up_at_a_wall_keeps_its_target`, each ablated.
 
 **C311 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
 A player's report: units inside a fort's garrison could be selected on the map and shown a march

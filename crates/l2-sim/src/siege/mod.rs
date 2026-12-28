@@ -104,7 +104,7 @@ pub const FLAG_KEEP: u8 = 0x08;
 // | 10, 0x11 | the oil and fire effects | burning |
 
 /// the handler keeps swinging while `Cell_NeighbourHasSurface(x, y-1, off, 8)`
-/// — or its two diagonal siblings — still finds one, and drops back to `dly
+/// or its two siblings find a wall beside the man (`off` is his own cell), and drops back to `dly
 /// state` when none is left. That test is the whole reason this value has to be
 /// distinguishable from what a smashed wall becomes. `[V]`.
 pub const SURFACE_WALL: u8 = 8;
