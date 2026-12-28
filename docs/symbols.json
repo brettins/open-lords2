@@ -8063,7 +8063,7 @@
       "name": "BattleMan_StateAttackWall",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Slot 6 of g_manStateTable, and it is not merely \"blocked\". A figure enters it from BattleMan_Step when BattleMan_TryStepDir returns 5, which Cell_TryEnter returns for a cell flagged 0x20 against a non-zero side - the castle wall. The handler plays the strike animation, adds 1 per frame to the rampart counter at 0x00554034 when it stands on surface 5 and to the gate counter at 0x00568DA4 otherwise, converts a rampart cell to surface 4 at 5000, breaches at 20000, and returns to `dly state` once Cell_NeighbourHasSurface finds no more wall to the north."
+      "comment": "Slot 6 of g_manStateTable, and it is not merely \"blocked\". A figure enters it from BattleMan_Step when BattleMan_TryStepDir returns 5, which Cell_TryEnter returns for a cell flagged 0x20 against a non-zero side - the castle wall. The handler plays the strike animation, adds 1 per frame to the rampart counter at 0x00554034 when it stands on surface 5 and to the gate counter at 0x00568DA4 otherwise, converts a rampart cell to surface 4 at 5000, breaches at 20000, and returns to `dly state` once none of his four neighbours holds surface 8: the three Cell_NeighbourHasSurface calls all pass his own cellOffset (0x00483BB6, 0x00483C0F, 0x00483C69), and the mapY-1 and mapX+/-1 they pass only clip."
     },
     {
       "addr": "0x00483CE1",
@@ -9040,7 +9040,7 @@
       "section": "battle",
       "confidence": "verified",
       "signature": "void Siege_LowerDrawbridge(void)",
-      "comment": "The garrison lowers its own drawbridge - battlefield button 2, FUN_0043BBE7, guarded on a siege, the local player owning army B, g_castleLevel >= 3 and the DAT_0052AF9C latch. THE GAME NAMES THE VERB ITSELF: the button's three refusals are L2.eng 110 'Sieges only!', 111 'No drawbridge!' and 157 'Drawbridge is down.', the level guard is exactly the shipped Readme's 'only the Stone and Royal castles have drawbridges', and the routine's own search is for cells flagged 0x40. It scans the 80x80 field row-major for the FIRST such cell, then writes a 7-row by 4-column patch running south and east from it - flags = 0, surface = 3, frame = DAT_004D9E18[i] (28 int32s at file offset 0xD8018, fifteen of them the filler 197), flags2 |= 1 then &= 0xE3 - and finishes with _DAT_00569588 = 1, DAT_0052AF9C = 1, both siege scores += 4, Path_BuildTerrainTemplate and Path_BuildElevation. In skirmish (DAT_0057A0F0) the level guard is replaced by DAT_004D4B18[castleIndex], which is 1 at indices 5, 6 and 9. The scan is missing a break on its outer loop; the offset is unaffected but g_foundTileX/Y are left at (0, 0x50)."
+      "comment": "The garrison lowers its own drawbridge - battlefield button 2, FUN_0043BBE7, guarded on a siege, the local player owning army B, g_castleLevel >= 3 and the DAT_0052AF9C latch. THE GAME NAMES THE VERB ITSELF: the button's three refusals are L2.eng 110 'Sieges only!', 111 'No drawbridge!' and 157 'Drawbridge is down.', the level guard is exactly the shipped Readme's 'only the Stone and Royal castles have drawbridges', and the routine's own search is for cells flagged 0x40. It scans the 80x80 field row-major for the FIRST such cell, then writes a 7-row by 4-column patch running south and east from it - flags = 0, surface = 3, frame = DAT_004D9E18[i] (28 int32s at file offset 0xD8018, fifteen of them the filler 197), flags2 |= 1 then &= 0xE3 - and finishes with _DAT_00569588 = 1, DAT_0052AF9C = 1, both siege scores += 4, Path_BuildTerrainTemplate and Path_BuildElevation. In skirmish (DAT_0057A0F0) the level guard is replaced by DAT_004D4B18[castleIndex], which is 1 at indices 5, 6 and 9 to 13. The scan is missing a break on its outer loop; the offset is unaffected but g_foundTileX/Y are left at (0, 0x50)."
     },
     {
       "addr": "0x00496D76",
@@ -9646,7 +9646,7 @@
       "section": "diplomacy",
       "confidence": "verified",
       "signature": "void Ai_BuyGoodDownTo(uint county, int qty, int good)",
-      "comment": "As Ai_BuyGood but walks the price down until the purse covers the lot instead of refusing outright."
+      "comment": "As Ai_BuyGood but, where the purse does not cover the lot, halves the quantity and tries again until it does or the lot reaches 0."
     },
     {
       "addr": "0x004A4E3D",

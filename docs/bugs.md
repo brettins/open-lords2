@@ -150,11 +150,12 @@ per cell, and `0x004F6470 + 6400` lands exactly on the next global the same func
 
 **Evidence.** **[V]**, from the instruction bytes.
 
-**Reproduced.** `crates/l2-sim/src/pathfind/mod.rs:185`, and `Scratch` is a struct that survives
-between searches so the carry-over is modelled — *"modelling them as a local would
-quietly fix the original's bug"*.
+**Not reproduced in play `[D]`.** `Scratch` (`crates/l2-sim/src/pathfind/mod.rs`) models the carry-over and a
+test holds it, but the game's one call, `pathfind::search`, makes a new `Scratch` each time. Castles
+charge step costs since C351 (`docs/decisions.md`), so the difference is live there. Carrying the
+counters would put them in the save and the digest.
 
-**Reachability.** Inert on `.skr` skirmish maps, where every step costs zero (§5, D14). Live
+**Reachability.** Inert on `.skr` skirmish maps, where every step costs zero (§5, D15). Live
 on random and castle battlefields.
 
 **Note for §6.** This makes pathfinding **order-dependent**: a search's result depends on
@@ -273,7 +274,7 @@ is a real behaviour."*
 | **B23** | **The AI turn's completion sentinel is stored as 1000.** The increment below the dispatch sits outside the `if` that writes 999. Every reader tests `< 999`. | [V] from the disassembly (`0049A985 INC dword ptr [aiStep]`) | `ai.rs:240`; `Realm::turn_done` tests `>= 999` because of it |
 | **B24** | **Later realms in the array get a longer turn.** The finish test is `15 + 2 × realmIndex <= aiStep`, so realm 5 gets ten more steps than realm 1. Steps above 14 dispatch nowhere, so what they buy is extra chances for the army-launch condition to come good. | [D] on calling it a mistake | `ai.rs:216` |
 | **B25** | **A zero gold threshold takes a castle type out of a lord's ladder** instead of meaning "free", so two of the four lords can never build the largest castle at any treasury (§5, D7). | [V] scoped to what realm `+0x4D` counts | `ai.rs:497` |
-| **B26** | **The castle concurrency count is not refreshed as builds are ordered.** The limit is tested inside the county loop against a count that still reads what the season started with, so a lord with a limit of 4 and five castle-less counties can start **five** builds in one pass if he began it with none. | [D] — confirmed again from lords2-hd's `CastleCapFix`, whose limit table at `0x004D8AE8` is `g_aiPersonality` `+0x90` by lord, not difficulty | `ai/economy/construction.rs:36` |
+| **B26** | **The castle concurrency count is not refreshed as builds are ordered.** The limit is tested inside the county loop against a count that still reads what the season started with, so a lord with a limit of 4 and five castle-less counties can start **five** builds in one pass if he began it with none. | [D] — confirmed again from lords2-hd's `CastleCapFix`, whose limit table at `0x004D8AE8` is `g_aiPersonality` `+0x90` by lord, not difficulty | `ai/economy/construction.rs:38` |
 | **B27** | **The AI's ration ladder punishes a county fed on cattle.** `Ai_SetRations` (`0x004A4782`) sizes the larder as `herd*5 + herd*10 + grain*6` — counting the herd twice — and puts two dairy rungs above two store rungs. The Double dairy rung lowers the answer, so a cattle county is fed Double where a grain county holding the same food is fed Triple. Two of the four lords are graziers. | [V] on the arithmetic, [D] on calling it a bug | `ai_farm.rs:475` |
 | **B28** | **The Winter grain quota underflows for a tiny county.** The subtraction is unsigned and passed to a signed parameter, so a small county gets a negative quota and **every grain field is returned to fallow**. | [V] | `ai_farm.rs:579`, reproduced exactly by `i32` |
 | **B29** | **"Add a field" does nothing while a field is already reclaiming.** `FUN_0044C6C4` paints a reclamation order onto a wasteland tile, and a tile already reclaiming spends a place in the quota without anything happening — so at four seasons a field, the AI's expansion is stalled most of the time. | [V] | `field.rs::order_reclamation`, `ai_farm.rs:71` |
@@ -308,6 +309,7 @@ is a real behaviour."*
 | **B42** | **A mercenary band overshoots a county after making an offer.** The second `nextCounty++` has no wrap guard, so the band sits at `countyCount + 1` for a season until the next call's guarded increment wraps it — costing the band a county. | [D] | `mercenary.rs:252` — *"Reproduce the sequence, not the invariant."* |
 | **B309** | **Merging an army that has hired mercenaries frees the band for hire again, while the merged army keeps its men.** `Army_Combine` (`0x004AA181`) copies the band bytes `+0x195`..`+0x197` to the survivor and does not clear them on the absorbed army; its `Army_Destroy` (`0x004AA039`) then runs `Unit_Free` (`0x0046F0A9`) and `Mercenary_Release` (`0x004AC6FE`), which writes the band's hire record to 0. The band walks the map again and can be offered and hired by a second army, so one band's men can stand in two armies. Merging a garrison reinforcement through `Army_GarrisonApply` (`0x004A79A3`) does the same. | [V] on the code | `unit::combine` behind `Quirk::MergeFreesMercenaryBand`: fixed, the hire record names the survivor and the absorbed army's band is cleared before `Army_Destroy` (`docs/decisions.md` C311) |
 | **B321** | **An army with no ally, standing in a county nobody owns, is counted as friendly troops.** `Army_RecountCountyTroops` (`0x004AD6C0`) tests `g_realms[unit.owner].ally == county.owner` with no "has an ally" test, and an unallied realm has `ally == 0` as an unowned county has `owner == 0`. The men land in `+0x198`, not `+0x19C`. Rations and the county screen add the two together and the two readers of `+0x19C` (`ally_request_still_stands`, the diplomacy helper) test an owned county, so no screen shows a difference. | [D] on the code; [V] in `old_turn.sav` and `battle-before.sav`: county 3 is unowned, realm 1's 178 men stand in it, `+0x198` = 178, `+0x19C` = 0 | `Units::recount_county_troops`, reproduced; `an_unallied_army_in_an_unowned_county_is_friendly`; `tests/differential` compares both fields. No switch. Issue #159. |
+| **B339** | **A peasant mob that crosses a border is still fed by the county it left.** `PeasantMob_Tick` (`0x00465486`) calls `Army_RecountCountyTroops` when the mob's county byte differs from the tile's (`00460000.c:4132`), and only then `Unit_SetCounty` (`0x004ABD0F`), which writes the byte (`:4134`). The count sees the old county until something else recounts: an army crossing a border, a levy, the season. `Army_Tick` writes the byte first (`:4088`). With Army foraging on the food shows it; with it off, a player who asks an ally for help in the county the mob entered is refused, because it *"does not have an enemy in it"* (`00430000.c:3553`), unless other enemy troops stand there. | [V] on the code; [D] on calling it a mistake | `Kingdom::step_one`, reproduced; `a_mob_is_fed_by_the_county_it_left_until_the_next_recount`. No switch. Issue #461. |
 | **#266** | **A skirmish abandoned with File > New Game scores 800 to 0 with nothing fought.** `FUN_00433DEB` (`0x00433DEB`) answers yes by calling `FUN_0042C64F` (`0x0042C64F`) with no `Battle_WriteBackCasualties` first, so every army still holds its full count: kills 0% each way, the local side's survivors 100%. With `g_battleWithdrawal` and `g_castleEntered` both 0 the local side takes `Pct(600,0) + Pct(300,100) + 500` and the other `Pct(600,0)`. That holds while the local army still has men; with none left the 500 goes to the other side. The player who walked away is the winner. | **[D]** — both bodies read in `00420000.c` and `00430000.c`; the original was not run through this case | `screens/ratings/score_part.rs::score` is that formula and `BattlefieldScreen::settle` skips `finish` when `abandoned`, so the sheet charges no losses. Reproduced, switchable later: a fix would score an abandoned battle as a withdrawal (`Ending::Withdrew`), which changes the ratings table, not a flag on a row |
 | **B43** | **`Merchant_PickStartCounties` has a buggy dedup loop.** When it runs off the end of a row it switches to odd entries 3, 5, 7 …, **never trying entry 1**, gives up after five retries, and is unguarded against the value `0`. Two observable consequences: slot 15 *"Rorschach"* gives two merchants the **same** start county, and a zero start county `break`s `Merchant_SpawnAll` (`0x00427ED0`) instead of skipping it, leaving **12 non-empty routes across the 44 shipped maps that nothing ever walks** (slot 23 *"YinYang"* has six routes and two merchants). | [V] | reproduced by the route script; `formats/plane4.md` |
 | **B44** | **An out-of-range move click does nothing at all.** `Map_HoverUnitTarget` (`0x004A8E0B`) re-runs the pathfind against the hovered tile and, when the budget is short, **zeroes every interaction target it had collected** — so the click is discarded instead of walking as far as it can. | [D] | `armies.md` §2.3; the campaign UI is not built yet, so this is traced, not reproduced |
@@ -442,9 +444,10 @@ nothing until phase 7 rebuilds it. The player opening a move order rebuilds it f
 **What we do.** Reproduced: `Campaign::move_cost` is not saved or hashed; the load screen
 moves the running game's map into the loaded one, so a first load in a process sees zeros and a
 later one the last game's map. The world behind the title page, `scenario::title_world`, starts with it zeroed (#392).
-It is rebuilt only where the original rebuilds it, including `Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): a network game starts from
-`Game_NewGame`, which rebuilds it, and a load is refused in a network game (C245), so no peer ever
-reads a carried map; a networked load, if one is added, must start every peer from zeros.
+It is rebuilt only where the original rebuilds it, including `Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): no peer reads a
+carried map. A new network game rebuilds it as `Game_NewGame` does; a resumed one loads the host's save on
+every peer and rebuilds it there (`net::resume::build`, C263); a resync or a rejoin takes the host's own map
+(`net::resync::adopt`, C256). The save box's Load is refused in a network game (C245).
 A save made before #392's fix, or a load over another game's map (above), can hold armies standing in the sea;
 a load sets each on a free land tile with its order cleared (`Kingdom::land_stranded_armies`, [D] #423). No `Quirk`:
 the state leaves the lord unbeatable and nothing in the game can undo it. A second load in one run can still strand new
@@ -1189,6 +1192,18 @@ the hotspot at all — which is what makes this look like a slip, not a design.
 switch (`Quirks::thumbs_down_closes_split_prompt`): fixed, the thumb-down dismisses the scroll and
 returns to the campaign map. Enhanced turns it on.
 
+### B329 — At the far zoom, the click that should close a letter zooms in and leaves it up
+
+`Map_Click` (`0x0043CE1A`) closes an open letter (`Msg_DismissUnlessQuestion`). `Screen_FrameInput`
+(`0x0042FF10`, `00420000.c:6805-6813`) reaches it on the left button's release. The arm above it takes the press
+first: at `g_mapZoom == 2` it calls `Map_ZoomInAtTile` (`0x004350A1`) with no test of `g_messageGroup`. That sets
+`DAT_0052AFA4`, and `Map_Click` spends the release on clearing it. So the map zooms in and the letter
+stays; the next click on the map closes it, unless it asks a question. **[V]** on the code, **[D]** on calling it a mistake. The letter's
+own corner button and a right click still close it, because `Msg_HandleInput` (`0x0047685D`) runs first.
+
+**Reproduced**: `MapScreen::map_click` (`crates/l2-game/src/screens/map/map_click.rs`), pinned by
+`the_far_view_zoom_click_leaves_an_open_message_alone`. No switch.
+
 ## 2.11 The turn timer
 
 ### B99 — End a turn early and a slow turn can end the next one before you see it
@@ -1273,6 +1288,7 @@ for it to live (§6.5).
 | **N14** | **Escape over any yes/no box locks the game behind the exit box.** Filed as **B300** (§2.10), watched in the original. Issues #20, #269. | **Reproduced**, switch `escape_closes_what_is_open`; C316. |
 | **N310** | **`FUN_004A60B9` turns out an AI army that is already out.** `County_MakeIndependent` (`0x004AC3C6`) marches a garrison out through `FUN_00437535` (`0x00437535`), which leaves the mission byte at 5, so on the army's next AI step `FUN_004A60B9` calls `FUN_00437535(unit, destCounty)` again: the army steps to another free tile and its old castle's county `+0x1BC` is written 0. If another realm has garrisoned that castle since, the castle is emptied with that realm's army still posted inside. [V] from both decompiles. | The step is reproduced (`l2_kingdom::station::step_out`); the `+0x1BC = 0` is not, because it breaks a castle link the station refuses (`docs/decisions.md` C311). Test `an_ai_army_turned_out_by_independence_steps_out_once_more_and_spares_the_new_keep`. |
 | **N326** | **A sortie that resolves without a screen leaves `g_battleCounty` at `g_units[DAT_00553f8c].county`.** `Battle_BeginFromCampaign` (`0x004A7158`) sets it (`004a0000.c:2973`); `FUN_00437535` overwrites it with the castle's county only when the battle screen opens (`00430000.c:4171`). `DAT_00553f8c` has seven write lines (`Unit_NeighbourTile`, `Unit_TryEnterTile`, `FUN_004673B8`, `FUN_00467532`), none on the `Season_Advance` to `County_MakeIndependent` path: **[I]** the unit it names is whatever the last unit step or AI search touched, often unit 0. Issue #45. | `raise_sortie` hands `engagement::resolve` the castle's county. **[I]** The county decides neither the verdict, the casualties nor who owns what; it shows only as the county name on a reported scroll and in which county a later skirmish restores (`Battlefield_BuildCastle` `0x0047C4BA`). The original's value depends on the sweep's tile-probe scratch, which ours does not keep, so there is no switch. |
+| **N500** | **A `.skr` file picked while the category is castles is not the battle fought.** `FUN_00434174` (`0x00434174`, `00430000.c:1391-1398`) sets the category to 3 and builds the file's field, but only the category arm `FUN_0043DC1D` (`0x0043DC1D`, `:8193`, `:8204`) writes `g_battleIsSiege` and reloads the page's sheets. The battlefield picture draws the file's field from castle tiles, and *Go* takes the siege arm of `Battle_Start` (`0x004778A0`, `00470000.c:3148-3157`), which builds the castle of that row. **[V]** from the decompiles. | **[D]** The category alone decides both, so the file picked is shown in its own tiles and fought. `docs/decisions.md` C348. |
 
 ---
 
@@ -1346,7 +1362,7 @@ untested; it is a candidate for §2 if anyone can show the AI plants for the wro
 **A documentation gap this exposes.** `rules.md` §2's pass table starts at "1 — Clock". There
 is a pass 0, and it is this one.
 
-## 4.2 Three more that read as bugs and are probably design
+## 4.2 Five more that read as bugs and are probably design
 
 * **A plague barely touches a healthy county, and a wedding's cap only bites on a small one.**
   `Population_UpdateAll` (`0x00449EF3`) takes the event's percentage of the season's **deaths**
@@ -1370,6 +1386,17 @@ is a pass 0, and it is this one.
   is **not established**; `battle-ai.md` judges a deliberate handicap *"the more economical
   reading than an inverted test, but it is not proof, and one instance of the four points away
   from it."*
+* **In a network game a letter closes itself.** `Msg_Pump` (`0x00472E46`, `00470000.c:1459`) counts
+  `g_messageTimer` down from 2000. With `g_multiplayer` clear, or for category `0x0E`, it stops at 1 and the
+  letter waits for the player. With it set, a tip (category 4) closes below 1, and any other letter
+  once the timer is below `0x641`, 400 counts after it opened. **[V]** on the code, **[I]** on calling it intended: the
+  world keeps running under a letter in a network game. Ours is `MessageQueue::advance`
+  (`l2-game/src/message/queue/mod.rs`).
+* **A blue lord's shield is grey on the battle screen.** `Screen_DrawBattlefield` (`0x004233F7`) and
+  `FUN_00423530` draw `Misc_bat.pl8` frame `shield + 6` at (`0x1E2`, `0x19D`) and (`0x230`, `0x19D`)
+  (`00420000.c:1025-1026`, `:1069-1070`). Shield 5, blue everywhere else, is frame 11. Its field, 448 of its 980
+  pixels, is palette indices 51 to 56, the same six greys in all 27 `.256` files. **[V]** on the code and the data, **[I]** that
+  the artist meant it. `draw_column_chrome` draws the same frame.
 
 ## 4.2a Ours, latent: crashes nothing can currently reach
 

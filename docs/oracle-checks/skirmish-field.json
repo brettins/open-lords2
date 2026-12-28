@@ -1,0 +1,21 @@
+{ "reviewed": "8a505843930e6351429d2e3824b86ee3848115b8",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/setup/skirmish.rs", "line": 375,
+      "address": "0x0042B9C4", "verdict": "mismatch",
+      "note": "Go does build the field again: Battle_Start 0x004778A0 (00470000.c:3148-3157) calls the builder on fresh random numbers; one seed for page and battle is ours and C348 says the opposite [V]" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_field.rs", "line": 40,
+      "address": "0x0042B9C4", "verdict": "mismatch",
+      "note": "builder choice matches; the castle arm omits Siege_RestoreCastleDamage (00470000.c:5344), whose FUN_004AEA70 writes castles.dat frames and flags into the field the page draws" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_field.rs", "line": 67,
+      "address": "0x0042051C", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_field.rs", "line": 67,
+      "address": "0x0042150B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_field.rs", "line": 67,
+      "address": "0x00434174", "verdict": "departure",
+      "note": "[D] C348: a file picked after a castle takes the field's sheets, not the castle's" },
+    { "file": "crates/l2-view/src/scene/mod.rs", "line": 203,
+      "address": "0x00498DCB", "verdict": "match", "note": "" },
+    { "file": "crates/l2-view/src/scene/mod.rs", "line": 243,
+      "address": "0x00498DCB", "verdict": "match", "note": "" }
+  ] }

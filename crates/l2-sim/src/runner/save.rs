@@ -153,8 +153,8 @@ impl Encode for Fighter {
         out.option(self.moat_cell.as_ref(), |c, v| c.u32(*v));
         out.u8(self.moat_load);
         // [D] ours: figure `+0x195` (`FUN_004912EC` `0x004912EC`) rides bits 4-5 and `route_spent` bit 6,
-        // so a save from before either reads back as 0
-        out.u8(self.polar | self.hand << 4 | (self.route_spent as u8) << 6);
+        // `just_ordered` (`+0x18D`) bit 7, so a save from before them reads back as 0
+        out.u8(self.polar | self.hand << 4 | (self.route_spent as u8) << 6 | (self.just_ordered as u8) << 7);
         out.u16(self.corpse);
         out.u8(self.delay);
     }
@@ -201,6 +201,7 @@ impl Decode for Fighter {
             },
             hand: (packed >> 4) & 3,
             route_spent: packed & 0x40 != 0,
+            just_ordered: packed & 0x80 != 0,
             corpse: input.u16()?,
             delay: input.u8()?,
             tg2: (0, 0),

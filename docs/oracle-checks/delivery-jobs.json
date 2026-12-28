@@ -1,0 +1,34 @@
+{
+  "reviewed": "18fe4f50c43e95f9ead2c120dc2eb0ff7a4b785f",
+  "date": "2026-12-28",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs",
+      "line": 186,
+      "address": "0x004296B5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/supply.rs",
+      "line": 92,
+      "address": "0x004296B5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/supply.rs",
+      "line": 94,
+      "address": "0x004296B5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/labour/redeal.rs",
+      "line": 77,
+      "address": "0x004296B5",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

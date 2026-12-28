@@ -200,7 +200,7 @@ impl SetupScreen {
                 // arm: 0x0049BAE9/name-to-playernames left-release
                 self.name.commit(text::PLAYER_NAME_LEN)
             } else {
-                crate::screens::setup::lord_title(&ctx.assets.shell, ctx.game.kingdom.realms[realm].lord)
+                crate::shell::lord_title(&ctx.assets.shell, ctx.game.kingdom.realms[realm].lord)
             };
             ctx.game.player_names[realm] = text::PlayerName::new(&name);
         }

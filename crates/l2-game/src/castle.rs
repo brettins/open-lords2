@@ -11,12 +11,16 @@ use std::sync::OnceLock;
 use l2_sim::CastleSheets;
 
 static SHEETS: OnceLock<CastleSheets> = OnceLock::new();
+static SKIRMISH_SHEETS: OnceLock<CastleSheets> = OnceLock::new();
 
 pub fn publish(sheets: CastleSheets) -> bool {
     SHEETS.set(sheets).is_ok()
 }
 
-pub fn publish_from(read: impl FnOnce(&str) -> Option<Vec<u8>>) -> usize {
+pub fn publish_from(read: impl Fn(&str) -> Option<Vec<u8>>) -> usize {
+    if let Some(s) = read(CastleSheets::SKIRMISH_FILE).as_deref().and_then(CastleSheets::parse) {
+        let _ = SKIRMISH_SHEETS.set(s);
+    }
     let Some(bytes) = read(CastleSheets::FILE) else { return 0 };
     let Some(sheets) = CastleSheets::parse(&bytes) else { return 0 };
     let n = sheets.len();
@@ -29,6 +33,11 @@ pub fn publish_from(read: impl FnOnce(&str) -> Option<Vec<u8>>) -> usize {
 
 pub fn sheet(level: u8) -> Option<&'static l2_sim::CastleSheet> {
     SHEETS.get()?.get(level)
+}
+
+/// `Battlefield_BuildCastle` (`0x0047C4BA`) of `DAT_0056D590` (`00420000.c:4624`): the list row is the castle.
+pub fn skirmish_sheet(row: u8) -> Option<&'static l2_sim::CastleSheet> {
+    SKIRMISH_SHEETS.get()?.get(row)
 }
 
 pub fn loaded() -> bool {

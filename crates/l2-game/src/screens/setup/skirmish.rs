@@ -41,27 +41,6 @@ pub const SKIRMISH_LORD: [u8; 55] = [
 /// `g_troopStrengthWeight` (`0x004D4B98`), all eleven: `Skirmish_FillArmies` (`0x0042BF46`) counts the engines.
 pub use l2_kingdom::unit::TROOP_STRENGTH_WEIGHT as STRENGTH_WEIGHT;
 
-/// `DAT_004D4B58` — a per-row flag `FUN_0043D929` (`00430000.c:7950`) copies
-/// into `DAT_0057C910` (the surface-5 diagonal cost flag `Path_BuildStepCost`
-/// reads, docs/symbols.md; **not** the castle level) whenever the category is 2, and
-/// `FUN_0043DC1D` (`00430000.c:8098`) puts entry 0 back when the category is
-/// picked. **[V]**, fifteen `int`s read out of `Lords2.exe` at `0x004D4B58`
-/// (file offset `0xD2D58`); the sixteenth is padding before
-/// `g_troopStrengthWeight`.
-pub const CASTLE_LEVEL: [u8; 15] = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
-
-/// `DAT_004D4B18` — which of the same fifteen has a drawbridge.
-///
-/// `Siege_LowerDrawbridge` (`0x00496B9F`, `00490000.c:2672`) reads it by the
-/// same row in place of its `g_castleLevel >= 3` guard once `DAT_0057A0F0` is
-/// up. **[V]** from `Lords2.exe` at `0x004D4B18` (file offset `0xD2D18`): 1 at
-/// rows 5, 6 and 9…13, where `docs/symbols.md` 0x00496B9F names 5, 6 and 9
-/// only. Nothing of ours reads it: C329.
-pub const CASTLE_DRAWBRIDGE: [bool; 15] = [
-    false, false, false, false, false, true, true, false, false, true, true, true, true, true,
-    false,
-];
-
 /// How many of the list's rows are on screen at once — `FUN_00421005`'s loop.
 pub const ROWS_SHOWN: usize = 6;
 
@@ -333,8 +312,8 @@ impl Skirmish {
     }
 
     /// The skirmish castle level **is the row**: `Battlefield_BuildCastle(DAT_0056D590)`
-    /// (`00420000.c:4615`) and its skirmish arm `g_castleLevel = DAT_0056D590`
-    /// (`00470000.c:5060`). [`CASTLE_LEVEL`] is the diagonal-cost flag, not the level.
+    /// (`00420000.c:4624`) and its skirmish arm `g_castleLevel = DAT_0056D590`
+    /// (`00470000.c:5130`). Wood or stone is [`l2_sim::siege::STONE_SKIRMISH`], not the level.
     pub fn castle_level(&self) -> Option<u8> {
         (self.kind == 2).then(|| self.row as u8)
     }
@@ -381,18 +360,26 @@ impl Skirmish {
         if self.local_defends { (2, 1) } else { (1, 2) }
     }
 
-    /// **[D]** a seed that is a pure function of the page — no clock and no
-    /// counter, `docs/netcode.md`. The original has no seed here: the field's
-    /// identity comes from the category and the row through `FUN_0042B9C4`
-    /// (`0x0042B9C4`, `00420000.c:4608-4619`), which picks the builder, and
-    /// `Battlefield_BuildRandom` draws on the global PRNG.
+    /// **[D]** the battle's seed, a pure function of the page — no clock and no
+    /// counter, `docs/netcode.md`.
     pub fn seed(&self) -> u64 {
-        let d = self.difficulty;
+        self.seed_of(self.difficulty, self.local_defends)
+    }
+
+    /// **[D]** one seed for the picture and for *Go*, C348: the original draws both from the
+    /// global PRNG, `FUN_0042B9C4` (`0x0042B9C4`) on the page and `Battle_Start` (`0x004778A0`,
+    /// `00470000.c:3148`) again. The swap (`FUN_0043DD83`, `00430000.c:8216`) and the handicap
+    /// (`FUN_0043DAF3`) build nothing, so neither is in it. **[V]**
+    pub fn field_seed(&self) -> u64 {
+        self.seed_of([2, 2], true)
+    }
+
+    fn seed_of(&self, d: [u8; 2], local_defends: bool) -> u64 {
         let n = (self.kind as u64) << 32
             | (self.row as u64) << 16
             | (d[0] as u64) << 8
             | d[1] as u64
-            | u64::from(self.local_defends) << 40;
+            | u64::from(local_defends) << 40;
         n.wrapping_mul(0x9E37_79B9_7F4A_7C15)
     }
 }

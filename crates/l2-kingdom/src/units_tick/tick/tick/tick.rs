@@ -59,12 +59,19 @@ impl Kingdom {
         out
     }
 
+    fn set_unit_county(&mut self, id: usize, county: u8) {
+        if let Some(u) = self.campaign.units.get_mut(id) {
+            u.county = county;
+        }
+    }
+
     fn step_one(&mut self, id: usize, out: &mut UnitsTick) {
         let arm = self.enter_occupied(id, out);
         // Unit_Step 00460000.c:4386 `if (iVar2 == 10) break;`: no step, `moving` kept [V].
         if arm == Arm::Captured {
             return;
         }
+        let from = self.campaign.units.get(id).map_or(0, |u| u.county);
         let Some(step) = movement::step_over(
             &mut self.campaign.map,
             &mut self.counties,
@@ -121,10 +128,15 @@ impl Kingdom {
             );
             out.offences.push(o);
         }
-        if step.entered_county.is_some()
-            && self.campaign.units.get(id).is_some_and(|u| u.kind.is_combatant())
-        {
-            self.campaign.units.recount_county_troops(&mut self.counties, &self.realms);
+        if let (Some(county), Some(kind)) = (step.entered_county, self.campaign.units.get(id).map(|u| u.kind)) {
+            // PeasantMob_Tick (0x00465486) recounts at 00460000.c:4132, before Unit_SetCounty (0x004ABD0F, :4134) writes `+0x10`:
+            // the mob is counted in the county it left. Army_Tick writes it first, :4088 [V]. B339.
+            let counted_in = if kind == UnitKind::PeasantMob { from } else { county };
+            if kind.is_combatant() {
+                self.set_unit_county(id, counted_in);
+                self.army_recount_troops();
+                self.set_unit_county(id, county);
+            }
         }
         if let (Some(county), Some(u)) = (step.entered_county, self.campaign.units.get(id)) {
             if u.kind == crate::UnitKind::Army {
@@ -170,13 +182,10 @@ impl Kingdom {
                 if u.kind == UnitKind::Transport {
                     if u.cargo_county == county {
                         let u = u.clone();
-                        crate::supply::deliver(&mut self.counties, &u);
-                        crate::field::herd_update_crowding(
-                            &self.tables,
-                            &mut self.counties[county as usize],
-                            &mut self.campaign.map,
-                        );
+                        let r = self.restore();
+                        crate::supply::deliver(&self.tables, &mut self.counties, &self.realms, &mut self.campaign.map, &u, r);
                         self.campaign.units.remove(id);
+                        self.army_recount_troops();
                     }
                     return;
                 }
@@ -213,6 +222,7 @@ impl Kingdom {
 
         if let Some(county) = step.reached_castle_building {
             let owner = self.campaign.units.get(id).map_or(0, |u| u.owner);
+            let restore = self.restore();
             let arrival = conquest::reach_castle_building(
                 &self.tables,
                 &self.campaign.map,
@@ -225,7 +235,7 @@ impl Kingdom {
                 county,
                 self.season,
                 self.options.difficulty,
-                self.options.quirks,
+                restore,
             );
             // Army_Combine 0x004AA181 `Msg_Enqueue(0, owner[into], 0xA7, …)`, C311 [V].
             if arrival == conquest::CastleArrival::TwoMercenaryBands {

@@ -9,8 +9,13 @@ pub fn search(grid: &Grid, start: Pos, dest: Pos) -> Search {
 }
 
 pub fn search_with(scratch: &mut Scratch, grid: &Grid, start: Pos, dest: Pos) -> Search {
-    if chebyshev(start, dest) < 2 || grid.line_is_clear(start, dest) {
+    if chebyshev(start, dest) < 2 {
         return Search { outcome: Outcome::NoSearchNeeded, cost: Vec::new() };
+    }
+    // Path_Search 0x0047095E 00470000.c:281-283: the flood fill runs only when the walk fails, and
+    // Path_Extract reads the walk's field when it does not [V]
+    if let Some(cost) = grid.walk_line(start, dest) {
+        return Search { outcome: Outcome::Found, cost };
     }
 
     // Path_Search 0x0047095E 00470000.c:284-292: the 999 template, 998 written over it, a 998 destination cleared [V]

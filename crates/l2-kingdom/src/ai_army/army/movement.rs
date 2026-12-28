@@ -273,7 +273,8 @@ impl Kingdom {
         if county == 0 {
             let restore = self.restore();
             let Kingdom { tables, counties, realms, campaign, options, .. } = self;
-            let _ = crate::divide::disband(
+            // Ai_MissionJoinGarrison 004a0000.c:2580: no check on whose county takes the men [V] #463.
+            let gone = crate::divide::disband(
                 tables,
                 counties,
                 realms,
@@ -285,7 +286,7 @@ impl Kingdom {
                 &campaign.map,
                 restore,
             );
-            report.disbanded.push(unit);
+            report.disbanded.extend(gone.map(|_| unit));
             return true;
         }
         let from = self.campaign.units.get(unit).map_or((0, 0), |u| u.tile());

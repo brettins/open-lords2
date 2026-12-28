@@ -204,7 +204,7 @@ fn a_skr_pick_lays_its_twenty_musters_into_rows_thirty_five_and_up() {
     assert_eq!(battle(&s, &mut game, &assets, 0).0, skr.text(0).unwrap().name);
 }
 
-/// **`FUN_0042B9C4`** (`00420000.c:4608-4619`) sends category 3 to
+/// **`FUN_0042B9C4`** (`00420000.c:4612-4632`) sends category 3 to
 /// `Battlefield_BuildFromSkr` (`0x0047B8B2`) and categories 0 and 1 to
 /// `Battlefield_BuildRandom`'s skirmish branch, whose frame is `DAT_0056D590`
 /// out of `batfiel2.pl8`, `+10` for category 1 (`00470000.c:4487-4493`).

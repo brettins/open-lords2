@@ -17,6 +17,13 @@ mod tests_march;
 #[cfg(test)]
 #[path = "tests_route_end.rs"]
 mod tests_route_end;
+#[cfg(test)]
+#[path = "tests_detour.rs"]
+mod tests_detour;
+
+#[cfg(test)]
+#[path = "tests_step_order.rs"]
+mod tests_step_order;
 
 impl BattleRunner {
     pub(crate) fn next_step(&self, i: usize) -> Option<Pos> {
@@ -190,6 +197,11 @@ impl BattleRunner {
             return (self.fighters[o].troop == Troop::Oil && self.is_alive(o)).then_some(o);
         }
         None
+    }
+
+    /// The pot [`Self::adjacent_oil`] finds, once the first step after an order is past (`+0x18D`, `00490000.c:2959`). [V]
+    pub(crate) fn pot_to_strike(&self, i: usize) -> Option<usize> {
+        if self.fighters[i].just_ordered { None } else { self.adjacent_oil(i) }
     }
 
     /// **A siege tower docks** — `FUN_00491492` (`0x00491492`), the whole of

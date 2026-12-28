@@ -1,0 +1,14 @@
+{ "reviewed": "9ea340a03052a6bbcd0408cb823fdc61103aaf7a",
+  "date": "2026-12-25",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screen/machine/minimap.rs", "line": 12, "address": "0x0042FF10", "verdict": "departure", "note": "[D] #448: tables, arm, epilogue is the original's order (00420000.c:6788, :7702); 'no control over the raster' does not hold for 0x2E, whose arm takes any press (:7500)" },
+    { "file": "crates/l2-game/src/screen/machine/minimap.rs", "line": 31, "address": "0x00444A9B", "verdict": "departure", "note": "[D] #127: no owner or seat test in the reader or Battle_Start; the answering peer gets there through NetCmd_WriteStartBattle 0x00444A2F" },
+    { "file": "crates/l2-game/tests/right_column/press_order.rs", "line": 10, "address": "0x0043253A", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/tests/right_column/press_order.rs", "line": 17, "address": "0x004BA9C8", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/tests/right_column/press_order.rs", "line": 19, "address": "0x00553D2C", "verdict": "mismatch", "note": "0x4DC4D0's y offset is (DAT_00553D2C + 7) * 0x10 (00430000.c:4642) and 0x4DD640's is fixed at 0x20 (:4660); the x test is unaffected" },
+    { "file": "crates/l2-game/tests/right_column/press_order.rs", "line": 25, "address": "0x0040E6F2", "verdict": "mismatch", "note": "thirteen calls, not fourteen (E8 scan of the exe and the decompilation); all pass (0xA0, 0xA0)" },
+    { "file": "crates/l2-game/tests/right_column/press_order.rs", "line": 31, "address": "0x00438990", "verdict": "mismatch", "note": "listed as press-taking, but the records of 0x4DC530 and 0x4DC4D0 are kind 3, a left release (Hotspot_Test)" },
+    { "file": "crates/l2-game/tests/right_column/press_order.rs", "line": 31, "address": "0x00438A91", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/tests/right_column/press_order.rs", "line": 31, "address": "0x00437002", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/tests/right_column/press_order.rs", "line": 100, "address": "0x0042FF10", "verdict": "match", "note": "" }
+  ] }

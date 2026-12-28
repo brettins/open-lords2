@@ -102,7 +102,7 @@ impl Kingdom {
         for troop in GARRISON_EQUIP_ORDER {
             basket.equip(troop, i32::MAX);
         }
-        let restore = self.restore();
+        let (difficulty, restore) = (self.options.difficulty, self.restore());
         let Kingdom { tables, counties, realms, campaign, .. } = self;
         levy::create_army(
             tables,
@@ -115,6 +115,7 @@ impl Kingdom {
             Muster { realm, county, happiness_cost, year },
             None,
             &mut campaign.explored,
+            difficulty,
             restore,
         )
         .ok()
@@ -190,7 +191,7 @@ impl Kingdom {
         if armed {
             basket.auto_equip();
         }
-        let restore = self.restore();
+        let (difficulty, restore) = (self.options.difficulty, self.restore());
         let Kingdom { tables, counties, realms, campaign, .. } = self;
         levy::create_army(
             tables,
@@ -203,6 +204,7 @@ impl Kingdom {
             Muster { realm, county, happiness_cost, year },
             None,
             &mut campaign.explored,
+            difficulty,
             restore,
         )
         .ok()
@@ -277,7 +279,7 @@ impl Kingdom {
         let men = pct(population, percent);
         let mut basket = LevyBasket::seed(self.realms.get(realm as usize)?, men);
         basket.auto_equip();
-        let restore = self.restore();
+        let (difficulty, restore) = (self.options.difficulty, self.restore());
         let Kingdom { tables, counties, realms, campaign, .. } = self;
         levy::create_army(
             tables,
@@ -290,6 +292,7 @@ impl Kingdom {
             Muster { realm, county, happiness_cost, year },
             None,
             &mut campaign.explored,
+            difficulty,
             restore,
         )
         .ok()
@@ -438,7 +441,7 @@ impl Kingdom {
         let happiness_cost = self.tables.army_happiness_cost(percent);
         let men = pct(population, percent);
         let basket = LevyBasket::seed(self.realms.get(realm as usize)?, men);
-        let restore = self.restore();
+        let (difficulty, restore) = (self.options.difficulty, self.restore());
         let Kingdom { tables, counties, realms, campaign, .. } = self;
         levy::create_army(
             tables,
@@ -451,6 +454,7 @@ impl Kingdom {
             Muster { realm, county, happiness_cost, year },
             None,
             &mut campaign.explored,
+            difficulty,
             restore,
         )
         .ok()

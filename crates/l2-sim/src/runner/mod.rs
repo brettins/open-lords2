@@ -38,6 +38,8 @@ mod modern_tests;
 #[cfg(test)]
 mod modern_order_tests;
 #[cfg(test)]
+mod modern_castle_tests;
+#[cfg(test)]
 mod modern_split_tests;
 mod import;
 pub use import::{FIELD_LEN, MEN_LEN};
@@ -168,6 +170,9 @@ pub struct Fighter {
     /// A spent route: `onRoute` (`BattleMan_SetPath` `0x00472875`) still set after the last waypoint was consumed.
     /// The next `BattleMan_NextPathDir` answers 8, clears it, and the man has a standing frame (`00480000.c:6604`) [I]
     pub route_spent: bool,
+    /// Figure `+0x18D`: `Formation_SendFigure` (`0x00489B8D`, `00480000.c:3920`) sets it, `BattleMan_Step` clears it
+    /// (`:6420`), and `Melee_AdjacentEnemyDir` (`0x004972F9`, `00490000.c:2959`) answers 8 while it is set. [V]
+    pub just_ordered: bool,
     /// **How long this body has lain here** — figure record `+0x173`, counted
     /// by the corpse state's own tick.
     ///

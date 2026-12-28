@@ -103,6 +103,7 @@ impl BattleRunner {
 
         self.sim.figures[sim].state = new_state;
         let f = &mut self.fighters[fighter];
+        f.just_ordered = true;
         if f.target != dest {
             f.drop_route();
             f.barred = 0;
@@ -159,6 +160,16 @@ impl BattleRunner {
         if self.sim.figures[self.fighters[i].sim].state == State::Battering {
             self.ram_gate(i);
             return;
+        }
+
+        // g_manStateTable[6] `BattleMan_StateAttackWall` 0x00483A88
+        if let State::AttackingWall(resume) = self.sim.figures[self.fighters[i].sim].state {
+            if !self.leaves_wall_to_fight(i) {
+                self.batter(i, resume);
+                return;
+            }
+            let sim = self.fighters[i].sim;
+            self.sim.figures[sim].state = resume.state();
         }
 
         let sim = self.fighters[i].sim;
@@ -276,7 +287,11 @@ impl BattleRunner {
         // man back on the square he never left. `docs/decisions.md`
         // C200.
         let troop = self.fighters[i].troop;
-        if !self.fighters[i].progress.tick(troop) {
+        let landed = !self.fighters[i].progress.free;
+        // `BattleMan_StateCloseToAttack` (`0x00484BF9`) passes `noInterrupt` 1: `BattleMan_Step` returns on the landing
+        // frame before it decides (`00480000.c:2003`, `:2015`, `:2036`, `:6404`) [V]
+        let shooting = self.sim.figures[self.fighters[i].sim].state == State::Shooting;
+        if !self.fighters[i].progress.tick(troop) || (landed && shooting) {
             self.march(i, true);
             return;
         }
@@ -285,7 +300,10 @@ impl BattleRunner {
             return;
         }
 
+        // An enemy man is met even with `just_ordered` set, where the original looks past him for that one step [D]: it decides how men leave a melee, outside #438
         if let Some(enemy) = self.adjacent_enemy(i) {
+            self.fighters[i].just_ordered = false;
+            let near = self.digger_is_near(i);
             self.fighters[i].drop_route();
             if self.sim.figures[self.fighters[enemy].sim].state != State::Melee {
                 self.fighters[enemy].drop_route();
@@ -305,57 +323,59 @@ impl BattleRunner {
             self.join_melee(ub);
             let (a, b) = (self.fighters[i].sim, self.fighters[enemy].sim);
             self.sim.engage(a, b);
+            if near {
+                self.aim_at_water(i);
+            }
+            return;
+        }
+
+        // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
+        // target with no crossing just ended and no route is our state 5 [I]
+        let idle = self.sim.figures[self.fighters[i].sim].state == State::Idle && !landed && {
+            let f = &self.fighters[i];
+            f.at_target() && !f.route_spent && f.path.is_empty()
+        };
+        // **State 17 is its own handler.** It never reaches
+        // `BattleMan_FireMissile`; it decides for itself whether to walk.
+        if shooting && !self.close_to_attack_tick(i) {
+            return;
+        }
+
+        // Melee_AdjacentEnemyDir 0x004972F9 runs before the path direction and arrival, 00480000.c:6416-6430, :6601 [V]
+        let pot = if troop.index() < 7 && !idle { self.pot_to_strike(i) } else { None };
+        self.fighters[i].just_ordered = false;
+        if let Some(pot) = pot {
+            // Cell_TryEnter gives 999, 00480000.c:6476-6498 [V]
+            let (px, py) = (self.fighters[pot].x as i32, self.fighters[pot].y as i32);
+            let f = &mut self.fighters[i];
+            if let Some(fc) = facing_from_delta(px - f.x as i32, py - f.y as i32) {
+                f.facing = fc;
+            }
+            self.step_at_enemy(i, pot);
+            let facing = self.fighters[i].facing;
+            self.strike(i, facing);
             return;
         }
 
         // [I] A spent route: `BattleMan_NextPathDir` answers 8, `BattleMan_Step` clears `onRoute` and does not move (`00480000.c:6422-6430`, `:6604`); arrival is seen only after (`:6601`).
-        // A man in state 17 (shooting) reaches `BattleMan_Step` through its own handler (`:2003`), so he spends the route once that has run. A pot beside the man is struck first (`:6416-6421`).
-        let spent = self.fighters[i].route_spent && !(troop.index() < 7 && self.adjacent_oil(i).is_some());
-
-        if self.sim.figures[self.fighters[i].sim].state == State::Shooting {
-            // **State 17 is its own handler.** It never reaches
-            // `BattleMan_FireMissile`; it decides for itself whether to walk.
-            if !self.close_to_attack_tick(i) {
-                return;
-            }
-            if spent {
-                self.fighters[i].route_spent = false;
-                self.stand(i);
-                return;
-            }
-            if self.fighters[i].at_target() {
-                self.fighters[i].anim = Motion::Idle;
-                self.fighters[i].progress = Progress::default();
-                return;
-            }
-        } else if spent {
+        if self.fighters[i].route_spent {
             self.fighters[i].route_spent = false;
             self.stand(i);
             if self.digger_is_near(i) {
                 self.aim_at_water(i);
             }
             return;
-        } else if self.fighters[i].at_target() {
-            self.stand(i);
-            self.fighters[i].progress = Progress::default();
-            self.fire_tick(i);
-            return;
         }
-
-        // Melee_AdjacentEnemyDir 0x004972F9 runs before the path direction, 00480000.c:6416-6421 [V]
-        if troop.index() < 7 {
-            if let Some(pot) = self.adjacent_oil(i) {
-                // Cell_TryEnter gives 999, 00480000.c:6476-6498 [V]
-                let (px, py) = (self.fighters[pot].x as i32, self.fighters[pot].y as i32);
-                let f = &mut self.fighters[i];
-                if let Some(fc) = facing_from_delta(px - f.x as i32, py - f.y as i32) {
-                    f.facing = fc;
-                }
-                self.step_at_enemy(i, pot);
-                let facing = self.fighters[i].facing;
-                self.strike(i, facing);
-                return;
+        // `BattleMan_Step` (`0x0048F1DD`) asks `onRoute` before the target, `00480000.c:6422-6430` [V]
+        if self.fighters[i].at_target() && self.fighters[i].path.is_empty() {
+            self.fighters[i].progress = Progress::default();
+            if shooting {
+                self.fighters[i].anim = Motion::Idle;
+            } else {
+                self.stand(i);
+                self.fire_tick(i);
             }
+            return;
         }
 
         let Some(next) = self.next_step(i) else {
@@ -386,9 +406,8 @@ impl BattleRunner {
     }
 
     /// `BattleMan_StateFillMoat` (`0x00483FE1`, `00480000.c:1738-1741`): a digger under 5 cells from his target looks for
-    /// ditch again when `BattleMan_Step` answers 0, a refused step or a spent route (`:6599-6606`) `[V]`.
-    /// Ours does not look again when he meets an enemy, C330 `[D]`.
-    fn digger_is_near(&self, i: usize) -> bool {
+    /// ditch again when `BattleMan_Step` answers 0: a refused step, a spent route (`:6599-6606`), or an enemy met (`:6476-6498`) `[V]`.
+    pub(crate) fn digger_is_near(&self, i: usize) -> bool {
         let f = &self.fighters[i];
         self.sim.figures[f.sim].state == State::FillingMoat
             && chebyshev(f.x as i16, f.y as i16, f.target.0 as i16, f.target.1 as i16) < 5

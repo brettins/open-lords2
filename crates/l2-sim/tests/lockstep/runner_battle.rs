@@ -86,6 +86,7 @@ impl Simulation for RunnerNetBattle {
             out.u8(f.polar);
             out.u8(f.hand);
             out.bool(f.route_spent);
+            out.bool(f.just_ordered);
             // **How long the body has lain here** — `+0x173`, stepped by the
             // corpse state's own tick. Simulation state, not a picture:
             //
@@ -138,7 +139,7 @@ impl Simulation for RunnerNetBattle {
         for f in &self.runner.sim.figures {
             out.u16(f.men);
             out.u16(f.hits);
-            out.u8(f.state as u8);
+            out.u8(f.state.tag());
             out.u16(f.unit);
             out.u8(f.targeted);
             out.option(f.opponent.as_ref(), |c, i| c.len32(*i));

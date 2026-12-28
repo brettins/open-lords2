@@ -1,5 +1,5 @@
 use super::{FieldArmy, Garrison, Keep, Posting};
-use crate::conquest::{CastleArrival, LeftCastle, GARRISON_MOVE_COST};
+use crate::conquest::{CastleArrival, LeftCastle, Restore, GARRISON_MOVE_COST};
 use crate::county::{County, MAX_COUNTIES};
 use crate::map::CampaignMap;
 use crate::realm::{Realm, MAX_REALMS};
@@ -36,7 +36,7 @@ pub fn enter(
     army: FieldArmy,
     county: u8,
     difficulty: u8,
-    quirks: l2_net::Quirks,
+    restore: Restore,
 ) -> CastleArrival {
     l2_net::trace!("call", 0x004A79A3, "Army_GarrisonApply", unit = army.unit as i64, county = county as i64);
     let army = army.unit;
@@ -68,13 +68,13 @@ pub fn enter(
         counties[county as usize].keep = Keep { unit: army };
         CastleArrival::Garrisoned(army)
     } else {
-        match crate::unit::combine(t, counties, units, realms, names, bands, sitting, army, difficulty, quirks) {
+        match crate::unit::combine(t, counties, units, realms, names, bands, sitting, army, difficulty, restore) {
             Ok(_) => CastleArrival::Garrisoned(sitting),
             Err(CombineRefusal::TwoMercenaryBands) => CastleArrival::TwoMercenaryBands,
             Err(_) => CastleArrival::GarrisonFull,
         }
     };
-    units.recount_county_troops(counties, realms);
+    crate::labour::recount_troops(t, units, counties, realms, restore);
     arrival
 }
 
@@ -115,8 +115,9 @@ pub fn leave(
     bands: &mut crate::mercenary::MercenaryBands,
     g: Garrison,
     difficulty: u8,
+    restore: Restore,
 ) -> LeftCastle {
-    turn_out(t, map, counties, realms, units, names, bands, g.unit, g.county, true, difficulty)
+    turn_out(t, map, counties, realms, units, names, bands, g.unit, g.county, true, difficulty, restore)
 }
 
 /// `FUN_004A60B9` (`0x004A60B9`) calls `FUN_00437535` on an AI army whose mission is still 5
@@ -135,8 +136,9 @@ pub(crate) fn step_out(
     army: FieldArmy,
     county: u8,
     difficulty: u8,
+    restore: Restore,
 ) -> LeftCastle {
-    turn_out(t, map, counties, realms, units, names, bands, army.unit, county, false, difficulty)
+    turn_out(t, map, counties, realms, units, names, bands, army.unit, county, false, difficulty, restore)
 }
 
 /// `FUN_00437535` (`0x00437535`); `garrisoned` is the `+0x1BC = 0` write, C311.
@@ -153,11 +155,12 @@ fn turn_out(
     county: u8,
     garrisoned: bool,
     difficulty: u8,
+    restore: Restore,
 ) -> LeftCastle {
     let Some(u) = units.get(unit) else { return LeftCastle::NotAGarrison };
     let (from, sortie) = (u.tile(), (u.besieged_by != 0).then_some(u.besieged_by as usize));
     let Some((x, y)) = crate::divide::free_tile_near(map, units, from.0, from.1) else {
-        crate::unit::destroy(t, units, counties, realms, names, bands, unit, difficulty);
+        crate::unit::destroy(t, units, counties, realms, names, bands, unit, difficulty, restore);
         return LeftCastle::Destroyed;
     };
     if let Some(u) = units.get_mut(unit) {
@@ -171,7 +174,7 @@ fn turn_out(
         }
     }
     crate::movement::link_to_tile(units, unit);
-    units.recount_county_troops(counties, realms);
+    crate::labour::recount_troops(t, units, counties, realms, restore);
     LeftCastle::Marched { tile: (x, y), sortie }
 }
 

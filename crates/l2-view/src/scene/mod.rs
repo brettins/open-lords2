@@ -45,6 +45,9 @@ use crate::figures::{self, Colour};
 use crate::missiles;
 use crate::sheet::Sheet;
 
+/// `Battle_LoadAssets` (`0x004987B7`) hands the tile renderer
+/// `FUN_004BC020(…, 0x50, 0x50, 8, 0, 0x18, 0xF, 0xE, 0x20)`: an 80 × 80 array
+/// of 8-byte cells, origin `(0, 24)`, **15 × 14 tiles of 32 pixels**. **[V]**
 pub const TILE: i32 = 32;
 pub const VIEW_COLS: usize = 15;
 pub const VIEW_ROWS: usize = 14;
@@ -108,8 +111,8 @@ pub const SIEGE_PALETTE: &str = "T32_stn1.256";
 /// 0…5 are `t32_bat1, t32_bat2, t32_stn1, t32_stn2, t32_wod1, t32_wod2` and
 /// `0x0B`…`0x10` the matching `t2_*`. **[V]** — read out of `Lords2.exe`.
 ///
-/// `DAT_0057C910` is `Siege_LaunchAssault`'s `(uint)(1 < g_castleLevel)`
-/// (`0x004A8AAB`), so **levels 0 and 1 are the wooden sheets and 2, 3 and 4 the
+/// `DAT_0057C910` is `(uint)(1 < g_castleLevel)` in the campaign (`Siege_LaunchAssault`
+/// `0x004A8AAB`) and `DAT_004D4B58[row]` in a skirmish. Campaign **levels 0 and 1 are the wooden sheets and 2, 3 and 4 the
 /// stone ones**. `FUN_00498DCB`, the skirmish loader, picks the same two
 /// families from `DAT_0057C96C`, its copy of the same flag. **[V]**
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,11 +128,11 @@ impl Ground {
     pub const ALL: [Ground; 3] = [Ground::Field, Ground::Stone, Ground::Wood];
 
     /// `g_battleIsSiege` and `DAT_0057C910`, as the loader reads them.
-    pub fn for_battle(castle_level: Option<u8>) -> Ground {
-        match castle_level {
+    pub fn for_battle(stone_castle: Option<bool>) -> Ground {
+        match stone_castle {
             None => Ground::Field,
-            Some(level) if level > 1 => Ground::Stone,
-            Some(_) => Ground::Wood,
+            Some(true) => Ground::Stone,
+            Some(false) => Ground::Wood,
         }
     }
 
@@ -194,6 +197,16 @@ impl Ground {
             Ground::Wood => Some("T2_wod2.pl8"),
         }
     }
+
+    /// `FUN_00498DCB` (`0x00498DCB`, `00490000.c:4031-4044`): the pair the skirmish page's
+    /// overview is drawn from, in `skirmish.256`. A field loads `t2xbat1` into both slots. **[V]**
+    pub fn setup_overview_tilesets(self) -> [&'static str; 2] {
+        match self {
+            Ground::Field => ["T2xbat1.pl8", "T2xbat1.pl8"],
+            Ground::Stone => ["T2xstn1.pl8", "T2xstn2.pl8"],
+            Ground::Wood => ["T2xwod1.pl8", "T2xwod2.pl8"],
+        }
+    }
 }
 
 /// **The overview panel's two sheets.** `Battle_LoadAssets` (`0x004987B7`)
@@ -226,6 +239,8 @@ pub const OVERVIEW_SPRITES: &str = "T2_spri.pl8";
 /// **[V]**
 pub const OVERVIEW_ORIGIN_X: i32 = 0x1E0;
 pub const OVERVIEW_ORIGIN_Y: i32 = 0x18;
+/// `FUN_00498DCB` (`0x00498DCB`, `00490000.c:4046`): `Overview_SetSheets(…, 0x1D2, 0xB, 2)`. **[V]**
+pub const SETUP_OVERVIEW_ORIGIN: (i32, i32) = (0x1D2, 0x0B);
 pub const OVERVIEW_SCALE: i32 = 2;
 pub const OVERVIEW_SIDE: usize = DIM * OVERVIEW_SCALE as usize;
 
@@ -278,6 +293,8 @@ pub struct GroundArt {
     pub tiles: Sheet,
     pub tiles2: Option<Sheet>,
     pub overview: Option<OverviewSheets>,
+    /// [`Ground::setup_overview_tilesets`].
+    pub setup_overview: Option<OverviewSheets>,
 }
 
 pub struct BattleAssets {
@@ -340,7 +357,14 @@ impl BattleAssets {
                 }
                 _ => None,
             };
-            grounds[g.index()] = Some(GroundArt { palette, tiles, tiles2, overview });
+            let [one, two] = g.setup_overview_tilesets();
+            let setup_overview = match (opt(one), opt(two), opt(OVERVIEW_SPRITES)) {
+                (Some(tiles), tiles2 @ Some(_), Some(men)) => {
+                    Some(OverviewSheets { tiles, tiles2, men })
+                }
+                _ => None,
+            };
+            grounds[g.index()] = Some(GroundArt { palette, tiles, tiles2, overview, setup_overview });
         }
 
         let mut load_side = |colour: Colour| -> Result<Vec<Option<Sheet>>, String> {

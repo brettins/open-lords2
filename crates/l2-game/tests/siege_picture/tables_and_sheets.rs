@@ -36,6 +36,23 @@ fn the_castle_structure_tables_are_the_binarys_own() {
     }
 }
 
+/// `DAT_004D4B18` and `DAT_004D4B58`, a skirmish castle's bridge and its wood or stone, at file
+/// offsets `0xD2D18` and `0xD2D58`. Ablation: any entry of either table.
+#[test]
+fn the_skirmish_castle_tables_are_the_binarys_own() {
+    let exe = l2_testkit::executable!();
+    for (at, ours) in [
+        (0xD2D18, l2_sim::siege::DRAWBRIDGE_SKIRMISH),
+        (0xD2D58, l2_sim::siege::STONE_SKIRMISH),
+    ] {
+        for (row, &v) in ours.iter().enumerate() {
+            let i = at + row * 4;
+            let theirs = i32::from_le_bytes(exe[i..i + 4].try_into().unwrap());
+            assert_eq!(i32::from(v), theirs, "{at:#X} row {row}");
+        }
+    }
+}
+
 /// `Readme.txt`: *"Note that only the Stone and Royal castles have
 /// drawbridges."* Structure code 9 — `surface = 0x0B`, `flags = 0x40`, which
 /// is the flag `Siege_LowerDrawbridge` (`FUN_00496B9F`) searches for — is
@@ -68,14 +85,14 @@ fn the_castle_level_picks_the_sheets_and_the_palette() {
     assert_eq!(Ground::for_battle(None).tileset2(), None);
     assert_eq!(Ground::for_battle(None).palette(), "T32_bat1.256");
     for level in [0u8, 1] {
-        let g = Ground::for_battle(Some(level));
+        let g = Ground::for_battle(Some(l2_sim::siege::stone_level(level)));
         assert_eq!(g, Ground::Wood, "level {level}: DAT_0057C910 is (1 < level)");
         assert_eq!(g.tileset(), "T32_wod1.pl8");
         assert_eq!(g.tileset2(), Some("T32_wod2.pl8"));
         assert_eq!(g.palette(), "T32_stn1.256", "there is no t32_wod1.256");
     }
     for level in [2u8, 3, 4] {
-        let g = Ground::for_battle(Some(level));
+        let g = Ground::for_battle(Some(l2_sim::siege::stone_level(level)));
         assert_eq!(g, Ground::Stone, "level {level}");
         assert_eq!(g.tileset(), "T32_stn1.pl8");
         assert_eq!(g.tileset2(), Some("T32_stn2.pl8"));

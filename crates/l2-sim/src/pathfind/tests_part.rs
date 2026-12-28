@@ -24,11 +24,15 @@ mod tests {
     }
 
     #[test]
-    fn a_clear_line_needs_no_search_either() {
+    fn a_clear_line_is_walked() {
         let g = Grid::open();
         let s = search(&g, Pos::new(5, 5), Pos::new(40, 40));
-        assert_eq!(s.outcome, Outcome::NoSearchNeeded);
+        assert_eq!(s.outcome, Outcome::Found);
+        assert_eq!(extract(&g, &s, Pos::new(5, 5), Pos::new(40, 40)).len(), 35);
     }
+
+    /// A gap past the walk's 80 rounds (`Path_LineIsClear` `0x004710F2`), so the flood fill runs.
+    const FAR: u8 = 50;
 
     fn wall_with_gap(x: u8, gap_y: u8) -> Grid {
         let mut g = Grid::open();
@@ -110,10 +114,9 @@ mod tests {
 
     #[test]
     fn a_blocked_line_forces_a_search_that_finds_the_gap() {
-        let g = wall_at(20);
-        let (start, dest) = (Pos::new(5, 10), Pos::new(35, 10));
-        assert!(!g.line_is_clear(start, dest));
-
+        let g = wall_with_gap(20, FAR);
+        let (start, dest) = (Pos::new(5, 2), Pos::new(35, 2));
+        assert!(g.walk_line(start, dest).is_none());
         let s = search(&g, start, dest);
         assert_eq!(s.outcome, Outcome::Found);
 
@@ -126,7 +129,7 @@ mod tests {
             assert!(!g.blocked[p.y as usize * DIM + p.x as usize]);
             prev = *p;
         }
-        assert!(path.iter().any(|p| p.x == 20 && p.y == 40));
+        assert!(path.iter().any(|p| p.x == 20 && p.y == FAR));
     }
 
     #[test]
@@ -155,14 +158,12 @@ mod tests {
 
     #[test]
     fn the_step_cost_surcharge_lands_in_the_recorded_cost() {
-        let (start, dest) = (Pos::new(5, 10), Pos::new(35, 10));
-        let gap = Pos::new(20, 40);
-
-        let free = search(&wall_at(20), start, dest);
-        let mut g = wall_at(20);
+        let (start, dest) = (Pos::new(5, 2), Pos::new(35, 2));
+        let gap = Pos::new(20, FAR);
+        let free = search(&wall_with_gap(20, FAR), start, dest);
+        let mut g = wall_with_gap(20, FAR);
         g.set_cost(gap, 8);
         let dear = search(&g, start, dest);
-
         assert_eq!(free.outcome, Outcome::Found);
         assert_eq!(dear.outcome, Outcome::Found);
         assert_eq!(
@@ -227,17 +228,21 @@ mod tests {
         );
     }
 
+    /// `Path_Search` (`0x0047095E`), `Path_LineIsClear` (`0x004710F2`) and `Path_Extract` (`0x00472392`) have no arm for level 5
+    /// `[V]`. Ablation: `|| self.elevation[to] == 5` in `step_allowed`.
     #[test]
-    fn a_cliff_cannot_be_climbed_but_level_five_can() {
+    fn a_cliff_cannot_be_climbed_and_neither_can_level_five() {
+        [4, 5].into_iter().for_each(goes_round);
+    }
+
+    fn goes_round(level: u8) {
         let mut g = Grid::open();
         for y in 0..DIM as u8 {
             if y != 40 {
-                g.set_elevation(Pos::new(20, y), 4); // two levels up from 0
+                g.set_elevation(Pos::new(20, y), level);
             }
         }
         let (start, dest) = (Pos::new(5, 10), Pos::new(35, 10));
-        assert!(!g.line_is_clear(start, dest), "a cliff blocks line of sight");
-
         let s = search(&g, start, dest);
         assert_eq!(s.outcome, Outcome::Found);
         let path = extract(&g, &s, start, dest);

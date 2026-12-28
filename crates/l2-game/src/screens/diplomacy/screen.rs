@@ -150,13 +150,7 @@ impl Screen for DiplomacyScreen {
         // `DAT_005AEA40` (the emboss kill), and `0x0B` is neither `0x1C` nor
         // `0x1F`, so the shadow pair is the ordinary one. The three compose
 // painters below set the caps flag, so their pen differs.
-        let pen = Pen {
-            assets: a,
-            ink,
-            chrome: ctx.assets.chrome.as_ref(),
-            shadow: Some(font::SHADOW),
-            caps: None,
-        };
+        let pen = Pen::for_screen(ctx);
         // `FUN_004093E0(0x10, 0x20, 0x1C, 0x1B)` — border set **1**.
         pen.window(canvas, WINDOW.x, WINDOW.y, WINDOW_COLS, WINDOW_ROWS, WINDOW_SET);
         pen.ok_button(canvas, OK.x, OK.y, 0);
@@ -231,7 +225,8 @@ impl DiplomacyScreen {
             .map(|b| canvas.blit(&b, r.x + 1, r.y + 1))
             .is_some();
         if !drew {
-            let title = pen.assets.text(LORD_TITLE_GROUP, rr.lord.min(4) as usize).to_string();
+            // [D] ours: the painter draws `g_playerNames`; group 7 stands in for a missing `Faces.pl8`.
+            let title = crate::shell::lord_title(pen.assets, rr.lord);
             pen.body(canvas, r.x + 4, r.y + 4, &title, font::TEXT);
         }
         let shield = rr.shield_index.clamp(1, 5);

@@ -134,6 +134,8 @@ impl BattleRunner {
         for (c, cell) in self.field.cells.iter().enumerate() {
             grid.elevation[c] = cell.elevation;
         }
+        // [D] C351: `Path_BuildStepCost` (`0x00471DA6`) runs at a build, a battle's start and in `Wall_Smash` (`00490000.c:2664`); ours for each request
+        grid.step_cost = Grid::build_step_cost(&self.field.cells, self.stone_castle());
         for (c, blocked) in self.blocked.iter().enumerate() {
             if *blocked {
                 grid.blocked[c] = true;
@@ -157,22 +159,26 @@ impl BattleRunner {
 
         // [V] `BattleMan_Step` `00480000.c:6520-6530`: `Path_SearchSiege` in state 9
         let digging = self.sim.figures[self.fighters[i].sim].state == State::FillingMoat;
+        // `search` asks `Path_LineIsClear` (`0x004710F2`) before it floods. [D] C351: it counts visits afresh; `Path_Search` (`0x0047095E`) carries rows 51 to 79 over, B5
         let search =
             if digging { grid.walk_siege(start, dest) } else { pathfind::search(&grid, start, dest) };
         let is_siege = self.siege.is_siege;
         let human = self.sim.figures[self.fighters[i].sim].owner_is_human;
+        let plays_modern = self.modern.plays(self.sim.figures[self.fighters[i].sim].owner);
         let f = &mut self.fighters[i];
         f.hold = 64;
         f.reroutes = f.reroutes.saturating_add(1);
         // **`Path_DetourTooLong` (`0x00472227`), where the original asks it**:
         //
-        // `Outcome::NoSearchNeeded` returns an empty cost field, and the
+        // `Outcome::NoSearchNeeded` (a cell beside him) returns an empty cost field, and the
         // original's skipped search leaves `g_pathCost` holding the last
         // search's. Reading 0 there is "not too long", the only reading that
         // does not depend on another figure's leftovers. `[D]`.
         let cost = search.cost.get(dest.y as usize * DIM + dest.x as usize).copied().unwrap_or(0);
         let straight = chebyshev(f.x as i16, f.y as i16, dest.x as i16, dest.y as i16);
-        if crate::movement::detour_too_long(human, is_siege, f.side, cost, straight) {
+        // [D] C351: a Modern besieger keeps his order: a shut inner gate costs 100 of the 150 cap
+        let keeps_order = is_siege && plays_modern;
+        if !keeps_order && crate::movement::detour_too_long(human, is_siege, f.side, cost, straight) {
             // `00480000.c:6525-6529`: `tgX = mapX; tgY = mapY; return 0` —
             // ahead of the tail, so no `state = 1` and no `delay`; the
             // `holdIt = 64` above is what holds him. **[V]**.
@@ -181,8 +187,8 @@ impl BattleRunner {
             return;
         }
         match search.outcome {
-            // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man, before it reads the cost: no route, `barred` as it was `[V]`. Ours does so for a digger alone `[D]`
-            _ if digging && pathfind::chebyshev(start, dest) < 2 => {}
+            // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man, before it reads the cost: no route, `barred` as it was `[V]`
+            _ if pathfind::chebyshev(start, dest) < 2 => {}
             Outcome::Found => {
                 let mut path = pathfind::extract(&grid, &search, start, dest);
                 path.reverse(); // consumed from the end
@@ -192,21 +198,7 @@ impl BattleRunner {
                     f.barred = 0;
                 }
             }
-            // `BattleMan_Step` runs `Path_Extract` on it whether or not the
-            // flood fill ran. [`pathfind::Grid::walk_line`] is that walk, out
-            // of `0x004710F2`. Applied only here.
-            Outcome::NoSearchNeeded => {
-                if let Some(cost) = grid.walk_line(start, dest) {
-                    let walked = pathfind::Search { outcome: Outcome::Found, cost };
-                    let mut path = pathfind::extract(&grid, &walked, start, dest);
-                    path.reverse();
-                    let f = &mut self.fighters[i];
-                    if !path.is_empty() {
-                        f.path = path;
-                        f.barred = 0;
-                    }
-                }
-            }
+            Outcome::NoSearchNeeded => {}
             // `00480000.c:6544-6557`: `barred + 1`, then `Path_NearestReachedNear` (`0x0047265D`)
             // and `Path_Extract` to the cell it found; a route under 150 steps is taken (`:6558`).
             Outcome::Unreachable => {
@@ -319,9 +311,8 @@ impl BattleRunner {
         // `00490000.c:44-51`: **states 4, 9 and 6 answer 1** — stepped around,
         // never pulled off the cell. 4 is `BattleMan_StateMelee`, 9
         // `BattleMan_StateFillMoat`; 6 is `BattleMan_StateAttackWall`
-        // (`0x00483A88`), which no fighter of ours holds as a state. `[D]` on
-        // that one missing row.
-        if matches!(state, State::Melee | State::FillingMoat) {
+        // (`0x00483A88`).
+        if matches!(state, State::Melee | State::FillingMoat | State::AttackingWall(_)) {
             return 1;
         }
         // `00490000.c:53-56`: `if (cur.tgX == other.tgX && cur.tgY ==

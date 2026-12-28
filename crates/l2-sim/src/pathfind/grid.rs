@@ -2,6 +2,8 @@
 use super::*;
 use super::search_part::*;
 use super::tests_part::*;
+use crate::siege::{FLAG_DRAWBRIDGE, FLAG_WALL, SURFACE_BAILEY};
+use crate::terrain::Cell;
 
 
 pub fn chebyshev(a: Pos, b: Pos) -> u32 {
@@ -52,13 +54,53 @@ impl Grid {
         self.step_cost[p.index()] = cost;
     }
 
+    /// `Path_BuildStepCost` (`0x00471DA6`, `00470000.c:824-877`), in the original's write order: 100 on a
+    /// cell with `0x20` or `0x40`, then 12, 8, 4, 4 down the four rows south of it, the last two three
+    /// wide; with `stone` (`DAT_0057C910`), 4 on each surface-5 cell diagonal to such a cell or to one at
+    /// elevation 1. `[V]`
+    pub fn build_step_cost(cells: &[Cell], stone: bool) -> Vec<u8> {
+        const SOUTH: [(usize, u8); 8] = [
+            (DIM, 12),
+            (2 * DIM, 8),
+            (3 * DIM, 4),
+            (3 * DIM + 1, 4),
+            (3 * DIM - 1, 4),
+            (4 * DIM, 4),
+            (4 * DIM + 1, 4),
+            (4 * DIM - 1, 4),
+        ];
+        let mut cost = vec![0u8; CELLS];
+        for (c, cell) in cells.iter().enumerate() {
+            if cell.flags & (FLAG_WALL | FLAG_DRAWBRIDGE) != 0 {
+                cost[c] = 100;
+                for (south, charge) in SOUTH {
+                    if let Some(v) = cost.get_mut(c + south) {
+                        *v = charge;
+                    }
+                }
+            } else if cell.elevation != 1 {
+                continue;
+            }
+            if stone {
+                for (dx, dy) in crate::facing::FACING_DELTA.into_iter().skip(1).step_by(2) {
+                    let n = c as i32 + dy * DIM as i32 + dx;
+                    if (0..CELLS as i32).contains(&n) && cells[n as usize].surface == SURFACE_BAILEY {
+                        cost[n as usize] = 4;
+                    }
+                }
+            }
+        }
+        cost
+    }
+
     pub fn set_elevation(&mut self, p: Pos, e: u8) {
         self.elevation[p.index()] = e;
     }
 
+    /// `Path_Search` (`0x0047095E`), `Path_LineIsClear` (`0x004710F2`) and `Path_Extract` (`0x00472392`, `00470000.c:1074`)
+    /// take one level either way. Level 5 from any height is `Cell_TryEnter`'s alone, [`crate::movement::can_step_elevation`]. `[V]`
     pub(super) fn step_allowed(&self, from: usize, to: usize) -> bool {
-        let (a, b) = (self.elevation[from] as i32, self.elevation[to] as i32);
-        (b - a).abs() <= 1 || b == 5
+        self.elevation[from].abs_diff(self.elevation[to]) <= 1
     }
 
 /// **`Path_LineIsClear` (`0x004710F2`) as the original writes it**
@@ -133,38 +175,4 @@ impl Grid {
             }
         }
     }
-
-    /// `Path_LineIsClear` (`0x004710F2`) opens by copying the blocked template
-    /// over `g_pathCost` and calling **`Path_BuildBlockedMap`** — the routine
-    /// that writes **998** into every cell a *friendly* figure is standing on —
-    /// and then walks the line testing that same array.
-    ///
-    /// > `docs/decisions.md` `C103`.
-    pub fn line_is_clear(&self, from: Pos, to: Pos) -> bool {
-        let (mut x, mut y) = (from.x as i32, from.y as i32);
-        let (tx, ty) = (to.x as i32, to.y as i32);
-        let (dx, dy) = ((tx - x).abs(), -(ty - y).abs());
-        let (sx, sy) = (if x < tx { 1 } else { -1 }, if y < ty { 1 } else { -1 });
-        let mut err = dx + dy;
-        loop {
-            if x == tx && y == ty {
-                return true;
-            }
-            let prev = y as usize * DIM + x as usize;
-            let e2 = 2 * err;
-            if e2 >= dy {
-                err += dy;
-                x += sx;
-            }
-            if e2 <= dx {
-                err += dx;
-                y += sy;
-            }
-            let idx = y as usize * DIM + x as usize;
-            if self.blocked[idx] || !self.step_allowed(prev, idx) {
-                return false;
-            }
-        }
-    }
 }
-

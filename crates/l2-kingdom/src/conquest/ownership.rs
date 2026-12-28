@@ -158,7 +158,7 @@ pub fn change_owner(
         // stand is `Army_Destroy` — the men are lost. Only `FUN_00437535`
         // clears county `+0x1BC`; `0x004AC3C6` does not touch it itself.
         if let Some(g) = garrison {
-            capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty));
+            capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty, restore));
         }
         recount_realm_counties(counties, realms);
         return capture;
@@ -194,7 +194,7 @@ pub fn change_owner(
     let foreign = crate::station::garrison_of(counties, units, county)
         .filter(|g| units.get(g.unit()).map(|u| u.owner) != Some(new_owner));
     if let Some(g) = foreign {
-        capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty));
+        capture.garrison = Some(crate::station::leave(t, map, counties, realms, units, names, bands, g, difficulty, restore));
     }
 
     if governable {

@@ -8,6 +8,7 @@ use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::net::AfterHalt;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screens::leave::line;
 use crate::shell::{self, font, Pen};
 
 const X: i32 = 0xA0;
@@ -53,24 +54,10 @@ impl NetHaltScreen {
     }
 }
 
-fn pen<'a>(ctx: &'a Ctx) -> Pen<'a> {
-    Pen {
-        assets: &ctx.assets.shell,
-        ink: &ctx.assets.ink,
-        chrome: ctx.assets.chrome.as_ref(),
-        shadow: Some(font::SHADOW),
-        caps: None,
-    }
-}
-
-fn line(ctx: &Ctx) -> i32 {
-    ctx.assets.shell.body.as_ref().map_or(10, |f| f.line)
-}
-
 fn text(ctx: &Ctx) -> Vec<String> {
     let why = ctx.game.net.halted.clone().unwrap_or_default();
     let width = COLS * 16 - 2 * INSET;
-    let p = pen(ctx);
+    let p = Pen::for_screen(ctx);
     let mut lines = p.wrap(&why, width);
     lines.push(String::new());
     lines.extend(p.wrap(ALONE_TEXT, width));
@@ -115,7 +102,7 @@ impl Screen for NetHaltScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let p = pen(ctx);
+        let p = Pen::for_screen(ctx);
         let (lines, h) = layout(ctx);
         p.window(canvas, X, Y, COLS, h / 16, 1);
         let w = COLS * 16;

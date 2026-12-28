@@ -1,0 +1,15 @@
+{ "reviewed": "26659f4dcc211aca033316c0ccb761b9363f00d3",
+  "date": "2026-12-27",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/fighter.rs", "line": 15, "address": "0x00491A34", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 201, "address": "0x00491A34", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 34, "address": "0x00491A34", "verdict": "mismatch", "note": "not changed by the branch: a waypoint on his own cell (after a swap) is direction 8; the original spends it and clears onRoute (00490000.c:814, 00480000.c:6604), ours answers None and keeps it" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 38, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 41, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 42, "address": "0x0048F1DD", "verdict": "departure", "note": "[D] one facing for dirc and dirc2: he walks this frame already turned to the wall" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 64, "address": "0x00483A88", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 74, "address": "0x00496F72", "verdict": "departure", "note": "[D] one call for three: the clips differ only at the field's edge" },
+    { "file": "crates/l2-sim/src/figure.rs", "line": 46, "address": "0x0048F1DD", "verdict": "departure", "note": "[D] Idle stands for the original's 3 and 5" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 165, "address": "0x00483A88", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 323, "address": "0x00483A88", "verdict": "match", "note": "" }
+  ] }

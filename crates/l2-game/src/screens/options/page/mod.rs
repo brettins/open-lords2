@@ -29,9 +29,8 @@ pub const GROUP_DISPLAY: usize = 52;
 /// *"Start game help"*. Exactly four. Verified against the words.
 pub const GROUP_HELP: usize = 45;
 
-/// `L2.eng` group 18 — **`Yes` / `No` / `Cancel`**, three strings. Index 2 is
-/// drawn by none of these four painters.
-pub const GROUP_YES_NO: usize = 18;
+/// `L2.eng` group 18's index 2, *"Cancel"*, is drawn by none of these four painters. **[V]**
+pub use crate::shell::YES_NO_GROUP;
 /// `L2.eng` group 19 — **`On` / `Off` / `Cancel`**, three strings, and again
 /// index 2 is unused here.
 pub const GROUP_ON_OFF: usize = 19;

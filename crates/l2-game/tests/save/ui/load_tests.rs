@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use l2_game::input::{Event, Key};
 use l2_game::save::{self, LoadError};
 use l2_game::saves;
-use l2_game::screen::{Ctx, Machine, ScreenId};
+use l2_game::screen::{Ctx, Landing, Machine, ScreenId};
 use l2_game::screens::saveload::{Mode, SaveLoadScreen, Status};
 use l2_game::turn;
 use l2_game::{Assets, Game};
@@ -40,7 +40,7 @@ fn a_click_on_the_load_screen_means_the_row_it_drew_even_if_a_save_arrived_since
             break;
         }
     }
-    assert_eq!(t, l2_game::Transition::Pop, "the load went through");
+    assert_eq!(t, l2_game::Transition::Resume(Landing::Map), "the load went through");
     assert_eq!(
         digest(&game.kingdom),
         digest(&shown.kingdom),
@@ -69,7 +69,7 @@ fn a_load_keeps_the_battle_county_the_process_held() {
             break;
         }
     }
-    assert_eq!(t, l2_game::Transition::Pop, "the load went through");
+    assert_eq!(t, l2_game::Transition::Resume(Landing::Map), "the load went through");
     assert_eq!(game.kingdom.campaign.battle_county, 17);
     // Issue #285. Ablation: `ctx.game.worlds = worlds` in the load arm, and this is 0.
     assert_eq!(game.worlds, 5, "a load is one more world");

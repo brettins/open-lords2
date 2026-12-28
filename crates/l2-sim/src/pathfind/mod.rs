@@ -11,6 +11,8 @@ mod tests_part;
 mod tests_extract;
 #[cfg(test)]
 mod tests_marks;
+#[cfg(test)]
+mod tests_walk;
 
 pub use crate::terrain::{CELLS, DIM};
 

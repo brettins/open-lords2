@@ -54,6 +54,30 @@ fn a_refused_digger_near_his_ditch_cell_looks_for_the_nearest_again() {
     }
 }
 
+/// `BattleMan_Step` answers 0 when a man meets an enemy (`00480000.c:6476-6498`); `BattleMan_StateFillMoat` then looks
+/// for ditch again under 5 cells from his target. Ablation: the `aim_at_water` call beside `engage` in `step_one` (the pikeman) and the one in
+/// `step_at_enemy` (the pot and the catapult).
+#[test]
+fn a_digger_who_meets_an_enemy_near_his_ditch_cell_looks_for_the_nearest_again() {
+    for foe in [Troop::Pikemen, Troop::Oil, Troop::Catapults] {
+        for (target, want) in [((20, 24), (22, 20)), ((20, 25), (20, 25))] {
+            let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Peasants, 1)], &[(foe, 1)]);
+            let man = r.fighters.iter().position(|f| f.troop == Troop::Peasants).unwrap();
+            let other = r.fighters.iter().position(|f| f.troop == foe).unwrap();
+            place(&mut r, man, 20, 20);
+            place(&mut r, other, 20, 21);
+            wet(&mut r, 22, 20);
+            wet(&mut r, target.0, target.1);
+            let sim = r.fighters[man].sim;
+            r.sim.figures[sim].state = State::FillingMoat;
+            r.fighters[man].target = (target.0 as u8, target.1 as u8);
+            r.step_one(man);
+            assert_eq!(r.sim.figures[sim].state, State::Melee, "{foe:?}");
+            assert_eq!(r.fighters[man].target, want, "{foe:?}, ordered at {target:?}");
+        }
+    }
+}
+
 /// `BattleMan_Step` (`00480000.c:6520-6524`) asks `Path_SearchSiege` in state 9. Ablation: `digging` to `false` in
 /// `request_path_with`; the ditch cell is then blocked ground and the route ends beside the wall.
 #[test]
