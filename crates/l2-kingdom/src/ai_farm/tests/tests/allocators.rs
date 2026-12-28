@@ -63,14 +63,14 @@ fn a_lot_that_arrives_stops_the_cascade_and_one_refused_does_not() {
     let (mut c, mut cmap) = county_with(4);
     c.grain = 0;
     let mut m = ledger(true);
-    run_buys(FarmStyle::NeutralArable, 1, &mut c, &mut cmap, &mut m);
+    buys(FarmStyle::NeutralArable, &mut c, &mut cmap, &mut m);
     assert_eq!(m.asked, vec![(400, Good::Grain)], "the first lot satisfied the floor");
     assert_eq!(c.grain, 400);
 
     let (mut c, mut cmap) = county_with(4);
     c.grain = 0;
     let mut m = ledger(false);
-    run_buys(FarmStyle::NeutralArable, 1, &mut c, &mut cmap, &mut m);
+    buys(FarmStyle::NeutralArable, &mut c, &mut cmap, &mut m);
     assert_eq!(
         m.asked,
         vec![(400, Good::Grain), (200, Good::Grain), (100, Good::Grain), (50, Good::Grain)],
