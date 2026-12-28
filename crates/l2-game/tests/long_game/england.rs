@@ -29,14 +29,16 @@ fn a_hundred_turns_of_england() {
     //
     // | delete | which goes red |
     // |---|---|
-    // | `unrest::raise_revolt`'s `units.spawn` | the mob |
+    // | `unrest::raise_revolt`'s `units.spawn` | the revolt |
+    // | the men test in `Kingdom::tick_units` | the mob |
     // | `Kingdom::unrest_update`'s `make_county_independent` | the elimination |
     // | the `Message::Revolt` push | the revolt |
     assert!(census.fired("REVOLT"), "a hundred turns and nobody revolted");
-    assert!(
+    // `PeasantMob_Tick` (`0x00465486`) frees a mob under 30 men, so only a larger revolt is seen on the map.
+    assert_eq!(
         census.fired("a peasant mob on the map"),
-        "a revolt was reported and no kind-2 unit exists — `County_RaiseRevolt` \
-         raised no mob"
+        census.fired("a revolt of 30 men or more"),
+        "a mob stands on the map if and only if a revolt raised 30 men"
     );
     assert!(
         census.fired("a realm eliminated"),

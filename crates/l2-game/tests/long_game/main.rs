@@ -55,7 +55,13 @@ impl Census {
             match m {
                 Message::UnrestWarning { .. } => self.fire("unrest warning", turn),
                 Message::UnrestRising { .. } => self.fire("unrest rising", turn),
-                Message::Revolt { .. } => self.fire("REVOLT", turn),
+                Message::Revolt { county } => {
+                    self.fire("REVOLT", turn);
+                    // `County_RaiseRevolt` (`0x004AC185`) has taken 30%: 70 left is a mob of 30.
+                    if k.counties[*county as usize].population >= 70 {
+                        self.fire("a revolt of 30 men or more", turn);
+                    }
+                }
                 Message::Drought { .. } => self.fire("drought", turn),
                 Message::Flooding { .. } => self.fire("flooding", turn),
                 Message::Bankrupt { stage, action, .. } => {

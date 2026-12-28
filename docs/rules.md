@@ -530,7 +530,7 @@ unrest counter one step a season, with a warning at each step — *"Murmurs of u
 fourth step **30% of the population walks out** and the county goes neutral. The mob is
 unarmed peasants and it wanders the map like any other army.
 
-Four details that decide whether you ever see one:
+Five details that decide whether you ever see one:
 
 - **The clock starts on the second bad season, not the first.** The season a county first
   drops below **30** it gets a warning and nothing else — the warning and the counter are
@@ -542,6 +542,8 @@ Four details that decide whether you ever see one:
 - **A revolt needs somewhere to stand.** The mob is placed on a free road tile, or failing
   that a free patch of open ground, within three tiles of the county's centre. If every
 such tile is occupied the county stays at maximum unrest and never rises.
+- **A band under 30 men vanishes.** `PeasantMob_Tick` (`0x00465486`) removes it, so a revolt in a
+  county of fewer than 100 people takes the 30% and leaves no mob on the map.
 - **AI-owned counties revolt too**, and their lord is not told — the four warning messages
   are the human's only. What differs is the ladder, not the outcome: an AI county climbs
   only below happiness 1 and recovers between 11 and 40, so the peasants rise against you

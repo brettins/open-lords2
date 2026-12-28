@@ -255,7 +255,9 @@ fn the_information_panel_speaks_the_unit_it_opened_on() {
 
     let open_info_on = |kind: l2_kingdom::UnitKind, owner: u8| -> Vec<String> {
         let mut game = world();
-        let unit = l2_kingdom::unit::Unit::new(kind, owner, 10, 10);
+        let mut unit = l2_kingdom::unit::Unit::new(kind, owner, 10, 10);
+        // `PeasantMob_Tick` (`0x00465486`) frees a mob under 30 men.
+        unit.men = 100;
         let id = game.kingdom.campaign.units.spawn(unit).expect("a free slot");
         let mut machine = Machine::new(APP_ROOT);
         machine.push(ScreenId::Campaign);
