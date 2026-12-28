@@ -1,9 +1,12 @@
-{ "reviewed": "b1a687a9883597e6462eddf148096ce5faebc644",
+{ "reviewed": "e0014735367b0a71f4ed9e9c4a0a96d253a2a3e0",
   "date": "2026-12-28",
   "behaviours": [
-    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 188, "address": "0x004831D8", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 182, "address": "0x004831D8", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 189, "address": "0x004831D8", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 299, "address": "0x004972F9", "verdict": "match", "note": "the +0x18D guard only; the comment cites 00490000.c:2959 without the function address" },
-    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 277, "address": "0x004972F9", "verdict": "mismatch", "note": "older than this branch: the scan it calls (adjacent_enemy) tests no elevation or map edge, skips engines and scans N NW NE W E SW SE S; 00490000.c:2959-2965 tests both, skips no engine and scans clockwise from N (0x004D8588)" },
-    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 277, "address": "0x004832EA", "verdict": "mismatch", "note": "trigger, older than this branch: an idle man, and a state-17 archer in range, look for an enemy; BattleMan_StateIdle and the firing arm of 0x00484BF9 never call BattleMan_Step" }
+    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 203, "address": "0x004972F9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 207, "address": "0x004972F9", "verdict": "match", "note": "the +0x18D guard only; a separate pot check after the men is a labelled [D]" },
+    { "file": "crates/l2-sim/src/runner/movement/movement.rs", "line": 301, "address": "0x004972F9", "verdict": "match", "note": "the +0x18D guard; height, map edge and clockwise order in enemies_beside also match since #528" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 323, "address": "0x0048F1DD", "verdict": "match", "note": "cleared after the look (00480000.c:6420); an archer firing in range returns at line 318 with it still set, as 0x00484BF9 does (00480000.c:2042)" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 287, "address": "0x00484BF9", "verdict": "departure", "note": "[D] #527: an idle man, and an archer in range whose +0x18D is cleared, meet an enemy man" },
+    { "file": "crates/l2-sim/src/runner/modern_flag.rs", "line": 48, "address": "0x00489B8D", "verdict": "departure", "note": "[I] ours, C272, #492: Modern controls only; a chasing man with an enemy beside him is not sent, where the original's send tests no state 4 or 8" }
   ] }

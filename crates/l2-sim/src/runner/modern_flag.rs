@@ -15,8 +15,7 @@ impl BattleRunner {
     /// Every [`FLAG_LOOK`] frames each Modern besieging unit ordered at the flag's cell sends it
     /// the man with the shortest walk there who can walk, as a reform sends him
     /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing, or chasing or in a
-    /// duel with no enemy beside him. A man in a fight, or chasing, with an enemy beside him is left there: sent, he would
-    /// walk out of it (#492). `u.human` as in `engages`; no unit of a realm that
+    /// duel with no enemy beside him. Sent from beside an enemy, he would walk out of the fight (#492). `u.human` as in `engages`; no unit of a realm that
     /// plays Modern is the computer's today, so no test holds that term.
     pub(crate) fn keep_men_on_the_flag(&mut self) {
         if !self.siege.is_siege || self.tick % FLAG_LOOK != 0 {

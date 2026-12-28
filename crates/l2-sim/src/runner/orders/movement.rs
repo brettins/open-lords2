@@ -280,7 +280,7 @@ impl BattleRunner {
             let f = &self.fighters[i];
             f.at_target() && !f.route_spent && f.path.is_empty()
         };
-        // [D] #527: an enemy man is met with `idle` set, and by a man in state 17 in range (`BattleMan_StateCloseToAttack`
+        // [D] #527: an enemy man is met with `idle` set, and by a man in state 17 in range whose order's `+0x18D` is cleared (`BattleMan_StateCloseToAttack`
         // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine. [D] nor does a
         // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
         let engines = !idle && !shooting;
