@@ -135,7 +135,7 @@ impl<'a> CountyStall<'a> {
         realm.gold += crowns;
         realm.trade_received_b += crowns;
         realm.trade_received_a += crowns;
-        crate::labour::settle(self.t, counties, self.realms, map, id, self.r);
+        crate::trade::close(self.t, counties, self.realms, map, id, false, self.r);
     }
 
     /// `Ai_BuyGoodDownTo` (`0x004A4C41`) — `Ai_BuyGood` that **halves the lot**
@@ -169,7 +169,7 @@ impl<'a> CountyStall<'a> {
                 realm.gold -= crowns;
                 realm.trade_spent_b += crowns;
                 realm.trade_spent_a += crowns;
-                crate::labour::settle(self.t, counties, self.realms, map, id, self.r);
+                crate::trade::close(self.t, counties, self.realms, map, id, false, self.r);
                 return;
             }
             qty /= 2;
@@ -229,11 +229,7 @@ impl Market for CountyStall<'_> {
             realm.trade_spent_b += bill;
             realm.trade_spent_a += bill;
         }
-        // `[V]` `00420000.c:3168`: `good == 2 && qty >= 0`.
-        if good == Good::Cattle {
-            crate::field::ensure_pasture(&mut counties[id], map);
-        }
-        crate::labour::settle(self.t, counties, self.realms, map, id, self.r);
+        crate::trade::close(self.t, counties, self.realms, map, id, good == Good::Cattle, self.r);
         self.bought += 1;
         true
     }
@@ -264,16 +260,17 @@ impl Market for CountyStall<'_> {
         if realm.bankrupt_stage != 0 {
             return;
         }
-        let (lord, wood, iron, stone) = (realm.lord, realm.wood, realm.iron, realm.stone);
-        let want = realm.want;
+        let (lord, want) = (realm.lord, realm.want);
         let Some(&p) = self.t.ai_personality(lord) else { return };
 
-        for (want_index, held, reserve, good) in [
-            (crate::ai_army::WANT_WOOD, wood, p.reserve_wood, crate::trade::Good::Timber),
-            (crate::ai_army::WANT_IRON, iron, p.reserve_iron, crate::trade::Good::Iron),
-            (crate::ai_army::WANT_STONE, stone, p.reserve_stone, crate::trade::Good::Stone),
+        for (want_index, reserve, good) in [
+            (crate::ai_army::WANT_WOOD, p.reserve_wood, crate::trade::Good::Timber),
+            (crate::ai_army::WANT_IRON, p.reserve_iron, crate::trade::Good::Iron),
+            (crate::ai_army::WANT_STONE, p.reserve_stone, crate::trade::Good::Stone),
         ] {
             if want[want_index] == 0 {
+                // [V] Read at each good (`0049e39b`): the trade before it may have sent stone to the castle.
+                let held = crate::trade::stock(counties, self.realms, good, owner, id);
                 if reserve < held {
                     self.sell_good(id, counties, map, morale, held - reserve, good);
                 }

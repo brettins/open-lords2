@@ -1,8 +1,10 @@
 #![allow(unused_imports)]
 use super::*;
 use super::tests_part::*;
+use crate::conquest::Restore;
 use crate::county::County;
 use crate::kingdom::Kingdom;
+use crate::map::CampaignMap;
 use crate::math::pct;
 use crate::realm::Realm;
 use crate::tables::{Tables, WEAPON_TYPE_COUNT};
@@ -89,15 +91,31 @@ pub fn trade(kingdom: &mut Kingdom, order: Order) -> Result<Receipt, Refusal> {
         }
     }
 
-    if order.good == Good::Cattle && order.qty >= 0 {
-        let Kingdom { counties, campaign, .. } = &mut *kingdom;
-        crate::field::ensure_pasture(&mut counties[order.county], &mut campaign.map);
-    }
-    // [V] `00420000.c:3171-3176`, for every good and both directions.
     let r = kingdom.restore();
     let Kingdom { tables, counties, realms, campaign, .. } = kingdom;
-    crate::labour::settle(tables, counties, realms, &mut campaign.map, order.county, r);
+    let cattle_bought = order.good == Good::Cattle && order.qty >= 0;
+    close(tables, counties, realms, &mut campaign.map, order.county, cattle_bought, r);
     Ok(receipt)
+}
+
+/// `Merchant_Trade`'s tail (`0x004284CE`, `00420000.c:3167-3176`), for every good, bought or sold. `[V]`
+pub(crate) fn close(
+    t: &Tables,
+    counties: &mut [County],
+    realms: &mut [Realm],
+    map: &mut CampaignMap,
+    county: usize,
+    cattle_bought: bool,
+    r: Restore,
+) {
+    // `:3167`: the county's owner pays, whoever trades.
+    if let Some(owner) = realms.get_mut(counties[county].owner as usize) {
+        crate::industry::deliver_castle_materials(&mut counties[county], owner);
+    }
+    if cattle_bought {
+        crate::field::ensure_pasture(&mut counties[county], map);
+    }
+    crate::labour::settle(t, counties, realms, map, county, r);
 }
 
 fn move_stock(kingdom: &mut Kingdom, good: Good, qty: i32, realm: usize, county: usize) -> i32 {

@@ -13346,8 +13346,15 @@ Tests: `units_tick/tests/tests/delivery.rs`, each ablated.
 **C360 — A merchant's trade deals the county's jobs at once, and an AI's or unowned county's first cattle lay a pasture (#521).**
 `Merchant_Trade` (`0x004284CE`, `00420000.c:3168-3176`) calls `County_EnsurePasture` (`0x0046921D`) when cattle are bought, then the six calls of `labour::settle`, for every good and both directions `[V]`. Ours ran `land::herd_preview` in place of `County_RefreshEstimates` (`0x004485A5`), so `Labour_Allocate` dealt by the ceilings from before the trade and a first herd got no dairy maids.
 `Ai_BuyGood` (`0x004A4B12`), `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) all end in `Merchant_Trade` `[V]`. Our `CountyStall` repeats `Merchant_Trade`'s store and money lines; its cattle purchase had skipped `County_EnsurePasture`. `CountyStall` passes every county to `labour::settle`: a blacksmith's ceiling depends on his realm's other counties (`Industry_WeaponShares`, `0x0044F15B`).
-Left alone `[V]`: `Merchant_Trade` calls `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`) before the pasture; ours runs it only with the season (#540). The AI farm styles' closing estimates read the realm's stores from before its trades (#541).
+`Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), which comes before the pasture, is C363. Left alone `[V]`: the AI farm styles' closing estimates read the realm's stores from before its trades (#541).
 Tests: `trade/first_herd_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
+
+**C363 — A merchant's trade sends a castle its owed wood and stone at once (#540).**
+`Merchant_Trade` (`0x004284CE`) calls `Castle_DeliverMaterials` (`0x00450CCD`) at `0x00428BB5`, past every branch on the good and the direction and before the pasture and the job deal, so a sale or a barrel of ale sends the realm's wood and stone too `[V]`. The county's owner pays, not the trader `[V]`. Ours ran it only in `Castle_BuildTick` (`0x004508DE`), so the stone that completed a bill found no builders, and that season's work was lost `[V]`.
+`Readme.txt` says stone and wood are allocated "at the end of a season (not immediately)". The install's own `Lords2.exe` holds the call, so the code is followed; no run of the original has been watched.
+`Ai_TradeForCounty` (`0x0049E39B`) reads the realm's stock again before each good `[V]`. Ours read all three before the first, which now matters: a sale of wood can send the stone to the castle.
+`trade::close` is the one tail of the four ways a trade is made here.
+Tests: `trade/castle_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
 
 **C347 — A peasant mob under 30 men leaves the map (#499).**
 `PeasantMob_Tick` (`0x00465486`) opens with `if (menTotal < 0x1E)` and frees the mob with `Unit_Free` (`0x0046F0A9`), standing or walking; `Army_Tick` (`0x0046521F`) has no such test `[V]`. Ours carried the 30 in `mob_destroyed_below_men` and never read it. `Kingdom::tick_units` now tests it before the unit moves, and recounts the county troops as `0x0046F0A9` does. A revolt takes 30% of the county (`County_RaiseRevolt`, `0x004AC185`), so one in a county of fewer than 100 people leaves no mob.

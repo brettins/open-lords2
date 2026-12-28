@@ -143,10 +143,10 @@ fn take_from(store: &mut i32, want: i32) -> i32 {
     }
 }
 
-/// `Castle_DeliverMaterials` (`0x00450CCD`) — **the season's cart of wood and
-/// stone**, taken off the realm and set against what the county still owes.
+/// `Castle_DeliverMaterials` (`0x00450CCD`): the owner's wood and stone, set against what the county still owes. `[V]`
+/// Two callers: `Castle_BuildTick` (`0x004509BD`) and `Merchant_Trade` (`0x00428BB5`).
 pub fn deliver_castle_materials(county: &mut County, realm: &mut Realm) {
-    if county.castle_degraded == 0 {
+    if county.castle_degraded == 0 || county.owner == 0 {
         return;
     }
     county.castle_wood_owed = take_from(&mut realm.wood, county.castle_wood_owed);
