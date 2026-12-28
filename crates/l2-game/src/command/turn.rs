@@ -81,6 +81,7 @@ impl Order for DismissReport {
 
 /// #493: a season these orders end is the campaign map's to finish: `Turn_Tick` phase 7
 /// (`0x0049A010`) starts the fade, `Season_FinishFade` (`0x0049A3E6`) writes the autosave [V].
+/// `DismissReport` is the one seen to end a season: a battle settled for a person leaves a report first [I].
 fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
     if let TurnStep::Done(outcome) = &step {
         game.net.done = Some(outcome.clone());

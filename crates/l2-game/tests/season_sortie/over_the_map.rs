@@ -10,7 +10,9 @@ use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::{battle, map};
 use l2_net::{Canonical, Command, PlayerSlot, Simulation, Tick};
 
-const FRAMES: u32 = 4_000;
+const FRAMES: u32 = 40_000;
+/// The host's realm in the network test; no side of the battles.
+const HOST: u8 = 3;
 
 /// [`world`] at the player's phase 4, the AI lords done.
 fn ready() -> Game {
@@ -41,17 +43,20 @@ struct Seen {
 
 /// End Turn on the map, every prompt answered with `thumb`, a battle taken settled by its Autocalc, and
 /// the frames after the season until the next player's turn.
-fn play(thumb: (i32, i32, usize, i32)) -> Seen {
+fn play(thumb: (i32, i32, usize, i32), speed: Option<i32>) -> Seen {
     let mut g = ready();
+    g.prefs.game_speed = speed.unwrap_or(g.prefs.game_speed);
     let assets = Assets::placeholder();
     let ctx = &mut Ctx { game: &mut g, assets: &assets };
     let mut m = Machine::new(ScreenId::Campaign);
+    m.pace_by_speed = speed.is_some();
     let start = ctx.game.turns_played;
     let mut seen = Seen::default();
     let mut last = None;
     m.handle(map::END_TURN_BUTTON.click(), ctx);
     for _ in 0..FRAMES {
         m.update(ctx);
+        assert!(ctx.game.net.done.is_none(), "the fade starts on the next frame");
         seen.autosaves += u32::from(m.take_autosave());
         let top = m.top_id();
         let new = top != last;
@@ -92,23 +97,35 @@ fn play(thumb: (i32, i32, usize, i32)) -> Seen {
 /// `MapScreen::wind` (no fade, no autosave); `fade_due` in `end_turn` (a second turn starts).
 #[test]
 fn a_season_ended_by_dismissing_a_report_fades_and_autosaves() {
-    let seen = play(battle::DECLINE);
+    let seen = play(battle::DECLINE, None);
     assert_eq!(seen, Seen { prompts: 2, fields: 0, reports: 2, autosaves: 1 });
 }
 
+/// Speed 10 is a tick every 92 ms (`FUN_004BB978`, `004b0000.c:7638`), so the OK falls between two ticks and a
+/// letter could come first. Ablation: `fade_due` in `Machine::wind_turn`.
+#[test]
+fn the_fade_waits_for_no_tick_at_a_slow_game_speed() {
+    let seen = play(battle::DECLINE, Some(10));
+    assert_eq!(seen, Seen { prompts: 2, fields: 0, reports: 2, autosaves: 1 });
+}
+
+/// The same end reached through `FinishBattle`. Ablation: `hand_to_map` in `DismissReport`.
 #[test]
 fn a_season_ended_after_a_battle_taken_to_the_field_fades_and_autosaves() {
-    let seen = play(battle::TAKE_THE_FIELD);
+    let seen = play(battle::TAKE_THE_FIELD, None);
     assert_eq!(seen, Seen { prompts: 2, fields: 2, reports: 2, autosaves: 1 });
 }
 
 /// C257: the host's season save, when the order that ends the season is `DismissReport`. It opens the turn
-/// that just began. Ablation: `keep_season_save` in `step_game`.
+/// that just began, and is the host's though the other seat ended it. Ablations: `keep_season_save` in
+/// `step_game`; the same call moved into `hand_to_map` (the save names the other seat's realm).
 #[test]
 fn the_host_keeps_a_season_save_when_a_report_ends_the_season() {
     let mut g = ready();
-    let me = PlayerSlot::new(0);
-    g.seats = vec![(me, HUMAN)];
+    let (host, other) = (PlayerSlot::new(0), PlayerSlot::new(1));
+    (g.seats, g.player) = (vec![(host, HOST), (other, HUMAN)], HOST);
+    let realm = &mut g.kingdom.realms[HOST as usize];
+    (realm.in_play, realm.is_human, realm.strength) = (true, true, 3);
     (g.net.lockstep, g.net.hosting, g.multiplayer) = (true, true, true);
     let start = g.turns_played;
     let mut sim = NetGame::new(g);
@@ -127,7 +144,7 @@ fn the_host_keeps_a_season_save_when_a_report_ends_the_season() {
         };
         let orders: Vec<_> = order
             .iter()
-            .map(|o| Command { slot: me, seq: 0, payload: Canonical::bytes_of(o) })
+            .map(|o| Command { slot: other, seq: 0, payload: Canonical::bytes_of(o) })
             .collect();
         sim.step(Tick(t), &orders);
         if sim.game.turns_played > start {
@@ -138,5 +155,5 @@ fn the_host_keeps_a_season_save_when_a_report_ends_the_season() {
     assert!(sim.game.net.done.is_some(), "the seat's map has the season to show");
     let bytes = sim.game.season_save.take().expect("the host keeps the season");
     let saved = l2_game::save::decode(&bytes, l2_kingdom::tables::Tables::DEFAULT).expect("it loads");
-    assert_eq!((saved.turns_played, saved.player), (start + 1, HUMAN));
+    assert_eq!((saved.turns_played, saved.player), (start + 1, HOST));
 }

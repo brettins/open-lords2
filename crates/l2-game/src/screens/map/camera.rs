@@ -89,9 +89,7 @@ impl MapScreen {
             ctx.game.turn_clock.defer_end_turn();
             return Transition::Stay;
         }
-        // #493: `done` is the fade of the frame to come.
-        let fade_due = ctx.game.net.done.is_some() && !ctx.game.net.lockstep;
-        if turn::turn_in_flight(ctx.game) || self.fading.is_some() || fade_due {
+        if turn::turn_in_flight(ctx.game) || self.fading.is_some() || turn::fade_due(ctx.game) {
             return Transition::Stay;
         }
         self.gold_at_turn_start = ctx.game.gold();
@@ -107,7 +105,7 @@ impl MapScreen {
     }
 
     pub(super) fn wind(&mut self, ctx: &mut Ctx) -> Transition {
-        // #493: a season `net::frame` or a battle's order finished.
+        // #493: a season `net::frame` or a battle's order finished; its fade is `Turn_Tick`'s, 0x0049A010.
         if let Some(done) = ctx.game.net.done.take() {
             let before = self.gold_at_turn_start;
             return self.finish_turn(ctx, *done, before);

@@ -16,6 +16,13 @@ pub enum Wound {
     Idle { stepped: usize },
 }
 
+/// #493: a battle's order ended the season and the map has yet to start its fade. `Turn_Tick` phase 7
+/// (`0x0049A010`, `00490000.c:4725`) starts it in the tick of `Season_Advance` [V], so ours waits for no
+/// tick and takes no second End Turn. A network game's waits: its map only watches.
+pub fn fade_due(game: &Game) -> bool {
+    game.net.done.is_some() && !game.net.lockstep
+}
+
 /// [`wind`] for a seat whose world a lockstep session winds: what the screen
 /// shows, no step taken. `docs/netcode.md` §5.
 pub fn observe(game: &Game) -> Wound {
