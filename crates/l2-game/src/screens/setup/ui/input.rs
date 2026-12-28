@@ -344,9 +344,8 @@ impl SetupScreen {
         }
     }
 
-    /// Pages 11, 12 and 13. `draw_field_picture` has drawn the battlefield already; the
-    /// skirmish editor's palette of tools is `L2.eng` group 41 and is not
-    /// drawn here. What is drawn is the page's own furniture: the background,
+    /// Pages 11, 12 and 13. The skirmish editor's palette of tools is
+    /// `L2.eng` group 41 and is not drawn here. What is drawn is the page's own furniture: the background,
     /// and the three captions at `y = 0x1B8` that `FUN_0042051C` and
     /// `FUN_00420630` put there.
     fn paint_skirmish(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen, head: &Pen, page: SetupPage) {

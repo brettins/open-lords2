@@ -360,18 +360,16 @@ impl Skirmish {
         if self.local_defends { (2, 1) } else { (1, 2) }
     }
 
-    /// **[D]** a seed that is a pure function of the page — no clock and no
-    /// counter, `docs/netcode.md`. The original has no seed here: the field's
-    /// identity comes from the category and the row through `FUN_0042B9C4`
-    /// (`0x0042B9C4`, `00420000.c:4612-4632`), which picks the builder, and
-    /// `Battlefield_BuildRandom` draws on the global PRNG.
+    /// **[D]** the battle's seed, a pure function of the page — no clock and no
+    /// counter, `docs/netcode.md`.
     pub fn seed(&self) -> u64 {
         self.seed_of(self.difficulty, self.local_defends)
     }
 
-    /// The field's seed, from the category and the row alone. The swap (`FUN_0043DD83`,
-    /// `00430000.c:8216`) and the handicap (`FUN_0043DAF3`) do not call `FUN_0042B9C4`
-    /// (`0x0042B9C4`), so the field stays as it was built. **[D]** the seed itself, as above.
+    /// **[D]** one seed for the picture and for *Go*, C348: the original draws both from the
+    /// global PRNG, `FUN_0042B9C4` (`0x0042B9C4`) on the page and `Battle_Start` (`0x004778A0`,
+    /// `00470000.c:3148`) again. The swap (`FUN_0043DD83`, `00430000.c:8216`) and the handicap
+    /// (`FUN_0043DAF3`) build nothing, so neither is in it. **[V]**
     pub fn field_seed(&self) -> u64 {
         self.seed_of([2, 2], true)
     }

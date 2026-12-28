@@ -10349,7 +10349,7 @@ stale — is the original's.
 the same painter at `(0x1D2, 0x0B)` over the `t2x*` sheets with `Misc_ske.PL8` beside it, and it
 is called by `Skirmish_Setup` (`0x0042B7F7`) and `Screen_BattleMasterRatings` (`0x00421707`).
 All seven of those files ship. Skirmish is `missing` in `docs/features.json` and this says what
-its sidebar is made of when somebody builds it. Found, not built. Built for the skirmish pages by C348.
+its sidebar is made of when somebody builds it. Built for the skirmish pages: C348.
 
 **Left alone: cell byte `+2`.** The original's per-cell dirty bits (`flags & 3`) and its sheet
 selector (`flags & 0x1C`) live in a byte `l2_sim::terrain::Cell` does not carry — it keeps `+0`,
@@ -13380,11 +13380,11 @@ Tests: `l2-sim/tests/castle_layout/skirmish_tests.rs`, `l2-game/tests/setup/skir
 
 **C348 — The skirmish page draws the battlefield that Go opens (#500).**
 `FUN_0042051C` (`0x0042051C`, `00420000.c:119`) and `FUN_0042150B` (`0x0042150B`, `:510`), pages 12 and 13, call `Overview_Step(0x50)`: the battle's overview of all eighty rows, at (0x1D2, 0x0B), from the `t2x*` sheets `FUN_00498DCB` (`0x00498DCB`, `00490000.c:4031-4046`) loads `[V]`. Ours left the space empty.
-`FUN_0042B9C4` (`0x0042B9C4`) builds the field when the page opens and on each new category, row or file; Go only raises the men on it `[V]`. Ours builds the field for the picture and again at Go, through one function, `SetupScreen::raise_field`.
-The swap (`FUN_0043DD83`) and the handicap (`FUN_0043DAF3`) do not build it `[V]`. Our seed held both, so either would have changed the grass; the field now has a seed of the category and the row alone `[D]`.
-In the original each build takes the next random numbers, so picking the same row twice gives other grass. Ours gives the same `[D]`.
-`FUN_00434174` (`0x00434174`, `00430000.c:1391-1398`) builds a picked file's field and does not load its sheets, nor clear `g_battleIsSiege`. After a castle the original keeps the castle's sheets `[V]`; ours takes the field's `[D]`, `docs/bugs.md` N500.
-The multiplayer page 11 draws the picture too (`FUN_00420630`, `0x00420630`, `:160`); ours is replaced by the lobby and does not `[D]`.
+`FUN_0042B9C4` (`0x0042B9C4`) builds the field when the page opens and on each new category, row or file. Go builds it again (`Battle_Start` `0x004778A0`, `00470000.c:3148-3157`), from the next random numbers: the same map with other grass `[V]`. Ours builds both through `SetupScreen::raise_field` from one seed, so the picture and the battle match to the cell `[D]`.
+The swap (`FUN_0043DD83`) and the handicap (`FUN_0043DAF3`) do not build it `[V]`. Our field's seed is the category and the row alone `[D]`.
+`FUN_00434174` (`0x00434174`, `00430000.c:1391-1398`) builds a picked file's field and neither loads its sheets nor clears `g_battleIsSiege`. After the castles the original's picture keeps the castle's sheets, and Go opens the castle of that row and not the file `[V]`. Ours shows and fights the file, since that is what was picked `[D]`; `docs/bugs.md` N500.
+`Battlefield_BuildCastle` ends in `Siege_RestoreCastleDamage` (`00470000.c:5344`). When the last campaign battle's county has a damaged castle, `FUN_004AEA70` (`0x004AEA70`) lays that county's cells from `castles.dat` over the field `[V]`, so a skirmish castle can show and be fought in another castle's ruins. Ours restores the scores at Go and not the cells, there or in the picture `[D]`.
+The multiplayer page 11 draws the picture too (`FUN_00420630`, `0x00420630`, `:160`) `[V]`. Ours has the lobby in that page's place and draws none `[D]`.
 Tests: `l2-game/tests/setup/skirmish_field_tests.rs`, each ablated.
 
 **C308 — The picture is painted when it changes, on any wake of the loop, and the frame is made RGBA by rows on several threads (#223).**

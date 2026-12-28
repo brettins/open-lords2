@@ -1,4 +1,4 @@
-//! The battlefield of pages 12 and 13: built once for *Go* and for the picture beside the list.
+//! The battlefield of pages 12 and 13, for *Go* and for the picture beside the list.
 
 use super::SetupScreen;
 use crate::screen::Ctx;
@@ -16,12 +16,12 @@ pub(crate) struct RaisedField {
     pub(crate) ground: Ground,
 }
 
-/// The picture last drawn, and the category, row and file it shows.
 pub(crate) struct FieldPicture {
     kind: usize,
     row: usize,
     file: Option<String>,
-    raster: Canvas,
+    /// `None` when the install lacks the sheets.
+    raster: Option<Canvas>,
 }
 
 impl FieldPicture {
@@ -37,6 +37,9 @@ impl SetupScreen {
     ///
     /// The list row **is** the castle level: `g_castleLevel = DAT_0056D590` (`00470000.c:5130`),
     /// read from that row of `stnfiel2.pl8` (`:5135`). **[V]**
+    ///
+    /// **[D]** Not carried: `Siege_RestoreCastleDamage` (`:5344`) laying the cells of the last
+    /// campaign county's damaged castle over it (`FUN_004AEA70`, `0x004AEA70`). C348.
     pub(crate) fn raise_field(&self, ctx: &Ctx) -> RaisedField {
         let Some(level) = self.skirmish.castle_level() else {
             return RaisedField {
@@ -51,6 +54,7 @@ impl SetupScreen {
                 Some(l2_sim::castle::tables(sheet)),
                 skirmish_row(&STONE_SKIRMISH, level),
             ),
+            // [D] ours, for an install with no such row.
             None => (l2_sim::siege::our_castle(level), None, stone_level(level)),
         };
         RaisedField { field, tables, ground: Ground::for_battle(Some(stone)) }
@@ -63,24 +67,25 @@ impl SetupScreen {
     ///
     /// **[D]** The sheets follow the category shown. `FUN_00434174` (`0x00434174`,
     /// `00430000.c:1391-1398`) builds the picked file's field without calling `FUN_00498DCB`, so
-    /// the original draws it from a castle's sheets when the category was castles. C348.
+    /// the original draws it from a castle's sheets when the category was castles **[V]**. C348.
     pub(crate) fn draw_field_picture(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         if !self.field_picture.as_ref().is_some_and(|p| p.shows(&self.skirmish)) {
-            self.field_picture = self.paint_field_picture(ctx);
+            let Skirmish { kind, row, file, .. } = self.skirmish.clone();
+            let raster = self.paint_field_picture(ctx);
+            self.field_picture = Some(FieldPicture { kind, row, file, raster });
         }
-        if let Some(p) = &self.field_picture {
+        if let Some(raster) = self.field_picture.as_ref().and_then(|p| p.raster.as_ref()) {
             let (x, y) = SETUP_OVERVIEW_ORIGIN;
-            canvas.blit_raster(&p.raster.pixels, OVERVIEW_SIDE, x, y, 1);
+            canvas.blit_raster(&raster.pixels, OVERVIEW_SIDE, x, y, 1);
         }
     }
 
-    fn paint_field_picture(&self, ctx: &Ctx) -> Option<FieldPicture> {
+    fn paint_field_picture(&self, ctx: &Ctx) -> Option<Canvas> {
         let art = ctx.assets.battle.as_ref()?;
         let raised = self.raise_field(ctx);
         let sheets = art.ground(raised.ground).setup_overview.as_ref()?;
         let mut raster = Canvas::new(OVERVIEW_SIDE, OVERVIEW_SIDE);
         draw_overview_rows(&mut raster, &raised.field, &[], sheets, 0, DIM);
-        let Skirmish { kind, row, file, .. } = self.skirmish.clone();
-        Some(FieldPicture { kind, row, file, raster })
+        Some(raster)
     }
 }

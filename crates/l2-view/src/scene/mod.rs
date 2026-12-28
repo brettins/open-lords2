@@ -293,7 +293,7 @@ pub struct GroundArt {
     pub tiles: Sheet,
     pub tiles2: Option<Sheet>,
     pub overview: Option<OverviewSheets>,
-    /// [`Ground::setup_overview_tilesets`]; `None` unless the ground's own three sheets load.
+    /// [`Ground::setup_overview_tilesets`].
     pub setup_overview: Option<OverviewSheets>,
 }
 

@@ -19,7 +19,6 @@ fn sheet(name: &str) -> Sheet {
     Sheet::new(std::fs::read(path).unwrap()).unwrap()
 }
 
-/// How many of the first `rows` cell rows' 2 x 2 blocks are not the cell's own frame of `names`.
 fn wrong(c: &Canvas, field: &l2_sim::Battlefield, names: [&str; 2], rows: usize) -> usize {
     let sheets = names.map(sheet);
     let bad = |i: &usize| {
@@ -43,8 +42,8 @@ const BAT: [&str; 2] = ["T2XBAT1.PL8", "T2XBAT1.PL8"];
 const STN: [&str; 2] = ["T2XSTN1.PL8", "T2XSTN2.PL8"];
 const WOD: [&str; 2] = ["T2XWOD1.PL8", "T2XWOD2.PL8"];
 
-/// `FUN_0042051C` `0x0042051C`, 00420000.c:119, over `FUN_0042B9C4`'s field: what the page shows
-/// is what *Go* raises, in the sheets of 00490000.c:4031-4044. `DAT_004D4B58` is 0 to row 3.
+/// `FUN_0042051C` `0x0042051C`, 00420000.c:119, in the sheets of 00490000.c:4031-4044.
+/// [D] cell for cell what *Go* raises, C348. `DAT_004D4B58[row]` is 0, wooden, for rows 0 to 3.
 /// Ablation: `draw_field_picture` in `draw_page`; `p.shows` always true; `STONE_SKIRMISH[3] = 1`.
 #[test]
 fn the_page_shows_the_field_go_raises() {
