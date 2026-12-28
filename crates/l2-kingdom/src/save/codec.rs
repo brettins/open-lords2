@@ -39,7 +39,8 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
 /// release's format needs the maintainer's OK before the merge.
 /// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer; 39 appends
 /// `merge_targets` and mends the castle link (C311); 40 appends `ai_rally`, which an older save reads as none;
-/// 41 appends `dwellings`, which an older save finds again from the map's plot bits (#429).
+/// 41 appends `dwellings`, which an older save finds again from the map's plot bits (#429); 42 appends
+/// `castle_ruins`, which an older save reads as none (#515).
 pub const MIN_READABLE: u32 = 37;
 
 pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
@@ -114,6 +115,15 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
         let Kingdom { counties, campaign, county_count, .. } = &mut kingdom;
         for id in 1..=*county_count {
             counties[id].dwelling_plots = campaign.map.find_dwelling_plots(id as u8);
+        }
+    }
+    if version >= 42 {
+        for county in kingdom.counties.iter_mut() {
+            let len = reader.u32()? as usize;
+            if len != 0 && len != crate::siege::CASTLE_RUINS_LEN {
+                return Err(LoadError::CastleRuins(len as u32));
+            }
+            county.castle_ruins = reader.raw(len)?.to_vec();
         }
     }
     reader.finish()?;
@@ -217,6 +227,13 @@ impl Encode for Kingdom {
         }
         out.u32(self.campaign.map.saved_frame.len() as u32);
         out.raw(&self.campaign.map.saved_frame);
+
+        // Version 42, last for the same reason (C239, #515).
+        out.section("castle_ruins");
+        for county in &self.counties {
+            out.u32(county.castle_ruins.len() as u32);
+            out.raw(&county.castle_ruins);
+        }
     }
 }
 

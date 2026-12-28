@@ -93,6 +93,31 @@ fn a_first_assault_keeps_the_fresh_scores_and_a_repeat_takes_the_countys() {
     assert_eq!(r.castle_damage().approach_score, 9);
 }
 
+/// `Battlefield_BuildCastle` 00470000.c:5344, `castleDegraded == 2`: the last siege's cells are on the field the
+/// armies are raised on. Ablation: `&[]` for `ruins` in `begin_fight_in`, the guard in `ruins_of`, or the write in
+/// `resolve_battle`.
+#[test]
+fn a_repeat_assault_opens_on_the_last_ones_field() {
+    let (mut k, a, d) = two_armies();
+    k.campaign.units.get_mut(a).unwrap().besieging_county = 5;
+    let mut first = begin_fight_in(&mut k, a, d, Some(3), 7, false).unwrap();
+    let water = |r: &l2_sim::BattleRunner| r.field.cells.iter().filter(|c| c.surface == l2_sim::siege::SURFACE_WATER).count();
+    let whole = water(&first);
+    let ditch = first.field.cells.iter().position(|c| c.surface == l2_sim::siege::SURFACE_WATER).unwrap();
+    l2_sim::siege::fill_moat_cell(&mut first.field, &mut first.siege, ditch);
+    let (left, mut after) = (first.castle_ruins(), k.clone());
+    resolve_fought(&mut after, a, d, 5, Some(3), 7, first).unwrap();
+    assert_eq!(after.counties[5].castle_ruins, left);
+
+    k.counties[5].castle_ruins = left;
+    let fresh = begin_fight_in(&mut k, a, d, Some(3), 7, false).unwrap();
+    assert_eq!(water(&fresh), whole, "not in repair: the block is not read");
+    k.counties[5] = after.counties[5].clone();
+    let again = begin_fight_in(&mut k, a, d, Some(3), 7, false).unwrap();
+    assert_eq!(water(&again), whole - 1);
+    assert_eq!(again.field.cells[ditch].surface, l2_sim::siege::SURFACE_FILLED);
+}
+
 /// Every campaign battle writes `g_battleCounty`. Ablation: drop the write in `resolve_battle`.
 #[test]
 fn a_campaign_battle_leaves_its_county_for_the_next_skirmish() {

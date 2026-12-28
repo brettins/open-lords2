@@ -53,6 +53,8 @@ mod drawbridge;
 pub use drawbridge::*;
 mod moat;
 pub use moat::*;
+mod ruins;
+pub use ruins::*;
 mod siegetower;
 pub use siegetower::*;
 

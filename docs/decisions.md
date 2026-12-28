@@ -13479,6 +13479,14 @@ reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confi
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
 
+**C361 — A castle damaged in one siege is still damaged in the next (#515).**
+Ours put back the six numbers of the last siege (`+0x1E4` to `+0x1F1`) and built the castle whole. `Siege_RestoreCastleDamage` (`0x004787A4`, `00470000.c:3618`) also calls `Castle_LoadRuins` (`0x004AEA70`), which lays the cells `Castle_SaveRuins` (`0x004AE968`) kept in `castles.dat`: frame and flags of all 6,400 `[V]`.
+The surfaces are worked out again from the flags, so they are not all as the battle left them: a smashed wall is open on surface 8, where `Wall_Smash` left 5 `[V]`. The field is laid after the markers are read off the whole castle and before the armies are raised `[V]`; ours does the same (`BattleRunner::deploy_on_ruins`).
+Kingdom save 42 appends the cells of each damaged castle. A 37 to 41 save has none, so a castle damaged before this change is whole at its next assault, with the scores of the last. An original `.sav` brings its own `castles.dat` block.
+`[D]` Ours drops the cells when the repair ends; the original leaves a block nothing reads. A skirmish castle still takes no ruins from the campaign (C348). A network game keeps the damage too, as it did the numbers; the original's records none (`FUN_004782C5`, `0x004782C5`: `!g_multiplayer`) `[V]`.
+The marks of an engine still standing at the end come back with the cells: N515.
+Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_ones_field`, `a_castles_ruins_are_saved_and_a_version_41_save_has_none`, each ablated.
+
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
 `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6436-6440`) only writes state 6, and `BattleMan_StateAttackWall` (`0x00483A88`) hits from the next frame. Ours hit on the frame he met the wall.

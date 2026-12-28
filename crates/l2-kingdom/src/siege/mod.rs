@@ -190,6 +190,9 @@ pub const CASTLE_DEGRADED_BUILDING: u8 = 1;
 /// > one in stone**, and a siege on a half-built castle makes the job bigger.
 pub const CASTLE_DEGRADED_DAMAGED: u8 = 2;
 
+/// One county's block of `castles.dat` (`Castles_CreateFile`, `0x004AE8A9`). `[V]`
+pub const CASTLE_RUINS_LEN: usize = 0x3200;
+
 /// **What a siege left on a castle** — county `+0x1E4` … `+0x1F1`, the six
 /// values `Siege_RecordCastleDamage` (`0x004784CA`) writes and `FUN_004787A4`
 /// (`0x004787A4`) reads back into the battle when the *next* assault opens on

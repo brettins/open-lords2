@@ -75,12 +75,15 @@ pub fn record_castle_damage(county: &mut County, castle_level: u8, scars: SiegeS
 /// if (county.castleDegraded == 2) { the six globals = county[+0x1E4 .. +0x1F1]; }
 /// else                            { county[+0x1E4 .. +0x1F1] = 0; }
 /// ```
+/// [D] The else arm drops [`County::castle_ruins`] too. The original leaves its `castles.dat` block, and
+/// the next writer of 2, [`record_castle_damage`]'s caller, writes the block again.
 /// `None` on the else arm: the six globals keep what `Battle_Start` wrote (00470000.c:3610-3628) [V].
 pub fn scars_for_assault(county: &mut County) -> Option<SiegeScars> {
     if county.castle_degraded == CASTLE_DEGRADED_DAMAGED {
         Some(county.siege_scars)
     } else {
         county.siege_scars = SiegeScars::default();
+        county.castle_ruins = Vec::new();
         None
     }
 }

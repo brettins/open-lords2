@@ -666,7 +666,9 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   or 39 save still loads, with no request set.
 /// * 41 — county `+0x80`, the four dwelling plots (136 bytes), and the `savedFrame` plane (`+6`; 4 bytes
 ///   empty, 4,100 full) in a last section, `dwellings` (#429). A 37 to 40 save finds its plots again from the map.
-pub const VERSION: u32 = 41;
+/// * 42 — `castles.dat`, 0x3200 bytes for each county with a damaged castle and 4 for every county, in a last
+///   section, `castle_ruins` (#515). A 37 to 41 save has none: its damaged castle is whole at the next assault.
+pub const VERSION: u32 = 42;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;
@@ -697,6 +699,8 @@ pub enum LoadError {
     MapSize(u32),
     /// A dwelling plot off the map.
     DwellingPlot(u16),
+    /// A castle's ruins that are not [`crate::siege::CASTLE_RUINS_LEN`] bytes.
+    CastleRuins(u32),
     /// More mercenary bands in play than there are bands.
     BandCount(u32),
     /// C311: a unit `+0x198` and county `+0x1BC` pair `Army_GarrisonApply` (`0x004A79A3`) never writes.
@@ -735,6 +739,7 @@ impl core::fmt::Display for LoadError {
                 write!(f, "a map plane of {n} tiles, and the map is {}", crate::map::MAP_TILES)
             }
             LoadError::DwellingPlot(t) => write!(f, "a dwelling plot at tile {t}, off the map"),
+            LoadError::CastleRuins(n) => write!(f, "a castle's ruins in {n} bytes, not {}", crate::siege::CASTLE_RUINS_LEN),
             LoadError::BandCount(n) => write!(
                 f,
                 "{n} mercenary bands in play, and there are {}",

@@ -271,7 +271,7 @@ impl BattleRunner {
     /// table**: the first empty of the first nineteen slots, and when all
     /// nineteen are taken, **the twentieth is overwritten**, every time. No
     /// test for a cell already there. `[V]`.
-    fn file_defence_post(&mut self, cell: usize) {
+    pub(crate) fn file_defence_post(&mut self, cell: usize) {
         let posts = &mut self.ai_field.defence_posts;
         match posts[..19].iter().position(|&p| p == 0) {
             Some(k) => posts[k] = cell,

@@ -474,6 +474,7 @@ fn england_from_the_map_and_england_from_the_save_agree_field_by_field() {
             s.moat_filled as i64 + s.wall_damage as i64 + s.breach_score as i64
                 + s.approach_score as i64 + s.ramparts_breached as i64 + s.gate_open as i64
         }),
+        ("castle_ruins", |c| c.castle_ruins.len() as i64),
     ] {
         judge(field, f, "no castle is being built, repaired or besieged at turn one");
     }
@@ -563,6 +564,7 @@ fn england_from_the_map_and_england_from_the_save_agree_field_by_field() {
             "shown_ale",
             "shown_army",
             "siege_scars",
+            "castle_ruins",
             "sow_shortfall",
             "tax_hap_other",
             "tax_suppressed",

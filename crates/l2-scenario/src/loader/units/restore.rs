@@ -166,6 +166,11 @@ impl Scenario {
                     ramparts_breached: s.siege_ramparts_breached,
                     gate_open: s.siege_gate_open != 0,
                 },
+                castle_ruins: if s.castle_degraded == l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED {
+                    save.castle_ruins(c.index)?.to_vec()
+                } else {
+                    Vec::new()
+                },
                 crop: c.crop,
                 pasture_cursor: s.pasture_cursor,
                 blight_cursor: s.blight_cursor,
