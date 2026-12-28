@@ -155,4 +155,28 @@ fn the_running_total_accumulates_across_seasons() {
     assert_eq!(r.stone, 67, "the realm has what the county totalled");
 }
 
+/// `Industry_ResourceLimit` (`0x0044EF4E`) reads the stock `Industry_ProduceAll`
+/// (`0x0044E852`) copied aside before the first smithy took any.
+///
+/// **The ablation.** Hand `output` the live realm and the second county makes 5.
+#[test]
+fn every_smithy_in_a_realm_shares_the_stock_the_season_opened_with() {
+    let mut k = crate::kingdom::Kingdom::new(1);
+    k.set_county_count(2);
+    k.realms[1].in_play = true;
+    k.realms[1].iron = 200;
+    k.realms[1].wood = 1000;
+    for id in 1..=2 {
+        k.counties[id].owner = 1;
+        k.counties[id].weapon_type = 0; // 6 wood, 10 iron
+        k.counties[id].labour[Commodity::Weapons.job()] = 4000;
+    }
 
+    let mut report = crate::report::SeasonReport::new();
+    k.run_pass(crate::phase::Pass::Industry(Commodity::Weapons), &mut report);
+
+    let made = |id: usize| k.counties[id].industry[Commodity::Weapons.index()].output;
+    assert_eq!([made(1), made(2)], [10, 10]);
+    assert_eq!(k.realms[1].iron, 0);
+    assert_eq!(k.realms[1].wood, 1000 - 20 * 6);
+}

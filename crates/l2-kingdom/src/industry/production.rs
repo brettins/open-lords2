@@ -287,13 +287,19 @@ pub fn produce(
     advanced_farming: bool,
 ) {
     let share = WeaponShare::single_smith(t, county.weapon_type);
-    produce_with_share(t, county, realm, c, advanced_farming, share)
+    let stock = realm.clone();
+    produce_with_share(t, county, realm, &stock, c, advanced_farming, share)
 }
 
+/// `stock` is the realm as it stood when the season's industry pass began:
+/// `Industry_ProduceAll` (`0x0044E852`) copies its iron, stone and wood to
+/// `+0x124`, `+0x12C` and `+0x134`, and `Industry_ResourceLimit` (`0x0044EF4E`)
+/// reads those, so a smithy's share does not shrink as the others are paid.
 pub fn produce_with_share(
     t: &Tables,
     county: &mut County,
     realm: &mut Realm,
+    stock: &Realm,
     c: Commodity,
     advanced_farming: bool,
     weapon_share: WeaponShare,
@@ -327,7 +333,7 @@ pub fn produce_with_share(
     // season, advances the ramp's own input. `Industry_Produce` `0x0044EA92`.
     county.industry[index].last_efficiency = county.industry[index].efficiency;
 
-    let mut made = output(t, county, c, realm, weapon_share);
+    let mut made = output(t, county, c, stock, weapon_share);
     match c {
         Commodity::Wood => realm.wood += made,
         Commodity::Iron => realm.iron += made,

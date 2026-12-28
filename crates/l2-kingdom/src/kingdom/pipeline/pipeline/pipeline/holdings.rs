@@ -141,6 +141,8 @@ impl Kingdom {
             Commodity::Iron | Commodity::Stone => &[],
         };
         let (counties, realms, tables) = (&mut self.counties, &mut self.realms, &self.tables);
+        // `+0x124` `+0x12C` `+0x134`: what every smithy divides up.
+        let at_start = realms.clone();
         for id in 1..=count {
             let owner = counties[id].owner as usize;
             if owner >= MAX_REALMS {
@@ -150,6 +152,7 @@ impl Kingdom {
                 tables,
                 &mut counties[id],
                 &mut realms[owner],
+                &at_start[owner],
                 commodity,
                 advanced,
                 shares[owner],
