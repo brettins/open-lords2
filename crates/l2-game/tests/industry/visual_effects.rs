@@ -183,3 +183,71 @@ fn a_seceded_countys_mine_is_repainted_by_the_next_season() {
     );
 }
 
+
+fn frame_at(screen: &MapScreen, tile: usize) -> u8 {
+    screen.industry_sites_for_test().into_iter().find(|&(t, ..)| t == tile).expect("the site").3
+}
+
+/// #537. `Industry_UpdateSiteTile` (`0x0044EDC2`) writes frames 20, 30, 10, 0 (wood, iron,
+/// weapons, stone) at a season's output below 1 [V].
+const IDLE_FRAME: [u8; 4] = [20, 30, 10, 0];
+
+/// #537. Only `draw` runs after the season: `animate` is off during the fade.
+/// **Ablation.** Delete `ensure`'s `self.settle_industry(ctx)`.
+#[test]
+fn a_repaired_site_is_drawn_idle_on_the_first_frame_after_the_season() {
+    let (mut game, assets) = world!();
+    let (tile, county, c) = *working_sites(&game).first().expect("a working site on the fixture");
+    let mut screen = MapScreen::new();
+    game.kingdom.campaign.map.terrain[tile] = l2_kingdom::map::terrain::INDUSTRY_IDLE[c] + 2;
+    let site = &mut game.kingdom.counties[county].industry[c];
+    site.disabled_seasons = 1;
+    site.output = 0;
+    tick(&mut screen, &mut game, &assets, 1);
+    draw_map(&mut screen, &mut game, &assets);
+    assert_ne!(frame_at(&screen, tile), IDLE_FRAME[c], "the site is drawn wrecked");
+
+    game.kingdom.advance_season();
+    assert!(working_sites(&game).contains(&(tile, county, c)), "repaired and running");
+    draw_map(&mut screen, &mut game, &assets);
+    assert_eq!(frame_at(&screen, tile), IDLE_FRAME[c]);
+}
+
+/// #537. **Ablation.** Delete `output < 1` in `settle_industry` and the producing site fails;
+/// delete the assignment under it and the unproductive one fails.
+#[test]
+fn a_season_without_output_restarts_the_wheel_and_a_productive_one_does_not() {
+    let (mut game, assets) = world!();
+    let (tile, county, c) = *working_sites(&game).first().expect("a working site on the fixture");
+    for (output, restarts) in [(0, true), (1, false)] {
+        let mut screen = MapScreen::new();
+        game.kingdom.counties[county].industry[c].output = 50;
+        tick(&mut screen, &mut game, &assets, 2 * EVERY[3]);
+        let turning = frame_at(&screen, tile);
+        assert_ne!(turning, IDLE_FRAME[c], "the wheel is part way round");
+
+        game.kingdom.counties[county].industry[c].output = output;
+        game.kingdom.turn_count += 1;
+        draw_map(&mut screen, &mut game, &assets);
+        let want = if restarts { IDLE_FRAME[c] } else { turning };
+        assert_eq!(frame_at(&screen, tile), want, "output {output}");
+    }
+}
+
+/// #537. **Ablation.** Drop `ctx.game.worlds` from `industry_slot`.
+#[test]
+fn a_loaded_game_does_not_keep_the_last_games_burnt_site() {
+    let (mut game, assets) = world!();
+    let (tile, county, c) = *working_sites(&game).first().expect("a working site on the fixture");
+    let mut screen = MapScreen::new();
+    game.kingdom.counties[county].industry[c].output = 50;
+    let working = game.kingdom.campaign.map.terrain[tile];
+    game.kingdom.campaign.map.terrain[tile] = working + 1;
+    tick(&mut screen, &mut game, &assets, 1);
+    assert_ne!(frame_at(&screen, tile), IDLE_FRAME[c], "the site is drawn wrecked");
+
+    game.kingdom.campaign.map.terrain[tile] = working;
+    game.worlds += 1;
+    draw_map(&mut screen, &mut game, &assets);
+    assert_eq!(frame_at(&screen, tile), IDLE_FRAME[c]);
+}

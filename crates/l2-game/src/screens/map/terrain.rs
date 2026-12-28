@@ -64,6 +64,7 @@ impl MapScreen {
         if !self.opened {
             self.open_on_the_player(ctx);
         }
+        self.settle_industry(ctx);
         let key = (
             ctx.game.map_slot,
             self.zoom.id,
@@ -270,10 +271,11 @@ impl MapScreen {
     /// [`l2_kingdom::map::industry_site`] carries the argument for deriving
 /// and cache the answer here:
     pub(super) fn rebuild_industry_sites(&mut self, ctx: &Ctx) {
-        if self.industry_slot == Some(ctx.game.map_slot) {
+        let slot = Some((ctx.game.map_slot, ctx.game.worlds));
+        if self.industry_slot == slot {
             return;
         }
-        self.industry_slot = Some(ctx.game.map_slot);
+        self.industry_slot = slot;
         self.industry_sites.clear();
         let k = &ctx.game.kingdom;
         for id in k.county_ids() {
@@ -301,8 +303,25 @@ impl MapScreen {
         }
     }
 
-    pub(super) fn step_industry(&mut self, ctx: &Ctx) -> bool {
+    /// `Industry_ProduceAll` (`0x0044E852`) ends each site's season in `Industry_UpdateSiteTile`
+    /// (`0x0044EDC2`), which writes the idle frame when `+0x10 - +0x14 < 1`, hidden or not
+    /// (00440000.c:9657-9670 [V]). Called from `ensure` too: `animate` is off during the fade (`0x23`).
+    fn settle_industry(&mut self, ctx: &Ctx) {
         self.rebuild_industry_sites(ctx);
+        let k = &ctx.game.kingdom;
+        if self.industry_turn == Some(k.turn_count) {
+            return;
+        }
+        self.industry_turn = Some(k.turn_count);
+        for site in &mut self.industry_sites {
+            if k.counties[site.county as usize].industry[site.commodity].output < 1 {
+                site.frame = Self::industry_rest_frame(ctx, site.tile, site.commodity);
+            }
+        }
+    }
+
+    pub(super) fn step_industry(&mut self, ctx: &Ctx) -> bool {
+        self.settle_industry(ctx);
         let k = &ctx.game.kingdom;
         let pulses = &ctx.game.pulses;
         let mut moved = false;
