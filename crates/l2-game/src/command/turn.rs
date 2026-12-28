@@ -79,9 +79,10 @@ impl Order for DismissReport {
     }
 }
 
-/// #493: a season these orders end is the campaign map's to finish: `Turn_Tick` phase 7
+/// #493: a season a battle's order ends is the campaign map's to finish: `Turn_Tick` phase 7
 /// (`0x0049A010`) starts the fade, `Season_FinishFade` (`0x0049A3E6`) writes the autosave [V].
-/// `DismissReport` is the one seen to end a season: a battle settled for a person leaves a report first [I].
+/// Only `DismissReport` ends one: a battle settled for a person leaves a report first [I]. The original has no
+/// such season, its fade covers the prompt: B325, with `Quirk::SeasonSortieIsNeverAsked` fixed.
 fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
     if let TurnStep::Done(outcome) = &step {
         game.net.done = Some(outcome.clone());

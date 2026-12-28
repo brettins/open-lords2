@@ -32,7 +32,6 @@ fn click(m: &mut Machine, ctx: &mut Ctx, r: Rect) {
     m.handle(Event::Release { x, y }, ctx);
 }
 
-/// What one season played on the screens showed.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Seen {
     prompts: u32,
@@ -101,23 +100,23 @@ fn a_season_ended_by_dismissing_a_report_fades_and_autosaves() {
     assert_eq!(seen, Seen { prompts: 2, fields: 0, reports: 2, autosaves: 1 });
 }
 
-/// Speed 10 is a tick every 92 ms (`FUN_004BB978`, `004b0000.c:7638`), so the OK falls between two ticks and a
-/// letter could come first. Ablation: `fade_due` in `Machine::wind_turn`.
+/// Speed 10 is a tick every 92 ms (`FUN_004BB978`, `004b0000.c:7638`), so the report's OK falls between two
+/// ticks and a letter could open before the fade. Ablation: `fade_due` in `Machine::wind_turn`.
 #[test]
 fn the_fade_waits_for_no_tick_at_a_slow_game_speed() {
     let seen = play(battle::DECLINE, Some(10));
     assert_eq!(seen, Seen { prompts: 2, fields: 0, reports: 2, autosaves: 1 });
 }
 
-/// The same end reached through `FinishBattle`. Ablation: `hand_to_map` in `DismissReport`.
+/// The same end after `FinishBattle`. Ablation: `hand_to_map` in `DismissReport`.
 #[test]
 fn a_season_ended_after_a_battle_taken_to_the_field_fades_and_autosaves() {
     let seen = play(battle::TAKE_THE_FIELD, None);
     assert_eq!(seen, Seen { prompts: 2, fields: 2, reports: 2, autosaves: 1 });
 }
 
-/// C257: the host's season save, when the order that ends the season is `DismissReport`. It opens the turn
-/// that just began, and is the host's though the other seat ended it. Ablations: `keep_season_save` in
+/// C257: the host's season save, when the order that ends the season is `DismissReport`. It holds the
+/// new turn's opening with the host as `player`, though the other seat ended the season. Ablations: `keep_season_save` in
 /// `step_game`; the same call moved into `hand_to_map` (the save names the other seat's realm).
 #[test]
 fn the_host_keeps_a_season_save_when_a_report_ends_the_season() {

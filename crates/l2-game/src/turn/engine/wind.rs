@@ -18,7 +18,8 @@ pub enum Wound {
 
 /// #493: a battle's order ended the season and the map has yet to start its fade. `Turn_Tick` phase 7
 /// (`0x0049A010`, `00490000.c:4725`) starts it in the tick of `Season_Advance` [V], so ours waits for no
-/// tick and takes no second End Turn. A network game's waits: its map only watches.
+/// tick and takes no second End Turn. [D] other map input stays open for the one frame between.
+/// In a network game it waits for the tick: the map only watches.
 pub fn fade_due(game: &Game) -> bool {
     game.net.done.is_some() && !game.net.lockstep
 }
