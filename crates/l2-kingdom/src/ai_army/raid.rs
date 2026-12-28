@@ -83,19 +83,7 @@ pub fn manhattan((ax, ay): (u8, u8), (bx, by): (u8, u8)) -> i32 {
     (ax as i32 - bx as i32).abs() + (ay as i32 - by as i32).abs()
 }
 
-/// `Diplo_ActionAllowed` (`0x004A16F7`) — may `actor` act against `target`?
-pub fn action_allowed(realms: &mut [Realm; MAX_REALMS], actor: u8, target: u8) -> bool {
-    if target == 0 {
-        return true;
-    }
-    let Some(me) = realms.get_mut(actor as usize) else { return false };
-    if me.ally == target {
-        let pair = me.pair_mut(target);
-        pair.grudge = pair.grudge.wrapping_add(1);
-        return false;
-    }
-    actor != target
-}
+pub use crate::diplomacy::action_allowed;
 
 /// `FUN_00467EB0` — does any of `county`'s neighbours belong to `realm`?
 pub fn county_borders_realm(counties: &[County; MAX_COUNTIES], county: u8, realm: u8) -> bool {

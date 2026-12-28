@@ -319,9 +319,8 @@ impl BattleRunner {
         // `00490000.c:44-51`: **states 4, 9 and 6 answer 1** — stepped around,
         // never pulled off the cell. 4 is `BattleMan_StateMelee`, 9
         // `BattleMan_StateFillMoat`; 6 is `BattleMan_StateAttackWall`
-        // (`0x00483A88`), which no fighter of ours holds as a state. `[D]` on
-        // that one missing row.
-        if matches!(state, State::Melee | State::FillingMoat) {
+        // (`0x00483A88`).
+        if matches!(state, State::Melee | State::FillingMoat | State::AttackingWall(_)) {
             return 1;
         }
         // `00490000.c:53-56`: `if (cur.tgX == other.tgX && cur.tgY ==

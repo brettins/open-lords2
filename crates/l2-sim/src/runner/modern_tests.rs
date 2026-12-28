@@ -157,6 +157,24 @@ fn a_modern_bow_unit_shoots_inside_its_range_and_does_not_walk() {
     assert_eq!(at(&r), start, "shot from where it stood");
 }
 
+/// Ablate `State::AttackingWall(Resume::Shooting)` in `engage`'s `firing` and the sweep re-aims the unit off its wall.
+#[test]
+fn a_bow_unit_held_up_at_a_wall_keeps_its_target() {
+    let mut r = duel(&[(Troop::Archers, 4)], &[(Troop::Peasants, 4)]);
+    let (mine, foe) = (unit_of_troop(&r, Troop::Archers), unit_of_troop(&r, Troop::Peasants));
+    put(&mut r, mine, 20, 40);
+    put(&mut r, foe, 31, 40);
+    announce(&mut r);
+    r.step();
+    assert!(states(&r, mine).iter().all(|&s| s == State::Shooting));
+    let at_wall = State::AttackingWall(crate::Resume::Shooting);
+    for m in r.members(mine) {
+        r.sim.figures[r.fighters[m].sim].state = at_wall;
+    }
+    r.modern_sweep();
+    assert!(states(&r, mine).iter().all(|&s| s == at_wall), "{:?}", states(&r, mine));
+}
+
 /// Ablate the `queue && moves && busy` arm and the second order replaces the first.
 #[test]
 fn a_shift_order_waits_for_the_men_to_stand_at_the_first_target() {

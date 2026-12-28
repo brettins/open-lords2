@@ -38,6 +38,8 @@ mod modern_tests;
 #[cfg(test)]
 mod modern_order_tests;
 #[cfg(test)]
+mod modern_castle_tests;
+#[cfg(test)]
 mod modern_split_tests;
 mod import;
 pub use import::{FIELD_LEN, MEN_LEN};

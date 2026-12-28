@@ -210,30 +210,31 @@ impl Machine {
                     true
                 }
             },
-            // `[D]`: the loader `FUN_004976A1` (`0x004976A1`) writes the screen
-            // itself — `g_screenId = 0` (`00490000.c:3098`), then `0x29` inside
-            // `FUN_00477C89` (`00470000.c:3194`) on `g_battlePhase == 2` — so
-            // the original arrives with one screen and no stack under it, and we
-            // have one. Truncating to `depth` is what keeps the campaign map
-            // under a battlefield raised here.
-            Transition::Resume(id) => match self.stack.iter().position(|s| s.id() == id) {
-                Some(at) => {
-                    self.stack.truncate(at + 1);
-                    false
-                }
-                None => {
-                    // [D] #453: setup page 3 has no map below it; push one for the battle's end to return to.
-                    if self.stack.iter().any(|s| s.id() == ScreenId::Campaign) {
-                        self.stack.truncate(depth);
-                    } else {
-                        self.stack.truncate(depth + 1);
-                        self.stack.push(ScreenId::Campaign.build());
-                    }
-                    self.stack.push(id.build());
-                    true
-                }
-            },
+            Transition::Resume(landing) => self.land(depth, landing),
         }
+    }
+
+    /// The loader `FUN_004976A1` (`0x004976A1`) writes one screen, `g_screenId = 0` (`00490000.c:3128`), then
+    /// `0x29` on `g_battlePhase == 2` (`FUN_00477C89`, `00470000.c:3240`), whatever was open. [V]
+    /// [D] #453, #456: ours has a stack. The old game's screens go, except the ones the landing also has.
+    fn land(&mut self, depth: usize, landing: Landing) -> bool {
+        let of_a_game = |s: &Box<dyn Screen>| matches!(s.id(), ScreenId::Campaign | ScreenId::Battlefield);
+        let mut at = self.stack.iter().position(of_a_game).unwrap_or_else(|| {
+            // Setup page 3 is the asker itself and stays below the game; the in-game box goes.
+            let front = self.stack.get(depth).is_some_and(|s| matches!(s.id(), ScreenId::Setup(_)));
+            depth + usize::from(front)
+        });
+        let mut opened = false;
+        for &id in landing.screens() {
+            if self.stack.get(at).map(|s| s.id()) != Some(id) {
+                self.stack.truncate(at);
+                self.stack.push(id.build());
+                opened = true;
+            }
+            at += 1;
+        }
+        self.stack.truncate(at);
+        opened
     }
 }
 

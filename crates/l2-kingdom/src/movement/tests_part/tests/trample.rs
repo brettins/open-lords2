@@ -76,7 +76,7 @@ fn an_army_tramples_a_foreign_field_and_not_its_own() {
     assert_eq!(counties[1].crop[1], 300, "one field of four, so a quarter of the crop");
     assert_eq!(
         steps[0].offence,
-        Some(Offence { against: 1, by: 2, amount: FIELD_TRAMPLE_OFFENCE })
+        Some(Offence { against: 1, by: 2, amount: crate::diplomacy::offence::FIELD })
     );
 }
 

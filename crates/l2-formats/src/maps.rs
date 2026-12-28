@@ -116,25 +116,17 @@ impl<'a> MapSlot<'a> {
     /// merchant route, and a `0x80` tile — the castle — is a player start.
     ///
     /// `PlayerStart_Record` (`0x0049BBE8`) then writes
-    /// `g_playerStartTable[marker]` and counts it.
+    /// `g_playerStartTable[marker]` and runs `inc [0x0053E8A4]` (`0x0049BC12`) for every marker
+    /// that is not 0, so a marker on two castles counts twice. The `0x40` test comes first
+    /// (`00460000.c:5012`): a tile with both bits is a town `[V]`.
     ///
     /// picking a map calls `FUN_004AE5E2(g_playerStartCount)`, which sets the
     /// *Nobles* drop-down from it, and the drop-down is shortened to match.
     pub fn player_start_count(&self) -> usize {
-        let mut seen = [false; 256];
-        for y in 0..PLANE_DIM {
-            for x in 0..PLANE_DIM {
-                let marker = self.at(Plane::Marker, x, y);
-                // [`flags::SETTLEMENT`] is bit `0x80`. `docs/decisions.md` C25
-                // renamed what the two bits mean without renaming the two
-                // constants: `0x40` is the county town and `0x80` is the castle
-                // or industry site. It is the `0x80` arm that records a start.
-                if marker != 0 && self.flags_at(x, y) & flags::SETTLEMENT != 0 {
-                    seen[marker as usize] = true;
-                }
-            }
-        }
-        seen[1..].iter().filter(|&&s| s).count()
+        // `flags::CASTLE` (0x40) is the town, `flags::SETTLEMENT` (0x80) the castle: C25.
+        let start = |f: u8| f & (flags::CASTLE | flags::SETTLEMENT) == flags::SETTLEMENT;
+        let (markers, bits) = (self.plane(Plane::Marker), self.plane(Plane::Flags));
+        markers.iter().zip(bits).filter(|&(&m, &f)| m != 0 && start(f)).count()
     }
 }
 
@@ -150,6 +142,21 @@ mod tests {
         assert_eq!(1_318_440 % SLOT_LEN, 0);
         assert_eq!(1_318_440 / SLOT_LEN, 40);
         assert_eq!(2_636_880 / SLOT_LEN, 80);
+    }
+
+    /// `Map_LoadPlanes` (`0x00467770`) and `PlayerStart_Record` (`0x0049BBE8`). Ablations: count each
+    /// marker once; drop `flags::CASTLE` from the mask.
+    #[test]
+    fn every_castle_with_a_marker_is_a_player_start() {
+        let mut buf = vec![0u8; SLOT_LEN];
+        for (tile, bits, marker) in
+            [(10, flags::SETTLEMENT, 1), (20, flags::SETTLEMENT, 1), (30, flags::SETTLEMENT, 0),
+             (40, flags::CASTLE, 2), (50, flags::CASTLE | flags::SETTLEMENT, 3)]
+        {
+            buf[Plane::Flags as usize * PLANE_LEN + tile] = bits;
+            buf[Plane::Marker as usize * PLANE_LEN + tile] = marker;
+        }
+        assert_eq!(MapSlot { data: &buf }.player_start_count(), 2);
     }
 
     #[test]

@@ -1,0 +1,9 @@
+{ "reviewed": "24e2137b0e51e9561f4da7beda0ff8d3081ed0e0",
+  "date": "2026-12-27",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 185, "address": "0x004976A1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 188, "address": "0x004977CF", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 182, "address": "0x00432A82", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 187, "address": "0x00477DFC", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screen/machine/drawing.rs", "line": 220, "address": "0x004976A1", "verdict": "departure", "note": "[D] in the code: the original holds one g_screenId and no stack; ours drops the old game's screens and keeps those the landing also has." }
+  ] }

@@ -195,10 +195,10 @@ fn offers_from_the_queue(game: &mut Game) {
 }
 
 /// **`FUN_004976A1` (`0x004976A1`)** — what `Save_Read` (`0x004ADFE6`) runs once
-/// the blocks are read, `004a0000.c:5956`, and the answer to where a load lands:
-/// `g_screenId = 0` (`00490000.c:3098`), then `if (g_battlePhase == 2)
+/// the blocks are read, `004a0000.c:5954`, and the answer to where a load lands:
+/// `g_screenId = 0` (`00490000.c:3128`), then `if (g_battlePhase == 2)
 /// FUN_00477C89()`, whose **only caller** this is and which sets
-/// `g_screenId = 0x29` (`00470000.c:3194`). `g_screenId` (`0x004EAC50`) is in no
+/// `g_screenId = 0x29` (`00470000.c:3240`). `g_screenId` (`0x004EAC50`) is in no
 /// block — `node tools/kingdom/savedump.js layout`, 225 blocks — so the pair of
 /// `g_battlePhase` (block 14) tests is the whole rule. `[V]`
 ///

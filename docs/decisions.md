@@ -4509,7 +4509,7 @@ settles all of it, and the second half of that sentence is false.
 | 0x0B | build code 9, with flag `0x40` | the raised drawbridge |
 
 Three of those are decisive on their own. `BattleMan_StateAttackWall` keeps swinging while
-`Cell_NeighbourHasSurface(x, y-1, off, 8)` still finds wall to the north — so **8** is the standing
+`Cell_NeighbourHasSurface(x, y-1, off, 8)` still finds a wall beside him (C335) — so **8** is the standing
 wall. `Wall_Collapse` writes surface **9**, not 4. And **nothing anywhere writes surface 4 outside
 the classifier**, so *"what a breach leaves behind"* cannot be 4.
 
@@ -12462,6 +12462,8 @@ Ours: `impl Encode`/`Decode` beside each record it belongs to — `l2-sim`'s `te
 
 Landing: `Transition::Resume(ScreenId)` — go to the screen, and put it where the asking screen stood if the stack has not got it. `Transition::Goto` clears the stack, which would leave the campaign map nowhere to return to when the battle ends. The original restores `g_battlePhase` (`0x0057C8FC`) from block **14** and not `g_screenId` (`0x004EAC50`), which is in no block: it knows a battle is running, not which screen was open, so the stack rule is `[D]`. **Corrected on the oracle check:** this cited block 73, `0x00569584`, which is `g_turnPhase`.
 
+**Amended by #453 and #456.** [D] Placing the battlefield by the asking screen left a load from the title menu, or from inside a skirmish, with no map, and a skirmish loaded from a campaign with the map under it. `Transition::Resume` takes a `Landing` (`Map`, `Battle`, `Skirmish`) read from the save. `Machine::land` leaves the save's screens in place of the old game's: the map, the battlefield over the map, or, for a skirmish, the battlefield alone.
+
 Two more `[D]`, both outside the table, both found by the same check. `g_aiStrengthAdvantage` (`0x004EEA98`) and `g_aiAdvantageTimer` (`0x004D9C70`) are stored by us and by nothing in `Save_Write`: the original recomputes both within 101 frames (`Battle_UpdateStrengthAdvantage` `0x0047FC01`), and a load that waited would run up to 101 frames of handlers off a zeroed advantage — which the round-trip test catches as a split digest. `crates/l2-sim/src/ai/save.rs`'s header first put that global at `0x0053E984` block 63, which is the unit a player's orders go to (`Battle_FormationKey` `0x0043C77A`). The occupancy grid is the third: the original's cell record is eight bytes (`g_battlefield`) and carries no figure index, so `NO_OCCUPANT` and its length check are this format's.
 
 **C238 — Full screen by default, a window by Alt+Enter; settings saved on change; the install found without an argument.**
@@ -13132,6 +13134,17 @@ twice. The cover and `art_x` are dropped: the map shows either side of the black
 every other box over the map; the maintainer chose that. `[V]` as `screens/job/mod.rs` records it:
 `Panel_JobBlacksmith` (`0x00413155`) stops at x 480.
 
+**C333 — Nine duplicated facts read against the original and merged (#147).**
+`PctOf` (`0x00404DC1`) multiplies in 32 bits, so our 64-bit `pct_of` was wrong past 21,474,836 `[V]`; `Pct` (`0x00404D6B`) and `FUN_00404D96` do too `[V]`, and ours still widens both.
+`Ui_DrawHappinessDelta` (`0x0041AC95`): the digits start 8 px past the bracket for a zero, not 4, and the ale preview 4 px past it, not 0 `[V]`; the county panels and the trade screen draw one function.
+`Map_LoadPlanes` (`0x00467770`) counts every castle tile with a marker, not each marker once `[V]`; the shipped maps give the same count `[V]`.
+`Diplo_ActionAllowed` (`0x004A16F7`) for a mob's owner 6 answers `actor != target`: it reads `ally` at `0x0057C7C1`, past the six realm records; no instruction names that byte `[V]`, so it stays 0 `[I]`.
+`g_unitWalkFrames` (`0x004D6A78`) has sixteen entries and `g_troopStrengthWeight` eleven, at `0x004D4B98`, not `0x004D6A18` `[V]`.
+`Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames` `[V]`; an unnamed lord there now reads `L2.eng` group 7, not `REALM n`, by our own fallback (C189) `[D]`. The offence amounts and the merchant walk-through guard were equal and now have one owner each.
+The corner OK is three `Ui_OkButton` calls in three painters (`0x0041593B`, `0x00415FB7`, `0x00419789`), so three facts; each constant names its own.
+Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, whose files #475 changes.
+Tests: `math::tests`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
+
 **C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
 #163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and
 the files look as if they hold the whole picture. They do not: `Intro.smk` (560 × 144),
@@ -13396,6 +13409,20 @@ either. Now `Machine::handle_event` opens no exit box while a `Confirm(_)` is on
 reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confirm_box.rs`
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
+
+**C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
+#442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
+`BattleMan_Step` (`0x0048F1DD`, `00480000.c:6436-6440`) only writes state 6, and `BattleMan_StateAttackWall` (`0x00483A88`) hits from the next frame. Ours hit on the frame he met the wall.
+The handler leaves state 6 when none of the man's own four neighbours is standing wall. Its three `Cell_NeighbourHasSurface` calls look like north, north-east and north-west, but all pass his own cell offset (`0x00483BB6`, `0x00483C0F`, `0x00483C69`). So a man who meets a wall corner to corner hits every other frame. Ours hit every frame.
+State 6 looks for no enemy and picks no new target. A man at a wall is drawn off by an enemy who attacks him, by an order, or by his unit joining a fight (`BattleUnit_JoinMelee`, `0x0048F079`). Ours turned on any enemy who came beside him.
+`BattleMan_NextPathDir` (`0x00491A34`, `00490000.c:814`) uses up a waypoint when it is chosen, also when a wall is what he meets. Ours used it up only on a step, so a man at a corner went for the same waypoint again after each hit.
+`BattleMen_SwapPlaces` (`0x0049005F`, `00490000.c:50`) never swaps a man in state 6. Ours let a friend pull him off the wall.
+The state he came from (`delayState`) is kept with state 6, as save tags 8 to 11; older saves load. An older build cannot load a battle saved with a man at a wall.
+Castles taken by the AI in 16 seeds of 40,000 frames, the same before and now in all ten rows (levels 0 to 4, each with a ram and either two catapults or a tower): 16 of 16, except 15 at level 3 with a tower and 12 at level 4 with a tower. Many seeds replay the same siege. The median length moved by at most 7%.
+The result of a Modern army sent once at the flag of a palisade varies widely with its size. Over ten sizes, 80 to 170 swordsmen, the mean number of the 160 defenders left when the flag falls (0 when it never does) went from 121 to 99 with a tower, and from 125 to 120 with a tower and a ram; in one of the ten the tower's army never takes it, before and now. Single armies range from 10 to 151 where the flag falls, so the change may be chance `[I]`. The two tests of it in `castle_layout/flag_tests.rs` set a minimum for one army size and now set it for the mean of the ten.
+Save `VERSION` is not raised: a new state tag was added the same way for the ram's state 14. Two builds with one package version but either side of this change cannot share a network battle, as with any change to a battle rule.
+For men the original cannot tell an attack on the castle from a move: a click makes one order (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`) and a man hits a wall because his next step runs into it (`Cell_TryEnter` `0x00490A44`) `[V]`. Only a catapult differs: sent at a cell of elevation 1 to 3 it stands and fires (`00480000.c:3910-3917`) `[V]`. Classic keeps that. Modern tells them apart by where the order points, at the maintainer's request `[I]` ours: a man sent at a wall, a rampart, a raised drawbridge or the keep keeps hitting; a man sent anywhere else turns to an enemy beside him (`runner/modern_flag.rs`, `docs/battle-controls.md` §3).
+Tests: `runner/modern_castle_tests.rs`, `runner/combat/tests_wall.rs`, `a_bow_unit_held_up_at_a_wall_keeps_its_target`, each ablated.
 
 **C311 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
 A player's report: units inside a fort's garrison could be selected on the map and shown a march

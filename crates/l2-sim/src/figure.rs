@@ -25,6 +25,41 @@ pub enum State {
     /// The original's **state 14**, `BattleMan_StateRamGate` (`0x00484A0C`); its one writer is
     /// `BattleMan_Step` (`00480000.c:6443`). A battering ram only. `[V]`
     Battering,
+    /// The original's **state 6**, `BattleMan_StateAttackWall` (`0x00483A88`); its one writer is
+    /// `BattleMan_Step` (`00480000.c:6436-6438`). A man on foot only. `[V]`
+    AttackingWall(Resume),
+}
+
+/// `delayState` (figure `+0x2F`) of a man in state 6: the state he struck the wall from,
+/// `00480000.c:6437`, given back at `:1588`. `[V]`
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resume {
+    Idle,
+    Chasing,
+    Shooting,
+    FillingMoat,
+}
+
+impl Resume {
+    /// Our states that step (`BattleMan_Step`, `0x0048F1DD`) and can meet a wall; any other gives
+    /// `Idle`. `[D]` `Idle` stands for the original's states 3 and 5.
+    pub fn from_state(s: State) -> Resume {
+        match s {
+            State::Chasing => Resume::Chasing,
+            State::Shooting => Resume::Shooting,
+            State::FillingMoat => Resume::FillingMoat,
+            _ => Resume::Idle,
+        }
+    }
+
+    pub fn state(self) -> State {
+        match self {
+            Resume::Idle => State::Idle,
+            Resume::Chasing => State::Chasing,
+            Resume::Shooting => State::Shooting,
+            Resume::FillingMoat => State::FillingMoat,
+        }
+    }
 }
 
 /// [`State`] is the original's state byte and decides what the figure will do

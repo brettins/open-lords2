@@ -1,6 +1,6 @@
 //! A save taken mid-battle resumes it. `Save_Read`'s last call, `FUN_004976A1`
 //! (`0x004976A1`), is `if (g_battlePhase == 2) FUN_00477C89()` -> screen 0x29
-//! (`00470000.c:3194`); the battle is the blocks `Save_Write` (`0x004ADE93`)
+//! (`00470000.c:3240`); the battle is the blocks `Save_Write` (`0x004ADE93`)
 //! dumped with it. [V]
 
 use l2_formats::save::Save;

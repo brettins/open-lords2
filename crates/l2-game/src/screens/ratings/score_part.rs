@@ -1,6 +1,8 @@
 #![allow(unused_imports)]
 use super::*;
 use super::render::*;
+use l2_kingdom::math::pct_of;
+use l2_kingdom::unit::TROOP_STRENGTH_WEIGHT;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
@@ -12,7 +14,7 @@ impl Snapshot {
     }
 
     pub fn strength(&self) -> i32 {
-        self.troops.iter().zip(STRENGTH_WEIGHT).map(|(n, w)| n * w).sum()
+        self.troops.iter().zip(TROOP_STRENGTH_WEIGHT).map(|(n, w)| n * w).sum()
     }
 }
 
@@ -41,14 +43,6 @@ impl Default for Ratings {
             ending: Ending::Fought,
             realms: (1, skirmish_opponent(1)),
         }
-    }
-}
-
-fn pct_of(a: i32, b: i32) -> i32 {
-    if b == 0 {
-        0
-    } else {
-        a * 100 / b
     }
 }
 

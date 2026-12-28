@@ -320,8 +320,9 @@ So the surfaces are **concentric zones**, numbered inward
 Three readings are decisive and each is a single unambiguous site:
 
 * `BattleMan_StateAttackWall` keeps swinging while `Cell_NeighbourHasSurface(x, y−1, off, **8**)`
-  — or its two diagonal siblings — still finds wall to the north, and drops back to `dly state`
-  when none is left. **8 is the standing wall.**
+  or its two siblings (`x±1`, `y−1`) find a wall, and drops back to `dly state` when none is left.
+  All three pass the man's own `off`, so they read his own four neighbours; `x` and `y` only clip
+  at the field's edge (C335). **8 is the standing wall.**
 * `FUN_0047DFE0` writes `surface = **9**`, `flags = 2`, `elevation = 0`. **A collapsed wall is 9.**
 * **Nothing anywhere writes surface 4 outside the classifier**, so 4 cannot be *"what a breach
   leaves behind"*, which is what `crates/l2-sim` called it. `docs/decisions.md` `C99`.
@@ -378,12 +379,14 @@ three independent sources agreeing on the column order.
 ### 4.2 Autocalc strength is not the battle
 
 `Battle_InitArmies` also computes `sum(count[t] * g_troopStrengthWeight[t])` for each side.
-`g_troopStrengthWeight` (`0x004D4B98`) is seven ints:
+`g_troopStrengthWeight` (`0x004D4B98`) is eleven ints. The seven men types:
 
 ```
 peasant 2   crossbowman 16   maceman 8   swordsman 13
 pikeman 9   archer 13        knight 22
 ```
+
+The other four are the engines, 100, 100, 100 and 150, which `Skirmish_FillArmies` (`0x0042BF46`) counts `[V]`.
 
 **[V]** — and independently published by a third-party decompile of the same binary, which
 gives the identical seven values at the identical address. But **it is used only for the
