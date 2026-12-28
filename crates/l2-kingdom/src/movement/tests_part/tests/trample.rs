@@ -178,7 +178,7 @@ fn each_terrain_group_ruins_its_own_industry_record() {
     }
 }
 
-/// `Unit_TrampleTile` (`0x0046873F`) writes a frame beside each content
+/// `Unit_TrampleTile` (`0x0046873F`) writes a frame beside each content byte
 /// (00460000.c:5622-5661 [V]). Ablation: the `*f = terrain::INDUSTRY_WRECKED_FRAME[..]` line in `trample`.
 #[test]
 fn wrecking_a_site_writes_its_frame_and_no_other_tiles() {

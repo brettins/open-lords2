@@ -448,7 +448,7 @@ fn trample(
         return (0, None);
     }
     map.set_terrain(x, y, ruined);
-    // 00460000.c:5623,5636,5649,5661 [V]. [D] only where the map carries the plane; a new game draws a site from its content.
+    // [D] No write on a map without the frame plane (a new game): it draws a site from its content.
     if let Some(f) = map.frame.get_mut(index(x, y)) {
         *f = terrain::INDUSTRY_WRECKED_FRAME[record];
     }
