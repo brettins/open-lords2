@@ -91,7 +91,7 @@ fn a_besieger_with_eight_hundred_men_takes_a_castle_held_by_two() {
 /// Who wins is not asserted. An engaged AI catapult withdraws to `castle_approach[5]` (`00480000.c:1872`),
 /// which our stand-in castle invents (`siege/castle.rs`); by seed the siege ends in a break-in or in the besieger's
 /// annihilation (C328). `[I]`
-/// No knights: one ordered on out of a fight reaches the keep at frame 3939, before the catapults are in range (#492).
+/// No knights here: one ordered on out of a fight reaches the keep at frame 3939, before any catapult is in range (#492).
 #[test]
 fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
     let on_foot: Vec<_> = STORMING_PARTY.iter().copied().filter(|t| t.0 != Troop::Knights).collect();
@@ -118,8 +118,8 @@ fn the_same_besieger_brings_a_wall_down_against_a_castle_held_in_strength() {
 }
 
 /// Seeds 86, 90 and 97 ran past 200,000 frames with men's routes starting inside a parked ram's
-/// 3 x 3 (#395); `Path_BuildBlockedMap` (`0x00471F45`) marks those cells for the route search. They end now,
-/// at about 15,500 frames. Ablation: the `occupy_around_engine` loop in `request_path_with`.
+/// 3 x 3 (#395); `Path_BuildBlockedMap` (`0x00471F45`) marks those cells for the route search. They end
+/// by frame 4000. The marks themselves are held by `runner/movement/tests_engine_route.rs`: without them these seeds end too.
 #[test]
 fn a_parked_ram_does_not_stall_the_siege() {
     for seed in [86, 90, 97] {

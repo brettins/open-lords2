@@ -28,8 +28,8 @@ fn step_both(r: &mut BattleRunner) {
 }
 
 /// `Melee_AdjacentEnemyDir` (`0x004972F9`, `00490000.c:2959`) answers 8 while `+0x18D` is set, and `BattleMan_StateMelee`
-/// (`0x004831D8`, `00480000.c:1399-1401`) spends the other man's frame on state 8 `[V]`. Ablations: `just_ordered` in
-/// `enemy_to_meet`; the `return` of the `!mutual` arm in `step_one`, which fails the pikeman who steps first.
+/// (`0x004831D8`, `00480000.c:1399-1401`) spends the other man's frame on state 8 `[V]`. Ablations: `sees_neighbours` in
+/// `enemy_to_meet`; the `return` of the `!mutual` arm in `step_one`, which fails `first == false`, the pikeman stepping first.
 #[test]
 fn a_man_ordered_out_of_a_fight_steps_away_before_he_is_met() {
     for first in [true, false] {
