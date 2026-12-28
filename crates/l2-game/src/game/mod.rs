@@ -484,8 +484,8 @@ pub struct Game {
     /// last skirmish's two scores. Screens `0x2E` and `0x2F` read it and
     /// `FUN_0042CC4A` writes it.
     ///
-    /// not-encoded: the original keeps it in `score.dat` (`FUN_0042D216`,
-    /// `FUN_0042D2DC`) and not in the save, and no rule reads it.
+    /// codec-via: the `skirmish` section (`save/skirmish.rs`) for a running skirmish's side and
+    /// starting armies; the score table is in `score.dat` (`FUN_0042D216`, `FUN_0042D2DC`), not in the save.
     pub battle_master: crate::screens::ratings::BattleMaster,
 }
 
