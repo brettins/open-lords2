@@ -54,8 +54,10 @@ pub(crate) fn resolve_battle(
         castle_damage = runner;
         (verdict, resolution)
     } else {
-        let verdict =
-            battle::auto_resolve(&mut kingdom.campaign.units, attacker, defender, castle_level)?;
+        let campaign = &mut kingdom.campaign;
+        let verdict = battle::auto_resolve(
+            &mut campaign.units, &mut campaign.mercenaries, attacker, defender, castle_level,
+        )?;
         (verdict, Resolution::Autocalc)
     };
 
