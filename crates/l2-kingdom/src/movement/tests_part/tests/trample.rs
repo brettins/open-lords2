@@ -178,6 +178,27 @@ fn each_terrain_group_ruins_its_own_industry_record() {
     }
 }
 
+/// `Unit_TrampleTile` (`0x0046873F`) writes a frame beside each content
+/// (00460000.c:5622-5661 [V]). Ablation: the `*f = terrain::INDUSTRY_WRECKED_FRAME[..]` line in `trample`.
+#[test]
+fn wrecking_a_site_writes_its_frame_and_no_other_tiles() {
+    for (working, content, frame) in [(2u8, 3u8, 0x2E), (5, 6, 0x09), (8, 9, 0x13), (11, 12, 0x1D)] {
+        let mut m = open_map();
+        m.frame = vec![0x7F; MAP_TILES];
+        m.set_flags(11, 10, flags::SETTLEMENT);
+        m.set_terrain(11, 10, working);
+        let (mut counties, realms) = blank();
+        counties[1].owner = 1;
+        let mut units = Units::new();
+        let id = army_at(&mut units, 2, 10, 10);
+        units.get_mut(id).unwrap().path = vec![(11, 10)];
+        step(&mut m, &mut counties, &realms, &mut units, id).unwrap();
+        let mut want = vec![0x7F; MAP_TILES];
+        want[index(11, 10)] = frame;
+        assert_eq!((m.terrain_at(11, 10), m.frame), (content, want), "content {working}");
+    }
+}
+
 #[test]
 fn trampling_is_free_on_your_own_site_and_on_one_already_ruined() {
     let mut m = open_map();

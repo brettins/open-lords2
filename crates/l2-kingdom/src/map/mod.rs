@@ -94,6 +94,11 @@ pub mod terrain {
     /// (`0x0046873F`) writes the third value of each triple and disables the
     /// matching record. [`RUINED`] is that third column and already agreed.
     pub const INDUSTRY_IDLE: [u8; 4] = [10, 1, 7, 4];
+
+    /// Wood, iron, weapons, stone: the frame `Unit_TrampleTile` writes beside the wrecked
+    /// content (00460000.c:5661,5623,5649,5636 [V]); `Sprite_TopIt` (`0x004071A0`) draws the same
+    /// four (00400000.c:4190,4061,4147,4104 [V]).
+    pub const INDUSTRY_WRECKED_FRAME: [u8; 4] = [0x1D, 0x2E, 0x13, 0x09];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
