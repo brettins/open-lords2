@@ -1,12 +1,13 @@
 #![allow(unused_imports)]
 use super::*;
 
+use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
 use crate::message::{self, category, Prompt, Record, Shape};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::shell::{self, font, noun, Pen};
 
 pub(crate) use crate::screens::county::county_name;
 
@@ -120,7 +121,7 @@ pub(super) fn draw_diplomacy(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: 
         _ if beyond => {}
         0 => {
             let x = pen.body(canvas, f.x + 0x20, f.y + 0x68, &line(1), font::TEXT);
-            pen.count(canvas, x, f.y + 0x68, i32::from(record.variant), 0, font::TEXT);
+            pen.count(canvas, x, f.y + 0x68, i32::from(record.variant), noun::CROWN, font::TEXT);
         }
         3 => {
             pen.body(canvas, f.x + 0xA0, f.y + 0x68, &line(1), font::TEXT);
@@ -146,7 +147,7 @@ pub(super) fn draw_letter(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Re
     x = pen.body(canvas, f.x + 0x6C, f.y + 0x40, &label(ctx, record.group), font::TEXT);
     if record.category == category::PAY_PROMPT {
         let price = ctx.game.kingdom.diplomacy.help_price;
-        pen.count(canvas, x, f.y + 0x40, price, 0, font::TEXT);
+        pen.count(canvas, x, f.y + 0x40, price, noun::CROWN, font::TEXT);
     } else if record.spare != 0 {
         pen.body(canvas, x, f.y + 0x40, &lord_name(ctx, record.spare), font::TEXT);
     } else if record.county != 0 {
@@ -307,12 +308,12 @@ pub(super) fn draw_event(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Rec
         Number(i32),
     }
     let (line, word) = match c.event_id {
-        0x87 => (Line::Count(c.grain_event_change, EVENT_NOUN_SACK), 0x19),
-        0x8B => (Line::Count(c.grain_event_change, EVENT_NOUN_SACK), 0x1A),
-        0x88 => (Line::Count(c.herd_event_change, EVENT_NOUN_ANIMAL), 0x14),
-        0x89 => (Line::Count(c.herd_event_change, EVENT_NOUN_ANIMAL), 0x15),
-        0x8C => (Line::Count(c.herd_event_change, EVENT_NOUN_ANIMAL), 0x16),
-        0x8D => (Line::Count(c.herd_event_change, EVENT_NOUN_ANIMAL), 0x17),
+        0x87 => (Line::Count(c.grain_event_change, noun::SACK), 0x19),
+        0x8B => (Line::Count(c.grain_event_change, noun::SACK), 0x1A),
+        0x88 => (Line::Count(c.herd_event_change, noun::ANIMAL), 0x14),
+        0x89 => (Line::Count(c.herd_event_change, noun::ANIMAL), 0x15),
+        0x8C => (Line::Count(c.herd_event_change, noun::ANIMAL), 0x16),
+        0x8D => (Line::Count(c.herd_event_change, noun::ANIMAL), 0x17),
         0x8A => (Line::Number(c.event_population_swing), 0x1D),
         0x8E => (Line::Number(c.event_population_swing), 0x1E),
         _ => return,
@@ -330,8 +331,6 @@ pub(super) fn draw_event(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Rec
 /// `L2.eng` group 77, whose indices `0x14` … `0x1A` are the event letters'
 /// last words: *"died of disease."*, *"eaten by rats."* and the rest.
 use crate::shell::REPORT_GROUP as EVENT_GROUP;
-const EVENT_NOUN_SACK: usize = 2;
-const EVENT_NOUN_ANIMAL: usize = 4;
 
 /// `Msg_DrawWindow` (`0x0047309E`) category 4 keeps the tip box in x `0x50..=0xF0` of a 640 frame [V]; `at` and the result are frame columns.
 /// [D] ours, C323, #122: a wider frame moves the right limit and the flip by `Frame::wide_origin`.
@@ -351,7 +350,7 @@ pub(super) fn draw_tip(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Recor
     }
     let (x, y) = tip_corner(ctx.game.messages.tip_at(), canvas.width as i32);
     let x = x - canvas.origin;
-    pen.window(canvas, x, y, 0xB, 3, BOX_SET);
+    pen.window(canvas, x, y, 0xB, 3, shell::BOX_SET);
     pen.body_centred(canvas, x, y + 0x10, 0xB0, &label(ctx, record.group), font::TEXT);
 }
 
@@ -367,7 +366,7 @@ fn draw_portrait_well(pen: &Pen, canvas: &mut Canvas, f: message::Frame) {
 /// a portrait writes it out identically.
 fn draw_face(pen: &Pen, canvas: &mut Canvas, frame: usize, f: message::Frame) {
     draw_portrait_well(pen, canvas, f);
-    if let Some(sheet) = pen.assets.sheet(FACES) {
+    if let Some(sheet) = pen.assets.sheet(shell::FACES) {
         if let Some(bitmap) = sheet.frame(frame) {
             canvas.blit(&bitmap, f.x + FACE_AT.0, f.y + FACE_AT.1);
         }
@@ -434,7 +433,7 @@ pub fn tip_layout(ctx: &Ctx, record: &Record, n: usize) -> (message::Paragraphs,
 pub(super) fn draw_paragraphs(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Record, n: usize) {
     let (layout, texts) = tip_layout(ctx, record, n);
     let f = layout.frame;
-    pen.window(canvas, f.x, f.y, f.w / 16, f.h / 16, BOX_SET);
+    pen.window(canvas, f.x, f.y, f.w / 16, f.h / 16, shell::BOX_SET);
     let heading = crate::tip::words(&ctx.assets.shell, record.group, 0);
     pen.heading(canvas, layout.heading.0, layout.heading.1, &heading, font::TEXT);
     for (lines, top) in texts.iter().zip(&layout.tops) {
@@ -449,7 +448,7 @@ pub(super) fn draw_paragraphs(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record:
 pub(super) fn draw_prompt(pen: &Pen, canvas: &mut Canvas, prompt: Prompt, press: &Press) {
     let [yes, no] = prompt.widgets();
     // `Widget_Draw` adds one to the frame while `+0x0D` runs.
-    for (i, (at, frame)) in [(yes, Prompt::FRAME_YES), (no, Prompt::FRAME_NO)].into_iter().enumerate() {
+    for (i, (at, frame)) in [(yes, system::THUMB_UP), (no, system::THUMB_DOWN)].into_iter().enumerate() {
         let frame = if press.is_pressed(i) { frame + 1 } else { frame };
         if !pen.system_frame(canvas, frame, at.0, at.1) {
             crate::shell::button_recess(canvas, at.0, at.1, Prompt::SIDE, Prompt::SIDE);

@@ -2,6 +2,7 @@
 use super::*;
 use super::disband_part::*;
 use crate::county::{County, MAX_COUNTIES};
+use crate::free_tile::{open_near, road_near};
 use crate::map::{flags, CampaignMap};
 use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
@@ -23,37 +24,10 @@ pub fn free_tile_ring(map: &CampaignMap, units: &Units, x: u8, y: u8) -> Option<
 
 /// [`free_tile_ring`] to `radius` rings instead of the original's five [D].
 pub fn free_tile_ring_within(map: &CampaignMap, units: &Units, x: u8, y: u8, radius: i32) -> Option<(i32, (u8, u8))> {
-    let scan = |r: i32, road: bool| -> Option<(u8, u8)> {
-        let dim = crate::map::MAP_DIM as i32;
-        let (x0, y0) = ((x as i32 - r).max(0), (y as i32 - r).max(0));
-        let (x1, y1) = ((x as i32 + r + 1).min(dim), (y as i32 + r + 1).min(dim));
-        for ty in y0..y1 {
-            for tx in x0..x1 {
-                let (tx, ty) = (tx as u8, ty as u8);
-                if units.at(tx, ty).is_some() {
-                    continue;
-                }
-                if road {
-                    if map.has(tx, ty, flags::ROAD) {
-                        return Some((tx, ty));
-                    }
-                // Map_FindFreeOpenTileNear 0x0046D130 00460000.c `(flags & 0xfd) == 0`: a castle plot is not free [V].
-                } else if map.flags_at(tx, ty) & !flags::BOUNDARY == 0 {
-                    return Some((tx, ty));
-                }
-            }
-        }
-        None
-    };
-    for r in 1..=radius {
-        if let Some(t) = scan(r + 1, true) {
-            return Some((r, t));
-        }
-        if let Some(t) = scan(r, false) {
-            return Some((r, t));
-        }
-    }
-    None
+    // A road one ring wider beats open ground (`0x0046D130`) one ring narrower, 00460000.c:4865 [V].
+    (1..=radius).find_map(|r| {
+        road_near(map, units, (x, y), r + 1).or_else(|| open_near(map, units, (x, y), r)).map(|t| (r, t))
+    })
 }
 
 /// The gate `FUN_00437AFB` applies before it calls `Army_Split`, on its own.

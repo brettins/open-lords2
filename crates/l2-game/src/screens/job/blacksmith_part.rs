@@ -95,7 +95,7 @@ const HEARTH_FLOOR: i32 = 0x1A8;
 /// **a fill, not a sprite.** `FUN_004B414A` (`0x004B414A`) writes
 /// `g_spriteWidth` dwords-times-four across and `g_spriteHeight` rows down from
 /// `(x, y)`, so this is 480 × 56 of palette index 0 under the hearth.
-const FLOOR_BAND: Rect = Rect::new(0, HEARTH_FLOOR, 0x1E * 16, 0x38);
+const FLOOR_BAND: Rect = Rect::new(0, HEARTH_FLOOR, 0x1E * crate::shell::FILL_CELL, 0x38);
 
 /// `FUN_00413526` (`0x00413526`) — **the forge fire**, and the whole of
 /// `Screen_DrawWidgets`'s `0x0F` arm:

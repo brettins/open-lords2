@@ -140,11 +140,6 @@ pub const GROUP_RESULT: usize = 81;
 /// `L2.eng` group 99 — one string, `"The people."`, quotes included, which the
 /// original draws in place of a lord's name for an ownerless army.
 pub const GROUP_OWNERLESS: usize = 99;
-/// `L2.eng` group 8's troop nouns, two apiece: singular then plural. The battle
-/// roster always takes the plural, because `Ui_DrawUnitNoun`'s count argument
-/// is the literal 2.
-pub const NOUN_BASE: usize = 0x34;
-pub const NOUN_TOTAL: usize = 0x48;
 
 /// `FUN_004093E0(0x20, 0x30, 0x1A, 0x19)` — **border set 1**, 26 × 25 cells of
 /// sixteen pixels, so 416 × 400 at (32, 48).
@@ -152,7 +147,6 @@ pub const BOX_X: i32 = 0x20;
 pub const BOX_Y: i32 = 0x30;
 pub const BOX_COLS: i32 = 0x1A;
 pub const BOX_ROWS: i32 = 0x19;
-pub const BOX_SET: usize = 1;
 
 pub fn window() -> Rect {
     Rect::new(BOX_X, BOX_Y, BOX_COLS * 16, BOX_ROWS * 16)
@@ -198,8 +192,8 @@ const TOTAL_B_X: i32 = 282;
 
 /// The two widgets of `DAT_004DDBB0`, **box-relative**
 /// holds them: `(x, y, System.pl8 frame, side)`.
-pub const TAKE_THE_FIELD: (i32, i32, usize, i32) = (BOX_X + 300, BOX_Y + 68, 29, 32);
-pub const DECLINE: (i32, i32, usize, i32) = (BOX_X + 340, BOX_Y + 68, 31, 32);
+pub const TAKE_THE_FIELD: (i32, i32, usize, i32) = (BOX_X + 300, BOX_Y + 68, system::THUMB_UP, 32);
+pub const DECLINE: (i32, i32, usize, i32) = (BOX_X + 340, BOX_Y + 68, system::THUMB_DOWN, 32);
 
 pub const OK: (i32, i32) = (400, 400);
 

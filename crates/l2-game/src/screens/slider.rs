@@ -3,6 +3,7 @@
 //! 0xA0, 0xA0, format 1)` — `Menu_GameSpeed` 0x00434CBE (prompt 1, `g_optGameSpeed`) and
 //! `Menu_ScrollSpeed` 0x00434CEE (prompt 2, `g_optScrollSpeed`). `00430000.c:2118,2133`. [V]
 
+use l2_view::chrome::system;
 use l2_view::Canvas;
 
 use crate::game::Prefs;
@@ -21,7 +22,7 @@ pub const OK: Rect = Rect::new(AT.0 + 0xB8, AT.1 + 0x38, 0x18, 0x18);
 /// `Ui_SliderDown`, both kind 4, 24 px (`widgets.js widgets 4ddbe0 2`). [V]
 pub const UP: Rect = Rect::new(AT.0 + 32, AT.1 + 28, 24, 24);
 pub const DOWN: Rect = Rect::new(AT.0 + 64, AT.1 + 28, 24, 24);
-const FRAMES: [usize; 2] = [35, 37];
+const FRAMES: [usize; 2] = [system::SCROLL_UP, system::SCROLL_DOWN];
 
 const ARROW: crate::press::Kind = crate::arm!("0x004BA9C8/slider-arrows", Repeat);
 pub const WIDGETS: [Widget; 2] = [Widget::new(UP, ARROW), Widget::new(DOWN, ARROW)];

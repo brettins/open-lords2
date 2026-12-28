@@ -203,8 +203,8 @@ impl Screen for MerchantScreen {
             let r = plaque(good);
             if r.w > 0 {
                 let q = trade::quote(&ctx.game.kingdom.tables, good, self.morale(ctx));
-                // `FUN_004093E0(x, y, 8, 4)` — border **set 1**, in cells.
-                pen.window(canvas, r.x, r.y, PLAQUE_CELLS.0, PLAQUE_CELLS.1, 1);
+                // `FUN_004093E0(x, y, 8, 4)`, in cells.
+                pen.window(canvas, r.x, r.y, PLAQUE_CELLS.0, PLAQUE_CELLS.1, crate::shell::BOX_SET);
                 pen.eng_centred(canvas, GROUP_GOODS, good.id(), r.x, r.y + 0x10, PLAQUE_W, font::TEXT);
                 let x = pen.body(canvas, r.x + 0x24, r.y + 0x22, &format!("{}/", q.sell), font::TEXT);
                 pen.body(canvas, x, r.y + 0x22, &format!("{}", q.buy), font::TEXT);

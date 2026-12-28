@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use super::*;
 
+use l2_view::chrome::system;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::press::{Press, Widget};
@@ -235,10 +236,10 @@ impl Screen for SuppliesScreen {
             pen.system_frame(canvas, frame(n * 2, MINUS_FRAME), row.minus.x, row.minus.y);
             pen.system_frame(canvas, frame(n * 2 + 1, PLUS_FRAME), row.plus.x, row.plus.y);
         }
-        pen.system_frame(canvas, frame(THUMB_UP_INDEX, THUMB_UP_FRAME), THUMB_UP.x, THUMB_UP.y);
+        pen.system_frame(canvas, frame(THUMB_UP_INDEX, system::THUMB_UP), THUMB_UP.x, THUMB_UP.y);
         pen.system_frame(
             canvas,
-            frame(THUMB_UP_INDEX + 1, THUMB_DOWN_FRAME),
+            frame(THUMB_UP_INDEX + 1, system::THUMB_DOWN),
             THUMB_DOWN.x,
             THUMB_DOWN.y,
         );

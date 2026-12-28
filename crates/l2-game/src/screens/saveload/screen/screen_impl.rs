@@ -163,7 +163,7 @@ impl SaveLoadScreen {
                 // bar, not a six-pixel one, and it runs *behind* the name
 // This module drew a
                 // six-pixel tick until the primitive was read. See
-                // [`HIGHLIGHT_CELL`].
+                // [`crate::shell::FILL_CELL`].
                 canvas.fill_rect(r.x - 2, r.y - 1, HIGHLIGHT_W, ROW_H, OUTLINE);
                 pen.body(canvas, r.x, r.y, &entry.name, font::DISABLED);
             } else {

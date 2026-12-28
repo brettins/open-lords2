@@ -27,14 +27,14 @@ pub(super) fn draw_outcome(p: &Pen, canvas: &mut Canvas, ctx: &Ctx, live: &LiveB
     let body = ctx.assets.shell.text(GROUP_BANNER, pair * 2 + 1).to_string();
     if ctx.game.prefs.animations && live.choice_owner != 0 {
         canvas.remap(&battle_grey(ctx.assets, ground));
-        p.window(canvas, 0x10, 0x30, 0x1C, 0x16, BOX_SET);
+        p.window(canvas, 0x10, 0x30, 0x1C, 0x16, crate::shell::BOX_SET);
         p.inset(canvas, crate::input::Rect::new(0x27, 0x48, 0x192, 0xC2));
         p.ok_button(canvas, 0x1A0, 0x160, 0);
         p.heading(canvas, 0x30, 0x138, &head, font::TEXT);
         p.body_wrapped(canvas, 0x30, 0x158, 0x180, &body, font::TEXT);
         return;
     }
-    p.window(canvas, OUTCOME_BOX.x, OUTCOME_BOX.y, OUTCOME_COLS, OUTCOME_ROWS, BOX_SET);
+    p.window(canvas, OUTCOME_BOX.x, OUTCOME_BOX.y, OUTCOME_COLS, OUTCOME_ROWS, crate::shell::BOX_SET);
     p.ok_button(canvas, OUTCOME_OK.0, OUTCOME_OK.1, 0);
     p.heading(canvas, OUTCOME_HEAD.0, OUTCOME_HEAD.1, &head, font::TEXT);
     if !body.is_empty() {

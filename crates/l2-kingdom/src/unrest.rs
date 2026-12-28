@@ -89,7 +89,7 @@ pub fn raise_revolt(
     if county.is_unowned() {
         return None;
     }
-    let (x, y) = crate::levy::muster_tile(map, units, (county.anchor_x, county.anchor_y))?;
+    let (x, y) = crate::free_tile::county_tile(map, units, (county.anchor_x, county.anchor_y))?;
     let men = crate::math::pct(county.population, REVOLT_POPULATION_PCT);
 
     let mut mob = Unit::new(UnitKind::PeasantMob, OWNERLESS, x, y);
