@@ -1,6 +1,6 @@
 //! C257: leaving a network game. A joiner's *Leave game* hands its realm to the
 //! computer; the host's *End game for everyone* offers a save first. The box is
-//! `ExitConfirm_Draw`'s (`0x00414790`): `0x12 × 9` cells at (0x80, 0xA0), lines at
+//! `ExitConfirm_Draw`'s (`0x00414790`), `0x12 × 9` cells at (0x80, 0xA0), plus a row (`BOX`); lines at
 //! x 0x90, the three-line shape of `L2.eng` group 48 (*"Exit the game?"* / *"Save the
 //! game and exit ?"* / *"Return to the game ?"*), which no caller reaches. `[D]` the
 //! words are ours: group 48 says "exit", and this ends a game for others too.
@@ -16,13 +16,14 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::setup::SetupPage;
 use crate::shell::{self, font, Pen};
 
-pub const BOX: (i32, i32, i32, i32) = (0x80, 0xA0, 0x12, 9);
+/// `[D]` 10 rows to the original's 9: at 9, with the buttons at y 216, the host's second line (C342) met them.
+pub const BOX: (i32, i32, i32, i32) = (0x80, 0xA0, 0x12, 10);
 pub(super) const INSET: i32 = 0x10;
 const TEXT_X: i32 = BOX.0 + INSET;
 pub(super) const TEXT_W: i32 = BOX.2 * 16 - 2 * INSET;
 const HEAD_Y: i32 = 0xB8;
 pub(super) const BUTTON_H: i32 = 0x18;
-const ROWS_Y: i32 = 0xD8;
+const ROWS_Y: i32 = 0xE0;
 pub(super) const ROW_STEP: i32 = 0x1C;
 
 /// `[D]` ours: the boxes grow with their text, so rows step by the font's own height.

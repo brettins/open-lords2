@@ -21,19 +21,20 @@ fn inked(hosting: bool) -> Option<(Vec<(i32, i32)>, Vec<Rect>)> {
 }
 
 /// Ablations in `LeaveScreen::draw`: `pen.body` for `body_wrapped` (a joiner's "realm." runs
-/// past x 400); `text_y +=` dropped (its two lines paint over each other).
+/// past x 400); `text_y +=` dropped (its two lines paint over each other);
+/// `BOX`'s 9 rows and `ROWS_Y` 0xD8 (the host's text to y 214, buttons from 216).
 #[test]
 fn every_line_of_the_leave_box_stays_inside_the_parchment() {
     for hosting in [false, true] {
         let Some((ink, buttons)) = inked(hosting) else { l2_testkit::skip!("no install") };
         let (left, top) = (BOX.0 + 0x10, BOX.1 + 0x10);
-        let (right, bottom) = (BOX.0 + BOX.2 * 16 - 0x10, BOX.1 + BOX.3 * 16);
+        let (right, bottom) = (BOX.0 + BOX.2 * 16 - 0x10, BOX.1 + BOX.3 * 16 - 0x10);
         let out: Vec<_> = ink.iter().filter(|p| p.0 < left || p.0 >= right || p.1 < top || p.1 >= bottom).collect();
         assert!(out.is_empty(), "hosting {hosting}: {} pixels off the parchment, first {:?}", out.len(), out[0]);
 
         let text = ink.iter().filter(|p| p.1 < buttons[0].y).map(|p| p.1);
         let last = text.max().expect("the box says something");
         assert!(hosting || last >= BOX.1 + 0x38, "a joiner's third line is missing: text ends at y {last}");
-        assert!(last + 2 < buttons[0].y, "hosting {hosting}: text to y {last} meets the buttons at {}", buttons[0].y);
+        assert!(last + 8 < buttons[0].y, "hosting {hosting}: text to y {last} meets the buttons at {}", buttons[0].y);
     }
 }
