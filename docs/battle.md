@@ -378,12 +378,14 @@ three independent sources agreeing on the column order.
 ### 4.2 Autocalc strength is not the battle
 
 `Battle_InitArmies` also computes `sum(count[t] * g_troopStrengthWeight[t])` for each side.
-`g_troopStrengthWeight` (`0x004D4B98`) is seven ints:
+`g_troopStrengthWeight` (`0x004D4B98`) is eleven ints. The seven men types:
 
 ```
 peasant 2   crossbowman 16   maceman 8   swordsman 13
 pikeman 9   archer 13        knight 22
 ```
+
+The other four are the engines, 100, 100, 100 and 150, which `Skirmish_FillArmies` (`0x0042BF46`) counts `[V]`.
 
 **[V]** — and independently published by a third-party decompile of the same binary, which
 gives the identical seven values at the identical address. But **it is used only for the

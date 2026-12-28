@@ -13132,6 +13132,17 @@ twice. The cover and `art_x` are dropped: the map shows either side of the black
 every other box over the map; the maintainer chose that. `[V]` as `screens/job/mod.rs` records it:
 `Panel_JobBlacksmith` (`0x00413155`) stops at x 480.
 
+**C333 — Nine duplicated facts read against the original and merged (#147).**
+`PctOf` (`0x00404DC1`) multiplies in 32 bits, so our 64-bit `pct_of` was wrong past 21,474,836 `[V]`; `Pct` (`0x00404D6B`) and `FUN_00404D96` do too `[V]`, and ours still widens both.
+`Ui_DrawHappinessDelta` (`0x0041AC95`): the digits start 8 px past the bracket for a zero, not 4, and the ale preview 4 px past it, not 0 `[V]`; the county panels and the trade screen draw one function.
+`Map_LoadPlanes` (`0x00467770`) counts every castle tile with a marker, not each marker once `[V]`; the shipped maps give the same count `[V]`.
+`Diplo_ActionAllowed` (`0x004A16F7`) for a mob's owner 6 answers `actor != target`: it reads `ally` at `0x0057C7C1`, past the six realm records; no instruction names that byte `[V]`, so it stays 0 `[I]`.
+`g_unitWalkFrames` (`0x004D6A78`) has sixteen entries and `g_troopStrengthWeight` eleven, at `0x004D4B98`, not `0x004D6A18` `[V]`.
+`Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames` `[V]`; an unnamed lord there now reads `L2.eng` group 7, not `REALM n`, by our own fallback (C189) `[D]`. The offence amounts and the merchant walk-through guard were equal and now have one owner each.
+The corner OK is three `Ui_OkButton` calls in three painters (`0x0041593B`, `0x00415FB7`, `0x00419789`), so three facts; each constant names its own.
+Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, whose files #475 changes.
+Tests: `math::tests`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
+
 **C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
 #163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and
 the files look as if they hold the whole picture. They do not: `Intro.smk` (560 × 144),
@@ -13206,6 +13217,14 @@ battle screen itself.
 *Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
 reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
 setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
+
+**C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
+`Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).
+Ours left them out, so a loaded skirmish counted from empty armies: "Killed" was negative and both scores were wrong. `save/skirmish.rs` writes the side and both armies while a skirmish runs (`l2_game::save::VERSION` 14); the opponent follows from the player (`skirmish_opponent`).
+`[D]` ours: a version 12 or 13 save never held the starting armies, so its sheet counts from the men standing in the save.
+`Score_Defaults` (`0x0042D179`) fills the score table once, in `App_WinMain` (`00400000.c:8249`), and no save block holds it `[V]`; our load builds a fresh `Game`, so `BattlefieldScreen::settle` fills it before the score goes in.
+Left alone: an original `.sav` made in a skirmish still loads as a campaign battle (`saved_battle::resume` does not read `DAT_0057A0F0`, block 201); no such save was at hand.
+Tests: `tests/save/skirmish.rs`, each ablated.
 
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
@@ -13424,7 +13443,10 @@ does, where ours refused in silence; `Army_Starve` (`0x004ACE5E`)'s fifth season
 (`0x004AC6FE`) and `Army_RecountCountyTroops` (`0x004AD6C0`), so the band of an army that dies in
 battle, a mutiny, starvation, a merge or with nowhere to stand is free for hire again, where ours
 kept it out of play for the rest of the game; the band table is passed wherever `ArmyNames` is.
-That exposes the original's B309, reproduced behind `Quirk::MergeFreesMercenaryBand`. Added:
+That exposes the original's B309, reproduced behind `Quirk::MergeFreesMercenaryBand`.
+Correction (#295): `auto_resolve` still dropped the loser's band without freeing it; it now
+releases a band that has men, as `Battle_AutoResolve` (`0x004AAD07`) does `[V]`.
+Added:
 `step_out` skips `FUN_004A60B9`'s repeat `+0x1BC = 0` (docs/bugs.md N310); a computer lord's
 `FUN_004A60B9` sortie that asks ends the frame before the unit sweep, where `0x004B99C0` runs
 `Turn_Tick` and the sweep (`0x004650B0`) in one tick and the sweep stops only on `DAT_0050a49e`,
@@ -13502,11 +13524,17 @@ prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs in
 player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
 "In use" is read off the prefs, so over a loaded save it names the player's choice, not that
 save's rules.
-**A fix joining Enhanced does not strand the player who chose it** (#404). `prefs.ini` also writes
-`Experience=` (the card the rows read as when saved, or `Custom`). `game::carry_forward` runs at load: a
-file naming Enhanced whose list is within today's gets today's; `Custom` is left alone; a file from before the key
-is brought up only when its list is exactly one of the three Enhanced lists `main` wrote before the key (`PAST_ENHANCED`, 2026-12-22 to 2026-12-24).
-`[D]` A fix switched off by hand on one of the first two lists is lost: the file cannot tell it from the list. A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more, for a file with the key or with one of the three lists.
+**A fix joining Enhanced does not strand the player who chose it** (#404, #437). `prefs.ini` also writes
+`Experience=` (the card the rows read as when saved, or `Custom`) and `FixesFrom=` (`Enhanced` when the fix list
+alone was Enhanced's when saved, or `Custom`). `game::carry_forward` runs at load: a list saved as Enhanced's and
+within today's gets today's, whatever the view rows and the controls say, and only the fixes are written.
+`FixesFrom=Custom` is left alone. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
+With `Experience=Custom` or no `Experience=`, the list is taken as Enhanced's only when it is exactly one of the three
+in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a view row or the controls differ from Enhanced's too.
+`[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
+switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
+was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
+A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
@@ -13667,3 +13695,12 @@ Castles taken by the AI in 60 seeds of 60,000 frames against 150 men, before C32
 The counts do not show which change did what. Many seeds replay the same siege (seeds 1016, 1020 and 1050 end cell for cell alike). Before the last fixes, reverting any one of four of the changes moved a row by up to 14 castles, up or down; the fifth, the `barred` rule, was not reverted alone. The counts above are from the final code; the one-by-one reverts were not repeated on it. Neither the 42 nor the 56 can be put down to one change. All five were ported because the original has them, not for the count.
 The 18 sieges with no end, over all four rows, stop one way: the approach score reaches 16 or more and the ditch before the gate is still not cleared. From 16, `Order_ToBreachOrStaging` (`0x0048CE81`) and `Order_ToSiegeStaging` (`0x0048D013`) send the men on foot to a staging point and give no more digging orders, and water refuses an engine's step (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. From reading that code, the original would stand still in the same position too; it was not run, and whether its sieges reach that position, or how often, is not known `[I]`.
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
+
+**C331 — Raising or disbanding an army deals the county's jobs again at once (#451).**
+`Army_Create` (`0x004A9A9A`, `004a0000.c:4121-4149`) takes the men out of the county, hires the band and recounts the troops, then runs `Labour_Allocate` (`0x0044F6E7`), `Ration_Apply` (`0x0044DF5F`) and `County_RefreshEstimates` (`0x004485A5`) twice, and charges the happiness after them `[V]`.
+`Army_Disband` (`0x00438681`) adds the men to the population and to the idle, runs `County_RefreshEstimates` once, destroys the army, which recounts the troops, then runs the same three twice `[V]`. `Army_Create` and `Army_Disband` run these on every path, so the AI's levies, a county's defence and the starting garrison go through it too.
+Ours did none of it, so the jobs still added up to the people before the levy until the season turned. `labour::redeal` is the three calls; `County_MakeIndependent` (`0x004AC3C6`) and the start counties use it as well. For a county going independent ours had run `ration::apply`, which also writes the season's eaten food (`+0x18C`, `+0x190`); that is `Ration_ApplyAll` (`0x0044BF04`), not `Ration_Apply`, so it calls `ration::preview` now `[V]`.
+`Army_RecountCountyTroops` (`0x004AD6C0`, `004a0000.c:5649-5653`) ends with `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` on every county, handed `g_seasonNext` `[V]`. `labour::recount_troops` is that, for the levy, the disband and the season's own pass, which had handed the ration the current season. Both estimates also write the grain and cattle forecasts, so a neighbour's change with the levy: `land::grain_estimate` and `land::herd_estimate` hold the limits and the forecasts together, for the recount, `County_RefreshEstimates`, `County_Reset` and the season ticks `[V]`. Left out is the sowing flag (`+0x1A7`) that `Grain_LabourEstimate` also moves: #472. Seven other calls of the count still skip that tail `[D]`, not yet ported: the follow-up issue #461.
+`Castle_BuildTick` (`0x004508DE`, `00450000.c:349-364`) raises a new castle's free garrison before it clears `castleDegraded` and the builders' share `[V]`; ours cleared them first, which mattered once the garrison dealt jobs.
+`Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
+Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.

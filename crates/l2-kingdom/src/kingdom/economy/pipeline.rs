@@ -31,6 +31,7 @@ impl Kingdom {
         let mut basket = crate::levy::LevyBasket::seed(realm, archers);
         basket.equip(crate::unit::TroopType::Archer, archers);
         let map = self.campaign.map.clone();
+        let restore = self.restore();
         let muster = crate::levy::Muster {
             realm: owner,
             county,
@@ -46,7 +47,9 @@ impl Kingdom {
             &mut self.campaign.names,
             &basket,
             muster,
+            None,
             &mut self.campaign.explored,
+            restore,
         ) else {
             return;
         };
@@ -111,22 +114,10 @@ impl Kingdom {
         if county == 0 || county >= self.counties.len() {
             return;
         }
-        let season_next = Season::from_index(self.season_next).unwrap_or(Season::Spring);
-        let advanced = self.options.advanced_farming;
-        let owner = self.counties[county].owner;
-        let share =
-            crate::industry::weapon_shares(&self.tables, &self.counties, self.county_count, owner);
-        let neutral = Realm::new();
-        let realm = self.realms.get(owner as usize).unwrap_or(&neutral);
-        crate::field::refresh_estimates(
-            &mut self.counties[county],
-            &self.campaign.map,
-            season_next,
-            &self.tables,
-            advanced,
-            realm,
-            share,
-            self.options.quirks,
+        let r = self.restore();
+        let Kingdom { tables, counties, realms, campaign, .. } = self;
+        crate::labour::estimate(
+            tables, counties, r.county_count, realms, &campaign.map, county, r.season_next, r.advanced_farming, r.quirks,
         );
     }
 
@@ -169,29 +160,34 @@ impl Kingdom {
         on
     }
 
-    /// **`Game_SetupRealmsAndCounties` (`0x0049BD99`)'s two rounds for one start
-    /// county**, which run before it switches anything on.
-    pub fn settle_start_county(&mut self, county: usize) {
-        if county == 0 || county > self.county_count {
-            return;
-        }
-        let armies_eat = self.options.armies_eat;
+    /// `Game_SetupRealmsAndCounties` (`0x0049BD99`) turns a start county's first industry and its `+0x1B0` on after
+    /// the garrison and both labour rounds. `[V]` Ours has them on already, so `f` runs with them off.
+    pub fn with_industries_off<R>(&mut self, county: usize, f: impl FnOnce(&mut Kingdom) -> R) -> R {
         let switches: [bool; 4] = core::array::from_fn(|i| self.counties[county].industry[i].enabled);
-        let castle = self.counties[county].castle_switch;
+        let castle = core::mem::take(&mut self.counties[county].castle_switch);
         for industry in self.counties[county].industry.iter_mut() {
             industry.enabled = false;
         }
-        self.counties[county].castle_switch = false;
-        for _ in 0..2 {
-            crate::labour::allocate(&mut self.counties[county]);
-            let sowing = self.sowing();
-            crate::ration::preview(&self.tables, &mut self.counties[county], armies_eat, sowing);
-            self.refresh_estimates(county);
-        }
+        let out = f(self);
         for (industry, on) in self.counties[county].industry.iter_mut().zip(switches) {
             industry.enabled = on;
         }
         self.counties[county].castle_switch = castle;
+        out
+    }
+
+    /// **`Game_SetupRealmsAndCounties` (`0x0049BD99`)'s two rounds, one county.**
+    pub fn settle_start_county(&mut self, county: usize) {
+        if county == 0 || county > self.county_count {
+            return;
+        }
+        let r = self.restore();
+        self.with_industries_off(county, |k| {
+            let Kingdom { tables, counties, realms, campaign, .. } = k;
+            for _ in 0..2 {
+                crate::labour::redeal(tables, counties, realms, &campaign.map, county, r);
+            }
+        });
     }
 
     /// **`FUN_00448648`** — `Industry_LabourEstimate(c, weapons)` for every

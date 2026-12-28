@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use super::*;
 use crate::screens::setup::skirmish::muster;
+use crate::screens::ratings::Snapshot;
 use l2_sim::runner::{BattleRunner, Muster};
 
 impl SetupScreen {
@@ -181,11 +182,12 @@ impl SetupScreen {
             if self.skirmish.local_defends { l2_sim::SIDE_A } else { l2_sim::SIDE_B };
         self.name_the_skirmish_lords(ctx, foe);
         ctx.game.battle_master.seed_defaults(&ctx.assets.shell);
+        let mustered = |c: [i16; 11]| Snapshot::of(std::array::from_fn(|i| i32::from(c[i])));
         ctx.game.battle_master.begin(
             (local, foe),
             local_side,
-            mine.counts,
-            theirs.counts,
+            mustered(mine.counts),
+            mustered(theirs.counts),
         );
         let mut battle = crate::battlefield::LiveBattle::new(
             runner,

@@ -89,7 +89,6 @@ fn load_planes(slot: &MapSlot<'_>) -> Result<MapWorld, MapError> {
 
     let mut county_count = 0usize;
     let mut player_start = [0u8; 6];
-    let mut player_start_count = 0usize;
     let mut routes = MerchantRoutes::none();
     let mut rows = [[0u8; ROUTE_SLOTS]; ROUTES];
 
@@ -115,7 +114,6 @@ fn load_planes(slot: &MapSlot<'_>) -> Result<MapWorld, MapError> {
                 if let Some(cell) = player_start.get_mut(marker as usize) {
                     *cell = county;
                 }
-                player_start_count += 1;
             }
         }
     }
@@ -133,7 +131,7 @@ fn load_planes(slot: &MapSlot<'_>) -> Result<MapWorld, MapError> {
         tiles,
         county_count,
         player_start,
-        player_start_count,
+        player_start_count: slot.player_start_count(),
         routes,
         merchant_start: [0; ROUTES],
         neighbours: vec![Vec::new(); MAX_COUNTIES],

@@ -453,8 +453,9 @@ function featureEvidence(j, base) {
         files = files || new Set((git(['ls-tree', '-r', '--name-only', base.sha]) || '').split('\n'));
         if (!files.has(k.path)) why = `is not a file in ${src.where}`;
       } else if (k.kind === 'correction') {
-        const log = src.exists('docs/decisions.md') ? src.read('docs/decisions.md') : '';
-        corrections = corrections || new Set([...log.matchAll(/^\*\*C(\d+)\b/gm)].map((x) => x[1]));
+        // #231: one read. One per citation, 216, made l2-testkit's `work_ledger` test take 24 s, not 2.4 s.
+        const read = () => (src.exists('docs/decisions.md') ? src.read('docs/decisions.md') : '');
+        corrections = corrections || new Set([...read().matchAll(/^\*\*C(\d+)\b/gm)].map((x) => x[1]));
         if (!corrections.has(k.n)) why = `is not a correction in docs/decisions.md at ${src.where}`;
       } else if (k.kind === 'arms') {
         arms = arms || keysOf('docs/arms.json', 'arms', ['id', 'group']);

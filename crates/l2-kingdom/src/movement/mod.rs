@@ -121,7 +121,7 @@ impl Entry {
 pub struct Offence {
     pub against: u8,
     pub by: u8,
-    pub amount: i32,
+    pub amount: i8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -163,17 +163,6 @@ impl Step {
         }
     }
 }
-
-pub const FIELD_TRAMPLE_OFFENCE: i32 = 10;
-
-/// What burning a dwelling costs — `Unit_BurnDwelling` (`0x00468AE2`) passes
-/// `'\x14'` = 20, and unlike the trample it does so whoever the burner is.
-///
-/// One difference, visible only in a save with a corrupt `g_movingUnit`: the
-/// original passes `g_units[g_movingUnit].owner` as the offender
-/// the unit it was handed. The mover sets `g_movingUnit` to that unit before
-/// the call, so the two are the same value on every path. `[D]`
-pub const DWELLING_BURN_OFFENCE: i32 = 20;
 
 pub const RUIN_LADDER: [(u8, u8, usize); 4] = [
     (0, 3, 1),   // iron
