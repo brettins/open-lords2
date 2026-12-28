@@ -146,16 +146,14 @@ impl Kingdom {
             if owner >= MAX_REALMS {
                 continue;
             }
-            if owner != 0 {
-                industry::produce_with_share(
-                    tables,
-                    &mut counties[id],
-                    &mut realms[owner],
-                    commodity,
-                    advanced,
-                    shares[owner],
-                );
-            }
+            industry::produce_with_share(
+                tables,
+                &mut counties[id],
+                &mut realms[owner],
+                commodity,
+                advanced,
+                shares[owner],
+            );
             let realm = realms.get(owner).unwrap_or(&neutral);
             for &c in estimated {
                 industry::refresh(tables, &mut counties[id], c, realm, shares[owner], advanced);

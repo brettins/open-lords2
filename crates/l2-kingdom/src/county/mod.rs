@@ -147,9 +147,8 @@ pub struct Industry {
     /// missing either produces nothing however many workers it is given.
     pub enabled: bool,
     /// County `+0x296` — a countdown. While non-zero the pass produces nothing
-    /// at all, zeroes the running total and decrements; at zero the industry is
-    /// reinstated. `[D]` — a depleted seam or a razed workshop would both fit
-    /// and neither is established.
+    /// at all, zeroes the running total and decrements (`Industry_Produce`, `0x0044EA92`);
+    /// `Unit_TrampleTile` (`0x0046873F`) sets it to 3 (00460000.c:5624) `[V]`.
     pub disabled_seasons: i32,
     /// The running total at `+0x2A0`, which the pass adds this season's output
 /// to.
