@@ -38,13 +38,8 @@ pub const SKIRMISH_LORD: [u8; 55] = [
     3, 4, 2, 3, 1, 4, 2, 3, 1, 1, 3, 2, 4, 1, 3, 2, 3, 1, 1, 3,
 ];
 
-/// `g_troopStrengthWeight` (`0x004D4B98`) — **eleven** entries, not seven.
-///
-/// `Army_StrengthScore` and `Battle_InitArmies` stop at the seven men types;
-/// `Skirmish_FillArmies` runs the whole width, so a skirmish's strength counts
-/// the four engines at 100, 100, 100 and 150. **[V]**, read out of the exe;
-/// `l2_kingdom::unit::TROOP_STRENGTH_WEIGHT` is the first seven of it.
-pub const STRENGTH_WEIGHT: [i32; 11] = [2, 16, 8, 13, 9, 13, 22, 100, 100, 100, 150];
+/// `g_troopStrengthWeight` (`0x004D4B98`), all eleven: `Skirmish_FillArmies` (`0x0042BF46`) counts the engines.
+pub use l2_kingdom::unit::TROOP_STRENGTH_WEIGHT as STRENGTH_WEIGHT;
 
 /// `DAT_004D4B58` — a per-row flag `FUN_0043D929` (`00430000.c:7950`) copies
 /// into `DAT_0057C910` (the surface-5 diagonal cost flag `Path_BuildStepCost`
@@ -61,7 +56,7 @@ pub const CASTLE_LEVEL: [u8; 15] = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 /// same row in place of its `g_castleLevel >= 3` guard once `DAT_0057A0F0` is
 /// up. **[V]** from `Lords2.exe` at `0x004D4B18` (file offset `0xD2D18`): 1 at
 /// rows 5, 6 and 9…13, where `docs/symbols.md` 0x00496B9F names 5, 6 and 9
-/// only. Nothing of ours reads it yet.
+/// only. Nothing of ours reads it: C329.
 pub const CASTLE_DRAWBRIDGE: [bool; 15] = [
     false, false, false, false, false, true, true, false, false, true, true, true, true, true,
     false,

@@ -222,7 +222,13 @@ impl Machine {
                     false
                 }
                 None => {
-                    self.stack.truncate(depth);
+                    // [D] #453: setup page 3 has no map below it; push one for the battle's end to return to.
+                    if self.stack.iter().any(|s| s.id() == ScreenId::Campaign) {
+                        self.stack.truncate(depth);
+                    } else {
+                        self.stack.truncate(depth + 1);
+                        self.stack.push(ScreenId::Campaign.build());
+                    }
                     self.stack.push(id.build());
                     true
                 }

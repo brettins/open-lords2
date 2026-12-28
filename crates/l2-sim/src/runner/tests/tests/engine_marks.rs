@@ -15,7 +15,8 @@ fn marked(r: &BattleRunner, x: u8, y: u8) -> bool {
 }
 
 /// BattleUnit_Create 0x00480662 00480000.c:228 FUN_0049207E; Path_BuildTerrainTemplate 0x00471C1F
-/// reads `0x10` only. Ablation: the `mark_engine` in `raise`, or `impassable` in `rebuild_blocked`.
+/// reads `0x10` and `0x40`, not `0x80`. Ablation: the `mark_engine` in `raise`, or
+/// `impassable` in `rebuild_blocked`.
 #[test]
 fn a_raised_engine_marks_its_three_by_three_and_not_the_path_map() {
     let (mut r, _, (x, y)) = with_engine();

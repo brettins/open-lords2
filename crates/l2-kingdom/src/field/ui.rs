@@ -68,15 +68,12 @@ pub fn set_type(
         on,
         crate::labour::FARM_GROUP_DIVISOR,
     );
-    let owner = counties[county].owner;
-    let neutral = crate::realm::Realm::new();
     for _ in 0..2 {
         crate::labour::allocate(&mut counties[county]);
-        let share = crate::industry::weapon_shares(tables, counties, county_count, owner);
-        let realm = realms.get(owner as usize).unwrap_or(&neutral);
-        let c = &mut counties[county];
-        herd_update_crowding(tables, c, map);
-        refresh_estimates(c, map, season_next, tables, advanced_farming, realm, share, quirks);
+        herd_update_crowding(tables, &mut counties[county], map);
+        crate::labour::estimate(
+            tables, counties, county_count, realms, map, county, season_next, advanced_farming, quirks,
+        );
     }
     Ok(())
 }
@@ -93,7 +90,7 @@ pub fn refresh_estimates(
     quirks: Quirks,
 ) {
     use crate::county::LABOUR_NO_FLOOR;
-    use crate::tables::{JOB_CATTLE_FARMING, JOB_FIELD_RECLAMATION, JOB_GRAIN_FARMING};
+    use crate::tables::JOB_FIELD_RECLAMATION;
 
     recount(county, map);
 
@@ -103,51 +100,9 @@ pub fn refresh_estimates(
     // `docs/decisions.md` C129.
     crate::land::reclaim_preview(tables, county, map);
 
-    if let Some(grain) =
-        crate::land::grain_labour_estimate(tables, county, season_next, advanced_farming, quirks)
-    {
-        county.labour_wanted[JOB_GRAIN_FARMING] = grain.wanted;
-        county.labour_useful[JOB_GRAIN_FARMING] = grain.useful;
-    }
-    // **`Grain_LabourEstimate`'s tail, which is one function in the original and
-    // two here.** The estimate above is its search loop; this is what it writes
-    // afterwards — the sowing
-    // change the sidebar's grain row draws. It runs unconditionally because the
-    // original's `+0x22C = 0` is *outside* the `popBand` guard, so an empty
-// county forecasts nothing.
-    //
-    // `docs/decisions.md` C123.
-    crate::land::grain_preview(tables, county, season_next, advanced_farming, quirks);
-    if county.pop_band != 0 {
-        // **Both words of labour record 1.** `Herd_LabourEstimate` writes the
-        // break-even staffing to `+0xD4` and the growth-maximising one to
-        // `+0xD8` out of one loop; ours took only the second for a long time,
-        // so the milkmaid count never went red however far the herd was from
-        // being tended. `docs/decisions.md` C187.
-        let herd = crate::land::herd_labour_estimate(tables, county, season_next.index());
-        county.labour_wanted[JOB_CATTLE_FARMING] = herd.wanted;
-        county.labour_useful[JOB_CATTLE_FARMING] = herd.useful;
-    }
-    // A player: *"I right now have −11 cattle. If I move it so the people are
-    // eating cattle, it still says −11 cattle in the sidebar."* He is right, and
-    // the number itself
-    // `L2.eng` 77/28 *"Overall change"*, and named `herdChangeFromFarming`
-    // after 77/7 until this was read) is
-    // `(births − deaths) − herdEaten`
-    // is what misleads. What was wrong is *when it is computed*.
-    //
-    // `Herd_LabourEstimate` (`0x0044DD4D`) is one function: a search loop that
-    // fills the cattle ceiling, then a tail that re-runs `Herd_BirthsAndDeaths`
-    // at the **actual** staffing and writes the three forecast fields. The
-    // original calls it from **both** `Herd_SeasonTick`'s last line and
-    // `County_RefreshEstimates` — so every control that reallocates labour or
-    // re-applies the ration moves the forecast. We had the loop here and the
-    // tail in `herd_season_tick` alone, so the number only moved once a season.
-    //
-    // That is the third time this exact split has bitten: the loop is the part
-    // that looks like the function
-    // reads. `docs/decisions.md` C128.
-    crate::land::herd_preview(tables, county, season_next.index());
+    // `docs/decisions.md` C123, C128, C187: the forecasts move with every reallocation.
+    crate::land::grain_estimate(tables, county, season_next, advanced_farming, quirks);
+    crate::land::herd_estimate(tables, county, season_next.index());
 
     for c in crate::tables::INDUSTRY_ESTIMATE_ORDER {
         // **`Industry_LabourEstimate`, loop and tail.** The tail is one

@@ -40,7 +40,7 @@ fn burning_a_dwelling_burns_the_plot_and_takes_a_quarter_of_the_people() {
     assert_eq!(s.dwelling_burnt, Some(1));
     assert_eq!(m.terrain_at(11, 10), terrain::DWELLING_BURNT);
     assert_eq!(counties[1].population, 300);
-    assert_eq!(s.offence.map(|o| o.amount), Some(DWELLING_BURN_OFFENCE));
+    assert_eq!(s.offence.map(|o| o.amount), Some(crate::diplomacy::offence::DWELLING));
 }
 
 #[test]

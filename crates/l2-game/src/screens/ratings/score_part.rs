@@ -1,20 +1,26 @@
 #![allow(unused_imports)]
 use super::*;
 use super::render::*;
+use l2_kingdom::math::pct_of;
+use l2_kingdom::unit::TROOP_STRENGTH_WEIGHT;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, Face, Pen};
 
 impl Snapshot {
+    pub fn of(troops: [i32; COLUMNS]) -> Snapshot {
+        Snapshot { troops, men: troops.iter().sum() }
+    }
+
     pub fn strength(&self) -> i32 {
-        self.troops.iter().zip(STRENGTH_WEIGHT).map(|(n, w)| n * w).sum()
+        self.troops.iter().zip(TROOP_STRENGTH_WEIGHT).map(|(n, w)| n * w).sum()
     }
 }
 
-/// **`DAT_0056D5CC`, the skirmish opponent's realm**, written only by
-/// `Skirmish_Setup` (`0x0042B7F7`): `g_localPlayer == 1 ? 2 : 1`. **[V]**, the
-/// one write in the binary.
+/// **`DAT_0056D5CC`, the skirmish opponent's realm**, written by
+/// `Skirmish_Setup` (`0x0042B7F7`): `g_localPlayer == 1 ? 2 : 1`. **[V]** `Save_Read`
+/// (block 215) and the network reads (e.g. `00440000.c:576`) also write it; our skirmishes are local, C245.
 pub fn skirmish_opponent(local: u8) -> u8 {
     if local == 1 {
         2
@@ -37,14 +43,6 @@ impl Default for Ratings {
             ending: Ending::Fought,
             realms: (1, skirmish_opponent(1)),
         }
-    }
-}
-
-fn pct_of(a: i32, b: i32) -> i32 {
-    if b == 0 {
-        0
-    } else {
-        a * 100 / b
     }
 }
 

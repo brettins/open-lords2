@@ -42,20 +42,7 @@ impl World<'_> {
         if self.field.surface.is_empty() {
             return None;
         }
-        let mut best: Option<(i32, i32, i32)> = None;
-        for cy in (y - radius).max(0)..=(y + radius).min(DIM as i32 - 1) {
-            for cx in (x - radius).max(0)..=(x + radius).min(DIM as i32 - 1) {
-                if !keep(cx, cy) {
-                    continue;
-                }
-                let (dx, dy) = ((cx - x).abs(), (cy - y).abs());
-                let d = if manhattan { dx + dy } else { dx.min(dy) };
-                if best.is_none_or(|(b, _, _)| d <= b) {
-                    best = Some((d, cx, cy));
-                }
-            }
-        }
-        best.map(|(_, cx, cy)| (cx, cy))
+        nearest_in_box(x, y, radius, manhattan, keep)
     }
 
     pub(super) fn nearest_surface_from_box_corner(
@@ -167,4 +154,26 @@ impl World<'_> {
     }
 }
 
-
+/// The scan `Siege_FindCellSurface4` (`0x00496566`) and `Siege_FindCellSurface2` (`0x00496768`) share: row by row over the box, the last of equals wins. `[V]`
+pub(crate) fn nearest_in_box(
+    x: i32,
+    y: i32,
+    radius: i32,
+    manhattan: bool,
+    keep: impl Fn(i32, i32) -> bool,
+) -> Option<(i32, i32)> {
+    let mut best: Option<(i32, i32, i32)> = None;
+    for cy in (y - radius).max(0)..=(y + radius).min(DIM as i32 - 1) {
+        for cx in (x - radius).max(0)..=(x + radius).min(DIM as i32 - 1) {
+            if !keep(cx, cy) {
+                continue;
+            }
+            let (dx, dy) = ((cx - x).abs(), (cy - y).abs());
+            let d = if manhattan { dx + dy } else { dx.min(dy) };
+            if best.is_none_or(|(b, _, _)| d <= b) {
+                best = Some((d, cx, cy));
+            }
+        }
+    }
+    best.map(|(_, cx, cy)| (cx, cy))
+}

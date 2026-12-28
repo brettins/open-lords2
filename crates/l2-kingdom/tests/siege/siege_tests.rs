@@ -148,8 +148,9 @@ fn the_castle_bonus_for_a_palisade_is_the_only_one_that_reproduces_the_aftermath
         let mut counties: [l2_kingdom::County; l2_kingdom::MAX_COUNTIES] =
             core::array::from_fn(|_| l2_kingdom::County::new());
         l2_kingdom::station::restore(&mut counties, &mut units, &[(defender, BESIEGED_COUNTY as u8)]).unwrap();
+        let mut bands = l2_kingdom::mercenary::MercenaryBands::none();
         let verdict =
-            battle::auto_resolve(&mut units, attacker, defender, Some(level)).unwrap();
+            battle::auto_resolve(&mut units, &mut bands, attacker, defender, Some(level)).unwrap();
         let left = units.get(defender).unwrap();
         if !verdict.attacker_won && left.troops.to_vec() == expected && left.men == survivor.men {
             agreed.push(level);
