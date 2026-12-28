@@ -716,8 +716,11 @@ else if (realm[unit.owner].ally == county.owner)   county.friendlyTroops += unit
 else                                               county.enemyTroops    += unit.men
 ```
 
-then re-runs `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` for every county. Called from `Army_Create`, `Unit_EnterCounty`
-and the garrison path — whenever the distribution changes. [D]
+then re-runs `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` for every county. Its callers are
+`Army_Create`, `Army_Tick` and `PeasantMob_Tick` on a border crossing, `Army_GarrisonApply`, `Garrison_Eject`
+(`0x00437535`), `Unit_Free` (`0x0046F0A9`: an army destroyed or merged away, a transport delivered or taken, a mob under
+30 men) and `Season_Advance`. [V] `Army_Split` (`0x00437FD7`) is not one. [V]
+(`docs/decisions.md` C338.) `PeasantMob_Tick` counts before it writes the mob's county byte (`docs/bugs.md` B339).
 
 Realm `+0x81` as an alliance flag is **[I]**: it is read here as "an ally's troops eat as
 friendlies", and the diplomacy layer was not traced.
@@ -2220,7 +2223,9 @@ uses in the other direction — and returns the men to the county's population, 
 states the rule itself: `L2.eng` **145**, *"Your army must disband to its county of origin. If
 you no longer rule the county, the army must then disband inside a county that you do rule."*
 `Panel_DisbandButton` implements exactly that, clause for clause, and refuses with 145 when
-neither holds. [V]
+neither holds. [V] The refusal is the button's alone: `Army_Disband` makes the same choice without
+it, the home county, else the county stood in, whoever owns it, and `Ai_MissionJoinGarrison` calls it unchecked
+(`004a0000.c:2580`). [V] #463.
 `Army_Disband` runs `County_RefreshEstimates` once before `Army_Destroy`, then `Labour_Allocate`, `Ration_Apply` and
 `County_RefreshEstimates` twice, so the men are dealt jobs at once. [V] C331.
 

@@ -2,6 +2,7 @@
 //! [`LINE_MAX`] bytes; after `OK` the connection carries the game's own bytes.
 
 use std::io::{self, ErrorKind, Read, Write};
+use std::net::IpAddr;
 
 /// 32 symbols, 5 bits each: no `0`/`O`, no `1`/`I` (C254).
 pub const ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -9,8 +10,9 @@ pub const CODE_LEN: usize = 6;
 pub const TOKEN_LEN: usize = 8;
 pub const LINE_MAX: usize = 64;
 pub const VERSION: u32 = 1;
-/// At most this many live codes (C254).
-pub const MAX_CODES: usize = 256;
+/// A PROXY protocol v1 line, its `\r\n` included, is at most 107 bytes (haproxy
+/// `proxy-protocol.txt` §2.1).
+pub const PROXY_LINE_MAX: usize = 107;
 /// At most this many joiners waiting on one code: the game seats 5 (C254).
 pub const MAX_WAITING: usize = 4;
 
@@ -69,6 +71,20 @@ pub fn parse_request(line: &str) -> Option<Request> {
     words.next().is_none().then_some(request)
 }
 
+/// The client a PROXY protocol v1 line names (`proxy-protocol.txt` §2.1), which
+/// fly.io's `proxy_proto` handler sends first (#14). `None` for `UNKNOWN` too:
+/// a client nobody can name cannot be counted.
+pub fn parse_proxy(line: &str) -> Option<IpAddr> {
+    let mut words = line.split(' ');
+    if words.next() != Some("PROXY") {
+        return None;
+    }
+    let family = words.next()?;
+    let client: IpAddr = words.next()?.parse().ok()?;
+    let known = matches!((family, client), ("TCP4", IpAddr::V4(_)) | ("TCP6", IpAddr::V6(_)));
+    (known && words.count() == 3).then_some(client)
+}
+
 pub fn parse_answer(line: &str) -> Option<Answer> {
     let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
     Some(match verb {
@@ -110,7 +126,11 @@ impl Request {
 /// One byte at a time: the bytes after `OK`'s `\n` are the game's (C254).
 /// Over [`LINE_MAX`] without a `\n` is `InvalidData` (C254: a 64-byte line limit).
 pub fn read_line(from: &mut impl Read) -> io::Result<String> {
-    let mut line = Vec::with_capacity(LINE_MAX);
+    read_line_within(from, LINE_MAX)
+}
+
+pub fn read_line_within(from: &mut impl Read, max: usize) -> io::Result<String> {
+    let mut line = Vec::with_capacity(max);
     let mut byte = [0u8; 1];
     loop {
         match from.read(&mut byte) {
@@ -120,8 +140,8 @@ pub fn read_line(from: &mut impl Read) -> io::Result<String> {
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
             Err(e) => return Err(e),
         }
-        if line.len() >= LINE_MAX {
-            return Err(io::Error::new(ErrorKind::InvalidData, "line over 64 bytes"));
+        if line.len() >= max {
+            return Err(io::Error::new(ErrorKind::InvalidData, "line too long"));
         }
     }
     if line.last() == Some(&b'\r') {

@@ -77,7 +77,7 @@ impl SetupScreen {
         ctx.assets.shell.battles.at(self.skirmish.kind, row)
     }
 
-    /// **`FUN_0042B9C4`'s two non-castle arms** (`00420000.c:4608-4619`):
+    /// **`FUN_0042B9C4`'s two non-castle arms** (`00420000.c:4612-4632`):
     /// category 3 raises `Battlefield_BuildFromSkr` (`0x0047B8B2`) on the
     /// chosen file's layer `DAT_0056D590`, and 0 and 1 raise
     /// `Battlefield_BuildRandom` on `batfiel2.pl8`.

@@ -330,9 +330,10 @@ mod tests {
         assert_eq!(disband_county(&counties, &units, id), None);
         assert_eq!(
             disband(T, &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, 0, &CampaignMap::empty(), R),
-            Err(DisbandRefusal::NowhereToGo),
+            Some((2, 100)),
+            "Army_Disband (0x00438681) refuses nothing",
         );
-        assert!(units.get(id).is_some(), "a refused disband changes nothing");
+        assert!(units.get(id).is_none());
     }
 
     #[test]

@@ -1,5 +1,5 @@
 use super::*;
-use l2_kingdom::conquest::{reach_castle_building, CastleArrival};
+use l2_kingdom::conquest::{reach_castle_building, CastleArrival, Restore};
 use l2_kingdom::map::{flags, index, terrain, MAP_TILES};
 use l2_kingdom::station;
 use l2_kingdom::unit::{TroopType, Unit, UnitKind};
@@ -42,7 +42,7 @@ fn arrive(quirks: Quirks, besieged: bool) -> (CastleArrival, usize, usize, Kingd
     let Kingdom { tables, counties, realms, campaign, season, .. } = &mut k;
     let arrival = reach_castle_building(
         tables, &campaign.map, counties, realms, &mut campaign.units, &mut campaign.names,
-        &mut campaign.mercenaries, a, 1, *season, 0, quirks,
+        &mut campaign.mercenaries, a, 1, *season, 0, Restore { quirks, ..Restore::NEUTRAL },
     );
     (arrival, g, a, k)
 }

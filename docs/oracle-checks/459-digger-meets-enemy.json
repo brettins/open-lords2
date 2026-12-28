@@ -1,0 +1,7 @@
+{ "reviewed": "7297f5b7da5781b99c057e978079653f4233c3ac",
+  "date": "2026-12-27",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 288, "address": "0x0048F1DD", "verdict": "mismatch", "note": "trigger, older than this branch: adjacent_enemy tests no elevation, map edge or +0x18D and skips engines; Melee_AdjacentEnemyDir 0x004972F9 (00490000.c:2959-2965) tests the first three and does not skip engines" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 394, "address": "0x00483FE1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 73, "address": "0x0048F1DD", "verdict": "match", "note": "" }
+  ] }

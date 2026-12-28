@@ -2,6 +2,8 @@
 //! for byte. The game runs it once at start and keeps the processor's path on any difference.
 
 use super::{Card, Shot};
+#[cfg(test)]
+use super::used;
 use l2_view::Canvas;
 use pixels::wgpu;
 
@@ -68,6 +70,18 @@ fn pattern() -> (Canvas, l2_formats::Palette) {
     (c, palette)
 }
 
+type Rects<'a> = &'a [(i32, i32, i32, i32)];
+
+/// #298: new bytes in both planes of [`pattern`]'s frame, in use only in these rectangles.
+fn part(c: &mut Canvas, seed: &mut u32, sharp: Rects, fine: Rects) {
+    let (s, f) = (c.sharp.as_mut().unwrap(), c.fine.as_mut().unwrap());
+    s.hi.iter_mut().chain(&mut f.plane.pixels).for_each(|p| *p = lcg(seed));
+    s.on.fill(false);
+    f.on.fill(false);
+    sharp.iter().for_each(|r| c.sharp_claim(r.0, r.1, r.2, r.3));
+    fine.iter().for_each(|r| c.fine_claim(l2_view::canvas::Clip::new(r.0, r.1, r.2, r.3)));
+}
+
 /// What the processor's path shows for `shot`: `Machine::present`'s picture.
 fn expected(shot: &Shot) -> Vec<u8> {
     let (c, k) = (shot.canvas, shot.k as usize);
@@ -83,29 +97,40 @@ fn expected(shot: &Shot) -> Vec<u8> {
     rgba
 }
 
+fn shows(card: &mut Card, device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, shot: &Shot) -> bool {
+    let target = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("l2_card_check"),
+        size: wgpu::Extent3d {
+            width: shot.canvas.width as u32 * shot.k,
+            height: shot.canvas.height as u32 * shot.k,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    card.upload(device, queue, shot);
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("l2_card_check") });
+    card.draw(&mut encoder, &target.create_view(&wgpu::TextureViewDescriptor::default()));
+    queue.submit(Some(encoder.finish()));
+    read_back(device, queue, &target).is_some_and(|got| got == expected(shot))
+}
+
 /// The card, when it shows [`pattern`] as the processor does at every scale tried.
 fn agreeing(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Option<Card> {
     let mut card = Card::new(device, format)?;
-    let (canvas, palette) = pattern();
+    let (mut canvas, palette) = pattern();
     let same = (1..=6).all(|k| {
         let shot = Shot { canvas: &canvas, palette: &palette, k, origin: (0, 0), shown: (2, 45) };
-        let target = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("l2_card_check"),
-            size: wgpu::Extent3d { width: canvas.width as u32 * k, height: canvas.height as u32 * k, depth_or_array_layers: 1 },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format,
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
-        });
-        card.upload(device, queue, &shot);
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("l2_card_check") });
-        card.draw(&mut encoder, &target.create_view(&wgpu::TextureViewDescriptor::default()));
-        queue.submit(Some(encoder.finish()));
-        read_back(device, queue, &target).is_some_and(|got| got == expected(&shot))
+        shows(&mut card, device, queue, format, &shot)
     });
-    same.then_some(card)
+    // #298: `pattern` goes up whole; the game's copies can be parts of a plane.
+    part(&mut canvas, &mut 0x298, &[(5, 3, 9, 5)], &[(2, 8, 31, 20)]);
+    let shot = Shot { canvas: &canvas, palette: &palette, k: 3, origin: (0, 0), shown: (0, 48) };
+    (same && shows(&mut card, device, queue, format, &shot)).then_some(card)
 }
 
 /// The card's path, when this device shows the pattern right; else why not.
@@ -152,5 +177,81 @@ mod tests {
             assert!(checked(&device, &queue, format).is_ok(), "{format:?}");
         }
         assert!(checked(&device, &queue, F::Rgba16Float).is_err(), "a target it cannot write bytes to");
+    }
+
+    /// #298: one card, the blocks in use moving, shrinking and vanishing between frames, and the
+    /// planes' bytes new each time. Ablation, run: `x0` or `y0` left out of `write_rect`'s
+    /// offset; `min(x0)` or `max(x1)` left out of `used`: the test fails.
+    #[test]
+    fn the_blocks_in_use_reach_the_card_wherever_they_move() {
+        let Some((device, queue)) = device() else {
+            l2_testkit::skip!("no graphics adapter");
+        };
+        let format = wgpu::TextureFormat::Rgba8Unorm;
+        let mut card = Card::new(&device, format).unwrap();
+        let (mut c, palette) = pattern();
+        let mut seed = 0x298;
+        let frames: [(Rects, Rects); 6] = [
+            (&[(0, 0, 48, 32)], &[]),
+            (&[(5, 3, 9, 5), (2, 7, 31, 8), (40, 30, 48, 32)], &[(0, 0, 48, 32)]),
+            (&[(6, 4, 8, 6)], &[(11, 2, 37, 29)]),
+            (&[], &[(47, 31, 48, 32)]),
+            (&[(0, 0, 1, 1), (47, 31, 48, 32)], &[(0, 9, 3, 10), (30, 20, 33, 21)]),
+            (&[], &[]),
+        ];
+        for (n, (sharp, fine)) in frames.into_iter().enumerate() {
+            part(&mut c, &mut seed, sharp, fine);
+            let shot = Shot { canvas: &c, palette: &palette, k: 3, origin: (0, 0), shown: (0, 48) };
+            assert!(shows(&mut card, &device, &queue, format, &shot), "frame {n}");
+        }
+    }
+
+    /// #298. Ablation, run: `used` returning the whole plane, or `GAP` one more or one less.
+    #[test]
+    fn only_the_blocks_in_use_go_up() {
+        let mut on = vec![false; 10 * 40];
+        assert!(used(&on, 10).is_empty());
+        for (x, y) in [(3, 2), (5, 3), (1, 12), (7, 22)] {
+            on[y * 10 + x] = true;
+        }
+        assert_eq!(used(&on, 10), [(1, 2, 6, 13), (7, 22, 8, 23)], "8 unused rows join, 9 split");
+    }
+
+    /// #298: `cargo test --release -p l2-game --bin l2-game upload_time -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "a timing, for a person to read"]
+    fn upload_time() {
+        let Some((device, queue)) = device() else {
+            l2_testkit::skip!("no graphics adapter");
+        };
+        let mut card = Card::new(&device, wgpu::TextureFormat::Rgba8Unorm).unwrap();
+        let mut c = Canvas::new(960, 480);
+        c.enable_sharp();
+        c.fine_plane();
+        let palette = pattern().1;
+        for (name, text, field) in [
+            ("neither", (0, 0, 0, 0), (0, 0, 0, 0)),
+            ("text", (320, 180, 640, 300), (0, 0, 0, 0)),
+            ("field", (0, 0, 0, 0), (0, 0, 960, 400)),
+            ("text and field", (320, 180, 640, 300), (0, 0, 960, 400)),
+            ("text everywhere", (0, 0, 960, 480), (0, 0, 0, 0)),
+        ] {
+            c.clear(0);
+            c.sharp_claim(text.0, text.1, text.2, text.3);
+            c.fine_claim(l2_view::canvas::Clip::new(field.0, field.1, field.2, field.3));
+            let shot = Shot { canvas: &c, palette: &palette, k: 4, origin: (0, 0), shown: (0, 960) };
+            let mut ms: Vec<f64> = (0..400)
+                .map(|_| {
+                    let t = std::time::Instant::now();
+                    card.upload(&device, &queue, &shot);
+                    let took = t.elapsed().as_secs_f64() * 1e3;
+                    queue.submit(None);
+                    device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None }).unwrap();
+                    took
+                })
+                .collect();
+            ms.sort_by(f64::total_cmp);
+            println!("{name}: median {:.3} ms, mean {:.3} ms", ms[200], ms.iter().sum::<f64>() / 400.0);
+        }
     }
 }
