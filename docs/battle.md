@@ -2858,6 +2858,10 @@ human's man and `0x50` for an AI's, tested `threshold < counter`, so 101 frames 
 against 81. Fifteen loads is 1515 frames against 1215 — an AI fills a ditch a quarter faster than
 a person does.
 
+`Moat_Fill` (`0x0047DD86`) ends with a sweep over the field: every cell still surface 2 gets a new
+frame from its eight neighbours, out of `0x004D7610` (`00470000.c:5903-5917`). The table's variant
+counters (byte `+0x0B`) are not reset first, so open water changes variant on each fill.
+
 `DAT_00553FE4` is the flag that puts a figure in state 9, and **it is the unit's ordered
 destination and not the figure's slot**. `Formation_RectIsClear` caches
 sent at the ditch has *every* figure enter state 9 while walking to a **dry** slot beside
