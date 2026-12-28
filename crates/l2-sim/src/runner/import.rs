@@ -53,6 +53,7 @@ impl BattleRunner {
                 (f.x, f.y) = (i16_at(r, 0x20) as u8, i16_at(r, 0x22) as u8);
                 f.target = (i16_at(r, 0x24) as u8, i16_at(r, 0x26) as u8);
                 f.facing = r[0x18] & 7;
+                // drawn by `FUN_004BE4DF`, 004b0000.c:9094 [V]
                 if f.troop == Troop::Knights {
                     f.horse_frame = r[0x11];
                 }

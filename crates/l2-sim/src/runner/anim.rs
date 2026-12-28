@@ -99,7 +99,8 @@ impl BattleRunner {
                 f.phase = 0;
             }
             // `00480000.c:2761-2768`: the knight arm's horse `+0x11` is
-            // `|dirc| * 6 + animPhase >> 2`, read after the step at `2756`.
+            // `|dirc| * 6 + animPhase >> 2`, read after the step at `2756`. `[D]` on a new facing's first
+            // tick: ours turns him before the march, `BattleMan_StateWalk` after it (`1357`-`1358`, `6585`).
             if f.troop.index() == 6 {
                 f.horse_frame = (f.facing % 8) * HORSE_POSES + (f.phase >> 2);
             }

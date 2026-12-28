@@ -1,0 +1,18 @@
+{ "reviewed": "d83d6de840492c73e3513278f1fb490ce7cb974f",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-net/src/pct.rs", "line": 7, "address": "0x00404DC1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/castle/tables_part.rs", "line": 51, "address": "0x0047C4BA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/terrain/builder.rs", "line": 297, "address": "0x0047B8B2", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/terrain/field.rs", "line": 119, "address": "0x0047AAA3", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/ai/types.rs", "line": 83, "address": "0x0047B8B2", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 71, "address": "0x004872AE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 403, "address": "0x0048F1DD", "verdict": "match", "note": "refused step: horse and rider both back on the old dirc, as 00480000.c:1359-1360 with dirc written only at :6585" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 104, "address": "0x00486D83", "verdict": "mismatch", "note": "formula matches; on the tick a step is taken move_into marches after facing is set, where Anim_Walk (00480000.c:1357) runs before BattleMan_Step writes dirc (:6585), so horse and rider turn one tick early" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 141, "address": "0x00486249", "verdict": "departure", "note": "[D] in the code: dirc is not rotated over DAT_004D9C30 before the horse is written" },
+    { "file": "crates/l2-sim/src/runner/raise.rs", "line": 160, "address": "0x0046E4C8", "verdict": "departure", "note": "[D] in the code, reason now right: the slot holds 0 from BattleMan_Clear until the first Anim_Stand" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 29, "address": "0x00487CE4", "verdict": "mismatch", "note": "stepping.rs:82 stands the horse at the end of the killing tick; BattleMan_StateDead does it at the man's next dispatch (00480000.c:1335), a tick later unless his slot follows the killer's; unlabelled" },
+    { "file": "crates/l2-view/src/scene/render.rs", "line": 147, "address": "0x004BE4DF", "verdict": "match", "note": "drawn as stored, and import.rs:57 now reads +0x11 for a knight from an original save, with no address cited there" },
+    { "file": "crates/l2-kingdom/src/battle/settlement.rs", "line": 93, "address": "0x004AAD07", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_page.rs", "line": 33, "address": "0x00421005", "verdict": "match", "note": "" }
+  ] }

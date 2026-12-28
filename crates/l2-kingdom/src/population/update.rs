@@ -94,7 +94,7 @@ pub fn update_one(t: &Tables, county: &mut County, season: Season, quirks: Quirk
     county.births = births;
     county.deaths = deaths;
     county.pop_band = county.compute_pop_band();
-    // `PctOf`, `00440000.c:7378`-`7383` [V]
+    // `PctOf` (`0x00404DC1`), `00440000.c:7378`-`7383` [V]
     county.pop_change_pct = pct_of((county.population - county.pop_last).abs(), county.pop_last);
     county.change_reason = change_reason(county);
 }

@@ -79,6 +79,8 @@ impl BattleRunner {
                     self.occupant[cell] = None;
                 }
                 self.fighters[i].anim = Motion::Dying;
+                // `[D]` ours stands him down as the killing tick ends; `BattleMan_StateDead` (`0x004830E9`,
+                // `00480000.c:1335`) does it at his next dispatch, up to a tick later.
                 self.fighters[i].still_horse();
                 self.fighters[i].phase = 0;
                 self.fighters[i].path.clear();
