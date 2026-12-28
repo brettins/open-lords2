@@ -202,7 +202,7 @@ fn an_order_elsewhere_forgets_the_engine_he_was_pointed_at() {
     assert!(!pointed(&r));
 }
 
-/// A bowman's `target` is his own pick (`Missile_FindTarget`, `0x004956CC`). Ablation: the `WEAPON_CLASS` test in `may_reach_engine`.
+/// A bowman's `target` may be his own pick (`Missile_FindTarget`, `0x004956CC`). Ablation: the `WEAPON_CLASS` test in `may_reach_engine`.
 #[test]
 fn a_bowman_sent_past_the_engine_he_was_shooting_walks_round_it() {
     let (mut r, e, man) = sent_at(Troop::BatteringRams, true);
@@ -223,7 +223,7 @@ fn an_idle_man_beside_an_engine_fights_it() {
     assert!(!r.is_alive(e));
 }
 
-/// One level up he sees no engine beside him; the original drives over him (`FUN_00491B1F`, `00490000.c:876`).
+/// A man one level above the engine finds no enemy beside him; the original drives onto him (`FUN_00491B1F`, `00490000.c:876`).
 /// Ablation: the `may_be_stopped_by` arm in `engine_move`; the ram stands still for good.
 #[test]
 fn a_man_in_an_engines_way_fights_it_from_another_level() {
@@ -234,4 +234,21 @@ fn a_man_in_an_engines_way_fights_it_from_another_level() {
     r.fighters[e].target = (30, 45);
     run(&mut r, 4000, e, man);
     assert!(!r.is_alive(e));
+}
+
+/// Ablation: the state test in `may_be_stopped_by`; the ram takes the swordsman out of the pikeman's duel.
+#[test]
+fn an_engine_waits_for_a_man_in_a_duel_with_another() {
+    let foes = [(Troop::BatteringRams, 1), (Troop::Pikemen, 1)];
+    let mut r = BattleRunner::deploy(blank_field(), &foes, &[(Troop::Swordsmen, 1)]);
+    r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, false);
+    let (e, pike, man) = (of(&r, Troop::BatteringRams), of(&r, Troop::Pikemen), of(&r, Troop::Swordsmen));
+    move_engine(&mut r, e, 30, 30);
+    place(&mut r, man, 30, 31);
+    place(&mut r, pike, 31, 31);
+    r.fighters[e].target = (30, 45);
+    let (sword, pike) = (r.fighters[man].sim, r.fighters[pike].sim);
+    r.sim.engage(sword, pike);
+    r.step_one(e);
+    assert_eq!(r.sim.figures[sword].opponent, Some(pike));
 }

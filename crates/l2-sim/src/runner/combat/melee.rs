@@ -33,6 +33,18 @@ impl BattleRunner {
         best.map(|(_, j)| j)
     }
 
+    /// Man `i` meets `other`: `BattleMan_Step` (`0x0048F1DD`) calls `BattleUnit_JoinMelee` for his unit, and for the other's with
+    /// `both` (`00480000.c:6489`). [D] ours, C354, B340 fixed: not over an engine, which free pursuit never picks.
+    pub(crate) fn contact(&mut self, i: usize, other: usize, both: bool) {
+        if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) && fire::is_engine(self.fighters[other].troop) {
+            return;
+        }
+        self.join_melee(self.unit_of(i));
+        if both {
+            self.join_melee(self.unit_of(other));
+        }
+    }
+
     /// `BattleUnit_JoinMelee`: contact drops the rest of an AI unit into free
     /// pursuit. **[D]** `docs/battle-ai.md` §4.2 — skipped for a human unit, a
     /// missile unit, or a unit holding an order lock, which is the single
@@ -79,12 +91,7 @@ impl BattleRunner {
         if !fighting {
             self.fighters[other].drop_route();
         }
-        let ua = self.unit_of(i);
-        self.join_melee(ua);
-        if !fighting {
-            let ub = self.unit_of(other);
-            self.join_melee(ub);
-        }
+        self.contact(i, other, !fighting);
         self.sim.engage_stepped(a, b);
         if near {
             self.aim_at_water(i);

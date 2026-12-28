@@ -1,12 +1,21 @@
 //! B340 fixed under Modern controls (C354): the orders an Enhanced player gives at an enemy's ram.
 
-use super::modern_tests::{duel, men, put, ME};
+use super::modern_tests::{duel, men, put, states, ME};
 use super::*;
 use l2_net::Quirk;
 
 /// `n` units of swordsmen, and the first of the foe's rams.
 fn at_a_ram(n: usize) -> (BattleRunner, Vec<usize>, usize) {
-    let mut r = duel(&[(Troop::Swordsmen, 16)], &[(Troop::BatteringRams, 1)]);
+    at_a_ram_with(n, 0)
+}
+
+fn at_a_ram_with(n: usize, foot: u16) -> (BattleRunner, Vec<usize>, usize) {
+    let mut r = duel(&[(Troop::Swordsmen, 16)], &[(Troop::BatteringRams, 1), (Troop::Peasants, foot)]);
+    for unit in 1..=MAX_UNITS {
+        if r.members(unit).first().is_some_and(|&m| r.fighters[m].troop == Troop::Peasants) {
+            put(&mut r, unit, 5 + 5 * unit as u8, 72);
+        }
+    }
     r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, false);
     let ram = r.fighters.iter().position(|f| f.troop == Troop::BatteringRams).unwrap();
     let mut units: Vec<usize> = (1..=MAX_UNITS).filter(|&u| r.units.get(u).owner == ME).collect();
@@ -35,7 +44,27 @@ fn an_attack_move_at_a_ram_breaks_it() {
     }
 }
 
-/// Ablation: `engine` in `group_dests`; each unit keeps its offset from the ram and stops beside it.
+/// A ram on its way to the far side, with foot of its own standing far off or with none. Ablation: the engine test in `contact`
+/// (the men beside him are sent after the foot), or `incoming > 0` in `melee::tick` (the ram's blow of 0 counts as a hit).
+#[test]
+fn an_attack_move_at_a_driving_ram_breaks_it() {
+    for foot in [0, 16] {
+        for verb in [Verb::Move, Verb::AttackMove] {
+            let (mut r, units, ram) = at_a_ram_with(1, foot);
+            let (at, his) = ((r.fighters[ram].x, r.fighters[ram].y), r.unit_of(ram));
+            r.order_unit(his, at.0, 60);
+            r.command(ME, &men(&r, &units), verb, at, Some(ram), false).expect("the order is taken");
+            for _ in 0..3_000 {
+                r.run(1);
+                let loose = states(&r, units[0]).contains(&State::Chasing);
+                assert!(!(loose && r.is_alive(ram)), "{verb:?}, {foot} foot: sent off the ram at {}", r.tick);
+            }
+            assert!(!r.is_alive(ram), "{verb:?}, {foot} foot");
+        }
+    }
+}
+
+/// Ablation: `engine` in `group_dests`; each unit keeps its offset from the ram and stops to one side of it.
 #[test]
 fn two_units_pointed_at_one_ram_break_it() {
     for verb in [Verb::Move, Verb::AttackMove] {

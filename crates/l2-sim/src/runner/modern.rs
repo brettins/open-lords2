@@ -321,7 +321,7 @@ impl BattleRunner {
         self.keep_men_on_the_flag();
     }
 
-    /// [D] ours, C354, B340 fixed: `Order_ChargeNearest` (`0x0048C8AF`) never picks an engine and would take these men off it.
+    /// [D] ours, C354, B340 fixed: `Order_ChargeNearest` (`0x0048C8AF`) never picks an engine and would take men off the one they are fighting.
     fn fights_engines_alone(&self, unit: usize) -> bool {
         !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
             && self.members(unit).into_iter().all(|m| {

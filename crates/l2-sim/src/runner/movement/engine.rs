@@ -157,7 +157,7 @@ impl BattleRunner {
             self.occupant[dst] = None;
         }
         if let Some(o) = self.occupant[dst] {
-            // [D] C354, B340 fixed: an enemy man in its way fights it, whatever he was doing; parked, it would stay for good.
+            // [D] C354, B340 fixed: an enemy man in its way who is in no duel fights it; parked, it would stay for good.
             // `FUN_00491B1F` (`0x00491B1F`, `00490000.c:876`) moves the engine onto him
             let o = o as usize;
             if self.may_be_stopped_by(i, o) {
@@ -177,5 +177,6 @@ impl BattleRunner {
         !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
             && !self.fighters[o].troop.is_siege()
             && owner(o) != owner(i)
+            && self.sim.figures[self.fighters[o].sim].state != State::Melee
     }
 }
