@@ -227,17 +227,22 @@ mod tests {
         );
     }
 
+    /// `Path_Search` (`0x0047095E`), `Path_LineIsClear` (`0x004710F2`) and `Path_Extract` (`0x00472392`) have no arm for level 5
+    /// `[V]`. Ablation: `|| self.elevation[to] == 5` in `step_allowed`.
     #[test]
-    fn a_cliff_cannot_be_climbed_but_level_five_can() {
+    fn a_cliff_cannot_be_climbed_and_neither_can_level_five() {
+        [4, 5].into_iter().for_each(goes_round);
+    }
+
+    fn goes_round(level: u8) {
         let mut g = Grid::open();
         for y in 0..DIM as u8 {
             if y != 40 {
-                g.set_elevation(Pos::new(20, y), 4); // two levels up from 0
+                g.set_elevation(Pos::new(20, y), level);
             }
         }
         let (start, dest) = (Pos::new(5, 10), Pos::new(35, 10));
         assert!(!g.line_is_clear(start, dest), "a cliff blocks line of sight");
-
         let s = search(&g, start, dest);
         assert_eq!(s.outcome, Outcome::Found);
         let path = extract(&g, &s, start, dest);
