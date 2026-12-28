@@ -90,7 +90,7 @@ fn an_ai_army_that_reaches_a_castle_lays_siege_and_orders_its_engines() {
             CASTLE_COUNTY,
             1,
             0,
-            l2_kingdom::Quirks::FAITHFUL,
+            l2_kingdom::conquest::Restore::NEUTRAL,
         );
         assert!(matches!(arrival, CastleArrival::Siege(Ok(()))), "lord {lord}: {arrival:?}");
 
@@ -124,7 +124,7 @@ fn an_ai_besieging_a_stone_castle_builds_its_way_to_an_assault() {
         CASTLE_COUNTY,
         3,
         0,
-        l2_kingdom::Quirks::FAITHFUL,
+        l2_kingdom::conquest::Restore::NEUTRAL,
     );
     assert!(matches!(arrival, CastleArrival::Siege(Ok(()))));
 

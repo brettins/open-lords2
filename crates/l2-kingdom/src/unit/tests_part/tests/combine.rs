@@ -15,7 +15,7 @@ fn the_absorbed_army_is_destroyed_and_its_name_given_back() {
     let b = units.spawn(army(1, 100)).unwrap();
     units.get_mut(b).unwrap().name_index = names.pick(1);
     let taken = names.counters(1)[units.get(b).unwrap().name_index as usize];
-    combine(T, &mut counties, &mut units, &mut realms, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, b, 0, l2_net::Quirks::FAITHFUL).unwrap();
+    combine(T, &mut counties, &mut units, &mut realms, &mut names, &mut crate::mercenary::MercenaryBands::none(), a, b, 0, crate::conquest::Restore::NEUTRAL).unwrap();
     assert!(units.get(b).is_none());
     assert_eq!(names.counters(1)[0], taken - 1, "Army_Destroy's `+0x2D + nameIndex` decrement");
 }
@@ -32,7 +32,7 @@ fn a_besieger_merged_into_another_army_keeps_the_siege() {
     let from = units.spawn(army(1, 300)).unwrap();
     units.get_mut(from).unwrap().besieging_county = 4;
     units.get_mut(g).unwrap().besieged_by = from as u8;
-    combine(T, &mut counties, &mut units, &mut realms, &mut names, &mut crate::mercenary::MercenaryBands::none(), into, from, 0, l2_net::Quirks::FAITHFUL).unwrap();
+    combine(T, &mut counties, &mut units, &mut realms, &mut names, &mut crate::mercenary::MercenaryBands::none(), into, from, 0, crate::conquest::Restore::NEUTRAL).unwrap();
     assert_eq!(units.get(g).unwrap().besieged_by as usize, into);
     start_phase(&counties, &mut units);
     assert_eq!(units.get(into).unwrap().besieging_county, 4, "still besieging");
@@ -50,7 +50,7 @@ fn a_merge_adds_the_siege_engine_records() {
     units.get_mut(into).unwrap().besieging_county = 4;
     units.get_mut(into).unwrap().engines[0] = EngineBuild { ordered: 1, percent: 0, work_done: 50 };
     units.get_mut(from).unwrap().engines[0] = EngineBuild { ordered: 1, percent: 0, work_done: 30 };
-    combine(T, &mut counties, &mut units, &mut realms, &mut names, &mut crate::mercenary::MercenaryBands::none(), into, from, 0, l2_net::Quirks::FAITHFUL).unwrap();
+    combine(T, &mut counties, &mut units, &mut realms, &mut names, &mut crate::mercenary::MercenaryBands::none(), into, from, 0, crate::conquest::Restore::NEUTRAL).unwrap();
     let u = units.get(into).unwrap();
     assert_eq!((u.engines[0].ordered, u.engines[0].work_done), (2, 80));
     assert!(u.siege_seasons_left > 0, "the build time was recomputed for the merged men");
@@ -69,7 +69,7 @@ fn a_destroyed_army_frees_its_band_for_hire() {
     let mut b = bands.band_raw(1);
     b.hired_by = a as u16;
     bands.set_band_raw(1, b);
-    destroy(T, &mut units, &mut counties, &mut realms, &mut names, &mut bands, a, 0);
+    destroy(T, &mut units, &mut counties, &mut realms, &mut names, &mut bands, a, 0, crate::conquest::Restore::NEUTRAL);
     assert!(bands.band_raw(1).is_available(), "the band walks the map again");
 }
 
@@ -86,6 +86,6 @@ fn a_destroyed_army_leaves_its_countys_troop_count() {
     units.recount_county_troops(&mut counties, &realms);
     assert_eq!(counties[1].friendly_troops, 400);
     let mut bands = crate::mercenary::MercenaryBands::none();
-    destroy(T, &mut units, &mut counties, &mut realms, &mut names, &mut bands, a, 0);
+    destroy(T, &mut units, &mut counties, &mut realms, &mut names, &mut bands, a, 0, crate::conquest::Restore::NEUTRAL);
     assert_eq!(counties[1].friendly_troops, 0);
 }

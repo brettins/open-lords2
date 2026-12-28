@@ -125,7 +125,7 @@ fn a_county_going_independent_keeps_what_it_ate_last_season() {
 
 /// `Army_RecountCountyTroops` (`0x004AD6C0`, `004a0000.c:5649-5653`) runs `Ration_Apply(c, g_seasonNext)` on every county,
 /// so an army raised in autumn holds back the neighbour's seed too. `[V]`
-/// Red when ablated: `recount_troops` in `create_army`, the one in `disband`, or `r.sowing` in place of the next
+/// Red when ablated: `recount_troops` in `create_army`, the one in `unit::destroy`, or `r.sowing` in place of the next
 /// season's in `recount_troops`.
 #[test]
 fn an_army_raised_or_disbanded_in_autumn_holds_back_the_neighbours_seed() {

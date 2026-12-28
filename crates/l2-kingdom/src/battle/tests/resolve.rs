@@ -139,7 +139,7 @@ fn a_winning_attacker_takes_the_county_from_a_marked_defence() {
     assert_eq!(
         counties[2].friendly_troops + counties[2].enemy_troops,
         100,
-        "#293: the dead leave the county's count; ablate `destroy`'s `recount_county_troops` and this fails"
+        "#293: the dead leave the county's count; ablate `destroy`'s `recount_troops` and this fails"
     );
     assert_eq!(
         units.get(a).unwrap().moves_used,

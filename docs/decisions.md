@@ -13298,6 +13298,13 @@ Rejected: painting the band as a border (invented art beside the panel). Tests:
 `a_wide_field_keeps_the_original_window_in_its_middle`; map `a_map_built_again_at_near_scrolls_on_its_first_frame`;
 each ablated.
 
+**C338 — Every troop recount the original makes reruns each county's ration and farm-labour estimates (#461).**
+`Army_RecountCountyTroops` (`0x004AD6C0`) goes on from the count to `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` on every county. Ours now does the same (`labour::recount_troops`) where an army or a mob crosses a border (`Army_Tick`, `00460000.c:4087`; `PeasantMob_Tick`, `:4132`), at `Army_GarrisonApply` (`0x004A79A3`) and `Garrison_Eject` (`0x00437535`), and at `Unit_Free` (`0x0046F0A9`), which `Army_Destroy` (`0x004AA039`) ends in `[V]`. `unit::destroy` runs it, so a merge, a starved, bankrupt or beaten army and a disbanded defence do too. A transport delivered (`0x004296B5`) or taken (`0x004658C1`) is freed by the same function; ours removed it without counting.
+The recount prices the food for `g_seasonNext`. After a battle and after a disbanded defence the original puts `g_season`'s price back with `Panels_RefreshAll` (`0x00448545`; `004a0000.c:4814`, `:4843`) `[V]`. Ours ran only its tax line there (#5); `Kingdom::refresh_panels_all` is the whole of it.
+Correction to C331's count of seven and to #461: a split is not one of the calls. `Army_Split` (`0x00437FD7`), `Unit_Spawn` (`0x0046E1B0`) and `Army_SplitConfirm` (`0x00437AFB`) never call the count `[V]`, so the one in `divide::split` is gone. It shows only when a garrison is split: the men who come out are not counted until the next recount, as in the original.
+Left alone: the two repairs of a loaded save (`station::mend`, `Kingdom::land_stranded_armies`), which the original does not have, still only count. `PeasantMob_Tick` frees a mob under 30 men (`00460000.c:4122`); ours has no such rule yet. `Transport_Deliver` also deals the county's jobs before it frees the cart; ours does not.
+Tests: `units_tick/tests/tests/recount.rs`, `seam/battle.rs` and `defence_sweep.rs`, each ablated.
+
 **C306 — An Options page with rows of ours centres its box on the map area's height.**
 The maintainer, playing the nightly full screen at 3840 × 2160 with Wide screen on: "The menus are
 not vertically centered" (#115). The original places each Options box at a fixed `Ui_DrawBoxStyle1` (`0x004093E0`) y:

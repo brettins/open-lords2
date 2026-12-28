@@ -56,7 +56,7 @@ pub fn combine(
     into: usize,
     from: usize,
     difficulty: u8,
-    quirks: l2_net::Quirks,
+    restore: crate::conquest::Restore,
 ) -> Result<i32, CombineRefusal> {
     l2_net::trace!("call", 0x004AA181, "Army_Combine", into = into as i64, from = from as i64);
     let (a, b) = match (units.get(into), units.get(from)) {
@@ -104,12 +104,12 @@ pub fn combine(
     if besieging != 0 {
         crate::siege::recompute_build_time(units, into);
     }
-    if let Some(m) = absorbed.mercenaries.filter(|_| quirks.is_fixed(l2_net::Quirk::MergeFreesMercenaryBand)) {
+    if let Some(m) = absorbed.mercenaries.filter(|_| restore.quirks.is_fixed(l2_net::Quirk::MergeFreesMercenaryBand)) {
         if let Some(f) = units.get_mut(from) {
             f.mercenaries = None;
         }
         bands.rehire(m.band, into);
     }
-    destroy(t, units, counties, realms, names, bands, from, difficulty);
+    destroy(t, units, counties, realms, names, bands, from, difficulty, restore);
     Ok(men)
 }

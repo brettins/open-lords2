@@ -74,9 +74,7 @@ pub fn disband(
     let men = unit.men;
     let (r, at) = (restore, county as usize);
     crate::labour::estimate(t, counties, r.county_count, realms, map, at, r.season_next, r.advanced_farming, r.quirks);
-    crate::unit::destroy(t, units, counties, realms, names, bands, army, difficulty);
-    // `Army_Destroy` ends its recount with this tail (`004a0000.c:4268`, `00460000.c:9003`); `destroy` only counts. [V]
-    crate::labour::recount_troops(t, units, counties, realms, restore);
+    crate::unit::destroy(t, units, counties, realms, names, bands, army, difficulty, restore);
     for _ in 0..2 {
         crate::labour::redeal(t, counties, realms, map, county as usize, restore);
     }
