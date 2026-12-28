@@ -12738,7 +12738,13 @@ every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414
 and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
 besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), the chosen row in red for the
 arrow keys, and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
-the campaign's. The waiting box (C260) keeps the old frame. Tests: `net_game/leave_box.rs`, each ablated.
+the campaign's. The waiting box (C260) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
+
+**C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
+every name on one line: with two default names it was 275 pixels on a parchment with 256, and with four long ones it ran
+over the side panel in a real five-player game. `[D]` The heading is now "Waiting for a player" or "Waiting for players"; the text under it
+names each and wraps. `screens/choice_box.rs` draws both boxes (C345's list), and the box grows with the text. Three or more
+names read "A, B and C". Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
 Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`

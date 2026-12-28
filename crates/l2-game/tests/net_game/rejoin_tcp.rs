@@ -66,7 +66,8 @@ fn drop_and_rejoin() {
     let mut ctx = Ctx { game: &mut seats[1].game, assets: &assets };
     m.update(&mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::NetWait), "John is shown the wait");
-    assert_eq!(NetWaitScreen::heading(&ctx), "Waiting for Matilda");
+    assert_eq!(NetWaitScreen::heading(&ctx), "Waiting for a player");
+    assert!(NetWaitScreen::text(&ctx).starts_with("Matilda lost the connection."), "{}", NetWaitScreen::text(&ctx));
     kit::shot(&mut m, &ctx, "wait-joiner");
     m.handle(Event::KeyDown(Key::Escape), &mut ctx);
     m.update(&mut ctx);

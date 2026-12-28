@@ -8,7 +8,6 @@ use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::net::AfterHalt;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::leave::line;
 use crate::shell::{self, font, Pen};
 
 const X: i32 = 0xA0;
@@ -72,7 +71,8 @@ fn text(ctx: &Ctx) -> Vec<String> {
 /// The text's lines and the window's height, a whole number of 16-pixel rows.
 fn layout(ctx: &Ctx) -> (Vec<String>, i32) {
     let lines = text(ctx);
-    let body = INSET + 2 * line(ctx) + lines.len() as i32 * line(ctx) + 12 + BUTTON_H + INSET;
+    let step = Pen::for_screen(ctx).line_step();
+    let body = INSET + (2 + lines.len() as i32) * step + 12 + BUTTON_H + INSET;
     (lines, (body + 15) / 16 * 16)
 }
 
@@ -112,10 +112,10 @@ impl Screen for NetHaltScreen {
         p.window(canvas, X, Y, COLS, h / 16, 1);
         let w = COLS * 16;
         p.body_centred(canvas, X, Y + INSET, w, HEADING, font::TEXT);
-        let mut y = Y + INSET + 2 * line(ctx);
+        let mut y = Y + INSET + 2 * p.line_step();
         for l in &lines {
             p.body(canvas, X + INSET, y, l, font::TEXT);
-            y += line(ctx);
+            y += p.line_step();
         }
         let go = if ctx.game.net.room { ROOM } else { LEAVE };
         for (i, (r, label)) in NetHaltScreen::buttons(ctx).iter().zip([ALONE, go]).enumerate() {

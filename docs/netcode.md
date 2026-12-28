@@ -1493,7 +1493,7 @@ play. The original eliminated a departing realm (`Net_OnSessionEvent` `0x0043E6A
 
 **A joiner that drops is waited for.** A connection closed without a goodbye, or silent past
 `TIMEOUT` at the host, pauses the game: the host sends `Away(slot)`, and every seat shows the
-waiting box, *"Waiting for Matilda"* (`ScreenId::NetWait`, held on top of the stack like the
+waiting box, *"Waiting for a player"* over *"Matilda lost the connection."* (`ScreenId::NetWait`, held on top of the stack like the
 stopped box). The host's way on is *Let the computer play*, the same handover as a leave; a
 joiner's is to leave. There is no countdown: the host is there, and a friend whose router
 hiccupped should not come back to find the computer spent their treasury. A seat that goes

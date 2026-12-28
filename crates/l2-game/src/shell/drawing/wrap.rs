@@ -21,7 +21,7 @@ impl<'a> Pen<'a> {
         self.line_step() * self.wrap(s, width).len() as i32
     }
 
-    fn line_step(&self) -> i32 {
+    pub fn line_step(&self) -> i32 {
         self.assets.body.as_ref().map_or(16, |f| f.line)
     }
 
