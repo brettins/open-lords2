@@ -28,6 +28,7 @@ mod band;
 mod marker;
 mod sheets;
 
+mod icon_plates;
 mod plates;
 mod panel;
 mod entities;

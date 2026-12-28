@@ -46,8 +46,9 @@ impl BattleRunner {
         self.size_class
     }
 
-    /// Cell_TryEnter 0x00490A44 00490000.c:286 and FUN_00496155 :2349 refuse `flags & 0x90`; the
-    /// path map holds the `0x10` half, the field the `0x80` an engine moves (#42) [V]
+    /// Cell_TryEnter 0x00490A44 00490000.c:286-309 lets nobody onto `flags & 0x90` (2) or `0x40`
+    /// (0, either side), a raised drawbridge; the path map holds `0x10` and `0x40`, the field the
+    /// `0x80` an engine moves (#42) [V]
     pub(crate) fn no_entry(&self, c: usize) -> bool {
         self.blocked[c] || self.field.cells[c].flags & terrain::flag::BLOCKED != 0
     }

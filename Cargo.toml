@@ -27,6 +27,21 @@ strip = true
 opt-level = 1
 debug = "line-tables-only"
 
+# #231: 4 cores, dependencies built: the workspace compiles in 54 s with these six at level 0,
+# 117 s with all at level 1; the tests run 8 s longer without the install, 24 s longer with it.
+[profile.test.package.l2-game]
+opt-level = 0
+[profile.test.package.l2-mods]
+opt-level = 0
+[profile.test.package.l2-testkit]
+opt-level = 0
+[profile.test.package.l2-scenario]
+opt-level = 0
+[profile.test.package.l2-relay]
+opt-level = 0
+[profile.test.package.l2-formats]
+opt-level = 0
+
 [workspace.package]
 edition = "2021"
 license = "MIT"

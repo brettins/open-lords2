@@ -85,7 +85,7 @@ impl BattleRunner {
             for cy in y0..y1 {
                 for cx in x0..x1 {
                     let i = cy as usize * DIM + cx as usize;
-                    if self.occupant[i].is_none() && !self.no_entry(i) {
+                    if self.occupant[i].is_none() && !self.field.cells[i].impassable() {
                         return Some((cx as u8, cy as u8));
                     }
                 }
