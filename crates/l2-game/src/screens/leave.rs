@@ -195,7 +195,7 @@ impl Screen for LeaveScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let pen = Pen::for_screen(ctx);
         let (x, y, cols, rows) = BOX;
-        pen.window(canvas, x, y, cols, rows, 1);
+        pen.window(canvas, x, y, cols, rows, crate::shell::BOX_SET);
         let mut text_y = HEAD_Y;
         for line in LeaveScreen::lines(ctx) {
             text_y += pen.body_wrapped(canvas, TEXT_X, text_y, TEXT_W, line, font::TEXT);
