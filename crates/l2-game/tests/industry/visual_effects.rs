@@ -192,7 +192,7 @@ fn frame_at(screen: &MapScreen, tile: usize) -> u8 {
 /// weapons, stone) at a season's output below 1 [V].
 const IDLE_FRAME: [u8; 4] = [20, 30, 10, 0];
 
-/// #537. Only `draw` runs after the season: `animate` is off during the fade.
+/// #537.
 /// **Ablation.** Delete `ensure`'s `self.settle_industry(ctx)`.
 #[test]
 fn a_repaired_site_is_drawn_idle_on_the_first_frame_after_the_season() {
@@ -213,7 +213,7 @@ fn a_repaired_site_is_drawn_idle_on_the_first_frame_after_the_season() {
     assert_eq!(frame_at(&screen, tile), IDLE_FRAME[c]);
 }
 
-/// #537. **Ablation.** Delete `output < 1` in `settle_industry` and the producing site fails;
+/// #537. **Ablation.** Delete the `made_nothing` test in `settle_industry` and the producing site fails;
 /// delete the assignment under it and the unproductive one fails.
 #[test]
 fn a_season_without_output_restarts_the_wheel_and_a_productive_one_does_not() {
@@ -236,7 +236,7 @@ fn a_season_without_output_restarts_the_wheel_and_a_productive_one_does_not() {
 
 /// #537. **Ablation.** Drop `ctx.game.worlds` from `industry_slot`.
 #[test]
-fn a_loaded_game_does_not_keep_the_last_games_burnt_site() {
+fn a_loaded_game_does_not_keep_the_last_games_wrecked_site() {
     let (mut game, assets) = world!();
     let (tile, county, c) = *working_sites(&game).first().expect("a working site on the fixture");
     let mut screen = MapScreen::new();

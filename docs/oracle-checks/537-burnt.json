@@ -1,0 +1,8 @@
+{ "reviewed": "aa2943c9447295452dfae5d8143ad459b8a76f51",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/map/terrain.rs", "line": 317, "address": "0x0044EDC2", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/map/terrain.rs", "line": 67, "address": "0x0044E852", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/map/terrain.rs", "line": 312, "address": "0x0044EDC2", "verdict": "mismatch", "note": "Fires on a new turn_count only; FUN_00439CC2 (00430000.c:5386) also writes the idle frame when men are dropped on a running site with output < 1. Marked [D] in the next commit." },
+    { "file": "crates/l2-game/src/screens/map/terrain.rs", "line": 274, "address": "0x004063C1", "verdict": "mismatch", "note": "A loaded world's sites restart at the rest frame; the original draws and steps the frame byte the save holds. No address cited at the line; this one is add_saved_frames'. Marked [D] in the next commit." }
+  ] }
