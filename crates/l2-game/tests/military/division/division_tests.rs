@@ -224,7 +224,7 @@ fn the_division_screen_paints_inside_the_window_the_painter_opens() {
 
     let window = divide::window();
     let (mut inside, mut above) = (0usize, 0usize);
-    for (x, y) in differing(&before, &after) {
+    for (x, y) in before.diff_pixels(&after) {
         if window.contains(x, y) {
             inside += 1;
         } else if y < window.y {
@@ -247,7 +247,7 @@ fn the_levy_window_lifts_off_the_armoury_and_leaves_the_room_behind() {
     let armoury_only = frame(&mut m, &mut g, &a);
 
     let window = army::window(false);
-    let changed = differing(&with_window, &armoury_only);
+    let changed = with_window.diff_pixels(&armoury_only);
     assert!(!changed.is_empty(), "Continue changed nothing at all");
     let outside = changed.iter().filter(|&&(x, y)| !window.contains(x, y)).count();
     let inside = changed.len() - outside;

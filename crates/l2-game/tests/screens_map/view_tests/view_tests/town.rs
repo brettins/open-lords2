@@ -116,14 +116,7 @@ fn the_map_opens_on_the_players_own_county_and_a_raised_army_is_in_shot() {
     let with = draw(&mut screen, &mut game, &assets);
     game.kingdom.campaign.units.remove(id);
     let without = draw(&mut screen, &mut game, &assets);
-    let moved: Vec<(i32, i32)> = with
-        .pixels
-        .iter()
-        .zip(without.pixels.iter())
-        .enumerate()
-        .filter(|(_, (a, b))| a != b)
-        .map(|(i, _)| ((i % with.width) as i32, (i / with.width) as i32))
-        .collect();
+    let moved = with.diff_pixels(&without);
     assert!(!moved.is_empty(), "the army painted nothing at all");
     let frame = (53, 44);
     // `Map_DrawArmies` (`0x00408438`) flies the banner at `(x0 + 0x12, y0 − 0x15)`
@@ -160,14 +153,7 @@ fn the_county_town_flies_its_owners_flag_and_it_waves() {
         r.shield_index = 0;
     }
     let without = draw(&mut screen, &mut game, &assets);
-    let moved: Vec<(i32, i32)> = with
-        .pixels
-        .iter()
-        .zip(without.pixels.iter())
-        .enumerate()
-        .filter(|(_, (a, b))| a != b)
-        .map(|(i, _)| ((i % with.width) as i32, (i / with.width) as i32))
-        .collect();
+    let moved = with.diff_pixels(&without);
     assert!(!moved.is_empty(), "no county on screen flew a flag");
 
     let mut boxes: Vec<(i32, i32)> = Vec::new();

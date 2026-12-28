@@ -181,6 +181,11 @@ impl Canvas {
         self.pixels.iter().zip(other.pixels.iter()).filter(|(a, b)| a != b).count()
     }
 
+    pub fn diff_pixels(&self, other: &Canvas) -> Vec<(i32, i32)> {
+        let differs = |i: &usize| self.pixels[*i] != other.pixels[*i];
+        (0..self.pixels.len()).filter(differs).map(|i| ((i % self.width) as i32, (i / self.width) as i32)).collect()
+    }
+
     pub fn count(&self, index: u8) -> usize {
         self.pixels.iter().filter(|&&p| p == index).count()
     }

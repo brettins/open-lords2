@@ -193,18 +193,6 @@ fn frame(m: &mut Machine, g: &mut Game, a: &Assets) -> l2_view::Canvas {
     c
 }
 
-fn differing(a: &l2_view::Canvas, b: &l2_view::Canvas) -> Vec<(i32, i32)> {
-    let mut out = Vec::new();
-    for y in 0..480usize {
-        for x in 0..640usize {
-            if a.at(x, y) != b.at(x, y) {
-                out.push((x as i32, y as i32));
-            }
-        }
-    }
-    out
-}
-
 fn the_prompt_over(band: bool) -> l2_view::Canvas {
     let (mut g, a, mut m, attacker, _) = a_battle_is_about_to_happen();
     {
