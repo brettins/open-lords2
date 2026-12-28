@@ -297,7 +297,7 @@ impl MapScreen {
         let terrain = ctx.game.kingdom.campaign.map.terrain.get(tile).copied().unwrap_or(0);
         match l2_kingdom::map::industry_state(terrain) {
             Some((_, l2_kingdom::map::SiteState::Wrecked)) => l2_kingdom::map::terrain::INDUSTRY_WRECKED_FRAME[c],
-            _ => campaign::INDUSTRY_FRAMES[c].0,
+            _ => l2_kingdom::map::terrain::INDUSTRY_IDLE_FRAME[c],
         }
     }
 

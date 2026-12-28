@@ -332,8 +332,7 @@ impl Kingdom {
         }
     }
 
-    /// **`Industry_UpdateSiteTile` (`0x0044EDC2`)**, the half of it that is
-    /// terrain.
+    /// **`Industry_UpdateSiteTile` (`0x0044EDC2`)**.
     pub fn update_industry_site(&mut self, county: usize, c: crate::tables::Commodity) {
         let Some(record) = self.counties.get(county).map(|k| k.industry[c.index()]) else {
             return;
@@ -346,6 +345,12 @@ impl Kingdom {
         };
         let base = crate::map::terrain::INDUSTRY_IDLE[c.index()];
         self.campaign.map.terrain[tile] = base + u8::from(record.enabled);
+        // 00440000.c:9657 `if (+0x10 - +0x14 < 1)` [V]. [D] No write on a map without the frame plane (a new game).
+        if record.output < 1 {
+            if let Some(f) = self.campaign.map.frame.get_mut(tile) {
+                *f = crate::map::terrain::INDUSTRY_IDLE_FRAME[c.index()];
+            }
+        }
     }
 
     /// **The farm/industry labour split** — `Labour_SetIndustryShare`
