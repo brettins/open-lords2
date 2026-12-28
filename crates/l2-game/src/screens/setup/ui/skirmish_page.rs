@@ -112,7 +112,7 @@ impl SetupScreen {
         let (left, right) = if s.realm1_defends() { (0x17, 0x18) } else { (0x18, 0x17) };
         pen.eng_centred(canvas, GROUP, left, 0xB, 0x112, 0x78, font::TEXT);
         pen.eng_centred(canvas, GROUP, right, 0x116, 0x112, 0x78, font::TEXT);
-        // `00420000.c:249-255`: plate 0x1D beside 11/0x17, 0x1C beside 11/0x18.
+        // `00420000.c:248-255`: plate 0x1D beside 11/0x17, 0x1C beside 11/0x18.
         let (left, right) = if s.realm1_defends() { (0x1D, 0x1C) } else { (0x1C, 0x1D) };
         self.plate(canvas, pen, left, 0x7F, 0x10C);
         self.plate(canvas, pen, right, 0x18A, 0x10C);
@@ -126,7 +126,7 @@ impl SetupScreen {
         // 11/0x28 off it. `FUN_0043DAF3` is the arm.
         let caption = if s.difficulty[0] == 2 { 0x29 } else { 0x28 };
         pen.eng_centred(canvas, GROUP, caption, 0xA0, 0x1C8, 0x8C, font::TEXT);
-        // The seesaw itself, `00420000.c:265-273`.
+        // The seesaw, `00420000.c:265-273`.
         match s.difficulty[0] {
             3 => self.plate(canvas, pen, 0x1E, 0xC6, 0x16C),
             2 => self.plate(canvas, pen, 0x20, 0xD6, 0x15E),

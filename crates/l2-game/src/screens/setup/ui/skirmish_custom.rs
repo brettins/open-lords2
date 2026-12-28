@@ -88,8 +88,8 @@ impl SetupScreen {
         let (realm1, realm2) = if s.local_realm() == 1 { (mine, theirs) } else { (theirs, mine) };
         let (shield1, shield2) = self.shields(ctx);
         // `Pl8_DrawFrame(g_miscCtySheet, g_realms[n].shieldIndex + 0xD, 0xE6, …)`
-        // at `:337` and `:348`, and `Ui_DrawText(&DAT_00553D80, 0x113, 0x6E)`
-        // and `(&DAT_00553DAC, 0x113, 0x14D)` at `:338` and `:349`.
+        // at `:336` and `:347`, and `Ui_DrawText(&DAT_00553D80, 0x113, 0x6E)`
+        // and `(&DAT_00553DAC, 0x113, 0x14D)` at `:337` and `:348`.
         // `DAT_00553DAC` is `FUN_0042BA40`'s `L2.eng` group 7 name for the opponent's lord.
         self.plate(canvas, pen, shield1 + 0xD, 0xE6, 0x73);
         pen.body(canvas, 0x113, 0x6E, &self.skirmish_name(), font::TEXT);
@@ -108,10 +108,10 @@ impl SetupScreen {
         for (y, diff) in [(0x9C, s.difficulty[0]), (0x17B, s.difficulty[1])] {
             pen.eng_centred(canvas, GROUP, 0x2A + diff as usize, 0x108, y, 0x81, font::TEXT);
         }
-        // `g_realms[DAT_0053EF5C].shieldIndex + 0x12` at `:362` — the marker
-        // that says which of the two stacks is attacking.
-        let attacker = if s.realm1_defends() { shield1 } else { shield2 };
-        self.plate(canvas, pen, attacker + 0x12, 0x114, 0x1AF);
+        // `g_realms[DAT_0053EF5C].shieldIndex + 0x12` at `:361` — the marker
+        // that says which of the two stacks is defending.
+        let defender = if s.realm1_defends() { shield1 } else { shield2 };
+        self.plate(canvas, pen, defender + 0x12, 0x114, 0x1AF);
     }
 
     /// `g_realms[1].shieldIndex` and `g_realms[2].shieldIndex` as `FUN_0042BA40` leaves them for page 12.

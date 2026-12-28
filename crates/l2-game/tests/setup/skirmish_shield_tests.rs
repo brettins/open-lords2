@@ -12,7 +12,7 @@ fn foe_shield_in_battle(s: &mut SetupScreen, game: &mut Game, assets: &Assets) -
     game.kingdom.realms[skirmish_opponent(game.player) as usize].shield_index
 }
 
-/// The four lords against the five shields. Rows 0 to 3 of category 0 are the Baron, the Knight, the
+/// Rows 0 to 3 of category 0 are the Baron, the Knight, the
 /// Countess and the Bishop. Ablation: `foe_shield` without its equality test.
 #[test]
 fn each_lord_has_his_shield_and_the_alternate_when_the_player_holds_it() {
@@ -73,9 +73,9 @@ fn shows(page: &Canvas, assets: &Assets, frame: usize, at: (i32, i32)) -> bool {
     again.pixels == page.pixels
 }
 
-/// `FUN_00420DE4` `00420000.c:337-362`: *Cust.* draws the shields the battle will have, whatever the foe's
+/// `FUN_00420DE4` `00420000.c:336-361`: *Cust.* draws the shields the battle will have, whatever the foe's
 /// realm last held, and the defender's small one. Ablations: the foe's shield from his realm; swap
-/// `shield1` and `shield2` in `attacker`.
+/// `shield1` and `shield2` in `defender`.
 #[test]
 fn the_cust_page_shows_the_shields_the_battle_will_have() {
     let (mut game, assets) = world!();
@@ -93,7 +93,7 @@ fn the_cust_page_shows_the_shields_the_battle_will_have() {
     assert!(shows(&page, &assets, 5 + 0x12, (0x114, 0x1AF)), "the Baron defends");
 }
 
-/// `FUN_004209C1` `00420000.c:249-273`, the page as it opens: role plates, shields and seesaw.
+/// `FUN_004209C1` `00420000.c:248-273`, the page as it opens: role plates, shields and seesaw.
 /// Ablation: any one `plate` call in `paint_skirmish_armies`.
 #[test]
 fn the_page_as_it_opens_shows_the_plates_of_both_sides() {
