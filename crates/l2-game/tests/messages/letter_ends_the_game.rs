@@ -46,27 +46,35 @@ fn a_screen_opened_over_the_defeat_letter_ends_the_game() {
     lost(&m, &g);
 }
 
-/// A network seat's turn clock. Ablation: the `letter_closed` call in `Machine::update_screens`.
+/// The turn clock, on a network seat and in the original's own multiplayer mode. Ablation: the
+/// `letter_closed` call in `Machine::update_screens`, the `dismiss_letter` call in `run_turn_clock`.
 #[test]
 fn the_turn_clock_running_out_over_the_defeat_letter_ends_the_game() {
-    let (mut g, a, mut m) = defeat_open();
-    g.net.lockstep = true;
-    g.kingdom.options.time_limit = 1;
-    for _ in 0..3_000 {
-        let frame = l2_game::turn_clock::Frame::of(&g);
-        g.turn_clock.tick(frame);
-        tick(&mut m, &mut g, &a);
-        if m.top_id() != Some(ScreenId::Message) {
-            break;
-        }
-    }
     let title = ScreenId::Setup(l2_game::screens::setup::SetupPage::Title);
-    assert_eq!(m.ids(), vec![title], "a network game's 0x1C leaves at once (#233)");
-    assert_eq!(g.outcome(), Outcome::Lost);
-    assert!(g.messages.waiting().iter().any(|r| r.group == 194), "the other lord's letter is not shown");
+    for lockstep in [true, false] {
+        let (mut g, a, mut m) = defeat_open();
+        g.net.lockstep = lockstep;
+        g.multiplayer = true;
+        g.kingdom.options.time_limit = 1;
+        for _ in 0..3_000 {
+            if lockstep {
+                let frame = l2_game::turn_clock::Frame::of(&g);
+                g.turn_clock.tick(frame);
+            }
+            tick(&mut m, &mut g, &a);
+            if m.top_id() != Some(ScreenId::Message) {
+                break;
+            }
+        }
+        // #233: a network game's 0x1C leaves at once.
+        assert_eq!(m.ids(), vec![if lockstep { title } else { ScreenId::Conquest }]);
+        assert_eq!(g.outcome(), Outcome::Lost);
+        assert!(g.messages.waiting().iter().any(|r| r.group == 194), "the other lord's letter is not shown");
+    }
 }
 
-/// A season that turns under the letter leaves it up. Ablation: put back an `over` on `Fading`.
+/// A season that turns under the letter leaves it up. Ablation: `Transition::Replace(ScreenId::Conquest)`
+/// from `finish_turn` when the outcome is over.
 #[test]
 fn a_season_under_the_defeat_letter_waits_for_the_player_to_close_it() {
     let (mut g, a, mut m) = defeat_open_in(|g| {

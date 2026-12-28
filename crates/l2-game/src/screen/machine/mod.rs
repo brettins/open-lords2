@@ -12,6 +12,8 @@ mod minimap;
 mod edge;
 #[cfg(test)]
 mod escape_tests;
+#[cfg(test)]
+mod ending_tests;
 
 use super::*;
 

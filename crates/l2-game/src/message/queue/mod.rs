@@ -189,3 +189,12 @@ pub enum Dismissal {
     Nothing,
 }
 
+impl Dismissal {
+    /// `Msg_Dismiss` (`0x00476768`, `00470000.c:2467`): outcome 10 or 11 sets `g_screenId = 0x1C`. [V]
+    /// `None` when the letter did not end the game.
+    pub fn end_screen(self) -> Option<crate::screen::Transition> {
+        matches!(self, Dismissal::GameOver(_))
+            .then_some(crate::screen::Transition::Replace(crate::screen::ScreenId::Conquest))
+    }
+}
+

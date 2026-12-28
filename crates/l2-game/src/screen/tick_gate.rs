@@ -49,19 +49,16 @@ pub fn season_skips_film(ids: &[super::ScreenId], depth: usize) -> Option<crate:
 /// (`00430000.c:6185`), which every arm reaches; the arms differ only in
 /// `Gfx_LoadCountyMode` and `Screen_Draw(1|2)`, no game state [V]. The scroll is
 /// `g_messageGroup`, not a screen [V]; the tip host re-seats from `g_tips` [I].
-///
-/// [D] #496: the film that ends this seat's game and screen `0x1C` stay. `DAT_004E31B0` stops the
-/// ticks under both in the original, so no season turns there, and `Smk_OnFinished` (`0x0042E060`)
-/// leaves the session [V]; a lockstep season does turn.
 pub fn season_keeps(id: super::ScreenId) -> bool {
+    matches!(id, super::ScreenId::Message | super::ScreenId::Tip) || ends_the_game(id)
+}
+
+/// The film that ends this seat's game, and screen `0x1C`. [D] C346: the lockstep world does not
+/// close or cover them. `DAT_004E31B0` stops the original's ticks under both, and `Smk_OnFinished`
+/// (`0x0042E060`) leaves the session [V].
+pub fn ends_the_game(id: super::ScreenId) -> bool {
     use crate::movie::Film;
-    matches!(
-        id,
-        super::ScreenId::Message
-            | super::ScreenId::Tip
-            | super::ScreenId::Conquest
-            | super::ScreenId::Movie(Film::Ending { game_over: true, .. })
-    )
+    matches!(id, super::ScreenId::Conquest | super::ScreenId::Movie(Film::Ending { game_over: true, .. }))
 }
 
 /// Screen_FrameInput 0x0042FF10's force_close: pops what `closed_by_turn_end` names while
@@ -96,7 +93,7 @@ mod tests {
         assert!(withheld(Some(0x22), false, false), "DAT_004E31B0[0x22] = 1 in single player");
     }
 
-    /// FUN_0043AD25 0x0043AD25 writes g_screenId only.
+    /// FUN_0043AD25 0x0043AD25 writes g_screenId only. Ablation: `|| ends_the_game(id)` in `season_keeps`.
     #[test]
     fn the_season_keeps_the_scroll_the_tip_and_the_end_of_the_game() {
         use super::super::ScreenId;

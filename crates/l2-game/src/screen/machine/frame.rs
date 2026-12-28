@@ -118,14 +118,12 @@ impl Machine {
         self.letter_closed(ctx, closed);
     }
 
-    /// `00470000.c:2467`: outcome 10 or 11 sets `g_screenId = 0x1C`, whoever closed the letter. [V] #496
+    /// [`crate::message::Dismissal::end_screen`] at the game's own depth.
     pub(super) fn letter_closed(&mut self, ctx: &mut Ctx, closed: crate::message::Dismissal) {
-        if !matches!(closed, crate::message::Dismissal::GameOver(_)) {
-            return;
-        }
+        let Some(end) = closed.end_screen() else { return };
         let of_a_game = |s: &Box<dyn Screen>| matches!(s.id(), ScreenId::Campaign | ScreenId::Battlefield);
         if let Some(depth) = self.stack.iter().position(of_a_game) {
-            self.apply_in(ctx, depth, Transition::Replace(ScreenId::Conquest));
+            self.apply_in(ctx, depth, end);
         }
     }
 
@@ -150,6 +148,7 @@ impl Machine {
         } else if ctx.game.turn_clock.tick(frame) == crate::turn_clock::Tick::Expired
             && ctx.game.messages.is_open()
         {
+            // [D] C346: `Turn_End` (`0x0043AC23`) would put the map back after an ending letter.
             self.dismiss_letter(ctx);
             self.dirty = true;
         }

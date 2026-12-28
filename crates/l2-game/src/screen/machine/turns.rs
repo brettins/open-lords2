@@ -86,6 +86,7 @@ impl Machine {
         } else {
             // Screen_FrameInput 0x0042FF10 force_close, per seat off the shared clock [I]
             if let Some(closed) = crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen) {
+                // [D] C346: `Turn_Tick` 0x0049A010 calls `Turn_End` 0x0043AC23, which puts the map back.
                 self.letter_closed(ctx, closed);
                 self.dirty = true;
             }
@@ -253,7 +254,9 @@ impl Machine {
                 return false;
             }
         }
-        if t == Transition::Stay {
+        // [D] C346: a lockstep battle's prompt or report does not cover the end of this seat's game.
+        let ending = self.stack[depth + 1..].iter().any(|s| tick_gate::ends_the_game(s.id()));
+        if t == Transition::Stay || ending {
             return false;
         }
         self.apply_in(ctx, depth, t);

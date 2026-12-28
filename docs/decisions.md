@@ -13430,13 +13430,14 @@ Save `VERSION` is not raised: a new state tag was added the same way for the ram
 For men the original cannot tell an attack on the castle from a move: a click makes one order (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`) and a man hits a wall because his next step runs into it (`Cell_TryEnter` `0x00490A44`) `[V]`. Only a catapult differs: sent at a cell of elevation 1 to 3 it stands and fires (`00480000.c:3910-3917`) `[V]`. Classic keeps that. Modern tells them apart by where the order points, at the maintainer's request `[I]` ours: a man sent at a wall, a rampart, a raised drawbridge or the keep keeps hitting; a man sent anywhere else turns to an enemy beside him (`runner/modern_flag.rs`, `docs/battle-controls.md` §3).
 Tests: `runner/modern_castle_tests.rs`, `runner/combat/tests_wall.rs`, `a_bow_unit_held_up_at_a_wall_keeps_its_target`, each ablated.
 
-**C346 — Closing the letter that ended the game always ends it (#496).**
+**C346 — Closing the letter that ended the game always ends the game (#496).**
 In a network game a new season closed the "Defeat!" film early and put the loser back on the map. The next lord's fall then wrote the outcome again, and the loss became "still playing".
-In the original no season turns under that film: `DAT_004E31B0[0x22]` stops the ticks in both modes, and `Smk_OnFinished` (`0x0042E060`) leaves the session when the film ends `[V]`. A network season of ours cannot wait for one seat, so the film and screen `0x1C` now stay up through it `[D]` (`tick_gate::season_keeps`).
-`Msg_Dismiss` (`0x00476768`, `00470000.c:2467`) sets `g_screenId = 0x1C` whoever calls it `[V]`. Three callers of ours dropped that: `Msg_Pump` (`0x00472E46`) under another screen, the turn clock, and End turn. The first two now go to `0x1C`.
-End turn and the clock depart from the original `[D]`: `Turn_End` (`0x0043AC23`) dismisses the letter and then runs `FUN_0043AD25` (`0x0043AD25`), whose `g_screenId = 0` puts the map back `[V]`. The outcome stays set there until a letter closes, and another lord's letter clears it (`00470000.c:2032`), so the loser plays on. Ours ends the game.
+In the original no season turns under that film: `DAT_004E31B0[0x22]` stops the ticks in both modes, and `Smk_OnFinished` (`0x0042E060`) leaves the session when the film ends `[V]`. A network world of ours cannot wait for one seat, so neither a season nor another lord's battle prompt closes or covers the film or screen `0x1C` `[D]` (`tick_gate::ends_the_game`).
+`Msg_Dismiss` (`0x00476768`, `00470000.c:2467`) sets `g_screenId = 0x1C` whoever calls it `[V]`. Three callers of ours dropped that: `Msg_Pump` (`0x00472E46`) under another screen, the turn clock, and End turn. All three now go to `0x1C`.
+End turn and the clock depart from the original `[D]`: `Turn_End` (`0x0043AC23`) dismisses the letter and then, unless this seat's turn has already ended (`aiStep` 999), runs `FUN_0043AD25` (`0x0043AD25`), whose `g_screenId = 0` puts the map back `[V]`. The outcome stays set there until a letter closes, and another lord's letter clears it (`00470000.c:2032`), so the loser plays on. Ours ends the game.
 The end of the season no longer tests the outcome; the original has no such test `[V]`. It had ended the game under a "Defeat!" letter nobody had closed.
-Tests: `messages/letter_ends_the_game.rs`, `net_game/game_over.rs`, each ablated.
+The thumbs on a question and the capture film still drop the end screen. `[I]` No question opens with the outcome decided, except in a game loaded from a save written while the ending was up.
+Tests: `messages/letter_ends_the_game.rs`, `net_game/game_over.rs`, `screen/machine/ending_tests.rs`, `tick_gate.rs`, each ablated.
 
 **C311 — One owner for the castle link; a garrison is never picked, ordered or half-linked.**
 A player's report: units inside a fort's garrison could be selected on the map and shown a march
