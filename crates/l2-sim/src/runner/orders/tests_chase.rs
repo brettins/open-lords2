@@ -171,7 +171,7 @@ fn a_saved_battle_keeps_a_man_whose_chase_is_over() {
 }
 
 /// State 5 looks for no enemy; the enemy's own step brings him in (`BattleMan_Step` `0x0048F1DD`, `00480000.c:6476-6498`).
-/// Ablation: the `State::Standing` arm below the `adjacent_enemy` one in `step_one`.
+/// Ablation: move the `State::Standing` arm below the `adjacent_enemy` block in `step_one`.
 #[test]
 fn a_man_whose_chase_is_over_waits_for_the_enemy_to_strike() {
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Pikemen, 1)]);

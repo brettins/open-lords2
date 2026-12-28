@@ -241,7 +241,7 @@ fn mean_left(rams: u32) -> Option<u32> {
     Some((60..260).step_by(4).map(|swords| one_modern_order_at_the_flag(&sheets, swords, rams)).sum::<u32>() / 50)
 }
 
-/// 82 of 160 left. No ablation fails it: without `self.keep_men_on_the_flag()` in `modern_sweep`, 87 are left.
+/// 82 of 160 left; 87 without `self.keep_men_on_the_flag()` in `modern_sweep`, so this one does not catch its removal.
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();

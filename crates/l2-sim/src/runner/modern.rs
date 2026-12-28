@@ -320,8 +320,8 @@ impl BattleRunner {
         self.keep_men_on_the_flag();
     }
 
-    /// A man's chase is over, no man still chases or fights, and a living enemy is within `radius` cells of the unit.
-    /// `[I]` ours, C352: `nearest_enemy_unit` counts bodies, and `charge_nearest` has no range limit.
+    /// A man's chase is over, no man still chases or fights, and a living enemy man is within `radius` cells of the unit.
+    /// `[I]` ours, C352: `nearest_enemy_unit` counts bodies and engines, and `charge_nearest` goes for a man at any range.
     fn stood_near_an_enemy(&self, unit: usize, radius: i32) -> bool {
         let u = self.units.get(unit);
         let states: Vec<State> = self.members(unit).iter().map(|&m| self.sim.figures[self.fighters[m].sim].state).collect();
@@ -329,7 +329,7 @@ impl BattleRunner {
             && !states.iter().any(|s| matches!(s, State::Chasing | State::Melee | State::AttackingWall(_)))
             && (0..self.fighters.len()).any(|i| {
                 let f = &self.fighters[i];
-                self.is_alive(i) && f.side != u.side && chebyshev(f.x as i16, f.y as i16, u.x as i16, u.y as i16) as i32 <= radius
+                self.is_alive(i) && !f.troop.is_siege() && f.side != u.side && chebyshev(f.x as i16, f.y as i16, u.x as i16, u.y as i16) as i32 <= radius
             })
     }
 
@@ -385,10 +385,10 @@ impl BattleRunner {
                 self.modern.modes[unit].engaged = true;
             }
         // One charge per engagement; the release below ends it. The AI re-charges on its 200-frame
-        // think (00480000.c:4404-4407); this sweep runs every frame. One that has stood down charges again (C352). [I] ours, C272.
+        // think (00480000.c:4404-4407); this sweep runs every frame. A unit `stood_near_an_enemy` charges again (C352). [I] ours, C272.
         } else if (near != 0 || hit || u.in_melee) && (!u.halted || stood) {
             w.charge_nearest(unit);
-            // `Order_ChargeNearest` (`0x0048C8AF`): `onRoute = 0; barred = 0` for each man (`00480000.c:5111`) [V]
+            // `Order_ChargeNearest` (`0x0048C8AF`): `onRoute = 0; barred = 0` for each man (`00480000.c:5111-5112`) [V]
             for m in self.members(unit) {
                 self.fighters[m].drop_route();
                 self.fighters[m].barred = 0;

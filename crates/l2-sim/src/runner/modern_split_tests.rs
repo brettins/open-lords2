@@ -136,12 +136,28 @@ fn two_units_left_standing_side_by_side_fight_on() {
     }
 }
 
-/// `[I]` ours, #497: bodies near are no enemy. Ablation: the distance test out of `stood_near_an_enemy`.
+/// `Order_ChargeNearest` (`0x0048C8AF`, `00480000.c:5111-5112`). Ablations: `drop_route()`, then `barred = 0`, out of `engage`.
+#[test]
+fn a_charge_forgets_each_mans_old_route() {
+    let (mut r, mine, _) = stood_down();
+    let m = r.members(mine)[0];
+    r.fighters[m].path = vec![Pos::new(10, 10)];
+    r.fighters[m].barred = 4;
+    r.engage(mine);
+    assert!(r.fighters[m].path.is_empty());
+    assert_eq!(r.fighters[m].barred, 0);
+}
+
+/// `[I]` ours, #497: bodies and engines near are no enemy man. Ablations: the distance test, then `is_siege`, out of
+/// `stood_near_an_enemy`.
 #[test]
 fn a_unit_standing_among_bodies_does_not_cross_the_map() {
     let (mut r, mine, foe) = stood_down();
     let men = r.members(foe);
-    for &m in &men[..men.len() - 1] {
+    let ram = r.fighters[men[0]].sim;
+    r.fighters[men[0]].troop = Troop::BatteringRams;
+    r.sim.figures[ram].troop = Troop::BatteringRams;
+    for &m in &men[1..men.len() - 1] {
         let sim = r.fighters[m].sim;
         r.sim.figures[sim].state = State::Dead;
         r.sim.figures[sim].men = 0;

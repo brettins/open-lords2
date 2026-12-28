@@ -1,0 +1,15 @@
+{ "reviewed": "1222f8dfa18de74e668809d20217ea441c1c7eff",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 47, "address": "0x00483E55", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 46, "address": "0x00483E55", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 295, "address": "0x004832EA", "verdict": "departure", "note": "C352: a Standing man finishes the crossing he is on; state 5 never steps" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 306, "address": "0x004832EA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 307, "address": "0x004832EA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 308, "address": "0x004832EA", "verdict": "mismatch", "note": "bows and crossbows match; a Standing catapult also shoots, where BattleMan_FireMissile 0x00483337 does nothing for troopType >= 7 (00480000.c:1444). fire_tick is older than this branch" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 173, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 307, "address": "0x0049005F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 389, "address": "0x0048C8AF", "verdict": "departure", "note": "C352, C272: Modern only; a unit that has stood down with a living enemy near charges again" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 393, "address": "0x0048C8AF", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_flag.rs", "line": 48, "address": "0x00489B8D", "verdict": "departure", "note": "C352: Modern only; which man is sent at the flag is ours, a Standing one included" }
+  ] }
