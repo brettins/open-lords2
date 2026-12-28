@@ -2370,7 +2370,7 @@ loaded from a data file.
 | `l2_maps.dat` | the campaign map, county partition, merchant routes ([`maps.md`](formats/maps.md)) |
 | `l2.eng` | all UI text, including the strings that name the enumerations above ([`eng.md`](formats/eng.md)) |
 | `troops.eng`, `troops2.eng`, `troops3.eng`, `battles.eng` | **skirmish only** — see `battle.md` §10 |
-| `castles.dat` | sixteen 12,800-byte castle *plans*, one per county slot. Working state, not rules: `Castles_CreateFile` writes it out zeroed at the start of a new game |
+| `castles.dat` | sixteen 12,800-byte blocks, one per county slot: the frame and flags of the 6,400 cells of the county's damaged castle (`Castle_SaveRuins` `0x004AE968`, `Castle_LoadRuins` `0x004AEA70`; `battle.md` §16.1). Working state, not rules: `Castles_CreateFile` writes it out zeroed at the start of a new game |
 | `lastturn.sav`, `old_turn.sav`, `safeturn.sav`, `net1game.sav`, `testgame.sav` | state snapshots, per §0 |
 | `score.dat`, `l2.ini`, `sierra.ini`, `lords2.inf`, `l2help.hlp` | scores, settings, help |
 
