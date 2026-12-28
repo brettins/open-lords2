@@ -1,0 +1,13 @@
+{ "reviewed": "305c52ac55db2f38be8fd6c83a07930802f8be05",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 148, "address": "0x00497A34", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 169, "address": "0x0042E060", "verdict": "departure", "note": "[D] C342: the original leaves the session when an ending film finishes; ours keeps the connections and opens the room" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 169, "address": "0x004B743B", "verdict": "departure", "note": "[D] C342: the original closes the DirectPlay session or the SIGS game; ours turns the session into the room" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 170, "address": "0x0040E8BB", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 171, "address": "0x00497A34", "verdict": "departure", "note": "[D] C342: title after a film, setup page 4 with the session open without one; ours goes to the room either way" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 225, "address": "0x0042FF10", "verdict": "departure", "note": "[D] #233: net.lockstep beside the Custom test; the single-player arm is unchanged" },
+    { "file": "crates/l2-game/src/screens/leave.rs", "line": 7, "address": "0x0043441C", "verdict": "departure", "note": "[D] C342: the arm for the old Sierra service (DAT_00568464, set at 004b0000.c:5699 and 5732, cleared at 5420 before DirectPlay is chosen) lands on the title page; a DirectPlay yes takes the exit arm. Ours sends the host to the room, a joiner to the title" },
+    { "file": "crates/l2-game/src/screens/confirm.rs", "line": 13, "address": "0x0043441C", "verdict": "departure", "note": "the comment reads the function right (00430000.c:1511-1531) and says what is not built: screen 0x45 and its counter DAT_0053F644; ours quits on the yes" },
+    { "file": "crates/l2-net/src/lobby/again.rs", "line": 2, "address": "0x004B743B", "verdict": "departure", "note": "[D] C342: the original closes the session; ours seats the players again" }
+  ] }

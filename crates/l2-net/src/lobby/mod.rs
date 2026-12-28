@@ -1,4 +1,5 @@
 
+mod again;
 mod lobby;
 mod codec;
 mod resume;
@@ -41,6 +42,10 @@ pub struct Roster {
 impl Roster {
     pub fn slots(&self) -> Vec<PlayerSlot> {
         self.players.iter().map(|p| p.slot).collect()
+    }
+
+    pub fn host(&self) -> Option<&Player> {
+        self.players.iter().find(|p| p.is_host)
     }
 
     pub fn get(&self, slot: PlayerSlot) -> Option<&Player> {

@@ -1,6 +1,8 @@
 //! The lobby over TCP, pumped by the app loop between ticks, never inside one
 //! (`docs/netcode.md` §7, D-5). Ours: the original's DirectPlay lobby is absent.
 
+mod again;
+
 use super::new_game;
 use crate::game::{Assets, Game};
 use l2_kingdom::tables::Tables;
@@ -16,7 +18,7 @@ use super::InstallId;
 use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 /// The client's name for the host's connection.
@@ -41,9 +43,28 @@ pub struct Driver {
     rejoined: Option<Box<Rejoin>>,
     /// `[D]` #123: the host's line for the last join it refused; a join taken clears it.
     turned_away: Option<String>,
+    /// C342: when this client next asks for its seat back; `None` when it is not asking.
+    asking: Option<Instant>,
 }
 
 impl Driver {
+    fn over(transport: Option<TcpTransport>, lobby: Lobby) -> Driver {
+        Driver {
+            transport,
+            connecting: None,
+            lobby,
+            reach: Vec::new(),
+            mapping: None,
+            mapped: None,
+            port: PortMap::Off,
+            relay: None,
+            installs: Vec::new(),
+            rejoined: None,
+            turned_away: None,
+            asking: None,
+        }
+    }
+
     /// Listens on `addr`; the host's own seat is ready from the start.
     pub fn host(
         addr: impl ToSocketAddrs,
@@ -57,31 +78,20 @@ impl Driver {
         let transport = TcpTransport::listen(addr).map_err(|e| e.to_string())?;
         let bound = transport.local_addr();
         let reach = bound.map_or_else(Vec::new, reach_of);
-        let lobby = Lobby::host(hello, name).map_err(|e| e.to_string())?;
-        let lobby = lobby.with_shield(shield).with_unseated_gold(unseated_gold).with_numbered(crate::text::default_name_stem());
-        let lobby = lobby.with_setup(setup.to_vec()).with_fixes(fixes.bits());
-        let mut d = Driver {
-            transport: Some(transport),
-            connecting: None,
-            lobby,
-            reach,
-            mapping: None,
-            mapped: None,
-            port: PortMap::Off,
-            relay: None,
-            installs: Vec::new(),
-            rejoined: None,
-            turned_away: None,
-        };
-        if let Some(bound) = bound.filter(|b| b.ip().is_unspecified()) {
-            let (tx, rx) = mpsc::channel();
-            std::thread::spawn(move || {
-                let _ = tx.send(l2_net::open_port(bound.port()));
-            });
-            d.mapping = Some(rx);
-            d.port = PortMap::Asking;
-        }
+        let lobby = host_lobby(hello, name, shield, setup, unseated_gold, fixes)?;
+        let mut d = Driver { reach, ..Driver::over(Some(transport), lobby) };
+        d.ask_router(bound);
         Ok(d)
+    }
+
+    fn ask_router(&mut self, bound: Option<SocketAddr>) {
+        let Some(bound) = bound.filter(|b| b.ip().is_unspecified()) else { return };
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(l2_net::open_port(bound.port()));
+        });
+        self.mapping = Some(rx);
+        self.port = PortMap::Asking;
     }
 
     /// #300: the host's battlefield zoom (C291) is every seat's.
@@ -133,19 +143,7 @@ impl Driver {
                 _ => connect(&address),
             });
         });
-        Ok(Driver {
-            transport: None,
-            connecting: Some(rx),
-            lobby,
-            reach: Vec::new(),
-            mapping: None,
-            mapped: None,
-            port: PortMap::Off,
-            relay: None,
-            installs: Vec::new(),
-            rejoined: None,
-            turned_away: None,
-        })
+        Ok(Driver { connecting: Some(rx), ..Driver::over(None, lobby) })
     }
 
     /// C260: this install's id; a client's goes out in its `Join` once connected.
@@ -329,14 +327,18 @@ impl Driver {
                 }
             }
         }
-        for peer in transport.take_disconnected() {
-            if self.lobby.role() == Role::Client && peer == HOST {
-                return Err("The host has left the game.".into());
-            }
+        let gone = transport.take_disconnected();
+        // C342: `Live` may have read the disconnect before this driver had the transport.
+        let lost = gone.contains(&HOST) || (self.asking.is_some() && transport.peers().is_empty());
+        if self.lobby.role() == Role::Client && lost {
+            return Err("The host has left the game.".into());
+        }
+        for peer in gone {
             if let LobbyEvent::Left(slot) = self.lobby.peer_left(peer) {
                 self.installs.retain(|&(s, _)| s != slot);
             }
         }
+        self.ask_back();
         self.flush()?;
         Ok(started)
     }
@@ -373,6 +375,20 @@ impl Driver {
         }
         Ok(())
     }
+}
+
+/// The host's room, its own seat in it: a new one, or C342's after a game.
+pub(super) fn host_lobby(
+    hello: Hello,
+    name: &str,
+    shield: u8,
+    setup: &[u8],
+    unseated_gold: i32,
+    fixes: Quirks,
+) -> Result<Lobby, String> {
+    let lobby = Lobby::host(hello, name).map_err(|e| e.to_string())?;
+    let lobby = lobby.with_shield(shield).with_unseated_gold(unseated_gold).with_numbered(crate::text::default_name_stem());
+    Ok(lobby.with_setup(setup.to_vec()).with_fixes(fixes.bits()))
 }
 
 /// The join's thread: resolve, connect, and say why not in the player's terms.

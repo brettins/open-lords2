@@ -14,7 +14,7 @@ fn fixing(bugs: &[Quirk]) -> Quirks {
     q
 }
 
-/// Ablations: `with_fixes` in `Driver::host` (the room's line counts none of the host's);
+/// Ablations: `with_fixes` in `host_lobby` (the room's line counts none of the host's);
 /// `fixes(&start.roster)` in `net::new_game` given the joiner's own set (the worlds'
 /// sets and hashes part); `own_fixes` in `link::started` or in `continue_alone`'s `Link`
 /// (the next game is the host's set); `restore_own` in `end_session`;
@@ -66,6 +66,6 @@ fn two_players_with_different_fixes_join_and_play_the_same_game() {
 
     let host = &mut seats[0];
     host.game.leaving = Some(l2_game::screens::leave::Leaving::Leave);
-    assert!(net::end_session(&mut host.live, &mut host.game));
+    assert!(net::end_session(&mut host.live, &mut host.driver, &mut host.game));
     assert_eq!(host.game.kingdom.options.quirks, hosts, "a host who leaves has its own set, less the online three");
 }

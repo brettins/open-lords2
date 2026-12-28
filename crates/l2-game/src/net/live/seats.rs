@@ -73,7 +73,8 @@ impl Live {
     }
 
     pub(super) fn is_seated(&self, peer: PeerId) -> bool {
-        !self.strangers.contains(&peer) && !self.rejoining.iter().any(|&(p, _)| p == peer)
+        let aside = |v: &[(PeerId, PlayerSlot)]| v.iter().any(|&(p, _)| p == peer);
+        !self.strangers.contains(&peer) && !aside(&self.rejoining) && !aside(&self.resting)
     }
 
     pub(super) fn note_strangers(&mut self) {
@@ -108,7 +109,7 @@ impl Live {
         }
     }
 
-    fn send(&mut self, peer: PeerId, m: &Message) {
+    pub(super) fn send(&mut self, peer: PeerId, m: &Message) {
         let _ = self.transport.send(peer, &Canonical::bytes_of(m));
     }
 
@@ -125,6 +126,7 @@ impl Live {
     pub(super) fn dropped(&mut self, gone: &[PeerId]) {
         self.strangers.retain(|p| !gone.contains(p));
         self.rejoining.retain(|(p, _)| !gone.contains(p));
+        self.resting.retain(|(p, _)| !gone.contains(p));
         if !self.is_host() {
             self.session.halt(HaltReason::Left);
             return;
@@ -204,7 +206,7 @@ impl Live {
 
     /// C260: the host stops expecting `slot` after what it has, tells the others, and
     /// orders the realm to the computer, which every seat runs at one tick.
-    fn to_computer(&mut self, game: &mut Game, slot: PlayerSlot) {
+    pub(super) fn to_computer(&mut self, game: &mut Game, slot: PlayerSlot) {
         let from = self.session.first_missing(slot);
         self.session.retire(slot, from);
         self.send_all(&Message::Retire { slot, from });

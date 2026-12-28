@@ -105,7 +105,7 @@
 //! only sets `g_quitRequest` if the file is *missing*. `Screen_FrameInput`'s
 //! whole `0x45` arm is *any mouse release sets `g_quitRequest = 1`*, so **the
 //! advertisement is the last thing the game shows and a click on it is the
-//! exit.** `[V]` In multiplayer (`DAT_00568464`) it leaves the net game and
+//! exit.** `[V]` On the old Sierra service (`DAT_00568464`) it leaves the net game and
 //! goes to `0x1F` page 1 instead, and *no* to the box restores
 //! `g_screenIdSaved`.
 //!

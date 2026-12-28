@@ -2,6 +2,7 @@
 //! frames (D-5). `docs/netcode.md` §4 (input delay, stalling), §6 (dump, resync,
 //! C256), §8 *A seat that goes* (C260, which replaced C240's halt).
 
+mod again;
 mod seats;
 
 use super::replay::{self, Origin, Recording};
@@ -12,6 +13,7 @@ use l2_net::{
     decode_all, state_hash, Advance, Canonical, Command, Config, DesyncDump, HaltReason, Message,
     Pace, PeerId, PlayerSlot, Resync, Session, Simulation, TcpTransport, Tick, Transport,
 };
+pub use again::Mates;
 pub use seats::name_of;
 use super::words;
 use std::path::PathBuf;
@@ -69,6 +71,8 @@ pub struct Live {
     strangers: Vec<PeerId>,
     /// C260: a dropped player back on a new connection, until the host can seat it.
     rejoining: Vec<(PeerId, PlayerSlot)>,
+    /// C342: joiners whose own game is over, waiting for the room; no tick goes to them.
+    resting: Vec<(PeerId, PlayerSlot)>,
     /// C260: dropped seats the game waits for.
     waiting: Vec<PlayerSlot>,
     /// C262: seats silent past [`QUIET`] whose connection is still open.
@@ -83,14 +87,14 @@ pub struct Live {
 
 impl Live {
     /// Every seat in `game.seats` plays; this peer is `game.net.me`.
-    pub fn new(mut transport: TcpTransport, game: &mut Game, seed: u64) -> Option<Live> {
+    pub fn new(transport: TcpTransport, game: &mut Game, seed: u64) -> Option<Live> {
         let me = game.net.me?;
         let slots: Vec<PlayerSlot> = game.seats.iter().map(|&(s, _)| s).collect();
         game.net.lockstep = true;
         let tables = Canonical::hash_of(&game.kingdom.tables);
         let origin = game.net.origin.as_deref().map(|o| (o.clone(), me, tables));
         let mut malformed = 0;
-        let host = game.net.roster.players.iter().find(|p| p.is_host).map(|p| p.slot);
+        let host = game.net.roster.host().map(|p| p.slot);
         let host = host.or(game.net.hosting.then_some(me));
         let mut session = {
             let sim = Stepper { game, malformed: &mut malformed };
@@ -99,13 +103,14 @@ impl Live {
         if let Some(h) = host.filter(|h| slots.contains(h)) {
             session.set_authority(h);
         }
-        let joined = transport.take_joined();
         let mut live = Live::with(session, transport, malformed, origin);
         live.peers = game.net.seat_peers.clone();
-        // #28: a lobby connection the room never seated is a stranger. `[D]` a world
+        // #28: a connection the room never seated is a stranger, one from an earlier game
+        // of this room too (C342). `[D]` a world
         // built without the lobby (tests) has no seats and binds by first packet.
         if game.net.hosting && !live.peers.is_empty() {
-            live.strangers = joined.into_iter().filter(|p| !live.peers.iter().any(|&(q, _)| q == *p)).collect();
+            let here = live.transport.peers();
+            live.strangers = here.into_iter().filter(|p| !live.peers.iter().any(|&(q, _)| q == *p)).collect();
         }
         Some(live)
     }
@@ -131,6 +136,7 @@ impl Live {
             relay: None,
             strangers: Vec::new(),
             rejoining: Vec::new(),
+            resting: Vec::new(),
             waiting: Vec::new(),
             quiet: Vec::new(),
             refused: Vec::new(),
@@ -276,6 +282,7 @@ impl Live {
             }
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving if self.is_seated(peer) => self.leaving(game, peer),
+            Message::Finished => self.finished(game, peer),
             _ => {}
         }
     }
@@ -405,6 +412,7 @@ impl Live {
                 self.told.take().unwrap_or_else(|| format!("The connection to {host}'s game was lost. To play on together, leave and join it again with the same code or address."))
             }
             HaltReason::Ended => {
+                game.net.room = true;
                 let beaten = words::fallen(game, self.session.authority());
                 hand_to_ai(game);
                 words::ended(&host, beaten)

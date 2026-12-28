@@ -10,9 +10,9 @@
 //! * `Menu_NewGame` (`0x00433DBD`) — `Ui_OpenConfirm(1, 0xA0, 0xA0,
 //!   FUN_00433DEB)`, group 10 index 1, *"Start a new game?"*.
 //!
-//! **What we do not build.** `FUN_0043441C`'s yes, read whole: a network game
-//! is `Net_LeaveGameChecked(); g_screenId = 0x1F; g_setupPage = 1;` — out to
-//! the front end. A single-player game counts `DAT_0053F644` up to three and,
+//! **What we do not build.** `FUN_0043441C`'s yes, read whole: a game on the
+//! old Sierra service (`DAT_00568464`) is `Net_LeaveGameChecked(); g_screenId = 0x1F;
+//! g_setupPage = 1;` — out to the front end. Any other game counts `DAT_0053F644` up to three and,
 //! for each of the first three exits, shows `lom.256` on screen `0x45`
 //! (`FUN_004AF767`) before `g_quitRequest = 1`; the fourth is `g_quitRequest =
 //! 3` with no picture. **Screen `0x45` and its counter are not built** — ours
@@ -230,7 +230,7 @@ impl Screen for ConfirmScreen {
             if fixed {
                 return self.answer(ctx, false);
             }
-            // [V] `FUN_0043441C`'s network arm leaves for setup on Yes only. [D] ours, C257, C316, #355: the leave box
+            // [V] `FUN_0043441C` leaves for setup or quits on Yes only. [D] ours, C257, C316, #355: the leave box
             // goes over the question, where the original's exit box replaces it, so No comes back to it.
             if ctx.game.net.lockstep && self.ask != Ask::Quit {
                 return Transition::Push(ScreenId::Leave);

@@ -1456,7 +1456,8 @@ have enabled.
   or waited for (*A seat that goes*, below); a host that leaves, ends, or goes silent for
   sixty seconds (`net::TIMEOUT`) stops every joiner's game. Each joiner's frozen world gives
   every other seat's realm to the AI (`is_human = false`, which `ai::steps` skips), and the
-  stopped box offers *Continue alone* or *Leave game*. C240's halt on any seat's drop is gone.
+  stopped box offers *Continue alone* and *Leave game*; when the host ended the game, *To the lobby*
+  takes *Leave game*'s place (C342). C240's halt on any seat's drop is gone.
 - **No loading in a network game** (C245). Replacing the world is one
   peer's act, so the save box's Load refuses under `net.lockstep`, and the File menu no
   longer offers Load or New Game (C257). F4's debug `add_hits` is off in a network game; a
@@ -1475,8 +1476,9 @@ original had every seat write its own at one tick instead (net command `0x17`,
 `NetCmd_WriteSaveGame` `0x00442D00`) and resume by every seat reading its own copy (`0x1D`).
 The save records which install played each realm (`Game::owners`, an id each install keeps
 in `prefs.ini`; the host knows every seat's from its `Join`). In game, Quit is *Leave game* for a joiner and *End game for all* for the host
-(with a save first); both close the session through `Live::leave`: a joiner's goodbye
-hands its realm over (C260, below), the host's `Halt(Ended)` stops the others.
+(with a save first). A joiner's goodbye closes its session through `Live::leave` and hands its
+realm over (C260, below); the host's `Halt(Ended)` stops the others, and
+the host's session becomes the room (C342, below).
 
 ### A seat that goes (C260)
 
@@ -1529,6 +1531,18 @@ play on. A joiner's own protocol `Halt` is a lost connection: the host waits, as
 the joiner may rejoin. A tick claiming the host's own seat is refused like one claiming another
 peer's (#28). `[I]` an ack carrying a wrong state hash still forces a resync, as a real divergence
 does: the host cannot tell them apart.
+
+### Back to the room (C342)
+
+**A game that is over becomes the room it came from.** `net::end_session` builds a `Driver` from the
+session's `TcpTransport` and `relay::Host` (`Live::into_room`), so the port, the join code and every
+connection stay. The host's `Lobby::seat_again` seats each player still connected on its old slot,
+name and shield, not ready, and the roster goes out. A joiner sends `Message::Finished` until it reads
+its `Seated`: a host still playing answers `Finished` and gives the realm to the computer, a host in
+the room answers with the seat and the roster. Packets of the ended session still in flight are not
+lobby messages, and the lobby ignores them. The next `Start` carries a seed drawn from the last one.
+A connection that is open but was never seated stays a stranger in the next game too (#28).
+`[V]` After an ending film the original closes the session (`Net_LeaveGame` `0x004B743B`).
 
 ### Continuing a saved game (C263)
 

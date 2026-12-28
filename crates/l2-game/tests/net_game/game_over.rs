@@ -5,14 +5,14 @@ use crate::kit::{self, Seat};
 use crate::seats::assets;
 use l2_game::game::Assets;
 use l2_game::input::Event;
-use l2_game::net::{QUIET, TIMEOUT};
+use l2_game::net::{Phase, QUIET, TIMEOUT};
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::setup::SetupPage;
 use l2_kingdom::ai_army::Mission;
 use l2_kingdom::unit::UnitKind;
 use l2_kingdom::victory::Outcome;
 
-const TITLE: ScreenId = ScreenId::Setup(SetupPage::Title);
+const ROOM: [ScreenId; 2] = [ScreenId::Setup(SetupPage::Title), ScreenId::Lobby];
 const MAX_PASSES: u32 = 6_000;
 
 /// The same edit on both worlds at one tick: every county to realm 1.
@@ -49,11 +49,12 @@ fn keep_the_last_lord_in_play(seats: &mut [Seat]) {
 /// has been up a frame is clicked away.
 fn frame(seat: &mut Seat, m: &mut Machine, assets: &Assets) {
     let was = m.top_id();
-    if seat.live.is_some() && !m.ids().contains(&TITLE) {
+    if seat.live.is_some() && !m.ids().contains(&ScreenId::Lobby) {
         seat.play();
     }
-    if let Some(live) = seat.live.as_mut() {
-        live.pump(&mut seat.game);
+    match seat.live.as_mut() {
+        Some(live) => live.pump(&mut seat.game),
+        None => seat.pump(assets),
     }
     let mut ctx = Ctx { game: &mut seat.game, assets };
     m.update(&mut ctx);
@@ -62,13 +63,13 @@ fn frame(seat: &mut Seat, m: &mut Machine, assets: &Assets) {
         Some(ScreenId::Conquest) => m.handle(Event::Release { x: 320, y: 240 }, &mut ctx),
         _ => {}
     }
-    l2_game::net::end_session(&mut seat.live, &mut seat.game);
+    l2_game::net::end_session(&mut seat.live, &mut seat.driver, &mut seat.game);
 }
 
-/// Frames until `seat`'s screens reach the title page.
-fn to_the_title(seats: &mut [Seat], screens: &mut [Machine], assets: &Assets, seat: usize) {
+/// Frames until `seat`'s screens reach the room.
+fn to_the_room(seats: &mut [Seat], screens: &mut [Machine], assets: &Assets, seat: usize) {
     for _ in 0..MAX_PASSES {
-        if screens[seat].ids().contains(&TITLE) {
+        if screens[seat].ids() == ROOM {
             return;
         }
         for (s, m) in seats.iter_mut().zip(screens.iter_mut()) {
@@ -79,20 +80,27 @@ fn to_the_title(seats: &mut [Seat], screens: &mut [Machine], assets: &Assets, se
     panic!("seat {seat} never left: {:?}, {:?}, halted {:?}", screens[seat].ids(), s.game.outcome(), s.game.net.halted);
 }
 
-/// The seat sits on the title page while nothing more arrives from anyone.
-fn is_out_of_the_game(seat: &mut Seat, m: &mut Machine, assets: &Assets, who: &str) {
+/// #233, C342: the seat waits in the room, past every timeout, with no network box over it.
+fn waits_in_the_room(seats: &mut [Seat], screens: &mut [Machine], assets: &Assets) {
     for _ in 0..QUIET + TIMEOUT + 100 {
-        frame(seat, m, assets);
+        for (s, m) in seats.iter_mut().zip(screens.iter_mut()) {
+            frame(s, m, assets);
+        }
+        assert_eq!(screens[1].ids(), ROOM);
     }
-    assert!(seat.live.is_none(), "{who} is on the title page with its session open");
-    assert!(!seat.game.net.lockstep && seat.game.net.waiting.is_empty() && seat.game.net.halted.is_none());
-    assert_eq!(m.ids(), vec![TITLE], "{who}: a network box over the title page");
+    let net = &seats[1].game.net;
+    assert!(seats[1].live.is_none() && !net.lockstep && net.waiting.is_empty() && net.halted.is_none());
+    assert_eq!(net.back_to.as_deref(), Some("Richard"), "still waiting: the host plays on");
+    assert_eq!(net.phase, Phase::Lobby);
+    kit::shot(&mut screens[1], &Ctx { game: &mut seats[1].game, assets }, "waits");
 }
 
-/// #233. Ablation: `game.leaving` in `conquest::to_title` (the loser sits on
-/// the title page with its session open).
+/// #360, C342. The loser waits for the host's game to end, then both are in the room.
+/// Ablations: `leave::to_room` in `conquest::leave_ending` (each goes to the title page);
+/// the `Finished` arm in `Live::from_joiner` (the host waits for a dropped player);
+/// `chain(&self.resting)` in `Live::into_room` (the loser is never seated).
 #[test]
-fn a_network_game_that_ends_closes_the_session_of_the_seat_it_ended_for() {
+fn a_seat_whose_game_is_over_waits_for_the_others_in_the_room() {
     kit::big_stack(played_out);
 }
 
@@ -104,23 +112,35 @@ fn played_out() {
     keep_the_last_lord_in_play(&mut seats);
     let mut screens = [Machine::new(ScreenId::Campaign), Machine::new(ScreenId::Campaign)];
 
-    to_the_title(&mut seats, &mut screens, &assets, 1);
+    to_the_room(&mut seats, &mut screens, &assets, 1);
     assert_eq!(seats[1].game.outcome(), Outcome::Lost);
     assert_eq!(seats[0].game.outcome(), Outcome::InPlay, "the computer's lord still has an army");
-    is_out_of_the_game(&mut seats[1], &mut screens[1], &assets, "the loser");
-
-    // The host plays on alone, so its world is its own to edit: the last lord's armies change sides.
     let at = seats[0].tick();
+    waits_in_the_room(&mut seats, &mut screens, &assets);
     kit::until(&mut seats[..1], &assets, "the host plays on", |s| s[0].tick() > at + 100);
     assert!(seats[0].game.net.halted.is_none() && seats[0].game.net.waiting.is_empty());
+
+    // The host plays on alone, so its world is its own to edit: the last lord's armies change sides.
     for (_, u) in seats[0].game.kingdom.campaign.units.iter_mut() {
         if u.kind == UnitKind::Army {
             u.owner = 1;
         }
     }
-    to_the_title(&mut seats, &mut screens, &assets, 0);
+    to_the_room(&mut seats, &mut screens, &assets, 0);
     assert_eq!(seats[0].game.outcome(), Outcome::Won);
-    is_out_of_the_game(&mut seats[0], &mut screens[0], &assets, "the winner");
+    for _ in 0..2_000 {
+        if seats[1].game.net.me.is_some() {
+            break;
+        }
+        for (s, m) in seats.iter_mut().zip(screens.iter_mut()) {
+            frame(s, m, &assets);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    for s in &seats {
+        assert_eq!(s.names(), ["Richard", "Matilda"], "one room holds both");
+        assert!(s.live.is_none() && s.game.net.back_to.is_none());
+    }
 }
 
 /// #496: another lord falls in the season that turns under the loser's film. Ablation:

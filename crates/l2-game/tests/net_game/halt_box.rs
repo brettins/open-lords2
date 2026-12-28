@@ -75,8 +75,8 @@ fn stopped_box() {
     assert_eq!(m.top_id(), top, "something replaced the screen the player was answering");
 }
 
-/// mp-seat-polish (3): after the host's *Save, then end*, with a tip up, the title, options
-/// and load pages present in `Gateway.256` on every frame. Ablations: `SetupScreen::palette`
+/// mp-seat-polish (3): after the host's *Save, then end*, with a tip up, the room (C342), then the
+/// title, options and load pages present in their own palettes on every frame. Ablations: `SetupScreen::palette`
 /// returning `None` (the campaign palette, as the one 2026-10-12 shot showed);
 /// `tips.unhost()` in `leave::to_front_end` (a tip host over the title takes every click).
 #[test]
@@ -89,7 +89,7 @@ fn front_end_palette() {
     let _scope = kit::scope("palette");
     let (mut seats, _) = kit::game(&assets, 2);
     let mut m = Machine::new(ScreenId::Campaign);
-    let mut frame = |seats: &mut Vec<kit::Seat>, m: &mut Machine, e: Option<Event>| {
+    let frame = |seats: &mut Vec<kit::Seat>, m: &mut Machine, e: Option<Event>| {
         kit::run(seats, &assets, 1);
         let mut ctx = Ctx { game: &mut seats[0].game, assets: &assets };
         if let Some(e) = e {
@@ -104,32 +104,45 @@ fn front_end_palette() {
     m.push(ScreenId::Leave);
     let end = LeaveScreen::rects(&Ctx { game: &mut seats[0].game, assets: &assets })[0];
     let mut seen = Vec::new();
-    for (x, y) in [(end.x + 4, end.y + 4), (320, 103), (320, 138)] {
-        frame(&mut seats, &mut m, Some(Event::Click { x, y }));
+    let click = |x, y| Event::Click { x, y };
+    for (e, palette) in [
+        (click(end.x + 4, end.y + 4), "Custom.256"),
+        (Event::KeyDown(Key::Escape), "Gateway.256"),
+        (click(320, 103), "Gateway.256"),
+        (click(320, 138), "Gateway.256"),
+    ] {
+        frame(&mut seats, &mut m, Some(e));
         for _ in 0..60 {
             let ids = frame(&mut seats, &mut m, None);
             let shown = (m.palette_name(), m.live_palette().is_some(), m.fade());
-            assert_eq!(shown, (Some("Gateway.256"), false, None), "{ids:?}");
+            assert_eq!(shown, (Some(palette), false, None), "{ids:?}");
             seen.push(ids);
         }
     }
     assert_eq!(seen.last().unwrap(), &vec![ScreenId::Setup(SetupPage::Load)]);
 }
 
-/// Ablation: `Transition::Replace(ScreenId::Setup(SetupPage::Title))` in `answer`.
+/// C342: a host that ended the game is in the room; one that is lost has none. Ablations: the
+/// `net.room` arm in `answer`; `game.net.room = true` in `Live::report`.
 #[test]
-fn leave_game_goes_to_the_title_page() {
-    kit::big_stack(leave_to_title);
+fn the_stopped_boxs_way_out_is_the_room_when_the_host_ended_the_game_else_the_title() {
+    kit::big_stack(way_out);
 }
 
-fn leave_to_title() {
+fn way_out() {
     let Some(mut a) = halted() else { l2_testkit::skip!("no install") };
     let assets = assets().unwrap();
-    let mut m = Machine::new(ScreenId::Campaign);
-    let mut ctx = Ctx { game: &mut a.game, assets: &assets };
-    m.update(&mut ctx);
-    let [_, leave] = NetHaltScreen::buttons(&ctx);
-    m.handle(Event::Click { x: leave.x + 4, y: leave.y + 4 }, &mut ctx);
-    assert_eq!(ctx.game.net.after_halt, Some(AfterHalt::Leave));
-    assert_eq!(m.top_id(), Some(ScreenId::Setup(SetupPage::Title)));
+    let title = ScreenId::Setup(SetupPage::Title);
+    assert!(a.game.net.room, "the host said Ended");
+    for (room, want) in [(false, vec![title]), (true, vec![title, ScreenId::Lobby])] {
+        a.game.net.room = room;
+        a.game.net.after_halt = None;
+        let mut m = Machine::new(ScreenId::Campaign);
+        let mut ctx = Ctx { game: &mut a.game, assets: &assets };
+        m.update(&mut ctx);
+        let [_, out] = NetHaltScreen::buttons(&ctx);
+        m.handle(Event::Click { x: out.x + 4, y: out.y + 4 }, &mut ctx);
+        assert_eq!(ctx.game.net.after_halt, Some(AfterHalt::Leave));
+        assert_eq!(m.ids(), want);
+    }
 }

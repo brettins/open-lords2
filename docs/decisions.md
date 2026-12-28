@@ -12703,8 +12703,8 @@ pause are deferred). Networking is the one area where the original is not the au
 (`NetCmd_WriteSaveGame` `0x00442D00`: deferred action 3, `Save_Write` on every peer at one tick)
 and a load into `0x18`; the front end's resume is `0x1D` (`NetCmd_Read_1D` `0x00443143`), each
 peer reading its own copy by name, then `Net_WaitForPreload` (`0x004ADCF6`).
-`Save_RotateAndWrite` (`0x0049A453`) autosaves on every seat. Quit's yes in a network game is
-`Net_LeaveGameChecked` then setup page 1 (`FUN_0043441C`).
+`Save_RotateAndWrite` (`0x0049A453`) autosaves on every seat. Quit's yes is `Net_LeaveGameChecked`
+then setup page 1 on the old Sierra service only (`DAT_00568464`); over DirectPlay it quits (`FUN_0043441C`).
 **Ours.** (1) Save is in the host's File menu only, and the save box refuses a joiner (`[D]`).
 (2) The host autosaves every season: `net::frame` encodes the world at the tick the season ends
 when `net.hosting` (`Game::season_save`), and the app writes it between ticks
@@ -13686,6 +13686,13 @@ fly.io's raw TCP service hands the app its proxy's address, `172.16.x.x` `[I]`: 
 The global cap stays 256 codes but is derived: 768 connections, a third of them codes, since the smallest game is 3 connections. Each connection is a thread, and Linux gives one user about one thread per 256 KiB of memory, about 900 on the 256 MB machine `[I]`. `--connections` raises it on a larger machine. `tools/relay/load.py` measured 9,000 connections at 179 MB resident and a 74 µs median round trip, on loopback on a 16 GB x86-64 machine.
 `accept` failing for want of a file handle ended the process and every game with it, `thread::spawn` panics when the machine has no thread to give, and the 10 s handshake limit restarted with every byte. #14 fixes all three, and closes a pair silent both ways for an hour, which would otherwise hold its address's places when both ends vanish; a lobby nobody touches for an hour is closed too, since the game sends no ping. Handshake writes time out after 10 s, untested. The first two have no test: they were run once each under `ulimit -n 100` and `ulimit -u 60`, and the relay kept its games and issued codes again afterwards.
 Not done, still open in #14: draining before a redeploy, a second region, a health check and alert, encryption. One address may still use the machine's bandwidth without limit. Tests: `l2-relay/tests/limits.rs`, `l2-relay/src/limits.rs`, each ablated.
+
+**C342 — After a network game the players go back to the room. Ours.** (#360) The maintainer asked for it.
+**What the original does `[V]`:** the end of a win or loss film runs `Smk_OnFinished` (`0x0042E060`), which calls `Net_LeaveGame` (`0x004B743B`, `00420000.c:5688-5689`), so the session closes and the player is on the title page. Only with no film does `App_IdleFrame` (`0x0040E8BB`) take `FUN_00497A34(1)`, setup page 4 with the session open.
+**Ours `[D]`, in Classic and Enhanced alike:** networking is not the original's to decide (`docs/netcode.md`), so there is no switch. A finished game, and the host's *End game for all*, turn the session into the room on the same connections, port and join code. Each player keeps slot, name and shield; joiners are not ready, so *Start game* waits for them. The next game has the last one's map and options and a new seed; after a continued save, the save's map and the host's kept options.
+A joiner whose own game ends first sends `Message::Finished` (protocol 14). The host gives what is left of its realm to the computer, as for a leave (C260), and keeps the connection; the joiner waits on the room page, asking again every 20 s, so a relayed connection is never silent for `l2_relay`'s hour. A joiner stopped by the host's end chooses *Continue alone* or *To the lobby*. *Leave game* and a lost host still go to the title page.
+Not done: the room cannot change the map or options, or remove a player who does not answer; the host leaves and hosts again. A host whose realm falls still ends the game for everyone (C260).
+Code: `net/end.rs`, `net/live/again.rs`, `net/driver/again.rs`, `l2-net/src/lobby/again.rs`. Tests: `net_game` `room_again`, `game_over`, `halt_box`; `l2-net` `lobby/readiness.rs`; each ablated.
 
 **C316 — Escape reproduces the original's lock by default; a switch closes menus and boxes. Ours.**
 Reverses C313's "the lock is not reproduced": the bug-fix switches now exist and Enhanced sets this one (C315). Issues #20, #269.

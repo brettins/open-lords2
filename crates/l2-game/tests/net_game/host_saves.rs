@@ -5,7 +5,7 @@
 use crate::live_tcp::connect;
 use crate::seats::{assets, two_worlds};
 use l2_game::command::{self as cmd, Answer};
-use l2_game::net::{self, InstallId, Live};
+use l2_game::net::{self, Driver, InstallId, Live};
 use l2_game::screens::leave::{save_name, Leaving};
 use l2_game::{saves, turn, Game};
 use l2_kingdom::tables::Tables;
@@ -18,6 +18,7 @@ const MAX_PASSES: u32 = 30_000;
 struct Seat {
     game: Game,
     live: Option<Live>,
+    driver: Option<Driver>,
     idle: u32,
 }
 
@@ -31,7 +32,7 @@ fn seats() -> Option<[Seat; 2]> {
         game.net.me = Some(PlayerSlot::new(i));
         let live = Live::new(t, &mut game, 0xC257).expect("a seat");
         net::own_seat(&mut game);
-        Seat { game, live: Some(live), idle: 0 }
+        Seat { game, live: Some(live), driver: None, idle: 0 }
     };
     Some([make(ga, ta, 0), make(gb, tb, 1)])
 }
@@ -62,7 +63,7 @@ impl Seat {
             live.pump(&mut self.game);
         }
         let joiner_held = !self.game.net.hosting && self.game.season_save.is_some();
-        net::end_session(&mut self.live, &mut self.game);
+        net::end_session(&mut self.live, &mut self.driver, &mut self.game);
         joiner_held
     }
 }
@@ -129,7 +130,7 @@ fn leave_game_closes_the_joiners_session_and_the_computer_takes_its_realm() {
 }
 
 /// *End game for everyone*: the host's session closes and the joiner's stops.
-/// Ablation: `live.take()` in `end_session` left as `as_mut` without `leave`.
+/// Ablation: `send_all(Halt(Ended))` in `Live::into_room`.
 #[test]
 fn end_game_for_everyone_stops_the_joiner() {
     let Some(mut seats) = seats() else { l2_testkit::skip!("no install") };
@@ -138,7 +139,7 @@ fn end_game_for_everyone_stops_the_joiner() {
             s.pass();
         });
     }
-    seats[0].game.leaving = Some(Leaving::EndForEveryone);
+    seats[0].game.leaving = Some(Leaving::ToRoom);
     seats[0].pass();
     assert!(seats[0].live.is_none(), "the host's session closed");
     for _ in 0..2_000 {

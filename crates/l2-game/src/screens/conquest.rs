@@ -67,7 +67,7 @@ use l2_view::Canvas;
 use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
-use crate::screens::leave::Leaving;
+use crate::screens::leave::{self, Leaving};
 use crate::screens::setup::{SetupPage, SetupScreen};
 use crate::victory::ConquestBranch;
 
@@ -146,7 +146,7 @@ impl ConquestScreen {
         let campaign = ctx.game.campaign.clone();
         if campaign.is_complete() {
             // `DAT_005C9274 = 1` (`00420000.c:7531`), so FUN_00497A34 0x00497A34. [V]
-            return to_title(ctx);
+            return leave_ending(ctx);
         }
         // [D] Setup_StartGame 0x004329EC runs on the setup globals the last game left set; ours
         // builds a fresh SetupScreen, so the shield (g_realms[local].shieldIndex) and prefs are re-read.
@@ -165,18 +165,22 @@ impl ConquestScreen {
     }
 }
 
-/// `g_screenId = 0; DAT_005c9274 = 1` (00420000.c:7522, 7530). `[D]` #233: App_IdleFrame
-/// 00400000.c:8173 then runs `FUN_00497A34(1)`, whose multiplayer arm is `g_setupPage = 4`
-/// with the session open and no `Net_LeaveGameChecked` (`0x004B74CE`). Ours goes to the
-/// title and closes the session as the leave box does (C257).
-fn to_title(ctx: &mut Ctx) -> Transition {
-    if ctx.game.net.lockstep {
-        ctx.game.leaving = Some(match ctx.game.net.hosting {
-            true => Leaving::EndForEveryone,
-            false => Leaving::Leave,
-        });
+/// `g_screenId = 0; DAT_005c9274 = 1` (00420000.c:7522, 7530). [V] After a win or loss
+/// film `Smk_OnFinished` 0x0042E060 runs `Net_LeaveGame` 0x004B743B (00420000.c:5688-5689). Its
+/// DirectPlay arm closes the session, so `App_IdleFrame` 0x0040E8BB (00400000.c:8173) runs
+/// `FUN_00497A34(0)`, the title; its `g_sigs` arm sets the title page itself. With no film
+/// (Animations off, or it cannot open) `FUN_00497A34(1)` sets `g_setupPage = 4`, session open.
+/// [D] C342: ours goes to the room, session open, film or no film.
+/// A joiner whose host is lost goes to the title.
+fn leave_ending(ctx: &mut Ctx) -> Transition {
+    let net = &ctx.game.net;
+    if net.lockstep && (net.hosting || net.room || net.halted.is_none()) {
+        return leave::to_room(ctx);
     }
-    crate::screens::leave::to_front_end(ctx)
+    if net.lockstep {
+        ctx.game.leaving = Some(Leaving::Leave);
+    }
+    leave::to_front_end(ctx)
 }
 
 impl Default for ConquestScreen {
@@ -222,7 +226,7 @@ impl Screen for ConquestScreen {
         // frame with `DAT_005C9274 = 1`, so FUN_00497A34 0x00497A34. [V]
         // [D] #233: a network save from before `net::new_game` typed its world leaves the same way.
         if ctx.game.game_type == crate::victory::GameType::Custom || ctx.game.net.lockstep {
-            return to_title(ctx);
+            return leave_ending(ctx);
         }
         Transition::Stay
     }

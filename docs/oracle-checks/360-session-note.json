@@ -1,0 +1,8 @@
+{ "reviewed": "8937b51a36a8d7d8bd75d521ef44314945bd25cf",
+  "date": "2026-12-25",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 169, "address": "0x0042E060", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 169, "address": "0x004B743B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 170, "address": "0x0040E8BB", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 171, "address": "0x00497A34", "verdict": "departure", "note": "[D] #360: with no ending film the original opens setup page 4, session open; ours goes to the title and closes it (C257)" }
+  ] }

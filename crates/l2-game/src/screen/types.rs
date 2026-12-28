@@ -143,6 +143,8 @@ pub enum Transition {
     /// it, because the original has no stack to leave it on: `g_screenId` is one
     /// byte.
     Goto(ScreenId),
+    /// C342 `[D]`: the title page with this over it, and nothing of the game left.
+    OverTitle(ScreenId),
     /// A load: the screens of the game it read, in place of the old game's. `g_battlePhase`
     /// (`0x0057C8FC`) is save block **14** and `g_screenId` (`0x004EAC50`) is in no block, so the original
     /// restores *whether a battle is running* and not *which screen was open*. [V]

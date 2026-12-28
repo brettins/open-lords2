@@ -4,8 +4,10 @@
 //! x 0x90, the three-line shape of `L2.eng` group 48 (*"Exit the game?"* / *"Save the
 //! game and exit ?"* / *"Return to the game ?"*), which no caller reaches. `[D]` the
 //! words are ours: group 48 says "exit", and this ends a game for others too.
-//! `FUN_0043441C`'s network arm, `Net_LeaveGameChecked` then `g_screenId = 0x1F;
-//! g_setupPage = 1`, is where the yes lands: the title page.
+//! `[V]` `FUN_0043441C`'s yes goes to the title page only on the old Sierra service
+//! (`DAT_00568464`: `Net_LeaveGameChecked`, `g_screenId = 0x1F; g_setupPage = 1`); otherwise,
+//! DirectPlay included, it quits. `[D]` a joiner's yes goes to the title page. C342 `[D]`: the
+//! host's goes to the room.
 
 use l2_view::Canvas;
 
@@ -31,7 +33,8 @@ pub(super) fn line(ctx: &Ctx) -> i32 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leaving {
     Leave,
-    EndForEveryone,
+    /// C342: the game is over, or the host ends it for everyone; the session becomes the room.
+    ToRoom,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,7 +76,7 @@ impl LeaveScreen {
 
     pub fn lines(ctx: &Ctx) -> Vec<&'static str> {
         if ctx.game.net.hosting {
-            vec!["End the game for everyone?"]
+            vec!["End the game for everyone?", "You all go back to the lobby."]
         } else {
             vec!["Leave the game?", "The computer will play your realm."]
         }
@@ -92,20 +95,30 @@ impl LeaveScreen {
 
 /// C257's answers; C260's waiting box gives the same ones.
 pub fn carry_out(choice: Choice, ctx: &mut Ctx) -> Transition {
-    let leaving = match choice {
+    match choice {
         Choice::Back => return Transition::Pop,
-        Choice::Leave => Leaving::Leave,
-        Choice::EndWithoutSaving => Leaving::EndForEveryone,
+        Choice::Leave => {
+            ctx.game.leaving = Some(Leaving::Leave);
+            return to_front_end(ctx);
+        }
+        Choice::EndWithoutSaving => {}
         Choice::SaveAndEnd => {
             let name = save_name(ctx.game);
             if let Err(e) = crate::saves::write(&name, ctx.game) {
                 eprintln!("save before ending: {e}");
             }
-            Leaving::EndForEveryone
         }
-    };
-    ctx.game.leaving = Some(leaving);
-    to_front_end(ctx)
+    }
+    to_room(ctx)
+}
+
+/// C342: the room over the title page. `net::end_session` turns the session into it between
+/// ticks; until then the lobby screen must not read `Phase::Started` and open the map.
+pub fn to_room(ctx: &mut Ctx) -> Transition {
+    ctx.game.leaving = Some(Leaving::ToRoom);
+    ctx.game.net.phase = crate::net::Phase::Lobby;
+    to_front_end(ctx);
+    Transition::OverTitle(ScreenId::Lobby)
 }
 
 /// `FUN_0043441C`'s `g_screenId = 0x1F` writes over a tip's `0x27`, so no tip host
