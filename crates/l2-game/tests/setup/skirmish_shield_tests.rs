@@ -59,28 +59,61 @@ fn the_shield_picked_on_page_4_is_the_players_in_a_skirmish() {
     assert_eq!(foe_shield_in_battle(&mut s, &mut game, &assets), 5, "so the Baron takes blue");
 }
 
-/// `FUN_00420DE4` `00420000.c:337-362`: the *Cust.* page draws the shields the battle will have, whatever the
-/// foe's realm last held. Ablation: draw the foe's from his realm.
+fn picture(s: &mut SetupScreen, game: &mut Game, assets: &Assets) -> Canvas {
+    let mut canvas = Canvas::new(640, 480);
+    s.draw(&Ctx { game, assets }, &mut canvas);
+    canvas
+}
+
+/// Whether `frame` of `g_miscCtySheet` is on the page at `at`: drawing it again changes nothing.
+fn shows(page: &Canvas, assets: &Assets, frame: usize, at: (i32, i32)) -> bool {
+    let sheet = assets.shell.sheet("Misc_ske.PL8").expect("the page's sheet");
+    let mut again = page.clone();
+    again.blit(&sheet.frame(frame).expect("the plate"), at.0, at.1);
+    again.pixels == page.pixels
+}
+
+/// `FUN_00420DE4` `00420000.c:337-362`: *Cust.* draws the shields the battle will have, whatever the foe's
+/// realm last held, and the defender's small one. Ablations: the foe's shield from his realm; swap
+/// `shield1` and `shield2` in `attacker`.
 #[test]
-fn the_cust_page_shows_the_foes_shield_before_go() {
+fn the_cust_page_shows_the_shields_the_battle_will_have() {
     let (mut game, assets) = world!();
-    let me = game.player as usize;
     let foe = skirmish_opponent(game.player) as usize;
-    game.kingdom.realms[me].shield_index = 1;
+    game.kingdom.realms[game.player as usize].shield_index = 1;
+    game.kingdom.realms[foe].shield_index = 3;
     let mut s = page12(&mut game, &assets);
     s.skirmish_mut().custom = true;
-    let mut picture = |stale: u8| {
-        game.kingdom.realms[foe].shield_index = stale;
-        let mut canvas = Canvas::new(640, 480);
-        s.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
-        canvas
+    let page = picture(&mut s, &mut game, &assets);
+    assert!(shows(&page, &assets, 1 + 0xD, (0xE6, 0x73)), "the player is red");
+    assert!(shows(&page, &assets, 5 + 0xD, (0xE6, 0x152)), "the Baron is blue");
+    assert!(shows(&page, &assets, 1 + 0x12, (0x114, 0x1AF)), "the player defends");
+    s.skirmish_mut().swap_sides();
+    let page = picture(&mut s, &mut game, &assets);
+    assert!(shows(&page, &assets, 5 + 0x12, (0x114, 0x1AF)), "the Baron defends");
+}
+
+/// `FUN_004209C1` `00420000.c:249-273`, the page as it opens: role plates, shields and seesaw.
+/// Ablation: any one `plate` call in `paint_skirmish_armies`.
+#[test]
+fn the_page_as_it_opens_shows_the_plates_of_both_sides() {
+    let (mut game, assets) = world!();
+    game.kingdom.realms[game.player as usize].shield_index = 1;
+    let mut s = page12(&mut game, &assets);
+    let page = picture(&mut s, &mut game, &assets);
+    let is = |page: &Canvas, plates: &[(usize, (i32, i32))]| {
+        for &(frame, at) in plates {
+            assert!(shows(page, &assets, frame, at), "plate {frame:#x}");
+        }
     };
-    let first = picture(3);
-    let second = picture(2);
-    assert!(first.pixels == second.pixels, "the realm's old shield is not drawn");
-    let sheet = assets.shell.sheet("Misc_ske.PL8").expect("the page's sheet");
-    let blue = sheet.frame(5 + 0xD).expect("shield 5's plate");
-    let mut stamped = first.clone();
-    stamped.blit(&blue, 0xE6, 0x152);
-    assert!(stamped.pixels == first.pixels, "the Baron's plate is blue");
+    is(&page, &[(0x1D, (0x7F, 0x10C)), (0x1C, (0x18A, 0x10C)), (1 + 8, (0x38, 0x166)), (5 + 8, (0x144, 0x166))]);
+    is(&page, &[(0x20, (0xD6, 0x15E))]);
+    s.skirmish_mut().swap_sides();
+    s.skirmish_mut().handicap(1);
+    let page = picture(&mut s, &mut game, &assets);
+    is(&page, &[(0x1C, (0x7F, 0x10C)), (0x1D, (0x18A, 0x10C)), (0x1F, (0xBF, 0x16B))]);
+    s.skirmish_mut().handicap(2);
+    s.skirmish_mut().handicap(2);
+    let page = picture(&mut s, &mut game, &assets);
+    is(&page, &[(0x1E, (0xC6, 0x16C))]);
 }

@@ -76,7 +76,9 @@ impl SetupScreen {
     pub(super) fn continue_pressed(&mut self, ctx: &mut Ctx) -> Transition {
         if !self.campaign {
             if self.via_skirmish {
-                // FUN_004330C6 `00430000.c:758-759`, which FUN_00433155 calls at :833: the claimed shield is the realm's. [V]
+                // FUN_004330C6 `00430000.c:758-760`, which FUN_00433155 calls at :833: the claimed shield is the realm's. [V]
+                // [D] It calls it after Skirmish_Setup (:803), so a foe picked against a stale shield can match the
+                // player's until the next arm; and for a custom game too, where ours hands `new_game` the shield.
                 ctx.game.kingdom.realms[ctx.game.player as usize].shield_index = self.shield();
             }
             // FUN_00433155 0x00433155 :794-808, single-player arms: DAT_0055302C == 3 -> 0xC, else 7.

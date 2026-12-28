@@ -145,6 +145,7 @@ impl SetupScreen {
             if self.skirmish.local_defends { l2_sim::SIDE_A } else { l2_sim::SIDE_B };
         self.name_the_skirmish_lords(ctx, foe);
         // FUN_0042BA40 `00420000.c:4653-4658` [V]; at Go, not on each arm as there: page 12 draws `foe_shield` itself.
+        // The two pens (`:4659-4661`) are `l2_view::chrome::realm_pen` of this shield.
         ctx.game.kingdom.realms[foe as usize].shield_index = self.skirmish.foe_shield(my_shield(ctx.game));
         ctx.game.battle_master.seed_defaults(&ctx.assets.shell);
         let mustered = |c: [i16; 11]| Snapshot::of(std::array::from_fn(|i| i32::from(c[i])));
