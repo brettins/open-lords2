@@ -69,6 +69,23 @@ fn a_mob_is_fed_by_the_county_it_left_until_the_next_recount() {
     assert_eq!(eaten(&k), (0, 10));
 }
 
+/// `PeasantMob_Tick` (`00460000.c:4122`) frees a mob under 30 men with `FUN_0046F0A9`.
+/// Ablation: `army_recount_troops` after the mob's `units.remove` in `tick_units`.
+#[test]
+fn a_mob_too_small_to_last_has_every_county_priced_again() {
+    let mut k = foraging();
+    let mut m = Unit::new(UnitKind::PeasantMob, OWNERLESS, 5, 10);
+    (m.men, m.county) = (20, 1);
+    let id = k.campaign.units.spawn(m).unwrap();
+    k.army_recount_troops();
+    assert_eq!(eaten(&k), (2, 0));
+    forget(&mut k);
+    k.tick_units();
+    assert!(k.campaign.units.get(id).is_none());
+    assert_eq!(eaten(&k), (0, 0));
+    no_forecast_is_stale(&k);
+}
+
 /// `Army_GarrisonApply` (`004a0000.c:3216`) and `FUN_00437535` (`00430000.c:4175`): a garrison eats nothing [V].
 /// Ablation: `recount_troops` in `station::enter`, or in `turn_out`.
 #[test]

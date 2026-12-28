@@ -29,15 +29,13 @@ fn a_hundred_turns_of_england() {
     //
     // | delete | which goes red |
     // |---|---|
-    // | `unrest::raise_revolt`'s `units.spawn` | the mob |
+    // | `units.spawn(mob)?` read as `None` in `unrest::raise_revolt` | the revolt |
+    // | the men test in `Kingdom::tick_units` | the mob |
     // | `Kingdom::unrest_update`'s `make_county_independent` | the elimination |
     // | the `Message::Revolt` push | the revolt |
     assert!(census.fired("REVOLT"), "a hundred turns and nobody revolted");
-    assert!(
-        census.fired("a peasant mob on the map"),
-        "a revolt was reported and no kind-2 unit exists — `County_RaiseRevolt` \
-         raised no mob"
-    );
+    // `PeasantMob_Tick` (`0x00465486`) frees a mob under 30 men: the one revolt here leaves 2 people in its county.
+    assert!(!census.fired("a peasant mob on the map"), "a mob under 30 men stayed on the map");
     assert!(
         census.fired("a realm eliminated"),
         "the unplayed person's county revolted and the realm stayed in play — \

@@ -1,0 +1,6 @@
+{ "reviewed": "91e901134b440867d4aa95feb0b388bcfb31056a",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs", "line": 30, "address": "0x00465486", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs", "line": 32, "address": "0x0046F0A9", "verdict": "match", "note": "" }
+  ] }
