@@ -55,17 +55,11 @@ fn a_county_with_no_merchant_in_it_cannot_buy_at_any_price() {
     assert_eq!(c.purse, 1_000);
 }
 
-/// `Ration_Apply` (`0x0044DF5F`) has no store `-=` anywhere in it, and
-/// the trade's tail used to call the debiting `ration::apply`
-/// twice —
+/// `Ration_Apply` (`0x0044DF5F`) has no store `-=` anywhere in it, and only `Ration_ApplyAll` (`0x0044BF04`)
+/// writes the shadow `+0x18C` the season debits.
 ///
-/// *Ablation*: put either `ration::preview` in `labour::settle` or `labour::redeal` back to
-/// `ration::apply` and this goes red, because the store loses two meals it
-/// should not. **The herd is cut to 11 on purpose**: the first draft of
-/// this test left the fixture's 135 head in place, the dairy alone fed the
-/// county, no grain was ever eaten,
-/// test that could not have failed. `docs/agents.md`, *ablate something the
-/// check claims*.
+/// *Ablation*: either `ration::preview` in `labour::settle` and `labour::redeal` put back to `ration::apply`.
+/// **The herd is cut to 11 on purpose**: the dairy of the fixture's 135 head alone feeds the county.
 #[test]
 fn buying_grain_does_not_make_the_county_eat_it() {
     let (mut c, mut map, units) = neutral_with_purse(400);
@@ -89,5 +83,7 @@ fn buying_grain_does_not_make_the_county_eat_it() {
         c.grain, 157,
         "57 in store plus the 100-sack lot, with nothing eaten on the way through"
     );
+    assert!(c.grain_eaten > 0, "the trade priced a meal");
+    assert_eq!(c.grain_eaten_shadow, 0, "and left the season nothing to debit");
 }
 

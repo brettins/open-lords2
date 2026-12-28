@@ -13340,13 +13340,13 @@ Tests: `runner/movement/tests_notice.rs`, `runner/modern_castle_tests.rs`, each 
 
 **C350 — A delivered cart lays a pasture and deals the county's jobs at once (#507).**
 `Transport_Deliver` (`0x004296B5`, `00420000.c:3546-3557`) adds the cargo, calls `County_EnsurePasture` (`0x0046921D`) when the county now has any cattle, then runs `Herd_UpdateCrowding`, `Ration_Apply`, `County_RefreshEstimates`, `Labour_Allocate`, `Ration_Apply` and `County_RefreshEstimates`, and frees the cart `[V]`. Ours stopped at the crowding. The test before the pasture reads the county's herd, not the cargo, so a cart of grain also lays one for a herd with no pasture `[V]`.
-`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; ours is C360.
+`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; ours: C360.
 Tests: `units_tick/tests/tests/delivery.rs`, each ablated.
 
 **C360 — A merchant's trade deals the county's jobs at once, and an AI's or unowned county's first cattle lay a pasture (#521).**
-`Merchant_Trade` (`0x004284CE`, `00420000.c:3168-3176`) calls `County_EnsurePasture` (`0x0046921D`) when cattle are bought, then the six calls of `labour::settle`, for every good and both directions `[V]`. Ours ran `land::herd_preview` in place of `County_RefreshEstimates` (`0x004485A5`), so the first `Labour_Allocate` dealt by the ceilings from before the trade and a first herd got no dairy maids.
-`Ai_BuyGood` (`0x004A4B12`), `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) all end in `Merchant_Trade` `[V]`. Our `CountyStall` repeats its store and money lines, and its cattle purchase had no `County_EnsurePasture`; it has now. The stall takes every county, since `County_RefreshEstimates` prices a blacksmith by his realm's other counties.
-Left alone: `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), which `Merchant_Trade` calls before the pasture and ours still runs only with the season.
+`Merchant_Trade` (`0x004284CE`, `00420000.c:3168-3176`) calls `County_EnsurePasture` (`0x0046921D`) when cattle are bought, then the six calls of `labour::settle`, for every good and both directions `[V]`. Ours ran `land::herd_preview` in place of `County_RefreshEstimates` (`0x004485A5`), so `Labour_Allocate` dealt by the ceilings from before the trade and a first herd got no dairy maids.
+`Ai_BuyGood` (`0x004A4B12`), `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) all end in `Merchant_Trade` `[V]`. Our `CountyStall` repeats `Merchant_Trade`'s store and money lines; its cattle purchase had skipped `County_EnsurePasture`. `CountyStall` passes every county to `labour::settle`: a blacksmith's ceiling depends on his realm's other counties (`Industry_WeaponShares`, `0x0044F15B`).
+Left alone `[V]`: `Merchant_Trade` calls `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`) before the pasture; ours runs it only with the season (#540). The AI farm styles' closing estimates read the realm's stores from before its trades (#541).
 Tests: `trade/first_herd_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
 
 **C347 — A peasant mob under 30 men leaves the map (#499).**

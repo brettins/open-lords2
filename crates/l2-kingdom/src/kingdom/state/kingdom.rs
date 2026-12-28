@@ -248,6 +248,7 @@ impl Kingdom {
         let Some(r) = self.realms.get(realm as usize) else { return 0 };
         let lord = r.lord;
         let (env, r) = (self.farm_env(), self.restore());
+        // [D] #541: the closing estimates read the stores from before the trades.
         let view = self.realms.clone();
         let mut market = crate::ai_farm::CountyStall::new(
             &self.tables,

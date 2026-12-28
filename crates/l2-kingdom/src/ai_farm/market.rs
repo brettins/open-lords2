@@ -229,7 +229,7 @@ impl Market for CountyStall<'_> {
             realm.trade_spent_b += bill;
             realm.trade_spent_a += bill;
         }
-        // `[V]` `00420000.c:3168`: `good == 2 && qty >= 0`, before the settle.
+        // `[V]` `00420000.c:3168`: `good == 2 && qty >= 0`.
         if good == Good::Cattle {
             crate::field::ensure_pasture(&mut counties[id], map);
         }

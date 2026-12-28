@@ -24,16 +24,10 @@
 //! reads it**. `docs/kingdom.md` §12 asks what it is; it is unreferenced data,
 //! and the mechanic it would have served is not in the shipped game.
 //!
-//! `Merchant_Trade`'s tail runs seven more calls on the county. Six are here
-//! now — `FUN_0046921D`, **buying cattle into a county with no pasture converts
-//! a field into one**, is [`crate::field::ensure_pasture`] and is called from
-//! [`trade`] on `good == Cattle && qty >= 0`. One is still not:
-//!
-//! * `FUN_00450CCD` — a degraded castle draws its owed wood and stone out of
-//!   the realm's stockpile, so it is called here: it is what makes
-//!   stone bought at the merchant reach the castle. `Readme.txt` says the
-//!   opposite (*"don't expect to see it deducted right away"*), and settling
-//!   which is right needs `castleDegraded` set in a live game.
+//! `Merchant_Trade`'s tail (`00420000.c:3168-3176`) is [`crate::field::ensure_pasture`] when cattle are bought,
+//! then [`crate::labour::settle`]. `[V]` Not here: `Castle_DeliverMaterials` (`0x00450CCD`, `:3167`), which moves a
+//! degraded castle's owed wood and stone out of the realm's stockpile on every trade. Ours runs it with the
+//! season only. #540, C360.
 
 mod engine;
 pub use engine::*;

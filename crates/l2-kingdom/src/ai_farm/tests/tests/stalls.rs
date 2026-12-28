@@ -151,8 +151,8 @@ fn an_ai_lords_county_pays_for_its_grain_out_of_the_treasury() {
 
 
 
-/// `Ai_BuyGood` (`0x004A4B12`) ends in `Merchant_Trade` (`0x004284CE`), so its first cattle lay a pasture
-/// and get dairy maids as the player's do. #521.
+/// `Ai_BuyGood` (`0x004A4B12`) ends in `Merchant_Trade` (`0x004284CE`), so an unowned county's first
+/// cattle lay a pasture and get dairy maids. #521.
 ///
 /// *Ablation*: `ensure_pasture` or `labour::settle` in [`CountyStall`]'s `buy`.
 #[test]
@@ -164,4 +164,22 @@ fn an_unowned_countys_first_cattle_get_a_pasture_and_dairy_maids() {
     let maids = crate::tables::JOB_CATTLE_FARMING;
     assert_eq!((c.herd, c.fields_cattle), (10, 1));
     assert_eq!((c.labour[maids], c.labour_useful[maids]), (6, 6));
+}
+
+/// `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) end in `Merchant_Trade` (`0x004284CE`) too.
+/// #521.
+///
+/// *Ablation*: `labour::settle` in `sell_good` for the first case, in `buy_good_down_to` for the second.
+#[test]
+fn a_lords_sale_and_his_weapon_order_each_deal_the_jobs() {
+    for (wood, gold) in [(300, 0), (0, 2_000)] {
+        let (mut c, mut map, units) = neutral_with_purse(0);
+        (c.owner, c.herd, c.pop_band) = (1, 60, c.compute_pop_band());
+        map.terrain[c.field_tile(0).unwrap()] = terrain::PASTURE;
+        let mut rs = realms();
+        (rs[1].wood, rs[1].gold) = (wood, gold);
+        let mut m = stall_with(T, &c, &units, &mut rs);
+        trades(&mut c, &mut map, &mut m);
+        assert_eq!(c.labour[crate::tables::JOB_CATTLE_FARMING], 118, "wood {wood}, gold {gold}");
+    }
 }
