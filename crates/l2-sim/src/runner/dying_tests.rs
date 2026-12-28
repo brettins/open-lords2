@@ -81,7 +81,7 @@ fn a_shovelling_knight_holds_his_phase_and_his_drawn_facing() {
     }
 }
 
-fn knight() -> (BattleRunner, usize) {
+pub(super) fn knight() -> (BattleRunner, usize) {
     let r = BattleRunner::deploy_armies(
         blank_field(),
         0x5EED,
@@ -112,46 +112,6 @@ fn a_shovelling_knight_holds_his_horse_mid_stride() {
         r.shovel(i);
         assert_eq!(r.fighters[i].horse_frame, held, "the shovel moved the horse");
     }
-}
-
-/// `Anim_WalkA2` (`00480000.c:2762`) takes the horse through six poses in 24 ticks; `Anim_StandA2` (`:2900`)
-/// and `Anim_StrikeA2` (`:2574`) write the bare facing. Ablations: `>> 2` as `>> 3`; either `still_horse`.
-#[test]
-fn a_walking_horse_shows_six_poses_and_a_still_one_the_first() {
-    let (mut r, i) = knight();
-    r.fighters[i].facing = 3;
-    let mut seen = std::collections::BTreeSet::new();
-    for _ in 0..24 {
-        r.march(i, true);
-        seen.insert(r.fighters[i].horse_frame);
-    }
-    assert_eq!(seen.into_iter().collect::<Vec<_>>(), (18..24).collect::<Vec<u8>>());
-    r.fighters[i].horse_frame = 23;
-    r.stand(i);
-    assert_eq!(r.fighters[i].horse_frame, 18, "standing");
-    r.fighters[i].horse_frame = 23;
-    r.strike(i, 3);
-    assert_eq!(r.fighters[i].horse_frame, 18, "striking");
-}
-
-/// `Anim_CollapseA2` (`0x00487CE4`) calls `Anim_Stand` for troop 6. Ablations: `still_horse` out of the
-/// corpse sweep; `raise_troop` writing 0.
-#[test]
-fn a_knights_horse_stands_when_he_is_raised_and_when_he_falls() {
-    let knights = |owner, human| Army { troops: &[(Troop::Knights, 6)], owner, human };
-    let both = BattleRunner::deploy_armies(blank_field(), 0x5EED, knights(1, false), knights(2, true));
-    assert!(both.fighters.iter().any(|f| f.facing != 0), "facing 0 proves nothing");
-    for f in &both.fighters {
-        assert_eq!(f.horse_frame, f.facing * 6, "before the first tick");
-    }
-    let (mut r, i) = knight();
-    r.fighters[i].facing = 3;
-    r.fighters[i].horse_frame = 23;
-    let sim = r.fighters[i].sim;
-    r.sim.figures[sim].state = crate::State::Dead;
-    r.step();
-    assert_eq!(r.fighters[i].anim, Motion::Dying);
-    assert_eq!(r.fighters[i].horse_frame, r.fighters[i].facing * 6);
 }
 
 /// BattleMan_StateDead 0x004830E9, 00480000.c:1337: freed on the 81st run; StateEngineDead :1958 on the 121st.

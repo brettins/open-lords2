@@ -67,9 +67,7 @@ impl BattleRunner {
                 false => (f.facing_drawn + 1) % 8,
             };
         }
-        // `00480000.c:2900-2904`, after the fidget: the knight arm writes the
-        // body `+0x10` as the bare `|dirc|` and the horse `+0x11` as
-        // `|dirc| * 6` — no phase term, so a standing knight's horse stands.
+        // `00480000.c:2896`, after the fidget: the knight arm writes the body `+0x10` as the bare `|dirc|`.
         f.still_horse();
     }
 

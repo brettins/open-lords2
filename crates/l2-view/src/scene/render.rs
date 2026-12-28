@@ -142,8 +142,8 @@ pub fn draw_figures(
         // the same clip.
         if f.troop == Troop::Knights {
             if let Some(horse) = &assets.horse {
-                // `FUN_004BE4DF` draws the stored byte, `horseFrame` `+0x11` (004b0000.c:9094); a digging
-                // knight's is held, `Anim_DyingA2` (`0x00487908`) returning before it writes one [V].
+                // `horseFrame` `+0x11` as stored (004b0000.c:9094). A digging knight's is held:
+                // `Anim_DyingA2` (`0x00487908`) returns before writing it. [V]
                 if let Some(frame) = horse.frame(f.horse_frame as usize) {
                     let w = frame.width as i32;
                     canvas.blit_clipped(

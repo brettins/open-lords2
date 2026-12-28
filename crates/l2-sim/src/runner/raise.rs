@@ -155,12 +155,8 @@ impl BattleRunner {
                     facing_drawn: facing,
                     fidget: 0,
                     fidget_period: (((sim as u32 * 9 + x as u32 * 16) & 0x3F) + 0xB4) as u8,
-                    // `[D]`: `BattleMan_Create` (`0x0046E4C8`,
-                    // `00460000.c:8262-8296`) takes the first slot with
-                    // `owner == 0` and writes twelve fields, `+0x11` not
-                    // among them, so a recycled slot keeps the old horse
-                    // frame until the first tick. Ours stands the horse
-                    // under its rider: a frame drawn before that tick shows it.
+                    // `[D]`: `BattleMan_Create` (`0x0046E4C8`) leaves `+0x11` at the 0 `BattleMan_Clear`
+                    // wrote until the first tick; ours writes `|dirc| * 6`, under the rider, at once.
                     horse_frame: if troop == Troop::Knights { facing * super::anim::HORSE_POSES } else { 0 },
                     path: Vec::new(),
                     barred: 0,

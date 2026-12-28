@@ -75,7 +75,8 @@ pub struct AiField {
 }
 
 impl AiField {
-    /// `Battlefield_BuildFromSkr` (`0x0047B8B2`)'s tables, [`crate::terrain::tables_at_homes`]. A `batfield.pl8` field reads its marker blocks instead
+    /// `[V]` `Battlefield_BuildFromSkr` (`0x0047B8B2`) fills these tables as
+    /// [`crate::terrain::tables_at_homes`] does. A `batfield.pl8` field reads its marker blocks instead
     /// ([`crate::terrain::build_field`]; `ai_field_for` copies them).
     /// `docs/decisions.md` C186.
     pub fn field(home_side0: (i16, i16), home_side4: (i16, i16)) -> Self {

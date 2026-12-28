@@ -29,12 +29,8 @@ impl SetupScreen {
         // not `Pct` of six — it is `0x3C` less the other two, so it carries
         // both roundings. Each is drawn only when it is not zero.
         let rows = s.rows.max(1) as i32;
-        // `Pct(0x3C, PctOf(n, DAT_0053F0D4))` — `PctOf` (`0x00404DC1`) is zero
-        // safe, `Pct` (`0x00404D6B`) is `p * x / 100`.
-        let seg = |n: i32| {
-            let p = if rows == 0 { 0 } else { n * 100 / rows };
-            p * 0x3C / 100
-        };
+        use l2_kingdom::math::{pct, pct_of};
+        let seg = |n: i32| pct(0x3C, pct_of(n, rows));
         let above = seg(s.top as i32);
         let below = seg(rows - s.top as i32 - ROWS_SHOWN as i32);
         let thumb = 0x3C - above - below;

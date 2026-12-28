@@ -224,7 +224,7 @@ pub fn frame(troop: Troop, anim: Anim, facing: u8, pose: impl Into<Pose>) -> usi
         // searching outward from its current one, and the strike cycle rides
         // on top — for the defender too, whose phase is merely frozen.
         //
-        // `Anim_WalkA2` (`00480000.c:2896`) and `Anim_StandA2` (`2873`) have
+        // `Anim_WalkA2` (`00480000.c:2760`) and `Anim_StandA2` (`2896`) have
         // their own, much shorter knight arm: the **rider** frame is the bare
         // facing 0 … 7 and the cadence goes on the horse sheet
         // (`Fighter::horse_frame`). Ours put walk and stand on the strike formula, so

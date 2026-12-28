@@ -3,7 +3,7 @@ use super::*;
 use super::migration::*;
 use super::tests_part::*;
 use crate::county::{ChangeReason, County, CHANGE_REASON_MIN_PCT, MAX_INFLOW_SOURCES};
-use crate::math::pct;
+use crate::math::{pct, pct_of};
 use crate::tables::{Season, Tables};
 use l2_net::{Quirk, Quirks};
 
@@ -94,11 +94,8 @@ pub fn update_one(t: &Tables, county: &mut County, season: Season, quirks: Quirk
     county.births = births;
     county.deaths = deaths;
     county.pop_band = county.compute_pop_band();
-    county.pop_change_pct = if county.pop_last != 0 {
-        (county.population - county.pop_last).abs() * 100 / county.pop_last
-    } else {
-        0
-    };
+    // `PctOf`, `00440000.c:7378`-`7383` [V]
+    county.pop_change_pct = pct_of((county.population - county.pop_last).abs(), county.pop_last);
     county.change_reason = change_reason(county);
 }
 

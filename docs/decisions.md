@@ -13148,10 +13148,10 @@ every other box over the map; the maintainer chose that. `[V]` as `screens/job/m
 `g_unitWalkFrames` (`0x004D6A78`) has sixteen entries and `g_troopStrengthWeight` eleven, at `0x004D4B98`, not `0x004D6A18` `[V]`.
 `Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames` `[V]`; an unnamed lord there now reads `L2.eng` group 7, not `REALM n`, by our own fallback (C189) `[D]`. The offence amounts and the merchant walk-through guard were equal and now have one owner each.
 The corner OK is three `Ui_OkButton` calls in three painters (`0x0041593B`, `0x00415FB7`, `0x00419789`), so three facts; each constant names its own.
-Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, whose files #475 changes.
-The battle rows, first part: `pct_of` lives in `l2-net`, the one crate `l2-sim` and `l2-kingdom` share, so `l2-sim`'s wraps too. The three field builders read their file into one buffer, `DAT_004EABEC`, so the `.skr` and castle markers are one set of bytes `[V]`.
-A knight's horse stands on its first pose and walks through six; `Anim_CollapseA2` (`0x00487CE4`) stands it as he falls `[V]`. The figure holds that frame and the view only draws it.
-Tests: `math::tests`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
+Left: the rest of #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, whose files #475 changes.
+The battle rows, first part: `pct_of` lives in `l2-net`, the one crate `l2-sim` and `l2-kingdom` share, so `l2-sim`'s wraps too. `Battlefield_BuildRandom`, `Battlefield_BuildFromSkr` and `Battlefield_ReadStructureLayer` test `0x04` and `0x0F` in `DAT_004EABEC` `[V]`; the `.skr` and castle markers are `skr::markers`.
+A standing or striking knight's horse shows its facing's first pose (`|dirc| * 6`), a walking one cycles six; `Anim_CollapseA2` (`0x00487CE4`) stands it as he falls `[V]`. A raised knight's horse stands too `[D]`: `BattleMan_Create` leaves `+0x11` 0. `Fighter::horse_frame` holds the frame, read from an original save's `+0x11`; the view draws it.
+Tests: `math::tests`, `l2-net`'s `pct::tests`, `runner/horse_tests.rs`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
 
 **C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
 #163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and

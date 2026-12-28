@@ -73,8 +73,8 @@ pub fn army_from_counts(counts: &[u32; 11], men_per_figure: u32) -> Vec<(Troop, 
 
 pub fn blank_field() -> Battlefield {
     let mut layer = vec![0u8; terrain::CELLS];
-    layer[20 * DIM + 40] = 0x04;
-    layer[60 * DIM + 40] = 0x0F;
+    layer[20 * DIM + 40] = l2_formats::skr::markers::SIDE0;
+    layer[60 * DIM + 40] = l2_formats::skr::markers::SIDE4;
     terrain::build(&layer, 1)
 }
 
