@@ -223,7 +223,7 @@ fn an_idle_man_beside_an_engine_fights_it() {
     assert!(!r.is_alive(e));
 }
 
-/// A man one level above the engine finds no enemy beside him; the original drives onto him (`FUN_00491B1F`, `00490000.c:876`).
+/// A man one level above the engine finds no enemy beside him; the original drives onto him (`FUN_00491B1F`, `00490000.c:876`) [V].
 /// Ablation: the `may_be_stopped_by` arm in `engine_move`; the ram stands still for good.
 #[test]
 fn a_man_in_an_engines_way_fights_it_from_another_level() {

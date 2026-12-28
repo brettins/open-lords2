@@ -158,7 +158,7 @@ impl BattleRunner {
         }
         if let Some(o) = self.occupant[dst] {
             // [D] C354, B340 fixed: an enemy man in its way who is in no duel fights it; parked, it would stay for good.
-            // `FUN_00491B1F` (`0x00491B1F`, `00490000.c:876`) moves the engine onto him
+            // `FUN_00491B1F` (`0x00491B1F`, `00490000.c:876`) moves the engine onto him [V]
             let o = o as usize;
             if self.may_be_stopped_by(i, o) {
                 self.step_at_enemy(o, i);

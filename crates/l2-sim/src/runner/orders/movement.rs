@@ -307,7 +307,7 @@ impl BattleRunner {
             f.at_target() && !f.route_spent && f.path.is_empty()
         };
         // [D] #492, #527: an enemy man is met with `just_ordered` or `idle` set, and by a man in state 17 in range (`BattleMan_StateCloseToAttack`
-        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. None of the three meets an engine. [D] nor does a
+        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. None of the three meets an engine, bar an idle man (below). [D] nor does a
         // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
         // [D] C354, B340 fixed: an idle man beside an engine does meet it
         let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);

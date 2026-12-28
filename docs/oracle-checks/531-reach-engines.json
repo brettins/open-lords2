@@ -1,0 +1,111 @@
+{
+ "reviewed": "afff3a2b3825a68c49983d558f601440381e7018",
+ "date": "2026-12-28",
+ "behaviours": [
+  {
+   "file": "crates/l2-sim/src/runner/movement/movement.rs",
+   "line": 72,
+   "address": "0x00490A44",
+   "verdict": "departure",
+   "note": "[D] C354/B340: fixed, 0x80 is let through when every engine over the cell is one he may reach; reproduced, the answer equals no_entry (00490000.c:286)"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/movement.rs",
+   "line": 84,
+   "address": "0x0046EBE4",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/movement.rs",
+   "line": 90,
+   "address": "0x00490A44",
+   "verdict": "departure",
+   "note": "[D] C354/B340: fixed, his destination on its 3 x 3, or a hand-to-hand man pointed at it; reproduced: always false"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/melee.rs",
+   "line": 144,
+   "address": "0x00490A44",
+   "verdict": "departure",
+   "note": "[D] C354 through no_entry_for; reproduced: match, 0x90 read only with nobody on the cell"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/castle.rs",
+   "line": 27,
+   "address": "0x00490A44",
+   "verdict": "departure",
+   "note": "[D] C354 through no_entry_for; reproduced: match"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+   "line": 88,
+   "address": "0x00490A44",
+   "verdict": "departure",
+   "note": "[D] C354 through no_entry_for; reproduced: match"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+   "line": 156,
+   "address": "0x00471F45",
+   "verdict": "departure",
+   "note": "[D] C354: fixed, an engine he may reach is left unmarked; reproduced: unchanged"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/pathfinding.rs",
+   "line": 299,
+   "address": "0x00479E90",
+   "verdict": "departure",
+   "note": "[D] C354: fixed, order_full with no target forgets an engine; BattleUnit_Order writes no man's target. order_unit and pour_on_order do not forget it"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/orders/movement.rs",
+   "line": 314,
+   "address": "0x004832EA",
+   "verdict": "departure",
+   "note": "[D] C354: fixed, an idle man meets an engine; state 5 never reaches BattleMan_Step"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/orders/targeting.rs",
+   "line": 21,
+   "address": "0x00483E55",
+   "verdict": "departure",
+   "note": "[D] C354: fixed, an engine out of state 8 keeps its destination; is_siege lets an oil pot in too, which C354 does not say; reproduced: unchanged (00480000.c:1658-1673)"
+  },
+  {
+   "file": "crates/l2-net/src/quirks/mod.rs",
+   "line": 252,
+   "address": "0x0049207E",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/engine.rs",
+   "line": 163,
+   "address": "0x00491B1F",
+   "verdict": "departure",
+   "note": "[D] C354: fixed, an enemy man in no duel on the engine's next cell fights it; the original's engine moves on over him (00490000.c:876); reproduced: parked as before"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/modern.rs",
+   "line": 342,
+   "address": "0x0048C8AF",
+   "verdict": "departure",
+   "note": "[D] C354: Modern only, a fight with engines alone does not start a charge; the hit and near arms still do"
+  },
+  {
+   "file": "crates/l2-sim/src/melee.rs",
+   "line": 78,
+   "address": "0x00494908",
+   "verdict": "departure",
+   "note": "[D] both choices: a blow of 0 marks nobody, as Melee_Tick (00490000.c:1796-1800); ours still marks for a blow that hurts, C354"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/combat/melee.rs",
+   "line": 38,
+   "address": "0x0048F1DD",
+   "verdict": "departure",
+   "note": "[D] C354: fixed, no BattleUnit_JoinMelee for either unit over an engine; reproduced: match (00480000.c:6482, :6489-6490)"
+  }
+ ]
+}

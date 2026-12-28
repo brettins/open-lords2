@@ -18,7 +18,7 @@ impl BattleRunner {
         if self.fighters[i].troop.is_siege() {
             self.sim.figures[sim].state = State::Idle;
             // [D] C354, B340 fixed: an engine whose attacker is gone goes on where it was sent; `:1673` aims it at the nearest enemy
-            if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
+            if fire::is_engine(self.fighters[i].troop) && !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
                 return false;
             }
         }

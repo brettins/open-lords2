@@ -85,7 +85,7 @@ impl BattleRunner {
         self.sim.figures[f.sim].owner != 0 && fire::is_engine(f.troop)
     }
 
-    /// [D] C354, B340 fixed: a live enemy engine whose 3 x 3 holds man `i`'s destination, or that a man without a bow was pointed at. A bow's
+    /// [D] C354, B340 fixed: a live enemy engine whose 3 x 3 holds man `i`'s destination, or that a man with no missile weapon was pointed at. A missile man's
     /// `target` is one he may have picked himself (`Missile_FindTarget`, `0x004956CC`).
     pub(crate) fn may_reach_engine(&self, i: usize, e: &Fighter) -> bool {
         let f = &self.fighters[i];
