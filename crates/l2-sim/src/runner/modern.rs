@@ -380,6 +380,8 @@ impl BattleRunner {
             self.modern.modes[unit].engaged = false;
             self.units.get_mut(unit).halted = false;
             self.order_unit(unit, dest.0, dest.1);
+            // [I] ours, C272: at once, not when `reTarg` runs out, or the men chase on and the queue moves on.
+            self.reform_unit(unit);
         }
     }
 }

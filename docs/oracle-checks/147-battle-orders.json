@@ -1,0 +1,7 @@
+{ "reviewed": "63f51613da73a0f3d5544b21d004e37d8a528360",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/simulation/queries.rs", "line": 10, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 19, "address": "0x004956CC", "verdict": "departure", "note": "[D] in the code, no reason given: unit.orderedTarget is not kept; the comment's score of 0 is 0 + 0x23 when he is a siege engine (00490000.c:2093)" },
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 230, "address": "0x004956CC", "verdict": "match", "note": "" }
+  ] }

@@ -227,7 +227,7 @@ impl BattleRunner {
 
     /// `Missile_FindTarget` (`0x004956CC`) with `unit` 0, on the men where they stand now
     /// (`00480000.c:1457`). `[V]`
-    pub(super) fn missile_target(&self, i: usize, range: i32) -> Option<usize> {
+    pub(in crate::runner) fn missile_target(&self, i: usize, range: i32) -> Option<usize> {
         let at = |sim: usize| self.fighters.get(sim).map(|f| (f.x, f.y));
         crate::ai::best_target(&self.sim.figures, at, self.fighters[i].sim, range, 0, |_, score| score)
     }

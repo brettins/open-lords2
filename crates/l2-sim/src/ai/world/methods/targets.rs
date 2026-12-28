@@ -15,7 +15,7 @@ use l2_net::Pcg32;
 /// The scan all three `Missile_FindTarget*` share (`0x004956CC`, `0x00495956`, `0x00495C41`): the
 /// lowest score under `0xA0` among the enemies in a box of `range`, the first on a tie. A siege
 /// engine scores +35 and is skipped by a man without a missile weapon; `weigh` rescores the rest. `[V]`
-/// `[D]` `unit.orderedTarget`, which scores 0 there (`00490000.c:2067`-`2087`), is not kept.
+/// `[D]` `unit.orderedTarget`, scored as distance 0 there (`00490000.c:2067`-`2093`), is not kept yet (#530).
 pub(crate) fn best_target(
     figures: &[Figure],
     at: impl Fn(usize) -> Option<(u8, u8)>,

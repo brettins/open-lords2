@@ -153,7 +153,7 @@ mod tests {
     ///
     /// Ablation: make `:2024`'s arm ignore `straffed` and the archer walks
     /// after the peasant, so the first assertion goes red; delete
-    /// `clear_straff` from [`BattleRunner::order_unit`] and the last one does.
+    /// `f.straffed = false` from `Units::order` and the last one does.
     #[test]
     fn a_closing_archer_that_has_shot_holds_its_ground_until_it_is_ordered_again() {
         let (mut r, s, t) = closing_line(Troop::Archers, false);

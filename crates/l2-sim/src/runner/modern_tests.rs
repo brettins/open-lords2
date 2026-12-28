@@ -139,6 +139,26 @@ fn an_engaged_unit_stops_and_reforms_when_no_enemy_is_left_within_the_radius() {
     assert!(states(&r, mine).iter().all(|&s| s != State::Chasing));
 }
 
+/// Ablate `reform_unit` in `engage`'s release: the men chase the far unit until `reTarg` runs out.
+#[test]
+fn a_released_unit_does_not_run_on_at_an_enemy_out_of_its_radius() {
+    let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 4), (Troop::Pikemen, 4)]);
+    let mine = unit_of_troop(&r, Troop::Swordsmen);
+    let (near, far) = (unit_of_troop(&r, Troop::Peasants), unit_of_troop(&r, Troop::Pikemen));
+    put(&mut r, mine, 20, 40);
+    put(&mut r, near, 28, 40);
+    put(&mut r, far, 50, 40);
+    announce(&mut r);
+    r.step();
+    assert!(r.modern.mode(mine).engaged);
+    for m in r.members(near) {
+        r.sim.figures[r.fighters[m].sim].owner = 0;
+    }
+    r.run(3);
+    assert!(!r.modern.mode(mine).engaged, "released");
+    assert!(states(&r, mine).iter().all(|&s| s != State::Chasing), "{:?}", states(&r, mine));
+}
+
 /// Ablate `f.straffed = true` in `engage` and the archers walk to their range.
 #[test]
 fn a_modern_bow_unit_shoots_inside_its_range_and_does_not_walk() {
