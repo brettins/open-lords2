@@ -153,7 +153,7 @@ fn a_lord_who_falls_during_the_losers_film_does_not_undo_the_loss() {
         let (mut seats, _) = kit::game(&assets, 2);
         hand_every_county_to_the_host(&mut seats, &assets);
         let mut screens = [Machine::new(ScreenId::Campaign), Machine::new(ScreenId::Campaign)];
-        to_the_title(&mut seats, &mut screens, &assets, 1);
+        to_the_room(&mut seats, &mut screens, &assets, 1);
         assert_eq!(seats[1].game.outcome(), Outcome::Lost);
         assert!(!seats[1].game.kingdom.realms[3].in_play, "the other lord fell meanwhile");
     });
