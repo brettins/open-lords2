@@ -152,7 +152,7 @@ per cell, and `0x004F6470 + 6400` lands exactly on the next global the same func
 
 **Not reproduced in play `[D]`.** `Scratch` (`crates/l2-sim/src/pathfind/mod.rs`) models the carry-over and a
 test holds it, but the game's one call, `pathfind::search`, makes a new `Scratch` each time. Castles
-charge step costs since CNEW-walk (`docs/decisions.md`), so the difference is live there. Carrying the
+charge step costs since C351 (`docs/decisions.md`), so the difference is live there. Carrying the
 counters would put them in the save and the digest.
 
 **Reachability.** Inert on `.skr` skirmish maps, where every step costs zero (§5, D15). Live

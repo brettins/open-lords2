@@ -32,7 +32,7 @@ fn a_classic_besieger_stands_down_before_two_shut_walls() {
     assert_eq!(bound_for(false), (30, 18));
 }
 
-/// `[D]` CNEW-walk. Ablation: `!keeps_order &&` in `request_path_with`; he stands down.
+/// `[D]` C351. Ablation: `!keeps_order &&` in `request_path_with`; he stands down.
 #[test]
 fn a_modern_besieger_keeps_his_order_before_two_shut_walls() {
     assert_eq!(bound_for(true), (30, 25));

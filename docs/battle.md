@@ -1056,7 +1056,7 @@ four times (`barred`) and its `hold it` timer has expired.
   (`0x00471DA6`) only charges cells flagged `0x20` or `0x40`, and `Battlefield_BuildFromSkr`
   sets neither. Field pathfinding is a plain breadth-first search; the weighting exists for
   castles, where a `0x20` or `0x40` cell costs 100 and the four rows south of it 12, 8, 4 and 4
-  (`Grid::build_step_cost`, `decisions.md` CNEW-walk);
+  (`Grid::build_step_cost`, `decisions.md` C351);
 * all eight neighbours are expanded, each only if its elevation is within 1 of the current
   cell's;
 * the queue index wraps at `0x1900`
@@ -1117,7 +1117,7 @@ lines above — so **a figure only side-steps within one cell of where it is goi
 figure shuffling for a slot, not one navigating. And after the search, `Path_DetourTooLong`
 can make the figure **give up and stand where it is** by setting `tgX, tgY` to its own position.
 Both are reproduced: `side_step` and `detour_too_long`; a Modern besieger is exempt from the second
-(`decisions.md` CNEW-walk, `[D]`).
+(`decisions.md` C351, `[D]`).
 
 **When no route comes back, the figure is routed to where the search got to.**
 `Path_NearestReachedNear` (`0x0047265D`), called at `00480000.c:6547` after `barred + 1`: squares
