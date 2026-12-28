@@ -85,6 +85,7 @@ pub fn lay_out(
     }
 }
 
+/// `County_RefreshEstimates` (`0x004485A5`).
 fn refresh(
     t: &Tables,
     counties: &mut [County],
