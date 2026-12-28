@@ -71,6 +71,7 @@ impl BattleRunner {
     /// BattleMan_Step 0x0048F1DD 00480000.c:6476-6498: JoinMelee for the stepped-at unit only
     /// `if (other.state != 4)` (:6489) [V].
     pub(crate) fn step_at_enemy(&mut self, i: usize, other: usize) {
+        let near = self.digger_is_near(i);
         let (a, b) = (self.fighters[i].sim, self.fighters[other].sim);
         let fighting = self.sim.figures[b].state == State::Melee;
         // [V] BattleMan_Step 0x0048F1DD `onRoute = 0`: this man `00480000.c:6484`, the other when `state != 4` (melee) `:6492`
@@ -85,6 +86,9 @@ impl BattleRunner {
             self.join_melee(ub);
         }
         self.sim.engage_stepped(a, b);
+        if near {
+            self.aim_at_water(i);
+        }
     }
 
     /// `true` for an engine, and for a man who took the step or struck at what stood on it; `false` for any refusal, side-step or not.
