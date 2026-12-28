@@ -7508,7 +7508,7 @@
       "name": "Music_StartBattle",
       "section": "sound",
       "confidence": "verified",
-      "comment": "THE BATTLE MUSIC PICKER. Alternates within a pair rather than choosing: a field battle flips g_battleTrackField between battle1 and battle2, a siege flips g_battleTrackSiege between battle3 and battle4, and in a skirmish (DAT_0057A0F0), field or siege, the siege toggle picks battle4 or battle5. Each counter is stepped BEFORE use from zero, so its first step plays the second track of the pair. Reached from Opt_ToggleMusic when g_battlePhase is 2. Its opening branch tests whether battle2.wav EXISTS and is dead on a complete install."
+      "comment": "THE BATTLE MUSIC PICKER. Alternates within a pair rather than choosing: a field battle flips g_battleTrackField between battle1 and battle2, a siege flips g_battleTrackSiege between battle3 and battle4, and in a skirmish (DAT_0057A0F0), field or siege, the siege toggle picks battle4 or battle5. Each counter is stepped BEFORE use from zero, so the first battle to step it plays the second track of its pair. Reached from Opt_ToggleMusic when g_battlePhase is 2. Its opening branch tests whether battle2.wav EXISTS and is dead on a complete install."
     },
     {
       "addr": "0x00477C89",

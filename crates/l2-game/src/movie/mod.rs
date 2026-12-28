@@ -151,7 +151,7 @@ pub const BATTLE_FILMS: [[&str; 4]; 6] = [
 ];
 
 /// `s_bat_win5_smk_004d93f8` — the same shape, taken when `DAT_0057A0F0` is
-/// set: the third battle mode, which is the only reach of `bat_win5`,
+/// set: a skirmish, which is the only reach of `bat_win5`,
 /// `bat_win6`, `bat_los5`, `bat_los6`, `cas_win3` and `cas_los3` — the six
 /// films dated 1997 in an install whose others are dated 1995, so `[I]` the
 /// patch's. No code of ours picks it.
