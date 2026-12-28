@@ -79,7 +79,7 @@ fn a_mid_battle_save_loaded_from_the_title_lands_on_the_battlefield_over_the_map
 }
 
 /// #453: the in-game load box leaves one `Campaign` under the battlefield.
-/// Ablation, run: `of_a_game` in `Machine::land` made always false leaves two `Campaign`s.
+/// Ablation, run: `Machine::game_depth` made always false leaves two `Campaign`s.
 #[test]
 fn a_mid_battle_save_loaded_in_game_lands_on_the_battlefield_over_the_map() {
     let _own = Saves::new("in-game-battle");
@@ -124,7 +124,7 @@ fn a_campaign_save_loaded_from_a_skirmish_lands_on_its_map() {
     assert_eq!(ids, [PAGE, ScreenId::Campaign]);
 }
 
-/// #456. Ablation, run: `Battlefield` dropped from `of_a_game` in `Machine::land` leaves the skirmish's
+/// #456. Ablation, run: `Battlefield` dropped from `Machine::game_depth` leaves the skirmish's
 /// battlefield under the map.
 #[test]
 fn a_mid_battle_campaign_save_loaded_from_a_skirmish_has_its_map_under_the_battlefield() {
