@@ -166,24 +166,6 @@ fn an_unowned_countys_first_cattle_get_a_pasture_and_dairy_maids() {
     assert_eq!((c.labour[maids], c.labour_useful[maids]), (6, 6));
 }
 
-/// `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) end in `Merchant_Trade` (`0x004284CE`) too.
-/// #521.
-///
-/// *Ablation*: `labour::settle` in `sell_good` for the first case, in `buy_good_down_to` for the second.
-#[test]
-fn a_lords_sale_and_his_weapon_order_each_deal_the_jobs() {
-    for (wood, gold) in [(300, 0), (0, 2_000)] {
-        let (mut c, mut map, units) = neutral_with_purse(0);
-        (c.owner, c.herd, c.pop_band) = (1, 60, c.compute_pop_band());
-        map.terrain[c.field_tile(0).unwrap()] = terrain::PASTURE;
-        let mut rs = realms();
-        (rs[1].wood, rs[1].gold) = (wood, gold);
-        let mut m = stall_with(T, &c, &units, &mut rs);
-        trades(&mut c, &mut map, &mut m);
-        assert_eq!(c.labour[crate::tables::JOB_CATTLE_FARMING], 118, "wood {wood}, gold {gold}");
-    }
-}
-
 /// `Merchant_Trade`'s `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), reached from all three stall calls.
 /// The Knight keeps 250 stone. In the sale case, selling 50 wood sends 100 of his 300 stone to the castle, leaving none to sell. #540.
 ///
@@ -206,5 +188,23 @@ fn a_lords_trade_sends_his_castle_its_stone() {
         }
         drop(m);
         assert_eq!((c.castle_stone_owed, rs[1].stone), (0, stone - 100), "{case}");
+    }
+}
+
+/// `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) end in `Merchant_Trade` (`0x004284CE`) too.
+/// #521.
+///
+/// *Ablation*: `labour::settle` in `sell_good` for the first case, in `buy_good_down_to` for the second.
+#[test]
+fn a_lords_sale_and_his_weapon_order_each_deal_the_jobs() {
+    for (wood, gold) in [(300, 0), (0, 2_000)] {
+        let (mut c, mut map, units) = neutral_with_purse(0);
+        (c.owner, c.herd, c.pop_band) = (1, 60, c.compute_pop_band());
+        map.terrain[c.field_tile(0).unwrap()] = terrain::PASTURE;
+        let mut rs = realms();
+        (rs[1].wood, rs[1].gold) = (wood, gold);
+        let mut m = stall_with(T, &c, &units, &mut rs);
+        trades(&mut c, &mut map, &mut m);
+        assert_eq!(c.labour[crate::tables::JOB_CATTLE_FARMING], 118, "wood {wood}, gold {gold}");
     }
 }
