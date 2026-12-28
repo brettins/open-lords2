@@ -204,6 +204,7 @@ pub fn build_tick(
 /// `Industry_ToggleFromMap` assumes. `[I]`
 pub fn finish_castle(county: &mut County) {
     county.castle_degraded = 0;
+    county.castle_ruins = Vec::new(); // [D] never read again; it keeps a save small
     crate::labour::toggle_industry_share(county, crate::tables::JOB_CASTLE_BUILDING, false);
     county.castle_switch = false;
 }

@@ -1,0 +1,19 @@
+{ "reviewed": "a4964a6d4393ac84ce8e849b6553a10aa3f320b9",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/industry/production.rs", "line": 308,
+      "address": "0x0044EA92", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/industry/production.rs", "line": 312,
+      "address": "0x0044EA92", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs", "line": 149,
+      "address": "0x0044E852", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/economy/pipeline.rs", "line": 349,
+      "address": "0x0044EDC2", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-kingdom/src/movement/stepper.rs", "line": 459,
+      "address": "0x0046873F", "verdict": "departure",
+      "note": "[D] the arms' own job slots; a mod's commodity.<id>.job is not followed" }
+  ] }

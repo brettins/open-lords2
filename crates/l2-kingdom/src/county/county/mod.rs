@@ -310,6 +310,9 @@ pub struct County {
     /// same castle. See [`crate::siege::SiegeScars`] for why the round trip is
     /// the point.
     pub siege_scars: crate::siege::SiegeScars,
+    /// The county's 0x3200 bytes of `castles.dat` (`Castle_SaveRuins`, `0x004AE968`), empty when no siege has written
+    /// them: `l2_sim::siege::read_ruins`. codec-via: the `castle_ruins` section. Read only when [`County::castle_degraded`] is 2. `[V]`
+    pub castle_ruins: Vec<u8>,
     /// `+0x1B0` — **the castle-building switch**, thrown from the map the same
     /// way an industry is: [`crate::industry::toggle_from_map`] with
     /// [`crate::industry::MapToggle::Castle`].
