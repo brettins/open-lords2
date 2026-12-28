@@ -50,7 +50,7 @@ fn a_screen_opened_over_the_defeat_letter_ends_the_game() {
 /// `letter_closed` call in `Machine::update_screens`, the `dismiss_letter` call in `run_turn_clock`.
 #[test]
 fn the_turn_clock_running_out_over_the_defeat_letter_ends_the_game() {
-    let title = ScreenId::Setup(l2_game::screens::setup::SetupPage::Title);
+    let lobby = vec![ScreenId::Setup(l2_game::screens::setup::SetupPage::Title), ScreenId::Lobby];
     for lockstep in [true, false] {
         let (mut g, a, mut m) = defeat_open();
         g.net.lockstep = lockstep;
@@ -66,8 +66,8 @@ fn the_turn_clock_running_out_over_the_defeat_letter_ends_the_game() {
                 break;
             }
         }
-        // #233: a network game's 0x1C leaves at once.
-        assert_eq!(m.ids(), vec![if lockstep { title } else { ScreenId::Conquest }]);
+        // #233, C342: a network game's 0x1C leaves for the lobby at once.
+        assert_eq!(m.ids(), if lockstep { lobby.clone() } else { vec![ScreenId::Conquest] });
         assert_eq!(g.outcome(), Outcome::Lost);
         assert!(g.messages.waiting().iter().any(|r| r.group == 194), "the other lord's letter is not shown");
     }
