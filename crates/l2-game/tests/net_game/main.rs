@@ -33,6 +33,7 @@ mod slow_link;
 mod pacing;
 mod speed;
 mod game_over;
+mod room_again;
 mod host_fixes;
 
 use l2_game::net::NetGame;

@@ -1,6 +1,8 @@
 //! The lobby over TCP, pumped by the app loop between ticks, never inside one
 //! (`docs/netcode.md` §7, D-5). Ours: the original's DirectPlay lobby is absent.
 
+mod again;
+
 use super::new_game;
 use crate::game::{Assets, Game};
 use l2_kingdom::tables::Tables;
@@ -16,7 +18,7 @@ use super::InstallId;
 use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;
@@ -43,6 +45,8 @@ pub struct Driver {
     rejoined: Option<Box<Rejoin>>,
     /// `[D]` #123: the host's line for the last join it refused; a join taken clears it.
     turned_away: Option<String>,
+    /// C342: when this client next asks for its seat back; `None` when it is not asking.
+    asking: Option<Instant>,
 }
 
 impl Driver {
@@ -74,16 +78,20 @@ impl Driver {
             installs: Vec::new(),
             rejoined: None,
             turned_away: None,
+            asking: None,
         };
-        if let Some(bound) = bound.filter(|b| b.ip().is_unspecified()) {
-            let (tx, rx) = mpsc::channel();
-            std::thread::spawn(move || {
-                let _ = tx.send(l2_net::open_port(bound.port()));
-            });
-            d.mapping = Some(rx);
-            d.port = PortMap::Asking;
-        }
+        d.ask_router(bound);
         Ok(d)
+    }
+
+    fn ask_router(&mut self, bound: Option<SocketAddr>) {
+        let Some(bound) = bound.filter(|b| b.ip().is_unspecified()) else { return };
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(l2_net::open_port(bound.port()));
+        });
+        self.mapping = Some(rx);
+        self.port = PortMap::Asking;
     }
 
     /// #300: the host's battlefield zoom (C291) is every seat's.
@@ -147,6 +155,7 @@ impl Driver {
             installs: Vec::new(),
             rejoined: None,
             turned_away: None,
+            asking: None,
         })
     }
 
@@ -339,6 +348,7 @@ impl Driver {
                 self.installs.retain(|&(s, _)| s != slot);
             }
         }
+        self.ask_back();
         self.flush()?;
         Ok(started)
     }

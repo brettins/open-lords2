@@ -71,3 +71,27 @@ fn a_held_shield_goes_to_the_lowest_free_and_start_carries_both() {
     assert_eq!(t.client(0).started(), Some(&start));
 }
 
+
+/// C342. Ablations: the `Finished` arm of `Lobby::receive`; the `Unknown` refusal in `on_finished`.
+#[test]
+fn a_room_reopened_seats_the_last_games_players_and_answers_only_them() {
+    let mut host = Lobby::host(hello(0), "Richard").unwrap().with_shield(2);
+    host.seat_again(PeerId(4), PlayerSlot::new(3), "Matilda", 5);
+    while host.next_outgoing().is_some() {}
+    let p = host.roster().get(PlayerSlot::new(3)).expect("seated on the old slot").clone();
+    assert_eq!((p.name.as_str(), p.shield, p.ready), ("Matilda", 5, false));
+
+    let mut client = Lobby::join(hello(0), "Matilda").unwrap();
+    client.ask_back();
+    let ask = client.next_outgoing().expect("an ask").message;
+    assert_eq!(ask, Message::Finished);
+    assert!(host.receive(PeerId(9), ask.clone()).is_err(), "a stranger has no seat to come back to");
+    assert!(host.next_outgoing().is_none());
+    host.receive(PeerId(4), ask).unwrap();
+    while let Some(out) = host.next_outgoing() {
+        assert_eq!(out.to, Some(PeerId(4)));
+        client.receive(PeerId(0), out.message).unwrap();
+    }
+    assert_eq!(client.me(), Some(PlayerSlot::new(3)));
+    assert_eq!(client.roster(), host.roster());
+}

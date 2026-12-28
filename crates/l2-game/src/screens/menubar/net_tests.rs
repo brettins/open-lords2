@@ -77,8 +77,9 @@ fn the_hosts_save_then_end_writes_a_save_and_ends_the_game_for_everyone() {
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     assert_eq!(LeaveScreen::choices(&ctx), vec![Choice::SaveAndEnd, Choice::EndWithoutSaving, Choice::Back]);
     let mut leave = LeaveScreen::new();
-    let _ = leave.handle(Event::KeyDown(crate::input::Key::Enter), &mut ctx);
-    assert_eq!(ctx.game.leaving, Some(Leaving::EndForEveryone));
+    let t = leave.handle(Event::KeyDown(crate::input::Key::Enter), &mut ctx);
+    assert_eq!(t, Transition::OverTitle(ScreenId::Lobby));
+    assert_eq!(ctx.game.leaving, Some(Leaving::ToRoom));
     assert_eq!(crate::saves::list().len(), 1, "the save before the end");
     let _ = std::fs::remove_dir_all(&dir);
 }

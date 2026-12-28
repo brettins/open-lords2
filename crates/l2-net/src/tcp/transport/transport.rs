@@ -24,6 +24,20 @@ impl TcpTransport {
         })
     }
 
+    /// No port and no connection: what is left where a transport was taken (C342).
+    pub fn empty() -> TcpTransport {
+        TcpTransport {
+            listener: None,
+            conns: Vec::new(),
+            next_id: 0,
+            cursor: 0,
+            joined: Vec::new(),
+            gone: Vec::new(),
+            faults: Vec::new(),
+            scratch: Vec::new(),
+        }
+    }
+
     pub fn connect(
         addr: impl ToSocketAddrs,
         id: PeerId,

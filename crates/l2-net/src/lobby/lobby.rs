@@ -239,6 +239,7 @@ impl Lobby {
         match (self.role, message) {
             (Role::Host, Message::Join(join)) => self.on_join(peer, join),
             (Role::Host, Message::Ready(ready)) => self.on_ready(peer, ready),
+            (Role::Host, Message::Finished) => self.on_finished(peer),
 
             (Role::Client, Message::Seated(slot)) => {
                 self.seat = Some(slot);

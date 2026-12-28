@@ -210,6 +210,12 @@ impl Machine {
                     true
                 }
             },
+            Transition::OverTitle(id) => {
+                self.stack.clear();
+                self.stack.push(ScreenId::Setup(crate::screens::setup::SetupPage::Title).build());
+                self.stack.push(id.build());
+                true
+            }
             Transition::Resume(landing) => self.land(depth, landing),
         }
     }

@@ -89,6 +89,10 @@ pub struct Link {
     pub stalled: bool,
     /// Why the session stopped, for the dialog.
     pub halted: Option<String>,
+    /// C342: the host ended the game and is in the room, which this seat may go back to.
+    pub room: bool,
+    /// C342: the host whose room a joiner waits for; none once it is seated.
+    pub back_to: Option<String>,
     /// `[D]` the halt box's answer; the app ends the session on it.
     pub after_halt: Option<AfterHalt>,
     /// C256: a passing line, such as a resync; counts down in pumps.
@@ -297,6 +301,9 @@ pub fn lobby(
     link.phase = Phase::Lobby;
     link.roster = d.roster().clone();
     link.me = d.me();
+    if link.me.is_some() {
+        link.back_to = None;
+    }
     link.hosting = d.lobby().role() == l2_net::Role::Host;
     link.reach = d.reach().to_vec();
     link.port = d.port().clone();

@@ -1,5 +1,5 @@
 //! A network game stopped (`docs/netcode.md` §8 *A dropped seat*, C240): what
-//! happened, then Continue alone or Leave game. `[D]` ours: `L2.eng` has no group
+//! happened, then Continue alone or Leave game (C342: or back to the lobby). `[D]` ours: `L2.eng` has no group
 //! for it (C243). At the confirm box's place, (0xA0, 0xA0) (`Ui_OpenConfirm`
 //! `0x0040E6F2` from `Menu_Quit`), and it takes every event until answered.
 
@@ -20,6 +20,8 @@ const HEADING: &str = "The game has stopped";
 const ALONE_TEXT: &str = "Continue alone: the computer plays the other realms.";
 pub const ALONE: &str = "Continue alone";
 pub const LEAVE: &str = "Leave game";
+/// C342: the host ended the game and is in the room.
+pub const ROOM: &str = "To the lobby";
 
 #[derive(Default)]
 pub struct NetHaltScreen {
@@ -47,6 +49,9 @@ impl NetHaltScreen {
         } else {
             // C257's leave: the app closes the session between ticks.
             ctx.game.net.after_halt = Some(AfterHalt::Leave);
+            if ctx.game.net.room {
+                return crate::screens::leave::to_room(ctx);
+            }
             ctx.game.leaving = Some(crate::screens::leave::Leaving::Leave);
             crate::screens::leave::to_front_end(ctx)
         }
@@ -125,7 +130,8 @@ impl Screen for NetHaltScreen {
             p.body(canvas, X + INSET, y, l, font::TEXT);
             y += line(ctx);
         }
-        for (i, (r, label)) in NetHaltScreen::buttons(ctx).iter().zip([ALONE, LEAVE]).enumerate() {
+        let go = if ctx.game.net.room { ROOM } else { LEAVE };
+        for (i, (r, label)) in NetHaltScreen::buttons(ctx).iter().zip([ALONE, go]).enumerate() {
             shell::button_recess(canvas, r.x, r.y, r.w, r.h);
             let ink = if i == self.selected { font::HIGHLIGHT } else { font::TEXT };
             p.body_centred(canvas, r.x, r.y + 5, r.w, label, ink);

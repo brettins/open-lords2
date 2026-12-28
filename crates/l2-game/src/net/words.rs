@@ -22,6 +22,11 @@ pub fn left(who: &str, fallen: bool) -> String {
     if fallen { format!("{who} left.") } else { format!("{who} left. The computer now plays their realm.") }
 }
 
+/// `[D]` C342: the host's line when a joiner's own game is over and it stays for the room.
+pub fn resting(who: &str) -> String {
+    format!("{who} waits in the lobby.")
+}
+
 /// `[D]` #172: the host's line when a joiner's refused tick costs it its seat.
 pub fn removed(who: &str, fallen: bool) -> String {
     if fallen { format!("{who} was removed.") } else { format!("{who} was removed. The computer now plays their realm.") }

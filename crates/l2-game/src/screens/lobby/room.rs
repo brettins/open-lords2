@@ -16,6 +16,8 @@ pub const CODE_Y: i32 = 0x6C;
 const CODE_CELL: i32 = 32;
 const CODE_CELL_H: i32 = 24;
 const REACH_Y: i32 = 0xA2;
+/// C342: a joiner whose own game is over, while the others play on.
+pub const STILL_PLAYED: &str = "The others are still playing. You will all be back here when their game ends.";
 const CODE_HINT: &str = "They choose Join a game and type it.";
 const ROSTER_Y: i32 = 0xC4;
 const ROW: i32 = 22;
@@ -138,6 +140,7 @@ pub(crate) fn host_name(link: &Link) -> Option<String> {
 pub(super) fn items(link: &Link, host: bool) -> Vec<Item> {
     match &link.phase {
         Phase::Failed(_) => vec![Item::Leave],
+        _ if link.back_to.is_some() => vec![Item::Leave],
         _ if host => vec![Item::Start, Item::Leave],
         _ => {
             let me = link.me.and_then(|s| link.roster.get(s));
@@ -173,7 +176,7 @@ pub fn settings_lines(link: &Link) -> Option<[String; 2]> {
 }
 
 pub fn heading(link: &Link, host: bool) -> String {
-    match host_name(link) {
+    match host_name(link).or_else(|| link.back_to.as_ref().map(|n| crate::text::shown_name(n).to_string())) {
         _ if host => "Your game".to_string(),
         Some(name) => format!("{name}'s game"),
         None => "Joining".to_string(),
@@ -195,6 +198,8 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
     let roster_y = roster_top(ctx, pens, host);
     if let Phase::Failed(why) = &link.phase {
         pens.body.body_wrapped(canvas, LEFT, ROSTER_Y, WIDTH, why, font::TEXT);
+    } else if link.back_to.is_some() {
+        pens.body.body_wrapped(canvas, LEFT, ROSTER_Y, WIDTH, STILL_PLAYED, font::TEXT);
     } else {
         match (&link.code, host) {
             (Some(code), true) => {

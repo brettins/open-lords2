@@ -54,7 +54,7 @@ impl Seat {
     pub fn pump(&mut self, assets: &Assets) {
         if let Some(live) = self.live.as_mut() {
             live.pump(&mut self.game);
-            net::end_session(&mut self.live, &mut self.game);
+            net::end_session(&mut self.live, &mut self.driver, &mut self.game);
             return;
         }
         let Some(world) = net::service(&mut self.driver, &mut self.game, assets, Tables::DEFAULT) else {

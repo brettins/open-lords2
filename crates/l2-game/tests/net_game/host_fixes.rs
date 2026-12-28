@@ -66,6 +66,6 @@ fn two_players_with_different_fixes_join_and_play_the_same_game() {
 
     let host = &mut seats[0];
     host.game.leaving = Some(l2_game::screens::leave::Leaving::Leave);
-    assert!(net::end_session(&mut host.live, &mut host.game));
+    assert!(net::end_session(&mut host.live, &mut host.driver, &mut host.game));
     assert_eq!(host.game.kingdom.options.quirks, hosts, "a host who leaves has its own set, less the online three");
 }

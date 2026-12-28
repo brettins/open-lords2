@@ -2,6 +2,7 @@
 //! frames (D-5). `docs/netcode.md` §4 (input delay, stalling), §6 (dump, resync,
 //! C256), §8 *A seat that goes* (C260, which replaced C240's halt).
 
+mod again;
 mod seats;
 
 use super::replay::{self, Origin, Recording};
@@ -12,6 +13,7 @@ use l2_net::{
     decode_all, state_hash, Advance, Canonical, Command, Config, DesyncDump, HaltReason, Message,
     Pace, PeerId, PlayerSlot, Resync, Session, Simulation, TcpTransport, Tick, Transport,
 };
+pub use again::Mates;
 pub use seats::name_of;
 use super::words;
 use std::path::PathBuf;
@@ -69,6 +71,8 @@ pub struct Live {
     strangers: Vec<PeerId>,
     /// C260: a dropped player back on a new connection, until the host can seat it.
     rejoining: Vec<(PeerId, PlayerSlot)>,
+    /// C342: joiners whose own game is over, waiting for the room; no tick goes to them.
+    resting: Vec<(PeerId, PlayerSlot)>,
     /// C260: dropped seats the game waits for.
     waiting: Vec<PlayerSlot>,
     /// C262: seats silent past [`QUIET`] whose connection is still open.
@@ -131,6 +135,7 @@ impl Live {
             relay: None,
             strangers: Vec::new(),
             rejoining: Vec::new(),
+            resting: Vec::new(),
             waiting: Vec::new(),
             quiet: Vec::new(),
             refused: Vec::new(),
@@ -276,6 +281,7 @@ impl Live {
             }
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving if self.is_seated(peer) => self.leaving(game, peer),
+            Message::Finished => self.finished(game, peer),
             _ => {}
         }
     }
@@ -405,6 +411,7 @@ impl Live {
                 self.told.take().unwrap_or_else(|| format!("The connection to {host}'s game was lost. To play on together, leave and join it again with the same code or address."))
             }
             HaltReason::Ended => {
+                game.net.room = true;
                 let beaten = words::fallen(game, self.session.authority());
                 hand_to_ai(game);
                 words::ended(&host, beaten)

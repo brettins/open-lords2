@@ -1,0 +1,44 @@
+//! C342: a session that ends in the room. A joiner whose own game is over rests until the
+//! host's ends too; then the host reopens the room on the connections it holds.
+
+use super::*;
+use l2_net::Player;
+
+/// What the room reopens on.
+pub struct Mates {
+    pub transport: TcpTransport,
+    pub relay: Option<super::super::relay::Host>,
+    /// The host's: each player still connected. A joiner's is empty.
+    pub players: Vec<(PeerId, Player)>,
+}
+
+impl Live {
+    /// The host's goodbye is C260's `Halt(Ended)`; no connection closes. The room is told by
+    /// `Driver::again`.
+    pub fn into_room(mut self, game: &Game) -> Mates {
+        let host = self.is_host();
+        if host {
+            self.send_all(&Message::Halt(HaltReason::Ended));
+        }
+        let here = self.peers.iter().chain(&self.resting).chain(&self.rejoining);
+        let named = |&(peer, slot): &(PeerId, PlayerSlot)| Some((peer, game.net.roster.get(slot)?.clone()));
+        let players = if host { here.filter_map(named).collect() } else { Vec::new() };
+        let transport = std::mem::replace(&mut self.transport, TcpTransport::empty());
+        Mates { transport, relay: self.relay.take(), players }
+    }
+
+    /// A joiner's game is over: the computer has what is left of its realm, as on a leave,
+    /// and the connection waits for the room. Asked again, the host answers, so neither
+    /// side of a relayed connection falls silent (`l2_relay` drops a silent pair).
+    pub(super) fn finished(&mut self, game: &mut Game, peer: PeerId) {
+        if let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) {
+            self.peers.retain(|&(p, _)| p != peer);
+            self.resting.push((peer, slot));
+            self.to_computer(game, slot);
+            game.net.notice = Some((words::resting(&name_of(game, slot)), NOTICE));
+        } else if !self.resting.iter().any(|&(p, _)| p == peer) {
+            return;
+        }
+        self.send(peer, &Message::Finished);
+    }
+}

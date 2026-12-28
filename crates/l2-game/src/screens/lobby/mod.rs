@@ -140,8 +140,8 @@ impl LobbyScreen {
             Request::Join { address } => Some(address.clone()),
             _ => None,
         });
-        if pending_host || (link.phase == Phase::Lobby && link.hosting) {
-            self.host = true;
+        if pending_host || link.phase == Phase::Lobby {
+            self.host = pending_host || link.hosting;
             self.page = Page::Room;
         } else if let Some(address) = pending_join {
             self.page = Page::Join;
