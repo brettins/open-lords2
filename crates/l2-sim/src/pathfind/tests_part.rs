@@ -117,7 +117,6 @@ mod tests {
         let g = wall_with_gap(20, FAR);
         let (start, dest) = (Pos::new(5, 2), Pos::new(35, 2));
         assert!(g.walk_line(start, dest).is_none());
-
         let s = search(&g, start, dest);
         assert_eq!(s.outcome, Outcome::Found);
 
@@ -161,12 +160,10 @@ mod tests {
     fn the_step_cost_surcharge_lands_in_the_recorded_cost() {
         let (start, dest) = (Pos::new(5, 2), Pos::new(35, 2));
         let gap = Pos::new(20, FAR);
-
         let free = search(&wall_with_gap(20, FAR), start, dest);
         let mut g = wall_with_gap(20, FAR);
         g.set_cost(gap, 8);
         let dear = search(&g, start, dest);
-
         assert_eq!(free.outcome, Outcome::Found);
         assert_eq!(dear.outcome, Outcome::Found);
         assert_eq!(

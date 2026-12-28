@@ -155,7 +155,7 @@ test holds it, but the game's one call, `pathfind::search`, makes a new `Scratch
 charge step costs since CNEW-walk (`docs/decisions.md`), so the difference is live there. Carrying the
 counters would put them in the save and the digest.
 
-**Reachability.** Inert on `.skr` skirmish maps, where every step costs zero (§5, D14). Live
+**Reachability.** Inert on `.skr` skirmish maps, where every step costs zero (§5, D15). Live
 on random and castle battlefields.
 
 **Note for §6.** This makes pathfinding **order-dependent**: a search's result depends on

@@ -17,6 +17,9 @@ mod tests_march;
 #[cfg(test)]
 #[path = "tests_route_end.rs"]
 mod tests_route_end;
+#[cfg(test)]
+#[path = "tests_detour.rs"]
+mod tests_detour;
 
 #[cfg(test)]
 #[path = "tests_step_order.rs"]
