@@ -6,10 +6,10 @@ use super::Cell;
 pub struct WaterCounters([u8; WATER.len()]);
 
 impl WaterCounters {
-    /// [D] The original keeps the bytes in the table for the whole run; ours reads them off the frames. Every match
-    /// writes `base + counter`, so an entry's last cell in scan order shows its byte. Only the variant differs, never
-    /// the bank, where an entry has no cell left (it restarts at 0), after `Castle_LoadRuins` (`0x004AEA70`) lays the
-    /// last siege's frames, and in a second castle battle of one run (`moat_autotile` starts at 0).
+    /// [D] The original keeps the bytes in the table for the whole run; ours reads them off the frames, so no save
+    /// carries them: every match writes `base + counter`, so an entry's last cell in scan order shows its byte. The
+    /// variant, never the bank, can differ: an entry with no cell left restarts at 0; `Castle_LoadRuins`
+    /// (`0x004AEA70`) lays the last siege's frames; a second castle battle of one run starts from `moat_autotile`'s 0.
     pub fn left_by(cells: &[Cell], is_water: impl Fn(&Cell) -> bool) -> Self {
         let mut counters = [0; WATER.len()];
         for c in cells.iter().filter(|c| is_water(c)) {

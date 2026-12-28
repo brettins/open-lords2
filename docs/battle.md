@@ -2860,7 +2860,7 @@ a person does.
 
 `Moat_Fill` (`0x0047DD86`) ends with a sweep over the field: every cell still surface 2 gets a new
 frame from its eight neighbours, out of `0x004D7610` (`00470000.c:5903-5917`). The table's variant
-counters (byte `+0x0B`) are not reset first, so open water changes variant on each fill.
+counters (byte `+0x0B`) are not reset first, so each sweep goes on counting and open water can change variant.
 
 `DAT_00553FE4` is the flag that puts a figure in state 9, and **it is the unit's ordered
 destination and not the figure's slot**. `Formation_RectIsClear` caches

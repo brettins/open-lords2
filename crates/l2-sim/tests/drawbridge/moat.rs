@@ -36,8 +36,7 @@ fn filling_a_moat_cell_scores_the_approach_and_bills_only_the_digging() {
 }
 
 
-/// `Moat_Fill` (`0x0047DD86`, `00470000.c:5903-5917`) re-tiles every surface-2 cell out of `0x004D7610`, on counters
-/// that keep their count. Ablation: drop `retile_water` from `fill_moat_cell` and the banks stay 0xA0 to 0xA7;
+/// `Moat_Fill` (`0x0047DD86`, `00470000.c:5903-5917`). Ablation: drop `retile_water` from `fill_moat_cell` and the banks stay 0xA0 to 0xA7;
 /// start `WaterCounters` at zero and the last assert reads 0xA1 (#552).
 #[test]
 fn water_beside_a_filled_cell_gets_a_bank() {
@@ -66,7 +65,7 @@ fn water_beside_a_filled_cell_gets_a_bank() {
     // 72 cells on entry 0 of 8 variants after one fill, from 0: the first shows 1, the last 0.
     assert_eq!((gfx(&field, 31, 31), gfx(&field, 39, 39)), (0xA1, 0xA0));
 
-    // Two apart, so no cell is on both rings: 72 - 9 = 63 cells take entry 0, and the count goes 0 -> 7.
+    // Three rows apart, so no cell is on both rings: 72 - 9 = 63 cells take entry 0, and the count goes 0 -> 7.
     siege::fill_moat_cell(&mut field, &mut s, at(35, 38));
     assert_eq!((gfx(&field, 31, 31), gfx(&field, 39, 39)), (0xA1, 0xA7));
     siege::fill_moat_cell(&mut field, &mut s, at(32, 35));
