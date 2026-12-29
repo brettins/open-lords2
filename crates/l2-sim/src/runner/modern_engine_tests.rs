@@ -37,7 +37,7 @@ fn broken(n: usize, verb: Verb, pointed: bool) -> bool {
     !r.is_alive(ram)
 }
 
-/// Ablation: `fights_engines_alone` in `engage`, as `false`; the charge takes each man off the ram a frame after he meets it.
+/// Ablation: `no_entry` for `no_entry_for` in `enter_cell`.
 #[test]
 fn an_attack_move_at_a_ram_breaks_it() {
     for (verb, pointed) in [(Verb::Move, true), (Verb::AttackMove, true), (Verb::AttackMove, false)] {
@@ -46,7 +46,7 @@ fn an_attack_move_at_a_ram_breaks_it() {
 }
 
 /// A ram on its way to the far side, with foot of its own standing far off or with none. Ablation: the engine test in `contact`
-/// (the men beside him are sent after the foot), or `incoming > 0` in `melee::tick` (the ram's blow of 0 counts as a hit).
+/// or `fights_engines_alone` in `engage`, as `false` (the men beside him are sent after the foot), or `incoming > 0` in `melee::tick` (the ram's blow of 0 counts as a hit).
 #[test]
 fn an_attack_move_at_a_driving_ram_breaks_it() {
     for foot in [0, 16] {
