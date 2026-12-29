@@ -409,7 +409,7 @@ impl Live {
         let text = match reason {
             HaltReason::Left | HaltReason::Timeout => {
                 hand_to_ai(game);
-                self.told.take().unwrap_or_else(|| format!("The connection to {host}'s game was lost. To play on together, leave and join it again with the same code or address."))
+                self.told.take().unwrap_or_else(|| format!("The connection to {host}'s game was lost."))
             }
             HaltReason::Ended => {
                 game.net.room = true;
