@@ -47,12 +47,5 @@ pub fn chebyshev(ax: i16, ay: i16, bx: i16, by: i16) -> i32 {
     dx.max(dy)
 }
 
-/// `PctOf` (`0x00404DC1`): `a * 100 / b`, and **0 when `b` is 0**. **[D]**
-pub fn pct_of(a: i32, b: i32) -> i32 {
-    if b == 0 {
-        0
-    } else {
-        a * 100 / b
-    }
-}
+pub use l2_net::pct_of;
 
