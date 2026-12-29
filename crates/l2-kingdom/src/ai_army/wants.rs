@@ -42,10 +42,7 @@ pub fn first_owned_county(counties: &[County; MAX_COUNTIES], county_count: usize
 /// it is the up-front debit that makes it so
 /// the binary.
 ///
-/// The consumer is `Ai_TradeForCounty` (`0x0049E39B`), which
-/// [`crate::ai_farm`] records as unimplemented — so this step changes no
-/// behaviour today. It is here because it is one of the fourteen and because
-/// the *gate* is a rule.
+/// The consumer is `Ai_TradeForCounty` (`0x0049E39B`), [`crate::ai_farm::CountyStall`]'s `trade_for_county`.
 pub fn resource_wants(
     t: &Tables,
     counties: &[County; MAX_COUNTIES],

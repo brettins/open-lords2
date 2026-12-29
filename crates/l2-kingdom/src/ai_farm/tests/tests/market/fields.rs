@@ -21,7 +21,7 @@ fn step_five_stamps_the_lords_style_on_every_county_he_holds() {
     counties[2].owner = 3;
     counties[3].owner = 2;
 
-    manage_county_farms(T, &mut counties, 3, &mut map, &realms(), 2, 4, &mut NoMarket, &env());
+    manage_county_farms(T, &mut counties, 3, &mut map, 2, 4, &mut NoMarket(&realms()), &env());
     assert_eq!(counties[1].farm_style, 9);
     assert_eq!(counties[3].farm_style, 9);
     assert_eq!(counties[2].farm_style, 0, "another realm's county is untouched");
@@ -48,7 +48,7 @@ fn an_unowned_county_farms_by_whichever_lord_held_it_last() {
     counties[1].farm_style = 1; // an ex-grazier's county
     counties[2].farm_style = 9; // an ex-Knight's
 
-    manage_neutral_fields(T, &mut counties, 2, &mut map, &realms(), &mut NoMarket, &env());
+    manage_neutral_fields(T, &mut counties, 2, &mut map, &mut NoMarket(&realms()), &env());
     assert_eq!(counties[1].farm_style, 1, "never rewritten");
     assert!(counts(&counties[1], &map).1 > 0, "it grazed");
     assert_eq!(
@@ -73,7 +73,7 @@ fn ordering_a_field_puts_a_wasteland_tile_under_reclamation() {
     assert_eq!(counties[1].fields_waste, 4);
 
     assert_eq!(
-        manage_county_farms(T, &mut counties, 1, &mut map, &realms(), 2, 4, &mut NoMarket, &env()),
+        manage_county_farms(T, &mut counties, 1, &mut map, 2, 4, &mut NoMarket(&realms()), &env()),
         1,
         "an empty county always gets its first field"
     );
@@ -160,7 +160,7 @@ fn a_lord_with_no_personality_record_farms_nothing() {
     }
     crate::field::recount(&mut counties[1], &map);
     assert_eq!(
-        manage_county_farms(T, &mut counties, 1, &mut map, &realms(), 2, 5, &mut NoMarket, &env()),
+        manage_county_farms(T, &mut counties, 1, &mut map, 2, 5, &mut NoMarket(&realms()), &env()),
         0
     );
     crate::field::recount(&mut counties[1], &map);

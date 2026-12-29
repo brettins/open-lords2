@@ -27,7 +27,7 @@ fn realms() -> Vec<Realm> {
 
 fn lay(style: FarmStyle, c: &mut County, map: &mut CampaignMap, e: &FarmEnv) {
     let mut counties = vec![County::new(), c.clone()];
-    lay_out(T, style, &mut counties, 1, 1, map, &realms(), &mut NoMarket, e);
+    lay_out(T, style, &mut counties, 1, 1, map, &mut NoMarket(&realms()), e);
     *c = counties.remove(1);
 }
 
@@ -94,6 +94,10 @@ struct Ledger {
 }
 
 impl Market for Ledger {
+    fn realms(&self) -> &[Realm] {
+        &[]
+    }
+
     fn buy(
         &mut self,
         id: usize,

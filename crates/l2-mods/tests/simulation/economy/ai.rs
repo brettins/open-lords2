@@ -41,7 +41,7 @@ fn an_ai_lays_out_a_county(tables: Tables, lord: u8) -> (i32, i32, i32) {
     l2_kingdom::field::recount(&mut k.counties[1], &k.campaign.map);
     k.counties[1].herd_crowding =
         l2_kingdom::land::herd_crowding(&k.tables, k.counties[1].herd, k.counties[1].fields_cattle);
-    k.run_ai_farms(1, &mut l2_kingdom::ai_farm::NoMarket);
+    k.run_ai_farms_at_the_stall(1);
     l2_kingdom::field::recount(&mut k.counties[1], &k.campaign.map);
     (k.counties[1].fields_grain, k.counties[1].fields_cattle, k.counties[1].industry_share)
 }

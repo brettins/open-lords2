@@ -13369,6 +13369,12 @@ Tests: `trade/castle_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated
 The one revolt in the hundred-turn England game is in a county that small, so `long_game/england.rs` now expects no mob on the map.
 Tests: `mob/tick_tests.rs` and `units_tick/tests/tests/recount.rs`, each ablated.
 
+**C364 — A computer lord's county jobs are dealt by the stores he holds after his trades (#541).**
+Each realm farm style (`0x004A4052`, `0x004A42E3`, `0x004A440F`) opens with `Ai_TradeForCounty` (`0x0049E39B`) and later calls `County_RefreshEstimates` (`0x004485A5`), whose `Industry_ResourceLimit` (`0x0044EF4E`, `00440000.c:9710`, `:9720`) reads the realm's live wood and iron `[V]`. Ours handed the estimates a copy of the realms from before the lord's first trade, so iron he bought gave no smiths in that pass, and stores he had sold at an earlier county's stall still counted. `Market::realms` now hands `lay_out` the realms the stall holds. This settles the #541 difference C360 left alone.
+Measured `[V]` with and without the copy, over `scenario::new_game` on the 44 shipped maps, seeds 1000 and 1001, 60 turns each: a county with a running blacksmith left the farm pass with no smiths 1.6% of the time (948 of 60,343), down from 2.1% (1,313 of 61,177). The lords' soldiers, counties, gold and weapons made did not move by more than the spread between games.
+`Kingdom::run_ai_farms` and `run_neutral_farms`, which took a stall from outside, are gone: only a mod test called one.
+Test: `ai_farm/tests/tests/stalls.rs::iron_bought_this_turn_puts_smiths_to_work`, ablated.
+
 **C306 — An Options page with rows of ours centres its box on the map area's height.**
 The maintainer, playing the nightly full screen at 3840 × 2160 with Wide screen on: "The menus are
 not vertically centered" (#115). The original places each Options box at a fixed `Ui_DrawBoxStyle1` (`0x004093E0`) y:
