@@ -5,18 +5,18 @@
 
 use l2_formats::save::Save;
 use l2_kingdom::field_playlist::{FieldPlaylist, PLAYLIST_LEN};
-use l2_sim::runner::{FIELD_LEN, MEN_LEN};
+use l2_sim::runner::{BattleRunner, FIELD_LEN, MEN_LEN};
 
 use crate::battlefield::LiveBattle;
 use crate::game::Game;
 
-const BATTLE_PHASE: u32 = 0x0057_C8FC;
-const ARMY_A: u32 = 0x0056_8210;
-const ARMY_B: u32 = 0x0056_8218;
+pub(crate) const BATTLE_PHASE: u32 = 0x0057_C8FC;
+pub(crate) const ARMY_A: u32 = 0x0056_8210;
+pub(crate) const ARMY_B: u32 = 0x0056_8218;
 const COUNTY: u32 = 0x0056_822C;
-const IS_SIEGE: u32 = 0x0053_E8FC;
+pub(crate) const IS_SIEGE: u32 = 0x0053_E8FC;
 const CASTLE_LEVEL: u32 = 0x0055_401C;
-const CHOICE_OWNER: u32 = 0x0055_33D0;
+pub(crate) const CHOICE_OWNER: u32 = 0x0055_33D0;
 const FIELD: u32 = 0x0054_40E0;
 const PLAYLIST: u32 = 0x0057_CAE0;
 const CURSOR: u32 = 0x0056_53F8;
@@ -26,13 +26,13 @@ const LANE: u32 = 0x0056_D6B0;
 const RALLY: u32 = 0x0053_F654;
 
 /// [V] Save_Read 0x004ADFE6 restores block 56 as saved and builds no field. [D] we re-run
-/// Battle_Start, whose open-field Battlefield_BuildRandom 0x0047AAA3 bumps the cursor, so an
-/// open-field resume starts one back (wrapping at 0x2e as Sync_Rollback 0x0043F5C5 does); a
+/// Battle_Start, whose open-field Battlefield_BuildRandom 0x0047AAA3 bumps the cursor, so a
+/// campaign open-field resume starts one back (wrapping at 0x2e as Sync_Rollback 0x0043F5C5 does); a
 /// siege takes Battlefield_BuildCastle 0x0047C4BA, which never bumps, and keeps it.
-fn saved_playlist(save: &Save, siege: bool) -> Option<FieldPlaylist> {
+pub(crate) fn saved_playlist(save: &Save, stays: bool) -> Option<FieldPlaylist> {
     let bytes = |va| -> Option<[u8; PLAYLIST_LEN]> { block(save, va, PLAYLIST_LEN).try_into().ok() };
     let cursor = usize::try_from(save.i32_at(CURSOR).ok()?).ok()?;
-    let back = if siege { cursor } else if cursor < 1 { 0x2e } else { cursor - 1 };
+    let back = if stays { cursor } else if cursor < 1 { 0x2e } else { cursor - 1 };
     Some(FieldPlaylist::restore(bytes(PLAYLIST)?, back, bytes(BUDGETS)?))
 }
 
@@ -63,10 +63,8 @@ pub fn resume(save: &Save, game: &mut Game) -> Option<usize> {
         crate::scenario::SEED,
         false,
     )?;
-    // Blocks 92/93 hold the pair Battle_Start already stepped.
-    game.kingdom.campaign.battle_selectors =
-        (save.i32_at(LANE).ok()? as u8, save.i32_at(RALLY).ok()? as u8);
-    let agreed = runner.overlay_saved(&block(save, FIELD, FIELD_LEN), &block(save, MEN, MEN_LEN));
+    game.kingdom.campaign.battle_selectors = saved_selectors(save)?;
+    let agreed = lay_over(save, &mut runner);
     game.battle = Some(Box::new(LiveBattle::new(
         runner,
         attacker,
@@ -77,4 +75,14 @@ pub fn resume(save: &Save, game: &mut Game) -> Option<usize> {
         choice_owner,
     )));
     Some(agreed)
+}
+
+/// `g_battleApproachLane` and `g_battleRallyGroup`, blocks 92 and 93: the pair `Battle_Start`
+/// (`0x004778A0`) already stepped, which it keeps to 0..3 and 0..1 [V].
+pub(crate) fn saved_selectors(save: &Save) -> Option<(u8, u8)> {
+    Some((save.i32_at(LANE).ok()? as u8 & 3, save.i32_at(RALLY).ok()? as u8 & 1))
+}
+
+pub(crate) fn lay_over(save: &Save, runner: &mut BattleRunner) -> usize {
+    runner.overlay_saved(&block(save, FIELD, FIELD_LEN), &block(save, MEN, MEN_LEN))
 }

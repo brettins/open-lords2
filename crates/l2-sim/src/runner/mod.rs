@@ -23,6 +23,8 @@ mod anim_tests;
 #[cfg(test)]
 mod dying_tests;
 #[cfg(test)]
+mod horse_tests;
+#[cfg(test)]
 mod dead_archer_tests;
 #[cfg(test)]
 mod box_wrap_tests;
@@ -246,6 +248,8 @@ pub struct Session {
     pub markers: crate::terrain::MarkerTables,
     /// `(&DAT_00553080)[DAT_005653f8]` (00480000.c:4393); `None` keeps [`crate::ai::Ai`]'s.
     pub engagement_budget: Option<u8>,
+    /// A loaded skirmish keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545.
+    pub resumed: bool,
 }
 
 /// `g_menPerFigureTable` (`0x004D9658`) — men one drawn figure stands for, by

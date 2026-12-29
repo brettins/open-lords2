@@ -1,6 +1,6 @@
 //! A save taken mid-battle resumes it: `FUN_004976A1` (`0x004976A1`),
 //! `g_battlePhase` 2 -> screen 0x29. Ablation: drop the `saved_battle::resume`
-//! call in `scenario::from_save` and the first assertion fails.
+//! call in `scenario::campaign_from_save` and the first assertion fails.
 use l2_formats::save::Save;
 use l2_kingdom::tables::Tables;
 

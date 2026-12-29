@@ -1,0 +1,181 @@
+{
+  "reviewed": "08b383903dd707e8b505d0e3c978be42e0a0bf01",
+  "date": "2026-12-28",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 3,
+      "address": "0x0048ACD2",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 4,
+      "address": "0x00497CED",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 4,
+      "address": "0x00448440",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 6,
+      "address": "0x00477DFC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 42,
+      "address": "0x004976A1",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 54,
+      "address": "0x0042BA40",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 60,
+      "address": "0x0047AAA3",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 70,
+      "address": "0x00477C89",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 83,
+      "address": "0x0048ACD2",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 83,
+      "address": "0x00477C89",
+      "verdict": "departure",
+      "note": "AI counters and rally point now match; the reload also leaves the control groups (block 182), charge latch (200), sally flag (126) and wood-fire flag (211) as saved, ours start them empty; left alone in C368, written after this pass"
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 91,
+      "address": "0x0042C5AD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 91,
+      "address": "0x0042C64F",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 98,
+      "address": "0x0042BA40",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 116,
+      "address": "0x0042B9C4",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/saved_skirmish.rs",
+      "line": 129,
+      "address": "0x0047B8B2",
+      "verdict": "departure",
+      "note": "C368: no block names the .skr file, so the ground and homes come from the save"
+    },
+    {
+      "file": "crates/l2-game/src/saved_battle.rs",
+      "line": 28,
+      "address": "0x004ADFE6",
+      "verdict": "departure",
+      "note": "[D] the campaign resume steps the playlist cursor back and builds the field again; a skirmish keeps the cursor"
+    },
+    {
+      "file": "crates/l2-game/src/saved_battle.rs",
+      "line": 43,
+      "address": "0x004778A0",
+      "verdict": "departure",
+      "note": "C368, left alone (#553): a resumed campaign battle draws its own lane and rally group, starts the AI counters afresh and is not told the season"
+    },
+    {
+      "file": "crates/l2-game/src/saved_battle.rs",
+      "line": 81,
+      "address": "0x004778A0",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/mod.rs",
+      "line": 249,
+      "address": "0x00477C89",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/simulation/deploy_part.rs",
+      "line": 132,
+      "address": "0x00477C89",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/engagement/skirmish.rs",
+      "line": 22,
+      "address": "0x004778A0",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/engagement/skirmish.rs",
+      "line": 26,
+      "address": "0x004D4A58",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/engagement/skirmish.rs",
+      "line": 32,
+      "address": "0x0047C4BA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs",
+      "line": 123,
+      "address": "0x0042C5AD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/scenario.rs",
+      "line": 145,
+      "address": "0x0053F084",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

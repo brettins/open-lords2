@@ -183,24 +183,6 @@
         }
     }
 
-    /// The horse carries the walk's six-pose cadence and stands still under a
-    /// knight who is not walking — `horseFrame` in `00480000.c:2762` / `2896`.
-    #[test]
-    fn the_horse_walks_and_the_standing_horse_does_not() {
-        for facing in 0..8u8 {
-            let base = facing as usize * HORSE_POSES as usize;
-            let mut seen = std::collections::HashSet::new();
-            for phase in 0..24u8 {
-                let f = horse_frame(facing, Anim::Walking, phase);
-                assert!((base..base + HORSE_POSES as usize).contains(&f));
-                seen.insert(f);
-                assert_eq!(horse_frame(facing, Anim::Idle, phase), base, "a still horse");
-                assert_eq!(horse_frame(facing, Anim::Attacking, phase), base);
-            }
-            assert_eq!(seen.len(), HORSE_POSES as usize, "all six walk poses reached");
-        }
-    }
-
     #[test]
     fn sprite_file_names_follow_the_asset_table() {
         assert_eq!(sprite_file(Colour::Red, Troop::Swordsmen).unwrap(), "A2r_swor.pl8");

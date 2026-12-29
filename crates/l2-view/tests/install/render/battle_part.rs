@@ -152,3 +152,24 @@ fn a_click_on_the_drawn_army_resolves_to_the_tile_it_stands_on() {
     eprintln!("army sprite {}x{}: {on_tile} of {total} opaque pixels pick their own tile", frame.width, frame.height);
 }
 
+
+/// `FUN_004BE4DF` draws the stored `horseFrame` (`004b0000.c:9094`). Ablation: `horse.frame(0)` in `draw_figures`.
+#[test]
+fn the_horse_is_drawn_from_the_figures_own_frame() {
+    let Some(dir) = asset_dir() else {
+        l2_testkit::skip!("LORDS2_DIR not set - skipping");
+    };
+    let assets = load_assets(&dir);
+    let mut runner =
+        BattleRunner::deploy(battle::blank_field(), &[(Troop::Knights, 6)], &[(Troop::Swordsmen, 6)]);
+    let k = runner.fighters.iter().position(|f| f.troop == Troop::Knights).unwrap();
+    let cam = Camera::centred_on(runner.fighters[k].x as usize, runner.fighters[k].y as usize);
+    let shot = |r: &BattleRunner| {
+        let mut c = Canvas::screen();
+        scene::draw_figures(&mut c, r, &assets, cam);
+        c
+    };
+    let before = shot(&runner);
+    runner.fighters.iter_mut().for_each(|f| f.horse_frame = 13);
+    assert!(before.diff_count(&shot(&runner)) > 0, "the horses kept their old pose");
+}

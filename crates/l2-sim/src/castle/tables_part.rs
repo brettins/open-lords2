@@ -6,11 +6,9 @@ use crate::siege::{
     SURFACE_DRAWBRIDGE, SURFACE_FIELD, SURFACE_GROUND, SURFACE_KEEP, SURFACE_RAMPART_WALK,
     SURFACE_WALL, SURFACE_WATER,
 };
+use l2_formats::skr::markers;
 use crate::terrain::{flag, id, tileset, Battlefield, Cell, Lfsr, CELLS, DIM};
 use crate::AiField;
-
-pub const MARKER_SIDE0: u8 = 0x04;
-pub const MARKER_SIDE4: u8 = 0x0F;
 
 /// * kind equal to the marker — a deployment slot, index `buf[+2] - 0x40`
 ///   clamped to `0..=11` (`Marker_DeploySlot`);
@@ -50,7 +48,7 @@ pub fn tables(sheet: &CastleSheet) -> CastleTables {
         for x in 0..DIM {
             let i = y * DIM + x;
             let marker = b[i];
-            if marker != MARKER_SIDE0 && marker != MARKER_SIDE4 {
+            if marker != markers::SIDE0 && marker != markers::SIDE4 {
                 continue;
             }
             let kind = b[i + 1];
@@ -59,8 +57,8 @@ pub fn tables(sheet: &CastleSheet) -> CastleTables {
                 *v = 0;
             }
             let (px, py) = (x as i16 + 2, y as i16 + 2);
-            if marker == MARKER_SIDE0 {
-                if kind == MARKER_SIDE0 {
+            if marker == markers::SIDE0 {
+                if kind == markers::SIDE0 {
                     let slot = (b[i + 2] as i16 - 0x40).clamp(0, 11) as usize;
                     b[i + 0x50] = 0;
                     b[i + 0x51] = 0;
@@ -69,7 +67,7 @@ pub fn tables(sheet: &CastleSheet) -> CastleTables {
                     let k = index_of(&mut b, i, 4);
                     t.wall_slot[g][k] = (px, py);
                 }
-            } else if kind == MARKER_SIDE4 {
+            } else if kind == markers::SIDE4 {
                 let slot = (b[i + 2] as i16 - 0x40).clamp(0, 11) as usize;
                 b[i + 0x50] = 0;
                 b[i + 0x51] = 0;
