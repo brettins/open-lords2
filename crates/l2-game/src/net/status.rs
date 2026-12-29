@@ -76,7 +76,7 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
 
 fn boxed(ctx: &Ctx, canvas: &mut Canvas, (x, y, cols): (i32, i32, i32), lines: &[String]) {
     let pen = Pen::for_screen(ctx);
-    pen.window(canvas, x, y, cols, lines.len() as i32 + 2, 1);
+    pen.window(canvas, x, y, cols, lines.len() as i32 + 2, crate::shell::BOX_SET);
     for (i, line) in lines.iter().enumerate() {
         pen.body(canvas, x + 16, y + 16 + 14 * i as i32, line, font::TEXT);
     }

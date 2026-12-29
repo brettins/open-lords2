@@ -21,8 +21,6 @@ pub(super) const BIG_W: i32 = 0x120;
 pub(super) const BIG_H: i32 = 0x28;
 /// `[D]` `Custom.256` index 0xFA is (0, 63, 0), the palette's one pure green.
 pub(super) const TICK: u8 = 0xFA;
-/// `Panels2.pl8` frames 0xCD, 0xCF, ... 0xD5: page 4's five shields (`FUN_0041F1DD`).
-const BOX_SHEET: &str = "Panels2.pl8";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Look {
@@ -73,7 +71,7 @@ pub(super) fn backdrop(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, heading: Hea
         canvas.clear(ctx.assets.ink.background);
     }
     let (x, y, cols, rows) = LOBBY_WINDOW;
-    pens.body.window(canvas, x, y, cols, rows, 1);
+    pens.body.window(canvas, x, y, cols, rows, crate::shell::BOX_SET);
     let text = match heading {
         Heading::Eng(g, i) => ctx.assets.shell.text(g, i).to_string(),
         Heading::Text(s) => s.to_string(),
@@ -138,7 +136,7 @@ pub(super) fn plate(canvas: &mut Canvas, pen: &Pen, r: Rect, field: &TextField, 
 /// `FUN_0041F1DD`'s shield frame; `false` without the sheet.
 pub(super) fn shield(canvas: &mut Canvas, pen: &Pen, shield: u8, x: i32, y: i32) -> bool {
     let frame = shield.clamp(1, 5) as usize * 2 + 0xCB;
-    match pen.assets.sheet(BOX_SHEET).and_then(|s| s.frame(frame)) {
+    match pen.assets.sheet(crate::shell::WINDOW_SHEET).and_then(|s| s.frame(frame)) {
         Some(f) => {
             canvas.blit(&f, x, y);
             true

@@ -154,7 +154,7 @@ impl Screen for NetWaitScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let p = Pen::for_screen(ctx);
         let (lines, h) = layout(ctx);
-        p.window(canvas, X, Y, COLS, h / 16, 1);
+        p.window(canvas, X, Y, COLS, h / 16, crate::shell::BOX_SET);
         p.body_centred(canvas, X, Y + INSET, COLS * 16, &NetWaitScreen::heading(ctx), font::TEXT);
         let mut y = Y + INSET + 2 * line(ctx);
         for l in &lines {

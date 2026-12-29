@@ -28,7 +28,7 @@ pub const DOWN: (i32, i32, usize) = (528, 104, system::SCROLL_DOWN);
 pub const OK: (i32, i32) = (528, 424);
 pub const BACK: Rect = Rect::new(60, 428, 64, 20);
 /// `L2.eng` 11/9, the front end's *"Back"*.
-pub const BACK_WORDS: (usize, usize) = (11, 9);
+pub const BACK_WORDS: (usize, usize) = (crate::shell::FRONT_END_GROUP, 9);
 
 fn widgets() -> [Widget; 4] {
     [

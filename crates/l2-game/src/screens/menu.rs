@@ -8,8 +8,8 @@
 //! `crates/l2-game/tests/` ever pushes it.** Verified by grep, both ways.
 //!
 //! It drew `"LORDS OF THE REALM II"`. `L2.eng` group 11 index 0 — which
-//! `crates/l2-game/tests/shell/main.rs` has asserted for weeks — is
-//! **`"Lords of the Realm 2"`**, with a digit. [`TITLE_GROUP`] draws the
+//! `crates/l2-game/tests/shell/eng_part.rs` has asserted for weeks — is
+//! **`"Lords of the Realm 2"`**, with a digit. [`FRONT_END_GROUP`] draws the
 //! game's own string where the install has one, so the one line on this screen
 //! that has a right answer now has it.
 
@@ -17,7 +17,7 @@ use l2_view::{text, Canvas};
 
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen};
+use crate::shell::{font, Pen, FRONT_END_GROUP};
 use crate::widget;
 
 const ITEM_W: i32 = 220;
@@ -26,11 +26,8 @@ const ITEM_X: i32 = (l2_view::canvas::WIDTH as i32 - ITEM_W) / 2;
 const ITEM_Y: i32 = 250;
 const ITEM_GAP: i32 = 30;
 
-/// `L2.eng` group 11 — the front end's own words. Index 0 is the game's title,
-/// *"Lords of the Realm 2"*, and it is the one string on this screen that the
-/// original has an opinion about. Verified against the words;
-/// `crates/l2-game/tests/shell/main.rs` asserts it.
-pub const TITLE_GROUP: usize = 11;
+/// Index 0 of [`FRONT_END_GROUP`], the game's title; `crates/l2-game/tests/shell/eng_part.rs`
+/// asserts it.
 pub const TITLE_INDEX: usize = 0;
 const TITLE_FALLBACK: &str = "OURS: NO L2.ENG. SEE SCREENS/SETUP.RS FOR THE REAL FRONT END";
 
@@ -118,7 +115,7 @@ impl Screen for MenuScreen {
         // has one. This drew `"LORDS OF THE REALM II"` in our 5 x 7 font, which
         // is a misspelling of `L2.eng` 11/0, *"Lords of the Realm 2"*.
         let pen = Pen::for_screen(ctx);
-        let title = ctx.assets.shell.text(TITLE_GROUP, TITLE_INDEX).to_string();
+        let title = ctx.assets.shell.text(FRONT_END_GROUP, TITLE_INDEX).to_string();
         if title.is_empty() {
             text::draw_centred(canvas, mid, 150, TITLE_FALLBACK, ink.dim);
         } else {

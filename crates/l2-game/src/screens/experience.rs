@@ -7,7 +7,6 @@ use crate::game::Experience;
 use crate::input::{Event, Key, Rect};
 use crate::movie::Film;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::conquest::WINDOW_SHEET;
 use crate::screens::lobby::draw::{pens_over, storybook};
 use crate::screens::setup::SetupPage;
 use crate::shell::{self, font};
@@ -160,7 +159,7 @@ impl Screen for ExperienceScreen {
                 canvas.clear(ctx.assets.ink.background);
             }
             // `Sprite_GenBox` (`0x00409346`) over `panels2`, the setup pages' window.
-            pen.window_from(canvas, WINDOW_SHEET, x, y, cols, rows);
+            pen.window_from(canvas, shell::WINDOW_SHEET, x, y, cols, rows);
         } else {
             pen.window(canvas, x, y, cols, rows, shell::BOX_SET);
         }

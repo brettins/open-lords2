@@ -45,7 +45,7 @@ impl SetupScreen {
     pub(super) fn paint(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen, head: &Pen, page: SetupPage) {
         match page {
             SetupPage::Title => {
-                pen.window_from(canvas, BOX_SHEET, 0xA0, 10, 0x14, 0xF);
+                pen.window_from(canvas, shell::WINDOW_SHEET, 0xA0, 10, 0x14, 0xF);
                 head.eng_heading_centred(canvas, GROUP, 0, TITLE_X, TITLE_Y, TITLE_W, font::TEXT);
                 pen.eng_centred(canvas, GROUP, 1, TITLE_X, SUBTITLE_Y, TITLE_W, font::TEXT);
                 for (i, s) in TITLE_ITEMS.iter().enumerate() {
@@ -65,7 +65,7 @@ impl SetupScreen {
                 }
             }
             SetupPage::Options => {
-                pen.window_from(canvas, BOX_SHEET, 0xB0, 10, 0x12, 0x12);
+                pen.window_from(canvas, shell::WINDOW_SHEET, 0xB0, 10, 0x12, 0x12);
                 head.eng_heading_centred(canvas, GROUP, 5, 0xB0, 0x2D, 0x120, font::TEXT);
                 for (i, s) in OPTION_ITEMS.iter().enumerate() {
                     self.draw_item(canvas, pen, i, item_rect(i), GROUP, *s);
@@ -80,7 +80,7 @@ impl SetupScreen {
                 // flat one-pixel rectangle in a single colour. Only the outer
                 // frame is a recess; the name field, the file list and the
                 // status line are outlines in `0x3F`.
-                pen.window_from(canvas, BOX_SHEET, 0x60, 10, 0x1C, 0x15);
+                pen.window_from(canvas, shell::WINDOW_SHEET, 0x60, 10, 0x1C, 0x15);
                 head.eng_heading_centred(canvas, GROUP_FILE, 5, 0x60, 0x22, 0x1C0, font::TEXT);
                 shell::button_recess(canvas, 0x70, 0x42, 400, 0x100);
                 for r in LOAD_OUTLINES {
@@ -97,7 +97,7 @@ impl SetupScreen {
                 // load box has an empty status line, so ours has one too.
             }
             SetupPage::Shield => {
-                pen.window_from(canvas, BOX_SHEET, 0x50, 10, 0x1E, 0x10);
+                pen.window_from(canvas, shell::WINDOW_SHEET, 0x50, 10, 0x1E, 0x10);
                 head.eng_heading_centred(canvas, GROUP, 10, 0x50, 0x23, 0x1E0, font::TEXT);
                 self.paint_shields(canvas, pen);
                 for (i, (x, y, s)) in SHIELD_BUTTONS.iter().enumerate() {
@@ -112,7 +112,7 @@ impl SetupScreen {
                 }
             }
             SetupPage::Campaign | SetupPage::GameType => {
-                pen.window_from(canvas, BOX_SHEET, 0x40, 0x32, 0x20, 8);
+                pen.window_from(canvas, shell::WINDOW_SHEET, 0x40, 0x32, 0x20, 8);
                 head.eng_heading_centred(canvas, GROUP_EXPANSION, 0, 0x40, 0x50, 0x200, font::TEXT);
                 let items: [usize; 2] =
                     if page == SetupPage::Campaign { [4, 5] } else { [1, 2] };
@@ -130,7 +130,7 @@ impl SetupScreen {
                 }
             }
             SetupPage::NoCd => {
-                pen.window_from(canvas, BOX_SHEET, 0x50, 10, 0x1E, 0x13);
+                pen.window_from(canvas, shell::WINDOW_SHEET, 0x50, 10, 0x1E, 0x13);
                 head.eng_heading_centred(canvas, GROUP, 0x10, 0x50, 0x24, 0x1E0, font::TEXT);
                 let a = pen.assets;
                 for (i, y) in [(0x11usize, 0x48), (0x12, 0x78)] {
@@ -173,7 +173,7 @@ impl SetupScreen {
         // g_caretX += 0xD6;  g_caretY = 0x52;
         // Edit_DrawCaret(0x5AF8F0, 0x3F);                    /* the caret      */
         // ```
-        let sheet = pen.assets.sheet(BOX_SHEET);
+        let sheet = pen.assets.sheet(shell::WINDOW_SHEET);
         match sheet.and_then(|s| s.frame(0xCC)) {
             Some(f) => canvas.blit(&f, NAME_PLATE_X, NAME_PLATE_Y),
             None => shell::button_recess(canvas, NAME_PLATE_X, NAME_PLATE_Y, 0xE0, 0x20),
@@ -242,7 +242,7 @@ impl SetupScreen {
                 MAP_LIST_ROW,
                 if chosen { font::TEXT } else { font::DISABLED },
             );
-            let name = a.text(GROUP_MAPS, slot).to_string();
+            let name = a.text(shell::MAP_NAME_GROUP, slot).to_string();
             pen.body(
                 canvas,
                 MAP_LIST_TEXT_X,
