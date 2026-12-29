@@ -90,8 +90,7 @@ impl BattleRunner {
         // `00480000.c:3910-3917`: `DAT_005440d0`, the *unit's destination* elevation (`:3961`), 1 to 3 sends
         // the man to state 12 with the slot as the unit's aim point and his `tg2` cleared. `[V]` #378
         if weapon > 2 && (1..4).contains(&self.field.at(ux as usize, uy as usize).elevation) {
-            self.units.get_mut(unit).aim = (x as i16, y as i16);
-            self.fighters[fighter].tg2 = (0, 0);
+            self.bombard(fighter, (x as u8, y as u8));
             dest = (self.fighters[fighter].x, self.fighters[fighter].y);
             new_state = State::EngineFire;
         }
@@ -274,9 +273,13 @@ impl BattleRunner {
         // `BattleMan_Step`, so no look for an enemy beside him [V]. [D] C354, B340 fixed: beside an engine he does look,
         // though his last order's `+0x18D` is not cleared yet
         let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
-        let idle = self.at_rest(i) && !landed;
-        if idle {
-            self.fighters[i].just_ordered = false;
+        let standing = self.sim.figures[self.fighters[i].sim].state == State::Standing;
+        // `BattleMan_StateWalk` (`0x0048314E`) looks on the frame he lands (`00480000.c:6416`), state 5 never [V]. [D] nor does ours
+        // when a comrade's swap puts him on his target, where the original's is in state 3 for one step more
+        let idle = standing || self.at_rest(i) && !landed;
+        // [I] ours, C373: a Modern man left idle engages when touched (`docs/battle-controls.md`), under every stance
+        if idle && (standing || !self.is_modern(self.unit_of(i))) {
+            self.fighters[i].just_ordered &= !reached;
             if !(reached && self.engine_to_meet(i)) {
                 self.stand(i);
                 self.fire_tick(i);

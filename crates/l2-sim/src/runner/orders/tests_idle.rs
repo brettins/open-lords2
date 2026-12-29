@@ -23,15 +23,17 @@ fn state(r: &BattleRunner, i: usize) -> State {
 }
 
 /// `0x004832EA` never reaches `BattleMan_Step`; the enemy's own step brings both in (`00480000.c:6476-6498`).
-/// Ablation: `State::Idle => false` in `at_rest`.
+/// Ablations: `State::Idle => false` in `at_rest`; `just_ordered = false` for an idle man in `step_one`.
 #[test]
 fn an_idle_man_waits_for_the_enemy_beside_him_to_strike() {
     for troop in [Troop::Swordsmen, Troop::Archers] {
         let (mut r, man, foe) = idle(troop, Troop::Pikemen, (20, 21));
+        r.fighters[man].just_ordered = true;
         for _ in 0..50 {
             r.step_one(man);
             assert_eq!(state(&r, man), State::Idle, "{troop:?}");
         }
+        assert!(r.fighters[man].just_ordered, "only `BattleMan_Step` clears `+0x18D` (`00480000.c:6419`)");
         r.fighters[foe].target = (20, 10);
         r.step_one(foe);
         assert_eq!((state(&r, man), state(&r, foe)), (State::Melee, State::Melee), "{troop:?}");
@@ -47,6 +49,46 @@ fn a_man_who_has_just_arrived_turns_on_an_enemy_beside_him() {
         r.step_one(man);
     }
     assert_eq!((r.fighters[man].x, state(&r, man)), (21, State::Melee));
+}
+
+/// `BattleMan_StateIdle` (`0x004832EA`): a man whose chase or digging ended between two cells ends that step and stops,
+/// enemy beside him or not. Ablation: `idle = self.at_rest(i) && !landed` in `step_one`.
+#[test]
+fn a_man_who_stands_down_between_two_cells_ends_that_step_only() {
+    let (mut r, man, _) = idle(Troop::Swordsmen, Troop::Pikemen, (22, 21));
+    r.fighters[man].target = (30, 20);
+    r.step_one(man);
+    assert!(!r.fighters[man].progress.free);
+    let sim = r.fighters[man].sim;
+    r.sim.figures[sim].state = State::Standing;
+    for _ in 0..200 {
+        r.step_one(man);
+    }
+    assert_eq!((r.fighters[man].x, state(&r, man)), (21, State::Standing));
+}
+
+/// `[I]` ours, C373: a Modern man left idle engages when touched, on Hold too. Ablation: `!self.is_modern` in `step_one`.
+#[test]
+fn a_modern_man_left_idle_strikes_the_enemy_beside_him() {
+    let (mut r, man, foe) = idle(Troop::Swordsmen, Troop::Pikemen, (20, 21));
+    let unit = r.unit_of(man);
+    r.units.get_mut(unit).human = true;
+    r.modern.realms = 1 << r.units.get(unit).owner;
+    r.step_one(man);
+    r.step_one(man);
+    assert_eq!((state(&r, man), state(&r, foe)), (State::Melee, State::Melee));
+}
+
+/// `[I]` ours, C373. Ablation: the `is_siege` test in `engage`.
+#[test]
+fn a_modern_engine_is_not_charged_off_its_work() {
+    let (mut r, man, _) = idle(Troop::BatteringRams, Troop::Pikemen, (23, 20));
+    let (unit, sim) = (r.unit_of(man), r.fighters[man].sim);
+    r.sim.figures[sim].state = State::Battering;
+    r.units.get_mut(unit).hit_memory = 5;
+    r.units.get_mut(unit).last_attacker = r.unit_of(r.fighters.len() - 1) as _;
+    r.engage(unit);
+    assert_eq!(state(&r, man), State::Battering);
 }
 
 /// `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1444`). Ablation: the `is_siege` test in `fire_tick`.

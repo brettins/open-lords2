@@ -95,8 +95,13 @@ impl Modern {
 impl BattleRunner {
     /// The unit's men answer a touch, a hit or a near enemy: `Enemy_NearestUnit`'s side of Q271.
     pub(crate) fn engages(&self, unit: usize) -> bool {
+        self.is_modern(unit) && !self.modern.modes[unit].passive
+    }
+
+    /// The unit's player plays Modern.
+    pub(crate) fn is_modern(&self, unit: usize) -> bool {
         let u = self.units.get(unit);
-        u.human && self.modern.realms & bit(u.owner) != 0 && !self.modern.modes[unit].passive
+        u.human && self.modern.plays(u.owner)
     }
 
     /// Battle unit `unit` is `realm`'s.
@@ -362,6 +367,10 @@ impl BattleRunner {
     /// Clear again, the unit stops and reforms: `[I]` ours, C272 (a charged chase has no range limit,
     /// `Melee_ChooseChaseTarget` `0x004954DD`).
     pub(super) fn engage(&mut self, unit: usize) {
+        // `[I]` ours, C373: a charge takes an engine off its gate or wall, and it halts where it is (`00480000.c:1658`).
+        if self.members(unit).iter().all(|&m| self.fighters[m].troop.is_siege()) {
+            return;
+        }
         let u = *self.units.get(unit);
         let missile = u.category == 1;
         // `[I]` ours, C352: a charge with nobody to chase would leave every man `Standing`, `near` an engine unit for good.

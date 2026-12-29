@@ -13850,25 +13850,25 @@ One Modern order at a palisade's flag, the 160 armies of `castle_layout/flag_tes
 Tests: `orders/tests_chase.rs`, `movement/tests_swap_arm.rs`, `modern_order_tests.rs`, `modern_split_tests.rs`, each ablated.
 
 **C373 — An idle man waits to be struck, and a computer's catapult stays while its shots count (#534).**
-`BattleMan_StateIdle` (`0x004832EA`, state 5) stands, shoots if he has a bow, and never calls `BattleMan_Step` (`0x0048F1DD`), where the look for an enemy beside a man is (`00480000.c:6416`) `[V]`. Ours looked first and asked whether he was idle afterwards. He now looks only on the frame he arrives, as `BattleMan_StateWalk` (`0x0048314E`) does `[V]`. With B340 fixed he still attacks a siege engine beside him (C354) `[D]`.
+`BattleMan_StateIdle` (`0x004832EA`, state 5) stands, shoots if he has a bow, and never calls `BattleMan_Step` (`0x0048F1DD`), where the look for an enemy beside a man is (`00480000.c:6416`) `[V]`. Ours looked first and asked whether he was idle afterwards. He now looks only on the frame he arrives, as `BattleMan_StateWalk` (`0x0048314E`) does `[V]`; `[D]` a man whom a comrade's swap puts on his target does not, where the original's takes one more step in state 3 (`00480000.c:6456`). With B340 fixed he still attacks a siege engine beside him (C354) `[D]`.
 Four more differences in who is idle, each `[V]` in the original:
 - `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1444`) does nothing for a siege engine. Our idle catapult shot at the nearest man; it shoots in state 12 only now.
 - A siege engine or pot of oil whose fight is over halts in state 11 (`00480000.c:1658`, `0x0048437E`). Ours walked to the nearest enemy. `[D]` the original takes one last step on that frame, ours none. With B340 fixed an engine still goes on where it was sent (C354).
 - A digger with no ditch left goes to state 5 (`00480000.c:1730`, `:1741`). Ours walked to the cell he held; he is `State::Standing` now.
 - `Missile_Step` (`0x00492C8B`, `00490000.c:1320-1338`) clears the shooter's `engaged` on a hit it counts, sets it on a wall four high, and adds 1000 to the debris's range. Ours did none of the three, so the debris "fell short", set `engaged`, and `BattleMan_StateEngineFire` (`0x004843BC`) sent the catapults back to their staging cell after each counted hit, about 1,000 frames a shot. The idle shooting above had hidden it.
-Modern, ours `[I]`: a halted unit with a man at rest near a living enemy man charges again, idle or `Standing`; before, only `Standing` counted.
+Modern, ours `[I]`: a man left idle still strikes an enemy beside him, since Modern's rule is to engage when touched (`docs/battle-controls.md`). A halted unit with a man at rest near a living enemy man charges again, idle or `Standing`; before, only `Standing` counted. A unit of siege engines is no longer charged at a near enemy: that took a ram off its gate, and it would now halt there.
 Computer sieges that took the castle, of 60, with two catapults, before and now (40,000 frames, every bug kept):
-- level 3: 56 and 57 against a garrison given no orders, 53 and 55 against a computer's; never ended 4 and 3, 3 and 2.
-- level 4: 50 and 57, 54 and 58; never ended 10 and 3, 6 and 1.
-- levels 0 to 2: 59, 57, 60 and 60, 59, 60 against no orders; 60 each, before and now, against a computer's.
-With a siege tower instead, levels 3 and 4: 59 and 59, 49 and 48 against no orders; 51 and 49, 51 and 50 against a computer's.
-One Modern order at a palisade's flag, C352's 160 armies: a mean of 89.4 and 90.5 left, 6 and 5 of them 0; with a ram 92.5 and 93.3, 6 and 5; with every bug fixed 88.4 and 88.8, 7 and 10, with a ram 90.3 and 91.4, 6 and 4.
-240 field battles on `batfield.pl8`, the player's army given one order at the enemy: 8 won and 191 lost before, 5 and 194 now; given none, 108 lost both times.
+- level 3: 56 and 57 against a garrison given no orders, 53 and 56 against a computer's; never ended 4 and 3, 3 and 1.
+- level 4: 50 and 58, 54 and 58; never ended 10 and 2, 6 and 1.
+- levels 0 to 2: 59, 57, 60 and 60, 57, 60 against no orders; 60 each before and 60, 60, 59 now against a computer's.
+With two siege towers instead, levels 3 and 4: 59 and 58, 49 and 48 against no orders; 51 and 50, 51 and 50 against a computer's.
+One Modern order at a palisade's flag, C352's 160 armies: a mean of 89.4 and 90.3 left, 6 and 7 of them 0; with a ram 92.5 and 92.8, 6 and 5; with every bug fixed 88.4 and 88.8, 7 and 10, with a ram 90.3 and 91.4, 6 and 4.
+240 field battles on `batfield.pl8`, the player's army given one order at the enemy: 8 won and 191 lost before, 5 and 194 now; given none, 108 and 110 lost.
 These counts include C374. Tests: `orders/tests_idle.rs`, `movement/tests_engine_reach.rs`, `modern_split_tests.rs`, each ablated.
 
 **C374 — A computer's charge takes its men off their routes (#535).**
 `Order_ChargeNearest` (`0x0048C8AF`) sets `onRoute = 0` and `barred = 0` for each man (`00480000.c:5111-5112`) `[V]`. Ours did so for the Modern controls alone, so a man on a planned route walked it to the end before he turned to his enemy. `World::charge_nearest` holds no routes, so it notes the unit and `drop_charged_routes` clears them the same frame, for every caller.
-Its effect was measured with C373's, not alone, but for one row: the level 3 sieges with catapults, where leaving it out moved no count by more than 1. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
+Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.
