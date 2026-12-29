@@ -45,8 +45,8 @@
       "note": ""
     },
     {
-      "file": "crates/l2-game/src/screens/setup/ui/skirmish_start.rs",
-      "line": 171,
+      "file": "crates/l2-game/src/engagement/skirmish.rs",
+      "line": 32,
       "address": "0x0047C4BA",
       "verdict": "match",
       "note": ""

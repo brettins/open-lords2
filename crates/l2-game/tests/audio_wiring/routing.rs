@@ -161,3 +161,26 @@ fn the_skirmish_pages_are_their_own_bed_and_the_sheets_keep_the_battles() {
     assert_eq!(audio::scene(&Machine::new(APP_ROOT), &game), Scene::FrontEnd);
 }
 
+/// `Music_StartBattle` (`0x00477B2F`, `00470000.c:3207`): `DAT_0057A0F0` ahead of `g_battleIsSiege`.
+///
+/// Ablation: the `b.skirmish` arm of `audio::scene`.
+#[test]
+fn a_skirmish_field_or_siege_has_its_own_battle_music() {
+    use l2_game::audio::track::BattleKind;
+    use l2_sim::{runner::Army, BattleRunner, Troop};
+    let mut m = Machine::new(ScreenId::Setup(SetupPage::Skirmish));
+    m.push(ScreenId::Battlefield);
+    for (level, campaign) in [(None, BattleKind::Field), (Some(1), BattleKind::Siege)] {
+        for (skirmish, want) in [(false, campaign), (true, BattleKind::Skirmish)] {
+            let men = [(Troop::Peasants, 30u16)];
+            let army = |owner| Army { troops: &men, owner, human: false };
+            let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
+            let runner = BattleRunner::deploy_armies(field, 0x5EED, army(1), army(2));
+            let mut battle = l2_game::battlefield::LiveBattle::new(runner, 1, 2, 0, level, 1, 1);
+            battle.skirmish = skirmish;
+            let mut game = world();
+            game.battle = Some(Box::new(battle));
+            assert_eq!(audio::scene(&m, &game), Scene::Battle(want), "level {level:?}, skirmish {skirmish}");
+        }
+    }
+}

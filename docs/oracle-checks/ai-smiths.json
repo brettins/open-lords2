@@ -1,0 +1,41 @@
+{
+  "reviewed": "b126afe483cabcf902d0c06f644e2f5d7e7bdb57",
+  "date": "2026-12-28",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/ai_farm/market.rs",
+      "line": 203,
+      "address": "0x0044EF4E",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/ai_farm/layout.rs",
+      "line": 4,
+      "address": "0x0049E39B",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/ai_farm/layout.rs",
+      "line": 127,
+      "address": "0x0049DD01",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/ai_farm/layout.rs",
+      "line": 164,
+      "address": "0x0049DFC6",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/state/kingdom.rs",
+      "line": 215,
+      "address": "0x0049DD01",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

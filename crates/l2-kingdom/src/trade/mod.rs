@@ -24,13 +24,13 @@
 //! reads it**. `docs/kingdom.md` §12 asks what it is; it is unreferenced data,
 //! and the mechanic it would have served is not in the shipped game.
 //!
-//! `Merchant_Trade`'s tail (`00420000.c:3168-3176`) is [`crate::field::ensure_pasture`] when cattle are bought,
-//! then [`crate::labour::settle`]. `[V]` Not here: `Castle_DeliverMaterials` (`0x00450CCD`, `:3167`), which moves a
-//! degraded castle's owed wood and stone out of the realm's stockpile on every trade. Ours runs it with the
-//! season only. #540, C360.
+//! `Merchant_Trade`'s tail (`00420000.c:3167-3176`) is [`crate::industry::deliver_castle_materials`], then
+//! [`crate::field::ensure_pasture`] when cattle are bought, then [`crate::labour::settle`]. `[V]` C360, C363.
 
 mod engine;
 pub use engine::*;
+#[cfg(test)]
+mod castle_tests;
 #[cfg(test)]
 mod first_herd_tests;
 mod tests_part;

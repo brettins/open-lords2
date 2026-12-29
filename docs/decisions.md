@@ -10037,7 +10037,7 @@ Three of them are now built — `Sidebar_Button` hotspot 1's mercenary offer
 `Panel_OpenPopulation`'s health line (`FUN_004B3768`), and the map information panel's
 sentence about whatever it opened on (`FUN_004B37BC`, both openers of screen `0x04`).
 `reproduced` 86 → **89** of 143; `blocked` 23 → **19**; the non-voice files this engine can
-reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771.
+reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; 57 since a skirmish's `battle5.wav`, C366; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771 (704 since C366).
 
 **Three things the reading found that building would not have.**
 
@@ -10050,8 +10050,7 @@ reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34
   _05, …` — entries 3 and 4 are the *same file*. `healthBand` is `0 ..= 4`, so a
   `format!("S020_{:02}", band + 1)` would have spoken `S020_05.wav` — a file that ships —
   for the healthiest county in the game, and nothing would have gone red. It follows that
-  **`S020_05.wav` is named in the binary and unreachable in play**, `battle5.wav`'s
-  situation. `S246`'s table is out of order too (`_02, _04, _03, _01`). Every table here is
+  **`S020_05.wav` is named in the binary and unreachable in play**. `S246`'s table is out of order too (`_02, _04, _03, _01`). Every table here is
   transcribed from `.data`.
 * **The eighth thunk has no caller, and that is a finding about the original.**
   `FUN_004B39E8` plays the degraded castle's three lines, `S075_02`/`_03`/`_04`, all of
@@ -13157,8 +13156,10 @@ every other box over the map; the maintainer chose that. `[V]` as `screens/job/m
 `g_unitWalkFrames` (`0x004D6A78`) has sixteen entries and `g_troopStrengthWeight` eleven, at `0x004D4B98`, not `0x004D6A18` `[V]`.
 `Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames` `[V]`; an unnamed lord there now reads `L2.eng` group 7, not `REALM n`, by our own fallback (C189) `[D]`. The offence amounts and the merchant walk-through guard were equal and now have one owner each.
 The corner OK is three `Ui_OkButton` calls in three painters (`0x0041593B`, `0x00415FB7`, `0x00419789`), so three facts; each constant names its own.
-Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, since merged in C341.
-Tests: `math::tests`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
+Left then: `Grain_Sow` and `County_FindFreeRoadTile`, since merged in C341.
+The battle rows, first part: `pct_of` lives in `l2-net`, the one crate `l2-sim` and `l2-kingdom` share, so `l2-sim`'s wraps too. `Battlefield_BuildRandom`, `Battlefield_BuildFromSkr` and `Battlefield_ReadStructureLayer` test `0x04` and `0x0F` in `DAT_004EABEC` `[V]`; the `.skr` and castle markers are `skr::markers`.
+A standing or striking knight's horse shows its facing's first pose (`|dirc| * 6`), a walking one cycles six; `Anim_CollapseA2` (`0x00487CE4`) stands it as he falls `[V]`. A raised knight's horse stands too `[D]`: `BattleMan_Create` leaves `+0x11` 0. `Fighter::horse_frame` holds the frame, read from an original save's `+0x11`; the view draws it.
+Tests: `math::tests`, `l2-net`'s `pct::tests`, `runner/horse_tests.rs`, `the_horse_is_drawn_from_the_figures_own_frame`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
 
 **C341 — One free-tile search and one grain sowing (#147).**
 `Map_FindFreeRoadTileNear` (`0x0046CFBD`) walks its box row by row from the north-west corner, y outside x (`00460000.c:7889`-`7901`) `[V]`; that settles the scan order the merchant's copy marked `[I]`.
@@ -13247,8 +13248,18 @@ setting goes into the presets (#133) or behind a fold, never a fifth row of ours
 Ours left them out, so a loaded skirmish counted from empty armies: "Killed" was negative and both scores were wrong. `save/skirmish.rs` writes the side and both armies while a skirmish runs (`l2_game::save::VERSION` 14); the opponent follows from the player (`skirmish_opponent`).
 `[D]` ours: a version 12 or 13 save never held the starting armies, so its sheet counts from the men standing in the save.
 `Score_Defaults` (`0x0042D179`) fills the score table once, in `App_WinMain` (`00400000.c:8249`), and no save block holds it `[V]`; our load builds a fresh `Game`, so `BattlefieldScreen::settle` fills it before the score goes in.
-Left alone: an original `.sav` made in a skirmish still loads as a campaign battle (`saved_battle::resume` does not read `DAT_0057A0F0`, block 201); no such save was at hand.
+An original `.sav` made in a skirmish is C368.
 Tests: `tests/save/skirmish.rs`, each ablated.
+
+**C368 — An original save taken inside a skirmish loads as that skirmish (#545).**
+`Save_Write` (`0x004ADE93`) stores the flag `DAT_0057A0F0` (block 201), the category and list row (203, 206), the two records and the foe's realm (213 to 215) `[V]`. `scenario::from_save` read none of them. With a campaign behind the skirmish it loaded a campaign battle.
+With none it refused the file: `g_season` (`0x0057C934`) lies past `.data`'s raw bytes and only `Game_NewGame` (`0x00497CED`) and `Season_Advance` (`0x00448440`) write it, so the save holds season 0 `[V]`, which `Scenario::from_save` rejects.
+`saved_skirmish::resume` therefore reads the battle, the realms' lords and shields and the *Before* records, and of the campaign only the field playlist with its engagement budgets (blocks 178, 56, 191) and `g_season`, which `UnitOrder_FieldFoot` (`0x0048ACD2`) and `UnitOrder_FieldMelee` (`0x0048B02B`) test `[V]`. No other campaign block is needed: a skirmish ends on the ratings sheet, then the skirmish page, and only a new game or another load leads to a map `[V]`.
+`[D]` ours: no block names a category 3 skirmish's `.skr` file. The ground and the marker tables (blocks 90, 91) come from the save, and each side's home from its rally waypoints, which `Battlefield_BuildFromSkr` (`0x0047B8B2`) puts there.
+Left alone, as for a campaign siege: `overlay_saved` takes the field and the men, so the wall, moat and gate counters start fresh, and units keep no orders. The control groups (block 182), the spent charge (200), the lowered drawbridge (126) and a burning wood (211) are lost too.
+A skirmish keeps the saved approach lane and rally group (blocks 92, 93) and the AI's rally point and counters (186 to 189, 192), which `Battle_EnterScreen` (`0x00477C89`) does not touch `[V]`. Left alone (#553): a loaded campaign battle starts them afresh, and no battle but a loaded skirmish is told the season.
+Not checked against a save the original wrote: none is on hand. The tests turn campaign battle saves into skirmish ones. Only tests open an original save; the game's load box lists `.l2sav` files.
+Tests: `tests/save/original_skirmish.rs`, each ablated.
 
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
@@ -13355,13 +13366,26 @@ Tests: `units_tick/tests/tests/delivery.rs`, each ablated.
 **C360 — A merchant's trade deals the county's jobs at once, and an AI's or unowned county's first cattle lay a pasture (#521).**
 `Merchant_Trade` (`0x004284CE`, `00420000.c:3168-3176`) calls `County_EnsurePasture` (`0x0046921D`) when cattle are bought, then the six calls of `labour::settle`, for every good and both directions `[V]`. Ours ran `land::herd_preview` in place of `County_RefreshEstimates` (`0x004485A5`), so `Labour_Allocate` dealt by the ceilings from before the trade and a first herd got no dairy maids.
 `Ai_BuyGood` (`0x004A4B12`), `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) all end in `Merchant_Trade` `[V]`. Our `CountyStall` repeats `Merchant_Trade`'s store and money lines; its cattle purchase had skipped `County_EnsurePasture`. `CountyStall` passes every county to `labour::settle`: a blacksmith's ceiling depends on his realm's other counties (`Industry_WeaponShares`, `0x0044F15B`).
-Left alone `[V]`: `Merchant_Trade` calls `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`) before the pasture; ours runs it only with the season (#540). The AI farm styles' closing estimates read the realm's stores from before its trades (#541).
+`Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), which comes before the pasture, is C363. Left alone `[V]`: the AI farm styles' closing estimates read the realm's stores from before its trades (#541).
 Tests: `trade/first_herd_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
+
+**C363 — A merchant's trade sends a castle its owed wood and stone at once (#540).**
+`Merchant_Trade` (`0x004284CE`) calls `Castle_DeliverMaterials` (`0x00450CCD`) at `0x00428BB5`, past every branch on the good and the direction and before the pasture and the job deal, so a sale or a barrel of ale sends the realm's wood and stone too `[V]`. The county's owner pays, not the trader `[V]`. Ours ran it only in `Castle_BuildTick` (`0x004508DE`), so the stone that completed a bill found no builders, and that season's work was lost `[V]`.
+`Readme.txt` says stone and wood are allocated "at the end of a season (not immediately)". `Lords2.exe` makes the call, so the code is followed; no run of the original has been watched.
+`Ai_TradeForCounty` (`0x0049E39B`) reads the realm's stock again before each good `[V]`. Ours read all three before the first: a sale of wood can send the stone to the castle.
+`trade::close` ends `trade`, `sell_good`, `buy_good_down_to` and `buy`.
+Tests: `trade/castle_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
 
 **C347 — A peasant mob under 30 men leaves the map (#499).**
 `PeasantMob_Tick` (`0x00465486`) opens with `if (menTotal < 0x1E)` and frees the mob with `Unit_Free` (`0x0046F0A9`), standing or walking; `Army_Tick` (`0x0046521F`) has no such test `[V]`. Ours carried the 30 in `mob_destroyed_below_men` and never read it. `Kingdom::tick_units` now tests it before the unit moves, and recounts the county troops as `0x0046F0A9` does. A revolt takes 30% of the county (`County_RaiseRevolt`, `0x004AC185`), so one in a county of fewer than 100 people leaves no mob.
 The one revolt in the hundred-turn England game is in a county that small, so `long_game/england.rs` now expects no mob on the map.
 Tests: `mob/tick_tests.rs` and `units_tick/tests/tests/recount.rs`, each ablated.
+
+**C364 — A computer lord's county jobs are dealt by the stores he holds after his trades (#541).**
+Each realm farm style (`0x004A4052`, `0x004A42E3`, `0x004A440F`) opens with `Ai_TradeForCounty` (`0x0049E39B`) and later calls `County_RefreshEstimates` (`0x004485A5`), whose `Industry_ResourceLimit` (`0x0044EF4E`, `00440000.c:9710`, `:9720`) reads the realm's live wood and iron `[V]`. Ours handed the estimates a copy of the realms from before the lord's first trade, so iron he bought gave no smiths in that pass, and stores he had sold at an earlier county's stall still counted. `Market::realms` now hands `lay_out` the realms the stall holds. This settles the #541 difference C360 left alone.
+Measured `[V]` with and without the copy, over `scenario::new_game` on the 44 shipped maps, seeds 1000 and 1001, 60 turns each: a county with a running blacksmith left the farm pass with no smiths 1.6% of the time (948 of 60,343), down from 2.1% (1,313 of 61,177). The lords' soldiers, counties, gold and weapons made did not move by more than the spread between games.
+`Kingdom::run_ai_farms` and `run_neutral_farms`, which took a stall from outside, are gone: only a mod test called one.
+Test: `ai_farm/tests/tests/stalls.rs::iron_bought_this_turn_puts_smiths_to_work`, ablated.
 
 **C306 — An Options page with rows of ours centres its box on the map area's height.**
 The maintainer, playing the nightly full screen at 3840 × 2160 with Wide screen on: "The menus are
@@ -13506,6 +13530,11 @@ Kingdom save 42 appends the cells of each damaged castle. A 37 to 41 save has no
 `[D]` The original's pathfinder keeps the whole castle's heights after the restore, until `Path_BuildElevation` (`0x00471D30`) next runs; a tower ramp among the ruins runs it at once. Ours reads the ruins' heights from the start. The effect on routes was not measured.
 The marks of an engine still standing at the end come back with the cells: N515.
 Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_ones_field`, `a_castles_ruins_are_saved_and_a_version_41_save_has_none`, each ablated.
+
+**C366 — A skirmish has battle music of its own (#543).**
+`Music_StartBattle` (`0x00477B2F`, `00470000.c:3207-3229`) tests `DAT_0057A0F0` before `g_battleIsSiege`. In a skirmish, field or siege, it steps `g_battleTrackSiege` and plays `battle4.wav` or `battle5.wav` `[V]`. The toggle starts at 0 and is stepped before use, so the first skirmish of a session plays `battle5.wav` unless an odd number of campaign sieges came first `[V]`. Ours played the campaign's pairs and never `battle5.wav`; `BattleKind::Skirmish` is the third arm. Amends C116, which called `battle5.wav` unreachable.
+Left alone: a load steps the toggle twice in the original, and a battle begun with music off steps it too `[V]`. Ours steps once at a load, and not with music off.
+Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
 
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:

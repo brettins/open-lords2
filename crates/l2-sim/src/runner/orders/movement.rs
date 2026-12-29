@@ -385,6 +385,8 @@ impl BattleRunner {
         let near = self.digger_is_near(i);
         if !self.enter(i, next) && self.fighters[i].progress.free {
             self.fighters[i].facing = before;
+            // `Anim_Stand` ran with the old `dirc` (`00480000.c:1360`), horse and rider both. [V]
+            self.fighters[i].still_horse();
             if near && self.fighters[i].moat_cell.is_none() {
                 self.aim_at_water(i);
             }

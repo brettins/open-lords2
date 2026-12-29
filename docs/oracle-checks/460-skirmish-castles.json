@@ -3,7 +3,7 @@
   "behaviours": [
     {"file":"crates/l2-game/src/battlefield/logic/methods/commands.rs","line":87,"address":"0x00496B9F","verdict":"match","note":""},
     {"file":"crates/l2-game/src/castle.rs","line":39,"address":"0x0047C4BA","verdict":"match","note":""},
-    {"file":"crates/l2-game/src/screens/setup/ui/skirmish_start.rs","line":129,"address":"0x0047C4BA","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/engagement/skirmish.rs","line":32,"address":"0x0047C4BA","verdict":"match","note":""},
     {"file":"crates/l2-view/src/scene/mod.rs","line":128,"address":"0x004987B7","verdict":"match","note":""},
     {"file":"crates/l2-sim/src/ai/types.rs","line":74,"address":"0x0048BFF9","verdict":"departure","note":"[D] campaign castles hold 13, so with no wall gap (levels 1, 2 and 4) mode 0 goes to the keep, the original to DAT_00553EE4; reason given: predates #460, changing it is unmeasured. The comment says the original's campaign word is 0, but page 12's Back (0x0043D649) leaves the last skirmish row in DAT_0056D590, so it can be 13"},
     {"file":"crates/l2-sim/src/castle/builder.rs","line":27,"address":"0x0047C4BA","verdict":"match","note":""},

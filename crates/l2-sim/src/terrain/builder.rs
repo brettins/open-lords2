@@ -1,5 +1,6 @@
 #![allow(unused_imports)]
 use super::*;
+use l2_formats::skr::markers;
 
 
 
@@ -48,7 +49,7 @@ impl Cell {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Pattern {
     mask: [u8; 8],
-    base: u8,
+    pub(super) base: u8,
     pub(super) variants: u8,
 }
 
@@ -100,7 +101,7 @@ const GROUND_FRINGE: [Pattern; 6] = [
 
 /// `0x004D7610`, 49 entries — water. The last two are unreachable behind the
 /// catch-all at index 47; they are kept so the table matches the binary.
-const WATER: [Pattern; 49] = [
+pub(super) const WATER: [Pattern; 49] = [
     e(1, 1, 1, 1, 1, 1, 1, 1, 0xa0, 8),
     e(0, 2, 1, 1, 1, 1, 1, 2, 0xa8, 4),
     e(1, 2, 0, 2, 1, 1, 1, 1, 0xae, 4),
@@ -174,8 +175,8 @@ const WOOD: [Pattern; 17] = [
     e(2, 2, 2, 2, 2, 2, 2, 2, 0x0c, 2),
 ];
 
-/// The rotating counters that `FUN_0046C2DE` advances. One per table entry,
-/// reset at the start of every build.
+/// The rotating counters that `FUN_0046C2DE` advances. One per table entry, 0 at the start of a build.
+/// [D] The original does not clear them for a castle: `WaterCounters`.
 struct Counters {
     hill: [u8; HILL.len()],
     fringe: [u8; GROUND_FRINGE.len()],
@@ -293,19 +294,19 @@ pub fn build_with_ids(layer: &[u8], seed: u32) -> Battlefield {
             terrain[i] = match src[i] {
                 0x00 => id::OPEN,
                 0x02 => id::OBSTACLE,
-                0x10 => id::BRIDGE_NEAR,
-                0x14 => id::BRIDGE_FAR,
-                0x12 => {
+                markers::BRIDGE_HEAD => id::BRIDGE_NEAR,
+                markers::BRIDGE_END => id::BRIDGE_FAR,
+                markers::BRIDGE_SPAN => {
                     for step in [DIM, 2 * DIM] {
-                        if i + step < CELLS && src[i + step] == 0x10 {
-                            src[i + step] = 0x14;
+                        if i + step < CELLS && src[i + step] == markers::BRIDGE_HEAD {
+                            src[i + step] = markers::BRIDGE_END;
                         }
                     }
                     id::BRIDGE_SPAN
                 }
                 0x09 => id::WATER,
-                0x04 => id::MARKER_SIDE0,
-                0x0F => id::MARKER_SIDE4,
+                markers::SIDE0 => id::MARKER_SIDE0,
+                markers::SIDE4 => id::MARKER_SIDE4,
                 0x20 => id::ROCKS,
                 0x50 => id::UNUSED6,
                 0x0A => id::WOODLAND,

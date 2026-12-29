@@ -12,15 +12,12 @@
 //! |---|---|---|
 //! | a field battle | `DAT_00553D28` | `Battle1` ↔ `Battle2` |
 //! | a siege | `DAT_00553540` | `Battle3` ↔ `Battle4` |
-//! | `DAT_0057A0F0` set | `DAT_00553540` | `Battle4` ↔ `Battle5` |
+//! | a skirmish, field or siege | `DAT_00553540` | `Battle4` ↔ `Battle5` |
 //!
 //! `[V]` — it is `n = n + 1; if (1 < n) n = 0;` and the globals start at zero.
 //!
-//! `DAT_0057A0F0` is not identified. It also picks how `g_castleLevel` is
-//! derived a few lines later in `FUN_00477C89`, so it distinguishes a battle
-//! fought on the campaign's own map from one that is not; [`BattleKind`]
-//! carries the two we can name and leaves the third out
-//! at it.
+//! `DAT_0057A0F0`, a skirmish's flag, is tested before `g_battleIsSiege`
+//! (`00470000.c:3207-3229`). `[V]` C366
 //!
 //! Both pickers open with `FUN_004AF841("scroll2.wav")` / `("battle2.wav")` —
 //! **a file-existence probe**, not a "is it playing" query: it opens the file,
@@ -70,6 +67,8 @@ impl Music {
 pub enum BattleKind {
     Field,
     Siege,
+    /// `DAT_0057A0F0`, set by `Skirmish_Setup` (`0x0042B7F7`): field and siege alike.
+    Skirmish,
 }
 
 /// `FUN_00499ACA`'s ladder: the campaign track for a realm holding
@@ -104,11 +103,14 @@ impl BattleCycle {
                 self.field = if self.field >= 1 { 0 } else { self.field + 1 };
                 Music::Battle(1 + self.field)
             }
-            BattleKind::Siege => {
-                self.siege = if self.siege >= 1 { 0 } else { self.siege + 1 };
-                Music::Battle(3 + self.siege)
-            }
+            BattleKind::Siege => Music::Battle(3 + self.step_siege()),
+            BattleKind::Skirmish => Music::Battle(4 + self.step_siege()),
         }
+    }
+
+    fn step_siege(&mut self) -> u8 {
+        self.siege = if self.siege >= 1 { 0 } else { self.siege + 1 };
+        self.siege
     }
 }
 
@@ -159,6 +161,18 @@ mod tests {
         assert_eq!(c.next(BattleKind::Siege), Music::Battle(4));
         assert_eq!(c.next(BattleKind::Field), Music::Battle(2));
         assert_eq!(c.next(BattleKind::Siege), Music::Battle(3));
+    }
+
+    /// `Music_StartBattle` (`0x00477B2F`, `00470000.c:3223-3229`). Ablation: `4 +` as `3 +`,
+    /// or a counter of its own.
+    #[test]
+    fn a_skirmish_plays_battle4_and_battle5_on_the_sieges_counter() {
+        let mut c = BattleCycle::default();
+        assert_eq!(c.next(BattleKind::Skirmish), Music::Battle(5));
+        assert_eq!(c.next(BattleKind::Skirmish), Music::Battle(4));
+        assert_eq!(c.next(BattleKind::Siege), Music::Battle(4));
+        assert_eq!(c.next(BattleKind::Field), Music::Battle(2));
+        assert_eq!(c.next(BattleKind::Skirmish), Music::Battle(4));
     }
 
     #[test]
