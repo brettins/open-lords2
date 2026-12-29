@@ -6012,7 +6012,7 @@
       "section": "kingdom",
       "confidence": "verified",
       "signature": "void Castle_DeliverMaterials(int county)",
-      "comment": "The season's cart of wood and stone, called first thing in Castle_BuildTick's degraded branch. Takes as much of county +0x1D4 (wood owed) and +0x1D0 (stone owed) out of the realm's stores as they hold and leaves the remainder owing. THE MATERIALS ARE DRAWN DOWN OVER SEASONS, NOT PAID UP FRONT - Castle_Order takes only what the realm had at the moment of the order."
+      "comment": "Two callers: Castle_BuildTick's degraded branch (0x004509BD), each season, and Merchant_Trade (0x00428BB5), after the money of every trade, bought or sold. Does nothing unless castleDegraded is set and the county has an owner, who pays. Takes as much of county +0x1D4 (wood owed) and +0x1D0 (stone owed) out of the realm's stores as they hold and leaves the remainder owing. THE MATERIALS ARE DRAWN DOWN AS THE REALM HOLDS THEM, NOT PAID UP FRONT - Castle_Order takes only what the realm had at the moment of the order."
     },
     {
       "addr": "0x00450E46",

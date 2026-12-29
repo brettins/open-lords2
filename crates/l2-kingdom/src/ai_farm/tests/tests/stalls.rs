@@ -166,6 +166,31 @@ fn an_unowned_countys_first_cattle_get_a_pasture_and_dairy_maids() {
     assert_eq!((c.labour[maids], c.labour_useful[maids]), (6, 6));
 }
 
+/// `Merchant_Trade`'s `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), reached from all three stall calls.
+/// The Knight keeps 250 stone. In the sale case, selling 50 wood sends 100 of his 300 stone to the castle, leaving none to sell. #540.
+///
+/// *Ablation*: `trade::close` put back to `labour::settle` in `sell_good`, `buy_good_down_to` or `buy`, one case each;
+/// `held` in `trade_for_county` read once before the loop reddens the first.
+#[test]
+fn a_lords_trade_sends_his_castle_its_stone() {
+    for (case, wood, gold, stone) in [("sale", 300, 0, 300), ("weapons", 0, 2_000, 250), ("grain", 0, 1_600, 250)] {
+        let (mut c, mut map, units) = neutral_with_purse(0);
+        (c.owner, c.castle_degraded, c.castle_type) = (1, crate::siege::CASTLE_DEGRADED_BUILDING, 1);
+        (c.castle_stone_owed, c.castle_stone_total) = (100, 100);
+        let mut rs = realms();
+        (rs[1].wood, rs[1].gold, rs[1].stone) = (wood, gold, stone);
+        let mut m = stall_with(T, &c, &units, &mut rs);
+        if case == "grain" {
+            c.grain = 0;
+            buys(FarmStyle::RealmArable, &mut c, &mut map, &mut m);
+        } else {
+            trades(&mut c, &mut map, &mut m);
+        }
+        drop(m);
+        assert_eq!((c.castle_stone_owed, rs[1].stone), (0, stone - 100), "{case}");
+    }
+}
+
 /// `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) end in `Merchant_Trade` (`0x004284CE`) too.
 /// #521.
 ///
