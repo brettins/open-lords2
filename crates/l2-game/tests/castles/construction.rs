@@ -141,7 +141,8 @@ fn ending_turns_finishes_the_castle_and_it_arrives_with_a_garrison() {
     );
     assert_eq!(g.kingdom.counties[1].castle_percent, 100);
     assert_eq!(g.kingdom.counties[1].castle_type, 1);
-    assert!(!g.kingdom.counties[1].castle_switch, "the builders go back to the fields");
+    assert!(g.kingdom.counties[1].castle_switch, "`Castle_BuildTick` (`0x004508DE`) does not write `+0x1B0`");
+    assert_eq!(g.kingdom.counties[1].labour_share[3], 0, "the builders go back to the fields");
 
     let garrison = g.kingdom.counties[1].garrison_unit();
     assert_ne!(garrison, 0, "a new castle comes with a garrison");

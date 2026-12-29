@@ -183,3 +183,25 @@ fn pct_of_returns_zero_rather_than_dividing_by_zero() {
     assert_eq!(pct_of(0, 100), 0);
     assert_eq!(pct_of(50, 49), 102, "and it can exceed 100");
 }
+
+/// `Castle_BuildTick` (`0x004508DE`) and `Siege_RecordCastleDamage` (`0x004784CA`) leave `+0x1B0` alone, so a repair
+/// takes the spare industry hands at a share of 0. Ablation: `castle_switch = false` at the end of `finish_castle`.
+#[test]
+fn a_finished_castle_keeps_its_switch_and_its_repair_takes_the_spare_hands() {
+    use crate::tables::JOB_CASTLE_BUILDING;
+    let mut c = owned(600);
+    c.industry_share = 50;
+    let mut r = Realm::new();
+    (r.wood, r.stone) = (1_000, 1_000);
+    assert!(order_castle(T, &mut c, &mut r, 3, l2_net::Quirks::FAITHFUL));
+    c.castle_work_left = 0;
+    finish_castle(&mut c);
+    assert!(c.castle_switch);
+
+    let scars = crate::siege::SiegeScars { moat_filled: 100, ..Default::default() };
+    assert!(crate::siege::record_castle_damage(&mut c, 2, scars));
+    assert!(c.castle_switch);
+    c.labour_useful[JOB_CASTLE_BUILDING] = castle_labour_estimate(T, &c).1;
+    crate::labour::allocate(&mut c);
+    assert_eq!((c.labour_share[JOB_CASTLE_BUILDING], c.labour[JOB_CASTLE_BUILDING]), (0, 300));
+}
