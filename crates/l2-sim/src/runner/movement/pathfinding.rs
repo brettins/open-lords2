@@ -371,7 +371,7 @@ impl BattleRunner {
     /// siege engine and no oil — goes into free pursuit and its unit is halted,
     /// which switches the every-500-frame reform off. It is **not**
     /// `Order_ChargeNearest` (`0x0048C8AF`), which is the AI's and also clears
-    /// the withdraw flag and the figures' targets; this one does neither.
+    /// the withdraw flag and each man's route and `barred`; this one does neither (`00470000.c:4471-4476`).
     ///
     /// The button that calls it is guarded by a once-per-battle latch
     /// (`DAT_0055322C`),
@@ -386,8 +386,6 @@ impl BattleRunner {
                 self.units.get_mut(unit).halted = true;
             }
             self.sim.figures[sim].state = State::Chasing;
-            // [V] `Order_ChargeNearest` (`0x0048C8AF`) `onRoute = 0`, `00480000.c:5111`
-            self.fighters[i].drop_route();
         }
     }
 

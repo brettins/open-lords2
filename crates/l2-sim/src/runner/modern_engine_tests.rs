@@ -10,7 +10,7 @@ fn at_a_ram(n: usize) -> (BattleRunner, Vec<usize>, usize) {
     at_a_ram_with(n, 0)
 }
 
-fn at_a_ram_with(n: usize, foot: u16) -> (BattleRunner, Vec<usize>, usize) {
+pub(super) fn at_a_ram_with(n: usize, foot: u16) -> (BattleRunner, Vec<usize>, usize) {
     let mut r = duel(&[(Troop::Swordsmen, 16)], &[(Troop::BatteringRams, 1), (Troop::Peasants, foot)]);
     for unit in 1..=MAX_UNITS {
         if r.members(unit).first().is_some_and(|&m| r.fighters[m].troop == Troop::Peasants) {
@@ -74,7 +74,7 @@ fn two_units_pointed_at_one_ram_break_it() {
 }
 
 /// C352: one man is at the ram, the rest have ended their chase beside a living enemy.
-/// Ablation: the `fights_an_engine` filter out of `stood_near_an_enemy`.
+/// Ablations: the `fights_an_engine` filter out of `stood_near_an_enemy`; `carry_on` after the charge in `engage`.
 #[test]
 fn a_man_at_a_ram_does_not_keep_the_rest_from_charging() {
     let (mut r, units, ram) = at_a_ram_with(1, 16);
@@ -92,6 +92,7 @@ fn a_man_at_a_ram_does_not_keep_the_rest_from_charging() {
     r.units.get_mut(mine).halted = true;
     r.engage(mine);
     assert!(states(&r, mine).contains(&State::Chasing));
+    assert_eq!(r.sim.figures[a].state, State::Melee, "and he goes on");
 }
 
 /// `nearest_enemy_unit` takes three engines for an enemy unit. Ablation: `foes` as `true` in `engage`.

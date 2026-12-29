@@ -13896,7 +13896,21 @@ These counts include C374. Tests: `orders/tests_idle.rs`, `movement/tests_engine
 
 **C374 — A computer's charge takes its men off their routes (#535).**
 `Order_ChargeNearest` (`0x0048C8AF`) sets `onRoute = 0` and `barred = 0` for each man (`00480000.c:5111-5112`) `[V]`. Ours did so for the Modern controls alone, so a man on a planned route walked it to the end before he turned to his enemy. `World::charge_nearest` holds no routes, so it notes the unit and `drop_charged_routes` clears them the same frame, for every caller.
-Our charge also clears each man's target, which the original keeps: #581. Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
+Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
+
+**C376 — A charge leaves each man his enemy, and a Modern unit's men stay at the siege engine they attack (#581, #565).**
+Each `[V]` in the original, where ours cleared more:
+- `Order_ChargeNearest` (`0x0048C8AF`, `00480000.c:5110-5112`) writes each man's state, `onRoute` and `barred`. His `target` stays, and `BattleMan_StateChase` (`0x00483E55`, `:1660`) looks for another only when it is 0 or its owner is.
+- `BattleUnit_JoinMelee` (`0x0048F079`, `:6341-6352`) writes the state alone, so a man on a route walks it to its end unless he meets an enemy (`:6416-6431`).
+- `Battle_ChargeAll` (`0x0047A76D`, `00470000.c:4471-4476`) writes `halted` and the state alone.
+Modern, ours `[I]`: the sweep's charge and a joined fight still clear all three, so the men turn on the nearest enemy at once.
+With B340 fixed, three orders the player did not give took a soldier off the siege engine he attacked: the order that ends a charge, the 500-frame reform, and a charge repeated for men at rest. He goes on now. A unit's first charge still takes him, since enemy men are near.
+A unit of engines alone is no reason to charge, for a charge never picks an engine.
+Before (C373 and C374) and now, every bug kept, C373's battles:
+- Computer sieges taken, of 60, against no orders and against a computer's garrison: catapults, level 3 57 and 56 both times, level 4 58 to 57 and 58 both times; towers, level 3 58 to 59 and 50 both times, level 4 48 to 49 and 50 both times.
+- 240 field battles, won and lost: one order 5 and 194 to 7 and 196; Modern attack-move 36 and 152 to 37 and 147.
+- The Modern order at a palisade's flag, never fell: 8 to 7 of 160, with a ram 7 to 4.
+Tests: `orders/tests_charge.rs`, `modern_engine_tests.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.
