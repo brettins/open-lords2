@@ -1077,6 +1077,10 @@ That moves the mechanic from unanchored to corroborated and it is why
 reproduction against a save, and until a fixture exists in which some realm holds two
 counties there is nothing here that could become one.
 
+**The original has since been run on it, from hand-edited saves** (`docs/oracle-answers.md`): cut-off
+counties went to owner 0, the most populous block survived even without the home county, and an AI
+lord lost his in silence. The saves are not in our fixtures.
+
 **What "contiguous" means, since it is the question anyone implementing this asks first:
 the county neighbour list at `+0x5C`, and nothing else.** `Territory_ExtendBlock` joins a
 county to a block through `County_IsNeighbour` (`0x00467E2C`), which walks that list. Two
@@ -2451,11 +2455,11 @@ One published disagreement is **resolved**: a guide's merchant prices are unifor
 left number is the selling price… the right number is the buying price"*. The table holds
 the sell price.
 
-One is **not resolved and is left open**: a mercenary table carries a third column at
+One is **resolved by the original**: a mercenary table carries a third column at
 exactly 10 % of the hire price, which reads like a seasonal wage, but a player measuring a
 garrison containing 150 mercenaries got `floor(men/4)` with no premium — and §7.4 confirms
-2404: `Wages_ForUnit` has no mercenary term. Either the 10 % column is not a wage, or it is
-charged somewhere this document did not look.
+2404: `Wages_ForUnit` has no mercenary term. The 10 % column is not a wage: in the original, an
+army of 155, 150 of them hired, cost `floor(155/4)` = 38 crowns a season (`docs/oracle-answers.md`).
 
 ---
 
