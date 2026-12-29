@@ -60,7 +60,7 @@ fn a_recalled_group_moves_the_camera_when_it_lands() {
 
 /// `Battle_OrderSelection` (`0x0043C634`) cries before it orders. Ablation: `self.cry(class)` for every op in `landed`.
 #[test]
-fn a_queued_attack_cries_with_the_men_picked_when_it_was_given() {
+fn a_queued_attack_cries_with_the_men_picked_before_it_lands() {
     let mut b = seat();
     b.apply(1, ALL);
     let mine: Vec<usize> = b.runner.selected_fighters(1).into_iter().collect();

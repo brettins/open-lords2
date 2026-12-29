@@ -218,7 +218,7 @@ impl BattleRunner {
         woodland: bool,
     ) -> bool {
         // `Battle_OrderSelection` orders without a regroup (`00430000.c:7318`), so bows left behind keep their
-        // `reTarg` `[V]`. [D] `NetAct_BattleUnitOrder` does regroup (`00440000.c:6064`); ours has one rule. C375.
+        // `reTarg` `[V]`. [D] `NetAct_BattleUnitOrder` (`0x00448137`) does regroup (`:6064`); ours has one rule. C375.
         let Some(&first) = self.selected_fighters(owner).first() else { return false };
         let picked = self.sim.figures[self.fighters[first].sim].unit as usize;
         let reform = self.units.get(picked).reform;
