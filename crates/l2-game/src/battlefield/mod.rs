@@ -387,7 +387,7 @@ pub struct LiveBattle {
     pub abandoned: bool,
     /// not-encoded: #169, C307, a left press held on the overview is moving the view.
     pub pan: bool,
-    /// not-encoded: B344 fixed, `Quirks::overview_order_forgets_the_moat`, read from the preferences every frame.
+    /// not-encoded: B344 fixed, `Quirks::overview_order_forgets_the_moat`, read from the preferences by `refit`.
     pub forget_surface: bool,
 }
 

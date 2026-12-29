@@ -135,3 +135,14 @@ fn a_right_click_still_closes_the_end_screen_when_fixed() {
     send(&mut m, &mut g, &a, Event::RightClick { x: 4, y: 4 });
     assert_ne!(m.top_id(), Some(ScreenId::Conquest));
 }
+
+/// `LeftButton::double_clicked` sends no `Release`. Ablation: the `Event::DoubleClick` arm.
+#[test]
+fn a_quick_second_click_closes_the_end_screen_when_fixed() {
+    let (mut g, a, mut m) = defeat_open_on_the_last_map();
+    g.presentation_quirks.end_screen_waits_for_its_click = true;
+    send(&mut m, &mut g, &a, Event::RightClick { x: 4, y: 4 });
+    assert_eq!(m.top_id(), Some(ScreenId::Conquest));
+    send(&mut m, &mut g, &a, Event::DoubleClick { x: 4, y: 4 });
+    assert_ne!(m.top_id(), Some(ScreenId::Conquest));
+}

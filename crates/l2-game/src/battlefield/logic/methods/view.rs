@@ -38,6 +38,7 @@ impl LiveBattle {
             wide: l2_view::scene::Wide::NONE,
             mode: Mode::Field,
             drag: None,
+            // [D] C357: the original is not seen to clear the last battle's surface
             hover: Hover::default(),
             pointer: (VIEW.w / 2, VIEW.y + VIEW.h / 2),
             pointer_in: false,
@@ -271,7 +272,7 @@ impl LiveBattle {
         // [I] ours, C272: an arm that can no longer fire is dropped, so a later selection cannot revive it.
         self.armed &= self.is_armed();
         let (x, y) = self.pointer;
-        // `Battle_UpdateHover` leaves `g_battleHoverSurface` alone off the field (`00470000.c:6425-6451`) [V] B344
+        // `Battle_UpdateHover` leaves `g_battleHoverSurface` alone off the field (`00470000.c:6425-6451`) [V] B344; clearing it is [D] C357
         let surface = if self.forget_surface { 0 } else { self.hover.surface };
         self.hover = Hover { surface, ..Hover::default() };
         if !self.pointer_in || !self.view().contains(x, y) {

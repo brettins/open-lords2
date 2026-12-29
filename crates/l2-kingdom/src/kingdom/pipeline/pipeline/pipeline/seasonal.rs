@@ -182,6 +182,13 @@ impl Kingdom {
         crate::labour::recount_troops(&self.tables, &self.campaign.units, &mut self.counties, &self.realms, restore);
     }
 
+    /// `Unit_Free` (`0x0046F0A9`), [`crate::unit::free`].
+    pub(crate) fn free_unit(&mut self, id: usize) {
+        let restore = self.restore();
+        let c = &mut self.campaign;
+        crate::unit::free(&self.tables, &mut c.units, &mut self.counties, &self.realms, &mut c.mercenaries, id, restore);
+    }
+
     pub(super) fn labour_allocate_all(&mut self) {
         for id in 1..=self.county_count {
             crate::labour::allocate(&mut self.counties[id]);

@@ -13351,11 +13351,12 @@ Fixed: a split or a defence sent home counts the wages, with the game's difficul
 Tests: `l2-kingdom/tests/quirks/armies.rs`, each ablated.
 
 **C356 — Enhanced's end-of-game screen waits for a click of its own (#524).**
-`bugs.md` B343. Fixed, `ConquestScreen` lets a left release through only after a press on it, so the click that closed the letter, or stopped a film, does not close it too `[D]`. A right click closes it as before. Classic keeps the original's.
+`bugs.md` B343. Fixed, `ConquestScreen` lets a left release through only after a press on it, so the click that closed the letter, or stopped a film, does not close it too `[D]`. A quick second click arrives as a double click with no release, and closes it. A right click closes it as before. Classic keeps the original's.
 Tests: `l2-game/tests/messages/letter_ends_the_game.rs`, each ablated.
 
 **C357 — Classic's overview order can bring the moat cry again; Enhanced's cannot (#519).**
 `bugs.md` B344. The hover keeps its surface off the field, as `Battle_UpdateHover` (`0x0047ED9B`) does `[V]`; ours cleared it. Fixed, it is cleared `[D]`. Only Classic battle controls read it.
+`[D]` Each battle of ours starts with no surface. Nothing in the original is seen to clear the last battle's (a search by name).
 Test: `l2-game/src/screens/battlefield/cry_tests.rs`, ablated.
 
 **C338 — Every troop recount the original makes reruns each county's ration and farm-labour estimates (#461).**

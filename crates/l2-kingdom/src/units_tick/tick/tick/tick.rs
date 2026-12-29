@@ -28,8 +28,7 @@ impl Kingdom {
             // PeasantMob_Tick 0x00465486 00460000.c:4121-4122 `if (menTotal < 0x1e) FUN_0046f0a9(unit);`, standing or
             // walking; 0x0046F0A9 ends in Army_RecountCountyTroops (:9003) [V]. #499.
             if u.kind == UnitKind::PeasantMob && u.men < self.tables.unit.mob_destroyed_below_men {
-                self.campaign.units.remove(id);
-                self.army_recount_troops();
+                self.free_unit(id);
                 continue;
             }
             if !(u.moving && !u.ordered) {
@@ -191,8 +190,7 @@ impl Kingdom {
                         let u = u.clone();
                         let r = self.restore();
                         crate::supply::deliver(&self.tables, &mut self.counties, &self.realms, &mut self.campaign.map, &u, r);
-                        self.campaign.units.remove(id);
-                        self.army_recount_troops();
+                        self.free_unit(id);
                     }
                     return;
                 }

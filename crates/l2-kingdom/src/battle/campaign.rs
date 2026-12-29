@@ -229,6 +229,7 @@ pub fn disband_defence(
                 crate::station::detach(counties, units, id);
                 crate::unit::free(t, units, counties, realms, bands, id, restore);
             } else {
+                // [D] C355
                 crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty, restore);
             }
             men

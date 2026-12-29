@@ -213,6 +213,8 @@ impl Screen for ConquestScreen {
             }
             // [D] C356, B343 fixed: the release of the press that closed the letter is not a click here
             Event::Release { .. } if !self.pressed && ctx.game.presentation_quirks.end_screen_waits_for_its_click => Transition::Stay,
+            // [D] as `movie.rs`'s, #307: a second quick click arrives as a double click and no release follows it
+            Event::DoubleClick { .. } if ctx.game.presentation_quirks.end_screen_waits_for_its_click => self.next_game(ctx),
             // arm: 0x0042FF10/conquest-next-left left-release
             // arm: 0x0042FF10/conquest-next-right right-release
             Event::Release { .. } | Event::RightClick { .. } => self.next_game(ctx),

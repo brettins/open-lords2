@@ -107,7 +107,7 @@ impl Quirk {
             }
             // B341 (C355); l2-kingdom divide/split_part.rs.
             Quirk::SplitGarrisonIsNotCounted => {
-                "Split a castle's garrison and the soldiers who come out are left out of the county's troops, and so of its food, until an army crosses a border or the season turns. Fixed: they are counted at once."
+                "Split a castle's garrison and the soldiers who come out are left out of the county's troops until an army crosses a border or the season turns. With Army foraging on, they are left out of its food too. Fixed: they are counted at once."
             }
             // B342 (C355, #508); l2-kingdom divide/split_part.rs, battle/campaign.rs.
             Quirk::WagesWaitToBeCounted => {

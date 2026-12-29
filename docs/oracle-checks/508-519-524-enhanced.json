@@ -1,0 +1,16 @@
+{ "reviewed": "0e3077c0492523faa4e987bcb7d72423c8c5c7b4",
+  "date": "2026-12-29",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/divide/split_part.rs", "line": 149, "address": "0x00437FD7", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/divide/split_part.rs", "line": 152, "address": "0x00437FD7", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/battle/campaign.rs", "line": 151, "address": "0x004AD426", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/battle/campaign.rs", "line": 227, "address": "0x004ABA5A", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/battle/campaign.rs", "line": 229, "address": "0x004ABA5A", "verdict": "departure", "note": "[D] in the code: the garrison link is dropped, which Defence_Disband does not do" },
+    { "file": "crates/l2-kingdom/src/unit/army/destroy_part.rs", "line": 38, "address": "0x004AA039", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/unit/army/destroy_part.rs", "line": 47, "address": "0x0046F0A9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/unit/army/wages.rs", "line": 50, "address": "0x004AD426", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 41, "address": "0x0047ED9B", "verdict": "mismatch", "note": "a new battle starts at surface 0; the original has no reset in the corpus, so the last battle's surface carries over" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 275, "address": "0x0047ED9B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 215, "address": "0x0042FF10", "verdict": "departure", "note": "[D] C356, Enhanced only: a left release waits for a press on the screen" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 218, "address": "0x0042FF10", "verdict": "match", "note": "" }
+  ] }

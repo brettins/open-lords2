@@ -244,9 +244,8 @@ impl Kingdom {
     /// byte-for-byte twin of this loop (tests in the other order) whose only
     /// caller is the tail of `Battle_ReturnToCampaign` (`0x004AB383`):
     ///
-    /// `FUN_004AD426(); Panels_RefreshAll(); FUN_0049DF48();`. That tail is not
-    /// in `crate::battle::return_to_campaign`, so an AI's farms are **not**
-    /// re-managed after a battle here. Open, not cleared.
+    /// `FUN_004AD426(); Panels_RefreshAll(); FUN_0049DF48();`: `crate::battle::return_to_campaign`
+    /// counts the wages, [`Kingdom::ai_manage_farms_after_battle`] is the third.
     pub fn ai_manage_farms_all(&mut self) -> i32 {
         let mut ordered = 0;
         for id in 1..MAX_REALMS {
