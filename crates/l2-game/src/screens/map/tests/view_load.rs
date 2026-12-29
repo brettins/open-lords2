@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::super::*;
 
 fn open_at(row: i32, col: i32, frame_w: i32) -> (MapScreen, crate::Game, crate::game::Assets) {

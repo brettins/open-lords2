@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use common::*;
 use l2_game::shell::{font, Pen};
 
 fn pen(a: &Assets) -> Pen<'_> {

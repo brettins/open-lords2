@@ -1,12 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::england_fixture::*;
-use super::save_loading::*;
-use std::path::PathBuf;
-use l2_game::game::Assets;
 use l2_game::scenario;
-use l2_kingdom::tables::{Tables, Weather};
-use l2_mods::Platform;
+use l2_kingdom::tables::Tables;
 
 #[test]
 fn the_imported_map_is_real_terrain_and_survives_a_played_turn() {

@@ -1,17 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
-use super::merchant_ui::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
+use l2_game::input::Event;
 use l2_game::scenario;
-use l2_game::screen::{Ctx, Screen, ScreenId, Transition};
+use l2_game::screen::{Screen, Transition};
 use l2_game::screens::merchant::{
-    ceiling_button, confirm_button, down_button, plaque, up_button, MerchantScreen, TradeScreen,
-    PANEL, PANEL_OK, STALL_OK,
+    ceiling_button, confirm_button, down_button, up_button, TradeScreen,
 };
-use l2_view::Canvas;
-use l2_game::Game;
 use l2_kingdom::tables::Tables;
 use l2_kingdom::trade::{self, Good};
 use l2_mods::Platform;

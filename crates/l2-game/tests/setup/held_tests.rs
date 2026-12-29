@@ -2,10 +2,9 @@
 //! handler again every 320 ms while the button is down on the record. The
 //! coordinates are the widget table's own — `node tools/oracle/widgets.js
 //! widgets 4dcf68 22`.
-#![allow(unused_imports)]
 use super::*;
 use l2_game::input::Event;
-use l2_game::screen::{Ctx, Screen, Transition};
+use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::setup::{SetupPage, SetupScreen};
 
 /// C179: a gate is two 16 ms ticks, `g_pulse80` four gates, `DAT_0057D3C8`

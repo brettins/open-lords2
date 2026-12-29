@@ -1,11 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::page::*;
-use super::words::*;
 use l2_view::Canvas;
-use crate::game::PRESENTATION;
 use crate::input::{Event, Key, Rect};
-use crate::press::{Kind, Press, Widget};
+use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, Pen};
 

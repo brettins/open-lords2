@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::bridge_and_tower_tests::*;
-use super::wood_and_proving_tests::*;
-use super::*;
-use crate::cue::Cues;
-use crate::fire::{SURFACE_BRIDGE, SURFACE_BURNING, SURFACE_WOODLAND, SURFACE_WOOD_BURNING, SURFACE_WOOD_CATCHING};
+use crate::fire::SURFACE_BURNING;
 use crate::proving;
-use crate::terrain::flag;
 
 /// `BattleUnit_Order`'s oil loop, `FUN_0047A814` and `Missile_UpdateAll`'s
 /// class-7 arm. The five lives are pinned as the literals the original

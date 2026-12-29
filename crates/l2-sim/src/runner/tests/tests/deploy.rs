@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::outcome::*;
-use super::ai_runs::*;
-use super::missiles::*;
 use super::super::*;
-use crate::ai::Action;
 
 #[test]
 fn deployment_puts_every_figure_on_its_own_passable_cell() {

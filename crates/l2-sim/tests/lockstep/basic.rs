@@ -1,18 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::ai_battle::*;
-use super::runner_battle::*;
-use super::runner_tests::*;
-use super::hashing::*;
-use l2_net::{
-    decode_all, frame, Advance, Canonical, Command, Config, FrameReader, Message, PeerId,
-    PlayerSlot, Session, Simulation, TcpTransport, Tick, Transport,
-};
-use l2_sim::{Battle, Troop, SIDE_A, SIDE_B};
-use l2_sim::ai::{self, Ai, AiField};
-use l2_sim::unit::{Units, CATEGORY_OF_TROOP};
-use l2_sim::{Figure, State};
-use l2_sim::runner::{Army, BattleRunner};
+use l2_net::Tick;
+use l2_sim::Troop;
 
 #[test]
 fn two_peers_simulate_the_same_battle_over_a_real_socket() {

@@ -1,11 +1,7 @@
-#![allow(unused_imports)]
-use super::*;
-use super::geometry::*;
-use super::end_turn::*;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
+use l2_game::input::Event;
 use l2_game::screen::{Ctx, Machine, ScreenId, Transition};
-use l2_game::screens::{county, divide, info, map};
+use l2_game::screens::{county, info, map};
 use l2_game::Game;
 
 pub(super) fn world() -> (Game, Assets) {

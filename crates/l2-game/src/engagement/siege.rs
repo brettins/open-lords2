@@ -1,14 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::report::*;
-use super::fight::*;
-use super::tests::*;
-use l2_kingdom::battle::{self, Aftermath, Settlement, Verdict};
-use l2_kingdom::conquest::Attack;
+use l2_kingdom::battle::{self, Settlement};
 use l2_kingdom::kingdom::Kingdom;
-use l2_kingdom::unit::TROOP_TYPES;
-use l2_sim::runner::{blank_field, BattleRunner, Muster};
-use l2_sim::{End, Troop, SIDE_A, SIDE_B};
+use l2_sim::runner::BattleRunner;
 
 /// * `g_battleIsSiege` reaches [`battle::return_to_campaign`], where it decides
 ///   which half of the siege link is cleared, and reaches

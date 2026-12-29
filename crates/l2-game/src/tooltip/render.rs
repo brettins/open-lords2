@@ -1,10 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::lookup::*;
 use l2_view::Canvas;
-use crate::screen::{Ctx, ScreenId};
+use crate::screen::Ctx;
 use crate::shell::{font, Pen};
-use crate::Game;
 
 /// **Our transcription of group 220**, for an install whose `L2.eng` cannot be
 /// read. `CLAUDE.md` rule 6: the player's own file is drawn, and this is the

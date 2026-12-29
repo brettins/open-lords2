@@ -1,11 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::turns::*;
-use super::frame::*;
-use super::drawing::*;
 use super::super::*;
-use l2_view::Canvas;
-use crate::game::{Assets, Game};
+use crate::game::Game;
 use crate::input::Event;
 
 impl Machine {

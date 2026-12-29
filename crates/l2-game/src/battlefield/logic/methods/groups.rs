@@ -1,15 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::view::*;
-use super::commands::*;
-use super::field::*;
 use super::super::*;
-use super::super::*;
-use super::super::view::*;
-use tests::*;
-use l2_sim::runner::{BattleRunner, Conclusion, Formation};
-use l2_sim::terrain::DIM;
-use crate::input::Rect;
+use l2_sim::runner::Formation;
 
 impl LiveBattle {
     /// `FUN_0043C885` (`0x0043C885`) — **Ctrl and a digit stores the

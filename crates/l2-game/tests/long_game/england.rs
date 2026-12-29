@@ -1,12 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::helpers::*;
-use super::scenarios::*;
-use std::collections::BTreeMap;
-use l2_game::game::Game;
-use l2_kingdom::report::Message;
 use l2_kingdom::tables::Tables;
-use l2_kingdom::{Kingdom, UnitKind};
 
 
 #[test]

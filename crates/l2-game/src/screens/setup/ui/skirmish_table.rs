@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use crate::screens::setup::skirmish::ROWS_SHOWN;
 

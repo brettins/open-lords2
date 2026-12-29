@@ -2,10 +2,8 @@
 //! edge, then the handler again every 320 ms while the button stays down on
 //! the same record. `docs/input.md` §2 — the kind byte is `+0x0F` of the
 //! 24-byte record and five of the twenty-two at `0x004DCF68` hold 2.
-#![allow(unused_imports)]
 use super::*;
-use super::helpers::*;
-use crate::input::{Event, Rect};
+use crate::input::Event;
 use crate::press::Widget;
 use crate::screen::{Ctx, Transition};
 

@@ -8,9 +8,7 @@
 //!
 //! `[V]` on group 16's consumers, `[D]` that no other site plays S016.
 
-#![allow(unused_imports)]
 use super::*;
-use super::routing::*;
 use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
 use l2_game::input::Event;

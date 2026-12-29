@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 /// **Page 13's own hit tests** — `Screen_HandleInput`'s `g_setupPage == 0xD`

@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::england_fixture::*;
-use super::turn_execution::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
 use l2_game::scenario;
-use l2_kingdom::tables::{Tables, Weather};
-use l2_mods::Platform;
+use l2_kingdom::tables::Tables;
 
 /// `l2_formats::save::Realm` did not read `+0x84 … +0xE3` at all, so
 /// `scenario::from_save` re-ran `Diplo_Init` on every load and a mid-game file

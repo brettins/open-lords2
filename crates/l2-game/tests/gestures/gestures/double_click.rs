@@ -1,15 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::repeating_gestures::*;
-use super::button_kinds::*;
-use super::corner_closing::*;
-use super::*;
-use l2_game::game::Assets;
 use l2_game::input::{Event, Rect};
 use l2_game::press::{self, Kind, Press, Widget};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::county::{self, Panel};
-use l2_game::Game;
+use l2_game::screen::{Machine, ScreenId};
+use l2_game::screens::county::Panel;
 use l2_view::pulses::Pulses;
 
 /// `App_WndProc` (`0x004B29BE`) answers `WM_LBUTTONDBLCLK` (`0x203`) with

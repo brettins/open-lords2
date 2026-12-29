@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::render::*;
-use super::input::*;
-use super::*;
-use super::helpers::*;
-use super::constants::*;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::setup::SetupOptions;
 use crate::shell::{self, font, Pen};
-use crate::text::{self, TextField};
+use crate::text;
 
 impl Screen for SetupScreen {
     fn id(&self) -> ScreenId {

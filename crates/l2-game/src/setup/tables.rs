@@ -1,10 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::setup_options::*;
-use super::settings::*;
-use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::unit::TROOP_TYPES;
-use crate::game::Game;
 
 /// `g_timeLimitSeconds` (`0x004DBBF8`) — what *Time limit*'s seven strings mean
 /// in seconds. The last is 0, which is *"no limit"*.

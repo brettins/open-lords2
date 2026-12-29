@@ -1,21 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::load_tests::*;
-use super::tip_tests::*;
-use super::*;
-use super::roundtrip::*;
-use super::isolation::*;
-use super::autosave::*;
-use std::path::PathBuf;
 use l2_game::input::{Event, Key};
-use l2_game::save::{self, LoadError};
 use l2_game::saves;
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::saveload::{Mode, SaveLoadScreen, Status};
-use l2_game::turn;
-use l2_game::{Assets, Game};
-use l2_kingdom::tables::{Tables, Weather};
-use l2_kingdom::{Kingdom, Options};
+use l2_game::screens::saveload::{Mode, SaveLoadScreen};
 
 /// `g_saveLoadWidgets`' records are `Widget_Test` **kind 4**, which plays
 /// `Sound_RestartSlot(1)` and calls the handler on the press

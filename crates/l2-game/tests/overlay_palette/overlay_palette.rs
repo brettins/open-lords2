@@ -1,9 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
 
 use l2_game::battlefield::LiveBattle;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
+use l2_game::input::Event;
 use l2_game::message;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::{army, message as scroll};

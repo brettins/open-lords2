@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use crate::fire::{SURFACE_WOODLAND, SURFACE_WOOD_BURNING};
 

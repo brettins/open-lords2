@@ -1,29 +1,12 @@
-#![allow(unused_imports)]
 use super::*;
-use super::drawn::*;
 use super::super::*;
-use super::super::fog_tests::*;
-use super::super::*;
-use super::super::view_tests::*;
-use super::super::interaction_tests::*;
-use super::super::structures_tests::*;
-use common::*;
-use l2_game::game::Assets;
 use l2_game::input::Event;
-use l2_game::input::Key;
 use l2_game::screen::Ctx;
-use l2_game::screen::Machine;
-use l2_game::screen::Screen;
 use l2_game::screen::ScreenId;
 use l2_game::screen::Transition;
-use l2_game::screens::county::Panel;
-use l2_game::screens::map;
 use l2_game::screens::map::MapScreen;
-use l2_game::shell::font;
 use l2_game::Game;
 use l2_view::campaign;
-use l2_view::chrome;
-use l2_view::Canvas;
 
 /// `Map_DrawPathMarker` (`0x004081A6`):
 #[test]

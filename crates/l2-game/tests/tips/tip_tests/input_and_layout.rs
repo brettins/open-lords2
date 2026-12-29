@@ -1,19 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screen_tips::*;
-use super::game_events::*;
-use super::audio_and_narration::*;
-use super::*;
-use std::collections::BTreeMap;
-use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
 use l2_game::input::Event;
 use l2_game::message::{self, Frame};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::options::{self, Page, Setting};
-use l2_game::tip::{self, Tips, View};
-use l2_game::Game;
-use l2_kingdom::units_tick::Incursion;
+use l2_game::screen::ScreenId;
+use l2_game::tip;
 
 /// Screen `0x27` has no arm in `Screen_FrameInput` (`0x0042FF10`) and none in
 /// `Screen_HandleInput` (`0x004BA9C8`) — both were read

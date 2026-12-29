@@ -1,19 +1,12 @@
-#![allow(unused_imports)]
 use super::*;
-use super::helper::*;
-use super::*;
-use super::main::*;
-use super::tests::*;
-use l2_kingdom::diplomacy::{group, Kind};
-use l2_kingdom::realm::MAX_REALMS;
+use l2_kingdom::diplomacy::Kind;
 use l2_view::chrome::system;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::message::lord_name;
 use crate::shell::{font, noun, Pen};
-use crate::widget;
 
 impl ComposeScreen {
     pub fn new(target: u8, kind: u8) -> ComposeScreen {

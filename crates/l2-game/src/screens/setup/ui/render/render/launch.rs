@@ -1,22 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
-use super::layout::*;
-use super::hits::*;
-use super::items::*;
 use super::super::*;
-use super::super::*;
-use super::super::screen::*;
-use super::super::input::*;
-use super::super::*;
-use super::super::helpers::*;
-use super::super::constants::*;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::setup::SetupOptions;
-use crate::shell::{self, font, Pen};
-use crate::text::{self, TextField};
-use crate::screens::setup::skirmish::ROWS_SHOWN;
+use crate::screen::{Ctx, ScreenId, Transition};
+use crate::text;
 
 impl SetupScreen {
     /// The original's own order is `FUN_004335F0`'s hotspot-2 arm:

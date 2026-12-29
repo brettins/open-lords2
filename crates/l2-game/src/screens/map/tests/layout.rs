@@ -1,6 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::picking::*;
 use super::super::*;
 
 #[test]

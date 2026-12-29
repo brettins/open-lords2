@@ -1,11 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::draw_part::*;
-use screens::*;
-use l2_view::Canvas;
-use crate::game::Game;
-use crate::screen::{Ctx, ScreenId};
-use crate::shell::{font, Pen};
 
 impl TurnClock {
     /// `DAT_005440C8`.

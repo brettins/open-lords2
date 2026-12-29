@@ -1,28 +1,9 @@
-#![allow(unused_imports)]
-use super::*;
-use super::units::*;
 use super::super::*;
-use super::super::*;
-use super::super::interaction_tests::*;
-use super::super::structures_tests::*;
-use super::super::fog_and_march_tests::*;
-use common::*;
-use l2_game::game::Assets;
-use l2_game::input::Event;
-use l2_game::input::Key;
 use l2_game::screen::Ctx;
-use l2_game::screen::Machine;
 use l2_game::screen::Screen;
-use l2_game::screen::ScreenId;
-use l2_game::screen::Transition;
-use l2_game::screens::county::Panel;
 use l2_game::screens::map;
 use l2_game::screens::map::MapScreen;
-use l2_game::shell::font;
-use l2_game::Game;
 use l2_view::campaign;
-use l2_view::chrome;
-use l2_view::Canvas;
 
 #[test]
 fn the_near_view_is_a_window_of_england_and_not_the_whole_map() {

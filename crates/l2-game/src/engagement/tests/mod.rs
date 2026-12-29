@@ -1,14 +1,17 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::report::*;
-use super::fight::*;
-use super::siege::*;
-use l2_kingdom::battle::{self, Aftermath, Settlement, Verdict};
+#[cfg(test)]
+use l2_kingdom::battle::{self, Settlement};
+#[cfg(test)]
 use l2_kingdom::conquest::Attack;
+#[cfg(test)]
 use l2_kingdom::kingdom::Kingdom;
+#[cfg(test)]
 use l2_kingdom::unit::TROOP_TYPES;
+#[cfg(test)]
 use l2_sim::runner::{blank_field, BattleRunner, Muster};
-use l2_sim::{End, Troop, SIDE_A, SIDE_B};
+#[cfg(test)]
+use l2_sim::{End, SIDE_A, SIDE_B};
 
 /// `docs/battle.md` §4.1: the campaign record's `+0x16C`, `TROOPS*.ENG`'s
 /// columns and the `.skr` army record all agree on it — three independent
@@ -41,4 +44,3 @@ fn the_two_crates_number_the_troop_types_identically() {
 
 #[cfg(test)]
 mod tests;
-

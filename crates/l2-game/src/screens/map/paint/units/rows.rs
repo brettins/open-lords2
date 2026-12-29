@@ -1,4 +1,4 @@
-use super::{damage_tiles, draw_damage_tile, draw_flag, flag_draws, FlagDraw};
+use super::{damage_tiles, draw_damage_tile, draw_flag, flag_draws};
 use super::{draw_herd, draw_path_step, draw_unit, herd_tiles, units_by_cell};
 use super::{campaign, Canvas, Clip, Ctx, MapScreen};
 

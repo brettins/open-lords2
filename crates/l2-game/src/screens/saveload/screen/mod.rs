@@ -1,19 +1,9 @@
-#![allow(unused_imports)]
-
 mod methods;
-pub use methods::*;
 mod screen_impl;
-pub use screen_impl::*;
 
 use super::*;
-use super::helpers::*;
-use super::tests::*;
-use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+use crate::press::Press;
 use crate::saves::{self, Entry};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
 
 pub struct SaveLoadScreen {
     mode: Mode,

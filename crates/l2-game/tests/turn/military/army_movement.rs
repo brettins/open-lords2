@@ -1,20 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::combat::*;
-use super::tile_effects::*;
-use super::merchants_and_mobs::*;
-use super::purity::*;
-use super::*;
-use super::spine::*;
-use l2_kingdom::phase::Phase;
-use l2_kingdom::realm::AI_STEP_DONE;
-use l2_kingdom::tables::Tables;
 use l2_game::turn;
-use l2_game::Game;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::units_tick::Contact;
-use l2_kingdom::merchant::MerchantRoutes;
-use l2_kingdom::unit::{Unit, UnitKind};
 
 #[test]
 fn an_army_ordered_through_the_game_actually_moves_when_the_turn_is_ended() {

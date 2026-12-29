@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::kind::*;
-use crate::input::{Event, Rect};
+use crate::input::Event;
 use l2_view::pulses::{Pulse, Pulses};
 
 /// **One press timer per record, not one per table.** `+0x0D` is a byte of

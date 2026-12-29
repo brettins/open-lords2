@@ -1,15 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::quirk_set::*;
-use super::assets::*;
-use super::unit_frames::*;
-use super::levy::*;
-use l2_kingdom::county::MAX_COUNTIES;
-use l2_kingdom::realm::MAX_REALMS;
-use l2_kingdom::{Kingdom, SeasonReport};
-use l2_kingdom::tables::MAX_TAX_RATE;
-use l2_kingdom::county::MAX_RATION_SPLIT;
-
 /// **The machine's preferences** — the original's `g_options` block, minus the
 /// parts that are the world's.
 ///

@@ -1,14 +1,9 @@
-#![allow(unused_imports)]
-
 mod actions;
 pub use actions::*;
 
 use super::*;
-use super::layout::*;
-use super::tests::*;
 use l2_kingdom::diplomacy::Letter;
-use l2_kingdom::victory::{self, Ending, Outcome, OutcomeStep};
-use crate::game::Game;
+use l2_kingdom::victory::Outcome;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tick {

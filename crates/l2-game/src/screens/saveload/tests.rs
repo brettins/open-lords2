@@ -1,13 +1,13 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::helpers::*;
-use super::screen::*;
-use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+#[cfg(test)]
+use l2_view::Canvas;
+#[cfg(test)]
+use crate::input::Rect;
+#[cfg(test)]
 use crate::saves::{self, Entry};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+#[cfg(test)]
+use crate::screen::{Ctx, Transition};
 
 #[cfg(test)]
 mod tests {

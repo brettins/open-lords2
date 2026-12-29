@@ -1,21 +1,12 @@
-#![allow(unused_imports)]
 use super::*;
-use super::helpers::*;
-use super::overlays::*;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::input::Event;
 use l2_game::scenario;
-use l2_game::screen::{Ctx, Screen};
-use l2_game::screens::map::{MapScreen, MINIMAP_MODE_BUTTONS};
-use l2_game::Game;
-use l2_kingdom::county::LABOUR_NO_FLOOR;
+use l2_game::screens::map::MapScreen;
 use l2_kingdom::tables::Tables;
-use l2_kingdom::tables::{JOB_COUNT, JOB_GRAIN_FARMING, JOB_IDLE_TOWNSFOLK};
 use l2_mods::Platform;
 use l2_view::chrome::{
-    self, Minimap, MinimapMode, MINIMAP_DIM, MINIMAP_RATING_RAMP, MINIMAP_REALM_RAMP,
+    MinimapMode, MINIMAP_DIM,
     MINIMAP_SELECTED, MINIMAP_X, MINIMAP_Y,
 };
 use l2_view::Canvas;

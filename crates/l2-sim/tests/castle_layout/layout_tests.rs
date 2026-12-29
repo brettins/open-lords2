@@ -1,13 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::siege_tests::*;
 use l2_sim::castle::{self, CastleSheets};
 use l2_sim::siege::{
     self, DOCK_WALL_ELEVATION, FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL, SURFACE_BAILEY,
     SURFACE_RAMPART_WALK, SURFACE_WATER,
 };
 use l2_sim::terrain::DIM;
-use l2_sim::{BattleRunner, Muster, Troop};
 
 #[test]
 fn the_layout_file_holds_five_castles_of_two_layers_each() {

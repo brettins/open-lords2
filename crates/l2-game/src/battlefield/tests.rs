@@ -1,9 +1,13 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
+#[cfg(test)]
 use super::view::*;
 
-use l2_sim::runner::{BattleRunner, Conclusion, Formation};
+#[cfg(test)]
+use l2_sim::runner::BattleRunner;
+#[cfg(test)]
 use l2_sim::terrain::DIM;
+#[cfg(test)]
 use crate::input::Rect;
 
 #[cfg(test)]

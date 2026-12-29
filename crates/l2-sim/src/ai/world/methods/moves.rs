@@ -1,15 +1,7 @@
-#![allow(unused_imports)]
-use super::*;
-use super::targets::*;
-use super::surfaces::*;
 use super::super::*;
-use super::super::*;
-use super::super::handlers::*;
-use super::super::tests::*;
-use crate::figure::{Figure, State};
-use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::{Pcg32, Quirk};
+use crate::figure::State;
+use crate::unit::{chebyshev, MAX_UNITS};
+use l2_net::Quirk;
 
 #[allow(clippy::wrong_self_convention)]
 impl World<'_> {

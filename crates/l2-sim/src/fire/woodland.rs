@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::ignite_part::*;
-use super::burn_part::*;
-use super::tests_part::*;
-use crate::figure::{Figure, State};
-use crate::missile::{Missile, Missiles, CLASS_FIRE, CLASS_OIL, SUB_CELL};
+use crate::missile::{Missile, CLASS_OIL, SUB_CELL};
 use crate::terrain::{Battlefield, DIM};
 
 /// `Cell_NeighbourHasSurface` (`0x00496F72`): north, east, south, west, each

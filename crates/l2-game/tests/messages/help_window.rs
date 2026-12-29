@@ -1,12 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::dismissal_and_timing::*;
-use super::painting_and_layout::*;
 use l2_game::game::Assets;
 use l2_game::input::Event;
-use l2_game::message::{self, category, help, Record, Shape};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::Game;
+use l2_game::message::{self, category, help, Record};
+use l2_game::screen::ScreenId;
 
 /// One of `Menu_HelpHowDoI`'s (`0x0043480C`) five records.
 fn topic(group: u16) -> Record {

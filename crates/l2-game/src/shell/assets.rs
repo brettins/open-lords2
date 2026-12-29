@@ -1,11 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::drawing::*;
 use std::collections::BTreeMap;
 use l2_formats::Palette;
 use l2_mods::vfs::Vfs;
 use l2_view::sheet::Sheet;
-use l2_view::Canvas;
 use eng::Eng;
 use font::Font;
 

@@ -1,16 +1,10 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::engine::*;
-use super::types::*;
-use super::battle::*;
-use super::ai_part::*;
-use l2_kingdom::ai::{self, AiStep};
-use l2_kingdom::conquest::Attack;
-use l2_kingdom::phase::{Phase, PhaseWait};
-use l2_kingdom::units_tick::{Contact, Encounter};
-use l2_kingdom::victory::Outcome;
-use l2_kingdom::{Kingdom, SeasonReport};
-use crate::engagement::{self, Answer, BattleReport, SiegePhase};
+#[cfg(test)]
+use l2_kingdom::ai;
+#[cfg(test)]
+use l2_kingdom::units_tick::Encounter;
+#[cfg(test)]
 use crate::game::Game;
 
 #[cfg(test)]

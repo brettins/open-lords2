@@ -1,18 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::layout_tests::*;
-use super::timing_tests::*;
-use super::sound_tests::*;
-use super::close_tests::*;
-use super::*;
-use super::page_quirks::*;
-use l2_game::game::{Assets, Prefs, PRESENTATION};
-use l2_game::input::{Event, Key};
-use l2_game::press;
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId, Transition};
-use l2_game::screens::options::{self, OptionsScreen, Page, Setting};
-use l2_game::Game;
-use l2_kingdom::{Quirk, Quirks};
+use l2_game::screen::Transition;
+use l2_game::screens::options::{OptionsScreen, Page, Setting};
 
 #[test]
 fn each_widget_toggles_its_own_row_and_only_its_own() {

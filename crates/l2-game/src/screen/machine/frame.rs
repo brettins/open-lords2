@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
-use super::state::*;
-use super::turns::*;
-use super::drawing::*;
 use super::super::*;
 use l2_view::Canvas;
-use crate::game::{Assets, Game};
-use crate::input::Event;
+use crate::game::Game;
 
 impl Machine {
     /// **`FUN_00476E95` (`0x00476E95`)** — the tool tips, near the end of

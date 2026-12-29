@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::queue::*;
-use super::tests::*;
 use l2_kingdom::diplomacy::Letter;
-use l2_kingdom::victory::{self, Ending, Outcome, OutcomeStep};
-use crate::game::Game;
+use l2_kingdom::victory::Ending;
 
 /// | offset | field | |
 /// |---|---|---|

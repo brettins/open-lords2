@@ -1,19 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::control::*;
 use super::battle::*;
-use super::*;
-use super::types::*;
-use super::battle::*;
-use super::ai_part::*;
-use super::tests::*;
-use l2_kingdom::ai::{self, AiStep};
 use l2_kingdom::conquest::Attack;
 use l2_kingdom::phase::{Phase, PhaseWait};
 use l2_kingdom::units_tick::{Contact, Encounter};
-use l2_kingdom::victory::Outcome;
 use l2_kingdom::{Kingdom, SeasonReport};
-use crate::engagement::{self, Answer, BattleReport, SiegePhase};
+use crate::engagement::{self, SiegePhase};
 use crate::game::Game;
 
 /// `Siege_Link` (`0x004A7E0A`) `004a0000.c:3291`: `if (owner == g_localPlayer) g_screenId = 0x1d` [V].

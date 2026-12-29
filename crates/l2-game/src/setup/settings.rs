@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::tables::*;
-use super::setup_options::*;
 use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::unit::TROOP_TYPES;
 use crate::game::Game;

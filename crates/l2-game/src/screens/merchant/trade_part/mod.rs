@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
-
 mod trade_screen;
-pub use trade_screen::*;
 
 use super::*;
-use super::merchant::*;
-use l2_kingdom::trade::{self, Good, Order, Quote, Refusal};
-use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
+use l2_kingdom::trade::Good;
+use crate::input::Rect;
 use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
 
 /// `FUN_004093E0(0x30, 0x40, 0x22, 0x10)`.
 pub const PANEL: Rect = Rect::new(0x30, 0x40, 0x22 * 16, 0x10 * 16);

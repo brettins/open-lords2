@@ -1,10 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::layout_tests::*;
 use l2_sim::castle::{self, CastleSheets};
 use l2_sim::siege::{
-    self, DOCK_WALL_ELEVATION, FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL, SURFACE_BAILEY,
-    SURFACE_RAMPART_WALK, SURFACE_WATER,
+    self, DOCK_WALL_ELEVATION, SURFACE_WATER,
 };
 use l2_sim::terrain::DIM;
 use l2_sim::{BattleRunner, Muster, Troop};

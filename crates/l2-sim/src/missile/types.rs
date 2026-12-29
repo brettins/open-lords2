@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 
-use combat::*;
-use crate::facing::facing_from_delta;
-use crate::figure::Figure;
-use crate::troop::Troop;
 
 /// **One missile in flight** — the original's `g_missiles` record
 /// (`0x0057A100`, stride `0x4C`), reduced to the fields that decide anything.

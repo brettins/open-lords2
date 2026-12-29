@@ -1,12 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::player::*;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use l2_smk::{Decoder, Smk};
-use crate::message::Record;
-use crate::screen::{Machine, ScreenId, Transition};
-
 /// **`FUN_0041A166(frame)`** — the intro's frame cues, and the one piece of
 /// text any film carries.
 ///

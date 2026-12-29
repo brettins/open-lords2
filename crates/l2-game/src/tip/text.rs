@@ -1,10 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::view::*;
-use super::update_part::*;
 use crate::message::{self, Record};
-use crate::screen::ScreenId;
-use crate::Game;
 
 /// **Our transcription of groups 200…218**, for an install whose `L2.eng`
 /// cannot be read. `CLAUDE.md` rule 6: the words are the feature, so the

@@ -2,7 +2,6 @@
 //! moving the view. `Overview_DrawRows` 0x004BC51A draws no outline (C192) and
 //! `BattleMap_Click` 0x00432443 answers one press, never a held button `[V]`.
 
-use super::*;
 use super::super::*;
 use l2_sim::terrain::DIM;
 use l2_view::scene::Camera;

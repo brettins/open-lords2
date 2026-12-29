@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::tests_part::*;
-use l2_view::Canvas;
-use crate::input::{Event, Key};
 
 /// **One record of `g_playerNames`** (`0x00553D54`) — a lord's name as the
 /// interface shows it.

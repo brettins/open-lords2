@@ -1,12 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::overlays_part::*;
-use super::end_turn::*;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
-use l2_game::screen::{Ctx, Machine, ScreenId, Transition};
-use l2_game::screens::{county, divide, info, map};
-use l2_game::Game;
+use l2_game::screens::{divide, map};
 
 /// Ablation, change `SIDEBAR_BUTTONS[0].w` from 33 to 32 and the
 /// first assertion fails naming record 0. The probe is the exe and the subject

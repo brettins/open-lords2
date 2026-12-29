@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
-use super::*;
-use super::engine::*;
-use super::types::*;
 use super::ai_part::*;
-use super::tests::*;
-use l2_kingdom::ai::{self, AiStep};
 use l2_kingdom::conquest::Attack;
-use l2_kingdom::phase::{Phase, PhaseWait};
-use l2_kingdom::units_tick::{Contact, Encounter};
-use l2_kingdom::victory::Outcome;
-use l2_kingdom::{Kingdom, SeasonReport};
-use crate::engagement::{self, Answer, BattleReport, SiegePhase};
+use l2_kingdom::phase::Phase;
+use l2_kingdom::units_tick::Encounter;
+use l2_kingdom::Kingdom;
+use crate::engagement::{self, SiegePhase};
 use crate::game::Game;
 
 pub fn resolve_battle(game: &mut Game, encounter: Encounter) -> Option<Encounter> {

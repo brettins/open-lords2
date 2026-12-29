@@ -1,20 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::garrison_and_mercenaries::*;
-use super::unit_panels::*;
-use super::zoom_and_battle::*;
-use super::*;
-use super::top_bar::*;
-use super::panels::*;
-use super::png_part::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Screen};
+use l2_game::screen::Ctx;
 use l2_game::screens::map::MapScreen;
 use l2_game::screens::setup::{SetupPage, SetupScreen};
-use l2_game::shell::font::{self, Font, Style};
-use l2_game::{scenario, Game};
+use l2_game::shell::font;
+use l2_game::scenario;
 use l2_kingdom::tables::Tables;
 use l2_mods::Platform;
 use l2_view::Canvas;

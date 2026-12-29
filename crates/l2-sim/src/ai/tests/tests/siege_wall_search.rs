@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use super::super::*;
 use crate::figure::{State, SIDE_A, SIDE_B};

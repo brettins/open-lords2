@@ -1,12 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::state::*;
-use super::frame::*;
-use super::drawing::*;
 use super::super::*;
-use l2_view::Canvas;
-use crate::game::{Assets, Game};
-use crate::input::Event;
+use crate::game::Game;
 
 impl Machine {
     /// `Msg_Pump` (`0x00472E46`) is not called by any screen: `Battle_Frame`

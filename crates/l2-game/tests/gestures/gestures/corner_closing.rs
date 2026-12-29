@@ -1,15 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::repeating_gestures::*;
-use super::button_kinds::*;
-use super::double_click::*;
-use super::*;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
-use l2_game::press::{self, Kind, Press, Widget};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::county::{self, Panel};
-use l2_game::Game;
+use l2_game::input::Event;
+use l2_game::screen::{Machine, ScreenId};
 
 /// `Screen_FrameInput`'s `0x1B` arm is `Ui_OkButtonClicked()` (`0x0040E7E4`),
 /// whose first statement is `if (g_mouseLeftReleased == 0) return 0;`. The

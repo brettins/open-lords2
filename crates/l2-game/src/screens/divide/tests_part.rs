@@ -1,15 +1,9 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::constants::*;
-use super::screen::*;
-use l2_kingdom::divide::{SplitBasket, SplitInto, SplitRefusal};
-use l2_kingdom::unit::{ALL_TROOP_TYPES, TroopType};
-use l2_view::{text, Canvas};
-use crate::press::{Press, Widget};
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
-use crate::widget;
+#[cfg(test)]
+use l2_kingdom::divide::SplitRefusal;
+#[cfg(test)]
+use crate::input::Rect;
 
 #[cfg(test)]
 mod tests {

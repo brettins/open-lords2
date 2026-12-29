@@ -1,27 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::descenders::*;
-use super::baseline::*;
-use super::preload::*;
-use super::measure::*;
-use super::font_numeral::*;
-use super::*;
-use super::navigation::*;
-use super::conquest::*;
-use super::eng_part::*;
-use super::glyph::*;
-use std::path::PathBuf;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId};
-use l2_game::screens::county::Panel;
-use l2_game::screens::conquest::ConquestScreen;
-use l2_game::screens::setup::{self, SetupPage};
-use l2_game::screens::court::CourtScreen;
-use l2_game::screens::ratings::RatingsScreen;
-use l2_game::shell::{font, Eng};
-use l2_game::Game;
-use l2_view::Canvas;
+use l2_game::shell::font;
 
 #[test]
 fn the_glyph_map_is_the_table_in_the_users_own_executable() {

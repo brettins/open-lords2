@@ -1,15 +1,9 @@
-#![allow(unused_imports)]
-
 mod methods;
-pub use methods::*;
+pub(crate) use methods::*;
 
 use super::*;
-use super::handlers::*;
-use super::tests::*;
-use crate::figure::{Figure, State};
-use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::Pcg32;
+use crate::figure::Figure;
+use crate::unit::Units;
 
 pub struct World<'a> {
     pub units: &'a mut Units,

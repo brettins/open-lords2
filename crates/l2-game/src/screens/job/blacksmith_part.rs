@@ -1,19 +1,13 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screen::*;
-use super::common::*;
-use super::bodies::*;
-use super::castle::*;
 use l2_kingdom::county::County;
 use l2_kingdom::tables::{
-    Commodity, Tables, JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING, JOB_COUNT, JOB_FIELD_RECLAMATION,
-    JOB_GRAIN_FARMING, JOB_IRON_MINING, JOB_NAMES, JOB_STONE_QUARRYING, JOB_WOOD_CUTTING,
+    Commodity, JOB_COUNT, JOB_NAMES,
 };
 use l2_view::chrome::system;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{count_noun, font, Face, Pen};
+use crate::input::Rect;
+use crate::screen::Ctx;
+use crate::shell::{noun, Pen};
 
 /// Our transcription of those nine pairs, for a machine with no `L2.eng`.
 pub(super) const WORKER_NOUN: [(&str, &str); JOB_COUNT] = [
@@ -150,7 +144,8 @@ const COST_WOOD_AT: (i32, i32) = (0x1B4, 0x18E);
 ///
 /// `Ui_DrawCount` takes the pair's second string for anything but ±1, and
 /// group 8 index 29 is *"Armour"* again, so armour never pluralises.
-const WEAPON_NOUN: [usize; l2_kingdom::tables::WEAPON_TYPE_COUNT] = [24, 22, 26, 18, 20, 28];
+const WEAPON_NOUN: [usize; l2_kingdom::tables::WEAPON_TYPE_COUNT] =
+    [noun::CROSSBOW, noun::MACE, noun::SWORD, noun::PIKE, noun::BOW, noun::ARMOUR];
 
 
 /// **`Panel_JobBlacksmith` (`0x00413155`), call for call** — the one job that is

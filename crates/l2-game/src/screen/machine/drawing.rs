@@ -1,12 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::state::*;
-use super::turns::*;
-use super::frame::*;
 use super::super::*;
 use l2_view::Canvas;
-use crate::game::{Assets, Game};
-use crate::input::Event;
 
 impl Machine {
     pub fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {

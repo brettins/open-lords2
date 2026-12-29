@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::simulation::*;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
 use l2_kingdom::tables::Tables;
-use l2_kingdom::{Kingdom, UnitKind};
-use l2_game::game::Game;
 
 /// **The audit C27 asks for, turned into an assertion: for every field these
 /// handlers read, what writes it in a real game?**

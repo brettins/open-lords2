@@ -1,19 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::roundtrip::*;
-use super::isolation::*;
-use super::ui::*;
-use std::path::PathBuf;
 use std::time::Duration;
-use l2_game::input::{Event, Key};
-use l2_game::save::{self, LoadError};
+use l2_game::input::Event;
+use l2_game::save;
 use l2_game::saves;
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::saveload::{Mode, SaveLoadScreen, Status};
-use l2_game::turn;
-use l2_game::{Assets, Game};
-use l2_kingdom::tables::{Tables, Weather};
-use l2_kingdom::{Kingdom, Options};
+use l2_game::screens::saveload::Mode;
 
 /// **The bound is the original's own wait, counted in ticks.**
 /// `SaveLoad_Tick`'s `DAT_0057D3C4 = 0x96` (`004a0000.c:5773`) counts

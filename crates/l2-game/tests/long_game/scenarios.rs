@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::helpers::*;
-use super::england::*;
-use std::collections::BTreeMap;
 use l2_game::game::Game;
-use l2_kingdom::report::Message;
 use l2_kingdom::tables::Tables;
-use l2_kingdom::{Kingdom, UnitKind};
+use l2_kingdom::UnitKind;
 
 #[test]
 fn a_hundred_turns_of_an_empire_taxed_at_thirty() {

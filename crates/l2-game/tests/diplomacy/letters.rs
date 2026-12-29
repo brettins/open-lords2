@@ -1,14 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::dialog_flow::*;
-use super::offers_and_requests::*;
-use l2_game::game::Assets;
 use l2_game::input::Event;
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId, Transition};
-use l2_game::screens::diplomacy::{self, DiplomacyScreen, Menu};
-use l2_game::Game;
+use l2_game::screen::{Ctx, Machine, Screen, ScreenId};
+use l2_game::screens::diplomacy;
 use l2_kingdom::diplomacy::Kind;
-use l2_view::Canvas;
 
 // `0x0042FF10/compose-letter-text`. `Assets::placeholder()` has no `L2.eng`,
 // so these run on the transcribed defaults; `tests/shell.rs` checks the

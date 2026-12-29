@@ -1,26 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::sidebar::*;
-use l2_kingdom::field::FieldType;
-use l2_kingdom::industry;
-use l2_formats::maps::Plane;
-use l2_view::campaign::{self, Dir, Lattice, Viewport, Zoom, FAR, NEAR, PANEL_W, PANEL_X};
-use l2_view::chrome::{self, Minimap, MinimapMode, MinimapTint};
-use l2_view::village;
-use l2_view::{text, Canvas, Clip, Ink, Tags};
-use crate::input::{Event, Key, Rect};
-use crate::press::Press;
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::battlefield::{
-    CONFIRM_BOX, CONFIRM_COLS, CONFIRM_ROWS, CONFIRM_WIDGETS, GROUP_CONFIRM,
-};
-use crate::screens::county;
-use crate::screens::menubar;
-use crate::screens::saveload::Mode as SaveLoadMode;
-use crate::turn;
-use crate::shell::{font, Pen};
-use crate::widget;
-use paint::*;
+use l2_view::campaign;
+use crate::screen::Ctx;
 
 /// This module used to hold a brush *popup* of ours on the campaign map, opened
 /// by a left click on a field. It is gone: in the original that click is

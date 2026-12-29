@@ -1,13 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-
-use castle::*;
-use damage::*;
-use drawbridge::*;
-use moat::*;
-use siegetower::*;
-use crate::terrain::{Battlefield, Cell, DIM};
-
 /// The structure codes [`STRUCTURE_STONE`]'s first byte carries above 4, and
 /// what `Battlefield_BuildCastle` turns each into. **[V]** — its ladder, in
 /// order.

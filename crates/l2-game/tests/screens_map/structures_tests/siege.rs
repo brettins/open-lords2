@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 /// **A besieged castle carries the besieger's camp mark and the seasons he has

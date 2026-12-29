@@ -1,8 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::update_part::*;
-use super::text::*;
-use crate::message::{self, Record};
 use crate::screen::ScreenId;
 use crate::Game;
 

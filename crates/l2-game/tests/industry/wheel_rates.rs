@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::visual_effects::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
 use l2_game::scenario;
-use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::map::MapScreen;
 use l2_kingdom::industry::MapToggle;
 use l2_kingdom::tables::{Commodity, Tables};

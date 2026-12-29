@@ -1,13 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::battle::*;
-use super::realm::*;
 use l2_formats::save::Save;
-use l2_game::engagement::{self, Answer, Resolution};
 use l2_kingdom::conquest::{self, Attack};
 use l2_kingdom::kingdom::Kingdom;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM};
-use l2_kingdom::unit::{TroopType, Unit, UnitKind, TROOP_TYPES};
+use l2_kingdom::unit::TroopType;
 
 #[test]
 fn attacking_county_three_levies_the_defence_the_saved_game_holds() {

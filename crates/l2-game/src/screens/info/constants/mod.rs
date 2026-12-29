@@ -1,18 +1,8 @@
-#![allow(unused_imports)]
-
 mod data;
-pub use data::*;
+use data::*;
 
 use super::*;
-use super::types::*;
-use super::screen::*;
-use super::painters::*;
-use l2_kingdom::conquest::LeftCastle;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
+use crate::input::Rect;
 
 pub const OK: Rect = Rect::new(0x1AC, 0x1B6, 24, 24);
 

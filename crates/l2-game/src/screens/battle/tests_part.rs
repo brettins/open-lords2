@@ -1,18 +1,7 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::render::*;
-use super::prompt::*;
-use super::result::*;
+#[cfg(test)]
 use l2_kingdom::battle::Outcome;
-use l2_kingdom::unit::ALL_TROOP_TYPES;
-use l2_view::chrome::system;
-use l2_view::{text, Canvas};
-use crate::engagement::{Answer, Roster};
-use crate::input::{Event, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
-use crate::turn::{self, Question, TurnStep};
 
 #[cfg(test)]
 mod tests {

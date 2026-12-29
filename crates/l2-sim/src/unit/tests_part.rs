@@ -1,7 +1,7 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::helpers::*;
-use crate::figure::{Figure, Side, State};
+#[cfg(test)]
+use crate::figure::{Figure, State};
 
 #[cfg(test)]
 mod tests {

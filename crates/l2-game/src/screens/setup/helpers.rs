@@ -1,12 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::constants::*;
-use super::ui::*;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::setup::SetupOptions;
-use crate::shell::{self, font, Pen};
+use crate::input::Rect;
 use crate::text::{self, TextField};
 
 pub(super) fn begin_name(seed: &str) -> TextField {

@@ -9,13 +9,10 @@
 //! Blit_Raster(0x4EEB80, x + 0x10, y + 0x12, 0x50, 0x4C);
 //! ```
 
-#![allow(unused_imports)]
 use super::*;
 use l2_game::game::Assets;
 use l2_game::message::{self, category, Record};
-use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::message::peasant_face_frame;
-use l2_game::Game;
 
 /// `County_GreetArmy` (`0x004ABF77`) posts message `0x86` in group 134 with the
 /// county it marched into.

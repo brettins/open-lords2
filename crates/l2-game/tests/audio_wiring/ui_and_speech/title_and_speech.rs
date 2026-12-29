@@ -1,16 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::voice_and_audio_metrics::*;
-use super::*;
-use super::routing::*;
-use super::audio_controls_and_feedback::*;
-use l2_game::audio::{self, Audio, Scene};
+use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
+use l2_game::input::Event;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::message;
 use l2_game::screens::setup::SetupPage;
-use l2_game::Game;
 
 /// Ablate any of them and it goes red: `scene`'s front-end arm, `follow`'s
 /// campaign arm, `play_music`, `Mixer::set_music`, `Mixer::fill`.
