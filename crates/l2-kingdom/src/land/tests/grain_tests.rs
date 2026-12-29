@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::fertility_tests::*;
-use super::herd_tests::*;
-use super::crowding::*;
 use super::super::*;
 
 #[test]
@@ -255,5 +251,3 @@ fn the_grain_store_never_goes_negative() {
     grain_season_tick(T, &mut c, Season::Winter, true, Q);
     assert_eq!(c.grain, 0);
 }
-
-

@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::free_function_codecs_part::*;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn struct_fields(name: &str, krate: &str) -> Option<(Vec<String>, Vec<String>)> {
     let files: Vec<PathBuf> = rust_files().into_iter().filter(|p| crate_of(p) == krate).collect();
@@ -162,4 +159,3 @@ A type here \n         is one whose codec exists but whose struct does not resol
         missing.join("\n"),
     );
 }
-

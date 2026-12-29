@@ -1,0 +1,12 @@
+{ "reviewed": "cda6efd0de9d42ed867e1bc95bda37f236abdcc6",
+  "date": "2026-12-29",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/simulation/queries.rs", "line": 9, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 283, "address": "0x00479E90", "verdict": "departure", "note": "[D] in the code: BattleUnit_Order never writes withdrawing, whose one read is 00480000.c:4333, in a handler run for AI units only (:3636-3639). The comment's 'its callers clear' holds for some AI callers only: the player's (00430000.c:7318, :7361; 00440000.c:6069) and :4716 write nothing, :4648 sets it" },
+    { "file": "crates/l2-sim/src/runner/simulation/stepping.rs", "line": 34, "address": "0x00489401", "verdict": "departure", "note": "[D] in the code: units before men, where 004b0000.c:6948 and :6950 run men then units; an order between frames is walked on the 20th frame, not the 21st" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 382, "address": "0x00489401", "verdict": "departure", "note": "[I] ours, C272: a released Modern unit reforms at once and keeps its old reTarg, where BattleUnit_Order sets 0x14 (00470000.c:4405) and the reform waits for it (00480000.c:3651-3656)" },
+    { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 19, "address": "0x004956CC", "verdict": "departure", "note": "[D] in the code: unit.orderedTarget is not kept (#530), so neither its distance 0 nor its clearing (00490000.c:2067-2071, :2087)" },
+    { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 19, "address": "0x00495956", "verdict": "departure", "note": "[D] in the code: unit.orderedTarget is not kept (#530)" },
+    { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 19, "address": "0x00495C41", "verdict": "departure", "note": "[D] in the code: unit.orderedTarget is not kept (#530)" },
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 230, "address": "0x004956CC", "verdict": "match", "note": "" }
+  ] }

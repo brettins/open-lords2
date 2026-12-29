@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::icons::*;
-use super::art::*;
-use crate::sheet::Sheet;
-use crate::Canvas;
 
 /// `Job_SlotForCluster` (`0x004517CA`).
 pub fn slot_for_cluster(cluster: usize, has_quarry: bool, has_mine: bool) -> usize {
@@ -40,4 +35,3 @@ pub fn cluster_band_box(cluster: usize, top: i32) -> (i32, i32, i32, i32) {
     let (x, y) = ORIGINS[cluster.min(CLUSTER_COUNT - 1)];
     (x + 0x40, y + top - 0x14, x + 0x98, y + top + 0x3C)
 }
-

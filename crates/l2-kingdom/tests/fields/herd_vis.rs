@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::counts::*;
-use super::painting::*;
-use super::economy::*;
 use l2_kingdom::field::FieldType;
-use l2_kingdom::{Kingdom, MAX_FIELDS};
+use l2_kingdom::MAX_FIELDS;
 use l2_scenario::Scenario;
 use l2_testkit::england;
 
@@ -96,4 +91,3 @@ fn the_map_empties_when_the_herd_does() {
         );
     }
 }
-

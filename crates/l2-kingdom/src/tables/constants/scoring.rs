@@ -1,13 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::demographics::*;
-use super::agriculture::*;
-use super::castle_and_tax::*;
-use super::jobs_and_goods::*;
-use super::ai_and_grants::*;
-use super::military_and_movement::*;
-
-
 /// The gold brackets in `Score_RankRealms` (`0x0049AA0E`) — the one term of the
 /// score whose meaning is unambiguous. `docs/kingdom.md` §8.3.
 ///

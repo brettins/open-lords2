@@ -1,9 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::factors::*;
-use super::actions::*;
-use super::bands::*;
-use super::display::*;
 use super::*;
 
 /// `Grain_Sow` in full (`0x0044CFE1`) — **the sacks that go into the
@@ -100,4 +94,3 @@ pub fn harvest_step(
     let hands = if advanced_farming { labour / 2 } else { labour };
     crop.min(hands * harvest_per_worker(t, advanced_farming))
 }
-

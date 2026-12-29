@@ -1,14 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::units_impl::*;
-use super::wages::*;
-use super::starvation::*;
-use super::combine_part::*;
-use super::destroy_part::*;
-use super::*;
-use crate::county::{County, MAX_COUNTIES};
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
 
 impl Unit {
     pub fn new(kind: UnitKind, owner: u8, x: u8, y: u8) -> Unit {
@@ -202,4 +192,3 @@ impl Unit {
         lost
     }
 }
-

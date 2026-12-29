@@ -1,13 +1,15 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::strength_part::*;
-use super::ranking::*;
-use super::outcome::*;
+#[cfg(test)]
 use crate::county::{County, MAX_COUNTIES};
+#[cfg(test)]
 use crate::realm::{Realm, MAX_REALMS};
+#[cfg(test)]
 use crate::tables::Tables;
+#[cfg(test)]
 use crate::unit::{UnitKind, Units};
-use l2_net::{Quirk, Quirks};
+#[cfg(test)]
+use l2_net::Quirks;
 
 #[cfg(test)]
 mod tests {
@@ -286,4 +288,3 @@ mod tests {
         assert!(Outcome::Won.is_over() && Outcome::Lost.is_over());
     }
 }
-

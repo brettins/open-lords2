@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::standing::*;
 use super::replies::*;
-use super::ai::*;
-use super::tests::*;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
-use l2_net::Pcg32;
 
 /// `Diplo_Post` (`0x004A2621`) — **the only writer of the inbox**, and the
 /// player's whole outgoing side in single player.

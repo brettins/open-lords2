@@ -1,17 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::furnished_state::*;
-use super::round_trips::*;
-use super::coverage::*;
-use super::header::*;
-use super::census_part::*;
-use l2_kingdom::county::{ChangeReason, MAX_COUNTIES};
-use l2_kingdom::realm::{Pair, MAX_REALMS};
-use l2_kingdom::save::{
-    checksum, decode, encode, ruleset_fingerprint, LoadError, HEADER_LEN, MAGIC, VERSION,
-};
-use l2_kingdom::tables::{Tables, Weather, JOB_COUNT};
-use l2_kingdom::{Kingdom, Options};
+use l2_kingdom::Kingdom;
 
 pub(super) fn furnish_campaign(k: &mut Kingdom) {
     use l2_kingdom::unit::{Mercenaries, TroopType, Unit, UnitKind};
@@ -160,5 +148,3 @@ pub(crate) fn played(seasons: usize) -> Kingdom {
     }
     k
 }
-
-

@@ -1,9 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::factors::*;
-use super::steps::*;
-use super::actions::*;
-use super::display::*;
 use super::*;
 
 /// **`FUN_0044CF6F` — the crop's density band**, and the only producer of a
@@ -52,4 +46,3 @@ pub fn grain_stage_band(county: &County, season: Season) -> u8 {
     };
     grain_crop_band(crop, county.fields_grain_standing & 0xFF)
 }
-

@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::output::*;
-use super::harvest::*;
-use super::wages::*;
 use super::super::*;
-use crate::tables::{INDUSTRY_ORDER, JOB_BLACKSMITH, JOB_NAMES};
 
 fn owned(pop: i32) -> County {
     let mut c = County::new();
@@ -188,4 +183,3 @@ fn pct_of_returns_zero_rather_than_dividing_by_zero() {
     assert_eq!(pct_of(0, 100), 0);
     assert_eq!(pct_of(50, 49), 102, "and it can exceed 100");
 }
-

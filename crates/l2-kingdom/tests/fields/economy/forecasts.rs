@@ -1,12 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::livestock::*;
-use super::*;
-use super::counts::*;
-use super::painting::*;
-use super::herd_vis::*;
-use l2_kingdom::field::FieldType;
-use l2_kingdom::{Kingdom, MAX_FIELDS};
 use l2_scenario::Scenario;
 use l2_testkit::england;
 
@@ -142,4 +134,3 @@ fn the_grain_forecast_is_the_sowing_loss_the_player_reported() {
         c.grain_change_expected,
     );
 }
-

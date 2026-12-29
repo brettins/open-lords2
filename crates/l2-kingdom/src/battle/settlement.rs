@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::campaign::*;
-use crate::county::{County, MAX_COUNTIES};
 use crate::math::{pct, pct_of};
 use crate::mercenary::MercenaryBands;
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
-use crate::unit::{ArmyNames, Unit, Units, TROOP_TYPES};
+use crate::unit::{Unit, Units, TROOP_TYPES};
 
 /// `FUN_004A6A30` — which of the three ways this battle is settled.
 ///
@@ -158,5 +153,3 @@ pub fn outcome(
         (true, false, false) => Outcome::SiegeLost,
     }
 }
-
-

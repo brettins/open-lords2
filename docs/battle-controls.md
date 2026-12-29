@@ -130,7 +130,7 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 | **Stop** (S) | `Order_HoldPosition` | none |
 | **Hold** (H) | `Order_HoldPosition`, and the unit's men do not enter the chase (state 8); bows still shoot, state 5 fires by itself (`docs/battle.md` §6.2) | a flag on chase entry |
 | **Stances** (Q271) | see §8: Move and Hold are the original's player behaviour; idle, Stop and attack-move engage on touch (`BattleUnit_JoinMelee` without the `human` skip), on a hit (unit `+0x0A`, `docs/battle-ai.md` §3.2) or within `Enemy_NearestUnit`'s 8/9 cells | a stance byte; the stop-when-clear radius is [I] ours |
-| **Queue** (Shift) | up to 8 orders a unit, the next taken when its men stand idle at the target | [I] ours: the one new rule |
+| **Queue** (Shift) | up to 8 orders a unit, the next taken when its men stand idle at the target, or where a chase ended (C352) | [I] ours: the one new rule |
 | **Line / column for every selected unit** | `FUN_0043C77A` per unit (classic turns one) | none |
 | **Merge** (M) | §3 | none |
 

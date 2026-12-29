@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::stalls::*;
 use super::super::*;
-use crate::field::terrain;
-use crate::map::CampaignMap;
 
 #[test]
 fn there_are_five_allocators_and_the_two_passes_reach_different_ones() {
@@ -77,4 +73,3 @@ fn a_lot_that_arrives_stops_the_cascade_and_one_refused_does_not() {
         "every lot is offered when the purse refuses"
     );
 }
-

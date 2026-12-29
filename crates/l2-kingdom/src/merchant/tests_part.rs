@@ -1,9 +1,10 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::traversal::*;
-use crate::county::{County, MAX_COUNTIES};
+#[cfg(test)]
+use crate::county::MAX_COUNTIES;
+#[cfg(test)]
 use crate::map::{flags, CampaignMap};
-use crate::movement;
+#[cfg(test)]
 use crate::unit::{UnitKind, Units};
 
 #[cfg(test)]
@@ -238,4 +239,3 @@ mod tests {
         assert!(!u.moving);
     }
 }
-

@@ -1,8 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::counties::*;
-use super::merchants::*;
-use l2_formats::save::COUNTY_RECORDS;
 use l2_testkit::{england, england_county_of_realm, ENGLAND_TURN1_COUNTIES};
 
 #[test]
@@ -29,4 +24,3 @@ fn the_globals_are_a_turn_one_winter_game_driven_by_realm_one() {
     );
     assert_eq!(save.counties().unwrap()[mine].owner as i32, g.local_player);
 }
-

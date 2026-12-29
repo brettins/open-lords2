@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::resolve::*;
-use super::moves::*;
 use super::super::*;
-use crate::unit::{TroopType, UnitKind};
+use crate::unit::TroopType;
 
 #[test]
 fn a_retreat_halves_every_line_wipes_the_small_ones_and_spares_the_band() {

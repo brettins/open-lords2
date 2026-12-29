@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::chrome::*;
-use l2_formats::{DecodedFrame, Palette, Pl8};
+use l2_formats::Pl8;
 use crate::canvas::{Canvas, Clip};
-use crate::sheet::Sheet;
 
 pub struct Minimap {
     pub counties: Vec<u8>,
@@ -157,4 +154,3 @@ pub const fn minimap_hit_area() -> Clip {
         MINIMAP_HIT_Y + MINIMAP_DIM,
     )
 }
-

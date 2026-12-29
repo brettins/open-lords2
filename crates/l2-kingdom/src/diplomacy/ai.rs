@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::standing::*;
-use super::inbox::*;
-use super::replies::*;
-use super::tests::*;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
-use l2_net::Pcg32;
 
 
 /// **AI turn step 2** — `AI_Diplomacy` (`0x004A0C1D`), the real diplomacy
@@ -136,4 +130,3 @@ pub fn pick_ally_candidate(realms: &[Realm], me: u8) -> u8 {
     }
     best
 }
-

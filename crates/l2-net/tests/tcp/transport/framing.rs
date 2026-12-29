@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::connection::*;
-use super::*;
-use super::simulation::*;
 use std::io::Write;
-use std::net::{SocketAddr, TcpStream};
-use std::time::{Duration, Instant};
-use common::{Order, ToySim};
+use std::net::TcpStream;
+use std::time::Instant;
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, Endpoint, Fixed, FrameReader, HaltReason,
-    Hello, Loopback, Message, Mismatch, PeerId, PlayerSlot, Session, SessionError, TcpTransport,
-    Tick, Transport, TransportError, MAX_FRAME, MAX_OUTBOX,
+    frame, PeerId, TcpTransport, Transport, TransportError, MAX_FRAME,
 };
 
 #[test]
@@ -134,4 +127,3 @@ fn a_large_message_survives_a_partial_write() {
     assert_eq!(received.unwrap(), payload);
     assert_eq!(client.pending_out(PeerId(0)), 0, "nothing was left stuck in the outbox");
 }
-

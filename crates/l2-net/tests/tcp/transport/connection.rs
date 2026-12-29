@@ -1,16 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::framing::*;
-use super::*;
-use super::simulation::*;
 use std::io::Write;
-use std::net::{SocketAddr, TcpStream};
-use std::time::{Duration, Instant};
-use common::{Order, ToySim};
+use std::net::TcpStream;
+use std::time::Instant;
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, Endpoint, Fixed, FrameReader, HaltReason,
-    Hello, Loopback, Message, Mismatch, PeerId, PlayerSlot, Session, SessionError, TcpTransport,
-    Tick, Transport, TransportError, MAX_FRAME, MAX_OUTBOX,
+    decode_all, frame, Canonical,
+    Hello, Message, Mismatch, PeerId, PlayerSlot, TcpTransport, Transport, TransportError, MAX_OUTBOX,
 };
 
 #[test]
@@ -196,5 +190,3 @@ fn the_handshake_crosses_the_same_socket_and_binds_a_slot_to_a_peer() {
     let (_, bytes) = wait_for_message(&mut client);
     assert!(matches!(decode_all::<Message>(&bytes), Ok(Message::Hello(_))));
 }
-
-

@@ -1,13 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::generic_units::*;
-use super::mercenaries::*;
-use super::*;
-use super::county::*;
-use super::economy::*;
-use l2_formats::save::{Layout, Save, COUNTY_BASE, COUNTY_STRIDE};
-use l2_scenario::{ImportError, Scenario, STARTING_HEALTH_METER};
-use l2_testkit::{saves, SaveFile};
+use l2_scenario::Scenario;
 
 #[test]
 fn the_england_fixture_imports_six_merchants_and_no_armies() {
@@ -34,4 +25,3 @@ fn the_england_fixture_imports_six_merchants_and_no_armies() {
     }
     assert!(s.units.iter().all(|(_, u)| u.men == 0), "the England position has no troops on the map");
 }
-

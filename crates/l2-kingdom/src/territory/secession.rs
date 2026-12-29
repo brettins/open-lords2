@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::partition::*;
-use super::tests_part::*;
-use crate::county::County;
 use crate::realm::MAX_REALMS;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,4 +41,3 @@ pub fn minor_blocks(blocks: &Blocks, strength: &[u8]) -> Vec<Secession> {
     }
     out
 }
-

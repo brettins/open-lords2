@@ -46,8 +46,20 @@ fn a_bow_sent_onto_a_man_faces_him_by_the_three_to_one_cone() {
     let (mut r, s, _) = archer_and_peasant(Troop::Archers, (45, 42));
     let unit = r.unit_of(s);
     r.order_unit(unit, 45, 42);
+    r.reform_unit(unit);
     assert_eq!(r.sim.figures[r.fighters[s].sim].state, State::Shooting);
     r.step();
     assert_eq!(r.fighters[s].facing, 3);
     assert_eq!(r.fighters[s].facing_drawn, 3);
+}
+
+/// `Missile_FindTarget` (`0x004956CC`) skips `state == 2`: a body still holding its owner is no target. Ablation: that test out of `best_target`.
+#[test]
+fn a_bow_does_not_pick_a_body() {
+    let (mut r, s, t) = archer_and_peasant(Troop::Archers, (45, 42));
+    let dead = r.fighters[t].sim;
+    assert_eq!(r.missile_target(s, 15), Some(dead));
+    r.sim.figures[dead].state = State::Dead;
+    assert_ne!(r.sim.figures[dead].owner, 0);
+    assert_eq!(r.missile_target(s, 15), None);
 }

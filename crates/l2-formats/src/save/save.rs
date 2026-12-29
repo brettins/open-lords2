@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::pe::*;
-use super::layout::*;
-use types::*;
 
 impl Save {
     pub fn open(exe: &[u8], save: &[u8]) -> Result<Save, SaveError> {
@@ -350,5 +346,3 @@ impl Save {
         })
     }
 }
-
-

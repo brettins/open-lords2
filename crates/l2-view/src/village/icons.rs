@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::layout::*;
-use super::art::*;
-use crate::sheet::Sheet;
-use crate::Canvas;
 
 fn ceil_div(a: i32, b: i32) -> i32 {
     if b <= 0 {
@@ -99,4 +94,3 @@ pub(super) fn fill_two(
         i -= 1;
     }
 }
-

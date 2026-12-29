@@ -1,10 +1,6 @@
-
 mod paths;
-pub use paths::*;
 mod trample;
-pub use trample::*;
 mod burning;
-pub use burning::*;
 
 use super::*;
 use crate::map::flags;
@@ -61,5 +57,3 @@ fn army_at(units: &mut Units, owner: u8, x: u8, y: u8) -> usize {
     u.county = 1;
     units.spawn(u).unwrap()
 }
-
-

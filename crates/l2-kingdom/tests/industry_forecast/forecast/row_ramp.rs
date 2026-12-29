@@ -1,11 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::england_season::*;
-use super::refresh::*;
-use super::advanced_farming::*;
-use super::*;
-use l2_kingdom::industry::MapToggle;
-use l2_kingdom::tables::Commodity;
 use l2_scenario::Scenario;
 use l2_testkit::england;
 
@@ -82,4 +75,3 @@ fn the_row_is_drawn_at_the_ramp_a_whole_population_would_earn_and_understates_be
          `docs/bugs.md` B97, and not the workforce's own ({honest})"
     );
 }
-

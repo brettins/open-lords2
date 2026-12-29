@@ -28,6 +28,11 @@ pub enum State {
     /// The original's **state 6**, `BattleMan_StateAttackWall` (`0x00483A88`); its one writer is
     /// `BattleMan_Step` (`00480000.c:6436-6438`). A man on foot only. `[V]`
     AttackingWall(Resume),
+    /// The original's **state 5** (`BattleMan_StateIdle`, `0x004832EA`) of a man away from his tgX/tgY, written by
+    /// `BattleMan_StateChase` (`00480000.c:1669`). He never steps. `[V]` `[D]` C352: ours
+    /// finishes the crossing he is on. Where the original writes state 5
+    /// elsewhere, ours writes `Idle`.
+    Standing,
 }
 
 /// `delayState` (figure `+0x2F`) of a man in state 6: the state he struck the wall from,

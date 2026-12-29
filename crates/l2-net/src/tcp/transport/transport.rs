@@ -1,12 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::connection::*;
-use super::*;
-use std::collections::VecDeque;
-use std::io::{ErrorKind, Read, Write};
+use std::io::ErrorKind;
 use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::time::Duration;
-use crate::transport::{frame, FrameReader, PeerId, Transport, TransportError};
+use crate::transport::{frame, PeerId, Transport, TransportError};
 
 impl TcpTransport {
     pub fn listen(addr: impl ToSocketAddrs) -> Result<TcpTransport, TransportError> {
@@ -251,5 +247,3 @@ impl Transport for TcpTransport {
         self.conns.iter().filter(|c| !c.dead).map(|c| c.id).collect()
     }
 }
-
-

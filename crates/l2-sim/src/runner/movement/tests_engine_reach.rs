@@ -234,6 +234,21 @@ fn an_idle_man_beside_an_engine_fights_it() {
     assert!(!r.is_alive(e));
 }
 
+/// C352: a man whose chase is over, his last order's `+0x18D` still set. Ablation: `reached &&`, `!(reached && self.engine_to_meet(i))`
+/// or the `just_ordered` line out of `step_one`.
+#[test]
+fn a_standing_man_beside_an_engine_fights_it_only_when_fixed() {
+    for fixed in [false, true] {
+        let (mut r, e, man) = sent_at(Troop::BatteringRams, fixed);
+        place(&mut r, man, 30, 31);
+        r.sim.figures[r.fighters[man].sim].state = State::Standing;
+        r.fighters[man].just_ordered = true;
+        run(&mut r, 4000, e, man);
+        assert_eq!(!r.is_alive(e), fixed);
+        assert_eq!((r.fighters[man].x, r.fighters[man].y), (30, 31));
+    }
+}
+
 /// A man one level above the engine finds no enemy beside him; the original drives onto him (`FUN_00491B1F`, `00490000.c:876`) [V].
 /// Ablation: the `may_be_stopped_by` arm in `engine_move`; the ram stands still for good.
 #[test]

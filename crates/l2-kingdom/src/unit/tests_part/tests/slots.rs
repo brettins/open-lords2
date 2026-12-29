@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::recount::*;
 use super::super::*;
-use crate::tables::Tables;
 
 #[test]
 fn slot_zero_is_never_a_unit_and_the_array_holds_a_hundred_and_fifty() {
@@ -213,5 +210,3 @@ fn a_realm_outside_one_to_five_never_touches_a_counter() {
     assert_eq!(names.pick(9), 0);
     assert_eq!(names.counters(0), &[0; ARMY_NAME_SLOTS]);
 }
-
-

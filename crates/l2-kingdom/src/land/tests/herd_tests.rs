@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::fertility_tests::*;
-use super::grain_tests::*;
-use super::crowding::*;
 use super::super::*;
 
 pub(crate) fn grazing(herd: i32, fields_cattle: i32, labour: i32) -> County {
@@ -157,4 +153,3 @@ fn a_county_with_no_pasture_loses_half_its_herd_or_all_of_it() {
     assert_eq!(herd_growth(T, 5, 0, 999, 10, SPRING).deaths, 5, "five head, all of them");
     assert_eq!(herd_growth(T, 6, 0, 999, 10, SPRING).deaths, 3, "six head, half of them");
 }
-

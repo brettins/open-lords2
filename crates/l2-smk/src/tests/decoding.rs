@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 
-use std::collections::BTreeMap;
 use super::super::*;
 
 #[test]
@@ -188,4 +186,3 @@ fn a_truncated_file_says_where_it_ended() {
     assert!(matches!(Smk::parse(f), Err(Error::Truncated(_))));
     assert!(matches!(Smk::parse(b"RIFF".repeat(30)), Err(Error::Signature(_))));
 }
-

@@ -59,6 +59,7 @@ mod tests {
             let (ssim, tsim) = (r.fighters[s].sim, r.fighters[t].sim);
             let unit = r.unit_of(s);
             r.order_unit(unit, 40, 40);
+            r.reform_unit(unit);
             assert_eq!(
                 r.sim.figures[ssim].state,
                 State::Shooting,
@@ -133,6 +134,7 @@ mod tests {
         }
         r.settle();
         r.order_unit(unit, 40, 40);
+        r.reform_unit(unit);
         let tsim = r.fighters[t].sim;
         let got: Vec<(usize, State, Option<usize>)> = archers
             .iter()
@@ -151,7 +153,7 @@ mod tests {
     ///
     /// Ablation: make `:2024`'s arm ignore `straffed` and the archer walks
     /// after the peasant, so the first assertion goes red; delete
-    /// `clear_straff` from [`BattleRunner::order_unit`] and the last one does.
+    /// `f.straffed = false` from `Units::order` and the last one does.
     #[test]
     fn a_closing_archer_that_has_shot_holds_its_ground_until_it_is_ordered_again() {
         let (mut r, s, t) = closing_line(Troop::Archers, false);

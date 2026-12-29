@@ -47,7 +47,8 @@ impl BattleRunner {
             }
             None => {
                 self.sim.figures[sim].target = None;
-                self.sim.figures[sim].state = State::Idle;
+                // tgX/tgY and `onRoute` stay as they are [V]; a swap walks him by them again (C352)
+                self.sim.figures[sim].state = State::Standing;
                 self.stand(i);
                 true
             }
@@ -229,38 +230,10 @@ impl BattleRunner {
         }
     }
 
-    /// `Missile_FindTarget` (`0x004956CC`) as the firing path uses it.
-    pub(super) fn missile_target(&self, i: usize, range: i32) -> Option<usize> {
-        let me = self.fighters[i].sim;
-        let mine = self.sim.figures[me].owner;
-        let (sx, sy) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
-        let mut best: Option<(i32, usize)> = None;
-        for j in 0..self.fighters.len() {
-            let sim = self.fighters[j].sim;
-            let f = &self.sim.figures[sim];
-            // Missile_FindTarget 0x004956CC: `state != 2`, not men > 0 [V]
-            if f.state == State::Dead || f.owner == mine || f.owner == 0 {
-                continue;
-            }
-            let (dx, dy) = (
-                (self.fighters[j].x as i32 - sx).abs(),
-                (self.fighters[j].y as i32 - sy).abs(),
-            );
-            if dx > range || dy > range {
-                continue;
-            }
-            let mut score = (dx + dy).min(160);
-            if f.troop.is_siege() {
-                score += 35;
-            }
-            if score >= 160 {
-                continue;
-            }
-            if best.is_none_or(|(b, _)| score < b) {
-                best = Some((score, sim));
-            }
-        }
-        best.map(|(_, j)| j)
+    /// `Missile_FindTarget` (`0x004956CC`) with `unit` 0, on the men where they stand now
+    /// (`00480000.c:1457`). `[V]`
+    pub(in crate::runner) fn missile_target(&self, i: usize, range: i32) -> Option<usize> {
+        let at = |sim: usize| self.fighters.get(sim).map(|f| (f.x, f.y));
+        crate::ai::best_target(&self.sim.figures, at, self.fighters[i].sim, range, 0, |_, score| score)
     }
-
 }

@@ -1,21 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::icons::*;
 use super::super::*;
-use super::super::campaign_tests::*;
-use super::super::*;
-use super::super::corpus::*;
-use super::super::render::*;
-use std::{fs, path::{Path, PathBuf}};
-use l2_sim::runner::{self as battle, BattleRunner};
-use l2_sim::terrain;
-use l2_sim::{Troop, SIDE_A, SIDE_B};
-use l2_view::campaign;
-use l2_view::canvas::Canvas;
 use l2_view::chrome;
-use l2_view::figures::{self, Anim, Colour};
-use l2_view::scene::{self, BattleAssets, Camera};
-use l2_view::sheet::Sheet;
 
 /// `l2_view::chrome::realm_pen` *derives* the pen from the shield
 /// reading realm `+0x08` out of the save, because both writers in the binary
@@ -229,6 +213,3 @@ fn taking_a_middle_colour_moves_the_lords_and_not_only_their_colours() {
     eprintln!("lord colours: the Knight has yellow in {knight_yellow} of 5 openings");
 
 }
-
-
-

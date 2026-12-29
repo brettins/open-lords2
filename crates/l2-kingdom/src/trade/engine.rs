@@ -1,14 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::tests_part::*;
 use crate::conquest::Restore;
 use crate::county::County;
 use crate::kingdom::Kingdom;
 use crate::map::CampaignMap;
-use crate::math::pct;
 use crate::realm::Realm;
-use crate::tables::{Tables, WEAPON_TYPE_COUNT};
-use l2_net::{Quirk, Quirks};
+use crate::tables::Tables;
 
 pub fn stock(counties: &[County], realms: &[Realm], good: Good, realm: usize, county: usize) -> i32 {
     let Some(c) = counties.get(county) else {

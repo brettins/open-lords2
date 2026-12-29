@@ -1,20 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
-use super::colours::*;
 use super::super::*;
-use super::super::campaign_tests::*;
-use super::super::*;
-use super::super::corpus::*;
-use super::super::render::*;
-use std::{fs, path::{Path, PathBuf}};
-use l2_sim::runner::{self as battle, BattleRunner};
-use l2_sim::terrain;
-use l2_sim::{Troop, SIDE_A, SIDE_B};
-use l2_view::campaign;
 use l2_view::canvas::Canvas;
 use l2_view::chrome;
-use l2_view::figures::{self, Anim, Colour};
-use l2_view::scene::{self, BattleAssets, Camera};
 use l2_view::sheet::Sheet;
 
 /// A player reported *"when I put peasants into a quarry they show as idle,
@@ -192,4 +178,3 @@ fn the_realm_pen_table_matches_the_bytes_in_the_binary() {
     );
     eprintln!("realm pens: {} bytes match Lords2.exe at {:#010X}", want.len(), chrome::REALM_PEN_VA);
 }
-

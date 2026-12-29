@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::basket::*;
-use super::tests::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::conquest::Restore;
 use crate::free_tile::county_tile;
@@ -9,8 +6,8 @@ use crate::map::{flags, CampaignMap};
 use crate::math::pct;
 use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::{Tables, WEAPON_TYPE_COUNT};
-use crate::unit::{ArmyNames, TroopType, Unit, UnitKind, Units, TROOP_TYPES};
+use crate::tables::Tables;
+use crate::unit::{ArmyNames, TroopType, Unit, UnitKind, Units};
 
 /// `Levy_SetPercent` (`0x00435EBC`) — what taking `percent` of a county costs.
 ///
@@ -222,4 +219,3 @@ pub fn raise_defence(
     )
     .ok()
 }
-

@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::trade_units::*;
-use super::mercenaries::*;
-use super::*;
-use super::county::*;
-use super::economy::*;
-use l2_formats::save::{Layout, Save, COUNTY_BASE, COUNTY_STRIDE};
-use l2_scenario::{ImportError, Scenario, STARTING_HEALTH_METER};
+use l2_formats::save::Save;
+use l2_scenario::{ImportError, Scenario};
 use l2_testkit::{saves, SaveFile};
 
 #[test]
@@ -195,4 +189,3 @@ fn a_castle_garrison_reaches_the_county_it_is_standing_in() {
         "no save on this machine has a garrison, so this test asserted nothing"
     );
 }
-

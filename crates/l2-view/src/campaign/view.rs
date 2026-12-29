@@ -1,11 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
 use super::assets::*;
-use terrain::*;
-use render::*;
-use l2_formats::maps::{MapSlot, Plane, LATTICE_H, LATTICE_W, PLANE_DIM};
+use l2_formats::maps::{MapSlot, Plane};
 use crate::canvas::{Canvas, Clip, Tags};
-use crate::sheet::Sheet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Zoom {
@@ -357,4 +353,3 @@ fn blit_cell(
     canvas.blit_clipped_tagged(&decoded, sx, sy - overhang, clip, tags, county);
     true
 }
-

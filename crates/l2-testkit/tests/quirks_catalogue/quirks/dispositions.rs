@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::switches::*;
 use super::super::*;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 use Disposition::{Retracted, Switchable, Unswitchable, Unwired};
 use Home::{Behavioural, Presentation};
 
@@ -177,4 +174,3 @@ fn a_placeholder_row_is_an_entry_so_an_unwired_one_fails_on_its_own_branch() {
     }
     assert!(is_entry_id(&tag("herd-four")) && is_entry_id(&tag("group_87")));
 }
-

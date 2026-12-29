@@ -272,3 +272,27 @@ fn a_swapped_archer_in_state_17_walks_after_the_wait() {
     assert_eq!((r.fighters[b].x, r.fighters[b].y), (10, 10));
     assert_eq!(r.sim.figures[sb].state, State::Idle);
 }
+
+/// A man in state 5 keeps his tgX/tgY, so a friend bound for his cell may swap with him (`00490000.c:53-56`), and
+/// `delayState = 3` (`00480000.c:6456-6457`) then walks him on to it (#497).
+/// Ablations: the `Standing` arm in [`BattleRunner::swap_places`]; `f.target = (f.x, f.y)` in `retarget`.
+#[test]
+fn a_man_whose_chase_is_over_makes_way_and_walks_on() {
+    let (mut r, a, b) = two_swordsmen();
+    let foe = (0..r.fighters.len()).find(|&i| r.fighters[i].side != r.fighters[b].side).unwrap();
+    r.fighters[a].target = (10, 9);
+    r.fighters[b].target = (10, 5);
+    let (sb, sf) = (r.fighters[b].sim, r.fighters[foe].sim);
+    r.sim.figures[sf].state = State::Dead;
+    r.sim.figures[sb].state = State::Chasing;
+    r.sim.figures[sb].target = Some(sf);
+    assert!(r.retarget(b));
+
+    walk_into(&mut r, a, b);
+
+    assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 9), "he made way");
+    for _ in 0..600 {
+        r.step_one(b);
+    }
+    assert_eq!((r.fighters[b].x, r.fighters[b].y), (10, 5), "and walks on");
+}

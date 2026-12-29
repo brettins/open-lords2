@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::markers::*;
-use super::*;
-use l2_formats::maps::{MapSlot, Plane, LATTICE_H, LATTICE_W, PLANE_DIM};
-use crate::canvas::{Canvas, Clip, Tags};
-use crate::sheet::Sheet;
+use crate::canvas::{Canvas, Clip};
 
 /// **`Map_DrawArmies` (`0x00408438`) — one unit's figure standing on a tile.**
 ///
@@ -137,4 +132,3 @@ pub fn walk_offset(zoom: &Zoom, facing: u8, sub_tile: u8) -> (i32, i32) {
         _ => (0, 0),
     }
 }
-

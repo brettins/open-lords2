@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use l2_formats::maps::{MapSlot, Plane, LATTICE_H, LATTICE_W, PLANE_DIM};
-use crate::canvas::{Canvas, Clip, Tags};
-use crate::sheet::Sheet;
+use l2_formats::maps::PLANE_DIM;
 
 /// **Rotations 2, 4 and 6 are not implemented, and the original never reaches
 /// them either.** [V] `Map_BuildLattice` (`0x004298C1`) builds all four, and
@@ -168,4 +164,3 @@ pub fn industry_pulse(output: i32) -> crate::pulses::Pulse {
         Pulse::P80
     }
 }
-

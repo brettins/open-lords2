@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 
@@ -179,4 +178,3 @@ fn an_ai_ordered_army_waits_until_the_realms_last_step_starts_it() {
     }
     assert_ne!(k.campaign.units.get(a).unwrap().tile(), (5, 10), "moving == 2 steps");
 }
-

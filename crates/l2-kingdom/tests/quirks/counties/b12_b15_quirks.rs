@@ -1,14 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::b16_b17_quirks::*;
-use super::*;
-use super::economy::*;
-use super::victory::*;
-use super::wire::*;
 use l2_kingdom::county::County;
-use l2_kingdom::kingdom::Kingdom;
-use l2_kingdom::realm::Realm;
-use l2_kingdom::tables::{Season, Tables, Weather};
 use l2_kingdom::{Quirk, Quirks};
 
 /// B12 retracted: `Industry_ToggleFromMap` `0x0043D309` calls the guarded share
@@ -77,5 +68,3 @@ fn b15_the_inflow_list_holds_one_repeated_value_or_a_list() {
     );
     assert_ne!(a, b);
 }
-
-

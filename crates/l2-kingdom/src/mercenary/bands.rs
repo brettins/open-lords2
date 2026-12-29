@@ -1,9 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
 
 use crate::county::{County, MAX_COUNTIES};
 use crate::realm::{Realm, MAX_REALMS};
-use crate::unit::{Mercenaries, TroopType, UnitKind, Units};
+use crate::unit::{Mercenaries, UnitKind, Units};
 use l2_net::{Quirk, Quirks};
 
 impl MercenaryBands {

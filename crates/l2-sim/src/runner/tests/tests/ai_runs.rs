@@ -217,6 +217,7 @@ fn an_order_forms_the_unit_up_on_a_rectangle_around_the_destination() {
     let mut r = BattleRunner::deploy(blank_field(), &[], &[(Troop::Pikemen, 10)]);
     let unit = r.unit_of(0);
     r.order_unit(unit, 40, 40);
+    r.reform_unit(unit);
     let targets: Vec<(u8, u8)> = (0..r.fighters.len())
         .map(|i| r.fighters[i].target)
         .collect();
@@ -230,3 +231,19 @@ fn an_order_forms_the_unit_up_on_a_rectangle_around_the_destination() {
     assert!((x0..=x1).contains(&40) && (y0..=y1).contains(&40), "centred on (40, 40)");
 }
 
+
+/// `BattleUnit_Order` (`0x00479E90`) leaves the men be until `reTarg = 0x14` runs out (`00470000.c:4405`, `00480000.c:3655`-`3662`).
+/// Ablation: `REFORM_ON_ORDER` 1.
+#[test]
+fn an_ordered_unit_sets_off_on_the_twentieth_frame() {
+    let mut r = BattleRunner::deploy(blank_field(), &[], &[(Troop::Pikemen, 1)]);
+    let unit = r.unit_of(0);
+    let before = r.fighters[0].target;
+    r.units.get_mut(unit).target_cell = 7;
+    r.order_unit(unit, 40, 40);
+    assert_eq!(r.units.get(unit).target_cell, 0, "destIsWoodland 0 clears it, 00470000.c:4330");
+    r.run(19);
+    assert_eq!(r.fighters[0].target, before);
+    r.run(1);
+    assert_ne!(r.fighters[0].target, before);
+}

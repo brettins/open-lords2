@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::merge_tests::*;
-use super::driver_helpers::*;
-use super::*;
-use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[test]
@@ -44,4 +39,3 @@ fn every_keyed_arrays_key_is_unique() {
         String::from_utf8_lossy(&out.stderr),
     );
 }
-

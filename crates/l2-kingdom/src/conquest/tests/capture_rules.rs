@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::defence::*;
-use super::change_owner::*;
 use super::super::*;
 use crate::explore::Explored;
-use crate::map::{CampaignMap, MAP_DIM, MAP_TILES};
 use crate::unit::Unit;
 
 #[test]

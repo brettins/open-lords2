@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::births::*;
 use super::super::*;
 
 fn linked(happiness: [i32; 3], unowned: bool) -> Vec<County> {
@@ -88,4 +86,3 @@ fn migration_moves_nobody_until_the_population_pass_runs() {
     assert!(c[1].population < 1000 + c[1].births);
     assert_eq!(c[2].population, 1000 + c[2].births - c[2].deaths + MIGRATION_CAP);
 }
-
