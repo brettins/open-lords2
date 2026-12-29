@@ -199,7 +199,7 @@ fn an_open_field_keeps_the_homes_of_its_own_row() {
 
 /// Blocks 92, 93, 23, 191, 186 to 189 and 192, which `Battle_EnterScreen` (`0x00477C89`) leaves as loaded.
 /// `SEED` draws lane 3, group 1; a new `Game` has 0, 0. Ablations: `saved_selectors`, `resumed: true`, the
-/// playlist, and `keep_ai` in `saved_skirmish::resume`.
+/// playlist, `keep_ai` and the `kingdom.season` line in `saved_skirmish::resume`.
 #[test]
 fn the_computer_goes_on_with_the_plans_it_was_saved_with() {
     let mut p = skirmish!("siege-sieging.sav", 2, 7);
@@ -224,7 +224,7 @@ fn a_campaign_battle_goes_on_with_the_computers_plans_too() {
     }
 }
 
-/// The lane, group, counters and rally point come back; returns `Ai`'s season and engagement budget.
+/// Returns `Ai`'s season and engagement budget.
 fn keeps_its_plans(p: &mut Patch) -> (u8, i32) {
     let plans = [(0x0055_3070, 5), (0x0055_3F28, 6), (0x0056_D89C, 1), (0x0052_2F70, 31), (0x0052_2F74, 42)];
     plans.into_iter().for_each(|(va, v)| p.set(va, v));

@@ -75,7 +75,6 @@ pub fn resume(save: &Save, tables: Tables) -> Result<Option<Game>, Error> {
     let session = l2_sim::Session { resumed: true, ..crate::setup::skirmish_session(&game) };
     let mut runner =
         crate::engagement::begin_skirmish(&mut game, field, castle.as_ref(), SEED, armies, level, session);
-    // C368 names what is not carried.
     keep_ai(save, &mut runner.ai)?;
     lay_over(save, &mut runner);
 

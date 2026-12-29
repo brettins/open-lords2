@@ -6,7 +6,6 @@ use crate::runner::movement::{of, place};
 use crate::runner::*;
 use crate::Troop;
 
-/// Each man stands at his cell, his last order's first step taken.
 fn stand(r: &mut BattleRunner, men: &[(usize, u8, u8)]) {
     for &(i, x, y) in men {
         place(r, i, x, y);
@@ -15,8 +14,8 @@ fn stand(r: &mut BattleRunner, men: &[(usize, u8, u8)]) {
     }
 }
 
-/// `00480000.c:6489`: `if (other.state != 4)` holds the enemy's opponent, role and exchange, and his unit's
-/// `BattleUnit_JoinMelee`. Ablations: `engage` for `engage_stepped`, and `true` for `!fighting`, in `step_at_enemy`.
+/// `00480000.c:6489`: `if (other.state != 4)` guards the enemy's opponent, role and exchange, and
+/// `BattleUnit_JoinMelee` for his unit [V]. Ablations: `engage` for `engage_stepped`, and `true` for `!fighting`, in `step_at_enemy`.
 #[test]
 fn a_second_soldier_does_not_turn_the_enemy_from_the_first() {
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1), (Troop::Macemen, 1)], &[(Troop::Pikemen, 2)]);
@@ -28,7 +27,7 @@ fn a_second_soldier_does_not_turn_the_enemy_from_the_first() {
     let (one, two, him) = (r.fighters[first].sim, r.fighters[second].sim, r.fighters[foe].sim);
     assert_eq!((r.sim.figures[him].opponent, r.sim.figures[him].role), (Some(one), Role::Defending));
 
-    // JoinMelee skips a human unit (`0x0048F079`)
+    // `BattleUnit_JoinMelee` (`0x0048F079`) skips a human unit [V]
     let unit = r.unit_of(foe);
     r.units.get_mut(unit).human = false;
     r.sim.figures[him].exchange = 3;
@@ -42,7 +41,6 @@ fn a_second_soldier_does_not_turn_the_enemy_from_the_first() {
     assert_eq!(state(&r, comrade), State::Idle, "his unit is not called in again");
 }
 
-/// An archer in state 17 on `target`, an enemy pikeman beside him at (20, 21).
 fn archer(target: (u8, u8)) -> (BattleRunner, usize, usize) {
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Archers, 1)], &[(Troop::Pikemen, 1), (Troop::Peasants, 1)]);
     let (man, beside, far) = (of(&r, Troop::Archers), of(&r, Troop::Pikemen), of(&r, Troop::Peasants));
@@ -53,7 +51,7 @@ fn archer(target: (u8, u8)) -> (BattleRunner, usize, usize) {
     (r, man, beside)
 }
 
-/// `00480000.c:2042-2106` never calls `BattleMan_Step`; the enemy's own step does (`:6476-6498`).
+/// `00480000.c:2042-2106` never calls `BattleMan_Step`; the enemy's own step brings him in (`:6476-6498`) [V].
 /// Ablation: `enemy_to_meet` above `close_to_attack_tick` in `step_one`.
 #[test]
 fn an_archer_in_range_shoots_on_until_the_enemy_beside_him_strikes() {

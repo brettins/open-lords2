@@ -149,8 +149,8 @@ fn a_battle_hands_its_rally_request_to_the_campaign() {
     assert_eq!(k.campaign.ai_rally, (true, 12, 34));
 }
 
-/// `UnitOrder_FieldFoot` (`0x0048ACD2`, `00480000.c:4370`) and `UnitOrder_FieldMelee` (`0x0048B02B`, `:4459`): `g_season & 1`
-/// sends every unit to one point, else two by turns. Ablations: `season` in `open_fight`; `runner.ai.season` in `deploy_prepared`.
+/// `UnitOrder_FieldFoot` (`0x0048ACD2`, `00480000.c:4370`) and `UnitOrder_FieldMelee` (`0x0048B02B`, `:4459`): an odd `g_season`
+/// sends every computer unit to one point, an even one to two points by turns [V]. Ablations: `season` in `open_fight`; `runner.ai.season` in `deploy_prepared`.
 #[test]
 fn the_season_says_whether_the_computers_units_march_to_one_point() {
     use l2_sim::ai::Action;
@@ -172,7 +172,7 @@ fn the_season_says_whether_the_computers_units_march_to_one_point() {
     }
 }
 
-/// A skirmish reads the last campaign's `g_season`. Ablation: `season` in `skirmish_session`.
+/// A skirmish reads the last campaign's `g_season` [V]. Ablation: `season` in `skirmish_session`.
 #[test]
 fn a_skirmish_reads_the_last_campaigns_season() {
     let mut game = crate::Game::new(2);

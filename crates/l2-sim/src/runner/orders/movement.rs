@@ -290,9 +290,8 @@ impl BattleRunner {
                 return;
             }
         }
-        // **State 17 is its own handler.** `BattleMan_StateCloseToAttack` (`0x00484BF9`) in range shoots and never calls
-        // `BattleMan_Step` (`00480000.c:2042-2106`), so he looks past an enemy beside him; closing, or with his target gone, he looks
-        // (`:2003`, `:2036`) [V] #527
+        // `BattleMan_StateCloseToAttack` (`0x00484BF9`) in range shoots and never calls `BattleMan_Step` (`00480000.c:2042-2106`), so
+        // he looks past an enemy beside him; still closing (`:2036`), or with his target gone (`:2003`), he looks [V] #527
         if shooting && !self.close_to_attack_tick(i) {
             return;
         }
@@ -360,7 +359,7 @@ impl BattleRunner {
         }
     }
 
-    /// `BattleMan_Step`'s 999 for the enemy, or pot, his look found: `00480000.c:6416`, `:6476-6498` [V]
+    /// `BattleMan_Step` on `Cell_TryEnter`'s 999 for the enemy, or pot, his look found: `00480000.c:6416`, `:6476-6498` [V]
     fn meet(&mut self, i: usize, other: usize) {
         let (ox, oy) = (self.fighters[other].x as i32, self.fighters[other].y as i32);
         let f = &mut self.fighters[i];
