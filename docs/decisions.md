@@ -13896,7 +13896,7 @@ These counts include C374. Tests: `orders/tests_idle.rs`, `movement/tests_engine
 
 **C374 — A computer's charge takes its men off their routes (#535).**
 `Order_ChargeNearest` (`0x0048C8AF`) sets `onRoute = 0` and `barred = 0` for each man (`00480000.c:5111-5112`) `[V]`. Ours did so for the Modern controls alone, so a man on a planned route walked it to the end before he turned to his enemy. `World::charge_nearest` holds no routes, so it notes the unit and `drop_charged_routes` clears them the same frame, for every caller.
-Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
+Our charge also clears each man's target, which the original keeps: #581. Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.

@@ -141,7 +141,8 @@ fn engine_among(troop: Troop) {
     r.sim.figures[ram_sim].state = State::Battering;
     r.units.get_mut(unit).target_x = 50;
     r.engage(unit);
-    assert_eq!((state(&r, ram), r.units.get(unit).target_x), (State::Battering, 50), "among {troop:?}: not sent again");
+    let now = (state(&r, ram), r.units.get(unit).target_x, r.modern.modes[unit].engaged);
+    assert_eq!(now, (State::Battering, 50, false), "among {troop:?}: not sent again");
 }
 
 /// `[I]` ours, C373: a ram whose duel is over goes on to its attack-move point. Ablation: `engaged |= in_melee`.
@@ -155,7 +156,7 @@ fn a_modern_engine_that_was_struck_goes_on_after_the_fight() {
     r.units.get_mut(unit).in_melee = false;
     r.engage(unit);
     assert_eq!((r.units.get(unit).target_x, r.units.get(unit).target_y), (30, 20));
-    assert!(r.fighters[man].target.0 < 40, "the ram itself is sent");
+    assert!(r.fighters[man].target.0 > 20, "the ram itself is sent");
 }
 
 /// `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1444`). Ablation: the `is_siege` test in `fire_tick`.
