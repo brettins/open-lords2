@@ -115,6 +115,16 @@ impl Save {
         })
     }
 
+    /// County `index`'s block of `castles.dat`: `Castle_SaveRuins` (`0x004AE968`) seeks to `(county - 1) * 0x3200`,
+    /// and `Save_Write` appends the file. `[V]`
+    pub fn castle_ruins(&self, index: usize) -> Result<&[u8], SaveError> {
+        if !(1..=CASTLE_BLOCKS).contains(&index) {
+            return Err(SaveError::OutOfRange { index, count: CASTLE_BLOCKS });
+        }
+        let at = self.bytes.len() - (CASTLE_BLOCKS + 1 - index) * CASTLE_BLOCK;
+        Ok(&self.bytes[at..at + CASTLE_BLOCK])
+    }
+
     pub fn counties(&self) -> Result<Vec<County>, SaveError> {
         (0..COUNTY_RECORDS).map(|i| self.county(i)).collect()
     }

@@ -71,22 +71,20 @@ pub fn begin_fight_in(
     let markers = kingdom.campaign.battle_markers;
     let engagement_budget = Some(kingdom.campaign.field_playlist.budget());
     let session = l2_sim::Session { multiplayer, lane: lane as usize, rally: rally as usize, markers, engagement_budget };
+    let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
+    let ruins = ruins_of(kingdom, besieged);
     let mut runner = match castle_level {
         // **`Battlefield_BuildCastle` (`0x0047C4BA`), from the layout file the
         // player's own install ships.** `crate::castle` holds the two 6,400-byte
         // layers of each castle, because the original's builder reaches for
 // them through a global.
-        Some(level) => match crate::castle::sheet(level) {
-            Some(sheet) => {
-                let field = l2_sim::castle::build(level, sheet);
-                let tables = l2_sim::castle::tables(sheet);
-                BattleRunner::deploy_in_session(field, Some(&tables), seed, a, d, Some(level), session)
-            }
-            None => {
-                let field = l2_sim::siege::our_castle(level);
-                BattleRunner::deploy_in_session(field, None, seed, a, d, Some(level), session)
-            }
-        },
+        Some(level) => {
+            let (field, tables) = match crate::castle::sheet(level) {
+                Some(sheet) => (l2_sim::castle::build(level, sheet), Some(l2_sim::castle::tables(sheet))),
+                None => (l2_sim::siege::our_castle(level), None),
+            };
+            BattleRunner::deploy_on_ruins(field, tables.as_ref(), seed, a, d, level, session, ruins)
+        }
         // **The open field.** `Battle_Start` (`0x004778A0`) calls
         // `Battlefield_BuildRandom` (`0x0047AAA3`) here, which reads one
         // `batfield.pl8` frame as an 80 x 80 terrain plane —
@@ -106,12 +104,11 @@ pub fn begin_fight_in(
     kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
     kingdom.campaign.battle_markers = s.markers;
 
-    // **What the last siege on this castle left.** `FUN_004787A4` is the last
+    // **What the last siege on this castle left.** `Siege_RestoreCastleDamage` is the last
     // statement but one of `Battlefield_BuildCastle`, so it runs *after* the
 // fresh scores and overwrites them — so this sits below
 // `deploy_siege`.
     if castle_level.is_some() {
-        let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
         restore_last_siege(kingdom, besieged, &mut runner);
     }
 

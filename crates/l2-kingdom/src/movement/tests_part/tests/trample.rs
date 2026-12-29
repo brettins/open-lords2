@@ -199,6 +199,34 @@ fn wrecking_a_site_writes_its_frame_and_no_other_tiles() {
     }
 }
 
+/// `Unit_TrampleTile` (`0x0046873F`), 00460000.c:5626-5628 and the other three arms [V]. #510.
+/// Ablation: the `next_season`, `labour_wanted` or `labour_useful` line in `trample`.
+#[test]
+fn wrecking_a_site_clears_its_own_forecast_and_labour_figures() {
+    use crate::tables::{JOB_BLACKSMITH, JOB_COUNT, JOB_IRON_MINING, JOB_STONE_QUARRYING, JOB_WOOD_CUTTING};
+    for (working, record, job) in
+        [(2u8, 1usize, JOB_IRON_MINING), (5, 3, JOB_STONE_QUARRYING), (8, 2, JOB_BLACKSMITH), (11, 0, JOB_WOOD_CUTTING)]
+    {
+        let mut m = open_map();
+        m.set_flags(11, 10, flags::SETTLEMENT);
+        m.set_terrain(11, 10, working);
+        let (mut counties, realms) = blank();
+        counties[1].owner = 1;
+        counties[1].industry.iter_mut().for_each(|i| i.next_season = 40);
+        (counties[1].labour_wanted, counties[1].labour_useful) = ([7; JOB_COUNT], [9; JOB_COUNT]);
+        let (mut forecast, mut wanted, mut useful) = ([40; 4], [7; JOB_COUNT], [9; JOB_COUNT]);
+        (forecast[record], wanted[job], useful[job]) = (0, -1, 0);
+
+        let mut units = Units::new();
+        let id = army_at(&mut units, 2, 10, 10);
+        units.get_mut(id).unwrap().path = vec![(11, 10)];
+        step(&mut m, &mut counties, &realms, &mut units, id).unwrap();
+        let c = &counties[1];
+        assert_eq!(c.industry.map(|i| i.next_season), forecast, "content {working}");
+        assert_eq!((c.labour_wanted, c.labour_useful), (wanted, useful), "content {working}");
+    }
+}
+
 #[test]
 fn trampling_is_free_on_your_own_site_and_on_one_already_ruined() {
     let mut m = open_map();

@@ -44,9 +44,11 @@ pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
         return Scene::Film { over_battle };
     }
     if ids.iter().any(|id| matches!(id, ScreenId::Battlefield)) {
-        let kind = match game.battle.as_ref().is_some_and(|b| b.is_siege()) {
-            true => BattleKind::Siege,
-            false => BattleKind::Field,
+        // Music_StartBattle 0x00477B2F, `00470000.c:3207`: the skirmish flag ahead of `g_battleIsSiege`.
+        let kind = match game.battle.as_ref() {
+            Some(b) if b.skirmish => BattleKind::Skirmish,
+            Some(b) if b.is_siege() => BattleKind::Siege,
+            _ => BattleKind::Field,
         };
         return Scene::Battle(kind);
     }

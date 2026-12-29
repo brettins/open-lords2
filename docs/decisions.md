@@ -10037,7 +10037,7 @@ Three of them are now built — `Sidebar_Button` hotspot 1's mercenary offer
 `Panel_OpenPopulation`'s health line (`FUN_004B3768`), and the map information panel's
 sentence about whatever it opened on (`FUN_004B37BC`, both openers of screen `0x04`).
 `reproduced` 86 → **89** of 143; `blocked` 23 → **19**; the non-voice files this engine can
-reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771.
+reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; 57 since a skirmish's `battle5.wav`, C366; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771 (704 since C366).
 
 **Three things the reading found that building would not have.**
 
@@ -10050,8 +10050,7 @@ reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34
   _05, …` — entries 3 and 4 are the *same file*. `healthBand` is `0 ..= 4`, so a
   `format!("S020_{:02}", band + 1)` would have spoken `S020_05.wav` — a file that ships —
   for the healthiest county in the game, and nothing would have gone red. It follows that
-  **`S020_05.wav` is named in the binary and unreachable in play**, `battle5.wav`'s
-  situation. `S246`'s table is out of order too (`_02, _04, _03, _01`). Every table here is
+  **`S020_05.wav` is named in the binary and unreachable in play**. `S246`'s table is out of order too (`_02, _04, _03, _01`). Every table here is
   transcribed from `.data`.
 * **The eighth thunk has no caller, and that is a finding about the original.**
   `FUN_004B39E8` plays the degraded castle's three lines, `S075_02`/`_03`/`_04`, all of
@@ -13445,7 +13444,7 @@ Tests: `l2-sim/tests/castle_layout/skirmish_tests.rs`, `l2-game/tests/setup/skir
 `FUN_0042B9C4` (`0x0042B9C4`) builds the field when the page opens and on each new category, row or file. Go builds it again (`Battle_Start` `0x004778A0`, `00470000.c:3148-3157`), from the next random numbers: the same map with other grass `[V]`. Ours builds both through `SetupScreen::raise_field` from one seed, so the picture and the battle match to the cell `[D]`.
 The swap (`FUN_0043DD83`) and the handicap (`FUN_0043DAF3`) do not build it `[V]`. Our field's seed is the category and the row alone `[D]`.
 `FUN_00434174` (`0x00434174`, `00430000.c:1391-1398`) builds a picked file's field and neither loads its sheets nor clears `g_battleIsSiege`. After the castles the original's picture keeps the castle's sheets, and Go opens the castle of that row and not the file `[V]`. Ours shows and fights the file, since that is what was picked `[D]`; `docs/bugs.md` N500.
-`Battlefield_BuildCastle` ends in `Siege_RestoreCastleDamage` (`00470000.c:5344`). When the last campaign battle's county has a damaged castle, `FUN_004AEA70` (`0x004AEA70`) lays that county's cells from `castles.dat` over the field `[V]`, so a skirmish castle can show and be fought in another castle's ruins. Ours restores the scores at Go and not the cells, there or in the picture `[D]`.
+`Battlefield_BuildCastle` ends in `Siege_RestoreCastleDamage` (`00470000.c:5344`). When the last campaign battle's county has a damaged castle, `Castle_LoadRuins` (`0x004AEA70`) lays that county's cells from `castles.dat` over the field `[V]`, so a skirmish castle can show and be fought in another castle's ruins. Ours restores the scores at Go and not the cells, there or in the picture `[D]`.
 The multiplayer page 11 draws the picture too (`FUN_00420630`, `0x00420630`, `:160`) `[V]`. Ours has the lobby in that page's place and draws none `[D]`.
 Tests: `l2-game/tests/setup/skirmish_field_tests.rs`, each ablated.
 
@@ -13503,6 +13502,20 @@ either. Now `Machine::handle_event` opens no exit box while a `Confirm(_)` is on
 reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confirm_box.rs`
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
+
+**C361 — A castle damaged in one siege is still damaged in the next (#515).**
+Ours put back the six numbers of the last siege (`+0x1E4` to `+0x1F1`) and built the castle whole. `Siege_RestoreCastleDamage` (`0x004787A4`, `00470000.c:3618`) also calls `Castle_LoadRuins` (`0x004AEA70`), which lays the cells `Castle_SaveRuins` (`0x004AE968`) kept in `castles.dat`: frame and flags of all 6,400 `[V]`.
+The surfaces are worked out again from the flags, so they are not all as the battle left them: a smashed wall is open on surface 8, where `Wall_Smash` left 5 `[V]`. The field is laid after the markers are read off the whole castle and before the armies are raised `[V]`; ours does the same (`BattleRunner::deploy_on_ruins`).
+Kingdom save 42 appends the cells of each damaged castle. A 37 to 41 save has none, so a castle damaged before this change is whole at its next assault, with the scores of the last. An original `.sav` brings its own `castles.dat` block.
+`[D]` Ours drops the cells when the repair ends, to keep a save small; the original leaves a block nothing reads. A skirmish castle still takes no ruins from the campaign (C348). A network game keeps the damage too, as it did the numbers; the original records none (`FUN_004782C5`, `0x004782C5`: `!g_multiplayer`) `[V]`.
+`[D]` The original's pathfinder keeps the whole castle's heights after the restore, until `Path_BuildElevation` (`0x00471D30`) next runs; a tower ramp among the ruins runs it at once. Ours reads the ruins' heights from the start. The effect on routes was not measured.
+The marks of an engine still standing at the end come back with the cells: N515.
+Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_ones_field`, `a_castles_ruins_are_saved_and_a_version_41_save_has_none`, each ablated.
+
+**C366 — A skirmish has battle music of its own (#543).**
+`Music_StartBattle` (`0x00477B2F`, `00470000.c:3207-3229`) tests `DAT_0057A0F0` before `g_battleIsSiege`. In a skirmish, field or siege, it steps `g_battleTrackSiege` and plays `battle4.wav` or `battle5.wav` `[V]`. The toggle starts at 0 and is stepped before use, so the first skirmish of a session plays `battle5.wav` unless an odd number of campaign sieges came first `[V]`. Ours played the campaign's pairs and never `battle5.wav`; `BattleKind::Skirmish` is the third arm. Amends C116, which called `battle5.wav` unreachable.
+Left alone: a load steps the toggle twice in the original, and a battle begun with music off steps it too `[V]`. Ours steps once at a load, and not with music off.
+Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
 
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
