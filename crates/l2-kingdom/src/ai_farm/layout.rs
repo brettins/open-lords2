@@ -8,7 +8,6 @@ pub fn lay_out(
     county_count: usize,
     id: usize,
     map: &mut CampaignMap,
-    realms: &[Realm],
     market: &mut dyn Market,
     env: &FarmEnv,
 ) {
@@ -57,16 +56,16 @@ pub fn lay_out(
                 field::recount(county, map);
                 field::herd_update_crowding(t, county, map);
             }
-            refresh(t, counties, county_count, id, map, realms, env);
+            refresh(t, counties, county_count, id, map, market.realms(), env);
             labour::allocate(&mut counties[id]);
-            refresh(t, counties, county_count, id, map, realms, env);
+            refresh(t, counties, county_count, id, map, market.realms(), env);
         }
         FarmStyle::NeutralGrazing | FarmStyle::RealmGrazing => {
             field::clear_type(&counties[id], map, FieldType::Grain);
             fit_cattle_fields(t, &mut counties[id], map, total - 1);
-            refresh(t, counties, county_count, id, map, realms, env);
+            refresh(t, counties, county_count, id, map, market.realms(), env);
             labour::allocate(&mut counties[id]);
-            refresh(t, counties, county_count, id, map, realms, env);
+            refresh(t, counties, county_count, id, map, market.realms(), env);
         }
         FarmStyle::RealmMixed => {
             if winter {
@@ -80,12 +79,13 @@ pub fn lay_out(
                 field::set_count(county, map, FieldType::Grain, quota);
             }
             fit_cattle_fields(t, &mut counties[id], map, total / 3);
-            refresh(t, counties, county_count, id, map, realms, env);
+            refresh(t, counties, county_count, id, map, market.realms(), env);
             labour::allocate(&mut counties[id]);
         }
     }
 }
 
+/// `County_RefreshEstimates` (`0x004485A5`).
 fn refresh(
     t: &Tables,
     counties: &mut [County],
@@ -130,7 +130,6 @@ pub fn manage_county_farms(
     counties: &mut [County],
     county_count: usize,
     map: &mut CampaignMap,
-    realms: &[Realm],
     realm: u8,
     lord: u8,
     market: &mut dyn Market,
@@ -145,7 +144,7 @@ pub fn manage_county_farms(
         ordered += order_fields(&counties[id], map);
         counties[id].farm_style = style_byte;
         if let Some(style) = FarmStyle::for_realm(style_byte) {
-            lay_out(t, style, counties, county_count, id, map, realms, market, env);
+            lay_out(t, style, counties, county_count, id, map, market, env);
         }
         labour::allocate(&mut counties[id]);
     }
@@ -168,7 +167,6 @@ pub fn manage_neutral_fields(
     counties: &mut [County],
     county_count: usize,
     map: &mut CampaignMap,
-    realms: &[Realm],
     market: &mut dyn Market,
     env: &FarmEnv,
 ) -> i32 {
@@ -179,7 +177,7 @@ pub fn manage_neutral_fields(
         }
         ordered += order_fields(&counties[id], map);
         if let Some(style) = FarmStyle::for_neutral(counties[id].farm_style) {
-            lay_out(t, style, counties, county_count, id, map, realms, market, env);
+            lay_out(t, style, counties, county_count, id, map, market, env);
         }
         labour::allocate(&mut counties[id]);
     }

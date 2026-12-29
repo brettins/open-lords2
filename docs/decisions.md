@@ -13361,13 +13361,26 @@ Tests: `units_tick/tests/tests/delivery.rs`, each ablated.
 **C360 — A merchant's trade deals the county's jobs at once, and an AI's or unowned county's first cattle lay a pasture (#521).**
 `Merchant_Trade` (`0x004284CE`, `00420000.c:3168-3176`) calls `County_EnsurePasture` (`0x0046921D`) when cattle are bought, then the six calls of `labour::settle`, for every good and both directions `[V]`. Ours ran `land::herd_preview` in place of `County_RefreshEstimates` (`0x004485A5`), so `Labour_Allocate` dealt by the ceilings from before the trade and a first herd got no dairy maids.
 `Ai_BuyGood` (`0x004A4B12`), `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) all end in `Merchant_Trade` `[V]`. Our `CountyStall` repeats `Merchant_Trade`'s store and money lines; its cattle purchase had skipped `County_EnsurePasture`. `CountyStall` passes every county to `labour::settle`: a blacksmith's ceiling depends on his realm's other counties (`Industry_WeaponShares`, `0x0044F15B`).
-Left alone `[V]`: `Merchant_Trade` calls `Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`) before the pasture; ours runs it only with the season (#540). The AI farm styles' closing estimates read the realm's stores from before its trades (#541).
+`Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), which comes before the pasture, is C363. Left alone `[V]`: the AI farm styles' closing estimates read the realm's stores from before its trades (#541).
 Tests: `trade/first_herd_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
+
+**C363 — A merchant's trade sends a castle its owed wood and stone at once (#540).**
+`Merchant_Trade` (`0x004284CE`) calls `Castle_DeliverMaterials` (`0x00450CCD`) at `0x00428BB5`, past every branch on the good and the direction and before the pasture and the job deal, so a sale or a barrel of ale sends the realm's wood and stone too `[V]`. The county's owner pays, not the trader `[V]`. Ours ran it only in `Castle_BuildTick` (`0x004508DE`), so the stone that completed a bill found no builders, and that season's work was lost `[V]`.
+`Readme.txt` says stone and wood are allocated "at the end of a season (not immediately)". `Lords2.exe` makes the call, so the code is followed; no run of the original has been watched.
+`Ai_TradeForCounty` (`0x0049E39B`) reads the realm's stock again before each good `[V]`. Ours read all three before the first: a sale of wood can send the stone to the castle.
+`trade::close` ends `trade`, `sell_good`, `buy_good_down_to` and `buy`.
+Tests: `trade/castle_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
 
 **C347 — A peasant mob under 30 men leaves the map (#499).**
 `PeasantMob_Tick` (`0x00465486`) opens with `if (menTotal < 0x1E)` and frees the mob with `Unit_Free` (`0x0046F0A9`), standing or walking; `Army_Tick` (`0x0046521F`) has no such test `[V]`. Ours carried the 30 in `mob_destroyed_below_men` and never read it. `Kingdom::tick_units` now tests it before the unit moves, and recounts the county troops as `0x0046F0A9` does. A revolt takes 30% of the county (`County_RaiseRevolt`, `0x004AC185`), so one in a county of fewer than 100 people leaves no mob.
 The one revolt in the hundred-turn England game is in a county that small, so `long_game/england.rs` now expects no mob on the map.
 Tests: `mob/tick_tests.rs` and `units_tick/tests/tests/recount.rs`, each ablated.
+
+**C364 — A computer lord's county jobs are dealt by the stores he holds after his trades (#541).**
+Each realm farm style (`0x004A4052`, `0x004A42E3`, `0x004A440F`) opens with `Ai_TradeForCounty` (`0x0049E39B`) and later calls `County_RefreshEstimates` (`0x004485A5`), whose `Industry_ResourceLimit` (`0x0044EF4E`, `00440000.c:9710`, `:9720`) reads the realm's live wood and iron `[V]`. Ours handed the estimates a copy of the realms from before the lord's first trade, so iron he bought gave no smiths in that pass, and stores he had sold at an earlier county's stall still counted. `Market::realms` now hands `lay_out` the realms the stall holds. This settles the #541 difference C360 left alone.
+Measured `[V]` with and without the copy, over `scenario::new_game` on the 44 shipped maps, seeds 1000 and 1001, 60 turns each: a county with a running blacksmith left the farm pass with no smiths 1.6% of the time (948 of 60,343), down from 2.1% (1,313 of 61,177). The lords' soldiers, counties, gold and weapons made did not move by more than the spread between games.
+`Kingdom::run_ai_farms` and `run_neutral_farms`, which took a stall from outside, are gone: only a mod test called one.
+Test: `ai_farm/tests/tests/stalls.rs::iron_bought_this_turn_puts_smiths_to_work`, ablated.
 
 **C306 — An Options page with rows of ours centres its box on the map area's height.**
 The maintainer, playing the nightly full screen at 3840 × 2160 with Wide screen on: "The menus are

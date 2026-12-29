@@ -1,0 +1,11 @@
+{
+  "reviewed": "1ae91f2bef33fb39a6096c7d37e0eda57967811c",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/siege/moat.rs", "line": 40, "address": "0x0047DD86", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/siege/moat.rs", "line": 46, "address": "0x0047DD86", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/terrain/builder.rs", "line": 234, "address": "0x0047DA54", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/terrain/water.rs", "line": 11, "address": "0x0046C2DE", "verdict": "mismatch", "note": "the [D] covers an entry with no cell left, not a siege's build: Castle_LoadRuins overwrites frames without touching the counters, and Battlefield_BuildCastle does not clear them" },
+    { "file": "crates/l2-sim/src/terrain/water.rs", "line": 23, "address": "0x0046C2DE", "verdict": "match", "note": "" }
+  ]
+}

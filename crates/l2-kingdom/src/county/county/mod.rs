@@ -331,8 +331,8 @@ pub struct County {
     /// > was not a finding. It is one now. `Castle_Order` takes whatever the
     /// > realm has *at the moment of the order* and leaves the rest owing;
     /// > `Castle_DeliverMaterials` (`0x00450CCD`) then takes whatever the realm
-    /// > has at the top of every season until the debt is clear. Until it *is*
-    /// > clear `Castle_BuildEstimate` gives the castle job a ceiling of **zero**
+    /// > has every season and at every merchant's trade until the debt is clear. Until it is clear
+    /// > `Castle_BuildEstimate` gives the castle job a ceiling of **zero**
     /// > —
     /// > builders idle, and eats the realm's quarry output as it arrives.
     pub castle_stone_owed: i32,
