@@ -13907,7 +13907,7 @@ The original `[V]`; ours cleared more in each:
 Ours `[D]`: a click on an enemy writes each man's `target` (`order_full`), so Charge All then sends them to that enemy, where the original's men (`orderedTarget`, `00470000.c:4376`) choose the nearest.
 Modern, ours `[I]`: a charge the unit starts by itself and a joined fight still clear all three, so the men turn on the nearest enemy at once.
 With B340 fixed, three orders the player did not give took a soldier off the siege engine he attacked: the order that ends a charge, the 500-frame reform, and a charge repeated for men at rest. He now stays at it, and so does a bowman when the others shoot. A unit's first charge still takes him, since enemy men are near.
-Not changed: once the engine is destroyed, he goes for an enemy at any distance until his unit reforms, as he did after a plain move order (#585).
+Not changed: once the engine is destroyed, he goes for an enemy at any distance until his unit reforms, as he did after a plain move order; a player's unit of fewer than four never does (#585).
 Not changed `[V]`: `Order_ChargeNearest` tests the owner alone (`:5109`), so it also sets a body that still holds its slot to state 8; ours skips it.
 Men without missiles do not charge at a nearby unit of engines alone, for a charge never picks an engine.
 On C373's battles, every bug kept, before (C373 and C374) to now:

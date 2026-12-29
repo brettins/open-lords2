@@ -1,7 +1,7 @@
-{ "reviewed": "f6156bdc2f51e539a901dfa8aba29899bbf1507b",
+{ "reviewed": "fc804328e205e3fcaff3ddda12e56d8bfbd3da43",
   "date": "2026-12-29",
   "behaviours": [
-    { "file": "crates/l2-sim/src/ai/world/methods/moves.rs", "line": 181, "address": "0x0048C8AF", "verdict": "mismatch", "note": "00480000.c:5109 tests owner and unit only, so a body in state 2 is charged too; ours tests is_alive, unlabelled. Living men match. Older than this branch." },
+    { "file": "crates/l2-sim/src/ai/world/methods/moves.rs", "line": 181, "address": "0x0048C8AF", "verdict": "departure", "note": "C376: 00480000.c:5109 tests owner and unit only, so a body in state 2 is charged too; ours tests is_alive. Living men match. No label beside the line." },
     { "file": "crates/l2-sim/src/ai/world/methods/moves.rs", "line": 184, "address": "0x0048C8AF", "verdict": "departure", "note": "C376 [I]: a computer's men keep their target as in the original; a Modern unit's lose it." },
     { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 20, "address": "0x0048C8AF", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 22, "address": "0x0048C8AF", "verdict": "match", "note": "" },
@@ -13,6 +13,5 @@
     { "file": "crates/l2-sim/src/runner/modern.rs", "line": 398, "address": "0x0048EF45", "verdict": "departure", "note": "C376 [I]: Modern only, men without missiles do not charge at a unit of engines alone." },
     { "file": "crates/l2-sim/src/runner/modern.rs", "line": 426, "address": "0x0048C974", "verdict": "departure", "note": "C376 [I]: Modern only, a bowman at an engine goes on while the others shoot. No address beside the line." },
     { "file": "crates/l2-sim/src/runner/modern.rs", "line": 439, "address": "0x0048C8AF", "verdict": "departure", "note": "C376 [I]: Modern only, a repeated charge leaves men at an engine." },
-    { "file": "crates/l2-sim/src/runner/modern_engines.rs", "line": 28, "address": "0x0048C8AF", "verdict": "departure", "note": "C376 [I]: Modern only, a chasing man of a unit not charging follows his unit. No address beside the line." },
     { "file": "crates/l2-sim/src/runner/simulation/stepping.rs", "line": 35, "address": "0x00489401", "verdict": "departure", "note": "C376 [I]: Modern only, the 500-frame reform leaves men at an engine. No address beside the line." }
   ] }

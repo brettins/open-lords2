@@ -125,8 +125,8 @@
       "file": "crates/l2-sim/src/runner/movement/pathfinding.rs",
       "line": 390,
       "address": "0x0048C8AF",
-      "verdict": "mismatch",
-      "note": "charge_all keeps the route since C376 (charge-581.json); Battle_ChargeAll writes halted and state only (00470000.c:4471-4476)"
+      "verdict": "match",
+      "note": "re-read at fc804328 (charge-581.json): charge_all writes halted and state and ends the wait, as Battle_ChargeAll 0x0047A76D does (00470000.c:4471-4476); at the reviewed commit it dropped the route too"
     },
     {
       "file": "crates/l2-sim/src/runner/orders/movement.rs",
