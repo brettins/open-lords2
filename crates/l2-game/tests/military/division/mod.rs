@@ -1,5 +1,6 @@
 #![allow(unused_imports)]
 
+mod arrow_tests;
 mod division_tests;
 mod latch_tests;
 pub use division_tests::*;

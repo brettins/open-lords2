@@ -83,8 +83,9 @@ impl DivideScreen {
 // mercenary band and swaps whole, in the
             // function itself. The four arms are declared on [`widgets`].
             i if i < TICK_INDEX => {
-                // SplitScreen_ToParent 0x00437D65: one man per call; kind 4 repeats.
-                self.move_men(i / 2, i % 2 == 0, 1);
+                // SplitScreen_ToParent 0x00437D65: one man per call; kind 4 repeats. `g_splitWidgets` (`0x004DD388`)
+                // gives it the even records (x 256) and SplitScreen_ToDaughter 0x00437E9E the odd (x 288) [V]. #567.
+                self.move_men(i / 2, i % 2 == 1, 1);
                 Transition::Stay
             }
             TICK_INDEX => self.split(ctx),
