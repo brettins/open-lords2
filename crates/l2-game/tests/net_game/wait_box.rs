@@ -17,7 +17,7 @@ fn some(n: usize) -> Vec<String> {
 /// Ablations: `more` 0 in `ChoiceBox::new` (the list covers the text); the names put back in
 /// `NetWaitScreen::heading` (they run off the parchment); `Y` 0xF0 in `choice_box.rs` (the box
 /// passes y 480); `.chain(&ctx.game.net.quiet)` dropped in `NetWaitScreen::names`;
-/// `text_y +=` made a plain call in `ChoiceBox::draw` (the names print over each other).
+/// `i as i32 *` dropped in `ChoiceBox::draw` (the names print over each other).
 #[test]
 fn the_wait_box_holds_every_name_on_the_parchment() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };

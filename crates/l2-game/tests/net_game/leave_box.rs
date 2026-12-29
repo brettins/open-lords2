@@ -38,7 +38,7 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
 
 /// Ablations in `choice_box.rs`: `COLS` 0x10 (the words cross the edge); `INSET_DY` 0x30 (the list
 /// meets the text); `FOOT` 0 (the list meets the bottom roll); in `draw`, the `heading`, the text's
-/// `body_wrapped`, the row's `body` or the `system_frame` call dropped.
+/// `text_in`, the row's `body` or the `system_frame` call dropped.
 #[test]
 fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };

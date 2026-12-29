@@ -9,7 +9,7 @@ use crate::screen::Ctx;
 use crate::screens::diplomacy::{
     menu_label_y, menu_widget, MENU_FRAME, MENU_INSET_W, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
 };
-use crate::shell::{font, Pen, BOX_SET};
+use crate::shell::{font, Face, Pen, BOX_SET};
 
 /// `[D]` 0x16 cells, x 64..416, centred in the map's 480 pixels.
 const COLS: i32 = 0x16;
@@ -24,16 +24,18 @@ const LABEL_DX: i32 = MENU_LABEL_X - MENU_INSET_X;
 pub const TEXT_W: i32 = COLS * 16 - 2 * INSET_DX;
 
 pub struct ChoiceBox {
-    text: Vec<String>,
+    lines: Vec<String>,
+    face: Face,
     more: i32,
     rows: usize,
 }
 
 impl ChoiceBox {
-    pub fn new(ctx: &Ctx, text: Vec<String>, rows: usize) -> ChoiceBox {
+    pub fn new(ctx: &Ctx, text: &[String], face: Face, rows: usize) -> ChoiceBox {
         let pen = Pen::for_screen(ctx);
-        let tall: i32 = text.iter().map(|t| pen.wrapped_height(t, TEXT_W)).sum();
-        ChoiceBox { text, more: (tall - pen.line_step()).max(0), rows }
+        let lines: Vec<_> = text.iter().flat_map(|t| pen.wrap_in(face, t, TEXT_W)).collect();
+        let more = (lines.len() as i32 - 1).max(0) * pen.line_step();
+        ChoiceBox { lines, face, more, rows }
     }
 
     /// `[D]` 8 pixels past the last row, as `Diplo_DrawScreen`'s 0xD0 for four; its 0xA0 for three and
@@ -66,9 +68,9 @@ impl ChoiceBox {
         let (x, y, cols, rows) = self.window();
         pen.window(canvas, x, y, cols, rows, BOX_SET);
         pen.heading(canvas, x + INSET_DX, y + HEAD_DY, heading, font::TEXT);
-        let mut text_y = y + TEXT_DY;
-        for t in &self.text {
-            text_y += pen.body_wrapped(canvas, x + INSET_DX, text_y, TEXT_W, t, font::TEXT);
+        let words = if self.face == Face::Body { Pen::for_screen(ctx) } else { pen.flat() };
+        for (i, l) in self.lines.iter().enumerate() {
+            words.text_in(self.face, canvas, x + INSET_DX, y + TEXT_DY + i as i32 * pen.line_step(), l, font::TEXT);
         }
         let list = self.inset();
         pen.inset(canvas, list);
