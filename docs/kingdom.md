@@ -1697,8 +1697,8 @@ deliver the materials, then, only if `Castle_MaterialsPercent` is above 99, spen
 `+0x1C4`, **clamped to 99 whenever any work remains** so rounding can never finish a castle.
 Above 99 it hands out `Castle_RaiseFreeGarrison`'s archers through `Army_GarrisonApply`,
 sends message `0xA3` (variant 1 for a post-siege repair, `L2.eng` 163/7 *"This bastion has
-been repaired"*), clears `castleDegraded` and switches the castle job off. It does **not**
-1650: promote `castleType`. It ends with `Castle_StampTile`, so a castle changes picture
+been repaired"*), clears `castleDegraded` and sets the castle job's share to 0, not the switch `+0x1B0` `[V]`. It does **not**
+promote `castleType`. It ends with `Castle_StampTile`, so a castle changes picture
 on the map as it goes up.
 
 **The free garrison is a difference too.** `g_castleFreeArchers[castleType-1]` minus
