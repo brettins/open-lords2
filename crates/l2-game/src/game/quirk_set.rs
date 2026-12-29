@@ -229,7 +229,7 @@ impl Quirks {
             // B343 (#524); screens/conquest.rs.
             "end_screen_waits_for_its_click" => "With Animations off, clicking OK on the \"Defeat!\" letter opens the end screen, and letting go of the button closes it. Fixed: it stays up until you click it.",
             // B344 (#519); battlefield/logic/methods/view.rs.
-            "overview_order_forgets_the_moat" => "With Classic battle controls, move the pointer off the field from the moat and give an order on the overview: the soldiers answer as if sent into the moat. Fixed: they give the ordinary cry.",
+            "overview_order_forgets_the_moat" => "With Classic battle controls, take the pointer from a moat straight off the field, then give an order on the overview: the soldiers answer as if sent into the moat. Fixed: they give the plain order cry.",
             other => Self::summary(other),
         }
     }

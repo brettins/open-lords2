@@ -102,6 +102,12 @@ fn a_season_under_the_defeat_letter_waits_for_the_player_to_close_it() {
     assert_eq!((m.top_id(), g.outcome()), (Some(ScreenId::Conquest), Outcome::Lost));
 }
 
+fn ok_button(g: &mut Game, a: &Assets) -> (i32, i32) {
+    let letter = *g.messages.open().expect("the letter");
+    let ok = l2_game::screens::message::window_frame(&Ctx { game: g, assets: a }, &letter).expect("a frame").ok_button();
+    (ok.0 + 4, ok.1 + 4)
+}
+
 /// #524: the press on OK closes the letter, its release reaches screen `0x1C` (`Screen_FrameInput`, `0x0042FF10`, `00420000.c:7525`).
 /// Ablation: the `end_screen_waits_for_its_click` arm, or `self.pressed = true`, in `ConquestScreen::handle`.
 #[test]
@@ -109,9 +115,7 @@ fn the_letters_own_click_leaves_the_end_screen_up_when_fixed() {
     for fixed in [false, true] {
         let (mut g, a, mut m) = defeat_open_on_the_last_map();
         g.presentation_quirks.end_screen_waits_for_its_click = fixed;
-        let letter = *g.messages.open().expect("the letter");
-        let ok = l2_game::screens::message::window_frame(&Ctx { game: &mut g, assets: &a }, &letter).expect("a frame").ok_button();
-        let (x, y) = (ok.0 + 4, ok.1 + 4);
+        let (x, y) = ok_button(&mut g, &a);
         send(&mut m, &mut g, &a, Event::Click { x, y });
         assert_eq!(m.top_id(), Some(ScreenId::Conquest));
         send(&mut m, &mut g, &a, Event::Release { x, y });
@@ -136,13 +140,14 @@ fn a_right_click_still_closes_the_end_screen_when_fixed() {
     assert_ne!(m.top_id(), Some(ScreenId::Conquest));
 }
 
-/// `LeftButton::double_clicked` sends no `Release`. Ablation: the `Event::DoubleClick` arm.
+/// A double click on OK arrives as click, release, double click. Ablation: an `Event::DoubleClick` arm that closes the screen.
 #[test]
-fn a_quick_second_click_closes_the_end_screen_when_fixed() {
+fn a_double_click_on_the_letter_leaves_the_end_screen_up_when_fixed() {
     let (mut g, a, mut m) = defeat_open_on_the_last_map();
     g.presentation_quirks.end_screen_waits_for_its_click = true;
-    send(&mut m, &mut g, &a, Event::RightClick { x: 4, y: 4 });
-    assert_eq!(m.top_id(), Some(ScreenId::Conquest));
-    send(&mut m, &mut g, &a, Event::DoubleClick { x: 4, y: 4 });
-    assert_ne!(m.top_id(), Some(ScreenId::Conquest));
+    let (x, y) = ok_button(&mut g, &a);
+    for e in [Event::Click { x, y }, Event::Release { x, y }, Event::DoubleClick { x, y }] {
+        send(&mut m, &mut g, &a, e);
+        assert_eq!(m.top_id(), Some(ScreenId::Conquest));
+    }
 }

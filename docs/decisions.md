@@ -13344,19 +13344,19 @@ Tests: `pathfind/tests_walk.rs`, `runner/movement/tests_detour.rs`, `castle_layo
 
 **C355 — Split garrisons and wages are counted when the original counts them; Enhanced counts them at once (#508).**
 C338 dropped the troop count from a split, and #508 found our wages counted where the original does not. The maintainer chose to have Enhanced fix both and Classic keep them (`bugs.md` B341, B342).
-Classic now has the original's wages: `divide::split` counts none, and `disband_defence` frees the unit without `Army_Destroy`'s name and wages `[V]`. Before, both choices counted them at once.
+Classic now has the original's wages: `divide::split` counts no wages, and `disband_defence` only frees the unit: no name released, no wages counted `[V]`. Before, both choices counted them at once.
 In both, the end of a battle counts every realm's wages, `FUN_004AD426` (`0x004AD426`, `004a0000.c:4813`) `[V]`; ours counted only the loser's, so a winner's page kept the wage of the men he had lost.
 Fixed: a split or a defence sent home counts the wages, with the game's difficulty, and a split garrison runs `labour::recount_troops`.
 `[D]` `disband_defence` still drops a garrison link in both, which `Defence_Disband` does not: a raised defence has none, and our save refuses a link to an empty slot.
 Tests: `l2-kingdom/tests/quirks/armies.rs`, each ablated.
 
 **C356 — Enhanced's end-of-game screen waits for a click of its own (#524).**
-`bugs.md` B343. Fixed, `ConquestScreen` lets a left release through only after a press on it, so the click that closed the letter, or stopped a film, does not close it too `[D]`. A quick second click arrives as a double click with no release, and closes it. A right click closes it as before. Classic keeps the original's.
+`bugs.md` B343. Fixed, `ConquestScreen` lets a left release through only after a press on it, so the click that closed the letter, or stopped a film, does not close it too `[D]`. A double click on the letter leaves it up: its second press has no release (`LeftButton::double_clicked`). A right click closes it as before. Classic closes on any release.
 Tests: `l2-game/tests/messages/letter_ends_the_game.rs`, each ablated.
 
 **C357 — Classic's overview order can bring the moat cry again; Enhanced's cannot (#519).**
 `bugs.md` B344. The hover keeps its surface off the field, as `Battle_UpdateHover` (`0x0047ED9B`) does `[V]`; ours cleared it. Fixed, it is cleared `[D]`. Only Classic battle controls read it.
-`[D]` Each battle of ours starts with no surface. Nothing in the original is seen to clear the last battle's (a search by name).
+`[D]` Each battle of ours starts with no surface. A search by name finds nothing in the original that clears the last battle's.
 Test: `l2-game/src/screens/battlefield/cry_tests.rs`, ablated.
 
 **C338 — Every troop recount the original makes reruns each county's ration and farm-labour estimates (#461).**

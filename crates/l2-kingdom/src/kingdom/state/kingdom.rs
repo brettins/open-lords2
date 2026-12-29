@@ -245,7 +245,7 @@ impl Kingdom {
     /// caller is the tail of `Battle_ReturnToCampaign` (`0x004AB383`):
     ///
     /// `FUN_004AD426(); Panels_RefreshAll(); FUN_0049DF48();`: `crate::battle::return_to_campaign`
-    /// counts the wages, [`Kingdom::ai_manage_farms_after_battle`] is the third.
+    /// counts the wages, [`Kingdom::refresh_panels_all`] is the second, [`Kingdom::ai_manage_farms_after_battle`] the third.
     pub fn ai_manage_farms_all(&mut self) -> i32 {
         let mut ordered = 0;
         for id in 1..MAX_REALMS {
