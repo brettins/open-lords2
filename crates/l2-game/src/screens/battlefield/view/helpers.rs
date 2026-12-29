@@ -58,8 +58,8 @@ pub(crate) fn overview_occupants(game: &crate::Game, live: &LiveBattle) -> Vec<u
 /// if (DAT_00568934 == 0) DAT_00568934 = 6;
 /// ```
 ///
-/// The unit byte is a copy of realm `+0x0A`, so ours reads the realm the side's
-/// men belong to. The clamp is the original's and it is what keeps an ownerless
+/// The unit byte is a copy of realm `+0x0A`, so ours reads the realm
+/// `side_owner` names. The clamp is the original's and it is what keeps an ownerless
 /// army off frame 6, which is a button. **[V]**
 pub(crate) fn side_shield(game: &crate::Game, live: &LiveBattle, side: l2_sim::Side) -> u8 {
     let shield = raw_shield(game, live, side);
@@ -67,15 +67,7 @@ pub(crate) fn side_shield(game: &crate::Game, live: &LiveBattle, side: l2_sim::S
 }
 
 pub(crate) fn raw_shield(game: &crate::Game, live: &LiveBattle, side: l2_sim::Side) -> u8 {
-    let owner = live
-        .runner
-        .fighters
-        .iter()
-        .enumerate()
-        .find(|(i, f)| f.side == side && live.runner.is_alive(*i))
-        .or_else(|| live.runner.fighters.iter().enumerate().find(|(_, f)| f.side == side))
-        .map(|(_, f)| live.runner.sim.figures[f.sim].owner);
-    owner.and_then(|o| game.kingdom.realms.get(o as usize)).map_or(0, |r| r.shield_index)
+    crate::command::side_owner(game, live, side).and_then(|o| game.kingdom.realms.get(o as usize)).map_or(0, |r| r.shield_index)
 }
 
 /// The men's sheets: `FUN_004987B7` (`0x004987B7`) indexes the asset table by the

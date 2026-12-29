@@ -95,10 +95,15 @@ fn staged_on(
     );
     let first = runner.fighters.iter().find(|f| f.side == SIDE_A).expect("a human figure");
     let cam = cam_of((first.x, first.y));
-    let mut live = LiveBattle::new(runner, 0, 0, 0, None, 1, 1);
+    let mut g = Game::new(5);
+    let mut army = |owner| {
+        let u = l2_kingdom::unit::Unit::new(l2_kingdom::unit::UnitKind::Army, owner, 0, 0);
+        g.kingdom.campaign.units.spawn(u).expect("a free slot")
+    };
+    let (attacker, defender) = (army(2), army(1));
+    let mut live = LiveBattle::new(runner, attacker, defender, 0, None, 1, 1);
     live.paused = false;
     live.cam = cam;
-    let mut g = Game::new(5);
     g.prefs.tip_screens = false;
     g.prefs.tool_tips = false;
     g.player = 1;

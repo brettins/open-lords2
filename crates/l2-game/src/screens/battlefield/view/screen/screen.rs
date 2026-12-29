@@ -322,7 +322,8 @@ impl Screen for BattlefieldScreen {
             // ```c
             // if (g_optAnimations != 0 && g_battleChoiceOwner != 0) {
             //     Music_Stop(0);
-            //     Smk_Play(bat_win1.smk + (g_battleOutcome * 4 + DAT_0053F084) * 0x10,
+            //     Smk_Play((DAT_0057A0F0 == 0 ? bat_win1.smk : bat_win5.smk)
+            //              + (g_battleOutcome * 4 + DAT_0053F084) * 0x10,
             //              0x27, 0x49, 0, g_screenId);
             //     if (3 < ++DAT_0053F084) DAT_0053F084 = 0;
             // }
@@ -339,9 +340,9 @@ impl Screen for BattlefieldScreen {
             // out. The film's ground is [`crate::movie::Film::is_over_a_screen`]'s
             // to keep, not this arm's.
             if ctx.game.prefs.animations && decides {
-                if let Some(banner) = ctx.game.battle.as_deref().map(|l| outcome_banner(ctx.game, l)) {
+                if let Some((banner, skirmish)) = ctx.game.battle.as_deref().map(|l| (outcome_banner(ctx.game, l), l.skirmish)) {
                     let take = ctx.game.films.next_battle() as usize;
-                    let file = crate::movie::BATTLE_FILMS[banner.min(5)][take];
+                    let file = crate::movie::battle_films(skirmish)[banner.min(5)][take];
                     return Transition::Push(ScreenId::Movie(crate::movie::Film::Battle { file }));
                 }
             }
