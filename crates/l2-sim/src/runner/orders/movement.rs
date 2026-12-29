@@ -276,8 +276,9 @@ impl BattleRunner {
         }
 
         // `BattleMan_StateIdle` (`0x004832EA`): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();`, no look
-        // for an enemy beside him [V]
-        if self.sim.figures[self.fighters[i].sim].state == State::Standing {
+        // for an enemy beside him [V]. [D] C354, B340 fixed: but for an engine, as the idle man below
+        let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
+        if self.sim.figures[self.fighters[i].sim].state == State::Standing && !(reached && self.engine_to_meet(i)) {
             self.stand(i);
             self.fire_tick(i);
             return;
@@ -293,7 +294,6 @@ impl BattleRunner {
         // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine, bar an idle man (below). [D] nor does a
         // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
         // [D] C354, B340 fixed: an idle man beside an engine does meet it
-        let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
         let engines = (!idle || reached) && !shooting;
         if let Some(enemy) = self.enemy_to_meet(i, engines) {
             let near = self.digger_is_near(i);
