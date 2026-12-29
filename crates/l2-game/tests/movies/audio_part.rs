@@ -1,16 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::triggers::*;
-use super::playback::*;
 use l2_game::audio::{self, Audio};
-use l2_game::game::Assets;
 use l2_game::input::{Event, Key};
-use l2_game::message::{category, Record};
-use l2_game::movie::{self, Film};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::{castle, setup};
+use l2_game::movie::Film;
+use l2_game::screen::{Machine, ScreenId};
+use l2_game::screens::setup;
 use l2_game::Game;
-use l2_kingdom::unit::{TroopType, Unit, UnitKind};
 
 #[test]
 fn a_film_silences_the_campaign_bed_and_it_starts_again_from_its_first_sample() {

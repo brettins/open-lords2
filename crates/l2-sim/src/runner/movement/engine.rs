@@ -3,7 +3,6 @@
 //! `0x00490C59`), side-steps by `FUN_004912EC` (`0x004912EC`) and never asks for a route:
 //! `BattleMan_SetPath`'s one caller is the men's arm, `:6559`.
 
-#![allow(unused_imports)]
 use crate::pathfind::Pos;
 use l2_net::Quirk;
 use super::sidestep::PARK;

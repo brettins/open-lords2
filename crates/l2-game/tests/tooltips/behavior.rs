@@ -1,17 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
 use super::rendering::*;
-use super::battle::*;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
-use l2_game::screen::{Ctx, Machine, ScreenId};
+use l2_game::input::Event;
+use l2_game::screen::{Ctx, ScreenId};
 use l2_game::screens::county::Panel;
 use l2_game::screens::options::{self, Setting};
-use l2_game::shell::Pen;
-use l2_game::tooltip::{self, Shown, Sidebar};
+use l2_game::tooltip;
 use l2_game::Game;
-use l2_kingdom::unit::{TroopType, Unit, UnitKind};
-use l2_view::Canvas;
 
 /// `FUN_00477131`: `999 < (int)(timeGetTime() - stamp)`, the stamp written on
 /// the frame the mouse last changed. At 16 ms a tick, 62 ticks is 992 ms and 63

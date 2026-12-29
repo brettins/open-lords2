@@ -1,19 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screen::*;
-use super::common::*;
-use super::blacksmith_part::*;
-use super::castle::*;
 use l2_kingdom::county::County;
 use l2_kingdom::tables::{
-    Commodity, Tables, JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING, JOB_COUNT, JOB_FIELD_RECLAMATION,
-    JOB_GRAIN_FARMING, JOB_IRON_MINING, JOB_NAMES, JOB_STONE_QUARRYING, JOB_WOOD_CUTTING,
+    Commodity, JOB_IRON_MINING, JOB_STONE_QUARRYING,
 };
-use l2_view::chrome::system;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{count_noun, font, noun, Face, Pen};
+use crate::screen::Ctx;
+use crate::shell::{noun, Face, Pen};
 
 fn weather_line(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, v: i32, noun: usize) {
     const Y: i32 = 0xC0;

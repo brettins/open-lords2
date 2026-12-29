@@ -6,7 +6,6 @@
 //! clause a modern port drops: **the held branch classifies before it touches
 //! anything**, and kind 0 — under 25 pixels on both axes, over nobody — does
 //! nothing at all.
-#![allow(unused_imports)]
 use super::*;
 use super::tactical_controls::look_at_the_players_men;
 use l2_game::battlefield as bf;

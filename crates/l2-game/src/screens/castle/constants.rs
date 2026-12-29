@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::screen::*;
-use super::tests_part::*;
-use l2_kingdom::industry::{self, CastleRefusal};
-use l2_view::{text, Canvas};
-use crate::press::{Press, Widget};
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::press::Widget;
+use crate::input::Rect;
 
 /// `FUN_00408FCB("cas_back.pl8", 0x1E0)` — a raw 640 × 480 raster read straight
 /// into the display buffer. The shipped file is 307,224 bytes, which is

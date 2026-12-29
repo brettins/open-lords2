@@ -1,11 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::thinking::*;
-use super::marching::*;
-use super::siege::*;
 use super::super::*;
-use crate::figure::{SIDE_A, SIDE_B};
-use crate::unit::CATEGORY_OF_TROOP;
+use crate::figure::SIDE_B;
 
 #[test]
 fn a_siege_attacker_on_foot_charges_outright_above_a_hundred_and_fifty_one() {

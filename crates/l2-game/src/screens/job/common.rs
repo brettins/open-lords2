@@ -1,19 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screen::*;
 use super::blacksmith_part::*;
-use super::bodies::*;
-use super::castle::*;
-use l2_kingdom::county::County;
-use l2_kingdom::tables::{
-    Commodity, Tables, JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING, JOB_COUNT, JOB_FIELD_RECLAMATION,
-    JOB_GRAIN_FARMING, JOB_IRON_MINING, JOB_NAMES, JOB_STONE_QUARRYING, JOB_WOOD_CUTTING,
-};
-use l2_view::chrome::system;
+use l2_kingdom::tables::JOB_COUNT;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{count_noun, font, Face, Pen};
+use crate::input::Rect;
+use crate::screen::Ctx;
+use crate::shell::{count_noun, font, noun, Face, Pen};
 
 /// `FUN_00403CF4(0x40, 0x68, 0x32, 0x32, 0x3F)` — **a one-pixel outline, not a
 /// recess.** The function is four `FUN_00403A8F` line calls in colour `0x3F`
@@ -132,6 +123,23 @@ const OURS_22: [&str; 7] = [
     "Excellent fertility - bumper crop!",
 ];
 
+/// Our transcription of the group 8 pairs these bodies count in.
+const OURS_8: [(usize, [&str; 2]); 13] = [
+    (noun::SACK, ["Sack", "Sacks"]),
+    (noun::ANIMAL, ["Animal", "Animals"]),
+    (noun::IRON, ["Tonne", "Tonnes"]),
+    (noun::STONE, ["Tonne", "Tonnes"]),
+    (noun::WOOD, ["Tonne", "Tonnes"]),
+    (noun::PIKE, ["Pike", "Pikes"]),
+    (noun::BOW, ["Bow", "Bows"]),
+    (noun::MACE, ["Mace", "Maces"]),
+    (noun::CROSSBOW, ["Crossbow", "Crossbows"]),
+    (noun::SWORD, ["Sword", "Swords"]),
+    (noun::ARMOUR, ["Armour", "Armour"]),
+    (noun::BUILDER, ["Builder", "Builders"]),
+    (noun::SEASON, ["Season", "Seasons"]),
+];
+
 /// Our transcription of one string these bodies draw. `screens::info` shares
 /// group 71's, because `Castle_DrawStatusBlock` and `TileInfo_DrawCastle` draw
 /// the same strings on two screens.
@@ -143,31 +151,8 @@ pub(crate) fn ours(group: usize, index: usize) -> &'static str {
         FERTILITY_GROUP => &OURS_22,
         SMITHY_GROUP => &OURS_75,
         COUNT_NOUN_GROUP => {
-            return match index {
-                2 => "Sack",
-                3 => "Sacks",
-                4 => "Animal",
-                5 => "Animals",
-                0x0C | 0x0E | 0x10 => "Tonne",
-                0x0D | 0x0F | 0x11 => "Tonnes",
-                // The six weapons, `DAT_004D29C8`'s indices and their plurals.
-                0x12 => "Pike",
-                0x13 => "Pikes",
-                0x14 => "Bow",
-                0x15 => "Bows",
-                0x16 => "Mace",
-                0x17 => "Maces",
-                0x18 => "Crossbow",
-                0x19 => "Crossbows",
-                0x1A => "Sword",
-                0x1B => "Swords",
-                0x1C | 0x1D => "Armour",
-                0x26 => "Builder",
-                0x27 => "Builders",
-                0x42 => "Season",
-                0x43 => "Seasons",
-                _ => "",
-            }
+            let words = OURS_8.iter().find(|(noun, _)| (*noun..noun + 2).contains(&index));
+            return words.map_or("", |(noun, pair)| pair[index - noun]);
         }
         _ => &[],
     };

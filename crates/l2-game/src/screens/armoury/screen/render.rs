@@ -1,18 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::armoury::*;
-use super::rack::*;
-use super::*;
-use super::walker::*;
-use super::tests::*;
-use l2_kingdom::levy::{self, LevyRefusal};
-use l2_kingdom::tables::WEAPON_TYPE_COUNT;
 use l2_kingdom::unit::TroopType;
 use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screen::Ctx;
 use crate::shell::{self, font, Pen};
-use crate::widget;
 
 
 pub fn page(ctx: &Ctx, canvas: &mut Canvas, buttons: bool) {

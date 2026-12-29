@@ -1,20 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::army_movement::*;
-use super::combat::*;
-use super::merchants_and_mobs::*;
-use super::purity::*;
-use super::*;
-use super::spine::*;
-use l2_kingdom::phase::Phase;
-use l2_kingdom::realm::AI_STEP_DONE;
-use l2_kingdom::tables::Tables;
 use l2_game::turn;
-use l2_game::Game;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::units_tick::Contact;
-use l2_kingdom::merchant::MerchantRoutes;
-use l2_kingdom::unit::{Unit, UnitKind};
+use l2_kingdom::map::flags;
 
 #[test]
 fn an_army_crossing_a_foreign_field_wrecks_it_during_the_turn() {

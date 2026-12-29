@@ -1,14 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::siege_att::*;
-use super::siege_def::*;
-use super::*;
-use super::world::*;
-use super::tests::*;
-use crate::figure::{Figure, State};
-use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::Pcg32;
 
 /// `UnitOrder_None` (`0x0048A9C7`): a bare `return`, filling **seven** of the
 /// twenty-five slots.

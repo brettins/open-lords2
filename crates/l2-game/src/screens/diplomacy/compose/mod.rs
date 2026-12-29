@@ -1,22 +1,11 @@
-#![allow(unused_imports)]
-
 mod helper;
 pub use helper::*;
 mod compose;
-pub use compose::*;
 
 use super::*;
-use super::main::*;
-use super::tests::*;
 use l2_kingdom::diplomacy::{group, Kind};
-use l2_kingdom::realm::MAX_REALMS;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::message::lord_name;
-use crate::shell::{font, Pen};
-use crate::widget;
+use crate::input::Rect;
+use crate::screen::Ctx;
 
 
 /// `FUN_00436372` — the gift stepper's step, and it is ten crowns whichever

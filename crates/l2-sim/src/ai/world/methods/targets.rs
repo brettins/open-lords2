@@ -1,16 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
-use super::moves::*;
-use super::surfaces::*;
 use super::super::*;
-use super::super::*;
-use super::super::handlers::*;
-use super::super::tests::*;
 use crate::figure::{Figure, State};
 use crate::formation::WEAPON_CLASS;
-use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::Pcg32;
 
 /// The scan all three `Missile_FindTarget*` share (`0x004956CC`, `0x00495956`, `0x00495C41`): the
 /// lowest score under `0xA0` among the enemies in a box of `range`, the first on a tie. A siege

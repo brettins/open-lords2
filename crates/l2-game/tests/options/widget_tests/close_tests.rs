@@ -1,18 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::layout_tests::*;
-use super::interaction_tests::*;
-use super::timing_tests::*;
-use super::sound_tests::*;
-use super::*;
-use super::page_quirks::*;
-use l2_game::game::{Assets, Prefs, PRESENTATION};
 use l2_game::input::{Event, Key};
-use l2_game::press;
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId, Transition};
-use l2_game::screens::options::{self, OptionsScreen, Page, Setting};
-use l2_game::Game;
-use l2_kingdom::{Quirk, Quirks};
+use l2_game::screen::{Ctx, Screen, Transition};
+use l2_game::screens::options::{OptionsScreen, Page};
 
 /// All four arms call `Ui_OkButtonClicked` (`0x0040E7E4`), whose first line is
 /// `if (g_mouseLeftReleased == 0) return 0;`. Ours closed on the press.

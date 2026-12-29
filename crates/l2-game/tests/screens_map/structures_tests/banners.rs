@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use l2_game::screens::map::MapScreen;
 use l2_kingdom::UnitKind;

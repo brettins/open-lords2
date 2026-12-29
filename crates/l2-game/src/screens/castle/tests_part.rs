@@ -1,13 +1,9 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::constants::*;
-use super::screen::*;
-use l2_kingdom::industry::{self, CastleRefusal};
-use l2_view::{text, Canvas};
-use crate::press::{Press, Widget};
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+#[cfg(test)]
+use crate::input::Event;
+#[cfg(test)]
+use crate::screen::{Ctx, Screen, Transition};
 
 #[cfg(test)]
 mod tests {

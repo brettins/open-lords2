@@ -1,10 +1,9 @@
 //! Every click here is a real pointer coordinate inside the widget table at
 //! `0x004DCF68` — `node tools/oracle/widgets.js widgets 4dcf68 22` — so a
 //! rectangle that moves breaks these and a method rename does not.
-#![allow(unused_imports)]
 use super::*;
 use l2_game::screens::setup::skirmish::{
-    Skirmish, SkirmishArmy, TroopsTable, ROW_BASE,
+    Skirmish, SkirmishArmy, TroopsTable,
 };
 use l2_game::screens::setup::{SetupPage, SetupScreen};
 use l2_game::screen::{ScreenId, Transition};

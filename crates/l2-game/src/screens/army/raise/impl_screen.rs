@@ -1,18 +1,13 @@
-#![allow(unused_imports)]
-use super::*;
-use super::screen::*;
 use super::*;
 use l2_kingdom::mercenary::ROSTER;
 use l2_kingdom::unit::TroopType;
 use l2_view::chrome::system;
 use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::armoury;
 use crate::shell::{self, font, noun, Pen};
 use crate::widget;
-use crate::screens::armoury::Raised;
 
 impl Screen for RaiseArmyScreen {
     fn id(&self) -> ScreenId {

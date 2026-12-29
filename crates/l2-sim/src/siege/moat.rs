@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::castle::*;
-use super::damage::*;
-use super::drawbridge::*;
 use super::siegetower::*;
-use crate::terrain::{Battlefield, Cell, WaterCounters, DIM};
+use crate::terrain::{Battlefield, WaterCounters, DIM};
 
 /// **One moat cell is filled in** — `FUN_0047DD86` (`0x0047DD86`), reached from
 /// `BattleMan_StateFillMoat` once a figure has tipped [`MOAT_FILL_STEPS`] loads

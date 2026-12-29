@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use crate::net::{Identity, Request, Setup, DEFAULT_PORT};
 

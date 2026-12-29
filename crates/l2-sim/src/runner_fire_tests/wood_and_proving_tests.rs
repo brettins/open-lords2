@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
-use super::*;
-use super::oil_and_rampart_tests::*;
-use super::bridge_and_tower_tests::*;
 use super::*;
 use crate::cue::Cues;
-use crate::fire::{SURFACE_BRIDGE, SURFACE_BURNING, SURFACE_WOODLAND, SURFACE_WOOD_BURNING, SURFACE_WOOD_CATCHING};
+use crate::fire::{SURFACE_WOODLAND, SURFACE_WOOD_BURNING, SURFACE_WOOD_CATCHING};
 use crate::proving;
-use crate::terrain::flag;
 
 fn a_wood_with_men_in_it(men: usize) -> (BattleRunner, usize) {
     let mut field = blank_field();

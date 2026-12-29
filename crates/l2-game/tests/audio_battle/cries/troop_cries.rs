@@ -1,19 +1,12 @@
-#![allow(unused_imports)]
 use super::*;
-use super::audio_coverage::*;
-use super::*;
-use super::events::*;
-use super::determinism::*;
-use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-use l2_game::audio::{self, names, Audio, Request, TroopCries};
+use l2_game::audio::TroopCries;
 use l2_game::battlefield::{self as bf, cry, Cry, LiveBattle};
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, ScreenId};
+use l2_game::screen::{Machine, ScreenId};
 use l2_game::Game;
-use l2_sim::runner::{Army, BattleRunner};
-use l2_sim::{Cues, Troop, SIDE_A, SIDE_B};
+use l2_sim::runner::BattleRunner;
+use l2_sim::{Troop, SIDE_B};
 
 /// The literals are cells of `g_troopSounds` (`0x004DB0D0`) as the bytes hold
 /// them. Ablation: read the counter before stepping it and the first assertion

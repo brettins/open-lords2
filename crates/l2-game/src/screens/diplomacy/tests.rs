@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::main::*;
-use super::compose::*;
-use l2_kingdom::diplomacy::{group, Kind};
-use l2_kingdom::realm::MAX_REALMS;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::message::lord_name;
-use crate::shell::{font, Pen};
-use crate::widget;
+#[cfg(test)]
+use l2_kingdom::diplomacy::Kind;
+#[cfg(test)]
+use crate::input::Rect;
 
 #[cfg(test)]
 mod tests {

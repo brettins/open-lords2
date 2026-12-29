@@ -2,7 +2,6 @@
 //! `0x08` sets `g_castleEntered` (`Cell_TryEnter` `0x00490A44`, `00490000.c:292-295`) and
 //! `Battle_CheckOutcome` (`0x00477DFC`, `00470000.c:3344-3347`) ends the siege for army A.
 
-#![allow(unused_imports)]
 use super::*;
 use l2_sim::castle::{self, CastleSheets};
 use l2_sim::siege::FLAG_KEEP;

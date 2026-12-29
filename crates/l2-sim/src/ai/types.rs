@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::handlers_part::*;
-use world::*;
-use handlers::*;
-use tests::*;
-use crate::figure::{Figure, State};
+use crate::figure::Figure;
 use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
+use crate::unit::{pct_of, MAX_UNITS};
 use l2_net::Pcg32;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

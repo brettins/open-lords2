@@ -1,11 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::types::*;
-use super::screen::*;
-use machine::*;
-use l2_view::Canvas;
-use crate::game::{Assets, Game};
-use crate::input::Event;
 
 pub struct Machine {
     pub(crate) stack: Vec<Box<dyn Screen>>,

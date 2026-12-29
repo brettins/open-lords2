@@ -1,18 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::render::*;
-use super::prompt::*;
-use super::tests_part::*;
-use l2_kingdom::battle::Outcome;
-use l2_kingdom::unit::ALL_TROOP_TYPES;
-use l2_view::chrome::system;
-use l2_view::{text, Canvas};
-use crate::engagement::{Answer, Roster};
-use crate::input::{Event, Rect};
-use crate::press::{Press, Widget};
+use l2_view::Canvas;
+use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
-use crate::turn::{self, Question, TurnStep};
+use crate::shell::{font, Pen};
+use crate::turn::{self, TurnStep};
 
 
 pub struct BattleResultScreen;

@@ -1,26 +1,12 @@
-#![allow(unused_imports)]
-
 mod panel;
-pub use panel::*;
+pub(crate) use panel::*;
 mod screen;
 pub use screen::*;
 mod helpers;
-pub use helpers::*;
+pub(crate) use helpers::*;
 
 use super::*;
-use super::layout::*;
 use super::strip::*;
-use l2_kingdom::tables::{
-    HEALTH_BAND_NAMES, JOB_IDLE_TOWNSFOLK, RATION_LEVEL_COUNT, RATION_NAMES,
-};
-use l2_view::chrome::{self, misc_cty, system};
-use l2_view::{text, Canvas};
-use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen, TRAILING};
-use crate::widget;
 
 /// **`Panel_Ration`'s number arguments, which are not the same as everybody
 /// else's.** Every `Ui_DrawNumberRight` and `Ui_DrawNumber` call in this

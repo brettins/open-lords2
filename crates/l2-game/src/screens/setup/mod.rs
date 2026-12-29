@@ -257,9 +257,6 @@
 //! **4**, `DAT_0055302C` 2 or 3. Custom does here; skirmish still goes straight to
 //! page 12: **[not reproduced]**, `front-end-pages` in `docs/arms.json`.
 
-mod helpers_part;
-mod constants_part;
-mod ui_part;
 pub mod skirmish;
 mod page;
 pub use page::*;

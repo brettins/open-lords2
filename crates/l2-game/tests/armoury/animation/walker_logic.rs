@@ -1,20 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
-use super::sheet_validation::*;
-use super::rendering::*;
-use super::*;
-use super::hit_map::*;
-use super::rack::*;
-use super::screenshots::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
+use l2_game::input::Event;
 use l2_game::scenario;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::armoury;
 use l2_game::Game;
 use l2_kingdom::tables::{Tables, WEAPON_TYPE_COUNT};
-use l2_view::Canvas;
 
 
 /// `g_armouryWalkStopX` (`0x004DE6F0`) is where `Armoury_DrawWalker` stops him.

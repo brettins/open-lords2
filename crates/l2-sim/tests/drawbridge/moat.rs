@@ -1,8 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::drawbridge::*;
 use l2_sim::siege;
-use l2_sim::terrain::{id, DIM};
+use l2_sim::terrain::DIM;
 use l2_sim::{BattleRunner, Muster, Troop};
 
 #[test]

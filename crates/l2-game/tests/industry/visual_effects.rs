@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::wheel_rates::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
 use l2_game::scenario;
 use l2_game::screen::{Ctx, Screen};

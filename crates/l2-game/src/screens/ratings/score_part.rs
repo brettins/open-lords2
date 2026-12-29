@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::render::*;
 use l2_kingdom::math::pct_of;
 use l2_kingdom::unit::TROOP_STRENGTH_WEIGHT;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
 
 impl Snapshot {
     pub fn of(troops: [i32; COLUMNS]) -> Snapshot {

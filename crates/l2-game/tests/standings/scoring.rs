@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::geometry::*;
-use super::interaction::*;
-use l2_game::game::Assets;
-use l2_game::input::Event;
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::nobles::{self, NoblesScreen};
-use l2_game::Game;
-use l2_kingdom::realm::Realm;
+use l2_game::screens::nobles;
 use l2_kingdom::tables::SCORE_INPUT_CASTLES;
 
 /// **`FUN_00415E42`, category by category**, and it is undocumented anywhere

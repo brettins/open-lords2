@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
 use super::panels::*;
-use super::county_and_units::*;
-use super::png_part::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::map::MapScreen;
-use l2_game::screens::setup::{SetupPage, SetupScreen};
 use l2_game::shell::font::{self, Font, Style};
-use l2_game::{scenario, Game};
+use l2_game::scenario;
 use l2_kingdom::tables::Tables;
 use l2_mods::Platform;
 use l2_view::Canvas;

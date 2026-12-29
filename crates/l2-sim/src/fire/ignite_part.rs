@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
 use super::woodland::*;
-use super::burn_part::*;
-use super::tests_part::*;
-use crate::figure::{Figure, State};
-use crate::missile::{Missile, Missiles, CLASS_FIRE, CLASS_OIL, SUB_CELL};
+use crate::missile::{Missile, Missiles};
 use crate::terrain::{Battlefield, DIM};
 
 /// **Set one cell burning** — `FUN_00485675` (`0x00485675`).

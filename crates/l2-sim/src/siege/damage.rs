@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::castle::*;
-use super::drawbridge::*;
-use super::moat::*;
 use super::siegetower::*;
 use crate::terrain::{Battlefield, Cell, DIM};
 

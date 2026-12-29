@@ -1,11 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
-use super::layout::*;
-use super::tests::*;
-use l2_kingdom::diplomacy::Letter;
-use l2_kingdom::victory::{self, Ending, Outcome, OutcomeStep};
+use l2_kingdom::victory::{self, Outcome, OutcomeStep};
 use crate::game::Game;
 
 /// `Msg_Dismiss` (`0x00476768`) reads `crate::victory::Campaign` and can enter

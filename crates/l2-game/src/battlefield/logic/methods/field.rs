@@ -1,15 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::view::*;
-use super::commands::*;
-use super::groups::*;
 use super::super::*;
-use super::super::*;
-use super::super::view::*;
-use tests::*;
-use l2_sim::runner::{BattleRunner, Conclusion, Formation};
-use l2_sim::terrain::DIM;
-use crate::input::Rect;
 
 impl LiveBattle {
     /// `FUN_0043BF07` (`0x0043BF07`), the press half: **begin a drag**.

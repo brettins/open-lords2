@@ -5,12 +5,9 @@
 //! `audio::tests::the_battle_prompt_speaks_the_take_its_choice_owner_picks`
 //! covers that with a pushed stack. What that fixture cannot see is the turn:
 
-#![allow(unused_imports)]
 use super::*;
-use super::routing::*;
 use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::Game;
 use l2_kingdom::map::{CampaignMap, MAP_DIM, MAP_TILES};

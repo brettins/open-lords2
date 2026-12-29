@@ -1,9 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
 
-use l2_kingdom::siege::{self, Engine, ENGINES, ENGINE_ORDER_CAP};
+use l2_kingdom::siege::{Engine, ENGINES, ENGINE_ORDER_CAP};
 use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, noun, Face, Pen};
 use crate::widget;

@@ -1,6 +1,3 @@
-#![allow(unused_imports)]
-use super::movement::*;
-use super::*;
 use super::*;
 use l2_net::Quirk;
 

@@ -1,21 +1,7 @@
-#![allow(unused_imports)]
-use super::*;
-use super::screen::*;
-use super::drawing::*;
-use super::*;
-use l2_sim::runner::Formation;
 use l2_sim::terrain::DIM;
-use l2_view::{text, Canvas};
 use crate::battlefield::{
-    self, BannerLayout, Button, Cursor, LiveBattle, Mode, OVERVIEW, TILE, VIEW, VIEW_COLS,
-    VIEW_ROWS,
+    Cursor, LiveBattle,
 };
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::menubar;
-use crate::shell::{font, Pen};
-use crate::turn::{self, TurnStep};
 
 /// **Cell byte `+5`, as `FUN_004BC51A` reads it, already turned into the
 /// `t2_spri.pl8` frame it picks.** One byte a cell: the man's owning realm's

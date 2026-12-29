@@ -1,23 +1,14 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
-use super::drawing::*;
-use super::helpers::*;
-use super::*;
 use l2_sim::runner::Formation;
-use l2_sim::terrain::DIM;
-use l2_view::{text, Canvas};
+use l2_view::Canvas;
 use crate::battlefield::{
-    self, BannerLayout, Button, Cursor, LiveBattle, Mode, OVERVIEW, TILE, VIEW, VIEW_COLS,
-    VIEW_ROWS,
+    self, Button, Mode,
 };
 use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::menubar;
 use crate::shell::{font, Pen};
-use crate::turn::{self, TurnStep};
 
 /// [D] #300: Z in a network battle; the zoom is `Roster::far_battles`.
 pub const ZOOM_HELD: &str = "Zoom is the same for every player.";

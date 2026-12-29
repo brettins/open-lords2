@@ -1,17 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::castle::*;
-use super::tiles::*;
-use super::*;
-use super::types::*;
-use super::constants::*;
-use super::screen::*;
-use l2_kingdom::conquest::LeftCastle;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, noun, Face, Pen};
+use crate::screen::Ctx;
+use crate::shell::{font, noun, Pen};
 
 /// The zero is drawn, not skipped: mode 0 would draw nothing, and the painters
 /// test for it first and print `0` instead. Every one of the ten string

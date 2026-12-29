@@ -1,22 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
-use super::layout::*;
-use super::items::*;
-use super::launch::*;
 use super::super::*;
-use super::super::*;
-use super::super::screen::*;
-use super::super::input::*;
-use super::super::*;
-use super::super::helpers::*;
-use super::super::constants::*;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::setup::SetupOptions;
-use crate::shell::{self, font, Pen};
-use crate::text::{self, TextField};
-use crate::screens::setup::skirmish::ROWS_SHOWN;
+use crate::input::Rect;
+use crate::screen::{Ctx, Transition};
 
 impl SetupScreen {
     pub(crate) fn hotspots(&self) -> Vec<(Rect, Action)> {

@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use super::tables_part::*;
 use crate::siege::{
@@ -7,7 +6,6 @@ use crate::siege::{
     SURFACE_WALL, SURFACE_WATER,
 };
 use crate::terrain::{flag, id, tileset, Battlefield, Cell, Lfsr, CELLS, DIM};
-use crate::AiField;
 
 /// The escape bytes of the frame layer. Everything else indexes the structure
 /// table. **[V]** — `if (bVar1 < 0xf0 && 0xec < bVar1)`.

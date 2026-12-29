@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use super::super::*;
 use l2_net::{Quirk, Quirks};

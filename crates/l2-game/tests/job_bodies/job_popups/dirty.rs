@@ -15,7 +15,6 @@
 //!   marker here and `Screen_DrawWidgets` (`0x004BA26E`) runs it behind
 //!   `if (g_jobPanelJob == 8)`.
 
-#![allow(unused_imports)]
 use super::*;
 use l2_game::screen::{Ctx, Screen, Transition};
 use l2_game::screens::job::{JobScreen, HOTSPOT_ORIGIN, WEAPON_HOTSPOTS};

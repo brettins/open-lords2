@@ -1,15 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::construction::*;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key, Rect};
+use l2_game::input::Event;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::{castle, map};
 use l2_game::Game;
-use l2_kingdom::map::{flags, terrain, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::unit::{TroopType, Unit, UnitKind};
-use l2_kingdom::MercenaryBands;
-use l2_view::campaign;
+use l2_kingdom::unit::Unit;
 
 #[test]
 fn marching_an_army_onto_your_own_castle_puts_it_inside() {

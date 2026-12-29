@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::deploy::*;
-use super::ai_runs::*;
-use super::missiles::*;
 use super::super::*;
-use crate::ai::Action;
 
 #[test]
 fn a_battle_with_both_armies_standing_has_not_concluded() {

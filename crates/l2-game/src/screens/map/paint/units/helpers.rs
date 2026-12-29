@@ -1,8 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::drawing::*;
-use super::*;
-use super::ui::*;
 use super::*;
 
 pub(crate) fn unit_marker_half(zoom: &Zoom, unit: &l2_kingdom::Unit) -> i32 {

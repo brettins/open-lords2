@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::pathfinding::*;
 use crate::facing::dir_from_delta;
 use l2_net::Quirk;
-use super::*;
 
 #[path = "sidestep.rs"]
 mod sidestep;

@@ -8,6 +8,13 @@ pub const ANIMAL: usize = 4;
 pub const IRON: usize = 0x0C;
 pub const STONE: usize = 0x0E;
 pub const WOOD: usize = 0x10;
+/// The six weapons, which `DAT_004D29C8` names by weapon type.
+pub const PIKE: usize = 0x12;
+pub const BOW: usize = 0x14;
+pub const MACE: usize = 0x16;
+pub const CROSSBOW: usize = 0x18;
+pub const SWORD: usize = 0x1A;
+pub const ARMOUR: usize = 0x1C;
 /// `Ui_DrawCount(n, job * 2 + 0x1E)` with the original's 1-based job: *"Farmer"* first.
 pub const WORKER: usize = 0x20;
 pub const WORKER_STRIDE: usize = 2;

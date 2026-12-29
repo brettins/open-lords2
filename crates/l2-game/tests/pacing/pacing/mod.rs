@@ -1,19 +1,13 @@
-#![allow(unused_imports)]
-
 mod pacing_tests;
 mod frame_order;
 mod game_speed;
-pub use pacing_tests::*;
 
 use super::*;
 
-use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
 use l2_game::scenario;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_kingdom::tables::Tables;
-use l2_kingdom::UnitKind;
 
 fn watch_a_turn(game: &mut l2_game::Game, machine: &mut Machine) -> Vec<Vec<(u8, u8)>> {
     let assets = Assets::placeholder();
