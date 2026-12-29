@@ -1,17 +1,12 @@
-#![allow(unused_imports)]
 use super::*;
-use super::cries::*;
-use super::events::*;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use l2_game::audio::{self, names, Audio, Request, TroopCries};
-use l2_game::battlefield::{self as bf, cry, Cry, LiveBattle};
+use l2_game::audio::{self, Audio, Request};
+use l2_game::battlefield::LiveBattle;
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, ScreenId};
+use l2_game::screen::{Machine, ScreenId};
 use l2_game::Game;
-use l2_sim::runner::{Army, BattleRunner};
-use l2_sim::{Cues, Troop, SIDE_A, SIDE_B};
+use l2_sim::{Cues, Troop, SIDE_B};
 
 fn play_it_twice(sound: &mut Audio) -> (Game, Game) {
     let a = Assets::placeholder();

@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 use super::compare::{clock, run, Row};

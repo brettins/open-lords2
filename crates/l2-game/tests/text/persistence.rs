@@ -1,15 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::setup::*;
-use super::rendering::*;
-use l2_game::game::{Assets, Game};
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Screen, Transition};
-use l2_game::screens::setup::{SetupPage, SetupScreen, NAME_PLATE_X, NAME_PLATE_Y, NAME_X};
-use l2_game::text::{FontMetrics, Kind, PlayerName, TextField, PLAYER_NAME_LEN};
-use l2_kingdom::realm::MAX_REALMS;
+use l2_game::game::Game;
+use l2_game::input::Key;
+use l2_game::text::{PlayerName, PLAYER_NAME_LEN};
 use l2_kingdom::tables::Tables;
-use l2_view::Canvas;
 
 /// The **ablation** for this one is mechanical and was run: deleting the
 /// `for name in &game.player_names` loop from `encode_prefix` turns

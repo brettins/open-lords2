@@ -1,13 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::builder::*;
 use crate::siege::{
-    code, FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL, STRUCTURE_STONE, STRUCTURE_WOOD, SURFACE_BAILEY,
-    SURFACE_DRAWBRIDGE, SURFACE_FIELD, SURFACE_GROUND, SURFACE_KEEP, SURFACE_RAMPART_WALK,
-    SURFACE_WALL, SURFACE_WATER,
+    FLAG_KEEP, FLAG_WALL,
 };
 use l2_formats::skr::markers;
-use crate::terrain::{flag, id, tileset, Battlefield, Cell, Lfsr, CELLS, DIM};
+use crate::terrain::{Battlefield, Cell, DIM};
 use crate::AiField;
 
 /// * kind equal to the marker — a deployment slot, index `buf[+2] - 0x40`

@@ -1,11 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
 use super::subtitles::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use l2_smk::{Decoder, Smk};
-use crate::message::Record;
-use crate::screen::{Machine, ScreenId, Transition};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Reel {

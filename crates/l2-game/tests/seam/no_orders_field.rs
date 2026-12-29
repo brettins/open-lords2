@@ -2,8 +2,6 @@
 //! battle, so it carries the two `Battle_Start` (`0x004778A0`) draws and the
 //! seven deployed units — enough to name the `batfield.pl8` frame and fight it
 //! again. `docs/battle.md` §1, §2, §4.3.
-#![allow(unused_imports)]
-use super::no_orders::*;
 use super::*;
 use l2_formats::save::Save;
 use l2_sim::terrain::{build_field, FieldSheets};

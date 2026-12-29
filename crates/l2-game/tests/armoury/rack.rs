@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::hit_map::*;
-use super::animation::*;
-use super::screenshots::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
 use l2_game::input::{Event, Rect};
 use l2_game::scenario;
@@ -11,7 +6,6 @@ use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::armoury;
 use l2_game::Game;
 use l2_kingdom::tables::{Tables, WEAPON_TYPE_COUNT};
-use l2_view::Canvas;
 
 /// `docs/agents.md` C27 — *a rule with no way in is not a rule the game has* —
 /// with the placeholder taken away, so the clicks land on the grid.

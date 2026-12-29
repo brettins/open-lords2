@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::geometry::*;
-use super::overlays_part::*;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
-use l2_game::screen::{Ctx, Machine, ScreenId, Transition};
-use l2_game::screens::{county, divide, info, map};
-use l2_game::Game;
+use l2_game::input::Event;
+use l2_game::screen::{Ctx, Machine, ScreenId};
+use l2_game::screens::{county, map};
 
 #[test]
 fn end_turn_works_through_an_open_county_panel() {

@@ -9,14 +9,11 @@
 //! battlefield opens: `Music_Stop(0); Sound_StopOneShot();`. `[V]` on all three
 //! statements.
 
-#![allow(unused_imports)]
 use super::*;
-use super::routing::*;
-use l2_game::audio::{self, Audio, Scene};
+use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
+use l2_game::input::Event;
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::Game;
 
 /// The blacksmith's row: `job + 1 == 8`, the one whose popup puts `fire.wav`
 /// in the one-shot buffer (`Panel_JobDetail`, `0x00412B33`).

@@ -1,14 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::dialog_flow::*;
-use super::letters::*;
-use l2_game::game::Assets;
-use l2_game::input::Event;
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId, Transition};
+use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::diplomacy::{self, DiplomacyScreen, Menu};
-use l2_game::Game;
 use l2_kingdom::diplomacy::Kind;
-use l2_view::Canvas;
 
 #[test]
 fn a_gift_travels_from_a_click_to_the_rivals_inbox() {

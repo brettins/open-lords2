@@ -8,13 +8,10 @@
 //! Blit_Raster(0x4EEB80, x + 0x10, y + 0x12, 0x50, 0x4C);
 //! ```
 
-#![allow(unused_imports)]
 use super::*;
 use l2_game::game::Assets;
 use l2_game::message::{self, category, Record};
-use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::message::face_frame;
-use l2_game::Game;
 
 fn ending(group: u16, from: u8) -> Record {
     Record { to: 0, from, group, category: category::ENDING, ..Record::default() }

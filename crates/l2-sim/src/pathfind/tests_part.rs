@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::grid::*;
-use super::search_part::*;
 
 
 #[cfg(test)]

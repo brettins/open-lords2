@@ -1,18 +1,7 @@
-#![allow(unused_imports)]
-
-
-use super::*;
-use super::compose::*;
-use super::tests::*;
-use l2_kingdom::diplomacy::{group, Kind};
-use l2_kingdom::realm::MAX_REALMS;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::message::lord_name;
-use crate::shell::{font, Pen};
-use crate::widget;
+use l2_kingdom::diplomacy::Kind;
+use crate::input::Rect;
+use crate::press::Widget;
+use crate::screen::Ctx;
 
 /// Which of the four menu layouts `g_diploMenuState` holds, and what each one
 /// offers. The indices are into `L2.eng` group 72.

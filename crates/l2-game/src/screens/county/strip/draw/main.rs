@@ -1,22 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
 use super::rows::*;
-use super::icon::*;
-use super::*;
-use super::render_helpers::*;
-use super::*;
-use super::layout::*;
-use super::draw::*;
-use l2_kingdom::tables::{
-    HEALTH_BAND_NAMES, JOB_IDLE_TOWNSFOLK, RATION_LEVEL_COUNT, RATION_NAMES,
-};
-use l2_view::chrome::{self, misc_cty, system};
-use l2_view::{text, Canvas};
-use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen, TRAILING};
+use l2_kingdom::tables::JOB_IDLE_TOWNSFOLK;
+use l2_view::chrome::misc_cty;
+use l2_view::Canvas;
+use crate::input::Rect;
+use crate::screen::Ctx;
 use crate::widget;
 
 /// **The county strip: what `CountyStrip_Draw` (`0x0040F7D3`) puts in the

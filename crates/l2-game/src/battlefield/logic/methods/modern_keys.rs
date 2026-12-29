@@ -3,19 +3,8 @@
 //! a list of the seat's men (fighter indices): presentation, never sent, `figure.selected` never written.
 //! Every order is one canonical [`BattleOp::Command`].
 
-#![allow(unused_imports)]
-use super::*;
-use super::view::*;
-use super::commands::*;
-use super::field::*;
-use super::groups::*;
 use super::super::*;
-use super::super::view::*;
-use tests::*;
-use l2_sim::runner::{BattleRunner, Conclusion, Formation};
-use l2_sim::terrain::DIM;
-use crate::game::BattleControls;
-use crate::input::{Key, Rect};
+use crate::input::Key;
 
 /// Shift + digit on a US layout: what the window reports for `1` … `9`. `[I]`; rebinding is P5.
 const SHIFTED_DIGITS: &str = "!@#$%^&*(";

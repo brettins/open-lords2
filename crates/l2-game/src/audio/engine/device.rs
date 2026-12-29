@@ -1,17 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::engine::*;
-use super::*;
-use super::director::*;
-use super::events::*;
-use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use mixer::Mixer;
 use recover::{Backend, Fault};
-use track::{BattleCycle, BattleKind, Music};
-use wav::Sound;
 
 pub(super) fn start_device(mixer: Arc<Mutex<Mixer>>, fault: Fault) -> Result<(cpal::Stream, u32), String> {
     let host = cpal::default_host();

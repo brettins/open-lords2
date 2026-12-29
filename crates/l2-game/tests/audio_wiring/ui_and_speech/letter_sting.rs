@@ -1,10 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
 use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
 use l2_game::message;
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::Game;
 
 /// Each file first heard, with its tick (1-based); `heard()` is a set.
 fn listen(rec: message::Record, lord: u8, ticks: usize) -> Vec<(usize, String)> {

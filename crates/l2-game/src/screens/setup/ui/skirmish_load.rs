@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use l2_formats::battles::BattleText;
 use l2_formats::skr::{Side, MAP_COUNT};

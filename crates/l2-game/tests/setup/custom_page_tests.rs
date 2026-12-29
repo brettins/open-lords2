@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use l2_game::screens::setup::{MAP_LIST_ROW, MAP_LIST_X, MAP_LIST_Y};
 

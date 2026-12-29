@@ -1,21 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::navigation::*;
-use super::conquest::*;
-use super::font_part::*;
-use super::glyph::*;
-use std::path::PathBuf;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId};
-use l2_game::screens::county::Panel;
-use l2_game::screens::conquest::ConquestScreen;
-use l2_game::screens::setup::{self, SetupPage};
-use l2_game::screens::court::CourtScreen;
-use l2_game::screens::ratings::RatingsScreen;
-use l2_game::shell::{font, Eng, FRONT_END_GROUP};
-use l2_game::Game;
-use l2_view::Canvas;
+use l2_game::screens::setup;
+use l2_game::shell::FRONT_END_GROUP;
 
 
 #[test]
@@ -146,6 +131,12 @@ fn l2_eng_says_what_every_screen_in_the_table_claims_it_says() {
         (noun::IRON, "Tonne", "Tonnes"),
         (noun::STONE, "Tonne", "Tonnes"),
         (noun::WOOD, "Tonne", "Tonnes"),
+        (noun::PIKE, "Pike", "Pikes"),
+        (noun::BOW, "Bow", "Bows"),
+        (noun::MACE, "Mace", "Maces"),
+        (noun::CROSSBOW, "Crossbow", "Crossbows"),
+        (noun::SWORD, "Sword", "Swords"),
+        (noun::ARMOUR, "Armour", "Armour"),
         (noun::WORKER, "Farmer", "Farmers"),
         (noun::BUILDER, "Builder", "Builders"),
         (noun::TROOP, "Peasant", "Peasants"),

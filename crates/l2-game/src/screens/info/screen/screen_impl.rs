@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::methods::*;
-use super::*;
-use super::types::*;
-use super::constants::*;
-use super::painters::*;
 use l2_kingdom::conquest::LeftCastle;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
+use crate::shell::{font, Pen};
 
 impl Screen for InfoScreen {
     fn id(&self) -> ScreenId {

@@ -1,11 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::*;
-use super::merchant::*;
-use l2_kingdom::trade::{self, Good, Order, Quote, Refusal};
+use l2_kingdom::trade::{self, Good, Quote, Refusal};
 use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+use crate::input::Event;
+use crate::press::Press;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::county::draw::happiness_delta;
 use crate::shell::{self, font, noun, Pen};

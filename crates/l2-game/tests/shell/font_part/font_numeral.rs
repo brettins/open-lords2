@@ -1,26 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::glyph_map::*;
-use super::descenders::*;
-use super::baseline::*;
-use super::preload::*;
-use super::measure::*;
-use super::*;
-use super::navigation::*;
-use super::conquest::*;
-use super::eng_part::*;
-use super::glyph::*;
-use std::path::PathBuf;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId};
-use l2_game::screens::county::Panel;
-use l2_game::screens::conquest::ConquestScreen;
-use l2_game::screens::setup::{self, SetupPage};
-use l2_game::screens::court::CourtScreen;
-use l2_game::screens::ratings::RatingsScreen;
-use l2_game::shell::{font, Eng};
-use l2_game::Game;
+use l2_game::shell::font;
 use l2_view::Canvas;
 
 /// **`Font_10.pl8` is a numeral face in a full font's layout, read through the

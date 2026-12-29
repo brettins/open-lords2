@@ -1,13 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screen::*;
-use super::tests::*;
 use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::saves::{self, Entry};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::press::Widget;
+use crate::saves;
 
 /// **`g_saveLoadWidgets` as a table, and all four records are kind 4** —
 /// `node tools/oracle/kinds.js` files `FUN_004342F3`, `SaveLoad_Cancel` and

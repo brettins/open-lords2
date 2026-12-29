@@ -1,16 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::dismissal_and_timing::*;
-use super::prompts_and_alliances::*;
-use super::outcomes_and_obituaries::*;
-use super::posting_and_sync::*;
-use super::painting_and_layout::*;
-use l2_game::game::Assets;
-use l2_game::input::Event;
-use l2_game::message::{self, category, Prompt, Record};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::Game;
-use l2_kingdom::victory::Outcome;
+use l2_game::screen::ScreenId;
 
 /// **A battle swallows its own letters.** `Msg_Pump` (`0x00472E46`) opens with
 #[test]

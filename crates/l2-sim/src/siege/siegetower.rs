@@ -1,9 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::castle::*;
-use super::damage::*;
-use super::drawbridge::*;
-use super::moat::*;
 use crate::terrain::{Battlefield, Cell, DIM};
 
 /// The four orthogonal neighbours of a cell, clipped at the field edge — the

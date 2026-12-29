@@ -1,12 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
 
 use l2_view::chrome::system;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+use crate::input::Event;
+use crate::press::Press;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use l2_kingdom::Kingdom;
 use crate::shell::{font, Face, Pen};
 
 impl SuppliesScreen {

@@ -1,11 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::clock::*;
-use screens::*;
 use l2_view::Canvas;
 use crate::game::Game;
-use crate::screen::{Ctx, ScreenId};
-use crate::shell::{font, Pen};
+use crate::screen::Ctx;
+use crate::shell::Pen;
 
 pub fn shown(game: &Game) -> Option<i32> {
     let ended = crate::turn::players_turn_ended(game) || game.turn_clock.end_turn_pending();

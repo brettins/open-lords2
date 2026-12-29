@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::damage::*;
-use super::drawbridge::*;
-use super::moat::*;
-use super::siegetower::*;
 use crate::terrain::{Battlefield, Cell, DIM};
 
 pub fn approach_score_at_build(field: &Battlefield) -> i32 {
@@ -256,7 +251,7 @@ pub fn frames_with_code(level: u8, want: u8) -> Vec<u8> {
 ///   position; which one the original's raster picks is the raster's. `[I]`
 ///   on the cycling, `[V]` on the set.
 fn paint_our_castle(cells: &mut [Cell], level: u8) {
-    use crate::terrain::{tileset, Lfsr};
+    use crate::terrain::Lfsr;
 
     let wall = frames_with_code(level, code::WALL);
     let keep = frames_with_code(level, code::KEEP);

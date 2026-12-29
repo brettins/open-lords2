@@ -1,13 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::conquest_part::*;
-use super::realm::*;
 use l2_formats::save::Save;
 use l2_game::engagement::{self, Answer, Resolution};
 use l2_kingdom::conquest::{self, Attack};
 use l2_kingdom::kingdom::Kingdom;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM};
-use l2_kingdom::unit::{TroopType, Unit, UnitKind, TROOP_TYPES};
 
 /// The player declined the field — which is the autocalc, `FUN_0043B622` — and
 /// lost. This runs the same path and compares every number the last save holds.

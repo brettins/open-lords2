@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::oil_and_rampart_tests::*;
-use super::wood_and_proving_tests::*;
-use super::*;
-use crate::cue::Cues;
-use crate::fire::{SURFACE_BRIDGE, SURFACE_BURNING, SURFACE_WOODLAND, SURFACE_WOOD_BURNING, SURFACE_WOOD_CATCHING};
+use crate::fire::{SURFACE_BRIDGE, SURFACE_BURNING};
 use crate::proving;
 use crate::terrain::flag;
 

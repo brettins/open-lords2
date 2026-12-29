@@ -1,16 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::cries::*;
-use super::determinism::*;
-use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-use l2_game::audio::{self, names, Audio, Request, TroopCries};
-use l2_game::battlefield::{self as bf, cry, Cry, LiveBattle};
-use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::Game;
-use l2_sim::runner::{Army, BattleRunner};
+use l2_game::audio::{self, Audio, Request, TroopCries};
 use l2_sim::{Cues, Troop, SIDE_A, SIDE_B};
 
 #[test]

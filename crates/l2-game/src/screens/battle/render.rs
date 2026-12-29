@@ -1,19 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::prompt::*;
-use super::result::*;
-use super::tests_part::*;
-use l2_kingdom::battle::Outcome;
 use l2_kingdom::unit::ALL_TROOP_TYPES;
-use l2_view::chrome::system;
-use l2_view::{text, Canvas};
-use crate::engagement::{Answer, Roster};
-use crate::input::{Event, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use l2_view::Canvas;
+use crate::engagement::Roster;
+use crate::screen::Ctx;
 use crate::screens::county::county_name;
 use crate::shell::{self, font, noun, Pen};
-use crate::turn::{self, Question, TurnStep};
 
 /// What to write over a side. The original draws a lord's name from
 /// `g_playerNames`, and `L2.eng` group 99 — *"The people."* — for an ownerless

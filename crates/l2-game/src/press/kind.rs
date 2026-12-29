@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::press::*;
-use crate::input::{Event, Rect};
+use crate::input::Rect;
 
 /// **The kind byte at `+0x0F` of the original's 24-byte input record, as a
 /// type.**

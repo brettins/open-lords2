@@ -1,17 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
-use super::military::*;
 use l2_kingdom::phase::Phase;
-use l2_kingdom::realm::AI_STEP_DONE;
 use l2_kingdom::tables::Tables;
 use l2_game::turn;
-use l2_game::Game;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::units_tick::Contact;
-use l2_kingdom::merchant::MerchantRoutes;
-use l2_kingdom::unit::{Unit, UnitKind};
 
 #[test]
 fn a_turn_walks_the_whole_phase_machine_and_runs_the_season_once() {

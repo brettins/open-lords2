@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::layout::*;
-use super::queue::*;
-use l2_kingdom::diplomacy::Letter;
-use l2_kingdom::victory::{self, Ending, Outcome, OutcomeStep};
-use crate::game::Game;
 
 #[cfg(test)]
 mod tests {

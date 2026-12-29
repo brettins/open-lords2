@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
-use super::*;
 
 impl Screen for MapScreen {
     fn id(&self) -> ScreenId {

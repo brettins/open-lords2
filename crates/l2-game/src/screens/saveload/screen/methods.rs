@@ -1,15 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screen_impl::*;
-use super::*;
-use super::helpers::*;
-use super::tests::*;
-use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+use crate::input::{Event, Rect};
+use crate::press::Press;
 use crate::saves::{self, Entry};
-use crate::screen::{Ctx, Landing, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::screen::{Ctx, Landing, Transition};
+use crate::shell::font;
 
 impl SaveLoadScreen {
     pub fn new(mode: Mode) -> SaveLoadScreen {

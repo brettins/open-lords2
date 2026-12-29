@@ -1,14 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::constants::*;
-use super::screen::*;
-use super::painters::*;
-use l2_kingdom::conquest::LeftCastle;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
+use crate::input::Rect;
 
 /// What the right click resolved to. **Part of the screen's identity**, because
 /// the original keeps it in `g_pickedTileUnit`/`DAT_0056795C` and picks the

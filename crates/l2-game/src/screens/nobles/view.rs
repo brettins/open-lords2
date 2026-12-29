@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::types::*;
 use l2_view::Canvas;
-use l2_kingdom::realm::Realm;
-use l2_kingdom::tables::SCORE_INPUT_CASTLES;
-use crate::input::{Event, Key, Rect};
+use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, Pen};
 

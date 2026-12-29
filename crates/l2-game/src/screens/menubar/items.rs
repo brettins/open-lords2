@@ -1,13 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::dropdown::*;
-use super::render::*;
-use super::tests_part::*;
-use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use l2_view::text;
+use crate::input::Rect;
+use crate::screen::Ctx;
 use crate::screens::options::Page;
-use crate::screens::saveload::Mode;
 use crate::shell::font;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

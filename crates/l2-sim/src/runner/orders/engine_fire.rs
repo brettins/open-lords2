@@ -1,5 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
 use super::super::*;
 
 impl BattleRunner {

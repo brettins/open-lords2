@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::track_tests::*;
-use super::format_tests::*;
-use std::path::{Path, PathBuf};
-use l2_game::audio::{names, track, wav};
+use l2_game::audio::names;
 
 #[test]
 fn the_two_sample_banks_ship_apart_from_the_hole_in_both() {

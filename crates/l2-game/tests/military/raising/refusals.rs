@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 /// An empty rack is inert. `FUN_004358B0`'s guard is `basket[id].available > 0`

@@ -1,12 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::constants::*;
-use super::tests_part::*;
 use l2_kingdom::industry::{self, CastleRefusal};
 use l2_view::chrome::system;
 use l2_view::{text, Canvas};
-use crate::press::{Press, Widget};
-use crate::input::{Event, Key, Rect};
+use crate::press::Press;
+use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{self, font, noun, Pen};
 

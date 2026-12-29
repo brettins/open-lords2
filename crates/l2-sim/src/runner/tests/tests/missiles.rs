@@ -1,10 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::outcome::*;
-use super::deploy::*;
-use super::ai_runs::*;
 use super::super::*;
-use crate::ai::Action;
 
 pub(super) fn firing_line(shooter: Troop, target: Troop, gap: u8) -> BattleRunner {
     let mut r = BattleRunner::empty(blank_field(), DEFAULT_SEED);

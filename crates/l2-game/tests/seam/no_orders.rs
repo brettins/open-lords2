@@ -1,14 +1,9 @@
-#![allow(unused_imports)]
-use super::*;
-use super::battle::*;
-use super::conquest_part::*;
-use super::realm::*;
 use l2_formats::save::Save;
-use l2_game::engagement::{self, Answer, Resolution};
+use l2_game::engagement;
 use l2_kingdom::kingdom::Kingdom;
 use l2_kingdom::map::{flags, CampaignMap, MAP_DIM};
-use l2_kingdom::unit::{TroopType, Unit, UnitKind, TROOP_TYPES};
-use l2_sim::{Troop, SIDE_A, SIDE_B};
+use l2_kingdom::unit::{Unit, UnitKind, TROOP_TYPES};
+use l2_sim::Troop;
 
 /// County 1 of `noorders-start.sav` — neutral, and the one the two 2026-09-17
 /// pairs are both fought over.

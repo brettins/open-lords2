@@ -1,11 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::ignite_part::*;
-use super::woodland::*;
-use super::tests_part::*;
 use crate::figure::{Figure, State};
-use crate::missile::{Missile, Missiles, CLASS_FIRE, CLASS_OIL, SUB_CELL};
-use crate::terrain::{Battlefield, DIM};
 
 /// **A man stands in fire** — `BattleMan_BurnTick` (`0x0049459A`), one frame.
 ///

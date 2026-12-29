@@ -1,14 +1,9 @@
-
 mod thinking;
-pub use thinking::*;
 mod marching;
-pub use marching::*;
 mod siege;
-pub use siege::*;
 mod reform;
 mod dead_archer;
 mod siege_wall_search;
-pub use reform::*;
 
 use super::*;
 use crate::figure::{SIDE_A, SIDE_B};

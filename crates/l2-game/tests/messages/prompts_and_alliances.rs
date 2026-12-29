@@ -1,16 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::dismissal_and_timing::*;
-use super::outcomes_and_obituaries::*;
-use super::posting_and_sync::*;
-use super::painting_and_layout::*;
-use super::battle_drain::*;
-use l2_game::game::Assets;
 use l2_game::input::Event;
-use l2_game::message::{self, category, Prompt, Record};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::Game;
-use l2_kingdom::victory::Outcome;
+use l2_game::message::{category, Prompt, Record};
+use l2_game::screen::ScreenId;
 
 pub(crate) fn alliance_offer(from: u8) -> Record {
     Record {

@@ -1,18 +1,7 @@
-#![allow(unused_imports)]
-use super::*;
-use super::picture_comparison::*;
-use super::cell_selection::*;
-use super::*;
-use super::tables_and_sheets::*;
-use l2_game::battlefield::LiveBattle;
-use l2_game::game::Assets;
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::Game;
 use l2_sim::runner::{Army, BattleRunner};
-use l2_sim::siege::{code, frames_with_code, STRUCTURE_STONE, STRUCTURE_WOOD};
-use l2_sim::terrain::{tileset, DIM};
+use l2_sim::terrain::DIM;
 use l2_sim::Troop;
-use l2_view::scene::{self, Ground};
+use l2_view::scene;
 use l2_view::Canvas;
 
 /// **The keep flies the garrison's banner** — `BattleBanner_Draw`

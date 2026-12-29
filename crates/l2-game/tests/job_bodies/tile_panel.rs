@@ -1,20 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::job_popups::*;
-use super::events_and_letters::*;
 use l2_game::game::Assets;
-use l2_game::message::category;
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId};
-use l2_game::screens::job::JobScreen;
-use l2_game::shell::font::{Font, Style};
+use l2_game::screen::{Ctx, Screen};
 use l2_game::{scenario, Game};
-use l2_kingdom::event::{EventKind, RealmPurse};
-use l2_kingdom::field::FieldType;
 use l2_kingdom::kingdom::Kingdom;
 use l2_kingdom::tables::{
-    Commodity, Season, Tables, Weather, JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING,
-    JOB_FIELD_RECLAMATION, JOB_GRAIN_FARMING, JOB_IRON_MINING, JOB_STONE_QUARRYING,
-    JOB_WOOD_CUTTING,
+    Tables, Weather, JOB_CASTLE_BUILDING,
 };
 use l2_mods::Platform;
 use l2_view::Canvas;

@@ -1,10 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
 use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
 use l2_game::scenario;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_kingdom::tables::Tables;

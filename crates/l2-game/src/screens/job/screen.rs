@@ -1,19 +1,17 @@
-#![allow(unused_imports)]
 use super::*;
 use super::common::*;
 use super::blacksmith_part::*;
 use super::bodies::*;
 use super::castle::*;
-use l2_kingdom::county::County;
 use l2_kingdom::tables::{
-    Commodity, Tables, JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING, JOB_COUNT, JOB_FIELD_RECLAMATION,
+    JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING, JOB_COUNT, JOB_FIELD_RECLAMATION,
     JOB_GRAIN_FARMING, JOB_IRON_MINING, JOB_NAMES, JOB_STONE_QUARRYING, JOB_WOOD_CUTTING,
 };
 use l2_view::chrome::system;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Dirty, Screen, ScreenId, Transition};
-use crate::shell::{count_noun, font, noun, Face, Pen};
+use crate::shell::{count_noun, noun, Pen};
 
 
 impl JobScreen {

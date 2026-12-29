@@ -1,11 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::thinking::*;
-use super::siege::*;
-use super::reform::*;
 use super::super::*;
-use crate::figure::{SIDE_A, SIDE_B};
-use crate::unit::CATEGORY_OF_TROOP;
 
 #[test]
 fn an_aggressive_foot_unit_marches_for_ten_thinks_and_then_charges() {

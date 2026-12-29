@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::player_name::*;
-use l2_view::Canvas;
-use crate::input::{Event, Key};
 
 #[cfg(test)]
 mod tests {

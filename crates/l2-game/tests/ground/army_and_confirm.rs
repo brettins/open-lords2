@@ -1,13 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::pinned_part::*;
-use super::diplomacy_part::*;
-use l2_formats::pl8::DecodedFrame;
 use l2_game::game::Assets;
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::{battlefield, diplomacy, divide};
-use l2_game::Game;
-use l2_view::chrome::panels;
+use l2_game::screen::ScreenId;
+use l2_game::screens::battlefield;
 use l2_view::sheet::Sheet;
 use l2_view::Canvas;
 

@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::castle::*;
-use super::damage::*;
-use super::moat::*;
-use super::siegetower::*;
-use crate::terrain::{Battlefield, Cell, DIM};
+use crate::terrain::{Battlefield, DIM};
 
 /// **Lower the drawbridge** — `FUN_00496B9F` (`0x00496B9F`), the whole of it.
 ///

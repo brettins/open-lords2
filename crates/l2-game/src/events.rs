@@ -1,23 +1,16 @@
-#![allow(unused_imports)]
 use super::*;
-use super::app_frame::*;
 use super::app::*;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use l2_game::audio::Audio;
-use l2_game::game::Assets;
-use l2_game::input::{window, Event as GameEvent};
+use l2_game::input::Event as GameEvent;
 use l2_game::screen::repaint::Paint;
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::setup::SetupPage;
-use l2_game::{scenario, Game};
-use l2_view::Canvas;
+use l2_game::screen::Ctx;
 use pixels::{Pixels, SurfaceTexture};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::keyboard::{Key as WinitKey, NamedKey};
-use winit::window::{Cursor, CursorIcon, CustomCursor, Window, WindowId};
+use winit::window::{Window, WindowId};
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {

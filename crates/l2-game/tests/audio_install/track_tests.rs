@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::voice_tests::*;
-use super::format_tests::*;
-use std::path::{Path, PathBuf};
-use l2_game::audio::{names, track, wav};
+use l2_game::audio::{track, wav};
 
 #[test]
 fn every_track_the_ladder_can_choose_is_in_the_install() {

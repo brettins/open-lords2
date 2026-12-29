@@ -1,14 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::ui_and_speech::*;
-use super::audio_controls_and_feedback::*;
-use l2_game::audio::{self, Audio, Scene};
-use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::message;
+use l2_game::audio::{self, Scene};
+use l2_game::screen::{Machine, ScreenId};
 use l2_game::screens::setup::SetupPage;
-use l2_game::Game;
 
 #[test]
 fn the_root_is_the_one_the_application_starts_on() {

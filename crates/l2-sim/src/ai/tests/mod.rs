@@ -1,12 +1,11 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::world::*;
-use super::handlers::*;
+#[cfg(test)]
 use crate::figure::{Figure, State};
+#[cfg(test)]
 use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::Pcg32;
+#[cfg(test)]
+use crate::unit::{Units, REFORM_INTERVAL};
 
 #[cfg(test)]
 mod tests;
-

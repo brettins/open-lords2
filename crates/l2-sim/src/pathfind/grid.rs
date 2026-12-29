@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::search_part::*;
-use super::tests_part::*;
 use crate::siege::{FLAG_DRAWBRIDGE, FLAG_WALL, SURFACE_BAILEY};
 use crate::terrain::Cell;
 

@@ -1,16 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
-use super::behavior::*;
 use super::battle::*;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
+use l2_game::input::Rect;
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::county::Panel;
-use l2_game::screens::options::{self, Setting};
 use l2_game::shell::Pen;
 use l2_game::tooltip::{self, Shown, Sidebar};
 use l2_game::Game;
-use l2_kingdom::unit::{TroopType, Unit, UnitKind};
 use l2_view::Canvas;
 
 

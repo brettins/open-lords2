@@ -1,12 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
 
 use l2_view::chrome::system;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+use crate::input::Rect;
+use crate::press::Press;
 use crate::message::{self, category, Prompt, Record, Shape};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screen::Ctx;
 use crate::shell::{self, font, noun, Pen};
 
 pub(crate) use crate::screens::county::county_name;

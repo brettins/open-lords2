@@ -1,9 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
 
 use crate::facing::facing_from_delta;
 use crate::figure::Figure;
-use crate::troop::Troop;
 
 /// **Launch one missile.** `Missile_Spawn` (`0x0046E767`) writes geometry only;
 /// everything else is written by the caller through `g_lastMissile`, which is

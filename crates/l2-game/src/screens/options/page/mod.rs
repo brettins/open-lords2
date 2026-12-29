@@ -1,18 +1,11 @@
-#![allow(unused_imports)]
-
 mod handlers;
 pub use handlers::*;
 
 use super::*;
 use super::words::*;
-use super::screen::*;
 use l2_view::chrome::system;
-use l2_view::Canvas;
-use crate::game::PRESENTATION;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Kind, Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::input::Rect;
+use crate::press::{Kind, Widget};
 
 /// `L2.eng` group 50 — *"Advanced options."* and its four rows. **Verified
 /// against the words**, not against the indices existing: index 0 is

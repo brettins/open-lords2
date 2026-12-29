@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::grid::*;
-use super::tests_part::*;
 
 
 pub fn search(grid: &Grid, start: Pos, dest: Pos) -> Search {

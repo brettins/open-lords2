@@ -1,11 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
 use super::screen::*;
-use super::machine_struct::*;
-use machine::*;
-use l2_view::Canvas;
 use crate::game::{Assets, Game};
-use crate::input::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScreenId {

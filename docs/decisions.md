@@ -13862,8 +13862,8 @@ He starts no fight: state 5 does not look for an enemy beside him. The enemy's o
 Modern, ours `[I]`: a `Standing` man counts as arrived, so a queued order is taken; he may be sent at the keep's flag if no enemy is beside him; and a melee unit whose charge has run out, with a living enemy man near, charges again, also while some of its men fight an engine (B340 fixed). Without that, two such units side by side stood until a new order. With no enemy man left alive a melee unit does not charge: it keeps its order, or, if it had charged, goes to its attack-move point; with none, it stops where it is. A charge would leave its men standing for as long as three engines in one unit were near.
 `Standing` shows most with B277 (on Mop-Up a soldier stops after his first kill) kept, where a chase ends whenever its enemy dies. With B277 fixed it ends only when no enemy man is left.
 One Modern order at a palisade's flag, the 160 armies of `castle_layout/flag_tests.rs`, the mean of the defenders left when the flag falls (0 when it never does), before and now, both with #492 (a man ordered away from an enemy takes his first step):
-- B277 fixed, as in Enhanced: 88.4 and 88.4; with a ram 90.3 and 90.3.
-- B277 kept: 88.3 and 89.4; with a ram 89.6 and 92.5. Armies counted 0 went from 10 to 6, and with a ram from 7 to 6.
+- B277 fixed: 88.4 and 88.4; with a ram 90.3 and 90.3.
+- B277 kept, as in Classic and Enhanced: 88.3 and 89.4; with a ram 89.6 and 92.5. Armies counted 0 went from 10 to 6, and with a ram from 7 to 6.
 Tests: `orders/tests_chase.rs`, `movement/tests_swap_arm.rs`, `modern_order_tests.rs`, `modern_split_tests.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**

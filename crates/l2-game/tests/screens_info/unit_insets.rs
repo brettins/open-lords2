@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use common::*;
 
 /// UnitPanel_Draw 0x0041B19D, R = 0xF for all three:
 /// kinds 3, 2 `Ui_DrawInsetRect(0x20, R*0x10+0x38, 400, (0x18-R)*0x10)`,

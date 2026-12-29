@@ -1,13 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::constants::*;
-use super::tests_part::*;
 use l2_kingdom::divide::{SplitBasket, SplitInto, SplitRefusal};
 use l2_kingdom::unit::{ALL_TROOP_TYPES, TroopType};
 use l2_view::chrome::system;
 use l2_view::{text, Canvas};
-use crate::press::{Press, Widget};
-use crate::input::{Event, Key, Rect};
+use crate::press::Press;
+use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::shell::{font, noun, Face, Pen};
 

@@ -1,17 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::rack::*;
-use super::animation::*;
-use super::screenshots::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
+use l2_game::input::Rect;
 use l2_game::scenario;
-use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::armoury;
-use l2_game::Game;
-use l2_kingdom::tables::{Tables, WEAPON_TYPE_COUNT};
-use l2_view::Canvas;
+use l2_kingdom::tables::Tables;
 
 #[test]
 fn the_hit_map_names_six_weapons_and_the_stray_cells_are_refused() {

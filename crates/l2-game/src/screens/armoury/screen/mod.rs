@@ -1,5 +1,3 @@
-#![allow(unused_imports)]
-
 mod render;
 pub use render::*;
 mod armoury;
@@ -8,16 +6,7 @@ mod rack;
 pub use rack::*;
 
 use super::*;
-use super::walker::*;
-use super::tests::*;
-use l2_kingdom::levy::{self, LevyRefusal};
-use l2_kingdom::tables::WEAPON_TYPE_COUNT;
-use l2_kingdom::unit::TroopType;
-use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
-use crate::widget;
+use l2_kingdom::levy::LevyRefusal;
 use l2_view::pulses::Pulse;
 
 /// **The armoury reads two of `Tick_Pulses`' (`0x004BBC80`) pulses**: the 20 ms

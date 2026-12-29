@@ -1,7 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::roundtrip::*;
-
 use l2_formats::save::Save;
 use l2_game::save;
 use l2_game::Game;

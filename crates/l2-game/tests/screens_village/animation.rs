@@ -1,20 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::render::*;
-use super::interaction::*;
-use common::*;
-use l2_game::input::Event;
-use l2_game::input::Key;
 use l2_game::screen::Ctx;
-use l2_game::screen::Machine;
-use l2_game::screen::ScreenId;
-use l2_game::screen::Transition;
-use l2_game::screens::map;
-use l2_game::screens::village::{self as village_screen};
 use l2_game::screens::village::VillageScreen;
-use l2_view::chrome;
 use l2_view::village;
-use l2_view::Canvas;
 
 /// `Village_Animate` (`0x00412421`) draws six overlays and the sixth is the
 /// only read of `villani1.pl8` in the whole executable — a file this project
