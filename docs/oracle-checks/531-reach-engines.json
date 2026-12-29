@@ -1,6 +1,6 @@
 {
- "reviewed": "2eb9a0a4536658afe0a6391c325461aeefa814b8",
- "date": "2026-12-28",
+ "reviewed": "e4b1220d3c8d2d77bbe02394fd26a0e5130328a3",
+ "date": "2026-12-29",
  "behaviours": [
   {
    "file": "crates/l2-sim/src/runner/movement/movement.rs",
@@ -46,7 +46,7 @@
   },
   {
    "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
-   "line": 156,
+   "line": 157,
    "address": "0x00471F45",
    "verdict": "departure",
    "note": "[D] C354: fixed, an engine he may reach is left unmarked; reproduced: unchanged"
@@ -60,10 +60,24 @@
   },
   {
    "file": "crates/l2-sim/src/runner/orders/movement.rs",
-   "line": 314,
+   "line": 288,
    "address": "0x004832EA",
    "verdict": "departure",
-   "note": "[D] C354: fixed, an idle man meets an engine; state 5 never reaches BattleMan_Step"
+   "note": "[D] C354: fixed, an idle man meets an engine; state 5 never reaches BattleMan_Step. Reproduced: he does not. +0x18D is no longer a term here, enemy_to_meet tests it first"
+  },
+  {
+   "file": "crates/l2-sim/src/runner/movement/movement.rs",
+   "line": 338,
+   "address": "0x004972F9",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-sim/src/runner/orders/movement.rs",
+   "line": 306,
+   "address": "0x0048F1DD",
+   "verdict": "departure",
+   "note": "[D] #527: both units join for an enemy already in state 4 too (00480000.c:6489); C354 fixed: neither joins over an engine"
   },
   {
    "file": "crates/l2-sim/src/runner/orders/targeting.rs",
