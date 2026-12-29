@@ -148,3 +148,35 @@ fn a_battle_hands_its_rally_request_to_the_campaign() {
     conclude_fight(&mut k, a, d, r);
     assert_eq!(k.campaign.ai_rally, (true, 12, 34));
 }
+
+/// `UnitOrder_FieldFoot` (`0x0048ACD2`, `00480000.c:4370`) and `UnitOrder_FieldMelee` (`0x0048B02B`, `:4459`): `g_season & 1`
+/// sends every unit to one point, else two by turns. Ablations: `season` in `open_fight`; `runner.ai.season` in `deploy_prepared`.
+#[test]
+fn the_season_says_whether_the_computers_units_march_to_one_point() {
+    use l2_sim::ai::Action;
+    for (season, points) in [(1, 1), (2, 2), (3, 1), (4, 2)] {
+        let (mut k, a, d) = two_armies();
+        k.season = season;
+        let unit = k.campaign.units.get_mut(a).unwrap();
+        unit.troops[TroopType::Peasant.index()] = 200;
+        unit.men = 300;
+        // `Battle_UpdateStrengthAdvantage` weighs the computer's men against a player's.
+        k.campaign.units.get_mut(d).unwrap().owner_is_human = true;
+        let mut r = begin_fight(&mut k, a, d, None, 7).unwrap();
+        let mut ends = std::collections::BTreeSet::new();
+        for _ in 0..1_500 {
+            r.run(1);
+            ends.extend(r.ai.last_action.iter().filter_map(|a| if let Action::ToEnemyEnd(p) = a { Some(*p) } else { None }));
+        }
+        assert_eq!(ends.len(), points, "season {season}: {ends:?}");
+    }
+}
+
+/// A skirmish reads the last campaign's `g_season`, 0 before any (`.bss`). Ablation: `season` in `skirmish_session`.
+#[test]
+fn a_skirmish_reads_the_last_campaigns_season() {
+    let mut game = crate::Game::new(2);
+    assert_eq!(crate::setup::skirmish_session(&game).season, 0);
+    game.kingdom.season = 3;
+    assert_eq!(crate::setup::skirmish_session(&game).season, 3);
+}

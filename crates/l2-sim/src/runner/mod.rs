@@ -252,7 +252,9 @@ pub struct Session {
     pub markers: crate::terrain::MarkerTables,
     /// `(&DAT_00553080)[DAT_005653f8]` (00480000.c:4393); `None` keeps [`crate::ai::Ai`]'s.
     pub engagement_budget: Option<u8>,
-    /// A loaded skirmish keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545.
+    /// `g_season` (`0x0057C934`), for `UnitOrder_FieldFoot` (`0x0048ACD2`): `.bss`, so 0 in a skirmish before any campaign [V]. #553
+    pub season: u8,
+    /// A loaded battle keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545, #553
     pub resumed: bool,
 }
 

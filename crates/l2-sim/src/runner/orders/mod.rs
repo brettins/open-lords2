@@ -11,6 +11,8 @@ mod tests_leave;
 #[cfg(test)]
 mod tests_idle;
 #[cfg(test)]
+mod tests_beside;
+#[cfg(test)]
 mod tests_engine_fire;
 
 

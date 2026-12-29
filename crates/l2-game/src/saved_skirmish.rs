@@ -15,7 +15,7 @@ use l2_sim::{Battlefield, CastleTables, SIDE_A, SIDE_B};
 
 use crate::battlefield::LiveBattle;
 use crate::game::Game;
-use crate::saved_battle::{lay_over, saved_playlist, saved_selectors, ARMY_A, ARMY_B, BATTLE_PHASE, CHOICE_OWNER, IS_SIEGE};
+use crate::saved_battle::{keep_ai, lay_over, saved_playlist, saved_selectors, ARMY_A, ARMY_B, BATTLE_PHASE, CHOICE_OWNER, IS_SIEGE};
 use crate::scenario::{Error, SEED};
 use crate::screens::ratings::Snapshot;
 use crate::screens::setup::skirmish::muster;
@@ -31,13 +31,6 @@ const FOE: u32 = 0x0056_D5CC;
 /// `DAT_00544050` and `g_rallyWaypoints`, blocks 90 and 91: `(x, y)` pairs of `i32`.
 const ENEMY_END: u32 = 0x0054_4050;
 const RALLY_POINTS: u32 = 0x0052_2D30;
-
-/// `g_aiCommitCounter`, `g_aiRallyX`, `g_aiRallyY`, `g_aiRallyRequest`, `g_aiEngagementCount`: blocks 186 to 189, 192.
-const COMMITS: u32 = 0x0055_3070;
-const RALLY_X: u32 = 0x0052_2F70;
-const RALLY_Y: u32 = 0x0052_2F74;
-const RALLY_REQUEST: u32 = 0x0056_D89C;
-const ENGAGEMENTS: u32 = 0x0055_3F28;
 
 /// `None` when the save is not of a skirmish in progress: `Game_StartTurnClock` (`0x004976A1`) tests `g_battlePhase == 2`.
 pub fn resume(save: &Save, tables: Tables) -> Result<Option<Game>, Error> {
@@ -77,15 +70,12 @@ pub fn resume(save: &Save, tables: Tables) -> Result<Option<Game>, Error> {
         Muster { troops: &att_troops, owner: att.owner, human: att.owner_is_human, mercenaries: None },
         Muster { troops: &def_troops, owner: def.owner, human: def.owner_is_human, mercenaries: None },
     );
-    let session = l2_sim::Session { resumed: true, ..crate::setup::skirmish_session(&game) };
+    let season = save.globals()?.season as u8;
+    let session = l2_sim::Session { resumed: true, season, ..crate::setup::skirmish_session(&game) };
     let mut runner =
         crate::engagement::begin_skirmish(&mut game, field, castle.as_ref(), SEED, armies, level, session);
-    // Battle_EnterScreen 0x00477C89 resets none of these [V]. C368 names what is not carried.
-    let ai = &mut runner.ai;
-    ai.season = save.globals()?.season as u8;
-    (ai.commit_counter, ai.engagement_count) = (save.i32_at(COMMITS)?, save.i32_at(ENGAGEMENTS)?);
-    ai.rally_request = save.i32_at(RALLY_REQUEST)? != 0;
-    (ai.rally_x, ai.rally_y) = (save.i32_at(RALLY_X)?, save.i32_at(RALLY_Y)?);
+    // C368 names what is not carried.
+    keep_ai(save, &mut runner.ai)?;
     lay_over(save, &mut runner);
 
     // FUN_0042C5AD 0x0042C5AD copied records 1 and 2 to 3 and 4; Battle_WeighArmies 0x0042C64F reads them

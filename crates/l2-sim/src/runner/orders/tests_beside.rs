@@ -1,0 +1,87 @@
+//! `BattleMan_Step` (`0x0048F1DD`) and `BattleMan_StateCloseToAttack` (`0x00484BF9`) with an enemy beside the man (#527).
+
+use crate::figure::{Role, State};
+use crate::runner::movement::{of, place};
+use crate::runner::*;
+use crate::Troop;
+
+/// Each man stands at his cell, his last order's first step taken.
+fn stand(r: &mut BattleRunner, men: &[(usize, u8, u8)]) {
+    for &(i, x, y) in men {
+        place(r, i, x, y);
+        r.fighters[i].target = (x, y);
+        r.fighters[i].just_ordered = false;
+    }
+}
+
+fn state(r: &BattleRunner, i: usize) -> State {
+    r.sim.figures[r.fighters[i].sim].state
+}
+
+/// `00480000.c:6489`: `if (other.state != 4)` holds the enemy's opponent, role and exchange, and his unit's
+/// `BattleUnit_JoinMelee`. Ablations: `engage` for `engage_stepped`, and `true` for `!fighting`, in `step_at_enemy`.
+#[test]
+fn a_second_soldier_does_not_turn_the_enemy_from_the_first() {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1), (Troop::Macemen, 1)], &[(Troop::Pikemen, 2)]);
+    let (first, second, foe) = (of(&r, Troop::Swordsmen), of(&r, Troop::Macemen), of(&r, Troop::Pikemen));
+    let comrade = r.fighters.iter().rposition(|f| f.troop == Troop::Pikemen).unwrap();
+    stand(&mut r, &[(first, 20, 20), (foe, 21, 20), (second, 23, 20), (comrade, 60, 60)]);
+    r.fighters[first].target = (30, 20);
+    r.step_one(first);
+    let (one, two, him) = (r.fighters[first].sim, r.fighters[second].sim, r.fighters[foe].sim);
+    assert_eq!((r.sim.figures[him].opponent, r.sim.figures[him].role), (Some(one), Role::Defending));
+
+    // JoinMelee skips a human unit (`0x0048F079`)
+    let unit = r.unit_of(foe);
+    r.units.get_mut(unit).human = false;
+    r.sim.figures[him].exchange = 3;
+    let far = r.fighters[comrade].sim;
+    r.sim.figures[far].state = State::Idle;
+    place(&mut r, second, 22, 20);
+    r.fighters[second].target = (10, 20);
+    r.step_one(second);
+    assert_eq!((r.sim.figures[two].opponent, r.sim.figures[two].role), (Some(him), Role::Attacking));
+    assert_eq!((r.sim.figures[him].opponent, r.sim.figures[him].exchange), (Some(one), 3));
+    assert_eq!(state(&r, comrade), State::Idle, "his unit is not called in again");
+}
+
+/// An archer in state 17 on `target`, an enemy pikeman beside him at (20, 21).
+fn archer(target: (u8, u8)) -> (BattleRunner, usize, usize) {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Archers, 1)], &[(Troop::Pikemen, 1), (Troop::Peasants, 1)]);
+    let (man, beside, far) = (of(&r, Troop::Archers), of(&r, Troop::Pikemen), of(&r, Troop::Peasants));
+    stand(&mut r, &[(man, 20, 20), (beside, 20, 21), (far, target.0, target.1)]);
+    let (sim, aim) = (r.fighters[man].sim, r.fighters[far].sim);
+    r.sim.figures[sim].state = State::Shooting;
+    r.sim.figures[sim].target = Some(aim);
+    (r, man, beside)
+}
+
+/// `00480000.c:2042-2106` never calls `BattleMan_Step`; the enemy's own step does (`:6476-6498`).
+/// Ablation: `enemy_to_meet` above `close_to_attack_tick` in `step_one`.
+#[test]
+fn an_archer_in_range_shoots_on_until_the_enemy_beside_him_strikes() {
+    let (mut r, man, beside) = archer((30, 20));
+    for _ in 0..200 {
+        r.step_one(man);
+        assert_eq!(state(&r, man), State::Shooting);
+    }
+    assert!(r.sim.cues.loosed(crate::WeaponClass::Bow) + r.sim.cues.closing_loosed(crate::WeaponClass::Bow) > 0);
+    r.fighters[beside].target = (20, 10);
+    r.step_one(beside);
+    assert_eq!((state(&r, man), state(&r, beside)), (State::Melee, State::Melee));
+}
+
+/// Out of range (`00480000.c:2036`) and with no target left (`:2003`) he calls `BattleMan_Step`, which looks (`:6416`).
+/// Ablations: `enemy_to_meet` out of `step_one`; out of `beside` in `close_to_attack_tick`.
+#[test]
+fn an_archer_still_closing_or_without_a_target_turns_on_the_enemy_beside_him() {
+    let (mut closing, man, _) = archer((60, 20));
+    closing.step_one(man);
+    assert_eq!(state(&closing, man), State::Melee);
+
+    let (mut done, man, _) = archer((30, 20));
+    let sim = done.fighters[man].sim;
+    done.sim.figures[sim].target = None;
+    done.step_one(man);
+    assert_eq!(state(&done, man), State::Melee);
+}

@@ -27,6 +27,30 @@ pub fn begin_fight_in(
     seed: u64,
     multiplayer: bool,
 ) -> Option<BattleRunner> {
+    open_fight(kingdom, attacker, defender, castle_level, seed, multiplayer, false)
+}
+
+/// [`begin_fight_in`] for a battle a save was taken in: `battle_selectors` are the saved pair, which
+/// `Battle_EnterScreen` (`0x00477C89`) keeps [V]. #553
+pub(crate) fn resume_fight(
+    kingdom: &mut Kingdom,
+    attacker: usize,
+    defender: usize,
+    castle_level: Option<u8>,
+    seed: u64,
+) -> Option<BattleRunner> {
+    open_fight(kingdom, attacker, defender, castle_level, seed, false, true)
+}
+
+fn open_fight(
+    kingdom: &mut Kingdom,
+    attacker: usize,
+    defender: usize,
+    castle_level: Option<u8>,
+    seed: u64,
+    multiplayer: bool,
+    resumed: bool,
+) -> Option<BattleRunner> {
     let (a_extra, d_extra) = match castle_level {
         Some(level) => (
             l2_kingdom::siege::prepare_besieger(kingdom.campaign.units.get(attacker)?),
@@ -61,7 +85,8 @@ pub fn begin_fight_in(
     let (lane, rally) = kingdom.campaign.battle_selectors;
     let markers = kingdom.campaign.battle_markers;
     let engagement_budget = Some(kingdom.campaign.field_playlist.budget());
-    let session = l2_sim::Session { multiplayer, lane: lane as usize, rally: rally as usize, markers, engagement_budget, resumed: false };
+    let (lane, rally, season) = (lane as usize, rally as usize, kingdom.season);
+    let session = l2_sim::Session { multiplayer, lane, rally, markers, engagement_budget, season, resumed };
     let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
     let ruins = ruins_of(kingdom, besieged);
     let mut runner = match castle_level {

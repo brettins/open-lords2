@@ -302,5 +302,6 @@ pub fn skirmish_session(game: &Game) -> l2_sim::Session {
     let c = &game.kingdom.campaign;
     let (lane, rally) = (usize::from(c.battle_selectors.0), usize::from(c.battle_selectors.1));
     let engagement_budget = Some(c.field_playlist.budget());
-    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, ..l2_sim::Session::default() }
+    let season = game.kingdom.season;
+    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, season, ..l2_sim::Session::default() }
 }
