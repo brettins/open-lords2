@@ -1,0 +1,23 @@
+{ "reviewed": "dd76e1f4583d824f296dfbad88c8354d3847587a",
+  "date": "2026-12-29",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/divide/split_part.rs", "line": 148, "address": "0x00437FD7", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/divide/split_part.rs", "line": 149, "address": "0x00437FD7", "verdict": "departure", "note": "[D] C355, B342 fixed only: the wages are counted after a split; Army_Split never does" },
+    { "file": "crates/l2-kingdom/src/divide/split_part.rs", "line": 152, "address": "0x00437FD7", "verdict": "departure", "note": "[D] C355, B341 fixed only: a split garrison is recounted; Army_Split never does" },
+    { "file": "crates/l2-kingdom/src/battle/campaign.rs", "line": 151, "address": "0x004AD426", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/battle/campaign.rs", "line": 229, "address": "0x004ABA5A", "verdict": "departure", "note": "[D] in the code: the garrison link is dropped, which Defence_Disband does not do" },
+    { "file": "crates/l2-kingdom/src/battle/campaign.rs", "line": 230, "address": "0x004ABA5A", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/battle/campaign.rs", "line": 233, "address": "0x004ABA5A", "verdict": "departure", "note": "[D] C355, B342 fixed only: Army_Destroy where Defence_Disband calls Unit_Free" },
+    { "file": "crates/l2-kingdom/src/unit/army/destroy_part.rs", "line": 38, "address": "0x004AA039", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/unit/army/destroy_part.rs", "line": 47, "address": "0x0046F0A9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/unit/army/wages.rs", "line": 50, "address": "0x004AD426", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/seasonal.rs", "line": 186, "address": "0x0046F0A9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs", "line": 31, "address": "0x00465486", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs", "line": 193, "address": "0x004296B5", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/units_tick/tick/tick/occupied.rs", "line": 78, "address": "0x0046F0A9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 42, "address": "0x0047ED9B", "verdict": "departure", "note": "[D] C357: a new battle starts at surface 0; nothing in the corpus resets the original's" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 276, "address": "0x0047ED9B", "verdict": "departure", "note": "[D] C357, B344 fixed only: the surface is cleared off the field" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 277, "address": "0x0047ED9B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 215, "address": "0x0042FF10", "verdict": "departure", "note": "[D] C356, B343 fixed only: a left release waits for a press on the screen" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 218, "address": "0x0042FF10", "verdict": "match", "note": "" }
+  ] }

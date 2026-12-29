@@ -37,3 +37,12 @@ pub fn refresh_wages(t: &Tables, units: &mut Units, realms: &mut [Realm; MAX_REA
     realms[realm as usize].wages = total;
     total
 }
+
+/// `FUN_004AD426` (`0x004AD426`, `004a0000.c:5540-5552`): [`refresh_wages`] on realms 1 to 5 whose `strength` is not 0. `[V]`
+pub fn refresh_all_wages(t: &Tables, units: &mut Units, realms: &mut [Realm; MAX_REALMS], difficulty: u8) {
+    for id in 1..MAX_REALMS {
+        if realms[id].in_play {
+            refresh_wages(t, units, realms, id as u8, difficulty);
+        }
+    }
+}

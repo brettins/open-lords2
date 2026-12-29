@@ -195,13 +195,11 @@ pub fn build_tick(
 
 /// `Castle_BuildTick` (`0x004508DE`) ends the degraded branch with `castleDegraded = 0;
 /// Labour_ToggleIndustryShare(county, 3, 0)`, after the free garrison is raised (`00450000.c:349-364`). `[V]`
-/// It does not write `+0x1B0`; the switch is cleared too, so it agrees with the share, which
-/// `Industry_ToggleFromMap` assumes. `[I]`
+/// It does not write `+0x1B0`, and neither does `Siege_RecordCastleDamage` (`0x004784CA`). `[V]`
 pub fn finish_castle(county: &mut County) {
     county.castle_degraded = 0;
     county.castle_ruins = Vec::new(); // [D] never read again; it keeps a save small
     crate::labour::toggle_industry_share(county, crate::tables::JOB_CASTLE_BUILDING, false);
-    county.castle_switch = false;
 }
 
 /// `Castle_RaiseFreeGarrison` (`0x004A551B`) — how many archers a finished

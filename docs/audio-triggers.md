@@ -333,9 +333,8 @@ else if (herd && herdEaten == 0 && grainEaten == 0)       Sound_PlayFile("S021_0
 county has a standing herd, and opening the larder took neither a cow nor a
 sack. The game says it by **speaking**, on the frame the panel opens.
 
-Both are fired now. `[I]` that the words are the ones he remembered, and that is
-an oracle request — `docs/oracle-requests.md` §11: somebody
-with the game needs to open a dairy-fed county's ration panel and listen.
+Both are fired now. The words are the ones he remembered: a transcription of
+the clip reads *"All your people are fed by dairy, my lord."* (`docs/oracle-answers.md`).
 
 > **C133's search was for the right condition in the wrong medium**
 > reason it looked exhaustive is that `L2.eng` really is where this game keeps
@@ -424,6 +423,8 @@ So `Director` keeps the previous tick's screen stack and a screen **arriving** i
 the trigger. That is not an approximation of the original's call site; it is the
 same occasion, with the one difference that neither can fire twice for a screen
 you are already on.
+
+The words of the six `S0…` lines are in `docs/oracle-answers.md` *Six sounds*.
 
 | site | on | plays |
 |---|---|---|

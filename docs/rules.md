@@ -520,9 +520,10 @@ You get told — *"Your lands divide."* when it is more than one — but the AI 
 in silence. Nothing else about the rule treats you differently from them.
 
 > **How well is this known?** Less well than everything around it. Every saved game we can
-> test has each lord holding exactly one county,
-> could be observed doing anything. What it rests on is the code, the two messages above,
-> and one player's memory of counties seceding in play. `docs/kingdom.md` §6.1.
+> test has each lord holding exactly one county, so none shows this rule doing
+> anything. What it rests on is the code, the two messages above,
+> one player's memory of counties seceding in play, and since then a run of the original from
+> hand-edited saves that did what this section says (`docs/oracle-answers.md`). `docs/kingdom.md` §6.1.
 
 **Or the peasants take it.** A human-owned county whose happiness stays under 25 climbs an
 unrest counter one step a season, with a warning at each step — *"Murmurs of unrest."*,
@@ -550,10 +551,9 @@ such tile is occupied the county stays at maximum unrest and never rises.
   far more readily than against them.
 
 > **How well is this known?** The mechanism is read out of the binary and the *"more than
-> four seasons"* half is the manual's own words. What nobody has ever watched is a real one:
-> `docs/oracle-requests.md` §2 asks for four saves around a revolt, and it is the most
-> discriminating request on that list because the other four bullets above were changed
-> in one sitting on the strength of a decompilation.
+> four seasons"* half is the manual's own words. A run of the
+> original has since shown the season count, the wiped counter and the AI revolt as written (`docs/oracle-answers.md` *Revolt*);
+> `docs/oracle-requests.md` §2 still wants the saves.
 
 **And your army can leave you.** Miss the wages and your mercenaries go at once; miss them
 again and your men start deserting; miss them for six seasons and *"Furious at their ill

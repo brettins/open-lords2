@@ -65,7 +65,7 @@ agent, so it stays short. Read the linked document before working in that area.
 | ask what state the project is in | `docs/status.html` |
 | wonder what we are building, or argue with the order | `docs/plan.md` |
 | wonder what is left or in flight | `docs/work.json`; `node tools/pm/work.js --status` / `--check` / `--html`. The lead is its only writer |
-| have the original in front of you and five minutes | `docs/oracle-requests.md` |
+| have the original in front of you and five minutes | `docs/oracle-requests.md`; what came back is `docs/oracle-answers.md` |
 | wonder what the game does that we do not | `docs/arms.json` (input, checked by `arms.rs`), `docs/audio.json` (sound, checked by `sfx.rs` and `sounds.js --check`), `docs/draws.md` + `docs/draws-map.md` (draw calls, hand-marked and therefore rotting). Read the second column, not only the count: fifteen sound triggers carry 541 of 674 files. C143 |
 | wonder whether a documented number is true | `docs/audit.md` |
 

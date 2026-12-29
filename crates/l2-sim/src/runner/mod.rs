@@ -25,6 +25,8 @@ mod dying_tests;
 #[cfg(test)]
 mod horse_tests;
 #[cfg(test)]
+mod ordered_target_tests;
+#[cfg(test)]
 mod dead_archer_tests;
 #[cfg(test)]
 mod box_wrap_tests;

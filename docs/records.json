@@ -731,7 +731,7 @@
           "off": "0x2C",
           "type": "u8",
           "name": "orderedTarget",
-          "comment": "Index of an enemy FIGURE the player told this unit to attack; cleared when that figure dies."
+          "comment": "Index of an enemy FIGURE the player told this unit's bows to shoot; cleared when his owner is 0, when nobody is in range, or when side 0 is ordered to burn a wood."
         },
         {
           "off": "0x30",
