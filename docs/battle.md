@@ -88,7 +88,7 @@ contiguous *range* of figure indices.
 | `+0x1E` `+0x20` | i16 | map x, map y | [V] | the unit's own position: the centre of the bounding box of its live figures (`BattleUnit_Recentre`). |
 | `+0x22` `+0x24` | i16 | targ x, targ y | [V] | ordered destination. |
 | `+0x26` `+0x28` | i16 | dest2 x, dest2 y | [V] | where the unit was raised (`BattleUnit_Create`, `00480000.c:282-284`); the rams go back there, `Order_ToSecondTarget` `0x0048B546`. |
-| `+0x2C` | u8 | orderedTarget | [D] | index of an enemy **figure** the player told this unit to attack. Cleared when that figure dies. |
+| `+0x2C` | u8 | orderedTarget | [V] | index of an enemy **figure** the player told this unit's bows to shoot (`BattleUnit_Order`, `00470000.c:4376`). Dropped when his owner is 0 (`00480000.c:1447`, `00490000.c:2068`), when nobody is in range (`00480000.c:1463`), or when side 0 is ordered to burn a wood (`00470000.c:4361`). |
 | `+0x30` | i32 | targetCell | [D] | destination as a battlefield cell byte offset, `(y*80 + x)*8`. |
 
 `+0x2D` **the shots are not landing** [V]: `Missile_Step` (`0x00492C8B`) writes 200 when a shot

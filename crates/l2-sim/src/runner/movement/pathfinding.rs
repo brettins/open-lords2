@@ -244,6 +244,7 @@ impl BattleRunner {
                 u.y.clamp(0, DIM as i16 - 1) as u8,
             )
         };
+        // [D] C362: `H` and `V` pass the enemy and the woodland flag under the pointer (`00430000.c:7361`).
         self.order_full(unit, x, y, None, false, formation);
     }
 
@@ -251,10 +252,8 @@ impl BattleRunner {
     /// against [`Self::order_unit`], which is the AI's three.
     ///
     /// * **`attackTarget`** — the enemy figure under the cursor. It is stored in
-    ///   unit `+0x2C` and read by the order handlers; when the unit mixes
-    ///   missile and melee figures the original *splits it*
-    ///   it, which [`Self::regroup_selection`] already models on the selection
-    ///   side.
+    ///   unit `+0x2C` and read by `BattleMan_FireMissile` (`00480000.c:1445`)
+    ///   and the three `Missile_FindTarget*`.
     ///
     /// * **`woodland`** — `DAT_0053E874`, and the name in `docs/symbols.json`
     ///   is wrong. Its only writer is `Battle_UpdateHover`, which sets it when
@@ -287,7 +286,7 @@ impl BattleRunner {
                 u.target_cell = 0;
             }
         }
-        // `unit.orderedTarget`, `+0x2C`: the enemy figure the player pointed at.
+        // [D] `BattleUnit_Order` writes no man's target; ours sends the unit's men at the clicked enemy.
         if let Some(t) = target {
             let members = self.members(unit);
             for m in members {
@@ -295,13 +294,17 @@ impl BattleRunner {
                 self.sim.figures[sim].target = Some(self.fighters[t].sim);
             }
         } else if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
-            // [D] C354, B340 fixed: an order elsewhere forgets the engine they were pointed at; `BattleUnit_Order` (`0x00479E90`) writes no man's `target` [V]
+            // [D] C354, B340 fixed: an order with no enemy in it clears each man's `target` at an engine, and the unit's `orderedTarget` at one unless it only re-forms (`H`, `V`); `BattleUnit_Order` (`0x00479E90`) writes no man's `target`, and with no enemy empties `orderedTarget` only for a wood (`00470000.c:4361`) [V]
             for m in self.members(unit) {
                 let sim = self.fighters[m].sim;
                 let engine = |t: usize| fire::is_engine(self.sim.figures[t].troop);
                 if self.sim.figures[sim].target.is_some_and(engine) {
                     self.sim.figures[sim].target = None;
                 }
+            }
+            let engine = self.units.ordered_by(unit).is_some_and(|t| fire::is_engine(self.sim.figures[t].troop));
+            if engine && formation == Formation::Keep {
+                self.units.get_mut(unit).ordered_target = None;
             }
         }
         // **The two arms that pull a missile unit's destination back**, and
@@ -311,28 +314,27 @@ impl BattleRunner {
         // enemy is under the cursor, and `BattleUnit_Classify` leaves
         // `+0x08 < 5`. `[V]`. Either arm then runs
         // [`Self::pull_back_to_range`] — `Order_StopShortOfTarget` and
-        // `Dest_FindReachableNear`. The mixed missile-and-melee unit the
-        // original splits here is already split by
-        // [`Self::regroup_selection`], so the enemy-under-cursor arm needs no
-        // melee test.
+        // `Dest_FindReachableNear`. [D] the original
+        // splits a unit of bows and melee men here, `00470000.c:4417-4450`: its
+        // bows stay and the order sets them no enemy; ours go with the rest and take him.
         let missiles_here = self
             .members(unit)
             .into_iter()
             .any(|m| WEAPON_CLASS[self.fighters[m].troop.index()] != 0);
-        let (side, category) = {
-            let u = self.units.get(unit);
-            (u.side, u.category)
-        };
+        let side = self.units.get(unit).side;
         let mut dest = (x as i32, y as i32);
         if target.is_some() && missiles_here {
             self.units.get_mut(unit).target_cell = 0;
-            if category < 5 {
+            if self.classify(unit) < 5 {
+                // 00470000.c:4376 [V]; a move order leaves the last one standing
+                self.units.get_mut(unit).ordered_target = target.map(|t| self.fighters[t].sim as u16);
                 dest = self.pull_back_to_range(unit, dest);
             }
         } else if woodland && missiles_here && side == SIDE_A {
             self.units.get_mut(unit).target_cell = 0;
-            if category < 5 {
+            if self.classify(unit) < 5 {
                 self.units.get_mut(unit).target_cell = fire::cell_byte_offset(x as i32, y as i32);
+                self.units.get_mut(unit).ordered_target = None; // 00470000.c:4361 [V]
                 dest = self.pull_back_to_range(unit, dest);
             }
         }
@@ -348,6 +350,19 @@ impl BattleRunner {
         }
         // 00470000.c:4403 `targX = x` then BattleUnit_Order's tail
         self.units.order(&mut self.sim.figures, unit, (dest.0 as i16, dest.1 as i16), Some(surface));
+    }
+
+    /// `BattleUnit_Classify` (`0x0048143B`, `00480000.c:405-449`): an engine's category, then 1 with a bow
+    /// among the men, else 3. A garrison's bows, raised as 9 or 10, become 1. `[V]`
+    /// `[D]` it scans every slot from the unit's first figure to its last, so another unit's engine numbered
+    /// between them counts, and the bows walk to the cell itself with no enemy set; ours reads the unit's own men.
+    fn classify(&mut self, unit: usize) -> u8 {
+        let troops: Vec<_> = self.members(unit).into_iter().map(|m| self.fighters[m].troop).collect();
+        let engine = troops.iter().filter(|t| t.is_siege()).map(|t| crate::unit::CATEGORY_OF_TROOP[t.index()]).min();
+        let bows = troops.iter().any(|t| WEAPON_CLASS[t.index()] != 0);
+        let category = engine.unwrap_or(if bows { 1 } else { 3 });
+        self.units.get_mut(unit).category = category;
+        category
     }
 
     /// `FUN_0047A76D` (`0x0047A76D`) — **the charge button**, battle button 3.
