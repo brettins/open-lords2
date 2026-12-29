@@ -13960,7 +13960,7 @@ Ours did none of it, so the jobs still added up to the people before the levy un
 Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.
 
 **C370 — Every smithy shares the stock the season opened with.**
-`Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from those copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
+`Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
 Ours read the live stock, so each county's share was of what the earlier counties had left. With 200 iron and two smithies on a 10-iron weapon the original makes 10 and 10; ours made 10 and 5.
 The labour estimate still reads the live stock, as before.
 Tests: `every_smithy_in_a_realm_shares_the_stock_the_season_opened_with`, ablated.
