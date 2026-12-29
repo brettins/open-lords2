@@ -265,12 +265,25 @@ impl BattleRunner {
         // `BattleMan_StateCloseToAttack` (`0x00484BF9`) passes `noInterrupt` 1: `BattleMan_Step` returns on the landing
         // frame before it decides (`00480000.c:2003`, `:2015`, `:2036`, `:6404`) [V]
         let shooting = self.sim.figures[self.fighters[i].sim].state == State::Shooting;
+        // A `Standing` man finishes his crossing here too [D] C352
         if !self.fighters[i].progress.tick(troop) || (landed && shooting) {
             self.march(i, true);
             return;
         }
 
         if self.sim.figures[self.fighters[i].sim].state == State::EngineFire && self.engine_fire_tick(i) {
+            return;
+        }
+
+        // `BattleMan_StateIdle` (`0x004832EA`): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();`, no look
+        // for an enemy beside him [V]. [D] C354, B340 fixed: beside an engine he meets whom the idle man below would,
+        // though his last order's `+0x18D` is not cleared yet
+        let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
+        let standing = self.sim.figures[self.fighters[i].sim].state == State::Standing;
+        self.fighters[i].just_ordered &= !(standing && reached);
+        if standing && !(reached && self.engine_to_meet(i)) {
+            self.stand(i);
+            self.fire_tick(i);
             return;
         }
 
@@ -284,7 +297,6 @@ impl BattleRunner {
         // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine, bar an idle man (below). [D] nor does a
         // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
         // [D] C354, B340 fixed: an idle man beside an engine does meet it
-        let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
         let engines = (!idle || reached) && !shooting;
         if let Some(enemy) = self.enemy_to_meet(i, engines) {
             let near = self.digger_is_near(i);

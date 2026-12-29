@@ -148,11 +148,12 @@ fn a_modern_unit_ordered_at_the_flag_sends_another_man_when_the_first_is_lost() 
     assert!(r.siege.broke_in, "nobody took his place before the next reform");
 }
 
-/// `[I]` ours, #492: a man who has just lost his opponent is chasing, and an enemy still beside him keeps him in the fight.
-/// Ablation: `State::Chasing` moved to the first `matches!` in `keep_men_on_the_flag`.
+/// `[I]` ours, #492: a man who has just lost his opponent is chasing or done with it (C352), and an enemy still beside him keeps him there.
+/// Ablation: `State::Chasing` or `State::Standing` moved to the first `matches!` in `keep_men_on_the_flag`.
 #[test]
-fn a_modern_man_chasing_an_enemy_beside_him_is_not_sent_to_the_flag() {
-    for (beside, sent) in [(true, false), (false, true)] {
+fn a_modern_man_with_an_enemy_beside_him_is_not_sent_to_the_flag() {
+    let states = [State::Chasing, State::Standing];
+    for (state, (beside, sent)) in states.into_iter().flat_map(|s| [(s, (true, false)), (s, (false, true))]) {
         let mut r = duel(&[(Troop::Swordsmen, 1)], &[(Troop::Peasants, 1)]);
         let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
         put(&mut r, mine, 38, 38);
@@ -162,10 +163,10 @@ fn a_modern_man_chasing_an_enemy_beside_him_is_not_sent_to_the_flag() {
         r.command(ME, &men(&r, &[mine]), Verb::Move, (40, 30), None, false);
         let man = r.members(mine)[0];
         let sim = r.fighters[man].sim;
-        r.sim.figures[sim].state = State::Chasing;
+        r.sim.figures[sim].state = state;
         r.tick = 0;
         r.keep_men_on_the_flag();
-        assert_eq!(r.fighters[man].target == (40, 30), sent, "enemy beside him: {beside}");
+        assert_eq!(r.fighters[man].target == (40, 30), sent, "{state:?}, enemy beside him: {beside}");
     }
 }
 
@@ -182,4 +183,42 @@ fn a_garrisons_group_order_at_the_flag_keeps_its_shape() {
     r.command(FOE, &men(&r, &[a, b]), Verb::Move, (40, 30), None, false);
     let dest = |u: usize| (r.units.get(u).target_x, r.units.get(u).target_y);
     assert_ne!(dest(a), dest(b));
+}
+
+/// `[I]` ours, #497: the men of a unit whose chase is over take the queued order. Ablation: `state == State::Standing ||`
+/// out of `arrived`.
+#[test]
+fn men_whose_chase_is_over_take_the_queued_order() {
+    let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 1)]);
+    let mine = unit_of_troop(&r, Troop::Swordsmen);
+    put(&mut r, mine, 20, 40);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (26, 40), None, false);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (26, 46), None, true);
+    r.run(crate::unit::REFORM_ON_ORDER as u32 + 2);
+    for m in r.members(mine) {
+        let sim = r.fighters[m].sim;
+        r.sim.figures[sim].state = State::Standing;
+        r.fighters[m].target = (60, 60);
+    }
+    r.run(20);
+    assert!(r.modern.mode(mine).queue.is_empty());
+    assert_eq!(r.units.get(mine).target_y, 46);
+}
+
+/// `[I]` ours, #497: a man whose chase is over is sent at the flag. Ablation: `State::Standing` out of `keep_men_on_the_flag`.
+#[test]
+fn a_man_whose_chase_is_over_is_sent_at_the_flag() {
+    let mut r = duel(&[(Troop::Swordsmen, 1)], &[(Troop::Peasants, 1)]);
+    let mine = unit_of_troop(&r, Troop::Swordsmen);
+    put(&mut r, mine, 38, 38);
+    r.siege.is_siege = true;
+    r.field.cells[30 * DIM + 40].flags = crate::siege::FLAG_KEEP;
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (40, 30), None, false);
+    let m = r.members(mine)[0];
+    let sim = r.fighters[m].sim;
+    r.sim.figures[sim].state = State::Standing;
+    r.fighters[m].target = (60, 60);
+    r.tick = 0;
+    r.keep_men_on_the_flag();
+    assert_eq!((r.sim.figures[sim].state, r.fighters[m].target), (State::Idle, (40, 30)));
 }

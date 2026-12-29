@@ -253,7 +253,7 @@ fn mean_left(rams: u32) -> Option<u32> {
     Some(sum / 160)
 }
 
-/// 88 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 77 left.
+/// 89 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 75 left.
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();
@@ -261,7 +261,7 @@ fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     assert!(left >= 83, "the flag fell with {left} defenders left, the mean of 160 armies");
 }
 
-/// The army #239's close-out fielded, a ram and a tower: 89 left. The ablation above leaves 72.
+/// The army #239's close-out fielded, a ram and a tower: 92 left. The ablation above leaves 79.
 #[test]
 fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();
