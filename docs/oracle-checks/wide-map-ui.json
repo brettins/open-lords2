@@ -88,10 +88,10 @@
   },
   {
    "file": "crates/l2-game/src/screens/net_halt.rs",
-   "line": 91,
-   "address": "0x0040E6F2",
+   "line": 67,
+   "address": "0x00416CF3",
    "verdict": "departure",
-   "note": "ours [D] at Ui_OpenConfirm's (160,160), not read; Centred"
+   "note": "Centred [D]; C359: the leave box's list (C345), x 64..416"
   },
   {
    "file": "crates/l2-game/src/screens/slider.rs",

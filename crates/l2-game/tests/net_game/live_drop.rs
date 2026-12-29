@@ -43,7 +43,7 @@ fn a_joiner_that_loses_its_host_stops_and_saves_with_the_ai_in_its_realm() {
     }
     assert_eq!(b.live.session.halt_reason(), Some(&HaltReason::Left));
     let said = b.game.net.halted.clone().expect("the joiner is told");
-    assert!(said.starts_with("The connection to Richard's game was lost."), "{said}");
+    assert_eq!(said, "The connection to Richard's game was lost.");
     assert!(!b.game.kingdom.realms[1].is_human, "realm 1 still waits for its player");
     assert!(b.game.kingdom.realms[2].is_human, "the joiner's own realm");
     let _scope = l2_game::saves::scoped_dir(&dir);
@@ -131,7 +131,7 @@ fn a_host_silent_past_the_timeout_stops_the_joiner() {
     let b = &peers[1];
     assert_eq!(b.live.session.halt_reason(), Some(&HaltReason::Timeout));
     let said = b.game.net.halted.clone().expect("the joiner is told");
-    assert!(said.starts_with("The connection to Richard's game was lost."), "{said}");
+    assert_eq!(said, "The connection to Richard's game was lost.");
 }
 
 /// §6 *The replay harness*. Ablations: `rebuild` given `Start` with another
