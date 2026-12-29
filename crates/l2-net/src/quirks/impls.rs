@@ -30,6 +30,7 @@ impl Quirk {
         Quirk::BoxWrapsPastLastColumn,
         Quirk::BesiegedCastleTakesArmies,
         Quirk::SeasonSortieIsNeverAsked,
+        Quirk::EnginesCannotBeReached,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -63,6 +64,7 @@ impl Quirk {
             Quirk::BoxWrapsPastLastColumn => "B322",
             Quirk::BesiegedCastleTakesArmies => "B276",
             Quirk::SeasonSortieIsNeverAsked => "B325",
+            Quirk::EnginesCannotBeReached => "B340",
         }
     }
 
@@ -97,6 +99,7 @@ impl Quirk {
             Quirk::BoxWrapsPastLastColumn => "BoxWrapsPastLastColumn",
             Quirk::BesiegedCastleTakesArmies => "BesiegedCastleTakesArmies",
             Quirk::SeasonSortieIsNeverAsked => "SeasonSortieIsNeverAsked",
+            Quirk::EnginesCannotBeReached => "EnginesCannotBeReached",
         }
     }
 
@@ -152,6 +155,7 @@ impl Quirk {
             Quirk::BoxWrapsPastLastColumn => "A box dragged past the field's edge takes men from the next row",
             Quirk::BesiegedCastleTakesArmies => "An army can still join a castle under siege",
             Quirk::SeasonSortieIsNeverAsked => "A garrison that marches out at the season's end is never asked",
+            Quirk::EnginesCannotBeReached => "Soldiers cannot get close enough to attack a siege engine",
         }
     }
 
@@ -179,7 +183,8 @@ impl Quirk {
             | Quirk::AiRallyOutlivesBattle
             | Quirk::BoxWrapsPastLastColumn
             | Quirk::BesiegedCastleTakesArmies
-            | Quirk::SeasonSortieIsNeverAsked => {
+            | Quirk::SeasonSortieIsNeverAsked
+            | Quirk::EnginesCannotBeReached => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {

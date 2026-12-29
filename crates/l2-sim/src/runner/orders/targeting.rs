@@ -17,6 +17,10 @@ impl BattleRunner {
         // for BattleMan_StateEngineHalt 0x0048437E, as send_figure's Idle does for 10.
         if self.fighters[i].troop.is_siege() {
             self.sim.figures[sim].state = State::Idle;
+            // [D] C354, B340 fixed: an engine whose attacker is gone goes on where it was sent; `:1673` aims it at the nearest enemy
+            if fire::is_engine(self.fighters[i].troop) && !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
+                return false;
+            }
         }
         // :1661 `if (target == 0 || target.owner == 0) target = Melee_ChooseChaseTarget();`
         // B277 (#23): [D] the original keeps a corpse still holding its owner; fixed, a dead target is re-chosen.

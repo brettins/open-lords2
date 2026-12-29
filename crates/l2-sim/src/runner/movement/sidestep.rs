@@ -85,7 +85,7 @@ impl BattleRunner {
     fn side_step_cell_is_free(&self, i: usize, nx: usize, ny: usize) -> bool {
         let dst = ny * DIM + nx;
         // Cell_TryEnter 0x00490A44 00490000.c:286 `flags & 0x90`
-        if self.no_entry(dst) || self.occupant[dst].is_some() {
+        if self.no_entry_for(i, dst) || self.occupant[dst].is_some() {
             return false;
         }
         let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
@@ -153,7 +153,8 @@ impl BattleRunner {
 
         // Path_BuildBlockedMap 0x00471F45 00470000.c:909-954 [V]
         for f in &self.fighters {
-            if self.sim.figures[f.sim].owner != 0 && crate::fire::is_engine(f.troop) {
+            // [D] C354, B340 fixed: he is routed up to an engine he was sent at
+            if self.marks_cells(f) && !self.may_reach_engine(i, f) {
                 grid.occupy_around_engine(f.pos());
             }
         }

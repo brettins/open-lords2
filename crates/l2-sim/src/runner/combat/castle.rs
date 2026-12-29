@@ -24,7 +24,7 @@ impl BattleRunner {
         let own = self.field.cells[src].elevation as i32;
         if !crate::movement::can_step_elevation(own, cell.elevation as i32)
             || self.occupant[dst].is_some()
-            || self.no_entry(dst)
+            || self.no_entry_for(i, dst)
         {
             return false;
         }

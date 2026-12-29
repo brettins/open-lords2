@@ -1,13 +1,9 @@
 //! Whom a man notices beside him: `Melee_AdjacentEnemyDir` (`0x004972F9`, `00490000.c:2959-2966`). #498
 
 use crate::figure::State;
-use crate::runner::movement::place;
+use crate::runner::movement::{of, place};
 use crate::runner::*;
 use crate::Troop;
-
-fn of(r: &BattleRunner, troop: Troop) -> usize {
-    r.fighters.iter().position(|f| f.troop == troop).unwrap()
-}
 
 fn meet(enemy: Troop, at: (u8, u8), beside: (u8, u8)) -> (BattleRunner, usize, usize) {
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(enemy, 1)]);
