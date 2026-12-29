@@ -36,7 +36,7 @@ fn every_custom_map_starts_a_game_with_its_own_names_and_minimap() {
         let game = scenario::new_game(&assets, m.slot, &settings, 1, 1, scenario::SEED, tables)
             .unwrap_or_else(|e| panic!("{}: {e}", m.file));
         assert_eq!(game.custom_map.as_ref().map(|r| r.id), Some(m.id));
-        assert_eq!(assets.shell.text(101, m.slot), m.name, "{}: group 101", m.file);
+        assert_eq!(assets.shell.text(l2_game::shell::MAP_NAME_GROUP, m.slot), m.name, "{}: group 101", m.file);
         assert!(!assets.shell.text(100, m.slot * 20 + 1).is_empty(), "{}: county 1's name", m.file);
         let minimap = assets.minimap(m.slot).expect("a custom map's minimap");
         let on_map = (1..=game.kingdom.county_count as u8).filter(|c| minimap.counties.contains(c));

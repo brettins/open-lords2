@@ -277,20 +277,16 @@ pub use ui::*;
 #[cfg(test)]
 use crate::input::Rect;
 
-/// `L2.eng` group 11 — the front end's own strings, from index 0
-/// *"Lords of the Realm 2"* to index 49.
-pub const GROUP: usize = 11;
+pub use crate::shell::FRONT_END_GROUP as GROUP;
 
 pub const GROUP_EXPANSION: usize = 39;
 pub const GROUP_FILE: usize = 40;
-pub const GROUP_MAPS: usize = 101;
 pub const GROUP_OPTIONS: usize = 102;
 pub const GROUP_VALUES: usize = 103;
 
 /// `DAT_00553F98`, the lobby's head count. One person, in this build.
 const HUMAN_PLAYERS: usize = 1;
 
-const BOX_SHEET: &str = "Panels2.pl8";
 pub(super) const ICON_SHEET: &str = "Misc_sel.pl8";
 
 /// **`g_miscCtySheet` is not `Misc_sel.pl8` on pages 11 … 13.**

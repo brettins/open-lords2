@@ -75,16 +75,12 @@ use crate::victory::ConquestBranch;
 /// (0…15). Verified against the words: index 0 is *"Congratulations!!"*, 4
 /// *"You have lost."*, 9 *"The whole of Christendom (along with a"*.
 pub const GROUP: usize = 36;
-pub const GROUP_MAPS: usize = 101;
 /// The highest index group 101 has, and the clamp every lookup here uses.
 pub const MAX_MAP: usize = 59;
 /// `File_ReadChunk("gateway.256", …)` then `FUN_00408FCB("gateway.pl8", 0x1E0)`
 /// — the palette and the whole 640 × 480 ground.
 pub const BACKGROUND: &str = "Gateway.pl8";
 pub const PALETTE: &str = "Gateway.256";
-/// `File_ReadChunk("panels2.pl8", …)`, the sheet `FUN_00409346` takes the
-/// window's frame and interior out of.
-pub const WINDOW_SHEET: &str = "Panels2.pl8";
 pub const FINISHED_FIRST: usize = 9;
 pub const FINISHED_LAST: usize = 15;
 pub const FINISHED_PITCH: i32 = 0x14;
@@ -250,7 +246,7 @@ impl Screen for ConquestScreen {
             canvas.clear(ctx.assets.ink.background);
         }
         let rows = if self.outcome == Outcome::Finished { BOX_ROWS_LONG } else { BOX_ROWS_SHORT };
-        pen.window_from(canvas, WINDOW_SHEET, BOX_X, BOX_Y, BOX_COLS, rows);
+        pen.window_from(canvas, shell::WINDOW_SHEET, BOX_X, BOX_Y, BOX_COLS, rows);
 
         // The map just fought over. `DAT_00553E78` is the campaign's own
         // record of it, which this workspace does not keep; the map the
@@ -261,7 +257,7 @@ impl Screen for ConquestScreen {
             Some(c) => c.slot,
             None => ctx.game.map_slot.min(MAX_MAP),
         };
-        let name = a.text(GROUP_MAPS, map).to_string();
+        let name = a.text(shell::MAP_NAME_GROUP, map).to_string();
 
         let head = |canvas: &mut Canvas, i: usize, y: i32| {
             pen.eng_heading_centred(canvas, GROUP, i, BOX_X, y, TEXT_W, font::TEXT)
@@ -277,7 +273,7 @@ impl Screen for ConquestScreen {
                 pen.heading_centred(canvas, BOX_X, 0x58, TEXT_W, &name, font::TEXT);
                 body(canvas, 2, 0x80);
                 body(canvas, 3, 0x98);
-                let next = a.text(GROUP_MAPS, next_map(&ctx.game.campaign)).to_string();
+                let next = a.text(shell::MAP_NAME_GROUP, next_map(&ctx.game.campaign)).to_string();
                 pen.heading_centred(canvas, BOX_X, 0xB0, TEXT_W, &next, font::TEXT);
             }
             Outcome::Lost => {

@@ -13,8 +13,9 @@ use l2_view::chrome::Minimap;
 pub const FIRST_CUSTOM_SLOT: usize = 60;
 /// `net::Setup::map` is a `u8`.
 pub const MAX_CUSTOM: usize = 256 - FIRST_CUSTOM_SLOT;
-pub use crate::shell::{COUNTY_NAME_GROUP as GROUP_COUNTY, COUNTY_NAME_STRIDE as COUNTY_STRIDE};
-pub const GROUP_MAP: usize = 101;
+pub use crate::shell::{
+    COUNTY_NAME_GROUP as GROUP_COUNTY, COUNTY_NAME_STRIDE as COUNTY_STRIDE, MAP_NAME_GROUP as GROUP_MAP,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MapRef {

@@ -7,10 +7,10 @@ use super::draw::{self, Heading, Look, Pens, BIG_H, BIG_W, BUTTON_H, BUTTON_W, L
 use super::Item;
 use crate::input::Rect;
 use crate::screen::Ctx;
-use crate::shell::font;
+use crate::shell::{font, FRONT_END_GROUP};
 
 /// `L2.eng` group 11 index 3, *"Multiple players"*, page 1's own item.
-pub(super) const HEADING: (usize, usize) = (11, 3);
+pub(super) const HEADING: (usize, usize) = (FRONT_END_GROUP, crate::screens::setup::TITLE_ITEMS[1]);
 const HOST_Y: i32 = 0x7C;
 const JOIN_Y: i32 = 0xBC;
 const RESUME_Y: i32 = 0xF8;

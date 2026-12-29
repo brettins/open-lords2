@@ -75,7 +75,7 @@ impl BattleRunner {
             engines_were.iter().for_each(|&(x, y)| self.field.mark_engine(x, y, false));
         }
         for f in &self.fighters {
-            if self.sim.figures[f.sim].owner != 0 && crate::fire::is_engine(f.troop) {
+            if self.marks_cells(f) {
                 self.field.mark_engine(f.x, f.y, true);
             }
         }

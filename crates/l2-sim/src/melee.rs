@@ -74,8 +74,11 @@ pub fn tick(figs: &mut [Figure], idx: usize) {
         let band = 0; // strength band; single-band until unit strength lands
         let incoming = other.stats().attack(band);
         me.hits = me.hits.saturating_add(incoming);
-        me.was_hit = true;
-        me.hit_by = Some(opp);
+        // [D] `Melee_Tick` (`0x00494908`, `00490000.c:1795-1799`) writes no `wasHit`; ours does, for a blow that hurts: an engine's is 0
+        if incoming > 0 {
+            me.was_hit = true;
+            me.hit_by = Some(opp);
+        }
         // Melee_ResetRecovery 0x00494DF9; no else: only the attacker steps it down, :1832 [V]
         me.recovery_counter += me.stats().recovery as i32;
     }

@@ -34,7 +34,7 @@ pub use font::Font;
 
 pub const SHEETS: &[&str] = &[
     "Gateway.pl8",
-    "Panels2.pl8",
+    WINDOW_SHEET,
     "Custom.pl8",
     "Skirmish.pl8",
     "Skircust.pl8",
@@ -217,6 +217,10 @@ pub const BOX_SET: usize = 1;
 /// `FUN_004B414A`'s width unit: `g_spriteWidth` iterations of four dwords a row. **[V]**
 pub const FILL_CELL: i32 = 16;
 
+/// `FUN_00409346` takes the front end's and the conquest scroll's window out of it, and
+/// `FUN_0041F1DD` page 4's five shields, frames 0xCD, 0xCF, … 0xD5. **[V]**
+pub const WINDOW_SHEET: &str = "Panels2.pl8";
+
 /// The portraits: `lord * 3 - 3`, 12 for a human.
 pub const FACES: &str = "Faces.pl8";
 
@@ -285,6 +289,12 @@ pub const LORD_TITLE_GROUP: usize = 7;
 pub fn lord_title(shell: &ShellAssets, lord: u8) -> String {
     shell.text(LORD_TITLE_GROUP, (lord as usize).min(4)).chars().take(0x10).collect()
 }
+
+/// `L2.eng` group 11 — the front end's own strings, from index 0 *"Lords of the Realm 2"* to
+/// index 49. **[V]**
+pub const FRONT_END_GROUP: usize = 11;
+/// `L2.eng` group 101 — the sixty map names `g_scenarioIndex` indexes. **[V]**
+pub const MAP_NAME_GROUP: usize = 101;
 
 /// `L2.eng` group 16 — index 0 *"No mercenaries in the army."*, then the twelve
 /// nationalities by band id. **[V]**
