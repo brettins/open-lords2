@@ -274,6 +274,13 @@ impl BattleRunner {
             return;
         }
         l2_net::trace!("call", 0x00479E90, "BattleUnit_Order", unit = unit, x = x, y = y, a = target.map_or(0, |t| self.fighters[t].sim + 1), b = woodland as i64, c = formation.orientation().map_or(0, |o| o as i64 + 1));
+        let has = |r: &Self, bow: bool| r.members(unit).iter().any(|&m| (WEAPON_CLASS[r.fighters[m].troop.index()] != 0) == bow);
+        if let Some(t) = target {
+            // [I] ours, C375: a Modern unit goes whole, its bows with it.
+            if has(self, true) && has(self, false) && !self.modern.plays(self.units.get(unit).owner) {
+                return self.send_melee_apart(unit, x, y, t, woodland);
+            }
+        }
         {
             let u = self.units.get_mut(unit);
             // [D] `BattleUnit_Order` never writes `withdrawing`, nor do the player's callers; read for AI units only (`00480000.c:4333`).
@@ -314,13 +321,8 @@ impl BattleRunner {
         // enemy is under the cursor, and `BattleUnit_Classify` leaves
         // `+0x08 < 5`. `[V]`. Either arm then runs
         // [`Self::pull_back_to_range`] — `Order_StopShortOfTarget` and
-        // `Dest_FindReachableNear`. [D] the original
-        // splits a unit of bows and melee men here, `00470000.c:4417-4450`: its
-        // bows stay and the order sets them no enemy; ours go with the rest and take him.
-        let missiles_here = self
-            .members(unit)
-            .into_iter()
-            .any(|m| WEAPON_CLASS[self.fighters[m].troop.index()] != 0);
+        // `Dest_FindReachableNear`.
+        let missiles_here = has(self, true);
         let side = self.units.get(unit).side;
         let mut dest = (x as i32, y as i32);
         if target.is_some() && missiles_here {
@@ -350,6 +352,42 @@ impl BattleRunner {
         }
         // 00470000.c:4403 `targX = x` then BattleUnit_Order's tail
         self.units.order(&mut self.sim.figures, unit, (dest.0 as i16, dest.1 as i16), Some(surface));
+    }
+
+    /// `BattleUnit_Order`'s last arm (`00470000.c:4417-4450`): a unit of bows and melee men ordered onto an
+    /// enemy. The bows leave the selection and stay as they were; the rest go to (x, y) itself as a new unit
+    /// of category 3. With no free slot nobody is ordered. `[V]`
+    fn send_melee_apart(&mut self, unit: usize, x: u8, y: u8, target: usize, woodland: bool) {
+        let old = self.units.get_mut(unit);
+        if old.in_melee {
+            old.order_lock = crate::unit::ORDER_LOCK; // :4324
+        }
+        if !woodland {
+            old.target_cell = 0; // :4328
+        }
+        // [D] the new unit takes the old one's side: `BattleUnit_Alloc` leaves it 0 here, where
+        // `BattleUnits_RegroupSelection` copies it (`00470000.c:3767`).
+        let (owner, human, side) = (old.owner, old.human, old.side);
+        let (bows, rest): (Vec<usize>, Vec<usize>) =
+            self.members(unit).into_iter().partition(|&m| WEAPON_CLASS[self.fighters[m].troop.index()] != 0);
+        for &m in &bows {
+            let f = &mut self.sim.figures[self.fighters[m].sim];
+            f.straffed = false; // :4337
+            if f.selected == owner {
+                f.selected = 0;
+            }
+        }
+        let Some(new) = self.units.create(owner, human, side, 3) else {
+            return self.rebuild_units();
+        };
+        let at = self.fighters[target].sim;
+        for &m in &rest {
+            let f = &mut self.sim.figures[self.fighters[m].sim];
+            f.unit = new as u16;
+            f.target = Some(at); // [D] as `order_full`'s
+        }
+        // `field_0x13 = 1` whatever the surface, :4441
+        self.units.order(&mut self.sim.figures, new, (x as i16, y as i16), None);
     }
 
     /// `BattleUnit_Classify` (`0x0048143B`, `00480000.c:405-449`): an engine's category, then 1 with a bow

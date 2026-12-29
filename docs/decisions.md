@@ -13394,12 +13394,19 @@ Under Modern controls `keep_men_on_the_flag` leaves a man to his duel when his l
 Castles taken, before and after. The AI attacking, 60 army sizes a row: levels 1 and 2 with catapults, all 60 each time; level 3 with catapults 57 and 57, with a tower 59 and 59; level 4 with catapults 53 and 53, with a tower 50 and 50. A player's army sent at the flag, levels 0 to 2, each control scheme, 30 sizes each: all taken before and after, except Classic at level 2, 26 and 27. One Modern order at the level 0 flag, 40 armies without a ram and 40 with one: 80 fell before, 79 after.
 Tests: `runner/movement/tests_notice.rs`, `runner/modern_castle_tests.rs`, each ablated.
 
+**C375 — A unit of archers and melee men ordered onto an enemy leaves its archers behind (#561).**
+`BattleUnit_Order`'s last arm (`0x00479E90`, `00470000.c:4417`-`4450`) takes the men with a missile weapon out of the selection and leaves them in their unit, which keeps its destination and any enemy it had. The rest go to the clicked cell itself as a new unit of category 3; with no free unit slot nobody goes `[V]`. Catapults count as archers here, rams and towers as melee men `[V]`.
+Ours sent the whole unit, and stopped it at bow range. A move with no enemy under the pointer still sends it whole, as in the original (`:4352`) `[V]`.
+`[D]`: the new unit takes the old one's side. The original leaves it 0, where its own regroup copies it (`:3767`).
+`[I]` ours: a Modern unit still goes whole.
+Tests: `runner/split_order_tests.rs`, each ablated.
+
 **C362 — Archers shoot the enemy they were ordered onto (#530).**
 `BattleUnit_Order` (`0x00479E90`, `00470000.c:4376`) keeps the clicked enemy in the unit's `orderedTarget`; `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1445`-`1463`) makes him the target of each man of troop type under 7 every tick, at any range, until one man's scan finds no enemy in range `[V]`. Ours set the men's target once and the next scan took the nearest.
 A plain move order keeps him, as in the original `[V]`, so archers marched out of range of him go on loosing at him while any enemy is in range. An engine is forgotten instead where Enhanced lets men reach one (C354) `[D]`: they would walk back to it after a fight.
 `BattleUnit_Classify` (`0x0048143B`) runs before the `category < 5` test (`:4355`, `:4373`), so a garrison's bows, raised as category 9 or 10, keep him and stop short too `[V]`.
 `[D]`: ours drops him as he dies, where the original shoots at the body until its slot is freed; `reload_tick` looses none at a body. The `H` and `V` keys do not set him, though the original passes them the enemy and the woodland flag under the pointer (`00430000.c:7361`).
-`[D]`: a unit of bows and melee men is split by the original, whose bows stay and get no enemy from the order (`:4417`-`4450`); ours moves whole and stops at bow range.
+A unit of bows and melee men is split instead: C375.
 `[I]` ours, Modern controls: an order with no enemy in it lets him go, Line and Column aside. An engaging bow unit shoots at the ordered man's unit once he is in range. A Modern click on an enemy is a move and does not engage, so only an order given under Classic controls, before a switch, reaches that. A man held there whose target dies or leaves his own weapon's range takes another; before, he stood where he was and stopped shooting.
 A battle save holds him: save version 16; 12 to 15 still load.
 Tests: `runner/ordered_target_tests.rs`, `runner/save.rs`.

@@ -27,6 +27,8 @@ mod horse_tests;
 #[cfg(test)]
 mod ordered_target_tests;
 #[cfg(test)]
+mod split_order_tests;
+#[cfg(test)]
 mod dead_archer_tests;
 #[cfg(test)]
 mod box_wrap_tests;
