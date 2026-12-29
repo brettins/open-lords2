@@ -7818,7 +7818,7 @@ table at `0x004E2470` holds four clips and a sentinel, not five lords.
 **C157 — The original preloads five faces, and the fourth draws nothing a player sees.**
 
 **`g_font8` is `Fnt_8.pl8`, and every use of it in the binary is a developer
-read-out.** So no draw of ours was switched to it. **[V]**, from the bytes.
+read-out.** Ours draws player names in it (C359). **[V]**, from the bytes.
 
 * **The loader.** `Res_LoadStatic` (`0x00499859`) hands record `n` of
   `g_preloadTable` (`0x004D9F48`, twenty-byte `{name[16]; size}`) to
@@ -12735,9 +12735,20 @@ Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_
 `Diplo_DrawScreen` (`0x00416CF3`): a name in the heading face, and in one inset a label and an arrow (`System.pl8` frame 64)
 every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414790`), which has no known caller, and its text
 and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
-besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), the chosen row in red for the
-arrow keys, and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
-the campaign's. The waiting box (C260) keeps the old frame. Tests: `net_game/leave_box.rs`, each ablated.
+besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), an outline round the
+chosen row for the arrow keys (C359), and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
+the campaign's. The waiting box (C260) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
+
+**C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
+every name on one line: with two default names it was 275 pixels on a parchment with room for 256, and with four long ones it ran
+over the side panel in a real five-player game. `[D]` The box now
+says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices. The
+maintainer asked for the names in a box and in the plainest face: `Fnt_8.pl8` (`g_font8`), doubled, because at its own size it
+is too small to read. That face's accented letters are blank, so a name with one in the game's own codes (é is 0x82) is in the
+side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an outline marks
+the chosen row. "The game has stopped" (`net_halt.rs`) still marks it in red. C260's sentences
+on what happened, how to come back and what the host may do are gone: the maintainer found them needless. C262's *"Nothing has
+arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws both boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
 Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`
@@ -12833,7 +12844,7 @@ and the season save loaded single-player; every seat's hashes agreed after each.
 **C262 — A silent seat is named after five seconds; the network game's leftovers from C261's runs.**
 (1) A seat with an open connection that sends nothing for `net::QUIET` (five seconds of ticks) is
 named in the waiting box on every seat (`Link::quiet`), *"Nothing has arrived from Matilda for a
-few seconds."*, and the box goes when its packets come again; before, the host saw only the stall
+few seconds."* (since C359 by name alone), and the box goes when its packets come again; before, the host saw only the stall
 glyph until `TIMEOUT` (60 s) moved it to `waiting`. Five seconds is past TCP's first retransmits
 (1 s, then 3 s) and a Windows window drag, which stops a seat's loop for as long as the button is
 held; shorter shows the box for hitches nobody need act on, longer leaves a player looking at a

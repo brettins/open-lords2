@@ -133,6 +133,11 @@ impl Font {
         self.sheet.frame(entry as usize - 1)
     }
 
+    /// Whether `c` prints in this face: `Fnt_8.pl8`'s 24 accented frames are blank 2x2 stubs. [V]
+    pub fn shows(&self, c: char) -> bool {
+        c == ' ' || self.glyph(c).is_some_and(|f| f.opaque.contains(&true))
+    }
+
     /// `Glyph_Draw` 0x00402A14 adds record +0x0D to y, but `FUN_004B41B7` copies only
     /// width x record height from `g_spriteDataOffset`: the inked overhangs of `v`, `w` never draw. [V] pixels, army-panel
     pub(super) fn overhang(&self, c: char, frame: &DecodedFrame) -> i32 {

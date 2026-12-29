@@ -1,7 +1,6 @@
 //! C257: leaving a network game. A joiner's *Leave game* hands its realm to the
 //! computer; the host's *End game for all* offers a save first. The box is
-//! the diplomacy menu's list (`Diplo_DrawScreen` `0x00416CF3`): a heading, and in one inset a
-//! label and an arrow a row. `[D]` ours (C345): the words, the line under the heading, the width.
+//! [`super::choice_box`] (C345, `Diplo_DrawScreen` `0x00416CF3`). `[D]` the words are ours.
 //! `[V]` `FUN_0043441C`'s yes goes to the title page only on the old Sierra service
 //! (`DAT_00568464`: `Net_LeaveGameChecked`, `g_screenId = 0x1F; g_setupPage = 1`); otherwise,
 //! DirectPlay included, it quits. `[D]` a joiner's yes goes to the title page. C342 `[D]`: the
@@ -11,41 +10,8 @@ use l2_view::Canvas;
 
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::diplomacy::{
-    menu_label_y, menu_widget, MENU_FRAME, MENU_INSET_W, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
-};
+use crate::screens::choice_box::ChoiceBox;
 use crate::screens::setup::SetupPage;
-use crate::shell::{font, Pen, BOX_SET};
-
-/// `[D]` 0x16 cells, x 64..416, centred in the map's 480 pixels.
-const COLS: i32 = 0x16;
-const X: i32 = 0x40;
-const Y: i32 = 0x70;
-const HEAD_DY: i32 = 0x14;
-const TEXT_DY: i32 = 0x30;
-const INSET_DX: i32 = 0x18;
-const INSET_DY: i32 = 0x4A;
-const FOOT: i32 = 0x18;
-const LABEL_DX: i32 = MENU_LABEL_X - MENU_INSET_X;
-
-/// `[D]` 8 pixels past the last row, as `Diplo_DrawScreen`'s 0xD0 for four; its 0xA0 for three and
-/// 0x130 for six are literals 2 taller and 4 shorter.
-fn inset(n: i32) -> Rect {
-    let step = menu_widget(1).y - menu_widget(0).y;
-    Rect::new(X + INSET_DX, Y + INSET_DY, COLS * 16 - 2 * INSET_DX, n * step + 8)
-}
-
-/// Row `i`'s arrow, as `menu_widget` stands in the diplomacy inset.
-fn arrow(i: usize, inset: Rect) -> Rect {
-    let w = menu_widget(i);
-    let right = MENU_INSET_X + MENU_INSET_W - w.x;
-    Rect::new(inset.x + inset.w - right, inset.y + w.y - MENU_INSET_Y, w.w, w.h)
-}
-
-/// `[D]` ours: the boxes grow with their text, so rows step by the font's own height.
-pub(super) fn line(ctx: &Ctx) -> i32 {
-    ctx.assets.shell.body.as_ref().map_or(10, |f| f.line)
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leaving {
@@ -99,16 +65,12 @@ impl LeaveScreen {
         }
     }
 
-    pub fn window(ctx: &Ctx) -> (i32, i32, i32, i32) {
-        let i = inset(LeaveScreen::choices(ctx).len() as i32);
-        (X, Y, COLS, (i.y + i.h + FOOT - Y + 15) / 16)
+    pub fn layout(ctx: &Ctx) -> ChoiceBox {
+        ChoiceBox::new(ctx, LeaveScreen::lines(ctx)[1], LeaveScreen::choices(ctx).len())
     }
 
-    /// `[D]` a whole row answers, label and arrow; the original's answers on the arrow.
     pub fn rects(ctx: &Ctx) -> Vec<Rect> {
-        let n = LeaveScreen::choices(ctx).len();
-        let i = inset(n as i32);
-        (0..n).map(|k| Rect::new(i.x + LABEL_DX, arrow(k, i).y, i.w - LABEL_DX, arrow(k, i).h)).collect()
+        LeaveScreen::layout(ctx).rects()
     }
 
     fn press(&mut self, choice: Choice, ctx: &mut Ctx) -> Transition {
@@ -216,22 +178,7 @@ impl Screen for LeaveScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let pen = Pen::for_screen(ctx);
-        let (x, y, cols, rows) = LeaveScreen::window(ctx);
-        pen.window(canvas, x, y, cols, rows, BOX_SET);
-        let [heading, under] = LeaveScreen::lines(ctx);
-        pen.heading(canvas, x + INSET_DX, y + HEAD_DY, heading, font::TEXT);
-        pen.body(canvas, x + INSET_DX, y + TEXT_DY, under, font::TEXT);
-        let choices = LeaveScreen::choices(ctx);
-        let list = inset(choices.len() as i32);
-        pen.inset(canvas, list);
-        for (i, c) in choices.iter().enumerate() {
-            let a = arrow(i, list);
-            if !pen.system_frame(canvas, MENU_FRAME, a.x, a.y) {
-                crate::widget::frame(canvas, a, ctx.assets.ink.border);
-            }
-            let ink = if i == self.selected { font::HIGHLIGHT } else { font::TEXT };
-            pen.body(canvas, list.x + LABEL_DX, list.y + menu_label_y(i) - MENU_INSET_Y, c.label(), ink);
-        }
+        let labels: Vec<_> = LeaveScreen::choices(ctx).iter().map(|c| c.label()).collect();
+        LeaveScreen::layout(ctx).draw(ctx, canvas, LeaveScreen::lines(ctx)[0], &labels, self.selected);
     }
 }

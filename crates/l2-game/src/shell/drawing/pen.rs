@@ -271,7 +271,7 @@ impl<'a> Pen<'a> {
         }
     }
 
-    fn face(&self, face: Face) -> Option<&Font> {
+    pub(super) fn face(&self, face: Face) -> Option<&Font> {
         match face {
             Face::Body => self.assets.body.as_ref(),
             Face::Heading => self.assets.heading.as_ref(),
