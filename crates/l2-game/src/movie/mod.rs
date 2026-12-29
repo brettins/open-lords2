@@ -151,11 +151,8 @@ pub const BATTLE_FILMS: [[&str; 4]; 6] = [
 ];
 
 /// `s_bat_win5_smk_004d93f8` — the same shape, taken when `DAT_0057A0F0` is
-/// set: a skirmish, which is the only reach of `bat_win5`,
-/// `bat_win6`, `bat_los5`, `bat_los6`, `cas_win3` and `cas_los3` — the six
-/// films dated 1997 in an install whose others are dated 1995, so `[I]` the
-/// patch's. No code of ours picks it.
-pub const BATTLE_FILMS_THIRD_MODE: [[&str; 4]; 6] = [
+/// set, which `Skirmish_Setup` (`0x0042B7F7`) does: a skirmish's films.
+pub const BATTLE_FILMS_SKIRMISH: [[&str; 4]; 6] = [
     ["bat_win5.smk", "bat_win6.smk", "bat_win3.smk", "bat_win4.smk"],
     ["bat_los5.smk", "bat_los6.smk", "bat_los3.smk", "bat_los4.smk"],
     ["cas_win3.smk", "cas_win2.smk", "cas_win3.smk", "cas_win1.smk"],
@@ -163,6 +160,11 @@ pub const BATTLE_FILMS_THIRD_MODE: [[&str; 4]; 6] = [
     ["sge_win1.smk", "sge_win2.smk", "sge_win1.smk", "sge_win2.smk"],
     ["sge_los1.smk", "sge_los2.smk", "sge_los1.smk", "sge_los2.smk"],
 ];
+
+/// `Battle_CheckOutcome` (`0x00477DFC`, `00470000.c:3394-3401`) picks the table on `DAT_0057A0F0` [V].
+pub fn battle_films(skirmish: bool) -> &'static [[&'static str; 4]; 6] {
+    if skirmish { &BATTLE_FILMS_SKIRMISH } else { &BATTLE_FILMS }
+}
 
 impl Film {
     pub fn file(&self) -> &'static str {
