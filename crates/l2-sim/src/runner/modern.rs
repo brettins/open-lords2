@@ -213,7 +213,7 @@ impl BattleRunner {
                 let woodland = self.field.at(dest.0 as usize, dest.1 as usize).surface == 15;
                 // [I] ours: a Modern move, attack-move, stop or hold lets the last enemy go; the original keeps him, except onto a wood.
                 self.units.get_mut(unit).ordered_target = None;
-                self.order_full(unit, dest.0, dest.1, target, woodland, Formation::Keep);
+                self.order_with(unit, dest.0, dest.1, target, woodland, Formation::Keep, false);
             }
             Verb::Stop | Verb::Hold => {
                 mode.passive = verb == Verb::Hold;

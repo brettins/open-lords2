@@ -1,0 +1,16 @@
+{ "reviewed": "5c659b85badadb2e4a493e52eac0574af0955e91",
+  "date": "2026-12-29",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 277, "address": "0x00479E90", "verdict": "mismatch", "note": "the mixed test and the split read living men only (members, is_alive); the original tests owner != 0 (00470000.c:4336, :4420, :4432), so a body counts until its slot is freed: bows whose last melee man died under 80 frames ago are deselected there and nobody goes, ours walk to range and shoot" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 280, "address": "0x00479E90", "verdict": "departure", "note": "[I] ours, C375: a Modern unit is not split" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 363, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 366, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 370, "address": "0x00479E90", "verdict": "departure", "note": "[D] in the code: the new unit takes the old one's side; BattleUnit_Alloc leaves it 0 and :4429-4447 never writes it" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 375, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 377, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 380, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 381, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 386, "address": "0x00479E90", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 387, "address": "0x00479E90", "verdict": "departure", "note": "[D] in the code: BattleUnit_Order writes no man's target" },
+    { "file": "crates/l2-sim/src/runner/movement/pathfinding.rs", "line": 390, "address": "0x00479E90", "verdict": "match", "note": "" }
+  ] }

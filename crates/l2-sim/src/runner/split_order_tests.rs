@@ -2,6 +2,14 @@
 
 use super::*;
 
+/// Man `i` stands at (x, y), too strong to die in a test.
+pub(super) fn stand(r: &mut BattleRunner, i: usize, x: u8, y: u8) {
+    movement::place(r, i, x, y);
+    r.fighters[i].target = (x, y);
+    r.fighters[i].progress = Progress::default();
+    r.sim.figures[r.fighters[i].sim].men = 5000;
+}
+
 /// Three archers and three swordsmen of owner 1 picked into one unit at (40, 40), and a peasant at (40, 58).
 fn mixed() -> (BattleRunner, usize, usize) {
     let mut r = BattleRunner::deploy_armies(
@@ -21,10 +29,7 @@ fn mixed() -> (BattleRunner, usize, usize) {
             r.sim.figures[r.fighters[i].sim].selected = 1;
             (38 + n, 40)
         };
-        movement::place(&mut r, i, x, y);
-        r.fighters[i].target = (x, y);
-        r.fighters[i].progress = Progress::default();
-        r.sim.figures[r.fighters[i].sim].men = 5000;
+        stand(&mut r, i, x, y);
     }
     r.settle();
     let unit = r.regroup_selection(1);
@@ -34,11 +39,11 @@ fn mixed() -> (BattleRunner, usize, usize) {
     (r, unit, foe)
 }
 
-fn of(r: &BattleRunner, troop: Troop) -> Vec<usize> {
+pub(super) fn of(r: &BattleRunner, troop: Troop) -> Vec<usize> {
     (0..r.fighters.len()).filter(|&i| r.fighters[i].troop == troop).collect()
 }
 
-/// Ablations: the call in `order_full`; `selected = 0`; the new unit's `side`.
+/// Ablations: `apart`; `selected = 0`; the new unit's `side`.
 #[test]
 fn melee_men_go_to_the_enemy_and_the_archers_beside_them_stay() {
     let (mut r, unit, foe) = mixed();
@@ -62,7 +67,7 @@ fn melee_men_go_to_the_enemy_and_the_archers_beside_them_stay() {
     assert!(swords.iter().any(|&m| r.fighters[m].y > 55), "{:?}", swords.iter().map(|&m| (r.fighters[m].x, r.fighters[m].y)).collect::<Vec<_>>());
 }
 
-/// `:4430` tests `BattleUnit_Alloc`. Ablation: an order in the `else` of `create`.
+/// `:4430` tests `BattleUnit_Alloc`. Ablation: `leave_bows` answering the old unit for `None`.
 #[test]
 fn with_no_free_unit_nobody_is_sent() {
     let (mut r, unit, foe) = mixed();
@@ -74,7 +79,7 @@ fn with_no_free_unit_nobody_is_sent() {
     assert!(of(&r, Troop::Swordsmen).iter().all(|&m| r.unit_of(m) == unit));
 }
 
-/// A move with no enemy in it sends the unit whole, `:4352`. Ablation: the `target` test.
+/// A move with no enemy in it sends the unit whole, `:4352`. Ablation: the `target` test of `apart`.
 #[test]
 fn a_mixed_unit_moves_as_one() {
     let (mut r, unit, _) = mixed();
@@ -82,7 +87,7 @@ fn a_mixed_unit_moves_as_one() {
     assert!((0..r.fighters.len()).filter(|&m| r.unit_of(m) == unit).count() == 6);
 }
 
-/// `[I]` ours, C375. Ablation: the `plays` test.
+/// `[I]` ours, C375. Ablation: `true` for `splits` in `run_verb`.
 #[test]
 fn a_modern_unit_goes_to_the_enemy_whole() {
     let (mut r, unit, foe) = mixed();
@@ -91,17 +96,36 @@ fn a_modern_unit_goes_to_the_enemy_whole() {
     assert!(men.iter().all(|&m| r.unit_of(m as usize) == unit));
 }
 
-/// `:4324`, `:4328`, `:4337`. Ablations: each of the three lines; the men's `target`; the unit's `ordered_target` cleared.
+/// `:4325`, `:4330`, `:4338`. Ablations: `interrupt` in `leave_bows`; `halted` left on the old unit (B278).
 #[test]
 fn the_archers_left_behind_keep_all_but_their_fire_arrow_and_hold() {
     let (mut r, unit, foe) = mixed();
     let (bow, foe_sim) = (r.fighters[of(&r, Troop::Archers)[0]].sim, r.fighters[foe].sim);
     let u = r.units.get_mut(unit);
-    (u.in_melee, u.target_cell, u.ordered_target) = (true, 5, Some(foe_sim as u16));
+    (u.in_melee, u.target_cell, u.ordered_target, u.halted) = (true, 5, Some(foe_sim as u16), true);
+    r.ai.quirks.set_reproduced(Quirk::MopUpIgnoresOrders, false);
     r.sim.figures[bow].straffed = true;
     r.order_full(unit, 40, 58, Some(foe), false, Formation::Keep);
     let u = r.units.get(unit);
-    assert!(u.order_lock > 0 && !r.sim.figures[bow].straffed);
+    assert!(!u.halted && u.order_lock > 0 && !r.sim.figures[bow].straffed);
     assert_eq!((u.target_cell, u.ordered_target), (0, Some(foe_sim as u16)), "the enemy they had");
     assert!(of(&r, Troop::Swordsmen).iter().all(|&m| r.sim.figures[r.fighters[m].sim].target == Some(foe_sim)));
+}
+
+/// The split arm does not call `FUN_0047A814`. Ablation: the `!apart` test of `pour_on_order`.
+#[test]
+fn a_pot_among_a_mixed_unit_is_not_poured() {
+    for bows in [true, false] {
+        let (mut r, unit, foe) = mixed();
+        let pot = of(&r, Troop::Swordsmen)[0];
+        let sim = r.fighters[pot].sim;
+        r.fighters[pot].troop = Troop::Oil;
+        r.sim.figures[sim].troop = Troop::Oil;
+        r.field.cells[r.fighters[pot].y as usize * DIM + r.fighters[pot].x as usize].surface = 6;
+        for m in of(&r, Troop::Archers).into_iter().filter(|_| !bows) {
+            r.fighters[m].troop = Troop::Swordsmen;
+        }
+        r.order_full(unit, 40, 58, Some(foe), false, Formation::Keep);
+        assert_eq!(r.is_alive(pot), bows);
+    }
 }

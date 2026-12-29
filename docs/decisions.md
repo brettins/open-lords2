@@ -13395,11 +13395,14 @@ Castles taken, before and after. The AI attacking, 60 army sizes a row: levels 1
 Tests: `runner/movement/tests_notice.rs`, `runner/modern_castle_tests.rs`, each ablated.
 
 **C375 — A unit of archers and melee men ordered onto an enemy leaves its archers behind (#561).**
-`BattleUnit_Order`'s last arm (`0x00479E90`, `00470000.c:4417`-`4450`) takes the men with a missile weapon out of the selection and leaves them in their unit, which keeps its destination and any enemy it had. The rest go to the clicked cell itself as a new unit of category 3; with no free unit slot nobody goes `[V]`. Catapults count as archers here, rams and towers as melee men `[V]`.
+`BattleUnit_Order`'s last arm (`0x00479E90`, `00470000.c:4417`-`4450`) takes the men with a missile weapon out of the selection and leaves them in their unit, which keeps its destination and any enemy it had. The rest go to the clicked cell itself as a new unit of category 3; with no free unit slot nobody goes `[V]`. Catapults count as archers here; rams, towers and oil as melee men `[V]`.
 Ours sent the whole unit, and stopped it at bow range. A move with no enemy under the pointer still sends it whole, as in the original (`:4352`) `[V]`.
-`[D]`: the new unit takes the old one's side. The original leaves it 0, where its own regroup copies it (`:3767`).
-`[I]` ours: a Modern unit still goes whole.
-Tests: `runner/split_order_tests.rs`, each ablated.
+`[D]`: the new unit takes the old one's side. The original leaves it 0, where its own regroup copies it (`:3767`), so a besieger's split-off men read as defenders: `Formation_SlotIsUsable` (`0x0048A672`) then refuses them open ground beside the enemy.
+`[D]`: only living men count. In the original a body counts for its 80 frames, so archers whose last swordsman has just died refuse the order.
+`[D]`: with B278 fixed the order takes the archers left behind off Mop-Up too. `H` and `V` over an enemy split the unit in the original; ours pass no enemy (C362).
+`[I]` ours: a Modern order still sends the unit whole.
+A network seat cried its attack with the men left in the selection once the order landed; it now uses the men picked before it, as `Battle_OrderSelection` (`0x0043C634`) does `[V]`.
+Tests: `runner/split_order_tests.rs`, `battlefield/landing_tests.rs`, each ablated.
 
 **C362 — Archers shoot the enemy they were ordered onto (#530).**
 `BattleUnit_Order` (`0x00479E90`, `00470000.c:4376`) keeps the clicked enemy in the unit's `orderedTarget`; `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1445`-`1463`) makes him the target of each man of troop type under 7 every tick, at any range, until one man's scan finds no enemy in range `[V]`. Ours set the men's target once and the next scan took the nearest.

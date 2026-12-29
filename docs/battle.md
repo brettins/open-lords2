@@ -952,9 +952,9 @@ order handlers (`0x0048A9C7`, `0x0048ACD2`, `0x0048B02B`) were
 * **Missile units stop short.** `Order_StopShortOfTarget` pulls the destination back so the
   unit halts `(range/8 − 3)` cells from its target — 12 cells for archers, 5 for
   crossbowmen. This is why ranged units do not close. **[V]**
-* **Mixed units split.** If a unit contains both missile and melee figures and is given an
-  attack order, it allocates a *new* unit with `BattleUnit_Alloc` and moves the missile
-  figures into it. **[D]**
+* **Mixed units split.** If a unit contains both missile and melee figures and is ordered
+  onto an enemy, `BattleUnit_Alloc` makes a *new* unit, the melee figures move into it and
+  go, and the missile figures stay in the old one (`00470000.c:4417-4450`, C375). **[V]**
 
 `Dest_FindReachableNear` then does an expanding-ring search of radius 0…19 around the
 requested cell for one with the same surface and elevation, so an order onto impassable
