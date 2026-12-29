@@ -127,6 +127,10 @@ pub struct BattleUnit {
     /// (`00480000.c:3912-3913`); rides the runner's aim block, not this record's codec. `[V]`
     /// not-encoded: written by the runner's aim block (`AIM_BIT`, `runner/save.rs`)
     pub aim: (i16, i16),
+    /// `+0x2C` `orderedTarget`: the enemy figure the player sent this unit's bows at. `BattleUnit_Order`
+    /// (`00470000.c:4376`) writes it, `BattleMan_FireMissile` (`0x00483337`) reads and drops it. `[V]`
+    /// not-encoded: written by the runner's ordered block (`ORDERED_BIT`, `runner/save.rs`)
+    pub ordered_target: Option<u16>,
 }
 
 impl BattleUnit {
@@ -161,6 +165,7 @@ impl BattleUnit {
         withdrawals: 0,
         shots_wasted: 0,
         aim: (0, 0),
+        ordered_target: None,
     };
 
     pub fn is_live(&self) -> bool {
@@ -206,6 +211,11 @@ impl Units {
 
     pub fn live(&self) -> impl Iterator<Item = usize> + '_ {
         (1..=MAX_UNITS).filter(move |&i| self.slots[i].is_live())
+    }
+
+    /// `orderedTarget` of `unit`. `[D]` the bound: a man's `+0x178` indexes the original's table unchecked.
+    pub fn ordered_by(&self, unit: usize) -> Option<usize> {
+        self.slots.get(unit)?.ordered_target.map(usize::from)
     }
 
     pub fn get(&self, i: usize) -> &BattleUnit {

@@ -213,6 +213,22 @@ fn an_order_elsewhere_forgets_the_engine_he_was_pointed_at() {
     assert!(!pointed(&r));
 }
 
+/// C362: bows would be pointed back at it each tick. Ablations: the `ordered_target` clear in the `else if` arm; its `Keep` test.
+#[test]
+fn a_bowman_ordered_elsewhere_forgets_the_engine_he_was_ordered_onto() {
+    for forgets in [true, false] {
+        let mut r = BattleRunner::deploy(blank_field(), &[(Troop::BatteringRams, 1)], &[(Troop::Archers, 1)]);
+        r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, !forgets);
+        let (e, man) = (of(&r, Troop::BatteringRams), of(&r, Troop::Archers));
+        let (unit, (x, y)) = (r.unit_of(man), (r.fighters[e].x, r.fighters[e].y));
+        r.order_full(unit, x, y, Some(e), false, Formation::Keep);
+        r.order_formation(unit, Formation::Line);
+        assert_eq!(r.units.ordered_by(unit), Some(r.fighters[e].sim), "re-formed where they stand");
+        r.order_full(unit, 10, 10, None, false, Formation::Keep);
+        assert_eq!(r.units.ordered_by(unit).is_none(), forgets);
+    }
+}
+
 /// A bowman's `target` may be his own pick (`Missile_FindTarget`, `0x004956CC`). Ablation: the `WEAPON_CLASS` test in `may_reach_engine`.
 #[test]
 fn a_bowman_sent_past_the_engine_he_was_shooting_walks_round_it() {

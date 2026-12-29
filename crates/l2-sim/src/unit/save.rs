@@ -71,6 +71,7 @@ impl Decode for BattleUnit {
             withdrawals: input.u8()?,
             shots_wasted: input.u8()?,
             aim: (0, 0),
+            ordered_target: None,
         })
     }
 }
