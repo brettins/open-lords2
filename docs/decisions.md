@@ -13354,10 +13354,27 @@ The four stand down at a shut gate, and all 30 get in with `detour_too_long` abl
 One Modern order at the level 0 flag, 40 armies of 90 to 168 swordsmen, with archers on both sides varied too: the flag falls in all 40 before and after, at a median of frame 2324 before and 3143 after without a ram, 2459 and 3168 with one. The mean of defenders left over C335's ten armies went from 99 to 105 without a ram and from 120 to 76 with one. With the ram the mean of ten is too near its ablation (67), so both flag tests now take twenty armies: 102 and 73 left, 63 and 61 ablated.
 Tests: `pathfind/tests_walk.rs`, `runner/movement/tests_detour.rs`, `castle_layout/flag_tests.rs`, each ablated.
 
+**C355 — Split garrisons and wages are counted when the original counts them; Enhanced counts them at once (#508).**
+C338 dropped the troop count from a split, and #508 found our wages counted where the original does not. The maintainer chose to have Enhanced fix both and Classic keep them (`bugs.md` B341, B342).
+Classic now has the original's wages: `divide::split` counts no wages, and `disband_defence` only frees the unit: no name released, no wages counted `[V]`. Before, both choices counted them at once.
+In both, the end of a battle counts every realm's wages, `FUN_004AD426` (`0x004AD426`, `004a0000.c:4813`) `[V]`; ours counted only the loser's, so a winner's page kept the wage of the men he had lost.
+Fixed: a split or a defence sent home counts the wages, with the game's difficulty, and a split garrison runs `labour::recount_troops`.
+`[D]` `disband_defence` still drops a garrison link in both, which `Defence_Disband` does not: a raised defence has none, and our save refuses a link to an empty slot.
+Tests: `l2-kingdom/tests/quirks/armies.rs`, each ablated.
+
+**C356 — Enhanced's end-of-game screen waits for a click of its own (#524).**
+`bugs.md` B343. Fixed, `ConquestScreen` lets a left release through only after a press on it, so the click that closed the letter, or stopped a film, does not close it too `[D]`. A double click on the letter leaves it up: its second press has no release (`LeftButton::double_clicked`). A right click closes it as before. Classic closes on any release.
+Tests: `l2-game/tests/messages/letter_ends_the_game.rs`, each ablated.
+
+**C357 — Classic's overview order can bring the moat cry again; Enhanced's cannot (#519).**
+`bugs.md` B344. The hover keeps its surface off the field, as `Battle_UpdateHover` (`0x0047ED9B`) does `[V]`; ours cleared it. Fixed, it is cleared `[D]`. Only Classic battle controls read it.
+`[D]` Each battle of ours starts with no surface. A search by name finds nothing in the original that clears the last battle's.
+Test: `l2-game/src/screens/battlefield/cry_tests.rs`, ablated.
+
 **C338 — Every troop recount the original makes reruns each county's ration and farm-labour estimates (#461).**
 `Army_RecountCountyTroops` (`0x004AD6C0`) goes on from the count to `Ration_Apply`, `Grain_LabourEstimate` and `Herd_LabourEstimate` on every county. Ours now does the same (`labour::recount_troops`) where an army or a mob crosses a border (`Army_Tick`, `00460000.c:4087`; `PeasantMob_Tick`, `:4132`), at `Army_GarrisonApply` (`0x004A79A3`) and `Garrison_Eject` (`0x00437535`), and at `Unit_Free` (`0x0046F0A9`), which `Army_Destroy` (`0x004AA039`) ends in `[V]`. `unit::destroy` runs it, so a merge, a starved, bankrupt or beaten army and a disbanded defence do too. A transport delivered (`0x004296B5`) or taken (`0x004658C1`) is freed by the same function; ours removed it without counting.
 The recount prices the food for `g_seasonNext`. After a battle and after a disbanded defence the original puts `g_season`'s price back with `Panels_RefreshAll` (`0x00448545`; `004a0000.c:4814`, `:4843`) `[V]`. Ours ran only its tax line there (#5); `Kingdom::refresh_panels_all` is the whole of it.
-Correction to C331's count of seven and to #461: a split is not one of the calls. `Army_Split` (`0x00437FD7`), `Unit_Spawn` (`0x0046E1B0`) and `Army_SplitConfirm` (`0x00437AFB`) never call the count `[V]`, so the one in `divide::split` is gone. It shows only when a garrison is split: the men who come out are not counted until the next recount, as in the original.
+Correction to C331's count of seven and to #461: a split is not one of the calls. `Army_Split` (`0x00437FD7`), `Unit_Spawn` (`0x0046E1B0`) and `Army_SplitConfirm` (`0x00437AFB`) never call the count `[V]`, so the one in `divide::split` is gone. It shows only when a garrison is split: the men who come out are not counted until the next recount, as in the original (C355: a switch).
 Left alone: the two repairs of a loaded save (`station::mend`, `Kingdom::land_stranded_armies`), which the original does not have, still only count. `PeasantMob_Tick` frees a mob under 30 men (`00460000.c:4122`); ours had no such rule until C347. The job deal in `Transport_Deliver` is C350.
 Tests: `units_tick/tests/tests/recount.rs`, `seam/battle.rs` and `defence_sweep.rs`, each ablated.
 

@@ -110,11 +110,13 @@ pub struct ConquestScreen {
     outcome: Outcome,
     adopted: bool,
     autosave: bool,
+    /// B343 fixed: the left button went down on this screen.
+    pressed: bool,
 }
 
 impl ConquestScreen {
     pub fn new() -> ConquestScreen {
-        ConquestScreen { outcome: Outcome::Won, adopted: false, autosave: false }
+        ConquestScreen { outcome: Outcome::Won, adopted: false, autosave: false, pressed: false }
     }
 
     pub fn outcome(&self) -> Outcome {
@@ -205,6 +207,12 @@ impl Screen for ConquestScreen {
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         match event {
             // App_WndProc 0x004B29BE routes no key to screen 0x1C [V].
+            Event::Click { .. } => {
+                self.pressed = true;
+                Transition::Stay
+            }
+            // [D] C356, B343 fixed: the release of the press that closed the letter is not a click here
+            Event::Release { .. } if !self.pressed && ctx.game.presentation_quirks.end_screen_waits_for_its_click => Transition::Stay,
             // arm: 0x0042FF10/conquest-next-left left-release
             // arm: 0x0042FF10/conquest-next-right right-release
             Event::Release { .. } | Event::RightClick { .. } => self.next_game(ctx),

@@ -75,8 +75,7 @@ impl Kingdom {
             }
             out.posted.push(Posted::Letter(Letter::system(mo, 162)));
             out.posted.push(Posted::Letter(Letter::system(oo, 161)));
-            self.campaign.units.remove(occ);
-            self.army_recount_troops();
+            self.free_unit(occ);
             return Arm::Captured;
         }
         Arm::Over

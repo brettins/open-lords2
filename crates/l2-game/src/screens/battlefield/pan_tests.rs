@@ -8,7 +8,7 @@ use crate::screen::Screen;
 use l2_sim::{runner::Army, Troop};
 const ME: u8 = 1;
 
-fn game(controls: BattleControls) -> Game {
+pub(super) fn game(controls: BattleControls) -> Game {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
     let runner = l2_sim::runner::BattleRunner::deploy_armies(
         field,
@@ -24,14 +24,14 @@ fn game(controls: BattleControls) -> Game {
     game
 }
 
-fn feed(s: &mut BattlefieldScreen, game: &mut Game, events: &[Event]) {
+pub(super) fn feed(s: &mut BattlefieldScreen, game: &mut Game, events: &[Event]) {
     let assets = Assets::placeholder();
     for &e in events {
         s.handle(e, &mut Ctx { game: &mut *game, assets: &assets });
     }
 }
 
-fn live(g: &mut Game) -> &mut LiveBattle {
+pub(super) fn live(g: &mut Game) -> &mut LiveBattle {
     g.battle.as_deref_mut().expect("a battle")
 }
 
@@ -40,7 +40,7 @@ fn px(cell: (i32, i32)) -> (i32, i32) {
     (OVERVIEW.x + cell.0 * 2, OVERVIEW.y + cell.1 * 2)
 }
 
-fn press(cell: (i32, i32)) -> Event {
+pub(super) fn press(cell: (i32, i32)) -> Event {
     let (x, y) = px(cell);
     Event::Click { x, y }
 }
@@ -51,7 +51,7 @@ fn to(cell: (i32, i32)) -> Event {
 }
 
 /// One of my men held, by a click on him; the battle then queues what it sends.
-fn hold_a_man(s: &mut BattlefieldScreen, g: &mut Game) {
+pub(super) fn hold_a_man(s: &mut BattlefieldScreen, g: &mut Game) {
     let b = live(g);
     let f = (0..b.runner.fighters.len()).find(|&f| b.is_mine(f)).expect("a man");
     let (cx, cy) = (b.runner.fighters[f].x, b.runner.fighters[f].y);

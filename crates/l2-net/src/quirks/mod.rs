@@ -250,6 +250,14 @@ pub enum Quirk {
     /// **B340** — a man rarely gets beside a siege engine `[I]`. `Cell_TryEnter` (`0x00490A44`) refuses the `0x80` that
     /// `FUN_0049207E` (`0x0049207E`) writes on an engine's 3 x 3 `[V]`.
     EnginesCannotBeReached = 27,
+
+    /// **B341** — `Army_Split` (`0x00437FD7`) never calls `Army_RecountCountyTroops` (`0x004AD6C0`), so men split off
+    /// a garrison are missing from the county's troops until something else counts `[V]`.
+    SplitGarrisonIsNotCounted = 28,
+
+    /// **B342** — `Army_Split` (`0x00437FD7`) and `Defence_Disband` (`0x004ABA5A`) never call `Wages_ForRealm`
+    /// (`0x004AD495`) `[V]`.
+    WagesWaitToBeCounted = 29,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -339,6 +347,8 @@ mod tests {
         assert_eq!(Quirk::BesiegedCastleTakesArmies.bit(), 25);
         assert_eq!(Quirk::SeasonSortieIsNeverAsked.bit(), 26);
         assert_eq!(Quirk::EnginesCannotBeReached.bit(), 27);
+        assert_eq!(Quirk::SplitGarrisonIsNotCounted.bit(), 28);
+        assert_eq!(Quirk::WagesWaitToBeCounted.bit(), 29);
     }
 
     /// Ablation: `online` returning `self` unchanged.
