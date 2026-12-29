@@ -280,7 +280,7 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   the unit stops and reforms when no enemy is left within that radius ([I] ours: a charged AI
   unit's chase has no range limit, `Melee_ChooseChaseTarget`). Hold: the original's player
   behaviour, standing. Built `[I]` (C373): under every stance a man at rest strikes an enemy man
-  beside him, where the original's idle man waits to be struck. Alternatives: `touch` (a touch alone pulls the unit in), `no`.
+  beside him, where the original's idle man waits to be struck `[V]`. Alternatives: `touch` (a touch alone pulls the unit in), `no`.
 
 ## 9. Built so far (branch `agent/battle-controls`)
 

@@ -51,8 +51,8 @@ fn a_man_who_has_just_arrived_turns_on_an_enemy_beside_him() {
     assert_eq!((r.fighters[man].x, state(&r, man)), (21, State::Melee));
 }
 
-/// `BattleMan_StateIdle` (`0x004832EA`): a man whose chase or digging ended between two cells ends that step and stops,
-/// enemy beside him or not. Ablation: `idle = self.at_rest(i) && !landed` in `step_one`.
+/// `[D]` ours: a man whose chase or digging ended between two cells ends that step, then stops, enemy beside him or not;
+/// `BattleMan_StateIdle` (`0x004832EA`) never steps. Ablation: `idle = self.at_rest(i) && !landed` in `step_one`.
 #[test]
 fn a_man_who_stands_down_between_two_cells_ends_that_step_only() {
     let (mut r, man, _) = idle(Troop::Swordsmen, Troop::Pikemen, (22, 21));
@@ -76,7 +76,7 @@ fn modern(r: &mut BattleRunner, man: usize) -> usize {
 }
 
 /// `[I]` ours, C373: a Modern man at rest strikes whom he touches, under Hold and Move too. Ablations: `touched` false;
-/// `engages` for `is_modern`; `standing` out of it.
+/// `engages` for `is_modern`; `!standing &&` in `touched`; `&& !modern` out of `just_ordered`'s line.
 #[test]
 fn a_modern_man_at_rest_strikes_the_enemy_beside_him() {
     for (passive, was) in [(false, State::Idle), (true, State::Idle), (true, State::Standing)] {
@@ -106,11 +106,18 @@ fn a_modern_engine_is_not_charged_off_its_work() {
     assert_eq!(state(&r, man), State::Battering);
 }
 
-/// `[I]` ours, C373. Ablations: the restore after `charge_nearest`; `engines_only` out of `clear`.
+/// `[I]` ours, C373. Ablations: the restore after `charge_nearest`, and after
+/// `shoot_at_unit`; `engines_only` out of `clear`; its arm below `missile`.
 #[test]
 fn a_modern_engine_among_men_keeps_its_work_and_goes_on_when_they_fall() {
-    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::BatteringRams, 1), (Troop::Swordsmen, 1)], &[(Troop::Pikemen, 1)]);
-    let (ram, man, foe) = (of(&r, Troop::BatteringRams), of(&r, Troop::Swordsmen), of(&r, Troop::Pikemen));
+    for troop in [Troop::Swordsmen, Troop::Archers] {
+        engine_among(troop);
+    }
+}
+
+fn engine_among(troop: Troop) {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::BatteringRams, 1), (troop, 1)], &[(Troop::Pikemen, 1)]);
+    let (ram, man, foe) = (of(&r, Troop::BatteringRams), of(&r, troop), of(&r, Troop::Pikemen));
     place(&mut r, ram, 20, 20);
     place(&mut r, man, 22, 20);
     place(&mut r, foe, 22, 23);
@@ -120,12 +127,20 @@ fn a_modern_engine_among_men_keeps_its_work_and_goes_on_when_they_fall() {
     r.sim.figures[ram_sim].state = State::Battering;
     r.units.get_mut(unit).hit_memory = 5;
     r.units.get_mut(unit).last_attacker = r.unit_of(foe) as _;
+    for (u, y) in [(unit, 20), (r.unit_of(foe), 23)] {
+        (r.units.get_mut(u).x, r.units.get_mut(u).y) = (22, y);
+    }
+    let him = if troop == Troop::Archers { State::Shooting } else { State::Chasing };
     r.engage(unit);
-    assert_eq!((state(&r, ram), state(&r, man), r.modern.modes[unit].engaged), (State::Battering, State::Chasing, true));
+    assert_eq!((state(&r, ram), state(&r, man), r.modern.modes[unit].engaged), (State::Battering, him, true));
     r.sim.figures[man_sim].men = 0;
     r.sim.figures[man_sim].owner = 0;
     r.engage(unit);
     assert!(!r.modern.modes[unit].engaged && !r.units.get(unit).halted);
+    r.sim.figures[ram_sim].state = State::Battering;
+    r.units.get_mut(unit).target_x = 50;
+    r.engage(unit);
+    assert_eq!((state(&r, ram), r.units.get(unit).target_x), (State::Battering, 50), "among {troop:?}: not sent again");
 }
 
 /// `[I]` ours, C373: a ram whose duel is over goes on to its attack-move point. Ablation: `engaged |= in_melee`.
@@ -139,6 +154,7 @@ fn a_modern_engine_that_was_struck_goes_on_after_the_fight() {
     r.units.get_mut(unit).in_melee = false;
     r.engage(unit);
     assert_eq!((r.units.get(unit).target_x, r.units.get(unit).target_y), (30, 20));
+    assert!(r.fighters[man].target.0 < 40, "the ram itself is sent");
 }
 
 /// `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1444`). Ablation: the `is_siege` test in `fire_tick`.

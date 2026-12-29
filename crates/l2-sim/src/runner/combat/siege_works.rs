@@ -16,10 +16,9 @@ impl BattleRunner {
         // else                    { shooter.engaged = 1; Sound_PlaySlot(0x10); }
         // ```
         //
-        // **A rampart four or more high cannot be shot down**: the shot is not
-        // counted,
-        // — which `BattleMan_StateEngineFire` (`0x004843BC`) reads as "move to the
-        // approach lane and try again". Either arm leaves debris. `[V]`.
+        // **A rampart four or more high cannot be shot down**: the shot is not counted, and
+        // `BattleMan_StateEngineFire` (`0x004843BC`) moves to the approach lane and tries again.
+        // Either arm leaves debris. `[V]`.
         let high = self.field.cells[cell].elevation >= missile::WALL_TOO_HIGH;
         let shooter = self.missiles.get(slot).shooter as usize;
         if let Some(f) = self.sim.figures.get_mut(shooter) {

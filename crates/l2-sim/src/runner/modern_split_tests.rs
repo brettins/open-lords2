@@ -140,7 +140,7 @@ fn two_units_left_standing_side_by_side_fight_on() {
     }
 }
 
-/// `Order_ChargeNearest` (`0x0048C8AF`, `00480000.c:5111-5112`). Ablations: `drop_route()`, then `barred = 0`, out of `engage`.
+/// `Order_ChargeNearest` (`0x0048C8AF`, `00480000.c:5111-5112`). Ablations: `drop_route()`, then `barred = 0`, out of `drop_charged_routes`.
 #[test]
 fn a_charge_forgets_each_mans_old_route() {
     let (mut r, mine, _) = stood_down();

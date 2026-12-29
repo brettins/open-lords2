@@ -274,8 +274,8 @@ impl BattleRunner {
         // though his last order's `+0x18D` is not cleared yet
         let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
         let standing = self.sim.figures[self.fighters[i].sim].state == State::Standing;
-        // `BattleMan_StateWalk` (`0x0048314E`) looks on the frame he lands (`00480000.c:6416`), state 5 never [V]. [D] nor does ours
-        // when a comrade's swap puts him on his target, where the original's is in state 3 for one step more
+        // `BattleMan_StateWalk` (`0x0048314E`) looks on the frame he lands (`00480000.c:6416`), state 5 never [V]. [D] ours does not look
+        // either when a comrade's swap puts him on his target; the original's takes one more step in state 3 there
         let idle = standing || self.at_rest(i) && !landed;
         if idle {
             // [I] ours, C373: a Modern man at rest strikes an enemy man beside him, under every stance

@@ -100,8 +100,11 @@ impl BattleRunner {
 
     /// The unit's player plays Modern.
     pub(crate) fn is_modern(&self, unit: usize) -> bool {
-        let u = self.units.get(unit);
-        u.human && self.modern.plays(u.owner)
+        // The bound: a damaged save's unit number (`ordered_target_tests.rs`).
+        unit <= MAX_UNITS && {
+            let u = self.units.get(unit);
+            u.human && self.modern.plays(u.owner)
+        }
     }
 
     /// Battle unit `unit` is `realm`'s.
@@ -405,7 +408,10 @@ impl BattleRunner {
         let near = if at_castle || !foes { 0 } else { w.nearest_enemy_unit(unit, radius, min_figures) };
         let hit = !at_castle && foes && u.hit_memory > 0 && w.units.get(u.last_attacker as usize).is_live();
         let engaged = self.modern.modes[unit].engaged;
-        if missile {
+        if engines_only {
+            // An engine that was struck is sent on by the release below.
+            self.modern.modes[unit].engaged |= in_melee;
+        } else if missile {
             // Not while a man is already shooting: `Order_ShootAtUnit` re-aims every figure, and the AI
             // issues it once per 200-frame think, not every frame. [I] ours, C272.
             let firing = w.figures.iter().any(|f| {
@@ -424,15 +430,15 @@ impl BattleRunner {
                 for f in w.figures.iter_mut().filter(|f| f.unit as usize == unit) {
                     f.straffed = true;
                 }
+                for &(s, state, target) in &engines {
+                    (w.figures[s].state, w.figures[s].target, w.figures[s].straffed) = (state, target, false);
+                }
                 self.modern.modes[unit].engaged = true;
             } else if firing && u.target_cell == 0 {
                 self.aim_within(unit);
             }
         // One charge per engagement; the release below ends it. The AI re-charges on its 200-frame
         // think (00480000.c:4404-4407); this sweep runs every frame. A unit `stood_near_an_enemy` charges again (C352). [I] ours, C272.
-        } else if engines_only {
-            // One that was struck is sent on by the release below.
-            self.modern.modes[unit].engaged |= in_melee;
         } else if (near != 0 || hit || in_melee) && (!u.halted || stood) {
             w.charge_nearest(unit);
             for (s, state, target) in engines {
