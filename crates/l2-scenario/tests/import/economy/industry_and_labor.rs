@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::tax_and_happiness::*;
-use super::forecasts_and_events::*;
-use super::*;
-use super::county::*;
-use super::units::*;
-use l2_formats::save::{Layout, Save, COUNTY_BASE, COUNTY_STRIDE};
-use l2_scenario::{ImportError, Scenario, STARTING_HEALTH_METER};
-use l2_testkit::{saves, SaveFile};
+use l2_formats::save::{COUNTY_BASE, COUNTY_STRIDE};
+use l2_scenario::Scenario;
 
 /// * **Seven of the nine floors are −1 in all fourteen counties.** Only the
 /// cattle estimate (`FUN_0044DD4D`) and the grain estimate (`FUN_0044D374`)
@@ -278,4 +270,3 @@ fn every_saved_industry_forecast_is_what_its_own_records_workers_make() {
     );
     eprintln!("{checked} forecasts, {non_zero} non-zero, {discriminating} discriminating");
 }
-

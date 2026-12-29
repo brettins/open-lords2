@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 
@@ -184,4 +183,3 @@ fn the_split_of_a_county_out_of_range_is_refused() {
     assert!(!k.set_ration_split(0, 50, true), "county 0 is not a county");
     assert!(!k.set_ration_split(99, 50, true), "and neither is one past the count");
 }
-

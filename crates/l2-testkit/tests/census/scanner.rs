@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::assertions::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -141,4 +139,3 @@ pub(crate) fn scan() -> BTreeMap<(String, &'static str), usize> {
     }
     found
 }
-

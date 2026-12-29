@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::indexing::*;
-use super::difficulty::*;
 use common::TempDir;
 use l2_mods::seed::{battle_names, parse_troops_eng, to_rules_toml, ROWS};
 use l2_mods::{Platform, Ruleset, Side, TroopRules, Vfs};
@@ -153,4 +150,3 @@ fn count_leaves(v: &l2_mods::Value) -> usize {
         _ => 1,
     }
 }
-

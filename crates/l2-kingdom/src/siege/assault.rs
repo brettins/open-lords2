@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::lifecycle::*;
-use super::engine::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::math::pct_of;
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
-use crate::unit::{Unit, UnitKind, Units, MAX_UNITS};
+use crate::unit::Units;
 
 impl SiegeScars {
     pub fn any(&self) -> bool {
@@ -139,4 +133,3 @@ pub fn assault(counties: &[County; MAX_COUNTIES], units: &mut Units, army: usize
         Assault::NoEngines
     }
 }
-

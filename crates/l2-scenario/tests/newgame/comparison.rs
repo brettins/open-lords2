@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::build::*;
-use l2_formats::maps::{MapSet, Plane, PLANE_DIM, SLOT_LEN};
+use l2_formats::maps::{MapSet, PLANE_DIM};
 use l2_kingdom::map::MAP_TILES;
-use l2_scenario::newgame::{self, MapError, NewGame};
 use l2_scenario::{CountyState, Scenario};
 
 #[test]
@@ -582,5 +579,3 @@ fn england_from_the_map_and_england_from_the_save_agree_field_by_field() {
         "the set of fields neither constructor writes has changed"
     );
 }
-
-

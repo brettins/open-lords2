@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::layout::*;
-use super::icons::*;
 use crate::pulses::{Pulse, Pulses};
 use crate::sheet::Sheet;
 use crate::Canvas;
@@ -120,4 +117,3 @@ impl VillageArt {
         self.animation_a.is_some()
     }
 }
-

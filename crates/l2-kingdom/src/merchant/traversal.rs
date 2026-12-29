@@ -1,8 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::tests_part::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::map::{flags, CampaignMap};
+use crate::map::CampaignMap;
 use crate::movement;
 use crate::unit::{UnitKind, Units};
 
@@ -116,4 +114,3 @@ pub fn recount_all(counties: &mut [County; MAX_COUNTIES], county_count: usize, u
         county.merchant_unit = id as u8;
     }
 }
-

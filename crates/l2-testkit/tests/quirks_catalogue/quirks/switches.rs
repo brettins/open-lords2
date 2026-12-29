@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::dispositions::*;
 use super::super::*;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 use Disposition::{Retracted, Switchable, Unswitchable, Unwired};
 use Home::{Behavioural, Presentation};
 
@@ -115,5 +112,3 @@ fn the_switchable_count_is_reported() {
         "Switchable(Presentation) rows and l2_game::game::PRESENTATION rows must be the same number"
     );
 }
-
-

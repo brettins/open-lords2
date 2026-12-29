@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::units::*;
-use super::*;
-use l2_formats::maps::{MapSlot, Plane, LATTICE_H, LATTICE_W, PLANE_DIM};
-use crate::canvas::{Canvas, Clip, Tags};
-use crate::sheet::Sheet;
+use crate::canvas::{Canvas, Clip};
 
 /// **`FUN_004071A0`'s flag** — an owner-coloured banner over a tile.
 pub fn draw_flag(
@@ -215,4 +210,3 @@ pub fn draw_herd(
     canvas.blit_clipped(&decoded, sx + dx, sy + dy, clip);
     true
 }
-

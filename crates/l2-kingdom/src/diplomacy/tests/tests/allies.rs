@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::standing::*;
 use super::super::*;
 use crate::realm::{LORD_BISHOP, LORD_ELIMINATED};
 

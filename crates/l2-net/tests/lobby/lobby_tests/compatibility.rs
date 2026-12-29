@@ -1,14 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::joins_and_roster::*;
-use super::readiness::*;
-use super::codec_and_transport::*;
-use super::*;
-use common::{Order, ToySim};
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, FrameReader, Hello, Lobby, LobbyError,
-    LobbyEvent, Message, Mismatch, PeerId, PlayerSlot, Role, Roster, Session, TcpTransport, Tick,
-    Transport, PROTOCOL_VERSION,
+    decode_all, Canonical, Lobby, LobbyError, Message, Mismatch,
 };
 
 #[test]

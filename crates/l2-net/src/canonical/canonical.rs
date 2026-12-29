@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::reader::*;
-use super::impls::*;
 use crate::fixed::Fixed;
 use crate::hash::XxHash64;
 
@@ -183,4 +180,3 @@ impl Canonical {
         c.finish().bytes.expect("recording encoder keeps its bytes")
     }
 }
-

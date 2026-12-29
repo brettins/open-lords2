@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::deck::*;
 use super::super::*;
-use std::collections::BTreeSet;
 
 #[test]
 fn the_stream_advances_identically_whoever_owns_the_counties() {
@@ -195,4 +192,3 @@ fn every_id_round_trips_through_from_id() {
     assert_eq!(EventKind::from_id(0), None);
     assert_eq!(EventKind::from_id(0x8F), None, "the gap between the two runs");
 }
-

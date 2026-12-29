@@ -1,12 +1,11 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::migration::*;
-use super::update::*;
-use crate::county::{ChangeReason, County, CHANGE_REASON_MIN_PCT, MAX_INFLOW_SOURCES};
-use crate::math::pct;
+#[cfg(test)]
+use crate::county::{County, MAX_INFLOW_SOURCES};
+#[cfg(test)]
 use crate::tables::{Season, Tables};
-use l2_net::{Quirk, Quirks};
+#[cfg(test)]
+use l2_net::Quirks;
 
 #[cfg(test)]
 mod tests;
-

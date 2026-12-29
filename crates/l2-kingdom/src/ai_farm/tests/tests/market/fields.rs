@@ -1,7 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::styles::*;
-use super::feeding::*;
 use super::super::*;
 
 #[test]
@@ -188,5 +184,3 @@ fn the_cattle_nudge_moves_one_field_and_only_under_its_own_conditions() {
     assert_eq!(grow(10, 5, 2, 5), 2, "two fields is the floor");
     assert_eq!(grow(10, 50, 3, 5), 3, "a herd of ten or more keeps its fields");
 }
-
-

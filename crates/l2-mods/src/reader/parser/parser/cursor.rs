@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::structure::*;
-use super::strings::*;
 use super::super::*;
-use super::super::*;
-use crate::value::{Origin, Spanned, Table, Value};
-use std::collections::BTreeSet;
-use std::fmt;
-use std::sync::Arc;
+use crate::value::{Origin, Table};
 
 impl<'a> Parser<'a> {
 

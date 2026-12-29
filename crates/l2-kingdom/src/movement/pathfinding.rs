@@ -1,11 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::stepper::*;
-use super::tests_part::*;
-use crate::county::{County, MAX_COUNTIES};
-use crate::map::{coords, index, terrain, CampaignMap, CostMap, MAP_DIM, MAP_TILES};
-use crate::realm::{Realm, MAX_REALMS};
-use crate::unit::{UnitKind, Units, MAX_PATH};
+use crate::map::{coords, index, CostMap, MAP_DIM, MAP_TILES};
+use crate::unit::MAX_PATH;
 
 /// `Move_FloodFill` (`0x0046F700`) — fill the whole reachable component
 /// outward from a tile.
@@ -106,4 +101,3 @@ pub fn extract_path(cost: &CostMap, field: &DistanceField, dest: (u8, u8)) -> Op
     path.reverse();
     Some(path)
 }
-

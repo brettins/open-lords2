@@ -1,8 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
 
 use std::path::{Path, PathBuf};
-use l2_formats::save::{Save, SaveError};
+use l2_formats::save::Save;
 
 pub fn find(dir: &Path, name: &str) -> Option<PathBuf> {
     std::fs::read_dir(dir).ok()?.filter_map(|e| e.ok()).map(|e| e.path()).find(|p| {
@@ -161,4 +160,3 @@ pub fn fixture_save(name: &str) -> Result<Save, String> {
     let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     Save::open(&exe, &bytes).map_err(|e| format!("{} does not open as a save: {e}", path.display()))
 }
-

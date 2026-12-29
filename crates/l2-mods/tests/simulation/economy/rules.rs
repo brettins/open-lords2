@@ -1,13 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::harvest::*;
-use super::ai::*;
-use super::validation::*;
-use super::*;
-use super::combat::*;
 use common::TempDir;
 use l2_mods::Platform;
-use l2_sim::{Battle, Troop, TroopTable, SIDE_A, SIDE_B};
 use l2_kingdom::tables::{health_band, Tables};
 use l2_kingdom::{Kingdom, Options};
 use l2_kingdom::tables::{Commodity, JOB_COUNT};
@@ -154,4 +147,3 @@ fn the_efficiency_ramps_ceiling_is_a_rule_a_mod_sets() {
     assert_eq!(mod_eff, 30);
     assert_eq!((stock_wood, mod_wood), (1_000, 350));
 }
-

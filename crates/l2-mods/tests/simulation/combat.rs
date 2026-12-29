@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::economy::*;
 use common::TempDir;
 use l2_mods::Platform;
 use l2_sim::{Battle, Troop, TroopTable, SIDE_A, SIDE_B};
-use l2_kingdom::tables::{health_band, Tables};
-use l2_kingdom::{Kingdom, Options};
-use l2_kingdom::tables::{Commodity, JOB_COUNT};
 
 pub(crate) fn empty_base(dir: &TempDir) {
     dir.write("placeholder.txt", "not a rule and not an asset the engine asks for");
@@ -185,5 +180,3 @@ fn the_documented_example_mod_reaches_the_simulation() {
     assert_eq!(archers.armour, 4);
     assert!(!p.report().added_rules.is_empty());
 }
-
-

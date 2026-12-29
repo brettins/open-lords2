@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::lifecycle::*;
-use super::assault::*;
-use crate::county::{County, MAX_COUNTIES};
 use crate::math::pct_of;
-use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
-use crate::unit::{Unit, UnitKind, Units, MAX_UNITS};
+use crate::unit::{Unit, UnitKind, Units};
 
 /// The lord's `personality +0xA0`, or `None` for the human (lord 0) and for a
 /// lord past the four the table holds.
@@ -155,4 +150,3 @@ pub fn prepare_garrison(castle_level: u8) -> BattleEngines {
         ..BattleEngines::default()
     }
 }
-

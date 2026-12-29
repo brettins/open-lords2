@@ -1,20 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::terrain_part::*;
-use super::battle_part::*;
-use super::ui::*;
-use super::*;
-use super::corpus::*;
-use super::oracle::*;
-use std::{fs, path::{Path, PathBuf}};
-use l2_sim::runner::{self as battle, BattleRunner};
-use l2_sim::terrain;
-use l2_sim::{Troop, SIDE_A, SIDE_B};
 use l2_view::campaign;
-use l2_view::canvas::Canvas;
-use l2_view::chrome;
-use l2_view::figures::{self, Anim, Colour};
-use l2_view::scene::{self, BattleAssets, Camera};
 use l2_view::sheet::Sheet;
 
 /// `FUN_004071A0`'s farm arm picks
@@ -213,5 +198,3 @@ fn the_four_wheat_variants_ripen_and_the_block_ends_where_the_next_base_begins()
     assert_eq!(l2_view::campaign::field_base(0x13).0, 104);
     assert_eq!(88 + 4 * 4, 104, "four variants of four variations tile the gap exactly");
 }
-
-

@@ -1,16 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::rules::*;
-use super::ai::*;
-use super::validation::*;
-use super::*;
-use super::combat::*;
 use common::TempDir;
 use l2_mods::Platform;
-use l2_sim::{Battle, Troop, TroopTable, SIDE_A, SIDE_B};
 use l2_kingdom::tables::{health_band, Tables};
 use l2_kingdom::{Kingdom, Options};
-use l2_kingdom::tables::{Commodity, JOB_COUNT};
 
 fn a_years_harvest(tables: Tables) -> i32 {
     let mut k = Kingdom::with_tables(0xF00D_1234, tables);
@@ -169,4 +161,3 @@ fn a_mod_can_postpone_the_first_year_random_events_are_drawn() {
 // labour allocators `AI_ManageFields` dispatches into were never traced. There
 // is no observable effect to assert,
 // `docs/decisions.md` C12.
-

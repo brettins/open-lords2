@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::site::*;
-use super::castle::*;
-use super::campaign::*;
-use crate::tables::{MOVE_COST_BLOCKED, MOVE_COST_IMPASSABLE};
+use crate::tables::MOVE_COST_IMPASSABLE;
 
 /// `g_moveCost` (`0x004F4080`) — a 64×64 `i16` grid, **0 meaning impassable**.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,4 +40,3 @@ impl CostMap {
         &self.cost
     }
 }
-

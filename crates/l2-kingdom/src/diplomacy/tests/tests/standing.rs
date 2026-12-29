@@ -1,8 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::allies::*;
 use super::super::*;
-use crate::realm::{LORD_BISHOP, LORD_ELIMINATED};
+use crate::realm::LORD_BISHOP;
 
 #[test]
 fn the_opening_standing_is_the_realms_own_and_not_the_pairs() {
@@ -173,4 +171,3 @@ fn an_ai_forgives_another_ai_and_never_forgives_a_person() {
     assert_eq!(realms[2].pair(1).standing, -20, "the human is realm 1");
     assert_eq!(realms[2].pair(3).standing, -10, "and realm 3 is not");
 }
-

@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::allocators::*;
 use super::super::*;
 use crate::field::terrain;
 use crate::map::CampaignMap;

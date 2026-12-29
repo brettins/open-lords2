@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::oracle_tests::*;
-use super::accessors_part::*;
-use super::value_tests::*;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
-use l2_formats::save::{Save, COUNTY_BASE, COUNTY_STRIDE, REALM_BASE, REALM_STRIDE};
-use l2_kingdom::Kingdom;
-use l2_scenario::Scenario;
 
 #[test]
 fn every_stored_field_is_imported_derived_or_excluded_with_a_reason() {
@@ -200,4 +192,3 @@ fn every_field_the_layout_names_has_a_row_of_that_name_and_width() {
     assert!(problems.is_empty(), "docs/stored-fields.json against docs/records.json:\n  {}", problems.join("\n  "));
     assert!(compared >= 146, "only {compared} layout fields compared — the scanner lost docs/records.json");
 }
-

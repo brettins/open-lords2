@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::basket::*;
-use super::militia::*;
 use super::super::*;
 use crate::free_tile::county_tile;
 use crate::map::MAP_TILES;

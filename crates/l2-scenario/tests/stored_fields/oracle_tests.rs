@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::layout_tests::*;
-use super::accessors_part::*;
-use super::value_tests::*;
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
-use l2_formats::save::{Save, COUNTY_BASE, COUNTY_STRIDE, REALM_BASE, REALM_STRIDE};
-use l2_kingdom::Kingdom;
-use l2_scenario::Scenario;
+use std::path::PathBuf;
 
 #[test]
 fn every_offset_the_decompilation_touches_has_a_row() {
@@ -36,4 +28,3 @@ fn every_offset_the_decompilation_touches_has_a_row() {
     assert!(out.status.success(), "node tools/oracle/fields.js --check failed:\n{stdout}{stderr}");
     eprintln!("{stdout}");
 }
-

@@ -6,8 +6,6 @@
 //!
 //! `FUN_00469A9C` picks the field off the county's own round-robin cursor
 //! `+0x15B` (`County::blight_cursor`), pre-incremented and wrapped at `+0x205`.
-#![allow(unused_imports)]
-use super::*;
 use l2_kingdom::field::terrain;
 use l2_kingdom::{Kingdom, Message, Pass, Season, SeasonReport, Weather};
 

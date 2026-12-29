@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::decoding_tests::*;
-use l2_net::{decode_all, Canonical, CodecError, Fixed, Pcg32, Reader, CHECKSUM_SEED};
+use l2_net::{Canonical, Fixed, CHECKSUM_SEED};
 
 #[test]
 fn every_scalar_is_fixed_width_little_endian() {
@@ -168,4 +165,3 @@ fn digests_with_different_section_layouts_do_not_pretend_to_localise() {
     b.u32(1);
     assert_eq!(a.finish().sole_difference(&b.finish()), None);
 }
-

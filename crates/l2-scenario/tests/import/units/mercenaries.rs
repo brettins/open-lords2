@@ -1,13 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::generic_units::*;
-use super::trade_units::*;
-use super::*;
-use super::county::*;
-use super::economy::*;
-use l2_formats::save::{Layout, Save, COUNTY_BASE, COUNTY_STRIDE};
-use l2_scenario::{ImportError, Scenario, STARTING_HEALTH_METER};
-use l2_testkit::{saves, SaveFile};
+use l2_formats::save::{Save, COUNTY_BASE, COUNTY_STRIDE};
+use l2_scenario::{ImportError, Scenario};
+use l2_testkit::saves;
 
 /// `g_mercBands` (`0x00568DC0`), stride `0x14`, and `g_mercBandsInPlay`.
 const MERC_BANDS: u32 = 0x0056_8DC0;
@@ -189,5 +183,3 @@ fn a_hired_band_arrives_hired_on_the_army_that_carries_it() {
         assert_ne!(k.campaign.mercenaries.offer_in(id as u8), 1, "a hired band is offered nowhere");
     }
 }
-
-

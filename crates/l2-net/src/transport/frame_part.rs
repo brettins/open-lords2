@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::loopback::*;
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
 
 pub const MAX_FRAME: usize = 1 << 20;
 
@@ -65,4 +61,3 @@ impl FrameReader {
         Ok(Some(message))
     }
 }
-

@@ -1,11 +1,7 @@
-
 mod standing;
-pub use standing::*;
 mod allies;
-pub use allies::*;
 
 use super::*;
-use crate::realm::{LORD_BISHOP, LORD_ELIMINATED};
 
 fn world() -> ([Realm; MAX_REALMS], Diplomacy) {
     let mut realms: [Realm; MAX_REALMS] = core::array::from_fn(|_| Realm::new());
@@ -23,4 +19,3 @@ fn world() -> ([Realm; MAX_REALMS], Diplomacy) {
     init(&mut realms, &mut d);
     (realms, d)
 }
-

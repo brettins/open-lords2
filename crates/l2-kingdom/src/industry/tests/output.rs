@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::harvest::*;
-use super::wages::*;
-use super::castles::*;
 use super::super::*;
-use crate::tables::{INDUSTRY_ORDER, JOB_BLACKSMITH, JOB_NAMES};
+use crate::tables::{INDUSTRY_ORDER, JOB_NAMES};
 
 #[test]
 fn each_commodity_draws_on_the_job_its_name_says() {
@@ -177,5 +173,3 @@ fn a_lone_smithy_is_limited_to_what_the_stockpile_can_buy() {
         "300 iron at 10 a crossbow"
     );
 }
-
-

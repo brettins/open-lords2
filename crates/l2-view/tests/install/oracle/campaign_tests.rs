@@ -1,19 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::asset_tests::*;
-use super::*;
-use super::corpus::*;
-use super::render::*;
-use std::{fs, path::{Path, PathBuf}};
-use l2_sim::runner::{self as battle, BattleRunner};
-use l2_sim::terrain;
-use l2_sim::{Troop, SIDE_A, SIDE_B};
 use l2_view::campaign;
-use l2_view::canvas::Canvas;
 use l2_view::chrome;
-use l2_view::figures::{self, Anim, Colour};
-use l2_view::scene::{self, BattleAssets, Camera};
-use l2_view::sheet::Sheet;
+use l2_view::figures;
 
 /// **The campaign map's walk tables are the bytes in the user's own
 /// `Lords2.exe`** — `Map_DrawArmies` (`0x00408438`) reads `[facing * 16 +
@@ -322,4 +310,3 @@ fn every_used_map_slot_has_a_minimap_and_every_empty_one_does_not() {
     assert_eq!(with_minimap, used.iter().filter(|&&s| s < 60).count());
     eprintln!("minimaps: {with_minimap} slots, matching the used-slot census");
 }
-

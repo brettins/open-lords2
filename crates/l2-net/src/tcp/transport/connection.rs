@@ -1,12 +1,8 @@
-#![allow(unused_imports)]
-use super::*;
-use super::transport::*;
 use super::*;
 use std::collections::VecDeque;
 use std::io::{ErrorKind, Read, Write};
-use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
-use std::time::Duration;
-use crate::transport::{frame, FrameReader, PeerId, Transport, TransportError};
+use std::net::TcpStream;
+use crate::transport::{FrameReader, PeerId, TransportError};
 
 #[derive(Debug)]
 pub(crate) struct Connection {
@@ -111,4 +107,3 @@ impl Connection {
         }
     }
 }
-

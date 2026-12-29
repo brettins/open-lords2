@@ -1,13 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::ranking::*;
-use super::outcome::*;
-use super::tests_part::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
 use crate::unit::{UnitKind, Units};
-use l2_net::{Quirk, Quirks};
 
 /// `3 * counties + 1 * armies` — realm `+0x04`, rebuilt from scratch.
 ///
@@ -92,4 +86,3 @@ pub(super) fn advance_voice(realm: &mut Realm) {
         realm.voice_rotation = 0;
     }
 }
-

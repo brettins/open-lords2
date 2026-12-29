@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 use crate::tables::{Tables, WEAPON_TYPE_COUNT};
@@ -165,4 +164,3 @@ impl Realm {
         score as i32
     }
 }
-

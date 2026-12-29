@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::layout_tests::*;
-use super::oracle_tests::*;
-use super::accessors_part::*;
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::collections::BTreeSet;
 use l2_formats::save::{Save, COUNTY_BASE, COUNTY_STRIDE, REALM_BASE, REALM_STRIDE};
-use l2_kingdom::Kingdom;
 use l2_scenario::Scenario;
 
 fn decode(save: &Save, va: u32, ty: Ty) -> i64 {
@@ -109,4 +103,3 @@ fn every_imported_and_derived_field_reaches_the_kingdom_holding_the_files_bytes(
         silent.join(", ")
     );
 }
-

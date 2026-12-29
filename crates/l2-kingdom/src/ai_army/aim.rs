@@ -1,17 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::wants::*;
-use super::muster::*;
-use super::raid::*;
-use super::army::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::kingdom::Kingdom;
-use crate::levy::{self, LevyBasket, Muster};
 use crate::map::{flags, CampaignMap, MAP_DIM};
-use crate::math::pct;
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
-use crate::unit::{TroopType, UnitKind, Units};
 
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,4 +93,3 @@ pub fn aim_for_county(counties: &[County; MAX_COUNTIES], county: u8) -> Aim {
         _ => Aim::Town,
     }
 }
-

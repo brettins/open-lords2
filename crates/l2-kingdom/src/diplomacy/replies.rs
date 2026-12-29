@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::standing::*;
-use super::inbox::*;
-use super::ai::*;
-use super::tests::*;
-use crate::realm::{Realm, MAX_REALMS};
+use crate::realm::Realm;
 use crate::tables::Tables;
-use l2_net::Pcg32;
 
 /// Kind 0 — `Diplo_ReplyGift` (`0x004A29B2`).
 ///
@@ -263,4 +257,3 @@ pub fn pay_for_help(realms: &mut [Realm], ally: u8, payer: u8, county: u8, price
     p.standing = p.standing.wrapping_sub(4).max(STANDING_MIN);
     realms[ally as usize].target_county = county;
 }
-

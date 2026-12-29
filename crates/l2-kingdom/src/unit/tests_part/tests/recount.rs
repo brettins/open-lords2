@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::slots::*;
 use super::super::*;
-use crate::tables::Tables;
 
 fn kingdom_bits() -> ([County; MAX_COUNTIES], [Realm; MAX_REALMS]) {
     let counties = core::array::from_fn(|_| County::new());
@@ -249,4 +246,3 @@ fn a_unit_is_found_by_the_tile_it_stands_on() {
     assert_eq!(units.at(10, 10), Some(a));
     assert_eq!(units.at(11, 10), None);
 }
-

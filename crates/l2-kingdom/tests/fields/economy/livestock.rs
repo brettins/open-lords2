@@ -1,15 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::forecasts::*;
-use super::*;
-use super::counts::*;
-use super::painting::*;
-use super::herd_vis::*;
-use l2_kingdom::field::FieldType;
-use l2_kingdom::{Kingdom, MAX_FIELDS};
-use l2_scenario::Scenario;
-use l2_testkit::england;
-
 /// Both halves are `Herd_LabourEstimate` (`0x0044DD4D`), whose search loop is
 /// the dairy's ceiling: the **fewest** workers that reach the best
 /// `births - deaths`, because the test inside it is a strict `<`. The sidebar
@@ -124,5 +112,3 @@ fn a_smaller_herd_outbreeds_a_larger_one_at_each_bonus_step() {
 
     assert!(calves(8) > calves(6), "inside a band, more cows means more calves");
 }
-
-

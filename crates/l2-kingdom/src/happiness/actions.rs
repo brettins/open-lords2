@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::update_part::*;
-use super::calculator::*;
 use crate::county::County;
-use crate::math::clamp;
 use crate::tables::Tables;
 use l2_net::{Quirk, Quirks};
 
@@ -68,4 +64,3 @@ pub fn raise_army(t: &Tables, county: &mut County, men: i32) -> i32 {
     county.shown_army -= taken;
     taken
 }
-

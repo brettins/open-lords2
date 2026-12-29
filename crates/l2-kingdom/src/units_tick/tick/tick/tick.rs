@@ -1,15 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
-use super::*;
-use super::tests::*;
 use crate::conquest::{self, Attack};
 use crate::kingdom::Kingdom;
 use crate::merchant;
-use crate::movement::{self, Entry, Offence};
+use crate::movement::{self, Entry};
 use crate::phase::Phase;
-use crate::unit::{UnitKind, Units};
+use crate::unit::UnitKind;
 
 impl Kingdom {
     /// `Units_Tick` (`0x004650B0`) — one step for every unit that is walking.
@@ -405,6 +401,3 @@ impl Kingdom {
         }
     }
 }
-
-
-

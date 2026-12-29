@@ -1,12 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::industry_and_labor::*;
-use super::forecasts_and_events::*;
-use super::*;
-use super::county::*;
-use super::units::*;
-use l2_formats::save::{Layout, Save, COUNTY_BASE, COUNTY_STRIDE};
-use l2_scenario::{ImportError, Scenario, STARTING_HEALTH_METER};
+use l2_formats::save::{COUNTY_BASE, COUNTY_STRIDE};
+use l2_scenario::Scenario;
 use l2_testkit::{saves, SaveFile};
 
 /// The importer no longer carries `+0x1FF`, `+0x200` and `+0x201` across: it
@@ -217,5 +210,3 @@ fn the_unrest_warning_latch_is_set_only_in_a_county_below_thirty_happiness() {
     }
     assert!(set > 0, "no save carries the latch, so nothing identified it");
 }
-
-

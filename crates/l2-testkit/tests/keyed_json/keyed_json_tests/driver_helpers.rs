@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::validation_tests::*;
-use super::merge_tests::*;
-use super::*;
-use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub(super) fn split_rows(text: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
@@ -42,4 +37,3 @@ pub(super) fn drive(label: &str, base: &str, ours: &str, theirs: &str) -> Option
     let out = out.ok()?;
     Some((out.status.success(), left, String::from_utf8_lossy(&out.stderr).to_string()))
 }
-

@@ -1,14 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::reproduction::*;
-use super::food_and_ration::*;
-use super::population_and_labour::*;
-use super::simulation::*;
-use l2_formats::save::Save;
 use l2_kingdom::county::County;
-use l2_kingdom::phase::SEASON_PIPELINE;
-use l2_kingdom::tables::{health_band, Season, Tables, Weather};
-use l2_scenario::{Scenario, STARTING_HEALTH_METER};
+use l2_kingdom::tables::Tables;
+use l2_scenario::Scenario;
 
 /// > **Not a game-design fact, and not "short of food" either.** Every county
 /// > began on 95 head (county `+0x254`, the herd `Herd_SeasonTick` found) and
@@ -110,4 +103,3 @@ pub(crate) fn kingdom_after_the_first_season(s: &Scenario) -> l2_kingdom::Kingdo
 // ---------------------------------------------------------------------------
 // The scenario itself — the correction C12 was hiding
 // ---------------------------------------------------------------------------
-

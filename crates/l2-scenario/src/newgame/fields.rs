@@ -1,20 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::build_part::*;
-use super::sites::*;
-use super::setup::*;
-use super::scenario::*;
-use super::tests_part::*;
-use l2_formats::maps::{MapSlot, Plane, PLANE_DIM};
-use l2_kingdom::county::{MAX_COUNTIES, MAX_COUNTY_ID, MAX_FIELDS, MAX_NEIGHBOURS};
-use l2_kingdom::map::{CampaignMap, MAP_TILES};
-use l2_kingdom::merchant::{self, MerchantRoutes, ROUTES, ROUTE_SLOTS};
-use l2_kingdom::mercenary::MercenaryBands;
-use l2_kingdom::realm::MAX_REALMS;
-use l2_kingdom::tables::{Weather, JOB_COUNT};
-use l2_kingdom::unit::{Unit, UnitKind, Units};
-use l2_kingdom::Options;
-use crate::{Clock, CountyState, IndustryState, RealmState, Scenario};
+use l2_formats::maps::PLANE_DIM;
+use l2_kingdom::county::MAX_FIELDS;
+use l2_kingdom::map::MAP_TILES;
+use l2_kingdom::merchant::ROUTES;
 
 /// `Map_PlaceStartingFields` (`0x00467A36`) — every farm tile's opening crop.
 ///
@@ -177,4 +165,3 @@ pub(super) fn start_counties(w: &MapWorld, lords: usize, seed: u64) -> Result<Ve
     }
     Ok(seats)
 }
-

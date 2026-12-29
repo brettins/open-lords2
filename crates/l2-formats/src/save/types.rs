@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 
@@ -371,4 +370,3 @@ impl County {
         self.owner != 0
     }
 }
-

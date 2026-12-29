@@ -1,22 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
-use super::targeting::*;
-use super::movement::*;
-use super::*;
-use super::wants::*;
-use super::muster::*;
-use super::raid::*;
-use super::aim::*;
-use crate::county::{County, MAX_COUNTIES};
+use crate::county::MAX_COUNTIES;
 use crate::kingdom::Kingdom;
 use crate::levy::{self, LevyBasket, Muster};
-use crate::map::{flags, CampaignMap, MAP_DIM};
 use crate::math::pct;
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
-use crate::unit::{TroopType, UnitKind, Units};
 
 impl Kingdom {
     pub fn run_ai_resource_wants(&mut self, realm_id: u8) {
@@ -460,5 +447,3 @@ impl Kingdom {
         .ok()
     }
 }
-
-

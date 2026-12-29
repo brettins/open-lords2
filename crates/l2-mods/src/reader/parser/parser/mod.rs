@@ -1,18 +1,11 @@
-#![allow(unused_imports)]
-
 mod cursor;
-pub use cursor::*;
 mod structure;
-pub use structure::*;
 mod strings;
-pub use strings::*;
 
 use super::*;
 
-use super::*;
-use crate::value::{Origin, Spanned, Table, Value};
+use crate::value::{Origin, Spanned, Value};
 use std::collections::BTreeSet;
-use std::fmt;
 use std::sync::Arc;
 
 pub fn parse(text: &str, source: &str) -> PResult<Spanned<Value>> {
@@ -30,4 +23,3 @@ pub fn parse(text: &str, source: &str) -> PResult<Spanned<Value>> {
     let root = p.run()?;
     Ok(Spanned::new(Value::Table(root), Origin::new(src, 1, 1)))
 }
-

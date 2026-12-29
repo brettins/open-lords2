@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::helpers::*;
-use super::reproduction::*;
-use super::food_and_ration::*;
-use super::simulation::*;
-use l2_formats::save::Save;
-use l2_kingdom::county::County;
-use l2_kingdom::phase::SEASON_PIPELINE;
-use l2_kingdom::tables::{health_band, Season, Tables, Weather};
+use l2_kingdom::tables::Tables;
 use l2_scenario::{Scenario, STARTING_HEALTH_METER};
 
 #[test]
@@ -99,4 +91,3 @@ fn recomputing_the_shares_from_the_shipped_counties_keeps_both_halves_at_a_hundr
         assert_eq!(c.labour.iter().sum::<i32>(), c.population, "county {id}");
     }
 }
-
