@@ -40,6 +40,14 @@ pub fn skirmish_sheet(row: u8) -> Option<&'static l2_sim::CastleSheet> {
     SKIRMISH_SHEETS.get()?.get(row)
 }
 
+/// [D] ours: an install with no such row gets the stand-in castle and no tables.
+pub fn skirmish_field(row: u8) -> (l2_sim::Battlefield, Option<l2_sim::CastleTables>) {
+    match skirmish_sheet(row) {
+        Some(sheet) => (l2_sim::castle::build_skirmish(row, sheet), Some(l2_sim::castle::tables(sheet))),
+        None => (l2_sim::siege::our_castle(row), None),
+    }
+}
+
 pub fn loaded() -> bool {
     SHEETS.get().is_some()
 }

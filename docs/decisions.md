@@ -13248,8 +13248,18 @@ setting goes into the presets (#133) or behind a fold, never a fifth row of ours
 Ours left them out, so a loaded skirmish counted from empty armies: "Killed" was negative and both scores were wrong. `save/skirmish.rs` writes the side and both armies while a skirmish runs (`l2_game::save::VERSION` 14); the opponent follows from the player (`skirmish_opponent`).
 `[D]` ours: a version 12 or 13 save never held the starting armies, so its sheet counts from the men standing in the save.
 `Score_Defaults` (`0x0042D179`) fills the score table once, in `App_WinMain` (`00400000.c:8249`), and no save block holds it `[V]`; our load builds a fresh `Game`, so `BattlefieldScreen::settle` fills it before the score goes in.
-Left alone: an original `.sav` made in a skirmish still loads as a campaign battle (`saved_battle::resume` does not read `DAT_0057A0F0`, block 201); no such save was at hand.
+An original `.sav` made in a skirmish is C368.
 Tests: `tests/save/skirmish.rs`, each ablated.
+
+**C368 — An original save taken inside a skirmish loads as that skirmish (#545).**
+`Save_Write` (`0x004ADE93`) stores the flag `DAT_0057A0F0` (block 201), the category and list row (203, 206), the two records and the foe's realm (213 to 215) `[V]`. `scenario::from_save` read none of them. With a campaign behind the skirmish it loaded a campaign battle.
+With none it refused the file: `g_season` (`0x0057C934`) lies past `.data`'s raw bytes and only `Game_NewGame` (`0x00497CED`) and `Season_Advance` (`0x00448440`) write it, so the save holds season 0 `[V]`, which `Scenario::from_save` rejects.
+`saved_skirmish::resume` therefore reads the battle, the realms' lords and shields and the *Before* records, and of the campaign only the field playlist with its engagement budgets (blocks 178, 56, 191) and `g_season`, which `UnitOrder_FieldFoot` (`0x0048ACD2`) and `UnitOrder_FieldMelee` (`0x0048B02B`) test `[V]`. No other campaign block is needed: a skirmish ends on the ratings sheet, then the skirmish page, and only a new game or another load leads to a map `[V]`.
+`[D]` ours: no block names a category 3 skirmish's `.skr` file. The ground and the marker tables (blocks 90, 91) come from the save, and each side's home from its rally waypoints, which `Battlefield_BuildFromSkr` (`0x0047B8B2`) puts there.
+Left alone, as for a campaign siege: `overlay_saved` takes the field and the men, so the wall, moat and gate counters start fresh, and units keep no orders. The control groups (block 182), the spent charge (200), the lowered drawbridge (126) and a burning wood (211) are lost too.
+A skirmish keeps the saved approach lane and rally group (blocks 92, 93) and the AI's rally point and counters (186 to 189, 192), which `Battle_EnterScreen` (`0x00477C89`) does not touch `[V]`. Left alone (#553): a loaded campaign battle starts them afresh, and no battle but a loaded skirmish is told the season.
+Not checked against a save the original wrote: none is on hand. The tests turn campaign battle saves into skirmish ones. Only tests open an original save; the game's load box lists `.l2sav` files.
+Tests: `tests/save/original_skirmish.rs`, each ablated.
 
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
