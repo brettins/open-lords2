@@ -286,7 +286,8 @@ of the population, and hands the county to `County_MakeIndependent`.
   it from unanchored to corroborated is **a player's recollection that cut-off counties do
   287: secede in play**, and that plus two strings and the code is the whole of the anchor — it is
   the weakest-anchored thing this crate implements, and worth a real test the day a
-  multi-county save exists.
+  multi-county save exists. The original has since done the same from hand-edited saves:
+  `docs/oracle-answers.md`.
 
 ### Land and building
 - ✅ Castle types, costs, workforce, garrison caps, free archers
@@ -930,6 +931,8 @@ It also reads `l2.eng`, `*.skr` and `my_maps1.skr`. `tools/audit/mapl2.js` is a 
 probe of its PE structure and a couple of tables; it is not analysis and nothing is written
 down from it. **`l2.sg2` in particular is a shipped 74 KB file this project has never
 opened.**
+
+A player who ran it reports a battlefield editor with terrain tiles only, no walls or towers (`docs/oracle-answers.md`).
 
 ## The saved games worth producing
 

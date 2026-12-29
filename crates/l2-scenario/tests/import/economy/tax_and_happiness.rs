@@ -184,16 +184,21 @@ fn a_population_change_reason_is_recorded_exactly_where_the_change_reaches_six_p
     assert!(checked >= 14 && reasons > 0, "{checked} counties, {reasons} with a reason");
 }
 
-/// **`+0x21` is set only in a county below thirty happiness**, which is what
+/// **At a turn boundary `+0x21` is set only in a human-owned county below thirty happiness**, which
 /// identifies it as `Unrest_UpdateAll`'s warning latch (`0x0044AA41`: set when
 /// happiness is under `0x1E` and the byte is clear) — the flag
 /// `l2_kingdom::county::County::unrest_warned` described without an offset.
 /// Mid-turn saves are skipped: `Ale_Apply` (`0x00428C42`) raises `+0x0C` after the latch is set [V] `docs/kingdom.md` §4.4.
-/// The failing save is not on this machine; that it caused issue 7 is [I].
+/// Counties no human owns are skipped: only the `isHuman` arm of `0x0044AA41` writes the byte
+/// (`00440000.c:7567`, `:7571`), so a lost county keeps it [V]; no save here holds such a county.
+/// Issue 7. Ablation: the `skip!`, on an install with no fixtures.
 #[test]
 fn the_unrest_warning_latch_is_set_only_in_a_county_below_thirty_happiness() {
     let mut set = 0usize;
-    for f in l2_testkit::saves!() {
+    let saves = l2_testkit::saves!();
+    // County 2 of this fixture is warned at happiness 11.
+    let has_warned = saves.iter().any(|f| f.name == "fought-lastturn.sav");
+    for f in saves {
         if !f.at_turn_boundary() {
             continue;
         }
@@ -203,10 +208,17 @@ fn the_unrest_warning_latch_is_set_only_in_a_county_below_thirty_happiness() {
             if s.u8_at(base + 0x21).unwrap() == 0 {
                 continue;
             }
+            let owner = s.u8_at(base + 0x05).unwrap() as usize;
+            if owner == 0 || !s.realm(owner).unwrap().is_human {
+                continue;
+            }
             let happiness = s.i8_at(base + 0x0C).unwrap();
             assert!(happiness < 30, "{}: county {id} is warned at happiness {happiness}", f.label());
             set += 1;
         }
     }
-    assert!(set > 0, "no save carries the latch, so nothing identified it");
+    if set == 0 && !has_warned {
+        l2_testkit::skip!("no reachable turn-boundary save carries the latch, so nothing identifies it");
+    }
+    assert!(set > 0, "fought-lastturn.sav is here and no warned county was counted");
 }

@@ -10,6 +10,9 @@ the practical one: it exists because the hundred-turn game (`crates/l2-game/test
 measured which rules we can reach on our own and which we cannot, and **eleven of them we
 cannot reach at all.** Every request below is one of those.
 
+**Requests 1 to 7 and 9 to 11 are answered**, §8 in part: `docs/oracle-answers.md`. The saves themselves
+are still wanted as fixtures, since no test can read an answer.
+
 ## Ask for observations too, not only saves
 
 This file was written asking for **files**, and that was too narrow. A save is the richest

@@ -783,6 +783,8 @@ bankruptcy penalty in `kingdom.md` §7.4.
 > threshold that ignores everything else in the county. **[V]** on both mechanisms — the five
 > starvation strings drawn beside `+0x155` are the second source.
 
+**Six county-seasons of the original's grain draw come out exactly by (a)**: `docs/oracle-answers.md` *Foraging*. [V]
+
 ### 3.4 What the panel says about where an army is eating
 
 With foraging on, `UnitPanel_Draw` picks one of `L2.eng` 31/23 … 31/26 from the army's owner
