@@ -24,16 +24,16 @@ const LABEL_DX: i32 = MENU_LABEL_X - MENU_INSET_X;
 pub const TEXT_W: i32 = COLS * 16 - 2 * INSET_DX;
 
 pub struct ChoiceBox {
-    text: String,
+    text: Vec<String>,
     more: i32,
     rows: usize,
 }
 
 impl ChoiceBox {
-    pub fn new(ctx: &Ctx, text: &str, rows: usize) -> ChoiceBox {
+    pub fn new(ctx: &Ctx, text: Vec<String>, rows: usize) -> ChoiceBox {
         let pen = Pen::for_screen(ctx);
-        let more = (pen.wrapped_height(text, TEXT_W) - pen.line_step()).max(0);
-        ChoiceBox { text: text.into(), more, rows }
+        let tall: i32 = text.iter().map(|t| pen.wrapped_height(t, TEXT_W)).sum();
+        ChoiceBox { text, more: (tall - pen.line_step()).max(0), rows }
     }
 
     /// `[D]` 8 pixels past the last row, as `Diplo_DrawScreen`'s 0xD0 for four; its 0xA0 for three and
@@ -66,7 +66,10 @@ impl ChoiceBox {
         let (x, y, cols, rows) = self.window();
         pen.window(canvas, x, y, cols, rows, BOX_SET);
         pen.heading(canvas, x + INSET_DX, y + HEAD_DY, heading, font::TEXT);
-        pen.body_wrapped(canvas, x + INSET_DX, y + TEXT_DY, TEXT_W, &self.text, font::TEXT);
+        let mut text_y = y + TEXT_DY;
+        for t in &self.text {
+            text_y += pen.body_wrapped(canvas, x + INSET_DX, text_y, TEXT_W, t, font::TEXT);
+        }
         let list = self.inset();
         pen.inset(canvas, list);
         for (i, label) in labels.iter().enumerate() {

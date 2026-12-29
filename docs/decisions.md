@@ -12741,9 +12741,10 @@ the campaign's. The waiting box (C260) followed in C359. Tests: `net_game/leave_
 
 **C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
 every name on one line: with two default names it was 275 pixels on a parchment with 256, and with four long ones it ran
-over the side panel in a real five-player game. `[D]` The heading is now "Waiting for a player" or "Waiting for players"; the text under it
-names each and wraps. `screens/choice_box.rs` draws both boxes (C345's list), and the box grows with the text. Three or more
-names read "A, B and C". Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
+over the side panel in a real five-player game. `[D]` The box now
+says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices. The maintainer found
+the sentences needless (what happened, how to come back, what the host may do); C262's *"Nothing has arrived from Matilda for
+a few seconds."* was one. `screens/choice_box.rs` draws both boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
 Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`
@@ -12839,7 +12840,7 @@ and the season save loaded single-player; every seat's hashes agreed after each.
 **C262 — A silent seat is named after five seconds; the network game's leftovers from C261's runs.**
 (1) A seat with an open connection that sends nothing for `net::QUIET` (five seconds of ticks) is
 named in the waiting box on every seat (`Link::quiet`), *"Nothing has arrived from Matilda for a
-few seconds."*, and the box goes when its packets come again; before, the host saw only the stall
+few seconds."* (since C359 by name alone), and the box goes when its packets come again; before, the host saw only the stall
 glyph until `TIMEOUT` (60 s) moved it to `waiting`. Five seconds is past TCP's first retransmits
 (1 s, then 3 s) and a Windows window drag, which stops a seat's loop for as long as the button is
 held; shorter shows the box for hitches nobody need act on, longer leaves a player looking at a

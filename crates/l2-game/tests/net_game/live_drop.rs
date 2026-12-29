@@ -94,8 +94,7 @@ fn a_joiner_silent_a_few_seconds_is_named_in_the_waiting_box_and_goes_when_it_an
     m.update(&mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::NetWait), "the host sees only the glyph");
     assert_eq!(NetWaitScreen::heading(&ctx), "Waiting for a player");
-    let said = NetWaitScreen::text(&ctx);
-    assert!(said.starts_with("Nothing has arrived from Matilda for a few seconds."), "{said}");
+    assert_eq!(NetWaitScreen::names(&ctx), ["Matilda"]);
     for _ in 0..200 {
         peers.iter_mut().for_each(only);
     }

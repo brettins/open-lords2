@@ -81,7 +81,7 @@
   },
   {
    "file": "crates/l2-game/src/screens/net_wait.rs",
-   "line": 121,
+   "line": 95,
    "address": "0x00416CF3",
    "verdict": "departure",
    "note": "Centred [D]; C359: the leave box's list (C345), x 64..416"

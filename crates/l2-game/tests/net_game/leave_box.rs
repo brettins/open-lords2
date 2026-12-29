@@ -9,7 +9,7 @@ use l2_game::screens::leave::LeaveScreen;
 use l2_game::shell::{Pen, BOX_SET};
 use l2_view::Canvas;
 
-pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout: &ChoiceBox, who: &str) {
+pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout: &ChoiceBox, lines: i32, who: &str) {
     let (mut bare, mut full) = (Canvas::screen(), Canvas::screen());
     let (x, y, cols, rows) = layout.window();
     Pen::for_screen(ctx).window(&mut bare, x, y, cols, rows, BOX_SET);
@@ -25,6 +25,11 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
 
     let inked = |r: Rect| ink.iter().filter(|p| r.contains(p.0, p.1)).count();
     assert!(inked(Rect::new(left, top, 200, 0x1C)) > 300, "{who}: no heading");
+    let step = Pen::for_screen(ctx).line_step();
+    for i in 0..lines {
+        let row = Rect::new(left, y + 0x30 + i * step, cols * 16 - 0x20, step);
+        assert!(inked(row) > 100, "{who}: line {i} of the text is not drawn");
+    }
     for r in layout.rects() {
         assert!(inked(Rect::new(r.x, r.y, 80, r.h)) > 100, "{who}: no label at y {}", r.y);
         assert!(inked(Rect::new(r.x + r.w - 40, r.y, 32, r.h)) > 100, "{who}: no arrow at y {}", r.y);
@@ -32,8 +37,8 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
 }
 
 /// Ablations in `choice_box.rs`: `COLS` 0x10 (the words cross the edge); `INSET_DY` 0x30 (the list
-/// meets the text); `FOOT` 0 (the list meets the bottom roll); in `draw`, the `heading`, the row's
-/// `body` or the `system_frame` call dropped.
+/// meets the text); `FOOT` 0 (the list meets the bottom roll); in `draw`, the `heading`, the text's
+/// `body_wrapped`, the row's `body` or the `system_frame` call dropped.
 #[test]
 fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
@@ -42,7 +47,7 @@ fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
         (game.net.lockstep, game.net.hosting) = (true, hosting);
         let ctx = Ctx { game: &mut game, assets: &assets };
         let layout = LeaveScreen::layout(&ctx);
-        keeps_its_words_and_list_apart(&mut LeaveScreen::new(), &ctx, &layout, &format!("hosting {hosting}"));
+        keeps_its_words_and_list_apart(&mut LeaveScreen::new(), &ctx, &layout, 1, &format!("hosting {hosting}"));
     }
 }
 

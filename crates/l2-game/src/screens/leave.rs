@@ -66,7 +66,7 @@ impl LeaveScreen {
     }
 
     pub fn layout(ctx: &Ctx) -> ChoiceBox {
-        ChoiceBox::new(ctx, LeaveScreen::lines(ctx)[1], LeaveScreen::choices(ctx).len())
+        ChoiceBox::new(ctx, vec![LeaveScreen::lines(ctx)[1].into()], LeaveScreen::choices(ctx).len())
     }
 
     pub fn rects(ctx: &Ctx) -> Vec<Rect> {

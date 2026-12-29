@@ -1,4 +1,4 @@
-//! C260: a network game waits for a dropped player (C262: or a silent one). Every seat sees who and why; the
+//! C260: a network game waits for a dropped player (C262: or a silent one). Every seat sees the names; the
 //! host's way on is *Let the computer play*, a joiner's is to leave. `[D]` ours:
 //! `L2.eng` has no group for it (C243). The box is [`super::choice_box`] (C359,
 //! `Diplo_DrawScreen` `0x00416CF3`); the screen takes every event,
@@ -47,7 +47,7 @@ impl NetWaitScreen {
         }
     }
 
-    /// C359 `[D]`: the heading face has no room for four names; [`NetWaitScreen::text`] says them.
+    /// C359 `[D]`: the heading face has no room for four names; [`NetWaitScreen::names`] lists them.
     pub fn heading(ctx: &Ctx) -> &'static str {
         match ctx.game.net.waiting.len() + ctx.game.net.quiet.len() {
             0 | 1 => "Waiting for a player",
@@ -55,31 +55,13 @@ impl NetWaitScreen {
         }
     }
 
-    /// C262: a silent seat still has its connection, so it is waited for until it answers.
-    pub fn text(ctx: &Ctx) -> String {
-        let net = &ctx.game.net;
-        let host = super::lobby::host_name(net).unwrap_or_else(|| "The host".to_string());
-        let mut said = Vec::new();
-        if !net.waiting.is_empty() {
-            said.push(format!("{} lost the connection.", names(&net.waiting)));
-        }
-        if !net.quiet.is_empty() {
-            said.push(format!("Nothing has arrived from {} for a few seconds.", names(&net.quiet)));
-        }
-        let until = match (net.waiting.is_empty(), net.hosting) {
-            (true, _) => "they answer",
-            (false, true) => "they join again with the same code or address",
-            (false, false) => "they join again",
-        };
-        said.push(match net.hosting || net.quiet.contains(&host) {
-            true => format!("The game is paused until {until}."),
-            false => format!("The game is paused until {until}, or {host} lets the computer play."),
-        });
-        said.join(" ")
+    /// C359 `[D]`: the lost seats, then the silent ones (C262), a line each.
+    pub fn names(ctx: &Ctx) -> Vec<String> {
+        ctx.game.net.waiting.iter().chain(&ctx.game.net.quiet).cloned().collect()
     }
 
     pub fn layout(ctx: &Ctx) -> ChoiceBox {
-        ChoiceBox::new(ctx, &NetWaitScreen::text(ctx), NetWaitScreen::answers(ctx).len())
+        ChoiceBox::new(ctx, NetWaitScreen::names(ctx), NetWaitScreen::answers(ctx).len())
     }
 
     pub fn buttons(ctx: &Ctx) -> Vec<Rect> {
@@ -95,14 +77,6 @@ impl NetWaitScreen {
             Some(Answer::Then(c)) => carry_out(*c, ctx),
             None => Transition::Stay,
         }
-    }
-}
-
-/// C359 `[D]`: "A, B and C".
-fn names(who: &[String]) -> String {
-    match who {
-        [first @ .., last] if !first.is_empty() => format!("{} and {last}", first.join(", ")),
-        _ => who.concat(),
     }
 }
 
