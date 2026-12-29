@@ -1,13 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::validation_and_config::*;
-use super::*;
-use super::flow_tests::*;
-use super::divergence_tests::*;
-use common::{Order, ToySim};
+use common::Order;
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, Endpoint, FrameReader, HaltReason, Loopback,
-    Message, PeerId, PlayerSlot, Fixed, Session, SessionError, Tick, Transport,
+    Advance, Config, HaltReason, PeerId, PlayerSlot, Fixed, Tick,
 };
 
 #[test]
@@ -181,4 +175,3 @@ fn a_timeout_is_something_the_caller_declares() {
         Advance::Halted(HaltReason::Timeout)
     ));
 }
-

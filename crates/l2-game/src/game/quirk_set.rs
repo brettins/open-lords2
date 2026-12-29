@@ -1,15 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::settings::*;
-use super::assets::*;
-use super::unit_frames::*;
-use super::levy::*;
-use l2_kingdom::county::MAX_COUNTIES;
-use l2_kingdom::realm::MAX_REALMS;
-use l2_kingdom::{Kingdom, SeasonReport};
-use l2_kingdom::tables::MAX_TAX_RATE;
-use l2_kingdom::county::MAX_RATION_SPLIT;
-
 /// **Switches that turn one of the original's *presentation* defects off.**
 ///
 /// Every field defaults to `false`, which is the original's behaviour, and
@@ -83,6 +71,12 @@ pub struct Quirks {
     /// B324: fixed, a bow is drawn facing the way its arrow flies; the original draws the man by `Dir_FromDeltaOctant`
     /// and the arrow by `Missile_Spawn`'s `Dir_FromDelta`, which differ between 2:1 and 3:1.
     pub bow_faces_its_arrow: bool,
+    /// B343: fixed, screen `0x1C` closes on the release of a press made on it; the original's (`Screen_FrameInput`,
+    /// `0x0042FF10`, `00420000.c:7525`) on any release, the letter's own included.
+    pub end_screen_waits_for_its_click: bool,
+    /// B344: fixed, an order on the overview cries the plain order; the original's `Battle_OrderSelection` (`0x0043C634`)
+    /// reads the surface the pointer last had on the field.
+    pub overview_order_forgets_the_moat: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -103,6 +97,8 @@ pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("film_waits_for_speech", "B299", l2_net::Section::ScreenAndSound),
     ("escape_closes_what_is_open", "B300", l2_net::Section::ScreenAndSound),
     ("bow_faces_its_arrow", "B324", l2_net::Section::ScreenAndSound),
+    ("end_screen_waits_for_its_click", "B343", l2_net::Section::ScreenAndSound),
+    ("overview_order_forgets_the_moat", "B344", l2_net::Section::ScreenAndSound),
 ];
 
 impl Quirks {
@@ -125,6 +121,8 @@ impl Quirks {
             "film_waits_for_speech" => self.film_waits_for_speech,
             "escape_closes_what_is_open" => self.escape_closes_what_is_open,
             "bow_faces_its_arrow" => self.bow_faces_its_arrow,
+            "end_screen_waits_for_its_click" => self.end_screen_waits_for_its_click,
+            "overview_order_forgets_the_moat" => self.overview_order_forgets_the_moat,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt,
             other => {
                 debug_assert!(
@@ -149,6 +147,8 @@ impl Quirks {
             "film_waits_for_speech" => self.film_waits_for_speech = fixed,
             "escape_closes_what_is_open" => self.escape_closes_what_is_open = fixed,
             "bow_faces_its_arrow" => self.bow_faces_its_arrow = fixed,
+            "end_screen_waits_for_its_click" => self.end_screen_waits_for_its_click = fixed,
+            "overview_order_forgets_the_moat" => self.overview_order_forgets_the_moat = fixed,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -180,6 +180,10 @@ impl Quirks {
             "escape_closes_what_is_open" => "Escape puts the exit box over menus and boxes",
             // BattleMan_FireMissile 0x00483337, Missile_Spawn 0x0046E767, Dir_FromDeltaOctant 0x0046F525.
             "bow_faces_its_arrow" => "Some archers face a different way from their arrow",
+            // Msg_HandleInput 0x0047685D closes the letter on the press, Screen_FrameInput 0x0042FF10 screen 0x1C on the release.
+            "end_screen_waits_for_its_click" => "\"You have lost.\" can close as soon as it opens",
+            // Battle_UpdateHover 0x0047ED9B, Battle_OrderSelection 0x0043C634.
+            "overview_order_forgets_the_moat" => "Soldiers sent from the overview can give the moat cry",
             // Msg_GarrisonSplitClicked 0x004376BB, Msg_Dismiss 0x00476768.
             "thumbs_down_closes_split_prompt" => "Thumbs-down on the split-your-army box leaves it up",
             other => {
@@ -210,6 +214,10 @@ impl Quirks {
             "thumbs_down_closes_split_prompt" => "When an army is too big for a castle you are asked whether to split it. The thumbs-down leaves the box up; its corner button or the right mouse button closes it. Fixed: the thumbs-down closes it.",
             // B324; l2-view scene/render.rs.
             "bow_faces_its_arrow" => "An archer shooting at a slant can hold his bow on the diagonal while his arrow flies straight along one of the field's lines. Fixed: the bow is drawn facing the way the arrow flies.",
+            // B343 (#524); screens/conquest.rs.
+            "end_screen_waits_for_its_click" => "With Animations off, clicking OK on the \"Defeat!\" letter opens the end screen, and letting go of the button closes it. Fixed: it stays up until you click it.",
+            // B344 (#519); battlefield/logic/methods/view.rs.
+            "overview_order_forgets_the_moat" => "With Classic battle controls, take the pointer from a moat straight off the field, then give an order on the overview: the soldiers answer as if sent into the moat. Fixed: they give the plain order cry.",
             other => Self::summary(other),
         }
     }

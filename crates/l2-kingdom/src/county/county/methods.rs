@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
 use crate::tables::{
     Commodity, Weather, FIELD_PROGRESS_MAX, JOB_CATTLE_FARMING, JOB_COUNT, JOB_GRAIN_FARMING,
     JOB_IDLE_TOWNSFOLK, RATION_LEVEL_COUNT,
@@ -270,5 +268,3 @@ impl County {
         self.field_progress[field]
     }
 }
-
-

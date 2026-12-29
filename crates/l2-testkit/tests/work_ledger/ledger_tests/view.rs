@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::schema::*;
-use super::*;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::path::Path;
+use std::process::Command;
 
 #[test]
 fn the_view_counts_main_not_the_working_tree_and_dates_the_ledger_by_its_own_commit() {
@@ -452,5 +449,3 @@ fn the_players_page_shows_every_feature_and_every_open_row_once_and_no_prose() {
         assert!(once(&real_html, "data-row", &id), "docs/work.json's {id} is not on the page exactly once");
     }
 }
-
-

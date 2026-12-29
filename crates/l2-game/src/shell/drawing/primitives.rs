@@ -1,15 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::pen::*;
-use super::*;
-use super::assets::*;
-use std::collections::BTreeMap;
-use l2_formats::Palette;
-use l2_mods::vfs::Vfs;
 use l2_view::sheet::Sheet;
 use l2_view::Canvas;
-use eng::Eng;
-use font::Font;
 
 /// `FUN_00408FCB(name, 0x1E0)` reads one of these straight into the display
 /// buffer — the `0x1E0` is 480, the row count. Returns false when the sheet is

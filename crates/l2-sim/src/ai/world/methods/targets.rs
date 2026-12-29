@@ -1,16 +1,46 @@
-#![allow(unused_imports)]
-use super::*;
-use super::moves::*;
-use super::surfaces::*;
 use super::super::*;
-use super::super::*;
-use super::super::handlers::*;
-use super::super::tests::*;
 use crate::figure::{Figure, State};
 use crate::formation::WEAPON_CLASS;
-use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::Pcg32;
+
+/// The scan all three `Missile_FindTarget*` share (`0x004956CC`, `0x00495956`, `0x00495C41`): the
+/// lowest score under `0xA0` among the enemies in a box of `range`, the first on a tie. A siege
+/// engine scores +35 and is skipped by a man without a missile weapon; `weigh` rescores the rest. `[V]`
+/// `ordered`, the shooter's `unit.orderedTarget`, scores as distance 0 (`00490000.c:2067`-`2093`). `[V]`
+/// `[D]` the scan's own clear of a man whose owner is 0 (`:2068`-`2071`) is `aim_at_ordered`'s here.
+pub(crate) fn best_target(
+    figures: &[Figure],
+    at: impl Fn(usize) -> Option<(u8, u8)>,
+    shooter: usize,
+    range: i32,
+    restrict: usize,
+    ordered: Option<usize>,
+    weigh: impl Fn(&Figure, i32) -> i32,
+) -> Option<usize> {
+    let me = &figures[shooter];
+    let melee_only = WEAPON_CLASS[me.troop.index()] == 0;
+    let (sx, sy) = at(shooter)?;
+    let mut best: Option<(i32, usize)> = None;
+    for (i, f) in figures.iter().enumerate() {
+        // Missile_FindTarget 0x004956CC: owner != 0, other owner, `state != 2` [V]
+        if f.state == State::Dead || f.owner == me.owner || f.owner == 0 {
+            continue;
+        }
+        if restrict != 0 && f.unit as usize != restrict || f.troop.is_siege() && melee_only {
+            continue;
+        }
+        let Some((x, y)) = at(i) else { continue };
+        let (dx, dy) = ((x as i32 - sx as i32).abs(), (y as i32 - sy as i32).abs());
+        if dx > range || dy > range {
+            continue;
+        }
+        let distance = if ordered == Some(i) { 0 } else { dx + dy };
+        let score = if f.troop.is_siege() { distance + 35 } else { weigh(f, distance) };
+        if score < 160 && best.is_none_or(|(b, _)| score < b) {
+            best = Some((score, i));
+        }
+    }
+    best.map(|(_, i)| i)
+}
 
 impl World<'_> {
     /// `Missile_FindTarget` (`0x004956CC`), reduced to what the order handlers
@@ -19,44 +49,10 @@ impl World<'_> {
         self.best_target(shooter, range, restrict, |_, score| score)
     }
 
-    /// The scan all three `Missile_FindTarget*` share (`0x004956CC`, `0x00495956`, `0x00495C41`): the
-    /// lowest score under `0xA0` among the enemies in a box of `range`, the first on a tie. A siege
-    /// engine scores +35 and is skipped by a man without a missile weapon; `weigh` rescores the rest. `[V]`
-    fn best_target(
-        &self,
-        shooter: usize,
-        range: i32,
-        restrict: usize,
-        weigh: impl Fn(&Figure, i32) -> i32,
-    ) -> Option<usize> {
-        let me = &self.figures[shooter];
-        let mine = me.owner;
-        let melee_only = WEAPON_CLASS[me.troop.index()] == 0;
-        let &(sx, sy) = self.positions.get(shooter)?;
-        let (sx, sy) = (sx as i32, sy as i32);
-        let mut best: Option<(i32, usize)> = None;
-        for (i, f) in self.figures.iter().enumerate() {
-            // Missile_FindTarget 0x004956CC: owner != 0, other owner, `state != 2` [V]
-            if f.state == State::Dead || f.owner == mine || f.owner == 0 {
-                continue;
-            }
-            if restrict != 0 && f.unit as usize != restrict {
-                continue;
-            }
-            if f.troop.is_siege() && melee_only {
-                continue;
-            }
-            let Some(&(x, y)) = self.positions.get(i) else { continue };
-            let (dx, dy) = ((x as i32 - sx).abs(), (y as i32 - sy).abs());
-            if dx > range || dy > range {
-                continue;
-            }
-            let score = if f.troop.is_siege() { dx + dy + 35 } else { weigh(f, dx + dy) };
-            if score < 160 && best.is_none_or(|(b, _)| score < b) {
-                best = Some((score, i));
-            }
-        }
-        best.map(|(_, i)| i)
+    /// [`best_target`] over the figures where the tick began.
+    fn best_target(&self, shooter: usize, range: i32, restrict: usize, weigh: impl Fn(&Figure, i32) -> i32) -> Option<usize> {
+        let ordered = self.units.ordered_by(self.figures[shooter].unit as usize);
+        best_target(&self.figures[..], |i| self.positions.get(i).copied(), shooter, range, restrict, ordered, weigh)
     }
 
     pub(crate) fn to_cell(&mut self, cur: usize, cell: usize) {
@@ -203,7 +199,7 @@ impl World<'_> {
 
     /// `Missile_FindTargetPreferShooters` (`0x00495956`) and `Missile_FindTargetAvoidShooters`
     /// (`0x00495C41`) for one man, range `0x28`, any unit: a digger scores a quarter, a shooter half
-    /// (`prefer`) or double (`!prefer`). `[V]` `unit.orderedTarget` is not read, `[I]`: every AI order
+    /// (`prefer`) or double (`!prefer`). `[V]` `unit.orderedTarget` is read (`00490000.c:2125`, `:2191`) and 0 here, `[I]`: every AI order
     /// calls `BattleUnit_Order` with no target, and only the UI (`00430000.c:7318`, `:7361`) and the
     /// network replay (`00440000.c:6069`) set one.
     pub(crate) fn weighted_target(&self, man: usize, prefer_shooters: bool) -> Option<usize> {

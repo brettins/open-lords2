@@ -1,15 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::garrison_and_siege::*;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Key, Rect};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::{castle, map};
-use l2_game::Game;
-use l2_kingdom::map::{flags, terrain, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::unit::{TroopType, Unit, UnitKind};
-use l2_kingdom::MercenaryBands;
-use l2_view::campaign;
+use l2_game::screen::ScreenId;
+use l2_game::screens::castle;
+use l2_kingdom::map::terrain;
+use l2_kingdom::unit::TroopType;
 
 /// **The door.** The sidebar's CASTLE button opens screen `0x1B` for the
 /// selected county, and refuses a county that is not yours — `Castle_OpenScreen`
@@ -141,7 +134,8 @@ fn ending_turns_finishes_the_castle_and_it_arrives_with_a_garrison() {
     );
     assert_eq!(g.kingdom.counties[1].castle_percent, 100);
     assert_eq!(g.kingdom.counties[1].castle_type, 1);
-    assert!(!g.kingdom.counties[1].castle_switch, "the builders go back to the fields");
+    assert!(g.kingdom.counties[1].castle_switch, "`Castle_BuildTick` (`0x004508DE`) does not write `+0x1B0`");
+    assert_eq!(g.kingdom.counties[1].labour_share[3], 0, "the builders go back to the fields");
 
     let garrison = g.kingdom.counties[1].garrison_unit();
     assert_ne!(garrison, 0, "a new castle comes with a garrison");

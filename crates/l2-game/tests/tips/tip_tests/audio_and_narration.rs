@@ -1,19 +1,10 @@
-#![allow(unused_imports)]
-use super::*;
-use super::screen_tips::*;
-use super::input_and_layout::*;
-use super::game_events::*;
 use super::*;
 use std::collections::BTreeMap;
 use l2_game::audio::{self, Audio};
 use l2_game::game::Assets;
-use l2_game::input::Event;
-use l2_game::message::{self, Frame};
+use l2_game::message::Frame;
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::options::{self, Page, Setting};
-use l2_game::tip::{self, Tips, View};
-use l2_game::Game;
-use l2_kingdom::units_tick::Incursion;
+use l2_game::tip;
 
 /// **The words are the player's own `L2.eng`**, and our transcription agrees
 /// with it string for string — which is what makes it a fallback

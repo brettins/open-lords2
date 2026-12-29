@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::basket::*;
-use super::muster::*;
 use super::super::*;
-use crate::map::MAP_TILES;
 
 #[test]
 fn the_militia_ladder_equips_by_size_and_arms_nobody_below_a_hundred_and_twenty() {
@@ -89,4 +85,3 @@ fn the_militia_difficulty_ladder_only_ever_takes_more_people() {
     }
     assert_eq!(MILITIA_PERCENT_BY_DIFFICULTY[0], 25);
 }
-

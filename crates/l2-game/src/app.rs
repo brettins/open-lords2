@@ -1,23 +1,8 @@
-#![allow(unused_imports)]
-use super::*;
-
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::time::{Duration, Instant};
-use l2_game::audio::Audio;
 use l2_game::game::Assets;
-use l2_game::input::{window, Event as GameEvent, Key};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::setup::SetupPage;
-use l2_game::{scenario, Game};
+use l2_game::input::Key;
 use l2_mods::Platform;
-use l2_view::Canvas;
-use pixels::{Pixels, SurfaceTexture};
-use winit::application::ApplicationHandler;
-use winit::event::{ElementState, MouseButton, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key as WinitKey, NamedKey};
-use winit::window::{CursorIcon, Window, WindowId};
 
 /// `ctrl` is the window procedure's `DAT_004DF3A8` — `0x004B29BE` latches
 /// `VK_CONTROL` on key-down and clears it on key-up, and its digit arm calls a

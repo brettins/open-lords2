@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::vectors::*;
-use super::operations::*;
-use l2_net::{Canonical, Pcg32};
+use l2_net::Pcg32;
 
 #[test]
 fn below_is_uniform_enough_to_notice_a_bias() {
@@ -89,5 +85,3 @@ fn chance_is_about_right() {
     let hits = (0..10_000).filter(|_| rng.chance(1, 4)).count();
     assert!((2300..2700).contains(&hits), "{hits} hits in 10,000 at one in four");
 }
-
-

@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::site::*;
-use super::campaign::*;
-use super::cost::*;
-use crate::tables::{MOVE_COST_BLOCKED, MOVE_COST_IMPASSABLE};
 
 
 /// `County_FindCastleTile` (`0x00468121`) scans for it once at load and stores
@@ -141,4 +136,3 @@ mod tests {
         }
     }
 }
-

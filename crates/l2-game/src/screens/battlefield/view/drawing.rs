@@ -1,22 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screen::*;
-use super::helpers::*;
-use super::*;
-use l2_sim::runner::Formation;
-use l2_sim::terrain::DIM;
 use l2_view::scene::Camera;
 use l2_view::{text, Canvas};
 use crate::battlefield::{
-    self, BannerLayout, Button, Cursor, LiveBattle, Mode, OVERVIEW, TILE, VIEW, VIEW_COLS,
-    VIEW_ROWS,
+    LiveBattle, OVERVIEW, TILE,
 };
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::menubar;
+use crate::input::Rect;
 use crate::shell::{font, Pen};
-use crate::turn::{self, TurnStep};
 
 /// **Ours**, and it looks it: flat cells and a block per man, for an install
 /// with no `T32_bat1.pl8`. `docs/decisions.md` C21 — a stub that is visibly ours

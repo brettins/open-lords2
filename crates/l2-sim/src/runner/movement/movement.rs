@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::pathfinding::*;
 use crate::facing::dir_from_delta;
 use l2_net::Quirk;
-use super::*;
 
 #[path = "sidestep.rs"]
 mod sidestep;
@@ -336,6 +333,12 @@ impl BattleRunner {
 
     pub(crate) fn enemy_to_meet(&self, i: usize, engines: bool) -> Option<usize> {
         if self.sees_neighbours(i) { self.adjacent_enemy(i, engines) } else { None }
+    }
+
+    /// An enemy's live engine is beside man `i`. [D] C354
+    pub(crate) fn engine_to_meet(&self, i: usize) -> bool {
+        let engine = |o: usize| self.is_alive(o) && fire::is_engine(self.fighters[o].troop);
+        !self.fighters[i].troop.is_siege() && self.sees_neighbours(i) && self.enemies_beside(i).any(engine)
     }
 
     /// The first live man of [`Self::enemies_beside`]; `engines` admits rams, towers and catapults. `[D]` ours: a pot is

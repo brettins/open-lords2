@@ -1,15 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::pinned_part::*;
-use super::army_and_confirm::*;
-use l2_formats::pl8::DecodedFrame;
 use l2_game::game::Assets;
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::{battlefield, diplomacy, divide};
-use l2_game::Game;
-use l2_view::chrome::panels;
+use l2_game::screen::ScreenId;
 use l2_view::sheet::Sheet;
-use l2_view::Canvas;
 
 /// `Diplo_DrawScreen`'s first draw is `FUN_004093E0(0x10, 0x20, 0x1C, 0x1B)`,
 /// and `FUN_004093E0` is `Ui_DrawBoxBorder(**1**, …)` — so the corner at the

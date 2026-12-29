@@ -1,5 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
 use super::super::*;
 
 /// `FUN_004976A1` (`0x004976A1`) keeps the saved `g_mapStartRow`/`Col` (34, 36 in

@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::trample::*;
-use super::burning::*;
 use super::super::*;
 use crate::map::flags;
-use crate::unit::Unit;
 
 #[test]
 fn the_start_costs_nothing_and_a_neighbour_costs_its_own_tile() {
@@ -214,4 +210,3 @@ fn the_road_flag_does_not_stick_after_leaving_the_road() {
     assert_eq!(steps.iter().map(|s| s.charged).collect::<Vec<_>>(), vec![1, 3, 3]);
     assert!(!units.get(id).unwrap().on_road);
 }
-

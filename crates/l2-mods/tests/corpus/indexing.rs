@@ -1,11 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::seeding::*;
-use super::difficulty::*;
-use common::TempDir;
-use l2_mods::seed::{battle_names, parse_troops_eng, to_rules_toml, ROWS};
-use l2_mods::{Platform, Ruleset, Side, TroopRules, Vfs};
-use std::env;
+use l2_mods::Vfs;
 
 #[test]
 fn the_whole_install_indexes_and_every_pl8_decodes_through_the_overlay() {
@@ -57,4 +51,3 @@ fn the_installs_inconsistent_casing_resolves_the_way_the_executable_asks() {
     }
     assert!(vfs.case_collisions().is_empty(), "{:?}", vfs.case_collisions());
 }
-

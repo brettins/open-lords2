@@ -1,13 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::types::*;
-use world::*;
-use handlers::*;
-use tests::*;
-use crate::figure::{Figure, State};
-use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::Pcg32;
+use crate::figure::Figure;
+use crate::unit::{Units, MAX_UNITS, REFORM_INTERVAL};
 
 type Handler = fn(&mut World, usize);
 

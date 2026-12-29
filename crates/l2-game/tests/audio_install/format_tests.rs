@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::track_tests::*;
-use super::voice_tests::*;
-use std::path::{Path, PathBuf};
-use l2_game::audio::{names, track, wav};
+use l2_game::audio::wav;
 
 #[test]
 fn every_shipped_sound_is_11khz_8_bit_pcm_or_is_one_of_the_two_we_never_open() {

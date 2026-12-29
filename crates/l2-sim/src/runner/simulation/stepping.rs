@@ -1,7 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::deploy_part::*;
-use super::queries::*;
 use super::super::*;
 
 impl BattleRunner {
@@ -31,6 +27,8 @@ impl BattleRunner {
         for (u, tx, ty) in std::mem::take(&mut self.ai.orders) {
             self.pour_on_order(u, tx, ty);
         }
+        // [D] before the men, where the original's `Battle_UpdateAllUnits` follows them (`004b0000.c:6947`-`6951`):
+        // men ordered between frames set off on the 20th frame, not the 21st.
         for u in reform {
             self.reform_unit(u);
         }

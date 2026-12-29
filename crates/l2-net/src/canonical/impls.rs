@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::canonical::*;
-use super::reader::*;
 use crate::fixed::Fixed;
-use crate::hash::XxHash64;
 
 impl Encode for crate::rng::Pcg32 {
     fn encode(&self, out: &mut Canonical) {
@@ -32,4 +28,3 @@ impl Decode for Fixed {
         input.fixed()
     }
 }
-

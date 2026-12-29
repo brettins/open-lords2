@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 /// Panel_JobBlacksmith 0x00413155: `Ui_DrawNumber((int)(char)industry[2].efficiency,

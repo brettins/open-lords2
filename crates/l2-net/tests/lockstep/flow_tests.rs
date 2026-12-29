@@ -1,11 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::session_tests::*;
-use super::divergence_tests::*;
 use common::{Order, ToySim};
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, Endpoint, FrameReader, HaltReason, Loopback,
-    Message, PeerId, PlayerSlot, Fixed, Session, SessionError, Tick, Transport,
+    Config, PlayerSlot, Session, Tick,
 };
 
 #[test]
@@ -124,4 +120,3 @@ fn the_history_ring_holds_the_last_n_ticks_and_no_more() {
     assert!(history.hash_at(last).is_some());
     assert!(history.hash_at(last.minus(8)).is_none(), "older than the ring must be forgotten");
 }
-

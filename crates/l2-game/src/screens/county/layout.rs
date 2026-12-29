@@ -1,18 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::draw::*;
-use super::strip::*;
-use l2_kingdom::tables::{
-    HEALTH_BAND_NAMES, JOB_IDLE_TOWNSFOLK, RATION_LEVEL_COUNT, RATION_NAMES,
-};
 use l2_view::chrome::{self, misc_cty, system};
-use l2_view::{text, Canvas};
-use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen, TRAILING};
-use crate::widget;
+use crate::input::Rect;
 
 
 /// `Panel_Population` (`0x004110B1`): `Ui_DrawBox(0x10, 0x30, 0x1C, 0x17)`.

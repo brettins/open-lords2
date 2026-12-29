@@ -1,20 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::operations::*;
-use super::targeting::*;
-use super::*;
-use super::wants::*;
-use super::muster::*;
-use super::raid::*;
-use super::aim::*;
-use crate::county::{County, MAX_COUNTIES};
 use crate::kingdom::Kingdom;
-use crate::levy::{self, LevyBasket, Muster};
-use crate::map::{flags, CampaignMap, MAP_DIM};
-use crate::math::pct;
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
-use crate::unit::{TroopType, UnitKind, Units};
+use crate::unit::UnitKind;
 
 impl Kingdom {
     /// AI step 11 — `FUN_004A5667`, which this crate names `Ai_AdvanceArmies`.

@@ -1,11 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::thinking::*;
-use super::marching::*;
-use super::reform::*;
 use super::super::*;
 use crate::figure::{State, SIDE_A, SIDE_B};
-use crate::unit::CATEGORY_OF_TROOP;
 
 #[test]
 fn the_search_radius_is_the_whole_field_for_missiles_and_a_few_cells_for_melee() {

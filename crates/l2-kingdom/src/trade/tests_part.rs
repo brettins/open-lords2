@@ -1,12 +1,11 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::engine::*;
-use crate::county::County;
+#[cfg(test)]
 use crate::kingdom::Kingdom;
-use crate::math::pct;
-use crate::realm::Realm;
-use crate::tables::{Tables, WEAPON_TYPE_COUNT};
-use l2_net::{Quirk, Quirks};
+#[cfg(test)]
+use crate::tables::WEAPON_TYPE_COUNT;
+#[cfg(test)]
+use l2_net::Quirks;
 
 #[cfg(test)]
 mod tests {
@@ -287,4 +286,3 @@ mod tests {
         );
     }
 }
-

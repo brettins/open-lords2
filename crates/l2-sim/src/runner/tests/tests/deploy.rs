@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::outcome::*;
-use super::ai_runs::*;
-use super::missiles::*;
 use super::super::*;
-use crate::ai::Action;
 
 #[test]
 fn deployment_puts_every_figure_on_its_own_passable_cell() {
@@ -76,6 +71,7 @@ fn a_committed_man_is_on_the_next_cell_at_once_and_holds_it_for_the_delay() {
         &[(Troop::Pikemen, 1)],
     );
     r.order_unit(r.unit_of(0), 40, 70);
+    r.reform_unit(r.unit_of(0));
     let start = (r.fighters[0].x, r.fighters[0].y);
     let mut moves = Vec::new();
     let mut at = start;
@@ -99,6 +95,7 @@ fn a_knight_crosses_five_cells_while_a_pikeman_crosses_one() {
     fn cells_after_the_first(troop: Troop, ticks: u32) -> i32 {
         let mut r = BattleRunner::deploy(blank_field(), &[(troop, 1)], &[]);
         r.order_unit(r.unit_of(0), 40, 20);
+        r.reform_unit(r.unit_of(0));
         let start = r.fighters[0].y as i32;
         r.run(1);
         let committed = r.fighters[0].y as i32;

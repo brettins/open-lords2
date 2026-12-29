@@ -1,24 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
-use super::*;
-use super::unit_frames::*;
-use super::levy::*;
 use super::MARCH_STOPS_KEPT;
-use l2_formats::maps::{MapSet, MapSlot};
-use l2_formats::Palette;
 use l2_kingdom::county::MAX_COUNTIES;
 use l2_kingdom::realm::MAX_REALMS;
-use l2_kingdom::{Kingdom, SeasonReport};
-use l2_mods::vfs::Vfs;
-use l2_view::campaign::{self, MapAssets};
-use l2_view::chrome::{Chrome, Minimap};
-use l2_view::village::VillageArt;
-use l2_view::Ink;
-use crate::shell::ShellAssets;
-use l2_kingdom::tables::MAX_TAX_RATE;
-use l2_kingdom::county::MAX_RATION_SPLIT;
+use l2_kingdom::Kingdom;
 
 impl Game {
     pub fn new(seed: u64) -> Game {
@@ -340,10 +325,11 @@ impl Game {
             return Err(l2_kingdom::SplitRefusal::NotAnArmy);
         }
         let k = &mut self.kingdom;
+        let (difficulty, restore) = (k.options.difficulty, k.restore());
         let l2_kingdom::Kingdom { tables, counties, realms, campaign, year, .. } = k;
         let l2_kingdom::kingdom::Campaign { units, map, mercenaries, names, move_cost, .. } = campaign;
         l2_kingdom::divide::split(
-            tables, map, move_cost, counties, realms, units, names, mercenaries, army, basket, into, *year,
+            tables, map, move_cost, counties, realms, units, names, mercenaries, army, basket, into, *year, difficulty, restore,
         )
     }
 

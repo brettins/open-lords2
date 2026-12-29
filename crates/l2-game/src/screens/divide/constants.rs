@@ -1,15 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::screen::*;
-use super::tests_part::*;
-use l2_kingdom::divide::{SplitBasket, SplitInto, SplitRefusal};
-use l2_kingdom::unit::{ALL_TROOP_TYPES, TroopType};
-use l2_view::{text, Canvas};
-use crate::press::{Press, Widget};
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
-use crate::widget;
+use crate::press::Widget;
+use crate::input::Rect;
 
 /// `L2.eng` group 17 — *"Army Division."* and *"Split the army?"*.
 pub const GROUP: usize = 17;

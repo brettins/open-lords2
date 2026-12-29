@@ -1,8 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 fn sites(root: &Path) -> Vec<Site> {
     let text = std::fs::read_to_string(root.join("docs/audio.json")).expect("docs/audio.json");

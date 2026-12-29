@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::handlers::*;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
 use l2_kingdom::tables::Tables;
-use l2_kingdom::{Kingdom, UnitKind};
-use l2_game::game::Game;
 
 #[test]
 fn the_ai_realms_are_competing_after_forty_turns_of_england() {

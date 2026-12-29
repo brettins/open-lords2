@@ -1,9 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::render::*;
-use l2_view::Canvas;
-use crate::screen::{Ctx, ScreenId};
-use crate::shell::{font, Pen};
 use crate::Game;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

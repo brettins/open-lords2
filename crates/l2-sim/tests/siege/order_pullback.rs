@@ -3,7 +3,6 @@
 //! (`0x00497437`) and `Dest_FindReachableNear` (`0x0048A7D9`). C231 left both
 //! aside with the fire arrow; ledger row `siege-leftovers`.
 
-#![allow(unused_imports)]
 use super::*;
 use l2_sim::runner::stop_short_of_target;
 use l2_sim::terrain::DIM;

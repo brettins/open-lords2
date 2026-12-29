@@ -1,10 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::allocation::*;
 use crate::county::County;
-use crate::math::pct;
 use crate::tables::{
-    Commodity, JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING, JOB_COUNT, JOB_FIELD_RECLAMATION,
+    JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING, JOB_FIELD_RECLAMATION,
     JOB_GRAIN_FARMING, JOB_IDLE_TOWNSFOLK, JOB_IRON_MINING, JOB_STONE_QUARRYING, JOB_BLACKSMITH,
     JOB_WOOD_CUTTING,
 };
@@ -117,4 +114,3 @@ fn renormalise(county: &mut County, group: &[usize], fallback: usize) {
     let sum: i32 = group.iter().map(|&j| county.labour_share[j]).sum();
     county.labour_share[best] += 100 - sum;
 }
-

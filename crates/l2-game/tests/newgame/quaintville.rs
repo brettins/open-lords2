@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use l2_formats::maps::Plane;
 use l2_game::scenario::{new_game_seed, SEED};

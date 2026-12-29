@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::arithmetic_and_overflow::*;
-use super::math_functions::*;
 use l2_net::Fixed;
 
 
@@ -165,4 +162,3 @@ fn signs_and_predicates() {
     assert_eq!(f(-9).signum_int(), -1);
     assert_eq!(Fixed::ZERO.signum_int(), 0);
 }
-

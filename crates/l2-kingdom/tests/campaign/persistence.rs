@@ -1,17 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::starvation::*;
-use super::mercenaries::*;
-use super::mines::*;
-use super::conquest_part::*;
-use l2_kingdom::conquest;
 use l2_kingdom::county::MAX_COUNTIES;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
 use l2_kingdom::movement::Routing;
-use l2_kingdom::phase::Pass;
-use l2_kingdom::report::Message;
 use l2_kingdom::unit::{Unit, UnitKind, Units};
-use l2_kingdom::{Kingdom, MercenaryBands, Options, TroopType};
+use l2_kingdom::{Kingdom, TroopType};
 
 #[test]
 fn a_kingdom_with_armies_in_it_saves_and_resumes_identically() {
@@ -107,4 +98,3 @@ fn the_unit_array_holds_a_hundred_and_fifty_and_refuses_the_hundred_and_fifty_fi
     assert_eq!(k.campaign.units.len(), 150);
     assert_eq!(MAX_COUNTIES, 17, "and the county array is still seventeen");
 }
-

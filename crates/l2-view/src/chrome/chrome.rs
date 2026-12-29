@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::minimap::*;
-use l2_formats::{DecodedFrame, Palette, Pl8};
-use crate::canvas::{Canvas, Clip};
+use crate::canvas::Canvas;
 use crate::sheet::Sheet;
 
 impl Chrome {
@@ -206,4 +203,3 @@ impl Chrome {
         }
     }
 }
-

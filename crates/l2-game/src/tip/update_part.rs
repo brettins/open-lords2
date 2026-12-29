@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::view::*;
-use super::text::*;
-use crate::message::{self, Record};
-use crate::screen::ScreenId;
+use crate::message::Record;
 use crate::Game;
 
 /// **`Tip_Update` (`0x00476AA7`)**, the whole ladder. Returns the group it

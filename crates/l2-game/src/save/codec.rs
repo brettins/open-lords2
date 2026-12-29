@@ -1,11 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
 
 use l2_kingdom::county::MAX_COUNTIES;
 use l2_kingdom::industry::BankruptcyAction;
 use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::report::{Message, SeasonReport};
-use l2_kingdom::tables::Tables;
 use l2_kingdom::{EventKind, Kingdom, Pass, SEASON_PIPELINE};
 use l2_net::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::game::Game;

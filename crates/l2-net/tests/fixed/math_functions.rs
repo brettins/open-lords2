@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::rounding_and_conversions::*;
-use super::arithmetic_and_overflow::*;
 use l2_net::Fixed;
 
 
@@ -52,5 +49,3 @@ fn hypot_survives_separations_that_would_saturate_a_manual_square() {
     assert_eq!(far.mul_trunc(far), Fixed::MAX, "the manual version really does saturate");
     assert_eq!(Fixed::hypot(far, far).round(), 1_414);
 }
-
-

@@ -1,15 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::moves::*;
-use super::targets::*;
 use super::super::*;
-use super::super::*;
-use super::super::handlers::*;
-use super::super::tests::*;
-use crate::figure::{Figure, State};
-use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::Pcg32;
 
 impl World<'_> {
     pub(crate) fn nearest_surface(

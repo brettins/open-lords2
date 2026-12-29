@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::site::*;
-use super::castle::*;
 use super::cost::*;
 use crate::tables::{MOVE_COST_BLOCKED, MOVE_COST_IMPASSABLE};
 
@@ -136,4 +133,3 @@ impl CampaignMap {
             && (terrain::FIELD_STANDING_FROM..terrain::FIELD_STANDING_TO).contains(&t)
     }
 }
-

@@ -1,5 +1,4 @@
 //! B277 (#23) and B295 (#32): a skirmish's battle reads the bugs page and the last battle's rally request.
-#![allow(unused_imports)]
 use super::skirmish_tests::page12;
 use super::*;
 

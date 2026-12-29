@@ -1,13 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::conquest_part::*;
-use super::battle::*;
 use l2_formats::save::Save;
-use l2_game::engagement::{self, Answer, Resolution};
-use l2_kingdom::conquest::{self, Attack};
+use l2_game::engagement::{self, Answer};
+use l2_kingdom::conquest;
 use l2_kingdom::kingdom::Kingdom;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM};
-use l2_kingdom::unit::{TroopType, Unit, UnitKind, TROOP_TYPES};
 
 /// **`FUN_0049DF48` — a battle re-manages every AI realm's farms, and nobody
 /// else's.**

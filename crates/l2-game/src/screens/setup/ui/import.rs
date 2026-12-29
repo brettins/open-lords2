@@ -3,7 +3,6 @@
 
 use std::sync::mpsc::{self, Receiver};
 
-use super::super::constants::*;
 use super::super::*;
 use crate::game::map_import::Report;
 use crate::input::{Event, Key, Rect};

@@ -1,18 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::compose::*;
-use super::*;
-use super::main::*;
-use super::tests::*;
-use l2_kingdom::diplomacy::{group, Kind};
-use l2_kingdom::realm::MAX_REALMS;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::message::lord_name;
-use crate::shell::{font, Pen};
-use crate::widget;
+use l2_kingdom::diplomacy::Kind;
+use crate::screen::Ctx;
+use crate::shell::Pen;
 
 /// `Ui_DrawText` (00400000.c:1125) takes the caret while `FUN_0040352F` draws the
 /// whole buffer: the pen at the character whose index is `g_editCaret`. None

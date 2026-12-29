@@ -1,10 +1,10 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::ignite_part::*;
-use super::woodland::*;
-use super::burn_part::*;
+#[cfg(test)]
 use crate::figure::{Figure, State};
-use crate::missile::{Missile, Missiles, CLASS_FIRE, CLASS_OIL, SUB_CELL};
+#[cfg(test)]
+use crate::missile::{Missiles, CLASS_FIRE};
+#[cfg(test)]
 use crate::terrain::{Battlefield, DIM};
 
 #[cfg(test)]

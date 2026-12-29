@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::pe::*;
-use super::save::*;
-use types::*;
 
 impl Layout {
     pub fn from_executable(exe: &[u8]) -> Result<Layout, SaveError> {
@@ -40,4 +36,3 @@ impl Layout {
             .map(|b| b.offset + (va - b.va) as usize)
     }
 }
-

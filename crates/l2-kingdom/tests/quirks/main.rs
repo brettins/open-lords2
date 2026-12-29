@@ -6,6 +6,7 @@
 //! two peers with different settings agree on a checksum while computing
 //! different games, which is the exact defect this engine exists to replace.
 
+mod armies;
 mod economy;
 mod counties;
 mod victory;

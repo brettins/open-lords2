@@ -1,16 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::harvest::*;
-use super::rules::*;
-use super::validation::*;
-use super::*;
-use super::combat::*;
-use common::TempDir;
-use l2_mods::Platform;
-use l2_sim::{Battle, Troop, TroopTable, SIDE_A, SIDE_B};
-use l2_kingdom::tables::{health_band, Tables};
-use l2_kingdom::{Kingdom, Options};
-use l2_kingdom::tables::{Commodity, JOB_COUNT};
+use l2_kingdom::tables::Tables;
 
 fn an_ai_seasons_tax(tables: Tables, happiness: i32) -> (i32, i32) {
     let mut k = one_county(tables);
@@ -153,4 +142,3 @@ fn which_ladder_an_ai_lord_taxes_on_is_a_rule_a_mod_sets() {
     assert_eq!((stock_rate, mod_rate), (3, 15));
     assert_eq!(mod_gold, stock_gold * 5, "five times the rate, five times the take");
 }
-

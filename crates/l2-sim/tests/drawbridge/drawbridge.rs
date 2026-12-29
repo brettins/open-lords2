@@ -1,8 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::moat::*;
 use l2_sim::siege;
-use l2_sim::terrain::{id, DIM};
+use l2_sim::terrain::DIM;
 use l2_sim::{BattleRunner, Muster, Troop};
 
 /// `FUN_00496B9F` sets exactly the globals the twenty-thousandth ram hit sets:

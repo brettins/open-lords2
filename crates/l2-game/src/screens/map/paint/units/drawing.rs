@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 use super::helpers::*;
-use super::*;
-use super::ui::*;
-use super::*;
 
 pub(crate) fn draw_units(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx, clip: Clip) {
     for id in units_in_paint_order(ctx.game) {

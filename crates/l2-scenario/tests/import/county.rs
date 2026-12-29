@@ -1,10 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::economy::*;
-use super::units::*;
-use l2_formats::save::{Layout, Save, COUNTY_BASE, COUNTY_STRIDE};
+use l2_formats::save::{Save, COUNTY_BASE, COUNTY_STRIDE};
 use l2_scenario::{ImportError, Scenario, STARTING_HEALTH_METER};
-use l2_testkit::{saves, SaveFile};
+use l2_testkit::saves;
 
 #[test]
 fn the_england_fixture_imports_as_fourteen_counties_and_five_realms() {

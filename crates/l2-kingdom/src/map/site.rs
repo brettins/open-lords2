@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::castle::*;
-use super::campaign::*;
-use super::cost::*;
-use crate::tables::{MOVE_COST_BLOCKED, MOVE_COST_IMPASSABLE};
 
 pub fn industry_state(terrain: u8) -> Option<(crate::tables::Commodity, SiteState)> {
     if terrain == 0 || terrain > 12 {
@@ -43,4 +38,3 @@ pub fn industry_site(
             && industry_state(map.terrain[tile]).is_some_and(|(c, _)| c == commodity)
     })
 }
-

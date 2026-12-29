@@ -1,13 +1,9 @@
-#![allow(unused_imports)]
-
 mod methods;
-pub use methods::*;
 
 use super::*;
 
 use crate::tables::{
-    Commodity, Weather, FIELD_PROGRESS_MAX, JOB_CATTLE_FARMING, JOB_COUNT, JOB_GRAIN_FARMING,
-    JOB_IDLE_TOWNSFOLK, RATION_LEVEL_COUNT,
+    Weather, JOB_COUNT,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -521,4 +517,3 @@ impl Default for County {
         County::new()
     }
 }
-

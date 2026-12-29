@@ -1,14 +1,12 @@
-#![allow(unused_imports)]
 use super::*;
-use super::disband_part::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::free_tile::{open_near, road_near};
-use crate::map::{flags, CampaignMap};
+use crate::map::CampaignMap;
 use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
 use crate::unit::{
-    ArmyNames, Mercenaries, TroopType, Unit, UnitKind, Units, MAX_UNIT_ID, TROOP_TYPES,
+    ArmyNames, Unit, UnitKind, Units,
 };
 
 
@@ -83,6 +81,8 @@ pub fn split(
     basket: &SplitBasket,
     into: SplitInto,
     year: i32,
+    difficulty: u8,
+    restore: crate::conquest::Restore,
 ) -> Result<usize, SplitRefusal> {
     let parent = units.get(army).filter(|u| u.kind == UnitKind::Army).ok_or(SplitRefusal::NotAnArmy)?;
     if parent.moves_used >= 1 {
@@ -143,7 +143,12 @@ pub fn split(
             crate::movement::repath(cost, map, units, id, tile, crate::movement::Routing::Direct);
         }
     }
-    crate::unit::refresh_wages(t, units, realms, parent.owner, 0);
+    // `Army_Split` ends here, with no `Wages_ForRealm` (`0x004AD495`) and no `Army_RecountCountyTroops` (`0x004AD6C0`) [V] B342, B341; both counts here are [D] C355
+    if !restore.quirks.reproduces(l2_net::Quirk::WagesWaitToBeCounted) {
+        crate::unit::refresh_wages(t, units, realms, parent.owner, difficulty);
+    }
+    if parent.is_garrisoned() && !restore.quirks.reproduces(l2_net::Quirk::SplitGarrisonIsNotCounted) {
+        crate::labour::recount_troops(t, units, counties, realms, restore);
+    }
     Ok(id)
 }
-

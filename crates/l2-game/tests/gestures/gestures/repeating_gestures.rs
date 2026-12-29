@@ -1,14 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::button_kinds::*;
-use super::double_click::*;
-use super::corner_closing::*;
-use super::*;
-use l2_game::game::Assets;
 use l2_game::input::{Event, Rect};
-use l2_game::press::{self, Kind, Press, Widget};
+use l2_game::press;
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::county::{self, Panel};
+use l2_game::screens::county::Panel;
 use l2_game::Game;
 
 /// This is the player's report — *"holding on a button doesn't seem to make it

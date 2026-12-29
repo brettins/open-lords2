@@ -1,12 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::strength_part::*;
-use super::ranking::*;
-use super::tests_part::*;
-use crate::county::{County, MAX_COUNTIES};
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
-use crate::unit::{UnitKind, Units};
 use l2_net::{Quirk, Quirks};
 
 /// `Msg_DrawWindow`'s category-`0x0E` arm, which is the only writer of
@@ -48,4 +40,3 @@ pub fn outcome_of(
         OutcomeStep::Set(Outcome::InPlay)
     }
 }
-

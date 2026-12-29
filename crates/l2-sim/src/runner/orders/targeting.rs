@@ -1,8 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::slots::*;
-use super::movement::*;
-use super::missiles::*;
 use super::super::*;
 
 impl BattleRunner {
@@ -47,7 +42,8 @@ impl BattleRunner {
             }
             None => {
                 self.sim.figures[sim].target = None;
-                self.sim.figures[sim].state = State::Idle;
+                // tgX/tgY and `onRoute` stay as they are [V]; a swap walks him by them again (C352)
+                self.sim.figures[sim].state = State::Standing;
                 self.stand(i);
                 true
             }
@@ -67,12 +63,27 @@ impl BattleRunner {
         }
     }
 
+    /// `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1445`-`1453`): each tick the man's target is his
+    /// unit's `orderedTarget`, at any range, until that figure's owner is 0. `[V]`
+    /// `[D]` ours drops him as he dies, since no shot is loosed at a body here (`reload_tick`).
+    fn aim_at_ordered(&mut self, sim: usize) {
+        let unit = self.sim.figures[sim].unit as usize;
+        let Some(t) = self.units.ordered_by(unit) else { return };
+        match self.sim.figures.get(t) {
+            Some(f) if f.owner != 0 && f.state != State::Dead => self.sim.figures[sim].target = Some(t),
+            _ => self.units.get_mut(unit).ordered_target = None,
+        }
+    }
+
     fn reload_tick(&mut self, i: usize) {
         let Some(class) = WeaponClass::for_troop(self.fighters[i].troop) else {
             return;
         };
         let stats = class.stats();
         let sim = self.fighters[i].sim;
+        if self.fighters[i].troop.index() < 7 {
+            self.aim_at_ordered(sim);
+        }
         let counter = {
             let f = &mut self.sim.figures[sim];
             f.reload_counter = f.reload_counter.saturating_add(1);
@@ -94,6 +105,11 @@ impl BattleRunner {
                     let f = &mut self.sim.figures[sim];
                     f.target = None;
                     f.reload_counter = missile::NO_TARGET_RESET;
+                    // `00480000.c:1463` [V]
+                    let unit = f.unit as usize;
+                    if unit <= MAX_UNITS {
+                        self.units.get_mut(unit).ordered_target = None;
+                    }
                 }
             }
             return;
@@ -229,38 +245,12 @@ impl BattleRunner {
         }
     }
 
-    /// `Missile_FindTarget` (`0x004956CC`) as the firing path uses it.
-    pub(super) fn missile_target(&self, i: usize, range: i32) -> Option<usize> {
-        let me = self.fighters[i].sim;
-        let mine = self.sim.figures[me].owner;
-        let (sx, sy) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
-        let mut best: Option<(i32, usize)> = None;
-        for j in 0..self.fighters.len() {
-            let sim = self.fighters[j].sim;
-            let f = &self.sim.figures[sim];
-            // Missile_FindTarget 0x004956CC: `state != 2`, not men > 0 [V]
-            if f.state == State::Dead || f.owner == mine || f.owner == 0 {
-                continue;
-            }
-            let (dx, dy) = (
-                (self.fighters[j].x as i32 - sx).abs(),
-                (self.fighters[j].y as i32 - sy).abs(),
-            );
-            if dx > range || dy > range {
-                continue;
-            }
-            let mut score = (dx + dy).min(160);
-            if f.troop.is_siege() {
-                score += 35;
-            }
-            if score >= 160 {
-                continue;
-            }
-            if best.is_none_or(|(b, _)| score < b) {
-                best = Some((score, sim));
-            }
-        }
-        best.map(|(_, j)| j)
+    /// `Missile_FindTarget` (`0x004956CC`) with `unit` 0, on the men where they stand now
+    /// (`00480000.c:1457`). `[V]`
+    pub(in crate::runner) fn missile_target(&self, i: usize, range: i32) -> Option<usize> {
+        let at = |sim: usize| self.fighters.get(sim).map(|f| (f.x, f.y));
+        let sim = self.fighters[i].sim;
+        let ordered = self.units.ordered_by(self.sim.figures[sim].unit as usize);
+        crate::ai::best_target(&self.sim.figures, at, sim, range, 0, ordered, |_, score| score)
     }
-
 }

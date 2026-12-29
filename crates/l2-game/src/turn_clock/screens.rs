@@ -1,10 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-
-use l2_view::Canvas;
-use crate::game::Game;
-use crate::screen::{Ctx, ScreenId};
-use crate::shell::{font, Pen};
+use crate::screen::ScreenId;
 
 /// **`DAT_004D2E80` — which screens the timer is drawn over**, indexed by
 /// `g_screenId`, and 0 means *draw*. **[V]**, read out of `.data`.

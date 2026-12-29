@@ -1,7 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::globals::*;
-use super::merchants::*;
 use l2_formats::save::COUNTY_RECORDS;
 use l2_testkit::{england, england_county_of_realm, ENGLAND_TURN1_COUNTIES};
 
@@ -190,4 +186,3 @@ fn the_recorded_available_food_is_the_food_still_in_store() {
         assert_eq!(c.herd_available, c.herd, "county {}", c.index);
     }
 }
-

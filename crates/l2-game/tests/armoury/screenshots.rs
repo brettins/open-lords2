@@ -1,16 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::hit_map::*;
-use super::rack::*;
-use super::animation::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
 use l2_game::scenario;
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::armoury;
-use l2_game::Game;
-use l2_kingdom::tables::{Tables, WEAPON_TYPE_COUNT};
+use l2_game::screen::{Machine, ScreenId};
+use l2_kingdom::tables::Tables;
 use l2_view::Canvas;
 
 /// Writes PNGs into `out/`, which `.gitignore` excludes — a render of the

@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::turn_execution::*;
-use super::save_loading::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
 use l2_game::scenario;
 use l2_kingdom::tables::{Tables, Weather};
-use l2_mods::Platform;
 
 #[test]
 fn the_england_fixture_holds_five_owned_counties_one_for_each_realm() {

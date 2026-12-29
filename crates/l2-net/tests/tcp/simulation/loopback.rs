@@ -1,16 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::disconnection::*;
-use super::*;
-use super::transport::*;
-use std::io::Write;
-use std::net::{SocketAddr, TcpStream};
-use std::time::{Duration, Instant};
-use common::{Order, ToySim};
+use common::ToySim;
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, Endpoint, Fixed, FrameReader, HaltReason,
-    Hello, Loopback, Message, Mismatch, PeerId, PlayerSlot, Session, SessionError, TcpTransport,
-    Tick, Transport, TransportError, MAX_FRAME, MAX_OUTBOX,
+    decode_all, frame, Advance, Canonical, Config, Endpoint, FrameReader, Loopback, Message, PeerId, PlayerSlot, Session,
+    Tick, Transport,
 };
 
 #[cfg_attr(target_os = "macos", ignore = "#318")]
@@ -112,4 +104,3 @@ fn the_socket_changes_the_timing_and_not_the_checksums() {
     assert_eq!(a.hashes[..common], expected[0][..common], "sockets vs loopback, peer 0");
     assert_eq!(b.hashes[..common], expected[1][..common], "sockets vs loopback, peer 1");
 }
-

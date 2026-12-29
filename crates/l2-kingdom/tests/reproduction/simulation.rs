@@ -1,14 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::helpers::*;
-use super::reproduction::*;
-use super::food_and_ration::*;
-use super::population_and_labour::*;
-use l2_formats::save::Save;
-use l2_kingdom::county::County;
-use l2_kingdom::phase::SEASON_PIPELINE;
-use l2_kingdom::tables::{health_band, Season, Tables, Weather};
-use l2_scenario::{Scenario, STARTING_HEALTH_METER};
+use l2_kingdom::tables::Tables;
+use l2_scenario::Scenario;
 
 #[test]
 fn the_whole_five_stage_chain_lands_on_both_bands() {
@@ -161,5 +153,3 @@ fn ten_seasons_under_a_different_ruleset_reach_a_different_kingdom() {
     assert_ne!(stock, hungry, "halving the dairy yield changed nothing in ten seasons");
     assert_eq!(stock, run(Tables::DEFAULT), "the same rules must give the same run");
 }
-
-

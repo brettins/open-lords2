@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::seasons::*;
-use super::taxes::*;
 use super::super::*;
-use crate::tables::Weather;
 
 #[test]
 fn the_history_ring_is_four_hundred_seasons_of_sixteen_counties() {
@@ -171,6 +166,3 @@ fn a_suppressed_county_still_shows_what_people_would_pay() {
     assert_eq!(banked, 0, "and the treasury gets none of it");
     assert_eq!(k.counties[1].tax_collected, 0);
 }
-
-
-

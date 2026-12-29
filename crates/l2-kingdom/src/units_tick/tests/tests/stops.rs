@@ -1,5 +1,4 @@
 //! `Unit_Step` (`0x00465D28`)'s two stop arms call `Sound_StopSlot(0xc)` for a human's unit only.
-#![allow(unused_imports)]
 use super::*;
 
 fn stops_marching(owner: u8, to: (u8, u8)) -> usize {

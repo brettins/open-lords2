@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::drop_down_plate::*;
-use super::title_and_build::*;
-use super::tile_panel::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::screen::{Ctx, Screen};
-use l2_game::shell::font::{self, Font, Style};
-use l2_game::{scenario, Game};
+use l2_game::shell::font;
+use l2_game::scenario;
 use l2_kingdom::tables::Tables;
 use l2_mods::Platform;
-use l2_view::Canvas;
 
 /// **The quit box's prompt is `L2.eng` 10/0 as the file spells it, at
 /// `(g_confirmX + 0x10, g_confirmY + 0x10)`.**

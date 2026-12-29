@@ -1,15 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::scenarios::*;
-use super::*;
-use super::helpers::*;
-use super::food_and_ration::*;
-use super::population_and_labour::*;
-use l2_formats::save::Save;
-use l2_kingdom::county::County;
 use l2_kingdom::phase::SEASON_PIPELINE;
-use l2_kingdom::tables::{health_band, Season, Tables, Weather};
-use l2_scenario::{Scenario, STARTING_HEALTH_METER};
+use l2_kingdom::tables::{Tables, Weather};
+use l2_scenario::Scenario;
 
 #[test]
 fn basic_farming_leaves_every_county_cloudy_with_zero_fertility() {
@@ -183,5 +175,3 @@ fn the_herds_own_forecast_reproduces_for_every_county() {
         s.county_ids().map(|id| k.counties[id].herd_crowding).collect();
     assert_eq!(crowdings.into_iter().collect::<Vec<_>>(), vec![10, 20, 40]);
 }
-
-

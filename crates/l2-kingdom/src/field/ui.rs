@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::operations::*;
-use super::tests::*;
-use crate::county::{County, MAX_FIELDS};
+use crate::county::County;
 use crate::map::CampaignMap;
 use l2_net::{Quirk, Quirks};
 
@@ -130,4 +127,3 @@ pub fn herd_update_crowding(
     let graphic = crate::land::herd_graphic(tables, county.herd, county.fields_cattle);
     repaint_range(county, map, graphic, (terrain::PASTURE, terrain::PASTURE_LAST));
 }
-

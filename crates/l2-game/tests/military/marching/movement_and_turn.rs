@@ -1,23 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::selection_and_orders::*;
-use super::siege_and_garrison::*;
-use super::merging::*;
-use super::rendering::*;
-use super::*;
-use super::battle_part::*;
-use super::raising::*;
-use super::division::*;
-use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::battlefield as bf;
-use l2_game::screens::{armoury, army, battle, divide, info, map};
-use l2_game::Game;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::unit::{TroopType, Unit, UnitKind};
-use l2_kingdom::MercenaryBands;
-use l2_view::campaign;
+use l2_game::input::Event;
+use l2_game::screen::{Ctx, ScreenId};
+use l2_game::screens::map;
+use l2_kingdom::map::flags;
 
 #[test]
 fn an_army_ordered_from_the_map_takes_an_undefended_county_when_the_turn_ends() {

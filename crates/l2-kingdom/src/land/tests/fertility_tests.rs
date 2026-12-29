@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::grain_tests::*;
-use super::herd_tests::*;
-use super::crowding::*;
 use super::super::*;
 
 /// **One fallow field per two grain fields is exactly break-even**, and
@@ -171,4 +167,3 @@ fn a_county_with_no_grain_fields_sows_nothing() {
     assert_eq!(c.grain, 500);
     assert_eq!(c.crop, [0; 3]);
 }
-

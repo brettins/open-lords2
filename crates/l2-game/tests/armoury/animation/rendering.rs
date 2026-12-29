@@ -1,18 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::sheet_validation::*;
-use super::walker_logic::*;
-use super::*;
-use super::hit_map::*;
-use super::rack::*;
-use super::screenshots::*;
-use std::path::PathBuf;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Rect};
 use l2_game::scenario;
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::armoury;
-use l2_game::Game;
 use l2_kingdom::tables::{Tables, WEAPON_TYPE_COUNT};
 use l2_view::Canvas;
 

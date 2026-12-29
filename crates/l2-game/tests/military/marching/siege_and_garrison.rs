@@ -1,23 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::selection_and_orders::*;
-use super::merging::*;
-use super::movement_and_turn::*;
-use super::rendering::*;
-use super::*;
-use super::battle_part::*;
-use super::raising::*;
-use super::division::*;
 use l2_game::game::Assets;
-use l2_game::input::{Event, Key};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::battlefield as bf;
-use l2_game::screens::{armoury, army, battle, divide, info, map};
+use l2_game::screen::{Machine, ScreenId};
+use l2_game::screens::info;
 use l2_game::Game;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::unit::{TroopType, Unit, UnitKind};
-use l2_kingdom::MercenaryBands;
-use l2_view::campaign;
 
 #[test]
 fn clicking_a_besieging_army_opens_the_siege_screen() {

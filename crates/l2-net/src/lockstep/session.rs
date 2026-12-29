@@ -1,10 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
 
 use std::collections::BTreeMap;
-use crate::canonical::{Canonical, Digest};
 use crate::command::{commands_are_distinct, order_commands, Command, PlayerSlot, Tick};
-use crate::desync::{DesyncDump, Divergence, History, HISTORY};
+use crate::desync::{DesyncDump, Divergence, History};
 use crate::packet::{Ack, HaltReason, TickPacket, MAX_ACKS};
 use crate::replay::Replay;
 
@@ -433,4 +431,3 @@ impl Session {
         })
     }
 }
-

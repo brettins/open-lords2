@@ -1,8 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::tests_part::*;
-use crate::figure::{Figure, Side, State};
-
 /// `+0x14` is reset to this whenever it reaches zero. **[D]**
 pub const REFORM_INTERVAL: i16 = 500;
 
@@ -48,4 +43,3 @@ pub fn chebyshev(ax: i16, ay: i16, bx: i16, by: i16) -> i32 {
 }
 
 pub use l2_net::pct_of;
-

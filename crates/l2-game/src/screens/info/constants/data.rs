@@ -1,17 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-
-use super::*;
-use super::types::*;
-use super::screen::*;
-use super::painters::*;
-use l2_kingdom::conquest::LeftCastle;
-use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen};
-
 /// **Our transcription of the words this arm draws**, used only where the
 /// player's `L2.eng` has none — an install with no file, or a placeholder test
 /// asset. Group 30's are the eighteen indices the farmland arm can reach.

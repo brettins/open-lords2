@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::muster::*;
-use super::militia::*;
 use super::super::*;
-use crate::map::MAP_TILES;
 
 #[test]
 fn the_levy_takes_a_percentage_of_the_people_and_the_table_prices_it() {
@@ -207,4 +203,3 @@ fn raising_an_army_takes_the_men_out_of_the_county_and_charges_its_happiness() {
     assert_eq!(realms[1].wages, 25, "a hundred men at a quarter each");
     assert_eq!(units.get(id).unwrap().wages, 25);
 }
-

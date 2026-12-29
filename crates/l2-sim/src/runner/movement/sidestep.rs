@@ -3,7 +3,6 @@
 //! (`FUN_004904EC`), and only if he cannot, asks the pathfinder — then may
 //! give up on the route he is handed (`Path_DetourTooLong`, `0x00472227`).
 
-#![allow(unused_imports)]
 use crate::pathfind::{self, Outcome, Pos};
 use crate::facing::dir_from_delta;
 use crate::runner::*;

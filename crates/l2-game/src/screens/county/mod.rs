@@ -216,7 +216,6 @@
 //! as the **fallback** for a machine with no game, which is what
 //! [`draw_strip`] has always done and what the tests run against.)*
 
-mod layout_part;
 
 
 mod layout;
@@ -374,5 +373,3 @@ pub struct CountyScreen {
 /// constant tests nothing at all*.
 #[cfg(test)]
 mod tests;
-
-

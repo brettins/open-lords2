@@ -1,8 +1,5 @@
-
 mod births;
-pub use births::*;
 mod migration;
-pub use migration::*;
 
 use super::*;
 
@@ -10,4 +7,3 @@ use super::*;
 const Q: Quirks = Quirks::FAITHFUL;
 
 const T: &Tables = &Tables::DEFAULT;
-

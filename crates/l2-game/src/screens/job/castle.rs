@@ -1,19 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screen::*;
-use super::common::*;
-use super::blacksmith_part::*;
-use super::bodies::*;
 use l2_kingdom::county::County;
 use l2_kingdom::tables::{
-    Commodity, Tables, JOB_CASTLE_BUILDING, JOB_CATTLE_FARMING, JOB_COUNT, JOB_FIELD_RECLAMATION,
-    JOB_GRAIN_FARMING, JOB_IRON_MINING, JOB_NAMES, JOB_STONE_QUARRYING, JOB_WOOD_CUTTING,
+    Tables, JOB_CASTLE_BUILDING,
 };
-use l2_view::chrome::system;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{count_noun, font, noun, Face, Pen};
+use crate::screen::Ctx;
+use crate::shell::{noun, Face, Pen};
 
 /// **`Castle_DrawStatusBlock(county, x, y, row)` (`0x0041DEDB`)**, 13 call
 /// sites, at a caller-chosen origin. The job popup passes `(-0x20, 0x40, 0)`,
@@ -100,4 +92,3 @@ pub(crate) fn castle_word(t: &Tables, index: usize) -> i32 {
 pub(crate) const CASTLE_BARRACKS_BASE: usize = (0x004D_8A0C - 0x004D_89E8) / 4;
 /// `&DAT_004D8A24`, the same.
 pub(crate) const CASTLE_TAX_BONUS_BASE: usize = (0x004D_8A24 - 0x004D_89E8) / 4;
-

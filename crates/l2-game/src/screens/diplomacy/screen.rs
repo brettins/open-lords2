@@ -1,14 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
 
-use super::*;
-use super::compose::*;
-use super::tests::*;
-use l2_kingdom::diplomacy::{group, Kind};
 use l2_kingdom::realm::MAX_REALMS;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
+use crate::input::{Event, Rect};
+use crate::press::Press;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::message::lord_name;
 use crate::shell::{font, Pen};

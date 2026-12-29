@@ -1,16 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::harvest::*;
-use super::rules::*;
-use super::ai::*;
-use super::*;
-use super::combat::*;
 use common::TempDir;
 use l2_mods::Platform;
-use l2_sim::{Battle, Troop, TroopTable, SIDE_A, SIDE_B};
-use l2_kingdom::tables::{health_band, Tables};
-use l2_kingdom::{Kingdom, Options};
-use l2_kingdom::tables::{Commodity, JOB_COUNT};
 
 #[test]
 fn an_impossible_new_kingdom_rule_is_refused_with_the_line_that_wrote_it() {
@@ -44,5 +34,3 @@ fn an_impossible_new_kingdom_rule_is_refused_with_the_line_that_wrote_it() {
     assert!(err.contains("kingdom.ai.tax_ladder.0"), "{err}");
     assert!(err.contains("1 to 8 rungs, found 9"), "{err}");
 }
-
-

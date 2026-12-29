@@ -1,9 +1,7 @@
 //! Page 13's two scroll arrows — `g_skirmishFileWidgets` (`0x004DDDD8`), read
 //! with `node tools/oracle/widgets.js widgets 4ddda8 6`.
-#![allow(unused_imports)]
 use super::*;
 use super::skirmish_tests::page12;
-use l2_game::screens::setup::skirmish::TroopsTable;
 use l2_game::screens::setup::{FILE_SCROLL, WIDGET_SIDE};
 use l2_game::screens::setup::{SetupPage, SetupScreen};
 

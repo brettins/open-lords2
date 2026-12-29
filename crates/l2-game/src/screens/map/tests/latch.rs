@@ -1,5 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
 use super::super::*;
 
 fn far_map(ctx: &mut Ctx) -> (MapScreen, i32, i32, i32) {

@@ -1,13 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::industry_and_labor::*;
-use super::tax_and_happiness::*;
-use super::*;
-use super::county::*;
-use super::units::*;
-use l2_formats::save::{Layout, Save, COUNTY_BASE, COUNTY_STRIDE};
-use l2_scenario::{ImportError, Scenario, STARTING_HEALTH_METER};
-use l2_testkit::{saves, SaveFile};
+use l2_formats::save::{COUNTY_BASE, COUNTY_STRIDE};
 
 /// **County `+0x2F8` — the figure *Plague* and *Wedding fever*'s letters print —
 /// reaches a loaded game**, measured on a patched copy of a real save because
@@ -131,4 +122,3 @@ fn every_saved_grain_forecast_is_its_seasons_tail() {
     assert!(non_zero > 0, "every stored grain forecast is zero, so nothing was compared");
     eprintln!("{checked} grain forecasts, {non_zero} non-zero, {arms} with a sowing or a harvest");
 }
-

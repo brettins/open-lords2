@@ -1,20 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::draw::*;
-use super::*;
-use super::layout::*;
-use super::draw::*;
-use l2_kingdom::tables::{
-    HEALTH_BAND_NAMES, JOB_IDLE_TOWNSFOLK, RATION_LEVEL_COUNT, RATION_NAMES,
-};
-use l2_view::chrome::{self, misc_cty, system};
 use l2_view::{text, Canvas};
-use crate::game::{MAX_RATION_SPLIT, MAX_TAX_RATE};
-use crate::input::{Event, Key, Rect};
-use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Face, Pen, TRAILING};
-use crate::widget;
+use crate::screen::Ctx;
+use crate::shell::{Face, Pen, TRAILING};
 
 fn strip_text(ctx: &Ctx, canvas: &mut Canvas, x: i32, y: i32, s: &str, colour: u8) {
     match ctx.assets.shell.small.as_ref() {

@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use l2_game::game::Assets;
 use l2_game::message::category;

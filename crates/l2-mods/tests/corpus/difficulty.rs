@@ -1,11 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::indexing::*;
-use super::seeding::*;
-use common::TempDir;
-use l2_mods::seed::{battle_names, parse_troops_eng, to_rules_toml, ROWS};
-use l2_mods::{Platform, Ruleset, Side, TroopRules, Vfs};
-use std::env;
+use l2_mods::seed::parse_troops_eng;
+use l2_mods::Vfs;
 
 /// `docs/formats/eng.md` §3.2 says the game overwrites groups 0, 1, 3 and 4
 /// with group 2 ("Normal") immediately after parsing and re-derives them as

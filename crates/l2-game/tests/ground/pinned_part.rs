@@ -1,15 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::diplomacy_part::*;
-use super::army_and_confirm::*;
-use l2_formats::pl8::DecodedFrame;
-use l2_game::game::Assets;
-use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::{battlefield, diplomacy, divide};
-use l2_game::Game;
 use l2_view::chrome::panels;
-use l2_view::sheet::Sheet;
-use l2_view::Canvas;
 
 #[test]
 fn pinned() {

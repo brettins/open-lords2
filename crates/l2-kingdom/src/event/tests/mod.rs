@@ -1,12 +1,11 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::deck::*;
-use super::effects::*;
+#[cfg(test)]
 use crate::county::County;
-use crate::report::Message;
+#[cfg(test)]
 use crate::tables::{Season, Tables};
-use l2_net::{Pcg32, Quirk, Quirks};
+#[cfg(test)]
+use l2_net::{Pcg32, Quirks};
 
 #[cfg(test)]
 mod tests;
-

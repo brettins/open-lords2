@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::commands::*;
-use super::field::*;
-use super::groups::*;
 use super::super::*;
-use super::super::*;
-use super::super::view::*;
-use tests::*;
-use l2_sim::runner::{BattleRunner, Conclusion, Formation};
+use l2_sim::runner::BattleRunner;
 use l2_sim::terrain::DIM;
 use crate::input::Rect;
 
@@ -38,6 +30,7 @@ impl LiveBattle {
             wide: l2_view::scene::Wide::NONE,
             mode: Mode::Field,
             drag: None,
+            // [D] C357: the original is not seen to clear the last battle's surface
             hover: Hover::default(),
             pointer: (VIEW.w / 2, VIEW.y + VIEW.h / 2),
             pointer_in: false,
@@ -68,6 +61,7 @@ impl LiveBattle {
             speed_beat: false,
             abandoned: false,
             pan: false,
+            forget_surface: false,
         }
     }
 
@@ -270,7 +264,9 @@ impl LiveBattle {
         // [I] ours, C272: an arm that can no longer fire is dropped, so a later selection cannot revive it.
         self.armed &= self.is_armed();
         let (x, y) = self.pointer;
-        self.hover = Hover::default();
+        // `Battle_UpdateHover` leaves `g_battleHoverSurface` alone off the field (`00470000.c:6425-6451`) [V] B344; clearing it is [D] C357
+        let surface = if self.forget_surface { 0 } else { self.hover.surface };
+        self.hover = Hover { surface, ..Hover::default() };
         if !self.pointer_in || !self.view().contains(x, y) {
             return;
         }

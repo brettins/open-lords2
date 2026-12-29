@@ -1,8 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-
-
-
 pub mod battle {
     /// `FUN_0049694F` — `Wall_Smash` — opens with
     /// `Sound_PlayFile("bathit2.wav", 0, 0)`: the effects flag, the one-shot

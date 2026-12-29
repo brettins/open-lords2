@@ -1,6 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::tables::*;
 use super::*;
 
 pub const AI_CASTLE_LADDER_LEN: usize = 5;
@@ -25,5 +22,3 @@ pub const AI_FIELD_LADDER: [(i32, i32, i32); 6] = [
     (9, 1000, 1),
     (i32::MAX, 1200, 2), // a big county adds two at once
 ];
-
-

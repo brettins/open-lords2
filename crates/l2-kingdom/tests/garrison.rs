@@ -91,6 +91,8 @@ fn a_split_into_a_castle_becomes_the_garrison() {
         &basket,
         SplitInto::Castle { county: 1, tile: CASTLE },
         *year,
+        0,
+        l2_kingdom::conquest::Restore::NEUTRAL,
     )
     .expect("the castle has room for a hundred");
 
@@ -131,6 +133,8 @@ fn a_castle_split_may_be_under_fifty_men() {
         &basket,
         SplitInto::Castle { county: 1, tile: CASTLE },
         *year,
+        0,
+        l2_kingdom::conquest::Restore::NEUTRAL,
     )
     .expect("twenty men may garrison");
     until_still(&mut k);

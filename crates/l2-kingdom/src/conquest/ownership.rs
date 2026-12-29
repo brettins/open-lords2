@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::map::CampaignMap;
@@ -227,5 +226,3 @@ pub fn recount_realm_counties(counties: &[County; MAX_COUNTIES], realms: &mut [R
         }
     }
 }
-
-

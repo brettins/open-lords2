@@ -2,7 +2,6 @@
 //! `0x08` sets `g_castleEntered` (`Cell_TryEnter` `0x00490A44`, `00490000.c:292-295`) and
 //! `Battle_CheckOutcome` (`0x00477DFC`, `00470000.c:3344-3347`) ends the siege for army A.
 
-#![allow(unused_imports)]
 use super::*;
 use l2_sim::castle::{self, CastleSheets};
 use l2_sim::siege::FLAG_KEEP;
@@ -253,7 +252,7 @@ fn mean_left(rams: u32) -> Option<u32> {
     Some(sum / 160)
 }
 
-/// 88 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 77 left.
+/// 89 left. Ablation: `self.keep_men_on_the_flag()` out of `modern_sweep`; 75 left.
 #[test]
 fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();
@@ -261,7 +260,7 @@ fn one_modern_order_takes_the_flag_with_the_garrison_standing() {
     assert!(left >= 83, "the flag fell with {left} defenders left, the mean of 160 armies");
 }
 
-/// The army #239's close-out fielded, a ram and a tower: 89 left. The ablation above leaves 72.
+/// The army #239's close-out fielded, a ram and a tower: 92 left. The ablation above leaves 79.
 #[test]
 fn one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing() {
     let _ = sheets!();

@@ -200,5 +200,19 @@ mod tests {
         recompute_industry_share(&mut c);
         assert_eq!(c.industry_share, 40, "20 working and 20 of the 40 idle");
     }
-}
 
+    /// `Labour_Allocate` (`0x0044F6E7`) zeroes the castle ceiling on `+0x1B0`
+    /// as well as `+0x1C3`.
+    ///
+    /// **The ablation.** Drop `&& county.castle_switch` and the first assert fails.
+    #[test]
+    fn a_castle_switched_off_takes_no_builders() {
+        let mut c = owned();
+        c.labour_useful[JOB_CASTLE_BUILDING] = LABOUR_UNBOUNDED;
+        c.castle_degraded = 1;
+        c.castle_switch = false;
+        assert_eq!(ceilings(&c)[JOB_CASTLE_BUILDING], 0);
+        c.castle_switch = true;
+        assert_eq!(ceilings(&c)[JOB_CASTLE_BUILDING], LABOUR_UNBOUNDED);
+    }
+}

@@ -1,10 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::lobby::*;
 use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
-use crate::command::{PlayerSlot, MAX_PLAYERS};
-use crate::packet::{Hello, Mismatch};
-use crate::transport::PeerId;
+use crate::command::PlayerSlot;
+use crate::packet::Hello;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Join {
@@ -107,4 +104,3 @@ impl Decode for Start {
         })
     }
 }
-

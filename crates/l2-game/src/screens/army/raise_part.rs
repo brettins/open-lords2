@@ -1,17 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
 
-use raise::*;
-use l2_kingdom::mercenary::ROSTER;
-use l2_kingdom::unit::TroopType;
-use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
+use crate::input::Rect;
 use crate::press::{Press, Widget};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::armoury;
-use crate::shell::{self, font, Pen};
-use crate::widget;
-use crate::screens::armoury::Raised;
+use crate::screen::Ctx;
 
 
 pub const fn base(offer: bool) -> i32 {

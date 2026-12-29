@@ -1,13 +1,13 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::tick::*;
-use crate::conquest::{self, Attack};
+#[cfg(test)]
 use crate::kingdom::Kingdom;
-use crate::merchant;
-use crate::movement::{self, Entry, Offence};
+#[cfg(test)]
+use crate::movement;
+#[cfg(test)]
 use crate::phase::Phase;
-use crate::unit::{UnitKind, Units};
+#[cfg(test)]
+use crate::unit::UnitKind;
 
 #[cfg(test)]
 mod tests;
-

@@ -1,16 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::simulation::*;
-use super::*;
-use super::helpers::*;
-use super::food_and_ration::*;
-use super::population_and_labour::*;
-use super::simulation::*;
-use l2_formats::save::Save;
 use l2_kingdom::county::County;
 use l2_kingdom::tables::NEW_GAME_HEALTH_BAND;
-use l2_kingdom::phase::SEASON_PIPELINE;
-use l2_kingdom::tables::{health_band, Season, Tables, Weather};
+use l2_kingdom::tables::Season;
 use l2_scenario::{Scenario, STARTING_HEALTH_METER};
 
 /// **The correction, asserted through the importer.** Five owned counties, at
@@ -137,4 +128,3 @@ fn the_starting_position_is_the_file_rewound_by_exactly_one_season() {
     assert_eq!(start.turn_count, 0, "no season has run");
     assert_eq!(start.season, 0);
 }
-

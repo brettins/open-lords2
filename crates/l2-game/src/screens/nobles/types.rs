@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::view::*;
-use l2_view::Canvas;
 use l2_kingdom::realm::Realm;
 use l2_kingdom::tables::SCORE_INPUT_CASTLES;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{font, Pen};
 
 /// **`FUN_00415E42`** — one realm's score in one category.
 pub fn value(realm: &Realm, category: usize, year: i32) -> i32 {

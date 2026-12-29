@@ -1,6 +1,5 @@
 //! Page 12's second half: the words it draws, the banner that moves and the
 //! muster the *Cust.* flag puts in place of the description.
-#![allow(unused_imports)]
 use super::*;
 use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::setup::skirmish::TroopsTable;

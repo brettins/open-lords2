@@ -1,11 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::england_season::*;
-use super::row_ramp::*;
-use super::refresh::*;
-use super::*;
-use l2_kingdom::industry::MapToggle;
-use l2_kingdom::tables::Commodity;
 use l2_scenario::Scenario;
 use l2_testkit::england;
 
@@ -39,5 +32,3 @@ fn with_advanced_farming_off_the_write_back_is_the_flat_eighty() {
         "county {id}: the flat 80 is what the option-off ramp returns for every staffing"
     );
 }
-
-

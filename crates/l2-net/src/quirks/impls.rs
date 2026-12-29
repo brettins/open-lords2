@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 
-use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 
 impl Quirk {
     pub const ALL: &'static [Quirk] = &[
@@ -31,6 +29,8 @@ impl Quirk {
         Quirk::BesiegedCastleTakesArmies,
         Quirk::SeasonSortieIsNeverAsked,
         Quirk::EnginesCannotBeReached,
+        Quirk::SplitGarrisonIsNotCounted,
+        Quirk::WagesWaitToBeCounted,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -65,6 +65,8 @@ impl Quirk {
             Quirk::BesiegedCastleTakesArmies => "B276",
             Quirk::SeasonSortieIsNeverAsked => "B325",
             Quirk::EnginesCannotBeReached => "B340",
+            Quirk::SplitGarrisonIsNotCounted => "B341",
+            Quirk::WagesWaitToBeCounted => "B342",
         }
     }
 
@@ -100,6 +102,8 @@ impl Quirk {
             Quirk::BesiegedCastleTakesArmies => "BesiegedCastleTakesArmies",
             Quirk::SeasonSortieIsNeverAsked => "SeasonSortieIsNeverAsked",
             Quirk::EnginesCannotBeReached => "EnginesCannotBeReached",
+            Quirk::SplitGarrisonIsNotCounted => "SplitGarrisonIsNotCounted",
+            Quirk::WagesWaitToBeCounted => "WagesWaitToBeCounted",
         }
     }
 
@@ -156,6 +160,8 @@ impl Quirk {
             Quirk::BesiegedCastleTakesArmies => "An army can still join a castle under siege",
             Quirk::SeasonSortieIsNeverAsked => "A garrison that marches out at the season's end is never asked",
             Quirk::EnginesCannotBeReached => "Soldiers cannot get close enough to attack a siege engine",
+            Quirk::SplitGarrisonIsNotCounted => "Soldiers split off from a garrison are not counted at once",
+            Quirk::WagesWaitToBeCounted => "Wages are out of date after a split or a defence sent home",
         }
     }
 
@@ -184,7 +190,9 @@ impl Quirk {
             | Quirk::BoxWrapsPastLastColumn
             | Quirk::BesiegedCastleTakesArmies
             | Quirk::SeasonSortieIsNeverAsked
-            | Quirk::EnginesCannotBeReached => {
+            | Quirk::EnginesCannotBeReached
+            | Quirk::SplitGarrisonIsNotCounted
+            | Quirk::WagesWaitToBeCounted => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {

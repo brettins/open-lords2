@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 use crate::county::County;
@@ -172,4 +171,3 @@ pub fn bank(county: &mut County, realms: &mut [Realm], take: i32) {
         realm.tax_ledger[1] += take;
     }
 }
-

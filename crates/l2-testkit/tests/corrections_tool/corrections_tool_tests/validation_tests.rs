@@ -1,10 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::assignment_tests::*;
-use super::*;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
 
 #[test]
 fn the_base_tree_passes_and_its_two_d_series_are_two_series() {
@@ -148,4 +142,3 @@ fn every_placeholder_family_is_reported_with_the_number_it_would_take() {
     assert!(e.contains(&tag('B', "orphan")) && e.contains("no entry defines it"), "{e}");
     assert!(e.contains("Every other rule passed"), "{e}");
 }
-

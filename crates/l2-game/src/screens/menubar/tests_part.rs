@@ -1,13 +1,8 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::items::*;
-use super::dropdown::*;
-use super::render::*;
-use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::options::Page;
-use crate::screens::saveload::Mode;
+#[cfg(test)]
+use crate::input::Rect;
+#[cfg(test)]
 use crate::shell::font;
 
 #[cfg(test)]

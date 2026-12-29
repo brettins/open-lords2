@@ -1,7 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::siege_works::*;
-use super::melee::*;
 use super::super::*;
 use crate::Resume;
 
@@ -169,8 +165,8 @@ impl BattleRunner {
         self.occupant[ay as usize * DIM + ax as usize] = Some(b as u16);
         // `BattleMan_Step`'s swap arm (`0x0048F1DD`, 00480000.c:6456-6460): `other.state = 1;
         // other.delayState = 3; other.delay = (other & 1) + 1`. See [`Fighter::delay`]. Of the
-        // states that reach here ours tells only 17 from 3 [D]
-        if self.sim.figures[sb].state == State::Shooting {
+        // states that reach here ours tells only 17 and a dropped chase's 5 from 3 [D]
+        if matches!(self.sim.figures[sb].state, State::Shooting | State::Standing) {
             self.sim.figures[sb].state = State::Idle;
         }
         self.fighters[b].delay = (b & 1) as u8 + 1;

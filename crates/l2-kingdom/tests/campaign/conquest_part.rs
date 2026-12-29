@@ -1,17 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::starvation::*;
-use super::mercenaries::*;
-use super::mines::*;
-use super::persistence::*;
 use l2_kingdom::conquest;
-use l2_kingdom::county::MAX_COUNTIES;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::movement::Routing;
-use l2_kingdom::phase::Pass;
-use l2_kingdom::report::Message;
-use l2_kingdom::unit::{Unit, UnitKind, Units};
-use l2_kingdom::{Kingdom, MercenaryBands, Options, TroopType};
+use l2_kingdom::map::flags;
+use l2_kingdom::Kingdom;
 
 
 ///: an army that reaches a defenceless county's
@@ -73,4 +63,3 @@ fn a_county_taken_without_a_battle_is_still_the_battle_county() {
     assert_eq!(k.counties[2].owner, 1, "the march took the county");
     assert_eq!(k.campaign.battle_county, 2);
 }
-

@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::counties::*;
-use super::globals::*;
-use l2_formats::save::COUNTY_RECORDS;
-use l2_testkit::{england, england_county_of_realm, ENGLAND_TURN1_COUNTIES};
+use l2_testkit::england;
 
 /// That document simulated `Merchant_PickStartCounties` over `L2_maps.dat` and
 /// predicted that England's six merchants start in counties **14, 5, 13, 11, 12
@@ -55,4 +50,3 @@ fn the_six_units_are_merchants_waiting_in_their_start_counties() {
         assert_eq!(u.path_len, 0);
     }
 }
-

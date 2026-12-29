@@ -1,14 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::field::*;
-use super::siege_def::*;
-use super::*;
-use super::world::*;
-use super::tests::*;
-use crate::figure::{Figure, State};
-use crate::troop::Troop;
-use crate::unit::{chebyshev, pct_of, Units, MAX_UNITS, REFORM_INTERVAL};
-use l2_net::Pcg32;
+use crate::figure::State;
 
 /// `UnitOrder_SiegeAttMissile` (`0x0048D16E`) — siege attacker, category 1.
 pub(crate) fn siege_att_missile(w: &mut World, cur: usize) {

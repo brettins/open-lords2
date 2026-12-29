@@ -1,13 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
-use super::helpers::*;
-use super::ui::*;
 use l2_view::Canvas;
-use crate::input::{Event, Key, Rect};
-use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::setup::SetupOptions;
-use crate::shell::{self, font, Pen};
-use crate::text::{self, TextField};
+use crate::input::Rect;
+use crate::screen::Ctx;
 
 
 /// A menu item on pages 1, 2 and 4: `FUN_00403EE4(x, y, 192, 24)` with the

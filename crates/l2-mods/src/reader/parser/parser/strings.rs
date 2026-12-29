@@ -1,13 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::cursor::*;
-use super::structure::*;
 use super::super::*;
-use super::super::*;
-use crate::value::{Origin, Spanned, Table, Value};
-use std::collections::BTreeSet;
-use std::fmt;
-use std::sync::Arc;
+use crate::value::Value;
 
 impl<'a> Parser<'a> {
     pub(crate) fn parse_basic_string(&mut self) -> PResult<String> {
@@ -231,6 +223,3 @@ impl<'a> Parser<'a> {
         }
     }
 }
-
-
-

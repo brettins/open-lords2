@@ -1,14 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::scoring::*;
-use super::geometry::*;
-use l2_game::game::Assets;
 use l2_game::input::{Event, Key};
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::nobles::{self, NoblesScreen};
-use l2_game::Game;
-use l2_kingdom::realm::Realm;
-use l2_kingdom::tables::SCORE_INPUT_CASTLES;
+use l2_game::screens::nobles;
 
 /// **The court's button opens the page** — `FUN_004351C4`, and it is kind 5,
 /// so the press does not do it: the press starts the twenty-frame timer and

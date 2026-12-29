@@ -1,15 +1,8 @@
-#![allow(unused_imports)]
-use super::*;
-use super::handlers::*;
-use super::breaches_and_assaults::*;
-use super::outcomes::*;
 use super::player_tactics::*;
-use l2_sim::ai::{handler_for, TABLE_FIELD, TABLE_SIEGE_ATT, TABLE_SIEGE_DEF};
-use l2_sim::runner::{ASSAULT_REPEATS_BELOW_LEVEL, ASSAULT_REPEAT_SCORE};
 use l2_sim::siege::{
-    self, SiegeState, FLAG_KEEP, FLAG_WALL, SURFACE_BAILEY, SURFACE_RAMPART_WALK, SURFACE_WALL,
+    self, SiegeState, FLAG_WALL, SURFACE_BAILEY, SURFACE_RAMPART_WALK, SURFACE_WALL,
 };
-use l2_sim::{BattleRunner, End, Muster, Troop, SIDE_A, SIDE_B};
+use l2_sim::BattleRunner;
 
 /// This test used to assert `SURFACE_BREACH == 4` and `SURFACE_RAMPART == 5`
 /// and it was wrong about the first: nothing in `Lords2.exe` writes surface 4

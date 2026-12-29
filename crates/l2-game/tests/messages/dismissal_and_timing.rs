@@ -1,15 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::prompts_and_alliances::*;
-use super::outcomes_and_obituaries::*;
-use super::posting_and_sync::*;
-use super::painting_and_layout::*;
-use super::battle_drain::*;
-use l2_game::game::Assets;
 use l2_game::input::Event;
-use l2_game::message::{self, category, Prompt, Record};
-use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::Game;
+use l2_game::message::{self, category, Record};
+use l2_game::screen::ScreenId;
 use l2_kingdom::victory::Outcome;
 
 #[test]

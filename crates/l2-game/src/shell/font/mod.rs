@@ -192,9 +192,8 @@ pub const TEN: &str = "Font_10.pl8";
 /// functions — `Net_DrawDebugOverlay` (`0x00423BA4`), `BattleDebug_Panel`
 /// (`0x00424992`), `FUN_00425314`, `FUN_00425487`, `FUN_0042563C` and
 /// `FUN_00425799` — every one a developer read-out (`" divergances"`,
-/// `" Dchk"`, `"FIGURE"`, `"GROUP"`, `" p1 rank"`). It is loaded so that the
-/// face exists when one of those is reproduced, and so the complaint about a
-/// broken install names every file the original preloads.
+/// `" Dchk"`, `"FIGURE"`, `"GROUP"`, `" p1 rank"`). Ours draws player names in
+/// it (C359), and a broken install's complaint names every file the original preloads.
 pub const EIGHT: &str = "Fnt_8.pl8";
 
 #[cfg(test)]

@@ -50,6 +50,7 @@ pub mod battle;
 pub mod battle_keys;
 pub mod battlefield;
 pub mod castle;
+pub mod choice_box;
 pub mod confirm;
 pub mod net_halt;
 pub mod net_wait;

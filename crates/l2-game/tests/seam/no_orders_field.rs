@@ -2,8 +2,6 @@
 //! battle, so it carries the two `Battle_Start` (`0x004778A0`) draws and the
 //! seven deployed units — enough to name the `batfield.pl8` frame and fight it
 //! again. `docs/battle.md` §1, §2, §4.3.
-#![allow(unused_imports)]
-use super::no_orders::*;
 use super::*;
 use l2_formats::save::Save;
 use l2_sim::terrain::{build_field, FieldSheets};
@@ -33,8 +31,8 @@ fn deployment(save: &Save) -> Vec<(u8, (u8, u8))> {
 ///
 /// On that frame, with the lane `Battle_Start` (`0x004778A0`) dealt —
 /// `g_battleApproachLane` (`0x0056D6B0`) 3 and `g_battleRallyGroup`
-/// (`0x0053F654`) 1, both 4-byte save blocks — ours ends the fight with the
-/// **60 of 129 the save ends it with**, on every seed that draws that lane.
+/// (`0x0053F654`) 1, both 4-byte save blocks — ours ends the fight within
+/// one man of the **60 of 129 the save ends it with** (C352), on every seed that draws that lane.
 ///
 /// Ablation: pass `None` for the field and the same four seeds leave 28, 19,
 /// 28 and 28 on `blank_field`'s featureless 40 cells. The lane was never the

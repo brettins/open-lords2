@@ -1,19 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::start_game::*;
-use super::campaign::*;
-use super::heraldry::*;
-use std::path::PathBuf;
-use l2_formats::maps::MapSet;
 use l2_game::game::Assets;
-use l2_game::input::Event;
 use l2_game::scenario;
-use l2_game::screen::{Ctx, Screen, ScreenId, Transition};
-use l2_game::screens::setup::{
-    SetupPage, SetupScreen, CUSTOM_BUTTONS, CUSTOM_BUTTON_Y, MAP_LIST_ROW, MAP_LIST_ROWS,
-    MAP_LIST_X, MAP_LIST_Y,
-};
-use l2_game::{turn, Game};
+use l2_game::Game;
 use l2_kingdom::realm::MAX_REALMS;
 
 /// **The *Army Size* option raises a garrison** — `FUN_0049BD99`'s

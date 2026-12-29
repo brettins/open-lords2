@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::ui::*;
-use super::tests::*;
 use crate::county::{County, MAX_FIELDS};
 use crate::map::CampaignMap;
 
@@ -223,4 +220,3 @@ pub fn set_count(
     }
     count.max(0)
 }
-

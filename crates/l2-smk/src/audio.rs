@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::decode::*;
-use super::bitstream::*;
-use std::fmt;
 
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,4 +46,3 @@ pub(super) fn decode_audio(raw: &[u8], desc: Track) -> Result<AudioChunk> {
     }
     Ok(AudioChunk { pcm, unpacked, bits: (bits.pos, bits.total()) })
 }
-

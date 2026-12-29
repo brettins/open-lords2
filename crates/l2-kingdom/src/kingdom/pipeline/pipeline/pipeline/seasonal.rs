@@ -1,28 +1,11 @@
-#![allow(unused_imports)]
-use super::*;
-use super::setup::*;
-use super::passes::*;
-use super::holdings::*;
 use super::super::*;
-use super::super::*;
-use super::super::*;
-use crate::ai;
-use crate::county::{County, MAX_COUNTIES, MAX_COUNTY_ID};
-use crate::event;
 use crate::happiness;
 use crate::health;
-use crate::industry;
 use crate::land;
-use crate::phase::{Pass, Phase, PhaseTick, TurnMachine, SEASON_PIPELINE};
-use crate::population;
 use crate::ration;
-use crate::realm::{Realm, MAX_REALMS};
 use crate::report::{Message, SeasonReport};
-use crate::tables::{Commodity, Season, Tables};
-use crate::tax;
+use crate::tables::Season;
 use crate::unrest;
-use crate::weather;
-use l2_net::Pcg32;
 
 impl Kingdom {
     /// `Units_ResetMoves` (`0x004651B9`) — turn phase 7. Every slot, every
@@ -180,6 +163,13 @@ impl Kingdom {
     pub(crate) fn army_recount_troops(&mut self) {
         let restore = self.restore();
         crate::labour::recount_troops(&self.tables, &self.campaign.units, &mut self.counties, &self.realms, restore);
+    }
+
+    /// `Unit_Free` (`0x0046F0A9`), [`crate::unit::free`].
+    pub(crate) fn free_unit(&mut self, id: usize) {
+        let restore = self.restore();
+        let c = &mut self.campaign;
+        crate::unit::free(&self.tables, &mut c.units, &mut self.counties, &self.realms, &mut c.mercenaries, id, restore);
     }
 
     pub(super) fn labour_allocate_all(&mut self) {

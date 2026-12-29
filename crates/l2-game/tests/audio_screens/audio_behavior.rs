@@ -1,15 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::screens::*;
 use l2_game::audio::{self, names, Audio};
-use l2_game::game::Assets;
 use l2_game::screen::{Machine, ScreenId};
 use l2_game::screens::county::Panel;
-use l2_game::screens::info::Target;
-use l2_game::screens::setup::SetupPage;
-use l2_game::input::{Event, Key};
-use l2_game::screen::Ctx;
-use l2_game::Game;
 
 pub(crate) fn drain(audio: &mut Audio, name: &str) {
     let mut buf = vec![0.0f32; 2 * 4096];

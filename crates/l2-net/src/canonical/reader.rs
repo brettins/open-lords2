@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::canonical::*;
-use super::impls::*;
 use crate::fixed::Fixed;
-use crate::hash::XxHash64;
 
 impl<'a> Reader<'a> {
     pub fn new(input: &'a [u8]) -> Reader<'a> {
@@ -143,4 +139,3 @@ impl<'a> Reader<'a> {
         T::decode(self)
     }
 }
-

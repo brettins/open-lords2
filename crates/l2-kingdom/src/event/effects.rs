@@ -1,12 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::deck::*;
-use super::tests::*;
 use crate::county::County;
 use crate::map::CampaignMap;
-use crate::report::Message;
-use crate::tables::{Season, Tables};
-use l2_net::{Pcg32, Quirk, Quirks};
+use crate::tables::Season;
+use l2_net::{Quirk, Quirks};
 
 /// **This is a bug and it is reproduced.** `FUN_0044938C` indexes the realm's
 /// weapon array with `(countyId & 3) + 1`

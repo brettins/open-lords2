@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::types::*;
-use super::machine_struct::*;
-use machine::*;
 use l2_view::Canvas;
-use crate::game::{Assets, Game};
 use crate::input::Event;
 
 pub trait Screen {

@@ -1,20 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::terrain_part::*;
-use super::battle_part::*;
-use super::sprites::*;
-use super::*;
-use super::corpus::*;
-use super::oracle::*;
-use std::{fs, path::{Path, PathBuf}};
-use l2_sim::runner::{self as battle, BattleRunner};
-use l2_sim::terrain;
-use l2_sim::{Troop, SIDE_A, SIDE_B};
 use l2_view::campaign;
-use l2_view::canvas::Canvas;
 use l2_view::chrome;
-use l2_view::figures::{self, Anim, Colour};
-use l2_view::scene::{self, BattleAssets, Camera};
 use l2_view::sheet::Sheet;
 
 
@@ -224,4 +210,3 @@ fn the_path_marker_ramp_is_one_ball_recoloured_and_only_the_first_is_grey() {
         campaign::PATH_MARKER_LAST + 1,
     );
 }
-

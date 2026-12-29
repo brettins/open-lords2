@@ -1,13 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::agriculture::*;
-use super::castle_and_tax::*;
-use super::jobs_and_goods::*;
-use super::ai_and_grants::*;
-use super::military_and_movement::*;
-use super::scoring::*;
-use super::*;
-
 pub const EVENT_POPULATION_CAP_PCT: i32 = 20;
 
 pub const EVENT_FIRST_YEAR: i32 = 1268;
@@ -150,4 +140,3 @@ pub fn happiness_birth_factor(happiness: i32) -> i32 {
         120
     }
 }
-

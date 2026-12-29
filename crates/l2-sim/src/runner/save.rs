@@ -31,6 +31,9 @@ const AIM_BIT: u8 = 0x40;
 /// `[D]` ours, #458: bit 5 says a block of unit starts (`+0x26`/`+0x28`) follows the aim block.
 const START_BIT: u8 = 0x20;
 
+/// `[D]` ours, #530: bit 4 says a block of units and their `orderedTarget` (`+0x2C`) follows the starts.
+const ORDERED_BIT: u8 = 0x10;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,6 +76,19 @@ mod tests {
         let back = BattleRunner::decode(&mut reader).expect("our own bytes");
         reader.finish().expect("nothing left over");
         back
+    }
+
+    /// `+0x2C` rides the same block 9 `[V]`. Ablation: the `ORDERED_BIT` arm of either side.
+    #[test]
+    fn an_ordered_enemy_is_saved_and_no_order_adds_no_bytes() {
+        let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Archers, 4)], &[(Troop::Pikemen, 6)]);
+        assert!(r.units.live().all(|u| reloaded(&r).units.get(u).ordered_target.is_none()));
+        let bows = r.units.live().find(|&u| r.units.get(u).category == 1).expect("the archers");
+        r.units.get_mut(bows).ordered_target = Some(5);
+        assert_eq!(reloaded(&r).units, r.units);
+        // Ablation: the bound on the figure.
+        r.units.get_mut(bows).ordered_target = Some(5000);
+        assert_eq!(reloaded(&r).units.get(bows).ordered_target, None);
     }
 
     /// `+0x26`/`+0x28` ride `Save_Write`'s unit block 9 `[V]`. Ablations: the `if started` block of the
@@ -262,8 +278,11 @@ impl Encode for BattleRunner {
             .collect();
         let aimed = !aims.is_empty() || !tg2s.is_empty();
         let started = !starts.is_empty();
+        let ordered: Vec<(usize, u16)> =
+            (1..=crate::unit::MAX_UNITS).filter_map(|u| Some((u, self.units.get(u).ordered_target?))).collect();
         let bit = |on: bool, bit: u8| if on { bit } else { 0 };
-        out.u8(self.size_class | bit(modern, MODERN_BIT) | bit(aimed, AIM_BIT) | bit(started, START_BIT));
+        let bits = bit(modern, MODERN_BIT) | bit(aimed, AIM_BIT) | bit(started, START_BIT) | bit(!ordered.is_empty(), ORDERED_BIT);
+        out.u8(self.size_class | bits);
         out.bool(self.wood_fire);
         // `humans_in_woods` is **not** here: `DAT_005530E8` is in no save block
         // (225 blocks, `node tools/kingdom/savedump.js layout`) because
@@ -292,6 +311,12 @@ impl Encode for BattleRunner {
         }
         if started {
             put_points(out, &starts);
+        }
+        if !ordered.is_empty() {
+            out.seq(&ordered, |c, &(u, t)| {
+                c.len32(u);
+                c.u16(t);
+            });
         }
         out.end_section();
     }
@@ -357,6 +382,13 @@ impl Decode for BattleRunner {
                 u.start = (u.target_x, u.target_y);
             }
         }
+        if size_byte & ORDERED_BIT != 0 {
+            for (u, t) in input.seq(|r| Ok((r.len32()?, r.u16()?)))? {
+                if (1..=crate::unit::MAX_UNITS).contains(&u) && (t as usize) < sim.figures.len() {
+                    units.get_mut(u).ordered_target = Some(t);
+                }
+            }
+        }
         Ok(BattleRunner {
             sim,
             field,
@@ -372,7 +404,7 @@ impl Decode for BattleRunner {
             wall_missile_latch,
             withdrawn,
             men_per_figure,
-            size_class: size_byte & !(MODERN_BIT | AIM_BIT | START_BIT),
+            size_class: size_byte & !(MODERN_BIT | AIM_BIT | START_BIT | ORDERED_BIT),
             wood_fire,
             humans_in_woods: 0,
             tick,

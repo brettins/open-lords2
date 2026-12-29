@@ -213,6 +213,22 @@ fn an_order_elsewhere_forgets_the_engine_he_was_pointed_at() {
     assert!(!pointed(&r));
 }
 
+/// C362: bows would be pointed back at it each tick. Ablations: the `ordered_target` clear in the `else if` arm; its `Keep` test.
+#[test]
+fn a_bowman_ordered_elsewhere_forgets_the_engine_he_was_ordered_onto() {
+    for forgets in [true, false] {
+        let mut r = BattleRunner::deploy(blank_field(), &[(Troop::BatteringRams, 1)], &[(Troop::Archers, 1)]);
+        r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, !forgets);
+        let (e, man) = (of(&r, Troop::BatteringRams), of(&r, Troop::Archers));
+        let (unit, (x, y)) = (r.unit_of(man), (r.fighters[e].x, r.fighters[e].y));
+        r.order_full(unit, x, y, Some(e), false, Formation::Keep);
+        r.order_formation(unit, Formation::Line);
+        assert_eq!(r.units.ordered_by(unit), Some(r.fighters[e].sim), "re-formed where they stand");
+        r.order_full(unit, 10, 10, None, false, Formation::Keep);
+        assert_eq!(r.units.ordered_by(unit).is_none(), forgets);
+    }
+}
+
 /// A bowman's `target` may be his own pick (`Missile_FindTarget`, `0x004956CC`). Ablation: the `WEAPON_CLASS` test in `may_reach_engine`.
 #[test]
 fn a_bowman_sent_past_the_engine_he_was_shooting_walks_round_it() {
@@ -232,6 +248,21 @@ fn an_idle_man_beside_an_engine_fights_it() {
     r.fighters[man].target = (30, 31);
     run(&mut r, 4000, e, man);
     assert!(!r.is_alive(e));
+}
+
+/// C352: a man whose chase is over, his last order's `+0x18D` still set. Ablation: `reached &&`, `!(reached && self.engine_to_meet(i))`
+/// or the `just_ordered` line out of `step_one`.
+#[test]
+fn a_standing_man_beside_an_engine_fights_it_only_when_fixed() {
+    for fixed in [false, true] {
+        let (mut r, e, man) = sent_at(Troop::BatteringRams, fixed);
+        place(&mut r, man, 30, 31);
+        r.sim.figures[r.fighters[man].sim].state = State::Standing;
+        r.fighters[man].just_ordered = true;
+        run(&mut r, 4000, e, man);
+        assert_eq!(!r.is_alive(e), fixed);
+        assert_eq!((r.fighters[man].x, r.fighters[man].y), (30, 31));
+    }
 }
 
 /// A man one level above the engine finds no enemy beside him; the original drives onto him (`FUN_00491B1F`, `00490000.c:876`) [V].

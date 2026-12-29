@@ -1,18 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
-use super::render::*;
-use super::rack::*;
-use super::*;
-use super::walker::*;
-use super::tests::*;
-use l2_kingdom::levy::{self, LevyRefusal};
-use l2_kingdom::tables::WEAPON_TYPE_COUNT;
+use l2_kingdom::levy::LevyRefusal;
 use l2_kingdom::unit::TroopType;
 use l2_view::{text, Canvas};
-use crate::input::{Event, Key, Rect};
+use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
-use crate::widget;
+use crate::shell::Pen;
 
 /// **`Armoury_ClickRack` (`0x004358B0`) in full**, which is one function in the
 /// original and has to be one here too: the rack row is live on *both* screens,
