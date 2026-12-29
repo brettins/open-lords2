@@ -248,7 +248,7 @@ this array's `+0x05` without naming the array.
 | `+0xFC` | i32 | wages | [V] | this season's army bill. §7.4. |
 | `+0x118` | i32 | **gold** | [V] | the treasury. |
 | `+0x120` `+0x128` `+0x130` | i32 | iron, stone, wood | [V] | the realm-wide stockpiles `Industry_Produce` credits. `L2.eng` group 70 is *"Gold, Arms, Iron, Stone, Wood"*. |
-| `+0x124` `+0x12C` `+0x134` | i32 | iron, stone, wood at the start of the season | [V] | snapshotted by the industry driver before the four passes run; `Industry_ResourceLimit` divides these, not the live stock, among the smithies (C370). |
+| `+0x124` `+0x12C` `+0x134` | i32 | iron, stone, wood before the industry passes | [V] | `Realm_SnapshotLedger` writes them, then `Industry_ProduceAll` overwrites them before the four passes run; `Industry_ResourceLimit` divides the iron and wood copies, not the live stock, among the smithies (C370). |
 | `+0x140 + t*4` | i32×6 | weapons | [V] | one counter per weapon type. |
 | `+0x158` | u8 | bankruptStage | [V] | 0 … 5, the escalation in `Wages_PayAll`. **Wraps to 0 after the mutiny, not saturating.** §7.4. |
 

@@ -288,7 +288,7 @@ pub fn produce(
 /// `stock` is the realm as it stood when the season's industry pass began:
 /// `Industry_ProduceAll` (`0x0044E852`) copies its iron, stone and wood to
 /// `+0x124`, `+0x12C` and `+0x134`, and `Industry_ResourceLimit` (`0x0044EF4E`)
-/// reads those, so a smithy's share does not shrink as the others are paid.
+/// reads the iron and wood copies, so a smithy's share does not shrink as the others are paid.
 pub fn produce_with_share(
     t: &Tables,
     county: &mut County,
