@@ -36,17 +36,26 @@ pub fn destroy(
 ) -> Option<Unit> {
     l2_net::trace!("call", 0x004AA039, "Army_Destroy", unit = id as i64);
     crate::station::detach(counties, units, id);
-    let unit = units.get(id)?.clone();
-    // #295 [D] `FUN_0046F0A9` opens with `Mercenary_Release` (`00460000.c:9000`): the band's
-    // hired-by word goes to 0 (`004a0000.c:5161`).
-    bands.release(units, id);
-    units.remove(id);
-    // #293 [V] `Army_Destroy` (`004a0000.c:4268`) calls `FUN_0046F0A9`, which zeroes the record
-    // (`FUN_0046EAD0`), then calls `Army_RecountCountyTroops` (`00460000.c:9003`).
-    crate::labour::recount_troops(t, units, counties, realms, restore);
+    let unit = free(t, units, counties, realms, bands, id, restore)?;
     names.release(unit.owner, unit.name_index);
     refresh_wages(t, units, realms, unit.owner, difficulty);
     Some(unit)
 }
 
-
+/// `Unit_Free` (`0x0046F0A9`, `00460000.c:8997-9004`): `Mercenary_Release` (`0x004AC6FE`), the slot, then
+/// `Army_RecountCountyTroops` (`0x004AD6C0`). `[V]` #295: the band's hired-by word goes to 0 (`004a0000.c:5161`).
+pub(crate) fn free(
+    t: &Tables,
+    units: &mut Units,
+    counties: &mut [County; MAX_COUNTIES],
+    realms: &[Realm; MAX_REALMS],
+    bands: &mut MercenaryBands,
+    id: usize,
+    restore: crate::conquest::Restore,
+) -> Option<Unit> {
+    let unit = units.get(id)?.clone();
+    bands.release(units, id);
+    units.remove(id);
+    crate::labour::recount_troops(t, units, counties, realms, restore);
+    Some(unit)
+}

@@ -130,7 +130,7 @@ fn a_garrison_split_this_turn_still_saves_and_loads() {
     let Kingdom { tables, counties, realms, campaign, year, .. } = &mut k;
     let cost = campaign.map.cost_map();
     split(tables, &campaign.map, &cost, counties, realms, &mut campaign.units, &mut campaign.names,
-        &mut campaign.mercenaries, a, &basket, SplitInto::Field, *year)
+        &mut campaign.mercenaries, a, &basket, SplitInto::Field, *year, 0, crate::conquest::Restore::NEUTRAL)
     .expect("a field split");
     assert!(k.campaign.units.get(a).is_some_and(|g| g.moving && g.garrison_county() == 1));
     assert!(crate::save::decode(&crate::save::encode(&k), k.tables.clone()).is_ok());

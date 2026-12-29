@@ -340,10 +340,11 @@ impl Game {
             return Err(l2_kingdom::SplitRefusal::NotAnArmy);
         }
         let k = &mut self.kingdom;
+        let (difficulty, restore) = (k.options.difficulty, k.restore());
         let l2_kingdom::Kingdom { tables, counties, realms, campaign, year, .. } = k;
         let l2_kingdom::kingdom::Campaign { units, map, mercenaries, names, move_cost, .. } = campaign;
         l2_kingdom::divide::split(
-            tables, map, move_cost, counties, realms, units, names, mercenaries, army, basket, into, *year,
+            tables, map, move_cost, counties, realms, units, names, mercenaries, army, basket, into, *year, difficulty, restore,
         )
     }
 

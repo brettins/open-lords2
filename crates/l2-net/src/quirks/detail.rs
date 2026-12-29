@@ -105,6 +105,14 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => {
                 "Send soldiers at an enemy battering ram, siege tower or catapult and they stop two cells from it; in practice only missiles and fire destroy it. Fixed: they walk up to it and attack it hand to hand until it is destroyed."
             }
+            // B341 (C355); l2-kingdom divide/split_part.rs.
+            Quirk::SplitGarrisonIsNotCounted => {
+                "Split a castle's garrison and the soldiers who come out are left out of the county's troops, and so of its food, until an army crosses a border or the season turns. Fixed: they are counted at once."
+            }
+            // B342 (C355, #508); l2-kingdom divide/split_part.rs, battle/campaign.rs.
+            Quirk::WagesWaitToBeCounted => {
+                "Split an army of 203 on wages of 50 and the two halves read 50 and 0. When a county's own defenders go home after a battle, the total still holds their wages. What you pay is right. Fixed: both are counted at once."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one sent before the siege began, walks into a besieged castle and joins its garrison. Fixed: it is turned away as if the castle were full."

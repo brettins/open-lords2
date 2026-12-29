@@ -147,6 +147,8 @@ pub fn return_to_campaign(
         crate::unit::destroy(t, units, counties, realms, names, bands, loser, difficulty, restore);
         out.loser_destroyed = true;
     }
+    // `FUN_004AD426` (`004a0000.c:4813`), with a raised defence still in the field [V]
+    crate::unit::refresh_all_wages(t, units, realms, difficulty);
     out
 }
 
@@ -221,7 +223,14 @@ pub fn disband_defence(
                 c.population += men;
                 c.army += men;
             }
-            crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty, restore);
+            // `Defence_Disband` calls `FUN_0046F0A9`, not `Army_Destroy` (`004a0000.c:4842`): the name and the wages stay [V] B342
+            if restore.quirks.reproduces(l2_net::Quirk::WagesWaitToBeCounted) {
+                // [D] the original leaves a garrison link; a raised defence has none, and our save refuses one to an empty slot
+                crate::station::detach(counties, units, id);
+                crate::unit::free(t, units, counties, realms, bands, id, restore);
+            } else {
+                crate::unit::destroy(t, units, counties, realms, names, bands, id, difficulty, restore);
+            }
             men
         }
         _ => {

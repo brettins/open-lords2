@@ -68,6 +68,7 @@ impl LiveBattle {
             speed_beat: false,
             abandoned: false,
             pan: false,
+            forget_surface: false,
         }
     }
 
@@ -270,7 +271,9 @@ impl LiveBattle {
         // [I] ours, C272: an arm that can no longer fire is dropped, so a later selection cannot revive it.
         self.armed &= self.is_armed();
         let (x, y) = self.pointer;
-        self.hover = Hover::default();
+        // `Battle_UpdateHover` leaves `g_battleHoverSurface` alone off the field (`00470000.c:6425-6451`) [V] B344
+        let surface = if self.forget_surface { 0 } else { self.hover.surface };
+        self.hover = Hover { surface, ..Hover::default() };
         if !self.pointer_in || !self.view().contains(x, y) {
             return;
         }

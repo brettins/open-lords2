@@ -325,9 +325,11 @@ impl BattlefieldScreen {
     fn refit(ctx: &mut Ctx) {
         let scheme = ctx.game.prefs.battle_controls;
         let far = ctx.game.battle_zoomed_out();
+        let forget = ctx.game.presentation_quirks.overview_order_forgets_the_moat;
         if let Some(b) = ctx.game.battle.as_deref_mut() {
             b.fit(ctx.assets.frame_w, far);
             b.latch_controls(scheme);
+            b.forget_surface = forget;
         }
     }
 }
@@ -368,6 +370,8 @@ mod frame_tests;
 mod banner_tests;
 #[cfg(test)]
 mod pan_tests;
+#[cfg(test)]
+mod cry_tests;
 #[cfg(test)]
 mod drag_scroll_tests;
 
