@@ -277,10 +277,14 @@ impl BattleRunner {
         // `BattleMan_StateWalk` (`0x0048314E`) looks on the frame he lands (`00480000.c:6416`), state 5 never [V]. [D] nor does ours
         // when a comrade's swap puts him on his target, where the original's is in state 3 for one step more
         let idle = standing || self.at_rest(i) && !landed;
-        // [I] ours, C373: a Modern man left idle engages when touched (`docs/battle-controls.md`), under every stance
-        if idle && (standing || !self.is_modern(self.unit_of(i))) {
-            self.fighters[i].just_ordered &= !reached;
-            if !(reached && self.engine_to_meet(i)) {
+        if idle {
+            // [I] ours, C373: a Modern man at rest strikes an enemy man beside him, under every stance
+            let modern = self.is_modern(self.unit_of(i));
+            let touched = modern && self.enemy_to_meet(i, false).is_some();
+            // `BattleMan_Step` clears `+0x18D` (`00480000.c:6420`): a man sent to his own cell takes one first (`:3920`, `:1357`), a
+            // digger put in state 5 (`:1730`) does not [V]
+            self.fighters[i].just_ordered &= standing && !reached && !modern;
+            if !touched && !(reached && self.engine_to_meet(i)) {
                 self.stand(i);
                 self.fire_tick(i);
                 return;

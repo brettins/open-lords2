@@ -23,7 +23,7 @@ fn state(r: &BattleRunner, i: usize) -> State {
 }
 
 /// `0x004832EA` never reaches `BattleMan_Step`; the enemy's own step brings both in (`00480000.c:6476-6498`).
-/// Ablations: `State::Idle => false` in `at_rest`; `just_ordered = false` for an idle man in `step_one`.
+/// Ablations: `State::Idle => false` in `at_rest`; `just_ordered &= true` in `step_one`.
 #[test]
 fn an_idle_man_waits_for_the_enemy_beside_him_to_strike() {
     for troop in [Troop::Swordsmen, Troop::Archers] {
@@ -33,7 +33,7 @@ fn an_idle_man_waits_for_the_enemy_beside_him_to_strike() {
             r.step_one(man);
             assert_eq!(state(&r, man), State::Idle, "{troop:?}");
         }
-        assert!(r.fighters[man].just_ordered, "only `BattleMan_Step` clears `+0x18D` (`00480000.c:6419`)");
+        assert!(!r.fighters[man].just_ordered, "sent to his own cell he takes one step (`00480000.c:3920`, `:1357`, `:6420`)");
         r.fighters[foe].target = (20, 10);
         r.step_one(foe);
         assert_eq!((state(&r, man), state(&r, foe)), (State::Melee, State::Melee), "{troop:?}");
@@ -67,28 +67,78 @@ fn a_man_who_stands_down_between_two_cells_ends_that_step_only() {
     assert_eq!((r.fighters[man].x, state(&r, man)), (21, State::Standing));
 }
 
-/// `[I]` ours, C373: a Modern man left idle engages when touched, on Hold too. Ablation: `!self.is_modern` in `step_one`.
-#[test]
-fn a_modern_man_left_idle_strikes_the_enemy_beside_him() {
-    let (mut r, man, foe) = idle(Troop::Swordsmen, Troop::Pikemen, (20, 21));
+/// The unit of `man` under Modern controls.
+fn modern(r: &mut BattleRunner, man: usize) -> usize {
     let unit = r.unit_of(man);
     r.units.get_mut(unit).human = true;
     r.modern.realms = 1 << r.units.get(unit).owner;
-    r.step_one(man);
-    r.step_one(man);
-    assert_eq!((state(&r, man), state(&r, foe)), (State::Melee, State::Melee));
+    unit
 }
 
-/// `[I]` ours, C373. Ablation: the `is_siege` test in `engage`.
+/// `[I]` ours, C373: a Modern man at rest strikes whom he touches, under Hold and Move too. Ablations: `touched` false;
+/// `engages` for `is_modern`; `standing` out of it.
+#[test]
+fn a_modern_man_at_rest_strikes_the_enemy_beside_him() {
+    for (passive, was) in [(false, State::Idle), (true, State::Idle), (true, State::Standing)] {
+        let (mut r, man, foe) = idle(Troop::Swordsmen, Troop::Pikemen, (20, 21));
+        let unit = modern(&mut r, man);
+        r.modern.modes[unit].passive = passive;
+        r.fighters[man].just_ordered = true;
+        let sim = r.fighters[man].sim;
+        r.sim.figures[sim].state = was;
+        r.step_one(man);
+        r.step_one(man);
+        assert_eq!((state(&r, man), state(&r, foe)), (State::Melee, State::Melee), "{passive} {was:?}");
+    }
+}
+
+/// `[I]` ours, C373. Ablations: the `engines_only` arm of `engage`; `works` in `join_melee`.
 #[test]
 fn a_modern_engine_is_not_charged_off_its_work() {
-    let (mut r, man, _) = idle(Troop::BatteringRams, Troop::Pikemen, (23, 20));
-    let (unit, sim) = (r.unit_of(man), r.fighters[man].sim);
+    let (mut r, man, foe) = idle(Troop::BatteringRams, Troop::Pikemen, (23, 20));
+    let (unit, sim) = (modern(&mut r, man), r.fighters[man].sim);
     r.sim.figures[sim].state = State::Battering;
     r.units.get_mut(unit).hit_memory = 5;
-    r.units.get_mut(unit).last_attacker = r.unit_of(r.fighters.len() - 1) as _;
+    r.units.get_mut(unit).last_attacker = r.unit_of(foe) as _;
     r.engage(unit);
+    assert!(!r.units.get(unit).halted);
+    r.join_melee(unit);
     assert_eq!(state(&r, man), State::Battering);
+}
+
+/// `[I]` ours, C373. Ablations: the restore after `charge_nearest`; `engines_only` out of `clear`.
+#[test]
+fn a_modern_engine_among_men_keeps_its_work_and_goes_on_when_they_fall() {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::BatteringRams, 1), (Troop::Swordsmen, 1)], &[(Troop::Pikemen, 1)]);
+    let (ram, man, foe) = (of(&r, Troop::BatteringRams), of(&r, Troop::Swordsmen), of(&r, Troop::Pikemen));
+    place(&mut r, ram, 20, 20);
+    place(&mut r, man, 22, 20);
+    place(&mut r, foe, 22, 23);
+    let unit = modern(&mut r, man);
+    let (ram_sim, man_sim) = (r.fighters[ram].sim, r.fighters[man].sim);
+    r.sim.figures[ram_sim].unit = unit as _;
+    r.sim.figures[ram_sim].state = State::Battering;
+    r.units.get_mut(unit).hit_memory = 5;
+    r.units.get_mut(unit).last_attacker = r.unit_of(foe) as _;
+    r.engage(unit);
+    assert_eq!((state(&r, ram), state(&r, man), r.modern.modes[unit].engaged), (State::Battering, State::Chasing, true));
+    r.sim.figures[man_sim].men = 0;
+    r.sim.figures[man_sim].owner = 0;
+    r.engage(unit);
+    assert!(!r.modern.modes[unit].engaged && !r.units.get(unit).halted);
+}
+
+/// `[I]` ours, C373: a ram whose duel is over goes on to its attack-move point. Ablation: `engaged |= in_melee`.
+#[test]
+fn a_modern_engine_that_was_struck_goes_on_after_the_fight() {
+    let (mut r, man, _) = idle(Troop::BatteringRams, Troop::Pikemen, (40, 20));
+    let unit = modern(&mut r, man);
+    r.modern.modes[unit].attack_move = Some((30, 20));
+    r.units.get_mut(unit).in_melee = true;
+    r.engage(unit);
+    r.units.get_mut(unit).in_melee = false;
+    r.engage(unit);
+    assert_eq!((r.units.get(unit).target_x, r.units.get(unit).target_y), (30, 20));
 }
 
 /// `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1444`). Ablation: the `is_siege` test in `fire_tick`.
@@ -101,16 +151,18 @@ fn an_idle_catapult_does_not_shoot() {
     assert_eq!(r.sim.cues.loosed(WeaponClass::Catapult), 0);
 }
 
-/// `BattleMan_StateFillMoat` (`0x00483FE1`, `00480000.c:1730`): `state = 5`. Ablation: `State::Idle` in `aim_at_water`.
+/// `BattleMan_StateFillMoat` (`0x00483FE1`, `00480000.c:1730`): `state = 5`. Ablations: `State::Idle` in `aim_at_water`; `standing &&` out of `just_ordered`'s line in `step_one`.
 #[test]
 fn a_digger_with_no_ditch_left_stands_where_he_is() {
     let (mut r, man, _) = idle(Troop::Peasants, Troop::Pikemen, (60, 60));
     let sim = r.fighters[man].sim;
     r.sim.figures[sim].state = State::FillingMoat;
     r.fighters[man].target = (30, 20);
+    r.fighters[man].just_ordered = true;
     for _ in 0..200 {
         r.step_one(man);
     }
+    assert!(r.fighters[man].just_ordered, "no step clears `+0x18D` (`00480000.c:1730`)");
     let f = &r.fighters[man];
     assert_eq!((state(&r, man), (f.x, f.y), f.target), (State::Standing, (20, 20), (30, 20)));
 }

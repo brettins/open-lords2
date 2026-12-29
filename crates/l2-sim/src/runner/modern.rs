@@ -367,10 +367,12 @@ impl BattleRunner {
     /// Clear again, the unit stops and reforms: `[I]` ours, C272 (a charged chase has no range limit,
     /// `Melee_ChooseChaseTarget` `0x004954DD`).
     pub(super) fn engage(&mut self, unit: usize) {
-        // `[I]` ours, C373: a charge takes an engine off its gate or wall, and it halts where it is (`00480000.c:1658`).
-        if self.members(unit).iter().all(|&m| self.fighters[m].troop.is_siege()) {
-            return;
-        }
+        // `[I]` ours, C373: a charge takes an engine off its gate or wall, and `BattleMan_StateChase` (`0x00483E55`) halts it
+        // where it is (`00480000.c:1658`), so engines keep their work.
+        let members = self.members(unit);
+        let sims = members.iter().filter(|&&m| self.fighters[m].troop.is_siege()).map(|&m| self.fighters[m].sim);
+        let engines: Vec<(usize, State, Option<usize>)> = sims.map(|s| (s, self.sim.figures[s].state, self.sim.figures[s].target)).collect();
+        let engines_only = engines.len() == members.len();
         let u = *self.units.get(unit);
         let missile = u.category == 1;
         // `[I]` ours, C352: a charge with nobody to chase would leave every man `Standing`, `near` an engine unit for good.
@@ -420,12 +422,18 @@ impl BattleRunner {
             }
         // One charge per engagement; the release below ends it. The AI re-charges on its 200-frame
         // think (00480000.c:4404-4407); this sweep runs every frame. A unit `stood_near_an_enemy` charges again (C352). [I] ours, C272.
+        } else if engines_only {
+            // One that was struck is sent on by the release below.
+            self.modern.modes[unit].engaged |= in_melee;
         } else if (near != 0 || hit || in_melee) && (!u.halted || stood) {
             w.charge_nearest(unit);
+            for (s, state, target) in engines {
+                (w.figures[s].state, w.figures[s].target) = (state, target);
+            }
             self.drop_charged_routes();
             self.modern.modes[unit].engaged = true;
         }
-        let clear = near == 0 && !hit && !in_melee;
+        let clear = (engines_only || near == 0 && !hit) && !in_melee;
         if engaged && clear && !(missile && self.units.get(unit).firing != 0) {
             let dest = self.modern.modes[unit].attack_move.unwrap_or((u.x as u8, u.y as u8));
             self.modern.modes[unit].engaged = false;
