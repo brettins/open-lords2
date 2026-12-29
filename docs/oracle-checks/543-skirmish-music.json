@@ -1,0 +1,12 @@
+{
+  "reviewed": "ae60d5a537cbdbec49db49cdf541c1899be630cc",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-game/src/audio/director/mod.rs", "line": 49, "address": "0x00477B2F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/audio/track.rs", "line": 71, "address": "0x0042B7F7", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/audio/track.rs", "line": 107, "address": "0x00477B2F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/audio/track.rs", "line": 111, "address": "0x00477B2F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/audio/engine/engine.rs", "line": 274, "address": "0x004976A1", "verdict": "mismatch", "note": "a load runs Music_StartBattle twice (FUN_00477C89, then the else-arm), so the toggle steps twice; ours steps once. Line not in the diff, reached by the new arm." },
+    { "file": "crates/l2-game/src/audio/engine/engine.rs", "line": 224, "address": "0x00477B2F", "verdict": "mismatch", "note": "the toggle steps with music off (only Music_Play tests g_optMusic); ours returns before the step. Line not in the diff, reached by the new arm." }
+  ]
+}
