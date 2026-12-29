@@ -140,7 +140,7 @@ fn a_right_click_still_closes_the_end_screen_when_fixed() {
     assert_ne!(m.top_id(), Some(ScreenId::Conquest));
 }
 
-/// A double click on OK arrives as click, release, double click. Ablation: an `Event::DoubleClick` arm that closes the screen.
+/// A double click on OK arrives as click, release, double click. Ablation: the held-back `Release` arm in `ConquestScreen::handle`.
 #[test]
 fn a_double_click_on_the_letter_leaves_the_end_screen_up_when_fixed() {
     let (mut g, a, mut m) = defeat_open_on_the_last_map();

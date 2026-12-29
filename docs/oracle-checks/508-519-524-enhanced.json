@@ -1,4 +1,4 @@
-{ "reviewed": "e91b266740191a21a8d5d7bcfb164a43a496570e",
+{ "reviewed": "dd76e1f4583d824f296dfbad88c8354d3847587a",
   "date": "2026-12-29",
   "behaviours": [
     { "file": "crates/l2-kingdom/src/divide/split_part.rs", "line": 148, "address": "0x00437FD7", "verdict": "match", "note": "" },
@@ -19,6 +19,5 @@
     { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 276, "address": "0x0047ED9B", "verdict": "departure", "note": "[D] C357, B344 fixed only: the surface is cleared off the field" },
     { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 277, "address": "0x0047ED9B", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/screens/conquest.rs", "line": 215, "address": "0x0042FF10", "verdict": "departure", "note": "[D] C356, B343 fixed only: a left release waits for a press on the screen" },
-    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 217, "address": "0x0042FF10", "verdict": "departure", "note": "[D] C356, B343 fixed only: a double click closes the screen; the original tests the two releases alone" },
-    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 220, "address": "0x0042FF10", "verdict": "match", "note": "" }
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 218, "address": "0x0042FF10", "verdict": "match", "note": "" }
   ] }
