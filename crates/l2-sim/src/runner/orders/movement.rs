@@ -270,25 +270,20 @@ impl BattleRunner {
             return;
         }
 
-        // `BattleMan_StateIdle` (`0x004832EA`): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();`, no look
-        // for an enemy beside him [V]. [D] C354, B340 fixed: beside an engine he meets whom the idle man below would,
+        // `BattleMan_StateIdle` (`0x004832EA`, state 5): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();`, never
+        // `BattleMan_Step`, so no look for an enemy beside him [V]. [D] C354, B340 fixed: beside an engine he does look,
         // though his last order's `+0x18D` is not cleared yet
         let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
-        let standing = self.sim.figures[self.fighters[i].sim].state == State::Standing;
-        self.fighters[i].just_ordered &= !(standing && reached);
-        if standing && !(reached && self.engine_to_meet(i)) {
-            self.stand(i);
-            self.fire_tick(i);
-            return;
+        let idle = self.at_rest(i) && !landed;
+        if idle {
+            self.fighters[i].just_ordered = false;
+            if !(reached && self.engine_to_meet(i)) {
+                self.stand(i);
+                self.fire_tick(i);
+                return;
+            }
         }
-
-        // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
-        // target with no crossing just ended and no route is our state 5 [I]
-        let idle = self.sim.figures[self.fighters[i].sim].state == State::Idle && !landed && {
-            let f = &self.fighters[i];
-            f.at_target() && !f.route_spent && f.path.is_empty()
-        };
-        // [D] #527: an enemy man is met with `idle` set, and by a man in state 17 in range whose order's `+0x18D` is cleared (`BattleMan_StateCloseToAttack`
+        // [D] #527: an enemy man is met by a man in state 17 in range whose order's `+0x18D` is cleared (`BattleMan_StateCloseToAttack`
         // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine, bar an idle man (below). [D] nor does a
         // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
         // [D] C354, B340 fixed: an idle man beside an engine does meet it

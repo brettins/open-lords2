@@ -3065,7 +3065,7 @@ The class-3 arm is gated `elevation != 0 && surface == 4 && frame > 2`. Below el
 is counted in the cell's terrain byte, the cell collapses after sixteen, and `FUN_004262CF(0xF)`
 plays; **at 4 and above nothing is counted**, the catapult is marked engaged — which its fire state
 reads as *withdraw and try again* — and `Sound_PlaySlot(0x10)` plays. Either way the shot becomes
-debris.
+debris. A counted hit clears the mark and the debris never sets it, so the catapult stays (C373).
 
 **Our gate was the wall flag `0x20` and is now the surface**, `siege::shot_damages_wall`:
 `elevation != 0` and surface 4. The flag was a defect and not a simplification — surface 4

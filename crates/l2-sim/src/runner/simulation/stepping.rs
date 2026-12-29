@@ -23,6 +23,7 @@ impl BattleRunner {
             self.withdrawn = Some(side);
         }
 
+        self.drop_charged_routes();
         // `FUN_0047a814` (`0x0047A814`) is tested on every `BattleUnit_Order`, 00470000.c:4393 [V]
         for (u, tx, ty) in std::mem::take(&mut self.ai.orders) {
             self.pour_on_order(u, tx, ty);

@@ -49,6 +49,14 @@ impl BattleRunner {
         true
     }
 
+    /// State 12 with the unit's aim at `at`, as `Formation_SendFigure` (`0x00489B8D`, `00480000.c:3910-3917`) leaves it.
+    pub(crate) fn bombard(&mut self, i: usize, at: (u8, u8)) {
+        let unit = self.unit_of(i);
+        self.units.get_mut(unit).aim = (at.0 as i16, at.1 as i16);
+        self.fighters[i].tg2 = (0, 0);
+        self.sim.figures[self.fighters[i].sim].state = State::EngineFire;
+    }
+
     /// `:1866-1876`: an engaged AI catapult (`engaged` set by `Missile_Step` or a wall shot it could not count) walks the unit back to `castle_approach[5][lane]` (`0x0055CE30`).
     fn engine_withdraw(&mut self, sim: usize, unit: usize) {
         self.sim.figures[sim].engaged = false;

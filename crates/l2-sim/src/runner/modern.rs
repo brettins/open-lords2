@@ -328,8 +328,9 @@ impl BattleRunner {
     fn stood_near_an_enemy(&self, unit: usize, radius: i32) -> bool {
         let u = self.units.get(unit);
         // A man at an engine is no reason for the rest to stand. [D] C354
-        let states: Vec<State> = self.members(unit).iter().filter(|&&m| !self.fights_an_engine(m)).map(|&m| self.sim.figures[self.fighters[m].sim].state).collect();
-        states.contains(&State::Standing)
+        let men: Vec<usize> = self.members(unit).into_iter().filter(|&m| !self.fights_an_engine(m)).collect();
+        let states: Vec<State> = men.iter().map(|&m| self.sim.figures[self.fighters[m].sim].state).collect();
+        men.iter().any(|&m| self.at_rest(m))
             && !states.iter().any(|s| matches!(s, State::Chasing | State::Melee | State::AttackingWall(_)))
             && self.living_foes(unit).any(|f| chebyshev(f.x as i16, f.y as i16, u.x as i16, u.y as i16) as i32 <= radius)
     }
@@ -412,11 +413,7 @@ impl BattleRunner {
         // think (00480000.c:4404-4407); this sweep runs every frame. A unit `stood_near_an_enemy` charges again (C352). [I] ours, C272.
         } else if (near != 0 || hit || in_melee) && (!u.halted || stood) {
             w.charge_nearest(unit);
-            // `Order_ChargeNearest` (`0x0048C8AF`): `onRoute = 0; barred = 0` for each man (`00480000.c:5111-5112`) [V]
-            for m in self.members(unit) {
-                self.fighters[m].drop_route();
-                self.fighters[m].barred = 0;
-            }
+            self.drop_charged_routes();
             self.modern.modes[unit].engaged = true;
         }
         let clear = near == 0 && !hit && !in_melee;

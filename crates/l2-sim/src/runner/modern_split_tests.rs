@@ -116,23 +116,27 @@ fn stood_down() -> (BattleRunner, usize, usize) {
 }
 
 /// `[I]` ours, #497. Ablations: `|| stood` out of `engage`; `contains` to "every man" in `stood_near_an_enemy` (a man a
-/// friend swapped with is `Idle`).
+/// friend swapped with is `Idle`); `at_rest` to `state == State::Standing` in it (#534).
 #[test]
 fn two_units_left_standing_side_by_side_fight_on() {
-    for one_idle in [false, true] {
+    for idle in ["none", "one", "all"] {
         let (mut r, mine, foe) = stood_down();
         for unit in [mine, foe] {
             let far = *r.members(unit).iter().max_by_key(|&&m| r.fighters[m].y.abs_diff(if unit == mine { 42 } else { 41 })).unwrap();
-            if one_idle {
-                let sim = r.fighters[far].sim;
+            let men = if idle == "all" { r.members(unit) } else { vec![far; usize::from(idle == "one")] };
+            for m in men {
+                let sim = r.fighters[m].sim;
                 r.sim.figures[sim].state = State::Idle;
+                if idle == "all" {
+                    r.fighters[m].target = (r.fighters[m].x, r.fighters[m].y);
+                }
             }
         }
         let fought = (0..1000).any(|_| {
             r.step();
             r.sim.figures.iter().any(|f| f.state == State::Melee)
         });
-        assert!(fought, "one idle: {one_idle}");
+        assert!(fought, "idle: {idle}");
     }
 }
 
