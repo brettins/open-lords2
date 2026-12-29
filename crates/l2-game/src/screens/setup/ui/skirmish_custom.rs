@@ -86,13 +86,14 @@ impl SetupScreen {
         let s = &self.skirmish;
         let (mine, theirs) = s.fill_armies(&self.troops);
         let (realm1, realm2) = if s.local_realm() == 1 { (mine, theirs) } else { (theirs, mine) };
+        let (shield1, shield2) = self.shields(ctx);
         // `Pl8_DrawFrame(g_miscCtySheet, g_realms[n].shieldIndex + 0xD, 0xE6, …)`
-        // at `:337` and `:348`, and `Ui_DrawText(&DAT_00553D80, 0x113, 0x6E)`
-        // and `(&DAT_00553DAC, 0x113, 0x14D)` at `:338` and `:349`.
+        // at `:336` and `:347`, and `Ui_DrawText(&DAT_00553D80, 0x113, 0x6E)`
+        // and `(&DAT_00553DAC, 0x113, 0x14D)` at `:337` and `:348`.
         // `DAT_00553DAC` is `FUN_0042BA40`'s `L2.eng` group 7 name for the opponent's lord.
-        self.shield_frame(ctx, canvas, pen, 1, 0xD, 0xE6, 0x73);
+        self.plate(canvas, pen, shield1 + 0xD, 0xE6, 0x73);
         pen.body(canvas, 0x113, 0x6E, &self.skirmish_name(), font::TEXT);
-        self.shield_frame(ctx, canvas, pen, 2, 0xD, 0xE6, 0x152);
+        self.plate(canvas, pen, shield2 + 0xD, 0xE6, 0x152);
         let foe = self.skirmish_foe_name(&ctx.assets.shell);
         pen.body(canvas, 0x113, 0x14D, &foe, font::TEXT);
         for (y, army) in [(0x82, realm1), (0x161, realm2)] {
@@ -107,25 +108,21 @@ impl SetupScreen {
         for (y, diff) in [(0x9C, s.difficulty[0]), (0x17B, s.difficulty[1])] {
             pen.eng_centred(canvas, GROUP, 0x2A + diff as usize, 0x108, y, 0x81, font::TEXT);
         }
-        // `g_realms[DAT_0053EF5C].shieldIndex + 0x12` at `:362` — the marker
-        // that says which of the two stacks is attacking.
-        let attacker = if s.realm1_defends() { 1 } else { 2 };
-        self.shield_frame(ctx, canvas, pen, attacker, 0x12, 0x114, 0x1AF);
+        // `g_realms[DAT_0053EF5C].shieldIndex + 0x12` at `:361` — the marker
+        // that says which of the two stacks is defending.
+        let defender = if s.realm1_defends() { shield1 } else { shield2 };
+        self.plate(canvas, pen, defender + 0x12, 0x114, 0x1AF);
     }
 
-    /// `Pl8_DrawFrame(g_miscCtySheet, g_realms[realm].shieldIndex + base, x, y)`.
-    fn shield_frame(
-        &self,
-        ctx: &Ctx,
-        canvas: &mut Canvas,
-        pen: &Pen,
-        realm: usize,
-        base: usize,
-        x: i32,
-        y: i32,
-    ) {
-        let Some(r) = ctx.game.kingdom.realms.get(realm) else { return };
-        let frame = r.shield_index as usize + base;
+    /// `g_realms[1].shieldIndex` and `g_realms[2].shieldIndex` as `FUN_0042BA40` leaves them for page 12.
+    pub(super) fn shields(&self, ctx: &Ctx) -> (usize, usize) {
+        let mine = super::skirmish_start::my_shield(ctx.game);
+        let foe = usize::from(self.skirmish.foe_shield(mine));
+        if self.skirmish.local_realm() == 1 { (mine.into(), foe) } else { (foe, mine.into()) }
+    }
+
+    /// `Pl8_DrawFrame(g_miscCtySheet, frame, x, y)`.
+    pub(super) fn plate(&self, canvas: &mut Canvas, pen: &Pen, frame: usize, x: i32, y: i32) {
         if let Some(f) = pen.assets.sheet(BATTLE_SHEET).and_then(|s| s.frame(frame)) {
             canvas.blit(&f, x, y);
         }

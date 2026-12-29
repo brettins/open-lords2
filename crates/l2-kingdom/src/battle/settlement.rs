@@ -2,7 +2,7 @@
 use super::*;
 use super::campaign::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::math::pct;
+use crate::math::{pct, pct_of};
 use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
@@ -90,7 +90,7 @@ pub fn auto_resolve(
     let attacker_won = strength_a >= strength_b;
     let (bigger, smaller) =
         if attacker_won { (strength_a, strength_b) } else { (strength_b, strength_a) };
-    let ratio = if smaller == 0 { 0 } else { bigger * 100 / smaller };
+    let ratio = pct_of(bigger, smaller);
     let percent = survival_percent(ratio);
 
     let mut verdict = if attacker_won {

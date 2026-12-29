@@ -2,7 +2,7 @@
 use super::*;
 use crate::screens::setup::skirmish::muster;
 use crate::screens::ratings::Snapshot;
-use l2_sim::runner::{BattleRunner, Muster};
+use l2_sim::runner::Muster;
 use super::skirmish_field::RaisedField;
 
 impl SetupScreen {
@@ -114,36 +114,21 @@ impl SetupScreen {
         let (att_slot, def_slot) = (1, 2);
         debug_assert_eq!(their_slot, 3 - my_slot);
         let level = self.skirmish.castle_level();
-        let session = crate::setup::skirmish_session(ctx.game);
         let RaisedField { field, tables, .. } = self.raise_field(ctx);
-        let on_its_row = tables.is_some();
-        let mut runner =
-            BattleRunner::deploy_in_session(field, tables.as_ref(), seed, att, def, level, session);
         // [D] ours, C315, #369: a skirmish plays the player's own bug-fix choices, as a new game does; written into the world too, so the bugs page and a save hold the set it plays.
         ctx.game.kingdom.options.quirks = ctx.game.own_quirks();
-        runner.ai.quirks = ctx.game.kingdom.options.quirks;
-        crate::engagement::rally_in(&ctx.game.kingdom, &mut runner);
-        // Battle_Start 0x004778A0: the tables and selectors stay as this battle left them.
-        let s = runner.session();
-        ctx.game.kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
-        ctx.game.kingdom.campaign.battle_markers = s.markers;
-        // `DAT_0057A0F0`: Battle_CheckOutcome's failed-assault arm reads `0x004D4A58`.
-        runner.mark_skirmish();
-        if on_its_row {
-            runner.mark_skirmish_castle();
-        }
-        if level.is_some() {
-            // Battlefield_BuildCastle 0x0047C4BA:5344, after the skirmish seeds; the county is
-            // the last campaign battle's.
-            let county = ctx.game.kingdom.campaign.battle_county;
-            crate::engagement::restore_last_siege(&mut ctx.game.kingdom, county, &mut runner);
-        }
+        let session = crate::setup::skirmish_session(ctx.game);
+        let runner =
+            crate::engagement::begin_skirmish(ctx.game, field, tables.as_ref(), seed, (att, def), level, session);
         // `FUN_0042C5AD` (`0x0042C5AD`), the statement before `Battle_Start`
         // in `FUN_0043D5B7`: the two musters are copied into the records the
         // ratings sheet reads as *Before*.
         let local_side =
             if self.skirmish.local_defends { l2_sim::SIDE_A } else { l2_sim::SIDE_B };
         self.name_the_skirmish_lords(ctx, foe);
+        // FUN_0042BA40 `00420000.c:4653-4658` [V]. [D] Written at Go, not on each arm; page 12 draws `foe_shield`.
+        // The two pens (`:4659-4661`) are `l2_view::chrome::realm_pen` of this shield.
+        ctx.game.kingdom.realms[foe as usize].shield_index = self.skirmish.foe_shield(my_shield(ctx.game));
         ctx.game.battle_master.seed_defaults(&ctx.assets.shell);
         let mustered = |c: [i16; 11]| Snapshot::of(std::array::from_fn(|i| i32::from(c[i])));
         ctx.game.battle_master.begin(
@@ -184,4 +169,9 @@ impl SetupScreen {
     pub(crate) fn skirmish_foe_name(&self, shell: &crate::shell::ShellAssets) -> String {
         crate::text::shown_name(&crate::shell::lord_title(shell, self.skirmish.foe_lord())).to_string()
     }
+}
+
+/// `g_realms[g_localPlayer].shieldIndex`.
+pub(crate) fn my_shield(game: &crate::Game) -> u8 {
+    game.kingdom.realms[game.player as usize].shield_index
 }

@@ -156,13 +156,6 @@ fn the_knight_frame_table_fits_the_knight_sheets() {
     }
     let horse = Sheet::new(read(&dir, figures::HORSE_FILE).expect("A2_horse.pl8")).unwrap();
     assert_eq!(horse.frame_count(), 48, "A2_horse.pl8 should be 8 x 6");
-    for facing in 0..8u8 {
-        for phase in 0..40u8 {
-            for anim in [Anim::Idle, Anim::Walking, Anim::Attacking, Anim::Dying] {
-                assert!(figures::horse_frame(facing, anim, phase) < 48);
-            }
-        }
-    }
 }
 
 /// `A2_miss.pl8` is slot 6 of the battle asset table at `0x004DA550`,

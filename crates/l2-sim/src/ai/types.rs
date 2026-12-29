@@ -75,15 +75,15 @@ pub struct AiField {
 }
 
 impl AiField {
-    /// **[V]** `Battlefield_BuildFromSkr 0x0047B8B2`'s tables (00470000.c:4940-4951,
-    /// :4971-4982): rally waypoints on the side's own marker, enemy ends on the
-    /// other's. A `batfield.pl8` field reads its marker blocks instead
+    /// `[V]` `Battlefield_BuildFromSkr` (`0x0047B8B2`) fills these tables as
+    /// [`crate::terrain::tables_at_homes`] does. A `batfield.pl8` field reads its marker blocks instead
     /// ([`crate::terrain::build_field`]; `ai_field_for` copies them).
     /// `docs/decisions.md` C186.
     pub fn field(home_side0: (i16, i16), home_side4: (i16, i16)) -> Self {
-        let mut f = AiField {
-            rally: [[[(0, 0); 3]; 2]; 2],
-            enemy_end: [[(0, 0); 4]; 2],
+        let (enemy_end, rally) = crate::terrain::tables_at_homes(home_side0, home_side4);
+        AiField {
+            rally,
+            enemy_end,
             castle_approach: [[(0, 0); 4]; 6],
             castle_ref: (0, 0),
             staging: [(0, 0); 4],
@@ -96,15 +96,7 @@ impl AiField {
             castle_index: 0,
             surface: Vec::new(),
             elevation: Vec::new(),
-        };
-        for group in 0..2 {
-            for i in 0..3 {
-                f.rally[0][group][i] = home_side0;
-                f.rally[1][group][i] = home_side4;
-            }
         }
-        f.enemy_end = [[home_side4; 4], [home_side0; 4]];
-        f
     }
 
     pub(super) fn surface_at(&self, x: i32, y: i32) -> Option<u8> {

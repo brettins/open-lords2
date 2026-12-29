@@ -81,7 +81,7 @@ fn a_shovelling_knight_holds_his_phase_and_his_drawn_facing() {
     }
 }
 
-fn knight() -> (BattleRunner, usize) {
+pub(super) fn knight() -> (BattleRunner, usize) {
     let r = BattleRunner::deploy_armies(
         blank_field(),
         0x5EED,
@@ -98,10 +98,7 @@ fn knight() -> (BattleRunner, usize) {
 /// `Anim_WalkA2`'s knight arm left (`2766`, `|dirc| * 6 + animPhase >> 2`) is
 /// what the painter draws for as long as he digs.
 ///
-/// **Ablation**: drop `f.horse_frame = (f.facing % 8) * 6 + (f.phase >> 2)`
-/// from [`BattleRunner::march`] and the held byte is 0, so
-/// `render.rs`'s `Anim::Shovelling => f.horse_frame` puts a standing horse
-/// under a digging rider — the defect this row names.
+/// **Ablation**: drop the `horse_frame` write from [`BattleRunner::march`].
 #[test]
 fn a_shovelling_knight_holds_his_horse_mid_stride() {
     let (mut r, i) = knight();

@@ -103,6 +103,7 @@ impl BattleRunner {
                 self.ai_field.rally.map(|s| s.map(|g| g.map(narrow))),
             ),
             engagement_budget: Some(self.ai.engagement_budget as u8),
+            resumed: false,
         }
     }
 
@@ -127,6 +128,10 @@ impl BattleRunner {
         let mut runner = BattleRunner::empty(field, seed);
         let prev = (session.lane, session.rally);
         runner.ai = Ai::new_for_battle(seed, session.multiplayer, prev);
+        if session.resumed {
+            // Battle_EnterScreen 0x00477C89 draws neither again [V].
+            (runner.ai.approach_lane, runner.ai.rally_group) = prev;
+        }
         if let Some(b) = session.engagement_budget {
             runner.ai.engagement_budget = i32::from(b);
         }

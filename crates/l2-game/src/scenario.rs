@@ -106,11 +106,10 @@ pub fn load(vfs: &Vfs, tables: Tables) -> Result<Game, Error> {
 }
 
 pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
-    let scenario = Scenario::from_save(save)?;
-    let mut game = Game::new(SEED);
-    game.kingdom = scenario.kingdom_with_tables(SEED, tables);
-    game.player = scenario.local_player;
-    game.map_slot = save.i32_at(SCENARIO_INDEX)?.max(0) as usize;
+    let mut game = match crate::saved_skirmish::resume(save, tables)? {
+        Some(game) => game,
+        None => campaign_from_save(save, tables)?,
+    };
 
     // Realm `+0x0A`, the colour byte, stored **raw**.
     //
@@ -142,6 +141,19 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
             *slot = crate::text::PlayerName::from_bytes(p.name);
         }
     }
+
+    // DAT_0053F084, the battle-film column, is in the save blocks (siege-sieging.sav 1,
+    // battle-during.sav 0; measured) and only App_WinMain's two inits zero it [V].
+    game.films.battle = save.u8_at(0x0053_F084).unwrap_or(0) & 3;
+    Ok(game)
+}
+
+fn campaign_from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
+    let scenario = Scenario::from_save(save)?;
+    let mut game = Game::new(SEED);
+    game.kingdom = scenario.kingdom_with_tables(SEED, tables);
+    game.player = scenario.local_player;
+    game.map_slot = save.i32_at(SCENARIO_INDEX)?.max(0) as usize;
 
     for id in scenario.county_ids() {
         if let Some(c) = &scenario.counties[id] {
@@ -180,9 +192,6 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
     }
     resume_turn(save, &mut game);
     crate::saved_battle::resume(save, &mut game);
-    // DAT_0053F084, the battle-film column, is in the save blocks (siege-sieging.sav 1,
-    // battle-during.sav 0; measured) and only App_WinMain's two inits zero it [V].
-    game.films.battle = save.u8_at(0x0053_F084).unwrap_or(0) & 3;
     Ok(game)
 }
 

@@ -36,6 +36,7 @@
 //! zeroes straight into `g_pathElevation`. **[V]** on the decompilation.
 
 use super::*;
+use l2_formats::skr::markers;
 
 /// One frame of `batfield.pl8` is one field — `0x1900` bytes, the size of both
 /// builders' second `File_ReadChunk`.
@@ -115,15 +116,15 @@ pub fn build_field_with_ids(raster: &[u8], seed: u32) -> Battlefield {
         cell.terrain = match b {
             0x00 => id::OPEN,
             0x02 => id::OBSTACLE,
-            0x04 => field_id::MARKER_SIDE0,
+            markers::SIDE0 => field_id::MARKER_SIDE0,
             0x07 => field_id::RALLY_WEST,
             0x08 => field_id::RALLY_EAST,
             0x09 => id::WATER,
             0x0A => id::WOODLAND,
-            0x0F => field_id::MARKER_SIDE4,
-            0x10 => id::BRIDGE_NEAR,
-            0x12 => id::BRIDGE_SPAN,
-            0x14 => id::BRIDGE_FAR,
+            markers::SIDE4 => field_id::MARKER_SIDE4,
+            markers::BRIDGE_HEAD => id::BRIDGE_NEAR,
+            markers::BRIDGE_SPAN => id::BRIDGE_SPAN,
+            markers::BRIDGE_END => id::BRIDGE_FAR,
             0x15 => id::LINE,
             0x20..=0x3F => {
                 cell.gfx = b;

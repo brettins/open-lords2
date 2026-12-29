@@ -29,12 +29,8 @@ impl SetupScreen {
         // not `Pct` of six — it is `0x3C` less the other two, so it carries
         // both roundings. Each is drawn only when it is not zero.
         let rows = s.rows.max(1) as i32;
-        // `Pct(0x3C, PctOf(n, DAT_0053F0D4))` — `PctOf` (`0x00404DC1`) is zero
-        // safe, `Pct` (`0x00404D6B`) is `p * x / 100`.
-        let seg = |n: i32| {
-            let p = if rows == 0 { 0 } else { n * 100 / rows };
-            p * 0x3C / 100
-        };
+        use l2_kingdom::math::{pct, pct_of};
+        let seg = |n: i32| pct(0x3C, pct_of(n, rows));
         let above = seg(s.top as i32);
         let below = seg(rows - s.top as i32 - ROWS_SHOWN as i32);
         let thumb = 0x3C - above - below;
@@ -91,7 +87,7 @@ impl SetupScreen {
         pen.buffer_wrapped(canvas, 0x28, 0x98, 0x172, &text.description, 0x3F);
     }
 
-    /// **`FUN_004209C1`** — the two names, the two roles and the strengths.
+    /// **`FUN_004209C1`** — the two names, the two roles, the shields, the seesaw and the strengths.
     fn paint_skirmish_armies(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
         let s = &self.skirmish;
         // The two name boxes come first (`00420000.c:244-245`): `DAT_00553D80`
@@ -112,12 +108,27 @@ impl SetupScreen {
         let (left, right) = if s.realm1_defends() { (0x17, 0x18) } else { (0x18, 0x17) };
         pen.eng_centred(canvas, GROUP, left, 0xB, 0x112, 0x78, font::TEXT);
         pen.eng_centred(canvas, GROUP, right, 0x116, 0x112, 0x78, font::TEXT);
+        // `00420000.c:248-255`: plate 0x1D beside 11/0x17, 0x1C beside 11/0x18.
+        let (left, right) = if s.realm1_defends() { (0x1D, 0x1C) } else { (0x1C, 0x1D) };
+        self.plate(canvas, pen, left, 0x7F, 0x10C);
+        self.plate(canvas, pen, right, 0x18A, 0x10C);
+        // `:257-258`, `g_realms[1]` and `g_realms[2]`.
+        let (shield1, shield2) = self.shields(ctx);
+        self.plate(canvas, pen, shield1 + 8, 0x38, 0x166);
+        self.plate(canvas, pen, shield2 + 8, 0x144, 0x166);
 
         // The handicap caption, on `DAT_00553DA4` — realm 1's column
         // (`00420000.c:260-264`): 11/0x29 **on** the seesaw's middle and
         // 11/0x28 off it. `FUN_0043DAF3` is the arm.
         let caption = if s.difficulty[0] == 2 { 0x29 } else { 0x28 };
         pen.eng_centred(canvas, GROUP, caption, 0xA0, 0x1C8, 0x8C, font::TEXT);
+        // The seesaw, `00420000.c:265-273`.
+        match s.difficulty[0] {
+            3 => self.plate(canvas, pen, 0x1E, 0xC6, 0x16C),
+            2 => self.plate(canvas, pen, 0x20, 0xD6, 0x15E),
+            1 => self.plate(canvas, pen, 0x1F, 0xBF, 0x16B),
+            _ => {}
+        }
 
         // `Eng_DrawString(11, 0x1C, ...)` then `Ui_DrawNumber` at the advance
         // it left — the autocalc strength of each army, `DAT_0051FBBC` and

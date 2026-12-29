@@ -1,0 +1,21 @@
+{ "reviewed": "9e2843972efbe19896735f103cc787733463cd75",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-net/src/pct.rs", "line": 7, "address": "0x00404DC1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-formats/src/skr.rs", "line": 157, "address": "0x0047CEC1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/terrain/builder.rs", "line": 297, "address": "0x0047B8B2", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/terrain/field.rs", "line": 119, "address": "0x0047AAA3", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/ai/types.rs", "line": 83, "address": "0x0047B8B2", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 70, "address": "0x004872AE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 407, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 104, "address": "0x00486D83", "verdict": "departure", "note": "[D] in the code: on the tick a step is taken ours turns him before the march, Anim_Walk (00480000.c:1357) runs before BattleMan_Step writes dirc (:6585)" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 141, "address": "0x00486249", "verdict": "departure", "note": "[D] in the code: dirc is not rotated over DAT_004D9C30 before the horse is written" },
+    { "file": "crates/l2-sim/src/runner/raise.rs", "line": 160, "address": "0x0046E4C8", "verdict": "departure", "note": "[D] in the code: +0x11 is 0 from BattleMan_Clear until the first tick, ours writes |dirc| * 6 at once" },
+    { "file": "crates/l2-sim/src/runner/anim.rs", "line": 29, "address": "0x00487CE4", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/simulation/stepping.rs", "line": 84, "address": "0x004830E9", "verdict": "departure", "note": "[D] in the code: ours stands the horse as the killing tick ends, BattleMan_StateDead at the man's next dispatch (00480000.c:1335)" },
+    { "file": "crates/l2-sim/src/runner/import.rs", "line": 58, "address": "0x004BE4DF", "verdict": "match", "note": "" },
+    { "file": "crates/l2-view/src/scene/render.rs", "line": 147, "address": "0x004BE4DF", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/population/update.rs", "line": 98, "address": "0x00404DC1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/battle/settlement.rs", "line": 93, "address": "0x004AAD07", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_page.rs", "line": 33, "address": "0x00421005", "verdict": "match", "note": "" }
+  ] }

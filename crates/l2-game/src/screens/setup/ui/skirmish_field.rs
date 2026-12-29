@@ -48,15 +48,8 @@ impl SetupScreen {
                 ground: Ground::Field,
             };
         };
-        let (field, tables, stone) = match crate::castle::skirmish_sheet(level) {
-            Some(sheet) => (
-                l2_sim::castle::build_skirmish(level, sheet),
-                Some(l2_sim::castle::tables(sheet)),
-                skirmish_row(&STONE_SKIRMISH, level),
-            ),
-            // [D] ours, for an install with no such row.
-            None => (l2_sim::siege::our_castle(level), None, stone_level(level)),
-        };
+        let (field, tables) = crate::castle::skirmish_field(level);
+        let stone = if tables.is_some() { skirmish_row(&STONE_SKIRMISH, level) } else { stone_level(level) };
         RaisedField { field, tables, ground: Ground::for_battle(Some(stone)) }
     }
 

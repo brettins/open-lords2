@@ -70,7 +70,7 @@ pub fn begin_fight_in(
     let (lane, rally) = kingdom.campaign.battle_selectors;
     let markers = kingdom.campaign.battle_markers;
     let engagement_budget = Some(kingdom.campaign.field_playlist.budget());
-    let session = l2_sim::Session { multiplayer, lane: lane as usize, rally: rally as usize, markers, engagement_budget };
+    let session = l2_sim::Session { multiplayer, lane: lane as usize, rally: rally as usize, markers, engagement_budget, resumed: false };
     let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
     let ruins = ruins_of(kingdom, besieged);
     let mut runner = match castle_level {

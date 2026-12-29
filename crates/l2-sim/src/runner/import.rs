@@ -4,7 +4,7 @@
 
 use super::BattleRunner;
 use crate::terrain::DIM;
-use crate::State;
+use crate::{State, Troop};
 
 pub const FIELD_LEN: usize = DIM * DIM * 8;
 pub const MAN_STRIDE: usize = 0x1B0;
@@ -49,10 +49,14 @@ impl BattleRunner {
                     f.corpse = f.corpse_frames() + 1;
                     continue;
                 }
-                // +0x20/+0x22 map x, y; +0x24/+0x26 tg x, y; +0x18 dirc; +0x19A hits; +0x1A0 men.
+                // +0x20/+0x22 map x, y; +0x24/+0x26 tg x, y; +0x18 dirc; +0x11 horseFrame; +0x19A hits; +0x1A0 men.
                 (f.x, f.y) = (i16_at(r, 0x20) as u8, i16_at(r, 0x22) as u8);
                 f.target = (i16_at(r, 0x24) as u8, i16_at(r, 0x26) as u8);
                 f.facing = r[0x18] & 7;
+                // drawn by `FUN_004BE4DF`, 004b0000.c:9094 [V]
+                if f.troop == Troop::Knights {
+                    f.horse_frame = r[0x11];
+                }
                 fig.hits = i16_at(r, 0x19A).max(0) as u16;
                 fig.men = i16_at(r, 0x1A0).max(0) as u16;
             }

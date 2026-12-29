@@ -22,6 +22,8 @@ mod report;
 pub use report::*;
 mod fight;
 pub use fight::*;
+mod skirmish;
+pub use skirmish::*;
 mod siege;
 pub(crate) mod sync;
 pub use siege::*;

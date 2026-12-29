@@ -62,6 +62,7 @@ pub mod lobby;
 pub mod lockstep;
 pub mod nat;
 pub mod packet;
+mod pct;
 pub mod quirks;
 pub mod replay;
 pub mod rng;
@@ -87,6 +88,7 @@ pub use hash::{xxhash64, XxHash64};
 pub use lobby::{
     Join, Lobby, LobbyError, LobbyEvent, Outgoing, Player, Role, Roster, SavedRealm, Start, MAX_NAME,
 };
+pub use pct::pct_of;
 pub use nat::{close_port, open_port, Mapping, NatError, Via};
 pub use lockstep::{
     state_digest, state_hash, state_snapshot, Advance, Config, Pace, Session, SessionError, Simulation,

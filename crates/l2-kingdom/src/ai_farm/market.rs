@@ -32,6 +32,10 @@ pub trait Market {
         good: Good,
     ) -> bool;
 
+    /// `g_realms` as it stands after the trades so far: `Industry_ResourceLimit` (`0x0044EF4E`,
+    /// `00440000.c:9710`, `:9720`) reads the live wood and iron. `[V]` #541.
+    fn realms(&self) -> &[Realm];
+
     /// `Ai_TradeForCounty` (`0x0049E39B`) — the surplus sale
     /// purchase the three **realm** styles run before they shop for food, at
     /// this county's stall and on the owning realm's account.
@@ -47,10 +51,14 @@ pub trait Market {
 /// was there, the money was there, and refusing the cascade cost the unowned
 /// counties **50 sacks of grain a season each**. `docs/decisions.md`
 /// C149; [`CountyStall`] is what phase 1 passes now.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct NoMarket;
+#[derive(Debug, Clone, Copy)]
+pub struct NoMarket<'a>(pub &'a [Realm]);
 
-impl Market for NoMarket {
+impl Market for NoMarket<'_> {
+    fn realms(&self) -> &[Realm] {
+        self.0
+    }
+
     fn buy(
         &mut self,
         _id: usize,
@@ -192,6 +200,10 @@ fn weapon_good(weapon_type: usize) -> crate::trade::Good {
 }
 
 impl Market for CountyStall<'_> {
+    fn realms(&self) -> &[Realm] {
+        self.realms
+    }
+
     fn buy(
         &mut self,
         id: usize,

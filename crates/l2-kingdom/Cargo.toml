@@ -10,7 +10,8 @@ description = "Deterministic kingdom simulation (counties, seasons, economy) for
 # Rust versions, and every third-party dependency is a place that guarantee can
 # quietly break - see docs/netcode.md D-3 and l2-net/Cargo.toml.
 #
-# l2-net is here for one thing only: `Pcg32`, the PRNG frozen in-tree. The
+# l2-net is here for `Pcg32`, the PRNG frozen in-tree, and small shared pieces
+# (`Canonical`, `Quirk`, `pct_of`). The
 # weather accumulator and the random-event roll are the only two rules in
 # docs/kingdom.md that draw a random number, and inventing a second generator
 # would mean a second value stream to freeze forever.
