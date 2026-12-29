@@ -181,6 +181,12 @@ pub struct Industry {
 }
 
 impl Industry {
+    /// `Industry_UpdateSiteTile` (`0x0044EDC2`): county `(+0x2A0 + c*0x18) - (+0x2A4 + c*0x18) < 1`,
+    /// the test it writes the idle frame on (00440000.c:9657 [V]).
+    pub fn made_nothing(&self) -> bool {
+        self.output < 1
+    }
+
     pub fn new(c: Commodity) -> Industry {
         Industry {
             output: 0,

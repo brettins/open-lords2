@@ -345,8 +345,8 @@ impl Kingdom {
         };
         let base = crate::map::terrain::INDUSTRY_IDLE[c.index()];
         self.campaign.map.terrain[tile] = base + u8::from(record.enabled);
-        // 00440000.c:9657: industry record `+0x0C - +0x10 < 1` [V]. [D] No write on a map without the frame plane (a new game).
-        if record.output < 1 {
+        // [D] No write on a map without the frame plane (a new game).
+        if record.made_nothing() {
             if let Some(f) = self.campaign.map.frame.get_mut(tile) {
                 *f = crate::map::terrain::INDUSTRY_IDLE_FRAME[c.index()];
             }
