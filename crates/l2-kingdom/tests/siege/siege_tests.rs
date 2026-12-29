@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 use l2_formats::save::Save;
@@ -236,4 +235,3 @@ fn the_fixture_position_drives_our_siege_from_the_guard_to_the_assault() {
         other => panic!("expected a battle, got {other:?}"),
     }
 }
-

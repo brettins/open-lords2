@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::output::*;
-use super::harvest::*;
-use super::castles::*;
 use super::super::*;
-use crate::tables::{INDUSTRY_ORDER, JOB_BLACKSMITH, JOB_NAMES};
 
 #[test]
 fn the_wage_bill_is_the_sum_over_units_and_ignores_troop_type() {
@@ -103,5 +98,3 @@ fn paying_once_clears_the_whole_escalation() {
     assert_eq!(pay(&mut r, 1, false, &mut out), BankruptcyAction::None);
     assert_eq!(r.bankrupt_stage, 0);
 }
-
-

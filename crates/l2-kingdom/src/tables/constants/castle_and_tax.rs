@@ -1,14 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::demographics::*;
-use super::agriculture::*;
-use super::jobs_and_goods::*;
-use super::ai_and_grants::*;
-use super::military_and_movement::*;
-use super::scoring::*;
-use super::*;
-
-
 /// `L2.eng` group 71, and group 103 indices 19-24 for the options screen.
 pub const CASTLE_TYPE_COUNT: usize = 6;
 
@@ -88,4 +77,3 @@ pub const CASTLE_GARRISON_CAP: [i32; 6] = [150, 200, 200, 400, 600, 0];
 /// [`AI_PERSONALITY_STRIDE`]'s first record - the arithmetic closes on both
 /// sides.
 pub const CASTLE_FREE_ARCHERS: [i32; 6] = [50, 150, 150, 200, 300, 0];
-

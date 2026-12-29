@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::order_determinism::*;
 use common::TempDir;
 use l2_mods::{digest, Platform, Ruleset};
 
@@ -141,4 +139,3 @@ fn the_handshake_digest_still_ignores_where_the_files_live() {
         load(&two_base, &two_mods).session_digest()
     );
 }
-

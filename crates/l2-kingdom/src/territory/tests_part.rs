@@ -1,8 +1,8 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::partition::*;
-use super::secession::*;
+#[cfg(test)]
 use crate::county::County;
+#[cfg(test)]
 use crate::realm::MAX_REALMS;
 
 #[cfg(test)]
@@ -135,4 +135,3 @@ mod tests {
         assert_eq!(seen, owned, "every owned county, exactly once");
     }
 }
-

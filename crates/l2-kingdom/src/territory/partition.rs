@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::secession::*;
-use super::tests_part::*;
 use crate::county::County;
-use crate::realm::MAX_REALMS;
 
 /// `Territory_BlockContains` (`0x0044B4D0`) — is this county already in a block
 /// of **its own owner**?
@@ -120,4 +116,3 @@ pub fn build_blocks(counties: &[County], county_count: usize) -> Blocks {
     }
     blocks
 }
-

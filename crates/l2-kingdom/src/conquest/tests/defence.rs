@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::capture_rules::*;
-use super::change_owner::*;
 use super::super::*;
 use crate::explore::Explored;
-use crate::map::{CampaignMap, MAP_DIM, MAP_TILES};
 use crate::unit::Unit;
 
 fn standing(units: &mut Units, owner: u8, x: u8, y: u8, men: i32) -> usize {
@@ -123,5 +119,3 @@ fn a_merchant_cannot_take_a_county() {
         Attack::Refused(Refusal::NotAnArmy)
     );
 }
-
-

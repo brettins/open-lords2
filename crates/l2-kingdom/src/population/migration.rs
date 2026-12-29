@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::update::*;
-use super::tests_part::*;
-use crate::county::{ChangeReason, County, CHANGE_REASON_MIN_PCT, MAX_INFLOW_SOURCES};
+use crate::county::{County, MAX_INFLOW_SOURCES};
 use crate::math::pct;
-use crate::tables::{Season, Tables};
 use l2_net::{Quirk, Quirks};
 
 pub fn movers(population: i32, happiness: i32, best_neighbour: i32, unowned: bool) -> i32 {
@@ -86,4 +82,3 @@ fn record_inflow_source(dest: &mut County, source: u8, quirks: Quirks) {
         }
     }
 }
-

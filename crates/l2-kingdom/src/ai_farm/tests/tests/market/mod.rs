@@ -1,11 +1,6 @@
-#![allow(unused_imports)]
-
 mod styles;
-pub use styles::*;
 mod feeding;
-pub use feeding::*;
 mod fields;
-pub use fields::*;
 
 use super::*;
 
@@ -86,4 +81,3 @@ fn buying_grain_does_not_make_the_county_eat_it() {
     assert!(c.grain_eaten > 0, "the trade priced a meal");
     assert_eq!(c.grain_eaten_shadow, 0, "and left the season nothing to debit");
 }
-

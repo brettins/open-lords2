@@ -1,7 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::feeding::*;
-use super::fields::*;
 use super::super::*;
 
 #[test]
@@ -139,4 +135,3 @@ fn the_fertility_ladders_middle_rung_can_never_be_reached() {
         assert_eq!(q, if fertility < -20 { 9 } else { 10 });
     }
 }
-

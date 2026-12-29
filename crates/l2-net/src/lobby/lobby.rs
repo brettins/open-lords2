@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 use super::codec::*;
-use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::{PlayerSlot, MAX_PLAYERS};
 use crate::packet::Hello;
 use crate::transport::PeerId;
@@ -348,4 +346,3 @@ impl Lobby {
         }
     }
 }
-

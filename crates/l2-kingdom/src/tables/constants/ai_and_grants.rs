@@ -1,12 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::demographics::*;
-use super::agriculture::*;
-use super::castle_and_tax::*;
-use super::jobs_and_goods::*;
-use super::military_and_movement::*;
-use super::scoring::*;
-
 /// `g_aiGoldGrantSmall` (`0x004DC230`) - the same shape, used instead when the
 /// realm holds **fewer than three** counties. `[V]`
 pub const AI_GOLD_GRANT_SMALL: [[i32; 4]; 5] = [
@@ -48,4 +39,3 @@ pub const AI_GRANT_GRAIN_PER_DIFFICULTY: i32 = AI_GRANT_TIERS[0].3;
 pub const AI_GRANT_MIN_POPULATION: i32 = 20;
 pub const AI_GRANT_MIN_HERD: i32 = 10;
 pub const AI_GRANT_MIN_GRAIN: i32 = 50;
-

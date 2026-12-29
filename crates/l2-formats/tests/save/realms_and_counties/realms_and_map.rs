@@ -1,11 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::county_records::*;
-use super::*;
-use super::structure::*;
-use super::units_and_merchants::*;
-use l2_formats::save::{Save, SaveError, COUNTY_RECORDS, NEIGHBOUR_SLOTS, REALM_RECORDS};
-use l2_testkit::{executable, saves, skip, SaveFile};
+use l2_formats::save::{NEIGHBOUR_SLOTS, REALM_RECORDS};
+use l2_testkit::{saves, skip, SaveFile};
 
 /// Two independent fields saying the same thing is the point: `+0x05` of a
 /// county and `+0x29` of a realm are written by different code, so agreement is
@@ -206,6 +200,3 @@ fn the_suite_reports_which_saves_it_ran_over() {
     assert!(found.iter().any(|s| s.origin == l2_testkit::Origin::Fixture)
         || found.iter().any(|s| s.origin == l2_testkit::Origin::Install));
 }
-
-
-

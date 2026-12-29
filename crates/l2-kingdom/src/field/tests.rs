@@ -1,8 +1,8 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::operations::*;
-use super::ui::*;
-use crate::county::{County, MAX_FIELDS};
+#[cfg(test)]
+use crate::county::County;
+#[cfg(test)]
 use crate::map::CampaignMap;
 
 #[cfg(test)]
@@ -226,4 +226,3 @@ mod tests {
         assert_eq!((n.fields_grain, n.fields_cattle, n.fields_fallow), (0, 1, 2));
     }
 }
-

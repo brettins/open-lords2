@@ -1,17 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::wants::*;
-use super::raid::*;
-use super::aim::*;
-use super::army::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::kingdom::Kingdom;
-use crate::levy::{self, LevyBasket, Muster};
-use crate::map::{flags, CampaignMap, MAP_DIM};
-use crate::math::pct;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
-use crate::unit::{TroopType, UnitKind, Units};
+use crate::unit::{UnitKind, Units};
 
 
 /// `FUN_004A0AAA`'s score for one county, as `(muster, raid)`.
@@ -148,4 +139,3 @@ pub fn emergency_weapons(realm: &mut Realm, year: i32) -> bool {
 
 pub const EMERGENCY_WEAPONS_UNTIL_YEAR: i32 = 1273;
 pub const EMERGENCY_WEAPONS_GRANT: i32 = 100;
-

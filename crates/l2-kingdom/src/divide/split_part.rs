@@ -1,14 +1,12 @@
-#![allow(unused_imports)]
 use super::*;
-use super::disband_part::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::free_tile::{open_near, road_near};
-use crate::map::{flags, CampaignMap};
+use crate::map::CampaignMap;
 use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
 use crate::unit::{
-    ArmyNames, Mercenaries, TroopType, Unit, UnitKind, Units, MAX_UNIT_ID, TROOP_TYPES,
+    ArmyNames, Unit, UnitKind, Units,
 };
 
 
@@ -146,4 +144,3 @@ pub fn split(
     crate::unit::refresh_wages(t, units, realms, parent.owner, 0);
     Ok(id)
 }
-

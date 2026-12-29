@@ -1,13 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::raise::*;
-use super::tests::*;
-use crate::county::{County, MAX_COUNTIES};
-use crate::map::{flags, CampaignMap};
-use crate::math::pct;
-use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::{Tables, WEAPON_TYPE_COUNT};
-use crate::unit::{ArmyNames, TroopType, Unit, UnitKind, Units, TROOP_TYPES};
+use crate::realm::Realm;
+use crate::tables::WEAPON_TYPE_COUNT;
+use crate::unit::{TroopType, TROOP_TYPES};
 
 impl LevyBasket {
     pub fn total(&self) -> i32 {
@@ -90,4 +84,3 @@ impl LevyBasket {
         }
     }
 }
-

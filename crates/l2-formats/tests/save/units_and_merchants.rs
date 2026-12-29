@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::structure::*;
-use super::realms_and_counties::*;
-use l2_formats::save::{Save, SaveError, COUNTY_RECORDS, NEIGHBOUR_SLOTS, REALM_RECORDS};
-use l2_testkit::{executable, saves, skip, SaveFile};
+use l2_formats::save::COUNTY_RECORDS;
+use l2_testkit::saves;
 
 /// `+0x0C` is `(y * 64 + x) * 8`, which is redundant with `+0x0A`/`+0x0B` — so
 /// the only way it can agree on every occupied slot of every save is if the base
@@ -204,4 +200,3 @@ fn the_minimap_rating_bytes_are_food_labour_and_happiness_over_twenty() {
     assert!(computed >= 2, "at least two saves must have the bands computed");
     eprintln!("minimap bands: {checked} counties, {computed} saves with the bands computed");
 }
-

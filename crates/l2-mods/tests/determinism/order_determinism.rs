@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::hashing_and_types::*;
 use common::TempDir;
 use l2_mods::{digest, Platform, Ruleset};
 
@@ -129,4 +127,3 @@ fn the_merged_tree_is_ordered_by_key_and_not_by_arrival() {
     assert_eq!(a.leaves(), vec!["a.c.y".to_string(), "z.b.x".to_string()]);
     assert_eq!(a.leaves(), b.leaves());
 }
-

@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 
-use core::fmt;
-use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 impl Fixed {
     pub const ZERO: Fixed = Fixed(0);
@@ -205,4 +202,3 @@ impl Fixed {
         Fixed(saturate(isqrt(sum as u64) as i64))
     }
 }
-

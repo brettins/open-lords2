@@ -1,11 +1,6 @@
-#![allow(unused_imports)]
-use super::*;
-
-use crate::county::County;
 use crate::realm::{Realm, AI_STEP_DONE};
 use crate::tables::{
-    ai_grant_tier, tax_rate_for, Tables, AI_CASTLE_LADDER_LEN, AI_GOLD_GRANT_SMALL_COUNTIES,
-    AI_WEAPON_ROTA_ORDER,
+    Tables, AI_GOLD_GRANT_SMALL_COUNTIES,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -196,4 +191,3 @@ pub fn rank_realms(t: &Tables, realms: &mut [Realm]) {
         realms[i].rank = (ahead + 1) as u8;
     }
 }
-

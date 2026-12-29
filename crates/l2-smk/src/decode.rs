@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 use super::bitstream::*;
-use super::audio::*;
-use std::fmt;
 
 impl Header {
     pub fn parse(b: &[u8]) -> Result<Header> {
@@ -315,4 +312,3 @@ impl Decoder {
         Ok(())
     }
 }
-

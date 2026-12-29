@@ -1,12 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::inbox::*;
-use super::replies::*;
-use super::ai::*;
-use super::tests::*;
 use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
-use l2_net::Pcg32;
 
 
 fn clamp_standing(v: i8) -> i8 {
@@ -235,5 +228,3 @@ pub fn offend_all(realms: &mut [Realm], realm: u8, amount: i8) {
         p.standing = p.standing.wrapping_sub(amount).max(STANDING_MIN);
     }
 }
-
-

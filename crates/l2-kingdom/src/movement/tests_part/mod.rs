@@ -1,13 +1,13 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::pathfinding::*;
-use super::stepper::*;
+#[cfg(test)]
 use crate::county::{County, MAX_COUNTIES};
-use crate::map::{coords, index, terrain, CampaignMap, CostMap, MAP_DIM, MAP_TILES};
+#[cfg(test)]
+use crate::map::{index, terrain, CampaignMap, MAP_DIM, MAP_TILES};
+#[cfg(test)]
 use crate::realm::{Realm, MAX_REALMS};
+#[cfg(test)]
 use crate::unit::{UnitKind, Units, MAX_PATH};
 
 #[cfg(test)]
 mod tests;
-
-

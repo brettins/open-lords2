@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 use crate::{u16_at, u32_at, Error, Result};
@@ -383,4 +382,3 @@ impl<'a> Pl8<'a> {
         Ok(())
     }
 }
-

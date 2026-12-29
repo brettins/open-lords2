@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::stream::*;
 use super::super::*;
 use std::collections::BTreeSet;
 

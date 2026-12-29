@@ -1,14 +1,9 @@
-#![allow(unused_imports)]
-
 mod units;
 pub use units::*;
 mod markers;
 pub use markers::*;
 
 use super::*;
-use l2_formats::maps::{MapSlot, Plane, LATTICE_H, LATTICE_W, PLANE_DIM};
-use crate::canvas::{Canvas, Clip, Tags};
-use crate::sheet::Sheet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnitSprite {
@@ -207,5 +202,3 @@ pub fn tile_centre(view: Viewport, zoom: &Zoom, x: usize, y: usize) -> Option<(i
     let (cx, cy) = (sx + zoom.tile_w / 2, sy + zoom.tile_h / 2);
     zoom.clip().contains(cx, cy).then_some((cx, cy))
 }
-
-

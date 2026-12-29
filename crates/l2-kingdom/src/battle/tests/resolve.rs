@@ -1,10 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::moves::*;
-use super::retreat::*;
 use super::super::*;
 use crate::mercenary::MercenaryBands;
-use crate::unit::{TroopType, UnitKind};
+use crate::unit::TroopType;
 
 #[test]
 fn two_ai_armies_never_reach_a_screen() {
@@ -169,4 +166,3 @@ fn a_winning_defender_leaves_the_county_exactly_where_it_was() {
     assert!(units.get(d).is_some(), "the defence is still standing");
     assert_eq!(after.offence, Some((1, 6)), "the attacker's realm resents the militia");
 }
-

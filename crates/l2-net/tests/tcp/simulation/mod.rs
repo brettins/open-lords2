@@ -1,20 +1,13 @@
-#![allow(unused_imports)]
-
 mod loopback;
-pub use loopback::*;
+use loopback::*;
 mod disconnection;
-pub use disconnection::*;
 
 use super::*;
-use super::transport::*;
-use std::io::Write;
-use std::net::{SocketAddr, TcpStream};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use common::{Order, ToySim};
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, Endpoint, Fixed, FrameReader, HaltReason,
-    Hello, Loopback, Message, Mismatch, PeerId, PlayerSlot, Session, SessionError, TcpTransport,
-    Tick, Transport, TransportError, MAX_FRAME, MAX_OUTBOX,
+    decode_all, Advance, Canonical, Config, Fixed, Message, PeerId, PlayerSlot, Session, SessionError, TcpTransport,
+    Tick, Transport, TransportError,
 };
 
 
@@ -138,4 +131,3 @@ fn run_to(a: &mut NetPeer, b: &mut NetPeer, target: Tick) {
         );
     }
 }
-

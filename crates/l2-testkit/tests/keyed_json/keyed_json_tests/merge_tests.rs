@@ -1,9 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::validation_tests::*;
 use super::driver_helpers::*;
-use super::*;
-use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[test]
@@ -173,5 +169,3 @@ fn the_keyed_json_merge_driver_is_registered() {
         KEYED.join(", "),
     );
 }
-
-

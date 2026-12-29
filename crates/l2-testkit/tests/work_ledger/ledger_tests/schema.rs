@@ -1,9 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::view::*;
-use super::*;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
 
 #[test]
 fn the_ledger_passes_its_schema_and_says_it_did_not_compare_git() {
@@ -28,4 +23,3 @@ fn the_ledger_passes_its_schema_and_says_it_did_not_compare_git() {
          not said to be skipped:\n{stdout}"
     );
 }
-

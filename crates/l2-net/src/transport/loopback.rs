@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::frame_part::*;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
@@ -163,4 +161,3 @@ impl Transport for Endpoint {
         switch.boxes.iter().map(|(id, _)| *id).filter(|id| *id != self.me).collect()
     }
 }
-

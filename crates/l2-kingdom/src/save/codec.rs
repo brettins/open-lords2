@@ -1,13 +1,10 @@
-#![allow(unused_imports)]
 use super::*;
 use super::domain::*;
-use crate::county::{ChangeReason, County, Industry, MAX_COUNTIES, MAX_INFLOW_SOURCES, MAX_NEIGHBOURS};
-use crate::kingdom::{History, HistoryEntry, Kingdom, Options};
+use crate::county::{County, MAX_COUNTIES};
+use crate::kingdom::{Kingdom, Options};
 use crate::phase::{Phase, TurnMachine};
 use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::{
-    Tables, Weather, HISTORY_COUNTIES, HISTORY_SEASONS, JOB_COUNT, WEAPON_TYPE_COUNT,
-};
+use crate::tables::Tables;
 use l2_net::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 
 pub fn ruleset_fingerprint(tables: &Tables) -> u64 {
@@ -496,4 +493,3 @@ fn decode_kingdom(input: &mut Reader<'_>, tables: Tables) -> Result<Kingdom, Loa
     k.diplomacy = decode_diplomacy(input)?;
     Ok(k)
 }
-

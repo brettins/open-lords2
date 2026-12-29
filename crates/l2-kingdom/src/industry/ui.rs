@@ -1,13 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::production::*;
-use super::wages::*;
-use super::castles::*;
 use crate::county::County;
-use crate::math::pct;
-use crate::realm::Realm;
-use crate::report::Message;
-use crate::tables::{Commodity, Tables, RESOURCE_LIMIT_UNLIMITED, WEAPON_TYPE_COUNT};
+use crate::tables::Commodity;
 
 
 pub fn map_toggle_for_graphic(graphic: u8) -> Option<MapToggle> {
@@ -83,5 +76,3 @@ pub fn toggle_message_group(what: MapToggle, on: bool) -> u16 {
         MapToggle::Castle => 0xE6 - 2 + u16::from(on),
     }
 }
-
-

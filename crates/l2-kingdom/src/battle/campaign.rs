@@ -1,12 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::settlement::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::math::pct;
 use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
-use crate::unit::{ArmyNames, Unit, Units, TROOP_TYPES};
+use crate::unit::{ArmyNames, Units};
 
 /// `Battle_ReturnToCampaign` (`0x004AB383`) — apply a settled battle to the
 /// campaign.

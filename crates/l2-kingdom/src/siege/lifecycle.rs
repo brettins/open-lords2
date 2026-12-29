@@ -1,12 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
 use super::engine::*;
-use super::assault::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::math::pct_of;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
-use crate::unit::{Unit, UnitKind, Units, MAX_UNITS};
+use crate::unit::{UnitKind, Units, MAX_UNITS};
 
 /// `Army_BeginSiege` (`0x004A7CA2`) — an army lays siege to a county's castle.
 pub fn begin_siege(
@@ -247,4 +244,3 @@ pub fn sortie_target(units: &Units, garrison: usize) -> Option<usize> {
     let besieger = units.get(garrison)?.besieged_by;
     (besieger != 0).then_some(besieger as usize)
 }
-

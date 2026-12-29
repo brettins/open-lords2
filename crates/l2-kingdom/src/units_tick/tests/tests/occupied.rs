@@ -1,5 +1,4 @@
 //! Unit_EnterOccupiedTile 0x004658C1, arm by arm.
-#![allow(unused_imports)]
 use super::*;
 use crate::diplomacy::Letter;
 

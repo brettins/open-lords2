@@ -1,9 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::steps::*;
-use super::actions::*;
-use super::bands::*;
-use super::display::*;
 use super::*;
 
 /// The sowing multiplier: *Flooding* quarters the sowing, *Frost* or *Storms*
@@ -58,4 +52,3 @@ pub(super) fn harvest_per_worker(t: &Tables, advanced_farming: bool) -> i32 {
         t.grain.labour_divisor_basic
     }
 }
-

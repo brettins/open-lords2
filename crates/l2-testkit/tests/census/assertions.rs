@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::scanner::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -117,4 +115,3 @@ fn no_game_data_is_checked_in() {
         offenders
     );
 }
-

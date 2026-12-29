@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 
-use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 
 impl Quirk {
     pub const ALL: &'static [Quirk] = &[

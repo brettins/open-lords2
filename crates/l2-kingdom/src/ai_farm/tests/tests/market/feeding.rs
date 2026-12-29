@@ -1,7 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::styles::*;
-use super::fields::*;
 use super::super::*;
 
 #[test]
@@ -198,5 +194,3 @@ fn the_arable_realm_style_puts_half_the_county_into_industry() {
     assert_eq!(FarmStyle::NeutralArable.industry_share(), 0);
     assert_eq!(FarmStyle::NeutralGrazing.industry_share(), 0);
 }
-
-

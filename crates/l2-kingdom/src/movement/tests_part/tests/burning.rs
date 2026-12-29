@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::paths::*;
-use super::trample::*;
 use super::super::*;
 use crate::map::flags;
 use crate::unit::Unit;
@@ -245,4 +242,3 @@ fn a_merchant_pays_no_field_surcharge_and_wrecks_nothing() {
     assert_eq!(counties[1].fields_grain, 4);
     assert_eq!(counties[1].crop[1], 400);
 }
-

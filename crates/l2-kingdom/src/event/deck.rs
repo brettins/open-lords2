@@ -1,7 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 use super::effects::*;
-use super::tests::*;
 use crate::county::County;
 use crate::report::Message;
 use crate::tables::{Season, Tables};
@@ -113,4 +111,3 @@ pub fn roll_all(
         }
     }
 }
-

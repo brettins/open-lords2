@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::encoding_tests::*;
-use l2_net::{decode_all, Canonical, CodecError, Fixed, Pcg32, Reader, CHECKSUM_SEED};
+use l2_net::{decode_all, Canonical, CodecError, Fixed, Pcg32, Reader};
 
 
 #[test]
@@ -134,4 +131,3 @@ fn the_generator_is_inside_the_checksum() {
         "a peer that drew one extra value must show it immediately"
     );
 }
-

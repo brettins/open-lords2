@@ -1,10 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
-use std::sync::OnceLock;
-use l2_smk::Smk;
 
 #[test]
 fn every_shipped_film_closes_its_container() {
@@ -148,4 +143,3 @@ fn every_film_matches_an_independent_decoder() {
     }
     assert_eq!(pcm, 8_798_274);
 }
-

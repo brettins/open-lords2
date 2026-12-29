@@ -1,11 +1,5 @@
-#![allow(unused_imports)]
-use super::*;
-use super::realms_and_map::*;
-use super::*;
-use super::structure::*;
-use super::units_and_merchants::*;
-use l2_formats::save::{Save, SaveError, COUNTY_RECORDS, NEIGHBOUR_SLOTS, REALM_RECORDS};
-use l2_testkit::{executable, saves, skip, SaveFile};
+use l2_formats::save::{Save, COUNTY_RECORDS};
+use l2_testkit::{executable, saves, skip};
 
 #[test]
 fn the_county_count_is_the_number_of_county_records() {
@@ -54,4 +48,3 @@ fn opening_the_same_bytes_twice_reads_the_same_save() {
         assert_eq!(again.globals().unwrap(), s.save.globals().unwrap(), "{}", s.label());
     }
 }
-
