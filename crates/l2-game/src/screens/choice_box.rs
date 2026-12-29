@@ -1,4 +1,4 @@
-//! C345, C359: the leave box (C257) and the waiting box (C260), laid out as the diplomacy menu's list
+//! C345, C359: the leave box (C257), the waiting box (C260) and the stopped box (C240), laid out as the diplomacy menu's list
 //! `[V]` (`Diplo_DrawScreen` `0x00416CF3`): a heading, and in one inset a label and an arrow a row.
 //! `[D]` ours: the text or names under the heading, the width, the height that follows the text.
 

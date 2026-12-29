@@ -12737,7 +12737,7 @@ every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414
 and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
 besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), an outline round the
 chosen row for the arrow keys (C359), and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
-the campaign's. The waiting box (C260) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
+the campaign's. The waiting box (C260) and the stopped box (C240) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
 every name on one line: with two default names it was 275 pixels on a parchment with room for 256, and with four long ones it ran
@@ -12746,9 +12746,11 @@ says only "Waiting for a player" or "Waiting for players" and lists the names, o
 maintainer asked for the names in a box and in the plainest face: `Fnt_8.pl8` (`g_font8`), doubled, because at its own size it
 is too small to read. That face's accented letters are blank, so a name with one in the game's own codes (é is 0x82) is in the
 side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an outline marks
-the chosen row. "The game has stopped" (`net_halt.rs`) still marks it in red. C260's sentences
+the chosen row. "The game has stopped" (`net_halt.rs`) is drawn the same way, and says only why: its lines on what Continue
+alone does and how to join again are gone. C260's sentences
 on what happened, how to come back and what the host may do are gone: the maintainer found them needless. C262's *"Nothing has
-arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws both boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
+arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws all three boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats, and
+`net_game/halt_box.rs`; each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
 Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`
@@ -12814,8 +12816,7 @@ there) and starts at that tick (`Session::rejoin`, no replay); one the computer 
 `NoSeat::Retired`, *"That game went on without you: the computer plays your realm now."*;
 anyone else *"That game has already started without you."* (5) The host's leave sends
 `HaltReason::Ended` (*"Richard ended the game."*); a joiner that loses its host reads *"The
-connection to Richard's game was lost. To play on together, leave and join it again with the
-same code or address."* and every other seat's realm goes to the AI, as C240's survivor's did.
+connection to Richard's game was lost."* (C359 cut how to join again) and every other seat's realm goes to the AI, as C240's survivor's did.
 **Not done:** a rejoin by join code goes through the relay control connection `Live` now keeps
 (`Live::keep_relay`), untested; a dropped peer whose first tick packet never arrived is not
 known by slot and is not waited for; no host migration.

@@ -3,14 +3,16 @@
 //! joiner's screens are driven as a player drives them.
 
 use crate::kit;
+use crate::leave_box::keeps_its_words_and_list_apart;
 use crate::live_tcp::{pair, Peer};
 use crate::seats::assets;
 use l2_game::input::{Event, Key};
 use l2_game::net::{continue_alone, AfterHalt};
-use l2_game::screen::{Ctx, Machine, ScreenId};
+use l2_game::screen::{Ctx, Machine, Screen, ScreenId};
 use l2_game::screens::leave::LeaveScreen;
 use l2_game::screens::net_halt::NetHaltScreen;
 use l2_game::screens::setup::SetupPage;
+use l2_game::game::Game;
 use l2_view::Canvas;
 
 fn halted() -> Option<Peer> {
@@ -50,7 +52,7 @@ fn stopped_box() {
     let mut canvas = Canvas::screen();
     m.draw(&ctx, &mut canvas);
     let [alone, leave] = NetHaltScreen::buttons(&ctx);
-    assert!(alone.y + alone.h <= 480 && alone.x + alone.w < leave.x, "{alone:?} {leave:?}");
+    assert!(leave.y + leave.h <= 480 && alone.y + alone.h < leave.y, "{alone:?} {leave:?}");
 
     let stack = m.ids();
     for e in [Event::Click { x: 30, y: 8 }, Event::Click { x: 600, y: 300 }, Event::KeyDown(Key::Escape)] {
@@ -144,5 +146,37 @@ fn way_out() {
         m.handle(Event::Click { x: out.x + 4, y: out.y + 4 }, &mut ctx);
         assert_eq!(ctx.game.net.after_halt, Some(AfterHalt::Leave));
         assert_eq!(m.ids(), want);
+    }
+}
+
+/// Reasons from `words::ended`, `words::no_seat` and `Live::report`, one with a 16-character name (`NAME_MAX_TYPED`).
+/// Ablations: `NetHaltScreen::draw`'s `HEADING` as `""`; `halted` not read in `layout`; `selected` as 1 in `draw`;
+/// the `Pointer` arm.
+#[test]
+fn the_stopped_box_holds_a_long_reason_on_the_parchment() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    for (why, lines) in [
+        ("Richard ended the game.", 1),
+        ("The connection to Bartholomew Wynn's game was lost.", 2),
+        ("That game went on without you: the computer plays your realm now.", 2),
+        ("The connection to the other players failed (a packet from player 3 repeats a command's sequence number).", 3),
+    ] {
+        let mut game = Game::new(1);
+        game.net.halted = Some(why.into());
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        let (layout, mut s) = (NetHaltScreen::layout(&ctx), NetHaltScreen::new());
+        keeps_its_words_and_list_apart(&mut s, &ctx, &layout, lines, why);
+        let (_, y, _, rows) = layout.window();
+        assert!(y + rows * 16 <= 480, "{why}: the box ends at {}", y + rows * 16);
+
+        let draw = |s: &mut NetHaltScreen, ctx: &Ctx| {
+            let mut c = Canvas::screen();
+            s.draw(ctx, &mut c);
+            c
+        };
+        let first = draw(&mut s, &ctx);
+        let [_, out] = NetHaltScreen::buttons(&ctx);
+        s.handle(Event::Pointer { x: out.x + 4, y: out.y + 4 }, &mut ctx);
+        assert!(!first.diff_pixels(&draw(&mut s, &ctx)).is_empty(), "the outline does not follow the pointer");
     }
 }
