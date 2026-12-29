@@ -64,6 +64,7 @@ impl MapScreen {
         if !self.opened {
             self.open_on_the_player(ctx);
         }
+        self.settle_industry(ctx);
         let key = (
             ctx.game.map_slot,
             self.zoom.id,
@@ -270,10 +271,13 @@ impl MapScreen {
     /// [`l2_kingdom::map::industry_site`] carries the argument for deriving
 /// and cache the answer here:
     pub(super) fn rebuild_industry_sites(&mut self, ctx: &Ctx) {
-        if self.industry_slot == Some(ctx.game.map_slot) {
+        // [D] A load restarts each site at its rest frame; `Save_Read` (`0x004ADFE6`) restores `g_tiles`'
+        // frame byte, but our own saves do not hold the screen's frame.
+        let slot = Some((ctx.game.map_slot, ctx.game.worlds));
+        if self.industry_slot == slot {
             return;
         }
-        self.industry_slot = Some(ctx.game.map_slot);
+        self.industry_slot = slot;
         self.industry_sites.clear();
         let k = &ctx.game.kingdom;
         for id in k.county_ids() {
@@ -301,8 +305,27 @@ impl MapScreen {
         }
     }
 
-    pub(super) fn step_industry(&mut self, ctx: &Ctx) -> bool {
+    /// `Industry_ProduceAll` (`0x0044E852`) ends each site's season in `Industry_UpdateSiteTile`
+    /// (`0x0044EDC2`), which writes the idle frame at an output below 1, on hidden tiles too (00440000.c:9657-9670 [V]).
+    /// Also called from `ensure`: `animate` is off on the fade's `g_screenId` `0x23`/`0x24` [V].
+    /// [D] `FUN_00439CC2` (`0x00439CC2`, 00430000.c:5386) also writes it when men drop on a running
+    /// site with output below 1; ours does not, as this frame is the screen's and the drop is the kingdom's.
+    fn settle_industry(&mut self, ctx: &Ctx) {
         self.rebuild_industry_sites(ctx);
+        let k = &ctx.game.kingdom;
+        if self.industry_turn == Some(k.turn_count) {
+            return;
+        }
+        self.industry_turn = Some(k.turn_count);
+        for site in &mut self.industry_sites {
+            if k.counties[site.county as usize].industry[site.commodity].made_nothing() {
+                site.frame = Self::industry_rest_frame(ctx, site.tile, site.commodity);
+            }
+        }
+    }
+
+    pub(super) fn step_industry(&mut self, ctx: &Ctx) -> bool {
+        self.settle_industry(ctx);
         let k = &ctx.game.kingdom;
         let pulses = &ctx.game.pulses;
         let mut moved = false;

@@ -220,7 +220,9 @@ pub struct MapScreen {
     frame_w: i32,
     built: Option<(usize, u8, Viewport, u32, u8, u64, u64, u64, u64)>,
     industry_sites: Vec<IndustrySite>,
-    industry_slot: Option<usize>,
+    /// Map slot and [`Game::worlds`] of `industry_sites`.
+    industry_slot: Option<(usize, u32)>,
+    industry_turn: Option<u32>,
     minimap: Option<Minimap>,
     minimap_slot: Option<usize>,
     focus: Focus,

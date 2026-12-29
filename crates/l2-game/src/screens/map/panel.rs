@@ -14,6 +14,7 @@ impl MapScreen {
             built: None,
             industry_sites: Vec::new(),
             industry_slot: None,
+            industry_turn: None,
             minimap: None,
             minimap_slot: None,
             focus: Focus::None,
