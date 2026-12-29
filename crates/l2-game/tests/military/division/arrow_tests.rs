@@ -4,9 +4,7 @@ use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::divide::{daughter_button, parent_button, DivideScreen, MERC_ROW};
 use l2_kingdom::unit::{Mercenaries, TroopType};
 
-/// #567, `g_splitWidgets` (`0x004DD388`): the arrow at x 288 is `SplitScreen_ToDaughter` (`0x00437E9E`), the one
-/// at x 256 `SplitScreen_ToParent` (`0x00437D65`), the band's row included.
-/// Ablation: `i % 2 == 1` in `DivideScreen::fire`.
+/// #567. Ablation: `i % 2 == 1` in `DivideScreen::fire`.
 #[test]
 fn the_right_arrow_fills_the_new_army_and_the_left_one_gives_back() {
     let (mut g, a, _) = on_the_map();

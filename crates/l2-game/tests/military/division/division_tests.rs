@@ -57,7 +57,7 @@ fn a_double_click_on_a_divide_stepper_steps_once_more_and_does_not_hold() {
 
     assert_eq!(g.kingdom.campaign.units.len(), 2, "the split went through");
     let daughter = g.kingdom.campaign.units.iter().map(|(_, u)| u.men).min().unwrap();
-    // Ablation: SplitScreen_ToParent 0x00437D65 moves one man per call; ten per press moves all 300.
+    // Ablation: SplitScreen_ToDaughter 0x00437E9E moves one man per call; ten per press moves all 300.
     assert_eq!(daughter, 56, "55 presses and a double click, one man each, and no repeat");
 }
 
