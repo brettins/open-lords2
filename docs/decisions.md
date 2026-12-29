@@ -7818,7 +7818,7 @@ table at `0x004E2470` holds four clips and a sentinel, not five lords.
 **C157 — The original preloads five faces, and the fourth draws nothing a player sees.**
 
 **`g_font8` is `Fnt_8.pl8`, and every use of it in the binary is a developer
-read-out.** So no draw of ours was switched to it, until C359 gave it player names. **[V]**, from the bytes.
+read-out.** Ours draws player names in it (C359). **[V]**, from the bytes.
 
 * **The loader.** `Res_LoadStatic` (`0x00499859`) hands record `n` of
   `g_preloadTable` (`0x004D9F48`, twenty-byte `{name[16]; size}`) to
@@ -12740,15 +12740,15 @@ chosen row for the arrow keys (C359), and a click anywhere on a row. The title p
 the campaign's. The waiting box (C260) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
-every name on one line: with two default names it was 275 pixels on a parchment with 256, and with four long ones it ran
+every name on one line: with two default names it was 275 pixels on a parchment with room for 256, and with four long ones it ran
 over the side panel in a real five-player game. `[D]` The box now
 says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices. The
-maintainer asked for the names in a box and in the simplest face: they are in `Fnt_8.pl8` (`g_font8`) at twice its size, which
-is too small to read at its own; a name with a character that face leaves blank (é, ü, ñ) is in the side panel's
-`Fntl2_9.pl8`. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an outline marks
-the chosen row. "The game has stopped" (`net_halt.rs`) still marks it in red. The maintainer found
-the sentences needless (what happened, how to come back, what the host may do); C262's *"Nothing has arrived from Matilda for
-a few seconds."* was one. `screens/choice_box.rs` draws both boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
+maintainer asked for the names in a box and in the plainest face: `Fnt_8.pl8` (`g_font8`), doubled, because at its own size it
+is too small to read. That face's accented letters are blank, so a name with one in the game's own codes (é is 0x82) is in the
+side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an outline marks
+the chosen row. "The game has stopped" (`net_halt.rs`) still marks it in red. C260's sentences
+on what happened, how to come back and what the host may do are gone: the maintainer found them needless. C262's *"Nothing has
+arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws both boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
 Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`

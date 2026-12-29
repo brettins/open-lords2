@@ -133,7 +133,7 @@ impl Font {
         self.sheet.frame(entry as usize - 1)
     }
 
-    /// Whether `c` prints in this face: 27 of `Fnt_8.pl8`'s accented frames are blank 2x2 stubs. [V]
+    /// Whether `c` prints in this face: `Fnt_8.pl8`'s 24 accented frames are blank 2x2 stubs. [V]
     pub fn shows(&self, c: char) -> bool {
         c == ' ' || self.glyph(c).is_some_and(|f| f.opaque.contains(&true))
     }

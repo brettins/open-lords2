@@ -1,6 +1,6 @@
 //! C345, C359: the leave box (C257) and the waiting box (C260), laid out as the diplomacy menu's list
 //! `[V]` (`Diplo_DrawScreen` `0x00416CF3`): a heading, and in one inset a label and an arrow a row.
-//! `[D]` ours: the body text under the heading, the width, the height that follows the text.
+//! `[D]` ours: the text or names under the heading, the width, the height that follows the text.
 
 use l2_view::Canvas;
 
@@ -102,7 +102,7 @@ impl ChoiceBox {
             if !pen.system_frame(canvas, MENU_FRAME, a.x, a.y) {
                 crate::widget::frame(canvas, a, ctx.assets.ink.border);
             }
-            // C359 `[D]`: the chosen row by shape, not by red ink: `Diplo_DrawLordCard`'s (`0x004171EE`) outline without its 0xF9.
+            // C359 `[D]`: `Diplo_DrawLordCard`'s (`0x004171EE`) outline, in `font::TEXT` where it has 0xF9.
             if i == selected {
                 for k in 0..2 {
                     let (w, h) = (list.w - 2 * (6 + k), a.h + 2 * (6 - k));
