@@ -13400,9 +13400,9 @@ Ours sent the whole unit, and stopped it at bow range. A move with no enemy unde
 `[D]`: the new unit takes the old one's side. The original leaves it 0, where its own regroup copies it (`:3767`), so a besieger's split-off men read as defenders: `Formation_SlotIsUsable` (`0x0048A672`) then refuses them open ground beside the enemy.
 `[D]`: only living men count. In the original a body counts for its 80 frames, so archers whose last swordsman has just died refuse the order.
 `[D]`: with B278 fixed the order takes the archers left behind off Mop-Up too. `H` and `V` over an enemy split the unit in the original; ours pass no enemy (C362).
-The archers left behind keep their own time to close ranks: the original's order writes only the new unit's (`:4442`) `[V]`. `[D]`: its network order regroups first (`00440000.c:6064`), which restarts it; ours has the one rule for both.
-`[I]` ours: a Modern order still sends the unit whole.
-A network seat cried its attack with the men left in the selection once the order landed; it now uses the men picked before it, as `Battle_OrderSelection` (`0x0043C634`) does `[V]`.
+The archers left behind keep their own time to close ranks: the original's order writes only the new unit's (`:4442`) `[V]`. `[D]`: in a network game the original regroups first (`00440000.c:6064`), which restarts their time; ours does not.
+`[I]` ours: a Modern order sends the unit whole.
+A network seat's cry names the men picked before the order lands, since the split takes the bows out of the selection; `Battle_OrderSelection` (`0x0043C634`) cries, then orders `[V]`.
 Tests: `runner/split_order_tests.rs`, `battlefield/landing_tests.rs`, each ablated.
 
 **C362 — Archers shoot the enemy they were ordered onto (#530).**
@@ -13410,7 +13410,7 @@ Tests: `runner/split_order_tests.rs`, `battlefield/landing_tests.rs`, each ablat
 A plain move order keeps him, as in the original `[V]`, so archers marched out of range of him go on loosing at him while any enemy is in range. An engine is forgotten instead where Enhanced lets men reach one (C354) `[D]`: they would walk back to it after a fight.
 `BattleUnit_Classify` (`0x0048143B`) runs before the `category < 5` test (`:4355`, `:4373`), so a garrison's bows, raised as category 9 or 10, keep him and stop short too `[V]`.
 `[D]`: ours drops him as he dies, where the original shoots at the body until its slot is freed; `reload_tick` looses none at a body. The `H` and `V` keys do not set him, though the original passes them the enemy and the woodland flag under the pointer (`00430000.c:7361`).
-A unit of bows and melee men is split instead: C375.
+A unit of bows and melee men is split: C375.
 `[I]` ours, Modern controls: an order with no enemy in it lets him go, Line and Column aside. An engaging bow unit shoots at the ordered man's unit once he is in range. A Modern click on an enemy is a move and does not engage, so only an order given under Classic controls, before a switch, reaches that. A man held there whose target dies or leaves his own weapon's range takes another; before, he stood where he was and stopped shooting.
 A battle save holds him: save version 16; 12 to 15 still load.
 Tests: `runner/ordered_target_tests.rs`, `runner/save.rs`.
