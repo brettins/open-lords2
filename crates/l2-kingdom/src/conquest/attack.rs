@@ -1,12 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::ownership::*;
-use super::castle::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::levy::{self, Defence};
 use crate::map::CampaignMap;
 use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::{Season, Tables};
+use crate::tables::Tables;
 use crate::unit::{ArmyNames, UnitKind, Units};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,4 +216,3 @@ pub fn find_defender(units: &Units, counties: &[County; MAX_COUNTIES], county: u
     }
     best
 }
-

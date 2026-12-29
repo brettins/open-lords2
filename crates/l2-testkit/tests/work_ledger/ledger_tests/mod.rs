@@ -1,15 +1,11 @@
-#![allow(unused_imports)]
-
 mod schema;
-pub use schema::*;
 mod view;
-pub use view::*;
 mod branches;
 mod brief;
 
 use super::*;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output};
 
 fn scratch_git(dir: &Path, empty_config: &Path, args: &[&str]) -> Option<Output> {
@@ -23,4 +19,3 @@ fn scratch_git(dir: &Path, empty_config: &Path, args: &[&str]) -> Option<Output>
         .ok()
         .filter(|o| o.status.success())
 }
-

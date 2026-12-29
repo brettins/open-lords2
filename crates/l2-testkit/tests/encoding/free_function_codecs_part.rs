@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::struct_analysis::*;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 
 /// **This is the shape to copy if another such codec appears.** A free-function
 /// the prefix is not a `Canonical`
@@ -46,4 +43,3 @@ pub(super) fn free_function_codecs(out: &mut BTreeMap<String, Codec>) {
         e.decode = Some(dec);
     }
 }
-

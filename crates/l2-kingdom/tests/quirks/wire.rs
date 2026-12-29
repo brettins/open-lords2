@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::economy::*;
-use super::counties::*;
-use super::victory::*;
-use l2_kingdom::county::County;
 use l2_kingdom::kingdom::Kingdom;
-use l2_kingdom::realm::Realm;
-use l2_kingdom::tables::{Season, Tables, Weather};
+use l2_kingdom::tables::{Tables, Weather};
 use l2_kingdom::{Quirk, Quirks};
 
 #[test]
@@ -118,4 +112,3 @@ pub(crate) fn furnished_kingdom(seed: u64) -> Kingdom {
     }
     k
 }
-

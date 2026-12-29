@@ -1,4 +1,3 @@
-
 mod marching;
 mod stacking;
 mod occupied;
@@ -6,7 +5,6 @@ mod merging;
 mod stops;
 mod recount;
 mod delivery;
-pub use marching::*;
 
 use super::*;
 use crate::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};

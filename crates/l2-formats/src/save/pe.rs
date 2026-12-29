@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::layout::*;
-use super::save::*;
-use types::*;
 
 pub(super) struct Pe<'a> {
     bytes: &'a [u8],
@@ -51,4 +47,3 @@ fn read_u16(bytes: &[u8], at: usize) -> Option<u16> {
     let s = bytes.get(at..at + 2)?;
     Some(u16::from_le_bytes([s[0], s[1]]))
 }
-

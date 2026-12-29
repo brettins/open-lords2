@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::output::*;
-use super::wages::*;
-use super::castles::*;
 use super::super::*;
-use crate::tables::{INDUSTRY_ORDER, JOB_BLACKSMITH, JOB_NAMES};
+use crate::tables::JOB_BLACKSMITH;
 
 #[test]
 fn thirty_serfs_at_fifteen_percent_produce_four() {

@@ -1,13 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::demographics::*;
-use super::agriculture::*;
-use super::castle_and_tax::*;
-use super::jobs_and_goods::*;
-use super::ai_and_grants::*;
-use super::scoring::*;
-use super::*;
-
 /// The number of rows `g_armyHappinessCost` has, which is the percentage
 /// domain 0..=101: index 101 is the last slot
 /// before the merchant price table at `0x004D8910` begins. A ruleset may
@@ -137,4 +127,3 @@ pub const LEVY_AUTO_EQUIP_BATCH: i32 = 10;
 pub const LEVY_AUTO_EQUIP_ROUNDS: i32 = 50;
 
 pub const ARMY_SIZE_CLASS_MAX: [i32; 2] = [300, 600];
-

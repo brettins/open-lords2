@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 
 use crate::county::County;
@@ -179,4 +178,3 @@ pub fn update_all(
 fn push(county: &mut County, by: i32) {
     county.dryness = clamp(county.dryness + by, DRYNESS_MIN, DRYNESS_MAX);
 }
-

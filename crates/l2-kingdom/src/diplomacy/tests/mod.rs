@@ -1,13 +1,9 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
-use super::standing::*;
-use super::inbox::*;
-use super::replies::*;
-use super::ai::*;
+#[cfg(test)]
 use crate::realm::{Realm, MAX_REALMS};
+#[cfg(test)]
 use crate::tables::Tables;
-use l2_net::Pcg32;
 
 #[cfg(test)]
 mod tests;
-

@@ -1,6 +1,7 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
 
+#[cfg(test)]
 use crate::unit::UnitKind;
 
 #[cfg(test)]
@@ -178,4 +179,3 @@ mod tests {
         }
     }
 }
-

@@ -1,11 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::england_season::*;
-use super::row_ramp::*;
-use super::advanced_farming::*;
-use super::*;
-use l2_kingdom::industry::MapToggle;
-use l2_kingdom::tables::Commodity;
 use l2_scenario::Scenario;
 use l2_testkit::england;
 
@@ -100,4 +93,3 @@ fn the_refresh_ramps_the_efficiency_and_four_refreshes_land_on_one_answer() {
         after.last_efficiency
     );
 }
-

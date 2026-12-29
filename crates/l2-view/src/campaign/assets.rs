@@ -1,10 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::view::*;
-use terrain::*;
-use render::*;
-use l2_formats::maps::{MapSlot, Plane, LATTICE_H, LATTICE_W, PLANE_DIM};
-use crate::canvas::{Canvas, Clip, Tags};
 use crate::sheet::Sheet;
 
 pub struct MapAssets {
@@ -78,4 +72,3 @@ impl MapAssets {
         self.flags.get(zoom.set)?.as_ref()
     }
 }
-

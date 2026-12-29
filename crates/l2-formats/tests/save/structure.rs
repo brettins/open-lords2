@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use l2_formats::save::CASTLE_BLOCK;
-use super::*;
-use super::realms_and_counties::*;
-use super::units_and_merchants::*;
-use l2_formats::save::{Save, SaveError, COUNTY_RECORDS, NEIGHBOUR_SLOTS, REALM_RECORDS};
-use l2_testkit::{executable, saves, skip, SaveFile};
+use l2_formats::save::{Save, SaveError, COUNTY_RECORDS, REALM_RECORDS};
+use l2_testkit::saves;
 
 #[test]
 fn the_block_table_accounts_for_a_save_exactly() {
@@ -152,4 +148,3 @@ fn the_player_table_names_every_realm_in_play_and_holds_no_connection() {
         );
     }
 }
-

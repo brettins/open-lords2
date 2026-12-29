@@ -1,7 +1,3 @@
-#![allow(unused_imports)]
-use super::*;
-use super::vectors::*;
-use super::ranges::*;
 use l2_net::{Canonical, Pcg32};
 
 #[test]
@@ -124,4 +120,3 @@ fn generators_compare_and_clone() {
     rng.next_u32();
     assert_eq!(rng, copy);
 }
-

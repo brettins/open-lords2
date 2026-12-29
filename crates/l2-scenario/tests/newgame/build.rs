@@ -1,10 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::comparison::*;
 use l2_formats::maps::{MapSet, Plane, PLANE_DIM, SLOT_LEN};
 use l2_kingdom::map::MAP_TILES;
 use l2_scenario::newgame::{self, MapError, NewGame};
-use l2_scenario::{CountyState, Scenario};
+use l2_scenario::Scenario;
 
 /// Running all 44 is `docs/plan.md`'s C26: a rule can
 /// be wrong at 45 of its 51 inputs and stay invisible behind a fixture that
@@ -219,4 +217,3 @@ fn many_fields_slot() -> Vec<u8> {
     }
     buf
 }
-

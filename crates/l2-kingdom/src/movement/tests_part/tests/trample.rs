@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::paths::*;
-use super::burning::*;
 use super::super::*;
 use crate::map::flags;
-use crate::unit::Unit;
 
 #[test]
 fn an_army_stops_when_its_fifteen_moves_are_spent() {
@@ -249,4 +245,3 @@ fn trampling_is_free_on_your_own_site_and_on_one_already_ruined() {
     let s = step(&mut m, &mut counties, &realms, &mut units, id).unwrap();
     assert_eq!(s.charged, 0, "there is nothing left to wreck");
 }
-

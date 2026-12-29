@@ -1,10 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::validation_tests::*;
-use super::*;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
 
 #[test]
 fn a_duplicate_in_any_series_is_an_error() {
@@ -113,5 +107,3 @@ fn assign_refuses_and_changes_nothing() {
     assert!(err(&out).contains("look like a numbered entry"), "{}", err(&out));
     assert!(tree.snapshot() == before, "--assign refused and still changed the tree");
 }
-
-

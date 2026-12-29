@@ -1,8 +1,5 @@
-#![allow(unused_imports)]
 use super::*;
-use super::migration::*;
-use super::tests_part::*;
-use crate::county::{ChangeReason, County, CHANGE_REASON_MIN_PCT, MAX_INFLOW_SOURCES};
+use crate::county::{ChangeReason, County, CHANGE_REASON_MIN_PCT};
 use crate::math::{pct, pct_of};
 use crate::tables::{Season, Tables};
 use l2_net::{Quirk, Quirks};
@@ -138,4 +135,3 @@ pub fn update_all(
         update_one(t, &mut counties[id], season, quirks);
     }
 }
-

@@ -1,12 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::economy::*;
-use super::counties::*;
-use super::wire::*;
 use l2_kingdom::county::County;
-use l2_kingdom::kingdom::Kingdom;
 use l2_kingdom::realm::Realm;
-use l2_kingdom::tables::{Season, Tables, Weather};
 use l2_kingdom::{Quirk, Quirks};
 
 
@@ -132,5 +126,3 @@ fn b53_an_ordinary_elimination_is_the_same_step_either_way() {
         }
     }
 }
-
-

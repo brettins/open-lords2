@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::ranges::*;
-use super::operations::*;
-use l2_net::{Canonical, Pcg32};
+use l2_net::Pcg32;
 
 /// `pcg32-demo.c` from `pcg-c-basic` calls `pcg32_srandom_r(&rng, 42u,
 /// 54u)` and prints six 32-bit values; the published output begins
@@ -84,4 +80,3 @@ fn below_one_is_always_zero_and_still_draws() {
 fn below_zero_panics() {
     Pcg32::from_seed(1).below(0);
 }
-

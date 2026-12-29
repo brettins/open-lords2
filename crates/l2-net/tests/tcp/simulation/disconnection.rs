@@ -1,16 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::loopback::*;
-use super::*;
-use super::transport::*;
-use std::io::Write;
-use std::net::{SocketAddr, TcpStream};
+use std::net::TcpStream;
 use std::time::{Duration, Instant};
-use common::{Order, ToySim};
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, Endpoint, Fixed, FrameReader, HaltReason,
-    Hello, Loopback, Message, Mismatch, PeerId, PlayerSlot, Session, SessionError, TcpTransport,
-    Tick, Transport, TransportError, MAX_FRAME, MAX_OUTBOX,
+    Advance, HaltReason, PeerId, PlayerSlot, TcpTransport,
+    Tick, Transport,
 };
 
 #[cfg_attr(target_os = "macos", ignore = "#318")]
@@ -92,4 +85,3 @@ fn a_host_that_stopped_listening_takes_no_stranger_and_keeps_its_peer() {
     assert_eq!(listener.peers(), vec![PeerId(0)], "the stranger was taken in");
     assert!(stranger.is_err(), "the closed port still answered");
 }
-

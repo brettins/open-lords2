@@ -1,17 +1,11 @@
-#![allow(unused_imports)]
 use super::*;
-use super::furnished_state::*;
-use super::campaign::*;
-use super::coverage::*;
-use super::header::*;
-use super::census_part::*;
-use l2_kingdom::county::{ChangeReason, MAX_COUNTIES};
-use l2_kingdom::realm::{Pair, MAX_REALMS};
+use l2_kingdom::county::MAX_COUNTIES;
+use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::save::{
-    checksum, decode, encode, ruleset_fingerprint, LoadError, HEADER_LEN, MAGIC, VERSION,
+    checksum, decode, encode,
 };
-use l2_kingdom::tables::{Tables, Weather, JOB_COUNT};
-use l2_kingdom::{Kingdom, Options};
+use l2_kingdom::tables::Tables;
+use l2_kingdom::Kingdom;
 
 #[test]
 fn an_empty_kingdom_round_trips() {
@@ -252,4 +246,3 @@ fn no_record_slot_is_silenced() {
 
 // The two tests below are the mechanism `docs/decisions.md` C30 asked for and
 // C39 delivered: the field list is *derived from the struct definitions*
-

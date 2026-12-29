@@ -1,14 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::wages::*;
-use super::castles::*;
-use super::ui::*;
 use crate::county::County;
 use crate::math::pct;
 use crate::realm::Realm;
-use crate::report::Message;
 use crate::tables::{Commodity, Tables, RESOURCE_LIMIT_UNLIMITED, WEAPON_TYPE_COUNT};
-use l2_net::{Quirk, Quirks};
 
 pub use crate::math::pct_of;
 
@@ -350,4 +344,3 @@ pub fn produce_with_share(
     county.industry[index].total = previous_total + made;
     county.industry[index].output = made;
 }
-

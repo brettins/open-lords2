@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::migration::*;
 use super::super::*;
 
 /// **Corrected.** This table read "owned (4 counties)" and "unowned (10
@@ -261,5 +259,3 @@ fn the_army_field_is_cleared_every_season() {
     update_one(T, &mut c, Season::Spring, Q);
     assert_eq!(c.army, 0);
 }
-
-

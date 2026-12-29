@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::orders::*;
 use super::super::*;
 use crate::unit::Unit;
 
@@ -77,4 +75,3 @@ fn a_besieger_with_no_men_never_reports_its_engines_ready() {
     assert!(!build_tick(&mut units, army));
     assert_eq!(units.get(army).unwrap().siege_seasons_left, 1, "unchanged, not zeroed");
 }
-

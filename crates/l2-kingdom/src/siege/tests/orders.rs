@@ -1,6 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::phase::*;
 use super::super::*;
 use crate::unit::Unit;
 
@@ -204,4 +202,3 @@ fn the_late_ram_needs_a_big_castle_and_a_late_season() {
     prepare(T, &counties, &realms, &mut units, c, 3);
     assert_eq!(units.get(c).unwrap().engines[2].ordered, 1);
 }
-

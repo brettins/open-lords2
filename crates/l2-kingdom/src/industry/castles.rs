@@ -1,13 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::production::*;
-use super::wages::*;
-use super::ui::*;
 use crate::county::County;
-use crate::math::pct;
 use crate::realm::Realm;
 use crate::report::Message;
-use crate::tables::{Commodity, Tables, RESOURCE_LIMIT_UNLIMITED, WEAPON_TYPE_COUNT};
+use crate::tables::{Commodity, Tables, WEAPON_TYPE_COUNT};
 use l2_net::{Quirk, Quirks};
 
 
@@ -281,4 +276,3 @@ pub fn castle_seasons_left(t: &Tables, county: &County) -> i32 {
     }
     crate::math::div_ceil(county.castle_work_left, workers)
 }
-

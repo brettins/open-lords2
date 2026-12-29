@@ -1,7 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::rounding_and_conversions::*;
-use super::math_functions::*;
 use l2_net::Fixed;
 
 #[test]
@@ -127,4 +124,3 @@ fn scale_int_saturates() {
     assert_eq!(Fixed::MAX.scale_int(2), Fixed::MAX);
     assert_eq!(Fixed::MAX.scale_int(-2), Fixed::MIN);
 }
-

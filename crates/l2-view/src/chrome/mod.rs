@@ -8,7 +8,7 @@ mod minimap;
 pub use minimap::*;
 mod chrome;
 
-use l2_formats::{DecodedFrame, Palette};
+use l2_formats::Palette;
 
 #[cfg(test)]
 use crate::canvas::Canvas;
@@ -449,4 +449,3 @@ mod tests {
         assert!(!minimap_hit_area().contains(MINIMAP_HIT_X + MINIMAP_DIM, MINIMAP_HIT_Y));
     }
 }
-

@@ -1,11 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::actions::*;
-use super::calculator::*;
 use crate::county::County;
 use crate::math::clamp;
-use crate::tables::Tables;
-use l2_net::{Quirk, Quirks};
 
 ///.
 pub fn decay_levy_surcharge(county: &mut County) {
@@ -50,4 +45,3 @@ pub fn update(county: &mut County, owner_is_human: bool, turn_count: u32) {
         county.happiness_sum / turn_count as i32
     };
 }
-

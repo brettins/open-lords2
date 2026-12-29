@@ -1,14 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::helpers::*;
-use super::reproduction::*;
-use super::population_and_labour::*;
-use super::simulation::*;
-use l2_formats::save::Save;
-use l2_kingdom::county::County;
-use l2_kingdom::phase::SEASON_PIPELINE;
-use l2_kingdom::tables::{health_band, Season, Tables, Weather};
-use l2_scenario::{Scenario, STARTING_HEALTH_METER};
+use l2_kingdom::tables::Tables;
+use l2_scenario::Scenario;
 
 /// * **The save does record what the season started with.** `Grain_SeasonTick`
 ///   (`0x0044C8AE`) opens `+0x228 = grain; grain -= eaten;` and
@@ -142,4 +134,3 @@ fn the_ration_preview_reproduces_every_stored_food_field() {
         "two levels, not one case fourteen times"
     );
 }
-

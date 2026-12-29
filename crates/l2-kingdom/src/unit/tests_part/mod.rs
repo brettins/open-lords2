@@ -1,12 +1,10 @@
-#![allow(unused_imports)]
+#[cfg(test)]
 use super::*;
 
-use army::*;
+#[cfg(test)]
 use crate::county::{County, MAX_COUNTIES};
+#[cfg(test)]
 use crate::realm::{Realm, MAX_REALMS};
-use crate::tables::Tables;
 
 #[cfg(test)]
 mod tests;
-
-

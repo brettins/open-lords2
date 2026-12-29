@@ -1,13 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::session_lifecycle::*;
-use super::*;
-use super::flow_tests::*;
-use super::divergence_tests::*;
-use common::{Order, ToySim};
+use common::ToySim;
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, Endpoint, FrameReader, HaltReason, Loopback,
-    Message, PeerId, PlayerSlot, Fixed, Session, SessionError, Tick, Transport,
+    Config, PlayerSlot, Session, SessionError, Tick,
 };
 
 

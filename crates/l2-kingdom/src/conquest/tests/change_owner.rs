@@ -1,10 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::capture_rules::*;
-use super::defence::*;
 use super::super::*;
 use crate::explore::Explored;
-use crate::map::{CampaignMap, MAP_DIM, MAP_TILES};
+use crate::map::CampaignMap;
 use crate::unit::Unit;
 
 #[test]

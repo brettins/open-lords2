@@ -1,13 +1,10 @@
-#![allow(unused_imports)]
-use super::*;
-use super::split_part::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::map::{flags, CampaignMap};
+use crate::map::CampaignMap;
 use crate::mercenary::MercenaryBands;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
 use crate::unit::{
-    ArmyNames, Mercenaries, TroopType, Unit, UnitKind, Units, MAX_UNIT_ID, TROOP_TYPES,
+    ArmyNames, Unit, UnitKind, Units, MAX_UNIT_ID,
 };
 
 
@@ -84,4 +81,3 @@ pub fn disband(
 pub fn has_room(units: &Units) -> bool {
     units.free_slot().is_some_and(|s| s <= MAX_UNIT_ID)
 }
-

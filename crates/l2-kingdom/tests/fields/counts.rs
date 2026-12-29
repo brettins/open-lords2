@@ -1,10 +1,4 @@
-#![allow(unused_imports)]
-use super::*;
-use super::painting::*;
-use super::herd_vis::*;
-use super::economy::*;
-use l2_kingdom::field::FieldType;
-use l2_kingdom::{Kingdom, MAX_FIELDS};
+use l2_kingdom::MAX_FIELDS;
 use l2_scenario::Scenario;
 use l2_testkit::england;
 
@@ -63,4 +57,3 @@ fn every_field_tile_lies_in_its_own_county_and_belongs_to_nobody_else() {
         }
     }
 }
-

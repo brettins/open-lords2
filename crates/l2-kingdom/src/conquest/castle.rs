@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 use super::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::map::CampaignMap;

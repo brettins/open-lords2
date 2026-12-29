@@ -1,16 +1,8 @@
-#![allow(unused_imports)]
-
 mod dispositions;
-pub use dispositions::*;
 mod switches;
-pub use switches::*;
 
-use super::*;
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use Disposition::{Retracted, Switchable, Unswitchable, Unwired};
-use Home::{Behavioural, Presentation};
 
 fn presentation_rows(root: &Path) -> usize {
     presentation(root).0.len()
@@ -166,4 +158,3 @@ fn presentation(root: &Path) -> (Vec<(String, String)>, Vec<String>) {
 
     (rows, fields)
 }
-

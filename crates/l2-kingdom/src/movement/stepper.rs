@@ -1,11 +1,8 @@
-#![allow(unused_imports)]
 use super::*;
-use super::pathfinding::*;
-use super::tests_part::*;
 use crate::county::{County, MAX_COUNTIES};
-use crate::map::{coords, dwelling_frame, index, terrain, CampaignMap, CostMap, MAP_DIM, MAP_TILES};
+use crate::map::{dwelling_frame, index, terrain, CampaignMap, CostMap};
 use crate::realm::{Realm, MAX_REALMS};
-use crate::unit::{UnitKind, Units, MAX_PATH};
+use crate::unit::{UnitKind, Units};
 
 /// `Move_FloodFill` + `Move_ExtractPath` on a fresh cost map, without `Unit_OrderMove`
 /// (`0x004A98FE`)'s `Siege_Break` and `+0x152`: the tests' door to a walk. [D] C311: the order is
@@ -464,4 +461,3 @@ fn trample(
     }
     (crate::tables::STEP_COST_TRAMPLE, Some((tile_county, record)))
 }
-

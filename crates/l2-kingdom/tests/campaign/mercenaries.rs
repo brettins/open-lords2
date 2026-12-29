@@ -1,17 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::starvation::*;
-use super::mines::*;
-use super::conquest_part::*;
-use super::persistence::*;
-use l2_kingdom::conquest;
-use l2_kingdom::county::MAX_COUNTIES;
-use l2_kingdom::map::{flags, CampaignMap, MAP_DIM, MAP_TILES};
-use l2_kingdom::movement::Routing;
 use l2_kingdom::phase::Pass;
 use l2_kingdom::report::Message;
-use l2_kingdom::unit::{Unit, UnitKind, Units};
-use l2_kingdom::{Kingdom, MercenaryBands, Options, TroopType};
+use l2_kingdom::{Kingdom, TroopType};
 
 #[test]
 fn a_season_returns_every_units_movement_and_walks_the_bands() {

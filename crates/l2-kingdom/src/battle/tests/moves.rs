@@ -1,9 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::resolve::*;
-use super::retreat::*;
 use super::super::*;
-use crate::unit::{TroopType, UnitKind};
+use crate::unit::TroopType;
 
 #[test]
 fn the_move_charge_is_asymmetric_and_the_ai_is_the_one_that_pays() {
@@ -144,4 +141,3 @@ fn a_withdrawing_army_needs_a_hundred_men_to_walk_off_with_fifty() {
         }
     }
 }
-

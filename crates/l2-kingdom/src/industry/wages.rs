@@ -1,14 +1,7 @@
-#![allow(unused_imports)]
 use super::*;
-use super::production::*;
-use super::castles::*;
-use super::ui::*;
-use crate::county::County;
-use crate::math::pct;
 use crate::realm::Realm;
 use crate::report::Message;
-use crate::tables::{Commodity, Tables, RESOURCE_LIMIT_UNLIMITED, WEAPON_TYPE_COUNT};
-use l2_net::{Quirk, Quirks};
+use crate::tables::Tables;
 
 /// `Wages_PayAll` (`0x004ACBD4`) sums [`Realm::wage_for_unit`] over a realm's
 /// units.
@@ -64,4 +57,3 @@ pub fn pay(
     out.push(Message::Bankrupt { realm: id, stage: realm.bankrupt_stage, action });
     action
 }
-

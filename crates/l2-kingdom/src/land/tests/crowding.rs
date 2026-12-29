@@ -1,8 +1,4 @@
-#![allow(unused_imports)]
 use super::*;
-use super::fertility_tests::*;
-use super::grain_tests::*;
-use super::herd_tests::*;
 use super::super::*;
 
 /// `FUN_0044D913`, over the whole density domain — `docs/kingdom.md` §13.1.
@@ -166,4 +162,3 @@ fn a_factor_is_an_exact_ratio_rather_than_a_rounded_percentage() {
     assert_eq!(Factor(1, 4).apply(7), 1);
     assert_eq!(Factor::NONE.apply(12345), 12345);
 }
-

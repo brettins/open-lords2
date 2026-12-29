@@ -1,14 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use super::b12_b15_quirks::*;
-use super::*;
-use super::economy::*;
-use super::victory::*;
-use super::wire::*;
 use l2_kingdom::county::County;
-use l2_kingdom::kingdom::Kingdom;
-use l2_kingdom::realm::Realm;
-use l2_kingdom::tables::{Season, Tables, Weather};
+use l2_kingdom::tables::Season;
 use l2_kingdom::{Quirk, Quirks};
 
 #[test]
@@ -140,5 +132,3 @@ fn b17_the_rest_of_the_ai_ladder_is_identical_either_way() {
         }
     }
 }
-
-

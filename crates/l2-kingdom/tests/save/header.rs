@@ -1,17 +1,9 @@
-#![allow(unused_imports)]
 use super::*;
-use super::furnished_state::*;
-use super::campaign::*;
-use super::round_trips::*;
-use super::coverage::*;
-use super::census_part::*;
-use l2_kingdom::county::{ChangeReason, MAX_COUNTIES};
-use l2_kingdom::realm::{Pair, MAX_REALMS};
 use l2_kingdom::save::{
-    checksum, decode, encode, ruleset_fingerprint, LoadError, HEADER_LEN, MAGIC, VERSION,
+    decode, encode, ruleset_fingerprint, LoadError, HEADER_LEN, MAGIC, VERSION,
 };
-use l2_kingdom::tables::{Tables, Weather, JOB_COUNT};
-use l2_kingdom::{Kingdom, Options};
+use l2_kingdom::tables::Tables;
+use l2_kingdom::Kingdom;
 
 #[test]
 fn the_header_is_a_magic_a_version_a_fingerprint_and_a_length() {
@@ -188,5 +180,3 @@ fn trailing_bytes_are_refused() {
         Err(LoadError::TruncatedBody { .. })
     ));
 }
-
-
