@@ -12742,8 +12742,8 @@ the campaign's. The waiting box (C260) followed in C359. Tests: `net_game/leave_
 **C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
 every name on one line: with two default names it was 275 pixels on a parchment with 256, and with four long ones it ran
 over the side panel in a real five-player game. `[D]` The box now
-says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices, in the side panel's
-plain face (`Fntl2_9.pl8`, `g_fontSmall`), as the maintainer asked. The maintainer found
+says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices, in a plainer
+face, as the maintainer asked: the side panel's (`Fntl2_9.pl8`, `g_fontSmall`). The maintainer found
 the sentences needless (what happened, how to come back, what the host may do); C262's *"Nothing has arrived from Matilda for
 a few seconds."* was one. `screens/choice_box.rs` draws both boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
 
