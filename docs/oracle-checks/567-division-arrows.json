@@ -1,0 +1,6 @@
+{ "reviewed": "0d0670ad7f8910c376772a6403450d7712323d1b",
+  "date": "2026-12-29",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/divide/screen.rs", "line": 88, "address": "0x00437D65", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/divide/screen.rs", "line": 88, "address": "0x00437E9E", "verdict": "match", "note": "" }
+  ] }

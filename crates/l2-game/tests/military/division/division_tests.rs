@@ -33,7 +33,7 @@ fn a_double_click_on_a_divide_stepper_steps_once_more_and_does_not_hold() {
     m.push(ScreenId::Divide(id));
     tick(&mut m, &mut g, &a);
 
-    let at = on(divide::parent_button(0));
+    let at = on(divide::daughter_button(0));
     for _ in 0..55 {
         click(&mut m, &mut g, &a, at);
         send(&mut m, &mut g, &a, Event::Release { x: at.0, y: at.1 });
@@ -46,7 +46,7 @@ fn a_double_click_on_a_divide_stepper_steps_once_more_and_does_not_hold() {
 
     assert_eq!(g.kingdom.campaign.units.len(), 2, "the split went through");
     let daughter = g.kingdom.campaign.units.iter().map(|(_, u)| u.men).min().unwrap();
-    // Ablation: SplitScreen_ToParent 0x00437D65 moves one man per call; ten per press moves all 300.
+    // Ablation: SplitScreen_ToDaughter 0x00437E9E moves one man per call; ten per press moves all 300.
     assert_eq!(daughter, 56, "55 presses and a double click, one man each, and no repeat");
 }
 
@@ -60,7 +60,7 @@ fn the_division_screen_splits_an_army_in_two_and_both_halves_pay_five_moves() {
     tick(&mut m, &mut g, &a);
 
     for _ in 0..120 {
-        click(&mut m, &mut g, &a, on(divide::parent_button(0)));
+        click(&mut m, &mut g, &a, on(divide::daughter_button(0)));
     }
     press_and_wait(&mut m, &mut g, &a, on(divide::SPLIT_TICK));
 
@@ -94,7 +94,7 @@ fn a_split_that_would_leave_fewer_than_fifty_a_side_is_refused_and_the_screen_cl
     tick(&mut m, &mut g, &a);
 
     for _ in 0..3 {
-        click(&mut m, &mut g, &a, on(divide::parent_button(0)));
+        click(&mut m, &mut g, &a, on(divide::daughter_button(0)));
     }
     press_and_wait(&mut m, &mut g, &a, on(divide::SPLIT_TICK));
     // Army_SplitConfirm 00430000.c:4318 closes on every path; 0x94 is queued.
@@ -272,7 +272,7 @@ fn a_split_into_a_castle_may_send_fewer_than_fifty() {
     click(&mut m, &mut g, &a, (yes.0 + side / 2, yes.1 + side / 2));
     assert_eq!(m.top_id(), Some(ScreenId::DivideCastle(id, 1, here)), "DAT_0053F080, DAT_00568D98");
     tick(&mut m, &mut g, &a);
-    let at = on(divide::parent_button(0));
+    let at = on(divide::daughter_button(0));
     click(&mut m, &mut g, &a, at);
     send(&mut m, &mut g, &a, Event::Release { x: at.0, y: at.1 });
     press_and_wait(&mut m, &mut g, &a, on(divide::SPLIT_TICK));
