@@ -107,26 +107,38 @@ fn a_realm_with_nothing_in_stock_makes_no_weapons_and_owes_nothing() {
     assert_eq!(r.iron, 0, "and no negative stockpile");
 }
 
+/// `Industry_Produce` (`0x0044EA92`), 00440000.c:9606-9615 [V]: the count's end does not write
+/// `+0x297`. Ablation: `enabled = true` put back at the count's end in `produce_with_share`.
 #[test]
-fn a_disabled_industry_counts_down_and_then_returns() {
+fn a_disabled_industry_counts_down_and_returns_as_it_was_switched() {
+    let iron = Commodity::Iron.index();
+    for enabled in [true, false] {
+        let mut c = advanced_county(400);
+        c.industry[iron].disabled_seasons = 2;
+        c.industry[iron].total = 500;
+        c.industry[iron].enabled = enabled;
+        let mut r = Realm::new();
+
+        for left in [1, 0] {
+            produce(T, &mut c, &mut r, Commodity::Iron, true);
+            assert_eq!((r.iron, c.industry[iron].total), (0, 0), "the total is forgotten");
+            assert_eq!((c.industry[iron].disabled_seasons, c.industry[iron].enabled), (left, enabled));
+        }
+        produce(T, &mut c, &mut r, Commodity::Iron, true);
+        assert_eq!(r.iron > 0, enabled, "enabled {enabled}");
+    }
+}
+
+/// `Industry_Produce` (`0x0044EA92`), 00440000.c:9567,9571 [V]. Ablation: `output = 0` in the
+/// owner arm of `produce_with_share`.
+#[test]
+fn an_unowned_county_produces_nothing_and_its_last_output_is_forgotten() {
     let mut c = advanced_county(400);
-    c.industry[Commodity::Iron.index()].disabled_seasons = 2;
-    c.industry[Commodity::Iron.index()].total = 500;
-    c.industry[Commodity::Iron.index()].enabled = false;
+    c.owner = 0;
+    (c.industry[1].total, c.industry[1].output) = (500, 20);
     let mut r = Realm::new();
-
     produce(T, &mut c, &mut r, Commodity::Iron, true);
-    assert_eq!(r.iron, 0);
-    assert_eq!(c.industry[Commodity::Iron.index()].total, 0, "the total is forgotten");
-    assert_eq!(c.industry[Commodity::Iron.index()].disabled_seasons, 1);
-    assert!(!c.industry[Commodity::Iron.index()].enabled);
-
-    produce(T, &mut c, &mut r, Commodity::Iron, true);
-    assert_eq!(c.industry[Commodity::Iron.index()].disabled_seasons, 0);
-    assert!(c.industry[Commodity::Iron.index()].enabled, "reinstated");
-
-    produce(T, &mut c, &mut r, Commodity::Iron, true);
-    assert!(r.iron > 0, "and producing again");
+    assert_eq!((r.iron, c.industry[1].total, c.industry[1].output), (0, 500, 0));
 }
 
 #[test]

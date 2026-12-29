@@ -157,6 +157,7 @@ impl Scenario {
                 castle_wood_owed,
                 castle_wood_total,
                 siege_scars,
+                castle_ruins,
                 crop,
                 pasture_cursor,
                 blight_cursor,
@@ -231,6 +232,7 @@ impl Scenario {
             c.castle_wood_owed = *castle_wood_owed;
             c.castle_wood_total = *castle_wood_total;
             c.siege_scars = *siege_scars;
+            c.castle_ruins = castle_ruins.clone();
             c.crop = *crop;
             c.pasture_cursor = *pasture_cursor;
             c.blight_cursor = *blight_cursor;

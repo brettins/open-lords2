@@ -1,0 +1,18 @@
+{ "reviewed": "3e484416bee3ce200edbecc201e935c6c0e58f2e",
+  "date": "2026-12-28",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/trade/engine.rs", "line": 97,
+      "address": "0x004284CE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/trade/engine.rs", "line": 112,
+      "address": "0x004284CE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/industry/castles.rs", "line": 149,
+      "address": "0x00450CCD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/ai_farm/market.rs", "line": 138,
+      "address": "0x004A4A3F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/ai_farm/market.rs", "line": 172,
+      "address": "0x004A4C41", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/ai_farm/market.rs", "line": 232,
+      "address": "0x004A4B12", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/ai_farm/market.rs", "line": 273,
+      "address": "0x0049E39B", "verdict": "match", "note": "" }
+  ] }

@@ -29,14 +29,14 @@ fn stock(county: &County, good: Good) -> i32 {
 pub fn run_buys(
     style: FarmStyle,
     id: usize,
-    county: &mut County,
+    counties: &mut [County],
     map: &mut CampaignMap,
     market: &mut dyn Market,
 ) -> i32 {
     let mut bought = 0;
     for line in style.buys() {
-        if stock(county, line.good) < line.floor
-            && market.buy(id, county, map, line.lot, line.good)
+        if stock(&counties[id], line.good) < line.floor
+            && market.buy(id, counties, map, line.lot, line.good)
         {
             bought += 1;
         }

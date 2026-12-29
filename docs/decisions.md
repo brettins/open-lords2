@@ -10037,7 +10037,7 @@ Three of them are now built — `Sidebar_Button` hotspot 1's mercenary offer
 `Panel_OpenPopulation`'s health line (`FUN_004B3768`), and the map information panel's
 sentence about whatever it opened on (`FUN_004B37BC`, both openers of screen `0x04`).
 `reproduced` 86 → **89** of 143; `blocked` 23 → **19**; the non-voice files this engine can
-reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771.
+reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34`; 57 since a skirmish's `battle5.wav`, C366; `voice_and_audio_metrics.rs`), and the install total this engine can reach, 678 → **703** of 771 (704 since C366).
 
 **Three things the reading found that building would not have.**
 
@@ -10050,8 +10050,7 @@ reach, 30 → **55** (56 since the front end's `S011_01` greeting, `FUN_00497A34
   _05, …` — entries 3 and 4 are the *same file*. `healthBand` is `0 ..= 4`, so a
   `format!("S020_{:02}", band + 1)` would have spoken `S020_05.wav` — a file that ships —
   for the healthiest county in the game, and nothing would have gone red. It follows that
-  **`S020_05.wav` is named in the binary and unreachable in play**, `battle5.wav`'s
-  situation. `S246`'s table is out of order too (`_02, _04, _03, _01`). Every table here is
+  **`S020_05.wav` is named in the binary and unreachable in play**. `S246`'s table is out of order too (`_02, _04, _03, _01`). Every table here is
   transcribed from `.data`.
 * **The eighth thunk has no caller, and that is a finding about the original.**
   `FUN_004B39E8` plays the degraded castle's three lines, `S075_02`/`_03`/`_04`, all of
@@ -12717,8 +12716,8 @@ install (`Game::owners`, save `VERSION` 11); each install makes a 16-byte id onc
 in `prefs.ini` (`net::InstallId`). Data only: the id is not on the wire, so a save names the
 host's realm alone; a network save loaded by one player gives every other human realm to the
 computer. (4) In game: no New Game, no Load; Quit is *Leave game* for a joiner and *End game for
-all* for the host (the menu plate is the original's 192 px; the box says "for everyone"), one
-box on `ExitConfirm_Draw`'s geometry (`0x00414790`, whose group 48 no caller reaches); the
+all* for the host (the menu plate is the original's 192 px; the box says who it ends for), one
+box on `ExitConfirm_Draw`'s geometry (`0x00414790`, whose group 48 no caller reaches; its layout is now C345); the
 host's offers *Save, then end the game*. Its yes is `Live::leave`, the existing API, and the
 title page: the other seat stops as C240 says. Escape in a network game opens the same box.
 Advanced farming no longer changes in game under lockstep: the host chose it in setup.
@@ -12730,6 +12729,15 @@ Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_
 `leave_game_closes_the_joiners_session_and_the_computer_takes_its_realm`,
 `end_game_for_everyone_stops_the_joiner` (TCP); `menubar::net_tests`, `saves::tests`,
 `saveload::tests`, `net::install::tests`, `prefs::tests`, `save::tests`.
+
+**C345 — The network leave box is laid out as the diplomacy menu. Ours.** (#495) The original asks a yes/no question in
+`Screen_ConfirmBox` (`0x0040CCFA`) with two gauntlets (`g_confirmWidgets` `0x004DD310`). `[V]` A list of choices in play is
+`Diplo_DrawScreen` (`0x00416CF3`): a name in the heading face, and in one inset a label and an arrow (`System.pl8` frame 64)
+every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414790`), which has no known caller, and its text
+and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
+besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), the chosen row in red for the
+arrow keys, and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
+the campaign's. The waiting box (C260) keeps the old frame. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**
 Built 2026-10-12, off by default, F9 to swap (see the end). The owner, 2026-10-12, after mockups on `agent/mp-lobby-page8`
@@ -13148,8 +13156,15 @@ every other box over the map; the maintainer chose that. `[V]` as `screens/job/m
 `g_unitWalkFrames` (`0x004D6A78`) has sixteen entries and `g_troopStrengthWeight` eleven, at `0x004D4B98`, not `0x004D6A18` `[V]`.
 `Screen_BattleMasterRatings` (`0x00421707`) draws `g_playerNames` `[V]`; an unnamed lord there now reads `L2.eng` group 7, not `REALM n`, by our own fallback (C189) `[D]`. The offence amounts and the merchant walk-through guard were equal and now have one owner each.
 The corner OK is three `Ui_OkButton` calls in three painters (`0x0041593B`, `0x00415FB7`, `0x00419789`), so three facts; each constant names its own.
-Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, whose files #475 changes.
+Left: #147's l2-sim and l2-view rows; `Grain_Sow` and `County_FindFreeRoadTile`, since merged in C341.
 Tests: `math::tests`, `maps::tests`, `diplomacy/tests/tests/allies.rs`, `screens_county/panels/rations.rs`, `screens_battle.rs`, each ablated.
+
+**C341 — One free-tile search and one grain sowing (#147).**
+`Map_FindFreeRoadTileNear` (`0x0046CFBD`) walks its box row by row from the north-west corner, y outside x (`00460000.c:7889`-`7901`) `[V]`; that settles the scan order the merchant's copy marked `[I]`.
+Our three copies (the levy's, the merchant's, the split's) already walked it that way, so no tile chosen changes. `free_tile.rs` is the one copy.
+`Grain_Sow` (`0x0044CFE1`): `sacks_per_field` was its first loop alone, and only tests called it. Its tests now read `sow_seed`, so a store of 5 sacks over 6 fields sows 5 with the shortfall flag set, not 0 `[V]`.
+Left: `Unit_Spawn` (`0x0046E1B0`) refuses a tile with any of `flags & 0xFC` `[V]`, and of our spawns only `create_army` tests it (C47). No road tile on the 44 shipped maps (13,431 of them) carries such a bit when the map loads `[V]`, so only a custom map could show it `[I]`.
+Tests: `free_tile::tests`, `land/tests/fertility_tests.rs`, each ablated.
 
 **C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
 #163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and
@@ -13326,15 +13341,28 @@ Tests: `units_tick/tests/tests/recount.rs`, `seam/battle.rs` and `defence_sweep.
 `Melee_AdjacentEnemyDir` (`0x004972F9`, `00490000.c:2959-2966`) looks at the eight cells round a man in facing order. It wants an enemy by owner on a cell of the man's own height, answers nobody for a man on the outermost row or column, and tests no troop type `[V]`. Ours tested neither height nor edge, passed over siege engines, and looked in the order of `Melee_FindAdjacentEnemy` (`0x00494E3F`), whose caller is a state nothing is seen to set `[I]` (`docs/bugs.md` D44). `enemies_beside` is now the one scan, for men, engines and pots.
 A duel still starts one level up or down, when the man's own way leads onto the enemy's cell (`Cell_TryEnter`, `0x00490A44`) `[V]`.
 A man rarely gets beside an engine `[I]`: its eight cells carry `0x80`, which no man may enter (`00490000.c:286`) `[V]`. In 72 of our sieges, swordsmen sent at one to three rams came within two cells of a ram every time and never beside one, both before and after this change.
-`[D]`: an idle man, a man just ordered (#492) and an archer in range of his target (#527) still meet an enemy man beside them, and an enemy already fighting has his duel started over, where the original leaves him to it (`00480000.c:6489`, #527); a dying man is passed over; a pot has its own check, after the men; an engine looks for nobody, and an archer still closing on his target, or whose target is gone, looks for no engine. The idle man, the man just ordered and the archer in range leave an engine alone, as in the original `[V]`.
+`[D]`: an idle man and an archer in range of his target who was not just ordered (#527) still meet an enemy man beside them, and an enemy already fighting has his duel started over, where the original leaves him to it (`00480000.c:6489`, #527); a dying man is passed over; a pot has its own check, after the men; an engine looks for nobody, and an archer still closing on his target, or whose target is gone, looks for no engine. The idle man, the man just ordered (who meets nobody, #492) and the archer in range leave an engine alone, as in the original `[V]`.
 Under Modern controls `keep_men_on_the_flag` leaves a man to his duel when his live opponent is beside him at any height `[I]` ours: with the height test in, a duel across one level would have read as one whose opponent had gone.
 Castles taken, before and after. The AI attacking, 60 army sizes a row: levels 1 and 2 with catapults, all 60 each time; level 3 with catapults 57 and 57, with a tower 59 and 59; level 4 with catapults 53 and 53, with a tower 50 and 50. A player's army sent at the flag, levels 0 to 2, each control scheme, 30 sizes each: all taken before and after, except Classic at level 2, 26 and 27. One Modern order at the level 0 flag, 40 armies without a ram and 40 with one: 80 fell before, 79 after.
 Tests: `runner/movement/tests_notice.rs`, `runner/modern_castle_tests.rs`, each ablated.
 
 **C350 — A delivered cart lays a pasture and deals the county's jobs at once (#507).**
 `Transport_Deliver` (`0x004296B5`, `00420000.c:3546-3557`) adds the cargo, calls `County_EnsurePasture` (`0x0046921D`) when the county now has any cattle, then runs `Herd_UpdateCrowding`, `Ration_Apply`, `County_RefreshEstimates`, `Labour_Allocate`, `Ration_Apply` and `County_RefreshEstimates`, and frees the cart `[V]`. Ours stopped at the crowding. The test before the pasture reads the county's herd, not the cargo, so a cart of grain also lays one for a herd with no pasture `[V]`.
-`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; our `trade::settle_county` runs `land::herd_preview` in place of `County_RefreshEstimates`, so it does not write how many people each job can use: #521.
+`labour::settle` is the run from the crowding to the last estimate. `Merchant_Trade` (`0x004284CE`, `:3171-3176`) ends in the same six calls `[V]`; ours: C360.
 Tests: `units_tick/tests/tests/delivery.rs`, each ablated.
+
+**C360 — A merchant's trade deals the county's jobs at once, and an AI's or unowned county's first cattle lay a pasture (#521).**
+`Merchant_Trade` (`0x004284CE`, `00420000.c:3168-3176`) calls `County_EnsurePasture` (`0x0046921D`) when cattle are bought, then the six calls of `labour::settle`, for every good and both directions `[V]`. Ours ran `land::herd_preview` in place of `County_RefreshEstimates` (`0x004485A5`), so `Labour_Allocate` dealt by the ceilings from before the trade and a first herd got no dairy maids.
+`Ai_BuyGood` (`0x004A4B12`), `Ai_SellGood` (`0x004A4A3F`) and `Ai_BuyGoodDownTo` (`0x004A4C41`) all end in `Merchant_Trade` `[V]`. Our `CountyStall` repeats `Merchant_Trade`'s store and money lines; its cattle purchase had skipped `County_EnsurePasture`. `CountyStall` passes every county to `labour::settle`: a blacksmith's ceiling depends on his realm's other counties (`Industry_WeaponShares`, `0x0044F15B`).
+`Castle_DeliverMaterials` (`0x00450CCD`, `00420000.c:3167`), which comes before the pasture, is C363. Left alone `[V]`: the AI farm styles' closing estimates read the realm's stores from before its trades (#541).
+Tests: `trade/first_herd_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
+
+**C363 — A merchant's trade sends a castle its owed wood and stone at once (#540).**
+`Merchant_Trade` (`0x004284CE`) calls `Castle_DeliverMaterials` (`0x00450CCD`) at `0x00428BB5`, past every branch on the good and the direction and before the pasture and the job deal, so a sale or a barrel of ale sends the realm's wood and stone too `[V]`. The county's owner pays, not the trader `[V]`. Ours ran it only in `Castle_BuildTick` (`0x004508DE`), so the stone that completed a bill found no builders, and that season's work was lost `[V]`.
+`Readme.txt` says stone and wood are allocated "at the end of a season (not immediately)". `Lords2.exe` makes the call, so the code is followed; no run of the original has been watched.
+`Ai_TradeForCounty` (`0x0049E39B`) reads the realm's stock again before each good `[V]`. Ours read all three before the first: a sale of wood can send the stone to the castle.
+`trade::close` ends `trade`, `sell_good`, `buy_good_down_to` and `buy`.
+Tests: `trade/castle_tests.rs` and `ai_farm/tests/tests/stalls.rs`, each ablated.
 
 **C347 — A peasant mob under 30 men leaves the map (#499).**
 `PeasantMob_Tick` (`0x00465486`) opens with `if (menTotal < 0x1E)` and frees the mob with `Unit_Free` (`0x0046F0A9`), standing or walking; `Army_Tick` (`0x0046521F`) has no such test `[V]`. Ours carried the 30 in `mob_destroyed_below_men` and never read it. `Kingdom::tick_units` now tests it before the unit moves, and recounts the county troops as `0x0046F0A9` does. A revolt takes 30% of the county (`County_RaiseRevolt`, `0x004AC185`), so one in a county of fewer than 100 people leaves no mob.
@@ -13417,7 +13445,7 @@ Tests: `l2-sim/tests/castle_layout/skirmish_tests.rs`, `l2-game/tests/setup/skir
 `FUN_0042B9C4` (`0x0042B9C4`) builds the field when the page opens and on each new category, row or file. Go builds it again (`Battle_Start` `0x004778A0`, `00470000.c:3148-3157`), from the next random numbers: the same map with other grass `[V]`. Ours builds both through `SetupScreen::raise_field` from one seed, so the picture and the battle match to the cell `[D]`.
 The swap (`FUN_0043DD83`) and the handicap (`FUN_0043DAF3`) do not build it `[V]`. Our field's seed is the category and the row alone `[D]`.
 `FUN_00434174` (`0x00434174`, `00430000.c:1391-1398`) builds a picked file's field and neither loads its sheets nor clears `g_battleIsSiege`. After the castles the original's picture keeps the castle's sheets, and Go opens the castle of that row and not the file `[V]`. Ours shows and fights the file, since that is what was picked `[D]`; `docs/bugs.md` N500.
-`Battlefield_BuildCastle` ends in `Siege_RestoreCastleDamage` (`00470000.c:5344`). When the last campaign battle's county has a damaged castle, `FUN_004AEA70` (`0x004AEA70`) lays that county's cells from `castles.dat` over the field `[V]`, so a skirmish castle can show and be fought in another castle's ruins. Ours restores the scores at Go and not the cells, there or in the picture `[D]`.
+`Battlefield_BuildCastle` ends in `Siege_RestoreCastleDamage` (`00470000.c:5344`). When the last campaign battle's county has a damaged castle, `Castle_LoadRuins` (`0x004AEA70`) lays that county's cells from `castles.dat` over the field `[V]`, so a skirmish castle can show and be fought in another castle's ruins. Ours restores the scores at Go and not the cells, there or in the picture `[D]`.
 The multiplayer page 11 draws the picture too (`FUN_00420630`, `0x00420630`, `:160`) `[V]`. Ours has the lobby in that page's place and draws none `[D]`.
 Tests: `l2-game/tests/setup/skirmish_field_tests.rs`, each ablated.
 
@@ -13454,10 +13482,14 @@ It also answers 150 for a cell beside the man (`00470000.c:1052-1054`) `[V]`. An
 `BattleMan_Step` (`0x0048F1DD`) asks `Melee_AdjacentEnemyDir` before it sees that a man has arrived (`00480000.c:6416-6430`, `:6601`) `[V]`, so a man who arrives beside a pot of oil strikes it. A man already idle does not: `BattleMan_StateIdle` (`0x004832EA`) never calls the step `[V]`. We carry no walking state, so idle is read as on his target, no crossing just ended and no route `[I]`.
 `BattleMan_StateCloseToAttack` (`0x00484BF9`, `00480000.c:1999-2010`) gives an archer with nothing left to shoot his own cell as target and runs the step, which follows a route before it looks at the target `[V]`. He walks his route to its end, spends it, and is idle on the next frame. Ours stood him at once with the route still held.
 In that state the step returns on the frame a crossing ends, before it decides (`noInterrupt`, `00480000.c:6404`) `[V]`; ours decided on that frame.
-The first step after an order sees no neighbour: `Formation_SendFigure` sets figure `+0x18D` (`:3920`), `Melee_AdjacentEnemyDir` answers 8 while it is set (`00490000.c:2959`) and the step clears it (`00480000.c:6420`) `[V]`. `Fighter::just_ordered` holds it, in bit 7 of the `polar` byte, so an older save reads 0. Only the pot check reads it.
+The first step after an order sees no neighbour: `Formation_SendFigure` sets figure `+0x18D` (`:3920`), `Melee_AdjacentEnemyDir` answers 8 while it is set (`00490000.c:2959`) and the step clears it (`00480000.c:6420`) `[V]`. `Fighter::just_ordered` holds it, in bit 7 of the `polar` byte, so an older save reads 0.
 AI sieges of the shipped castles, 60 seeds of 60,000 frames for each of levels 0 to 4 with catapults and with towers, 400 men, two rams and two engines against an AI's 150 men and 3 pots (not C330's armies, so not its counts). Levels 0 to 2: all 360 taken, before and after. Castles taken at level 3 and 4, before and after: catapults 50 and 33, now 52 and 44; towers 48 and 30, now 48 and 45. Sieges with no end: 52 before, 34 now. Measured on `main` with #482 and #489 in. The counts do not show which change did what.
-Left alone, each outside #438: ours clears `barred` when a route is found, the original when a step begins (`00480000.c:6582`) `[V]`. An enemy man beside a man just ordered is still met on that first step `[D]`; the original looks past him, which decides how men leave a melee. A siege engine in state 12 decides on its landing frame `[D]`; the original's step returns on that frame (`00480000.c:1880`).
+Left alone, each outside #438: ours clears `barred` when a route is found, the original when a step begins (`00480000.c:6582`) `[V]`. A siege engine in state 12 decides on its landing frame `[D]`; the original's step returns on that frame (`00480000.c:1880`).
 Tests: `runner/movement/tests_step_order.rs`, `pathfind/tests_part.rs`, `pathfind/tests_extract.rs`, each ablated.
+Followed up (#492): a man ordered away from an enemy man beside him takes his first step, as one leaving a pot does. Ours looked for enemy men with `+0x18D` set. And the man left behind caught him in the same frame when the man left behind had the earlier record: `BattleMan_StateMelee` (`0x004831D8`, `00480000.c:1399-1401`) writes state 8 and returns `[V]`, ours went on to look for an enemy. An enemy still beside him after that step catches him, and a new order to a man in melee gives him that first step again: `Formation_SendFigure` (`0x00489B8D`) has no test for state 4 `[V]`.
+Measured before and after, on `main` at `5eea5c9b`. Field battles on a blank field, a player's 24 men against 24 of the AI's, 200 armies: ordered back and forth out of the fight the player wins 121 and loses 9, now 132 and 2; ordered once, 89 and 24, now 104 and 18; the rest had no end by frame 40,000. AI sieges of the shipped castles, the garrison of 600 to 942 men given no orders, 20 armies without knights and 20 with 100 to 176 knights. Taken, without and with knights: level 0, 0 and 12, now 0 and 11; level 1, 0 and 19, now 12 and 17; level 2, 9 and 20, now 8 and 20. No siege at level 3 or 4 ends by frame 30,000, before or after. Sieges of a small garrison (360, C351's armies): 339 taken, now 335. The original was not run on these `[I]`.
+Modern controls `[I]`, ours: every 16 frames a unit ordered at the keep's flag sends it a man (#239). A man chasing is now passed over while an enemy is beside him, as a man in melee already was, or the order would walk him out of the fight. One Modern order at the flag of a palisade, 160 armies without a ram and 160 with one: the mean of the defenders left is 90 without and 96 with, now 88 and 89; the attack fails in 3 of the 320, now in 7, which may be chance in this sample. The two tests in `castle_layout/flag_tests.rs` took twenty armies that differed only in swordsmen. Neighbouring sizes fight much the same battle: of 240 such armies none scored 0 before (the flag never fell, or no defender was left) and 35 do now, 16 of them failed attacks. Both tests failed on this change, 77 left where they want 85 and 65 where they want 67. They now vary peasants and garrison too.
+Tests: `runner/orders/tests_leave.rs`, `runner/modern_order_tests.rs`, each ablated. `tests/siege/outcomes.rs` fields no knights where it wants a wall brought down: a knight ordered out of a fight reaches the keep first.
 
 **C313 — Escape over an open yes/no box answers it No. Ours; the original locks.** Superseded by C316: this is now the fixed setting.
 Issue #284; the maintainer: *"if I hit escape multiple times it will "stack" exit the game dialogs
@@ -13472,6 +13504,20 @@ reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confi
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
 
+**C361 — A castle damaged in one siege is still damaged in the next (#515).**
+Ours put back the six numbers of the last siege (`+0x1E4` to `+0x1F1`) and built the castle whole. `Siege_RestoreCastleDamage` (`0x004787A4`, `00470000.c:3618`) also calls `Castle_LoadRuins` (`0x004AEA70`), which lays the cells `Castle_SaveRuins` (`0x004AE968`) kept in `castles.dat`: frame and flags of all 6,400 `[V]`.
+The surfaces are worked out again from the flags, so they are not all as the battle left them: a smashed wall is open on surface 8, where `Wall_Smash` left 5 `[V]`. The field is laid after the markers are read off the whole castle and before the armies are raised `[V]`; ours does the same (`BattleRunner::deploy_on_ruins`).
+Kingdom save 42 appends the cells of each damaged castle. A 37 to 41 save has none, so a castle damaged before this change is whole at its next assault, with the scores of the last. An original `.sav` brings its own `castles.dat` block.
+`[D]` Ours drops the cells when the repair ends, to keep a save small; the original leaves a block nothing reads. A skirmish castle still takes no ruins from the campaign (C348). A network game keeps the damage too, as it did the numbers; the original records none (`FUN_004782C5`, `0x004782C5`: `!g_multiplayer`) `[V]`.
+`[D]` The original's pathfinder keeps the whole castle's heights after the restore, until `Path_BuildElevation` (`0x00471D30`) next runs; a tower ramp among the ruins runs it at once. Ours reads the ruins' heights from the start. The effect on routes was not measured.
+The marks of an engine still standing at the end come back with the cells: N515.
+Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_ones_field`, `a_castles_ruins_are_saved_and_a_version_41_save_has_none`, each ablated.
+
+**C366 — A skirmish has battle music of its own (#543).**
+`Music_StartBattle` (`0x00477B2F`, `00470000.c:3207-3229`) tests `DAT_0057A0F0` before `g_battleIsSiege`. In a skirmish, field or siege, it steps `g_battleTrackSiege` and plays `battle4.wav` or `battle5.wav` `[V]`. The toggle starts at 0 and is stepped before use, so the first skirmish of a session plays `battle5.wav` unless an odd number of campaign sieges came first `[V]`. Ours played the campaign's pairs and never `battle5.wav`; `BattleKind::Skirmish` is the third arm. Amends C116, which called `battle5.wav` unreachable.
+Left alone: a load steps the toggle twice in the original, and a battle begun with music off steps it too `[V]`. Ours steps once at a load, and not with music off.
+Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
+
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
 `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6436-6440`) only writes state 6, and `BattleMan_StateAttackWall` (`0x00483A88`) hits from the next frame. Ours hit on the frame he met the wall.
@@ -13481,7 +13527,7 @@ State 6 looks for no enemy and picks no new target. A man at a wall is drawn off
 `BattleMen_SwapPlaces` (`0x0049005F`, `00490000.c:50`) never swaps a man in state 6. Ours let a friend pull him off the wall.
 The state he came from (`delayState`) is kept with state 6, as save tags 8 to 11; older saves load. An older build cannot load a battle saved with a man at a wall.
 Castles taken by the AI in 16 seeds of 40,000 frames, the same before and now in all ten rows (levels 0 to 4, each with a ram and either two catapults or a tower): 16 of 16, except 15 at level 3 with a tower and 12 at level 4 with a tower. Many seeds replay the same siege. The median length moved by at most 7%.
-The result of a Modern army sent once at the flag of a palisade varies widely with its size. Over ten sizes, 80 to 170 swordsmen, the mean number of the 160 defenders left when the flag falls (0 when it never does) went from 121 to 99 with a tower, and from 125 to 120 with a tower and a ram; in one of the ten the tower's army never takes it, before and now. Single armies range from 10 to 151 where the flag falls, so the change may be chance `[I]`. The two tests of it in `castle_layout/flag_tests.rs` set a minimum for one army size and now set it for the mean of the ten (of twenty since C351).
+The result of a Modern army sent once at the flag of a palisade varies widely with its size. Over ten sizes, 80 to 170 swordsmen, the mean number of the 160 defenders left when the flag falls (0 when it never does) went from 121 to 99 with a tower, and from 125 to 120 with a tower and a ram; in one of the ten the tower's army never takes it, before and now. Single armies range from 10 to 151 where the flag falls, so the change may be chance `[I]`. The two tests of it in `castle_layout/flag_tests.rs` set a minimum for one army size and now set it for the mean of the ten (of twenty since C351, of 160 since #492).
 Save `VERSION` is not raised: a new state tag was added the same way for the ram's state 14. Two builds with one package version but either side of this change cannot share a network battle, as with any change to a battle rule.
 For men the original cannot tell an attack on the castle from a move: a click makes one order (`Battle_OrderSelection` `0x0043C634`, `BattleUnit_Order` `0x00479E90`) and a man hits a wall because his next step runs into it (`Cell_TryEnter` `0x00490A44`) `[V]`. Only a catapult differs: sent at a cell of elevation 1 to 3 it stands and fires (`00480000.c:3910-3917`) `[V]`. Classic keeps that. Modern tells them apart by where the order points, at the maintainer's request `[I]` ours: a man sent at a wall, a rampart, a raised drawbridge or the keep keeps hitting; a man sent anywhere else turns to an enemy beside him (`runner/modern_flag.rs`, `docs/battle-controls.md` §3).
 Tests: `runner/modern_castle_tests.rs`, `runner/combat/tests_wall.rs`, `a_bow_unit_held_up_at_a_wall_keeps_its_target`, each ablated.
@@ -13782,7 +13828,7 @@ and the write lands over terrain's 999 `[V]`. `Grid::occupy_around_engine` is th
 Before, ours marked only an engine's own cell, so a man's route began inside a parked ram's 3 x 3, `Cell_TryEnter` (`0x00490A44`) refused it, and he asked again every 64 frames: 12 of the 26 seeds 85-110 ran past 200,000 frames. None does now (7 break in, 19 end with the besieger annihilated).
 The original does not stall there `[I]`: it was not run on this siege. The eight-cell marking is `[V]`, read off the decompilation; a stall of the original's own is not excluded. Followed up as #434 (the ram and tower fight; on `main` after #439 the flag test with a ram falls at frame 1726 with 135 of 160 left, so its symptom no longer shows; `one_modern_order_with_a_ram_takes_the_flag_with_the_garrison_standing` pins that army again (until C351 the ram test failed on no one line: dropping the engines' marks still passed it), and the tower-only test stays because a ram hides the ablation: 146 left ablated, 135 not) and #435 (`line_is_clear` ignored friendly marks; fixed in C351). `[D]` a man's cell is marked here for the same side where the original marks the same owner (`00470000.c:899-907`), and its same-unit test (`frameScratch == 0`) is not reproduced: ours keeps no owner per cell, and the difference only adds blocked centre cells a mover refuses anyway `[I]`.
 Effect on a pinned test: `one_modern_order_takes_the_flag_with_the_garrison_standing` loses its ram. With the ram the flag falls at frame 4673 with 12 of 160 defenders left, not 104 at 4277; the ram wanders and up to 21 men have no route `[V]` in our run. Whether that is faithful is unread `[I]`. With the tower alone the flag falls with 129 defenders left, and with 0 when `keep_men_on_the_flag` is ablated. Correction: the ram is back in a second test, and on `main` after #439 the numbers are 140 left at frame 1738 with the tower alone (112 at 2332 ablated, so the test's `>= 80` no longer caught the ablation; it became `>= 120`, and the mean of several armies in C335 and C351) and 135 at frame 1726 with the ram too. The sweep of seeds 85-110 holds: 7 break in, 19 annihilated.
-Tests: `tests_engine_route.rs`, `pathfind::tests_marks`, `outcomes.rs::a_parked_ram_does_not_stall_the_siege`, each ablated.
+Tests: `tests_engine_route.rs`, `pathfind::tests_marks`, each ablated; `outcomes.rs::a_parked_ram_does_not_stall_the_siege` (the seeds end without the marks too since C351).
 
 **C329 — Nobody walks onto a raised drawbridge, attacker or garrison (#452).**
 `Cell_TryEnter` (`0x00490A44`, `00490000.c:285-309`) tests an empty cell's flags in the order `0x90`, `0x40`, `0x20`, `0x08`, and answers 0 for `0x40` before it reads the side `[V]`.

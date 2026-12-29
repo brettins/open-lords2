@@ -304,10 +304,13 @@ pub fn produce_with_share(
     if county.industry[index].disabled_seasons != 0 {
         county.industry[index].total = 0;
         county.industry[index].output = 0;
+        // 00440000.c:9606-9615 [V]: no owner test on the count, and `+0x297` (enabled) is not written. #509.
         county.industry[index].disabled_seasons -= 1;
-        if county.industry[index].disabled_seasons < 1 {
-            county.industry[index].enabled = true;
-        }
+        return;
+    }
+    // `Industry_Produce` (`0x0044EA92`) copies the total to the snapshot (00440000.c:9567), then tests the owner (:9571) [V].
+    if county.owner == 0 {
+        county.industry[index].output = 0;
         return;
     }
 

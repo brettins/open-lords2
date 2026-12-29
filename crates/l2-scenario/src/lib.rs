@@ -354,6 +354,7 @@ pub struct CountyState {
     pub castle_wood_owed: i32,
     pub castle_wood_total: i32,
     pub siege_scars: l2_kingdom::siege::SiegeScars,
+    pub castle_ruins: Vec<u8>,
     pub crop: [i32; 3],
     /// `+0x15A` and `+0x15B` — the two round-robin field cursors.
     pub pasture_cursor: u8,
