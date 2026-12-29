@@ -280,7 +280,7 @@ impl BattleRunner {
         l2_net::trace!("call", 0x00479E90, "BattleUnit_Order", unit = unit, x = x, y = y, a = target.map_or(0, |t| self.fighters[t].sim + 1), b = woodland as i64, c = formation.orientation().map_or(0, |o| o as i64 + 1));
         {
             let u = self.units.get_mut(unit);
-            // [D] its callers clear `withdrawing` (`00480000.c:1871`, `:4545`), not it; read for AI units only (`:4333`).
+            // [D] `BattleUnit_Order` never writes `withdrawing`, nor do the player's callers; read for AI units only (`00480000.c:4333`).
             u.withdrawing = false;
             // B278 (#27): [D] `BattleUnit_Order` (`0x00479E90`) never writes `halted`; fixed, an order takes the unit off Mop-Up.
             if !self.ai.quirks.reproduces(Quirk::MopUpIgnoresOrders) {
