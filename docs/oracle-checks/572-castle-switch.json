@@ -1,0 +1,6 @@
+{ "reviewed": "226ea98d3b63177258dcfe1557a81f74c4dd0f03",
+  "date": "2026-12-29",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/industry/castles.rs", "line": 199, "address": "0x004508DE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/industry/castles.rs", "line": 198, "address": "0x004784CA", "verdict": "match", "note": "" }
+  ] }
