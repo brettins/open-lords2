@@ -126,7 +126,7 @@
       "line": 390,
       "address": "0x0048C8AF",
       "verdict": "mismatch",
-      "note": "not changed by the branch: charge_all drops the route on Order_ChargeNearest's line; Battle_ChargeAll writes halted and state only (00470000.c:4471-4476)"
+      "note": "charge_all keeps the route since C376 (charge-581.json); Battle_ChargeAll writes halted and state only (00470000.c:4471-4476)"
     },
     {
       "file": "crates/l2-sim/src/runner/orders/movement.rs",

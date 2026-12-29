@@ -13899,17 +13899,21 @@ These counts include C374. Tests: `orders/tests_idle.rs`, `movement/tests_engine
 Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
 
 **C376 — A charge leaves each man his enemy, and a Modern unit's men stay at the siege engine they attack (#581, #565).**
-Each `[V]` in the original, where ours cleared more:
-- `Order_ChargeNearest` (`0x0048C8AF`, `00480000.c:5110-5112`) writes each man's state, `onRoute` and `barred`. His `target` stays, and `BattleMan_StateChase` (`0x00483E55`, `:1660`) looks for another only when it is 0 or its owner is.
+The original `[V]`; ours cleared more in each:
+- `Order_ChargeNearest` (`0x0048C8AF`, `00480000.c:5110-5112`) writes each man's state, `onRoute` and `barred`. His `target` stays, and `BattleMan_StateChase` (`0x00483E55`, `:1660`) looks for another only when `target` is 0 or that man's slot is empty (`owner` 0).
 - `BattleUnit_JoinMelee` (`0x0048F079`, `:6341-6352`) writes the state alone, so a man on a route walks it to its end unless he meets an enemy (`:6416-6431`).
 - `Battle_ChargeAll` (`0x0047A76D`, `00470000.c:4471-4476`) writes `halted` and the state alone.
-Modern, ours `[I]`: the sweep's charge and a joined fight still clear all three, so the men turn on the nearest enemy at once.
-With B340 fixed, three orders the player did not give took a soldier off the siege engine he attacked: the order that ends a charge, the 500-frame reform, and a charge repeated for men at rest. He goes on now. A unit's first charge still takes him, since enemy men are near.
-A unit of engines alone is no reason to charge, for a charge never picks an engine.
-Before (C373 and C374) and now, every bug kept, C373's battles:
-- Computer sieges taken, of 60, against no orders and against a computer's garrison: catapults, level 3 57 and 56 both times, level 4 58 to 57 and 58 both times; towers, level 3 58 to 59 and 50 both times, level 4 48 to 49 and 50 both times.
-- 240 field battles, won and lost: one order 5 and 194 to 7 and 196; Modern attack-move 36 and 152 to 37 and 147.
-- The Modern order at a palisade's flag, never fell: 8 to 7 of 160, with a ram 7 to 4.
+`Order_ChargeNearest` and `Battle_ChargeAll` write state 8 over a blocked man's state 1 (`:5110`, `:4474`), so he sets off at once `[V]`; ours left him waiting up to 100 frames.
+Ours `[D]`: a click on an enemy writes each man's `target` (`order_full`), so Charge All then sends them to that enemy, where the original's men (`orderedTarget`, `00470000.c:4376`) choose the nearest.
+Modern, ours `[I]`: a charge the unit starts by itself and a joined fight still clear all three, so the men turn on the nearest enemy at once.
+With B340 fixed, three orders the player did not give took a soldier off the siege engine he attacked: the order that ends a charge, the 500-frame reform, and a charge repeated for men at rest. He now stays at it, and so does a bowman when the others shoot. A unit's first charge still takes him, since enemy men are near.
+Not changed: once the engine is destroyed, he goes for an enemy at any distance until his unit reforms, as he did after a plain move order (#585).
+Not changed `[V]`: `Order_ChargeNearest` tests the owner alone (`:5109`), so it also sets a body that still holds its slot to state 8; ours skips it.
+Men without missiles do not charge at a nearby unit of engines alone, for a charge never picks an engine.
+On C373's battles, every bug kept, before (C373 and C374) to now:
+- Computer sieges taken, of 60, against no orders, then against a computer's garrison. Catapults: level 3, 57 to 57 and 56 to 56; level 4, 58 to 55 and 58 to 58. Towers: level 3, 58 to 59 and 50 to 50; level 4, 48 to 49 and 50 to 50.
+- 240 field battles, won and lost, the rest unfinished: one order, 5 and 194 to 7 and 196; Modern attack-move, 36 and 152 to 36 and 148.
+- Palisades that never fell under the Modern order at the flag, of 160: 8 to 7; with a ram, 7 to 4.
 Tests: `orders/tests_charge.rs`, `modern_engine_tests.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**

@@ -384,9 +384,9 @@ impl BattleRunner {
             _ => 9,
         };
         let stood = self.stood_near_an_enemy(unit, radius);
-        // [I] ours, C376: a charge repeated for the men at rest leaves the others at the engine they attack.
-        let at_engines = if u.halted { self.men_at_engines(unit) } else { Vec::new() };
-        // [I] ours, C376: a charge never picks an engine (`chase_target`), so a unit of engines alone is none to charge at.
+        // [I] ours, C376: a charge repeated for the men at rest leaves the others at the engine they attack, as bows' shooting does.
+        let at_engines = if u.halted || missile { self.men_at_engines(unit) } else { Vec::new() };
+        // [I] ours, C376: a charge never picks an engine (`chase_target`), so men without missiles do not charge at a unit of engines alone.
         let manned: Vec<usize> = self.living_foes(unit).map(|f| self.sim.figures[f.sim].unit as usize).collect();
         let mut w = World {
             units: &mut self.units,
@@ -423,6 +423,7 @@ impl BattleRunner {
                 for &(s, state, target) in &engines {
                     (w.figures[s].state, w.figures[s].target, w.figures[s].straffed) = (state, target, false);
                 }
+                self.carry_on(at_engines);
                 self.modern.modes[unit].engaged = true;
             } else if firing && u.target_cell == 0 {
                 self.aim_within(unit);

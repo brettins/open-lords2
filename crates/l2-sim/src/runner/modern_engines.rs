@@ -12,15 +12,14 @@ impl BattleRunner {
 
     /// `unit`'s men attacking a siege engine, as they are, for [`Self::carry_on`] after an order the player did not give.
     /// `[I]` ours, C376.
-    pub(crate) fn men_at_engines(&self, unit: usize) -> Vec<(usize, Fighter, Figure)> {
+    pub(crate) fn men_at_engines(&self, unit: usize) -> Vec<(usize, Figure)> {
         let men = self.members(unit).into_iter().filter(|&m| self.fights_an_engine(m));
-        men.map(|m| (m, self.fighters[m].clone(), self.sim.figures[self.fighters[m].sim])).collect()
+        men.map(|m| (self.fighters[m].sim, self.sim.figures[self.fighters[m].sim])).collect()
     }
 
-    pub(crate) fn carry_on(&mut self, men: Vec<(usize, Fighter, Figure)>) {
-        for (m, fighter, figure) in men {
-            self.sim.figures[fighter.sim] = figure;
-            self.fighters[m] = fighter;
+    pub(crate) fn carry_on(&mut self, men: Vec<(usize, Figure)>) {
+        for (sim, figure) in men {
+            self.sim.figures[sim] = figure;
         }
     }
 

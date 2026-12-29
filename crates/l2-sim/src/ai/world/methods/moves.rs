@@ -40,7 +40,6 @@ impl World<'_> {
         self.nearest_enemy_unit_of(cur, max_dist, min_figures, |_| true)
     }
 
-    /// [`Self::nearest_enemy_unit`] among the units `of` admits.
     pub(crate) fn nearest_enemy_unit_of(&self, cur: usize, max_dist: i32, min_figures: u8, of: impl Fn(usize) -> bool) -> usize {
         let mine = self.units.get(cur).owner;
         let (x, y) = self.unit_pos(cur);

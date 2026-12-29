@@ -386,6 +386,8 @@ impl BattleRunner {
                 self.units.get_mut(unit).halted = true;
             }
             self.sim.figures[sim].state = State::Chasing;
+            // `state = 8` over state 1 ends a blocked man's wait (`00470000.c:4474`) [V]
+            self.fighters[i].delay = 0;
         }
     }
 
