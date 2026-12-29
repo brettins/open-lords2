@@ -155,14 +155,4 @@ impl BattleRunner {
             None => crate::fire::cell_of_byte_offset(cell),
         })
     }
-
-    /// `BattleUnit_Order` (`0x00479E90`)'s first loop: `movStraff = 0` for
-    /// every figure of the unit — the only writer of zero in the binary. `[V]`
-    pub(super) fn clear_straff(&mut self, unit: usize) {
-        for f in self.sim.figures.iter_mut() {
-            if f.unit as usize == unit {
-                f.straffed = false;
-            }
-        }
-    }
 }
