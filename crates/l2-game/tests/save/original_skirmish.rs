@@ -237,6 +237,7 @@ fn keeps_its_plans(p: &mut Patch) -> (u8, i32) {
         assert_eq!((ai.approach_lane, ai.rally_group), (lane as usize, group as usize));
         assert_eq!((ai.commit_counter, ai.engagement_count), (5, 6));
         assert_eq!((ai.rally_request, ai.rally_x, ai.rally_y), (true, 31, 42));
+        assert_eq!(game.kingdom.season, ai.season, "the next skirmish reads it too");
         last = (ai.season, ai.engagement_budget);
     }
     last

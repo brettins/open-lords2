@@ -1,6 +1,7 @@
 //! `BattleMan_Step` (`0x0048F1DD`) and `BattleMan_StateCloseToAttack` (`0x00484BF9`) with an enemy beside the man (#527).
 
 use crate::figure::{Role, State};
+use crate::runner::combat::tests_wall::state;
 use crate::runner::movement::{of, place};
 use crate::runner::*;
 use crate::Troop;
@@ -12,10 +13,6 @@ fn stand(r: &mut BattleRunner, men: &[(usize, u8, u8)]) {
         r.fighters[i].target = (x, y);
         r.fighters[i].just_ordered = false;
     }
-}
-
-fn state(r: &BattleRunner, i: usize) -> State {
-    r.sim.figures[r.fighters[i].sim].state
 }
 
 /// `00480000.c:6489`: `if (other.state != 4)` holds the enemy's opponent, role and exchange, and his unit's

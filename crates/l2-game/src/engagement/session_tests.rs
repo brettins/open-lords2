@@ -172,11 +172,21 @@ fn the_season_says_whether_the_computers_units_march_to_one_point() {
     }
 }
 
-/// A skirmish reads the last campaign's `g_season`, 0 before any (`.bss`). Ablation: `season` in `skirmish_session`.
+/// A skirmish reads the last campaign's `g_season`. Ablation: `season` in `skirmish_session`.
 #[test]
 fn a_skirmish_reads_the_last_campaigns_season() {
     let mut game = crate::Game::new(2);
-    assert_eq!(crate::setup::skirmish_session(&game).season, 0);
     game.kingdom.season = 3;
     assert_eq!(crate::setup::skirmish_session(&game).season, 3);
+}
+
+/// `g_season` (`0x0057C934`) is `.bss`: a skirmish before any campaign reads 0. Ablation: the `season` line in `scenario::title_world`.
+#[test]
+fn a_skirmish_before_any_campaign_reads_no_season() {
+    let Some(dir) = l2_testkit::install_dir() else { l2_testkit::skip!("no game install") };
+    let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
+    let assets = crate::game::Assets::load(&platform.vfs).expect("assets load");
+    let tables = l2_kingdom::tables::Tables::DEFAULT;
+    let game = crate::scenario::title_world(&assets, l2_net::Quirks::default(), tables).expect("the title world");
+    assert_eq!(crate::setup::skirmish_session(&game).season, 0);
 }

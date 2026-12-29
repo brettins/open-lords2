@@ -1,0 +1,16 @@
+{ "reviewed": "ac54ea6fca36e8130e116612a6ae43dd73f7b82a",
+  "date": "2026-12-29",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 296, "address": "0x00484BF9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 300, "address": "0x0048F1DD", "verdict": "departure", "note": "[D] C354: an idle man beside an engine meets it; state 5 never calls BattleMan_Step" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 309, "address": "0x004972F9", "verdict": "departure", "note": "[D] C353: a pot is looked for after the men, where the original takes the first enemy in facing order" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 364, "address": "0x0048F1DD", "verdict": "mismatch", "note": "an enemy not yet in state 4 gets no Melee_ResetRecovery (00480000.c:6498; engage, melee.rs:18, older than this commit); the state-4 guard at :6489 matches" },
+    { "file": "crates/l2-sim/src/runner/closing.rs", "line": 51, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/mod.rs", "line": 256, "address": "0x0048ACD2", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/simulation/deploy_part.rs", "line": 130, "address": "0x00477C89", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/engagement/fight/fight_session.rs", "line": 88, "address": "0x0048B02B", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/engagement/fight/fight_session.rs", "line": 35, "address": "0x00477C89", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/setup/settings.rs", "line": 305, "address": "0x004778A0", "verdict": "mismatch", "note": "before any campaign the original reads 0 (.bss), so units alternate; ours reads the title world season 3 (newgame/scenario.rs:109), so all march to one point" },
+    { "file": "crates/l2-game/src/saved_battle.rs", "line": 88, "address": "0x00477C89", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/saved_skirmish.rs", "line": 73, "address": "0x0057C934", "verdict": "mismatch", "note": "the saved season reaches this battle only; Save_Read leaves it in g_season, so the next skirmish reads it too, ours reads kingdom.season 0" }
+  ] }

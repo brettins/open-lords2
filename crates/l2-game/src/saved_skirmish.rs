@@ -70,8 +70,9 @@ pub fn resume(save: &Save, tables: Tables) -> Result<Option<Game>, Error> {
         Muster { troops: &att_troops, owner: att.owner, human: att.owner_is_human, mercenaries: None },
         Muster { troops: &def_troops, owner: def.owner, human: def.owner_is_human, mercenaries: None },
     );
-    let season = save.globals()?.season as u8;
-    let session = l2_sim::Session { resumed: true, season, ..crate::setup::skirmish_session(&game) };
+    // Save_Read 0x004ADFE6 restores block 23, `g_season`, for this skirmish and the next [V].
+    game.kingdom.season = save.globals()?.season as u8;
+    let session = l2_sim::Session { resumed: true, ..crate::setup::skirmish_session(&game) };
     let mut runner =
         crate::engagement::begin_skirmish(&mut game, field, castle.as_ref(), SEED, armies, level, session);
     // C368 names what is not carried.

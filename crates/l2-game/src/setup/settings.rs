@@ -297,7 +297,8 @@ pub fn battle_process(game: &Game) -> BattleProcess {
     (c.battle_markers, c.battle_selectors, c.battle_county)
 }
 
-/// A skirmish's `Battle_Start` 0x004778A0 reads the same process tables and selectors.
+/// A skirmish's `Battle_Start` 0x004778A0 reads the same process tables and selectors, and its
+/// `UnitOrder_FieldFoot` 0x0048ACD2 the last campaign's `g_season`.
 pub fn skirmish_session(game: &Game) -> l2_sim::Session {
     let c = &game.kingdom.campaign;
     let (lane, rally) = (usize::from(c.battle_selectors.0), usize::from(c.battle_selectors.1));
