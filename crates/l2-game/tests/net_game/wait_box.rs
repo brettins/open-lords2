@@ -5,7 +5,9 @@ use crate::seats::assets;
 use l2_game::game::Game;
 use l2_game::screen::Ctx;
 use l2_game::screens::net_wait::NetWaitScreen;
+use l2_game::shell::Pen;
 use l2_game::text::{NAME_MAX_PIXELS, NAME_MAX_TYPED};
+use l2_view::Canvas;
 
 /// 15 and 16 characters; the name field takes 0x10 (`Edit_Begin(…, 0x10, 0xC0, …)`).
 const LONG: [&str; 4] = ["Maximilian Woods", "Lady Gwendolyn W", "Bartholomew Wynn", "William Mowbray"];
@@ -18,7 +20,7 @@ fn some(n: usize) -> Vec<String> {
 /// `NetWaitScreen::heading` (they run off the parchment); `Y` 0xF0 in `choice_box.rs` (the box
 /// passes y 480); `.chain(&ctx.game.net.quiet)` dropped in `NetWaitScreen::names`;
 /// `inset(canvas, b)` or
-/// `eight_doubled` dropped, or `down` 0, in `ChoiceBox::draw` (the names print over each other).
+/// `player_name` dropped, or `down` 0, in `ChoiceBox::draw` (the names print over each other).
 #[test]
 fn the_wait_box_holds_every_name_on_the_parchment() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
@@ -47,7 +49,7 @@ fn the_wait_box_holds_every_name_on_the_parchment() {
 }
 
 /// The wire carries 32 characters of a name, twice the lobby field's.
-/// Ablation: the `while` in `Pen::eight_doubled`.
+/// Ablation: the `while` in `Pen::player_name`.
 #[test]
 fn a_name_longer_than_the_field_is_cut_at_the_box() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
@@ -56,4 +58,20 @@ fn a_name_longer_than_the_field_is_cut_at_the_box() {
     let ctx = Ctx { game: &mut game, assets: &assets };
     let layout = NetWaitScreen::layout(&ctx);
     keeps_its_words_and_list_apart(&mut NetWaitScreen::new(), &ctx, &layout, 1, "a long name");
+}
+
+/// Code page 437's 0x82, an e with an accent, is blank in `Fnt_8.pl8`; `_` has no glyph and measures 0.
+/// Ablations in `Pen::player_name`: the face always `Eight`; the `4 *` term.
+#[test]
+fn a_name_shows_every_letter_and_stays_inside_the_box() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let ctx = Ctx { game: &mut Game::new(1), assets: &assets };
+    let ink = |s: &str, width: i32| {
+        let mut c = Canvas::screen();
+        Pen::for_screen(&ctx).player_name(&mut c, 0, 0, s, width, 1);
+        (0..c.pixels.len()).filter(|&i| c.pixels[i] != 0).map(|i| i % 640).collect::<Vec<_>>()
+    };
+    assert!(ink("\u{82}", 200).len() > 8, "an e with an accent is blank");
+    let long = ink(&"_W".repeat(16), 100);
+    assert!(!long.is_empty() && long.iter().all(|&x| x < 100), "drawn to {:?}", long.iter().max());
 }

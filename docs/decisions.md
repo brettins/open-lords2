@@ -7818,7 +7818,7 @@ table at `0x004E2470` holds four clips and a sentinel, not five lords.
 **C157 — The original preloads five faces, and the fourth draws nothing a player sees.**
 
 **`g_font8` is `Fnt_8.pl8`, and every use of it in the binary is a developer
-read-out.** So no draw of ours was switched to it. **[V]**, from the bytes.
+read-out.** So no draw of ours was switched to it, until C359 gave it player names. **[V]**, from the bytes.
 
 * **The loader.** `Res_LoadStatic` (`0x00499859`) hands record `n` of
   `g_preloadTable` (`0x004D9F48`, twenty-byte `{name[16]; size}`) to
@@ -12744,8 +12744,9 @@ every name on one line: with two default names it was 275 pixels on a parchment 
 over the side panel in a real five-player game. `[D]` The box now
 says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices. The
 maintainer asked for the names in a box and in the simplest face: they are in `Fnt_8.pl8` (`g_font8`) at twice its size, which
-is too small to read at its own. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an
-outline marks the chosen row. "The game has stopped" (`net_halt.rs`) still marks it in red. The maintainer found
+is too small to read at its own; a name with a character that face leaves blank (é, ü, ñ) is in the side panel's
+`Fntl2_9.pl8`. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an outline marks
+the chosen row. "The game has stopped" (`net_halt.rs`) still marks it in red. The maintainer found
 the sentences needless (what happened, how to come back, what the host may do); C262's *"Nothing has arrived from Matilda for
 a few seconds."* was one. `screens/choice_box.rs` draws both boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
 

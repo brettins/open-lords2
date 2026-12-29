@@ -194,7 +194,7 @@ pub const TEN: &str = "Font_10.pl8";
 /// `FUN_00425799` — every one a developer read-out (`" divergances"`,
 /// `" Dchk"`, `"FIGURE"`, `"GROUP"`, `" p1 rank"`). It is loaded so that the
 /// face exists when one of those is reproduced, and so the complaint about a
-/// broken install names every file the original preloads.
+/// broken install names every file the original preloads; ours draws player names in it (C359).
 pub const EIGHT: &str = "Fnt_8.pl8";
 
 #[cfg(test)]

@@ -1,9 +1,6 @@
 use super::*;
 use l2_view::Canvas;
 
-/// Room above a line for an accent.
-const ACCENT: i32 = 4;
-
 impl<'a> Pen<'a> {
     /// `FUN_0040328E(group, index, x, y, width, …)` (`0x0040328E`): one `L2.eng`
     /// string wrapped by [`crate::message::break_lines`], a line per
@@ -28,19 +25,26 @@ impl<'a> Pen<'a> {
         self.assets.body.as_ref().map_or(16, |f| f.line)
     }
 
-    /// `[D]` ours, C359: `Fnt_8.pl8` (`g_font8`), the game's plainest face, at twice its 8 pixels,
-    /// cut to `width`: a name from the wire (`l2_net::MAX_NAME`) may pass the lobby field's.
-    pub fn eight_doubled(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, width: i32, colour: u8) {
+    /// `[D]` ours, C359: `Fnt_8.pl8` (`g_font8` `0x005CBFB0`) at twice its 8 pixels, or `Fntl2_9.pl8` (`g_fontSmall`)
+    /// for a name with a character it does not show; cut to `width`, as `l2_net::MAX_NAME` passes the lobby field's.
+    pub fn player_name(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, width: i32, colour: u8) {
+        let shows = |face, c| self.face(face).is_none_or(|f| f.shows(c));
+        let (face, scale) = if s.chars().all(|c| shows(Face::Eight, c)) { (Face::Eight, 2) } else { (Face::Small, 1) };
+        // `Glyph_Draw` (`0x00402A14`) advances 4 for a character with no glyph; `FUN_004014F0` measures 0.
+        let drawn = |s: &str| self.width_in(face, s) + 4 * s.chars().filter(|&c| !shows(face, c)).count() as i32;
         let mut s = s;
-        while 2 * self.width_in(Face::Eight, s) > width {
+        while scale * drawn(s) > width {
             s = &s[..s.char_indices().next_back().map_or(0, |(i, _)| i)];
         }
-        let (w, h) = (self.width_in(Face::Eight, s).max(0) as usize + 8, 16);
-        let mut small = Canvas::new(w, h);
-        self.flat().text_in(Face::Eight, &mut small, 0, ACCENT, s, 1);
+        if face == Face::Small {
+            self.flat().text_in(face, canvas, x, y, s, colour);
+            return;
+        }
+        let w = drawn(s).max(0) as usize + 8;
+        let mut small = Canvas::new(w, 12);
+        self.flat().text_in(face, &mut small, 0, 0, s, 1);
         for (i, _) in small.pixels.iter().enumerate().filter(|(_, &p)| p != 0) {
-            let (px, py) = ((i % w) as i32, (i / w) as i32 - ACCENT);
-            canvas.fill_rect(x + 2 * px, y + 2 * py, 2, 2, colour);
+            canvas.fill_rect(x + 2 * (i % w) as i32, y + 2 * (i / w) as i32, 2, 2, colour);
         }
     }
 

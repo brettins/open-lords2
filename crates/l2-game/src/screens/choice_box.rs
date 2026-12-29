@@ -38,7 +38,7 @@ impl ChoiceBox {
         ChoiceBox { lines: pen.wrap(text, TEXT_W), names: false, step: pen.line_step(), rows }
     }
 
-    /// C359 `[D]`: `names` a line each, in an inset of their own ([`Pen::eight_doubled`]).
+    /// C359 `[D]`: `names` a line each, in an inset of their own ([`Pen::player_name`]).
     pub fn of_names(names: Vec<String>, rows: usize) -> ChoiceBox {
         ChoiceBox { lines: names, names: true, step: NAME_STEP, rows }
     }
@@ -47,7 +47,6 @@ impl ChoiceBox {
         self.lines.len() as i32 * self.step
     }
 
-    /// The names' inset.
     pub fn names_box(&self) -> Option<Rect> {
         self.names.then(|| Rect::new(X + INSET_DX, Y + TEXT_DY + 4, TEXT_W, self.text_h() + 2 * NAME_PAD))
     }
@@ -90,7 +89,7 @@ impl ChoiceBox {
         for (i, l) in self.lines.iter().enumerate() {
             let down = i as i32 * self.step;
             match names {
-                Some(b) => pen.eight_doubled(canvas, b.x + LABEL_DX, b.y + NAME_PAD + down, l, b.w - 2 * LABEL_DX, font::TEXT),
+                Some(b) => pen.player_name(canvas, b.x + LABEL_DX, b.y + NAME_PAD + down, l, b.w - 2 * LABEL_DX, font::TEXT),
                 None => {
                     pen.body(canvas, x + INSET_DX, y + TEXT_DY + down, l, font::TEXT);
                 }
@@ -103,7 +102,7 @@ impl ChoiceBox {
             if !pen.system_frame(canvas, MENU_FRAME, a.x, a.y) {
                 crate::widget::frame(canvas, a, ctx.assets.ink.border);
             }
-            // C359 `[D]`: the chosen row by shape, not by red ink: `Diplo_DrawLordCard`'s outline without its 0xF9.
+            // C359 `[D]`: the chosen row by shape, not by red ink: `Diplo_DrawLordCard`'s (`0x004171EE`) outline without its 0xF9.
             if i == selected {
                 for k in 0..2 {
                     let (w, h) = (list.w - 2 * (6 + k), a.h + 2 * (6 - k));
