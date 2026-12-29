@@ -12,7 +12,6 @@ use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::choice_box::ChoiceBox;
 use crate::screens::setup::SetupPage;
-use crate::shell::Face;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leaving {
@@ -67,7 +66,7 @@ impl LeaveScreen {
     }
 
     pub fn layout(ctx: &Ctx) -> ChoiceBox {
-        ChoiceBox::new(ctx, &[LeaveScreen::lines(ctx)[1].into()], Face::Body, LeaveScreen::choices(ctx).len())
+        ChoiceBox::new(ctx, LeaveScreen::lines(ctx)[1], LeaveScreen::choices(ctx).len())
     }
 
     pub fn rects(ctx: &Ctx) -> Vec<Rect> {

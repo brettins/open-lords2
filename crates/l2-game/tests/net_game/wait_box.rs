@@ -14,10 +14,11 @@ fn some(n: usize) -> Vec<String> {
     LONG[..n].iter().map(|s| s.to_string()).collect()
 }
 
-/// Ablations: `more` 0 in `ChoiceBox::new` (the list covers the text); the names put back in
+/// Ablations: `text_h` 0 in `choice_box.rs` (the list covers the names); the names put back in
 /// `NetWaitScreen::heading` (they run off the parchment); `Y` 0xF0 in `choice_box.rs` (the box
 /// passes y 480); `.chain(&ctx.game.net.quiet)` dropped in `NetWaitScreen::names`;
-/// `i as i32 *` dropped in `ChoiceBox::draw` (the names print over each other).
+/// `inset(canvas, b)` or
+/// `eight_doubled` dropped, or `down` 0, in `ChoiceBox::draw` (the names print over each other).
 #[test]
 fn the_wait_box_holds_every_name_on_the_parchment() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
@@ -43,4 +44,16 @@ fn the_wait_box_holds_every_name_on_the_parchment() {
             }
         }
     }
+}
+
+/// The wire carries 32 characters of a name, twice the lobby field's.
+/// Ablation: the `while` in `Pen::eight_doubled`.
+#[test]
+fn a_name_longer_than_the_field_is_cut_at_the_box() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let mut game = Game::new(1);
+    game.net.waiting = vec!["W".repeat(32)];
+    let ctx = Ctx { game: &mut game, assets: &assets };
+    let layout = NetWaitScreen::layout(&ctx);
+    keeps_its_words_and_list_apart(&mut NetWaitScreen::new(), &ctx, &layout, 1, "a long name");
 }

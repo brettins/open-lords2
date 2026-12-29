@@ -10,7 +10,6 @@ use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::choice_box::ChoiceBox;
 use crate::screens::leave::{carry_out, Choice};
-use crate::shell::Face;
 
 pub const COMPUTER: &str = "Let the computer play";
 
@@ -56,14 +55,13 @@ impl NetWaitScreen {
         }
     }
 
-    /// C359 `[D]`: the lost seats, then the silent ones (C262), a line each,
-    /// in `Fntl2_9.pl8` (`g_fontSmall` `0x005C9A90`), the side panel's face.
+    /// C359 `[D]`: the lost seats, then the silent ones (C262), a line each.
     pub fn names(ctx: &Ctx) -> Vec<String> {
         ctx.game.net.waiting.iter().chain(&ctx.game.net.quiet).cloned().collect()
     }
 
     pub fn layout(ctx: &Ctx) -> ChoiceBox {
-        ChoiceBox::new(ctx, &NetWaitScreen::names(ctx), Face::Small, NetWaitScreen::answers(ctx).len())
+        ChoiceBox::of_names(NetWaitScreen::names(ctx), NetWaitScreen::answers(ctx).len())
     }
 
     pub fn buttons(ctx: &Ctx) -> Vec<Rect> {

@@ -6,7 +6,7 @@ use l2_game::input::Rect;
 use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::choice_box::ChoiceBox;
 use l2_game::screens::leave::LeaveScreen;
-use l2_game::shell::{Pen, BOX_SET};
+use l2_game::shell::{font, Pen, BOX_SET};
 use l2_view::Canvas;
 
 pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout: &ChoiceBox, lines: i32, who: &str) {
@@ -19,26 +19,35 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
     let out: Vec<_> = ink.iter().filter(|p| p.0 < left || p.0 >= right || p.1 < top || p.1 >= bottom).collect();
     assert!(out.is_empty(), "{who}: {} pixels off the parchment, first {:?}", out.len(), out[0]);
 
-    let row = |y: i32| ink.iter().filter(|p| p.1 == y).count() as i32;
-    let list = (top..bottom).find(|&y| row(y) > cols * 16 / 2 + 0x40).expect("the list's top edge");
-    assert!((list - 8..list).all(|y| row(y) == 0), "{who}: text within 8 of the list at y {list}");
+    let list = layout.list().y;
+    assert!(ink.iter().all(|p| !(list - 8..list).contains(&p.1)), "{who}: text within 8 of the list at y {list}");
+    assert!(full.pixels.iter().all(|&p| p != font::HIGHLIGHT), "{who}: red ink");
 
     let inked = |r: Rect| ink.iter().filter(|p| r.contains(p.0, p.1)).count();
     assert!(inked(Rect::new(left, top, 200, 0x1C)) > 300, "{who}: no heading");
-    let step = Pen::for_screen(ctx).line_step();
+    let names = layout.names_box();
+    let (text_y, step) = names.map_or((y + 0x30, Pen::for_screen(ctx).line_step()), |b| (b.y + 8, 20));
     for i in 0..lines {
-        let row = Rect::new(left, y + 0x30 + i * step, cols * 16 - 0x20, step);
-        assert!(inked(row) > 100, "{who}: line {i} of the text is not drawn");
+        let row = Rect::new(left + 0x10, text_y + i * step, 0x120, 16);
+        assert!(inked(row) > 60, "{who}: line {i} of the text is not drawn");
+    }
+    if let Some(b) = names {
+        assert!(inked(Rect::new(b.x + b.w - 8, b.y + 1, 7, b.h - 2)) == 0, "{who}: a name meets the box's edge");
+        assert!(inked(Rect::new(b.x, b.y, b.w, 1)) as i32 > b.w / 2, "{who}: the names have no box");
     }
     for r in layout.rects() {
         assert!(inked(Rect::new(r.x, r.y, 80, r.h)) > 100, "{who}: no label at y {}", r.y);
         assert!(inked(Rect::new(r.x + r.w - 40, r.y, 32, r.h)) > 100, "{who}: no arrow at y {}", r.y);
     }
+    let r = layout.rects()[0];
+    let over = |r: Rect| inked(Rect::new(r.x, r.y - 6, r.w - 8, 2)) as i32;
+    assert!(over(r) >= 2 * (r.w - 8), "{who}: the chosen row has no outline");
+    assert!(layout.rects()[1..].iter().all(|&r| over(r) == 0), "{who}: a row not chosen is outlined");
 }
 
-/// Ablations in `choice_box.rs`: `COLS` 0x10 (the words cross the edge); `INSET_DY` 0x30 (the list
+/// Ablations in `choice_box.rs`: `COLS` 0x10 (the words cross the edge); `GAP` 0 (the list
 /// meets the text); `FOOT` 0 (the list meets the bottom roll); in `draw`, the `heading`, the text's
-/// `text_in`, the row's `body` or the `system_frame` call dropped.
+/// `body`, the `outline`, the row's `body` or the `system_frame` call dropped.
 #[test]
 fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };

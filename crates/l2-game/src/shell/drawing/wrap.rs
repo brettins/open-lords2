@@ -1,6 +1,9 @@
 use super::*;
 use l2_view::Canvas;
 
+/// Room above a line for an accent.
+const ACCENT: i32 = 4;
+
 impl<'a> Pen<'a> {
     /// `FUN_0040328E(group, index, x, y, width, …)` (`0x0040328E`): one `L2.eng`
     /// string wrapped by [`crate::message::break_lines`], a line per
@@ -23,6 +26,22 @@ impl<'a> Pen<'a> {
 
     pub fn line_step(&self) -> i32 {
         self.assets.body.as_ref().map_or(16, |f| f.line)
+    }
+
+    /// `[D]` ours, C359: `Fnt_8.pl8` (`g_font8`), the game's plainest face, at twice its 8 pixels,
+    /// cut to `width`: a name from the wire (`l2_net::MAX_NAME`) may pass the lobby field's.
+    pub fn eight_doubled(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, width: i32, colour: u8) {
+        let mut s = s;
+        while 2 * self.width_in(Face::Eight, s) > width {
+            s = &s[..s.char_indices().next_back().map_or(0, |(i, _)| i)];
+        }
+        let (w, h) = (self.width_in(Face::Eight, s).max(0) as usize + 8, 16);
+        let mut small = Canvas::new(w, h);
+        self.flat().text_in(Face::Eight, &mut small, 0, ACCENT, s, 1);
+        for (i, _) in small.pixels.iter().enumerate().filter(|(_, &p)| p != 0) {
+            let (px, py) = ((i % w) as i32, (i / w) as i32 - ACCENT);
+            canvas.fill_rect(x + 2 * px, y + 2 * py, 2, 2, colour);
+        }
     }
 
     fn lines(&self, canvas: &mut Canvas, x: i32, y: i32, lines: &[String], colour: u8) -> i32 {

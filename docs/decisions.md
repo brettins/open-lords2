@@ -12735,15 +12735,17 @@ Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_
 `Diplo_DrawScreen` (`0x00416CF3`): a name in the heading face, and in one inset a label and an arrow (`System.pl8` frame 64)
 every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414790`), which has no known caller, and its text
 and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
-besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), the chosen row in red for the
-arrow keys, and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
+besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), an outline round the
+chosen row for the arrow keys (C359), and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
 the campaign's. The waiting box (C260) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
 every name on one line: with two default names it was 275 pixels on a parchment with 256, and with four long ones it ran
 over the side panel in a real five-player game. `[D]` The box now
-says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices, in a plainer
-face, as the maintainer asked: the side panel's (`Fntl2_9.pl8`, `g_fontSmall`). The maintainer found
+says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices. The
+maintainer asked for the names in a box and in the simplest face: they are in `Fnt_8.pl8` (`g_font8`) at twice its size, which
+is too small to read at its own. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an
+outline marks the chosen row. "The game has stopped" (`net_halt.rs`) still marks it in red. The maintainer found
 the sentences needless (what happened, how to come back, what the host may do); C262's *"Nothing has arrived from Matilda for
 a few seconds."* was one. `screens/choice_box.rs` draws both boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats; each ablated.
 
