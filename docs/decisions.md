@@ -13887,10 +13887,10 @@ Modern, ours `[I]`: a man at rest strikes an enemy man beside him under every st
 Computer sieges that took the castle, of 60, with two catapults, before and now (40,000 frames, every bug kept):
 - level 3: 56 and 57 against a garrison given no orders, 53 and 56 against a computer's; never ended 4 and 3, 3 and 1.
 - level 4: 50 and 58, 54 and 58; never ended 10 and 2, 6 and 1.
-- levels 0 to 2: 59, 57, 60 and 60, 57, 60 against no orders; 60 each before and 60, 60, 59 now against a computer's.
+- levels 0 to 2: 59, 57, 60 and 60, 58, 60 against no orders; 60 each, before and now, against a computer's.
 With two siege towers instead, levels 3 and 4: 59 and 58, 49 and 48 against no orders; 51 and 50, 51 and 50 against a computer's.
-One Modern order at a palisade's flag, C352's 160 armies: a mean of 89.4 and 90.3 left, 6 and 7 of them 0; with a ram 92.5 and 92.8, 6 and 5; with every bug fixed 88.4 and 88.8, 7 and 10, with a ram 90.3 and 91.4, 6 and 4.
-240 field battles on `batfield.pl8`, the player's army given one order at the enemy: 8 won and 191 lost before, 5 and 194 now; given none, 108 and 110 lost.
+One Modern order at a palisade's flag, C352's 160 armies: a mean of 89.4 and 88.1 defenders left when it falls, 6 and 8 never fell (counted as 0); with a ram 92.5 and 91.7, 6 and 7; with every bug fixed 88.4 and 88.8, 7 and 10, with a ram 90.3 and 91.4, 6 and 4.
+240 field battles on `batfield.pl8`, the player's army given one order at the enemy: 8 won and 191 lost before, 5 and 194 now; given none, 108 lost both times. An attack-move under Modern controls: 37 won and 154 lost, 36 and 152 now.
 These counts include C374. Tests: `orders/tests_idle.rs`, `movement/tests_engine_reach.rs`, `modern_split_tests.rs`, each ablated.
 
 **C374 — A computer's charge takes its men off their routes (#535).**
