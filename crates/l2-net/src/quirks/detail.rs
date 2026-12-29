@@ -103,7 +103,7 @@ impl Quirk {
             }
             // B340 (#531); l2-sim runner/movement/movement.rs.
             Quirk::EnginesCannotBeReached => {
-                "Send soldiers at an enemy battering ram, siege tower or catapult and they stop two cells from it; in practice only missiles and fire destroy it. Fixed: they walk up to it and break it."
+                "Send soldiers at an enemy battering ram, siege tower or catapult and they stop two cells from it; in practice only missiles and fire destroy it. Fixed: they walk up to it and attack it hand to hand until it is destroyed."
             }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {

@@ -61,7 +61,7 @@ fn a_walking_man_turns_on_an_engine_beside_him() {
 
 /// State 5 never scans (`BattleMan_StateIdle` `0x004832EA`), nor does the first step after an order (`+0x18D`, `:2959`) `[V]`.
 /// An archer in state 17 does not either while his target is in range (`0x00484BF9`, `00480000.c:2042`) `[V]`.
-/// Ablations: each term of `engines` in `step_one`.
+/// Ablations: each term of `engines` in `step_one`; `sees_neighbours` in `enemy_to_meet`.
 #[test]
 fn an_idle_man_one_just_ordered_and_an_archer_shooting_leave_an_engine_alone() {
     let (mut r, man, _) = meet(Troop::BatteringRams, (30, 30), (30, 31));

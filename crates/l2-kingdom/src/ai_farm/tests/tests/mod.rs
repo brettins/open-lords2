@@ -31,6 +31,12 @@ fn lay(style: FarmStyle, c: &mut County, map: &mut CampaignMap, e: &FarmEnv) {
     *c = counties.remove(1);
 }
 
+fn buys(style: FarmStyle, c: &mut County, map: &mut CampaignMap, market: &mut dyn Market) {
+    let mut counties = vec![County::new(), c.clone()];
+    run_buys(style, 1, &mut counties, map, market);
+    *c = counties.remove(1);
+}
+
 fn county_with(n: usize) -> (County, CampaignMap) {
     let mut c = County::new();
     let mut map = CampaignMap::empty();
@@ -90,8 +96,8 @@ struct Ledger {
 impl Market for Ledger {
     fn buy(
         &mut self,
-        _id: usize,
-        county: &mut County,
+        id: usize,
+        counties: &mut [County],
         _map: &mut CampaignMap,
         qty: i32,
         good: Good,
@@ -101,8 +107,8 @@ impl Market for Ledger {
             return false;
         }
         match good {
-            Good::Grain => county.grain += qty,
-            Good::Cattle => county.herd += qty,
+            Good::Grain => counties[id].grain += qty,
+            Good::Cattle => counties[id].herd += qty,
         }
         true
     }

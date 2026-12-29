@@ -152,7 +152,7 @@ fn the_moat_and_the_wall_are_two_accumulators_and_only_one_costs_material() {
 }
 
 /// The round trip: what a siege leaves is what the next assault on the same
-/// castle picks up — `FUN_004787A4`, the last statement but one of
+/// castle picks up — `Siege_RestoreCastleDamage`, the last statement but one of
 /// `Battlefield_BuildCastle`.
 #[test]
 fn a_castle_carries_its_scars_into_the_next_assault() {

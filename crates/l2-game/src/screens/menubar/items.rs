@@ -35,7 +35,7 @@ pub const OURS: usize = usize::MAX;
 
 /// C257: a network game's File menu. No New Game and no Load (C245: a load would
 /// change one seat's world); Save is the host's alone; Quit is *Leave game* for a
-/// joiner and *End game for everyone* for the host. `[D]` ours: the original kept
+/// joiner and *End game for all* for the host. `[D]` ours: the original kept
 /// all four on every seat (`Menu_SaveGame` `0x00433F49` globs `.sva`/`.svb` by
 /// `g_netIsMaster`; `SaveLoad_Tick` `0x004AD9F0` sends net command `0x17`/`0x18`).
 pub const HOST_FILE: &[(i32, usize, Item)] = &[(0, 3, Item::Save), (20, OURS, Item::EndGame)];
@@ -54,7 +54,7 @@ pub fn rows(game: &crate::Game, menu: usize) -> &'static [(i32, usize, Item)] {
 pub fn ours(item: Item) -> &'static str {
     match item {
         Item::LeaveGame => "Leave game",
-        // [D] the plate is the original's 192 px; the box it opens says "for everyone".
+        // [D] the plate is the original's 192 px; the box it opens says "Everyone goes back to the lobby."
         Item::EndGame => "End game for all",
         Item::BattleKeys => crate::screens::battle_keys::CAPTION,
         Item::Experience => crate::screens::experience::HEADING,

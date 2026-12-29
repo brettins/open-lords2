@@ -230,6 +230,9 @@ pub(crate) fn furnished(seed: u64) -> Kingdom {
             ramparts_breached: (id % 7 + 1) as u8,
             gate_open: id % 2 == 0,
         };
+        if c.castle_degraded == l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED {
+            c.castle_ruins = (0..l2_kingdom::siege::CASTLE_RUINS_LEN).map(|i| (i + id) as u8).collect();
+        }
         c.castle_switch = id % 3 == 1;
         c.castle_percent = (n % 101) as u8;
         c.castle_work_left = n * 13 + 1;

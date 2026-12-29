@@ -310,6 +310,9 @@ pub struct County {
     /// same castle. See [`crate::siege::SiegeScars`] for why the round trip is
     /// the point.
     pub siege_scars: crate::siege::SiegeScars,
+    /// The county's 0x3200 bytes of `castles.dat` (`Castle_SaveRuins`, `0x004AE968`), empty when no siege has written
+    /// them: `l2_sim::siege::read_ruins`. codec-via: the `castle_ruins` section. Read only when [`County::castle_degraded`] is 2. `[V]`
+    pub castle_ruins: Vec<u8>,
     /// `+0x1B0` — **the castle-building switch**, thrown from the map the same
     /// way an industry is: [`crate::industry::toggle_from_map`] with
     /// [`crate::industry::MapToggle::Castle`].
@@ -328,8 +331,8 @@ pub struct County {
     /// > was not a finding. It is one now. `Castle_Order` takes whatever the
     /// > realm has *at the moment of the order* and leaves the rest owing;
     /// > `Castle_DeliverMaterials` (`0x00450CCD`) then takes whatever the realm
-    /// > has at the top of every season until the debt is clear. Until it *is*
-    /// > clear `Castle_BuildEstimate` gives the castle job a ceiling of **zero**
+    /// > has every season and at every merchant's trade until the debt is clear. Until it is clear
+    /// > `Castle_BuildEstimate` gives the castle job a ceiling of **zero**
     /// > —
     /// > builders idle, and eats the realm's quarry output as it arrives.
     pub castle_stone_owed: i32,

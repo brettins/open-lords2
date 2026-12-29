@@ -6,6 +6,7 @@ mod ai_runs;
 mod missiles;
 mod missile_terrain;
 mod engine_marks;
+mod ruins;
 
 mod cues;
 

@@ -184,7 +184,7 @@
       "arg": "",
       "status": "reproduced",
       "ours": "crates/l2-game/src/audio/mod.rs",
-      "sound": "scroll1-5 / battle1-4",
+      "sound": "battle1-5",
       "note": "Audio::follow re-derives the bed from the world every tick, so a site whose whole effect is \"start the track this phase should have\" is reproduced without a call site of its own."
     },
     {
@@ -470,7 +470,7 @@
       "arg": "",
       "status": "reproduced",
       "ours": "crates/l2-game/src/audio/mod.rs",
-      "sound": "scroll1-5 / battle1-4",
+      "sound": "battle1-5",
       "note": "Audio::follow re-derives the bed from the world every tick, so a site whose whole effect is \"start the track this phase should have\" is reproduced without a call site of its own."
     },
     {
@@ -547,7 +547,7 @@
       "arg": "",
       "status": "reproduced",
       "ours": "crates/l2-game/src/audio/mod.rs",
-      "sound": "scroll1-5 / battle1-4",
+      "sound": "battle1-5",
       "note": "Audio::follow re-derives the bed from the world every tick, so a site whose whole effect is \"start the track this phase should have\" is reproduced without a call site of its own."
     },
     {
@@ -1207,7 +1207,7 @@
       "arg": "",
       "status": "reproduced",
       "ours": "crates/l2-game/src/audio/mod.rs",
-      "sound": "scroll1-5 / battle1-4",
+      "sound": "battle1-5",
       "note": "Audio::follow re-derives the bed from the world every tick, so a site whose whole effect is \"start the track this phase should have\" is reproduced without a call site of its own."
     },
     {

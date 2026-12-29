@@ -49,8 +49,8 @@ pub fn recount_troops(
 /// whose people have changed. `[V]` The ration is the preview: `Ration_Apply` leaves `+0x18C`/`+0x190` alone.
 pub fn redeal(
     t: &Tables,
-    counties: &mut [County; MAX_COUNTIES],
-    realms: &[Realm; MAX_REALMS],
+    counties: &mut [County],
+    realms: &[Realm],
     map: &CampaignMap,
     county: usize,
     r: Restore,
@@ -64,8 +64,8 @@ pub fn redeal(
 /// `Herd_UpdateCrowding`, `Ration_Apply(county, g_season)`, [`estimate`], then [`redeal`]. `[V]`
 pub fn settle(
     t: &Tables,
-    counties: &mut [County; MAX_COUNTIES],
-    realms: &[Realm; MAX_REALMS],
+    counties: &mut [County],
+    realms: &[Realm],
     map: &mut CampaignMap,
     county: usize,
     r: Restore,

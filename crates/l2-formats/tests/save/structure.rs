@@ -1,4 +1,5 @@
 #![allow(unused_imports)]
+use l2_formats::save::CASTLE_BLOCK;
 use super::*;
 use super::realms_and_counties::*;
 use super::units_and_merchants::*;
@@ -51,6 +52,23 @@ fn a_save_of_the_wrong_size_is_refused() {
         bytes.truncate(100);
         assert!(matches!(Save::open(&exe, &bytes), Err(SaveError::SizeMismatch { .. })));
     }
+}
+
+/// `Castle_SaveRuins` (`0x004AE968`) seeks to `(county - 1) * 0x3200`. Ablation: any other block in `Save::castle_ruins`.
+#[test]
+fn each_county_has_its_own_block_of_castles_dat() {
+    let exe = l2_testkit::executable!();
+    let saves = saves!();
+    let mut bytes = std::fs::read(&saves[0].path).expect("re-read");
+    let start = bytes.len() - 16 * CASTLE_BLOCK;
+    for (i, b) in bytes[start..].iter_mut().enumerate() {
+        *b = (i / CASTLE_BLOCK) as u8 + 1;
+    }
+    let save = Save::open(&exe, &bytes).expect("opens");
+    for county in 1..=16 {
+        assert_eq!(save.castle_ruins(county).unwrap(), [county as u8; CASTLE_BLOCK], "county {county}");
+    }
+    assert!(save.castle_ruins(0).is_err() && save.castle_ruins(17).is_err());
 }
 
 #[test]
