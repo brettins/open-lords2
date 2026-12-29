@@ -6,19 +6,12 @@ use crate::tables::{
     JOB_WOOD_CUTTING,
 };
 
-/// The gates are `FUN_0044F6E7`'s own, and they are the *enable* byte
-/// (`+0x297 + c*0x18`) — an
-/// industry switched off allocates nobody even where the ore is.
-///
-/// **One gate is deliberately not applied**: castle building is gated on
-/// `+0x1C3` *and* on `+0x1B0`, and `+0x1B0` is a switch the player throws by
-/// clicking the castle on the map. The field exists now
-/// ([`County::castle_switch`], and `Industry_ToggleFromMap` moves it)
-/// gate is still not applied — the original has three UI writers for that
-/// switch and **no AI writer at all**, so gating on it here would stop every AI
-/// realm building a castle. That is a rule which is right for the original's
-/// human player and wrong for everybody else in it
-/// the switch has not been found.
+/// The gates are `FUN_0044F6E7`'s own: the industry *enable* byte
+/// (`+0x297 + c*0x18`) — an industry switched off allocates nobody even where
+/// the ore is — and for castle building both `+0x1C3` (a build or repair is in
+/// progress) and `+0x1B0`, the switch behind *"Building off"*
+/// (`Industry_ToggleFromMap` `0x0043D309`). The computer's pass sets that switch
+/// itself (`FUN_0049E77D`), as does `Castle_Order` (`0x00436D02`).
 pub fn ceilings(county: &County) -> [i32; JOB_COUNT] {
     let mut out = [0i32; JOB_COUNT];
     for (job, slot) in out.iter_mut().enumerate() {
@@ -46,7 +39,7 @@ pub fn ceilings(county: &County) -> [i32; JOB_COUNT] {
     // allocator and `Castle_BuildEstimate` both read it as "a build is in
     // progress", and `Tax_CollectAll` charging the *lower* castle while it is
     // set says the same thing.
-    gate(JOB_CASTLE_BUILDING, county.castle_degraded != 0, &mut out);
+    gate(JOB_CASTLE_BUILDING, county.castle_degraded != 0 && county.castle_switch, &mut out);
     out[JOB_IDLE_TOWNSFOLK] = 0;
     out
 }
