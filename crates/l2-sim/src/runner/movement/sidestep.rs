@@ -131,6 +131,7 @@ impl BattleRunner {
 
         let mut grid = Grid::open();
         // `Path_BuildElevation` (`0x00471D30`): `g_pathElevation` is cell byte `+4`, all 6400
+        // [D] C361: `Battlefield_BuildCastle` runs it before the ruins are laid (`00470000.c:5312`, `:5344`), so its heights are the whole castle's until the next run; ours are the ruins'
         for (c, cell) in self.field.cells.iter().enumerate() {
             grid.elevation[c] = cell.elevation;
         }

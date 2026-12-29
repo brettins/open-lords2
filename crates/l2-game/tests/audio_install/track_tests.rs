@@ -13,8 +13,8 @@ fn every_track_the_ladder_can_choose_is_in_the_install() {
         assert!(find(&dir, m.file()).is_some(), "{share}% -> {} is missing", m.file());
     }
     let mut cycle = track::BattleCycle::default();
-    for _ in 0..4 {
-        for kind in [track::BattleKind::Field, track::BattleKind::Siege] {
+    for kind in [track::BattleKind::Field, track::BattleKind::Siege, track::BattleKind::Skirmish] {
+        for _ in 0..4 {
             let m = cycle.next(kind);
             assert!(find(&dir, m.file()).is_some(), "{:?} -> {} is missing", kind, m.file());
         }

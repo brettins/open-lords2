@@ -9,7 +9,7 @@ fn the_arable_realm_style_tops_up_to_six_hundred_then_to_one_hundred() {
     let (mut c, mut cmap) = county_with(4);
     c.grain = 150;
     let mut m = ledger(false);
-    run_buys(FarmStyle::RealmArable, 1, &mut c, &mut cmap, &mut m);
+    buys(FarmStyle::RealmArable, &mut c, &mut cmap, &mut m);
     assert_eq!(
         m.asked,
         vec![(400, Good::Grain), (200, Good::Grain), (100, Good::Grain)],
@@ -19,7 +19,7 @@ fn the_arable_realm_style_tops_up_to_six_hundred_then_to_one_hundred() {
     let (mut c, mut cmap) = county_with(4);
     c.grain = 50;
     let mut m = ledger(false);
-    run_buys(FarmStyle::RealmArable, 1, &mut c, &mut cmap, &mut m);
+    buys(FarmStyle::RealmArable, &mut c, &mut cmap, &mut m);
     assert_eq!(m.asked.len(), 5, "under 100, the two small lots are tried too");
 }
 

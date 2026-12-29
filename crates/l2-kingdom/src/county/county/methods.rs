@@ -94,6 +94,7 @@ impl County {
             castle_ruined: false,
             castle_level_left: 0,
             siege_scars: crate::siege::SiegeScars::default(),
+            castle_ruins: Vec::new(),
             castle_switch: false,
             castle_percent: 0,
             castle_work_left: 0,

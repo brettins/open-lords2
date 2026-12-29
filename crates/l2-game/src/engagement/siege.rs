@@ -107,11 +107,21 @@ pub(super) fn to_scars(d: l2_sim::CastleDamage) -> l2_kingdom::siege::SiegeScars
 }
 
 /// Siege_RestoreCastleDamage 0x004787A4, last but one in Battlefield_BuildCastle 0x0047C4BA
-/// (00470000.c:5344): `g_counties[g_battleCounty]`'s scars, only when `castleDegraded == 2` [V].
+/// (00470000.c:5344): `g_counties[g_battleCounty]`'s scars, only when `castleDegraded == 2` [V]. Its cells are
+/// [`ruins_of`]'s, laid before the armies stand on them.
 pub fn restore_last_siege(kingdom: &mut Kingdom, county: u8, runner: &mut BattleRunner) {
     let Some(c) = kingdom.counties.get_mut(county as usize) else { return };
     if let Some(scars) = l2_kingdom::siege::scars_for_assault(c) {
         runner.restore_castle_damage(from_scars(scars));
+    }
+}
+
+/// The cells `Siege_RestoreCastleDamage` lays with `Castle_LoadRuins(g_battleCounty)` (`00470000.c:3618`), under the
+/// same `castleDegraded == 2`; empty lays none. [V]
+pub(super) fn ruins_of(kingdom: &Kingdom, county: u8) -> &[u8] {
+    match kingdom.counties.get(county as usize) {
+        Some(c) if c.castle_degraded == l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED => &c.castle_ruins,
+        _ => &[],
     }
 }
 

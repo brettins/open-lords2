@@ -2801,7 +2801,10 @@ un-does the castle damage as it un-does the casualties;
 
 `Siege_RestoreCastleDamage` (`0x004787A4`) is the other half, and it is the **last statement
 but one of `Battlefield_BuildCastle`**. A besieger thrown off a half-wrecked castle comes back to
-its own progress. It restores the *numbers* and not the field.
+its own progress. `Siege_RestoreCastleDamage` restores the six numbers at county `+0x1E4..+0x1F1`, then calls `Castle_LoadRuins` (`0x004AEA70`), which lays the frame
+and flags of every cell, kept in `castles.dat` by `Castle_SaveRuins` (`0x004AE968`), over the fresh castle:
+rubble, filled ditch, opened walls and tower ramps are there again `[V]`. A smashed wall is open but stands on
+surface 8, not the 5 `Wall_Smash` had left. `docs/decisions.md` C361.
 
 > **This paragraph used to end *"so it overwrites the fresh `g_siegeApproachScore = 500` that
 > `Battle_Start` wrote a moment earlier"*, and all three halves of that are wrong.** The 500 is

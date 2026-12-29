@@ -23,10 +23,10 @@ fn mend_all(k: &mut Kingdom) {
     mend(&campaign.map, counties, realms, &mut campaign.units);
 }
 
-/// What a build of `version` wrote: this body less `cut` trailing bytes, the sections added since.
+/// What a build of `version` wrote: this body less the sections added since, `cut` bytes and an empty `castle_ruins`.
 fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     let h = crate::save::HEADER_LEN;
-    let body = &bytes[h..bytes.len() - 8 - cut];
+    let body = &bytes[h..bytes.len() - 8 - cut - RUINS_BYTES];
     let mut out = bytes[..h].to_vec();
     out[8..12].copy_from_slice(&version.to_le_bytes());
     out[20..24].copy_from_slice(&(body.len() as u32).to_le_bytes());
@@ -37,7 +37,8 @@ fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     out
 }
 
-/// `merge_targets` (MAX_UNITS bytes), `ai_rally` (9) and `dwellings` are the last three sections.
+/// The last four sections: `merge_targets` (MAX_UNITS bytes), `ai_rally` (9), `dwellings`, `castle_ruins` (empty).
+const RUINS_BYTES: usize = crate::county::MAX_COUNTIES * 4;
 const AI_RALLY_BYTES: usize = 9;
 /// Version 41's `dwellings` with an empty `savedFrame` plane.
 const DWELLING_BYTES: usize = crate::county::MAX_COUNTIES * 8 + 4;
@@ -179,4 +180,19 @@ fn a_dwelling_plot_off_the_map_is_refused() {
     k.counties[2].dwelling_plots[0] = crate::map::MAP_TILES as u16;
     let err = crate::save::decode(&crate::save::encode(&k), k.tables.clone()).err();
     assert!(matches!(err, Some(crate::save::LoadError::DwellingPlot(_))), "{err:?}");
+}
+
+/// #515: `castles.dat`'s block survives a save; a version-41 save has none. Ablation: the
+/// `version >= 42` read in `save::decode`, or its length check.
+#[test]
+fn a_castles_ruins_are_saved_and_a_version_41_save_has_none() {
+    let mut k = kingdom();
+    let old = crate::save::decode(&as_version(&crate::save::encode(&k), 41, 0), k.tables.clone()).expect("41 loads");
+    assert!(old.counties.iter().all(|c| c.castle_ruins.is_empty()));
+    k.counties[2].castle_ruins = (0..crate::siege::CASTLE_RUINS_LEN).map(|i| i as u8).collect();
+    let back = crate::save::decode(&crate::save::encode(&k), k.tables.clone()).expect("42 loads");
+    assert_eq!(back.counties, k.counties);
+    k.counties[2].castle_ruins.truncate(9);
+    let err = crate::save::decode(&crate::save::encode(&k), k.tables.clone()).err();
+    assert!(matches!(err, Some(crate::save::LoadError::CastleRuins(9))), "{err:?}");
 }

@@ -153,7 +153,7 @@ pub fn tower_dock_site(field: &Battlefield, x: i32, y: i32, polar: u8) -> Option
 ///     centre.elevation = 1;  the four diagonals |= 0x10;
 ///     d == 0 || d == 4 ? { (x±1, y) |= 0x10;  (x, y±1).elevation = 1; }
 ///                      : { (x, y±1) |= 0x10;  (x±1, y).elevation = 1; }
-/// for the 3 x 3: flags |= 1; frame = DAT_004D9DD0[k + d*9];
+/// for the 3 x 3: flags2 = flags2 & 0xE3 | 4;  flags |= 1; frame = DAT_004D9DD0[k + d*9];
 /// wall.frame = (d == 0 || d == 4) ? 1 : 2;
 /// edge.elevation = 2;                       /* the top step                   */
 /// ```
@@ -188,6 +188,7 @@ pub fn lay_tower_ramp(field: &mut Battlefield, x: i32, y: i32, d: u8, wall: usiz
         for cx in x - 1..=x + 1 {
             let frame = DOCK_FRAMES[k + d as usize * 9];
             write(field, cx, cy, &|c| {
+                c.to_ground_sheet();
                 c.flags |= 1;
                 c.gfx = frame;
             });

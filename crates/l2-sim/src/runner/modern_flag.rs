@@ -3,7 +3,7 @@
 //! and, when `BattleUnit_NeedsReform` (`0x00489654`) passes, once every 500 frames (`reTarg`,
 //! `Battle_UpdateAllUnits` `0x00489401`), to the unit's nearest man by `Dist_Manhattan`, fighting
 //! or not (`Formation_NearestFreeFigure` `0x00489A62` skips state 2 alone), and a man in a fight
-//! loses the destination again.
+//! takes one step toward the flag and loses that destination if an enemy is still beside him [V] (#492).
 
 use super::*;
 use crate::Resume;
@@ -14,9 +14,8 @@ pub(crate) const FLAG_LOOK: u32 = 16;
 impl BattleRunner {
     /// Every [`FLAG_LOOK`] frames each Modern besieging unit ordered at the flag's cell sends it
     /// the man with the shortest walk there who can walk, as a reform sends him
-    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing or chasing, or in a
-    /// duel with no enemy beside him. A man with an enemy beside him is left to fight: sending
-    /// him would only start his duel again. `u.human` as in `engages`; no unit of a realm that
+    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing, or chasing or in a
+    /// duel with no enemy beside him. Sent from beside an enemy, he would walk out of the fight (#492). `u.human` as in `engages`; no unit of a realm that
     /// plays Modern is the computer's today, so no test holds that term.
     pub(crate) fn keep_men_on_the_flag(&mut self) {
         if !self.siege.is_siege || self.tick % FLAG_LOOK != 0 {
@@ -45,8 +44,10 @@ impl BattleRunner {
                     let state = self.sim.figures[f.sim].state;
                     !f.troop.is_siege()
                         && self.is_alive(m)
-                        && (matches!(state, State::Idle | State::Chasing | State::AttackingWall(Resume::Idle | Resume::Chasing))
-                            || state == State::Melee && self.adjacent_enemy(m, true).is_none() && !self.touches_opponent(m))
+                        && (matches!(state, State::Idle | State::AttackingWall(Resume::Idle | Resume::Chasing))
+                            || matches!(state, State::Melee | State::Chasing)
+                                && self.adjacent_enemy(m, true).is_none()
+                                && !self.touches_opponent(m))
                 })
                 .filter_map(|m| {
                     let f = &self.fighters[m];

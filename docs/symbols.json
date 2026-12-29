@@ -7508,7 +7508,7 @@
       "name": "Music_StartBattle",
       "section": "sound",
       "confidence": "verified",
-      "comment": "THE BATTLE MUSIC PICKER. Alternates within a pair rather than choosing: a field battle flips g_battleTrackField between battle1 and battle2, a siege flips g_battleTrackSiege between battle3 and battle4, and DAT_0057A0F0 selects battle4/battle5. The counter is stepped BEFORE use from zero, so the first battle of a session plays the second track of its pair. Reached from Opt_ToggleMusic when g_battlePhase is 2. Its opening branch tests whether battle2.wav EXISTS and is dead on a complete install."
+      "comment": "THE BATTLE MUSIC PICKER. Alternates within a pair rather than choosing: a field battle flips g_battleTrackField between battle1 and battle2, a siege flips g_battleTrackSiege between battle3 and battle4, and in a skirmish (DAT_0057A0F0), field or siege, the siege toggle picks battle4 or battle5. Each counter is stepped BEFORE use from zero, so the first battle to step it plays the second track of its pair. Reached from Opt_ToggleMusic when g_battlePhase is 2. Its opening branch tests whether battle2.wav EXISTS and is dead on a complete install."
     },
     {
       "addr": "0x00477C89",
@@ -7538,14 +7538,14 @@
       "name": "Siege_RecordCastleDamage",
       "section": "battle",
       "confidence": "verified",
-      "comment": "The end-of-siege bookkeeper, and the ONLY writer of county +0x1C3 to 2. Returns unless g_battleIsSiege and one of the two damage accumulators is non-zero. Stores the two accumulators and the two progress scores into +0x1E4..+0x1F1, then bills the repair: castleLevel < 2 charges wood +0x1D4/+0x1E0 = wallDamage*10, otherwise stone +0x1D0/+0x1DC = wallDamage*15, and work +0x1CC/+0x1D8 = moatFilled*5 + wallDamage*15 - ADDING to whatever a build already under way had owed. So a wooden castle is repaired in wood and a stone one in stone. Finally +0x1F9 = g_castleLevel, castleDegraded = 2, +0x1C4 = 0. TWO CORRECTIONS, both from reading the call site and every writer of the two globals. (1) It is NOT called from Battle_ReturnToCampaign. It has exactly one caller, FUN_004782C5 - the outcome-banner frame counter - which runs it at frame 5001 immediately BEFORE Battle_WriteBackCasualties and Battle_ReturnToCampaign(1), and only when !skirmish && !multiplayer. So only a battle watched to its banner bills a repair: a decline, a retreat or the autocalc button leaves for screen 0x13 without passing this counter, and un-does the castle damage exactly as it un-does the casualties. (2) DAT_0057A0D8 is NOT breachDamage. Its only incrementing writer in the binary is FUN_0047DD86, the moat fill; it counts cells of ditch shovelled full, which is why it is only ever multiplied into the WORK line and never into wood or stone."
+      "comment": "The end-of-siege bookkeeper, and the ONLY writer of county +0x1C3 to 2. Returns unless g_battleIsSiege and one of the two damage accumulators is non-zero. Stores the two accumulators and the two progress scores into +0x1E4..+0x1F1, then bills the repair: castleLevel < 2 charges wood +0x1D4/+0x1E0 = wallDamage*10, otherwise stone +0x1D0/+0x1DC = wallDamage*15, and work +0x1CC/+0x1D8 = moatFilled*5 + wallDamage*15 - ADDING to whatever a build already under way had owed. So a wooden castle is repaired in wood and a stone one in stone. Then +0x1F9 = g_castleLevel, castleDegraded = 2, +0x1C4 = 0, and Castle_SaveRuins (0x004AE968) writes the field's cells to castles.dat. TWO CORRECTIONS, both from reading the call site and every writer of the two globals. (1) It is NOT called from Battle_ReturnToCampaign. It has exactly one caller, FUN_004782C5 - the outcome-banner frame counter - which runs it at frame 5001 immediately BEFORE Battle_WriteBackCasualties and Battle_ReturnToCampaign(1), and only when !skirmish && !multiplayer. So only a battle watched to its banner bills a repair: a decline, a retreat or the autocalc button leaves for screen 0x13 without passing this counter, and un-does the castle damage exactly as it un-does the casualties. (2) DAT_0057A0D8 is NOT breachDamage. Its only incrementing writer in the binary is FUN_0047DD86, the moat fill; it counts cells of ditch shovelled full, which is why it is only ever multiplied into the WORK line and never into wood or stone."
     },
     {
       "addr": "0x004787A4",
       "name": "Siege_RestoreCastleDamage",
       "section": "battle",
       "confidence": "verified",
-      "comment": "The other half of Siege_RecordCastleDamage's round trip, and the last statement but one of Battlefield_BuildCastle - so it overwrites the fresh g_siegeApproachScore = 500 that Battle_Start had just written. When castleDegraded == 2 it copies county +0x1E4..+0x1F1 back into DAT_0057A0D8, DAT_0056D648, g_siegeBreachScore, g_siegeApproachScore, _DAT_0055307C and _DAT_00569588; otherwise it ZEROES those six county fields, which is what stops a rebuilt castle inheriting the last siege's open gate. It restores the numbers and not the field: the ditch is water again and the breaches are walls again. Because the two accumulators come back non-zero, the next assault's Siege_RecordCastleDamage fires even when nothing new is damaged and bills the same repair a second time on top of the first - docs/bugs.md B84.",
+      "comment": "The other half of Siege_RecordCastleDamage's round trip, and the last statement but one of Battlefield_BuildCastle - so it overwrites the fresh g_siegeApproachScore = 500 that Battle_Start had just written. When castleDegraded == 2 it copies county +0x1E4..+0x1F1 back into DAT_0057A0D8, DAT_0056D648, g_siegeBreachScore, g_siegeApproachScore, _DAT_0055307C and _DAT_00569588; otherwise it ZEROES those six county fields, which is what stops a rebuilt castle inheriting the last siege's open gate. In the first case it then calls Castle_LoadRuins (0x004AEA70), which lays the county's cells from castles.dat over the fresh castle, so the breaches are open and the ditch is filled. Because the two accumulators come back non-zero, the next assault's Siege_RecordCastleDamage fires even when nothing new is damaged and bills the same repair a second time on top of the first - docs/bugs.md B84.",
       "signature": "void Siege_RestoreCastleDamage(void)"
     },
     {
@@ -10382,7 +10382,23 @@
       "name": "Castles_CreateFile",
       "section": "kingdom",
       "confidence": "verified",
-      "comment": "Creates castles.dat as sixteen zeroed 0x3200-byte blocks, one castle plan per county slot."
+      "comment": "Creates castles.dat as sixteen zeroed 0x3200-byte blocks, one per county slot: the cells of the county's damaged castle."
+    },
+    {
+      "addr": "0x004AE968",
+      "name": "Castle_SaveRuins",
+      "section": "battle",
+      "confidence": "verified",
+      "signature": "void Castle_SaveRuins(int county)",
+      "comment": "Writes the frame and flags bytes of all 6,400 battlefield cells to the county's block of castles.dat, at (county - 1) * 0x3200. Its one caller is Siege_RecordCastleDamage, as its last statement, so the whole field is kept, the 0x80 marks of siege engines still standing included."
+    },
+    {
+      "addr": "0x004AEA70",
+      "name": "Castle_LoadRuins",
+      "section": "battle",
+      "confidence": "verified",
+      "signature": "void Castle_LoadRuins(int county)",
+      "comment": "Reads the county's block of castles.dat back over a freshly built castle: frame and flags of every cell. Flag 2 (rubble) makes surface 9 at elevation 0; flag 1 (a docked siege tower's ramp) calls FUN_004917DD, which lays the ramp and files a defence post; flags 0 makes a moat cell (2) surface 1 and a bridge cell (7) surface 5 at elevation 0. A smashed wall gets its flags back and stays on surface 8. Its one caller is Siege_RestoreCastleDamage."
     },
     {
       "addr": "0x004AECF0",
@@ -13948,7 +13964,7 @@
       "name": "g_battleTrackSiege",
       "section": "sound",
       "confidence": "verified",
-      "comment": "The 0/1 toggle picking battle3 or battle4 for a siege. Stepped before use, so the first siege of a session gets battle4."
+      "comment": "The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair."
     },
     {
       "addr": "0x00553550",
