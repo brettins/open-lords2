@@ -159,6 +159,7 @@ const JUDGED: &[&str] = &[
     "castle_wood_owed",
     "castle_wood_total",
     "siege_scars",
+    "castle_ruins",
     "crop",
     "fields_grain_sown",
     "fields_grain_standing",

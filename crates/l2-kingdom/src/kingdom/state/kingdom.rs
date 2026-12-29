@@ -189,54 +189,20 @@ impl Kingdom {
         }
     }
 
-    pub fn run_ai_farms(&mut self, realm: u8, market: &mut dyn crate::ai_farm::Market) -> i32 {
-        let Some(r) = self.realms.get(realm as usize) else { return 0 };
-        let lord = r.lord;
-        let env = self.farm_env();
-        crate::ai_farm::manage_county_farms(
-            &self.tables,
-            &mut self.counties,
-            self.county_count,
-            &mut self.campaign.map,
-            &self.realms,
-            realm,
-            lord,
-            market,
-            &env,
-        )
-    }
-
-    pub fn run_neutral_farms(&mut self, market: &mut dyn crate::ai_farm::Market) -> i32 {
-        let env = self.farm_env();
-        crate::ai_farm::manage_neutral_fields(
-            &self.tables,
-            &mut self.counties,
-            self.county_count,
-            &mut self.campaign.map,
-            &self.realms,
-            market,
-            &env,
-        )
-    }
-
     pub fn run_neutral_farms_at_the_stall(&mut self) -> i32 {
-        let env = self.farm_env();
-        let view = self.realms.clone();
+        let (env, r) = (self.farm_env(), self.restore());
         let mut market = crate::ai_farm::CountyStall::new(
             &self.tables,
             &self.counties,
             &self.campaign.units,
             &mut self.realms,
-            env.season_next,
-            env.armies_eat,
-            crate::ration::Sowing::new(env.season, env.advanced_farming).with_quirks(env.quirks),
+            r,
         );
         crate::ai_farm::manage_neutral_fields(
             &self.tables,
             &mut self.counties,
             self.county_count,
             &mut self.campaign.map,
-            &view,
             &mut market,
             &env,
         )
@@ -249,23 +215,19 @@ impl Kingdom {
     pub fn run_ai_farms_at_the_stall(&mut self, realm: u8) -> i32 {
         let Some(r) = self.realms.get(realm as usize) else { return 0 };
         let lord = r.lord;
-        let env = self.farm_env();
-        let view = self.realms.clone();
+        let (env, r) = (self.farm_env(), self.restore());
         let mut market = crate::ai_farm::CountyStall::new(
             &self.tables,
             &self.counties,
             &self.campaign.units,
             &mut self.realms,
-            env.season_next,
-            env.armies_eat,
-            crate::ration::Sowing::new(env.season, env.advanced_farming).with_quirks(env.quirks),
+            r,
         );
         crate::ai_farm::manage_county_farms(
             &self.tables,
             &mut self.counties,
             self.county_count,
             &mut self.campaign.map,
-            &view,
             realm,
             lord,
             &mut market,

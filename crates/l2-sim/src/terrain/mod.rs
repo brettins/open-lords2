@@ -36,6 +36,8 @@ pub use field::*;
 mod rubble;
 pub use rubble::rubble_frame;
 mod save;
+mod water;
+pub use water::WaterCounters;
 
 pub const DIM: usize = 80;
 pub const CELLS: usize = DIM * DIM;

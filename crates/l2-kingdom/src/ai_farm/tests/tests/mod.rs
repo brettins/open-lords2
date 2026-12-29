@@ -27,7 +27,13 @@ fn realms() -> Vec<Realm> {
 
 fn lay(style: FarmStyle, c: &mut County, map: &mut CampaignMap, e: &FarmEnv) {
     let mut counties = vec![County::new(), c.clone()];
-    lay_out(T, style, &mut counties, 1, 1, map, &realms(), &mut NoMarket, e);
+    lay_out(T, style, &mut counties, 1, 1, map, &mut NoMarket(&realms()), e);
+    *c = counties.remove(1);
+}
+
+fn buys(style: FarmStyle, c: &mut County, map: &mut CampaignMap, market: &mut dyn Market) {
+    let mut counties = vec![County::new(), c.clone()];
+    run_buys(style, 1, &mut counties, map, market);
     *c = counties.remove(1);
 }
 
@@ -88,10 +94,14 @@ struct Ledger {
 }
 
 impl Market for Ledger {
+    fn realms(&self) -> &[Realm] {
+        &[]
+    }
+
     fn buy(
         &mut self,
-        _id: usize,
-        county: &mut County,
+        id: usize,
+        counties: &mut [County],
         _map: &mut CampaignMap,
         qty: i32,
         good: Good,
@@ -101,8 +111,8 @@ impl Market for Ledger {
             return false;
         }
         match good {
-            Good::Grain => county.grain += qty,
-            Good::Cattle => county.herd += qty,
+            Good::Grain => counties[id].grain += qty,
+            Good::Cattle => counties[id].herd += qty,
         }
         true
     }

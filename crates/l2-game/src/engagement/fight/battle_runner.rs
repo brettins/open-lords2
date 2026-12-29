@@ -42,16 +42,18 @@ pub(crate) fn resolve_battle(
     let take_the_field = settlement == Settlement::Prompt && answer == Answer::TakeTheField;
 
     // `Siege_RecordCastleDamage` (`0x004784CA`) is billed from the battle's own
-    // accumulators, and [`conclude_fight`] takes the runner by value, so the six
-    // numbers are lifted off it here.
-    let mut castle_damage = fought.as_ref().map(|r| r.castle_damage()).unwrap_or_default();
+    // accumulators and `Castle_SaveRuins` (`0x004AE968`) from its field, and [`conclude_fight`] takes the runner
+    // by value, so both are lifted off it here.
+    let (mut castle_damage, mut ruins) =
+        fought.as_ref().map(|r| (r.castle_damage(), r.castle_ruins())).unwrap_or_default();
 
     let (verdict, resolution) = if let Some(runner) = fought {
         conclude_fight(kingdom, attacker, defender, runner)
     } else if take_the_field {
-        let (runner, verdict, resolution) =
+        let verdict;
+        let resolution;
+        (castle_damage, ruins, verdict, resolution) =
             fight(kingdom, attacker, defender, castle_level, seed)?;
-        castle_damage = runner;
         (verdict, resolution)
     } else {
         let campaign = &mut kingdom.campaign;
@@ -85,7 +87,11 @@ pub(crate) fn resolve_battle(
     // ```
     if let Some(level) = castle_level {
         if let Some(c) = kingdom.counties.get_mut(county as usize) {
-            l2_kingdom::siege::record_castle_damage(c, level, to_scars(castle_damage));
+            // `Siege_RecordCastleDamage`'s last statement is `Castle_SaveRuins(g_battleCounty)` (`00470000.c:3587`). [V]
+            // [D] C361: a network game records both too, without the `!multiplayer` above.
+            if l2_kingdom::siege::record_castle_damage(c, level, to_scars(castle_damage)) {
+                c.castle_ruins = ruins;
+            }
         }
     }
 
@@ -197,7 +203,7 @@ fn fight(
     defender: usize,
     castle_level: Option<u8>,
     seed: u64,
-) -> Option<(l2_sim::CastleDamage, Verdict, Resolution)> {
+) -> Option<(l2_sim::CastleDamage, Vec<u8>, Verdict, Resolution)> {
     let mut runner = begin_fight(kingdom, attacker, defender, castle_level, seed)?;
     charge_for_the_absent_player(kingdom, &mut runner, attacker, defender);
     // The original's frame loop asks `FUN_00477DFC` every frame; asking every
@@ -217,9 +223,9 @@ fn fight(
             point_again_for_the_absent_player(kingdom, &mut runner, attacker, defender);
         }
     }
-    let damage = runner.castle_damage();
+    let (damage, ruins) = (runner.castle_damage(), runner.castle_ruins());
     let (verdict, resolution) = conclude_fight(kingdom, attacker, defender, runner);
-    Some((damage, verdict, resolution))
+    Some((damage, ruins, verdict, resolution))
 }
 
 pub(crate) fn muster_with(

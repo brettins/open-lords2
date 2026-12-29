@@ -49,7 +49,7 @@ impl Cell {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Pattern {
     mask: [u8; 8],
-    base: u8,
+    pub(super) base: u8,
     pub(super) variants: u8,
 }
 
@@ -101,7 +101,7 @@ const GROUND_FRINGE: [Pattern; 6] = [
 
 /// `0x004D7610`, 49 entries — water. The last two are unreachable behind the
 /// catch-all at index 47; they are kept so the table matches the binary.
-const WATER: [Pattern; 49] = [
+pub(super) const WATER: [Pattern; 49] = [
     e(1, 1, 1, 1, 1, 1, 1, 1, 0xa0, 8),
     e(0, 2, 1, 1, 1, 1, 1, 2, 0xa8, 4),
     e(1, 2, 0, 2, 1, 1, 1, 1, 0xae, 4),
@@ -175,8 +175,8 @@ const WOOD: [Pattern; 17] = [
     e(2, 2, 2, 2, 2, 2, 2, 2, 0x0c, 2),
 ];
 
-/// The rotating counters that `FUN_0046C2DE` advances. One per table entry,
-/// reset at the start of every build.
+/// The rotating counters that `FUN_0046C2DE` advances. One per table entry, 0 at the start of a build.
+/// [D] The original does not clear them for a castle: `WaterCounters`.
 struct Counters {
     hill: [u8; HILL.len()],
     fringe: [u8; GROUND_FRINGE.len()],

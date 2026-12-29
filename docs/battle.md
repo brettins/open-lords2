@@ -2802,7 +2802,10 @@ un-does the castle damage as it un-does the casualties;
 
 `Siege_RestoreCastleDamage` (`0x004787A4`) is the other half, and it is the **last statement
 but one of `Battlefield_BuildCastle`**. A besieger thrown off a half-wrecked castle comes back to
-its own progress. It restores the *numbers* and not the field.
+its own progress. `Siege_RestoreCastleDamage` restores the six numbers at county `+0x1E4..+0x1F1`, then calls `Castle_LoadRuins` (`0x004AEA70`), which lays the frame
+and flags of every cell, kept in `castles.dat` by `Castle_SaveRuins` (`0x004AE968`), over the fresh castle:
+rubble, filled ditch, opened walls and tower ramps are there again `[V]`. A smashed wall is open but stands on
+surface 8, not the 5 `Wall_Smash` had left. `docs/decisions.md` C361.
 
 > **This paragraph used to end *"so it overwrites the fresh `g_siegeApproachScore = 500` that
 > `Battle_Start` wrote a moment earlier"*, and all three halves of that are wrong.** The 500 is
@@ -2854,6 +2857,10 @@ battle starts, so the counter runs 0 to 15.
 human's man and `0x50` for an AI's, tested `threshold < counter`, so 101 frames a load
 against 81. Fifteen loads is 1515 frames against 1215 — an AI fills a ditch a quarter faster than
 a person does.
+
+`Moat_Fill` (`0x0047DD86`) ends with a sweep over the field: every cell still surface 2 gets a new
+frame from its eight neighbours, out of `0x004D7610` (`00470000.c:5903-5917`). The table's variant
+counters (byte `+0x0B`) are not reset first, so each sweep goes on counting and open water can change variant.
 
 `DAT_00553FE4` is the flag that puts a figure in state 9, and **it is the unit's ordered
 destination and not the figure's slot**. `Formation_RectIsClear` caches

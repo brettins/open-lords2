@@ -107,7 +107,7 @@ fn a_man_beside_a_taken_target_is_given_no_route() {
     assert_eq!((f.path.is_empty(), f.barred, f.delay), (true, 2, 100));
 }
 
-/// `Melee_AdjacentEnemyDir` answers 8 while `+0x18D` is set (`00490000.c:2959`), one step after an order `[V]`. Ablations: `just_ordered`
+/// `Melee_AdjacentEnemyDir` answers 8 while `+0x18D` is set (`00490000.c:2959`), one step after an order `[V]`. Ablations: `sees_neighbours`
 /// in `pot_to_strike`; `f.just_ordered = true` in `send_figure`; `just_ordered = false` before the `pot` arm of `step_one`.
 #[test]
 fn the_first_step_after_an_order_leaves_a_pot_alone() {

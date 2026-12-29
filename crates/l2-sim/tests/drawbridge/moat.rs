@@ -36,6 +36,43 @@ fn filling_a_moat_cell_scores_the_approach_and_bills_only_the_digging() {
 }
 
 
+/// `Moat_Fill` (`0x0047DD86`, `00470000.c:5903-5917`). Ablation: drop `retile_water` from `fill_moat_cell` and the banks stay 0xA0 to 0xA7;
+/// start `WaterCounters` at zero and the last assert reads 0xA1 (#552).
+#[test]
+fn water_beside_a_filled_cell_gets_a_bank() {
+    let mut field = l2_sim::runner::blank_field();
+    let at = |x: usize, y: usize| y * DIM + x;
+    for y in 30..=40 {
+        for x in 30..=40 {
+            let c = &mut field.cells[at(x, y)];
+            (c.surface, c.gfx) = (siege::SURFACE_WATER, 0xA0);
+        }
+    }
+    let mut s = siege::SiegeState::castle(4);
+    siege::fill_moat_cell(&mut field, &mut s, at(35, 35));
+    let gfx = |f: &l2_sim::terrain::Battlefield, x, y| f.cells[at(x, y)].gfx;
+    let entry = |base: u8, n: u8| base..base + n;
+    assert!(entry(0xA8, 4).contains(&gfx(&field, 35, 36)), "entry 1: north is ground");
+    assert!(entry(0xAE, 4).contains(&gfx(&field, 34, 35)), "entry 2: east is ground");
+    assert!(entry(0xB4, 4).contains(&gfx(&field, 35, 34)), "entry 3: south is ground");
+    assert!(entry(0xBA, 4).contains(&gfx(&field, 36, 35)), "entry 4: west is ground");
+    assert_eq!(
+        [(34, 36), (34, 34), (36, 34), (36, 36)].map(|(x, y)| gfx(&field, x, y)),
+        [0xD7, 0xD8, 0xD9, 0xDA],
+        "entries 42 to 45: one corner is ground",
+    );
+    assert_eq!(field.cells[at(35, 35)].gfx, 0, "0xA0 & 0x0F");
+    // 72 cells on entry 0 of 8 variants after one fill, from 0: the first shows 1, the last 0.
+    assert_eq!((gfx(&field, 31, 31), gfx(&field, 39, 39)), (0xA1, 0xA0));
+
+    // Three rows apart, so no cell is on both rings: 72 - 9 = 63 cells take entry 0, and the count goes 0 -> 7.
+    siege::fill_moat_cell(&mut field, &mut s, at(35, 38));
+    assert_eq!((gfx(&field, 31, 31), gfx(&field, 39, 39)), (0xA1, 0xA7));
+    siege::fill_moat_cell(&mut field, &mut s, at(32, 35));
+    assert_eq!(gfx(&field, 31, 31), 0xA0, "the count goes on from 7");
+}
+
+
 /// This is the state-9 handler, and what
 /// it drives is the whole chain the moat needed and did not have: a unit
 /// ordered at the water, every one of its figures in state 9,
@@ -154,7 +191,7 @@ fn the_moat_and_the_wall_are_two_accumulators_and_only_one_costs_material() {
 }
 
 /// The round trip: what a siege leaves is what the next assault on the same
-/// castle picks up — `FUN_004787A4`, the last statement but one of
+/// castle picks up — `Siege_RestoreCastleDamage`, the last statement but one of
 /// `Battlefield_BuildCastle`.
 #[test]
 fn a_castle_carries_its_scars_into_the_next_assault() {

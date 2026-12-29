@@ -143,10 +143,10 @@ fn take_from(store: &mut i32, want: i32) -> i32 {
     }
 }
 
-/// `Castle_DeliverMaterials` (`0x00450CCD`) — **the season's cart of wood and
-/// stone**, taken off the realm and set against what the county still owes.
+/// `Castle_DeliverMaterials` (`0x00450CCD`): the owner's wood and stone, set against what the county still owes. `[V]`
+/// Called at `0x004509BD` in `Castle_BuildTick` (`0x004508DE`) and at `0x00428BB5` in `Merchant_Trade` (`0x004284CE`).
 pub fn deliver_castle_materials(county: &mut County, realm: &mut Realm) {
-    if county.castle_degraded == 0 {
+    if county.castle_degraded == 0 || county.owner == 0 {
         return;
     }
     county.castle_wood_owed = take_from(&mut realm.wood, county.castle_wood_owed);
@@ -204,6 +204,7 @@ pub fn build_tick(
 /// `Industry_ToggleFromMap` assumes. `[I]`
 pub fn finish_castle(county: &mut County) {
     county.castle_degraded = 0;
+    county.castle_ruins = Vec::new(); // [D] never read again; it keeps a save small
     crate::labour::toggle_industry_share(county, crate::tables::JOB_CASTLE_BUILDING, false);
     county.castle_switch = false;
 }

@@ -39,7 +39,7 @@ impl SetupScreen {
     /// read from that row of `stnfiel2.pl8` (`:5135`). **[V]**
     ///
     /// **[D]** Not carried: `Siege_RestoreCastleDamage` (`:5344`) laying the cells of the last
-    /// campaign county's damaged castle over it (`FUN_004AEA70`, `0x004AEA70`). C348.
+    /// campaign county's damaged castle over it (`Castle_LoadRuins`, `0x004AEA70`). C348.
     pub(crate) fn raise_field(&self, ctx: &Ctx) -> RaisedField {
         let Some(level) = self.skirmish.castle_level() else {
             return RaisedField {

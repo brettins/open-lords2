@@ -74,6 +74,23 @@ impl BattleRunner {
         Self::deploy_prepared(field, seed, army_a, army_b, castle_level, tables, session, |_| {})
     }
 
+    /// [`Self::deploy_in_session`] on a castle an earlier siege damaged. `Battlefield_BuildCastle` (`0x0047C4BA`)
+    /// lays the ruins at `00470000.c:5344`, after the markers are read off the whole castle (`:5320`) and
+    /// before `Battle_InitArmies`. `[V]`
+    #[allow(clippy::too_many_arguments)]
+    pub fn deploy_on_ruins(
+        field: Battlefield,
+        tables: Option<&crate::CastleTables>,
+        seed: u64,
+        army_a: Muster,
+        army_b: Muster,
+        level: u8,
+        session: Session,
+        ruins: &[u8],
+    ) -> Self {
+        Self::deploy_prepared(field, seed, army_a, army_b, Some(level), tables, session, |r| r.lay_ruins(ruins))
+    }
+
     /// What `Battle_Start` (`0x004778A0`) left in `g_battleApproachLane` and
     /// `g_battleRallyGroup`.
     pub fn session(&self) -> Session {

@@ -26,16 +26,20 @@ pub trait Market {
     fn buy(
         &mut self,
         id: usize,
-        county: &mut County,
+        counties: &mut [County],
         map: &mut CampaignMap,
         qty: i32,
         good: Good,
     ) -> bool;
 
+    /// `g_realms` as it stands after the trades so far: `Industry_ResourceLimit` (`0x0044EF4E`,
+    /// `00440000.c:9710`, `:9720`) reads the live wood and iron. `[V]` #541.
+    fn realms(&self) -> &[Realm];
+
     /// `Ai_TradeForCounty` (`0x0049E39B`) — the surplus sale
     /// purchase the three **realm** styles run before they shop for food, at
     /// this county's stall and on the owning realm's account.
-    fn trade_for_county(&mut self, _id: usize, _county: &mut County, _map: &mut CampaignMap) {}
+    fn trade_for_county(&mut self, _id: usize, _counties: &mut [County], _map: &mut CampaignMap) {}
 }
 
 /// keeping at the type. Its comment used to read *"there is
@@ -47,14 +51,18 @@ pub trait Market {
 /// was there, the money was there, and refusing the cascade cost the unowned
 /// counties **50 sacks of grain a season each**. `docs/decisions.md`
 /// C149; [`CountyStall`] is what phase 1 passes now.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct NoMarket;
+#[derive(Debug, Clone, Copy)]
+pub struct NoMarket<'a>(pub &'a [Realm]);
 
-impl Market for NoMarket {
+impl Market for NoMarket<'_> {
+    fn realms(&self) -> &[Realm] {
+        self.0
+    }
+
     fn buy(
         &mut self,
         _id: usize,
-        _county: &mut County,
+        _counties: &mut [County],
         _map: &mut CampaignMap,
         _qty: i32,
         _good: Good,
@@ -71,9 +79,7 @@ pub struct CountyStall<'a> {
     t: &'a Tables,
     stall: [Option<i32>; crate::county::MAX_COUNTIES],
     realms: &'a mut [Realm],
-    season_next: Season,
-    sowing: crate::ration::Sowing,
-    armies_eat: bool,
+    r: crate::conquest::Restore,
     pub bought: i32,
 }
 
@@ -85,9 +91,7 @@ impl<'a> CountyStall<'a> {
         counties: &[County; crate::county::MAX_COUNTIES],
         units: &crate::unit::Units,
         realms: &'a mut [Realm],
-        season_next: Season,
-        armies_eat: bool,
-        sowing: crate::ration::Sowing,
+        r: crate::conquest::Restore,
     ) -> CountyStall<'a> {
         let mut stall = [None; crate::county::MAX_COUNTIES];
         for (id, slot) in stall.iter_mut().enumerate() {
@@ -97,7 +101,7 @@ impl<'a> CountyStall<'a> {
             }
             *slot = units.get(county.merchant_unit as usize).map(|u| u.morale);
         }
-        CountyStall { t, stall, realms, season_next, armies_eat, sowing, bought: 0 }
+        CountyStall { t, stall, realms, r, bought: 0 }
     }
 
     pub fn price(&self, good: Good, morale: i32) -> i32 {
@@ -112,7 +116,8 @@ impl<'a> CountyStall<'a> {
     /// **base** price, no purse test of its own.
     fn sell_good(
         &mut self,
-        county: &mut County,
+        id: usize,
+        counties: &mut [County],
         map: &mut CampaignMap,
         morale: i32,
         qty: i32,
@@ -121,7 +126,7 @@ impl<'a> CountyStall<'a> {
         if qty <= 0 {
             return;
         }
-        let owner = county.owner as usize;
+        let owner = counties[id].owner as usize;
         let q = crate::trade::quote(self.t, good, morale);
         let Some(realm) = self.realms.get_mut(owner) else { return };
         let store = match good {
@@ -138,27 +143,21 @@ impl<'a> CountyStall<'a> {
         realm.gold += crowns;
         realm.trade_received_b += crowns;
         realm.trade_received_a += crowns;
-        crate::trade::settle_county(
-            self.t,
-            county,
-            map,
-            self.armies_eat,
-            self.season_next.index(),
-            self.sowing,
-        );
+        crate::trade::close(self.t, counties, self.realms, map, id, false, self.r);
     }
 
     /// `Ai_BuyGoodDownTo` (`0x004A4C41`) — `Ai_BuyGood` that **halves the lot**
     /// until the treasury covers it
     fn buy_good_down_to(
         &mut self,
-        county: &mut County,
+        id: usize,
+        counties: &mut [County],
         map: &mut CampaignMap,
         morale: i32,
         qty: i32,
         good: crate::trade::Good,
     ) {
-        let owner = county.owner as usize;
+        let owner = counties[id].owner as usize;
         let q = crate::trade::quote(self.t, good, morale);
         let Some(realm) = self.realms.get_mut(owner) else { return };
         let gold = realm.gold;
@@ -178,14 +177,7 @@ impl<'a> CountyStall<'a> {
                 realm.gold -= crowns;
                 realm.trade_spent_b += crowns;
                 realm.trade_spent_a += crowns;
-                crate::trade::settle_county(
-                    self.t,
-                    county,
-                    map,
-                    self.armies_eat,
-                    self.season_next.index(),
-                    self.sowing,
-                );
+                crate::trade::close(self.t, counties, self.realms, map, id, false, self.r);
                 return;
             }
             qty /= 2;
@@ -208,10 +200,14 @@ fn weapon_good(weapon_type: usize) -> crate::trade::Good {
 }
 
 impl Market for CountyStall<'_> {
+    fn realms(&self) -> &[Realm] {
+        self.realms
+    }
+
     fn buy(
         &mut self,
         id: usize,
-        county: &mut County,
+        counties: &mut [County],
         map: &mut CampaignMap,
         qty: i32,
         good: Good,
@@ -221,9 +217,9 @@ impl Market for CountyStall<'_> {
         };
         let price = self.price(good, morale);
         let bill = price * qty;
-        let owner = county.owner as usize;
+        let owner = counties[id].owner as usize;
         let affordable = if owner == 0 {
-            bill <= county.purse
+            bill <= counties[id].purse
         } else {
             self.realms.get(owner).is_some_and(|r| bill <= r.gold)
         };
@@ -234,25 +230,18 @@ impl Market for CountyStall<'_> {
         // (`0x004284CE`). Its own `gold < bill` refusal is the test just made,
         // so it cannot fire; then the store, then the money, in this order.
         match good {
-            Good::Grain => county.grain += qty,
-            Good::Cattle => county.herd += qty,
+            Good::Grain => counties[id].grain += qty,
+            Good::Cattle => counties[id].herd += qty,
         }
         if owner == 0 {
-            county.purse -= bill;
+            counties[id].purse -= bill;
         } else {
             let realm = &mut self.realms[owner];
             realm.gold -= bill;
             realm.trade_spent_b += bill;
             realm.trade_spent_a += bill;
         }
-        crate::trade::settle_county(
-            self.t,
-            county,
-            map,
-            self.armies_eat,
-            self.season_next.index(),
-            self.sowing,
-        );
+        crate::trade::close(self.t, counties, self.realms, map, id, good == Good::Cattle, self.r);
         self.bought += 1;
         true
     }
@@ -274,37 +263,38 @@ impl Market for CountyStall<'_> {
     /// with a **personality** reserve,
     /// at these offsets — `docs/diplomacy.md` §8.4. A non-zero want buys that
     /// much; a zero want sells everything above the reserve.
-    fn trade_for_county(&mut self, id: usize, county: &mut County, map: &mut CampaignMap) {
+    fn trade_for_county(&mut self, id: usize, counties: &mut [County], map: &mut CampaignMap) {
         let Some(morale) = self.stall.get(id).copied().flatten() else {
             return;
         };
-        let owner = county.owner as usize;
+        let owner = counties[id].owner as usize;
         let Some(realm) = self.realms.get(owner) else { return };
         if realm.bankrupt_stage != 0 {
             return;
         }
-        let (lord, wood, iron, stone) = (realm.lord, realm.wood, realm.iron, realm.stone);
-        let want = realm.want;
+        let (lord, want) = (realm.lord, realm.want);
         let Some(&p) = self.t.ai_personality(lord) else { return };
 
-        for (want_index, held, reserve, good) in [
-            (crate::ai_army::WANT_WOOD, wood, p.reserve_wood, crate::trade::Good::Timber),
-            (crate::ai_army::WANT_IRON, iron, p.reserve_iron, crate::trade::Good::Iron),
-            (crate::ai_army::WANT_STONE, stone, p.reserve_stone, crate::trade::Good::Stone),
+        for (want_index, reserve, good) in [
+            (crate::ai_army::WANT_WOOD, p.reserve_wood, crate::trade::Good::Timber),
+            (crate::ai_army::WANT_IRON, p.reserve_iron, crate::trade::Good::Iron),
+            (crate::ai_army::WANT_STONE, p.reserve_stone, crate::trade::Good::Stone),
         ] {
             if want[want_index] == 0 {
+                // [V] Read at each good (`Ai_TradeForCounty`, `0x0049E39B`): the trade before it may have sent stone to the castle.
+                let held = crate::trade::stock(counties, self.realms, good, owner, id);
                 if reserve < held {
-                    self.sell_good(county, map, morale, held - reserve, good);
+                    self.sell_good(id, counties, map, morale, held - reserve, good);
                 }
             } else {
-                self.buy_good_down_to(county, map, morale, want[want_index], good);
+                self.buy_good_down_to(id, counties, map, morale, want[want_index], good);
             }
         }
 
         let gold = self.realms[owner].gold;
         if p.trade_gold_floor < gold {
-            let good = weapon_good(county.weapon_type);
-            self.buy_good_down_to(county, map, morale, p.weapon_buy_qty, good);
+            let good = weapon_good(counties[id].weapon_type);
+            self.buy_good_down_to(id, counties, map, morale, p.weapon_buy_qty, good);
         }
     }
 }

@@ -17,6 +17,8 @@ use l2_kingdom::tables::{health_band, Tables, Weather, JOB_COUNT};
 use l2_kingdom::unit::{Mercenaries, TroopType, Unit, UnitKind, Units, MAX_UNITS, TROOP_TYPES};
 use l2_kingdom::{field, land, CampaignMap, Kingdom, Options};
 
+const _: () = assert!(l2_formats::save::CASTLE_BLOCK == l2_kingdom::siege::CASTLE_RUINS_LEN, "one block of `castles.dat`");
+
 impl Scenario {
     pub fn from_save(save: &Save) -> Result<Scenario, ImportError> {
         let g = save.globals()?;
@@ -165,6 +167,11 @@ impl Scenario {
                     approach_score: s.siege_approach_score,
                     ramparts_breached: s.siege_ramparts_breached,
                     gate_open: s.siege_gate_open != 0,
+                },
+                castle_ruins: if s.castle_degraded == l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED {
+                    save.castle_ruins(c.index)?.to_vec()
+                } else {
+                    Vec::new()
                 },
                 crop: c.crop,
                 pasture_cursor: s.pasture_cursor,
