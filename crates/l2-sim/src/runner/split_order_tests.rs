@@ -129,3 +129,14 @@ fn a_pot_among_a_mixed_unit_is_not_poured() {
         assert_eq!(r.is_alive(pot), bows);
     }
 }
+
+/// `00470000.c:4442` writes `reTarg` on the new unit alone. Ablation: the `reform` write in `order_selected`.
+#[test]
+fn the_archers_left_behind_keep_their_time_to_reform() {
+    let (mut r, unit, foe) = mixed();
+    r.units.get_mut(unit).reform = 400;
+    assert!(r.order_selected(1, 40, 58, Some(foe), false));
+    assert_eq!(r.units.get(unit).reform, 400);
+    let sent = r.sim.figures[r.fighters[of(&r, Troop::Swordsmen)[0]].sim].unit as usize;
+    assert_eq!(r.units.get(sent).reform, crate::unit::REFORM_ON_ORDER);
+}

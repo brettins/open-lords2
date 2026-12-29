@@ -24,7 +24,7 @@ pub enum BattleOp {
 
 /// What a seat does when its own queued op lands, read from the applied
 /// result: a troop cry (`Sound_PlayTroopCry` `0x00499CB1`; `if_held`: only
-/// with men picked) or `FUN_0043C910`'s camera jump. `[I]` ours,
+/// with men picked; an order's names the men picked before it) or `FUN_0043C910`'s camera jump. `[I]` ours,
 /// `docs/netcode.md` §4.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Follow {

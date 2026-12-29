@@ -13400,6 +13400,7 @@ Ours sent the whole unit, and stopped it at bow range. A move with no enemy unde
 `[D]`: the new unit takes the old one's side. The original leaves it 0, where its own regroup copies it (`:3767`), so a besieger's split-off men read as defenders: `Formation_SlotIsUsable` (`0x0048A672`) then refuses them open ground beside the enemy.
 `[D]`: only living men count. In the original a body counts for its 80 frames, so archers whose last swordsman has just died refuse the order.
 `[D]`: with B278 fixed the order takes the archers left behind off Mop-Up too. `H` and `V` over an enemy split the unit in the original; ours pass no enemy (C362).
+The archers left behind keep their own time to close ranks: the original's order writes only the new unit's (`:4442`) `[V]`. `[D]`: its network order regroups first (`00440000.c:6064`), which restarts it; ours has the one rule for both.
 `[I]` ours: a Modern order still sends the unit whole.
 A network seat cried its attack with the men left in the selection once the order landed; it now uses the men picked before it, as `Battle_OrderSelection` (`0x0043C634`) does `[V]`.
 Tests: `runner/split_order_tests.rs`, `battlefield/landing_tests.rs`, each ablated.

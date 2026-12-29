@@ -1,5 +1,5 @@
 //! A network seat's cry and camera read the op's applied result, not the
-//! selection standing when it was queued. `docs/netcode.md` §4.
+//! selection standing when it was queued; an order's cry reads the men picked as it lands. `docs/netcode.md` §4.
 
 use super::*;
 use l2_sim::runner::{Army, BattleRunner};

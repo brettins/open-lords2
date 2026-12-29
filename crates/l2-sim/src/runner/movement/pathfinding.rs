@@ -153,11 +153,7 @@ impl BattleRunner {
                 first_fig = i as u16;
             }
             last_fig = i as u16;
-            category = if WEAPON_CLASS[self.fighters[i].troop.index()] == 0 {
-                3
-            } else {
-                1
-            };
+            category = if self.is_bow(i) { 1 } else { 3 };
             self.sim.figures[sim].unit = new as u16;
         }
         {
@@ -221,9 +217,17 @@ impl BattleRunner {
         target: Option<usize>,
         woodland: bool,
     ) -> bool {
+        // `Battle_OrderSelection` orders without a regroup (`00430000.c:7318`), so bows left behind keep their
+        // `reTarg` `[V]`. [D] `NetAct_BattleUnitOrder` does regroup (`00440000.c:6064`); ours has one rule. C375.
+        let Some(&first) = self.selected_fighters(owner).first() else { return false };
+        let picked = self.sim.figures[self.fighters[first].sim].unit as usize;
+        let reform = self.units.get(picked).reform;
         let unit = self.regroup_selection(owner);
         if unit == 0 {
             return false;
+        }
+        if unit == picked {
+            self.units.get_mut(unit).reform = reform;
         }
         self.order_full(unit, x, y, target, woodland, Formation::Keep);
         true
@@ -412,7 +416,7 @@ impl BattleRunner {
     fn classify(&mut self, unit: usize) -> u8 {
         let troops: Vec<_> = self.members(unit).into_iter().map(|m| self.fighters[m].troop).collect();
         let engine = troops.iter().filter(|t| t.is_siege()).map(|t| crate::unit::CATEGORY_OF_TROOP[t.index()]).min();
-        let bows = troops.iter().any(|t| WEAPON_CLASS[t.index()] != 0);
+        let bows = self.has_men(unit, true);
         let category = engine.unwrap_or(if bows { 1 } else { 3 });
         self.units.get_mut(unit).category = category;
         category
