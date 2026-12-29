@@ -290,9 +290,11 @@ impl BattleRunner {
             f.at_target() && !f.route_spent && f.path.is_empty()
         };
         // [D] #527: an enemy man is met with `idle` set, and by a man in state 17 in range whose order's `+0x18D` is cleared (`BattleMan_StateCloseToAttack`
-        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine. [D] nor does a
+        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine, bar an idle man (below). [D] nor does a
         // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
-        let engines = !idle && !shooting;
+        // [D] C354, B340 fixed: an idle man beside an engine does meet it
+        let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
+        let engines = (!idle || reached) && !shooting;
         if let Some(enemy) = self.enemy_to_meet(i, engines) {
             let near = self.digger_is_near(i);
             self.fighters[i].drop_route();
@@ -309,10 +311,8 @@ impl BattleRunner {
             }
             let facing = self.fighters[i].facing;
             self.strike(i, facing);
-            let (ua, ub) = (self.unit_of(i), self.unit_of(enemy));
-            self.join_melee(ua);
-            // [D] #527: both also run for an enemy already in state 4, whom `BattleMan_Step` leaves to his duel (`00480000.c:6489`)
-            self.join_melee(ub);
+            // [D] #527: both units also join for an enemy already in state 4, whom `BattleMan_Step` leaves to his duel (`00480000.c:6489`)
+            self.contact(i, enemy, true);
             let (a, b) = (self.fighters[i].sim, self.fighters[enemy].sim);
             self.sim.engage(a, b);
             if near {

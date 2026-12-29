@@ -109,7 +109,7 @@ impl Screen for NetHaltScreen {
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let p = Pen::for_screen(ctx);
         let (lines, h) = layout(ctx);
-        p.window(canvas, X, Y, COLS, h / 16, 1);
+        p.window(canvas, X, Y, COLS, h / 16, crate::shell::BOX_SET);
         let w = COLS * 16;
         p.body_centred(canvas, X, Y + INSET, w, HEADING, font::TEXT);
         let mut y = Y + INSET + 2 * line(ctx);

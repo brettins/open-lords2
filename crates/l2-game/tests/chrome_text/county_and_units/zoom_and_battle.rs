@@ -53,7 +53,7 @@ fn the_far_zoom_box_carries_the_map_name_the_year_and_the_instruction() {
     // mode as well as the face.
     let caps = Style { colour: font::TEXT, shadow: Some(font::SHADOW), caps: Some(1) };
 
-    let name = assets.shell.text(101, game.map_slot).to_string();
+    let name = assets.shell.text(l2_game::shell::MAP_NAME_GROUP, game.map_slot).to_string();
     assert!(!name.is_empty(), "L2.eng group 101 has the sixty map names");
     let (nx, ny) = find_styled(&canvas, heading, &name, &caps)
         .unwrap_or_else(|| panic!("{name:?} is not in the far-zoom box"));

@@ -16,6 +16,12 @@ impl Formation {
     }
 }
 
+/// The first fighter of a troop type.
+#[cfg(test)]
+pub(crate) fn of(r: &BattleRunner, troop: Troop) -> usize {
+    r.fighters.iter().position(|f| f.troop == troop).unwrap()
+}
+
 #[cfg(test)]
 pub(crate) fn place(r: &mut BattleRunner, i: usize, x: u8, y: u8) {
     let old = r.fighters[i].y as usize * DIM + r.fighters[i].x as usize;

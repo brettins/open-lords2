@@ -36,7 +36,7 @@ fn the_title_page_draws_the_game_s_own_name_where_the_painter_puts_it() {
     let mut screen = SetupScreen::new(SetupPage::Title);
     let canvas = draw(&mut screen, &mut game, &assets);
 
-    let title = assets.shell.text(11, 0).to_string();
+    let title = assets.shell.text(l2_game::shell::FRONT_END_GROUP, 0).to_string();
     assert_eq!(title, "Lords of the Realm 2", "L2.eng 11/0");
     // The heading's own mode: **embossed** — `FUN_0041EA14` never sets
     // `DAT_005AEA40` for it — with `DAT_0058FE2C`'s drop capitals on. The

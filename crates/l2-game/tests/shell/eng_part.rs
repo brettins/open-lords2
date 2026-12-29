@@ -13,7 +13,7 @@ use l2_game::screens::conquest::ConquestScreen;
 use l2_game::screens::setup::{self, SetupPage};
 use l2_game::screens::court::CourtScreen;
 use l2_game::screens::ratings::RatingsScreen;
-use l2_game::shell::{font, Eng};
+use l2_game::shell::{font, Eng, FRONT_END_GROUP};
 use l2_game::Game;
 use l2_view::Canvas;
 
@@ -23,11 +23,11 @@ fn l2_eng_says_what_every_screen_in_the_table_claims_it_says() {
     let Some(e) = eng() else {
         l2_testkit::skip!("no L2.eng in a game install");
     };
-    assert_eq!(e.get(11, 0), Some("Lords of the Realm 2"));
-    assert_eq!(e.get(11, 2), Some("Single player"));
-    assert_eq!(e.get(11, 4), Some("Exit game"));
-    assert_eq!(e.get(11, 5), Some("Your options"));
-    assert_eq!(e.get(11, 6), Some("Play Now!"));
+    assert_eq!(e.get(FRONT_END_GROUP, 0), Some("Lords of the Realm 2"));
+    assert_eq!(e.get(FRONT_END_GROUP, 2), Some("Single player"));
+    assert_eq!(e.get(FRONT_END_GROUP, 4), Some("Exit game"));
+    assert_eq!(e.get(FRONT_END_GROUP, 5), Some("Your options"));
+    assert_eq!(e.get(FRONT_END_GROUP, 6), Some("Play Now!"));
 
     assert_eq!(e.get(36, 0), Some("Congratulations!!"));
     assert_eq!(e.get(36, 1), Some("You have conquered"));
@@ -206,8 +206,8 @@ fn l2_eng_says_what_every_screen_in_the_table_claims_it_says() {
     assert_eq!(e.get(setup::GROUP, 48), Some("Siege Pack"), "drawn in colour 1, not 0x3F");
     assert!(e.get(setup::GROUP, 49).unwrap().contains("Siege pack CD"));
     // The scenario list's rows come out of group 101, sixty map names.
-    assert_eq!(e.get(setup::GROUP_MAPS, 0), Some("England"));
-    assert_eq!(e.group(setup::GROUP_MAPS).len(), setup::MAP_COUNT, "one name per map slot");
+    assert_eq!(e.get(l2_game::shell::MAP_NAME_GROUP, 0), Some("England"));
+    assert_eq!(e.group(l2_game::shell::MAP_NAME_GROUP).len(), setup::MAP_COUNT, "one name per map slot");
 }
 
 #[test]

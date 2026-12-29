@@ -2,6 +2,7 @@
 use super::*;
 use super::pathfinding::*;
 use crate::facing::dir_from_delta;
+use l2_net::Quirk;
 use super::*;
 
 #[path = "sidestep.rs"]
@@ -27,6 +28,9 @@ mod tests_step_order;
 #[cfg(test)]
 #[path = "tests_notice.rs"]
 mod tests_notice;
+#[cfg(test)]
+#[path = "tests_engine_reach.rs"]
+mod tests_engine_reach;
 
 impl BattleRunner {
     pub(crate) fn next_step(&self, i: usize) -> Option<Pos> {
@@ -61,6 +65,38 @@ impl BattleRunner {
     /// `0x80` an engine moves (#42) [V]
     pub(crate) fn no_entry(&self, c: usize) -> bool {
         self.blocked[c] || self.field.cells[c].flags & terrain::flag::BLOCKED != 0
+    }
+
+    /// [`Self::no_entry`] for man `i`. [D] C354, B340 fixed: he may enter the cells of an engine he [`Self::may_reach_engine`],
+    /// unless an engine he may not reach covers them too; `Cell_TryEnter` (`0x00490A44`, `00490000.c:286`) refuses `0x80` to everyone.
+    pub(crate) fn no_entry_for(&self, i: usize, c: usize) -> bool {
+        if !self.no_entry(c) || self.blocked[c] {
+            return self.blocked[c];
+        }
+        let at = Pos::new((c % DIM) as u8, (c / DIM) as u8);
+        let over = || {
+            self.fighters.iter().filter(|f| self.marks_cells(f) && crate::pathfind::chebyshev(f.pos(), at) < 2)
+        };
+        over().next().is_none() || !over().all(|f| self.may_reach_engine(i, f))
+    }
+
+    /// An engine whose 3 x 3 carries `0x80`: until `BattleMan_Destroy` (`0x0046EBE4`) frees it, wreck included.
+    pub(crate) fn marks_cells(&self, f: &Fighter) -> bool {
+        self.sim.figures[f.sim].owner != 0 && fire::is_engine(f.troop)
+    }
+
+    /// [D] C354, B340 fixed: a live enemy engine whose 3 x 3 holds man `i`'s destination, or that a man with no missile weapon was pointed at. A missile man's
+    /// `target` is one he may have picked himself (`Missile_FindTarget`, `0x004956CC`).
+    pub(crate) fn may_reach_engine(&self, i: usize, e: &Fighter) -> bool {
+        let f = &self.fighters[i];
+        let (man, engine) = (&self.sim.figures[f.sim], &self.sim.figures[e.sim]);
+        let dest = Pos::new(f.target.0, f.target.1);
+        !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
+            && !man.troop.is_siege()
+            && engine.is_alive()
+            && engine.owner != man.owner
+            && (WEAPON_CLASS[f.troop.index()] == 0 && man.target == Some(e.sim)
+                || crate::pathfind::chebyshev(e.pos(), dest) < 2)
     }
 
     pub(crate) fn sync_cell(&mut self, c: usize) {
