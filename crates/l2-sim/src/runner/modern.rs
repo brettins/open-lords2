@@ -327,21 +327,30 @@ impl BattleRunner {
     /// `[I]` ours, C352: `nearest_enemy_unit` counts bodies and engines, and `charge_nearest` goes for a man at any range.
     fn stood_near_an_enemy(&self, unit: usize, radius: i32) -> bool {
         let u = self.units.get(unit);
-        let states: Vec<State> = self.members(unit).iter().map(|&m| self.sim.figures[self.fighters[m].sim].state).collect();
+        // A man at an engine is no reason for the rest to stand. [D] C354
+        let states: Vec<State> = self.members(unit).iter().filter(|&&m| !self.fights_an_engine(m)).map(|&m| self.sim.figures[self.fighters[m].sim].state).collect();
         states.contains(&State::Standing)
             && !states.iter().any(|s| matches!(s, State::Chasing | State::Melee | State::AttackingWall(_)))
-            && (0..self.fighters.len()).any(|i| {
-                let f = &self.fighters[i];
-                self.is_alive(i) && !f.troop.is_siege() && f.side != u.side && chebyshev(f.x as i16, f.y as i16, u.x as i16, u.y as i16) as i32 <= radius
-            })
+            && self.living_foes(unit).any(|f| chebyshev(f.x as i16, f.y as i16, u.x as i16, u.y as i16) as i32 <= radius)
+    }
+
+    /// The men `chase_target` can pick: alive, not engines or oil, of the other side.
+    fn living_foes(&self, unit: usize) -> impl Iterator<Item = &Fighter> + '_ {
+        let side = self.units.get(unit).side;
+        (0..self.fighters.len()).filter(|&i| self.is_alive(i)).map(|i| &self.fighters[i]).filter(move |f| !f.troop.is_siege() && f.side != side)
+    }
+
+    fn fights_an_engine(&self, m: usize) -> bool {
+        !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
+            && self.sim.figures[self.fighters[m].sim].state == State::Melee
+            && self.opponent_of(m).is_some_and(|o| fire::is_engine(self.fighters[o].troop))
     }
 
     /// [D] ours, C354, B340 fixed: `Order_ChargeNearest` (`0x0048C8AF`) never picks an engine and would take men off the one they are fighting.
     fn fights_engines_alone(&self, unit: usize) -> bool {
         !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
             && self.members(unit).into_iter().all(|m| {
-                self.sim.figures[self.fighters[m].sim].state != State::Melee
-                    || self.opponent_of(m).is_some_and(|o| fire::is_engine(self.fighters[o].troop))
+                self.sim.figures[self.fighters[m].sim].state != State::Melee || self.fights_an_engine(m)
             })
     }
 
@@ -354,7 +363,9 @@ impl BattleRunner {
     pub(super) fn engage(&mut self, unit: usize) {
         let u = *self.units.get(unit);
         let missile = u.category == 1;
-        let in_melee = u.in_melee && !self.fights_engines_alone(unit);
+        // `[I]` ours, C352: a charge with nobody to chase would leave every man `Standing`, `near` an engine unit for good.
+        let foes = missile || self.living_foes(unit).next().is_some();
+        let in_melee = foes && u.in_melee && !self.fights_engines_alone(unit);
         // Ordered at the castle and hitting it, only a fight takes the unit off. `[I]` ours, #442.
         let at_castle = !missile && self.is_at_the_castle(unit);
         // Radius: the AI's charge radius, 8 (foot) / 9 (melee), `Enemy_NearestUnit(unit, 8|9, 3)`
@@ -378,8 +389,8 @@ impl BattleRunner {
             field: &self.ai_field,
             ai: &mut self.ai,
         };
-        let near = if at_castle { 0 } else { w.nearest_enemy_unit(unit, radius, min_figures) };
-        let hit = !at_castle && u.hit_memory > 0 && w.units.get(u.last_attacker as usize).is_live();
+        let near = if at_castle || !foes { 0 } else { w.nearest_enemy_unit(unit, radius, min_figures) };
+        let hit = !at_castle && foes && u.hit_memory > 0 && w.units.get(u.last_attacker as usize).is_live();
         let engaged = self.modern.modes[unit].engaged;
         if missile {
             // Not while a man is already shooting: `Order_ShootAtUnit` re-aims every figure, and the AI

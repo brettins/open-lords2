@@ -276,9 +276,12 @@ impl BattleRunner {
         }
 
         // `BattleMan_StateIdle` (`0x004832EA`): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();`, no look
-        // for an enemy beside him [V]. [D] C354, B340 fixed: but for an engine, as the idle man below
+        // for an enemy beside him [V]. [D] C354, B340 fixed: beside an engine he meets whom the idle man below would,
+        // though his last order's `+0x18D` is not cleared yet
         let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
-        if self.sim.figures[self.fighters[i].sim].state == State::Standing && !(reached && self.engine_to_meet(i)) {
+        let standing = self.sim.figures[self.fighters[i].sim].state == State::Standing;
+        self.fighters[i].just_ordered &= !(standing && reached);
+        if standing && !(reached && self.engine_to_meet(i)) {
             self.stand(i);
             self.fire_tick(i);
             return;
