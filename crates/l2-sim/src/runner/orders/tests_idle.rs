@@ -135,6 +135,7 @@ fn engine_among(troop: Troop) {
     assert_eq!((state(&r, ram), state(&r, man), r.modern.modes[unit].engaged), (State::Battering, him, true));
     r.sim.figures[man_sim].men = 0;
     r.sim.figures[man_sim].owner = 0;
+    r.sim.figures[man_sim].state = State::Idle;
     r.engage(unit);
     assert!(!r.modern.modes[unit].engaged && !r.units.get(unit).halted);
     r.sim.figures[ram_sim].state = State::Battering;
