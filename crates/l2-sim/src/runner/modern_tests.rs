@@ -139,7 +139,7 @@ fn an_engaged_unit_stops_and_reforms_when_no_enemy_is_left_within_the_radius() {
     assert!(states(&r, mine).iter().all(|&s| s != State::Chasing));
 }
 
-/// Ablate `reform_unit` in `engage`'s release: the men chase the far unit until `reTarg` runs out.
+/// Ablate `reform_unit` in `engage`'s release: the men chase the far unit until `reTarg` runs out. Ablate `reform = u.reform` and they reform twice.
 #[test]
 fn a_released_unit_does_not_run_on_at_an_enemy_out_of_its_radius() {
     let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 4), (Troop::Pikemen, 4)]);
@@ -157,6 +157,7 @@ fn a_released_unit_does_not_run_on_at_an_enemy_out_of_its_radius() {
     r.run(3);
     assert!(!r.modern.mode(mine).engaged, "released");
     assert!(states(&r, mine).iter().all(|&s| s != State::Chasing), "{:?}", states(&r, mine));
+    assert!(r.units.get(mine).reform > crate::unit::REFORM_ON_ORDER, "reformed once, not again 20 frames on");
 }
 
 /// Ablate `f.straffed = true` in `engage` and the archers walk to their range.
