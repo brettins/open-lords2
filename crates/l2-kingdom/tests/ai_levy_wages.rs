@@ -55,7 +55,7 @@ fn a_frontier_levy_is_billed_at_the_games_difficulty() {
     enemy.troops[TroopType::Peasant.index()] = 300;
     enemy.county = 1;
     k.campaign.units.spawn(enemy).expect("a free slot");
-    let (raised, _) = k.run_ai_frontier(1);
+    let raised = k.run_ai_frontier(1);
     assert_eq!(raised.len(), 1);
     assert_billed_a_tenth(&k, raised[0]);
 }

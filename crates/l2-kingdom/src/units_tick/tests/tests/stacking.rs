@@ -78,7 +78,7 @@ fn a_merchant_is_ordered_then_started_by_the_phase_wait() {
     k.campaign.rebuild_move_cost();
     let id = k.campaign.units.spawn(Unit::new(UnitKind::Merchant, OWNERLESS, 5, 10)).unwrap();
     let c = &mut k.campaign;
-    movement::order_move_by_road(&c.move_cost, &c.map, &mut c.units, id, (8, 10)).unwrap();
+    movement::order_move_by_road(&c.move_cost, &mut c.units, id, (8, 10)).unwrap();
     assert!(k.campaign.units.get(id).unwrap().ordered, "moving = 1");
     assert!(k.units_moving(UnitKind::Merchant));
     assert!(!k.campaign.units.get(id).unwrap().ordered, "moving = 2");
@@ -92,7 +92,7 @@ fn a_merchant_with_an_empty_copied_path_walks_toward_the_origin() {
     let mut k = kingdom();
     let id = k.campaign.units.spawn(Unit::new(UnitKind::Merchant, OWNERLESS, 5, 10)).unwrap();
     let c = &mut k.campaign;
-    assert_eq!(movement::order_move_by_road(&c.move_cost, &c.map, &mut c.units, id, (8, 10)), Some(0));
+    assert_eq!(movement::order_move_by_road(&c.move_cost, &mut c.units, id, (8, 10)), Some(0));
     k.campaign.units.get_mut(id).unwrap().player_driven = false;
     assert!(k.units_moving(UnitKind::Merchant));
     k.tick_units();

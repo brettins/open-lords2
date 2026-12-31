@@ -25,7 +25,6 @@ pub use engine::*;
 mod types;
 pub use types::*;
 mod battle;
-pub use battle::*;
 mod ai_part;
 pub use ai_part::*;
 pub mod sync;

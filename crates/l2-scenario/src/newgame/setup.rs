@@ -306,6 +306,7 @@ impl Default for RealmState {
             army_count: 0,
             total_men: 0,
             castle_count: 0,
+            castles_building: 0,
             offer_pending: false,
             ally_candidate: 0,
             ally: 0,

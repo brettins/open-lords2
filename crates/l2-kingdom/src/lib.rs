@@ -78,8 +78,6 @@
 //!       **unreachable in a played game**. `docs/decisions.md` C62 states it,
 //!       and `crates/l2-game/tests/ai_war/main.rs` holds a test written to go red
 //!       the day it stops being true;
-//!     * `Transport_Deliver`, and with it the goods evacuation in AI step 7's
-//!       third pass — see [`ai_army::Evacuation`];
 //!     * `Army_BeginSiege` from the mover: an army sent at somebody else's
 //!       castle arrives and stops. The garrison half of the same tile is
 //!       [`station::enter`]; `docs/decisions.md` C61.
