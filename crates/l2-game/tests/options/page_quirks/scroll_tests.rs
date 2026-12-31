@@ -134,3 +134,16 @@ fn the_fine_list_keeps_its_row_height_and_scrolls() {
     }
     assert_eq!(screen.quirk_top(), options::quirk_items().len() - options::QUIRK_ROWS_FINE);
 }
+
+/// #639: a half-size list at an odd scale would not be whole screen pixels. Ablation, run: fine from scale 2 up.
+#[test]
+fn at_an_odd_scale_the_list_is_the_plain_one() {
+    let (mut game, mut assets) = world();
+    for (scale, fine) in [(1, false), (2, true), (3, false), (4, true), (5, false)] {
+        assets.window_scale = scale;
+        let mut canvas = l2_view::Canvas::new(640, 480);
+        canvas.origin_y = Page::Quirks.lift();
+        OptionsScreen::new(Page::Quirks).draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+        assert_eq!(canvas.has_fine(), fine, "scale {scale}");
+    }
+}

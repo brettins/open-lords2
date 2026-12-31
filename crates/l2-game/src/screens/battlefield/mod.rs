@@ -150,7 +150,7 @@ pub struct BattlefieldScreen {
     /// past 7. Stepped here because `Screen::draw` is handed no clock.
     banner: Banner,
     icons: view::icons::IconPlates,
-    /// C414: the Enhanced card's picture is one size in every window (#639).
+    /// C414, #639: a card's battle is drawn at this zoom, not the window's.
     pub(crate) picture: Option<l2_view::fine::Ratio>,
 }
 

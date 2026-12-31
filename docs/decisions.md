@@ -13276,8 +13276,9 @@ What a player sees changes at an odd k: at 2560 x 1440, 32 x 21 cells where C291
 At k 1 (narrower than 1280 or shorter than 960) no smaller whole size exists: Z does nothing and a zoom chosen earlier shows at full size.
 In a zoomed-out network battle at an odd k of 3 or more, `window::drawn_scale` draws the whole picture at k - 1, with black borders: 1706 x 960 in a 2560 x 1440 window. That seat keeps 43 x 28 cells; a 1920 x 1080 seat sees 50 x 28. At k 1 a seat fights at full size whatever the host's zoom. One view for every seat is open.
 The plane at an odd k is `Canvas::field`, beside `Canvas::fine`, so a page drawn fine over a battle leaves the field sharp.
-Left alone: the bugs page's list (#276), the pictures of the Classic or Enhanced box (C414) and sharp text (C259) are still averaged where k is not a multiple of 2, or of 3 for sharp text.
-Tests: `scene/wide.rs`, `rgba_tests.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`, `input.rs`, `card_check.rs`.
+The other two things drawn at half size follow the rule: at an odd k the bugs page's list (#276) is the plain one, 22 lines and not 31, and the pictures of the Classic or Enhanced box (C414) are made for the window's own k.
+Left alone: sharp text (C259) is still averaged where k is not a multiple of 3.
+Tests: `scene/wide.rs`, `rgba_tests.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`, `input.rs`, `card_check.rs`, `options/experience_cards.rs`, `options/page_quirks/scroll_tests.rs`.
 
 **C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
 `Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).

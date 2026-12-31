@@ -106,9 +106,9 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
     }
 }
 
-/// #276: a window twice 640x480 or more draws the list on the fine plane, more lines in view than
+/// #276, #639: a window at an even scale draws the list on the fine plane, more lines in view than
 /// the plain one; a row there takes the pointer and the press at its own pitch.
-/// Ablation: `QUIRK_FINE_FROM` at 9; `fit_quirks` out of `handle`; `fine_claim` out of `draw_quirks`;
+/// Ablation: `quirk_fine` false; `fit_quirks` out of `handle`; `fine_claim` out of `draw_quirks`;
 /// `fine_plane` without `origin_y`.
 #[test]
 fn a_large_window_draws_the_list_at_half_size() {

@@ -118,7 +118,8 @@ pub struct Canvas {
     pub sharp: Option<Box<crate::sharp::Sharp>>,
     /// C291: `None` until a zoomed-out battlefield is drawn.
     pub fine: Option<Box<crate::fine::Fine>>,
-    /// #639: the zoomed-out battlefield's plane where its [`crate::fine::Ratio`] is not `FINE`.
+    /// #639: the plane for a [`crate::fine::Ratio`] other than `FINE`: the zoomed-out
+    /// battlefield, C414's pictures.
     pub field: Option<Box<crate::fine::Fine>>,
     /// C282: the buffer column logical x 0 lands on. 0 at 640 wide; a wide frame
     /// moves it so a 640 x 480 screen draws in its own coordinates.

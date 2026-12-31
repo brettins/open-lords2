@@ -6,6 +6,7 @@ use l2_game::input::Event;
 use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::experience::{card, ExperienceScreen, IN_USE};
 use l2_game::shell::font::{Font, Style, SHADOW, SHADOW_GATEWAY, TEXT};
+use l2_view::fine::Ratio;
 use l2_view::Canvas;
 
 /// How many of a card's pixels on the ring `k` in from its edge are in the outline's ink.
@@ -64,10 +65,10 @@ fn the_card_in_use_has_the_thick_outline_and_the_one_under_the_pointer_a_thin_on
     assert!(Experience::ALL.iter().all(|&e| !outlined(&canvas, e, 0)), "neither is in use");
 }
 
-/// Ablations, run: `frame_w` 640 for both; `battle.picture` left `None`.
+/// Ablations, run: `frame_w` 640 for both.
 #[test]
 fn the_pictures_are_a_narrow_and_a_wide_battle_and_leave_the_players_game_alone() {
-    let (mut game, mut assets) = world!();
+    let (mut game, assets) = world!();
     let digest = l2_kingdom::save::checksum(&game.kingdom);
     let canvas = draw(&mut ExperienceScreen::new(false), &mut game, &assets);
     let bare = draw(&mut ExperienceScreen::new(false), &mut game, &l2_game::game::Assets::placeholder());
@@ -78,9 +79,6 @@ fn the_pictures_are_a_narrow_and_a_wide_battle_and_leave_the_players_game_alone(
         (4..r.w - 4).rev().find(|&x| c.at(x as usize, 0) == TEXT).expect("the picture's frame")
     };
     assert_eq!(right_edge(Experience::Enhanced) - right_edge(Experience::Classic), (852 - 640) / 4);
-    assets.window_scale = 3;
-    let at_three = draw(&mut ExperienceScreen::new(false), &mut game, &assets);
-    assert!(at_three.fine.as_ref().unwrap().plane.pixels == canvas.fine.as_ref().unwrap().plane.pixels, "one picture in every window (#639)");
     assert!(game.battle.is_none());
     assert_eq!(l2_kingdom::save::checksum(&game.kingdom), digest);
 }
@@ -110,7 +108,8 @@ fn the_cards_words_are_plain_embossed_and_fit() {
 /// Ablation, run: no `step_overview` in `Picture::of`.
 #[test]
 fn the_classic_picture_has_the_views_chequered_outline() {
-    let (mut game, assets) = world!();
+    let (mut game, mut assets) = world!();
+    assets.window_scale = 2;
     let mut canvas = draw(&mut ExperienceScreen::new(false), &mut game, &assets);
     let r = card(Experience::Classic);
     let plane = canvas.fine_plane();
@@ -122,4 +121,36 @@ fn the_classic_picture_has_the_views_chequered_outline() {
         ((r.y + 18) * 2..(r.y + 44) * 2).any(|y| !ground.contains(&at(x, y)) && (1..12).all(|k| at(x, y + k) == at(x, y)))
     });
     assert!(side, "no outline");
+}
+
+/// #639: at scales 1, 2, 3 and 5 the pictures are the same battle, each of their pixels whole screen pixels.
+/// Ablations, run: `battle.picture` left `None`; `Ratio::FINE` at 3; no remake in `draw`.
+#[test]
+fn the_pictures_are_made_for_the_windows_scale() {
+    let (mut game, mut assets) = world!();
+    let palette = assets.palette.clone();
+    let mut screen = ExperienceScreen::new(false);
+    let mut means = Vec::new();
+    for k in [1u32, 2, 3, 5] {
+        assets.window_scale = k;
+        let canvas = draw(&mut screen, &mut game, &assets);
+        let ratio = Ratio::zoomed(k);
+        let on = |f: &Option<Box<l2_view::fine::Fine>>| f.as_ref().filter(|f| f.on.contains(&true)).map(|f| f.ratio);
+        assert_eq!(on(&canvas.fine).or(on(&canvas.field)), Some(ratio), "scale {k}");
+        assert_eq!(k as i32 * ratio.den % ratio.num, 0, "scale {k}: whole screen pixels");
+        let (w, r) = (canvas.width * k as usize, card(Experience::Enhanced));
+        let mut rgba = vec![0u8; w * canvas.height * k as usize * 4];
+        canvas.to_rgba_at(&palette, k as usize, &mut rgba);
+        // The lower left of the picture, a 16 x 16 block at a time.
+        for (bx, by) in (0..8).flat_map(|x| (3..7).map(move |y| (x, y))) {
+            let (x0, y0) = ((r.x + 20 + bx * 16) as usize * k as usize, (r.y + 20 + by * 16) as usize * k as usize);
+            let n = 16 * k as usize;
+            let sum: u32 = (0..n * n).flat_map(|i| (0..3).map(move |c| (i, c))).map(|(i, c)| u32::from(rgba[((y0 + i / n) * w + x0 + i % n) * 4 + c])).sum();
+            means.push((k, bx, by, sum / (n * n * 3) as u32));
+        }
+    }
+    let (first, rest) = means.split_at(32);
+    for (i, &(k, bx, by, m)) in rest.iter().enumerate() {
+        assert!(m.abs_diff(first[i % 32].3) < 12, "scale {k}, block {bx} {by}: {m} against {}", first[i % 32].3);
+    }
 }

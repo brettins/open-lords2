@@ -68,6 +68,11 @@ impl Fine {
     }
 }
 
+/// `fine` and `field`, the one `r` is drawn on first.
+fn slots<T>(r: Ratio, fine: T, field: T) -> (T, T) {
+    if r == Ratio::FINE { (fine, field) } else { (field, fine) }
+}
+
 impl Canvas {
     pub fn fine_plane(&mut self) -> &mut Canvas {
         self.fine_plane_at(Ratio::FINE)
@@ -75,18 +80,41 @@ impl Canvas {
 
     /// #639: the plane at `r` x the frame's pixels.
     pub fn fine_plane_at(&mut self, r: Ratio) -> &mut Canvas {
+        let blocks = self.width * self.height;
         let (origin, origin_y) = (r.to_plane_up(self.origin), r.to_plane_up(self.origin_y));
         let phase = (origin * r.den - self.origin * r.num, origin_y * r.den - self.origin_y * r.num);
         let size = |n: usize, phase: i32| (n * r.num as usize + phase as usize).div_ceil(r.den as usize);
         let (w, h) = (size(self.width, phase.0), size(self.height, phase.1));
-        let slot = if r == Ratio::FINE { &mut self.fine } else { &mut self.field };
+        let (slot, _) = slots(r, &mut self.fine, &mut self.field);
         if slot.as_ref().is_none_or(|f| f.ratio != r || f.plane.width != w || f.plane.height != h) {
-            let on = vec![false; self.width * self.height];
+            let on = vec![false; blocks];
             *slot = Some(Box::new(Fine { plane: Canvas::new(w, h), on, ratio: r, phase }));
         }
         let f = slot.as_mut().unwrap();
         (f.plane.origin, f.plane.origin_y, f.phase) = (origin, origin_y, phase);
         &mut f.plane
+    }
+
+    /// #639: draws `area` of a page; `px` takes plane pixels from the area's top left. A plane already
+    /// shown keeps its phase, so a field under a page with another origin does not move.
+    pub fn fine_page(&mut self, r: Ratio, area: Clip, px: impl Fn(i32, i32) -> u8) {
+        let blocks = self.width * self.height;
+        if !slots(r, &self.fine, &self.field).0.as_ref().is_some_and(|f| f.ratio == r && f.on.len() == blocks && f.on.contains(&true)) {
+            self.fine_plane_at(r);
+        }
+        let (ox, oy) = (self.origin, self.origin_y);
+        let f = slots(r, &mut self.fine, &mut self.field).0.as_mut().unwrap();
+        let span = |a: i32, b: i32, phase: i32| {
+            ((a * r.num + phase).div_euclid(r.den), -((-b * r.num - phase).div_euclid(r.den)))
+        };
+        let (x, y) = (span(area.x0 + ox, area.x1 + ox, f.phase.0), span(area.y0 + oy, area.y1 + oy, f.phase.1));
+        (f.plane.origin, f.plane.origin_y) = (0, 0);
+        for row in y.0..y.1 {
+            for col in x.0..x.1 {
+                f.plane.put(col, row, px(col - x.0, row - y.0));
+            }
+        }
+        self.fine_claim_at(r, area);
     }
 
     /// C291: the frame keeps each block's top-left pixel for what reads it alone.
@@ -98,7 +126,7 @@ impl Canvas {
     pub fn fine_claim_at(&mut self, ratio: Ratio, r: Clip) {
         let w = self.width;
         let (x0, y0, x1, y1) = self.clipped(r.x0, r.y0, r.x1, r.y1);
-        let (slot, other) = if ratio == Ratio::FINE { (&mut self.fine, &mut self.field) } else { (&mut self.field, &mut self.fine) };
+        let (slot, other) = slots(ratio, &mut self.fine, &mut self.field);
         let Some(f) = slot.as_mut() else { return };
         if x0 >= x1 {
             return;
@@ -137,7 +165,7 @@ impl Canvas {
         self.fine.iter().chain(&self.field).any(|f| f.on.contains(&true))
     }
 
-    /// #639: the least scale at which the battlefield's plane shows in whole screen pixels.
+    /// #639: the least scale at which [`Canvas::field`] shows in whole screen pixels.
     pub fn fine_scale(&self) -> usize {
         self.field.as_ref().filter(|f| f.on.contains(&true)).map_or(FINE, |f| f.ratio.num as usize)
     }
@@ -196,6 +224,34 @@ mod tests {
         assert_eq!((c.at(0, 0), c.at(1, 1), c.fine_scale()), (9, 7, 3));
         c.put(0, 0, 3);
         assert!(!c.field.as_ref().unwrap().on[0], "a write covers the field too");
+    }
+
+    /// #639: a page centred in a frame 1146, 853 or 768 wide, over a field with the panel's origin.
+    /// Ablation, run: `fine_plane_at` whatever is shown.
+    #[test]
+    fn a_page_over_a_field_between_scales_leaves_the_rest_where_it_was() {
+        for (w, k) in [(1146usize, 3u32), (853, 3), (768, 5)] {
+            let r = Ratio::zoomed(k);
+            let mut c = Canvas::new(w, 8);
+            c.origin = w as i32 - 640;
+            let p = c.fine_plane_at(r);
+            p.pixels.iter_mut().enumerate().for_each(|(i, p)| *p = (i % 200) as u8);
+            c.fine_claim_at(r, Clip::new(-c.origin, 0, 640, 8));
+            let pal = l2_formats::Palette::from_entries(std::array::from_fn(|i| [i as u8, 0, 0]));
+            let size = w * k as usize;
+            let mut shots = [vec![0u8; size * 8 * k as usize * 4], vec![0u8; size * 8 * k as usize * 4]];
+            c.to_rgba_at(&pal, k as usize, &mut shots[0]);
+            c.origin /= 2;
+            c.fill_rect(9, 0, 22, 8, 251);
+            c.fine_page(r, Clip::new(10, 0, 30, 8), |_, _| 250);
+            c.to_rgba_at(&pal, k as usize, &mut shots[1]);
+            let page = (10 + c.origin as usize) * k as usize..(30 + c.origin as usize) * k as usize;
+            let edge = page.start - k as usize..page.end + k as usize;
+            for x in 0..size {
+                let [was, now] = [&shots[0], &shots[1]].map(|s| s[x * 4]);
+                assert_eq!(now, if page.contains(&x) { 250 } else if edge.contains(&x) { 251 } else { was }, "frame {w} at {k}, column {x}");
+            }
+        }
     }
 
     /// #276. Ablation, run: `fine_seed` writing one pixel of each block, not all four;
