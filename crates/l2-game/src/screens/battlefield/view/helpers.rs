@@ -74,10 +74,10 @@ pub(crate) fn side_shields(game: &crate::Game, live: &LiveBattle) -> (u8, u8) {
 }
 
 /// `g_battleMenA` and `g_battleMenB` in the order `FUN_00423530` draws them —
-/// the count under the left shield first. `BattleRunner::men` is
-/// `Battle_CountMenByType`'s census, troop types 0 … 6.
+/// the count under the left shield first. `Battle_CountMenByType` (`00480000.c:713-720`)
+/// counts troop types 0 … 6: an engine's crew and an oil pot's are in neither. [V]
 pub(crate) fn side_men(live: &LiveBattle) -> (u32, u32) {
-    (live.runner.men(l2_sim::SIDE_B), live.runner.men(l2_sim::SIDE_A))
+    (live.runner.men_of_side(l2_sim::SIDE_B), live.runner.men_of_side(l2_sim::SIDE_A))
 }
 
 pub fn cursor_of(live: &LiveBattle) -> Cursor {

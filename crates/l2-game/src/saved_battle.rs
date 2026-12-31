@@ -5,7 +5,8 @@
 
 use l2_formats::save::Save;
 use l2_kingdom::field_playlist::{FieldPlaylist, PLAYLIST_LEN};
-use l2_sim::runner::{BattleRunner, FIELD_LEN, MEN_LEN};
+use l2_sim::runner::{BattleRunner, FIELD_LEN, MAN_STRIDE, MEN_LEN};
+use l2_sim::terrain::DIM;
 
 use crate::battlefield::LiveBattle;
 use crate::game::Game;
@@ -22,6 +23,8 @@ const PLAYLIST: u32 = 0x0057_CAE0;
 const CURSOR: u32 = 0x0056_53F8;
 const BUDGETS: u32 = 0x0055_3080;
 const MEN: u32 = 0x0055_4480;
+/// `DAT_0055CE70`, `DAT_005678A0`: the view's first column and row, stored by `Save_Write` and not touched by `Battle_EnterScreen` (`0x00477C89`). [V]
+const VIEW_AT: (u32, u32) = (0x0055_CE70, 0x0056_78A0);
 const LANE: u32 = 0x0056_D6B0;
 const RALLY: u32 = 0x0053_F654;
 
@@ -64,16 +67,10 @@ pub fn resume(save: &Save, game: &mut Game) -> Option<usize> {
         false,
     )?;
     game.kingdom.campaign.battle_selectors = saved_selectors(save)?;
-    let agreed = lay_over(save, &mut runner);
-    game.battle = Some(Box::new(LiveBattle::new(
-        runner,
-        attacker,
-        defender,
-        county,
-        castle_level,
-        game.player,
-        choice_owner,
-    )));
+    let agreed = lay_over(save, &mut runner)?;
+    let mut live = LiveBattle::new(runner, attacker, defender, county, castle_level, game.player, choice_owner);
+    look_where_saved(save, &mut live)?;
+    game.battle = Some(Box::new(live));
     Some(agreed)
 }
 
@@ -83,6 +80,17 @@ pub(crate) fn saved_selectors(save: &Save) -> Option<(u8, u8)> {
     Some((save.i32_at(LANE).ok()? as u8 & 3, save.i32_at(RALLY).ok()? as u8 & 1))
 }
 
-pub(crate) fn lay_over(save: &Save, runner: &mut BattleRunner) -> usize {
-    runner.overlay_saved(&block(save, FIELD, FIELD_LEN), &block(save, MEN, MEN_LEN))
+pub(crate) fn look_where_saved(save: &Save, live: &mut LiveBattle) -> Option<()> {
+    live.cam = (save.i32_at(VIEW_AT.0).ok()?, save.i32_at(VIEW_AT.1).ok()?);
+    live.clamp_cam();
+    Some(())
+}
+
+/// `None` when a man with an owner (`+0x2C`) stands on (`+0x20`, `+0x22`) or walks to (`+0x24`, `+0x26`)
+/// a cell outside the field: a damaged file.
+pub(crate) fn lay_over(save: &Save, runner: &mut BattleRunner) -> Option<usize> {
+    let men = block(save, MEN, MEN_LEN);
+    let on_field = |r: &[u8]| (0x20..0x28).step_by(2).all(|at| usize::from(u16::from_le_bytes([r[at], r[at + 1]])) < DIM);
+    men.chunks_exact(MAN_STRIDE).skip(1).all(|r| r[0x2C] == 0 || on_field(r)).then_some(())?;
+    Some(runner.overlay_saved(&block(save, FIELD, FIELD_LEN), &men))
 }

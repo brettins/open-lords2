@@ -37,6 +37,12 @@ Saves, settings (prefs.ini) and crash reports (crash-<date>-<time>.log) are in
 Set LORDS2_SAVES to put them elsewhere. If the game stops unexpectedly, the
 crash report there is what to attach to a bug report.
 
+Saves from the original game
+----------------------------
+
+The load list also shows the .sav files in the original's folder, marked
+"Original". They are never changed; saving writes a new save of ours.
+
 Community maps
 --------------
 

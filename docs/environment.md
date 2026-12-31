@@ -116,9 +116,9 @@ comes out of the user's own `Lords2.exe`). Ours is a versioned format of our own
 listing that cannot tell them apart is one somebody eventually confuses, and
 `docs/decisions.md` D11 records the whole decision.
 
-**We do not write the original's format**, and reading it is a separate job. A
-save the original could open is not on any plan yet; what exists is a save
-*we* can open, which is what "quit and resume" needs.
+**We do not write the original's format.** The load list reads it, from the
+folder the game's data is in (C416); saving such a game writes a `.l2sav`. A save
+the original could open is not on any plan yet.
 
 ## Commands
 

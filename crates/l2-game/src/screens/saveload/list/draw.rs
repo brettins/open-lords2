@@ -11,6 +11,8 @@ use crate::shell::{self, font, Face, Pen};
 
 /// `L2.eng` 40/5, *"Loading a game."*, `FUN_0041EF42`'s argument. [V]
 const MENU_HEADING: usize = 5;
+/// [D] ours, C416.
+const ORIGINAL: &str = "Original";
 
 impl Ask {
     /// [D] ours, in the nouns of 40/0 and 40/5; the original deletes no save and replaces one unasked [V].
@@ -109,8 +111,12 @@ impl SaveList {
     fn draw_row(&self, canvas: &mut Canvas, pen: &Pen, r: Rect, row: &Row, ink: u8, bin: bool) {
         let (x, w) = (r.x + PAD, r.w - 2 * PAD);
         // Every row keeps the bin's room, so a name does not change as the pointer passes.
-        pen.body(canvas, x, r.y + 2, &fit(pen, Face::Body, &row.entry.name, w - art::BIN_W - 6), ink);
-        if bin {
+        let tag = if row.entry.original { pen.width_in(Face::Eight, ORIGINAL) } else { art::BIN_W };
+        pen.body(canvas, x, r.y + 2, &fit(pen, Face::Body, &row.entry.name, w - tag - 6), ink);
+        // C416: an original save has no bin; its folder is never written to.
+        if row.entry.original {
+            pen.flat().text_in(Face::Eight, canvas, x + w - tag, r.y + 6, ORIGINAL, ink);
+        } else if bin {
             art::bin(canvas, x + w - art::BIN_W, r.y + 3, ink);
         }
         let date = when::text(row.saved, self.now);
@@ -179,6 +185,9 @@ impl SaveList {
             }
             Facts::Bad(why) => vec!["Cannot be loaded".into(), why.text()],
         };
+        if row.is_some_and(|r| r.entry.original) {
+            lines.push("Original Lords 2 save".into());
+        }
         if let Some(r) = row {
             let t = when::text(r.saved, self.now);
             lines.push(format!("Saved {}", t.replace("Today", "today").replace("Yesterday", "yesterday")));

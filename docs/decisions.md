@@ -13271,7 +13271,7 @@ With none it refused the file: `g_season` (`0x0057C934`) lies past `.data`'s raw
 `[D]` ours: no block names a category 3 skirmish's `.skr` file. The ground and the marker tables (blocks 90, 91) come from the save, and each side's home from its rally waypoints, which `Battlefield_BuildFromSkr` (`0x0047B8B2`) puts there.
 Left alone, as for a campaign siege: `overlay_saved` takes the field and the men, so the wall, moat and gate counters start fresh, and units keep no orders. The control groups (block 182), the spent charge (200), the lowered drawbridge (126) and a burning wood (211) are lost too.
 A skirmish keeps the saved approach lane and rally group (blocks 92, 93) and the AI's rally point and counters (186 to 189, 192), which `Battle_EnterScreen` (`0x00477C89`) does not touch `[V]`. Left alone (#553): a loaded campaign battle starts them afresh, and no battle but a loaded skirmish is told the season.
-Not checked against a save the original wrote: none is on hand. The tests turn campaign battle saves into skirmish ones. Only tests open an original save; the game's load box lists `.l2sav` files.
+Not checked against a save the original wrote: none is on hand. The tests turn campaign battle saves into skirmish ones. The load list opens original saves since C416.
 Tests: `tests/save/original_skirmish.rs`, each ablated.
 
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
@@ -13958,6 +13958,16 @@ Ours did none of it, so the jobs still added up to the people before the levy un
 `Castle_BuildTick` (`0x004508DE`, `00450000.c:349-364`) raises a new castle's free garrison before it clears `castleDegraded` and the builders' share `[V]`; ours cleared them first, which mattered once the garrison dealt jobs.
 `Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
 Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.
+
+**C416 — The load list has the original's own saves in it, read in place. Ours.**
+`Menu_LoadGame` (`0x00433E93`) lists every `*.sav` in the game's folder `[V]`. `original_saves.rs` lists the same files in the folder the player pointed us at, among our own saves: on both load boxes, not on the save box and not in the lobby.
+**Never written to.** A row says *Original* where ours has its bin, the Delete key does nothing, `saves::remove_path` refuses the extension, and saving writes a new `.l2sav`.
+**What it holds.** `Lords2.exe`'s own block table (`g_saveBlocks`, `0x004DE960`) says where each value is, so without that file, or with another version's, the row says *Needs Lords2.exe 1.03*. A `.sav` has no version and no checksum `[V]`: a wrong length reads *Damaged or another version*, a value out of range *Damaged file*. The last gate is our own save format, so a game that loads can be saved.
+**Read now, dropped before:** the game type and the campaign's place (blocks 197, 198, 212), the history graphs (10, 66 to 68), the rankings, a lord's waiting letters (146 to 148), the battlefield playlist outside a battle, and where a battle's view was (`DAT_0055CE70`, `DAT_005678A0`) `[V]`. `saved_campaign.rs`.
+The switches for the original's faults are not in its saves; a loaded game takes the player's, as a new one does (C315).
+**Not read:** what C368 lists for a loaded battle, `*.sva` and `*.svb` (the original's network saves), and the DOS version's.
+Found here: the battle panel counted an engine's crew and an oil pot's men; `Battle_CountMenByType` (`00480000.c:713-720`) counts troop types 0 to 6 `[V]`.
+Tests: `tests/save/original_campaign.rs`, `tests/save/original_battle.rs`, `saveload/list/original_tests.rs`, each with its ablation; `tests/long_game/scenarios.rs` plays every original save on for ten turns.
 
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
 `Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three

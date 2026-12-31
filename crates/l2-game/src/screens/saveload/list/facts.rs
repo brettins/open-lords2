@@ -1,12 +1,14 @@
 //! C410: what a row and the side beside the list say about a save, read by the loader the
-//! load itself uses ([`crate::saves::read_path_with`]).
+//! load itself uses ([`crate::saves::open`]).
 
 use std::path::Path;
 
 use crate::save::LoadError;
 use crate::saves;
+use crate::scenario::Error as Unreadable;
 use crate::screen::Ctx;
 use crate::screens::{map, message};
+use l2_formats::save::SaveError;
 use l2_view::chrome::Minimap;
 
 pub enum Facts {
@@ -22,6 +24,10 @@ pub enum Why {
     /// #47: the custom map the save names is not in the maps folder.
     NeedsMap(String),
     Damaged,
+    /// C416: a `.sav` is a memory image with no version in it, so its length is all that tells.
+    WrongLength,
+    /// C416: only `Lords2.exe` says what a `.sav` holds.
+    NoLayout,
 }
 
 impl Why {
@@ -31,6 +37,8 @@ impl Why {
             Why::Newer => "From a newer version".into(),
             Why::NeedsMap(m) => format!("Needs the map {m}"),
             Why::Damaged => "Damaged file".into(),
+            Why::WrongLength => "Damaged or another version".into(),
+            Why::NoLayout => "Needs Lords2.exe 1.03".into(),
         }
     }
 }
@@ -62,7 +70,7 @@ pub struct Known {
 
 impl Facts {
     pub fn read(path: &Path, ctx: &Ctx) -> Facts {
-        match saves::read_path_with(path, ctx.game.kingdom.tables, ctx.assets.custom_maps()) {
+        match saves::open(path, ctx.game, ctx.assets) {
             Ok(mut game) => Facts::Known(Box::new(Known::of(&Ctx { game: &mut game, assets: ctx.assets }))),
             Err(e) => Facts::Bad(why(&e)),
         }
@@ -75,6 +83,8 @@ fn why(e: &saves::Error) -> Why {
     }
     match e {
         saves::Error::Load { detail: LoadError::MissingMap(m), .. } => Why::NeedsMap(m.clone()),
+        saves::Error::NoLayout => Why::NoLayout,
+        saves::Error::Original { detail: Unreadable::Save(SaveError::SizeMismatch { .. }), .. } => Why::WrongLength,
         _ => Why::Damaged,
     }
 }

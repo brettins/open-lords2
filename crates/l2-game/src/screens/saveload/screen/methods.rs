@@ -11,6 +11,7 @@ impl SaveLoadScreen {
         let mut screen = SaveLoadScreen {
             mode,
             entries,
+            gathered: false,
             top: 0,
             selected: None,
             name: begin_name(""),
@@ -55,8 +56,20 @@ impl SaveLoadScreen {
         self.name = begin_name(name);
     }
 
+    /// C416: a game to load can be the original's; the lobby's picker sends our own bytes to the room.
+    fn gather(&mut self, ctx: &Ctx) {
+        if std::mem::replace(&mut self.gathered, true) || self.mode == Mode::Save || self.resume {
+            return;
+        }
+        let Some(originals) = &ctx.assets.originals else { return };
+        self.entries.extend(originals.list());
+        self.entries.sort_by(|a, b| a.name.cmp(&b.name));
+        self.select(0);
+    }
+
     /// C410: the list this box is drawn as, or `None` for `Screen_SaveLoad`'s own.
     pub fn list(&mut self, ctx: &Ctx) -> Option<&mut SaveList> {
+        self.gather(ctx);
         if ctx.game.prefs.save_list && self.list.is_none() {
             let place = if self.is_front_end() || self.resume { Place::Menu } else { Place::Game };
             self.list = Some(SaveList::open(self.mode, place, &self.entries, ctx));
@@ -241,8 +254,7 @@ impl SaveLoadScreen {
                 // [D] :5717-5736 starts the game whatever Save_Read returned; starting over a
                 // half-read world is not safe, so a failed read keeps the box up with 40/4.
                 let front = self.is_front_end();
-                let tables = ctx.game.kingdom.tables;
-                match saves::read_path_with(&path, tables, ctx.assets.custom_maps()) {
+                match saves::open(&path, ctx.game, ctx.assets) {
                     Ok(mut game) => {
                         let tips = ctx.game.tips;
                         // A preference is the machine's, never the world's
