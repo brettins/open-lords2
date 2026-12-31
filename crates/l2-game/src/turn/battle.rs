@@ -1,20 +1,9 @@
 use super::ai_part::*;
-use l2_kingdom::conquest::Attack;
 use l2_kingdom::phase::Phase;
 use l2_kingdom::units_tick::Encounter;
 use l2_kingdom::Kingdom;
-use crate::engagement::{self, SiegePhase};
+use crate::engagement::SiegePhase;
 use crate::game::Game;
-
-pub fn resolve_battle(game: &mut Game, encounter: Encounter) -> Option<Encounter> {
-    let attack = Attack::Battle { attacker: encounter.mover, defender: encounter.occupant };
-    let seed = battle_seed(&game.kingdom, encounter);
-    let answer = game.field_policy;
-    match engagement::resolve(&mut game.kingdom, attack, encounter.county, answer, seed) {
-        Some(_) => None,
-        None => Some(encounter),
-    }
-}
 
 pub(super) fn battle_seed(kingdom: &Kingdom, e: Encounter) -> u64 {
     let mut z = (kingdom.turn_count as u64)

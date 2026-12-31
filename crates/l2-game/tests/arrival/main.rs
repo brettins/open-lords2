@@ -108,6 +108,9 @@ fn order(m: &mut Machine, g: &mut Game, a: &Assets, id: usize, to: (u8, u8)) {
 fn lord_marches(g: &mut Game, id: usize, to: (u8, u8)) {
     movement::order_move(&g.kingdom.campaign.map, &mut g.kingdom.campaign.units, id, to, Routing::Direct)
         .expect("open ground the whole way");
+    // `Ai_MissionSeekEnemy` (`0x004A5B1F`) writes `+0x151` with the target; the route does not. C397.
+    let county = g.kingdom.campaign.map.county_at(to.0, to.1);
+    g.kingdom.campaign.units.get_mut(id).expect("the army").dest_county = county;
 }
 
 fn next_letter(m: &mut Machine, g: &mut Game, a: &Assets) -> Record {

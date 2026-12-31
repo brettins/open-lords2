@@ -74,17 +74,18 @@ fn a_lord_marching_on_your_county_writes_to_you_and_passing_through_does_not() {
     assert_eq!(until_still(&mut m, &mut g, &a), None, "and nothing more on the way");
 }
 
-/// Ablation: delete the rotation's increment in `enter_county` and the last
-/// assertion goes red.
+/// `Unit_EnterCounty` (`0x004ABB36`) reads `+0x151`, which `Unit_OrderMove` (`0x004A98FE`) never writes: a player's
+/// march sends no taunt. C397. Ablation: `dest_county` written in `repath`.
 #[test]
-fn marching_on_a_lords_county_writes_to_him_turns_your_rotation_and_shows_you_nothing() {
+fn marching_on_a_lords_county_sends_him_nothing() {
     let (mut g, a, mut m) = world(2);
     let y = row_showing(&[31, 33]);
     let id = army_at(&mut g, 1, 300, (31, y));
     order(&mut m, &mut g, &a, id, (33, y));
     assert_eq!(until_still(&mut m, &mut g, &a), None);
     assert!(g.messages.is_empty());
-    assert_eq!(g.kingdom.realms[1].voice_rotation, 1, "the letter was posted, to realm 2");
+    assert_eq!(g.kingdom.campaign.units.get(id).map(|u| u.county), Some(2));
+    assert_eq!(g.kingdom.realms[1].voice_rotation, 0, "no letter, so no turn of the rotation");
 }
 
 

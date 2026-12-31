@@ -61,16 +61,9 @@ pub fn advance_all(
             u.needs_destination = false;
         }
         if units.get(id).is_some_and(|u| !u.needs_destination) {
-            let Some((dest, dest_county)) =
-                units.get(id).and_then(|u| u.dest.map(|d| (d, u.dest_county)))
-            else {
-                continue;
-            };
-            if movement::order_move_by_road(cost, map, units, id, dest).is_some() {
+            let Some(dest) = units.get(id).and_then(|u| u.dest) else { continue };
+            if movement::order_move_by_road(cost, units, id, dest).is_some() {
                 started += 1;
-            }
-            if let Some(u) = units.get_mut(id) {
-                u.dest_county = dest_county;
             }
         }
     }

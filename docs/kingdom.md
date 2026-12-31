@@ -243,7 +243,7 @@ this array's `+0x05` without naming the array.
 | `+0x4D` | u8 | castlesBuilding | [V] | its twin, from the same loop: counties with `castleDegraded != 0`. The AI's castle-concurrency limit. §8.2. |
 | `+0x50` | i32 | score | [V] | recomputed every turn. §8.3. |
 | `+0x54` | i32 | totalMen | [V] | over the realm's armies, rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. Score input ÷5. |
-| `+0x58` | i32 | meanHealth | [V] | mean health meter over the realm's counties. Score input ×2. |
+| `+0x58` | u8 | meanHealth | [V] | mean health meter over the realm's counties, summed in this one byte before the divide (`bugs.md` B345). Score input ×2. |
 | `+0x60` | i32 | shareOfMapPct | [V] | `PctOf(ownedCounties, g_countyCount)`. Score input ×10 — the heaviest identified term. |
 | `+0xFC` | i32 | wages | [V] | this season's army bill. §7.4. |
 | `+0x118` | i32 | **gold** | [V] | the treasury. |
@@ -2921,10 +2921,8 @@ Three of the six could not be written before and now can:
 2864: * **the four industries** needed the owning **realm**, so `County_RefreshEstimates` is not a
   one-county function at all, and needed `Industry_WeaponShares` (`0x0044F15B`), the two
   summed-cost denominators §7.4 left as `[D]`;
-* **the castle** is still the one inferred piece: `Castle_BuildEstimate`'s ceiling is 0
-  until the build's six delivery words say the materials have arrived, and this tree debits
-  2869: them up front (§7.5), so the gate is permanently open and the ceiling is the work
-  outstanding. **[I]** on the model, not on the arithmetic.
+* **the castle**: `Castle_BuildEstimate`'s ceiling follows the materials delivered. `Castle_Order` takes what the
+  realm has and records the rest as owed (`+0x1D0`, `+0x1D4`), which a computer lord then buys (C397). **[V]**
 
 And one thing that would have made the wiring a **silent no-op**, not a wrong number:
 `Field_ReclaimTick` spends `labour[2]` as a budget (§7.2) and this tree advanced every
