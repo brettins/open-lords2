@@ -1,0 +1,153 @@
+{
+ "reviewed": "91106bf189fd6f684416dfbac9bf8bcfc465d002",
+ "date": "2026-12-31",
+ "behaviours": [
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 11,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: no black plate; the block's place (0, 24) is kept"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 12,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 15,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: white from the left, not centred in penHighlight"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 19,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: black edge and shadow; the original's text is flat on the plate"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 21,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 24,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: Fntl2_9.pl8 for g_fontBody"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 85,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 89,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 92,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: the typed line moves down when the line heard takes two rows"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 100,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: this seat's shield colour before the typed line"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 106,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: a caret; Chat_Frame draws none"
+  },
+  {
+   "file": "crates/l2-game/src/text/mod.rs",
+   "line": 383,
+   "address": "0x0040ACCE",
+   "verdict": "departure",
+   "note": "C386: the overwrite underline is at least 7 wide in the chat; the insert I-beam is the original's"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 22,
+   "address": "0x0043600C",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 58,
+   "address": "0x0043600C",
+   "verdict": "departure",
+   "note": "C386: 64 characters kept, 434 pixels for 0x1D6"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 69,
+   "address": "0x004360F2",
+   "verdict": "departure",
+   "note": "C386: closing clears both lines"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 88,
+   "address": "0x0043600C",
+   "verdict": "departure",
+   "note": "C386: the field opened has the 434 pixel limit"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 124,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/chat.rs",
+   "line": 64,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/lobby/talk.rs",
+   "line": 22,
+   "address": "0x0041FF75",
+   "verdict": "departure",
+   "note": "C386: three rows in Fntl2_9.pl8"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 32,
+   "address": "0x0043600C",
+   "verdict": "departure",
+   "note": "C386: 434 pixels of Fntl2_9.pl8 for 0x1D6"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 17,
+   "address": "0x0042F306",
+   "verdict": "match",
+   "note": ""
+  }
+ ]
+}
