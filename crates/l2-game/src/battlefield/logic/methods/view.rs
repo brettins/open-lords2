@@ -262,7 +262,8 @@ impl LiveBattle {
 
     /// The pointer is here, moved or pressed: a battle opened under a still mouse gets a press with no move before it (#650).
     /// `Battle_UpdateHover` (`0x0047ED9B`) reads `g_mouseX` every frame, moved or not [V] (`00470000.c:6430`, called at
-    /// `004b0000.c:6751`). [D] ours learns it from a move or a press, so until then the cursor stays the arrow.
+    /// `004b0000.c:6751`). [D] ours learns the mouse's place from a move or a press
+    /// alone, so the hover and the cursor shape wait for one when a battle opens or a man walks under a still mouse.
     pub fn point_at(&mut self, x: i32, y: i32) {
         self.pointer = (x, y);
         self.pointer_in = true;
