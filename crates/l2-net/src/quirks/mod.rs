@@ -260,7 +260,7 @@ pub enum Quirk {
     WagesWaitToBeCounted = 29,
 
     /// **B108** — `Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`. The player's own set, not the save's. C427.
-    LoadKeepsLastMoveCosts = 30,
+    LoadKeepsLastMoveCosts = 41,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -352,7 +352,7 @@ mod tests {
         assert_eq!(Quirk::EnginesCannotBeReached.bit(), 27);
         assert_eq!(Quirk::SplitGarrisonIsNotCounted.bit(), 28);
         assert_eq!(Quirk::WagesWaitToBeCounted.bit(), 29);
-        assert_eq!(Quirk::LoadKeepsLastMoveCosts.bit(), 30);
+        assert_eq!(Quirk::LoadKeepsLastMoveCosts.bit(), 41);
     }
 
     /// Ablation: `online` returning `self` unchanged.
