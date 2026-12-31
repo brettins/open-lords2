@@ -60,8 +60,8 @@ impl Talk {
         self.left > 0
     }
 
-    /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears both lines too: the original's come
-    /// back with the next plate.
+    /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears both lines too: the original's last
+    /// line heard comes back with the next plate, its draft with the next line heard.
     pub fn close(&mut self) {
         (self.typing, self.heard, self.left) = (None, None, 0);
     }

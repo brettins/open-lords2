@@ -100,8 +100,7 @@ fn a_word_wider_than_a_row_is_shown_whole() {
     assert_eq!(rows.iter().filter(|r| r.shield.is_some()).count(), 1, "the colour on the first row only");
 }
 
-/// A peer's line of any glyph, and one whose spaces and last word fill a row together, take a few rows and
-/// lose nothing. Ablation: `format!(" {c}")` in `chat::rows` as `c.to_string()` (99 empty rows).
+/// Ablation: `format!(" {c}")` in `chat::rows` as `c.to_string()` (99 empty rows).
 #[test]
 fn no_line_a_peer_can_send_runs_down_the_map() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };

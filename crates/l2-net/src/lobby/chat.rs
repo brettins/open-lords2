@@ -5,7 +5,7 @@ use crate::chat::Chat;
 use crate::packet::Message;
 
 impl Lobby {
-    /// This seat's own line, sent; `None` for a blank or overlong one, or before the host has seated it.
+    /// This seat's own line, sent; `None` for a line `Chat::new` refuses, or before the host has seated it.
     pub fn say(&mut self, text: &str) -> Option<Chat> {
         let line = Chat::new(self.me()?, text)?;
         match self.role {

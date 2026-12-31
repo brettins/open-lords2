@@ -9,7 +9,8 @@ use l2_view::Canvas;
 /// (0, 24), the map's whole width; the two lines at y 0x19 and 0x29. [V]
 pub const PLATE_Y: i32 = 0x18;
 pub const ROW: i32 = 0x10;
-/// `[D]` white and from the left; the original's are centred (`FUN_004025D7`) in `penHighlight`, the realm's own.
+/// `[D]` white and from the left; the original's are centred (`FUN_004025D7`) in `penHighlight`,
+/// the realm's own colour.
 const PLATE_INK: u8 = font::DISABLED;
 const TEXT_DOWN: i32 = 1;
 const SWATCH: i32 = 10;
@@ -25,7 +26,8 @@ pub struct Row {
 
 /// `[D]` the sender's name before the line, as `Net_PostChat` (`0x004B79E3`)'s `"%s: %s"`: `Chat_Frame`
 /// tells the players apart by the text's colour alone. Wrapped to `width`; a word too wide for a row is cut, and
-/// a run of spaces is one: `message::break_lines` stops for good at spaces and a word that fill a row together.
+/// a run of spaces becomes one, because `message::break_lines` stops wrapping at spaces and a word that
+/// together fill a row.
 pub fn rows(pen: &Pen, face: Face, line: &Line, width: i32) -> Vec<Row> {
     let width = width - SWATCH - GAP;
     let mut words: Vec<String> = Vec::new();

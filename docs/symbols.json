@@ -1468,7 +1468,7 @@
       "name": "Setup_DrawChatLog",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "[V] The chat log of setup pages 8 (eight lines) and 0x0B (two lines), out of the ring of eight NetCmd_ReadChatLine and NetCmd_WriteChatLine fill. Page 0x0C calls it too; it returns unless g_multiplayer. On page 0x0B its index wraps to 1, not 7, so just after the ring wraps it shows two old lines (00410000.c:5940). C386."
+      "comment": "[V] The chat log of setup pages 8 (eight lines) and 0x0B (two lines), out of the ring of eight NetCmd_ReadChatLine and NetCmd_WriteChatLine fill. Page 0x0C calls it too; the function returns at once unless g_multiplayer is set. On page 0x0B its index wraps to 1, not 7, so just after the ring wraps it shows two old lines (00410000.c:5940). C386."
     },
     {
       "addr": "0x00420147",

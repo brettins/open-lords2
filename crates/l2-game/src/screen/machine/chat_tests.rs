@@ -87,20 +87,28 @@ fn a_box_over_the_map_takes_the_keys_and_escape_still_opens_the_leave_box() {
     assert_eq!(d.typing().as_deref(), Some("Wait"), "the box has the keyboard");
 }
 
-/// Ablation: `modes` in `chat_has_keys`.
+/// Ablations: `!opens` in `chat_event`; its `typing.is_none()` (the open line loses its keys).
 #[test]
 fn enter_opens_no_line_while_an_army_is_picked_up() {
     let mut d = Desk::new(ScreenId::Campaign);
     let army = l2_kingdom::unit::Unit::new(l2_kingdom::UnitKind::Army, 1, 10, 10);
     d.game.begin_move_order = d.game.kingdom.campaign.units.spawn(army);
     d.m.update(&mut Ctx { game: &mut d.game, assets: &d.assets });
-    assert_eq!(d.m.top_mode(), Some(0x10));
+    assert_eq!(d.m.top_screen_byte(&d.game), Some(0x10));
     d.send(ENTER);
     assert_eq!(d.typing(), None, "g_screenId is 0x10");
+    d.game.net.chat.typing = Some(crate::net::chat::field());
+    d.game.net.chat.left = TYPING_LIFE;
+    d.game.prefs.wasd_pan = true;
+    d.m.hold_pan_key('w', true);
+    assert_eq!(d.m.scroll_dir(&d.game, 640), None, "W is a letter");
+    d.text("w");
+    d.send(ENTER);
+    assert_eq!(d.game.net.chat.say, ["w"], "an open line sends on 0x10 too");
 }
 
 /// The waiting box opens in mid-line and its first choice leaves the game or gives a realm away.
-/// Ablations: `NetWait` and `NetHalt` in `chat_has_keys`; `typing.is_none()` in `chat_frame`.
+/// Ablations: `NetWait` and `NetHalt` in `chat_has_keys`; `typing.is_none()` in `chat_frame`; `selected` as `Some(0)` in `NetWaitScreen::new`.
 #[test]
 fn a_box_that_opens_by_itself_does_not_take_the_enter_of_a_line_being_typed() {
     for over in [ScreenId::NetWait, ScreenId::NetHalt] {
@@ -121,6 +129,14 @@ fn a_box_that_opens_by_itself_does_not_take_the_enter_of_a_line_being_typed() {
         assert_eq!((d.game.net.chat.say.clone(), d.typing()), (vec!["Wait".to_string()], None), "{over:?}");
         assert!(d.game.net.requests.is_empty() && d.game.leaving.is_none() && d.game.net.after_halt.is_none());
         assert_eq!(d.m.top_id(), Some(over), "still there to answer");
+        if over == ScreenId::NetWait {
+            d.game.net.hosting = true;
+            d.send(ENTER);
+            assert!(!d.game.net.computer_plays, "no choice picked yet");
+            d.send(Event::KeyDown(Key::Down));
+            d.send(ENTER);
+            assert!(d.game.net.computer_plays, "the first, once picked");
+        }
     }
 }
 

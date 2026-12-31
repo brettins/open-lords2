@@ -13,7 +13,7 @@ use crate::text::{Metrics, TextField};
 /// `Ui_DrawBoxStyle1` (`0x004093E0`) cells: x 16..624, y 384..480, under `draw::LOBBY_WINDOW`.
 pub const WINDOW: (i32, i32, i32, i32) = (0x10, 0x180, 0x26, 6);
 /// `[D]` the original shows 8 on page 8 and 2 on page 11, and its fields take 0x28 characters in 0x118 pixels
-/// and 0x2C in 400 (00430000.c:804-919). [V] Ours is `chat::field`.
+/// and 0x2C in 400 (00430000.c:804-919). [V] Ours takes `chat::field`'s 64 in 470.
 pub const SHOWN: usize = 3;
 const X: i32 = WINDOW.0 + 0x0C;
 const W: i32 = WINDOW.2 * 16 - 0x18;

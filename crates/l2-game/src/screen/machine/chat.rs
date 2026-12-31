@@ -9,21 +9,15 @@ use crate::text::FontMetrics;
 use l2_view::Canvas;
 
 impl Machine {
-    /// `Chat_Toggle` (`0x0043600C`) opens the line on `g_screenId` 0 and 0x29 only; a message scroll keeps that
-    /// byte. [V] `[D]` once open the original's line keeps the keyboard under any box; ours gives it to a box
-    /// the player opened. The two that open by themselves (C260, C240) would take its Enter for their first choice.
+    /// `[D]` once open the original's line keeps the keyboard under any box; ours gives it to a box
+    /// the player opened. The two boxes that open by themselves (C260, C240) would take the line's Enter as their first choice.
     fn chat_has_keys(&self, game: &Game) -> bool {
         let net = &game.net;
         let Some(top) = self.top_screen_id() else { return false };
         if net.chat.typing.is_some() && matches!(top, ScreenId::NetWait | ScreenId::NetHalt) {
             return true;
         }
-        let modes = [None, Some(0), Some(0x29)];
-        net.lockstep && net.halted.is_none() && is_map(top) && modes.contains(&self.top_mode())
-    }
-
-    pub(super) fn top_mode(&self) -> Option<u8> {
-        self.stack.iter().rev().find(|s| s.id() != ScreenId::Message)?.mode_screen_id()
+        net.lockstep && net.halted.is_none() && is_map(top)
     }
 
     pub(super) fn chat_event(&mut self, event: Event, ctx: &mut Ctx) -> bool {
@@ -33,6 +27,12 @@ impl Machine {
                 ctx.game.net.chat.close();
                 self.dirty = true;
             }
+            return false;
+        }
+        // `Chat_Toggle` (`0x0043600C`) opens the line on `g_screenId` 0 and 0x29 only; a message scroll keeps that
+        // byte. [V]
+        let opens = matches!(self.top_screen_byte(ctx.game), Some(0 | 0x29));
+        if event == Event::KeyDown(Key::Enter) && ctx.game.net.chat.typing.is_none() && !opens {
             return false;
         }
         let took = ctx.game.net.chat.event(event, &FontMetrics::of(&ctx.assets.shell));
@@ -67,7 +67,7 @@ impl Machine {
         }
         let (from, to) = self.shown(canvas.width as i32);
         canvas.origin = 0;
-        let side = l2_view::canvas::WIDTH as i32 - l2_view::campaign::NEAR.right();
-        chat::draw_plate(canvas, &crate::shell::Pen::for_screen(ctx), &ctx.game.net.chat, from, to - from - side)
+        let width = Frame::wide_origin(to - from) + l2_view::campaign::NEAR.right();
+        chat::draw_plate(canvas, &crate::shell::Pen::for_screen(ctx), &ctx.game.net.chat, from, width)
     }
 }
