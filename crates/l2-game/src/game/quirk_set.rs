@@ -1,6 +1,6 @@
 /// **Switches that turn one of the original's *presentation* defects off.**
 ///
-/// Every field defaults to `false`, which is the original's behaviour, and
+/// [D] C444: `Default` is all `false`, the original's behaviour; a game takes `prefs.fixes`, all `true` unless kept.
 /// `docs/bugs.md` names the switch in the entry for the defect it undoes.
 ///
 /// # Why this is not `Options`
