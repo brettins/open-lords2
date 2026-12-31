@@ -245,5 +245,9 @@ jobs:
       - name: reuse.js and file-size.js detect what they name
         run: node --test tools/review/reuse.test.js tools/review/file-size.test.js tools/pm/close-out.test.js tools/run/run-guard.test.js tools/run/slot.test.js
 
+      # C412: a docs/bugs.md entry with no plain words for the website fails here.
+      - name: The website builds and lists every catalogued bug
+        run: node --test tools/site/site.test.js
+
       - name: issue-status.js reads Fixes and Refs from a PR body
         run: node --test tools/pm/issue-status.test.js

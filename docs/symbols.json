@@ -9938,7 +9938,7 @@
       "name": "Map_HoverUnitTarget",
       "section": "units",
       "confidence": "inferred",
-      "comment": "Runs the campaign pathfinder to the tile under the cursor and collects what a click there would do. When moveAllowance minus movesUsed is less than the path distance it zeroes every collected target, so an out-of-range click does nothing.",
+      "comment": "Runs the campaign pathfinder to the tile under the cursor and collects what a click there would do. When moveAllowance minus movesUsed is less than the path distance it zeroes every collected target, so an out-of-range click orders a plain march.",
       "signature": "void Map_HoverUnitTarget(void)"
     },
     {

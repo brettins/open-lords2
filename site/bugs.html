@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lords of the Realm 2 bugs, and which ones are fixed | Open Lords 2</title>
+<meta name="description" content="A searchable list of {{count_all}} bugs in the original Lords of the Realm II, and what Open Lords 2 does with each one in Classic, in Enhanced and in network games.">
+<link rel="canonical" href="{{address}}bugs.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Open Lords 2">
+<meta property="og:title" content="The original game’s bugs, and which ones we fix">
+<meta property="og:description" content="{{count_all}} bugs in Lords of the Realm II, and what Open Lords 2 does with each one.">
+<meta property="og:url" content="{{address}}bugs.html">
+<meta name="theme-color" content="#234a30">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bugs.css">
+</head>
+<body>
+<header class="top">
+  <nav aria-label="Main">
+    <a class="home" href="./"><img src="icon.svg" alt="" width="38" height="38">Open Lords 2</a>
+    <a href="./#new">What’s new</a>
+    <a href="./#play">How to play</a>
+    <a href="./#questions">Questions</a>
+    <a class="keep" href="bugs.html" aria-current="page">Bug list</a>
+    <a class="code" href="https://github.com/brettins/open-lords2">GitHub</a>
+  </nav>
+  <div class="intro">
+    <h1>The original game’s bugs</h1>
+    <p>Lords of the Realm II has these bugs. In Open Lords 2 you can keep or fix {{count_switch}} of them. Classic keeps every bug we copied. Enhanced fixes {{count_enhanced}}. Network games always fix {{count_online}}, whatever the host picks.</p>
+  </div>
+</header>
+<main class="bugs">
+  <div id="tools" hidden>
+    <div id="views" role="group" aria-label="Which bugs to show">
+      <button data-view="online"><b>{{count_online}}</b> always fixed in network games</button>
+      <button data-view="enhanced"><b>{{count_enhanced}}</b> fixed in Enhanced</button>
+      <button data-view="switch"><b>{{count_switch}}</b> with a switch</button>
+      <button data-view="kept"><b>{{count_kept}}</b> kept, no switch</button>
+      <button data-view="never"><b>{{count_never}}</b> never in our game</button>
+      <button data-view="all"><b>{{count_all}}</b> all bugs</button>
+    </div>
+    <div id="find">
+      <input id="q" type="search" placeholder="Search, for example castle or B14" aria-label="Search the bugs">
+      <select id="topic" aria-label="Topic"><option value="">All topics</option>{{topics}}</select>
+    </div>
+    <p id="what" aria-live="polite"></p>
+  </div>
+  <div class="head" aria-hidden="true"><span></span><span>Bug</span><span>Classic</span><span>Enhanced</span><span>Network game</span></div>
+  <div id="list">
+{{rows}}
+  </div>
+  <p id="none" hidden>No bug here matches. Try “all bugs” or another word.</p>
+  <div id="pages" hidden><button id="prev">Previous</button><span id="pos"></span><button id="next">Next</button></div>
+  <section class="key">
+    <h2>How to read this</h2>
+    <p><b>Host’s choice:</b> the game follows the fixes the host has turned on. <b>Your own choice:</b> each player’s own setting counts, because it changes only the picture, the sound or the controls. <b>No effect:</b> network games ignore Game Speed.</p>
+    <p><b>Never in our game:</b> we did not copy the bug, so no mode has it.</p>
+    <p>Each fix can be turned on or off by itself in the game: open Options and choose Original bugs fixed.</p>
+    <p>{{version}}</p>
+    <p>Some findings are less certain than others: see <a href="https://github.com/brettins/open-lords2/blob/main/docs/bugs.md">our notes on the original program</a>. If you remember a bug that is missing, <a href="https://github.com/brettins/open-lords2/issues/new/choose">open an issue</a>.</p>
+  </section>
+</main>
+<footer class="band">
+  <p>Open Lords 2 is an independent project. It is not affiliated with or endorsed by the rights holders of Lords of the Realm II, whose name and trademarks belong to them.</p>
+  <p><a href="https://github.com/brettins/open-lords2">Source code</a> · <a href="https://github.com/brettins/open-lords2/releases">All releases</a> · <a href="https://github.com/brettins/open-lords2#privacy">Privacy</a></p>
+</footer>
+<script src="bugs.js"></script>
+</body>
+</html>

@@ -529,8 +529,7 @@ is the third independent source on the same object. `docs/decisions.md` C59.
 
 The hover handler `Map_HoverUnitTarget` (`0x004A8E0B`) runs the same pathfind against the
 tile under the cursor and, when `allowance − used < distance`, **zeroes every interaction
-target it had collected** — an out-of-range click does nothing at all instead of walking as
-far as it can. [D]
+target it had collected**, so an out-of-range click orders a plain march. [D]
 
 ### 2.4 The sprite, and the three size classes
 

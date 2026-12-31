@@ -7,6 +7,9 @@ Linux and macOS.
 **You must own a copy of the game.** No assets are distributed here and none ever will be —
 see [NOTICE](NOTICE). The engine reads an installation you supply and never writes to it.
 
+**Website:** <https://brettins.github.io/open-lords2/>, with
+[a list of the original's bugs and what we do with each one](https://brettins.github.io/open-lords2/bugs.html).
+
 ## Download and play
 
 1. Install Lords of the Realm II (the GOG and Steam editions both work). On a Mac, see

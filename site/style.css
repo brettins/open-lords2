@@ -1,6 +1,6 @@
-@font-face{font-family:"Grenze Gotisch";src:url(/fonts/grenze-gotisch-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:"Alegreya Sans";src:url(/fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Alegreya Sans";src:url(/fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Grenze Gotisch";src:url(fonts/grenze-gotisch-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{color-scheme:light;--ink:#1d2a22;--red:#6b1d1d;--gold:#f0c75e;--green:#234a30;--sky:#a9d6de}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
@@ -10,7 +10,7 @@ h1{font-size:clamp(40px,5.4vw,68px)}
 h2{font-size:clamp(34px,4vw,48px)}
 h3{font-size:20px;line-height:1.25;margin:0 0 6px}
 p{margin:0;max-width:66ch}
-a{color:var(--red);text-underline-offset:3px}
+a{color:var(--green);text-underline-offset:3px}
 a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .band{padding:clamp(48px,6vw,88px) max(5vw,20px)}
 .band>*,nav,.hero>.say{max-width:1160px;margin-inline:auto}
@@ -41,7 +41,7 @@ nav img{width:38px;height:38px}
 .play{background:var(--gold)}
 .play ol{list-style:none;counter-reset:s;padding:0;margin-top:34px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 48px}
 .play li{counter-increment:s}
-.play li::before{content:counter(s);display:block;font:700 64px/1 "Grenze Gotisch",Georgia,serif;color:var(--red)}
+.play li::before{content:counter(s);display:block;font:700 64px/1 "Grenze Gotisch",Georgia,serif;color:var(--green)}
 .play .more{margin-top:32px}
 .faq dl{margin-top:34px;margin-bottom:0;columns:2;column-gap:64px}
 .faq div{break-inside:avoid;padding-bottom:28px}
@@ -54,5 +54,5 @@ footer p+p{margin-top:12px}
 .lost a{color:var(--gold)}
 .lost p{margin-top:12px}
 
-@media(max-width:860px){.about,.new ul,.play ol{grid-template-columns:minmax(0,1fr)}.faq dl{columns:1}nav a:not(.home):not(.code){display:none}}
+@media(max-width:860px){.about,.new ul,.play ol{grid-template-columns:minmax(0,1fr)}.faq dl{columns:1}nav a:not(.home):not(.code):not(.keep){display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

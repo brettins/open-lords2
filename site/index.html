@@ -5,28 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lords of the Realm 2 on Windows, Mac and Linux | Open Lords 2</title>
 <meta name="description" content="Play Lords of the Realm II (1996) on a modern PC, Mac or Linux. Open Lords 2 is a free, open-source engine with widescreen, network play and mods. Needs your own copy.">
-<link rel="canonical" href="https://open-lords2.com/">
+<link rel="canonical" href="{{address}}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Open Lords 2">
 <meta property="og:title" content="Play Lords of the Realm 2 on Windows, Mac and Linux">
 <meta property="og:description" content="A free, open-source engine for the 1996 strategy game, with widescreen, network play and mods.">
-<meta property="og:url" content="https://open-lords2.com/">
+<meta property="og:url" content="{{address}}">
 <meta name="theme-color" content="#7fc0d0">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/grenze-gotisch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/grenze-gotisch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
-    {"@type": "WebSite", "name": "Open Lords 2", "alternateName": ["open-lords2", "OpenLords2"], "url": "https://open-lords2.com/"},
+    {"@type": "WebSite", "name": "Open Lords 2", "alternateName": ["open-lords2", "OpenLords2"], "url": "{{address}}"},
     {
       "@type": "SoftwareApplication",
       "name": "Open Lords 2",
       "description": "A free, open-source engine that plays Lords of the Realm II (1996) from your own copy of the game.",
       "applicationCategory": "GameApplication",
       "operatingSystem": "Windows, macOS 11 or newer, Linux",
-      "url": "https://open-lords2.com/",
+      "url": "{{address}}",
       "downloadUrl": "https://github.com/brettins/open-lords2/releases/latest",
       "license": "https://github.com/brettins/open-lords2/blob/main/LICENSE",
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
@@ -38,10 +38,11 @@
 <body>
 <header class="hero">
   <nav aria-label="Main">
-    <a class="home" href="/"><img src="/icon.svg" alt="" width="38" height="38">Open Lords 2</a>
+    <a class="home" href="#"><img src="icon.svg" alt="" width="38" height="38">Open Lords 2</a>
     <a href="#new">What’s new</a>
     <a href="#play">How to play</a>
     <a href="#questions">Questions</a>
+    <a class="keep" href="bugs.html">Bug list</a>
     <a class="code" href="https://github.com/brettins/open-lords2">GitHub</a>
   </nav>
   <div class="say">
@@ -109,7 +110,7 @@
     <li><h3>Windows, Mac and Linux</h3>One download for Apple silicon and Intel Macs, an AppImage for Linux, and an installer for Windows.</li>
     <li><h3>Widescreen battles</h3>The battlefield widens to fit your window. Press Z to zoom out and see more of it.</li>
     <li><h3>New network play</h3>The host gets a six-character code to give to friends. Still being tested.</li>
-    <li><h3>Old bugs, your choice</h3>A page in the game explains the original’s bugs and the fixes for them.</li>
+    <li><h3>Old bugs, your choice</h3>You can keep or fix {{count_switch}} of the original’s bugs, one by one or all at once. <a href="bugs.html" style="color:inherit">See the bug list</a>.</li>
     <li><h3>Community maps</h3>Import custom maps from inside the game.</li>
     <li><h3>Mods</h3>Economy rules such as crop yields are plain text files that a mod can change. <a href="https://github.com/brettins/open-lords2/blob/main/docs/modding.md" style="color:inherit">Read the modding guide</a>.</li>
   </ul>
@@ -131,7 +132,7 @@
     <div><dt>Is Open Lords 2 free?</dt><dd>Yes. It is open source under the MIT licence. You supply the original game.</dd></div>
     <div><dt>Can I download Lords of the Realm 2 here?</dt><dd>No. Open Lords 2 contains none of the original’s art, sound or data. GOG and Steam sell the game.</dd></div>
     <div><dt>Can I play Lords of the Realm 2 multiplayer over the internet?</dt><dd>Open Lords 2 has network play by code or by address. Every player needs the same version of Open Lords 2 and their own copy of the game. Expect rough edges, and please report them.</dd></div>
-    <div><dt>Does it run on a Mac?</dt><dd>Yes, on macOS 11 or newer. You need the game’s folder from a Windows installation. It has had little testing: Intel Macs, sound and network play are untried.</dd></div>
+    <div><dt>Does it run on a Mac?</dt><dd>Yes, on macOS 11 or newer. You need the game’s folder from a Windows installation. It has had little testing, and network play there is untested.</dd></div>
     <div><dt>Will my old saved games load?</dt><dd>No. Open Lords 2 has its own save format, and it leaves your original saves alone.</dd></div>
     <div><dt>How close is it to the original?</dt><dd>Close, with a few known gaps, such as parts of the computer lords’ warfare and some narration. The <a href="https://github.com/brettins/open-lords2#what-works">project page</a> lists what works.</dd></div>
     <div><dt>I remember something differently. Who do I tell?</dt><dd><a href="https://github.com/brettins/open-lords2/issues/new/choose">Open an issue</a>. Memories of the original are the most useful help you can give.</dd></div>

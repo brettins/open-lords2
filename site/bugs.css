@@ -1,0 +1,48 @@
+.top{background:var(--green);color:#fff;padding:0 max(5vw,20px) 40px}
+.top nav a,.top a{color:#fff}
+.top nav a[aria-current]{text-decoration:underline}
+.intro{max-width:1160px;margin:24px auto 0}
+.intro p{margin-top:16px;font-size:20px}
+main.bugs{max-width:1160px;margin:auto;padding:28px 0 64px;width:min(90vw,100% - 40px)}
+.bugs button,.bugs select,.bugs input{font:inherit;color:inherit;background:#fff;border:1px solid #8fa197;border-radius:6px;min-height:48px;padding:8px 14px}
+.bugs button{cursor:pointer}
+.bugs :focus-visible{outline:3px solid #b07f00;outline-offset:2px}
+#views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#views button{display:flex;gap:10px;align-items:baseline;text-align:left;line-height:1.25}
+#views b{font-size:24px;line-height:1}
+#views [aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff;text-decoration:underline;text-underline-offset:3px}
+#find{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
+#find>*{width:100%}
+#what{margin:20px 0 8px}
+.head,summary{display:grid;grid-template-columns:52px minmax(0,1fr) 118px 118px 146px;gap:14px;align-items:start}
+.head{font-weight:700;padding:8px 0;border-bottom:2px solid var(--ink)}
+details{border-bottom:1px solid #c5d0c9;scroll-margin-top:12px}
+summary{padding:12px 0;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.id{color:#4d5f55}
+.t{font-weight:700}
+.t::after{content:" +"}
+[open] .t::after{content:" \2212"}
+.s::before{content:"\25CB  "}
+.s.f::before{content:"\25CF  "}
+.s.x::before{content:"\2013  "}
+.s.f{font-weight:700}
+.lab{display:none}
+mark{background:var(--gold);color:var(--ink);padding:1px 7px;border-radius:3px;font-size:16px;white-space:nowrap}
+.more{padding:0 0 18px 66px}
+.more p+p{margin-top:8px}
+.topic{color:#4d5f55}
+#pages{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.bugs button:disabled{opacity:.45;cursor:default}
+.bugs [hidden]{display:none}
+.key{margin-top:56px}
+.key p{margin-top:14px}
+@media(max-width:760px){
+#views{grid-template-columns:1fr 1fr}
+#find{grid-template-columns:1fr}
+.head{display:none}
+summary{grid-template-columns:46px minmax(0,1fr);gap:3px 8px}
+.s{grid-column:2}
+.lab{display:inline;font-weight:400;color:#4d5f55}
+.more{padding-left:54px}
+}
