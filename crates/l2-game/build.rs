@@ -68,15 +68,16 @@ fn stamp() -> String {
     )
 }
 
-/// C420: what the updater compares with the newest release: the tag, else the crate's version (a
-/// nightly). Empty unless release.yml sets `L2_UPDATES`, so a build of one's own is never replaced.
+/// C420: what the updater compares with the newest release: the `v*` tag on HEAD. Empty without one,
+/// and unless release.yml sets `L2_UPDATES`: a nightly of `main` can hold more than a newer release
+/// from its own branch (C419), and a build of one's own is never replaced.
 fn update_version() -> String {
     println!("cargo:rerun-if-env-changed=L2_UPDATES");
     if std::env::var_os("L2_UPDATES").is_none_or(|v| v != "1") {
         return String::new();
     }
     git(&["describe", "--tags", "--exact-match", "--match", "v*", "HEAD"])
-        .unwrap_or_else(|| std::env::var("CARGO_PKG_VERSION").unwrap_or_default())
+        .unwrap_or_default()
 }
 
 /// [D] #62: SignPath's artifact configuration checks ProductName and the version.
