@@ -7,7 +7,7 @@ use crate::game::Experience;
 use crate::input::{Event, Key, Rect};
 use crate::movie::Film;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::lobby::draw::{pens_over, storybook, BASELINE_DROP};
+use crate::screens::lobby::draw::{pens_over, storybook};
 use crate::screens::setup::SetupPage;
 use crate::shell::{self, font};
 
@@ -30,6 +30,9 @@ const LINES_DY: i32 = 166;
 /// C414: the outline of the card in use, and of the lit one ahead of the intro.
 const OUTLINE: i32 = 3;
 const LINE_STEP: i32 = 16;
+/// C414, `[D]`: `Fntl2_9.pl8` (`g_fontSmall` `0x005C9A90`) for all but the title and the names, on their baseline.
+const PLAIN: shell::Face = shell::Face::Small;
+const PLAIN_DROP: i32 = font::sharp::BASE_ROW - font::sharp::SMALL_BASE_ROW;
 const FOOT_Y: i32 = 388;
 pub const OK: Rect = Rect::new(CARD_X[1] + CARD_W - 24, FOOT_Y, 24, 24);
 
@@ -185,19 +188,19 @@ impl Screen for ExperienceScreen {
             }
             storybook(canvas, &pens, r.x + PAD, r.y + NAME_DY, 0, e.name(), font::TEXT);
             if !self.first && in_use == Some(e) {
-                let w = pen.body_width(IN_USE);
-                pen.body(canvas, r.x + r.w - PAD - w, r.y + NAME_DY + BASELINE_DROP, IN_USE, font::TEXT);
+                let w = pen.width_in(PLAIN, IN_USE);
+                pen.text_in(PLAIN, canvas, r.x + r.w - PAD - w, r.y + NAME_DY + PLAIN_DROP, IN_USE, font::TEXT);
             }
             for (i, line) in e.lines().iter().enumerate() {
-                pen.body(canvas, r.x + PAD, r.y + LINES_DY + LINE_STEP * i as i32, line, font::TEXT);
+                pen.text_in(PLAIN, canvas, r.x + PAD, r.y + LINES_DY + LINE_STEP * i as i32, line, font::TEXT);
             }
         }
 
         if self.first {
-            pen.body_centred(canvas, x, FOOT_Y, cols * 16, LATER, font::TEXT);
+            pen.text_in(PLAIN, canvas, x + (cols * 16 - pen.width_in(PLAIN, LATER)) / 2, FOOT_Y, LATER, font::TEXT);
         } else {
             if in_use.is_none() {
-                pen.body(canvas, CARD_X[0], FOOT_Y, CUSTOM, font::TEXT);
+                pen.text_in(PLAIN, canvas, CARD_X[0], FOOT_Y, CUSTOM, font::TEXT);
             }
             pen.ok_button(canvas, OK.x, OK.y, 0);
         }

@@ -13746,6 +13746,7 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | row | Classic | Enhanced |
 |---|---|---|
 | Wide screen (C282) | No | Yes |
+| Save screen as a list (C410) | No | Yes |
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Battle controls (C272) | Classic | Modern |
@@ -13810,6 +13811,8 @@ line up with its first letter. All `[D]`:
 * **The outline** is 3 pixels of `font::TEXT` round the whole card in use, or round the lit one ahead of the intro. The card under the
   pointer gets 1 pixel. Neither outline is red (`font::HIGHLIGHT`). "In use" stays, so the mark is not an outline alone.
 * **The words are embossed**, in the heading's shadow pair (`pens_over`); flat text was hard to read on the stone.
+* **Only the title and the names are blackletter.** The lines, "In use" and the foot are in `Fntl2_9.pl8`, the county panel's face: `Fnt_8.pl8` is plainer
+  but too thin at 8 pixels, and doubled it is wider than a card.
 * **One baseline.** `lobby::draw::storybook` put the rest of a word on the bottom of its first letter's frame, and `Fntl2_22`'s
   capitals are not equally deep: "nhanced" stood lower than "lassic". It now uses the two faces' baseline rows, 18 and 12 (C259).
   The network lobby's headings and big buttons are drawn by the same function and move with it.

@@ -1,6 +1,6 @@
 //! C414: what the Classic or Enhanced cards show, with the install's fonts and battle art.
 
-use crate::common::{crop, draw, find_body, find_heading};
+use crate::common::{crop, draw, find_body, find_font_text, find_heading};
 use l2_game::game::Experience;
 use l2_game::input::Event;
 use l2_game::screen::{Ctx, Screen};
@@ -22,7 +22,7 @@ fn outlined(canvas: &Canvas, e: Experience, k: i32) -> bool {
     ink == all
 }
 
-/// Ablations, run: `BASELINE_DROP` 0; `body.height(rest)` and the capital's own height in place of `BASELINE_DROP` in `storybook`; the
+/// Ablations, run: `SMALL_BASE_ROW` 12; `BASELINE_DROP` 0; `body.height(rest)` and the capital's own height in place of `BASELINE_DROP` in `storybook`; the
 /// `E` is three rows deeper than the `C`, and "nhanced" goes down with it.
 #[test]
 fn the_rest_of_each_name_and_in_use_stand_on_one_line() {
@@ -32,7 +32,6 @@ fn the_rest_of_each_name_and_in_use_stand_on_one_line() {
     let cards = crop(&canvas, 0, card(Experience::Classic).y, 640, card(Experience::Classic).h);
     let y = |s| find_body(&cards, &assets, s, TEXT).unwrap_or_else(|| panic!("{s} is drawn")).1;
     assert_eq!(y("lassic"), y("nhanced"));
-    assert_eq!(y("lassic"), y(IN_USE));
     let foot = |f: &Font| {
         let mut probe = Canvas::new(32, 40);
         f.draw(&mut probe, 0, 0, "l", &Style { colour: 1, shadow: None, caps: None });
@@ -41,6 +40,9 @@ fn the_rest_of_each_name_and_in_use_stand_on_one_line() {
     let (head, body) = (assets.shell.heading.as_ref().unwrap(), assets.shell.body.as_ref().unwrap());
     let capital = find_heading(&cards, &assets, "C", 1).expect("the capital").1;
     assert_eq!(y("lassic") + foot(body), capital + foot(head), "on the capital's baseline");
+    let small = assets.shell.small.as_ref().unwrap();
+    let in_use = find_font_text(&cards, small, IN_USE, TEXT).expect("in use").1;
+    assert_eq!(in_use + foot(small), capital + foot(head), "In use too");
 }
 
 /// Ablations, run: `self.selected` for `in_use` in `outlined`; `OUTLINE` 1.
@@ -82,19 +84,19 @@ fn the_pictures_are_a_narrow_and_a_wide_battle_and_leave_the_players_game_alone(
 
 /// Ablation, run: `body: head.flat()` in `pens_over`; `CARD_W` 210.
 #[test]
-fn the_cards_words_are_embossed_and_fit() {
+fn the_cards_words_are_plain_embossed_and_fit() {
     let (mut game, assets) = world!();
-    let body = assets.shell.body.as_ref().unwrap();
+    let plain = assets.shell.small.as_ref().unwrap();
     for (first, shadow) in [(false, SHADOW), (true, SHADOW_GATEWAY)] {
         let canvas = draw(&mut ExperienceScreen::new(first), &mut game, &assets);
         for e in Experience::ALL {
             let r = card(e);
             let shown = crop(&canvas, r.x, r.y, r.w, r.h);
             for line in e.lines() {
-                let (x, y) = find_body(&shown, &assets, &line, TEXT).unwrap_or_else(|| panic!("{line} is drawn"));
-                assert!(x + body.width(&line) <= r.w - 4, "{line} fits inside the outline");
+                let (x, y) = find_font_text(&shown, plain, &line, TEXT).unwrap_or_else(|| panic!("{line} is drawn"));
+                assert!(x + plain.width(&line) <= r.w - 4, "{line} fits inside the outline");
                 let mut again = crop(&canvas, r.x, r.y, r.w, r.h);
-                body.draw(&mut again, x, y, &line, &Style { colour: TEXT, shadow: Some(shadow), caps: None });
+                plain.draw(&mut again, x, y, &line, &Style { colour: TEXT, shadow: Some(shadow), caps: None });
                 assert!(again.pixels == shown.pixels, "{line}");
             }
         }
