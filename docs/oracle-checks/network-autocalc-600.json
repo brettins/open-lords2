@@ -1,0 +1,11 @@
+{ "reviewed": "ffffec806ee368b83a5feab21822d205abb2816c",
+  "date": "2026-12-31",
+  "behaviours": [
+    {"file":"crates/l2-game/src/battlefield/logic/methods/commands.rs","line":112,"address":"0x0043BDCD","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/battlefield/logic/methods/commands.rs","line":117,"address":"0x0043BB68","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/battlefield/logic/ops.rs","line":143,"address":"0x0043BB68","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/command/battle.rs","line":164,"address":"0x0043BDCD","verdict":"mismatch","note":"unlabelled extra guard !b.autocalc: the original tests only g_confirmAnswer and g_multiplayer before the write-back"},
+    {"file":"crates/l2-game/src/command/battle.rs","line":165,"address":"0x0043BDCD","verdict":"departure","note":"C417: written when the order lands; the original writes at the confirm and sends the counts (0x33)"},
+    {"file":"crates/l2-game/src/screens/confirm.rs","line":176,"address":"0x0043BDCD","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/screens/confirm.rs","line":177,"address":"0x0043BAF9","verdict":"match","note":""}
+  ] }

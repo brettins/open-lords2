@@ -1661,8 +1661,7 @@ written back. `[V]`
 > callback, splits on `g_multiplayer`: the single-player arm calls `FUN_0043BE65`, and the
 > multiplayer arm calls **`Battle_WriteBackCasualties()` first** and then goes out over the
 > wire. So the same button means two different things depending on whether anyone else is
-> playing — reproduced as `docs/bugs.md` B76,
-> single-player arm is the one `crates/l2-game`'s `finish_battle` takes.
+> playing — `docs/bugs.md` B76, both arms reproduced (C417).
 >
 > This is *not* a hole in the campaign–battle seam, and it reads like one. A battle fought
 > to its end goes through `Battle_CheckOutcome`, which calls `Battle_WriteBackCasualties`

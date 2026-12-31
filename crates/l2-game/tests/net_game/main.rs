@@ -30,6 +30,7 @@ mod resume_tcp;
 mod drop_early;
 mod custom_map_tcp;
 mod forged_seat;
+mod autocalc;
 mod bad_joiner;
 mod first_tick;
 mod slow_link;

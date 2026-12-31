@@ -172,7 +172,10 @@ impl ConfirmScreen {
             // `DAT_00553ED8 = 1` on either answer is FUN_00423530's men-panel redraw count.
             Ask::Autocalc | Ask::Surrender | Ask::Retreat => {
                 if let Some(live) = ctx.game.battle.as_deref_mut() {
-                    live.confirm_autocalc();
+                    match self.ask {
+                        Ask::Autocalc => live.confirm_autocalc(),
+                        _ => live.confirm_retreat(),
+                    }
                 }
                 Transition::Pop
             }
@@ -306,6 +309,24 @@ mod tests {
     use super::*;
     use crate::screens::battlefield::BattlefieldScreen;
     use l2_sim::{runner::Army, Troop};
+
+    /// FUN_0043BAF9, FUN_0043BB68, FUN_0043BDCD. Ablation: `confirm_retreat` in `answer`.
+    #[test]
+    fn each_battle_question_queues_its_own_order() {
+        let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
+        let army = |owner| Army { troops: &[(Troop::Peasants, 8u16)], owner, human: true };
+        let runner = l2_sim::runner::BattleRunner::deploy_armies(field, 1, army(2), army(1));
+        let mut b = crate::battlefield::LiveBattle::new(runner, 0, 0, 0, None, 1, 1);
+        b.deferred = true;
+        let mut game = crate::Game::new(1);
+        game.battle = Some(Box::new(b));
+        let assets = crate::game::Assets::placeholder();
+        for ask in [Ask::Autocalc, Ask::Surrender, Ask::Retreat] {
+            ConfirmScreen::new(ask).answer(&mut Ctx { game: &mut game, assets: &assets }, true);
+        }
+        use crate::battlefield::BattleOp::{Autocalc, Retreat};
+        assert_eq!(game.battle.unwrap().outbox, [Autocalc, Retreat, Retreat]);
+    }
 
     /// #225, FUN_00433DEB 0x00433DEB. Ablation: the `Ask::NewGame if … skirmish` arm in `answer`
     /// (title page), and `if !live.abandoned` in `BattlefieldScreen::settle` (survivors written).

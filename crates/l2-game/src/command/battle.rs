@@ -61,6 +61,7 @@ impl Wire for BattleOp {
             BattleOp::Sally => out.u8(8),
             BattleOp::Autocalc => out.u8(9),
             BattleOp::SkipOutcome => out.u8(10),
+            BattleOp::Retreat => out.u8(12),
             BattleOp::Command { men, verb, at, target, queue } => {
                 out.u8(11);
                 men.put(out);
@@ -112,6 +113,7 @@ impl Wire for BattleOp {
                     queue: Wire::get(input)?,
                 }
             }
+            12 => BattleOp::Retreat,
             tag => return Err(bad(tag, "battle order")),
         })
     }
@@ -156,6 +158,11 @@ impl Order for BattleOrder {
             return false;
         }
         let realm = game.player;
+        // FUN_0043BDCD 0x0043BDCD: `if (g_multiplayer != 0) Battle_WriteBackCasualties()` at the yes,
+        // before command 0x3F's Battle_GiveUp (`00430000.c:6899-6907`) [V]. B76, C417.
+        if self.op == BattleOp::Autocalc && game.multiplayer {
+            crate::turn::write_back(game);
+        }
         game.battle.as_deref_mut().is_some_and(|b| b.apply(realm, self.op))
     }
 }

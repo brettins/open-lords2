@@ -107,13 +107,15 @@ impl LiveBattle {
         Some(9)
     }
 
-    /// What the two confirm boxes do when they are answered yes: `FUN_0043BE65`
-    /// (`0x0043BE65`), and the return to the
-    /// campaign. Declining a battle and giving up on one you are watching are
-    /// the same code.
+    /// `FUN_0043BDCD` (`0x0043BDCD`): `Battle_GiveUp` (`0x0043BE65`), with the casualties
+    /// written back first in a network game (`BattleOrder`) [V]. C417.
     pub fn confirm_autocalc(&mut self) {
         self.act(BattleOp::Autocalc);
     }
 
+    /// `FUN_0043BAF9`, `FUN_0043BB68`: `Battle_GiveUp` (`0x0043BE65`) alone in both modes [V].
+    pub fn confirm_retreat(&mut self) {
+        self.act(BattleOp::Retreat);
+    }
 
 }

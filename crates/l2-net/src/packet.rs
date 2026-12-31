@@ -7,8 +7,9 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #365: 13 adds `Seated`.
 // `[D]` #360: 14 adds `Finished`.
 // `[D]` 16 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
-// 15 is kept for the chat.
-pub const PROTOCOL_VERSION: u16 = 16;
+// `[D]` 15 is kept for the chat, 17 to 21 for unmerged changes.
+// `[D]` #600: 22 adds battle order 12, Retreat (C417).
+pub const PROTOCOL_VERSION: u16 = 22;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

@@ -11,7 +11,7 @@ use l2_net::{PlayerSlot, Simulation, Tick};
 use l2_sim::{Side, SIDE_A, SIDE_B};
 use std::time::{Duration, Instant};
 
-fn host() -> PlayerSlot {
+pub fn host() -> PlayerSlot {
     PlayerSlot::new(0)
 }
 
@@ -48,7 +48,7 @@ fn asked(game: Game, mover: u8, stander: u8) -> NetGame {
     panic!("no battle was asked");
 }
 
-fn fighting(game: Game, mover: u8, stander: u8) -> NetGame {
+pub fn fighting(game: Game, mover: u8, stander: u8) -> NetGame {
     let mut sim = asked(game, mover, stander);
     let q = turn::pending_question(&sim.game).unwrap();
     let seat = sim.game.seats.iter().find(|&&(_, r)| q.choice_for(&sim.game, r) == 1).expect("a chooser").0;

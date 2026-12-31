@@ -378,10 +378,10 @@ does not perform a retreat: it auto-resolves, and a player who loses the ladder 
 **destroyed**, not withdrawn with half its men (`armies.md` §7.4a). The withdrawal
 rules are reachable only from `UnitOrder_SiegeAttKnight`.
 
-**Reproduced?** **Yes, the single-player arm**, which is the only one that exists here:
-`l2_game::turn::finish_battle` drops the runner and re-runs the autocalc from the campaign
-records. The multiplayer arm is catalogue-only until replication lands, and §6.4 is where a
-switch would go. `armies.md` §7.1.
+**Reproduced?** **Yes, both arms.** `l2_game::turn::finish_battle` drops the runner and re-runs
+the autocalc from the campaign records. In a network game an Autocalc order
+writes the casualties back before that (`BattleOrder::run`, `command/battle.rs`); a Retreat does
+not (C417). `armies.md` §7.1.
 
 ## 2.6 Victory, defeat and the score
 

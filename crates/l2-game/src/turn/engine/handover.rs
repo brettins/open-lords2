@@ -1,7 +1,6 @@
 //! C388: a realm, and the battle in hand, when a player's seat goes to the computer.
 
 use super::*;
-use crate::engagement;
 use crate::game::Game;
 use l2_sim::{SIDE_A, SIDE_B};
 
@@ -35,9 +34,10 @@ pub(crate) fn settle_unseated(game: &mut Game) {
         if a || d {
             return;
         }
-        b.autocalc = b.conclusion.is_none() && b.runner.conclusion().is_none();
-        if b.autocalc {
-            engagement::write_casualties(k, b.attacker, b.defender, &b.runner);
+        // An exit the leaver already chose stands.
+        if !b.autocalc && b.conclusion.is_none() && b.runner.conclusion().is_none() {
+            b.autocalc = true;
+            write_back(game);
         }
         finish_battle(game)
     } else {

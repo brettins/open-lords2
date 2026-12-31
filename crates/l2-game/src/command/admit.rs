@@ -169,7 +169,8 @@ claims! {
         BattleOp::Order { target: Some(t), .. } => vec![EnemyFigure(t)],
         BattleOp::Formation { unit, .. } => vec![OwnBattleUnit(unit)],
         BattleOp::Sally => vec![Garrison],
-        BattleOp::Autocalc => vec![BattleChooser],
+        // `g_battleChoiceOwner == 1`: Battle_AutocalcButton 0x0043BD67, Battle_RetreatButton 0x0043BA29 [V].
+        BattleOp::Autocalc | BattleOp::Retreat => vec![BattleChooser],
         _ => vec![],
     };
     SendLetter |o| vec![Realm(o.to), NotNegative(o.gold)];

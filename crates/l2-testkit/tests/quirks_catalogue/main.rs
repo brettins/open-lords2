@@ -226,7 +226,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B73", Unswitchable("a discarded result and two identical arms: nothing to reproduce")),
     ("B74", Unwired("l2_kingdom::ai_army::action_allowed")),
     ("B75", Unwired("l2_kingdom::ai_army::aim_tile")),
-    ("B76", Unswitchable("single-player arm reproduced; the other arm is multiplayer")),
+    ("B76", Unswitchable("both arms reproduced; g_multiplayer picks one")),
     ("B79", Unwired("crates/l2-game/src/text/mod.rs, the overwrite branch")),
     ("B101", Unswitchable("it changes which advice a player sees and when, never a number in the world")),
     ("B80", Unwired("crates/l2-game/src/text/mod.rs, the End-key arm")),
