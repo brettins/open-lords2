@@ -36,15 +36,31 @@ fn each_system_gets_its_own_file() {
     }
 }
 
-/// Ablation: `version <= have` and the candidate test in `newest`.
+fn offered(list: &str, h: &str) -> Option<String> {
+    newest(list, have(h), Kind::Linux, BASE).map(|o| o.version.to_string())
+}
+
+const EARLY: &str = r#""prerelease":true,"#;
+
+/// Ablation: `version <= have`, `early &&` and its two halves in `newest`, each in turn.
 #[test]
-fn only_a_newer_version_is_offered_and_candidates_only_to_a_candidate() {
-    let list = format!("[{},{},{}]", release("v0.4.3-rc.1", ""), release("nightly", ""), release("v0.4.2", ""));
-    let got = |h: &str| newest(&list, have(h), Kind::Linux, BASE).map(|o| o.version.to_string());
-    assert_eq!(got("0.4.1").as_deref(), Some("0.4.2"));
-    assert_eq!(got("0.4.2"), None);
-    assert_eq!(got("0.4.2-rc.1").as_deref(), Some("0.4.3-rc.1"));
-    assert_eq!(got("0.5.0"), None);
+fn a_player_on_a_finished_version_is_never_offered_a_candidate() {
+    let list = format!("[{},{},{}]", release("v0.4.3-rc.1", EARLY), release("nightly", EARLY), release("v0.4.2", ""));
+    assert_eq!(offered(&list, "0.4.1").as_deref(), Some("0.4.2"));
+    assert_eq!(offered(&list, "0.4.2"), None);
+    assert_eq!(offered(&list, "0.5.0"), None);
+    assert_eq!(offered(&release("v0.4.3-rc.1", ""), "0.4.2"), None, "by its tag alone");
+    assert_eq!(offered(&release("v0.4.3", EARLY), "0.4.2"), None, "by GitHub's mark alone");
+}
+
+/// Ablation: `finished` in `newest`.
+#[test]
+fn a_player_on_a_candidate_is_offered_the_next_one_and_then_the_finished_version() {
+    let (rc2, done, next) = (release("v0.4.2-rc.2", EARLY), release("v0.4.2", ""), release("v0.4.3-rc.1", EARLY));
+    assert_eq!(offered(&format!("[{rc2}]"), "0.4.2-rc.1").as_deref(), Some("0.4.2-rc.2"));
+    assert_eq!(offered(&format!("[{done},{rc2}]"), "0.4.2-rc.2").as_deref(), Some("0.4.2"));
+    assert_eq!(offered(&format!("[{next},{done},{rc2}]"), "0.4.2-rc.2").as_deref(), Some("0.4.2"), "before the next version's candidate");
+    assert_eq!(offered(&format!("[{rc2}]"), "0.4.2-rc.2"), None);
 }
 
 /// Ablation: each test in `asset`, in turn.

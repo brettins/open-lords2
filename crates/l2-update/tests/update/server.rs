@@ -71,7 +71,9 @@ fn serve(mut to: TcpStream, port: u16, file: &[u8], answer: Answer) -> std::io::
     let mut lines = BufReader::new(to.try_clone()?).lines();
     let first = lines.next().unwrap()?;
     while lines.next().is_some_and(|l| l.is_ok_and(|l| !l.is_empty())) {}
-    if first.starts_with("GET /repo/releases/latest ") {
+    // GitHub's `latest` is never a pre-release; the list has them.
+    let list = first.starts_with("GET /repo/releases?");
+    if list || first.starts_with("GET /repo/releases/latest ") {
         let digest: String = Sha256::digest(file).iter().map(|b| format!("{b:02x}")).collect();
         let names = ["Open-Lords2-v0.4.2-x86_64.AppImage", "open-lords2-v0.4.2-windows-portable.zip", "open-lords2-v0.4.2-setup.exe", "open-lords2-v0.4.2-macos.dmg"];
         let assets = names.map(|name| {
@@ -79,6 +81,8 @@ fn serve(mut to: TcpStream, port: u16, file: &[u8], answer: Answer) -> std::io::
             format!(r#"{{"name":"{name}","size":{size},"digest":"sha256:{digest}","browser_download_url":"http://127.0.0.1:{port}/files/v0.4.2/{name}"}}"#)
         });
         let body = format!(r#"{{"tag_name":"v0.4.2","draft":false,"assets":[{}]}}"#, assets.join(","));
+        let early = body.replace(r#""tag_name":"v0.4.2""#, r#""tag_name":"v0.4.3-rc.1","prerelease":true"#);
+        let body = if list { format!("[{early},{body}]") } else { body };
         return write!(to, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
     }
     let head = |n: usize| format!("HTTP/1.1 200 OK\r\nContent-Length: {n}\r\nConnection: close\r\n\r\n");

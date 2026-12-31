@@ -209,6 +209,20 @@ fn a_folder_the_game_may_not_change_sends_the_file_to_downloads() {
     assert_eq!(game.files("downloads").len(), 1);
 }
 
+/// Ablation: `is_candidate` in `Updater::look`; `latest` for all leaves a candidate's players
+/// without the next one.
+#[test]
+fn a_candidate_reads_the_list_and_still_goes_to_the_finished_version() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let (game, server) = (Game::new("candidate"), Server::new(GOOD, Answer::Whole));
+    for (have, want) in [("0.4.1", "0.4.2"), ("0.4.2-rc.1", "0.4.2"), ("0.4.2-rc.9", "0.4.2")] {
+        let u = game.look(&server, have);
+        assert_eq!(wait(&u, |s| *s != State::Quiet), State::Out(v(want)), "from {have}");
+    }
+    let u = game.look(&server, "0.4.3-rc.0");
+    assert_eq!(wait(&u, |s| *s != State::Quiet), State::Out(v("0.4.3-rc.1")));
+}
+
 /// Ablation: `version <= have` in `newest`.
 #[test]
 fn nothing_is_offered_without_a_newer_version_or_without_an_answer() {

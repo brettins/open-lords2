@@ -25,8 +25,9 @@ pub struct Offer {
 const LARGEST: u64 = 200 << 20;
 
 /// The newest release above `have` that carries this system's files. `json` is one release or a
-/// list; candidates count only for a copy that is one. An asset without a digest, or from
-/// an address not under `downloads`, is no offer.
+/// list. A candidate, by its tag or GitHub's own mark, counts only for a copy that is one, and a
+/// finished version goes before any candidate. An asset without a digest, or from an address not
+/// under `downloads`, is no offer.
 pub fn newest(json: &str, have: Version, kind: Kind, downloads: &str) -> Option<Offer> {
     let v: Value = serde_json::from_str(json).ok()?;
     let one = std::slice::from_ref(&v);
@@ -35,14 +36,16 @@ pub fn newest(json: &str, have: Version, kind: Kind, downloads: &str) -> Option<
         .filter(|r| r["draft"] != true)
         .filter_map(|r| {
             let version = Version::parse(r["tag_name"].as_str()?)?;
-            if version <= have || (version.is_candidate() && !have.is_candidate()) {
+            let early = version.is_candidate() || r["prerelease"] == true;
+            if version <= have || (early && !have.is_candidate()) {
                 return None;
             }
             let assets: Vec<Asset> = r["assets"].as_array()?.iter().filter_map(|a| asset(a, downloads)).collect();
             let find = |end: &str| assets.iter().find(|a| a.name.ends_with(end)).cloned();
-            Some(Offer { version, swap: find(kind.swap_file())?, by_hand: find(kind.by_hand_file())? })
+            Some((!early, Offer { version, swap: find(kind.swap_file())?, by_hand: find(kind.by_hand_file())? }))
         })
-        .max_by_key(|o| o.version)
+        .max_by_key(|(finished, o)| (*finished, o.version))
+        .map(|(_, o)| o)
 }
 
 fn asset(a: &Value, downloads: &str) -> Option<Asset> {
