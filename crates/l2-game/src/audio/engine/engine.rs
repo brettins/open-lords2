@@ -215,9 +215,9 @@ impl Audio {
         }
         self.in_battle = battle_now;
         if !self.options.music {
-            match scene {
-                Scene::Battle(kind) if loaded || arrived => self.step_unheard(kind, loaded),
-                _ => {}
+            // `Music_StartBattle` steps whatever `g_optMusic` is; only `Music_Play` (`0x004263AD`) reads it. A load's two steps cancel. [V]
+            if let (Scene::Battle(kind), true) = (scene, arrived && !loaded) {
+                self.battle.next(kind);
             }
             return;
         }

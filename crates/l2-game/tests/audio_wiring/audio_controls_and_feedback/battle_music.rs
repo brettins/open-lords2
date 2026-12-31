@@ -106,7 +106,7 @@ fn a_loaded_map_hands_its_toggle_to_the_next_battle() {
 }
 
 /// `Music_StartBattle` steps the toggle without reading `g_optMusic`; `Opt_ToggleMusic` (`0x004349A4`) steps it again.
-/// Ablation: `loaded ||` or `|| arrived` before the early return in `Audio::follow`, or `resume` in `step_unheard`.
+/// Ablation: the `next` before the early return in `Audio::follow`, or its `&& !loaded`.
 #[test]
 fn a_battle_begun_with_music_off_takes_its_turn() {
     let Some(platform) = install() else { l2_testkit::skip!("no game install, so no battle music") };
@@ -119,6 +119,7 @@ fn a_battle_begun_with_music_off_takes_its_turn() {
     t.game.prefs.music = true;
     assert_eq!(t.fight(None, false).as_deref(), Some("battle1.wav"), "the second battle");
 
+    let mut t = Table::new(&platform);
     t.game.prefs.music = false;
     t.load(&bytes);
     t.game.prefs.music = true;
