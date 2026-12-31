@@ -32,13 +32,18 @@ pub fn engage(figs: &mut [Figure], a: usize, b: usize) {
     fa.role = Role::Attacking;
     fb.role = Role::Defending;
     fa.exchange = fa.stats().exchange as i32;
-    // BattleMan_Step 0x0048F1DD 00480000.c:6498; only his turn to attack resets his exchange, 00490000.c:1837 [V] #586
+    // BattleMan_Step 0x0048F1DD 00480000.c:6498; b's exchange waits for his turn to attack, 00490000.c:1837 [V] #586
     reset_recovery(fb);
 }
 
 /// Melee_ResetRecovery 0x00494DF9 00490000.c:1889: added to what is left, not set [V].
 fn reset_recovery(f: &mut Figure) {
-    f.recovery_counter += f.stats().recovery as i32;
+    step_recovery(f, f.stats().recovery as i8);
+}
+
+/// `meleeRecovery` `+0x17B` is a signed byte and wraps: `mov BYTE PTR` at 0x00494E34 and 0x00494C70, `movsx` at 0x004949D6 [V].
+fn step_recovery(f: &mut Figure, by: i8) {
+    f.recovery_counter = i32::from((f.recovery_counter as i8).wrapping_add(by));
 }
 
 /// BattleMan_Step's 999 arm 0x0048F1DD 00480000.c:6476-6498: the mover always, the one stepped at
@@ -113,7 +118,7 @@ pub fn tick(figs: &mut [Figure], idx: usize) {
             }
             me.blow_used = true;
         }
-        other.recovery_counter -= 1;
+        step_recovery(other, -1);
 
         me.exchange -= 1;
         // 00490000.c:1834-1842: swap only if other fights cur, else reset cur's exchange [V]
