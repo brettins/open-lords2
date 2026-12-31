@@ -10,7 +10,8 @@ use l2_view::Canvas;
 
 impl Machine {
     /// `[D]` once open the original's line keeps the keyboard under any box; ours gives it to a box
-    /// the player opened. The two boxes that open by themselves (C260, C240) would take the line's Enter as their first choice.
+    /// the player opened. A line being typed keeps the keyboard
+    /// under the two boxes that open by themselves (C260, C240).
     fn chat_has_keys(&self, game: &Game) -> bool {
         let net = &game.net;
         let Some(top) = self.top_screen_id() else { return false };
