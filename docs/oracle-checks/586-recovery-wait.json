@@ -1,12 +1,13 @@
-{ "reviewed": "5c65157b99e986b7c27efce8be4feaf9e0f34779",
+{ "reviewed": "91b8307066af9d900f34cd533e24503be333ee3f",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-sim/src/melee.rs", "line": 34, "address": "0x0048F1DD", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/melee.rs", "line": 36, "address": "0x0048F1DD", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/melee.rs", "line": 41, "address": "0x00494DF9", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 46, "address": "0x00494E34", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 52, "address": "0x0048F1DD", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 94, "address": "0x00494908", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 121, "address": "0x00494C70", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 128, "address": "0x00494908", "verdict": "match", "note": "" }
+    { "file": "crates/l2-sim/src/melee.rs", "line": 48, "address": "0x00494E34", "verdict": "departure", "note": "[D] C380: a mod's recovery above 127 is counted whole; the original's byte would wrap" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 49, "address": "0x00494E34", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 55, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 97, "address": "0x00494908", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 124, "address": "0x00494C70", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 131, "address": "0x00494908", "verdict": "match", "note": "" }
   ] }
