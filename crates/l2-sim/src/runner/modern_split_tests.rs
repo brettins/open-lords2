@@ -115,7 +115,7 @@ fn stood_down() -> (BattleRunner, usize, usize) {
     (r, mine, foe)
 }
 
-/// `[I]` ours, #497. Ablations: `|| stood` out of `engage`; `contains` to "every man" in `stood_near_an_enemy` (a man a
+/// `[I]` ours, #497. Ablations: `|| stood` out of `engage`; `contains` to "every man" in `chase_is_over` (a man a
 /// friend swapped with is `Idle`); `at_rest` to `state == State::Standing` in it (#534).
 #[test]
 fn two_units_left_standing_side_by_side_fight_on() {
@@ -152,8 +152,8 @@ fn a_charge_forgets_each_mans_old_route() {
     assert_eq!(r.fighters[m].barred, 0);
 }
 
-/// `[I]` ours, #497: bodies and engines near are no enemy man. Ablations: the distance test, then `is_siege`, out of
-/// `stood_near_an_enemy`.
+/// `[I]` ours, #497: bodies and engines near are no enemy man. Ablations: the distance test out of `foe_near`, then `is_siege` out of
+/// `living_foes`.
 #[test]
 fn a_unit_standing_among_bodies_does_not_cross_the_map() {
     let (mut r, mine, foe) = stood_down();

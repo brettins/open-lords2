@@ -1,0 +1,39 @@
+//! Which enemies a Modern unit without missiles goes for. `[I]` ours, C430, `docs/battle-controls.md` §8.
+
+use super::*;
+use crate::pathfind::levels_allow;
+use crate::siege::FLAG_WALL;
+
+impl BattleRunner {
+    /// The men `chase_target` can pick: alive, not engines or oil, of the other side.
+    pub(super) fn living_foes(&self, unit: usize) -> impl Iterator<Item = &Fighter> + '_ {
+        let side = self.units.get(unit).side;
+        let man = move |f: &&Fighter| {
+            !f.troop.is_siege() && f.side != side && self.sim.figures[f.sim].owner != 0
+        };
+        (0..self.fighters.len()).filter(|&i| self.is_alive(i)).map(|i| &self.fighters[i]).filter(man)
+    }
+
+    /// A living enemy man is within `radius` cells of one of the unit's men, and a walk of at most twice as many steps
+    /// reaches him. `[I]` ours, C430: `Enemy_NearestUnit(unit, 8|9, 3)` (`0x0048EF45`) measures between the units'
+    /// centres, passes over a unit of fewer than 3 figures, and looks through walls and water `[V]`.
+    /// A wall stops a besieger only (`Cell_TryEnter` `0x00490A44`) `[V]`; men, engines' marks and the keep's door stop nobody here `[I]`.
+    pub(super) fn foe_near(&self, unit: usize, radius: i32) -> bool {
+        let cell = |f: &Fighter| f.y as usize * DIM + f.x as usize;
+        let mine = self.members(unit).into_iter().map(|m| &self.fighters[m]);
+        let men: Vec<&Fighter> = mine.filter(|f| !f.troop.is_siege()).collect();
+        let near = |f: &&Fighter| {
+            men.iter().any(|m| chebyshev(f.x as i16, f.y as i16, m.x as i16, m.y as i16) <= radius)
+        };
+        let foes: Vec<usize> = self.living_foes(unit).filter(near).map(cell).collect();
+        if foes.is_empty() {
+            return false;
+        }
+        let wall = if self.units.get(unit).side == SIDE_B { FLAG_WALL } else { 0 };
+        let cells = &self.field.cells;
+        let steps = self.walk_to(&foes, 2 * radius as u16 + 1, |to, from| {
+            cells[to].flags & wall == 0 && levels_allow(cells[from].elevation, cells[to].elevation)
+        });
+        men.iter().any(|m| steps[cell(m)] != 0)
+    }
+}

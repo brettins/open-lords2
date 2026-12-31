@@ -1,0 +1,91 @@
+//! C430: which enemies a Modern unit without missiles goes for. Each test names the line whose removal turns it red.
+
+use super::combat::tests_wall::wall;
+use super::modern_tests::*;
+use super::*;
+
+const SPOT: (u8, u8) = (40, 40);
+
+/// Four of our swordsmen with their corner at (20, 40), and `n` peasants who stay with theirs at `foe`.
+fn with_foes(n: u16, foe: (u8, u8)) -> (BattleRunner, usize, usize) {
+    let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, n)]);
+    let (mine, his) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
+    put(&mut r, mine, 20, 40);
+    put(&mut r, his, foe.0, foe.1);
+    // Halted, or the 500-frame reform takes them back to where they were raised.
+    r.units.get_mut(his).halted = true;
+    (r, mine, his)
+}
+
+fn attack_move(r: &mut BattleRunner, unit: usize) {
+    r.command(ME, &men(r, &[unit]), Verb::AttackMove, SPOT, None, false).expect("the order is taken");
+}
+
+/// Ablation: `nearest_enemy_unit(unit, radius, 3)` for `foe_near` in `engage`.
+#[test]
+fn an_attack_move_fights_one_man_on_its_way_and_goes_on() {
+    for (n, y, fights) in [(1, 45, true), (2, 45, true), (3, 45, true), (1, 49, true), (1, 50, false)] {
+        let (mut r, mine, his) = with_foes(n, (32, y));
+        attack_move(&mut r, mine);
+        r.run(4_000);
+        assert_eq!(r.members(his).iter().any(|&m| r.is_alive(m)), !fights, "{n} men at y {y}");
+        for m in r.members(mine) {
+            let f = &r.fighters[m];
+            assert!(f.x.abs_diff(SPOT.0) <= 4 && f.y.abs_diff(SPOT.1) <= 4, "{n} men at y {y}: at {:?}", (f.x, f.y));
+        }
+    }
+}
+
+/// Ablation: the unit's centre for `men` in `foe_near`.
+#[test]
+fn the_distance_is_from_the_nearest_man() {
+    for (x, near) in [(32, true), (33, false)] {
+        let (r, mine, _) = with_foes(1, (x, 40));
+        assert_eq!(r.foe_near(mine, 9), near, "{} cells", x - 23);
+    }
+}
+
+/// Ablations, `blocked` out of `walk_to`; `wall`, then `levels_allow`, out of `foe_near`.
+#[test]
+fn a_man_who_cannot_be_walked_to_is_passed_by() {
+    let bar = |change: fn(&mut BattleRunner, usize)| {
+        let (mut r, mine, _) = with_foes(1, (22, 45));
+        for x in 0..DIM {
+            change(&mut r, 43 * DIM + x);
+        }
+        assert_eq!(r.units.get(mine).side, SIDE_B);
+        r.foe_near(mine, 9)
+    };
+    assert!(bar(|_, _| ()));
+    assert!(!bar(|r, c| wall(r, c % DIM, c / DIM)), "a wall");
+    assert!(!bar(|r, c| r.blocked[c] = true), "water");
+    assert!(!bar(|r, c| r.field.cells[c].elevation += 2), "a cliff");
+    assert!(bar(|r, c| r.field.cells[c].elevation += 1), "a slope");
+}
+
+/// `Cell_TryEnter` lets side 0 through its own walls. Ablation: `side == SIDE_B` as `true` in `foe_near`.
+#[test]
+fn a_garrison_notices_a_besieger_past_its_own_wall() {
+    let (mut r, mine, _) = with_foes(1, (22, 45));
+    for x in 0..DIM {
+        wall(&mut r, x, 43);
+    }
+    r.units.get_mut(mine).side = SIDE_A;
+    for f in &mut r.fighters {
+        f.side = if f.troop == Troop::Peasants { SIDE_B } else { SIDE_A };
+    }
+    assert!(r.foe_near(mine, 9));
+}
+
+/// The walk goes round the end of a bar: from (23, 40) to its first open column and back to 22. Ablations: `2 *` as `1 *`, then
+/// as `3 *`, in `foe_near`.
+#[test]
+fn a_man_is_noticed_at_a_walk_of_twice_the_distance_and_no_more() {
+    for (open, near) in [(31, true), (32, false)] {
+        let (mut r, mine, _) = with_foes(1, (22, 45));
+        for x in 0..open {
+            r.blocked[43 * DIM + x] = true;
+        }
+        assert_eq!(r.foe_near(mine, 9), near, "open from {open}: {} steps", open - 23 + open - 22);
+    }
+}
