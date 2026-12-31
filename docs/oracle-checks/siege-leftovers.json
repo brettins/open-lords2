@@ -1,4 +1,4 @@
-{ "reviewed": "22487d00de306a11c3c56f4d2c0b8c745e978dca",
+{ "reviewed": "5ff1019df59d5a3d0ab45782656f660d3e938b89",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-sim/src/castle/tables_part.rs", "line": 124, "address": "0x00497A34", "verdict": "departure", "note": "[D] C383: 0 is what the title screen leaves in DAT_0056D590; a skirmish row left standing is not carried over" },
