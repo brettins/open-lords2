@@ -259,12 +259,8 @@ fn banner_cell(cell: l2_sim::terrain::Cell) -> bool {
 /// }
 /// ```
 ///
-/// **`docs/battle.md` §13.7 named the wrong byte for the overlap pass.** It
-/// reads *"a second terrain pass for cells flagged `0x04` on byte `+1`"*; the
-/// test here is byte **`+2`** bit **`0x80`**, and the thing drawn is
-/// terrain tile — it is `Engine.pl8` (a docked tower's stair,
-/// [`engines::dock_overlay_frame`]) or `A2_miss.pl8` (`FUN_004BD574`'s animated
-/// banner — [`banner_frame`]).
+/// Byte `+2` bit `0x80` flags the cell; byte `+3` picks `A2_miss.pl8` (0: `FUN_004BD574`'s banner, [`banner_frame`])
+/// or `Engine.pl8` (a docked tower's stair, [`engines::dock_overlay_frame`]). Byte `+1` bit `0x04` is [`draw_arches`]'s.
 ///
 /// `banner` is the garrison's `(shield, phase)`: `g_units[g_battleArmyB]+0x02`
 /// and `DAT_004E5B18`. `None` for a field battle, which has no keep cell.

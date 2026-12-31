@@ -13987,9 +13987,9 @@ Measured before and after, #527 alone. Computer sieges, 60 army sizes a row (lev
 The enemy's recovery interval when a man meets him is C380.
 Tests: `runner/orders/tests_beside.rs`, `engagement/session_tests.rs`, `tests/save/original_skirmish.rs`, each ablated.
 
-**C439 — A gate's arch covers whoever goes under it.**
+**C439 — A gate's arch covers whoever goes under it (#659).**
 Ours drew every man and engine over the whole castle. The original draws the cells with flag `0x04` only after them: `FUN_004BD07F` (`0x004BD07F`), called by `FUN_004BC142` (`0x004BC142`) after `Battle_DrawFiguresAndOverlay` (`0x004BD355`) `[V]`.
-Our port of `Battlefield_BuildCastle` (`0x0047C4BA`) set the flag in all five castles, and nothing read it.
+Our port of `Battlefield_BuildCastle` (`0x0047C4BA`) set the flag in all five castles, and nothing read it. C202 is right that the overlap pass tests byte `+2` bit `0x80`; byte `+1` bit `0x04` belongs to the arch pass.
 As in the original, the arch is also drawn over the head of a man standing just outside it, and over missiles.
 Test: `arches::a_gates_arch_covers_whoever_is_under_it`, ablated.
 

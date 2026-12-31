@@ -5,7 +5,7 @@ use l2_sim::Troop;
 use l2_view::{scene, Canvas};
 
 /// `FUN_004BD07F` `0x004BD07F`: a cell with flag `0x04` is drawn after the figures, at all five castles.
-/// Ablation, run: drop `draw_arches` from `scene::draw`, or `OVER_FIGURES` from `code::WALL` in `castle::builder`.
+/// Ablation, run: drop `draw_arches` from `scene::draw`, or `OVER_FIGURES` from `code::TEN` in `castle::builder`.
 #[test]
 fn a_gates_arch_covers_whoever_is_under_it() {
     let dir = l2_testkit::install!();
@@ -16,6 +16,8 @@ fn a_gates_arch_covers_whoever_is_under_it() {
         let ground = scene::Ground::for_battle(Some(l2_sim::siege::stone_level(level)));
         let art = assets.ground(ground);
         let field = castle::build(level, sheets.get(level).unwrap());
+        let over = field.cells.iter().filter(|c| c.flags & flag::OVER_FIGURES != 0).count();
+        assert_eq!(over, [4, 8, 28, 16, 28][level as usize], "castle {level}: cells that cover figures");
         // The southernmost arch is the front gate's.
         let arch = field.cells.iter().rposition(|c| c.flags & flag::OVER_FIGURES != 0).unwrap();
         let (ax, ay) = (arch % DIM - 2, arch / DIM);
