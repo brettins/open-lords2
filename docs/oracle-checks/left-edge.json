@@ -1,10 +1,16 @@
-{ "reviewed": "1fa4a602bc4793198dfa6b6b2da9ef5a09f7cc46",
+{ "reviewed": "590d70a04290950f5b7c9c5059d7e20d048c30f5",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-view/src/scene/render.rs", "line": 413,
       "address": "0x004BC78E", "verdict": "match",
       "note": "" },
-    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_field.rs", "line": 81,
-      "address": "0x0042051C", "verdict": "match",
-      "note": "" }
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 208,
+      "address": "0x0043D63A", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_field.rs", "line": 82,
+      "address": "0x0043D63A", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-view/src/scene/render.rs", "line": 397,
+      "address": "0x004BC51A", "verdict": "departure",
+      "note": "C192: t2_spri frame 0 on the view's empty edge cells (flag 2 of cell +2, set by FUN_004BCBDC) is not drawn yet" }
   ] }
