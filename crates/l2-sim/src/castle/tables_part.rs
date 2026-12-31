@@ -119,8 +119,8 @@ pub fn ai_field(field: &Battlefield, level: u8, t: &CastleTables, lane: usize, a
     f.castle_ref = t.approach[2][0];
     f.staging = t.approach[3];
     f.wall_slot = [t.wall_slot[0], t.wall_slot[1], t.wall_slot[2]];
-    // `DAT_0056D590` is 0 in a campaign: `FUN_00497A34` (`0x00497A34`) clears it (`00490000.c:3273`) [V].
-    // [D] ours is always 0; the original keeps the last skirmish row picked until that function clears it.
+    // `DAT_0056D590`: `FUN_00497A34` (`0x00497A34`) clears it on the way back to the title (`00490000.c:3273`) [V].
+    // [D] ours is always 0; the original can start a campaign with the last skirmish row picked, as `FUN_0043D649` (`00430000.c:7906`) leaves it.
     f.castle_index = 0;
     // `Battlefield_BuildCastle` `0x0047C4BA` 00470000.c:5254-5262, off the staging row this
     // battle's lane stages on — [`super::layout`].

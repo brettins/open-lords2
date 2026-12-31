@@ -62,7 +62,7 @@ pub struct AiField {
     /// 100 on. **[I]**
     pub castle_layout_flag: bool,
     /// `DAT_0056D590`, a skirmish's list row (`Order_ToCastleObjective` 0x0048BFF9, 00480000.c:4897);
-    /// 13 sends a unit to the keep even with no gap in the wall; a campaign holds 0. **[V]** [D] The stand-in castle holds 13: C383.
+    /// 13 sends a unit to the keep even with no gap in the wall **[V]**. [D] Our campaign holds 0 and the stand-in castle 13: C383.
     pub castle_index: u8,
     pub surface: Vec<u8>,
     pub elevation: Vec<u8>,
