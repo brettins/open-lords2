@@ -1,4 +1,4 @@
-{ "reviewed": "012cc23db52ea93e395042a969afe54308a32f93",
+{ "reviewed": "8d076559a2b05048b3dd3c7fb27f28d658f3f655",
   "date": "2026-12-31",
   "behaviours": [
     {"file": "crates/l2-game/src/update/plate.rs", "line": 9, "address": "0x0041EA14", "verdict": "departure", "note": "[D] C420: the original has no updater; page 1's window is FUN_00409346(.., 0xA0, 10, 0x14, 0xF), x 160..480, y 10..250, and the box starts at y 256"},
