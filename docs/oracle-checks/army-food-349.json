@@ -1,5 +1,5 @@
 {
-  "reviewed": "3174eea7104006ae0c83d88de60acaa585feb592",
+  "reviewed": "890d94cf1488aa6d448296dce3985fb7743d5920",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-kingdom/src/unit/army/starvation.rs", "line": 17, "address": "0x004ACE5E", "verdict": "match", "note": "" },
