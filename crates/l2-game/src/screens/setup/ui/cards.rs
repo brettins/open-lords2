@@ -21,8 +21,9 @@ impl SetupScreen {
     /// `FUN_0041FBCB` 0x0041FBCB runs `Realms_AssignLords` on every repaint, then walks realms
     /// 1..=5: the person, and each realm the deal gave a lord. [D]
     /// `Setup_RecountAiLords` 0x00433CC1: g_aiLordCount = (Nobles + 2) - humans. [V] l2h
-    /// 2026-12-02: Nobles "two" leaves two cards, and Scotland deals group 1.
-    /// A host's page 7 (`FUN_0041F77A` 0x0041F77A) calls it with g_multiplayer set: group 0, C390. [V]
+    /// 2026-12-02: Nobles "two" leaves two cards, and Scotland deals group 1 in single player.
+    /// The host's page, the original's 8 (`FUN_0041F77A` 0x0041F77A), calls `FUN_0041FBCB` with g_multiplayer set:
+    /// group 0 on every map, C390. [V] Ours comes before the lobby, so no joiner has taken a lord's place yet (C255). [D]
     pub fn cards(&self, assets: &crate::game::Assets) -> Vec<Card> {
         let setup = l2_scenario::newgame::NewGame {
             slot: assets.deal_index(self.map),

@@ -1,5 +1,5 @@
 {
-  "reviewed": "b1de3786ca86382c9ae10f81f1904603d72db5bf",
+  "reviewed": "e58ac84d403a2e32f20827206b2a22c87fd061d0",
   "date": "2026-12-31",
   "behaviours": [
     {
@@ -71,6 +71,20 @@
       "address": "0x0047F474",
       "verdict": "match",
       "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/cards.rs",
+      "line": 32,
+      "address": "0x0041F77A",
+      "verdict": "match",
+      "note": "group 0 matches; the function is the original's page 8 (00410000.c:5217), not page 7 as the comment says"
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/cards.rs",
+      "line": 29,
+      "address": "0x00433CC1",
+      "verdict": "departure",
+      "note": "C255: ours has one person on this page, the lobby opens after it; the original subtracts every joined player (DAT_00553F98)"
     }
   ]
 }
