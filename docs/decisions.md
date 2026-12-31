@@ -3573,7 +3573,7 @@ enumerated typing:
 | 2 | `0x35` / `0x36` | the saved game's file name | 8 chars, 160 px, **kind 1** | `DAT_004EA130`, 64 |
 | 3 | `0x1F` page 3 | the front end's load box, same field | 8, 160, kind 1 | `DAT_004EA130`, 64 |
 | 4 | `0x1A` kinds 1–4 | **the letter you write to a lord** | 200 chars, *no* pixel limit | `g_diploLetterDraft + (kind−1)·200`, 199 |
-| 5 | `0x1F` page 8 | the multiplayer game's name | 64, 192, kind 0, then lower-cased | `DAT_00553E80`, 64 |
+| 5 | `0x1F` page 8 | the multiplayer chat (*corrected by C386: read here as the game's name*) | 64, 192, kind 0, then lower-cased | `DAT_00553E80`, 64 |
 | 6 | `0x1F` page 11 | the same on the skirmish page | as above | `DAT_00553E80`, 64 |
 | 7 | *any* | **the multiplayer chat line** | 64 chars, 470 px, kind 0 | `DAT_00553E80`, 64 |
 
@@ -13958,6 +13958,21 @@ Ours did none of it, so the jobs still added up to the people before the levy un
 `Castle_BuildTick` (`0x004508DE`, `00450000.c:349-364`) raises a new castle's free garrison before it clears `castleDegraded` and the builders' share `[V]`; ours cleared them first, which mattered once the garrison dealt jobs.
 `Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
 Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.
+
+**C386 — Players can type to each other in a network game.**
+The original's chat is network command 6. `Chat_Toggle` (`0x0043600C`) opens a line on Enter over the map or a battlefield and sends it on the next Enter; `Chat_Close` (`0x004360F2`) is End; `NetCmd_ReadChatLine` (`0x00441E1F`) shows an arriving line for 2,000 frames; `Chat_Frame` (`0x00420316`) draws both on a black 480 by 32 plate under the menu bar `[V]`. The multiplayer setup pages 8 and 11 hold a log (`Setup_DrawChatLog` `0x0041FF75`) and a field (`Setup_DrawChatField` `0x00420147`) `[V]`. Ours is `net/chat/`, `net/live/chat.rs`, `screen/machine/chat.rs`, `screens/lobby/talk.rs` and `l2-net`'s `chat.rs`; `docs/netcode.md` *Chat* has the message.
+`docs/symbols.json` had called command 6 a screen change, and the field of pages 8 and 11 had been read as the game's name. Both were wrong: the field's Enter is `Net_SendCommand(6, 0)` (`00420000.c:7485-7492`) `[V]`.
+Kept: 64 characters and 470 pixels, 5,000 frames for a typed line and 2,000 for one heard, the plate's place, nothing shown over the armoury, the rack, the raise-army page and the two Battle Master pages.
+Changed `[D]`:
+- The sender's name and shield colour stand before the line, and the text is white. The original tells senders apart by the colour of the text alone.
+- The typed line has a caret, and the plate grows when the line heard takes two rows.
+- A line heard leaves the keyboard alone until Enter opens the field to answer. The original's field is open from the moment a line arrives, which would take W, A, S and D from the map (#155).
+- An open box over the map keeps the keyboard, and the plate stays over it as in the original; End takes the plate away. A line that arrives under one of the five quiet screens, or while a menu is dropped down where the plate goes, is shown when that is gone; the original drops the first and draws over the second.
+- A blank line is not sent.
+- In the room, the log is a window of our own under the player list, three rows in `Fntl2_9.pl8`, and the text is not lower-cased (`FUN_00401246` `0x00401246`). The caret starts in the field; Up or Down moves to the buttons.
+- The notice and the wait glyph (`net/status.rs`) go under the plate while it is up.
+Escape still opens the quit box over a line being typed, as in the original `[V]`.
+Tests: `l2-net/tests/lobby/chat.rs`, `l2-game/tests/net_game/chat.rs`, `chat_room.rs`, `chat_plate.rs`, `screen/machine/chat_tests.rs`.
 
 **C371 — A castle switched off takes no builders.**
 `Labour_Allocate` (`0x0044F6E7`) zeroes the castle ceiling when `+0x1C3` is 0 or `+0x1B0` is 0 `[V]`: the original routine was run on generated counties and agreed with that rule, 464 of them reaching the switch. Ours gated on `+0x1C3` alone, so *"Building off"* moved the share and the builders stayed on the site.

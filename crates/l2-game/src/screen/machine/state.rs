@@ -150,6 +150,9 @@ impl Machine {
             self.dirty = true;
             return;
         }
+        if self.chat_event(event, ctx) {
+            return;
+        }
         // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends;
         // a message scroll passes it down (`MessageScreen::handle`) and ends none.
         if self.top_screen_id() != Some(ScreenId::Battlefield) {
@@ -267,7 +270,7 @@ impl Machine {
 
 }
 
-fn is_map(id: ScreenId) -> bool {
+pub(super) fn is_map(id: ScreenId) -> bool {
     matches!(id, ScreenId::Campaign | ScreenId::Battlefield)
 }
 

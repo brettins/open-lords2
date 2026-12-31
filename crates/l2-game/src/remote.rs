@@ -142,7 +142,7 @@ impl App {
         let n = &self.game.net;
         let tick = self.live.as_ref().map(|l| l.session.tick().0);
         let s = format!(
-            "screens {:?}\nphase {:?}\nhosting {}\nme {:?}\nplayer {}\nlive {}\ntick {}\nhalted {:?}\nstalled {}\nwaiting {:?}\nquiet {:?}\nafter_halt {:?}\nnotice {:?}\nroster {:?}\ncomputer_plays {}\nleaving {:?}\nturns {}\ncode {}\n",
+            "screens {:?}\nphase {:?}\nhosting {}\nme {:?}\nplayer {}\nlive {}\ntick {}\nhalted {:?}\nstalled {}\nwaiting {:?}\nquiet {:?}\nafter_halt {:?}\nnotice {:?}\nroster {:?}\ncomputer_plays {}\nleaving {:?}\nturns {}\ncode {}\nchat {:?} {:?}\n",
             self.machine.ids(),
             n.phase,
             n.hosting,
@@ -161,6 +161,8 @@ impl App {
             self.game.leaving,
             self.game.turns_played,
             n.code.as_deref().unwrap_or("-"),
+            n.chat.log.last().or(n.chat.heard.as_ref()).map(|l| format!("{}: {}", l.name, l.text)),
+            n.chat.typing.as_ref().map(|f| f.text()),
         );
         if s != r.last {
             let tmp = r.dir.join("status.tmp");

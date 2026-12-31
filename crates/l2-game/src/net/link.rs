@@ -119,6 +119,8 @@ pub struct Link {
     /// #300: this player's own rule fixes while the world plays a host's; [`restore_own`] writes
     /// them back when the player leaves, and after `continue_alone` they wait for the next game.
     pub own_fixes: Option<l2_kingdom::Quirks>,
+    /// C386: this seat's chat.
+    pub chat: super::chat::Talk,
 }
 
 impl Link {
@@ -182,6 +184,8 @@ fn started(
             let own_fixes = Some(game.own_quirks());
             world.net =
                 Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, ..game.net.clone() };
+            // `NetCmd_ReadStartGame` (`0x004419F9`) clears both chat buffers. [V]
+            world.net.chat = Default::default();
             world.keep_prefs(game.prefs);
             world.tips = game.tips;
             Some(world)
@@ -312,6 +316,7 @@ pub fn lobby(
     link.relay = d.relay_status().map(String::from);
     link.turned_away = d.turned_away().map(String::from);
     link.installs = d.installs().to_vec();
+    super::chat::in_room(d, link);
     if let Some(n) = link.auto {
         let me = link.me.and_then(|s| link.roster.get(s));
         let all_ready = link.roster.players.iter().all(|p| p.is_host || p.ready);

@@ -11,6 +11,8 @@ impl Machine {
             screen.draw(ctx, canvas);
         }
         canvas.origin_y = 0;
+        // `Chat_Frame` comes before `FUN_0041A639` in `Battle_Frame` (004b0000.c:6758). [V]
+        let below = self.draw_chat(ctx, canvas);
         let (timer, net, left) = self.marks(canvas.width as i32);
         canvas.origin = timer;
         self.draw_turn_timer(ctx, canvas);
@@ -18,7 +20,7 @@ impl Machine {
         // `FUN_00476E95` comes after `FUN_0041A639` in `Battle_Frame`.
         crate::tooltip::draw(ctx, &self.tooltips, canvas);
         canvas.origin = net;
-        crate::net::draw_status(ctx, canvas, left);
+        crate::net::draw_status(ctx, canvas, left, below);
     }
 
     /// #81, C296 `[D]`: the frame-wide marks stay put whichever box is on top. The

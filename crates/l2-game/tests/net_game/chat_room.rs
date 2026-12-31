@@ -1,0 +1,118 @@
+//! C386: the room's chat field and window, driven through `Screen::handle`.
+
+use crate::seats::assets;
+use l2_game::game::Assets;
+use l2_game::input::{Event, Key};
+use l2_game::net::{chat, Link, Phase, Request};
+use l2_game::screen::{Ctx, Screen};
+use l2_game::screens::lobby::{LobbyScreen, CHAT_SHOWN, CHAT_WINDOW};
+use l2_game::shell::{Face, Pen};
+use l2_game::Game;
+use l2_net::{Player, PlayerSlot, Roster};
+
+/// As `wait_box::LONG`: the name field's longest.
+pub const LONG: &str = "Maximilian Woods";
+/// Within a letter or two of the 470 pixels the field takes.
+pub const LONGEST: &str = "Please send me grain, iron and stone before winter comes";
+
+fn joiner() -> Game {
+    let player = |slot: u8, name: &str| Player {
+        slot: PlayerSlot::new(slot),
+        name: name.into(),
+        ready: slot == 0,
+        is_host: slot == 0,
+        shield: slot + 1,
+        realm: 0,
+    };
+    let mut game = Game::new(1);
+    game.net = Link {
+        phase: Phase::Lobby,
+        me: Some(PlayerSlot::new(1)),
+        roster: Roster { players: vec![player(0, "Richard"), player(1, "Matilda")], ..Roster::default() },
+        ..Link::default()
+    };
+    game
+}
+
+fn send(s: &mut LobbyScreen, game: &mut Game, assets: &Assets, events: &[Event]) {
+    for &e in events {
+        s.handle(e, &mut Ctx { game: &mut *game, assets });
+    }
+}
+
+const ENTER: Event = Event::KeyDown(Key::Enter);
+const DOWN: Event = Event::KeyDown(Key::Down);
+
+/// Ablations: the `if talking` Enter arm (Enter readies the player); `self.talk.focused = false`;
+/// `focused |=` in `type_event`; the blank test in `Talk::send`; `self.field = chat::field()` in `send`.
+#[test]
+fn enter_sends_the_line_and_readies_nobody_until_an_arrow_picks_the_button() {
+    let (mut game, assets) = (joiner(), Assets::placeholder());
+    let mut s = LobbyScreen::new();
+    s.update(&mut Ctx { game: &mut game, assets: &assets });
+    let hi: Vec<Event> = "Hi all".chars().map(Event::Text).collect();
+    send(&mut s, &mut game, &assets, &hi);
+    send(&mut s, &mut game, &assets, &[ENTER, ENTER]);
+    assert_eq!(game.net.chat.say, ["Hi all"], "once; the second Enter had an empty line");
+    assert!(game.net.requests.is_empty(), "no button pressed");
+    send(&mut s, &mut game, &assets, &[DOWN, ENTER]);
+    assert_eq!(game.net.requests, [Request::Ready(true)]);
+    send(&mut s, &mut game, &assets, &[Event::Text('x'), ENTER]);
+    assert_eq!((game.net.chat.say.len(), game.net.requests.len()), (2, 1), "a letter takes the caret back");
+}
+
+/// Ablation: `link.me.is_some()` in `talk::open`.
+#[test]
+fn a_joiner_the_host_has_not_seated_has_no_field() {
+    let (mut game, assets) = (joiner(), Assets::placeholder());
+    game.net.me = None;
+    let mut s = LobbyScreen::new();
+    s.update(&mut Ctx { game: &mut game, assets: &assets });
+    send(&mut s, &mut game, &assets, &[Event::Text('x'), ENTER]);
+    assert!(game.net.chat.say.is_empty() && !s.talking(&game.net));
+}
+
+/// The longest line under the longest name, eight times over, stays in the window.
+/// Ablations: `last` as all of `said`; `last[whole..]` as `last`; the `width` cut in `chat::rows`.
+#[test]
+fn the_longest_lines_stay_inside_the_chat_window() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let mut game = joiner();
+    let mut picture = |lines: &[&str]| {
+        game.net.chat.log = lines.iter().map(|t| chat::Line { name: LONG.into(), shield: 3, text: t.to_string() }).collect();
+        let mut s = LobbyScreen::new();
+        let mut c = l2_view::Canvas::screen();
+        s.update(&mut Ctx { game: &mut game, assets: &assets });
+        s.draw(&Ctx { game: &mut game, assets: &assets }, &mut c);
+        c
+    };
+    let bare = picture(&[]);
+    let solid = "W".repeat(64);
+    let (x, y, cols, _) = CHAT_WINDOW;
+    let log = (x + 8..x + cols * 16 - 8, y + 15..y + 15 + 14 * CHAT_SHOWN as i32);
+    for text in [LONGEST, solid.as_str()] {
+        let full = picture(&[text; chat::RING]);
+        let mut changed = 0;
+        for i in (0..full.pixels.len()).filter(|&i| full.pixels[i] != bare.pixels[i]) {
+            let (px, py) = ((i % 640) as i32, (i / 640) as i32);
+            assert!(log.0.contains(&px) && log.1.contains(&py), "{text}: a pixel at {px},{py}");
+            changed += 1;
+        }
+        assert!(changed > 500, "{text}: {changed} pixels drawn");
+    }
+    let cut = picture(&[solid.as_str(), "Yes", "No"]);
+    assert!(cut.pixels == picture(&["Yes", "No"]).pixels, "the end of a line whose start is gone");
+}
+
+/// Ablation: the word cut in `chat::rows` (`FUN_0040328E`'s wrap prints nothing of a word wider than the row).
+#[test]
+fn a_word_wider_than_a_row_is_shown_whole() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let ctx = Ctx { game: &mut Game::new(1), assets: &assets };
+    let pen = Pen::for_screen(&ctx);
+    let line = chat::Line { name: LONG.into(), shield: 1, text: "W".repeat(64) };
+    let rows = chat::rows(&pen, Face::Body, &line, 300);
+    assert_eq!(rows.iter().map(|r| r.text.matches('W').count()).sum::<usize>(), 65, "{rows:?}");
+    assert!(rows.iter().all(|r| pen.body_width(&r.text) <= 300), "{rows:?}");
+    assert_eq!(rows.iter().filter(|r| r.shield.is_some()).count(), 1, "the colour on the first row only");
+}

@@ -603,13 +603,14 @@
     },
     {
       "id": "0x00420316/chat-line",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
       "screen": "any",
       "gesture": "key",
       "addr": "0x00420316",
-      "what": "FIELD 7 OF 7 -- THE MULTIPLAYER CHAT LINE, and the only field that is not on a screen. Chat_Frame sets g_editActive from OUTSIDE Screen_HandleInput -- which is why the flag is cleared at the top of Screen_HandleInput only `if (g_chatTimer < 1)` -- commits to DAT_00553E80 at 64 characters and draws the line over whatever is underneath. Sixty-four characters, 470 pixels, kind 0, seeded empty.",
-      "note": "Opened by Chat_Toggle on VK_RETURN, and it takes over Return, End and every printable key on ANY screen while it is up: 0x0043600C refuses only screens 0x0A, 0x0D and 0x17. Missing because there is no multiplayer. When built: ours/map-wasd-pan reads W, A, S and D on screen 0, where this line opens, and must be refused while it is up (edge_scroll::keys).",
+      "what": "FIELD 7 OF 7 -- THE MULTIPLAYER CHAT LINE, and the only field that is not on a screen. FUN_00420316 sets g_editActive from OUTSIDE Screen_HandleInput -- which is why the flag is cleared at the top of Screen_HandleInput only `if (g_chatTimer < 1)` -- commits to DAT_00553E80 at 64 characters and draws the other player's line and this one's on a black plate, 480 x 32 at (0, 24), over whatever screen is up. Sixty-four characters, 470 pixels, kind 0, seeded empty.",
+      "note": "[D] C386, ours: the sender's name before the line, a caret, the plate as wide as a wide frame's map and as high as the lines need. The original's field is open from the moment another player's line arrives; ours from Enter, because W, A, S and D scroll the map (ours/map-wasd-pan, refused while the line is typed). The original's keeps the keys under a box opened over the map; ours gives them to the box.",
+      "ours": "crates/l2-game/src/net/chat/mod.rs",
       "evidence": "V"
     },
     {
@@ -1969,13 +1970,14 @@
     },
     {
       "id": "0x0043600C/chat-toggle",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
-      "screen": "any",
+      "screen": "0x00, 0x29",
       "gesture": "key",
       "addr": "0x0043600C",
-      "what": "VK_RETURN's SECOND half -- the window procedure calls Edit_Confirm and then this. Opens the chat line if g_multiplayer is set and the screen is not 0x0A, 0x0D or 0x17, giving it a 5000-frame life; pressing it again sends the line as Net_SendCommand(6, 0) and closes it.",
-      "note": "Missing because there is no multiplayer. Recorded because it explains why Enter is NOT free on any screen in the original, which is the thing a reimplementation gets wrong: our screens spend Enter on activate, confirm and dismiss in five places.",
+      "what": "VK_RETURN's SECOND half -- the window procedure calls Edit_Confirm and then this. If g_multiplayer is set and the screen is not 0x0A, 0x0D or 0x17: with no line up, on screen 0 or 0x29 (the map and the battlefield) and no other, it opens the line with a 5000-frame life; with one up, on any screen, it sends the line as Net_SendCommand(6, 0) and closes it.",
+      "note": "[D] C386, ours sends no blank line. Our Enter over a line just heard opens the field to answer it; the original's sends what was typed since it came.",
+      "ours": "crates/l2-game/src/net/chat/mod.rs",
       "evidence": "V"
     },
     {
@@ -3496,24 +3498,26 @@
     },
     {
       "id": "0x004BA9C8/mp-custom-name",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
       "screen": "0x1F",
       "gesture": "key",
       "addr": "0x004BA9C8",
-      "what": "FIELD 5 OF 7 -- the multiplayer custom game's name, g_setupPage == 8: `g_editActive = 1; Edit_RecomputeLength(); Edit_Commit(&DAT_00553E80, 0x40); Str_ToLower(&DAT_00553E80);`. Sixty-four characters and then LOWER-CASED WHOLESALE by 0x00401246 after the commit -- which is a second, cruder lowering than the kind-1 filter's, applied to a kind-0 field.",
-      "note": "Missing because there is no multiplayer, not because it was overlooked.",
+      "what": "FIELD 5 OF 7 -- the chat field of the multiplayer custom game page, g_setupPage == 8: `g_editActive = 1; Edit_RecomputeLength(); Edit_Commit(&DAT_00553E80, 0x40); Str_ToLower(&DAT_00553E80);`. FUN_00420147 draws DAT_00553E80 under the chat log FUN_0041FF75 draws, and Enter sends it as Net_SendCommand(6, 0) (00420000.c:7485-7492). Sixty-four characters, LOWER-CASED WHOLESALE by 0x00401246 after the commit.",
+      "note": "Corrected by C386: this record called it the game's name. Ours is the lobby room's one field (C255: the room stands for both pages), [D] not lower-cased.",
+      "ours": "crates/l2-game/src/screens/lobby/talk.rs",
       "evidence": "V"
     },
     {
       "id": "0x004BA9C8/mp-skirmish-name",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
       "screen": "0x1F",
       "gesture": "key",
       "addr": "0x004BA9C8",
-      "what": "FIELD 6 OF 7 -- the same field on the multiplayer skirmish page, g_setupPage == 11. Byte-for-byte the same three statements as 0x004BA9C8/mp-custom-name, under a different page guard, which is why it is a second arm and not the same one.",
-      "note": "Missing because there is no multiplayer.",
+      "what": "FIELD 6 OF 7 -- the chat field of the multiplayer skirmish page, g_setupPage == 11: `g_editActive = 1; Edit_RecomputeLength(); Edit_Commit(&DAT_00553E80, 0x40); Str_ToLower(&DAT_00553E80);`. FUN_00420147 draws DAT_00553E80 under the chat log FUN_0041FF75 draws, and Enter sends it as Net_SendCommand(6, 0) (00420000.c:7485-7492). Sixty-four characters, LOWER-CASED WHOLESALE by 0x00401246 after the commit.",
+      "note": "Corrected by C386: this record called it the game's name. Ours is the lobby room's one field (C255: the room stands for both pages), [D] not lower-cased.",
+      "ours": "crates/l2-game/src/screens/lobby/talk.rs",
       "evidence": "V"
     },
     {
@@ -3905,7 +3909,7 @@
       "screen": "0x00",
       "gesture": "key",
       "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
-      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the original's chat line (0x00420316/chat-line, missing) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so building it means refusing the keys while it is up. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
+      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the chat line (0x00420316/chat-line) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so Machine::chat_typing refuses the keys while it is typed. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
       "ours": "crates/l2-game/src/edge_scroll.rs"
     },
     {

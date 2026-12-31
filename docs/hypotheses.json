@@ -109,14 +109,6 @@
       "comment": "Leave the Smacker test screen."
     },
     {
-      "addr": "0x004360F2",
-      "name": "Ratings_DrawPanel",
-      "section": "ui",
-      "confidence": "role",
-      "basis": "Called by Screen_DrawWidgets for both 0x2E and 0x2F, the two Battle Master screens, and by Menu_NewGame before it opens its confirmation box.",
-      "comment": "Shared overlay for the two score screens. Being called from Menu_NewGame as well means the role may be wider than 'the ratings panel' - read it before promoting."
-    },
-    {
       "addr": "0x0043B04C",
       "name": "SendSupplies_Close",
       "section": "ui",

@@ -1,0 +1,138 @@
+//! C386: the chat line's keys, `Chat_Toggle` (`0x0043600C`) and `Chat_Close` (`0x004360F2`).
+
+use crate::game::{Assets, Game};
+use crate::input::{Event, Key};
+use crate::net::chat::{Line, HEARD_LIFE, TYPING_LIFE};
+use crate::screen::{Ctx, Machine, ScreenId};
+
+const ENTER: Event = Event::KeyDown(Key::Enter);
+
+struct Desk {
+    m: Machine,
+    game: Game,
+    assets: Assets,
+}
+
+impl Desk {
+    fn new(root: ScreenId) -> Desk {
+        let mut game = Game::new(1);
+        game.net.lockstep = true;
+        Desk { m: Machine::new(root), game, assets: Assets::placeholder() }
+    }
+    fn send(&mut self, e: Event) {
+        self.m.handle(e, &mut Ctx { game: &mut self.game, assets: &self.assets });
+    }
+    fn text(&mut self, s: &str) {
+        for c in s.chars() {
+            self.send(Event::KeyDown(Key::letter(c)));
+            self.send(Event::Text(c));
+        }
+    }
+    fn typing(&self) -> Option<String> {
+        self.game.net.chat.typing.as_ref().map(|f| f.text())
+    }
+    fn heard(&mut self) {
+        self.game.net.chat.hear(Line { name: "Matilda".into(), shield: 2, text: "Hello".into() });
+    }
+}
+
+/// Ablations: `net.lockstep` in `chat_has_keys`; `self.send` in `toggle`; the blank test in `Talk::send`.
+#[test]
+fn enter_opens_the_line_and_sends_it_in_a_network_game_only() {
+    let mut d = Desk::new(ScreenId::Campaign);
+    d.text("w");
+    assert_eq!(d.typing(), None, "no line until Enter");
+    d.send(ENTER);
+    d.send(Event::Text('\r'));
+    d.text("Hello, W");
+    assert_eq!(d.typing().as_deref(), Some("Hello, W"));
+    d.send(ENTER);
+    assert_eq!((d.typing(), d.game.net.chat.is_up()), (None, false), "closed");
+    assert_eq!(d.game.net.chat.say, ["Hello, W"]);
+    d.send(ENTER);
+    d.send(ENTER);
+    assert_eq!(d.game.net.chat.say.len(), 1, "a blank line is not sent");
+    d.game.net.lockstep = false;
+    d.send(ENTER);
+    assert_eq!(d.typing(), None, "g_multiplayer == 0");
+}
+
+/// Ablation: `!self.chat_typing(game)` in `scroll_dir`; the `None` arm of `toggle` when a line was heard.
+#[test]
+fn w_scrolls_the_map_under_a_line_heard_and_types_once_enter_answers_it() {
+    let mut d = Desk::new(ScreenId::Campaign);
+    d.game.prefs.wasd_pan = true;
+    d.m.hold_pan_key('w', true);
+    d.heard();
+    assert!(d.m.scroll_dir(&d.game, 640).is_some(), "a line heard leaves W to the map");
+    d.send(ENTER);
+    assert!(d.game.net.chat.heard.is_some(), "the line being answered stays");
+    assert_eq!(d.m.scroll_dir(&d.game, 640), None);
+    d.send(Event::KeyDown(Key::End));
+    assert!(d.m.scroll_dir(&d.game, 640).is_some() && !d.game.net.chat.is_up(), "VK_END: Chat_Close");
+}
+
+/// Ablation: `is_map` in `chat_has_keys`.
+#[test]
+fn a_box_over_the_map_takes_the_keys_and_escape_still_opens_the_leave_box() {
+    let mut d = Desk::new(ScreenId::Court);
+    d.send(ENTER);
+    assert_eq!(d.typing(), None, "g_screenId is neither 0 nor 0x29");
+    let mut d = Desk::new(ScreenId::Campaign);
+    d.send(ENTER);
+    d.text("Wait");
+    d.send(Event::KeyDown(Key::Escape));
+    assert_eq!(d.m.top_id(), Some(ScreenId::Leave));
+    d.text("x");
+    assert_eq!(d.typing().as_deref(), Some("Wait"), "the box has the keyboard");
+}
+
+/// Ablation: the `Key::End` arm in `chat_event`.
+#[test]
+fn end_closes_the_plate_under_a_box_too() {
+    let mut d = Desk::new(ScreenId::Court);
+    d.heard();
+    d.send(Event::KeyDown(Key::End));
+    assert!(!d.game.net.chat.is_up(), "VK_END is Chat_Close on every screen");
+}
+
+/// Ablations: `self.left -= 1`; `self.left = TYPING_LIFE` on a character; `chat_hushed` in `chat_frame`, and its `MenuBar`.
+#[test]
+fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
+    let mut d = Desk::new(ScreenId::Campaign);
+    let frames = |d: &mut Desk, n: u32| (0..n).for_each(|_| d.m.chat_frame(&mut d.game));
+    d.heard();
+    frames(&mut d, HEARD_LIFE - 1);
+    assert!(d.game.net.chat.is_up());
+    frames(&mut d, 1);
+    assert!(d.game.net.chat.heard.is_none() && !d.game.net.chat.is_up());
+    d.send(ENTER);
+    frames(&mut d, 4000);
+    d.text("a");
+    assert_eq!(d.game.net.chat.left, TYPING_LIFE);
+    d.game.net.chat.close();
+    for (over, why) in [(ScreenId::Armoury(1), "0x0A"), (ScreenId::MenuBar(0), "a menu opens under the plate")] {
+        let mut d = Desk::new(over);
+        d.heard();
+        frames(&mut d, HEARD_LIFE * 2);
+        assert_eq!(d.game.net.chat.left, HEARD_LIFE, "{why}");
+    }
+}
+
+/// Ablations: `under` in `net::status`'s notice and in its `wait_glyph`.
+#[test]
+fn a_notice_and_the_wait_glyph_go_under_the_plate() {
+    let mut d = Desk::new(ScreenId::Campaign);
+    let row = |d: &mut Desk| {
+        let mut c = l2_view::Canvas::screen();
+        d.m.draw(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);
+        c.pixels[640 * 0x18..640 * 0x38].to_vec()
+    };
+    d.heard();
+    let plain = row(&mut d);
+    d.game.net.notice = Some(("Resynced with the host.".into(), 5));
+    d.game.net.stalled = true;
+    assert!(row(&mut d) == plain, "drawn over the chat line");
+    d.game.net.chat.close();
+    assert!(row(&mut d) != plain, "back in its own place");
+}

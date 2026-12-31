@@ -192,7 +192,7 @@ pub(super) fn roster_top(ctx: &Ctx, pens: &Pens, host: bool) -> i32 {
     ROSTER_Y.max(CODE_Y + pens.body.wrapped_height(&text, WIDTH) + 8)
 }
 
-pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, selected: usize) {
+pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, selected: Option<usize>) {
     let link = &ctx.game.net;
     draw::backdrop(ctx, canvas, pens, Heading::Text(&heading(link, host)));
     let roster_y = roster_top(ctx, pens, host);
@@ -235,7 +235,7 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
     }
     for (i, (item, r)) in items(link, host).iter().zip(rects(link, host)).enumerate() {
         let enabled = *item != Item::Start || blocker(link).is_none();
-        let look = match (enabled, i == selected) {
+        let look = match (enabled, Some(i) == selected) {
             (false, _) => Look::Disabled,
             (true, true) => Look::Selected,
             (true, false) => Look::Plain,

@@ -1,5 +1,6 @@
 
 mod again;
+mod chat;
 mod lobby;
 mod codec;
 mod resume;
@@ -146,6 +147,8 @@ pub enum LobbyEvent {
     ReadyChanged(PlayerSlot),
     RosterReplaced,
     Started(Start),
+    /// C386.
+    Said(crate::chat::Chat),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
