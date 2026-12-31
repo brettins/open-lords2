@@ -1,3 +1,4 @@
+mod arrow_tests;
 mod division_tests;
 mod latch_tests;
 
