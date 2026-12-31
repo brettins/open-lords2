@@ -1,5 +1,5 @@
 {
-  "reviewed": "d0804e5918f16f5b75e14a98dad87c0cb6bf6172",
+  "reviewed": "78654fc65ebf9da273ec9685f46fe026140b1c64",
   "date": "2026-12-31",
   "behaviours": [
     {
@@ -39,14 +39,14 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
-      "line": 165,
+      "line": 167,
       "address": "0x00402637",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
-      "line": 211,
+      "line": 215,
       "address": "0x00410CBD",
       "verdict": "match",
       "note": ""
@@ -67,7 +67,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/layout.rs",
-      "line": 18,
+      "line": 19,
       "address": "0x00402009",
       "verdict": "departure",
       "note": "C410 [D]: 238 pixels where the original passes 0xA0"
@@ -151,7 +151,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/layout.rs",
-      "line": 20,
+      "line": 21,
       "address": "0x00401A20",
       "verdict": "match",
       "note": ""
@@ -176,6 +176,13 @@
       "address": "0x00422D22",
       "verdict": "match",
       "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
+      "line": 39,
+      "address": "0x00409346",
+      "verdict": "departure",
+      "note": "C410 [D]: ours adds a black line, 2 pixels, round the box; FUN_00409346 (00400000.c:5117-5123) and Ui_DrawBox (:5133-5139) draw border tiles and interior alone"
     }
   ]
 }

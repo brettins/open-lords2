@@ -33,11 +33,13 @@ impl SaveList {
     }
 
     fn window(&self, pen: &Pen, canvas: &mut Canvas, (x, y, cols, rows): (i32, i32, i32, i32)) {
+        let mut plate = Canvas::new(l2_view::canvas::WIDTH, l2_view::canvas::HEIGHT);
         match self.place {
-            Place::Game => pen.window(canvas, x, y, cols, rows, 0),
+            Place::Game => pen.window(&mut plate, x, y, cols, rows, 0),
             // `FUN_00409346(.., 0x60, 10, 0x1C, 0x15)` over `panels2`. [V]
-            Place::Menu | Place::Lobby => pen.window_from(canvas, shell::WINDOW_SHEET, x, y, cols, rows),
+            Place::Menu | Place::Lobby => pen.window_from(&mut plate, shell::WINDOW_SHEET, x, y, cols, rows),
         }
+        art::rimmed(canvas, plate);
     }
 
     fn widget(&self, ctx: &Ctx, canvas: &mut Canvas, r: Rect, frame: usize) {
@@ -201,7 +203,9 @@ impl SaveList {
         self.window(pen, canvas, ASK_BOX);
         pen.body_centred(canvas, ASK_BOX.0, ASK_BOX.1 + 22, ASK_BOX.2 * 16, &ask.question(self.place), font::TEXT);
         if let Some(row) = self.rows.get(ask.row()) {
-            self.draw_row(canvas, pen, Rect::new(ASK_ROW.0, ASK_ROW.1, LIST_W, ROW), row, font::TEXT, false);
+            let l = ASK_LIST;
+            pen.outline(canvas, l.x, l.y, l.w, l.h, font::TEXT);
+            self.draw_row(canvas, pen, ASK_ROW, row, font::TEXT, false);
         }
         self.widget(ctx, canvas, ASK_YES, system::THUMB_UP + usize::from(self.press.is_pressed(0)));
         self.widget(ctx, canvas, ASK_NO, system::THUMB_DOWN + usize::from(self.press.is_pressed(1)));

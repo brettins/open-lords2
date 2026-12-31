@@ -14081,6 +14081,8 @@ seats of a game under way, that is still `is_human` and `in_play`; with
 fewer than two such realms it is not listed as a network game.
 **The stone's edge.** `Panels2.pl8`'s border is 12 pixels of bevel, measured from a picture `[I]`, and nothing stands on
 it: the stone is a column and two rows larger than the parchment round the same places.
+**The black line.** `[D]` The box and the question have a black line two pixels wide round what their frames paint,
+so it follows the parchment's torn edge. The question shows its save in an outline like the list's.
 **The question** stands alone in the middle of the frame. Its hands stand right of the
 list and it takes no double click, so a quick extra press on a row or its bin answers nothing.
 **Files.** A row is read by the decoder the load itself uses, the rows in view only. A `prefs.ini` from
