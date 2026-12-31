@@ -79,6 +79,8 @@ pub struct Live {
     quiet: Vec<PlayerSlot>,
     /// #28: joiners already reported for a packet naming another seat.
     refused: Vec<PeerId>,
+    /// C402: `DismissReport` is on its way for the report now pending.
+    dismissing: bool,
     /// [D] #172: the host's own words for why it closed this seat, shown in place of a lost connection.
     told: Option<String>,
     /// `[D]` #26: the host's clock and delay; a joiner's goes unused.
@@ -140,6 +142,7 @@ impl Live {
             waiting: Vec::new(),
             quiet: Vec::new(),
             refused: Vec::new(),
+            dismissing: false,
             told: None,
             pace: Pace::default(),
         }
@@ -169,6 +172,7 @@ impl Live {
     /// One pass: orders out, packets both ways, up to [`CATCH_UP`] ticks run.
     pub fn pump(&mut self, game: &mut Game) {
         self.control(game);
+        self.clear_report(game);
         if !self.session.is_halted() {
             self.stage(game);
             // `[D]` #26: the host runs what its clock owes; a joiner, what the host's packets allow.
@@ -193,6 +197,7 @@ impl Live {
         }
         game.net.waiting = self.waiting.iter().map(|&s| name_of(game, s)).collect();
         game.net.quiet = self.quiet.iter().map(|&s| name_of(game, s)).collect();
+        game.net.host_silent = self.quiet.contains(&self.session.authority());
         if let Some((_, left)) = &mut game.net.notice {
             *left = left.saturating_sub(1);
             if *left == 0 {
@@ -283,6 +288,7 @@ impl Live {
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving if self.is_seated(peer) => self.leaving(game, peer),
             Message::Finished => self.finished(game, peer),
+            Message::ComputerPlays(slot) if self.is_seated(peer) => self.stop_waiting(game, slot),
             _ => {}
         }
     }
@@ -297,7 +303,12 @@ impl Live {
                     self.session.halt(HaltReason::Protocol { detail: e.to_string() });
                 }
             }
-            Message::Halt(reason) => self.session.halt(reason),
+            Message::Halt(reason) => {
+                if reason == HaltReason::Left {
+                    self.told = Some(words::host_left(&name_of(game, self.session.authority())));
+                }
+                self.session.halt(reason);
+            }
             Message::NoSeat(why) => {
                 self.told = Some(words::no_seat(why));
                 self.session.halt(HaltReason::Left);
@@ -413,9 +424,8 @@ impl Live {
             }
             HaltReason::Ended => {
                 game.net.room = true;
-                let beaten = words::fallen(game, self.session.authority());
                 hand_to_ai(game);
-                words::ended(&host, beaten)
+                words::ended(&host)
             }
             HaltReason::Protocol { detail } => format!("The connection to the other players failed ({detail})."),
         };

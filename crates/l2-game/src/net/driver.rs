@@ -2,6 +2,7 @@
 //! (`docs/netcode.md` §7, D-5). Ours: the original's DirectPlay lobby is absent.
 
 mod again;
+mod behind;
 
 use super::new_game;
 use crate::game::{Assets, Game};
@@ -19,6 +20,8 @@ use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
+
+pub use behind::play_on;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 /// The client's name for the host's connection.
@@ -45,6 +48,8 @@ pub struct Driver {
     turned_away: Option<String>,
     /// C342: when this client next asks for its seat back; `None` when it is not asking.
     asking: Option<Instant>,
+    /// C402: the game this host is out of and still runs for the others.
+    behind: Option<Box<behind::Behind>>,
 }
 
 impl Driver {
@@ -62,6 +67,7 @@ impl Driver {
             rejoined: None,
             turned_away: None,
             asking: None,
+            behind: None,
         }
     }
 

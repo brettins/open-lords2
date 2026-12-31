@@ -77,8 +77,5 @@ fn resume() {
     for s in &seats {
         assert!(s.game.net.halted.is_none() && s.game.net.phase == Phase::Started, "{:?}", s.game.net.halted);
     }
-    let t = kit::common_tick(&seats);
-    assert!(seats[0].hash_at(t).is_some());
-    assert!(seats.iter().all(|s| s.hash_at(t) == seats[0].hash_at(t)), "the seats disagree at {t:?}");
-    assert_eq!(seats.iter().map(|s| s.live().session.divergences()).sum::<u32>(), 0);
+    kit::agree(&seats);
 }

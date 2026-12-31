@@ -30,7 +30,7 @@ mod ai_part;
 pub use ai_part::*;
 pub mod sync;
 #[cfg(test)]
-mod sync_tests;
+pub(crate) mod sync_tests;
 #[cfg(test)]
 mod sortie_order_tests;
 mod tests;

@@ -62,6 +62,7 @@ impl Seat {
             net::end_session(&mut self.live, &mut self.driver, &mut self.game);
             return;
         }
+        net::play_on(&mut self.driver);
         let Some(world) = net::service(&mut self.driver, &mut self.game, assets, Tables::DEFAULT) else {
             return;
         };
@@ -85,7 +86,7 @@ impl Seat {
         let me = g.player;
         if turn::pending_question(g).is_some_and(|q| q.side_of(me).is_some()) {
             g.issue(cmd::AnswerBattle { answer: Answer::Decline });
-        } else if turn::pending_report(g).is_some() {
+        } else if turn::pending_report(g).is_some() && !g.outcome().is_over() {
             g.issue(cmd::DismissReport {});
         } else if !turn::turn_in_flight(g) && g.kingdom.realms[me as usize].ai_step < l2_kingdom::AI_STEP_DONE {
             self.idle += 1;
@@ -205,6 +206,25 @@ pub fn until(seats: &mut [Seat], assets: &Assets, what: &str, done: impl Fn(&[Se
 /// The last tick every listed seat has run and still holds a hash for.
 pub fn common_tick(seats: &[Seat]) -> Tick {
     Tick(seats.iter().map(Seat::tick).min().unwrap_or(0).saturating_sub(2))
+}
+
+/// One hash on a common tick, no divergence, no resync.
+pub fn agree(seats: &[Seat]) {
+    let t = common_tick(seats);
+    assert!(seats[0].hash_at(t).is_some());
+    assert!(seats.iter().all(|s| s.hash_at(t) == seats[0].hash_at(t)), "the seats disagree at {t:?}");
+    assert_eq!(seats.iter().map(|s| s.live().session.divergences() + s.live().resyncs).sum::<u32>(), 0);
+}
+
+/// Pumps the seats behind until all have run the same ticks.
+pub fn meet(seats: &mut [Seat], assets: &Assets) {
+    for _ in 0..2_000 {
+        let last = seats.iter().map(Seat::tick).max().unwrap();
+        for s in seats.iter_mut().filter(|s| s.tick() < last) {
+            s.pump(assets);
+        }
+    }
+    assert!(seats.iter().all(|s| s.tick() == seats[0].tick()), "the seats never met on a tick");
 }
 
 /// A save's decode needs more than a test thread's 2 MB in a debug build; the app's

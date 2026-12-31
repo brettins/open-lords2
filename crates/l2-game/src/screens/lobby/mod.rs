@@ -289,6 +289,8 @@ impl Screen for LobbyScreen {
         let items = self.items(&ctx.game.net);
         let n = items.len().max(1);
         match event {
+            // `[D]` C402: leaving stops the others' game, so only a click on the button leaves.
+            Event::KeyDown(Key::Escape | Key::Enter) | Event::RightClick { .. } if ctx.game.net.others_play => Transition::Stay,
             Event::KeyDown(Key::Escape) | Event::RightClick { .. } => {
                 items.last().map_or(Transition::Stay, |&last| self.press(last, ctx))
             }

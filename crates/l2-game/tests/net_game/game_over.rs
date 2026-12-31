@@ -12,19 +12,12 @@ use l2_kingdom::ai_army::Mission;
 use l2_kingdom::unit::UnitKind;
 use l2_kingdom::victory::Outcome;
 
-const ROOM: [ScreenId; 2] = [ScreenId::Setup(SetupPage::Title), ScreenId::Lobby];
+pub const ROOM: [ScreenId; 2] = [ScreenId::Setup(SetupPage::Title), ScreenId::Lobby];
 const MAX_PASSES: u32 = 6_000;
 
 /// The same edit on both worlds at one tick: every county to realm 1.
 fn hand_every_county_to_the_host(seats: &mut [Seat], assets: &Assets) {
-    for _ in 0..2_000 {
-        if seats[0].tick() == seats[1].tick() {
-            break;
-        }
-        let behind = if seats[0].tick() < seats[1].tick() { 0 } else { 1 };
-        seats[behind].pump(assets);
-    }
-    assert_eq!(seats[0].tick(), seats[1].tick(), "the seats never met on a tick");
+    kit::meet(seats, assets);
     for s in seats.iter_mut() {
         let k = &mut s.game.kingdom;
         for id in k.county_ids().collect::<Vec<_>>() {
@@ -47,7 +40,7 @@ fn keep_the_last_lord_in_play(seats: &mut [Seat]) {
 
 /// One frame of a seat as `App::about_to_wait` runs it; a letter or the end screen that
 /// has been up a frame is clicked away.
-fn frame(seat: &mut Seat, m: &mut Machine, assets: &Assets) {
+pub fn frame(seat: &mut Seat, m: &mut Machine, assets: &Assets) {
     let was = m.top_id();
     if seat.live.is_some() && !m.ids().contains(&ScreenId::Lobby) {
         seat.play();
@@ -63,11 +56,12 @@ fn frame(seat: &mut Seat, m: &mut Machine, assets: &Assets) {
         Some(ScreenId::Conquest) => m.handle(Event::Release { x: 320, y: 240 }, &mut ctx),
         _ => {}
     }
+    l2_game::net::play_on(&mut seat.driver);
     l2_game::net::end_session(&mut seat.live, &mut seat.driver, &mut seat.game);
 }
 
 /// Frames until `seat`'s screens reach the room.
-fn to_the_room(seats: &mut [Seat], screens: &mut [Machine], assets: &Assets, seat: usize) {
+pub fn to_the_room(seats: &mut [Seat], screens: &mut [Machine], assets: &Assets, seat: usize) {
     for _ in 0..MAX_PASSES {
         if screens[seat].ids() == ROOM {
             return;
@@ -187,7 +181,7 @@ fn a_stopped_game_waits_for_the_winner_to_read_the_fall() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
     let mut game = l2_game::Game::new(1);
     game.net.lockstep = true;
-    game.net.halted = Some("Richard was defeated.".into());
+    game.net.halted = Some("Richard left the game.".into());
     let foe = game.player as usize + 1;
     game.kingdom.realms[foe].in_play = true;
     let mut m = Machine::new(ScreenId::Campaign);

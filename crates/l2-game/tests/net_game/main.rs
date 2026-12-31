@@ -16,6 +16,7 @@ mod seat_view;
 mod live_siege;
 mod letter;
 mod relay;
+mod host_falls;
 mod host_saves;
 mod relay_play;
 mod halt_box;

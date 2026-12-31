@@ -304,9 +304,10 @@ impl App {
     }
 
     /// C257: the host's season save, and a seat that left or ended its game; the
-    /// leave box has already put the front end up.
+    /// leave box has already put the front end up. C402's game behind the room ticks here.
     pub(super) fn end_session(&mut self) {
-        if l2_game::net::end_session(&mut self.live, &mut self.net, &mut self.game) {
+        let opened = l2_game::net::play_on(&mut self.net);
+        if l2_game::net::end_session(&mut self.live, &mut self.net, &mut self.game) || opened {
             self.machine.mark_dirty();
         }
     }

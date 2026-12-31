@@ -13,8 +13,13 @@ pub fn fallen(game: &Game, slot: PlayerSlot) -> bool {
 }
 
 /// `[D]` #241: why a joiner's game stopped when the host's goodbye is `Ended`.
-pub fn ended(host: &str, fallen: bool) -> String {
-    if fallen { format!("{host} was defeated.") } else { format!("{host} ended the game.") }
+pub fn ended(host: &str) -> String {
+    format!("{host} ended the game.")
+}
+
+/// `[D]` #359: why a joiner's game stopped when the host's goodbye is `Left`.
+pub fn host_left(host: &str) -> String {
+    format!("{host} left the game.")
 }
 
 /// `[D]` #241: the host's line when a joiner goes; a fallen realm has nothing for the computer to play.
@@ -134,11 +139,9 @@ mod tests {
         assert_eq!(refusal(&LobbyError::Incompatible(Vec::new())), "The host refused the join.");
     }
 
-    /// #241. Ablation: the `fallen` arms of `ended`, `left` and `handed_over`.
+    /// #241. Ablation: the `fallen` arms of `left` and `handed_over`.
     #[test]
     fn a_fallen_realm_is_not_called_quit_or_handed_over() {
-        assert_eq!(ended("Richard", true), "Richard was defeated.");
-        assert_eq!(ended("Richard", false), "Richard ended the game.");
         assert_eq!(left("Matilda", true), "Matilda left.");
         assert_eq!(left("Matilda", false), "Matilda left. The computer now plays their realm.");
         assert_eq!(handed_over("Matilda", true), None);

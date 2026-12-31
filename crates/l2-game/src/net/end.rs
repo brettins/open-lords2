@@ -6,6 +6,7 @@
 use super::{Driver, Identity, Live, Phase, Setup};
 use crate::game::Game;
 use crate::screens::leave::Leaving;
+use l2_kingdom::victory::Outcome;
 use l2_net::{Lobby, Pcg32, PlayerSlot};
 
 /// C257: the save records each seat's realm and install; C263 seats a resumed game by
@@ -21,15 +22,22 @@ pub fn own_seat(game: &mut Game) {
     game.owners = owners;
 }
 
-pub fn end_session(live: &mut Option<Live>, driver: &mut Option<Driver>, game: &mut Game) -> bool {
+/// C257: the season's save this tick left, if any.
+pub(super) fn save_season(game: &mut Game) {
     if let Some(Err(e)) = crate::saves::write_season(game) {
         eprintln!("network autosave: {e}");
     }
+}
+
+pub fn end_session(live: &mut Option<Live>, driver: &mut Option<Driver>, game: &mut Game) -> bool {
+    save_season(game);
     let Some(leaving) = game.leaving.take() else { return false };
+    // C402: taken before `restore_own`, which would change the rules of a world the others play.
+    let world = live.as_ref().filter(|l| leaving == Leaving::Over && game.outcome() == Outcome::Lost && l.others_play()).map(|_| game.clone());
     super::restore_own(game);
     match (leaving, live.take()) {
-        (Leaving::ToRoom, Some(l)) => {
-            *driver = Some(to_the_room(l, game));
+        (Leaving::ToRoom | Leaving::Over, Some(l)) => {
+            *driver = Some(to_the_room(l, game, world));
             return true;
         }
         (_, Some(mut l)) => l.leave(),
@@ -39,11 +47,11 @@ pub fn end_session(live: &mut Option<Live>, driver: &mut Option<Driver>, game: &
     true
 }
 
-/// C342: the session ends and its connections carry over to the room.
-fn to_the_room(l: Live, game: &mut Game) -> Driver {
+/// C342: the session ends and its connections carry over to the room. C402: with `world`, the
+/// session runs on behind it.
+fn to_the_room(l: Live, game: &mut Game, world: Option<Game>) -> Driver {
     let old = std::mem::take(&mut game.net);
     game.net.roster = old.roster;
-    let mates = l.into_room(game);
     let mut identity = old.identity.unwrap_or_else(|| Identity {
         name: crate::text::DEFAULT_PLAYER_NAME.into(),
         shield: 1,
@@ -71,12 +79,18 @@ fn to_the_room(l: Live, game: &mut Game) -> Driver {
     };
     let lobby = lobby.expect("the name the last game was joined with");
     let host = game.net.roster.host().map(|p| p.name.clone());
+    let next = match world {
+        Some(world) => Driver::behind(l, world, lobby),
+        None if hosting => Driver::reopen(l.into_room(game), lobby, &old.installs),
+        None => Driver::go_back(l.into_room(game), lobby),
+    };
     game.net = super::Link {
         identity: Some(identity),
         phase: Phase::Lobby,
         hosting,
+        others_play: next.is_behind(),
         back_to: host.filter(|_| !hosting),
         ..super::Link::default()
     };
-    if hosting { Driver::reopen(mates, lobby, &old.installs) } else { Driver::go_back(mates, lobby) }
+    next
 }

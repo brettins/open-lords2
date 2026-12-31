@@ -6,7 +6,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #123: 12 adds `NoSeat::Name` and `NoSeat::Full`.
 // `[D]` #365: 13 adds `Seated`.
 // `[D]` #360: 14 adds `Finished`.
-pub const PROTOCOL_VERSION: u16 = 14;
+// `[D]` #359: 17 adds `ComputerPlays`.
+pub const PROTOCOL_VERSION: u16 = 17;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;
@@ -207,6 +208,8 @@ pub enum Message {
     /// C342: a joiner whose game is over keeps its connection for the room, and says so until
     /// it is seated; the host answers the same while the others play on.
     Finished,
+    /// `[D]` #359: a joiner stops waiting for `slot`; the host hands its realm to the computer.
+    ComputerPlays(PlayerSlot),
 }
 
 /// C256: the host's world after `tick`, and its digest, which the joiner's load must reproduce.
@@ -279,6 +282,10 @@ impl Encode for Message {
                 out.u8(slot.index());
             }
             Message::Finished => out.u8(TAG_FINISHED),
+            Message::ComputerPlays(slot) => {
+                out.u8(TAG_COMPUTER_PLAYS);
+                out.u8(slot.index());
+            }
             seat => crate::seat::encode(seat, out),
         }
     }
@@ -316,6 +323,7 @@ impl Decode for Message {
             }
             TAG_DELAY => Ok(Message::Delay(input.u8()?)),
             TAG_FINISHED => Ok(Message::Finished),
+            TAG_COMPUTER_PLAYS => Ok(Message::ComputerPlays(crate::seat::slot(input)?)),
             TAG_SEATED => Ok(Message::Seated(crate::seat::slot(input)?)),
             tag @ crate::seat::TAG_LEAVING..=crate::seat::TAG_NO_SEAT => crate::seat::decode(tag, input),
             tag => Err(CodecError::BadTag { tag, expected: "message kind", at }),
@@ -336,6 +344,8 @@ const TAG_RESYNC: u8 = 10;
 const TAG_DELAY: u8 = 17;
 const TAG_SEATED: u8 = 18;
 const TAG_FINISHED: u8 = 19;
+// `[D]` 20 and 21 are left for protocols 15 and 16.
+const TAG_COMPUTER_PLAYS: u8 = 22;
 
 impl Encode for Mismatch {
     fn encode(&self, out: &mut Canonical) {

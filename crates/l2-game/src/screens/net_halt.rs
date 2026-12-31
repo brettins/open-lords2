@@ -44,7 +44,7 @@ impl NetHaltScreen {
             // C257's leave: the app closes the session between ticks.
             ctx.game.net.after_halt = Some(AfterHalt::Leave);
             if ctx.game.net.room {
-                return crate::screens::leave::to_room(ctx);
+                return crate::screens::leave::to_room(ctx, crate::screens::leave::Leaving::ToRoom);
             }
             ctx.game.leaving = Some(crate::screens::leave::Leaving::Leave);
             crate::screens::leave::to_front_end(ctx)

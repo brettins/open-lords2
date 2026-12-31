@@ -51,9 +51,10 @@ impl Live {
         self.relay = relay;
     }
 
-    /// C260: a host's goodbye is `Halt(Ended)`, a joiner's `Leaving`; then every connection closes.
+    /// C260: a joiner's goodbye is `Leaving`, a host's `Halt(Left)` (#359: no room follows);
+    /// then every connection closes.
     pub fn leave(&mut self) {
-        let bye = if self.is_host() { Message::Halt(HaltReason::Ended) } else { Message::Leaving };
+        let bye = if self.is_host() { Message::Halt(HaltReason::Left) } else { Message::Leaving };
         self.send_all(&bye);
         for _ in 0..GOODBYE {
             let _ = self.transport.flush();
@@ -114,11 +115,28 @@ impl Live {
     }
 
     /// C260: the waiting box's *Let the computer play*, drained here; C262 a silent seat too.
+    /// #359: a joiner's goes to the host, whose order it is (`Claim::Host`).
     pub(super) fn control(&mut self, game: &mut Game) {
-        if std::mem::take(&mut game.net.computer_plays) && self.is_host() {
-            for slot in self.waiting.clone().into_iter().chain(self.quiet.clone()) {
+        if !std::mem::take(&mut game.net.computer_plays) {
+            return;
+        }
+        for slot in self.awaited() {
+            if self.is_host() {
                 self.to_computer(game, slot);
+            } else {
+                self.send_all(&Message::ComputerPlays(slot));
             }
+        }
+    }
+
+    fn awaited(&self) -> Vec<PlayerSlot> {
+        self.waiting.iter().chain(&self.quiet).copied().collect()
+    }
+
+    /// `[D]` #359: a joiner's answer; a seat that is back, or was never awaited, keeps its realm.
+    pub(super) fn stop_waiting(&mut self, game: &mut Game, slot: PlayerSlot) {
+        if self.awaited().contains(&slot) {
+            self.to_computer(game, slot);
         }
     }
 
@@ -219,6 +237,13 @@ impl Live {
                 game.net.notice = Some((line, NOTICE));
             }
         }
+        // #359: a player back but not yet seated would play a retired seat.
+        for (peer, _) in self.rejoining.clone().into_iter().filter(|&(_, s)| s == slot) {
+            self.send(peer, &Message::NoSeat(NoSeat::Retired));
+            let _ = self.transport.flush();
+            self.transport.disconnect(peer);
+        }
+        self.rejoining.retain(|&(_, s)| s != slot);
         for (peer, _) in self.peers.iter().filter(|&&(_, s)| s == slot) {
             self.transport.disconnect(*peer);
         }
@@ -298,8 +323,7 @@ impl Live {
 
 #[cfg(test)]
 mod tests {
-    use super::admit_sender;
-    use l2_net::{PeerId, PlayerSlot};
+    use super::*;
 
     fn bound() -> Vec<(PeerId, PlayerSlot)> {
         vec![(PeerId(1), PlayerSlot::new(1)), (PeerId(2), PlayerSlot::new(2))]
@@ -322,5 +346,24 @@ mod tests {
         assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(2)));
         assert!(admit_sender(&mut peers, PeerId(9), PlayerSlot::new(3)), "a free seat binds");
         assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(1)), "and holds it from then on");
+    }
+
+    /// #359. Ablations: `rejoining.retain` in `to_computer` (the player is seated on a retired seat);
+    /// the `awaited` test in `stop_waiting` (a joiner gives away a seat that plays).
+    #[test]
+    fn a_player_back_too_late_is_not_seated_and_one_who_plays_keeps_the_realm() {
+        let mut game = Game::new(1);
+        game.seats = (0..3).map(|s| (PlayerSlot::new(s), s + 1)).collect();
+        game.net.hosting = true;
+        game.net.me = Some(PlayerSlot::new(0));
+        let mut live = Live::new(TcpTransport::empty(), &mut game, 1).expect("a seat");
+        let late = PlayerSlot::new(1);
+        live.peers = vec![(PeerId(2), PlayerSlot::new(2))];
+        (live.waiting, live.rejoining) = (vec![late], vec![(PeerId(9), late)]);
+        live.stop_waiting(&mut game, PlayerSlot::new(2));
+        assert!(live.session.retired().is_empty(), "nobody waits for this one");
+        live.stop_waiting(&mut game, late);
+        assert_eq!(live.session.retired().len(), 1);
+        assert!(live.rejoining.is_empty());
     }
 }

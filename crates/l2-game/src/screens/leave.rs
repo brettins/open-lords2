@@ -16,8 +16,10 @@ use crate::screens::setup::SetupPage;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leaving {
     Leave,
-    /// C342: the game is over, or the host ends it for everyone; the session becomes the room.
+    /// C342: the host ends the game for everyone, or a joiner answers the stopped box.
     ToRoom,
+    /// C342: this seat's own game is over. C402: a defeated host's runs on for the others.
+    Over,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,13 +96,13 @@ pub fn carry_out(choice: Choice, ctx: &mut Ctx) -> Transition {
             }
         }
     }
-    to_room(ctx)
+    to_room(ctx, Leaving::ToRoom)
 }
 
 /// C342: the room over the title page. `net::end_session` turns the session into it between
 /// ticks; until then the lobby screen must not read `Phase::Started` and open the map.
-pub fn to_room(ctx: &mut Ctx) -> Transition {
-    ctx.game.leaving = Some(Leaving::ToRoom);
+pub fn to_room(ctx: &mut Ctx, why: Leaving) -> Transition {
+    ctx.game.leaving = Some(why);
     ctx.game.net.phase = crate::net::Phase::Lobby;
     to_front_end(ctx);
     Transition::OverTitle(ScreenId::Lobby)
@@ -110,7 +112,10 @@ pub fn to_room(ctx: &mut Ctx) -> Transition {
 /// follows the player to the title (`Tips::unhost`); it seated over it and took every click.
 pub fn to_front_end(ctx: &mut Ctx) -> Transition {
     // #300: a game carried on alone is left here; the player's own fixes are the page's again.
-    crate::net::restore_own(ctx.game);
+    // C402: `net::end_session` copies the world for the session, then restores.
+    if !ctx.game.net.lockstep {
+        crate::net::restore_own(ctx.game);
+    }
     ctx.game.tips.unhost();
     Transition::Goto(ScreenId::Setup(SetupPage::Title))
 }

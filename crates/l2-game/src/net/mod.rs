@@ -16,7 +16,7 @@ mod sim;
 mod start;
 pub mod words;
 
-pub use driver::Driver;
+pub use driver::{play_on, Driver};
 pub use l2_net::DEFAULT_PORT;
 pub use end::{end_session, own_seat};
 pub use install::InstallId;

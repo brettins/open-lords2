@@ -1,5 +1,5 @@
 //! C342: the room after a game. Every player still connected is seated again, not ready.
-//! `[D]` ours: after an ending film the original's `Net_LeaveGame` (`0x004B743B`) closes the session.
+//! `[D]` ours; `[V]` after an ending film the original's `Net_LeaveGame` (`0x004B743B`) closes this machine's connection.
 
 use super::*;
 use crate::packet::Message;

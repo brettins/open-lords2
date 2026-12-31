@@ -61,10 +61,7 @@ fn another_game() {
     assert_eq!(second.unseated_gold, chosen, "`carry_chosen_gold`'s, from the first game");
     assert_eq!(seats[0].game.net.installs, installs);
     kit::until(&mut seats, &assets, "the second game runs", |s| s.iter().all(|x| x.tick() > 300));
-    let t = kit::common_tick(&seats);
-    assert!(seats[0].hash_at(t).is_some());
-    assert!(seats.iter().all(|s| s.hash_at(t) == seats[0].hash_at(t)), "the seats disagree at {t:?}");
-    assert_eq!(seats.iter().map(|s| s.live().session.divergences()).sum::<u32>(), 0);
+    kit::agree(&seats);
     while let Some((_, bytes)) = outsider.poll() {
         assert!(!matches!(decode_all(&bytes), Ok(Message::Tick(_))), "an outsider hears no game");
     }

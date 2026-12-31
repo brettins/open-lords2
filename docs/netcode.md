@@ -1494,12 +1494,13 @@ play. The original eliminated a departing realm (`Net_OnSessionEvent` `0x0043E6A
 **A joiner that drops is waited for.** A connection closed without a goodbye, or silent past
 `TIMEOUT` at the host, pauses the game: the host sends `Away(slot)`, and every seat shows the
 waiting box, *"Waiting for a player"* over the player's name (`ScreenId::NetWait`, held on top
-of the stack like the stopped box). The host's way on is *Let the computer play*, the same handover as a leave; a
-joiner's is to leave. There is no countdown: the host is there, and a friend whose router
+of the stack like the stopped box). Any seat's way on is *Let the computer play*, the same handover as a leave (`[D]` #359: a joiner's
+answer is `Message::ComputerPlays(slot)`, protocol 17, and the host acts on it only for a seat it
+awaits). There is no countdown: the host is there, and a friend whose router
 hiccupped should not come back to find the computer spent their treasury. A seat that goes
 silent on an open connection (a laptop asleep, a frozen process) is named in the same box
 after five seconds (`net::QUIET`, C262), and the box goes when it answers; past `TIMEOUT` the host drops the connection
-and waits for a rejoin as above. A joiner whose host is the silent one names the host alone.
+and waits for a rejoin as above. A joiner whose host is the silent one names the host alone, and can only leave.
 
 **Rejoin by install.** The lobby's `Join` carries the install id from `prefs.ini`. After `Start`
 the host keeps its port and code; a `Join` from a dropped seat's install gets
@@ -1514,8 +1515,9 @@ the protocol refusal first. `[D]` #365: a held default name ("Player1") is
 seated as the lowest free number with its padding kept, and the joiner is told its seat by
 `Message::Seated(slot)` ahead of the roster (protocol 13), since it can no longer find itself by
 the name it typed; any other held name, digits or not, is still `NoSeat::Name`. `[D]` #241: the end-of-game words are ours (`L2.eng` 224 and 258 carry
-only the letters). A joiner reads "<host> was defeated." when the host's realm fell and "<host>
-ended the game." otherwise; the host reads "<name> left." and, only when a realm is left for the
+only the letters). A joiner reads "<host> ended the game." when the host
+sends `Halt(Ended)` (*End game for all*, or a finished game), and "<host> left the game." when it sends
+`Halt(Left)` (*Leave* on the room page, C402); the host reads "<name> left." and, only when a realm is left for the
 computer, "The computer now plays their realm." `[D]` #172: a joiner removed for a refused tick reads
 "<name> was removed." with the same second line, and the removed joiner's stopped box says "That
 game went on without you: the computer plays your realm now." (`NoSeat::Retired`).
@@ -1541,7 +1543,17 @@ its `Seated`: a host still playing answers `Finished` and gives the realm to the
 the room answers with the seat and the roster. Packets of the ended session still in flight are not
 lobby messages, and the lobby ignores them. The next `Start` carries a seed drawn from the last one.
 A connection that is open but was never seated stays a stranger in the next game too (#28).
-`[V]` After an ending film the original closes the session (`Net_LeaveGame` `0x004B743B`).
+`[V]` After an ending film the original closes this machine's connection (`Net_LeaveGame` `0x004B743B`).
+
+### The host falls (C402)
+
+**A defeated host's session runs on behind its room.** `net::end_session` hands `Live` and a copy of the
+world to `Driver::behind`, and `net::play_on` pumps it once a tick, since the host is the clock (#26).
+The host sees the room page with only *Leave*. When the last joiner's connection has finished, left or
+dropped, `Live::into_room` reopens the room as C342 does. Leaving the page early sends `Halt(Left)`: the
+host relays every packet, so the others' game stops. The host's seat keeps its slot, since `Claim::Host` reads
+slot 0's realm; the realm is out of play, so no turn waits for it, and `Live::clear_report` dismisses its unread
+report of a battle against a computer lord.
 
 ### Continuing a saved game (C263)
 

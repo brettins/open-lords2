@@ -69,6 +69,11 @@ pub(crate) fn suspend_on(game: &mut Game, question: Question) {
         Some(TurnProgress { idle: true, question: Some(question), ..TurnProgress::default() });
 }
 
+#[cfg(test)]
+pub(crate) fn leave_unread(game: &mut Game, report: BattleReport) {
+    game.turn = Some(TurnProgress { unseen: Some(report), ..TurnProgress::default() });
+}
+
 pub fn pending_question(game: &Game) -> Option<Question> {
     game.turn.as_ref().and_then(|p| p.question)
 }

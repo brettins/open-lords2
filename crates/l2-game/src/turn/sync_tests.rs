@@ -6,7 +6,7 @@ use l2_kingdom::siege::{Assault, SiegeRefusal};
 use l2_kingdom::units_tick::{Contact, Encounter};
 use l2_net::{Canonical, Reader};
 
-fn report(n: i32) -> BattleReport {
+pub(crate) fn report(n: i32) -> BattleReport {
     let capture = Capture {
         new_owner: 1,
         old_owner: 2,

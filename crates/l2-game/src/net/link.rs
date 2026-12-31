@@ -110,7 +110,11 @@ pub struct Link {
     pub waiting: Vec<String>,
     /// C262: seats silent past `QUIET` on an open connection, by name.
     pub quiet: Vec<String>,
-    /// C260: the host's answer on the waiting box; `Live` hands those realms over.
+    /// `[D]` #359: the silent seat is the host, which no answer of this seat's reaches.
+    pub host_silent: bool,
+    /// C402: this host's own game is over and the room waits for the others' to end.
+    pub others_play: bool,
+    /// C260, #359: this seat's answer on the waiting box; `Live::control` acts on it.
     pub computer_plays: bool,
     /// C260: the host's `Rejoin` this world was built from; the app starts its session from it.
     pub rejoin: Option<Box<l2_net::Rejoin>>,
@@ -271,8 +275,10 @@ pub fn lobby(
             (Request::Leave, _, _) => {
                 if let Some(d) = driver.as_mut() {
                     d.release();
+                    d.leave_behind();
                 }
                 *driver = None;
+                link.others_play = false;
                 link.phase = Phase::Idle;
                 Ok(())
             }
@@ -306,6 +312,7 @@ pub fn lobby(
         link.back_to = None;
     }
     link.hosting = d.lobby().role() == l2_net::Role::Host;
+    link.others_play = d.is_behind();
     link.reach = d.reach().to_vec();
     link.port = d.port().clone();
     link.code = d.code().map(String::from);
