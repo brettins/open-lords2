@@ -321,7 +321,7 @@ impl BattleRunner {
                 self.sim.figures[sim].target = Some(self.fighters[t].sim);
             }
         } else if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
-            // [D] C354, B340 fixed: an order with no enemy in it clears each man's `target` at an engine, and the unit's `orderedTarget` at one unless it only re-forms (`H`, `V`); `BattleUnit_Order` (`0x00479E90`) writes no man's `target`, and with no enemy empties `orderedTarget` only for a wood (`00470000.c:4361`) [V]
+            // [D] C354, B340 fixed: an order with no enemy in it, or a body (C405), clears each man's `target` at an engine, and the unit's `orderedTarget` at one unless it only re-forms (`H`, `V`); `BattleUnit_Order` (`0x00479E90`) writes no man's `target`, and with no enemy empties `orderedTarget` only for a wood (`00470000.c:4361`) [V]
             for m in self.members(unit) {
                 let sim = self.fighters[m].sim;
                 let engine = |t: usize| fire::is_engine(self.sim.figures[t].troop);

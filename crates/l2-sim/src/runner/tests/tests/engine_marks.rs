@@ -64,7 +64,7 @@ fn an_arrow_is_stopped_beside_an_engine() {
     assert!(!r.missile_blocked_tests(slot));
 }
 
-/// BattleMan_StateDead 0x004830E9 ends in BattleMan_Destroy 0x0046EBE4, which clears the 3 x 3. Ablation: the `mark_engine` in `state_dead`.
+/// BattleMan_StateDead 0x004830E9 ends in BattleMan_Destroy 0x0046EBE4, which clears the 3 x 3. Ablation: the `destroy_fighter` call in `state_dead`.
 #[test]
 fn a_dead_engines_marks_go_with_its_wreck() {
     let (mut r, e, (x, y)) = with_engine();
