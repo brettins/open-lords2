@@ -72,7 +72,7 @@ fn an_original_has_no_bin_and_the_delete_key_leaves_it() {
 fn an_original_without_its_executable_says_what_it_needs() {
     let (dir, _scope, mut game, assets) = world("exe");
     let ctx = &Ctx { game: &mut game, assets: &assets };
-    let Facts::Bad(why) = Facts::read(&dir.join("install/OLD.SAV"), ctx) else { panic!("loaded") };
-    assert_eq!(why.text(), "Needs Lords2.exe 1.03");
+    let Facts::Bad(why) = Facts::read(&dir.join("install/OLD.SAV"), ctx, &assets.palette) else { panic!("loaded") };
+    assert_eq!(why.text(), "Cannot be loaded: needs Lords2.exe 1.03");
     let _ = std::fs::remove_dir_all(&dir);
 }

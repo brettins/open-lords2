@@ -199,7 +199,7 @@ fn a_suggested_name_is_legal_and_not_taken() {
     assert_eq!(w.open(Mode::Save).name(), format!("{first} 2"));
 }
 
-/// Ablation: `under_ask`'s first `>` made `>=`, and row 1 of a load goes blank under the question.
+/// Ablation: `STONE` made `BOX`, and the heading and the county counts stand on the stone's edge.
 #[test]
 fn every_part_is_inside_the_box_and_clear_of_the_others() {
     let inside = |r: crate::input::Rect| {
@@ -223,5 +223,13 @@ fn every_part_is_inside_the_box_and_clear_of_the_others() {
     apart(NAME_BOX, list_box(Mode::Save));
     apart(YES, NO);
     apart(ASK_YES, ASK_NO);
-    assert!(!under_ask(row_box(Mode::Load, 1)) && under_ask(row_box(Mode::Load, 2)));
+    let bevel = 12 + 8;
+    let (x, y, w, h) = (STONE.0 + bevel, STONE.1 + bevel, STONE.2 * 16 - 2 * bevel, STONE.3 * 16 - 2 * bevel);
+    assert!(HEAD.0 >= x && HEAD.1 >= y && SIDE_R <= x + w && STATUS.1 + 12 <= y + h);
+    let row = crate::input::Rect::new(ASK_ROW.0, ASK_ROW.1, LIST_W, ROW);
+    apart(row, ASK_YES);
+    for r in [row, ASK_YES, ASK_NO] {
+        assert!(r.x >= ASK_BOX.0 + bevel && r.x + r.w <= ASK_BOX.0 + ASK_BOX.2 * 16 - bevel && r.y + r.h <= ASK_BOX.1 + ASK_BOX.3 * 16 - bevel);
+    }
+    assert_eq!((ASK_BOX.0 * 2 + ASK_BOX.2 * 16, ASK_BOX.1 * 2 + ASK_BOX.3 * 16), (640, 480), "in the middle");
 }

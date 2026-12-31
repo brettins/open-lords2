@@ -233,32 +233,48 @@ pub fn read(name: &str, tables: Tables) -> Result<Game, Error> {
 
 /// [`read_path`], then the save's custom map found among `maps` (#47).
 pub fn read_path_with(path: &Path, tables: Tables, maps: &[crate::game::custom_maps::CustomMap]) -> Result<Game, Error> {
-    let mut game = read_path(path, tables)?;
+    let mut game = read_as_saved(path, tables, maps)?;
+    alone(&mut game);
+    Ok(game)
+}
+
+/// [`read_path_with`], with a network game's players still people: what the save list shows (C410).
+pub fn read_as_saved(path: &Path, tables: Tables, maps: &[crate::game::custom_maps::CustomMap]) -> Result<Game, Error> {
+    let mut game = decoded(path, tables)?;
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
     crate::game::custom_maps::bind(&mut game, maps).map_err(|detail| Error::Load { name, detail })?;
     Ok(game)
 }
 
-/// C416: the load list's reader, ours or the original's by the file's extension.
+/// C416: [`read_path_with`] for either game's save, told apart by the file's extension.
 pub fn open(path: &Path, game: &Game, assets: &crate::game::Assets) -> Result<Game, Error> {
+    let mut loaded = open_as_saved(path, game, assets)?;
+    alone(&mut loaded);
+    Ok(loaded)
+}
+
+/// C416: [`read_as_saved`] for either game's save.
+pub fn open_as_saved(path: &Path, game: &Game, assets: &crate::game::Assets) -> Result<Game, Error> {
     let tables = game.kingdom.tables;
     match &assets.originals {
         Some(o) if crate::original_saves::is_original(path) => o.read(path, tables, game.prefs.fixes),
-        _ => read_path_with(path, tables, assets.custom_maps()),
+        _ => read_as_saved(path, tables, assets.custom_maps()),
     }
 }
 
 pub fn read_path(path: &Path, tables: Tables) -> Result<Game, Error> {
+    let mut game = decoded(path, tables)?;
+    alone(&mut game);
+    Ok(game)
+}
+
+fn decoded(path: &Path, tables: Tables) -> Result<Game, Error> {
     let bytes = std::fs::read(path).map_err(|e| io(path, e))?;
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
     let mut game = save::decode(&bytes, tables).map_err(|detail| Error::Load { name, detail })?;
     // `Save_Read` (`0x004ADFE6`) closes the file and calls `FUN_004976A1` —
     // `004a0000.c:5952-5956`. The blocks are the codec; this is the loader.
     save::resume(&mut game);
-    // Only a network game's save names an owner.
-    if !game.owners.is_empty() {
-        alone(&mut game);
-    }
     Ok(game)
 }
 

@@ -13295,7 +13295,7 @@ Tests: `tests/save/original_skirmish.rs`, each ablated.
 **C416 — The load list has the original's own saves in it, read in place. Ours.**
 `Menu_LoadGame` (`0x00433E93`) lists every `*.sav` in the game's folder `[V]`. `original_saves.rs` lists the same files in the folder the player pointed us at, among our own saves: on both load boxes, not on the save box and not in the lobby.
 **Never written to.** A row says *Original* where ours has its bin, the Delete key does nothing, `saves::remove_path` refuses the extension, and saving writes a new `.l2sav`.
-**What it holds.** `Lords2.exe`'s own block table (`g_saveBlocks`, `0x004DE960`) says where each value is, so without that file, or with another version's, the row says *Needs Lords2.exe 1.03*. A `.sav` has no version and no checksum `[V]`: a wrong length reads *Damaged or another version*, a value out of range *Damaged file*. The last gate is our own save format, so a game that loads can be saved.
+**What it holds.** `Lords2.exe`'s own block table (`g_saveBlocks`, `0x004DE960`) says where each value is, so without that file, or with another version's, the row says *needs Lords2.exe 1.03*. A `.sav` has no version and no checksum `[V]`: a wrong length reads *damaged or another version*, a value out of range *damaged file*. The last gate is our own save format, so a game that loads can be saved.
 **Read now, dropped before:** the game type and the campaign's place (blocks 197, 198, 212), the history graphs (10, 66 to 68), the rankings, a lord's waiting letters (146 to 148), the battlefield playlist outside a battle, and where a battle's view was (`DAT_0055CE70`, `DAT_005678A0`) `[V]`. `saved_campaign.rs`.
 The switches for the original's faults are not in its saves; a loaded game takes the player's, as a new one does (C315).
 **Not read:** what C368 lists for a loaded battle, `*.sva` and `*.svb` (the original's network saves), and the DOS version's.
@@ -14053,16 +14053,26 @@ The front end (`FUN_0041EF42` calls `FUN_004148E4(5)`) and the lobby's
 *Continue a saved game* are stone and headed 40/5, *"Loading a game."*; screens `0x35` and `0x36`,
 over the map or a battle, are parchment and headed 40/0 and 40/1, *"… a conquest."* `[V]`. Our
 questions use the same noun: *Delete this game?*, *Delete this conquest?*, *Save over this conquest?*
-**Marks.** Colour alone tells the lords apart, as on the side panel's map; the chosen row is inverted, and
-a save that cannot be loaded says why (older, newer, damaged, the missing map's name) and has no thumb up.
-**Files.** A row is read by the loader the load itself uses, the rows in view only. A `prefs.ini` from
+**Marks.** Colour alone tells the lords apart, as on the side panel's map. The chosen row is inverted. A
+save that cannot be loaded says so and why in one sentence, and has no thumb up.
+**A battle** has crossed swords on its row and, in the county map's place, the field with the men on it,
+as `Overview_DrawRows` (`0x004BC51A`) paints the battle's own overview `[V]`, without its chequered edge `[D]`, turned to the nearest colours of
+the palette the list is shown in; beside it both sides with their men, *The people* (`L2.eng` 99) for one with no lord. A skirmish is the same.
+**A network game** lists its people apart from the computer's lords: a realm in `Game::owners`, or in the
+seats of a game under way, that is still `is_human` and `in_play`; with
+fewer than two such realms it is not listed as a network game.
+**The stone's edge.** `Panels2.pl8`'s border is 12 pixels of bevel, measured from a picture `[I]`, and nothing stands on
+it: the stone is a column and two rows larger than the parchment round the same places.
+**The question** stands alone in the middle of the frame. Its hands stand right of the
+list and it takes no double click, so a quick extra press on a row or its bin answers nothing.
+**Files.** A row is read by the decoder the load itself uses, the rows in view only. A `prefs.ini` from
 before `SaveList=` takes the list unless it says `Experience=Classic`.
 **One press, one answer.** A held widget repeats, and the question's hands are the list's own two at
 another place, so without a release a held thumb up opens *Save over this conquest?* and answers it. `Widget_Test`
 (`0x0040DA1E`) tests the rectangle again before each repeat `[V]`; `[D]` ours lets go of a hand once
 it has fired, and Enter or Escape held on the list is one press. The list lies over the side panel, so it shows none
 of the panel's tips, which `DAT_004D6FB8` gives `0x35` and `0x36` `[V]`.
-Tests: `saveload/list/tests.rs`, `list/screen_tests.rs`, `list/when.rs`, `text/select.rs`, each with its ablation.
+Tests: `saveload/list/tests.rs`, `list/screen_tests.rs`, `list/facts_tests.rs`, `list/when.rs`, `text/select.rs`, each with its ablation.
 
 **C411 — Classic's save box cuts a long name to its column. Ours (#310).**
 `Edit_Begin(&DAT_004EA130, 8, 0xA0, 1)` lets the player type eight characters, and the three columns

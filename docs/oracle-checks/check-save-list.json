@@ -1,5 +1,5 @@
 {
-  "reviewed": "09c91968c05dfd330874c50297c65b5f98836569",
+  "reviewed": "d0804e5918f16f5b75e14a98dad87c0cb6bf6172",
   "date": "2026-12-31",
   "behaviours": [
     {
@@ -11,7 +11,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
-      "line": 12,
+      "line": 13,
       "address": "0x0041EF42",
       "verdict": "match",
       "note": "index 5 read at 00410000.c:5421; the words read from the install by the lead, not by this review"
@@ -25,10 +25,10 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/mod.rs",
-      "line": 30,
+      "line": 31,
       "address": "0x004148E4",
       "verdict": "departure",
-      "note": "C410, C263: the lobby picker takes page 3 stone and heading"
+      "note": "C410 [D]: the list and a larger stone box in page 3's place"
     },
     {
       "file": "crates/l2-game/src/screens/saveload/helpers.rs",
@@ -46,7 +46,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
-      "line": 202,
+      "line": 211,
       "address": "0x00410CBD",
       "verdict": "match",
       "note": ""
@@ -60,14 +60,14 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/input.rs",
-      "line": 124,
+      "line": 123,
       "address": "0x0043400B",
       "verdict": "departure",
       "note": "C410 [D]: the name goes in selected with the caret at the end; Edit_Begin puts the caret at 0"
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/layout.rs",
-      "line": 16,
+      "line": 18,
       "address": "0x00402009",
       "verdict": "departure",
       "note": "C410 [D]: 238 pixels where the original passes 0xA0"
@@ -95,7 +95,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/screen/methods.rs",
-      "line": 302,
+      "line": 306,
       "address": "0x004AD9F0",
       "verdict": "departure",
       "note": "C410 [D]: a failed write keeps the list up with 40/4"
@@ -116,7 +116,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/mod.rs",
-      "line": 55,
+      "line": 58,
       "address": "0x00402637",
       "verdict": "match",
       "note": ""
@@ -151,8 +151,29 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/layout.rs",
-      "line": 18,
+      "line": 20,
       "address": "0x00401A20",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/battlefield/view/helpers.rs",
+      "line": 53,
+      "address": "0x004BC51A",
+      "verdict": "departure",
+      "note": "C410 [D]: ground and men as the painter draws them (flags & 0x1C, shieldIndex or 6); the chequered edge (frame 0 on flag 2 and on column 0, 004b0000.c:8234-8243, 8268-8278) is left out, and the save list's palette is ours"
+    },
+    {
+      "file": "crates/l2-game/src/screens/battlefield/view/helpers.rs",
+      "line": 40,
+      "address": "0x004987B7",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/facts.rs",
+      "line": 224,
+      "address": "0x00422D22",
       "verdict": "match",
       "note": ""
     }

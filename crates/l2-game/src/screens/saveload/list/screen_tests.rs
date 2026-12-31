@@ -58,6 +58,31 @@ fn a_press_on_the_bin_dragged_to_the_thumb_deletes_nothing() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Ablation: `LIST_W` in `ASK_YES` made `LIST_W / 2`; the `2` in `widgets`.
+#[test]
+fn a_double_click_on_a_bin_under_the_question_deletes_nothing() {
+    let names: Vec<String> = (0..12).map(|i| format!("york {i}")).collect();
+    let (dir, _scope, mut game, assets) = world("double", &names.iter().map(String::as_str).collect::<Vec<_>>());
+    let ctx = &mut Ctx { game: &mut game, assets: &assets };
+    for mode in [Mode::Load, Mode::Save] {
+        for i in 0..page_rows(mode) {
+            let mut s = SaveLoadScreen::new(mode);
+            let r = bin_box(row_box(mode, i));
+            assert!(list_box(mode).x + list_box(mode).w <= ASK_YES.x, "the hands are right of every row");
+            let (x, y) = (r.x + r.w / 2, r.y + r.h / 2);
+            for e in [Event::Click { x, y }, Event::Release { x, y }, Event::DoubleClick { x, y }] {
+                assert_eq!(s.handle(e, ctx), Transition::Stay);
+            }
+            assert_eq!(s.list(ctx).unwrap().asking(), Some(Ask::Delete(i)));
+            s.take_clicks();
+            press(&mut s, down_box(), ctx);
+            assert_eq!(s.take_clicks(), 0, "an arrow that is not drawn makes no click");
+        }
+    }
+    assert_eq!(saves::list().len(), 12);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Ablation: `takes_repeat`'s `matches!`.
 #[test]
 fn a_held_enter_is_one_enter_on_the_list_alone() {

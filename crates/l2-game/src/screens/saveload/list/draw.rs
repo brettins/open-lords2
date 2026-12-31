@@ -1,6 +1,7 @@
 //! C410: the box drawn, on the scroll in a game and on `FUN_004148E4`'s stone from the opening menus.
 
 use l2_view::chrome::{self, system, MinimapTint};
+use l2_view::scene::OVERVIEW_SIDE;
 use l2_view::Canvas;
 
 use super::*;
@@ -19,7 +20,7 @@ impl Ask {
     pub fn question(self, place: Place) -> String {
         let what = match place {
             Place::Game => "conquest",
-            Place::Menu => "game",
+            Place::Menu | Place::Lobby => "game",
         };
         match self {
             Ask::Delete(_) => format!("Delete this {what}?"),
@@ -37,20 +38,23 @@ impl SaveList {
         match self.place {
             Place::Game => pen.window(canvas, x, y, cols, rows, 0),
             // `FUN_00409346(.., 0x60, 10, 0x1C, 0x15)` over `panels2`. [V]
-            Place::Menu => pen.window_from(canvas, shell::WINDOW_SHEET, x, y, cols, rows),
+            Place::Menu | Place::Lobby => pen.window_from(canvas, shell::WINDOW_SHEET, x, y, cols, rows),
         }
     }
 
     fn widget(&self, ctx: &Ctx, canvas: &mut Canvas, r: Rect, frame: usize) {
-        draw_widget(ctx, canvas, self.place == Place::Menu, r, frame);
+        draw_widget(ctx, canvas, self.place != Place::Game, r, frame);
     }
 
     pub fn draw(&self, ctx: &Ctx, canvas: &mut Canvas, status: &Status) {
         let pen = self.pen(ctx);
-        self.window(&pen, canvas, BOX);
+        if let Some(ask) = self.ask {
+            return self.draw_ask(ctx, canvas, &pen, ask);
+        }
+        self.window(&pen, canvas, self.place.window());
         let heading = match self.place {
             Place::Game => self.mode.heading_index(),
-            Place::Menu => MENU_HEADING,
+            Place::Menu | Place::Lobby => MENU_HEADING,
         };
         pen.heading(canvas, HEAD.0, HEAD.1, &pen.assets.text(GROUP, heading).to_string(), font::TEXT);
         if self.mode == Mode::Save {
@@ -58,12 +62,10 @@ impl SaveList {
         }
         self.draw_list(ctx, canvas, &pen);
         self.draw_side(canvas, &pen);
-        if self.ask.is_none() {
-            if self.can_go() {
-                self.widget(ctx, canvas, YES, system::THUMB_UP + usize::from(self.press.is_pressed(0)));
-            }
-            self.widget(ctx, canvas, NO, system::THUMB_DOWN + usize::from(self.press.is_pressed(1)));
+        if self.can_go() {
+            self.widget(ctx, canvas, YES, system::THUMB_UP + usize::from(self.press.is_pressed(0)));
         }
+        self.widget(ctx, canvas, NO, system::THUMB_DOWN + usize::from(self.press.is_pressed(1)));
         match status {
             Status::Idle => {}
             Status::Working => {
@@ -75,9 +77,6 @@ impl SaveList {
             Status::Failed(_) | Status::Mismatch { .. } => {
                 pen.eng(canvas, GROUP, ERROR_INDEX, STATUS.0, STATUS.1, font::TEXT);
             }
-        }
-        if let Some(ask) = self.ask {
-            self.draw_ask(ctx, canvas, &pen, ask);
         }
     }
 
@@ -103,16 +102,19 @@ impl SaveList {
             pen.body(canvas, a, y, &part(from..to), font::DISABLED);
         }
         pen.body(canvas, z, y, &part(to..text.len()), font::TEXT);
-        if self.ask.is_none() {
-            self.name.draw_caret(canvas, x + 1, y, font::TEXT, &m);
-        }
+        self.name.draw_caret(canvas, x + 1, y, font::TEXT, &m);
     }
 
     fn draw_row(&self, canvas: &mut Canvas, pen: &Pen, r: Rect, row: &Row, ink: u8, bin: bool) {
         let (x, w) = (r.x + PAD, r.w - 2 * PAD);
         // Every row keeps the bin's room, so a name does not change as the pointer passes.
+        let fighting = matches!(&row.facts, Facts::Known(k) if k.fight.is_some());
+        let mark = if fighting { art::SWORDS_W + 6 } else { 0 };
+        if fighting {
+            art::swords(canvas, x, r.y + 3, ink);
+        }
         let tag = if row.entry.original { pen.width_in(Face::Eight, ORIGINAL) } else { art::BIN_W };
-        pen.body(canvas, x, r.y + 2, &fit(pen, Face::Body, &row.entry.name, w - tag - 6), ink);
+        pen.body(canvas, x + mark, r.y + 2, &fit(pen, Face::Body, &row.entry.name, w - mark - tag - 6), ink);
         // C416: an original save has no bin; its folder is never written to.
         if row.entry.original {
             pen.flat().text_in(Face::Eight, canvas, x + w - tag, r.y + 6, ORIGINAL, ink);
@@ -126,7 +128,7 @@ impl SaveList {
         let what = match &row.facts {
             Facts::Unread => String::new(),
             Facts::Known(k) => k.row_text(),
-            Facts::Bad(why) => why.text(),
+            Facts::Bad(why) => why.row_text(),
         };
         small.text_in(Face::Eight, canvas, x, r.y + 19, &fit(pen, Face::Eight, &what, w - dw - 8), ink);
     }
@@ -139,9 +141,6 @@ impl SaveList {
         }
         for (n, row) in self.rows.iter().enumerate().skip(self.top).take(self.page()) {
             let r = row_box(self.mode, n - self.top);
-            if self.ask.is_some() && under_ask(r) {
-                continue;
-            }
             let lit = self.selected == Some(n);
             if lit {
                 canvas.fill_rect(r.x, r.y, r.w, r.h, font::TEXT);
@@ -150,7 +149,7 @@ impl SaveList {
             self.draw_row(canvas, pen, r, row, if lit { font::DISABLED } else { font::TEXT }, bin);
         }
         if self.max_top() > 0 {
-            let down = |i| usize::from(self.ask.is_none() && self.press.is_pressed(i));
+            let down = |i| usize::from(self.press.is_pressed(i));
             self.widget(ctx, canvas, up_box(self.mode), system::SCROLL_UP + down(2));
             self.widget(ctx, canvas, down_box(), system::SCROLL_DOWN + down(3));
             let (r, g) = (rail_box(self.mode), grip_box(self.mode, self.top, self.rows.len()));
@@ -166,7 +165,8 @@ impl SaveList {
             None => &self.here,
         };
         let wide = SIDE_R - SIDE_X;
-        let mut y = SIDE_NAME_Y;
+        let fight = if let Facts::Known(k) = facts { k.fight.as_ref() } else { None };
+        let mut y = name_y(if fight.is_some() { OVERVIEW_SIDE as i32 } else { chrome::MINIMAP_DIM });
         if let Some(r) = row {
             // The list cuts a long name; here it is whole. `Ui_DrawText` (`0x00402637`) shows `_` as a space.
             for line in pen.wrap(&r.entry.name.replace('_', " "), wide).iter().take(NAME_LINES) {
@@ -178,12 +178,18 @@ impl SaveList {
         let mut lines = match facts {
             Facts::Unread => return,
             Facts::Known(k) => {
-                if !k.skirmish {
-                    draw_map(canvas, pen, k);
+                match fight {
+                    Some(f) => draw_fight(canvas, pen, f, k.people > 0),
+                    None => draw_map(canvas, pen, k),
+                }
+                if let Some(h) = k.headline() {
+                    art::swords(canvas, SIDE_X, y + 1, font::TEXT);
+                    pen.body(canvas, SIDE_X + art::SWORDS_W + 6, y, &h, font::TEXT);
+                    y += NAME_STEP + FACTS_GAP;
                 }
                 k.lines()
             }
-            Facts::Bad(why) => vec!["Cannot be loaded".into(), why.text()],
+            Facts::Bad(why) => vec![why.text()],
         };
         if row.is_some_and(|r| r.entry.original) {
             lines.push("Original Lords 2 save".into());
@@ -192,8 +198,11 @@ impl SaveList {
             let t = when::text(r.saved, self.now);
             lines.push(format!("Saved {}", t.replace("Today", "today").replace("Yesterday", "yesterday")));
         }
-        for (i, line) in lines.iter().enumerate() {
-            pen.flat().text_in(Face::Eight, canvas, SIDE_X, y + FACT_STEP * i as i32, &fit(pen, Face::Eight, line, wide), font::TEXT);
+        let bad = matches!(facts, Facts::Bad(_));
+        for line in lines.iter().flat_map(|l| if bad { pen.wrap_in(Face::Eight, l, wide) } else { vec![l.clone()] }) {
+            let room = if y + FACT_STEP > YES.y { YES.x - SIDE_X - 8 } else { wide };
+            pen.flat().text_in(Face::Eight, canvas, SIDE_X, y, &fit(pen, Face::Eight, &line, room), font::TEXT);
+            y += FACT_STEP;
         }
     }
 
@@ -213,14 +222,53 @@ fn draw_map(canvas: &mut Canvas, pen: &Pen, k: &Known) {
     let Some(m) = &k.minimap else { return };
     let tint = |c: u8| k.tint(k.owner.get(c as usize).copied().unwrap_or(0));
     chrome::draw_minimap_at(canvas, m, MAP, 0, &MinimapTint::Owner(&tint));
-    for (i, l) in k.lords.iter().enumerate() {
-        let (x, y) = (KEY.0, KEY.1 + KEY_STEP * i as i32);
-        canvas.fill_rect(x, y, 11, 11, chrome::MINIMAP_REALM_RAMP[l.colour as usize][1]);
-        pen.outline(canvas, x, y, 11, 11, font::TEXT);
+    let small = pen.flat();
+    let mut y = KEY.1;
+    let mut group = None;
+    // C257: a network game's people first, each kind under its own word.
+    for l in k.lords.iter().filter(|l| l.person).chain(k.lords.iter().filter(|l| !l.person)) {
+        if k.people > 0 && group.replace(l.person) != Some(l.person) {
+            y += if y > KEY.1 { FACTS_GAP } else { 0 };
+            small.text_in(Face::Eight, canvas, KEY.0, y, if l.person { PLAYERS } else { COMPUTER }, font::TEXT);
+            y += KEY_HEAD;
+        }
+        swatch(canvas, pen, KEY.0, y, chrome::MINIMAP_REALM_RAMP[l.colour as usize][1]);
         let count = l.counties.to_string();
-        let cw = pen.width_in(Face::Eight, &count);
-        let small = pen.flat();
-        small.text_in(Face::Eight, canvas, x + 15, y + 2, &fit(pen, Face::Eight, &l.name, SIDE_R - x - 15 - cw - 6), font::TEXT);
+        let (x, cw) = (KEY.0 + 15, pen.width_in(Face::Eight, &count));
+        small.text_in(Face::Eight, canvas, x, y + 2, &fit(pen, Face::Eight, &l.name, SIDE_R - x - cw - 6), font::TEXT);
         small.text_in(Face::Eight, canvas, SIDE_R - cw, y + 2, &count, font::TEXT);
+        y += KEY_STEP;
+    }
+}
+
+fn swatch(canvas: &mut Canvas, pen: &Pen, x: i32, y: i32, index: u8) {
+    canvas.fill_rect(x, y, 11, 11, index);
+    pen.outline(canvas, x, y, 11, 11, font::TEXT);
+}
+
+fn draw_fight(canvas: &mut Canvas, pen: &Pen, f: &Fight, network: bool) {
+    let side = OVERVIEW_SIDE as i32;
+    if let Some(p) = &f.picture {
+        canvas.blit_raster(&p.pixels, OVERVIEW_SIDE, MAP.0, MAP.1, 1);
+        pen.outline(canvas, MAP.0, MAP.1, side, side, font::TEXT);
+    }
+    let small = pen.flat();
+    let (x, mut y) = (FIELD_KEY_X + 15, KEY.1);
+    for (i, s) in f.sides.iter().enumerate() {
+        if i > 0 {
+            small.text_in(Face::Eight, canvas, x, y, "against", font::TEXT);
+            y += KEY_STEP + FACTS_GAP;
+        }
+        if f.picture.is_some() {
+            swatch(canvas, pen, FIELD_KEY_X, y, s.dot);
+        }
+        small.text_in(Face::Eight, canvas, x, y + 2, &fit(pen, Face::Eight, &s.name, SIDE_R - x), font::TEXT);
+        y += FACT_STEP + 2;
+        if let Some(person) = s.person.filter(|_| network) {
+            small.text_in(Face::Eight, canvas, x, y, if person { "player" } else { "computer" }, font::TEXT);
+            y += FACT_STEP;
+        }
+        small.text_in(Face::Eight, canvas, x, y, &if s.men == 1 { "1 man".into() } else { format!("{} men", s.men) }, font::TEXT);
+        y += KEY_STEP + FACTS_GAP;
     }
 }

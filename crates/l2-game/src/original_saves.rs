@@ -56,7 +56,6 @@ impl Originals {
         let save = Save::with_layout(layout, bytes).map_err(|e| refused(e.into()))?;
         let mut game = scenario::from_save(&save, tables).map_err(refused)?;
         crate::save::resume(&mut game);
-        crate::saves::alone(&mut game);
         // The original has no such switches, so these are the ones a new game would take (C315).
         game.kingdom.options.quirks = fixes;
         if let Some(b) = game.battle.as_mut() {
