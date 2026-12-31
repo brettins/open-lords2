@@ -107,9 +107,10 @@ fn the_man_met_takes_no_ordinary_blow_until_his_recovery_is_worn_down() {
     assert_eq!(taken(&r), heavy + blow);
 }
 
-/// `meleeRecovery` is a signed byte (`0x00494E34`, `0x00494C70`) [V] #586. Ablation: `saturating_add` in `step_recovery`.
+/// `meleeRecovery` is a signed byte (`0x00494E34`, `0x00494C70`) [V] #586. B345; `[D]` a mod's larger
+/// interval is counted whole. Ablations: `sum` for `sum as i8`, and `true` for `fits`, in `step_recovery`.
 #[test]
-fn a_recovery_counter_past_127_wraps_and_lets_every_blow_in() {
+fn a_recovery_counter_wraps_at_127_unless_a_mod_asks_for_more() {
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Peasants, 1)], &[(Troop::Pikemen, 1)]);
     let (a, b) = (r.fighters[of(&r, Troop::Peasants)].sim, r.fighters[of(&r, Troop::Pikemen)].sim);
     r.sim.figures[b].recovery_counter = 120;
@@ -118,4 +119,10 @@ fn a_recovery_counter_past_127_wraps_and_lets_every_blow_in() {
     r.sim.figures[b].recovery_counter = -128;
     r.sim.duel(a);
     assert_eq!(r.sim.figures[b].recovery_counter, 127);
+
+    r.sim.figures[b].stats.recovery = 256;
+    r.sim.figures[b].recovery_counter = 0;
+    r.sim.figures[b].state = State::Idle;
+    r.sim.engage(a, b);
+    assert_eq!(r.sim.figures[b].recovery_counter, 256);
 }

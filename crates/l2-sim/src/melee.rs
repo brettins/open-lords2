@@ -38,12 +38,15 @@ pub fn engage(figs: &mut [Figure], a: usize, b: usize) {
 
 /// Melee_ResetRecovery 0x00494DF9 00490000.c:1889: added to what is left, not set [V].
 fn reset_recovery(f: &mut Figure) {
-    step_recovery(f, f.stats().recovery as i8);
+    step_recovery(f, f.stats().recovery as i32);
 }
 
-/// `meleeRecovery` `+0x17B` is a signed byte and wraps: `mov BYTE PTR` at 0x00494E34 and 0x00494C70, `movsx` at 0x004949D6 [V].
-fn step_recovery(f: &mut Figure, by: i8) {
-    f.recovery_counter = i32::from((f.recovery_counter as i8).wrapping_add(by));
+/// `meleeRecovery` `+0x17B` is a signed byte and wraps: `mov BYTE PTR` at 0x00494E34 and 0x00494C70, `movsx` at 0x004949D6 [V] B345.
+/// [D] ours: a mod's `recovery` too large for that byte is counted whole, or it would be no defence.
+fn step_recovery(f: &mut Figure, by: i32) {
+    let sum = f.recovery_counter.saturating_add(by);
+    let fits = i8::try_from(f.stats().recovery).is_ok();
+    f.recovery_counter = if fits { i32::from(sum as i8) } else { sum };
 }
 
 /// BattleMan_Step's 999 arm 0x0048F1DD 00480000.c:6476-6498: the mover always, the one stepped at

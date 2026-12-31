@@ -13909,9 +13909,9 @@ Tests: `runner/orders/tests_beside.rs`, `engagement/session_tests.rs`, `tests/sa
 
 **C380 — A soldier just attacked waits out his recovery interval before an ordinary blow lands (#586).**
 When a man takes on an enemy not already in a duel, `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6498`) calls `Melee_ResetRecovery` (`0x00494DF9`), which adds that enemy's recovery interval, 6 to 30 ticks by troop, to that enemy's recovery counter `[V]`. `Melee_Tick` (`0x00494908`, `00490000.c:1796`) lands an ordinary blow on him only with the counter below 1; a heavy blow (`:1829`) does not wait `[V]`. Ours left the counter alone, so the first ordinary blow landed at once.
-The counter (`+0x17B`) is a signed byte `[V]`: a pikeman met five times with hardly a blow between wraps below 0, and then takes an ordinary blow on each of his ticks until it is above 0 again. `step_recovery` wraps too.
+The counter (`+0x17B`) is a signed byte `[V]`: a pikeman met five times with hardly a blow between wraps below 0, and then takes an ordinary blow on each of his ticks until it is above 0 again. `step_recovery` wraps too (B345), except that a mod's interval above 127 is counted whole `[D]`.
 `engage` also reset his exchange count. In the original a man's count is reset when he attacks (`00480000.c:6488`), when his turn to attack comes (`:1837`) and when a duel against a man fighting another runs out (`:1841`), and it is read only while he attacks `[V]`; the extra reset is gone.
-Measured before and after, on top of C377. Computer sieges, 360 over C377's six rows: 344 and 343 castles taken. A player's army at the flag, 180: 176 and 176. Open field at season 0, 100 a row: a player's mixed army against the computer's won 1 and 2; the computer's foot against a player's archers won 100 and 100.
+Measured before and after, on top of C377. Computer sieges, 360 over C377's six rows: 344 and 343 castles taken. A player's army at the flag, 180: 176 and 176. Open field at season 0, 100 a row: a player's mixed army against the computer's won 1 and 2; the computer's foot against a player's archers won 100 and 100. Run again with the wrap in: the same counts.
 Tests: `runner/orders/tests_beside.rs`, ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**

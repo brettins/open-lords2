@@ -1,10 +1,12 @@
-{ "reviewed": "d8953d27fbeb7fce91ecbfb4503a7c94c5fcd215",
+{ "reviewed": "5c65157b99e986b7c27efce8be4feaf9e0f34779",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-sim/src/melee.rs", "line": 34, "address": "0x0048F1DD", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/melee.rs", "line": 36, "address": "0x0048F1DD", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 41, "address": "0x00494DF9", "verdict": "mismatch", "note": "the counter +0x17B is a signed byte and wraps past 127; ours is i32. Same below that: five or more meetings with little wear between" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 47, "address": "0x0048F1DD", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 89, "address": "0x00494908", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/melee.rs", "line": 123, "address": "0x00494908", "verdict": "match", "note": "" }
+    { "file": "crates/l2-sim/src/melee.rs", "line": 41, "address": "0x00494DF9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 46, "address": "0x00494E34", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 52, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 94, "address": "0x00494908", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 121, "address": "0x00494C70", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/melee.rs", "line": 128, "address": "0x00494908", "verdict": "match", "note": "" }
   ] }
