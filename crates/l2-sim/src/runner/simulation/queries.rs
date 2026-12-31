@@ -21,6 +21,16 @@ impl BattleRunner {
         for u in 1..=MAX_UNITS {
             if self.units.get(u).is_live() && self.units.get(u).side == side {
                 self.units.get_mut(u).human = human;
+                if !human {
+                    // Else `modern_sweep` gives the departed player's queued orders over the computer's.
+                    self.modern.modes[u] = Default::default();
+                }
+            }
+        }
+        // C383's cell follows who attacks. 13: our stand-in castle, or a siege saved before C383, which keeps its cells.
+        if side == SIDE_B && self.ai_field.castle_index != 13 {
+            if let Some(cell) = crate::castle::keep_objective(&self.field, human) {
+                self.ai_field.castle_objective[0] = cell;
             }
         }
         for f in self.fighters.iter().filter(|f| f.side == side) {

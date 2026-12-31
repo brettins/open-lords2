@@ -205,6 +205,20 @@ fn men_whose_chase_is_over_take_the_queued_order() {
     assert_eq!(r.units.get(mine).target_y, 46);
 }
 
+/// C388: orders a player queued before leaving are not given to the computer's men. `[D]` ours.
+/// Ablation: `modern.modes[u] = Default::default()` in `set_commander`.
+#[test]
+fn a_departed_players_queued_orders_are_dropped() {
+    let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 1)]);
+    let mine = unit_of_troop(&r, Troop::Swordsmen);
+    put(&mut r, mine, 20, 40);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (26, 40), None, false);
+    r.command(ME, &men(&r, &[mine]), Verb::Move, (26, 46), None, true);
+    assert_eq!(r.modern.mode(mine).queue.len(), 1);
+    r.set_commander(r.units.get(mine).side, false);
+    assert!(r.modern.mode(mine).queue.is_empty());
+}
+
 /// `[I]` ours, #497: a man whose chase is over is sent at the flag. Ablation: `State::Standing` out of `keep_men_on_the_flag`.
 #[test]
 fn a_man_whose_chase_is_over_is_sent_at_the_flag() {
