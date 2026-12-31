@@ -1,4 +1,4 @@
-{ "reviewed": "6304e95828e5cc5217ce8b9425649761f6fa92e6",
+{ "reviewed": "a65e0fd1184b582acd5645fab509dc3c17effc5a",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-sim/src/ai/world/methods/moves.rs", "line": 181, "address": "0x0048C8AF", "verdict": "departure", "note": "C376: 00480000.c:5109 tests owner and unit only, so a body in state 2 is charged too; ours tests is_alive. Living men match. No label beside the line." },
@@ -14,6 +14,7 @@
     { "file": "crates/l2-sim/src/runner/modern.rs", "line": 426, "address": "0x0048C974", "verdict": "departure", "note": "C376 [I]: Modern only, a bowman at an engine goes on while the others shoot. No address beside the line." },
     { "file": "crates/l2-sim/src/runner/modern.rs", "line": 439, "address": "0x0048C8AF", "verdict": "departure", "note": "C376 [I]: Modern only, a repeated charge leaves men at an engine." },
     { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 181, "address": "0x004831D8", "verdict": "departure", "note": "C379 [I]: 00480000.c:1401 writes state 8 for every man whose opponent is gone; with B340 fixed, a Modern man of a unit not charging whose engine is destroyed is sent back to his unit (rejoin). All others match." },
-    { "file": "crates/l2-sim/src/runner/modern_engines.rs", "line": 30, "address": "0x00489798", "verdict": "departure", "note": "C379 [I]: the same ring search (0048A38E) and send (00489B8D), for one man; the original places the whole unit and its claimed cells are that pass's, ours are the comrades' stored targets." },
+    { "file": "crates/l2-sim/src/runner/orders/slots.rs", "line": 59, "address": "0x0048970E", "verdict": "departure", "note": "C379 [I]: one man, not the whole unit: the formation if clear (00489F9D), else the search, as BattleUnit_Reform; he takes the nearest slot no comrade is sent to, where the original gives each slot its nearest man. No tower arm (:3714): no engine of ours attacks one." },
+    { "file": "crates/l2-sim/src/runner/orders/slots.rs", "line": 64, "address": "0x00489798", "verdict": "departure", "note": "C379 [I]: the same ring search (0048A38E, 0048A672) for one man; the claimed cells are the comrades' stored targets, the original's are that pass's." },
     { "file": "crates/l2-sim/src/runner/simulation/stepping.rs", "line": 35, "address": "0x00489401", "verdict": "departure", "note": "C376 [I]: Modern only, the 500-frame reform leaves men at an engine. No address beside the line." }
   ] }
