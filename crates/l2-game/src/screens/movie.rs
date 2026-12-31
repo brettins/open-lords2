@@ -233,7 +233,7 @@ impl Screen for MovieScreen {
         let State::Playing(player) = &self.state else { return };
         let (w, _) = player.decoder().size();
         let (x, y) = self.film.at();
-        let mode = rows(player.decoder().y_scale(), ctx.game.prefs.video_scanlines);
+        let mode = rows(player.decoder().y_scale());
         canvas.blit_raster(&player.decoder().display_as(mode), w, x, y, 1);
         for (line, at) in player.subtitles.lines.iter().zip(SUBTITLE_Y) {
             if let Some(i) = line {
@@ -245,11 +245,11 @@ impl Screen for MovieScreen {
 }
 
 /// `_SmackToBuffer@28` (`0x403AF0`) writes a `0x02` film's even rows only, over the
-/// black `FUN_004B1867` left: [`YScale::Interlace`]. [D] #163, C299: ours writes each
-/// row twice unless `Prefs::video_scanlines`, the writers at `0x0040B24C`.
-pub fn rows(header: YScale, scanlines: bool) -> YScale {
+/// black `FUN_004B1867` left: [`YScale::Interlace`]. [D] #163, C414: ours writes each
+/// row twice, as the writers at `0x0040B24C` do.
+pub fn rows(header: YScale) -> YScale {
     match header {
-        YScale::Interlace if !scanlines => YScale::Double,
+        YScale::Interlace => YScale::Double,
         y => y,
     }
 }
