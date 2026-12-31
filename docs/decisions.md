@@ -13199,25 +13199,21 @@ Our three copies (the levy's, the merchant's, the split's) already walked it tha
 Left: `Unit_Spawn` (`0x0046E1B0`) refuses a tile with any of `flags & 0xFC` `[V]`, and of our spawns only `create_army` tests it (C47). No road tile on the 44 shipped maps (13,431 of them) carries such a bit when the map loads `[V]`, so only a custom map could show it `[I]`.
 Tests: `free_tile::tests`, `land/tests/fertility_tests.rs`, each ablated.
 
-**C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
+**C299 — The three scaled films fill their dark rows.** C414 removed the option to bring them back.
 #163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and
 the files look as if they hold the whole picture. They do not: `Intro.smk` (560 × 144),
 `Credits.smk` (640 × 240) and `LOM.SMK` (500 × 144) carry header flags `0x02` and half the rows
 they are shown over; the other 42 films carry `0` and no scanlines (`node tools/media/smkinfo.js`,
 `[V]`). `Smackw32.dll`'s `_SmackToBuffer@28` (`0x403AF0`) doubles the pitch for `0x02` and keeps
 the one-row block writers, so the odd rows stay the black the game cleared (`docs/formats/smk.md`
-*Y-scaling*, `[V]`). Ours reproduced that. **Now each stored row is written twice by default**
+*Y-scaling*, `[V]`). Ours reproduced that. **Now each stored row is written twice**
 (`screens::movie::rows`, `l2_smk::Decoder::display_as`), `[D]`: the maintainer asked for the full
-picture by default. Repeat, not blend: it is what the DLL's own other scaling bit does (`0x20`,
+picture. Repeat, not blend: it is what the DLL's own other scaling bit does (`0x20`,
 the writers at `0x0040B24C`), and a film is palette-indexed, so a row between two rows has no
-index to be without building a nearest-colour table per palette change. *Video scanlines*
-(`Prefs::video_scanlines`, `VideoScanlines=`, `ours/opt-video-scanlines`) is the third row of ours
-on Display, Off by default; On is the original's picture, for the Classic preset (#133) to set.
+index to be without building a nearest-colour table per palette change.
 Timing and sound are untouched: `Player::tick` and the track never see the row mode. Tests:
 `movies/playback/input_and_drawing.rs`, `options/widget_tests/ours_rows_tests.rs`,
 `l2-smk/src/tests/decoding.rs`.
-Display's box now ends near y 446 of 480 (UX review): one more row of ours fits, a sixth does not;
-the next display enhancement goes behind a fold or into the presets (#133).
 
 **C300 — The battlefield widens either side of the original window; its panel keeps the right edge.**
 Issue #85, split from #55 (C282). The battlefield is `Frame::Wide`, as the map: its 640 at the
@@ -13270,9 +13266,8 @@ Presentation only: out of the digest and the save, as C300's `wide`. At 32 pixel
 Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
 Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
 battle screen itself.
-*Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
-reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
-setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
+*Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page. C414 took *Video scanlines*
+out, which leaves three. A fourth puts the box at y 480 and OK at y 432 (UX review of the main merge); never a fifth.
 
 **C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
 `Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).
@@ -13514,8 +13509,7 @@ pointer at a frame edge does not scroll (`Map_ScrollStep`): a drag sends no comm
 `cam` are per seat, out of the digest and the save (`docs/netcode.md`).
 **The switch**: `Prefs::minimap_view`, `MinimapView=` in `prefs.ini`. Unset, it is on with Modern
 battle controls and off with Classic, so a Classic seat's panel is the original's; a press on the
-row makes it the player's own choice from then on. Display was full (C291), so its fourth row of
-ours is now the button *Battlefield view*, which opens a page of ours over Display's own box: *Zoom out (Z)*
+row makes it the player's own choice from then on. Display was full (C291), so a row of ours became the button *Battlefield view*, which opens a page of ours over Display's own box: *Zoom out (Z)*
 (C291's row, moved) and *Minimap box, drag*. The presets (#133) own it: Enhanced on, Classic off.
 **Left out: the campaign minimap.** Its raster is a drawn picture and no projection of the tile
 plane was found that places a view on it `[I]`: the original needs none, since `Minimap_Click` goes
@@ -13764,9 +13758,9 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | row | Classic | Enhanced |
 |---|---|---|
 | Wide screen (C282) | No | Yes |
+| Save screen as a list (C410) | No | Yes |
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
-| Video scanlines (C299) | On | Off |
 | Battle controls (C272) | Classic | Modern |
 | The original's bugs (`bugs.md` §6) | all kept | fixed, bar the entries named below |
 
@@ -13814,11 +13808,31 @@ question can be answered, so `ExperienceAsked=` records the answer; a file witho
 an install from before the question and is not asked (`prefs::decode`). `tools/run/agent.sh start`
 sets `LORDS2_FIRST_START=skip` unless given `--first-start`, so a scripted run in a new sandbox
 still opens on the intro.
-**Left alone.** The cards' pictures are two grey diagrams of the frame, not views of the
-player's own map as the issue sketched. Under Xvfb a full-screen window keeps its opening
+**Left alone.** Under Xvfb a full-screen window keeps its opening
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
+
+**C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
+The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
+line up with its first letter. All `[D]`:
+* **The pictures are the battle screen itself.** `screens/experience_preview.rs` stages one small battle, both sides charging, in a `Game` of its own, draws
+  `BattlefieldScreen` over it with each choice's settings, at 640 x 480 for Classic and 852 x 480 for Enhanced, and shows it at a
+  quarter of its size. The art is the player's install's, matched to the closest colours of the palette on the screen. No battle art, no picture.
+  Its overview is stepped first, so Classic shows the original's chequered view outline (#516) and Enhanced our white box.
+* **The outline** is 3 pixels of `font::TEXT` round the whole card in use, or round the lit one ahead of the intro. The card under the
+  pointer gets 1 pixel. Neither outline is red (`font::HIGHLIGHT`). "In use" stays, so the mark is not an outline alone.
+* **The words are embossed**, in the heading's shadow pair (`pens_over`); flat text was hard to read on the stone.
+* **Only the title and the names are blackletter.** The lines, "In use" and the foot are in `Fntl2_9.pl8`, the county panel's face: `Fnt_8.pl8` is plainer
+  but too thin at 8 pixels, and doubled it is wider than a card.
+* **One baseline.** `lobby::draw::storybook` put the rest of a word on the bottom of its first letter's frame, and `Fntl2_22`'s
+  capitals are not equally deep: "nhanced" stood lower than "lassic". It now uses the two faces' baseline rows, 18 and 12 (C259).
+  The network lobby's headings and big buttons are drawn by the same function and move with it.
+* **Films never have scan lines.** C299 filled the dark rows and kept the original's look as *Video scanlines* in Display, and C315 had
+  Classic turn it on. The maintainer wants scan lines in neither choice. The option, its `VideoScanlines=` key and its line on the cards are removed; an older `prefs.ini` that
+  has the key loads, and the key is ignored.
+`menubar::draw_titles` now takes the frame's left edge from the canvas it draws on, not from the window, so a battle drawn at another width has its menu at the left.
+Tests: `tests/options/experience_cards.rs`, `ours_rows_tests.rs`, `movies/playback/input_and_drawing.rs`, each with its ablation.
 
 **C314 — A wide map picks its county from the original's 8 by 30 window. Ours (#343).**
 `Map_DrawFrame` (`0x004050F6`) reselects the county with the most tiles in the lattice it draws,
@@ -14090,6 +14104,44 @@ The same lists are read from the last `v*` tag, and a bug whose switch differs t
 The pictures are pixel art drawn by `tools/site/art/` during the build, so `*.png` stays ignored and the source of each picture is in the tree.
 B68 (a rule of the game), the three withdrawn entries and N2, N10 and N14 (second filings) are not listed.
 Tests: `tools/site/site.test.js`.
+
+**C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
+`Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
+columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic
+off; Options ▸ Display is full, so it is a line on the preset cards) puts `screens/saveload/list` in
+their place: a save a row, the newest first, with map, turn and date; beside it the minimap, each
+lord's counties, and the player's crowns.
+The front end (`FUN_0041EF42` calls `FUN_004148E4(5)`) and the lobby's
+*Continue a saved game* are stone and headed 40/5, *"Loading a game."*; screens `0x35` and `0x36`,
+over the map or a battle, are parchment and headed 40/0 and 40/1, *"… a conquest."* `[V]`. Our
+questions use the same noun: *Delete this game?*, *Delete this conquest?*, *Save over this conquest?*
+**Marks.** Colour alone tells the lords apart, as on the side panel's map. The chosen row is inverted. A
+save that cannot be loaded says so and why in one sentence, and has no thumb up.
+**A battle** has crossed swords on its row and, in the county map's place, the field with the men on it,
+as `Overview_DrawRows` (`0x004BC51A`) paints the battle's own overview `[V]`, without its chequered edge `[D]`, turned to the nearest colours of
+the palette the list is shown in; beside it both sides with their men, *The people* (`L2.eng` 99) for one with no lord. A skirmish is the same.
+**A network game** lists its people apart from the computer's lords: a realm in `Game::owners`, or in the
+seats of a game under way, that is still `is_human` and `in_play`; with
+fewer than two such realms it is not listed as a network game.
+**The stone's edge.** `Panels2.pl8`'s border is 12 pixels of bevel, measured from a picture `[I]`, and nothing stands on
+it: the stone is a column and two rows larger than the parchment round the same places.
+**The outline.** `[D]` The question shows its save in the list's own outline.
+**The question** stands alone in the middle of the frame. Its hands stand right of the
+list and it takes no double click, so a quick extra press on a row or its bin answers nothing.
+**Files.** A row is read by the decoder the load itself uses, the rows in view only. A `prefs.ini` from
+before `SaveList=` takes the list unless it says `Experience=Classic`.
+**One press, one answer.** A held widget repeats, and the question's hands are the list's own two at
+another place, so without a release a held thumb up opens *Save over this conquest?* and answers it. `Widget_Test`
+(`0x0040DA1E`) tests the rectangle again before each repeat `[V]`; `[D]` ours lets go of a hand once
+it has fired, and Enter or Escape held on the list is one press. The list lies over the side panel, so it shows none
+of the panel's tips, which `DAT_004D6FB8` gives `0x35` and `0x36` `[V]`.
+Tests: `saveload/list/tests.rs`, `list/screen_tests.rs`, `list/facts_tests.rs`, `list/when.rs`, `text/select.rs`, each with its ablation.
+
+**C411 — Classic's save box cuts a long name to its column. Ours (#310).**
+`Edit_Begin(&DAT_004EA130, 8, 0xA0, 1)` lets the player type eight characters, and the three columns
+are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the box. The name box
+and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
+96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
 
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.

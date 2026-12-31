@@ -225,20 +225,32 @@ pub fn read(name: &str, tables: Tables) -> Result<Game, Error> {
 
 /// [`read_path`], then the save's custom map found among `maps` (#47).
 pub fn read_path_with(path: &Path, tables: Tables, maps: &[crate::game::custom_maps::CustomMap]) -> Result<Game, Error> {
-    let mut game = read_path(path, tables)?;
+    let mut game = read_as_saved(path, tables, maps)?;
+    alone(&mut game);
+    Ok(game)
+}
+
+/// [`read_path_with`], with a network game's players still people: what the save list shows (C410).
+pub fn read_as_saved(path: &Path, tables: Tables, maps: &[crate::game::custom_maps::CustomMap]) -> Result<Game, Error> {
+    let mut game = decoded(path, tables)?;
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
     crate::game::custom_maps::bind(&mut game, maps).map_err(|detail| Error::Load { name, detail })?;
     Ok(game)
 }
 
 pub fn read_path(path: &Path, tables: Tables) -> Result<Game, Error> {
+    let mut game = decoded(path, tables)?;
+    alone(&mut game);
+    Ok(game)
+}
+
+fn decoded(path: &Path, tables: Tables) -> Result<Game, Error> {
     let bytes = std::fs::read(path).map_err(|e| io(path, e))?;
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
     let mut game = save::decode(&bytes, tables).map_err(|detail| Error::Load { name, detail })?;
     // `Save_Read` (`0x004ADFE6`) closes the file and calls `FUN_004976A1` —
     // `004a0000.c:5952-5956`. The blocks are the codec; this is the loader.
     save::resume(&mut game);
-    alone(&mut game);
     Ok(game)
 }
 
@@ -325,11 +337,14 @@ pub fn run_pending(
 }
 
 pub fn remove(name: &str) -> Result<(), Error> {
-    let path = path_for(name)?;
-    match std::fs::remove_file(&path) {
+    remove_path(&path_for(name)?)
+}
+
+pub fn remove_path(path: &Path) -> Result<(), Error> {
+    match std::fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(io(&path, e)),
+        Err(e) => Err(io(path, e)),
     }
 }
 

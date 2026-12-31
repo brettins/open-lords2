@@ -303,6 +303,7 @@ const GESTURES: &[&str] = &[
     "draw",
     "frame",
     "timer",
+    "wheel", // [D] ours alone, C410: App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case.
     "none",
 ];
 

@@ -178,14 +178,12 @@ impl BattlefieldScreen {
 
     fn note_ground(&mut self, ctx: &Ctx) -> bool {
         let was = self.ground;
-        self.ground = l2_view::scene::Ground::for_battle(
-            ctx.game.battle.as_ref().filter(|b| b.is_siege()).map(|b| b.runner.stone_castle()),
-        );
+        self.ground = ground_of(ctx.game.battle.as_deref());
         was != self.ground
     }
 
-    /// `draw` is `Screen_DrawBattlefield`'s pass; else one `Battle_Frame`.
-    fn step_overview(&mut self, ctx: &Ctx, draw: bool) -> bool {
+    /// `None` is `Screen_DrawBattlefield`'s pass (`0x004233F7`); else one `Battle_Frame` (`0x004B99C0`) of a frame so wide.
+    pub(crate) fn step_overview(&mut self, ctx: &Ctx, frame_w: Option<i32>) -> bool {
         let Some(live) = ctx.game.battle.as_ref() else { return false };
         let Some(sheets) =
             ctx.assets.battle.as_ref().and_then(|a| a.ground(self.ground).overview.as_ref())
@@ -193,12 +191,12 @@ impl BattlefieldScreen {
             return false;
         };
         let occupants = overview_occupants(ctx.game, live);
-        if draw {
+        let Some(frame_w) = frame_w else {
             return self.overview.enter(live, &occupants, sheets);
-        }
+        };
         // [D] C307: our own *Minimap box* stands in the outline's place.
         let outlined = !ctx.game.prefs.minimap_view_on();
-        let cam = live.camera_at(ctx.assets.frame_w, ctx.game.battle_zoomed_out());
+        let cam = live.camera_at(frame_w, ctx.game.battle_zoomed_out());
         self.overview.frame(live, &occupants, sheets, cam, outlined);
         true
     }

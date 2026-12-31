@@ -11,13 +11,13 @@ use crate::shell::{self, font, noun, Pen};
 /// army. Both, now: the same hole the court screen had, with the same fix.
 fn side_name(ctx: &Ctx, owner: u8) -> String {
     if owner == 0 {
-        let s = ctx.assets.shell.text(GROUP_OWNERLESS, 0);
-        if !s.is_empty() {
-            return s.trim_matches('"').to_uppercase();
-        }
-        return "THE PEOPLE".into();
+        return ownerless(ctx).to_uppercase();
     }
     super::super::message::lord_name(ctx, owner)
+}
+
+pub(crate) fn ownerless(ctx: &Ctx) -> String {
+    ctx.assets.shell.text_or(GROUP_OWNERLESS, 0, "The people").trim_matches('"').to_string()
 }
 
 fn shield_frame(ctx: &Ctx, owner: u8) -> usize {

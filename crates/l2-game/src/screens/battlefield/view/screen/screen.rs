@@ -244,7 +244,7 @@ impl Screen for BattlefieldScreen {
             Event::Text(_) => Transition::Stay,
             // `[V]` the epilogue reads `g_mouseRightPressed` (`0x004EABE0`) in a battle too (`00420000.c:7702`), and
             // `BattleMap_Click` looks on it. `[D]` with no box open, ours looks on the release, `RightClick` above.
-            Event::RightPress { .. } => Transition::Stay,
+            Event::RightPress { .. } | Event::Wheel(_) => Transition::Stay,
         }
     }
 
@@ -299,7 +299,7 @@ impl Screen for BattlefieldScreen {
         let done = live.over();
         {
             let ctx = Ctx { game: &mut *ctx.game, assets: ctx.assets };
-            self.step_overview(&ctx, false);
+            self.step_overview(&ctx, Some(ctx.assets.frame_w));
         }
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         let raised = live.mode == Mode::Outcome && !self.outcome_seen;
@@ -372,7 +372,7 @@ impl Screen for BattlefieldScreen {
         // `Screen_DrawBattlefield` (`0x004233F7`) opens the screen with
         // `g_mapRedraw = 1; FUN_004bc1d1(0x50);` — the panel is whole before the
         // first frame is presented, even if no frame has run yet.
-        let have_sheets = self.step_overview(ctx, true);
+        let have_sheets = self.step_overview(ctx, None);
         let Some(live) = ctx.game.battle.as_ref() else { return };
         let ink = &ctx.assets.ink;
         let p = Pen::for_screen(ctx);
