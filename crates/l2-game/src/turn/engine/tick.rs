@@ -95,7 +95,7 @@ pub(in crate::turn) fn run_phase_tick(game: &mut Game) {
     if phase == Phase::PlayersTurn {
         let mut granted = game.turn.as_ref().is_some_and(|p| p.granted);
         let mut letters = Vec::new();
-        drive_ai(&mut game.kingdom, &mut granted, &mut letters, &mut ai_sorties);
+        drive_ai(game, &mut granted, &mut letters, &mut ai_sorties);
         if let Some(p) = game.turn.as_mut() {
             p.granted = granted;
         }

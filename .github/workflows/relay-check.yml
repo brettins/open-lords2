@@ -1,0 +1,48 @@
+name: Join codes
+
+# Hourly: does the join-code service give out a code (#14, C409)? The badge in README.md
+# shows the last answer. An outage opens one issue, and the next good answer closes it.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: relay-check
+
+jobs:
+  check:
+    name: join codes
+    if: github.repository == 'brettins/open-lords2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The join-code service is down
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask for a code
+        run: bash tools/relay/check.sh | tee said.txt; exit "${PIPESTATUS[0]}"
+      - name: Say so in an issue
+        if: ${{ !cancelled() }}
+        env:
+          UP: ${{ job.status == 'success' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh api -X GET "repos/$GH_REPO/issues" -f state=open -f creator='github-actions[bot]' -f per_page=100 \
+            --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ "$UP" = true ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "It answers again: $RUN"
+          elif [ -z "$open" ]; then
+            { echo "The hourly check could not get a join code. Games by address still work."
+              echo; echo '```'; cat said.txt; echo '```'; echo
+              echo "$RUN"
+              echo "What to look at: [tools/relay/README.md](https://github.com/$GH_REPO/blob/main/tools/relay/README.md#is-it-up)."
+            } > body.md
+            gh issue create --title "$TITLE" --body-file body.md
+          fi

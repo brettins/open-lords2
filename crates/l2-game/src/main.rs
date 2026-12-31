@@ -10,6 +10,7 @@ mod events;
 mod frame_log;
 mod card;
 mod perf;
+mod perf_box;
 
 mod app;
 mod grab;

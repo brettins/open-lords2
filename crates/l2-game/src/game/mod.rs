@@ -476,6 +476,12 @@ pub struct Game {
     ///
     /// not-encoded: presentation.
     pub worlds: u32,
+    /// `g_battleTrackField`, `g_battleTrackSiege` (`0x00553D28`, `0x00553540`): `Audio`'s, copied here each frame for the
+    /// save. Out of the digest: switching music on in a battle steps that seat's toggle alone. C381
+    /// codec-via: `save/music.rs`.
+    pub battle_music: crate::audio::track::BattleCycle,
+    /// `battle_music` came from a save and `Audio` has not taken it yet. not-encoded: presentation, and one tick of it.
+    pub battle_music_loaded: bool,
     /// **The Battle Master's book** — `DAT_0051FBC0`, `DAT_0051FD00`,
     /// `DAT_0051FD28`, `DAT_0053E9E0`, `DAT_00568988`, `DAT_00568214` and the
     /// last skirmish's two scores. Screens `0x2E` and `0x2F` read it and

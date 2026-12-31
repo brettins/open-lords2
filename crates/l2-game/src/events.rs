@@ -161,6 +161,10 @@ impl ApplicationHandler for App {
                     self.toggle_sharp_text();
                 } else if self.alt && event.logical_key == WinitKey::Named(NamedKey::Enter) {
                     self.toggle_full_screen();
+                } else if translate(&event.logical_key, self.ctrl) == Some(l2_game::input::Key::CtrlChar('F')) {
+                    if !event.repeat {
+                        self.toggle_frame_times();
+                    }
                 } else {
                     if let Some(key) = translate(&event.logical_key, self.ctrl) {
                         let once = self.game.prefs.save_list && self.machine.top_id().is_some_and(|id| !id.takes_repeat(key));
