@@ -4,10 +4,8 @@ use crate::tables::{
     ai_grant_tier, Tables,
 };
 
-/// > `AI_RunTurnStep`'s step-0 prologue calls `Realm_UpdateTotals`
-/// > (`0x0049D1E0`) for **every** realm at the top of phase 4, before any
-/// > handler runs, so the count step 3 reads is this turn's. See
-/// > `l2_game::turn::step_zero`.
+/// `Realm_UpdateTotals` (`0x0049D1E0`) runs at each living realm's step 0, one round before any
+/// realm's step 3, so the count step 3 reads is this turn's [V].
 pub fn grant_resources(
     t: &Tables,
     counties: &mut [County],
