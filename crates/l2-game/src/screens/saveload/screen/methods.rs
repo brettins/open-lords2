@@ -58,7 +58,11 @@ impl SaveLoadScreen {
     /// C410: the list this box is drawn as, or `None` for `Screen_SaveLoad`'s own.
     pub fn list(&mut self, ctx: &Ctx) -> Option<&mut SaveList> {
         if ctx.game.prefs.save_list && self.list.is_none() {
-            let place = if self.is_front_end() || self.resume { Place::Menu } else { Place::Game };
+            let place = match (self.is_front_end(), self.resume) {
+                (true, _) => Place::Menu,
+                (_, true) => Place::Lobby,
+                _ => Place::Game,
+            };
             self.list = Some(SaveList::open(self.mode, place, &self.entries, ctx));
         }
         self.list.as_mut().filter(|_| ctx.game.prefs.save_list)

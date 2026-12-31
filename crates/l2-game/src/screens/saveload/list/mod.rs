@@ -13,13 +13,14 @@ mod screen_tests;
 #[cfg(test)]
 mod tests;
 
-pub use facts::{Facts, Known, Lord, Why};
+pub use facts::{Facts, Fight, Known, Lord, Side, Why, COMPUTER, PLAYERS};
 pub use layout::*;
 
 use super::Mode;
 use crate::press::Press;
 use crate::saves::Entry;
 use crate::screen::Ctx;
+use crate::screens::setup::SetupPage;
 use crate::text::{Kind, TextField};
 
 /// Where the list is open: it picks the heading and parchment or stone.
@@ -27,8 +28,10 @@ use crate::text::{Kind, TextField};
 pub enum Place {
     /// `g_screenId` `0x35` and `0x36`.
     Game,
-    /// Setup page 3, `FUN_004148E4(5)`, and the lobby's *Continue a saved game* (C263).
+    /// Setup page 3, `FUN_004148E4(5)`.
     Menu,
+    /// The lobby's *Continue a saved game* (C263).
+    Lobby,
 }
 
 pub struct Row {
@@ -56,8 +59,26 @@ impl Place {
     pub fn shadow(self) -> (u8, u8) {
         match self {
             Place::Game => crate::shell::font::SHADOW,
-            Place::Menu => crate::shell::font::SHADOW_GATEWAY,
+            Place::Menu | Place::Lobby => crate::shell::font::SHADOW_GATEWAY,
         }
+    }
+
+    pub fn window(self) -> (i32, i32, i32, i32) {
+        if self == Place::Game { BOX } else { STONE }
+    }
+
+    /// [`crate::screen::Machine::shown_palette`]'s, for the screen under the list. #127: a seat on neither side of a
+    /// network battle stays on its map.
+    fn palette<'a>(self, ctx: &Ctx<'a>) -> &'a l2_formats::Palette {
+        let assets: &'a crate::game::Assets = ctx.assets;
+        let fighting = crate::command::concerns(ctx.game, crate::command::battle_sides(ctx.game));
+        let name = match (self, ctx.game.battle.as_deref().filter(|_| fighting)) {
+            (Place::Menu, _) => Some(SetupPage::Load.palette()),
+            (Place::Lobby, _) => Some(SetupPage::Custom.palette()),
+            (Place::Game, Some(live)) => Some(crate::screens::battlefield::ground_of(Some(live)).palette()),
+            (Place::Game, None) => None,
+        };
+        name.and_then(|n| assets.shell.palette(n)).unwrap_or(&assets.palette)
     }
 }
 
@@ -98,7 +119,7 @@ impl SaveList {
         let mut rows: Vec<Row> =
             entries.iter().map(|e| Row { entry: e.clone(), saved: when::saved(&e.path), facts: Facts::Unread }).collect();
         rows.sort_by(|a, b| b.saved.cmp(&a.saved).then_with(|| a.entry.name.cmp(&b.entry.name)));
-        let here = if mode == Mode::Save { Facts::Known(Box::new(Known::of(ctx))) } else { Facts::Unread };
+        let here = if mode == Mode::Save { Facts::Known(Box::new(Known::of(ctx, place.palette(ctx)))) } else { Facts::Unread };
         let mut name = TextField::begin("", crate::saves::MAX_NAME, NAME_PIXELS, Kind::Filename);
         if let Facts::Known(k) = &here {
             name.seed_selected(&suggest(k, &rows));
@@ -155,7 +176,7 @@ impl SaveList {
         let shown = self.top..(self.top + self.page()).min(self.rows.len());
         for i in shown.chain(self.selected) {
             let Some(row) = self.rows.get_mut(i).filter(|r| matches!(r.facts, Facts::Unread)) else { continue };
-            row.facts = Facts::read(&row.entry.path, ctx);
+            row.facts = Facts::read(&row.entry.path, ctx, self.place.palette(ctx));
         }
     }
 
@@ -230,7 +251,7 @@ impl SaveList {
 
 /// The name a new save opens with: map, season and year, and a number when that is taken.
 pub(super) fn suggest(k: &Known, rows: &[Row]) -> String {
-    let base = match k.skirmish {
+    let base = match k.skirmish() {
         true => "skirmish".to_string(),
         false => format!("{} {} {}", k.map, k.season, k.year),
     };

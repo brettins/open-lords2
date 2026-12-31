@@ -1,13 +1,16 @@
-//! C410: what a row and the side beside the list say about a save, read by the loader the
-//! load itself uses ([`crate::saves::read_path_with`]).
+//! C410: what a row and the side beside the list say about a save, read by the decoder the
+//! load itself uses ([`crate::saves::read_as_saved`]).
 
 use std::path::Path;
 
 use crate::save::LoadError;
 use crate::saves;
 use crate::screen::Ctx;
-use crate::screens::{map, message};
+use crate::screens::battle::ownerless;
+use crate::screens::{battlefield, map, message};
+use l2_formats::Palette;
 use l2_view::chrome::Minimap;
+use l2_view::Canvas;
 
 pub enum Facts {
     Unread,
@@ -27,20 +30,51 @@ pub enum Why {
 impl Why {
     pub fn text(&self) -> String {
         match self {
-            Why::Older => "From an older version".into(),
-            Why::Newer => "From a newer version".into(),
-            Why::NeedsMap(m) => format!("Needs the map {m}"),
-            Why::Damaged => "Damaged file".into(),
+            Why::Older => refused("from an older version"),
+            Why::Newer => refused("from a newer version"),
+            Why::NeedsMap(m) => refused(&format!("needs the map {m}")),
+            Why::Damaged => self.row_text(),
         }
     }
+
+    pub fn row_text(&self) -> String {
+        refused(match self {
+            Why::Older => "older version",
+            Why::Newer => "newer version",
+            Why::NeedsMap(_) => "missing map",
+            Why::Damaged => "damaged file",
+        })
+    }
+}
+
+fn refused(why: &str) -> String {
+    format!("Cannot be loaded: {why}")
 }
 
 pub struct Lord {
     pub name: String,
     pub realm: u8,
-    /// The row of [`chrome::MINIMAP_REALM_RAMP`] its counties are drawn in.
+    /// The row of `chrome::MINIMAP_REALM_RAMP` its counties are drawn in.
     pub colour: u8,
     pub counties: usize,
+    pub person: bool,
+}
+
+pub struct Side {
+    pub name: String,
+    /// The palette index of its men's dots, in the shown palette.
+    pub dot: u8,
+    pub men: u32,
+    /// `None` is `levy::OWNERLESS`.
+    pub person: Option<bool>,
+}
+
+pub struct Fight {
+    /// `None` is a skirmish.
+    pub county: Option<String>,
+    pub sides: Vec<Side>,
+    /// [`battlefield::field_picture`] in the shown palette.
+    pub picture: Option<Canvas>,
 }
 
 pub struct Known {
@@ -49,10 +83,7 @@ pub struct Known {
     pub year: i32,
     pub crowns: i32,
     pub counties: usize,
-    pub skirmish: bool,
-    /// The county of the battle the save was made in.
-    pub battle: Option<String>,
-    /// C257: how many people played it, from `Game::owners`; 0 for a single player game.
+    pub fight: Option<Fight>,
     pub people: usize,
     /// The player's own realm first.
     pub lords: Vec<Lord>,
@@ -61,9 +92,9 @@ pub struct Known {
 }
 
 impl Facts {
-    pub fn read(path: &Path, ctx: &Ctx) -> Facts {
-        match saves::read_path_with(path, ctx.game.kingdom.tables, ctx.assets.custom_maps()) {
-            Ok(mut game) => Facts::Known(Box::new(Known::of(&Ctx { game: &mut game, assets: ctx.assets }))),
+    pub fn read(path: &Path, ctx: &Ctx, shown: &Palette) -> Facts {
+        match saves::read_as_saved(path, ctx.game.kingdom.tables, ctx.assets.custom_maps()) {
+            Ok(mut game) => Facts::Known(Box::new(Known::of(&Ctx { game: &mut game, assets: ctx.assets }, shown))),
             Err(e) => Facts::Bad(why(&e)),
         }
     }
@@ -80,22 +111,21 @@ fn why(e: &saves::Error) -> Why {
 }
 
 impl Known {
-    pub fn of(ctx: &Ctx) -> Known {
+    pub fn of(ctx: &Ctx, shown: &Palette) -> Known {
         let (game, k) = (&*ctx.game, &ctx.game.kingdom);
         let n = k.county_count;
         let owner: Vec<u8> = (0..=n).map(|c| if c == 0 { 0 } else { k.counties[c].owner }).collect();
         let me = game.player;
+        let people = people(game);
         let mut lords: Vec<Lord> = (1..k.realms.len() as u8)
             .filter_map(|r| {
                 let counties = owner.iter().filter(|&&o| o == r).count();
                 let colour = game.minimap_ramp(r);
-                let name = if r == me { "You".to_string() } else { crate::text::shown_name(&message::lord_name(ctx, r)).to_string() };
-                (counties > 0).then_some(Lord { name, realm: r, colour, counties })
+                (counties > 0 || people.contains(&r)).then(|| Lord { name: name(ctx, r), realm: r, colour, counties, person: people.contains(&r) })
             })
             .collect();
         lords.sort_by_key(|l| l.realm != me);
         let minimap = ctx.assets.minimap(game.map_slot);
-        let battle = game.battle.as_deref();
         Known {
             // [D] #47: `map_name` appends the file's name when two maps share a name.
             map: game.custom_map.as_ref().map_or_else(|| map::map_name(ctx), |m| m.name.clone()),
@@ -103,46 +133,52 @@ impl Known {
             year: k.year,
             crowns: k.realms.get(me as usize).map_or(0, |r| r.gold),
             counties: n,
-            skirmish: battle.is_some_and(|b| b.skirmish),
-            battle: battle.filter(|b| !b.skirmish).map(|b| message::county_name(ctx, b.county)),
-            people: game.owners.len(),
+            fight: game.battle.as_deref().map(|b| fight(ctx, b, &people, shown)),
+            people: people.len(),
             lords,
             minimap,
             owner,
         }
     }
 
+    pub fn skirmish(&self) -> bool {
+        self.fight.as_ref().is_some_and(|f| f.county.is_none())
+    }
+
     pub fn row_text(&self) -> String {
-        if self.skirmish {
-            return "Skirmish".into();
+        let players = if self.people > 0 { format!("{} players, ", self.people) } else { String::new() };
+        match self.headline() {
+            Some(h) if self.people > 0 && !self.skirmish() => format!("{players}{}", h.replacen('B', "b", 1)),
+            Some(h) => h,
+            None => format!("{players}{} {} {}", self.map, self.season, self.year),
         }
-        let mut s = format!("{} {} {}", self.map, self.season, self.year);
-        if self.battle.is_some() {
-            s += ", battle";
-        }
-        if self.people > 0 {
-            s += ", network";
-        }
-        s
+    }
+
+    pub fn headline(&self) -> Option<String> {
+        self.fight.as_ref().map(|f| f.county.as_ref().map_or("Skirmish".into(), |c| format!("Battle in {c}")))
     }
 
     pub fn lines(&self) -> Vec<String> {
-        if self.skirmish {
-            return vec!["Skirmish".into()];
+        if self.skirmish() {
+            return Vec::new();
         }
-        let mine = self.lords.first().filter(|l| l.name == "You").map_or(0, |l| l.counties);
-        let mut out = vec![
-            self.map.clone(),
-            format!("{} {}", self.season, self.year),
-            format!("{mine} of {} counties", self.counties),
-            if self.crowns == 1 { "1 crown".into() } else { format!("{} crowns", self.crowns) },
-        ];
-        if let Some(c) = &self.battle {
-            out.push(format!("Battle in {c}"));
+        let mine = self.lords.first().filter(|l| l.name == YOU).map_or(0, |l| l.counties);
+        let when = format!("{} {}", self.season, self.year);
+        let held = format!("{mine} of {} counties", self.counties);
+        let crowns = if self.crowns == 1 { "1 crown".into() } else { format!("{} crowns", self.crowns) };
+        let mut out = Vec::new();
+        if self.fight.is_none() {
+            out.extend([self.map.clone(), when, held, crowns]);
+            out.extend((self.people > 0).then(|| "Network game".to_string()));
+            return out;
         }
-        if self.people > 0 {
-            out.push(format!("Network game, {} players", self.people));
+        for (word, person) in [(PLAYERS, true), (COMPUTER, false)] {
+            let names: Vec<&str> = self.lords.iter().filter(|l| l.person == person).map(|l| l.name.as_str()).collect();
+            if self.people > 0 && !names.is_empty() {
+                out.push(format!("{word}: {}", names.join(", ")));
+            }
         }
+        out.extend([format!("{}, {when}", self.map), format!("{held}, {crowns}")]);
         out
     }
 
@@ -151,3 +187,50 @@ impl Known {
         self.lords.iter().find(|l| l.realm == realm).map_or(0, |l| l.colour)
     }
 }
+
+const YOU: &str = "You";
+pub const PLAYERS: &str = "Players";
+pub const COMPUTER: &str = "Computer";
+
+fn name(ctx: &Ctx, realm: u8) -> String {
+    if realm == ctx.game.player { YOU.into() } else { crate::text::shown_name(&message::lord_name(ctx, realm)).to_string() }
+}
+
+/// [D] C257: a save names its players in `Game::owners`, a game under way in its seats; one who left is no longer
+/// `is_human`, one beaten no longer `in_play`. With one person left, none is listed.
+fn people(game: &crate::Game) -> Vec<u8> {
+    let named: Vec<u8> = match game.seats.is_empty() {
+        true => game.owners.iter().map(|o| o.0).collect(),
+        false => game.seats.iter().map(|s| s.1).collect(),
+    };
+    let plays = |r: u8| game.kingdom.realms.get(r as usize).is_some_and(|x| x.in_play && (x.is_human || r == game.player));
+    let people: Vec<u8> = named.into_iter().filter(|&r| plays(r)).collect();
+    if people.len() > 1 { people } else { Vec::new() }
+}
+
+fn fight(ctx: &Ctx, live: &crate::battlefield::LiveBattle, people: &[u8], shown: &Palette) -> Fight {
+    let game = &*ctx.game;
+    let county = (!live.skirmish).then(|| message::county_name(ctx, live.county));
+    let (picture, dots) = battlefield::field_picture(ctx, live).map_or((None, [0; 2]), |mut p| {
+        let table: [u8; 256] = core::array::from_fn(|i| l2_view::ink::nearest(shown, p.palette.rgb(i as u8)));
+        p.raster.remap(&table);
+        (Some(p.raster), p.dots.map(|d| table[d as usize]))
+    });
+    let mut sides: Vec<(bool, Side)> = [l2_sim::SIDE_B, l2_sim::SIDE_A]
+        .into_iter()
+        .zip(dots)
+        .map(|(side, dot)| {
+            let owner = crate::command::side_owner(game, live, side).unwrap_or(0);
+            // `levy::OWNERLESS`: `L2.eng` 99, *"The people."*, as `Screen_BattlePrompt` `0x00422D22` has it. [V]
+            let lord = (1..game.kingdom.realms.len() as u8).contains(&owner) && owner != l2_kingdom::levy::OWNERLESS;
+            let name = if lord { name(ctx, owner) } else { ownerless(ctx).trim_end_matches('.').to_string() };
+            (owner == game.player, Side { name, dot, men: live.runner.men(side), person: lord.then(|| people.contains(&owner)) })
+        })
+        .collect();
+    sides.sort_by_key(|s| !s.0);
+    Fight { county, sides: sides.into_iter().map(|s| s.1).collect(), picture }
+}
+
+#[cfg(test)]
+#[path = "facts_tests.rs"]
+mod tests;

@@ -36,6 +36,31 @@ pub(crate) fn overview_occupants(game: &crate::Game, live: &LiveBattle) -> Vec<u
     occupants
 }
 
+/// `Battle_LoadAssets` `0x004987B7`'s ladder. [V]
+pub(crate) fn ground_of(live: Option<&LiveBattle>) -> l2_view::scene::Ground {
+    l2_view::scene::Ground::for_battle(live.filter(|b| b.is_siege()).map(|b| b.runner.stone_castle()))
+}
+
+pub(crate) struct FieldPicture<'a> {
+    pub(crate) raster: l2_view::Canvas,
+    /// The palette `raster` is drawn in.
+    pub(crate) palette: &'a l2_formats::Palette,
+    /// The dot of `SIDE_B`'s men and of `SIDE_A`'s.
+    pub(crate) dots: [u8; 2],
+}
+
+/// The whole overview, `FUN_004BC51A` (`0x004BC51A`) [V]. [D] C410: for the save list.
+pub(crate) fn field_picture<'a>(ctx: &crate::screen::Ctx<'a>, live: &LiveBattle) -> Option<FieldPicture<'a>> {
+    let assets: &'a crate::game::Assets = ctx.assets;
+    let ground = ground_of(Some(live));
+    let sheets = assets.battle.as_ref()?.ground(ground).overview.as_ref()?;
+    let mut raster = l2_view::Canvas::new(l2_view::scene::OVERVIEW_SIDE, l2_view::scene::OVERVIEW_SIDE);
+    l2_view::scene::draw_overview_rows(&mut raster, &live.runner.field, &overview_occupants(ctx.game, live), sheets, 0, DIM);
+    let (b, a) = side_shields(ctx.game, live);
+    let dot = |shield: u8| sheets.men.frame(shield as usize).and_then(|f| f.indices.first().copied()).unwrap_or(0);
+    Some(FieldPicture { raster, palette: assets.shell.palette(ground.palette())?, dots: [dot(b), dot(a)] })
+}
+
 /// **A side's shield plate index**, `DAT_00568934` / `DAT_00568938` as
 /// `FUN_004A0000`'s seeder writes them:
 ///

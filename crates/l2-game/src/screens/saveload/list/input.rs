@@ -8,12 +8,12 @@ use crate::screens::saveload::helpers;
 use crate::text::FontMetrics;
 
 impl SaveList {
-    fn widgets(&self) -> [Widget; 4] {
+    fn widgets(&self) -> Vec<Widget> {
         let hands = if self.ask.is_some() { [ASK_YES, ASK_NO] } else { [YES, NO] };
         let at = [hands[0], hands[1], up_box(self.mode), down_box()];
         let mut w = helpers::widgets((0, 0));
         w.iter_mut().zip(at).for_each(|(w, r)| *w = Widget::new(r, w.kind));
-        w
+        w[..if self.ask.is_some() { 2 } else { 4 }].to_vec()
     }
 
     fn row_at(&self, x: i32, y: i32) -> Option<usize> {
@@ -129,6 +129,10 @@ impl SaveList {
     }
 
     fn click(&mut self, event: Event, x: i32, y: i32, m: &FontMetrics) -> Answer {
+        // [D] C410: the second press of a double click is the bin's, not an answer.
+        if self.ask.is_some() && matches!(event, Event::DoubleClick { .. }) {
+            return Answer::Stay;
+        }
         if let Some(w) = self.press.event(&self.widgets(), event) {
             return self.fire(w);
         }

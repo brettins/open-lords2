@@ -1,9 +1,11 @@
-//! C410 `[D]`: the box's places. One layout for both places, 38 by 25 cells in the 640 x 480 frame.
+//! C410 `[D]`: the box's places in the 640 x 480 frame.
 
 use super::super::Mode;
 use crate::input::Rect;
 
 pub const BOX: (i32, i32, i32, i32) = (16, 40, 38, 25);
+/// [I] `Panels2.pl8`'s border is 12 pixels of bevel, measured from a picture of it.
+pub const STONE: (i32, i32, i32, i32) = (8, 24, 39, 27);
 pub const HEAD: (i32, i32) = (32, 56);
 const LEFT: i32 = 32;
 const TOP: i32 = 90;
@@ -24,7 +26,11 @@ pub const SIDE_R: i32 = 608;
 pub const MAP: (i32, i32) = (SIDE_X, TOP);
 pub const KEY: (i32, i32) = (MAP.0 + l2_view::chrome::MINIMAP_DIM + 8, TOP + 2);
 pub const KEY_STEP: i32 = 16;
-pub const SIDE_NAME_Y: i32 = TOP + l2_view::chrome::MINIMAP_DIM + 12;
+pub const FIELD_KEY_X: i32 = MAP.0 + l2_view::scene::OVERVIEW_SIDE as i32 + 8;
+pub const KEY_HEAD: i32 = 14;
+pub const fn name_y(picture: i32) -> i32 {
+    TOP + picture + 12
+}
 pub const NAME_STEP: i32 = 18;
 /// 64 characters, [`crate::saves::MAX_NAME`], in the body face.
 pub const NAME_LINES: usize = 4;
@@ -35,17 +41,11 @@ pub const YES: Rect = Rect::new(SIDE_R - 2 * HAND - 8, BOTTOM - HAND, HAND, HAND
 pub const NO: Rect = Rect::new(SIDE_R - HAND, BOTTOM - HAND, HAND, HAND);
 pub const STATUS: (i32, i32) = (LEFT + EDGE + PAD, BOTTOM + 12);
 
-/// The question's own box, over the list, so the save's map and facts stay in view beside it.
-pub const ASK_BOX: (i32, i32, i32, i32) = (24, 152, 19, 9);
-/// No row is drawn that the question would cut in two.
-pub const fn under_ask(r: Rect) -> bool {
-    r.y + r.h > ASK_BOX.1 && r.y < ASK_BOX.1 + ASK_BOX.3 * 16
-}
-
-const ASK_MID: i32 = ASK_BOX.0 + ASK_BOX.2 * 8;
-pub const ASK_ROW: (i32, i32) = (ASK_BOX.0 + (ASK_BOX.2 * 16 - LIST_W) / 2, ASK_BOX.1 + 50);
-pub const ASK_YES: Rect = Rect::new(ASK_MID - HAND - 6, ASK_BOX.1 + 94, HAND, HAND);
-pub const ASK_NO: Rect = Rect::new(ASK_MID + 6, ASK_BOX.1 + 94, HAND, HAND);
+pub const ASK_BOX: (i32, i32, i32, i32) = (160, 160, 20, 10);
+pub const ASK_ROW: (i32, i32) = (ASK_BOX.0 + (ASK_BOX.2 * 16 - LIST_W) / 2, ASK_BOX.1 + 56);
+/// [D] C410: right of the whole list, so a quick extra press on a row or its bin answers nothing.
+pub const ASK_YES: Rect = Rect::new(ASK_ROW.0 + LIST_W - 2 * HAND - 8, ASK_BOX.1 + 102, HAND, HAND);
+pub const ASK_NO: Rect = Rect::new(ASK_ROW.0 + LIST_W - HAND, ASK_BOX.1 + 102, HAND, HAND);
 
 pub const fn page_rows(mode: Mode) -> usize {
     match mode {
