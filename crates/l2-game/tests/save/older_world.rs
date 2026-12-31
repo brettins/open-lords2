@@ -61,8 +61,12 @@ fn a_version_37_save_loads_with_its_queued_offers_and_no_others() {
 /// bump* asks for the last release's (#326). Ablation: `MIN_READABLE` at `VERSION`.
 #[test]
 fn a_stored_save_of_the_previous_world_version_loads() {
-    let Ok(root) = std::env::var("LORDS2_FIXTURES") else { return };
-    let Ok(dir) = std::fs::read_dir(std::path::Path::new(&root).join("ours")) else { return };
+    let Ok(root) = std::env::var("LORDS2_FIXTURES") else {
+        l2_testkit::skip!("LORDS2_FIXTURES unset");
+    };
+    let Ok(dir) = std::fs::read_dir(std::path::Path::new(&root).join("ours")) else {
+        l2_testkit::skip!("no ours/ directory under LORDS2_FIXTURES");
+    };
     let previous = l2_kingdom::save::VERSION - 1;
     let world_version = |b: &[u8]| {
         let prefix = u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize;

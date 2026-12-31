@@ -205,10 +205,6 @@ impl SeasonReport {
             self.notices.extend(m.notices(owner_of(m.county().unwrap_or(0))));
         }
     }
-
-    pub fn for_county(&self, county: u8) -> impl Iterator<Item = &Message> {
-        self.messages.iter().filter(move |m| m.county() == Some(county))
-    }
 }
 
 #[cfg(test)]
@@ -226,13 +222,13 @@ mod tests {
         }
     }
 
+    /// Ablation: `self.messages.push(m)` in `SeasonReport::message`.
     #[test]
     fn a_revolt_is_recorded_in_both_places() {
         let mut r = SeasonReport::new();
         r.message(Message::Revolt { county: 4 });
         assert_eq!(r.revolts, vec![4]);
-        assert_eq!(r.for_county(4).count(), 1);
-        assert_eq!(r.for_county(5).count(), 0);
+        assert_eq!(r.messages, vec![Message::Revolt { county: 4 }]);
     }
 
     /// `Wages_PayAll` (`0x004ACBD4`) `004a0000.c:5314-5341`; ablation: the `rival_message_id` arm.

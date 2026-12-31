@@ -20,17 +20,6 @@ pub fn resolve_siege(
     resolve_battle(kingdom, attacker, defender, county, Some(castle_level), answer, seed, None)
 }
 
-pub fn run_siege_phase(kingdom: &mut Kingdom, answer: Answer, seed: u64) -> Vec<BattleReport> {
-    let mut phase = SiegePhase::begin(kingdom);
-    let mut reports = Vec::new();
-    while let Some(assault) = phase.next(kingdom) {
-        if let Some(report) = phase.settle(kingdom, assault, answer, seed) {
-            reports.push(report);
-        }
-    }
-    reports
-}
-
 impl SiegePhase {
     pub fn begin(kingdom: &mut Kingdom) -> SiegePhase {
         let Kingdom { counties, campaign, .. } = kingdom;

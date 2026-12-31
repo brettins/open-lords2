@@ -199,7 +199,6 @@ mod tests {
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].group, MSG_AI_CROWNED, "\"Just call me king.\"");
         assert_eq!(out[0].category, 1, "a taunt, so it cannot set an outcome");
-        assert!(!out[0].sets_outcome());
         assert!(realms[3].crowned_once);
 
         // `Score_RankRealms` runs several times a turn. The guard is now set, so
@@ -209,7 +208,7 @@ mod tests {
         rank_and_crown(T, &mut realms, 1, Q, &mut out);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].group, MSG_VICTORY);
-        assert!(out[0].sets_outcome());
+        assert_eq!(out[0].category, CATEGORY_ENDING);
     }
 
     #[test]

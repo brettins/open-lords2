@@ -33,7 +33,6 @@ mod bad_joiner;
 mod first_tick;
 mod slow_link;
 mod pacing;
-mod speed;
 mod game_over;
 mod room_again;
 mod host_fixes;

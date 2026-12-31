@@ -1,7 +1,7 @@
 use super::*;
 
 use crate::tables::{
-    Commodity, Weather, FIELD_PROGRESS_MAX, JOB_CATTLE_FARMING, JOB_COUNT, JOB_GRAIN_FARMING,
+    Commodity, Weather, JOB_CATTLE_FARMING, JOB_COUNT, JOB_GRAIN_FARMING,
     JOB_IDLE_TOWNSFOLK, RATION_LEVEL_COUNT,
 };
 
@@ -259,12 +259,5 @@ impl County {
         };
 
         MinimapBands { labour, food, happiness }
-    }
-
-    pub fn reclaim_field(&mut self, field: usize, by: i32) -> u16 {
-        let p = self.field_progress[field] as i32;
-        let next = (p + by.min(crate::tables::FIELD_RECLAIM_PER_SEASON)).min(FIELD_PROGRESS_MAX);
-        self.field_progress[field] = next.max(0) as u16;
-        self.field_progress[field]
     }
 }

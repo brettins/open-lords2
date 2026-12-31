@@ -57,20 +57,6 @@ pub const RAISE_ORDER: [Troop; 11] = [
     Troop::Catapults,
 ];
 
-pub fn army_from_counts(counts: &[u32; 11], men_per_figure: u32) -> Vec<(Troop, u16)> {
-    let per = men_per_figure.max(1);
-    RAISE_ORDER
-        .iter()
-        .filter_map(|t| {
-            let men = counts[t.index()];
-            if men == 0 {
-                return None;
-            }
-            Some((*t, men.div_ceil(per).min(crate::MAX_FIGURES as u32) as u16))
-        })
-        .collect()
-}
-
 pub fn blank_field() -> Battlefield {
     let mut layer = vec![0u8; terrain::CELLS];
     layer[20 * DIM + 40] = l2_formats::skr::markers::SIDE0;

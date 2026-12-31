@@ -965,7 +965,7 @@ gated and both reach the rules
 Five oracle tests in `crates/l2-view/tests/install/main.rs` read the shipped files and the user's
 own binary back: all 830 tile frames against the pitch, the 48-byte realm ramp byte for
 byte, the 44-slot minimap census, the right column's heights, and `Panels.pl8`'s kit
-boundaries. `cargo test -p l2-game --test screens shoot -- --ignored` renders the screen
+boundaries. `cargo run -p l2-game --example shoot -- map` renders the screen
 into the gitignored `out/` so it can be looked at.
 
 **Left as ours, and labelled as such in the code:**

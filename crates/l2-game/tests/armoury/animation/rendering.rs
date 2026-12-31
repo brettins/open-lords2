@@ -51,7 +51,7 @@ fn the_soldier_and_the_torches_are_painted_where_the_animation_says() {
     let (mut g, a) = world!();
     let county = own_county(&g);
     g.selected = county;
-    g.open_levy(county);
+    open_levy(&mut g, &a, county);
 
     let realm = g.player as usize;
     let shield = g.kingdom.realms[realm].shield_index;
@@ -146,7 +146,7 @@ fn a_hundred_ticks_of_the_armoury_leave_the_kingdom_byte_identical() {
     let (mut g, a) = world!();
     let county = own_county(&g);
     g.selected = county;
-    g.open_levy(county);
+    open_levy(&mut g, &a, county);
 
     let mut m = Machine::new(ScreenId::Armoury(county));
     g.levy.walker.latch(1, 0);

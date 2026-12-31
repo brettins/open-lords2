@@ -238,22 +238,6 @@ mod tests {
         assert_eq!(c.neighbours().len(), MAX_NEIGHBOURS);
     }
 
-    #[test]
-    fn reclaiming_a_field_takes_four_seasons_and_stops_at_eight_hundred() {
-        let mut c = County::new();
-        let mut seen = Vec::new();
-        for _ in 0..6 {
-            seen.push(c.reclaim_field(0, crate::tables::FIELD_RECLAIM_PER_SEASON));
-        }
-        assert_eq!(seen, vec![200, 400, 600, 800, 800, 800]);
-    }
-
-    #[test]
-    fn a_season_cannot_reclaim_more_than_a_quarter_of_a_field() {
-        let mut c = County::new();
-        assert_eq!(c.reclaim_field(0, 10_000), 200);
-    }
-
     /// `FUN_00451BBA`'s three ratings, band by band.
     #[test]
     fn the_minimap_ratings_are_happiness_over_twenty_and_two_binary_flags() {

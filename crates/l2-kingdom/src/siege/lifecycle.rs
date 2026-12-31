@@ -233,14 +233,3 @@ pub fn garrison_is_besieged(counties: &[County; MAX_COUNTIES], units: &Units, co
         .is_some_and(|g| g.besieged_by != 0)
 }
 
-/// **`[I]`, and marked so.** The Readme states the rule and nothing in the
-/// decompiled mover was found to enforce it: `Unit_OrderMove` calls
-/// [`break_siege`] on the *besieger*, not on the garrison, and no guard on
-/// `garrison_county` with a live `besieged_by` was located. So this is the
-/// game's own documentation implemented in the absence of the code that does
-/// it, and it is a function a caller must choose to call
-/// wired into movement.
-pub fn sortie_target(units: &Units, garrison: usize) -> Option<usize> {
-    let besieger = units.get(garrison)?.besieged_by;
-    (besieger != 0).then_some(besieger as usize)
-}

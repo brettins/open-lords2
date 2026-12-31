@@ -719,6 +719,9 @@ function main() {
   console.log(`  ${tl} English captions are written in our source where the original`);
   console.log(`  fetches an L2.eng string.`);
   console.log();
+  const unread = allModules().filter(m => !m.endsWith('_tests.rs') && ![...seenModules].some(s => s.split('/')[0].replace(/\.rs$/, '') === m.replace(/\.rs$/, '')));
+  console.log(`  Screen modules no row names: ${unread.join(', ') || 'none'}.`);
+  console.log();
   console.log(`  Excluded from the denominator: the campaign map (tools/draws/mapdraws.js),`);
   console.log(`  Widget_Draw's records (counted separately), and the blitters.`);
 }

@@ -100,7 +100,7 @@ fn emptying_one_rack_removes_that_weapon_from_the_wall_and_nothing_else() {
     let county = own_county(&g);
     let realm = g.player as usize;
     g.kingdom.realms[realm].weapons = [50; WEAPON_TYPE_COUNT];
-    g.open_levy(county);
+    open_levy(&mut g, &a, county);
 
     let mut m = Machine::new(ScreenId::Armoury(county));
     let full = frame(&mut m, &mut g, &a);

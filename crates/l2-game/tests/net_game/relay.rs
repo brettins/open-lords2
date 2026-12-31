@@ -2,7 +2,7 @@
 //! *Join codes and the relay*, C254).
 
 use crate::seats::setup;
-use l2_game::net::{self, relay, Driver, Identity, Link, Phase, PortMap, Request};
+use l2_game::net::{self, relay, Driver, Identity, Link, Phase, PortMap};
 use l2_game::screens::lobby::LobbyScreen;
 use l2_game::Game;
 use l2_kingdom::tables::Tables;
@@ -115,17 +115,6 @@ fn a_code_with_no_relay_configured_says_to_type_an_address() {
     let why = joiner_driver(&id, "ABCDEF", None).err().expect("refused at once");
     assert_eq!(why, relay::NOT_CONFIGURED);
     assert!(why.contains("Type the host's address instead."));
-    // With a relay configured (DEFAULT_RELAY, LORDS2_RELAY) the request would
-    // reach the internet from a test; the offline refusal is the case checked.
-    if relay::configured().is_some() {
-        return;
-    }
-    let (mut game, _) = seat("Matilda", 4, None);
-    game.net.requests.push(Request::Join { address: "abcdef".into() });
-    let mut driver: Option<Driver> = None;
-    let _ = net::lobby(&mut driver, &mut game, None, Tables::DEFAULT);
-    assert_eq!(game.net.phase, Phase::Failed(relay::NOT_CONFIGURED.into()));
-    assert!(driver.is_none());
 }
 
 /// Red on ablation of the `"unknown code"` arm of `relay::join`.

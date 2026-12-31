@@ -267,28 +267,3 @@ fn ui_drawcount_takes_the_singular_for_minus_one_as_well_as_one() {
     assert_eq!(count_noun(2, CROWN), CROWN + 1);
     assert_eq!(count_noun(-2, CROWN), CROWN + 1, "and minus two is plural again");
 }
-
-#[test]
-fn which_screens_the_draw_audit_has_not_reached() {
-    let root = repo_root();
-    let covered: BTreeSet<String> =
-        records(&root).into_iter().filter_map(|r| r.module).collect();
-    let mut missing: Vec<String> = Vec::new();
-    let Ok(entries) = std::fs::read_dir(screens_dir(&root)) else { return };
-    for e in entries.flatten() {
-        let name = e.file_name().to_string_lossy().to_string();
-        if !name.ends_with(".rs") || name == "mod.rs" {
-            continue;
-        }
-        if !covered.contains(&name) {
-            missing.push(name);
-        }
-    }
-    missing.sort();
-    println!(
-        "draws: {} of {} screen modules are in the inventory; not yet enumerated: {}",
-        covered.len(),
-        covered.len() + missing.len(),
-        if missing.is_empty() { "none".into() } else { missing.join(", ") }
-    );
-}

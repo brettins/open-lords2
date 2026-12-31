@@ -76,9 +76,8 @@ Say what ran. Never call a change verified when nothing automated ran.
 | docs only | none; say so |
 
 Tests that need the install, the executable or the fixtures skip without them
-(`docs/environment.md`). Say how many skipped: `crates/l2-testkit/tests/census/gated.txt`
-counts gated tests per file and gate (`install`, `executable`, `england`, `saves`,
-`fixture`); sum the rows for the inputs this machine lacks.
+(`docs/environment.md`). Say how many skipped: `tools/run/agent.sh test` prints the count and
+each reason.
 
 ## Report
 

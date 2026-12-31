@@ -4,8 +4,8 @@ use l2_game::input::{Event, Key};
 use l2_game::screen::Ctx;
 use l2_net::trace;
 
-use crate::script::Step;
-use crate::Run;
+use super::script::Step;
+use super::Run;
 
 /// trace-run.ps1 raw event categories (`hooktable.json` `cat`) to the FORMAT.md kind ours emits.
 fn kind_of(event: &str) -> Option<&'static str> {

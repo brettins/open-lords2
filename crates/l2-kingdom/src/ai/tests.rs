@@ -39,32 +39,12 @@ fn step_eight_does_nothing_because_the_original_does_nothing() {
 }
 
 #[test]
-fn every_one_of_the_fourteen_handlers_runs() {
-    let blocked: Vec<AiStep> =
-        AiStep::ALL.iter().copied().filter(|s| !s.is_implemented()).collect();
-    assert_eq!(blocked, Vec::<AiStep>::new(), "nothing is blocked any more");
-    assert_eq!(AiStep::ALL.iter().filter(|s| s.is_implemented()).count(), 14);
-    for step in [
-        AiStep::Diplomacy,
-        AiStep::ConsiderWar,
-        AiStep::ResourceWants,
-        AiStep::ManageArmies,
-        AiStep::RaiseArmy,
-        AiStep::SendUnit,
-        AiStep::MoveArmies,
-    ] {
-        assert!(step.is_implemented(), "{step:?}");
-    }
-    assert!(AiStep::Nothing.is_implemented() && AiStep::Nothing.is_empty());
-}
-
-#[test]
 fn an_ai_realm_walks_its_program_counter_through_every_handler() {
     let mut realms = ai_realms();
     begin_turn(&mut realms);
     assert!(!all_realms_done(&realms));
 
-    begin_realm_turn(&mut realms[1], 4, 0);
+    realms[1].ai_step = 1; // `l2-game`'s `turn::step_zero` sets this
     let mut visited = Vec::new();
     let mut guard = 0;
     loop {
@@ -133,35 +113,6 @@ fn phase_four_ends_only_when_every_realm_is_done() {
         assert_eq!(all_realms_done(&realms), expected, "after realm {index}");
     }
 }
-
-/// **`+0x04` is a strength count, not a flag**: three per county plus one
-/// per army, and elimination is that count reaching zero.
-#[test]
-fn a_realm_is_eliminated_when_it_has_neither_a_county_nor_an_army() {
-    let mut r = Realm::new();
-    r.in_play = true;
-    begin_realm_turn(&mut r, 4, 2);
-    assert_eq!(r.strength, 14, "3*4 + 2");
-    assert!(r.in_play);
-    assert_eq!(r.ai_step, 1, "step 0 hands over to step 1");
-
-    begin_realm_turn(&mut r, 0, 1);
-    assert_eq!(r.strength, 1, "one army is enough to stay alive");
-    assert!(r.in_play);
-
-    begin_realm_turn(&mut r, 0, 0);
-    assert_eq!(r.strength, 0);
-    assert!(!r.in_play);
-}
-
-#[test]
-fn the_strength_count_fits_a_byte_on_the_largest_possible_realm() {
-    let mut r = Realm::new();
-    begin_realm_turn(&mut r, 16, 150);
-    assert_eq!(r.strength, 198);
-    assert!(r.in_play);
-}
-
 
 #[test]
 fn the_neutral_ladder_taxes_an_unowned_county_by_its_happiness() {

@@ -21,7 +21,6 @@ fn a_kind_four_button_shows_the_pressed_picture_and_a_kind_one_box_does_not() {
     let mut p = Press::new();
     assert_eq!(p.event(&hotspot, Event::Click { x: 4, y: 4 }), Some(0), "kind 1 fires too");
     assert!(!p.any_pressed(), "but a hotspot record is never drawn, so it has no picture");
-    assert!(!Kind::Press.has_pressed_frame() && Kind::Repeat.has_pressed_frame());
 }
 
 /// **Ablation, run: delete the `fired.delayed |= 1 << i;` line from
@@ -129,7 +128,6 @@ fn the_yes_no_boxs_gauntlets_are_kind_five() {
     assert_eq!(CONFIRM_WIDGETS.len(), 2, "g_confirmWidgets holds exactly two records");
     for w in CONFIRM_WIDGETS {
         assert_eq!(w.kind, Kind::Delayed, "both records carry kind 5 at +0x0F");
-        assert!(w.kind.has_pressed_frame(), "and both are drawn, so both go down");
     }
     assert!(CONFIRM_WIDGETS[0].rect.x < CONFIRM_WIDGETS[1].rect.x);
 }

@@ -221,18 +221,4 @@ impl Order {
     }
 }
 
-/// `FUN_00435339` and `FUN_0043543D` both read the widget layer's auto-repeat
-/// counter (`0x00591554`) and step by 10 once it has reached 44. The counter is
-/// 0 on the click that begins a press and climbs while the button is held, so
-/// **a click is one and a long hold is ten** — the arrows accelerate rather
-/// than offering two buttons.
-pub const REPEAT_ACCELERATES_AT: u32 = 0x2C;
-
-pub fn arrow_step(repeat: u32) -> i32 {
-    if repeat < REPEAT_ACCELERATES_AT {
-        1
-    } else {
-        10
-    }
-}
 

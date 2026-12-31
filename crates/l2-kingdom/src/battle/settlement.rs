@@ -122,7 +122,7 @@ fn apply_survival(unit: &mut Unit, percent: i32) {
     if let Some(band) = unit.mercenaries.as_mut() {
         band.men = pct(band.men as i32, percent).clamp(0, u8::MAX as i32) as u8;
     }
-    unit.men = unit.troops.iter().sum::<i32>() + unit.mercenary_men();
+    unit.men = unit.troop_total();
 }
 
 

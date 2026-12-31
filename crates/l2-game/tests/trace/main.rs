@@ -4,6 +4,7 @@
 mod harness;
 mod script;
 mod shot;
+#[cfg(test)]
 mod sink;
 mod steps;
 mod symbols;
@@ -244,7 +245,7 @@ pub fn trace_scenario(name: &str) -> Option<(Vec<trace::Record>, PathBuf)> {
     let steps = script::parse(&text).expect("the scenario parses");
     let mut run = Run::launch()?;
     let dir = std::env::var_os("L2_TRACE_OUT")
-        .map_or_else(|| PathBuf::from(env!("CARGO_TARGET_TMPDIR")), PathBuf::from);
+        .map_or_else(|| option_env!("CARGO_TARGET_TMPDIR").map_or_else(std::env::temp_dir, PathBuf::from), PathBuf::from);
     run.shots = Some(shot::Shots { dir: dir.clone(), name: name.into(), next: 0 });
     trace::start();
     run.play(&steps);
@@ -257,19 +258,6 @@ pub fn trace_scenario(name: &str) -> Option<(Vec<trace::Record>, PathBuf)> {
     let body: String = records.iter().map(|r| r.to_json() + "\n").collect();
     std::fs::write(&out, body).expect("the trace writes");
     Some((records, out))
-}
-
-/// The scenarios `tools/oracle/trace-diff.js` reads: `L2_TRACE_OUT=dir cargo test ... -- --ignored`.
-#[test]
-#[ignore = "minutes of frames; run for the differ"]
-fn the_differs_scenarios_write_traces() {
-    let names = std::env::var("L2_TRACE_SCENARIOS")
-        .unwrap_or_else(|_| "launch,newgame-original,newgame-new,zoom-map,endturn-england,endturn-year,raise-army".into());
-    for name in names.split(',') {
-        let Some((records, out)) = trace_scenario(name) else { l2_testkit::skip!("no game install") };
-        let failed = records.iter().find(|r| r.kind == "failed").map(|r| r.to_json());
-        eprintln!("{name}: {} records -> {} {failed:?}", records.len(), out.display());
-    }
 }
 
 #[test]

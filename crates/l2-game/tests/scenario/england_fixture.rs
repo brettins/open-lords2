@@ -92,11 +92,10 @@ fn the_five_realms_are_in_play_with_a_thousand_crowns_each() {
     }
 }
 
-/// The adjacency a game runs on is the list the save stores at county `+0x5C`.
+/// The adjacency a game runs on is the list the save stores at county `+0x5C`. Our map-derived one
+/// against it: `l2-scenario`'s `tests/newgame/comparison.rs`.
 #[test]
-fn adjacency_derived_from_the_map_matches_the_list_stored_in_the_save() {
-    let dir = install!();
-    let assets = Assets::load(&platform(&dir).vfs).expect("assets load");
+fn the_adjacency_the_save_stores_is_loaded_in_order_and_runs_both_ways() {
     let game = game!();
 
     let stored: Vec<Vec<u8>> = game
@@ -106,15 +105,6 @@ fn adjacency_derived_from_the_map_matches_the_list_stored_in_the_save() {
         .collect();
     let counts: Vec<usize> = stored.iter().map(|n| n.len()).collect();
     assert_eq!(counts, vec![1, 3, 4, 3, 3, 6, 5, 3, 3, 7, 5, 4, 4, 3], "the save's own counts");
-
-    let slot = assets.slot(game.map_slot).expect("slot 0");
-    let derived = scenario::adjacency_from_map(&slot, game.kingdom.county_count);
-    for id in game.kingdom.county_ids() {
-        let mut mine = stored[id - 1].clone();
-        mine.sort_unstable();
-        assert_eq!(derived[id], mine, "county {id}");
-    }
-    assert_eq!(derived[2], vec![1, 3, 7], "and the lists are ids, not just counts");
 
     assert_eq!(stored[1], vec![3, 7, 1], "county 2's neighbours, in the file's own order");
 

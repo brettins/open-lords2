@@ -1,6 +1,15 @@
 use super::*;
 
-
+fn run_siege_phase(kingdom: &mut Kingdom, answer: Answer, seed: u64) -> Vec<BattleReport> {
+    let mut phase = SiegePhase::begin(kingdom);
+    let mut reports = Vec::new();
+    while let Some(assault) = phase.next(kingdom) {
+        if let Some(report) = phase.settle(kingdom, assault, answer, seed) {
+            reports.push(report);
+        }
+    }
+    reports
+}
 
 /// `UnitOrder_SiegeAttKnight` (`0x0048D9CE`) is the only writer of
 /// `g_battleWithdrawal` in the binary: an AI besieger whose whole force is

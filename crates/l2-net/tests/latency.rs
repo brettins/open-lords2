@@ -1,6 +1,6 @@
 //! `[I]` a model: how one-way latency sets the game's speed, `Live::pump` (`l2-game/src/net/live.rs`)
 //! replayed over a simulated star network, with the host's `Pace` (#26) or without.
-//! `cargo test -p l2-net --test latency -- --ignored --nocapture` prints the table.
+//! `cargo run -p l2-net --example latency` prints the table.
 
 mod common;
 
@@ -149,14 +149,14 @@ impl Net {
     }
 }
 
-struct Run {
-    speed: f64,
-    idle: f64,
-    uneven: f64,
-    delay: u32,
+pub struct Run {
+    pub speed: f64,
+    pub idle: f64,
+    pub uneven: f64,
+    pub delay: u32,
 }
 
-fn run(seats: usize, one_way_ms: u64, jitter_ms: u64, seconds: u64, paced: bool) -> Run {
+pub fn run(seats: usize, one_way_ms: u64, jitter_ms: u64, seconds: u64, paced: bool) -> Run {
     let mut net = Net::new(seats, one_way_ms * 1000, jitter_ms * 1000, paced);
     let frames = seconds * 1_000_000 / FRAME_US;
     let mut events: Vec<(u64, usize)> = (0..frames)
@@ -182,28 +182,6 @@ fn run(seats: usize, one_way_ms: u64, jitter_ms: u64, seconds: u64, paced: bool)
         idle: worst(|p| p.idle),
         uneven: worst(|p| p.uneven),
         delay: net.peers[0].session.config().input_delay,
-    }
-}
-
-#[test]
-#[ignore = "a measurement: prints the table"]
-fn speed_against_one_way_latency() {
-    println!("seats  one-way  jitter   before    after  delay  idle  uneven");
-    for seats in [2, 5] {
-        for one_way in [0, 8, 16, 24, 32, 50, 75, 100, 150] {
-            for jitter in [0, 10] {
-                let b = run(seats, one_way, jitter, 60, false);
-                let a = run(seats, one_way, jitter, 60, true);
-                println!(
-                    "{seats:>5}  {one_way:>4} ms  {jitter:>3} ms  {:>6.0}%  {:>6.0}%  {:>5}  {:>3.0}%  {:>5.0}%",
-                    b.speed * 100.0,
-                    a.speed * 100.0,
-                    a.delay,
-                    a.idle * 100.0,
-                    a.uneven * 100.0
-                );
-            }
-        }
     }
 }
 

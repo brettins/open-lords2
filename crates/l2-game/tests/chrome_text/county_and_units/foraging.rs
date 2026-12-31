@@ -1,13 +1,9 @@
 use super::*;
 use l2_game::game::Assets;
-use l2_game::screen::Ctx;
-use l2_game::screens::map::MapScreen;
-use l2_game::screens::setup::{SetupPage, SetupScreen};
 use l2_game::shell::font;
 use l2_game::scenario;
 use l2_kingdom::tables::Tables;
 use l2_mods::Platform;
-use l2_view::Canvas;
 
 /// `UnitPanel_Draw` (`0x0041B19D`), the `kind == 1` arm: with `g_optArmiesEat`
 /// off the body is one line at `row * 0x10 + 0x70`; with it on the body moves to
@@ -73,50 +69,6 @@ fn army_foraging_moves_the_unit_panels_body_line_and_adds_two() {
         Some(0x68),
         "{starving:?} is not the starvation line in 0xF9 at row * 0x10 + 0x86"
     );
-}
-
-#[test]
-#[ignore]
-fn shoot() {
-    let (mut game, assets) = world!();
-
-    let mut screen = MapScreen::new();
-    let canvas = draw(&mut screen, &mut game, &assets);
-    save(&canvas, &assets.palette, "menubar");
-
-    for menu in 0..3usize {
-        let mut m = l2_game::screen::Machine::new(l2_game::screen::ScreenId::Campaign);
-        m.push(l2_game::screen::ScreenId::MenuBar(menu));
-        let mut canvas = Canvas::screen();
-        let ctx = Ctx {
-            game: &mut game,
-            assets: &assets,
-        };
-        m.draw(&ctx, &mut canvas);
-        save(&canvas, &assets.palette, &format!("dropdown_{menu}"));
-    }
-
-    for page in [SetupPage::Title, SetupPage::Options] {
-        let mut screen = SetupScreen::new(page);
-        let canvas = draw(&mut screen, &mut game, &assets);
-        let p = assets
-            .shell
-            .palette("Gateway.256")
-            .unwrap_or(&assets.palette);
-        save(&canvas, p, &format!("setup_{}", page.number()));
-    }
-}
-
-fn save(canvas: &Canvas, palette: &l2_formats::Palette, name: &str) {
-    let mut rgba = vec![0u8; 640 * 480 * 4];
-    canvas.to_rgba(palette, &mut rgba);
-    let rgb: Vec<u8> = rgba
-        .chunks_exact(4)
-        .flat_map(|p| [p[0], p[1], p[2]])
-        .collect();
-    let dir = std::env::var("L2_SHOT_DIR").unwrap_or_else(|_| "out".to_string());
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(format!("{dir}/{name}.png"), png::encode(640, 480, &rgb)).unwrap();
 }
 
 

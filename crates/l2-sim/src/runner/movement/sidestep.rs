@@ -18,10 +18,6 @@ mod tests_sidestep;
 mod tests_swap_arm;
 
 #[cfg(test)]
-#[path = "tests_swap_loop.rs"]
-mod tests_swap_loop;
-
-#[cfg(test)]
 #[path = "tests_engine_route.rs"]
 mod tests_engine_route;
 

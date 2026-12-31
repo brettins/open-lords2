@@ -286,8 +286,8 @@ A player-visible PR also comes with before and after screenshots: the same scree
 taken headless, at 640x480 and at a wide frame (1920x1080). Before is `origin/main`, after is
 the PR tip. They go in `docs/shots/<branch>/`, which git ignores, and are not committed: they
 are working files. The session shows them to the maintainer in its own chat. The PR description
-and the issue's note name the screens captured. The `#[ignore]`d tests in
-`crates/l2-game/tests/screens_shoot.rs` draw at 640x480; a wide frame needs the game run by
+and the issue's note name the screens captured. `cargo run -p l2-game
+--example shoot` draws at 640x480; a wide frame needs the game run by
 `bash tools/run/agent.sh start --size 1920x1080` (`docs/decisions.md` C261).
 
 Run `mark.js` in its own call: the hook reads the command before any of it runs, so
@@ -328,7 +328,7 @@ maintainer's own play:
    (#314: a "Fix confirmed" went up on recordings from a test program).
 3. **Pictures.** The whole frame before and after, from that build and from a build of the
    merge's parent run the same way, never from the PR's `docs/shots/<branch>/` (its 640x480
-   frames come from `screens_shoot.rs`, which draws in-process), at a size a person can read: a
+   frames come from the `shoot` example, which draws in-process), at a size a person can read: a
    640x480 capture scaled by a whole number with nearest-neighbour, a wide or high-resolution
    change captured at 1920x1080 or larger, and a second, enlarged pair of the changed area
    when it is small on the frame. They are GitHub attachments, uploaded through the

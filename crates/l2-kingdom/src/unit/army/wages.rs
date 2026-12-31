@@ -2,19 +2,7 @@ use super::*;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::Tables;
 
-/// `Wages_ForRealm` (`0x004AD495`) — sum `Wages_ForUnit` over every **type-1**
-/// unit this realm owns.
-pub fn wages_for_realm(t: &Tables, units: &Units, realms: &[Realm; MAX_REALMS], realm: u8, difficulty: u8) -> i32 {
-    let Some(r) = realms.get(realm as usize) else { return 0 };
-    let mut total = 0;
-    for (_, u) in units.iter() {
-        if u.owner == realm && u.kind == UnitKind::Army {
-            total += r.wage_for_unit(t, u.men, difficulty);
-        }
-    }
-    total
-}
-
+/// `Wages_ForRealm` (`0x004AD495`) sums `Wages_ForUnit` over every **type-1** unit this realm owns [V].
 /// The per-unit number is `L2.eng` 31/8 *"Wages"* on the army panel, and it is
 /// the second source that makes `+0x15C` `[V]`. Kept in step with the realm
 /// total by being computed in the same pass.

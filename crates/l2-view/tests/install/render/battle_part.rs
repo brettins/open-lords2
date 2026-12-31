@@ -22,8 +22,11 @@ fn a_battle_on_the_sample_map_animates_rather_than_sitting_still() {
     let att = skr.army(0, l2_formats::Side::Attacker).unwrap().counts;
     let def = skr.army(0, l2_formats::Side::Defender).unwrap().counts;
     assert_eq!(att[0], 200, "map 0's attacker should be the sample army");
-    let army_a = battle::army_from_counts(&att, 16);
-    let army_b = battle::army_from_counts(&def, 16);
+    let figures = |counts: &[u32; 11]| -> Vec<(Troop, u16)> {
+        let men = |t: &Troop| counts[t.index()];
+        battle::RAISE_ORDER.iter().filter(|&t| men(t) > 0).map(|t| (*t, men(t).div_ceil(16) as u16)).collect()
+    };
+    let (army_a, army_b) = (figures(&att), figures(&def));
 
     let raised = |army: &[(Troop, u16)]| -> usize { army.iter().map(|(_, n)| *n as usize).sum() };
     assert_eq!(raised(&army_a), 41, "attacker figures");

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 use l2_game::game::Assets;
 use l2_game::input::Rect;
-use l2_game::screen::{Ctx, Machine};
+use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::Game;
 use l2_view::Canvas;
 
@@ -35,12 +35,17 @@ macro_rules! world {
 mod hit_map;
 mod rack;
 mod animation;
-mod screenshots;
 
 fn own_county(g: &Game) -> u8 {
     (1..=g.kingdom.county_count as u8)
         .find(|&id| g.is_players(id))
         .expect("the local player holds a county")
+}
+
+/// The Raise an army screen's first `update` seeds the levy the armoury reads.
+fn open_levy(g: &mut Game, a: &Assets, county: u8) {
+    Machine::new(ScreenId::RaiseArmy(county)).update(&mut Ctx { game: g, assets: a });
+    assert_eq!(g.levy.county, county);
 }
 
 fn frame(m: &mut Machine, g: &mut Game, a: &Assets) -> Canvas {

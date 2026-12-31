@@ -32,7 +32,6 @@ mod top_bar;
 use top_bar::*;
 mod panels;
 mod county_and_units;
-mod png_part;
 
 pub(crate) fn draw<S: Screen>(screen: &mut S, game: &mut Game, assets: &Assets) -> Canvas {
     let mut canvas = Canvas::screen();

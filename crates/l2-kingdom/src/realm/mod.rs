@@ -130,8 +130,8 @@ pub struct Realm {
     /// weighted strength count.** `FUN_0049B42B` rebuilds it at the top of
     /// every AI turn as `3 * ownedCounties + 1 * armies`, and a realm is
     /// eliminated when it comes out zero. Every other site only tests it
-    /// against zero,
-    /// See [`crate::ai::begin_realm_turn`].
+    /// against zero.
+    /// See [`crate::victory::recount_strength`].
     pub strength: u8,
     /// `+0x05` — when set, the AI turn machine is skipped entirely. This is the
     /// byte `docs/battle.md` §6.2 could not explain; it means "a person is

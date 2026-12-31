@@ -83,25 +83,6 @@ impl Game {
         self.worlds.wrapping_add(1)
     }
 
-    /// `Sidebar_Button`'s hotspot 1 (`0x0043AE30`) — **open the levy.**
-    ///
-    /// ```c
-    /// if (county.owner != g_localPlayer) { Msg_Enqueue(0x70); return; }
-    /// Levy_SetPercent(county, g_levyPercent);     /* the slider is NOT reset */
-    /// FUN_004AA90A(county, g_levyMen);            /* seed the basket        */
-    /// g_screenId = 0x17;  DAT_005679D0 = 0;  DAT_0055446C = 0;
-    /// ```
-    pub fn open_levy(&mut self, county: u8) -> bool {
-        if !self.is_players(county) {
-            return false;
-        }
-        self.levy.county = county;
-        self.set_levy_percent(self.levy.percent);
-        self.seed_levy_basket();
-        self.levy.hire = false;
-        true
-    }
-
     pub fn set_levy_percent(&mut self, percent: i32) {
         self.levy.percent = percent.clamp(0, 100);
         let Some(county) = self.kingdom.counties.get(self.levy.county as usize) else { return };

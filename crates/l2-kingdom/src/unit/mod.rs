@@ -2,10 +2,9 @@
 //! unit*. Armies, revolting peasants, merchants and supply transports are one
 //! 151-record array, `g_units` (`0x0052F0B0`, stride `0x1A4`), told apart by a
 //! type byte at `+0x08`. Four separate Rust types would be four separate
-//! answers to "how many units are standing in this county"
-//! only has one — [`Units::recount_county_troops`] walks types **1 and 2**
-//! together, [`wages_for_realm`] walks type 1 alone
-//! walks all four.
+//! answers to "how many units are standing in this county".
+//! The original has one: [`Units::recount_county_troops`] walks types **1 and 2**
+//! together, [`refresh_wages`] walks type 1 alone.
 
 mod tests_part;
 
@@ -296,7 +295,7 @@ pub struct Unit {
     pub(crate) posting: crate::station::Posting,
     /// `+0x199` — non-zero means camped outside that county's castle building
     /// engines. [`crate::siege`] is the whole of what it means;
-    /// [`Units::recount_county_troops`], [`wages_for_realm`] and [`starve`]
+    /// [`Units::recount_county_troops`], [`refresh_wages`] and [`starve`]
     /// each have to know about it because a besieger forages in the county it
     /// is camped in.
     ///

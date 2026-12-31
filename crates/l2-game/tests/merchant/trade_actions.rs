@@ -56,6 +56,27 @@ fn a_player_can_buy_grain_at_the_merchant_and_sell_it_back() {
     assert_eq!((r.trade_received_a, r.trade_received_b), (10 * q.sell, 10 * q.sell));
 }
 
+/// `FUN_00435339`: `if (DAT_00591554 < 0x2C)` one a repeat, ten from there [V].
+/// Ablation: `TRADE_FAST_STEP` one repeat later.
+#[test]
+fn a_held_arrow_climbs_by_one_and_then_by_ten() {
+    let (mut game, assets) = world!();
+    let (merchant, _) = stall(&mut game);
+    game.kingdom.realms[game.player as usize].gold = 1_000_000;
+    let mut panel = TradeScreen::new(merchant, Good::Grain.id() as u8);
+    let up = up_button();
+    send(&mut panel, &mut game, &assets, Event::Click { x: up.x + 2, y: up.y + 2 });
+    let mut steps = Vec::new();
+    for _ in 0..200 {
+        let before = panel.qty();
+        panel.update(&mut Ctx { game: &mut game, assets: &assets });
+        steps.extend(Some(panel.qty() - before).filter(|d| *d != 0));
+    }
+    let ones = steps.iter().take_while(|d| **d == 1).count();
+    assert_eq!(ones, 14, "{steps:?}");
+    assert!(steps[ones..].iter().all(|d| *d == 10), "{steps:?}");
+}
+
 /// Weapons are bought into the **realm's** armoury, not the county's store, and
 /// into the slot `L2.eng` group 6 names.
 #[test]

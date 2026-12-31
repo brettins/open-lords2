@@ -54,7 +54,7 @@ fn lcg(seed: &mut u32) -> u8 {
 }
 
 /// A frame with all three planes showing, and a palette that holds every byte value.
-fn pattern() -> (Canvas, l2_formats::Palette) {
+pub(crate) fn pattern() -> (Canvas, l2_formats::Palette) {
     let mut seed = 0x237;
     let mut c = Canvas::new(48, 32);
     c.enable_sharp();
@@ -215,43 +215,5 @@ mod tests {
             on[y * 10 + x] = true;
         }
         assert_eq!(used(&on, 10), [(1, 2, 6, 13), (7, 22, 8, 23)], "8 unused rows join, 9 split");
-    }
-
-    /// #298: `cargo test --release -p l2-game --bin l2-game upload_time -- --ignored --nocapture`.
-    #[test]
-    #[ignore = "a timing, for a person to read"]
-    fn upload_time() {
-        let Some((device, queue)) = device() else {
-            l2_testkit::skip!("no graphics adapter");
-        };
-        let mut card = Card::new(&device, wgpu::TextureFormat::Rgba8Unorm).unwrap();
-        let mut c = Canvas::new(960, 480);
-        c.enable_sharp();
-        c.fine_plane();
-        let palette = pattern().1;
-        for (name, text, field) in [
-            ("neither", (0, 0, 0, 0), (0, 0, 0, 0)),
-            ("text", (320, 180, 640, 300), (0, 0, 0, 0)),
-            ("field", (0, 0, 0, 0), (0, 0, 960, 400)),
-            ("text and field", (320, 180, 640, 300), (0, 0, 960, 400)),
-            ("text everywhere", (0, 0, 960, 480), (0, 0, 0, 0)),
-        ] {
-            c.clear(0);
-            c.sharp_claim(text.0, text.1, text.2, text.3);
-            c.fine_claim(l2_view::canvas::Clip::new(field.0, field.1, field.2, field.3));
-            let shot = Shot { canvas: &c, palette: &palette, k: 4, origin: (0, 0), shown: (0, 960) };
-            let mut ms: Vec<f64> = (0..400)
-                .map(|_| {
-                    let t = std::time::Instant::now();
-                    card.upload(&device, &queue, &shot);
-                    let took = t.elapsed().as_secs_f64() * 1e3;
-                    queue.submit(None);
-                    device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None }).unwrap();
-                    took
-                })
-                .collect();
-            ms.sort_by(f64::total_cmp);
-            println!("{name}: median {:.3} ms, mean {:.3} ms", ms[200], ms.iter().sum::<f64>() / 400.0);
-        }
     }
 }

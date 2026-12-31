@@ -48,8 +48,4 @@ impl AiStep {
     pub fn is_empty(self) -> bool {
         self == AiStep::Nothing
     }
-
-    pub fn is_implemented(self) -> bool {
-        true
-    }
 }

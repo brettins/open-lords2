@@ -1,11 +1,12 @@
 
-use std::fs::File;
-use std::io::Write;
 use std::path::PathBuf;
 
 use l2_formats::Palette;
 use l2_game::shell::font::{self, Font, Style};
 use l2_view::Canvas;
+
+#[path = "shoot/png.rs"]
+mod png;
 
 const LINES: &[&str] = &[
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -84,7 +85,7 @@ fn main() {
     }
 
     let rgb = to_rgb(&canvas, &palette);
-    match write_png(&out, WIDTH, canvas.height, &rgb) {
+    match std::fs::write(&out, png::encode(WIDTH, canvas.height, &rgb)) {
         Ok(()) => println!("wrote {}", out.display()),
         Err(e) => {
             eprintln!("{}: {e}", out.display());
@@ -106,72 +107,4 @@ fn grey_ramp() -> Vec<u8> {
 
 fn to_rgb(canvas: &Canvas, palette: &Palette) -> Vec<u8> {
     canvas.pixels.iter().flat_map(|&i| palette.rgb(i)).collect()
-}
-
-
-fn write_png(path: &std::path::Path, w: usize, h: usize, rgb: &[u8]) -> std::io::Result<()> {
-    let mut raw = Vec::with_capacity(h * (1 + w * 3));
-    for y in 0..h {
-        raw.push(0); // filter: none
-        raw.extend_from_slice(&rgb[y * w * 3..(y + 1) * w * 3]);
-    }
-
-    let mut out = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
-    let mut ihdr = Vec::new();
-    ihdr.extend_from_slice(&(w as u32).to_be_bytes());
-    ihdr.extend_from_slice(&(h as u32).to_be_bytes());
-    ihdr.extend_from_slice(&[8, 2, 0, 0, 0]); // 8-bit, truecolour RGB
-    chunk(&mut out, b"IHDR", &ihdr);
-    chunk(&mut out, b"IDAT", &zlib_stored(&raw));
-    chunk(&mut out, b"IEND", &[]);
-
-    File::create(path)?.write_all(&out)
-}
-
-fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], body: &[u8]) {
-    out.extend_from_slice(&(body.len() as u32).to_be_bytes());
-    out.extend_from_slice(kind);
-    out.extend_from_slice(body);
-    let mut crc_input = kind.to_vec();
-    crc_input.extend_from_slice(body);
-    out.extend_from_slice(&crc32(&crc_input).to_be_bytes());
-}
-
-fn zlib_stored(data: &[u8]) -> Vec<u8> {
-    let mut out = vec![0x78, 0x01];
-    let mut i = 0;
-    loop {
-        let n = (data.len() - i).min(0xFFFF);
-        let last = i + n >= data.len();
-        out.push(if last { 1 } else { 0 });
-        out.extend_from_slice(&(n as u16).to_le_bytes());
-        out.extend_from_slice(&(!(n as u16)).to_le_bytes());
-        out.extend_from_slice(&data[i..i + n]);
-        i += n;
-        if last {
-            break;
-        }
-    }
-    out.extend_from_slice(&adler32(data).to_be_bytes());
-    out
-}
-
-fn adler32(data: &[u8]) -> u32 {
-    let (mut a, mut b) = (1u32, 0u32);
-    for &v in data {
-        a = (a + v as u32) % 65521;
-        b = (b + a) % 65521;
-    }
-    (b << 16) | a
-}
-
-fn crc32(data: &[u8]) -> u32 {
-    let mut crc = 0xFFFF_FFFFu32;
-    for &v in data {
-        crc ^= v as u32;
-        for _ in 0..8 {
-            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
-        }
-    }
-    !crc
 }

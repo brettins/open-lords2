@@ -1,12 +1,12 @@
 //! `docs/netcode.md` D-3a, D-3b, D-5, D-12: two lobbies, one world.
 
 use l2_game::game::Assets;
-use l2_game::net::{self, NetGame};
+use l2_game::net;
 use l2_game::setup::{SetupOptions, Settings};
 use l2_game::Game;
 use l2_kingdom::tables::Tables;
 use l2_net::{
-    decode_all, state_hash, Canonical, Lobby, LobbyError, Loopback, Message, PeerId,
+    decode_all, Canonical, Lobby, LobbyError, Loopback, Message, PeerId,
     PlayerSlot, Quirks, Start, Transport,
 };
 
@@ -103,8 +103,8 @@ fn worlds_fixing(assets: &mut Assets, host_fixes: Quirks) -> (Game, Game) {
 fn two_lobbies_over_loopback_build_one_world() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
     let (a, b) = two_worlds(&mut assets);
-    let (a, b) = (NetGame::new(a), NetGame::new(b));
-    assert_eq!(state_hash(&a), state_hash(&b), "turn 0 differs between the peers");
+    let (a, b) = (net::NetGame::new(a), net::NetGame::new(b));
+    assert_eq!(l2_net::state_hash(&a), l2_net::state_hash(&b), "turn 0 differs between the peers");
     assert_eq!((a.game.player, b.game.player), (1, 2), "each peer drives its own seat");
     let realms = &a.game.kingdom.realms;
     assert!(realms[1].is_human && realms[2].is_human && !realms[3].is_human);
@@ -123,8 +123,8 @@ fn both_worlds_play_the_hosts_fixes() {
     let (a, b) = worlds_fixing(&mut assets, chosen);
     assert_eq!(a.kingdom.options.quirks, chosen.online());
     assert_eq!(b.kingdom.options.quirks, chosen.online());
-    let (a, b) = (NetGame::new(a), NetGame::new(b));
-    assert_eq!(state_hash(&a), state_hash(&b));
+    let (a, b) = (net::NetGame::new(a), net::NetGame::new(b));
+    assert_eq!(l2_net::state_hash(&a), l2_net::state_hash(&b));
 }
 
 /// Issue #15: a network world plays B109 fixed though both lobbies sent faithful.

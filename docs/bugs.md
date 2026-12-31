@@ -1451,8 +1451,8 @@ interface: `pick_tile` yields a tile that exists.
   (`0x004904EC`) side-steps a blocked man who is within one cell of his target, through up to
   four rotations either way, and the next blocked step can take him back. `[D]` on the rule,
   which ours runs (`BattleRunner::side_step`); that the original paces in play is **not
-  established**, nobody has watched it. Kept. `cargo test -p l2-sim --lib swap_loop_scan --
-  --ignored --nocapture` lists the seeds that show it (#206).
+  established**, nobody has watched it. Kept. `cargo run -p l2-sim --example
+  swap_loop` lists the seeds that show it (#206).
 * **Font overhang rows appear to be stored and never painted.** Plausible readings: a
   localised build, or a bug in the shipped exe. **Not established**; `formats/pl8-failures.md`.
   A decoder should consume the bytes either way.

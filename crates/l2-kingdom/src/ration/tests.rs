@@ -45,7 +45,7 @@ fn starting_one_level_above_wanted_would_contradict_the_save() {
     // `Food_Available` (`0x0044E7B4`): 67*5 + 67*10 = 1005.
     assert_eq!(food_available(T, &c), 1005);
     assert!(requirement(T, 456, 4) <= 1005, "Double clears the total");
-    assert_eq!(plan(T, 456, 4, 67, 100).heads, 58, "and would slaughter 58 head, not 13");
+    assert_eq!(split_plan(T, 4, requirement(T, 456, 4), 67, 100).heads, 58, "and would slaughter 58 head, not 13");
     assert_eq!(choose(T, &c, false).level, 3, "so the loop must begin at wanted");
 }
 
@@ -94,7 +94,7 @@ fn eighty_cows_feed_four_hundred_people_for_free() {
 #[test]
 fn the_two_sides_of_the_split_always_sum_back_to_the_whole() {
     for split in 0..=100 {
-        let p = plan(T, 1000, 3, 0, split);
+        let p = split_plan(T, 3, requirement(T, 1000, 3), 0, split);
         let from_livestock = pct(1000, split);
         let from_grain = 1000 - from_livestock;
         assert_eq!(p.heads, heads_for_people(T, from_livestock), "split {split}");

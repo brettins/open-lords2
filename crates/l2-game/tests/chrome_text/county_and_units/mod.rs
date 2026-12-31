@@ -1,10 +1,9 @@
 mod garrison_and_mercenaries;
 mod unit_panels;
 mod zoom_and_battle;
-mod foraging_and_shoot;
+mod foraging;
 
 use super::*;
-use super::png_part::*;
 use l2_game::shell::font::Font;
 use l2_game::Game;
 use l2_view::Canvas;

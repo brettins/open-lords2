@@ -7,8 +7,6 @@ mod update_part;
 pub use update_part::*;
 mod actions;
 pub use actions::*;
-mod calculator;
-pub use calculator::*;
 
 #[cfg(test)]
 use crate::county::County;
@@ -145,10 +143,10 @@ mod tests {
         assert_eq!(c.shown_ale, 0);
     }
 
+    /// Ablation: `FREE_TAX_RATE` one higher.
     #[test]
     fn a_county_holds_its_happiness_at_the_break_even_rate_forever() {
         for (band, rate) in [(3u8, 7), (4u8, 8)] {
-            assert_eq!(steady_state(T, rate, band, 3), 0);
             let mut c = County::new();
             c.owner = 1;
             c.happiness = 100;
@@ -159,8 +157,10 @@ mod tests {
                 update(&mut c, true, turn);
                 assert_eq!(c.happiness, 100, "band {band} rate {rate} turn {turn}");
             }
+            c.d_hap_tax -= 1;
+            update(&mut c, true, 41);
+            assert!(c.happiness < 100, "band {band}: one point past rate {rate}");
         }
-        assert!(steady_state(T, 8, 3, 3) < 0, "one point too many at Good health");
     }
 
 

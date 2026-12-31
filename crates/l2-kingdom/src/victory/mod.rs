@@ -36,7 +36,7 @@
 //!   the human: the `isHuman` test guards the fourteen *handlers*, not the
 //! initialisation above them. So the human's strength is recounted, and the
 //!   human's elimination detected, on the human's own turn. See
-//!   [`crate::ai::begin_realm_turn`], whose caller must therefore not skip
+//!   [`recount_strength`], whose caller must therefore not skip
 //!   humans.
 //!
 //! * The message [`recount_strength`] sends is chosen on **"is this the local
@@ -130,14 +130,6 @@ pub struct Ending {
 /// `+0x159` at all.
 pub fn voice_variant(realm: &Realm) -> u8 {
     (realm.lord as i32 * 4 + realm.voice_rotation as i32 - 4).clamp(0, 15) as u8
-}
-
-impl Ending {
-    /// Whether `Msg_DrawWindow` would take its `DAT_0053F0C4` arm for this
-    /// message.
-    pub fn sets_outcome(self) -> bool {
-        self.category == CATEGORY_ENDING
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

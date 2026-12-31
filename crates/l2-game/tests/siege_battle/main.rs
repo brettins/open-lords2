@@ -218,6 +218,9 @@ fn castle_with_garrison(
 fn end_turns_until_the_assault(m: &mut Machine, g: &mut Game, a: &Assets) {
     for _ in 0..12 {
         let before = g.kingdom.turn_count;
+        if matches!(m.top_id(), Some(ScreenId::Siege(_))) {
+            click(m, g, a, on(l2_game::screens::siege::PROCEED));
+        }
         press(m, g, a, 'e');
         for _ in 0..8_000 {
             if m.top_id() == Some(ScreenId::BattlePrompt) {

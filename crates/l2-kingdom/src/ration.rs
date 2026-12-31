@@ -114,11 +114,6 @@ fn clamp_level(level: i32) -> i32 {
     level.clamp(0, RATION_LEVEL_COUNT as i32 - 1)
 }
 
-pub fn plan(t: &Tables, people: i32, level: i32, herd: i32, split: i32) -> Plan {
-    let level = clamp_level(level);
-    split_plan(t, level, requirement(t, people, level), herd, split)
-}
-
 /// The tail both of `Ration_Apply` (`0x0044DF5F`)'s two passes share:
 /// `local_2c = local_2c - Food_FromDairy(county); if (local_2c < 1) local_2c = 0;`
 /// then `iVar3 = Pct(local_2c, sVar1)`, `Food_HeadsForPeople(county, iVar3)`

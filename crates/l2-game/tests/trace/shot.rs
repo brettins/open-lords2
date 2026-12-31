@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use crate::Run;
+use super::Run;
 
 /// Where shots go: the trace's directory and the scenario name; `next` numbers them from 0.
 pub struct Shots {

@@ -135,7 +135,6 @@ fn the_wage_bill_covers_armies_only_and_charges_a_quarter_a_man() {
     units.spawn(mob);
     units.spawn(army(2, 400));
 
-    assert_eq!(wages_for_realm(T, &units, &realms, 1, 0), 62 + 63);
     let bill = refresh_wages(T, &mut units, &mut realms, 1, 0);
     assert_eq!(bill, 62 + 63);
     assert_eq!(realms[1].wages, bill);

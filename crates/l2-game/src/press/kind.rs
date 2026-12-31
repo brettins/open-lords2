@@ -44,13 +44,6 @@ impl Kind {
             _ => return None,
         })
     }
-
-    /// Only the two `Widget_Test` kinds: `Widget_Draw` (`0x0040CFD2`) adds one
-    /// to the frame at `+0x04` for kinds 4 and 5 and for nothing else, and
-    /// `Hotspot_Test`'s records are never drawn at all.
-    pub const fn has_pressed_frame(self) -> bool {
-        matches!(self, Kind::Repeat | Kind::Delayed)
-    }
 }
 
 /// `Widget_Test` reads `+0x06` as the side of a square — it uses `table[3]` for

@@ -38,10 +38,6 @@ fn chain(n: usize) -> Kingdom {
 fn the_pass_sits_between_the_unrest_counter_and_the_field_recount() {
     assert!(Pass::UnrestUpdate.order() < Pass::SecedeIsolatedCounties.order());
     assert!(Pass::SecedeIsolatedCounties.order() < Pass::CountyRecountFields.order());
-    assert!(
-        l2_kingdom::phase::is_in_season_advance(Pass::SecedeIsolatedCounties),
-        "it really is one of Season_Advance's own calls"
-    );
 }
 
 #[test]

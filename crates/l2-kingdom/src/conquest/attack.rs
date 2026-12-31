@@ -124,51 +124,6 @@ pub fn attack_county(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn march_and_fight(
-    t: &Tables,
-    campaign: &mut crate::kingdom::Campaign,
-    counties: &mut [County; MAX_COUNTIES],
-    realms: &mut [Realm; MAX_REALMS],
-    id: usize,
-    difficulty: u8,
-    year: i32,
-    restore: Restore,
-) -> (Vec<crate::movement::Step>, Option<Attack>) {
-    let steps = crate::movement::march(
-        &mut campaign.map,
-        counties,
-        realms,
-        &mut campaign.units,
-        id,
-    );
-    let castle = steps.iter().rev().find_map(|s| s.reached_castle);
-    let outcome = castle.map(|county| {
-        attack_county(
-            t,
-            &campaign.map,
-            counties,
-            realms,
-            &mut campaign.units,
-            &mut campaign.names,
-            &mut campaign.mercenaries,
-            id,
-            county,
-            difficulty,
-            year,
-            &mut campaign.explored,
-            restore,
-        )
-    });
-    // FUN_004A6C68 004a0000.c:2865: set once the guards pass, battle or none.
-    if let (Some(county), Some(o)) = (castle, &outcome) {
-        if !matches!(o, Attack::Refused(_)) {
-            campaign.battle_county = county;
-        }
-    }
-    (steps, outcome)
-}
-
 /// `County_FindDefendingArmy` (`FUN_0046D42C`, `0x0046D42C`) — the army already
 /// standing at the county's town, which defends it instead of a fresh levy.
 ///

@@ -6,7 +6,7 @@
 //!
 //! | step | address | what it does | here? |
 //! |---:|---|---|---|
-//! | *0* | `0x0049B42B` | recount realm strength, check elimination, rank realms | [`begin_realm_turn`] |
+//! | *0* | `0x0049B42B` | recount realm strength, check elimination, rank realms | [`crate::victory::recount_strength`] |
 //! | 1 | `0x004A277D` | `Diplo_AnswerInbox` — answer the five pending diplomatic messages | [`crate::diplomacy::answer_inbox`] |
 //! | 2 | `0x004A0C1D` | `AI_Diplomacy` — heal standing, age the grudge, court an ally | [`crate::diplomacy::ai_diplomacy`] |
 //! | 3 | `0x0049D638` | **`AI_SetTaxRates`** — set tax rates, grant resources | [`set_tax_rates`], [`grant_resources`] |

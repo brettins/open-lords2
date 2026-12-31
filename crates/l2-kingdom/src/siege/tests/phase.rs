@@ -53,16 +53,16 @@ fn only_the_garrison_gets_oil_and_the_count_is_the_castle_level() {
     assert_eq!((e.catapults, e.siege_towers, e.battering_rams, e.oil), (2, 0, 1, 0));
 }
 
+/// Ablation: `g.besieged_by = 0` in `break_siege`.
 #[test]
-fn a_besieged_garrison_cannot_be_reinforced_and_may_only_sortie() {
+fn a_garrison_is_besieged_from_the_siege_to_its_lifting() {
     let (counties, realms, mut units) = besieged_county();
     let army = besieger(&mut units, 400);
     assert!(!garrison_is_besieged(&counties, &units, 4));
     begin_siege(T, &counties, &realms, &mut units, army, 4, 1).unwrap();
     assert!(garrison_is_besieged(&counties, &units, 4));
-    assert_eq!(sortie_target(&units, counties[4].garrison_unit()), Some(army));
     break_siege(&counties, &mut units, army);
-    assert_eq!(sortie_target(&units, counties[4].garrison_unit()), None);
+    assert!(!garrison_is_besieged(&counties, &units, 4));
 }
 
 #[test]

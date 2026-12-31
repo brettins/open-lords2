@@ -27,6 +27,9 @@ impl Screen for RaiseArmyScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        // `Sidebar_Button` hotspot 1 (`0x0043AE30`): `Levy_SetPercent(county, g_levyPercent)`, the
+        // slider not reset, then `Levy_Seed(county, g_levyMen)` (`0x004AA90A`) [V]. The original
+        // does so on every click; ours only when the county changes (#618).
         if ctx.game.levy.county != self.county {
             ctx.game.levy.county = self.county;
             let percent = ctx.game.levy.percent;

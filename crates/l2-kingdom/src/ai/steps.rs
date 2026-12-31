@@ -96,29 +96,6 @@ pub fn begin_turn(realms: &mut [Realm]) {
     }
 }
 
-/// Step 0 — `FUN_0049B42B`, the initialisation above the dispatch.
-///
-/// ```c
-/// Realm_RecountStrength(r);      /* 0x0049B42B: strength = 3*counties + armies,
-///                                   elimination, then Score_RankRealms() */
-/// Realm_UpdateTotals(r);         /* 0x0049D1E0: the six score inputs */
-/// g_realms[r].offerPending = 0;  /* +0x1C */
-/// g_realms[r].aiStep = 1;
-/// ```
-///
-/// **This corrects `docs/kingdom.md` §2's `+0x04`.** The document calls it
-/// `inPlay` and marks it `[V]`; it is a *weighted strength count*, three per
-/// county and one per army, and "in play" is "that count is not zero". Every
-/// other reader in the binary only tests it against zero, so the difference is
-/// invisible until you try to write the field — which is exactly what a
-/// reimplementation does. The count cannot overflow its byte: 16 counties and
-/// 150 units is 198.
-pub fn begin_realm_turn(realm: &mut Realm, owned_counties: u8, armies: u8) {
-    realm.strength = 3u8.wrapping_mul(owned_counties).wrapping_add(armies);
-    realm.in_play = realm.strength != 0;
-    realm.ai_step = 1;
-}
-
 /// `L2.eng` group 193 — *"How are you doing?"*, the stage-0 taunt.
 pub const TAUNT_HOW_ARE_YOU_DOING: u16 = 0xC1;
 /// `L2.eng` group 192 — *"Helpful advice."*, the stage-1 taunt.

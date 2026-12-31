@@ -1,13 +1,4 @@
-use super::*;
 use super::super::*;
-
-#[test]
-fn the_wage_bill_is_the_sum_over_units_and_ignores_troop_type() {
-    let mut r = Realm::new();
-    r.is_human = true;
-    assert_eq!(compute_wages(T, &r, &[250, 252, 254], 0), 62 + 63 + 63);
-    assert_eq!(compute_wages(T, &r, &[], 0), 0);
-}
 
 #[test]
 fn a_realm_that_can_pay_clears_its_bankruptcy_counter() {

@@ -1,8 +1,9 @@
 //! The swap loop of #206: a player's army under seeded orders, and a count of men walking the
 //! same two cells back and forth. `BattleMen_SwapPlaces` (`0x0049005F`) walks nobody.
 
-use crate::runner::*;
-use crate::Troop;
+use l2_sim::runner::*;
+use l2_sim::terrain::DIM;
+use l2_sim::{Troop, SIDE_A};
 
 struct Lcg(u64);
 
@@ -20,7 +21,7 @@ const KINDS: [Troop; 6] =
 /// to line or column, or sent to a random cell. Returns the longest run of crossings by one man
 /// that each undo the one before. A crossing is a step that left him mid-cell, so the exchange
 /// of a swap is not one.
-pub(crate) fn longest_back_and_forth(seed: u64, ticks: u32) -> usize {
+pub fn longest_back_and_forth(seed: u64, ticks: u32) -> usize {
     let mut g = Lcg(seed);
     let mut mine: Vec<(Troop, u16)> = Vec::new();
     for _ in 0..(2 + g.below(4)) {
@@ -77,20 +78,4 @@ pub(crate) fn longest_back_and_forth(seed: u64, ticks: u32) -> usize {
 #[test]
 fn men_of_one_unit_do_not_walk_two_cells_back_and_forth() {
     assert!(longest_back_and_forth(165, 700) < 4);
-}
-
-/// `L2_SWAP_SEEDS=200 cargo test -p l2-sim --lib swap_loop_scan -- --ignored --nocapture`
-#[test]
-#[ignore]
-fn swap_loop_scan() {
-    let seeds: u64 = std::env::var("L2_SWAP_SEEDS").ok().and_then(|s| s.parse().ok()).unwrap_or(200);
-    let mut hits = 0;
-    for seed in 1..=seeds {
-        let run = longest_back_and_forth(seed, 3_000);
-        if run >= 6 {
-            hits += 1;
-            println!("seed {seed}: one man crossed the same two cells {run} times running");
-        }
-    }
-    println!("{hits} of {seeds} seeds");
 }

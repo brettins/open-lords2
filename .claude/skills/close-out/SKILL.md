@@ -96,7 +96,7 @@ never commit a frame: frames are working files.
 
 Before: build the merge's parent (`<merge>^`) the same way and take the same screen in the
 same state. Never the PR's `docs/shots/<branch>/`: some of its frames come from
-`screens_shoot.rs`, which draws in-process.
+the `shoot` example, which draws in-process.
 
 Stop at what you can reach. A state you could not reach goes under **Not covered by this test**.
 

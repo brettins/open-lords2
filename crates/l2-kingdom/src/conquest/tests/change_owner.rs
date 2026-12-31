@@ -84,30 +84,37 @@ fn an_army_can_be_raised_marched_across_a_border_and_take_a_county() {
     assert_eq!(counties[1].population, 400);
     assert_eq!(units.get(army).unwrap().men, 100);
 
-    let mut campaign = crate::kingdom::Campaign::new();
-    campaign.map = map;
-    campaign.units = units;
-    campaign.names = names;
-    campaign.units.get_mut(army).unwrap().x = 5;
-    campaign.units.get_mut(army).unwrap().y = 10;
+    let mut k = crate::Kingdom::new(1);
+    k.set_county_count(2);
+    (k.counties, k.realms, k.year) = (counties, realms, 1268);
+    (k.campaign.map, k.campaign.units, k.campaign.names) = (map, units, names);
+    let u = k.campaign.units.get_mut(army).unwrap();
+    (u.x, u.y) = (5, 10);
 
     let mut seasons = 0;
     let outcome = loop {
         seasons += 1;
         assert!(seasons < 20, "it should not take twenty seasons to cross a map");
-        crate::movement::order_move(&campaign.map, &mut campaign.units, army, (50, 10), Routing::Direct);
-        let (_, outcome) =
-            march_and_fight(T, &mut campaign, &mut counties, &mut realms, army, 0, 1268, Restore::NEUTRAL);
-        if let Some(o) = outcome {
+        crate::movement::order_move(&k.campaign.map, &mut k.campaign.units, army, (50, 10), Routing::Direct);
+        if let Some(o) = castle_outcome(&mut k, army) {
             break o;
         }
-        campaign.units.reset_moves();
+        k.campaign.units.reset_moves();
     };
 
     assert!(matches!(outcome, Attack::Captured(_)), "got {outcome:?}");
-    assert_eq!(counties[2].owner, 1, "county 2 has changed hands");
-    assert_eq!(realms[1].county_count, 2);
-    assert_eq!(campaign.units.get(army).unwrap().county, 2, "and the army is standing in it");
+    assert_eq!(k.counties[2].owner, 1, "county 2 has changed hands");
+    assert_eq!(k.realms[1].county_count, 2);
+    assert_eq!(k.campaign.units.get(army).unwrap().county, 2, "and the army is standing in it");
+}
+
+fn castle_outcome(k: &mut crate::Kingdom, army: usize) -> Option<Attack> {
+    use crate::units_tick::Contact;
+    (0..4096)
+        .find_map(|_| k.tick_units().contacts.into_iter().find_map(|c| match c {
+            Contact::Castle { unit, outcome, .. } if unit == army => Some(outcome),
+            _ => None,
+        }))
 }
 
 pub(crate) fn bordering(counties: &mut [County; MAX_COUNTIES]) {

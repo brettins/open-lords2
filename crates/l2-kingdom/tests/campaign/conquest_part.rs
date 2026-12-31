@@ -1,10 +1,19 @@
 use super::*;
 use l2_kingdom::conquest;
 use l2_kingdom::map::flags;
+use l2_kingdom::units_tick::Contact;
 use l2_kingdom::Kingdom;
 
+fn castle_outcome(k: &mut Kingdom, army: usize) -> Option<(u8, conquest::Attack)> {
+    k.campaign.units.get_mut(army).unwrap().moving = true;
+    (0..64).find_map(|_| {
+        k.tick_units().contacts.into_iter().find_map(|c| match c {
+            Contact::Castle { unit, county, outcome } if unit == army => Some((county, outcome)),
+            _ => None,
+        })
+    })
+}
 
-///: an army that reaches a defenceless county's
 #[test]
 fn an_army_that_reaches_a_castle_takes_the_county() {
     let mut k = kingdom();
@@ -13,13 +22,8 @@ fn an_army_that_reaches_a_castle_takes_the_county() {
     let id = army(&mut k, 1, 2, 300, 39, 10);
     k.campaign.units.get_mut(id).unwrap().path = vec![(40, 10)];
 
-    let restore = k.restore();
-    let Kingdom { campaign, counties, realms, tables, .. } = &mut k;
-    let (steps, outcome) =
-        conquest::march_and_fight(tables, campaign, counties, realms, id, 0, 1268, restore);
-    assert_eq!(steps.len(), 1);
-    assert_eq!(steps[0].reached_castle, Some(2));
-    assert!(matches!(outcome, Some(conquest::Attack::Captured(_))), "got {outcome:?}");
+    let outcome = castle_outcome(&mut k, id);
+    assert!(matches!(outcome, Some((2, conquest::Attack::Captured(_)))), "got {outcome:?}");
 
     assert_eq!(k.counties[2].owner, 1);
     assert_eq!(k.realms[1].county_count, 2);
@@ -34,10 +38,8 @@ fn a_county_that_can_defend_itself_produces_a_battle_and_keeps_its_owner() {
     let id = army(&mut k, 1, 2, 300, 39, 10);
     k.campaign.units.get_mut(id).unwrap().path = vec![(40, 10)];
 
-    let restore = k.restore();
-    let Kingdom { campaign, counties, realms, tables, .. } = &mut k;
-    let (_, outcome) = conquest::march_and_fight(tables, campaign, counties, realms, id, 0, 1268, restore);
-    let Some(conquest::Attack::Battle { attacker, defender }) = outcome else {
+    let outcome = castle_outcome(&mut k, id);
+    let Some((2, conquest::Attack::Battle { attacker, defender })) = outcome else {
         panic!("expected a battle, got {outcome:?}");
     };
     assert_eq!(attacker, id);

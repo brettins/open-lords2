@@ -1,5 +1,4 @@
 
-use l2_formats::maps::{MapSlot, PLANE_DIM};
 use l2_formats::save::Save;
 use l2_kingdom::phase::Phase;
 use l2_kingdom::tables::Tables;
@@ -307,45 +306,6 @@ fn build(
         .find(|&id| game.kingdom.counties[id].owner == game.player)
         .unwrap_or(0) as u8;
     Ok(game)
-}
-
-pub fn adjacency_from_map(map: &MapSlot<'_>, county_count: usize) -> Vec<Vec<u8>> {
-    let n = county_count.min(16);
-    let mut adjacent = vec![[false; 17]; 17];
-    for y in 0..PLANE_DIM {
-        for x in 0..PLANE_DIM {
-            let c = map.county_at(x, y) as usize;
-            if c < 1 || c > n {
-                continue;
-            }
-            let mut consider = |nx: usize, ny: usize| {
-                let o = map.county_at(nx, ny) as usize;
-                if o >= 1 && o <= n && o != c {
-                    adjacent[c][o] = true;
-                }
-            };
-            if x + 1 < PLANE_DIM {
-                consider(x + 1, y);
-            }
-            if x > 0 {
-                consider(x - 1, y);
-            }
-            if y + 1 < PLANE_DIM {
-                consider(x, y + 1);
-            }
-            if y > 0 {
-                consider(x, y - 1);
-            }
-        }
-    }
-    (0..=16)
-        .map(|id| {
-            if id < 1 || id > n {
-                return Vec::new();
-            }
-            (1..=n as u8).filter(|&o| adjacent[id][o as usize]).collect()
-        })
-        .collect()
 }
 
 /// Parks the turn machine where the file left it, as `Turn_Tick` (`0x0049A010`) resumes a loaded game [V].

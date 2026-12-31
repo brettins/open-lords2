@@ -256,7 +256,8 @@ pub enum Pass {
 ///    binary is neither, and it is [`crate::tables::INDUSTRY_ORDER`]. It
 ///    matters: the blacksmith spends the *previous* season's ore, because this
 ///    season's has not been mined yet.
-///.
+/// 2. `ScoreRank`, `MercenaryAdvance`, `UnitsResetMoves` and `ReconcileAlliances` sit in this
+///    list by our choice: `Season_Advance` (`0x00448440`) does not call them [I].
 pub const SEASON_PIPELINE: [Pass; 34] = [
     // **`Season_Advance`'s first call, ahead of `Rand_Advance` and the clock**
     // (`0x00448440`: `Ai_ManageFarmsAll(); Rand_Advance(); ...`). Inserted at
@@ -302,16 +303,6 @@ pub const SEASON_PIPELINE: [Pass; 34] = [
     Pass::UnitsResetMoves,
     Pass::ReconcileAlliances,
 ];
-
-pub fn is_in_season_advance(pass: Pass) -> bool {
-    !matches!(
-        pass,
-        Pass::ScoreRank
-            | Pass::MercenaryAdvance
-            | Pass::UnitsResetMoves
-            | Pass::ReconcileAlliances
-    )
-}
 
 impl Pass {
     pub fn order(self) -> usize {

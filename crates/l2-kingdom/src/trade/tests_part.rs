@@ -237,14 +237,6 @@ mod tests {
         assert_eq!(k.realms[1], before.realms[1]);
     }
 
-    #[test]
-    fn the_arrows_step_by_one_until_the_repeat_counter_reaches_forty_four() {
-        assert_eq!(arrow_step(0), 1);
-        assert_eq!(arrow_step(0x2B), 1);
-        assert_eq!(arrow_step(0x2C), 10);
-        assert_eq!(arrow_step(0x2F), 10);
-    }
-
     /// Every good id round-trips, and the ids are group 6's.
     #[test]
     fn the_good_ids_are_one_to_fourteen_with_no_gap() {

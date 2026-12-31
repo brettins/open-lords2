@@ -717,7 +717,7 @@ except at 16 and 32 ms, where it is one frame faster. [I] There the proxy's thre
 pushes a delay of exactly n × 16 ms past a frame boundary. With the 5.3 ms phase, the
 model's 2-seat column reads 400, 300, 200, 120, 86, 46, 30 %. Its after column is 100 %
 (at most 101 %) for 2 and 5 seats, from 0 to 150 ms, with or without 10 ms of jitter:
-`cargo test -p l2-net --test latency -- --ignored --nocapture`.
+`cargo run -p l2-net --example latency`.
 
 **The rules, in `Live::pump` and `l2_net::Pace`:**
 

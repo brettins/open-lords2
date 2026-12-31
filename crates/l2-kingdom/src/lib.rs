@@ -87,7 +87,7 @@
 //! 13. **`Score_RankRealms` is not in the `Season_Advance` pipeline** that
 //! §3.4 lists it in, and realm `+0x04` is a strength count
 //!     `inPlay` flag §2 calls it. See [`phase::SEASON_PIPELINE`] and
-//!     [`ai::begin_realm_turn`].
+//!     [`victory::recount_strength`].
 
 pub mod ai;
 pub mod ai_army;

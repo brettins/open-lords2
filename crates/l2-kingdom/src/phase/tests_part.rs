@@ -131,23 +131,6 @@ mod tests {
     }
 
     #[test]
-    fn four_passes_here_are_not_things_season_advance_calls() {
-        let extra: Vec<Pass> =
-            SEASON_PIPELINE.into_iter().filter(|p| !is_in_season_advance(*p)).collect();
-        assert_eq!(
-            extra,
-            vec![
-                Pass::ScoreRank,
-                Pass::MercenaryAdvance,
-                Pass::UnitsResetMoves,
-                Pass::ReconcileAlliances
-            ]
-        );
-        assert!(is_in_season_advance(Pass::History), "the ring is the real second-to-last");
-        assert!(is_in_season_advance(Pass::RationPreview), "and the preview really is last");
-    }
-
-    #[test]
     fn the_mercenaries_walk_before_the_armies_get_their_moves_back() {
         assert!(Pass::MercenaryAdvance.order() < Pass::UnitsResetMoves.order());
         assert!(Pass::RationPreview.order() < Pass::MercenaryAdvance.order());
@@ -163,7 +146,6 @@ mod tests {
     fn the_pipeline_holds_no_duplicates_and_farms_before_the_clock() {
         assert_eq!(SEASON_PIPELINE[0], Pass::AiManageFarms);
         assert_eq!(SEASON_PIPELINE[1], Pass::Clock);
-        assert!(is_in_season_advance(Pass::AiManageFarms), "it is the function's first call");
         for (i, p) in SEASON_PIPELINE.iter().enumerate() {
             assert_eq!(p.order(), i, "{p:?} should be unique and at {i}");
         }
