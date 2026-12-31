@@ -10,7 +10,7 @@ fn desk(arrival: Arrival) -> Desk {
 fn a_restart_keeps_the_arguments_and_not_the_lobbys() {
     let args = |s: &str| s.split_whitespace().map(OsString::from).collect::<Vec<_>>();
     let got = |s: &str| restart_args(args(s).into_iter());
-    assert_eq!(got("/games/lords2 --no-sound --mods m"), args("/games/lords2 --no-sound --mods m"));
+    assert_eq!(got("original --no-sound --mods m"), args("original --no-sound --mods m"));
     assert_eq!(got("--host 4712 --players 2 --name A d"), args("--name A d"));
     assert_eq!(got("--host d"), args("d"), "the port is optional");
     assert_eq!(got("--join ABCDEF d"), args("d"));

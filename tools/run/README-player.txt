@@ -48,9 +48,10 @@ New versions
 
 When a newer version is out, a box under the main menu says so. Press Update:
 the game downloads it, checks it, and opens again as the new version. Your
-saves and settings stay. If the new version does not open, the old one puts
-itself back. If the game may not change its own folder, the download goes to
-your Downloads folder. PRIVACY.txt says how to turn this off.
+saves and settings stay. If the new version ends with an error before it
+shows, the old one comes back. If the game cannot change its own folder, the
+download goes to your Downloads folder: press Show me and install it from
+there. PRIVACY.txt says how to turn this off.
 
 Community maps
 --------------

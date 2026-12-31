@@ -2,8 +2,8 @@ Privacy
 -------
 
 open-lords2 has no telemetry. Crash reports stay on your computer until
-you attach one to a bug report yourself. While you play alone it makes
-one connection, the look for a new version described below.
+you attach one to a bug report yourself. While you play alone it
+connects only to GitHub, as described below.
 
 When the game starts, it asks GitHub (api.github.com) for the newest
 version of open-lords2. GitHub then sees your IP address and the name

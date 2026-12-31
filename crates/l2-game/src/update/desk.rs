@@ -9,9 +9,9 @@ use std::path::PathBuf;
 const HAVE: &str = env!("L2_UPDATE_VERSION");
 /// `http://127.0.0.1:<port>`: a server on this machine in GitHub's place, for tests.
 const SERVER_VAR: &str = "LORDS2_UPDATE_SERVER";
-/// Ticks the box says *Starting* before the window goes, so that it is seen.
 /// From this version to itself, after the system refused the swap: the next try goes to Downloads.
 const BY_HAND_VAR: &str = "OPEN_LORDS2_UPDATE_BY_HAND";
+/// Ticks the box says *Starting* before the window goes, so that it is seen.
 const FAREWELL: u32 = 25;
 
 /// How this process came to run.
@@ -20,7 +20,7 @@ pub enum Arrival {
     Usual,
     /// The version before this one waits for the file to appear.
     Updated { mark: PathBuf },
-    /// This version is back because the named one did not start.
+    /// This version runs again: the named one did not start or, `by_hand`, could not be put in place.
     PutBack { failed: String, by_hand: bool },
 }
 
@@ -65,7 +65,7 @@ impl Desk {
         let (mark, news) = match arrival {
             Arrival::Usual => (None, None),
             Arrival::Updated { mark } => (Some(mark), Some(Notice::Updated { version })),
-            Arrival::PutBack { failed, .. } => (None, Some(Notice::PutBack { version: failed, have: version, retry: false })),
+            Arrival::PutBack { failed, by_hand } => (None, Some(Notice::PutBack { version: failed, have: version, started: !by_hand, retry: false })),
         };
         Desk { have, look, updater: None, mark, by_hand, presented: false, news, stayed: false, farewell: 0, restart: None }
     }
@@ -127,8 +127,8 @@ impl Desk {
         Some(match (state, &self.news) {
             (State::Quiet, news) => return news.clone(),
             // A release newer than the one that did not start is news of its own.
-            (State::Out(v), Some(Notice::PutBack { version: failed, have, .. })) if v.to_string() == *failed => {
-                Notice::PutBack { version: failed.clone(), have: have.clone(), retry: true }
+            (State::Out(v), Some(Notice::PutBack { version: failed, have, started, .. })) if v.to_string() == *failed => {
+                Notice::PutBack { version: failed.clone(), have: have.clone(), started: *started, retry: true }
             }
             (State::Out(v), _) => Notice::Out { version: version(v) },
             (State::Downloading { version: v, done, total }, _) => {
@@ -187,11 +187,12 @@ fn turned_off() -> bool {
         .is_some_and(|v| v == "0")
 }
 
-/// Swaps `staged` in and starts it; when it does not start, starts this version again.
+/// Swaps `staged` in and starts it; otherwise starts this version again, or says where it is.
 pub fn install(staged: Staged) {
     let version = staged.version.to_string();
     let args = restart_args(std::env::args_os().skip(1));
-    let program = staged.stage.place.program();
+    let place = staged.stage.place.clone();
+    let program = place.program();
     let outcome = staged.install(&args);
     let mut again = l2_update::command(&program, &args);
     again.env(l2_update::FAILED_VAR, version);
@@ -202,11 +203,11 @@ pub fn install(staged: Staged) {
             again.env(BY_HAND_VAR, "1");
         }
         Outcome::Stranded(old) => {
-            return crate::os::error("open-lords2", &format!("The update did not start. Your old version is in\n{}\nMove it back to\n{}", old.display(), program.display()));
+            return crate::os::error("open-lords2", &format!("The update failed. Your old version is\n{}\nMove it back to\n{}", old.display(), place.target.display()));
         }
     }
     if let Err(e) = again.spawn() {
-        crate::os::error("open-lords2", &format!("The update did not start, and {} could not be opened again: {e}", program.display()));
+        crate::os::error("open-lords2", &format!("The update failed, and {} could not be opened again: {e}", program.display()));
     }
 }
 

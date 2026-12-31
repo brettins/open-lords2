@@ -50,7 +50,7 @@ fn asset(a: &Value, downloads: &str) -> Option<Asset> {
     let url = a["browser_download_url"].as_str()?.to_string();
     let size = a["size"].as_u64()?;
     let plain = !name.is_empty() && !name.starts_with('.') && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b));
-    if !plain || !url.starts_with(downloads) || size == 0 || size > LARGEST {
+    if !plain || !url.starts_with(downloads) || size > LARGEST {
         return None;
     }
     Some(Asset { name, url, size, sha256: hex(a["digest"].as_str()?.strip_prefix("sha256:")?)? })

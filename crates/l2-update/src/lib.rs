@@ -23,7 +23,7 @@ pub use version::Version;
 use feed::Offer;
 use fetch::Fault;
 use stage::Stage;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
@@ -162,6 +162,10 @@ impl Updater {
         if dir.exists() {
             stage::remove(&self.place, &dir);
         }
+        // A read that is still stalled holds this one, and `sweep` never looks in Downloads.
+        if let (State::Downloading { .. }, Some(dir), Some(o)) = (self.state(), &self.source.folder, &self.lock().offer) {
+            let _ = std::fs::remove_file(part(dir, o));
+        }
     }
 
     fn get(&self, offer: &Offer) -> (State, Option<Staged>) {
@@ -188,7 +192,7 @@ impl Updater {
 
     fn by_hand(&self, offer: &Offer) -> State {
         let Some(dir) = &self.source.folder else { return State::Stopped };
-        let (part, file) = (dir.join(format!("{}.part", offer.by_hand.name)), dir.join(&offer.by_hand.name));
+        let (part, file) = (part(dir, offer), dir.join(&offer.by_hand.name));
         let version = offer.version;
         if let Err(fault) = self.fetch(&offer.by_hand, &part, version) {
             return stopped(fault, version);
@@ -202,7 +206,7 @@ impl Updater {
         }
     }
 
-    fn fetch(&self, asset: &feed::Asset, to: &std::path::Path, version: Version) -> Result<(), Fault> {
+    fn fetch(&self, asset: &feed::Asset, to: &Path, version: Version) -> Result<(), Fault> {
         fetch::file(&self.agent(), asset, to, &mut |done| {
             self.lock().state = State::Downloading { version, done, total: asset.size };
             !self.cancel.load(Relaxed)
@@ -216,6 +220,10 @@ impl Updater {
     fn lock(&self) -> MutexGuard<'_, Shared> {
         self.shared.lock().unwrap_or_else(|e| e.into_inner())
     }
+}
+
+fn part(downloads: &Path, offer: &Offer) -> PathBuf {
+    downloads.join(format!("{}.part", offer.by_hand.name))
 }
 
 fn stopped(fault: Fault, version: Version) -> State {

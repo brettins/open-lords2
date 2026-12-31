@@ -123,8 +123,8 @@ impl Staged {
     }
 }
 
-/// `package.ps1`'s files are here, and the original game's are not: its `Readme.txt` is our
-/// `README.txt` to Windows, and an exe put alone on a desktop gets no company.
+/// `PRIVACY.txt` is here and `Lords2.exe` is not. To Windows the original's `Readme.txt` and our
+/// `README.txt` are one file.
 fn ours_alone(folder: &Path) -> bool {
     let names: Vec<_> = fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().to_lowercase()).collect();
     names.iter().any(|n| n == "privacy.txt") && !names.iter().any(|n| n == "lords2.exe")

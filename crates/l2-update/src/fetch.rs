@@ -40,7 +40,7 @@ pub fn agent(plain: bool) -> ureq::Agent {
         .tls_config(tls)
         .user_agent("open-lords2")
         .timeout_connect(Some(Duration::from_secs(10)))
-        // The longest a dead connection hides *Cancel*: the player is heard between reads.
+        // A dead connection delays *Cancel* this long at most: it is checked between reads.
         .timeout_per_read(Some(Duration::from_secs(15)))
         .timeout_recv_response(Some(Duration::from_secs(20)))
         .build()

@@ -194,6 +194,7 @@ fn cancel_goes_back_to_the_offer() {
     assert_eq!(game.files("game"), ["Lords.AppImage"]);
 }
 
+/// Ablation: `by_hand` in the fault arm of `Updater::get`.
 #[test]
 fn a_folder_the_game_may_not_change_sends_the_file_to_downloads() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -208,6 +209,7 @@ fn a_folder_the_game_may_not_change_sends_the_file_to_downloads() {
     assert_eq!(game.files("downloads").len(), 1);
 }
 
+/// Ablation: `version <= have` in `newest`.
 #[test]
 fn nothing_is_offered_without_a_newer_version_or_without_an_answer() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());

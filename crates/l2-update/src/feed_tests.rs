@@ -21,6 +21,7 @@ fn have(s: &str) -> Version {
     Version::parse(s).unwrap()
 }
 
+/// Ablation: `swap_file` and `by_hand_file` in `newest`, exchanged.
 #[test]
 fn each_system_gets_its_own_file() {
     let json = release("v0.4.2", "");
@@ -35,6 +36,7 @@ fn each_system_gets_its_own_file() {
     }
 }
 
+/// Ablation: `version <= have` and the candidate test in `newest`.
 #[test]
 fn only_a_newer_version_is_offered_and_candidates_only_to_a_candidate() {
     let list = format!("[{},{},{}]", release("v0.4.3-rc.1", ""), release("nightly", ""), release("v0.4.2", ""));
@@ -45,6 +47,7 @@ fn only_a_newer_version_is_offered_and_candidates_only_to_a_candidate() {
     assert_eq!(got("0.5.0"), None);
 }
 
+/// Ablation: each test in `asset`, in turn.
 #[test]
 fn a_release_is_not_offered_when_its_file_cannot_be_checked() {
     let good = release("v0.4.2", "");

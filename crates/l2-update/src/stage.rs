@@ -133,7 +133,7 @@ pub fn sweep(place: &Place, mine: Option<&Path>) {
     for e in all.flatten() {
         let ours = e.file_name().to_string_lossy().starts_with(PREFIX);
         let age = || e.metadata().ok()?.modified().ok().and_then(|t| SystemTime::now().duration_since(t).ok());
-        if ours && mine != Some(&e.path()) && (e.path().join(STARTED).exists() || age().is_some_and(|a| a > OLD_ENOUGH)) {
+        if ours && mine.and_then(Path::file_name) != Some(&e.file_name()) && (e.path().join(STARTED).exists() || age().is_some_and(|a| a > OLD_ENOUGH)) {
             remove(place, &e.path());
         }
     }
