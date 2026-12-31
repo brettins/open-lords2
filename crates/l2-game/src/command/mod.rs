@@ -9,7 +9,7 @@ mod orders;
 mod run;
 mod turn;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod seat_tests;
 #[cfg(test)]

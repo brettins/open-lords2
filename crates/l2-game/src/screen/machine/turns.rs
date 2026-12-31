@@ -247,6 +247,10 @@ impl Machine {
             if self.stack.iter().any(|s| s.id() == id) {
                 return false;
             }
+            // [D] C431: a report the world does not wait for closes no screen this seat has open.
+            if id == ScreenId::BattleResult && ctx.game.net.lockstep && depth + 1 < self.stack.len() {
+                return false;
+            }
         }
         // [D] C346: a lockstep battle's prompt or report does not cover the letter, film or 0x1C that
         // ends this seat's game. FUN_004BB978 0x004BB978 stops the original's ticks under all three [V].
