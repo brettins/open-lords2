@@ -39,6 +39,7 @@ mod game_over;
 mod room_again;
 mod host_fixes;
 mod battle_handover;
+mod battle_leave;
 mod chat;
 mod chat_room;
 mod chat_plate;

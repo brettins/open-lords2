@@ -22,6 +22,11 @@ pub(crate) fn hand_over(game: &mut Game, realms: &[u8]) {
     }
 }
 
+/// A battle on the field, or asked and not yet begun, whoever fights it.
+pub(crate) fn mid_battle(game: &Game) -> bool {
+    game.battle.as_deref().is_some_and(|b| !b.skirmish) || pending_question(game).is_some()
+}
+
 /// Call after `Realm::is_human` changes with a battle fought or asked. The original hands no
 /// battle over: `Net_OnSessionEvent` (`0x0043E6A2`) eliminates the realm. `[D]`
 /// A question with no `ownerIsHuman` side is the autocalc's, `Battle_ChooseSettlement` (`0x004A6A30`) `[V]`.

@@ -15,7 +15,7 @@ fn host() -> PlayerSlot {
     PlayerSlot::new(0)
 }
 
-fn army(g: &mut Game, realm: u8, at: (u8, u8), men: i32) -> usize {
+pub fn army(g: &mut Game, realm: u8, at: (u8, u8), men: i32) -> usize {
     let mut u = Unit::new(UnitKind::Army, realm, at.0, at.1);
     (u.men, u.troops[0]) = (men, men);
     u.county = g.kingdom.campaign.map.county_at(at.0, at.1);
@@ -57,7 +57,7 @@ fn fighting(game: Game, mover: u8, stander: u8) -> NetGame {
     sim
 }
 
-fn commanded(g: &Game, side: Side) -> bool {
+pub fn commanded(g: &Game, side: Side) -> bool {
     let r = &g.battle.as_deref().expect("a battle").runner;
     let units: Vec<bool> = r.units.live().filter(|&u| r.units.get(u).side == side).map(|u| r.units.get(u).human).collect();
     let men: Vec<bool> = r.fighters.iter().filter(|f| f.side == side).map(|f| r.sim.figures[f.sim].owner_is_human).collect();
@@ -128,6 +128,11 @@ fn a_question_the_host_can_answer_waits_for_the_host() {
 }
 
 fn resumed(assets: &l2_game::game::Assets, bytes: Vec<u8>, newcomer: bool) -> Vec<Seat> {
+    resumed_at(assets, bytes, newcomer).0
+}
+
+/// The seats, and the host's port.
+pub fn resumed_at(assets: &l2_game::game::Assets, bytes: Vec<u8>, newcomer: bool) -> (Vec<Seat>, u16) {
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
     let (first, port) = kit::host_of(assets, Some(Resume::of(&saved, bytes)));
     let mut seats = vec![first, Seat::joiner("Matilda", if newcomer { 9 } else { 1 }, port)];
@@ -141,10 +146,10 @@ fn resumed(assets: &l2_game::game::Assets, bytes: Vec<u8>, newcomer: bool) -> Ve
         seats[0].game.net.requests.push(Request::Assign { slot: PlayerSlot::new(1), realm: 3 });
     }
     kit::start(&mut seats, assets, 2);
-    seats
+    (seats, port)
 }
 
-fn in_step(seats: &[Seat]) {
+pub fn in_step(seats: &[Seat]) {
     let t = kit::common_tick(seats);
     assert!(seats[0].hash_at(t).is_some());
     assert_eq!(seats[0].hash_at(t), seats[1].hash_at(t), "the seats disagree at {t:?}");
@@ -152,7 +157,7 @@ fn in_step(seats: &[Seat]) {
 }
 
 /// Realm 1 fights realm 2; saved by the host in mid-battle.
-fn saved_in_battle(assets: &l2_game::game::Assets) -> Vec<u8> {
+pub fn saved_in_battle(assets: &l2_game::game::Assets) -> Vec<u8> {
     let (mut first, _) = kit::game(assets, 2);
     net::own_seat(&mut first[0].game);
     let game = std::mem::replace(&mut first[0].game, Game::new(1));

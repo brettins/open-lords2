@@ -17,9 +17,10 @@ pub fn ended(host: &str, fallen: bool) -> String {
     if fallen { format!("{host} was defeated.") } else { format!("{host} ended the game.") }
 }
 
-/// `[D]` #241: the host's line when a joiner goes; a fallen realm has nothing for the computer to play.
-pub fn left(who: &str, fallen: bool) -> String {
-    if fallen { format!("{who} left.") } else { format!("{who} left. The computer now plays their realm.") }
+/// `[D]` #241: the host's line when a joiner goes; a fallen realm has nothing for the computer to play,
+/// and one left in a battle waits (C388).
+pub fn left(who: &str, alone: bool) -> String {
+    if alone { format!("{who} left.") } else { format!("{who} left. The computer now plays their realm.") }
 }
 
 /// `[D]` C342: the host's line when a joiner's own game is over and it stays for the room.

@@ -1490,7 +1490,7 @@ the host's session becomes the room (C342, below).
 
 ### A seat that goes (C260)
 
-**A joiner that leaves is handed to the computer, and everyone else plays on.** *Leave game*
+**A joiner that leaves outside a battle is handed to the computer, and everyone else plays on.** *Leave game*
 sends `Message::Leaving` after the packets the seat sealed. The host runs
 `Session::retire(slot, from)` with `from` the first tick it has no packet for (TCP keeps one
 seat's packets in order, so it has the rest), tells every joiner `Retire { slot, from }`,
@@ -1510,6 +1510,10 @@ after five seconds (`net::QUIET`, C262), and the box goes when it answers; past 
 and waits for a rejoin as above. A joiner whose host is the silent one names the host alone, and
 stops after `TIMEOUT`, whoever's packet is missing: a stalled host sends its input delay every second
 (`net::live::BEAT`) as a sign of life (C389, protocol 16).
+
+**In a battle a leaver is waited for too** (C388). While a battle is on the field or asked, whoever fights it
+(`turn::mid_battle`), `Leaving` and a refused tick are a lost connection: every seat freezes under the waiting box, the
+player may come back, and only *Let the computer play* gives the realm away. A realm that has fallen is not waited for.
 
 **A battle in hand goes with the realm** (C388). `turn::settle_unseated` gives the men of a realm the
 computer has taken to the battle AI, on every seat at one tick, and settles a battle or a battle question
@@ -1539,7 +1543,7 @@ room's roster, `Start` and `Rejoin` carry `SavedRealm::owner` as zeros, and the 
 the ids it seats by, so a peer has no rival's id to copy. One connection holds one seat
 (`LobbyError::AlreadySeated`). A joiner whose tick the session refuses (`SessionError`, now also
 more than `MAX_ACKS` acks, an ack for a tick at or after the packet's own, or a repeated command
-sequence number) loses its seat to the computer (`Live::remove_seat`), as a leave does; the others
+sequence number) loses its seat to the computer (`Live::remove_seat`), as a leave does, or in a battle is waited for; the others
 play on. A joiner's own protocol `Halt` is a lost connection: the host waits, as for a lost connection, and
 the joiner may rejoin. A tick claiming the host's own seat is refused like one claiming another
 peer's (#28). `[I]` an ack carrying a wrong state hash still forces a resync, as a real divergence

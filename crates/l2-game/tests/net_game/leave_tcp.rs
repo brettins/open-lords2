@@ -4,12 +4,14 @@
 use crate::kit::{self, Seat};
 use crate::seats::assets;
 use l2_game::net::{replay, Stepper};
-use l2_game::screens::leave::Leaving;
+use l2_game::screen::Ctx;
+use l2_game::screens::leave::{carry_out, Choice, Leaving};
 use l2_kingdom::tables::Tables;
 use l2_net::Tick;
 
-fn leave(seat: &mut Seat, assets: &l2_game::game::Assets) {
-    seat.game.leaving = Some(Leaving::Leave);
+pub fn leave(seat: &mut Seat, assets: &l2_game::game::Assets) {
+    carry_out(Choice::Leave, &mut Ctx { game: &mut seat.game, assets });
+    assert_eq!(seat.game.leaving, Some(Leaving::Leave));
     seat.pump(assets);
     assert!(seat.live.is_none() && !seat.game.net.lockstep, "the leaver is out of the game");
 }

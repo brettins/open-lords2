@@ -60,6 +60,9 @@ impl LeaveScreen {
     pub fn lines(ctx: &Ctx) -> [&'static str; 2] {
         if ctx.game.net.hosting {
             ["End the game?", "Everyone goes back to the lobby."]
+        } else if crate::turn::mid_battle(ctx.game) {
+            // C388.
+            ["Leave the game?", "The battle will wait for you."]
         } else {
             ["Leave the game?", "The computer will play your realm."]
         }
@@ -110,7 +113,10 @@ pub fn to_room(ctx: &mut Ctx) -> Transition {
 /// follows the player to the title (`Tips::unhost`); it seated over it and took every click.
 pub fn to_front_end(ctx: &mut Ctx) -> Transition {
     // #300: a game carried on alone is left here; the player's own fixes are the page's again.
-    crate::net::restore_own(ctx.game);
+    // C388: under a session `net::end_session` does it; a tick run after it here is a desync on the host.
+    if ctx.game.leaving.is_none() {
+        crate::net::restore_own(ctx.game);
+    }
     ctx.game.tips.unhost();
     Transition::Goto(ScreenId::Setup(SetupPage::Title))
 }
