@@ -357,8 +357,7 @@ impl BattleRunner {
         let engines: Vec<(usize, State, Option<usize>)> = sims.map(|s| (s, self.sim.figures[s].state, self.sim.figures[s].target)).collect();
         let engines_only = engines.len() == members.len();
         let u = *self.units.get(unit);
-        // 9 and 10 are the garrison's first three missile units (`BattleUnit_Create` `0x00480662`). `[I]` ours, C430: they shoot too.
-        let missile = matches!(u.category, 1 | 9 | 10);
+        let missile = self.is_bow_unit(unit);
         // `[I]` ours, C352: a charge with nobody to chase would leave every man `Standing`.
         let foes = missile || self.living_foes(unit).next().is_some();
         let in_melee = foes && u.in_melee && !self.fights_engines_alone(unit);

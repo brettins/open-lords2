@@ -284,7 +284,7 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   beside him, where the original's idle man waits to be struck `[V]`. Alternatives: `touch` (a touch alone pulls the unit in), `no`.
 
   *Near, for a melee unit* (`[I]` ours, C430): any one enemy man within those 8 or 9 cells of one of the unit's men, whom a
-  walk of at most twice as many steps reaches. `Enemy_NearestUnit(unit, 8|9, 3)` measures between the units' centres,
+  walk of at most twice as many steps reaches, one standing on a wall included. `Enemy_NearestUnit(unit, 8|9, 3)` measures between the units' centres,
   passes over a unit of fewer than 3 figures, and looks through walls and water `[V]`. Bows keep the centres and count
   a unit of one.
 

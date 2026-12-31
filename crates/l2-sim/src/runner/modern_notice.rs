@@ -5,6 +5,13 @@ use crate::pathfind::levels_allow;
 use crate::siege::FLAG_WALL;
 
 impl BattleRunner {
+    /// Category 1; 9 and 10 are a garrison's first three missile units (`BattleUnit_Create` `0x00480662`) `[V]`.
+    /// `[I]` ours, C430: a Modern player's 9 and 10 shoot and do not charge; `BattleUnit_JoinMelee` (`0x0048F079`) passes over 1 alone `[V]`.
+    pub(crate) fn is_bow_unit(&self, unit: usize) -> bool {
+        let category = self.units.get(unit).category;
+        category == 1 || self.is_modern(unit) && matches!(category, 9 | 10)
+    }
+
     /// The men `chase_target` can pick: alive, not engines or oil, of the other side.
     pub(super) fn living_foes(&self, unit: usize) -> impl Iterator<Item = &Fighter> + '_ {
         let side = self.units.get(unit).side;
