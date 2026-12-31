@@ -14231,6 +14231,12 @@ are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the bo
 and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
 96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
 
+**C440 — In Enhanced a castle the store can pay for says when it is paid.** (#660)
+`bugs.md` B354. `[D]` The words are ours; `L2.eng` has none for a bill the store covers. They show only when the store covers the whole bill after the smithies' forecast and the castles in lower-numbered counties, which `Castle_BuildTick` (`0x004508DE`) pays first `[V]`.
+What the season's quarries and woodcutters make is left out, so a castle can still say *needed* for wood or stone that arrives in time. Two things can still leave a castle short that was told it is paid: termites, which take 300 wood before the castle is reached (`FUN_004497AD`) `[V]`, and with Advanced Farming a smithy that makes more than its panel forecasts (`Industry_LabourEstimate`, `0x0044F318`) `[D]`. The side panel keeps the original's *"Needed"* (71/18).
+In Classic too, builders now go to a castle as soon as its bill is paid: our `castle_build_tick` had left out `Castle_BuildEstimate` (`0x00450E46`), which the original runs before `Labour_AllocateAll` (`0x0044F699`) `[V]`, and a castle nobody touched stood a season without them.
+Tests: `the_season_that_pays_a_siege_repair_puts_builders_on_it`, `crates/l2-game/tests/job_bodies/castle_paid.rs`, ablated.
+
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
 Ours read the live stock, so each county's share was of what the earlier counties had left. With 200 iron and two smithies on a 10-iron weapon the original makes 10 and 10; ours made 10 and 5.

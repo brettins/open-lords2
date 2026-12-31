@@ -9,7 +9,7 @@
 //! | grain | `Grain_LabourEstimate`, last line of `Grain_SeasonTick` | [`Pass::GrainSeasonTick`] |
 //! | cattle | `Herd_LabourEstimate`, last line of `Herd_SeasonTick` | [`Pass::HerdSeasonTick`] |
 //! | four industries | `Industry_LabourEstimate`, inside `Industry_ProduceAll` | [`Pass::RefreshEstimates`] |
-//! | castle | `Castle_BuildEstimate`, both arms of `Castle_BuildTick` | [`Pass::RefreshEstimates`] |
+//! | castle | `Castle_BuildEstimate`, both arms of `Castle_BuildTick` | [`Pass::CastleBuildTick`] |
 //!
 //! * **the four industries.** `Industry_LabourEstimate` reads the owning
 //! *realm*, so [`l2_kingdom::field::refresh_estimates`] takes one — and the

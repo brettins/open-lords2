@@ -174,7 +174,7 @@ impl Screen for JobScreen {
             JOB_FIELD_RECLAMATION => reclamation(&pen, ctx, canvas, c),
             // `FUN_00414220` is `Castle_DrawStatusBlock(g_selectedCounty, -0x20,
             // 0x40, 0)` and nothing else.
-            JOB_CASTLE_BUILDING => castle_status_block(&pen, ctx, canvas, c, -0x20, 0x40, 0),
+            JOB_CASTLE_BUILDING => castle_status_block(&pen, ctx, canvas, self.county as usize, -0x20, 0x40, 0),
             JOB_IRON_MINING | JOB_STONE_QUARRYING | JOB_WOOD_CUTTING => {
                 industry(&pen, ctx, canvas, c, self.job)
             }

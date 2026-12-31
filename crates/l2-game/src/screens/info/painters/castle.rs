@@ -44,7 +44,8 @@ pub(crate) fn draw_castle(
     let a = pen.assets;
     let map = &k.campaign.map;
     let graphic = map.terrain[tile] as usize;
-    let Some(c) = k.counties.get(map.county[tile] as usize) else { return };
+    let id = map.county[tile] as usize;
+    let Some(c) = k.counties.get(id) else { return };
     let say = |canvas: &mut Canvas, group: usize, index: usize, x: i32, y: i32| {
         pen.body(canvas, x, y, &words(a, group, index), font::TEXT)
     };
@@ -109,7 +110,7 @@ pub(crate) fn draw_castle(
             noun::BUILDER,
             font::TEXT,
         );
-        super::super::super::job::castle_status_block(pen, ctx, canvas, c, 8, 0x30, l.row);
+        super::super::super::job::castle_status_block(pen, ctx, canvas, id, 8, 0x30, l.row);
     }
     if garrison.is_some() {
         widget(canvas, l.y(0x104));

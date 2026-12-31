@@ -111,9 +111,7 @@ pub fn refresh_estimates(
         crate::industry::refresh(tables, county, c, realm, weapon_share, advanced_farming);
     }
 
-    let (wanted, useful) = crate::industry::castle_labour_estimate(tables, county);
-    county.labour_wanted[crate::tables::JOB_CASTLE_BUILDING] = wanted;
-    county.labour_useful[crate::tables::JOB_CASTLE_BUILDING] = useful;
+    crate::industry::refresh_castle(tables, county);
 }
 
 /// **`Herd_UpdateCrowding` (`0x0044D913`) in full** — the crowding level *and*
