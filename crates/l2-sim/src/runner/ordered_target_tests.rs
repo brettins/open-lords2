@@ -57,6 +57,9 @@ fn archers_shoot_the_enemy_they_were_ordered_onto_and_then_the_nearest() {
     assert_eq!(r.units.get(unit).ordered_target, Some(far_sim as u16), "a move order keeps him");
 
     r.sim.figures[far_sim].state = State::Dead;
+    // `00480000.c:1446-1453`: he keeps the ordered man until the body is freed, 81 frames on [V]
+    let body = shots(&mut r, s, 81);
+    assert!(!body.is_empty() && body.iter().all(|&t| t == far_sim), "{body:?}");
     let after = shots(&mut r, s, 160);
     assert!(!after.is_empty() && after.iter().all(|&t| t == near), "{after:?}");
     assert_eq!(r.units.get(unit).ordered_target, None);

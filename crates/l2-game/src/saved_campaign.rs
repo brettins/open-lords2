@@ -13,7 +13,7 @@ use l2_kingdom::tables::{HISTORY_COUNTIES, HISTORY_SEASONS};
 use l2_kingdom::victory::Ranking;
 
 use crate::game::Game;
-use crate::saved_battle::{saved_playlist, saved_selectors, COUNTY, CURSOR};
+use crate::saved_battle::{saved_playlist, saved_selectors, COUNTY, CURSOR, RALLY_REQUEST, RALLY_X, RALLY_Y};
 use crate::scenario::Error;
 use crate::victory::{GameType, Track, CAMPAIGN_LENGTH};
 
@@ -37,10 +37,6 @@ const HELP_COUNTY: u32 = 0x0055_CE50;
 /// `DAT_00544050` and `g_rallyWaypoints`, blocks 90 and 91: `(x, y)` pairs of `i32`.
 const ENEMY_END: u32 = 0x0054_4050;
 const RALLY_POINTS: u32 = 0x0052_2D30;
-/// `g_aiRallyX`, `g_aiRallyY`, `g_aiRallyRequest`: blocks 187 to 189.
-pub(crate) const RALLY_X: u32 = 0x0052_2F70;
-pub(crate) const RALLY_Y: u32 = 0x0052_2F74;
-pub(crate) const RALLY_REQUEST: u32 = 0x0056_D89C;
 
 pub(crate) fn resume(save: &Save, game: &mut Game) -> Result<(), Error> {
     which_game(save, game)?;

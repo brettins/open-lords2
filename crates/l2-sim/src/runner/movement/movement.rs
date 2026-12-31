@@ -227,6 +227,14 @@ impl BattleRunner {
         })
     }
 
+    /// The first of [`Self::enemies_beside`], when it is a body. An engine never takes the refused-step arm
+    /// (`Cell_TryEnterEngine` `0x00490C59`, `00480000.c:6504`) [V]; [D] ours: nor does it turn to the body for a step (`:6416`)
+    pub(crate) fn body_met_first(&self, i: usize) -> Option<usize> {
+        let looks = !fire::is_engine(self.fighters[i].troop) && self.sees_neighbours(i);
+        let first = if looks { self.enemies_beside(i).next() } else { None };
+        first.filter(|&o| self.is_corpse(o))
+    }
+
     /// The first of [`Self::enemies_beside`], when it is a pot of oil.
     pub(crate) fn adjacent_oil(&self, i: usize) -> Option<usize> {
         self.enemies_beside(i).next().filter(|&o| self.fighters[o].troop == Troop::Oil && self.is_alive(o))
@@ -272,7 +280,7 @@ impl BattleRunner {
     }
 
     /// `BattleMan_Destroy` (`0x0046EBE4`) — **the figure is gone**, not dead:
-    fn destroy_fighter(&mut self, i: usize) {
+    pub(in crate::runner) fn destroy_fighter(&mut self, i: usize) {
         let sim = self.fighters[i].sim;
         {
             let f = &mut self.sim.figures[sim];
@@ -300,7 +308,7 @@ impl BattleRunner {
         // frees the record outright, and a freed slot cannot be drawn. We keep
         // the slot, so we park the death timer past its bound instead, which is
         // what `corpse_gone` reads and what stops anything drawing this man.
-        f.corpse = f.corpse_frames() + 1;
+        f.corpse = CORPSE_FRAMES + 1;
         f.path.clear();
     }
 
@@ -342,7 +350,7 @@ impl BattleRunner {
     }
 
     /// The first live man of [`Self::enemies_beside`]; `engines` admits rams, towers and catapults. `[D]` ours: a pot is
-    /// [`Self::adjacent_oil`]'s, a dying man is passed over, and an engine looks for nobody.
+    /// [`Self::adjacent_oil`]'s, a body is [`Self::body_met_first`]'s, and an engine looks for nobody.
     pub(crate) fn adjacent_enemy(&self, i: usize, engines: bool) -> Option<usize> {
         if self.fighters[i].troop.is_siege() {
             return None;

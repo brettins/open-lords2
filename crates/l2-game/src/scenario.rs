@@ -246,6 +246,8 @@ pub fn title_world(
     }
     // g_moveCost 0x004F4080 is .bss: zero until the first Game_NewGame, and a first load keeps it. [D] B108, #392.
     game.kingdom.campaign.move_cost = l2_kingdom::kingdom::Campaign::unbuilt_move_cost();
+    // g_season 0x0057C934 is .bss too, and a skirmish reads it (`UnitOrder_FieldFoot` 0x0048ACD2) [V]. #553
+    game.kingdom.season = 0;
     Ok(game)
 }
 

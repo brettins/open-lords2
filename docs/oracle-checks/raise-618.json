@@ -1,0 +1,7 @@
+{ "reviewed": "275c794551d86fff84d3ca13e0ef628225b1be68",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs", "line": 210, "address": "0x0043AE30", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/game/game_methods/game_methods/game_methods.rs", "line": 94, "address": "0x0043AE30", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/army/raise/impl_screen.rs", "line": 29, "address": "0x00435CBF", "verdict": "match", "note": "" }
+  ] }

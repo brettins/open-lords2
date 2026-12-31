@@ -3,7 +3,7 @@
 //! (`00470000.c:3240`); the battle is the blocks `Save_Write` (`0x004ADE93`)
 //! dumped with it. [V]
 
-use l2_formats::save::Save;
+use l2_formats::save::{Save, SaveError};
 use l2_kingdom::field_playlist::{FieldPlaylist, PLAYLIST_LEN};
 use l2_sim::runner::{BattleRunner, FIELD_LEN, MAN_STRIDE, MEN_LEN};
 use l2_sim::terrain::DIM;
@@ -28,6 +28,12 @@ const MEN: u32 = 0x0055_4480;
 const VIEW_AT: (u32, u32) = (0x0055_CE70, 0x0056_78A0);
 const LANE: u32 = 0x0056_D6B0;
 const RALLY: u32 = 0x0053_F654;
+/// `g_aiCommitCounter`, `g_aiRallyX`, `g_aiRallyY`, `g_aiRallyRequest`, `g_aiEngagementCount`: blocks 186 to 189, 192.
+const COMMITS: u32 = 0x0055_3070;
+pub(crate) const RALLY_X: u32 = 0x0052_2F70;
+pub(crate) const RALLY_Y: u32 = 0x0052_2F74;
+pub(crate) const RALLY_REQUEST: u32 = 0x0056_D89C;
+const ENGAGEMENTS: u32 = 0x0055_3F28;
 
 /// [V] Save_Read 0x004ADFE6 restores block 56 as saved and builds no field. [D] we re-run
 /// Battle_Start, whose open-field Battlefield_BuildRandom 0x0047AAA3 bumps the cursor, so a
@@ -59,15 +65,10 @@ pub fn resume(save: &Save, game: &mut Game) -> Option<usize> {
         .then(|| save.i32_at(CASTLE_LEVEL).unwrap_or(0) as u8);
     let choice_owner = save.u8_at(CHOICE_OWNER).ok()?;
     game.kingdom.campaign.field_playlist = saved_playlist(save, castle_level.is_some())?;
-    let mut runner = crate::engagement::begin_fight_in(
-        &mut game.kingdom,
-        attacker,
-        defender,
-        castle_level,
-        crate::scenario::SEED,
-        false,
-    )?;
     game.kingdom.campaign.battle_selectors = saved_selectors(save)?;
+    let seed = crate::scenario::SEED;
+    let mut runner = crate::engagement::resume_fight(&mut game.kingdom, attacker, defender, castle_level, seed)?;
+    keep_ai(save, &mut runner.ai).ok()?;
     let agreed = lay_over(save, &mut runner)?;
     let mut live = LiveBattle::new(runner, attacker, defender, county, castle_level, game.player, choice_owner);
     look_where_saved(save, &mut live)?;
@@ -100,4 +101,12 @@ pub(crate) fn lay_over(save: &Save, runner: &mut BattleRunner) -> Option<usize> 
     let on_field = |r: &[u8]| (0x20..0x28).step_by(2).all(|at| usize::from(u16::from_le_bytes([r[at], r[at + 1]])) < DIM);
     men.chunks_exact(MAN_STRIDE).skip(1).all(|r| r[0x2C] == 0 || on_field(r)).then_some(())?;
     Some(runner.overlay_saved(&block(save, FIELD, FIELD_LEN), &men))
+}
+
+/// `Battle_EnterScreen` (`0x00477C89`) resets none of these [V].
+pub(crate) fn keep_ai(save: &Save, ai: &mut l2_sim::Ai) -> Result<(), SaveError> {
+    (ai.commit_counter, ai.engagement_count) = (save.i32_at(COMMITS)?, save.i32_at(ENGAGEMENTS)?);
+    ai.rally_request = save.i32_at(RALLY_REQUEST)? != 0;
+    (ai.rally_x, ai.rally_y) = (save.i32_at(RALLY_X)?, save.i32_at(RALLY_Y)?);
+    Ok(())
 }

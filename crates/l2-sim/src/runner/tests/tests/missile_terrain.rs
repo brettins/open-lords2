@@ -104,3 +104,22 @@ fn a_spent_arrow_is_still_stopped() {
     assert!(!r.missile_blocked_tests(slot));
     assert!(!r.missiles.get(slot).is_live());
 }
+
+/// Missile_Step 0x00492C8B caps a hit on an engine at `2 * (g_battleSizeClass * 5 + 5)` (`+ 10` for a human's). C404
+/// Ablation: `let class = 0` in `step_missile`.
+#[test]
+fn a_bigger_battles_arrow_may_hurt_a_ram_more() {
+    for (class, hits) in [(0, 10), (3, 40)] {
+        let mut r = firing_line(Troop::BatteringRams, Troop::Archers, 10);
+        r.size_class = class;
+        let ram = r.fighters.iter().position(|f| f.troop == Troop::BatteringRams).unwrap();
+        let (at, sim) = ((r.fighters[ram].x, r.fighters[ram].y), r.fighters[ram].sim);
+        r.sim.figures[sim].owner_is_human = false;
+        r.occupant[usize::from(at.1) * DIM + usize::from(at.0)] = Some(ram as u16);
+        let slot = crate::missile::spawn(&mut r.missiles, 2, WeaponClass::Bow, 0, (at.0 - 2, at.1), at, 900, 0).unwrap();
+        while r.missiles.get(slot).ttl == 0 {
+            assert!(r.step_missile(slot));
+        }
+        assert_eq!(r.sim.figures[sim].hits, hits, "class {class}");
+    }
+}

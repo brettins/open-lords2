@@ -95,12 +95,11 @@ impl BattleRunner {
 
     /// `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1445`-`1453`): each tick the man's target is his
     /// unit's `orderedTarget`, at any range, until that figure's owner is 0. `[V]`
-    /// `[D]` ours drops him as he dies, since no shot is loosed at a body here (`reload_tick`).
     fn aim_at_ordered(&mut self, sim: usize) {
         let unit = self.sim.figures[sim].unit as usize;
         let Some(t) = self.units.ordered_by(unit) else { return };
         match self.sim.figures.get(t) {
-            Some(f) if f.owner != 0 && f.state != State::Dead => self.sim.figures[sim].target = Some(t),
+            Some(f) if f.owner != 0 => self.sim.figures[sim].target = Some(t),
             _ => self.units.get_mut(unit).ordered_target = None,
         }
     }
@@ -151,9 +150,8 @@ impl BattleRunner {
         let Some(target) = self.sim.figures[sim].target else {
             return;
         };
-        // [D] the original spawns while `owner != 0` (00480000.c:1478); a body
-        // that stood back up (B267) is shot at, a corpse is not
-        if self.sim.figures[target].state == State::Dead {
+        // `:1477` `if (other.owner != 0)`: a man who died since he was picked is still shot at, until his body is freed [V]
+        if self.sim.figures[target].owner == 0 {
             return;
         }
         let Some(t) = self.fighters.iter().position(|f| f.sim == target) else {
@@ -234,7 +232,7 @@ impl BattleRunner {
         // own cell. The catapult fires from `BattleMan_StateEngineFire`, which
         // has no such write.
         let unit = self.sim.figures[sim].unit as usize;
-        if self.sim.figures[sim].state == State::Shooting {
+        if closing {
             // **The player's fire arrow.** `BattleMan_StateCloseToAttack`
             // (`0x00484BF9`) copies the unit's `targetCell` (`+0x30`) onto
             // every arrow it looses, unconditionally — no woodland count and

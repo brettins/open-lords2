@@ -32,7 +32,21 @@ pub fn engage(figs: &mut [Figure], a: usize, b: usize) {
     fa.role = Role::Attacking;
     fb.role = Role::Defending;
     fa.exchange = fa.stats().exchange as i32;
-    fb.exchange = fb.stats().exchange as i32;
+    // BattleMan_Step 0x0048F1DD 00480000.c:6498; b's exchange waits for his turn to attack, 00490000.c:1837 [V] #586
+    reset_recovery(fb);
+}
+
+/// Melee_ResetRecovery 0x00494DF9 00490000.c:1889: added to what is left, not set [V].
+fn reset_recovery(f: &mut Figure) {
+    step_recovery(f, f.stats().recovery as i32);
+}
+
+/// `meleeRecovery` `+0x17B` is a signed byte and wraps: `mov BYTE PTR` at 0x00494E34 and 0x00494C70, `movsx` at 0x004949D6 [V] B345.
+/// [D] ours: a mod's `recovery` too large for that byte is counted whole, or it would be no defence.
+fn step_recovery(f: &mut Figure, by: i32) {
+    let sum = f.recovery_counter.saturating_add(by);
+    let fits = i8::try_from(f.stats().recovery).is_ok();
+    f.recovery_counter = if fits { i32::from(sum as i8) } else { sum };
 }
 
 /// BattleMan_Step's 999 arm 0x0048F1DD 00480000.c:6476-6498: the mover always, the one stepped at
@@ -71,8 +85,9 @@ pub fn tick(figs: &mut [Figure], idx: usize) {
     }
 
     if me.recovery_counter <= 0 {
-        let band = 0; // strength band; single-band until unit strength lands
-        let incoming = other.stats().attack(band);
+        // `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) loads `meleeAttack` by band; `Melee_Tick` adds it, `00490000.c:1798` [V].
+        // [D] C404: read at the blow, where the original's is as of his own last tick
+        let incoming = other.stats().attack(other.strength_band());
         me.hits = me.hits.saturating_add(incoming);
         // [D] `Melee_Tick` (`0x00494908`, `00490000.c:1795-1799`) writes no `wasHit`; ours does, for a blow that hurts: an engine's is 0
         if incoming > 0 {
@@ -80,7 +95,7 @@ pub fn tick(figs: &mut [Figure], idx: usize) {
             me.hit_by = Some(opp);
         }
         // Melee_ResetRecovery 0x00494DF9; no else: only the attacker steps it down, :1832 [V]
-        me.recovery_counter += me.stats().recovery as i32;
+        reset_recovery(me);
     }
     // 00490000.c:1801: one `if (99 < me.hits)` a tick, after the attack is added [V]
     // `99 < hits` then `hits -= 100`, a literal: an engine dies here at 100, not its 160 [V]
@@ -107,7 +122,7 @@ pub fn tick(figs: &mut [Figure], idx: usize) {
             }
             me.blow_used = true;
         }
-        other.recovery_counter -= 1;
+        step_recovery(other, -1);
 
         me.exchange -= 1;
         // 00490000.c:1834-1842: swap only if other fights cur, else reset cur's exchange [V]
