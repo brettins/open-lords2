@@ -42,7 +42,8 @@ impl Screen for InfoScreen {
         let _ = self.press.tick(&mut ctx.game.pulses);
         // Screen_FrameInput 0x0042FF10, 0x04 arm: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }` [V]; the step is `Machine`'s `edge_step`, #128. C285.
         // arm: 0x0042FF10/info-edge-scroll-closes hover-at-edge
-        if ctx.game.scroll_dir.is_some() {
+        // B348 [D]: fixed, the panel stays and the map does not step.
+        if ctx.game.scroll_dir.is_some() && !ctx.game.presentation_quirks.edge_leaves_the_panel_open {
             return Transition::Pop;
         }
         Transition::Stay

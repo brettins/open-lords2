@@ -77,6 +77,9 @@ pub struct Quirks {
     /// B344: fixed, an order on the overview cries the plain order; the original's `Battle_OrderSelection` (`0x0043C634`)
     /// reads the surface the pointer last had on the field.
     pub overview_order_forgets_the_moat: bool,
+    /// B348: fixed, the pointer at the edge of the screen leaves screen `0x04` up and the map where it is; the original's
+    /// `Screen_FrameInput` (`0x0042FF10`, `00420000.c:6941`) scrolls the map and closes the panel.
+    pub edge_leaves_the_panel_open: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], in declaration
@@ -99,6 +102,7 @@ pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("bow_faces_its_arrow", "B324", l2_net::Section::ScreenAndSound),
     ("end_screen_waits_for_its_click", "B343", l2_net::Section::ScreenAndSound),
     ("overview_order_forgets_the_moat", "B344", l2_net::Section::ScreenAndSound),
+    ("edge_leaves_the_panel_open", "B348", l2_net::Section::ScreenAndSound),
 ];
 
 impl Quirks {
@@ -123,6 +127,7 @@ impl Quirks {
             "bow_faces_its_arrow" => self.bow_faces_its_arrow,
             "end_screen_waits_for_its_click" => self.end_screen_waits_for_its_click,
             "overview_order_forgets_the_moat" => self.overview_order_forgets_the_moat,
+            "edge_leaves_the_panel_open" => self.edge_leaves_the_panel_open,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt,
             other => {
                 debug_assert!(
@@ -149,6 +154,7 @@ impl Quirks {
             "bow_faces_its_arrow" => self.bow_faces_its_arrow = fixed,
             "end_screen_waits_for_its_click" => self.end_screen_waits_for_its_click = fixed,
             "overview_order_forgets_the_moat" => self.overview_order_forgets_the_moat = fixed,
+            "edge_leaves_the_panel_open" => self.edge_leaves_the_panel_open = fixed,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -184,6 +190,8 @@ impl Quirks {
             "end_screen_waits_for_its_click" => "\"You have lost.\" can close as soon as it opens",
             // Battle_UpdateHover 0x0047ED9B, Battle_OrderSelection 0x0043C634.
             "overview_order_forgets_the_moat" => "Soldiers sent from the overview can give the moat cry",
+            // Screen_FrameInput 0x0042FF10 screen 0x04, Map_EdgeScroll 0x00432221.
+            "edge_leaves_the_panel_open" => "The edge of the screen closes the information panel",
             // Msg_GarrisonSplitClicked 0x004376BB, Msg_Dismiss 0x00476768.
             "thumbs_down_closes_split_prompt" => "Thumbs-down on the split-your-army box leaves it up",
             other => {
@@ -218,6 +226,8 @@ impl Quirks {
             "end_screen_waits_for_its_click" => "With Animations off, clicking OK on the \"Defeat!\" letter opens the end screen, and letting go of the button closes it. Fixed: it stays up until you click it.",
             // B344 (#519); battlefield/logic/methods/view.rs.
             "overview_order_forgets_the_moat" => "With Classic battle controls, take the pointer from a moat straight off the field, then give an order on the overview: the soldiers answer as if sent into the moat. Fixed: they give the plain order cry.",
+            // B348; screens/info/screen/screen_impl.rs.
+            "edge_leaves_the_panel_open" => "Right-click a field, a castle or an army on the map for its information panel, then move the pointer to the edge of the screen: the map moves and the panel closes. Fixed: the panel stays open and the map stays still.",
             other => Self::summary(other),
         }
     }

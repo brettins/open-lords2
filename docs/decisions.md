@@ -14193,6 +14193,15 @@ Fixes go to the release branch alone and reach `main` in one merge commit after 
 The release is made by the same workflow, run on the branch once the maintainer says so. It is built again from the last candidate's commit, not renamed from it, because the file names and the title screen's build line carry the tag.
 Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
 
+**C426 — In Enhanced the edge of the screen leaves the information panel open; the seam across its top stays.** (#640)
+`bugs.md` B348. The original's 0x04 arm closes the panel on any edge `[V]` (C323). Fixed, `InfoScreen::update` ignores
+`Game::scroll_dir`; the map does not move, since only the top screen steps it `[D]`.
+`[D]` `Machine::handle` drops a wheel turn unless a save list (C410) is on top, so no box answers one. The check was in the window code.
+The seam across the panel's paper, 16 pixels below its top, is the original's and stays. `Ui_DrawBox` (`0x00409397`) puts the
+top border, `Panels.pl8` frames 4 to 15, directly above the texture's first row, frames 52 to 63 `[V]`, and the two do not
+join: neighbouring pixels across the seam differ by a mean 39 (red, green and blue summed), against 25 to 34 between rows of the texture `[V]`.
+Tests: `screens/info/edge_tests.rs`, each ablated.
+
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
 `Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
 columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic

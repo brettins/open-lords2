@@ -1222,6 +1222,17 @@ answered with the moat cry, wherever it sends the men. **[V]** on the code, **[D
 controls; a Modern order reads the cell it is sent to. **Switchable**, a presentation switch
 (`Quirks::overview_order_forgets_the_moat`): fixed, the plain order cry. Enhanced turns it on. `decisions.md` C357.
 
+### B348 — The edge of the screen closes the information panel
+
+With the panel a right click on the map opens (screen `0x04`) up, `Screen_FrameInput` (`0x0042FF10`,
+`00420000.c:6935-6945`) calls `Map_EdgeScroll` (`0x00432221`). With the pointer on the outermost pixel of the screen,
+`Map_EdgeScroll` steps the map and returns 1, and the arm closes the panel. No other panel opened over the map closes at the edge. **[V]** on the
+code, **[D]** on calling it a mistake. Issue #640.
+
+**Reproduced**, in `InfoScreen::update` (`crates/l2-game/src/screens/info/screen/screen_impl.rs`). **Switchable**, a
+presentation switch (`Quirks::edge_leaves_the_panel_open`): fixed, the panel stays up and the map does not move. Enhanced
+turns it on. `decisions.md` C426.
+
 ### B329 — At the far zoom, the click that should close a letter zooms in and leaves it up
 
 `Map_Click` (`0x0043CE1A`) closes an open letter (`Msg_DismissUnlessQuestion`). `Screen_FrameInput`
