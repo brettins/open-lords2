@@ -1,5 +1,5 @@
 {
-  "reviewed": "4820542c98df092f060c9e734a2e70391abd47fa",
+  "reviewed": "09c91968c05dfd330874c50297c65b5f98836569",
   "date": "2026-12-31",
   "behaviours": [
     {
@@ -146,6 +146,13 @@
       "file": "crates/l2-game/src/game/game_methods/game_methods/game_methods.rs",
       "line": 9,
       "address": "0x00410CBD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/layout.rs",
+      "line": 18,
+      "address": "0x00401A20",
       "verdict": "match",
       "note": ""
     }
