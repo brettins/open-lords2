@@ -13,25 +13,26 @@ pub const ROW: i32 = 0x10;
 /// `[D]` white and from the left; the original's are centred (`FUN_004025D7`) in `penHighlight`,
 /// the realm's own colour.
 const INK: u8 = font::DISABLED;
-/// Entry 0 is black under every palette (#218).
+/// `Palette_ToFullScreenEntries` (`0x0042F306`): entry 0 is black under every palette (#218).
 const EDGE: u8 = 0;
 /// `[D]` one pixel all round, and a shadow one further down and right.
 const EDGES: [(i32, i32); 11] =
     [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (1, 2), (2, 2)];
-const TEXT_DOWN: i32 = 2;
+const TEXT_DOWN: i32 = 1;
+const SHADOW: i32 = 2;
 /// `[D]` `Fntl2_9.pl8`; the original's is `g_fontBody`, whose black-letter capitals are hard to read over the map.
 pub const FACE: Face = Face::Small;
 const SWATCH: i32 = 10;
 const GAP: i32 = 5;
 const MARGIN: i32 = 8;
-/// `[D]` up to [`FACE`]'s foot, and wide enough to see.
+/// `[D]` the caret is raised 6 to [`FACE`]'s foot, and 7 wide so it can be seen.
 const CARET_UP: i32 = 6;
 const CARET_W: i32 = 7;
-/// `[D]` what a typed line may take in a 640 frame, in [`FACE`]: `Chat_Toggle`'s 0x1D6 leaves no room for the shield and the caret.
-pub const TYPED_W: i32 = 480 - 3 * MARGIN - SWATCH - GAP - CARET_W;
+/// `[D]` what a typed line may take in a 640 frame, in [`FACE`]: `Chat_Toggle` (`0x0043600C`)'s 0x1D6 leaves no room for the shield and the caret.
+pub const TYPED_W: i32 = l2_view::campaign::NEAR.right() - 3 * MARGIN - SWATCH - GAP - CARET_W;
 
 pub fn metrics(assets: &ShellAssets) -> FontMetrics<'_> {
-    FontMetrics(assets.small.as_ref())
+    FontMetrics(assets.face(FACE))
 }
 
 /// One row of a line: the first carries the sender's colour.
@@ -73,13 +74,13 @@ pub fn draw_row(canvas: &mut Canvas, pen: &Pen, face: Face, row: &Row, (x, y): (
     pen.text_in(face, canvas, x + SWATCH + GAP, y, &row.text, ink);
 }
 
-/// `draw` in black at each of [`EDGES`], then in [`INK`] on top.
 fn edged(mut draw: impl FnMut((i32, i32), u8)) {
     EDGES.into_iter().for_each(|by| draw(by, EDGE));
     draw((0, 0), INK);
 }
 
-/// `own`: this seat's shield. At the map's left edge, `width` across: 480 in a 640 frame. Returns the row under it, 0 with none.
+/// `own`: this seat's shield. Drawn from `left`, the map's left edge, `width` across: 480 in a 640 frame. Returns
+/// the row under the lines, 0 with none.
 pub fn draw_lines(canvas: &mut Canvas, pen: &Pen, talk: &Talk, own: Option<u8>, (left, width): (i32, i32)) -> i32 {
     if !talk.is_up() {
         return 0;
@@ -101,12 +102,9 @@ pub fn draw_lines(canvas: &mut Canvas, pen: &Pen, talk: &Talk, own: Option<u8>, 
             let (x, y) = (x + dx, typed + TEXT_DOWN + dy);
             draw_row(canvas, pen, FACE, &row, (x, y), ink);
             let x = x + SWATCH + GAP;
-            field.draw_caret(canvas, x, y - CARET_UP, ink, &m);
-            if field.caret_lit() {
-                // `Edit_DrawCaret` (`0x0040ACCE`) is 2 wide past the last letter.
-                canvas.fill_rect(x + field.caret_x(&m) - 1, y - CARET_UP + 0x10, CARET_W, 2, ink);
-            }
+            // `Edit_DrawCaret` (`0x0040ACCE`) is 2 wide past the last letter.
+            field.draw_caret_of(canvas, x, y - CARET_UP, ink, &m, CARET_W);
         });
     }
-    typed + ROW + TEXT_DOWN
+    typed + ROW + SHADOW
 }

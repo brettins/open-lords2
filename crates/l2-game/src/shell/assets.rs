@@ -168,6 +168,16 @@ impl ShellAssets {
         }
     }
 
+    pub fn face(&self, face: super::Face) -> Option<&super::font::Font> {
+        match face {
+            super::Face::Body => self.body.as_ref(),
+            super::Face::Heading => self.heading.as_ref(),
+            super::Face::Eight => self.eight.as_ref(),
+            super::Face::Small => self.small.as_ref(),
+            super::Face::Ten => self.ten.as_ref(),
+        }
+    }
+
     /// One `L2.eng` string, or `""`.
     pub fn text(&self, group: usize, index: usize) -> &str {
         self.eng.as_ref().map_or("", |e| e.text(group, index))

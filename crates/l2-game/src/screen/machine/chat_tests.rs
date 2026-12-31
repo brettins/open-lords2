@@ -97,7 +97,7 @@ fn enter_opens_no_line_while_an_army_is_picked_up() {
     assert_eq!(d.m.top_screen_byte(&d.game), Some(0x10));
     d.send(ENTER);
     assert_eq!(d.typing(), None, "g_screenId is 0x10");
-    d.game.net.chat.typing = Some(crate::net::chat::field());
+    d.game.net.chat.typing = Some(crate::net::chat::game_field());
     d.game.net.chat.left = TYPING_LIFE;
     d.game.prefs.wasd_pan = true;
     d.m.hold_pan_key('w', true);
@@ -142,7 +142,7 @@ fn a_box_that_opens_by_itself_does_not_take_the_enter_of_a_line_being_typed() {
 
 /// Ablation: the `Key::End` arm in `chat_event`.
 #[test]
-fn end_closes_the_plate_under_a_box_too() {
+fn end_closes_the_chat_under_a_box_too() {
     let mut d = Desk::new(ScreenId::Court);
     d.heard();
     d.send(Event::KeyDown(Key::End));
@@ -164,7 +164,7 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     d.text("a");
     assert_eq!(d.game.net.chat.left, TYPING_LIFE);
     d.game.net.chat.close();
-    for (over, why) in [(ScreenId::Armoury(1), "0x0A"), (ScreenId::MenuBar(0), "a menu opens under the plate")] {
+    for (over, why) in [(ScreenId::Armoury(1), "0x0A"), (ScreenId::MenuBar(0), "a menu opens where the lines are")] {
         let mut d = Desk::new(over);
         d.heard();
         frames(&mut d, HEARD_LIFE * 2);
@@ -174,7 +174,7 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
 
 /// Ablations: `under` in `net::status`'s notice and in its `wait_glyph`.
 #[test]
-fn a_notice_and_the_wait_glyph_go_under_the_plate() {
+fn a_notice_and_the_wait_glyph_go_under_the_chat_lines() {
     let mut d = Desk::new(ScreenId::Campaign);
     let row = |d: &mut Desk| {
         let mut c = l2_view::Canvas::screen();
@@ -188,4 +188,20 @@ fn a_notice_and_the_wait_glyph_go_under_the_plate() {
     assert!(row(&mut d) == plain, "drawn over the chat line");
     d.game.net.chat.close();
     assert!(row(&mut d) != plain, "back in its own place");
+}
+
+/// Ablation: `own` in `draw_chat`.
+#[test]
+fn the_typed_line_starts_with_this_seats_shield() {
+    let mut d = Desk::new(ScreenId::Campaign);
+    let player = |slot: u8, shield| l2_net::Player {
+        slot: l2_net::PlayerSlot::new(slot), name: "P".into(), ready: true, is_host: slot == 0, shield, realm: slot,
+    };
+    d.game.net.roster = l2_net::Roster { players: vec![player(0, 4), player(1, 3)], ..Default::default() };
+    d.game.net.me = Some(l2_net::PlayerSlot::new(1));
+    d.send(ENTER);
+    let mut c = l2_view::Canvas::screen();
+    d.m.draw(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);
+    // The second row's swatch, inside its rim.
+    assert_eq!(Some(c.at(12, 0x18 + 0x10 + 7)), l2_view::chrome::realm_pen(3));
 }

@@ -55,7 +55,6 @@ pub fn field() -> TextField {
     TextField::begin("", MAX_CHAT, MAX_PIXELS, Kind::Text)
 }
 
-/// The line in a game; [`field`] is the room's.
 pub fn game_field() -> TextField {
     TextField::begin("", MAX_CHAT, TYPED_W, Kind::Text)
 }
@@ -66,7 +65,7 @@ impl Talk {
     }
 
     /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears both lines too: the original's last
-    /// line heard comes back with the next line, its draft with the next line heard.
+    /// line heard comes back when Enter next opens the chat, its draft when a line next arrives.
     pub fn close(&mut self) {
         (self.typing, self.heard, self.left) = (None, None, 0);
     }

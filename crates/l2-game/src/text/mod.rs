@@ -376,6 +376,11 @@ impl TextField {
     ///
     // arm: 0x0040ACCE/caret timer
     pub fn draw_caret(&self, canvas: &mut Canvas, x: i32, y: i32, colour: u8, m: &dyn Metrics) {
+        self.draw_caret_of(canvas, x, y, colour, m, 0);
+    }
+
+    /// `[D]` C386: the underline at least `least` wide.
+    pub fn draw_caret_of(&self, canvas: &mut Canvas, x: i32, y: i32, colour: u8, m: &dyn Metrics, least: i32) {
         if !self.caret_lit() {
             return;
         }
@@ -387,7 +392,7 @@ impl TextField {
             None => 0,
         };
         if !self.insert {
-            canvas.fill_rect(x - 1, y + 0xE, w + 2, 2, colour);
+            canvas.fill_rect(x - 1, y + 0xE, (w + 2).max(least), 2, colour);
         } else {
             canvas.fill_rect(x - 2, y - 2, 1, 0xF, colour);
             canvas.fill_rect(x - 4, y - 3, 2, 1, colour);

@@ -18,7 +18,7 @@ pub const SHOWN: usize = 3;
 const X: i32 = WINDOW.0 + 0x0C;
 const W: i32 = WINDOW.2 * 16 - 0x18;
 const LOG_Y: i32 = WINDOW.1 + 0x0F;
-/// `[D]` 14 for `chat::FACE`: a line of `MAX_CHAT` in `g_fontBody` takes two of the three rows.
+/// `[D]` `chat::FACE` is 14 high. In `g_fontBody` a line of `MAX_CHAT` takes two of the log's three rows.
 const ROW: i32 = 14;
 pub const FIELD: Rect = Rect { x: X, y: LOG_Y + SHOWN as i32 * ROW, w: W, h: BUTTON_H };
 

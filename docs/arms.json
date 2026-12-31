@@ -609,7 +609,7 @@
       "gesture": "key",
       "addr": "0x00420316",
       "what": "FIELD 7 OF 7 -- THE MULTIPLAYER CHAT LINE, and the only field that is not on a screen. Chat_Frame sets g_editActive from OUTSIDE Screen_HandleInput -- which is why the flag is cleared at the top of Screen_HandleInput only `if (g_chatTimer < 1)` -- commits to DAT_00553E80 at 64 characters and draws the other player's line and this one's on a black plate, 480 x 32 at (0, 24), over whatever screen is up. Sixty-four characters, 470 pixels, kind 0, seeded with one space.",
-      "note": "[D] C386, ours: the sender's name and shield colour before the line, no plate but white text with a black edge, from the left, and on the typed line this seat's shield colour and a caret. The original's field is open from the moment another player's line arrives; ours from Enter, because W, A, S and D scroll the map (ours/map-wasd-pan, refused while the line is typed). The original's field keeps the keys under a box opened over the map; ours gives them to a box the player opened. A digit also recalls a battle group in the original; ours only types it.",
+      "note": "[D] C386, ours: no plate; white text with a black edge and a shadow, from the left, after the sender's name and shield colour; the typed line has this seat's shield colour and a caret. The original's field is open from the moment another player's line arrives; ours from Enter, because W, A, S and D scroll the map (ours/map-wasd-pan, refused while the line is typed). The original's field keeps the keys under a box opened over the map; ours gives them to a box the player opened. A digit also recalls a battle group in the original; ours only types it.",
       "ours": "crates/l2-game/src/net/chat/mod.rs",
       "evidence": "V"
     },

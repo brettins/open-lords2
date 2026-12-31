@@ -12,7 +12,7 @@ use l2_view::Canvas;
 
 const BEHIND: u8 = 0x77;
 
-/// The height of the lines, a shadow of 2 under the last, and the columns of their white. Nothing is drawn outside them, and the map shows through.
+/// The lines' height, the shadow's 2 rows included, and the columns of their white.
 fn lines(assets: &Assets, talk: &Talk) -> (i32, Vec<i32>) {
     let ctx = Ctx { game: &mut Game::new(1), assets };
     let mut c = Canvas::screen();
@@ -24,9 +24,10 @@ fn lines(assets: &Assets, talk: &Talk) -> (i32, Vec<i32>) {
     let high = (below - TOP).max(0);
     assert!(drawn.len() as i32 * 2 <= 480 * high, "no plate behind the text");
     let ink: Vec<_> = drawn.into_iter().filter(|&(x, y)| c.at(x as usize, y as usize) == font::DISABLED).collect();
+    let ours = [Some(0), Some(font::DISABLED), l2_view::chrome::realm_pen(2)];
     for (x, y) in &ink {
         let round = (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (x + dx, y + dy)));
-        assert!(round.into_iter().all(|(x, y)| c.at(x as usize, y as usize) != BEHIND), "white against the map at {x},{y}");
+        assert!(round.into_iter().all(|(x, y)| ours.contains(&Some(c.at(x as usize, y as usize)))), "no black edge at {x},{y}");
     }
     (high, ink.into_iter().map(|(x, _)| x).collect())
 }
