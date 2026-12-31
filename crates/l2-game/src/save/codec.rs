@@ -331,6 +331,8 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u
         music_cues: 0,
         march_sweeps: 0, march_stops: Vec::new(),
         worlds: 0,
+        battle_music: Default::default(),
+        battle_music_loaded: false,
         spoken: (0, ""),
     })
 }

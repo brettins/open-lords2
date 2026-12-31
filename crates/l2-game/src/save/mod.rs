@@ -1,6 +1,7 @@
 
 mod battle;
 mod codec;
+mod music;
 mod skirmish;
 use codec::*;
 pub(crate) use codec::{decode_report, encode_report};
@@ -21,7 +22,7 @@ use crate::screens::setup::MAP_COUNT;
 
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
-pub const VERSION: u32 = 16;
+pub const VERSION: u32 = 17;
 
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
@@ -142,6 +143,7 @@ fn seal(game: &Game, owners: &[(u8, crate::net::InstallId)], kingdom: Vec<u8>) -
     let mut prefix = Canonical::recording();
     encode_prefix(game, owners, &mut prefix);
     skirmish::encode(game, &mut prefix);
+    music::encode(game, &mut prefix);
     let prefix = prefix.finish().bytes.expect("a recording encoder keeps its bytes");
 
     let mut out = Vec::with_capacity(HEADER_LEN + prefix.len() + kingdom.len() + 8);
@@ -178,6 +180,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
     let mut reader = Reader::new(&body[..header.prefix_len]);
     let mut game = decode_prefix(&mut reader, kingdom, header.version)?;
     skirmish::decode(&mut reader, &mut game, header.version)?;
+    music::decode(&mut reader, &mut game, header.version)?;
     reader.finish()?;
     if world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < 38) {
         offers_from_the_queue(&mut game);
@@ -215,6 +218,8 @@ pub fn resume(game: &mut Game) {
     // `00490000.c:3110-3112`, the load's ten-second grace on the turn clock.
     game.turn_clock.resumed(game.kingdom.options.time_limit);
     game.kingdom.restart_ai_programs();
+    // The load's `Music_StartBattle` calls are `Audio`'s to make. C381
+    game.battle_music_loaded = true;
     // [D] #423: a save from before the #392 fix, or a load over another game's stale g_moveCost (B108), can hold armies at sea.
     game.kingdom.land_stranded_armies();
     // `FUN_00477C89` recomputes the level over block 125 rather than trusting
