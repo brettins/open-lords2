@@ -199,22 +199,15 @@ impl SaveList {
     }
 }
 
-/// The map under `Minimap_DrawOverlay`'s ramp (`0x00410CBD`), each lord's number on its counties and in its key.
+/// The map under `Minimap_DrawOverlay`'s ramp (`0x00410CBD`), each lord's colour in its key.
 fn draw_map(canvas: &mut Canvas, pen: &Pen, k: &Known) {
     let Some(m) = &k.minimap else { return };
-    let owner = |c: u8| k.owner.get(c as usize).copied().unwrap_or(0);
-    let tint = |c: u8| k.tint(owner(c));
+    let tint = |c: u8| k.tint(k.owner.get(c as usize).copied().unwrap_or(0));
     chrome::draw_minimap_at(canvas, m, MAP, 0, &MinimapTint::Owner(&tint));
-    for &(county, (x, y)) in &k.marks {
-        if let Some(n) = k.number(owner(county)) {
-            art::digit(canvas, MAP.0 + x, MAP.1 + y, n, font::DISABLED, font::TEXT);
-        }
-    }
     for (i, l) in k.lords.iter().enumerate() {
         let (x, y) = (KEY.0, KEY.1 + KEY_STEP * i as i32);
         canvas.fill_rect(x, y, 11, 11, chrome::MINIMAP_REALM_RAMP[l.colour as usize][1]);
         pen.outline(canvas, x, y, 11, 11, font::TEXT);
-        art::digit(canvas, x + 5, y + 5, i + 1, font::DISABLED, font::TEXT);
         let count = l.counties.to_string();
         let cw = pen.width_in(Face::Eight, &count);
         let small = pen.flat();

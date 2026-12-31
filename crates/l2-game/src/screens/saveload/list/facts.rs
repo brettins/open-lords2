@@ -7,7 +7,7 @@ use crate::save::LoadError;
 use crate::saves;
 use crate::screen::Ctx;
 use crate::screens::{map, message};
-use l2_view::chrome::{Minimap, MINIMAP_DIM};
+use l2_view::chrome::Minimap;
 
 pub enum Facts {
     Unread,
@@ -58,8 +58,6 @@ pub struct Known {
     pub lords: Vec<Lord>,
     pub minimap: Option<Minimap>,
     pub owner: Vec<u8>,
-    /// County, and the middle of its widest part on the map.
-    pub marks: Vec<(u8, (i32, i32))>,
 }
 
 impl Facts {
@@ -97,7 +95,6 @@ impl Known {
             .collect();
         lords.sort_by_key(|l| l.realm != me);
         let minimap = ctx.assets.minimap(game.map_slot);
-        let marks = minimap.as_ref().map_or_else(Vec::new, |m| middles(&m.counties));
         let battle = game.battle.as_deref();
         Known {
             // [D] #47: `map_name` appends the file's name when two maps share a name.
@@ -112,7 +109,6 @@ impl Known {
             lords,
             minimap,
             owner,
-            marks,
         }
     }
 
@@ -154,41 +150,4 @@ impl Known {
     pub fn tint(&self, realm: u8) -> u8 {
         self.lords.iter().find(|l| l.realm == realm).map_or(0, |l| l.colour)
     }
-
-    /// The number on a lord's counties and beside its name.
-    pub fn number(&self, realm: u8) -> Option<usize> {
-        self.lords.iter().position(|l| l.realm == realm).map(|i| i + 1)
-    }
-}
-
-/// For each county, the pixel farthest from its border, so a mark sits inside it.
-fn middles(counties: &[u8]) -> Vec<(u8, (i32, i32))> {
-    let dim = MINIMAP_DIM as usize;
-    let mut depth = vec![0i32; counties.len()];
-    let at = |d: &[i32], x: usize, y: usize, c: u8| if counties[y * dim + x] == c { d[y * dim + x] } else { 0 };
-    for pass in 0..2 {
-        for step in 0..dim * dim {
-            let i = if pass == 0 { step } else { dim * dim - 1 - step };
-            let (x, y, c) = (i % dim, i / dim, counties[i]);
-            if c == 0 || x == 0 || y == 0 || x + 1 == dim || y + 1 == dim {
-                continue;
-            }
-            let near = if pass == 0 {
-                [(x - 1, y), (x, y - 1), (x - 1, y - 1), (x + 1, y - 1)]
-            } else {
-                [(x + 1, y), (x, y + 1), (x + 1, y + 1), (x - 1, y + 1)]
-            };
-            let best = near.iter().map(|&(nx, ny)| at(&depth, nx, ny, c)).min().unwrap_or(0) + 1;
-            depth[i] = if pass == 0 { best } else { depth[i].min(best) };
-        }
-    }
-    let mut best: Vec<(u8, usize)> = Vec::new();
-    for (i, &c) in counties.iter().enumerate().filter(|(_, &c)| c != 0) {
-        match best.iter_mut().find(|(k, _)| *k == c) {
-            Some((_, b)) if depth[i] > depth[*b] => *b = i,
-            Some(_) => {}
-            None => best.push((c, i)),
-        }
-    }
-    best.into_iter().map(|(c, i)| (c, ((i % dim) as i32, (i / dim) as i32))).collect()
 }

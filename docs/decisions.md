@@ -13969,7 +13969,7 @@ The front end (`FUN_0041EF42` calls `FUN_004148E4(5)`) and the lobby's
 *Continue a saved game* are stone and headed 40/5, *"Loading a game."*; screens `0x35` and `0x36`,
 over the map or a battle, are parchment and headed 40/0 and 40/1, *"… a conquest."* `[V]`. Our
 questions use the same noun: *Delete this game?*, *Delete this conquest?*, *Save over this conquest?*
-**Marks.** Each lord has a number on its counties as well as a colour, the chosen row is inverted, and
+**Marks.** Colour alone tells the lords apart, as on the side panel's map; the chosen row is inverted, and
 a save that cannot be loaded says why (older, newer, damaged, the missing map's name) and has no thumb up.
 **Files.** A row is read by the loader the load itself uses, the rows in view only. A `prefs.ini` from
 before `SaveList=` takes the list unless it says `Experience=Classic`.
