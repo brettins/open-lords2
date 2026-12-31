@@ -19,6 +19,12 @@ impl Screen for SaveLoadScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        if self.working == 0 {
+            if let Some(answer) = self.list(ctx).map(|l| l.tick(ctx)) {
+                self.redraw = true;
+                return self.answered(answer, ctx);
+            }
+        }
         self.name.tick();
         for widget in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, widget);
@@ -32,7 +38,7 @@ impl Screen for SaveLoadScreen {
                 // SaveLoad_Tick 0x004AD9F0 :5767-5768: `else { DAT_00591548 = 0; }`. [V]
                 if core::mem::take(&mut self.latched) {
                     // [D] C239: our line stays until the name is edited, to be read.
-                    if !matches!(self.status, Status::Mismatch { .. }) {
+                    if !matches!(self.status, Status::Mismatch { .. }) && self.list.is_none() {
                         self.status = Status::Idle;
                     }
                     return Transition::Stay;
@@ -46,7 +52,7 @@ impl Screen for SaveLoadScreen {
     }
 
     fn take_clicks(&mut self) -> u8 {
-        self.press.take_clicks()
+        self.press.take_clicks() + self.list.as_mut().map_or(0, |l| l.take_clicks())
     }
 
     fn take_redraw(&mut self) -> bool {
@@ -60,6 +66,15 @@ impl Screen for SaveLoadScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        if self.working > 0 && ctx.game.prefs.save_list {
+            return Transition::Stay;
+        }
+        if let Some(answer) = self.list(ctx).map(|l| l.event(event, ctx)) {
+            if !matches!(event, Event::Pointer { .. } | Event::PointerLeft | Event::Release { .. }) {
+                self.status = Status::Idle;
+            }
+            return self.answered(answer, ctx);
+        }
         if self.edit(event, ctx) {
             return Transition::Stay;
         }
@@ -101,6 +116,9 @@ impl Screen for SaveLoadScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        if self.list.is_some() && ctx.game.prefs.save_list {
+            return self.draw_status(ctx, canvas);
+        }
         let a = &ctx.assets.shell;
         let pen = Pen::for_screen(ctx);
 
@@ -121,6 +139,9 @@ impl SaveLoadScreen {
     /// `SaveLoad_DrawStatus` 0x004149EC then `Widget_Draw(origin, g_saveLoadWidgets, 4)`:
     /// what both boxes share, at the box's origin (004b0000.c:7066-7067, :7125-7126). [V]
     pub fn draw_status(&self, ctx: &Ctx, canvas: &mut Canvas) {
+        if let (Some(list), true) = (&self.list, ctx.game.prefs.save_list) {
+            return list.draw(ctx, canvas, &self.status);
+        }
         let a = &ctx.assets.shell;
         let ink = &ctx.assets.ink;
         let pen = Pen {

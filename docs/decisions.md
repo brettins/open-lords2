@@ -13959,6 +13959,23 @@ Ours did none of it, so the jobs still added up to the people before the levy un
 `Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
 Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.
 
+**C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
+`Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
+columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic
+off; Options ▸ Display is full, so it is a line on the preset cards) puts `screens/saveload/list` in
+their place: a save a row, the newest first, with map, turn and date; beside it the minimap, each
+lord's counties, and the crowns.
+`SaveLoadScreen::confirm` still loads and writes, so the network rules (C245, C257) are untouched.
+**One list, five openings.** The front end (`FUN_0041EF42` calls `FUN_004148E4(5)`) and the lobby's
+*Continue a saved game* are stone and headed 40/5, *"Loading a game."*; screens `0x35` and `0x36`,
+over the map or a battle, are parchment and headed 40/0 and 40/1, *"… a conquest."* `[V]`. Our
+questions use the same noun: *Delete this game?*, *Delete this conquest?*, *Save over this conquest?*
+**Marks.** Each lord has a number on its counties as well as a colour, the chosen row is inverted, and
+a save that cannot be loaded says why (older, newer, damaged, the missing map's name) and has no thumb up.
+**Files.** A row is read by the loader the load itself uses, the rows in view only. A `prefs.ini` from
+before `SaveList=` takes the list unless it says `Experience=Classic`.
+Tests: `saveload/list/tests.rs`, `list/when.rs`, `text/select.rs`, each with its ablation.
+
 **C371 — A castle switched off takes no builders.**
 `Labour_Allocate` (`0x0044F6E7`) zeroes the castle ceiling when `+0x1C3` is 0 or `+0x1B0` is 0 `[V]`: the original routine was run on generated counties and agreed with that rule, 464 of them reaching the switch. Ours gated on `+0x1C3` alone, so *"Building off"* moved the share and the builders stayed on the site.
 The gate had been left out because the switch seemed to have no computer writer. It has one: `FUN_0049E77D` turns it on for a computer realm's counties, and ours already does (`ai/economy/industry.rs`).

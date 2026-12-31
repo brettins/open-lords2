@@ -173,6 +173,11 @@ pub struct Ctx<'a> {
 }
 
 impl ScreenId {
+    /// C410: the screens [`crate::screens::saveload::list`] opens on, which alone are sent the wheel.
+    pub fn has_save_list(self) -> bool {
+        matches!(self, ScreenId::SaveLoad(_) | ScreenId::Lobby | ScreenId::Setup(_))
+    }
+
     pub fn build(self) -> Box<dyn Screen> {
         match self {
             ScreenId::Menu => Box::new(crate::screens::menu::MenuScreen::new()),

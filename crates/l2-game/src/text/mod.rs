@@ -40,6 +40,7 @@
 
 mod player_name;
 pub use player_name::*;
+mod select;
 mod tests_part;
 
 use l2_view::Canvas;
@@ -139,6 +140,8 @@ pub struct TextField {
     too_wide: bool,
     /// `g_caretBlink` (`0x004E5998`), 0..=16. Ours; see the module header.
     blink: u32,
+    /// [D] ours, C410: the other end of the selection; `None` in every field of the original's.
+    anchor: Option<usize>,
 }
 
 const BLINK_PERIOD: u32 = 17;
@@ -157,6 +160,7 @@ impl TextField {
             state: State::Ok,
             too_wide: false,
             blink: 0,
+            anchor: None,
         }
     }
 
@@ -305,6 +309,9 @@ impl TextField {
     /// flag. Both are the screen's business, and a field that swallowed Return
     /// would take the only key that opens multiplayer chat.
     pub fn event(&mut self, event: Event, m: &dyn Metrics) -> bool {
+        if self.selection_takes(event, m) {
+            return true;
+        }
         match event {
             // arm: 0x004B29BE/wm-char key
             Event::Text(c) => self.type_char(c, m),

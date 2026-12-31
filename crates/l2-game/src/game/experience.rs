@@ -47,6 +47,7 @@ pub enum Experience {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Rows {
     wide: bool,
+    save_list: bool,
     battle_zoomed_out: bool,
     minimap_view: bool,
     video_scanlines: bool,
@@ -58,6 +59,7 @@ struct Rows {
 impl Rows {
     fn write(self, p: &mut Prefs) {
         p.wide = self.wide;
+        p.save_list = self.save_list;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.minimap_view = Some(self.minimap_view);
         p.video_scanlines = self.video_scanlines;
@@ -69,6 +71,7 @@ impl Rows {
     fn of(p: &Prefs) -> Rows {
         Rows {
             wide: p.wide,
+            save_list: p.save_list,
             battle_zoomed_out: p.battle_zoomed_out,
             minimap_view: p.minimap_view_on(),
             video_scanlines: p.video_scanlines,
@@ -90,10 +93,11 @@ impl Experience {
     }
 
     /// C315: the card's words, in the order of `Rows`.
-    pub fn lines(self) -> [String; 6] {
-        let own: [&str; 6] = match self {
+    pub fn lines(self) -> [String; 7] {
+        let own: [&str; 7] = match self {
             Experience::Classic => [
                 "4:3 picture, as in 1996",
+                "Save screen as in 1996",
                 "Battles at original size",
                 "Battle minimap, no box",
                 "Films with scanlines",
@@ -102,6 +106,7 @@ impl Experience {
             ],
             Experience::Enhanced => [
                 "Wide screen",
+                "Save screen with maps",
                 "Battles open zoomed out",
                 "Battle minimap view box",
                 "Films without scanlines",
@@ -111,7 +116,7 @@ impl Experience {
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[5] = format!("{} original bugs fixed", FIXED.len() + SCREEN_FIXED.len());
+            lines[6] = format!("{} original bugs fixed", FIXED.len() + SCREEN_FIXED.len());
         }
         lines
     }
@@ -125,6 +130,7 @@ impl Experience {
         }
         Rows {
             wide: on,
+            save_list: on,
             battle_zoomed_out: on,
             minimap_view: on,
             // C299: the scanlines are `_SmackToBuffer@28`'s (`0x403AF0`), so Classic keeps them.
@@ -258,6 +264,7 @@ mod tests {
             e.apply(&mut p);
             let mut back = p;
             back.wide = before.wide;
+            back.save_list = before.save_list;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.minimap_view = before.minimap_view;
             back.video_scanlines = before.video_scanlines;

@@ -51,7 +51,7 @@ impl Event {
             Event::DoubleClick { x, y } => Event::DoubleClick { x: f(x), y },
             Event::Release { x, y } => Event::Release { x: f(x), y },
             Event::RightPress { x, y } => Event::RightPress { x: f(x), y },
-            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft) => e,
+            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft | Event::Wheel(_)) => e,
         }
     }
 
@@ -64,7 +64,7 @@ impl Event {
             Event::DoubleClick { x, y } => Event::DoubleClick { x, y: f(y) },
             Event::Release { x, y } => Event::Release { x, y: f(y) },
             Event::RightPress { x, y } => Event::RightPress { x, y: f(y) },
-            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft) => e,
+            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft | Event::Wheel(_)) => e,
         }
     }
 }
@@ -130,6 +130,8 @@ pub enum Event {
     Text(char),
     Pointer { x: i32, y: i32 },
     PointerLeft,
+    /// [D] ours, C410: the wheel, up positive. Only the save list reads it; `App_WndProc` (`0x004B29BE`) has no wheel arm.
+    Wheel(i32),
     Click { x: i32, y: i32 },
 /// A separate event, because
 /// in this game the two buttons do unrelated jobs

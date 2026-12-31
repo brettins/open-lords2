@@ -28,6 +28,8 @@ pub struct SaveLoadScreen {
     pub(super) shift: (i32, i32),
     /// C263: the lobby's *Continue a saved game*; a load goes to the room.
     pub(super) resume: bool,
+    /// C410: opened on the first event, tick or draw with `Prefs::save_list` on.
+    list: Option<super::list::SaveList>,
 }
 
 /// `Edit_Begin(&DAT_004EA130, 8, 0xA0, 1)` — the save box's own arguments, and

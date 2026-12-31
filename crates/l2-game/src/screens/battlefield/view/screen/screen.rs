@@ -244,7 +244,7 @@ impl Screen for BattlefieldScreen {
             Event::Text(_) => Transition::Stay,
             // `[V]` the epilogue reads `g_mouseRightPressed` (`0x004EABE0`) in a battle too (`00420000.c:7702`), and
             // `BattleMap_Click` looks on it. `[D]` with no box open, ours looks on the release, `RightClick` above.
-            Event::RightPress { .. } => Transition::Stay,
+            Event::RightPress { .. } | Event::Wheel(_) => Transition::Stay,
         }
     }
 

@@ -178,6 +178,16 @@ impl ApplicationHandler for App {
                 self.frame_log.moved();
                 self.deliver(GameEvent::Pointer { x, y });
             }
+            WindowEvent::MouseWheel { delta, .. } => {
+                use winit::event::MouseScrollDelta;
+                let by = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y.round() as i32,
+                    MouseScrollDelta::PixelDelta(p) => (p.y / 40.0).round() as i32,
+                };
+                if by != 0 && self.machine.top_id().is_some_and(|id| id.has_save_list()) {
+                    self.deliver(GameEvent::Wheel(by));
+                }
+            }
             WindowEvent::CursorLeft { .. } => self.deliver(GameEvent::PointerLeft),
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,

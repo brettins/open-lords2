@@ -20,7 +20,7 @@ pub const LATER: &str = "Change it later: Options, Classic or Enhanced.";
 pub const BOX: (i32, i32, i32, i32) = (0x20, 0x30, 0x24, 0x18);
 const HEADING_Y: i32 = 0x40;
 const CARD_W: i32 = 256;
-const CARD_H: i32 = 270;
+const CARD_H: i32 = 278;
 const CARD_Y: i32 = 100;
 const CARD_X: [i32; 2] = [48, 336];
 const SCREEN: (i32, i32) = (192, 108);
@@ -31,7 +31,7 @@ const CLASSIC_W: i32 = SCREEN.1 * 4 / 3;
 const COLUMN_W: i32 = CLASSIC_W / 4;
 const NAME_DY: i32 = 134;
 const LINES_DY: i32 = 162;
-const LINE_STEP: i32 = 17;
+const LINE_STEP: i32 = 16;
 const FOOT_Y: i32 = 388;
 pub const OK: Rect = Rect::new(CARD_X[1] + CARD_W - 24, FOOT_Y, 24, 24);
 

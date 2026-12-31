@@ -1,4 +1,5 @@
 use super::*;
+use crate::screens::saveload::list::{Answer, Place, SaveList};
 use crate::input::{Event, Rect};
 use crate::press::Press;
 use crate::saves::{self, Entry};
@@ -21,6 +22,7 @@ impl SaveLoadScreen {
             redraw: false,
             shift: (0, 0),
             resume: false,
+            list: None,
         };
         if mode == Mode::Load {
             screen.select(0);
@@ -51,6 +53,29 @@ impl SaveLoadScreen {
     #[cfg(test)]
     pub(crate) fn set_name(&mut self, name: &str) {
         self.name = begin_name(name);
+    }
+
+    /// C410: the list this box is drawn as, or `None` for `Screen_SaveLoad`'s own.
+    pub fn list(&mut self, ctx: &mut Ctx) -> Option<&mut SaveList> {
+        if ctx.game.prefs.save_list && self.list.is_none() {
+            let place = if self.is_front_end() || self.resume { Place::Menu } else { Place::Game };
+            self.list = Some(SaveList::open(self.mode, place, &self.entries, ctx));
+        }
+        self.list.as_mut().filter(|_| ctx.game.prefs.save_list)
+    }
+
+    /// C410: the list picked a name, and [`Self::begin`] and [`Self::confirm`] do the rest as for the original's box.
+    pub(super) fn answered(&mut self, answer: Answer, ctx: &mut Ctx) -> Transition {
+        match answer {
+            Answer::Stay => {}
+            Answer::Close => return Transition::Pop,
+            Answer::Failed(why) => self.status = Status::Failed(why),
+            Answer::Go(name) => {
+                self.name = begin_name(&name);
+                self.begin(ctx);
+            }
+        }
+        Transition::Stay
     }
 
     pub fn is_front_end(&self) -> bool {
@@ -268,7 +293,12 @@ impl SaveLoadScreen {
                 // before anything reads it, so a failed write closes the box and says nothing. [V]
                 // [D] Save_Write takes any name; ours refuses one that is not a safe file name.
                 if saves::is_valid_name(&name) {
-                    let _ = saves::write(&name, ctx.game);
+                    let wrote = saves::write(&name, ctx.game);
+                    // [D] C410: the list says so, with 40/4, and stays up.
+                    if let (Err(e), true) = (&wrote, self.list.is_some()) {
+                        self.status = Status::Failed(e.to_string());
+                        return Transition::Stay;
+                    }
                 }
                 Transition::Pop
             }
