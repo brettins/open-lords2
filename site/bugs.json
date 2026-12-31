@@ -86,6 +86,8 @@
     "B326": ["Armies and battles", "Soldiers hitting a broken gate keep adding to the siege score", "A crowd at an open gate makes the computer think the attack is going better than it is."],
     "B329": ["Screen and sound", "In the far view, a click meant to close a letter zooms in instead", "The letter stays on the screen, and you have to click again to close it."],
     "B339": ["Moving on the map", "A mob that crosses a border is still fed by the old county", "It lasts until the game next counts the soldiers there."],
+    "B345": ["Armies and battles", "A soldier who meets one enemy after another can lose his defence", "Each new enemy adds to the wait before an ordinary blow can hurt him. After about five in quick succession the count goes wrong, and ordinary blows land with no wait at all."],
+    "B346": ["Armies and battles", "A dead enemy can hold a soldier in place", "A soldier with a body beside him can stand still until it is cleared away, and he does not see a living enemy on his other side."],
     "B347": ["Computer lords", "A healthy realm can be scored as if it were sick", "The game adds up the counties' health in a number that cannot go above 255. When the total passes that, it starts again from zero, and the realm loses points."],
     "N515": ["Armies and battles", "A siege engine left standing blocks its spot in the next assault", "The ground where it stood stays closed to soldiers, though the engine is gone."]
   },

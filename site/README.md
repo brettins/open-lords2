@@ -1,7 +1,8 @@
 # The website
 
-Two static pages: the home page and the list of the original's bugs. The art is our own; no
-game asset goes here (`NOTICE`), and no picture file is committed: `tools/site/art/` draws each one when the site is built. C412 in `docs/decisions.md` has the reasons.
+Two static pages: the home page and the list of the original's bugs. The pixel art is our own, and
+`tools/site/art/` draws it when the site is built. The only committed pictures are the three screenshots in `shots/`, which
+show the original's art and are credited in the home page's footer (`NOTICE`). C412 in `docs/decisions.md` has the reasons.
 
 - Build: `node tools/site/build.js <output folder>`. Preview: `python3 -m http.server -d <output folder>`.
 - Hosting: GitHub Pages. `.github/workflows/site.yml` builds and publishes on each push to `main`,
@@ -13,7 +14,7 @@ game asset goes here (`NOTICE`), and no picture file is committed: `tools/site/a
   README's links name the address too; GitHub forwards the old one.
 - Download links go to GitHub's `releases/latest`, so a release needs no change here.
 - Art: pixels are drawn once and enlarged by whole numbers (`--px` in `style.css`), or they blur. All pictures share
-  `palette.js`. `scene.js` is the castle, `parts.js` the bug list's field, the frame, the ground, the map and the marks,
+  `palette.js`. `scene.js` is the castle, `parts.js` the bug list's field, the frame, the ground and the marks,
   `sprites.js` the figures, `title.js` the lettering.
 - Text never sits on the stone frame, and each mark in the bug list differs by shape and has its word beside it.
 - Font for headings: Jersey 15, SIL Open Font License (`fonts/`). Text is Verdana or the reader's own sans-serif.

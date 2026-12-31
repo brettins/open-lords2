@@ -58,6 +58,10 @@ node_modules/
 *.png
 *.bmp
 *.jpg
+# The website's screenshots of our engine running, credited on the page. One line a file (C412).
+!/site/shots/campaign.png
+!/site/shots/siege.png
+!/site/shots/saved-games.png
 **/out/
 
 # The whole-binary decompilation. Derived from the shipped executable, so it is

@@ -26,15 +26,23 @@ dl,dd,ol{margin:0}
 .flag{position:absolute;left:calc(416*var(--px));top:calc(1*var(--px));width:calc(24*var(--px));height:calc(14*var(--px));background:url(art/flag.png) 0 0/400% 100%;animation:wave .8s steps(4) infinite}
 @keyframes wave{to{background-position:133.333% 0}}
 .over{position:relative;max-width:1180px;margin:auto;padding:36px 24px}
-.menu{width:420px;margin-top:24px;padding:20px 22px}
-.menu nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.menu .gold{grid-column:1/-1;justify-content:center;font-size:18px}
-.menu .b{font-size:15px}
-.menu nav .b:last-child{grid-column:1/-1;justify-content:center}
+.start{width:630px;margin-top:14px;padding:8px 22px 0}
+.start p{margin-bottom:12px}
+.start h2{font-size:36px;margin-bottom:8px;scroll-margin-top:60px}
+.start ol{margin-bottom:4px}
+.start .b{justify-content:center;font-size:18px;margin-top:8px}
+.small{font-size:14px}
 
-.desk{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:24px;align-items:start;max-width:1180px;margin:auto;padding:36px 24px}
-.more-room{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px 56px}
-.desk.one{grid-template-columns:minmax(0,1fr)}
+.desk{max-width:1180px;margin:auto;padding:36px 24px}
+.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
+.more h2{font-size:36px}
+.more section+section{margin:0}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-bottom:36px}
+.shots figure:first-child{grid-column:1/-1}
+figure{margin:0}
+figure a{display:block;border:3px solid var(--ink)}
+figure img{display:block;width:100%;height:auto;image-rendering:auto}
+figcaption{padding:8px 2px;color:#fff6da}
 section+section{margin-top:44px}
 section{scroll-margin-top:36px}
 dt{font-weight:700}
@@ -44,25 +52,20 @@ ol{padding-left:28px;margin-bottom:14px}
 li{padding:0 0 10px 6px;max-width:66ch}
 .ask>div+div{margin-top:20px}
 .ask dd{max-width:68ch}
-aside.panel{padding:0 0 10px;font-size:15px}
-.map{display:block;width:100%;height:auto;border-bottom:2px solid var(--ink)}
-aside dl{padding:8px 18px}
-aside dl>div{padding:8px 0}
-aside dl>div+div{border-top:2px solid var(--line)}
 footer{max-width:1180px;margin:auto;padding:8px 24px 48px;color:#fbf0d0;font-size:14px}
 footer a{color:#fff6da}
+.home .over{padding-top:22px}
 .lost{min-height:100vh;display:grid;place-content:center;padding:20px}
 .lost h1{font-size:72px;color:var(--ink);margin-bottom:14px}
 
 @media(min-width:1921px){:root{--px:4px}}
-@media(max-width:1100px){.desk{grid-template-columns:minmax(0,1fr)}.more-room{grid-template-columns:minmax(0,1fr)}aside.panel{display:grid;grid-template-columns:240px minmax(0,1fr);padding:0}.map{width:240px;border:0}}
 @media(max-width:900px){
 .scene:not(.low){height:auto;background:#35548a}
-.scene:not(.low) .art{position:relative;margin-top:calc(30*var(--px));margin-left:calc(-425*var(--px))}
+.scene:not(.low) .art{position:relative;height:calc(62*var(--px));margin-top:calc(28*var(--px));margin-left:calc(-425*var(--px));overflow:hidden}
 .scene:not(.low) .over{position:static;padding:0}
 .scene:not(.low) h1{position:absolute;top:14px;left:0;right:0}
 .scene:not(.low) h1 img{margin:auto}
-.menu{width:auto;margin:0}
+.start{width:auto;margin:0}
 .scene.low .art{margin-left:calc(-430*var(--px))}
 }
 @media(max-width:700px){
@@ -72,8 +75,9 @@ body{background-size:192px}
 .over{padding:16px}
 .desk{padding:24px 0;gap:24px}
 .rows>div{grid-template-columns:minmax(0,1fr);gap:2px}
-aside.panel{display:block;padding:0}
-.map{margin:auto}
-aside dl{padding:8px 16px}
+.more,.shots{grid-template-columns:minmax(0,1fr)}
+.shots{gap:16px;margin-bottom:24px}
+figure a{border-width:3px 0}
+figcaption{padding:8px 16px}
 }
 @media(prefers-reduced-motion:reduce){.flag{animation:none}}

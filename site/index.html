@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="Open Lords 2">
 <meta property="og:title" content="Play Lords of the Realm 2 on Windows, Mac and Linux">
 <meta property="og:description" content="Open Lords 2 is a free program that runs the 1996 game from your own copy, alone or with friends.">
-<meta property="og:image" content="{{address}}art/castle.png">
+<meta property="og:image" content="{{address}}shots/campaign.png">
 <meta property="og:url" content="{{address}}">
 <meta name="theme-color" content="#35548a">
 <link rel="icon" href="art/icon.png" type="image/png">
@@ -37,88 +37,58 @@
 </script>
 </head>
 <body>
-<header class="scene">
+<header class="scene home">
   <div class="art"><img src="art/castle.png" alt="" width="640" height="232"><i class="flag"></i></div>
   <div class="over">
     <h1><img src="art/title.png" alt="Open Lords 2"></h1>
-    <div class="panel menu">
-      <p>If you played Lords of the Realm II in the nineties and miss it, you can play it again on the computer you have now. Open Lords 2 is free, and it runs the game from your own copy.</p>
-      <nav aria-label="Main">
-        <a class="b gold" href="https://github.com/brettins/open-lords2/releases/latest">Download</a>
-        <a class="b" href="#play">How to install</a>
-        <a class="b" href="#friends">With friends</a>
-        <a class="b" href="bugs.html">Bug list</a>
-        <a class="b" href="#help">Get help</a>
-        <a class="b" href="https://github.com/brettins/open-lords2">GitHub</a>
-      </nav>
+    <div class="panel start">
+      <p>Open Lords 2 is a free program that lets you play Lords of the Realm II on the computer you have now.</p>
+      <h2 id="play">How to play</h2>
+      <ol>
+        <li>Install Lords of the Realm II. If you no longer have your copy, <a href="https://www.gog.com/game/lords_of_the_realm_royal_edition">GOG</a> and <a href="https://store.steampowered.com/app/397350">Steam</a> still sell it.</li>
+        <li>Download Open Lords 2. Choose the file that ends in setup.exe for Windows, AppImage for Linux or dmg for a Mac.
+          <a class="b gold" href="https://github.com/brettins/open-lords2/releases/latest">Download</a></li>
+        <li>Open it and start a game. It usually finds your copy by itself, and asks for the folder if it cannot.</li>
+      </ol>
+      <p class="small">On a Mac, you first copy the original’s folder from a Windows computer. <a href="https://github.com/brettins/open-lords2#on-a-mac">The Mac instructions</a> show how.</p>
     </div>
   </div>
 </header>
 
 <main class="desk">
-<div class="panel">
+<div class="shots">
+  <figure><a href="shots/campaign.png"><img src="shots/campaign.png" alt="The campaign map in spring: an army stands beside a castle, with a village, cattle and a quarry around it" width="1706" height="960"></a>
+    <figcaption>Your army has besieged the Knight’s castle, in the spring of 1271.</figcaption></figure>
+  <figure><a href="shots/siege.png"><img src="shots/siege.png" alt="A siege: foot soldiers and knights crowd against the gate of a stone castle while its archers stand above them" width="1706" height="960" loading="lazy"></a>
+    <figcaption>Knights and peasants attack a castle gate while archers defend it from above.</figcaption></figure>
+  <figure><a href="shots/saved-games.png"><img src="shots/saved-games.png" alt="The list of saved games, with a map of the chosen one beside it" width="1706" height="960" loading="lazy"></a>
+    <figcaption>The new list of saved games shows you the map of each one.</figcaption></figure>
+</div>
+
+<div class="panel more">
 <section>
-  <h2>Is it really the same game?</h2>
-  <p>Yes. You still begin with a county and its people to feed, and you still decide who works the fields and who cuts stone for the castle. The other lords still write to you, and sooner or later an army comes over the border and you have to go out and meet it.</p>
-  <p>What we have replaced is the program that runs it all. We studied the original closely to learn how its rules work, from the harvest to the siege, and wrote a new program that follows them. The pictures, the music, the voices and the films are the ones you remember, because they are read from your own copy of the game.</p>
-  <p>You can play a whole campaign against the computer from the first season until somebody wins. A few smaller things are still missing, such as some of the narration, and we keep <a href="https://github.com/brettins/open-lords2#what-works">a list of what works and what does not yet</a>.</p>
+  <h2>Is it the same game?</h2>
+  <p>Yes. The rules, from the harvest to the siege, follow the original, and the pictures, music and voices come from your own copy. You can play a whole campaign against the computer. A few smaller things are still missing, and we keep <a href="https://github.com/brettins/open-lords2#what-works">a list of them</a>.</p>
 </section>
-
-<section id="new">
-  <h2>What is different on a modern computer?</h2>
-  <p>When you first start the game it asks whether you would like Classic or Enhanced. Classic keeps the picture shape, the battle controls and most of the bugs of 1996, for anyone who wants the game as they knew it. Enhanced fills a wide screen, lets you zoom out to see more of a battle, gives you battle controls like those of newer strategy games, lists your saved games with a map of each one, and fixes {{count_enhanced}} of the original’s bugs. You can change your mind later in the options.</p>
-  <p>The original had more bugs than most of us noticed at the time. We have written down the ones we found in <a href="bugs.html">the bug list</a>, and you can choose for yourself which of {{count_switch}} fixes you want.</p>
-  <p>You can also import maps that other players have made, and if you like to tinker, <a href="https://github.com/brettins/open-lords2/blob/main/docs/modding.md">the modding guide</a> shows how to change rules such as how much grain a field gives.</p>
+<section>
+  <h2>What is new?</h2>
+  <p>When you first open it, you choose Classic, which stays close to how the game was in 1996, or Enhanced, which fills a wide screen, adds newer battle controls and fixes {{count_enhanced}} of the original’s bugs. You can change your mind later, and <a href="bugs.html">the bug list</a> shows what each fix does.</p>
 </section>
-
 <section id="friends">
-  <h2>Can I play with my friends?</h2>
-  <p>Yes, over the internet or at home on the same network. One of you hosts the game and gets a six-character code, and the others type in that code to join. If you cannot finish in one evening, the host can save the game so that you can carry on another day.</p>
-  <p>Each of you needs your own copy of Lords of the Realm II and the same version of Open Lords 2. Network play is the newest part of the project and we are still testing it, so you may run into problems. If you do, please tell us about them, because that is how it gets better.</p>
+  <h2>Can I play with friends?</h2>
+  <p>Yes, over the internet or on your home network. One of you hosts and gets a code, and the others type it in to join. Everyone needs their own copy of the original and the same version of Open Lords 2. We are still testing network play, so you may run into problems.</p>
 </section>
-</div>
-
-<aside class="panel" aria-label="At a glance">
-  <img class="map" src="art/county.png" alt="" width="120" height="104">
-  <dl>
-    <div><dt>Newest version</dt><dd><a href="https://github.com/brettins/open-lords2/releases/latest">{{release}}</a></dd></div>
-    <div><dt>Runs on</dt><dd>Windows, Linux, and Macs with macOS 11 or newer</dd></div>
-    <div><dt>What it costs</dt><dd>Nothing at all, and anyone can read the source code</dd></div>
-    <div><dt>What you need</dt><dd>Your own copy of Lords of the Realm II, which <a href="https://www.gog.com/game/lords_of_the_realm_royal_edition">GOG</a> and <a href="https://store.steampowered.com/app/397350">Steam</a> still sell</dd></div>
-  </dl>
-</aside>
-
-<div class="panel more-room">
-<section id="play">
-  <h2>How do I install it?</h2>
-  <ol>
-    <li>Install Lords of the Realm II first, if it is not on your computer already. If you no longer have your copy, you can buy it from <a href="https://www.gog.com/game/lords_of_the_realm_royal_edition">GOG</a> or <a href="https://store.steampowered.com/app/397350">Steam</a>.</li>
-    <li>Go to <a href="https://github.com/brettins/open-lords2/releases/latest">the download page</a> and pick the file for your computer. On Windows it is the one that ends in setup.exe, on Linux the one that ends in AppImage, and on a Mac the one that ends in dmg.</li>
-    <li>Start Open Lords 2. It usually finds the original game by itself, and if it cannot, it asks you to show it the folder.</li>
-  </ol>
-  <p>A Mac takes a little more work, because the original was only sold for Windows. You copy its folder over from a Windows computer once, and then give macOS permission to open Open Lords 2. <a href="https://github.com/brettins/open-lords2#on-a-mac">The Mac instructions</a> go through it step by step. We have not been able to test the Mac version much, and nobody has tried network play on it yet.</p>
-</section>
-
-<div>
-<section>
-  <h2>Is it safe to try?</h2>
-  <p>Open Lords 2 only reads the original game’s folder and never changes anything in it, so your old game and your old saves stay as they are. It keeps its own saved games in a separate place. Your saves from the original will not show up there, so you begin with a new campaign.</p>
-  <p>Windows may warn you when you open the download, because we do not have a signing certificate yet. All of the source code is public, so anyone can check what the program does.</p>
-  <p>When you play alone, nothing is sent over the internet. When you host a network game, or join one by code, the game connects to a small server that we run, and <a href="https://github.com/brettins/open-lords2#privacy">the privacy page</a> explains what that server can see.</p>
-</section>
-
 <section id="help">
-  <h2>What if something seems wrong?</h2>
-  <p>Please <a href="https://github.com/brettins/open-lords2/issues/new/choose">tell us on GitHub</a>. You do not need to know anything about programming. If a battle goes differently from how you remember it, or the game stops, a few words about what you were doing are enough for us to start looking.</p>
-  <p>People who played the original for years have often noticed things that we have missed, so we are glad to hear from you even if you are not sure.</p>
+  <h2>Is it safe?</h2>
+  <p>It never changes the original game or your old saves. Windows may warn you about the download because we do not have a signing certificate yet, but anyone can read <a href="https://github.com/brettins/open-lords2">the source code</a>. If something goes wrong, please <a href="https://github.com/brettins/open-lords2/issues/new/choose">tell us on GitHub</a>.</p>
 </section>
-</div>
 </div>
 </main>
 
 <footer>
+  <p><a href="bugs.html">Bug list</a> · <a href="https://github.com/brettins/open-lords2/issues/new/choose">Get help</a> · <a href="https://github.com/brettins/open-lords2">GitHub</a> · <a href="https://github.com/brettins/open-lords2#privacy">Privacy</a> · Newest version: <a href="https://github.com/brettins/open-lords2/releases/latest">{{release}}</a></p>
+  <p>The screenshots show Open Lords 2 running with the original game’s files. The artwork in them is from Lords of the Realm II, copyright Sierra On-Line / Impressions Games and its present rights holders. The Open Lords 2 download contains none of it.</p>
   <p>Open Lords 2 is an independent project. It is not affiliated with or endorsed by the rights holders of Lords of the Realm II, whose name and trademarks belong to them.</p>
-  <p><a href="https://github.com/brettins/open-lords2">Source code</a> · <a href="https://github.com/brettins/open-lords2/releases">All releases</a> · <a href="https://github.com/brettins/open-lords2#privacy">Privacy</a></p>
 </footer>
 </body>
 </html>
