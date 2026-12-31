@@ -250,14 +250,7 @@ fn alone(game: &mut Game) {
     }
     let realms = game.kingdom.realms.iter().enumerate();
     let others: Vec<u8> = realms.filter(|(r, x)| x.is_human && *r != game.player as usize).map(|(r, _)| r as u8).collect();
-    for r in others {
-        if let Some(realm) = game.kingdom.realms.get_mut(r as usize) {
-            realm.is_human = false;
-        }
-        for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == r) {
-            u.owner_is_human = false;
-        }
-    }
+    crate::turn::hand_over(game, &others);
 }
 
 /// **`Save_RotateAndWrite`'s three names** (`0x0049A453`), newest first.

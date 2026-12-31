@@ -215,7 +215,7 @@ pub fn new_game(
 ) -> Result<Game, Error> {
     let mut people = [0; MAX_REALMS];
     people[1] = shield;
-    build(assets, slot, settings, (human_players, &people, 1), seed, tables)
+    build(assets, slot, settings, (human_players, &people, 1), false, seed, tables)
 }
 
 /// The world behind the title page.
@@ -248,7 +248,7 @@ pub fn new_seated_game(
     tables: Tables,
 ) -> Result<Game, Error> {
     let humans = people.iter().filter(|&&s| s != 0).count();
-    build(assets, slot, settings, (humans, people, local), seed, tables)
+    build(assets, slot, settings, (humans, people, local), true, seed, tables)
 }
 
 fn build(
@@ -256,6 +256,7 @@ fn build(
     slot: usize,
     settings: &crate::setup::Settings,
     (human_players, people, local): (usize, &[u8; MAX_REALMS], u8),
+    multiplayer: bool,
     seed: u64,
     tables: Tables,
 ) -> Result<Game, Error> {
@@ -275,6 +276,7 @@ fn build(
         humans: *people,
         seed,
         campaign: settings.campaign,
+        multiplayer,
     };
     let scenario = Scenario::from_map(&map, &setup).map_err(Error::Map)?;
 

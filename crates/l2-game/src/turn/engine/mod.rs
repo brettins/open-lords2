@@ -5,6 +5,8 @@ pub use tick::*;
 mod battle;
 pub(crate) use battle::*;
 mod wind;
+mod handover;
+pub(crate) use handover::{hand_over, settle_unseated};
 pub use wind::*;
 
 use super::*;

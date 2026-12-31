@@ -558,7 +558,8 @@ such tile is occupied the county stays at maximum unrest and never rises.
 **And your army can leave you.** Miss the wages and your mercenaries go at once; miss them
 again and your men start deserting; miss them for six seasons and *"Furious at their ill
 treatment, all your troops have deserted. All your armies are disbanded."* Paying in full
-once resets the whole ladder.
+once resets the whole ladder. A lord who is short pays nothing at all (B14); a network game takes what
+he has.
 
 ---
 
@@ -713,6 +714,7 @@ Confirmed against `england-turn1.sav`: realms 2 … 5 hold shields 2 … 5 and l
    - **give it the lowest shield 1 … 5 that nobody has taken yet**, and mark it taken;
    - then **choose its lord from that shield**: `g_lordChoice[(scenario & 3) * 0x14 +
      shield * 4 + n]` for `n` = 0 … 3, taking the first lord no earlier realm has taken.
+     The campaign (C269) and a network game (C390) use group 0 on every map, in place of `scenario & 3`.
 3. Copy the shield's two text pens out of `g_realmColour` into realm `+0x08` and `+0x09`
    (§2.2a of `docs/screens-county.md`).
 

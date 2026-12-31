@@ -1507,7 +1507,13 @@ joiner's is to leave. There is no countdown: the host is there, and a friend who
 hiccupped should not come back to find the computer spent their treasury. A seat that goes
 silent on an open connection (a laptop asleep, a frozen process) is named in the same box
 after five seconds (`net::QUIET`, C262), and the box goes when it answers; past `TIMEOUT` the host drops the connection
-and waits for a rejoin as above. A joiner whose host is the silent one names the host alone.
+and waits for a rejoin as above. A joiner whose host is the silent one names the host alone, and
+stops after `TIMEOUT`, whoever's packet is missing: a stalled host sends its input delay every second
+(`net::live::BEAT`) as a sign of life (C389, protocol 16).
+
+**A battle in hand goes with the realm** (C388). `turn::settle_unseated` gives the men of a realm the
+computer has taken to the battle AI, on every seat at one tick, and settles a battle or a battle question
+that no player is left in.
 
 **Rejoin by install.** The lobby's `Join` carries the install id from `prefs.ini`. After `Start`
 the host keeps its port and code; a `Join` from a dropped seat's install gets

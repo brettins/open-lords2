@@ -22,6 +22,7 @@ fn battle() -> Game {
     let mut g = Game::new(5);
     g.kingdom.set_county_count(3);
     g.seats = vec![(PlayerSlot::new(0), 1), (PlayerSlot::new(1), 2)];
+    (g.kingdom.realms[1].is_human, g.kingdom.realms[2].is_human) = (true, true);
     let mut spawn = |owner| g.kingdom.campaign.units.spawn(Unit::new(UnitKind::Army, owner, 10, 10)).unwrap();
     let (attacker, defender) = (spawn(1), spawn(2));
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);

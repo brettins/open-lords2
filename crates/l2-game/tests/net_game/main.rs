@@ -17,6 +17,7 @@ mod live_siege;
 mod letter;
 mod relay;
 mod host_saves;
+mod host_silent;
 mod relay_play;
 mod halt_box;
 mod kit;
@@ -37,6 +38,7 @@ mod speed;
 mod game_over;
 mod room_again;
 mod host_fixes;
+mod battle_handover;
 
 use l2_game::net::NetGame;
 use l2_kingdom::tables::Tables;

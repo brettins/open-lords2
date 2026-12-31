@@ -113,6 +113,14 @@ impl Quirk {
             Quirk::WagesWaitToBeCounted => {
                 "Split an army of 203 on wages of 50 and the two halves read 50 and 0. When a county's own defenders go home after a battle, your wage total still holds their wages. What you pay is right. Fixed: wages are counted at once."
             }
+            // B14; l2-kingdom industry/wages.rs.
+            Quirk::ShortWageBillIsFree => {
+                "Owe 100 crowns in wages with 99 in the treasury and you keep all 99, for a warning and later some deserters. In the sixth unpaid season every army disbands, and the count starts again. Fixed: you pay what you have, and the count goes back only when you pay in full."
+            }
+            // B8; l2-sim runner/simulation/queries.rs.
+            Quirk::ThirteenthUnitDeploysWithEnemy => {
+                "Defend an open field with more than twelve units and those past the twelfth start at the attacker's end, among the enemy. Fixed: they start with your own men."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one sent before the siege began, walks into a besieged castle and joins its garrison. Fixed: it is turned away as if the castle were full."

@@ -1,0 +1,90 @@
+{
+  "reviewed": "e58ac84d403a2e32f20827206b2a22c87fd061d0",
+  "date": "2026-12-31",
+  "behaviours": [
+    {
+      "file": "crates/l2-scenario/src/newgame/setup.rs",
+      "line": 41,
+      "address": "0x0049CAAA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/industry/wages.rs",
+      "line": 32,
+      "address": "0x004ACBD4",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/industry/wages.rs",
+      "line": 37,
+      "address": "0x004ACBD4",
+      "verdict": "departure",
+      "note": "[D] B14 fixed: a short realm pays what it has; the original debits only in the else"
+    },
+    {
+      "file": "crates/l2-kingdom/src/industry/wages.rs",
+      "line": 58,
+      "address": "0x004ACBD4",
+      "verdict": "departure",
+      "note": "[D] B14 fixed: stage holds at 5; the original writes 0"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/simulation/queries.rs",
+      "line": 52,
+      "address": "0x0048169E",
+      "verdict": "departure",
+      "note": "[D] B8 fixed: ordinal % 12; the faithful arm matches up to the clamp at 23"
+    },
+    {
+      "file": "crates/l2-sim/src/ai/world/methods/moves.rs",
+      "line": 193,
+      "address": "0x0048C974",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/simulation/queries.rs",
+      "line": 20,
+      "address": "0x00480662",
+      "verdict": "departure",
+      "note": "[D] C388: both flags rewritten in mid-battle; the original writes them only at creation"
+    },
+    {
+      "file": "crates/l2-game/src/turn/engine/handover.rs",
+      "line": 27,
+      "address": "0x004A6A30",
+      "verdict": "departure",
+      "note": "[D] C388: the original eliminates the departed realm (0x0043E6A2) and hands no battle over"
+    },
+    {
+      "file": "crates/l2-game/src/turn/engine/handover.rs",
+      "line": 40,
+      "address": "0x0043BDCD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/engagement/fight/fight_session.rs",
+      "line": 196,
+      "address": "0x0047F474",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/cards.rs",
+      "line": 32,
+      "address": "0x0041F77A",
+      "verdict": "match",
+      "note": "group 0 matches; the function is the original's page 8 (00410000.c:5217), not page 7 as the comment says"
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/cards.rs",
+      "line": 29,
+      "address": "0x00433CC1",
+      "verdict": "departure",
+      "note": "C255: ours has one person on this page, the lobby opens after it; the original subtracts every joined player (DAT_00553F98)"
+    }
+  ]
+}

@@ -25,6 +25,8 @@ pub const STALL_GRACE: u32 = 30;
 pub const QUIET: u32 = (5_000_000_000 / crate::clock::TICK_NS) as u32;
 /// Pumps waiting before a silent peer is dropped: sixty seconds of ticks. `[I]` ours.
 pub const TIMEOUT: u32 = (60_000_000_000 / crate::clock::TICK_NS) as u32;
+/// Pumps between a stalled host's signs of life: one second. `[D]` ours, C389.
+pub const BEAT: u32 = QUIET / 5;
 pub use l2_net::{CATCH_UP, KEEP};
 /// Pumps a resync notice stays up: three seconds. `[I]` ours, C256.
 pub const NOTICE: u32 = (3_000_000_000 / crate::clock::TICK_NS) as u32;
@@ -51,6 +53,8 @@ pub struct Live {
     peers: Vec<(PeerId, PlayerSlot)>,
     malformed: u32,
     stalled: u32,
+    /// C389: stalled pumps, a joiner's since the host last spoke, the host's since its last [`BEAT`].
+    hush: u32,
     reported: bool,
     /// Where a desync dump goes; `None` is the data dir.
     pub dump_dir: Option<PathBuf>,
@@ -123,6 +127,7 @@ impl Live {
             peers: Vec::new(),
             malformed,
             stalled: 0,
+            hush: 0,
             reported: false,
             dump_dir: None,
             dump: None,
@@ -288,6 +293,7 @@ impl Live {
     }
 
     fn from_host(&mut self, game: &mut Game, peer: PeerId, message: Message) {
+        self.hush = 0;
         match message {
             Message::Tick(packet) => {
                 if self.peers.is_empty() {
@@ -435,12 +441,7 @@ impl Drop for Live {
 fn hand_to_ai(game: &mut Game) {
     let me = game.local_realm();
     let realms: Vec<u8> = game.seats.iter().map(|&(_, r)| r).filter(|&r| r != me).collect();
-    for &r in &realms {
-        game.kingdom.realms[r as usize].is_human = false;
-        for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == r) {
-            u.owner_is_human = false;
-        }
-    }
+    crate::turn::hand_over(game, &realms);
 }
 
 /// Clicks on this peer queue; the seat's own side is the one it draws.

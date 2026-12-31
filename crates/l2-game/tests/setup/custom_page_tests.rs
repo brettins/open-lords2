@@ -40,6 +40,19 @@ fn page_seven_deals_one_card_per_seated_realm() {
     assert_eq!(deal(&screen, &assets), [(1, 1, 0), (2, 2, 4), (3, 3, 2), (4, 4, 3), (5, 5, 1)]);
 }
 
+/// Realms_AssignLords 0x0049CAAA reads group 0 when g_multiplayer != 0 (C390): the host's setup
+/// page shows Scotland's lords as its network game deals them. Ablate: `multiplayer: self.network`.
+#[test]
+fn a_hosts_setup_page_deals_scotland_from_group_zero() {
+    let (mut game, assets) = fresh!();
+    let mut screen = SetupScreen::new(SetupPage::Custom);
+    screen.set_network(true);
+    tick(&mut screen, &mut game, &assets);
+    click(&mut screen, &mut game, &assets, MAP_LIST_X + 8, MAP_LIST_Y + MAP_LIST_ROW + 4);
+    assert_eq!(screen.map(), 1, "Scotland");
+    assert_eq!(deal(&screen, &assets), [(1, 1, 0), (2, 2, 1), (3, 3, 2), (4, 4, 4), (5, 5, 3)]);
+}
+
 /// FUN_0041F6C7 pushes ink 0x3F for every caption: a pointer on Cancel lights none of them.
 /// Ablate: the old `self.colour(12 + MAP_LIST_ROWS + i)`, which lit Defaults here.
 #[test]
