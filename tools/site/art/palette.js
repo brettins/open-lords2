@@ -24,5 +24,5 @@ module.exports = {
   pasture: ["#344c1f", "#4b8443", "#5ca054", "#a0bd66"],
   red: ["#5c0000", "#8c0000", "#c80000", "#ff1a10"],
   steel: ["#66748a", "#a3b0ba", "#e4ebe6"],
-  ink: "#1b1820", skin: "#e0ac7c", shade: "#0d120a", gold: "#f5cb52", blue: "#3b62ad", cream: "#fbf0d0",
+  ink: "#1b1820", skin: "#e0ac7c", shade: "#0d120a", gold: "#f5cb52", blue: "#3b62ad",
 };

@@ -7,9 +7,9 @@ const noise = (() => { const r = random(7), t = Array.from({ length: 512 }, r); 
 const hills = (seed, size, high) => x => (noise(x / size + seed) * 0.7 + noise(x / size * 2.7 + seed * 3) * 0.3) * high;
 
 const haze = (x, y) => (noise(x / 80 + y / 9) - 0.5) * 0.07;
-// The hard black shadow the original's figures throw to their right.
+// A hard black shadow to the right, as the original's figures have [V: site/shots/campaign.png].
 function shadow(c, x, y, w, h) { for (let j = 0; j < h; j++) c.rect(x + j * 2, y - j, w, 1, P.shade); }
-// The original's pennant: one colour, darker at the pole, on a black pole.
+// The original's pennant: one colour, darker at the pole [V: site/shots/campaign.png]. The caller draws the pole.
 function pennant(c, x, y, w = 14, h = 9, ramp = P.red, wave = () => 0) {
   for (let i = 0; i < w; i++) { const u = i / (w - 1), top = u * u * h * 0.72 + wave(i), low = h - 1 - Math.sin(u * 3.1) * 0.8 + wave(i); for (let j = Math.round(top); j <= low; j++) c.shade(x + 1 + i, y + j, 0.3 + u * 0.75, ramp); }
 }

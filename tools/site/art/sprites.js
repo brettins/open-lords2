@@ -1,6 +1,6 @@
 // Each letter is one pixel.
 const P = require("./palette.js");
-const key = { k: P.ink, s: P.steel[1], S: P.steel[2], d: P.steel[0], f: P.skin, b: P.blue, B: P.slate[1], w: P.wood[3], c: "#f4f4f0", g: P.rock[4], n: P.wood[2], N: P.wood[0], r: P.red[3], R: P.red[1], m: "#94877a", M: "#62584e", h: "#80522c", o: P.wheat[2], u: P.skin };
+const key = { y: P.gold, k: P.ink, s: P.steel[1], S: P.steel[2], d: P.steel[0], f: P.skin, b: P.blue, B: P.slate[1], w: P.wood[3], c: "#f4f4f0", n: P.wood[2], r: P.red[3], R: P.red[1], m: "#94877a", M: "#62584e", h: "#80522c", o: P.wheat[2], u: P.skin };
 
 const pikeman = [
   "........S",

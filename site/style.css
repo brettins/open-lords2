@@ -13,9 +13,9 @@ a{color:var(--blue);text-underline-offset:3px}
 ol{margin:0}
 
 .panel{background:#cbbfa7 url(art/plate.png) 0 0/calc(128*var(--px));border:var(--px) solid;border-color:var(--lit) var(--dim) var(--dim) var(--lit);outline:var(--px) solid var(--ink);padding:26px 30px}
-.b{display:flex;align-items:center;min-height:44px;padding:6px 14px;background:#ddd2ba;color:var(--ink);text-decoration:none;font:inherit;border:2px solid var(--ink);border-radius:0;box-shadow:inset 2px 2px #fff6da,inset -2px -2px #6d5f4a}
+.b{display:flex;align-items:center;min-height:44px;padding:6px 14px;background:#ddd2ba;color:var(--ink);text-decoration:none;font:inherit;border:2px solid var(--ink);border-radius:0;box-shadow:inset 2px 2px #fff6da,inset -2px -2px var(--dim)}
 .b:hover{background:#efe7d3}
-.b:active,.b[aria-pressed=true]{box-shadow:inset 2px 2px #6d5f4a,inset -2px -2px var(--lit)}
+.b:active,.b[aria-pressed=true]{box-shadow:inset 2px 2px var(--dim),inset -2px -2px var(--lit)}
 .b.gold{background:var(--gold);font-weight:700}
 .b.gold:hover{background:#ffe08a}
 
@@ -45,7 +45,7 @@ figcaption{padding:10px 4px 0}
 section{scroll-margin-top:36px}
 ol{padding-left:28px;margin-bottom:14px}
 li{padding:0 0 10px 6px;max-width:66ch}
-footer{max-width:1132px;margin:0 auto 48px;font-size:14px}
+footer{width:calc(100% - 48px);max-width:1132px;margin:0 auto 48px;font-size:14px}
 footer p:last-child{margin:0}
 .home .over{padding-top:22px}
 .lost{min-height:100vh;display:grid;place-content:center;padding:20px}
@@ -63,8 +63,9 @@ footer p:last-child{margin:0}
 .scene.low .art{margin-left:calc(-430*var(--px))}
 }
 @media(max-width:700px){
+footer{width:auto}
 :root{--px:2px}
-.panel{background:#cbbfa7 url(art/plate.png) 0 0/calc(128*var(--px));border:var(--px) solid;border-color:var(--lit) var(--dim) var(--dim) var(--lit);outline:var(--px) solid var(--ink);padding:26px 30px}
+.panel{border-width:var(--px) 0;padding:18px 16px}
 .over{padding:16px}
 .desk{padding:24px 0}
 .answers,.shots{grid-template-columns:minmax(0,1fr)}

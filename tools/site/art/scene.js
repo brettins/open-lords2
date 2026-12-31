@@ -69,7 +69,7 @@ function village(c) {
   S.cottage(c, 482, 192, 28, 12);
   for (const [x, y] of [[446, 184], [476, 172], [514, 194]]) c.sprite(x, y - 10, F.farmer, F.key);
 }
-// Four cows to a pasture, as the original draws a herd.
+// Four cows to a pasture.
 function herd(c) {
   for (const [x, y] of [[366, 164], [470, 209], [500, 224], [440, 224]]) {
     S.diamond(c, x, y, 30, S.pasture(c));
