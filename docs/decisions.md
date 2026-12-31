@@ -10322,12 +10322,18 @@ taking the phase to be past 8 in a battle. Nothing writes it above 3: a game in 
 (`0x00432A94`), and so is a skirmish once *Go* has raised it (`0x0043D63A`) `[V]`. The title,
 setup and skirmish pages are 2 (first at `0x00497BB7`), so the setup picture keeps its ground there. A man in column 0 still shows his colour.
 
-**The original outlines the view, and ours does not yet.** This entry said there is no viewport
-rectangle and called frame 0 an erase tile for a cell a man has left. Both were wrong. Each frame, on
-any cell its redraw does not skip, the terrain painter (`FUN_004BCBDC`, `004b0000.c:8412-8428`) sets flag 2 of byte `+2` on the first and last
-column and row of the 15 × 14 cells in view, and the next sweep draws frame 0 on each of those that is
-empty and clears the flag `[V]`. `FUN_00491B1F`, which moves a man, does not set it `[V]`. How long an
-old outline stays after a scroll is not worked out.
+**The original outlines the view in the same chequer.** This entry said there is no viewport
+rectangle and called frame 0 an erase tile for a cell a man has left. Both were wrong. Each frame the
+terrain painter (`FUN_004BCBDC`, `004b0000.c:8406-8492`) sets flag 2 of byte `+2` on the first and last
+column and row of the 15 × 14 cells in view, and the next pass draws frame 0 on each of those that is
+empty and clears the flag `[V]`. A moved view gets two full passes, one that still draws the old edge and
+one that clears it: a press on the overview writes `g_mapRedraw` 2 (`00420000.c:7711`), and a scroll
+writes 1 (`Map_ScrollStep`, `00430000.c:102`) and 1 again after the painter (`DAT_0057CAC4`,
+`004b0000.c:6759`) `[V]`. Not carried: on a frame that repaints a cell the painter leaves its edge flag
+unset when flag 4 of `+1` is set, or `+0` is set and `+4` is outside 1 to 3 `[V]`, so the original can
+miss a cell of the outline for a while `[D]`. The outline shows while our own *Minimap box* is off
+(C307), the default with Classic controls. A wide or zoomed-out view is outlined where it is `[D]`.
+Tests: `tests/battle_picture/outline.rs`, `panel.rs`, each ablated.
 
 **The schedule is the part that cannot be read off one function.** `Overview_Step`
 (`0x004BC1D1`) advances a row cursor, wraps it at `0x50 − n`, and paints `n` rows.
@@ -10364,11 +10370,11 @@ is called by `Skirmish_Setup` (`0x0042B7F7`) and `Screen_BattleMasterRatings` (`
 All seven of those files ship. Skirmish is `missing` in `docs/features.json` and this says what
 its sidebar is made of when somebody builds it. Built for the skirmish pages: C348.
 
-**Left alone: cell byte `+2`.** The original's per-cell dirty bits (`flags & 3`) and its sheet
+**Left alone: cell byte `+2` in the simulation.** The original's per-cell dirty bits (`flags & 3`) and its sheet
 selector (`flags & 0x1C`) live in a byte `l2_sim::terrain::Cell` does not carry — it keeps `+0`,
 `+1`, `+3`, `+4` and `+7`, which is what a `.skr` field battle writes. Repainting every cell of
-the four rows visited is what `g_mapRedraw` makes the original do anyway. The outline above needs
-only the camera, not `+2` in the simulation `[I]`.
+the four rows visited is what `g_mapRedraw` makes the original do anyway. The outline needs only
+the camera (`Overview`).
 
 ---
 
@@ -13460,7 +13466,7 @@ place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `o
 Issue #169; the maintainer, in a battle with Modern controls on a wide screen: *"I cannot 'click and
 drag' the battle minimap as I would expect in an rts, I want the 'white window' that shows me what I
 am currently seeing"*. **The original has no drag, and its outline is a
-chequer on the view's edge cells, which ours does not draw yet (C192)** `[V]`. `BattleMap_Click` (`0x00432443`) runs from
+chequer on the view's edge cells** `[V]` (C192). Ours draws that chequer while this switch is off `[D]`. `BattleMap_Click` (`0x00432443`) runs from
 `Screen_FrameInput`'s epilogue on `g_mouseLeftPressed || g_mouseRightPressed` (`00420000.c:7702`):
 a left press with men held (`DAT_00553078`), no oil-only selection (`DAT_0053E8BC`) and the battle
 running (`DAT_0053F238 == 0`) is `Battle_OrderSelection(x, y)`; any other press is

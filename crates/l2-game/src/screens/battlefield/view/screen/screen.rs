@@ -299,7 +299,7 @@ impl Screen for BattlefieldScreen {
         let done = live.over();
         {
             let ctx = Ctx { game: &mut *ctx.game, assets: ctx.assets };
-            self.step_overview(&ctx);
+            self.step_overview(&ctx, false);
         }
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         let raised = live.mode == Mode::Outcome && !self.outcome_seen;
@@ -372,11 +372,7 @@ impl Screen for BattlefieldScreen {
         // `Screen_DrawBattlefield` (`0x004233F7`) opens the screen with
         // `g_mapRedraw = 1; FUN_004bc1d1(0x50);` — the panel is whole before the
         // first frame is presented, even if no frame has run yet.
-        let have_sheets = if self.overview.full {
-            self.step_overview(ctx)
-        } else {
-            ctx.assets.battle.as_ref().is_some_and(|a| a.ground(self.ground).overview.is_some())
-        };
+        let have_sheets = self.step_overview(ctx, true);
         let Some(live) = ctx.game.battle.as_ref() else { return };
         let ink = &ctx.assets.ink;
         let p = Pen::for_screen(ctx);

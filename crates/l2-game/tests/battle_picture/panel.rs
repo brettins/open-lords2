@@ -56,7 +56,8 @@ fn expected_occupants(g: &Game) -> Vec<u8> {
     occ
 }
 
-fn expected_panel(g: &Game, bat1: &[u8], spri: &[u8]) -> Vec<u8> {
+/// `edge`: the cells `FUN_004BCBDC` flags, drawn as frame 0 when empty.
+pub(crate) fn expected_panel(g: &Game, bat1: &[u8], spri: &[u8], edge: impl Fn(i32, i32) -> bool) -> Vec<u8> {
     let occ = expected_occupants(g);
     let side = PANEL_CELLS * 2;
     let mut out = vec![0u8; side * side];
@@ -64,7 +65,7 @@ fn expected_panel(g: &Game, bat1: &[u8], spri: &[u8]) -> Vec<u8> {
         for cx in 0..PANEL_CELLS {
             let colour = occ[cy * PANEL_CELLS + cx];
             // [V] 0x004BC78E: column 0 of an empty cell, `g_appPhase == 3`. #516.
-            let px = if colour == 0 && cx == 0 {
+            let px = if colour == 0 && (cx == 0 || edge(cx as i32, cy as i32)) {
                 t2_pixels(spri, 0)
             } else if colour == 0 {
                 t2_pixels(bat1, live(g).runner.field.at(cx, cy).gfx as usize)
@@ -81,7 +82,13 @@ fn expected_panel(g: &Game, bat1: &[u8], spri: &[u8]) -> Vec<u8> {
     out
 }
 
-fn stale_rows(canvas: &Canvas, want: &[u8]) -> Vec<usize> {
+/// `FUN_004BC020(…, 0xF, 0xE, 0x20)`: the first and last column and row of 15 x 14 cells.
+pub(crate) fn view_edge((x0, y0): (i32, i32), x: i32, y: i32) -> bool {
+    let (dx, dy) = (x - x0, y - y0);
+    (0..15).contains(&dx) && (0..14).contains(&dy) && (dx % 14 == 0 || dy % 13 == 0)
+}
+
+pub(crate) fn stale_rows(canvas: &Canvas, want: &[u8]) -> Vec<usize> {
     let side = PANEL_CELLS * 2;
     (0..PANEL_CELLS)
         .filter(|&cy| {
@@ -95,7 +102,7 @@ fn stale_rows(canvas: &Canvas, want: &[u8]) -> Vec<usize> {
 
 /// A staged battle whose two realms carry shields 2 and 5 — the byte
 /// `FUN_004BC51A` indexes `t2_spri.pl8` with.
-fn staged_with_shields(
+pub(crate) fn staged_with_shields(
     ai_row: usize,
     human: &[(Troop, u16)],
     ai: &[(Troop, u16)],
@@ -111,7 +118,7 @@ fn staged_with_shields(
 /// `0x0C` and `0x11` of the asset table at `0x004DA550` — and `FUN_004BC51A`
 /// draws
 /// `g_realms[owner].shieldIndex` of `t2_spri` over a cell holding a man. It
-/// also outlines the view, which ours does not (C192). This compares every pixel of the panel,
+/// also outlines the view, but not on this first pass (C192, `outline.rs`). This compares every pixel of the panel,
 #[test]
 fn the_overview_panel_is_t2_bat1_under_t2_spri_with_no_rectangle_on_it() {
     let Some((assets, platform)) = install() else {
@@ -135,14 +142,14 @@ fn the_overview_panel_is_t2_bat1_under_t2_spri_with_no_rectangle_on_it() {
         &[(Troop::Swordsmen, 3), (Troop::Archers, 3)],
         &[(Troop::Macemen, 3)],
     );
-    // A man in column 0 shows his colour there. Ablation: `colour == 0` beside `x == 0`; `frame(0)`.
+    // A man in column 0 shows his colour there. Ablation: `_ if x == 0`; `frame(0)`.
     let man = human_figure(&g);
     let f = &mut g.battle.as_mut().unwrap().runner.fighters[man];
     f.x = 0;
     let mut canvas = Canvas::screen();
     paint(&mut m, &mut g, &assets, &mut canvas);
 
-    let want = expected_panel(&g, &bat1, &spri);
+    let want = expected_panel(&g, &bat1, &spri, |_, _| false);
     assert!(expected_occupants(&g).iter().step_by(PANEL_CELLS).any(|&c| c != 0), "nobody in column 0");
     let stale = stale_rows(&canvas, &want);
     assert!(stale.is_empty(), "the panel disagrees with the install's sheets on cell rows {stale:?}");
@@ -189,7 +196,7 @@ fn the_overview_panel_is_repainted_four_cell_rows_a_frame() {
     // The entry pass: `Screen_DrawBattlefield`'s `FUN_004bc1d1(0x50)`.
     frame(&mut m, &mut g, &assets, &mut canvas);
     assert!(
-        stale_rows(&canvas, &expected_panel(&g, &bat1, &spri)).is_empty(),
+        stale_rows(&canvas, &expected_panel(&g, &bat1, &spri, |_, _| false)).is_empty(),
         "the entry pass did not paint the whole panel"
     );
 
@@ -203,7 +210,8 @@ fn the_overview_panel_is_repainted_four_cell_rows_a_frame() {
                 .expect("some frame of t2_bat1 is drawn in different pixels");
         }
     }
-    let want = expected_panel(&g, &bat1, &spri);
+    let cam = live(&g).cam;
+    let want = expected_panel(&g, &bat1, &spri, |x, y| view_edge(cam, x, y));
     assert_eq!(
         stale_rows(&canvas, &want).len(),
         PANEL_CELLS,
