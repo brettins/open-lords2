@@ -36,7 +36,8 @@ pub fn recompute_build_time(units: &mut Units, army: usize) -> u8 {
             record.percent = 100;
         }
     }
-    u.siege_seasons_left = crate::math::div_ceil(remaining, men).clamp(0, 255) as u8;
+    // `+0x19C` is a byte and wraps: `(char)(work / men)`, then `+ 1` [V] C393
+    u.siege_seasons_left = crate::math::div_ceil(remaining, men) as u8;
     u.siege_seasons_left
 }
 
@@ -107,7 +108,8 @@ pub fn build_tick(units: &mut Units, army: usize) -> bool {
             record.percent = 100;
         }
     }
-    u.siege_seasons_left = crate::math::div_ceil(remaining, men).clamp(0, 255) as u8;
+    // `+0x19C` is a byte and wraps: `(char)(work / men)`, then `+ 1` [V] C393
+    u.siege_seasons_left = crate::math::div_ceil(remaining, men) as u8;
     u.siege_seasons_left == 0
 }
 

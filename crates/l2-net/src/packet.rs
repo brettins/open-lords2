@@ -6,7 +6,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #123: 12 adds `NoSeat::Name` and `NoSeat::Full`.
 // `[D]` #365: 13 adds `Seated`.
 // `[D]` #360: 14 adds `Finished`.
-pub const PROTOCOL_VERSION: u16 = 14;
+// `[D]` C393: 18, since a seed gives other starting counties; 15 to 17 are for branches not merged yet.
+pub const PROTOCOL_VERSION: u16 = 18;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

@@ -13582,6 +13582,15 @@ Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_on
 Left alone: a load steps the toggle twice in the original, and a battle begun with music off steps it too `[V]`. Ours steps once at a load, and not with music off.
 Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
 
+**C393 — Starting counties, castle splits, dead mercenary bands and siege seasons follow `Lords2.exe`.**
+`PlayerStart_Shuffle` (`0x00497E65`) moves each start's marker (`0x00568DB1`) with its county, and `PlayerStart_Compact` (`0x0049BC5F`) drops every start whose marker is above the lord count (`cmp ecx,[lords]; jle` at `0x0049BD35`) `[V]`. Ours took the first few of all the shuffled starts, so two lords could begin anywhere on the map; now they share markers 1 and 2. The same seed gives other counties than before when a map has more starts than lords, so the network protocol goes to 18.
+`Msg_GarrisonSplitClicked` (`0x004376BB`), the yes on `L2.eng` group 166, *Cannot garrison castle.*, has no moves test, and neither has `Army_SplitConfirm` (`0x00437AFB`); only `Panel_SplitButton` (`0x004378B3`) tests moves `[V]`. Ours refused an army that had moved, without a word.
+`Army_Combine` (`0x004AA181`), `MoveOrder_ConfirmGarrison` (`0x004A9372`) and `Army_Split` (`0x00437FD7`) test the band's men, `+0x196`, and `Army_Combine` keeps whichever band has men `[V]`. Ours tested whether there was a band, so one killed to the last man still kept its army from joining another with a band.
+Where the other army's band has men, `Army_Combine` writes over the dead band's id, so nobody can hire that band again `[V]`. With the fix for B309 (a merge frees the hired band) on, ours frees the dead one `[D]`.
+`Siege_RecomputeBuildTime` (`0x004A80DB`) and `Siege_BuildTick` (`0x004A8507`) keep the seasons left in a byte that wraps `[V]`; ours stopped at 255. Only a few men with many engines reach it.
+Compared and found the same: score and ranking formulas, victory and defeat, conquest and its letters, making a county independent, automatic battles, withdrawal, engines and assaults, castle damage and its bill, garrisons, disbanding, exploration, county sites, merchants' starts, starting stores and castles, and the season history `[V]`.
+Tests: `newgame/build.rs`, `divide/mod.rs`, `unit/tests_part/tests/slots.rs`, `quirks/counties/b309_merge_band.rs`, `siege/tests/orders.rs`, `marching/garrison_prompt.rs`, each ablated.
+
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
 `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6436-6440`) only writes state 6, and `BattleMan_StateAttackWall` (`0x00483A88`) hits from the next frame. Ours hit on the frame he met the wall.

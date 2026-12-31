@@ -1545,7 +1545,7 @@ local in the instruction stream.
 
 | | Rule | Where | Ev |
 |---|---|---|---|
-| when | an army can be split only **before it has moved this season** | `Panel_SplitButton` `0x004378B3`: `movesUsed < 1`, else message `0x95` = group 149 | [V] the Readme states it |
+| when | an army can be split only **before it has moved this season** | `Panel_SplitButton` `0x004378B3`: `movesUsed < 1`, else message `0x95` = group 149. A split into a castle has no such test: `Msg_GarrisonSplitClicked` `0x004376BB` | [V] the Readme states it; C393 |
 | cost | **both halves pay `movesUsed += 5`** on a plain split | `Army_Split` `0x00437FD7`, the `destCounty == 0` arm | [V] the Readme's *"splitting does not use all the movement for a turn"* |
 | minimum | **50 a side** normally; **none at all** splitting into a castle | `Army_SplitConfirm` `0x00437AFB`: the local is `0x32` or `0` | [V] the Readme's *"you may split off less than 50 men"* |
 | cap | into a castle, **the garrison limit less whoever is inside**; message `0x11A` = group 282 | same | [V] |

@@ -5,8 +5,8 @@ use l2_kingdom::mercenary::MercenaryBands;
 use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::unit::{combine, ArmyNames, Mercenaries, TroopType, Unit, UnitKind, Units};
 
-/// Band 1 hired by `from`, merged into an army with none (`0x004AA181`): (into, units, bands).
-fn merged(quirks: Quirks) -> (usize, Units, MercenaryBands) {
+/// Band 1 hired by `from`, merged into an army with `carried` (`0x004AA181`): (into, units, bands).
+fn merged(quirks: Quirks, carried: Option<Mercenaries>) -> (usize, Units, MercenaryBands) {
     let mut counties: [County; MAX_COUNTIES] = core::array::from_fn(|_| County::new());
     let mut realms: [Realm; MAX_REALMS] = core::array::from_fn(|_| Realm::new());
     let mut units = Units::new();
@@ -16,7 +16,14 @@ fn merged(quirks: Quirks) -> (usize, Units, MercenaryBands) {
         (u.men, u.troops[TroopType::Peasant.index()]) = (men, men);
         u
     };
-    let into = units.spawn(army(100)).unwrap();
+    let mut host = army(100);
+    host.mercenaries = carried;
+    let into = units.spawn(host).unwrap();
+    if let Some(m) = carried {
+        let mut b = bands.band_raw(m.band as usize);
+        b.hired_by = into as u16;
+        bands.set_band_raw(m.band as usize, b);
+    }
     let mut hired = army(100);
     hired.mercenaries = Some(Mercenaries { band: 1, troop: TroopType::Swordsman, men: 50 });
     hired.men += 50;
@@ -35,10 +42,23 @@ fn merged(quirks: Quirks) -> (usize, Units, MercenaryBands) {
 #[test]
 fn a_merged_band_is_free_for_hire_again_only_unless_fixed() {
     let (faithful, fixed) = pair(Quirk::MergeFreesMercenaryBand);
-    let (into, units, bands) = merged(faithful);
+    let (into, units, bands) = merged(faithful, None);
     assert_eq!(units.get(into).and_then(|u| u.mercenaries).map(|m| m.band), Some(1), "the men stay");
     assert_eq!(bands.band_raw(1).hired_by, 0, "reproduced: the record is free");
-    let (into, units, bands) = merged(fixed);
+    let (into, units, bands) = merged(fixed, None);
     assert_eq!(units.get(into).and_then(|u| u.mercenaries).map(|m| m.band), Some(1));
     assert_eq!(bands.band_raw(1).hired_by as usize, into, "fixed: the survivor holds it");
+}
+
+/// `0x004AA181` writes the living band over a dead one's id, and nothing frees the dead one's
+/// hire record. C393. Its ablation: `bands.release` in `combine`.
+#[test]
+fn a_dead_band_can_be_hired_again_after_a_merge_only_when_fixed() {
+    let (faithful, fixed) = pair(Quirk::MergeFreesMercenaryBand);
+    let dead = Mercenaries { band: 2, troop: TroopType::Pikeman, men: 0 };
+    let (into, _, bands) = merged(faithful, Some(dead));
+    assert_eq!(bands.band_raw(2).hired_by as usize, into, "reproduced: never for hire again");
+    let (into, units, bands) = merged(fixed, Some(dead));
+    assert_eq!(bands.band_raw(2).hired_by, 0, "fixed: free");
+    assert_eq!(units.get(into).and_then(|u| u.mercenaries).map(|m| m.band), Some(1));
 }
