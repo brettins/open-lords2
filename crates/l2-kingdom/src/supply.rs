@@ -58,7 +58,8 @@ pub fn spawn(
         return Sent::Nowhere;
     };
     let Some(c) = counties.get_mut(from as usize) else { return Sent::Nowhere };
-    // [D] the original stores each as a short (`00420000.c:3473-3475`), so a load over 32,767 wraps; ours does not.
+    // [D] the original stores each as a short (`00420000.c:3473-3475`), so a load over 32,767 wraps; ours
+    // keeps the whole load, so no goods are lost.
     let grain = grain.clamp(0, c.grain);
     let cattle = cattle.clamp(0, c.herd);
 

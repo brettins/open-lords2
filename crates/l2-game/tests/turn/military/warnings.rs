@@ -9,7 +9,6 @@ fn letters_from_lords(g: &l2_game::Game) -> Vec<u16> {
     g.messages.waiting().iter().filter(|r| r.from != 0).map(|r| r.group).collect()
 }
 
-/// The player's 1,200 men against 120 of realm 2, whose standing towards him was -15.
 fn beat_realm_two(g: &mut Game) -> l2_kingdom::realm::Pair {
     let mine = army(g, 1, 5, 10);
     let theirs = army(g, 2, 6, 10);
@@ -59,7 +58,7 @@ fn beating_a_lords_army_brings_his_first_warning() {
 }
 
 /// `Realm_RecountStrength` comes first (`004a0000.c:4761`), and `Diplo_Offend` tests `strength != 0`: a lord who falls
-/// with his last army resents nobody. Ablation: the `offend` block above `recount_realm` in `record`.
+/// with his last army sends no warning. Ablation: the `offend` block above `recount_realm` in `record`.
 #[test]
 fn a_lord_who_falls_with_his_last_army_sends_no_warning() {
     let mut g = with_a_map();
