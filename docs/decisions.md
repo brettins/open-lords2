@@ -13577,6 +13577,7 @@ reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confi
 `Population_UpdateAll` (`0x00449EF3`) ends with `if (population < 1) population = 0` `[V]`; ours could go below zero after emigration. Its change reason compares deaths as stored, so B16's negative count never wins `[V]`.
 B4 reaches two more signed bytes, county `+0x0E` and `+0x0C`, behind the same switch `[V]`: the tax term wraps from six counties at 50 % tax, not nine. The happiness byte then usually wraps too, to 0.
 B15: `Migration_UpdateAll` (`0x0044A6BA`) reads the largest inflow back from the list, so with the bug it is the first source's. No other function reads those fields `[V]`.
+Left alone: a blacksmith's share is taken from the live stock, not from the copies at realm `+0x124` and `+0x134`; #582 (C370) changes that.
 Compared and found the same: tax, rations, health, grain and herd formulas, fertility, weather, births and deaths, unrest, secession, wages, castle orders and building, the other 22 event handlers, trade and prices, levies, mercenaries `[V]`, read in the decompilation.
 Tests: `kingdom/tests/tests/economy_rules.rs`, `event/tests/tests/deck.rs`, `happiness/mod.rs`, each ablated.
 

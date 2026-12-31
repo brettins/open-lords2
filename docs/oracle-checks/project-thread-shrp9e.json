@@ -1,0 +1,118 @@
+{
+  "reviewed": "745b86ff83cf7ee1f5b38a5815b0a17737fa5818",
+  "date": "2026-12-31",
+  "behaviours": [
+    {
+      "file": "crates/l2-kingdom/src/event/effects.rs",
+      "line": 204,
+      "address": "0x0044C77A",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/event/effects.rs",
+      "line": 217,
+      "address": "0x0044C80A",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/field/operations.rs",
+      "line": 106,
+      "address": "0x0046942C",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/field/operations.rs",
+      "line": 117,
+      "address": "0x0046D7F4",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/field/operations.rs",
+      "line": 119,
+      "address": "0x0046D9DA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/movement/stepper.rs",
+      "line": 413,
+      "address": "0x00469E5B",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/land/reclaim.rs",
+      "line": 58,
+      "address": "0x0044C093",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/happiness/update_part.rs",
+      "line": 17,
+      "address": "0x0044BAEA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/happiness/update_part.rs",
+      "line": 38,
+      "address": "0x0044BAEA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs",
+      "line": 99,
+      "address": "0x0044E852",
+      "verdict": "match",
+      "note": "Loop order only: the stock copies +0x124 and +0x134 are #582's."
+    },
+    {
+      "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs",
+      "line": 117,
+      "address": "0x0044E852",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/labour/mod.rs",
+      "line": 88,
+      "address": "0x004502CA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/population/migration.rs",
+      "line": 66,
+      "address": "0x0044A6BA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/population/update.rs",
+      "line": 91,
+      "address": "0x00449EF3",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/population/update.rs",
+      "line": 107,
+      "address": "0x00449EF3",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-kingdom/src/tax/calc.rs",
+      "line": 135,
+      "address": "0x0044B59B",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}
