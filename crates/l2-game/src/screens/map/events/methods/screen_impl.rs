@@ -205,6 +205,10 @@ impl Screen for MapScreen {
                         self.status = "NOT YOUR COUNTY".into();
                         return Transition::Stay;
                     }
+                    if id == 0x17 {
+                        // `Sidebar_Button` (`0x0043AE30`), 00430000.c:6221-6225 [V]: every click, same county included. #618.
+                        ctx.game.open_levy(ctx.game.selected);
+                    }
                     return Transition::Push(sidebar_destination(id, ctx.game.selected));
                 } else if let Some(title) = menubar::title_at(&*ctx, x, y) {
                     // **`Menu_OpenDropdown` (`0x0040DECA`)** — the one line this
