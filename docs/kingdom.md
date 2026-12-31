@@ -240,7 +240,7 @@ this array's `+0x05` without naming the array.
 | `+0x2B` | u8 | rank | [V] | 1 … 5 from `Score_RankRealms`. |
 | `+0x2C` | u8 | armyCount | [V] | rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. |
 242: | `+0x4C` | u8 | castleCount | [V] | the realm's counties holding a **finished** castle, rebuilt by `Castle_BuildTick` every season. The sixth score input and the heaviest weighted, ×50. §8.3. |
-| `+0x4D` | u8 | castlesBuilding | [V] | its twin, from the same loop: counties with `castleDegraded != 0`. The AI's castle-concurrency limit. §8.2. |
+| `+0x4D` | u8 | castlesBuilding | [V] | its twin, from the same loop: counties with `castleDegraded != 0` before the season's work, so a castle finished that season still counts. The AI's castle-concurrency limit. §8.2. |
 | `+0x50` | i32 | score | [V] | recomputed every turn. §8.3. |
 | `+0x54` | i32 | totalMen | [V] | over the realm's armies, rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. Score input ÷5. |
 | `+0x58` | u8 | meanHealth | [V] | mean health meter over the realm's counties, summed in this one byte before the divide (`bugs.md` B345). Score input ×2. |

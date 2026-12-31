@@ -178,16 +178,19 @@ impl Kingdom {
         // realm came in exactly 50 short, once per castle.
         for realm in self.realms.iter_mut().take(MAX_REALMS).skip(1) {
             realm.score_inputs[crate::tables::SCORE_INPUT_CASTLES] = 0;
+            realm.castles_building = 0;
         }
         for id in 1..=self.county_count {
             let owner = self.counties[id].owner as usize;
             // **Counted before the work, not after**, which is the original's
             // order and decides a real case: the season a castle tops out, the
             // county is still `castle_degraded != 0` here, so it is counted into
-            // `+0x4D` (the concurrency count, derived in `ai::build_castles`)
+            // `+0x4D` ([`Realm::castles_building`], which `ai::build_castles` reads)
             // and does not score its 50 until the *next* season.
-            if self.counties[id].castle_degraded == 0 && self.counties[id].castle_type != 0 {
-                if let Some(r) = self.realms.get_mut(owner) {
+            if let Some(r) = self.realms.get_mut(owner) {
+                if self.counties[id].castle_degraded != 0 {
+                    r.castles_building = r.castles_building.wrapping_add(1);
+                } else if self.counties[id].castle_type != 0 {
                     r.score_inputs[crate::tables::SCORE_INPUT_CASTLES] += 1;
                 }
             }
