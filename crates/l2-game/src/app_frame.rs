@@ -318,6 +318,8 @@ impl App {
     fn listen(&mut self) {
         self.audio.recover();
         self.director.listen(&mut self.audio, &self.machine, &self.game);
+        // Save blocks 195 and 196 are written from `Game`. C381
+        (self.game.battle_music, self.game.battle_music_loaded) = (self.audio.battle_music(), false);
     }
 }
 

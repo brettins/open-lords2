@@ -13412,12 +13412,23 @@ Under Modern controls `keep_men_on_the_flag` leaves a man to his duel when his l
 Castles taken, before and after. The AI attacking, 60 army sizes a row: levels 1 and 2 with catapults, all 60 each time; level 3 with catapults 57 and 57, with a tower 59 and 59; level 4 with catapults 53 and 53, with a tower 50 and 50. A player's army sent at the flag, levels 0 to 2, each control scheme, 30 sizes each: all taken before and after, except Classic at level 2, 26 and 27. One Modern order at the level 0 flag, 40 armies without a ram and 40 with one: 80 fell before, 79 after.
 Tests: `runner/movement/tests_notice.rs`, `runner/modern_castle_tests.rs`, each ablated.
 
+**C375 — A unit of archers and melee men ordered onto an enemy leaves its archers behind (#561).**
+`BattleUnit_Order`'s last arm (`0x00479E90`, `00470000.c:4417`-`4450`) takes the men with a missile weapon out of the selection and leaves them in their unit, which keeps its destination and any enemy it had. The rest go to the clicked cell itself as a new unit of category 3; with no free unit slot nobody goes `[V]`. Catapults count as archers here; rams, towers and oil as melee men `[V]`.
+Ours sent the whole unit, and stopped it at bow range. A move with no enemy under the pointer still sends it whole, as in the original (`:4352`) `[V]`.
+`[D]`: the new unit takes the old one's side. The original leaves it 0, where its own regroup copies it (`:3767`), so a besieger's split-off men read as defenders: `Formation_SlotIsUsable` (`0x0048A672`) then refuses them open ground beside the enemy.
+`[D]`: only living men count. In the original a body counts for its 80 frames, so archers whose last swordsman has just died refuse the order.
+`[D]`: with B278 fixed the order takes the archers left behind off Mop-Up too. `H` and `V` over an enemy split the unit in the original; ours pass no enemy (C362).
+The archers left behind keep their own time to close ranks: the original's order writes only the new unit's (`:4442`) `[V]`. `[D]`: in a network game the original regroups first (`00440000.c:6064`), which restarts their time; ours does not.
+`[I]` ours: a Modern order sends the unit whole.
+A network seat's cry names the men picked before the order lands, since the split takes the bows out of the selection; `Battle_OrderSelection` (`0x0043C634`) cries, then orders `[V]`.
+Tests: `runner/split_order_tests.rs`, `battlefield/landing_tests.rs`, each ablated.
+
 **C362 — Archers shoot the enemy they were ordered onto (#530).**
 `BattleUnit_Order` (`0x00479E90`, `00470000.c:4376`) keeps the clicked enemy in the unit's `orderedTarget`; `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1445`-`1463`) makes him the target of each man of troop type under 7 every tick, at any range, until one man's scan finds no enemy in range `[V]`. Ours set the men's target once and the next scan took the nearest.
 A plain move order keeps him, as in the original `[V]`, so archers marched out of range of him go on loosing at him while any enemy is in range. An engine is forgotten instead where Enhanced lets men reach one (C354) `[D]`: they would walk back to it after a fight.
 `BattleUnit_Classify` (`0x0048143B`) runs before the `category < 5` test (`:4355`, `:4373`), so a garrison's bows, raised as category 9 or 10, keep him and stop short too `[V]`.
 `[D]`: ours drops him as he dies, where the original shoots at the body until its slot is freed; `reload_tick` looses none at a body. The `H` and `V` keys do not set him, though the original passes them the enemy and the woodland flag under the pointer (`00430000.c:7361`).
-`[D]`: a unit of bows and melee men is split by the original, whose bows stay and get no enemy from the order (`:4417`-`4450`); ours moves whole and stops at bow range.
+A unit of bows and melee men is split: C375.
 `[I]` ours, Modern controls: an order with no enemy in it lets him go, Line and Column aside. An engaging bow unit shoots at the ordered man's unit once he is in range. A Modern click on an enemy is a move and does not engage, so only an order given under Classic controls, before a switch, reaches that. A man held there whose target dies or leaves his own weapon's range takes another; before, he stood where he was and stopped shooting.
 A battle save holds him: save version 16; 12 to 15 still load.
 Tests: `runner/ordered_target_tests.rs`, `runner/save.rs`.
@@ -13597,8 +13608,16 @@ Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_on
 
 **C366 — A skirmish has battle music of its own (#543).**
 `Music_StartBattle` (`0x00477B2F`, `00470000.c:3207-3229`) tests `DAT_0057A0F0` before `g_battleIsSiege`. In a skirmish, field or siege, it steps `g_battleTrackSiege` and plays `battle4.wav` or `battle5.wav` `[V]`. The toggle starts at 0 and is stepped before use, so the first skirmish of a session plays `battle5.wav` unless an odd number of campaign sieges came first `[V]`. Ours played the campaign's pairs and never `battle5.wav`; `BattleKind::Skirmish` is the third arm. Amends C116, which called `battle5.wav` unreachable.
-Left alone: a load steps the toggle twice in the original, and a battle begun with music off steps it too `[V]`. Ours steps once at a load, and not with music off.
+A load, and a battle begun with music off: C381.
 Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
+
+**C381 — A loaded battle plays the track it was saved with, and a battle begun with music off steps its toggle (#557).**
+A save holds both toggles, `g_battleTrackField` (`0x00553D28`) and `g_battleTrackSiege` (`0x00553540`), blocks 195 and 196 of `g_saveBlocks` (`0x004DE960`) `[V]`; of the fixtures, `battle-during.sav` holds 1 and 0, and `siege-sieging.sav` 1 and 1 `[V]`. `Save_Read` (`0x004ADFE6`) reads them back, then `Game_StartTurnClock` (`0x004976A1`) calls `Music_StartBattle` (`0x00477B2F`) twice, through `Battle_EnterScreen` (`0x00477C89`, `00470000.c:3278`) and itself (`00490000.c:3152`) `[V]`. Two steps of a 0/1 toggle cancel, so the toggle ends as saved and the battle's own track starts over.
+Ours saves both (game save `VERSION` 17), takes them from every save file, and restarts the track when the save has a battle in it. A save of the campaign map brings its toggles too, for the next battle. A new game keeps the session's toggles: only start-up zeroes them (`FUN_00497500`, `0x00497500`) `[V]`.
+With music off, `Music_StartBattle` steps the toggle all the same; only `Music_Play` (`0x004263AD`) reads `g_optMusic` `[V]`. Ours steps once when a battle begins with music off, and not at a load, where the two steps cancel.
+A load also cuts off whoever is speaking (`00490000.c:3141`) `[V]`; ours let the line run on over the loaded map.
+`[D]` A save before version 17 loads with both toggles 0, as at start-up. A network resync (`FUN_0049B973`, `0x0049B973`) goes through `Save_Read` in the original and so restarts the music `[V]`; ours leaves each seat's music and toggles alone, since a resync is meant to go unnoticed `[D]`. The toggles stay out of the digest.
+Tests: `tests/save/music.rs`, `tests/audio_wiring/audio_controls_and_feedback/battle_music.rs`, `tests/newgame/start_game.rs`, each ablated.
 
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:
