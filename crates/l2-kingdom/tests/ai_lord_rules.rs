@@ -122,7 +122,7 @@ fn an_army_that_turns_on_an_enemy_keeps_its_target() {
     assert_eq!((u.dest, u.dest_county), (Some((23, 24)), 5));
 }
 
-/// B345: `Realm_UpdateTotals` (`0x0049D1E0`) sums the health meters in realm `+0x58`, one byte: 4 x 90 is 104.
+/// B347: `Realm_UpdateTotals` (`0x0049D1E0`) sums the health meters in realm `+0x58`, one byte: 4 x 90 is 104.
 /// Ablation: `sum_health` as a wider integer.
 #[test]
 fn a_realms_mean_health_is_summed_in_one_byte() {

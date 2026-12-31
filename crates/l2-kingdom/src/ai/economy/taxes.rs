@@ -64,7 +64,7 @@ pub fn update_realm_totals(
         realm.county_count += 1;
         realm.population_total += counties[id].population;
         sum_happiness += counties[id].happiness as i64;
-        // B345: the sum is kept in realm `+0x58` itself, one byte (`0x0049D30E`, `0x0049D332` move `cl`). [V]
+        // B347: the sum is kept in realm `+0x58` itself, one byte (`0x0049D30E`, `0x0049D332` move `cl`). [V]
         sum_health = sum_health.wrapping_add(counties[id].health_meter as u8);
     }
     let n = realm.county_count as i64;

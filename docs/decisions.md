@@ -13958,7 +13958,7 @@ Read against the decompilation: AI steps 0 to 14, the six army missions, the uni
 * `FUN_0049F850` counts the lord's own men in a threatened county. Ours counted his ally's too, so he did not raise the county.
 * No path routine writes unit `+0x151`, the target county. Ours wrote it with every route, so an army that turned on a nearby enemy forgot where it was going, the original's stale target county (`bugs.md` B72) did not show, and a human's army sent the *"Invasion of"* letter (`Unit_EnterCounty`, `0x004ABB36`), which reads that byte.
 * `Unit_EnterOccupiedTile` (`0x004658C1`) hands two mobs of angry peasants to `Army_Combine` (`0x004AA181`) like two armies. Ours refused.
-* `Realm_UpdateTotals` sums health in one byte: `bugs.md` B345.
+* `Realm_UpdateTotals` sums health in one byte: `bugs.md` B347.
 * `AI_BuildCastles` (`0x0049EDC7`) reads realm `+0x4D`, which `Castle_BuildTick` (`0x004508DE`) counts before the season's work (`00450000.c:308`), so a lord at his limit waits one more season after a castle is finished. Ours counted when the lord decided. The count is `Realm::castles_building`, kingdom save version 43; an older save counts its counties with castle work when it loads `[D]`.
 
 Measured over 88 games of 60 turns, all computer lords together, the first seven rules, after (before): finished castles 8.4 (7.8), castles building 0.4 (0.8), men 2,670 (2,528; standard error 83), counties 9.0 (9.1). The castle count alone, measured on top of the other seven, changed 26 of the 88 games and no average beyond the spread: finished castles 8.4 (8.4), men 2,650 (2,670; standard error 42).

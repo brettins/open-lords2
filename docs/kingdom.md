@@ -243,7 +243,7 @@ this array's `+0x05` without naming the array.
 | `+0x4D` | u8 | castlesBuilding | [V] | its twin, from the same loop: counties with `castleDegraded != 0` before the season's work, so a castle finished that season still counts. The AI's castle-concurrency limit. §8.2. |
 | `+0x50` | i32 | score | [V] | recomputed every turn. §8.3. |
 | `+0x54` | i32 | totalMen | [V] | over the realm's armies, rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. Score input ÷5. |
-| `+0x58` | u8 | meanHealth | [V] | mean health meter over the realm's counties, summed in this one byte before the divide (`bugs.md` B345). Score input ×2. |
+| `+0x58` | u8 | meanHealth | [V] | mean health meter over the realm's counties, summed in this one byte before the divide (`bugs.md` B347). Score input ×2. |
 | `+0x60` | i32 | shareOfMapPct | [V] | `PctOf(ownedCounties, g_countyCount)`. Score input ×10 — the heaviest identified term. |
 | `+0xFC` | i32 | wages | [V] | this season's army bill. §7.4. |
 | `+0x118` | i32 | **gold** | [V] | the treasury. |
