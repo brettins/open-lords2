@@ -482,6 +482,12 @@ nothing (`docs/arms.json` `ours/debug-overlay-toggle`).
 It does **not** hide the title page's build stamp — quote that in a report — or a
 warning that a file of the install is missing, which a complete install never shows.
 
+**Ctrl+F — the frame times, off at every start.** A box at the top left gives the last second:
+frames drawn, the mean and the longest time of each part of a frame, and the processor time of
+the whole game (Linux only). `DRAWING` paints the 8-bit picture, `COLOURS` turns it into colours,
+`DISPLAY` hands it to the screen and waits for it, `GAME` is one 16 ms step of the rules.
+`LORDS2_PERF=<file>` writes the same and more, a line a second (#232).
+
 **F5** snaps the window to a whole multiple of 640 × 480; that key is the original's.
 
 **Z** on the battlefield zooms out to 16-pixel cells and back (C291); Options ▸ Display

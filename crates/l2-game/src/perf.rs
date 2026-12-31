@@ -1,5 +1,5 @@
-//! [D] ours, #232: `LORDS2_PERF=<file>` appends one line a second saying what the frame loop cost.
-//! Unset, `start` returns `None` and nothing here reads a clock.
+//! [D] ours, #232: `LORDS2_PERF=<file>` appends one line a second saying what the frame loop cost;
+//! `perf_box` shows the same on the screen. With neither, `start` returns `None` and nothing here reads a clock.
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -27,8 +27,30 @@ pub(crate) struct Shown {
     pub dropped: u64,
 }
 
+/// One second's spans.
+#[derive(Default, Clone, Copy)]
+pub(crate) struct Second {
+    sums: [Sum; 4],
+    /// The whole process; `None` where the system does not say.
+    pub cpu_pct: Option<f64>,
+}
+
+impl Second {
+    /// (mean, most) wall milliseconds of one `span`.
+    pub(crate) fn cost(&self, span: Span) -> (f64, f64) {
+        let s = &self.sums[span as usize];
+        (s.wall as f64 / 1e6 / f64::from(s.n.max(1)), s.max as f64 / 1e6)
+    }
+
+    pub(crate) fn frames(&self) -> u32 {
+        self.sums[Span::Draw as usize].n
+    }
+}
+
 pub(crate) struct Perf {
-    out: std::fs::File,
+    out: Option<std::fs::File>,
+    pub(crate) on_screen: bool,
+    pub(crate) last: Option<Second>,
     began: Instant,
     since: Instant,
     sums: [Sum; 4],
@@ -44,19 +66,34 @@ impl Perf {
     pub(crate) fn from_env() -> Option<Perf> {
         let out = std::env::var_os("LORDS2_PERF")
             .and_then(|p| std::fs::OpenOptions::new().create(true).append(true).open(p).ok())?;
+        Some(Perf::new(Some(out)))
+    }
+
+    pub(crate) fn new(out: Option<std::fs::File>) -> Perf {
         let now = Instant::now();
-        Some(Perf {
+        Perf {
             out,
+            on_screen: false,
+            last: None,
             began: now,
             since: now,
             sums: Default::default(),
             loops: 0,
             late_max: 0,
             main_cpu: thread_cpu_ns(),
-            threads: HashMap::new(),
+            threads: threads().into_iter().map(|(tid, _, ns)| (tid, ns)).collect(),
             allocs: 0,
             first_tick: None,
-        })
+        }
+    }
+
+    pub(crate) fn shown(self) -> Perf {
+        Perf { on_screen: true, ..self }
+    }
+
+    /// Off the screen; gone when no file wants it either.
+    pub(crate) fn hidden(self) -> Option<Perf> {
+        self.out.is_some().then_some(Perf { on_screen: false, last: None, ..self })
     }
 
     /// `from`: `FrameLog::start`'s clock and `thread_cpu_ns` at the span's start.
@@ -75,9 +112,14 @@ impl Perf {
         self.late_max = self.late_max.max(late_ns);
     }
 
-    pub(crate) fn report(&mut self, shown: impl FnOnce() -> Shown) {
+    pub(crate) fn second(&self, cpu_pct: Option<f64>) -> Second {
+        Second { sums: self.sums, cpu_pct }
+    }
+
+    /// Closes the second when it is over; `true` when the screen's figures changed.
+    pub(crate) fn report(&mut self, shown: impl FnOnce() -> Shown) -> bool {
         if self.since.elapsed().as_millis() < 1000 {
-            return;
+            return false;
         }
         let now = Instant::now();
         let wall = now.duration_since(self.since).as_nanos() as u64;
@@ -119,13 +161,17 @@ impl Perf {
         line += &format!(" proc_cpu_pct={:.1} threads={}", total as f64 * 100.0 / wall as f64, busy.join(","));
         let allocs = alloc_count();
         line += &format!(" allocs={}", allocs - self.allocs);
-        let _ = writeln!(self.out, "{line}");
+        if let Some(out) = self.out.as_mut() {
+            let _ = writeln!(out, "{line}");
+        }
+        self.last = Some(self.second((total > 0).then_some(total as f64 * 100.0 / wall as f64)));
         self.allocs = allocs;
         self.main_cpu = main;
         self.since = now;
         self.sums = Default::default();
         self.loops = 0;
         self.late_max = 0;
+        self.on_screen
     }
 }
 
