@@ -99,7 +99,7 @@ fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
 /// one with no seated side is anyone's. `[I]` ours, as `take_the_field`'s bystander rule.
 pub(crate) fn concerns(game: &Game, sides: Option<(u8, u8)>) -> bool {
     let Some((a, d)) = sides else { return true };
-    !game.seated() || game.player == a || game.player == d || !(game.has_seat(a) || game.has_seat(d))
+    !game.seated() || game.player == a || game.player == d || game.unseated(a, d)
 }
 
 /// C260: the host hands a seat's realm to the computer, on every seat at one tick.

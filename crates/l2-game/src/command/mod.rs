@@ -159,6 +159,11 @@ impl Game {
         self.seats.len() > 1
     }
 
+    /// No seat plays either side.
+    pub(crate) fn unseated(&self, a: u8, d: u8) -> bool {
+        !self.has_seat(a) && !self.has_seat(d)
+    }
+
     /// A seat plays `realm`.
     pub fn has_seat(&self, realm: u8) -> bool {
         self.seats.iter().any(|&(_, r)| r == realm)

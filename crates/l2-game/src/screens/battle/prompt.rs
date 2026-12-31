@@ -30,16 +30,14 @@ fn answered(game: &mut crate::Game) {
 pub(crate) fn time_the_answer(ctx: &mut Ctx) {
     let me = ctx.game.player;
     let g = &*ctx.game;
-    // No tick runs, so an order sent now waits and meets a later question.
-    if g.net.stalled || !g.net.waiting.is_empty() || !g.net.quiet.is_empty() {
+    // [D] C431: no tick runs, so an order sent now would wait and meet a later question.
+    if g.net.stalled || g.net.awaits() {
         return;
     }
     let limit = |q: &Question| match q.choice_for(g, me) {
         1 => Some(ANSWER_FRAMES),
-        // The seat that had the choice has left: one seat answers, or a second order meets the next question.
-        _ if !g.has_seat(q.attacker_owner) && !g.has_seat(q.defender_owner) && g.seats.first().is_some_and(|s| s.1 == me) => {
-            Some(BYSTANDER_FRAMES)
-        }
+        // [D] C431: both sides' seats have left. Only the first seat answers; a second order would meet the next question.
+        _ if g.unseated(q.attacker_owner, q.defender_owner) && g.seats.first().is_some_and(|s| s.1 == me) => Some(BYSTANDER_FRAMES),
         _ => None,
     };
     let Some((q, limit)) = turn::pending_question(g).and_then(|q| Some((q, limit(&q)?))) else {

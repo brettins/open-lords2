@@ -45,7 +45,7 @@ fn a_second_press_before_the_answers_tick_sends_nothing() {
     assert!(matches!(g.net.outbox[0], GameCommand::AnswerBattle(_)));
 }
 
-/// Ablation: the `BYSTANDER_FRAMES` arm, either `has_seat` or `seats.first()` in it.
+/// Ablation: the `BYSTANDER_FRAMES` arm, either half of `Game::unseated` or `seats.first()` in it.
 #[test]
 fn a_question_whose_chooser_left_is_declined_after_thirty_seconds() {
     let a = Assets::placeholder();
@@ -58,7 +58,7 @@ fn a_question_whose_chooser_left_is_declined_after_thirty_seconds() {
     }
 }
 
-/// Ablation: any of the three terms of the early return in `time_the_answer`.
+/// Ablation: `stalled` in `time_the_answer`, or either half of `Link::awaits`.
 #[test]
 fn the_count_stands_still_while_the_game_waits_for_a_player() {
     let a = Assets::placeholder();

@@ -14205,7 +14205,7 @@ seconds. It waits for an open letter and for any screen its reader has open. The
 world, since the armies stand on one tile until it is answered, but declines after the original's 20 seconds. Each question
 has its own 20, counted under any box over it (`time_the_answer`), and takes one answer from its seat. The count stands
 still while the game waits for a dropped or silent player. `[D]` The 30 seconds run only for a battle whose sides
-have both left. A report is its seat's own in any network game, with one player left too. Not reproduced: the report that closes at once with two sieges to come.
+have both left, and the first seat alone sends that answer. A report is its seat's own in any network game, with one player left too. Not reproduced: the report that closes at once with two sieges to come.
 Also here: the map was redrawn when a unit entered a tile, so a network game drew about one step in seven
 of a walk, 11 pictures in 80 ticks in a run of two copies. It is redrawn now for each part-tile step.
 Single player is unchanged.

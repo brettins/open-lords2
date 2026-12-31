@@ -131,6 +131,11 @@ impl Link {
     pub fn default_address() -> String {
         format!("127.0.0.1:{DEFAULT_PORT}")
     }
+
+    /// C260, C262: the game waits for a dropped or a silent player.
+    pub fn awaits(&self) -> bool {
+        !self.waiting.is_empty() || !self.quiet.is_empty()
+    }
 }
 
 impl Request {
