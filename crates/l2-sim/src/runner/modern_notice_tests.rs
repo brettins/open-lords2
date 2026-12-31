@@ -45,7 +45,7 @@ fn the_distance_is_from_the_nearest_man() {
     }
 }
 
-/// Ablations, `blocked`, `wall`, then `levels_allow` out of `foe_near`.
+/// Ablations, `blocked`, then `wall`, then `levels_allow`, out of `foe_near`.
 #[test]
 fn a_man_who_cannot_be_walked_to_is_passed_by() {
     let bar = |change: fn(&mut BattleRunner, usize)| {
@@ -61,6 +61,31 @@ fn a_man_who_cannot_be_walked_to_is_passed_by() {
     assert!(!bar(|r, c| r.blocked[c] = true), "water");
     assert!(!bar(|r, c| r.field.cells[c].elevation += 2), "a cliff");
     assert!(bar(|r, c| r.field.cells[c].elevation += 1), "a slope");
+}
+
+/// `Cell_TryEnter` (`0x00490A44`, `00490000.c:285`) reads the wall flag on an empty cell only. Ablation: `foes.contains` out of `foe_near`.
+#[test]
+fn a_besieger_notices_a_man_standing_on_the_wall() {
+    let (mut r, mine, _) = with_foes(1, (22, 43));
+    for x in 0..DIM {
+        wall(&mut r, x, 43);
+    }
+    assert!(r.foe_near(mine, 9));
+}
+
+/// `BattleUnit_Create` (`0x00480662`) makes a garrison's first bows 9 and the next two 10. Ablation: `| 9 | 10` out of `engage`.
+#[test]
+fn a_garrisons_first_bows_shoot_and_do_not_charge() {
+    for category in [1, 9, 10] {
+        let mut r = duel(&[(Troop::Archers, 4)], &[(Troop::Peasants, 1)]);
+        let (mine, foe) = (unit_of_troop(&r, Troop::Archers), unit_of_troop(&r, Troop::Peasants));
+        put(&mut r, mine, 20, 40);
+        put(&mut r, foe, 22, 45);
+        r.units.get_mut(mine).category = category;
+        announce(&mut r);
+        r.step();
+        assert!(states(&r, mine).iter().all(|&s| s == State::Shooting), "category {category}: {:?}", states(&r, mine));
+    }
 }
 
 /// `Cell_TryEnter` lets side 0 through its own walls. Ablation: `side == SIDE_B` as `true` in `foe_near`.
@@ -86,7 +111,7 @@ fn a_man_is_noticed_at_a_walk_of_twice_the_distance_and_no_more() {
         for x in 0..open {
             r.blocked[43 * DIM + x] = true;
         }
-        // `Path_Search` (`0x0047095E`): his own cell may be blocked. Ablation: `blocked[from]` for `blocked[to]`.
+        // `Path_Search` (`0x0047095E`): the walker's own cell may be blocked. Ablation: `blocked[from]` for `blocked[to]`.
         for m in r.members(mine) {
             let f = &r.fighters[m];
             r.blocked[f.y as usize * DIM + f.x as usize] = true;
