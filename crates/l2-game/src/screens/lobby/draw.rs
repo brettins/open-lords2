@@ -46,10 +46,11 @@ pub(crate) struct Pens<'a> {
 }
 
 pub(super) fn pens<'a>(ctx: &'a Ctx) -> Pens<'a> {
-    pens_over(ctx, font::SHADOW_GATEWAY)
+    let pens = pens_over(ctx, font::SHADOW_GATEWAY);
+    Pens { body: pens.body.flat(), ..pens }
 }
 
-/// C315: `pens` over another palette's shadow.
+/// C414: body text embossed by `Ui_DrawText` (`0x00402637`) like the heading, in another palette's shadow (C315).
 pub(crate) fn pens_over<'a>(ctx: &'a Ctx, shadow: (u8, u8)) -> Pens<'a> {
     let head = Pen {
         assets: &ctx.assets.shell,
@@ -58,7 +59,7 @@ pub(crate) fn pens_over<'a>(ctx: &'a Ctx, shadow: (u8, u8)) -> Pens<'a> {
         shadow: Some(shadow),
         caps: Some(1),
     };
-    Pens { head, body: head.flat() }
+    Pens { head, body: Pen { caps: None, ..head } }
 }
 
 pub(super) enum Heading<'a> {
@@ -79,8 +80,11 @@ pub(super) fn backdrop(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, heading: Hea
     storybook(canvas, pens, x, HEAD_Y, cols * 16, &text, font::TEXT);
 }
 
+/// C414: `Fntl2_22`'s baseline row less `Fntl2_14`'s (C259), so body text this far under a heading's y shares its line.
+pub(crate) const BASELINE_DROP: i32 = font::sharp::BASE_ROW - font::sharp::BODY_BASE_ROW;
+
 /// `[D]` the heading face is a drop capital, never a reading face (owner, C257):
-/// the first letter in it, the rest in the body face on the capital's foot.
+/// the first letter in it, the rest in the body face on the capital's baseline.
 pub(crate) fn storybook(canvas: &mut Canvas, pens: &Pens, x: i32, y: i32, width: i32, s: &str, ink: u8) {
     let assets = pens.body.assets;
     let (Some(head), Some(body), Some(first)) = (&assets.heading, &assets.body, s.chars().next()) else {
@@ -92,8 +96,7 @@ pub(crate) fn storybook(canvas: &mut Canvas, pens: &Pens, x: i32, y: i32, width:
     let (cap_w, rest_w) = (head.width(&cap) + 1, body.width(rest));
     let x0 = x + ((width - cap_w - rest_w) / 2).max(0);
     pens.head.heading(canvas, x0, y, &cap, ink);
-    let foot = cap_foot(head, y, &cap) - body.height(rest).max(1);
-    pens.body.body(canvas, x0 + cap_w, foot, rest, ink);
+    pens.body.body(canvas, x0 + cap_w, y + BASELINE_DROP, rest, ink);
 }
 
 fn cap_foot(head: &crate::shell::font::Font, y: i32, cap: &str) -> i32 {

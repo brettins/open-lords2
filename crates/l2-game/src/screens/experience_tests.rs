@@ -63,6 +63,7 @@ fn in_a_game_a_card_sets_its_rows_and_the_box_stays_until_ok_or_a_right_click() 
     assert_eq!(screen.handle(Event::RightClick { x, y }, &mut ctx), Transition::Pop);
 }
 
+/// Ablation, run: `CARD_X` 48.
 #[test]
 fn the_cards_and_ok_lie_inside_the_box_and_apart() {
     let (bx, by, cols, rows) = BOX;
@@ -72,6 +73,7 @@ fn the_cards_and_ok_lie_inside_the_box_and_apart() {
         assert!(inside.contains(r.x, r.y) && inside.contains(r.x + r.w - 1, r.y + r.h - 1), "{r:?}");
     }
     assert!(a.x + a.w <= b.x);
+    assert!(a.x - inside.x >= 8 && inside.x + inside.w - (b.x + b.w) >= 8, "clear of the bevel (C414)");
     assert!(OK.y >= a.y + a.h, "OK is under the cards, not on one");
 }
 

@@ -294,7 +294,7 @@ impl Screen for LobbyScreen {
         if let Some(pick) = self.pick.as_mut() {
             self.redraw = true;
             let t = match event {
-                Event::KeyDown(Key::Escape) | Event::RightClick { .. } => Transition::Pop,
+                Event::KeyDown(Key::Escape) | Event::RightClick { .. } if !ctx.game.prefs.save_list => Transition::Pop,
                 e => pick.handle(e, ctx),
             };
             return self.picked(t, ctx);

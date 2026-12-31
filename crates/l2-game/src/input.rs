@@ -51,7 +51,7 @@ impl Event {
             Event::DoubleClick { x, y } => Event::DoubleClick { x: f(x), y },
             Event::Release { x, y } => Event::Release { x: f(x), y },
             Event::RightPress { x, y } => Event::RightPress { x: f(x), y },
-            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft) => e,
+            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft | Event::Wheel(_)) => e,
         }
     }
 
@@ -64,7 +64,7 @@ impl Event {
             Event::DoubleClick { x, y } => Event::DoubleClick { x, y: f(y) },
             Event::Release { x, y } => Event::Release { x, y: f(y) },
             Event::RightPress { x, y } => Event::RightPress { x, y: f(y) },
-            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft) => e,
+            e @ (Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft | Event::Wheel(_)) => e,
         }
     }
 }
@@ -129,6 +129,8 @@ pub enum Event {
     Text(char),
     Pointer { x: i32, y: i32 },
     PointerLeft,
+    /// [D] ours, C410: the wheel, up positive. Only the save list reads it; `App_WndProc` (`0x004B29BE`) has no wheel arm.
+    Wheel(i32),
     Click { x: i32, y: i32 },
 /// A separate event, because
 /// in this game the two buttons do unrelated jobs
@@ -269,9 +271,43 @@ impl Rect {
     }
 }
 
+/// [D] C410: a touchpad sends parts of a notch; `rest` keeps what is left of them.
+pub fn whole_notches(rest: &mut f64, by: f64) -> i32 {
+    *rest += by;
+    let whole = rest.trunc();
+    *rest -= whole;
+    whole as i32
+}
+
+/// [D] C410: `held` keeps a key first pressed where it counts `once`, so its repeats stay dropped on the next screen.
+pub fn delivers(held: &mut Option<Key>, key: Key, repeat: bool, once: bool) -> bool {
+    if !repeat {
+        *held = once.then_some(key);
+    }
+    !repeat || !(once || *held == Some(key))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// C410. Ablation: `|| *held == Some(key)`.
+    #[test]
+    fn a_key_held_past_the_save_list_is_not_pressed_on_the_next_screen() {
+        let mut held = None;
+        assert!(delivers(&mut held, Key::Escape, false, true));
+        assert!(!delivers(&mut held, Key::Escape, true, false));
+        assert!(delivers(&mut held, Key::Down, true, false));
+        assert!(delivers(&mut held, Key::Escape, false, false) && delivers(&mut held, Key::Escape, true, false));
+    }
+
+    /// C410. Ablation: `*rest += by` made `*rest = by`.
+    #[test]
+    fn small_wheel_moves_add_up_to_a_notch() {
+        let mut rest = 0.0;
+        let moved: Vec<i32> = (0..8).map(|_| whole_notches(&mut rest, -0.25)).collect();
+        assert_eq!(moved, [0, 0, 0, -1, 0, 0, 0, -1]);
+    }
 
     #[test]
     fn a_rectangle_is_half_open_so_neighbours_do_not_overlap() {

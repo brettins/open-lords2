@@ -1,7 +1,10 @@
 use super::*;
 use l2_view::{text, Canvas};
 use crate::press::Widget;
+use crate::input::Rect;
 use crate::saves;
+use crate::screen::Ctx;
+use crate::shell::{Face, Pen};
 
 /// **`g_saveLoadWidgets` as a table, and all four records are kind 4** —
 /// `node tools/oracle/kinds.js` files `FUN_004342F3`, `SaveLoad_Cancel` and
@@ -15,6 +18,24 @@ pub(super) fn widgets(shift: (i32, i32)) -> [Widget; 4] {
         Widget::new(widget_rect(SCROLL_UP, shift), SCROLL),
         Widget::new(widget_rect(SCROLL_DOWN, shift), SCROLL),
     ]
+}
+
+/// `Widget_Draw` `0x0040CFD2`: `g_systemSheet`, which the front end fills from `System2.pl8`. [V]
+pub(super) fn draw_widget(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, r: Rect, frame: usize) {
+    let drawn = if front_end {
+        let f = ctx.assets.shell.sheet(FRONT_END_SYSTEM).and_then(|s| s.frame(frame));
+        f.map(|f| canvas.blit(&f, r.x, r.y)).is_some()
+    } else {
+        ctx.assets.chrome.as_ref().is_some_and(|c| c.draw_system(canvas, frame, r.x, r.y))
+    };
+    if !drawn {
+        crate::shell::button_recess(canvas, r.x, r.y, r.w, r.h);
+    }
+}
+
+/// [D] C410, C411: a name cut to `width` with three dots, as the bug list's lines are.
+pub(super) fn fit(pen: &Pen, face: Face, s: &str, width: i32) -> String {
+    crate::screens::options::quirk_line(s, "", width, |t| pen.width_in(face, t))
 }
 
 pub(super) const DIR_LINE: (i32, i32) = (BOX_X + 4, BOX_Y + BOX_ROWS * 16 - 12);

@@ -1,5 +1,5 @@
 //! `[D]` ours, C261: `LORDS2_REMOTE=<dir>` lets a script play a real process. It reads
-//! lines appended to `<dir>/in` (`click x y`, `rclick x y`, `key escape`, `key z` (C291), `text abc`,
+//! lines appended to `<dir>/in` (`click x y`, `dclick x y`, `wheel n`, `rclick x y`, `key escape`, `key z` (C291), `text abc`,
 //! `shot name`, `close`; #223 `move x y`, `press x y`, `lift x y`, `timing name`), writes
 //! `<dir>/status` each frame and appends `<dir>/hashes` every 25 ticks. Unset, nothing here runs.
 
@@ -51,6 +51,7 @@ fn key(name: &str) -> Option<Key> {
         "left" => Key::Left,
         "right" => Key::Right,
         "backspace" => Key::Backspace,
+        "delete" => Key::Delete,
         _ if name.chars().count() == 1 => Key::letter(name.chars().next()?),
         _ => return None,
     })
@@ -85,6 +86,17 @@ impl App {
                 (Some(verb @ ("hold" | "release")), _) => {
                     for c in w.get(1).map_or("", |s| *s).chars() {
                         self.machine.hold_pan_key(c, verb == "hold");
+                    }
+                }
+                (Some("wheel"), _) => {
+                    let by = w.get(1).and_then(|n| n.parse().ok()).unwrap_or(0);
+                    self.deliver(GameEvent::Wheel(by));
+                }
+                (Some("dclick"), Some((x, y))) => {
+                    let e = self.left.double_clicked(x, y);
+                    self.deliver(e);
+                    if let Some(e) = self.left.released(x, y) {
+                        self.deliver(e);
                     }
                 }
                 (Some("text"), _) => line[5..].chars().for_each(|c| self.deliver(GameEvent::Text(c))),

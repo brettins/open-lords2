@@ -60,7 +60,9 @@ impl Screen for SetupScreen {
         if let Some(t) = self.import_event(event, ctx) {
             return t;
         }
-        if event == Event::KeyDown(Key::Escape) {
+        // [D] C410: the save list is a box of ours, and Escape closes it.
+        let listing = self.page == SetupPage::Load && ctx.game.prefs.save_list;
+        if event == Event::KeyDown(Key::Escape) && !listing {
             return Transition::Quit;
         }
         self.read_prefs(ctx);
@@ -244,7 +246,10 @@ impl SetupScreen {
         if matches!(base, SetupPage::Skirmish | SetupPage::SkirmishFile) {
             self.draw_field_picture(ctx, canvas);
         }
-        self.paint(ctx, canvas, &pen, &head, base);
+        // C410: the list draws its own box in the place of `FUN_004148E4`'s.
+        if base != SetupPage::Load || !ctx.game.prefs.save_list {
+            self.paint(ctx, canvas, &pen, &head, base);
+        }
         if base == SetupPage::Load {
             self.draw_load(ctx, canvas);
         }
