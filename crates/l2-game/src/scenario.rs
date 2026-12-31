@@ -204,6 +204,7 @@ fn campaign_from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
     }
     crate::saved_campaign::resume(save, &mut game)?;
     resume_turn(save, &mut game);
+    // [D] C416: `FUN_004976A1` (`0x004976A1`) enters any battle; one we cannot rebuild is refused.
     if crate::saved_battle::resume(save, &mut game).is_none() && save.i32_at(BATTLE_PHASE)? == 2 {
         return Err(Error::Battle);
     }

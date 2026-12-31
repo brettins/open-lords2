@@ -62,11 +62,15 @@ pub(crate) fn resume(save: &Save, game: &mut Game) -> Result<(), Error> {
     campaign.battle_markers = markers(save)?;
     campaign.ai_rally = (save.i32_at(RALLY_REQUEST)? != 0, save.i32_at(RALLY_X)?, save.i32_at(RALLY_Y)?);
     in_range("battlefield", save.i32_at(CURSOR)?, PLAYLIST_LEN)?;
-    campaign.battle_county = in_range("battle county", save.i32_at(COUNTY)?, MAX_COUNTIES)?;
+    campaign.battle_county = battle_county(save)?;
     if let (Some(playlist), Some(pair)) = (saved_playlist(save, true), saved_selectors(save)) {
         (campaign.field_playlist, campaign.battle_selectors) = (playlist, pair);
     }
     Ok(())
+}
+
+pub(crate) fn battle_county(save: &Save) -> Result<u8, Error> {
+    in_range("battle county", save.i32_at(COUNTY)?, MAX_COUNTIES)
 }
 
 fn in_range(what: &'static str, value: i32, len: usize) -> Result<u8, Error> {

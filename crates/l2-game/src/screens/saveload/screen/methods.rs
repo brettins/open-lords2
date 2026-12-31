@@ -160,7 +160,7 @@ impl SaveLoadScreen {
             .filter(|&i| i < self.entries.len())
     }
 
-    pub(crate) fn select(&mut self, i: usize) {
+    pub(super) fn select(&mut self, i: usize) {
         let Some(entry) = self.entries.get(i) else { return };
         self.selected = Some(i);
         self.name = begin_name(&entry.name);
@@ -182,7 +182,7 @@ impl SaveLoadScreen {
         // SaveLoad_Tick 0x004AD9F0 :5791-5794: `if (!FUN_004af767(path)) { DAT_00591548 = 1;
         // DAT_0057d3c4 = 400; }` on the load box, before the sound. [V]
         let name = self.name.text().trim().to_string();
-        if self.mode == Mode::Load && self.picked.is_none() && !self.entries.iter().any(|e| e.name == name) {
+        if self.mode == Mode::Load && self.picked.is_none() && self.entry_named(&name).is_none() {
             self.latched = true;
             self.working = FAIL_TICKS;
             self.status = Status::Failed(format!("{name:?} IS NOT A SAVED GAME"));
@@ -330,14 +330,17 @@ impl SaveLoadScreen {
         }
     }
 
-    pub(crate) fn path_of(&mut self, name: &str) -> Option<std::path::PathBuf> {
-        // C416: the clicked row while its name stands, since one of ours can be named `x.sav`; else the name typed,
-        // and `Path_AddExtension` (SaveLoad_Tick 0x004AD9F0) gives a bare name the original's `.sav`.
-        let row = self.selected.and_then(|i| self.entries.get(i)).filter(|e| e.name == name);
+    fn path_of(&mut self, name: &str) -> Option<std::path::PathBuf> {
+        self.picked.take().or_else(|| self.entry_named(name).map(|e| e.path.clone()))
+    }
+
+    /// C416: the clicked row while its name stands, since one of ours can be named `x.sav`; else the name typed.
+    /// `Path_AddExtension` (`SaveLoad_Tick` `0x004AD9F0`) gives a bare name the original's `.sav`.
+    fn entry_named(&self, name: &str) -> Option<&Entry> {
         let find = |ok: &dyn Fn(&&Entry) -> bool| self.entries.iter().find(ok);
+        let row = self.selected.and_then(|i| self.entries.get(i)).filter(|e| e.name == name);
         let bare = format!("{name}.sav");
-        let entry = row.or_else(|| find(&|e| e.name == name)).or_else(|| find(&|e| e.original && e.name == bare));
-        self.picked.take().or_else(|| entry.map(|e| e.path.clone()))
+        row.or_else(|| find(&|e| e.name == name)).or_else(|| find(&|e| e.original && e.name == bare))
     }
 
     /// C263: the lobby's picker. The typed name's save goes to the room, not into this

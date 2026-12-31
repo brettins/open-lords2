@@ -77,21 +77,39 @@ fn an_original_without_its_executable_says_what_it_needs() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Ablations: `row` in `path_of`, and `bare` beside it.
+/// The save of ours loads and the original, with no `Lords2.exe`, cannot, so the status tells which was opened.
+/// Ablations: `row` and `bare` in `entry_named`.
 #[test]
 fn the_1996_box_opens_the_row_clicked_and_takes_a_bare_name() {
     let (dir, _scope, mut game, assets) = world("clash");
-    saves::write("old.sav", &Game::new(1)).unwrap();
     game.prefs.save_list = false;
-    let ctx = &Ctx { game: &mut game, assets: &assets };
-    let mut s = SaveLoadScreen::new(Mode::Load);
-    assert!(s.list(ctx).is_none());
-    let original = dir.join("install/OLD.SAV");
-    let i = s.entries.iter().position(|e| e.original).expect("listed");
-    s.select(i);
-    assert_eq!(s.path_of("old.sav"), Some(original.clone()));
-    s.select(1 - i.min(1));
-    assert_eq!(s.path_of("old"), Some(original));
+    let ctx = &mut Ctx { game: &mut game, assets: &assets };
+    let mut open = |click: Option<usize>, typed: &str| {
+        let mut s = SaveLoadScreen::new(Mode::Load);
+        assert!(s.list(ctx).is_none());
+        let names: Vec<_> = s.entries.iter().map(|e| (e.name.clone(), e.original)).collect();
+        if let Some(i) = click {
+            let r = SaveLoadScreen::row_rect(i);
+            s.handle(Event::Click { x: r.x + 4, y: r.y + 4 }, ctx);
+        }
+        if !typed.is_empty() {
+            (0..12).for_each(|_| drop(s.handle(Event::KeyDown(Key::Delete), ctx)));
+        }
+        typed.chars().for_each(|c| drop(s.handle(Event::Text(c), ctx)));
+        s.handle(Event::KeyDown(Key::Enter), ctx);
+        let status = format!("{:?}", s.status());
+        let went = (0..5).map(|_| s.update(ctx)).any(|t| matches!(t, crate::screen::Transition::Resume(_)));
+        (names, went, status)
+    };
+    let (_, went, status) = open(None, "old");
+    assert!(!went && !status.contains("IS NOT A SAVED GAME"), "{status}");
+    saves::write("old.sav", &Game::new(1)).unwrap();
+    let (.., status) = open(None, "gone");
+    assert!(status.contains("\\\"gone\\\" IS NOT A SAVED GAME"), "{status}");
+    let (names, went, _) = open(Some(0), "");
+    assert!(went, "{names:?}");
+    let (names, went, _) = open(Some(1), "");
+    assert!(names[1].1 && !went, "{names:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

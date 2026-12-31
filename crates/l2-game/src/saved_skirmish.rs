@@ -16,7 +16,7 @@ use l2_sim::{Battlefield, CastleTables, SIDE_A, SIDE_B};
 use crate::battlefield::LiveBattle;
 use crate::game::Game;
 use crate::saved_battle::{lay_over, look_where_saved, saved_playlist, saved_selectors, ARMY_A, ARMY_B, BATTLE_PHASE, CHOICE_OWNER, IS_SIEGE};
-use crate::saved_campaign::{markers, RALLY_REQUEST, RALLY_X, RALLY_Y};
+use crate::saved_campaign::{battle_county, markers, RALLY_REQUEST, RALLY_X, RALLY_Y};
 use crate::scenario::{Error, SEED};
 use crate::screens::ratings::Snapshot;
 use crate::screens::setup::skirmish::muster;
@@ -99,6 +99,8 @@ pub fn resume(save: &Save, tables: Tables) -> Result<Option<Game>, Error> {
     let foe = save.i32_at(FOE)?.clamp(1, REALM_RECORDS as i32 - 1) as u8;
     game.battle_master.begin((game.player, foe), side, before(mine)?, before(theirs)?);
 
+    // After `begin_skirmish`, which reads the last battle's.
+    game.kingdom.campaign.battle_county = battle_county(save)?;
     let choice_owner = save.u8_at(CHOICE_OWNER)?;
     let mut live = LiveBattle::new(runner, a, b, 0, level, game.player, choice_owner);
     live.skirmish = true;
