@@ -22,7 +22,7 @@ pub(crate) fn hand_over(game: &mut Game, realms: &[u8]) {
 /// Call after `Realm::is_human` changes with a battle fought or asked. The original hands no
 /// battle over: `Net_OnSessionEvent` (`0x0043E6A2`) eliminates the realm. `[D]`
 /// A question with no `ownerIsHuman` side is the autocalc's, `Battle_ChooseSettlement` (`0x004A6A30`) `[V]`.
-/// So is a field, `[D]` ours, its casualties written back first as a network game's Autocalc does,
+/// So is a battle under way, `[D]` ours, its casualties written back first as a network game's Autocalc does,
 /// `FUN_0043BDCD` (`0x0043BDCD`, `g_multiplayer != 0`) `[V]`, B76.
 pub(crate) fn settle_unseated(game: &mut Game) {
     let step = if let Some(b) = game.battle.as_deref_mut().filter(|b| !b.skirmish) {

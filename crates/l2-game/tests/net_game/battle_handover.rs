@@ -203,7 +203,7 @@ fn the_computer_fights_for_a_player_who_did_not_come_back() {
     });
 }
 
-/// Ablation: the `settle_unseated` call in `hand_to_ai`; `b.deferred = false` in `continue_alone` (the battle never moves again).
+/// Ablation: the `hand_over` call in `hand_to_ai`; `b.deferred = false` in `continue_alone` (the battle never moves again).
 #[test]
 fn a_joiner_who_loses_the_host_in_mid_battle_fights_the_computer() {
     kit::big_stack(|| {
