@@ -23,6 +23,30 @@ pub enum Request {
     Accept(String),
     Ping,
     Pong,
+    /// The operator's three (C409).
+    Status,
+    Finish,
+    Resume,
+}
+
+/// Whether the relay gives out codes; `Done` when a restart ends no game (C409).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Word {
+    Open,
+    Finishing,
+    Done,
+}
+
+impl Word {
+    const ALL: [(Word, &'static str); 3] = [(Word::Open, "open"), (Word::Finishing, "finishing"), (Word::Done, "done")];
+
+    fn text(self) -> &'static str {
+        Word::ALL.iter().find(|(w, _)| *w == self).map_or("", |(_, t)| t)
+    }
+
+    fn parse(text: &str) -> Option<Word> {
+        Word::ALL.iter().find(|(_, t)| *t == text).map(|(w, _)| *w)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +57,9 @@ pub enum Answer {
     No(String),
     Ping,
     Pong,
+    Status { codes: usize, pairs: usize, connections: usize, word: Word },
+    /// One live code, how many are joined by it, and its age in minutes (C409).
+    Game { code: String, pairs: usize, minutes: u64 },
 }
 
 fn in_alphabet(text: &str, len: usize) -> bool {
@@ -58,6 +85,9 @@ pub fn parse_request(line: &str) -> Option<Request> {
         "PING" => Request::Ping,
         "PONG" => Request::Pong,
         "HOST" if version_ok(words.next()) => Request::Host,
+        "STATUS" if version_ok(words.next()) => Request::Status,
+        "FINISH" if version_ok(words.next()) => Request::Finish,
+        "RESUME" if version_ok(words.next()) => Request::Resume,
         "JOIN" if version_ok(words.next()) => Request::Join(as_code(words.next()?)?),
         "ACCEPT" if version_ok(words.next()) => {
             let token = words.next()?;
@@ -85,6 +115,10 @@ pub fn parse_proxy(line: &str) -> Option<IpAddr> {
     (known && words.count() == 3).then_some(client)
 }
 
+fn words<const N: usize>(text: &str) -> Option<[&str; N]> {
+    text.split(' ').collect::<Vec<_>>().try_into().ok()
+}
+
 pub fn parse_answer(line: &str) -> Option<Answer> {
     let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
     Some(match verb {
@@ -94,6 +128,19 @@ pub fn parse_answer(line: &str) -> Option<Answer> {
         "CODE" => Answer::Code(as_code(rest)?),
         "JOIN" if is_token(rest) => Answer::Join(rest.to_string()),
         "NO" => Answer::No(rest.to_string()),
+        "STATUS" => {
+            let [codes, pairs, connections, word] = words(rest)?;
+            Answer::Status {
+                codes: codes.parse().ok()?,
+                pairs: pairs.parse().ok()?,
+                connections: connections.parse().ok()?,
+                word: Word::parse(word)?,
+            }
+        }
+        "GAME" => {
+            let [code, pairs, minutes] = words(rest)?;
+            Answer::Game { code: as_code(code)?, pairs: pairs.parse().ok()?, minutes: minutes.parse().ok()? }
+        }
         _ => return None,
     })
 }
@@ -107,6 +154,10 @@ impl Answer {
             Answer::No(why) => format!("NO {why}"),
             Answer::Ping => "PING".into(),
             Answer::Pong => "PONG".into(),
+            Answer::Status { codes, pairs, connections, word } => {
+                format!("STATUS {codes} {pairs} {connections} {}", word.text())
+            }
+            Answer::Game { code, pairs, minutes } => format!("GAME {code} {pairs} {minutes}"),
         }
     }
 }
@@ -119,6 +170,9 @@ impl Request {
             Request::Accept(t) => format!("ACCEPT {VERSION} {t}"),
             Request::Ping => "PING".into(),
             Request::Pong => "PONG".into(),
+            Request::Status => format!("STATUS {VERSION}"),
+            Request::Finish => format!("FINISH {VERSION}"),
+            Request::Resume => format!("RESUME {VERSION}"),
         }
     }
 }
