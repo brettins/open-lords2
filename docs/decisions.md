@@ -14166,6 +14166,12 @@ Ours did none of it, so the jobs still added up to the people before the levy un
 `Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
 Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.
 
+**C419 — A version is finished on its own branch, with release candidates to play. Ours.**
+While v0.4.1 was being finished, every other merge had to wait or it would have slipped into the release. A version is now cut to `release/v<x.y.z>`, and `main` stays open for the next one. Each push there that has the version's notes publishes `v<x.y.z>-rc.<n>` as a pre-release (`release.yml`, `tools/run/candidate.sh`).
+Fixes go to the release branch alone and reach `main` in one merge commit after the release, so each needs one approval; fixing `main` first and copying each fix over would need two. That merge is not squashed, because the nightly's notes and the save-format rule find the last release with `git describe`, which needs its tag in `main`'s history; both skip the `-rc.` tags.
+The release is made by the same workflow, run on the branch once the maintainer says so. It is built again from the last candidate's commit, not renamed from it, because the file names and the title screen's build line carry the tag.
+Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
+
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
 `Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
 columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic
