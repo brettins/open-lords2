@@ -259,13 +259,15 @@ impl BattleRunner {
         // `BattleMan_StateCloseToAttack` (`0x00484BF9`) passes `noInterrupt` 1: `BattleMan_Step` returns on the landing
         // frame before it decides (`00480000.c:2003`, `:2015`, `:2036`, `:6404`) [V]
         let shooting = self.sim.figures[self.fighters[i].sim].state == State::Shooting;
+        // `BattleMan_StateEngineFire` (`0x004843BC`) passes it too (`:1880`) [V]
+        let bombarding = self.sim.figures[self.fighters[i].sim].state == State::EngineFire;
         // A `Standing` man finishes his crossing here too [D] C352
-        if !self.fighters[i].progress.tick(troop) || (landed && shooting) {
+        if !self.fighters[i].progress.tick(troop) || (landed && (shooting || bombarding)) {
             self.march(i, true);
             return;
         }
 
-        if self.sim.figures[self.fighters[i].sim].state == State::EngineFire && self.engine_fire_tick(i) {
+        if bombarding && self.engine_fire_tick(i) {
             return;
         }
 

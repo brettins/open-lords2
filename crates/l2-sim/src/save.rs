@@ -262,7 +262,8 @@ impl Decode for Figure {
             blow_used: input.bool()?,
             owner_is_human: input.bool()?,
             owner: input.u8()?,
-            unit: input.u16()?,
+            // [D] ours: a number past the table is no unit; `Units::get` would panic on it
+            unit: Some(input.u16()?).filter(|&u| usize::from(u) <= crate::unit::MAX_UNITS).unwrap_or(0),
             was_hit: input.bool()?,
             hit_by: get_index(input)?,
             target: get_index(input)?,

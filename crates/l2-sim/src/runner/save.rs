@@ -91,6 +91,20 @@ mod tests {
         assert_eq!(reloaded(&r).units.get(bows).ordered_target, None);
     }
 
+    /// `[D]` ours. Ablation: the bound on `unit` in `Figure`'s decode; `engine_fire_tick` panics.
+    #[test]
+    fn a_unit_number_past_the_table_is_read_as_no_unit() {
+        let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Catapults, 1)]);
+        let sim = r.fighters.iter().find(|f| f.troop == Troop::Catapults).unwrap().sim;
+        r.sim.figures[sim].state = State::EngineFire;
+        r.sim.figures[sim].unit = crate::unit::MAX_UNITS as u16;
+        assert_eq!(usize::from(reloaded(&r).sim.figures[sim].unit), crate::unit::MAX_UNITS);
+        r.sim.figures[sim].unit = 200;
+        let mut back = reloaded(&r);
+        assert_eq!(back.sim.figures[sim].unit, 0);
+        back.run(5);
+    }
+
     /// `+0x26`/`+0x28` ride `Save_Write`'s unit block 9 `[V]`. Ablations: the `if started` block of the
     /// encoder; the `else` arm of the decoder, and a ram in an older save is ordered to (0, 0).
     #[test]

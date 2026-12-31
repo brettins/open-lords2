@@ -194,9 +194,9 @@ impl BattleRunner {
                 let mut path = pathfind::extract(&grid, &search, start, dest);
                 path.reverse(); // consumed from the end
                 // A way `Path_Extract` cannot read back is 150, `barred` as it was `[V]`; its 0 is `Unreachable`, below
+                // `barred` stays: a step clears it (`00480000.c:6582`), a route does not [V]
                 if !path.is_empty() {
                     f.path = path;
-                    f.barred = 0;
                 }
             }
             Outcome::NoSearchNeeded => {}

@@ -113,25 +113,28 @@ fn approach_row(kind: u8) -> Option<usize> {
 /// [`crate::AiField::staging`] are both `0x0055CDF0`, and `castle_approach[2]`
 /// and [`crate::AiField::castle_ref`] are both `0x0055CDD0`. They are filled
 /// consistently
-pub fn ai_field(field: &Battlefield, level: u8, t: &CastleTables, lane: usize) -> AiField {
+pub fn ai_field(field: &Battlefield, level: u8, t: &CastleTables, lane: usize, attacker_is_human: bool) -> AiField {
     let mut f = crate::runner::ai_field_for(field);
     f.castle_approach = t.approach;
     f.castle_ref = t.approach[2][0];
     f.staging = t.approach[3];
     f.wall_slot = [t.wall_slot[0], t.wall_slot[1], t.wall_slot[2]];
-    f.castle_index = 13;
+    // `DAT_0056D590` is 0 in a campaign: `FUN_00497A34` (`0x00497A34`) clears it (`00490000.c:3273`) [V].
+    // [D] the original's holds the last skirmish row picked when the player came straight from one.
+    f.castle_index = 0;
     // `Battlefield_BuildCastle` `0x0047C4BA` 00470000.c:5254-5262, off the staging row this
     // battle's lane stages on — [`super::layout`].
     f.layout = super::layout(&f.staging, lane);
     // `DAT_00542CD4`, the flag two handlers jump their orders to 100 on:
     f.castle_layout_flag = level == 1;
-    // `DAT_00553274` — one row north of the keep door — and `DAT_00553EE4`,
+    // `DAT_00553274`, the first keep cell, one row north of it when the attacker is a player
+    // (`00470000.c:5241-5250`) [V], and `DAT_00553EE4`,
     // one row north and one east of the first curtain block.
     let first = |pred: &dyn Fn(&Cell) -> bool, back: usize| {
         field.cells.iter().position(pred).map(|i| i.saturating_sub(back)).unwrap_or(0)
     };
     f.castle_objective = [
-        first(&|c| c.flags & FLAG_KEEP != 0, DIM),
+        first(&|c| c.flags & FLAG_KEEP != 0, if attacker_is_human { DIM } else { 0 }),
         first(&|c| c.flags & FLAG_WALL != 0, DIM - 1),
     ];
     f.defence_posts = [0; 20];
