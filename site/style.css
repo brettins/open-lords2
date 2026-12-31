@@ -10,7 +10,7 @@ h2{font-size:45px;margin-bottom:12px}
 p{margin:0 0 14px;max-width:68ch}
 a{color:var(--blue);text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--gold)}
-dl,dd,ol{margin:0}
+ol{margin:0}
 
 .panel{border:24px solid #80726a;border-image:url(art/frame.png) 12 round;background:var(--paper) padding-box;padding:26px 30px}
 .b{display:flex;align-items:center;min-height:44px;padding:6px 14px;background:#cdbb95;color:var(--ink);text-decoration:none;font:inherit;border:2px solid var(--ink);border-radius:0;box-shadow:inset 2px 2px #fff6da,inset -2px -2px #80726a}
@@ -34,24 +34,17 @@ dl,dd,ol{margin:0}
 .small{font-size:14px}
 
 .desk{max-width:1180px;margin:auto;padding:36px 24px}
-.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
-.more h2{font-size:36px}
-.more section+section{margin:0}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
+.answers h2{font-size:36px}
 .shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-bottom:36px}
 .shots figure:first-child{grid-column:1/-1}
 figure{margin:0}
 figure a{display:block;border:3px solid var(--ink)}
 figure img{display:block;width:100%;height:auto;image-rendering:auto}
 figcaption{padding:8px 2px;color:#fff6da}
-section+section{margin-top:44px}
 section{scroll-margin-top:36px}
-dt{font-weight:700}
-.rows>div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:10px 0;border-top:2px solid var(--line)}
-.rows{border-bottom:2px solid var(--line)}
 ol{padding-left:28px;margin-bottom:14px}
 li{padding:0 0 10px 6px;max-width:66ch}
-.ask>div+div{margin-top:20px}
-.ask dd{max-width:68ch}
 footer{max-width:1180px;margin:auto;padding:8px 24px 48px;color:#fbf0d0;font-size:14px}
 footer a{color:#fff6da}
 .home .over{padding-top:22px}
@@ -73,9 +66,8 @@ footer a{color:#fff6da}
 body{background-size:192px}
 .panel{border-width:24px 0;padding:18px 16px}
 .over{padding:16px}
-.desk{padding:24px 0;gap:24px}
-.rows>div{grid-template-columns:minmax(0,1fr);gap:2px}
-.more,.shots{grid-template-columns:minmax(0,1fr)}
+.desk{padding:24px 0}
+.answers,.shots{grid-template-columns:minmax(0,1fr)}
 .shots{gap:16px;margin-bottom:24px}
 figure a{border-width:3px 0}
 figcaption{padding:8px 16px}
