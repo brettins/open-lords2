@@ -16,7 +16,7 @@ fn world(tag: &str) -> (std::path::PathBuf, saves::ScopedDir, Game, Assets) {
     let install = dir.join("install");
     std::fs::create_dir_all(&install).unwrap();
     std::fs::write(install.join("OLD.SAV"), b"anything").unwrap();
-    let scope = saves::scoped_dir(&dir.join("ours"));
+    let scope = saves::scoped_dir(dir.join("ours"));
     saves::write("york", &Game::new(1)).unwrap();
     let mut game = Game::new(1);
     game.prefs.save_list = true;

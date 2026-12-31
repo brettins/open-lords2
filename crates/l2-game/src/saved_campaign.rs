@@ -91,14 +91,14 @@ fn history(save: &Save) -> Result<History, Error> {
 /// Six realms of five 8-byte slots; `Diplo_AnswerInbox` drains them at AI step 1. `[V]`
 fn letters(save: &Save, game: &mut Game) -> Result<(), Error> {
     let d = &mut game.kingdom.diplomacy;
-    for realm in 0..MAX_REALMS {
-        for slot in 0..INBOX_SLOTS {
+    for (realm, slots) in d.inbox.iter_mut().enumerate() {
+        for (slot, letter) in slots.iter_mut().enumerate() {
             let va = INBOX + ((realm * INBOX_SLOTS + slot) * 8) as u32;
             let from = save.u8_at(va)?;
             if from as usize >= MAX_REALMS {
                 return Err(Error::Value { what: "letter's sender", value: from.into() });
             }
-            d.inbox[realm][slot] =
+            *letter =
                 InboxSlot { from, kind: save.u8_at(va + 1)?, county: save.u8_at(va + 2)?, gold: save.i32_at(va + 4)? };
         }
     }
