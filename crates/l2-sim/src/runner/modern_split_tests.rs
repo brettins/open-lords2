@@ -152,8 +152,7 @@ fn a_charge_forgets_each_mans_old_route() {
     assert_eq!(r.fighters[m].barred, 0);
 }
 
-/// `[I]` ours, #497: bodies and engines near are no enemy man. Ablations: the distance test out of `foe_near`, then `is_siege` out of
-/// `living_foes`.
+/// `[I]` ours, #497: bodies and engines near are no enemy man. Ablation: `is_siege` out of `living_foes`.
 #[test]
 fn a_unit_standing_among_bodies_does_not_cross_the_map() {
     let (mut r, mine, foe) = stood_down();

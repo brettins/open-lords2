@@ -17,6 +17,7 @@ impl BattleRunner {
     /// A living enemy man is within `radius` cells of one of the unit's men, and a walk of at most twice as many steps
     /// reaches him. `[I]` ours, C430: `Enemy_NearestUnit(unit, 8|9, 3)` (`0x0048EF45`) measures between the units'
     /// centres, passes over a unit of fewer than 3 figures, and looks through walls and water `[V]`.
+    /// A blocked cell stops a man who enters it, not one who stands on it (`Path_Search` `0x0047095E`, `00470000.c:290-295`) `[V]`.
     /// A wall stops a besieger only (`Cell_TryEnter` `0x00490A44`) `[V]`; men, engines' marks and the keep's door stop nobody here `[I]`.
     pub(super) fn foe_near(&self, unit: usize, radius: i32) -> bool {
         let cell = |f: &Fighter| f.y as usize * DIM + f.x as usize;
@@ -32,7 +33,7 @@ impl BattleRunner {
         let wall = if self.units.get(unit).side == SIDE_B { FLAG_WALL } else { 0 };
         let cells = &self.field.cells;
         let steps = self.walk_to(&foes, 2 * radius as u16 + 1, |to, from| {
-            cells[to].flags & wall == 0 && levels_allow(cells[from].elevation, cells[to].elevation)
+            !self.blocked[to] && cells[to].flags & wall == 0 && levels_allow(cells[from].elevation, cells[to].elevation)
         });
         men.iter().any(|m| steps[cell(m)] != 0)
     }

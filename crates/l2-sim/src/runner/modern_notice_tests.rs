@@ -36,7 +36,7 @@ fn an_attack_move_fights_one_man_on_its_way_and_goes_on() {
     }
 }
 
-/// Ablation: the unit's centre for `men` in `foe_near`.
+/// Ablations: the unit's centre for `men` in `foe_near`; its distance test out.
 #[test]
 fn the_distance_is_from_the_nearest_man() {
     for (x, near) in [(32, true), (33, false)] {
@@ -45,7 +45,7 @@ fn the_distance_is_from_the_nearest_man() {
     }
 }
 
-/// Ablations, `blocked` out of `walk_to`; `wall`, then `levels_allow`, out of `foe_near`.
+/// Ablations, `blocked`, `wall`, then `levels_allow` out of `foe_near`.
 #[test]
 fn a_man_who_cannot_be_walked_to_is_passed_by() {
     let bar = |change: fn(&mut BattleRunner, usize)| {
@@ -77,7 +77,7 @@ fn a_garrison_notices_a_besieger_past_its_own_wall() {
     assert!(r.foe_near(mine, 9));
 }
 
-/// The walk goes round the end of a bar: from (23, 40) to its first open column and back to 22. Ablations: `2 *` as `1 *`, then
+/// The walk goes round the end of a bar: from (23, 40) to its first open column and back to x 22. Ablations: `2 *` as `1 *`, then
 /// as `3 *`, in `foe_near`.
 #[test]
 fn a_man_is_noticed_at_a_walk_of_twice_the_distance_and_no_more() {
@@ -85,6 +85,11 @@ fn a_man_is_noticed_at_a_walk_of_twice_the_distance_and_no_more() {
         let (mut r, mine, _) = with_foes(1, (22, 45));
         for x in 0..open {
             r.blocked[43 * DIM + x] = true;
+        }
+        // `Path_Search` (`0x0047095E`): his own cell may be blocked. Ablation: `blocked[from]` for `blocked[to]`.
+        for m in r.members(mine) {
+            let f = &r.fighters[m];
+            r.blocked[f.y as usize * DIM + f.x as usize] = true;
         }
         assert_eq!(r.foe_near(mine, 9), near, "open from {open}: {} steps", open - 23 + open - 22);
     }

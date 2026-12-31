@@ -274,8 +274,8 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   acquire range and chases it, and goes after a shooter it cannot see; attack-move is idle
   behaviour while walking; Hold fights what is in reach and never moves.
   *Recommended (`sc2`)*: the stance is the last order. Move: the original's player
-  behaviour. Idle, Stop, attack-move: engage when touched, when hit, or when an enemy unit is
-  within the AI's own acquire radius (`Enemy_NearestUnit`: 8 cells foot, 9 melee); melee
+  behaviour. Idle, Stop, attack-move: engage when touched, when hit, or when an enemy is near
+  (below), at the AI's own acquire radius (`Enemy_NearestUnit`: 8 cells foot, 9 melee); melee
   charges (`Order_ChargeNearest`), bows and crossbows shoot in weapon range and do not walk;
   the unit stops and reforms when no enemy is left within that radius ([I] ours: a charged AI
   unit's chase has no range limit, `Melee_ChooseChaseTarget`). With no attack-move point, its
@@ -283,7 +283,7 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   Hold: the original's player behaviour, standing. Built `[I]` (C373): under every stance a man at rest strikes an enemy man
   beside him, where the original's idle man waits to be struck `[V]`. Alternatives: `touch` (a touch alone pulls the unit in), `no`.
 
-  *Near, for a melee unit* (`[I]` ours, C430): any one enemy man within that radius of one of the unit's men, whom a
+  *Near, for a melee unit* (`[I]` ours, C430): any one enemy man within those 8 or 9 cells of one of the unit's men, whom a
   walk of at most twice as many steps reaches. `Enemy_NearestUnit(unit, 8|9, 3)` measures between the units' centres,
   passes over a unit of fewer than 3 figures, and looks through walls and water `[V]`. Bows keep the centres and count
   a unit of one.

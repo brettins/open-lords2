@@ -420,7 +420,7 @@ impl BattleRunner {
                 self.aim_within(unit);
             }
         // One charge per engagement; the release below ends it. The AI re-charges on its 200-frame
-        // think (00480000.c:4404-4407); this sweep runs every frame. A unit whose `chase_is_over` charges again (C352). [I] ours, C272.
+        // think (00480000.c:4360, :4449); this sweep runs every frame. A unit whose `chase_is_over` charges again (C352). [I] ours, C272.
         } else if (near || hit || in_melee) && (!u.halted || stood) {
             w.charge_nearest(unit);
             for (s, state, target) in engines {

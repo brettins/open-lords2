@@ -111,11 +111,13 @@ impl BattleRunner {
     /// left out. `from` itself is 1.
     fn walk_from(&self, from: usize) -> Vec<u16> {
         let level = |c: usize| self.field.cells[c].elevation as i32;
-        self.walk_to(&[from], u16::MAX, |cur, n| crate::movement::can_step_elevation(level(n), level(cur)))
+        self.walk_to(&[from], u16::MAX, |cur, n| {
+            !self.blocked[n] && crate::movement::can_step_elevation(level(n), level(cur))
+        })
     }
 
-    /// 1 on each of `to`, and one more a step on every cell of the path map (`blocked`) a man walks to one of them from, up
-    /// to `most`; 0 elsewhere. `may_step(to, from)` is one step of that walk. `[I]` ours, C430: [`Self::walk_from`] and `foe_near`.
+    /// 1 on each of `to`, and one more a step on every cell a man can walk to one of them from, up to `most`; 0 elsewhere.
+    /// `may_step(to, from)` is one step of that walk. `[I]` ours, C430.
     pub(super) fn walk_to(&self, to: &[usize], most: u16, may_step: impl Fn(usize, usize) -> bool) -> Vec<u16> {
         let mut steps = vec![0u16; self.field.cells.len()];
         let mut queue: std::collections::VecDeque<usize> = to.iter().copied().collect();
@@ -130,7 +132,7 @@ impl BattleRunner {
                     continue;
                 }
                 let n = ny as usize * DIM + nx as usize;
-                if steps[n] != 0 || self.blocked[n] || !may_step(cur, n) {
+                if steps[n] != 0 || !may_step(cur, n) {
                     continue;
                 }
                 steps[n] = steps[cur] + 1;
