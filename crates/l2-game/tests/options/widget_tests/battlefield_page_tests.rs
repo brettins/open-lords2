@@ -8,11 +8,11 @@ fn row(page: Page, setting: Setting) -> l2_game::screens::options::Row {
 }
 
 #[test]
-/// C291: Display keeps four rows of ours. Ablate the `Setting::BattleView` arm of `fire`.
+/// C291: Display has room for four rows of ours. Ablate the `Setting::BattleView` arm of `fire`.
 fn displays_last_row_opens_the_battlefield_page_and_changes_nothing() {
     let (mut game, assets) = world();
     let prefs = game.prefs;
-    assert_eq!(Page::Display.ours_rows(), 4, "never a fifth");
+    assert_eq!(Page::Display.ours_rows(), 3, "C414: three rows of ours");
     let r = row(Page::Display, Setting::BattleView);
     assert!(r.is_button());
     let mut screen = OptionsScreen::new(Page::Display);

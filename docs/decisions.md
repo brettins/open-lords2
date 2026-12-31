@@ -13181,25 +13181,21 @@ Our three copies (the levy's, the merchant's, the split's) already walked it tha
 Left: `Unit_Spawn` (`0x0046E1B0`) refuses a tile with any of `flags & 0xFC` `[V]`, and of our spawns only `create_army` tests it (C47). No road tile on the 44 shipped maps (13,431 of them) carries such a bit when the map loads `[V]`, so only a custom map could show it `[I]`.
 Tests: `free_tile::tests`, `land/tests/fertility_tests.rs`, each ablated.
 
-**C299 — The three scaled films fill their dark rows; the original's scanlines are a row in Display options.**
+**C299 — The three scaled films fill their dark rows.** C414 removed the option to bring them back.
 #163. The maintainer, playing main: the original "clips" its videos in half with scanlines, and
 the files look as if they hold the whole picture. They do not: `Intro.smk` (560 × 144),
 `Credits.smk` (640 × 240) and `LOM.SMK` (500 × 144) carry header flags `0x02` and half the rows
 they are shown over; the other 42 films carry `0` and no scanlines (`node tools/media/smkinfo.js`,
 `[V]`). `Smackw32.dll`'s `_SmackToBuffer@28` (`0x403AF0`) doubles the pitch for `0x02` and keeps
 the one-row block writers, so the odd rows stay the black the game cleared (`docs/formats/smk.md`
-*Y-scaling*, `[V]`). Ours reproduced that. **Now each stored row is written twice by default**
+*Y-scaling*, `[V]`). Ours reproduced that. **Now each stored row is written twice**
 (`screens::movie::rows`, `l2_smk::Decoder::display_as`), `[D]`: the maintainer asked for the full
-picture by default. Repeat, not blend: it is what the DLL's own other scaling bit does (`0x20`,
+picture. Repeat, not blend: it is what the DLL's own other scaling bit does (`0x20`,
 the writers at `0x0040B24C`), and a film is palette-indexed, so a row between two rows has no
-index to be without building a nearest-colour table per palette change. *Video scanlines*
-(`Prefs::video_scanlines`, `VideoScanlines=`, `ours/opt-video-scanlines`) is the third row of ours
-on Display, Off by default; On is the original's picture, for the Classic preset (#133) to set.
+index to be without building a nearest-colour table per palette change.
 Timing and sound are untouched: `Player::tick` and the track never see the row mode. Tests:
 `movies/playback/input_and_drawing.rs`, `options/widget_tests/ours_rows_tests.rs`,
 `l2-smk/src/tests/decoding.rs`.
-Display's box now ends near y 446 of 480 (UX review): one more row of ours fits, a sixth does not;
-the next display enhancement goes behind a fold or into the presets (#133).
 
 **C300 — The battlefield widens either side of the original window; its panel keeps the right edge.**
 Issue #85, split from #55 (C282). The battlefield is `Frame::Wide`, as the map: its 640 at the
@@ -13252,9 +13248,8 @@ Presentation only: out of the digest and the save, as C300's `wide`. At 32 pixel
 Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
 Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
 battle screen itself.
-*Battle zoom-out (Z)* is Display's fourth row of ours, under C299's *Video scanlines*: the box now
-reaches y 480 and OK sits at y 432 (UX review of the main merge). Display is full; the next display
-setting goes into the presets (#133) or behind a fold, never a fifth row of ours.
+*Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page. C414 took *Video scanlines*
+out, which leaves three. A fourth puts the box at y 480 and OK at y 432 (UX review of the main merge); never a fifth.
 
 **C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
 `Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).
@@ -13485,8 +13480,7 @@ pointer at a frame edge does not scroll (`Map_ScrollStep`): a drag sends no comm
 `cam` are per seat, out of the digest and the save (`docs/netcode.md`).
 **The switch**: `Prefs::minimap_view`, `MinimapView=` in `prefs.ini`. Unset, it is on with Modern
 battle controls and off with Classic, so a Classic seat's panel is the original's; a press on the
-row makes it the player's own choice from then on. Display was full (C291), so its fourth row of
-ours is now the button *Battlefield view*, which opens a page of ours over Display's own box: *Zoom out (Z)*
+row makes it the player's own choice from then on. Display was full (C291), so a row of ours became the button *Battlefield view*, which opens a page of ours over Display's own box: *Zoom out (Z)*
 (C291's row, moved) and *Minimap box, drag*. The presets (#133) own it: Enhanced on, Classic off.
 **Left out: the campaign minimap.** Its raster is a drawn picture and no projection of the tile
 plane was found that places a view on it `[I]`: the original needs none, since `Minimap_Click` goes
@@ -13717,7 +13711,6 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Wide screen (C282) | No | Yes |
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
-| Video scanlines (C299) | On | Off |
 | Battle controls (C272) | Classic | Modern |
 | The original's bugs (`bugs.md` §6) | all kept | fixed, bar the entries named below |
 
@@ -13765,11 +13758,27 @@ question can be answered, so `ExperienceAsked=` records the answer; a file witho
 an install from before the question and is not asked (`prefs::decode`). `tools/run/agent.sh start`
 sets `LORDS2_FIRST_START=skip` unless given `--first-start`, so a scripted run in a new sandbox
 still opens on the intro.
-**Left alone.** The cards' pictures are two grey diagrams of the frame, not views of the
-player's own map as the issue sketched. Under Xvfb a full-screen window keeps its opening
+**Left alone.** Under Xvfb a full-screen window keeps its opening
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
+
+**C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
+The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
+line up with its first letter. All `[D]`:
+* **The pictures are the battle screen itself.** `screens/experience_preview.rs` stages one small battle in a `Game` of its own, draws
+  `BattlefieldScreen` over it with each choice's settings, at 640 x 480 for Classic and 852 x 480 for Enhanced, and shows it at a
+  quarter of its size. The art is the player's install's, matched to the closest colours of the palette on the screen. No battle art, no picture.
+* **The outline** is 3 pixels of `font::TEXT` round the whole card in use, or round the lit one ahead of the intro. The card under the
+  pointer gets 1 pixel. Neither outline is red (`font::HIGHLIGHT`). "In use" stays, so the mark is not an outline alone.
+* **One baseline.** `lobby::draw::storybook` put the rest of a word on the bottom of its first letter's frame, and `Fntl2_22`'s
+  capitals are not equally deep: "nhanced" stood lower than "lassic". It now uses the two faces' baseline rows, 18 and 12 (C259).
+  The network lobby's headings and big buttons are drawn by the same function and move with it.
+* **Films never have scan lines.** C299 filled the dark rows and kept the original's look as *Video scanlines* in Display, and C315 had
+  Classic turn it on. The maintainer wants scan lines in neither choice. The option, its `VideoScanlines=` key and its line on the cards are removed; an older `prefs.ini` that
+  has the key loads, and the key is ignored.
+`menubar::draw_titles` now takes the frame's left edge from the canvas it draws on, not from the window, so a battle drawn at another width has its menu at the left.
+Tests: `tests/options/experience_cards.rs`, `ours_rows_tests.rs`, `movies/playback/input_and_drawing.rs`, each with its ablation.
 
 **C314 — A wide map picks its county from the original's 8 by 30 window. Ours (#343).**
 `Map_DrawFrame` (`0x004050F6`) reselects the county with the most tiles in the lattice it draws,

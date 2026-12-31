@@ -1,0 +1,15 @@
+{
+  "reviewed": "58c9b6d9aca510d3638a033d0cfcc7ca73072739",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 250, "address": "0x403AF0", "verdict": "departure",
+      "note": "[D] C414: _SmackToBuffer@28 on flag 0x10 halves the height and doubles the pitch, so odd rows stay black; ours always fills them" },
+    { "file": "crates/l2-game/src/screens/movie.rs", "line": 252, "address": "0x0040B24C", "verdict": "departure",
+      "note": "[D] C414: the 0x20 writers store each dword at edi and edi+pitch, as cited; ours applies that to a 0x02 film" },
+    { "file": "crates/l2-game/src/screens/menubar/items.rs", "line": 165, "address": "0x0040C5B0", "verdict": "departure",
+      "note": "C414: Ui_DrawMenuTitles starts the pen at items[0] on a fixed 640 frame; ours offsets it by the canvas's left edge" },
+    { "file": "crates/l2-game/src/screens/experience.rs", "line": 175, "address": "0x00403EE4", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/experience.rs", "line": 2, "address": "0x0040E9AB", "verdict": "departure",
+      "note": "C315: App_WinMain asks nothing between Options_Load and FUN_004B3571(0); the cards ahead of the intro are ours" }
+  ]
+}

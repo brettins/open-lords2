@@ -7,7 +7,7 @@ use crate::game::Experience;
 use crate::input::{Event, Key, Rect};
 use crate::movie::Film;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::lobby::draw::{pens_over, storybook};
+use crate::screens::lobby::draw::{pens_over, storybook, BASELINE_DROP};
 use crate::screens::setup::SetupPage;
 use crate::shell::{self, font};
 
@@ -23,22 +23,15 @@ const CARD_W: i32 = 256;
 const CARD_H: i32 = 270;
 const CARD_Y: i32 = 100;
 const CARD_X: [i32; 2] = [48, 336];
-const SCREEN: (i32, i32) = (192, 108);
-const PAD: i32 = (CARD_W - SCREEN.0) / 2;
-const SCREEN_DY: i32 = 16;
-const CLASSIC_W: i32 = SCREEN.1 * 4 / 3;
-/// C282: the right column is 160 of the frame's 640 columns, a quarter of the 4:3 picture.
-const COLUMN_W: i32 = CLASSIC_W / 4;
-const NAME_DY: i32 = 134;
-const LINES_DY: i32 = 162;
-const LINE_STEP: i32 = 17;
+const PAD: i32 = (CARD_W - preview::width(Experience::Enhanced)) / 2;
+const PICTURE_DY: i32 = 14;
+const NAME_DY: i32 = 140;
+const LINES_DY: i32 = 166;
+/// C414: the outline of the card in use, and of the lit one ahead of the intro.
+const OUTLINE: i32 = 3;
+const LINE_STEP: i32 = 16;
 const FOOT_Y: i32 = 388;
 pub const OK: Rect = Rect::new(CARD_X[1] + CARD_W - 24, FOOT_Y, 24, 24);
-
-/// `[V]` 0x20 white to 0x3F black, the same grey ramp in `Gateway.256`, `Base01.256` and `Lords2.256`.
-const DARK: u8 = 0x3F;
-const FIELD: u8 = 0x2C;
-const COLUMN: u8 = 0x35;
 
 pub fn card(e: Experience) -> Rect {
     Rect::new(CARD_X[e as usize], CARD_Y, CARD_W, CARD_H)
@@ -52,11 +45,13 @@ pub struct ExperienceScreen {
     redraw: bool,
     /// `Widget_Test` (`0x0040DA1E`) `Sound_RestartSlot(1)`: one per card pressed.
     clicks: u8,
+    /// C414: made at the first draw.
+    pictures: Option<[Option<Picture>; 2]>,
 }
 
 impl ExperienceScreen {
     pub fn new(first: bool) -> ExperienceScreen {
-        ExperienceScreen { first, selected: first.then_some(Experience::Enhanced), redraw: true, clicks: 0 }
+        ExperienceScreen { first, selected: first.then_some(Experience::Enhanced), redraw: true, clicks: 0, pictures: None }
     }
 
     pub fn selected(&self) -> Option<Experience> {
@@ -166,23 +161,32 @@ impl Screen for ExperienceScreen {
         storybook(canvas, &pens, x, HEADING_Y, cols * 16, HEADING, font::TEXT);
 
         let in_use = Experience::of(&ctx.game.prefs);
+        let outlined = if self.first { self.selected } else { in_use };
+        let pictures = self.pictures.get_or_insert_with(|| {
+            let palette = palette_under(ctx, self.first);
+            Experience::ALL.map(|e| Picture::of(e, ctx, palette))
+        });
         for e in Experience::ALL {
             let r = card(e);
-            let chosen = self.selected == Some(e);
             match self.first {
                 // `Gfx_DrawBevel` (`0x00403EE4`), the setup pages' menu item.
                 true => shell::button_recess(canvas, r.x, r.y, r.w, r.h),
                 false => pen.inset(canvas, r),
             }
-            if chosen {
-                pen.outline(canvas, r.x + 1, r.y + 1, r.w - 2, r.h - 2, font::HIGHLIGHT);
+            let border = match (outlined == Some(e), self.selected == Some(e)) {
+                (true, _) => OUTLINE,
+                (false, lit) => i32::from(lit),
+            };
+            for k in 0..border {
+                pen.outline(canvas, r.x + k, r.y + k, r.w - 2 * k, r.h - 2 * k, font::TEXT);
             }
-            picture(canvas, e, r.x + PAD, r.y + SCREEN_DY);
-            let ink = if chosen { font::HIGHLIGHT } else { font::TEXT };
-            storybook(canvas, &pens, r.x + PAD, r.y + NAME_DY, 0, e.name(), ink);
+            if let Some(p) = &pictures[e as usize] {
+                p.draw(canvas, r.x + PAD, r.y + PICTURE_DY);
+            }
+            storybook(canvas, &pens, r.x + PAD, r.y + NAME_DY, 0, e.name(), font::TEXT);
             if !self.first && in_use == Some(e) {
                 let w = pen.body_width(IN_USE);
-                pen.body(canvas, r.x + r.w - PAD - w, r.y + NAME_DY + 8, IN_USE, font::TEXT);
+                pen.body(canvas, r.x + r.w - PAD - w, r.y + NAME_DY + BASELINE_DROP, IN_USE, font::TEXT);
             }
             for (i, line) in e.lines().iter().enumerate() {
                 pen.body(canvas, r.x + PAD, r.y + LINES_DY + LINE_STEP * i as i32, line, font::TEXT);
@@ -200,18 +204,19 @@ impl Screen for ExperienceScreen {
     }
 }
 
-/// C315: a 16:9 screen; Classic lights the 4:3 middle, Enhanced all of it.
-fn picture(canvas: &mut Canvas, e: Experience, x: i32, y: i32) {
-    let (w, h) = SCREEN;
-    canvas.fill_rect(x, y, w, h, DARK);
-    let lit = match e {
-        Experience::Classic => CLASSIC_W,
-        Experience::Enhanced => w,
+/// C178: `Machine::palette_name`'s answer for this screen, which a `Ctx` does not carry.
+fn palette_under<'a>(ctx: &'a Ctx, first: bool) -> &'a l2_formats::Palette {
+    let name = match &ctx.game.battle {
+        _ if first => Some(SetupPage::Title.palette()),
+        Some(b) => Some(b.ground().palette()),
+        None => None,
     };
-    let left = x + (w - lit) / 2;
-    canvas.fill_rect(left + 1, y + 1, lit - COLUMN_W - 2, h - 2, FIELD);
-    canvas.fill_rect(left + lit - COLUMN_W, y + 1, COLUMN_W - 1, h - 2, COLUMN);
+    name.and_then(|n| ctx.assets.shell.palette(n)).unwrap_or(&ctx.assets.palette)
 }
+
+#[path = "experience_preview.rs"]
+mod preview;
+use preview::Picture;
 
 #[cfg(test)]
 #[path = "experience_tests.rs"]
