@@ -9,6 +9,7 @@ use l2_scenario::newgame::{MapError, NewGame};
 use l2_scenario::{ImportError, Scenario};
 
 use crate::game::Game;
+use crate::saved_battle::BATTLE_PHASE;
 
 pub const EXECUTABLE: &str = "Lords2.exe";
 pub const SAVE: &str = "lastturn.sav";
@@ -33,8 +34,8 @@ const REALM_STRIDE: u32 = l2_formats::save::REALM_STRIDE as u32;
 const REALM_COLOUR: u32 = 0x0A;
 
 /// **Ours, not the original's, and it could not be otherwise.** The original
-/// draws from two 31-bit LFSRs (`FUN_00404A46`) whose state is not among the
-/// blocks the save writes, and `l2-kingdom` draws from `l2_net::Pcg32`, which
+/// draws from two 31-bit LFSRs (`FUN_00404A46`), saved in blocks 18 and 19, and
+/// `l2-kingdom` draws from `l2_net::Pcg32`, which
 /// is a different generator with a different value stream. So the weather and
 /// the event deck will not follow the original's from this save; everything
 /// that does not draw a random number will.
@@ -67,6 +68,10 @@ pub enum Error {
     Import(ImportError),
     Save(l2_formats::SaveError),
     Map(MapError),
+    /// A save block holding what the original never writes there.
+    Value { what: &'static str, value: i32 },
+    /// `g_battlePhase` 2 over armies no battle can be raised from.
+    Battle,
 }
 
 impl core::fmt::Display for Error {
@@ -76,6 +81,8 @@ impl core::fmt::Display for Error {
             Error::Import(e) => write!(f, "{e}"),
             Error::Save(e) => write!(f, "{e}"),
             Error::Map(e) => write!(f, "{e}"),
+            Error::Value { what, value } => write!(f, "{value} is no {what}"),
+            Error::Battle => write!(f, "the battle it was saved in cannot be rebuilt"),
         }
     }
 }
@@ -156,7 +163,9 @@ fn campaign_from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
     let mut game = Game::new(SEED);
     game.kingdom = scenario.kingdom_with_tables(SEED, tables);
     game.player = scenario.local_player;
-    game.map_slot = save.i32_at(SCENARIO_INDEX)?.max(0) as usize;
+    let slot = save.i32_at(SCENARIO_INDEX)?;
+    // `L2.eng` group 101 names the sixty.
+    game.map_slot = usize::try_from(slot).ok().filter(|&s| s < crate::screens::setup::MAP_COUNT).ok_or(Error::Value { what: "map", value: slot })?;
 
     for id in scenario.county_ids() {
         if let Some(c) = &scenario.counties[id] {
@@ -193,8 +202,12 @@ fn campaign_from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
         // C320 [D]: the original keeps no near view in the file (`DAT_00543fbc`, `DAT_00543fc8` are in no block).
         game.loaded_far_view = game.loaded_view.take();
     }
+    crate::saved_campaign::resume(save, &mut game)?;
     resume_turn(save, &mut game);
-    crate::saved_battle::resume(save, &mut game);
+    // [D] C416: `FUN_004976A1` (`0x004976A1`) enters any battle; one we cannot rebuild is refused.
+    if crate::saved_battle::resume(save, &mut game).is_none() && save.i32_at(BATTLE_PHASE)? == 2 {
+        return Err(Error::Battle);
+    }
     Ok(game)
 }
 

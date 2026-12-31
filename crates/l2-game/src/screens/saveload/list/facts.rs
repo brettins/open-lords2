@@ -1,13 +1,15 @@
 //! C410: what a row and the side beside the list say about a save, read by the decoder the
-//! load itself uses ([`crate::saves::read_as_saved`]).
+//! load itself uses ([`crate::saves::open_as_saved`]).
 
 use std::path::Path;
 
 use crate::save::LoadError;
 use crate::saves;
+use crate::scenario::Error as Unreadable;
 use crate::screen::Ctx;
 use crate::screens::battle::ownerless;
 use crate::screens::{battlefield, map, message};
+use l2_formats::save::SaveError;
 use l2_formats::Palette;
 use l2_view::chrome::Minimap;
 use l2_view::Canvas;
@@ -25,6 +27,10 @@ pub enum Why {
     /// #47: the custom map the save names is not in the maps folder.
     NeedsMap(String),
     Damaged,
+    /// C416: a `.sav` is a memory image with no version in it, so its length is all that tells.
+    WrongLength,
+    /// C416: only `Lords2.exe` says what a `.sav` holds.
+    NoLayout,
 }
 
 impl Why {
@@ -34,6 +40,8 @@ impl Why {
             Why::Newer => refused("from a newer version"),
             Why::NeedsMap(m) => refused(&format!("needs the map {m}")),
             Why::Damaged => self.row_text(),
+            Why::WrongLength => refused("damaged or another version"),
+            Why::NoLayout => refused("needs Lords2.exe 1.03"),
         }
     }
 
@@ -42,7 +50,8 @@ impl Why {
             Why::Older => "older version",
             Why::Newer => "newer version",
             Why::NeedsMap(_) => "missing map",
-            Why::Damaged => "damaged file",
+            Why::Damaged | Why::WrongLength => "damaged file",
+            Why::NoLayout => "no Lords2.exe",
         })
     }
 }
@@ -93,7 +102,7 @@ pub struct Known {
 
 impl Facts {
     pub fn read(path: &Path, ctx: &Ctx, shown: &Palette) -> Facts {
-        match saves::read_as_saved(path, ctx.game.kingdom.tables, ctx.assets.custom_maps()) {
+        match saves::open_as_saved(path, ctx.game, ctx.assets) {
             Ok(mut game) => Facts::Known(Box::new(Known::of(&Ctx { game: &mut game, assets: ctx.assets }, shown))),
             Err(e) => Facts::Bad(why(&e)),
         }
@@ -106,6 +115,8 @@ fn why(e: &saves::Error) -> Why {
     }
     match e {
         saves::Error::Load { detail: LoadError::MissingMap(m), .. } => Why::NeedsMap(m.clone()),
+        saves::Error::NoLayout => Why::NoLayout,
+        saves::Error::Original { detail: Unreadable::Save(SaveError::SizeMismatch { .. }), .. } => Why::WrongLength,
         _ => Why::Damaged,
     }
 }
@@ -224,7 +235,7 @@ fn fight(ctx: &Ctx, live: &crate::battlefield::LiveBattle, people: &[u8], shown:
             // `levy::OWNERLESS`: `L2.eng` 99, *"The people."*, as `Screen_BattlePrompt` `0x00422D22` has it [V]; [D] ours drops the quotes and the full stop here.
             let lord = (1..game.kingdom.realms.len() as u8).contains(&owner) && owner != l2_kingdom::levy::OWNERLESS;
             let name = if lord { name(ctx, owner) } else { ownerless(ctx).trim_matches(['"', '.']).to_string() };
-            (owner == game.player, Side { name, dot, men: live.runner.men(side), person: lord.then(|| people.contains(&owner)) })
+            (owner == game.player, Side { name, dot, men: live.runner.men_of_side(side), person: lord.then(|| people.contains(&owner)) })
         })
         .collect();
     sides.sort_by_key(|s| !s.0);

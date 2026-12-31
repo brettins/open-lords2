@@ -97,6 +97,7 @@ mod tests {
                 name: format!("save{i:02}"),
                 path: std::path::PathBuf::from(format!("save{i:02}.l2sav")),
                 bytes: 0,
+                original: false,
             })
             .collect();
         s.scroll(-9);
@@ -160,7 +161,7 @@ mod tests {
         let assets = crate::game::Assets::placeholder();
         let pixels = |names: &[&str]| {
             let mut s = SaveLoadScreen::new(Mode::Save);
-            s.set_entries(names.iter().map(|n| Entry { name: n.to_string(), path: "x".into(), bytes: 0 }).collect());
+            s.set_entries(names.iter().map(|n| Entry { name: n.to_string(), path: "x".into(), bytes: 0, original: false }).collect());
             let mut game = crate::Game::new(1);
             let mut c = Canvas::new(640, 480);
             s.draw_status(&Ctx { game: &mut game, assets: &assets }, &mut c);

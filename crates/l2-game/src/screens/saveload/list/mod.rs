@@ -11,6 +11,8 @@ mod when;
 #[cfg(test)]
 mod screen_tests;
 #[cfg(test)]
+mod original_tests;
+#[cfg(test)]
 mod tests;
 
 pub use facts::{Facts, Fight, Known, Lord, Side, Why, COMPUTER, PLAYERS};
