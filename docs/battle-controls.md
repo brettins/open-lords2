@@ -211,7 +211,7 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 
 | key | verb |
 |---|---|
-| right | move, or attack the enemy under the cursor |
+| right | move, or attack the enemy or burn the castle hut under the cursor (C442) |
 | A, then left | attack-move, on the field or the minimap; the attack cursor shows while A is armed (#168) |
 | right or Escape, while A is armed | cancel attack-move; nothing is sent, and the next Escape opens the quit box |
 | left on the minimap, held | the view follows the pointer, shown as an outline on the minimap; nothing is sent. Either scheme, with *Minimap box, drag* on (#169, C307) |

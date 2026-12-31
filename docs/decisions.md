@@ -14231,6 +14231,13 @@ are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the bo
 and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
 96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
 
+**C442 — Huts and fire in a siege (#665).**
+Two differences from the original, fixed under both schemes. `FUN_004904EC` (`0x004904EC`), the side-step, asks `Cell_TryEnter` (`0x00490A44`) about each cell it tries, until one is free, and `Cell_TryEnter`'s first statement lights a hut (`00490000.c:274`) `[V]`; ours lit one only on a walking step. `FUN_00485675` (`0x00485675`) rebuilds no path map, so `Path_Search` (`0x0047095E`) goes round a burning hut `[V]`; ours routed through it. `[D]` Ours opens the cell to routes once the fire is out, the original when both maps are next rebuilt, even while it burns: a tower docks (`00490000.c:692`), a wall collapses (`00470000.c:5980`) or a drawbridge falls (`00490000.c:2734`).
+Under Modern controls, `[I]` ours: a besieger does not light the huts he walks past; an order at a hut sends the unit to the ground round it, and the first man beside it lights it, and every unit sent there stops. A siege engine lights none, as in the original (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. A charge or a merge ends the order. Nobody off the fire steps into it, and routes go round every fire. The original has no order at a hut: `Formation_SlotIsUsable` (`0x0048A672`) refuses ground more than one level below the cell clicked `[V]`. Arrows still light huts, engines still cross fire.
+The order lives in the unit's `attack_move`, so the save is unchanged; an attack-move point on a hut in an older save, and a click on the minimap that lands on one, are orders to burn it.
+Measured, Modern: one army ordered past the huts of a motte and bailey lost 88 of 283 men to fire without the change, 0 with it. In 8 stormings of that castle no man stood in fire and all 8 took it.
+Tests: `runner/huts_tests.rs`, each with its ablation.
+
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
 Ours read the live stock, so each county's share was of what the earlier counties had left. With 200 iron and two smithies on a 10-iron weapon the original makes 10 and 10; ours made 10 and 5.
