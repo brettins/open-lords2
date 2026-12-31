@@ -131,7 +131,7 @@ fn a_wreck_and_a_body_count_until_they_are_cleared() {
     assert_eq!((r.ai.siege_engine_count, r.ai.attackers_on_wall), (engines - 1, 0));
 }
 
-/// `Cell_TryEnterEngine` (`0x00490C59`) has no 999 for a body. Ablation: `is_siege()` in `body_met_first`.
+/// `Cell_TryEnterEngine` (`0x00490C59`) has no 999 for a body. Ablation: `is_engine` in `body_met_first`.
 #[test]
 fn a_siege_engine_rolls_on_past_a_body_beside_it() {
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Catapults, 1)], &[(Troop::Pikemen, 1)]);
