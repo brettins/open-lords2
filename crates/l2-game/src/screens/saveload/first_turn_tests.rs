@@ -73,3 +73,17 @@ fn the_row_ticked_in_a_game_with_other_fixes_reaches_the_next_load() {
     let row = quirk_rows().into_iter().find(|r| r.entry == "B108").expect("a row");
     assert!(!quirk_reproduced(row, &game), "a save from before C427");
 }
+
+/// A save from before C427 differs from its player's own set in B108 alone. Ablation: the `held.set_reproduced` line in `set_quirk`.
+#[test]
+fn an_older_save_still_passes_a_tick_on_to_the_players_own_set() {
+    use crate::screens::options::{quirk_rows, set_quirk};
+    use l2_net::Quirk;
+    let mut game = Game::new(1);
+    Experience::Enhanced.apply(&mut game.prefs);
+    game.kingdom.options.quirks = game.prefs.fixes;
+    game.kingdom.options.quirks.set_reproduced(Quirk::LoadKeepsLastMoveCosts, true);
+    let row = quirk_rows().into_iter().find(|r| r.entry == Quirk::HarvestIgnoresLabourCap.entry()).expect("a row");
+    set_quirk(row, false, &mut game);
+    assert!(game.prefs.fixes.is_fixed(Quirk::HarvestIgnoresLabourCap));
+}

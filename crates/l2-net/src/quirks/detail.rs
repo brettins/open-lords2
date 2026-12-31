@@ -115,7 +115,7 @@ impl Quirk {
             }
             // B108 (C427); l2-game screens/saveload/screen/methods.rs.
             Quirk::LoadKeepsLastMoveCosts => {
-                "A load plans routes on the last game's map until the season turns. Right after starting up there is none, so merchants barely move and computer armies stay put. Fixed: every load works out its own map."
+                "A load plans routes on the last game's map, or on none right after starting up, until the season turns or you pick up an army to move: merchants barely move and computer armies stay put. Fixed: every load makes its own map."
             }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
