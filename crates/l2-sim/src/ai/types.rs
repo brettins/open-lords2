@@ -33,8 +33,8 @@ pub struct AiField {
     /// nine/four/one *used*; the table itself is sixteen wide. **[D]**
     pub wall_slot: [[(i16, i16); 16]; 3],
     /// `0x00553274` and `0x00553EE4`, as cell indices (`y * 80 + x`). The
-    /// builder's code ladder seeds them — the first code-6 cell, one row north of it for a player's attack,
-    /// the first code-8 cell at `off − 0x278` — so **[V]** on the
+    /// builder's code ladder seeds them — the first code-6 cell (one row north of it for a player's attack)
+    /// and the first code-8 cell at `off − 0x278` — so **[V]** on the
     /// [`crate::castle::ai_field`] path and **[I]** on the stand-in's.
     pub castle_objective: [usize; 2],
     /// `Siege_ClaimDefencePost`'s twenty candidate cells. A zero entry is

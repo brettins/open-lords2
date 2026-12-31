@@ -13911,7 +13911,7 @@ Computer sieges at levels 0 to 4: 60 each with two catapults, two towers and no 
 Tests: `l2-sim/tests/castle_layout/objective_tests.rs`, each ablated.
 
 **C384 — Modern controls: a ram merged with soldiers stays at its gate after they fight.**
-`[I]` ours. When a Modern unit's fight is over it re-forms, at its attack-move point if it has one and where it stands if not. Re-forming where it stands took a siege engine off its work: soldiers merged with a ram at a gate fought, and the ram walked back to its place in the ranks. `Formation_SendFigure` (`0x00489B8D`, `00480000.c:3897`) passes over a player's engine at the 500-frame reform, when unit `+0x13` is clear `[V]`; ours now clears it here too when there is no attack-move point. A man still filling a moat is passed over with it (`:3884`). A unit with an attack-move point still takes its engines there.
+`[I]` ours. When a Modern unit's fight is over it re-forms, at its attack-move point if it has one and where it stands if not. Re-forming where it stands took a siege engine off its work: soldiers merged with a ram at a gate fought, and the ram walked back to its place in the ranks. `Formation_SendFigure` (`0x00489B8D`, `00480000.c:3897`) passes over a player's engine at the 500-frame reform, when unit `+0x13` is clear `[V]`; ours now clears it here too when there is no attack-move point. A clear `+0x13` also passes over a man still filling a moat (`:3884`). A unit with an attack-move point still takes its engines there.
 Seen in the running game from one prepared siege of a level 3 castle: before, the ram leaves the gate a third broken; now it breaks it. Test: `orders/tests_idle.rs`, ablated.
 
 **C385 — `barred` is cleared by a step, and a catapult decides the frame after it lands.**
