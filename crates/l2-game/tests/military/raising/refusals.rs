@@ -62,3 +62,22 @@ fn cancel_on_the_armoury_leaves_for_the_map_and_raises_nothing() {
     assert_eq!(g.kingdom.campaign.units.len(), 0, "nothing was raised");
     assert_eq!(g.kingdom.counties[1].population, 1_000, "and nobody left the county");
 }
+
+/// #621. `Sidebar_Button` (`0x0043AE30`) hotspots 1 and 3, 00430000.c:6232 and :6249, and
+/// `Castle_OpenScreen` (`0x00436A88`), 00430000.c:3752: `Msg_Enqueue(0, g_localPlayer, 0x70, …)` [V];
+/// hotspots 2 and 5 have no owner test. Ablation: delete `no_right_of_rule` in the map's sidebar arm.
+#[test]
+fn the_army_supplies_and_castle_buttons_refuse_a_county_not_yours_with_a_message() {
+    for (i, refused) in [true, false, true, true, false].into_iter().enumerate() {
+        let (mut g, a, mut m) = on_the_map();
+        g.selected = 2;
+        let before = g.messages.queued();
+        send(&mut m, &mut g, &a, l2_game::screens::map::SIDEBAR_BUTTONS[i].rect().click());
+        assert_eq!(m.top_id() == Some(ScreenId::Campaign), refused, "button {i}");
+        assert_eq!(g.messages.queued() - before, usize::from(refused), "button {i}");
+        if refused {
+            let last = g.messages.waiting().last().map(|r| (r.to, r.group));
+            assert_eq!(last, Some((1, l2_game::message::group::NO_RIGHT_OF_RULE)), "button {i}");
+        }
+    }
+}

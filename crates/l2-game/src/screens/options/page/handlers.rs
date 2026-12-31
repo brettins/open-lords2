@@ -180,7 +180,6 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::FullScreen => ctx.game.prefs.full_screen,
         Setting::Wide => ctx.game.prefs.wide,
         Setting::SharpText => ctx.game.prefs.sharp_text,
-        Setting::VideoScanlines => ctx.game.prefs.video_scanlines,
         Setting::BattleZoom => ctx.game.battle_zoomed_out(),
         Setting::TipsOnce => ctx.game.prefs.tips_once,
         Setting::MinimapView => ctx.game.prefs.minimap_view_on(),
@@ -202,7 +201,6 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Tip screens, Tips once | `tip::Tips`, `tip::recall` |
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
-/// | Video scanlines | `screens::movie::rows`, at each film draw |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
 /// | WASD scrolls map | `Machine::scroll_dir`, #155 |
 /// | Keep mouse in game | the app, `pointer_grab::Grab::sync`, #192 |
@@ -240,7 +238,6 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::FullScreen => ctx.game.prefs.full_screen = !on,
         Setting::Wide => ctx.game.prefs.wide = !on,
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,
-        Setting::VideoScanlines => ctx.game.prefs.video_scanlines = !on,
         // [D] #300: in a network game the host set it; the row shows it and a click says so.
         Setting::BattleZoom if ctx.game.net.lockstep => {
             ctx.game.net.notice = Some((crate::screens::battlefield::ZOOM_HELD.into(), crate::net::NOTICE));

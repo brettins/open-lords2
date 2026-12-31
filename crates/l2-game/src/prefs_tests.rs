@@ -69,7 +69,7 @@ fn enhanced_with_a_view_row_changed_still_gets_a_fix_that_joined_later() {
     use crate::game::{fixes_are_enhanced, Experience};
     let mut p = Prefs::default();
     Experience::Enhanced.apply(&mut p);
-    p.video_scanlines = true;
+    p.battle_zoomed_out = false;
     let saved = encode(&p);
     assert!(saved.contains("\nExperience=Custom") && saved.contains("\nFixesFrom=Enhanced"));
     let shorter = saved.replace("B2,B3,", "B2,");
@@ -130,8 +130,12 @@ fn a_file_without_the_magic_is_discarded_whole() {
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}\n"), "")), Prefs::default());
     assert_eq!(decode(""), Prefs::default());
     // C315: a file that is kept is an install already set up.
-    let kept = Prefs { experience_asked: true, ..Prefs::default() };
-    assert_eq!(decode("[Options]\nMagic=2028\nTipScreens=junk\n"), kept);
+    // C410: and takes the save list. Ablation: the `!save_list` block in `decode`.
+    let kept = Prefs { experience_asked: true, save_list: true, ..Prefs::default() };
+    let old = "[Options]\nMagic=2028\nTipScreens=junk\n";
+    assert_eq!(decode(old), kept);
+    assert!(!decode(&format!("{old}Experience=Classic\n")).save_list, "Classic keeps the 1996 box");
+    assert!(!decode(&format!("{old}SaveList=0\n")).save_list);
 }
 
 #[test]

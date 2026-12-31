@@ -167,7 +167,10 @@ impl ApplicationHandler for App {
                     }
                 } else {
                     if let Some(key) = translate(&event.logical_key, self.ctrl) {
-                        self.deliver(GameEvent::KeyDown(key));
+                        let once = self.game.prefs.save_list && self.machine.top_id().is_some_and(|id| !id.takes_repeat(key));
+                        if l2_game::input::delivers(&mut self.once, key, event.repeat, once) {
+                            self.deliver(GameEvent::KeyDown(key));
+                        }
                     }
                     if !self.ctrl {
                         for c in event.text.iter().flat_map(|t| t.chars()) {
@@ -181,6 +184,17 @@ impl ApplicationHandler for App {
                 self.last_cursor = (x, y);
                 self.frame_log.moved();
                 self.deliver(GameEvent::Pointer { x, y });
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                use winit::event::MouseScrollDelta;
+                let by = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => f64::from(y),
+                    MouseScrollDelta::PixelDelta(p) => p.y / 40.0,
+                };
+                let by = l2_game::input::whole_notches(&mut self.wheel, by);
+                if by != 0 && self.machine.top_id().is_some_and(|id| id.has_save_list()) {
+                    self.deliver(GameEvent::Wheel(by));
+                }
             }
             WindowEvent::CursorLeft { .. } => self.deliver(GameEvent::PointerLeft),
             WindowEvent::MouseInput {
