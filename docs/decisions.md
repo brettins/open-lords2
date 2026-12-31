@@ -13904,8 +13904,14 @@ Our charge also clears each man's target, which the original keeps: #581. Its ef
 `UnitOrder_FieldFoot` (`0x0048ACD2`) and `UnitOrder_FieldMelee` (`0x0048B02B`) test `g_season & 1`: in spring and autumn the computer's units march to one point, else to two by turns `[V]`. `Session::season` carries it into every battle. A skirmish reads the last campaign's season, and 0 before any campaign (`.bss`) `[V]`, so `title_world` starts at 0.
 A loaded original campaign battle keeps its approach lane, rally group, counters and rally point (blocks 92, 93, 186 to 189, 192), as a skirmish does (C368) `[V]`. Only tests open an original save.
 Measured before and after, #527 alone. Computer sieges, 60 army sizes a row (levels 1, 2 and 3 with catapults, 3 with a tower, 4 with catapults, 4 with a tower): castles taken 58 and 59, 60 and 60, 57 and 57, 58 and 59, 59 and 59, 50 and 50. A player's army sent at the flag, 30 sizes a row: all taken, except Classic at level 2, 27 and 26. Open field, 100 sizes a row: a player's mixed army against the computer's won 2 and 1; the computer's foot against a player's archers won 99 and 100; in those two sets the median battle ended 7 and 3 in 100 sooner.
-Left alone `[D]`, older than this change: the man met gets no `Melee_ResetRecovery` (`:6498`) `[V]` from us, so he can be hit on his first frame.
+The recovery interval of the man met is C380.
 Tests: `runner/orders/tests_beside.rs`, `engagement/session_tests.rs`, `tests/save/original_skirmish.rs`, each ablated.
+
+**C380 — A soldier just attacked waits out his recovery interval before an ordinary blow lands (#586).**
+When a man takes on an enemy not already in a duel, `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6498`) calls `Melee_ResetRecovery` (`0x00494DF9`), which adds the enemy's recovery interval, 6 to 30 ticks by troop, to his counter `[V]`. `Melee_Tick` (`0x00494908`, `00490000.c:1796`) lands an ordinary blow on him only with the counter below 1; a heavy blow (`:1829`) does not wait `[V]`. Ours left the counter alone, so the first ordinary blow landed at once.
+`engage` also reset his exchange count. The original does that only when his turn to attack comes (`:1837`) `[V]`, and nothing reads it before then `[I]`; the reset is gone.
+Measured before and after, on top of C377. Computer sieges, 360 of C377's six rows: 344 and 343 castles taken. A player's army at the flag, 180: 176 and 176. Open field, 100 a row: a player's mixed army against the computer's won 1 and 2; the computer's foot against a player's archers won 100 and 100.
+Tests: `runner/orders/tests_beside.rs`, ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.

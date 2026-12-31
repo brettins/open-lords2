@@ -80,3 +80,29 @@ fn an_archer_still_closing_or_without_a_target_turns_on_the_enemy_beside_him() {
     done.step_one(man);
     assert_eq!(state(&done, man), State::Melee);
 }
+
+/// `BattleMan_Step` (`00480000.c:6498`): the man met waits out his recovery interval before an ordinary blow; the heavy blow
+/// (`00490000.c:1829`) does not wait [V] #586. Ablations: `reset_recovery(fb)` in `engage`; `=` for `+=` in `reset_recovery`.
+#[test]
+fn the_man_met_takes_no_ordinary_blow_until_his_recovery_is_worn_down() {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Knights, 1)], &[(Troop::Pikemen, 1)]);
+    let (man, foe) = (of(&r, Troop::Knights), of(&r, Troop::Pikemen));
+    stand(&mut r, &[(man, 20, 20), (foe, 21, 20)]);
+    r.fighters[man].target = (30, 20);
+    let (a, b) = (r.fighters[man].sim, r.fighters[foe].sim);
+    r.sim.figures[b].recovery_counter = 2;
+    r.sim.figures[b].men = 9;
+    r.step_one(man);
+    let (blow, heavy) = (r.sim.figures[a].stats().attack(0), r.sim.figures[a].stats().heavy_blow);
+    let wait = i32::from(r.sim.figures[b].stats().recovery) + 2;
+    assert_eq!((r.sim.figures[b].recovery_counter, r.sim.figures[a].recovery_counter), (wait, 0));
+
+    let taken = |r: &BattleRunner| r.sim.figures[b].hits + (9 - r.sim.figures[b].men) * crate::melee::MELEE_HITS_PER_MAN;
+    for _ in 0..wait {
+        r.sim.duel(b);
+        r.sim.duel(a);
+        assert_eq!(taken(&r), heavy, "the heavy blow only");
+    }
+    r.sim.duel(b);
+    assert_eq!(taken(&r), heavy + blow);
+}

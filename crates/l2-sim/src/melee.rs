@@ -32,7 +32,13 @@ pub fn engage(figs: &mut [Figure], a: usize, b: usize) {
     fa.role = Role::Attacking;
     fb.role = Role::Defending;
     fa.exchange = fa.stats().exchange as i32;
-    fb.exchange = fb.stats().exchange as i32;
+    // BattleMan_Step 0x0048F1DD 00480000.c:6498; only his turn to attack resets his exchange, 00490000.c:1837 [V] #586
+    reset_recovery(fb);
+}
+
+/// Melee_ResetRecovery 0x00494DF9 00490000.c:1889: added to what is left, not set [V].
+fn reset_recovery(f: &mut Figure) {
+    f.recovery_counter += f.stats().recovery as i32;
 }
 
 /// BattleMan_Step's 999 arm 0x0048F1DD 00480000.c:6476-6498: the mover always, the one stepped at
@@ -80,7 +86,7 @@ pub fn tick(figs: &mut [Figure], idx: usize) {
             me.hit_by = Some(opp);
         }
         // Melee_ResetRecovery 0x00494DF9; no else: only the attacker steps it down, :1832 [V]
-        me.recovery_counter += me.stats().recovery as i32;
+        reset_recovery(me);
     }
     // 00490000.c:1801: one `if (99 < me.hits)` a tick, after the attack is added [V]
     // `99 < hits` then `hits -= 100`, a literal: an engine dies here at 100, not its 160 [V]
