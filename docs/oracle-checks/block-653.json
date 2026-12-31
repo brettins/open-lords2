@@ -1,4 +1,4 @@
-{ "reviewed": "90159675490a7c59d60625f83c4b843aa1f74028",
+{ "reviewed": "0339253e4ce329f177d1e7d5258e6a33bcbf7605",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-sim/src/formation.rs", "line": 67, "address": "0x00489F9D", "verdict": "match", "note": "" },
@@ -8,7 +8,7 @@
     { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 75, "address": "0x0049005F", "verdict": "departure", "note": "C437: targets are traded, not cells, also inside a single Modern unit" },
     { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 93, "address": "0x00489F9D", "verdict": "departure", "note": "C437: cut cells are replaced one by one and levels may differ by a step, where the original refuses the whole rectangle" },
     { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 105, "address": "0x0048A672", "verdict": "departure", "note": "[D] in the code, C437: another own unit's man blocks the cell he stays on or is sent to, so men walking through do not break the block; the original refuses the cell he is on, walking or not" },
-    { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 112, "address": "0x0048A672", "verdict": "departure", "note": "[D] in the code, C437, no reason given: open ground is refused occupied or not, where the original refuses it only empty, and is allowed when the order is to open ground" },
+    { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 113, "address": "0x0048A672", "verdict": "departure", "note": "[D] in the code, C437: open ground is refused occupied or not, so none stands before the wall, where the original refuses it only empty; allowed when the order is to open ground, as a clear rectangle is (0x00489F9D)" },
     { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 16, "address": "0x00490A44", "verdict": "departure", "note": "[I] ours, C437, #239, #442: a besieger's group ordered at a castle cell all goes to that cell" },
     { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 64, "address": "0x0048A1C9", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 76, "address": "0x0043C77A", "verdict": "departure", "note": "C437: units near each other turn round the mean of their men, where the original turns one unit round its bounding-box centre; Stop and Hold too" },
