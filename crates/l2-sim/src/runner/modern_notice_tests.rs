@@ -74,7 +74,7 @@ fn a_besieger_notices_a_man_standing_on_the_wall() {
 }
 
 /// `BattleUnit_Create` (`0x00480662`) makes a garrison's first bow unit category 9 and the next two 10. Ablations: `category == 1` for
-/// `is_bow_unit` in `engage`, then in `join_melee`.
+/// `is_bow_unit` in `engage`, then in `join_melee`; `is_modern` out of `is_bow_unit` (`BattleUnit_JoinMelee` `0x0048F079` passes over 1 alone).
 #[test]
 fn a_garrisons_first_bows_shoot_and_do_not_charge() {
     for category in [1, 9, 10] {
@@ -88,6 +88,10 @@ fn a_garrisons_first_bows_shoot_and_do_not_charge() {
         assert!(states(&r, mine).iter().all(|&s| s == State::Shooting), "category {category}: {:?}", states(&r, mine));
         r.join_melee(mine);
         assert!(states(&r, mine).iter().all(|&s| s == State::Shooting), "category {category}, touched");
+        r.units.get_mut(mine).human = false;
+        r.join_melee(mine);
+        let want = if category == 1 { State::Shooting } else { State::Chasing };
+        assert!(states(&r, mine).iter().all(|&s| s == want), "category {category}, a computer's: {:?}", states(&r, mine));
     }
 }
 
