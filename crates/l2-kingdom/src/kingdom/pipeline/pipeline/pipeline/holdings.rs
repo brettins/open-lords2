@@ -92,53 +92,42 @@ impl Kingdom {
     /// answer: its inputs are which smithies are switched on and staffed, and
     /// the pass changes neither.
     ///
-    /// They run in the pass that ends each of the original's loops — weapons'
-    /// own, and wood's for the other four — so the order they see the stock in
-    /// is the original's **except in one place, `[D]`**: this crate runs iron
-    /// and stone over *every* county before wood runs over any, where the
-    /// original's second loop does iron, stone and wood county by county. So
-    /// the weapons estimate in county `c` sees the iron every county of its realm
-    /// mined this season, not only counties `1 ..= c`. It moves a blacksmith's
-    /// ceiling in a realm where a later county mines iron, for the season's two
-    /// allocations only — `Panels_RefreshAll` recomputes it from the final stock
-    /// before anything is drawn. Folding the passes together would move
-    /// `l2_game::save`'s pass indices.
+    /// Weapons' pass is the original's first loop and wood's is its second, which does iron, stone and
+    /// wood and four estimates for one county before the next. `[V]` `00440000.c:9529-9545`. Iron's and
+    /// stone's own passes do nothing: `l2_game::save` stores pass indices, so they keep their places.
     pub(super) fn industry(&mut self, commodity: Commodity) {
+        let (made, estimated): (&[Commodity], &[Commodity]) = match commodity {
+            Commodity::Weapons => (&crate::tables::INDUSTRY_ORDER[..1], &[Commodity::Weapons]),
+            Commodity::Wood => (&crate::tables::INDUSTRY_ORDER[1..], &crate::tables::INDUSTRY_ESTIMATE_ORDER),
+            Commodity::Iron | Commodity::Stone => return,
+        };
         let shares: [industry::WeaponShare; MAX_REALMS] = core::array::from_fn(|realm| {
             industry::weapon_shares(&self.tables, &self.counties, self.county_count, realm as u8)
         });
         let advanced = self.options.advanced_farming;
         let count = self.county_count;
         let neutral = Realm::new();
-        let estimated: &[Commodity] = match commodity {
-            Commodity::Weapons => &[Commodity::Weapons],
-            Commodity::Wood => &crate::tables::INDUSTRY_ESTIMATE_ORDER,
-            Commodity::Iron | Commodity::Stone => &[],
-        };
-        let stored: &[Commodity] = match commodity {
-            Commodity::Weapons => &crate::tables::INDUSTRY_ORDER[..1],
-            Commodity::Wood => &crate::tables::INDUSTRY_ORDER[1..],
-            Commodity::Iron | Commodity::Stone => &[],
-        };
         let (counties, realms, tables) = (&mut self.counties, &mut self.realms, &self.tables);
         for id in 1..=count {
             let owner = counties[id].owner as usize;
             if owner >= MAX_REALMS {
                 continue;
             }
-            industry::produce_with_share(
-                tables,
-                &mut counties[id],
-                &mut realms[owner],
-                commodity,
-                advanced,
-                shares[owner],
-            );
+            for &c in made {
+                industry::produce_with_share(
+                    tables,
+                    &mut counties[id],
+                    &mut realms[owner],
+                    c,
+                    advanced,
+                    shares[owner],
+                );
+            }
             let realm = realms.get(owner).unwrap_or(&neutral);
             for &c in estimated {
                 industry::refresh(tables, &mut counties[id], c, realm, shares[owner], advanced);
             }
-            for &c in stored {
+            for &c in made {
                 industry::store_capacity(tables, &mut counties[id], c);
             }
         }
@@ -158,7 +147,9 @@ impl Kingdom {
         // animates, and this pass is the only thing that ever writes
         // `base + 0` over it.
         for id in 1..=self.county_count {
-            self.update_industry_site(id, commodity);
+            for &c in made {
+                self.update_industry_site(id, c);
+            }
         }
     }
 

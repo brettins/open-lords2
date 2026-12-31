@@ -124,7 +124,7 @@ fn stop_thief_sets_the_gate_that_zeroes_the_tax_take() {
     c.population = 1000;
     c.tax_rate = 10;
     c.castle_type = 0;
-    assert_eq!(crate::tax::collect(T, &mut c, 0), 0, "the collectors were waylaid");
+    assert_eq!(crate::tax::collect(T, &mut c, 0, Q), 0, "the collectors were waylaid");
 }
 
 #[test]
@@ -215,17 +215,23 @@ fn the_three_thefts_are_guarded_on_there_being_something_to_take() {
     assert_eq!(purse.weapons[weapon_slot(1, c.weapon_type, Q)], 0);
 }
 
+/// Ablation: the `paint_tile` call in `restore_waste_field`.
 #[test]
-fn the_two_field_events_need_a_field_to_work_on() {
-    let mut full = county(1);
-    full.fields_fallow = crate::county::MAX_FIELDS as i32;
+fn mother_nature_turns_the_first_waste_field_tile_fallow() {
+    let (mut c, mut map) = locust_county(&[2, 0, 0]);
     let mut purse = RealmPurse::default();
-    assert!(!fire(&mut full, 1, &mut purse, EventKind::MotherNature, Season::Spring, Q, &mut crate::map::CampaignMap::default()));
+    assert!(fire(&mut c, 1, &mut purse, EventKind::MotherNature, Season::Spring, Q, &mut map));
+    assert_eq!(terrains(&c, &map, 3), [2, 1, 0]);
+}
 
-    let mut room = county(1);
-    room.fields_grain = 4;
-    assert!(fire(&mut room, 1, &mut purse, EventKind::MotherNature, Season::Spring, Q, &mut crate::map::CampaignMap::default()));
-    assert_eq!(room.fields_fallow, 1);
+/// Ablation: `return false` on no tile in `restore_waste_field`.
+#[test]
+fn mother_nature_with_no_waste_field_is_cancelled() {
+    let (mut c, mut map) = locust_county(&[2, 1, 0x19]);
+    let mut purse = RealmPurse::default();
+    assert!(!fire(&mut c, 1, &mut purse, EventKind::MotherNature, Season::Spring, Q, &mut map));
+    assert_eq!(terrains(&c, &map, 3), [2, 1, 0x19]);
+    assert_eq!((c.event_fired, c.event_id), (false, 0));
 }
 
 fn locust_county(terrains: &[u8]) -> (County, crate::map::CampaignMap) {

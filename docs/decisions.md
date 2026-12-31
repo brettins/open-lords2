@@ -13568,6 +13568,18 @@ reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confi
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
 
+**C392 — Nine season rules now follow `Lords2.exe`.**
+`Terrain_Set` (`0x0046D7F4`) with terrain 0 zeroes the field's reclaiming progress (`FUN_0046D9DA`, `0x0046D9DA`) `[V]`. Ours kept it, so a field reclaimed once and then flooded, parched, trampled or abandoned was usable again after one season with one worker. `field::paint_tile` takes the county and clears it.
+*Mother nature* (`FUN_0044934A` through `FUN_0044C77A`) turns the first waste field tile fallow, or cancels its letter `[V]`. Ours raised the fallow count, which `County_RecountFieldsAll` (`0x00469B51`) undid from the map the same season: the letter came and no field did.
+`Industry_ProduceAll`'s second loop does iron, stone, wood and the four estimates for one county before the next `[V]`. Ours mined every county first, so a blacksmith's worker ceiling counted iron from counties after his own. The work moved into wood's pass; iron's and stone's keep their save indices and do nothing.
+`Labour_ToggleIndustryShare` (`0x004502CA`) gives the rounding leftover to wood unless one of slots 3 to 7 is strictly above it, the lowest first on a tie `[V]`. Ours went in the order wood, stone, iron, blacksmith, castle.
+`Happiness_UpdateAll` (`0x0044BAEA`) sets an empty county to 50 when its owner is not human, realm 0 included, and shows 50 as *From events* `[V]`. Ours left out unowned counties and the shown figure.
+`Population_UpdateAll` (`0x00449EF3`) ends with `if (population < 1) population = 0` `[V]`; ours could go below zero after emigration. Its change reason compares deaths as stored, so B16's negative count never wins `[V]`.
+B4 reaches two more signed bytes, county `+0x0E` and `+0x0C`, behind the same switch `[V]`: the tax term wraps from six counties at 50 % tax, not nine. The happiness byte then usually wraps too, to 0.
+B15: `Migration_UpdateAll` (`0x0044A6BA`) reads the largest inflow back from the list, so with the bug it is the first source's. No other function reads those fields `[V]`.
+Compared and found the same: tax, rations, health, grain and herd formulas, fertility, weather, births and deaths, unrest, secession, wages, castle orders and building, the other 22 event handlers, trade and prices, levies, mercenaries `[V]`, read in the decompilation.
+Tests: `kingdom/tests/tests/economy_rules.rs`, `event/tests/tests/deck.rs`, `happiness/mod.rs`, each ablated.
+
 **C361 — A castle damaged in one siege is still damaged in the next (#515).**
 Ours put back the six numbers of the last siege (`+0x1E4` to `+0x1F1`) and built the castle whole. `Siege_RestoreCastleDamage` (`0x004787A4`, `00470000.c:3618`) also calls `Castle_LoadRuins` (`0x004AEA70`), which lays the cells `Castle_SaveRuins` (`0x004AE968`) kept in `castles.dat`: frame and flags of all 6,400 `[V]`.
 The surfaces are worked out again from the flags, so they are not all as the battle left them: a smashed wall is open on surface 8, where `Wall_Smash` left 5 `[V]`. The field is laid after the markers are read off the whole castle and before the armies are raised `[V]`; ours does the same (`BattleRunner::deploy_on_ruins`).
