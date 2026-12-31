@@ -19,17 +19,16 @@ pub fn first_owned_county(counties: &[County; MAX_COUNTIES], county_count: usize
 ///     || ((c = firstOwnedCounty(realm)) > 0 && c.happiness > 14 && c.healthMeter > 19)) {
 ///     if (realm.iron < 50)  realm.want[iron] = 50;
 ///     if (realm.wood < 100) realm.want[wood] = 100;
-///     for every owned county with a castle and work in progress:
-///         realm.want[wood]  += county[+0x1D4];   /* wood the work still needs */
-///         realm.want[stone] += county[+0x1D0];   /* stone */
+///     for (id = 1; id <= g_countyCount; id++)      /* 00490000.c:6392-6400 */
+///         if (county.owner == realm && county.castleType != 0 && county.castleDegraded != 0) {
+///             realm.want[wood]  += county[+0x1D4];
+///             realm.want[stone] += county[+0x1D0];
+///         }
 /// }
 /// ```
 ///
-/// [`crate::industry::order_castle`] debits the whole cost up front, exactly
-/// as [`crate::ai::choose_industry`] records for the same pair of fields. So
-/// the term evaluates to zero here and the wants are the two floors. `[I]`, and
-/// it is the up-front debit that makes it so
-/// the binary.
+/// `[V]` +0x1D4 and +0x1D0 are what the realm could not pay when the castle was ordered or damaged
+/// ([`crate::industry::deliver_castle_materials`]). C397.
 ///
 /// The consumer is `Ai_TradeForCounty` (`0x0049E39B`), [`crate::ai_farm::CountyStall`]'s `trade_for_county`.
 pub fn resource_wants(
@@ -57,6 +56,12 @@ pub fn resource_wants(
     }
     if realm.wood < WANT_WOOD_FLOOR {
         realm.want[WANT_WOOD] = WANT_WOOD_FLOOR;
+    }
+    for c in &counties[1..=county_count.min(MAX_COUNTIES - 1)] {
+        if c.owner == realm_id && c.castle_type != 0 && c.castle_degraded != 0 {
+            realm.want[WANT_WOOD] += c.castle_wood_owed;
+            realm.want[WANT_STONE] += c.castle_stone_owed;
+        }
     }
 }
 

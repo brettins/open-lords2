@@ -6,13 +6,8 @@ use crate::tables::{
 
 /// Step 6 — `AI_BuildCastles` (`0x0049EDC7`).
 ///
-/// The concurrency count is realm `+0x4D`, which `Castle_BuildTick`
-/// (`0x004508DE`) rebuilds every season as *the number of the realm's counties
-/// with a build in progress*. It is derived here, for the
-/// same reason the original derives it: a stored copy would be a second source
-/// of truth for something one loop already answers. `[V]` on what `+0x4D`
-/// counts — `Castle_BuildTick` zeroes both `+0x4C` and `+0x4D` and increments
-/// `+0x4C` for a finished castle and `+0x4D` for one under construction.
+/// The limit is tested on realm `+0x4D` as `Castle_BuildTick` (`0x004508DE`) left it, so the season a
+/// castle is finished it still counts, and an order here does not move it (`00490000.c:6591-6592`). `[V]`
 pub fn build_castles(
     t: &Tables,
     counties: &mut [County],
@@ -26,10 +21,7 @@ pub fn build_castles(
     let Some(p) = t.ai_personality(realm.lord) else { return started };
     let (min_population, concurrent) = (p.castle_min_population, p.castle_concurrent);
     let gold_ladder = p.castle_gold;
-    let in_progress = counties[1..=county_count.min(counties.len() - 1)]
-        .iter()
-        .filter(|c| c.owner == realm_id && c.castle_degraded != 0)
-        .count() as i32;
+    let in_progress = i32::from(realm.castles_building);
     if in_progress >= concurrent {
         return started;
     }

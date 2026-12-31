@@ -67,6 +67,7 @@ pub(crate) fn furnished(seed: u64) -> Kingdom {
         r.army_count = (id + 1) as u8;
         r.total_men = 900 + n;
         r.score_inputs = [1, 2, 3, 4, 5, 6].map(|v| v * (n + 1));
+        r.castles_building = (id + 13) as u8;
         r.ai_step = n + 1;
         r.weapon_rota = n + 1;
 

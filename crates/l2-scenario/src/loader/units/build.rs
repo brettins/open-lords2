@@ -290,6 +290,7 @@ impl Scenario {
                 army_count,
                 total_men,
                 castle_count,
+                castles_building,
                 offer_pending,
                 ally_candidate,
                 ally,
@@ -331,6 +332,7 @@ impl Scenario {
             // the only one with no named field of its own.
             realm.sync_score_inputs();
             realm.score_inputs[l2_kingdom::tables::SCORE_INPUT_CASTLES] = *castle_count;
+            realm.castles_building = *castles_building;
             realm.offer_pending = *offer_pending;
             realm.ally_candidate = *ally_candidate;
             realm.ally = *ally;

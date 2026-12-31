@@ -255,10 +255,8 @@ The cattle floor (`+0xD4`) arrived from a save.
   to the population in every county in every season, for ten seasons of the England
   position. `crates/l2-kingdom/tests/labour_gap.rs`.
 
-  🕳 One piece is still inferred: **the castle ceiling is 0 until a build's materials are
-  delivered**, and this tree debits them up front, so the gate is permanently open. The
-  arithmetic given a complete delivery is reproduced; the six delivery words are not
-  modelled.
+  ✅ The castle ceiling follows the materials: `Castle_Order` takes what the realm has and records the rest
+  as owed (`county +0x1D0`, `+0x1D4`), and a computer lord buys it (C397).
 
   ✅ And one worry retired: **`Labour_Allocate` never reads `labour_wanted`** — verified by
   exhaustion over its 2,147 bytes, which read `+0xCC + slot*0x0C` eight times and
