@@ -13996,7 +13996,7 @@ Tests: `only_a_destroyed_engine_leaves_a_modern_man_idle`, `men_who_destroy_an_e
 `Order_ToCastleObjective` (`0x0048BFF9`, `00480000.c:4887-4907`) with mode 0, given to besiegers and the garrison's archers, picks `DAT_00553EE4`, beside the first wall block, while the wall has no gap and `DAT_0056D590` is not 13 `[V]`. Our campaign castles held 13, so at levels 1, 2 and 4, which start with no gap, everybody was sent to the keep. Ours now hold 0, as `FUN_00497A34` (`00490000.c:3273`) leaves it `[V]`. `[D]` the original can start a campaign with the last skirmish row picked, as the setup's back button (`FUN_0043D649`, `00430000.c:7906`) leaves it; ours is always 0.
 `Battlefield_BuildCastle` (`0x0047C4BA`, `00470000.c:5241-5250`) sets the keep order's cell, `DAT_00553274`, to the first keep cell when the attacker is a computer, and to the cell north of that when he is a player `[V]`. Ours took the cell north for both.
 A siege saved before this change loads with its old cells and 13. Our stand-in castle still holds 13 `[D]`: its layout is ours.
-Computer sieges at levels 0 to 4: 60 each with two catapults, two towers and no engines, against a garrison given no orders and against a computer's, 360 a level (40,000 frames, every bug kept). "Now" includes C385:
+Computer sieges at levels 0 to 4: 60 each with two catapults, two towers and no engines, against a garrison given no orders and against a computer's, 360 a level (40,000 frames, every bug kept). "Now" includes C385. Measured on `main` at `9cfd01f1` with #583 merged in, before #613:
 - Level 0: all 360 taken, before and now; the median siege ends 150 to 1,050 frames sooner.
 - Level 1: 353 taken and 7 with no end before, all 360 now.
 - Level 2: 359 taken, before and now.
@@ -14012,7 +14012,7 @@ Seen in the running game from one prepared siege of a level 3 castle: before, th
 `BattleMan_SetPath` (`00480000.c:6559`) leaves `barred`, the count of failed searches; the step that follows clears it (`:6582`) `[V]`. Ours cleared it when a route was found.
 `BattleMan_StateEngineFire` (`0x004843BC`, `00480000.c:1880`) passes `noInterrupt` 1 while the engine is between cells, so `BattleMan_Step` returns on the landing frame (`:6404`) `[V]`. Ours aimed on that frame.
 `[D]` ours: a soldier's unit number, or a unit's last attacker, past the table in a save or a host's snapshot is read as no unit. `engine_fire_tick`, `engage` and others index the unit table with them. A damaged file is already refused by its checksum.
-240 field battles under each of three plans (computer against computer, one Classic order at the enemy, one Modern attack-move), and 640 Modern orders at a palisade's flag, end the same with C383, C384 and C385 as without. Tests: `movement/tests_step_order.rs`, `orders/tests_engine_fire.rs`, `runner/save.rs`, each ablated.
+240 field battles under each of three plans (computer against computer, one Classic order at the enemy, one Modern attack-move), and 640 Modern orders at a palisade's flag, end the same with C383, C384 and C385 as without (same base). Tests: `movement/tests_step_order.rs`, `orders/tests_engine_fire.rs`, `runner/save.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.
