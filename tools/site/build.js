@@ -27,13 +27,13 @@ function values(address) {
   const changed = list.filter(r => inRelease(r, then)).length, count = f => String(list.filter(f).length);
   const date = new Date(git("log", "-1", "--format=%cI")).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
   const release = !then ? "" : changed
-    ? ` The latest numbered release is ${tag}. The ${changed} ${changed === 1 ? "bug" : "bugs"} marked <mark>Changed since ${tag}</mark> ${changed === 1 ? "works" : "work"} differently there.`
-    : ` The latest numbered release, ${tag}, has the same switches.`;
+    ? ` The newest numbered version is ${tag}, and the ${changed} ${changed === 1 ? "bug" : "bugs"} marked <mark>Changed since ${tag}</mark> ${changed === 1 ? "works" : "work"} differently in it.`
+    : ` The newest numbered version, ${tag}, has the same fixes to choose from.`;
   const topics = [...new Set(list.map(r => r.topic))].sort();
   return {
     address, count_all: count(() => true), count_switch: count(r => r.kind === "switch"), count_enhanced: count(r => r.enhanced),
     count_online: count(r => r.network === "always"), count_kept: count(r => r.kind === "kept"), count_never: count(r => r.kind === "never"),
-    version: `This page is up to date as of ${date}. The next Nightly download matches it.${release}`,
+    version: `This page was last updated on ${date}, and the next Nightly download will match it.${release}`,
     release: tag || "on the download page",
     topics: topics.map(t => `<option>${esc(t)}</option>`).join(""),
     rows: list.map(r => html(r, then, tag)).join("\n"),
