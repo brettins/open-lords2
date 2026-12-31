@@ -7,7 +7,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #365: 13 adds `Seated`.
 // `[D]` #360: 14 adds `Finished`.
 // `[D]` C386: 15 adds `Chat`.
-pub const PROTOCOL_VERSION: u16 = 15;
+// `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step. 16 to 25 are other branches'.
+pub const PROTOCOL_VERSION: u16 = 26;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

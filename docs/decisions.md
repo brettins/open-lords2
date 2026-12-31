@@ -13772,13 +13772,13 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Battle controls (C272) | Classic | Modern |
-| The original's bugs (`bugs.md` §6) | all kept | fixed, bar the entries named below |
+| The original's bugs (`bugs.md` §6) | plain ones fixed (C444) | fixed, bar the entries named below |
 
 **The fixes are the maintainer's list** (#133, 2026-12-13): Enhanced fixes every entry of the
 bugs page but B1, B17 and B280 (B280 is `even_game_speed`), which it keeps; `game::experience::FIXED`
 and `SCREEN_FIXED` are the list, and an entry added to the page later is kept by both choices
 until it is put there. Classic keeps every bug and Classic controls `[D]`: the maintainer named
-only Enhanced's side.
+only Enhanced's side. C444 reversed this for the plain bugs.
 **The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
 as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
 closed, so a choice asked once could not have held it. A new game and a hosted game take the
@@ -13798,6 +13798,28 @@ in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a vi
 switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
 was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
 A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
+
+**C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**
+The maintainer, 2026-12-31: leaving a functional fix out of Classic is wrong, and players get "the option to have the
+full buggy experience". C315's "Classic keeps every bug" was our own addition.
+**Two kinds of switch.** A plain bug (a stuck screen, a lost letter, an ignored click, a wrong number or picture) is
+fixed in Classic, in Enhanced and with no choice made. One that changes how the original plays or its balance
+(`Quirk::changes_play`, `Quirks::changes_play`) stays off until a player ticks it or takes Enhanced. A new switch is a
+plain bug unless it is listed there.
+**Keeping them.** `prefs.ini` writes `KeptBugs=`, the plain bugs the player switched back on by id, or `all`. Without
+the key none is kept, so a fix added later reaches every player who did not choose `all`. *Keep every original bug* on
+the bugs page is `all`, and *Fix the bugs* undoes it.
+**Saves.** The switches' word in a save now holds plain bugs as kept, with bit 63 set to say so and bit 62 for `all`. A
+word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
+its other bits stand. The world version does not move.
+**Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
+them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The Screen and
+sound rows are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
+**The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. Each row says
+what the player notices, and its note what the fix does and why it is on or off.
+**Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
+first start (C414's screen).
+**Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
