@@ -232,18 +232,3 @@ fn every_part_is_inside_the_box_and_clear_of_the_others() {
     }
     assert_eq!((ASK_BOX.0 * 2 + ASK_BOX.2 * 16, ASK_BOX.1 * 2 + ASK_BOX.3 * 16), (640, 480), "in the middle");
 }
-
-/// Ablation: `RIM` made 0; the `filter` in `rimmed`.
-#[test]
-fn the_black_line_follows_what_the_box_paints() {
-    let mut plate = l2_view::Canvas::new(80, 80);
-    plate.fill_rect(14, 14, 40, 40, 9);
-    let mut canvas = l2_view::Canvas::new(80, 80);
-    canvas.pixels.fill(7);
-    super::art::rimmed(&mut canvas, plate);
-    let row: Vec<u8> = (0..80).map(|x| canvas.pixels[30 * 80 + x]).collect();
-    let black = crate::shell::font::TEXT;
-    assert_eq!(row[11..14], [7, black, black]);
-    assert!(row[14..54].iter().all(|&p| p == 9));
-    assert_eq!(row[54..57], [black, black, 7]);
-}

@@ -33,13 +33,11 @@ impl SaveList {
     }
 
     fn window(&self, pen: &Pen, canvas: &mut Canvas, (x, y, cols, rows): (i32, i32, i32, i32)) {
-        let mut plate = Canvas::new(l2_view::canvas::WIDTH, l2_view::canvas::HEIGHT);
         match self.place {
-            Place::Game => pen.window(&mut plate, x, y, cols, rows, 0),
+            Place::Game => pen.window(canvas, x, y, cols, rows, 0),
             // `FUN_00409346(.., 0x60, 10, 0x1C, 0x15)` over `panels2`. [V]
-            Place::Menu | Place::Lobby => pen.window_from(&mut plate, shell::WINDOW_SHEET, x, y, cols, rows),
+            Place::Menu | Place::Lobby => pen.window_from(canvas, shell::WINDOW_SHEET, x, y, cols, rows),
         }
-        art::rimmed(canvas, plate);
     }
 
     fn widget(&self, ctx: &Ctx, canvas: &mut Canvas, r: Rect, frame: usize) {

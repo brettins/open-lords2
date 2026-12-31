@@ -6,7 +6,6 @@ use crate::input::Rect;
 pub const BOX: (i32, i32, i32, i32) = (16, 40, 38, 25);
 /// [I] `Panels2.pl8`'s border is 12 pixels of bevel, measured from a picture of it.
 pub const STONE: (i32, i32, i32, i32) = (8, 24, 39, 27);
-pub const RIM: i32 = 2;
 pub const HEAD: (i32, i32) = (32, 56);
 const LEFT: i32 = 32;
 const TOP: i32 = 90;
