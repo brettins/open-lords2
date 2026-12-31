@@ -92,14 +92,14 @@ impl Experience {
             Experience::Classic => [
                 "4:3 picture, as in 1996",
                 "Battles at original size",
-                "Battle minimap, no box",
+                "Battle minimap as in 1996",
                 "Classic battle controls",
                 "Original bugs kept",
             ],
             Experience::Enhanced => [
                 "Wide screen",
                 "Battles open zoomed out",
-                "Battle minimap view box",
+                "Battle minimap, white box",
                 "Modern battle controls",
                 "",
             ],

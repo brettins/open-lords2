@@ -8,6 +8,7 @@ use l2_sim::Troop;
 use l2_view::canvas::{Clip, HEIGHT, WIDTH};
 use l2_view::fine::FINE;
 use l2_view::ink::nearest;
+use l2_view::scene::OVERVIEW_ROWS_PER_FRAME;
 use l2_view::Canvas;
 
 use crate::battlefield::{LiveBattle, VIEW_COLS, VIEW_ROWS};
@@ -53,7 +54,13 @@ impl Picture {
         let mut game = staged(e);
         let mut frame = Canvas::new(frame_w(e), HEIGHT);
         frame.origin = Frame::wide_origin(frame_w(e) as i32);
-        BattlefieldScreen::new().draw(&Ctx { game: &mut game, assets: ctx.assets }, &mut frame);
+        let ctx = Ctx { game: &mut game, assets: ctx.assets };
+        let mut battle = BattlefieldScreen::new();
+        // `Overview_Step` (`0x004BC1D1`) paints it whole, `0x004BCBDC` flags the view's edge, twenty steps of four rows paint that.
+        for _ in 0..=DIM / OVERVIEW_ROWS_PER_FRAME {
+            battle.step_overview(&ctx, Some(frame_w(e) as i32));
+        }
+        battle.draw(&ctx, &mut frame);
         let mut rgba = vec![0; frame.width * FINE * HEIGHT * FINE * 4];
         frame.to_rgba_at(art.palette(), FINE, &mut rgba);
         Some(Picture { w: width(e), pixels: shrink(&rgba, frame.width * FINE, palette) })
@@ -106,6 +113,7 @@ fn staged(e: Experience) -> Game {
         Army { troops: &THEIRS, owner: 2, human: false },
         Army { troops: &MINE, owner: 1, human: false },
     );
+    [1, 2].into_iter().for_each(|owner| runner.charge_all(owner));
     (0..TICKS).for_each(|_| runner.step());
     let mut game = Game::new(SEED);
     game.player = 1;

@@ -5,7 +5,7 @@ use l2_game::game::Experience;
 use l2_game::input::Event;
 use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::experience::{card, ExperienceScreen, IN_USE};
-use l2_game::shell::font::{Font, Style, SHADOW, TEXT};
+use l2_game::shell::font::{Font, Style, SHADOW, SHADOW_GATEWAY, TEXT};
 use l2_view::Canvas;
 
 /// How many of a card's pixels on the ring `k` in from its edge are in the outline's ink.
@@ -80,19 +80,41 @@ fn the_pictures_are_a_narrow_and_a_wide_battle_and_leave_the_players_game_alone(
     assert_eq!(l2_kingdom::save::checksum(&game.kingdom), digest);
 }
 
-/// Ablation, run: `body: head.flat()` in `pens_over`.
+/// Ablation, run: `body: head.flat()` in `pens_over`; `CARD_W` 210.
 #[test]
-fn the_cards_words_are_embossed_on_the_stone() {
+fn the_cards_words_are_embossed_and_fit() {
     let (mut game, assets) = world!();
-    let canvas = draw(&mut ExperienceScreen::new(false), &mut game, &assets);
-    for e in Experience::ALL {
-        let r = card(e);
-        for line in e.lines() {
+    let body = assets.shell.body.as_ref().unwrap();
+    for (first, shadow) in [(false, SHADOW), (true, SHADOW_GATEWAY)] {
+        let canvas = draw(&mut ExperienceScreen::new(first), &mut game, &assets);
+        for e in Experience::ALL {
+            let r = card(e);
             let shown = crop(&canvas, r.x, r.y, r.w, r.h);
-            let (x, y) = find_body(&shown, &assets, &line, TEXT).unwrap_or_else(|| panic!("{line} is drawn"));
-            let mut again = crop(&canvas, r.x, r.y, r.w, r.h);
-            assets.shell.body.as_ref().unwrap().draw(&mut again, x, y, &line, &Style { colour: TEXT, shadow: Some(SHADOW), caps: None });
-            assert!(again.pixels == shown.pixels, "{line}");
+            for line in e.lines() {
+                let (x, y) = find_body(&shown, &assets, &line, TEXT).unwrap_or_else(|| panic!("{line} is drawn"));
+                assert!(x + body.width(&line) <= r.w - 4, "{line} fits inside the outline");
+                let mut again = crop(&canvas, r.x, r.y, r.w, r.h);
+                body.draw(&mut again, x, y, &line, &Style { colour: TEXT, shadow: Some(shadow), caps: None });
+                assert!(again.pixels == shown.pixels, "{line}");
+            }
         }
     }
+}
+
+/// #516: with *Minimap box* off the battle outlines the view on its overview, and so does the picture.
+/// Ablation, run: no `step_overview` in `Picture::of`.
+#[test]
+fn the_classic_picture_has_the_views_chequered_outline() {
+    let (mut game, assets) = world!();
+    let mut canvas = draw(&mut ExperienceScreen::new(false), &mut game, &assets);
+    let r = card(Experience::Classic);
+    let plane = canvas.fine_plane();
+    let at = |x: i32, y: i32| plane.at(x as usize, y as usize);
+    // The minimap right of the lake; the ground's own colours are read off the rows below the view.
+    let xs = || (r.x + 152) * 2..(r.x + 172) * 2;
+    let ground: Vec<u8> = ((r.y + 50) * 2..(r.y + 58) * 2).flat_map(|y| xs().map(move |x| (x, y))).map(|(x, y)| at(x, y)).collect();
+    let side = xs().any(|x| {
+        ((r.y + 18) * 2..(r.y + 44) * 2).any(|y| !ground.contains(&at(x, y)) && (1..12).all(|k| at(x, y + k) == at(x, y)))
+    });
+    assert!(side, "no outline");
 }

@@ -50,7 +50,7 @@ pub(super) fn pens<'a>(ctx: &'a Ctx) -> Pens<'a> {
     Pens { body: pens.body.flat(), ..pens }
 }
 
-/// C414: body text embossed like the heading, in another palette's shadow (C315).
+/// C414: body text embossed by `Ui_DrawText` (`0x00402637`) like the heading, in another palette's shadow (C315).
 pub(crate) fn pens_over<'a>(ctx: &'a Ctx, shadow: (u8, u8)) -> Pens<'a> {
     let head = Pen {
         assets: &ctx.assets.shell,
