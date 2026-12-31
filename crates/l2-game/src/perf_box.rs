@@ -13,12 +13,12 @@ const PAD: i32 = 4;
 /// Under the menu bar, `Ui_DrawBevelRect(0, 0, 0x280, 0x18)` in `Screen_DrawMenuBar` (`0x00419C78`).
 const TOP: i32 = l2_view::campaign::TOP_BAR_H + 2;
 
-/// `None` before the first whole second.
+/// `s` is `None` before the first whole second.
 pub(crate) fn lines(s: Option<&Second>) -> Vec<String> {
     let Some(s) = s else { return vec!["MEASURING".into()] };
     let cost = |name: &str, span: Span| {
         let (mean, most) = s.cost(span);
-        format!("{name:<8}{mean:>6.2} MS, MOST {most:.2}")
+        format!("{name:<8}{mean:>6.2} MS, LONGEST {most:.2}")
     };
     let mut out = vec![
         format!("{:<8}{:>6} A SECOND", "FRAMES", s.frames()),
@@ -45,7 +45,6 @@ pub(crate) fn draw(canvas: &mut Canvas, palette: &l2_formats::Palette, left: i32
     canvas.origin = origin;
 }
 
-/// The box over a drawn frame, when it is on.
 pub(crate) fn over(perf: Option<&Perf>, machine: &Machine, assets: &Assets, canvas: &mut Canvas) {
     let Some(perf) = perf.filter(|p| p.on_screen) else { return };
     let left = machine.shown(canvas.width as i32).0;
@@ -54,7 +53,7 @@ pub(crate) fn over(perf: Option<&Perf>, machine: &Machine, assets: &Assets, canv
 
 impl App {
     /// `App_WndProc` (`0x004B29BE`) tests no letter under `WM_KEYDOWN`, and Ctrl+F's `WM_CHAR`, 0x06, is
-    /// rejected by `Edit_TypeChar` (`0x00401A20`).
+    /// rejected by `Edit_TypeChar` (`0x00401A20`) `[V]`.
     // arm: ours/frame-times-toggle key
     pub(crate) fn toggle_frame_times(&mut self) {
         let perf = &mut self.frame_log.perf;

@@ -35,7 +35,7 @@ impl MapScreen {
 
     /// `FUN_0046DBF5` / `FUN_0046DD34` over the lattice; sea is `g_tiles[t].flags & 4`.
     /// [D] seed: the original's is the live `DAT_00591564`, not in a save; ours the slot.
-    /// #232: the original dresses once, in `Map_InitScenario` (`0x004676E0`); ours when an input changes.
+    /// [D] #232: the original dresses on a new map, a load and a return from battle (`dress.rs`) `[V]`; ours when an input changes.
     fn add_coast(&mut self, ctx: &Ctx, slot: &l2_formats::maps::MapSlot, out: &mut campaign::Overrides) {
         let flags = &ctx.game.kingdom.campaign.map.flags;
         let sea: Vec<bool> = flags.iter().map(|f| f & l2_kingdom::map::flags::NO_COUNTY != 0).collect();

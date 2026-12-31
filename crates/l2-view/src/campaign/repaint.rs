@@ -1,17 +1,16 @@
 //! [D] ours, #232: the map's ground kept between frames. The original paints every tile again each frame
-//! (`Map_RenderIso` `0x0040526E`); a scroll here moves what stays in view and paints the rest.
+//! (`Map_RenderIso` `0x0040526E`) `[V]`; a scroll here moves what stays in view and paints the rest.
 
 use super::*;
 use crate::canvas::{Canvas, Clip, Tags};
 use l2_formats::maps::Plane;
 
-/// What one lattice cell shows.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Cell {
     bank: u8,
     frame: u8,
     county: u8,
-    /// `Map_DrawTileApex` (`0x00406673`) is not called on a tile in the dark.
+    /// `Map_DrawTileApex` (`0x00406673`) is not called on a tile in the dark. `[V]`
     flat: bool,
     tile: bool,
 }
@@ -94,8 +93,8 @@ pub fn repaint(
             shift(&mut canvas.pixels, canvas.width, canvas.origin, clip, by);
             shift(&mut tags.ids, tags.width, tags.origin, clip, by);
             for part in stale.iter().map(|c| meet(*c, clip)).filter(|c| c.width() > 0 && c.height() > 0) {
-                wipe(&mut canvas.pixels, canvas.width, canvas.origin, part, background);
-                wipe(&mut tags.ids, tags.width, tags.origin, part, 0);
+                canvas.fill_rect(part.x0, part.y0, part.width(), part.height(), background);
+                untag(tags, part);
                 painted += paint(canvas, tags, assets, &now, part, reach);
             }
         }
@@ -109,7 +108,7 @@ pub fn repaint(
     painted
 }
 
-/// The parts of the view a scroll `by` pixels leaves wrong: the strips it uncovers, and the pixels a
+/// `[D]` The parts of the view a scroll `by` pixels leaves wrong: the strips it uncovers, and the pixels a
 /// row below the view reaches up into, which has either left the view or just joined it.
 fn edges(zoom: &Zoom, clip: Clip, by: (i32, i32), reach: (i32, i32)) -> Vec<Clip> {
     let (dx, dy) = by;
@@ -123,7 +122,6 @@ fn edges(zoom: &Zoom, clip: Clip, by: (i32, i32), reach: (i32, i32)) -> Vec<Clip
         out.push(Clip { x0: clip.x1 + dx, ..clip });
         out.push(Clip { x1: clip.x0.max(zoom.view_x) + dx.max(0) + reach.0, ..clip });
     }
-    // `clip.x1 + dx` past the edge, or `clip.y0 + dy` before it, is an empty part.
     out
 }
 
@@ -151,7 +149,6 @@ fn cells(p: &Painted) -> impl Iterator<Item = (i32, i32)> {
         .flat_map(move |row| (0..cols + (row & 1)).map(move |dc| (row, view.col + dc)))
 }
 
-/// Every pixel a cell's picture can touch.
 fn cell_box(p: &Painted, row: i32, col: i32, reach: (i32, i32)) -> Clip {
     let (x, y) = cell_to_screen(p.view, &p.zoom, row, col);
     Clip::new(x, y - reach.1, x + p.zoom.tile_w + reach.0, y + p.zoom.tile_h)
@@ -206,9 +203,9 @@ fn shift(plane: &mut [u8], width: usize, origin: i32, clip: Clip, by: (i32, i32)
     }
 }
 
-fn wipe(plane: &mut [u8], width: usize, origin: i32, part: Clip, value: u8) {
+fn untag(tags: &mut Tags, part: Clip) {
     for y in part.y0..part.y1 {
-        let from = y as usize * width + (part.x0 + origin) as usize;
-        plane[from..from + part.width() as usize].fill(value);
+        let from = y as usize * tags.width + (part.x0 + tags.origin) as usize;
+        tags.ids[from..from + part.width() as usize].fill(0);
     }
 }

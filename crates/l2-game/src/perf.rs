@@ -27,7 +27,6 @@ pub(crate) struct Shown {
     pub dropped: u64,
 }
 
-/// One second's spans.
 #[derive(Default, Clone, Copy)]
 pub(crate) struct Second {
     sums: [Sum; 4],
@@ -158,13 +157,14 @@ impl Perf {
                 busy.push(format!("{name}:{:.1}", d as f64 * 100.0 / wall as f64));
             }
         }
-        line += &format!(" proc_cpu_pct={:.1} threads={}", total as f64 * 100.0 / wall as f64, busy.join(","));
+        let cpu_pct = total as f64 * 100.0 / wall as f64;
+        line += &format!(" proc_cpu_pct={cpu_pct:.1} threads={}", busy.join(","));
         let allocs = alloc_count();
         line += &format!(" allocs={}", allocs - self.allocs);
         if let Some(out) = self.out.as_mut() {
             let _ = writeln!(out, "{line}");
         }
-        self.last = Some(self.second((total > 0).then_some(total as f64 * 100.0 / wall as f64)));
+        self.last = Some(self.second((total > 0).then_some(cpu_pct)));
         self.allocs = allocs;
         self.main_cpu = main;
         self.since = now;

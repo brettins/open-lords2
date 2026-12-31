@@ -24,6 +24,7 @@ fn the_lines_give_the_seconds_mean_and_most() {
 }
 
 /// The box stands on the frame's first shown column and leaves the canvas's origin as it was.
+/// Ablation, run: `draw` without taking the origin puts the box at column 320.
 #[test]
 fn the_box_is_drawn_at_the_shown_edge() {
     let grey: Vec<u8> = (0..=255u8).flat_map(|i| [i / 4; 3]).collect();
