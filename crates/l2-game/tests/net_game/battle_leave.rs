@@ -23,14 +23,17 @@ fn waits(seats: &mut [Seat], assets: &Assets) {
     assert!(seats[0].game.kingdom.realms[2].is_human, "the computer took the realm unasked");
 }
 
-/// The host, and Matilda out of a battle that runs.
+/// C388: the host, after Matilda leaves a running battle.
 fn left(assets: &Assets) -> (Vec<Seat>, u16) {
     let (mut seats, port) = resumed_at(assets, saved_in_battle(assets), false);
     seats[1].game.issue(cmd::BattleOrder { op: l2_game::battlefield::BattleOp::Pause });
     kit::until(&mut seats, assets, "the battle runs", |s| s.iter().all(|x| x.game.battle.as_deref().is_some_and(|b| !b.paused)));
     let mut matilda = seats.pop().unwrap();
-    let ctx = Ctx { game: &mut matilda.game, assets };
-    assert_eq!(LeaveScreen::lines(&ctx)[1], "The battle will wait for you.");
+    // Ablations: the `battle_waits_for` arm of `LeaveScreen::lines`; `in_play` in `turn::battle_waits_for`.
+    for (in_play, says) in [(false, "The computer will play your realm."), (true, "The battle will wait for you.")] {
+        matilda.game.kingdom.realms[2].in_play = in_play;
+        assert_eq!(LeaveScreen::lines(&Ctx { game: &mut matilda.game, assets })[1], says);
+    }
     let own = l2_kingdom::Quirks::FAITHFUL;
     assert_ne!(matilda.game.kingdom.options.quirks, own);
     matilda.game.net.own_fixes = Some(own);
@@ -47,7 +50,7 @@ fn left(assets: &Assets) -> (Vec<Seat>, u16) {
     (seats, port)
 }
 
-/// Ablation: the `mid_battle` arm of `Live::leaving` (the computer fights on at once).
+/// Ablation: the `battle_waits_for` arm of `Live::leaving` (the computer fights on at once).
 #[test]
 fn a_battle_stands_still_when_a_player_leaves_until_the_host_lets_the_computer_play() {
     kit::big_stack(|| {
@@ -72,6 +75,7 @@ fn a_battle_stands_still_when_a_player_leaves_until_the_host_lets_the_computer_p
     });
 }
 
+/// Ablation: the `battle_waits_for` arm of `Live::leaving` (her seat is retired).
 #[test]
 fn a_player_who_left_a_battle_can_come_back_to_it() {
     kit::big_stack(|| {
@@ -86,7 +90,7 @@ fn a_player_who_left_a_battle_can_come_back_to_it() {
     });
 }
 
-/// Ablation: the `mid_battle` arm of `Live::remove_seat`.
+/// Ablation: the `battle_waits_for` arm of `Live::remove_seat`.
 #[test]
 fn a_player_removed_in_a_battle_is_waited_for() {
     kit::big_stack(|| {

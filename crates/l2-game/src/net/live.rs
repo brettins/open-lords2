@@ -284,8 +284,7 @@ impl Live {
             }
             // [D] #172: a joiner's own protocol halt is a lost connection: the host waits and may rejoin it.
             Message::Halt(HaltReason::Protocol { .. }) if self.is_seated(peer) => {
-                self.transport.disconnect(peer);
-                self.dropped(&[peer]);
+                self.hold(peer);
             }
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving if self.is_seated(peer) => self.leaving(game, peer),

@@ -22,9 +22,14 @@ pub(crate) fn hand_over(game: &mut Game, realms: &[u8]) {
     }
 }
 
-/// A battle on the field, or asked and not yet begun, whoever fights it.
+/// `[D]` C388: a battle on the field, or asked and not yet begun, whoever fights it.
 pub(crate) fn mid_battle(game: &Game) -> bool {
     game.battle.as_deref().is_some_and(|b| !b.skirmish) || pending_question(game).is_some()
+}
+
+/// `[D]` C388: whether the game stands still for `realm`'s player when they go; not for a fallen one.
+pub(crate) fn battle_waits_for(game: &Game, realm: u8) -> bool {
+    game.kingdom.realms[realm as usize].in_play && mid_battle(game)
 }
 
 /// Call after `Realm::is_human` changes with a battle fought or asked. The original hands no

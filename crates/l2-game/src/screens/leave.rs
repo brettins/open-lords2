@@ -1,5 +1,5 @@
 //! C257: leaving a network game. A joiner's *Leave game* hands its realm to the
-//! computer; the host's *End game for all* offers a save first. The box is
+//! computer, or in a battle is waited for (C388); the host's *End game for all* offers a save first. The box is
 //! [`super::choice_box`] (C345, `Diplo_DrawScreen` `0x00416CF3`). `[D]` the words are ours.
 //! `[V]` `FUN_0043441C`'s yes goes to the title page only on the old Sierra service
 //! (`DAT_00568464`: `Net_LeaveGameChecked`, `g_screenId = 0x1F; g_setupPage = 1`); otherwise,
@@ -60,7 +60,7 @@ impl LeaveScreen {
     pub fn lines(ctx: &Ctx) -> [&'static str; 2] {
         if ctx.game.net.hosting {
             ["End the game?", "Everyone goes back to the lobby."]
-        } else if crate::turn::mid_battle(ctx.game) {
+        } else if crate::turn::battle_waits_for(ctx.game, ctx.game.player) {
             // C388.
             ["Leave the game?", "The battle will wait for you."]
         } else {
