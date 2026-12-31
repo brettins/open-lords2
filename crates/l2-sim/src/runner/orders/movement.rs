@@ -90,8 +90,7 @@ impl BattleRunner {
         // `00480000.c:3910-3917`: `DAT_005440d0`, the *unit's destination* elevation (`:3961`), 1 to 3 sends
         // the man to state 12 with the slot as the unit's aim point and his `tg2` cleared. `[V]` #378
         if weapon > 2 && (1..4).contains(&self.field.at(ux as usize, uy as usize).elevation) {
-            self.units.get_mut(unit).aim = (x as i16, y as i16);
-            self.fighters[fighter].tg2 = (0, 0);
+            self.bombard(fighter, (x as u8, y as u8));
             dest = (self.fighters[fighter].x, self.fighters[fighter].y);
             new_state = State::EngineFire;
         }
@@ -270,25 +269,28 @@ impl BattleRunner {
             return;
         }
 
-        // `BattleMan_StateIdle` (`0x004832EA`): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();`, no look
-        // for an enemy beside him [V]. [D] C354, B340 fixed: beside an engine he meets whom the idle man below would,
+        // `BattleMan_StateIdle` (`0x004832EA`, state 5): `Anim_Stand(); if (weaponClass != 0) BattleMan_FireMissile();`, never
+        // `BattleMan_Step`, so no look for an enemy beside him [V]. [D] C354, B340 fixed: beside an engine he does look,
         // though his last order's `+0x18D` is not cleared yet
         let reached = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached);
         let standing = self.sim.figures[self.fighters[i].sim].state == State::Standing;
-        self.fighters[i].just_ordered &= !(standing && reached);
-        if standing && !(reached && self.engine_to_meet(i)) {
-            self.stand(i);
-            self.fire_tick(i);
-            return;
+        // `BattleMan_StateWalk` (`0x0048314E`) looks on the frame he lands (`00480000.c:6416`), state 5 never [V]. [D] ours does not look
+        // either when a comrade's swap puts him on his target; the original's takes one more step in state 3 there
+        let idle = standing || self.at_rest(i) && !landed;
+        if idle {
+            // [I] ours, C373: a Modern man at rest strikes an enemy man beside him, under every stance
+            let modern = self.is_modern(self.unit_of(i));
+            let touched = modern && self.enemy_to_meet(i, false).is_some();
+            // `BattleMan_Step` clears `+0x18D` (`00480000.c:6420`): a man sent to his own cell takes one first (`:3920`, `:1357`), a
+            // digger put in state 5 (`:1730`) does not [V]
+            self.fighters[i].just_ordered &= standing && !reached && !modern;
+            if !touched && !(reached && self.engine_to_meet(i)) {
+                self.stand(i);
+                self.fire_tick(i);
+                return;
+            }
         }
-
-        // `BattleMan_StateIdle` (`0x004832EA`, state 5) never reaches `BattleMan_Step` [V]. We carry no state 3: a man on his
-        // target with no crossing just ended and no route is our state 5 [I]
-        let idle = self.sim.figures[self.fighters[i].sim].state == State::Idle && !landed && {
-            let f = &self.fighters[i];
-            f.at_target() && !f.route_spent && f.path.is_empty()
-        };
-        // [D] #527: an enemy man is met with `idle` set, and by a man in state 17 in range whose order's `+0x18D` is cleared (`BattleMan_StateCloseToAttack`
+        // [D] #527: an enemy man is met by a man in state 17 in range whose order's `+0x18D` is cleared (`BattleMan_StateCloseToAttack`
         // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine, bar an idle man (below). [D] nor does a
         // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
         // [D] C354, B340 fixed: an idle man beside an engine does meet it

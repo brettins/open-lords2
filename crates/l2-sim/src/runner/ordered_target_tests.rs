@@ -200,7 +200,7 @@ fn a_crossbowman_among_archers_shoots_within_his_own_range() {
     assert!(went.len() > 2 && went.iter().all(|&t| t == near), "{went:?}, in his range is {near}");
 }
 
-/// `[D]` a damaged save's unit number. Ablations: `ordered_by`'s bound; the one beside `NO_TARGET_RESET`.
+/// `[D]` a damaged save's unit number. Ablations: `ordered_by`'s bound; the one beside `NO_TARGET_RESET`; `is_modern`'s.
 #[test]
 fn numbers_past_the_tables_are_not_followed() {
     let (mut r, s, near, far) = archer_near_far(true);

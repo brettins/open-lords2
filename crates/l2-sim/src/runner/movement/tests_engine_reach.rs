@@ -148,8 +148,8 @@ fn he_is_routed_up_to_the_engine_he_is_sent_at_and_round_any_other() {
     assert!(!r.fighters[man].path.iter().any(near_ram), "round a ram he was not sent at");
 }
 
-/// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1658-1673`) aims the engine at the nearest enemy.
-/// Ablation: the `return false` in `retarget`.
+/// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1658`) halts the engine in state 11 [V]; B340 fixed, it goes on.
+/// Ablation: either `return false` in `retarget`.
 #[test]
 fn an_engine_whose_attacker_is_gone_keeps_its_destination() {
     for fixed in [false, true] {
@@ -157,19 +157,22 @@ fn an_engine_whose_attacker_is_gone_keeps_its_destination() {
         r.fighters[e].target = (30, 20);
         r.sim.figures[r.fighters[e].sim].state = State::Chasing;
         assert!(!r.retarget(e));
-        assert_eq!(r.fighters[e].target == (30, 20), fixed);
+        let here = (r.fighters[e].x, r.fighters[e].y);
+        assert_eq!(r.fighters[e].target, if fixed { (30, 20) } else { here });
     }
 }
 
-/// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1673`) re-aims a pot of oil, and with B340 fixed it still does [V].
-/// Ablation: `fire::is_engine` in `retarget`.
+/// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1658`) halts a pot of oil too, B340 fixed or not [V].
+/// Ablations: `fire::is_engine`, then `drop_route`, in `retarget`.
 #[test]
-fn a_pot_of_oil_is_still_aimed_at_the_nearest_enemy() {
-    let (mut r, e, man) = sent_at(Troop::Oil, true);
+fn a_pot_of_oil_halts_where_it_is() {
+    let (mut r, e, _) = sent_at(Troop::Oil, true);
+    r.fighters[e].path = vec![Pos::new(30, 40)];
     r.fighters[e].target = (30, 45);
     r.sim.figures[r.fighters[e].sim].state = State::Chasing;
     r.retarget(e);
-    assert_eq!(r.fighters[e].target, (r.fighters[man].x, r.fighters[man].y));
+    assert_eq!(r.fighters[e].target, (r.fighters[e].x, r.fighters[e].y));
+    assert!(r.fighters[e].path.is_empty());
 }
 
 fn walks_past(r: &mut BattleRunner, e: usize, man: usize) {

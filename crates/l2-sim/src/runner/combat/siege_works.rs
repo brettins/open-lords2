@@ -16,12 +16,14 @@ impl BattleRunner {
         // else                    { shooter.engaged = 1; Sound_PlaySlot(0x10); }
         // ```
         //
-        // **A rampart four or more high cannot be shot down**: the shot is not
-        // counted,
-        // — which `BattleMan_StateEngineFire` reads as "move to the approach
-        // lane and try again", a state this crate does not model, so that one
-        // write has nothing to land on. Either arm leaves debris. `[V]`.
+        // **A rampart four or more high cannot be shot down**: the shot is not counted, and
+        // `BattleMan_StateEngineFire` (`0x004843BC`) moves to the approach lane and tries again.
+        // Either arm leaves debris. `[V]`.
         let high = self.field.cells[cell].elevation >= missile::WALL_TOO_HIGH;
+        let shooter = self.missiles.get(slot).shooter as usize;
+        if let Some(f) = self.sim.figures.get_mut(shooter) {
+            f.engaged = high;
+        }
         if high {
             self.sim.cues.wall_missed();
         } else {
@@ -49,6 +51,8 @@ impl BattleRunner {
         m.class = missile::CLASS_DEBRIS;
         m.ttl = missile::DEBRIS_TTL;
         m.sub_steps = 1;
+        // `00490000.c:1337` `range + 1000`: the debris never falls short, which would set `engaged` (`:1265`) [V]
+        m.range_ticks += 1000;
         m.dx = 0;
         m.dy = 0;
         // `m[+0x0A] -= 0x10; m[+0x0C] -= 0x10;` — the last two statements of
@@ -202,7 +206,8 @@ impl BattleRunner {
         });
         match found {
             Some((cx, cy)) => self.fighters[i].target = (cx as u8, cy as u8),
-            None => self.sim.figures[self.fighters[i].sim].state = State::Idle,
+            // `00480000.c:1730`, `:1741` `state = 5` [V]
+            None => self.sim.figures[self.fighters[i].sim].state = State::Standing,
         }
     }
 }

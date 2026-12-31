@@ -35,6 +35,7 @@ fn man_with_an_enemy_beside_him(verb: Option<(Verb, (u8, u8))>) -> (BattleRunner
         None => r.order_unit(mine, PAST_IT.0, PAST_IT.1),
     }
     let man = r.members(mine)[0];
+    r.fighters[man].target = PAST_IT;
     let sim = r.fighters[man].sim;
     r.sim.figures[sim].state = State::AttackingWall(Resume::Idle);
     let enemy = r.members(foe)[0];

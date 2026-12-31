@@ -234,6 +234,8 @@ pub struct Ai {
     pub last_action: Vec<Action>,
     /// not-encoded: every `BattleUnit_Order` of this sweep, drained by the runner's pour.
     pub orders: Vec<(usize, i16, i16)>,
+    /// not-encoded: every unit charged this sweep, drained by the runner's `drop_charged_routes`.
+    pub charged: Vec<usize>,
 }
 
 impl Ai {
@@ -298,6 +300,7 @@ impl Ai {
             defence_post_owner: [0; 20],
             last_action: vec![Action::NoThink; MAX_UNITS + 1],
             orders: Vec::new(),
+            charged: Vec::new(),
         }
     }
 
