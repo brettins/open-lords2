@@ -158,7 +158,7 @@ fn a_loaded_game_paths_on_an_empty_cost_map_until_phase_seven() {
     assert_eq!(game.kingdom.campaign.move_cost, game.kingdom.campaign.map.cost_map(), "Turn_Tick phase 7");
 }
 
-/// C416. A battle in progress is settled first, as its report would.
+/// C416. A battle in progress is settled first. A run for panics and broken invariants; no one line fails it.
 #[test]
 fn every_original_save_plays_on_for_ten_turns() {
     let Some(dir) = l2_testkit::fixtures_dir() else { l2_testkit::skip!("no fixtures") };

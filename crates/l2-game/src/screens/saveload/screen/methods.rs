@@ -1,4 +1,5 @@
 use super::*;
+use crate::original_saves;
 use crate::screens::saveload::list::{Answer, Place, SaveList};
 use crate::input::{Event, Rect};
 use crate::press::Press;
@@ -159,7 +160,7 @@ impl SaveLoadScreen {
             .filter(|&i| i < self.entries.len())
     }
 
-    pub(super) fn select(&mut self, i: usize) {
+    pub(crate) fn select(&mut self, i: usize) {
         let Some(entry) = self.entries.get(i) else { return };
         self.selected = Some(i);
         self.name = begin_name(&entry.name);
@@ -271,8 +272,11 @@ impl SaveLoadScreen {
                         let chosen = ctx.game.chosen_gold;
                         // FUN_004976A1 `00490000.c:3149`: a load re-picks the campaign bed. [V]
                         let cues = ctx.game.music_cues.wrapping_add(1);
-                        // g_battleCounty is .bss and Save_Read 0x004ADFE6 does not read it [I].
-                        game.kingdom.campaign.battle_county = ctx.game.kingdom.campaign.battle_county;
+                        // [D] g_battleCounty 0x0056822C is save block 54 [V], and an original save brings it; ours holds
+                        // none, so the last game's stays.
+                        if !original_saves::is_original(&path) {
+                            game.kingdom.campaign.battle_county = ctx.game.kingdom.campaign.battle_county;
+                        }
                         // g_moveCost 0x004F4080 is .bss and in no Save_Write block: a load keeps the last game's [V].
                         game.kingdom.campaign.move_cost = ctx.game.kingdom.campaign.move_cost.clone();
                         let worlds = ctx.game.next_world();
@@ -326,8 +330,14 @@ impl SaveLoadScreen {
         }
     }
 
-    fn path_of(&mut self, name: &str) -> Option<std::path::PathBuf> {
-        self.picked.take().or_else(|| self.entries.iter().find(|e| e.name == name).map(|e| e.path.clone()))
+    pub(crate) fn path_of(&mut self, name: &str) -> Option<std::path::PathBuf> {
+        // C416: the clicked row while its name stands, since one of ours can be named `x.sav`; else the name typed,
+        // and `Path_AddExtension` (SaveLoad_Tick 0x004AD9F0) gives a bare name the original's `.sav`.
+        let row = self.selected.and_then(|i| self.entries.get(i)).filter(|e| e.name == name);
+        let find = |ok: &dyn Fn(&&Entry) -> bool| self.entries.iter().find(ok);
+        let bare = format!("{name}.sav");
+        let entry = row.or_else(|| find(&|e| e.name == name)).or_else(|| find(&|e| e.original && e.name == bare));
+        self.picked.take().or_else(|| entry.map(|e| e.path.clone()))
     }
 
     /// C263: the lobby's picker. The typed name's save goes to the room, not into this

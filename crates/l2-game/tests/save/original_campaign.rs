@@ -72,7 +72,6 @@ fn a_campaign_save_knows_its_campaign_and_its_graphs() {
     let history = &game.kingdom.history;
     assert_eq!(history.len(), save.i32_at(0x0055_3F30).unwrap() as usize);
     assert_eq!(history.len(), game.kingdom.turn_count as usize);
-    // The last turn recorded is the season the counties still show: `popLast` is the population it began with.
     let latest = history.latest().expect("a turn");
     for c in 1..=game.kingdom.county_count {
         assert!(latest[c - 1].population > 0, "county {c}");
@@ -154,5 +153,21 @@ fn a_save_that_cannot_be_read_is_refused_and_none_is_ever_removed() {
         assert!(matches!(read(&originals, path), Err(Error::Original { .. })), "{}", path.display());
         assert!(l2_game::saves::remove_path(path).is_err());
         assert!(path.exists());
+    }
+}
+
+/// Ablations: the `in_range` lines of `saved_campaign::resume`. `g_realms` `0x0057BF00`, ally `+0x81`.
+#[test]
+fn a_value_no_table_holds_is_refused() {
+    let exe = need!(l2_testkit::executable());
+    let good = need!(fixture_bytes("battle-before.sav"));
+    let layout = Layout::from_executable(&exe).expect("a table");
+    let realm = l2_formats::save::REALM_STRIDE as u32;
+    for (what, va) in [("ally", 0x0057_BF00 + realm + 0x81), ("battlefield", 0x0056_53F8), ("battle county", 0x0056_822C)] {
+        let mut bytes = good.clone();
+        bytes[layout.offset_of(va).expect("saved")] = 0xFF;
+        let save = Save::with_layout(layout.clone(), bytes).expect("a save");
+        let got = scenario::from_save(&save, Tables::DEFAULT).err();
+        assert!(matches!(got, Some(scenario::Error::Value { what: w, .. }) if w == what), "{what}: {got:?}");
     }
 }

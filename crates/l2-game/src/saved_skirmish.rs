@@ -67,6 +67,7 @@ pub fn resume(save: &Save, tables: Tables) -> Result<Option<Game>, Error> {
     let (field, castle) = ground(save, row, level, &game.kingdom.campaign.battle_markers)?;
     let (a, b) = (index(save, ARMY_A)?, index(save, ARMY_B)?);
     let (att, def) = (save.unit(a)?, save.unit(b)?);
+    // [D] C416: no such test in `Save_Read` (`0x004ADFE6`); an army of nobody's is a damaged file.
     if att.owner == 0 || def.owner == 0 {
         return Err(Error::Battle);
     }

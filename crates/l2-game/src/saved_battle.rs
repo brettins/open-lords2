@@ -14,13 +14,14 @@ use crate::game::Game;
 pub(crate) const BATTLE_PHASE: u32 = 0x0057_C8FC;
 pub(crate) const ARMY_A: u32 = 0x0056_8210;
 pub(crate) const ARMY_B: u32 = 0x0056_8218;
-const COUNTY: u32 = 0x0056_822C;
+/// `g_battleCounty`, block 54. [V]
+pub(crate) const COUNTY: u32 = 0x0056_822C;
 pub(crate) const IS_SIEGE: u32 = 0x0053_E8FC;
 const CASTLE_LEVEL: u32 = 0x0055_401C;
 pub(crate) const CHOICE_OWNER: u32 = 0x0055_33D0;
 const FIELD: u32 = 0x0054_40E0;
 const PLAYLIST: u32 = 0x0057_CAE0;
-const CURSOR: u32 = 0x0056_53F8;
+pub(crate) const CURSOR: u32 = 0x0056_53F8;
 const BUDGETS: u32 = 0x0055_3080;
 const MEN: u32 = 0x0055_4480;
 /// `DAT_0055CE70`, `DAT_005678A0`: the view's first column and row, stored by `Save_Write` and not touched by `Battle_EnterScreen` (`0x00477C89`). [V]
@@ -92,7 +93,7 @@ pub(crate) fn look_where_saved(save: &Save, live: &mut LiveBattle) -> Option<()>
     Some(())
 }
 
-/// `None` when a man with an owner (`+0x2C`) stands on (`+0x20`, `+0x22`) or walks to (`+0x24`, `+0x26`)
+/// [D] C416, not in `Save_Read` (`0x004ADFE6`): `None` when a man with an owner (`+0x2C`) stands on (`+0x20`, `+0x22`) or walks to (`+0x24`, `+0x26`)
 /// a cell outside the field: a damaged file.
 pub(crate) fn lay_over(save: &Save, runner: &mut BattleRunner) -> Option<usize> {
     let men = block(save, MEN, MEN_LEN);

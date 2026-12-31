@@ -5,13 +5,15 @@
 
 use l2_formats::save::Save;
 use l2_kingdom::diplomacy::{InboxSlot, INBOX_SLOTS};
+use l2_kingdom::county::MAX_COUNTIES;
+use l2_kingdom::field_playlist::PLAYLIST_LEN;
 use l2_kingdom::kingdom::{BattleMarkers, History, HistoryEntry};
 use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::tables::{HISTORY_COUNTIES, HISTORY_SEASONS};
 use l2_kingdom::victory::Ranking;
 
 use crate::game::Game;
-use crate::saved_battle::{saved_playlist, saved_selectors};
+use crate::saved_battle::{saved_playlist, saved_selectors, COUNTY, CURSOR};
 use crate::scenario::Error;
 use crate::victory::{GameType, Track, CAMPAIGN_LENGTH};
 
@@ -43,21 +45,32 @@ pub(crate) const RALLY_REQUEST: u32 = 0x0056_D89C;
 pub(crate) fn resume(save: &Save, game: &mut Game) -> Result<(), Error> {
     which_game(save, game)?;
     game.kingdom.history = history(save)?;
-    let in_play = game.kingdom.realms[1..].iter().filter(|r| r.in_play).count() as u8;
+    // [D] `Save_Read` (`0x004ADFE6`) tests nothing; a damaged file is refused here, before it indexes a table.
+    for realm in &game.kingdom.realms {
+        in_range("ally", realm.ally.into(), MAX_REALMS)?;
+        in_range("ally sought", realm.ally_candidate.into(), MAX_REALMS)?;
+    }
+    let ranked = |what, va| in_range(what, save.i32_at(va)?, MAX_REALMS);
     game.campaign.ranking = Ranking {
-        leader: save.i32_at(RANK_LEADER)? as u8,
-        trailer: save.i32_at(RANK_TRAILER)? as u8,
-        opponents_remaining: save.i32_at(OPPONENTS)? as u8,
-        realms_in_play: in_play,
+        leader: ranked("leader", RANK_LEADER)?,
+        trailer: ranked("trailer", RANK_TRAILER)?,
+        opponents_remaining: ranked("opponents", OPPONENTS)?,
+        realms_in_play: game.kingdom.realms[1..].iter().filter(|r| r.in_play).count() as u8,
     };
     letters(save, game)?;
     let campaign = &mut game.kingdom.campaign;
     campaign.battle_markers = markers(save)?;
     campaign.ai_rally = (save.i32_at(RALLY_REQUEST)? != 0, save.i32_at(RALLY_X)?, save.i32_at(RALLY_Y)?);
+    in_range("battlefield", save.i32_at(CURSOR)?, PLAYLIST_LEN)?;
+    campaign.battle_county = in_range("battle county", save.i32_at(COUNTY)?, MAX_COUNTIES)?;
     if let (Some(playlist), Some(pair)) = (saved_playlist(save, true), saved_selectors(save)) {
         (campaign.field_playlist, campaign.battle_selectors) = (playlist, pair);
     }
     Ok(())
+}
+
+fn in_range(what: &'static str, value: i32, len: usize) -> Result<u8, Error> {
+    u8::try_from(value).ok().filter(|&v| usize::from(v) < len).ok_or(Error::Value { what, value })
 }
 
 /// `Setup_ChooseCampaign` (`0x00433461`) and `Campaign_LoadEntry` (`00490000.c:4663`): track 1 is table B. `[V]`
@@ -88,21 +101,18 @@ fn history(save: &Save) -> Result<History, Error> {
     History::restore(entries, write as usize, head as usize, len as usize).ok_or(Error::Value { what: "history cursor", value: write })
 }
 
-/// Six realms of five 8-byte slots; `Diplo_AnswerInbox` drains them at AI step 1. `[V]`
+/// Six realms of five 8-byte slots; `Diplo_AnswerInbox` (`0x004A277D`) drains them at AI step 1. `[V]`
 fn letters(save: &Save, game: &mut Game) -> Result<(), Error> {
     let d = &mut game.kingdom.diplomacy;
     for (realm, slots) in d.inbox.iter_mut().enumerate() {
         for (slot, letter) in slots.iter_mut().enumerate() {
             let va = INBOX + ((realm * INBOX_SLOTS + slot) * 8) as u32;
-            let from = save.u8_at(va)?;
-            if from as usize >= MAX_REALMS {
-                return Err(Error::Value { what: "letter's sender", value: from.into() });
-            }
+            let from = in_range("letter's sender", save.u8_at(va)?.into(), MAX_REALMS)?;
             *letter =
                 InboxSlot { from, kind: save.u8_at(va + 1)?, county: save.u8_at(va + 2)?, gold: save.i32_at(va + 4)? };
         }
     }
-    (d.help_price, d.help_county) = (save.i32_at(HELP_PRICE)?, save.i32_at(HELP_COUNTY)? as u8);
+    (d.help_price, d.help_county) = (save.i32_at(HELP_PRICE)?, in_range("help county", save.i32_at(HELP_COUNTY)?, MAX_COUNTIES)?);
     Ok(())
 }
 

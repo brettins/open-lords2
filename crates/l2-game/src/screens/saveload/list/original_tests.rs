@@ -76,3 +76,35 @@ fn an_original_without_its_executable_says_what_it_needs() {
     assert_eq!(why.text(), "Cannot be loaded: needs Lords2.exe 1.03");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Ablations: `row` in `path_of`, and `bare` beside it.
+#[test]
+fn the_1996_box_opens_the_row_clicked_and_takes_a_bare_name() {
+    let (dir, _scope, mut game, assets) = world("clash");
+    saves::write("old.sav", &Game::new(1)).unwrap();
+    game.prefs.save_list = false;
+    let ctx = &Ctx { game: &mut game, assets: &assets };
+    let mut s = SaveLoadScreen::new(Mode::Load);
+    assert!(s.list(ctx).is_none());
+    let original = dir.join("install/OLD.SAV");
+    let i = s.entries.iter().position(|e| e.original).expect("listed");
+    s.select(i);
+    assert_eq!(s.path_of("old.sav"), Some(original.clone()));
+    s.select(1 - i.min(1));
+    assert_eq!(s.path_of("old"), Some(original));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `siege-sieging.sav` has a catapult's crew on one side and an oil pot's on the other. Ablations: `men_of_side` in
+/// `side_men` and in `fight`.
+#[test]
+fn the_counts_leave_out_engine_and_oil_pot_crews() {
+    let save: l2_formats::save::Save = l2_testkit::fixture!("siege-sieging.sav");
+    let mut game = crate::scenario::from_save(&save, l2_kingdom::tables::Tables::DEFAULT).expect("loads");
+    assert_eq!(crate::screens::battlefield::side_men(game.battle.as_ref().unwrap()), (43, 149));
+    let assets = Assets::placeholder();
+    let known = Known::of(&Ctx { game: &mut game, assets: &assets }, &assets.palette);
+    let mut men: Vec<u32> = known.fight.expect("a battle").sides.iter().map(|s| s.men).collect();
+    men.sort();
+    assert_eq!(men, [43, 149]);
+}

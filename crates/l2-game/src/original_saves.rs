@@ -1,7 +1,7 @@
 //! C416, `[D]` ours: the original's own saves in our load list, read in place and never written.
 //!
 //! `Menu_LoadGame` (`0x00433E93`) lists `*.sav` in the game's folder (`Files_Enumerate(0x4d5720, 0)`), and
-//! `*.sva` or `*.svb` in a network game, which are not listed here. `[V]`
+//! `*.sva` or `*.svb` in a network game, we list neither. `[V]`
 
 use std::path::{Path, PathBuf};
 
@@ -35,7 +35,7 @@ impl Originals {
         Some(Originals { dir, layout })
     }
 
-    /// Named with the extension, so that `lastturn.sav` and our `lastturn` are two names.
+    /// [D] `Files_Enumerate` drops the extension; kept here, so that `lastturn.sav` and our `lastturn` are two names.
     pub fn list(&self) -> Vec<Entry> {
         let Ok(files) = std::fs::read_dir(&self.dir) else { return Vec::new() };
         let entry = |f: std::fs::DirEntry| {
