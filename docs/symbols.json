@@ -704,7 +704,7 @@
       "section": "platform",
       "confidence": "verified",
       "signature": "int App_Draw(void)",
-      "comment": "The whole of the per-frame draw, and it is three lines: Battle_Frame, then a latch set once g_appPhase is past 8. Battle_Frame is misnamed for what it now carries - App_IdleFrame reaches every screen through it."
+      "comment": "The whole of the per-frame draw, and it is three lines: Battle_Frame, then DAT_005C9274 = 1 if g_appPhase is past 8, which nothing sets it to. Battle_Frame is misnamed for what it now carries - App_IdleFrame reaches every screen through it."
     },
     {
       "addr": "0x0040E8BB",
@@ -11205,7 +11205,7 @@
       "name": "Overview_DrawRows",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Paints param_2 rows of the battle overview panel starting at row param_1, two pixels a cell, from (DAT_004E5D68, _DAT_004E5D60 + 2*row) - the origin Overview_SetSheets stored. Per cell, on flags = cell[+2] and occupant = cell[+5], and only when g_mapRedraw or flags & 3: an empty cell draws frame cell[+3] of the first tile sheet (flags & 0x1C == 0) or of the second (== 4), or the sprite sheet's frame 0 when flags & 2 is set - the erase tile; an occupied cell draws the sprite sheet's frame g_realms[g_battleMen[occupant].owner].shieldIndex, or frame 6 when that owner is 6, and nothing at all when it is 0. It draws NO viewport rectangle. One branch is dead in a battle: column 0 draws frame 0 when g_appPhase == 3, and g_appPhase is past 8 long before a battle. docs/decisions.md C192."
+      "comment": "Paints param_2 rows of the battle overview panel starting at row param_1, two pixels a cell, from (DAT_004E5D68, _DAT_004E5D60 + 2*row) - the origin Overview_SetSheets stored. Per cell, on flags = cell[+2] and occupant = cell[+5], and only when g_mapRedraw or flags & 3: an empty cell draws frame cell[+3] of the first tile sheet (flags & 0x1C == 0) or of the second (== 4), or the sprite sheet's frame 0, a red and white chequer, when flags & 2 is set, and clears that flag: the terrain painter 0x004BCBDC sets it on the edge cells of the viewport, so this is the camera's outline; an occupied cell draws the sprite sheet's frame g_realms[g_battleMen[occupant].owner].shieldIndex, or frame 6 when that owner is 6, and nothing at all when it is 0. In column 0 an empty cell draws the sprite sheet's frame 0 instead of ground while g_appPhase == 3 (cmp at 0x004BC78E), which is every battle and not the skirmish setup page. docs/decisions.md C192."
     },
     {
       "addr": "0x004BD355",
@@ -13130,8 +13130,8 @@
       "addr": "0x0052AF94",
       "name": "g_appPhase",
       "section": "platform",
-      "confidence": "inferred",
-      "comment": "How far the program has got: 0 while App_WinMain is still setting up, 1 once App_InitWindow has returned, 3 by the time Escape means the quit menu, and past 8 by the time App_Draw sets its own latch. INFERRED as a monotonic phase from the two writes and the four comparisons; the values between are not accounted for and nothing in the binary names them."
+      "confidence": "verified",
+      "comment": "[V] Which part of the program is up: 0 while App_WinMain sets up, 1 once App_InitWindow has returned, 2 the title, setup and skirmish pages (first at 0x00497BB7, after the opening films), 3 a game or skirmish battle in play. The .text section writes it 14 times, each an immediate 0 to 3 (3 at 0x00432A94, 0x0043D63A, 0x00441974, 0x00441AC9), so every comparison with a value above 3 fails."
     },
     {
       "addr": "0x0052AF98",
@@ -13999,7 +13999,7 @@
       "name": "g_battleTrackSiege",
       "section": "sound",
       "confidence": "verified",
-      "comment": "The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair."
+      "comment": "The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair. Save block 196."
     },
     {
       "addr": "0x00553550",
@@ -14041,7 +14041,7 @@
       "name": "g_battleTrackField",
       "section": "sound",
       "confidence": "verified",
-      "comment": "The 0/1 toggle picking battle1 or battle2 for a field battle. Stepped before use, so the first battle of a session gets battle2."
+      "comment": "The 0/1 toggle picking battle1 or battle2 for a field battle. Stepped before use, so the first battle of a session gets battle2. Save block 195."
     },
     {
       "addr": "0x00553D50",

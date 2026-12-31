@@ -12,6 +12,9 @@ impl Director {
         self.worlds = game.worlds;
         // `Sound_LoadBank`: `FUN_004976A1` `00490000.c:3143`, `:3146`; `Game_NewGame` `:3389`. [V] #445
         audio.free_slots();
+        if game.battle_music_loaded {
+            audio.load_battle_music(game.battle_music, game.battle.is_some());
+        }
         self.terrain.clear();
         self.tiles.clear();
         self.weapons.clear();

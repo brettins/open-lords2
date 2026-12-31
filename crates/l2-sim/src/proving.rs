@@ -87,7 +87,7 @@ pub fn field() -> Battlefield {
 
 /// The pot stands at `0x00554200` entry 0: `Deploy_SlotForUnitSiege` (`0x004816F9`).
 pub fn deploy() -> BattleRunner {
-    BattleRunner::deploy_prepared(
+    let mut r = BattleRunner::deploy_prepared(
         field(),
         SEED,
         Muster { troops: &BESIEGER, owner: 1, human: true, mercenaries: None },
@@ -96,7 +96,10 @@ pub fn deploy() -> BattleRunner {
         None,
         Default::default(),
         |r| r.ai_field.wall_slot[1][0] = (POT_AT.0 as i16, POT_AT.1 as i16),
-    )
+    );
+    let catapult = r.fighters.iter().position(|f| f.troop == Troop::Catapults).expect("deployed above");
+    r.bombard(catapult, ARCHER_AT);
+    r
 }
 
 pub fn unit_of(r: &BattleRunner, side: Side, troop: Troop) -> usize {

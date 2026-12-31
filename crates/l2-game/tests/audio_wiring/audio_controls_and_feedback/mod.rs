@@ -7,6 +7,7 @@ mod mercenary_offer_voice;
 mod garrison_march;
 mod march_stop;
 mod world_replaced;
+mod battle_music;
 
 use super::*;
 use l2_game::audio::{self, Audio};

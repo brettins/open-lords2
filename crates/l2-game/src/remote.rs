@@ -128,6 +128,7 @@ impl App {
         let mut k = if self.game.prefs.sharp_text { canvas.enable_sharp(); l2_view::sharp::SCALE } else { 1 };
         let App { game, assets, machine, .. } = self;
         machine.draw(&Ctx { game, assets }, &mut canvas);
+        super::perf_box::over(self.frame_log.perf.as_ref(), &self.machine, &self.assets, &mut canvas);
         if k == 1 && canvas.has_fine() {
             k = l2_view::fine::FINE;
         }

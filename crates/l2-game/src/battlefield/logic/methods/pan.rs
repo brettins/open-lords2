@@ -1,5 +1,5 @@
 //! #169, C307 `[D]` ours: the view's outline on the overview, and a left press held on it
-//! moving the view. `Overview_DrawRows` 0x004BC51A draws no outline (C192) and
+//! moving the view. `Overview_DrawRows` 0x004BC51A outlines it in chequer instead (C192), and
 //! `BattleMap_Click` 0x00432443 answers one press, never a held button `[V]`.
 
 use super::super::*;
@@ -7,12 +7,18 @@ use l2_sim::terrain::DIM;
 use l2_view::scene::Camera;
 use crate::input::Rect;
 
-/// The overview's pixels over the cells `cam` draws, a part-column counted, cut to the field.
-pub fn view_box(cam: Camera) -> Rect {
+/// The first and last column and row of the cells `cam` draws, a part-column counted, cut to the field.
+pub fn view_cells(cam: Camera) -> ((i32, i32), (i32, i32)) {
     let (w, last) = (cam.wide, DIM as i32 - 1);
     let (cx, cy) = (cam.x as i32, cam.y as i32);
-    let (x0, x1) = ((cx + w.first()).clamp(0, last), (cx + w.last()).clamp(0, last));
-    let (y0, y1) = ((cy + w.first_row()).clamp(0, last), (cy + w.last_drawn_row()).clamp(0, last));
+    let x = ((cx + w.first()).clamp(0, last), (cx + w.last()).clamp(0, last));
+    let y = ((cy + w.first_row()).clamp(0, last), (cy + w.last_drawn_row()).clamp(0, last));
+    (x, y)
+}
+
+/// The overview's pixels over [`view_cells`].
+pub fn view_box(cam: Camera) -> Rect {
+    let ((x0, x1), (y0, y1)) = view_cells(cam);
     Rect::new(OVERVIEW.x + x0 * 2, OVERVIEW.y + y0 * 2, (x1 - x0 + 1) * 2, (y1 - y0 + 1) * 2)
 }
 
