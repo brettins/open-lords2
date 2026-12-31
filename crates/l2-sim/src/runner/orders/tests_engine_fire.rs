@@ -128,3 +128,18 @@ fn a_save_without_an_aim_block_aims_at_the_units_destination() {
     let back = BattleRunner::decode(&mut Reader::new(&bytes(&r))).expect("an old save");
     assert_eq!(back.units.get(unit).aim, (31, 22));
 }
+
+/// `BattleMan_Step(1)` returns on the landing frame (`00480000.c:1880`, `:6404`) `[V]`. Ablation: `bombarding` out of the
+/// landing test in `step_one`.
+#[test]
+fn a_catapult_that_was_moving_decides_the_frame_after_it_lands() {
+    let (mut r, me, _) = catapult();
+    let sim = r.fighters[me].sim;
+    r.fighters[me].progress.begin_crossing();
+    while !r.fighters[me].progress.free {
+        r.step_one(me);
+    }
+    assert_eq!((r.fighters[me].tg2, r.sim.figures[sim].reload_counter), ((0, 0), 0));
+    r.step_one(me);
+    assert_eq!(r.sim.figures[sim].reload_counter, 1);
+}

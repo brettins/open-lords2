@@ -1,0 +1,10 @@
+{ "reviewed": "5ff1019df59d5a3d0ab45782656f660d3e938b89",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/castle/tables_part.rs", "line": 124, "address": "0x00497A34", "verdict": "departure", "note": "[D] C383: 0 is what the title screen leaves in DAT_0056D590; a skirmish row left standing is not carried over" },
+    { "file": "crates/l2-sim/src/castle/tables_part.rs", "line": 137, "address": "0x0047C4BA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/simulation/deploy_part.rs", "line": 141, "address": "0x0047C4BA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 199, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 265, "address": "0x004843BC", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 459, "address": "0x00489B8D", "verdict": "departure", "note": "[I] ours, C384: Modern's own reform; the +0x13 test it borrows reads as the original's" }
+  ] }
