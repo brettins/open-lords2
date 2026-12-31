@@ -30,6 +30,7 @@ mod sheets;
 
 mod icon_plates;
 mod plates;
+mod outline;
 mod panel;
 mod entities;
 mod ui;

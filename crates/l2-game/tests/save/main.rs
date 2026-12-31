@@ -15,6 +15,7 @@ mod original_skirmish;
 
 
 mod older_prefix;
+mod music;
 mod older_world;
 mod view;
 mod garrison_link;

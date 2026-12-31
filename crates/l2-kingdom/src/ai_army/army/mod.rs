@@ -10,7 +10,6 @@ use super::*;
 pub struct ArmyReport {
     pub garrisons_raised: Vec<usize>,
     pub frontier_raised: Vec<usize>,
-    pub evacuations: Vec<Evacuation>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]

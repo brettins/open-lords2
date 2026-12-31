@@ -418,15 +418,19 @@ fn a_lord_builds_only_where_the_county_is_big_enough_and_has_no_castle() {
     assert_eq!(counties[1].castle_degraded, 1, "the work is under way");
 }
 
+/// `00490000.c:6591-6592` tests realm `+0x4D`, which no order moves. Ablation: `in_progress` counted from the counties.
 #[test]
-fn the_concurrency_limit_is_tested_before_the_pass_and_not_during_it() {
+fn the_concurrency_limit_is_the_count_the_last_season_left() {
     let (mut counties, mut realms) = castle_realm(4, 100_000);
     assert_eq!(T.ai_personality(4).unwrap().castle_concurrent, 1);
     let started = build_castles(T, &mut counties, 3, &mut realms, 2, l2_net::Quirks::FAITHFUL);
     assert_eq!(started, vec![1, 2, 3], "one at a time, three at once");
+    assert_eq!(realms[2].castles_building, 0);
 
+    let (mut counties, mut realms) = castle_realm(4, 100_000);
+    realms[2].castles_building = 1;
     let started = build_castles(T, &mut counties, 3, &mut realms, 2, l2_net::Quirks::FAITHFUL);
-    assert!(started.is_empty());
+    assert!(started.is_empty(), "his last castle was finished this season");
 }
 
 #[test]

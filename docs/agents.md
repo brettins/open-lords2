@@ -208,7 +208,8 @@ pass. It squashes, like every merge on `main`, and names the head it checked:
 `gh api -X PUT repos/brettins/open-lords2/pulls/<N>/merge -f merge_method=squash -f sha=<head>`.
 A push that clears the approval needs a new one. A comment, a passing check or another session's
 word is not an approval. If GitHub refuses, report what it said and stop. A branch that another
-open PR is based on is not deleted.
+open PR is based on is not deleted. After the merge comes *Closing out*, whose last step removes
+the worktree, its build and the local branch.
 
 Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
 other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
@@ -308,7 +309,8 @@ before and after pictures. The steps are the `close-out` skill
 the merge: from the project manager, or from the PR's state when it is next woken. It does not
 wait to be asked and does not hand it on. A session is done when its PR is merged and its note
 is posted with the issue closed or In review (step 5), or Todo (step 6), or the PR carries its
-`No QA needed` line. Another session closes out a PR only when the author session no longer exists (archived,
+`No QA needed` line, and its worktree, build and local branch are gone (step 7).
+Another session closes out a PR only when the author session no longer exists (archived,
 or gone from the session list), and says so on the note's **Tested on:** line. One separate
 session closed out 14 merges of 2026-12-10/11 and had to rediscover each fix (#261).
 
@@ -385,13 +387,17 @@ maintainer's own play:
    displays, a private pipewire and a recording that had filled `/tmp` with 29 GB were still
    running from earlier close-outs (#329).
 
+   Then, for every merged PR, `bash tools/run/retire.sh <PR>` in each worktree of yours it used
+   (close-out skill section 9).
+
 Show one note of a new shape to the maintainer before posting many. Thirty went up in a shape
 he had not seen, and all thirty were rewritten.
 
 A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
 `node tools/pm/close-out.js` lists merged PRs that have neither a note nor that line, and
 exits 1 while any is left. It is the project manager's check for PRs nobody closed out, not a
-queue for one session. A PR that changes nothing under `crates/*/src/` needs neither.
+queue for one session. A PR that changes nothing under `crates/*/src/` needs neither, and still
+ends with step 7.
 
 Status moves one way, with two moves back to `Todo`: a PR closed unmerged (*Issue status*),
 and `Fix not confirmed` (step 6). PR events set `In progress`;

@@ -29,6 +29,8 @@ mod horse_tests;
 #[cfg(test)]
 mod ordered_target_tests;
 #[cfg(test)]
+mod split_order_tests;
+#[cfg(test)]
 mod dead_archer_tests;
 #[cfg(test)]
 mod box_wrap_tests;
@@ -36,6 +38,7 @@ mod fighter;
 mod save;
 pub use save::{end_of, end_tag};
 mod modern;
+mod modern_engines;
 mod modern_flag;
 mod modern_save;
 pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};

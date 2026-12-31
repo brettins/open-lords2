@@ -79,3 +79,20 @@ fn ones_own_transport_is_walked_over() {
     assert!(k.campaign.units.get(tr).is_some());
     assert_eq!(k.campaign.units.get(a).unwrap().tile(), (6, 10));
 }
+
+/// :4267-4280 tests kinds 1 and 2 alike and `Army_Combine` (`0x004AA181`) has no kind test: two mobs join. C397.
+/// Ablation: `is_combatant` in `combine`.
+#[test]
+fn two_mobs_of_angry_peasants_join_when_they_meet() {
+    let mut k = kingdom();
+    let a = army(&mut k, 0, 5, 10);
+    let b = army(&mut k, 0, 6, 10);
+    for id in [a, b] {
+        k.campaign.units.get_mut(id).unwrap().kind = UnitKind::PeasantMob;
+    }
+    let t = march(&mut k, a);
+    assert_eq!(t.contacts, vec![Contact::Merged { mover: a, into: a }]);
+    assert!(k.campaign.units.get(b).is_none());
+    let m = k.campaign.units.get(a).unwrap();
+    assert_eq!((m.men, m.troops[0], m.tile()), (200, 200, (6, 10)));
+}

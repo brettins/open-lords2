@@ -12,12 +12,14 @@ impl BattleRunner {
         }
     }
 
-    /// `Order_ChargeNearest` (`0x0048C8AF`): `onRoute = 0; barred = 0` for each man (`00480000.c:5111-5112`) [V]
+    /// `Order_ChargeNearest` (`0x0048C8AF`): `onRoute = 0; barred = 0` for each man (`00480000.c:5111-5112`), and
+    /// `state = 8` over a blocked man's state 1 ends his wait (`:5110`) [V]
     pub(crate) fn drop_charged_routes(&mut self) {
         for unit in std::mem::take(&mut self.ai.charged) {
             for m in self.members(unit) {
                 self.fighters[m].drop_route();
                 self.fighters[m].barred = 0;
+                self.fighters[m].delay = 0;
             }
         }
     }

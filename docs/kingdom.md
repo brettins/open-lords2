@@ -240,15 +240,15 @@ this array's `+0x05` without naming the array.
 | `+0x2B` | u8 | rank | [V] | 1 … 5 from `Score_RankRealms`. |
 | `+0x2C` | u8 | armyCount | [V] | rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. |
 242: | `+0x4C` | u8 | castleCount | [V] | the realm's counties holding a **finished** castle, rebuilt by `Castle_BuildTick` every season. The sixth score input and the heaviest weighted, ×50. §8.3. |
-| `+0x4D` | u8 | castlesBuilding | [V] | its twin, from the same loop: counties with `castleDegraded != 0`. The AI's castle-concurrency limit. §8.2. |
+| `+0x4D` | u8 | castlesBuilding | [V] | its twin, from the same loop: counties with `castleDegraded != 0` before the season's work, so a castle finished that season still counts. The AI's castle-concurrency limit. §8.2. |
 | `+0x50` | i32 | score | [V] | recomputed every turn. §8.3. |
 | `+0x54` | i32 | totalMen | [V] | over the realm's armies, rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. Score input ÷5. |
-| `+0x58` | i32 | meanHealth | [V] | mean health meter over the realm's counties. Score input ×2. |
+| `+0x58` | u8 | meanHealth | [V] | mean health meter over the realm's counties, summed in this one byte before the divide (`bugs.md` B347). Score input ×2. |
 | `+0x60` | i32 | shareOfMapPct | [V] | `PctOf(ownedCounties, g_countyCount)`. Score input ×10 — the heaviest identified term. |
 | `+0xFC` | i32 | wages | [V] | this season's army bill. §7.4. |
 | `+0x118` | i32 | **gold** | [V] | the treasury. |
 | `+0x120` `+0x128` `+0x130` | i32 | iron, stone, wood | [V] | the realm-wide stockpiles `Industry_Produce` credits. `L2.eng` group 70 is *"Gold, Arms, Iron, Stone, Wood"*. |
-| `+0x124` `+0x12C` `+0x134` | i32 | iron, stone, wood at the start of the season | [D] | snapshotted by the industry driver before the four passes run. |
+| `+0x124` `+0x12C` `+0x134` | i32 | iron, stone, wood before the industry passes | [V] | `Realm_SnapshotLedger` writes them, then `Industry_ProduceAll` overwrites them before the four passes run; `Industry_ResourceLimit` divides the iron and wood copies, not the live stock, among the smithies (C370). |
 | `+0x140 + t*4` | i32×6 | weapons | [V] | one counter per weapon type. |
 | `+0x158` | u8 | bankruptStage | [V] | 0 … 5, the escalation in `Wages_PayAll`. **Wraps to 0 after the mutiny, not saturating.** §7.4. |
 
@@ -2921,10 +2921,8 @@ Three of the six could not be written before and now can:
 2864: * **the four industries** needed the owning **realm**, so `County_RefreshEstimates` is not a
   one-county function at all, and needed `Industry_WeaponShares` (`0x0044F15B`), the two
   summed-cost denominators §7.4 left as `[D]`;
-* **the castle** is still the one inferred piece: `Castle_BuildEstimate`'s ceiling is 0
-  until the build's six delivery words say the materials have arrived, and this tree debits
-  2869: them up front (§7.5), so the gate is permanently open and the ceiling is the work
-  outstanding. **[I]** on the model, not on the arithmetic.
+* **the castle**: `Castle_BuildEstimate`'s ceiling follows the materials delivered. `Castle_Order` takes what the
+  realm has and records the rest as owed (`+0x1D0`, `+0x1D4`), which a computer lord then buys (C397). **[V]**
 
 And one thing that would have made the wiring a **silent no-op**, not a wrong number:
 `Field_ReclaimTick` spends `labour[2]` as a budget (§7.2) and this tree advanced every

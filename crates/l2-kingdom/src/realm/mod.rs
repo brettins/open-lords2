@@ -261,6 +261,10 @@ pub struct Realm {
     /// "written by a season pass" and "derived when scoring" is behaviour rather
     /// than style.
     pub score_inputs: [i32; 6],
+    /// `+0x4D` — the realm's counties with castle work, as `Castle_BuildTick` (`0x004508DE`) counted them
+    /// before the season's work (`00450000.c:291,308`). `AI_BuildCastles` (`0x0049EDC7`) reads it. `[V]`
+    /// not-encoded: by `Realm`'s codec; the kingdom's last section, `castles_building`, carries it
+    pub castles_building: u8,
 
     // --- diplomacy: `docs/diplomacy.md` §1.2 -------------------------------
     /// `+0x1C` — an alliance offer to a human is outstanding. Cleared at the

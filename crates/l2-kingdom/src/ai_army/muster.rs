@@ -77,33 +77,26 @@ pub fn garrison_levy_share(gap: i32, population: i32) -> Option<i32> {
 }
 
 
-/// The men standing in a county that belong to `realm`, or that do not belong
-/// to `realm` or its ally — `FUN_0049F850` and `FUN_0049F73F`.
-///
-/// `[D]`
-pub fn men_in_county(units: &Units, realms: &[Realm; MAX_REALMS], county: u8, realm: u8, hostile: bool) -> i32 {
+/// `FUN_0049F73F` (`0x0049F73F`): the men in a county who are neither `realm`'s nor its ally's. `[V]`
+pub fn hostile_men_in_county(units: &Units, realms: &[Realm; MAX_REALMS], county: u8, realm: u8) -> i32 {
     let ally = realms.get(realm as usize).map_or(0, |r| r.ally);
-    let mut men = 0;
-    for (_, u) in units.iter() {
-        if u.kind != UnitKind::Army || u.owner == 0 || u.county != county {
-            continue;
-        }
-        let theirs = u.owner != realm && u.owner != ally;
-        if theirs == hostile {
-            men += u.men;
-        }
-    }
-    men
+    men_in_county(units, county, |owner| owner != realm && owner != ally)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Evacuation {
-    pub from: u8,
-    pub to: u8,
-    pub grain: i32,
-    pub herd: i32,
+/// `FUN_0049F850` (`0x0049F850`, `00490000.c:6785-6788`): `realm`'s own men; an ally's are not counted. `[V]` C397.
+pub fn own_men_in_county(units: &Units, county: u8, realm: u8) -> i32 {
+    men_in_county(units, county, |owner| owner == realm)
 }
 
+fn men_in_county(units: &Units, county: u8, counts: impl Fn(u8) -> bool) -> i32 {
+    units
+        .iter()
+        .filter(|(_, u)| u.kind == UnitKind::Army && u.owner != 0 && u.county == county && counts(u.owner))
+        .map(|(_, u)| u.men)
+        .sum()
+}
+
+/// `FUN_0049F431`'s guard on the supply cart (`00490000.c:6726`). `[V]`
 pub fn worth_evacuating(county: &County) -> bool {
     county.grain > 10 || county.herd > 5
 }
