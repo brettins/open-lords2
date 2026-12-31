@@ -211,10 +211,65 @@ impl Quirk {
                 | Quirk::AiRallyOutlivesBattle
         )
     }
+
+    /// [D] C444: changes how the original plays or its balance, so it stays off until a player ticks it or
+    /// takes Enhanced. Every other switch is a plain bug, fixed for everyone unless the player keeps it.
+    pub const fn changes_play(self) -> bool {
+        matches!(
+            self,
+            Quirk::HarvestIgnoresLabourCap
+                | Quirk::EventDeckParityLocksOutEvenCounties
+                | Quirk::FoundWeaponFollowsCountyId
+                | Quirk::EmpireTaxHappinessWraps
+                | Quirk::AnyAleFillsATinyVillage
+                | Quirk::AiUnrestDeadBand
+                | Quirk::MercenaryBandOvershoots
+                | Quirk::SplitShortfallGoesUneaten
+                | Quirk::UpgradeForgivesUnpaidCastle
+                | Quirk::MergeFreesMercenaryBand
+                | Quirk::BesiegedCastleTakesArmies
+        )
+    }
 }
 
 impl Quirks {
     pub const FAITHFUL: Quirks = Quirks { bits: 0 };
+
+    /// [D] C444: every plain bug fixed, and nothing that changes how the original plays: what a new player gets.
+    pub const PLAIN: Quirks = {
+        let mut m = 0u64;
+        let mut i = 0;
+        while i < Quirk::ALL.len() {
+            if !Quirk::ALL[i].changes_play() {
+                m |= 1u64 << (Quirk::ALL[i] as u32);
+            }
+            i += 1;
+        }
+        Quirks { bits: m }
+    };
+
+    /// [D] C444: the saved word says which plain bugs are kept.
+    const SAYS_KEPT: u64 = 1 << 63;
+    /// [D] C444: every plain bug is kept, the ones a later build learns to fix too.
+    const KEEPS_ALL: u64 = 1 << 62;
+    /// The plain bugs a player can keep in every game; [`Quirk::fixed_online`]'s are not theirs in a network game.
+    const KEEPABLE: u64 = Quirks::PLAIN.bits & !Quirks::ONLINE;
+
+    /// [D] C444: a plain bug is written the other way round, 1 for kept, so one this build fixes and the
+    /// save's build did not reads as fixed.
+    pub(crate) const fn to_wire(self) -> u64 {
+        let all = if self.bits & Quirks::KEEPABLE == 0 { Quirks::KEEPS_ALL } else { 0 };
+        (self.bits ^ Quirks::PLAIN.bits) | Quirks::SAYS_KEPT | all
+    }
+
+    /// [D] C444: a word without [`Quirks::SAYS_KEPT`] is from before the plain bugs were fixed for everyone, and gets them.
+    pub(crate) const fn from_wire(wire: u64) -> Quirks {
+        if wire & Quirks::SAYS_KEPT == 0 {
+            return Quirks::from_bits(wire | Quirks::PLAIN.bits);
+        }
+        let bits = wire ^ Quirks::PLAIN.bits;
+        Quirks::from_bits(if wire & Quirks::KEEPS_ALL == 0 { bits } else { bits & !Quirks::KEEPABLE })
+    }
 
     pub const FIXED: Quirks = Quirks { bits: Quirks::MASK };
 

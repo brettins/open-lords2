@@ -157,6 +157,18 @@ impl Quirks {
         }
     }
 
+    /// [D] C444: `l2_net::Quirk::changes_play` for this half.
+    pub fn changes_play(field: &str) -> bool {
+        field == "even_game_speed"
+    }
+
+    /// [D] C444: `l2_net::Quirks::PLAIN` for this half.
+    pub fn plain() -> Quirks {
+        let mut q = Quirks::default();
+        PRESENTATION.iter().filter(|(f, _, _)| !Quirks::changes_play(f)).for_each(|(f, _, _)| q.set_fixed(f, true));
+        q
+    }
+
     /// How many presentation defects are reproduced, of how many there are.
     pub fn tally(&self) -> (usize, usize) {
         let fixed = PRESENTATION.iter().filter(|(f, _, _)| self.is_fixed(f)).count();

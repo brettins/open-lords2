@@ -77,7 +77,7 @@ fn drop_and_rejoin() {
     let back = seats.last().unwrap();
     assert_eq!(back.game.player, realm, "back on its own realm");
     // #300. Ablation: `own_fixes` in `link::rejoined`.
-    assert_eq!(back.game.net.own_fixes, Some(l2_kingdom::Quirks::FAITHFUL), "its own fixes wait for the session's end");
+    assert_eq!(back.game.net.own_fixes, Some(l2_kingdom::Quirks::PLAIN), "its own fixes wait for the session's end");
     let mut seen = Machine::new(ScreenId::Campaign);
     for _ in 0..60 {
         kit::run(&mut seats, &assets, 1);

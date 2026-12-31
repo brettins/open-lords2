@@ -88,6 +88,8 @@ const KEYS: &[(&str, &str)] = &[
 const CONTROLS_KEY: &str = "BattleControls";
 /// [D] ours, C315: `docs/bugs.md` entries, comma separated.
 const FIXES_KEY: &str = "Fixes";
+/// [D] ours, C444: `fixes::kept`.
+const KEPT_BUGS_KEY: &str = "KeptBugs";
 /// [D] ours, C315, #404: the card the rows read as when saved, or `Custom`.
 const EXPERIENCE_KEY: &str = "Experience";
 /// [D] ours, C315, #437: `Enhanced` when the fix list was Enhanced's when saved, whatever the card, or `Custom`.
@@ -269,6 +271,7 @@ pub fn encode(p: &Prefs) -> String {
     }
     out.push_str(&format!("{CONTROLS_KEY}={}\t; ours, C272\n", p.battle_controls.name()));
     out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
+    out.push_str(&format!("{KEPT_BUGS_KEY}={}\t; ours, C444\n", crate::game::fixes::kept(p)));
     let card = crate::game::Experience::of(p).map_or("Custom", |e| e.name());
     out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
     let from = if crate::game::fixes_are_enhanced(p) { "Enhanced" } else { "Custom" };
@@ -290,11 +293,13 @@ fn before_comment(value: &str) -> &str {
 /// `Options_SetDefaults` then the file over it, then `Options_Validate`:
 /// a wrong or missing `Magic` keeps the defaults whole.
 pub fn decode(text: &str) -> Prefs {
-    // C315: a file from before the question is an install already set up, and is not asked.
-    let mut p = Prefs { experience_asked: true, ..Prefs::default() };
+    // C444: a file from before the question, `ExperienceAsked` absent, is asked once.
+    // The fixes start from none: `Fixes=` lists them, and `carry_forward` compares that list.
+    let mut p = Prefs { fixes: l2_net::Quirks::FAITHFUL, screen_fixes: crate::game::Quirks::default(), ..Prefs::default() };
     let mut magic = None;
     let mut card = crate::game::Written::Absent;
     let mut fixes_from = None;
+    let mut kept_bugs = None;
     let mut save_list = false;
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
@@ -309,6 +314,10 @@ pub fn decode(text: &str) -> Prefs {
         }
         if key == FIXES_KEY {
             crate::game::fixes::read(&mut p, before_comment(value));
+            continue;
+        }
+        if key == KEPT_BUGS_KEY {
+            kept_bugs = Some(before_comment(value));
             continue;
         }
         if key == EXPERIENCE_KEY {
@@ -337,6 +346,7 @@ pub fn decode(text: &str) -> Prefs {
         p.save_list = card != crate::game::Written::Card(crate::game::Experience::Classic);
     }
     crate::game::carry_forward(&mut p, card, fixes_from);
+    crate::game::fixes::fix_plain(&mut p, kept_bugs);
     if magic == Some(MAGIC) { p } else { Prefs::default() }
 }
 

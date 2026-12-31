@@ -4,37 +4,16 @@
 use super::{fixes, BattleControls, Prefs, Quirks};
 use l2_net::Quirk;
 
-/// C315, the maintainer's list on #133, B340 (#531), and B341 to B344 (C355 to C357): what Enhanced fixes. Kept: B1, B17 and B280 (B280 is `even_game_speed`).
-const FIXED: [Quirk; 19] = [
+/// C315, the maintainer's list on #133: what Enhanced changes in how the original plays, on top of C444's plain fixes.
+/// Kept: B1, B17, B276, B280 and B309 (B280 is `even_game_speed`).
+const ENHANCED: [Quirk; 7] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,
-    Quirk::LostFieldCutsCropAgain,
-    Quirk::UnsownFieldLooksSown,
     Quirk::EventDeckParityLocksOutEvenCounties,
     Quirk::FoundWeaponFollowsCountyId,
     Quirk::EmpireTaxHappinessWraps,
-    Quirk::InflowListHasNoBreak,
-    Quirk::ExtinctCountyRecordsNegativeDeaths,
-    Quirk::FullHealthBandsGood,
     Quirk::UpgradeForgivesUnpaidCastle,
     Quirk::MercenaryBandOvershoots,
-    Quirk::DeadArcherKeepsShooting,
-    Quirk::EmptyGameIsWonBySlotZero,
-    Quirk::DeadHumanCanStillWin,
-    Quirk::MutualDestructionIsAWin,
-    Quirk::EnginesCannotBeReached,
-    Quirk::SplitGarrisonIsNotCounted,
-    Quirk::WagesWaitToBeCounted,
-];
-const SCREEN_FIXED: [&str; 8] = [
-    "grey_county_name",
-    "music_hears_new_county",
-    "units_in_depth_order",
-    "film_waits_for_speech",
-    "escape_closes_what_is_open",
-    "thumbs_down_closes_split_prompt",
-    "end_screen_waits_for_its_click",
-    "overview_order_forgets_the_moat",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,7 +77,7 @@ impl Experience {
                 "Battles at original size",
                 "Battle minimap as in 1996",
                 "Classic battle controls",
-                "Original bugs kept",
+                "Bugs fixed, original rules",
             ],
             Experience::Enhanced => [
                 "Wide screen",
@@ -111,17 +90,16 @@ impl Experience {
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[5] = format!("{} original bugs fixed", FIXED.len() + SCREEN_FIXED.len());
+            lines[5] = format!("Bugs and {} odd rules fixed", ENHANCED.len());
         }
         lines
     }
 
     fn rows(self) -> Rows {
         let on = self == Experience::Enhanced;
-        let (mut fixes, mut screen_fixes) = (l2_net::Quirks::FAITHFUL, Quirks::default());
+        let (mut fixes, screen_fixes) = (l2_net::Quirks::PLAIN, Quirks::plain());
         if on {
-            FIXED.iter().for_each(|q| fixes.set_reproduced(*q, false));
-            SCREEN_FIXED.iter().for_each(|f| screen_fixes.set_fixed(f, true));
+            ENHANCED.iter().for_each(|q| fixes.set_reproduced(*q, false));
         }
         Rows {
             wide: on,
@@ -267,19 +245,22 @@ mod tests {
         }
     }
 
-    /// The maintainer's list on #133. Ablation: drop an entry of `FIXED` or `SCREEN_FIXED`, or add B1, B17 or B280.
+    /// The maintainer's list on #133, and C444. Ablation: drop an entry of `ENHANCED`, or add B1 to it; add B267 to `Quirk::changes_play`.
     #[test]
-    fn enhanced_fixes_the_listed_bugs_and_keeps_three() {
+    fn both_fix_the_plain_bugs_and_enhanced_seven_rules_more() {
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B340,B341,B342,B64,B94,B293,B298,B299,B300,B343,B344"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B64,B94,B293,B298,B299,B300,B324,B343,B344"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);
-        assert_eq!(crate::game::fixes::ids(&p), "");
+        assert_eq!(
+            crate::game::fixes::ids(&p),
+            "B15,B16,B51,B52,B53,B267,B274,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B64,B94,B293,B298,B299,B300,B324,B343,B344"
+        );
     }
 
     /// Ablation: compare `fixes` or `battle_controls` out of `Rows`.

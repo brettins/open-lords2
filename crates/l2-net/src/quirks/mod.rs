@@ -271,7 +271,7 @@ pub struct Quirks {
     /// newer build loaded by an older one cannot smuggle in a flag this build
     /// would not otherwise honour.
     ///
-    /// codec-via: `Quirks::from_bits`, so the name does not appear in `decode`.
+    /// codec-via: `Quirks::from_wire`, so the name does not appear in `decode`.
     bits: u64,
 }
 
@@ -300,15 +300,19 @@ pub enum Group {
 /// *"one save-format version per bug"* from happening.
 impl Encode for Quirks {
     fn encode(&self, out: &mut Canonical) {
-        out.u64(self.bits);
+        out.u64(self.to_wire());
     }
 }
 
 impl Decode for Quirks {
     fn decode(input: &mut Reader<'_>) -> Result<Quirks, CodecError> {
-        Ok(Quirks::from_bits(input.u64()?))
+        Ok(Quirks::from_wire(input.u64()?))
     }
 }
+
+#[cfg(test)]
+#[path = "wire_tests.rs"]
+mod wire_tests;
 
 #[cfg(test)]
 mod tests {
