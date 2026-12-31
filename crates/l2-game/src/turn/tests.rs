@@ -82,7 +82,7 @@ mod tests {
     }
 
     // AI_RunTurnStep 00490000.c:4921-4925: the human's aiStep 0 -> 1 is his round-robin call's;
-    // trace endturn-year f556 records realm 1 step 0. Ablate: `step_zero` in open_players_turn.
+    // trace endturn-year f556 records realm 1 step 0. Ablate: add `step_zero` to open_players_turn.
     #[test]
     fn opening_phase_four_leaves_the_persons_step_zero_to_his_call() {
         let mut game = Game::new(1);
@@ -99,7 +99,7 @@ mod tests {
     }
 
     // AI_RunTurnStep 00490000.c:4920 reads strength before the recount, 4927 does not read it again.
-    // Ablate: `!realm.in_play ||` in ai::run_step, `turn_done()` in ai::pending_step.
+    // Ablate: `!realm.in_play ||` back in ai::run_step, or `realm.turn_done()` back in ai::pending_step.
     #[test]
     fn a_lord_answers_his_letters_on_the_call_that_eliminates_him() {
         let mut game = Game::new(1);

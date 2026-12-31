@@ -13,14 +13,8 @@ fn step_zero(game: &mut Game, realm: u8) {
     r.ai_step = 1;
 }
 
-/// > `launched_army` **used to be passed `false`**, on the grounds that "it
-/// > asks whether the realm found an idle army to start moving, and there are
-/// > no armies". There are armies now,
-/// > `FUN_004A4E3D(1, realm)`, which is
-/// > [`Kingdom::realm_units_moving`](l2_kingdom::Kingdom::realm_units_moving).
-///
-/// `Turn_AdvancePhase` (`0x0049CE51`) from 3 to 4. `Turn_Tick`'s (`0x0049A010`) phase-4 arm runs every
-/// frame while the person decides; each realm's step 0 is its own round-robin call's ([`drive_ai`]) [V]. #578.
+/// Opens phase 4: `Turn_AdvancePhase` (`0x0049CE51`), 3 to 4. `Turn_Tick`'s (`0x0049A010`) phase-4 arm runs
+/// every frame while the person decides; each realm's step 0 runs on its own round-robin call ([`drive_ai`]) [V]. #578.
 pub fn open_players_turn(game: &mut Game) {
     if game.kingdom.turn.players_turn_open {
         return;

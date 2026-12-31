@@ -1,5 +1,5 @@
 //! #578: `AI_RunTurnStep` (`0x0049A581`) recounts one realm a call, and `FUN_004BB978` (`0x004BB978`)
-//! withholds the calls under an open letter in single player.
+//! withholds the calls under an open letter [V].
 
 use super::*;
 use l2_game::turn::realm_turn_ended;
@@ -38,7 +38,8 @@ fn one_shield_goes_with_each_letter() {
     assert_eq!(g.messages.open().map(|r| r.group), Some(225), "Victory!");
 }
 
-/// `FUN_004BB978` tests the letter only at `g_multiplayer == 0`. Ablation: `multiplayer` dropped from `tick_gate::withheld`.
+/// [D] netcode, `tick_gate::withheld`: `FUN_004BB978` withholds them in a network game too, through
+/// `DAT_004E3240[0x0E]`; one seat's letter cannot pause ours. Ablation: `multiplayer` dropped from `tick_gate::withheld`.
 #[test]
 fn a_network_game_recounts_them_all_under_the_first_letter() {
     let (mut g, a, mut m) = four_lords_out();

@@ -31,10 +31,6 @@ pub(super) fn battle_seed(kingdom: &Kingdom, e: Encounter) -> u64 {
 ///   **0** is how the original addresses them: `AI_SetTaxRates(0)` then
 ///   `AI_ManageFields(0)` — which is `0x0049DFC6`, the *unowned* counties' pass,
 ///   and not the AI realms' step 5. See `l2_kingdom::ai_farm`.
-///
-/// > Movement is not confined to a phase: `Units_Tick` runs on every tick of
-/// > the turn (`docs/decisions.md` C35), so an army can reach a castle, take a
-/// > county or lose a battle *during phase 4*.
 pub(super) fn begin_phase(game: &mut Game, phase: Phase) {
     game.kingdom.begin_unit_phase(phase);
     match phase {

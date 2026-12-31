@@ -60,7 +60,7 @@ pub fn done_threshold(realm_index: usize) -> i32 {
 /// condition `docs/kingdom.md` §3.2 omits. Armies are not this crate's, so the
 /// caller answers; passing `false` gives the pure-economy turn.
 pub fn run_step(realm: &mut Realm, realm_index: usize, launched_army: bool) -> bool {
-    // 00490000.c:4927 `isHuman == 0 && aiStep < 999`, no strength test [V].
+    // AI_RunTurnStep 0x0049A581 00490000.c:4927 `isHuman == 0 && aiStep < 999`, no strength test [V].
     if realm.is_human || realm.ai_step >= AI_STEP_DONE {
         return true;
     }
@@ -74,6 +74,7 @@ pub fn run_step(realm: &mut Realm, realm_index: usize, launched_army: bool) -> b
 }
 
 pub fn pending_step(realm: &Realm, realm_index: usize) -> Option<AiStep> {
+    // AI_RunTurnStep 0x0049A581 00490000.c:4927: no strength test here either [V].
     if realm.is_human || realm.ai_step >= done_threshold(realm_index) {
         return None;
     }

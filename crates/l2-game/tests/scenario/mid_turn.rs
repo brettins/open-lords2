@@ -122,8 +122,8 @@ fn every_load_restarts_the_ai_programs() {
     assert!(steps(&load(&autosave)).iter().all(|&s| s == 1), "an autosave too");
 }
 
-/// The turn after a load keeps the file's totals for the person's realm: step 0 is what recounts them, and
-/// `FUN_004976A1` (`0x004976A1`) skipped it. Ablation: the autosave test back in `resume_turn`: 1869 people.
+/// The turn of a load keeps the file's totals for the person's realm: `FUN_004976A1` (`0x004976A1`) writes
+/// `aiStep = 1`, so no step 0 recounts them [V]. Ablation: the `(phase, step)` test back in `resume_turn`.
 #[test]
 fn a_loaded_autosave_keeps_the_persons_totals_for_one_turn() {
     let Some(save) = patched("siege-old_turn.sav", &[]) else { l2_testkit::skip!("no siege-old_turn.sav") };

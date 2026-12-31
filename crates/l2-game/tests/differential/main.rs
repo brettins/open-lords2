@@ -120,8 +120,8 @@ struct FixturePair {
     after: &'static str,
 }
 
-/// The world the original played on from, never having loaded it: `FUN_004976A1` (`0x004976A1`) writes
-/// `aiStep = 1` on a load, so the saved ones go back. #579.
+/// The save as the original played on from it, never loaded: `FUN_004976A1` (`0x004976A1`) writes
+/// `aiStep = 1` on a load [V], so the saved `aiStep`s are put back. #579.
 fn played_on(save: &l2_formats::save::Save) -> Result<l2_game::Game, String> {
     let tables = l2_kingdom::tables::Tables::DEFAULT;
     let mut game = l2_game::scenario::from_save(save, tables).map_err(|e| format!("{e:?}"))?;
