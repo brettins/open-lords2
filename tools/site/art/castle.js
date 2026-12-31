@@ -42,7 +42,7 @@ function castle(c) {
   S.wall(c, CX - 10, y - 38, 20, 40, i => 0.44 - (i < 7 ? 0.3 : 0)); S.battlement(c, CX - 10, y - 41, 20, i => 0.44 - (i < 7 ? 0.3 : 0));
   for (let j = 0; j < 26; j++) { const n = j < 4 ? [3, 5, 6, 6][j] : 7; for (let i = -n; i < n; i++) c.set(CX + i, y - 24 + j, j < 4 ? P.ink : (i + 8) % 4 === 0 || j % 7 === 0 ? P.wood[0] : P.wood[i < 1 ? 3 : 2]); }
   for (const [x, w, h] of [[-86, 25, 50], [62, 25, 50], [-30, 22, 47], [9, 22, 47]]) S.tower(c, CX + x, y - h, w, h + 3, { slits: [[Math.round(w * 0.32), 11], [Math.round(w * 0.6), 28]] });
-  c.rect(CX, y - 122, 1, 20, P.wood[0]); c.rect(CX, y - 123, 1, 1, P.gold);
+  c.rect(CX, y - 123, 1, 21, P.ink);
 }
 
 // The castle's mound, ochre on the side away from the light, and the moat round its front.

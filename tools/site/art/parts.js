@@ -1,4 +1,4 @@
-// The bug list's picture, the stone frame, the ground and the small marks.
+// The bug list's picture, the two stones and the small marks.
 const { Canvas } = require("./canvas.js"), P = require("./palette.js"), F = require("./sprites.js");
 const S = require("./shapes.js"), { rnd, noise } = S;
 
@@ -19,43 +19,25 @@ function field() {
   c.rect(431, 88, 38, 2, P.soil[0]);
   c.sprite(434, 73, F.beetle, F.key, true);
   for (const [s, x, y] of [[F.pikeman, 372, 72], [F.pikemanStep, 358, 78], [F.pikeman, 346, 70], [F.archer, 326, 76], [F.archer, 312, 82], [F.knight, 280, 74]]) {
-    c.rect(x, y + s.length - 1, s[0].length + 1, 1, P.near[1]); c.sprite(x, y, s, F.key);
+    S.shadow(c, x + 3, y + s.length - 1, s[0].length, 4); c.sprite(x, y, s, F.key);
   }
   c.sprite(530, 72, F.farmer, F.key, true); c.sprite(546, 78, F.farmer, F.key, true);
-  S.verge(c);
   return c;
 }
 
-// Cut into nine by CSS: 12 pixels of edge round a clear middle.
-function frame() {
-  const N = 56, E = 12, c = new Canvas(N, N);
+// A square of cut stone that repeats without a seam, rough and lit from the upper left as the original's panels are.
+function cut(ramp, depth) {
+  const N = 128, c = new Canvas(N, N);
+  const lattice = (w, h) => { const t = Array.from({ length: w * h }, rnd), at = (i, j) => t[((j % h) + h) % h * w + ((i % w) + w) % w], ease = f => f * f * (3 - 2 * f);
+    return (u, v) => { const i = Math.floor(u), j = Math.floor(v), f = ease(u - i), g = ease(v - j); return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g; }; };
+  const rough = lattice(40, 24), fine = lattice(64, 64), cloud = lattice(5, 5);
+  const high = (x, y) => rough((x + y) * 40 / N, y * 24 / N) + 0.45 * fine(x / 2, y / 2);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const d = Math.min(x, y, N - 1 - x, N - 1 - y), lit = x + y < N - 1 ? 1 : 0;
-    if (d >= E) continue;
-    if (d === 0 || d === E - 1) { c.set(x, y, P.stone[0]); continue; }
-    if (d === 1 || d === E - 2) { c.set(x, y, P.stone[(d === 1) === !!lit ? 5 : 1]); continue; }
-    const along = Math.min(x, N - 1 - x) < Math.min(y, N - 1 - y) ? y : x, joint = (along - E) % 16;
-    c.shade(x, y, 0.5 + (noise(x * 1.7 + y * 9.1) - 0.5) * 0.3 - (joint === 15 ? 0.3 : joint === 0 ? -0.15 : 0), P.stone);
-  }
-  for (const x of [0, N - E]) for (const y of [0, N - E]) {
-    c.rect(x, y, 12, 12, (i, j) => { const e = Math.min(i, j, 11 - i, 11 - j); return e === 0 ? P.slate[0] : e === 1 ? P.slate[i + j < 11 ? 4 : 1] : P.slate[2]; });
-    c.sprite(x + 4, y + 4, [".yy.", "yccy", "yccy", ".yy."], F.key);
+    c.shade(x, y, 0.5 + (high(x + 1, y + 1) - high(x - 1, y - 1)) * depth + (cloud(x * 5 / N, y * 5 / N) - 0.5) * 0.45 + (rnd() - 0.5) * 0.16, ramp);
   }
   return c;
 }
-
-function ground() {
-  const N = 96, c = new Canvas(N, N);
-  c.rect(0, 0, N, N, P.near[1]);
-  for (let i = 0; i < 150; i++) {
-    const x = Math.floor(rnd() * N), y = Math.floor(rnd() * N), t = rnd();
-    const put = (a, b, col) => c.set((x + a) % N, (y + b) % N, col);
-    if (t < 0.55) { put(0, 0, P.near[2]); put(1, 0, P.near[0]); }
-    else if (t < 0.95) { put(0, 1, P.near[2]); put(1, 0, P.near[2]); put(1, 1, P.near[0]); put(3, 0, P.near[2]); put(2, 1, P.near[2]); }
-    else { put(0, 0, P.wheat[2]); put(1, 0, P.wheat[1]); put(0, 1, P.near[3]); }
-  }
-  return c;
-}
+const slab = () => cut(P.stone.slice(2, 5), 0.9), plate = () => cut(P.plate, 0.8);
 
 // The bug list's marks: a ticked shield (fixed), a beetle (the bug is there), a line (never
 // copied), an empty shield (somebody picks).
@@ -63,7 +45,7 @@ function marks() {
   const c = new Canvas(48, 12);
   c.sprite(0, 0, ["kkkkkkkkkkk", "kSbbbbbbbbk", "kbbbbbbbSbk", "kbbbbbbSSbk", "kbSbbbSSbbk", "kbSSbSSbbbk", "kbbSSSbbbBk", ".kbbSbbbBk.", ".kbbbbbBBk.", "..kbbbBBk..", "...kkBkk...", ".....k....."], F.key);
   c.sprite(12, 0, ["..k.....k..", "...k...k...", "...kkkkk...", "k.kwwkwwk.k", ".kwwwkwwnk.", "..kwwkwnk..", "kkkwwkwnkkk", "..kwwkwnk..", ".kknwknnkk.", "k.knnknnk.k", "...kkkkk...", "..........."], F.key);
-  c.rect(26, 5, 7, 2, P.stone[2]);
+  c.rect(26, 5, 7, 2, P.stone[1]);
   c.sprite(36, 0, ["kkkkkkkkkkk", ...Array(6).fill("kccccccccck"), ".kccccccck.", ".kccccccck.", "..kccccck..", "...kkckk...", ".....k....."], F.key);
   return c;
 }
@@ -72,10 +54,10 @@ function icon() {
   const c = new Canvas(32, 32), B = 31;
   c.rect(0, 0, 32, 32, (i, j) => (Math.min(i, j, B - i, B - j) === 0 && (i === 0 || i === B) && (j === 0 || j === B) ? null : P.slate[1]));
   c.rect(1, 25, 30, 6, P.mid[1]); c.rect(1, 25, 30, 1, P.mid[3]);
-  const part = (x, y, w, h) => { c.rect(x, y, w, h, i => P.stone[i < w / 3 ? 6 : i < w * 0.7 ? 5 : 3]); for (let i = 0; i < w; i += 3) c.rect(x + i, y - 2, 2, 2, P.stone[i < w / 2 ? 6 : 3]); };
+  const part = (x, y, w, h) => { c.rect(x, y, w, h, i => P.rock[i < w / 3 ? 6 : i < w * 0.7 ? 5 : 3]); for (let i = 0; i < w; i += 3) c.rect(x + i, y - 2, 2, 2, P.rock[i < w / 2 ? 6 : 3]); };
   part(10, 12, 12, 15); part(4, 15, 7, 13); part(21, 15, 7, 13);
   c.rect(14, 20, 4, 7, P.ink); c.rect(15, 19, 2, 1, P.ink); c.rect(6, 19, 2, 3, P.ink); c.rect(24, 19, 2, 3, P.ink);
-  c.rect(15, 2, 1, 8, P.ink); c.sprite(16, 2, ["yyyyyy", "yyyyyyy", "yyyyyy", "yyyy"], F.key);
+  c.rect(15, 1, 1, 9, P.ink); S.pennant(c, 15, 1, 12, 7);
   return c;
 }
-module.exports = { field, frame, ground, marks, icon };
+module.exports = { field, slab, plate, marks, icon };

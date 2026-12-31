@@ -14,7 +14,7 @@ show the original's art and are credited in the home page's footer (`NOTICE`). C
   README's links name the address too; GitHub forwards the old one.
 - Download links go to GitHub's `releases/latest`, so a release needs no change here.
 - Art: pixels are drawn once and enlarged by whole numbers (`--px` in `style.css`), or they blur. All pictures share
-  `palette.js`. `scene.js` is the home page's picture, `castle.js` its castle (after the original's royal castle, `Castle5.smk`, drawn by us), `parts.js` the bug list's field, the frame, the ground and the marks,
+  `palette.js`. `scene.js` is the home page's picture, `castle.js` its castle (after the original's royal castle, `Castle5.smk`, drawn by us), `parts.js` the bug list's field, the two stones behind the text and the marks,
   `sprites.js` the figures, `title.js` the lettering.
-- Text never sits on the stone frame, and each mark in the bug list differs by shape and has its word beside it.
+- Text never sits on a panel's edge, and each mark in the bug list differs by shape and has its word beside it.
 - Font for headings: Jersey 15, SIL Open Font License (`fonts/`). Text is Verdana or the reader's own sans-serif.

@@ -7,9 +7,11 @@ const noise = (() => { const r = random(7), t = Array.from({ length: 512 }, r); 
 const hills = (seed, size, high) => x => (noise(x / size + seed) * 0.7 + noise(x / size * 2.7 + seed * 3) * 0.3) * high;
 
 const haze = (x, y) => (noise(x / 80 + y / 9) - 0.5) * 0.07;
-// A picture ends in the page's own ground colour, `ground` in parts.js.
-function verge(c) {
-  for (let x = 0; x < c.w; x++) for (let y = c.h - 6; y < c.h; y++) if (y - c.h + 7 > rnd() * 6) c.set(x, y, P.near[1]);
+// The hard black shadow the original's figures throw to their right.
+function shadow(c, x, y, w, h) { for (let j = 0; j < h; j++) c.rect(x + j * 2, y - j, w, 1, P.shade); }
+// The original's pennant: one colour, darker at the pole, on a black pole.
+function pennant(c, x, y, w = 14, h = 9, ramp = P.red, wave = () => 0) {
+  for (let i = 0; i < w; i++) { const u = i / (w - 1), top = u * u * h * 0.72 + wave(i), low = h - 1 - Math.sin(u * 3.1) * 0.8 + wave(i); for (let j = Math.round(top); j <= low; j++) c.shade(x + 1 + i, y + j, 0.3 + u * 0.75, ramp); }
 }
 
 // Fills below `top(x)`, lighter on slopes that face the light and darker with depth.
@@ -17,17 +19,17 @@ function land(c, top, ramp, { fall = 60, base = 0.75, tuft = 0.03 } = {}) {
   for (let x = 0; x < c.w; x++) {
     const y0 = Math.round(top(x)), slope = (top(x - 3) - top(x + 3)) / 6;
     for (let y = y0; y < c.h; y++) {
-      const v = base + slope * 0.5 - (y - y0) / fall + (noise(x / 7 + y * 37.7) - 0.5) * 0.24;
+      const v = base + slope * 0.5 - (y - y0) / fall + (noise(x / 3.2 + y * 37.7) - 0.5) * 0.62 + (rnd() - 0.5) * 0.3;
       c.shade(x, y, y === y0 ? v + 0.25 : v, ramp);
       if (rnd() < tuft) { c.shade(x, y, v + 0.35, ramp); c.shade(x + 1, y, v - 0.3, ramp); }
     }
   }
 }
 
-const grain = Array.from({ length: 97 }, rnd);
+const mottle = Array.from({ length: 97 }, rnd);
 const course = (i, j) => {
   const r = Math.floor(j / 4), brick = Math.floor((i + (r & 1) * 4) / 8);
-  return (j % 4 === 3 ? -0.13 : 0) + ((i + (r & 1) * 4) % 8 === 7 ? -0.11 : 0) + (grain[(r * 13 + brick * 7) % grain.length] - 0.5) * 0.16;
+  return (j % 4 === 3 ? -0.13 : 0) + ((i + (r & 1) * 4) % 8 === 7 ? -0.11 : 0) + (mottle[(r * 13 + brick * 7) % mottle.length] - 0.5) * 0.16;
 };
 const round = u => 0.98 - Math.abs(u - 0.27) * (u < 0.27 ? 0.9 : 1.12);
 
@@ -73,22 +75,40 @@ function pine(c, x, y, h) {
   }
 }
 
-function house(c, x, y, w, h, roof, ramp) {
-  c.rect(x + 2, y, w + 6, 2, P.near[1]);
-  c.rect(x, y - h, w, h, i => P.plaster[i > w - 5 ? 0 : i % 9 === 0 ? 1 : 2]);
-  for (const i of [0, Math.floor(w / 2), w - 1]) c.rect(x + i, y - h, 1, h, P.wood[1]);
-  c.rect(x, y - Math.ceil(h / 2), w, 1, P.wood[1]);
-  c.rect(x + 3, y - h + 2, 3, 3, P.ink); c.rect(x + w - 7, y - 6, 4, 6, P.wood[0]);
-  for (let j = 0; j < roof; j++) for (let i = -2 + Math.floor((roof - j) * 0.6); i < w + 2 - Math.floor((roof - j) * 0.6); i++)
-    c.shade(x + i, y - h - roof + j + 1, 0.85 - i / w * 0.5 - (j % 3 === 2 ? 0.25 : 0) + (rnd() - 0.5) * 0.2, ramp);
-  c.rect(x - 2, y - h + 1, w + 4, 1, P.wood[0]);
+// A long cottage under a round thatch, its dark stone end toward the viewer. It climbs to the right.
+function cottage(c, x, y, len, h) {
+  shadow(c, x + 6, y, len, 5);
+  for (let i = 0; i < len; i++) for (let j = 0; j < h; j++) {
+    const u = j / (h - 1), py = y - h + j - Math.round(i * 0.4);
+    c.shade(x + 4 + i, py, j > h - 3 ? 0.05 : 0.98 - Math.abs(u - 0.3) * 1.15 - (i % 7 === 6 ? 0.2 : 0) + (rnd() - 0.5) * 0.25, P.thatch);
+  }
+  for (let j = 0; j < h + 1; j++) { const w = Math.sin((j + 1) / (h + 1) * 2.4) * 4.6; for (let i = -w; i < w; i++) c.set(x + 4 + i, y - h + j, Math.abs(i) > w - 1.2 ? P.thatch[1] : P.rock[j < h * 0.45 ? 2 : 0]); }
+}
+function chapel(c, x, y) {
+  shadow(c, x + 8, y, 16, 7);
+  for (let j = 0; j < 13; j++) c.rect(x + 7 + j * 0.45, y - 22 + j, 12, 1, i => i > 10 ? P.ink : P.rock[j % 3 === 2 ? 1 : 2]);
+  for (let j = 0; j < 12; j++) for (let i = -j * 0.62; i <= j * 0.62; i++) c.set(x + 7 + i, y - 22 + j, Math.abs(i) > j * 0.62 - 1 ? P.rock[6] : P.rock[4]);
+  c.rect(x, y - 10, 15, 10, i => P.rock[i % 3 === 2 ? 3 : 5]); c.rect(x + 15, y - 10, 9, 9, P.rock[1]);
+  c.rect(x + 6, y - 6, 3, 6, P.ink); c.rect(x + 7, y - 28, 1, 6, P.rock[6]); c.rect(x + 6, y - 26, 3, 1, P.rock[6]);
 }
 
-function field(c, points, ramp, lean, step) {
-  c.poly(points, (x, y) => {
-    const f = ((x + y * lean) % step + step) % step / step;
-    c.shade(x, y, 0.95 - f * 0.9 + (rnd() - 0.5) * 0.25, ramp);
-  });
+// A field of the original's map: a diamond in a dark hedge.
+function diamond(c, cx, cy, hw, paint) {
+  for (let y = -hw / 2; y <= hw / 2; y++) for (let x = -hw; x <= hw; x++) {
+    const d = Math.abs(x) / hw + Math.abs(y) * 2 / hw;
+    if (d <= 1) d > 0.9 ? c.set(cx + x, cy + y, d > 0.95 ? P.ink : P.pasture[0]) : paint(cx + x, cy + y);
+  }
+}
+const pasture = c => (x, y) => c.shade(x, y, 0.55 + (rnd() - 0.5) * 0.5, P.pasture);
+const grain = c => (x, y) => c.shade(x, y, ((x + y * 2) % 6 + 6) % 6 < 3 ? 0.75 + (rnd() - 0.5) * 0.4 : 0.25, P.wheat);
+const fallow = c => (x, y) => { const t = rnd(); c.set(x, y, t < 0.08 ? P.red[3] : t < 0.14 ? "#f4f4f0" : t < 0.18 ? "#7a2f9a" : t < 0.5 ? P.mid[1] : t < 0.8 ? P.mid[2] : P.wood[2]); };
+// Bare trodden earth under a village, inside a fence of stakes.
+function plot(c, cx, cy, hw) {
+  for (let y = -hw * 0.45; y <= hw * 0.45; y++) for (let x = -hw; x <= hw; x++) {
+    const d = Math.abs(x) / hw + Math.abs(y) / (hw * 0.45);
+    if (d < 1 + (rnd() - 0.5) * 0.08) c.shade(cx + x, cy + y, 0.55 + (noise(x / 5 + y * 9.3) - 0.5) * 0.5 - (rnd() < 0.08 ? 0.3 : 0), P.road);
+  }
+  for (let i = 0; i <= hw; i += 4) for (const s of [-1, 1]) c.rect(cx + s * i, cy - hw * 0.45 + i * 0.45 - 3, 1, 4, P.road[0]);
 }
 
-module.exports = { haze, verge, rnd, noise, hills, land, wall, battlement, slit, tower, crown, tree, pine, house, field };
+module.exports = { haze, shadow, pennant, rnd, noise, hills, land, wall, battlement, slit, tower, crown, tree, pine, cottage, chapel, diamond, pasture, grain, fallow, plot };

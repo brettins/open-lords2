@@ -1,4 +1,4 @@
-// The home page's picture: a castle over its village, fields and river, late in the day.
+// The home page's picture: a castle over its village, fields and river, in the colours of the original's campaign map.
 const { Canvas } = require("./canvas.js"), P = require("./palette.js"), F = require("./sprites.js");
 const S = require("./shapes.js"), { rnd, noise } = S;
 const { castle, mound, bridge } = require("./castle.js");
@@ -20,8 +20,8 @@ function peak(c, px, py, half) {
     const d = y - py, rag = (noise(y / 3 + px) - 0.5) * 7, l = px - d * half / 60 + rag, r = px + d * half / 52 - rag;
     const ridge = px + (noise(y / 6 + px * 3) - 0.35) * Math.min(d, 26) * 0.9;
     for (let x = Math.round(l); x < r; x++) {
-      const crag = noise((x + (x < ridge ? 1 : -1) * y * 1.1) / 4 + px) - 0.5, snow = d < 11 + crag * 14;
-      c.shade(x, y, (x < ridge ? 0.72 : 0.12) + crag * 0.5 + d / 160, snow ? P.snow : P.peak);
+      const crag = noise((x + (x < ridge ? 1 : -1) * y * 1.1) / 4 + px) - 0.5, crest = d < 11 + crag * 14;
+      c.shade(x, y, (x < ridge ? 0.72 : 0.12) + crag * 0.5 + d / 160, crest ? P.crest : P.peak);
     }
   }
 }
@@ -57,18 +57,24 @@ function countryside(c) {
   S.land(c, ridge, P.far, { fall: 90, base: 0.6, tuft: 0.02 });
   for (let i = 0; i < 90; i++) { const x = rnd() * W, y = ridge(x) - 4 + rnd() * 14; S.crown(c, x, y, 3, P.far, 4); }
   S.land(c, hill, P.mid, { fall: 95, base: 0.72 });
-  S.field(c, [[250, 158], [304, 147], [336, 160], [276, 174]], P.wheat, 1.7, 5);
-  S.field(c, [[200, 170], [246, 160], [272, 176], [214, 190]], P.soil, -1.2, 6);
-  S.field(c, [[150, 162], [192, 154], [212, 165], [166, 176]], P.wheat, 1.2, 5);
-  S.field(c, [[586, 158], [640, 150], [640, 172], [600, 176]], P.wheat, -1.7, 5);
-  S.field(c, [[92, 176], [146, 166], [162, 180], [100, 194]], P.soil, 1.4, 6);
+  for (const [x, y] of [[250, 166], [280, 181], [220, 181], [40, 176], [70, 191]]) S.diamond(c, x, y, 30, S.grain(c));
+  for (const [x, y] of [[100, 176], [310, 166], [610, 178]]) S.diamond(c, x, y, 30, S.fallow(c));
   river(c); mound(c, hill); road(c); bridge(c);
 }
 
 function village(c) {
-  for (const [x, y, w, h, r, m] of [[472, 160, 24, 9, 11, P.wheat], [500, 155, 20, 8, 9, P.tile], [458, 176, 27, 11, 13, P.tile], [492, 180, 30, 11, 14, P.wheat]]) S.house(c, x, y, w, h, r, m);
-  for (const [x, y] of [[484, 140], [470, 151]]) for (let j = 0; j < 20; j++) if ((j & 3) !== 3) for (let i = 0; i < 1 + j / 7; i++) c.set(x + Math.sin(j / 4) * 3 + j / 3 + i, y - j, P.cloud[(i + j) & 1 ? 1 : 2]);
-  for (const [x, y] of [[446, 178], [532, 184], [526, 164]]) c.sprite(x, y - 10, F.farmer, F.key);
+  S.plot(c, 494, 174, 56);
+  for (const [x, y, w, h] of [[492, 164, 22, 10], [456, 176, 26, 11]]) S.cottage(c, x, y, w, h);
+  S.chapel(c, 516, 180);
+  S.cottage(c, 482, 192, 28, 12);
+  for (const [x, y] of [[446, 184], [476, 172], [514, 194]]) c.sprite(x, y - 10, F.farmer, F.key);
+}
+// Four cows to a pasture, as the original draws a herd.
+function herd(c) {
+  for (const [x, y] of [[366, 164], [470, 209], [500, 224], [440, 224]]) {
+    S.diamond(c, x, y, 30, S.pasture(c));
+    for (const [i, j] of [[-9, -14], [-22, -7], [4, -7], [-9, 0]]) { S.shadow(c, x + i + 6, y + j + 11, 14, 4); c.sprite(x + i, y + j, F.cow, F.key); }
+  }
 }
 
 function draw() {
@@ -77,32 +83,22 @@ function draw() {
   for (const [x, y, h] of [[318, 142, 20], [327, 146, 25], [309, 147, 17], [534, 146, 18], [562, 144, 23], [571, 148, 19], [22, 154, 22], [34, 158, 27], [48, 153, 19], [620, 146, 21]]) S.pine(c, x, y, h);
   castle(c);
   for (const [x, y, r] of [[346, 134, 6], [524, 136, 7], [534, 140, 6]]) S.tree(c, x, y, r);
-  village(c);
-  for (const [x, y, r] of [[236, 156, 7], [286, 181, 9], [548, 160, 7], [178, 188, 10], [80, 170, 8], [604, 192, 12], [448, 196, 8]]) S.tree(c, x, y, r);
-  for (const [x, y, f] of [[318, 176], [334, 172, 1], [342, 181], [306, 181, 1]]) c.sprite(x, y, F.sheep, F.key, f);
-  for (const [x, y, f] of [[222, 186], [246, 190, 1]]) c.sprite(x, y, F.cow, F.key, f);
+  herd(c); village(c);
+  for (const [x, y, r] of [[236, 156, 7], [548, 160, 7], [80, 170, 8]]) S.tree(c, x, y, r);
   army(c);
-  S.land(c, x => 224 - S.hills(21, 40, 9)(x), P.near, { fall: 20, base: 0.72, tuft: 0.06 });
-  S.tree(c, 40, 214, 24); S.tree(c, 6, 222, 28); S.tree(c, 612, 220, 22); S.tree(c, 640, 226, 26);
-  S.verge(c);
+  S.tree(c, 6, 222, 24); S.tree(c, 628, 222, 20);
   return c;
 }
 function army(c) {
   const line = [[F.knight, 0, 0], [F.pikeman, 26, 3], [F.pikemanStep, 36, 1], [F.pikeman, 46, 4], [F.pikemanStep, 56, 2], [F.archer, 68, 6], [F.archer, 79, 4], [F.archer, 90, 7]];
-  for (const [s, x, y] of line) { const px = 262 + x, py = 188 + y + (s === F.knight ? 0 : 1); c.rect(px, py + s.length - 1, s[0].length + 2, 1, P.road[0]); c.sprite(px, py, s, F.key, s !== F.knight ? 0 : 1); }
-  c.rect(294, 172, 1, 26, P.wood[0]); c.sprite(295, 172, ["bbbbbbbbb..", "bbbyybbbbbb", "bbyyyybbbb.", "bbbyybbbb..", "bbbbbbbbbb.", "bbbbbbbbbbb"], F.key);
+  for (const [s, x, y] of line) { const px = 262 + x, py = 188 + y + (s === F.knight ? 0 : 1); S.shadow(c, px + 3, py + s.length - 1, s[0].length, 4); c.sprite(px, py, s, F.key, s !== F.knight ? 0 : 1); }
+  c.rect(294, 172, 1, 26, P.ink); S.pennant(c, 294, 173);
 }
 
-// The keep's flag, four pictures side by side.
+// The keep's pennant, four pictures side by side.
 function flag() {
   const c = new Canvas(4 * 24, 14);
-  for (let f = 0; f < 4; f++) for (let x = 0; x < 20 - (f & 1); x++) {
-    const lift = Math.round(Math.sin(x / 3.2 - f * Math.PI / 2) * Math.min(1.6, x / 5));
-    for (let y = 0; y < 10 - (x > 14 ? (x - 14) / 2 : 0); y++) {
-      const cross = (y >= 4 && y <= 5) || (x >= 6 && x <= 7), turn = Math.cos(x / 3.2 - f * Math.PI / 2);
-      c.set(f * 24 + x, y + 2 + lift, cross ? (turn > -0.3 ? P.gold : P.wheat[1]) : turn > 0.2 ? P.blue : P.slate[1]);
-    }
-  }
+  for (let f = 0; f < 4; f++) S.pennant(c, f * 24 - 1, 2, 21, 10, P.red, i => Math.round(Math.sin(i / 3.6 - f * Math.PI / 2) * Math.min(1.3, i / 6)));
   return c;
 }
 module.exports = { draw, flag };
