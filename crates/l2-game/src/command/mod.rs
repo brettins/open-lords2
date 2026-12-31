@@ -34,7 +34,7 @@ pub use orders::*;
 pub use run::Castled;
 pub(crate) use battle::{battle_choice, battle_sides, holds_garrison, side_owner};
 pub(crate) use garrison::{castle_county, garrison_refusal};
-pub(crate) use turn::{hand_to_map, time_up};
+pub(crate) use turn::{concerns, hand_to_map, time_up};
 
 use crate::game::Game;
 use crate::screen::Ctx;

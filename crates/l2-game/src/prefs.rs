@@ -75,7 +75,7 @@ const KEYS: &[(&str, &str)] = &[
     ("FullScreen", "g_optFullScreen 0x0053F228"),
     ("SharpText", "ours"), // [D] ours: C259 sharp text.
     ("Wide", "ours"), // [D] ours: C282 widescreen.
-    ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
+    ("SaveList", "ours"), // [D] ours: C410 the save screen as a list.
     ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
     ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
@@ -213,7 +213,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "FullScreen" => i32::from(p.full_screen),
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
-        "VideoScanlines" => i32::from(p.video_scanlines),
+        "SaveList" => i32::from(p.save_list),
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
@@ -238,7 +238,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "FullScreen" => p.full_screen = v != 0,
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
-        "VideoScanlines" => p.video_scanlines = v != 0,
+        "SaveList" => p.save_list = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
@@ -295,6 +295,7 @@ pub fn decode(text: &str) -> Prefs {
     let mut magic = None;
     let mut card = crate::game::Written::Absent;
     let mut fixes_from = None;
+    let mut save_list = false;
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
@@ -327,8 +328,13 @@ pub fn decode(text: &str) -> Prefs {
         if key == "Magic" {
             magic = Some(v);
         } else {
+            save_list |= key == "SaveList";
             set(&mut p, key, v);
         }
+    }
+    // C410: a file from before the key takes the list unless it chose Classic.
+    if !save_list {
+        p.save_list = card != crate::game::Written::Card(crate::game::Experience::Classic);
     }
     crate::game::carry_forward(&mut p, card, fixes_from);
     if magic == Some(MAGIC) { p } else { Prefs::default() }

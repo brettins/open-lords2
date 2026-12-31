@@ -21,7 +21,6 @@ impl Kingdom {
         let id = army.unit();
         let steps = crate::movement::repath(
             &self.campaign.move_cost,
-            &self.campaign.map,
             &mut self.campaign.units,
             id,
             dest,

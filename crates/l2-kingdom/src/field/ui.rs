@@ -55,7 +55,7 @@ pub fn set_type(
         && classify(map.terrain[tile]) == FieldType::Grain
         && quirks.is_fixed(Quirk::UnsownFieldLooksSown);
     if !keep {
-        paint_tile(map, tile, brush.brush());
+        paint_tile(&mut counties[county], map, tile, brush.brush());
     }
     recount_all(counties, county_count, map);
     let on = counties[county].fields_reclaiming != 0;

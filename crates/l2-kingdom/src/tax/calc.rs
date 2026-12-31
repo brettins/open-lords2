@@ -121,7 +121,8 @@ pub fn recompute_preview(t: &Tables, county: &mut County) {
     county.tax_hap_other = empire_contribution(t, county.tax_rate);
 }
 
-pub fn collect(t: &Tables, county: &mut County, empire: i32) -> i32 {
+/// B4: `+0x0E` is a signed byte, realm `+0x28` (`0x0044B751`) is added into it (`0x0044B76E`). `[V]`
+pub fn collect(t: &Tables, county: &mut County, empire: i32, quirks: Quirks) -> i32 {
     let base = if county.tax_suppressed { 0 } else { tax_base(t, effective_castle_type(county)) };
     let take = pct(pct(county.population, base), county.tax_rate);
     county.tax_collected = take;
@@ -131,6 +132,9 @@ pub fn collect(t: &Tables, county: &mut County, empire: i32) -> i32 {
     county.tax_shown = take;
     county.d_hap_tax_local = FREE_TAX_RATE - county.tax_rate;
     county.d_hap_tax = county.d_hap_tax_local + empire;
+    if quirks.reproduces(Quirk::EmpireTaxHappinessWraps) {
+        county.d_hap_tax = county.d_hap_tax as i8 as i32;
+    }
     take
 }
 

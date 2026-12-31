@@ -9,3 +9,4 @@ mod reselect;
 mod latch;
 mod wide;
 mod wasd;
+mod repaint;

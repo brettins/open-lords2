@@ -9,7 +9,7 @@ pub enum CombineRefusal {
     TooMany,
     /// Both carry a mercenary band. `L2.eng` **167**: *"Cannot combine armies.
     TwoMercenaryBands,
-    NotAnArmy,
+    NotSoldiers,
 }
 
 /// `Army_Combine` (`0x004AA181`) — merge `from` into `into` and destroy `from`.
@@ -37,8 +37,8 @@ pub enum CombineRefusal {
 /// follows the survivor.
 ///
 /// **`[V]` 1500 is exact**, and it is the player's *"maximum army size is about
-/// 1500"*. [I] ours refuses a kind other than 1; `Unit_EnterOccupiedTile` (`0x004658C1`) also
-/// merges two mobs.
+/// 1500"*. `Army_Combine` has no kind test; `Unit_EnterOccupiedTile` (`0x004658C1`)
+/// merges two mobs of angry peasants too [V]. C397.
 #[allow(clippy::too_many_arguments)]
 pub fn combine(
     t: &Tables,
@@ -54,8 +54,8 @@ pub fn combine(
 ) -> Result<i32, CombineRefusal> {
     l2_net::trace!("call", 0x004AA181, "Army_Combine", into = into as i64, from = from as i64);
     let (a, b) = match (units.get(into), units.get(from)) {
-        (Some(a), Some(b)) if a.kind == UnitKind::Army && b.kind == UnitKind::Army => (a, b),
-        _ => return Err(CombineRefusal::NotAnArmy),
+        (Some(a), Some(b)) if a.kind.is_combatant() && b.kind.is_combatant() => (a, b),
+        _ => return Err(CombineRefusal::NotSoldiers),
     };
     if a.men + b.men > crate::tables::ARMY_MAX_MEN {
         return Err(CombineRefusal::TooMany);

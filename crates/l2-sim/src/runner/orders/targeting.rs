@@ -1,6 +1,29 @@
 use super::super::*;
 
 impl BattleRunner {
+    /// Our state 5 (`BattleMan_StateIdle`, `0x004832EA`). `[I]` no state 3 of ours: an `Idle` man on his target with
+    /// no route left is in state 5, any other is walking.
+    pub(crate) fn at_rest(&self, i: usize) -> bool {
+        let f = &self.fighters[i];
+        match self.sim.figures[f.sim].state {
+            State::Standing => true,
+            State::Idle => f.at_target() && !f.route_spent && f.path.is_empty(),
+            _ => false,
+        }
+    }
+
+    /// `Order_ChargeNearest` (`0x0048C8AF`): `onRoute = 0; barred = 0` for each man (`00480000.c:5111-5112`), and
+    /// `state = 8` over a blocked man's state 1 ends his wait (`:5110`) [V]
+    pub(crate) fn drop_charged_routes(&mut self) {
+        for unit in std::mem::take(&mut self.ai.charged) {
+            for m in self.members(unit) {
+                self.fighters[m].drop_route();
+                self.fighters[m].barred = 0;
+                self.fighters[m].delay = 0;
+            }
+        }
+    }
+
     /// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1653-1681`). True when the
     /// man stood (state 5): the original returns there. [V]
     pub(crate) fn retarget(&mut self, i: usize) -> bool {
@@ -8,14 +31,17 @@ impl BattleRunner {
         if self.sim.figures[sim].state != State::Chasing {
             return false;
         }
-        // :1658 `if (6 < troopType) state = 0xb;` [I] no state-11 variant; Idle stands in
-        // for BattleMan_StateEngineHalt 0x0048437E, as send_figure's Idle does for 10.
+        // :1658 `if (6 < troopType) state = 0xb;`, whose handler `0x0048437E` never steps [V]. [D] no state-11 variant:
+        // Idle on his own cell stands in, as in `ram_gate`, without the one step `:1675` still takes
         if self.fighters[i].troop.is_siege() {
             self.sim.figures[sim].state = State::Idle;
             // [D] C354, B340 fixed: an engine whose attacker is gone goes on where it was sent; `:1673` aims it at the nearest enemy
             if fire::is_engine(self.fighters[i].troop) && !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
                 return false;
             }
+            self.fighters[i].drop_route();
+            self.fighters[i].target = (self.fighters[i].x, self.fighters[i].y);
+            return false;
         }
         // :1661 `if (target == 0 || target.owner == 0) target = Melee_ChooseChaseTarget();`
         // B277 (#23): [D] the original keeps a corpse still holding its owner; fixed, a dead target is re-chosen.
@@ -56,6 +82,10 @@ impl BattleRunner {
     ///
     /// Marked `[I]`; the mechanism it drives is `[V]` throughout.
     pub(super) fn fire_tick(&mut self, i: usize) {
+        // `:1444` `if (troopType < 7)` holds the whole body: a catapult shoots in state 12 only [V]
+        if self.fighters[i].troop.is_siege() {
+            return;
+        }
         self.reload_tick(i);
         let sim = self.fighters[i].sim;
         if self.sim.figures[sim].target.is_some() {
@@ -65,12 +95,11 @@ impl BattleRunner {
 
     /// `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1445`-`1453`): each tick the man's target is his
     /// unit's `orderedTarget`, at any range, until that figure's owner is 0. `[V]`
-    /// `[D]` ours drops him as he dies, since no shot is loosed at a body here (`reload_tick`).
     fn aim_at_ordered(&mut self, sim: usize) {
         let unit = self.sim.figures[sim].unit as usize;
         let Some(t) = self.units.ordered_by(unit) else { return };
         match self.sim.figures.get(t) {
-            Some(f) if f.owner != 0 && f.state != State::Dead => self.sim.figures[sim].target = Some(t),
+            Some(f) if f.owner != 0 => self.sim.figures[sim].target = Some(t),
             _ => self.units.get_mut(unit).ordered_target = None,
         }
     }
@@ -121,9 +150,8 @@ impl BattleRunner {
         let Some(target) = self.sim.figures[sim].target else {
             return;
         };
-        // [D] the original spawns while `owner != 0` (00480000.c:1478); a body
-        // that stood back up (B267) is shot at, a corpse is not
-        if self.sim.figures[target].state == State::Dead {
+        // `:1477` `if (other.owner != 0)`: a man who died since he was picked is still shot at, until his body is freed [V]
+        if self.sim.figures[target].owner == 0 {
             return;
         }
         let Some(t) = self.fighters.iter().position(|f| f.sim == target) else {
@@ -204,7 +232,7 @@ impl BattleRunner {
         // own cell. The catapult fires from `BattleMan_StateEngineFire`, which
         // has no such write.
         let unit = self.sim.figures[sim].unit as usize;
-        if self.sim.figures[sim].state == State::Shooting {
+        if closing {
             // **The player's fire arrow.** `BattleMan_StateCloseToAttack`
             // (`0x00484BF9`) copies the unit's `targetCell` (`+0x30`) onto
             // every arrow it looses, unconditionally — no woodland count and

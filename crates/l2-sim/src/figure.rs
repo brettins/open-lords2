@@ -220,7 +220,7 @@ impl Figure {
         }
     }
 
-    /// **[V]** on the three fractions; the table itself is not in this tree, and
+    /// **[V]** on the three fractions, equal to `g_strengthBandTable` (`0x004D9800`) at all nine sizes (`tests_strength.rs`);
     /// deriving it from the scale is what makes an arbitrary
     /// [`Figure::full_men`] work.
     pub fn strength_band(&self) -> u8 {

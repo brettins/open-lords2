@@ -156,3 +156,16 @@ fn a_saved_game_keeps_the_order_not_yet_stepped() {
     let bytes = out.finish().bytes.unwrap();
     assert!(BattleRunner::decode(&mut Reader::new(&bytes)).unwrap().fighters[man].just_ordered);
 }
+
+/// `BattleMan_SetPath` (`00480000.c:6559`) leaves `barred`; the step that follows clears it (`:6582`) `[V]`.
+/// Ablations: `f.barred = 0` beside `f.path = path` in `request_path_with`; the one in `move_into`.
+#[test]
+fn a_route_leaves_barred_and_the_step_after_it_clears_it() {
+    let (mut r, man, _) = man_and_pot(Troop::Swordsmen);
+    r.fighters[man].target = (30, 10);
+    r.fighters[man].barred = 2;
+    r.request_path_with(man, false);
+    assert_eq!((r.fighters[man].path.is_empty(), r.fighters[man].barred), (false, 2));
+    r.step_one(man);
+    assert_eq!((r.fighters[man].x == 10, r.fighters[man].barred), (false, 0));
+}

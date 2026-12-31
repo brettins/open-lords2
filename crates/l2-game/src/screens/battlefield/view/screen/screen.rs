@@ -244,7 +244,7 @@ impl Screen for BattlefieldScreen {
             Event::Text(_) => Transition::Stay,
             // `[V]` the epilogue reads `g_mouseRightPressed` (`0x004EABE0`) in a battle too (`00420000.c:7702`), and
             // `BattleMap_Click` looks on it. `[D]` with no box open, ours looks on the release, `RightClick` above.
-            Event::RightPress { .. } => Transition::Stay,
+            Event::RightPress { .. } | Event::Wheel(_) => Transition::Stay,
         }
     }
 
@@ -299,7 +299,7 @@ impl Screen for BattlefieldScreen {
         let done = live.over();
         {
             let ctx = Ctx { game: &mut *ctx.game, assets: ctx.assets };
-            self.step_overview(&ctx);
+            self.step_overview(&ctx, Some(ctx.assets.frame_w));
         }
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         let raised = live.mode == Mode::Outcome && !self.outcome_seen;
@@ -372,11 +372,7 @@ impl Screen for BattlefieldScreen {
         // `Screen_DrawBattlefield` (`0x004233F7`) opens the screen with
         // `g_mapRedraw = 1; FUN_004bc1d1(0x50);` — the panel is whole before the
         // first frame is presented, even if no frame has run yet.
-        let have_sheets = if self.overview.full {
-            self.step_overview(ctx)
-        } else {
-            ctx.assets.battle.as_ref().is_some_and(|a| a.ground(self.ground).overview.is_some())
-        };
+        let have_sheets = self.step_overview(ctx, None);
         let Some(live) = ctx.game.battle.as_ref() else { return };
         let ink = &ctx.assets.ink;
         let p = Pen::for_screen(ctx);
@@ -418,7 +414,7 @@ impl Screen for BattlefieldScreen {
         }
 
         draw_overview(canvas, &self.overview, live, ink, have_sheets);
-        // [D] ours, C307: `Overview_DrawRows` 0x004BC51A draws no outline. `BAND_INK` is white in
+        // [D] ours, C307: `Overview_DrawRows` 0x004BC51A draws a chequer instead (C192). `BAND_INK` is white in
         // t32_bat1.256 and t32_stn1.256, the drag band's own index.
         if ctx.game.prefs.minimap_view_on() {
             crate::widget::frame(canvas, battlefield::view_box(cam), BAND_INK);
@@ -454,10 +450,10 @@ impl Screen for BattlefieldScreen {
         canvas.origin = crate::screen::Frame::page_origin(canvas.width as i32);
         if live.paused && live.mode != Mode::Outcome {
             // `FUN_00423B4F`: group 32 index 0 in the heading font at
-            // (0x10E, 0x1AE), with system frame 0x4D beside it at (400, 0x1C4).
+            // (0x10E, `PAUSED_Y`), with system frame 0x4D beside it at (400, 0x1C4).
             let s = ctx.assets.shell.text(GROUP_PAUSED, 0).to_string();
             let s = if s.is_empty() { "PAUSED".to_string() } else { s };
-            p.heading(canvas, 0x10E, 0x1AE, &s, font::TEXT);
+            p.heading(canvas, 0x10E, PAUSED_Y, &s, font::TEXT);
         }
         draw_outcome(&p, canvas, ctx, live, self.ground);
         canvas.origin = own;

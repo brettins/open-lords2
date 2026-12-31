@@ -16,7 +16,7 @@ impl SetupScreen {
     pub(crate) fn load_event(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         // Screen_FrameInput 0x0042FF10, 00420000.c:7461-7466: `if (FUN_0043400b(1) != 0)` skips
         // the right release, else `g_setupPage = DAT_00553E5C`. [V]
-        if let Event::RightClick { x, y } = event {
+        if let (Event::RightClick { x, y }, false) = (event, ctx.game.prefs.save_list) {
             if !self.same_hover(x, y) || self.load_list_hit {
                 return Transition::Stay;
             }
@@ -24,7 +24,7 @@ impl SetupScreen {
         }
         // FUN_0043400B 0x0043400B: nonzero on a left press over a listed file (`< DAT_004eb25c`).
         // [I] our frame is the events before one `update`.
-        if let Event::Click { x, y } = event {
+        if let (Event::Click { x, y }, false) = (event, ctx.game.prefs.save_list) {
             self.load_list_hit |= self.load_box().at(x, y).is_some();
         }
         let t = self.load_box().handle(event, ctx);

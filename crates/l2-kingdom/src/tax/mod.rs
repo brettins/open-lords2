@@ -41,27 +41,27 @@ mod tests {
     #[test]
     fn a_castleless_county_yields_three_point_two_crowns_a_head_at_full_rate() {
         let mut c = county_with(1000, 100, 0);
-        assert_eq!(collect(T, &mut c, 0), 3200);
+        assert_eq!(collect(T, &mut c, 0, Quirks::FAITHFUL), 3200);
         let mut c = county_with(1000, 10, 0);
-        assert_eq!(collect(T, &mut c, 0), 320);
+        assert_eq!(collect(T, &mut c, 0, Quirks::FAITHFUL), 320);
     }
 
     #[test]
     fn a_royal_castle_yields_two_and_a_half_times_nothing_at_all() {
         let mut none = county_with(1000, 100, 0);
         let mut royal = county_with(1000, 100, 5);
-        let a = collect(T, &mut none, 0);
-        let b = collect(T, &mut royal, 0);
+        let a = collect(T, &mut none, 0, Quirks::FAITHFUL);
+        let b = collect(T, &mut royal, 0, Quirks::FAITHFUL);
         assert_eq!(b * 2, a * 5, "{b} should be 2.5x {a}");
     }
 
     #[test]
     fn every_castle_multiplier_matches_its_published_bonus() {
         let mut base = county_with(10_000, 100, 0);
-        let base_take = collect(T, &mut base, 0);
+        let base_take = collect(T, &mut base, 0, Quirks::FAITHFUL);
         for castle in 1..CASTLE_TYPE_COUNT as u8 {
             let mut c = county_with(10_000, 100, castle);
-            let take = collect(T, &mut c, 0);
+            let take = collect(T, &mut c, 0, Quirks::FAITHFUL);
             let expected = base_take + base_take * CASTLE_TAX_BONUS_PCT[castle as usize - 1] / 100;
             assert_eq!(take, expected, "castle type {castle}");
         }
@@ -71,18 +71,18 @@ mod tests {
     fn a_rate_of_five_is_free_and_every_point_above_costs_one_happiness() {
         for rate in 0..=20 {
             let mut c = county_with(400, rate, 3);
-            collect(T, &mut c, 0);
+            collect(T, &mut c, 0, Quirks::FAITHFUL);
             assert_eq!(c.d_hap_tax, 5 - rate);
         }
         let mut c = county_with(400, 5, 3);
-        collect(T, &mut c, 0);
+        collect(T, &mut c, 0, Quirks::FAITHFUL);
         assert_eq!(c.d_hap_tax, 0, "rate 5 is the free rate");
     }
 
     #[test]
     fn the_shipped_save_s_tax_term_reproduces() {
         let mut c = county_with(417, 0, 3);
-        collect(T, &mut c, 0);
+        collect(T, &mut c, 0, Quirks::FAITHFUL);
         assert_eq!(c.d_hap_tax, 5);
         assert_eq!(c.tax_collected, 0, "a rate of 0 banks nothing");
     }
@@ -118,9 +118,9 @@ mod tests {
         assert_eq!(realms[1].tax_hap_empire, -2);
 
         let empire = realms[1].tax_hap_empire as i32;
-        collect(T, &mut counties[1], empire);
+        collect(T, &mut counties[1], empire, Quirks::FAITHFUL);
         assert_eq!(counties[1].d_hap_tax, 5 - 2, "an untaxed county still suffers");
-        collect(T, &mut counties[2], empire);
+        collect(T, &mut counties[2], empire, Quirks::FAITHFUL);
         assert_eq!(counties[2].d_hap_tax, (5 - 25) - 2, "and the culprit suffers twice");
     }
 
@@ -189,7 +189,7 @@ mod tests {
             counties[1].tax_rate = rate;
             recompute(T, &mut counties, &mut realms, 1, 1, Q);
             let empire = realms[1].tax_hap_empire as i32;
-            collect(T, &mut counties[1], empire);
+            collect(T, &mut counties[1], empire, Quirks::FAITHFUL);
 
             // `+0x0F` really is `5 - rate`, unbanded and unclamped, at all 51.
             assert_eq!(counties[1].d_hap_tax_local, FREE_TAX_RATE - rate, "local, rate {rate}");
@@ -215,7 +215,7 @@ mod tests {
     #[test]
     fn the_ceiling_is_the_panels_and_the_collection_rule_never_sees_it() {
         let mut c = county_with(1000, 2 * MAX_TAX_RATE, 0);
-        assert_eq!(collect(T, &mut c, 0), 3200, "rate 100 collects at rate 100");
+        assert_eq!(collect(T, &mut c, 0, Quirks::FAITHFUL), 3200, "rate 100 collects at rate 100");
         assert_eq!(c.d_hap_tax_local, FREE_TAX_RATE - 100);
         assert_eq!(
             empire_contribution(T, 2 * MAX_TAX_RATE),
@@ -228,7 +228,7 @@ mod tests {
     fn the_untraced_gate_at_1a8_stops_collection_dead() {
         let mut c = county_with(1000, 100, 5);
         c.tax_suppressed = true;
-        assert_eq!(collect(T, &mut c, 0), 0);
+        assert_eq!(collect(T, &mut c, 0, Quirks::FAITHFUL), 0);
         assert_eq!(c.d_hap_tax, 5 - 100, "but the happiness cost still lands");
     }
 
@@ -237,12 +237,12 @@ mod tests {
         let mut c = county_with(1000, 100, 5);
         c.castle_degraded = crate::siege::CASTLE_DEGRADED_BUILDING;
         c.castle_building = 2;
-        assert_eq!(collect(T, &mut c, 0), pct(pct(1000, 560), 100));
+        assert_eq!(collect(T, &mut c, 0, Quirks::FAITHFUL), pct(pct(1000, 560), 100));
 
         let mut c = county_with(1000, 100, 5);
         c.castle_degraded = crate::siege::CASTLE_DEGRADED_BUILDING;
         c.castle_building = 0;
-        assert_eq!(collect(T, &mut c, 0), pct(pct(1000, 320), 100));
+        assert_eq!(collect(T, &mut c, 0, Quirks::FAITHFUL), pct(pct(1000, 320), 100));
     }
 
     #[test]
@@ -252,7 +252,7 @@ mod tests {
             let mut c = county_with(pop, 6, 0);
             c.owner = 0;
             c.purse = was;
-            let take = collect(T, &mut c, 0);
+            let take = collect(T, &mut c, 0, Quirks::FAITHFUL);
             bank(&mut c, &mut realms, take);
             assert_eq!(c.purse, then, "{pop} people at rate 6 bank {take} into {was}");
             assert_eq!(realms[0].gold, 0, "realm 0 is not a treasury and must not be credited");
@@ -274,7 +274,7 @@ mod tests {
         let mut c = county_with(1000, 10, 0);
         c.owner = 2;
         c.purse = 500;
-        let take = collect(T, &mut c, 0);
+        let take = collect(T, &mut c, 0, Quirks::FAITHFUL);
         bank(&mut c, &mut realms, take);
         assert_eq!(take, 320);
         assert_eq!(realms[2].gold, 320);
@@ -283,7 +283,7 @@ mod tests {
 
         let mut d = county_with(500, 10, 0);
         d.owner = 2;
-        let second = collect(T, &mut d, 0);
+        let second = collect(T, &mut d, 0, Quirks::FAITHFUL);
         bank(&mut d, &mut realms, second);
         assert_eq!(realms[2].tax_ledger, [320 + second, 320 + second], "and they accumulate");
     }

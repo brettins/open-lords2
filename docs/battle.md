@@ -519,6 +519,10 @@ three thresholds loaded per size class from `g_strengthBandTable` (`0x004D9800`)
 class (`3,2,1` of 4; `12,8,3` of 16; `768,512,192` of 1024). The melee column is
 `g_meleeAttackTable`, §6.1.
 
+A "full figure" is the men per figure of the battle's size class: `Battle_LoadStrengthBands`
+(`0x0047F42D`) reads the class. A small army raised at half the men per figure (§5.1) therefore starts
+in band 1, and its part-filled soldiers in a weaker band still `[V]` (C404).
+
 ### 5.4 The 80-figure ceiling is real
 
 `tools/battle/armysim.js` reimplements §5.1 and §5.2 from the tables above and counts
@@ -952,9 +956,9 @@ order handlers (`0x0048A9C7`, `0x0048ACD2`, `0x0048B02B`) were
 * **Missile units stop short.** `Order_StopShortOfTarget` pulls the destination back so the
   unit halts `(range/8 − 3)` cells from its target — 12 cells for archers, 5 for
   crossbowmen. This is why ranged units do not close. **[V]**
-* **Mixed units split.** If a unit contains both missile and melee figures and is given an
-  attack order, it allocates a *new* unit with `BattleUnit_Alloc` and moves the missile
-  figures into it. **[D]**
+* **Mixed units split.** If a unit contains both missile and melee figures and is ordered
+  onto an enemy, `BattleUnit_Alloc` makes a *new* unit, the melee figures move into it and
+  go, and the missile figures stay in the old one (`00470000.c:4417-4450`, C375). **[V]**
 
 `Dest_FindReachableNear` then does an expanding-ring search of radius 0…19 around the
 requested cell for one with the same surface and elevation, so an order onto impassable
@@ -2016,8 +2020,8 @@ it counts `delay` (`+0x30`) down and restores `dly state` (`+0x2F`) — the two
 labels `BattleDebug_Panel` prints — and `BattleMan_Step` is the writer at the
 other end, saving the current state and setting `delay` to `(other & 1) + 1`
 when a friendly figure blocks the step. **State 2 is a corpse**: it steps the
-collapse animation and counts `+0x173` to 80 before freeing the slot, and state
-15 is its siege-engine twin at 120. `+0x173` is a field §2.3 does not list.
+collapse animation and counts `+0x173` to 80 before freeing the slot, a wreck's
+too: state 15, its siege-engine twin at 120, is never written (C405). `+0x173` is a field §2.3 does not list.
 
 ### 14.2a State 17 closes, shoots its own arrows, and holds  **[V]**
 
@@ -2068,8 +2072,13 @@ retired has been zeroed by `FUN_0046EB78`, and is silent.
   is ordered again. `movStraff` has no symbol; `mov straff` is the debug panel's label
   (`00420000.c:1521`).
 * **A shooter keeps aiming at a body for 80 frames.** `BattleMan_StateDead` frees the
-  slot past 80 (`BattleMan_StateEngineDead` past 120), and `owner == 0` is the only
-  test that lets go. Then it drops to state 5 and picks its own targets.
+  slot past 80, and `owner == 0` is the only
+  test that lets go. Then it drops to state 5 and picks its own targets. A target
+  a soldier picks himself is shot at as long `[V]` (C405).
+* **A body fills its cell for as long.** Only `BattleMan_Destroy` (`0x0046EBE4`) clears
+  the cell's figure byte. Nobody walks through, and an enemy's body holds a soldier who comes beside it (`docs/bugs.md` B346) `[V]` (C405).
+* **An archer or crossbowman waiting in state 1 shoots until 5 ticks of the wait are left** (`BattleMan_StateDelay`
+  `0x00482F91`, `00480000.c:1305`) `[V]` (C405).
 * **The unit's destination follows its shots**, so its next reform forms it up where it
   last shot from.
 * `Missile_Step` writes `engaged = 1` on the shooter when a blocked shot is given up and
@@ -2088,17 +2097,14 @@ a county levy of 129 (69 peasants, 60 archers, slot 6), and **the player gave no
 all**. The defence held — slot 5 free, county 1 `owner` still 0, `population` 388 → 448,
 realm 1 `strength` 4 → 3 — so **60 of its 129 walked home**. `[V]`
 `crates/l2-game/tests/seam/no_orders.rs` fights it unordered over eight seeds: the
-defence holds all eight and the player's army is destroyed in every one, at 47 of 129
-against the save's 60, in 3,943 ticks. The eight are identical — with no order issued
+defence holds all eight and the player's army is destroyed in every one; the defence
+keeps 60 of 129, the save's count, in 3,799 ticks on a featureless field and 5,199 on the save's (C406). The eight are identical — with no order issued
 nothing in this position reads the seed, which is a finding about the position and not
 about the seed.
 
-**State 17 is reached in that battle, but not before the first blow.** Of 322 arrows,
-83 leave state 17 and all 83 after the first melee casualty: the AI's `Order_ShootAtUnit`
-sits on the aggressive arm of `UnitOrder_FieldFoot`, which is what *being shot at* turns
-on (`docs/battle-ai.md`), so the 45 arrows before contact are the player's own archers
-standing in state 5. An AI archer closing before contact needs the order arm, not this
-state.
+**State 17 is not reached on the featureless field.** All 260 arrows leave state 5, 57 of
+them before the first blow. On the save's own field a few leave state 17. An AI archer closing before contact needs the
+order arm of `UnitOrder_FieldFoot` (`docs/battle-ai.md`).
 
 ### 14.3 How a castle comes down
 
@@ -3065,7 +3071,7 @@ The class-3 arm is gated `elevation != 0 && surface == 4 && frame > 2`. Below el
 is counted in the cell's terrain byte, the cell collapses after sixteen, and `FUN_004262CF(0xF)`
 plays; **at 4 and above nothing is counted**, the catapult is marked engaged — which its fire state
 reads as *withdraw and try again* — and `Sound_PlaySlot(0x10)` plays. Either way the shot becomes
-debris.
+debris. A counted hit clears the mark and the debris never sets it, so the catapult stays `[V]` (C373).
 
 **Our gate was the wall flag `0x20` and is now the surface**, `siege::shot_damages_wall`:
 `elevation != 0` and surface 4. The flag was a defect and not a simplification — surface 4
@@ -3095,8 +3101,7 @@ count on it; we accepted it until #9. The elevation split is the original's.
   alone
 * ~~**A corpse's eighty frames now costs a picture too.**~~ **Built**, `C209`.
   `FUN_0047A814` puts a spent pot into state 2, whose collapse tick reaches `FUN_0048895E`
-  and the pour frames 42 … 45. `Fighter::corpse` is `+0x173`, counted to 80 — 120 for state
-  15, the siege engine's — and `BattleRunner::corpse_gone` stands in for the original's
+  and the pour frames 42 … 45. `Fighter::corpse` is `+0x173`, counted to 80, and `BattleRunner::corpse_gone` stands in for the original's
   freed slot, because an index here is a key and is not in the original.
   `BattleUnit_Order`'s re-pour inside that window is still `[D]`: §17.2's loop tests the
   owner and ours tests the living. §13.11.

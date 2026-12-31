@@ -210,10 +210,7 @@ impl SetupScreen {
         // picture of one. County 0 is passed, so nothing is highlighted.
         if let Some(m) = ctx.assets.minimap(self.map) {
             // Minimap_DrawOverlay 0x00410CBD tints by the owner's realm colour, as on the map. [D]
-            let owner = |c: u8| match ctx.game.kingdom.counties.get(c as usize).map_or(0, |c| c.owner) {
-                0 => 0,
-                realm => l2_view::chrome::realm_colour(ctx.game.realm_colour[realm as usize]),
-            };
+            let owner = |c: u8| ctx.game.minimap_ramp(ctx.game.kingdom.counties.get(c as usize).map_or(0, |c| c.owner));
             l2_view::chrome::draw_minimap_at(
                 canvas,
                 &m,

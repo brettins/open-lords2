@@ -61,13 +61,18 @@ impl BattleRunner {
         for j in 0..self.fighters.len() {
             let sim = self.fighters[j].sim;
             let f = &mut self.sim.figures[sim];
-            if f.unit as usize != unit || !f.is_alive() || f.state == State::Melee {
+            // `[I]` ours, C373: a Modern unit's engines keep their work
+            let works = u.human && self.fighters[j].troop.is_siege();
+            if f.unit as usize != unit || !f.is_alive() || f.state == State::Melee || works {
                 continue;
             }
             f.state = State::Chasing;
-            f.target = None;
-            self.fighters[j].path.clear();
-            self.fighters[j].barred = 0;
+            // His target, route and `barred` stay (`00480000.c:6341-6352`) [V]. [I] ours, C376: a Modern unit's men turn at once
+            if u.human {
+                f.target = None;
+                self.fighters[j].drop_route();
+                self.fighters[j].barred = 0;
+            }
         }
     }
 
@@ -163,7 +168,6 @@ impl BattleRunner {
                     self.strike(i, facing);
                     true
                 } else {
-                    self.occupant[dst] = None;
                     self.refuse_step(i, dst);
                     false
                 }

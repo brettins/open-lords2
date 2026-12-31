@@ -17,9 +17,9 @@ impl Quirk {
             Quirk::FoundWeaponFollowsCountyId => {
                 "The weapon is picked by the county's number on the map, and crossbows can never be found or embezzled. Fixed: it is the weapon the county's blacksmith makes."
             }
-            // B4; tax/calc.rs, realm/methods.rs.
+            // B4; tax/calc.rs, realm/methods.rs, happiness/update_part.rs.
             Quirk::EmpireTaxHappinessWraps => {
-                "Each county adds up to 15 to an empire-wide tax penalty that rolls over past 128, so sixteen counties at the top rate come out happier. Fixed: the penalty stops at 128."
+                "Every county you tax hard makes all your counties less happy, by up to 15 each. Past 128 the penalty rolls over and people can end up happier. Fixed: it does not roll over."
             }
             // B10; happiness/actions.rs.
             Quirk::AnyAleFillsATinyVillage => {

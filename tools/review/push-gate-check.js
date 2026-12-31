@@ -103,6 +103,28 @@ try {
   git('add', '-A');
   git('commit', '-qm', 'pr: resolve main');
   expect('merge with a conflict resolution is flagged', flagged('origin 1-pr'), ['pr: resolve main']);
+
+  // C419. Ablation: the releaseBranch block in pushCheck, each of its three conditions, and
+  // `--remotes=origin/release/v*` in span and in citesIssue.
+  const release = (args) => {
+    const r = spawnSync('node', [hook], { env, encoding: 'utf8', input: JSON.stringify({ tool_input: { command: `git -C "${repo}" push ${args}` } }) });
+    return r.status === 0 ? 'allowed' : /^Blocked: a release branch/.test(r.stderr) ? 'blocked' : /^Blocked: no issue/.test(r.stderr) ? 'uncited' : r.stderr;
+  };
+  expect('a release branch is cut from main', [release('origin origin/main:refs/heads/release/v1.0.0')], ['allowed']);
+  expect('a cut that carries unmerged work is blocked', [release('origin 1-pr:refs/heads/release/v1.0.0')], ['blocked']);
+  git('push', '-q', 'origin', 'origin/main:refs/heads/release/v1.0.0');
+  expect('cutting it again is blocked', [release('-f origin origin/main:refs/heads/release/v1.0.0')], ['blocked']);
+  expect('deleting it is blocked', [release('origin :release/v1.0.0'), release('origin --delete release/v1.0.0')], ['blocked', 'blocked']);
+  git('checkout', '-qb', 'landed', 'origin/release/v1.0.0');
+  commit('crates/a/src/fix.rs', 'fn f() {}\n', 'release: fix (#2)');
+  expect('a direct push to a release branch is blocked', [release('origin HEAD:release/v1.0.0')], ['blocked']);
+  git('push', '-q', 'origin', 'HEAD:release/v1.0.0');
+  git('checkout', '-qb', 'uncited');
+  commit('crates/a/src/un.rs', 'fn u() {}\n', 'names no issue');
+  expect('an issue cited on the release branch does not count for the next fix', [release('origin uncited')], ['uncited']);
+  git('checkout', '-qb', '3-next', 'origin/release/v1.0.0');
+  commit('crates/a/src/next.rs', 'fn n() {}\n', 'next: own work');
+  expect('a branch from a release branch flags its own commit', flagged('-u origin 3-next'), ['next: own work']);
 } finally {
   if (!process.env.KEEP) fs.rmSync(tmp, { recursive: true, force: true }); else console.log(tmp);
 }

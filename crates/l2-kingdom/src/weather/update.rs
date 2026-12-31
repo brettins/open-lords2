@@ -153,7 +153,7 @@ pub fn update_all(
         let b = apply_frost(b, counties[id].dryness, season);
         counties[id].weather = b;
         // `FUN_0046942C` first: last season's blight goes back to waste.
-        crate::field::clear_blight(&counties[id], map);
+        crate::field::clear_blight(&mut counties[id], map);
         if b == Weather::Drought {
             if owner_is_human(counties[id].owner) {
                 messages.push(crate::report::Message::Drought { county: id as u8 });

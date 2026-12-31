@@ -138,10 +138,7 @@ pub(crate) fn draw_right_panel(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ct
             if id == 0 || id >= k.counties.len() {
                 return 0;
             }
-            match k.counties[id].owner as usize {
-                0 => 0,
-                realm => chrome::realm_colour(game.realm_colour.get(realm).copied().unwrap_or(0)),
-            }
+            game.minimap_ramp(k.counties[id].owner)
         };
         let band = |county: u8| -> Option<u8> {
             let id = county as usize;

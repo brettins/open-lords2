@@ -176,6 +176,11 @@
       "complete": true,
       "note": "Recorded because enumerating the text fields meant reading these ladders anyway, and what it turned up is that THE FRONT END HAS NO KEYBOARD AT ALL in the original: not one of Screen_HandleInput's thirteen g_setupPage arms tests a key, and the window procedure has no g_screenId == 0x1F case. Every `ours/setup-*` and `ours/saveload-*` record below is therefore an invention; the `ours/saveload-*` ones were removed 2026-09-23 and the `ours/setup-*` navigation 2026-12-05 (#96); only ours/setup-key-index, the developer page (C242), remains. They are here so the count is honest, which is the whole point of the `invention` status."
     },
+    "saveload": {
+      "what": "The save and load list of issue 310 on 0x35, 0x36, setup page 3 and the lobby; ours",
+      "complete": true,
+      "note": "C410. The original's own box on these screens is in front-end-keys and text. Its two hands and two arrows are g_saveLoadWidgets' (0x004DDD78) in both."
+    },
     "management-screens": {
       "what": "0x04 and the close arms of 0x08 .. 0x13",
       "complete": false,
@@ -603,13 +608,14 @@
     },
     {
       "id": "0x00420316/chat-line",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
       "screen": "any",
       "gesture": "key",
       "addr": "0x00420316",
-      "what": "FIELD 7 OF 7 -- THE MULTIPLAYER CHAT LINE, and the only field that is not on a screen. Chat_Frame sets g_editActive from OUTSIDE Screen_HandleInput -- which is why the flag is cleared at the top of Screen_HandleInput only `if (g_chatTimer < 1)` -- commits to DAT_00553E80 at 64 characters and draws the line over whatever is underneath. Sixty-four characters, 470 pixels, kind 0, seeded empty.",
-      "note": "Opened by Chat_Toggle on VK_RETURN, and it takes over Return, End and every printable key on ANY screen while it is up: 0x0043600C refuses only screens 0x0A, 0x0D and 0x17. Missing because there is no multiplayer. When built: ours/map-wasd-pan reads W, A, S and D on screen 0, where this line opens, and must be refused while it is up (edge_scroll::keys).",
+      "what": "FIELD 7 OF 7 -- THE MULTIPLAYER CHAT LINE, and the only field that is not on a screen. Chat_Frame sets g_editActive from OUTSIDE Screen_HandleInput -- which is why the flag is cleared at the top of Screen_HandleInput only `if (g_chatTimer < 1)` -- commits to DAT_00553E80 at 64 characters and draws the other player's line and this one's on a black plate, 480 x 32 at (0, 24), over whatever screen is up. Sixty-four characters, 470 pixels, kind 0, seeded with one space.",
+      "note": "[D] C386, ours: no plate; cream text with a black edge and a shadow at the bottom left of the map, after the sender's name and shield colour, several messages at once; the typed line is lowest, after \"Say:\", with a caret and a rule under it. A page of its own (the castle, the armoury) hides them. The original's field is open from the moment another player's line arrives; ours from Enter, because W, A, S and D scroll the map (ours/map-wasd-pan, refused while the line is typed). The original's field keeps the keys under a box opened over the map; ours gives them to a box the player opened. A digit also recalls a battle group in the original; ours only types it.",
+      "ours": "crates/l2-game/src/net/chat/mod.rs",
       "evidence": "V"
     },
     {
@@ -1969,13 +1975,14 @@
     },
     {
       "id": "0x0043600C/chat-toggle",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
-      "screen": "any",
+      "screen": "0x00, 0x29",
       "gesture": "key",
       "addr": "0x0043600C",
-      "what": "VK_RETURN's SECOND half -- the window procedure calls Edit_Confirm and then this. Opens the chat line if g_multiplayer is set and the screen is not 0x0A, 0x0D or 0x17, giving it a 5000-frame life; pressing it again sends the line as Net_SendCommand(6, 0) and closes it.",
-      "note": "Missing because there is no multiplayer. Recorded because it explains why Enter is NOT free on any screen in the original, which is the thing a reimplementation gets wrong: our screens spend Enter on activate, confirm and dismiss in five places.",
+      "what": "VK_RETURN's SECOND half -- the window procedure calls Edit_Confirm and then this. If g_multiplayer is set and the screen is not 0x0A, 0x0D or 0x17: with no line up, on screen 0 or 0x29 (the map and the battlefield) and no other, it opens the line with a 5000-frame life; with one up, on any screen, it sends the line as Net_SendCommand(6, 0) and closes it.",
+      "note": "[D] C386, ours sends no blank line. Our Enter over a line just heard opens the field to answer it; the original's sends what was typed since it came.",
+      "ours": "crates/l2-game/src/net/chat/mod.rs",
       "evidence": "V"
     },
     {
@@ -2652,7 +2659,7 @@
       "gesture": "left-press",
       "addr": "0x0043BD02",
       "what": "CHARGE -- FUN_0047A76D puts every one of the local player's figures of troop type under 7 into free pursuit and halts its unit, which switches the every-500-frame reform off. Guarded by DAT_0055322C, so it fires ONCE in a battle.",
-      "note": "Not Order_ChargeNearest (0x0048C8AF), which is the AI's and also clears the withdraw flag and the figures' targets.",
+      "note": "Not Order_ChargeNearest (0x0048C8AF), which is the AI's and also clears the withdraw flag and each man's route and barred count.",
       "ours": "crates/l2-game/src/battlefield/mod.rs",
       "evidence": "V"
     },
@@ -3496,24 +3503,26 @@
     },
     {
       "id": "0x004BA9C8/mp-custom-name",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
       "screen": "0x1F",
       "gesture": "key",
       "addr": "0x004BA9C8",
-      "what": "FIELD 5 OF 7 -- the multiplayer custom game's name, g_setupPage == 8: `g_editActive = 1; Edit_RecomputeLength(); Edit_Commit(&DAT_00553E80, 0x40); Str_ToLower(&DAT_00553E80);`. Sixty-four characters and then LOWER-CASED WHOLESALE by 0x00401246 after the commit -- which is a second, cruder lowering than the kind-1 filter's, applied to a kind-0 field.",
-      "note": "Missing because there is no multiplayer, not because it was overlooked.",
+      "what": "FIELD 5 OF 7 -- the chat field of the multiplayer custom game page, g_setupPage == 8: `g_editActive = 1; Edit_RecomputeLength(); Edit_Commit(&DAT_00553E80, 0x40); Str_ToLower(&DAT_00553E80);`. Setup_DrawChatField draws DAT_00553E80 under the log Setup_DrawChatLog draws, and Enter sends it as Net_SendCommand(6, 0) (00420000.c:7485-7492). Forty characters in 280 pixels (00430000.c:819), LOWER-CASED WHOLESALE by 0x00401246 after the commit.",
+      "note": "Ours is the lobby room's one field (C255: the room stands for both pages), [D] not lower-cased, 64 characters.",
+      "ours": "crates/l2-game/src/screens/lobby/talk.rs",
       "evidence": "V"
     },
     {
       "id": "0x004BA9C8/mp-skirmish-name",
-      "status": "missing",
+      "status": "reproduced",
       "group": "text",
       "screen": "0x1F",
       "gesture": "key",
       "addr": "0x004BA9C8",
-      "what": "FIELD 6 OF 7 -- the same field on the multiplayer skirmish page, g_setupPage == 11. Byte-for-byte the same three statements as 0x004BA9C8/mp-custom-name, under a different page guard, which is why it is a second arm and not the same one.",
-      "note": "Missing because there is no multiplayer.",
+      "what": "FIELD 6 OF 7 -- the chat field of the multiplayer skirmish page, g_setupPage == 11: `g_editActive = 1; Edit_RecomputeLength(); Edit_Commit(&DAT_00553E80, 0x40); Str_ToLower(&DAT_00553E80);`. Setup_DrawChatField draws DAT_00553E80 under the log Setup_DrawChatLog draws, and Enter sends it as Net_SendCommand(6, 0) (00420000.c:7485-7492). Forty-four characters in 400 pixels (00430000.c:804), LOWER-CASED WHOLESALE by 0x00401246 after the commit.",
+      "note": "Ours is the lobby room's one field (C255: the room stands for both pages), [D] not lower-cased, 64 characters.",
+      "ours": "crates/l2-game/src/screens/lobby/talk.rs",
       "evidence": "V"
     },
     {
@@ -3832,6 +3841,17 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
+      "id": "ours/frame-times-toggle",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "every screen",
+      "gesture": "key",
+      "what": "Ctrl+F shows a box at the frame's top left with the last second's frames, the mean and longest time of drawing, colours, display and a game step, and the processor time of the whole game; Ctrl+F again hides it. Off at every start. App state: outside the save, the command stream and the digest.",
+      "why": "#232 asks for a frame-time display the maintainer can turn on while playing. App_WndProc 0x004B29BE has WM_KEYDOWN arms for no letter, and Ctrl+F's WM_CHAR, 0x06, is rejected by Edit_TypeChar (0x00401A20) [V].",
+      "ours": "crates/l2-game/src/perf_box.rs"
+    },
+    {
       "id": "ours/info-keyboard-close",
       "status": "invention",
       "removed": true,
@@ -3905,7 +3925,7 @@
       "screen": "0x00",
       "gesture": "key",
       "what": "Holding W, A, S or D scrolls the campaign map up, left, down or right; two held, a diagonal. By physical key position. The keys feed g_mapScrollDir in Machine::scroll_dir after Map_EdgeScroll, so Map_ScrollThrottle 0x004BBBE3 and Scroll Speed pace both. Only with the campaign map on top of the stack (no box, menu, panel or text field over it), under Map_EdgeScroll's two refusals (g_messageGroup, the far zoom). Never the battlefield. Machine state, never Game: outside the save, the command stream and the digest. Prefs::wasd_pan, on by default.",
-      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the original's chat line (0x00420316/chat-line, missing) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so building it means refusing the keys while it is up. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
+      "why": "#155. The maintainer: 'If WASD isn't used for anything else in overworld it should be enabled by default'. App_WndProc 0x004B29BE has no letter-key arm (ours/map-letter-keys); WM_CHAR reaches Edit_TypeChar 0x00401A20, which the text fields read, Battle_FormationKey (H, V, battle only) and the chat timer. Every text field we build is a screen above the map; the chat line (0x00420316/chat-line) is not: Chat_Toggle 0x0043600C opens it on screen 0 itself (00430000.c:3304), so Machine::chat_typing refuses the keys while it is typed. The arrow keys stay unbound: VK_LEFT/VK_RIGHT are Edit_Left/Edit_Right in the original, ours/map-arrow-scroll was removed for having no route, and #155 asked for WASD only.",
       "ours": "crates/l2-game/src/edge_scroll.rs"
     },
     {
@@ -3951,7 +3971,7 @@
       "screen": "0x43",
       "gesture": "left-press-delayed",
       "what": "Display options row 5, 'Battlefield view': a button that opens the Battlefield view page, a page of ours drawn over the Display panel's box, holding 'Zoom out (Z)' and 'Minimap box, drag'.",
-      "why": "C307, C291: Display is full, so the battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
+      "why": "C307, C291: Display had no room left, so the battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4012,18 +4032,6 @@
       "gesture": "left-press-delayed",
       "what": "Help options row 4, 'Tips once' Yes/No: Prefs::tips_once. Yes, the default, keeps the tips read in prefs.ini (TipsRead=) so each shows once, ever; No is the original, every tip again on each launch.",
       "why": "C301, #187: FUN_00476A5D from App_WinMain (00400000.c:8251) clears g_tipShown on every launch and the table is outside g_options, so the original has no such record. On by default is the maintainer's choice.",
-      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
-      "evidence": "V"
-    },
-    {
-      "id": "ours/opt-video-scanlines",
-      "status": "invention",
-      "removed": false,
-      "group": "options-panels",
-      "screen": "0x43",
-      "gesture": "left-press-delayed",
-      "what": "Display options row 5, 'Video scanlines' On/Off: Prefs::video_scanlines. On leaves the odd rows of intro.smk, credits.smk and lom.smk black, as Smackw32's _SmackToBuffer@28 does.",
-      "why": "#163, C299: the three films store half their rows; ours writes each row twice by default and the original's look needs a row.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4095,7 +4103,7 @@
       "screen": "0x29",
       "gesture": "hover",
       "what": "With 'Minimap box, drag' on: a left press on the overview that looks (not one that orders) is held, and while the button is down the view follows the pointer, the outline's middle under it, stopped at the field's edges, on or off the panel, until the release. The release, a right click meanwhile and the frame's edges do nothing. No command is sent. The same switch draws a one-pixel outline in index 0x20 round the cells in view.",
-      "why": "C307, issue #169. BattleMap_Click 0x00432443 runs from Screen_FrameInput's epilogue on g_mouseLeftPressed or g_mouseRightPressed (00420000.c:7702), one jump a press, and Overview_DrawRows 0x004BC51A draws no outline (C192) [V]. The maintainer asked for both.",
+      "why": "C307, issue #169. BattleMap_Click 0x00432443 runs from Screen_FrameInput's epilogue on g_mouseLeftPressed or g_mouseRightPressed (00420000.c:7702), one jump a press, and Overview_DrawRows 0x004BC51A outlines the view in chequer, not a line (C192) [V]. The maintainer asked for both.",
       "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs"
     },
     {
@@ -4224,6 +4232,105 @@
       "why": "The original scrolls that list from the two arrow widgets and from nothing else. Left and Right, which this screen also spent on the list, have been GIVEN BACK -- they are Edit_Left and Edit_Right, and a screen that spent them on a list left a person unable to move the caret in the one place the game has one.",
       "ours": "crates/l2-game/src/screens/saveload/mod.rs",
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE's WM_KEYDOWN switch has no VK_UP/VK_DOWN case; VK_LEFT/VK_RIGHT step g_debugSelectedMan and call Edit_Left/Edit_Right (text caret) and VK_RETURN is Edit_Confirm 0x00401C5B + FUN_0043600C (chat toggle, multiplayer only). No GetAsyncKeyState/GetKeyState import is called anywhere. The list scrolls from its two arrow widgets (0x00434346/saveload-scroll) only."
+    },
+    {
+      "id": "ours/saves-bin",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "left-press",
+      "what": "The bin at the right of a save's row asks whether to delete it.",
+      "why": "Issue 310, C410. The original has no way to delete a save [V].",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-close",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "key",
+      "what": "Escape or the right button answers no to the question, and with none asked closes the list.",
+      "why": "Issue 310, C410. Escape is ours; the right button's close with no question asked is Screen_FrameInput's for 0x35 and 0x36 (00420000.c:7547-7551) and setup page 3 (:7462-7467) [V].",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-delete-key",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "key",
+      "what": "Delete asks whether to delete the chosen save, in the load list.",
+      "why": "Issue 310, C410. The original has no way to delete a save [V]; in the save list the key edits the name.",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-double-click",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "double-click",
+      "what": "A double click on a row loads that save, or saves over it once asked.",
+      "why": "Issue 310, C410. The original takes a row, then the thumb up [V].",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-enter",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "key",
+      "what": "Enter answers yes to the question; with none asked it is the thumb up.",
+      "why": "Issue 310, C410. The question is ours; without one this is Edit_Confirm 0x00401C5B, as on the original's box [V].",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-name-select",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x36",
+      "gesture": "left-press",
+      "what": "A press in the name box puts the caret there, a drag selects, a double click selects all.",
+      "why": "Issue 310, C410. Edit_Begin 0x00402009 has a caret and no selection; the suggested name is typed over.",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-rail",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "left-press",
+      "what": "A press on the bar above or below its grip moves the list a page.",
+      "why": "Issue 310, C410. SaveLoad_Scroll 0x00434346 has the two arrows alone.",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-up-down",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "key",
+      "what": "Up and Down choose the save above or below.",
+      "why": "Issue 310, C410. App_WndProc 0x004B29BE has no VK_UP or VK_DOWN case.",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-wheel",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "wheel",
+      "what": "The wheel moves the list three rows a notch.",
+      "why": "Issue 310, C410. App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
     },
     {
       "id": "ours/setup-key-activate",

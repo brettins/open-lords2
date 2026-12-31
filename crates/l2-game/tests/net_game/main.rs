@@ -39,6 +39,9 @@ mod game_over;
 mod room_again;
 mod host_fixes;
 mod battle_handover;
+mod chat;
+mod chat_room;
+mod chat_plate;
 
 use l2_game::net::NetGame;
 use l2_kingdom::tables::Tables;

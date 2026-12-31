@@ -2,12 +2,15 @@ use super::*;
 
 impl Save {
     pub fn open(exe: &[u8], save: &[u8]) -> Result<Save, SaveError> {
-        let layout = Layout::from_executable(exe)?;
+        Save::with_layout(Layout::from_executable(exe)?, save.to_vec())
+    }
+
+    pub fn with_layout(layout: Layout, bytes: Vec<u8>) -> Result<Save, SaveError> {
         let expected = layout.expected_len();
-        if save.len() != expected {
-            return Err(SaveError::SizeMismatch { expected, actual: save.len() });
+        if bytes.len() != expected {
+            return Err(SaveError::SizeMismatch { expected, actual: bytes.len() });
         }
-        Ok(Save { layout, bytes: save.to_vec() })
+        Ok(Save { layout, bytes })
     }
 
     pub fn layout(&self) -> &Layout {

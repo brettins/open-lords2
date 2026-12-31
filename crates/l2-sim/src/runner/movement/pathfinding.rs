@@ -153,11 +153,7 @@ impl BattleRunner {
                 first_fig = i as u16;
             }
             last_fig = i as u16;
-            category = if WEAPON_CLASS[self.fighters[i].troop.index()] == 0 {
-                3
-            } else {
-                1
-            };
+            category = if self.is_bow(i) { 1 } else { 3 };
             self.sim.figures[sim].unit = new as u16;
         }
         {
@@ -221,9 +217,17 @@ impl BattleRunner {
         target: Option<usize>,
         woodland: bool,
     ) -> bool {
+        // `Battle_OrderSelection` orders without a regroup (`00430000.c:7318`), so bows left behind keep their
+        // `reTarg` `[V]`. [D] `NetAct_BattleUnitOrder` (`0x00448137`) does regroup (`:6064`); ours has one rule. C375.
+        let Some(&first) = self.selected_fighters(owner).first() else { return false };
+        let picked = self.sim.figures[self.fighters[first].sim].unit as usize;
+        let reform = self.units.get(picked).reform;
         let unit = self.regroup_selection(owner);
         if unit == 0 {
             return false;
+        }
+        if unit == picked {
+            self.units.get_mut(unit).reform = reform;
         }
         self.order_full(unit, x, y, target, woodland, Formation::Keep);
         true
@@ -270,6 +274,21 @@ impl BattleRunner {
         woodland: bool,
         formation: Formation,
     ) {
+        self.order_with(unit, x, y, target, woodland, formation, true);
+    }
+
+    /// [`Self::order_full`]; `splits` false is the Modern order, which sends a mixed unit whole. `[I]` ours, C375.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::runner) fn order_with(
+        &mut self,
+        mut unit: usize,
+        x: u8,
+        y: u8,
+        target: Option<usize>,
+        woodland: bool,
+        formation: Formation,
+        splits: bool,
+    ) {
         if unit == 0 || unit > MAX_UNITS || !self.units.get(unit).is_live() {
             return;
         }
@@ -286,15 +305,23 @@ impl BattleRunner {
                 u.target_cell = 0;
             }
         }
-        // [D] `BattleUnit_Order` writes no man's target; ours sends the unit's men at the clicked enemy.
-        if let Some(t) = target {
+        // :4352. [D] living men only: the original counts a body for its 80 frames, and bows whose last
+        // melee man has just died then refuse the order.
+        let apart = splits && target.is_some() && self.has_men(unit, true) && self.has_men(unit, false);
+        if apart {
+            let Some(new) = self.leave_bows(unit) else { return };
+            unit = new;
+        }
+        // [D] `BattleUnit_Order` writes no man's target; ours sends the unit's men at the clicked enemy, but not at a body,
+        // whom Charge All (B277) would leave each man with; `Battle_UpdateHover` tests no state [V] C405
+        if let Some(t) = target.filter(|&t| self.is_alive(t)) {
             let members = self.members(unit);
             for m in members {
                 let sim = self.fighters[m].sim;
                 self.sim.figures[sim].target = Some(self.fighters[t].sim);
             }
         } else if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
-            // [D] C354, B340 fixed: an order with no enemy in it clears each man's `target` at an engine, and the unit's `orderedTarget` at one unless it only re-forms (`H`, `V`); `BattleUnit_Order` (`0x00479E90`) writes no man's `target`, and with no enemy empties `orderedTarget` only for a wood (`00470000.c:4361`) [V]
+            // [D] C354, B340 fixed: an order with no enemy in it, or a body (C405), clears each man's `target` at an engine, and the unit's `orderedTarget` at one unless it only re-forms (`H`, `V`); `BattleUnit_Order` (`0x00479E90`) writes no man's `target`, and with no enemy empties `orderedTarget` only for a wood (`00470000.c:4361`) [V]
             for m in self.members(unit) {
                 let sim = self.fighters[m].sim;
                 let engine = |t: usize| fire::is_engine(self.sim.figures[t].troop);
@@ -314,13 +341,8 @@ impl BattleRunner {
         // enemy is under the cursor, and `BattleUnit_Classify` leaves
         // `+0x08 < 5`. `[V]`. Either arm then runs
         // [`Self::pull_back_to_range`] — `Order_StopShortOfTarget` and
-        // `Dest_FindReachableNear`. [D] the original
-        // splits a unit of bows and melee men here, `00470000.c:4417-4450`: its
-        // bows stay and the order sets them no enemy; ours go with the rest and take him.
-        let missiles_here = self
-            .members(unit)
-            .into_iter()
-            .any(|m| WEAPON_CLASS[self.fighters[m].troop.index()] != 0);
+        // `Dest_FindReachableNear`.
+        let missiles_here = self.has_men(unit, true);
         let side = self.units.get(unit).side;
         let mut dest = (x as i32, y as i32);
         if target.is_some() && missiles_here {
@@ -338,7 +360,10 @@ impl BattleRunner {
                 dest = self.pull_back_to_range(unit, dest);
             }
         }
-        self.pour_on_order(unit, dest.0 as i16, dest.1 as i16);
+        // The split arm has no pour, and writes `field_0x13 = 1` whatever the surface (:4443) [V]
+        if !apart {
+            self.pour_on_order(unit, dest.0 as i16, dest.1 as i16);
+        }
         // BattleUnit_Order 0x00479E90 00470000.c:4381 reads the surface at the ordered cell,
         // before the facing arm (:4407-4411) moves targX/targY [V].
         let c = |v: i32| v.clamp(0, DIM as i32 - 1) as usize;
@@ -349,7 +374,40 @@ impl BattleRunner {
             dest = (u.x as i32, u.y as i32);
         }
         // 00470000.c:4403 `targX = x` then BattleUnit_Order's tail
-        self.units.order(&mut self.sim.figures, unit, (dest.0 as i16, dest.1 as i16), Some(surface));
+        self.units.order(&mut self.sim.figures, unit, (dest.0 as i16, dest.1 as i16), (!apart).then_some(surface));
+    }
+
+    fn has_men(&self, unit: usize, bows: bool) -> bool {
+        self.members(unit).iter().any(|&m| self.is_bow(m) == bows)
+    }
+
+    fn is_bow(&self, m: usize) -> bool {
+        WEAPON_CLASS[self.fighters[m].troop.index()] != 0
+    }
+
+    /// `BattleUnit_Order`'s last arm (`00470000.c:4417-4450`): the bows of a mixed unit leave the selection and
+    /// keep their unit, its destination and any enemy it had; the rest are the new unit it answers, of
+    /// category 3. `None` with no free slot. `[V]`
+    fn leave_bows(&mut self, unit: usize) -> Option<usize> {
+        self.units.interrupt(&mut self.sim.figures, unit);
+        // [D] the new unit takes the old one's side: `BattleUnit_Alloc` leaves it 0 here, where
+        // `BattleUnits_RegroupSelection` copies it (`00470000.c:3767`). C375.
+        let (owner, human, side) = (self.units.get(unit).owner, self.units.get(unit).human, self.units.get(unit).side);
+        let (bows, rest): (Vec<usize>, Vec<usize>) = self.members(unit).into_iter().partition(|&m| self.is_bow(m));
+        for m in bows {
+            let f = &mut self.sim.figures[self.fighters[m].sim];
+            if f.selected == owner {
+                f.selected = 0;
+            }
+        }
+        let Some(new) = self.units.create(owner, human, side, 3) else {
+            self.rebuild_units();
+            return None;
+        };
+        for m in rest {
+            self.sim.figures[self.fighters[m].sim].unit = new as u16;
+        }
+        Some(new)
     }
 
     /// `BattleUnit_Classify` (`0x0048143B`, `00480000.c:405-449`): an engine's category, then 1 with a bow
@@ -359,7 +417,7 @@ impl BattleRunner {
     fn classify(&mut self, unit: usize) -> u8 {
         let troops: Vec<_> = self.members(unit).into_iter().map(|m| self.fighters[m].troop).collect();
         let engine = troops.iter().filter(|t| t.is_siege()).map(|t| crate::unit::CATEGORY_OF_TROOP[t.index()]).min();
-        let bows = troops.iter().any(|t| WEAPON_CLASS[t.index()] != 0);
+        let bows = self.has_men(unit, true);
         let category = engine.unwrap_or(if bows { 1 } else { 3 });
         self.units.get_mut(unit).category = category;
         category
@@ -371,7 +429,7 @@ impl BattleRunner {
     /// siege engine and no oil — goes into free pursuit and its unit is halted,
     /// which switches the every-500-frame reform off. It is **not**
     /// `Order_ChargeNearest` (`0x0048C8AF`), which is the AI's and also clears
-    /// the withdraw flag and the figures' targets; this one does neither.
+    /// the withdraw flag and each man's route and `barred`; this one does neither (`00470000.c:4471-4476`).
     ///
     /// The button that calls it is guarded by a once-per-battle latch
     /// (`DAT_0055322C`),
@@ -386,8 +444,8 @@ impl BattleRunner {
                 self.units.get_mut(unit).halted = true;
             }
             self.sim.figures[sim].state = State::Chasing;
-            // [V] `Order_ChargeNearest` (`0x0048C8AF`) `onRoute = 0`, `00480000.c:5111`
-            self.fighters[i].drop_route();
+            // `state = 8` over state 1 ends a blocked man's wait (`00470000.c:4474`) [V]
+            self.fighters[i].delay = 0;
         }
     }
 

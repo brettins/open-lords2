@@ -46,12 +46,12 @@ impl BattleRunner {
 
         let mid_step = !self.fighters[i].progress.free;
         let Some((tx, ty)) = self.closing_aim(i, cell) else {
-            // `:2000-2003`: its own cell is its target, then `BattleMan_Step` (`0x0048F1DD`), which strikes a pot
-            // (`:6416`) and walks a route to its end and spends it (`:6422-6430`, `:6604`) [V]
-            let pot = self.pot_to_strike(i).is_some();
+            // `:2000-2003`: its own cell is its target, then `BattleMan_Step` (`0x0048F1DD`), which strikes an enemy or a pot, is held by a body
+            // (`:6416`, B346) and walks a route to its end and spends it (`:6422-6430`, `:6604`) [V]
+            let beside = self.enemy_to_meet(i, true).is_some() || self.pot_to_strike(i).is_some() || self.body_met_first(i).is_some();
             let f = &mut self.fighters[i];
             f.target = (f.x, f.y);
-            if mid_step || pot || f.route_spent || !f.path.is_empty() {
+            if mid_step || beside || f.route_spent || !f.path.is_empty() {
                 return true;
             }
             // `:6420`, then `:2006-2010`: `stepFlags & 2`, state 5.

@@ -16,7 +16,10 @@ pub(crate) fn hand_over(game: &mut Game, realms: &[u8]) {
             u.owner_is_human = false;
         }
     }
-    settle_unseated(game);
+    // `saves::alone` runs at every load, mostly with nobody to hand over.
+    if !realms.is_empty() {
+        settle_unseated(game);
+    }
 }
 
 /// Call after `Realm::is_human` changes with a battle fought or asked. The original hands no

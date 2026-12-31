@@ -213,7 +213,7 @@
     {"id": "Realm+0x049", "name": "setup49", "type": "u8", "count": 2, "status": "excluded", "why": "zeroed by Game_SetupRealmsAndCounties and touched by nothing else"},
     {"id": "Realm+0x04B", "name": "attackCounty", "type": "u8", "status": "imported"},
     {"id": "Realm+0x04C", "name": "castleCount", "type": "u8", "status": "imported"},
-    {"id": "Realm+0x04D", "name": "castlesBuilding", "type": "u8", "status": "excluded", "why": "Castle_BuildTick's count that AI_BuildCastles reads; ai::build_castles derives it from the counties instead, which no longer counts a castle finished that tick"},
+    {"id": "Realm+0x04D", "name": "castlesBuilding", "type": "u8", "status": "imported"},
     {"id": "Realm+0x050", "name": "score", "type": "i32", "status": "imported"},
     {"id": "Realm+0x054", "name": "totalMen", "type": "i32", "status": "imported"},
     {"id": "Realm+0x058", "name": "meanHealth", "type": "u8", "status": "imported"},

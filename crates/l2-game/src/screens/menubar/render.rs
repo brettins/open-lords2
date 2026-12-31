@@ -5,7 +5,7 @@ use crate::shell::font;
 
 pub fn draw_titles(ctx: &Ctx, canvas: &mut Canvas, open: Option<usize>) {
     let ink = &ctx.assets.ink;
-    let t = titles(ctx);
+    let t = titles_from(ctx, canvas.left());
     for (i, r) in t.iter().enumerate() {
         let caption = title_text(ctx, i);
         let lit = open == Some(i);

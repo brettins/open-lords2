@@ -1,6 +1,7 @@
 //! The game under lockstep. `docs/netcode.md` §5.
 
 pub mod build;
+pub mod chat;
 mod driver;
 mod end;
 mod install;

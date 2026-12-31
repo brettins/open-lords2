@@ -59,9 +59,11 @@ mod tests {
         game.kingdom.realms[1].in_play = true;
         game.kingdom.realms[2].strength = 3;
         game.kingdom.realms[2].is_human = true;
+        game.kingdom.set_county_count(1);
+        game.kingdom.counties[1].owner = 2;
         game.kingdom.turn.ai_cursor = 1;
         let mut granted = false;
-        drive_ai(&mut game.kingdom, &mut granted, &mut Vec::new(), &mut Vec::new());
+        drive_ai(&mut game, &mut granted, &mut Vec::new(), &mut Vec::new());
         assert_eq!(game.kingdom.turn.ai_cursor, 3, "past realm 2");
         assert_eq!(game.kingdom.realms[1].ai_step, 0, "realm 1 skipped");
         assert_eq!(game.kingdom.realms[2].ai_step, 1, "realm 2 took step 0");
@@ -80,7 +82,7 @@ mod tests {
     }
 
     // AI_RunTurnStep 00490000.c:4921-4925: the human's aiStep 0 -> 1 is his round-robin call's;
-    // trace endturn-year f556 records realm 1 step 0. Ablate: `ai_step = 1` in open_players_turn.
+    // trace endturn-year f556 records realm 1 step 0. Ablate: add `step_zero` to open_players_turn.
     #[test]
     fn opening_phase_four_leaves_the_persons_step_zero_to_his_call() {
         let mut game = Game::new(1);
@@ -89,10 +91,30 @@ mod tests {
         game.kingdom.turn.players_turn_open = false;
         open_players_turn(&mut game);
         assert_eq!(game.kingdom.realms[1].ai_step, 0, "not stepped yet");
-        game.kingdom.realms[1].strength = 3; // the prologue recounted an empty map to 0
+        assert_eq!(game.kingdom.realms[1].strength, 3, "nor recounted");
         game.kingdom.turn.ai_cursor = 1;
-        drive_ai(&mut game.kingdom, &mut false, &mut Vec::new(), &mut Vec::new());
+        drive_ai(&mut game, &mut false, &mut Vec::new(), &mut Vec::new());
         assert_eq!(game.kingdom.realms[1].ai_step, 1, "his call ran step 0");
+        assert_eq!(game.kingdom.realms[1].strength, 0, "and recounted an empty map");
+    }
+
+    // AI_RunTurnStep 00490000.c:4920 reads strength before the recount, 4927 does not read it again.
+    // Ablate: `!realm.in_play ||` back in ai::run_step, or `realm.turn_done()` back in ai::pending_step.
+    #[test]
+    fn a_lord_answers_his_letters_on_the_call_that_eliminates_him() {
+        let mut game = Game::new(1);
+        for id in 1..=2 {
+            game.kingdom.realms[id].in_play = true;
+            game.kingdom.realms[id].strength = 3;
+        }
+        game.kingdom.realms[1].is_human = true;
+        game.kingdom.post_letter(1, 2, l2_kingdom::diplomacy::Kind::Compliment, 0, 0);
+        game.kingdom.turn.ai_cursor = 2;
+        let mut letters = Vec::new();
+        drive_ai(&mut game, &mut false, &mut letters, &mut Vec::new());
+        assert_eq!((game.kingdom.realms[2].strength, game.kingdom.realms[2].ai_step), (0, 2));
+        assert_eq!(letters.len(), 1, "the reply to the compliment");
+        assert!(!game.kingdom.realms[2].pair(1).has_mail);
     }
 
     fn asked(men: i32) -> Game {

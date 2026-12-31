@@ -150,6 +150,9 @@ impl Machine {
             self.dirty = true;
             return;
         }
+        if self.chat_event(event, ctx) {
+            return;
+        }
         // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends;
         // a message scroll passes it down (`MessageScreen::handle`) and ends none.
         if self.top_screen_id() != Some(ScreenId::Battlefield) {
@@ -166,6 +169,8 @@ impl Machine {
         // [I] ours, C272: in Modern, Escape over an armed `A` goes to the field (`m_key`), not the box.
         let armed = self.top_id() == Some(ScreenId::Battlefield)
             && ctx.game.battle.as_ref().is_some_and(|b| b.is_armed());
+        // [D] ours, C410: the save list closes on Escape, as every other box of ours does.
+        let listing = ctx.game.prefs.save_list && matches!(self.top_id(), Some(ScreenId::SaveLoad(_)));
         // [V] B300 watched in the original: Escape over an open drop-down puts the exit box over it,
         // No returns to the menu; Escape twice leaves a box that No does not close (`ConfirmScreen::handle`).
         // [D] ours, C313, B300, fixed: Escape closes the open menu and opens no exit box; over a yes/no box it answers No.
@@ -195,6 +200,7 @@ impl Machine {
             && !(fixed && leaving)
             && !matches!(self.top_id(), Some(ScreenId::Leave | ScreenId::Confirm(_)))
             && !armed
+            && !listing
             && !matches!(self.top_id(), Some(ScreenId::NetHalt | ScreenId::NetWait))
             && in_game
         {
@@ -237,7 +243,7 @@ impl Machine {
                 self.pointer_changed = true;
             }
             Event::PointerLeft => self.pointer_in = false,
-            Event::KeyDown(_) | Event::Text(_) => {}
+            Event::KeyDown(_) | Event::Text(_) | Event::Wheel(_) => {}
         }
         if self.edge_ends_input(event, placed.shown, ctx) {
             self.trace_screen(ctx.game);
@@ -267,7 +273,7 @@ impl Machine {
 
 }
 
-fn is_map(id: ScreenId) -> bool {
+pub(super) fn is_map(id: ScreenId) -> bool {
     matches!(id, ScreenId::Campaign | ScreenId::Battlefield)
 }
 

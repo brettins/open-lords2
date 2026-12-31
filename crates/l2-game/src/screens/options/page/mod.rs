@@ -86,8 +86,6 @@ pub enum Setting {
     Wide,
     /// [D] ours, C259 / C283: `Prefs::sharp_text`.
     SharpText,
-    /// [D] ours, #163 / C299: `Prefs::video_scanlines`.
-    VideoScanlines,
     /// [D] ours, C291: `Prefs::battle_zoomed_out`, the same switch as Z in a battle.
     BattleZoom,
     /// [D] ours, C307: a button that opens [`Page::Battlefield`].
@@ -333,19 +331,10 @@ const DISPLAY: &[Row] = &[
         setting: Setting::SharpText,
     },
     Row {
-        label: Label::Ours("Video scanlines"),
+        label: Label::Ours("Battlefield view"),
         label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 2),
         state_x: 0x140,
         widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 2),
-        kind: crate::arm!("ours/opt-video-scanlines", Delayed),
-        words: Words::OnOff,
-        setting: Setting::VideoScanlines,
-    },
-    Row {
-        label: Label::Ours("Battlefield view"),
-        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 3),
-        state_x: 0x140,
-        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-battlefield-view", Delayed),
         words: Words::YesNo,
         setting: Setting::BattleView,

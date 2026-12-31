@@ -27,3 +27,20 @@ fn a_finished_castle_raises_its_garrison_before_the_builders_leave() {
     // #462: `Wages_ForUnit` (`0x004AD52B`), 150 men over 10. Red when ablated: `options.difficulty` in `raise_free_garrison`.
     assert_eq!(k.realms[1].wages, 15);
 }
+
+/// `00450000.c:290-308`: both counts are cleared, then taken before the season's work. Ablation: the `+0x4D` clear,
+/// or the count moved below `industry::build_tick`.
+#[test]
+fn a_castle_still_counts_as_building_in_the_season_it_is_finished() {
+    let mut k = Kingdom::new(1);
+    k.county_count = 1;
+    k.realms[1].in_play = true;
+    let c = &mut k.counties[1];
+    (c.owner, c.castle_type) = (1, 1);
+    c.castle_degraded = crate::siege::CASTLE_DEGRADED_BUILDING;
+    let counts = |k: &Kingdom| (k.realms[1].castles_building, k.realms[1].score_inputs[crate::tables::SCORE_INPUT_CASTLES]);
+    k.castle_build_tick(&mut SeasonReport::default());
+    assert_eq!((k.counties[1].castle_degraded, counts(&k)), (0, (1, 0)));
+    k.castle_build_tick(&mut SeasonReport::default());
+    assert_eq!(counts(&k), (0, 1));
+}

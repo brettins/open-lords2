@@ -7,6 +7,7 @@ mod entry;
 mod item;
 mod join;
 mod room;
+mod talk;
 
 use l2_view::Canvas;
 
@@ -21,6 +22,7 @@ pub use draw::{heading_bottom, LEFT};
 pub use entry::BUILD_Y;
 pub use join::{NAME_X, WHO_LABEL};
 pub use item::{Item, Page};
+pub use talk::{FIELD as CHAT_FIELD, SHOWN as CHAT_SHOWN, WINDOW as CHAT_WINDOW};
 pub use room::{blocker, heading, message, next_holder, one_row, reach_text, realm_at, settings_lines, turned_y, waiting_for, CODE_CAPTION, CODE_Y};
 
 pub struct LobbyScreen {
@@ -29,6 +31,7 @@ pub struct LobbyScreen {
     settled: bool,
     host: bool,
     join: join::JoinPage,
+    talk: talk::Talking,
     lit: bool,
     redraw: bool,
     /// C263: *Continue a saved game*'s file box, open over the entry page.
@@ -43,6 +46,7 @@ impl LobbyScreen {
             settled: false,
             host: false,
             join: join::JoinPage::new(crate::text::DEFAULT_PLAYER_NAME),
+            talk: talk::Talking::new(),
             lit: false,
             redraw: false,
             pick: None,
@@ -206,7 +210,13 @@ impl LobbyScreen {
     fn turn(&mut self, page: Page) -> Transition {
         self.page = page;
         self.selected = 0;
+        self.talk = talk::Talking::new();
         Transition::Stay
+    }
+
+    /// C386: the caret is in the chat field, so Enter sends and presses no button.
+    pub fn talking(&self, link: &Link) -> bool {
+        self.page == Page::Room && self.talk.focused && talk::open(link)
     }
 }
 
@@ -273,6 +283,9 @@ impl Screen for LobbyScreen {
             self.redraw |= lit != self.lit;
             self.lit = lit;
         }
+        if self.page == Page::Room && talk::open(&ctx.game.net) {
+            self.redraw |= self.talk.tick();
+        }
         Transition::Stay
     }
 
@@ -281,14 +294,24 @@ impl Screen for LobbyScreen {
         if let Some(pick) = self.pick.as_mut() {
             self.redraw = true;
             let t = match event {
-                Event::KeyDown(Key::Escape) | Event::RightClick { .. } => Transition::Pop,
+                Event::KeyDown(Key::Escape) | Event::RightClick { .. } if !ctx.game.prefs.save_list => Transition::Pop,
                 e => pick.handle(e, ctx),
             };
             return self.picked(t, ctx);
         }
         let items = self.items(&ctx.game.net);
         let n = items.len().max(1);
+        let talking = self.talking(&ctx.game.net);
         match event {
+            Event::KeyDown(Key::Enter) if talking => {
+                self.talk.send(&mut ctx.game.net);
+                Transition::Stay
+            }
+            // [D] the first press goes to the button the room opened on.
+            Event::KeyDown(Key::Up | Key::Down) if talking => {
+                self.talk.focused = false;
+                Transition::Stay
+            }
             Event::KeyDown(Key::Escape) | Event::RightClick { .. } => {
                 items.last().map_or(Transition::Stay, |&last| self.press(last, ctx))
             }
@@ -314,6 +337,7 @@ impl Screen for LobbyScreen {
                         self.join.click(x, y);
                     }
                     let link = &ctx.game.net;
+                    self.talk.focused |= self.page == Page::Room && talk::FIELD.contains(x, y);
                     let realm = realm_at(link, self.roster_top(ctx), x, y).filter(|_| self.page == Page::Room && self.host);
                     if let Some(request) = realm.and_then(|r| next_holder(link, r)) {
                         ctx.game.net.requests.push(request);
@@ -323,6 +347,10 @@ impl Screen for LobbyScreen {
             },
             e if self.page == Page::Join => {
                 self.join.type_event(e, &FontMetrics::of(&ctx.assets.shell));
+                Transition::Stay
+            }
+            e if self.page == Page::Room && talk::open(&ctx.game.net) => {
+                self.talk.type_event(e, &FontMetrics::of(&ctx.assets.shell));
                 Transition::Stay
             }
             _ => Transition::Stay,
@@ -335,7 +363,14 @@ impl Screen for LobbyScreen {
         match self.page {
             Page::Entry => entry::draw(ctx, canvas, &pens, self.selected),
             Page::Join => self.join.draw(ctx, canvas, &pens, self.selected),
-            Page::Room => room::draw(ctx, canvas, &pens, self.host, self.selected),
+            Page::Room => {
+                let open = talk::open(&ctx.game.net);
+                let picked = (!self.talking(&ctx.game.net)).then_some(self.selected);
+                room::draw(ctx, canvas, &pens, self.host, picked);
+                if open {
+                    self.talk.draw(canvas, &pens, &ctx.game.net);
+                }
+            }
         }
         if let Some(pick) = self.pick.as_mut() {
             pick.draw(ctx, canvas);

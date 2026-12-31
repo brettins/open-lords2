@@ -77,6 +77,10 @@ pub(crate) struct Pass {
 }
 
 impl Pass {
+    pub fn open(&self) -> usize {
+        self.gate.table().open
+    }
+
     /// False past `config.connections_per_ip` open, or past a burst of as many
     /// new ones refilled one per `config.refill` (#14).
     pub fn admit(&mut self, source: IpAddr, config: &Config, now: Instant) -> bool {

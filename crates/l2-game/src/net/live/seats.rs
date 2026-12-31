@@ -72,6 +72,10 @@ impl Live {
         self.session.local_slot() == self.session.authority()
     }
 
+    pub(super) fn slot_of(&self, peer: PeerId) -> Option<PlayerSlot> {
+        self.peers.iter().find(|&&(p, _)| p == peer).map(|&(_, slot)| slot)
+    }
+
     pub(super) fn is_seated(&self, peer: PeerId) -> bool {
         let aside = |v: &[(PeerId, PlayerSlot)]| v.iter().any(|&(p, _)| p == peer);
         !self.strangers.contains(&peer) && !aside(&self.rejoining) && !aside(&self.resting)
@@ -200,7 +204,7 @@ impl Live {
     }
 
     pub(super) fn leaving(&mut self, game: &mut Game, peer: PeerId) {
-        let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) else { return };
+        let Some(slot) = self.slot_of(peer) else { return };
         let fallen = words::fallen(game, slot);
         self.to_computer(game, slot);
         game.net.notice = Some((words::left(&name_of(game, slot), fallen), NOTICE));
@@ -208,7 +212,7 @@ impl Live {
 
     /// [D] #172: a joiner's refused tick hands its seat to the computer, as a leave does (C260), and tells it why (`NoSeat::Retired`).
     pub(super) fn remove_seat(&mut self, game: &mut Game, peer: PeerId) {
-        let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) else {
+        let Some(slot) = self.slot_of(peer) else {
             self.transport.disconnect(peer);
             return;
         };
