@@ -12753,8 +12753,8 @@ Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_
 `Diplo_DrawScreen` (`0x00416CF3`): a name in the heading face, and in one inset a label and an arrow (`System.pl8` frame 64)
 every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414790`), which has no known caller, and its text
 and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
-besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), an outline round the
-chosen row for the arrow keys (C359), and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
+besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), the chosen row
+pressed in for the arrow keys (C359), and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
 the campaign's. The waiting box (C260) and the stopped box (C240) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
@@ -12763,8 +12763,9 @@ over the side panel in a real five-player game. `[D]` The box now
 says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices. The
 maintainer asked for the names in a box and in the plainest face: `Fnt_8.pl8` (`g_font8`), doubled, because at its own size it
 is too small to read. That face's accented letters are blank, so a name with one in the game's own codes (é is 0x82) is in the
-side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an outline marks
-the chosen row. "The game has stopped" (`net_halt.rs`) is drawn the same way, and says only why: its lines on what Continue
+side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, and
+found the black outline first drawn round the chosen row ugly, so that row is pressed in: darker parchment, the original's recess
+edge (`Ui_DrawInsetRect`, `0x00403DEB`), and its words a pixel down and right. "The game has stopped" (`net_halt.rs`) is drawn the same way, and says only why: its lines on what Continue
 alone does and how to join again are gone. C260's sentences
 on what happened, how to come back and what the host may do are gone: the maintainer found them needless. C262's *"Nothing has
 arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws all three boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats, and

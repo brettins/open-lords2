@@ -39,15 +39,23 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
         assert!(inked(Rect::new(r.x, r.y, 80, r.h)) > 100, "{who}: no label at y {}", r.y);
         assert!(inked(Rect::new(r.x + r.w - 40, r.y, 32, r.h)) > 100, "{who}: no arrow at y {}", r.y);
     }
-    let r = layout.rects()[0];
-    let over = |r: Rect| inked(Rect::new(r.x, r.y - 6, r.w - 8, 2)) as i32;
-    assert!(over(r) >= 2 * (r.w - 8), "{who}: the chosen row has no outline");
-    assert!(layout.rects()[1..].iter().all(|&r| over(r) == 0), "{who}: a row not chosen is outlined");
+    // C359: unpressed parchment is 0x14..=0x1F, pressed 0x12..=0x14; 0x12 and 0x13 count pressed pixels.
+    let dark = |r: Rect| {
+        let at = |x: i32, y: i32| full.pixels[y as usize * full.width + x as usize];
+        (r.y..r.y + r.h).flat_map(|y| (r.x..r.x + r.w).map(move |x| (x, y))).filter(|&(x, y)| matches!(at(x, y), 0x12 | 0x13)).count() as i32
+    };
+    let rows: Vec<Rect> = (0..layout.rects().len()).map(|i| layout.row(i)).collect();
+    assert!(dark(rows[0]) > rows[0].w * rows[0].h / 4, "{who}: the chosen row is not pressed in");
+    assert!(rows[1..].iter().all(|&r| dark(r) < 40), "{who}: a row not chosen is pressed in: {:?}", rows.iter().map(|&r| dark(r)).collect::<Vec<_>>());
+    let count = |y: i32, ink: u8| (rows[0].x..rows[0].x + rows[0].w).filter(|&x| full.pixels[y as usize * full.width + x as usize] == ink).count() as i32;
+    let (top, foot) = (rows[0].y, rows[0].y + rows[0].h - 1);
+    assert_eq!((top - 4..=top).chain(foot..=foot + 4).map(|y| count(y, font::TEXT)).sum::<i32>(), 0, "{who}: a black line round the chosen row");
+    assert!(count(top, 0x10) >= rows[0].w - 1, "{who}: the chosen row has no recess edge");
 }
 
 /// Ablations in `choice_box.rs`: `COLS` 0x10 (the words cross the edge); `GAP` 0 (the list
 /// meets the text); `FOOT` 0 (the list meets the bottom roll); in `draw`, the `heading`, the text's
-/// `body`, the `outline`, the row's `body` or the `system_frame` call
+/// `body`, the `remap_rect`, the chosen row's `inset`, the row's `body` or the `system_frame` call
 /// dropped, or its ink `HIGHLIGHT`.
 #[test]
 fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
@@ -75,4 +83,23 @@ fn every_leave_label_stops_short_of_its_arrow() {
             assert!(w + 8 <= r.w - 40, "{}: {w} px, arrow at {}", c.label(), r.w - 40);
         }
     }
+}
+
+/// C359. Ablation: `PRESSED_BY` 0 in `choice_box.rs`.
+#[test]
+fn the_chosen_rows_words_go_down_and_right() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let mut game = Game::new(1);
+    let ctx = Ctx { game: &mut game, assets: &assets };
+    let layout = LeaveScreen::layout(&ctx);
+    let words = |selected: usize| {
+        let mut c = Canvas::screen();
+        layout.draw(&ctx, &mut c, "", &["Leave", "Back"], selected);
+        let r = layout.rects()[0];
+        let all = (r.y..r.y + r.h).flat_map(|y| (r.x..r.x + 80).map(move |x| (x, y)));
+        all.filter(|&(x, y)| c.pixels[y as usize * c.width + x as usize] == font::TEXT).collect::<Vec<_>>()
+    };
+    let moved: Vec<_> = words(1).iter().map(|&(x, y)| (x + 1, y + 1)).collect();
+    assert!(moved.len() > 60);
+    assert_eq!(words(0), moved);
 }

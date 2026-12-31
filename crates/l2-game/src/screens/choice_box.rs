@@ -23,6 +23,17 @@ const NAME_PAD: i32 = 8;
 const NAME_STEP: i32 = 20;
 const FOOT: i32 = 0x18;
 const LABEL_DX: i32 = MENU_LABEL_X - MENU_INSET_X;
+/// `[D]` C359: the chosen row's parchment (`[V]` 0x14..=0x1F), darkened to 0x12..=0x14.
+fn pressed() -> [u8; 256] {
+    std::array::from_fn(|i| match i {
+        0x14..=0x15 => 0x12,
+        0x16..=0x19 => 0x13,
+        0x1A..=0x1F => 0x14,
+        _ => i as u8,
+    })
+}
+/// `[D]` the words of a pressed row go down and right by this.
+const PRESSED_BY: i32 = 1;
 pub const TEXT_W: i32 = COLS * 16 - 2 * INSET_DX;
 
 pub struct ChoiceBox {
@@ -77,6 +88,12 @@ impl ChoiceBox {
         (0..self.rows).map(|k| row(self.arrow(k))).collect()
     }
 
+    /// `[D]` what is pressed in: the row with a margin.
+    pub fn row(&self, i: usize) -> Rect {
+        let (l, a) = (self.list(), self.arrow(i));
+        Rect::new(l.x + 4, a.y - 3, l.w - 8, a.h + 6)
+    }
+
     pub fn draw(&self, ctx: &Ctx, canvas: &mut Canvas, heading: &str, labels: &[&str], selected: usize) {
         let pen = Pen::for_screen(ctx);
         let (x, y, cols, rows) = self.window();
@@ -102,14 +119,16 @@ impl ChoiceBox {
             if !pen.system_frame(canvas, MENU_FRAME, a.x, a.y) {
                 crate::widget::frame(canvas, a, ctx.assets.ink.border);
             }
-            // C359 `[D]`: `Diplo_DrawLordCard`'s (`0x004171EE`) outline, in `font::TEXT` where it has 0xF9.
-            if i == selected {
-                for k in 0..2 {
-                    let (w, h) = (list.w - 2 * (6 + k), a.h + 2 * (6 - k));
-                    pen.outline(canvas, list.x + 6 + k, a.y - 6 + k, w, h, font::TEXT);
-                }
-            }
-            pen.body(canvas, list.x + LABEL_DX, list.y + menu_label_y(i) - MENU_INSET_Y, label, font::TEXT);
+            // C359 `[D]`: the chosen row is pressed in. Drawn after the arrow, whose frame has parchment of its own.
+            let by = if i == selected {
+                let r = self.row(i);
+                canvas.remap_rect(&pressed(), r.x, r.y, r.w, r.h);
+                pen.inset(canvas, r);
+                PRESSED_BY
+            } else {
+                0
+            };
+            pen.body(canvas, list.x + LABEL_DX + by, list.y + menu_label_y(i) - MENU_INSET_Y + by, label, font::TEXT);
         }
     }
 }
