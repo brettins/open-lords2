@@ -1,4 +1,5 @@
 use super::*;
+use crate::fine::Ratio;
 
 /// The rule before #223, one logical pixel at a time: what the rows must equal.
 impl Canvas {
@@ -105,4 +106,29 @@ fn a_frame_split_across_threads_is_the_same_picture() {
     c.per_pixel(&pal, k, &mut want);
     c.to_rgba_at(&pal, k, &mut got);
     assert!(got == want);
+}
+
+/// #639: a plane at 3/2, 5/3 or 7/4 of the frame shows each of its pixels as a whole block of the
+/// screen's, its logical 0 on the frame's, and none is averaged.
+/// Ablation, run: `phase` 0 in `fine_plane_at` moves the blocks off the frame's 0 at an origin of 5.
+#[test]
+fn a_plane_between_scales_is_shown_in_whole_blocks() {
+    let (pal, mut seed) = (palette(), 639u64);
+    for (k, den) in [(3usize, 2usize), (5, 3), (7, 4)] {
+        for origin in [0usize, 5] {
+            let mut c = Canvas::new(17, 12);
+            c.origin = origin as i32;
+            let plane = c.fine_plane_at(Ratio::zoomed(k as u32));
+            plane.pixels.iter_mut().for_each(|p| *p = lcg(&mut seed));
+            let plane = plane.clone();
+            c.fine_claim_at(Ratio::zoomed(k as u32), crate::canvas::Clip::new(-(origin as i32), 0, 17, 12));
+            let mut got = vec![0u8; 17 * k * 12 * k * 4];
+            c.to_rgba_at(&pal, k, &mut got);
+            for (i, px) in got.chunks_exact(4).enumerate() {
+                let (x, y) = ((i % (17 * k)) as i32 - (origin * k) as i32, i / (17 * k));
+                let want = plane.pixels[y / den * plane.width + (x.div_euclid(den as i32) + plane.origin) as usize];
+                assert_eq!(px[0], want, "{k}/{den} origin {origin}: ({x}, {y})");
+            }
+        }
+    }
 }

@@ -57,6 +57,7 @@ impl ApplicationHandler for App {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.sync_grab();
+        self.build_cursors(event_loop);
         if self.machine.should_quit() || self.remote_frame() {
             event_loop.exit();
             return;

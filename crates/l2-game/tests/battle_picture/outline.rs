@@ -118,7 +118,7 @@ fn our_minimap_box_replaces_the_chequer() {
     p.frames(1 + SWEEP);
     p.g.prefs.minimap_view = Some(true);
     p.frames(2);
-    let b = bf::view_box(live(&p.g).camera_at(640, false));
+    let b = bf::view_box(live(&p.g).camera_at(640, l2_view::fine::Ratio::ONE));
     let stale: Vec<_> = p.stale(|_, _| false);
     let boxed: Vec<_> = (0..80).filter(|y| (b.y..b.y + b.h).contains(&(bf::OVERVIEW.y + *y as i32 * 2))).collect();
     assert_eq!(stale, boxed, "the box's rows and no others");

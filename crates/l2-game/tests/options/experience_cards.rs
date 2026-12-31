@@ -64,10 +64,10 @@ fn the_card_in_use_has_the_thick_outline_and_the_one_under_the_pointer_a_thin_on
     assert!(Experience::ALL.iter().all(|&e| !outlined(&canvas, e, 0)), "neither is in use");
 }
 
-/// Ablation, run: `frame_w` 640 for both.
+/// Ablations, run: `frame_w` 640 for both; `battle.picture` left `None`.
 #[test]
 fn the_pictures_are_a_narrow_and_a_wide_battle_and_leave_the_players_game_alone() {
-    let (mut game, assets) = world!();
+    let (mut game, mut assets) = world!();
     let digest = l2_kingdom::save::checksum(&game.kingdom);
     let canvas = draw(&mut ExperienceScreen::new(false), &mut game, &assets);
     let bare = draw(&mut ExperienceScreen::new(false), &mut game, &l2_game::game::Assets::placeholder());
@@ -78,6 +78,9 @@ fn the_pictures_are_a_narrow_and_a_wide_battle_and_leave_the_players_game_alone(
         (4..r.w - 4).rev().find(|&x| c.at(x as usize, 0) == TEXT).expect("the picture's frame")
     };
     assert_eq!(right_edge(Experience::Enhanced) - right_edge(Experience::Classic), (852 - 640) / 4);
+    assets.window_scale = 3;
+    let at_three = draw(&mut ExperienceScreen::new(false), &mut game, &assets);
+    assert!(at_three.fine.as_ref().unwrap().plane.pixels == canvas.fine.as_ref().unwrap().plane.pixels, "one picture in every window (#639)");
     assert!(game.battle.is_none());
     assert_eq!(l2_kingdom::save::checksum(&game.kingdom), digest);
 }

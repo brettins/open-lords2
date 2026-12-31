@@ -6,7 +6,7 @@ use l2_sim::runner::{Army, BattleRunner};
 use l2_sim::terrain::{CELLS, DIM};
 use l2_sim::Troop;
 use l2_view::canvas::{Clip, HEIGHT, WIDTH};
-use l2_view::fine::FINE;
+use l2_view::fine::{Ratio, FINE};
 use l2_view::ink::nearest;
 use l2_view::scene::OVERVIEW_ROWS_PER_FRAME;
 use l2_view::Canvas;
@@ -56,6 +56,7 @@ impl Picture {
         frame.origin = Frame::wide_origin(frame_w(e) as i32);
         let ctx = Ctx { game: &mut game, assets: ctx.assets };
         let mut battle = BattlefieldScreen::new();
+        battle.picture = Some(if ctx.game.battle_zoomed_out() { Ratio::FINE } else { Ratio::ONE });
         // `Overview_Step` (`0x004BC1D1`) paints it whole, `0x004BCBDC` flags the view's edge, twenty steps of four rows paint that.
         for _ in 0..=DIM / OVERVIEW_ROWS_PER_FRAME {
             battle.step_overview(&ctx, Some(frame_w(e) as i32));

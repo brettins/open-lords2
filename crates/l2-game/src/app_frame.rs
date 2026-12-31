@@ -8,6 +8,10 @@ use winit::window::{Cursor, CursorIcon, CustomCursor};
 
 impl App {
     pub(super) fn present(&mut self) {
+        // #639: a zoomed-out network battle came or went.
+        if self.window.as_ref().is_some_and(|w| self.scale(w.inner_size()) != self.assets.window_scale) {
+            self.fit_frame();
+        }
         if self.machine.take_dirty() {
             self.redraw();
             self.fit_buffer();
@@ -15,6 +19,7 @@ impl App {
         let Some(pixels) = self.pixels.as_mut() else { return };
         let t = self.frame_log.start();
         let size = self.window.as_ref().map_or((1, 1), |w| w.inner_size().into());
+        let k = self.assets.window_scale;
         // #237: wgpu's own handler panics on a refused call; a scope hands it here.
         let scope = self.card.is_some().then(|| pixels.device().push_error_scope(pixels::wgpu::ErrorFilter::Validation));
         match self.card.as_mut() {
@@ -24,8 +29,8 @@ impl App {
                 &card::Shot {
                     canvas: &self.canvas,
                     palette: &self.machine.shown_palette(&self.assets),
-                    k: window::scale(size.0, size.1),
-                    origin: window::origin(size.0, size.1, self.canvas.width as u32),
+                    k,
+                    origin: window::origin_at(k, size.0, size.1, self.canvas.width as u32),
                     shown: { let (from, to) = self.machine.shown(self.canvas.width as i32); (from as u32, to as u32) },
                 },
             ),
@@ -86,9 +91,13 @@ impl App {
             }
         }
         self.assets.frame_w = fw as i32;
-        self.assets.window_scale = window::scale(ww, wh);
+        self.assets.window_scale = self.scale(size);
         self.fit_buffer();
         self.machine.mark_dirty();
+    }
+
+    pub(super) fn scale(&self, size: winit::dpi::PhysicalSize<u32>) -> u32 {
+        window::drawn_scale(size.width.max(1), size.height.max(1), self.machine.network_battle_zoomed_out(&self.game))
     }
 
     /// The buffer at [`Self::buffer_scale`]; C291's zoomed-out field changes it as it comes and goes.
@@ -109,7 +118,9 @@ impl App {
     /// C259: a sharp canvas presents at the window's whole scale; a plain one at 1.
     /// C291: so does one showing the zoomed-out field.
     pub(super) fn buffer_scale(&self, w: u32, h: u32) -> u32 {
-        if self.canvas.is_sharp() || self.canvas.has_fine() { window::scale(w.max(1), h.max(1)) } else { 1 }
+        let k = self.scale((w, h).into());
+        // #639: `Pixels` enlarges a buffer at 1 by the window's own scale.
+        if self.canvas.is_sharp() || self.canvas.has_fine() || k != window::scale(w.max(1), h.max(1)) { k } else { 1 }
     }
 
     pub(crate) fn redraw(&mut self) {
@@ -169,7 +180,7 @@ impl App {
     pub(crate) fn build_cursors(&mut self, event_loop: &ActiveEventLoop) {
         let Some(w) = &self.window else { return };
         let size = w.inner_size();
-        let scale = window::scale(size.width.max(1), size.height.max(1));
+        let scale = self.scale(size);
         if self.pictures.is_empty() || (scale == self.cursor_scale && !self.cursors.is_empty()) {
             return;
         }
@@ -208,7 +219,7 @@ impl App {
         match self.window.as_ref() {
             Some(w) => {
                 let size = w.inner_size();
-                window::to_canvas(size.width.max(1), size.height.max(1), self.canvas.width as u32, x, y)
+                window::to_canvas_at(self.scale(size), size.width.max(1), size.height.max(1), self.canvas.width as u32, x, y)
             }
             None => (x as i32, y as i32),
         }

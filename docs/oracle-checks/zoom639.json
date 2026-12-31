@@ -1,0 +1,76 @@
+{
+  "reviewed": "18d569fc3323c21a2a786b584177885bb46da4b0",
+  "date": "2026-12-31",
+  "behaviours": [
+    {
+      "file": "crates/l2-view/src/scene/wide.rs",
+      "line": 64,
+      "address": "0x004BC142",
+      "verdict": "departure",
+      "note": "C291/C424 [D]: zoomed out the field is a plane at a ratio of the frame; at Ratio::ONE it is the original 15 x 14 of 32"
+    },
+    {
+      "file": "crates/l2-view/src/scene/wide.rs",
+      "line": 150,
+      "address": "0x0047ED34",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 219,
+      "address": "0x004BC2A5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 219,
+      "address": "0x004BC2C5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 233,
+      "address": "0x004BC2E5",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 233,
+      "address": "0x004BC346",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 233,
+      "address": "0x004BC3AC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 233,
+      "address": "0x004BC40D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 268,
+      "address": "0x0047ED9B",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
+      "line": 367,
+      "address": "0x00431F59",
+      "verdict": "departure",
+      "note": "C291/C424: one cell at Ratio::ONE as the original; two cells zoomed out"
+    }
+  ]
+}

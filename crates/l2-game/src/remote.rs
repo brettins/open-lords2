@@ -142,7 +142,7 @@ impl App {
         machine.draw(&Ctx { game, assets }, &mut canvas);
         super::perf_box::over(self.frame_log.perf.as_ref(), &self.machine, &self.assets, &mut canvas);
         if k == 1 && canvas.has_fine() {
-            k = l2_view::fine::FINE;
+            k = canvas.fine_scale();
         }
         let mut rgba = vec![0u8; fw * HEIGHT * 4 * k * k];
         self.machine.present(&self.assets, &canvas, &mut rgba);
