@@ -211,6 +211,9 @@ word is not an approval. If GitHub refuses, report what it said and stop. A bran
 open PR is based on is not deleted. After the merge comes *Closing out*, whose last step removes
 the worktree, its build and the local branch.
 
+A fix for a version being released goes to its branch, `release/v<x.y.z>`, by the same rules;
+everything else goes to `main` as usual. `docs/releases/README.md` has the steps (C419).
+
 Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
 other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
 
@@ -222,14 +225,14 @@ the first reviewer; none trusts memory.
 
 | hook | when | needs |
 |---|---|---|
-| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`, or `Issue: none <reason>`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target; every push in the command is read, and a word with `$` or a backtick, or a push inside `bash -c`, is refused (write it out) |
+| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`, nor `release/v*` once it is cut; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`, or `Issue: none <reason>`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target; every push in the command is read, and a word with `$` or a backtick, or a push inside `bash -c`, is refused (write it out) |
 | `.claude/hooks/push-gate.js` | `git push` | a green `cargo test -p l2-testkit` at the pushed tip, recorded by `node tools/review/mark.js testkit` |
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
 | `.claude/hooks/review-reuse.js` | spawning `standards-reviewer`, `copy-reviewer` or `oracle-check` | a second spawn for the same worktree in the same session is refused; the first reviewer is resumed instead |
 
 A record or marker at commit R covers R and everything before it; after a rebase, a commit
 whose patch is unchanged keeps its review. Only committed records count. Commits already in
-`origin/main` are never asked for, so merging main into a branch asks only for the merge's
+`origin/main` or an `origin/release/v*` are never asked for, so merging main into a branch asks only for the merge's
 own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
 
 1. **The issue.** Write its body to a file, have the `copy-reviewer` agent read it, then
@@ -414,7 +417,7 @@ approved (*Before a push*).
 The maintainer's policy: avoid breaking saves. A bump of either save `VERSION`
 (`l2_game::save`, `l2_kingdom::save`) upgrades older saves on load, back to at least the
 format of the last release: `MIN_READABLE` is never above the `VERSION` in the last `v*` tag
-(`git describe --tags --abbrev=0 --match 'v*'`, then
+(`git describe --tags --abbrev=0 --match 'v*' --exclude '*-rc.*'`, then
 `git grep 'pub const VERSION' <tag> -- crates/l2-kingdom/src/save crates/l2-game/src/save`).
 A new field gets a default; a changed one is converted from the old. `save/older_world.rs`
 loads a stored world save from `$LORDS2_FIXTURES/ours`, today only of the version just

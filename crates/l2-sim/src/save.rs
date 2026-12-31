@@ -262,7 +262,7 @@ impl Decode for Figure {
             blow_used: input.bool()?,
             owner_is_human: input.bool()?,
             owner: input.u8()?,
-            unit: input.u16()?,
+            unit: crate::unit::unit_number(input)?,
             was_hit: input.bool()?,
             hit_by: get_index(input)?,
             target: get_index(input)?,

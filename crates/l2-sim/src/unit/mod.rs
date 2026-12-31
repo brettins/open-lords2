@@ -12,6 +12,7 @@
 mod helpers;
 pub use helpers::*;
 mod save;
+pub(crate) use save::unit_number;
 mod tests_part;
 
 use crate::figure::{Figure, Side, State};
