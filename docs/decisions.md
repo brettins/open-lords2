@@ -13771,6 +13771,7 @@ line up with its first letter. All `[D]`:
   quarter of its size. The art is the player's install's, matched to the closest colours of the palette on the screen. No battle art, no picture.
 * **The outline** is 3 pixels of `font::TEXT` round the whole card in use, or round the lit one ahead of the intro. The card under the
   pointer gets 1 pixel. Neither outline is red (`font::HIGHLIGHT`). "In use" stays, so the mark is not an outline alone.
+* **The words are embossed**, in the heading's shadow pair (`pens_over`); flat text was hard to read on the stone.
 * **One baseline.** `lobby::draw::storybook` put the rest of a word on the bottom of its first letter's frame, and `Fntl2_22`'s
   capitals are not equally deep: "nhanced" stood lower than "lassic". It now uses the two faces' baseline rows, 18 and 12 (C259).
   The network lobby's headings and big buttons are drawn by the same function and move with it.

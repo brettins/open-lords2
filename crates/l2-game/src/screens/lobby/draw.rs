@@ -46,10 +46,11 @@ pub(crate) struct Pens<'a> {
 }
 
 pub(super) fn pens<'a>(ctx: &'a Ctx) -> Pens<'a> {
-    pens_over(ctx, font::SHADOW_GATEWAY)
+    let pens = pens_over(ctx, font::SHADOW_GATEWAY);
+    Pens { body: pens.body.flat(), ..pens }
 }
 
-/// C315: `pens` over another palette's shadow.
+/// C414: body text embossed like the heading, in another palette's shadow (C315).
 pub(crate) fn pens_over<'a>(ctx: &'a Ctx, shadow: (u8, u8)) -> Pens<'a> {
     let head = Pen {
         assets: &ctx.assets.shell,
@@ -58,7 +59,7 @@ pub(crate) fn pens_over<'a>(ctx: &'a Ctx, shadow: (u8, u8)) -> Pens<'a> {
         shadow: Some(shadow),
         caps: Some(1),
     };
-    Pens { head, body: head.flat() }
+    Pens { head, body: Pen { caps: None, ..head } }
 }
 
 pub(super) enum Heading<'a> {

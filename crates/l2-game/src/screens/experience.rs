@@ -19,10 +19,10 @@ pub const LATER: &str = "Change it later: Options, Classic or Enhanced.";
 /// `Ui_DrawBox` (`0x00409397`) cells: x 32..608, y 48..432.
 pub const BOX: (i32, i32, i32, i32) = (0x20, 0x30, 0x24, 0x18);
 const HEADING_Y: i32 = 0x40;
-const CARD_W: i32 = 256;
+const CARD_W: i32 = 248;
 const CARD_H: i32 = 270;
 const CARD_Y: i32 = 100;
-const CARD_X: [i32; 2] = [48, 336];
+const CARD_X: [i32; 2] = [56, 336];
 const PAD: i32 = (CARD_W - preview::width(Experience::Enhanced)) / 2;
 const PICTURE_DY: i32 = 14;
 const NAME_DY: i32 = 140;

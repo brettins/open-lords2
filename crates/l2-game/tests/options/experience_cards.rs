@@ -5,7 +5,7 @@ use l2_game::game::Experience;
 use l2_game::input::Event;
 use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::experience::{card, ExperienceScreen, IN_USE};
-use l2_game::shell::font::{Font, Style, TEXT};
+use l2_game::shell::font::{Font, Style, SHADOW, TEXT};
 use l2_view::Canvas;
 
 /// How many of a card's pixels on the ring `k` in from its edge are in the outline's ink.
@@ -78,4 +78,21 @@ fn the_pictures_are_a_narrow_and_a_wide_battle_and_leave_the_players_game_alone(
     assert_eq!(right_edge(Experience::Enhanced) - right_edge(Experience::Classic), (852 - 640) / 4);
     assert!(game.battle.is_none());
     assert_eq!(l2_kingdom::save::checksum(&game.kingdom), digest);
+}
+
+/// Ablation, run: `body: head.flat()` in `pens_over`.
+#[test]
+fn the_cards_words_are_embossed_on_the_stone() {
+    let (mut game, assets) = world!();
+    let canvas = draw(&mut ExperienceScreen::new(false), &mut game, &assets);
+    for e in Experience::ALL {
+        let r = card(e);
+        for line in e.lines() {
+            let shown = crop(&canvas, r.x, r.y, r.w, r.h);
+            let (x, y) = find_body(&shown, &assets, &line, TEXT).unwrap_or_else(|| panic!("{line} is drawn"));
+            let mut again = crop(&canvas, r.x, r.y, r.w, r.h);
+            assets.shell.body.as_ref().unwrap().draw(&mut again, x, y, &line, &Style { colour: TEXT, shadow: Some(SHADOW), caps: None });
+            assert!(again.pixels == shown.pixels, "{line}");
+        }
+    }
 }
