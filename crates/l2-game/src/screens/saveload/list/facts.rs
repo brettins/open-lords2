@@ -39,7 +39,9 @@ impl Why {
             Why::Older => refused("from an older version"),
             Why::Newer => refused("from a newer version"),
             Why::NeedsMap(m) => refused(&format!("needs the map {m}")),
-            Why::Damaged | Why::WrongLength | Why::NoLayout => self.row_text(),
+            Why::Damaged => self.row_text(),
+            Why::WrongLength => refused("damaged or another version"),
+            Why::NoLayout => refused("needs Lords2.exe 1.03"),
         }
     }
 
@@ -48,9 +50,8 @@ impl Why {
             Why::Older => "older version",
             Why::Newer => "newer version",
             Why::NeedsMap(_) => "missing map",
-            Why::Damaged => "damaged file",
-            Why::WrongLength => "damaged or another version",
-            Why::NoLayout => "needs Lords2.exe 1.03",
+            Why::Damaged | Why::WrongLength => "damaged file",
+            Why::NoLayout => "no Lords2.exe",
         })
     }
 }
