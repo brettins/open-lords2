@@ -139,6 +139,13 @@ const ALLOWED: &[Allowed] = &[
         why: "g_moveCost is .bss; the loaded world, before the swap",
     },
     Allowed {
+        file: "screens/saveload/screen/methods.rs",
+        pattern: "quirks.set_reproduced(",
+        gate: "if ctx.game.net.lockstep {",
+        back: 40,
+        why: "C427: the loaded world's B108 row, before the swap",
+    },
+    Allowed {
         file: "screens/battlefield/mod.rs",
         pattern: "battle.take(",
         gate: "debug_assert!(!live.deferred && !ctx.game.net.lockstep",

@@ -113,6 +113,10 @@ impl Quirk {
             Quirk::WagesWaitToBeCounted => {
                 "Split an army of 203 on wages of 50 and the two halves read 50 and 0. When a county's own defenders go home after a battle, your wage total still holds their wages. What you pay is right. Fixed: wages are counted at once."
             }
+            // B108 (C427); l2-game screens/saveload/screen/methods.rs.
+            Quirk::LoadKeepsLastMoveCosts => {
+                "The first game you load after starting up has no routes until the season turns or you pick up an army to move: merchants barely move and computer armies stay put. Fixed: every load works out its routes."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one sent before the siege began, walks into a besieged castle and joins its garrison. Fixed: it is turned away as if the castle were full."

@@ -31,6 +31,7 @@ impl Quirk {
         Quirk::EnginesCannotBeReached,
         Quirk::SplitGarrisonIsNotCounted,
         Quirk::WagesWaitToBeCounted,
+        Quirk::LoadKeepsLastMoveCosts,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -67,6 +68,7 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "B340",
             Quirk::SplitGarrisonIsNotCounted => "B341",
             Quirk::WagesWaitToBeCounted => "B342",
+            Quirk::LoadKeepsLastMoveCosts => "B108",
         }
     }
 
@@ -104,6 +106,7 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "EnginesCannotBeReached",
             Quirk::SplitGarrisonIsNotCounted => "SplitGarrisonIsNotCounted",
             Quirk::WagesWaitToBeCounted => "WagesWaitToBeCounted",
+            Quirk::LoadKeepsLastMoveCosts => "LoadKeepsLastMoveCosts",
         }
     }
 
@@ -162,6 +165,7 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "Soldiers cannot get close enough to attack a siege engine",
             Quirk::SplitGarrisonIsNotCounted => "Soldiers split off from a garrison are not counted at once",
             Quirk::WagesWaitToBeCounted => "Wages are out of date after a split or a defence sent home",
+            Quirk::LoadKeepsLastMoveCosts => "Merchants and computer lords' armies lose a turn after a load",
         }
     }
 
@@ -192,7 +196,8 @@ impl Quirk {
             | Quirk::SeasonSortieIsNeverAsked
             | Quirk::EnginesCannotBeReached
             | Quirk::SplitGarrisonIsNotCounted
-            | Quirk::WagesWaitToBeCounted => {
+            | Quirk::WagesWaitToBeCounted
+            | Quirk::LoadKeepsLastMoveCosts => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {

@@ -258,6 +258,10 @@ pub enum Quirk {
     /// **B342** — `Army_Split` (`0x00437FD7`) and `Defence_Disband` (`0x004ABA5A`) never call `Wages_ForRealm`
     /// (`0x004AD495`) `[V]`.
     WagesWaitToBeCounted = 29,
+
+    /// **B108** — a load keeps the last game's `g_moveCost` (`0x004F4080`), zero after launch: `Save_Read` (`0x004ADFE6`)
+    /// calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`. Read from the player's own set, not the save's. C427.
+    LoadKeepsLastMoveCosts = 30,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -349,6 +353,7 @@ mod tests {
         assert_eq!(Quirk::EnginesCannotBeReached.bit(), 27);
         assert_eq!(Quirk::SplitGarrisonIsNotCounted.bit(), 28);
         assert_eq!(Quirk::WagesWaitToBeCounted.bit(), 29);
+        assert_eq!(Quirk::LoadKeepsLastMoveCosts.bit(), 30);
     }
 
     /// Ablation: `online` returning `self` unchanged.

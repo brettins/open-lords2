@@ -14193,6 +14193,14 @@ Fixes go to the release branch alone and reach `main` in one merge commit after 
 The release is made by the same workflow, run on the branch once the maintainer says so. It is built again from the last candidate's commit, not renamed from it, because the file names and the title screen's build line carry the tag.
 Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
 
+**C427 — In Enhanced, everyone moves on the first turn after a load. Ours.**
+`Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`, so the first game loaded after launch has no
+routes until the season turns (`bugs.md` B108). `Quirk::LoadKeepsLastMoveCosts` switches it: Classic keeps it, Enhanced fixes it.
+A save holds the fixes it was played with, and one made before this switch reads as unfixed. The load box therefore reads the
+player's own setting and writes it to the loaded game, so the fix reaches every older save `[D]`. Network games already
+rebuild the map on a resume (C263).
+Tests: `screens/saveload/first_turn_tests.rs`, ablated.
+
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
 `Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
 columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic
