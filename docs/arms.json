@@ -2654,7 +2654,7 @@
       "gesture": "left-press",
       "addr": "0x0043BD02",
       "what": "CHARGE -- FUN_0047A76D puts every one of the local player's figures of troop type under 7 into free pursuit and halts its unit, which switches the every-500-frame reform off. Guarded by DAT_0055322C, so it fires ONCE in a battle.",
-      "note": "Not Order_ChargeNearest (0x0048C8AF), which is the AI's and also clears the withdraw flag and the figures' targets.",
+      "note": "Not Order_ChargeNearest (0x0048C8AF), which is the AI's and also clears the withdraw flag and each man's route and barred count.",
       "ours": "crates/l2-game/src/battlefield/mod.rs",
       "evidence": "V"
     },

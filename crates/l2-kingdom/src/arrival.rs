@@ -28,7 +28,7 @@
 //! | the county the army crosses into | letter | category | to |
 //! |---|---|---|---|
 //! | neutral | `L2.eng` 130…134, by mood and by the army's size — [`greeting`] | 2 | the army's owner |
-//! | another lord's, **and the army's destination** | 170, one of sixteen lord-flavoured taunts | 1 | the county's owner |
+//! | another lord's, **and the county in its `+0x151`**, which a player's order never writes (C397) | 170, one of sixteen lord-flavoured taunts | 1 | the county's owner |
 //! | another lord's, marched through | nothing | | |
 //! | the army's own | nothing | | |
 //!

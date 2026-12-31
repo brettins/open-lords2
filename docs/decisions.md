@@ -13597,6 +13597,18 @@ reproduced; its switch waits for the bug-fix menu (`bugs.md` §6). Tests: `confi
 `a_second_escape_closes_the_exit_box_and_opens_no_other`,
 `escape_over_another_yes_no_box_answers_it_no`, ablated.
 
+**C392 — Nine season rules now follow `Lords2.exe`.**
+`Terrain_Set` (`0x0046D7F4`) with terrain 0 zeroes the field's reclaiming progress (`FUN_0046D9DA`, `0x0046D9DA`) `[V]`. Ours kept it, so a field reclaimed once and then flooded, parched, trampled or abandoned was usable again after one season with one worker. `field::paint_tile` takes the county and clears it.
+*Mother nature* (`FUN_0044934A` through `FUN_0044C77A`) turns the first waste field tile fallow, or cancels its letter `[V]`. Ours raised the fallow count, which `County_RecountFieldsAll` (`0x00469B51`) undid from the map the same season: the letter came and no field did.
+`Industry_ProduceAll`'s second loop does iron, stone, wood and the four estimates for one county before the next `[V]`. Ours mined every county first, so a blacksmith's worker ceiling counted iron from counties after his own. The work moved into wood's pass; iron's and stone's keep their save indices and do nothing.
+`Labour_ToggleIndustryShare` (`0x004502CA`) gives the rounding leftover to wood unless one of slots 3 to 7 is strictly above it, the lowest first on a tie `[V]`. Ours went in the order wood, stone, iron, blacksmith, castle.
+`Happiness_UpdateAll` (`0x0044BAEA`) sets an empty county to 50 when its owner is not human, realm 0 included, and shows 50 as *From events* `[V]`. Ours left out unowned counties and the shown figure.
+`Population_UpdateAll` (`0x00449EF3`) ends with `if (population < 1) population = 0` `[V]`; ours could go below zero after emigration. Its change reason compares deaths as stored, so B16's negative count never wins `[V]`.
+B4 reaches two more signed bytes, county `+0x0E` and `+0x0C`, behind the same switch `[V]`: the tax term wraps from six counties at 50 % tax, not nine. The happiness byte then usually wraps too, to 0.
+B15: `Migration_UpdateAll` (`0x0044A6BA`) reads the largest inflow back from the list, so with the bug it is the first source's. No other function reads those fields `[V]`.
+Compared and found the same: tax, rations, health, grain and herd formulas, fertility, weather, births and deaths, unrest, secession, wages, castle orders and building, the other 22 event handlers, trade and prices, levies, mercenaries `[V]`, read in the decompilation.
+Tests: `kingdom/tests/tests/economy_rules.rs`, `event/tests/tests/deck.rs`, `happiness/mod.rs`, each ablated.
+
 **C361 — A castle damaged in one siege is still damaged in the next (#515).**
 Ours put back the six numbers of the last siege (`+0x1E4` to `+0x1F1`) and built the castle whole. `Siege_RestoreCastleDamage` (`0x004787A4`, `00470000.c:3618`) also calls `Castle_LoadRuins` (`0x004AEA70`), which lays the cells `Castle_SaveRuins` (`0x004AE968`) kept in `castles.dat`: frame and flags of all 6,400 `[V]`.
 The surfaces are worked out again from the flags, so they are not all as the battle left them: a smashed wall is open on surface 8, where `Wall_Smash` left 5 `[V]`. The field is laid after the markers are read off the whole castle and before the armies are raised `[V]`; ours does the same (`BattleRunner::deploy_on_ruins`).
@@ -13940,7 +13952,31 @@ These counts include C374. Tests: `orders/tests_idle.rs`, `movement/tests_engine
 
 **C374 — A computer's charge takes its men off their routes (#535).**
 `Order_ChargeNearest` (`0x0048C8AF`) sets `onRoute = 0` and `barred = 0` for each man (`00480000.c:5111-5112`) `[V]`. Ours did so for the Modern controls alone, so a man on a planned route walked it to the end before he turned to his enemy. `World::charge_nearest` holds no routes, so it notes the unit and `drop_charged_routes` clears them the same frame, for every caller.
-Our charge also clears each man's target, which the original keeps: #581. Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
+Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
+
+**C376 — A charge leaves each man his enemy, and a Modern unit's men stay at the siege engine they attack (#581, #565).**
+The original `[V]`; ours cleared more in each:
+- `Order_ChargeNearest` (`0x0048C8AF`, `00480000.c:5110-5112`) writes each man's state, `onRoute` and `barred`. His `target` stays, and `BattleMan_StateChase` (`0x00483E55`, `:1660`) looks for another only when `target` is 0 or that man's slot is empty (`owner` 0).
+- `BattleUnit_JoinMelee` (`0x0048F079`, `:6341-6352`) writes the state alone, so a man on a route walks it to its end unless he meets an enemy (`:6416-6431`).
+- `Battle_ChargeAll` (`0x0047A76D`, `00470000.c:4471-4476`) writes `halted` and the state alone.
+`Order_ChargeNearest` and `Battle_ChargeAll` write state 8 over a blocked man's state 1 (`:5110`, `:4474`), so he sets off at once `[V]`; ours left him waiting up to 100 frames.
+Ours `[D]`: a click on an enemy writes each man's `target` (`order_full`), so Charge All then sends them to that enemy, where the original's men (`orderedTarget`, `00470000.c:4376`) choose the nearest.
+Modern, ours `[I]`: a charge the unit starts by itself and a joined fight still clear all three, so the men turn on the nearest enemy at once.
+With B340 fixed, three orders the player did not give took a soldier off the siege engine he attacked: the order that ends a charge, the 500-frame reform, and a charge repeated for men at rest. He now stays at it, and so does a bowman when the others shoot. A unit's first charge still takes him, since enemy men are near.
+The engine destroyed, C379.
+Not changed `[V]`: `Order_ChargeNearest` tests the owner alone (`:5109`), so it also sets a body that still holds its slot to state 8; ours skips it.
+Men without missiles do not charge at a nearby unit of engines alone, for a charge never picks an engine.
+On C373's battles, every bug kept, before (C373 and C374) to now:
+- Computer sieges taken, of 60, against no orders, then against a computer's garrison. Catapults: level 3, 57 to 57 and 56 to 56; level 4, 58 to 55 and 58 to 58. Towers: level 3, 58 to 59 and 50 to 50; level 4, 48 to 49 and 50 to 50.
+- 240 field battles, won and lost, the rest unfinished: one order, 5 and 194 to 7 and 196; Modern attack-move, 36 and 152 to 36 and 148.
+- Palisades that never fell under the Modern order at the flag, of 160: 8 to 7; with a ram, 7 to 4.
+Tests: `orders/tests_charge.rs`, `modern_engine_tests.rs`, each ablated.
+
+**C379 — A Modern soldier who destroys a siege engine goes back to his place in his unit (#585).**
+`BattleMan_StateMelee` (`0x004831D8`, `00480000.c:1401`) puts a man whose opponent is gone in state 8, which takes the nearest enemy at any distance `[V]`. It has no other rule for an engine `[V]`; in the original a man almost never fights one (B340) `[I]`.
+Ours `[I]`, B340 fixed, Modern: he takes a cell of his own by his unit's destination (`rejoin`): its formation, else `Formation_AssignSearchedSlots`' search, which refuses a garrison open ground (`0x0048A672`) `[V]`. `Formation_SendFigure`'s own rules hold: a bowman may shoot from where he is; at the moat all share one cell, and it leaves a knight alone. He then stays on his own cell, as when no cell is free `[I]`. He is not sent to his stored cell: a chase writes that too (`retarget`), so it can be an enemy's old one. A man still chases if his unit is in a charge or on Mop-Up (`halted`), or if his engine is only re-formed, not destroyed.
+Tried and dropped: calling him back in the sweep. Men sent to one cell never all arrive, and the sweep takes a re-formed ram for a destroyed one.
+Tests: `only_a_destroyed_engine_leaves_a_modern_man_idle`, `men_who_destroy_an_engine_go_to_places_of_their_own_by_their_unit`, `a_knight_who_destroys_an_engine_by_the_moat_stays`, `an_attack_move_at_a_driving_ram_breaks_it`, each ablated. C376's battles end the same.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.
@@ -14023,6 +14059,20 @@ Castles taken by the AI in 60 seeds of 60,000 frames against 150 men, before C32
 The counts do not show which change did what. Many seeds replay the same siege (seeds 1016, 1020 and 1050 end cell for cell alike). Before the last fixes, reverting any one of four of the changes moved a row by up to 14 castles, up or down; the fifth, the `barred` rule, was not reverted alone. The counts above are from the final code; the one-by-one reverts were not repeated on it. Neither the 42 nor the 56 can be put down to one change. All five were ported because the original has them, not for the count.
 The 18 sieges with no end, over all four rows, stop one way: the approach score reaches 16 or more and the ditch before the gate is still not cleared. From 16, `Order_ToBreachOrStaging` (`0x0048CE81`) and `Order_ToSiegeStaging` (`0x0048D013`) send the men on foot to a staging point and give no more digging orders, and water refuses an engine's step (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. From reading that code, the original would stand still in the same position too; it was not run, and whether its sieges reach that position, or how often, is not known `[I]`.
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
+
+**C397 — Eight rules of the computer lords' turn, their armies and their letters follow the original (#589).**
+Read against the decompilation: AI steps 0 to 14, the six army missions, the unit sweep and every `Diplo_*` function. What differed, each `[V]`:
+* `Diplo_Offend` (`0x004A1EE1`) enqueues groups 182 and 189 to 191 itself. Ours returned them, and three of its callers dropped them: a trampled field (`Unit_CrossField`, `0x0046673C`), a burnt dwelling (`Unit_BurnDwelling`, `0x00468AE2`) and a won battle (`Battle_ReturnToCampaign`, `0x004AB383`). The player went from peace to war unwarned. The battle's offence now follows the recount of the loser, as at `004a0000.c:4761-4763`.
+* `FUN_0049E1BF` adds the wood and stone a lord's castles still wait for to what he buys (`00490000.c:6392-6400`). Ours took the bill to be paid when the castle is ordered.
+* `FUN_0049F431` empties the stores of a county it writes off (`00490000.c:6725-6738`): a supply cart to the muster county, or a sale to a merchant who is there. Ours reported it and nothing acted.
+* `FUN_0049F850` counts the lord's own men in a threatened county. Ours counted his ally's too, so he did not raise the county.
+* No path routine writes unit `+0x151`, the target county. Ours wrote it with every route, so an army that turned on a nearby enemy forgot where it was going, the original's stale target county (`bugs.md` B72) did not show, and a human's army sent the *"Invasion of"* letter (`Unit_EnterCounty`, `0x004ABB36`), which reads that byte.
+* `Unit_EnterOccupiedTile` (`0x004658C1`) hands two mobs of angry peasants to `Army_Combine` (`0x004AA181`) like two armies. Ours refused.
+* `Realm_UpdateTotals` sums health in one byte: `bugs.md` B347.
+* `AI_BuildCastles` (`0x0049EDC7`) reads realm `+0x4D`, which `Castle_BuildTick` (`0x004508DE`) counts before the season's work (`00450000.c:308`), so a lord at his limit waits one more season after a castle is finished. Ours counted when the lord decided. The count is `Realm::castles_building`, kingdom save version 43; an older save counts its counties with castle work when it loads `[D]`.
+
+Measured over 88 games of 60 turns, all computer lords together, the first seven rules, after (before): finished castles 8.4 (7.8), castles building 0.4 (0.8), men 2,670 (2,528; standard error 83), counties 9.0 (9.1). The castle count alone, measured on top of the other seven, changed 26 of the 88 games and no average beyond the spread: finished castles 8.4 (8.4), men 2,650 (2,670; standard error 42).
+Tests: `l2-kingdom/tests/ai_lord_rules.rs`, `units_tick/tests/tests/occupied.rs`, `l2-game/tests/turn/military/warnings.rs`; for the castle count `ai/tests.rs`, `pipeline/castle_tests.rs` and `l2-game/tests/save/older_world.rs`; each ablated.
 
 **C331 — Raising or disbanding an army deals the county's jobs again at once (#451).**
 `Army_Create` (`0x004A9A9A`, `004a0000.c:4121-4149`) takes the men out of the county, hires the band and recounts the troops, then runs `Labour_Allocate` (`0x0044F6E7`), `Ration_Apply` (`0x0044DF5F`) and `County_RefreshEstimates` (`0x004485A5`) twice, and charges the happiness after them `[V]`.

@@ -64,7 +64,7 @@ mod tests {
         blight_one_field(&mut c, &mut map, terrain::FLOODED);
         assert_eq!(map.terrain[c.field_tile(2).unwrap()], terrain::FLOODED);
         // `FUN_0046942C`: both go back to waste next pass.
-        clear_blight(&c, &mut map);
+        clear_blight(&mut c, &mut map);
         recount(&mut c, &map);
         assert_eq!(c.fields_waste, 2);
         assert_eq!(map.terrain[c.field_tile(1).unwrap()], terrain::WASTE);

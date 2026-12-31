@@ -120,20 +120,22 @@ at all** (§5, D6).
 
 **What the original does.** `Tax_SumEmpireHappiness` (`0x0044B99A`) sums every owned county's
 `+0x16` — a signed byte from `g_taxHappinessOther`, as low as −15 at the top rate — into
-realm `+0x28`, **also a signed byte**, and nothing clamps it. Sixteen counties at −15 is
-−240, which wraps.
+realm `+0x28`, **also a signed byte**, and nothing clamps it. `Tax_CollectAll` then adds
+`5 - rate` and that sum into county `+0x0E`, a third signed byte (`0x0044B76E`), and
+`Happiness_UpdateAll` adds the result into `+0x0C`, a fourth (`0x0044BB4E`). Six counties at
+50 % tax make 5 − 50 − 90 = −135, which wraps to +121. That usually wraps the happiness byte as
+well, to 0; with six counties only a county at 6 or less gains, and at nine one at 51 or less.
 
-**Why it is a bug.** The term is then added to every one of those counties' tax happiness, so
-taxing a large empire hard enough can make its people *happier*. This entry has the largest
+**Why it is a bug.** Taxing a large empire hard enough can make its people *happier*. This entry has the largest
 potential effect on play in the document, and **whether it wraps in an actual game has never
 been tested** — `kingdom.md` §4.1 says so.
 
-**Evidence.** **[V]** on both byte widths; **[D]** on the consequence.
+**Evidence.** **[V]** on all four byte widths, at the instructions; **[D]** on the consequence.
 
 **Reproduced.** `Realm::tax_hap_empire` is an `i8` deliberately
-(`crates/l2-kingdom/src/realm/mod.rs:181`) and `add_empire_tax_happiness` uses `wrapping_add`
-(`realm.rs:407`). The field width is kept intentionally.
-kept.
+(`crates/l2-kingdom/src/realm/mod.rs`) and `add_empire_tax_happiness` uses `wrapping_add`
+(`realm/methods.rs`). `tax::collect` and `happiness::update` cut their sums to a signed byte
+behind the same `Quirk::EmpireTaxHappinessWraps` (C392).
 
 ### B5 — The pathfinder never clears 36 % of its visit counters
 
@@ -254,7 +256,7 @@ is a real behaviour."*
 | ~~**B12**~~ | ~~Turning castle building on removes its labour share.~~ **RETRACTED — misread.** `Industry_ToggleFromMap` (`0x0043D309`) calls `Labour_ToggleIndustryShare(county,3,local_c)` with the pre-flip value, flips `+0x1B0`, then **recomputes** `local_c = (+0x1B0 != 0)` and falls through to the common `Labour_ToggleIndustryShare(county,local_8,local_c)` with `local_8 = 3`. The toggle is a guarded setter (it acts only when share `== 0` and `on == 1`, or share `!= 0` and `on == 0`), so the first call is a no-op when share and switch agree and the second lands the share on the new state. | [D] — both calls and the guard read 2026-09-23 | **ours is wrong**: `industry/ui.rs::toggle_from_map` makes one call with the pre-flip value under `CastleSwitchMovesShareBackwards`; the faithful order is two calls, stale then fresh |
 | **B13** | **The levy slider lies about what it took.** `Levy_SetPercent` (`0x00435EBC`) walks the requested percentage down until the county can afford it, but `pct` is a by-value parameter, so `g_levyPercent` is never written back: the slider can read 80 % while the county gives up 59 %. | [D] | `levy.rs:215` returns it as `settled` |
 | **B14** | **A realm one crown short of its wage bill pays nothing and loses nothing.** The `else` branch of `Wages_PayAll` is the only place the treasury is debited. And the bankruptcy escalation counter at `+0x158` **wraps to 0 after stage 5** instead of saturating, so a realm that never pays loses its armies once every six seasons, not permanently. | [V] | `industry.rs` (`BankruptcyAction`), `kingdom.md` §7.4 |
-| **B15** | **The migration inflow list is written with no `break`**, so a county's sixteen `inflowSources` bytes hold one repeated value instead of a list, and the population panel's *"arrive from"* line names the wrong county. | [D] | `population.rs:124` — *"This reproduces a documented bug."* |
+| **B15** | **The migration inflow list is written with no `break`**, so a county's sixteen `inflowSources` bytes hold one repeated value instead of a list, and `largestInflow` and its source come from that one county. Nothing outside `Migration_UpdateAll` (`0x0044A6BA`) reads the three fields, so no screen shows it. | [V] | `population/migration.rs` (C392) |
 | **B16** | **A county that dies out records a negative death count.** `deaths = pop` with `pop` already negative — almost certainly a lost negation or a `popLast`. | [D] | `population.rs:190`, `lib.rs:94` |
 | **B17** | **The AI unrest ladder has a dead band from happiness 1 to 10.** ≥ 41 resets the counter, 11 … 40 walks it down, below 1 walks it up; 1 … 10 does nothing at all, so an AI county deep in revolt territory has its unrest frozen. | [D], and hedged — the source doc may have abbreviated `< 11` into `< 1` | `unrest.rs:17`, `lib.rs:92` — *"reproduced literally"* |
 | **B18** | **The herd forecast subtracts the slaughter twice.** `FUN_0044DD4D` runs off `herd − herdEaten` while also assuming next season slaughters as many again. | — | `land.rs:718` |
@@ -274,7 +276,7 @@ is a real behaviour."*
 | **B23** | **The AI turn's completion sentinel is stored as 1000.** The increment below the dispatch sits outside the `if` that writes 999. Every reader tests `< 999`. | [V] from the disassembly (`0049A985 INC dword ptr [aiStep]`) | `ai.rs:240`; `Realm::turn_done` tests `>= 999` because of it |
 | **B24** | **Later realms in the array get a longer turn.** The finish test is `15 + 2 × realmIndex <= aiStep`, so realm 5 gets ten more steps than realm 1. Steps above 14 dispatch nowhere, so what they buy is extra chances for the army-launch condition to come good. | [D] on calling it a mistake | `ai.rs:216` |
 | **B25** | **A zero gold threshold takes a castle type out of a lord's ladder** instead of meaning "free", so two of the four lords can never build the largest castle at any treasury (§5, D7). | [V] scoped to what realm `+0x4D` counts | `ai.rs:497` |
-| **B26** | **The castle concurrency count is not refreshed as builds are ordered.** The limit is tested inside the county loop against a count that still reads what the season started with, so a lord with a limit of 4 and five castle-less counties can start **five** builds in one pass if he began it with none. | [D] — confirmed again from lords2-hd's `CastleCapFix`, whose limit table at `0x004D8AE8` is `g_aiPersonality` `+0x90` by lord, not difficulty | `ai/economy/construction.rs:38` |
+| **B26** | **The castle concurrency count is not refreshed as builds are ordered.** The limit is tested inside the county loop against a count that still reads what the season started with, so a lord with a limit of 4 and five castle-less counties can start **five** builds in one pass if he began it with none. | [D] — confirmed again from lords2-hd's `CastleCapFix`, whose limit table at `0x004D8AE8` is `g_aiPersonality` `+0x90` by lord, not difficulty | `ai/economy/construction.rs:24` |
 | **B27** | **The AI's ration ladder punishes a county fed on cattle.** `Ai_SetRations` (`0x004A4782`) sizes the larder as `herd*5 + herd*10 + grain*6` — counting the herd twice — and puts two dairy rungs above two store rungs. The Double dairy rung lowers the answer, so a cattle county is fed Double where a grain county holding the same food is fed Triple. Two of the four lords are graziers. | [V] on the arithmetic, [D] on calling it a bug | `ai_farm.rs:475` |
 | **B28** | **The Winter grain quota underflows for a tiny county.** The subtraction is unsigned and passed to a signed parameter, so a small county gets a negative quota and **every grain field is returned to fallow**. | [V] | `ai_farm.rs:579`, reproduced exactly by `i32` |
 | **B29** | **"Add a field" does nothing while a field is already reclaiming.** `FUN_0044C6C4` paints a reclamation order onto a wasteland tile, and a tile already reclaiming spends a place in the quota without anything happening — so at four seasons a field, the AI's expansion is stalled most of the time. | [V] | `field.rs::order_reclamation`, `ai_farm.rs:71` |
@@ -388,6 +390,7 @@ switch would go. `armies.md` §7.1.
 | **B54** | **`County_ChangeOwner` cannot eliminate anybody.** `Realm_RecountStrength` runs one statement *before* `g_counties[c].owner = newOwner`, so the county being lost is still counted and a realm losing its last county survives until its own step 0. | — | `victory.rs:199`; reproduced by our caller doing the same in the same order |
 | **B55** | **The realm message variant goes negative for a human.** `lord * 4 + rot − 4` with lord byte 0. | — | `realm.rs:365`, reproduced with a wrapping subtraction *"so the shape of the expression stays visible"* |
 | **B302** | **Taking the last county is told with an ordinary capture letter.** `County_ChangeOwner` (`0x004A72FE`) tests `countyCount == g_countyCount - 1` (`dec eax; cmp ecx,eax; jne` at `0x004A73EF`) for group 123 and has no test for `g_countyCount` itself, so the final capture falls to the share ladder, which reads the share without the county just taken (B293). On four counties that is 75 (on five, 80) and group 122, *"…brings the whole country within your grasp"* (`cmp ecx,0x50; jg` at `0x004A763E`); on six and more it is 125. Group 124, *"Congratulations, Sire! Your final victory…"*, sits between 123 and 125 and no call site passes it. The rival's 194 and the 225 it raises follow at his step 0 (B54), or at once when the capture was a battle that killed his last army. [V] on the code; [I] that 124 was meant for this capture. | issue #189 | `arrival.rs` `capture_record`; `tests/arrival` `taking_the_last_county_of_four_…`. No switch. |
+| **B347** | **A realm of three or more healthy counties is scored as if it were sick.** `Realm_UpdateTotals` (`0x0049D1E0`) sums the counties' health meters in realm `+0x58` itself, which is one byte (`mov cl` at `0x0049D30E` and `0x0049D332`), and divides after. Four counties at 90 make 360, kept as 104, so the mean is 26. The score counts it twice over, so the realm loses 128 points against its true mean. | [V] on the code; [D] on calling it a mistake | `ai::update_realm_totals`, reproduced; `a_realms_mean_health_is_summed_in_one_byte`. No switch. |
 | **D1 →** | The score's gold bracket pays 50 flat, not 50/100/200. That is **dead code**, not a behavioural bug, and it is §5's D1 — the shipped *behaviour* is what we reproduce, and it is the one entry already switchable by data (§6.1). | [V] from the bytes | `tables.rs:1315` |
 
 ## 2.6a Starting and reloading a game

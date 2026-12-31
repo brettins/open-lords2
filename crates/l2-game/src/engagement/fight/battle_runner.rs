@@ -152,13 +152,6 @@ pub(crate) fn resolve_battle(
         restore,
     );
 
-    // `Diplo_Offend(loserOwner, winnerOwner, 20)` — `Battle_ReturnToCampaign`
-    // (`0x004AB383`) calls it inline and `battle::return_to_campaign` reports
-    // it instead, because `l2-kingdom` had no diplomacy layer when that was
-    // written. It has one now, and this is where the report is spent.
-    if let Some((loser, winner)) = aftermath.offence {
-        l2_kingdom::diplomacy::offend(realms, loser, winner, l2_kingdom::diplomacy::offence::BATTLE);
-    }
     // `Defence_Disband` (`0x004ABA5A`)'s mark-1 arm ends in `Panels_RefreshAll` (`004a0000.c:4843`).
     if levied {
         kingdom.refresh_panels_all();

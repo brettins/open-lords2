@@ -1,6 +1,7 @@
 use super::*;
 use crate::county::County;
 use crate::math::clamp;
+use l2_net::{Quirk, Quirks};
 
 ///.
 pub fn decay_levy_surcharge(county: &mut County) {
@@ -9,10 +10,14 @@ pub fn decay_levy_surcharge(county: &mut County) {
     }
 }
 
-pub fn update(county: &mut County, owner_is_human: bool, turn_count: u32) {
+pub fn update(county: &mut County, owner_is_human: bool, turn_count: u32, quirks: Quirks) {
     decay_levy_surcharge(county);
     county.happiness_last = county.happiness;
     county.happiness += county.d_hap_tax + county.d_hap_health + county.d_hap_ration;
+    if quirks.reproduces(Quirk::EmpireTaxHappinessWraps) {
+        // B4: `+0x0C` is a signed byte at each of the three adds, `0x0044BB4E`, `0x0044BB79`, `0x0044BBA4`. `[V]`
+        county.happiness = county.happiness as i8 as i32;
+    }
 
     county.shown_tax = county.d_hap_tax;
     county.shown_health = county.d_hap_health;
@@ -29,8 +34,10 @@ pub fn update(county: &mut County, owner_is_human: bool, turn_count: u32) {
     // C53; the line is here.
     county.ale_happiness_given = 0;
 
-    if county.population == 0 && !county.is_unowned() && !owner_is_human {
+    // `Happiness_UpdateAll` (`0x0044BAEA`) asks `isHuman` alone, and realm 0 is not. `[V]`
+    if county.population == 0 && !owner_is_human {
         county.happiness = EMPTY_AI_COUNTY_HAPPINESS;
+        county.shown_events = EMPTY_AI_COUNTY_HAPPINESS;
     }
     if county.happiness < UNOWNED_BONUS_THRESHOLD && county.is_unowned() {
         county.happiness += UNOWNED_BONUS;

@@ -117,17 +117,11 @@ impl Kingdom {
             out.stepped += 1;
         }
         if let Some(o) = step.offence {
-            // `Unit_CrossField` (`0x0046673C`) and `Unit_BurnDwelling`
-            // (`0x00468AE2`) both call `Diplo_Offend` **inline**, in the middle
-            // of the step, and this is the same place. `Step::offence` stays as
-            // a report because the caller may want to say something about it;
-            // what it no longer is, is the only thing that happens.
-            crate::diplomacy::offend(
-                &mut self.realms,
-                o.against,
-                o.by,
-                o.amount,
-            );
+            // `Unit_CrossField` (`0x0046673C`) and `Unit_BurnDwelling` (`0x00468AE2`) call `Diplo_Offend`
+            // (`0x004A1EE1`) mid-step, and it enqueues groups 182 and 189 to 191 itself [V]. C397.
+            for l in crate::diplomacy::offend(&mut self.realms, o.against, o.by, o.amount) {
+                out.posted.push(Posted::Letter(l));
+            }
             out.offences.push(o);
         }
         if let (Some(county), Some(kind)) = (step.entered_county, self.campaign.units.get(id).map(|u| u.kind)) {
@@ -329,7 +323,7 @@ impl Kingdom {
                 u.dest_county = cargo;
                 u.needs_destination = false;
             }
-            if movement::order_move_by_road(&self.campaign.move_cost, &self.campaign.map, &mut self.campaign.units, id, anchor)
+            if movement::order_move_by_road(&self.campaign.move_cost, &mut self.campaign.units, id, anchor)
                 .is_some()
             {
                 started += 1;
@@ -374,7 +368,6 @@ impl Kingdom {
             }
             if movement::repath(
                 &self.campaign.move_cost,
-                &self.campaign.map,
                 &mut self.campaign.units,
                 id,
                 anchor,
