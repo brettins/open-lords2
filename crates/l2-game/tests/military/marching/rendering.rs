@@ -78,24 +78,31 @@ fn a_herd_in_front_of_an_army_is_drawn_over_it_when_b298_is_fixed() {
     );
 }
 
-/// B298: a unit part-way across a step is drawn near the tile it left (`campaign::walk_offset`),
-/// so it sorts with that tile when it is the deeper of the two.
+/// B298: a unit part-way across a step is drawn near the tile it left (`campaign::walk_offset`)
+/// for the first half and near the new one after it, so it sorts with the tile its feet are on.
 ///
-/// **Ablation.** Drop the `sub_tile != 0` block in `row_order` and the herd on the tile the
-/// army is leaving is drawn over it.
+/// **Ablation.** Drop the `sub_tile` block in `row_order` and the first half of each walk goes
+/// red; make its range `1..SUBTILE_SPAN` and the second half does.
 #[test]
-fn a_unit_walking_up_screen_sorts_with_the_tile_it_is_leaving() {
+fn a_walking_unit_sorts_with_the_tile_its_feet_are_on() {
+    use map::RowDraw::{Flag, Unit};
     let (mut g, _a) = world();
-    let army = army_at(&mut g, 1, 1, 100, (5, 5)); // row 11
-    let left = l2_kingdom::map::index(6, 6); // row 13
-    let u = g.kingdom.campaign.units.get_mut(army).expect("the army");
-    let from = l2_kingdom::movement::STEP_DIRECTIONS.iter().position(|&d| d == (-1, -1));
-    u.facing = from.expect("a diagonal step") as u8;
-    u.sub_tile = 1;
-    assert_eq!(
-        map::row_order(&g, &[(left, map::Overlay::Herd)], &[]),
-        vec![map::RowDraw::Herd(left), map::RowDraw::Unit(army)],
-    );
+    let army = army_at(&mut g, 1, 1, 100, (5, 5));
+    let half = l2_kingdom::tables::SUBTILE_SPAN / 2;
+    // A castle's flag at (6, 6), row 13; the army beside it and behind it, both ways (#156).
+    let flag = [(l2_kingdom::map::index(6, 6), map::Overlay::Flag(0))];
+    let (beside, behind) = ((7u8, 5u8), (6u8, 5u8)); // rows 13 and 12
+    for (from, to) in [(beside, behind), (behind, beside)] {
+        let step = (i32::from(to.0) - i32::from(from.0), i32::from(to.1) - i32::from(from.1));
+        let facing = l2_kingdom::movement::STEP_DIRECTIONS.iter().position(|&d| d == step);
+        for sub in 1..l2_kingdom::tables::SUBTILE_SPAN {
+            let u = g.kingdom.campaign.units.get_mut(army).expect("the army");
+            (u.x, u.y, u.facing, u.sub_tile) = (to.0, to.1, facing.expect("a step") as u8, sub);
+            let feet = if sub < half { from } else { to };
+            let want = if feet == behind { [Unit(army), Flag(0)] } else { [Flag(0), Unit(army)] };
+            assert_eq!(map::row_order(&g, &flag, &[]), want, "{from:?} to {to:?} at {sub}");
+        }
+    }
 }
 
 /// B298: a garrison's banner is one of `Sprite_TopIt`'s overlays (`FUN_00405602`), so with the
