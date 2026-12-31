@@ -6,6 +6,7 @@ use crate::input::Rect;
 pub const BOX: (i32, i32, i32, i32) = (16, 40, 38, 25);
 /// [I] `Panels2.pl8`'s border is 12 pixels of bevel, measured from a picture of it.
 pub const STONE: (i32, i32, i32, i32) = (8, 24, 39, 27);
+pub const RIM: i32 = 2;
 pub const HEAD: (i32, i32) = (32, 56);
 const LEFT: i32 = 32;
 const TOP: i32 = 90;
@@ -42,10 +43,11 @@ pub const NO: Rect = Rect::new(SIDE_R - HAND, BOTTOM - HAND, HAND, HAND);
 pub const STATUS: (i32, i32) = (LEFT + EDGE + PAD, BOTTOM + 12);
 
 pub const ASK_BOX: (i32, i32, i32, i32) = (160, 160, 20, 10);
-pub const ASK_ROW: (i32, i32) = (ASK_BOX.0 + (ASK_BOX.2 * 16 - LIST_W) / 2, ASK_BOX.1 + 56);
+pub const ASK_LIST: Rect = Rect::new(ASK_BOX.0 + (ASK_BOX.2 * 16 - LIST_W) / 2, ASK_BOX.1 + 54, LIST_W, ROW + 2 * EDGE);
+pub const ASK_ROW: Rect = Rect::new(ASK_LIST.x + EDGE, ASK_LIST.y + EDGE, LIST_W - 2 * EDGE, ROW);
 /// [D] C410: right of the whole list, so a quick extra press on a row or its bin answers nothing.
-pub const ASK_YES: Rect = Rect::new(ASK_ROW.0 + LIST_W - 2 * HAND - 8, ASK_BOX.1 + 102, HAND, HAND);
-pub const ASK_NO: Rect = Rect::new(ASK_ROW.0 + LIST_W - HAND, ASK_BOX.1 + 102, HAND, HAND);
+pub const ASK_YES: Rect = Rect::new(ASK_LIST.x + LIST_W - 2 * HAND - 8, ASK_BOX.1 + 102, HAND, HAND);
+pub const ASK_NO: Rect = Rect::new(ASK_LIST.x + LIST_W - HAND, ASK_BOX.1 + 102, HAND, HAND);
 
 pub const fn page_rows(mode: Mode) -> usize {
     match mode {
