@@ -10,6 +10,16 @@ impl BattleRunner {
             && self.opponent_of(m).is_some_and(|o| fire::is_engine(self.fighters[o].troop))
     }
 
+    /// `[I]` ours, C379: state 8 (`0x004831D8`, `00480000.c:1401`) would send him at an enemy at any distance (`chase_target`); he
+    /// goes back to his unit ([`Self::rejoin`]). Not in a charge (`halted`), nor from an engine that is only re-formed.
+    pub(crate) fn destroyed_an_engine(&self, i: usize) -> bool {
+        let unit = self.unit_of(i);
+        !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
+            && self.is_modern(unit)
+            && !self.units.get(unit).halted
+            && self.opponent_of(i).is_some_and(|o| fire::is_engine(self.fighters[o].troop) && !self.is_alive(o))
+    }
+
     /// `unit`'s men attacking a siege engine, as they are, for [`Self::carry_on`] after an order the player did not give.
     /// `[I]` ours, C376.
     pub(crate) fn men_at_engines(&self, unit: usize) -> Vec<(usize, Figure)> {

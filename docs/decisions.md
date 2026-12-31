@@ -13907,7 +13907,7 @@ The original `[V]`; ours cleared more in each:
 Ours `[D]`: a click on an enemy writes each man's `target` (`order_full`), so Charge All then sends them to that enemy, where the original's men (`orderedTarget`, `00470000.c:4376`) choose the nearest.
 Modern, ours `[I]`: a charge the unit starts by itself and a joined fight still clear all three, so the men turn on the nearest enemy at once.
 With B340 fixed, three orders the player did not give took a soldier off the siege engine he attacked: the order that ends a charge, the 500-frame reform, and a charge repeated for men at rest. He now stays at it, and so does a bowman when the others shoot. A unit's first charge still takes him, since enemy men are near.
-Not changed: once the engine is destroyed, he goes for an enemy at any distance until his unit reforms, as he did after a plain move order; a player's unit of fewer than four never does (#585).
+The engine destroyed, C379.
 Not changed `[V]`: `Order_ChargeNearest` tests the owner alone (`:5109`), so it also sets a body that still holds its slot to state 8; ours skips it.
 Men without missiles do not charge at a nearby unit of engines alone, for a charge never picks an engine.
 On C373's battles, every bug kept, before (C373 and C374) to now:
@@ -13915,6 +13915,12 @@ On C373's battles, every bug kept, before (C373 and C374) to now:
 - 240 field battles, won and lost, the rest unfinished: one order, 5 and 194 to 7 and 196; Modern attack-move, 36 and 152 to 36 and 148.
 - Palisades that never fell under the Modern order at the flag, of 160: 8 to 7; with a ram, 7 to 4.
 Tests: `orders/tests_charge.rs`, `modern_engine_tests.rs`, each ablated.
+
+**C379 — A Modern soldier who destroys a siege engine goes back to his place in his unit (#585).**
+`BattleMan_StateMelee` (`0x004831D8`, `00480000.c:1401`) puts a man whose opponent is gone in state 8, which takes the nearest enemy at any distance `[V]`. It has no other rule for an engine `[V]`; there a man almost never fights one (B340) `[I]`.
+Ours `[I]`, B340 fixed, Modern: he takes a cell of his own by his unit's destination (`rejoin`): its formation, else `Formation_AssignSearchedSlots`' search, which refuses a garrison open ground (`0x0048A672`) `[V]`. `Formation_SendFigure`'s own rules hold: a bow may shoot from where he is, at the moat all share the cell and a knight stays. His stored cell can be an enemy's old one, for a chase writes it too (`retarget`). A man still chases if his unit is in a charge or on Mop-Up (`halted`), or if his engine is only re-formed, not destroyed.
+Tried and dropped: calling him back in the sweep. Men sent to one cell never all arrive, and the sweep takes a re-formed ram for a destroyed one.
+Tests: `only_a_destroyed_engine_leaves_a_modern_man_idle`, `men_who_destroy_an_engine_go_to_places_of_their_own_by_their_unit`, `a_knight_who_destroys_an_engine_by_the_moat_stays`, `an_attack_move_at_a_driving_ram_breaks_it`, each ablated. C376's battles end the same.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.

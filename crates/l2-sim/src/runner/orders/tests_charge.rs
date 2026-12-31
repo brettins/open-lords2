@@ -166,3 +166,93 @@ fn a_bowman_attacking_a_ram_goes_on_while_the_others_shoot() {
         assert_eq!(r.sim.figures[r.fighters[men[1]].sim].state, State::Shooting, "{foot} foot");
     }
 }
+
+/// `[I]` ours, C379. Ablations, each line of `destroyed_an_engine`: B340, `is_modern`, `halted`, `is_engine`, `is_alive`.
+#[test]
+fn only_a_destroyed_engine_leaves_a_modern_man_idle() {
+    let gone = |change: fn(&mut BattleRunner, usize, usize)| {
+        let (mut r, man, unit) = one_at_a_ram();
+        let ram = r.opponent_of(man).unwrap();
+        r.modern.realms = 1 << r.units.get(unit).owner;
+        r.units.get_mut(unit).halted = false;
+        r.sim.figures[r.fighters[ram].sim].state = State::Dead;
+        change(&mut r, unit, ram);
+        r.step_one(man);
+        r.sim.figures[r.fighters[man].sim].state
+    };
+    assert_eq!(gone(|_, _, _| ()), State::Idle);
+    assert_eq!(gone(|r, _, _| r.ai.quirks.set_reproduced(Quirk::EnginesCannotBeReached, true)), State::Chasing, "Classic");
+    assert_eq!(gone(|r, _, _| r.modern.realms = 0), State::Chasing, "not Modern");
+    assert_eq!(gone(|r, unit, _| r.units.get_mut(unit).halted = true), State::Chasing, "in a charge");
+    assert_eq!(gone(|r, _, ram| r.fighters[ram].troop = Troop::Peasants), State::Chasing, "a man");
+    assert_eq!(gone(|r, _, ram| r.sim.figures[r.fighters[ram].sim].state = State::Idle), State::Chasing, "a ram re-formed");
+}
+
+/// Three men, too few to be re-formed, each last sent after an enemy at `(60, 60)`; the ram they attack is destroyed.
+fn three_destroy_a_ram(change: impl Fn(&mut BattleRunner, usize, (u8, u8))) -> (BattleRunner, Vec<usize>, (u8, u8)) {
+    let (mut r, man, unit) = one_at_a_ram();
+    let ram = r.opponent_of(man).unwrap();
+    let mut men = r.members(unit);
+    for m in men.split_off(3) {
+        r.sim.figures[r.fighters[m].sim].state = State::Dead;
+        r.sim.figures[r.fighters[m].sim].men = 0;
+    }
+    r.modern.realms = 1 << r.units.get(unit).owner;
+    let (x, y) = (r.fighters[ram].x, r.fighters[ram].y);
+    let u = r.units.get_mut(unit);
+    (u.halted, u.figures, u.target_x, u.target_y) = (false, 3, x as i16, y as i16 + 8);
+    for (k, &m) in men.iter().enumerate() {
+        // To one side, so that one cell is the nearest for all three.
+        place(&mut r, m, x + 5 + k as u8, y + 3);
+        r.fighters[m].target = (60, 60);
+        let sim = r.fighters[m].sim;
+        (r.sim.figures[sim].state, r.sim.figures[sim].opponent) = (State::Melee, Some(r.fighters[ram].sim));
+    }
+    r.sim.figures[r.fighters[ram].sim].state = State::Dead;
+    change(&mut r, unit, (x, y + 8));
+    for &m in &men {
+        r.step_one(m);
+    }
+    (r, men, (x, y + 8))
+}
+
+/// `[I]` ours, C379. Ablations: the `rejoin` call; `State::Idle` in its place; `!claimed.contains` as `true` (open ground); `claimed`
+/// as empty in the search (blocked); `rect_is_clear` as `false` (a garrison outside, `0x0048A672`).
+#[test]
+fn men_who_destroy_an_engine_go_to_places_of_their_own_by_their_unit() {
+    let garrison = |r: &mut BattleRunner, unit: usize, _: (u8, u8)| {
+        r.siege.is_siege = true;
+        r.units.get_mut(unit).side = crate::SIDE_A;
+    };
+    let blocked = |r: &mut BattleRunner, _: usize, (x, y): (u8, u8)| {
+        let foe = of(r, Troop::Peasants);
+        place(r, foe, x, y);
+    };
+    let cases: [(&str, &dyn Fn(&mut BattleRunner, usize, (u8, u8))); 3] =
+        [("open ground", &|_, _, _| ()), ("a garrison", &garrison), ("blocked", &blocked)];
+    for (name, change) in cases {
+        let (r, men, (x, y)) = three_destroy_a_ram(change);
+        let mut to: Vec<(u8, u8)> = men.iter().map(|&m| r.fighters[m].target).collect();
+        assert!(men.iter().all(|&m| r.sim.figures[r.fighters[m].sim].state == State::Idle), "{name}");
+        assert!(to.iter().all(|&(a, b)| a.abs_diff(x) < 3 && b.abs_diff(y) < 3), "{name}: {to:?}");
+        to.sort();
+        to.dedup();
+        assert_eq!(to.len(), 3, "{name}: {to:?}");
+    }
+}
+
+/// `Formation_SendFigure` (`0x00489B8D`) leaves a knight sent at the moat alone: he stays, and chases nobody. Ablation: `State::Idle`
+/// out of `rejoin`.
+#[test]
+fn a_knight_who_destroys_an_engine_by_the_moat_stays() {
+    let (r, men, _) = three_destroy_a_ram(|r, unit, (x, y)| {
+        r.field.cells[y as usize * DIM + x as usize].surface = crate::siege::SURFACE_WATER;
+        for m in r.members(unit) {
+            r.fighters[m].troop = Troop::Knights;
+            r.sim.figures[r.fighters[m].sim].troop = Troop::Knights;
+        }
+    });
+    for &m in &men {
+        assert_eq!((r.sim.figures[r.fighters[m].sim].state, r.fighters[m].at_target()), (State::Idle, true));
+    }
+}

@@ -45,7 +45,8 @@ fn an_attack_move_at_a_ram_breaks_it() {
     }
 }
 
-/// A ram on its way to the far side, with foot of its own standing far off or with none. Ablation: the engine test in `contact`
+/// A ram on its way to the far side, with foot of its own standing far off or with none; the ram destroyed, no man chases for
+/// 100 frames (C379). Ablations: `destroyed_an_engine` as `false`; the engine test in `contact`
 /// or `fights_engines_alone` in `engage`, as `false` (the men beside him are sent after the foot), or `incoming > 0` in `melee::tick` (the ram's blow of 0 counts as a hit).
 #[test]
 fn an_attack_move_at_a_driving_ram_breaks_it() {
@@ -55,10 +56,13 @@ fn an_attack_move_at_a_driving_ram_breaks_it() {
             let (at, his) = ((r.fighters[ram].x, r.fighters[ram].y), r.unit_of(ram));
             r.order_unit(his, at.0, 60);
             r.command(ME, &men(&r, &units), verb, at, Some(ram), false).expect("the order is taken");
+            let mut gone = 0;
             for _ in 0..3_000 {
                 r.run(1);
                 let loose = states(&r, units[0]).contains(&State::Chasing);
-                assert!(!(loose && r.is_alive(ram)), "{verb:?}, {foot} foot: sent off the ram at {}", r.tick);
+                gone += u32::from(!r.is_alive(ram));
+                // Later his foot walk up, and a fight with a man does end in a chase.
+                assert!(!(loose && gone < 100), "{verb:?}, {foot} foot: sent off at {}, ram gone for {gone}", r.tick);
             }
             assert!(!r.is_alive(ram), "{verb:?}, {foot} foot");
         }
