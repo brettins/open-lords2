@@ -10331,7 +10331,7 @@ one that clears it: a press on the overview writes `g_mapRedraw` 2 (`00420000.c:
 writes 1 (`Map_ScrollStep`, `00430000.c:102`) and 1 again after the painter (`DAT_0057CAC4`,
 `004b0000.c:6759`) `[V]`. Not carried: on a frame that repaints a cell the painter leaves its edge flag
 unset when flag 4 of `+1` is set, or `+0` is set and `+4` is outside 1 to 3 `[V]`, so the original can
-miss a cell of the outline for a while `[D]`. The outline shows while our own *Minimap box* is off
+miss a cell of the outline for a while `[I]`; ours draws every cell `[D]`. The outline shows while our own *Minimap box* is off
 (C307), the default with Classic controls. A wide or zoomed-out view is outlined where it is `[D]`.
 Tests: `tests/battle_picture/outline.rs`, `panel.rs`, each ablated.
 
@@ -10348,8 +10348,11 @@ FUN_004BC142(cameraX, cameraY);
 
 Read that far and the honest reading is *"the full pass runs whenever `g_mapRedraw` is set, and
 who knows how often that is"*. **`FUN_004BC142` ends `if (g_mapRedraw != 0) g_mapRedraw--`** —
-so the full pass happens on the frame after entry and never again, and the rest of the battle is
-**four rows a frame: a twenty-frame sweep**. `[V]`, and it took the callee to settle it. **It is
+so each write buys one or two full passes, and every other frame is
+**four rows: a twenty-frame sweep**. `[V]`, and it took the callee to settle it. This entry said
+the full pass runs after entry and never again. The original also asks for one when the view moves
+(#516), on a pause, an order given on the overview, a changed selection and a screen redraw `[V]`; ours only when the
+view moves `[D]`, so elsewhere the men's dots wait for the sweep. **It is
 visible.** Eighty rows at four a frame means a man's dot appears at his new cell up to twenty
 frames after he is there and vanishes from his old one just as late, so the panel and the
 viewport disagree about where he is for as long as he walks. **How long that is in wall-clock
@@ -10372,8 +10375,8 @@ its sidebar is made of when somebody builds it. Built for the skirmish pages: C3
 
 **Left alone: cell byte `+2` in the simulation.** The original's per-cell dirty bits (`flags & 3`) and its sheet
 selector (`flags & 0x1C`) live in a byte `l2_sim::terrain::Cell` does not carry — it keeps `+0`,
-`+1`, `+3`, `+4` and `+7`, which is what a `.skr` field battle writes. Repainting every cell of
-the four rows visited is what `g_mapRedraw` makes the original do anyway. The outline needs only
+`+1`, `+3`, `+4` and `+7`, which is what a `.skr` field battle writes. Ours repaints every cell of
+the rows visited; the original, with `g_mapRedraw` 0, only those with `flags & 3` `[V]`. The outline needs only
 the camera (`Overview`).
 
 ---

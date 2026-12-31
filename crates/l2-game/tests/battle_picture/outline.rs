@@ -98,6 +98,7 @@ fn the_old_edge_lasts_one_frame_after_a_scroll() {
 }
 
 /// `BattleMap_Click` `0x00432443` centres on the cell less 7, and 00420000.c:7711 writes 2.
+/// Ablation: `self.redraw = 2` at 1.
 #[test]
 fn an_overview_press_takes_the_outline_with_it() {
     let mut p = panel!((20, 20));
