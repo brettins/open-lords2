@@ -168,7 +168,6 @@ impl BattleRunner {
                     self.strike(i, facing);
                     true
                 } else {
-                    self.occupant[dst] = None;
                     self.refuse_step(i, dst);
                     false
                 }

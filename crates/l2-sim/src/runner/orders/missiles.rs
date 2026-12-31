@@ -211,7 +211,7 @@ impl BattleRunner {
         if self.missiles.get(slot).class >= 3 {
             return true;
         }
-        let Some(victim) = self.occupant[cell].map(usize::from).or_else(|| self.risen_at(cell)) else {
+        let Some(victim) = self.occupant[cell].map(usize::from) else {
             return true;
         };
         let vsim = self.fighters[victim].sim;
@@ -231,9 +231,9 @@ impl BattleRunner {
             _ => WeaponClass::Crossbow,
         };
         let delta = elevation as i32 - self.missiles.get(slot).launch_elevation as i32;
-        let size_class = 0;
-        let resolved =
-            missile::resolve_power(weapon, power, delta, &self.sim.figures[vsim], size_class);
+        // `Missile_Step` (`0x00492C8B`): an engine's cap is `g_battleSizeClass * 5 + 5` or `+ 10`, doubled [V]
+        let class = self.size_class as u16;
+        let resolved = missile::resolve_power(weapon, power, delta, &self.sim.figures[vsim], class);
         // `:1353`, the first statement of the hit arm: the shot landed, so the
         // shooter's unit stops being held out of `firing`.
         self.shots_wasted(slot, 0);
@@ -257,18 +257,4 @@ impl BattleRunner {
         self.missiles.get_mut(slot).ttl = missile::HIT_TTL;
         true
     }
-
-    /// [I] 00490000.c:1353 reads `g_battlefield.figure`, which keeps a body;
-    /// ours frees the cell at death, so a body that stood up
-    /// (B267) is found where it stands.
-    fn risen_at(&self, cell: usize) -> Option<usize> {
-        self.fighters.iter().position(|f| {
-            let fig = &self.sim.figures[f.sim];
-            f.y as usize * DIM + f.x as usize == cell
-                && fig.men == 0
-                && fig.owner != 0
-                && fig.state != State::Dead
-        })
-    }
 }
-

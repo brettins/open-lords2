@@ -46,7 +46,7 @@ impl BattleRunner {
                     fig.men = 0;
                     fig.owner = 0;
                     fig.state = State::Dead;
-                    f.corpse = f.corpse_frames() + 1;
+                    f.corpse = super::CORPSE_FRAMES + 1;
                     continue;
                 }
                 // +0x20/+0x22 map x, y; +0x24/+0x26 tg x, y; +0x18 dirc; +0x11 horseFrame; +0x19A hits; +0x1A0 men.
@@ -63,7 +63,8 @@ impl BattleRunner {
         }
         self.occupant.iter_mut().for_each(|o| *o = None);
         for (i, f) in self.fighters.iter().enumerate() {
-            if self.sim.figures[f.sim].is_alive() {
+            // Battle_UpdateMissiles 0x0047EBE8 00470000.c:6368 writes the figure byte for every owner, bodies too [V]
+            if self.sim.figures[f.sim].owner != 0 {
                 self.occupant[f.y as usize * DIM + f.x as usize] = Some(i as u16);
             }
         }

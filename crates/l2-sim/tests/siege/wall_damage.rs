@@ -96,6 +96,12 @@ fn a_shot_counts_on_masonry_by_elevation_and_not_on_the_wall_flag() {
     walk.surface = SURFACE_RAMPART_WALK;
     assert!(siege::shot_damages_wall(&walk), "and the flag is not what says so");
 
+    // `frame > 2`, C404. Ablation: `cell.gfx > 2` in `shot_damages_wall`.
+    for (gfx, counts) in [(0, false), (2, false), (3, true)] {
+        walk.gfx = gfx;
+        assert_eq!(siege::shot_damages_wall(&walk), counts, "frame {gfx}");
+    }
+
     let mut low = walk.clone();
     low.elevation = 0;
     assert!(!siege::shot_damages_wall(&low));
