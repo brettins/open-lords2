@@ -13987,6 +13987,13 @@ Measured before and after, #527 alone. Computer sieges, 60 army sizes a row (lev
 The enemy's recovery interval when a man meets him is C380.
 Tests: `runner/orders/tests_beside.rs`, `engagement/session_tests.rs`, `tests/save/original_skirmish.rs`, each ablated.
 
+**C441 — A Modern archer who is struck fights hand to hand, and shoots again when the fight ends (#661).**
+In the original an archer or crossbowman may shoot with an enemy beside him `[V]`: neither `BattleMan_FireMissile` (`0x00483337`, a man at rest) nor `BattleMan_StateCloseToAttack` (`0x00484BF9`, a man sent to shoot, with his target in range; C377) looks beside him. The arrow hits the first enemy in its line (`Missile_Step` `0x00492C8B`) `[V]`. Once struck he is in state 4, and `BattleMan_StateMelee` (`0x004831D8`) does not shoot `[V]`. Classic does the same.
+Modern's `engage` gives a bow unit `Order_ShootAtUnit` (`0x0048C974`) when none of its men is shooting. That sets state 17 on each man it finds a target for `[V]`, so with every man left in the unit struck, each left his fight on every other tick, shot, and was struck again. The men in a fight stay in it; the rest shoot.
+`BattleMan_StateMelee` sends a man whose enemy is dead on a chase (state 8) `[V]`. While a comrade was shooting, a Modern archer stayed in that chase or stood idle. `[I]` ours: he shoots again as soon as an enemy is in range.
+`[I]` ours: a Modern archer with no order shoots at one enemy until he is dead or out of range. In the original an archer at rest with no ordered target picks the nearest before each shot (`00480000.c:1457`), an engine counting as 35 cells farther `[V]`, so he turns on an enemy who comes up beside him.
+Tests: `runner/modern_split_tests.rs`, each ablated.
+
 **C404 — Soldiers who have lost men hit less hard, and an army's size sets what "full" means (#609).**
 `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) sets a soldier's melee attack from his strength band, and `Melee_Tick` (`0x00494908`, `00490000.c:1798`) adds that `[V]`. Ours always struck at band 0: a swordsman down to his last men hit for 15 where the original hits for 6. The original sets the band on the striker's own tick; ours reads it at the blow, so a man he lost since then already counts `[D]`.
 `Battle_LoadStrengthBands` (`0x0047F42D`) takes the thresholds from the battle's size class `[V]`; ours took them from the side's own men per figure, so a small army raised at half the class's started at full strength. The table at `0x004D9800` equals our three fractions at all nine classes.
