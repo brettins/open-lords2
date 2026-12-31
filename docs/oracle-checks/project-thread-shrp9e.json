@@ -1,5 +1,5 @@
 {
-  "reviewed": "745b86ff83cf7ee1f5b38a5815b0a17737fa5818",
+  "reviewed": "af33e245d1a95a691e39cc77d2e014dc8e876965",
   "date": "2026-12-31",
   "behaviours": [
     {
@@ -67,10 +67,10 @@
     },
     {
       "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs",
-      "line": 100,
+      "line": 99,
       "address": "0x0044E852",
       "verdict": "match",
-      "note": "Loop order. The copies +0x124 and +0x134 are taken before the first loop; `at_start` is what the weapons pass reads (#582)."
+      "note": "Loop order. The original copies +0x124 and +0x134 once, before the first loop; `at_start` is cloned in each pass, and only the weapons pass reads it (#582)."
     },
     {
       "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs",
