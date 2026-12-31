@@ -58,7 +58,7 @@ impl App {
     pub(super) fn report_perf(&mut self) {
         let App { frame_log, machine, window, canvas, pixels, ticker, card, .. } = self;
         let Some(log) = frame_log.perf.as_mut() else { return };
-        log.report(|| perf::Shown {
+        let new = log.report(|| perf::Shown {
             screen: format!("{:?}", machine.ids()).replace(' ', ""),
             window: window.as_ref().map_or((0, 0), |w| w.inner_size().into()),
             canvas: (canvas.width, canvas.height),
@@ -67,6 +67,9 @@ impl App {
             ticks: ticker.ticks(),
             dropped: ticker.dropped(),
         });
+        if new {
+            machine.mark_dirty();
+        }
     }
 
     /// C282: the frame as wide as the window allows, and the buffer to match.
@@ -117,6 +120,7 @@ impl App {
         let ctx = Ctx { game, assets };
         machine.draw(&ctx, canvas);
         self.frame_log.end(Span::Draw, t);
+        perf_box::over(self.frame_log.perf.as_ref(), &self.machine, &self.assets, &mut self.canvas);
         let App { game, assets, machine, window, .. } = self;
         let ctx = Ctx { game, assets };
         let title = machine.title(&ctx);
