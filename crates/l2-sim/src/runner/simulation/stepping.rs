@@ -73,14 +73,7 @@ impl BattleRunner {
         // Melee_Tick is per man, in step_one: BattleMan_StateMelee 0x004831D8, 00480000.c:1395
         self.sim.tick += 1;
         for i in 0..self.fighters.len() {
-            // [I] the original appears to keep a body in its cell's figure byte:
-            // Missile_Step 00490000.c:1353 reads g_battlefield.figure, then tests state != 2
             if self.is_corpse(i) && self.fighters[i].anim != Motion::Dying {
-                let f = &self.fighters[i];
-                let cell = f.y as usize * DIM + f.x as usize;
-                if self.occupant[cell] == Some(i as u16) {
-                    self.occupant[cell] = None;
-                }
                 self.fighters[i].anim = Motion::Dying;
                 // `[D]` ours stands him down as the killing tick ends; `BattleMan_StateDead` (`0x004830E9`,
                 // `00480000.c:1335`) does it at his next dispatch, up to a tick later.
@@ -92,24 +85,18 @@ impl BattleRunner {
         self.tick += 1;
     }
 
-    /// BattleMan_StateDead 0x004830E9, 00480000.c:1337 `if ('P' < (char)++field_0x173)`; BattleMan_StateEngineDead
-    /// 0x00484B89, :1958 `'x' <`. +0x173 is never reset at death (00470000.c:4506, 00490000.c:1445/1769/1824) [V]
+    /// BattleMan_StateDead 0x004830E9, 00480000.c:1337 `if ('P' < (char)++field_0x173)`, engines too: no instruction writes state 15,
+    /// BattleMan_StateEngineDead 0x00484B89 (C405). +0x173 is never reset at death (00470000.c:4506, 00490000.c:1445/1769/1824) [V]
     fn state_dead(&mut self, i: usize) {
-        let limit = self.fighters[i].corpse_frames();
         let f = &mut self.fighters[i];
-        // freed: owner == 0, which Battle_UpdateAllMen skips, 00480000.c:873 [V]
-        if f.corpse > limit {
+        // freed: owner == 0, which Battle_UpdateAllMen skips, 00480000.c:873 [V]. An older save's wreck can hold 81 to 120 (C405)
+        if self.sim.figures[f.sim].owner == 0 {
             return;
         }
         f.corpse += 1;
-        if f.corpse > limit {
-            // BattleMan_Destroy 0x0046EBE4 -> BattleMan_Clear 0x0046EB3F zeroes owner +0x2C
-            self.sim.figures[f.sim].owner = 0;
-            // BattleMan_Destroy 0x0046EBE4 00460000.c:8856 FUN_00491F17 for an engine [V]
-            if crate::fire::is_engine(f.troop) {
-                let (x, y) = (f.x, f.y);
-                self.field.mark_engine(x, y, false);
-            }
+        if f.corpse > CORPSE_FRAMES {
+            // `BattleMan_Destroy` 0x0046EBE4: a body holds its cell until here (`00460000.c:8854`) [V]
+            self.destroy_fighter(i);
         }
     }
 
@@ -119,14 +106,14 @@ impl BattleRunner {
         }
     }
 
-    /// * `g_attackersOnWall` (`0x00553E64`) — live side-4 figures standing on
+    /// * `g_attackersOnWall` (`0x00553E64`) — side-4 figures, bodies too, standing on
     ///   surface 5. Every defender handler tests it, at 1, 2, 3, 4 and 6.
     ///
-    /// * `g_siegeEngineCount` (`0x00553FF0`) — live figures of troop type 7, 8
+    /// * `g_siegeEngineCount` (`0x00553FF0`) — figures, wrecks too, of troop type 7, 8
     ///   or 9. Three attacker handlers will not move onto the castle objective
     ///   while it is zero, and `Battle_CheckOutcome` ends the battle when it
     /// and the breach score are both zero.
-    fn recount_siege(&mut self) {
+    pub(in crate::runner) fn recount_siege(&mut self) {
         let mut on_wall = 0;
         let mut engines = 0;
         // `Battle_CountMenByType` (`0x00481B9A`), 00480000.c:739 and :790 —
@@ -134,7 +121,8 @@ impl BattleRunner {
         // The orientation outlives the coin only while a ram does.
         let mut rams = 0;
         for f in self.fighters.iter() {
-            if !self.sim.figures[f.sim].is_alive() {
+            // `Battle_UpdateAllMen` (`0x004822ED`, `00480000.c:873`) tests `owner != 0`: a body or a wreck counts until it is freed [V]
+            if self.sim.figures[f.sim].owner == 0 {
                 continue;
             }
             if f.troop.index() >= 7 && f.troop.index() <= 9 {

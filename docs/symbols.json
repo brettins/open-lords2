@@ -8142,7 +8142,7 @@
       "name": "BattleMan_StateEngineDead",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Slot 15 of g_manStateTable: the siege-engine death state. Same shape as BattleMan_StateDead with the wreck lying on its cells for 120 frames rather than 80, and the engine animation instead of the collapse."
+      "comment": "Slot 15 of g_manStateTable: the siege-engine death state. Same shape as BattleMan_StateDead with the wreck lying on its cells for 120 frames rather than 80, and the engine animation instead of the collapse. No constant write of state 15 exists in the exe, so engines die through state 2 and are cleared at 80 (C405)."
     },
     {
       "addr": "0x00484BF9",

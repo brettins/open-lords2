@@ -79,3 +79,27 @@ fn a_loaded_siege_keeps_the_saved_cursor_and_its_budget() {
     assert_eq!(game.kingdom.campaign.field_playlist.cursor(), cursor);
     assert_eq!(game.battle.as_ref().unwrap().runner.ai.engagement_budget as u32, budget as u32);
 }
+
+/// `BattleMan_RecomputeStrength` (`0x00481ABB`) against the save: every soldier's `band` (`+0x197`) and `meleeAttack` (`+0x19C`).
+/// Ablation: `mpf` for the size class's figure in `raise_troop`.
+#[test]
+fn a_loaded_battles_soldiers_are_as_strong_as_the_save_has_them() {
+    for name in ["battle-during.sav", "noorders-start.sav", "fought-start.sav"] {
+        let save: Save = l2_testkit::fixture!(name);
+        let game = l2_game::scenario::from_save(&save, Tables::DEFAULT).expect("loads");
+        let r = &game.battle.as_ref().expect("a battle").runner;
+        let saved: Vec<(u8, i16)> = (1..=80u32)
+            .map(|i| 0x0055_4480 + i * 0x1B0)
+            .filter(|&m| save.u8_at(m + 0x2C).unwrap() != 0)
+            .map(|m| (save.u8_at(m + 0x197).unwrap(), save.i16_at(m + 0x19C).unwrap()))
+            .collect();
+        let ours: Vec<(u8, i16)> = r
+            .fighters
+            .iter()
+            .map(|f| &r.sim.figures[f.sim])
+            .map(|f| (f.strength_band(), f.stats().attack(f.strength_band()) as i16))
+            .collect();
+        assert!(saved.iter().any(|s| s.0 > 0), "{name}: a weakened soldier");
+        assert_eq!(ours, saved, "{name}");
+    }
+}
