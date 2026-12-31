@@ -61,7 +61,7 @@ fn a_castle_the_store_can_pay_for_says_when_it_is_paid() {
         other(id - 1)(k);
         (k.counties[id - 1].castle_wood_owed, k.counties[id - 1].castle_stone_owed) = (0, 1_000);
     };
-    assert_eq!(says(20, 5, true, &stone), (false, true, true), "a lower county's stone is no matter to the wood");
+    assert_eq!(says(20, 5, true, &stone), (false, true, true), "a lower county's unpaid stone does not hold back the wood");
 }
 
 /// A royal castle's 3,000 stone, the longest bill: its line ends left of the tile panel's OK button. Ablation: a longer `STONE_PAID`.
