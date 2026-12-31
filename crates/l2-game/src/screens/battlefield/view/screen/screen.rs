@@ -450,10 +450,10 @@ impl Screen for BattlefieldScreen {
         canvas.origin = crate::screen::Frame::page_origin(canvas.width as i32);
         if live.paused && live.mode != Mode::Outcome {
             // `FUN_00423B4F`: group 32 index 0 in the heading font at
-            // (0x10E, 0x1AE), with system frame 0x4D beside it at (400, 0x1C4).
+            // (0x10E, `PAUSED_Y`), with system frame 0x4D beside it at (400, 0x1C4).
             let s = ctx.assets.shell.text(GROUP_PAUSED, 0).to_string();
             let s = if s.is_empty() { "PAUSED".to_string() } else { s };
-            p.heading(canvas, 0x10E, 0x1AE, &s, font::TEXT);
+            p.heading(canvas, 0x10E, PAUSED_Y, &s, font::TEXT);
         }
         draw_outcome(&p, canvas, ctx, live, self.ground);
         canvas.origin = own;

@@ -264,13 +264,7 @@ impl<'a> Pen<'a> {
     }
 
     pub(super) fn face(&self, face: Face) -> Option<&Font> {
-        match face {
-            Face::Body => self.assets.body.as_ref(),
-            Face::Heading => self.assets.heading.as_ref(),
-            Face::Eight => self.assets.eight.as_ref(),
-            Face::Small => self.assets.small.as_ref(),
-            Face::Ten => self.assets.ten.as_ref(),
-        }
+        self.assets.face(face)
     }
 
     /// #276: [`Pen::body_width`] in any face.

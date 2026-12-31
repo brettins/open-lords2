@@ -422,7 +422,7 @@ The general form, and it is the reason this is a section:
 > find it is to read the frame loop.
 
 Two more of its callees are worth the same suspicion and are recorded
-enumerated: `FUN_00420316` (a multiplayer chat banner) and `FUN_0042476B` (a network-wait
+enumerated: `FUN_00420316` (the multiplayer chat plate, ours since C386) and `FUN_0042476B` (a network-wait
 glyph). Both belong to the campaign map's audit.
 
 **And a related correction to `docs/symbols.json`, which named `0x004B99C0`

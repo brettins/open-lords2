@@ -3,14 +3,22 @@
 use crate::leave_box::keeps_its_words_and_list_apart;
 use crate::seats::assets;
 use l2_game::game::Game;
-use l2_game::screen::Ctx;
+use l2_game::input::{Event, Key};
+use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::net_wait::NetWaitScreen;
 use l2_game::shell::Pen;
 use l2_game::text::{NAME_MAX_PIXELS, NAME_MAX_TYPED};
 use l2_view::Canvas;
 
 /// 15 and 16 characters; the name field takes 0x10 (`Edit_Begin(…, 0x10, 0xC0, …)`).
-const LONG: [&str; 4] = ["Maximilian Woods", "Lady Gwendolyn W", "Bartholomew Wynn", "William Mowbray"];
+pub const LONG: [&str; 4] = ["Maximilian Woods", "Lady Gwendolyn W", "Bartholomew Wynn", "William Mowbray"];
+
+/// C386: Down picks the first choice; the box opens with none.
+fn picked(ctx: &mut Ctx) -> NetWaitScreen {
+    let mut screen = NetWaitScreen::new();
+    screen.handle(Event::KeyDown(Key::Down), ctx);
+    screen
+}
 
 fn some(n: usize) -> Vec<String> {
     LONG[..n].iter().map(|s| s.to_string()).collect()
@@ -36,10 +44,10 @@ fn the_wait_box_holds_every_name_on_the_parchment() {
                 let mut game = Game::new(1);
                 (game.net.lockstep, game.net.hosting) = (true, hosting);
                 (game.net.waiting, game.net.quiet) = (some(lost), some(away)[lost..].to_vec());
-                let ctx = Ctx { game: &mut game, assets: &assets };
+                let mut ctx = Ctx { game: &mut game, assets: &assets };
                 let layout = NetWaitScreen::layout(&ctx);
                 let who = format!("hosting {hosting}, {lost} of {away} lost");
-                keeps_its_words_and_list_apart(&mut NetWaitScreen::new(), &ctx, &layout, away as i32, &who);
+                keeps_its_words_and_list_apart(&mut picked(&mut ctx), &ctx, &layout, away as i32, &who);
                 let (_, y, _, rows) = layout.window();
                 assert!(y + rows * 16 <= 480, "{who}: the box ends at {}", y + rows * 16);
                 assert_eq!(NetWaitScreen::names(&ctx), some(away), "{who}");
@@ -55,9 +63,9 @@ fn a_name_longer_than_the_field_is_cut_at_the_box() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
     let mut game = Game::new(1);
     game.net.waiting = vec!["W".repeat(32)];
-    let ctx = Ctx { game: &mut game, assets: &assets };
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
     let layout = NetWaitScreen::layout(&ctx);
-    keeps_its_words_and_list_apart(&mut NetWaitScreen::new(), &ctx, &layout, 1, "a long name");
+    keeps_its_words_and_list_apart(&mut picked(&mut ctx), &ctx, &layout, 1, "a long name");
 }
 
 /// Code page 437's 0x82, an e with an accent, is blank in `Fnt_8.pl8`; `_` has no glyph and measures 0.
