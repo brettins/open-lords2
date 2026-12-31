@@ -1464,6 +1464,27 @@
       "comment": "The five-row scenario list box, with the selected row inverted and a proportional scrollbar thumb whose three segments are computed from the scroll offset, 5, and the total. Row text is L2.eng group 101, the 60 map slot names, but indexed *through* the byte table DAT_0050A460, so the visible order is not the group's order. What builds that table has not been read."
     },
     {
+      "addr": "0x0041FF75",
+      "name": "Setup_DrawChatLog",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] The chat log of setup pages 8 (eight lines) and 0x0B (two lines), out of the ring of eight NetCmd_ReadChatLine and NetCmd_WriteChatLine fill. Page 0x0C calls it too; the function returns at once unless g_multiplayer is set. On page 0x0B its index wraps to 1, not 7, so just after the ring wraps it shows two old lines (00410000.c:5940). C386."
+    },
+    {
+      "addr": "0x00420147",
+      "name": "Setup_DrawChatField",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] The chat field under the log of setup pages 8 and 0x0B: DAT_00553E80 with its caret. Enter on either page sends it as network command 6."
+    },
+    {
+      "addr": "0x00420316",
+      "name": "Chat_Frame",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] Called by Battle_Frame. While DAT_0057A0CC is above 0 it counts down one a frame and draws a 480x32 plate of colour 0 at (0, 24): the other player's line at y 0x19, the typed line at y 0x29, each centred and in its realm's colour. No name and no caret. C386."
+    },
+    {
       "addr": "0x004209C1",
       "name": "Skirmish_DrawSides",
       "section": "ui",
@@ -2757,6 +2778,20 @@
       "signature": "void Levy_SetPercent(int county, int pct)"
     },
     {
+      "addr": "0x0043600C",
+      "name": "Chat_Toggle",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] VK_RETURN's second call. Multiplayer only, refused on screens 0x0A, 0x0D and 0x17. With no line up it opens one on screen 0 or 0x29 (0x40 characters, 0x1D6 pixels, 5000 frames); with one up it sends network command 6 and closes it. C386."
+    },
+    {
+      "addr": "0x004360F2",
+      "name": "Chat_Close",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] Clears DAT_0057A0CC, the chat line's countdown, and g_saveLoadConfirm, and asks for a redraw. VK_END's second call. C386."
+    },
+    {
       "addr": "0x00436141",
       "name": "Diplo_OpenGift",
       "section": "diplomacy",
@@ -3790,17 +3825,17 @@
     },
     {
       "addr": "0x00441D2A",
-      "name": "NetCmd_WriteScreenChange",
+      "name": "NetCmd_WriteChatLine",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "Entry 0x06 of g_netCmdWriters (0x004D57F0): the 69-byte payload serialiser Net_SendCommand calls for network command 0x06. Sent from Screen_FrameInput; the read half writes g_screenId. [I] on the word 'change' - what else travels with it was not read."
+      "comment": "Entry 0x06 of g_netCmdWriters (0x004D57F0): the 69-byte payload serialiser for network command 0x06, one typed chat line: the sender's realm and 0x41 bytes of DAT_00553E80. On screen 0x1F it also puts the line in the setup pages' ring of eight. Sent by Chat_Toggle (0x0043600C) in a game and by Enter on setup pages 8 and 0x0B."
     },
     {
       "addr": "0x00441E1F",
-      "name": "NetCmd_ReadScreenChange",
+      "name": "NetCmd_ReadChatLine",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "Entry 0x06 of g_netCmdHandlers (0x004D5980): reads network command 0x06's payload on the receiving peer and applies it directly. The twin of NetCmd_WriteScreenChange: the two read and write the same fields in the same order and widths, which is what pairs them."
+      "comment": "Entry 0x06 of g_netCmdHandlers (0x004D5980): reads one chat line. On screen 0x1F it goes to the ring of eight; in a game it goes to DAT_00565440 with DAT_0057A0CC = 2000 frames, and is dropped on screens 0x0A, 0x0D, 0x17, 0x2E and 0x2F. C386."
     },
     {
       "addr": "0x00441F2A",
@@ -11016,7 +11051,7 @@
       "section": "netcode",
       "confidence": "verified",
       "signature": "void Net_PostChat(int text)",
-      "comment": "Formats \"%s: %s\" - sender then message - into g_diploLetter and posts it as an L2.eng group 0xF6 (246) message with category 0x14, from the sender's own player number. The multiplayer chat line, and it does nothing during a battle (g_battlePhase == 2)."
+      "comment": "Formats \"%s: %s\" - sender then message - into g_diploLetter and posts it as an L2.eng group 0xF6 (246) message with category 0x14, from the sender's own player number. It does nothing during a battle (g_battlePhase == 2). Not the chat players type, which is network command 6 (C386); no caller was found [I]."
     },
     {
       "addr": "0x004B7A7C",

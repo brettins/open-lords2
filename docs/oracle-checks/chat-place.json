@@ -1,0 +1,30 @@
+{
+ "reviewed": "35844ec02eb563c3d46c73fb0151bea3eefda2a8",
+ "date": "2026-12-31",
+ "behaviours": [
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 12, "address": "0x00420316", "verdict": "departure", "note": "C386: cream for penHighlight, no black plate"},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 14, "address": "0x0042F306", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 16, "address": "0x00420316", "verdict": "departure", "note": "C386: black edge and shadow; the original's text is flat on the plate"},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 19, "address": "0x00420316", "verdict": "departure", "note": "C386: bottom left of the map for (0, 24)"},
+  {"file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 104, "address": "0x00423B4F", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 24, "address": "0x00420316", "verdict": "departure", "note": "C386: 398 wide from x 4 for the plate's 480"},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 27, "address": "0x00420316", "verdict": "departure", "note": "C386: up to eight rows of messages for one line"},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 38, "address": "0x0043600C", "verdict": "departure", "note": "C386: 360 pixels of Fnt_8.pl8 for 0x1D6 of g_fontBody"},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 41, "address": "0x00420316", "verdict": "departure", "note": "C386: Fnt_8.pl8, or Fntl2_9.pl8 for a character only it can draw, for g_fontBody"},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 119, "address": "0x00420316", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 120, "address": "0x00420316", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 127, "address": "0x00420316", "verdict": "departure", "note": "C386: shield colour and name before the line, from the left"},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 138, "address": "0x00420316", "verdict": "departure", "note": "C386: Say:, an upright caret that does not blink and a rule; Chat_Frame draws the text alone"},
+  {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 48, "address": "0x00420316", "verdict": "departure", "note": "C386: several lines, each with its own countdown"},
+  {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 72, "address": "0x004360F2", "verdict": "departure", "note": "C386: closing clears all the lines"},
+  {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 86, "address": "0x0043600C", "verdict": "departure", "note": "C386: sending leaves the messages up; the original clears DAT_0057A0CC"},
+  {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 134, "address": "0x00420316", "verdict": "departure", "note": "C386: one countdown for each line and one for the typed line"},
+  {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 142, "address": "0x00441E1F", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 163, "address": "0x00441D2A", "verdict": "departure", "note": "C386: the sender's own line is shown; in a game the original clears it on sending"},
+  {"file": "crates/l2-game/src/screen/machine/chat.rs", "line": 18, "address": "0x00420316", "verdict": "departure", "note": "C386: a line typed keeps the keyboard under the two boxes that open by themselves, where it shows"},
+  {"file": "crates/l2-game/src/screen/machine/chat.rs", "line": 53, "address": "0x00420316", "verdict": "departure", "note": "C386: a page of its own or a battle's outcome window hides the lines and holds their clock"},
+  {"file": "crates/l2-game/src/screen/machine/chat.rs", "line": 69, "address": "0x00420316", "verdict": "departure", "note": "C386: over the map or battlefield only, and under a box on it"},
+  {"file": "crates/l2-game/src/net/status.rs", "line": 68, "address": "0x0042476B", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/screens/lobby/talk.rs", "line": 73, "address": "0x0041FF75", "verdict": "departure", "note": "C386: three rows in Fntl2_9.pl8"}
+ ]
+}

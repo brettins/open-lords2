@@ -6,9 +6,9 @@ name: CI
 # picker, the save folder) rarely changes; `os_mac.rs` is unchanged since it was added in #317.
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/v*']
   pull_request:
-    branches: [main]
+    branches: [main, 'release/v*']
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
@@ -243,7 +243,7 @@ jobs:
 
       # #120: the reuse listing and the file-size hook's two warnings.
       - name: reuse.js and file-size.js detect what they name
-        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js tools/pm/close-out.test.js tools/run/run-guard.test.js tools/run/slot.test.js tools/run/retire.test.js
+        run: node --test tools/review/reuse.test.js tools/review/file-size.test.js tools/pm/close-out.test.js tools/run/run-guard.test.js tools/run/slot.test.js tools/run/retire.test.js tools/run/candidate.test.js
 
       # C412: a docs/bugs.md entry with no plain words for the website fails here.
       - name: The website builds and lists every catalogued bug

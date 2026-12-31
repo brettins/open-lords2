@@ -11,7 +11,7 @@ use l2_kingdom::tables::Tables;
 use l2_net::{PeerId, TcpTransport, Tick};
 use std::time::{Duration, Instant};
 
-const PATIENCE: Duration = Duration::from_secs(30);
+pub const PATIENCE: Duration = Duration::from_secs(30);
 
 pub fn install(n: u8) -> InstallId {
     InstallId([0xA0 + n; 16])

@@ -84,8 +84,7 @@ pub enum Key {
     /// `VK_END` — `Edit_End` (`0x00401D11`). Caret to the end.
     ///
     /// The original's arm does two things, not one: `Edit_End` *and*
-    /// `Chat_Close` (`0x004360F2`). The second half is multiplayer chat and is
-    /// not reproduced.
+    /// `Chat_Close` (`0x004360F2`). The second half is `net::chat`'s (C386).
     End,
     /// `VK_INSERT` — `Edit_ToggleInsert` (`0x00401CA3`), which is `g_editInsert
     /// ^= 1`.

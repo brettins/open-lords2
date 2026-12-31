@@ -30,7 +30,8 @@ impl Answer {
 
 #[derive(Default)]
 pub struct NetWaitScreen {
-    selected: usize,
+    /// `[D]` C386: none until a key or the pointer picks one, so an Enter meant for the chat answers nothing.
+    selected: Option<usize>,
 }
 
 impl NetWaitScreen {
@@ -104,21 +105,21 @@ impl Screen for NetWaitScreen {
             },
             Event::Pointer { x, y } => {
                 if let Some(i) = NetWaitScreen::buttons(ctx).iter().position(|r| r.contains(x, y)) {
-                    self.selected = i;
+                    self.selected = Some(i);
                 }
                 Transition::Stay
             }
             Event::KeyDown(Key::Up) | Event::KeyDown(Key::Down) => {
-                self.selected = (self.selected + 1) % n;
+                self.selected = Some(self.selected.map_or(0, |i| (i + 1) % n));
                 Transition::Stay
             }
-            Event::KeyDown(Key::Enter) => self.press(ctx, self.selected.min(n - 1)),
+            Event::KeyDown(Key::Enter) => self.selected.map_or(Transition::Stay, |i| self.press(ctx, i.min(n - 1))),
             _ => Transition::Stay,
         }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let labels: Vec<_> = NetWaitScreen::answers(ctx).iter().map(|a| a.label()).collect();
-        NetWaitScreen::layout(ctx).draw(ctx, canvas, NetWaitScreen::heading(ctx), &labels, self.selected);
+        NetWaitScreen::layout(ctx).draw(ctx, canvas, NetWaitScreen::heading(ctx), &labels, self.selected.unwrap_or(usize::MAX));
     }
 }

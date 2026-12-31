@@ -264,7 +264,7 @@ impl App {
         let game = &mut self.game;
         // The lobby page shows the roster, the router's answer (C253) and the join code (C254) as they come.
         let shown = |l: &l2_game::net::Link| {
-            (l.phase.clone(), l.roster.clone(), l.me, l.hosting, l.reach.clone(), l.port.clone(), l.code.clone(), l.relay.clone())
+            (l.phase.clone(), l.roster.clone(), l.me, l.hosting, l.reach.clone(), l.port.clone(), l.code.clone(), l.relay.clone(), l.chat.log.clone())
         };
         let before = shown(&game.net);
         let started = l2_game::net::service_adopting(&mut self.net, game, &mut self.assets, tables);

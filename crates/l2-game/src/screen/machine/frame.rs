@@ -271,7 +271,7 @@ impl Machine {
         // [D] ours, #155: the keys feed the same g_mapScrollDir, so Map_ScrollThrottle 0x004BBBE3 paces both.
         let map_on_top = self.top_id() == Some(ScreenId::Campaign);
         edge.or_else(|| {
-            let held = if game.prefs.wasd_pan { self.pan_keys } else { Default::default() };
+            let held = if game.prefs.wasd_pan && !self.chat_typing(game) { self.pan_keys } else { Default::default() };
             crate::edge_scroll::keys(held, map_on_top, game.messages.is_open(), game.map_zoom_far)
         })
     }

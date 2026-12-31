@@ -26,11 +26,11 @@ fn typed(screen: &mut LobbyScreen, game: &mut Game, assets: &Assets, s: &str) {
     }
 }
 
-fn player(slot: u8, name: &str, is_host: bool, ready: bool) -> Player {
+pub fn player(slot: u8, name: &str, is_host: bool, ready: bool) -> Player {
     Player { slot: PlayerSlot::new(slot), name: name.into(), ready, is_host, shield: slot + 1, realm: 0 }
 }
 
-fn room(hosting: bool, me: u8, players: Vec<Player>) -> Game {
+pub fn room(hosting: bool, me: u8, players: Vec<Player>) -> Game {
     let mut game = Game::new(1);
     game.net = Link {
         phase: Phase::Lobby,
@@ -130,6 +130,8 @@ fn the_hosts_start_game_waits_for_the_seat_that_is_not_ready() {
     assert_eq!(Item::Start.label(), "Start game");
     assert!(!screen.enabled(Item::Start, &game.net));
     assert_eq!(l2_game::screens::lobby::waiting_for(&game.net).as_deref(), Some("John"));
+    // C386: the caret opens in the chat field; the first arrow takes it to the button.
+    send(&mut screen, &mut game, &assets, Event::KeyDown(Key::Down));
     send(&mut screen, &mut game, &assets, Event::KeyDown(Key::Enter));
     assert!(game.net.requests.is_empty(), "a greyed button does nothing");
     game.net.roster.players[1].ready = true;
@@ -149,6 +151,7 @@ fn the_joiners_button_toggles_between_im_ready_and_not_ready() {
     assert_eq!(screen.page(), Page::Room);
     assert_eq!(screen.items(&game.net), vec![Item::Ready, Item::Leave]);
     assert_eq!(Item::Ready.label(), "I'm ready");
+    send(&mut screen, &mut game, &assets, Event::KeyDown(Key::Down));
     send(&mut screen, &mut game, &assets, Event::KeyDown(Key::Enter));
     assert_eq!(game.net.requests, vec![Request::Ready(true)]);
     game.net.requests.clear();
