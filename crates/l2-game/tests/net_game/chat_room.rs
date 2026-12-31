@@ -8,6 +8,7 @@ use l2_game::net::{chat, Request};
 use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::lobby::{LobbyScreen, CHAT_SHOWN, CHAT_WINDOW};
 use l2_game::shell::{Face, Pen};
+use l2_game::text::{FontMetrics, Metrics};
 use l2_game::Game;
 
 pub const LONG: &str = crate::wait_box::LONG[0];
@@ -56,7 +57,7 @@ fn a_joiner_the_host_has_not_seated_has_no_field() {
     assert!(game.net.chat.say.is_empty() && !s.talking(&game.net));
 }
 
-/// Ablations: `last` as all of `said`; `last[whole..]` as `last`; the `width` cut in `chat::rows`.
+/// Ablations: in `chat::last`, `rows` for its tail and `last` for its return; the `width` cut in `chat::rows`.
 #[test]
 fn the_longest_lines_stay_inside_the_chat_window() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
@@ -94,7 +95,7 @@ fn a_word_wider_than_a_row_is_shown_whole() {
     let ctx = Ctx { game: &mut Game::new(1), assets: &assets };
     let pen = Pen::for_screen(&ctx);
     let line = chat::Line { name: LONG.into(), shield: 1, text: "W".repeat(64) };
-    let rows = chat::rows(&pen, Face::Body, &line, 300);
+    let rows = chat::rows(&FontMetrics(assets.shell.face(Face::Body)), &line, 300 - 15);
     assert_eq!(rows.iter().map(|r| r.text.matches('W').count()).sum::<usize>(), 65, "{rows:?}");
     assert!(rows.iter().all(|r| pen.body_width(&r.text) <= 300), "{rows:?}");
     assert_eq!(rows.iter().filter(|r| r.shield.is_some()).count(), 1, "the colour on the first row only");
@@ -104,14 +105,15 @@ fn a_word_wider_than_a_row_is_shown_whole() {
 #[test]
 fn no_line_a_peer_can_send_runs_down_the_map() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
-    let ctx = Ctx { game: &mut Game::new(1), assets: &assets };
-    let pen = Pen::for_screen(&ctx);
-    for face in [Face::Body, Face::Small] {
+    let (body, small, plain) = (assets.shell.face(Face::Body), assets.shell.face(Face::Small), chat::Plain(&assets.shell));
+    let faces: [(&dyn Metrics, [i32; 2]); 3] =
+        [(&FontMetrics(body), [449, 569]), (&FontMetrics(small), [449, 569]), (&plain, [chat::WIDTH - 11; 2])];
+    for (m, widths) in faces {
         for c in ('!'..='\u{ff}').filter(|c| !c.is_whitespace()) {
             for (text, n) in [(c.to_string().repeat(64), 64), (format!("x{}{}", " ".repeat(30), c.to_string().repeat(33)), 33)] {
-                for width in [464, 584] {
+                for width in widths {
                     let line = chat::Line { name: "\u{1}".into(), shield: 1, text: text.clone() };
-                    let rows = chat::rows(&pen, face, &line, width);
+                    let rows = chat::rows(m, &line, width);
                     let shown = rows.iter().map(|r| r.text.matches(c).count()).sum::<usize>();
                     let own = [':', 'x'].iter().filter(|&&o| o == c && (o == ':' || n == 33)).count();
                     assert!(rows.len() <= 5 && shown == n + own, "{c:?} {width}: {shown} in {} rows", rows.len());

@@ -7,6 +7,7 @@ impl Live {
     pub(super) fn say(&mut self, game: &mut Game) {
         for text in std::mem::take(&mut game.net.chat.say) {
             if let Some(line) = Chat::new(self.session.local_slot(), &text).filter(|_| !self.session.is_halted()) {
+                super::super::chat::hear(game, &line);
                 self.send_all(&Message::Chat(line));
             }
         }

@@ -6,7 +6,7 @@
 //! `Chat_Frame` (`0x00420316`) counts and draws. [V]
 
 mod draw;
-pub use draw::{draw_lines, draw_row, metrics, rows, Row, FACE, ROW, TOP, TYPED_W};
+pub use draw::{draw_lines, last, rows, swatch, Plain, Row, CREAM, FOOT, PAUSED_FOOT, ROW, ROWS, TYPED_W, WIDTH};
 
 use super::{Driver, Link};
 use crate::game::Game;
@@ -22,9 +22,6 @@ pub const HEARD_LIFE: u32 = 2000;
 pub const MAX_PIXELS: i32 = 0x1D6;
 /// `DAT_0055CD80` wraps after 7: the ring of the setup pages' chat, `NetCmd_WriteChatLine` (`0x00441D2A`). [V]
 pub const RING: usize = 8;
-/// `Chat_Toggle` and `NetCmd_ReadChatLine` refuse `0x0A`, `0x0D` and `0x17`; `0x2E` and `0x2F` close the line every
-/// frame (004b0000.c:7113). [V] `[D]` ours hides the lines on all five and holds its clock until that screen is gone.
-pub const HUSHED: [u8; 5] = [0x0A, 0x0D, 0x17, 0x2E, 0x2F];
 
 /// A line as it is shown: who, their shield, what.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,21 +31,27 @@ pub struct Line {
     pub text: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Heard {
+    pub line: Line,
+    /// `DAT_0057A0CC`, `[D]` one for each line.
+    pub left: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Talk {
     /// The room's last [`RING`] lines, this seat's own among them.
     pub log: Vec<Line>,
     /// Typed here and not yet sent.
     pub say: Vec<String>,
-    /// The other player's line in a game, `DAT_00565440`.
-    pub heard: Option<Line>,
+    /// The lines of a game, this seat's own among them; the original keeps one, `DAT_00565440`. `[D]`
+    pub heard: Vec<Heard>,
     /// `DAT_00553E80`, while this seat types.
     pub typing: Option<TextField>,
-    /// `DAT_0057A0CC`.
+    /// `DAT_0057A0CC` for the line typed.
     pub left: u32,
     /// `heard` changed since the last frame.
     fresh: bool,
-    lit: bool,
 }
 
 pub fn field() -> TextField {
@@ -61,13 +64,14 @@ pub fn game_field() -> TextField {
 
 impl Talk {
     pub fn is_up(&self) -> bool {
-        self.left > 0
+        self.typing.is_some() || !self.heard.is_empty()
     }
 
     /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears both lines too: the original's last
     /// line heard comes back when Enter next opens the chat, its draft when a line next arrives.
     pub fn close(&mut self) {
-        (self.typing, self.heard, self.left) = (None, None, 0);
+        (self.typing, self.left) = (None, 0);
+        self.heard.clear();
     }
 
     /// `[D]` a blank line is not sent; `Chat_Toggle` (`0x0043600C`) sends its seed, `0x004D5790`, one space.
@@ -78,8 +82,9 @@ impl Talk {
     // arm: 0x0043600C/chat-toggle key
     fn toggle(&mut self) {
         match self.typing.take() {
+            // `[D]` the messages stay; the original's plate goes.
             Some(field) => {
-                self.close();
+                self.left = 0;
                 self.send(&field.commit(MAX_CHAT));
             }
             // `[D]` #155: over a line just heard, Enter answers it. The original's field is open from the
@@ -125,21 +130,20 @@ impl Talk {
         if !self.is_up() {
             return false;
         }
-        self.left -= 1;
-        if self.left == 0 {
-            self.close();
-            return true;
-        }
-        let lit = self.typing.as_mut().is_some_and(|f| {
-            f.tick();
-            f.caret_lit()
-        });
-        std::mem::take(&mut self.fresh) | (std::mem::replace(&mut self.lit, lit) != lit)
+        let up = (self.heard.len(), self.typing.is_some());
+        self.heard.iter_mut().for_each(|h| h.left -= 1);
+        self.heard.retain(|h| h.left > 0);
+        self.left = self.left.saturating_sub(1);
+        self.typing.take_if(|_| self.left == 0);
+        std::mem::take(&mut self.fresh) | (up != (self.heard.len(), self.typing.is_some()))
     }
 
-    /// `NetCmd_ReadChatLine` (`0x00441E1F`) outside screen 0x1F: the one line and its frames. [V]
+    /// `NetCmd_ReadChatLine` (`0x00441E1F`) outside screen 0x1F: the line and its frames. [V]
     pub fn hear(&mut self, line: Line) {
-        (self.heard, self.left, self.fresh) = (Some(line), HEARD_LIFE, true);
+        self.heard.push(Heard { line, left: HEARD_LIFE });
+        let over = self.heard.len().saturating_sub(RING);
+        self.heard.drain(..over);
+        self.fresh = true;
     }
 
     fn log(&mut self, line: Line) {
@@ -154,7 +158,7 @@ fn line(link: &Link, from: PlayerSlot, name: String, text: &str) -> Line {
     Line { name, shield, text: text.to_string() }
 }
 
-/// A line from another player under a session.
+/// A line under a session. `[D]` this seat's own is shown too.
 pub(super) fn hear(game: &mut Game, chat: &Chat) {
     let name = super::live::name_of(game, chat.from);
     let heard = line(&game.net, chat.from, name, &chat.text);

@@ -61,7 +61,7 @@ fn a_rooms_lines_do_not_follow_a_player_out_of_it() {
 }
 
 /// Ablations: `self.say(game)` in `Live::pump`; `send_but` in `pass_on` (John hears nothing);
-/// `super::super::chat::hear` in `pass_on` (the host hears nothing).
+/// `super::super::chat::hear` in `pass_on` (the host hears nothing) and in `say` (the sender sees nothing).
 #[test]
 fn a_line_in_a_game_reaches_the_others_and_leaves_the_worlds_alike() {
     kit::big_stack(|| {
@@ -76,17 +76,19 @@ fn a_line_in_a_game_reaches_the_others_and_leaves_the_worlds_alike() {
         raw.send(PeerId(0), &Canonical::bytes_of(&forged)).expect("sent");
         let _ = raw.flush();
         seats[1].game.net.chat.send("Shall we attack the baron?");
-        let heard = |s: &Seat| s.game.net.chat.heard.clone().map(|l| (l.name, l.text));
+        let heard = |s: &Seat| s.game.net.chat.heard.last().map(|h| (h.line.name.clone(), h.line.text.clone()));
         let says = |name: &str, text: &str| Some((name.to_string(), text.to_string()));
         kit::until(&mut seats, &assets, "Matilda's line", |s| {
             [0, 2].iter().all(|&i| heard(&s[i]) == says("Matilda", "Shall we attack the baron?"))
         });
-        assert_eq!(heard(&seats[1]), None, "not back to the sender");
-        assert_eq!(seats[2].game.net.chat.left, HEARD_LIFE, "2000 frames");
+        assert_eq!(heard(&seats[1]), says("Matilda", "Shall we attack the baron?"), "the sender's own");
+        assert_eq!(seats[2].game.net.chat.heard[0].left, HEARD_LIFE, "2000 frames");
         seats[0].game.net.chat.send("Yes");
         kit::until(&mut seats, &assets, "the host's line", |s| [1, 2].iter().all(|&i| heard(&s[i]) == says("Richard", "Yes")));
         kit::run(&mut seats, &assets, 200);
-        assert_eq!(heard(&seats[0]), says("Matilda", "Shall we attack the baron?"), "an unseated connection is not heard");
+        for s in &seats {
+            assert_eq!(s.game.net.chat.heard.len(), 2, "an unseated connection is not heard, and nobody hears a line twice");
+        }
         let t = kit::common_tick(&seats);
         let hashes: Vec<_> = seats.iter().map(|s| s.hash_at(t)).collect();
         assert!(hashes[0].is_some() && hashes.iter().all(|h| *h == hashes[0]), "{hashes:?} at {t:?}");

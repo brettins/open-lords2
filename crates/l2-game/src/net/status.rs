@@ -47,13 +47,8 @@ impl Beat {
     }
 }
 
-/// `[D]` C386: `y`, or clear of the chat lines that end at `below`.
-fn under(y: i32, below: i32) -> i32 {
-    y.max(below + 6)
-}
-
-/// `left`: the frame's left edge in this canvas's x (#81, `Machine::marks`); `below`: the row under the chat lines.
-pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32, below: i32) {
+/// `left`: the frame's left edge in this canvas's x (#81, `Machine::marks`).
+pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
     let link = &ctx.game.net;
     // `g_multiplayer != 0 && g_appPhase == 3` (00410000.c:3873): `lockstep` is set
     // once a session runs a world. [I]
@@ -63,14 +58,14 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32, below: i32) {
     if let (Some((text, _)), None) = (&link.notice, &link.halted) {
         let (x, y, cols) = NOTICE_BOX;
         let lines = Pen::for_screen(ctx).wrap(text, cols * 16 - 32);
-        boxed(ctx, canvas, (x, under(y, below), cols), &lines);
+        boxed(ctx, canvas, (x, y, cols), &lines);
     }
     let in_battle = ctx.game.battle.is_some();
     let lines: Vec<String> = match (&link.halted, link.stalled) {
         (Some(_), _) => return,
         // `FUN_0042476B`'s `g_battlePhase == 0` guard. [V] Its 1,600 ms expiry
         // (`0x640 < now - DAT_00553C6C`) is not ours: `stalled` ends with the stall. [I]
-        (None, true) if !in_battle => return wait_glyph(ctx, canvas, left, below),
+        (None, true) if !in_battle => return wait_glyph(ctx, canvas, left),
         // [D] 0x0042476B draws nothing in battle; ours says the game is waiting
         // (C243).
         (None, true) => vec!["WAITING FOR THE OTHER PLAYERS...".to_string()],
@@ -87,9 +82,9 @@ fn boxed(ctx: &Ctx, canvas: &mut Canvas, (x, y, cols): (i32, i32, i32), lines: &
     }
 }
 
-fn wait_glyph(ctx: &Ctx, canvas: &mut Canvas, left: i32, below: i32) {
+fn wait_glyph(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
     let (frame, x, y) = WAIT_GLYPH;
-    let (x, y) = (x + left, under(y, below));
+    let x = x + left;
     let drawn = ctx.assets.chrome.as_ref().is_some_and(|c| c.draw_panel_frame(canvas, frame, x, y));
     if !drawn {
         Pen::for_screen(ctx).outline(canvas, x, y, 48, 48, HEART_RIM.4);
@@ -131,7 +126,7 @@ mod tests {
         let assets = Assets::placeholder();
         let mut canvas = Canvas::screen();
         canvas.clear(0);
-        draw(&Ctx { game, assets: &assets }, &mut canvas, 0, 0);
+        draw(&Ctx { game, assets: &assets }, &mut canvas, 0);
         canvas
     }
 

@@ -35,7 +35,7 @@ impl Machine {
         if event == Event::KeyDown(Key::Enter) && ctx.game.net.chat.typing.is_none() && !opens {
             return false;
         }
-        let took = ctx.game.net.chat.event(event, &chat::metrics(&ctx.assets.shell));
+        let took = ctx.game.net.chat.event(event, &chat::Plain(&ctx.assets.shell));
         self.dirty |= took;
         took
     }
@@ -45,31 +45,33 @@ impl Machine {
         game.net.chat.typing.is_some() && self.chat_has_keys(game)
     }
 
-    /// [`chat::HUSHED`], and `[D]` under a drop-down menu, which opens where the lines are: `Menu_OpenDropdown`
-    /// (`0x0040DECA`) runs `Chat_Close`, and ours keeps the line.
-    fn chat_hushed(&self, game: &Game) -> bool {
-        matches!(self.top_id(), Some(ScreenId::MenuBar(_))) || self.traced_screen_byte(game).is_some_and(|b| chat::HUSHED.contains(&b))
+    /// The map or battlefield in the frame, a box over it or not. `[D]` with neither the lines are hidden and their
+    /// clock stands: a page has words of its own where they are. `Chat_Toggle` and `NetCmd_ReadChatLine` refuse
+    /// `0x0A`, `0x0D` and `0x17`, and `0x2E` and `0x2F` close the line every frame (004b0000.c:7113), pages all. [V]
+    fn map_shown(&self) -> Option<ScreenId> {
+        self.stack.iter().rev().find(|s| !s.frame().is_overlay()).map(|s| s.id()).filter(|&id| is_map(id))
     }
+
 
     pub(super) fn chat_frame(&mut self, game: &mut Game) {
         if game.net.halted.is_some() && game.net.chat.typing.is_none() {
             game.net.chat.close();
-        } else if !self.chat_hushed(game) {
+        } else if self.map_shown().is_some() {
             self.dirty |= game.net.chat.frame();
         }
     }
 
-    /// `Chat_Frame` (`0x00420316`) is `Battle_Frame`'s, over whatever screen is up. [V] `[D]` #81: across the
-    /// map of a wide frame, as it is across the original's.
-    pub(super) fn draw_chat(&self, ctx: &Ctx, canvas: &mut Canvas) -> i32 {
-        if self.chat_hushed(ctx.game) {
-            return 0;
-        }
-        let (from, to) = self.shown(canvas.width as i32);
-        canvas.origin = 0;
-        let width = Frame::wide_origin(to - from) + l2_view::campaign::NEAR.right();
+    /// `Chat_Frame` (`0x00420316`) is `Battle_Frame`'s, over whatever screen is up. [V] `[D]` ours over the maps.
+    pub(super) fn draw_chat(&self, ctx: &Ctx, canvas: &mut Canvas) {
         let net = &ctx.game.net;
-        let own = net.me.and_then(|me| net.roster.get(me)).map(|p| p.shield);
-        chat::draw_lines(canvas, &crate::shell::Pen::for_screen(ctx), &net.chat, own, (from, width))
+        if !net.chat.is_up() || self.map_shown().is_none() {
+            return;
+        }
+        canvas.origin = 0;
+        let paused = self.map_shown() == Some(ScreenId::Battlefield) && ctx.game.battle.as_ref().is_some_and(|b| b.paused);
+        let foot = if paused { chat::PAUSED_FOOT } else { chat::FOOT };
+        let ink = l2_view::ink::nearest(&self.set_palette(ctx.assets), chat::CREAM);
+        let at = (self.shown(canvas.width as i32).0, foot);
+        chat::draw_lines(canvas, &crate::shell::Pen::for_screen(ctx), &net.chat, ink, at);
     }
 }

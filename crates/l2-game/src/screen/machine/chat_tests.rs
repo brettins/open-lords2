@@ -66,7 +66,7 @@ fn w_scrolls_the_map_under_a_line_heard_and_types_once_enter_answers_it() {
     d.heard();
     assert!(d.m.scroll_dir(&d.game, 640).is_some(), "a line heard leaves W to the map");
     d.send(ENTER);
-    assert!(d.game.net.chat.heard.is_some(), "the line being answered stays");
+    assert!(!d.game.net.chat.heard.is_empty(), "the line being answered stays");
     assert_eq!(d.m.scroll_dir(&d.game, 640), None);
     d.send(Event::KeyDown(Key::End));
     assert!(d.m.scroll_dir(&d.game, 640).is_some() && !d.game.net.chat.is_up(), "VK_END: Chat_Close");
@@ -149,7 +149,8 @@ fn end_closes_the_chat_under_a_box_too() {
     assert!(!d.game.net.chat.is_up(), "VK_END is Chat_Close on every screen");
 }
 
-/// Ablations: `self.left -= 1`; `self.left = TYPING_LIFE` on a character; `chat_hushed` in `chat_frame`, and its `MenuBar`.
+/// Ablations: `h.left -= 1`; `h.left > 0`; `typing.take_if`; `self.left = TYPING_LIFE` on a character; `map_shown` in `chat_frame`; its `is_map`;
+/// `heard.clear()` in `toggle`.
 #[test]
 fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     let mut d = Desk::new(ScreenId::Campaign);
@@ -158,50 +159,52 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     frames(&mut d, HEARD_LIFE - 1);
     assert!(d.game.net.chat.is_up());
     frames(&mut d, 1);
-    assert!(d.game.net.chat.heard.is_none() && !d.game.net.chat.is_up());
+    assert!(!d.game.net.chat.is_up());
+    d.heard();
+    frames(&mut d, 1500);
+    d.heard();
     d.send(ENTER);
-    frames(&mut d, 4000);
+    frames(&mut d, 500);
+    assert_eq!(d.game.net.chat.heard.len(), 1, "the older goes first");
     d.text("a");
     assert_eq!(d.game.net.chat.left, TYPING_LIFE);
+    d.send(ENTER);
+    assert_eq!(d.game.net.chat.heard.len(), 1, "sending leaves the messages");
     d.game.net.chat.close();
-    for (over, why) in [(ScreenId::Armoury(1), "0x0A"), (ScreenId::MenuBar(0), "a menu opens where the lines are")] {
-        let mut d = Desk::new(over);
+    d.send(ENTER);
+    frames(&mut d, TYPING_LIFE - 1);
+    assert!(d.typing().is_some());
+    frames(&mut d, 1);
+    assert!(d.typing().is_none());
+    for over in [ScreenId::Armoury(1), ScreenId::Castle(1), ScreenId::Court] {
+        let mut d = Desk::new(ScreenId::Campaign);
+        d.m.apply(crate::screen::Transition::Push(over));
         d.heard();
-        frames(&mut d, HEARD_LIFE * 2);
-        assert_eq!(d.game.net.chat.left, HEARD_LIFE, "{why}");
+        frames(&mut d, 5);
+        let held = over != ScreenId::Court;
+        assert_eq!(d.game.net.chat.heard[0].left, HEARD_LIFE - 5 * !held as u32, "{over:?}");
     }
 }
 
-/// Ablations: `under` in `net::status`'s notice and in its `wait_glyph`.
+/// "Battle Paused", `FUN_00423B4F`, stands at y 0x1AE. Ablations: `paused` in `draw_chat`; its `map_shown`.
 #[test]
-fn a_notice_and_the_wait_glyph_go_under_the_chat_lines() {
-    let mut d = Desk::new(ScreenId::Campaign);
-    let row = |d: &mut Desk| {
+fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
+    let lowest = |root, paused| {
+        let mut d = Desk::new(root);
+        let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
+        let army = |owner| l2_sim::runner::Army { troops: &[(l2_sim::Troop::Peasants, 8u16)], owner, human: true };
+        let runner = l2_sim::runner::BattleRunner::deploy_armies(field, 1, army(1), army(2));
+        let mut live = crate::battlefield::LiveBattle::new(runner, 0, 0, 0, None, 1, 1);
+        live.paused = paused;
+        d.game.battle = Some(Box::new(live));
+        d.send(ENTER);
         let mut c = l2_view::Canvas::screen();
-        d.m.draw(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);
-        c.pixels[640 * 0x18..640 * 0x38].to_vec()
+        c.clear(0);
+        d.m.draw_chat(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);
+        c.pixels.iter().rposition(|&p| p != 0).map(|i| i / 640)
     };
-    d.heard();
-    let plain = row(&mut d);
-    d.game.net.notice = Some(("Resynced with the host.".into(), 5));
-    d.game.net.stalled = true;
-    assert!(row(&mut d) == plain, "drawn over the chat line");
-    d.game.net.chat.close();
-    assert!(row(&mut d) != plain, "back in its own place");
-}
-
-/// Ablation: `own` in `draw_chat`.
-#[test]
-fn the_typed_line_starts_with_this_seats_shield() {
-    let mut d = Desk::new(ScreenId::Campaign);
-    let player = |slot: u8, shield| l2_net::Player {
-        slot: l2_net::PlayerSlot::new(slot), name: "P".into(), ready: true, is_host: slot == 0, shield, realm: slot,
-    };
-    d.game.net.roster = l2_net::Roster { players: vec![player(0, 4), player(1, 3)], ..Default::default() };
-    d.game.net.me = Some(l2_net::PlayerSlot::new(1));
-    d.send(ENTER);
-    let mut c = l2_view::Canvas::screen();
-    d.m.draw(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);
-    // The second row's swatch, inside its rim.
-    assert_eq!(Some(c.at(12, 0x18 + 0x10 + 7)), l2_view::chrome::realm_pen(3));
+    // The rule under the typed line.
+    assert_eq!(lowest(ScreenId::Battlefield, true), Some(0x1AE - 7));
+    assert_eq!(lowest(ScreenId::Battlefield, false), Some(crate::net::chat::FOOT as usize - 3));
+    assert_eq!(lowest(ScreenId::Campaign, true), Some(crate::net::chat::FOOT as usize - 3), "no heading over the map");
 }

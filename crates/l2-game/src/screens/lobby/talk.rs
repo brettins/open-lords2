@@ -7,8 +7,8 @@ use l2_view::Canvas;
 use super::draw::{self, Pens, BUTTON_H};
 use crate::input::{Event, Rect};
 use crate::net::{chat, Link, Phase};
-use crate::shell::font;
-use crate::text::{Metrics, TextField};
+use crate::shell::{font, Face};
+use crate::text::{FontMetrics, Metrics, TextField};
 
 /// `Ui_DrawBoxStyle1` (`0x004093E0`) cells: x 16..624, y 384..480, under `draw::LOBBY_WINDOW`.
 pub const WINDOW: (i32, i32, i32, i32) = (0x10, 0x180, 0x26, 6);
@@ -18,8 +18,11 @@ pub const SHOWN: usize = 3;
 const X: i32 = WINDOW.0 + 0x0C;
 const W: i32 = WINDOW.2 * 16 - 0x18;
 const LOG_Y: i32 = WINDOW.1 + 0x0F;
-/// `[D]` `chat::FACE` is 14 high. In `g_fontBody` a line of `MAX_CHAT` takes two of the log's three rows.
+/// `[D]` `Fntl2_9.pl8`, 14 high. In `g_fontBody` a line of `MAX_CHAT` takes two of the log's three rows.
+const FACE: Face = Face::Small;
 const ROW: i32 = 14;
+const SWATCH: i32 = 10;
+const GAP: i32 = 5;
 pub const FIELD: Rect = Rect { x: X, y: LOG_Y + SHOWN as i32 * ROW, w: W, h: BUTTON_H };
 
 pub(super) struct Talking {
@@ -66,12 +69,12 @@ impl Talking {
     pub(super) fn draw(&self, canvas: &mut Canvas, pens: &Pens, link: &Link) {
         let (x, y, cols, rows) = WINDOW;
         pens.body.window(canvas, x, y, cols, rows, crate::shell::BOX_SET);
-        let said: Vec<chat::Row> = link.chat.log.iter().flat_map(|l| chat::rows(&pens.body, chat::FACE, l, W)).collect();
-        let last = &said[said.len().saturating_sub(SHOWN)..];
-        // The end of a line whose start is off the log is left out, unless it is all there is.
-        let whole = last.iter().position(|r| r.shield.is_some()).unwrap_or(0);
-        for (i, row) in last[whole..].iter().enumerate() {
-            chat::draw_row(canvas, &pens.body, chat::FACE, row, (X, LOG_Y + ROW * i as i32), font::TEXT);
+        let (m, left) = (FontMetrics(pens.body.assets.face(FACE)), SWATCH + GAP);
+        let said: Vec<chat::Row> = link.chat.log.iter().flat_map(|l| chat::rows(&m, l, W - left)).collect();
+        for (i, row) in chat::last(&said, SHOWN).iter().enumerate() {
+            let y = LOG_Y + ROW * i as i32;
+            chat::swatch(canvas, &pens.body, row.shield, (X, y + 2, SWATCH), font::TEXT);
+            pens.body.text_in(FACE, canvas, X + left, y, &row.text, font::TEXT);
         }
         draw::plate(canvas, &pens.body, FIELD, &self.field, self.focused);
     }

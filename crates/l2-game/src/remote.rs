@@ -174,7 +174,7 @@ impl App {
             self.game.leaving,
             self.game.turns_played,
             n.code.as_deref().unwrap_or("-"),
-            n.chat.log.last().or(n.chat.heard.as_ref()).map(|l| format!("{}: {}", l.name, l.text)),
+            n.chat.log.last().or(n.chat.heard.last().map(|h| &h.line)).map(|l| format!("{}: {}", l.name, l.text)),
             n.chat.typing.as_ref().map(|f| f.text()),
         );
         if s != r.last {

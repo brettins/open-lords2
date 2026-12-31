@@ -12,7 +12,7 @@ impl Machine {
         }
         canvas.origin_y = 0;
         // `Chat_Frame` comes before `FUN_0041A639` in `Battle_Frame` (004b0000.c:6758). [V]
-        let below = self.draw_chat(ctx, canvas);
+        self.draw_chat(ctx, canvas);
         let (timer, net, left) = self.marks(canvas.width as i32);
         canvas.origin = timer;
         self.draw_turn_timer(ctx, canvas);
@@ -20,7 +20,7 @@ impl Machine {
         // `FUN_00476E95` comes after `FUN_0041A639` in `Battle_Frame`.
         crate::tooltip::draw(ctx, &self.tooltips, canvas);
         canvas.origin = net;
-        crate::net::draw_status(ctx, canvas, left, below);
+        crate::net::draw_status(ctx, canvas, left);
     }
 
     /// #81, C296 `[D]`: the frame-wide marks stay put whichever box is on top. The
@@ -93,6 +93,18 @@ impl Machine {
 
     /// The palette the display holds now: the screen's, entry 0 black, faded.
     pub fn shown_palette(&self, assets: &crate::game::Assets) -> l2_formats::Palette {
+        let set = self.set_palette(assets);
+        // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
+        // palette and lets the unchanged plane of indices resolve darker. See
+        // `l2_view::fade` and [`Screen::fade`].
+        match self.fade() {
+            Some(phase) => l2_view::fade::at(&set, phase),
+            None => set,
+        }
+    }
+
+    /// [`Machine::shown_palette`] before the fade.
+    pub(super) fn set_palette(&self, assets: &crate::game::Assets) -> l2_formats::Palette {
         let live = self.live_palette();
         let palette = live.as_ref().unwrap_or_else(|| {
             self.palette_name()
@@ -103,14 +115,7 @@ impl Machine {
         // 0x004D50F0's `00 00 00` [V] on every upload: an unpainted pixel is black, never `T32_stn1`'s cyan. #218.
         let mut entries = *palette.entries();
         entries[0] = [0, 0, 0];
-        let set = l2_formats::Palette::from_entries(entries);
-        // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
-        // palette and lets the unchanged plane of indices resolve darker. See
-        // `l2_view::fade` and [`Screen::fade`].
-        match self.fade() {
-            Some(phase) => l2_view::fade::at(&set, phase),
-            None => set,
-        }
+        l2_formats::Palette::from_entries(entries)
     }
 
     pub fn present(&self, assets: &crate::game::Assets, canvas: &Canvas, rgba: &mut [u8]) {
