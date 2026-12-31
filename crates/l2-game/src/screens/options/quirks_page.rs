@@ -167,7 +167,9 @@ impl OptionsScreen {
 
     /// [D] C444: the arrows stand beside the list, which is narrower drawn fine.
     pub fn quirk_scroll(fine: bool) -> [(i32, i32, usize); 2] {
-        QUIRK_SCROLL.map(|(_, y, frame)| (quirk_lay(fine).arrows, y, frame))
+        // Drawn fine the choices reach over the arrows' column.
+        let down = if fine { LIST_Y - QUIRK_SCROLL[0].1 } else { 0 };
+        QUIRK_SCROLL.map(|(_, y, frame)| (quirk_lay(fine).arrows, y + down, frame))
     }
 
     pub(super) fn scroll_quirks(&mut self, down: bool) {
