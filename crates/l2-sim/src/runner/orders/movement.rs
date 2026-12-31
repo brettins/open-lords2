@@ -174,8 +174,12 @@ impl BattleRunner {
                 other.owner != 0 && other.state == State::Melee
             });
             if !mutual {
+                let destroyed = self.destroyed_an_engine(i);
                 self.sim.figures[sim].state = State::Chasing;
                 self.sim.figures[sim].opponent = None;
+                if destroyed {
+                    self.rejoin(i);
+                }
                 // `BattleMan_StateMelee` (`0x004831D8`) runs `Anim_Strike` first and returns after `state = 8`: he meets
                 // nobody until his next frame, `00480000.c:1384-1401` [V] #492
                 let facing = self.fighters[i].facing;

@@ -15,9 +15,7 @@ impl BattleRunner {
         }
         let (footprint, cols) = self.unit_geometry(unit, &members);
         let target = self.unit_dest(unit);
-        // **`DAT_00553FE4` — "this unit was ordered onto water".**
-        let dest_is_water = self.field.at(target.0 as usize, target.1 as usize).surface
-            == crate::siege::SURFACE_WATER;
+        let dest_is_water = self.dest_is_water(target);
         if self.rect_is_clear(unit, target, members.len(), footprint, cols) {
             let rect = formation::compute_rect(target, members.len(), footprint, cols);
             let mut assigned = vec![false; members.len()];
@@ -41,6 +39,36 @@ impl BattleRunner {
             self.assign_searched_slots(unit, &members, target, dest_is_water);
         }
         self.units.get_mut(unit).reform_gate = false;
+    }
+
+    /// `DAT_00553FE4`: this unit was ordered onto water.
+    fn dest_is_water(&self, dest: (i16, i16)) -> bool {
+        self.field.at(dest.0 as usize, dest.1 as usize).surface == crate::siege::SURFACE_WATER
+    }
+
+    /// `[I]` ours, C379: one man goes back to his unit, to a cell no comrade is sent to, found as `reform_unit` finds one: the
+    /// formation, else the search (`0x00489798`), which refuses a garrison open ground. His stored cell can be an enemy's old one (`retarget`).
+    pub(crate) fn rejoin(&mut self, i: usize) {
+        let unit = self.unit_of(i);
+        let members = self.members(unit);
+        let (footprint, cols) = self.unit_geometry(unit, &members);
+        let dest = self.unit_dest(unit);
+        let (x, y) = (self.fighters[i].x, self.fighters[i].y);
+        // Where `send_figure` leaves him alone (a knight at the moat) or no cell is free, he stays.
+        self.sim.figures[self.fighters[i].sim].state = State::Idle;
+        self.fighters[i].target = (x, y);
+        let others = members.iter().filter(|&&m| m != i).map(|&m| self.fighters[m].target);
+        let claimed: Vec<(i32, i32)> = others.map(|(x, y)| (x as i32, y as i32)).collect();
+        let slot = if self.rect_is_clear(unit, dest, members.len(), footprint, cols) {
+            let rect = formation::compute_rect(dest, members.len(), footprint, cols);
+            let free = (0..members.len()).map(|k| rect.slot(k)).filter(|s| !claimed.contains(s));
+            free.min_by_key(|s| (s.0 - x as i32).abs() + (s.1 - y as i32).abs())
+        } else {
+            self.find_nearby_slot(unit, dest, &claimed)
+        };
+        if let Some((x, y)) = slot {
+            self.send_figure(unit, i, x, y, self.dest_is_water(dest));
+        }
     }
 
     /// `Formation_RectIsClear` (`0x00489F9D`): every slot on the map, at the
