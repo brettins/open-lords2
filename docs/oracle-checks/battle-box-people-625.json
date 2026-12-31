@@ -1,0 +1,8 @@
+{ "reviewed": "baefeb3f015c755ced9d7399f51660c160f1b0b5",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/battle/render.rs", "line": 9, "address": "0x00422D22", "verdict": "match", "note": "L2.eng 99 for owner 6, as stored; g_playerNames for every other" },
+    { "file": "crates/l2-game/src/screens/battle/render.rs", "line": 10, "address": "0x00422FF1", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/battle/render.rs", "line": 13, "address": "0x00422D22", "verdict": "departure", "note": "[D] owner 0 reads as group 99 too; the original tests only 6" },
+    { "file": "crates/l2-game/src/screens/saveload/list/facts.rs", "line": 224, "address": "0x00422D22", "verdict": "departure", "note": "[D] the save list drops the quotes and the full stop" }
+  ] }

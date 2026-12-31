@@ -26,6 +26,7 @@ macro_rules! sheets {
     };
 }
 
+mod objective_tests;
 mod layout_tests;
 mod ram_home_tests;
 mod siege_tests;

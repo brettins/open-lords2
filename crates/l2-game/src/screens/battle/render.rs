@@ -6,18 +6,18 @@ use crate::screen::Ctx;
 use crate::screens::county::county_name;
 use crate::shell::{self, font, noun, Pen};
 
-/// What to write over a side. The original draws a lord's name from
-/// `g_playerNames`, and `L2.eng` group 99 — *"The people."* — for an ownerless
-/// army. Both, now: the same hole the court screen had, with the same fix.
+/// What to write over a side: a lord's name from `g_playerNames`, or `L2.eng` 99, quotes and all, for a county's own
+/// men, owner 6 (`Screen_BattlePrompt` `0x00422D22`, `Screen_BattleResult` `0x00422FF1`, `00420000.c:889`, `:936`) [V].
+/// [D] 0, an army already gone, reads the same.
 fn side_name(ctx: &Ctx, owner: u8) -> String {
-    if owner == 0 {
-        return ownerless(ctx).to_uppercase();
+    if owner == l2_kingdom::levy::OWNERLESS || owner == 0 {
+        return ownerless(ctx);
     }
     super::super::message::lord_name(ctx, owner)
 }
 
 pub(crate) fn ownerless(ctx: &Ctx) -> String {
-    ctx.assets.shell.text_or(GROUP_OWNERLESS, 0, "The people").trim_matches('"').to_string()
+    ctx.assets.shell.text_or(GROUP_OWNERLESS, 0, "\"The people.\"")
 }
 
 fn shield_frame(ctx: &Ctx, owner: u8) -> usize {
