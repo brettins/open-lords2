@@ -187,7 +187,7 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     }
 }
 
-/// Ablations: `paused` in `draw_chat`; its `map_shown`; `!outcome`.
+/// Ablations: `paused` in `draw_chat`; its `map_shown`; `!outcome`; the last `map_shown` in `chat_has_keys`.
 #[test]
 fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
     use crate::battlefield::Mode;
@@ -201,6 +201,8 @@ fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
         d.game.battle = Some(Box::new(live));
         d.send(ENTER);
         d.game.battle.as_mut().unwrap().mode = mode;
+        d.send(Event::Text('x'));
+        assert_eq!(d.typing().as_deref(), Some(if mode == Mode::Outcome { "" } else { "x" }));
         let mut c = l2_view::Canvas::screen();
         c.clear(0);
         d.m.draw_chat(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);

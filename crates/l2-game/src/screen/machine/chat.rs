@@ -46,8 +46,9 @@ impl Machine {
     }
 
     /// The map or battlefield in the frame, a box over it or not. `[D]` with neither the lines are hidden and their
-    /// clock stands: a page and a battle's outcome window have words of their own where they are. `NetCmd_ReadChatLine` (`0x00441E1F`) drops a line on
-    /// `0x0A`, `0x0D`, `0x17`, `0x2E` and `0x2F`, pages all, and the last two close it every frame (004b0000.c:7113). [V]
+    /// clock stands: a page and a battle's outcome window have words of their own where they are.
+    /// `NetCmd_ReadChatLine` (`0x00441E1F`) drops a line on `0x0A`, `0x0D`, `0x17`, `0x2E` and `0x2F`, pages all, and
+    /// the last two close it every frame (004b0000.c:7113). [V]
     /// A menu leaves the lines; `Menu_OpenDropdown` (`0x0040DECA`) runs `Chat_Close`. `[D]`
     fn map_shown(&self, game: &Game) -> Option<ScreenId> {
         let outcome = game.battle.as_ref().is_some_and(|b| b.mode == crate::battlefield::Mode::Outcome);
