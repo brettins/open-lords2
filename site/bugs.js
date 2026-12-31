@@ -1,12 +1,12 @@
 // Filters the list on bugs.html. Without it the page shows every bug.
 const PAGE = 15;
 const VIEWS = {
-  online: ["Every network game fixes these, whatever the host picks.", r => "online" in r.dataset],
-  enhanced: ["Choosing Enhanced turns all of these fixes on.", r => "enhanced" in r.dataset],
-  switch: ["Each of these fixes can be turned on or off by itself.", r => r.dataset.kind === "switch"],
-  kept: ["These work as they did in 1996, in every mode.", r => r.dataset.kind === "kept"],
-  never: ["The original has these bugs. Our game never did.", r => r.dataset.kind === "never"],
-  all: ["Every bug of the original that we have written down.", () => true],
+  online: ["These are fixed in every network game, whichever fixes the host has chosen.", r => "online" in r.dataset],
+  enhanced: ["These are fixed when you choose Enhanced.", r => "enhanced" in r.dataset],
+  switch: ["You can turn the fix for each of these on or off in the game.", r => r.dataset.kind === "switch"],
+  kept: ["These still happen in our game, the way they did in 1996, and there is no setting that changes them.", r => r.dataset.kind === "kept"],
+  never: ["These happen in the original, and they have never been part of our game.", r => r.dataset.kind === "never"],
+  all: ["These are all the bugs in the original that we have written down so far.", () => true],
 };
 const $ = id => document.getElementById(id);
 const rows = [...document.querySelectorAll("#list details")];
