@@ -56,6 +56,8 @@ fn pair(a_troop: Troop, b_troop: Troop, gap: u8) -> BattleRunner {
 #[test]
 fn a_man_whose_opponent_dies_stops_striking_within_ten_ticks() {
     let mut r = pair(Troop::Swordsmen, Troop::Swordsmen, 1);
+    let mine = r.fighters[0].sim;
+    r.sim.figures[mine].state = crate::State::Chasing;
     for _ in 0..40 {
         r.run(1);
         if r.fighters[0].anim == Motion::Attacking {

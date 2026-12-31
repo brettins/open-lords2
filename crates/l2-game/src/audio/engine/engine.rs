@@ -21,6 +21,7 @@ impl Audio {
             heard: std::collections::BTreeSet::new(),
             one_shot: None,
             in_battle: false,
+            battle_loaded: false,
         }
     }
 
@@ -193,19 +194,17 @@ impl Audio {
         // both go through the one buffer. Ahead of the music switch because
         // the original's stop is not conditional on `g_optMusic`.
         //
-        // **`Music_StartBattle` has four callers** and this edge is three of
-        // them: `Battle_Start` (`0x004778A0`), `FUN_00477C89` (the
-        // battle-resume path taken by `FUN_004976A1` after a load, which also
-        // calls the pair itself) and `FUN_004976A1`'s own else-arm — all three
-        // bring the battlefield up, so the arrival is the event. The fourth is
-        // `Opt_ToggleMusic` (`0x004349A4`) with the field **already** up, which
-        // no arrival can see: [`Audio::set_options`] has it.
+        // `Music_StartBattle`'s callers: `Battle_Start` (`0x004778A0`) is the arrival; `Battle_EnterScreen` (`0x00477C89`) and
+        // `Game_StartTurnClock` (`0x004976A1`) are a load, [`Audio::load_battle_music`]; `Opt_ToggleMusic`
+        // (`0x004349A4`) has the field already up, [`Audio::set_options`].
         let battle_now = match scene {
             Scene::Battle(_) => true,
             Scene::Film { over_battle } => over_battle,
             _ => false,
         };
-        if battle_now && !self.in_battle {
+        let loaded = matches!(scene, Scene::Battle(_)) && std::mem::take(&mut self.battle_loaded);
+        let arrived = battle_now && !self.in_battle;
+        if arrived {
             self.stop_one_shot();
         }
         // `Battle_Start` (`0x004778A0`, `00470000.c:3100`) and `FUN_00477C89` (`:3279`) load the battle bank and
@@ -216,6 +215,10 @@ impl Audio {
         }
         self.in_battle = battle_now;
         if !self.options.music {
+            // `Music_StartBattle` steps whatever `g_optMusic` is; only `Music_Play` (`0x004263AD`) reads it. A load's two steps cancel. [V]
+            if let (Scene::Battle(kind), true) = (scene, arrived && !loaded) {
+                self.battle.next(kind);
+            }
             return;
         }
         let want = match scene {
@@ -259,6 +262,10 @@ impl Audio {
                 false => Music::Setup,
                 true => Music::Setup2,
             }),
+            Scene::Battle(kind) if loaded => {
+                self.stop_music();
+                Some(self.battle.resume(kind))
+            }
             Scene::Battle(kind) => {
                 match self.scene {
                     Some(Scene::Battle(k)) if k == kind => {

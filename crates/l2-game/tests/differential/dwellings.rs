@@ -15,7 +15,7 @@ fn every_pairs_dwellings_after_end_turn_are_the_original_s() {
         let (Ok(b), Ok(a)) = (l2_testkit::fixture_save(pair.before), l2_testkit::fixture_save(pair.after)) else {
             l2_testkit::skip!("{} or {} is not in the fixture directory", pair.before, pair.after);
         };
-        let mut ours = l2_game::scenario::from_save(&b, Tables::DEFAULT).expect("imports");
+        let mut ours = played_on(&b).expect("imports");
         l2_game::turn::end_turn_to_autosave(&mut ours).expect("the turn comes round");
         let theirs = l2_game::scenario::from_save(&a, Tables::DEFAULT).expect("imports");
         let (k, t) = (&ours.kingdom, &theirs.kingdom);

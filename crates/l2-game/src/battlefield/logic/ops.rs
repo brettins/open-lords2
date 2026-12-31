@@ -24,7 +24,7 @@ pub enum BattleOp {
 
 /// What a seat does when its own queued op lands, read from the applied
 /// result: a troop cry (`Sound_PlayTroopCry` `0x00499CB1`; `if_held`: only
-/// with men picked) or `FUN_0043C910`'s camera jump. `[I]` ours,
+/// with men picked; an order's names the men picked before it) or `FUN_0043C910`'s camera jump. `[I]` ours,
 /// `docs/netcode.md` §4.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Follow {
@@ -41,12 +41,16 @@ impl LiveBattle {
         self.act(op)
     }
 
-    fn landed(&mut self, op: &BattleOp) {
+    /// `troop` is the cry's before the op: `Battle_OrderSelection` (`0x0043C634`) cries, then orders, and an
+    /// order can leave the bows out of the selection (C375). `[V]`
+    fn landed(&mut self, op: &BattleOp, troop: u8) {
         let Some(i) = self.awaiting.iter().position(|(o, _)| o == op) else { return };
         let (_, follow) = self.awaiting.drain(..=i).last().expect("found");
         match follow {
             Follow::Cry { class, if_held } => {
-                if !if_held || self.picked_count() != 0 {
+                if matches!(op, BattleOp::Order { .. }) {
+                    self.cries.push(Cry { troop, class });
+                } else if !if_held || self.picked_count() != 0 {
                     self.cry(class);
                 }
             }
@@ -69,7 +73,7 @@ impl LiveBattle {
         let owns = |r: &BattleRunner, f: usize| {
             r.fighters.get(f).is_some_and(|f| r.sim.figures[f.sim].owner == realm)
         };
-        let landed = (realm == self.owner && !self.awaiting.is_empty()).then(|| op.clone());
+        let landed = (realm == self.owner && !self.awaiting.is_empty()).then(|| (op.clone(), self.cry_troop()));
         let regroup = match op {
             BattleOp::Pick { lo, hi, commit } => {
                 self.runner.pick_box(realm, lo, hi, commit);
@@ -159,8 +163,8 @@ impl LiveBattle {
                 self.current_unit = unit;
             }
         }
-        if let Some(op) = landed {
-            self.landed(&op);
+        if let Some((op, troop)) = landed {
+            self.landed(&op, troop);
         }
         self.redraw = true;
         true

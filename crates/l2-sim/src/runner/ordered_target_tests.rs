@@ -1,5 +1,6 @@
 //! #530: a bow unit's `orderedTarget` (`+0x2C`), `BattleUnit_Order` `0x00479E90` and `BattleMan_FireMissile` `0x00483337`.
 
+use super::split_order_tests::{of, stand};
 use super::*;
 
 /// One archer at (40, 40), a near peasant five cells east and a far one nine south, all standing still.
@@ -19,10 +20,7 @@ fn archer_near_far(human: bool) -> (BattleRunner, usize, usize, usize) {
             _ if i == foes[1] => (40, 49),
             _ => (2, 70),
         };
-        movement::place(&mut r, i, x, y);
-        r.fighters[i].target = (x, y);
-        r.fighters[i].progress = Progress::default();
-        r.sim.figures[r.fighters[i].sim].men = 5000;
+        stand(&mut r, i, x, y);
     }
     r.settle();
     for u in 1..=MAX_UNITS {
@@ -180,13 +178,9 @@ fn a_crossbowman_among_archers_shoots_within_his_own_range() {
         Army { troops: &[(Troop::Peasants, 2)], owner: 2, human: true },
         Army { troops: &[(Troop::Archers, 2)], owner: 1, human: true },
     );
-    let of = |t| (0..r.fighters.len()).filter(|&i| r.fighters[i].troop == t).collect::<Vec<_>>();
-    let (bows, foes) = (of(Troop::Archers), of(Troop::Peasants));
+    let (bows, foes) = (of(&r, Troop::Archers), of(&r, Troop::Peasants));
     for (i, x, y) in [(bows[0], 40, 40), (bows[1], 40, 41), (foes[0], 44, 40), (foes[1], 50, 41)] {
-        movement::place(&mut r, i, x, y);
-        r.fighters[i].target = (x, y);
-        r.fighters[i].progress = Progress::default();
-        r.sim.figures[r.fighters[i].sim].men = 5000;
+        stand(&mut r, i, x, y);
     }
     let crossbow = r.fighters[bows[1]].sim;
     r.fighters[bows[1]].troop = Troop::Crossbowmen;
@@ -200,7 +194,7 @@ fn a_crossbowman_among_archers_shoots_within_his_own_range() {
     assert!(went.len() > 2 && went.iter().all(|&t| t == near), "{went:?}, in his range is {near}");
 }
 
-/// `[D]` a damaged save's unit number. Ablations: `ordered_by`'s bound; the one beside `NO_TARGET_RESET`.
+/// `[D]` a damaged save's unit number. Ablations: `ordered_by`'s bound; the one beside `NO_TARGET_RESET`; `is_modern`'s.
 #[test]
 fn numbers_past_the_tables_are_not_followed() {
     let (mut r, s, near, far) = archer_near_far(true);

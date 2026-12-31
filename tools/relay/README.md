@@ -10,6 +10,8 @@ no accounts, no persistence, nothing on disk.
 - It holds a table of live codes in memory. A code lives exactly as long as the host's
   control connection; restart the relay and every code is gone, which is fine, the lobby
   just shows none.
+- `STATUS 1` tells anyone how many codes, joined players and connections there are. The codes themselves are for
+  a program on the relay's own machine only: a code is all a stranger needs to join.
 - It sees what the game sends: the lobby's `Hello`, the roster, every tick's commands and
   hashes, unencrypted (`docs/netcode.md` §8, *No encryption or authentication in v1*). It
   logs none of it; stdout gets one line per event: `code issued`, `join`, `pair`, `close`,
@@ -31,6 +33,7 @@ So that one script cannot take every code (#14, `crates/l2-relay/src/limits.rs`)
 | New connections, one address | a burst of 36, then one a second | the same |
 | Open connections, everyone | 768 (`--connections`) | closed without an answer |
 | Live codes, everyone | a third of those, 256 | `NO too many games` |
+| A new code while the relay finishes | none, except to an address in a game or in one within 2 minutes | `NO restarting soon` |
 | Time to say the handshake line | 10 s for the whole line | closed without an answer |
 | A pair with no bytes either way | 1 hour, a quiet lobby included | closed |
 
@@ -108,9 +111,8 @@ flyctl logs --app open-lords2-relay
 flyctl status --app open-lords2-relay
 ```
 
-**Do not deploy while games are live.** A deploy restarts the machine and drops every game on
-it; the relay does not drain. In `flyctl logs`, a game in progress is a `pair` line whose
-`close pair` has not come.
+A deploy restarts the machine, and a restart drops every game on it. *Restarting without
+dropping a game* below comes first.
 
 After a deploy, host a game and read the log: `code issued ABCDEF to` must be followed by your
 own public address. An address starting `172.16.` is fly.io's proxy, and the limits are then
@@ -129,8 +131,65 @@ second through 9 threads.
 
 ```
 docker build -f tools/relay/Dockerfile -t l2-relay .
-docker run -d --restart unless-stopped -p 4714:4714 l2-relay
+docker run -d --restart unless-stopped --stop-timeout 300 -p 4714:4714 l2-relay
 ```
+
+## Is it up?
+
+```
+bash tools/relay/check.sh                          # asks the game's own relay for a code
+l2-relay --status 37.16.14.84:4714                 # from anywhere: the totals
+flyctl ssh console --app open-lords2-relay -C "l2-relay --status"   # on the machine: each code too
+```
+
+```
+up, taking new games. Codes: 2, joined: 3, connections: 9
+  ABCDEF  3 joined, 47 min
+  GHJKLM  0 joined, 2 min
+```
+
+*Joined* counts players connected by code, not the host; the asking connection is one of the
+connections. Without the binary, `printf 'STATUS 1\n' | nc 37.16.14.84 4714` answers
+`STATUS <codes> <joined> <connections> open`; the last word is `finishing` before a restart and
+`done` when nothing is left to wait for. A relay from before C409 closes without an answer.
+
+`.github/workflows/relay-check.yml` runs `check.sh` every hour. When three tries a minute
+apart fail it opens the issue *The join-code service is down*, and closes it when a check passes.
+A relay that is finishing passes; one that has finished and was not restarted fails.
+The *Join codes* badge in the main README is the last run. Each check wakes the machine if it
+was stopped.
+
+## Restarting without dropping a game
+
+```
+flyctl ssh console --app open-lords2-relay -C "l2-relay --finish"
+flyctl deploy --config tools/relay/fly.toml --ha=false --yes
+```
+
+`--finish` stops new codes and waits until no game is left; it prints *finished, safe to
+restart* and ends. Deploy straight after. If the console says no machine is running, there is no
+game: deploy. Elsewhere the first line is `l2-relay --finish` on the machine itself.
+
+While it finishes:
+
+- Games go on, and their codes still work, so a dropped player can come back.
+- A new host is told *restarting soon* and can still be joined by address. An address that is
+  in a game, or was in the last 2 minutes, does get a code.
+- With nobody joined it waits 2 minutes after `--finish`, the last join, new code or end of a
+  game, then counts the codes left as no game. A lobby waiting then loses its code at the restart.
+- It takes as long as the games do, and a player in one can start another. If the console drops, run `--finish` again: the
+  relay goes on finishing. `l2-relay --resume` gives out codes again.
+
+A restart without `--finish` sends SIGTERM, which does the same for at most 5 minutes:
+the longest fly.io waits (`kill_timeout`) `[I]`, and what the systemd unit and the Docker line above are
+set to. Games still running then are dropped.
+
+**The first deploy of this version cannot use `--finish`**: the relay it replaces does not know it.
+In `flyctl logs`, a game in progress is a `pair` line whose `close pair` has not come.
+
+Every program on the relay's machine counts as its operator. Do not run a tunnel or a port
+forwarder there that passes players on from 127.0.0.1; some rootless container setups may `[I]`.
+To test: `STATUS 1` from another machine must answer one line.
 
 ## Checking it
 
