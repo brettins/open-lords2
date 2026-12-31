@@ -14193,6 +14193,12 @@ Fixes go to the release branch alone and reach `main` in one merge commit after 
 The release is made by the same workflow, run on the branch once the maintainer says so. It is built again from the last candidate's commit, not renamed from it, because the file names and the title screen's build line carry the tag.
 Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
 
+**C429 — In Enhanced an army's panel says when the county cannot feed it.** (#647)
+`bugs.md` B349. The panel asks `county_feeds`, the test `starve` uses, so the two cannot differ. `[D]` The words and the red are the maintainer's choice; `L2.eng` has no such line.
+It shows for the player's own armies in any county. In another lord's county it tells the player that the food there is no more than the army's men can eat, which no other screen shows `[I]`.
+What happens before the season turns can still change the answer: a merchant's purchase, a computer lord's trade, a march or a split. A supply cart sent this turn arrives after the season has turned, too late `[V]` (`Turn_Tick`, `00490000.c:4703`: phase 3 follows phase 7).
+Tests: `crates/l2-game/tests/screens_info/army_food.rs`, ablated.
+
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
 `Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
 columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic

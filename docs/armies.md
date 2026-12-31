@@ -801,6 +801,8 @@ and the county's owner:
 enemy army in *your* county, falls into 24 instead. Either it is drawn somewhere untraced or
 it is dead text. [D]
 
+No row reads the county's food, so an army in an empty county is called fed: `bugs.md` B349, fixed in Enhanced (C429).
+
 ### 3.5 Armies are what disables a county's industry
 
 `crates/l2-kingdom`'s `disabled_seasons` had no known writer. **It is `Unit_TrampleTile`

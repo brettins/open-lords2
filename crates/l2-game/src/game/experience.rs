@@ -4,7 +4,7 @@
 use super::{fixes, BattleControls, Prefs, Quirks};
 use l2_net::Quirk;
 
-/// C315, the maintainer's list on #133, B340 (#531), and B341 to B344 (C355 to C357): what Enhanced fixes. Kept: B1, B17 and B280 (B280 is `even_game_speed`).
+/// C315, the maintainer's list on #133, B340 (#531), B341 to B344 (C355 to C357) and B349 (C429): what Enhanced fixes. Kept: B1, B17 and B280 (B280 is `even_game_speed`).
 const FIXED: [Quirk; 19] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,
@@ -26,7 +26,7 @@ const FIXED: [Quirk; 19] = [
     Quirk::SplitGarrisonIsNotCounted,
     Quirk::WagesWaitToBeCounted,
 ];
-const SCREEN_FIXED: [&str; 8] = [
+const SCREEN_FIXED: [&str; 9] = [
     "grey_county_name",
     "music_hears_new_county",
     "units_in_depth_order",
@@ -35,6 +35,7 @@ const SCREEN_FIXED: [&str; 8] = [
     "thumbs_down_closes_split_prompt",
     "end_screen_waits_for_its_click",
     "overview_order_forgets_the_moat",
+    "army_panel_says_when_food_is_short",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -275,7 +276,7 @@ mod tests {
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B340,B341,B342,B64,B94,B293,B298,B299,B300,B343,B344"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B340,B341,B342,B64,B94,B293,B298,B299,B300,B343,B344,B349"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);
