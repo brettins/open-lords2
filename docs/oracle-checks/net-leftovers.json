@@ -1,5 +1,5 @@
 {
-  "reviewed": "e58ac84d403a2e32f20827206b2a22c87fd061d0",
+  "reviewed": "1b110bbe7e8278bd362e3448f45bd0213e76321b",
   "date": "2026-12-31",
   "behaviours": [
     {
@@ -32,14 +32,14 @@
     },
     {
       "file": "crates/l2-sim/src/runner/simulation/queries.rs",
-      "line": 52,
+      "line": 62,
       "address": "0x0048169E",
       "verdict": "departure",
       "note": "[D] B8 fixed: ordinal % 12; the faithful arm matches up to the clamp at 23"
     },
     {
       "file": "crates/l2-sim/src/ai/world/methods/moves.rs",
-      "line": 193,
+      "line": 202,
       "address": "0x0048C974",
       "verdict": "match",
       "note": ""
@@ -49,42 +49,63 @@
       "line": 20,
       "address": "0x00480662",
       "verdict": "departure",
-      "note": "[D] C388: both flags rewritten in mid-battle; the original writes them only at creation"
+      "note": "[D] C388: both flags rewritten in mid-battle, where the original writes them only at creation; the keep cell (:33) is chosen again too, where 0x0047C4BA writes it only as the castle is built"
     },
     {
       "file": "crates/l2-game/src/turn/engine/handover.rs",
-      "line": 27,
+      "line": 30,
       "address": "0x004A6A30",
       "verdict": "departure",
       "note": "[D] C388: the original eliminates the departed realm (0x0043E6A2) and hands no battle over"
     },
     {
       "file": "crates/l2-game/src/turn/engine/handover.rs",
-      "line": 40,
+      "line": 43,
       "address": "0x0043BDCD",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/engagement/fight/fight_session.rs",
-      "line": 196,
+      "line": 217,
       "address": "0x0047F474",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/setup/ui/cards.rs",
-      "line": 32,
+      "line": 33,
       "address": "0x0041F77A",
       "verdict": "match",
-      "note": "group 0 matches; the function is the original's page 8 (00410000.c:5217), not page 7 as the comment says"
+      "note": ""
     },
     {
       "file": "crates/l2-game/src/screens/setup/ui/cards.rs",
-      "line": 29,
+      "line": 30,
       "address": "0x00433CC1",
       "verdict": "departure",
       "note": "C255: ours has one person on this page, the lobby opens after it; the original subtracts every joined player (DAT_00553F98)"
+    },
+    {
+      "file": "crates/l2-sim/src/castle/tables_part.rs",
+      "line": 141,
+      "address": "0x0047C4BA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/simulation/queries.rs",
+      "line": 26,
+      "address": "0x00489401",
+      "verdict": "departure",
+      "note": "[D] C388: a departed player's Modern queue is dropped; the original has no queued orders"
+    },
+    {
+      "file": "crates/l2-game/src/setup/settings.rs",
+      "line": 311,
+      "address": "0x004778A0",
+      "verdict": "departure",
+      "note": "the quirk set is ours; carried so that B8 is read as the armies deploy"
     }
   ]
 }
