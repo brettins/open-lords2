@@ -63,6 +63,9 @@ pub fn offset_y(footprint: i32, rows: i32, i: i32, side: Side) -> i32 {
     (i % rows.clamp(1, 5)) * sign * footprint
 }
 
+/// The rows and columns a slot may have: `Formation_RectIsClear` (`0x00489F9D`), `Formation_FindNearbySlot` (`0x0048A38E`). **[V]**
+pub const SLOTS: std::ops::RangeInclusive<i32> = 1..=0x4E;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
     pub origin_x: i32,

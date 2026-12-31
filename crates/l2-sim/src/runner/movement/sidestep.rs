@@ -147,7 +147,8 @@ impl BattleRunner {
         // Path_BuildBlockedMap 0x00471F45 00470000.c:899-907 marks same-owner men, not same-side, and tests same unit [V]; ours [D] C328
         for (c, occ) in self.occupant.iter().enumerate() {
             if let Some(o) = occ {
-                if self.fighters[*o as usize].side == side && *o as usize != i {
+                // [I] ours, C437: a man finds his way through comrades he can trade places with
+                if self.fighters[*o as usize].side == side && *o as usize != i && !self.can_trade(i, *o as usize) {
                     grid.occupied[c] = true;
                 }
             }
@@ -252,7 +253,12 @@ impl BattleRunner {
     /// his own unit refuses stands a frame or two in formation and asks for no
     /// route.
     pub(crate) fn friendly_step(&mut self, i: usize, other: usize, dst: usize) {
-        if self.is_alive(other) && self.unit_of(i) == self.unit_of(other) {
+        if self.trade_places(i, other) {
+            return;
+        }
+        // [I] ours, C437: two men of one Modern block and one troop swap too; other troops are stepped around.
+        let paired = self.fighters[i].troop == self.fighters[other].troop && self.block_mates(i, other);
+        if self.is_alive(other) && (self.unit_of(i) == self.unit_of(other) || paired) {
             // `cur.onRoute = 0`, `00480000.c:6444`, ahead of the call.
             self.fighters[i].drop_route();
             match self.swap_verdict(i, other) {

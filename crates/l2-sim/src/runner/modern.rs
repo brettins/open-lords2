@@ -153,7 +153,9 @@ impl BattleRunner {
         }
         let ids = self.units_of_men(realm, &men);
         let dests = self.group_dests(&ids, at, target);
-        for (&unit, &dest) in ids.iter().zip(&dests) {
+        // [I] ours, C437: Line, Column, Stop and Hold keep the chosen units in one block, round their middle.
+        let places: Vec<Option<(i16, i16)>> = ids.iter().map(|&u| self.place_kept(u, &ids, verb)).collect();
+        for ((&unit, &dest), place) in ids.iter().zip(&dests).zip(places) {
             let mode = &self.modern.modes[unit];
             let busy = !mode.queue.is_empty() || !self.arrived(unit);
             let moves = matches!(verb, Verb::Move | Verb::AttackMove);
@@ -166,38 +168,12 @@ impl BattleRunner {
             }
             self.modern.modes[unit].queue.clear();
             self.run_verb(unit, verb, dest, target);
+            if let Some(place) = place {
+                let u = self.units.get_mut(unit);
+                (u.target_x, u.target_y) = place;
+            }
         }
         Some(0)
-    }
-
-    /// SC2's group move: `at` outside the units' bounding box sends each to `at` plus its offset from
-    /// the box's centre; inside, they converge on `at`. `[I]` ours, C272. On the keep's cell they
-    /// converge too: `g_castleEntered` is one man's step at that cell (`Cell_TryEnter` 0x00490A44,
-    /// 00490000.c:292-295), and an offset gives it to no unit. `[I]` ours, #239. On any castle cell too (`is_castle`):
-    /// the order is to attack the castle, and an offset would make it a move (`attacks_castle`). `[I]` ours, #442. On an
-    /// engine they were pointed at too, B340 fixed: an offset leaves nobody beside it. `[D]` ours, C354.
-    fn group_dests(&self, ids: &[usize], at: (u8, u8), target: Option<usize>) -> Vec<(u8, u8)> {
-        let pos = |u: &usize| (self.units.get(*u).x as i32, self.units.get(*u).y as i32);
-        let xs = ids.iter().map(|u| pos(u).0);
-        let ys = ids.iter().map(|u| pos(u).1);
-        let (x0, x1) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
-        let (y0, y1) = (ys.clone().min().unwrap_or(0), ys.max().unwrap_or(0));
-        let castle = ids.first().is_some_and(|&u| self.units.get(u).side == SIDE_B)
-            && self.is_castle(at.0 as usize, at.1 as usize);
-        let engine = !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached)
-            && target.is_some_and(|t| fire::is_engine(self.fighters[t].troop));
-        let inside = castle || engine || (x0..=x1).contains(&(at.0 as i32)) && (y0..=y1).contains(&(at.1 as i32));
-        let centre = ((x0 + x1) / 2, (y0 + y1) / 2);
-        let clamp = |v: i32| v.clamp(0, DIM as i32 - 1) as u8;
-        ids.iter()
-            .map(|u| {
-                if inside {
-                    return at;
-                }
-                let (x, y) = pos(u);
-                (clamp(at.0 as i32 + x - centre.0), clamp(at.1 as i32 + y - centre.1))
-            })
-            .collect()
     }
 
     fn run_verb(&mut self, unit: usize, verb: Verb, dest: (u8, u8), target: Option<usize>) {
@@ -265,9 +241,13 @@ impl BattleRunner {
             let part: Vec<usize> = men.iter().copied().filter(|&m| self.unit_of(m) == unit).collect();
             let made = if part.len() == self.members(unit).len() { unit } else { self.regroup_men(realm, &part) };
             if made != unit {
-                // `BattleUnit_Recentre` 0x004891AD: `group_dests` reads the unit's place this frame.
+                // `BattleUnit_Recentre` 0x004891AD: the order below reads the unit's place this frame.
                 self.sync_positions();
                 self.units.recentre(made, &self.sim.figures, &self.positions);
+                // [I] ours, C437: the men who leave a unit do not leave its block.
+                let (x, y) = self.unit_dest(unit);
+                let u = self.units.get_mut(made);
+                (u.target_x, u.target_y) = (x, y);
                 let stance = self.modern.modes[unit].clone();
                 self.modern.modes[made] = UnitMode { queue: Vec::new(), engaged: false, ..stance };
             }
@@ -441,7 +421,9 @@ impl BattleRunner {
         }
         let clear = (engines_only || near == 0 && !hit) && !in_melee;
         if engaged && clear && !(missile && self.units.get(unit).firing != 0) {
-            let dest = self.modern.modes[unit].attack_move.unwrap_or((u.x as u8, u.y as u8));
+            // [I] ours, C437: men who stood in a block go back to it.
+            let own = if self.block_units(unit).is_some() { self.unit_dest(unit) } else { (u.x, u.y) };
+            let dest = self.modern.modes[unit].attack_move.unwrap_or((own.0 as u8, own.1 as u8));
             self.modern.modes[unit].engaged = false;
             self.units.get_mut(unit).halted = false;
             // [I] ours, C272: at once, not when `reTarg` runs out, or the men chase on and the queue moves on.

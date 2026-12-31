@@ -10,7 +10,7 @@ impl BattleRunner {
     /// from the formation rectangle if it is clear and by search if it is not.
     pub(crate) fn reform_unit(&mut self, unit: usize) {
         let members = self.members(unit);
-        if members.is_empty() {
+        if members.is_empty() || self.reform_block(unit) {
             return;
         }
         let (footprint, cols) = self.unit_geometry(unit, &members);
@@ -46,7 +46,7 @@ impl BattleRunner {
         self.field.at(dest.0 as usize, dest.1 as usize).surface == crate::siege::SURFACE_WATER
     }
 
-    /// `[I]` ours, C379: one man goes back to his unit, to a cell no comrade is sent to, found as `reform_unit` finds one: the
+    /// `[I]` ours, C379: one man goes back to his unit, to a cell no comrade is sent to, found as `reform_unit` finds one: his block (C437), else the
     /// formation, else the search (`0x00489798`), which refuses a garrison open ground. His stored cell can be an enemy's old one (`retarget`).
     pub(crate) fn rejoin(&mut self, i: usize) {
         let unit = self.unit_of(i);
@@ -59,7 +59,10 @@ impl BattleRunner {
         self.fighters[i].target = (x, y);
         let others = members.iter().filter(|&&m| m != i).map(|&m| self.fighters[m].target);
         let claimed: Vec<(i32, i32)> = others.map(|(x, y)| (x as i32, y as i32)).collect();
-        let slot = if self.rect_is_clear(unit, dest, members.len(), footprint, cols) {
+        let block = self.block_slot_of(i);
+        let slot = if block.is_some() {
+            block
+        } else if self.rect_is_clear(unit, dest, members.len(), footprint, cols) {
             let rect = formation::compute_rect(dest, members.len(), footprint, cols);
             let free = (0..members.len()).map(|k| rect.slot(k)).filter(|s| !claimed.contains(s));
             free.min_by_key(|s| (s.0 - x as i32).abs() + (s.1 - y as i32).abs())
@@ -88,7 +91,7 @@ impl BattleRunner {
         let rect = formation::compute_rect(target, figures, footprint, cols);
         for i in 0..figures {
             let (x, y) = rect.slot(i);
-            if !(1..=0x4E).contains(&x) || !(1..=0x4E).contains(&y) {
+            if !formation::SLOTS.contains(&x) || !formation::SLOTS.contains(&y) {
                 return false;
             }
             let cell = self.field.at(x as usize, y as usize);
@@ -198,7 +201,7 @@ impl BattleRunner {
                     // local_10 < 0x4f` — `:4112-4113`, ahead of the
                     // `Formation_SlotIsUsable` call in the same `if`: the search
                     // never answers with a cell on the map's border ring.
-                    if !(1..0x4f).contains(&x) || !(1..0x4f).contains(&y) {
+                    if !formation::SLOTS.contains(&x) || !formation::SLOTS.contains(&y) {
                         continue;
                     }
                     if claimed.contains(&(x, y)) {

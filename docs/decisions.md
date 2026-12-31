@@ -13987,6 +13987,22 @@ Measured before and after, #527 alone. Computer sieges, 60 army sizes a row (lev
 The enemy's recovery interval when a man meets him is C380.
 Tests: `runner/orders/tests_beside.rs`, `engagement/session_tests.rs`, `tests/save/original_skirmish.rs`, each ablated.
 
+**C437 — Modern: units moved together form one block; C272's offsets go (#653).**
+C272 sent each unit to the click plus its offset from the group's centre, StarCraft II's rule. Units deployed
+rows apart stayed rows apart for the whole battle, and a click inside the group piled their rectangles
+on one cell. The original makes the selection one unit, so `Formation_ComputeRect` (`0x0048A1C9`) draws one
+rectangle [V]; Classic does the same. Modern keeps its units and works the rectangle out over every unit with
+that destination (`runner/modern_block.rs`), so nothing new is saved or sent. It is about twice as wide as
+deep [I] ours; the original's is `ROW_MAX` men wide in line and 2 in column, however many are in it [V]. Where ground or other men cut
+it, the men left over take the nearest cells; the original gives up the whole rectangle [V] and searches.
+Line, Column, Stop and Hold keep the block too: `Battle_FormationKey` (`0x0043C77A`) turns its one unit round
+its own middle [V], ours turns the units round the mean of their men [I] ours.
+A man who meets a comrade standing where he was sent trades destinations with him, and the pathfinder routes
+through such comrades [I] ours, also inside a single Modern unit. In the original `BattleMan_Step` (`0x0048F1DD`)
+asks for one unit and `BattleMen_SwapPlaces` (`0x0049005F`) for one troop, then moves both men, and the comrade
+pushes back [V]; with several troops in one block that leaves holes. An enemy pointed at, the moat, and the
+castle for the besieger keep their own rule: every unit goes to that cell.
+
 **C404 — Soldiers who have lost men hit less hard, and an army's size sets what "full" means (#609).**
 `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) sets a soldier's melee attack from his strength band, and `Melee_Tick` (`0x00494908`, `00490000.c:1798`) adds that `[V]`. Ours always struck at band 0: a swordsman down to his last men hit for 15 where the original hits for 6. The original sets the band on the striker's own tick; ours reads it at the blow, so a man he lost since then already counts `[D]`.
 `Battle_LoadStrengthBands` (`0x0047F42D`) takes the thresholds from the battle's size class `[V]`; ours took them from the side's own men per figure, so a small army raised at half the class's started at full strength. The table at `0x004D9800` equals our three fractions at all nine classes.
