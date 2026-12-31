@@ -43,6 +43,7 @@ mod tests {
 
     fn county_at(happiness: i32, tax: i32, health: i32, ration: i32) -> County {
         let mut c = County::new();
+        c.population = 100;
         c.happiness = happiness;
         c.d_hap_tax = tax;
         c.d_hap_health = health;
@@ -54,7 +55,7 @@ mod tests {
     fn both_happiness_cases_in_the_shipped_save_reproduce() {
         let mut owned = county_at(65, 5, 1, 1);
         owned.owner = 1;
-        update(&mut owned, true, 1);
+        update(&mut owned, true, 1, Q);
         assert_eq!(owned.happiness_last, 65);
         assert_eq!(owned.happiness, 72, "65 + 5 + 1 + 1");
         assert_eq!((owned.shown_tax, owned.shown_health, owned.shown_ration), (5, 1, 1));
@@ -62,7 +63,7 @@ mod tests {
 
         let mut unowned = county_at(65, 5, 1, 1);
         unowned.owner = 0;
-        update(&mut unowned, false, 1);
+        update(&mut unowned, false, 1, Q);
         assert_eq!(unowned.happiness, 77, "72 + the unowned bonus");
         assert_eq!(unowned.shown_events, 5);
     }
@@ -71,14 +72,14 @@ mod tests {
     fn the_average_is_the_running_sum_over_the_turn_count() {
         let mut c = county_at(65, 5, 1, 1);
         c.owner = 1;
-        update(&mut c, true, 1);
+        update(&mut c, true, 1, Q);
         assert_eq!(c.happiness_sum, 72);
         assert_eq!(c.happiness_avg, 72);
 
         c.d_hap_tax = 0;
         c.d_hap_health = 0;
         c.d_hap_ration = 0;
-        update(&mut c, true, 2);
+        update(&mut c, true, 2, Q);
         assert_eq!(c.happiness_sum, 144);
         assert_eq!(c.happiness_avg, 72);
     }
@@ -87,12 +88,12 @@ mod tests {
     fn happiness_is_clamped_to_the_meter_at_both_ends() {
         let mut c = county_at(98, 5, 2, 7);
         c.owner = 1;
-        update(&mut c, true, 1);
+        update(&mut c, true, 1, Q);
         assert_eq!(c.happiness, 100);
 
         let mut c = county_at(3, -20, -10, -8);
         c.owner = 1;
-        update(&mut c, true, 1);
+        update(&mut c, true, 1, Q);
         assert_eq!(c.happiness, 0);
     }
 
@@ -100,13 +101,13 @@ mod tests {
     fn the_unowned_bonus_only_applies_below_seventy_five() {
         let mut c = county_at(75, 0, 0, 0);
         c.owner = 0;
-        update(&mut c, false, 1);
+        update(&mut c, false, 1, Q);
         assert_eq!(c.happiness, 75);
         assert_eq!(c.shown_events, 0);
 
         let mut c = county_at(74, 0, 0, 0);
         c.owner = 0;
-        update(&mut c, false, 1);
+        update(&mut c, false, 1, Q);
         assert_eq!(c.happiness, 79);
         assert_eq!(c.shown_events, 5);
     }
@@ -116,23 +117,23 @@ mod tests {
         let mut ai = county_at(10, -30, -10, -8);
         ai.owner = 2;
         ai.population = 0;
-        update(&mut ai, false, 1);
-        assert_eq!(ai.happiness, 50);
+        update(&mut ai, false, 1, Q);
+        assert_eq!((ai.happiness, ai.shown_events), (50, 50));
 
         let mut human = county_at(10, -30, -10, -8);
         human.owner = 1;
         human.population = 0;
-        update(&mut human, true, 1);
+        update(&mut human, true, 1, Q);
         assert_eq!(human.happiness, 0, "the human's empty county is not rescued");
     }
 
     #[test]
-    fn an_emptied_unowned_county_takes_the_bonus_rather_than_the_pin() {
+    fn an_emptied_unowned_county_takes_the_pin_and_then_the_bonus() {
         let mut c = county_at(20, 0, 0, 0);
         c.owner = 0;
         c.population = 0;
-        update(&mut c, false, 1);
-        assert_eq!(c.happiness, 25);
+        update(&mut c, false, 1, Q);
+        assert_eq!((c.happiness, c.shown_events), (55, 5), "`Happiness_UpdateAll`: 0x32, then + 5");
     }
 
     #[test]
@@ -140,7 +141,7 @@ mod tests {
         let mut c = county_at(50, 0, 0, 0);
         c.shown_army = 9;
         c.shown_ale = 9;
-        update(&mut c, true, 1);
+        update(&mut c, true, 1, Q);
         assert_eq!(c.shown_army, 0);
         assert_eq!(c.shown_ale, 0);
     }
@@ -156,7 +157,7 @@ mod tests {
                 c.d_hap_tax = crate::tax::FREE_TAX_RATE - rate;
                 c.d_hap_health = crate::health::happiness(T, band);
                 c.d_hap_ration = crate::tables::ration_happiness(3);
-                update(&mut c, true, turn);
+                update(&mut c, true, turn, Q);
                 assert_eq!(c.happiness, 100, "band {band} rate {rate} turn {turn}");
             }
         }
@@ -289,7 +290,7 @@ mod tests {
         assert_eq!(c.shown_army, -5);
         let carried = c.happiness;
 
-        update(&mut c, true, 1);
+        update(&mut c, true, 1, Q);
         assert_eq!(c.shown_ale, 0);
         assert_eq!(c.shown_army, 0);
         assert_eq!(c.happiness, carried, "but the happiness itself is kept");

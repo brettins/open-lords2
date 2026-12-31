@@ -119,7 +119,7 @@ pub enum Quirk {
     ///
     /// `Tax_SumEmpireHappiness` (`0x0044B99A`) sums up to −240 into a signed
     /// byte and nothing clamps it, so taxing a large empire hard enough can
-    /// make its people happier.
+    /// make its people happier. County `+0x0E` and `+0x0C` wrap too (`0x0044B76E`, `0x0044BB4E`).
     EmpireTaxHappinessWraps = 3,
 
     /// **B10** — any ale at all buys the full five happiness in a village
@@ -135,8 +135,8 @@ pub enum Quirk {
     // `0x0043D309` calls the guarded share setter again with the new switch.
 
     /// **B15** — the migration inflow list is written with no `break`,
-    /// county's sixteen `inflowSources` bytes hold one repeated value and the
-    /// population panel's *"arrive from"* line names the wrong county.
+    /// county's sixteen `inflowSources` bytes hold one repeated value and
+    /// `largestInflow` is the first source's (`Migration_UpdateAll`, `0x0044A6BA`).
     InflowListHasNoBreak = 7,
 
     /// **B16** — a county that dies out records a wrong death count. `deaths =

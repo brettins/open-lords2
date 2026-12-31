@@ -409,7 +409,7 @@ pub fn destroy_field(county: &mut County, map: &mut CampaignMap, x: u8, y: u8) -
     } else {
         0
     };
-    map.set_terrain(x, y, 0);
+    crate::field::paint_tile(county, map, crate::map::index(x, y), 0);
     lost
 }
 

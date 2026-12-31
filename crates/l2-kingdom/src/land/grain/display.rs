@@ -37,10 +37,11 @@ pub fn grain_repaint_fields(
         };
         return repaint_paid_fields(county_id, paid, band, map);
     }
+    // Grain is 2 to `0x0E`, so `Terrain_Set` (`0x0046D7F4`) never takes its terrain-0 arm here. `[V]`
     let mut seen = false;
     for tile in grain_tiles(county_id, map) {
         let painted = if county.sow_shortfall && seen { 2 } else { band };
-        crate::field::paint_tile(map, tile, painted);
+        map.terrain[tile] = painted;
         seen = true;
     }
 }
@@ -59,7 +60,7 @@ fn repaint_paid_fields(county_id: usize, paid: i32, band: u8, map: &mut crate::m
         .partition(|&t| map.terrain[t] > crate::field::terrain::GRAIN);
     let paid = paid.max(0) as usize;
     for (i, tile) in staged.into_iter().chain(bare).enumerate() {
-        crate::field::paint_tile(map, tile, if i < paid { band } else { 2 });
+        map.terrain[tile] = if i < paid { band } else { 2 };
     }
 }
 

@@ -55,7 +55,7 @@ pub fn reclaim_fields(t: &Tables, county: &mut County, map: &mut crate::map::Cam
         if progress > t.field.progress_max {
             budget += progress - t.field.progress_max;
         }
-        crate::field::paint_tile(map, tile, reclaim_terrain(t, progress));
+        crate::field::paint_tile(county, map, tile, reclaim_terrain(t, progress));
         county.field_progress[slot] = progress.clamp(0, u16::MAX as i32) as u16;
         if budget < 1 {
             return;

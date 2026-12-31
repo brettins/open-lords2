@@ -143,7 +143,7 @@ impl Kingdom {
                 self.options.quirks,
             );
             let empire = self.realms.get(owner).map_or(0, |r| r.tax_hap_empire as i32);
-            let take = tax::collect(&self.tables, &mut self.counties[id], empire);
+            let take = tax::collect(&self.tables, &mut self.counties[id], empire, self.options.quirks);
             tax::bank(&mut self.counties[id], &mut self.realms, take);
         }
     }
