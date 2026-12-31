@@ -154,7 +154,7 @@ pub(crate) fn choice_view(game: &Game, choice_owner: u8, (a, d): (u8, u8), seat:
 }
 
 /// Screen 0x13's bracketed counts are `DAT_00568420` / `DAT_0056843C`, which `FUN_004224E7` (`0x004224E7`)
-/// writes for the question and `Battle_WriteBackCasualties` (`0x0047F474`) leaves alone [V]. C417.
+/// writes for the question, `FUN_00422C12` (`0x00422C12`) where none is asked, and `Battle_WriteBackCasualties` (`0x0047F474`) leaves alone [V]. C417.
 fn marched_on(mut r: BattleReport, q: &Question) -> BattleReport {
     (r.attacker_men.0, r.defender_men.0) = (q.attacker_men, q.defender_men);
     (r.attacker_roster.0, r.defender_roster.0) = (q.attacker_roster, q.defender_roster);

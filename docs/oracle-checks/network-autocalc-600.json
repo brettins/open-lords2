@@ -1,11 +1,15 @@
-{ "reviewed": "ffffec806ee368b83a5feab21822d205abb2816c",
+{ "reviewed": "6f01273413d8a909f66bec27f17f256e81a43aaf",
   "date": "2026-12-31",
   "behaviours": [
     {"file":"crates/l2-game/src/battlefield/logic/methods/commands.rs","line":112,"address":"0x0043BDCD","verdict":"match","note":""},
     {"file":"crates/l2-game/src/battlefield/logic/methods/commands.rs","line":117,"address":"0x0043BB68","verdict":"match","note":""},
-    {"file":"crates/l2-game/src/battlefield/logic/ops.rs","line":143,"address":"0x0043BB68","verdict":"match","note":""},
-    {"file":"crates/l2-game/src/command/battle.rs","line":164,"address":"0x0043BDCD","verdict":"mismatch","note":"unlabelled extra guard !b.autocalc: the original tests only g_confirmAnswer and g_multiplayer before the write-back"},
-    {"file":"crates/l2-game/src/command/battle.rs","line":165,"address":"0x0043BDCD","verdict":"departure","note":"C417: written when the order lands; the original writes at the confirm and sends the counts (0x33)"},
+    {"file":"crates/l2-game/src/battlefield/logic/ops.rs","line":144,"address":"0x0043BB68","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/command/admit.rs","line":173,"address":"0x0043BD67","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/command/battle.rs","line":163,"address":"0x0043BDCD","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/command/battle.rs","line":164,"address":"0x0043BDCD","verdict":"departure","note":"C417: written when the order lands; the original writes at the confirm and sends the counts (0x33)"},
     {"file":"crates/l2-game/src/screens/confirm.rs","line":176,"address":"0x0043BDCD","verdict":"match","note":""},
-    {"file":"crates/l2-game/src/screens/confirm.rs","line":177,"address":"0x0043BAF9","verdict":"match","note":""}
+    {"file":"crates/l2-game/src/screens/confirm.rs","line":177,"address":"0x0043BAF9","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/turn/engine/battle.rs","line":158,"address":"0x004224E7","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/turn/engine/control.rs","line":194,"address":"0x0047F474","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/turn/engine/handover.rs","line":38,"address":"0x0043BDCD","verdict":"departure","note":"C388 [D]: the original hands no battle over; an exit already chosen stands, else the casualties are written back as a network Autocalc does"}
   ] }

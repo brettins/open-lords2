@@ -4,13 +4,21 @@ use crate::battle_handover::{fighting, host};
 use crate::seats::{assets, two_worlds};
 use l2_game::battlefield::BattleOp;
 use l2_game::{command as cmd, turn};
+use l2_game::net::NetGame;
+use l2_kingdom::tables::Tables;
 use l2_net::PlayerSlot;
 use l2_sim::SIDE_B;
 
 /// Realm 1's 300 peasants attack realm 2's 300, and each of realm 1's figures is cut to one man.
 /// Returns both armies' men once `op` has settled the battle; a side that lost has no army.
-fn settled(assets: &mut l2_game::game::Assets, network: bool, op: BattleOp) -> (Option<i32>, Option<i32>) {
+fn settled(assets: &mut l2_game::game::Assets, network: bool, loaded: bool, op: BattleOp) -> (Option<i32>, Option<i32>) {
     let mut sim = fighting(two_worlds(assets).0, 1, 2);
+    if loaded {
+        let seats = sim.game.seats.clone();
+        let saved = l2_game::save::encode(&sim.game);
+        sim = NetGame::new(l2_game::save::decode(&saved, Tables::DEFAULT).expect("the save reads"));
+        sim.game.seats = seats;
+    }
     sim.game.multiplayer = network;
     let b = sim.game.battle.as_deref_mut().unwrap();
     let (a, d) = (b.attacker, b.defender);
@@ -31,13 +39,15 @@ fn settled(assets: &mut l2_game::game::Assets, network: bool, op: BattleOp) -> (
 }
 
 /// `FUN_0043BDCD` (`0x0043BDCD`, `00430000.c:6899-6901`). Ablations: `turn::write_back` in `BattleOrder::run`;
-/// `marched_on` in `settle_question`.
+/// `marched_on` in `settle_question`; `hold_question` in `write_back` (loaded).
 #[test]
 fn a_network_autocalc_keeps_the_dead() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
-    let (attacker, defender) = settled(&mut assets, true, BattleOp::Autocalc);
-    assert_eq!(attacker, None, "the dead came back and won");
-    assert!(defender.is_some_and(|m| m > 200), "300 men lose few to a handful: {defender:?}");
+    for loaded in [false, true] {
+        let (attacker, defender) = settled(&mut assets, true, loaded, BattleOp::Autocalc);
+        assert_eq!(attacker, None, "the dead came back and won");
+        assert!(defender.is_some_and(|m| m > 200), "300 men lose few to a handful: {defender:?}");
+    }
 }
 
 /// `FUN_0043BB68` sends `0x3E`, `Battle_GiveUp` alone; a tie is the attacker's (`Battle_AutoResolve`
@@ -46,7 +56,7 @@ fn a_network_autocalc_keeps_the_dead() {
 fn a_network_retreat_and_a_lone_autocalc_settle_the_armies_that_marched_on() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
     for (network, op) in [(true, BattleOp::Retreat), (false, BattleOp::Retreat), (false, BattleOp::Autocalc)] {
-        let (attacker, defender) = settled(&mut assets, network, op.clone());
+        let (attacker, defender) = settled(&mut assets, network, false, op.clone());
         assert!(attacker.is_some_and(|m| m > 0) && defender.is_none(), "{network} {op:?}: {attacker:?} {defender:?}");
     }
 }
