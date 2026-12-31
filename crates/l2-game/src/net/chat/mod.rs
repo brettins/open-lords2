@@ -6,7 +6,7 @@
 //! `Chat_Frame` (`0x00420316`) counts and draws. [V]
 
 mod draw;
-pub use draw::{draw_plate, draw_row, rows, Row, PLATE_Y, ROW};
+pub use draw::{draw_lines, draw_row, metrics, rows, Row, FACE, ROW, TOP, TYPED_W};
 
 use super::{Driver, Link};
 use crate::game::Game;
@@ -23,7 +23,7 @@ pub const MAX_PIXELS: i32 = 0x1D6;
 /// `DAT_0055CD80` wraps after 7: the ring of the setup pages' chat, `NetCmd_WriteChatLine` (`0x00441D2A`). [V]
 pub const RING: usize = 8;
 /// `Chat_Toggle` and `NetCmd_ReadChatLine` refuse `0x0A`, `0x0D` and `0x17`; `0x2E` and `0x2F` close the line every
-/// frame (004b0000.c:7113). [V] `[D]` ours hides the plate on all five and holds its clock until that screen is gone.
+/// frame (004b0000.c:7113). [V] `[D]` ours hides the lines on all five and holds its clock until that screen is gone.
 pub const HUSHED: [u8; 5] = [0x0A, 0x0D, 0x17, 0x2E, 0x2F];
 
 /// A line as it is shown: who, their shield, what.
@@ -40,7 +40,7 @@ pub struct Talk {
     pub log: Vec<Line>,
     /// Typed here and not yet sent.
     pub say: Vec<String>,
-    /// The other player's line on the plate, `DAT_00565440`.
+    /// The other player's line in a game, `DAT_00565440`.
     pub heard: Option<Line>,
     /// `DAT_00553E80`, while this seat types.
     pub typing: Option<TextField>,
@@ -55,13 +55,18 @@ pub fn field() -> TextField {
     TextField::begin("", MAX_CHAT, MAX_PIXELS, Kind::Text)
 }
 
+/// The line in a game; [`field`] is the room's.
+pub fn game_field() -> TextField {
+    TextField::begin("", MAX_CHAT, TYPED_W, Kind::Text)
+}
+
 impl Talk {
     pub fn is_up(&self) -> bool {
         self.left > 0
     }
 
     /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears both lines too: the original's last
-    /// line heard comes back with the next plate, its draft with the next line heard.
+    /// line heard comes back with the next line, its draft with the next line heard.
     pub fn close(&mut self) {
         (self.typing, self.heard, self.left) = (None, None, 0);
     }
@@ -81,7 +86,7 @@ impl Talk {
             // `[D]` #155: over a line just heard, Enter answers it. The original's field is open from the
             // moment one arrives, and its Enter sends; ours would take W, A, S and D from the map unasked.
             None => {
-                self.typing = Some(field());
+                self.typing = Some(game_field());
                 self.left = TYPING_LIFE;
             }
         }
@@ -116,7 +121,7 @@ impl Talk {
         }
     }
 
-    /// One frame of `Chat_Frame` (`0x00420316`)'s countdown; `true` when the plate must be drawn again.
+    /// One frame of `Chat_Frame` (`0x00420316`)'s countdown; `true` when the lines must be drawn again.
     pub fn frame(&mut self) -> bool {
         if !self.is_up() {
             return false;

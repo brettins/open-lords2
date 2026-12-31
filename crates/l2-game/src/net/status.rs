@@ -47,12 +47,12 @@ impl Beat {
     }
 }
 
-/// `[D]` C386: `y`, or clear of the chat plate that ends at `below`.
+/// `[D]` C386: `y`, or clear of the chat lines that end at `below`.
 fn under(y: i32, below: i32) -> i32 {
     y.max(below + 6)
 }
 
-/// `left`: the frame's left edge in this canvas's x (#81, `Machine::marks`); `below`: the row under the chat plate.
+/// `left`: the frame's left edge in this canvas's x (#81, `Machine::marks`); `below`: the row under the chat lines.
 pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32, below: i32) {
     let link = &ctx.game.net;
     // `g_multiplayer != 0 && g_appPhase == 3` (00410000.c:3873): `lockstep` is set

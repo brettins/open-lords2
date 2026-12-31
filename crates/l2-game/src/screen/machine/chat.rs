@@ -1,11 +1,10 @@
-//! C386: the chat line belongs to no screen, so the machine holds its keys, its clock and its plate.
+//! C386: the chat line belongs to no screen, so the machine holds its keys, its clock and its place.
 
 use super::super::*;
 use super::state::is_map;
 use crate::game::Game;
 use crate::input::{Event, Key};
 use crate::net::chat;
-use crate::text::FontMetrics;
 use l2_view::Canvas;
 
 impl Machine {
@@ -36,7 +35,7 @@ impl Machine {
         if event == Event::KeyDown(Key::Enter) && ctx.game.net.chat.typing.is_none() && !opens {
             return false;
         }
-        let took = ctx.game.net.chat.event(event, &FontMetrics::of(&ctx.assets.shell));
+        let took = ctx.game.net.chat.event(event, &chat::metrics(&ctx.assets.shell));
         self.dirty |= took;
         took
     }
@@ -46,7 +45,7 @@ impl Machine {
         game.net.chat.typing.is_some() && self.chat_has_keys(game)
     }
 
-    /// [`chat::HUSHED`], and `[D]` under a drop-down menu, which opens where the plate is: `Menu_OpenDropdown`
+    /// [`chat::HUSHED`], and `[D]` under a drop-down menu, which opens where the lines are: `Menu_OpenDropdown`
     /// (`0x0040DECA`) runs `Chat_Close`, and ours keeps the line.
     fn chat_hushed(&self, game: &Game) -> bool {
         matches!(self.top_id(), Some(ScreenId::MenuBar(_))) || self.traced_screen_byte(game).is_some_and(|b| chat::HUSHED.contains(&b))
@@ -69,6 +68,8 @@ impl Machine {
         let (from, to) = self.shown(canvas.width as i32);
         canvas.origin = 0;
         let width = Frame::wide_origin(to - from) + l2_view::campaign::NEAR.right();
-        chat::draw_plate(canvas, &crate::shell::Pen::for_screen(ctx), &ctx.game.net.chat, from, width)
+        let net = &ctx.game.net;
+        let own = net.me.and_then(|me| net.roster.get(me)).map(|p| p.shield);
+        chat::draw_lines(canvas, &crate::shell::Pen::for_screen(ctx), &net.chat, own, (from, width))
     }
 }
