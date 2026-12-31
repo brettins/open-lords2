@@ -77,6 +77,8 @@ fn a_campaign_save_knows_its_campaign_and_its_graphs() {
         assert!(latest[c - 1].population > 0, "county {c}");
         assert!((0..=100).contains(&latest[c - 1].happiness), "county {c}");
     }
+    assert_eq!(i32::from(game.kingdom.campaign.battle_county), save.i32_at(0x0056_822C).unwrap());
+    assert_ne!(game.kingdom.campaign.battle_county, 0);
     assert_eq!(game.campaign.ranking.leader, 1);
     assert_eq!(game.campaign.ranking.opponents_remaining, 1);
 }
