@@ -22,7 +22,7 @@ function lastRelease() {
 
 function values(address) {
   const now = facts(p => fs.readFileSync(path.join(ROOT, p), "utf8"));
-  const list = rows(now, JSON.parse(fs.readFileSync(path.join(SITE, "bugs.json"), "utf8")));
+  const words = JSON.parse(fs.readFileSync(path.join(SITE, "bugs.json"), "utf8")), list = rows(now, words);
   const { tag, then } = lastRelease();
   const changed = list.filter(r => inRelease(r, then)).length, count = f => String(list.filter(f).length);
   const date = new Date(git("log", "-1", "--format=%cI")).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
@@ -32,7 +32,7 @@ function values(address) {
   const topics = [...new Set(list.map(r => r.topic))].sort();
   return {
     address, count_all: count(() => true), count_switch: count(r => r.kind === "switch"), count_enhanced: count(r => r.enhanced),
-    count_online: count(r => r.network === "always"), count_kept: count(r => r.kind === "kept"), count_never: count(r => r.kind === "never"),
+    count_online: count(r => r.network === "always"), count_kept: count(r => r.kind === "kept"), count_never: String(Object.keys(words.never).length),
     version: `This page was last updated on ${date}, and the next Nightly download will match it.${release}`,
     release: tag || "on the download page",
     topics: topics.map(t => `<option>${esc(t)}</option>`).join(""),
@@ -59,6 +59,6 @@ if (require.main === module) {
   const [out, address] = process.argv.slice(2);
   if (!out) { console.error("usage: node tools/site/build.js <output folder> [address]"); process.exit(2); }
   const v = build(path.resolve(out), address);
-  console.log(`${v.count_all} bugs: ${v.count_switch} with a switch (${v.count_enhanced} fixed in Enhanced, ${v.count_online} always fixed in network games), ${v.count_kept} kept, ${v.count_never} never copied`);
+  console.log(`${v.count_all} bugs listed: ${v.count_switch} with a switch (${v.count_enhanced} fixed in Enhanced, ${v.count_online} always fixed in network games), ${v.count_kept} kept; ${v.count_never} never copied and not listed`);
 }
 module.exports = { build, ADDRESS };

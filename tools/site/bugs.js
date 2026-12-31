@@ -12,13 +12,13 @@ function rows(facts, words) {
     const s = facts.switches[id], places = ["kept", "never", "left_out"].filter(k => words[k][id]);
     if (s) { out.push({ id, kind: "switch", ...s }); continue; }
     if (places.length !== 1) {
-      problems.push(places.length ? `${id} is in ${places.join(" and ")}` : `${id} is in docs/bugs.md and has no line in site/bugs.json: add ["topic", "title", "what happens"] under "kept" (our game copies it) or "never" (it does not), or a reason under "left_out"`);
+      problems.push(places.length ? `${id} is in ${places.join(" and ")}` : `${id} is in docs/bugs.md and has no line in site/bugs.json: add ["topic", "title", "what happens"] under "kept" (our game copies it), or a title alone under "never" (it does not), or a reason under "left_out"`);
       continue;
     }
-    if (places[0] === "left_out") continue;
-    const [topic, title, bug] = words[places[0]][id];
+    if (places[0] !== "kept") continue;
+    const [topic, title, bug] = words.kept[id];
     if (!topics.includes(topic)) problems.push(`${id}: "${topic}" is not a topic (${topics.join(", ")})`);
-    out.push({ id, kind: places[0], topic, title, bug, enhanced: false, network: null });
+    out.push({ id, kind: "kept", topic, title, bug, enhanced: false, network: null });
   }
   for (const id of Object.keys(facts.switches)) if (!facts.ids.includes(id)) problems.push(`${id} has a switch and no entry in docs/bugs.md`);
   for (const k of ["kept", "never", "left_out"]) for (const id of Object.keys(words[k])) if (!facts.ids.includes(id)) problems.push(`site/bugs.json has ${id} under ${k}; docs/bugs.md does not`);
@@ -41,11 +41,10 @@ function inRelease(row, release) {
 }
 
 function html(row, release, tag) {
-  const never = row.kind === "never", old = inRelease(row, release);
-  const cell = (label, word) => `<span class="s${never || word === NETWORK.none ? " x" : /fixed/i.test(word) ? " f" : word === "Kept" ? " k" : ""}"><span class="lab">${label}: </span>${esc(word)}</span>`;
-  const [classic, enhanced, network] = never ? Array(3).fill("Never in our game") : ["Kept", enhancedWord(row), networkWord(row.kind === "switch" && row)];
+  const old = inRelease(row, release);
+  const cell = (label, word) => `<span class="s${word === NETWORK.none ? " x" : /fixed/i.test(word) ? " f" : word === "Kept" ? " k" : ""}"><span class="lab">${label}: </span>${esc(word)}</span>`;
   return `<details id="${row.id}" data-kind="${row.kind}" data-topic="${esc(row.topic)}"${row.enhanced ? " data-enhanced" : ""}${row.network === "always" ? " data-online" : ""}>`
-    + `<summary><span class="id">${row.id}</span><span class="t">${esc(row.title)}${old ? ` <mark>Changed since ${tag}</mark>` : ""}</span>${cell("Classic", classic)}${cell("Enhanced", enhanced)}${cell("Network game", network)}</summary>`
+    + `<summary><span class="id">${row.id}</span><span class="t">${esc(row.title)}${old ? ` <mark>Changed since ${tag}</mark>` : ""}</span>${cell("Classic", "Kept")}${cell("Enhanced", enhancedWord(row))}${cell("Network game", networkWord(row.kind === "switch" && row))}</summary>`
     + `<div class="more"><p>${esc(row.bug)}</p>${row.fixed ? `<p><b>When fixed:</b> ${esc(row.fixed)}</p>` : ""}${old ? `<p><b>In ${tag}:</b> ${old}.</p>` : ""}<p class="topic">${esc(row.topic)}</p></div></details>`;
 }
 

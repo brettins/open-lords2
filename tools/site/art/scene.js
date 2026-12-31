@@ -1,6 +1,7 @@
 // The home page's picture: a castle over its village, fields and river, late in the day.
 const { Canvas } = require("./canvas.js"), P = require("./palette.js"), F = require("./sprites.js");
 const S = require("./shapes.js"), { rnd, noise } = S;
+const { castle, mound, bridge } = require("./castle.js");
 
 const W = 640, H = 232;
 
@@ -28,32 +29,9 @@ function peaks(c) {
   for (const [x, y, h] of [[20, 74, 66], [262, 82, 60], [118, 86, 60], [330, 90, 50], [66, 96, 50], [190, 95, 56], [560, 66, 62], [632, 84, 50], [506, 94, 44], [600, 98, 40]]) peak(c, x, y, h);
 }
 
-const hill = x => 158 - 40 * Math.exp(-(((x - 424) / 118) ** 2)) - S.hills(11, 50, 9)(x);
+const hill = x => 158 - 40 * Math.exp(-(((x - 434) / 118) ** 2)) - S.hills(11, 50, 9)(x);
 
-// The castle stands on `y`, the ground at its gate.
-function castle(c, x, y) {
-  const flat = i => 0.7 - i / 400, shadow = (from, n) => i => flat(i) - (i >= from && i < from + n ? 0.3 : 0);
-  S.tower(c, x + 24, y - 82, 20, 60, { roof: 26, slits: [[9, 14]] });
-  S.tower(c, x + 118, y - 74, 18, 60, { roof: 24, slits: [[8, 12]] });
-  S.wall(c, x + 52, y - 92, 40, 80, i => 0.86 - i / 200); S.wall(c, x + 92, y - 92, 14, 80, () => 0.34);
-  S.battlement(c, x + 50, y - 96, 44, i => 0.86 - i / 200); S.battlement(c, x + 94, y - 96, 14, () => 0.32);
-  for (const [i, j] of [[60, 82], [70, 82], [80, 82], [70, 64]]) { S.slit(c, x + i, y - j, 7); c.rect(x + i, y - j + 1, 2, 3, P.wheat[3]); }
-  c.rect(x + 71, y - 122, 1, 22, P.wood[0]); c.rect(x + 71, y - 123, 1, 1, P.gold);
-  // The curtain wall, with the towers' shadows on it.
-  S.wall(c, x + 14, y - 40, 52, 42, shadow(4, 9)); S.battlement(c, x + 14, y - 43, 52, shadow(4, 9));
-  S.wall(c, x + 100, y - 40, 44, 42, i => shadow(0, 8)(i) - 0.06); S.battlement(c, x + 100, y - 43, 44, i => shadow(0, 8)(i) - 0.06);
-  for (const i of [30, 44, 116, 130]) S.slit(c, x + i, y - 26);
-  S.tower(c, x, y - 58, 22, 62, { slits: [[10, 12], [10, 34]] });
-  S.tower(c, x + 138, y - 56, 22, 62, { slits: [[10, 12], [10, 34]] });
-  S.tower(c, x + 58, y - 52, 15, 56, { roof: 16, slits: [[7, 12]] });
-  S.tower(c, x + 93, y - 52, 15, 56, { roof: 16, slits: [[7, 12]] });
-  S.wall(c, x + 73, y - 42, 20, 45, i => 0.74 - (i < 6 ? 0.28 : 0)); S.battlement(c, x + 73, y - 45, 20, i => 0.74 - (i < 6 ? 0.28 : 0));
-  for (let j = 0; j < 24; j++) { const n = j < 5 ? [3, 5, 6, 7, 7][j] : 7; for (let i = -n; i < n; i++) c.set(x + 83 + i, y - 21 + j, (i & 3) === 1 || j % 5 === 2 ? P.wood[2] : P.ink); }
-  c.sprite(x + 79, y - 36, ["bbbbbbbb", "byybbyyb", "byybbyyb", "bbbyybbb", "bbbyybbb", ".bbbbbb.", "..bbbb.."], F.key);
-  for (const [bx, by] of [[x + 10, y - 62], [x + 148, y - 60]]) { c.rect(bx, by - 18, 1, 14, P.wood[0]); c.sprite(bx + 1, by - 18, ["yyyyyy..", "yyyyyyyy", "yyyyyy..", "yyyy...."], F.key); }
-}
-
-const ROAD = [[426, 126, 5], [408, 138, 6], [388, 150, 7], [376, 162, 8], [382, 174, 9], [390, 184, 10], [376, 195, 12], [330, 202, 14], [260, 205, 15], [180, 208, 16], [90, 216, 18], [-20, 226, 20]];
+const ROAD = [[437, 157, 7], [434, 163, 8], [416, 170, 9], [396, 178, 10], [388, 188, 11], [368, 197, 12], [326, 203, 14], [260, 206, 15], [180, 208, 16], [90, 216, 18], [-20, 226, 20]];
 function road(c) {
   const on = new Map();
   for (let k = 0; k + 1 < ROAD.length; k++) for (let t = 0; t < 1; t += 0.02) {
@@ -84,7 +62,7 @@ function countryside(c) {
   S.field(c, [[150, 162], [192, 154], [212, 165], [166, 176]], P.wheat, 1.2, 5);
   S.field(c, [[586, 158], [640, 150], [640, 172], [600, 176]], P.wheat, -1.7, 5);
   S.field(c, [[92, 176], [146, 166], [162, 180], [100, 194]], P.soil, 1.4, 6);
-  river(c); road(c);
+  river(c); mound(c, hill); road(c); bridge(c);
 }
 
 function village(c) {
@@ -97,8 +75,8 @@ function draw() {
   const c = new Canvas(W, H);
   sky(c); peaks(c); countryside(c);
   for (const [x, y, h] of [[318, 142, 20], [327, 146, 25], [309, 147, 17], [534, 146, 18], [562, 144, 23], [571, 148, 19], [22, 154, 22], [34, 158, 27], [48, 153, 19], [620, 146, 21]]) S.pine(c, x, y, h);
-  castle(c, 344, 124);
-  for (const [x, y, r] of [[338, 134, 6], [512, 136, 7], [522, 140, 6]]) S.tree(c, x, y, r);
+  castle(c);
+  for (const [x, y, r] of [[346, 134, 6], [524, 136, 7], [534, 140, 6]]) S.tree(c, x, y, r);
   village(c);
   for (const [x, y, r] of [[236, 156, 7], [286, 181, 9], [548, 160, 7], [178, 188, 10], [80, 170, 8], [604, 192, 12], [448, 196, 8]]) S.tree(c, x, y, r);
   for (const [x, y, f] of [[318, 176], [334, 172, 1], [342, 181], [306, 181, 1]]) c.sprite(x, y, F.sheep, F.key, f);

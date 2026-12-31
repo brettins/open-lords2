@@ -23,7 +23,7 @@ ol{margin:0}
 .scene.low{height:calc(104*var(--px))}
 .art{position:absolute;top:0;left:50%;width:calc(640*var(--px));margin-left:calc(-320*var(--px))}
 .art img{display:block;width:100%;height:auto}
-.flag{position:absolute;left:calc(416*var(--px));top:calc(1*var(--px));width:calc(24*var(--px));height:calc(14*var(--px));background:url(art/flag.png) 0 0/400% 100%;animation:wave .8s steps(4) infinite}
+.flag{position:absolute;left:calc(438*var(--px));top:calc(1*var(--px));width:calc(24*var(--px));height:calc(14*var(--px));background:url(art/flag.png) 0 0/400% 100%;animation:wave .8s steps(4) infinite}
 @keyframes wave{to{background-position:133.333% 0}}
 .over{position:relative;max-width:1180px;margin:auto;padding:36px 24px}
 .start{width:630px;margin-top:14px;padding:8px 22px 0}
@@ -54,11 +54,12 @@ footer a{color:#fff6da}
 @media(min-width:1921px){:root{--px:4px}}
 @media(max-width:900px){
 .scene:not(.low){height:auto;background:#35548a}
-.scene:not(.low) .art{position:relative;height:calc(62*var(--px));margin-top:calc(28*var(--px));margin-left:calc(-425*var(--px));overflow:hidden}
+.scene:not(.low) .art{position:relative;height:calc(96*var(--px));margin-top:calc(12*var(--px));margin-left:calc(-437*var(--px));overflow:hidden}
 .scene:not(.low) .over{position:static;padding:0}
 .scene:not(.low) h1{position:absolute;top:14px;left:0;right:0}
 .scene:not(.low) h1 img{margin:auto}
 .start{width:auto;margin:0}
+.flag{display:none}
 .scene.low .art{margin-left:calc(-430*var(--px))}
 }
 @media(max-width:700px){

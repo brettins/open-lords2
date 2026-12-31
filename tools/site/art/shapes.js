@@ -32,30 +32,20 @@ const course = (i, j) => {
 const round = u => 0.98 - Math.abs(u - 0.27) * (u < 0.27 ? 0.9 : 1.12);
 
 function wall(c, x, y, w, h, light = () => 0.66) {
-  c.rect(x, y, w, h, (i, j) => { c.shade(x + i, y + j, light(i, j) + course(i, j), P.stone); return null; });
+  c.rect(x, y, w, h, (i, j) => { c.shade(x + i, y + j, light(i, j) + course(i, j), P.rock); return null; });
 }
 function battlement(c, x, y, w, light) {
   wall(c, x, y, w, 5, light);
-  for (let i = 0; i < w; i++) { c.shade(x + i, y + 5, light(i, 0) - 0.45, P.stone); c.shade(x + i, y, light(i, 0) + 0.2, P.stone); }
+  for (let i = 0; i < w; i++) { c.shade(x + i, y + 5, light(i, 0) - 0.45, P.rock); c.shade(x + i, y, light(i, 0) + 0.2, P.rock); }
   for (let i = 0; i + 4 <= w; i += 7) wall(c, x + i, y - 5, 4, 5, (a, b) => light(i + a, 0) + (b === 0 ? 0.25 : a === 3 ? -0.2 : 0));
 }
-function slit(c, x, y, h = 6) { c.rect(x, y, 2, h, P.stone[0]); c.rect(x + 2, y, 1, h, P.stone[5]); c.rect(x - 1, y + h, 4, 1, P.stone[5]); }
+function slit(c, x, y, h = 6) { c.rect(x, y, 2, h, P.rock[0]); c.rect(x + 2, y, 1, h, P.rock[5]); c.rect(x - 1, y + h, 4, 1, P.rock[5]); }
 
-function tower(c, x, y, w, h, { roof = 0, slits = [] } = {}) {
+function tower(c, x, y, w, h, { slits = [] } = {}) {
   wall(c, x, y, w, h, i => round((i + 0.5) / w));
   for (const [i, j] of slits) slit(c, x + i, y + j);
   const bx = x - 2, bw = w + 4;
   battlement(c, bx, y - 4, bw, i => round((i + 0.5) / bw));
-  if (!roof) return;
-  const rw = w + 2;
-  for (let j = 0; j < roof; j++) {
-    const half = Math.pow((j + 1) / roof, 1.15) * rw / 2, cx = x + w / 2, ry = y - 8 - roof + j;
-    for (let i = Math.floor(cx - half); i < cx + half; i++) {
-      const u = (i - cx + half) / (2 * half);
-      c.shade(i, ry, round(u) - (j % 4 === 3 ? 0.2 : 0) - ((i + (j >> 2) * 2) % 4 === 0 ? 0.08 : 0), P.slate);
-    }
-  }
-  c.rect(x + w / 2, y - 12 - roof, 1, 5, P.gold);
 }
 
 // A crown of overlapping leaf balls, back to front.
