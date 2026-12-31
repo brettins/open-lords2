@@ -79,7 +79,7 @@ fn a_herd_in_front_of_an_army_is_drawn_over_it_when_b298_is_fixed() {
 }
 
 /// B298: a unit part-way across a step is drawn near the tile it left (`campaign::walk_offset`)
-/// for the first half and near the new one after it, so it sorts with the tile its feet are on.
+/// for the first half and near the new one after it.
 ///
 /// **Ablation.** Drop the `sub_tile` block in `row_order` and the first half of each walk goes
 /// red; make its range `1..SUBTILE_SPAN` and the second half does.
@@ -89,7 +89,7 @@ fn a_walking_unit_sorts_with_the_tile_its_feet_are_on() {
     let (mut g, _a) = world();
     let army = army_at(&mut g, 1, 1, 100, (5, 5));
     let half = l2_kingdom::tables::SUBTILE_SPAN / 2;
-    // A castle's flag at (6, 6), row 13; the army beside it and behind it, both ways (#156).
+    // A castle's flag at (6, 6), row 13. #156.
     let flag = [(l2_kingdom::map::index(6, 6), map::Overlay::Flag(0))];
     let (beside, behind) = ((7u8, 5u8), (6u8, 5u8)); // rows 13 and 12
     for (from, to) in [(beside, behind), (behind, beside)] {
