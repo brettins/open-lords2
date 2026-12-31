@@ -1,0 +1,7 @@
+{ "reviewed": "bb0b2fe9832b2d89f3667eddf6dc1c0090ed9ff3",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/info/screen/screen_impl.rs", "line": 46, "address": "0x0042FF10", "verdict": "departure", "note": "B348 [D], C426: fixed, the 0x04 arm's Map_EdgeScroll close (00420000.c:6941-6946) is not taken; Classic keeps it" },
+    { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 193, "address": "0x00432221", "verdict": "departure", "note": "B348 [D], C426: fixed, Map_ScrollStep is not run under screen 0x04; the original steps before it returns 1 (00430000.c:181)" },
+    { "file": "crates/l2-game/src/screen/machine/state.rs", "line": 133, "address": "0x004B29BE", "verdict": "departure", "note": "[D] C426, C410: the save list alone takes a wheel turn; the window procedure has no 0x20A arm and passes it to DefWindowProcA" }
+  ] }

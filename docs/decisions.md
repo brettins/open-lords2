@@ -14194,12 +14194,12 @@ The release is made by the same workflow, run on the branch once the maintainer 
 Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
 
 **C426 — In Enhanced the edge of the screen leaves the information panel open; the seam across its top stays.** (#640)
-`bugs.md` B348. The original's 0x04 arm closes the panel on any edge `[V]` (C323). Fixed, `InfoScreen::update` ignores
+`bugs.md` B348. The original's 0x04 arm closes the panel on any edge, unless a letter is open or the map is at the far zoom `[V]` (C323). Fixed, `InfoScreen::update` ignores
 `Game::scroll_dir`; the map does not move, since only the top screen steps it `[D]`.
-`[D]` `Machine::handle` drops a wheel turn unless a save list (C410) is on top, so no box answers one. The check was in the window code.
+`[D]` `Machine::handle` drops a wheel turn unless a save list (C410) is on top; `App_WndProc` (`0x004B29BE`) has no wheel arm `[V]`.
 The seam across the panel's paper, 16 pixels below its top, is the original's and stays. `Ui_DrawBox` (`0x00409397`) puts the
 top border, `Panels.pl8` frames 4 to 15, directly above the texture's first row, frames 52 to 63 `[V]`, and the two do not
-join: neighbouring pixels across the seam differ by a mean 39 (red, green and blue summed), against 25 to 34 between rows of the texture `[V]`.
+join: neighbouring pixels across the seam differ by a mean 39 (red, green and blue summed), against 21 to 34 between neighbouring rows of the texture `[V]`.
 Tests: `screens/info/edge_tests.rs`, each ablated.
 
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
