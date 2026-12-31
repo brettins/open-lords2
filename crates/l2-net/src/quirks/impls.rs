@@ -212,7 +212,7 @@ impl Quirk {
     }
 
     /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #17, #21, #32.
-    /// #17 leaves the AI-only and luck-of-the-start ones (B2, B3, B48, B267) to the host.
+    /// #17 leaves the AI-only and luck-of-the-start ones (B2, B3, B267) to the host.
     pub const fn fixed_online(self) -> bool {
         matches!(
             self,

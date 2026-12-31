@@ -149,7 +149,7 @@ impl Live {
 
     /// Silent past [`QUIET`]: every seat names it (C262; a joiner names a silent host
     /// alone, whose forwarding stopped too). Past [`TIMEOUT`]: the host waits for that
-    /// seat as for a drop; a joiner stops only when its host's packet is the one missing (C240).
+    /// seat as for a drop; a joiner stops when its host's packet is the one missing (C240).
     /// C389: a joiner stops too when a stalled host has said nothing for [`TIMEOUT`],
     /// whoever's packet is missing: only the host can wait for that seat or retire it.
     pub(super) fn silent(&mut self, missing: &[PlayerSlot]) {

@@ -53,7 +53,7 @@ pub struct Live {
     peers: Vec<(PeerId, PlayerSlot)>,
     malformed: u32,
     stalled: u32,
-    /// C389: stalled pumps since the host last spoke; the host's own count is to its next [`BEAT`].
+    /// C389: stalled pumps, a joiner's since the host last spoke, the host's since its last [`BEAT`].
     hush: u32,
     reported: bool,
     /// Where a desync dump goes; `None` is the data dir.
@@ -441,13 +441,7 @@ impl Drop for Live {
 fn hand_to_ai(game: &mut Game) {
     let me = game.local_realm();
     let realms: Vec<u8> = game.seats.iter().map(|&(_, r)| r).filter(|&r| r != me).collect();
-    for &r in &realms {
-        game.kingdom.realms[r as usize].is_human = false;
-        for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == r) {
-            u.owner_is_human = false;
-        }
-    }
-    crate::turn::settle_unseated(game);
+    crate::turn::hand_over(game, &realms);
 }
 
 /// Clicks on this peer queue; the seat's own side is the one it draws.

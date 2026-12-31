@@ -119,7 +119,7 @@ impl Quirk {
             }
             // B8; l2-sim runner/simulation/queries.rs.
             Quirk::ThirteenthUnitDeploysWithEnemy => {
-                "Defend an open field with more than twelve units and the thirteenth starts at the attacker's end, among the enemy. Fixed: it starts with your own men."
+                "Defend an open field with more than twelve units and those past the twelfth start at the attacker's end, among the enemy. Fixed: they start with your own men."
             }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {

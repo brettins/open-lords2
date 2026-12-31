@@ -115,7 +115,7 @@ fn a_battle_question_with_no_player_left_to_answer_it_is_answered() {
     assert!(sim.game.battle.is_none());
 }
 
-/// The other player in it still answers. Ablation: `||` for `&&` in `settle_unseated`'s `person` tests.
+/// The host still answers. Ablation: `||` for `&&` in `settle_unseated`'s question arm.
 #[test]
 fn a_question_the_host_can_answer_waits_for_the_host() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
@@ -169,7 +169,7 @@ fn a_save_made_in_mid_battle_continues_with_both_players_in_step() {
         let mut seats = resumed(&assets, saved_in_battle(&assets), false);
         for s in &seats {
             assert!(commanded(&s.game, SIDE_A) && commanded(&s.game, SIDE_B));
-            assert!(s.game.battle.as_deref().unwrap().paused, "FUN_00477C89 loads it paused");
+            assert!(s.game.battle.as_deref().unwrap().paused, "Battle_EnterScreen 0x00477C89 loads it paused");
         }
         kit::until(&mut seats, &assets, "both run", |s| s.iter().all(|x| x.tick() > 60));
         let men = |s: &Seat, side| s.game.battle.as_deref().map(|b| (b.owner, b.runner.men_of_side(side)));
@@ -203,7 +203,7 @@ fn the_computer_fights_for_a_player_who_did_not_come_back() {
     });
 }
 
-/// Ablation: the `settle_unseated` call in `hand_to_ai`.
+/// Ablation: the `settle_unseated` call in `hand_to_ai`; `b.deferred = false` in `continue_alone` (the battle never moves again).
 #[test]
 fn a_joiner_who_loses_the_host_in_mid_battle_fights_the_computer() {
     kit::big_stack(|| {
@@ -216,6 +216,14 @@ fn a_joiner_who_loses_the_host_in_mid_battle_fights_the_computer() {
         let g = &seats[0].game;
         assert!(!commanded(g, SIDE_B), "the lost host's men wait for the host");
         assert!(commanded(g, SIDE_A), "the joiner's men are the joiner's");
+        let g = &mut seats[0].game;
+        net::continue_alone(g);
+        let tick = g.battle.as_deref().unwrap().runner.tick;
+        let mut m = l2_game::screen::Machine::new(l2_game::screen::ScreenId::Battlefield);
+        let mut ctx = l2_game::screen::Ctx { game: g, assets: &assets };
+        ctx.issue(cmd::BattleOrder { op: l2_game::battlefield::BattleOp::Pause });
+        (0..60).for_each(|_| m.update(&mut ctx));
+        assert!(g.battle.as_deref().unwrap().runner.tick > tick, "the battle stands still");
     });
 }
 
@@ -228,4 +236,37 @@ fn a_question_between_a_player_and_a_realm_handed_over_is_the_players() {
     assert_eq!(q.choice_for(&sim.game, 1), 2, "the attacker's to answer");
     sim.game.kingdom.realms[2].is_human = false;
     assert_eq!(q.choice_for(&sim.game, 1), 1);
+}
+
+/// `FUN_0043BDCD` (`0x0043BDCD`) writes a network Autocalc's casualties back. Ablation: `write_casualties` in `settle_unseated`.
+#[test]
+fn a_battle_settled_for_a_departed_player_keeps_its_dead() {
+    let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
+    for cut in [SIDE_A, SIDE_B] {
+        let mut sim = fighting(two_worlds(&mut assets).0, 2, 3);
+        let b = sim.game.battle.as_deref_mut().unwrap();
+        let (cut_unit, other) = if cut == SIDE_B { (b.attacker, b.defender) } else { (b.defender, b.attacker) };
+        for f in b.runner.fighters.iter().filter(|f| f.side == cut) {
+            b.runner.sim.figures[f.sim].men = 1;
+        }
+        sim.game.apply(host(), &cmd::ToComputer { realm: 2 }.into());
+        let units = &sim.game.kingdom.campaign.units;
+        assert!(units.get(other).is_some(), "the few beat the many");
+        assert!(units.get(cut_unit).is_none_or(|u| u.men < 100), "the dead came back");
+    }
+}
+
+/// Ablation: `hand_over` in `saves::alone`.
+#[test]
+fn a_network_save_in_mid_battle_loaded_by_one_player_gives_the_other_side_to_the_computer() {
+    kit::big_stack(|| {
+        let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+        let _scope = kit::scope("midbattle4");
+        let bytes = saved_in_battle(&assets);
+        let path = std::env::temp_dir().join(format!("l2-alone-{}.l2sav", std::process::id()));
+        std::fs::write(&path, bytes).unwrap();
+        let game = l2_game::saves::read_path(&path, Tables::DEFAULT).expect("the save loads");
+        let _ = std::fs::remove_file(&path);
+        assert!(!commanded(&game, SIDE_A) && commanded(&game, SIDE_B));
+    });
 }

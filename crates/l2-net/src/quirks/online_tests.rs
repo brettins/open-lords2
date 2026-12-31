@@ -10,7 +10,7 @@ fn online_fixes_the_enforced_quirks_and_leaves_the_rest() {
         assert_eq!(online.is_fixed(*q), q.fixed_online(), "{}", q.name());
     }
     assert!(online.is_fixed(Quirk::SplitShortfallGoesUneaten));
-    // #17: a bug a player can use against another; the AI's and the start's luck stay the host's.
+    // #17: a bug a player can use against another; the AI's own bugs and the luck of the start stay the host's.
     for entry in ["B4", "B8", "B10", "B14", "B51", "B52", "B53", "B109", "B274", "B279", "B295"] {
         assert!(Quirk::ALL.iter().any(|q| q.entry() == entry && q.fixed_online()), "{entry}");
     }

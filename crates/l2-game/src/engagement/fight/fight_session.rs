@@ -192,6 +192,12 @@ pub fn rally_out(kingdom: &mut Kingdom, runner: &BattleRunner) {
     kingdom.campaign.ai_rally = (runner.ai.rally_request, runner.ai.rally_x, runner.ai.rally_y);
 }
 
+/// `Battle_WriteBackCasualties` (`0x0047F474`): both sides, all eleven slots, rebuilt from what is still standing.
+pub fn write_casualties(kingdom: &mut Kingdom, attacker: usize, defender: usize, runner: &BattleRunner) {
+    write_back(kingdom, attacker, runner.survivors(SIDE_B), runner.band_survivors(SIDE_B));
+    write_back(kingdom, defender, runner.survivors(SIDE_A), runner.band_survivors(SIDE_A));
+}
+
 /// `FUN_0047F474` rebuilds both campaign records from the figures still
 /// standing, and the winner is the side the conclusion names. The stall arm is
 /// ours — the original has no clock — and it is a separate [`Resolution`]
@@ -205,10 +211,7 @@ pub fn conclude_fight(
     let conclusion = runner.conclusion();
     rally_out(kingdom, &runner);
 
-    // `FUN_0047F474` — the write-back. Both sides, all eleven slots, rebuilt
-    // from what is still standing.
-    write_back(kingdom, attacker, runner.survivors(SIDE_B), runner.band_survivors(SIDE_B));
-    write_back(kingdom, defender, runner.survivors(SIDE_A), runner.band_survivors(SIDE_A));
+    write_casualties(kingdom, attacker, defender, &runner);
 
     let (winner_side, resolution) = match conclusion {
         Some(c) => (c.winner, Resolution::Fought { ticks: runner.tick, cause: c.cause }),
