@@ -1,4 +1,4 @@
-{ "reviewed": "0339cca69ce291d1792912f43126a8cd0e94f157",
+{ "reviewed": "51469b9286374076108fcfc33e8eaf0730ac1bbb",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 284,
