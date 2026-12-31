@@ -13987,6 +13987,12 @@ Measured before and after, #527 alone. Computer sieges, 60 army sizes a row (lev
 The enemy's recovery interval when a man meets him is C380.
 Tests: `runner/orders/tests_beside.rs`, `engagement/session_tests.rs`, `tests/save/original_skirmish.rs`, each ablated.
 
+**C439 — A gate's arch covers whoever goes under it.**
+Ours drew every man and engine over the whole castle. The original draws the cells with flag `0x04` only after them: `FUN_004BD07F` (`0x004BD07F`), called by `FUN_004BC142` (`0x004BC142`) after `Battle_DrawFiguresAndOverlay` (`0x004BD355`) `[V]`.
+Our port of `Battlefield_BuildCastle` (`0x0047C4BA`) set the flag in all five castles, and nothing read it.
+As in the original, the arch is also drawn over the head of a man standing just outside it, and over missiles.
+Test: `arches::a_gates_arch_covers_whoever_is_under_it`, ablated.
+
 **C404 — Soldiers who have lost men hit less hard, and an army's size sets what "full" means (#609).**
 `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) sets a soldier's melee attack from his strength band, and `Melee_Tick` (`0x00494908`, `00490000.c:1798`) adds that `[V]`. Ours always struck at band 0: a swordsman down to his last men hit for 15 where the original hits for 6. The original sets the band on the striker's own tick; ours reads it at the blow, so a man he lost since then already counts `[D]`.
 `Battle_LoadStrengthBands` (`0x0047F42D`) takes the thresholds from the battle's size class `[V]`; ours took them from the side's own men per figure, so a small army raised at half the class's started at full strength. The table at `0x004D9800` equals our three fractions at all nine classes.

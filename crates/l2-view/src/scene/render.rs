@@ -423,7 +423,7 @@ pub fn draw_overview_cell(
 /// One whole frame, in the original's order: the terrain
 /// (`FUN_004BCBDC`), the men sorted by map y (`FUN_004BD938` →
 /// `FUN_004BDA92` → `FUN_004BDB95`), then the per-cell pass that puts what
-/// overlaps them and the missiles on top (`FUN_004BD355`).
+/// overlaps them and the missiles on top (`FUN_004BD355`), then the castle's arches (`FUN_004BD07F`).
 ///
 /// The terrain's two sheets come from the [`Ground`] — C201 — and the third
 /// pass from C202; the passes are independent,
@@ -440,6 +440,7 @@ pub fn draw(
     draw_terrain(canvas, &runner.field, &art.tiles, art.tiles2.as_ref(), cam);
     let figures = draw_figures(canvas, runner, assets, cam);
     draw_overlay_and_missiles(canvas, runner, assets, cam, banner);
+    draw_arches(canvas, &runner.field, &art.tiles, cam);
     figures
 }
 

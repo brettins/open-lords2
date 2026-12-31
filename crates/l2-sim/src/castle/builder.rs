@@ -84,7 +84,7 @@ fn build_of(stone: bool, sheet: &CastleSheet) -> Battlefield {
         }
         match e {
             code::RAISED_3 => {
-                c.flags = 4;
+                c.flags = flag::OVER_FIGURES;
                 c.elevation = 3;
             }
             code::KEEP => {
@@ -102,7 +102,7 @@ fn build_of(stone: bool, sheet: &CastleSheet) -> Battlefield {
             }
             code::WALL => {
                 c.surface = SURFACE_WALL;
-                c.flags = FLAG_WALL | 4;
+                c.flags = FLAG_WALL | flag::OVER_FIGURES;
                 c.elevation = 1;
                 if objective[1] == 0 {
                     objective[1] = i.saturating_sub(DIM - 1);
@@ -119,15 +119,15 @@ fn build_of(stone: bool, sheet: &CastleSheet) -> Battlefield {
             }
             code::TEN => {
                 c.surface = 0x0E;
-                c.flags |= 4;
+                c.flags |= flag::OVER_FIGURES;
                 c.elevation = 0;
             }
             code::RAISED_1 => {
-                c.flags = 4;
+                c.flags = flag::OVER_FIGURES;
                 c.elevation = 1;
             }
             code::RAISED_2 => {
-                c.flags = 4;
+                c.flags = flag::OVER_FIGURES;
                 c.elevation = 2;
             }
             _ => {}
