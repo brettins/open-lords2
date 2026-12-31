@@ -15,13 +15,13 @@ fn load_after_launch(assets: &Assets, name: &str, choice: Experience) -> Game {
     game
 }
 
+fn merchants(g: &Game) -> Vec<(u8, u8)> {
+    g.kingdom.campaign.units.iter().filter(|(_, u)| u.kind == UnitKind::Merchant).map(|(_, u)| u.tile()).collect()
+}
+
 /// The tiles each merchant goes in the next turn, and the turn's ticks.
 fn play_a_turn(game: &mut Game) -> (Vec<u8>, u32) {
-    let merchants = |g: &Game| -> Vec<(u8, u8)> {
-        g.kingdom.campaign.units.iter().filter(|(_, u)| u.kind == UnitKind::Merchant).map(|(_, u)| u.tile()).collect()
-    };
     let before = merchants(game);
-    assert_eq!(before.len(), 6, "the save was not loaded");
     let ticks = crate::turn::end_turn(game).expect("the turn comes round").ticks;
     let far = before.iter().zip(merchants(game)).map(|(a, b)| a.0.abs_diff(b.0).max(a.1.abs_diff(b.1))).collect();
     (far, ticks as u32)
@@ -40,8 +40,9 @@ fn merchants_walk_their_routes_on_the_first_turn_after_a_load_when_fixed() {
     saves::write("fresh", &saved).expect("write a save");
     let mut classic = load_after_launch(&assets, "fresh", Experience::Classic);
     let mut enhanced = load_after_launch(&assets, "fresh", Experience::Enhanced);
-    assert!(classic.kingdom.options.quirks.reproduces(l2_net::Quirk::LoadKeepsLastMoveCosts));
-    assert!(enhanced.kingdom.options.quirks.is_fixed(l2_net::Quirk::LoadKeepsLastMoveCosts), "the bugs page's row");
+    for g in [&classic, &enhanced] {
+        assert_eq!(merchants(g), merchants(&saved), "the save was not loaded");
+    }
     let (near, short) = play_a_turn(&mut classic);
     let (far, long) = play_a_turn(&mut enhanced);
     eprintln!("Classic {near:?} in {short} ticks, Enhanced {far:?} in {long}");
@@ -50,4 +51,25 @@ fn merchants_walk_their_routes_on_the_first_turn_after_a_load_when_fixed() {
     assert!(far.iter().all(|&t| t > 1), "{far:?}");
     assert!(long > short);
     let _ = std::fs::remove_dir_all(&scratch);
+}
+
+/// Only a load reads B108, so its row on the bugs page is the player's own even in a game that holds other fixes.
+/// Ablation: `LOAD_READS` in `set_quirk` or `quirk_reproduced`.
+#[test]
+fn the_row_ticked_in_a_game_with_other_fixes_reaches_the_next_load() {
+    use crate::screens::options::{quirk_reproduced, quirk_rows, set_quirk};
+    use l2_net::Quirk;
+    let mut game = Game::new(1);
+    game.kingdom.options.quirks.set_reproduced(Quirk::EmpireTaxHappinessWraps, false);
+    for q in [Quirk::LoadKeepsLastMoveCosts, Quirk::FullHealthBandsGood] {
+        let row = quirk_rows().into_iter().find(|r| r.entry == q.entry()).expect("a row");
+        assert!(quirk_reproduced(row, &game));
+        set_quirk(row, false, &mut game);
+        assert!(!quirk_reproduced(row, &game));
+    }
+    assert!(game.prefs.fixes.is_fixed(Quirk::LoadKeepsLastMoveCosts));
+    assert!(game.prefs.fixes.reproduces(Quirk::FullHealthBandsGood), "the save's own rule");
+    game.kingdom.options.quirks = l2_kingdom::Quirks::FAITHFUL;
+    let row = quirk_rows().into_iter().find(|r| r.entry == "B108").expect("a row");
+    assert!(!quirk_reproduced(row, &game), "a save from before C427");
 }

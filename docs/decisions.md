@@ -14197,7 +14197,8 @@ Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ab
 `Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`, so the first game loaded after launch has no
 routes until the season turns (`bugs.md` B108). `Quirk::LoadKeepsLastMoveCosts` switches it: Classic keeps it, Enhanced fixes it.
 A save holds the fixes it was played with, and one made before this switch reads as unfixed. The load box therefore reads the
-player's own setting and writes it to the loaded game, so the fix reaches every older save `[D]`. Network games already
+player's own setting, so the fix reaches every older save `[D]`; its row on the bugs page shows and changes that setting,
+in a game with other fixes too. Network games already
 rebuild the map on a resume (C263).
 Tests: `screens/saveload/first_turn_tests.rs`, ablated.
 

@@ -231,6 +231,7 @@ pub fn quirk_items() -> Vec<QuirkItem> {
 
 pub fn quirk_reproduced(row: QuirkRow, game: &crate::Game) -> bool {
     match row.home {
+        Home::Behavioural(LOAD_READS) if !game.net.lockstep => game.prefs.fixes.reproduces(LOAD_READS),
         Home::Behavioural(q) => game.kingdom.options.quirks.reproduces(q),
         Home::Presentation(field) => !game.presentation_quirks.is_fixed(field),
     }
@@ -259,6 +260,9 @@ pub fn quirk_note(game: &crate::Game) -> &'static str {
 /// [D] #300: what a click on a held rule row says, as `battlefield::ZOOM_HELD`.
 pub const QUIRK_HELD: &str = "The host chose this game's fixes.";
 
+/// [D] C427: only a load reads B108, and from `prefs`, so its row shows and sets the player's own.
+const LOAD_READS: l2_net::Quirk = l2_net::Quirk::LoadKeepsLastMoveCosts;
+
 pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
     if quirk_locked(row, game) {
         game.net.notice = Some((QUIRK_HELD.into(), crate::net::NOTICE));
@@ -269,6 +273,7 @@ pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
             // C315: prefs keep the change while this game plays the player's own set; a save's is its own.
             // #300: after `net::continue_alone` the box reaches `Link::own_fixes`, so prefs take it too.
             let own = game.net.own_fixes.is_some() || game.kingdom.options.quirks == game.prefs.fixes;
+            let own = own || q == LOAD_READS;
             game.issue(crate::command::SetQuirk { quirk: q, reproduced });
             if own {
                 game.prefs.fixes.set_reproduced(q, reproduced);

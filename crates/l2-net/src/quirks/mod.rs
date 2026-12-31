@@ -259,8 +259,7 @@ pub enum Quirk {
     /// (`0x004AD495`) `[V]`.
     WagesWaitToBeCounted = 29,
 
-    /// **B108** — a load keeps the last game's `g_moveCost` (`0x004F4080`), zero after launch: `Save_Read` (`0x004ADFE6`)
-    /// calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`. Read from the player's own set, not the save's. C427.
+    /// **B108** — `Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`. The player's own set, not the save's. C427.
     LoadKeepsLastMoveCosts = 30,
 }
 

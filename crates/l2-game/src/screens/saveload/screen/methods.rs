@@ -280,9 +280,9 @@ impl SaveLoadScreen {
                         }
                         // [D] C427: B108's switch is the player's own, not the save's.
                         let kept = prefs.fixes.reproduces(Quirk::LoadKeepsLastMoveCosts);
-                        game.kingdom.options.quirks.set_reproduced(Quirk::LoadKeepsLastMoveCosts, kept);
                         // g_moveCost 0x004F4080 is .bss and in no Save_Write block: a load keeps the last game's [V].
                         let last = &ctx.game.kingdom.campaign.move_cost;
+                        // `Move_BuildCostMap` (`0x0046FF43`).
                         let rebuilt = || game.kingdom.campaign.map.cost_map();
                         game.kingdom.campaign.move_cost = if kept { last.clone() } else { rebuilt() };
                         let worlds = ctx.game.next_world();

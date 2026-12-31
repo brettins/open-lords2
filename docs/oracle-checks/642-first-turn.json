@@ -1,0 +1,16 @@
+{ "reviewed": "34bceac49bf118ad24d0f2ab4ea4a75602c51cc7",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 284,
+      "address": "0x004F4080", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 286,
+      "address": "0x004F4080", "verdict": "departure",
+      "note": "C427: fixed, a load rebuilds the cost map; Save_Read 0x004ADFE6 calls no Move_BuildCostMap." },
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 281,
+      "address": "0x004F4080", "verdict": "departure",
+      "note": "C427: the switch is the player's own, not the save's; the original has no switch." },
+    { "file": "crates/l2-net/src/quirks/mod.rs", "line": 262,
+      "address": "0x004ADFE6", "verdict": "match",
+      "note": "" }
+  ] }
