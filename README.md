@@ -139,6 +139,6 @@ setup can turn join codes off. [`tools/run/privacy.txt`](tools/run/privacy.txt),
 
 MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-This is an independent reimplementation containing no code, art, sound or data from the
-original. Lords of the Realm II is copyright Sierra On-Line / Impressions Games and its
+This is an independent reimplementation containing no code, sound or data from the
+original, and no art but what the website's three screenshots show. Lords of the Realm II is copyright Sierra On-Line / Impressions Games and its
 present rights holders, who are not affiliated with this project and do not endorse it.
