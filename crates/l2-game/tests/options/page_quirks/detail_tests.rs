@@ -119,9 +119,9 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
     }
 }
 
-/// #276: a window twice 640x480 or more draws the list on the fine plane, more lines in view than
-/// the plain one; a row there takes the pointer and the press at its own pitch.
-/// Ablation: `QUIRK_FINE_FROM` at 9; `fit_quirks` out of `handle`; `fine_claim` out of `draw_quirks`;
+/// #276, #639: at an even scale the list is on the fine plane, more lines in view than the plain one,
+/// and at an odd one it is not; a row there takes the pointer and the press at its own pitch.
+/// Ablation: `quirk_fine` false, or true from 2 up; `fit_quirks` out of `handle`; `fine_claim` out of `draw_quirks`;
 /// `fine_plane` without `origin_y`.
 #[test]
 fn a_large_window_draws_the_list_at_half_size() {
@@ -131,6 +131,8 @@ fn a_large_window_draws_the_list_at_half_size() {
     screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
     assert!(!canvas.has_fine(), "a 640x480 window drew the list fine");
     assert_ne!(screen.quirk_arrows_shown(), [false; 2]);
+    assets.window_scale = 3;
+    assert!(!options::quirk_fine(&assets), "half a frame pixel is one and a half of the screen's");
 
     assets.window_scale = 2;
     let lift = Page::Quirks.lift();

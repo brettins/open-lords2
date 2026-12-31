@@ -6,8 +6,8 @@ use crate::screen::Ctx;
 use crate::shell::{self, font, Face, Pen};
 use l2_view::Canvas;
 
-/// [D] #276: `Fntl2_9.pl8`'s capital is 11 rows; a descender's last row shares the next line's first.
-const QUIRK_ROW_H: i32 = 13;
+/// [D] #276: the rows of a `Fntl2_9.pl8` glyph, so a descender stays clear of the next line.
+const QUIRK_ROW_H: i32 = 14;
 const QUIRK_BOX_X: i32 = 0x20;
 /// [D] C283, #276: the drawn box; the press is the whole row, [`OptionsScreen::quirk_hit`].
 const QUIRK_BOX: i32 = 12;
@@ -94,14 +94,14 @@ pub struct QuirkLay {
 }
 
 const LIST_Y: i32 = 0x54;
-/// [D] #276: one glyph pixel to a frame pixel; `Fntl2_9.pl8`'s 14 rows at a pitch of 13. The pane is under the list.
+/// [D] #276: one glyph pixel to a frame pixel; `Fntl2_9.pl8`'s 14 rows. The pane is under the list.
 const PLAIN: QuirkLay = QuirkLay {
     pitch: QUIRK_ROW_H,
     gap: 4,
     lines: QUIRK_ROWS,
     right: QUIRK_TEXT_RIGHT,
     arrows: QUIRK_SCROLL[0].0,
-    pane: Rect::new(QUIRK_BOX_X, 0x128, QUIRK_TEXT_RIGHT - QUIRK_BOX_X, 0x88),
+    pane: Rect::new(QUIRK_BOX_X, 0x132, QUIRK_TEXT_RIGHT - QUIRK_BOX_X, 0x7E),
 };
 /// [D] #276, #371: on C291's fine plane, half size with every glyph pixel: 14 rows at a pitch of 20 of the plane's,
 /// 10 of the frame's. The pane is beside the list, at full size.
@@ -113,11 +113,9 @@ const FINE: QuirkLay = QuirkLay {
     arrows: 0x130,
     pane: Rect::new(0x154, LIST_Y, QUIRK_TEXT_RIGHT - 0x154, 0x158),
 };
-/// [D] #276: `window::scale` from which the list is drawn fine, a glyph pixel a screen pixel or more.
-const QUIRK_FINE_FROM: u32 = 2;
-
+/// [D] #276, #639: the list is drawn fine only where half a frame pixel is whole screen pixels.
 pub fn quirk_fine(assets: &crate::game::Assets) -> bool {
-    assets.window_scale >= QUIRK_FINE_FROM
+    assets.window_scale > 0 && assets.window_scale % l2_view::fine::FINE as u32 == 0
 }
 
 pub fn quirk_lay(fine: bool) -> &'static QuirkLay {

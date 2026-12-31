@@ -263,7 +263,7 @@ impl Quirks {
             // BattleMan_FireMissile 0x00483337, Missile_Spawn 0x0046E767, Dir_FromDeltaOctant 0x0046F525.
             "bow_faces_its_arrow" => "Some archers face one way and shoot another",
             // Msg_HandleInput 0x0047685D closes the letter on the press, Screen_FrameInput 0x0042FF10 screen 0x1C on the release.
-            "end_screen_waits_for_its_click" => "\"You have lost.\" can close before you read it",
+            "end_screen_waits_for_its_click" => "The message that you have lost can close before you read it",
             // Battle_UpdateHover 0x0047ED9B, Battle_OrderSelection 0x0043C634.
             "overview_order_forgets_the_moat" => "Orders on the overview can get the moat answer",
             // Screen_FrameInput 0x0042FF10.
