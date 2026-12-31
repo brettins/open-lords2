@@ -187,10 +187,11 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     }
 }
 
-/// Ablations: `paused` in `draw_chat`; its `map_shown`.
+/// Ablations: `paused` in `draw_chat`; its `map_shown`; `!outcome`.
 #[test]
 fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
-    let lowest = |root, paused| {
+    use crate::battlefield::Mode;
+    let lowest = |root, paused, mode| {
         let mut d = Desk::new(root);
         let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
         let army = |owner| l2_sim::runner::Army { troops: &[(l2_sim::Troop::Peasants, 8u16)], owner, human: true };
@@ -199,15 +200,17 @@ fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
         live.paused = paused;
         d.game.battle = Some(Box::new(live));
         d.send(ENTER);
+        d.game.battle.as_mut().unwrap().mode = mode;
         let mut c = l2_view::Canvas::screen();
         c.clear(0);
         d.m.draw_chat(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);
         c.pixels.iter().rposition(|&p| p != 0).map(|i| i / 640)
     };
     // The rule under the typed line.
-    assert_eq!(lowest(ScreenId::Battlefield, true), Some(crate::screens::battlefield::PAUSED_Y as usize - 7));
-    assert_eq!(lowest(ScreenId::Battlefield, false), Some(crate::net::chat::FOOT as usize - 3));
-    assert_eq!(lowest(ScreenId::Campaign, true), Some(crate::net::chat::FOOT as usize - 3), "no heading over the map");
+    assert_eq!(lowest(ScreenId::Battlefield, true, Mode::Field), Some(crate::screens::battlefield::PAUSED_Y as usize - 7));
+    assert_eq!(lowest(ScreenId::Battlefield, false, Mode::Field), Some(crate::net::chat::FOOT as usize - 3));
+    assert_eq!(lowest(ScreenId::Campaign, true, Mode::Field), Some(crate::net::chat::FOOT as usize - 3), "no heading over the map");
+    assert_eq!(lowest(ScreenId::Battlefield, false, Mode::Outcome), None, "the window's words stand there");
 }
 
 /// Ablations: `is_none()` in `draw_chat`; `map_shown` in `chat_has_keys`; `draw_chat` after the loop in `Machine::draw`.
