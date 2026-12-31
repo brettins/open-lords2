@@ -312,15 +312,16 @@ impl BattleRunner {
             let Some(new) = self.leave_bows(unit) else { return };
             unit = new;
         }
-        // [D] `BattleUnit_Order` writes no man's target; ours sends the unit's men at the clicked enemy.
-        if let Some(t) = target {
+        // [D] `BattleUnit_Order` writes no man's target; ours sends the unit's men at the clicked enemy, but not at a body,
+        // whom Charge All (B277) would leave each man with; `Battle_UpdateHover` tests no state [V] C405
+        if let Some(t) = target.filter(|&t| self.is_alive(t)) {
             let members = self.members(unit);
             for m in members {
                 let sim = self.fighters[m].sim;
                 self.sim.figures[sim].target = Some(self.fighters[t].sim);
             }
         } else if !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
-            // [D] C354, B340 fixed: an order with no enemy in it clears each man's `target` at an engine, and the unit's `orderedTarget` at one unless it only re-forms (`H`, `V`); `BattleUnit_Order` (`0x00479E90`) writes no man's `target`, and with no enemy empties `orderedTarget` only for a wood (`00470000.c:4361`) [V]
+            // [D] C354, B340 fixed: an order with no enemy in it, or a body (C405), clears each man's `target` at an engine, and the unit's `orderedTarget` at one unless it only re-forms (`H`, `V`); `BattleUnit_Order` (`0x00479E90`) writes no man's `target`, and with no enemy empties `orderedTarget` only for a wood (`00470000.c:4361`) [V]
             for m in self.members(unit) {
                 let sim = self.fighters[m].sim;
                 let engine = |t: usize| fire::is_engine(self.sim.figures[t].troop);
