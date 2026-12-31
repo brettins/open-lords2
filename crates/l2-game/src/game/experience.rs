@@ -47,6 +47,7 @@ pub enum Experience {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Rows {
     wide: bool,
+    save_list: bool,
     battle_zoomed_out: bool,
     minimap_view: bool,
     battle_controls: BattleControls,
@@ -57,6 +58,7 @@ struct Rows {
 impl Rows {
     fn write(self, p: &mut Prefs) {
         p.wide = self.wide;
+        p.save_list = self.save_list;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.minimap_view = Some(self.minimap_view);
         p.battle_controls = self.battle_controls;
@@ -67,6 +69,7 @@ impl Rows {
     fn of(p: &Prefs) -> Rows {
         Rows {
             wide: p.wide,
+            save_list: p.save_list,
             battle_zoomed_out: p.battle_zoomed_out,
             minimap_view: p.minimap_view_on(),
             battle_controls: p.battle_controls,
@@ -87,10 +90,11 @@ impl Experience {
     }
 
     /// C315: the card's words, in the order of `Rows`.
-    pub fn lines(self) -> [String; 5] {
-        let own: [&str; 5] = match self {
+    pub fn lines(self) -> [String; 6] {
+        let own: [&str; 6] = match self {
             Experience::Classic => [
                 "4:3 picture, as in 1996",
+                "Save screen as in 1996",
                 "Battles at original size",
                 "Battle minimap as in 1996",
                 "Classic battle controls",
@@ -98,6 +102,7 @@ impl Experience {
             ],
             Experience::Enhanced => [
                 "Wide screen",
+                "Save screen with maps",
                 "Battles open zoomed out",
                 "Battle minimap, white box",
                 "Modern battle controls",
@@ -106,7 +111,7 @@ impl Experience {
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[4] = format!("{} original bugs fixed", FIXED.len() + SCREEN_FIXED.len());
+            lines[5] = format!("{} original bugs fixed", FIXED.len() + SCREEN_FIXED.len());
         }
         lines
     }
@@ -120,6 +125,7 @@ impl Experience {
         }
         Rows {
             wide: on,
+            save_list: on,
             battle_zoomed_out: on,
             minimap_view: on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
@@ -251,6 +257,7 @@ mod tests {
             e.apply(&mut p);
             let mut back = p;
             back.wide = before.wide;
+            back.save_list = before.save_list;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.minimap_view = before.minimap_view;
             back.battle_controls = before.battle_controls;

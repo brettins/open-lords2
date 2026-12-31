@@ -14044,6 +14044,43 @@ Ours did none of it, so the jobs still added up to the people before the levy un
 `Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
 Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.
 
+**C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
+`Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
+columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic
+off; Options ▸ Display is full, so it is a line on the preset cards) puts `screens/saveload/list` in
+their place: a save a row, the newest first, with map, turn and date; beside it the minimap, each
+lord's counties, and the player's crowns.
+The front end (`FUN_0041EF42` calls `FUN_004148E4(5)`) and the lobby's
+*Continue a saved game* are stone and headed 40/5, *"Loading a game."*; screens `0x35` and `0x36`,
+over the map or a battle, are parchment and headed 40/0 and 40/1, *"… a conquest."* `[V]`. Our
+questions use the same noun: *Delete this game?*, *Delete this conquest?*, *Save over this conquest?*
+**Marks.** Colour alone tells the lords apart, as on the side panel's map. The chosen row is inverted. A
+save that cannot be loaded says so and why in one sentence, and has no thumb up.
+**A battle** has crossed swords on its row and, in the county map's place, the field with the men on it,
+as `Overview_DrawRows` (`0x004BC51A`) paints the battle's own overview `[V]`, without its chequered edge `[D]`, turned to the nearest colours of
+the palette the list is shown in; beside it both sides with their men, *The people* (`L2.eng` 99) for one with no lord. A skirmish is the same.
+**A network game** lists its people apart from the computer's lords: a realm in `Game::owners`, or in the
+seats of a game under way, that is still `is_human` and `in_play`; with
+fewer than two such realms it is not listed as a network game.
+**The stone's edge.** `Panels2.pl8`'s border is 12 pixels of bevel, measured from a picture `[I]`, and nothing stands on
+it: the stone is a column and two rows larger than the parchment round the same places.
+**The question** stands alone in the middle of the frame. Its hands stand right of the
+list and it takes no double click, so a quick extra press on a row or its bin answers nothing.
+**Files.** A row is read by the decoder the load itself uses, the rows in view only. A `prefs.ini` from
+before `SaveList=` takes the list unless it says `Experience=Classic`.
+**One press, one answer.** A held widget repeats, and the question's hands are the list's own two at
+another place, so without a release a held thumb up opens *Save over this conquest?* and answers it. `Widget_Test`
+(`0x0040DA1E`) tests the rectangle again before each repeat `[V]`; `[D]` ours lets go of a hand once
+it has fired, and Enter or Escape held on the list is one press. The list lies over the side panel, so it shows none
+of the panel's tips, which `DAT_004D6FB8` gives `0x35` and `0x36` `[V]`.
+Tests: `saveload/list/tests.rs`, `list/screen_tests.rs`, `list/facts_tests.rs`, `list/when.rs`, `text/select.rs`, each with its ablation.
+
+**C411 — Classic's save box cuts a long name to its column. Ours (#310).**
+`Edit_Begin(&DAT_004EA130, 8, 0xA0, 1)` lets the player type eight characters, and the three columns
+are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the box. The name box
+and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
+96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
+
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
 Ours read the live stock, so each county's share was of what the earlier counties had left. With 200 iron and two smithies on a 10-iron weapon the original makes 10 and 10; ours made 10 and 5.

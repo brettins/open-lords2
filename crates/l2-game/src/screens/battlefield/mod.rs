@@ -178,7 +178,7 @@ impl BattlefieldScreen {
 
     fn note_ground(&mut self, ctx: &Ctx) -> bool {
         let was = self.ground;
-        self.ground = ctx.game.battle.as_ref().map_or(l2_view::scene::Ground::Field, |b| b.ground());
+        self.ground = ground_of(ctx.game.battle.as_deref());
         was != self.ground
     }
 

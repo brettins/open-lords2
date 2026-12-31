@@ -95,6 +95,7 @@
 //! looking at this screen can tell at a glance which words are the game's.
 
 mod helpers;
+pub mod list;
 pub use helpers::*;
 mod screen;
 pub use screen::*;

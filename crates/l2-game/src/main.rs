@@ -84,6 +84,10 @@ struct App {
     /// [D] ours, #192.
     grab: l2_game::pointer_grab::Grab,
     frame_log: frame_log::FrameLog,
+    /// C410: the part of a wheel notch not yet scrolled.
+    wheel: f64,
+    /// [D] C410: Enter or Escape first pressed on the save list; its repeats are dropped.
+    once: Option<l2_game::input::Key>,
     /// [D] ours, #237: `None` shows the picture by `Machine::present`.
     card: Option<card::Card>,
     /// [D] ours, #223.
@@ -204,6 +208,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         live: None,
         remote: remote::Remote::from_env(),
         frame_log: frame_log::FrameLog::new(),
+        wheel: 0.0,
+        once: None,
         card: None,
         grab: Default::default(),
         repaint: Default::default(),

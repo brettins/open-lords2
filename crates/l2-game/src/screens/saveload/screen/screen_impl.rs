@@ -3,7 +3,7 @@ use l2_view::{text, Canvas};
 use crate::input::{Event, Key};
 use crate::saves;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::shell::{self, font, Pen};
+use crate::shell::{font, Face, Pen};
 
 impl Screen for SaveLoadScreen {
     fn id(&self) -> ScreenId {
@@ -19,6 +19,12 @@ impl Screen for SaveLoadScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        if self.working == 0 {
+            if let Some(answer) = self.list(ctx).map(|l| l.tick(ctx)) {
+                self.redraw = true;
+                return self.answered(answer, ctx);
+            }
+        }
         self.name.tick();
         for widget in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(ctx, widget);
@@ -32,7 +38,7 @@ impl Screen for SaveLoadScreen {
                 // SaveLoad_Tick 0x004AD9F0 :5767-5768: `else { DAT_00591548 = 0; }`. [V]
                 if core::mem::take(&mut self.latched) {
                     // [D] C239: our line stays until the name is edited, to be read.
-                    if !matches!(self.status, Status::Mismatch { .. }) {
+                    if !matches!(self.status, Status::Mismatch { .. }) && self.list.is_none() {
                         self.status = Status::Idle;
                     }
                     return Transition::Stay;
@@ -46,7 +52,7 @@ impl Screen for SaveLoadScreen {
     }
 
     fn take_clicks(&mut self) -> u8 {
-        self.press.take_clicks()
+        self.press.take_clicks() + self.list.as_mut().map_or(0, |l| l.take_clicks())
     }
 
     fn take_redraw(&mut self) -> bool {
@@ -60,6 +66,16 @@ impl Screen for SaveLoadScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        // [D] C410: SaveLoad_Cancel 0x00434308 answers during the wait [V]; the list takes no input then.
+        if self.working > 0 && ctx.game.prefs.save_list {
+            return Transition::Stay;
+        }
+        if let Some(answer) = self.list(ctx).map(|l| l.event(event, ctx)) {
+            if !matches!(event, Event::Pointer { .. } | Event::PointerLeft | Event::Release { .. }) {
+                self.status = Status::Idle;
+            }
+            return self.answered(answer, ctx);
+        }
         if self.edit(event, ctx) {
             return Transition::Stay;
         }
@@ -101,6 +117,9 @@ impl Screen for SaveLoadScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        if self.list(ctx).is_some() {
+            return self.draw_status(ctx, canvas);
+        }
         let a = &ctx.assets.shell;
         let pen = Pen::for_screen(ctx);
 
@@ -120,7 +139,11 @@ impl Screen for SaveLoadScreen {
 impl SaveLoadScreen {
     /// `SaveLoad_DrawStatus` 0x004149EC then `Widget_Draw(origin, g_saveLoadWidgets, 4)`:
     /// what both boxes share, at the box's origin (004b0000.c:7066-7067, :7125-7126). [V]
-    pub fn draw_status(&self, ctx: &Ctx, canvas: &mut Canvas) {
+    pub fn draw_status(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        let status = self.status.clone();
+        if let Some(list) = self.list(ctx) {
+            return list.draw(ctx, canvas, &status);
+        }
         let a = &ctx.assets.shell;
         let ink = &ctx.assets.ink;
         let pen = Pen {
@@ -141,13 +164,16 @@ impl SaveLoadScreen {
         // caret is `Edit_DrawCaret` (`0x0040ACCE`) now: it blinks, it sits at
 // the caret, and it changes shape with insert
         // mode.
-        pen.body(canvas, name_at.0, name_at.1, &self.name.text(), font::TEXT);
+        // [D] C411.
+        pen.body(canvas, name_at.0, name_at.1, &fit(&pen, Face::Body, &self.name.text(), NAME_ROOM), font::TEXT);
         let caret_colour = if a.body.is_some() { font::TEXT } else { pen.ink.text };
         self.name.draw_caret(canvas, name_at.0, name_at.1, caret_colour, &crate::text::FontMetrics::of(a));
 
         for i in 0..PAGE {
             let Some(entry) = self.entries.get(self.top + i) else { break };
             let r = self.row(i);
+            // [D] C411.
+            let name = fit(&pen, Face::Body, &entry.name, r.w);
             if self.selected == Some(self.top + i) {
                 // `g_spriteWidth = 6; g_spriteHeight = 0x10; FUN_004B414A(x - 2,
                 // y - 1, 0x3F)`, then the row's own text in colour 0x20.
@@ -158,10 +184,12 @@ impl SaveLoadScreen {
 // This module drew a
                 // six-pixel tick until the primitive was read. See
                 // [`crate::shell::FILL_CELL`].
-                canvas.fill_rect(r.x - 2, r.y - 1, HIGHLIGHT_W, ROW_H, OUTLINE);
-                pen.body(canvas, r.x, r.y, &entry.name, font::DISABLED);
+                // [D] C411: the bar grows with a name wider than it.
+                let bar = HIGHLIGHT_W.max(pen.body_width(&name) + 4);
+                canvas.fill_rect(r.x - 2, r.y - 1, bar, ROW_H, OUTLINE);
+                pen.body(canvas, r.x, r.y, &name, font::DISABLED);
             } else {
-                pen.body(canvas, r.x, r.y, &entry.name, font::TEXT);
+                pen.body(canvas, r.x, r.y, &name, font::TEXT);
             }
         }
 
@@ -192,16 +220,7 @@ impl SaveLoadScreen {
 
         for (i, w) in [CONFIRM, CANCEL, SCROLL_UP, SCROLL_DOWN].into_iter().enumerate() {
             let frame = w.2 + usize::from(self.press.is_pressed(i));
-            // `Widget_Draw` 0x0040CFD2: g_systemSheet, which the front end fills from System2.pl8. [V]
-            let drawn = if self.is_front_end() {
-                let f = a.sheet(FRONT_END_SYSTEM).and_then(|s| s.frame(frame));
-                f.map(|f| canvas.blit(&f, w.0 + dx, w.1 + dy)).is_some()
-            } else {
-                ctx.assets.chrome.as_ref().is_some_and(|c| c.draw_system(canvas, frame, w.0 + dx, w.1 + dy))
-            };
-            if !drawn {
-                shell::button_recess(canvas, w.0 + dx, w.1 + dy, w.3, w.3);
-            }
+            draw_widget(ctx, canvas, self.is_front_end(), widget_rect(w, self.shift), frame);
         }
 
         let where_ = match saves::dir() {
