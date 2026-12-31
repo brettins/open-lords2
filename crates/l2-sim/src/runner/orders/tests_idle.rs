@@ -156,6 +156,28 @@ fn a_modern_engine_that_was_struck_goes_on_after_the_fight() {
     assert!(r.fighters[man].target.0 > 20, "the ram itself is sent");
 }
 
+/// `[I]` ours, C384: when soldiers merged with a ram finish a fight, the ram stays at its gate. Ablation: `reform_gate = ` in `engage`.
+#[test]
+fn a_ram_with_no_point_to_go_on_to_stays_at_its_gate_after_a_fight() {
+    for (point, ram_after) in [(None, State::Battering), (Some((30, 20)), State::Idle)] {
+        let mut r = BattleRunner::deploy(blank_field(), &[(Troop::BatteringRams, 1), (Troop::Swordsmen, 1)], &[(Troop::Pikemen, 1)]);
+        let (ram, man) = (of(&r, Troop::BatteringRams), of(&r, Troop::Swordsmen));
+        place(&mut r, ram, 20, 20);
+        place(&mut r, man, 24, 20);
+        let unit = modern(&mut r, man);
+        let (ram_sim, man_sim) = (r.fighters[ram].sim, r.fighters[man].sim);
+        r.sim.figures[ram_sim].unit = unit as _;
+        r.sim.figures[ram_sim].owner_is_human = true;
+        r.sim.figures[ram_sim].state = State::Battering;
+        r.sim.figures[man_sim].state = State::Chasing;
+        r.modern.modes[unit].engaged = true;
+        r.modern.modes[unit].attack_move = point;
+        r.engage(unit);
+        assert!(!r.modern.modes[unit].engaged);
+        assert_eq!((state(&r, ram), state(&r, man)), (ram_after, State::Idle), "{point:?}");
+    }
+}
+
 /// `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1444`). Ablation: the `is_siege` test in `fire_tick`.
 #[test]
 fn an_idle_catapult_does_not_shoot() {

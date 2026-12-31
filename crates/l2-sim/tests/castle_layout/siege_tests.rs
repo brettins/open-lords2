@@ -33,7 +33,7 @@ fn the_structure_layer_fills_the_tables_the_ai_reads() {
         let sheet = s.get(level).unwrap();
         let f = castle::build(level, sheet);
         let t = castle::tables(sheet);
-        let ai = castle::ai_field(&f, level, &t, 0);
+        let ai = castle::ai_field(&f, level, &t, 0, false);
         assert!(ai.wall_slot[0][0] != (0, 0), "level {level}: no wall slots");
         assert!(ai.wall_slot[1][0] != (0, 0), "level {level}: no inner wall slots");
         assert!(ai.castle_ref != (0, 0), "level {level}: no reference cell");
@@ -210,7 +210,7 @@ fn every_shipped_castle_derives_its_muster_corner_from_the_staging_row() {
             let (x, y) = point;
             assert_eq!(want, u8::from(y < 0x3d) * if x < 0x28 { 1 } else { 2 });
             assert_eq!(castle::layout(&t.approach[3], lane), want, "level {level} lane {lane}");
-            let ai = castle::ai_field(&f, level, &t, lane);
+            let ai = castle::ai_field(&f, level, &t, lane, false);
             assert_eq!(ai.layout, want, "level {level} lane {lane}: the AI field");
         }
     }

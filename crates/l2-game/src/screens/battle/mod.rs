@@ -74,9 +74,7 @@
 //!   modelled and stopped being true when they were. The other name here is
 //!   the original's own — `L2.eng` group 99, the single string
 //!   `"The people."`, which it draws for an ownerless army. A county levy is
-//!   exactly that. **The original's test is `owner == 6`**, because 6 is the
-//!   peasant faction's owner byte; ours is `owner == 0`, because
-//!   `l2_kingdom::realm` numbers realms 1..=5 and reserves 0 for nobody.
+//!   exactly that: owner 6, `l2_kingdom::levy::OWNERLESS`.
 //!
 //! * **A victory sentence.** There isn't one. `L2.eng` group 81 carries *"are
 //!   victorious." / "have been defeated." / "have been crushed." / "have been
