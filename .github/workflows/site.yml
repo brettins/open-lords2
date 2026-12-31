@@ -1,7 +1,7 @@
 name: Website
 
-# site/ on GitHub Pages (site/README.md). The Release run is listened for because the bug
-# page names the latest numbered release.
+# site/ on GitHub Pages (site/README.md). The Release run is listened for because both
+# pages name the latest numbered release.
 on:
   push:
     branches: [main]

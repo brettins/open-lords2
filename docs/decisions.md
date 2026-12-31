@@ -14051,6 +14051,7 @@ Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each
 `site/` holds the home page and `bugs.html`; `tools/site/build.js` fills them in and `.github/workflows/site.yml` publishes them on each push to `main`. GitHub Pages was picked over Cloudflare Pages because it needs one repository setting and no second account.
 The switches, what Enhanced fixes and what network games always fix are read from `Quirk`, `PRESENTATION`, `FIXED`, `SCREEN_FIXED` and `fixed_online`, so a pull request that changes one changes the page. A bug with no switch has no plain wording in the source, so its line is in `site/bugs.json`; a `docs/bugs.md` entry with neither fails CI. Once a bug has a switch, its line there is no longer used and may stay.
 The same lists are read from the last `v*` tag, and a bug whose switch differs there is marked, because players download that one. A bug with no switch in either is not compared. If a tag's source has another shape, the build warns and leaves the marks out.
+The pictures are pixel art drawn by `tools/site/art/` during the build, so `*.png` stays ignored and the source of each picture is in the tree.
 B68 (a rule of the game), the three withdrawn entries and N2, N10 and N14 (second filings) are not listed.
 Tests: `tools/site/site.test.js`.
 

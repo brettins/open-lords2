@@ -49,7 +49,7 @@ test("a bug that differs in the last release is marked, and one that does not is
   assert.match(html(row, { switches: {} }, "v9"), /Changed since v9/);
 });
 
-// Ablation: `NOT_SERVED`, or the `replace` in `build`.
+// Ablation: `NOT_SERVED`, the `replace` in `build`, or a name in `ART`.
 test("the built pages have no placeholder, no missing file and no request to another site", () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "site-"));
   build(out, "https://example.org/x");
@@ -63,6 +63,8 @@ test("the built pages have no placeholder, no missing file and no request to ano
       assert.ok(fs.existsSync(path.join(out, file || "index.html")), `${f} links to ${url}`);
     }
   }
+  for (const f of ["style.css", "bugs.css"]) for (const [, url] of fs.readFileSync(path.join(out, f), "utf8").matchAll(/url\(([^)]+)\)/g))
+    assert.ok(fs.existsSync(path.join(out, url)), `${f} names ${url}`);
   assert.deepStrictEqual(["README.md", "bugs.json"].filter(f => fs.existsSync(path.join(out, f))), []);
   fs.rmSync(out, { recursive: true });
 });

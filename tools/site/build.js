@@ -1,17 +1,20 @@
 // node tools/site/build.js <output folder> [address]
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const { facts } = require("./facts.js"), { rows, html, inRelease, esc } = require("./bugs.js");
+const scene = require("./art/scene.js"), parts = require("./art/parts.js"), { title } = require("./art/title.js");
 
 // For a build by hand; site.yml passes the address the Pages setting holds.
 const ADDRESS = "https://brettins.github.io/open-lords2/";
 const ROOT = path.join(__dirname, "..", ".."), SITE = path.join(ROOT, "site");
+const ART = { castle: scene.draw, flag: scene.flag, ...parts, title: () => title("OPEN LORDS 2"), "bug-title": () => title("THE BUG LIST") };
 const NOT_SERVED = ["README.md", "bugs.json"];
 
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }).trim();
 const quietly = f => { try { return f(); } catch { return null; } };
 
+// A tag with a `-` is a prerelease (release.yml), which GitHub's releases/latest skips.
 function lastRelease() {
-  const tag = quietly(() => git("describe", "--tags", "--abbrev=0", "--match", "v*"));
+  const tag = quietly(() => git("describe", "--tags", "--abbrev=0", "--match", "v*", "--exclude", "*-*"));
   const then = tag && quietly(() => facts(p => git("show", `${tag}:${p}`)));
   if (tag && !then) console.warn(`warning: ${tag}'s source could not be read; the page will not say what differs from it`);
   return { tag, then };
@@ -31,6 +34,7 @@ function values(address) {
     address, count_all: count(() => true), count_switch: count(r => r.kind === "switch"), count_enhanced: count(r => r.enhanced),
     count_online: count(r => r.network === "always"), count_kept: count(r => r.kind === "kept"), count_never: count(r => r.kind === "never"),
     version: `This page is up to date as of ${date}. The next Nightly download matches it.${release}`,
+    release: tag || "on the download page",
     topics: topics.map(t => `<option>${esc(t)}</option>`).join(""),
     rows: list.map(r => html(r, then, tag)).join("\n"),
   };
@@ -39,6 +43,8 @@ function values(address) {
 function build(out, address = ADDRESS) {
   const v = values(address.replace(/\/*$/, "/"));
   fs.cpSync(SITE, out, { recursive: true, filter: f => !NOT_SERVED.includes(path.relative(SITE, f)) });
+  fs.mkdirSync(path.join(out, "art"), { recursive: true });
+  for (const [name, draw] of Object.entries(ART)) fs.writeFileSync(path.join(out, "art", `${name}.png`), draw().png());
   for (const f of fs.readdirSync(out).filter(f => /\.(html|xml)$/.test(f))) {
     const text = fs.readFileSync(path.join(out, f), "utf8").replace(/\{\{(\w+)\}\}/g, (_, k) => {
       if (v[k] === undefined) throw new Error(`site/${f}: {{${k}}} is not a value tools/site/build.js knows`);

@@ -1,0 +1,23 @@
+// One palette for every picture, dark to light in each ramp.
+module.exports = {
+  sky: ["#35548a", "#5079a6", "#7ba3bd", "#abc6c0", "#dfd9ae", "#f6cf8c", "#f4b173"],
+  cloud: ["#a9a9b4", "#d2c4b4", "#f1dcb6", "#fff3d6"],
+  peak: ["#4d638f", "#6079a0", "#7f97b1", "#a9b8bd"],
+  snow: ["#7f97b1", "#a9b8bd", "#dfe4dc", "#fbf6e6"],
+  far: ["#4b7a78", "#5f9080", "#7ba888", "#9fc192"],
+  mid: ["#2f6138", "#417a3e", "#5a9446", "#7cad50", "#a6c661"],
+  near: ["#16301f", "#1f4029", "#2b5532", "#3d6e3a", "#578a42"],
+  leaf: ["#152e22", "#214a2b", "#336836", "#518a3f", "#82ad4d"],
+  pine: ["#12282a", "#1c4038", "#2a5b46", "#468055"],
+  stone: ["#3b3540", "#5b5157", "#80726a", "#a89780", "#cdbb95", "#eedfb8", "#fff6da"],
+  slate: ["#1f2747", "#303f6c", "#486093", "#6d8ab4", "#a3bbcf"],
+  wood: ["#2a1b18", "#4a3021", "#70492b", "#99693a"],
+  wheat: ["#96692a", "#c08e35", "#e0b548", "#f7da78"],
+  soil: ["#4f3526", "#6e4a30", "#8d6440", "#ab8052"],
+  road: ["#8f7449", "#b89a63", "#d8bd84", "#efdba6"],
+  water: ["#22456b", "#2f6288", "#4a88a4", "#86bcc0", "#d6ecd6"],
+  plaster: ["#a08d72", "#cfbc98", "#efe2c2"],
+  tile: ["#5b2a24", "#8a4530", "#b56a42", "#d6935c"],
+  steel: ["#66748a", "#a3b0ba", "#e4ebe6"],
+  ink: "#1b1820", skin: "#e0ac7c", gold: "#f5cb52", blue: "#3b62ad", cream: "#fbf0d0",
+};

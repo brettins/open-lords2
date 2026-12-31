@@ -42,7 +42,7 @@ function inRelease(row, release) {
 
 function html(row, release, tag) {
   const never = row.kind === "never", old = inRelease(row, release);
-  const cell = (label, word) => `<span class="s${/fixed/i.test(word) ? " f" : never ? " x" : ""}"><span class="lab">${label}: </span>${esc(word)}</span>`;
+  const cell = (label, word) => `<span class="s${never || word === NETWORK.none ? " x" : /fixed/i.test(word) ? " f" : word === "Kept" ? " k" : ""}"><span class="lab">${label}: </span>${esc(word)}</span>`;
   const [classic, enhanced, network] = never ? Array(3).fill("Never in our game") : ["Kept", enhancedWord(row), networkWord(row.kind === "switch" && row)];
   return `<details id="${row.id}" data-kind="${row.kind}" data-topic="${esc(row.topic)}"${row.enhanced ? " data-enhanced" : ""}${row.network === "always" ? " data-online" : ""}>`
     + `<summary><span class="id">${row.id}</span><span class="t">${esc(row.title)}${old ? ` <mark>Changed since ${tag}</mark>` : ""}</span>${cell("Classic", classic)}${cell("Enhanced", enhanced)}${cell("Network game", network)}</summary>`

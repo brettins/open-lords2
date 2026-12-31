@@ -1,0 +1,105 @@
+// Each letter is one pixel.
+const P = require("./palette.js");
+const key = { k: P.ink, s: P.steel[1], S: P.steel[2], d: P.steel[0], f: P.skin, b: P.blue, B: P.slate[1], y: P.gold, w: P.wood[3], c: P.cream, g: P.stone[3], n: P.wood[2], N: P.wood[0], e: P.leaf[3], E: P.leaf[1], t: P.tile[2] };
+
+const pikeman = [
+  "........S",
+  "........s",
+  "........w",
+  "..kkk...w",
+  ".kSssk..w",
+  ".kssdk..w",
+  ".kffk...w",
+  "kbbbbk..w",
+  "kbybbkkfw",
+  "kbybbffkw",
+  "kbybBk..w",
+  ".kbBBk..w",
+  ".knknk..w",
+  ".kn.nk..w",
+  ".kk.kk..w",
+];
+const pikemanStep = [...pikeman.slice(0, 12), ".knnnk..w", "knk.nk..w", "kk..kk..w"];
+const archer = [
+  "..kkk....",
+  ".kEEEk.w.",
+  ".kEffk..w",
+  "..kffk..w",
+  ".keeek..w",
+  "keeeekkfw",
+  "keeeeffkw",
+  "kEeeek..w",
+  ".kEEEk.w.",
+  ".knknk...",
+  ".kn.nk...",
+  ".kk.kk...",
+];
+const knight = [
+  "......kkk...........S",
+  ".....kSssk.........S.",
+  ".....ksddk........w..",
+  ".....kssk........w...",
+  "....kbbbbk..kk..w....",
+  "...kbybbbbkkcck......",
+  "...kbybbsssfcccck....",
+  ".k.kbbbbbk.kccckck...",
+  "kckkBybybykkcck.kk...",
+  "kcccbybybybccck......",
+  "kccBbybybybbcck......",
+  ".kcBBbybybBBck.......",
+  ".kck.kkkkkkckk.......",
+  ".kck.kck.kckkck......",
+  ".kk..kck.kck.kk......",
+  ".....kk...kk.........",
+];
+const cow = [
+  "............k.k.",
+  "...kkkkkkkkkcck.",
+  "..kcccnncccccfck",
+  ".kkcnnnnccccckk.",
+  "k.kcnnncccnck...",
+  "k.kccccccnnck...",
+  "..kckkkkkkck....",
+  "..kck....kck....",
+  "..kk......kk....",
+];
+const sheep = [
+  "..kkkkk...",
+  ".kcccccckk",
+  "kcccccckNk",
+  "kccgccgkk.",
+  ".kkgggkk..",
+  "..kk.kk...",
+];
+const farmer = [
+  "..ccc....",
+  ".ccccc...",
+  "..ffk..d.",
+  "..ff..dd.",
+  ".ttttfw..",
+  "fttttw...",
+  ".tttw....",
+  ".nnw.....",
+  ".n.n.....",
+  ".k.k.....",
+];
+const beetle = [
+  "........................k......k..",
+  ".........................k....k...",
+  ".........kkkkkkkkkk.......k..k....",
+  "......kkkBbbbbbbbBBkkk....kkkkk...",
+  "....kkbbbbssbbbkbbbbbBkkkkdkkkdk..",
+  "...kbbbsssbbbbbkbbbbbbBkdddkykdkk.",
+  "..kbbbsbbbbbbbbkbbbbbbbBkdddkkddk.",
+  ".kbbbbbbbbbbbbbkbbbbbbbbkddddddkkk",
+  ".kBbbbbbbbbbbbbkbbbbbbbBkkddddk.kk",
+  "kBBbbbbbbbbbbbbkbbbbbbBBkkkkkk.kk.",
+  "kBBBBbbbbbbbbbbkbbbbBBBBkddk......",
+  ".kBBBBBBBBBBBBBkBBBBBBBkddkk......",
+  "..kkkkkkkkkkkkkkkkkkkkkkkk.kk.....",
+  "...kk...kk......kk....kk....kk....",
+  "..kk...kk.......kk.....kk....k....",
+  ".kk....k.........kk.....k....kk...",
+  "kk....kk..........kk....kk....k...",
+];
+module.exports = { key, pikeman, pikemanStep, archer, knight, cow, sheep, farmer, beetle };
