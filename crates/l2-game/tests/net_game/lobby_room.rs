@@ -26,11 +26,11 @@ fn typed(screen: &mut LobbyScreen, game: &mut Game, assets: &Assets, s: &str) {
     }
 }
 
-fn player(slot: u8, name: &str, is_host: bool, ready: bool) -> Player {
+pub fn player(slot: u8, name: &str, is_host: bool, ready: bool) -> Player {
     Player { slot: PlayerSlot::new(slot), name: name.into(), ready, is_host, shield: slot + 1, realm: 0 }
 }
 
-fn room(hosting: bool, me: u8, players: Vec<Player>) -> Game {
+pub fn room(hosting: bool, me: u8, players: Vec<Player>) -> Game {
     let mut game = Game::new(1);
     game.net = Link {
         phase: Phase::Lobby,

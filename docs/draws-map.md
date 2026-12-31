@@ -36,7 +36,7 @@ One is missing:
 | everything else | 56 | 55 | 1 | — |
 
 The chat banner (§5.6) is drawn since C386 (`net/chat/draw.rs`).
-The wait glyph and the heartbeat are drawn since 2026-09-23 (`net/status.rs`). The one is `FUN_00405602`'s zoom-1
+The wait glyph and the heartbeat are drawn since 2026-09-23 (`net/status.rs`). The missing one is `FUN_00405602`'s zoom-1
 fill, unreachable (§2 note ¹).
 
 **2026-09-23 re-read.** 71 → 92: thirteen were built and never credited (`Sprite_TopIt`'s
@@ -517,7 +517,7 @@ frame function, which is `docs/draws.md` §3's first hiding place.
 | what | function | draws |
 |---|---|---|
 | **the turn timer** | `FUN_0041A639` | `Misc_cty` frame `0x60` at **(404, 430)** plus the seconds left, `' '` + digits + `" "`, **centred** in 50 pixels from (424, 442), when `g_battlePhase == 0 && 0 < DAT_005440C8 && (DAT_0055403C < 1 \|\| aiStep == 999) && 0 < g_optTimeLimit && DAT_004D2E80[g_screenId] == 0` — **reproduced**, `crate::turn_clock` |
-| **the multiplayer chat banner** | `FUN_00420316` | a black 480 × 32 plate at (0, 24) and two lines, flat, centred, in the two realms' own colours, on a countdown that ends by forcing a full map redraw — **reproduced** (C386, `net/chat/draw.rs`), with the sender's name and white text |
+| **the multiplayer chat banner** | `FUN_00420316` | a black 480 × 32 plate at (0, 24) and two lines, flat, centred, in the two realms' own colours, on a countdown that ends by forcing a full map redraw — **reproduced** (C386, `net/chat/draw.rs`); `[D]` the sender's name and shield colour, white text from the left |
 | **the network-wait glyph** | `FUN_0042476B(10, 0x1E)` | `Panels.pl8` frame **`0x105`** — the file's one 48 × 48 glyph — at (10, 30) while a peer is behind, for at most 1,600 ms, outside a battle — **reproduced** as our stall indicator, `net/status.rs` `wait_glyph`; in a battle, where it draws nothing, our wait box stays, and the 1,600 ms cap is not ours (the glyph lasts the stall) |
 | **the heartbeat** | `FUN_0041A844` | a 8 × 3 filled bar at (2, 476) and a 10 × 5 outline at (1, 475), recoloured every twelve frames: `0xFA` when Gtime (`DAT_0057C998`) moved, else `0xF9`, rim `0x3F`; multiplayer-only — **reproduced**, `net/status.rs` `Beat`, Gtime read as the lockstep tick [I] |
 

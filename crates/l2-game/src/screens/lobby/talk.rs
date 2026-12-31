@@ -12,7 +12,8 @@ use crate::text::{Metrics, TextField};
 
 /// `Ui_DrawBoxStyle1` (`0x004093E0`) cells: x 16..624, y 384..480, under `draw::LOBBY_WINDOW`.
 pub const WINDOW: (i32, i32, i32, i32) = (0x10, 0x180, 0x26, 6);
-/// `[D]` the original shows 8 on page 8 and 2 on page 11.
+/// `[D]` the original shows 8 on page 8 and 2 on page 11, and its fields take 0x28 characters in 0x118 pixels
+/// and 0x2C in 400 (00430000.c:804-919). [V] Ours is `chat::field`.
 pub const SHOWN: usize = 3;
 const X: i32 = WINDOW.0 + 0x0C;
 const W: i32 = WINDOW.2 * 16 - 0x18;
@@ -48,7 +49,7 @@ impl Talking {
 
     // arm: 0x004BA9C8/mp-custom-name key
     // arm: 0x004BA9C8/mp-skirmish-name key
-    /// Any letter brings the caret back. `[D]` `FUN_00401246` (`0x00401246`) lower-cases the original's; ours
+    /// Any printable character brings the caret back. `[D]` `FUN_00401246` (`0x00401246`) lower-cases the original's; ours
     /// keeps what was typed, as its own line in a game does.
     pub(super) fn type_event(&mut self, event: Event, m: &dyn Metrics) {
         self.focused |= matches!(event, Event::Text(c) if c >= ' ');

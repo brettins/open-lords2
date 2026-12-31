@@ -238,6 +238,10 @@ pub fn lobby(
     let link = &mut game.net;
     let mut joined_now = false;
     for request in std::mem::take(&mut link.requests) {
+        // C386: a room's lines stay in it.
+        if matches!(request, Request::Host { .. } | Request::Join { .. } | Request::Leave) {
+            link.chat = Default::default();
+        }
         let result = match (request, driver.as_mut(), link.identity.clone()) {
             (Request::Host { addr }, None, Some(id)) => {
                 // `[I]` the host's seed, drawn as `new_game_seed` draws one.

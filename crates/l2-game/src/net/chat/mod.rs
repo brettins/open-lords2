@@ -23,7 +23,7 @@ pub const MAX_PIXELS: i32 = 0x1D6;
 /// `DAT_0055CD80` wraps after 7: the ring of the setup pages' chat, `NetCmd_WriteChatLine` (`0x00441D2A`). [V]
 pub const RING: usize = 8;
 /// `Chat_Toggle` and `NetCmd_ReadChatLine` refuse `0x0A`, `0x0D` and `0x17`; `0x2E` and `0x2F` close the line every
-/// frame (004b0000.c:7113). [V] `[D]` ours holds a line that comes under one of them until it is gone.
+/// frame (004b0000.c:7113). [V] `[D]` ours hides the plate on all five and holds its clock until that screen is gone.
 pub const HUSHED: [u8; 5] = [0x0A, 0x0D, 0x17, 0x2E, 0x2F];
 
 /// A line as it is shown: who, their shield, what.
@@ -60,16 +60,15 @@ impl Talk {
         self.left > 0
     }
 
-    /// `Chat_Close` (`0x004360F2`). [V]
+    /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears both lines too: the original's come
+    /// back with the next plate.
     pub fn close(&mut self) {
         (self.typing, self.heard, self.left) = (None, None, 0);
     }
 
-    /// `[D]` a blank line is not sent; `Chat_Toggle` (`0x0043600C`) sends 0x41 zero bytes.
+    /// `[D]` a blank line is not sent; `Chat_Toggle` (`0x0043600C`) sends its seed, `0x004D5790`, one space.
     pub fn send(&mut self, text: &str) {
-        if !text.trim().is_empty() {
-            self.say.push(text.trim_end().to_string());
-        }
+        self.say.extend(Chat::trimmed(text).map(str::to_string));
     }
 
     // arm: 0x0043600C/chat-toggle key
@@ -105,6 +104,12 @@ impl Talk {
                 f.event(event, m);
                 true
             }),
+            // WM_CHAR 8 puts the life back too (004b0000.c:2075). [I]
+            Event::KeyDown(Key::Backspace) => self.typing.as_mut().is_some_and(|f| {
+                self.left = TYPING_LIFE;
+                f.event(event, m)
+            }),
+            // `[D]` a digit is typed; the original's also recalls a battle group (`Battle_RecallGroup`).
             // The field leaves Escape alone: it is `Menu_Quit` (`0x004B29BE` case 0x1b), over a chat line too. [V]
             Event::KeyDown(_) => self.typing.as_mut().is_some_and(|f| f.event(event, m)),
             _ => false,

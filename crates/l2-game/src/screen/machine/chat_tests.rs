@@ -87,6 +87,43 @@ fn a_box_over_the_map_takes_the_keys_and_escape_still_opens_the_leave_box() {
     assert_eq!(d.typing().as_deref(), Some("Wait"), "the box has the keyboard");
 }
 
+/// Ablation: `modes` in `chat_has_keys`.
+#[test]
+fn enter_opens_no_line_while_an_army_is_picked_up() {
+    let mut d = Desk::new(ScreenId::Campaign);
+    let army = l2_kingdom::unit::Unit::new(l2_kingdom::UnitKind::Army, 1, 10, 10);
+    d.game.begin_move_order = d.game.kingdom.campaign.units.spawn(army);
+    d.m.update(&mut Ctx { game: &mut d.game, assets: &d.assets });
+    assert_eq!(d.m.top_mode(), Some(0x10));
+    d.send(ENTER);
+    assert_eq!(d.typing(), None, "g_screenId is 0x10");
+}
+
+/// The waiting box opens in mid-line and its first choice leaves the game or gives a realm away.
+/// Ablations: `NetWait` and `NetHalt` in `chat_has_keys`; `typing.is_none()` in `chat_frame`.
+#[test]
+fn a_box_that_opens_by_itself_does_not_take_the_enter_of_a_line_being_typed() {
+    for over in [ScreenId::NetWait, ScreenId::NetHalt] {
+        let mut d = Desk::new(ScreenId::Campaign);
+        d.send(ENTER);
+        d.text("Wai");
+        if over == ScreenId::NetWait {
+            d.game.net.waiting = vec!["Matilda".into()];
+        } else {
+            d.game.net.halted = Some("Matilda left.".into());
+        }
+        [1, 2].iter().for_each(|&r| d.game.kingdom.realms[r].in_play = true);
+        d.m.keep_halt_on_top(&d.game);
+        d.m.chat_frame(&mut d.game);
+        assert_eq!(d.m.top_id(), Some(over));
+        d.text("t");
+        d.send(ENTER);
+        assert_eq!((d.game.net.chat.say.clone(), d.typing()), (vec!["Wait".to_string()], None), "{over:?}");
+        assert!(d.game.net.requests.is_empty() && d.game.leaving.is_none() && d.game.net.after_halt.is_none());
+        assert_eq!(d.m.top_id(), Some(over), "still there to answer");
+    }
+}
+
 /// Ablation: the `Key::End` arm in `chat_event`.
 #[test]
 fn end_closes_the_plate_under_a_box_too() {

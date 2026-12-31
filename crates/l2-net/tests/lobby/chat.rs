@@ -25,7 +25,17 @@ fn the_host_passes_a_joiners_line_to_the_others_under_the_joiners_own_seat() {
     assert_eq!(t.client_mut(1).receive(PeerId(0), out.message), Ok(LobbyEvent::Said(said)));
 }
 
-/// Ablation: `ok_or(LobbyError::Unknown(peer))?` as slot 0.
+/// Ablation: `tell_seats` in `say` as one broadcast.
+#[test]
+fn the_hosts_line_goes_to_the_seated_only() {
+    let mut t = table();
+    let said = t.host.say("Hello").expect("the host has a seat");
+    let out: Vec<_> = std::iter::from_fn(|| t.host.next_outgoing()).map(|o| (o.to, o.message)).collect();
+    assert_eq!(out, [1, 2].map(|p| (Some(PeerId(p)), Message::Chat(said.clone()))));
+    assert_eq!(t.host.say("  "), None);
+}
+
+/// Ablation: `ok_or(LobbyError::Unknown(peer))` in `slot_of` as slot 0.
 #[test]
 fn a_connection_with_no_seat_says_nothing() {
     let mut t = table();

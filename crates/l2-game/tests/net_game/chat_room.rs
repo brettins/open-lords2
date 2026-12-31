@@ -1,37 +1,21 @@
 //! C386: the room's chat field and window, driven through `Screen::handle`.
 
 use crate::seats::assets;
+use crate::lobby_room::{player, room};
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key};
-use l2_game::net::{chat, Link, Phase, Request};
+use l2_game::net::{chat, Request};
 use l2_game::screen::{Ctx, Screen};
 use l2_game::screens::lobby::{LobbyScreen, CHAT_SHOWN, CHAT_WINDOW};
 use l2_game::shell::{Face, Pen};
 use l2_game::Game;
-use l2_net::{Player, PlayerSlot, Roster};
 
-/// As `wait_box::LONG`: the name field's longest.
-pub const LONG: &str = "Maximilian Woods";
+pub const LONG: &str = crate::wait_box::LONG[0];
 /// Within a letter or two of the 470 pixels the field takes.
 pub const LONGEST: &str = "Please send me grain, iron and stone before winter comes";
 
 fn joiner() -> Game {
-    let player = |slot: u8, name: &str| Player {
-        slot: PlayerSlot::new(slot),
-        name: name.into(),
-        ready: slot == 0,
-        is_host: slot == 0,
-        shield: slot + 1,
-        realm: 0,
-    };
-    let mut game = Game::new(1);
-    game.net = Link {
-        phase: Phase::Lobby,
-        me: Some(PlayerSlot::new(1)),
-        roster: Roster { players: vec![player(0, "Richard"), player(1, "Matilda")], ..Roster::default() },
-        ..Link::default()
-    };
-    game
+    room(false, 1, vec![player(0, "Richard", true, true), player(1, "Matilda", false, false)])
 }
 
 fn send(s: &mut LobbyScreen, game: &mut Game, assets: &Assets, events: &[Event]) {
@@ -72,7 +56,6 @@ fn a_joiner_the_host_has_not_seated_has_no_field() {
     assert!(game.net.chat.say.is_empty() && !s.talking(&game.net));
 }
 
-/// The longest line under the longest name, eight times over, stays in the window.
 /// Ablations: `last` as all of `said`; `last[whole..]` as `last`; the `width` cut in `chat::rows`.
 #[test]
 fn the_longest_lines_stay_inside_the_chat_window() {
@@ -115,4 +98,26 @@ fn a_word_wider_than_a_row_is_shown_whole() {
     assert_eq!(rows.iter().map(|r| r.text.matches('W').count()).sum::<usize>(), 65, "{rows:?}");
     assert!(rows.iter().all(|r| pen.body_width(&r.text) <= 300), "{rows:?}");
     assert_eq!(rows.iter().filter(|r| r.shield.is_some()).count(), 1, "the colour on the first row only");
+}
+
+/// A peer's line of any glyph, and one whose spaces and last word fill a row together, take a few rows and
+/// lose nothing. Ablation: `format!(" {c}")` in `chat::rows` as `c.to_string()` (99 empty rows).
+#[test]
+fn no_line_a_peer_can_send_runs_down_the_map() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let ctx = Ctx { game: &mut Game::new(1), assets: &assets };
+    let pen = Pen::for_screen(&ctx);
+    for face in [Face::Body, Face::Small] {
+        for c in ('!'..='\u{ff}').filter(|c| !c.is_whitespace()) {
+            for (text, n) in [(c.to_string().repeat(64), 64), (format!("x{}{}", " ".repeat(30), c.to_string().repeat(33)), 33)] {
+                for width in [464, 584] {
+                    let line = chat::Line { name: "\u{1}".into(), shield: 1, text: text.clone() };
+                    let rows = chat::rows(&pen, face, &line, width);
+                    let shown = rows.iter().map(|r| r.text.matches(c).count()).sum::<usize>();
+                    let own = [':', 'x'].iter().filter(|&&o| o == c && (o == ':' || n == 33)).count();
+                    assert!(rows.len() <= 5 && shown == n + own, "{c:?} {width}: {shown} in {} rows", rows.len());
+                }
+            }
+        }
+    }
 }

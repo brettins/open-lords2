@@ -15,7 +15,7 @@ fn line(name: &str, shield: u8, text: &str) -> Line {
 fn room_until(seats: &mut [Seat], assets: &Assets, what: &str, done: impl Fn(&[Seat]) -> bool) {
     let t0 = Instant::now();
     while !done(seats) {
-        assert!(t0.elapsed() < Duration::from_secs(20), "never: {what}");
+        assert!(t0.elapsed() < kit::PATIENCE, "never: {what}");
         seats.iter_mut().for_each(|s| s.pump(assets));
         std::thread::sleep(Duration::from_millis(1));
     }
@@ -43,6 +43,21 @@ fn the_room_shows_every_seat_every_line_and_the_game_starts_with_none() {
         kit::start(&mut seats, &assets, 3);
         assert!(seats.iter().all(|s| s.game.net.chat.log.is_empty()), "NetCmd_ReadStartGame clears it");
     });
+}
+
+/// Ablation: `link.chat = Default::default()` in `link::lobby`.
+#[test]
+fn a_rooms_lines_do_not_follow_a_player_out_of_it() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let _scope = kit::scope("chat-leave");
+    let (host, port) = kit::host(&assets);
+    let mut seats = vec![host, Seat::joiner("Matilda", 1, port)];
+    room_until(&mut seats, &assets, "two seats", |s| s[1].game.net.me.is_some());
+    seats[1].game.net.chat.send("Hello");
+    room_until(&mut seats, &assets, "her line", |s| s.iter().all(|s| s.game.net.chat.log.len() == 1));
+    seats[1].game.net.requests.push(l2_game::net::Request::Leave);
+    seats[1].pump(&assets);
+    assert!(seats[1].game.net.chat.log.is_empty());
 }
 
 /// Ablations: `self.say(game)` in `Live::pump`; `send_but` in `pass_on` (John hears nothing);

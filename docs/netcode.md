@@ -1562,10 +1562,10 @@ one frame (`MAX_FRAME` is 1 MiB). `PROTOCOL_VERSION` 5.
 `Message::Chat` (protocol 15) carries one line: the sender's seat and 1 to 64 characters. A joiner
 sends its line to the host; the host puts the connection's own seat on it, whatever the message
 says, and passes it to the others, in the room and in a game alike. A blank line, a longer one or
-one with a control character is refused on decode, as any malformed message is. A line is
+one with a control character is refused on decode. A line is
 presentation: it is in no tick packet, no digest, no save and no recorded game, and it waits for
-nobody, so it arrives while the game is held for a silent player. The original sent it the same
-way, beside its game commands (network command 6, `NetCmd_WriteChatLine` `0x00441D2A`) `[V]`.
+nobody, so it arrives while the game is held for a silent player. In the original it is network
+command 6, beside the game commands (`NetCmd_WriteChatLine` `0x00441D2A`) `[V]`.
 
 ### Recorded games (net-replay-hardening)
 

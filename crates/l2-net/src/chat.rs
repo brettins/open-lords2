@@ -1,5 +1,5 @@
 //! `[D]` C386: a line one player types to the others. Command 6 (`NetCmd_WriteChatLine`, `0x00441D2A`) carries the
-//! sender's realm and 0x41 bytes; ours carries the seat. No tick, no digest: nothing simulated reads it.
+//! sender's realm and 0x41 bytes `[V]`; ours carries the seat. No tick, no digest: nothing simulated reads it.
 
 use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::PlayerSlot;
@@ -14,12 +14,19 @@ pub struct Chat {
     pub text: String,
 }
 
-/// `[D]` #28: a line the field could have made.
+/// `[D]` #28: no blank line, none longer than the field takes, no control character. The font drops what it
+/// has no glyph for.
 fn typed(text: &str) -> bool {
-    !text.trim().is_empty() && text.chars().count() <= MAX_CHAT && !text.chars().any(|c| (c as u32) < 0x20)
+    text.chars().any(|c| c != ' ') && text.chars().count() <= MAX_CHAT && !text.chars().any(|c| (c as u32) < 0x20)
 }
 
 impl Chat {
+    /// `text` without the spaces after it, if [`Chat::new`] takes it.
+    pub fn trimmed(text: &str) -> Option<&str> {
+        let text = text.trim_end_matches(' ');
+        typed(text).then_some(text)
+    }
+
     pub fn new(from: PlayerSlot, text: &str) -> Option<Chat> {
         typed(text).then(|| Chat { from, text: text.to_string() })
     }

@@ -208,7 +208,7 @@ pub enum Message {
     /// C342: a joiner whose game is over keeps its connection for the room, and says so until
     /// it is seated; the host answers the same while the others play on.
     Finished,
-    /// C386: the host passes a joiner's on to the others.
+    /// C386: the host passes a joiner's line on to the others.
     Chat(crate::chat::Chat),
 }
 

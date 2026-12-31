@@ -9,7 +9,7 @@ use l2_view::Canvas;
 /// (0, 24), the map's whole width; the two lines at y 0x19 and 0x29. [V]
 pub const PLATE_Y: i32 = 0x18;
 pub const ROW: i32 = 0x10;
-/// `[D]` white on the black plate; the original's is `penHighlight`, each realm's own colour.
+/// `[D]` white and from the left; the original's are centred (`FUN_004025D7`) in `penHighlight`, the realm's own.
 const PLATE_INK: u8 = font::DISABLED;
 const TEXT_DOWN: i32 = 1;
 const SWATCH: i32 = 10;
@@ -24,24 +24,26 @@ pub struct Row {
 }
 
 /// `[D]` the sender's name before the line, as `Net_PostChat` (`0x004B79E3`)'s `"%s: %s"`: `Chat_Frame`
-/// tells the players apart by the text's colour alone. Wrapped to `width`; a word too wide for a row is cut.
+/// tells the players apart by the text's colour alone. Wrapped to `width`; a word too wide for a row is cut, and
+/// a run of spaces is one: `message::break_lines` stops for good at spaces and a word that fill a row together.
 pub fn rows(pen: &Pen, face: Face, line: &Line, width: i32) -> Vec<Row> {
     let width = width - SWATCH - GAP;
-    // `FUN_0040328E` (`0x0040328E`)'s wrap prints nothing of a word wider than the row. [V]
-    let mut text = String::new();
-    let mut word = String::new();
-    for c in format!("{}: {}", line.name, line.text).chars() {
-        word.push(c);
-        if c == ' ' {
-            word.clear();
-        } else if pen.width_in(face, &word) >= width {
-            text.push(' ');
-            word = c.to_string();
+    let mut words: Vec<String> = Vec::new();
+    for word in format!("{}: {}", line.name, line.text).split(' ').filter(|w| !w.is_empty()) {
+        let mut piece = String::from(" ");
+        for c in word.chars() {
+            piece.push(c);
+            if pen.width_in(face, &piece) >= width {
+                piece.pop();
+                words.push(std::mem::replace(&mut piece, format!(" {c}")));
+            }
         }
-        text.push(c);
+        words.push(piece);
     }
+    let text = words.concat();
+    let text = text.trim_start();
     let first = |i| (i == 0).then_some(line.shield);
-    pen.wrap_in(face, &text, width).into_iter().enumerate().map(|(i, text)| Row { shield: first(i), text }).collect()
+    pen.wrap_in(face, text, width).into_iter().enumerate().map(|(i, text)| Row { shield: first(i), text }).collect()
 }
 
 pub fn draw_row(canvas: &mut Canvas, pen: &Pen, face: Face, row: &Row, (x, y): (i32, i32), ink: u8) {
