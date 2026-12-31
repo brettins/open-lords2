@@ -1,0 +1,10 @@
+{ "reviewed": "1fa4a602bc4793198dfa6b6b2da9ef5a09f7cc46",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-view/src/scene/render.rs", "line": 413,
+      "address": "0x004BC78E", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/skirmish_field.rs", "line": 81,
+      "address": "0x0042051C", "verdict": "match",
+      "note": "" }
+  ] }

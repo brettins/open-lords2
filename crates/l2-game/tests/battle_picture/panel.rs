@@ -111,7 +111,7 @@ fn staged_with_shields(
 /// `0x0C` and `0x11` of the asset table at `0x004DA550` — and `FUN_004BC51A`
 /// draws
 /// `g_realms[owner].shieldIndex` of `t2_spri` over a cell holding a man. It
-/// draws **no viewport rectangle**, and this compares every pixel of the panel,
+/// also outlines the view, which ours does not (C192). This compares every pixel of the panel,
 #[test]
 fn the_overview_panel_is_t2_bat1_under_t2_spri_with_no_rectangle_on_it() {
     let Some((assets, platform)) = install() else {
@@ -127,7 +127,7 @@ fn the_overview_panel_is_t2_bat1_under_t2_spri_with_no_rectangle_on_it() {
     assert_eq!(
         u16::from_le_bytes([spri[2], spri[3]]),
         7,
-        "t2_spri is the erase tile and six colours"
+        "t2_spri is the chequer and six colours"
     );
 
     let (mut g, mut m) = staged_with_shields(
@@ -135,7 +135,7 @@ fn the_overview_panel_is_t2_bat1_under_t2_spri_with_no_rectangle_on_it() {
         &[(Troop::Swordsmen, 3), (Troop::Archers, 3)],
         &[(Troop::Macemen, 3)],
     );
-    // A man in column 0 shows his colour there. Ablation: `colour == 0` beside `x == 0`.
+    // A man in column 0 shows his colour there. Ablation: `colour == 0` beside `x == 0`; `frame(0)`.
     let man = human_figure(&g);
     let f = &mut g.battle.as_mut().unwrap().runner.fighters[man];
     f.x = 0;

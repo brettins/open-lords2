@@ -205,7 +205,7 @@ impl BattlefieldScreen {
             sheets,
             self.overview.row,
             rows,
-            true,
+            true, // `g_appPhase` 3, 0x0043D63A
         );
         self.overview.full = false;
         true

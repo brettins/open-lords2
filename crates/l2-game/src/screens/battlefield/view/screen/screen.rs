@@ -418,7 +418,7 @@ impl Screen for BattlefieldScreen {
         }
 
         draw_overview(canvas, &self.overview, live, ink, have_sheets);
-        // [D] ours, C307: `Overview_DrawRows` 0x004BC51A draws no outline. `BAND_INK` is white in
+        // [D] ours, C307: `Overview_DrawRows` 0x004BC51A draws a chequer instead (C192). `BAND_INK` is white in
         // t32_bat1.256 and t32_stn1.256, the drag band's own index.
         if ctx.game.prefs.minimap_view_on() {
             crate::widget::frame(canvas, battlefield::view_box(cam), BAND_INK);

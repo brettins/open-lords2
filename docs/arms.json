@@ -4095,7 +4095,7 @@
       "screen": "0x29",
       "gesture": "hover",
       "what": "With 'Minimap box, drag' on: a left press on the overview that looks (not one that orders) is held, and while the button is down the view follows the pointer, the outline's middle under it, stopped at the field's edges, on or off the panel, until the release. The release, a right click meanwhile and the frame's edges do nothing. No command is sent. The same switch draws a one-pixel outline in index 0x20 round the cells in view.",
-      "why": "C307, issue #169. BattleMap_Click 0x00432443 runs from Screen_FrameInput's epilogue on g_mouseLeftPressed or g_mouseRightPressed (00420000.c:7702), one jump a press, and Overview_DrawRows 0x004BC51A draws no outline (C192) [V]. The maintainer asked for both.",
+      "why": "C307, issue #169. BattleMap_Click 0x00432443 runs from Screen_FrameInput's epilogue on g_mouseLeftPressed or g_mouseRightPressed (00420000.c:7702), one jump a press, and Overview_DrawRows 0x004BC51A outlines the view in chequer, not a line (C192) [V]. The maintainer asked for both.",
       "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs"
     },
     {
