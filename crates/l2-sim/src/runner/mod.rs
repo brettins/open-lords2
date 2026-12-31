@@ -19,6 +19,8 @@
 mod anim;
 pub use anim::RAM_BEAM_TOP;
 #[cfg(test)]
+mod tests_strength;
+#[cfg(test)]
 mod anim_tests;
 #[cfg(test)]
 mod dying_tests;
@@ -187,8 +189,7 @@ pub struct Fighter {
     ///
     /// `docs/battle.md` §14.2: **state 2 is a corpse**. Its handler steps the
     /// collapse animation and counts `+0x173` to [`CORPSE_FRAMES`] before
-    /// freeing the slot; **state 15 is its siege-engine twin** at
-    /// [`ENGINE_CORPSE_FRAMES`]. Ours does not free the slot — the index is a
+    /// freeing the slot, an engine's too: state 15 (`0x00484B89`, 120) is never written (C405). Ours does not free the slot — the index is a
     /// key here and is not in the original — so the count is what says the body
     /// is gone, and [`BattleRunner::corpse_gone`] is what the renderer asks.
     pub corpse: u16,
@@ -225,7 +226,6 @@ pub struct Fighter {
 }
 
 pub const CORPSE_FRAMES: u16 = 80;
-pub const ENGINE_CORPSE_FRAMES: u16 = 120;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Army<'a> {
@@ -255,7 +255,9 @@ pub struct Session {
     pub markers: crate::terrain::MarkerTables,
     /// `(&DAT_00553080)[DAT_005653f8]` (00480000.c:4393); `None` keeps [`crate::ai::Ai`]'s.
     pub engagement_budget: Option<u8>,
-    /// A loaded skirmish keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545.
+    /// `g_season` (`0x0057C934`), for `UnitOrder_FieldFoot` (`0x0048ACD2`): `.bss`, so 0 in a skirmish before any campaign [V]. #553
+    pub season: u8,
+    /// A loaded battle keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545, #553
     pub resumed: bool,
 }
 

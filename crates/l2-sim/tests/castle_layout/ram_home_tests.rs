@@ -25,7 +25,7 @@ fn the_rams_drive_back_to_where_they_started_once_the_gate_is_open() {
         let mut r = BattleRunner::deploy_siege_on_sheet(
             castle::build(level, sheet),
             &castle::tables(sheet),
-            123,
+            1, // C405
             Muster {
                 troops: &[
                     (Troop::Peasants, 448u32),

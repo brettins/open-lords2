@@ -297,10 +297,16 @@ pub fn battle_process(game: &Game) -> BattleProcess {
     (c.battle_markers, c.battle_selectors, c.battle_county)
 }
 
-/// A skirmish's `Battle_Start` 0x004778A0 reads the same process tables and selectors.
+/// A skirmish's `Battle_Start` 0x004778A0 reads the same process tables and selectors, and its
+/// `UnitOrder_FieldFoot` 0x0048ACD2 reads the last campaign's `g_season` [V].
 pub fn skirmish_session(game: &Game) -> l2_sim::Session {
-    let c = &game.kingdom.campaign;
+    battle_session(&game.kingdom)
+}
+
+pub(crate) fn battle_session(kingdom: &l2_kingdom::Kingdom) -> l2_sim::Session {
+    let c = &kingdom.campaign;
     let (lane, rally) = (usize::from(c.battle_selectors.0), usize::from(c.battle_selectors.1));
     let engagement_budget = Some(c.field_playlist.budget());
-    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, ..l2_sim::Session::default() }
+    let season = kingdom.season;
+    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, season, ..l2_sim::Session::default() }
 }

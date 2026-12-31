@@ -121,10 +121,7 @@ impl BattleRunner {
         // `Anim_DrawBowA2` never do — `00480000.c:2509`, `super::anim`. Ours
         // advanced it once per figure per tick here, which un-froze the
         // defender's strike cycle and made the role swap invisible.
-        if self.fighters[i].hold > 0 {
-            self.fighters[i].hold -= 1;
-        }
-
+        //
         // **State 1 stands and counts.** `BattleMan_StateDelay` (`0x00482F91`)
         // is slot 1 of `g_manStateTable`: `Anim_Stand()`, then `delay -= 1` and
         // at zero `state = delayState`, so a delayed man reaches neither the
@@ -133,16 +130,18 @@ impl BattleRunner {
         // refused-swap wait and the blocked arm's `delay = 100`
         // ([`BattleRunner::request_path_with`]).
         //
-        // Its `if (weaponClass != 0 && 5 < delay) BattleMan_FireMissile()` —
-        // a waiting archer still shoots — is not modelled here. `[D]`.
         // state 4 overwrites state 1 and leaves for 8, never 1: the delay is lost 00480000.c:1386-1402 [V]
         if self.sim.figures[self.fighters[i].sim].state == State::Melee {
             self.fighters[i].delay = 0;
         }
         if self.fighters[i].delay > 0 {
-            self.fighters[i].delay -= 1;
             // `BattleMan_StateDelay` (`0x00482F91`) opens on `Anim_Stand`, which steps the fidget `00480000.c:1304` [D], #208
             self.stand(i);
+            // `:1305` `if (weaponClass != 0 && 5 < delay) BattleMan_FireMissile();` before the count [V]
+            if self.fighters[i].delay > 5 {
+                self.fire_tick(i);
+            }
+            self.fighters[i].delay -= 1;
             return;
         }
 
@@ -296,40 +295,17 @@ impl BattleRunner {
                 return;
             }
         }
-        // [D] #527: an enemy man is met by a man in state 17 in range whose order's `+0x18D` is cleared (`BattleMan_StateCloseToAttack`
-        // `0x00484BF9`, `00480000.c:2042`), where the original looks past him [V]. Neither meets an engine, bar an idle man (below). [D] nor does a
-        // state-17 man still closing, or one whose target is gone (`:1999-2003`), who both do there
-        // [D] C354, B340 fixed: an idle man beside an engine does meet it
-        let engines = (!idle || reached) && !shooting;
-        if let Some(enemy) = self.enemy_to_meet(i, engines) {
-            let near = self.digger_is_near(i);
-            self.fighters[i].drop_route();
-            if self.sim.figures[self.fighters[enemy].sim].state != State::Melee {
-                self.fighters[enemy].drop_route();
-            }
-            let (ex, ey) = (self.fighters[enemy].x as i32, self.fighters[enemy].y as i32);
-            {
-                let f = &mut self.fighters[i];
-                if let Some(fc) = facing_from_delta(ex - f.x as i32, ey - f.y as i32) {
-                    f.facing = fc;
-                }
-                f.progress = Progress::default();
-            }
-            let facing = self.fighters[i].facing;
-            self.strike(i, facing);
-            // [D] #527: both units also join for an enemy already in state 4, whom `BattleMan_Step` leaves to his duel (`00480000.c:6489`)
-            self.contact(i, enemy, true);
-            let (a, b) = (self.fighters[i].sim, self.fighters[enemy].sim);
-            self.sim.engage(a, b);
-            if near {
-                self.aim_at_water(i);
-            }
+        // `BattleMan_StateCloseToAttack` (`0x00484BF9`) in range shoots and never calls `BattleMan_Step` (`00480000.c:2042-2106`), so
+        // he looks past an enemy beside him; still closing (`:2036`), or with his target gone (`:2003`), he looks [V] #527
+        if shooting && !self.close_to_attack_tick(i) {
             return;
         }
-
-        // **State 17 is its own handler.** It never reaches
-        // `BattleMan_FireMissile`; it decides for itself whether to walk.
-        if shooting && !self.close_to_attack_tick(i) {
+        if !idle && self.held_by_body(i) {
+            return;
+        }
+        // [D] C354, B340 fixed: an idle man beside an engine does meet it
+        if let Some(enemy) = self.enemy_to_meet(i, !idle || reached) {
+            self.meet(i, enemy);
             return;
         }
 
@@ -337,15 +313,7 @@ impl BattleRunner {
         let pot = if troop.index() < 7 && !idle { self.pot_to_strike(i) } else { None };
         self.fighters[i].just_ordered = false;
         if let Some(pot) = pot {
-            // Cell_TryEnter gives 999, 00480000.c:6476-6498 [V]
-            let (px, py) = (self.fighters[pot].x as i32, self.fighters[pot].y as i32);
-            let f = &mut self.fighters[i];
-            if let Some(fc) = facing_from_delta(px - f.x as i32, py - f.y as i32) {
-                f.facing = fc;
-            }
-            self.step_at_enemy(i, pot);
-            let facing = self.fighters[i].facing;
-            self.strike(i, facing);
+            self.meet(i, pot);
             return;
         }
 
@@ -393,9 +361,46 @@ impl BattleRunner {
             self.fighters[i].facing = before;
             // `Anim_Stand` ran with the old `dirc` (`00480000.c:1360`), horse and rider both. [V]
             self.fighters[i].still_horse();
-            if near && self.fighters[i].moat_cell.is_none() {
-                self.aim_at_water(i);
-            }
+            self.look_for_ditch(i, near);
+        }
+    }
+
+    /// `BattleMan_Step` on `Cell_TryEnter`'s 999 for the enemy, or pot, his look found: `00480000.c:6416`, `:6476-6498` [V]
+    fn meet(&mut self, i: usize, other: usize) {
+        let (ox, oy) = (self.fighters[other].x as i32, self.fighters[other].y as i32);
+        let f = &mut self.fighters[i];
+        if let Some(fc) = facing_from_delta(ox - f.x as i32, oy - f.y as i32) {
+            f.facing = fc;
+        }
+        f.progress = Progress::default();
+        let facing = f.facing;
+        self.step_at_enemy(i, other);
+        self.strike(i, facing);
+    }
+
+    /// `Melee_AdjacentEnemyDir` (`0x004972F9`) tests no state, so an enemy's body in the first cell it finds hides every enemy after
+    /// it; `BattleMan_Step` then takes the refused-step arm until the body is freed (`00480000.c:6473-6502`) [V]
+    fn held_by_body(&mut self, i: usize) -> bool {
+        let Some(body) = self.body_met_first(i) else { return false };
+        let at = self.fighters[body].y as usize * DIM + self.fighters[body].x as usize;
+        self.fighters[i].just_ordered = false;
+        self.stand(i);
+        // `:6475`: a pot answers 0 before the body is looked at [V]
+        if self.fighters[i].troop == Troop::Oil {
+            return true;
+        }
+        let near = self.digger_is_near(i);
+        self.refuse_step(i, at);
+        if self.fighters[i].progress.free {
+            self.look_for_ditch(i, near);
+        }
+        true
+    }
+
+    /// After a refused step; `near` is [`Self::digger_is_near`] before it (`00480000.c:1738-1741`) [V]
+    fn look_for_ditch(&mut self, i: usize, near: bool) {
+        if near && self.fighters[i].moat_cell.is_none() {
+            self.aim_at_water(i);
         }
     }
 

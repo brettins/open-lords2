@@ -2,6 +2,7 @@
 
 use crate::ai::World;
 use crate::figure::State;
+use crate::runner::combat::tests_wall::state;
 use crate::runner::movement::{of, place};
 use crate::runner::*;
 use crate::{Troop, WeaponClass};
@@ -16,10 +17,6 @@ fn idle(troop: Troop, enemy: Troop, foe: (u8, u8)) -> (BattleRunner, usize, usiz
         r.fighters[i].target = (r.fighters[i].x, r.fighters[i].y);
     }
     (r, man, other)
-}
-
-fn state(r: &BattleRunner, i: usize) -> State {
-    r.sim.figures[r.fighters[i].sim].state
 }
 
 /// `0x004832EA` never reaches `BattleMan_Step`; the enemy's own step brings both in (`00480000.c:6476-6498`).

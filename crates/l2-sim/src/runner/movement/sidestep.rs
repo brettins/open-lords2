@@ -52,10 +52,8 @@ impl BattleRunner {
         {
             return false;
         }
-        let Some(dir) = dir_from_delta(target.0 as i32 - x as i32, target.1 as i32 - y as i32)
-        else {
-            return false;
-        };
+        // `Dir_FromDelta` (`0x0046F434`) answers 8 for his own cell [V]
+        let dir = dir_from_delta(target.0 as i32 - x as i32, target.1 as i32 - y as i32).unwrap_or(8);
         for d in crate::movement::side_step_order(dir) {
             let (dx, dy) = FACING_DELTA[d as usize];
             let (nx, ny) = (x as i32 + dx, y as i32 + dy);
@@ -118,8 +116,13 @@ impl BattleRunner {
             return;
         }
         {
-            let f = &self.fighters[i];
-            if f.hold > 0 || f.barred >= 4 {
+            // `00480000.c:6511-6515`: `holdIt` counts down only here, on a refused frame [V]
+            let f = &mut self.fighters[i];
+            if f.barred >= 4 {
+                return;
+            }
+            if f.hold > 0 {
+                f.hold -= 1;
                 return;
             }
         }
@@ -206,7 +209,7 @@ impl BattleRunner {
                 f.barred = f.barred.saturating_add(1);
                 // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man
                 // (`00470000.c:1052-1054`), no route.
-                // Ablation: `seam::no_orders_field` leaves the defence 52 of 129, the save 60.
+                // Ablation: `a_man_whose_nearest_reachable_cell_is_beside_him_gets_no_route`.
                 let near = pathfind::nearest_reached_near(&grid, &search, start, dest)
                     .filter(|&n| pathfind::chebyshev(start, n) >= 2);
                 if let Some(near) = near {
@@ -223,9 +226,7 @@ impl BattleRunner {
         // still 2 or 3 — `FUN_004904EC` answered 8 and no route came back — is
         // `delayState = state; state = 1; delay = 100`. **[V]**, decompiled.
         //
-        // The two early returns above — `hold > 0`, `barred >= 4` — are left
-        // out: they stand for `holdIt`'s own cooldown, which the original
-        // reloads on the way through this arm rather than at its tail. `[D]`.
+        // `hold > 0` above answers 0 without this delay, `00480000.c:6516-6518` [V]; `barred >= 4` above does too, `[D]`: the original waits 100 (`:6583`).
         if self.fighters[i].path.is_empty() {
             self.fighters[i].delay = PARK;
         }
