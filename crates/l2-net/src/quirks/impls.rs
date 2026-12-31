@@ -31,6 +31,13 @@ impl Quirk {
         Quirk::EnginesCannotBeReached,
         Quirk::SplitGarrisonIsNotCounted,
         Quirk::WagesWaitToBeCounted,
+        Quirk::EngineMarksOutliveTheSiege,
+        Quirk::FireWithNoSlotNeverDies,
+        Quirk::ForecastAtFullStaffing,
+        Quirk::MobCountsWhereItWas,
+        Quirk::RealmHealthOverflows,
+        Quirk::RepairIsBilledAgain,
+        Quirk::WaitingLetterLosesItsNumber,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -67,6 +74,13 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "B340",
             Quirk::SplitGarrisonIsNotCounted => "B341",
             Quirk::WagesWaitToBeCounted => "B342",
+            Quirk::EngineMarksOutliveTheSiege => "B358",
+            Quirk::FireWithNoSlotNeverDies => "B102",
+            Quirk::ForecastAtFullStaffing => "B97",
+            Quirk::MobCountsWhereItWas => "B339",
+            Quirk::RealmHealthOverflows => "B347",
+            Quirk::RepairIsBilledAgain => "B84",
+            Quirk::WaitingLetterLosesItsNumber => "B104",
         }
     }
 
@@ -104,6 +118,13 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "EnginesCannotBeReached",
             Quirk::SplitGarrisonIsNotCounted => "SplitGarrisonIsNotCounted",
             Quirk::WagesWaitToBeCounted => "WagesWaitToBeCounted",
+            Quirk::EngineMarksOutliveTheSiege => "EngineMarksOutliveTheSiege",
+            Quirk::FireWithNoSlotNeverDies => "FireWithNoSlotNeverDies",
+            Quirk::ForecastAtFullStaffing => "ForecastAtFullStaffing",
+            Quirk::MobCountsWhereItWas => "MobCountsWhereItWas",
+            Quirk::RealmHealthOverflows => "RealmHealthOverflows",
+            Quirk::RepairIsBilledAgain => "RepairIsBilledAgain",
+            Quirk::WaitingLetterLosesItsNumber => "WaitingLetterLosesItsNumber",
         }
     }
 
@@ -137,6 +158,13 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "Soldiers cannot get close enough to attack a siege engine",
             Quirk::SplitGarrisonIsNotCounted => "Soldiers split from a garrison are missing from the count",
             Quirk::WagesWaitToBeCounted => "Wages shown are wrong after splitting an army",
+            Quirk::EngineMarksOutliveTheSiege => "A siege engine left behind blocks the ground in the next siege",
+            Quirk::FireWithNoSlotNeverDies => "A fire can burn until the battle ends",
+            Quirk::ForecastAtFullStaffing => "A mine or forest forecasts less than it will make",
+            Quirk::MobCountsWhereItWas => "Rebels are counted in the county they have just left",
+            Quirk::RealmHealthOverflows => "A realm of healthy counties can be scored as if it were sick",
+            Quirk::RepairIsBilledAgain => "A second assault bills the first one's castle repairs again",
+            Quirk::WaitingLetterLosesItsNumber => "A plague or wedding letter opened late shows 0 people",
         }
     }
 
@@ -157,8 +185,10 @@ impl Quirk {
             | Quirk::InflowListHasNoBreak
             | Quirk::ExtinctCountyRecordsNegativeDeaths
             | Quirk::AiUnrestDeadBand
+            | Quirk::MobCountsWhereItWas
+            | Quirk::WaitingLetterLosesItsNumber
             | Quirk::FullHealthBandsGood => Section::Counties,
-            Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
+            Quirk::ForecastAtFullStaffing | Quirk::RepairIsBilledAgain | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
             Quirk::MercenaryBandOvershoots
             | Quirk::DeadArcherKeepsShooting
             | Quirk::MergeFreesMercenaryBand
@@ -170,10 +200,15 @@ impl Quirk {
             | Quirk::SeasonSortieIsNeverAsked
             | Quirk::EnginesCannotBeReached
             | Quirk::SplitGarrisonIsNotCounted
+            | Quirk::EngineMarksOutliveTheSiege
+            | Quirk::FireWithNoSlotNeverDies
             | Quirk::WagesWaitToBeCounted => {
                 Section::ArmiesAndBattles
             }
-            Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
+            Quirk::EmptyGameIsWonBySlotZero
+            | Quirk::DeadHumanCanStillWin
+            | Quirk::MutualDestructionIsAWin
+            | Quirk::RealmHealthOverflows => {
                 Section::Winning
             }
         }

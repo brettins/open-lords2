@@ -671,7 +671,7 @@ fn the_realm_totals_are_five_of_the_six_score_inputs() {
         counties[id].health_meter = 50 + id as i32;
     }
     let mut realm = Realm::new();
-    update_realm_totals(&mut realm, &counties, 8, 2, 3, 600);
+    update_realm_totals(&mut realm, &counties, 8, 2, 3, 600, l2_net::Quirks::FAITHFUL);
 
     assert_eq!(realm.county_count, 4);
     assert_eq!(realm.population_total, 1000, "100+200+300+400");
@@ -692,7 +692,7 @@ fn the_realm_totals_are_five_of_the_six_score_inputs() {
 fn a_realm_with_no_counties_totals_to_zero_rather_than_dividing_by_it() {
     let counties = vec![County::new(); 5];
     let mut realm = Realm::new();
-    update_realm_totals(&mut realm, &counties, 4, 3, 0, 0);
+    update_realm_totals(&mut realm, &counties, 4, 3, 0, 0, l2_net::Quirks::FAITHFUL);
     assert_eq!(realm.county_count, 0);
     assert_eq!(
         (
@@ -712,7 +712,7 @@ fn the_county_count_the_grant_tiers_turn_on_comes_from_step_fourteen() {
         counties[id].owner = 1;
     }
     let mut realm = Realm::new();
-    update_realm_totals(&mut realm, &counties, 8, 1, 0, 0);
+    update_realm_totals(&mut realm, &counties, 8, 1, 0, 0, l2_net::Quirks::FAITHFUL);
     assert_eq!(realm.county_count, 2);
     assert!(uses_small_gold_table(realm.county_count));
 }

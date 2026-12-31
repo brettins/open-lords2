@@ -108,7 +108,7 @@ pub fn refresh_estimates(
         // *writes* four things
         // forecast is the one the sidebar draws. `docs/decisions.md` C123 is
         // the grain case; C136 is this one.
-        crate::industry::refresh(tables, county, c, realm, weapon_share, advanced_farming);
+        crate::industry::refresh(tables, county, c, realm, weapon_share, advanced_farming, quirks);
     }
 
     let (wanted, useful) = crate::industry::castle_labour_estimate(tables, county);

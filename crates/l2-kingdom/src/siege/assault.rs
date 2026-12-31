@@ -1,6 +1,7 @@
 use super::*;
 use crate::county::{County, MAX_COUNTIES};
 use crate::unit::Units;
+use l2_net::{Quirk, Quirks};
 
 impl SiegeScars {
     pub fn any(&self) -> bool {
@@ -31,18 +32,29 @@ pub const REPAIR_WORK_PER_MOAT: i32 = 5;
 /// > **`docs/symbols.md` calls `DAT_0057A0D8` `breachDamage` and that is a
 /// > misnomer** — the whole binary holds three writers of it and the only one
 /// > that adds is the moat fill. The parameter is named for what writes it.
-pub fn record_castle_damage(county: &mut County, castle_level: u8, scars: SiegeScars) -> bool {
+pub fn record_castle_damage(county: &mut County, castle_level: u8, scars: SiegeScars, quirks: Quirks) -> bool {
     if !scars.any() {
         return false;
     }
-    let already_building = county.castle_degraded == CASTLE_DEGRADED_BUILDING;
+    // B84: `Siege_RestoreCastleDamage` (`0x004787A4`) put the last siege's two counts back in these. Fixed, only what
+    // this assault added is billed, on top of what is still owed.
+    let billed = match county.castle_degraded == CASTLE_DEGRADED_DAMAGED && quirks.is_fixed(Quirk::RepairIsBilledAgain) {
+        true => county.siege_scars,
+        false => SiegeScars::default(),
+    };
+    let moat = scars.moat_filled.saturating_sub(billed.moat_filled) as i32;
+    let wall = scars.wall_damage.saturating_sub(billed.wall_damage) as i32;
+    if billed.any() && moat == 0 && wall == 0 {
+        county.siege_scars = scars;
+        return true;
+    }
+    let already_building = county.castle_degraded == CASTLE_DEGRADED_BUILDING || billed.any();
     let add = |slot: &mut i32, amount: i32| {
         *slot = if already_building { *slot + amount } else { amount };
     };
 
     county.siege_scars = scars;
 
-    let wall = scars.wall_damage as i32;
     if castle_level < 2 {
         let bill = wall * REPAIR_WOOD_PER_WALL;
         add(&mut county.castle_wood_owed, bill);
@@ -52,7 +64,7 @@ pub fn record_castle_damage(county: &mut County, castle_level: u8, scars: SiegeS
         add(&mut county.castle_stone_owed, bill);
         add(&mut county.castle_stone_total, bill);
     }
-    let work = scars.moat_filled as i32 * REPAIR_WORK_PER_MOAT + wall * REPAIR_WORK_PER_WALL;
+    let work = moat * REPAIR_WORK_PER_MOAT + wall * REPAIR_WORK_PER_WALL;
     add(&mut county.castle_work_left, work);
     add(&mut county.castle_work_total, work);
 

@@ -258,6 +258,33 @@ pub enum Quirk {
     /// **B342** — `Army_Split` (`0x00437FD7`) and `Defence_Disband` (`0x004ABA5A`) never call `Wages_ForRealm`
     /// (`0x004AD495`) `[V]`.
     WagesWaitToBeCounted = 29,
+
+    // Bits 30 to 32 are taken by open branches: B108, B14 and B8.
+
+    /// **B358** — an engine left standing blocks its cells in the next assault. `Castle_SaveRuins` (`0x004AE968`) keeps
+    /// `FUN_0049207E`'s `0x80` marks and `Castle_LoadRuins` (`0x004AEA70`) puts them back with no engine there `[V]`.
+    EngineMarksOutliveTheSiege = 33,
+
+    /// **B102** — `FUN_00485675` (`0x00485675`) sets a cell burning without testing that `Missile_Spawn` found a
+    /// record to count the fire down `[V]`.
+    FireWithNoSlotNeverDies = 34,
+
+    /// **B97** — `Industry_LabourEstimate` (`0x0044F318`) forecasts with the search loop's last efficiency, a full
+    /// workforce's `[V]`.
+    ForecastAtFullStaffing = 35,
+
+    /// **B339** — `PeasantMob_Tick` (`0x00465486`) recounts before it writes the mob's new county `[V]`.
+    MobCountsWhereItWas = 36,
+
+    /// **B347** — `Realm_UpdateTotals` (`0x0049D1E0`) sums the counties' health in one byte `[V]`.
+    RealmHealthOverflows = 37,
+
+    /// **B84** — `Siege_RestoreCastleDamage` (`0x004787A4`) puts the last siege's counts back, and
+    /// `Siege_RecordCastleDamage` (`0x004784CA`) bills them again `[V]`.
+    RepairIsBilledAgain = 38,
+
+    /// **B104** — `Population_UpdateAll` (`0x00449EF3`) zeroes county `+0x2F8` while its letter still waits `[V]`.
+    WaitingLetterLosesItsNumber = 39,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -353,6 +380,13 @@ mod tests {
         assert_eq!(Quirk::EnginesCannotBeReached.bit(), 27);
         assert_eq!(Quirk::SplitGarrisonIsNotCounted.bit(), 28);
         assert_eq!(Quirk::WagesWaitToBeCounted.bit(), 29);
+        assert_eq!(Quirk::EngineMarksOutliveTheSiege.bit(), 33);
+        assert_eq!(Quirk::FireWithNoSlotNeverDies.bit(), 34);
+        assert_eq!(Quirk::ForecastAtFullStaffing.bit(), 35);
+        assert_eq!(Quirk::MobCountsWhereItWas.bit(), 36);
+        assert_eq!(Quirk::RealmHealthOverflows.bit(), 37);
+        assert_eq!(Quirk::RepairIsBilledAgain.bit(), 38);
+        assert_eq!(Quirk::WaitingLetterLosesItsNumber.bit(), 39);
     }
 
     /// Ablation: `online` returning `self` unchanged.

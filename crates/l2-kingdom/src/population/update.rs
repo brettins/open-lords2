@@ -56,13 +56,16 @@ pub fn update_one(t: &Tables, county: &mut County, season: Season, quirks: Quirk
     // if (pct < 0) deaths += county.+0x2F8; else if (pct > 0) births += county.+0x2F8;
     // ```
     let p = county.event_population_pct;
-    county.event_population_swing = 0;
+    // B104: fixed, the figure stays until `Event_Post` (`0x00448D7E`) has shown the letter that prints it.
+    if p != 0 || !county.event_fired || quirks.reproduces(Quirk::WaitingLetterLosesItsNumber) {
+        county.event_population_swing = 0;
+    }
     if p < 0 {
         county.event_population_swing = pct(deaths, -p) + EVENT_SWING_FLOOR;
     } else if p > 0 {
         county.event_population_swing = pct(births, p) + EVENT_SWING_FLOOR;
     }
-    if cap < county.event_population_swing {
+    if p != 0 && cap < county.event_population_swing {
         county.event_population_swing = cap;
     }
     if p < 0 {

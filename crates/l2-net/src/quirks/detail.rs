@@ -113,6 +113,34 @@ impl Quirk {
             Quirk::WagesWaitToBeCounted => {
                 "Split an army of 203 on wages of 50 and the two halves read 50 and 0. When a county's own defenders go home after a battle, your wage total still holds their wages. What you pay is right. Fixed: wages are counted at once."
             }
+            // B358; l2-game engagement/siege.rs.
+            Quirk::EngineMarksOutliveTheSiege => {
+                "A ram, tower or catapult still standing when a siege ends leaves its ground marked as taken. In the next siege of that castle nobody can walk there, though nothing is there to see. Fixed: the ground is clear."
+            }
+            // B102; l2-sim fire/ignite_part.rs.
+            Quirk::FireWithNoSlotNeverDies => {
+                "The game keeps track of up to 100 arrows, stones and fires at once. A fire started while all 100 are in use is never put out, and burns anyone who stands in it. Fixed: that fire does not start."
+            }
+            // B97; industry/production.rs.
+            Quirk::ForecastAtFullStaffing => {
+                "With Advanced Farming on, the side panel works out a mine's or forest's next output as if everyone in the county worked there, which lowers it. What you get is right. Fixed: it counts the workers who are there."
+            }
+            // B339; units_tick/tick/tick/tick.rs.
+            Quirk::MobCountsWhereItWas => {
+                "When rebels cross into another county they still count in the old one, so an ally you ask for help says there is no enemy there. With Army foraging on, the old county feeds them too. Fixed: they count where they are."
+            }
+            // B347; ai/economy/taxes.rs.
+            Quirk::RealmHealthOverflows => {
+                "The health of a realm's counties is added up in a number that starts again from 0 after 255. Four counties at 90 count as 26 each, and the realm's score drops. Fixed: they count as 90."
+            }
+            // B84; siege/assault.rs.
+            Quirk::RepairIsBilledAgain => {
+                "Attack a damaged castle again before it is repaired, and the first attack's repairs are charged in full once more, even the part already paid and done. Fixed: only the new damage is added to the bill."
+            }
+            // B104; population/update.rs.
+            Quirk::WaitingLetterLosesItsNumber => {
+                "The letter about a plague or a wedding fever waits until you select the county. If you do that a season late it says 0 extra deaths or 0 extra births. Fixed: it keeps the number from its own season."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one sent before the siege began, walks into a besieged castle and joins its garrison. Fixed: it is turned away as if the castle were full."
