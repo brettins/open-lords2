@@ -1,4 +1,4 @@
-{ "reviewed": "18cd339cf3d19bf8cd5d54de889f597fb8e27cf7",
+{ "reviewed": "c8a87242a085ffbdbfba4e845efea3a60458f060",
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-game/src/app_frame.rs", "line": 318,
@@ -11,8 +11,6 @@
       "address": "0x004976A1", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/audio/engine/battle.rs", "line": 12,
       "address": "0x004ADFE6", "verdict": "match", "note": "" },
-    { "file": "crates/l2-game/src/audio/engine/battle.rs", "line": 21,
-      "address": "0x004263AD", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/audio/engine/engine.rs", "line": 207,
       "address": "0x00477B2F", "verdict": "match", "note": "" },
     { "file": "crates/l2-game/src/audio/engine/engine.rs", "line": 219,
