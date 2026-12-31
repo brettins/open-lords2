@@ -738,6 +738,7 @@ menu and opens no exit box, over a yes/no box it answers No, and over a panel it
 to Exit does there; a screen whose right-click is no plain close keeps the exit box. [D] the fix is ours (#355).
 In a network game with the fix off, Escape over a box opens our leave box (`ScreenId::Leave`, C257, C316) over the
 question, so No comes back to it; the original's exit box replaces the question. The leave box itself closes on Escape.
+[D] A held Escape is one press in ours, whichever way the switch is set (C443).
 
 ### B79 — Typing your name over the default one leaves the tail of it behind
 

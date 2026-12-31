@@ -13903,6 +13903,11 @@ makes the box the exit box and locks it. Switch `escape_closes_what_is_open` (En
 Escape closes an open menu, answers an open box No and opens no exit box (C313's behaviour).
 In a network game the box becomes ours, `ScreenId::Leave` (C257). Tests: `confirm_box.rs`, ablated.
 
+**C443 — A held Escape is one press. Ours.**
+`App_WndProc` (`0x004B29BE`) `case 0x1b` has no repeat test `[V]`, so in the original one long press can lock the exit box by itself (B300) `[I]`, and ours did the same.
+With B300 fixed, a held key would open and close the box in turn. `input::delivers` now drops every repeat of Escape, on every screen, whichever way B300's switch is set `[D]`.
+Tests: `input.rs` `a_held_escape_is_one_press`, ablated.
+
 **C336 — The AI's rams drive back to where they were raised once the gate is open (#458).**
 Closes the `[D]` in C329, which says ours stores no such point.
 `BattleUnit_Create` (`0x00480662`, `00480000.c:282-284`) copies a unit's place into `dest2X`/`dest2Y` (`+0x26`/`+0x28`) as it is raised, and nothing writes them again `[V]`. A unit split off another keeps the zeros of `BattleUnit_Alloc` (`0x0046E97A`) `[V]`.

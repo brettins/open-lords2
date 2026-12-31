@@ -280,7 +280,10 @@ pub fn whole_notches(rest: &mut f64, by: f64) -> i32 {
 }
 
 /// [D] C410: `held` keeps a key first pressed where it counts `once`, so its repeats stay dropped on the next screen.
+/// [D] C443: Escape counts once everywhere, or a held Escape would open the exit box and then lock it (B300), or close it.
+/// [V] `App_WndProc` 0x004B29BE `case 0x1b` does not test for a repeat.
 pub fn delivers(held: &mut Option<Key>, key: Key, repeat: bool, once: bool) -> bool {
+    let once = once || key == Key::Escape;
     if !repeat {
         *held = once.then_some(key);
     }
@@ -295,10 +298,19 @@ mod tests {
     #[test]
     fn a_key_held_past_the_save_list_is_not_pressed_on_the_next_screen() {
         let mut held = None;
-        assert!(delivers(&mut held, Key::Escape, false, true));
-        assert!(!delivers(&mut held, Key::Escape, true, false));
+        assert!(delivers(&mut held, Key::Enter, false, true));
+        assert!(!delivers(&mut held, Key::Enter, true, false));
         assert!(delivers(&mut held, Key::Down, true, false));
-        assert!(delivers(&mut held, Key::Escape, false, false) && delivers(&mut held, Key::Escape, true, false));
+        assert!(delivers(&mut held, Key::Enter, false, false) && delivers(&mut held, Key::Enter, true, false));
+    }
+
+    /// C443, B300. Ablation: `|| key == Key::Escape` in `delivers`.
+    #[test]
+    fn a_held_escape_is_one_press() {
+        let mut held = None;
+        assert!(delivers(&mut held, Key::Escape, false, false));
+        assert!(!delivers(&mut held, Key::Escape, true, false));
+        assert!(delivers(&mut held, Key::Escape, false, false), "a second press counts");
     }
 
     /// C410. Ablation: `*rest += by` made `*rest = by`.

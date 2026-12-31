@@ -178,10 +178,9 @@ impl ScreenId {
         matches!(self, ScreenId::SaveLoad(_) | ScreenId::Lobby | ScreenId::Setup(crate::screens::setup::SetupPage::Load))
     }
 
-    /// [D] C410: a held Enter or Escape would answer the question its own first press opened.
+    /// [D] C410: a held Enter would answer the question its own first press opened; Escape never repeats (C443, `input::delivers`).
     pub fn takes_repeat(self, key: crate::input::Key) -> bool {
-        use crate::input::Key;
-        !(self.has_save_list() && matches!(key, Key::Enter | Key::Escape))
+        !(self.has_save_list() && key == crate::input::Key::Enter)
     }
 
     pub fn build(self) -> Box<dyn Screen> {
