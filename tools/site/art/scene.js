@@ -71,7 +71,7 @@ function village(c) {
 }
 // Four cows to a pasture.
 function herd(c) {
-  for (const [x, y] of [[366, 164], [470, 209], [500, 224], [440, 224]]) {
+  for (const [x, y] of [[366, 164], [452, 200], [482, 215], [422, 215]]) {
     S.diamond(c, x, y, 30, S.pasture(c));
     for (const [i, j] of [[-9, -14], [-22, -7], [4, -7], [-9, 0]]) { S.shadow(c, x + i + 6, y + j + 11, 14, 4); c.sprite(x + i, y + j, F.cow, F.key); }
   }
@@ -90,9 +90,10 @@ function draw() {
   return c;
 }
 function army(c) {
+  const climb = x => -Math.round(Math.max(0, x - 352) ** 1.35 * 0.115);
   const line = [[F.knight, 0, 0], [F.pikeman, 26, 3], [F.pikemanStep, 36, 1], [F.pikeman, 46, 4], [F.pikemanStep, 56, 2], [F.archer, 68, 6], [F.archer, 79, 4], [F.archer, 90, 7]];
-  for (const [s, x, y] of line) { const px = 262 + x, py = 188 + y + (s === F.knight ? 0 : 1); S.shadow(c, px + 3, py + s.length - 1, s[0].length, 4); c.sprite(px, py, s, F.key, s !== F.knight ? 0 : 1); }
-  c.rect(294, 172, 1, 26, P.ink); S.pennant(c, 294, 173);
+  for (const [s, x, y] of line) { const px = 324 + x, py = 188 + y + climb(px) + (s === F.knight ? 0 : 1); S.shadow(c, px + 3, py + s.length - 1, s[0].length, 4); c.sprite(px, py, s, F.key, s !== F.knight ? 0 : 1); }
+  c.rect(346, 177, 1, 24, P.ink); S.pennant(c, 346, 178);
 }
 
 // The keep's pennant, four pictures side by side.

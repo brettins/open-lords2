@@ -25,19 +25,30 @@ function field() {
   return c;
 }
 
-// A square of cut stone that repeats without a seam, rough and lit from the upper left as the original's panels are.
-function cut(ramp, depth) {
-  const N = 128, c = new Canvas(N, N);
-  const lattice = (w, h) => { const t = Array.from({ length: w * h }, rnd), at = (i, j) => t[((j % h) + h) % h * w + ((i % w) + w) % w], ease = f => f * f * (3 - 2 * f);
-    return (u, v) => { const i = Math.floor(u), j = Math.floor(v), f = ease(u - i), g = ease(v - j); return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g; }; };
-  const rough = lattice(40, 24), fine = lattice(64, 64), cloud = lattice(5, 5);
-  const high = (x, y) => rough((x + y) * 40 / N, y * 24 / N) + 0.45 * fine(x / 2, y / 2);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    c.shade(x, y, 0.5 + (high(x + 1, y + 1) - high(x - 1, y - 1)) * depth + (cloud(x * 5 / N, y * 5 / N) - 0.5) * 0.45 + (rnd() - 0.5) * 0.16, ramp);
+// A square of stone that repeats without a seam. Like the original's panels it is mottled, with
+// soft dents lit from the upper left and a few thin cracks.
+function stone(ramp, relief, cracks) {
+  const N = 256, c = new Canvas(N, N), ease = f => f * f * (3 - 2 * f);
+  const lattice = n => {
+    const t = Array.from({ length: n * n }, rnd), at = (i, j) => t[(j % n + n) % n * n + (i % n + n) % n];
+    return (x, y) => {
+      const u = x * n / N, v = y * n / N, i = Math.floor(u), j = Math.floor(v), f = ease(u - i), g = ease(v - j);
+      return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
+    };
+  };
+  const [bendX, bendY, broad, dent, chip, grit, tone] = [29, 29, 19, 53, 97, 128, 7].map(lattice);
+  const high = (x, y) => { const u = x + bendX(x, y) * 9, v = y + bendY(x, y) * 9; return broad(u, v) * 1.1 + dent(u, v) * 0.8 + chip(u, v) * 0.75 + grit(x, y) * 0.6; };
+  const lit = new Float64Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) lit[y * N + x] = 0.5 + (high(x + 1, y + 1) - high(x - 1, y - 1)) * relief + (tone(x, y) - 0.5) * 0.3 + (rnd() - 0.5) * 0.4;
+  const add = (x, y, v) => { lit[(Math.round(y) + N) % N * N + (Math.round(x) + N) % N] += v; };
+  for (let k = 0; k < cracks; k++) {
+    let x = rnd() * N, y = rnd() * N, a = rnd() * 6.3;
+    for (let n = 14 + rnd() * 22; n > 0; n--) { add(x, y, -0.5); add(x + 1, y + 1, 0.35); a += (rnd() - 0.5) * 1.1; x = (x + Math.cos(a) + N) % N; y = (y + Math.sin(a) + N) % N; }
   }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) c.shade(x, y, lit[y * N + x], ramp);
   return c;
 }
-const slab = () => cut(P.stone.slice(2, 5), 0.9), plate = () => cut(P.plate, 0.8);
+const slab = () => stone(P.slab, 0.55, 14), plate = () => stone(P.plate, 0.4, 7);
 
 // The bug list's marks: a ticked shield (fixed), a beetle (the bug is there), a line (never
 // copied), an empty shield (somebody picks).
