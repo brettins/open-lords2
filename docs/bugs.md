@@ -580,7 +580,7 @@ for `docs/oracle-requests.md`.
 
 **Reproduced?** **No, and no equivalent gap.** We send no strength packet: every seat runs
 `recount_realm` (`crates/l2-game/src/game/game_methods/game_methods/game_methods.rs`) for
-every realm at the same tick, from `turn::ai_part::step_zero` and after a battle, and it
+each realm on the same tick as the other seats, from `turn::ai_part::step_zero` and after a battle, and it
 always ends in `rank_realms`. A seat that leaves is handed to the computer (C260,
 `command::turn::ToComputer`), not eliminated, so its realm still has to be beaten.
 

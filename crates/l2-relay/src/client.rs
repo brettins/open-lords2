@@ -81,3 +81,17 @@ pub fn accept(relay: &str, token: &str, timeout: Duration) -> Result<TcpStream, 
     let stream = open(relay, timeout)?;
     paired(stream, &Request::Accept(token.into()), timeout)
 }
+
+/// `STATUS 1`, `FINISH 1` or `RESUME 1` → a `STATUS` line and, for the
+/// operator, a `GAME` line per live code, then the close (C409).
+pub fn operate(relay: &str, request: &Request, timeout: Duration) -> Result<Vec<Answer>, Fault> {
+    let mut stream = open(relay, timeout)?;
+    let mut answers = vec![ask(&mut stream, request)?];
+    loop {
+        match read_line(&mut stream) {
+            Ok(line) => answers.push(parse_answer(&line).ok_or(Fault::Protocol(line))?),
+            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(answers),
+            Err(e) => return Err(e.into()),
+        }
+    }
+}

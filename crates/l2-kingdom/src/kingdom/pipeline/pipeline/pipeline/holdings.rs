@@ -108,6 +108,8 @@ impl Kingdom {
         let count = self.county_count;
         let neutral = Realm::new();
         let (counties, realms, tables) = (&mut self.counties, &mut self.realms, &self.tables);
+        // `Industry_ProduceAll` (`0x0044E852`): `+0x124` iron, `+0x134` wood, what every smithy divides up.
+        let at_start = realms.clone();
         for id in 1..=count {
             let owner = counties[id].owner as usize;
             if owner >= MAX_REALMS {
@@ -118,6 +120,7 @@ impl Kingdom {
                     tables,
                     &mut counties[id],
                     &mut realms[owner],
+                    &at_start[owner],
                     c,
                     advanced,
                     shares[owner],

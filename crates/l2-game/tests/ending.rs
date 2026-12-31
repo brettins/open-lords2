@@ -94,8 +94,8 @@ fn the_last_win_of_a_campaign_asks_for_the_long_branch() {
 }
 
 
-/// The human is recounted at zero at the top of phase 4 — `AI_RunTurnStep` runs
-/// step 0 for every realm, the human included — and raises group 224 with
+/// The human is recounted at zero on his own phase-4 call,
+/// `AI_RunTurnStep`'s (`0x0049A581`) step 0, and raises group 224 with
 /// `from == g_localPlayer`, which is `DAT_0053F0C4 = 11`.
 #[test]
 fn holding_nothing_loses_the_game() {

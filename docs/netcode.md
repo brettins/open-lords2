@@ -1293,6 +1293,14 @@ then raw bytes piped. The alphabet is `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 32 sym
 | Either side of a control connection | `PING` | `PONG` (the relay drops a control connection silent for 90 s) |
 | Joiner | `JOIN 1 ABCDEF` | `OK` once paired, then bytes; `NO unknown code`; `NO host did not answer` after 10 s; `NO too many waiting` past 4 |
 | Host, a *new* connection per joiner | `ACCEPT 1 <token>` | `OK`, then bytes; `NO unknown token` |
+| Anyone | `STATUS 1` | `STATUS <codes> <joined> <connections> open`, `finishing` or `done`, then a close |
+| A program on the relay's own machine | `STATUS 1`, `FINISH 1`, `RESUME 1` | the same line, then `GAME <code> <joined> <minutes>` per code |
+
+**Finishing (C409).** After `FINISH 1` or SIGTERM the relay gives out no new codes
+(`NO restarting soon`), except to an address that is in a pair or was within 2 minutes. Codes
+already given out and running pairs go on. It is done when no pair is left and 2 minutes have
+passed since `FINISH` and since the last new code, `JOIN`, or pair's start or end; at once when
+no code is left and nobody was in a pair within 2 minutes. After SIGTERM it then exits.
 
 Behind a proxy (`--proxy-protocol`) a PROXY v1 line of at most 107 bytes comes first (#14).
 Anything else, an over-long line or an unknown version is closed without an answer. Limits:
@@ -1328,7 +1336,7 @@ service is configured. Type the host's address instead."*
 game crosses the relay, one hop of added latency on every tick, which §4's 32 ms input delay does feel (unmeasured). The
 follow-up is to try the C252 public address first and fall back to the relay. No listing of
 open games, no chat, no persistence: a relay restart drops every code and the lobby shows
-none. The relay sees the game's bytes, unencrypted, which §8 states for anyone on the path;
+none, and drops every game still on it (*Finishing* above waits for them). The relay sees the game's bytes, unencrypted, which §8 states for anyone on the path;
 `tools/relay/README.md` says so to whoever runs one, and how (VPS with the systemd unit,
 fly.io or Docker with the two-stage Dockerfile, or locally for a LAN).
 

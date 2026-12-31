@@ -103,10 +103,10 @@ fn a_real_phase_four_save_waits_in_phase_four() {
     assert_eq!((game.kingdom.turn.phase, game.kingdom.turn.step), (Phase::NeutralCounties, 0));
 }
 
-/// A load restarts the AI programs of every realm with strength, except an autosave (`FUN_004976A1`).
-/// Ablation: delete the `restart_ai_programs()` call in `resume_turn` and the first two asserts fail.
+/// A load restarts the AI programs of every realm with strength (`FUN_004976A1` `0x004976A1`), an autosave's too: #579.
+/// Ablation: delete the `restart_ai_programs()` call in `resume_turn`.
 #[test]
-fn a_mid_turn_save_restarts_the_ai_programs_and_an_autosave_does_not() {
+fn every_load_restarts_the_ai_programs() {
     let (Some(phase4), Some(phase2), Some(autosave)) = (
         patched("fought-end.sav", &[]),
         patched("siege-aftersie.sav", &[]),
@@ -119,7 +119,31 @@ fn a_mid_turn_save_restarts_the_ai_programs_and_an_autosave_does_not() {
     };
     assert!(steps(&load(&phase4)).iter().all(|&s| s == 1));
     assert!(steps(&load(&phase2)).iter().all(|&s| s == 1));
-    assert!(steps(&load(&autosave)).iter().any(|&s| s != 1), "an autosave keeps what it saved");
+    assert!(steps(&load(&autosave)).iter().all(|&s| s == 1), "an autosave too");
+}
+
+/// The turn of a load keeps the file's totals for the person's realm: `FUN_004976A1` (`0x004976A1`) writes
+/// `aiStep = 1`, so no step 0 recounts them [V]. Ablation: the `(phase, step)` test back in `resume_turn`.
+#[test]
+fn a_loaded_autosave_keeps_the_persons_totals_for_one_turn() {
+    let Some(save) = patched("siege-old_turn.sav", &[]) else { l2_testkit::skip!("no siege-old_turn.sav") };
+    let mut game = load(&save);
+    let totals = |g: &Game| {
+        let r = &g.kingdom.realms[g.player as usize];
+        (r.population_total, r.mean_happiness, r.total_men)
+    };
+    let saved = totals(&game);
+    reach_players_turn(&mut game).expect("the opening reaches phase 4");
+    for _ in 0..10 {
+        l2_game::turn::tick_ai_frame(&mut game);
+    }
+    assert_eq!(totals(&game), saved, "the turn of the load");
+    end_turn_to_autosave(&mut game).expect("the turn machine asked nothing");
+    reach_players_turn(&mut game).expect("the opening reaches phase 4");
+    for _ in 0..10 {
+        l2_game::turn::tick_ai_frame(&mut game);
+    }
+    assert_ne!(totals(&game), saved, "the next turn recounts");
 }
 
 /// A real phase-2 save (step 82, cursor 5) finishes its opening and reaches phase 4.
