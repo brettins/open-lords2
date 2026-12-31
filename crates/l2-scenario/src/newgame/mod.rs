@@ -204,6 +204,8 @@ pub struct NewGame {
     /// `DAT_0055302C == 1`; `Realms_AssignLords` (`0x0049CAAA`) then deals
     /// from group 0 whatever the map. [V] live, C269.
     pub campaign: bool,
+    /// `g_multiplayer != 0`: group 0 too, `Realms_AssignLords` `00490000.c:5860`, `:5871`. [V] C390.
+    pub multiplayer: bool,
 }
 
 impl Default for NewGame {
@@ -219,6 +221,7 @@ impl Default for NewGame {
             humans: [0; l2_kingdom::realm::MAX_REALMS],
             seed: 0,
             campaign: false,
+            multiplayer: false,
         }
     }
 }

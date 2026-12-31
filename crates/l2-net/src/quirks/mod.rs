@@ -258,6 +258,16 @@ pub enum Quirk {
     /// **B342** — `Army_Split` (`0x00437FD7`) and `Defence_Disband` (`0x004ABA5A`) never call `Wages_ForRealm`
     /// (`0x004AD495`) `[V]`.
     WagesWaitToBeCounted = 29,
+
+    /// **B14** — a realm one crown short of its wage bill pays nothing. `Wages_PayAll` (`0x004ACBD4`) debits the treasury
+    /// in its `else` alone, and `+0x158` goes back to 0 after the armies disband `[V]`.
+    /// Always fixed online ([`Quirk::fixed_online`]).
+    ShortWageBillIsFree = 30,
+
+    /// **B8** — a defender's thirteenth unit deploys on the enemy's first slot. `Deploy_SlotForUnit` (`0x0048169E`) does
+    /// not bound the ordinal, and side 0's twelve slots (`0x00553150`) end where side 4's begin `[V]`.
+    /// Always fixed online ([`Quirk::fixed_online`]).
+    ThirteenthUnitDeploysWithEnemy = 31,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -311,6 +321,8 @@ impl Decode for Quirks {
 }
 
 #[cfg(test)]
+mod online_tests;
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -349,18 +361,8 @@ mod tests {
         assert_eq!(Quirk::EnginesCannotBeReached.bit(), 27);
         assert_eq!(Quirk::SplitGarrisonIsNotCounted.bit(), 28);
         assert_eq!(Quirk::WagesWaitToBeCounted.bit(), 29);
-    }
-
-    /// Ablation: `online` returning `self` unchanged.
-    #[test]
-    fn online_fixes_the_enforced_quirks_and_leaves_the_rest() {
-        let online = Quirks::FAITHFUL.online();
-        for q in Quirk::ALL {
-            assert_eq!(online.is_fixed(*q), q.fixed_online(), "{}", q.name());
-        }
-        assert!(online.is_fixed(Quirk::SplitShortfallGoesUneaten));
-        assert_eq!(Quirks::FIXED.online(), Quirks::FIXED);
-        assert_eq!(online.online(), online);
+        assert_eq!(Quirk::ShortWageBillIsFree.bit(), 30);
+        assert_eq!(Quirk::ThirteenthUnitDeploysWithEnemy.bit(), 31);
     }
 
     /// `ALL` is the enum, not a hand-kept copy of it that drifts. Rust cannot

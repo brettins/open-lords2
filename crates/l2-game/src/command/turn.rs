@@ -118,6 +118,7 @@ impl Order for ToComputer {
         for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == self.realm) {
             u.owner_is_human = false;
         }
+        turn::settle_unseated(game);
         // [D] the seats still here had all pressed End Turn: the season goes on.
         let open = game.kingdom.turn.players_turn_open && !turn::turn_in_flight(game);
         if open && turn::every_seat_ready(game) {

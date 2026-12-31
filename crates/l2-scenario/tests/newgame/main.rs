@@ -51,6 +51,7 @@ fn england_pair(save: &l2_formats::save::Save, maps: &[u8]) -> (Scenario, Scenar
         humans: [0; l2_kingdom::realm::MAX_REALMS],
         seed: SEED,
         campaign: false,
+        multiplayer: false,
         options: from_save.options,
     };
     let from_map = Scenario::from_map(&slot, &setup).expect("England builds");

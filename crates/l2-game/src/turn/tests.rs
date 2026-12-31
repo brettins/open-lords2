@@ -162,6 +162,7 @@ mod tests {
         let mut game = asked(100);
         let seats = [(l2_net::PlayerSlot::new(0), 1), (l2_net::PlayerSlot::new(1), 3)];
         game.seats = seats.to_vec();
+        game.kingdom.realms[1].is_human = true;
         let order = crate::command::TakeTheField {}.into();
         game.apply(l2_net::PlayerSlot::new(1), &order);
         assert!(game.battle.is_none(), "realm 3 is neither side of 1 against 2");

@@ -202,6 +202,7 @@ impl Kingdom {
                 &mut self.realms[id],
                 id as u8,
                 had_mercenaries,
+                self.options.quirks.is_fixed(l2_net::Quirk::ShortWageBillIsFree),
                 &mut report.messages,
             );
             self.apply_bankruptcy(id as u8, action);

@@ -15,9 +15,9 @@ pub fn begin_skirmish(
     castle_level: Option<u8>,
     session: Session,
 ) -> BattleRunner {
+    let session = Session { quirks: game.kingdom.options.quirks, ..session };
     let mut runner =
         BattleRunner::deploy_in_session(field, tables, seed, armies.0, armies.1, castle_level, session);
-    runner.ai.quirks = game.kingdom.options.quirks;
     super::rally_in(&game.kingdom, &mut runner);
     // Battle_Start 0x004778A0: the tables and selectors stay as this battle left them.
     let s = runner.session();

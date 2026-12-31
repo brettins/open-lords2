@@ -35,11 +35,10 @@ pub struct Assignment {
 ///
 /// `docs/decisions.md` C130.
 ///
-/// Group: `DAT_0055302C == 1` (the campaign) reads group 0, else
-/// `g_scenarioIndex & 3`; `00490000.c` `Realms_AssignLords`. [V] live, C269.
-/// Not reproduced: `g_multiplayer != 0` also reads group 0 [D].
+/// Group: `DAT_0055302C == 1` (the campaign) and `g_multiplayer != 0` (`00490000.c:5860-5872`, C390)
+/// read group 0, else `g_scenarioIndex & 3`. [V], the campaign's live, C269.
 pub fn assign_lords(setup: &NewGame, lords: usize) -> Assignment {
-    let group = if setup.campaign { 0 } else { setup.slot & 3 };
+    let group = if setup.campaign || setup.multiplayer { 0 } else { setup.slot & 3 };
     let human = setup.local_player as usize;
     let mut a = Assignment { shield: [0; MAX_REALMS], lord: [0; MAX_REALMS] };
     let mut shield_taken = [false; 6];

@@ -31,6 +31,8 @@ impl Quirk {
         Quirk::EnginesCannotBeReached,
         Quirk::SplitGarrisonIsNotCounted,
         Quirk::WagesWaitToBeCounted,
+        Quirk::ShortWageBillIsFree,
+        Quirk::ThirteenthUnitDeploysWithEnemy,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -67,6 +69,8 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "B340",
             Quirk::SplitGarrisonIsNotCounted => "B341",
             Quirk::WagesWaitToBeCounted => "B342",
+            Quirk::ShortWageBillIsFree => "B14",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "B8",
         }
     }
 
@@ -104,6 +108,8 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "EnginesCannotBeReached",
             Quirk::SplitGarrisonIsNotCounted => "SplitGarrisonIsNotCounted",
             Quirk::WagesWaitToBeCounted => "WagesWaitToBeCounted",
+            Quirk::ShortWageBillIsFree => "ShortWageBillIsFree",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "ThirteenthUnitDeploysWithEnemy",
         }
     }
 
@@ -162,6 +168,8 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "Soldiers cannot get close enough to attack a siege engine",
             Quirk::SplitGarrisonIsNotCounted => "Soldiers split off from a garrison are not counted at once",
             Quirk::WagesWaitToBeCounted => "Wages are out of date after a split or a defence sent home",
+            Quirk::ShortWageBillIsFree => "A lord one crown short of the wages pays nothing at all",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "A defender's thirteenth unit starts among the enemy",
         }
     }
 
@@ -192,7 +200,9 @@ impl Quirk {
             | Quirk::SeasonSortieIsNeverAsked
             | Quirk::EnginesCannotBeReached
             | Quirk::SplitGarrisonIsNotCounted
-            | Quirk::WagesWaitToBeCounted => {
+            | Quirk::WagesWaitToBeCounted
+            | Quirk::ShortWageBillIsFree
+            | Quirk::ThirteenthUnitDeploysWithEnemy => {
                 Section::ArmiesAndBattles
             }
             Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
@@ -201,11 +211,19 @@ impl Quirk {
         }
     }
 
-    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21, #32.
+    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #17, #21, #32.
+    /// #17 leaves the AI-only and luck-of-the-start ones (B2, B3, B48, B267) to the host.
     pub const fn fixed_online(self) -> bool {
         matches!(
             self,
             Quirk::SplitShortfallGoesUneaten
+                | Quirk::EmpireTaxHappinessWraps
+                | Quirk::AnyAleFillsATinyVillage
+                | Quirk::ShortWageBillIsFree
+                | Quirk::ThirteenthUnitDeploysWithEnemy
+                | Quirk::EmptyGameIsWonBySlotZero
+                | Quirk::DeadHumanCanStillWin
+                | Quirk::MutualDestructionIsAWin
                 | Quirk::FullHealthBandsGood
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::AiRallyOutlivesBattle

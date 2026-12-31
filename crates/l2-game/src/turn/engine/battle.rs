@@ -127,7 +127,9 @@ pub(crate) fn question_for(
 
 /// The seat `question_for` works a seated question out from. `[I]` ours.
 pub(crate) fn chooser(game: &Game, attacker_owner: u8, defender_owner: u8) -> u8 {
-    if game.has_seat(attacker_owner) { attacker_owner } else { defender_owner }
+    // C388: a halted game keeps its seats (`hand_to_ai`), so the person is asked for too.
+    let person = game.kingdom.realms.get(attacker_owner as usize).is_some_and(|r| r.is_human);
+    if person && game.has_seat(attacker_owner) { attacker_owner } else { defender_owner }
 }
 
 impl Question {

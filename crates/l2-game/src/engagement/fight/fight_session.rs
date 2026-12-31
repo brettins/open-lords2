@@ -61,7 +61,7 @@ pub fn begin_fight_in(
     let (lane, rally) = kingdom.campaign.battle_selectors;
     let markers = kingdom.campaign.battle_markers;
     let engagement_budget = Some(kingdom.campaign.field_playlist.budget());
-    let session = l2_sim::Session { multiplayer, lane: lane as usize, rally: rally as usize, markers, engagement_budget, resumed: false };
+    let session = l2_sim::Session { multiplayer, lane: lane as usize, rally: rally as usize, markers, engagement_budget, resumed: false, quirks: kingdom.options.quirks };
     let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
     let ruins = ruins_of(kingdom, besieged);
     let mut runner = match castle_level {
@@ -89,7 +89,6 @@ pub fn begin_fight_in(
     };
     // `Battle_Start` `00470000.c:3104-3118` writes the pair at the start, so an
     // autocalc or a retreat after it still leaves them stepped.
-    runner.ai.quirks = kingdom.options.quirks;
     rally_in(kingdom, &mut runner);
     let s = runner.session();
     kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);

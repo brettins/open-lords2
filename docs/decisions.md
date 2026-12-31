@@ -12910,7 +12910,7 @@ to 1. **[V] live**: six Quaintville starts in `Lords2.exe` under wine on 2026-10
 Knight; yellow, black, magenta or blue → red, the Baron. Ours gave the Bishop for red and the
 Knight otherwise. This is the player's withheld Quaintville bug (`holdout-quaintville-lord`);
 his memory was Knight except on yellow, the measurement is the table above. Not changed:
-`g_multiplayer != 0` also reads group 0 `[D]`, unmeasured; a lobby game still deals by map.
+`g_multiplayer != 0` also reads group 0; a lobby game followed in C390.
 Test: `newgame` `quaintvilles_rival_is_the_knight_only_when_the_player_is_red`; ablating the
 `if setup.campaign { 0 }` arm turns red into the Bishop.
 
@@ -13949,6 +13949,23 @@ Castles taken by the AI in 60 seeds of 60,000 frames against 150 men, before C32
 The counts do not show which change did what. Many seeds replay the same siege (seeds 1016, 1020 and 1050 end cell for cell alike). Before the last fixes, reverting any one of four of the changes moved a row by up to 14 castles, up or down; the fifth, the `barred` rule, was not reverted alone. The counts above are from the final code; the one-by-one reverts were not repeated on it. Neither the 42 nor the 56 can be put down to one change. All five were ported because the original has them, not for the count.
 The 18 sieges with no end, over all four rows, stop one way: the approach score reaches 16 or more and the ditch before the gate is still not cleared. From 16, `Order_ToBreachOrStaging` (`0x0048CE81`) and `Order_ToSiegeStaging` (`0x0048D013`) send the men on foot to a staging point and give no more digging orders, and water refuses an engine's step (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. From reading that code, the original would stand still in the same position too; it was not run, and whether its sieges reach that position, or how often, is not known `[I]`.
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
+
+**C388 — A battle in hand goes to the computer with its realm.**
+When a player left a network game, or did not come back to a save of one, `ToComputer`, `net::resume::build` and `hand_to_ai` changed the realm and its map armies. The battle under way keeps its own copy of who commands: `humanControlled` on each unit and `ownerIsHuman` on each man, both written by `BattleUnit_Create` (`0x00480662`). So the departed player's men stood where they were for the rest of the battle: `Battle_UpdateAllUnits` (`0x00489401`) gives orders only to a unit without `humanControlled` `[V]`.
+A battle, or a battle question, with no player left on either side was never settled: `Question::choice_for` gives it to nobody, and the season waited for ever.
+`turn::settle_unseated` now runs after all three. It hands the men over; a battle or question with no player in it takes the autocalc, as `Battle_ChooseSettlement` (`0x004A6A30`) decides one between two computer lords `[V]`. A battle already decided keeps its result. The original has no such case: `Net_OnSessionEvent` (`0x0043E6A2`) eliminates the realm `[D]`.
+A halted game keeps its seats, so `chooser` also asks that the attacker is still a person: else the question stayed with the player who had gone.
+A save the host makes in mid-battle was already right with both players back: both load it paused and stay in step.
+Tests: `net_game/battle_handover.rs`, each ablated.
+
+**C389 — A joiner notices a silent host whoever's packet is missing.**
+A joiner stopped after `TIMEOUT` only when the host's own packet was the missing one. A host that froze after sending its packet but before passing on another joiner's, or while the game already waited for a dropped player, left the joiner waiting for ever, with the wrong player named.
+A stalled host now sends its input delay again every second (`BEAT`; `Message::Delay` changes nothing when it repeats), and a stalled joiner that hears nothing names the host after `QUIET` and stops after `TIMEOUT`. `[D]` ours. Protocol 16, with C390: an older host sends no sign of life, so a joiner on this build would leave it.
+Tests: `net_game/host_silent.rs`, each ablated.
+
+**C390 — A network game deals its lords from `g_lordChoice` group 0, on every map.**
+`Realms_AssignLords` (`0x0049CAAA`, `00490000.c:5860-5872`) reads group 0 when `g_multiplayer != 0`, as in the campaign (C269), and `g_scenarioIndex & 3` only in a custom game `[V]`. Ours dealt a network game by map, so three maps in four put other lords behind the shields. A peer on an older build deals other lords, one reason for protocol 16.
+Test: `net_game/seats.rs` `a_network_game_deals_the_same_lords_on_every_map`, ablated.
 
 **C331 — Raising or disbanding an army deals the county's jobs again at once (#451).**
 `Army_Create` (`0x004A9A9A`, `004a0000.c:4121-4149`) takes the men out of the county, hires the band and recounts the troops, then runs `Labour_Allocate` (`0x0044F6E7`), `Ration_Apply` (`0x0044DF5F`) and `County_RefreshEstimates` (`0x004485A5`) twice, and charges the happiness after them `[V]`.
