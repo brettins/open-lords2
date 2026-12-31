@@ -4,6 +4,8 @@ An open reimplementation of **Lords of the Realm II** (Sierra/Impressions, 1996)
 spirit of OpenXcom: our own engine, reading the original game's data files. Windows,
 Linux and macOS.
 
+[![Join codes](https://github.com/brettins/open-lords2/actions/workflows/relay-check.yml/badge.svg)](tools/relay/README.md#is-it-up)
+
 **You must own a copy of the game.** No assets are distributed here and none ever will be —
 see [NOTICE](NOTICE). The engine reads an installation you supply and never writes to it.
 

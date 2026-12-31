@@ -1,6 +1,27 @@
 use super::super::*;
 
 impl BattleRunner {
+    /// Our state 5 (`BattleMan_StateIdle`, `0x004832EA`). `[I]` no state 3 of ours: an `Idle` man on his target with
+    /// no route left is in state 5, any other is walking.
+    pub(crate) fn at_rest(&self, i: usize) -> bool {
+        let f = &self.fighters[i];
+        match self.sim.figures[f.sim].state {
+            State::Standing => true,
+            State::Idle => f.at_target() && !f.route_spent && f.path.is_empty(),
+            _ => false,
+        }
+    }
+
+    /// `Order_ChargeNearest` (`0x0048C8AF`): `onRoute = 0; barred = 0` for each man (`00480000.c:5111-5112`) [V]
+    pub(crate) fn drop_charged_routes(&mut self) {
+        for unit in std::mem::take(&mut self.ai.charged) {
+            for m in self.members(unit) {
+                self.fighters[m].drop_route();
+                self.fighters[m].barred = 0;
+            }
+        }
+    }
+
     /// `BattleMan_StateChase` (`0x00483E55`, `00480000.c:1653-1681`). True when the
     /// man stood (state 5): the original returns there. [V]
     pub(crate) fn retarget(&mut self, i: usize) -> bool {
@@ -8,14 +29,17 @@ impl BattleRunner {
         if self.sim.figures[sim].state != State::Chasing {
             return false;
         }
-        // :1658 `if (6 < troopType) state = 0xb;` [I] no state-11 variant; Idle stands in
-        // for BattleMan_StateEngineHalt 0x0048437E, as send_figure's Idle does for 10.
+        // :1658 `if (6 < troopType) state = 0xb;`, whose handler `0x0048437E` never steps [V]. [D] no state-11 variant:
+        // Idle on his own cell stands in, as in `ram_gate`, without the one step `:1675` still takes
         if self.fighters[i].troop.is_siege() {
             self.sim.figures[sim].state = State::Idle;
             // [D] C354, B340 fixed: an engine whose attacker is gone goes on where it was sent; `:1673` aims it at the nearest enemy
             if fire::is_engine(self.fighters[i].troop) && !self.ai.quirks.reproduces(Quirk::EnginesCannotBeReached) {
                 return false;
             }
+            self.fighters[i].drop_route();
+            self.fighters[i].target = (self.fighters[i].x, self.fighters[i].y);
+            return false;
         }
         // :1661 `if (target == 0 || target.owner == 0) target = Melee_ChooseChaseTarget();`
         // B277 (#23): [D] the original keeps a corpse still holding its owner; fixed, a dead target is re-chosen.
@@ -56,6 +80,10 @@ impl BattleRunner {
     ///
     /// Marked `[I]`; the mechanism it drives is `[V]` throughout.
     pub(super) fn fire_tick(&mut self, i: usize) {
+        // `:1444` `if (troopType < 7)` holds the whole body: a catapult shoots in state 12 only [V]
+        if self.fighters[i].troop.is_siege() {
+            return;
+        }
         self.reload_tick(i);
         let sim = self.fighters[i].sim;
         if self.sim.figures[sim].target.is_some() {

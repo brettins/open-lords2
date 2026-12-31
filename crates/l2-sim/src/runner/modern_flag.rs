@@ -14,8 +14,8 @@ pub(crate) const FLAG_LOOK: u32 = 16;
 impl BattleRunner {
     /// Every [`FLAG_LOOK`] frames each Modern besieging unit ordered at the flag's cell sends it
     /// the man with the shortest walk there who can walk, as a reform sends him
-    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing, or, with no enemy beside him, chasing, in a duel
-    /// or done with a chase (C352). Sent from beside an enemy, he would walk out of the fight (#492). `u.human` as in `engages`; no unit of a realm that
+    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, idle, or, with no enemy beside him, chasing, in a duel
+    /// or done with a chase (C352). Sent from beside an enemy, he would walk out of the fight (#492). `is_modern` as in `engages`; no unit of a realm that
     /// plays Modern is the computer's today, so no test holds that term.
     pub(crate) fn keep_men_on_the_flag(&mut self) {
         if !self.siege.is_siege || self.tick % FLAG_LOOK != 0 {
@@ -24,7 +24,7 @@ impl BattleRunner {
         let mut walked: Option<(usize, Vec<u16>)> = None;
         for unit in 1..=MAX_UNITS {
             let u = *self.units.get(unit);
-            if !u.is_live() || u.side != SIDE_B || !u.human || !self.modern.plays(u.owner) {
+            if !u.is_live() || u.side != SIDE_B || !self.is_modern(unit) {
                 continue;
             }
             let (x, y) = self.unit_dest(unit);
@@ -95,8 +95,7 @@ impl BattleRunner {
     /// (`BattleMan_StateAttackWall` `0x00483A88`) looks for none, and Classic keeps that. `[I]` ours, #442.
     pub(crate) fn leaves_wall_to_fight(&self, i: usize) -> bool {
         let unit = self.unit_of(i);
-        let u = self.units.get(unit);
-        u.human && self.modern.plays(u.owner) && !self.attacks_castle(unit) && self.adjacent_enemy(i, true).is_some()
+        self.is_modern(unit) && !self.attacks_castle(unit) && self.adjacent_enemy(i, true).is_some()
     }
 
     /// The unit was ordered to attack the castle and one of its men is at a wall. `[I]` ours, #442.

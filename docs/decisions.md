@@ -9669,8 +9669,8 @@ palette. The original paints the panel in `FUN_004BC51A` (`0x004BC51A`), registe
 `Battle_LoadAssets`' `FUN_004bc107(…, 0x1E0, 0x18, 2)` and scheduled four rows a frame by
 `FUN_004BC1D1` out of `Battle_Frame`: a terrain raster of 2 × 2 tiles from `t2_bat1.pl8` (252
 frames, one per `T32_bat1.pl8` tile), a 2 × 2 man from `t2_spri.pl8` over each occupied cell in the
-**owning realm's shield colour**, and no viewport rectangle. Neither `t2_` sheet is loaded in this
-tree; ours fills flat, colours by side, and draws a frame the original does not. `[V]`, from the
+**owning realm's shield colour**, and the view's edge in chequer (C192). Neither `t2_` sheet is loaded in this
+tree; ours fills flat, colours by side, and draws a plain frame. `[V]`, from the
 decompilation; left for a row of its own.
 
 ---
@@ -10304,20 +10304,36 @@ the camera.
 `Screen_DrawBattlefield` puts `Misc_bat.pl8` frame 0, at `(0x1E0, 0xB8)`. Per cell: frame
 `cell[+3]` of `t2_bat1.pl8` — **252 frames of 2 × 2, one for each of `T32_bat1.pl8`'s 252
 32 × 32 tiles**, so the same `gfx` byte indexes both — or, over a cell holding a man, frame
-`g_realms[owner].shieldIndex` of `t2_spri.pl8`, which is seven 2 × 2 frames: an erase tile and
+`g_realms[owner].shieldIndex` of `t2_spri.pl8`, which is seven 2 × 2 frames: a chequer and
 six flat colours. **The men are coloured by realm, not by side**, and a `shieldIndex` of 0 draws
-no man at all. **There is no viewport rectangle.** `[V]`, and the file headers agree: 252 and 7,
-all 2 × 2. **C183's trace of this, written without building it, was right in every particular
-it stated** — the sheets, the 2 × 2 tiles, the shield colour, the absent rectangle, the four
+no man at all `[V]`, and the file headers agree: 252 and 7,
+all 2 × 2. **C183's trace of this, written without building it, was right in these particulars** — the sheets, the 2 × 2 tiles, the shield colour, the four
 rows. Re-derived here from the decompilation because it was a trace and not a finding, and what
-it did not state is the two paragraphs below: how often the *full* pass runs, and that
-`t2_spri.pl8` frame 0 is an erase tile on the same sheet as the men.
+it did not state is how often the *full* pass runs, and that
+`t2_spri.pl8` frame 0 is on the same sheet as the men.
 
-**Two dead branches, named so nobody builds them.** `flags & 0x1C == 4` reaches the second tile
+**One dead branch, named so nobody builds it.** `flags & 0x1C == 4` reaches the second tile
 sheet, which for a field battle is `t2_bat2.pl8` — size `0` in the table, absent from the
-install, and skipped outright by the loader's non-siege arm. And column 0 draws the erase tile
-when `g_appPhase == 3`, which is a start-up phase; `App_Draw` has taken it past 8 long before a
-battle.
+install, and skipped outright by the loader's non-siege arm.
+
+**The left edge is not ground (#516).** An empty cell in column 0 draws frame 0 of `t2_spri.pl8`,
+a 2 × 2 chequer, while `g_appPhase == 3` (`0x004BC78E`) `[V]`. This entry called that branch dead,
+taking the phase to be past 8 in a battle. Nothing writes it above 3: a game in play is 3
+(`0x00432A94`), and so is a skirmish once *Go* has raised it (`0x0043D63A`) `[V]`. The title,
+setup and skirmish pages are 2 (first at `0x00497BB7`), so the setup picture keeps its ground there. A man in column 0 still shows his colour.
+
+**The original outlines the view in the same chequer.** This entry said there is no viewport
+rectangle and called frame 0 an erase tile for a cell a man has left. Both were wrong. Each frame the
+terrain painter (`FUN_004BCBDC`, `004b0000.c:8406-8492`) sets flag 2 of byte `+2` on the first and last
+column and row of the 15 × 14 cells in view, and the next pass draws frame 0 on each of those that is
+empty and clears the flag `[V]`. A moved view gets two full passes, one that still draws the old edge and
+one that clears it: a press on the overview writes `g_mapRedraw` 2 (`00420000.c:7711`), and a scroll
+writes 1 (`Map_ScrollStep`, `00430000.c:102`) and 1 again after the painter (`DAT_0057CAC4`,
+`004b0000.c:6759`) `[V]`. Not carried: on a frame that repaints a cell the painter leaves its edge flag
+unset when flag 4 of `+1` is set, or `+0` is set and `+4` is outside 1 to 3 `[V]`, so the original can
+miss a cell of the outline for a while `[I]`; ours draws every cell `[D]`. The outline shows while our own *Minimap box* is off
+(C307), the default with Classic controls. A wide or zoomed-out view is outlined where it is `[D]`.
+Tests: `tests/battle_picture/outline.rs`, `panel.rs`, each ablated.
 
 **The schedule is the part that cannot be read off one function.** `Overview_Step`
 (`0x004BC1D1`) advances a row cursor, wraps it at `0x50 − n`, and paints `n` rows.
@@ -10332,8 +10348,11 @@ FUN_004BC142(cameraX, cameraY);
 
 Read that far and the honest reading is *"the full pass runs whenever `g_mapRedraw` is set, and
 who knows how often that is"*. **`FUN_004BC142` ends `if (g_mapRedraw != 0) g_mapRedraw--`** —
-so the full pass happens on the frame after entry and never again, and the rest of the battle is
-**four rows a frame: a twenty-frame sweep**. `[V]`, and it took the callee to settle it. **It is
+so each write buys one or two full passes, and any other frame is
+**four rows: a twenty-frame sweep**. `[V]`, and it took the callee to settle it. This entry said
+the full pass runs after entry and never again. The original also asks for one when the view moves
+(#516), on a pause, an order given on the overview, a changed selection and a screen redraw `[V]`; of these, ours only when the
+view moves `[D]`: the rest change only how soon the men's dots catch up. **The sweep is
 visible.** Eighty rows at four a frame means a man's dot appears at his new cell up to twenty
 frames after he is there and vanishes from his old one just as late, so the panel and the
 viewport disagree about where he is for as long as he walks. **How long that is in wall-clock
@@ -10354,12 +10373,11 @@ is called by `Skirmish_Setup` (`0x0042B7F7`) and `Screen_BattleMasterRatings` (`
 All seven of those files ship. Skirmish is `missing` in `docs/features.json` and this says what
 its sidebar is made of when somebody builds it. Built for the skirmish pages: C348.
 
-**Left alone: cell byte `+2`.** The original's per-cell dirty bits (`flags & 3`) and its sheet
+**Left alone: cell byte `+2` in the simulation.** The original's per-cell dirty bits (`flags & 3`) and its sheet
 selector (`flags & 0x1C`) live in a byte `l2_sim::terrain::Cell` does not carry — it keeps `+0`,
-`+1`, `+3`, `+4` and `+7`, which is what a `.skr` field battle writes. Repainting every cell of
-the four rows visited is what `g_mapRedraw` makes the original do anyway, and the erase tile is
-one pass of a cell the next pass draws terrain on. Modelling `+2` would be a simulation change
-for no picture.
+`+1`, `+3`, `+4` and `+7`, which is what a `.skr` field battle writes. Ours repaints every cell of
+the rows visited; the original, with `g_mapRedraw` 0, only those with `flags & 3` `[V]`. The outline needs only
+the camera (`Overview`).
 
 ---
 
@@ -13450,8 +13468,8 @@ place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `o
 **C307 — The battle overview shows the view as an outline, and a held press on it moves the view. Ours, behind one switch.**
 Issue #169; the maintainer, in a battle with Modern controls on a wide screen: *"I cannot 'click and
 drag' the battle minimap as I would expect in an rts, I want the 'white window' that shows me what I
-am currently seeing"*. **The original has neither.** `Overview_DrawRows` (`0x004BC51A`) draws 2 × 2
-cell frames and no line (C192) `[V]`. `BattleMap_Click` (`0x00432443`) runs from
+am currently seeing"*. **The original has no drag, and its outline is a
+chequer on the view's edge cells** `[V]` (C192). Ours draws that chequer while this switch is off `[D]`. `BattleMap_Click` (`0x00432443`) runs from
 `Screen_FrameInput`'s epilogue on `g_mouseLeftPressed || g_mouseRightPressed` (`00420000.c:7702`):
 a left press with men held (`DAT_00553078`), no oil-only selection (`DAT_0053E8BC`) and the battle
 running (`DAT_0053F238 == 0`) is `Battle_OrderSelection(x, y)`; any other press is
@@ -13804,7 +13822,14 @@ Tests: `screens/info/edge_tests.rs`, `screens/message/mod.rs` `a_tip_stays_besid
 fly.io's raw TCP service hands the app its proxy's address, `172.16.x.x` `[I]`: without the PROXY line all players would share 4 codes. `fly.toml` now asks for the `proxy_proto` handler and starts the relay with `--proxy-protocol`, which reads the player's address from a PROXY protocol v1 line. fly.io's side is read from its documentation and forum, not run `[I]`.
 The global cap stays 256 codes but is derived: 768 connections, a third of them codes, since the smallest game is 3 connections. Each connection is a thread, and Linux gives one user about one thread per 256 KiB of memory, about 900 on the 256 MB machine `[I]`. `--connections` raises it on a larger machine. `tools/relay/load.py` measured 9,000 connections at 179 MB resident and a 74 µs median round trip, on loopback on a 16 GB x86-64 machine.
 `accept` failing for want of a file handle ended the process and every game with it, `thread::spawn` panics when the machine has no thread to give, and the 10 s handshake limit restarted with every byte. #14 fixes all three, and closes a pair silent both ways for an hour, which would otherwise hold its address's places when both ends vanish; a lobby nobody touches for an hour is closed too, since the game sends no ping. Handshake writes time out after 10 s, untested. The first two have no test: they were run once each under `ulimit -n 100` and `ulimit -u 60`, and the relay kept its games and issued codes again afterwards.
-Not done, still open in #14: draining before a redeploy, a second region, a health check and alert, encryption. One address may still use the machine's bandwidth without limit. Tests: `l2-relay/tests/limits.rs`, `l2-relay/src/limits.rs`, each ablated.
+Not done, still open in #14: draining before a redeploy and a health check (both since done, C409), a second region, encryption. One address may still use the machine's bandwidth without limit. Tests: `l2-relay/tests/limits.rs`, `l2-relay/src/limits.rs`, each ablated.
+
+**C409 — The relay finishes its games before a restart, and says how many it holds.** (#14) `[D]` ours. A restart dropped every game on the relay. `l2-relay --finish`, or SIGTERM, now stops new codes and lets the codes given out and the running pairs go on; `--finish` waits until no game is left. The rule is in `docs/netcode.md` §7 *Finishing*, the procedure in `tools/relay/README.md`.
+Two ways in, because fly.io waits at most 300 s after its signal (`kill_timeout`, from its documentation) and a game lasts hours: `--finish` before a deploy has no limit, SIGTERM covers the restarts nobody prepared. A second SIGTERM is ignored: fly.io has been reported to send two at once `[I]`.
+With no pair left the relay still waits until 2 minutes pass with no join or new code, so that a dropped player can come back; it does not wait when no code is left and nobody was in a pair within them. An address in a game, or in one within those 2 minutes, still gets a code, so that the players of a lost host can host again; the same lets them start another game.
+`--status` prints the totals from anywhere, and each code only on the relay's own machine, since a code is all a stranger needs to join. With a proxy in front that is a loopback peer without a PROXY line.
+`.github/workflows/relay-check.yml` asks for a code every hour, opens an issue when three tries fail and closes it when one succeeds. A relay left finished and never restarted fails the check. Neither it nor this version on fly.io has been run; the relay, the game over it and `check.sh` were run on one machine.
+Not done, still open in #14: a second region and encryption. Tests: `l2-relay/tests/finishing.rs`, each ablated; SIGTERM was run by hand.
 
 **C342 — After a network game the players go back to the room. Ours.** (#360) The maintainer asked for it.
 **What the original does `[V]`:** the end of a win or loss film runs `Smk_OnFinished` (`0x0042E060`), which calls `Net_LeaveGame` (`0x004B743B`, `00420000.c:5688-5689`), so the session closes and the player is on the title page. Only with no film does `App_IdleFrame` (`0x0040E8BB`) take `FUN_00497A34(1)`, setup page 4 with the session open.
@@ -13869,13 +13894,34 @@ Tests: `ai/tests/tests/siege.rs`, `runner/orders/tests_chase.rs`, each ablated.
 He now has a state of his own, `State::Standing`, save tag 12. Older saves load; an older build cannot load a battle saved with such a man, as in C335, and `VERSION` is not raised.
 He keeps his destination and route, as in the original `[V]`. Where two men may swap at all (`00490000.c:21-31`), a man of his unit and troop sent to his cell therefore swaps with him (`:53-78`), and the swap puts him in state 3 (`00480000.c:6456-6457`), so he walks on to the old point `[V]`. Giving him his own cell as destination was tried first: the friend then waited in front of him.
 Not the original's `[D]`: a man caught between two cells finishes that step before he can shoot, where state 5 never steps again, so that nobody is left drawn between cells.
-He starts no fight: state 5 does not look for an enemy beside him. The enemy's own step brings him in (`00480000.c:6476-6498`) `[V]`. The original's save of the fight in `no_orders_field.rs` leaves the defence 60 men; ours leaves 59, and left 60 before. Over 75 variants of it, the attacker's first group from 1 man smaller to 13 larger, the defender's up to 2 either way, the defence ends between 59 and 61 in 66, against 44 before. Where the original writes state 5 elsewhere, ours still writes `Idle`, which starts fights. With B340 fixed, a man beside an engine does look, as C354's idle man does `[D]`.
+He starts no fight: state 5 does not look for an enemy beside him. The enemy's own step brings him in (`00480000.c:6476-6498`) `[V]`. The original's save of the fight in `no_orders_field.rs` leaves the defence 60 men; ours leaves 59, and left 60 before. Over 75 variants of it, the attacker's first group from 1 man smaller to 13 larger, the defender's up to 2 either way, the defence ends between 59 and 61 in 66, against 44 before. Where the original writes state 5 elsewhere, ours writes `Idle`; since C373 such a man on his target starts no fight either. With B340 fixed, a man beside an engine does look, as C354's idle man does `[D]`.
 Modern, ours `[I]`: a `Standing` man counts as arrived, so a queued order is taken; he may be sent at the keep's flag if no enemy is beside him; and a melee unit whose charge has run out, with a living enemy man near, charges again, also while some of its men fight an engine (B340 fixed). Without that, two such units side by side stood until a new order. With no enemy man left alive a melee unit does not charge: it keeps its order, or, if it had charged, goes to its attack-move point; with none, it stops where it is. A charge would leave its men standing for as long as three engines in one unit were near.
 `Standing` shows most with B277 (on Mop-Up a soldier stops after his first kill) kept, where a chase ends whenever its enemy dies. With B277 fixed it ends only when no enemy man is left.
-One Modern order at a palisade's flag, the 160 armies of `castle_layout/flag_tests.rs`, the mean of the defenders left when the flag falls (0 when it never does), before and now, both with #492 (a man ordered away from an enemy takes his first step):
+One Modern order at a palisade's flag, the 160 armies of `castle_layout/flag_tests.rs`, the mean of the defenders left when the flag falls (0 when it never does), before and now, both with #492 (a man ordered away from an enemy takes his first step), B277 alone switched and every other bug kept:
 - B277 fixed: 88.4 and 88.4; with a ram 90.3 and 90.3.
 - B277 kept, as in Classic and Enhanced: 88.3 and 89.4; with a ram 89.6 and 92.5. Armies counted 0 went from 10 to 6, and with a ram from 7 to 6.
 Tests: `orders/tests_chase.rs`, `movement/tests_swap_arm.rs`, `modern_order_tests.rs`, `modern_split_tests.rs`, each ablated.
+
+**C373 — An idle man waits to be struck, and a computer's catapult stays while its shots count (#534).**
+`BattleMan_StateIdle` (`0x004832EA`, state 5) stands, shoots if he has a bow, and never calls `BattleMan_Step` (`0x0048F1DD`), where the look for an enemy beside a man is (`00480000.c:6416`) `[V]`. Ours looked first and asked whether he was idle afterwards. Ours now looks only on the frame he arrives, as `BattleMan_StateWalk` (`0x0048314E`) does `[V]`. `[D]` A man put on his target by a swap with a comrade does not look; the original's takes one more step in state 3 (`00480000.c:6456`). With B340 fixed he still attacks a siege engine beside him (C354) `[D]`.
+Four more differences, each `[V]` in the original:
+- `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1444`) does nothing for a siege engine. Our idle catapult shot at the nearest man; it shoots in state 12 only now.
+- A siege engine or pot of oil whose fight is over halts in state 11 (`00480000.c:1658`, `0x0048437E`). Ours walked to the nearest enemy. `[D]` the original takes one last step on that frame, ours none. With B340 fixed an engine still goes on where it was sent (C354).
+- A digger with no ditch left goes to state 5 (`00480000.c:1730`, `:1741`). Ours walked to the cell he held; he is `State::Standing` now.
+- `Missile_Step` (`0x00492C8B`, `00490000.c:1320-1338`) clears the shooter's `engaged` on a hit it counts, sets it on a wall four or more high, and adds 1000 to the debris's range. Ours did none of the three, so the debris "fell short", set `engaged`, and `BattleMan_StateEngineFire` (`0x004843BC`) sent the catapults back to their staging cell after each counted hit, about 1,000 frames a shot.
+Modern, ours `[I]`: a man at rest strikes an enemy man beside him under every stance, as our idle man did before, so that an army sent at a keep's flag does not stand beside a defender (`docs/battle-controls.md`). A unit whose charge has run out charges again if any soldier in it is at rest near a living enemy soldier, `Idle` or `Standing`; before, only `Standing` counted. Siege engines keep their work when their unit charges or shoots at a near enemy: a charge took a ram off its gate, and it would now halt there. An engine that was struck goes on to its attack-move point after the fight. With no such point it stops, and so does an engine in a mixed unit when the unit reforms.
+Computer sieges that took the castle, of 60, with two catapults, before and now (40,000 frames, every bug kept):
+- level 3: 56 to 57 against a garrison given no orders (never ended: 4 to 3); 53 to 56 against a computer's (3 to 1).
+- level 4: 50 to 58 against no orders (never ended: 10 to 2); 54 to 58 against a computer's (6 to 1).
+- levels 0, 1, 2: 59 to 60, 57 to 58, 60 to 60 against no orders; 60 before and now against a computer's.
+With two siege towers instead: level 3 59 to 58 and level 4 49 to 48 against no orders; 51 to 50 at both levels against a computer's.
+One Modern order at a palisade's flag, C352's 160 armies: a mean of 89.4 and 88.1 defenders left when it falls, 6 and 8 never fell (counted as 0); with a ram 92.5 and 91.7, 6 and 7; with every bug fixed 88.4 and 88.8, 7 and 10, with a ram 90.3 and 91.4, 6 and 4.
+240 field battles on `batfield.pl8`, the player's army given one order at the enemy: 8 won and 191 lost before, 5 and 194 now; given none, 108 lost both times. An attack-move under Modern controls: 37 won and 154 lost, 36 and 152 now.
+These counts include C374. Tests: `orders/tests_idle.rs`, `movement/tests_engine_reach.rs`, `modern_split_tests.rs`, each ablated.
+
+**C374 — A computer's charge takes its men off their routes (#535).**
+`Order_ChargeNearest` (`0x0048C8AF`) sets `onRoute = 0` and `barred = 0` for each man (`00480000.c:5111-5112`) `[V]`. Ours did so for the Modern controls alone, so a man on a planned route walked it to the end before he turned to his enemy. `World::charge_nearest` holds no routes, so it notes the unit and `drop_charged_routes` clears them the same frame, for every caller.
+Our charge also clears each man's target, which the original keeps: #581. Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `modern_split_tests.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.
@@ -13935,6 +13981,15 @@ The change alone took the AI's level 4 sieges with a tower from 53 castles in 60
 Our stand-in castle, used when `stnfield.pl8` is missing, sent its rams to stand outside. At levels 3 and 4 they now walk at the gate, as marker `0x43` has them do in the shipped layouts (`Battlefield_ReadStructureLayer` `0x0047CEC1`, `00470000.c:5468-5476` `[V]`). The stand-in has no marker layer, so where the point stands is ours, and its rams go at once where the original's wait for an approach score of 8 (`UnitOrder_SiegeAttRam` `0x0048DFBB`) `[D]`.
 Tests: `runner_fire_tests/raised_bridge_tests.rs`, `tests/castle_layout/raised_bridge_tests.rs`, `tests/drawbridge/drawbridge.rs`, `tests/siege/outcomes.rs`, `l2-game/tests/setup/skirmish_bridge_tests.rs`, each ablated.
 
+**C391 — A scroll of the campaign map moves the picture it has and paints only the edge (#232).**
+The original paints every map tile in view again each frame (`Map_RenderIso` `0x0040526E`) `[V]`. Ours kept the painted ground, but threw it away on every scroll and every step of a working mine. Now `campaign::repaint` moves the part that stays in view and paints the strips a scroll uncovers, the foot of the view, where mountains and castles of the row below reach up, and the tiles whose picture changed `[D]`. A new zoom or season, or more than 16 changed tiles, paints the whole view.
+The game's ground is still read whole each time and compared with what was painted, so no list of causes has to be complete. The coast is dressed again only when the map, its sea or its seed changes.
+The picture is the same pixel for pixel: tests hold a scrolled view to one painted whole, picture and county tags, in eight directions over the whole map at 640 and 960 wide, and zoomed out, where it scrolls sideways only, at 640 and 853. `trace` builds still paint everything while recording, because the trace counts every tile drawn.
+Processor time to draw one frame, release build, 4-core cloud machine without a graphics card, before → after: scrolling 1.43 → 0.52 ms at 640x480, 1.81 → 0.55 ms at 1920x1080 wide; standing still 1.21 → 0.42 ms, 1.48 → 0.44 ms. #232's 3.4 ms for scrolling was measured before PR #277 (tiles written by rows) and PR #283 (colours looked up on the graphics card).
+The budget test counts painted tiles, not milliseconds: a busy machine cannot fail it.
+Ctrl+F shows the frame times on any screen (`perf_box.rs`) `[D]`.
+Tests: `screens/map/tests/repaint.rs`, `perf_box_tests.rs`, ablated.
+
 **C330 — The AI's diggers and siege tower find their targets as the original's do (#452).**
 Once nobody could walk over the raised drawbridge (C329), 18 of 60 level 4 sieges with a tower never ended. In all 18 the gate was shut and unhit and the men stood at the staging point. In 11 the tower had parked at (41,57) beside the gate and the lead ram could not get past it; in the other 7 the ditch before the gate was never filled. Reading the code those sieges ran against the decompilation found five differences, each `[V]`:
 `BattleUnit_Reform` (`0x0048970E`) sends a siege tower at the unit's own target cell once the approach score passes 6 (`Formation_AssignAllToTarget`, `0x00489981`). Ours searched for a free slot near the wall every time.
@@ -13942,7 +13997,7 @@ Once nobody could walk over the raised drawbridge (C329), 18 of 60 level 4 siege
 `BattleMan_StateFillMoat` (`0x00483FE1`) looks for the nearest ditch cell again when a digger's step is refused, or his route runs out, within 5 cells of his target (`FUN_004927FA`). Ours left him with the cell he had.
 `Path_SearchSiege` (`0x00471718`, `00470000.c:586-746`) routes a digger with the two walkers of `Path_LineIsClear` over a map that marks figures alone, so ditch, wall and height do not turn the search. Ours sent him round them with `Path_Search`.
 `Path_Extract` (`0x00472392`) will not read a route back over a rise or a drop of more than one level, and answers 150: no route, and `barred` stays, for any man. Ours counted that as a failed search, and after four a man stops asking for a route. Ours also let the read-back step onto a cell of elevation 5 from any height.
-A digger who meets an enemy under 5 cells from his target looks for the nearest ditch cell again (`00480000.c:6476-6498`, `:1738-1741`) `[V]`. In the original that does not send him back to the ditch: after the fight he is in state 8, which aims him at an enemy (`:1672-1673`) or puts him in state 5, which does not walk, and a new order writes his target (`:3928-3929`) `[V]`. A man in state 5 still uses it: `BattleMen_SwapPlaces` (`0x0049005F`) compares his target with that of a friend who steps at him (`00490000.c:53-54`) `[V]`. Our `Idle` is both state 3, which walks to the target, and state 5, which does not, so a man left with nobody to chase walks to the target he holds `[D]`. In 480 of our sieges, run with and without the change, 360 targets changed, all in 60 sieges where a player's garrison went out at a player's diggers, and no man's cell, strength or state differed on any frame.
+A digger who meets an enemy under 5 cells from his target looks for the nearest ditch cell again (`00480000.c:6476-6498`, `:1738-1741`) `[V]`. In the original that does not send him back to the ditch: after the fight he is in state 8, which aims him at an enemy (`:1672-1673`) or puts him in state 5, which does not walk, and a new order writes his target (`:3928-3929`) `[V]`. A man in state 5 still uses it: `BattleMen_SwapPlaces` (`0x0049005F`) compares his target with that of a friend who steps at him (`00490000.c:53-54`) `[V]`. Our `Idle` is both state 3, which walks to the target, and state 5, which does not, so a man left with nobody to chase walks to the target he holds `[D]` (he stands since C352). In 480 of our sieges, run with and without the change, 360 targets changed, all in 60 sieges where a player's garrison went out at a player's diggers, and no man's cell, strength or state differed on any frame.
 A man who is not digging was still given a one-cell route to the cell beside him, where `Path_Extract` gives none; C334 fixed that.
 The men now walk straight at one cell, so several dig it at once, and each adds his own loads to its counter, as in `BattleMan_StateFillMoat` `[V]`.
 Castles taken by the AI in 60 seeds of 60,000 frames against 150 men, before C329, with C329 alone, and now: level 3 with catapults 57, 57, 57; level 3 with a tower 57, 57, 53; level 4 with catapults 59, 59, 56; level 4 with a tower 53, 42, 56.
@@ -13965,6 +14020,12 @@ The switches, what Enhanced fixes and what network games always fix are read fro
 The same lists are read from the last `v*` tag, and a bug whose switch differs there is marked, because players download that one. A bug with no switch in either is not compared. If a tag's source has another shape, the build warns and leaves the marks out.
 B68 (a rule of the game), the three withdrawn entries and N2, N10 and N14 (second filings) are not listed.
 Tests: `tools/site/site.test.js`.
+
+**C370 — Every smithy shares the stock the season opened with.**
+`Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
+Ours read the live stock, so each county's share was of what the earlier counties had left. With 200 iron and two smithies on a 10-iron weapon the original makes 10 and 10; ours made 10 and 5.
+The labour estimate still reads the live stock, as before.
+Tests: `every_smithy_in_a_realm_shares_the_stock_the_season_opened_with`, ablated.
 
 **C371 — A castle switched off takes no builders.**
 `Labour_Allocate` (`0x0044F6E7`) zeroes the castle ceiling when `+0x1C3` is 0 or `+0x1B0` is 0 `[V]`: the original routine was run on generated counties and agreed with that rule, 464 of them reaching the switch. Ours gated on `+0x1C3` alone, so *"Building off"* moved the share and the builders stayed on the site.

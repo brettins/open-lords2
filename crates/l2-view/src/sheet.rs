@@ -7,14 +7,25 @@ use l2_formats::{DecodedFrame, Pl8, Result};
 pub struct Sheet {
     bytes: Vec<u8>,
     count: usize,
+    largest: (i32, i32),
     frames: RefCell<Vec<Option<Arc<DecodedFrame>>>>,
 }
 
 impl Sheet {
     pub fn new(bytes: Vec<u8>) -> Result<Self> {
-        let count = Pl8::parse(&bytes)?.frames.len();
+        let frames = Pl8::parse(&bytes)?.frames;
+        let count = frames.len();
+        // `Pl8::decode`: a decoded frame is at most `height + overhang_rows` high.
+        let largest = frames.iter().fold((0, 0), |(w, h), f| {
+            (w.max(f.width as i32), h.max(f.height as i32 + f.overhang_rows as i32))
+        });
         l2_net::trace_do!(l2_net::trace_draw::sheet_born(bytes.as_ptr() as usize, &bytes););
-        Ok(Sheet { bytes, count, frames: RefCell::new(vec![None; count]) })
+        Ok(Sheet { bytes, count, largest, frames: RefCell::new(vec![None; count]) })
+    }
+
+    /// No frame is wider or higher.
+    pub fn largest(&self) -> (i32, i32) {
+        self.largest
     }
 
     pub fn frame_count(&self) -> usize {

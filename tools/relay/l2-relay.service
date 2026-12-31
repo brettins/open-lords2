@@ -10,6 +10,8 @@ Wants=network-online.target
 ExecStart=/usr/local/bin/l2-relay --listen 0.0.0.0:4714
 Restart=always
 RestartSec=2
+# SIGTERM: no new codes, stop when no game is left (C409); a reboot waits this long too.
+TimeoutStopSec=300
 DynamicUser=yes
 NoNewPrivileges=yes
 ProtectSystem=strict

@@ -61,7 +61,9 @@ impl BattleRunner {
         for j in 0..self.fighters.len() {
             let sim = self.fighters[j].sim;
             let f = &mut self.sim.figures[sim];
-            if f.unit as usize != unit || !f.is_alive() || f.state == State::Melee {
+            // `[I]` ours, C373: a Modern unit's engines keep their work
+            let works = u.human && self.fighters[j].troop.is_siege();
+            if f.unit as usize != unit || !f.is_alive() || f.state == State::Melee || works {
                 continue;
             }
             f.state = State::Chasing;

@@ -56,6 +56,14 @@ impl MapAssets {
         self.banks.get(at)
     }
 
+    /// #232: how far past a tile's box, right and up, any picture of the five banks goes.
+    pub fn reach(&self, zoom: &Zoom, season: u8) -> (i32, i32) {
+        (0..5).filter_map(|i| self.bank(zoom, season, i)).fold((0, 0), |(x, y), s| {
+            let (w, h) = s.largest();
+            (x.max(w - zoom.tile_w), y.max(h - zoom.tile_h))
+        })
+    }
+
     pub fn bank_files(&self) -> usize {
         self.banks.len()
     }

@@ -209,7 +209,9 @@ fn two_runs_of_a_battle_with_missiles_stay_identical() {
 #[test]
 fn a_catapult_shot_cannot_hurt_a_man() {
     let mut r = firing_line(Troop::Catapults, Troop::Peasants, 10);
+    r.bombard(0, (30, 40));
     r.run(1_000);
+    assert!(r.sim.cues.loosed(WeaponClass::Catapult) > 0);
     assert_eq!(r.men_of_side(SIDE_B), 4, "a catapult is a wall-breaker only");
 }
 
@@ -248,6 +250,7 @@ fn an_arrow_is_cued_when_it_leaves_when_it_lands_and_when_it_kills() {
 #[test]
 fn a_catapult_is_cued_as_it_fires_and_never_as_hitting_a_man() {
     let mut r = firing_line(Troop::Catapults, Troop::Peasants, 10);
+    r.bombard(0, (30, 40));
     r.run(1_000);
     assert!(r.sim.cues.loosed(WeaponClass::Catapult) > 0, "the catapult fired");
     assert_eq!(r.sim.cues.missile_deaths(), 0);

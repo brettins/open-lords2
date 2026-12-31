@@ -215,6 +215,11 @@ pub struct MapScreen {
     orig_col: i32,
     base: Canvas,
     tags: Tags,
+    /// #232: what `base` and `tags` show.
+    painted: Option<campaign::Painted>,
+    coast: Option<ground::Coast>,
+    /// The cells the last change of `base` painted.
+    painted_cells: usize,
     /// C282: the frame width [`MapScreen::fit`] last fitted.
     frame_w: i32,
     built: Option<(usize, u8, Viewport, u32, u8, u64, u64, u64, u64)>,
@@ -291,6 +296,7 @@ mod paint;
 mod map_click;
 mod panel;
 mod reselect;
+mod ground;
 mod terrain;
 mod units;
 mod pick;

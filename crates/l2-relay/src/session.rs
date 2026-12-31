@@ -6,11 +6,12 @@ use std::net::{IpAddr, SocketAddr, TcpStream};
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
 
+use crate::finish::{answer, is_operator};
 use crate::limits::{source, Pass};
 use crate::protocol::{
     parse_proxy, parse_request, read_line, read_line_within, write_line, Answer, Request, LINE_MAX, PROXY_LINE_MAX,
 };
-use crate::server::{log, Config, HostSide, Shared};
+use crate::server::{log, Config, HostSide, Joined, Shared};
 
 /// A stream that must have said its line by `until`: a read timeout alone
 /// restarts with every byte (#14).
@@ -39,8 +40,13 @@ pub(crate) fn run(mut stream: TcpStream, peer: SocketAddr, mut pass: Pass, share
     let mut hurried = Hurried { stream: &stream, until: Instant::now() + config.handshake };
     let ip = if config.proxied {
         let Ok(line) = read_line_within(&mut hurried, PROXY_LINE_MAX) else { return };
-        let Some(ip) = parse_proxy(&line) else { return };
-        ip
+        match (parse_proxy(&line), parse_request(&line)) {
+            (Some(ip), _) => ip,
+            (None, Some(request)) if is_operator(peer) => {
+                return answer(&mut stream, &request, true, pass.open(), &shared, &config)
+            }
+            _ => return,
+        }
     } else {
         peer.ip()
     };
@@ -50,9 +56,13 @@ pub(crate) fn run(mut stream: TcpStream, peer: SocketAddr, mut pass: Pass, share
     let Ok(line) = read_line(&mut hurried) else { return };
     match parse_request(&line) {
         Some(Request::Host) => host(stream, ip, shared, config),
-        Some(Request::Join(code)) => join(stream, code, shared, config),
+        Some(Request::Join(code)) => join(stream, ip, code, shared, config),
         Some(Request::Accept(token)) => accept(stream, pass, token, shared),
-        _ => {}
+        Some(request) => {
+            let operator = !config.proxied && is_operator(peer);
+            answer(&mut stream, &request, operator, pass.open(), &shared, &config)
+        }
+        None => {}
     }
 }
 
@@ -138,7 +148,7 @@ fn retire(shared: &Shared, code: &str) {
 
 /// C254: `JOIN <token>` goes down the host's control connection; no ACCEPT
 /// within `config.answer` (10 s) is `NO host did not answer`.
-fn join(mut stream: TcpStream, code: String, shared: Shared, config: Config) {
+fn join(mut stream: TcpStream, ip: IpAddr, code: String, shared: Shared, config: Config) {
     let enlisted = shared.lock().map(|mut s| s.enlist(&code));
     let enlisted = match enlisted {
         Ok(Ok(e)) => e,
@@ -153,6 +163,7 @@ fn join(mut stream: TcpStream, code: String, shared: Shared, config: Config) {
     }
     match enlisted.wait.recv_timeout(config.answer) {
         Ok((host_side, _pass)) => {
+            let _joined = Joined::count(&shared, &code, [source(ip), enlisted.source], &config);
             log(&config, &format!("pair {code}"));
             crate::pipe::pair(stream, host_side, config.idle);
             log(&config, &format!("close pair {code}"));
