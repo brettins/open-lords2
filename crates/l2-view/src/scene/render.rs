@@ -362,7 +362,15 @@ fn dock_overlay(
     canvas.blit_clipped(&frame, px + (TILE / 2 - w / 2), py + (TILE / 2 - w / 2), clip);
 }
 
-/// **The overview panel, `rows` rows of it starting at `row`** —
+/// What `Overview_DrawRows` `0x004BC51A` draws on a cell: `t2_spri` frame `shieldIndex` or 0, or the tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OverviewCell {
+    Ground,
+    Chequer,
+    Man(u8),
+}
+
+/// **One cell of the overview panel**, the body of
 /// `FUN_004BC51A(param_1, param_2)` (`0x004BC51A`), the painter
 /// `Battle_LoadAssets` registers and `Battle_Frame` schedules.
 ///
@@ -391,37 +399,24 @@ fn dock_overlay(
 /// ([`drawn_cell`]): `FUN_00491B1F` moves his cell byte at the start of the
 /// crossing, and `+5` is that byte.
 ///
-/// **And one branch that is dead in a battle**: column 0 draws `t2_spri` frame
-/// 0 when `g_appPhase == 3`, and `g_appPhase` is past 8 by the time `App_Draw`
-/// runs, let alone a battle. **[V]** on `g_appPhase`'s two writes.
-///
-/// There is **no viewport rectangle** anywhere in `FUN_004BC51A`, and nothing
-/// else writes inside `(0x1E0, 0x18)`–`(0x280, 0xB8)`.
-pub fn draw_overview_rows(
+/// Which of the three a cell draws is the caller's: `l2-game`'s `Overview` in a battle, ground alone
+/// on the skirmish page. Nothing else writes inside `(0x1E0, 0x18)`–`(0x280, 0xB8)` [I].
+pub fn draw_overview_cell(
     raster: &mut Canvas,
     field: &Battlefield,
-    occupants: &[u8],
     sheets: &OverviewSheets,
-    row: usize,
-    rows: usize,
+    (x, y): (usize, usize),
+    draws: OverviewCell,
 ) {
-    for y in row..(row + rows).min(DIM) {
-        for x in 0..DIM {
-            let (px, py) = (x as i32 * OVERVIEW_SCALE, y as i32 * OVERVIEW_SCALE);
-            let colour = occupants.get(y * DIM + x).copied().unwrap_or(0);
-            let cell = field.at(x, y);
-            let frame = if colour == 0 {
-                match cell.tileset() {
-                    0 => sheets.tiles.frame(cell.gfx as usize),
-                    _ => sheets.tiles2.as_ref().and_then(|s| s.frame(cell.gfx as usize)),
-                }
-            } else {
-                sheets.men.frame(colour as usize)
-            };
-            if let Some(frame) = frame {
-                raster.blit_opaque(&frame, px, py);
-            }
-        }
+    let cell = field.at(x, y);
+    let frame = match draws {
+        OverviewCell::Man(shield) => sheets.men.frame(shield as usize),
+        OverviewCell::Chequer => sheets.men.frame(0),
+        OverviewCell::Ground if cell.tileset() == 0 => sheets.tiles.frame(cell.gfx as usize),
+        OverviewCell::Ground => sheets.tiles2.as_ref().and_then(|s| s.frame(cell.gfx as usize)),
+    };
+    if let Some(frame) = frame {
+        raster.blit_opaque(&frame, x as i32 * OVERVIEW_SCALE, y as i32 * OVERVIEW_SCALE);
     }
 }
 

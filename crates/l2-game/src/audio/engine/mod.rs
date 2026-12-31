@@ -1,3 +1,4 @@
+mod battle;
 mod engine;
 mod device;
 

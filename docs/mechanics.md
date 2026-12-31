@@ -255,10 +255,8 @@ The cattle floor (`+0xD4`) arrived from a save.
   to the population in every county in every season, for ten seasons of the England
   position. `crates/l2-kingdom/tests/labour_gap.rs`.
 
-  🕳 One piece is still inferred: **the castle ceiling is 0 until a build's materials are
-  delivered**, and this tree debits them up front, so the gate is permanently open. The
-  arithmetic given a complete delivery is reproduced; the six delivery words are not
-  modelled.
+  ✅ The castle ceiling follows the materials: `Castle_Order` takes what the realm has and records the rest
+  as owed (`county +0x1D0`, `+0x1D4`), and a computer lord buys it (C397).
 
   ✅ And one worry retired: **`Labour_Allocate` never reads `labour_wanted`** — verified by
   exhaustion over its 2,147 bytes, which read `+0xCC + slot*0x0C` eight times and
@@ -781,6 +779,8 @@ sites *"a limit of the design"*: a sword swing is an event inside a
   and a skirmish, field or siege (`DAT_0057A0F0`), flips the siege's toggle between
   `Battle4` and `Battle5` (C366). Each toggle is stepped *before* use from zero, so the
   first battle to step it plays the **second** track of its pair.
+  A battle begun with music off steps its toggle too, and a save keeps both toggles, so a
+  loaded battle plays the track it was saved with (C381).
 
   **[V] Both pickers open with a branch that cannot run.** `FUN_004AF841("scroll2.wav")`
   and `("battle2.wav")` are **file-existence probes** — open, close, retry once after a

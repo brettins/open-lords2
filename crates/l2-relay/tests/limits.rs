@@ -1,38 +1,17 @@
 //! What one address may take, against an in-process relay (#14). A PROXY line
 //! stands in for the many addresses a loopback test does not have.
 
+mod kit;
+
 use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
 use l2_relay::client::{self, Fault};
-use l2_relay::protocol::{parse_answer, parse_proxy, read_line, write_line, Answer, Request};
-use l2_relay::{Config, Relay, CODES_PER_IP};
+use l2_relay::protocol::{parse_proxy, write_line, Answer, Request};
+use l2_relay::{Config, CODES_PER_IP};
 
-const T: Duration = Duration::from_secs(5);
-
-fn relay(config: Config) -> String {
-    let relay = Relay::bind("127.0.0.1:0").expect("a loopback port");
-    let at = relay.local_addr().unwrap().to_string();
-    relay.with_config(Config { log: false, ..config }).spawn();
-    at
-}
-
-fn proxied() -> Config {
-    Config { proxied: true, ..Config::default() }
-}
-
-/// What fly.io's proxy puts in front of a client's own bytes.
-fn from(at: &str, ip: &str, request: &Request) -> TcpStream {
-    let mut stream = client::open(at, T).unwrap();
-    let family = if ip.contains(':') { "TCP6" } else { "TCP4" };
-    write!(stream, "PROXY {family} {ip} {ip} 50000 4714\r\n{}\n", request.line()).unwrap();
-    stream
-}
-
-fn answer(stream: &mut TcpStream) -> Option<Answer> {
-    parse_answer(&read_line(stream).ok()?)
-}
+use kit::{answer, from, proxied, relay, T};
 
 /// Ended by the relay, with or without a `NO` first: the `NO` is lost when the
 /// client's own line is still unread at the close.

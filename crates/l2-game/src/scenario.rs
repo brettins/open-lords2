@@ -110,6 +110,9 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
         Some(game) => game,
         None => campaign_from_save(save, tables)?,
     };
+    if let Some(music) = crate::saved_battle::saved_music(save) {
+        (game.battle_music, game.battle_music_loaded) = (music, true);
+    }
 
     // Realm `+0x0A`, the colour byte, stored **raw**.
     //
@@ -350,12 +353,8 @@ fn resume_turn(save: &Save, game: &mut Game) {
     let Ok(g) = save.globals() else { return };
     let turn = l2_kingdom::phase::TurnMachine::resumed(g.turn_phase, g.turn_phase_step, g.ai_cursor);
     game.kingdom.turn = turn.clone();
-    // `FUN_004976A1` resets every phase's AI programs on load [V]. [D] An autosave (phase 1, step 0) keeps its
-    // saved aiStep: the differential compares it with the original's own End Turn, never a load, and
-    // resetting there drops realm 1's score in all five pairs.
-    if (turn.phase, turn.step) != (Phase::NeutralCounties, 0) {
-        game.kingdom.restart_ai_programs();
-    }
+    // `FUN_004976A1`, called by every `Save_Read` (`0x004ADFE6`), resets the AI programs whatever the phase [V]. #579.
+    game.kingdom.restart_ai_programs();
     if turn.phase == Phase::ArmyMovement && turn.step >= 1 {
         crate::turn::resume_siege(game, g.siege_cursor.max(1) as usize);
     }

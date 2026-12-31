@@ -39,7 +39,7 @@ pub fn fallow_to_pasture(county: &mut County, map: &mut CampaignMap) -> Option<u
     let tile = sweep(county, map, &mut cursor, |t| t == terrain::FALLOW);
     county.pasture_cursor = cursor;
     if let Some(tile) = tile {
-        paint_tile(map, tile, terrain::PASTURE);
+        paint_tile(county, map, tile, terrain::PASTURE);
     }
     tile
 }
@@ -53,7 +53,7 @@ pub fn grain_to_pasture(county: &mut County, map: &mut CampaignMap) -> Option<us
     });
     county.pasture_cursor = cursor;
     let tile = tile?;
-    paint_tile(map, tile, terrain::PASTURE);
+    paint_tile(county, map, tile, terrain::PASTURE);
     let loss = crate::math::pct(county.crop[1], crate::math::pct_of(1, county.fields_grain));
     county.crop[1] -= loss;
     // The original also does `+0x234 += loss`. **Nothing reads `+0x234`**: the
@@ -97,24 +97,30 @@ pub fn blight_one_field(
     let tile = sweep(county, map, &mut cursor, |_| true);
     county.blight_cursor = cursor;
     if let Some(tile) = tile {
-        paint_tile(map, tile, blight);
+        paint_tile(county, map, tile, blight);
     }
     tile
 }
 
 /// `FUN_0046942C` — last season's ruined fields go back to waste.
-pub fn clear_blight(county: &County, map: &mut CampaignMap) {
+pub fn clear_blight(county: &mut County, map: &mut CampaignMap) {
     for slot in 0..MAX_FIELDS {
         let Some(tile) = county.field_tile(slot) else { continue };
         if map.terrain[tile] == terrain::FLOODED || map.terrain[tile] == terrain::PARCHED {
-            paint_tile(map, tile, terrain::WASTE);
+            paint_tile(county, map, tile, terrain::WASTE);
         }
     }
 }
 
-/// `Field_PaintTile` (`FUN_0046D7F4`) — the terrain byte, and nothing else.
-pub fn paint_tile(map: &mut CampaignMap, tile: usize, terrain: u8) {
+/// `Terrain_Set` (`0x0046D7F4`): the terrain byte. Terrain 0 also zeroes the field's reclaiming
+/// progress, `FUN_0046D9DA` (`0x0046D9DA`). `[V]`
+pub fn paint_tile(county: &mut County, map: &mut CampaignMap, tile: usize, terrain: u8) {
     map.terrain[tile] = terrain;
+    if terrain == terrain::WASTE {
+        if let Some(slot) = county.field_slot(tile) {
+            county.field_progress[slot] = 0;
+        }
+    }
 }
 
 /// `FUN_00469D21(county, terrain, 0, first, last)` — **repaint every one of a

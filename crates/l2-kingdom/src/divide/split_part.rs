@@ -140,7 +140,7 @@ pub fn split(
             }
         }
         SplitInto::Castle { tile, .. } => {
-            crate::movement::repath(cost, map, units, id, tile, crate::movement::Routing::Direct);
+            crate::movement::repath(cost, units, id, tile, crate::movement::Routing::Direct);
         }
     }
     // `Army_Split` ends here, with no `Wages_ForRealm` (`0x004AD495`) and no `Army_RecountCountyTroops` (`0x004AD6C0`) [V] B342, B341; both counts here are [D] C355

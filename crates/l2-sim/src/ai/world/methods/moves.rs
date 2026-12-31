@@ -37,13 +37,17 @@ impl World<'_> {
     /// distance between the two units' centres, within `max_dist`, holding at
     /// least `min_figures` figures. `0` when nothing qualifies.
     pub fn nearest_enemy_unit(&self, cur: usize, max_dist: i32, min_figures: u8) -> usize {
+        self.nearest_enemy_unit_of(cur, max_dist, min_figures, |_| true)
+    }
+
+    pub(crate) fn nearest_enemy_unit_of(&self, cur: usize, max_dist: i32, min_figures: u8, of: impl Fn(usize) -> bool) -> usize {
         let mine = self.units.get(cur).owner;
         let (x, y) = self.unit_pos(cur);
         let mut best = 0usize;
         let mut best_dist = 160_000i32;
         for i in 1..=MAX_UNITS {
             let u = self.units.get(i);
-            if !u.is_live() || u.owner == mine || u.figures < min_figures {
+            if !u.is_live() || u.owner == mine || u.figures < min_figures || !of(i) {
                 continue;
             }
             let d = chebyshev(x, y, u.x, u.y);
@@ -171,10 +175,14 @@ impl World<'_> {
         l2_net::trace!("call", 0x0048C8AF, "Order_ChargeNearest", unit = cur);
         self.clear_withdrawing(cur);
         self.units.get_mut(cur).halted = true;
+        // Each man's target stays (`00480000.c:5110-5112`) [V]. [I] ours, C376: a Modern unit's men take the nearest enemy
+        let modern = self.units.get(cur).human;
         for f in self.figures.iter_mut() {
             if f.is_alive() && f.unit as usize == cur {
                 f.state = State::Chasing;
-                f.target = None;
+                if modern {
+                    f.target = None;
+                }
             }
         }
         self.ai.charged.push(cur);

@@ -263,8 +263,8 @@ pub struct OverviewSheets {
     ///
     /// **[V]**
     pub tiles2: Option<Sheet>,
-    /// `t2_spri.pl8`: seven frames of 2 × 2. Frame 0 is the erase tile
-    /// `FUN_004BC51A` stamps on a cell a man has just left; frames 1 … 6 are
+    /// `t2_spri.pl8`: seven frames of 2 × 2. Frame 0 is the chequer
+    /// `FUN_004BC51A` draws on an empty cell of column 0 or of the view's edge (C192); frames 1 … 6 are
     /// flat colours, indexed by the owning realm's `shieldIndex` — or 6 for the
     /// neutral owner. **[V]**
     pub men: Sheet,

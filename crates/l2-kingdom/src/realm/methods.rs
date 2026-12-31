@@ -38,6 +38,7 @@ impl Realm {
             army_count: 0,
             total_men: 0,
             score_inputs: [0; 6],
+            castles_building: 0,
             offer_pending: false,
             ally_candidate: 0,
             ally: 0,
