@@ -13412,12 +13412,23 @@ Under Modern controls `keep_men_on_the_flag` leaves a man to his duel when his l
 Castles taken, before and after. The AI attacking, 60 army sizes a row: levels 1 and 2 with catapults, all 60 each time; level 3 with catapults 57 and 57, with a tower 59 and 59; level 4 with catapults 53 and 53, with a tower 50 and 50. A player's army sent at the flag, levels 0 to 2, each control scheme, 30 sizes each: all taken before and after, except Classic at level 2, 26 and 27. One Modern order at the level 0 flag, 40 armies without a ram and 40 with one: 80 fell before, 79 after.
 Tests: `runner/movement/tests_notice.rs`, `runner/modern_castle_tests.rs`, each ablated.
 
+**C375 — A unit of archers and melee men ordered onto an enemy leaves its archers behind (#561).**
+`BattleUnit_Order`'s last arm (`0x00479E90`, `00470000.c:4417`-`4450`) takes the men with a missile weapon out of the selection and leaves them in their unit, which keeps its destination and any enemy it had. The rest go to the clicked cell itself as a new unit of category 3; with no free unit slot nobody goes `[V]`. Catapults count as archers here; rams, towers and oil as melee men `[V]`.
+Ours sent the whole unit, and stopped it at bow range. A move with no enemy under the pointer still sends it whole, as in the original (`:4352`) `[V]`.
+`[D]`: the new unit takes the old one's side. The original leaves it 0, where its own regroup copies it (`:3767`), so a besieger's split-off men read as defenders: `Formation_SlotIsUsable` (`0x0048A672`) then refuses them open ground beside the enemy.
+`[D]`: only living men count. In the original a body counts for its 80 frames, so archers whose last swordsman has just died refuse the order.
+`[D]`: with B278 fixed the order takes the archers left behind off Mop-Up too. `H` and `V` over an enemy split the unit in the original; ours pass no enemy (C362).
+The archers left behind keep their own time to close ranks: the original's order writes only the new unit's (`:4442`) `[V]`. `[D]`: in a network game the original regroups first (`00440000.c:6064`), which restarts their time; ours does not.
+`[I]` ours: a Modern order sends the unit whole.
+A network seat's cry names the men picked before the order lands, since the split takes the bows out of the selection; `Battle_OrderSelection` (`0x0043C634`) cries, then orders `[V]`.
+Tests: `runner/split_order_tests.rs`, `battlefield/landing_tests.rs`, each ablated.
+
 **C362 — Archers shoot the enemy they were ordered onto (#530).**
 `BattleUnit_Order` (`0x00479E90`, `00470000.c:4376`) keeps the clicked enemy in the unit's `orderedTarget`; `BattleMan_FireMissile` (`0x00483337`, `00480000.c:1445`-`1463`) makes him the target of each man of troop type under 7 every tick, at any range, until one man's scan finds no enemy in range `[V]`. Ours set the men's target once and the next scan took the nearest.
 A plain move order keeps him, as in the original `[V]`, so archers marched out of range of him go on loosing at him while any enemy is in range. An engine is forgotten instead where Enhanced lets men reach one (C354) `[D]`: they would walk back to it after a fight.
 `BattleUnit_Classify` (`0x0048143B`) runs before the `category < 5` test (`:4355`, `:4373`), so a garrison's bows, raised as category 9 or 10, keep him and stop short too `[V]`.
 `[D]`: ours drops him as he dies, where the original shoots at the body until its slot is freed; `reload_tick` looses none at a body. The `H` and `V` keys do not set him, though the original passes them the enemy and the woodland flag under the pointer (`00430000.c:7361`).
-`[D]`: a unit of bows and melee men is split by the original, whose bows stay and get no enemy from the order (`:4417`-`4450`); ours moves whole and stops at bow range.
+A unit of bows and melee men is split: C375.
 `[I]` ours, Modern controls: an order with no enemy in it lets him go, Line and Column aside. An engaging bow unit shoots at the ordered man's unit once he is in range. A Modern click on an enemy is a move and does not engage, so only an order given under Classic controls, before a switch, reaches that. A man held there whose target dies or leaves his own weapon's range takes another; before, he stood where he was and stopped shooting.
 A battle save holds him: save version 16; 12 to 15 still load.
 Tests: `runner/ordered_target_tests.rs`, `runner/save.rs`.
@@ -13992,6 +14003,15 @@ The player who held a castle in a skirmish could not lower its bridge: the butto
 The change alone took the AI's level 4 sieges with a tower from 53 castles in 60 to 42. Men walking over the raised bridge had been finishing sieges whose rams never reached the gate. Reading the digging and tower-order code against the decompilation found further differences; C330 has them and the counts.
 Our stand-in castle, used when `stnfield.pl8` is missing, sent its rams to stand outside. At levels 3 and 4 they now walk at the gate, as marker `0x43` has them do in the shipped layouts (`Battlefield_ReadStructureLayer` `0x0047CEC1`, `00470000.c:5468-5476` `[V]`). The stand-in has no marker layer, so where the point stands is ours, and its rams go at once where the original's wait for an approach score of 8 (`UnitOrder_SiegeAttRam` `0x0048DFBB`) `[D]`.
 Tests: `runner_fire_tests/raised_bridge_tests.rs`, `tests/castle_layout/raised_bridge_tests.rs`, `tests/drawbridge/drawbridge.rs`, `tests/siege/outcomes.rs`, `l2-game/tests/setup/skirmish_bridge_tests.rs`, each ablated.
+
+**C391 — A scroll of the campaign map moves the picture it has and paints only the edge (#232).**
+The original paints every map tile in view again each frame (`Map_RenderIso` `0x0040526E`) `[V]`. Ours kept the painted ground, but threw it away on every scroll and every step of a working mine. Now `campaign::repaint` moves the part that stays in view and paints the strips a scroll uncovers, the foot of the view, where mountains and castles of the row below reach up, and the tiles whose picture changed `[D]`. A new zoom or season, or more than 16 changed tiles, paints the whole view.
+The game's ground is still read whole each time and compared with what was painted, so no list of causes has to be complete. The coast is dressed again only when the map, its sea or its seed changes.
+The picture is the same pixel for pixel: tests hold a scrolled view to one painted whole, picture and county tags, in eight directions over the whole map at 640 and 960 wide, and zoomed out, where it scrolls sideways only, at 640 and 853. `trace` builds still paint everything while recording, because the trace counts every tile drawn.
+Processor time to draw one frame, release build, 4-core cloud machine without a graphics card, before → after: scrolling 1.43 → 0.52 ms at 640x480, 1.81 → 0.55 ms at 1920x1080 wide; standing still 1.21 → 0.42 ms, 1.48 → 0.44 ms. #232's 3.4 ms for scrolling was measured before PR #277 (tiles written by rows) and PR #283 (colours looked up on the graphics card).
+The budget test counts painted tiles, not milliseconds: a busy machine cannot fail it.
+Ctrl+F shows the frame times on any screen (`perf_box.rs`) `[D]`.
+Tests: `screens/map/tests/repaint.rs`, `perf_box_tests.rs`, ablated.
 
 **C330 — The AI's diggers and siege tower find their targets as the original's do (#452).**
 Once nobody could walk over the raised drawbridge (C329), 18 of 60 level 4 sieges with a tower never ended. In all 18 the gate was shut and unhit and the men stood at the staging point. In 11 the tower had parked at (41,57) beside the gate and the lead ram could not get past it; in the other 7 the ditch before the gate was never filled. Reading the code those sieges ran against the decompilation found five differences, each `[V]`:

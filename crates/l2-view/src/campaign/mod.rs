@@ -12,6 +12,8 @@ pub use assets::*;
 mod terrain;
 mod dress;
 pub use terrain::*;
+mod repaint;
+pub use repaint::{repaint, Ground, Painted};
 mod render;
 pub use render::*;
 
@@ -49,6 +51,7 @@ pub fn season_slot(season: u8) -> usize {
 /// Cells either name a map tile or hold a background frame index for the
 /// off-map surround — which is what the map file's 65 × 129 tail is, and what
 /// `Map_LoadLattice` stores as `0x0FFF0000 + byte`.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lattice {
     tiles: Vec<u16>,
     surround: Vec<u8>,

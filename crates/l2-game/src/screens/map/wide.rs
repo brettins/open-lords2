@@ -28,6 +28,7 @@ impl MapScreen {
         self.tags = Tags::new(fw as usize, HEIGHT);
         self.tags.origin = extra;
         self.built = None;
+        self.painted = None;
         self.frame_w = fw;
     }
 
