@@ -43,8 +43,8 @@ pub(super) fn draw_placeholder_field(canvas: &mut Canvas, live: &LiveBattle, ink
 /// tests, painted by `FUN_004BC51A` (`0x004BC51A`) and scheduled by
 /// [`Overview`].
 ///
-/// `FUN_004BC51A` draws two things: a terrain tile
-/// per cell and a man over it. **[V]** That nothing *else* writes inside
+/// `FUN_004BC51A` draws a terrain tile per cell, a man over it, and `t2_spri` frame 0
+/// on column 0 and the view's edge (C192). **[V]** That nothing *else* writes inside
 /// `(0x1E0, 0x18)`–`(0x280, 0xB8)` is **[I]**: `Screen_DrawBattlefield`'s three
 /// `Misc_bat.pl8` blits all start at `y 0xB8` or below
 /// in `DAT_004D31F4` is at `y 185`.
