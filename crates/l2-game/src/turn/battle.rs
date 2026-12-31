@@ -1,4 +1,3 @@
-use super::ai_part::*;
 use l2_kingdom::conquest::Attack;
 use l2_kingdom::phase::Phase;
 use l2_kingdom::units_tick::Encounter;
@@ -35,7 +34,7 @@ pub(super) fn battle_seed(kingdom: &Kingdom, e: Encounter) -> u64 {
 ///
 /// > Movement is not confined to a phase: `Units_Tick` runs on every tick of
 /// > the turn (`docs/decisions.md` C35), so an army can reach a castle, take a
-/// > county or lose a battle *during phase 4*, after the step 0s have all run.
+/// > county or lose a battle *during phase 4*.
 pub(super) fn begin_phase(game: &mut Game, phase: Phase) {
     game.kingdom.begin_unit_phase(phase);
     match phase {
@@ -52,14 +51,6 @@ pub(super) fn begin_phase(game: &mut Game, phase: Phase) {
         }
         // Turn_Tick 0x0049A010 00490000.c:4755-4757: step 1 is AI_SetTaxRates(0) alone [V].
         Phase::NeutralCounties => game.kingdom.run_ai_tax_rates(0),
-        Phase::PlayersTurn => {
-            if !game.kingdom.turn.players_turn_open {
-                // Headless only: an unopened phase 4 is a new game's or the wind-on's own.
-                for id in 1..l2_kingdom::realm::MAX_REALMS {
-                    step_zero(game, id as u8);
-                }
-            }
-        }
         _ => {}
     }
 }

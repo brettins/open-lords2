@@ -114,9 +114,7 @@ pub struct TurnMachine {
     /// `g_turnPhaseStep` (`0x0053F658`), counted up on every call and reset on
     /// every phase change.
     pub step: u32,
-    /// Phase 4's step 0s have run (`l2_game::turn::open_players_turn`), so the
-    /// End Turn wind-on does not rerun them. No original field [D]: ours runs the
-    /// step-0 prologue for every realm at once.
+    /// The person has phase 4 (`l2_game::turn::open_players_turn`). No original field [D].
     pub players_turn_open: bool,
     /// `DAT_0057C944`, `AI_RunTurnStep` (`0x0049A581`)'s round-robin cursor over
     /// realms 1..5; `Turn_AdvancePhase` (`0x0049CE51`) sets it to 1 [V].
