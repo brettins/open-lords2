@@ -13297,6 +13297,18 @@ The switches for the original's faults are not in its saves; a loaded game takes
 The battle panel counted an engine's crew and an oil pot's men; `Battle_CountMenByType` (`00480000.c:713-720`) counts troop types 0 to 6 `[V]`.
 Tests: `tests/save/original_campaign.rs`, `tests/save/original_battle.rs`, `saveload/list/original_tests.rs`, each with its ablation. `tests/long_game/scenarios.rs` plays every original save on for ten turns.
 
+**C420 — A box under the main menu offers a newer version, and one click swaps it in. Ours (#632).**
+The original has no updater. The maintainer asked for one without a trip to a download page. All `[D]`; `crates/l2-update` does the work, `l2-game/src/update/` draws the box.
+**When.** Once per start, on a thread, against GitHub's `releases/latest`; a release candidate reads the list and is offered candidates too. The box shows, and a restart happens, only on the title page with no network game. A download goes on while the player is elsewhere.
+**Which builds.** `build.rs` writes the version only when release.yml sets `L2_UPDATES`; any other build never asks. `LookForUpdates=0` in `prefs.ini` or `updates=0` in `network.ini` (the setup's tick box) turns it off.
+**Genuine and whole.** HTTPS only, an address under this repository's releases, and the size and SHA-256 GitHub's API gives for the file. That proves it is the file the repository released; it does not protect against someone who can publish there. A signature of our own would need a key kept outside GitHub.
+**The swap.** The game replaces its own files and does not run the setup: `l2-game.exe` from the portable zip, the AppImage, or the Mac's `.app`. All work is in `.open-lords2-update-<pid>` beside the game, so a swap is a rename. Linux replaces the file in one; Windows and the Mac need two, with an instant between them when neither version is in place.
+**The way back.** The old process waits until the new one has shown its first picture. If that one ends with an error first, the old file goes back and starts again. `OPEN_LORDS2_UPDATE_STARTED`, `OPEN_LORDS2_UPDATE_FAILED` and the file name `started` are read by the next version, so they keep their names.
+**Where the folder can't be written** (another user's install, or the game opened from the Mac's disk image) the checked download goes to the Downloads folder and *Show me* opens it.
+**Dependencies.** `ureq`, `rustls` with `ring`, `sha2`, `serde_json` and `zip`, in `l2-update` alone: HTTPS is not something to write ourselves, unlike C252 and C254. Certificates are checked against the system's own list.
+Versions before this one have no updater; their players download once more by hand.
+Tests: `crates/l2-update/tests/`, `l2-game/src/update/desk_tests.rs`.
+
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
 `FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from

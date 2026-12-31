@@ -1,9 +1,17 @@
 Privacy
 -------
 
-open-lords2 sends nothing anywhere while you play alone. It has no
-telemetry and no update check. Crash reports stay on your computer
-until you attach one to a bug report yourself.
+open-lords2 has no telemetry. Crash reports stay on your computer until
+you attach one to a bug report yourself. While you play alone it makes
+one connection, the look for a new version described below.
+
+When the game starts, it asks GitHub (api.github.com) for the newest
+version of open-lords2. GitHub then sees your IP address and the name
+"open-lords2", nothing about you or your games. The new version is
+downloaded from GitHub only when you press Update.
+
+To turn this off: untick "Look for new versions when the game starts" in
+the setup, or put LookForUpdates=0 in prefs.ini in the saves folder.
 
 Multiplayer join codes use the project's join-code service
 (37.16.14.84:4714). Only when you host a game, or join one by code, the

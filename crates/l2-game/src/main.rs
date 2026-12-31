@@ -92,6 +92,8 @@ struct App {
     card: Option<card::Card>,
     /// [D] ours, #223.
     repaint: l2_game::screen::repaint::Repaint,
+    /// [D] ours, C420.
+    updates: l2_game::update::Desk,
 }
 
 /// #47: the player's own `.l2map` files, after any a mod ships.
@@ -108,13 +110,14 @@ fn add_user_maps(assets: &mut Assets) {
 
 fn main() {
     l2_game::saves::use_profile();
+    let arrival = l2_game::update::Arrival::read();
     launch::panic_hook();
-    if let Err(e) = run() {
+    if let Err(e) = run(arrival) {
         launch::fatal(&e.to_string());
     }
 }
 
-fn run() -> Result<(), Box<dyn std::error::Error>> {
+fn run(arrival: l2_game::update::Arrival) -> Result<(), Box<dyn std::error::Error>> {
     let launch::Args { dir, mods, sound, verify, net } = launch::args();
     let prefs = l2_game::prefs::load();
     let dir = launch::install_dir(dir, verify.is_none().then_some(&prefs));
@@ -166,6 +169,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         // C315: a new install is asked once, ahead of the intro.
         None if launch::first_start(&game.prefs) => machine.push(ScreenId::Experience(true)),
+        // C420: a restart the player asked for on the title page comes back to it.
+        None if arrival != l2_game::update::Arrival::Usual => {}
         None => l2_game::movie::start_up(&mut machine),
     }
 
@@ -213,6 +218,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         card: None,
         grab: Default::default(),
         repaint: Default::default(),
+        updates: l2_game::update::Desk::new(arrival, prefs.look_for_updates),
     };
 
     let event_loop = EventLoop::new()?;
@@ -224,6 +230,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     app.persist_prefs();
     if app.prefs_unwritten {
         app.write_prefs();
+    }
+    if let Some(staged) = app.updates.take_restart() {
+        // The window, the sound device and the card go before the new version asks for them.
+        drop(app);
+        l2_game::update::install(staged);
     }
     Ok(())
 }

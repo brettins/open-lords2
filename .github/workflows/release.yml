@@ -96,7 +96,10 @@ jobs:
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
+      # C420: only these builds look for updates; build.rs reads L2_UPDATES.
       - name: Build and package
+        env:
+          L2_UPDATES: 1
         run: ${{ matrix.package }}
 
       - uses: actions/upload-artifact@v4

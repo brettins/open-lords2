@@ -43,6 +43,15 @@ Saves from the original game
 The load list also shows the .sav files in the original's folder, marked
 "Original". They are never changed; saving writes a new save of ours.
 
+New versions
+------------
+
+When a newer version is out, a box under the main menu says so. Press Update:
+the game downloads it, checks it, and opens again as the new version. Your
+saves and settings stay. If the new version does not open, the old one puts
+itself back. If the game may not change its own folder, the download goes to
+your Downloads folder. PRIVACY.txt says how to turn this off.
+
 Community maps
 --------------
 
