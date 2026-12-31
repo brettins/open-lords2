@@ -181,7 +181,7 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let (x, y) = self.to_canvas(position.x, position.y);
-                self.last_cursor = (x, y);
+                (self.last_cursor, self.window_cursor) = ((x, y), Some((position.x, position.y)));
                 self.frame_log.moved();
                 self.deliver(GameEvent::Pointer { x, y });
             }

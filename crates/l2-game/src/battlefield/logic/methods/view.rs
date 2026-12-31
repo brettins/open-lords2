@@ -182,7 +182,7 @@ impl LiveBattle {
             if self.mode == Mode::Drag {
                 self.mode = Mode::Field;
             }
-            // C300: its x was in the old width; held, `update_hover` would read it until the pointer moves.
+            // C300: its x was in the old width; held, `update_hover` would read it until the pointer moves or is pressed (#650).
             self.pointer_in &= !resized;
             self.clamp_cam();
             self.redraw = true;
@@ -260,8 +260,9 @@ impl LiveBattle {
         ((c(lx), c(ly)), (hx.clamp(0, u8::MAX as i32) as u8, c(hy)))
     }
 
-    /// The pointer is here, moved or pressed: a battle opened under a still mouse gets a press with no move before it (#NNN).
-    /// `Battle_UpdateHover` (`0x0047ED9B`) reads `g_mouseX` every frame, moved or not [V] (`00470000.c:6432`, called at `004b0000.c:6751`).
+    /// The pointer is here, moved or pressed: a battle opened under a still mouse gets a press with no move before it (#650).
+    /// `Battle_UpdateHover` (`0x0047ED9B`) reads `g_mouseX` every frame, moved or not [V] (`00470000.c:6430`, called at
+    /// `004b0000.c:6751`). [D] ours learns it from a move or a press, so until then the cursor stays the arrow.
     pub fn point_at(&mut self, x: i32, y: i32) {
         self.pointer = (x, y);
         self.pointer_in = true;

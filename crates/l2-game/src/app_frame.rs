@@ -87,6 +87,10 @@ impl App {
         }
         self.assets.frame_w = fw as i32;
         self.assets.window_scale = window::scale(ww, wh);
+        // #650: a press before the next mouse move is sent at `last_cursor`, which was in the old width.
+        if let Some((x, y)) = self.window_cursor {
+            self.last_cursor = self.to_canvas(x, y);
+        }
         self.fit_buffer();
         self.machine.mark_dirty();
     }

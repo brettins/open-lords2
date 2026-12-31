@@ -140,7 +140,7 @@ fn two_quick_shift_clicks_on_an_icon_drop_two_men() {
     assert_eq!(g.battle.as_deref().expect("a battle").banner_tiles().len(), icons);
 }
 
-/// #NNN: a battle opens under a mouse that has not moved. Ablate `self.pointer_in = true` in `point_at`: the press
+/// #650: a battle opens under a mouse that has not moved. Ablate `self.pointer_in = true` in `point_at`: the press
 /// picks nobody and the right click orders nobody, however often it is repeated.
 #[test]
 fn a_press_with_no_pointer_move_before_it_picks_a_man_and_orders_him() {
