@@ -40,7 +40,7 @@ fn a_file_picked_this_frame_swallows_the_right_release() {
     let mut screen = opened_from(SetupPage::Custom);
     screen.update(&mut ctx);
     screen.update(&mut ctx);
-    let entry = Entry { name: "save00".into(), path: "save00.l2sav".into(), bytes: 0 };
+    let entry = Entry { name: "save00".into(), path: "save00.l2sav".into(), bytes: 0, original: false };
     screen.load_box().set_entries(vec![entry]);
     let r = screen.load_box().row(0);
     screen.load_event(Event::Click { x: r.x + 2, y: r.y + r.h / 2 }, &mut ctx);

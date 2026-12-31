@@ -8,6 +8,8 @@ use crate::saves::{self, Entry};
 pub struct SaveLoadScreen {
     mode: Mode,
     pub(super) entries: Vec<Entry>,
+    /// C416: the original's saves are in `entries`; they need `Assets`, which `new` has not.
+    gathered: bool,
     /// `g_fileListTop` (`0x004EA1A0`) — the index the visible page starts at.
     pub(super) top: usize,
     selected: Option<usize>,

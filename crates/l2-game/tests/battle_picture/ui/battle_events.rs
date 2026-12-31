@@ -16,9 +16,10 @@ use l2_view::Canvas;
 /// and set in `noorders-start.sav`, saved with the battle screen open.
 #[test]
 fn saving_mid_battle_writes_it_and_loading_lands_back_on_the_field() {
-    let Some((assets, _p)) = install() else {
+    let Some((mut assets, _p)) = install() else {
         l2_testkit::skip!("no game install");
     };
+    assets.originals = None; // C416: the install may hold saves, and the name box opens on the first.
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("saves-midfight-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -131,7 +132,6 @@ fn the_loader_restarts_the_ai_program_and_cannot_bring_a_withdrawal_back() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a directory of the test's own");
     let _scope = l2_game::saves::scoped_dir(&dir);
-
     let (mut g, _m) = skirmish();
     g.kingdom.realms[2].strength = 40;
     g.kingdom.realms[2].ai_step = l2_kingdom::AI_STEP_DONE;
@@ -191,7 +191,6 @@ fn a_corpse_is_cleared_away_after_eighty_frames() {
         l2_testkit::skip!("no game install, so no Engine.pl8 to find the pot with");
     };
     let engine = Sheet::new(platform.vfs.read("Engine.pl8").expect("Engine.pl8")).expect("a PL8");
-
     let (mut g, mut m) = staged(
         24,
         &[(Troop::Oil, 1), (Troop::Peasants, 1)],
