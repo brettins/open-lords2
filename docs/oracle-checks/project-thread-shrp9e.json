@@ -70,7 +70,7 @@
       "line": 100,
       "address": "0x0044E852",
       "verdict": "match",
-      "note": "Loop order. The copies +0x124 and +0x134 are taken before the first loop, as `at_start` is (#582)."
+      "note": "Loop order. The copies +0x124 and +0x134 are taken before the first loop; `at_start` is what the weapons pass reads (#582)."
     },
     {
       "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs",
