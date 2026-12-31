@@ -21,7 +21,8 @@ function draw() {
   for (const b of document.querySelectorAll("#views button")) b.setAttribute("aria-pressed", b.dataset.view === view);
   $("what").textContent = VIEWS[view][0] + (q || topic ? ` ${hit.length} ${hit.length === 1 ? "match" : "matches"}.` : "");
   $("none").hidden = hit.length > 0;
-  $("pages").hidden = hit.length <= size;
+  $("pages").hidden = !hit.length;
+  $("next").hidden = hit.length <= size;
   $("pos").textContent = `Showing ${shown.size} of ${hit.length}`;
 }
 

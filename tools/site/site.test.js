@@ -8,7 +8,9 @@ const now = facts(read);
 
 // Ablation: a line of site/bugs.json.
 test("every catalogued bug has a switch or one line in site/bugs.json", () => {
-  assert.ok(rows(now, words()).length > 100);
+  const list = rows(now, words());
+  assert.ok(list.length > 100);
+  assert.ok(Object.keys(words().never).every(id => !list.some(r => r.id === id)));
 });
 
 // Ablation: `online.has(n)` or `enhanced.has(name)` in facts.js.

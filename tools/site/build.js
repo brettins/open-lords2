@@ -32,7 +32,7 @@ function values(address) {
   const topics = [...new Set(list.map(r => r.topic))].sort();
   return {
     address, count_all: count(() => true), count_switch: count(r => r.kind === "switch"), count_enhanced: count(r => r.enhanced),
-    count_online: count(r => r.network === "always"), count_kept: count(r => r.kind === "kept"), count_never: String(Object.keys(words.never).length),
+    count_online: count(r => r.network === "always"), count_kept: count(r => r.kind === "kept"), count_never: String(Object.keys(words.never).filter(id => !now.switches[id]).length),
     version: `This page was last updated on ${date}, and the next Nightly download will match it.${release}`,
     release: tag || "on the download page",
     topics: topics.map(t => `<option>${esc(t)}</option>`).join(""),

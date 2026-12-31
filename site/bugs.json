@@ -1,5 +1,6 @@
 {
   "kept": {
+    "B55a": ["Saving and network", "The original's saves forget \"Fight humans only?\"", "If you open a game that you saved in the original, this option is back at its usual setting. A game saved in Open Lords 2 keeps it."],
     "B6": ["Moving on the map", "Peasant mobs can walk to the wrong county", "Outside spring, a mob can walk to a different county from the one it picked, because all mobs share one target."],
     "B7": ["Armies and battles", "Castle defenders pick an odd spot on the wall", "A defending unit sent to the rampart takes the spot nearest the corner of the searched area, not the spot nearest to itself."],
     "B8": ["Armies and battles", "A thirteenth unit starts among the enemy", "An army with more than twelve units puts the thirteenth on the enemy's first starting place."],
@@ -93,7 +94,6 @@
   },
   "never": {
     "B5": "Route searches in battle remember the last search",
-    "B55a": "Fight humans only? is forgotten when you save",
     "B56": "The check for games drifting apart skips battle units",
     "B71": "An army that disbands itself is told to move",
     "B73": "A computer lord checks a county's borders and ignores the answer",
