@@ -82,6 +82,13 @@ impl Pace {
     }
 }
 
+/// B360 fixed: whether Game Speed alone has stopped the game. A network game runs on its session's tick.
+pub fn says_paused(game: &crate::Game) -> bool {
+    let q = &game.presentation_quirks;
+    let net = game.multiplayer || game.net.lockstep;
+    q.stopped_game_says_so && !net && Pace::period_us(game.prefs.game_speed, q.even_game_speed).is_none()
+}
+
 /// `Map_ScrollThrottle` (`0x004BBBE3`) in whole ticks: `q = (100 - speed) / 10`, never at
 /// `q >= 10`, `q += 2` on `g_screenId == 0x10`, then `q * 12 + 2` ms [V]. Its one caller,
 /// `Map_ScrollStep` (`0x00431F59`), moves the map or the battle. C284.

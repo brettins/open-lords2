@@ -111,6 +111,8 @@ pub struct Frame {
     pub limit: i32,
     pub turn: TurnState,
     pub battle: bool,
+    /// `Quirk::EarlyTurnEndSpendsTheNext` (B99) fixed.
+    pub full_turns: bool,
 }
 
 impl Frame {
@@ -122,7 +124,9 @@ impl Frame {
         } else {
             TurnState::Players
         };
-        Frame { limit: game.kingdom.options.time_limit, turn, battle: game.battle.is_some() }
+        let options = &game.kingdom.options;
+        let full_turns = options.quirks.is_fixed(l2_net::Quirk::EarlyTurnEndSpendsTheNext);
+        Frame { limit: options.time_limit, turn, battle: game.battle.is_some(), full_turns }
     }
 }
 
@@ -191,7 +195,7 @@ mod tests {
     }
 
     fn players(limit: i32) -> Frame {
-        Frame { limit, turn: TurnState::Players, battle: false }
+        Frame { limit, turn: TurnState::Players, battle: false, full_turns: false }
     }
 
     fn run(c: &mut TurnClock, f: Frame, n: u32) -> Tick {
@@ -356,10 +360,28 @@ mod tests {
         run(&mut c, players(240), ticks_for(100_000));
         let ended = Frame { turn: TurnState::Ended, ..players(240) };
         run(&mut c, ended, ticks_for(1_000));
-        c.assault_launched();
+        c.assault_launched(false);
         run(&mut c, ended, ticks_for(1_000));
         assert_eq!(c.tick(players(240)), Tick::Running, "no restart");
         assert_eq!(c.value(240, false, false), Some(138));
+    }
+
+    /// B99 fixed. Ablation: `f.full_turns` in `TurnClock::tick`, or in `assault_launched`.
+    #[test]
+    fn a_fixed_clock_gives_every_turn_its_whole_limit() {
+        for assault in [false, true] {
+            let mut c = TurnClock::default();
+            let mine = Frame { full_turns: true, ..players(30) };
+            run(&mut c, mine, ticks_for(20_000));
+            let ended = Frame { turn: TurnState::Ended, ..mine };
+            run(&mut c, ended, ticks_for(8_000));
+            if assault {
+                c.assault_launched(true);
+            }
+            run(&mut c, ended, ticks_for(8_000));
+            assert_eq!(c.tick(mine), Tick::Restarted, "assault {assault}");
+            assert_eq!((c.remaining(), c.end_turn_pending()), (30, false));
+        }
     }
 
     #[test]

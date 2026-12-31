@@ -117,6 +117,18 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
     }
 }
 
+/// [D] B360 fixed, ours: `L2.eng` 13/5 "Game Paused" where FUN_00423B4F puts the battle's.
+pub(crate) fn draw_paused(canvas: &mut Canvas, ctx: &Ctx) {
+    if !crate::screen::pace::says_paused(ctx.game) {
+        return;
+    }
+    let words = ctx.assets.shell.text_or(13, 5, "Game Paused");
+    let own = canvas.origin;
+    canvas.origin = crate::screen::Frame::page_origin(canvas.width as i32);
+    Pen::for_screen(ctx).heading(canvas, 0x10E, crate::screens::battlefield::PAUSED_Y, &words, font::TEXT);
+    canvas.origin = own;
+}
+
 pub(crate) fn draw_right_panel(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx) {
     let ink = &ctx.assets.ink;
     let game = &ctx.game;

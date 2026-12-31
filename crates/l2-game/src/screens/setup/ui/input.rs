@@ -171,7 +171,7 @@ impl SetupScreen {
             Some(f) => canvas.blit(&f, NAME_PLATE_X, NAME_PLATE_Y),
             None => shell::button_recess(canvas, NAME_PLATE_X, NAME_PLATE_Y, 0xE0, 0x20),
         }
-        pen.body(canvas, NAME_X, NAME_Y, &self.name.text(), font::TEXT);
+        self.name.draw_selected(pen, canvas, NAME_X, NAME_Y, &text::FontMetrics::of(pen.assets));
         let ink = if pen.assets.body.is_some() { font::TEXT } else { pen.ink.text };
         self.name.draw_caret(canvas, NAME_X, NAME_Y, ink, &text::FontMetrics::of(pen.assets));
         let Some(sheet) = sheet else { return };

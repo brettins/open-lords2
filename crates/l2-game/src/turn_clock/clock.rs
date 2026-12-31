@@ -99,8 +99,9 @@ impl TurnClock {
     /// not give the person his full limit back: his next turn counts on from
     /// wherever the last one's start left it. **[D]** on the write, and
     /// `docs/bugs.md` B99 has what follows from it.
-    pub fn assault_launched(&mut self) {
-        self.restart_pending = false;
+    /// `full_turns`: [`Frame::full_turns`].
+    pub fn assault_launched(&mut self, full_turns: bool) {
+        self.restart_pending &= full_turns;
     }
 
     /// A step whose ticks FUN_004BB978 0x004BB978 withholds: Turn_Tick does not run, so
@@ -148,6 +149,10 @@ impl TurnClock {
             return Tick::Waiting;
         }
         self.was_ended = false;
+        // B99 fixed: the restart below, before the count.
+        if f.full_turns && self.restart_pending && !self.end_turn {
+            return self.restart(f.limit);
+        }
 
         if self.remaining > EXPIRED && f.limit > 0 {
             let seconds = (self.elapsed_ms / 1000).clamp(i64::from(i32::MIN), i64::from(i32::MAX));
@@ -166,13 +171,17 @@ impl TurnClock {
         // single player's `local_8 = 0xBB9` passes the 2.5-second wait at once.
         if self.restart_pending && !self.end_turn {
             // Turn_Tick 0x0049A010 00490000.c:4806 `DAT_00553018 = 1` [V]
-            self.gate_shut = false;
-            self.restart_pending = false;
-            self.remaining = f.limit;
-            self.elapsed_ms = 0;
-            return Tick::Restarted;
+            return self.restart(f.limit);
         }
         Tick::Running
+    }
+
+    fn restart(&mut self, limit: i32) -> Tick {
+        self.gate_shut = false;
+        self.restart_pending = false;
+        self.remaining = limit;
+        self.elapsed_ms = 0;
+        Tick::Restarted
     }
 
     /// **`FUN_0041A639`'s guard**, less the two clauses the frame driver

@@ -171,6 +171,14 @@ impl Machine {
         }
     }
 
+    /// B63 fixed: a screen the campaign map opens under a click passed through the village goes over the village.
+    pub(super) fn over_the_village(&self, ctx: &Ctx, depth: usize, t: &Transition) -> usize {
+        let opens = matches!(t, Transition::Push(id) if !matches!(id, ScreenId::Village(_)));
+        let village = depth + 2 == self.stack.len() && matches!(self.top_id(), Some(ScreenId::Village(_)));
+        let map = self.stack.get(depth).is_some_and(|s| s.id() == ScreenId::Campaign);
+        depth + usize::from(ctx.game.presentation_quirks.village_stays_open && opens && village && map)
+    }
+
     pub(crate) fn apply_at(&mut self, depth: usize, t: Transition) -> bool {
         match t {
             Transition::Stay | Transition::Pass => false,

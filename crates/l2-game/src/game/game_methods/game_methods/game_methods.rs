@@ -114,6 +114,10 @@ impl Game {
         self.levy.percent = percent.clamp(0, 100);
         let Some(county) = self.kingdom.counties.get(self.levy.county as usize) else { return };
         let levy = l2_kingdom::levy::set_percent(&self.kingdom.tables, county, self.levy.percent);
+        // B13 fixed: Levy_SetPercent 0x00435EBC never writes g_levyPercent back. At happiness 0 it gives nobody.
+        if self.presentation_quirks.levy_slider_shows_the_levy {
+            self.levy.percent = if county.happiness < 1 { 0 } else { levy.settled };
+        }
         self.levy.men = levy.men;
         self.levy.happiness_cost = levy.happiness_cost;
     }

@@ -64,6 +64,22 @@ impl MessageQueue {
         self.tip_at
     }
 
+    /// B357 fixed: the open record goes back to the slot [`MessageQueue::pull`] took it from. `false`, and it stays
+    /// open, when the ring has come round to that slot.
+    pub fn put_back(&mut self) -> bool {
+        let Some(open) = self.open else { return false };
+        let slot = self.tail.checked_sub(1).unwrap_or(RING - 1);
+        if !self.ring[slot].is_empty() {
+            return false;
+        }
+        self.ring[slot] = open;
+        self.tail = slot;
+        self.pending = true;
+        self.close();
+        self.timer = 0;
+        true
+    }
+
     pub fn pull(&mut self) -> bool {
         if self.timer >= 1 {
             return false;

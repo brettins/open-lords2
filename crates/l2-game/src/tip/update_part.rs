@@ -65,7 +65,7 @@ pub fn update(tips: &mut Tips, view: &View) -> Option<u16> {
         Some(g::CASTLE_BUILDING)
     } else if screen == Some(0x10) && unshown(g::ARMY_MOVEMENT) {
         Some(g::ARMY_MOVEMENT)
-    } else if tips.invaded {
+    } else if tips.invaded && !(view.invasion_waits && tips.hosting) {
         tips.invaded = false;
         unshown(g::INVASIONS).then_some(g::INVASIONS)
     } else {

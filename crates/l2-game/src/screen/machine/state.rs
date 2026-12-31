@@ -264,6 +264,7 @@ impl Machine {
                 continue;
             }
             self.msg_took_input |= self.stack[depth].id() == ScreenId::Message;
+            let depth = self.over_the_village(ctx, depth, &t);
             self.apply_in(ctx, depth, t);
             break;
         }

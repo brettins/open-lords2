@@ -38,6 +38,7 @@ impl Quirk {
         Quirk::RealmHealthOverflows,
         Quirk::RepairIsBilledAgain,
         Quirk::WaitingLetterLosesItsNumber,
+        Quirk::EarlyTurnEndSpendsTheNext,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -81,6 +82,7 @@ impl Quirk {
             Quirk::RealmHealthOverflows => "B347",
             Quirk::RepairIsBilledAgain => "B84",
             Quirk::WaitingLetterLosesItsNumber => "B104",
+            Quirk::EarlyTurnEndSpendsTheNext => "B99",
         }
     }
 
@@ -125,6 +127,7 @@ impl Quirk {
             Quirk::RealmHealthOverflows => "RealmHealthOverflows",
             Quirk::RepairIsBilledAgain => "RepairIsBilledAgain",
             Quirk::WaitingLetterLosesItsNumber => "WaitingLetterLosesItsNumber",
+            Quirk::EarlyTurnEndSpendsTheNext => "EarlyTurnEndSpendsTheNext",
         }
     }
 
@@ -165,6 +168,8 @@ impl Quirk {
             Quirk::RealmHealthOverflows => "A realm of healthy counties can be scored as if it were sick",
             Quirk::RepairIsBilledAgain => "A second assault bills the first one's castle repairs again",
             Quirk::WaitingLetterLosesItsNumber => "A plague or wedding letter opened late shows 0 people",
+            // Turn_Tick 0x0049A010.
+            Quirk::EarlyTurnEndSpendsTheNext => "With a time limit, ending a turn early can end your next one at once",
         }
     }
 
@@ -187,6 +192,7 @@ impl Quirk {
             | Quirk::AiUnrestDeadBand
             | Quirk::MobCountsWhereItWas
             | Quirk::WaitingLetterLosesItsNumber
+            | Quirk::EarlyTurnEndSpendsTheNext
             | Quirk::FullHealthBandsGood => Section::Counties,
             Quirk::ForecastAtFullStaffing | Quirk::RepairIsBilledAgain | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
             Quirk::MercenaryBandOvershoots

@@ -285,6 +285,10 @@ pub enum Quirk {
 
     /// **B104** — `Population_UpdateAll` (`0x00449EF3`) zeroes county `+0x2F8` while its letter still waits `[V]`.
     WaitingLetterLosesItsNumber = 39,
+
+    /// **B99** — `Turn_Tick` (`0x0049A010`) counts the time limit down before it restarts it, and its phase-2 arm
+    /// clears the restart before a siege assault `[D]`.
+    EarlyTurnEndSpendsTheNext = 40,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -387,6 +391,7 @@ mod tests {
         assert_eq!(Quirk::RealmHealthOverflows.bit(), 37);
         assert_eq!(Quirk::RepairIsBilledAgain.bit(), 38);
         assert_eq!(Quirk::WaitingLetterLosesItsNumber.bit(), 39);
+        assert_eq!(Quirk::EarlyTurnEndSpendsTheNext.bit(), 40);
     }
 
     /// Ablation: `online` returning `self` unchanged.

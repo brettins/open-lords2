@@ -141,6 +141,10 @@ impl Quirk {
             Quirk::WaitingLetterLosesItsNumber => {
                 "The letter about a plague or a wedding fever waits until you select the county. If you do that a season late it says 0 extra deaths or 0 extra births. Fixed: it keeps the number from its own season."
             }
+            // B99; l2-game turn_clock/clock.rs.
+            Quirk::EarlyTurnEndSpendsTheNext => {
+                "With a time limit set, the clock keeps running while the other lords move. End a turn early and your next turn can start with little time left, or end the moment it begins. Fixed: every turn starts with the full time."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one sent before the siege began, walks into a besieged castle and joins its garrison. Fixed: it is turned away as if the castle were full."

@@ -24,9 +24,13 @@ pub mod group {
     pub const SHARE_61: u16 = 0x79;
     pub const SHARE_81: u16 = 0x7A;
     pub const ONE_MORE: u16 = 0x7B;
+    /// B302: no call site of the original's passes it.
+    pub const FINAL_VICTORY: u16 = 0x7C;
     pub const SHARE_TOP: u16 = 0x7D;
     pub const RULE_WISELY: u16 = 0x7E;
     pub const TOO_FAR: u16 = 0x81;
+    pub const NO_ROOM_FOR_THE_CART: u16 = 0x200;
+    pub const OUR_OWN_COUNTY: u16 = 0x201;
 }
 
 /// `[V]`, `0x004A72FE`, with `countyCount` the taker's recount plus one and
@@ -131,7 +135,12 @@ fn post_capture(game: &mut Game, capture: &Capture) {
     if capture.new_owner == player && capture.governable {
         game.music_cues = game.music_cues.wrapping_add(1);
     }
-    if let Some(record) = capture_record(capture, player, game.kingdom.county_count) {
+    if let Some(mut record) = capture_record(capture, player, game.kingdom.county_count) {
+        // B302 fixed.
+        let last = record.category == category::CAPTURE && usize::from(capture.held_after()) == game.kingdom.county_count;
+        if last && game.presentation_quirks.final_county_has_its_letter {
+            record.group = group::FINAL_VICTORY;
+        }
         game.messages.enqueue(record, player);
     }
 }
@@ -270,8 +279,28 @@ pub const TEXT: &[(u16, &[&str])] = &[
     ),
 ];
 
+/// [D] ours: groups past `L2.eng`'s last (317), for the two fixes with no sentence of the original's.
+pub const OWN: &[(u16, &[&str])] = &[
+    // B81. 221 is "INTERNAL ERROR", "Unable to build an army."
+    (
+        group::NO_ROOM_FOR_THE_CART,
+        &["Supplies not sent.", "There is no free ground near our town for the cart, my Lord. The goods are still in the county."],
+    ),
+    // B89: 244 with its first sentence made true of the player's own county.
+    (
+        group::OUR_OWN_COUNTY,
+        &["Message not sent.", "This county is ours, my Lord. We can only ask that those territories belonging to our enemies be attacked."],
+    ),
+];
+
 pub fn transcribed(group: u16, index: usize) -> &'static str {
-    let table = if TEXT.iter().any(|(g, _)| *g == group) { TEXT } else { crate::season_letters::TEXT };
+    let table = if OWN.iter().any(|(g, _)| *g == group) {
+        OWN
+    } else if TEXT.iter().any(|(g, _)| *g == group) {
+        TEXT
+    } else {
+        crate::season_letters::TEXT
+    };
     crate::shell::transcribed(table, group, index)
 }
 

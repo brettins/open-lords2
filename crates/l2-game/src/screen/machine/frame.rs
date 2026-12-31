@@ -58,6 +58,7 @@ impl Machine {
             _ => 0,
         };
         let at = (self.pointer.0 - self.tip_origin(ctx.assets.frame_w), self.pointer.1);
+        self.tooltips.rests_again = ctx.game.presentation_quirks.tool_tip_rests_again;
         if self.tooltips.frame(enabled, changed, at, resolve) {
             self.dirty = true;
         }
@@ -67,9 +68,15 @@ impl Machine {
     pub(super) fn pump_messages(&mut self, ctx: &mut Ctx) {
         // arm: 0x00472E46/battle-phase-swallows-messages frame
         let fighting = self.ids().iter().any(|id| matches!(id, ScreenId::Battlefield));
-        if fighting && ctx.game.messages.is_open() {
-            self.dismiss_letter(ctx);
+        // B357 fixed: the ring waits for the battle's end; a tip posted in it is about it, and shows.
+        let waits = fighting && ctx.game.presentation_quirks.letters_wait_to_be_read;
+        if waits && ctx.game.tips.hosting() {
+            // Below, as off the field.
+        } else if fighting && ctx.game.messages.is_open() {
+            self.set_letter_aside(ctx);
             self.dirty = true;
+            return;
+        } else if waits {
             return;
         }
         if self.top_id() == Some(ScreenId::Message) {
@@ -101,8 +108,20 @@ impl Machine {
                 self.push(ScreenId::Message);
             }
         } else if ctx.game.messages.is_open() {
-            self.dismiss_letter(ctx);
+            self.set_letter_aside(ctx);
             self.dirty = true;
+        }
+    }
+
+    /// `Msg_Pump`'s `Msg_Dismiss` when a battle or another screen is up; B357 fixed, the letter waits instead.
+    /// An ending's has acted already (`message::show`), and a floating tip belongs to its click.
+    fn set_letter_aside(&mut self, ctx: &mut Ctx) {
+        use crate::message::category::{ENDING, TIP};
+        let keeps = ctx.game.messages.open().is_some_and(|r| !matches!(r.category, ENDING | TIP));
+        if ctx.game.presentation_quirks.letters_wait_to_be_read && keeps && ctx.game.messages.put_back() {
+            ctx.game.tips.restore();
+        } else {
+            self.dismiss_letter(ctx);
         }
     }
 
