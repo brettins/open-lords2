@@ -1,0 +1,11 @@
+{ "reviewed": "533ea1ee0ef0e8243bdebb1c7ddcd77db71ae1c0",
+  "date": "2026-12-31",
+  "behaviours": [
+    {"file":"crates/l2-game/src/turn/ai_part.rs","line":8,"address":"0x0049A581","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/turn/ai_part.rs","line":24,"address":"0x0049CE51","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/turn/ai_part.rs","line":93,"address":"0x0049A581","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/turn/ai_part.rs","line":94,"address":"0x0049A581","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/turn/battle.rs","line":38,"address":"0x0049A010","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/scenario.rs","line":354,"address":"0x004976A1","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/phase/mod.rs","line":118,"address":"0x0049CE51","verdict":"departure","note":"[D] players_turn_open has no original field; it only stops phase 4 being opened twice"}
+  ] }

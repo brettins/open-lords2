@@ -74,6 +74,8 @@ impl Game {
             march_sweeps: 0,
             march_stops: Vec::new(),
             worlds: 0,
+            battle_music: Default::default(),
+            battle_music_loaded: false,
             battle_master: crate::screens::ratings::BattleMaster::default(),
         }
     }

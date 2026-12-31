@@ -77,6 +77,12 @@ pub fn resume(save: &Save, game: &mut Game) -> Option<usize> {
     Some(agreed)
 }
 
+/// Save blocks 195 and 196. `[V]` C381
+pub(crate) fn saved_music(save: &Save) -> Option<crate::audio::track::BattleCycle> {
+    let toggle = |va| Some((save.i32_at(va).ok()? != 0) as u8);
+    Some(crate::audio::track::BattleCycle { field: toggle(0x0055_3D28)?, siege: toggle(0x0055_3540)? })
+}
+
 /// `g_battleApproachLane` and `g_battleRallyGroup`, blocks 92 and 93: the pair `Battle_Start`
 /// (`0x004778A0`) already stepped, which it keeps to 0..3 and 0..1 [V].
 pub(crate) fn saved_selectors(save: &Save) -> Option<(u8, u8)> {

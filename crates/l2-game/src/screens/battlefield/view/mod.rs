@@ -5,12 +5,12 @@ pub(super) mod icons;
 pub use drawing::*;
 mod helpers;
 pub use helpers::*;
+mod overview;
+pub(super) use overview::Overview;
 mod outcome;
 use outcome::draw_outcome;
 
 use super::*;
-
-use l2_view::Canvas;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) struct Banner {
@@ -28,44 +28,3 @@ impl Banner {
         true
     }
 }
-
-/// `FUN_004BC1D1` (`0x004BC1D1`) is the whole schedule:
-///
-/// ```c
-/// DAT_004E5D74 += param_1;                                  /* the cursor  */
-/// if (DAT_004E6570 - param_1 < DAT_004E5D74) DAT_004E5D74 = 0;   /* 80 rows */
-/// if (DAT_004E5D58 == 2) FUN_004BC51A(DAT_004E5D74, param_1);
-/// ```
-///
-/// and its two callers set the rhythm. `Screen_DrawBattlefield` (`0x004233F7`)
-/// enters the screen with `g_mapRedraw = 1; FUN_004bc1d1(0x50);` — a full
-/// eighty-row pass. `Battle_Frame` (`0x004B99C0`) then runs, once a frame while
-/// `g_battlePhase == 2` and `0x27 < g_screenId < 0x2B`:
-///
-/// ```c
-/// if (g_mapRedraw == 0) { FUN_004bc1d1(4);    Gfx_MarkSpriteDirty(0x1E0, 0x18, 10, 10, 1); }
-/// else                  { FUN_004bc1d1(0x50); Gfx_MarkAllDirty(); }
-/// FUN_004bc142(cameraX, cameraY);      /* …which ends `if (g_mapRedraw) g_mapRedraw--;` */
-/// ```
-///
-/// **So the panel is full only on the frame after it is entered, and four rows
-/// a frame — a twenty-frame sweep — for the rest of the battle.** `[V]`; that
-/// last decrement is what settles it, and without reading `FUN_004BC142` the
-/// obvious reading is that the full pass runs every frame.
-pub(super) struct Overview {
-    pub(super) raster: Canvas,
-    /// `DAT_004E5D74`.
-    pub(super) row: usize,
-    pub(super) full: bool,
-}
-
-impl Overview {
-    pub(super) fn new() -> Overview {
-        Overview {
-            raster: Canvas::new(l2_view::scene::OVERVIEW_SIDE, l2_view::scene::OVERVIEW_SIDE),
-            row: 0,
-            full: true,
-        }
-    }
-}
-

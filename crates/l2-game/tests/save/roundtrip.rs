@@ -144,6 +144,8 @@ fn ten_seasons_from_a_reloaded_england_are_the_same_ten() {
     carried(&mut resumed, &original);
     // [D] Game::loaded_view is the original save's g_mapStartRow/Col (blocks 17/16), presentation; ours keeps the near view the map publishes, which a never-mapped game has none of.
     resumed.loaded_view = original.loaded_view;
+    // C381: `scenario::from_save` loads, `save::decode` only reads.
+    resumed.battle_music_loaded = original.battle_music_loaded;
     assert_eq!(resumed, original, "the England position reloads field for field");
 
     for season in 1..=6 {

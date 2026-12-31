@@ -1,4 +1,5 @@
 use l2_sim::terrain::DIM;
+use l2_view::scene::{draw_overview_cell, OverviewCell};
 use crate::battlefield::{
     Cursor, LiveBattle,
 };
@@ -49,13 +50,16 @@ pub(crate) struct FieldPicture<'a> {
     pub(crate) dots: [u8; 2],
 }
 
-/// The whole overview, `FUN_004BC51A` (`0x004BC51A`) [V]. [D] C410: for the save list.
+/// The whole overview, `Overview_DrawRows` (`0x004BC51A`) [V]. [D] C410: for the save list, without the chequered edge.
 pub(crate) fn field_picture<'a>(ctx: &crate::screen::Ctx<'a>, live: &LiveBattle) -> Option<FieldPicture<'a>> {
     let assets: &'a crate::game::Assets = ctx.assets;
     let ground = ground_of(Some(live));
     let sheets = assets.battle.as_ref()?.ground(ground).overview.as_ref()?;
     let mut raster = l2_view::Canvas::new(l2_view::scene::OVERVIEW_SIDE, l2_view::scene::OVERVIEW_SIDE);
-    l2_view::scene::draw_overview_rows(&mut raster, &live.runner.field, &overview_occupants(ctx.game, live), sheets, 0, DIM);
+    for (i, shield) in overview_occupants(ctx.game, live).into_iter().enumerate() {
+        let cell = if shield == 0 { OverviewCell::Ground } else { OverviewCell::Man(shield) };
+        draw_overview_cell(&mut raster, &live.runner.field, sheets, (i % DIM, i / DIM), cell);
+    }
     let (b, a) = side_shields(ctx.game, live);
     let dot = |shield: u8| sheets.men.frame(shield as usize).and_then(|f| f.indices.first().copied()).unwrap_or(0);
     Some(FieldPicture { raster, palette: assets.shell.palette(ground.palette())?, dots: [dot(b), dot(a)] })

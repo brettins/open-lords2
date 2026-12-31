@@ -177,6 +177,7 @@ impl World<'_> {
                 f.target = None;
             }
         }
+        self.ai.charged.push(cur);
         self.ai.record(cur, Action::Charge);
     }
 

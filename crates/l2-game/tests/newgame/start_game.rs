@@ -6,6 +6,18 @@ use l2_game::screen::{ScreenId, Transition};
 use l2_game::{turn, Game};
 use l2_kingdom::realm::MAX_REALMS;
 
+/// C381: `g_battleTrackField` and `g_battleTrackSiege` are zeroed at start-up only, `FUN_00497500` (`0x00497500`), and
+/// `Game_NewGame`'s autosave (`00490000.c:3386`) holds them. Ablation: `ctx.game.battle_music = music` in `launch.rs`.
+#[test]
+fn a_new_game_keeps_the_sessions_battle_music_toggles() {
+    let assets = assets!();
+    let mut game = Game::new(scenario::SEED);
+    game.battle_music.field = 1;
+    let mut screen = open(&assets, &mut game);
+    assert_eq!(press_start(&mut screen, &mut game, &assets), Transition::Push(ScreenId::Campaign));
+    assert_eq!((game.battle_music.field, game.battle_music_loaded), (1, false));
+}
+
 /// **`Game_NewGame`'s own `Save_RotateAndWrite()` (`0x00497E2B`)** — the second
 /// of that function's only two call sites, the other being the turn boundary.
 #[test]

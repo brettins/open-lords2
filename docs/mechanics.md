@@ -781,6 +781,8 @@ sites *"a limit of the design"*: a sword swing is an event inside a
   and a skirmish, field or siege (`DAT_0057A0F0`), flips the siege's toggle between
   `Battle4` and `Battle5` (C366). Each toggle is stepped *before* use from zero, so the
   first battle to step it plays the **second** track of its pair.
+  A battle begun with music off steps its toggle too, and a save keeps both toggles, so a
+  loaded battle plays the track it was saved with (C381).
 
   **[V] Both pickers open with a branch that cannot run.** `FUN_004AF841("scroll2.wav")`
   and `("battle2.wav")` are **file-existence probes** — open, close, retry once after a

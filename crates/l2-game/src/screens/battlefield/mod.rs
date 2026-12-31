@@ -182,29 +182,22 @@ impl BattlefieldScreen {
         was != self.ground
     }
 
-    fn step_overview(&mut self, ctx: &Ctx) -> bool {
+    /// `draw` is `Screen_DrawBattlefield`'s pass; else one `Battle_Frame`.
+    fn step_overview(&mut self, ctx: &Ctx, draw: bool) -> bool {
         let Some(live) = ctx.game.battle.as_ref() else { return false };
         let Some(sheets) =
             ctx.assets.battle.as_ref().and_then(|a| a.ground(self.ground).overview.as_ref())
         else {
             return false;
         };
-        let rows =
-            if self.overview.full { DIM } else { l2_view::scene::OVERVIEW_ROWS_PER_FRAME };
-        self.overview.row += rows;
-        if DIM - rows < self.overview.row {
-            self.overview.row = 0;
-        }
         let occupants = overview_occupants(ctx.game, live);
-        l2_view::scene::draw_overview_rows(
-            &mut self.overview.raster,
-            &live.runner.field,
-            &occupants,
-            sheets,
-            self.overview.row,
-            rows,
-        );
-        self.overview.full = false;
+        if draw {
+            return self.overview.enter(live, &occupants, sheets);
+        }
+        // [D] C307: our own *Minimap box* stands in the outline's place.
+        let outlined = !ctx.game.prefs.minimap_view_on();
+        let cam = live.camera_at(ctx.assets.frame_w, ctx.game.battle_zoomed_out());
+        self.overview.frame(live, &occupants, sheets, cam, outlined);
         true
     }
 

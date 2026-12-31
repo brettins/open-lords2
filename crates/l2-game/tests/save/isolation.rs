@@ -119,6 +119,7 @@ fn less_the_load_grace(back: &mut Game, was: &Game) {
         "the load's ten seconds"
     );
     back.turn_clock = was.turn_clock;
+    assert!(std::mem::take(&mut back.battle_music_loaded), "C381: `Audio` takes the save's toggles");
 }
 
 #[test]
