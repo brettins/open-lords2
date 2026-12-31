@@ -6,7 +6,7 @@ use crate::screens::setup::skirmish::Skirmish;
 use l2_sim::siege::{skirmish_row, stone_level, STONE_SKIRMISH};
 use l2_sim::terrain::DIM;
 use l2_sim::{Battlefield, CastleTables};
-use l2_view::scene::{draw_overview_rows, Ground, OVERVIEW_SIDE, SETUP_OVERVIEW_ORIGIN};
+use l2_view::scene::{draw_overview_cell, Ground, OverviewCell, OVERVIEW_SIDE, SETUP_OVERVIEW_ORIGIN};
 use l2_view::Canvas;
 
 pub(crate) struct RaisedField {
@@ -78,7 +78,11 @@ impl SetupScreen {
         let raised = self.raise_field(ctx);
         let sheets = art.ground(raised.ground).setup_overview.as_ref()?;
         let mut raster = Canvas::new(OVERVIEW_SIDE, OVERVIEW_SIDE);
-        draw_overview_rows(&mut raster, &raised.field, &[], sheets, 0, DIM);
+        // [V] `g_appPhase` is 2 here until *Go*, 0x0043D63A.
+        for i in 0..DIM * DIM {
+            let at = (i % DIM, i / DIM);
+            draw_overview_cell(&mut raster, &raised.field, sheets, at, OverviewCell::Ground);
+        }
         Some(raster)
     }
 }

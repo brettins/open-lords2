@@ -9669,8 +9669,8 @@ palette. The original paints the panel in `FUN_004BC51A` (`0x004BC51A`), registe
 `Battle_LoadAssets`' `FUN_004bc107(…, 0x1E0, 0x18, 2)` and scheduled four rows a frame by
 `FUN_004BC1D1` out of `Battle_Frame`: a terrain raster of 2 × 2 tiles from `t2_bat1.pl8` (252
 frames, one per `T32_bat1.pl8` tile), a 2 × 2 man from `t2_spri.pl8` over each occupied cell in the
-**owning realm's shield colour**, and no viewport rectangle. Neither `t2_` sheet is loaded in this
-tree; ours fills flat, colours by side, and draws a frame the original does not. `[V]`, from the
+**owning realm's shield colour**, and the view's edge in chequer (C192). Neither `t2_` sheet is loaded in this
+tree; ours fills flat, colours by side, and draws a plain frame. `[V]`, from the
 decompilation; left for a row of its own.
 
 ---
@@ -10304,20 +10304,36 @@ the camera.
 `Screen_DrawBattlefield` puts `Misc_bat.pl8` frame 0, at `(0x1E0, 0xB8)`. Per cell: frame
 `cell[+3]` of `t2_bat1.pl8` — **252 frames of 2 × 2, one for each of `T32_bat1.pl8`'s 252
 32 × 32 tiles**, so the same `gfx` byte indexes both — or, over a cell holding a man, frame
-`g_realms[owner].shieldIndex` of `t2_spri.pl8`, which is seven 2 × 2 frames: an erase tile and
+`g_realms[owner].shieldIndex` of `t2_spri.pl8`, which is seven 2 × 2 frames: a chequer and
 six flat colours. **The men are coloured by realm, not by side**, and a `shieldIndex` of 0 draws
-no man at all. **There is no viewport rectangle.** `[V]`, and the file headers agree: 252 and 7,
-all 2 × 2. **C183's trace of this, written without building it, was right in every particular
-it stated** — the sheets, the 2 × 2 tiles, the shield colour, the absent rectangle, the four
+no man at all `[V]`, and the file headers agree: 252 and 7,
+all 2 × 2. **C183's trace of this, written without building it, was right in these particulars** — the sheets, the 2 × 2 tiles, the shield colour, the four
 rows. Re-derived here from the decompilation because it was a trace and not a finding, and what
-it did not state is the two paragraphs below: how often the *full* pass runs, and that
-`t2_spri.pl8` frame 0 is an erase tile on the same sheet as the men.
+it did not state is how often the *full* pass runs, and that
+`t2_spri.pl8` frame 0 is on the same sheet as the men.
 
-**Two dead branches, named so nobody builds them.** `flags & 0x1C == 4` reaches the second tile
+**One dead branch, named so nobody builds it.** `flags & 0x1C == 4` reaches the second tile
 sheet, which for a field battle is `t2_bat2.pl8` — size `0` in the table, absent from the
-install, and skipped outright by the loader's non-siege arm. And column 0 draws the erase tile
-when `g_appPhase == 3`, which is a start-up phase; `App_Draw` has taken it past 8 long before a
-battle.
+install, and skipped outright by the loader's non-siege arm.
+
+**The left edge is not ground (#516).** An empty cell in column 0 draws frame 0 of `t2_spri.pl8`,
+a 2 × 2 chequer, while `g_appPhase == 3` (`0x004BC78E`) `[V]`. This entry called that branch dead,
+taking the phase to be past 8 in a battle. Nothing writes it above 3: a game in play is 3
+(`0x00432A94`), and so is a skirmish once *Go* has raised it (`0x0043D63A`) `[V]`. The title,
+setup and skirmish pages are 2 (first at `0x00497BB7`), so the setup picture keeps its ground there. A man in column 0 still shows his colour.
+
+**The original outlines the view in the same chequer.** This entry said there is no viewport
+rectangle and called frame 0 an erase tile for a cell a man has left. Both were wrong. Each frame the
+terrain painter (`FUN_004BCBDC`, `004b0000.c:8406-8492`) sets flag 2 of byte `+2` on the first and last
+column and row of the 15 × 14 cells in view, and the next pass draws frame 0 on each of those that is
+empty and clears the flag `[V]`. A moved view gets two full passes, one that still draws the old edge and
+one that clears it: a press on the overview writes `g_mapRedraw` 2 (`00420000.c:7711`), and a scroll
+writes 1 (`Map_ScrollStep`, `00430000.c:102`) and 1 again after the painter (`DAT_0057CAC4`,
+`004b0000.c:6759`) `[V]`. Not carried: on a frame that repaints a cell the painter leaves its edge flag
+unset when flag 4 of `+1` is set, or `+0` is set and `+4` is outside 1 to 3 `[V]`, so the original can
+miss a cell of the outline for a while `[I]`; ours draws every cell `[D]`. The outline shows while our own *Minimap box* is off
+(C307), the default with Classic controls. A wide or zoomed-out view is outlined where it is `[D]`.
+Tests: `tests/battle_picture/outline.rs`, `panel.rs`, each ablated.
 
 **The schedule is the part that cannot be read off one function.** `Overview_Step`
 (`0x004BC1D1`) advances a row cursor, wraps it at `0x50 − n`, and paints `n` rows.
@@ -10332,8 +10348,11 @@ FUN_004BC142(cameraX, cameraY);
 
 Read that far and the honest reading is *"the full pass runs whenever `g_mapRedraw` is set, and
 who knows how often that is"*. **`FUN_004BC142` ends `if (g_mapRedraw != 0) g_mapRedraw--`** —
-so the full pass happens on the frame after entry and never again, and the rest of the battle is
-**four rows a frame: a twenty-frame sweep**. `[V]`, and it took the callee to settle it. **It is
+so each write buys one or two full passes, and any other frame is
+**four rows: a twenty-frame sweep**. `[V]`, and it took the callee to settle it. This entry said
+the full pass runs after entry and never again. The original also asks for one when the view moves
+(#516), on a pause, an order given on the overview, a changed selection and a screen redraw `[V]`; of these, ours only when the
+view moves `[D]`: the rest change only how soon the men's dots catch up. **The sweep is
 visible.** Eighty rows at four a frame means a man's dot appears at his new cell up to twenty
 frames after he is there and vanishes from his old one just as late, so the panel and the
 viewport disagree about where he is for as long as he walks. **How long that is in wall-clock
@@ -10354,12 +10373,11 @@ is called by `Skirmish_Setup` (`0x0042B7F7`) and `Screen_BattleMasterRatings` (`
 All seven of those files ship. Skirmish is `missing` in `docs/features.json` and this says what
 its sidebar is made of when somebody builds it. Built for the skirmish pages: C348.
 
-**Left alone: cell byte `+2`.** The original's per-cell dirty bits (`flags & 3`) and its sheet
+**Left alone: cell byte `+2` in the simulation.** The original's per-cell dirty bits (`flags & 3`) and its sheet
 selector (`flags & 0x1C`) live in a byte `l2_sim::terrain::Cell` does not carry — it keeps `+0`,
-`+1`, `+3`, `+4` and `+7`, which is what a `.skr` field battle writes. Repainting every cell of
-the four rows visited is what `g_mapRedraw` makes the original do anyway, and the erase tile is
-one pass of a cell the next pass draws terrain on. Modelling `+2` would be a simulation change
-for no picture.
+`+1`, `+3`, `+4` and `+7`, which is what a `.skr` field battle writes. Ours repaints every cell of
+the rows visited; the original, with `g_mapRedraw` 0, only those with `flags & 3` `[V]`. The outline needs only
+the camera (`Overview`).
 
 ---
 
@@ -13450,8 +13468,8 @@ place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `o
 **C307 — The battle overview shows the view as an outline, and a held press on it moves the view. Ours, behind one switch.**
 Issue #169; the maintainer, in a battle with Modern controls on a wide screen: *"I cannot 'click and
 drag' the battle minimap as I would expect in an rts, I want the 'white window' that shows me what I
-am currently seeing"*. **The original has neither.** `Overview_DrawRows` (`0x004BC51A`) draws 2 × 2
-cell frames and no line (C192) `[V]`. `BattleMap_Click` (`0x00432443`) runs from
+am currently seeing"*. **The original has no drag, and its outline is a
+chequer on the view's edge cells** `[V]` (C192). Ours draws that chequer while this switch is off `[D]`. `BattleMap_Click` (`0x00432443`) runs from
 `Screen_FrameInput`'s epilogue on `g_mouseLeftPressed || g_mouseRightPressed` (`00420000.c:7702`):
 a left press with men held (`DAT_00553078`), no oil-only selection (`DAT_0053E8BC`) and the battle
 running (`DAT_0053F238 == 0`) is `Battle_OrderSelection(x, y)`; any other press is
