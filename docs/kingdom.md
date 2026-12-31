@@ -147,8 +147,8 @@ the battle debug overlay.
 | `+0x38` | i32 | army | [V] | *"Army"*. Zeroed by `Population_UpdateAll` and filled elsewhere. |
 | `+0x3C` | i32 | emigrants | [V] | *"Emigrants to"*, with the destination county in `+0x58`. |
 | `+0x40` | i32 | immigrants | [V] | *"Total immigrants"*. |
-| `+0x44` | i32 | largestInflow | [D] | biggest single incoming stream, source county in `+0x59`. |
-| `+0x48` … `+0x57` | u8×16 | inflowSources | [D] | see the bug note in §5.3. |
+| `+0x44` | i32 | largestInflow | [V] | biggest single incoming stream, source county in `+0x59`. |
+| `+0x48` … `+0x57` | u8×16 | inflowSources | [V] | see the bug note in §5.3. |
 | `+0x5A` | u8 | neighbourCount | [V] | number of adjacent counties. |
 | `+0x5C` … | u8×n | neighbours | [V] | their ids. Read by migration and by the regional weather swing. |
 | `+0x5B` | u8 | changeReason | [V] | 0 none, 1 births, 2 deaths, 3 emigration, 4 immigration; suppressed below a 6 % change. `L2.eng` group 65 has exactly five strings in that order. |
@@ -612,8 +612,8 @@ counties' `+0x16`. Found by a contributor (junekihong); issue #5.
 > **A caution about the empire term.** `Tax_SumEmpireHappiness` sums signed bytes from up
 600: > to sixteen counties **into a signed byte**. Nothing clamps it. With the real table the
 > worst case is sixteen counties at −15, which is −240 and *does* wrap; under the old
-> reading it was −720 and wrapped much sooner. Whether it wraps in play was not tested
-> here. **[D]**
+> reading it was −720 and wrapped much sooner. The county bytes it is added to wrap sooner, at six
+> counties at 50 % tax (`bugs.md` B4) **[V]**. Whether it wraps in play was not tested here. **[D]**
 
 ### 4.2 Health and rations
 
@@ -926,11 +926,10 @@ if (bestNeighbourHappiness > happiness) {
 per county per season**, and it is driven by the *difference* scaled by how unhappy the
 source is — a county at 100 happiness never emigrates, whatever its neighbours do.
 
-> **A likely bug.** The loop that records the source county in the destination's
-> 16-byte inflow list has no `break`: it writes the source id into **every** free slot
-> pass that reads it back only takes a maximum, so the visible effect is limited to the
-> *"arrive from"* line of the population panel naming the wrong county. **[D]** — read
-> from decompiled C, not observed.
+> **B15.** The loop that records the source county in the destination's
+> 16-byte inflow list has no `break`: it writes the source id into **every** free
+> slot, so the first source fills the list. The pass's second loop takes the largest
+> from that list, and no other function reads `+0x44`, `+0x48` or `+0x59`. **[V]**
 
 ---
 
@@ -1256,8 +1255,10 @@ most advanced field** — `Field_ReclaimLeadSlot` is the reclaiming slot with th
 progress, ties to the lowest slot — so it finishes one field before starting the next rather
 than inching four along together. And **a field finished with labour to spare refunds the
 overshoot**, so the gang moves straight on round the rota. The stored progress is *not*
-clamped to 800; the raw sum is written back and is inert, because the tile has already been
-repainted fallow. **[V]**
+clamped to 800; the raw sum is written back and is inert while the field is in use, because the
+tile has already been repainted fallow. **[V]** `Terrain_Set` (`0x0046D7F4`) with terrain 0 zeroes
+it (`FUN_0046D9DA`, `0x0046D9DA`), so a field that goes back to waste costs the full 800 again.
+**[V]** C392.
 
 **Fertility.** `Fertility_Update` (`0x0044BFD5`) is three lines:
 
@@ -2535,7 +2536,7 @@ reproduced, for the reason each line gives.
   2478: halves closed when `grow_step` and `harvest_step` landed, and the line went stale rather
   than wrong. `crates/l2-kingdom/src/land/mod.rs::harvest`, and [`bugs.md`](bugs.md) B1.
 2480: * **The migration inflow list is written without a `break`**, so it holds one repeated
-  value (§5.3). **[D]**
+  value (§5.3). **[V]**
 2482: * **`dryness` is a signed byte that nothing clamps** (§7.3), so a long enough dry run wraps
   a drought into a flood. **[D]**, and unreachability was not shown.
 

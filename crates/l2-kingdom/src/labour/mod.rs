@@ -83,18 +83,16 @@ const FARM_GROUP: [usize; 3] =
     [JOB_GRAIN_FARMING, JOB_CATTLE_FARMING, JOB_FIELD_RECLAMATION];
 const FARM_SEED: usize = 1;
 
-/// The order is the original's own read order in `FUN_004502CA`
-/// (`+0x148, +0x144, +0x140, +0x14C, +0x13C`), which is wood, stone, iron,
-/// blacksmith, castle. Only the seed depends on it — the sum does not — and the
-/// seed is what decides a tie.
+/// `Labour_ToggleIndustryShare` (`0x004502CA`) scans shares 3 to 7 for one strictly above wood's:
+/// wood takes the rounding leftover in any tie it is in, else the lowest tied slot does. `[V]` `for (local_18 = 3; local_18 < 8; ...)`
 const INDUSTRY_GROUP: [usize; 5] = [
-    JOB_WOOD_CUTTING,
-    JOB_STONE_QUARRYING,
-    JOB_IRON_MINING,
-    JOB_BLACKSMITH,
     JOB_CASTLE_BUILDING,
+    JOB_IRON_MINING,
+    JOB_STONE_QUARRYING,
+    JOB_WOOD_CUTTING,
+    JOB_BLACKSMITH,
 ];
-const INDUSTRY_SEED: usize = 0;
+const INDUSTRY_SEED: usize = 3;
 
 #[cfg(test)]
 mod tests {
