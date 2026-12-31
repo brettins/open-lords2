@@ -14,6 +14,18 @@ impl History {
         }
     }
 
+    /// The ring and its three cursors as saved: ours or `g_saveBlocks` 10 and 66 to 68. `None` when a cursor leaves it.
+    pub fn restore(
+        entries: Vec<[HistoryEntry; crate::tables::HISTORY_COUNTIES]>,
+        head: usize,
+        tail: usize,
+        len: usize,
+    ) -> Option<History> {
+        let seasons = crate::tables::HISTORY_SEASONS;
+        (entries.len() == seasons && head < seasons && tail < seasons && len <= seasons)
+            .then_some(History { entries, head, tail, len })
+    }
+
     pub fn len(&self) -> usize {
         self.len
     }

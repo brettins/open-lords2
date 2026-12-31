@@ -10,6 +10,7 @@ mod speed;
 mod autosave;
 mod battle;
 mod original_battle;
+mod original_campaign;
 mod original_skirmish;
 
 

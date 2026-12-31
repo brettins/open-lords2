@@ -1,4 +1,5 @@
 use super::*;
+use crate::original_saves;
 use crate::screens::saveload::list::{Answer, Place, SaveList};
 use crate::input::{Event, Rect};
 use crate::press::Press;
@@ -11,6 +12,7 @@ impl SaveLoadScreen {
         let mut screen = SaveLoadScreen {
             mode,
             entries,
+            gathered: false,
             top: 0,
             selected: None,
             name: begin_name(""),
@@ -55,8 +57,20 @@ impl SaveLoadScreen {
         self.name = begin_name(name);
     }
 
+    /// C416: a game to load can be the original's; the lobby's picker sends our own bytes to the room.
+    fn gather(&mut self, ctx: &Ctx) {
+        if std::mem::replace(&mut self.gathered, true) || self.mode == Mode::Save || self.resume {
+            return;
+        }
+        let Some(originals) = &ctx.assets.originals else { return };
+        self.entries.extend(originals.list());
+        self.entries.sort_by(|a, b| a.name.cmp(&b.name));
+        self.select(0);
+    }
+
     /// C410: the list this box is drawn as, or `None` for `Screen_SaveLoad`'s own.
     pub fn list(&mut self, ctx: &Ctx) -> Option<&mut SaveList> {
+        self.gather(ctx);
         if ctx.game.prefs.save_list && self.list.is_none() {
             let place = match (self.is_front_end(), self.resume) {
                 (true, _) => Place::Menu,
@@ -168,7 +182,7 @@ impl SaveLoadScreen {
         // SaveLoad_Tick 0x004AD9F0 :5791-5794: `if (!FUN_004af767(path)) { DAT_00591548 = 1;
         // DAT_0057d3c4 = 400; }` on the load box, before the sound. [V]
         let name = self.name.text().trim().to_string();
-        if self.mode == Mode::Load && self.picked.is_none() && !self.entries.iter().any(|e| e.name == name) {
+        if self.mode == Mode::Load && self.picked.is_none() && self.entry_named(&name).is_none() {
             self.latched = true;
             self.working = FAIL_TICKS;
             self.status = Status::Failed(format!("{name:?} IS NOT A SAVED GAME"));
@@ -245,8 +259,7 @@ impl SaveLoadScreen {
                 // [D] :5717-5736 starts the game whatever Save_Read returned; starting over a
                 // half-read world is not safe, so a failed read keeps the box up with 40/4.
                 let front = self.is_front_end();
-                let tables = ctx.game.kingdom.tables;
-                match saves::read_path_with(&path, tables, ctx.assets.custom_maps()) {
+                match saves::open(&path, ctx.game, ctx.assets) {
                     Ok(mut game) => {
                         let tips = ctx.game.tips;
                         // A preference is the machine's, never the world's
@@ -259,8 +272,11 @@ impl SaveLoadScreen {
                         let chosen = ctx.game.chosen_gold;
                         // FUN_004976A1 `00490000.c:3149`: a load re-picks the campaign bed. [V]
                         let cues = ctx.game.music_cues.wrapping_add(1);
-                        // g_battleCounty is .bss and Save_Read 0x004ADFE6 does not read it [I].
-                        game.kingdom.campaign.battle_county = ctx.game.kingdom.campaign.battle_county;
+                        // [D] g_battleCounty 0x0056822C is save block 54 [V], and an original save brings it; ours holds
+                        // none, so the last game's stays.
+                        if !original_saves::is_original(&path) {
+                            game.kingdom.campaign.battle_county = ctx.game.kingdom.campaign.battle_county;
+                        }
                         // g_moveCost 0x004F4080 is .bss and in no Save_Write block: a load keeps the last game's [V].
                         game.kingdom.campaign.move_cost = ctx.game.kingdom.campaign.move_cost.clone();
                         let worlds = ctx.game.next_world();
@@ -315,7 +331,16 @@ impl SaveLoadScreen {
     }
 
     fn path_of(&mut self, name: &str) -> Option<std::path::PathBuf> {
-        self.picked.take().or_else(|| self.entries.iter().find(|e| e.name == name).map(|e| e.path.clone()))
+        self.picked.take().or_else(|| self.entry_named(name).map(|e| e.path.clone()))
+    }
+
+    /// C416: the clicked row while its name stands, since one of ours can be named `x.sav`; else the name typed.
+    /// `Path_AddExtension` (`SaveLoad_Tick` `0x004AD9F0`) gives a bare name the original's `.sav`.
+    fn entry_named(&self, name: &str) -> Option<&Entry> {
+        let find = |ok: &dyn Fn(&&Entry) -> bool| self.entries.iter().find(ok);
+        let row = self.selected.and_then(|i| self.entries.get(i)).filter(|e| e.name == name);
+        let bare = format!("{name}.sav");
+        row.or_else(|| find(&|e| e.name == name)).or_else(|| find(&|e| e.original && e.name == bare))
     }
 
     /// C263: the lobby's picker. The typed name's save goes to the room, not into this

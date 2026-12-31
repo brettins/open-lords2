@@ -53,7 +53,7 @@ mod modern_castle_tests;
 #[cfg(test)]
 mod modern_split_tests;
 mod import;
-pub use import::{FIELD_LEN, MEN_LEN};
+pub use import::{FIELD_LEN, MAN_STRIDE, MEN_LEN};
 mod muster;
 pub use muster::*;
 mod conclusion;

@@ -24,7 +24,7 @@ fn network() -> Game {
     game
 }
 
-/// Ablation: `saves::read_as_saved` in `Facts::read` made `read_path_with`, and realm 2 is the computer's;
+/// Ablation: `saves::open_as_saved` in `Facts::read` made `open`, and realm 2 is the computer's;
 /// `plays` in `people` made `true`, and realm 3 is a person.
 #[test]
 fn a_network_save_tells_people_from_the_computer() {

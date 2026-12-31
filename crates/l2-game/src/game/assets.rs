@@ -41,6 +41,8 @@ pub struct Assets {
     pub films: crate::movie::FilmFiles,
     /// `L2help.hlp`, which `Opt_GameHelpContents` (`0x00434942`) hands to `WinHelpA`; `None` on the DOS release.
     pub help: Option<l2_formats::hlp::Hlp>,
+    /// C416: `None` with no install mounted.
+    pub originals: Option<crate::original_saves::Originals>,
     maps: Vec<u8>,
     minimap_files: Vec<Option<Vec<u8>>>,
     custom: Vec<CustomMap>,
@@ -96,6 +98,7 @@ impl Assets {
             shell: ShellAssets::load(vfs),
             films: crate::movie::FilmFiles::index(vfs),
             help: vfs.read("L2help.hlp").ok().and_then(|b| l2_formats::hlp::Hlp::parse(&b)),
+            originals: crate::original_saves::Originals::of(vfs),
             maps,
             minimap_files,
             custom: Vec::new(),
@@ -201,6 +204,7 @@ impl Assets {
             shell: ShellAssets::empty(),
             films: crate::movie::FilmFiles::default(),
             help: None,
+            originals: None,
             maps: vec![0u8; l2_formats::maps::SLOT_LEN],
             minimap_files: vec![None; 16],
             custom: Vec::new(),

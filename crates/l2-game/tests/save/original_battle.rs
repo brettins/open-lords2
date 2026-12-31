@@ -4,6 +4,10 @@
 use l2_formats::save::Save;
 use l2_kingdom::tables::Tables;
 
+/// `g_battleMenA`, `g_battleMenB`.
+const MEN_A: u32 = 0x0053_F028;
+const MEN_B: u32 = 0x0055_3C58;
+
 /// `g_battleMen` (`0x00554480`, stride `0x1B0`): owner `+0x2C`, x/y `+0x20`/`+0x22`.
 fn saved_men(save: &Save) -> Vec<(u8, u8)> {
     (1..=80u32)
@@ -78,6 +82,21 @@ fn a_loaded_siege_keeps_the_saved_cursor_and_its_budget() {
     let game = l2_game::scenario::from_save(&save, Tables::DEFAULT).expect("loads");
     assert_eq!(game.kingdom.campaign.field_playlist.cursor(), cursor);
     assert_eq!(game.battle.as_ref().unwrap().runner.ai.engagement_budget as u32, budget as u32);
+}
+
+/// C416. Ablation: `look_where_saved` in `saved_battle::resume`; the census is `g_battleMenB` and `g_battleMenA`,
+/// `Battle_CountMenByType`'s last frame before the save.
+#[test]
+fn a_loaded_battle_looks_where_it_did_and_counts_the_same_men() {
+    for name in ["battle-during.sav", "siege-sieging.sav", "noorders-start.sav"] {
+        let save: Save = l2_testkit::fixture!(name);
+        let game = l2_game::scenario::from_save(&save, Tables::DEFAULT).expect("loads");
+        let live = game.battle.as_ref().expect("a battle");
+        let at = |va| save.i32_at(va).unwrap();
+        assert_eq!(live.cam, (at(0x0055_CE70), at(0x0056_78A0)), "{name}");
+        let men = |side| live.runner.men_of_side(side) as i32;
+        assert_eq!((men(l2_sim::SIDE_B), men(l2_sim::SIDE_A)), (at(MEN_A), at(MEN_B)), "{name}");
+    }
 }
 
 /// `BattleMan_RecomputeStrength` (`0x00481ABB`) against the save: every soldier's `band` (`+0x197`) and `meleeAttack` (`+0x19C`).

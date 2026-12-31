@@ -101,7 +101,9 @@ impl SaveList {
             // arm: ours/saves-up-down key
             Event::KeyDown(k @ (Key::Up | Key::Down)) => self.step(if k == Key::Up { -1 } else { 1 }),
             // arm: ours/saves-delete-key key
-            Event::KeyDown(Key::Delete) if self.mode == Mode::Load => self.ask = self.selected.map(Ask::Delete),
+            Event::KeyDown(Key::Delete) if self.mode == Mode::Load => {
+                self.ask = self.selected.filter(|&i| !self.rows[i].entry.original).map(Ask::Delete);
+            }
             _ if self.mode == Mode::Save => {
                 self.name.event(event, &m);
             }
@@ -158,7 +160,7 @@ impl SaveList {
         }
         let Some(i) = self.row_at(x, y) else { return Answer::Stay };
         // arm: ours/saves-bin left-press
-        if bin_box(row_box(self.mode, i - self.top)).contains(x, y) {
+        if !self.rows[i].entry.original && bin_box(row_box(self.mode, i - self.top)).contains(x, y) {
             if self.mode == Mode::Load {
                 self.select(i);
             }
