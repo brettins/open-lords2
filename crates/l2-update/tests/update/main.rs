@@ -3,11 +3,11 @@
 
 mod server;
 
-use l2_update::{sweep, Kind, Outcome, Place, State, Updater, Version};
+use l2_update::{sweep, Kind, Outcome, Place, Source, State, Updater, Version};
 use server::{Answer, Server};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -89,6 +89,7 @@ fn click(game: &Game, server: &Server) -> (Updater, State) {
     (u, s)
 }
 
+/// Ablation: the last `if` of `Staged::settle`.
 #[test]
 fn a_good_update_replaces_the_game_starts_it_and_leaves_nothing_behind() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -131,6 +132,54 @@ fn a_changed_or_cut_download_is_thrown_away() {
     }
 }
 
+/// Closing the game in the middle of a download or before the restart. Ablation: each half of
+/// `Updater::close`.
+#[test]
+fn closing_the_game_leaves_nothing_of_a_download() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let big = format!("{GOOD}{}", "#".repeat(2 << 20));
+    let (game, server) = (Game::new("close"), Server::new(&big, Answer::Slow));
+    let u = game.look(&server, "0.4.1");
+    wait(&u, |s| *s == State::Out(v("0.4.2")));
+    u.start();
+    wait(&u, |s| matches!(s, State::Downloading { done: 1.., .. }));
+    u.close();
+    assert_eq!(game.files("game"), ["Lords.AppImage"]);
+    server.now(Answer::Whole);
+    u.start();
+    wait(&u, |s| matches!(s, State::Ready(_)));
+    assert_eq!(game.files("game").len(), 2);
+    u.close();
+    assert_eq!(game.files("game"), ["Lords.AppImage"]);
+}
+
+/// Ablation: `Source::by_hand` in `Updater::get`.
+#[test]
+fn after_a_refused_swap_the_file_goes_to_downloads() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let (game, server) = (Game::new("refused"), Server::new(GOOD, Answer::Whole));
+    let source = Source { folder: Some(game.dir.join("downloads")), by_hand: true, ..server.source() };
+    let u = Updater::look(source, game.place.clone(), v("0.4.1"));
+    wait(&u, |s| *s == State::Out(v("0.4.2")));
+    u.start();
+    assert!(matches!(wait(&u, settled), State::InDownloads { .. }));
+    assert_eq!(game.files("game"), ["Lords.AppImage"]);
+}
+
+/// Ablation: the `exists` in `Staged::install`'s fault arm; without it the only old copy goes.
+#[test]
+fn an_old_version_that_cannot_go_back_is_kept_and_named() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let (game, server) = (Game::new("stranded"), Server::new(GOOD, Answer::Whole));
+    let (u, _) = click(&game, &server);
+    let staged = u.take().unwrap();
+    let old = staged.stage.dir.join("old");
+    fs::rename(&game.place.target, &old).unwrap();
+    assert_eq!(staged.install(&[]), Outcome::Stranded(old.clone()));
+    assert_eq!(fs::read_to_string(old).unwrap(), OLD);
+}
+
+/// Ablation: `cancel` in `Updater::fetch`.
 #[test]
 fn cancel_goes_back_to_the_offer() {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -173,6 +222,7 @@ fn nothing_is_offered_without_a_newer_version_or_without_an_answer() {
     assert_eq!(same.state(), State::Quiet);
 }
 
+/// Ablation: `mine` and `STARTED` in `sweep`, each in turn.
 #[test]
 fn leftovers_of_a_finished_update_go_and_a_running_one_stays() {
     let game = Game::new("sweep");
@@ -182,8 +232,10 @@ fn leftovers_of_a_finished_update_go_and_a_running_one_stays() {
         fs::write(at(n).join("old"), OLD).unwrap();
     }
     fs::write(at("1").join("started"), "").unwrap();
-    sweep(&game.place);
-    assert!(!Path::new(&at("1")).exists());
+    sweep(&game.place, Some(&at("1")));
+    assert!(at("1").exists(), "the version before this one still works there");
+    sweep(&game.place, None);
+    assert!(!at("1").exists());
     assert!(at("2").join("old").exists());
     assert_eq!(game.installed(), OLD);
 }

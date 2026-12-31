@@ -50,7 +50,8 @@ pub enum Notice {
     /// Offline, cut off, or not the file GitHub lists.
     Stopped { have: String },
     /// The new version did not start and the old one was put back.
-    PutBack { version: String, have: String },
+    /// `retry` once GitHub offers that version again.
+    PutBack { version: String, have: String, retry: bool },
     /// The game may not write to its own folder.
     InDownloads { version: String },
 }
@@ -75,7 +76,7 @@ impl Notice {
             Notice::Stopped { have } => {
                 vec!["The download failed".into(), format!("You still have v{have}")]
             }
-            Notice::PutBack { version, have } => {
+            Notice::PutBack { version, have, .. } => {
                 vec![format!("v{version} did not start"), format!("You still have v{have}")]
             }
             Notice::InDownloads { version } => named(version, "is in your Downloads"),
@@ -87,9 +88,9 @@ impl Notice {
             Notice::Out { .. } => Some("Update"),
             Notice::Downloading { .. } => Some("Cancel"),
             Notice::Ready { .. } => Some("Restart"),
-            Notice::Stopped { .. } | Notice::PutBack { .. } => Some("Retry"),
+            Notice::Stopped { .. } | Notice::PutBack { retry: true, .. } => Some("Retry"),
             Notice::InDownloads { .. } => Some("Show me"),
-            Notice::Starting { .. } | Notice::Updated { .. } => None,
+            Notice::Starting { .. } | Notice::Updated { .. } | Notice::PutBack { .. } => None,
         }
     }
 

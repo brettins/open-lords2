@@ -10,6 +10,8 @@ const HAVE: &str = env!("L2_UPDATE_VERSION");
 /// `http://127.0.0.1:<port>`: a server on this machine in GitHub's place, for tests.
 const SERVER_VAR: &str = "LORDS2_UPDATE_SERVER";
 /// Ticks the box says *Starting* before the window goes, so that it is seen.
+/// From this version to itself, after the system refused the swap: the next try goes to Downloads.
+const BY_HAND_VAR: &str = "OPEN_LORDS2_UPDATE_BY_HAND";
 const FAREWELL: u32 = 25;
 
 /// How this process came to run.
@@ -19,7 +21,7 @@ pub enum Arrival {
     /// The version before this one waits for the file to appear.
     Updated { mark: PathBuf },
     /// This version is back because the named one did not start.
-    PutBack { failed: String },
+    PutBack { failed: String, by_hand: bool },
 }
 
 impl Arrival {
@@ -30,10 +32,11 @@ impl Arrival {
             std::env::remove_var(k);
             v
         };
+        let by_hand = take(BY_HAND_VAR).is_some();
         let (mark, failed) = (take(l2_update::MARK_VAR), take(l2_update::FAILED_VAR));
         match (mark, failed) {
             (Some(m), _) => Arrival::Updated { mark: m.into() },
-            (_, Some(v)) => Arrival::PutBack { failed: v.to_string_lossy().into_owned() },
+            (_, Some(v)) => Arrival::PutBack { failed: v.to_string_lossy().into_owned(), by_hand },
             _ => Arrival::Usual,
         }
     }
@@ -44,6 +47,7 @@ pub struct Desk {
     look: bool,
     updater: Option<Updater>,
     mark: Option<PathBuf>,
+    by_hand: bool,
     presented: bool,
     /// Said once, about this start.
     news: Option<Notice>,
@@ -57,12 +61,13 @@ impl Desk {
     pub fn new(arrival: Arrival, look: bool) -> Desk {
         let have = Version::parse(HAVE);
         let version = have.map_or_else(|| env!("CARGO_PKG_VERSION").to_string(), |v| v.to_string());
+        let by_hand = matches!(arrival, Arrival::PutBack { by_hand: true, .. });
         let (mark, news) = match arrival {
             Arrival::Usual => (None, None),
             Arrival::Updated { mark } => (Some(mark), Some(Notice::Updated { version })),
-            Arrival::PutBack { failed } => (None, Some(Notice::PutBack { version: failed, have: version })),
+            Arrival::PutBack { failed, .. } => (None, Some(Notice::PutBack { version: failed, have: version, retry: false })),
         };
-        Desk { have, look, updater: None, mark, presented: false, news, stayed: false, farewell: 0, restart: None }
+        Desk { have, look, updater: None, mark, by_hand, presented: false, news, stayed: false, farewell: 0, restart: None }
     }
 
     /// The first picture is on the screen: the version before this one may go, and the look for
@@ -71,16 +76,17 @@ impl Desk {
         if std::mem::replace(&mut self.presented, true) {
             return;
         }
-        if let Some(mark) = self.mark.take() {
-            if let Err(e) = std::fs::write(&mark, "") {
+        let mark = self.mark.take();
+        if let Some(mark) = &mark {
+            if let Err(e) = std::fs::write(mark, "") {
                 eprintln!("update: {}: {e}", mark.display());
             }
         }
         let (Some(have), Some(place)) = (self.have, Place::here()) else { return };
         let old = place.clone();
-        std::thread::spawn(move || l2_update::sweep(&old));
+        std::thread::spawn(move || l2_update::sweep(&old, mark.as_deref().and_then(|m| m.parent())));
         if self.look && !turned_off() {
-            self.updater = Some(Updater::look(source(), place, have));
+            self.updater = Some(Updater::look(Source { by_hand: self.by_hand, ..source() }, place, have));
         }
     }
 
@@ -121,7 +127,9 @@ impl Desk {
         Some(match (state, &self.news) {
             (State::Quiet, news) => return news.clone(),
             // A release newer than the one that did not start is news of its own.
-            (State::Out(v), Some(n @ Notice::PutBack { version: failed, .. })) if v.to_string() == *failed => n.clone(),
+            (State::Out(v), Some(Notice::PutBack { version: failed, have, .. })) if v.to_string() == *failed => {
+                Notice::PutBack { version: failed.clone(), have: have.clone(), retry: true }
+            }
             (State::Out(v), _) => Notice::Out { version: version(v) },
             (State::Downloading { version: v, done, total }, _) => {
                 Notice::Downloading { version: version(v), done: plate::steps(done, total), total: plate::STEPS }
@@ -154,6 +162,13 @@ impl Desk {
         }
     }
 
+    /// The game is closing without a restart.
+    pub fn close(&mut self) {
+        if let Some(u) = self.updater.take() {
+            u.close();
+        }
+    }
+
     pub fn take_restart(&mut self) -> Option<Staged> {
         self.restart.take()
     }
@@ -177,15 +192,25 @@ pub fn install(staged: Staged) {
     let version = staged.version.to_string();
     let args = restart_args(std::env::args_os().skip(1));
     let program = staged.stage.place.program();
-    if staged.install(&args) == Outcome::PutBack {
-        let again = l2_update::command(&program, &args).env(l2_update::FAILED_VAR, version).spawn();
-        if let Err(e) = again {
-            crate::os::error("open-lords2", &format!("The update did not start, and {} could not be opened again: {e}", program.display()));
+    let outcome = staged.install(&args);
+    let mut again = l2_update::command(&program, &args);
+    again.env(l2_update::FAILED_VAR, version);
+    match outcome {
+        Outcome::Handed => return,
+        Outcome::PutBack => {}
+        Outcome::Refused => {
+            again.env(BY_HAND_VAR, "1");
         }
+        Outcome::Stranded(old) => {
+            return crate::os::error("open-lords2", &format!("The update did not start. Your old version is in\n{}\nMove it back to\n{}", old.display(), program.display()));
+        }
+    }
+    if let Err(e) = again.spawn() {
+        crate::os::error("open-lords2", &format!("The update did not start, and {} could not be opened again: {e}", program.display()));
     }
 }
 
-/// The arguments this process had, less those that open the lobby.
+/// The arguments this process had, less those of `launch::args` that open the lobby.
 fn restart_args(args: impl Iterator<Item = OsString>) -> Vec<OsString> {
     let mut out = Vec::new();
     let mut args = args.peekable();

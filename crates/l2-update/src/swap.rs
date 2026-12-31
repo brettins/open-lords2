@@ -6,7 +6,7 @@ use crate::stage::{Staged, STARTED};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use std::{fs, io, thread};
 
 /// What the old version tells the new: the file to make once it runs. A later version must keep
@@ -15,15 +15,16 @@ pub const MARK_VAR: &str = "OPEN_LORDS2_UPDATE_STARTED";
 /// What a version put back is told: the version that did not start.
 pub const FAILED_VAR: &str = "OPEN_LORDS2_UPDATE_FAILED";
 
-/// A new version still running after this long is left alone: it may be waiting on a dialog.
-const PATIENCE: Duration = Duration::from_secs(180);
-
 #[derive(Debug, PartialEq, Eq)]
 pub enum Outcome {
     /// The new version runs; this process has nothing left to do.
     Handed,
-    /// The old version is in its place again.
+    /// The new version did not start; the old one is in its place again.
     PutBack,
+    /// The system did not let the game be moved; nothing has changed.
+    Refused,
+    /// The old version could not be put back. It is here.
+    Stranded(PathBuf),
 }
 
 impl Staged {
@@ -35,19 +36,26 @@ impl Staged {
     pub fn install(self, args: &[OsString]) -> Outcome {
         if let Err(e) = self.swap() {
             eprintln!("update: {e}");
+            if !self.stage.place.target.exists() {
+                return Outcome::Stranded(self.old());
+            }
             self.stage.discard();
-            return Outcome::PutBack;
+            return Outcome::Refused;
         }
         if self.starts(args) {
             self.settle();
             return Outcome::Handed;
         }
         match self.back() {
-            Ok(()) => self.stage.discard(),
-            // The folder stays: it holds the old version.
-            Err(e) => eprintln!("update: the old version is in {}: {e}", self.old().display()),
+            Ok(()) => {
+                self.stage.discard();
+                Outcome::PutBack
+            }
+            Err(e) => {
+                eprintln!("update: the old version is in {}: {e}", self.old().display());
+                Outcome::Stranded(self.old())
+            }
         }
-        Outcome::PutBack
     }
 
     fn swap(&self) -> io::Result<()> {
@@ -75,6 +83,7 @@ impl Staged {
         patiently(|| fs::rename(&old, target))
     }
 
+    /// Waits as long as the new version runs: a crash box may stay open before it ends.
     fn starts(&self, args: &[OsString]) -> bool {
         let mark = self.stage.dir.join(STARTED);
         let mut child = match command(&self.stage.place.program(), args).env(MARK_VAR, &mark).spawn() {
@@ -84,8 +93,7 @@ impl Staged {
                 return false;
             }
         };
-        let since = Instant::now();
-        while !mark.exists() && since.elapsed() < PATIENCE {
+        while !mark.exists() {
             match child.try_wait() {
                 // The player closed it before its first picture: it ran.
                 Ok(Some(status)) => return status.success() || mark.exists(),
@@ -96,19 +104,30 @@ impl Staged {
     }
 
     /// The other files of the Windows download (licence, notes, icon), then the working folder.
-    /// A running exe cannot be deleted on Windows: `sweep` does that at the next start.
     fn settle(&self) {
+        let folder = self.stage.place.folder();
         if self.stage.place.kind == Kind::Windows {
-            for e in fs::read_dir(self.stage.dir.join("new")).into_iter().flatten().flatten() {
-                let _ = fs::copy(e.path(), self.stage.place.folder().join(e.file_name()));
+            if ours_alone(folder) {
+                for e in fs::read_dir(self.stage.dir.join("new")).into_iter().flatten().flatten() {
+                    let _ = fs::copy(e.path(), folder.join(e.file_name()));
+                }
             }
             #[cfg(windows)]
-            crate::installed::note(self.stage.place.folder(), self.version);
+            crate::installed::note(folder, self.version);
         }
-        if self.stage.dir.join(STARTED).exists() {
+        // Windows does not delete a running exe: `sweep` takes the folder at the next start, and
+        // knows it by `STARTED`.
+        if !cfg!(windows) && self.stage.dir.join(STARTED).exists() {
             let _ = fs::remove_dir_all(&self.stage.dir);
         }
     }
+}
+
+/// `package.ps1`'s files are here, and the original game's are not: its `Readme.txt` is our
+/// `README.txt` to Windows, and an exe put alone on a desktop gets no company.
+fn ours_alone(folder: &Path) -> bool {
+    let names: Vec<_> = fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().to_lowercase()).collect();
+    names.iter().any(|n| n == "privacy.txt") && !names.iter().any(|n| n == "lords2.exe")
 }
 
 /// `program` without this process's own AppImage variables, which its runtime sets afresh.

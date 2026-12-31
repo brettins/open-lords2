@@ -169,7 +169,7 @@ fn run(arrival: l2_game::update::Arrival) -> Result<(), Box<dyn std::error::Erro
         }
         // C315: a new install is asked once, ahead of the intro.
         None if launch::first_start(&game.prefs) => machine.push(ScreenId::Experience(true)),
-        // C420: a restart the player asked for on the title page comes back to it.
+        // [D] C420: a restart the player asked for on the title page comes back to it.
         None if arrival != l2_game::update::Arrival::Usual => {}
         None => l2_game::movie::start_up(&mut machine),
     }
@@ -235,6 +235,8 @@ fn run(arrival: l2_game::update::Arrival) -> Result<(), Box<dyn std::error::Erro
         // The window, the sound device and the card go before the new version asks for them.
         drop(app);
         l2_game::update::install(staged);
+    } else {
+        app.updates.close();
     }
     Ok(())
 }

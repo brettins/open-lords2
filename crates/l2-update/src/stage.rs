@@ -12,6 +12,7 @@ const PREFIX: &str = ".open-lords2-update-";
 /// Made by the new version once it shows its first picture. A later version must keep the name:
 /// the old one waits for it.
 pub const STARTED: &str = "started";
+const IMAGE: &str = "image";
 const OLD_ENOUGH: Duration = Duration::from_secs(24 * 3600);
 
 #[derive(Debug)]
@@ -31,10 +32,14 @@ pub struct Staged {
 impl Stage {
     /// Fails where the game may not write to its folder.
     pub fn new(place: Place) -> io::Result<Stage> {
-        let dir = place.folder().join(format!("{PREFIX}{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        let dir = Stage::folder(&place);
+        remove(&place, &dir);
         fs::create_dir(&dir)?;
         Ok(Stage { place, dir })
+    }
+
+    pub fn folder(place: &Place) -> PathBuf {
+        place.folder().join(format!("{PREFIX}{}", std::process::id()))
     }
 
     pub fn download(&self) -> PathBuf {
@@ -42,7 +47,7 @@ impl Stage {
     }
 
     pub fn discard(self) {
-        let _ = fs::remove_dir_all(&self.dir);
+        remove(&self.place, &self.dir);
     }
 
     /// Unpacks the checked download. On a fault nothing outside the working folder has changed.
@@ -60,6 +65,15 @@ impl Stage {
             }
         }
     }
+}
+
+/// A disk image still mounted in the folder would keep it there.
+pub fn remove(place: &Place, dir: &Path) {
+    let image = dir.join(IMAGE);
+    if place.kind == Kind::Mac && image.exists() {
+        let _ = run("hdiutil", &["detach".as_ref(), "-force".as_ref(), image.as_os_str()]);
+    }
+    let _ = fs::remove_dir_all(dir);
 }
 
 fn executable(file: &Path) -> Result<PathBuf, String> {
@@ -93,7 +107,7 @@ fn unzip(file: &Path, dir: &Path) -> Result<PathBuf, String> {
 
 /// hdiutil(1), ditto(1) and codesign(1) are in every macOS. `ditto` keeps the signature's files.
 fn disk_image(file: &Path, dir: &Path) -> Result<PathBuf, String> {
-    let (mount, app) = (dir.join("image"), dir.join("open-lords2.app"));
+    let (mount, app) = (dir.join(IMAGE), dir.join("open-lords2.app"));
     fs::create_dir(&mount).map_err(|e| e.to_string())?;
     let at = mount.as_os_str();
     run("hdiutil", &["attach".as_ref(), "-readonly".as_ref(), "-nobrowse".as_ref(), "-noautoopen".as_ref(), "-mountpoint".as_ref(), at, file.as_os_str()])?;
@@ -113,13 +127,14 @@ fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<(), String> {
 
 /// Working folders of updates that are over. One without `STARTED` may be another copy's
 /// download, or hold the only old version after a power cut, so it stays a day.
-pub fn sweep(place: &Place) {
+/// `mine` is this process's own: the version before it still works there.
+pub fn sweep(place: &Place, mine: Option<&Path>) {
     let Ok(all) = fs::read_dir(place.folder()) else { return };
     for e in all.flatten() {
         let ours = e.file_name().to_string_lossy().starts_with(PREFIX);
         let age = || e.metadata().ok()?.modified().ok().and_then(|t| SystemTime::now().duration_since(t).ok());
-        if ours && (e.path().join(STARTED).exists() || age().is_some_and(|a| a > OLD_ENOUGH)) {
-            let _ = fs::remove_dir_all(e.path());
+        if ours && mine != Some(&e.path()) && (e.path().join(STARTED).exists() || age().is_some_and(|a| a > OLD_ENOUGH)) {
+            remove(place, &e.path());
         }
     }
 }

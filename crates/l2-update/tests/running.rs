@@ -36,7 +36,7 @@ fn ready(u: &Updater) {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn a_running_copy_updates_itself(name: &str, new_one: &str, want: Outcome) {
+fn a_running_copy_updates_itself(name: &str, new_one: &str, want: Outcome, original: bool) {
     use std::io::Write;
     let dir = folder(name);
     let old = fs::read(std::env::current_exe().unwrap()).unwrap();
@@ -50,7 +50,11 @@ fn a_running_copy_updates_itself(name: &str, new_one: &str, want: Outcome) {
     let exe = dir.join("l2-game.exe");
     fs::copy(std::env::current_exe().unwrap(), &exe).unwrap();
     fs::write(dir.join("README.txt"), "old notes").unwrap();
+    fs::write(dir.join("PRIVACY.txt"), "").unwrap();
     fs::write(dir.join("network.ini"), "relay=").unwrap();
+    if original {
+        fs::write(dir.join("Lords2.exe"), "").unwrap();
+    }
     let out = Command::new(&exe)
         .args(["old_copy", "--exact", "--ignored", "--nocapture"])
         .env("L2T_API", server.source().api.trim_end_matches("/repo"))
@@ -62,27 +66,36 @@ fn a_running_copy_updates_itself(name: &str, new_one: &str, want: Outcome) {
     assert!(out.status.success() && said.contains(&format!("outcome {want:?}")), "{said}");
     let handed = want == Outcome::Handed;
     assert!(fs::read(&exe).unwrap() == if handed { &new[..] } else { &old[..] }, "{said}");
-    assert_eq!(fs::read_to_string(dir.join("README.txt")).unwrap(), if handed { "new notes" } else { "old notes" });
+    assert_eq!(fs::read_to_string(dir.join("README.txt")).unwrap(), if handed && !original { "new notes" } else { "old notes" });
     assert_eq!(fs::read_to_string(dir.join("network.ini")).unwrap(), "relay=", "the player's own file");
     // The exe that was running goes at the next start on Windows.
-    l2_update::sweep(&Place { kind: Kind::Windows, target: exe });
+    l2_update::sweep(&Place { kind: Kind::Windows, target: exe }, None);
     let mut left: Vec<_> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    left.retain(|f| f != "Lords2.exe");
     left.sort();
-    assert_eq!(left, ["README.txt", "l2-game.exe", "network.ini"]);
+    assert_eq!(left, ["PRIVACY.txt", "README.txt", "l2-game.exe", "network.ini"]);
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// Ablation: `mine` in `sweep`: the old version misses the mark and finds nothing to put back.
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn a_running_exe_is_replaced() {
-    a_running_copy_updates_itself("good", "new_copy", Outcome::Handed);
+    a_running_copy_updates_itself("good", "new_copy", Outcome::Handed, false);
+}
+
+/// Ablation: `ours_alone` in `Staged::settle`, by its `lords2.exe`.
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn the_original_games_readme_is_left_alone() {
+    a_running_copy_updates_itself("beside", "new_copy", Outcome::Handed, true);
 }
 
 /// Ablation: `back` in `Staged::install`.
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn a_running_exe_comes_back_when_the_new_one_crashes() {
-    a_running_copy_updates_itself("crash", "new_copy_that_crashes", Outcome::PutBack);
+    a_running_copy_updates_itself("crash", "new_copy_that_crashes", Outcome::PutBack, false);
 }
 
 #[test]
@@ -101,8 +114,12 @@ fn old_copy() {
 #[test]
 #[ignore = "started by old_copy"]
 fn new_copy() {
-    if let Some(mark) = std::env::var_os(MARK_VAR) {
-        fs::write(mark, "").unwrap();
+    if let Some(mark) = std::env::var_os(MARK_VAR).map(PathBuf::from) {
+        fs::write(&mark, "").unwrap();
+        // As the game does, at once and while the old version still works in that folder.
+        l2_update::sweep(&Place { kind: Kind::Windows, target: std::env::current_exe().unwrap() }, mark.parent());
+        // What happens after the first picture is not the update's: the new version stays.
+        std::process::exit(101);
     }
 }
 

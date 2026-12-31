@@ -11,6 +11,8 @@ mod place;
 mod stage;
 mod swap;
 mod version;
+#[cfg(windows)]
+pub use installed::wide;
 
 pub use folders::show;
 pub use place::{Kind, Place};
@@ -25,6 +27,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
+use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub struct Source {
@@ -34,6 +37,8 @@ pub struct Source {
     pub downloads: String,
     /// Where a file goes that the player must open by hand.
     pub folder: Option<PathBuf>,
+    /// Go there at once: the system refused the swap before.
+    pub by_hand: bool,
 }
 
 impl Source {
@@ -42,6 +47,7 @@ impl Source {
             api: "https://api.github.com/repos/brettins/open-lords2".into(),
             downloads: "https://github.com/brettins/open-lords2/releases/download/".into(),
             folder: folders::downloads(),
+            by_hand: false,
         }
     }
 
@@ -49,7 +55,7 @@ impl Source {
     pub fn local(url: &str) -> Option<Source> {
         let port = url.strip_prefix("http://127.0.0.1:")?;
         port.parse::<u16>().ok()?;
-        Some(Source { api: format!("{url}/repo"), downloads: format!("{url}/files/"), folder: folders::downloads() })
+        Some(Source { api: format!("{url}/repo"), downloads: format!("{url}/files/"), folder: folders::downloads(), by_hand: false })
     }
 }
 
@@ -140,8 +146,29 @@ impl Updater {
         self.lock().staged.take()
     }
 
+    /// The game is closing: stops a download and leaves nothing of it.
+    pub fn close(&self) {
+        self.cancel();
+        if let Some(staged) = self.take() {
+            return staged.stage.discard();
+        }
+        for _ in 0..50 {
+            if !matches!(self.state(), State::Downloading { .. }) {
+                break;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        let dir = Stage::folder(&self.place);
+        if dir.exists() {
+            stage::remove(&self.place, &dir);
+        }
+    }
+
     fn get(&self, offer: &Offer) -> (State, Option<Staged>) {
         let version = offer.version;
+        if self.source.by_hand {
+            return (self.by_hand(offer), None);
+        }
         let stage = match Stage::new(self.place.clone()) {
             Ok(s) => s,
             Err(e) => {

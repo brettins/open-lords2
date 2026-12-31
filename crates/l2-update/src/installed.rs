@@ -9,7 +9,8 @@ use windows_sys::Win32::System::Registry::{RegGetValueW, RegSetKeyValueW, HKEY_C
 /// Inno Setup's key: `AppId` and `_is1`.
 const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F1B7C52-5E7A-4F0B-9A43-6C2D7E0B1A11}_is1";
 
-fn wide(s: &str) -> Vec<u16> {
+/// Text as Windows takes it, ended by NUL.
+pub fn wide(s: &str) -> Vec<u16> {
     std::ffi::OsStr::new(s).encode_wide().chain([0]).collect()
 }
 
