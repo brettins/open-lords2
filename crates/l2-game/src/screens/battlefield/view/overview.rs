@@ -59,9 +59,9 @@ impl Overview {
     /// A moved view gets two full passes: one draws the old edge a last time, one clears it. [V] An
     /// overview press and a recalled group write `g_mapRedraw` 2 (00420000.c:7711, `0x0043C910`); a
     /// scroll writes 1 and again 1 after the painter (00430000.c:102, 004b0000.c:6759). [V] [D] Our
-    /// own zoom, width or *Minimap box* switch writes 2 too. [D] A pause, an order given on the
-    /// overview, a changed selection and a screen redraw also write it there; here the men's dots wait
-    /// for the sweep.
+    /// own zoom, width or *Minimap box* switch writes 2 too. The original also writes it on a
+    /// pause, an order given on the overview, a changed selection and a screen redraw [V]; ours does
+    /// not [D]: only the men's dots would catch up sooner.
     pub(crate) fn frame(&mut self, live: &LiveBattle, occupants: &[u8], sheets: &OverviewSheets, cam: Camera, outlined: bool) {
         let view = outlined.then(|| view_cells(cam));
         if self.edge.is_some_and(|edge| edge != view) {

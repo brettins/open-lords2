@@ -10348,11 +10348,11 @@ FUN_004BC142(cameraX, cameraY);
 
 Read that far and the honest reading is *"the full pass runs whenever `g_mapRedraw` is set, and
 who knows how often that is"*. **`FUN_004BC142` ends `if (g_mapRedraw != 0) g_mapRedraw--`** —
-so each write buys one or two full passes, and every other frame is
+so each write buys one or two full passes, and any other frame is
 **four rows: a twenty-frame sweep**. `[V]`, and it took the callee to settle it. This entry said
 the full pass runs after entry and never again. The original also asks for one when the view moves
-(#516), on a pause, an order given on the overview, a changed selection and a screen redraw `[V]`; ours only when the
-view moves `[D]`, so elsewhere the men's dots wait for the sweep. **It is
+(#516), on a pause, an order given on the overview, a changed selection and a screen redraw `[V]`; of these, ours only when the
+view moves `[D]`: the rest change only how soon the men's dots catch up. **The sweep is
 visible.** Eighty rows at four a frame means a man's dot appears at his new cell up to twenty
 frames after he is there and vanishes from his old one just as late, so the panel and the
 viewport disagree about where he is for as long as he walks. **How long that is in wall-clock

@@ -178,8 +178,8 @@ fn the_overview_panel_is_t2_bat1_under_t2_spri_with_no_rectangle_on_it() {
 ///
 /// `Screen_DrawBattlefield` (`0x004233F7`) enters with `g_mapRedraw = 1` and
 /// `FUN_004bc1d1(0x50)`; `FUN_004BC142`, called straight after the schedule in
-/// `Battle_Frame`, ends `if (g_mapRedraw != 0) g_mapRedraw--`. **So the full
-/// pass happens once and the panel then lags the field by up to twenty
+/// `Battle_Frame`, ends `if (g_mapRedraw != 0) g_mapRedraw--`. **So the entry's
+/// full pass happens once, and with no other write the panel lags the field by up to twenty
 /// frames.** Without that decrement the obvious reading is that the full pass
 /// runs every frame, and it does not.
 #[test]
