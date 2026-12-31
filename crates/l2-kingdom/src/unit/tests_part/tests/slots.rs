@@ -145,7 +145,7 @@ fn two_armies_both_carrying_mercenaries_refuse_to_merge() {
 }
 
 /// `Army_Combine` (`0x004AA181`) tests the men, `+0x196`, not the band id. C393. Its ablation:
-/// each `mercenary_men` in `combine` back to `mercenaries.is_some()`.
+/// `mercenary_men` in `combine`'s refusal or band copy back to `mercenaries.is_some()`.
 #[test]
 fn a_band_killed_to_the_last_man_does_not_stop_a_merge() {
     let live = Mercenaries { band: 9, troop: TroopType::Maceman, men: 150 };

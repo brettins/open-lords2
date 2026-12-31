@@ -136,7 +136,7 @@ impl BattleEngines {
 /// finished.** The original copies `+0x182`, `+0x188` and `+0x18E` — the
 /// `ordered` field of each record — with no reference to the percentages, and
 /// it can do that because [`tick_phase`] only reaches the assault when
-/// `siegeSeasonsLeft` is zero, which means every ordered engine is complete.
+/// `siegeSeasonsLeft` is zero. That byte wraps, so 256 seasons read as complete too: B59. `[V]`
 pub fn prepare_besieger(unit: &Unit) -> BattleEngines {
     BattleEngines {
         catapults: unit.engines[Engine::Catapult.index()].ordered as i32,
