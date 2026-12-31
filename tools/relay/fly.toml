@@ -2,6 +2,9 @@
 #   flyctl deploy --config tools/relay/fly.toml --ha=false --yes
 app = "open-lords2-relay"
 primary_region = "yyz"
+# SIGTERM: no new codes, stop when no game is left (C409). 300 s is the most fly.io waits `[I]`.
+kill_signal = "SIGTERM"
+kill_timeout = 300
 
 [build]
   dockerfile = "Dockerfile"
