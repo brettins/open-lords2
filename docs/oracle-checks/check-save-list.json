@@ -1,0 +1,153 @@
+{
+  "reviewed": "4820542c98df092f060c9e734a2e70391abd47fa",
+  "date": "2026-12-31",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/game/settings.rs",
+      "line": 109,
+      "address": "0x00414819",
+      "verdict": "departure",
+      "note": "C410 [D]: the list stands in for Screen_SaveLoad when save_list is on"
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
+      "line": 12,
+      "address": "0x0041EF42",
+      "verdict": "match",
+      "note": "index 5 read at 00410000.c:5421; the words read from the install by the lead, not by this review"
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/mod.rs",
+      "line": 2,
+      "address": "0x00414819",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/mod.rs",
+      "line": 30,
+      "address": "0x004148E4",
+      "verdict": "departure",
+      "note": "C410, C263: the lobby picker takes page 3 stone and heading"
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/helpers.rs",
+      "line": 23,
+      "address": "0x0040CFD2",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
+      "line": 165,
+      "address": "0x00402637",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
+      "line": 202,
+      "address": "0x00410CBD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/input.rs",
+      "line": 2,
+      "address": "0x004DDD78",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/input.rs",
+      "line": 124,
+      "address": "0x0043400B",
+      "verdict": "departure",
+      "note": "C410 [D]: the name goes in selected with the caret at the end; Edit_Begin puts the caret at 0"
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/layout.rs",
+      "line": 16,
+      "address": "0x00402009",
+      "verdict": "departure",
+      "note": "C410 [D]: 238 pixels where the original passes 0xA0"
+    },
+    {
+      "file": "crates/l2-game/src/text/select.rs",
+      "line": 2,
+      "address": "0x00402009",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/input.rs",
+      "line": 133,
+      "address": "0x004B29BE",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/screen/screen_impl.rs",
+      "line": 69,
+      "address": "0x00434308",
+      "verdict": "departure",
+      "note": "C410 [D]: the list takes no input during the wait; the original's thumb down cancels there (004b0000.c:7527-7528)"
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/screen/methods.rs",
+      "line": 302,
+      "address": "0x004AD9F0",
+      "verdict": "departure",
+      "note": "C410 [D]: a failed write keeps the list up with 40/4"
+    },
+    {
+      "file": "crates/l2-game/src/screens/setup/ui/load_page.rs",
+      "line": 19,
+      "address": "0x0042FF10",
+      "verdict": "departure",
+      "note": "C410: with the list on, a right release closes wherever it falls; off is unchanged"
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/input.rs",
+      "line": 24,
+      "address": "0x0040DA1E",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/list/mod.rs",
+      "line": 55,
+      "address": "0x00402637",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/screen/mod.rs",
+      "line": 43,
+      "address": "0x004EA130",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/screen/screen_impl.rs",
+      "line": 188,
+      "address": "0x004B414A",
+      "verdict": "departure",
+      "note": "C411 [D]: the bar grows with the name; the original's is 96 pixels for every name (00410000.c:1748-1750)"
+    },
+    {
+      "file": "crates/l2-game/src/tooltip/mod.rs",
+      "line": 164,
+      "address": "0x004D6FB8",
+      "verdict": "departure",
+      "note": "C410 [D]: no side panel tip under the list; the read is 00470000.c:2876, the table bytes are in no decompiled file"
+    },
+    {
+      "file": "crates/l2-game/src/game/game_methods/game_methods/game_methods.rs",
+      "line": 9,
+      "address": "0x00410CBD",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}
