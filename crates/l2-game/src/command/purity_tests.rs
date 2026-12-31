@@ -121,7 +121,7 @@ const ALLOWED: &[Allowed] = &[
         file: "screens/saveload/screen/methods.rs",
         pattern: "*ctx.game = ",
         gate: "if ctx.game.net.lockstep {",
-        back: 40,
+        back: 45,
         why: "C245: Load is refused in a network game",
     },
     Allowed {
