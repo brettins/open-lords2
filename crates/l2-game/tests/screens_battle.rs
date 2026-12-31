@@ -230,3 +230,39 @@ fn the_rank_sheet_draws_its_own_page() {
     assert_eq!(canvas.at(2, 2), canvas_blank.at(2, 2), "the corner is the page's, not a clear");
     assert_eq!(canvas.at(630, 470), canvas_blank.at(630, 470));
 }
+
+/// The original's save from before its battle for county 3. The county's own men are owner 6, and
+/// `Screen_BattlePrompt` (`0x00422D22`) and `Screen_BattleResult` (`0x00422FF1`) write `L2.eng` 99 over them (`00420000.c:895`, `:942`).
+/// Ablation: `OWNERLESS` in `side_name`; both read *"No player"*.
+#[test]
+fn a_countys_own_men_are_the_people_before_and_after_the_battle() {
+    use l2_game::screen::{Ctx, Machine, ScreenId};
+    use l2_game::screens::battle::{widget_rect, DECLINE, GROUP_OWNERLESS};
+    use l2_game::{input::Event, shell::font};
+    let (_, assets) = world!();
+    let save: l2_formats::Save = l2_testkit::fixture!("battle-before.sav");
+    let mut game = l2_game::scenario::from_save(&save, l2_kingdom::tables::Tables::DEFAULT).expect("the fixture loads");
+    game.prefs.tip_screens = false;
+    let turn = &mut game.kingdom.turn;
+    (turn.phase, turn.step, turn.players_turn_open) = (l2_kingdom::phase::Phase::PlayersTurn, 1, true);
+    let army = l2_kingdom::station::field_army(&game.kingdom.campaign.units, 5).expect("the player's army");
+    let town = (game.kingdom.counties[3].anchor_x, game.kingdom.counties[3].anchor_y);
+    game.kingdom.march(army, town, 0).expect("a way to the town");
+
+    let words = assets.shell.text(GROUP_OWNERLESS, 0).to_string();
+    let mut m = Machine::new(ScreenId::Campaign);
+    for screen in [ScreenId::BattlePrompt, ScreenId::BattleResult] {
+        for _ in 0..5_000 {
+            if m.top_id() == Some(screen) {
+                break;
+            }
+            m.update(&mut Ctx { game: &mut game, assets: &assets });
+        }
+        assert_eq!(m.top_id(), Some(screen));
+        let mut canvas = Canvas::screen();
+        m.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+        assert!(find_body(&canvas, &assets, &words, font::TEXT).is_some(), "{words} on {screen:?}");
+        let no = widget_rect(DECLINE);
+        m.handle(Event::Click { x: no.x + 5, y: no.y + 5 }, &mut Ctx { game: &mut game, assets: &assets });
+    }
+}

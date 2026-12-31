@@ -221,9 +221,9 @@ fn fight(ctx: &Ctx, live: &crate::battlefield::LiveBattle, people: &[u8], shown:
         .zip(dots)
         .map(|(side, dot)| {
             let owner = crate::command::side_owner(game, live, side).unwrap_or(0);
-            // `levy::OWNERLESS`: `L2.eng` 99, *"The people."*, as `Screen_BattlePrompt` `0x00422D22` has it. [V]
+            // `levy::OWNERLESS`: `L2.eng` 99, *"The people."*, as `Screen_BattlePrompt` `0x00422D22` has it [V]; [D] ours drops the quotes and the full stop here.
             let lord = (1..game.kingdom.realms.len() as u8).contains(&owner) && owner != l2_kingdom::levy::OWNERLESS;
-            let name = if lord { name(ctx, owner) } else { ownerless(ctx).trim_end_matches('.').to_string() };
+            let name = if lord { name(ctx, owner) } else { ownerless(ctx).trim_matches(['"', '.']).to_string() };
             (owner == game.player, Side { name, dot, men: live.runner.men(side), person: lord.then(|| people.contains(&owner)) })
         })
         .collect();
