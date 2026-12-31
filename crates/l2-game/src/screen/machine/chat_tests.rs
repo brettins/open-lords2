@@ -187,7 +187,7 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     }
 }
 
-/// Ablations: `paused` in `draw_chat`; its `map_shown`; `!outcome`; the last `map_shown` in `chat_has_keys`.
+/// Ablations: `paused` in `draw_chat`; its `map_shown`; `&& outcome`'s whole test; the last `map_shown` in `chat_has_keys`.
 #[test]
 fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
     use crate::battlefield::Mode;

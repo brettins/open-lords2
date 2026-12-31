@@ -53,7 +53,7 @@ impl Machine {
     fn map_shown(&self, game: &Game) -> Option<ScreenId> {
         let outcome = game.battle.as_ref().is_some_and(|b| b.mode == crate::battlefield::Mode::Outcome);
         let id = self.stack.get(self.base())?.id();
-        (id == ScreenId::Campaign || id == ScreenId::Battlefield && !outcome).then_some(id)
+        (is_map(id) && !(id == ScreenId::Battlefield && outcome)).then_some(id)
     }
 
     pub(super) fn chat_frame(&mut self, game: &mut Game) {
