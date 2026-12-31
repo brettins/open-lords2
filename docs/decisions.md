@@ -13292,7 +13292,7 @@ A skirmish keeps the saved approach lane and rally group (blocks 92, 93) and the
 Not checked against a save the original wrote: none is on hand. The tests turn campaign battle saves into skirmish ones. C416 puts original saves in the load list.
 Tests: `tests/save/original_skirmish.rs`, each ablated.
 
-**C416 — The load list has the original's own saves in it, read in place. Ours.**
+**C416 — The load list has the original's own saves in it, read in place. Ours (#616).**
 `Menu_LoadGame` (`0x00433E93`) lists every `*.sav` in the game's folder `[V]`. `original_saves.rs` lists the same files in the folder the player pointed us at, among our own saves: on both load boxes, not on the save box and not in the lobby.
 **Never written to.** In C410's list a row says *Original* where ours has its bin, the Delete key does nothing, `saves::remove_path` refuses the extension, and saving writes a new `.l2sav`. The 1996 box has no such mark: it shows `lastturn.sav`, opens the row clicked even when a save of ours has that name, and takes the name typed with or without `.sav`.
 **Reading.** `Lords2.exe`'s own block table (`g_saveBlocks`, `0x004DE960`) says where each value is, so without that file, or with another version's, the side says *needs Lords2.exe 1.03*. A `.sav` has no version and no checksum `[V]`: a wrong length reads *damaged or another version*, a value out of range *damaged file*. The range tests are ours; `Save_Read` has none `[V]`. The last gate is our own save format, so a game that loads can be saved.
