@@ -14231,6 +14231,14 @@ are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the bo
 and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
 96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
 
+**C428 — A letter waits for the season's fade.**
+`Msg_Pump` (`0x00472E46`, `00470000.c:1469`) pulls only on `g_screenId` `0`, `0x27`, `0x29` and `0x0F` with job 8 `[V]`. The season's fade is `0x23` and `0x24` `[V]`, so a letter raised then stays in the message ring.
+Ours asked only whether the campaign map was on top. The first letter of every season opened on the frame the fade began, covered it, and took a right click meant for the map before the new season had been shown.
+`[D]` ours: a letter already open when a network game's season turns stays open over the fade. `Msg_Pump` dismisses it `[V]`, and it would be lost unread.
+`[D]` ours opens the letter in the frame the fade ends; `FUN_004B0E03` (`0x004B0E03`) hands the screen back after that frame's `Msg_Pump`, so the original's opens a frame later `[V]`.
+`[D]` ours opens letters during a move order, `0x10`, where `Msg_Pump` pulls nothing `[V]`. End Turn ends the original's move order (`FUN_0043AD25`, `00430000.c:6185`) `[V]`; ours outlasts it and would hold letters for the whole turn.
+Test: `season_letters/fade.rs`, ablated.
+
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
 Ours read the live stock, so each county's share was of what the earlier counties had left. With 200 iron and two smithies on a 10-iron weapon the original makes 10 and 10; ours made 10 and 5.

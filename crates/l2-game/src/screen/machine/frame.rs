@@ -72,6 +72,7 @@ impl Machine {
             self.dirty = true;
             return;
         }
+        // [D] C428: a letter open when a network game's season turns stays open over the fade; Msg_Pump would drop it unread.
         if self.top_id() == Some(ScreenId::Message) {
             if ctx.game.messages.advance(ctx.game.multiplayer) == crate::message::Tick::TimedOut {
                 // `Msg_Pump`'s two timeouts call `Msg_Dismiss`, and so reach
@@ -82,8 +83,9 @@ impl Machine {
             }
             return;
         }
+        // Msg_Pump 0x00472E46 (00470000.c:1469) pulls nothing on the season's fade, 0x23 and 0x24 [V]. C428.
         let pumps = match self.top_id() {
-            Some(ScreenId::Campaign) => true,
+            Some(ScreenId::Campaign) => self.fade().is_none(),
             Some(ScreenId::Battlefield) => true,
             Some(ScreenId::Tip) => true,
             Some(ScreenId::Job(_, job)) => job + 1 == crate::message::PUMP_JOB,
