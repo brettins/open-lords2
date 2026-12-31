@@ -17,11 +17,11 @@ const EDGES: [(i32, i32); 11] =
     [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (1, 2), (2, 2)];
 /// `[D]` clear of the heartbeat, `status::HEART_RIM`.
 pub const FOOT: i32 = NEAR.bottom() - 7;
-/// `[D]` clear of "Battle Paused", `FUN_00423B4F`'s heading at y 0x1AE.
-pub const PAUSED_FOOT: i32 = 0x1AE - 4;
-const LEFT: i32 = 8;
-/// `[D]` narrower than a 640 frame's map, 480, so End turn's hint has room.
-pub const WIDTH: i32 = 400;
+/// `[D]` clear of "Battle Paused".
+pub const PAUSED_FOOT: i32 = crate::screens::battlefield::PAUSED_Y - 4;
+const LEFT: i32 = 4;
+/// `[D]` clear of the turn timer, `turn_clock::FRAME_X`, the edge and shadow included.
+pub const WIDTH: i32 = crate::turn_clock::FRAME_X - LEFT - 2;
 pub const ROW: i32 = 12;
 /// `[D]` rows of messages, the newest lowest.
 pub const ROWS: usize = 8;
@@ -37,13 +37,12 @@ const CARET_H: i32 = 11;
 /// `[D]` what a typed line may take; `Chat_Toggle` (`0x0043600C`)'s 0x1D6 is of `g_fontBody`. The last letter may pass it.
 pub const TYPED_W: i32 = WIDTH - SAY_W - 12;
 
-/// `[D]` `Fnt_8.pl8`, or `Fntl2_9.pl8` for a character only that shows; the original's is `g_fontBody`.
+/// `[D]` `Fnt_8.pl8`, or `Fntl2_9.pl8` for a character only it can draw; the original's is `g_fontBody`.
 pub struct Plain<'a>(pub &'a ShellAssets);
 
 impl Plain<'_> {
     fn face(&self, c: char) -> Face {
-        let shows = |face| self.0.face(face).is_none_or(|f| f.shows(c));
-        if shows(Face::Eight) || !shows(Face::Small) { Face::Eight } else { Face::Small }
+        if self.0.eight_shows(c) { Face::Eight } else { Face::Small }
     }
 
     fn draw(&self, canvas: &mut Canvas, pen: &Pen, (x, y): (i32, i32), s: &str, ink: u8) {
@@ -134,8 +133,8 @@ pub fn draw_lines(canvas: &mut Canvas, pen: &Pen, talk: &Talk, ink: u8, (left, f
     }
 }
 
-/// `[D]` `Chat_Frame` draws the text alone. The bar is 2 wide in overwrite, `Edit_Begin`'s default, and 1 in
-/// insert; it does not blink, so an empty line always shows it.
+/// `[D]` `Chat_Frame` draws the text alone. The bar is ours, 2 wide in overwrite and 1 in insert;
+/// it does not blink, so an empty line always shows it.
 fn draw_typed(canvas: &mut Canvas, pen: &Pen, plain: &Plain, field: &TextField, (x, y): (i32, i32), ink: u8) {
     plain.draw(canvas, pen, (x, y), SAY, ink);
     canvas.fill_rect(x, y + RULE, WIDTH, 1, ink);

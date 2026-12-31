@@ -5,14 +5,15 @@ impl Machine {
     pub fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let from = self.base();
         let placed = self.placed(canvas.width as i32);
-        for (screen, &origin) in self.stack[from..].iter_mut().zip(&placed.origins[from..]) {
-            canvas.origin = origin;
-            canvas.origin_y = screen.origin_y();
-            screen.draw(ctx, canvas);
+        for i in from..self.stack.len() {
+            canvas.origin = placed.origins[i];
+            canvas.origin_y = self.stack[i].origin_y();
+            self.stack[i].draw(ctx, canvas);
+            if i == from {
+                self.draw_chat(ctx, canvas);
+            }
         }
         canvas.origin_y = 0;
-        // `Chat_Frame` comes before `FUN_0041A639` in `Battle_Frame` (004b0000.c:6758). [V]
-        self.draw_chat(ctx, canvas);
         let (timer, net, left) = self.marks(canvas.width as i32);
         canvas.origin = timer;
         self.draw_turn_timer(ctx, canvas);
@@ -54,7 +55,7 @@ impl Machine {
         i.map_or(0, |i| at[i])
     }
 
-    fn base(&self) -> usize {
+    pub(super) fn base(&self) -> usize {
         for i in (0..self.stack.len()).rev() {
             if !self.stack[i].frame().is_overlay() {
                 return i;

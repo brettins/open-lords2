@@ -15,7 +15,7 @@ impl Machine {
         let net = &game.net;
         let Some(top) = self.top_screen_id() else { return false };
         if net.chat.typing.is_some() && matches!(top, ScreenId::NetWait | ScreenId::NetHalt) {
-            return true;
+            return self.map_shown().is_some();
         }
         net.lockstep && net.halted.is_none() && is_map(top)
     }
@@ -46,12 +46,11 @@ impl Machine {
     }
 
     /// The map or battlefield in the frame, a box over it or not. `[D]` with neither the lines are hidden and their
-    /// clock stands: a page has words of its own where they are. `Chat_Toggle` and `NetCmd_ReadChatLine` refuse
-    /// `0x0A`, `0x0D` and `0x17`, and `0x2E` and `0x2F` close the line every frame (004b0000.c:7113), pages all. [V]
+    /// clock stands: a page has words of its own where they are. `NetCmd_ReadChatLine` (`0x00441E1F`) drops a line on
+    /// `0x0A`, `0x0D`, `0x17`, `0x2E` and `0x2F`, pages all, and the last two close it every frame (004b0000.c:7113). [V]
     fn map_shown(&self) -> Option<ScreenId> {
-        self.stack.iter().rev().find(|s| !s.frame().is_overlay()).map(|s| s.id()).filter(|&id| is_map(id))
+        self.stack.get(self.base()).map(|s| s.id()).filter(|&id| is_map(id))
     }
-
 
     pub(super) fn chat_frame(&mut self, game: &mut Game) {
         if game.net.halted.is_some() && game.net.chat.typing.is_none() {
@@ -61,13 +60,14 @@ impl Machine {
         }
     }
 
-    /// `Chat_Frame` (`0x00420316`) is `Battle_Frame`'s, over whatever screen is up. [V] `[D]` ours over the maps.
+    /// `Chat_Frame` (`0x00420316`) is `Battle_Frame`'s, over whatever screen is up. [V] `[D]` ours over the
+    /// map or battlefield and under a box on it, whose words can stand where the lines do.
     pub(super) fn draw_chat(&self, ctx: &Ctx, canvas: &mut Canvas) {
         let net = &ctx.game.net;
         if !net.chat.is_up() || self.map_shown().is_none() {
             return;
         }
-        canvas.origin = 0;
+        (canvas.origin, canvas.origin_y) = (0, 0);
         let paused = self.map_shown() == Some(ScreenId::Battlefield) && ctx.game.battle.as_ref().is_some_and(|b| b.paused);
         let foot = if paused { chat::PAUSED_FOOT } else { chat::FOOT };
         let ink = l2_view::ink::nearest(&self.set_palette(ctx.assets), chat::CREAM);

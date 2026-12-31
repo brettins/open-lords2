@@ -67,7 +67,7 @@ impl Talk {
         self.typing.is_some() || !self.heard.is_empty()
     }
 
-    /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears both lines too: the original's last
+    /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears every line: the original's last
     /// line heard comes back when Enter next opens the chat, its draft when a line next arrives.
     pub fn close(&mut self) {
         (self.typing, self.left) = (None, 0);
@@ -158,7 +158,8 @@ fn line(link: &Link, from: PlayerSlot, name: String, text: &str) -> Line {
     Line { name, shield, text: text.to_string() }
 }
 
-/// A line under a session. `[D]` this seat's own is shown too.
+/// A line under a session. `[D]` this seat's own is shown too; `NetCmd_WriteChatLine` (`0x00441D2A`)
+/// clears it once sent.
 pub(super) fn hear(game: &mut Game, chat: &Chat) {
     let name = super::live::name_of(game, chat.from);
     let heard = line(&game.net, chat.from, name, &chat.text);

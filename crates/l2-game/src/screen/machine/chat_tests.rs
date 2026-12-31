@@ -150,7 +150,8 @@ fn end_closes_the_chat_under_a_box_too() {
 }
 
 /// Ablations: `h.left -= 1`; `h.left > 0`; `typing.take_if`; `self.left = TYPING_LIFE` on a character; `map_shown` in `chat_frame`; its `is_map`;
-/// `heard.clear()` in `toggle`.
+/// `self.typing.take()` in `toggle`
+/// as `self.close()`.
 #[test]
 fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     let mut d = Desk::new(ScreenId::Campaign);
@@ -186,7 +187,7 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     }
 }
 
-/// "Battle Paused", `FUN_00423B4F`, stands at y 0x1AE. Ablations: `paused` in `draw_chat`; its `map_shown`.
+/// Ablations: `paused` in `draw_chat`; its `map_shown`.
 #[test]
 fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
     let lowest = |root, paused| {
@@ -204,7 +205,33 @@ fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
         c.pixels.iter().rposition(|&p| p != 0).map(|i| i / 640)
     };
     // The rule under the typed line.
-    assert_eq!(lowest(ScreenId::Battlefield, true), Some(0x1AE - 7));
+    assert_eq!(lowest(ScreenId::Battlefield, true), Some(crate::screens::battlefield::PAUSED_Y as usize - 7));
     assert_eq!(lowest(ScreenId::Battlefield, false), Some(crate::net::chat::FOOT as usize - 3));
     assert_eq!(lowest(ScreenId::Campaign, true), Some(crate::net::chat::FOOT as usize - 3), "no heading over the map");
+}
+
+/// Ablations: `is_none()` in `draw_chat`; `map_shown` in `chat_has_keys`; `draw_chat` after the loop in `Machine::draw`.
+#[test]
+fn a_page_hides_the_lines_and_a_box_stands_over_them() {
+    let picture = |over, chat: bool| {
+        let mut d = Desk::new(ScreenId::Campaign);
+        d.m.apply(crate::screen::Transition::Push(over));
+        (0..8 * chat as u32).for_each(|_| d.heard());
+        let mut c = l2_view::Canvas::screen();
+        d.m.draw(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);
+        c
+    };
+    assert!(picture(ScreenId::Castle(1), true).pixels == picture(ScreenId::Castle(1), false).pixels, "a page");
+    assert!(picture(ScreenId::Court, true).pixels != picture(ScreenId::Court, false).pixels, "beside a box");
+    let (with, bare) = (picture(ScreenId::Divide(1), true), picture(ScreenId::Divide(1), false));
+    let split = crate::screens::divide::window();
+    for (x, y) in (split.y..split.y + split.h).flat_map(|y| (split.x..split.x + split.w).map(move |x| (x, y))) {
+        assert_eq!(with.at(x as usize, y as usize), bare.at(x as usize, y as usize), "over the box at {x},{y}");
+    }
+    let mut d = Desk::new(ScreenId::Campaign);
+    d.send(ENTER);
+    d.m.apply(crate::screen::Transition::Push(ScreenId::Castle(1)));
+    d.m.apply(crate::screen::Transition::Push(ScreenId::NetWait));
+    d.send(Event::Text('x'));
+    assert_eq!(d.typing().as_deref(), Some(""), "nobody types where the line does not show");
 }

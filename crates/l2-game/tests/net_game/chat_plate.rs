@@ -7,6 +7,7 @@ use l2_game::net::chat::{self, Line, Plain, Talk, FOOT, ROW, WIDTH};
 use l2_game::screen::Ctx;
 use l2_game::shell::Pen;
 use l2_game::text::NAME_MAX_TYPED;
+use l2_game::turn_clock;
 use l2_game::Game;
 use l2_view::Canvas;
 
@@ -22,7 +23,7 @@ fn ink(assets: &Assets, talk: &Talk) -> Vec<(i32, i32)> {
     let at = |x: i32, y: i32| c.at(x as usize, y as usize);
     let drawn: Vec<(i32, i32)> = (0..640 * 480).map(|i| (i % 640, i / 640)).filter(|&(x, y)| at(x, y) != BEHIND).collect();
     let top = FOOT - 24 - ROW * 8;
-    let out: Vec<_> = drawn.iter().filter(|&&(x, y)| x > 8 + WIDTH + 2 || !(top..FOOT).contains(&y)).collect();
+    let out: Vec<_> = drawn.iter().filter(|&&(x, y)| x >= turn_clock::FRAME_X || !(top..FOOT).contains(&y)).collect();
     assert!(out.is_empty(), "outside its place: {out:?}");
     let ours = [0, INK, l2_view::chrome::realm_pen(2).unwrap()];
     let ink: Vec<_> = drawn.iter().copied().filter(|&(x, y)| at(x, y) == INK).collect();
@@ -62,9 +63,9 @@ fn an_empty_line_looks_like_a_place_to_type() {
     assert!(top(&typed) >= foot + 7, "set apart: {} under {foot}", top(&typed));
     let rule = typed.iter().map(|p| p.1).max().unwrap();
     assert_eq!(typed.iter().filter(|p| p.1 == rule).count() as i32, WIDTH, "a rule across the field");
-    let caret = typed.iter().filter(|p| p.1 < rule && p.0 >= 34).count();
+    let caret = typed.iter().filter(|p| p.1 < rule && p.0 >= 30).count();
     assert_eq!(caret, 22, "two wide, eleven high");
-    assert!(typed.iter().filter(|p| p.1 < rule && p.0 < 34).count() > 20, "Say:");
+    assert!(typed.iter().filter(|p| p.1 < rule && p.0 < 30).count() > 20, "Say:");
 }
 
 /// Ablations: `ROWS`; `rows`' `width`; `TYPED_W`; `last` in `draw_lines`; `RING` in `Talk::hear`.

@@ -99,6 +99,8 @@ use crate::turn::TurnStep;
 pub const GROUP_CONFIRM: usize = 10;
 /// `L2.eng` group 32 index 0 — what `FUN_00423B4F` prints across the bottom of
 /// a paused battlefield.
+/// `FUN_00423B4F`: "Battle Paused", in the heading font at (0x10E, 0x1AE). [V]
+pub const PAUSED_Y: i32 = 0x1AE;
 pub const GROUP_PAUSED: usize = 32;
 /// `L2.eng` group 82 — the seven outcome heading/body pairs, drawn on `0x2B`.
 pub const GROUP_BANNER: usize = 82;

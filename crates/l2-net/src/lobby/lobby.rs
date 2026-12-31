@@ -326,12 +326,7 @@ impl Lobby {
     }
 
     fn on_ready(&mut self, peer: PeerId, ready: bool) -> Result<LobbyEvent, LobbyError> {
-        let slot = self
-            .seats
-            .iter()
-            .find(|(p, _)| *p == peer)
-            .map(|(_, s)| *s)
-            .ok_or(LobbyError::Unknown(peer))?;
+        let slot = self.slot_of(peer)?;
         if let Some(p) = self.roster.players.iter_mut().find(|p| p.slot == slot) {
             p.ready = ready;
         }
