@@ -110,6 +110,9 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
         Some(game) => game,
         None => campaign_from_save(save, tables)?,
     };
+    if let Some(music) = crate::saved_battle::saved_music(save) {
+        (game.battle_music, game.battle_music_loaded) = (music, true);
+    }
 
     // Realm `+0x0A`, the colour byte, stored **raw**.
     //

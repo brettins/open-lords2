@@ -13579,8 +13579,16 @@ Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_on
 
 **C366 — A skirmish has battle music of its own (#543).**
 `Music_StartBattle` (`0x00477B2F`, `00470000.c:3207-3229`) tests `DAT_0057A0F0` before `g_battleIsSiege`. In a skirmish, field or siege, it steps `g_battleTrackSiege` and plays `battle4.wav` or `battle5.wav` `[V]`. The toggle starts at 0 and is stepped before use, so the first skirmish of a session plays `battle5.wav` unless an odd number of campaign sieges came first `[V]`. Ours played the campaign's pairs and never `battle5.wav`; `BattleKind::Skirmish` is the third arm. Amends C116, which called `battle5.wav` unreachable.
-Left alone: a load steps the toggle twice in the original, and a battle begun with music off steps it too `[V]`. Ours steps once at a load, and not with music off.
+A load, and a battle begun with music off: C381.
 Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
+
+**C381 — A loaded battle plays the track it was saved with, and a battle begun with music off takes its turn (#557).**
+A save holds both toggles, `g_battleTrackField` (`0x00553D28`) and `g_battleTrackSiege` (`0x00553540`), blocks 195 and 196 of `g_saveBlocks` (`0x004DE960`) `[V]`; of the fixtures, `battle-during.sav` holds 1 and 0, and `siege-sieging.sav` 1 and 1 `[V]`. `Save_Read` (`0x004ADFE6`) reads them back, then `Game_StartTurnClock` (`0x004976A1`) calls `Music_StartBattle` (`0x00477B2F`) twice, through `Battle_EnterScreen` (`0x00477C89`, `00470000.c:3278`) and itself (`00490000.c:3152`) `[V]`. Two steps of a 0/1 toggle cancel, so the toggle ends as saved and the battle's own track starts over.
+Ours saves both (game save `VERSION` 17), takes them from every save file, and restarts the track when the save has a battle in it. A save of the campaign map brings its toggles too, for the next battle. A new game keeps the session's: only start-up zeroes them (`FUN_00497500`, `0x00497500`) `[V]`.
+With music off, `Music_StartBattle` steps the toggle all the same; only `Music_Play` (`0x004263AD`) reads `g_optMusic` `[V]`. Ours steps before it tests the option.
+A load also cuts off whoever is speaking (`00490000.c:3141`) `[V]`; ours let the line run on over the loaded map.
+`[D]` A save before version 17 loads with both toggles 0, as at start-up. A network resync (`FUN_0049B973`, `0x0049B973`) goes through `Save_Read` in the original and so restarts the music `[V]`; ours leaves each seat's music and toggles alone, since a resync is meant to go unnoticed `[D]`. The toggles stay out of the digest.
+Tests: `tests/save/music.rs`, `tests/audio_wiring/audio_controls_and_feedback/battle_music.rs`, each ablated.
 
 **C335 — A man at a castle wall is in a state of his own, the original's 6 (#442).**
 #442 supposed that our man hit the wall at his step rate. Measured, he hit it on every frame: a man whose step is refused stays free to step, so he tried again each frame `[V]`. The missing state made five other differences, each `[V]`:

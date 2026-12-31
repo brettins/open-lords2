@@ -147,6 +147,8 @@ pub struct Audio {
     /// so that `Music_StartBattle` (`0x00477B2F`) fires on the way in and not
     /// once a frame. Films over the battle keep it set.
     in_battle: bool,
+    /// A save with a battle in it was loaded and [`Audio::follow`] has not started its music yet.
+    battle_loaded: bool,
 }
 
 #[cfg(test)]

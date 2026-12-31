@@ -1840,8 +1840,8 @@ sounds depending on the screen.
 | `0x00522B50` | `g_musicChannelActive` | verified | i32 per streaming channel: whether it holds an open stream. Channel 0 is music, channel 1 a looping effect. |
 | `0x00522B60` | `g_musicChannelName` | verified | char[16] per streaming channel - the file name Music_Play copied in. |
 | `0x0053EF60` | `g_troopCryCounter` | verified | i32 per (unit, event class) - the 0..3 round-robin Sound_PlayTroopCry steps before choosing a take. |
-| `0x00553540` | `g_battleTrackSiege` | verified | The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair. |
-| `0x00553D28` | `g_battleTrackField` | verified | The 0/1 toggle picking battle1 or battle2 for a field battle. Stepped before use, so the first battle of a session gets battle2. |
+| `0x00553540` | `g_battleTrackSiege` | verified | The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair. Save block 196. |
+| `0x00553D28` | `g_battleTrackField` | verified | The 0/1 toggle picking battle1 or battle2 for a field battle. Stepped before use, so the first battle of a session gets battle2. Save block 195. |
 
 <!-- END symbols.json: sound -->
 

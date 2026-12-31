@@ -13964,7 +13964,7 @@
       "name": "g_battleTrackSiege",
       "section": "sound",
       "confidence": "verified",
-      "comment": "The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair."
+      "comment": "The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair. Save block 196."
     },
     {
       "addr": "0x00553550",
@@ -14006,7 +14006,7 @@
       "name": "g_battleTrackField",
       "section": "sound",
       "confidence": "verified",
-      "comment": "The 0/1 toggle picking battle1 or battle2 for a field battle. Stepped before use, so the first battle of a session gets battle2."
+      "comment": "The 0/1 toggle picking battle1 or battle2 for a field battle. Stepped before use, so the first battle of a session gets battle2. Save block 195."
     },
     {
       "addr": "0x00553D50",

@@ -35,3 +35,16 @@ pub(crate) fn world() -> Game {
     g
 }
 
+/// [`world`] with a battle in flight, on a field built from no asset.
+pub(crate) fn fighting(level: Option<u8>, skirmish: bool) -> Game {
+    use l2_sim::{runner::Army, BattleRunner, Troop};
+    let men = [(Troop::Peasants, 30u16)];
+    let army = |owner| Army { troops: &men, owner, human: false };
+    let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
+    let runner = BattleRunner::deploy_armies(field, 0x5EED, army(1), army(2));
+    let mut battle = l2_game::battlefield::LiveBattle::new(runner, 1, 2, 0, level, 1, 1);
+    battle.skirmish = skirmish;
+    let mut game = world();
+    game.battle = Some(Box::new(battle));
+    game
+}
