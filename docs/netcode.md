@@ -1553,7 +1553,7 @@ The host sees the room page with only *Leave*. When the last joiner's connection
 dropped, `Live::into_room` reopens the room as C342 does. Leaving the page early sends `Halt(Left)`: the
 host relays every packet, so the others' game stops. The host's seat keeps its slot, since `Claim::Host` reads
 slot 0's realm; the realm is out of play, so no turn waits for it, and `Live::clear_report` dismisses its unread
-report of a battle against a computer lord.
+report of a battle that no other player still in the game fought in.
 
 ### Continuing a saved game (C263)
 
