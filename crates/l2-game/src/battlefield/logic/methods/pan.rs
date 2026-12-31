@@ -1,5 +1,5 @@
 //! #169, C307 `[D]` ours: the view's outline on the overview, and a left press held on it
-//! moving the view. `Overview_DrawRows` 0x004BC51A outlines it in chequer, not drawn yet (C192), and
+//! moving the view. `Overview_DrawRows` 0x004BC51A outlines it in chequer, which ours does not draw (C192), and
 //! `BattleMap_Click` 0x00432443 answers one press, never a held button `[V]`.
 
 use super::super::*;

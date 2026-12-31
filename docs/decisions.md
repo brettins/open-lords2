@@ -10309,7 +10309,7 @@ six flat colours. **The men are coloured by realm, not by side**, and a `shieldI
 no man at all `[V]`, and the file headers agree: 252 and 7,
 all 2 × 2. **C183's trace of this, written without building it, was right in these particulars** — the sheets, the 2 × 2 tiles, the shield colour, the four
 rows. Re-derived here from the decompilation because it was a trace and not a finding, and what
-it did not state is the two paragraphs below: how often the *full* pass runs, and that
+it did not state is how often the *full* pass runs, and that
 `t2_spri.pl8` frame 0 is on the same sheet as the men.
 
 **One dead branch, named so nobody builds it.** `flags & 0x1C == 4` reaches the second tile
@@ -10319,12 +10319,12 @@ install, and skipped outright by the loader's non-siege arm.
 **The left edge is not ground (#516).** An empty cell in column 0 draws frame 0 of `t2_spri.pl8`,
 a 2 × 2 chequer, while `g_appPhase == 3` (`0x004BC78E`) `[V]`. This entry called that branch dead,
 taking the phase to be past 8 in a battle. Nothing writes it above 3: a game in play is 3
-(`0x00432A94`), and so is a skirmish once *Go* has raised it (`0x0043D63A`) `[V]`. The skirmish
-setup page is below 3 (2 on the way back from a battle), so its picture keeps its ground there. A man in column 0 still shows his colour.
+(`0x00432A94`), and so is a skirmish once *Go* has raised it (`0x0043D63A`) `[V]`. The title,
+setup and skirmish pages are 2 (first at `0x00497BB7`), so the setup picture keeps its ground there. A man in column 0 still shows his colour.
 
 **The original outlines the view, and ours does not yet.** This entry said there is no viewport
-rectangle and called frame 0 an erase tile for a cell a man has left. Both were wrong. Each frame the
-terrain painter (`FUN_004BCBDC`, `004b0000.c:8412-8428`) sets flag 2 of byte `+2` on the first and last
+rectangle and called frame 0 an erase tile for a cell a man has left. Both were wrong. Each frame, on
+any cell its redraw does not skip, the terrain painter (`FUN_004BCBDC`, `004b0000.c:8412-8428`) sets flag 2 of byte `+2` on the first and last
 column and row of the 15 × 14 cells in view, and the next sweep draws frame 0 on each of those that is
 empty and clears the flag `[V]`. `FUN_00491B1F`, which moves a man, does not set it `[V]`. How long an
 old outline stays after a scroll is not worked out.
@@ -10368,7 +10368,7 @@ its sidebar is made of when somebody builds it. Built for the skirmish pages: C3
 selector (`flags & 0x1C`) live in a byte `l2_sim::terrain::Cell` does not carry — it keeps `+0`,
 `+1`, `+3`, `+4` and `+7`, which is what a `.skr` field battle writes. Repainting every cell of
 the four rows visited is what `g_mapRedraw` makes the original do anyway. The outline above needs
-only the camera, not `+2` in the simulation.
+only the camera, not `+2` in the simulation `[I]`.
 
 ---
 

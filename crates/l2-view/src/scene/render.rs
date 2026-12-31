@@ -392,7 +392,7 @@ fn dock_overlay(
 /// crossing, and `+5` is that byte.
 ///
 /// `in_play` is `g_appPhase == 3` (`0x004BC78E`): an empty cell in column 0 draws `t2_spri`
-/// frame 0. [V] 3 in every battle, below 3 on the skirmish setup page. C192, #516.
+/// frame 0. [V] 3 in every battle, 2 on the skirmish setup page. C192, #516.
 ///
 /// Not drawn: frame 0 on the view's edge cells, flag 2 of `+2` from `FUN_004BCBDC` (C192). Nothing
 /// else writes inside `(0x1E0, 0x18)`–`(0x280, 0xB8)`.

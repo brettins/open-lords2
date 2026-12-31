@@ -205,7 +205,7 @@ impl BattlefieldScreen {
             sheets,
             self.overview.row,
             rows,
-            true, // `g_appPhase` 3, 0x0043D63A
+            true, // [V] `g_appPhase` 3 in every battle (0x0043D63A for a skirmish), C192
         );
         self.overview.full = false;
         true
