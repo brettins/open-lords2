@@ -128,9 +128,7 @@ pub fn guard_passes(
             guard_passes(a, county, id, purse, quirks)
                 && guard_passes(b, county, id, purse, quirks)
         }
-        // `Mother nature`: `[I]`, a free slot below `MAX_FIELDS` stands in for
-        // `FUN_0044C77A`'s tile walk. `Locusts`: `FUN_0044C80A`'s walk is in
-        // [`apply`].
+        // Both walks are in [`apply`]: `FUN_0044C77A` and `FUN_0044C80A`.
         Guard::FieldAvailable => true,
     }
 }
@@ -194,14 +192,21 @@ fn apply(
         Effect::Wood(d) => purse.wood += d,
         Effect::Weapons(d) => purse.weapons[weapon_slot(id, county.weapon_type, quirks)] += d,
         Effect::SuppressTax => county.tax_suppressed = true,
-        Effect::FieldGained => {
-            if county.field_total() >= crate::county::MAX_FIELDS as i32 {
-                return false;
-            }
-            county.fields_fallow += 1;
-        }
+        Effect::FieldGained => return restore_waste_field(county, map),
         Effect::FieldLost => return ruin_growing_field(county, map),
     }
+    true
+}
+
+/// `FUN_0044C77A`, from *Mother nature*'s handler `FUN_0044934A` (`0x0044934A`): the first field
+/// slot whose tile is terrain 0 goes to fallow; none, and it returns 0. The counts follow at
+/// `County_RecountFieldsAll`. [V] `00440000.c:8491-8509`
+fn restore_waste_field(county: &mut County, map: &mut CampaignMap) -> bool {
+    let tile = (0..crate::county::MAX_FIELDS)
+        .filter_map(|slot| county.field_tile(slot))
+        .find(|&tile| map.terrain[tile] == crate::field::terrain::WASTE);
+    let Some(tile) = tile else { return false };
+    crate::field::paint_tile(county, map, tile, crate::field::terrain::FALLOW);
     true
 }
 
@@ -209,12 +214,12 @@ fn apply(
 /// first of the twenty field slots whose tile is `3 ..= 0x0E` goes to terrain 0
 /// (`Terrain_Set(tile, 0, 0)`); none, and it returns 0. The counts follow at
 /// `County_RecountFieldsAll` (`0x00469B51`). [D] `00440000.c:8515-8533`
-pub fn ruin_growing_field(county: &County, map: &mut CampaignMap) -> bool {
+pub fn ruin_growing_field(county: &mut County, map: &mut CampaignMap) -> bool {
     let growing = crate::field::terrain::GRAIN + 1..=crate::field::terrain::GRAIN_LAST;
     let tile = (0..crate::county::MAX_FIELDS)
         .filter_map(|slot| county.field_tile(slot))
         .find(|&tile| growing.contains(&map.terrain[tile]));
     let Some(tile) = tile else { return false };
-    crate::field::paint_tile(map, tile, 0);
+    crate::field::paint_tile(county, map, tile, 0);
     true
 }

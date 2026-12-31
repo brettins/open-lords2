@@ -58,20 +58,26 @@ pub fn migrate_all(counties: &mut [County], county_count: usize, quirks: Quirks)
 
         let d = dest as usize;
         counties[d].immigrants += leaving;
-        if leaving > counties[d].largest_inflow {
-            counties[d].largest_inflow = leaving;
-            counties[d].largest_inflow_source = id as u8;
-        }
         record_inflow_source(&mut counties[d], id as u8, quirks);
+    }
+
+    // `Migration_UpdateAll` (`0x0044A6BA`), second loop, takes the largest from the list alone. `[V]`
+    for id in 1..=county_count {
+        for source in counties[id].inflow_sources {
+            if source == 0 {
+                break;
+            }
+            let sent = counties[source as usize].emigrants;
+            if counties[id].largest_inflow < sent {
+                counties[id].largest_inflow = sent;
+                counties[id].largest_inflow_source = source;
+            }
+        }
     }
 }
 
-/// It is marked **`[D]`** — read from decompiled C, not observed — and it is
-/// cosmetic: the pass that reads it back only takes a maximum, so the visible
-/// effect is limited to the *"arrive from"* line of the population panel naming
-/// the wrong county. It is reproduced
-/// reimplementation that quietly corrects the original's bugs cannot be
-/// differentially tested against it.
+/// B15: no `break` after the write, so the first source fills all sixteen. `[V]` Every use
+/// of `+0x44`, `+0x48` and `+0x59` is in `Migration_UpdateAll` (`0x0044A6BA`).
 fn record_inflow_source(dest: &mut County, source: u8, quirks: Quirks) {
     for slot in 0..MAX_INFLOW_SOURCES {
         if dest.inflow_sources[slot] == 0 {

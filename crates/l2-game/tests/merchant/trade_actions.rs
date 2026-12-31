@@ -117,7 +117,7 @@ fn ale_gives_five_happiness_a_season_and_no_more_until_the_season_turns() {
         "the season's five are spent",
     );
 
-    l2_kingdom::happiness::update(&mut game.kingdom.counties[county as usize], true, 1);
+    l2_kingdom::happiness::update(&mut game.kingdom.counties[county as usize], true, 1, l2_kingdom::Quirks::FAITHFUL);
     assert_eq!(game.kingdom.counties[county as usize].ale_happiness_given, 0);
 }
 

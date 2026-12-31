@@ -120,20 +120,22 @@ at all** (§5, D6).
 
 **What the original does.** `Tax_SumEmpireHappiness` (`0x0044B99A`) sums every owned county's
 `+0x16` — a signed byte from `g_taxHappinessOther`, as low as −15 at the top rate — into
-realm `+0x28`, **also a signed byte**, and nothing clamps it. Sixteen counties at −15 is
-−240, which wraps.
+realm `+0x28`, **also a signed byte**, and nothing clamps it. `Tax_CollectAll` then adds
+`5 - rate` and that sum into county `+0x0E`, a third signed byte (`0x0044B76E`), and
+`Happiness_UpdateAll` adds the result into `+0x0C`, a fourth (`0x0044BB4E`). Six counties at
+50 % tax make 5 − 50 − 90 = −135, which wraps to +121. That usually wraps the happiness byte as
+well, to 0; with six counties only a county at 6 or less gains, and at nine one at 51 or less.
 
-**Why it is a bug.** The term is then added to every one of those counties' tax happiness, so
-taxing a large empire hard enough can make its people *happier*. This entry has the largest
+**Why it is a bug.** Taxing a large empire hard enough can make its people *happier*. This entry has the largest
 potential effect on play in the document, and **whether it wraps in an actual game has never
 been tested** — `kingdom.md` §4.1 says so.
 
-**Evidence.** **[V]** on both byte widths; **[D]** on the consequence.
+**Evidence.** **[V]** on all four byte widths, at the instructions; **[D]** on the consequence.
 
 **Reproduced.** `Realm::tax_hap_empire` is an `i8` deliberately
-(`crates/l2-kingdom/src/realm/mod.rs:181`) and `add_empire_tax_happiness` uses `wrapping_add`
-(`realm.rs:407`). The field width is kept intentionally.
-kept.
+(`crates/l2-kingdom/src/realm/mod.rs`) and `add_empire_tax_happiness` uses `wrapping_add`
+(`realm/methods.rs`). `tax::collect` and `happiness::update` cut their sums to a signed byte
+behind the same `Quirk::EmpireTaxHappinessWraps` (C392).
 
 ### B5 — The pathfinder never clears 36 % of its visit counters
 
@@ -254,7 +256,7 @@ is a real behaviour."*
 | ~~**B12**~~ | ~~Turning castle building on removes its labour share.~~ **RETRACTED — misread.** `Industry_ToggleFromMap` (`0x0043D309`) calls `Labour_ToggleIndustryShare(county,3,local_c)` with the pre-flip value, flips `+0x1B0`, then **recomputes** `local_c = (+0x1B0 != 0)` and falls through to the common `Labour_ToggleIndustryShare(county,local_8,local_c)` with `local_8 = 3`. The toggle is a guarded setter (it acts only when share `== 0` and `on == 1`, or share `!= 0` and `on == 0`), so the first call is a no-op when share and switch agree and the second lands the share on the new state. | [D] — both calls and the guard read 2026-09-23 | **ours is wrong**: `industry/ui.rs::toggle_from_map` makes one call with the pre-flip value under `CastleSwitchMovesShareBackwards`; the faithful order is two calls, stale then fresh |
 | **B13** | **The levy slider lies about what it took.** `Levy_SetPercent` (`0x00435EBC`) walks the requested percentage down until the county can afford it, but `pct` is a by-value parameter, so `g_levyPercent` is never written back: the slider can read 80 % while the county gives up 59 %. | [D] | `levy.rs:215` returns it as `settled` |
 | **B14** | **A realm one crown short of its wage bill pays nothing and loses nothing.** The `else` branch of `Wages_PayAll` is the only place the treasury is debited. And the bankruptcy escalation counter at `+0x158` **wraps to 0 after stage 5** instead of saturating, so a realm that never pays loses its armies once every six seasons, not permanently. | [V] | `industry.rs` (`BankruptcyAction`), `kingdom.md` §7.4 |
-| **B15** | **The migration inflow list is written with no `break`**, so a county's sixteen `inflowSources` bytes hold one repeated value instead of a list, and the population panel's *"arrive from"* line names the wrong county. | [D] | `population.rs:124` — *"This reproduces a documented bug."* |
+| **B15** | **The migration inflow list is written with no `break`**, so a county's sixteen `inflowSources` bytes hold one repeated value instead of a list, and `largestInflow` and its source come from that one county. Nothing outside `Migration_UpdateAll` (`0x0044A6BA`) reads the three fields, so no screen shows it. | [V] | `population/migration.rs` (C392) |
 | **B16** | **A county that dies out records a negative death count.** `deaths = pop` with `pop` already negative — almost certainly a lost negation or a `popLast`. | [D] | `population.rs:190`, `lib.rs:94` |
 | **B17** | **The AI unrest ladder has a dead band from happiness 1 to 10.** ≥ 41 resets the counter, 11 … 40 walks it down, below 1 walks it up; 1 … 10 does nothing at all, so an AI county deep in revolt territory has its unrest frozen. | [D], and hedged — the source doc may have abbreviated `< 11` into `< 1` | `unrest.rs:17`, `lib.rs:92` — *"reproduced literally"* |
 | **B18** | **The herd forecast subtracts the slaughter twice.** `FUN_0044DD4D` runs off `herd − herdEaten` while also assuming next season slaughters as many again. | — | `land.rs:718` |
